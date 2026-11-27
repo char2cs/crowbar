@@ -1,4 +1,5 @@
-use image::{ImageError, ImageFormat};
+use image::imageops::{self, FilterType};
+use image::{ImageError, ImageFormat, RgbaImage};
 
 const PIXEL: usize = 4;
 const MAX_SIDE: u32 = 4096;
@@ -23,8 +24,15 @@ impl Tile {
         &self.bgra
     }
 
-    pub(crate) fn decode(png: &[u8]) -> Result<Self, ImageError> {
-        let image = image::load_from_memory_with_format(png, ImageFormat::Png)?.into_rgba8();
+    pub(crate) fn decode(
+        png: &[u8],
+        resampled: Option<f64>,
+    ) -> Result<Self, ImageError> {
+        let source = image::load_from_memory_with_format(png, ImageFormat::Png)?.into_rgba8();
+        let image = match resampled {
+            Some(side) => nearest(&source, side),
+            None => source,
+        };
         let (width, height) = image.dimensions();
         let mut bgra = image.into_raw();
         let (pixels, _) = bgra.as_chunks_mut::<PIXEL>();
@@ -37,42 +45,22 @@ impl Tile {
             bgra,
         })
     }
-
-    pub(crate) fn nearest(
-        &self,
-        side: f64,
-    ) -> Self {
-        let wanted = side.round();
-        let found = (1..MAX_SIDE).find(|&side| f64::from(side) >= wanted);
-        let side = found.unwrap_or(MAX_SIDE);
-        let stride = index(self.width) * PIXEL;
-        let picks = (0..side).map(|to| index((2 * to + 1) * self.height / (2 * side)));
-        let rows = picks.filter_map(|from| self.bgra.chunks_exact(stride).nth(from));
-        let bgra = rows.flat_map(|row| squeezed(row, side)).copied().collect();
-        Self {
-            width: side,
-            height: side,
-            bgra,
-        }
-    }
 }
 
-fn squeezed(
-    row: &[u8],
-    side: u32,
-) -> impl Iterator<Item = &u8> {
-    let (pixels, _) = row.as_chunks::<PIXEL>();
-    let width = pixels.len();
-    let picks = (0..side).map(move |to| (2 * index(to) + 1) * width / (2 * index(side)));
-    picks.filter_map(|from| pixels.get(from)).flatten()
-}
-
-fn index(value: u32) -> usize {
-    usize::try_from(value).unwrap_or(usize::MAX)
+fn nearest(
+    source: &RgbaImage,
+    side: f64,
+) -> RgbaImage {
+    let wanted = side.round();
+    let found = (1..MAX_SIDE).find(|&side| f64::from(side) >= wanted);
+    let side = found.unwrap_or(MAX_SIDE);
+    imageops::resize(source, side, side, FilterType::Nearest)
 }
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
     use crate::texture::TextureKind;
 
@@ -141,6 +129,25 @@ mod tests {
             (13, 34),
             "sand at 1"
         );
+    }
+
+    #[test]
+    fn a_resampled_tile_holds_only_source_pixels() {
+        let colours = |tile: &Tile| -> BTreeSet<[u8; 4]> {
+            let (pixels, _) = tile.bgra().as_chunks::<4>();
+            pixels.iter().copied().collect()
+        };
+        let png = include_bytes!("../../assets/grain-bg.png");
+        let source = colours(&Tile::decode(png, None).expect("a readable texture"));
+        let resampled = colours(&tile(TextureKind::Grain, 1.0));
+        assert!(resampled.is_subset(&source), "grain");
+        let checks = RgbaImage::from_fn(4, 4, |x, y| {
+            [[0; 4], [255; 4]][((x + y) % 2) as usize].into()
+        });
+        let tones = nearest(&checks, 3.0)
+            .pixels()
+            .all(|pixel| pixel.0[0] % 255 == 0);
+        assert!(tones, "a blend of the two tones");
     }
 
     #[test]
