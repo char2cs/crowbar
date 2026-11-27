@@ -97,11 +97,11 @@
   margin-top: 0.35em;
 }
 
-.agent-chat .doc [data-slate-node='element'] {
+.agent-chat :is(.doc, .thread-doc) [data-slate-node='element'] {
   margin: 0 0 0.9em;
   padding: 0;
 }
-.agent-chat .doc [data-slate-node='element']:last-child {
+.agent-chat :is(.doc, .thread-doc) [data-slate-node='element']:last-child {
   margin-bottom: 0;
 }
 .agent-chat .doc h1 {
@@ -130,21 +130,21 @@
 .agent-chat .doc [data-slate-node='element']:first-child {
   margin-top: 0;
 }
-.agent-chat .doc ul,
-.agent-chat .doc ol {
+.agent-chat :is(.doc, .thread-doc) ul,
+.agent-chat :is(.doc, .thread-doc) ol {
   margin: 0 0 0.9em;
   padding-left: 1.5em;
 }
-.agent-chat .doc ul {
+.agent-chat :is(.doc, .thread-doc) ul {
   list-style: disc;
 }
-.agent-chat .doc ol {
+.agent-chat :is(.doc, .thread-doc) ol {
   list-style: decimal;
 }
-.agent-chat .doc li {
+.agent-chat :is(.doc, .thread-doc) li {
   margin: 0 0 0.3em;
 }
-.agent-chat .doc blockquote {
+.agent-chat :is(.doc, .thread-doc) blockquote {
   border-left: 2px solid color-mix(in oklch, var(--foreground) 22%, transparent);
   padding-left: 0.9em;
   color: var(--muted-foreground);
@@ -283,18 +283,21 @@
   height: var(--touch-line);
   gap: var(--touch-gap);
 }
-.agent-chat :is(.pill, .dochandle)[data-touch] :is(.send, .plusbtn) {
+.agent-chat :is(.pill, .dochandle, .thread-bar)[data-touch] :is(.send, .plusbtn) {
   width: var(--touch-circle);
   height: var(--touch-circle);
 }
-.agent-chat :is(.pill, .dochandle)[data-touch] :is(.send, .plusbtn) {
+.agent-chat :is(.pill, .dochandle, .thread-bar)[data-touch] :is(.send, .plusbtn) {
   position: relative;
 }
-.agent-chat :is(.pill, .dochandle)[data-touch] :is(.send, .plusbtn) svg:not([class*='size-']) {
+.agent-chat
+  :is(.pill, .dochandle, .thread-bar)[data-touch]
+  :is(.send, .plusbtn)
+  svg:not([class*='size-']) {
   width: 18px;
   height: 18px;
 }
-.agent-chat :is(.pill, .dochandle)[data-touch] .send.queue svg:not([class*='size-']) {
+.agent-chat :is(.pill, .dochandle, .thread-bar)[data-touch] .send.queue svg:not([class*='size-']) {
   width: 19px;
   height: 19px;
 }
@@ -312,7 +315,7 @@
   right: 0;
   bottom: calc(100% + 14px);
 }
-.agent-chat :is(.pill, .dochandle)[data-touch] :is(.send, .plusbtn)::after {
+.agent-chat :is(.pill, .dochandle, .thread-bar)[data-touch] :is(.send, .plusbtn)::after {
   content: '';
   position: absolute;
   inset: -6px;

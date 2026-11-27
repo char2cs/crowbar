@@ -94,9 +94,7 @@ describe('AgentChatPaneGate on a draft thread', () => {
 
     mount('w1', 'draft-1')
 
-    expect(
-      await screen.findByRole('textbox', { name: /message the agent|describe the change/i }),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('textbox', { name: 'New thread' })).toBeInTheDocument()
     expect(probe.mounts).toBe(0)
     expect(requested().filter((url) => /\/chats\/(?!providers)/.test(url))).toEqual([])
   })

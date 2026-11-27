@@ -17,8 +17,8 @@ import '@/features/agent/styles/chat-header.css'
 interface ChatPaneHeaderProps {
   chatId: string
   wsId: string | null
-  onOpenReview: () => void
-  onToggleIde: () => void
+  onOpenReview?: () => void
+  onToggleIde?: () => void
 }
 
 export function ChatPaneHeader({ chatId, wsId, onOpenReview, onToggleIde }: ChatPaneHeaderProps) {
@@ -29,11 +29,11 @@ export function ChatPaneHeader({ chatId, wsId, onOpenReview, onToggleIde }: Chat
         <HeaderTitle chatId={chatId} title={title} />
         {route && <HeaderRoute route={route} />}
       </div>
-      {route?.kind === 'branch' && (
+      {route?.kind === 'branch' && onOpenReview && (
         <ReviewChip added={route.added} deleted={route.deleted} onOpen={onOpenReview} />
       )}
       <ChatHeaderSlot />
-      {wsId && (
+      {wsId && onToggleIde && (
         <Button
           variant="ghost"
           className="chip ide"

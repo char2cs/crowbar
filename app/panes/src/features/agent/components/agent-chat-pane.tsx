@@ -42,6 +42,7 @@ import { AgentChatView } from '@/features/agent/chat/agent-chat-view'
 import { AgentTerminalSurface } from '@/features/agent/terminal/agent-terminal-surface'
 import type { TerminalFocusHandle } from '@/features/terminal/components/terminal'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/chrome-metrics'
+import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
 import { IS_MOBILE } from '@/utils/platform'
 
 export interface AgentChatPaneProps {
@@ -52,6 +53,8 @@ export interface AgentChatPaneProps {
   isActivePane: boolean
   isVisible: boolean
   belowOverlayHeader?: boolean
+  draftSurface?: ComposerSurface
+  onDismissDraft?: () => void
 }
 
 const HEADER_ROW_HEIGHT_PX = CHROME_ROW_HEIGHT_PX

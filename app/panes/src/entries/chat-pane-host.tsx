@@ -3,6 +3,7 @@ import { useStore } from 'zustand'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/chat-header-slot'
 import { AgentChatPaneGate } from '@/features/agent/components/agent-chat-pane-gate'
 import { useChatField } from '@/features/agent/hooks/use-chat-entity'
+import { isDraftChatId } from '@/features/agent/lib/draft-chat'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import {
@@ -17,10 +18,12 @@ import { chatSession } from './chat-session'
 
 const OPEN_REVIEW = 'git.openReview'
 const TOGGLE_IDE = 'panes.toggleEditor'
+const DISMISS_NEW_THREAD = 'newThread.dismiss'
 
 export function ChatPaneHost({ client }: { client: Pick<PaneClient, 'setTitle' | 'runCommand'> }) {
   const chatId = useStore(chatSession, (s) => s.chatId)
   const active = useStore(chatSession, (s) => s.active)
+  const surface = useStore(chatSession, (s) => s.surface)
   const wsId = usePaneWorkspace(chatId)
   const title = useChatField(chatId ?? '', (c) => c?.title ?? '')
 
@@ -37,12 +40,7 @@ export function ChatPaneHost({ client }: { client: Pick<PaneClient, 'setTitle' |
     <WorkspaceStoreContext.Provider value={paneStore(wsId)}>
       <ChatHeaderSlotProvider>
         <div className="chat-pane-host relative flex h-full min-h-0 w-full flex-col overflow-hidden">
-          <ChatPaneHeader
-            chatId={chatId}
-            wsId={wsId}
-            onOpenReview={() => client.runCommand(OPEN_REVIEW)}
-            onToggleIde={() => client.runCommand(TOGGLE_IDE)}
-          />
+          {!isDraftChatId(chatId) && <HostHeader chatId={chatId} wsId={wsId} client={client} />}
           <AgentChatPaneGate
             chatId={chatId}
             runnerId=""
@@ -50,10 +48,32 @@ export function ChatPaneHost({ client }: { client: Pick<PaneClient, 'setTitle' |
             paneId={ROOT_PANE_ID}
             isActivePane={active}
             isVisible
+            draftSurface={surface}
+            onDismissDraft={() => client.runCommand(DISMISS_NEW_THREAD)}
           />
         </div>
       </ChatHeaderSlotProvider>
     </WorkspaceStoreContext.Provider>
+  )
+}
+
+function HostHeader({
+  chatId,
+  wsId,
+  client,
+}: {
+  chatId: string
+  wsId: string | null
+  client: Pick<PaneClient, 'runCommand'>
+}) {
+  const awaiting = useStore(chatSession, (s) => s.awaiting)
+  return (
+    <ChatPaneHeader
+      chatId={chatId}
+      wsId={wsId}
+      onOpenReview={awaiting ? undefined : () => client.runCommand(OPEN_REVIEW)}
+      onToggleIde={awaiting ? undefined : () => client.runCommand(TOGGLE_IDE)}
+    />
   )
 }
 

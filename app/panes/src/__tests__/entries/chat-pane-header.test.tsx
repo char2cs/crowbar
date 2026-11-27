@@ -95,6 +95,13 @@ describe('ChatPaneHeader', () => {
     expect(screen.queryByRole('button', { name: button })).not.toBeInTheDocument()
   })
 
+  it('offers neither the review nor the IDE shell without the way to open them', () => {
+    render(<ChatPaneHeader chatId="chat-1" wsId="ws-1" />)
+    expect(screen.getByText('Fix pricing rounding')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Review changes' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open IDE shell' })).not.toBeInTheDocument()
+  })
+
   it('renames the chat from a double click on the title', async () => {
     renderHeader()
     await userEvent.dblClick(screen.getByText('Fix pricing rounding'))

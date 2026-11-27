@@ -14,16 +14,26 @@ vi.mock('@/features/agent/hooks/use-chat-entity', () => ({
 }))
 
 vi.mock('@/features/agent/components/agent-chat-pane-gate', () => ({
-  AgentChatPaneGate: ({ belowOverlayHeader }: { belowOverlayHeader?: boolean }) => (
-    <div data-testid="gate" data-below={String(belowOverlayHeader)} />
+  AgentChatPaneGate: (props: {
+    belowOverlayHeader?: boolean
+    draftSurface?: string
+    onDismissDraft?: () => void
+  }) => (
+    <div
+      data-testid="gate"
+      data-below={String(props.belowOverlayHeader)}
+      data-surface={props.draftSurface}
+    >
+      <button onClick={props.onDismissDraft}>Dismiss</button>
+    </div>
   ),
 }))
 
 vi.mock('@/entries/chat-pane-header', () => ({
-  ChatPaneHeader: (props: { onOpenReview: () => void; onToggleIde: () => void }) => (
+  ChatPaneHeader: (props: { onOpenReview?: () => void; onToggleIde?: () => void }) => (
     <div data-testid="header">
-      <button onClick={props.onOpenReview}>Review changes</button>
-      <button onClick={props.onToggleIde}>Open IDE shell</button>
+      {props.onOpenReview && <button onClick={props.onOpenReview}>Review changes</button>}
+      {props.onToggleIde && <button onClick={props.onToggleIde}>Open IDE shell</button>}
     </div>
   ),
 }))
@@ -33,7 +43,7 @@ const { ChatPaneHost } = await import('@/entries/chat-pane-host')
 afterEach(() => {
   chat.title = ''
   chat.workspaceId = ''
-  chatSession.setState({ chatId: null, active: false })
+  chatSession.setState({ chatId: null, active: false, surface: 'pane', awaiting: false })
 })
 
 describe('ChatPaneHost', () => {
@@ -72,15 +82,27 @@ describe('ChatPaneHost', () => {
     expect(screen.queryByTestId('gate')).not.toBeNull()
   })
 
-  it('draws a draft, which has no chat yet, in the workspace its pane names, under its identity row', () => {
+  it('draws no header over a draft, and asks the shell to dismiss it', () => {
     windowPaneStore.setState((state) => {
       Object.assign(state, initialViewState())
       fillPane(state, ROOT_PANE_ID, 'draft-1', null, 'p1', 'ws-1')
       return state
     })
-    chatSession.setState({ chatId: 'draft-1', active: true })
+    chatSession.setState({ chatId: 'draft-1', active: true, surface: 'modal' })
+    const runCommand = vi.fn()
+    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand }} />)
+    expect(screen.queryByTestId('header')).toBeNull()
+    expect(screen.getByTestId('gate').dataset.surface).toBe('modal')
+    screen.getByRole('button', { name: 'Dismiss' }).click()
+    expect(runCommand.mock.calls).toEqual([['newThread.dismiss']])
+  })
+
+  it('offers no IDE button or review chip while the chat awaits its first message', () => {
+    chat.workspaceId = 'ws-1'
+    chatSession.setState({ chatId: 'chat-1', active: true, awaiting: true })
     render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn() }} />)
-    expect(screen.getByTestId('gate')).toBeTruthy()
     expect(screen.getByTestId('header')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Review changes' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Open IDE shell' })).toBeNull()
   })
 })

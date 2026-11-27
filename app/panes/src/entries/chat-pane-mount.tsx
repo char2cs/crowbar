@@ -12,7 +12,7 @@ import type { PaneClient } from '@/sdk/pane-client'
 import type { PaneParams } from '@/sdk/pane-params'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import { ChatPaneHost } from './chat-pane-host'
-import { chatSession } from './chat-session'
+import { chatSession, type ChatSession } from './chat-session'
 import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
 
 export class ChatPaneMount {
@@ -38,15 +38,15 @@ export class ChatPaneMount {
 
   private handle({ event, params }: LifecycleMessage): void {
     if (event === 'mount') this.mount(params)
-    if (event === 'activate') chatSession.setState({ active: true })
-    if (event === 'deactivate') chatSession.setState({ active: false })
+    if (event === 'activate') chatSession.setState({ active: true, ...composerOf(params) })
+    if (event === 'deactivate') chatSession.setState({ active: false, ...composerOf(params) })
     if (event === 'park' || event === 'destroy') this.unmount()
   }
 
   private mount(params: PaneParams): void {
     const chatId = params.threadId
     if (!chatId) throw new Error('the chat pane was opened without a threadId')
-    chatSession.setState({ chatId, active: false })
+    chatSession.setState({ chatId, active: false, ...composerOf(params) })
     windowPaneStore.setState((state) => {
       Object.assign(state, initialViewState())
       fillPane(state, ROOT_PANE_ID, chatId, null, '')
@@ -71,8 +71,13 @@ export class ChatPaneMount {
   private unmount(): void {
     this.root?.unmount()
     this.root = null
-    chatSession.setState({ chatId: null, active: false })
+    chatSession.setState(chatSession.getInitialState())
   }
+}
+
+function composerOf({ surface, awaiting }: PaneParams): Pick<ChatSession, 'surface' | 'awaiting'> {
+  const shown = surface === 'modal' || surface === 'welcome' ? surface : 'pane'
+  return { surface: shown, awaiting: !!awaiting }
 }
 
 function placeDraft(state: ViewState, params: PaneParams): void {

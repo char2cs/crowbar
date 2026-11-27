@@ -27,14 +27,19 @@ function startedMount() {
 
 afterEach(() => {
   setParams.mockReset()
-  chatSession.setState({ chatId: null, active: false })
+  chatSession.setState({ chatId: null, active: false, surface: 'pane', awaiting: false })
 })
 
 describe('ChatPaneMount', () => {
   it('shows the chat named by threadId on mount and follows activation', () => {
     const send = startedMount()
     send('mount', { threadId: 't1' })
-    expect(chatSession.getState()).toEqual({ chatId: 't1', active: false })
+    expect(chatSession.getState()).toEqual({
+      chatId: 't1',
+      active: false,
+      surface: 'pane',
+      awaiting: false,
+    })
     send('activate')
     expect(chatSession.getState().active).toBe(true)
     send('deactivate')
@@ -47,6 +52,28 @@ describe('ChatPaneMount', () => {
     send(event)
     expect(chatSession.getState().chatId).toBeNull()
   })
+
+  it.each([
+    [{}, 'pane'],
+    [{ surface: 'modal' }, 'modal'],
+    [{ surface: 'welcome' }, 'welcome'],
+    [{ surface: 'sideways' }, 'pane'],
+  ])('reads the composer surface from the params %o, defaulting to pane', (params, surface) => {
+    const send = startedMount()
+    send('mount', { threadId: 'draft-1', ...params })
+    expect(chatSession.getState().surface).toBe(surface)
+  })
+
+  it.each(['activate', 'deactivate'] as const)(
+    'reads the params again on %s, so a chat that stops awaiting gets its buttons back',
+    (event) => {
+      const send = startedMount()
+      send('mount', { threadId: 't1', surface: 'modal', awaiting: 'first-message' })
+      expect(chatSession.getState()).toMatchObject({ surface: 'modal', awaiting: true })
+      send(event, { threadId: 't1' })
+      expect(chatSession.getState()).toMatchObject({ surface: 'pane', awaiting: false })
+    },
+  )
 
   it('refuses a mount without a threadId', () => {
     const send = startedMount()

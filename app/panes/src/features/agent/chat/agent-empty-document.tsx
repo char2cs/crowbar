@@ -7,14 +7,9 @@ import {
   useRef,
 } from 'react'
 import type { ReactNode, Ref, RefObject } from 'react'
+import { GhostPrompts } from '@/features/agent/chat/ghost-prompts'
 import { ComposerActionButton } from '@/features/agent/composer/composer-action-button'
 import { IS_MOBILE } from '@/utils/platform'
-
-const GHOST_PROMPTS = [
-  ['GOAL', 'What is different when this is finished.'],
-  ['WHERE', 'Files, screens or branches involved. Type @ to point at one.'],
-  ['KEEP', 'What must not change, and how you will check the result.'],
-] as const
 
 function firstLineTop(headerClearancePx: number): number {
   return IS_MOBILE ? 30 + headerClearancePx + 38 : 48 + headerClearancePx + 40
@@ -93,16 +88,7 @@ export function AgentEmptyDocument({
 
   return (
     <div ref={handleRef} className="dochandle" data-touch={IS_MOBILE || undefined}>
-      {!hasText && (
-        <dl className="ghosts">
-          {GHOST_PROMPTS.map(([label, hint]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{hint}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      {!hasText && <GhostPrompts />}
       <div className="inner">
         {banner ? (
           <div className="banner">{banner}</div>
