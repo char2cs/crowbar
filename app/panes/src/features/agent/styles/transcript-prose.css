@@ -24,12 +24,12 @@
 .agent-chat .agent-prose .slate-p {
   margin: 0 0 8px;
   padding: 0;
-  line-height: 1.625;
+  line-height: 1.7;
 }
 .agent-chat .agent-prose [class*='slate-listStyleType-'] {
   margin: 2px 0;
   padding: 0;
-  line-height: 1.625;
+  line-height: 1.7;
 }
 .agent-chat .agent-prose [class*='slate-listStyleType-']::marker {
   color: var(--muted-foreground);
@@ -102,6 +102,32 @@
 .agent-chat .agent-prose th {
   font-weight: 600;
   background: var(--muted);
+}
+
+.agent-chat :is(.bubble, .queued.sent) .agent-prose {
+  color: var(--primary-foreground);
+}
+.agent-chat :is(.bubble, .queued.sent) .agent-prose :is(strong, blockquote, pre span),
+.agent-chat :is(.bubble, .queued.sent) .agent-prose [class*='slate-listStyleType-']::marker {
+  color: inherit;
+}
+.agent-chat :is(.bubble, .queued.sent) .agent-prose a:not(.chat-attachment-box) {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+}
+.agent-chat :is(.bubble, .queued.sent) .agent-prose :is(code, pre, th) {
+  background: #00000024;
+}
+.agent-chat :is(.bubble, .queued.sent) .agent-prose pre code {
+  background: transparent;
+}
+.agent-chat
+  :is(.bubble, .queued.sent)
+  .agent-prose
+  :is(.chat-attachment-box, .chat-attachment-block, .chat-diagram-block, .slate-callout, kbd) {
+  background: var(--background);
+  color: var(--foreground);
 }
 
 .agent-chat .harness code {

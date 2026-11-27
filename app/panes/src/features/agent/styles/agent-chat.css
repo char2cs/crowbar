@@ -16,3 +16,7 @@
 @import './activity-todo.css';
 @import './activity-plan.css';
 @import './dock-trays.css';
+
+.agent-chat-pane {
+  container: chat / inline-size;
+}

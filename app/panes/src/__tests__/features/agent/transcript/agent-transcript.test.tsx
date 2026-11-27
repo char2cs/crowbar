@@ -480,7 +480,7 @@ describe('AgentTranscript', () => {
 
     act(() => seedFeed('chat-1', [l.end('turn-2')]))
     redraw({ dockHeight: 92, working: false })
-    expect(stream.style.minHeight).toBe(`${1600 + 18 + 92 + 32}px`)
+    expect(stream.style.minHeight).toBe(`${1600 + 12 + 92 + 32}px`)
     expect(stream.dataset.pin).toBe('released')
   })
 
@@ -509,7 +509,7 @@ describe('AgentTranscript', () => {
       fireEvent.scroll(list)
     })
     expect(stream.dataset.pin).toBe('released')
-    expect(stream.style.minHeight).toBe(`${1600 + 18 + 92 + 32}px`)
+    expect(stream.style.minHeight).toBe(`${1600 + 12 + 92 + 32}px`)
   })
 
   it("lands the opening's correction of estimated row heights", () => {

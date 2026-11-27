@@ -19,7 +19,7 @@ const seedPrompts = (n: number) => {
 }
 
 describe('AgentTranscript row layout', () => {
-  it('stacks notice cards 10px apart and the row after them 18px below', () => {
+  it('stacks notice cards 10px apart and the row after them 12px below', () => {
     const l = ledger()
     const warn = (detail: string) => l.row('marker', { kind: 'warning', detail })
     seedFeed('chat-1', [warn('One. A'), warn('Two. B'), l.prompt('r1', 'hi')])
@@ -27,7 +27,7 @@ describe('AgentTranscript row layout', () => {
     draw()
     const list = screen.getByTestId('agent-message-list')
     const rows = [...list.querySelectorAll<HTMLElement>('[data-index]')]
-    expect(rows.slice(0, 2).map((row) => row.style.paddingBottom)).toEqual(['10px', '18px'])
+    expect(rows.slice(0, 2).map((row) => row.style.paddingBottom)).toEqual(['10px', '12px'])
   })
 
   it('keeps a viewport of short rows drawn past the top edge of the view', () => {
