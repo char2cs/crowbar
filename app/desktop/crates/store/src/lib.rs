@@ -27,5 +27,6 @@ pub use store::{
     Availability, BranchImport, BranchListing, BrowseEntry, DeviceOffer, FolderBrowse,
     FolderChoice, FolderListing, ImportBranch, ImportPlan, LocalLink, Offer, OfferState,
     PairingPending, PairingSession, PairingStage, PairingState, Ports, ProjectsLoad, ROOT_PATH,
-    SettingsAdapter, Store, SystemCheck, SystemFonts, Tool, ToolReport,
+    SettingsAdapter, Store, SystemCheck, SystemFonts, Tool, ToolReport, remember_space,
+    save_space_theme, shown_theme, space_theme,
 };

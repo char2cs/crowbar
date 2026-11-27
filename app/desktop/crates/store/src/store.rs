@@ -7,6 +7,7 @@ mod pairing;
 mod ports;
 mod projects;
 pub(crate) mod settings_core;
+mod space_themes;
 mod system_check;
 
 pub use branch_import::{Availability, BranchImport, BranchListing, ImportBranch, ImportPlan};
@@ -19,6 +20,7 @@ pub use pairing::pairing_session::{PairingPending, PairingSession, PairingStage,
 pub use ports::Ports;
 pub use projects::projects_load::ProjectsLoad;
 pub use settings_core::{SettingsAdapter, SystemFonts};
+pub use space_themes::{remember_space, save_space_theme, shown_theme, space_theme};
 pub use system_check::{SystemCheck, Tool, ToolReport};
 
 use std::sync::Arc;
