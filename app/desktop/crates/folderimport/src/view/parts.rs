@@ -16,7 +16,7 @@ impl View {
         &self,
         cx: &mut Context<'_, Self>,
     ) -> Div {
-        let palette = *Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(cx).palette(Surface::Window);
         let path = self.path(cx);
         let refused = (!path.is_empty() && !absolute(&path)).then(|| {
             div()

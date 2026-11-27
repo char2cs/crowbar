@@ -106,7 +106,7 @@ mod tests {
 
     #[test]
     fn the_pin_is_solid_and_in_the_secondary_colour_the_cross_is_an_outline_in_the_tab_ink() {
-        let palette = ui::Theme::default().palette(ui::Surface::Window);
+        let palette = &ui::Theme::default().palette(ui::Surface::Window);
         assert_eq!(TabEnd::Unpin.weight(), IconWeight::Fill, "solid pin");
         assert_eq!(TabEnd::Close.weight(), IconWeight::Regular, "outline cross");
         assert_eq!(

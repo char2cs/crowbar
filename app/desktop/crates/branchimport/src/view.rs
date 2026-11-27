@@ -116,7 +116,7 @@ impl Render for View {
         _window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let palette = *Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(cx).palette(Surface::Window);
         let me = cx.entity();
         Dialog::new("branch-import")
             .title(TITLE)

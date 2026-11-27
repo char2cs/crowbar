@@ -47,7 +47,7 @@ mod tests {
 
     #[gpui::test]
     fn a_status_dot_fills_the_flag_column_and_a_grip_has_its_size(cx: &mut TestAppContext) {
-        let palette = *Theme::default().palette(Surface::Window);
+        let palette = Theme::default().palette(Surface::Window);
         let flag = RecordFlag::new("connected", "Installed").on().as_dot();
         let column = measure(cx, move |_, _| dot_box(&flag, &palette));
         assert_eq!(f32::from(column.size.width), FLAG_COLUMN);

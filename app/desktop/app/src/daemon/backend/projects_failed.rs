@@ -33,7 +33,7 @@ impl Render for ProjectsFailed {
         _: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(cx).palette(Surface::Window);
         let retry = Button::new("projects-retry", RETRY)
             .variant(ButtonVariant::Outline)
             .size(ButtonSize::Sm)
@@ -95,7 +95,7 @@ mod tests {
 
     #[test]
     fn the_warning_glyph_is_drawn_in_the_text_colour_at_half_strength() {
-        let palette = Theme::default().palette(Surface::Window);
+        let palette = &Theme::default().palette(Surface::Window);
         let mut glyph = warning(palette);
         let style = glyph.style();
         assert_eq!(

@@ -62,7 +62,7 @@ impl Toolbar {
         (actions, after_language): (AnyElement, Option<AnyElement>),
         cx: &mut App,
     ) -> AnyElement {
-        let palette = *Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(cx).palette(Surface::Window);
         let xs = ScaledText::Xs.size(Theme::of(cx));
         let divider = div()
             .mx(px(DIVIDER_MARGIN_X))

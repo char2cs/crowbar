@@ -28,7 +28,7 @@ impl Render for TextArea {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let theme = *Theme::of(cx);
-        let palette = theme.palette(self.surface);
+        let palette = &theme.palette(self.surface);
         let focus = Pose::from(self.focus_handle.is_focused(window) && self.accepts_input());
         let frame = match self.size {
             TextAreaSize::Field => field_chrome(palette, focus),

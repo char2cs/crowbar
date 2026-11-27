@@ -38,7 +38,7 @@ pub(crate) fn shortcut_row(
 ) -> impl IntoElement {
     let (group, shortcut) = entry;
     let theme = *Theme::of(cx);
-    let palette = theme.palette(Surface::Window);
+    let palette = &theme.palette(Surface::Window);
     let command = shortcut.command().to_owned();
     let (chord, source) = frame.state.chord(group, shortcut);
     let conflicts = frame.state.conflicts(group, shortcut);
@@ -238,7 +238,7 @@ fn chord_box(
     face: ChordFace,
     theme: &Theme,
 ) -> Stateful<Div> {
-    let palette = theme.palette(Surface::Window);
+    let palette = &theme.palette(Surface::Window);
     let (border, fill, ink) = chord_colors(palette, face.look);
     div()
         .id(element_id("chord", command))

@@ -33,7 +33,7 @@ impl RenderOnce for ChatTab {
         _window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(cx).palette(Surface::Window);
         let (hover_fill, hover_ink) = (palette.sidebar_element_hover(), palette.foreground());
         let name = self.pane.as_str().to_owned();
         let select = self.select;

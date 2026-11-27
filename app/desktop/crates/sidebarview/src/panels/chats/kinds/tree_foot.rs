@@ -29,7 +29,7 @@ impl RenderOnce for TreeFoot {
         _window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(cx).palette(Surface::Chrome);
         let divider = div()
             .mx(px(DIVIDER_MARGIN_X))
             .my(px(DIVIDER_MARGIN_Y))
@@ -45,7 +45,7 @@ impl RenderOnce for TreeFoot {
 impl TreeFoot {
     fn new_thread(
         &self,
-        palette: &'static Palette,
+        palette: &Palette,
     ) -> Stateful<Div> {
         let id = format!("foot-new-thread-{}", self.project.as_str());
         let action = RowAction::Intent(Intent::Send(Command::NewThread(self.project.clone())));
@@ -57,7 +57,7 @@ impl TreeFoot {
 
     fn more(
         &self,
-        palette: &'static Palette,
+        palette: &Palette,
     ) -> Stateful<Div> {
         let id = format!("foot-more-{}", self.project.as_str());
         let (project, handler) = (self.project.clone(), Rc::clone(&self.handler));
@@ -86,8 +86,9 @@ fn foot_menu_action(
 
 fn foot_row(
     id: String,
-    palette: &'static Palette,
+    palette: &Palette,
 ) -> Stateful<Div> {
+    let idle = palette.sidebar_element_idle();
     div()
         .id(ElementId::from(SharedString::from(id)))
         .flex()
@@ -104,7 +105,7 @@ fn foot_row(
         .font_weight(gpui::FontWeight::MEDIUM)
         .text_color(palette.muted_foreground())
         .cursor_pointer()
-        .hover(move |style| style.bg(palette.sidebar_element_idle()))
+        .hover(move |style| style.bg(idle))
 }
 
 fn foot_icon(

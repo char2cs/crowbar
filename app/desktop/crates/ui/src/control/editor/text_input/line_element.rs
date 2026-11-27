@@ -26,15 +26,18 @@ pub(crate) const PLACEHOLDER_OPACITY: f32 = 0.72;
 
 pub(crate) struct LineElement<S: LineSurface> {
     input: Entity<S>,
-    palette: &'static Palette,
+    palette: Palette,
 }
 
 impl<S: LineSurface> LineElement<S> {
     pub(crate) fn new(
         input: Entity<S>,
-        palette: &'static Palette,
+        palette: &Palette,
     ) -> Self {
-        Self { input, palette }
+        Self {
+            input,
+            palette: *palette,
+        }
     }
 
     fn aligned(

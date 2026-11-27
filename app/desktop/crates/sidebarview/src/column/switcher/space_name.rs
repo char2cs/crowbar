@@ -18,7 +18,7 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let face = (theme.heading_family(), tracking::TIGHT);
-        let palette = theme.palette(Surface::Chrome);
+        let palette = &theme.palette(Surface::Chrome);
         let editing = Editing::RenamingProject(current.id.clone());
         let field = self
             .inline
@@ -109,7 +109,7 @@ mod tests {
             let cell = spaced_name_cell(
                 &seed,
                 (theme.heading_family(), em),
-                theme.palette(Surface::Chrome),
+                &theme.palette(Surface::Chrome),
             );
             div().flex().child(
                 div()

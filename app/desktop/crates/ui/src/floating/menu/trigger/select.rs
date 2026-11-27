@@ -91,7 +91,7 @@ impl Select {
         breakpoint: ControlScale,
         focus: (&FocusHandle, Pose),
     ) -> gpui::Stateful<gpui::Div> {
-        let palette = theme.palette(self.surface);
+        let palette = &theme.palette(self.surface);
         let fill = match theme.appearance() {
             Appearance::Light => palette.background(),
             Appearance::Dark => palette.input().opacity(opacity::DARK_INPUT),

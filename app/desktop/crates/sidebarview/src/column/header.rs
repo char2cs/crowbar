@@ -86,7 +86,7 @@ impl Sidebar {
         if hosts.len() < 2 {
             return None;
         }
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(cx).palette(Surface::Chrome);
         let picker = host_picker(&hosts, &current, palette, &Self::row_handler(cx));
         let held = div()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())

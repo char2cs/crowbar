@@ -37,7 +37,7 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(cx).palette(Surface::Chrome);
         let projects = self.data.projects();
         let active = self.data.active_project();
         let current = projects
@@ -114,7 +114,7 @@ impl Sidebar {
 
     fn other_mark(
         project: &Project,
-        palette: &'static Palette,
+        palette: &Palette,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
@@ -190,7 +190,7 @@ fn space_tile(
     editor: Option<Entity<IconEditor>>,
     theme: Theme,
 ) -> AnyElement {
-    let mark = mark_view(&current.mark, px(MARK), theme.palette(Surface::Chrome));
+    let mark = mark_view(&current.mark, px(MARK), &theme.palette(Surface::Chrome));
     let tile = div()
         .flex()
         .flex_none()

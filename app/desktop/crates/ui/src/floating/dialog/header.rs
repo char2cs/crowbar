@@ -108,7 +108,7 @@ impl RenderOnce for Header {
     ) -> impl IntoElement {
         self.controls = TextInputStyle::Compact.height() + ControlScale::of(window).growth();
         let theme = *Theme::of(cx);
-        let palette = theme.palette(Surface::Window);
+        let palette = &theme.palette(Surface::Window);
         let style = self.style;
         let (px_x, px_y) = style.header_padding();
         let title = self

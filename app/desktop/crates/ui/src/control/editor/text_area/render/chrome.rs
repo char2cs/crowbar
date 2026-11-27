@@ -77,7 +77,7 @@ mod tests {
 
     #[test]
     fn a_settings_field_has_a_muted_fill_and_rings_only_its_border() {
-        let palette = Theme::default().palette(Surface::Window);
+        let palette = &Theme::default().palette(Surface::Window);
         let rest = field_chrome(palette, Pose::Off);
         let focused = field_chrome(palette, Pose::On);
         assert_eq!(
@@ -90,7 +90,7 @@ mod tests {
 
     #[test]
     fn each_condition_recolours_the_border_and_drops_or_keeps_the_ring() {
-        let palette = Theme::default().palette(Surface::Window);
+        let palette = &Theme::default().palette(Surface::Window);
         let destructive = palette.destructive();
         let cases = [
             (TextAreaCondition::Normal, Pose::Off, palette.input(), 1),
@@ -122,7 +122,7 @@ mod tests {
 
     #[test]
     fn the_invalid_ring_is_tinted_destructive() {
-        let palette = Theme::default().palette(Surface::Window);
+        let palette = &Theme::default().palette(Surface::Window);
         let frame = text_area_chrome(
             palette,
             Appearance::Dark,

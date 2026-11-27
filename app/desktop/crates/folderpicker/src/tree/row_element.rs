@@ -87,7 +87,7 @@ mod tests {
     #[gpui::test]
     fn only_a_failure_is_drawn_in_the_alarm_colour(cx: &mut TestAppContext) {
         cx.update(|cx| ui::init(cx).unwrap());
-        let palette = cx.update(|cx| *Theme::of(cx).palette(Surface::Window));
+        let palette = cx.update(|cx| Theme::of(cx).palette(Surface::Window));
         let failed = note_color(&FolderNote::Failed("no".to_owned()), &palette);
         let empty = note_color(&FolderNote::Empty, &palette);
         assert_eq!(failed, palette.destructive());

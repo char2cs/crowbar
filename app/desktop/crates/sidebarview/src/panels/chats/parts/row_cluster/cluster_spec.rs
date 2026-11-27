@@ -8,6 +8,6 @@ pub(crate) struct ClusterSpec<'a> {
     pub(crate) row: &'a Row,
     pub(crate) group: SharedString,
     pub(crate) expansion: Expansion,
-    pub(crate) palette: &'static Palette,
+    pub(crate) palette: &'a Palette,
     pub(crate) handler: RowHandler,
 }

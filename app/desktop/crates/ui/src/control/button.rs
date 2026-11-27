@@ -173,7 +173,7 @@ impl RenderOnce for Button {
         cx: &mut App,
     ) -> impl IntoElement {
         let theme = *Theme::of(cx);
-        let palette = theme.palette(self.surface);
+        let palette = &theme.palette(self.surface);
         let colors = Colors::resolve(self.variant, palette, theme.appearance());
         let (ring, enabled) = (focus_ring(palette), self.enabled());
         let hover = hover::track(&self.id, Pose::Off, window, cx);

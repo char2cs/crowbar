@@ -30,6 +30,6 @@ pub use motion::{CubicBezier, Easing, Glide, HoverFill, Motion, Pose, SPRING};
 pub(crate) use motion::{ToggleState, Tween};
 pub(crate) use theme::mix;
 pub use theme::{
-    Appearance, Palette, ScaledText, Surface, Theme, ThemeId, ThemeMode, Vibrancy, focus_ring,
+    Appearance, Palette, ScaledText, SpaceTint, Surface, Theme, ThemeMode, Vibrancy, focus_ring,
 };
 pub use tokens::{font, layer, radius, shadow, spacing, text_size, timing, tracking};

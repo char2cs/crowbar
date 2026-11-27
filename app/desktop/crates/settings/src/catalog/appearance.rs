@@ -20,27 +20,19 @@ pub(super) fn page() -> Page {
 }
 
 fn theme() -> Section {
-    Section::new("Theme")
-        .headerless()
-        .row(row(
-            ("theme", "Color Theme"),
-            "Choose your active color theme",
-            Control::provided_select("themes", ControlWidth::Wide),
-            "crowbar",
-        ))
-        .row(row(
-            ("themeMode", "Theme Mode"),
-            "Use light, dark, or follow system preference",
-            Control::select(
-                &[
-                    ("system", "Sync with System"),
-                    ("light", "Light"),
-                    ("dark", "Dark"),
-                ],
-                ControlWidth::Wide,
-            ),
-            "system",
-        ))
+    Section::new("Theme").headerless().row(row(
+        ("themeMode", "Theme Mode"),
+        "Use light, dark, or follow system preference",
+        Control::select(
+            &[
+                ("system", "Sync with System"),
+                ("light", "Light"),
+                ("dark", "Dark"),
+            ],
+            ControlWidth::Wide,
+        ),
+        "system",
+    ))
 }
 
 fn icons() -> Section {
@@ -126,7 +118,6 @@ mod tests {
         assert_eq!(
             keys,
             [
-                "theme",
                 "themeMode",
                 "iconTheme",
                 "uiFontFamily",

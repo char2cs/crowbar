@@ -146,7 +146,7 @@ mod tests {
 
     fn spec_of<'a>(
         row: &'a Row,
-        palette: &'static ui::Palette,
+        palette: &'a ui::Palette,
         handler: &RowHandler,
     ) -> ClusterSpec<'a> {
         ClusterSpec {
@@ -163,7 +163,7 @@ mod tests {
         let (handler, _) = recording_handler();
         let row = chat("Refactor");
         let cx = mount(cx, move |window, cx| {
-            let palette = Theme::of(cx).palette(Surface::Chrome);
+            let palette = &Theme::of(cx).palette(Surface::Chrome);
             let id = ElementId::from("row");
             let hover = row_hover(&id, window, cx);
             let shown = *hover.read(cx) == ui::Pose::On;

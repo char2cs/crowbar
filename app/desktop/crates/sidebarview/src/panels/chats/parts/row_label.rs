@@ -135,7 +135,7 @@ mod tests {
         row: Row,
     ) -> f32 {
         let bounds = measure(cx, move |_, cx| {
-            let palette = Theme::of(cx).palette(Surface::Chrome);
+            let palette = &Theme::of(cx).palette(Surface::Chrome);
             label(&row, None, (Theme::of(cx).mono_family(), palette))
         });
         f32::from(bounds.size.height)

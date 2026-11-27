@@ -140,7 +140,7 @@ mod tests {
     #[test]
     fn the_fade_under_the_close_button_ends_in_the_fill_the_tab_shows_in_each_state() {
         let theme = Theme::default();
-        let palette = theme.palette(Surface::Chrome);
+        let palette = &theme.palette(Surface::Chrome);
         let ground = palette.chrome_bg();
         let hovered = ground.blend(palette.sidebar_element_hover());
         let raised = palette.control_surface();

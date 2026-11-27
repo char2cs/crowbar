@@ -24,7 +24,7 @@ impl RenderOnce for RowButton {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(cx).palette(Surface::Window);
         let glyph = Icon::new(self.icon)
             .size(px(GLYPH))
             .color(self.ink.color(palette));

@@ -39,7 +39,7 @@ impl RenderOnce for TabShell {
         _window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = *Theme::of(cx).palette(Surface::Chrome);
+        let palette = Theme::of(cx).palette(Surface::Chrome);
         let look = self.look;
         let group = SharedString::from(format!("view-tab-{}", self.id));
         let ends = fade_ends(look, &palette);

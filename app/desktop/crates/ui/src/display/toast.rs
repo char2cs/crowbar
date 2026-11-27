@@ -189,8 +189,8 @@ impl RenderOnce for Toast {
             .gap(spacing::STEP_2)
             .min_w_0()
             .when(closable, |body| body.pr(px(CLOSE_CLEARANCE)))
-            .child(self.glyph(theme.palette(Surface::Window)))
-            .child(self.text(theme.palette(Surface::Window)));
+            .child(self.glyph(&theme.palette(Surface::Window)))
+            .child(self.text(&theme.palette(Surface::Window)));
         let close = self
             .on_close
             .clone()
@@ -248,7 +248,7 @@ mod tests {
     #[test]
     fn glyphs_are_outlined_as_on_develop() {
         let palette = Theme::default();
-        let palette = palette.palette(Surface::Window);
+        let palette = &palette.palette(Surface::Window);
         for kind in [
             ToastKind::Info,
             ToastKind::Success,

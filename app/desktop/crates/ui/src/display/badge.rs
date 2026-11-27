@@ -68,7 +68,7 @@ impl RenderOnce for Badge {
         let theme = *Theme::of(cx);
         let paint = Paint::of(
             self.variant,
-            theme.palette(self.surface),
+            &theme.palette(self.surface),
             theme.appearance(),
         );
         div()

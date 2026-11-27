@@ -32,19 +32,19 @@ use crate::foundation::WindowActivity;
 
 pub(crate) struct WrappedElement<S: WrappedSurface> {
     area: Entity<S>,
-    palette: &'static Palette,
+    palette: Palette,
     limit: Option<Pixels>,
 }
 
 impl<S: WrappedSurface> WrappedElement<S> {
     pub(crate) fn new(
         area: Entity<S>,
-        palette: &'static Palette,
+        palette: &Palette,
         limit: Option<Pixels>,
     ) -> Self {
         Self {
             area,
-            palette,
+            palette: *palette,
             limit,
         }
     }

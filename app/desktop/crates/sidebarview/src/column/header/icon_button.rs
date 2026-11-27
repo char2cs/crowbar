@@ -83,7 +83,7 @@ impl RenderOnce for IconButton {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(cx).palette(Surface::Chrome);
         let radius = self.radius();
         let base = div()
             .flex()

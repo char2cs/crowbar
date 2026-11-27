@@ -82,7 +82,7 @@ impl RenderOnce for FileTreeRow {
         cx: &mut App,
     ) -> impl IntoElement {
         let mono = Theme::of(cx).mono_family();
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(cx).palette(Surface::Chrome);
         let entry = self.entry.clone();
         let id = ElementId::from(SharedString::from(format!("file-{}", entry.path)));
         let matched = matched_range(&entry.name, &self.look);

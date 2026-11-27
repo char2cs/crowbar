@@ -77,7 +77,7 @@ impl LayoutView {
         let width = (smaller_side * LOGO_SHARE).clamp(LOGO_MIN_WIDTH, LOGO_MAX_WIDTH);
         let local = self.local();
         let frame = PaneFrame::new(local, local, self.chrome);
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(cx).palette(Surface::Window);
         let stage = pane_box(&frame, local, palette)
             .bg(palette.pane_background())
             .pt(px(STRIP_HEIGHT))

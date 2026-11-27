@@ -216,7 +216,7 @@ impl Render for IconEditor {
         _window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(cx).palette(Surface::Window);
         div()
             .flex()
             .flex_col()

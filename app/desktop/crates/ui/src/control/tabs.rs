@@ -111,12 +111,12 @@ impl RenderOnce for Tabs {
         let selected = u16::try_from(self.selected).unwrap_or(u16::MAX);
         let count = u16::try_from(self.items.len()).unwrap_or(u16::MAX);
         let position = slide_position(&self.id, selected, window, cx);
-        let look = (self.style, palette);
+        let style = self.style;
         let id = self.id.clone();
         let cells = self.items.into_iter().enumerate().map(|(index, item)| {
             let id = ElementId::from((id.clone(), SharedString::from(format!("tab-{index}"))));
             let pose = Pose::from(index == self.selected);
-            Cell::new(id, item, look)
+            Cell::new(id, item, (style, &palette))
                 .at(index, pose)
                 .on_select(self.on_select.clone())
         });
@@ -128,13 +128,13 @@ impl RenderOnce for Tabs {
             .gap(px(GAP))
             .p(px(GAP))
             .rounded(radius::LG)
-            .bg(self.style.track(palette))
+            .bg(self.style.track(&palette))
             .min_h(px(self.style.tab_height() + 2.0 * GAP))
             .child(
                 div()
                     .absolute()
                     .inset(px(GAP))
-                    .child(tab_indicator(self.style, palette, count, position)),
+                    .child(tab_indicator(self.style, &palette, count, position)),
             )
             .children(cells)
     }

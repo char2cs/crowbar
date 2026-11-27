@@ -46,7 +46,7 @@ mod tests {
 
     #[test]
     fn only_the_active_tab_is_filled_and_shows_its_close_button_at_rest() {
-        let palette = Theme::default().palette(Surface::Window);
+        let palette = &Theme::default().palette(Surface::Window);
         let cases = [
             (
                 TabState::Active,
@@ -66,7 +66,7 @@ mod tests {
 
     #[test]
     fn the_active_tab_reads_in_the_foreground_and_the_others_muted() {
-        let palette = Theme::default().palette(Surface::Window);
+        let palette = &Theme::default().palette(Surface::Window);
         assert_eq!(
             TabState::Active.ink(palette),
             palette.foreground(),

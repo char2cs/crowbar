@@ -97,7 +97,7 @@ mod tests {
         let (requests, queue) = async_channel::unbounded();
         for (name, queued) in [
             ("wordWrap", true),
-            ("theme", false),
+            ("themeMode", false),
             ("sidebarPosition", false),
         ] {
             let change = Change::Setting(Key::new(name), Value::Bool(true));

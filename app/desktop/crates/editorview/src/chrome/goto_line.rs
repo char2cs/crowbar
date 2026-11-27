@@ -159,7 +159,7 @@ impl Render for GotoLine {
         if !self.shown {
             return div().into_any_element();
         }
-        let palette = *Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(cx).palette(Surface::Window);
         let label = self.target(cx).label().to_owned();
         div()
             .absolute()

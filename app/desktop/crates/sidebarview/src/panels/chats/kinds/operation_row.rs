@@ -26,7 +26,7 @@ impl RenderOnce for OperationRow {
         _window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(cx).palette(Surface::Chrome);
         let Some(operation) = self.row.operation.clone() else {
             return div().into_any_element();
         };
@@ -95,15 +95,16 @@ fn failure(
     row: &Row,
     reason: &str,
     handler: &RowHandler,
-    palette: &'static Palette,
+    palette: &Palette,
 ) -> Div {
     let dismiss = RowAction::Intent(Intent::Send(Command::Dismiss(row.id.clone())));
     let id = ElementId::from(SharedString::from(format!("dismiss-{}", row.id.as_str())));
+    let strong = palette.foreground();
     let button = div()
         .id(id)
         .cursor_pointer()
         .text_color(palette.muted_foreground())
-        .hover(move |style| style.text_color(palette.foreground()))
+        .hover(move |style| style.text_color(strong))
         .child(
             Icon::new(IconName::X)
                 .weight(IconWeight::Bold)

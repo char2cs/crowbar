@@ -142,7 +142,6 @@ impl SettingsCore {
         offered
             .into_iter()
             .fold(Snapshot::new(values), Snapshot::with_capability)
-            .with_choices("themes", font_choices::themes())
             .with_choices("fonts", font_choices::fonts(&self.fonts))
             .with_choices("monoFonts", font_choices::monospace(&self.fonts))
             .with_choices("terminalFonts", font_choices::monospace(&self.fonts))
@@ -214,12 +213,12 @@ mod tests {
 
     const DEADLINE: std::time::Duration = std::time::Duration::from_secs(5);
 
-    fn set_themes_on_a_thread(core: &Arc<SettingsCore>) -> std::sync::mpsc::Receiver<()> {
+    fn set_modes_on_a_thread(core: &Arc<SettingsCore>) -> std::sync::mpsc::Receiver<()> {
         let core = Arc::clone(core);
         let (done, finished) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
-            core.set(&Key::new("theme"), Value::Text("dark".into()));
-            core.set(&Key::new("theme"), Value::Text("light".into()));
+            core.set(&Key::new("themeMode"), Value::Text("dark".into()));
+            core.set(&Key::new("themeMode"), Value::Text("light".into()));
             done.send(()).unwrap_or_default();
         });
         finished
@@ -231,12 +230,12 @@ mod tests {
         let rig = SettingsRig::open(&[LEVEL_GUARDED, AGENTS]);
         rig.agents_ready().await;
         rig.files.hold_writes();
-        let returned = set_themes_on_a_thread(&rig.core).recv_timeout(DEADLINE);
-        let read = rig.core.get(&Key::new("theme"));
+        let returned = set_modes_on_a_thread(&rig.core).recv_timeout(DEADLINE);
+        let read = rig.core.get(&Key::new("themeMode"));
         rig.files.release_writes();
         assert!(returned.is_ok(), "setting a value waited on the disk");
         assert_eq!(read, Some(Value::Text("light".into())));
-        assert!(rig.announced("theme", "light"));
+        assert!(rig.announced("themeMode", "light"));
         rig.core.flush();
         let saved = rig.files.text(std::path::Path::new(SETTINGS_PATH)).unwrap();
         assert!(

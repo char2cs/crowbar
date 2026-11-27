@@ -105,7 +105,7 @@ mod tests {
         mark: Mark,
     ) -> f32 {
         let bounds = measure(cx, move |_, cx| {
-            let palette = Theme::of(cx).palette(Surface::Chrome);
+            let palette = &Theme::of(cx).palette(Surface::Chrome);
             mark_view(&mark, px(20.0), palette)
         });
         f32::from(bounds.size.height)

@@ -26,7 +26,7 @@ impl Render for TextInput {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let theme = *Theme::of(cx);
-        let palette = theme.palette(self.surface);
+        let palette = &theme.palette(self.surface);
         let frame = chrome(
             palette,
             theme.appearance(),

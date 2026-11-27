@@ -97,7 +97,7 @@ impl RenderOnce for Switch {
     ) -> impl IntoElement {
         let focus = kept_focus(&self.id, window, cx);
         let rung = crate::Modality::rings(&focus, window, cx);
-        let palette = Theme::of(cx).palette(self.surface);
+        let palette = &Theme::of(cx).palette(self.surface);
         let pose = Pose::from(self.checked);
         let state = hover::track(&self.id, pose, window, cx);
         state.update(cx, |s, cx| s.set(pose, cx));

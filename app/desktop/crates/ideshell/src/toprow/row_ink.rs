@@ -27,7 +27,7 @@ mod tests {
     #[test]
     fn a_pressed_toggle_inks_stronger_than_a_resting_button() {
         let theme = Theme::default();
-        let palette = theme.palette(Surface::Window);
+        let palette = &theme.palette(Surface::Window);
         assert_eq!(RowInk::Muted.color(palette), palette.muted_foreground());
         assert_eq!(RowInk::Strong.color(palette), palette.foreground());
     }

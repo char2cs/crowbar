@@ -226,7 +226,7 @@ impl TabBar {
         side: SidebarState,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let palette = *Theme::of(cx).palette(Surface::Chrome);
+        let palette = Theme::of(cx).palette(Surface::Chrome);
         let button = div()
             .id("sidebar-toggle")
             .flex()

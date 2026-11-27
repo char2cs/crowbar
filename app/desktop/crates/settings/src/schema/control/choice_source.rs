@@ -37,8 +37,8 @@ mod tests {
             ])
         );
         assert_eq!(
-            ChoiceSource::provided("themes"),
-            ChoiceSource::Provided("themes".to_owned())
+            ChoiceSource::provided("fonts"),
+            ChoiceSource::Provided("fonts".to_owned())
         );
     }
 }

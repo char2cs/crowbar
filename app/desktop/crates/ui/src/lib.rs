@@ -28,8 +28,8 @@ pub use floating::{
 pub use foundation::{
     Appearance, Breakpoint, CaretBlink, ChoiceKind, ChooseFiles, CubicBezier, Easing, FileChoice,
     FileChooser, FileFilter, Glide, HoverFill, Icon, IconName, IconWeight, MaterialIcon,
-    MaterialTable, Modality, Motion, Palette, Pose, ProviderGlyph, SPRING, ScaledText, Surface,
-    Theme, ThemeId, ThemeMode, Vibrancy, WindowActivity, Wordmark, app_window_width, assets,
+    MaterialTable, Modality, Motion, Palette, Pose, ProviderGlyph, SPRING, ScaledText, SpaceTint,
+    Surface, Theme, ThemeMode, Vibrancy, WindowActivity, Wordmark, app_window_width, assets,
     focus_ring, hear,
 };
 pub use foundation::{font, layer, radius, shadow, spacing, text_size, timing, tracking};

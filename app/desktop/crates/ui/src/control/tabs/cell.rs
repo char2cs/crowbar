@@ -31,7 +31,7 @@ pub(crate) struct Cell {
     item: TabItem,
     index: usize,
     selected: Pose,
-    look: (TabsStyle, &'static Palette),
+    look: (TabsStyle, Palette),
     on_select: Option<IndexHandler>,
 }
 
@@ -39,14 +39,14 @@ impl Cell {
     pub(crate) fn new(
         id: ElementId,
         item: TabItem,
-        look: (TabsStyle, &'static Palette),
+        (style, palette): (TabsStyle, &Palette),
     ) -> Self {
         Self {
             id,
             item,
             index: 0,
             selected: Pose::Off,
-            look,
+            look: (style, *palette),
             on_select: None,
         }
     }
@@ -93,7 +93,7 @@ impl Cell {
             .font_weight(FontWeight::MEDIUM)
             .whitespace_nowrap();
         frame
-            .when(rung == Pose::On, |d| d.shadow(focus_ring(palette)))
+            .when(rung == Pose::On, |d| d.shadow(focus_ring(&palette)))
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
     }
 
@@ -105,9 +105,9 @@ impl Cell {
     ) -> Hsla {
         let (style, palette) = self.look;
         if self.selected == Pose::On {
-            return style.active_text(palette);
+            return style.active_text(&palette);
         }
-        let rest = style.rest_text(palette);
+        let rest = style.rest_text(&palette);
         hover::color(hover_state, rest..palette.muted_foreground(), window, cx)
     }
 
@@ -181,15 +181,12 @@ mod tests {
     use crate::foundation::Theme;
     use crate::test_support::probe::{measure, open};
 
-    fn look() -> (TabsStyle, &'static Palette) {
-        (TabsStyle::Pill, Theme::default().palette(Surface::Window))
-    }
-
     fn cell() -> super::Cell {
+        let palette = Theme::default().palette(Surface::Window);
         super::Cell::new(
             ElementId::from("tab"),
             TabItem::icon(IconName::Gear),
-            look(),
+            (TabsStyle::Pill, &palette),
         )
     }
 

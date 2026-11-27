@@ -29,7 +29,7 @@ pub(crate) fn record_view(
 ) -> impl IntoElement {
     let ListedRecord { source, record, .. } = entry;
     let theme = *Theme::of(cx);
-    let palette = theme.palette(Surface::Window);
+    let palette = &theme.palette(Surface::Window);
     let leading = leading_icon(record, palette);
     let artwork = record
         .artwork_svg()
@@ -104,7 +104,7 @@ fn text_column(
     record: &Record,
     theme: &Theme,
 ) -> impl IntoElement {
-    let palette = theme.palette(Surface::Window);
+    let palette = &theme.palette(Surface::Window);
     let lines: Vec<AnyElement> = record
         .lines()
         .iter()
@@ -174,7 +174,7 @@ fn line_text(
     line: &Line,
     theme: &Theme,
 ) -> impl IntoElement {
-    let palette = theme.palette(Surface::Window);
+    let palette = &theme.palette(Surface::Window);
     div()
         .font_family(line_family(line, theme))
         .text_size(ScaledText::Xs.size(theme))

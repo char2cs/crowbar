@@ -33,7 +33,6 @@ File Tree|Show Git Status In File Tree|Display Git decorations in Files|git, fil
 Git View|Compact Git Status Badges|Use denser diff stats and staged indicators in the Git panel|git, compact, badges, status, dense";
 
 pub(super) const APPEARANCE: &str = "\
-Theme|Color Theme|Choose your preferred color theme|theme, color, appearance, dark, light\n\
 Theme|Icon Theme|Icons displayed in the file tree and tabs|icon, theme, file, tree, tabs\n\
 Typography|UI Font Family|Font family for UI elements (file tree, markdown, etc.)|font, ui, typography, family\n\
 Typography|UI Font Size|Adjust UI text and icon scale in 0.5px steps|font, size, ui, icon, scale, typography\n\

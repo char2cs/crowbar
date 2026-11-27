@@ -112,7 +112,7 @@ mod tests {
     fn dragging_a_row_reports_the_press_the_moves_and_the_drop(cx: &mut TestAppContext) {
         let (handler, seen) = recording_handler();
         let cx = mount(cx, move |_, cx| {
-            let palette = Theme::of(cx).palette(Surface::Chrome);
+            let palette = &Theme::of(cx).palette(Surface::Chrome);
             let shell = row_shell("row".into(), 0, palette).child("label");
             draggable(shell, payload(), ghost(), &handler)
         });

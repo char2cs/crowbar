@@ -115,7 +115,7 @@ mod tests {
             _: &mut Window,
             cx: &mut Context<'_, Self>,
         ) -> impl IntoElement {
-            let palette = *ui::Theme::of(cx).palette(ui::Surface::Window);
+            let palette = ui::Theme::of(cx).palette(ui::Surface::Window);
             div()
                 .child(branch_row(
                     0,

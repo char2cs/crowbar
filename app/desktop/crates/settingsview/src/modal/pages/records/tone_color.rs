@@ -24,7 +24,7 @@ mod tests {
 
     #[test]
     fn each_tone_maps_to_its_palette_token() {
-        let palette = Theme::default().palette(Surface::Window);
+        let palette = &Theme::default().palette(Surface::Window);
         assert_eq!(
             tone_color(Tone::Neutral, palette),
             palette.muted_foreground()

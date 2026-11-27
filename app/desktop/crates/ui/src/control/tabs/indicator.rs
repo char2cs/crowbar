@@ -43,7 +43,7 @@ mod tests {
     fn pill_is_one_slot_wide_and_moves_with_the_position(cx: &mut TestAppContext) {
         let palette = Theme::default().palette(Surface::Window);
         let cx = open(cx, move |_, _| {
-            let pill = tab_indicator(TabsStyle::Pill, palette, 4, 2.0);
+            let pill = tab_indicator(TabsStyle::Pill, &palette, 4, 2.0);
             div().relative().w(px(400.0)).h(px(32.0)).child(pill)
         });
         let slot = cx.debug_bounds("tab-indicator-slot").unwrap_or_default();

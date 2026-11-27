@@ -121,7 +121,7 @@ mod tests {
 
     #[test]
     fn each_style_draws_its_develop_recipe() {
-        let palette = Theme::default().palette(Surface::Chrome);
+        let palette = &Theme::default().palette(Surface::Chrome);
         let cases: [(TabsStyle, Look); 2] = [
             (
                 TabsStyle::Pill,

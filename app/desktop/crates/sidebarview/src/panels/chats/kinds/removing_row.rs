@@ -45,20 +45,20 @@ impl RenderOnce for RemovingRow {
         let seconds = figure(
             self.hold.seconds_left(self.now).to_string(),
             theme.ui_family(),
-            palette,
+            &palette,
         );
         let keep = RowAction::Intent(Intent::Keep(self.row.id.clone()));
         let id = ElementId::from(SharedString::from(format!(
             "removing-{}",
             self.row.id.as_str()
         )));
-        row_shell(id, self.row.depth, palette)
+        row_shell(id, self.row.depth, &palette)
             .hover(move |style| style.bg(palette.sidebar_element_idle()))
-            .child(glyph(&self.row, palette))
+            .child(glyph(&self.row, &palette))
             .child(title(&self.row, mono))
             .child(seconds)
-            .child(keep_button(palette).on_click(report(&self.handler, keep)))
-            .child(drain_bar(drain, palette))
+            .child(keep_button(&palette).on_click(report(&self.handler, keep)))
+            .child(drain_bar(drain, &palette))
     }
 }
 
@@ -133,12 +133,9 @@ fn figure(
         .child(text)
 }
 
-fn keep_button(palette: &'static Palette) -> Stateful<Div> {
-    let hovered = move |style: gpui::StyleRefinement| {
-        style
-            .bg(palette.sidebar_element_hover())
-            .text_color(palette.foreground())
-    };
+fn keep_button(palette: &Palette) -> Stateful<Div> {
+    let (fill, ink) = (palette.sidebar_element_hover(), palette.foreground());
+    let hovered = move |style: gpui::StyleRefinement| style.bg(fill).text_color(ink);
     let undo = Icon::new(IconName::ArrowUUpLeft)
         .weight(IconWeight::Bold)
         .size(ICON_SMALL);
@@ -194,7 +191,7 @@ mod tests {
         let cx = mount(cx, move |_, _| {
             div()
                 .flex()
-                .child(keep_button(palette).debug_selector(|| "keep".into()))
+                .child(keep_button(&palette).debug_selector(|| "keep".into()))
         });
         let bounds = cx.debug_bounds("keep").unwrap_or_default();
         assert_eq!(

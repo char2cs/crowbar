@@ -41,7 +41,7 @@ impl Sidebar {
         theme: &Theme,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let palette = theme.palette(ui::Surface::Chrome);
+        let palette = &theme.palette(ui::Surface::Chrome);
         let color = tone_color(host.state.tone(), (palette, theme.appearance()));
         let action = RowAction::Intent(Intent::Send(Command::OpenHostSettings(host.id.clone())));
         let line = div()

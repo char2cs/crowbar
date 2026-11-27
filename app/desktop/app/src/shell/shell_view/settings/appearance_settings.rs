@@ -1,6 +1,6 @@
 use gpui::Context;
 use settings::{Change, Follow as _, Key, Read as _, Value};
-use ui::{Theme, ThemeId, ThemeMode};
+use ui::{Theme, ThemeMode};
 
 use super::readout::BUILD_READOUT;
 use crate::panes::content::single_precision::single_precision;
@@ -13,7 +13,6 @@ use crate::shell::shell_view::settings::family_names::FamilyNames;
 use crate::shell::shell_view::settings::terminal_preferences::{KEYS, terminal_settings};
 use crate::shell::shell_view::sidebar::sidebar_position::SIDEBAR_POSITION;
 
-const THEME: &str = "theme";
 const MODE: &str = "themeMode";
 const SIZE: &str = "uiFontSize";
 const UI_FAMILY: &str = "uiFontFamily";
@@ -22,7 +21,6 @@ const MONO_FAMILY: &str = "fontFamily";
 
 fn is_appearance(key: &Key) -> bool {
     [
-        THEME,
         MODE,
         SIZE,
         UI_FAMILY,
@@ -47,13 +45,6 @@ fn notify_when_appearance_moves(
     }
 }
 
-fn id_of(stored: Option<&Value>) -> ThemeId {
-    match stored.and_then(Value::as_text) {
-        Some("frosted") => ThemeId::Frosted,
-        _ => ThemeId::Crowbar,
-    }
-}
-
 fn mode_of(stored: Option<&Value>) -> ThemeMode {
     match stored.and_then(Value::as_text) {
         Some("light") => ThemeMode::Light,
@@ -63,7 +54,7 @@ fn mode_of(stored: Option<&Value>) -> ThemeMode {
 }
 
 type Stored<'a> = (
-    (Option<&'a Value>, Option<&'a Value>, Option<&'a Value>),
+    (Option<&'a Value>, Option<&'a Value>),
     (Option<&'a Value>, Option<&'a Value>, Option<&'a Value>),
 );
 
@@ -80,8 +71,8 @@ pub(crate) fn themed(
     base: Theme,
     (stored, names): (Stored<'_>, &mut FamilyNames),
 ) -> Theme {
-    let ((theme, mode, size), (ui, heading, mono)) = stored;
-    let themed = base.with_id(id_of(theme)).with_mode(mode_of(mode));
+    let ((mode, size), (ui, heading, mono)) = stored;
+    let themed = base.with_mode(mode_of(mode));
     let sized = size.and_then(Value::as_number).map_or(themed, |points| {
         themed.with_ui_font_size(single_precision(points))
     });
@@ -125,20 +116,16 @@ impl ShellView {
             return;
         };
         let stored = (
-            (
-                backend.get(&Key::new(THEME)),
-                backend.get(&Key::new(MODE)),
-                backend.get(&Key::new(SIZE)),
-            ),
+            (backend.get(&Key::new(MODE)), backend.get(&Key::new(SIZE))),
             (
                 backend.get(&Key::new(UI_FAMILY)),
                 backend.get(&Key::new(HEADING_FAMILY)),
                 backend.get(&Key::new(MONO_FAMILY)),
             ),
         );
-        let ((theme, mode, size), (ui, heading, mono)) = stored;
+        let ((mode, size), (ui, heading, mono)) = stored;
         let stored = (
-            (theme.as_ref(), mode.as_ref(), size.as_ref()),
+            (mode.as_ref(), size.as_ref()),
             (ui.as_ref(), heading.as_ref(), mono.as_ref()),
         );
         let theme = themed(*Theme::of(cx), (stored, &mut self.family_names));
@@ -157,9 +144,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn stored_values_pick_the_theme_mode_and_scale_and_unset_ones_keep_the_defaults() {
+    fn stored_values_pick_the_mode_and_scale_and_unset_ones_keep_the_defaults() {
         let base = Theme::default();
-        let frosted = Value::Text("frosted".into());
         let dark = Value::Text("dark".into());
         let size = Value::Number(30.0);
         let ui = Value::Text("Inter".into());
@@ -167,7 +153,7 @@ mod tests {
         let mono = Value::Text("Fira Code".into());
         let mut names = FamilyNames::default();
         let stored = (
-            (Some(&frosted), Some(&dark), Some(&size)),
+            (Some(&dark), Some(&size)),
             (Some(&ui), Some(&heading), Some(&mono)),
         );
         let set = themed(base, (stored, &mut names));
@@ -175,24 +161,21 @@ mod tests {
             (set.ui_family(), set.heading_family(), set.mono_family()),
             ("Inter", "Lora", "Fira Code")
         );
-        assert_eq!((set.id(), set.mode()), (ThemeId::Frosted, ThemeMode::Dark));
+        assert_eq!(set.mode(), ThemeMode::Dark);
         assert!(set.ui_scale() > base.ui_scale());
-        let unset = themed(base, (((None, None, None), (None, None, None)), &mut names));
+        let unset = themed(base, (((None, None), (None, None, None)), &mut names));
         assert_eq!(
             (unset.ui_family(), unset.heading_family()),
             (base.ui_family(), base.heading_family())
         );
-        assert_eq!(
-            (unset.id(), unset.mode()),
-            (ThemeId::Crowbar, ThemeMode::System)
-        );
+        assert_eq!(unset.mode(), ThemeMode::System);
     }
 
     #[test]
     fn a_stored_web_family_name_draws_with_the_bundled_face() {
         let ui = Value::Text("CalSansUI".into());
         let mono = Value::Text("Geist Mono Variable".into());
-        let stored = ((None, None, None), (Some(&ui), None, Some(&mono)));
+        let stored = ((None, None), (Some(&ui), None, Some(&mono)));
         let set = themed(Theme::default(), (stored, &mut FamilyNames::default()));
         assert_eq!(
             (set.ui_family(), set.mono_family()),

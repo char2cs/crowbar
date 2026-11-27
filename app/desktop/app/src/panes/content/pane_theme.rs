@@ -1,15 +1,9 @@
+use gpui::Hsla;
 use protocol::ThemeTokens;
-use ui::{Appearance, Surface, Theme, ThemeId};
+use ui::{Appearance, Surface, Theme};
 
-const THEME_ID: &str = "theme-id";
 const THEME_TYPE: &str = "theme-type";
-
-fn id_name(id: ThemeId) -> &'static str {
-    match id {
-        ThemeId::Frosted => "frosted",
-        _ => "crowbar",
-    }
-}
+const HALF_STEP: f32 = 0.5 / 255.0;
 
 fn type_name(appearance: Appearance) -> &'static str {
     match appearance {
@@ -18,10 +12,39 @@ fn type_name(appearance: Appearance) -> &'static str {
     }
 }
 
+fn css_of(color: Hsla) -> String {
+    let exact = gpui::Rgba::from(color);
+    let nudged = |channel: f32| (channel + HALF_STEP).min(1.0);
+    let packed = u32::from(gpui::Rgba {
+        r: nudged(exact.r),
+        g: nudged(exact.g),
+        b: nudged(exact.b),
+        a: nudged(exact.a),
+    });
+    let [.., alpha] = packed.to_be_bytes();
+    if alpha == u8::MAX {
+        return format!("#{:06x}", packed >> u8::BITS);
+    }
+    format!("#{packed:08x}")
+}
+
 pub(crate) fn tokens_of(theme: Theme) -> protocol::Result<ThemeTokens> {
-    ThemeTokens::default()
-        .with(THEME_ID, id_name(theme.id()))?
-        .with(THEME_TYPE, type_name(theme.appearance()))
+    let window = theme.palette(Surface::Window);
+    let colours = [
+        ("primary", window.primary()),
+        ("primary-foreground", window.primary_foreground()),
+        ("secondary-foreground", window.secondary_foreground()),
+        ("pane-background", window.pane_chrome_bg()),
+        ("sidebar-count-added", window.sidebar_count_added()),
+        ("sidebar-count-deleted", window.sidebar_count_deleted()),
+        ("space-ink", theme.palette(Surface::Chrome).foreground()),
+    ];
+    let named = ThemeTokens::default().with(THEME_TYPE, type_name(theme.appearance()))?;
+    colours
+        .into_iter()
+        .try_fold(named, |tokens, (name, color)| {
+            tokens.with(name, css_of(color))
+        })
 }
 
 pub(crate) fn color_scheme(theme: Theme) -> webview::ColorScheme {
@@ -61,15 +84,35 @@ mod tests {
     }
 
     #[test]
-    fn the_tokens_name_the_theme_and_its_resolved_mode() {
+    fn the_tokens_are_the_css_variables_the_pane_page_reads() {
+        let tokens = tokens_of(Theme::default().with_mode(ThemeMode::Light)).unwrap();
+        let cases = [
+            ("theme-type", "light"),
+            ("primary", "#606c38"),
+            ("primary-foreground", "#ffffff"),
+            ("secondary-foreground", "#ffffff"),
+            ("pane-background", "#fcfcfa"),
+            ("space-ink", "#1b1b19"),
+            ("sidebar-count-added", "#3f8231"),
+            ("sidebar-count-deleted", "#c0432b"),
+        ];
+        for (name, value) in cases {
+            assert_eq!(tokens.get(name), Some(value), "{name}");
+        }
+        assert_eq!(tokens.len(), cases.len(), "nothing else is sent");
+    }
+
+    #[test]
+    fn a_see_through_pane_colour_keeps_its_alpha() {
+        let tint = ui::SpaceTint::of(gpui::rgb(0x0033_6699), Appearance::Light);
         let theme = Theme::default()
-            .with_id(ThemeId::Frosted)
-            .with_mode(ThemeMode::Light);
+            .with_mode(ThemeMode::Light)
+            .with_vibrancy(ui::Vibrancy::Translucent)
+            .with_tint(tint.with_pane_alpha(0.6));
         let tokens = tokens_of(theme).unwrap();
         assert_eq!(
-            (tokens.get("theme-id"), tokens.get("theme-type")),
-            (Some("frosted"), Some("light")),
-            "tokens"
+            (tokens.get("pane-background"), tokens.get("primary")),
+            (Some("#fcfcfa99"), Some("#336699"))
         );
     }
 }

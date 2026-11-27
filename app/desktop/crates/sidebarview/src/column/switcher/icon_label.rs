@@ -34,7 +34,7 @@ mod tests {
         em: f32,
     ) -> f32 {
         let window = crate::test_support::mount(cx, move |_, cx| {
-            let label = spaced_label(Theme::of(cx).palette(Surface::Window), em);
+            let label = spaced_label(&Theme::of(cx).palette(Surface::Window), em);
             div().flex().child(
                 gpui::InteractiveElement::debug_selector(div().flex_none(), || "label".into())
                     .child(label),

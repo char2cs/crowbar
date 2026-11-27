@@ -153,7 +153,7 @@ mod tests {
 
     #[test]
     fn modifiers_apply_only_to_their_control() {
-        let select = Control::provided_select("themes", ControlWidth::Wide)
+        let select = Control::provided_select("fonts", ControlWidth::Wide)
             .placeholder("Select font...")
             .hint("Install a Nerd Font");
         assert!(matches!(

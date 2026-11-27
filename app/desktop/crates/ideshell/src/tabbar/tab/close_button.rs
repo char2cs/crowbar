@@ -28,7 +28,7 @@ impl RenderOnce for CloseButton {
         _window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(cx).palette(Surface::Window);
         let (rest, ink) = (
             self.end.rest_opacity(self.state),
             self.end.ink(self.state, palette),

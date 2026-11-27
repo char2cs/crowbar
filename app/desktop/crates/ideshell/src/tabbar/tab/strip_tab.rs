@@ -56,7 +56,7 @@ impl StripTab {
         carry: impl FnOnce(Stateful<Div>) -> Stateful<Div>,
     ) -> Div {
         let theme = *Theme::of(cx);
-        let palette = theme.palette(Surface::Window);
+        let palette = &theme.palette(Surface::Window);
         let name = self.pane.as_str().to_owned();
         let TabActions {
             select,
@@ -100,7 +100,7 @@ fn framed(
     marks: Marks,
     theme: &Theme,
 ) -> Stateful<Div> {
-    let palette = theme.palette(Surface::Window);
+    let palette = &theme.palette(Surface::Window);
     frame(name, state, palette)
         .when(marks.unsaved, |tab| tab.border_color(palette.primary()))
         .when(marks.ringed, |tab| tab.shadow(ui::focus_ring(palette)))

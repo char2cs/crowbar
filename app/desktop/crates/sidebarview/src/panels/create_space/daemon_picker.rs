@@ -65,7 +65,7 @@ mod tests {
         let (_, sidebar, cx) = open(cx, DemoShell::rich());
         let hosts = sidebar.read_with(cx, |this, _| this.data.hosts());
         let shown = sidebar.update(cx, |_, cx| {
-            let palette = ui::Theme::of(cx).palette(ui::Surface::Chrome);
+            let palette = &ui::Theme::of(cx).palette(ui::Surface::Chrome);
             let chosen = daemon_picker((&hosts, 1), palette, cx).is_some();
             let missing = daemon_picker((&hosts, hosts.len()), palette, cx).is_some();
             (chosen, missing)

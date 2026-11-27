@@ -73,7 +73,7 @@ mod tests {
         (icon, fallback): (SpaceIcon, Mark),
     ) -> f32 {
         let bounds = measure(cx, move |_, cx| {
-            preview(&icon, &fallback, Theme::of(cx).palette(Surface::Window))
+            preview(&icon, &fallback, &Theme::of(cx).palette(Surface::Window))
         });
         f32::from(bounds.size.height)
     }

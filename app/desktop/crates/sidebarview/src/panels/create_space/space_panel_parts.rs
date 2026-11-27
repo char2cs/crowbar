@@ -131,7 +131,7 @@ mod tests {
     #[test]
     fn the_heading_stacks_and_the_icon_tile_is_a_fixed_square() {
         let theme = Theme::default();
-        let palette = theme.palette(Surface::Chrome);
+        let palette = &theme.palette(Surface::Chrome);
         let mut heading = heading(palette);
         assert_eq!(
             heading.style().flex_direction,

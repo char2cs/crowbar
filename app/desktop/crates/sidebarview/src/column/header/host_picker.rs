@@ -97,18 +97,15 @@ fn item(
 pub(crate) fn host_picker(
     hosts: &[Host],
     current: &Host,
-    palette: &'static Palette,
+    palette: &Palette,
     handler: &RowHandler,
 ) -> AnyElement {
     let items: Vec<MenuItem> = hosts
         .iter()
         .map(|host| item(host, current, handler))
         .collect();
-    let hovered = move |style: gpui::StyleRefinement| {
-        style
-            .bg(palette.sidebar_element_hover())
-            .text_color(palette.foreground())
-    };
+    let (fill, ink) = (palette.sidebar_element_hover(), palette.foreground());
+    let hovered = move |style: gpui::StyleRefinement| style.bg(fill).text_color(ink);
     let trigger = div()
         .group(TRIGGER_GROUP)
         .flex()
@@ -158,7 +155,7 @@ mod tests {
     #[gpui::test]
     fn the_host_icon_is_sixteen_pixels_tall(cx: &mut TestAppContext) {
         let bounds = measure(cx, |_, cx| {
-            let palette = ui::Theme::of(cx).palette(ui::Surface::Chrome);
+            let palette = &ui::Theme::of(cx).palette(ui::Surface::Chrome);
             host_icon(&host(HostKind::Remote), (palette, palette.chrome_bg()))
         });
         assert_eq!(f32::from(bounds.size.height), 16.0);

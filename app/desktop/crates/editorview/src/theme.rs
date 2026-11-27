@@ -40,7 +40,7 @@ fn install(cx: &mut App) {
 }
 
 fn paint_highlights(cx: &mut App) {
-    match highlight_style(Theme::of(cx).palette(Surface::Window)) {
+    match highlight_style(&Theme::of(cx).palette(Surface::Window)) {
         Ok(style) => paint_with(style, cx),
         Err(error) => tracing::warn!("editor highlight colours: {error}"),
     }
@@ -69,7 +69,7 @@ mod tests {
     }
 
     fn painted_and_projected(cx: &App) -> (HighlightThemeStyle, HighlightThemeStyle) {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(cx).palette(Surface::Window);
         let painted = KitTheme::global(cx).highlight_theme.style.clone();
         (painted, highlight_style(palette).unwrap())
     }

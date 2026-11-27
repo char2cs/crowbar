@@ -59,7 +59,7 @@ impl Render for OfferView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let state = self.source.state();
-        let palette = *Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(cx).palette(Surface::Window);
         let mono = Theme::of(cx).mono_family();
         let mut renew = Button::new("device-offer-new-code", "New code")
             .variant(ButtonVariant::Ghost)

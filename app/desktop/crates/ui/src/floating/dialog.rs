@@ -121,7 +121,7 @@ impl Dialog {
         theme: Theme,
         viewport: gpui::Size<gpui::Pixels>,
     ) -> Stateful<Div> {
-        let palette = theme.palette(Surface::Window);
+        let palette = &theme.palette(Surface::Window);
         let (header, style) = ((!self.header.is_empty()).then_some(self.header), self.style);
         let footer = footer_bar(self.footer, (palette, style));
         let padding = self.extent.map_or(self.style.body_padding(), |_| px(0.0));

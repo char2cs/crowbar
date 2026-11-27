@@ -60,7 +60,7 @@ impl RenderOnce for TreeRow {
         cx: &mut App,
     ) -> impl IntoElement {
         let theme = self.drag.theme(cx);
-        let palette = theme.palette(Surface::Chrome);
+        let palette = &theme.palette(Surface::Chrome);
         let group = SharedString::from(format!("row-{}", self.row.id.as_str()));
         let idle = palette.sidebar_element_idle();
         let spec = ClusterSpec {
