@@ -1,4 +1,5 @@
 pub(crate) mod app_menu;
+pub(crate) mod backdrop;
 pub(crate) mod caret_follower;
 pub(crate) mod chrome;
 pub(crate) mod last_window;

@@ -48,15 +48,19 @@ pub fn save_space_theme(
     settings.set(&Key::from(SPACE_THEMES), Value::Map(themes))
 }
 
-/// Remembers `space` as the last one shown, for the Starting screen.
+/// Remembers `space` as the last one shown, for the Starting screen. The
+/// remembered space is not written again, so it signals no change.
 ///
 /// # Errors
 ///
 /// Returns the settings backend's error when the write is refused.
 pub fn remember_space(
-    settings: &impl Write,
+    settings: &(impl Read + Write),
     space: &str,
 ) -> Result<(), Error> {
+    if remembered_space(settings).as_deref() == Some(space) {
+        return Ok(());
+    }
     settings.set(&Key::from(LAST_SPACE), Value::Text(space.to_owned()))
 }
 
@@ -95,7 +99,7 @@ fn parse_theme(
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::collections::BTreeMap;
 
     use gradient::{Point, SpaceTheme};
@@ -104,7 +108,7 @@ mod tests {
     use super::*;
 
     #[derive(Default)]
-    struct Memory(RefCell<Values>);
+    struct Memory(RefCell<Values>, Cell<usize>);
 
     impl Read for Memory {
         fn snapshot(&self) -> Snapshot {
@@ -125,6 +129,7 @@ mod tests {
             key: &Key,
             value: Value,
         ) -> Result<(), Error> {
+            self.1.set(self.1.get() + 1);
             self.0.borrow_mut().set(key.clone(), value);
             Ok(())
         }
@@ -168,6 +173,16 @@ mod tests {
             SpaceTheme::default(),
             "nothing remembered"
         );
+    }
+
+    #[test]
+    fn remembering_the_remembered_space_writes_nothing() {
+        let settings = Memory::default();
+        let writes = ["ember", "ember", "moss", "moss"].map(|space| {
+            remember_space(&settings, space).expect("remembered");
+            settings.1.get()
+        });
+        assert_eq!(writes, [1, 1, 2, 2]);
     }
 
     #[test]

@@ -136,6 +136,7 @@ impl ShellView {
         self.apply_sidebar_position(cx);
         self.apply_readout(cx);
         self.refresh(cx);
+        self.apply_space_theme(cx);
     }
 }
 

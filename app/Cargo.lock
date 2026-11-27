@@ -1537,6 +1537,7 @@ dependencies = [
  "folderpicker",
  "gpui-pre",
  "gpui-pre-platform",
+ "gradient",
  "ideshell",
  "image",
  "journal",

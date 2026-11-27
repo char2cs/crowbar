@@ -29,6 +29,7 @@ use crate::shell::inbox::sidebar_requests::SidebarRequests;
 use crate::shell::inbox::startup_requests::StartupRequests;
 use crate::shell::shell_view::assembly::shell_parts;
 use crate::shell::shell_view::assembly::workspace::Workspace;
+use crate::shell::window::backdrop::Backdrop;
 
 fn terminal_sessions(link: &DaemonLink) -> TerminalSessions {
     let (transport, host) = (link.transport(), link.local_host());
@@ -196,17 +197,17 @@ pub(crate) fn build_children<V: 'static>(
         },
         cx,
     );
-    let startup = build_startup(requests, cx);
     Built {
         data,
         data_queued: Arc::clone(&parts.data_queued),
         layout: panes.layout,
+        backdrop: cx.new(|_| Backdrop::default()),
         tabs: panes.tabs,
         workspace: panes.workspace,
         source: panes.source,
         notices: sidebar.read(cx).toast_queue(),
         sidebar,
-        startup,
+        startup: build_startup(requests, cx),
         pane_area: PaneArea::unplaced(window, cx),
         subscriptions: Vec::new(),
     }

@@ -46,6 +46,7 @@ use crate::shell::dialogs::file_prompt;
 use crate::shell::dialogs::name_prompt;
 use crate::shell::dialogs::unsaved::pending_close;
 use crate::shell::shell_view::assembly::children::build_children;
+use crate::shell::window::backdrop::Backdrop;
 use crate::shell::window::chrome;
 use crate::shell::window::readout::readout_state;
 
@@ -56,6 +57,7 @@ pub(crate) struct ShellView {
     sidebar: Entity<Sidebar>,
     tabs: Entity<TabBar>,
     layout: Entity<LayoutView>,
+    backdrop: Entity<Backdrop>,
     startup: Entity<startup::View>,
     settings: Option<Entity<SettingsModal>>,
     branch_import: Option<Entity<branchimport::View>>,
@@ -115,6 +117,7 @@ impl ShellView {
             sidebar: built.sidebar,
             tabs: built.tabs,
             layout: built.layout,
+            backdrop: built.backdrop,
             source: built.source,
             startup: built.startup,
             settings: None,
@@ -315,6 +318,7 @@ impl Render for ShellView {
             .on_key_down(cx.listener(Self::on_key_down))
             .capture_any_mouse_down(cx.listener(Self::on_shell_pressed))
             .relative()
+            .child(self.backdrop.clone())
             .child(ui::hear())
             .child(self.sidebar.clone())
             .children(self.floating(cx))
@@ -477,11 +481,15 @@ mod tests {
             .with_mode(ui::ThemeMode::Dark)
             .with_vibrancy(ui::Vibrancy::Translucent);
         opened.window.update(|_, cx| see_through.install(cx));
+        opened
+            .shell
+            .update(&mut opened.window, ShellView::apply_space_theme);
         opened.window.run_until_parked();
         let fills = opened.window.update(|window, _| {
             let bottom = f32::from(window.viewport_size().height) - 4.0;
             solid_fills_at(window, (4.0, bottom))
         });
+        assert!(!fills.is_empty(), "the sidebar's wash is there");
         assert!(fills.iter().all(|alpha| *alpha < 1.0), "{fills:?}");
     }
 

@@ -8,6 +8,7 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
+        self.apply_space_theme(cx);
         let shown = self.state.showing().map(Tab::id);
         if shown == self.layout.read(cx).shown_tab() {
             self.push_tabs(cx);

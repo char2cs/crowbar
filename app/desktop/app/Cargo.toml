@@ -31,6 +31,7 @@ folderpicker.workspace = true
 supervisor.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
+gradient.workspace = true
 image = { workspace = true, features = ["png"] }
 base64 = "0.22"
 ideshell.workspace = true

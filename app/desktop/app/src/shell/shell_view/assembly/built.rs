@@ -11,11 +11,13 @@ use viewtabs::TabBar;
 use crate::panes::content::shell_pane_source::ShellPaneSource;
 use crate::shell::shell_view::assembly::pane_area::PaneArea;
 use crate::shell::shell_view::assembly::workspace::Workspace;
+use crate::shell::window::backdrop::Backdrop;
 
 pub(crate) struct Built {
     pub(crate) data: Rc<store::Store>,
     pub(crate) data_queued: Arc<AtomicBool>,
     pub(crate) layout: Entity<LayoutView>,
+    pub(crate) backdrop: Entity<Backdrop>,
     pub(crate) tabs: Entity<TabBar>,
     pub(crate) workspace: Entity<Workspace>,
     pub(crate) source: Rc<ShellPaneSource>,

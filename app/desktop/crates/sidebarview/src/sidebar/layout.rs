@@ -26,7 +26,6 @@ impl Render for Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
         let container = Self::container_width(window);
         let geometry = Geometry::new(container, self.live_width(container), self.panel);
         let column = geometry
@@ -42,7 +41,6 @@ impl Render for Sidebar {
         let row = div()
             .flex()
             .size_full()
-            .bg(palette.chrome_bg())
             .when(self.drag.lifted.is_some(), Styled::cursor_grabbing)
             .on_mouse_move(cx.listener(Self::track_pointer))
             .on_mouse_up(
