@@ -3,7 +3,10 @@ const QUARTER_TURN: f64 = 90.0;
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Axis {
-    angle: f64,
+    sin: f64,
+    cos: f64,
+    centre: [f64; 2],
+    half_line: f64,
     start: f64,
     span: f64,
 }
@@ -17,31 +20,39 @@ impl Axis {
         let slope = down.atan2(across);
         let (sin, cos) = slope.sin_cos();
         let (left, top) = ((width - across) / 2.0, (height - down) / 2.0);
-        Self {
-            angle: QUARTER_TURN + slope.to_degrees(),
-            start: left * cos + top * sin,
-            span: across * cos + down * sin,
-        }
+        let angle = QUARTER_TURN + slope.to_degrees();
+        let start = left * cos + top * sin;
+        Self::along(angle, size, start, across * cos + down * sin)
     }
 
     pub(crate) fn tilted(size: [f64; 2]) -> Self {
+        Self::along(CUSTOM_ANGLE, size, 0.0, line_length(CUSTOM_ANGLE, size))
+    }
+
+    fn along(
+        angle: f64,
+        size: [f64; 2],
+        start: f64,
+        span: f64,
+    ) -> Self {
+        let (sin, cos) = angle.to_radians().sin_cos();
         Self {
-            angle: CUSTOM_ANGLE,
-            start: 0.0,
-            span: line_length(CUSTOM_ANGLE, size),
+            sin,
+            cos,
+            centre: size.map(|side| side / 2.0),
+            half_line: line_length(angle, size) / 2.0,
+            start,
+            span,
         }
     }
 
     pub(crate) fn fraction(
         self,
-        at: [f64; 2],
-        size: [f64; 2],
+        [x, y]: [f64; 2],
     ) -> f64 {
-        let ([x, y], [width, height]) = (at, size);
-        let (sin, cos) = self.angle.to_radians().sin_cos();
-        let from_centre = (x - width / 2.0) * sin - (y - height / 2.0) * cos;
-        let along = from_centre + line_length(self.angle, size) / 2.0;
-        (along - self.start) / self.span
+        let [across, down] = self.centre;
+        let from_centre = (x - across) * self.sin - (y - down) * self.cos;
+        (from_centre + self.half_line - self.start) / self.span
     }
 }
 
@@ -69,7 +80,8 @@ mod tests {
     fn the_base_gradient_follows_the_window_diagonal() {
         for &(size, expected) in CASES {
             let axis = Axis::diagonal(size);
-            let found = [axis.angle, axis.start, axis.span];
+            let angle = axis.sin.atan2(axis.cos).to_degrees();
+            let found = [angle, axis.start, axis.span];
             let off = found
                 .iter()
                 .zip(expected)
@@ -81,13 +93,7 @@ mod tests {
     #[test]
     fn the_custom_gradient_spans_the_whole_gradient_line() {
         let axis = Axis::tilted([1000.0, 1000.0]);
-        assert!(
-            (axis.fraction([1000.0, 1000.0], [1000.0, 1000.0])).abs() < 1e-9,
-            "{axis:?}"
-        );
-        assert!(
-            (axis.fraction([0.0, 0.0], [1000.0, 1000.0]) - 1.0).abs() < 1e-9,
-            "{axis:?}"
-        );
+        assert!((axis.fraction([1000.0, 1000.0])).abs() < 1e-9, "{axis:?}");
+        assert!((axis.fraction([0.0, 0.0]) - 1.0).abs() < 1e-9, "{axis:?}");
     }
 }

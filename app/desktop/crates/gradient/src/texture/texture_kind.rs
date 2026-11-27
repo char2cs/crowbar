@@ -1,3 +1,4 @@
+use image::imageops::FilterType;
 use serde::{Deserialize, Serialize};
 
 use crate::texture::{Error, Tile};
@@ -57,11 +58,12 @@ impl TextureKind {
         scale_factor: f32,
     ) -> Result<Option<Tile>, Error> {
         let scale = f64::from(scale_factor);
-        let resampled = match self {
-            Self::Grain | Self::Sand => Some(self.tile_size() * scale),
-            Self::None | Self::Denim | Self::Tweed => None,
+        let side = self.tile_size() * scale;
+        let filter = match self {
+            Self::Grain | Self::Sand => FilterType::Nearest,
+            Self::None | Self::Denim | Self::Tweed => FilterType::Triangle,
         };
-        let decoded = self.png(scale).map(|png| Tile::decode(png, resampled));
+        let decoded = self.png(scale).map(|png| Tile::decode(png, side, filter));
         decoded.transpose().map_err(|source| Error::Decode {
             texture: self,
             source,

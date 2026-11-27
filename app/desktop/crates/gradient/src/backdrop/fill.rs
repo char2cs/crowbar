@@ -1,7 +1,5 @@
-use crate::backdrop::axis::Axis;
-use crate::rgb::{CHANNELS, Rgba};
-
-const CLEAR: Rgba = Rgba::new([0.0; CHANNELS], 0.0);
+use crate::backdrop::sampler::Sampler;
+use crate::rgb::Rgba;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Fill {
@@ -19,46 +17,8 @@ impl Fill {
         at: [f64; 2],
         size: [f64; 2],
     ) -> Rgba {
-        match self {
-            Self::Solid(color) => *color,
-            Self::Custom(stops) => ramp(stops, Axis::tilted(size).fraction(at, size)),
-            Self::Blend { base, overlay } => {
-                let under = ramp(base, Axis::diagonal(size).fraction(at, size));
-                let ([x, y], [width, height]) = (at, size);
-                let over = strip(overlay, x, width).map(|stops| ramp(stops, y / height));
-                over.map_or(under, |color| color.over(under))
-            },
-        }
+        Sampler::new(self, size).at(at)
     }
-}
-
-fn strip(
-    overlay: &[Vec<Rgba>],
-    x: f64,
-    width: f64,
-) -> Option<&Vec<Rgba>> {
-    let column = (width / count(overlay.len())).ceil();
-    let mut strips = overlay.iter().zip(1_u32..);
-    let found = strips.find(|&(_, next)| x < column * f64::from(next));
-    found.map(|(stops, _)| stops).or_else(|| overlay.last())
-}
-
-fn ramp(
-    stops: &[Rgba],
-    fraction: f64,
-) -> Rgba {
-    let steps = count(stops.len().saturating_sub(1));
-    let position = (fraction * steps).clamp(0.0, steps);
-    let pairs = stops.iter().zip(stops.iter().skip(1)).zip(0_u32..);
-    let mut shares = pairs.map(|(pair, step)| (pair, position - f64::from(step)));
-    match shares.find(|&(_, share)| share <= 1.0) {
-        Some(((from, to), share)) => from.toward(*to, share),
-        None => stops.last().copied().unwrap_or(CLEAR),
-    }
-}
-
-fn count(length: usize) -> f64 {
-    f64::from(u32::try_from(length).unwrap_or(u32::MAX))
 }
 
 #[cfg(test)]

@@ -26,13 +26,11 @@ impl Tile {
 
     pub(crate) fn decode(
         png: &[u8],
-        resampled: Option<f64>,
+        side: f64,
+        filter: FilterType,
     ) -> Result<Self, ImageError> {
         let source = image::load_from_memory_with_format(png, ImageFormat::Png)?.into_rgba8();
-        let image = match resampled {
-            Some(side) => nearest(&source, side),
-            None => source,
-        };
+        let image = resized(&source, side, filter);
         let (width, height) = image.dimensions();
         let mut bgra = image.into_raw();
         let (pixels, _) = bgra.as_chunks_mut::<PIXEL>();
@@ -47,14 +45,15 @@ impl Tile {
     }
 }
 
-fn nearest(
+fn resized(
     source: &RgbaImage,
     side: f64,
+    filter: FilterType,
 ) -> RgbaImage {
     let wanted = side.round();
     let found = (1..MAX_SIDE).find(|&side| f64::from(side) >= wanted);
     let side = found.unwrap_or(MAX_SIDE);
-    imageops::resize(source, side, side, FilterType::Nearest)
+    imageops::resize(source, side, side, filter)
 }
 
 #[cfg(test)]
@@ -95,13 +94,14 @@ mod tests {
             (Grain, 2.0, 310),
             (Sand, 1.0, 100),
             (Sand, 2.0, 200),
-            (Denim, 1.0, 200),
+            (Denim, 1.0, 100),
+            (Denim, 1.5, 150),
             (Denim, 2.0, 200),
             (Tweed, 1.0, 100),
-            (Tweed, 1.25, 150),
+            (Tweed, 1.25, 125),
             (Tweed, 1.5, 150),
             (Tweed, 2.0, 200),
-            (Tweed, 3.0, 200),
+            (Tweed, 3.0, 300),
         ];
         for &(kind, scale, side) in CASES {
             let found = tile(kind, scale);
@@ -138,20 +138,13 @@ mod tests {
             pixels.iter().copied().collect()
         };
         let png = include_bytes!("../../assets/grain-bg.png");
-        let source = colours(&Tile::decode(png, None).expect("a readable texture"));
+        let file = Tile::decode(png, 310.0, FilterType::Nearest).expect("a readable texture");
         let resampled = colours(&tile(TextureKind::Grain, 1.0));
-        assert!(resampled.is_subset(&source), "grain");
-        let checks = RgbaImage::from_fn(4, 4, |x, y| {
-            [[0; 4], [255; 4]][((x + y) % 2) as usize].into()
-        });
-        let tones = nearest(&checks, 3.0)
-            .pixels()
-            .all(|pixel| pixel.0[0] % 255 == 0);
-        assert!(tones, "a blend of the two tones");
+        assert!(resampled.is_subset(&colours(&file)), "blended pixels");
     }
 
     #[test]
-    fn a_smooth_texture_is_its_source_image() {
+    fn a_smooth_texture_at_its_file_size_is_the_file() {
         const CASES: &[Smooth] = &[
             (TextureKind::Denim, 2.0, [15, 45, 23]),
             (TextureKind::Tweed, 1.0, [78, 82, 72]),

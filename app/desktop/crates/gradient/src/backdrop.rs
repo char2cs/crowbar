@@ -3,6 +3,7 @@ mod backing;
 mod conditions;
 mod fill;
 mod raster;
+mod sampler;
 mod scheme;
 mod strength;
 

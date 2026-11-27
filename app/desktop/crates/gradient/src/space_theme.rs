@@ -1,6 +1,8 @@
 mod custom_color;
+mod stored_color;
 
 pub use custom_color::CustomColor;
+use stored_color::StoredColor;
 
 use serde::{Deserialize, Serialize};
 
@@ -15,6 +17,7 @@ const DEFAULT_OPACITY: f64 = 0.5;
 #[serde(default)]
 pub struct SpaceTheme {
     field: DotSet,
+    #[serde(deserialize_with = "StoredColor::readable")]
     custom: Vec<CustomColor>,
     opacity: f64,
     texture: Texture,
@@ -166,6 +169,18 @@ mod tests {
         let stored = serde_json::to_string(&theme).expect("stored");
         let read: SpaceTheme = serde_json::from_str(&stored).expect("read");
         assert_eq!(read, theme, "{stored}");
+    }
+
+    #[test]
+    fn an_unreadable_custom_colour_is_skipped_and_the_rest_is_kept() {
+        let dot = r#"{"at":{"x":1.0,"y":2.0},"color":[1,2,3]}"#;
+        let stored = format!(
+            r##"{{"field":{{"dots":[{dot}]}},"custom":["#111111","red",null,7,"#222222"]}}"##
+        );
+        let theme: SpaceTheme = serde_json::from_str(&stored).expect("read");
+        let labels: Vec<&str> = theme.custom().iter().map(CustomColor::label).collect();
+        assert_eq!(labels, ["#111111", "#222222"], "custom");
+        assert_eq!(theme.field().dots().len(), 1, "dots");
     }
 
     #[test]

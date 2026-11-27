@@ -1,9 +1,9 @@
 use crate::backdrop::Fill;
+use crate::backdrop::sampler::Sampler;
 use crate::rgb::{Rgba, byte};
 
 const COLUMNS: u32 = 256;
 const MAX_ROWS: u32 = 4096;
-const BORDERS: u32 = 2;
 const PIXEL: usize = 4;
 const BYTE_SCALE: f64 = 255.0;
 
@@ -15,19 +15,25 @@ pub struct Raster {
 }
 
 impl Raster {
+    pub const BORDER: u32 = 1;
+
     pub fn of(
         fill: &Fill,
         size: [f64; 2],
     ) -> Self {
         let size = size.map(|side| side.max(1.0));
         let cells = [COLUMNS, rows(size)];
-        let [width, height] = cells.map(|inner| inner + BORDERS);
+        let [width, height] = cells.map(|inner| inner + 2 * Self::BORDER);
+        let sampler = Sampler::new(fill, size);
         let texels = (0..height).flat_map(|row| (0..width).map(move |column| [column, row]));
-        let colors = texels.map(|texel| fill.sample(centre(texel, cells, size), size));
+        let colors = texels.map(|texel| sampler.at(centre(texel, cells, size)));
+        let length = usize::try_from(width * height).map_or(0, |texels| texels * PIXEL);
+        let mut pixels = Vec::with_capacity(length);
+        pixels.extend(colors.flat_map(bgra));
         Self {
             width,
             height,
-            bgra: colors.flat_map(bgra).collect(),
+            bgra: pixels,
         }
     }
 
@@ -56,7 +62,8 @@ fn centre(
     size: [f64; 2],
 ) -> [f64; 2] {
     let along = |texel: u32, cells: u32, side: f64| {
-        (f64::from(texel.clamp(1, cells) - 1) + 0.5) * side / f64::from(cells)
+        let inner = texel.clamp(Raster::BORDER, cells + Raster::BORDER - 1) - Raster::BORDER;
+        (f64::from(inner) + 0.5) * side / f64::from(cells)
     };
     let ([column, row], [columns, rows], [width, height]) = (texel, cells, size);
     [along(column, columns, width), along(row, rows, height)]
@@ -110,6 +117,7 @@ mod tests {
                 (width, height),
                 "{size:?}"
             );
+            assert_eq!(raster.width() - 2 * Raster::BORDER, 256, "{size:?}");
             let bytes = usize::try_from(width * height * 4).expect("a length");
             assert_eq!(raster.bgra().len(), bytes, "{size:?}");
         }
