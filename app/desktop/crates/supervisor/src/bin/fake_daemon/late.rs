@@ -1,8 +1,9 @@
 use std::os::unix::net::UnixStream;
 use std::path::Path;
 
+use crate::health;
+
 const LATE: &str = "late";
-const HEALTH: &str = "GET /v0/health ";
 const UNSERVED: &str =
     "HTTP/1.1 503 Service Unavailable\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{}";
 
@@ -13,7 +14,7 @@ pub(crate) fn unserved_reply(
 ) -> Option<String> {
     let socket = socket?;
     let gated = !Path::new(&format!("{socket}.serve")).exists();
-    (mode == LATE && head.starts_with(HEALTH) && gated).then(|| UNSERVED.to_owned())
+    (mode == LATE && head.starts_with(health::REQUEST) && gated).then(|| UNSERVED.to_owned())
 }
 
 pub(crate) fn tell_listening(

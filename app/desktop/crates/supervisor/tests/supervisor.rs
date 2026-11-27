@@ -9,9 +9,10 @@ mod support;
 
 use late_launch::{heard_until, launch_until_startup_is_spent, probing};
 use rustix::process::{Pid, Signal, kill_process};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::time::Duration;
-use supervisor::{DaemonEvent, Error, Supervisor, Timings};
+use supervisor::{DaemonEvent, DaemonPaths, Error, HaltedStep, Supervisor, Timings};
 use support::{config, fast_timings, next_matching};
 use tokio::sync::broadcast::Receiver;
 
@@ -258,6 +259,55 @@ async fn a_daemon_that_prints_bytes_that_are_not_utf8_never_wedges_on_a_full_pip
         "and not unboundedly: {} bytes",
         text.len()
     );
+    Ok(())
+}
+
+const USAGE_EXIT: i32 = 64;
+const UPGRADE_STEP: u32 = 6;
+const UPGRADE_POSITION: (u32, u32) = (2, 5);
+const UPGRADE_FAILURE: &str = r#"step "chat-ledger" failed: no space left on device"#;
+
+#[tokio::test]
+#[ignore = "real-infra: runs the real fake_daemon binary as the app does"]
+async fn the_fake_daemon_answers_the_paths_query_the_app_makes() -> TestResult {
+    let home = tempfile::tempdir()?;
+    let binary = Path::new(env!("CARGO_BIN_EXE_fake_daemon"));
+    let paths = DaemonPaths::resolve(binary, Some(home.path())).await?;
+    assert_eq!(paths.socket, home.path().join("d.sock"));
+    assert_eq!(paths.log, home.path().join("logs").join("daemon.log"));
+    let mut homeless = Command::new(binary);
+    let refused = homeless.arg("paths").env_remove("CROWBAR_HOME").output()?;
+    assert_eq!(refused.status.code(), Some(USAGE_EXIT), "{refused:?}");
+    assert!(refused.stdout.is_empty(), "no home is made up: {refused:?}");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "real-infra: supervises a real fake_daemon child process over a real unix socket"]
+async fn a_failed_upgrade_reports_its_step_and_then_halts_on_it() -> TestResult {
+    let (cfg, home) = config("upgrade-halt", fast_timings())?;
+    let supervisor = Supervisor::start(cfg);
+    let mut events = supervisor.events();
+    let upgrading = |e: &DaemonEvent| matches!(e, DaemonEvent::Migrating { progress: Some(_) });
+    let DaemonEvent::Migrating { progress: Some(at) } =
+        next_matching(&mut events, upgrading).await?
+    else {
+        unreachable!("filtered to Migrating");
+    };
+    assert_eq!(at.number(), UPGRADE_STEP);
+    assert_eq!((at.index(), at.total()), UPGRADE_POSITION);
+    let halted = |e: &DaemonEvent| matches!(e, DaemonEvent::Halted { .. });
+    let DaemonEvent::Halted { detail } = next_matching(&mut events, halted).await? else {
+        unreachable!("filtered to Halted");
+    };
+    supervisor.stop().await;
+    assert_eq!(detail.step().map(HaltedStep::number), Some(UPGRADE_STEP));
+    assert_eq!(
+        (detail.reason(), detail.message()),
+        (Some("step_failed"), UPGRADE_FAILURE)
+    );
+    let backup = home.path().join("backups").join("fake");
+    assert_eq!(detail.backup().map(Path::new), Some(backup.as_path()));
     Ok(())
 }
 
