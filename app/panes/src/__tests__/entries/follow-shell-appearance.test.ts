@@ -16,15 +16,8 @@ describe('followShellAppearance', () => {
   beforeEach(() => updateSetting.mockClear())
 
   it.each([
-    [
-      'theme and mode',
-      { 'theme-id': 'crowbar', 'theme-type': 'light' },
-      [
-        ['themeMode', 'light'],
-        ['theme', 'crowbar'],
-      ],
-    ],
-    ['only the theme', { 'theme-id': 'nord' }, [['theme', 'nord']]],
+    ['the mode only', { 'theme-id': 'frosted', 'theme-type': 'light' }, [['themeMode', 'light']]],
+    ['only the theme id', { 'theme-id': 'nord' }, []],
     ['an unknown mode is ignored', { 'theme-type': 'sepia' }, []],
     ['other tokens are ignored', { 'color-bg': '#fff' }, []],
   ])('%s', (_name, tokens, calls) => {
