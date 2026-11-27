@@ -1,7 +1,11 @@
+mod error;
 mod texture_kind;
+mod tile;
 mod turn;
 
+pub use error::Error;
 pub use texture_kind::TextureKind;
+pub use tile::Tile;
 pub use turn::Turn;
 
 use serde::{Deserialize, Serialize};

@@ -1,5 +1,14 @@
 use serde::{Deserialize, Serialize};
 
+use crate::texture::{Error, Tile};
+
+const GRAIN: &[u8] = include_bytes!("../../assets/grain-bg.png");
+const SAND: &[u8] = include_bytes!("../../assets/sand-bg.png");
+const DENIM: &[u8] = include_bytes!("../../assets/denim-bg.png");
+const TWEED_1X: &[u8] = include_bytes!("../../assets/tweed-bg-1x.png");
+const TWEED_1_5X: &[u8] = include_bytes!("../../assets/tweed-bg-1.5x.png");
+const TWEED_2X: &[u8] = include_bytes!("../../assets/tweed-bg.png");
+const MIDDLE_SCALE: f64 = 1.5;
 const GRAIN_TILE: f64 = 155.0;
 const SMALL_TILE: f64 = 100.0;
 const GRAIN_ALPHA: f64 = 0.7;
@@ -39,6 +48,37 @@ impl TextureKind {
             Self::Grain => GRAIN_ALPHA,
             Self::Sand => SAND_ALPHA,
             Self::Denim | Self::Tweed => WOVEN_ALPHA,
+        }
+    }
+
+    pub fn tile(
+        self,
+        scale_factor: f32,
+    ) -> Result<Option<Tile>, Error> {
+        let scale = f64::from(scale_factor);
+        let decoded = self.png(scale).map(Tile::decode).transpose();
+        let source = decoded.map_err(|source| Error::Decode {
+            texture: self,
+            source,
+        })?;
+        Ok(source.map(|tile| match self {
+            Self::Grain | Self::Sand => tile.nearest(self.tile_size() * scale),
+            Self::None | Self::Denim | Self::Tweed => tile,
+        }))
+    }
+
+    fn png(
+        self,
+        scale: f64,
+    ) -> Option<&'static [u8]> {
+        match self {
+            Self::None => None,
+            Self::Grain => Some(GRAIN),
+            Self::Sand => Some(SAND),
+            Self::Denim => Some(DENIM),
+            Self::Tweed if scale <= 1.0 => Some(TWEED_1X),
+            Self::Tweed if scale <= MIDDLE_SCALE => Some(TWEED_1_5X),
+            Self::Tweed => Some(TWEED_2X),
         }
     }
 }

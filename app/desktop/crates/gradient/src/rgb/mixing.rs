@@ -45,7 +45,15 @@ pub fn mix_linear(
     to: Rgb,
     share: f64,
 ) -> [f64; CHANNELS] {
-    lerp(from.exact().map(decode), to.exact().map(decode), share).map(encode)
+    mix_linear_exact(from.exact(), to.exact(), share)
+}
+
+pub(crate) fn mix_linear_exact(
+    from: [f64; CHANNELS],
+    to: [f64; CHANNELS],
+    share: f64,
+) -> [f64; CHANNELS] {
+    lerp(from.map(decode), to.map(decode), share).map(encode)
 }
 
 fn lerp(

@@ -3496,8 +3496,10 @@ checksum = "f0de0aaa67d6974e0983f6d4ded918b73547db6cb82b61ac2de88576a45b0e81"
 name = "gradient"
 version = "0.1.0"
 dependencies = [
+ "image",
  "serde",
  "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

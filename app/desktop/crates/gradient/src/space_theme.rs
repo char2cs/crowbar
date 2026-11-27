@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 use crate::color_dot::DotSet;
 use crate::texture::Texture;
 
-const MIN_OPACITY: f64 = 0.25;
-const MAX_OPACITY: f64 = 0.8;
+pub(crate) const MIN_OPACITY: f64 = 0.25;
+pub(crate) const MAX_OPACITY: f64 = 0.8;
 const DEFAULT_OPACITY: f64 = 0.5;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
