@@ -2,6 +2,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type Dispatch,
   type KeyboardEvent,
   type RefObject,
@@ -25,6 +26,7 @@ import { SelectionCluster } from '@/features/agent/controls/selection-cluster'
 import { usePaneProviders } from '@/features/agent/hooks/use-pane-providers'
 import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
 import { refusal } from '@/features/agent/stores/lib/outbox'
+import { CHROME_ROW_HEIGHT_PX } from '@/lib/chrome-metrics'
 
 interface DraftChatPaneProps {
   paneId: string
@@ -33,8 +35,13 @@ interface DraftChatPaneProps {
   hostId: string
   isActive: boolean
   surface: ComposerSurface
+  belowOverlayHeader: boolean
   onDismiss?: () => void
 }
+
+const BELOW_OVERLAY_HEADER = {
+  '--agent-header-clearance': `${CHROME_ROW_HEIGHT_PX + 8}px`,
+} as CSSProperties
 
 type DraftPick = {
   provider: string
@@ -110,6 +117,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
       aria-label="Agent chat"
       data-surface={props.surface}
       data-entrance={entrance || undefined}
+      style={props.belowOverlayHeader ? BELOW_OVERLAY_HEADER : undefined}
       onKeyDown={(event) => dismissOnEscape(event, props.onDismiss)}
     >
       <div role="group" aria-label="New thread" className="thread-card">

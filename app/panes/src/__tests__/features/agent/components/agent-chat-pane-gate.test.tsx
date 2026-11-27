@@ -29,12 +29,15 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
 
-const probe = vi.hoisted(() => ({ mounts: 0 }))
+const probe = vi.hoisted(() => ({
+  mounts: 0,
+  count() {
+    this.mounts++
+  },
+}))
 vi.mock('@/features/agent/chat/agent-chat-view', () => ({
   AgentChatView: ({ visible }: { visible: boolean }) => {
-    useEffect(() => {
-      probe.mounts++
-    }, [])
+    useEffect(() => probe.count(), [])
     return createElement(
       'div',
       { 'data-testid': 'chat-view', 'data-visible': String(visible) },
@@ -51,7 +54,7 @@ const WAITING = 'Opening this chat…'
 let fetchMock: ReturnType<typeof vi.fn>
 const requested = () => fetchMock.mock.calls.map(([url]) => String(url))
 
-function mount(wsId = 'w1', chatId = 'c1') {
+function mount(wsId = 'w1', chatId = 'c1', belowOverlayHeader = false) {
   const store = createWorkspaceStore(wsId)
   seedChatPaneRecord(windowPaneStore, 'pane-1', chatId, null)
   return render(
@@ -65,6 +68,7 @@ function mount(wsId = 'w1', chatId = 'c1') {
         paneId: 'pane-1',
         isActivePane: true,
         isVisible: true,
+        belowOverlayHeader,
       }),
     ),
   )
@@ -85,7 +89,6 @@ afterEach(() => {
   resetHostWorld()
   destroyHostRuntime('host-1')
   vi.unstubAllGlobals()
-  delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
 })
 
 describe('AgentChatPaneGate on a draft thread', () => {
@@ -97,6 +100,18 @@ describe('AgentChatPaneGate on a draft thread', () => {
     expect(await screen.findByRole('textbox', { name: 'New thread' })).toBeInTheDocument()
     expect(probe.mounts).toBe(0)
     expect(requested().filter((url) => /\/chats\/(?!providers)/.test(url))).toEqual([])
+  })
+
+  it.each([
+    ['clears the overlay header it sits under', true, '50px'],
+    ['reserves nothing where no header floats over it', false, ''],
+  ])('%s', async (_name, belowOverlayHeader, clearance) => {
+    await act(async () => loadProjects(projectOn('p-local', 'local')))
+
+    mount('w1', 'draft-1', belowOverlayHeader)
+
+    const surface = await screen.findByRole('region', { name: 'Agent chat' })
+    expect(surface.style.getPropertyValue('--agent-header-clearance')).toBe(clearance)
   })
 })
 
@@ -123,7 +138,7 @@ describe('AgentChatPaneGate on an install that has paired a remote host', () => 
   })
 
   it('reads a remote chat from its own host once the list lands', async () => {
-    ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
+    vi.stubGlobal('__TAURI_INTERNALS__', {})
     recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
     mount('w-remote')
     expect(requested()).toEqual([])
@@ -246,7 +261,7 @@ describe('AgentChatPaneGate before any host has listed', () => {
   }
 
   beforeEach(async () => {
-    globalThis.indexedDB = new IDBFactory()
+    vi.stubGlobal('indexedDB', new IDBFactory())
     await hydrateHostPlacements()
     pairRemoteHost('host-1')
     recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })

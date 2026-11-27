@@ -59,6 +59,7 @@ function pane({ isActive = true, surface = 'pane', onDismiss }: Drawn = {}) {
         hostId="local"
         isActive={isActive}
         surface={surface}
+        belowOverlayHeader={false}
         onDismiss={onDismiss}
       />
       <GrabEditor />
