@@ -26,7 +26,7 @@ pub use icon::{
     Icon, IconName, IconWeight, MaterialIcon, MaterialTable, ProviderGlyph, Wordmark, assets,
 };
 pub(crate) use motion::Keyframes;
-pub use motion::{CubicBezier, Glide, HoverFill, Motion, Pose};
+pub use motion::{CubicBezier, Easing, Glide, HoverFill, Motion, Pose, SPRING};
 pub(crate) use motion::{ToggleState, Tween};
 pub(crate) use theme::mix;
 pub use theme::{

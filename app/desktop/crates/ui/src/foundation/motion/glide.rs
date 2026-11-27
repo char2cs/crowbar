@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use crate::foundation::motion::Motion;
-use crate::foundation::motion::cubic_bezier::CubicBezier;
+use crate::foundation::motion::easing::Easing;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Glide {
@@ -9,21 +9,21 @@ pub struct Glide {
     to: f32,
     started: Option<Instant>,
     span: Duration,
-    curve: CubicBezier,
+    curve: Easing,
 }
 
 impl Glide {
     pub fn resting(
         value: f32,
         span: Duration,
-        curve: CubicBezier,
+        curve: impl Into<Easing>,
     ) -> Self {
         Self {
             from: value,
             to: value,
             started: None,
             span,
-            curve,
+            curve: curve.into(),
         }
     }
 
@@ -99,6 +99,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use super::*;
+    use crate::foundation::motion::cubic_bezier::CubicBezier;
 
     const SPAN: Duration = Duration::from_millis(100);
 
