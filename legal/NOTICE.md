@@ -63,6 +63,16 @@ Licensed under the MIT License. SVG files of the icons the shell uses, copied un
 `@phosphor-icons/core` 2.1.1.
 Full license text: [`licenses/Phosphor-MIT.txt`](licenses/Phosphor-MIT.txt)
 
+## Theme editor
+
+### Zen Browser — `app/desktop/crates/gradient`, `app/desktop/crates/themepicker`
+
+Copyright (c) the Zen Browser authors (https://github.com/zen-browser/desktop)
+
+Licensed under the Mozilla Public License, Version 2.0. Ported from release 1.24.3b: the theme
+colour maths, the theme editor and the texture images.
+Full license text: [`licenses/Zen-MPL-2.0.txt`](licenses/Zen-MPL-2.0.txt)
+
 ## Go source
 
 ### charmbracelet/x/vt — `api/third_party/x-vt`

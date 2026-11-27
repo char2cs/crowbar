@@ -17,6 +17,7 @@ journal = { path = "crates/journal" }
 browser = { path = "crates/browser" }
 browseragent = { path = "crates/browseragent" }
 chord = { path = "desktop/crates/chord" }
+gradient = { path = "desktop/crates/gradient" }
 daemonapi = { path = "desktop/crates/daemonapi" }
 protocol = { path = "crates/protocol" }
 layout = { path = "crates/layout" }

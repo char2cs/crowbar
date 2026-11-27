@@ -9,6 +9,7 @@ journal        L0     logic
 diagnostics    L0     logic
 platform       L0     logic
 chord          L0     logic
+gradient       L0     logic
 ui             L0     gpui
 layout         L1     logic
 transport      L1     logic
