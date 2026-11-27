@@ -265,7 +265,7 @@ async fn a_daemon_that_prints_bytes_that_are_not_utf8_never_wedges_on_a_full_pip
 const USAGE_EXIT: i32 = 64;
 const UPGRADE_STEP: u32 = 6;
 const UPGRADE_POSITION: (u32, u32) = (2, 5);
-const UPGRADE_FAILURE: &str = r#"step "chat-ledger" failed: no space left on device"#;
+const UPGRADE_FAILURE: &str = r#"migration step 6 "chat-ledger" failed: no space left on device"#;
 
 #[tokio::test]
 #[ignore = "real-infra: runs the real fake_daemon binary as the app does"]
@@ -302,11 +302,15 @@ async fn a_failed_upgrade_reports_its_step_and_then_halts_on_it() -> TestResult 
     };
     supervisor.stop().await;
     assert_eq!(detail.step().map(HaltedStep::number), Some(UPGRADE_STEP));
+    let backup = home.path().join("backups").join("fake");
+    let message = format!(
+        "{UPGRADE_FAILURE} (your data from before this migration is backed up in {})",
+        backup.display()
+    );
     assert_eq!(
         (detail.reason(), detail.message()),
-        (Some("step_failed"), UPGRADE_FAILURE)
+        (Some("step_failed"), message.as_str())
     );
-    let backup = home.path().join("backups").join("fake");
     assert_eq!(detail.backup().map(Path::new), Some(backup.as_path()));
     Ok(())
 }

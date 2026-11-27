@@ -9,15 +9,21 @@ const STEP_ONE: &str = r#"{"success":true,"data":{"status":"migrating","detail":
 const STEP_TWO: &str = r#"{"success":true,"data":{"status":"migrating","detail":{"phase":"pre-open","step":{"number":2,"name":"second"},"index":2,"total":2}}}"#;
 const HALTED: &str = r#"{"success":true,"data":{"status":"halted","detail":{"reason":"layout_newer","message":"layout too new"}}}"#;
 const UPGRADING: &str = r#"{"success":true,"data":{"status":"migrating","detail":{"phase":"pre-open","step":{"number":6,"name":"chat-ledger"},"index":2,"total":5}}}"#;
-const UPGRADE_FAILED: &str = r#"{"success":true,"data":{"status":"halted","detail":{"reason":"step_failed","message":"step \"chat-ledger\" failed: no space left on device","step":{"number":6,"name":"chat-ledger"},"backup":BACKUP}}}"#;
+const UPGRADE_FAILED: &str = r#"{"success":true,"data":{"status":"halted","detail":{"reason":"step_failed","message":MESSAGE,"step":{"number":6,"name":"chat-ledger"},"backup":BACKUP}}}"#;
 const STEPS: &str = "steps";
 const UPGRADE_HALT: &str = "upgrade-halt";
 const THIRD_REQUEST: u32 = 3;
 
 fn upgrade_failed(socket: &str) -> String {
-    let backup = Path::new(socket).with_file_name("backups").join("fake");
-    let quoted = serde_json::Value::from(backup.display().to_string()).to_string();
-    UPGRADE_FAILED.replace("BACKUP", &quoted)
+    let folder = Path::new(socket).with_file_name("backups").join("fake");
+    let backup = folder.display().to_string();
+    let message = format!(
+        r#"migration step 6 "chat-ledger" failed: no space left on device (your data from before this migration is backed up in {backup})"#
+    );
+    let quoted = |text: String| serde_json::Value::from(text).to_string();
+    UPGRADE_FAILED
+        .replace("MESSAGE", &quoted(message))
+        .replace("BACKUP", &quoted(backup))
 }
 
 pub(crate) fn body(

@@ -85,9 +85,9 @@ mod tests {
             json!({}),
             json!({"phase": "pre-open"}),
             json!({"step": "x", "index": 1, "total": 2}),
-            json!({"step": {"name": "a"}, "index": "1", "total": 2}),
-            json!({"step": {"name": "a"}, "index": 1}),
-            json!({"step": {"name": "a"}, "index": -1, "total": 2}),
+            json!({"step": {"number": 1, "name": "a"}, "index": "1", "total": 2}),
+            json!({"step": {"number": 1, "name": "a"}, "index": 1}),
+            json!({"step": {"number": 1, "name": "a"}, "index": -1, "total": 2}),
             json!({"step": {"name": "a"}, "index": 1, "total": 2}),
         ];
         for case in cases {
