@@ -102,14 +102,15 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::test_support::shell_rig;
+    use crate::test_support::{open_chat, shell_rig};
 
     #[test]
     fn a_file_that_showed_is_restored_as_kept_not_opened_afresh() {
         let mut rig = shell_rig();
+        open_chat(&mut rig.shell, "c1");
         rig.shell
             .open_spec(PaneSpec::editor("c1", "src/a.ts").unwrap());
-        let pane = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
+        let pane = rig.shell.layout().tabs()[0].pane_ids()[1].clone();
         rig.shell.settle_file_pane(&pane);
         let state = rig.shell.layout().pane(&pane).unwrap().state.clone();
         assert_eq!(state.as_value(), &json!({"path": "src/a.ts"}));
@@ -121,6 +122,7 @@ mod tests {
         panes
             .iter()
             .filter_map(|pane| layout.pane(pane))
+            .filter(|instance| !instance.type_id.is_chat())
             .map(|instance| instance.state.as_value().to_string())
             .collect()
     }
@@ -145,6 +147,7 @@ mod tests {
         ];
         for (open, expected) in cases {
             let mut rig = shell_rig();
+            open_chat(&mut rig.shell, "c1");
             open_untitled(&mut rig, open);
             assert_eq!(rig.shell.free_untitled_name(), expected, "{open:?}");
         }
@@ -167,12 +170,13 @@ mod tests {
         ];
         for (name, target, expected) in cases {
             let mut rig = shell_rig();
+            open_chat(&mut rig.shell, "c1");
             rig.shell
                 .open_spec(PaneSpec::untitled("c1", ("p4", "Untitled-1")).unwrap());
             rig.shell
                 .open_spec(PaneSpec::editor("c1", "src/b.ts").unwrap());
-            let pane = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
-            let b = rig.shell.layout().tabs()[0].pane_ids()[1].clone();
+            let pane = rig.shell.layout().tabs()[0].pane_ids()[1].clone();
+            let b = rig.shell.layout().tabs()[0].pane_ids()[2].clone();
             rig.shell.settle_file_pane(&b);
             assert_eq!(strip(&rig)[0], untitled, "{name}: untitled first");
             let path = DocumentPath::new(target).unwrap();

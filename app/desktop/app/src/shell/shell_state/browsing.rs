@@ -37,10 +37,11 @@ mod tests {
             file: None,
             mode: protocol::OpenMode::Kept,
         };
-        let nobody = PaneId::new("nobody").unwrap();
-        let opened = rig.shell.requested_open(&nobody, browser);
+        crate::test_support::open_chat(&mut rig.shell, "c1");
+        let chat = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
+        let opened = rig.shell.requested_open(&chat, browser);
         rig.shell.apply(opened);
-        let pane = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
+        let pane = rig.shell.layout().tabs()[0].pane_ids()[1].clone();
         let page = PageUrl::parse("https://example.com/").unwrap();
         let went = rig.shell.browse(&pane, &BrowseAction::Go(page));
         let saved = rig

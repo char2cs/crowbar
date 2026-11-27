@@ -85,7 +85,9 @@ impl ShellState {
             HostEvent::OpenRequested { from, open } => {
                 outcome.opens.extend(self.requested_open(&from, open));
             },
-            HostEvent::CommandRequested { command, .. } => outcome.commands.push(command),
+            HostEvent::CommandRequested { pane, command } => {
+                outcome.commands.push((pane, command));
+            },
             HostEvent::HoverChanged { pane, hovered } => outcome.hover.push((pane, hovered)),
             HostEvent::PageFocused { pane } => outcome.focused.push(pane),
             HostEvent::SettingRequested { key, value, .. } => outcome.settings.push((key, value)),

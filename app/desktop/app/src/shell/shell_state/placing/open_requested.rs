@@ -1,10 +1,10 @@
 use layout::Command;
-use protocol::{DocumentPath, OpenMode, PaneId, PaneOpen};
+use protocol::{DocumentPath, OpenMode, PaneId, PaneOpen, PaneState};
 
 use super::preview::{keeping, previewing};
 use crate::error::Result;
-use crate::panes::kinds::core_panes::EDITOR;
-use crate::panes::kinds::pane_opener::open_commands;
+use crate::panes::kinds::core_panes::{EDITOR, THREAD_ID};
+use crate::panes::kinds::pane_opener::open_view_commands;
 use crate::panes::kinds::pane_spec::PaneSpec;
 use crate::panes::tracking::focused_chat::chat_of_pane;
 use crate::shell::shell_state::ShellState;
@@ -15,18 +15,9 @@ impl ShellState {
         from: &PaneId,
         open: PaneOpen,
     ) -> Vec<Command> {
-        let document = open.file.filter(|_| open.type_id.as_str() == EDITOR);
-        let commands = match document {
-            Some(file) => self.document_commands(from, &file),
-            None => open_commands(
-                self.history.layout(),
-                &self.space.active(),
-                (open.type_id, open.params),
-                &self.serials,
-            ),
-        };
-        match commands {
-            Ok(commands) => kept_or_previewed(self.history.layout(), commands, open.mode),
+        let mode = open.mode;
+        match self.open_for_page(from, open) {
+            Ok(commands) => kept_or_previewed(self.history.layout(), commands, mode),
             Err(error) => {
                 tracing::warn!(%error, "could not open the pane");
                 Vec::new()
@@ -34,21 +25,41 @@ impl ShellState {
         }
     }
 
-    fn document_commands(
+    fn open_for_page(
         &self,
         from: &PaneId,
-        file: &DocumentPath,
+        open: PaneOpen,
     ) -> Result<Vec<Command>> {
         let layout = self.history.layout();
+        if open.type_id.is_chat() {
+            let space = self.space_of(&open.params);
+            let view = (open.type_id, open.params);
+            return open_view_commands(layout, &space, view, &self.serials);
+        }
         let Some(chat) = chat_of_pane(layout, from) else {
-            tracing::warn!(%from, "a pane with no chat asked to open a document");
+            tracing::warn!(%from, "a pane with no chat asked to open a pane");
             return Ok(Vec::new());
         };
+        match open.file.filter(|_| open.type_id.as_str() == EDITOR) {
+            Some(file) => self.document_commands(&chat, &file),
+            None => self.spec_commands(PaneSpec {
+                type_id: open.type_id,
+                params: open.params.with(THREAD_ID, chat)?,
+                state: PaneState::default(),
+            }),
+        }
+    }
+
+    fn document_commands(
+        &self,
+        chat: &str,
+        file: &DocumentPath,
+    ) -> Result<Vec<Command>> {
         let path = file.as_str();
         if file.is_host() {
-            return self.spec_commands(PaneSpec::host_file(&chat, path)?);
+            return self.spec_commands(PaneSpec::host_file(chat, path)?);
         }
-        self.spec_commands(PaneSpec::editor(&chat, path)?)
+        self.spec_commands(PaneSpec::editor(chat, path)?)
     }
 }
 
@@ -71,6 +82,18 @@ mod tests {
     use super::*;
     use crate::test_support::{open_chat, resync, shell_rig};
 
+    fn page_open(
+        (kind, file): (&str, Option<&str>),
+        mode: OpenMode,
+    ) -> PaneOpen {
+        PaneOpen {
+            type_id: PaneTypeId::new(kind).unwrap(),
+            params: Params::default(),
+            file: file.map(|path| DocumentPath::new(path).unwrap()),
+            mode,
+        }
+    }
+
     fn opened_from_the_chat(
         file: &str,
         mode: OpenMode,
@@ -80,12 +103,7 @@ mod tests {
         resync(&mut rig);
         let tab = rig.shell.showing().unwrap();
         let chat = tab.pane_ids().into_iter().next().unwrap();
-        let frame = PaneFrame::Open(PaneOpen {
-            type_id: PaneTypeId::new(EDITOR).unwrap(),
-            params: Params::default(),
-            file: Some(DocumentPath::new(file).unwrap()),
-            mode,
-        });
+        let frame = PaneFrame::Open(page_open((EDITOR, Some(file)), mode));
         let text = encode(&frame).unwrap();
         let outcome = rig.shell.handle_ipc(IpcMessage {
             pane: chat.clone(),
@@ -125,12 +143,7 @@ mod tests {
             rig.shell.open_spec(PaneSpec::editor("t1", kept).unwrap());
         }
         resync(&mut rig);
-        let frame = PaneFrame::Open(PaneOpen {
-            type_id: PaneTypeId::new(EDITOR).unwrap(),
-            params: Params::default(),
-            file: Some(DocumentPath::new(file).unwrap()),
-            mode,
-        });
+        let frame = PaneFrame::Open(page_open((EDITOR, Some(file)), mode));
         let text = encode(&frame).unwrap();
         let outcome = rig.shell.handle_ipc(IpcMessage { pane: chat, text });
         rig.shell.apply(outcome.opens);
@@ -161,6 +174,22 @@ mod tests {
                 Some(file.into()),
                 "{name}"
             );
+        }
+    }
+
+    #[test]
+    fn a_page_with_no_chat_cannot_open_a_pane() {
+        let cases = [
+            ("core.browser", None),
+            ("core.console", None),
+            (EDITOR, Some("src/a.ts")),
+        ];
+        for (kind, file) in cases {
+            let rig = shell_rig();
+            let open = page_open((kind, file), OpenMode::Kept);
+            let nobody = PaneId::new("nobody").unwrap();
+            let commands = rig.shell.requested_open(&nobody, open);
+            assert!(commands.is_empty(), "{kind}: {commands:?}");
         }
     }
 

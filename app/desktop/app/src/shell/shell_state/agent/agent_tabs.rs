@@ -7,9 +7,10 @@ use layout::Command;
 use protocol::PaneId;
 use serde_json::{Value, json};
 
-use crate::panes::browser::browser_tabs::{address_of, browser_tabs, chat_tab};
-use crate::panes::kinds::pane_opener::open_in_tab;
+use crate::panes::browser::browser_tabs::{address_of, browser_tabs};
+use crate::panes::kinds::pane_opener::into_chat;
 use crate::panes::kinds::pane_spec::PaneSpec;
+use crate::panes::tracking::focused_chat::chat_pane;
 use crate::shell::shell_state::ShellState;
 
 const TAB_CLOSED: &str = "the tab was closed before the page loaded";
@@ -46,10 +47,11 @@ impl ShellState {
         let id = self.serials.next_browser();
         let spec = PaneSpec::agent_browser(&id, chat, url.map(PageUrl::as_str))
             .with_context(|| format!("the browser pane {id} could not be described"))?;
-        let tab = chat_tab(self.history.layout(), chat)
-            .with_context(|| format!("chat {chat} has no tab to hold the browser"))?;
+        let host = chat_pane(self.history.layout(), chat)
+            .with_context(|| format!("chat {chat} is not open to hold the browser"))?;
         let opened = PaneId::new(&id).with_context(|| format!("{id} is not a pane id"))?;
-        self.apply(vec![open_in_tab(tab, spec.instance(opened.clone()))]);
+        let instance = spec.instance(opened.clone());
+        self.apply(into_chat(self.history.layout(), &host, instance));
         self.history
             .layout()
             .pane(&opened)
@@ -116,7 +118,7 @@ mod tests {
     use browseragent::{AgentCommand, TabCommands};
 
     use super::*;
-    use crate::test_support::{open_chat, shell_rig};
+    use crate::test_support::{open_chat, open_chat_beside, shell_rig};
 
     #[derive(Debug)]
     struct Nobody;
@@ -130,10 +132,26 @@ mod tests {
     }
 
     #[test]
-    fn a_browser_cannot_open_in_a_chat_that_has_no_tab_and_the_reason_is_kept() {
+    fn a_browser_cannot_open_in_a_chat_that_is_not_open_and_the_reason_is_kept() {
         let mut rig = shell_rig();
-        let error = rig.shell.open_agent_browser("c9", None).unwrap_err();
-        assert!(format!("{error:#}").contains("c9"), "{error:#}");
+        open_chat(&mut rig.shell, "c1");
+        let cases = ["c9", "c8"];
+        for chat in cases {
+            let error = rig.shell.open_agent_browser(chat, None).unwrap_err();
+            let reason = format!("chat {chat} is not open to hold the browser");
+            assert_eq!(format!("{error:#}"), reason);
+        }
+    }
+
+    #[test]
+    fn an_agent_browser_opens_in_its_own_chat_when_another_is_focused() {
+        let mut rig = shell_rig();
+        open_chat(&mut rig.shell, "c1");
+        let first = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
+        open_chat_beside(&mut rig.shell, "c2");
+        let browser = rig.shell.open_agent_browser("c1", None).unwrap();
+        let group = rig.shell.layout().tabs()[0].group_of(&browser);
+        assert_eq!(group.and_then(layout::PaneGroup::chat), Some(&first));
     }
 
     #[test]

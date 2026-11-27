@@ -186,11 +186,9 @@ mod tests {
         let ids = TerminalIds::default();
         ids.follow(&layout);
         let (t1, t2) = (PaneId::new("t1").unwrap(), PaneId::new("t2").unwrap());
-        assert_eq!(
-            ids.owner_of(&t1),
-            Some(TerminalOwner::Chat("c1".to_owned())),
-            "with chat"
-        );
+        let owner = ids.owner_of(&t1);
+        let chat = owner.as_ref().map(TerminalOwner::chat);
+        assert_eq!(chat, Some("c1"), "with chat");
         assert_eq!(ids.owner_of(&t2), None, "without chat");
         assert!(ids.contains(&t2), "still a terminal");
         assert!(

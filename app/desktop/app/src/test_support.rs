@@ -22,7 +22,9 @@ pub(crate) use native::file_choices::answer_choices_with;
 pub(crate) use native::keys_bound::keys_bound_to;
 pub(crate) use native::native_menus::answer_menus_with;
 pub(crate) use settled::settled;
-pub(crate) use shell_rig::{ShellRig, open_chat, resync, shell_rig, sync_shown, synced_chat};
+pub(crate) use shell_rig::{
+    ShellRig, open_chat, open_chat_beside, resync, shell_rig, sync_shown, synced_chat,
+};
 pub(crate) use storage::fixed_clock::FixedClock;
 pub(crate) use storage::memory_files::{LAYOUT_PATH, MemoryFiles};
 pub(crate) use storage::memory_preferences::MemoryPreferences;

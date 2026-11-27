@@ -17,7 +17,7 @@ impl ShellState {
         if let Some(holder) = self.document_holder(&spec) {
             return Ok(focus_commands(layout, &holder));
         }
-        spec.open_commands((layout, &self.space.active()), &self.serials)
+        spec.open_in_chat(layout, &self.serials)
     }
 
     pub(crate) fn open_spec_onto(
@@ -86,7 +86,7 @@ impl ShellState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::shell_rig;
+    use crate::test_support::{open_chat_beside, shell_rig};
 
     type Routed = (&'static str, PaneSpec, PaneSpec, bool);
 
@@ -123,10 +123,14 @@ mod tests {
             rig.space.know_workspace(("c1", "w1"));
             rig.space.know_workspace(("c2", "w1"));
             rig.space.know_workspace(("c3", "w2"));
-            rig.shell.open_spec(held);
-            let holder = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
+            open_chat_beside(&mut rig.shell, "c1");
+            open_chat_beside(&mut rig.shell, "c2");
+            open_chat_beside(&mut rig.shell, "c3");
+            let before = rig.shell.layout().pane_count();
+            rig.shell.open_spec(held.clone());
+            let holder = rig.shell.document_pane(&held).unwrap();
             rig.shell
-                .open_spec(PaneSpec::terminal("t1", Some("c1"), None).unwrap());
+                .open_spec(PaneSpec::terminal("t1", "c1", None).unwrap());
             rig.shell.open_spec(asked);
             let shown = rig.shell.showing().and_then(layout::Tab::focused).cloned();
             assert_eq!(
@@ -134,8 +138,9 @@ mod tests {
                 focused,
                 "{name}: the holder is focused"
             );
+            let opened = rig.shell.layout().pane_count() - before;
             let expected = 3 - usize::from(focused);
-            assert_eq!(rig.shell.layout().pane_count(), expected, "{name}: panes");
+            assert_eq!(opened, expected, "{name}: panes");
         }
     }
 
@@ -152,9 +157,10 @@ mod tests {
     fn a_dropped_file_joins_the_group_it_lands_on_unless_the_view_already_shows_it() {
         let mut rig = shell_rig();
         rig.space.know_workspace(("c1", "w1"));
+        crate::test_support::open_chat(&mut rig.shell, "c1");
         rig.shell
-            .open_spec(PaneSpec::terminal("t1", Some("c1"), None).unwrap());
-        let terminal = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
+            .open_spec(PaneSpec::terminal("t1", "c1", None).unwrap());
+        let terminal = rig.shell.layout().tabs()[0].pane_ids()[1].clone();
         let dropped = || PaneSpec::editor("c1", "src/a.ts").unwrap();
         rig.shell.open_spec_onto((dropped(), &terminal));
         let joined = group_holding(&rig, &terminal);
@@ -167,7 +173,7 @@ mod tests {
         rig.shell.open_spec_onto((dropped(), &terminal));
         assert_eq!(
             rig.shell.layout().pane_count(),
-            2,
+            3,
             "dropped again, it is not opened twice"
         );
         let shown = rig.shell.showing().and_then(layout::Tab::focused).cloned();

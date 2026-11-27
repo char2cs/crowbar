@@ -35,8 +35,12 @@ impl ClosedPanes {
         self.specs.drain(..excess);
     }
 
-    pub(crate) fn take_last(&mut self) -> Option<PaneSpec> {
-        self.specs.pop()
+    pub(crate) fn take_newest(
+        &mut self,
+        wanted: impl Fn(&PaneSpec) -> bool,
+    ) -> Option<PaneSpec> {
+        let found = self.specs.iter().rposition(wanted)?;
+        Some(self.specs.remove(found))
     }
 }
 
@@ -146,18 +150,30 @@ mod tests {
     }
 
     #[test]
+    fn a_tab_that_is_not_wanted_is_passed_over_and_stays_remembered() {
+        let layout = layout_of(vec![file("a"), file("b")]);
+        let mut closed = ClosedPanes::default();
+        closed.remember(ClosedPanes::closing(
+            &layout,
+            &Command::CloseTab { tab: TabId(1) },
+        ));
+        let older = |spec: &PaneSpec| paths(std::slice::from_ref(spec)) == ["src/a.ts"];
+        let taken = closed.take_newest(older).unwrap();
+        assert_eq!(paths(&[taken]), ["src/a.ts"]);
+        assert_eq!(paths(&closed.specs), ["src/b.ts"]);
+    }
+
+    #[test]
     fn the_last_closed_comes_back_first_and_only_the_newest_ten_are_kept() {
         let layout = layout_of(vec![file("a"), file("b")]);
         let both = ClosedPanes::closing(&layout, &Command::CloseTab { tab: TabId(1) });
         let mut closed = ClosedPanes::default();
         closed.remember(both.clone());
-        assert_eq!(
-            paths(&[closed.take_last().unwrap()]),
-            ["src/b.ts"],
-            "newest"
-        );
-        assert!(closed.take_last().is_some(), "then the other");
-        assert!(closed.take_last().is_none(), "then nothing");
+        let any = |_: &PaneSpec| true;
+        let newest = closed.take_newest(any).unwrap();
+        assert_eq!(paths(&[newest]), ["src/b.ts"], "newest");
+        assert!(closed.take_newest(any).is_some(), "then the other");
+        assert!(closed.take_newest(any).is_none(), "then nothing");
         for _ in 0..REMEMBERED {
             closed.remember(both.clone());
         }

@@ -5,7 +5,6 @@ use ui::{ToastContent, ToastKind};
 
 use crate::panes::kinds::pane_spec::PaneSpec;
 use crate::panes::terminals::file_target::FileTarget;
-use crate::panes::terminals::terminal_owner::TerminalOwner;
 use crate::panes::terminals::terminal_root;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice_key::NoticeKey;
@@ -18,10 +17,8 @@ impl ShellView {
         &self,
         pane: &PaneId,
     ) -> Option<String> {
-        match self.state.terminals().owner_of(pane)? {
-            TerminalOwner::Chat(chat) => Some(chat),
-            TerminalOwner::Home(_) => None,
-        }
+        let owner = self.state.terminals().owner_of(pane)?;
+        Some(owner.chat().to_owned())
     }
 
     pub(crate) fn open_printed_file(
@@ -30,8 +27,10 @@ impl ShellView {
         (printed, line): (&str, Option<u32>),
         cx: &mut Context<'_, Self>,
     ) {
-        let chat = self.terminal_chat(pane);
-        let workspace = chat.as_deref().and_then(|chat| self.data.chat_root(chat));
+        let Some(chat) = self.terminal_chat(pane) else {
+            return;
+        };
+        let workspace = self.data.chat_root(&chat);
         let directory = self
             .state
             .layout()
@@ -43,31 +42,25 @@ impl ShellView {
             let detail = format!("Could not resolve {printed} to a path.");
             return self.cannot_open(detail, cx);
         };
-        let remote = chat
-            .as_deref()
-            .and_then(|chat| self.data.chat_remote_host(chat));
+        let remote = self.data.chat_remote_host(&chat);
         let target = FileTarget::of(&absolute, (workspace.as_deref(), remote.as_deref()));
         self.state
             .apply(vec![Command::FocusPane { pane: pane.clone() }]);
-        self.open_target(chat, (target, line), cx);
+        self.open_target(&chat, (target, line), cx);
     }
 
     fn open_target(
         &mut self,
-        chat: Option<String>,
+        chat: &str,
         (target, line): (FileTarget, Option<u32>),
         cx: &mut Context<'_, Self>,
     ) {
-        let chat = chat.or_else(|| self.chat_for("a file"));
-        let Some(chat) = chat else {
-            return;
-        };
         match target {
             FileTarget::Workspace(relative) => {
-                self.open_spec(at_line(PaneSpec::editor(&chat, &relative), line), cx);
+                self.open_spec(at_line(PaneSpec::editor(chat, &relative), line), cx);
             },
             FileTarget::Host(absolute) => {
-                self.open_spec(at_line(PaneSpec::host_file(&chat, &absolute), line), cx);
+                self.open_spec(at_line(PaneSpec::host_file(chat, &absolute), line), cx);
             },
             FileTarget::Outside(absolute) => {
                 let detail = format!("{absolute} is outside the current workspace.");

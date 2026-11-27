@@ -5,6 +5,7 @@ use ideshell::PathAction;
 
 use super::ShellView;
 use crate::panes::kinds::pane_spec::PaneSpec;
+use crate::panes::tracking::focused_chat::chat_of_pane;
 use crate::shell::inbox::logged::emit;
 
 mod reveal_event;
@@ -97,7 +98,8 @@ impl ShellView {
         &mut self,
         (path, onto): (&str, &protocol::PaneId),
     ) {
-        let Some(chat) = self.chat_for(A_FILE) else {
+        let Some(chat) = chat_of_pane(self.state.layout(), onto) else {
+            tracing::info!("a dropped file needs a pane with a chat");
             return;
         };
         match PaneSpec::editor(&chat, path) {

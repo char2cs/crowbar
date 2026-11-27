@@ -204,12 +204,21 @@ mod tests {
     fn a_pane_is_named_as_its_tab_is_and_by_its_id_when_it_has_no_tab() {
         let mut layout = layout::Layout::default();
         let serials = crate::panes::kinds::serials::Serials::above(&layout);
-        let file =
-            crate::panes::kinds::pane_spec::PaneSpec::editor("c1", "src/pricing.ts").unwrap();
-        for command in file.open_commands((&layout, ""), &serials).unwrap() {
+        let params = crate::panes::kinds::core_panes::chat_params("c1").unwrap();
+        let chat = (
+            crate::panes::kinds::core_panes::chat_type().unwrap(),
+            params,
+        );
+        let opened = crate::panes::kinds::pane_opener::open_view_commands;
+        for command in opened(&layout, "", chat, &serials).unwrap() {
             layout.apply(command).unwrap();
         }
-        let editor = layout.tabs()[0].pane_ids()[0].clone();
+        let file =
+            crate::panes::kinds::pane_spec::PaneSpec::editor("c1", "src/pricing.ts").unwrap();
+        for command in file.open_in_chat(&layout, &serials).unwrap() {
+            layout.apply(command).unwrap();
+        }
+        let editor = layout.tabs()[0].pane_ids()[1].clone();
         let titles = Titles::default();
         let (titled, gone) = (PaneId::new("p7").unwrap(), PaneId::new("p8").unwrap());
         titles.set(titled.clone(), PaneTitle::new("a.rs").unwrap());

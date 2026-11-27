@@ -5,7 +5,6 @@ use sidebar::Command;
 use ui::ToastKind;
 
 use crate::panes::kinds::pane_spec::PaneSpec;
-use crate::panes::tracking::focused_chat::focused_chat;
 use crate::shell::dialogs::pending_file::PendingFile;
 use crate::shell::inbox::logged::closed_view;
 use crate::shell::shell_view::ShellView;
@@ -128,10 +127,12 @@ impl ShellView {
         directory: &str,
         cx: &mut Context<'_, Self>,
     ) {
+        let Some(chat) = self.chat_for("a terminal") else {
+            return;
+        };
         let id = format!("t{}", self.state.serials().next_pane());
-        let chat = focused_chat(self.state.layout(), &self.state.space());
         let folder = terminal_folder(directory);
-        self.open_spec(PaneSpec::terminal(&id, chat.as_deref(), folder), cx);
+        self.open_spec(PaneSpec::terminal(&id, &chat, folder), cx);
     }
 
     fn pick_uploads(

@@ -3,10 +3,11 @@ use protocol::{PaneId, PaneState, PaneTypeId, Params};
 use serde_json::json;
 
 use crate::error::Result;
-use crate::panes::kinds::core_panes::{BROWSER, CONSOLE, REVIEW, TERMINAL};
-use crate::panes::kinds::pane_opener::open_commands;
+use crate::panes::kinds::core_panes::{BROWSER, CONSOLE, REVIEW, TERMINAL, THREAD_ID};
+use crate::panes::kinds::pane_opener::into_chat;
 use crate::panes::kinds::serials::Serials;
 use crate::panes::terminals::terminal_ids::opened_state;
+use crate::panes::tracking::focused_chat::chat_pane;
 
 mod file_specs;
 
@@ -18,17 +19,19 @@ pub(crate) struct PaneSpec {
 }
 
 impl PaneSpec {
-    pub(crate) fn open_commands(
+    pub(crate) fn open_in_chat(
         self,
-        (layout, space): (&Layout, &str),
+        layout: &Layout,
         serials: &Serials,
     ) -> Result<Vec<Command>> {
+        let chat = self.params.get(THREAD_ID);
+        let Some(host) = chat.and_then(|chat| chat_pane(layout, chat)) else {
+            return Ok(Vec::new());
+        };
         let state = opened_state(&self.type_id, &self.state, layout);
-        let mut commands = open_commands(layout, space, (self.type_id, self.params), serials)?;
-        for instance in commands.iter_mut().filter_map(opened_instance) {
-            instance.state = state.clone();
-        }
-        Ok(commands)
+        let pane = PaneId::new(serials.next_pane())?;
+        let instance = Self { state, ..self }.instance(pane);
+        Ok(into_chat(layout, &host, instance))
     }
 
     fn new(
@@ -72,38 +75,32 @@ impl PaneSpec {
         Self::new(REVIEW, params, state.transpose()?.unwrap_or_default())
     }
 
-    pub(crate) fn console() -> Result<Self> {
-        Self::new(CONSOLE, Params::default(), PaneState::default())
+    pub(crate) fn console(chat: &str) -> Result<Self> {
+        let params = Params::default().with(THREAD_ID, chat)?;
+        Self::new(CONSOLE, params, PaneState::default())
     }
 
     pub(crate) fn terminal(
         id: &str,
-        chat: Option<&str>,
+        chat: &str,
         directory: Option<&str>,
     ) -> Result<Self> {
-        let params = Params::default().with("terminalId", id)?;
-        let params = match chat {
-            Some(chat) => params.with(THREAD_ID, chat)?,
-            None => params,
-        };
+        let params = Params::default()
+            .with("terminalId", id)?
+            .with(THREAD_ID, chat)?;
         let state = directory.map_or_else(PaneState::default, |dir| {
             PaneState::new(json!({ "directory": dir })).unwrap_or_default()
         });
         Self::new(TERMINAL, params, state)
     }
 
-    pub(crate) fn home_terminal(
+    pub(crate) fn browser(
         id: &str,
-        project: &str,
+        chat: &str,
     ) -> Result<Self> {
         let params = Params::default()
-            .with("terminalId", id)?
-            .with("projectId", project)?;
-        Self::new(TERMINAL, params, PaneState::default())
-    }
-
-    pub(crate) fn browser(id: &str) -> Result<Self> {
-        let params = Params::default().with("browserId", id)?;
+            .with("browserId", id)?
+            .with(THREAD_ID, chat)?;
         Self::new(BROWSER, params, PaneState::default())
     }
 
@@ -123,20 +120,11 @@ impl PaneSpec {
     }
 }
 
-const THREAD_ID: &str = "threadId";
-
-fn opened_instance(command: &mut Command) -> Option<&mut PaneInstance> {
-    match command {
-        Command::OpenPane { instance, .. } | Command::OpenPaneInGroup { instance, .. } => {
-            Some(instance)
-        },
-        _ => None,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::panes::kinds::core_panes::chat_type;
+    use crate::panes::kinds::pane_opener::open_view_commands;
 
     #[test]
     fn a_browser_an_agent_opens_names_its_chat_and_its_first_page() {
@@ -147,21 +135,15 @@ mod tests {
         assert_eq!(blank.state, PaneState::default());
     }
 
-    #[test]
-    fn a_new_pane_starts_with_its_state_and_an_open_one_is_only_focused() {
-        let serials = Serials::above(&Layout::default());
+    fn with_a_chat() -> (Layout, Serials) {
         let mut layout = Layout::default();
-        let spec = PaneSpec::editor("c1", "a.rs").unwrap();
-        for command in spec.clone().open_commands((&layout, ""), &serials).unwrap() {
+        let serials = Serials::above(&layout);
+        let params = crate::panes::kinds::core_panes::chat_params("c1").unwrap();
+        let chat = (chat_type().unwrap(), params);
+        for command in open_view_commands(&layout, "", chat, &serials).unwrap() {
             layout.apply(command).unwrap();
         }
-        let opened = layout.find_pane(&spec.type_id, &spec.params).unwrap();
-        assert_eq!(opened.state, spec.state, "state");
-        let again = spec.open_commands((&layout, ""), &serials).unwrap();
-        assert!(
-            again.iter().all(|c| !matches!(c, Command::OpenPane { .. })),
-            "no second pane"
-        );
+        (layout, serials)
     }
 
     fn open_into(
@@ -169,71 +151,77 @@ mod tests {
         spec: &PaneSpec,
         serials: &Serials,
     ) {
-        for command in spec.clone().open_commands((layout, ""), serials).unwrap() {
+        for command in spec.clone().open_in_chat(layout, serials).unwrap() {
             layout.apply(command).unwrap();
         }
     }
 
     #[test]
-    fn a_pane_stacked_into_a_group_starts_with_its_state_too() {
-        let serials = Serials::above(&Layout::default());
-        let mut layout = Layout::default();
-        let chat = PaneSpec {
-            type_id: PaneTypeId::new(crate::panes::kinds::core_panes::CHAT).unwrap(),
-            params: crate::panes::kinds::core_panes::chat_params("c1").unwrap(),
-            state: PaneState::default(),
-        };
-        open_into(&mut layout, &chat, &serials);
+    fn a_new_pane_starts_with_its_state_and_an_open_one_is_only_focused() {
+        let (mut layout, serials) = with_a_chat();
         for path in ["a.rs", "b.rs"] {
             let spec = PaneSpec::editor("c1", path).unwrap();
             open_into(&mut layout, &spec, &serials);
             let opened = layout.find_pane(&spec.type_id, &spec.params).unwrap();
             assert_eq!(opened.state, spec.state, "{path}");
         }
+        let again = PaneSpec::editor("c1", "a.rs").unwrap();
+        let again = again.open_in_chat(&layout, &serials).unwrap();
+        assert!(
+            again
+                .iter()
+                .all(|c| !matches!(c, Command::OpenPaneInGroup { .. })),
+            "no second pane"
+        );
+    }
+
+    #[test]
+    fn a_pane_whose_chat_is_not_open_has_nowhere_to_go() {
+        let (layout, serials) = with_a_chat();
+        let spec = PaneSpec::editor("c2", "a.rs").unwrap();
+        let commands = spec.open_in_chat(&layout, &serials).unwrap();
+        assert!(commands.is_empty(), "{commands:?}");
     }
 
     type Case = (
         &'static str,
         fn() -> Result<PaneSpec>,
-        (&'static str, Option<&'static str>),
+        (&'static str, &'static str),
     );
 
-    const CASES: [Case; 5] = [
-        ("console", PaneSpec::console, ("threadId", None)),
+    const CASES: [Case; 4] = [
+        ("console", || PaneSpec::console("c1"), ("threadId", "c1")),
         (
             "review",
             || PaneSpec::review("c1", None),
-            ("threadId", Some("c1")),
+            ("threadId", "c1"),
         ),
         (
             "terminal",
-            || PaneSpec::terminal("t1", None, None),
-            ("terminalId", Some("t1")),
-        ),
-        (
-            "home terminal",
-            || PaneSpec::home_terminal("t1", "p1"),
-            ("projectId", Some("p1")),
+            || PaneSpec::terminal("t1", "c1", None),
+            ("terminalId", "t1"),
         ),
         (
             "browser",
-            || PaneSpec::browser("b1"),
-            ("browserId", Some("b1")),
+            || PaneSpec::browser("b1", "c1"),
+            ("browserId", "b1"),
         ),
     ];
 
     #[test]
-    fn each_kind_of_pane_identifies_itself_in_its_params() {
+    fn each_kind_of_pane_identifies_itself_and_its_chat_in_its_params() {
         for (name, spec, (key, expected)) in CASES {
-            assert_eq!(spec().unwrap().params.get(key), expected, "{name}");
+            let params = spec().unwrap().params;
+            assert_eq!(params.get(key), Some(expected), "{name}");
+            assert_eq!(params.get("threadId"), Some("c1"), "{name}: chat");
         }
     }
 
     #[test]
     fn terminal_specs_carry_their_directory_or_the_default_state() {
-        let placed = PaneSpec::terminal("t1", None, Some("/work")).unwrap();
+        let placed = PaneSpec::terminal("t1", "c1", Some("/work")).unwrap();
         assert_eq!(placed.state.as_value()["directory"], "/work", "directory");
-        let bare = PaneSpec::terminal("t2", None, None).unwrap();
+        let bare = PaneSpec::terminal("t2", "c1", None).unwrap();
         assert_eq!(bare.state, PaneState::default(), "default");
     }
 }

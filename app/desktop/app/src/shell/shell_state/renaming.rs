@@ -40,12 +40,20 @@ mod tests {
     use crate::panes::kinds::pane_spec::PaneSpec;
     use crate::test_support::shell_rig;
 
+    fn opened_terminal(
+        rig: &mut crate::test_support::ShellRig,
+        directory: Option<&str>,
+    ) -> protocol::PaneId {
+        crate::test_support::open_chat(&mut rig.shell, "c1");
+        let spec = PaneSpec::terminal("t1", "c1", directory).unwrap();
+        rig.shell.open_spec(spec);
+        rig.shell.layout().tabs()[0].pane_ids()[1].clone()
+    }
+
     #[test]
     fn renaming_a_terminal_names_its_tab_and_keeps_its_folder() {
         let mut rig = shell_rig();
-        let spec = PaneSpec::terminal("t1", None, Some("/work/src")).unwrap();
-        rig.shell.open_spec(spec);
-        let pane = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
+        let pane = opened_terminal(&mut rig, Some("/work/src"));
         rig.shell.rename_pane(&pane, "old");
         rig.shell.rename_pane(&pane, "logs");
         let title = rig.shell.titles().get(&pane).map(|t| t.to_string());
@@ -57,9 +65,7 @@ mod tests {
     #[test]
     fn the_name_survives_in_the_saved_layout() {
         let mut rig = shell_rig();
-        let spec = PaneSpec::terminal("t1", None, None).unwrap();
-        rig.shell.open_spec(spec);
-        let pane = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
+        let pane = opened_terminal(&mut rig, None);
         rig.shell.rename_pane(&pane, "logs");
         let state = rig.shell.layout().pane(&pane).unwrap().state.clone();
         assert_eq!(state.as_value()["title"], "logs");

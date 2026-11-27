@@ -5,6 +5,7 @@ use super::preview::keeping;
 use crate::panes::kinds::core_panes::{THREAD_ID, chat_params, chat_type};
 use crate::panes::kinds::pane_opener::{open_at, open_view_commands};
 use crate::panes::kinds::pane_spec::PaneSpec;
+use crate::panes::tracking::focused_chat::chat_pane;
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {
@@ -28,7 +29,7 @@ impl ShellState {
         self.open_with(view, apply);
     }
 
-    fn space_of(
+    pub(super) fn space_of(
         &self,
         params: &Params,
     ) -> String {
@@ -74,7 +75,12 @@ impl ShellState {
     }
 
     pub(crate) fn reopen_closed(&mut self) -> bool {
-        let Some(spec) = self.closed.take_last() else {
+        let layout = self.history.layout();
+        let hosted = |spec: &PaneSpec| {
+            let chat = spec.params.get(THREAD_ID);
+            chat.and_then(|chat| chat_pane(layout, chat)).is_some()
+        };
+        let Some(spec) = self.closed.take_newest(hosted) else {
             return false;
         };
         self.open_spec(spec);
@@ -92,33 +98,41 @@ mod tests {
 
     use panehost::IpcMessage;
 
+    fn terminal_titles(rig: &crate::test_support::ShellRig) -> Vec<Option<String>> {
+        let panes = rig.shell.layout().tabs()[0].pane_ids();
+        let titles = panes
+            .iter()
+            .skip(1)
+            .map(|pane| rig.shell.titles().get(pane));
+        titles.map(|title| title.map(|t| t.to_string())).collect()
+    }
+
     #[test]
     fn a_terminal_opened_from_a_folder_is_titled_by_it() {
         let cases = [("/work/src", "src"), ("/work/api", "api")];
         for (folder, expected) in cases {
             let mut rig = shell_rig();
-            let spec = PaneSpec::terminal("t1", None, Some(folder)).unwrap();
+            open_chat(&mut rig.shell, "c1");
+            let spec = PaneSpec::terminal("t1", "c1", Some(folder)).unwrap();
             rig.shell.open_spec(spec);
-            let pane = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
-            let title = rig.shell.titles().get(&pane).map(|t| t.to_string());
-            assert_eq!(title.as_deref(), Some(expected), "{folder}");
+            assert_eq!(
+                terminal_titles(&rig),
+                [Some(expected.to_owned())],
+                "{folder}"
+            );
         }
     }
 
     #[test]
     fn a_terminal_opened_without_a_folder_is_numbered_after_the_open_terminals() {
         let mut rig = shell_rig();
+        open_chat(&mut rig.shell, "c1");
         for id in ["t1", "t2"] {
             rig.shell
-                .open_spec(PaneSpec::terminal(id, None, None).unwrap());
+                .open_spec(PaneSpec::terminal(id, "c1", None).unwrap());
         }
-        let titles: Vec<_> = rig.shell.layout().tabs()[0]
-            .pane_ids()
-            .iter()
-            .map(|pane| rig.shell.titles().get(pane).map(|t| t.to_string()))
-            .collect();
         let expected = ["Terminal 1", "Terminal 2"].map(|name| Some(name.to_owned()));
-        assert_eq!(titles, expected);
+        assert_eq!(terminal_titles(&rig), expected);
     }
 
     #[test]
@@ -172,9 +186,40 @@ mod tests {
             .apply(vec![layout::Command::ClosePane { pane: file }]);
         rig.shell
             .apply(vec![layout::Command::ClosePane { pane: chat }]);
+        assert!(!rig.shell.reopen_closed(), "nowhere to put the file");
+        open_chat(&mut rig.shell, "t1");
         assert!(rig.shell.reopen_closed(), "the file is reopened");
         assert!(!rig.shell.reopen_closed(), "only once, and not the chat");
-        assert_eq!(rig.shell.layout().pane_count(), 1, "the file is back alone");
+        assert_eq!(rig.shell.layout().pane_count(), 2, "the chat and its file");
+    }
+
+    #[test]
+    fn reopening_skips_a_tab_whose_chat_is_not_open() {
+        let mut rig = shell_rig();
+        let editors = ["t1", "t2"].map(|chat| {
+            open_chat(&mut rig.shell, chat);
+            let spec = PaneSpec::editor(chat, "src/a.ts").unwrap();
+            rig.shell.open_spec(spec.clone());
+            spec
+        });
+        let held = |rig: &crate::test_support::ShellRig, spec: &PaneSpec| {
+            let found = rig.shell.layout().find_pane(&spec.type_id, &spec.params);
+            found.map(|pane| pane.pane_id.clone())
+        };
+        for spec in &editors {
+            let pane = held(&rig, spec).unwrap();
+            rig.shell.apply(vec![layout::Command::ClosePane { pane }]);
+        }
+        let chat = (chat_type().unwrap(), chat_params("t2").unwrap());
+        let chat = rig.shell.layout().find_pane(&chat.0, &chat.1);
+        let pane = chat.unwrap().pane_id.clone();
+        rig.shell.apply(vec![layout::Command::ClosePane { pane }]);
+        assert!(rig.shell.reopen_closed(), "the older file has its chat");
+        assert!(held(&rig, &editors[0]).is_some(), "t1's file is back");
+        assert!(!rig.shell.reopen_closed(), "t2 is not open");
+        open_chat(&mut rig.shell, "t2");
+        assert!(rig.shell.reopen_closed(), "still remembered");
+        assert!(held(&rig, &editors[1]).is_some(), "t2's file is back");
     }
 
     #[test]

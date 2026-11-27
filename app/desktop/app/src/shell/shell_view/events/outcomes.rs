@@ -91,7 +91,7 @@ impl ShellView {
             self.layout.update(cx, |view, cx| report(view, &pane, cx));
         }
         self.follow_pages((focused, opens), cx);
-        self.serve(&commands);
+        self.serve_page_commands(commands, cx);
         if dirty_changed {
             send(&self.requests, ShellRequest::ResumeClosing);
         }
@@ -122,23 +122,28 @@ impl ShellView {
         }
     }
 
+    fn serve_page_commands(
+        &mut self,
+        commands: Vec<(PaneId, CommandId)>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        for (sender, command) in commands {
+            self.focus_pages(vec![sender], cx);
+            self.serve(&command);
+        }
+    }
+
     fn serve(
         &self,
-        commands: &[CommandId],
+        id: &CommandId,
     ) {
-        for command in served_commands(commands) {
+        if let Some(command) = ShellCommand::parse(id.as_str()) {
             self.queue_command(command);
         }
-        for slot in commands
-            .iter()
-            .filter_map(|id| keymap::project_slot_of_command(id.as_str()))
-        {
+        if let Some(slot) = keymap::project_slot_of_command(id.as_str()) {
             send(&self.requests, ShellRequest::SelectProject(slot));
         }
-        for command in commands
-            .iter()
-            .filter_map(|id| keymap::ContextualCommand::parse(id.as_str()))
-        {
+        if let Some(command) = keymap::ContextualCommand::parse(id.as_str()) {
             send(&self.requests, ShellRequest::Contextual(command));
         }
     }
@@ -151,21 +156,17 @@ impl ShellView {
     }
 }
 
-fn served_commands(ids: &[CommandId]) -> Vec<ShellCommand> {
-    ids.iter()
-        .filter_map(|id| ShellCommand::parse(id.as_str()))
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
     use protocol::{DocumentPath, OpenMode, PaneFrame, PaneOpen, PaneTypeId, Params, encode};
 
     use super::*;
-    use crate::panes::kinds::core_panes::EDITOR;
+    use crate::panes::kinds::core_panes::{EDITOR, REVIEW};
     use crate::panes::kinds::pane_spec::PaneSpec;
+    use crate::shell::shell_view::test_support::panes_of;
     use crate::shell::shell_view::tests::{Opened, PLACED, open_started_shell};
+    use crate::test_support::open_chat_beside;
 
     fn shows(call: &webview::Call) -> bool {
         let webview::Call::SetVisibility { visibility, .. } = call else {
@@ -253,18 +254,32 @@ mod tests {
         }
     }
 
-    #[test]
-    fn only_the_commands_the_shell_serves_are_kept_in_order() {
-        let ids = [
-            "navigation.toggleSidebar",
-            "extension.custom",
-            "navigation.toggleConsole",
-        ]
-        .map(|id| CommandId::new(id).unwrap());
-        assert_eq!(
-            served_commands(&ids),
-            [ShellCommand::ToggleSidebar, ShellCommand::ToggleConsole],
-            "unknown ids are dropped"
-        );
+    #[gpui::test]
+    fn a_page_command_acts_on_the_chat_of_the_page_that_sent_it(cx: &mut TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        let first = opened.pane.clone();
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            open_chat_beside(&mut shell.state, "t2");
+            shell.pane_area.placement = Some((webview::ParentWindow::X11(9), PLACED));
+            shell.refresh(cx);
+        });
+        opened.window.run_until_parked();
+        let command = CommandId::new("git.openReview").unwrap();
+        let message = panehost::IpcMessage {
+            pane: first.clone(),
+            text: encode(&PaneFrame::RunCommand { command }).unwrap(),
+        };
+        opened
+            .shell
+            .update_in(&mut opened.window, |shell, window, cx| {
+                shell.on_ipc(message, window, cx);
+            });
+        opened.window.run_until_parked();
+        let chat = opened.shell.read_with(&opened.window, |shell, _| {
+            let review = panes_of(shell, REVIEW).remove(0);
+            let group = shell.state.showing()?.group_of(&review)?;
+            group.chat().cloned()
+        });
+        assert_eq!(chat, Some(first));
     }
 }
