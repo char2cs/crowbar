@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Shield } from '@phosphor-icons/react'
+import { LockSimpleIcon } from '@phosphor-icons/react'
 import {
   getDefaultPermissionLevel,
   PERMISSION_LEVEL_OPTIONS,
@@ -103,8 +103,8 @@ export function PermissionLevelChip({ target }: { target: PermissionTarget }) {
         aria-expanded={open}
         onClick={() => setOpen((was) => !was)}
       >
-        <Shield size={14} />
-        <span>{current?.label ?? 'Permission'}</span>
+        <LockSimpleIcon size={12} />
+        <span className="mode">{current?.label ?? 'Permission'}</span>
         <UpDownIcon size={12} className="opacity-55" />
       </button>
       <Dropdown

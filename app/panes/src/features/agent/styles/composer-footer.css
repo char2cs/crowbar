@@ -3,11 +3,11 @@
   flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 12px;
-  min-height: 34px;
-  padding: 2px 10px 0 12px;
+  gap: 2px;
+  max-width: 720px;
+  margin: 4px auto 0;
   overflow: hidden;
-  font-size: var(--ui-text-sm);
+  font-size: 12px;
   color: var(--muted-foreground);
 }
 .agent-chat .underbar .left,
@@ -28,8 +28,31 @@
 .agent-chat .underbar .selpos {
   flex: 1 1 auto;
   min-width: 0;
-  flex-wrap: wrap;
-  row-gap: 4px;
+}
+.agent-chat .underbar .chip {
+  flex: none;
+  gap: 5px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 99px;
+  font-size: 12px;
+}
+.agent-chat .underbar .chip.model {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.agent-chat .underbar:not([data-touch]) .selection-icon {
+  display: none;
+}
+@container chat (max-width: 460px) {
+  .agent-chat .underbar :is(.word, .effort) {
+    display: none;
+  }
+}
+@container chat (max-width: 320px) {
+  .agent-chat .underbar .mode {
+    display: none;
+  }
 }
 
 .agent-chat-pane .selpos {
@@ -70,14 +93,14 @@
 .agent-chat .ctx-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 9px 0 6px;
-  border: 1px solid var(--border);
-  border-radius: 9999px;
+  gap: 5px;
+  height: 26px;
+  padding: 0 7px;
+  border: none;
+  border-radius: 99px;
   background: none;
   font-family: inherit;
-  font-size: var(--ui-text-sm);
+  font-size: 12px;
   line-height: 1;
   color: var(--muted-foreground);
   white-space: nowrap;
@@ -91,25 +114,8 @@
     color: var(--foreground);
   }
 }
-.agent-chat .ctx-pill b {
-  font-weight: 600;
-  color: var(--foreground);
-}
-.agent-chat .ctx-ring {
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: conic-gradient(
-    var(--primary) calc(var(--p) * 1%),
-    color-mix(in oklch, var(--foreground) 14%, transparent) 0
-  );
-  mask-image: radial-gradient(circle, transparent 4px, #000 4.5px);
-}
-.agent-chat .ctx-pill[data-level='warn'] .ctx-ring {
-  background: conic-gradient(
-    var(--warning) calc(var(--p) * 1%),
-    color-mix(in oklch, var(--foreground) 14%, transparent) 0
-  );
+.agent-chat .underbar .ctx-pill[data-level='warn'] {
+  color: var(--warn-text);
 }
 .agent-chat .ctx-compacting {
   padding: 0 8px;
@@ -175,11 +181,6 @@
   content: '';
   position: absolute;
   inset: -6px -4px;
-}
-.agent-chat .underbar[data-touch] .ctx-ring {
-  width: 15px;
-  height: 15px;
-  mask-image: radial-gradient(circle, transparent 5px, #000 5.5px);
 }
 .agent-chat .underbar[data-touch] .ctx-compacting {
   padding: 0 4px;

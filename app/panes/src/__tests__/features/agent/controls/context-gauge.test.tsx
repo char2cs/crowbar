@@ -39,11 +39,16 @@ function telemetry(overrides: Partial<AgentTelemetry> = {}): AgentTelemetry {
 const reported = (usedPercent: number) => telemetry({ context: { usedPercent } })
 
 describe('AgentContextGauge', () => {
-  it('shows an empty ring and no percentage when the provider has not reported', () => {
+  it('names no percentage when the provider has not reported', () => {
     render(<AgentContextGauge telemetry={null} />)
+    expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent(/^context$/)
+  })
+
+  it('names the percentage without drawing a ring', () => {
+    render(<AgentContextGauge telemetry={reported(12)} />)
     const pill = screen.getByTestId('agent-context-gauge')
-    expect(pill).toHaveTextContent(/^context$/)
-    expect(pill.querySelector('.ctx-ring')).toHaveAttribute('data-unknown')
+    expect(pill).toHaveTextContent(/12%\s*context/)
+    expect(pill.querySelector('i')).toBeNull()
   })
 
   it('does the same when a report carries no context usage', () => {
@@ -60,32 +65,28 @@ describe('AgentContextGauge', () => {
     expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent(/^context$/)
   })
 
-  it('turns the ring to the warning colour while the conversation is compacted', () => {
+  it('warns while the conversation is compacted', () => {
     render(<AgentContextGauge telemetry={null} compacting />)
     expect(screen.getByTestId('agent-context-gauge')).toHaveAttribute('data-level', 'warn')
   })
 
   it('says "N% context" on the desktop and just "N%" on the phone', () => {
     const { unmount } = render(<AgentContextGauge telemetry={reported(38)} />)
-    expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent(/^38%context$/)
+    expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent(/^38% context$/)
     unmount()
     platform.mobile = true
     render(<AgentContextGauge telemetry={reported(38)} />)
     expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent(/^38%$/)
   })
 
-  it('fills the ring with what it was given and rounds only the label', () => {
+  it('rounds the percentage it names', () => {
     render(<AgentContextGauge telemetry={reported(61.4)} />)
-    const pill = screen.getByTestId('agent-context-gauge')
-    expect(pill).toHaveTextContent('61%')
-    expect(pill.querySelector('.ctx-ring')).toHaveStyle({ '--p': '61.4' })
+    expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent('61%')
   })
 
-  it('never paints past full on a provider that over-reports', () => {
+  it('never names more than full on a provider that over-reports', () => {
     render(<AgentContextGauge telemetry={reported(140)} />)
-    expect(screen.getByTestId('agent-context-gauge').querySelector('.ctx-ring')).toHaveStyle({
-      '--p': '100',
-    })
+    expect(screen.getByTestId('agent-context-gauge')).toHaveTextContent('100%')
   })
 
   it('warns once a compaction is imminent', () => {
@@ -135,7 +136,6 @@ describe('AgentContextGauge', () => {
       render(<AgentContextGauge telemetry={null} onCompact={onCompact} />)
       const pill = screen.getByTestId('agent-context-gauge')
       expect(pill).toHaveTextContent(/^context$/)
-      expect(pill.querySelector('.ctx-ring')).toHaveAttribute('data-unknown')
       fireEvent.click(pill)
       expect(onCompact).toHaveBeenCalledTimes(1)
     })

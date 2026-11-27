@@ -118,7 +118,7 @@ describe('AgentSelectionPicker', () => {
     expect(label()).toBe('Model')
     cleanup()
     draw({ ...blank, effort: 'low' })
-    expect(label()).toBe('ModelLow')
+    expect(label()).toBe('Model · Low')
   })
 
   it('groups models under their own provider section, one section per offered provider', () => {

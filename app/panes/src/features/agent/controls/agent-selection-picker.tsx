@@ -384,13 +384,15 @@ export function AgentSelectionPicker({
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={() => setOpen(!isOpen)}
-        className="chip max-w-56"
+        className="chip model max-w-56"
         data-hot={hot || undefined}
       >
-        {provider && <ProviderIcon svg={provider.icon} className="size-[13px]" />}
-        <b className="font-semibold text-foreground">{modelLabel}</b>
-        {(model || effort) && <span className="truncate">{effortLabel(effortLabelText)}</span>}
-        <UpDownIcon size={12} className="opacity-55" />
+        {provider && <ProviderIcon svg={provider.icon} className="selection-icon size-[13px]" />}
+        <span className="truncate">
+          {modelLabel}
+          {(model || effort) && <span className="effort"> · {effortLabel(effortLabelText)}</span>}
+        </span>
+        <UpDownIcon size={12} className="shrink-0 opacity-55" />
       </button>
       {hasNativeChrome() ? (
         <NativeModelPicker
