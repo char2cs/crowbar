@@ -20,9 +20,10 @@ vi.mock('@/features/agent/components/agent-chat-pane-gate', () => ({
 }))
 
 vi.mock('@/entries/chat-pane-header', () => ({
-  ChatPaneHeader: ({ onOpenEditor }: { onOpenEditor?: () => void }) => (
+  ChatPaneHeader: (props: { onOpenReview: () => void; onToggleIde: () => void }) => (
     <div data-testid="header">
-      {onOpenEditor && <button onClick={onOpenEditor}>Open editor</button>}
+      <button onClick={props.onOpenReview}>Review changes</button>
+      <button onClick={props.onToggleIde}>Open IDE shell</button>
     </div>
   ),
 }))
@@ -32,7 +33,7 @@ const { ChatPaneHost } = await import('@/entries/chat-pane-host')
 afterEach(() => {
   chat.title = ''
   chat.workspaceId = ''
-  chatSession.setState({ chatId: null, active: false, fillsGroup: false })
+  chatSession.setState({ chatId: null, active: false })
 })
 
 describe('ChatPaneHost', () => {
@@ -46,26 +47,22 @@ describe('ChatPaneHost', () => {
     expect(setTitle).toHaveBeenCalledTimes(sent)
   })
 
-  it('clears the chat surface below the identity row', () => {
+  it('draws the chat surface under the identity row, not behind it', () => {
     chat.workspaceId = 'ws-1'
     chatSession.setState({ chatId: 'chat-1', active: true })
     render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn() }} />)
     expect(screen.getByTestId('header')).toBeTruthy()
-    expect(screen.getByTestId('gate').dataset.below).toBe('true')
+    expect(screen.getByTestId('gate').dataset.below).toBe('undefined')
   })
 
-  it.each([
-    ['asks the shell to open the editor while the chat fills its group', true, 1],
-    ['offers nothing while the editor is beside it', false, 0],
-  ])('%s', (_name, fillsGroup, buttons) => {
+  it('sends the header buttons to the shell as commands', () => {
     chat.workspaceId = 'ws-1'
-    chatSession.setState({ chatId: 'chat-1', active: true, fillsGroup })
+    chatSession.setState({ chatId: 'chat-1', active: true })
     const runCommand = vi.fn()
     render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand }} />)
-    const offered = screen.queryAllByRole('button', { name: 'Open editor' })
-    expect(offered).toHaveLength(buttons)
-    offered.forEach((button) => button.click())
-    expect(runCommand.mock.calls).toEqual(buttons ? [['panes.toggleEditor']] : [])
+    screen.getByRole('button', { name: 'Review changes' }).click()
+    screen.getByRole('button', { name: 'Open IDE shell' }).click()
+    expect(runCommand.mock.calls).toEqual([['git.openReview'], ['panes.toggleEditor']])
   })
 
   it('draws the identity row and the waiting chat while its host has not named the workspace', () => {
@@ -75,7 +72,7 @@ describe('ChatPaneHost', () => {
     expect(screen.queryByTestId('gate')).not.toBeNull()
   })
 
-  it('draws a draft, which has no chat yet, in the workspace its pane names, under its open editor row', () => {
+  it('draws a draft, which has no chat yet, in the workspace its pane names, under its identity row', () => {
     windowPaneStore.setState((state) => {
       Object.assign(state, initialViewState())
       fillPane(state, ROOT_PANE_ID, 'draft-1', null, 'p1', 'ws-1')

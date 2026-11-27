@@ -1,48 +1,111 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ChatHeaderSlotProvider,
   useChatHeaderSlotElement,
 } from '@/features/agent/hooks/chat-header-slot'
+import type { ChatHeaderModel } from '@/features/tabs/hooks/use-chat-branch-header-model'
 
-vi.mock('@/features/tabs/components/chat-branch-header', () => ({
-  ChatBranchHeader: ({ chatId }: { chatId: string }) => <div data-testid="branch">{chatId}</div>,
+const header = vi.hoisted(() => ({ model: null as unknown }))
+const rename = vi.hoisted(() => vi.fn())
+
+vi.mock('@/features/tabs/hooks/use-chat-branch-header-model', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useChatBranchHeaderModel: () => header.model,
 }))
 
+vi.mock('@/components/sidebar/lib/row-actions', () => ({ performRenameChat: rename }))
+
 const { ChatPaneHeader } = await import('@/entries/chat-pane-header')
+
+function branchModel(added: number, deleted: number): ChatHeaderModel {
+  return {
+    title: 'Fix pricing rounding',
+    working: false,
+    isThread: false,
+    lead: { kind: 'repo', repo: { name: 'shop', avatarLabel: 'S', avatarColor: 'blue' } },
+    route: { kind: 'branch', repoName: 'shop', branch: 'main', added, deleted },
+  }
+}
 
 function SlotProbe() {
   const slot = useChatHeaderSlotElement()
   return <div data-testid="slot">{slot ? 'mounted' : 'none'}</div>
 }
 
+function renderHeader(onOpenReview = vi.fn(), onToggleIde = vi.fn(), wsId: string | null = 'ws-1') {
+  return render(
+    <ChatHeaderSlotProvider>
+      <ChatPaneHeader
+        chatId="chat-1"
+        wsId={wsId}
+        onOpenReview={onOpenReview}
+        onToggleIde={onToggleIde}
+      />
+      <SlotProbe />
+    </ChatHeaderSlotProvider>,
+  )
+}
+
+beforeEach(() => {
+  header.model = branchModel(34, 2)
+  rename.mockReset()
+})
+
 describe('ChatPaneHeader', () => {
-  it('names the chat and hosts the slot the chat surface draws its switch into', () => {
-    render(
-      <ChatHeaderSlotProvider>
-        <ChatPaneHeader chatId="chat-1" wsId="ws-1" />
-        <SlotProbe />
-      </ChatHeaderSlotProvider>,
-    )
-    expect(screen.getByTestId('branch').textContent).toBe('chat-1')
-    expect(screen.getByTestId('slot').textContent).toBe('mounted')
+  it('names the chat and its route, with no logo', () => {
+    renderHeader()
+    expect(screen.getByText('Fix pricing rounding')).toBeInTheDocument()
+    expect(screen.getByTestId('chat-branch-header-route')).toHaveTextContent('shop/main')
+    expect(screen.queryByTestId('chat-branch-header-repo-icon')).not.toBeInTheDocument()
   })
 
-  it('offers to open the editor only while it is given the way to', async () => {
-    const onOpenEditor = vi.fn()
-    const { rerender } = render(
-      <ChatHeaderSlotProvider>
-        <ChatPaneHeader chatId="chat-1" wsId="ws-1" />
-      </ChatHeaderSlotProvider>,
-    )
-    expect(screen.queryByRole('button', { name: 'Open editor' })).not.toBeInTheDocument()
-    rerender(
-      <ChatHeaderSlotProvider>
-        <ChatPaneHeader chatId="chat-1" wsId="ws-1" onOpenEditor={onOpenEditor} />
-      </ChatHeaderSlotProvider>,
-    )
-    await userEvent.click(screen.getByRole('button', { name: 'Open editor' }))
-    expect(onOpenEditor).toHaveBeenCalledOnce()
+  it('names the project as the route of a project chat', () => {
+    header.model = { ...branchModel(0, 0), route: { kind: 'project', name: 'Rabbyte' } }
+    renderHeader()
+    expect(screen.getByText('Rabbyte')).toBeInTheDocument()
+  })
+
+  it('opens the review from the change counts and toggles the IDE shell', async () => {
+    const onOpenReview = vi.fn()
+    const onToggleIde = vi.fn()
+    header.model = branchModel(1234, 2)
+    renderHeader(onOpenReview, onToggleIde)
+    const review = screen.getByRole('button', { name: 'Review changes' })
+    expect(review).toHaveTextContent('+1k-2')
+    await userEvent.click(review)
+    await userEvent.click(screen.getByRole('button', { name: 'Open IDE shell' }))
+    expect(onOpenReview).toHaveBeenCalledOnce()
+    expect(onToggleIde).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['offers no review chip when nothing changed', branchModel(0, 0), 'ws-1', 'Review changes'],
+    [
+      'offers no review chip to a project chat',
+      { ...branchModel(0, 0), route: { kind: 'project' as const, name: 'Rabbyte' } },
+      'ws-1',
+      'Review changes',
+    ],
+    ['offers no IDE shell without a workspace', branchModel(34, 2), null, 'Open IDE shell'],
+  ])('%s', (_name, model, wsId, button) => {
+    header.model = model
+    renderHeader(vi.fn(), vi.fn(), wsId)
+    expect(screen.queryByRole('button', { name: button })).not.toBeInTheDocument()
+  })
+
+  it('renames the chat from a double click on the title', async () => {
+    renderHeader()
+    await userEvent.dblClick(screen.getByText('Fix pricing rounding'))
+    await userEvent.clear(screen.getByRole('textbox'))
+    await userEvent.type(screen.getByRole('textbox'), 'Round prices{Enter}')
+    expect(rename).toHaveBeenCalledWith('chat-1', 'Round prices')
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
+  it('hosts the slot the chat surface draws its switch into', () => {
+    renderHeader()
+    expect(screen.getByTestId('slot').textContent).toBe('mounted')
   })
 })

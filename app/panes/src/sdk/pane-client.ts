@@ -61,7 +61,6 @@ export class PaneClient {
   private readonly breakpoints = new Set<Listener<Breakpoint[]>>()
   private readonly chatZooms = new Set<Listener<number>>()
   private readonly saves = new Set<() => void>()
-  private readonly groups = new Set<Listener<boolean>>()
   private readonly shellSettings = new Set<Listener<SettingValues>>()
   private readonly pairedHosts = new Set<Listener<PairedHost[]>>()
   private readonly events = new Map<string, EventSubscription>()
@@ -95,10 +94,6 @@ export class PaneClient {
 
   onChatZoom(listener: Listener<number>): () => void {
     return this.listen(this.chatZooms, listener)
-  }
-
-  onGroup(listener: Listener<boolean>): () => void {
-    return this.listen(this.groups, listener)
   }
 
   onSettings(listener: Listener<SettingValues>): () => void {
@@ -273,7 +268,6 @@ export class PaneClient {
     if (frame.kind === 'breakpoints')
       this.breakpoints.forEach((listener) => listener(frame.cleared))
     if (frame.kind === 'chat.zoom') this.chatZooms.forEach((listener) => listener(frame.percent))
-    if (frame.kind === 'group') this.groups.forEach((listener) => listener(frame.chatFills))
     if (frame.kind === 'review.viewed') {
       const { workspace, viewed } = frame
       this.reviewViewed.forEach((listener) => listener({ workspace, viewed }))

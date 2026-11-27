@@ -15,12 +15,12 @@ import type { PaneClient } from '@/sdk/pane-client'
 import { ChatPaneHeader } from './chat-pane-header'
 import { chatSession } from './chat-session'
 
-const TOGGLE_EDITOR = 'panes.toggleEditor'
+const OPEN_REVIEW = 'git.openReview'
+const TOGGLE_IDE = 'panes.toggleEditor'
 
 export function ChatPaneHost({ client }: { client: Pick<PaneClient, 'setTitle' | 'runCommand'> }) {
   const chatId = useStore(chatSession, (s) => s.chatId)
   const active = useStore(chatSession, (s) => s.active)
-  const fillsGroup = useStore(chatSession, (s) => s.fillsGroup)
   const wsId = usePaneWorkspace(chatId)
   const title = useChatField(chatId ?? '', (c) => c?.title ?? '')
 
@@ -36,11 +36,12 @@ export function ChatPaneHost({ client }: { client: Pick<PaneClient, 'setTitle' |
   return (
     <WorkspaceStoreContext.Provider value={paneStore(wsId)}>
       <ChatHeaderSlotProvider>
-        <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden">
+        <div className="chat-pane-host relative flex h-full min-h-0 w-full flex-col overflow-hidden">
           <ChatPaneHeader
             chatId={chatId}
             wsId={wsId}
-            onOpenEditor={fillsGroup ? () => client.runCommand(TOGGLE_EDITOR) : undefined}
+            onOpenReview={() => client.runCommand(OPEN_REVIEW)}
+            onToggleIde={() => client.runCommand(TOGGLE_IDE)}
           />
           <AgentChatPaneGate
             chatId={chatId}
@@ -49,7 +50,6 @@ export function ChatPaneHost({ client }: { client: Pick<PaneClient, 'setTitle' |
             paneId={ROOT_PANE_ID}
             isActivePane={active}
             isVisible
-            belowOverlayHeader
           />
         </div>
       </ChatHeaderSlotProvider>

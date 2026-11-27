@@ -25,7 +25,6 @@ export class ChatPaneMount {
 
   start(): void {
     this.client.onLifecycle((message) => this.handle(message))
-    this.client.onGroup((fillsGroup) => chatSession.setState({ fillsGroup }))
     windowPaneStore.subscribe((state) => this.follow(state.panes[ROOT_PANE_ID]?.chatId ?? null))
   }
 
@@ -72,7 +71,7 @@ export class ChatPaneMount {
   private unmount(): void {
     this.root?.unmount()
     this.root = null
-    chatSession.setState({ chatId: null, active: false, fillsGroup: false })
+    chatSession.setState({ chatId: null, active: false })
   }
 }
 
