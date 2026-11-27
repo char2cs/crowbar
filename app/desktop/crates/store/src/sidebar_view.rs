@@ -2,6 +2,7 @@ mod file_tree;
 mod hosts;
 mod icons;
 mod panels;
+mod search;
 mod space_list;
 
 use std::sync::Arc;

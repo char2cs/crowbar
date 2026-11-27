@@ -2,22 +2,23 @@ pub(crate) mod branch_review;
 pub(crate) mod chat_glyph;
 mod file_rows;
 pub(crate) mod files;
+mod listing;
 mod merge;
 mod merge_inputs;
 pub(crate) mod read_only;
+pub(crate) mod search_rows;
 pub(crate) mod space_icons;
 
 pub(crate) use files::followed_workspace;
+pub(crate) use listing::{host_of_slot, project_of, sorted_projects};
 pub(crate) use merge::{merge_box, strategy_wire};
 
 use sidebar::{
-    Changes, FileRow, Focus, HostId, MoveTarget, Notice, Project, ProjectId, ProjectTree, Reach,
-    RowKind, ScopeSync,
+    Changes, FileRow, Focus, MoveTarget, Notice, Project, ProjectId, ProjectTree, Reach, RowKind,
+    ScopeSync,
 };
 
-use crate::live::HostSlot;
-use crate::live::LinkState;
-use crate::live::State;
+use crate::live::{HostSlot, LinkState, State};
 use crate::rows::{pending as pending_rows, project as project_rows};
 
 pub(crate) fn shown(state: &State) -> Option<&HostSlot> {
@@ -55,16 +56,9 @@ pub(crate) fn projects(state: &State) -> Vec<Project> {
     let Some(slot) = shown(state) else {
         return Vec::new();
     };
-    let mut records: Vec<_> = slot.store.projects.values().collect();
-    records.sort_by(|a, b| (a.order, &a.id).cmp(&(b.order, &b.id)));
-    records
+    sorted_projects(&slot.store)
         .into_iter()
-        .map(|record| Project {
-            id: ProjectId::from(record.id.as_str()),
-            name: record.name.clone(),
-            mark: space_icons::mark(state, record),
-            host: HostId::from(slot.spec.id.as_str()),
-        })
+        .map(|record| project_of(state, slot, record))
         .collect()
 }
 

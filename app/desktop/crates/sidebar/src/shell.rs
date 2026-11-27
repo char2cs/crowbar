@@ -3,6 +3,7 @@ mod command;
 mod daemons;
 mod git;
 mod listing;
+mod search;
 mod source;
 mod switcher;
 
@@ -21,6 +22,7 @@ pub use listing::{
     FileAccess, FileDensity, FileKind, FileRow, FileTreeFlag, FileTreeView, FilesSource,
     FolderPhase, FolderSource, GitStatus, IconTheme, IndentGuides, PathText,
 };
+pub use search::{HitKind, SearchHit, SearchIndex, SearchSource, SearchSpace};
 pub use source::Source;
 pub use switcher::{
     ActiveSpace, Focus, IconTarget, PaneFocus, Project, ProjectId, Requests, RunningAgent,

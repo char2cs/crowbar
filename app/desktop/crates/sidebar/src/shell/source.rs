@@ -4,6 +4,7 @@ use crate::shell::git::ChangesSource;
 use crate::shell::listing::FileAccess;
 use crate::shell::listing::FilesSource;
 use crate::shell::listing::FolderSource;
+use crate::shell::search::SearchSource;
 use crate::shell::switcher::ActiveSpace;
 use crate::shell::switcher::PaneFocus;
 use crate::shell::switcher::Requests;
@@ -20,6 +21,7 @@ pub trait Source:
     + FolderSource
     + FileAccess
     + ChangesSource
+    + SearchSource
 {
 }
 
@@ -34,6 +36,7 @@ impl<T> Source for T where
         + FolderSource
         + FileAccess
         + ChangesSource
+        + SearchSource
 {
 }
 

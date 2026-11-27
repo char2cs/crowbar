@@ -1,7 +1,7 @@
-use sidebar::{Host, HostId, HostKind};
+use sidebar::{Host, HostId};
 
-use crate::live::HostSlot;
 use crate::live::State;
+use crate::reads::host_of_slot;
 
 pub(crate) fn hosts(state: &State) -> Vec<Host> {
     state.hosts.iter().map(host_of_slot).collect()
@@ -11,26 +11,9 @@ pub(crate) fn shown_host(state: &State) -> Option<HostId> {
     crate::reads::shown(state).map(|slot| HostId::from(slot.spec.id.as_str()))
 }
 
-fn host_of_slot(slot: &HostSlot) -> Host {
-    Host {
-        id: HostId::from(slot.spec.id.as_str()),
-        name: slot.spec.name.clone(),
-        kind: host_kind(slot),
-        state: slot.link.host_state(),
-        endpoint: slot.spec.endpoint.clone(),
-    }
-}
-
-fn host_kind(slot: &HostSlot) -> HostKind {
-    if slot.spec.endpoint.is_some() {
-        return HostKind::Remote;
-    }
-    HostKind::Local
-}
-
 #[cfg(test)]
 mod tests {
-    use sidebar::HostState;
+    use sidebar::{HostKind, HostState};
 
     use super::*;
     use crate::test_support::state;

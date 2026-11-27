@@ -4,7 +4,7 @@ use sidebar::{
     ActiveSpace, Changes, ChangesSource, Command, DemoShell, Error, FileAccess, FileRow,
     FilesSource, Focus, FolderPhase, FolderSource, Host, HostChoice, HostId, MergeBox, MoveTarget,
     PaneFocus, Project, ProjectId, ProjectTree, RowActions, RowId, RunningAgent, ScopeSync,
-    SpaceList,
+    SearchSource, SearchSpace, SpaceList,
 };
 
 fn refusal(reason: &str) -> Error {
@@ -62,6 +62,12 @@ impl SpaceList for Recorder {
 
     fn projects(&self) -> Vec<Project> {
         self.data.projects()
+    }
+}
+
+impl SearchSource for Recorder {
+    fn search_spaces(&self) -> Vec<SearchSpace> {
+        self.data.search_spaces()
     }
 }
 

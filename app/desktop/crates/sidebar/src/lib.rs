@@ -28,6 +28,7 @@ pub use shell::{
     Reach, Requests, Row, RowActions, RowId, RowKind, RunningAgent, ScopeSync, Source, SpaceFacts,
     SpaceIcon, SpaceList, Stakes, Titling, Workspace, WorkspaceStatus, Worktree,
 };
+pub use shell::{HitKind, SearchHit, SearchIndex, SearchSource, SearchSpace};
 #[cfg(feature = "fixtures")]
 pub use test_support::DemoShell;
 pub use tree::{Confirmation, Deadline, RowTree};
