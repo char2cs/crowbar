@@ -1,20 +1,17 @@
 import { memo } from 'react'
-import { useShallow } from 'zustand/react/shallow'
-import { useChatStore } from '@/features/agent/stores/chat-store'
+import { useChatItem } from '@/features/agent/hooks/use-chat-feed'
 import { ReasoningRow } from '@/features/agent/transcript/rows/reasoning-row'
 import { ToolRow } from '@/features/agent/transcript/rows/tool-row'
 
+function Member({ chatId, id }: { chatId: string; id: string }) {
+  const item = useChatItem(chatId, id)
+  if (item?.kind === 'tool') return <ToolRow chatId={chatId} item={item} />
+  if (item?.kind === 'reasoning') return <ReasoningRow chatId={chatId} item={item} />
+  return null
+}
+
 function WorkMembersBody({ chatId, members }: { chatId: string; members: string[] }) {
-  const items = useChatStore(
-    useShallow((s) => members.map((member) => s.feeds[chatId]?.items.get(member))),
-  )
-  return items.map((item) => {
-    if (item?.kind === 'tool') return <ToolRow key={item.id} chatId={chatId} item={item} />
-    if (item?.kind === 'reasoning') {
-      return <ReasoningRow key={item.id} chatId={chatId} item={item} />
-    }
-    return null
-  })
+  return members.map((member) => <Member key={member} chatId={chatId} id={member} />)
 }
 
 export const WorkMembers = memo(WorkMembersBody)

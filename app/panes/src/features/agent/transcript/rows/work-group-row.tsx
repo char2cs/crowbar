@@ -6,6 +6,8 @@ import { useChatStore } from '@/features/agent/stores/chat-store'
 import { workedSeconds } from '@/features/agent/transcript/lib/work-groups'
 import { WorkMembers } from '@/features/agent/transcript/rows/work-members'
 
+const CARET_PX = 12
+
 interface WorkGroupRowProps {
   chatId: string
   id: string
@@ -35,7 +37,7 @@ function WorkGroupRowBody({ chatId, id, members, until }: WorkGroupRowProps) {
           · {members.length} {members.length === 1 ? 'step' : 'steps'}
         </span>
         <span className="work-group-grow" />
-        <CaretRightIcon size={12} />
+        <CaretRightIcon size={CARET_PX} />
       </button>
       <div className="work-group-fold" data-open={open || undefined}>
         <div>{open !== undefined && <WorkMembers chatId={chatId} members={members} />}</div>

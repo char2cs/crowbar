@@ -107,6 +107,24 @@ describe('AgentTranscript', () => {
     expect(screen.queryByTestId('tool-row')).toBeNull()
   })
 
+  it('keeps an opened fold open when the turn’s thought lands above its calls', () => {
+    const l = ledger()
+    seedFeed('chat-1', [
+      l.prompt('r1', 'look'),
+      l.start('turn-1', 'r1'),
+      l.tool('turn-1', 'tool-1', 'post'),
+      l.tool('turn-1', 'tool-2', 'fail'),
+    ])
+    draw({ working: true })
+    fireEvent.click(screen.getByRole('button', { name: /Worked for .*1 step/ }))
+    const thought = l.row('reasoning', { messageId: 'm1', text: 'Hm' }, { turnId: 'turn-1' })
+
+    act(() => seedFeed('chat-1', [thought, l.end('turn-1')]))
+
+    const fold = screen.getByRole('button', { name: /Worked for .*2 steps/ })
+    expect(fold).toHaveAttribute('aria-expanded', 'true')
+  })
+
   it('takes a call out of its group once it waits on approval, with no new row', () => {
     const l = ledger()
     seedFeed('chat-1', [

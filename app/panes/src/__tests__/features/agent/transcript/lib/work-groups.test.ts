@@ -71,7 +71,7 @@ const rowsOf = (list: TranscriptItem[], openTurn: string | null = null) =>
   workRows(ids(list), ItemMap.of(list), openTurn)
 
 describe('workRows', () => {
-  it('groups every finished call and thought of one turn under the first one’s id', () => {
+  it('groups every finished call and thought of one turn under its first call’s id', () => {
     const [think, read, edit] = [
       reasoning('turn-1'),
       tool({ kind: 'read' }),
@@ -79,9 +79,22 @@ describe('workRows', () => {
     ]
     const other = tool({ kind: 'read' }, 'ok', 'turn-2')
     expect(rowsOf([think, read, edit, other])).toMatchObject([
-      { id: `g:${think.id}`, members: [think.id, read.id, edit.id] },
+      { id: `g:${read.id}`, members: [think.id, read.id, edit.id] },
       { id: `g:${other.id}`, members: [other.id] },
     ])
+  })
+
+  it('keeps a group’s id when a late thought lands above its calls', () => {
+    const [read, edit] = [tool({ kind: 'read' }), tool({ kind: 'edit' })]
+    const [before] = rowsOf([read, edit])
+    const [after] = rowsOf([reasoning('turn-1'), read, edit])
+    expect(after!.id).toBe(before!.id)
+    expect(after!.members).toHaveLength(3)
+  })
+
+  it('names a group of thoughts alone after the first one', () => {
+    const [first, second] = [reasoning('turn-1'), reasoning('turn-1')]
+    expect(rowsOf([first, second])[0]!.id).toBe(`g:${first.id}`)
   })
 
   it.each([
@@ -150,4 +163,16 @@ describe('workedSeconds', () => {
 
   it('counts a leading thought from the start of its turn', () =>
     expect(workedSeconds([reasoning('turn-1', at(0), at(5))], at(9))).toBe(9))
+
+  it.each([
+    ['the row that follows', undefined, at(4)],
+    ['a call’s own duration', 3000, undefined],
+  ])('ends at %s, not at the close-time stamp of a late thought', (_, durationMs, until) => {
+    const thought = reasoning('turn-1', at(0), at(60))
+    const read = { ...tool({ kind: 'read', durationMs }), at: at(1) }
+    expect(workedSeconds([thought, read], until)).toBe(4)
+  })
+
+  it('takes a thought’s own stamp when nothing else says when work ended', () =>
+    expect(workedSeconds([reasoning('turn-1', at(0), at(5))])).toBe(5))
 })

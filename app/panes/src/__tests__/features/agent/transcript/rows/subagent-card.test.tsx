@@ -1,9 +1,16 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LedgerRow } from '@/features/agent/api/chat-rows'
 import { applyFeedFrame, chatStore, openFeed } from '@/features/agent/stores/chat-store'
+import { workedSeconds } from '@/features/agent/transcript/lib/work-groups'
 import { SubagentCard } from '@/features/agent/transcript/rows/subagent-card'
 import { ledger, subagentSessionRows } from '@/__tests__/__fixtures__/ledger-rows'
+
+vi.mock('@/features/agent/transcript/lib/work-groups', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/features/agent/transcript/lib/work-groups')>()
+  return { ...actual, workedSeconds: vi.fn(actual.workedSeconds) }
+})
 
 function seed(chatId: string, rows: LedgerRow[]) {
   openFeed(chatId)
@@ -58,6 +65,32 @@ describe('SubagentCard', () => {
     push(l.row('subagent', { phase: 'stop' }, turn))
     expect(within(card).getByTestId('agent-work-group')).toBeInTheDocument()
     expect(within(card).queryByTestId('agent-activity-tool')).toBeNull()
+  })
+
+  it.each([
+    ['a call of the parent turn', { turnId: 'turn-1' }],
+    ['a later call of its own', { turnId: 'turn-1', scope: 'sub-1' }],
+  ])('leaves a folded group alone when %s lands', (_, where) => {
+    const l = ledger()
+    const turn = { turnId: 'turn-1', scope: 'sub-1' }
+    const spawn = { toolId: 'c', phase: 'pre' as const, name: 'Agent', title: 'Scout' }
+    const read = (toolId: string, phase: 'post' | 'fail', extra: typeof where) =>
+      l.row('tool_call', { toolId, phase, name: 'Read', kind: 'read' }, extra)
+    seed('chat-1', [
+      l.start('turn-1'),
+      l.row('tool_call', { ...spawn, kind: 'subagent' }, { turnId: 'turn-1' }),
+      l.row('subagent', { phase: 'bound', spawnToolId: 'c' }, turn),
+      read('a', 'post', turn),
+      read('b', 'fail', turn),
+    ])
+    render(<SubagentCard chatId="chat-1" id="s:c" />)
+    fireEvent.click(screen.getByRole('button', { name: /Scout/ }))
+    expect(screen.getByTestId('agent-work-group')).toHaveTextContent('1 step')
+    vi.mocked(workedSeconds).mockClear()
+
+    push(read('z', 'post', where))
+
+    expect(workedSeconds).not.toHaveBeenCalled()
   })
 
   it('toggles from anywhere on its header, one button named by the subagent', () => {

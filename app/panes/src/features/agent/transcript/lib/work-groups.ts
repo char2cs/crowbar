@@ -4,24 +4,58 @@ import type {
   ToolItem,
   TranscriptItem,
 } from '@/features/agent/stores/lib/transcript-items'
-
-export interface DisplayRow {
-  id: string
-  members?: string[]
-  until?: string
-  open?: true
-}
+import type { DisplayRow } from '@/features/agent/transcript/lib/display-row'
 
 const HIDDEN = new Set<ToolItem['family']>(['meta', 'plan'])
+const MS_PER_SECOND = 1000
+
+interface OpenGroup {
+  row: DisplayRow & { members: string[] }
+  turnId?: string
+}
+
+const isCall = (item: TranscriptItem | undefined): item is ToolItem => item?.kind === 'tool'
+
+const isThought = (item: TranscriptItem | undefined): item is ReasoningItem =>
+  item?.kind === 'reasoning'
 
 const asked = (item: ToolItem) => item.askId !== undefined || item.askNote !== undefined
 
 const hidden = (item: TranscriptItem | undefined) =>
-  item?.kind === 'tool' && HIDDEN.has(item.family) && !asked(item)
+  isCall(item) && HIDDEN.has(item.family) && !asked(item)
 
-const groupable = (item: TranscriptItem | undefined): item is ToolItem | ReasoningItem =>
-  item?.kind === 'reasoning' ||
-  (item?.kind === 'tool' && !asked(item) && (item.status === 'running' || item.status === 'ok'))
+function groupable(item: TranscriptItem | undefined): item is ToolItem | ReasoningItem {
+  if (isThought(item)) return true
+  if (!isCall(item) || asked(item)) return false
+  return item.status === 'running' || item.status === 'ok'
+}
+
+function place(
+  rows: DisplayRow[],
+  group: OpenGroup | null,
+  id: string,
+  item: TranscriptItem | undefined,
+): OpenGroup | null {
+  const current = group?.turnId === item?.turnId ? group : null
+  if (current && groupable(item)) {
+    current.row.members.push(id)
+    return current
+  }
+  if (current && item?.at) current.row.until = item.at
+  if (!groupable(item)) {
+    rows.push({ id })
+    return null
+  }
+  const row = { id, members: [id] }
+  rows.push(row)
+  return { row, turnId: item.turnId }
+}
+
+function keyedByCall(row: DisplayRow, items: ItemMap): DisplayRow {
+  if (!row.members) return row
+  const lead = row.members.find((id) => isCall(items.get(id))) ?? row.members[0]
+  return { ...row, id: `g:${lead}` }
+}
 
 function sameRow(a: DisplayRow, b: DisplayRow): boolean {
   if (a.until !== b.until || a.open !== b.open) return false
@@ -47,30 +81,24 @@ export function workRows(
   prev?: DisplayRow[],
 ): DisplayRow[] {
   const rows: DisplayRow[] = []
-  let group: { row: DisplayRow & { members: string[] }; turnId?: string } | null = null
-  for (const id of order) {
-    const item = items.get(id)
-    if (hidden(item)) continue
-    const sameTurn = group !== null && group.turnId === item?.turnId
-    if (group && sameTurn && groupable(item)) {
-      group.row.members.push(id)
-      continue
-    }
-    if (group && sameTurn && item?.at) group.row.until = item.at
-    group = groupable(item) ? { row: { id: `g:${id}`, members: [id] }, turnId: item.turnId } : null
-    rows.push(group?.row ?? { id })
-  }
+  let group: OpenGroup | null = null
+  const shown = order.filter((id) => !hidden(items.get(id)))
+  for (const id of shown) group = place(rows, group, id, items.get(id))
   if (group && group.turnId === openTurn) group.row.open = true
-  return reuse(rows, prev)
+  const keyed = rows.map((row) => keyedByCall(row, items))
+  return reuse(keyed, prev)
 }
+
+const stamp = (item: TranscriptItem) => Date.parse(item.at)
 
 export function workedSeconds(members: TranscriptItem[], until?: string): number {
   const [first] = members
   if (!first) return 0
-  const start = Date.parse(first.kind === 'reasoning' ? first.startedAt : first.at)
-  const ends = members.map(
-    (item) => Date.parse(item.at) + (item.kind === 'tool' ? (item.body.durationMs ?? 0) : 0),
+  const start = Date.parse(isThought(first) ? first.startedAt : first.at)
+  const ends = members.flatMap((item) =>
+    isCall(item) ? [stamp(item) + (item.body.durationMs ?? 0)] : [],
   )
   if (until) ends.push(Date.parse(until))
-  return Math.max(0, Math.round((Math.max(...ends) - start) / 1000))
+  const end = Math.max(...(ends.length ? ends : members.map(stamp)))
+  return Math.max(0, Math.round((end - start) / MS_PER_SECOND))
 }

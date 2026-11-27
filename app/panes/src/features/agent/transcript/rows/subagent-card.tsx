@@ -1,23 +1,19 @@
-import { memo, useMemo, useState } from 'react'
+import { memo, useState } from 'react'
 import { CaretRightIcon, CheckIcon, CircleDashedIcon, StopIcon, XIcon } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
 import { formatClock, useTextClock } from '@/features/agent/activity/lib/text-clock'
-import { useChatItem, useChatItems } from '@/features/agent/hooks/use-chat-feed'
+import { useChatItem, useScopedRows } from '@/features/agent/hooks/use-chat-feed'
 import { useSubagentAction } from '@/features/agent/hooks/use-subagent-action'
 import { SubagentIcon } from '@/features/agent/shared/agent-icons'
-import { useChatStore } from '@/features/agent/stores/chat-store'
-import { ItemMap } from '@/features/agent/stores/lib/item-map'
 import type { SubagentItem } from '@/features/agent/stores/lib/transcript-items'
-import { workRows } from '@/features/agent/transcript/lib/work-groups'
+import type { DisplayRow } from '@/features/agent/transcript/lib/display-row'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
 import { TextRow } from '@/features/agent/transcript/rows/text-row'
 import { AskRow, ToolRow } from '@/features/agent/transcript/rows/tool-row'
 import { ShowFull } from '@/features/agent/transcript/rows/show-full'
 import { WorkGroupRow } from '@/features/agent/transcript/rows/work-group-row'
 import { WorkMembers } from '@/features/agent/transcript/rows/work-members'
-
-const NO_IDS: string[] = []
 
 const OUTCOMES: Partial<
   Record<SubagentItem['status'], { kind: string; text: string; Glyph: Icon }>
@@ -44,52 +40,37 @@ function took(card: SubagentItem): string {
   return ms > 0 ? formatClock(Math.round(ms / 1000)) : ''
 }
 
+function Entry({ chatId, row }: { chatId: string; row: DisplayRow }) {
+  const item = useChatItem(chatId, row.id)
+  const { id, members, until } = row
+  if (members) {
+    return row.open ? (
+      <WorkMembers chatId={chatId} members={members} />
+    ) : (
+      <WorkGroupRow chatId={chatId} id={id} members={members} until={until} />
+    )
+  }
+  switch (item?.kind) {
+    case 'tool':
+      return <ToolRow chatId={chatId} item={item} />
+    case 'text':
+      return <TextRow chatId={chatId} item={item} firstReply={false} turnbar={false} />
+    case 'ask':
+      return <AskRow item={item} />
+    case 'subagent':
+      return <SubagentCard chatId={chatId} id={id} />
+    default:
+      return null
+  }
+}
+
 function Work({ chatId, scope, live }: { chatId: string; scope: string; live: boolean }) {
-  const ids = useChatStore((s) => s.feeds[chatId]?.scoped[scope] ?? NO_IDS)
-  const items = useChatItems(chatId)
-  const rows = useMemo(() => {
-    const map = items ?? ItemMap.empty
-    const openTurn = live ? (map.get(ids.at(-1) ?? '')?.turnId ?? null) : null
-    return workRows(ids, map, openTurn)
-  }, [ids, items, live])
+  const rows = useScopedRows(chatId, { scope, live })
   return (
     <div className="subagent-work">
-      {rows.map((row) => {
-        if (row.members) {
-          return row.open ? (
-            <WorkMembers key={row.id} chatId={chatId} members={row.members} />
-          ) : (
-            <WorkGroupRow
-              key={row.id}
-              chatId={chatId}
-              id={row.id}
-              members={row.members}
-              until={row.until}
-            />
-          )
-        }
-        const item = items?.get(row.id)
-        switch (item?.kind) {
-          case 'tool':
-            return <ToolRow key={row.id} chatId={chatId} item={item} />
-          case 'text':
-            return (
-              <TextRow
-                key={row.id}
-                chatId={chatId}
-                item={item}
-                firstReply={false}
-                turnbar={false}
-              />
-            )
-          case 'ask':
-            return <AskRow key={row.id} item={item} />
-          case 'subagent':
-            return <SubagentCard key={row.id} chatId={chatId} id={row.id} />
-          default:
-            return null
-        }
-      })}
+      {rows.map((row) => (
+        <Entry key={row.id} chatId={chatId} row={row} />
+      ))}
     </div>
   )
 }

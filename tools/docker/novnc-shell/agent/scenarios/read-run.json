@@ -1,5 +1,5 @@
 {
- "description": "Five consecutive reads (fold into \"Read 5 files\"), then a mixed read/search/fetch run with a failure in the middle.",
+ "description": "Five consecutive reads, then a mixed read/search/fetch run with a failure in the middle: finished calls collapse into \"Worked for…\" groups and the failed fetch stays outside them.",
  "steps": [
   {
    "do": "tool",

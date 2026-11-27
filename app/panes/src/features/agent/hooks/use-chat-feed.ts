@@ -8,7 +8,8 @@ import {
   type TranscriptItem,
 } from '@/features/agent/stores/lib/transcript-items'
 import type { ItemMap } from '@/features/agent/stores/lib/item-map'
-import { workRows, type DisplayRow } from '@/features/agent/transcript/lib/work-groups'
+import { workRows } from '@/features/agent/transcript/lib/work-groups'
+import type { DisplayRow } from '@/features/agent/transcript/lib/display-row'
 
 const EMPTY_IDS: string[] = []
 
@@ -23,23 +24,40 @@ const feedOf = (feeds: Record<string, ChatFeed>, chatId: string | undefined) =>
 const NO_ROWS: DisplayRow[] = []
 
 function rowsMemo() {
-  let seen: [ChatFeed['order'], ItemMap, string | null] | undefined
+  let seen: [string[], ItemMap, string | null] | undefined
   let rows = NO_ROWS
-  return (feed: ChatFeed | undefined): DisplayRow[] => {
-    if (!feed) return NO_ROWS
-    const { order, items, liveTail, facts } = feed
-    const openTurn = facts.running && liveTail.length === 0 ? facts.running.turnId : null
-    if (seen?.[0] !== order || seen[1] !== items || seen[2] !== openTurn) {
-      seen = [order, items, openTurn]
-      rows = workRows(order, items, openTurn, rows)
-    }
+  return (order: string[], items: ItemMap, openTurn: string | null): DisplayRow[] => {
+    const same = seen?.[0] === order && seen[1] === items && seen[2] === openTurn
+    if (same) return rows
+    seen = [order, items, openTurn]
+    rows = workRows(order, items, openTurn, rows)
     return rows
   }
 }
 
 export function useDisplayRows(chatId: string | undefined): DisplayRow[] {
   const [rowsOf] = useState(rowsMemo)
-  return useChatStore((s) => rowsOf(feedOf(s.feeds, chatId)))
+  return useChatStore((s) => {
+    const feed = feedOf(s.feeds, chatId)
+    if (!feed) return NO_ROWS
+    const { order, items, liveTail, facts } = feed
+    const openTurn = facts.running && liveTail.length === 0 ? facts.running.turnId : null
+    return rowsOf(order, items, openTurn)
+  })
+}
+
+export function useScopedRows(
+  chatId: string,
+  { scope, live }: { scope: string; live: boolean },
+): DisplayRow[] {
+  const [rowsOf] = useState(rowsMemo)
+  return useChatStore((s) => {
+    const feed = feedOf(s.feeds, chatId)
+    if (!feed) return NO_ROWS
+    const order = feed.scoped[scope] ?? EMPTY_IDS
+    const openTurn = live ? (feed.items.get(order.at(-1) ?? '')?.turnId ?? null) : null
+    return rowsOf(order, feed.items, openTurn)
+  })
 }
 
 export function useLiveTail(chatId: string | undefined): string[] {
