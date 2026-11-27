@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { attachFeed } from '@/features/agent/stores/chat-feed'
 import { useFeedHost } from '@/features/hosts/lib/host-resolve-cached'
 import { useChatStore } from '@/features/agent/stores/chat-store'
@@ -8,7 +8,7 @@ import {
   type TranscriptItem,
 } from '@/features/agent/stores/lib/transcript-items'
 import type { ItemMap } from '@/features/agent/stores/lib/item-map'
-import { displayRows, type DisplayRow } from '@/features/agent/transcript/lib/tool-runs'
+import { workRows, type DisplayRow } from '@/features/agent/transcript/lib/work-groups'
 
 const EMPTY_IDS: string[] = []
 
@@ -21,21 +21,25 @@ const feedOf = (feeds: Record<string, ChatFeed>, chatId: string | undefined) =>
   chatId ? feeds[chatId] : undefined
 
 const NO_ROWS: DisplayRow[] = []
-const drawn = new WeakMap<string[], DisplayRow[]>()
-const lastDrawn = new Map<string, DisplayRow[]>()
 
-export function useDisplayRows(chatId: string | undefined): DisplayRow[] {
-  return useChatStore((s) => {
-    const feed = feedOf(s.feeds, chatId)
+function rowsMemo() {
+  let seen: [ChatFeed['order'], ItemMap, string | null] | undefined
+  let rows = NO_ROWS
+  return (feed: ChatFeed | undefined): DisplayRow[] => {
     if (!feed) return NO_ROWS
-    let rows = drawn.get(feed.order)
-    if (!rows) {
-      rows = displayRows(feed.order, feed.items, lastDrawn.get(chatId!))
-      drawn.set(feed.order, rows)
-      lastDrawn.set(chatId!, rows)
+    const { order, items, liveTail, facts } = feed
+    const openTurn = facts.running && liveTail.length === 0 ? facts.running.turnId : null
+    if (seen?.[0] !== order || seen[1] !== items || seen[2] !== openTurn) {
+      seen = [order, items, openTurn]
+      rows = workRows(order, items, openTurn, rows)
     }
     return rows
-  })
+  }
+}
+
+export function useDisplayRows(chatId: string | undefined): DisplayRow[] {
+  const [rowsOf] = useState(rowsMemo)
+  return useChatStore((s) => rowsOf(feedOf(s.feeds, chatId)))
 }
 
 export function useLiveTail(chatId: string | undefined): string[] {

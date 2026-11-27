@@ -1,0 +1,75 @@
+.agent-chat .work-group {
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border);
+}
+.agent-chat .work-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  cursor: pointer;
+}
+.agent-chat .work-group-toggle:hover {
+  color: var(--foreground);
+}
+.agent-chat .work-group-grow {
+  flex: 1;
+}
+.agent-chat .work-group-toggle svg {
+  opacity: 0.55;
+  transition: transform 0.18s ease-in-out;
+}
+.agent-chat .work-group-toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.agent-chat .work-group-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.18s ease-in-out,
+    opacity 0.18s ease-in-out,
+    visibility 0.18s;
+}
+.agent-chat .work-group-fold[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+.agent-chat .work-group-fold > div {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.agent-chat .work-group-fold .assistant {
+  padding: 0;
+}
+.agent-chat .work-group-fold :is(.tool-call-summary, .reasoning-toggle) {
+  min-height: 21px;
+  padding-block: 0;
+  padding-left: 0;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.agent-chat .work-group-fold .reasoning-toggle {
+  display: flex;
+  width: fit-content;
+}
+.agent-chat .work-group-fold .tool-call-label {
+  gap: 8px;
+}
+.agent-chat .work-group-fold .tool-call-verb:not([data-live]) {
+  color: var(--muted-foreground);
+}
+.agent-chat .work-group-fold .tool-call-subject {
+  font-size: 11.5px;
+}

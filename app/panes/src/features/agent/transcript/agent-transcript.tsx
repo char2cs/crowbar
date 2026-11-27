@@ -257,8 +257,8 @@ export function AgentTranscript(props: AgentTranscriptProps) {
     return byId
   }, [outbox, items])
   const order = useMemo(() => display.map((row) => row.id), [display])
-  const runs = useMemo(
-    () => new Map(display.flatMap((row) => (row.members ? [[row.id, row.members]] : []))),
+  const groups = useMemo(
+    () => new Map(display.flatMap((row) => (row.members ? [[row.id, row]] : []))),
     [display],
   )
   const rows = useMemo(() => {
@@ -421,7 +421,7 @@ export function AgentTranscript(props: AgentTranscriptProps) {
                     providers={props.providers}
                     place={places.get(id)}
                     actions={props.promptActions}
-                    members={runs.get(id)}
+                    group={groups.get(id)}
                   />
                   {firstTurn && <FirstTurnDivider />}
                 </div>

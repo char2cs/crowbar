@@ -25,6 +25,7 @@ describe('SubagentCard', () => {
     expect(card).toHaveAttribute('data-status', 'done')
     expect(card).toHaveTextContent('Read a.txt and echo')
     fireEvent.click(within(card).getByText('Read a.txt and echo'))
+    fireEvent.click(within(card).getByRole('button', { name: /Worked for .*2 steps/ }))
     const tools = within(card).getAllByTestId('agent-activity-tool')
     expect(tools.map((tool) => tool.getAttribute('aria-label'))).toEqual([
       'Read a.txt',
@@ -33,6 +34,30 @@ describe('SubagentCard', () => {
     expect(within(card).getByTestId('agent-subagent-result')).toHaveTextContent(
       'a.txt contains "alpha" (one line)',
     )
+  })
+
+  it('shows a running subagent’s calls as they land and folds them once it is done', () => {
+    const l = ledger()
+    const turn = { turnId: 'turn-1', scope: 'sub-1' }
+    seed('chat-1', [
+      l.start('turn-1'),
+      l.row(
+        'tool_call',
+        { toolId: 'c', phase: 'pre', name: 'Agent', kind: 'subagent', title: 'Scout' },
+        { turnId: 'turn-1' },
+      ),
+      l.row('subagent', { phase: 'bound', spawnToolId: 'c' }, turn),
+      l.row('tool_call', { toolId: 'a', phase: 'post', name: 'Read', kind: 'read' }, turn),
+    ])
+    render(<SubagentCard chatId="chat-1" id="s:c" />)
+    const card = screen.getByTestId('agent-subagent-card')
+    fireEvent.click(within(card).getByRole('button', { name: /Scout/ }))
+    expect(within(card).getByTestId('agent-activity-tool')).toBeInTheDocument()
+    expect(within(card).queryByTestId('agent-work-group')).toBeNull()
+
+    push(l.row('subagent', { phase: 'stop' }, turn))
+    expect(within(card).getByTestId('agent-work-group')).toBeInTheDocument()
+    expect(within(card).queryByTestId('agent-activity-tool')).toBeNull()
   })
 
   it('toggles from anywhere on its header, one button named by the subagent', () => {

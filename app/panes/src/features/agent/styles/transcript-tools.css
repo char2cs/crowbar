@@ -286,10 +286,6 @@
 .agent-chat .mcp-server[data-hue='5'] {
   --mcp-hue: var(--chart-5);
 }
-.agent-chat .tool-run-members {
-  margin: 2px 0 4px 18px;
-}
-
 .agent-chat-pane[data-touch] .agent-chat :is(.reasoning-toggle, button.subagent-head) {
   position: relative;
 }

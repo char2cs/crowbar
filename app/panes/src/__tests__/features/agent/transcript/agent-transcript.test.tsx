@@ -73,7 +73,7 @@ describe('AgentTranscript', () => {
       l.prompt('r1', 'look'),
       l.start('turn-1', 'r1'),
       l.tool('turn-1', 'tool-1', 'pre'),
-      l.tool('turn-1', 'tool-1', 'post'),
+      l.tool('turn-1', 'tool-1', 'fail'),
     ])
     draw({ working: true })
     expect(toolRenders.get('t:tool-1')).toBe(1)
@@ -85,6 +85,51 @@ describe('AgentTranscript', () => {
 
     expect(screen.getByText('Found it.')).toBeInTheDocument()
     expect(toolRenders.get('t:tool-1')).toBe(1)
+  })
+
+  it('shows the calls of the running turn and folds them away once the agent speaks', () => {
+    const l = ledger()
+    seedFeed('chat-1', [
+      l.prompt('r1', 'look'),
+      l.start('turn-1', 'r1'),
+      l.tool('turn-1', 'tool-1', 'post'),
+    ])
+    draw({ working: true })
+    act(() => seedFeed('chat-1', [l.tool('turn-1', 'tool-2', 'post')]))
+    expect(screen.getAllByTestId('tool-row')).toHaveLength(2)
+    expect(screen.queryByTestId('agent-work-group')).toBeNull()
+    expect(toolRenders.get('t:tool-1')).toBe(1)
+
+    act(() => {
+      applyFeedFrame('chat-1', { type: 'delta', delta: delta('m1', 1, 'Found it.') })
+    })
+    expect(screen.getByTestId('agent-work-group')).toHaveTextContent('2 steps')
+    expect(screen.queryByTestId('tool-row')).toBeNull()
+  })
+
+  it('takes a call out of its group once it waits on approval, with no new row', () => {
+    const l = ledger()
+    seedFeed('chat-1', [
+      l.prompt('r1', 'fetch'),
+      l.start('turn-1', 'r1'),
+      l.tool('turn-1', 'tool-1', 'pre'),
+      l.tool('turn-1', 'tool-2', 'pre'),
+    ])
+    draw({ working: true })
+    expect(screen.queryByTestId('agent-work-group')).toBeNull()
+    const order = chatStore.getState().feeds['chat-1']!.order
+    const ask = { askId: 'q1', event: 'permission', kind: 'tool_permission', toolId: 'tool-2' }
+    const options = [{ id: 'ok', kind: 'allow' }]
+
+    act(() =>
+      seedFeed('chat-1', [
+        l.row('ask', { ...ask, answerable: true, options }, { turnId: 'turn-1' }),
+      ]),
+    )
+
+    expect(chatStore.getState().feeds['chat-1']!.order).toBe(order)
+    expect(screen.getByTestId('agent-work-group')).toHaveTextContent('1 step')
+    expect(screen.getByTestId('tool-row')).toHaveAttribute('data-row-id', 't:tool-2')
   })
 
   it('folds 5000 replayed rows into one order without re-rendering per row', () => {

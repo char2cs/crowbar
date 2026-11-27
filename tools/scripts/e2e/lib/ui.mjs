@@ -19,6 +19,19 @@ export async function openChat(driver, chatId) {
   )
 }
 
+/** Waits for text on the page, opening every closed work group so its calls are mounted. */
+export function untilShown(driver, description, needle) {
+  return driver.until(
+    description,
+    (text) => {
+      const closed = '[data-testid="agent-work-group"] > button[aria-expanded="false"]'
+      for (const toggle of document.querySelectorAll(closed)) toggle.click()
+      return document.body.textContent.includes(text)
+    },
+    needle,
+  )
+}
+
 /** Brings a chat's view forward by clicking its Recents row. */
 export function focusRecent(driver, chatId) {
   return driver.eval((id) => {

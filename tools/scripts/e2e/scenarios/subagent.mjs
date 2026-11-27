@@ -1,5 +1,5 @@
 import { createWorkspaceChat, hook } from '../lib/fixture.mjs'
-import { openChat } from '../lib/ui.mjs'
+import { openChat, untilShown } from '../lib/ui.mjs'
 import { assertEqual } from '../lib/wait.mjs'
 
 // Subagent activity must not leak into the parent chat: its tool calls and
@@ -50,7 +50,7 @@ export default {
       tool_name: 'Bash',
       tool_input: { command: 'PARENT-TOOL' },
     })
-    await d.until('the parent tool row', () => document.body.textContent.includes('PARENT-TOOL'))
+    await untilShown(d, 'the parent tool row', 'PARENT-TOOL')
     const live = await d.eval(transcript)
     assertEqual(
       live.tools.filter((t) => t.includes('SUBAGENT-ONLY')).length,
@@ -74,6 +74,8 @@ export default {
       'the harness row',
       () => document.querySelectorAll('[data-testid="message-harness-label"]').length === 1,
     )
+
+    await untilShown(d, 'the parent tool row of the finished turn', 'PARENT-TOOL')
 
     const seen = await d.eval(transcript)
     const page = await d.eval(() => document.body.textContent)

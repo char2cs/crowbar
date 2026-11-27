@@ -9,12 +9,13 @@ import { SubagentIcon } from '@/features/agent/shared/agent-icons'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import { ItemMap } from '@/features/agent/stores/lib/item-map'
 import type { SubagentItem } from '@/features/agent/stores/lib/transcript-items'
-import { displayRows } from '@/features/agent/transcript/lib/tool-runs'
+import { workRows } from '@/features/agent/transcript/lib/work-groups'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
 import { TextRow } from '@/features/agent/transcript/rows/text-row'
 import { AskRow, ToolRow } from '@/features/agent/transcript/rows/tool-row'
 import { ShowFull } from '@/features/agent/transcript/rows/show-full'
-import { ToolRunRow } from '@/features/agent/transcript/rows/tool-run-row'
+import { WorkGroupRow } from '@/features/agent/transcript/rows/work-group-row'
+import { WorkMembers } from '@/features/agent/transcript/rows/work-members'
 
 const NO_IDS: string[] = []
 
@@ -43,15 +44,29 @@ function took(card: SubagentItem): string {
   return ms > 0 ? formatClock(Math.round(ms / 1000)) : ''
 }
 
-function Work({ chatId, scope }: { chatId: string; scope: string }) {
+function Work({ chatId, scope, live }: { chatId: string; scope: string; live: boolean }) {
   const ids = useChatStore((s) => s.feeds[chatId]?.scoped[scope] ?? NO_IDS)
   const items = useChatItems(chatId)
-  const rows = useMemo(() => displayRows(ids, items ?? ItemMap.empty), [ids, items])
+  const rows = useMemo(() => {
+    const map = items ?? ItemMap.empty
+    const openTurn = live ? (map.get(ids.at(-1) ?? '')?.turnId ?? null) : null
+    return workRows(ids, map, openTurn)
+  }, [ids, items, live])
   return (
     <div className="subagent-work">
       {rows.map((row) => {
         if (row.members) {
-          return <ToolRunRow key={row.id} chatId={chatId} id={row.id} members={row.members} />
+          return row.open ? (
+            <WorkMembers key={row.id} chatId={chatId} members={row.members} />
+          ) : (
+            <WorkGroupRow
+              key={row.id}
+              chatId={chatId}
+              id={row.id}
+              members={row.members}
+              until={row.until}
+            />
+          )
         }
         const item = items?.get(row.id)
         switch (item?.kind) {
@@ -143,7 +158,7 @@ function SubagentCardBody({ chatId, id }: { chatId: string; id: string }) {
           </p>
         )}
         {live && card.parentWaiting && <p className="subagent-waiting">Parent waiting…</p>}
-        {open && card.scope && <Work chatId={chatId} scope={card.scope} />}
+        {open && card.scope && <Work chatId={chatId} scope={card.scope} live={live} />}
         {open && card.result && (
           <div className="subagent-result" data-testid="agent-subagent-result">
             <MarkdownMessageStatic variant="chat">{card.result}</MarkdownMessageStatic>

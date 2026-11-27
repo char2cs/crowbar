@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest'
+import type { ToolCallBody } from '@/features/agent/api/chat-rows'
+import { ItemMap } from '@/features/agent/stores/lib/item-map'
+import type {
+  ReasoningItem,
+  ToolItem,
+  TranscriptItem,
+} from '@/features/agent/stores/lib/transcript-items'
+import { toolFamily } from '@/features/agent/transcript/lib/tool-family'
+import { workedSeconds, workRows } from '@/features/agent/transcript/lib/work-groups'
+
+let n = 0
+function tool(
+  body: Partial<ToolCallBody>,
+  status: ToolItem['status'] = 'ok',
+  turnId = 'turn-1',
+): ToolItem {
+  n += 1
+  const full = { toolId: `tool-${n}`, phase: 'post' as const, ...body }
+  return {
+    kind: 'tool',
+    id: `t:tool-${n}`,
+    seq: n,
+    turnId,
+    at: '',
+    toolId: full.toolId,
+    scope: '',
+    body: full,
+    status,
+    family: toolFamily(full),
+  }
+}
+
+const text = (id: string): TranscriptItem => ({
+  kind: 'text',
+  id,
+  seq: 0,
+  turnId: 'turn-1',
+  at: '',
+  messageId: id,
+  chunks: {},
+  text: 'hi',
+  settled: true,
+  phase: '',
+})
+
+function reasoning(turnId: string, startedAt = '', endedAt = ''): ReasoningItem {
+  n += 1
+  const id = `r:${n}`
+  return { kind: 'reasoning', id, seq: n, turnId, at: endedAt, text: 'hm', startedAt, endedAt }
+}
+
+const subagent = (id: string): TranscriptItem => ({
+  kind: 'subagent',
+  id,
+  seq: 0,
+  turnId: 'turn-1',
+  at: '',
+  title: '',
+  type: '',
+  status: 'done',
+  parentWaiting: false,
+  startedAt: '',
+})
+
+const at = (s: number) => new Date(Date.UTC(2026, 9, 1, 12, 0, s)).toISOString()
+
+const ids = (list: TranscriptItem[]) => list.map((item) => item.id)
+
+const rowsOf = (list: TranscriptItem[], openTurn: string | null = null) =>
+  workRows(ids(list), ItemMap.of(list), openTurn)
+
+describe('workRows', () => {
+  it('groups every finished call and thought of one turn under the first one’s id', () => {
+    const [think, read, edit] = [
+      reasoning('turn-1'),
+      tool({ kind: 'read' }),
+      tool({ kind: 'edit' }),
+    ]
+    const other = tool({ kind: 'read' }, 'ok', 'turn-2')
+    expect(rowsOf([think, read, edit, other])).toMatchObject([
+      { id: `g:${think.id}`, members: [think.id, read.id, edit.id] },
+      { id: `g:${other.id}`, members: [other.id] },
+    ])
+  })
+
+  it.each([
+    ['text', text('m:1')],
+    ['a failed call', tool({ kind: 'execute' }, 'error')],
+    ['a declined call', tool({ kind: 'execute' }, 'declined')],
+    ['a call waiting on approval', { ...tool({ kind: 'fetch' }, 'running'), askId: 'q1' }],
+    ['an answered call', { ...tool({ kind: 'fetch' }), askNote: 'Allowed' }],
+    ['a subagent card', subagent('s:1')],
+  ])('keeps %s outside a group', (_, breaker) => {
+    const [a, b] = [tool({ kind: 'read' }), tool({ kind: 'read' })]
+    expect(rowsOf([a, breaker, b]).map((row) => row.id)).toEqual([
+      `g:${a.id}`,
+      breaker.id,
+      `g:${b.id}`,
+    ])
+  })
+
+  it('marks only the last group of the open turn as open', () => {
+    const list = [tool({ kind: 'read' }), text('m:1'), tool({ kind: 'read' }, 'running')]
+    expect(rowsOf(list, 'turn-1').map((row) => row.open)).toEqual([undefined, undefined, true])
+    expect(rowsOf(list, null).map((row) => row.open)).toEqual([undefined, undefined, undefined])
+  })
+
+  it('ends a group where the next row of its own turn starts', () => {
+    const read = tool({ kind: 'read' })
+    const answer = { ...text('m:1'), at: at(7) }
+    const later = { ...tool({ kind: 'read' }, 'ok', 'turn-2'), at: at(9) }
+    expect(rowsOf([read, answer])[0]!.until).toBe(at(7))
+    expect(rowsOf([read, later])[0]!.until).toBeUndefined()
+  })
+
+  it('keeps unchanged rows identical when a later row lands', () => {
+    const list = [tool({ kind: 'read' }), text('m:1'), tool({ kind: 'search' })]
+    const items = ItemMap.of(list)
+    const before = workRows(ids(list), items, 'turn-1')
+    expect(workRows(ids(list), items, 'turn-1', before)).toBe(before)
+    const after = workRows([...ids(list), 'later'], items, 'turn-1', before)
+    expect(after[0]).toBe(before[0])
+    expect(after[1]).toBe(before[1])
+    expect(after[2]).not.toBe(before[2])
+    expect(after[2]!.open).toBeUndefined()
+  })
+
+  it('hides meta and plan tool rows', () => {
+    const a = tool({ kind: 'read' })
+    const meta = tool({ kind: 'meta', name: 'ToolSearch' })
+    const plan = tool({ kind: 'plan', name: 'TaskUpdate' })
+    const b = tool({ kind: 'read' })
+    expect(rowsOf([a, meta, plan, b])).toEqual([{ id: `g:${a.id}`, members: [a.id, b.id] }])
+  })
+
+  it('draws a plan call a person was asked about', () => {
+    const asked = { ...tool({ kind: 'plan', name: 'ExitPlanMode' }), askId: 'q1' }
+    const answered = { ...tool({ kind: 'plan', name: 'ExitPlanMode' }), askNote: 'Allowed' }
+    expect(rowsOf([asked, answered])).toEqual([{ id: asked.id }, { id: answered.id }])
+  })
+})
+
+describe('workedSeconds', () => {
+  it('measures from the first member to the row that follows', () =>
+    expect(workedSeconds([{ ...tool({ kind: 'read' }), at: at(1) }], at(22))).toBe(21))
+
+  it('uses a call’s own duration when nothing follows', () =>
+    expect(workedSeconds([{ ...tool({ kind: 'execute', durationMs: 4000 }), at: at(1) }])).toBe(4))
+
+  it('counts a leading thought from the start of its turn', () =>
+    expect(workedSeconds([reasoning('turn-1', at(0), at(5))], at(9))).toBe(9))
+})

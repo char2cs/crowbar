@@ -1,0 +1,47 @@
+import { memo, useState } from 'react'
+import { CaretRightIcon } from '@phosphor-icons/react'
+import { useShallow } from 'zustand/react/shallow'
+import { formatClock } from '@/features/agent/activity/lib/text-clock'
+import { useChatStore } from '@/features/agent/stores/chat-store'
+import { workedSeconds } from '@/features/agent/transcript/lib/work-groups'
+import { WorkMembers } from '@/features/agent/transcript/rows/work-members'
+
+interface WorkGroupRowProps {
+  chatId: string
+  id: string
+  members: string[]
+  until?: string
+}
+
+function WorkGroupRowBody({ chatId, id, members, until }: WorkGroupRowProps) {
+  const [open, setOpen] = useState<boolean>()
+  const items = useChatStore(
+    useShallow((s) => members.map((member) => s.feeds[chatId]?.items.get(member))),
+  )
+  const seconds = workedSeconds(
+    items.filter((item) => item !== undefined),
+    until,
+  )
+  return (
+    <article className="row stacked work-group" data-row-id={id} data-testid="agent-work-group">
+      <button
+        type="button"
+        className="work-group-toggle"
+        aria-expanded={open ?? false}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span>Worked for {formatClock(seconds)}</span>
+        <span>
+          · {members.length} {members.length === 1 ? 'step' : 'steps'}
+        </span>
+        <span className="work-group-grow" />
+        <CaretRightIcon size={12} />
+      </button>
+      <div className="work-group-fold" data-open={open || undefined}>
+        <div>{open !== undefined && <WorkMembers chatId={chatId} members={members} />}</div>
+      </div>
+    </article>
+  )
+}
+
+export const WorkGroupRow = memo(WorkGroupRowBody)
