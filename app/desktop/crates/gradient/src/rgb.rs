@@ -8,7 +8,7 @@ pub use rgba::Rgba;
 
 pub(crate) const CHANNELS: usize = 3;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Rgb([u8; CHANNELS]);
 
 impl Rgb {

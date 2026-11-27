@@ -1,24 +1,32 @@
 mod dot_kind;
+mod dot_set;
 mod point;
 
 pub use dot_kind::DotKind;
+pub use dot_set::DotSet;
 pub(crate) use point::FIELD_SIZE;
 pub use point::Point;
 
+use serde::{Deserialize, Serialize};
+
 use crate::rgb::Rgb;
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct ColorDot {
     at: Point,
     color: Rgb,
 }
 
 impl ColorDot {
-    pub fn new(
+    pub(crate) fn new(
         at: Point,
         color: Rgb,
     ) -> Self {
         Self { at, color }
+    }
+
+    pub(crate) fn primary(dots: &[Self]) -> Option<Point> {
+        dots.first().map(|dot| dot.at)
     }
 
     pub fn at(self) -> Point {

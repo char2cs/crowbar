@@ -1,3 +1,5 @@
+use serde::{Deserialize, Serialize};
+
 use crate::color_dot::Point;
 
 const FULL_TURN: f64 = 360.0;
@@ -7,7 +9,8 @@ const SPLIT_COMPLEMENT: &[f64] = &[150.0, 210.0];
 const ANALOGOUS: &[f64] = &[50.0, 310.0];
 const TRIAD: &[f64] = &[120.0, 240.0];
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Harmony {
     Complementary,
     SingleAnalogous,
@@ -19,6 +22,15 @@ pub enum Harmony {
 }
 
 impl Harmony {
+    const ALL: [Self; 6] = [
+        Self::Complementary,
+        Self::SingleAnalogous,
+        Self::SplitComplementary,
+        Self::Analogous,
+        Self::Triadic,
+        Self::Floating,
+    ];
+
     pub fn positions(
         self,
         primary: Point,
@@ -29,6 +41,25 @@ impl Harmony {
             .iter()
             .map(|offset| Point::orbiting((bearing + offset) % FULL_TURN, distance));
         std::iter::once(primary).chain(others).collect()
+    }
+
+    pub(crate) fn with_angles(count: usize) -> Self {
+        let found = Self::ALL
+            .into_iter()
+            .find(|harmony| harmony.angles().len() == count);
+        found.unwrap_or_default()
+    }
+
+    pub(crate) fn next_among(
+        self,
+        count: usize,
+    ) -> Self {
+        Self::ALL
+            .into_iter()
+            .filter(|harmony| harmony.angles().len() == count)
+            .skip_while(|harmony| *harmony != self)
+            .nth(1)
+            .unwrap_or_else(|| Self::with_angles(count))
     }
 
     fn angles(self) -> &'static [f64] {

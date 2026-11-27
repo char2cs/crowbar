@@ -1,9 +1,12 @@
+use std::f64::consts::PI;
+
 pub(crate) const FIELD_SIZE: f64 = 342.0;
 const CENTRE: f64 = FIELD_SIZE / 2.0;
 const RADIUS: f64 = FIELD_SIZE / 2.0;
 const FULL_TURN: f64 = 360.0;
+const HALF_TURN: f64 = 180.0;
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Point {
     x: f64,
     y: f64,
@@ -30,15 +33,14 @@ impl Point {
         if self.reach() <= RADIUS {
             return self;
         }
-        Self::orbiting(self.bearing(), RADIUS)
+        Self::around((self.y - CENTRE).atan2(self.x - CENTRE), RADIUS)
     }
 
     pub(crate) fn orbiting(
         degrees: f64,
         distance: f64,
     ) -> Self {
-        let (sin, cos) = degrees.to_radians().sin_cos();
-        Self::new(CENTRE + distance * cos, CENTRE + distance * sin)
+        Self::around(degrees * PI / HALF_TURN, distance)
     }
 
     pub(crate) fn bearing(self) -> f64 {
@@ -48,6 +50,14 @@ impl Point {
 
     pub(crate) fn orbit(self) -> f64 {
         self.reach().min(RADIUS)
+    }
+
+    fn around(
+        radians: f64,
+        distance: f64,
+    ) -> Self {
+        let (across, down) = (radians.cos(), radians.sin());
+        Self::new(CENTRE + distance * across, CENTRE + distance * down)
     }
 
     fn reach(self) -> f64 {
