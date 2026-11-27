@@ -40,9 +40,6 @@ pub enum LayoutEvent {
     },
     Hovered,
     Announce(String),
-    NewTab {
-        onto: PaneId,
-    },
     ReviewBranch {
         onto: PaneId,
     },

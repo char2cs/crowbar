@@ -16,8 +16,8 @@ use super::sidebar_wiring::SidebarWiring;
 use crate::daemon::backend::ProjectsFailed;
 use crate::daemon::daemon_link::DaemonLink;
 use crate::panes::browser::browser_bars::BrowserBars;
+use crate::panes::content::ide_menu::ide_menu_panes::IdeMenuPanes;
 use crate::panes::content::native_panes::NativePanes;
-use crate::panes::content::new_tab::new_tab_panes;
 use crate::panes::content::shell_pane_source::ShellPaneSource;
 use crate::panes::editor::document_source;
 use crate::panes::editor::editor_panes;
@@ -53,9 +53,9 @@ pub(crate) fn build_panes<V: 'static>(
         (terminal_sessions(link), ChatHosts::of(data)),
         (*requests).clone(),
     );
-    let new_tab = new_tab_panes::NewTabPanes::new((*requests).clone());
+    let ide_menus = IdeMenuPanes::new((*requests).clone());
     let editors = editors_of((data, drafts), requests);
-    let panes = NativePanes::new(terminals, new_tab, editors);
+    let panes = NativePanes::new(terminals, ide_menus, editors);
     let source = ShellPaneSource::new(state.titles(), state.serials(), bars, panes);
     let (reviews, locks) = (Rc::clone(data), Rc::clone(data));
     let source = source

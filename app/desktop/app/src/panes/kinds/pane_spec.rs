@@ -3,7 +3,7 @@ use protocol::{PaneId, PaneState, PaneTypeId, Params};
 use serde_json::json;
 
 use crate::error::Result;
-use crate::panes::kinds::core_panes::{BROWSER, CONSOLE, NEW_TAB, REVIEW, TERMINAL};
+use crate::panes::kinds::core_panes::{BROWSER, CONSOLE, REVIEW, TERMINAL};
 use crate::panes::kinds::pane_opener::open_commands;
 use crate::panes::kinds::serials::Serials;
 use crate::panes::terminals::terminal_ids::opened_state;
@@ -102,18 +102,6 @@ impl PaneSpec {
         Self::new(TERMINAL, params, PaneState::default())
     }
 
-    pub(crate) fn new_tab(
-        id: &str,
-        chat: Option<&str>,
-    ) -> Result<Self> {
-        let params = Params::default().with("newTabId", id)?;
-        let params = match chat {
-            Some(chat) => params.with(THREAD_ID, chat)?,
-            None => params,
-        };
-        Self::new(NEW_TAB, params, PaneState::default())
-    }
-
     pub(crate) fn browser(id: &str) -> Result<Self> {
         let params = Params::default().with("browserId", id)?;
         Self::new(BROWSER, params, PaneState::default())
@@ -210,7 +198,7 @@ mod tests {
         (&'static str, Option<&'static str>),
     );
 
-    const CASES: [Case; 6] = [
+    const CASES: [Case; 5] = [
         ("console", PaneSpec::console, ("threadId", None)),
         (
             "review",
@@ -226,11 +214,6 @@ mod tests {
             "home terminal",
             || PaneSpec::home_terminal("t1", "p1"),
             ("projectId", Some("p1")),
-        ),
-        (
-            "new tab",
-            || PaneSpec::new_tab("n1", None),
-            ("newTabId", Some("n1")),
         ),
         (
             "browser",

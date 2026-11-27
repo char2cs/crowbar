@@ -13,8 +13,8 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if group_focus::editor_focused(self.state.layout(), &self.state.space()) {
-            return self.new_tab(cx);
+        if group_focus::ide_focused(self.state.layout(), &self.state.space()) {
+            return self.show_ide_menu(cx);
         }
         self.start_chat(sidebar::Command::NewChat);
     }
@@ -27,7 +27,7 @@ impl ShellView {
         self.start_chat(sidebar::Command::NewChat);
     }
 
-    fn start_chat(
+    pub(super) fn start_chat(
         &self,
         create: fn(sidebar::ProjectId) -> sidebar::Command,
     ) {

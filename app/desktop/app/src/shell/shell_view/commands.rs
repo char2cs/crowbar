@@ -2,7 +2,7 @@ mod chat_zoom;
 mod closing;
 mod direction;
 mod focus_neighbour;
-mod new_tab;
+mod ide_menu;
 mod pane_commands;
 mod project_slot;
 mod renaming;

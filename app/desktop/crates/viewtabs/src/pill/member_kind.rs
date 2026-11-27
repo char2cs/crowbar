@@ -3,5 +3,4 @@ pub enum MemberKind {
     #[default]
     Chat,
     Terminal,
-    NewTab,
 }

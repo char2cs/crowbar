@@ -23,6 +23,17 @@ impl PaneGroup {
         }
     }
 
+    #[must_use]
+    pub fn shows_ide_menu(&self) -> bool {
+        self.chat.is_some() && self.editor_open && self.active.is_none()
+    }
+
+    pub(crate) fn show_ide_menu(&mut self) {
+        self.editor_open = true;
+        self.active = None;
+        self.chat_selected = false;
+    }
+
     pub(crate) fn check_index(
         index: Option<usize>,
         others: usize,
@@ -55,6 +66,7 @@ impl PaneGroup {
     ) {
         if self.chat.as_ref() == Some(pane) {
             self.chat = None;
+            self.active = self.active.take().or_else(|| self.tabs.last().cloned());
             return;
         }
         let Some(position) = self.tabs.iter().position(|member| member == pane) else {
@@ -121,7 +133,7 @@ impl PaneGroup {
         sorted.dedup();
         let active_ok = match &self.active {
             Some(active) => self.tabs.contains(active),
-            None => self.tabs.is_empty(),
+            None => self.chat.is_some() || self.tabs.is_empty(),
         };
         let chat_apart = self
             .chat

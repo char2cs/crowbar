@@ -1,5 +1,5 @@
 use gpui::{Context, DragMoveEvent, MouseDownEvent, Pixels, Point, Window};
-use layout::{Command, Presentation, Rect, Sash};
+use layout::{Command, PaneGroup, Presentation, Rect, Sash};
 use protocol::PaneId;
 use ui::SashDrag;
 
@@ -93,13 +93,14 @@ impl LayoutView {
         pane: &PaneId,
         cx: &mut Context<'_, Self>,
     ) {
-        let focused = self.tab.as_ref().and_then(|tab| tab.focused());
-        if focused == Some(pane) {
+        let Some(tab) = &self.tab else {
+            return;
+        };
+        if tab.focused() == Some(pane) {
             return;
         }
-        cx.emit(LayoutEvent::Apply(Command::FocusPane {
-            pane: pane.clone(),
-        }));
+        let command = focusing(tab.group_of(pane), pane.clone());
+        cx.emit(LayoutEvent::Apply(command));
     }
 
     pub(crate) fn detach(
@@ -150,10 +151,20 @@ impl LayoutView {
     }
 }
 
+fn focusing(
+    group: Option<&PaneGroup>,
+    pane: PaneId,
+) -> Command {
+    if group.is_some_and(|group| group.shows_ide_menu() && !group.chat_selected()) {
+        return Command::ShowIdeMenu { pane };
+    }
+    Command::FocusPane { pane }
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, px};
-    use layout::Edge;
+    use layout::{Command, Edge};
 
     use crate::layout_event::LayoutEvent;
 
@@ -179,6 +190,30 @@ mod tests {
         view.read_with(cx, |view, _| {
             assert_eq!(view.hover.pane(), None, "hover ended");
         });
+    }
+
+    #[gpui::test]
+    fn pressing_an_unfocused_ide_menu_focuses_its_chat_and_keeps_the_menu(cx: &mut TestAppContext) {
+        let mut layout = layout_of("a", &[("b", "a", Edge::Right)]);
+        for command in [
+            Command::ShowIdeMenu { pane: pane_id("a") },
+            Command::FocusPane { pane: pane_id("b") },
+        ] {
+            layout
+                .apply(command)
+                .expect("a shows its menu, b is focused");
+        }
+        let harness = open(cx, &layout);
+        let (view, cx, commands) = (harness.view, harness.cx, harness.commands);
+        view.update(cx, |view, cx| view.pane_pressed(&pane_id("a"), cx));
+        cx.run_until_parked();
+        for command in commands.take() {
+            layout.apply(command).expect("the press applies");
+        }
+        let tab = layout.showing("").expect("tab");
+        let group = tab.group_of(&pane_id("a")).expect("the group of a");
+        assert_eq!(tab.focused(), Some(&pane_id("a")), "focused");
+        assert!(!group.chat_selected(), "a narrow pane still shows the menu");
     }
 
     #[gpui::test]

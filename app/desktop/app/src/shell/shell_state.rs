@@ -16,6 +16,7 @@ use crate::panes::kinds::serials::Serials;
 use crate::panes::terminals::terminal_ids::TerminalIds;
 use crate::panes::tracking::dirty_panes::DirtyPanes;
 use crate::panes::tracking::draft_views;
+use crate::panes::tracking::retired_panes;
 use crate::panes::tracking::titles::Titles;
 use crate::shell::shell_state::active_space::ActiveSpace;
 use crate::shell::shell_state::persistence::layout_store::LayoutStore;
@@ -74,7 +75,7 @@ impl ShellState {
             layout,
             quarantined,
         } = store.load_or_quarantine()?;
-        let layout = draft_views::without_drafts(layout);
+        let layout = retired_panes::without_retired(draft_views::without_drafts(layout));
         let browsers = BrowserIds::default();
         browsers.follow(&layout);
         let terminals = TerminalIds::default();

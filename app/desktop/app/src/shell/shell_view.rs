@@ -158,8 +158,8 @@ impl ShellView {
         self.feed_known_phases(window, cx);
         self.spawn_tasks(queue, window, cx);
         self.attach_agent_peer();
-        self.refresh(cx);
         self.watch_keymap();
+        self.refresh(cx);
         self.forward_bindings(window, cx);
         self.watch_appearance(cx);
         self.follow_system_appearance(window.appearance(), cx);
@@ -243,10 +243,9 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let titles = self.state.titles();
         let layout = self.state.layout();
         let space = self.state.space();
-        self.source.native().follow((layout, &space), &titles);
+        self.source.native().follow((layout, &space), &self.keymap);
         let tab = layout.showing(&space).cloned();
         self.data
             .focus_chat(focused_chat(layout, &space).as_deref());

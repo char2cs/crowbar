@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use layout::{
-    Branch, Command, Edge, Layout, LayoutHistory, PaneInstance, Placement, Rect, SpaceId, Tab,
-    TabId,
+    Branch, Command, Edge, Error, Layout, LayoutHistory, PaneInstance, Placement, Rect, SpaceId,
+    Tab, TabId,
 };
 use proptest::prelude::*;
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
@@ -47,6 +47,7 @@ enum Step {
     Resize(Vec<Branch>, f32),
     Reset(Vec<Branch>),
     SetState(u8, u8),
+    ShowIdeMenu(u8),
 }
 
 fn edge() -> impl Strategy<Value = Edge> {
@@ -85,7 +86,8 @@ fn step() -> impl Strategy<Value = Step> {
         1 => (pane.clone(), 0..PANES).prop_map(|(a, b)| Step::Swap(a, b)),
         1 => (proptest::collection::vec(branch(), 0..3), -100.0_f32..2200.0).prop_map(|(p, e)| Step::Resize(p, e)),
         1 => proptest::collection::vec(branch(), 0..3).prop_map(Step::Reset),
-        1 => (pane, 0..8_u8).prop_map(|(p, s)| Step::SetState(p, s)),
+        1 => (pane.clone(), 0..8_u8).prop_map(|(p, s)| Step::SetState(p, s)),
+        2 => pane.prop_map(Step::ShowIdeMenu),
     ]
 }
 
@@ -237,6 +239,7 @@ fn plain_pane_command(step: &Step) -> Fixture<Command> {
             pane: pane_id(p)?,
             state: PaneState::new(json!({ "s": s }))?,
         },
+        Step::ShowIdeMenu(p) => Command::ShowIdeMenu { pane: pane_id(p)? },
         other => unreachable!("{other:?} is a tab step"),
     };
     Ok(command)
@@ -365,6 +368,10 @@ fn check_focus(
         | Step::JoinGroup(p, _, _) => {
             assert!(shown(*p), "{step:?}: the pane is shown and focused");
         },
+        Step::ShowIdeMenu(p) => assert!(
+            menu_beside_its_focused_chat(after, *p),
+            "{step:?}: the menu shows beside its focused chat"
+        ),
         _ => {},
     }
     for tab in after.tabs() {
@@ -374,6 +381,18 @@ fn check_focus(
             "{step:?}: focus iff panes"
         );
     }
+}
+
+fn menu_beside_its_focused_chat(
+    layout: &Layout,
+    pane: u8,
+) -> bool {
+    let Ok(id) = pane_id(pane) else {
+        return false;
+    };
+    let tab = layout.showing("");
+    tab.and_then(|tab| tab.group_of(&id).map(|group| (tab, group)))
+        .is_some_and(|(tab, group)| tab.focused() == group.chat() && group.shows_ide_menu())
 }
 
 fn run(steps: &[Step]) -> Fixture<Layout> {
@@ -699,5 +718,69 @@ fn a_space_with_tabs_and_none_remembered_shows_its_first_tab_in_strip_order() ->
         None,
         "a space with no tabs shows its stage"
     );
+    Ok(())
+}
+
+fn chat_with_an_ide_tab() -> Fixture<Layout> {
+    let mut layout = Layout::default();
+    let chat = Step::Open {
+        tab: 0,
+        pane: 1,
+        chat: Some(1),
+        placement: None,
+    };
+    for step in [Step::AddTab(0), chat, open_step(2)] {
+        layout.apply(command(&step)?)?;
+    }
+    Ok(layout)
+}
+
+#[test]
+fn the_ide_menu_opens_in_the_chats_group_with_no_tab_selected() -> Fixture<()> {
+    let mut layout = chat_with_an_ide_tab()?;
+    layout.apply(Command::ShowIdeMenu { pane: pane_id(2)? })?;
+    let tab = layout.tab(tab_id(0)).ok_or("tab 0")?;
+    let group = tab.group_of(&pane_id(2)?).ok_or("the group of p2")?;
+    assert_eq!(group.active_tab(), None, "no IDE tab is selected");
+    assert!(group.shows_ide_menu(), "the menu shows");
+    assert!(group.editor_open(), "the IDE is open");
+    assert!(!group.chat_selected(), "a narrow pane shows the IDE");
+    assert_eq!(group.tabs(), [pane_id(2)?], "the IDE tab stays");
+    assert_eq!(tab.focused(), Some(&pane_id(1)?), "the chat holds focus");
+    layout.validate()?;
+    Ok(())
+}
+
+#[test]
+fn a_group_with_no_chat_has_no_ide_menu() -> Fixture<()> {
+    let mut layout = Layout::default();
+    for step in [Step::AddTab(0), open_step(2)] {
+        layout.apply(command(&step)?)?;
+    }
+    let before = layout.clone();
+    let refused = layout.apply(Command::ShowIdeMenu { pane: pane_id(2)? });
+    assert_eq!(refused, Err(Error::NotAChat(pane_id(2)?)));
+    assert_eq!(layout, before, "unchanged");
+    Ok(())
+}
+
+#[test]
+fn a_chat_closed_while_its_menu_shows_leaves_its_last_ide_tab_shown() -> Fixture<()> {
+    let mut layout = chat_with_an_ide_tab()?;
+    let second_chat = Step::Open {
+        tab: 0,
+        pane: 4,
+        chat: Some(2),
+        placement: None,
+    };
+    layout.apply(Command::FocusPane { pane: pane_id(2)? })?;
+    layout.apply(command(&open_step(3))?)?;
+    layout.apply(command(&second_chat)?)?;
+    layout.apply(Command::ShowIdeMenu { pane: pane_id(1)? })?;
+    layout.apply(Command::ClosePane { pane: pane_id(1)? })?;
+    let tab = layout.tab(tab_id(0)).ok_or("tab 0")?;
+    let group = tab.group_of(&pane_id(2)?).ok_or("the group of p2")?;
+    assert_eq!(group.active_tab(), Some(&pane_id(3)?), "never nothing");
+    layout.validate()?;
     Ok(())
 }

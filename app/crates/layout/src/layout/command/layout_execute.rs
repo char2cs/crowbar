@@ -45,11 +45,10 @@ impl Layout {
             Command::AdoptSpace { tab, space } => {
                 tab_commands::adopt(self, tab, space).map(none_removed)
             },
-            Command::SetEditorView { pane, view } => {
-                view_commands::set_editor_view(self, &pane, view).map(none_removed)
-            },
-            Command::ResizeChat { pane, share } => {
-                view_commands::resize_chat(self, &pane, share).map(none_removed)
+            viewing @ (Command::SetEditorView { .. }
+            | Command::ResizeChat { .. }
+            | Command::ShowIdeMenu { .. }) => {
+                view_commands::execute(self, viewing).map(none_removed)
             },
             pane_command => self.execute_pane(pane_command),
         }

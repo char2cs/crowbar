@@ -34,7 +34,7 @@ pub struct PaneStrip {
     pub toggle: SplitToggle,
     pub chat_tab: Option<ChatTab>,
     pub tabs: Vec<StripTab>,
-    pub shown: usize,
+    pub shown: Option<usize>,
     pub reorder: TabMove,
     pub add: TabAction,
     pub keys: StripKeys,
@@ -126,8 +126,9 @@ fn scroller(
         .track_scroll(scroll)
 }
 fn shown_of(strip: &PaneStrip) -> Option<Shown> {
-    let tab = strip.tabs.get(strip.shown)?;
-    let item = strip.shown + usize::from(strip.chat_tab.is_some());
+    let shown = strip.shown?;
+    let tab = strip.tabs.get(shown)?;
+    let item = shown + usize::from(strip.chat_tab.is_some());
     Some((tab.pane.clone(), item))
 }
 
@@ -175,7 +176,7 @@ fn add_button(
     RowButton {
         id: format!("add-{name}").into(),
         icon: IconName::Plus,
-        tip: "New tab".into(),
+        tip: "New IDE tab".into(),
         ink: RowInk::Muted,
         on_click: on_add,
     }
@@ -325,7 +326,7 @@ mod tests {
                 .iter()
                 .map(|name| chosen(loose_tab(name), moves))
                 .collect(),
-            shown,
+            shown: Some(shown),
             reorder,
             add: nothing,
             keys: Rc::new(|_, _, _| {}),

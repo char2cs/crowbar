@@ -68,6 +68,9 @@ pub enum Command {
         pane: PaneId,
         share: f32,
     },
+    ShowIdeMenu {
+        pane: PaneId,
+    },
     PreviewPane {
         pane: PaneId,
     },
@@ -228,6 +231,7 @@ mod tests {
                 pane: pane.clone(),
                 view: EditorView::Open,
             },
+            Command::ShowIdeMenu { pane: pane.clone() },
         ]
     }
 

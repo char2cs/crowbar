@@ -27,8 +27,8 @@ mod tests {
 
     use super::*;
     use crate::panes::browser::browser_bars::BrowserBars;
+    use crate::panes::content::ide_menu::ide_menu_panes::IdeMenuPanes;
     use crate::panes::content::native_panes::NativePanes;
-    use crate::panes::content::new_tab::new_tab_panes::NewTabPanes;
     use crate::panes::kinds::serials::Serials;
     use crate::panes::terminals::terminal_ids::TerminalIds;
     use crate::panes::tracking::titles::Titles;
@@ -58,7 +58,7 @@ mod tests {
             ),
             NativePanes::new(
                 idle_terminals(TerminalIds::default()),
-                NewTabPanes::new(async_channel::unbounded().0),
+                IdeMenuPanes::new(async_channel::unbounded().0),
                 crate::test_support::idle_editors(),
             ),
         )

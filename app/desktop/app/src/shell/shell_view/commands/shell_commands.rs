@@ -62,7 +62,7 @@ impl ShellView {
             ShellCommand::ToggleConsole => self.toggle_console(cx),
             ShellCommand::OpenLog => self.open_log(),
             ShellCommand::ExportDiagnostics => self.export_diagnostics(),
-            ShellCommand::NewTab => self.new_tab(cx),
+            ShellCommand::NewTab => self.start_chat(sidebar::Command::NewThread),
             ShellCommand::NewChat => self.new_chat(cx),
             ShellCommand::NewChatTerminal => self.new_terminal_chat(),
             ShellCommand::FocusPaneLeft => self.focus_towards(Direction::Left, cx),
@@ -137,9 +137,9 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let target = self.state.showing().and_then(group_focus::close_target);
-        if let Some(pane) = target {
-            self.apply_guarded(vec![Command::ClosePane { pane }], cx);
+        let closing = self.state.showing().and_then(group_focus::close_command);
+        if let Some(command) = closing {
+            self.apply_guarded(vec![command], cx);
         }
     }
 }

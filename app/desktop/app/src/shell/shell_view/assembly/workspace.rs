@@ -140,7 +140,7 @@ mod tests {
             bars,
             crate::panes::content::native_panes::NativePanes::new(
                 idle_terminals(TerminalIds::default()),
-                crate::panes::content::new_tab::new_tab_panes::NewTabPanes::new(
+                crate::panes::content::ide_menu::ide_menu_panes::IdeMenuPanes::new(
                     async_channel::unbounded().0,
                 ),
                 crate::test_support::idle_editors(),

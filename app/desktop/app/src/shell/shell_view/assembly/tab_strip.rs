@@ -122,7 +122,6 @@ fn kind_of(
 ) -> MemberKind {
     match layout.pane(pane).map(|instance| instance.type_id.as_str()) {
         Some(crate::panes::kinds::core_panes::TERMINAL) => MemberKind::Terminal,
-        Some(crate::panes::kinds::core_panes::NEW_TAB) => MemberKind::NewTab,
         _ => MemberKind::Chat,
     }
 }
@@ -138,7 +137,7 @@ fn untitled(kind: MemberKind) -> &'static str {
 mod tests {
     use super::*;
     use crate::panes::kinds::chat_label::{LOADING_CHAT, NEW_THREAD};
-    use crate::panes::kinds::core_panes::{CHAT, NEW_TAB, TERMINAL};
+    use crate::panes::kinds::core_panes::{CHAT, TERMINAL};
     use crate::panes::tracking::titles::Titles;
 
     fn layout_holding(
@@ -259,15 +258,9 @@ mod tests {
             Option<&'static str>,
             (MemberKind, &'static str, bool),
         );
-        const CASES: [Case; 4] = [
+        const CASES: [Case; 2] = [
             (TERMINAL, Some("zsh"), (MemberKind::Terminal, "zsh", false)),
             (TERMINAL, None, (MemberKind::Terminal, "Terminal", true)),
-            (
-                NEW_TAB,
-                Some("New Tab"),
-                (MemberKind::NewTab, "New Tab", false),
-            ),
-            (NEW_TAB, None, (MemberKind::NewTab, NEW_CHAT, true)),
         ];
         let none = |_: &str| None;
         for (type_id, title, (kind, label, provisional)) in CASES {

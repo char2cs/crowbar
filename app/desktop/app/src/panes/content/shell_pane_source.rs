@@ -106,9 +106,9 @@ impl layoutview::PaneContent for ShellPaneSource {
         &self,
         chat: &PaneId,
         _window: &mut Window,
-        cx: &mut App,
+        _cx: &mut App,
     ) -> AnyElement {
-        self.native.empty_editor(chat, cx)
+        self.native.empty_editor(chat)
     }
 }
 
@@ -157,7 +157,7 @@ impl ideshell::TabLooks for ShellPaneSource {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::panes::content::new_tab::new_tab_panes::NewTabPanes;
+    use crate::panes::content::ide_menu::ide_menu_panes::IdeMenuPanes;
     use crate::panes::terminals::terminal_ids::TerminalIds;
     use crate::test_support::idle_terminals;
 
@@ -220,7 +220,7 @@ mod tests {
             no_bars(),
             NativePanes::new(
                 idle_terminals(TerminalIds::default()),
-                NewTabPanes::new(async_channel::unbounded().0),
+                IdeMenuPanes::new(async_channel::unbounded().0),
                 crate::test_support::idle_editors(),
             ),
         )
@@ -257,7 +257,7 @@ mod tests {
             no_bars(),
             NativePanes::new(
                 idle_terminals(TerminalIds::default()),
-                NewTabPanes::new(async_channel::unbounded().0),
+                IdeMenuPanes::new(async_channel::unbounded().0),
                 crate::test_support::idle_editors(),
             ),
         )

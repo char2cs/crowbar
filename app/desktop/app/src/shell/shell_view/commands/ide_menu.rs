@@ -1,0 +1,91 @@
+use gpui::{Context, Window};
+use layout::Command;
+use protocol::PaneId;
+
+use crate::panes::content::ide_menu::ide_menu_action::IdeMenuAction;
+use crate::shell::shell_view::ShellView;
+
+impl ShellView {
+    pub(crate) fn show_ide_menu(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let focused = self.state.showing().and_then(layout::Tab::focused);
+        if let Some(pane) = focused.cloned() {
+            self.apply_guarded(vec![Command::ShowIdeMenu { pane }], cx);
+        }
+    }
+
+    pub(crate) fn choose_in_ide_menu(
+        &mut self,
+        (chat, action): (&PaneId, IdeMenuAction),
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let focus = Command::FocusPane { pane: chat.clone() };
+        self.apply_guarded(vec![focus], cx);
+        self.run_shell_command(action.command(), window, cx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{Modifiers, TestAppContext};
+    use keymap::ShellCommand;
+    use protocol::PaneId;
+
+    use crate::panes::kinds::core_panes::TERMINAL;
+    use crate::panes::tracking::group_focus::focused_group;
+    use crate::shell::shell_view::test_support::{keys_of, panes_of, with_terminal};
+    use crate::shell::shell_view::tests::Opened;
+
+    fn shown_tab(opened: &Opened) -> Option<PaneId> {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            let group = shell.state.showing().and_then(focused_group);
+            group.and_then(|group| group.active_tab().cloned())
+        })
+    }
+
+    fn pane_count(opened: &Opened) -> usize {
+        opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.state.layout().pane_count())
+    }
+
+    fn press(
+        opened: &mut Opened,
+        command: ShellCommand,
+    ) {
+        opened.window.simulate_keystrokes(&keys_of(command));
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn command_n_in_the_ide_shows_the_menu(cx: &mut TestAppContext) {
+        let (mut opened, _) = with_terminal(cx);
+        let before = pane_count(&opened);
+        press(&mut opened, ShellCommand::NewChat);
+        assert_eq!(pane_count(&opened), before, "no new pane");
+        assert_eq!(shown_tab(&opened), None, "no IDE tab is selected");
+    }
+
+    #[gpui::test]
+    fn choosing_terminal_from_the_menu_shows_the_new_tab(cx: &mut TestAppContext) {
+        let (mut opened, first) = with_terminal(cx);
+        press(&mut opened, ShellCommand::NewChat);
+        let row = opened
+            .window
+            .debug_bounds("ide-menu-Terminal")
+            .expect("the menu is drawn");
+        opened
+            .window
+            .simulate_click(row.center(), Modifiers::none());
+        opened.window.run_until_parked();
+        let terminals = opened
+            .shell
+            .read_with(&opened.window, |shell, _| panes_of(shell, TERMINAL));
+        assert_eq!(terminals.len(), 2, "a second terminal");
+        let shown = shown_tab(&opened);
+        assert!(shown.is_some() && shown != Some(first), "{shown:?}");
+    }
+}

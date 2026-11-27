@@ -128,7 +128,7 @@ impl ShellView {
     ) {
         self.reload_keymap();
         self.forward_bindings(window, cx);
-        cx.notify();
+        self.refresh(cx);
     }
 }
 
@@ -137,9 +137,13 @@ mod tests {
     use std::collections::BTreeMap;
 
     use chord::{Keystroke, Modifier};
+    use gpui::TestAppContext;
     use keymap::ShellCommand;
+    use settings::Write as _;
 
     use super::*;
+    use crate::shell::shell_view::test_support::with_terminal;
+    use crate::shell::shell_view::tests::Opened;
 
     fn press(chord_key: &str) -> Keystroke {
         Keystroke {
@@ -181,6 +185,27 @@ mod tests {
                 "{key}"
             );
         }
+    }
+
+    #[gpui::test]
+    fn an_open_ide_menu_redraws_its_hints_when_a_chord_is_unbound(cx: &mut TestAppContext) {
+        let (mut opened, _) = with_terminal(cx);
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, _, cx| shell.show_ide_menu(cx));
+        opened.window.run_until_parked();
+        let hint = |opened: &mut Opened| {
+            let hint = opened.window.debug_bounds("ide-menu-hint-Terminal");
+            hint.is_some()
+        };
+        assert!(hint(&mut opened), "the default chord is hinted");
+        let unbound = BTreeMap::from([("tabs.newTerminal".to_owned(), String::new())]);
+        shell.update_in(&mut opened.window, |shell, _, _| {
+            let backend = shell.settings_backend().expect("settings");
+            let key = Key::new(KEYBINDING_OVERRIDES);
+            backend.set(&key, Value::Map(unbound)).expect("stored");
+        });
+        opened.window.run_until_parked();
+        assert!(!hint(&mut opened), "an unbound command draws none");
     }
 
     #[test]

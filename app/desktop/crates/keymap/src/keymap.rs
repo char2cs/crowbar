@@ -64,6 +64,17 @@ impl Keymap {
             .filter(|command| command.runs_alongside())
     }
 
+    #[must_use]
+    pub fn chord_of(
+        &self,
+        command: ShellCommand,
+    ) -> Option<&str> {
+        self.bound
+            .iter()
+            .find(|(_, bound)| **bound == command)
+            .map(|(chord, _)| chord.as_str())
+    }
+
     fn bound_to(
         &self,
         stroke: &Keystroke,
@@ -158,6 +169,18 @@ mod tests {
         for &(chosen, typed, expected) in CASES {
             let keymap = Keymap::with_overrides([chosen]);
             assert_eq!(keymap.resolve(&stroke(typed)), expected, "{chosen:?}");
+        }
+    }
+
+    #[test]
+    fn a_command_names_its_bound_chord() {
+        const CASES: &[(ShellCommand, Option<&str>)] = &[
+            (ShellCommand::NewTerminal, Some("mod+j")),
+            (ShellCommand::NewBrowser, None),
+        ];
+        let keymap = Keymap::defaults();
+        for &(command, chord) in CASES {
+            assert_eq!(keymap.chord_of(command), chord, "{command:?}");
         }
     }
 

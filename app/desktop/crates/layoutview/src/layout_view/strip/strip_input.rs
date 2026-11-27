@@ -33,8 +33,7 @@ impl LayoutView {
             shown: group
                 .tabs()
                 .iter()
-                .position(|pane| pane == anchor)
-                .unwrap_or(0),
+                .position(|pane| group.active_tab() == Some(pane)),
             reorder: Self::reorder_action(cx),
             add: Self::add_action(anchor, cx),
             keys: self.keys_action(group, cx),
@@ -203,6 +202,21 @@ mod tests {
             ["a", "b", "c"].map(|pane| strip_of(view, &pane_id(pane), cx).map(|s| s.tabs.len()))
         });
         assert_eq!(counts, [Some(0), Some(2), Some(2)], "strips of a, b, c");
+    }
+
+    #[gpui::test]
+    fn no_tab_is_marked_shown_while_the_ide_menu_shows(cx: &mut TestAppContext) {
+        let mut layout = with_tab_by_the_chat();
+        let harness = open_with(cx, &layout, FakeSource::starting_at_first_tab());
+        let (view, cx) = (harness.view, harness.cx);
+        let before = view.update(cx, |view, cx| strip_of(view, &pane_id("a"), cx));
+        layout
+            .apply(Command::ShowIdeMenu { pane: pane_id("a") })
+            .expect("the menu");
+        view.update(cx, |view, cx| view.set_tab(layout.showing("").cloned(), cx));
+        let after = view.update(cx, |view, cx| strip_of(view, &pane_id("a"), cx));
+        let marked = [before, after].map(|strip| strip.expect("strip").shown);
+        assert_eq!(marked, [Some(0), None]);
     }
 
     #[gpui::test]

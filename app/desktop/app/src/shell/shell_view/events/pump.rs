@@ -146,8 +146,8 @@ impl ShellView {
             ShellRequest::KeymapChanged => self.on_keymap_changed(window, cx),
             ShellRequest::AppearanceChanged => self.apply_appearance(cx),
             ShellRequest::PaneSettingsChanged => self.push_pane_settings(),
-            ShellRequest::NewTabChoice { pane, action } => {
-                self.choose_in_new_tab((&pane, action), window, cx);
+            ShellRequest::IdeMenuChoice { chat, action } => {
+                self.choose_in_ide_menu((&chat, action), window, cx);
             },
             ShellRequest::Browse { pane, event } => self.browse(&pane, event, cx),
             ShellRequest::Agent(command) => self.run_agent(&command, cx),

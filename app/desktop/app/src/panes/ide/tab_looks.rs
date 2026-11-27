@@ -3,7 +3,7 @@ use layout::PaneInstance;
 use ui::IconName;
 
 use crate::panes::kinds::chat_label::NEW_CHAT;
-use crate::panes::kinds::core_panes::{BROWSER, CHAT, CONSOLE, EDITOR, NEW_TAB, REVIEW, TERMINAL};
+use crate::panes::kinds::core_panes::{BROWSER, CHAT, CONSOLE, EDITOR, REVIEW, TERMINAL};
 
 pub(crate) const UNTITLED: &str = "Untitled";
 const THREAD_ID: &str = "threadId";
@@ -71,7 +71,6 @@ fn by_type(instance: &PaneInstance) -> (String, IconName) {
         TERMINAL => ("Terminal".into(), IconName::TerminalWindow),
         BROWSER => ("Browser".into(), IconName::Globe),
         REVIEW => ("Branch Review".into(), IconName::GitPullRequest),
-        NEW_TAB => ("New Tab".into(), IconName::Plus),
         CONSOLE => ("Console".into(), IconName::TerminalWindow),
         EDITOR => (file_name(instance), IconName::FileText),
         other => (other.to_owned(), IconName::FileText),

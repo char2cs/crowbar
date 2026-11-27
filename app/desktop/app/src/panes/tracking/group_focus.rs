@@ -12,7 +12,7 @@ pub(crate) fn focused_group(tab: &Tab) -> Option<&PaneGroup> {
     tab.group_of(tab.focused()?)
 }
 
-pub(crate) fn editor_focused(
+pub(crate) fn ide_focused(
     layout: &Layout,
     space: &str,
 ) -> bool {
@@ -20,17 +20,21 @@ pub(crate) fn editor_focused(
         return false;
     };
     let focused = tab.focused().and_then(|pane| tab.pane(pane));
-    focused.is_some_and(|pane| !pane.type_id.is_chat())
+    let in_a_tab = focused.is_some_and(|pane| !pane.type_id.is_chat());
+    in_a_tab || focused_group(tab).is_some_and(PaneGroup::shows_ide_menu)
 }
 
-pub(crate) fn close_target(tab: &Tab) -> Option<PaneId> {
+pub(crate) fn close_command(tab: &Tab) -> Option<Command> {
     let group = focused_group(tab)?;
-    let editor = group.active_tab().filter(|_| group.editor_open());
-    if let Some(editor) = editor {
-        return Some(editor.clone());
+    if group.shows_ide_menu() {
+        let pane = group.chat()?.clone();
+        let view = EditorView::Closed;
+        return Some(Command::SetEditorView { pane, view });
     }
-    let chats = chats_of(tab).len();
-    group.chat().filter(|_| chats > 1).cloned()
+    let editor = group.active_tab().filter(|_| group.editor_open());
+    let split_chat = group.chat().filter(|_| chats_of(tab).len() > 1);
+    let pane = editor.or(split_chat)?.clone();
+    Some(Command::ClosePane { pane })
 }
 
 pub(crate) fn editor_toggle(tab: &Tab) -> Option<Command> {
@@ -140,19 +144,50 @@ mod tests {
         }
     }
 
+    fn showing_the_menu(
+        mut layout: Layout,
+        pane: &str,
+    ) -> Layout {
+        let pane = PaneId::new(pane).unwrap();
+        layout.apply(Command::ShowIdeMenu { pane }).unwrap();
+        layout
+    }
+
+    type IdeCase = (Opened, Option<&'static str>, bool);
+
     #[test]
-    fn the_editor_area_holds_focus_only_when_an_editor_tab_is_focused() {
-        const CASES: &[(Opened, bool)] = &[
-            (&[], false),
-            (&[("c1", "core.chat")], false),
-            (&[("c1", "core.chat"), ("e1", "core.editor")], true),
-            (&[("c1", "core.chat"), ("t1", "core.terminal")], true),
+    fn the_ide_holds_focus_when_an_editor_tab_is_focused_or_the_menu_shows() {
+        const CASES: &[IdeCase] = &[
+            (&[], None, false),
+            (&[("c1", "core.chat")], None, false),
+            (&[("c1", "core.chat")], Some("c1"), true),
+            (&[("c1", "core.chat"), ("e1", "core.editor")], None, true),
+            (&[("c1", "core.chat"), ("t1", "core.terminal")], None, true),
         ];
-        assert!(!editor_focused(&Layout::default(), ""), "no view");
-        for (opened, expected) in CASES {
+        assert!(!ide_focused(&Layout::default(), ""), "no view");
+        for (opened, menu, expected) in CASES {
             let layout = layout_of(opened);
-            assert_eq!(editor_focused(&layout, ""), *expected, "{opened:?}");
+            let layout = match menu {
+                Some(pane) => showing_the_menu(layout, pane),
+                None => layout,
+            };
+            assert_eq!(ide_focused(&layout, ""), *expected, "{opened:?} {menu:?}");
         }
+    }
+
+    #[test]
+    fn closing_on_the_menu_closes_the_ide_and_never_the_chat() {
+        let two_chats = layout_of(&[("c1", "core.chat"), ("c2", "core.chat")]);
+        let layout = showing_the_menu(two_chats, "c2");
+        let closing = close_command(layout.showing("").unwrap());
+        let pane = PaneId::new("c2").unwrap();
+        let view = EditorView::Closed;
+        assert_eq!(closing, Some(Command::SetEditorView { pane, view }));
+    }
+
+    fn closes(name: &str) -> Command {
+        let pane = PaneId::new(name).unwrap();
+        Command::ClosePane { pane }
     }
 
     #[test]
@@ -172,8 +207,8 @@ mod tests {
         ];
         for (opened, expected) in CASES {
             let layout = layout_of(opened);
-            let target = close_target(layout.showing("").unwrap());
-            assert_eq!(target.as_ref().map(PaneId::as_str), *expected, "{opened:?}");
+            let closing = close_command(layout.showing("").unwrap());
+            assert_eq!(closing, expected.map(closes), "{opened:?}");
         }
     }
 

@@ -1,4 +1,4 @@
-use crate::panes::content::new_tab::new_tab_action;
+use crate::panes::content::ide_menu::ide_menu_action::IdeMenuAction;
 use crate::panes::terminals::link_choice;
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum ShellRequest {
@@ -16,9 +16,9 @@ pub(crate) enum ShellRequest {
     KeymapChanged,
     PaneSettingsChanged,
     AppearanceChanged,
-    NewTabChoice {
-        pane: protocol::PaneId,
-        action: new_tab_action::NewTabAction,
+    IdeMenuChoice {
+        chat: protocol::PaneId,
+        action: IdeMenuAction,
     },
     Agent(browseragent::AgentCommand),
     Browse {

@@ -1,26 +1,26 @@
 use gpui::{AnyElement, App, IntoElement as _, Window, div};
+use keymap::Keymap;
 use protocol::PaneId;
 
-use crate::panes::content::new_tab::new_tab_panes::NewTabPanes;
+use crate::panes::content::ide_menu::ide_menu_panes::IdeMenuPanes;
 use crate::panes::editor::editor_panes::EditorPanes;
 use crate::panes::terminals::terminal_panes::TerminalPanes;
-use crate::panes::tracking::titles::Titles;
 
 pub(crate) struct NativePanes {
     terminals: TerminalPanes,
-    new_tabs: NewTabPanes,
+    ide_menus: IdeMenuPanes,
     editors: EditorPanes,
 }
 
 impl NativePanes {
     pub(crate) fn new(
         terminals: TerminalPanes,
-        new_tabs: NewTabPanes,
+        ide_menus: IdeMenuPanes,
         editors: EditorPanes,
     ) -> Self {
         Self {
             terminals,
-            new_tabs,
+            ide_menus,
             editors,
         }
     }
@@ -32,9 +32,9 @@ impl NativePanes {
     pub(crate) fn follow(
         &self,
         (layout, space): (&layout::Layout, &str),
-        titles: &Titles,
+        keymap: &Keymap,
     ) {
-        self.new_tabs.follow(layout, titles);
+        self.ide_menus.follow(layout, keymap);
         self.editors.follow(layout, space);
     }
 
@@ -60,16 +60,15 @@ impl NativePanes {
         &self,
         pane: &PaneId,
     ) -> bool {
-        self.terminals.is_terminal(pane) || self.new_tabs.contains(pane) || self.editors.draws(pane)
+        self.terminals.is_terminal(pane) || self.editors.draws(pane)
     }
 
     pub(crate) fn empty_editor(
         &self,
         chat: &PaneId,
-        cx: &mut App,
     ) -> AnyElement {
-        match self.new_tabs.empty_editor(chat, cx) {
-            Some(page) => page.into_any_element(),
+        match self.ide_menus.empty_editor(chat) {
+            Some(menu) => menu.into_any_element(),
             None => div().into_any_element(),
         }
     }
@@ -80,9 +79,6 @@ impl NativePanes {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        if let Some(page) = self.new_tabs.view(pane, cx) {
-            return page.into_any_element();
-        }
         if let Some(editor) = self.editors.content(pane, window, cx) {
             return editor;
         }
@@ -122,7 +118,7 @@ mod tests {
     fn native() -> NativePanes {
         NativePanes::new(
             idle_terminals(TerminalIds::default()),
-            NewTabPanes::new(async_channel::unbounded().0),
+            IdeMenuPanes::new(async_channel::unbounded().0),
             crate::test_support::idle_editors(),
         )
     }

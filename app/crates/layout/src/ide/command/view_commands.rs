@@ -1,25 +1,51 @@
 use protocol::PaneId;
 
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::ide::command::pin_commands::group_of;
 use crate::ide::presentation::editor_view::EditorView;
 use crate::layout::Layout;
+use crate::layout::command::{Command, pane_commands};
 
-pub(crate) fn set_editor_view(
+pub(crate) fn execute(
+    layout: &mut Layout,
+    command: Command,
+) -> Result<()> {
+    match command {
+        Command::SetEditorView { pane, view } => set_editor_view(layout, &pane, view),
+        Command::ResizeChat { pane, share } => resize_chat(layout, &pane, share),
+        Command::ShowIdeMenu { pane } => show_ide_menu(layout, &pane),
+        _ => Ok(()),
+    }
+}
+
+fn set_editor_view(
     layout: &mut Layout,
     pane: &PaneId,
     view: EditorView,
 ) -> Result<()> {
-    group_of(layout, pane)?.editor_open = view == EditorView::Open;
+    let group = group_of(layout, pane)?;
+    group.editor_open = view == EditorView::Open;
+    group.chat_selected |= !group.editor_open && group.active.is_none();
     Ok(())
 }
 
-pub(crate) fn resize_chat(
+fn resize_chat(
     layout: &mut Layout,
     pane: &PaneId,
     share: f32,
 ) -> Result<()> {
     group_of(layout, pane)?.chat_share = Some(share);
+    Ok(())
+}
+
+fn show_ide_menu(
+    layout: &mut Layout,
+    pane: &PaneId,
+) -> Result<()> {
+    let chat = group_of(layout, pane)?.chat.clone();
+    let chat = chat.ok_or_else(|| Error::NotAChat(pane.clone()))?;
+    pane_commands::focus(layout, &chat)?;
+    group_of(layout, &chat)?.show_ide_menu();
     Ok(())
 }
 
@@ -31,7 +57,7 @@ mod tests {
     use crate::ide::presentation::sidebar_side::SidebarSide;
     use crate::layout::command::Command;
     use crate::tab_id::TabId;
-    use crate::test_support::layout_fixtures::{add, chat, layout, open};
+    use crate::test_support::layout_fixtures::{add, chat, instance, layout, open};
     use crate::test_support::tab_fixtures::id;
     use crate::tree::geometry::rect::Rect;
 
@@ -73,6 +99,19 @@ mod tests {
             assert_eq!(shown.editor.is_some(), editor, "{name}");
             assert!(shown.chat.is_some(), "{name}: the chat stays");
         }
+    }
+
+    #[test]
+    fn closing_the_editor_on_the_ide_menu_leaves_only_the_chat_showing() {
+        let open_tab = open(1, instance("b"));
+        let mut layout = layout(vec![add(1), open(1, chat("a", "c1")), open_tab]);
+        let pane = id("a");
+        layout.apply(Command::ShowIdeMenu { pane }).unwrap();
+        layout.apply(set(EditorView::Closed)).unwrap();
+        let group = layout.tab(TabId(1)).unwrap().group_of(&id("a")).unwrap();
+        let shown = Presentation::of(group, AREA, SidebarSide::Left);
+        assert!(shown.chat.is_some(), "the chat shows");
+        assert_eq!(shown.editor, None, "no blank editor stays behind");
     }
 
     #[test]
