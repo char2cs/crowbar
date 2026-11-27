@@ -19,12 +19,14 @@ export async function openChat(driver, chatId) {
   )
 }
 
-/** Waits for text on the page, opening every closed work group so its calls are mounted. */
+/** Waits for text on the page, opening every closed work block so its calls are mounted. */
 export function untilShown(driver, description, needle) {
   return driver.until(
     description,
     (text) => {
-      const closed = '[data-testid="agent-work-group"] > button[aria-expanded="false"]'
+      const closed = ['agent-work-group', 'agent-activity-strip']
+        .map((id) => `[data-testid="${id}"] > button[aria-expanded="false"]`)
+        .join(', ')
       for (const toggle of document.querySelectorAll(closed)) toggle.click()
       return document.body.textContent.includes(text)
     },

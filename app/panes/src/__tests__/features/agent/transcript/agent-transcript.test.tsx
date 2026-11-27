@@ -36,7 +36,7 @@ const originalRect = HTMLElement.prototype.getBoundingClientRect
 let restoreRows = () => {}
 
 beforeEach(() => {
-  chatStore.setState({ feeds: {}, outbox: {} })
+  chatStore.setState({ feeds: {}, outbox: {}, expanded: {} })
   toolRenders.clear()
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
     return { ...rect, toJSON: () => rect } as DOMRect
@@ -87,24 +87,47 @@ describe('AgentTranscript', () => {
     expect(toolRenders.get('t:tool-1')).toBe(1)
   })
 
-  it('shows the calls of the running turn and folds them away once the agent speaks', () => {
+  it('draws no row for the open work of a running turn, and a group once words follow', () => {
     const l = ledger()
     seedFeed('chat-1', [
       l.prompt('r1', 'look'),
       l.start('turn-1', 'r1'),
-      l.tool('turn-1', 'tool-1', 'post'),
+      l.tool('turn-1', 'c1', 'pre'),
+      l.tool('turn-1', 'c1', 'post'),
     ])
     draw({ working: true })
-    act(() => seedFeed('chat-1', [l.tool('turn-1', 'tool-2', 'post')]))
-    expect(screen.getAllByTestId('tool-row')).toHaveLength(2)
+    act(() => seedFeed('chat-1', [l.tool('turn-1', 'c2', 'post')]))
     expect(screen.queryByTestId('agent-work-group')).toBeNull()
-    expect(toolRenders.get('t:tool-1')).toBe(1)
-
-    act(() => {
-      applyFeedFrame('chat-1', { type: 'delta', delta: delta('m1', 1, 'Found it.') })
-    })
-    expect(screen.getByTestId('agent-work-group')).toHaveTextContent('2 steps')
     expect(screen.queryByTestId('tool-row')).toBeNull()
+
+    act(
+      () =>
+        void applyFeedFrame('chat-1', {
+          type: 'row',
+          row: l.text('turn-1', 'm1', 0, 'Done.'),
+        }),
+    )
+    expect(screen.getByTestId('agent-work-group')).toHaveTextContent('2 steps')
+  })
+
+  it('keeps a call that asks for permission on screen while its turn runs', () => {
+    const l = ledger()
+    const ask = { askId: 'q1', event: 'permission', kind: 'tool_permission', toolId: 'c1' }
+    const options = [{ id: 'ok', kind: 'allow' }]
+    seedFeed('chat-1', [
+      l.prompt('r1', 'fetch'),
+      l.start('turn-1', 'r1'),
+      l.tool('turn-1', 'c1', 'pre'),
+    ])
+    draw({ working: true })
+    expect(screen.queryByTestId('tool-row')).toBeNull()
+
+    act(() =>
+      seedFeed('chat-1', [
+        l.row('ask', { ...ask, answerable: true, options }, { turnId: 'turn-1' }),
+      ]),
+    )
+    expect(screen.getByTestId('tool-row')).toHaveAttribute('data-row-id', 't:c1')
   })
 
   it('keeps an opened fold open when the turn’s thought lands above its calls', () => {

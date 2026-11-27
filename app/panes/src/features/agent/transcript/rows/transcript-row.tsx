@@ -8,7 +8,6 @@ import { MarkerRow } from '@/features/agent/transcript/rows/marker-row'
 import { TextRow } from '@/features/agent/transcript/rows/text-row'
 import { AskRow, ToolRow } from '@/features/agent/transcript/rows/tool-row'
 import { WorkGroupRow } from '@/features/agent/transcript/rows/work-group-row'
-import { WorkMembers } from '@/features/agent/transcript/rows/work-members'
 import { PlanRow } from '@/features/agent/transcript/rows/plan-row'
 import { ReasoningRow } from '@/features/agent/transcript/rows/reasoning-row'
 import { SubagentCard } from '@/features/agent/transcript/rows/subagent-card'
@@ -50,10 +49,9 @@ function TranscriptRowBody({
   const effort = useTurnFact(chatId, item?.turnId, 'efforts')
   const model = useTurnFact(chatId, item?.turnId, 'models')
   if (group?.members) {
-    return group.open ? (
-      <WorkMembers chatId={chatId} members={group.members} />
-    ) : (
-      <WorkGroupRow chatId={chatId} id={id} members={group.members} until={group.until} />
+    const { members, earlier, until } = group
+    return (
+      <WorkGroupRow chatId={chatId} id={id} members={members} earlier={earlier} until={until} />
     )
   }
   switch (item?.kind) {

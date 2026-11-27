@@ -23,20 +23,38 @@ const feedOf = (feeds: Record<string, ChatFeed>, chatId: string | undefined) =>
 
 const NO_ROWS: DisplayRow[] = []
 
-function rowsMemo() {
+const grouped = new WeakMap<
+  ItemMap,
+  { order: string[]; openTurn: string | null; rows: DisplayRow[] }
+>()
+
+function groupedOnce(
+  order: string[],
+  items: ItemMap,
+  openTurn: string | null,
+  prev?: DisplayRow[],
+): DisplayRow[] {
+  const held = grouped.get(items)
+  if (held?.order === order && held.openTurn === openTurn) return held.rows
+  const rows = workRows(order, items, openTurn, prev)
+  grouped.set(items, { order, openTurn, rows })
+  return rows
+}
+
+function rowsMemo(group = workRows) {
   let seen: [string[], ItemMap, string | null] | undefined
   let rows = NO_ROWS
   return (order: string[], items: ItemMap, openTurn: string | null): DisplayRow[] => {
     const same = seen?.[0] === order && seen[1] === items && seen[2] === openTurn
     if (same) return rows
     seen = [order, items, openTurn]
-    rows = workRows(order, items, openTurn, rows)
+    rows = group(order, items, openTurn, rows)
     return rows
   }
 }
 
 export function useDisplayRows(chatId: string | undefined): DisplayRow[] {
-  const [rowsOf] = useState(rowsMemo)
+  const [rowsOf] = useState(() => rowsMemo(groupedOnce))
   return useChatStore((s) => {
     const feed = feedOf(s.feeds, chatId)
     if (!feed) return NO_ROWS
@@ -50,7 +68,7 @@ export function useScopedRows(
   chatId: string,
   { scope, live }: { scope: string; live: boolean },
 ): DisplayRow[] {
-  const [rowsOf] = useState(rowsMemo)
+  const [rowsOf] = useState(() => rowsMemo())
   return useChatStore((s) => {
     const feed = feedOf(s.feeds, chatId)
     if (!feed) return NO_ROWS

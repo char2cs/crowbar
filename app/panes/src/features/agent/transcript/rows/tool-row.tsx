@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from 'react'
+import { memo, useCallback } from 'react'
 import {
   CaretRightIcon,
   CheckIcon,
@@ -12,16 +12,9 @@ import { FlickerSpinner } from '@/components/ui/flicker-spinner'
 import { TurnDiffPreview } from '@/features/agent/activity/turn-diff-preview'
 import { useLiveText } from '@/features/agent/hooks/use-chat-feed'
 import { describeResolvedChoice } from '@/features/agent/composer/lib/ask-labels'
-import {
-  FetchIcon,
-  FileIcon,
-  PencilIcon,
-  SearchIcon,
-  SubagentIcon,
-  TerminalIcon,
-  ToolIcon,
-} from '@/features/agent/shared/agent-icons'
+import { toggleRow, useRowOpen } from '@/features/agent/stores/chat-store'
 import type { AskItem, ToolItem } from '@/features/agent/stores/lib/transcript-items'
+import { FAMILY_ICONS, OTHER_ICON } from '@/features/agent/transcript/lib/family-icons'
 import {
   diffStat,
   formatDuration,
@@ -32,15 +25,6 @@ import { McpServerBadge } from '@/features/agent/transcript/rows/mcp-server-badg
 import { ShowFull } from '@/features/agent/transcript/rows/show-full'
 import { ToolPayload } from '@/features/agent/transcript/rows/tool-payload'
 import { plain } from '@/features/agent/transcript/lib/payload-text'
-
-const FAMILY_ICONS: Partial<Record<ToolItem['family'], typeof ToolIcon>> = {
-  read: FileIcon,
-  edit: PencilIcon,
-  execute: TerminalIcon,
-  search: SearchIcon,
-  fetch: FetchIcon,
-  subagent: SubagentIcon,
-}
 
 interface Outcome {
   kind: 'failed' | 'denied' | 'stopped' | 'unavailable' | 'awaiting'
@@ -111,13 +95,13 @@ function Label({ item, waiting }: { item: ToolItem; waiting: boolean }) {
 }
 
 function ToolRowBody({ chatId, item }: { chatId: string; item: ToolItem }) {
-  const [open, setOpen] = useState(false)
+  const open = useRowOpen(chatId, item.id)
   const { body, status, family } = item
   const liveDiff = useLiveText(chatId, item.toolId, 'diff')
   const patch = family === 'edit' ? body.diff || liveDiff || '' : ''
   const stat = patch && item.fullSeq === undefined ? diffStat(patch) : null
   const expandable = Boolean(body.inputRef || body.resultRef || body.output || body.error || patch)
-  const Icon = FAMILY_ICONS[family] ?? ToolIcon
+  const Icon = FAMILY_ICONS[family] ?? OTHER_ICON
   const outcome = item.askId !== undefined ? AWAITING : OUTCOMES[status]
   const cost = [
     stat && `+${stat.added} −${stat.removed}`,
@@ -176,7 +160,7 @@ function ToolRowBody({ chatId, item }: { chatId: string; item: ToolItem }) {
                   className="tool-row-toggle"
                   aria-label="Show tool details"
                   aria-expanded={open}
-                  onClick={() => setOpen((o) => !o)}
+                  onClick={() => toggleRow(chatId, item.id)}
                 >
                   <CaretRightIcon size={12} />
                 </button>

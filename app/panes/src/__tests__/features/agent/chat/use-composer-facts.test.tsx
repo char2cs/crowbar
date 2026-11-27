@@ -88,7 +88,7 @@ describe('useComposerFacts', () => {
       l.row('subagent', { phase: 'start', type: 'explore' }, { turnId: 'turn-1', scope: 'sub-1' }),
     )
     expect(result.current.activeTodo).toBe('Survey docs')
-    expect(result.current.toolLabel).toBe('Running npm test')
+    expect(result.current.activeTool?.id).toBe('t:x')
     expect(result.current.agents).toBe(1)
     push(
       l.row(
@@ -97,7 +97,7 @@ describe('useComposerFacts', () => {
         { turnId: 'turn-1' },
       ),
     )
-    expect(result.current.toolLabel).toBeUndefined()
+    expect(result.current.activeTool).toBeUndefined()
   })
 
   it('reads a reply streaming ahead of its rows as streaming', () => {

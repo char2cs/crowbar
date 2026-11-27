@@ -20,10 +20,27 @@ const draw = (id: string) =>
 const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type: 'row', row }))
 const status = () => document.querySelector('[data-status]')?.getAttribute('data-status')
 
-beforeEach(() => chatStore.setState({ feeds: {} }))
+beforeEach(() => chatStore.setState({ feeds: {}, expanded: {} }))
 afterEach(() => vi.restoreAllMocks())
 
 describe('ToolRow', () => {
+  it('stays open when the row is drawn again somewhere else', () => {
+    const l = ledger()
+    seed([
+      l.start('turn-1'),
+      l.row(
+        'tool_call',
+        { toolId: 'tool-1', phase: 'post', kind: 'execute', target: 'ls', output: 'a.ts' },
+        { turnId: 'turn-1' },
+      ),
+    ])
+    const first = draw('t:tool-1')
+    fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
+    first.unmount()
+    draw('t:tool-1')
+    expect(screen.getByTestId('agent-tool-short-output')).toHaveTextContent('a.ts')
+  })
+
   it('reads as running, then as done, with no output or duration on the line', () => {
     const l = ledger()
     seed([

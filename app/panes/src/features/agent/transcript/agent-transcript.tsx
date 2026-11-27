@@ -256,7 +256,7 @@ export function AgentTranscript(props: AgentTranscriptProps) {
     }
     return byId
   }, [outbox, items])
-  const order = useMemo(() => display.map((row) => row.id), [display])
+  const order = useMemo(() => display.flatMap((row) => (row.open ? [] : [row.id])), [display])
   const groups = useMemo(
     () => new Map(display.flatMap((row) => (row.members ? [[row.id, row]] : []))),
     [display],

@@ -1,13 +1,25 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
-import { chatStore, openFeed } from '@/features/agent/stores/chat-store'
+import { ChatWorkingLine } from '@/features/agent/chat/chat-working-line'
+import { openFeed } from '@/features/agent/stores/chat-store'
+import type { LedgerRow } from '@/features/agent/api/chat-rows'
+import { drawTranscript } from '@/__tests__/__fixtures__/agent-transcript'
+import { rect } from '@/__tests__/__fixtures__/transcript-layout'
+import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
 import { WorkGroupRow } from '@/features/agent/transcript/rows/work-group-row'
 
 const UNTIL = '2026-10-01T12:00:06.000Z'
 
+const originalRect = HTMLElement.prototype.getBoundingClientRect
+
+afterEach(() => {
+  HTMLElement.prototype.getBoundingClientRect = originalRect
+})
+
 beforeEach(() => {
-  chatStore.setState({ feeds: {} })
+  HTMLElement.prototype.getBoundingClientRect = () => ({ ...rect, toJSON: () => rect }) as DOMRect
+  resetChatStore()
   openFeed('chat-1')
   const l = ledger()
   seedFeed('chat-1', [
@@ -36,8 +48,66 @@ describe('WorkGroupRow', () => {
     expect(screen.getAllByTestId('agent-activity-tool')).toHaveLength(2)
   })
 
-  it('says 1 step for a group of one', () => {
-    render(<WorkGroupRow chatId="chat-1" id="g:t:a" members={['t:a']} until={UNTIL} />)
-    expect(screen.getByRole('button', { name: /1 step$/ })).toBeInTheDocument()
+  it('reads as working while one of its calls is still running', () => {
+    resetChatStore()
+    const l = ledger()
+    seedFeed('chat-1', [
+      l.start('turn-1'),
+      l.tool('turn-1', 'a', 'pre'),
+      l.tool('turn-1', 'b', 'pre'),
+      l.tool('turn-1', 'b', 'post'),
+      l.text('turn-1', 'm1', 0, 'Meanwhile.', true),
+    ])
+    render(<WorkGroupRow chatId="chat-1" id="g:t:a" members={['t:a', 't:b']} until={UNTIL} />)
+    expect(screen.getByRole('button')).toHaveTextContent('Working· 2 steps')
+    expect(screen.queryByText(/Worked for/)).toBeNull()
+
+    act(() => seedFeed('chat-1', [l.tool('turn-1', 'a', 'post')]))
+    expect(screen.getByRole('button')).toHaveTextContent(/Worked for .*· 2 steps/)
+  })
+
+  it.each([
+    [['t:a'], /· 1 step$/],
+    [['t:a', 't:b'], /· 2 steps$/],
+  ])('counts the steps of %j', (members, name) => {
+    render(<WorkGroupRow chatId="chat-1" id="g:t:a" members={members} until={UNTIL} />)
+    expect(screen.getByRole('button', { name })).toBeInTheDocument()
+  })
+})
+
+function liveTurn() {
+  resetChatStore()
+  const l = ledger()
+  const call = (toolId: string, phase: 'pre' | 'post' | 'fail') =>
+    l.row(
+      'tool_call',
+      { toolId, phase, kind: 'execute', target: `run ${toolId}`, output: `out ${toolId}` },
+      { turnId: 'turn-1' },
+    )
+  const push = (...rows: LedgerRow[]) => act(() => seedFeed('chat-1', rows))
+  seedFeed('chat-1', [l.prompt('r1', 'go'), l.start('turn-1', 'r1'), call('c1', 'pre')])
+  drawTranscript({ working: true, tail: <ChatWorkingLine chatId="chat-1" /> })
+  return { l, call, push }
+}
+
+const liveToggle = () => screen.getByRole('button', { name: /Working for/ })
+describe('a block opened from the live line', () => {
+  it('is still open in the ledger, with the row opened inside it', () => {
+    const { l, call, push } = liveTurn()
+    push(call('c1', 'post'))
+    fireEvent.click(liveToggle())
+    fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
+
+    push(l.text('turn-1', 'm1', 0, 'Done.'))
+
+    expect(screen.getByRole('button', { name: /Worked for/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(screen.getByRole('button', { name: 'Show tool details' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(screen.getByTestId('agent-tool-short-output')).toHaveTextContent('out c1')
   })
 })

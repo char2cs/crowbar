@@ -42,12 +42,12 @@ function took(card: SubagentItem): string {
 
 function Entry({ chatId, row }: { chatId: string; row: DisplayRow }) {
   const item = useChatItem(chatId, row.id)
-  const { id, members, until } = row
+  const { id, members, earlier, until } = row
   if (members) {
     return row.open ? (
       <WorkMembers chatId={chatId} members={members} />
     ) : (
-      <WorkGroupRow chatId={chatId} id={id} members={members} until={until} />
+      <WorkGroupRow chatId={chatId} id={id} members={members} earlier={earlier} until={until} />
     )
   }
   switch (item?.kind) {

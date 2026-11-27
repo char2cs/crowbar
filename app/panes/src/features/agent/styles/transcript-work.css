@@ -21,11 +21,12 @@
 .agent-chat .work-group-grow {
   flex: 1;
 }
-.agent-chat .work-group-toggle svg {
+.agent-chat .work-caret {
+  flex: none;
   opacity: 0.55;
   transition: transform 0.18s ease-in-out;
 }
-.agent-chat .work-group-toggle[aria-expanded='true'] svg {
+.agent-chat [aria-expanded='true'] > .work-caret {
   transform: rotate(90deg);
 }
 .agent-chat .work-group-fold {

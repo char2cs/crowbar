@@ -139,6 +139,20 @@ describe('workRows', () => {
     expect(after[2]!.open).toBeUndefined()
   })
 
+  it('names the earlier work of the same run on a group that follows a broken-out call', () => {
+    const [think, read] = [reasoning('turn-1'), tool({ kind: 'read' })]
+    const failed = tool({ kind: 'execute' }, 'error')
+    const [edit, run] = [tool({ kind: 'edit' }), tool({ kind: 'execute' }, 'running')]
+    const rows = rowsOf([think, read, failed, edit, text('m:1'), run])
+    expect(rows.map((row) => row.earlier)).toEqual([
+      undefined,
+      undefined,
+      [think.id, read.id, failed.id],
+      undefined,
+      undefined,
+    ])
+  })
+
   it('hides meta and plan tool rows', () => {
     const a = tool({ kind: 'read' })
     const meta = tool({ kind: 'meta', name: 'ToolSearch' })

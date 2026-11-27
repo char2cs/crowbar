@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
 import type { ReasoningItem } from '@/features/agent/stores/lib/transcript-items'
 import { ReasoningRow } from '@/features/agent/transcript/rows/reasoning-row'
 
@@ -14,13 +15,19 @@ const item = (startedAt: string, endedAt: string): ReasoningItem => ({
   endedAt,
 })
 
+beforeEach(resetChatStore)
+
 describe('ReasoningRow', () => {
-  it('collapses persisted reasoning to Thought for Ns', () => {
-    render(<ReasoningRow chatId="c1" item={item('2026-10-01T12:00:00Z', '2026-10-01T12:00:12Z')} />)
+  it('collapses reasoning to Thought for Ns, and stays open when drawn again', () => {
+    const thought = item('2026-10-01T12:00:00Z', '2026-10-01T12:00:12Z')
+    const drawn = render(<ReasoningRow chatId="c1" item={thought} />)
     const toggle = screen.getByRole('button', { name: 'Thought for 12s' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText(/Checking/)).toBeNull()
     fireEvent.click(toggle)
+    expect(screen.getByText(/Checking/)).toBeInTheDocument()
+    drawn.unmount()
+    render(<ReasoningRow chatId="c1" item={thought} />)
     expect(screen.getByText(/Checking/)).toBeInTheDocument()
   })
 

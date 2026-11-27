@@ -1,7 +1,8 @@
-import { memo, useState } from 'react'
+import { memo } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
 import { useShallow } from 'zustand/react/shallow'
 import { formatClock } from '@/features/agent/activity/lib/text-clock'
+import { useWorkBlock } from '@/features/agent/hooks/use-work-block'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import { workedSeconds } from '@/features/agent/transcript/lib/work-groups'
 import { WorkMembers } from '@/features/agent/transcript/rows/work-members'
@@ -12,32 +13,31 @@ interface WorkGroupRowProps {
   chatId: string
   id: string
   members: string[]
+  earlier?: string[]
   until?: string
 }
 
-function WorkGroupRowBody({ chatId, id, members, until }: WorkGroupRowProps) {
-  const [open, setOpen] = useState<boolean>()
+function WorkGroupRowBody({ chatId, id, members, earlier, until }: WorkGroupRowProps) {
+  const { open, toggle } = useWorkBlock(chatId, { members, earlier }, 'ledger')
   const items = useChatStore(
     useShallow((s) => members.map((member) => s.feeds[chatId]?.items.get(member))),
   )
-  const seconds = workedSeconds(
-    items.filter((item) => item !== undefined),
-    until,
-  )
+  const held = items.filter((item) => item !== undefined)
+  const running = held.some((item) => item.kind === 'tool' && item.status === 'running')
   return (
     <article className="row stacked work-group" data-row-id={id} data-testid="agent-work-group">
       <button
         type="button"
         className="work-group-toggle"
         aria-expanded={open ?? false}
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
       >
-        <span>Worked for {formatClock(seconds)}</span>
+        <span>{running ? 'Working' : `Worked for ${formatClock(workedSeconds(held, until))}`}</span>
         <span>
           · {members.length} {members.length === 1 ? 'step' : 'steps'}
         </span>
         <span className="work-group-grow" />
-        <CaretRightIcon size={CARET_PX} />
+        <CaretRightIcon size={CARET_PX} className="work-caret" />
       </button>
       <div className="work-group-fold" data-open={open || undefined}>
         <div>{open !== undefined && <WorkMembers chatId={chatId} members={members} />}</div>

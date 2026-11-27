@@ -1,11 +1,12 @@
-import { memo, useState } from 'react'
+import { memo } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
+import { toggleRow, useRowOpen } from '@/features/agent/stores/chat-store'
 import type { ReasoningItem } from '@/features/agent/stores/lib/transcript-items'
 import { ShowFull } from '@/features/agent/transcript/rows/show-full'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
 
 function ReasoningRowBody({ chatId, item }: { chatId: string; item: ReasoningItem }) {
-  const [open, setOpen] = useState(false)
+  const open = useRowOpen(chatId, item.id)
   const seconds = Math.round((Date.parse(item.endedAt) - Date.parse(item.startedAt)) / 1000)
   const label = seconds > 0 ? `Thought for ${seconds}s` : 'Thought'
   return (
@@ -15,7 +16,7 @@ function ReasoningRowBody({ chatId, item }: { chatId: string; item: ReasoningIte
           type="button"
           className="reasoning-toggle"
           aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => toggleRow(chatId, item.id)}
         >
           {label}
           <CaretRightIcon size={12} />

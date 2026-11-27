@@ -1,10 +1,47 @@
-import { act, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { VERB_ROTATION_MS, verbAt } from '@/features/agent/activity/lib/verbs'
 import { WorkingLine } from '@/features/agent/activity/working-line'
+import type { ToolCallBody } from '@/features/agent/api/chat-rows'
+import type { ToolItem } from '@/features/agent/stores/lib/transcript-items'
+import { toolFamily } from '@/features/agent/transcript/lib/tool-family'
+import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
+import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
+
+function running(body: Partial<ToolCallBody>): ToolItem {
+  const full = { toolId: 'c1', phase: 'pre' as const, ...body }
+  return {
+    kind: 'tool',
+    id: 't:c1',
+    seq: 1,
+    turnId: 'turn-1',
+    at: '2026-08-18T12:00:00Z',
+    toolId: full.toolId,
+    scope: '',
+    body: full,
+    status: 'running',
+    family: toolFamily(full),
+  }
+}
+
+const openWork = { chatId: 'chat-1', id: 'g:t:c1', members: ['t:c1'] }
+
+function seedRunningCall() {
+  const l = ledger()
+  seedFeed('chat-1', [
+    l.start('turn-1'),
+    l.row(
+      'tool_call',
+      { toolId: 'c1', phase: 'pre', kind: 'execute', target: 'bun test' },
+      { turnId: 'turn-1' },
+    ),
+  ])
+}
 
 describe('WorkingLine', () => {
+  beforeEach(resetChatStore)
+
   afterEach(() => {
     vi.useRealTimers()
   })
@@ -13,14 +50,14 @@ describe('WorkingLine', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-08-18T12:01:05Z'))
     render(<WorkingLine working since="2026-08-18T12:00:00Z" />)
-    expect(screen.getByText('· 1m 05s')).toBeInTheDocument()
+    expect(screen.getByText('Working for 1m 05s')).toBeInTheDocument()
   })
 
   it('writes under a minute as plain seconds', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-08-18T12:00:08Z'))
     render(<WorkingLine working since="2026-08-18T12:00:00Z" />)
-    expect(screen.getByText('· 8s')).toBeInTheDocument()
+    expect(screen.getByText('Working for 8s')).toBeInTheDocument()
   })
 
   it('renders nothing at all when the chat is idle', () => {
@@ -72,20 +109,52 @@ describe('WorkingLine', () => {
     expect(verb()).toHaveTextContent(/…$/)
   })
 
+  it('shows the running tool as a verb and its subject', () => {
+    render(<WorkingLine working activeTool={running({ kind: 'execute', target: 'bun test' })} />)
+    expect(screen.getByTestId('agent-working-heading')).toHaveTextContent('Running')
+    expect(screen.getByText('bun test')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['streaming answer text', { streaming: true }],
+    ['the active plan step', { activeTodo: 'Survey docs' }],
+  ])('keeps only the clock for %s', (_, facts) => {
+    render(<WorkingLine working since="2026-08-18T12:00:00Z" {...facts} />)
+    expect(screen.getByTestId('agent-activity-strip')).toHaveTextContent('Working for')
+    expect(screen.queryByTestId('agent-working-heading')).toBeNull()
+  })
+
   it.each([
     ['a pending request', { asking: true }],
-    ['a running tool', { toolLabel: 'Running npm test' }],
-    ['the active plan step', { activeTodo: 'Survey docs' }],
-    ['streaming answer text', { streaming: true }],
-    ['a thought', { asking: true, reasoning: 'Hmm' }],
-  ])('draws nothing for %s, which the pane already shows', (_, facts) => {
+    ['compaction', { compacting: true }],
+    ['subagents alone', { agents: 2 }],
+    ['a thought during a request', { asking: true, reasoning: 'Hmm' }],
+  ])('draws nothing for %s when no work is open', (_, facts) => {
     const { container } = render(<WorkingLine working {...facts} />)
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('draws nothing for subagents alone', () => {
-    render(<WorkingLine working agents={2} />)
-    expect(screen.queryByTestId('agent-activity-strip')).toBeNull()
+  it('opens the live line to the running rows', () => {
+    seedRunningCall()
+    render(<WorkingLine working openWork={openWork} />)
+    const toggle = screen.getByRole('button', { name: /Working/ })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByTestId('agent-activity-tool')).toBeNull()
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByTestId('agent-activity-tool')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['a pending request', { asking: true }],
+    ['compaction', { compacting: true }],
+    ['the active plan step', { activeTodo: 'Survey docs' }],
+  ])('still offers the open work during %s', (_, facts) => {
+    seedRunningCall()
+    render(<WorkingLine working openWork={openWork} {...facts} />)
+    expect(screen.queryByTestId('agent-working-heading')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Working/ }))
+    expect(screen.getByTestId('agent-activity-tool')).toBeInTheDocument()
   })
 
   it('still says Stopping… while a request is pending', () => {

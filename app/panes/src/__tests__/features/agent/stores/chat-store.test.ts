@@ -4,6 +4,7 @@ import {
   applyFeedFrame,
   chatStore,
   dropFeed,
+  expand,
   failFeed,
   openFeed,
 } from '@/features/agent/stores/chat-store'
@@ -15,6 +16,18 @@ const feed = (chatId = 'chat-1') => chatStore.getState().feeds[chatId]
 beforeEach(resetChatStore)
 
 describe('chatStore', () => {
+  it('keeps what a person opened per chat, through the feed being dropped', () => {
+    openFeed('chat-1')
+    expand('chat-1', { 't:a': { open: true } })
+    expand('chat-1', { 't:b': { open: false } })
+    expand('chat-2', { 't:a': { open: false } })
+    dropFeed('chat-1')
+    expect(chatStore.getState().expanded).toEqual({
+      'chat-1': { 't:a': { open: true }, 't:b': { open: false } },
+      'chat-2': { 't:a': { open: false } },
+    })
+  })
+
   it('opens a connecting feed once and keeps it on a second open', () => {
     openFeed('chat-1')
     const first = feed()
