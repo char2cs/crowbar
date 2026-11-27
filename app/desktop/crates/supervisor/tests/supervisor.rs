@@ -58,12 +58,12 @@ async fn a_daemon_that_halts_is_reported_and_not_respawned_until_asked() -> Test
     let supervisor = Supervisor::start(cfg);
     let mut events = supervisor.events();
     let halted = next_matching(&mut events, |e| matches!(e, DaemonEvent::Halted { .. })).await?;
+    let DaemonEvent::Halted { detail } = halted else {
+        unreachable!("filtered to Halted");
+    };
     assert_eq!(
-        halted,
-        DaemonEvent::Halted {
-            reason: Some("layout_newer".into()),
-            message: "layout too new".into()
-        }
+        (detail.reason(), detail.message()),
+        (Some("layout_newer"), "layout too new")
     );
     supervisor
         .restart()

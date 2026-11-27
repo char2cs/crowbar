@@ -5,6 +5,7 @@ use std::sync::Arc;
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
+use crate::health::HaltDetail;
 use crate::supervisor::daemon_event::DaemonEvent;
 use crate::supervisor::monitoring::Guard;
 use crate::supervisor::monitoring::Running;
@@ -87,9 +88,9 @@ async fn after_startup(
 ) -> Phase {
     match startup {
         Startup::Ready(pid) => become_ready(supervision, child, pid, commands).await,
-        Startup::Halted { reason, message } => {
+        Startup::Halted(detail) => {
             stop_child(supervision, &mut child).await;
-            halt(supervision, reason, message)
+            halt(supervision, detail)
         },
         Startup::NeverHealthy => {
             crate::journal_sink::emit(&SuperviseEvent::Unserved);
@@ -105,12 +106,9 @@ async fn after_startup(
 
 fn halt(
     supervision: &Supervision,
-    reason: Option<String>,
-    message: String,
+    detail: HaltDetail,
 ) -> Phase {
-    supervision
-        .bus
-        .emit(DaemonEvent::Halted { reason, message });
+    supervision.bus.emit(DaemonEvent::Halted { detail });
     Phase::Idle
 }
 

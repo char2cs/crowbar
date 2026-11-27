@@ -78,7 +78,7 @@ pub(crate) fn startup_of(
 ) -> Startup {
     match outcome {
         Ok(pid) => Startup::Ready(pid.or(spawned)),
-        Err(Error::Halted { reason, message }) => Startup::Halted { reason, message },
+        Err(Error::Halted(detail)) => Startup::Halted(detail),
         Err(failure) => {
             tracing::debug!("the daemon never became healthy: {failure}");
             Startup::NeverHealthy
@@ -114,6 +114,7 @@ pub(crate) fn pid_mismatch(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::health::HaltDetail;
 
     #[test]
     fn a_daemon_that_reports_another_pid_than_the_one_started_is_named_stale() {
@@ -143,14 +144,10 @@ mod tests {
 
     #[test]
     fn a_halt_from_the_daemon_is_not_retried_and_other_failures_are_never_healthy() {
-        let halted = startup_of(
-            Err(Error::Halted {
-                reason: Some("disk".into()),
-                message: "full".into(),
-            }),
-            Some(7),
-        );
-        assert!(matches!(halted, Startup::Halted { .. }));
+        let said = serde_json::json!({"reason": "disk", "message": "full"});
+        let detail = HaltDetail::parse(Some(&said));
+        let halted = startup_of(Err(Error::Halted(detail.clone())), Some(7));
+        assert!(matches!(halted, Startup::Halted(heard) if heard == detail));
         assert!(matches!(
             startup_of(Ok(None), Some(7)),
             Startup::Ready(Some(7))

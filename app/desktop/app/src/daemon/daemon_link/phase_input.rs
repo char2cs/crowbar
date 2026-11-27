@@ -10,9 +10,9 @@ pub(crate) fn phase_input(event: &DaemonEvent) -> startup::Input {
         },
         DaemonEvent::Ready { .. } => startup::Input::Ready,
         DaemonEvent::Restarted => startup::Input::Restarted,
-        DaemonEvent::Halted { reason, message } => startup::Input::Halted {
-            reason: reason.clone(),
-            message: message.clone(),
+        DaemonEvent::Halted { detail } => startup::Input::Halted {
+            reason: detail.reason().map(str::to_owned),
+            message: detail.message().to_owned(),
         },
         DaemonEvent::Unhealthy => startup::Input::Unavailable(Outage::Unresponsive),
         DaemonEvent::Recovering {
@@ -33,10 +33,13 @@ pub(crate) fn phase_input(event: &DaemonEvent) -> startup::Input {
 mod tests {
     use std::time::Duration;
 
+    use supervisor::HaltDetail;
+
     use super::*;
 
     #[test]
     fn every_event_maps_to_its_screen() {
+        let said = serde_json::json!({"reason": "io_failed", "message": "disk"});
         let cases = [
             (DaemonEvent::Starting, startup::Input::Starting),
             (DaemonEvent::Restarted, startup::Input::Restarted),
@@ -47,8 +50,7 @@ mod tests {
             ),
             (
                 DaemonEvent::Halted {
-                    reason: Some("io_failed".into()),
-                    message: "disk".into(),
+                    detail: HaltDetail::parse(Some(&said)),
                 },
                 startup::Input::Halted {
                     reason: Some("io_failed".into()),

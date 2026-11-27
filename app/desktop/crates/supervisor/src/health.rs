@@ -1,12 +1,16 @@
 mod announced;
 mod attempt;
 pub(crate) mod client;
+pub(crate) mod halt_detail;
+mod halted_step;
 mod health_event;
 mod migration_progress;
 mod probe;
 
 pub use client::fetch;
 pub(crate) use client::{SocketDial, get};
+pub use halt_detail::HaltDetail;
+pub use halted_step::HaltedStep;
 pub use migration_progress::MigrationProgress;
 pub(crate) use probe::{Probe, probe_ready};
 
@@ -26,16 +30,9 @@ const HEALTH_TARGET: &str = "/v0/health";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Health {
-    Ready {
-        pid: Option<u32>,
-    },
-    Migrating {
-        progress: Option<MigrationProgress>,
-    },
-    Halted {
-        reason: Option<String>,
-        message: String,
-    },
+    Ready { pid: Option<u32> },
+    Migrating { progress: Option<MigrationProgress> },
+    Halted(HaltDetail),
 }
 
 #[must_use]
@@ -44,21 +41,11 @@ pub(crate) fn parse_health(body: &[u8]) -> Health {
         .ok()
         .and_then(|v| v.get("data").cloned());
     let field = |name: &str| data.as_ref().and_then(|d| d.get(name));
-    let detail_text = |name: &str| {
-        field("detail")
-            .and_then(|d| d.get(name))
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-    };
     match field("status").and_then(Value::as_str) {
         Some("migrating") => Health::Migrating {
             progress: field("detail").and_then(MigrationProgress::parse),
         },
-        Some("halted") => Health::Halted {
-            reason: detail_text("reason"),
-            message: detail_text("message")
-                .unwrap_or_else(|| "the daemon halted without saying why".to_owned()),
-        },
+        Some("halted") => Health::Halted(HaltDetail::parse(field("detail"))),
         _ => Health::Ready {
             pid: field("pid")
                 .and_then(Value::as_u64)
@@ -110,9 +97,7 @@ async fn attempt<D: Dial>(
 ) -> Attempt {
     match tokio::time::timeout(timings.health_probe_timeout, check_health(dial)).await {
         Ok(Ok(Health::Ready { pid })) => Attempt::Served(pid),
-        Ok(Ok(Health::Halted { reason, message })) => {
-            Attempt::Refused(Error::Halted { reason, message })
-        },
+        Ok(Ok(Health::Halted(detail))) => Attempt::Refused(Error::Halted(detail)),
         Ok(Ok(Health::Migrating { progress })) => {
             announce.report(progress, on_migrating);
             Attempt::Waiting
@@ -145,6 +130,7 @@ mod tests {
     const HALT_MESSAGE: &str =
         "this home is at layout 9 but this Crowbar only knows layout 0: run a newer Crowbar";
     const NO_STEP_YET: &str = r#"{"success":true,"data":{"status":"migrating","detail":null}}"#;
+    const STEP_FAILED: &str = r#"{"data":{"status":"halted","detail":{"reason":"step_failed","message":"boom","step":{"number":6,"name":"chat-ledger"},"backup":"/h/backups/1"}}}"#;
 
     fn timings(attempts: u32) -> Timings {
         Timings {
@@ -173,6 +159,7 @@ mod tests {
 
     fn served_cases() -> Vec<HealthCase> {
         let step: Value = serde_json::from_str(MIGRATING).unwrap();
+        let halt: Value = serde_json::from_str(HALTED).unwrap();
         let ready = |pid| Health::Ready { pid };
         vec![
             ("ok", OK.as_bytes(), ready(Some(4242))),
@@ -186,10 +173,7 @@ mod tests {
             (
                 "halted",
                 HALTED.as_bytes(),
-                Health::Halted {
-                    reason: Some("layout_newer".into()),
-                    message: HALT_MESSAGE.into(),
-                },
+                Health::Halted(HaltDetail::parse(Some(&halt["data"]["detail"]))),
             ),
             (
                 "migrating before the first step",
@@ -197,12 +181,9 @@ mod tests {
                 Health::Migrating { progress: None },
             ),
             (
-                "halted without a message",
+                "halted without a detail",
                 br#"{"success":true,"data":{"status":"halted"}}"#,
-                Health::Halted {
-                    reason: None,
-                    message: "the daemon halted without saying why".into(),
-                },
+                Health::Halted(HaltDetail::parse(None)),
             ),
         ]
     }
@@ -227,6 +208,33 @@ mod tests {
         for (name, body, expected) in served_cases().into_iter().chain(unnamed_cases()) {
             assert_eq!(parse_health(body), expected, "{name}");
         }
+    }
+
+    #[test]
+    fn a_halt_during_an_upgrade_names_its_step_and_backup() {
+        let Health::Halted(detail) = parse_health(STEP_FAILED.as_bytes()) else {
+            panic!("not halted")
+        };
+        assert_eq!(
+            detail.step().map(|s| (s.number(), s.name())),
+            Some((6, "chat-ledger"))
+        );
+        assert_eq!(
+            (detail.reason(), detail.backup()),
+            (Some("step_failed"), Some("/h/backups/1"))
+        );
+    }
+
+    #[test]
+    fn a_halt_before_any_step_names_neither_a_step_nor_a_backup() {
+        let Health::Halted(detail) = parse_health(HALTED.as_bytes()) else {
+            panic!("not halted")
+        };
+        assert_eq!(
+            (detail.reason(), detail.message()),
+            (Some("layout_newer"), HALT_MESSAGE)
+        );
+        assert_eq!((detail.step(), detail.backup()), (None, None));
     }
 
     fn ignore(_: Option<&MigrationProgress>) {}
@@ -259,8 +267,8 @@ mod tests {
     }
 
     fn halted_on_a_newer_layout(outcome: &Result<Option<u32>, Error>) -> bool {
-        matches!(outcome, Err(Error::Halted { reason, message })
-            if reason.as_deref() == Some("layout_newer") && message == HALT_MESSAGE)
+        matches!(outcome, Err(Error::Halted(detail))
+            if detail.reason() == Some("layout_newer") && detail.message() == HALT_MESSAGE)
     }
 
     async fn assert_gave_up(cases: [(&str, FakeDaemon, u32); 2]) {

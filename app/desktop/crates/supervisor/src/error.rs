@@ -3,6 +3,8 @@ use std::path::PathBuf;
 use rustix::io::Errno;
 use thiserror::Error;
 
+use crate::health::halt_detail::HaltDetail;
+
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum Error {
@@ -18,11 +20,8 @@ pub enum Error {
     Paths(String),
     #[error("`crowbar-api paths` did not answer in time")]
     PathsTimeout(#[source] tokio::time::error::Elapsed),
-    #[error("the daemon halted: {message}")]
-    Halted {
-        reason: Option<String>,
-        message: String,
-    },
+    #[error("the daemon halted: {}", .0.message())]
+    Halted(HaltDetail),
     #[error("daemon did not become healthy in {0} attempts")]
     GaveUp(u32),
     #[error("the daemon exited while starting ({0})")]
