@@ -194,22 +194,17 @@ mod tests {
             (
                 "pinned to the end clamps",
                 "a",
-                Some(3),
+                3,
                 ["b", "a", "c", "d", "e"],
             ),
-            (
-                "pinned to the front",
-                "b",
-                Some(0),
-                ["b", "a", "c", "d", "e"],
-            ),
+            ("pinned to the front", "b", 0, ["b", "a", "c", "d", "e"]),
             (
                 "loose to the front clamps",
                 "e",
-                Some(0),
+                0,
                 ["a", "b", "e", "c", "d"],
             ),
-            ("loose to the end", "c", None, ["a", "b", "d", "e", "c"]),
+            ("loose to the end", "c", 4, ["a", "b", "d", "e", "c"]),
         ];
         for (name, moved, index, expected) in cases {
             let mut stack = pinned_group(&["a", "b", "c", "d", "e"], 2);

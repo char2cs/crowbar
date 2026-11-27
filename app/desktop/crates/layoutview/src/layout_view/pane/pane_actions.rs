@@ -46,7 +46,7 @@ impl LayoutView {
         cx: &mut Context<'_, Self>,
     ) -> HandleAction {
         let (view, pane) = (cx.entity(), pane.clone());
-        Rc::new(move |_, cx| view.update(cx, |this, cx| this.close_group(&pane, cx)))
+        Rc::new(move |_, cx| view.update(cx, |_, cx| Self::close(&pane, cx)))
     }
 }
 
@@ -56,7 +56,7 @@ mod tests {
     use layout::Edge;
 
     use super::*;
-    use crate::test_support::{FakeSource, layout_of, open, open_with, pane_id, stacked_layout};
+    use crate::test_support::{layout_of, open, pane_id};
 
     #[gpui::test]
     fn the_enter_and_leave_actions_move_the_hover_to_their_pane_and_off_it(
@@ -94,20 +94,5 @@ mod tests {
             close(window, cx);
         });
         assert_eq!(commands.borrow().len(), 2, "one command per action");
-    }
-
-    #[gpui::test]
-    fn closing_a_group_from_its_handle_closes_every_tab_in_one_command(cx: &mut TestAppContext) {
-        let harness = open_with(cx, &stacked_layout(), FakeSource::starting_at_first_tab());
-        let (view, cx, commands) = (harness.view, harness.cx, harness.commands);
-        let close = view.update(cx, |_, cx| LayoutView::close_action(&pane_id("b"), cx));
-        cx.update(|window, cx| close(window, cx));
-        assert_eq!(
-            commands.borrow().as_slice(),
-            &[layout::Command::ClosePanes {
-                panes: vec![pane_id("b"), pane_id("c")]
-            }],
-            "both tabs of the group at once"
-        );
     }
 }

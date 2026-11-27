@@ -96,16 +96,17 @@ impl LayoutView {
         cx: &mut Context<'_, Self>,
     ) -> Option<PaneHandle> {
         let opacity = self.handles.opacity(pane, now, motion);
-        let crowded = self.tab.as_ref().is_some_and(|tab| tab.group_count() > 1);
-        if !crowded || opacity <= 0.0 {
+        let tab = self.tab.as_ref().filter(|tab| tab.group_count() > 1)?;
+        if opacity <= 0.0 {
             return None;
         }
+        let top = tab.group_of(pane)?.top()?;
         Some(PaneHandle {
-            pane: pane.clone(),
+            pane: top.clone(),
             source: std::rc::Rc::clone(&self.source),
             opacity,
-            on_detach: Self::detach_action(pane, cx),
-            on_close: Self::close_action(pane, cx),
+            on_detach: Self::detach_action(top, cx),
+            on_close: Self::close_action(top, cx),
             on_hover: [
                 Self::leave_action((HoverSource::Handle, pane), cx),
                 Self::enter_action((HoverSource::Handle, pane), cx),

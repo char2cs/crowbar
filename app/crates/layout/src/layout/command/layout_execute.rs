@@ -69,8 +69,8 @@ impl Layout {
                 onto,
                 index,
             } => group_commands::open(self, instance, (&onto, index)).map(none_removed),
-            Command::MoveToGroup { pane, onto, index } => {
-                group_commands::join(self, &pane, (&onto, index)).map(none_removed)
+            Command::ReorderPane { pane, index } => {
+                group_commands::reorder(self, &pane, index).map(none_removed)
             },
             Command::ClosePane { pane } => pane_commands::close(self, &pane),
             Command::ClosePanes { panes } => close_panes::close_many(self, &panes),

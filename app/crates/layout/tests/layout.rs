@@ -37,7 +37,7 @@ enum Step {
         onto: u8,
         index: Option<u8>,
     },
-    JoinGroup(u8, u8, Option<u8>),
+    Reorder(u8, u8),
     Close(u8),
     Focus(u8),
     MovePane(u8, u8, Edge),
@@ -76,8 +76,7 @@ fn step() -> impl Strategy<Value = Step> {
             .prop_map(|(tab, pane, chat, placement)| Step::Open { tab, pane, chat, placement }),
         5 => (pane.clone(), proptest::option::of(0..CHATS), 0..PANES, proptest::option::of(0..4_u8))
             .prop_map(|(pane, chat, onto, index)| Step::OpenInGroup { pane, chat, onto, index }),
-        4 => (pane.clone(), 0..PANES, proptest::option::of(0..4_u8))
-            .prop_map(|(p, onto, index)| Step::JoinGroup(p, onto, index)),
+        4 => (pane.clone(), 0..4_u8).prop_map(|(p, index)| Step::Reorder(p, index)),
         3 => pane.clone().prop_map(Step::Close),
         1 => pane.clone().prop_map(Step::Focus),
         2 => (pane.clone(), 0..PANES, edge()).prop_map(|(p, t, e)| Step::MovePane(p, t, e)),
@@ -196,10 +195,9 @@ fn group_command(step: &Step) -> Fixture<Option<Command>> {
             onto: pane_id(onto)?,
             index: index.map(usize::from),
         },
-        Step::JoinGroup(p, onto, index) => Command::MoveToGroup {
+        Step::Reorder(p, index) => Command::ReorderPane {
             pane: pane_id(p)?,
-            onto: pane_id(onto)?,
-            index: index.map(usize::from),
+            index: usize::from(index),
         },
         _ => return Ok(None),
     };
@@ -362,10 +360,7 @@ fn check_focus(
         pane_id(pane).is_ok_and(|id| after.showing("").is_some_and(|t| t.focused() == Some(&id)))
     };
     match step {
-        Step::Focus(p)
-        | Step::Detach(p, _)
-        | Step::MoveToTab(p, _, _)
-        | Step::JoinGroup(p, _, _) => {
+        Step::Focus(p) | Step::Detach(p, _) | Step::MoveToTab(p, _, _) | Step::Reorder(p, _) => {
             assert!(shown(*p), "{step:?}: the pane is shown and focused");
         },
         Step::ShowIdeMenu(p) => assert!(
@@ -782,5 +777,60 @@ fn a_chat_closed_while_its_menu_shows_leaves_its_last_ide_tab_shown() -> Fixture
     let group = tab.group_of(&pane_id(2)?).ok_or("the group of p2")?;
     assert_eq!(group.active_tab(), Some(&pane_id(3)?), "never nothing");
     layout.validate()?;
+    Ok(())
+}
+
+fn two_chats_with_ide_tabs() -> Fixture<Layout> {
+    let mut layout = chat_with_an_ide_tab()?;
+    let second = Step::Open {
+        tab: 0,
+        pane: 4,
+        chat: Some(2),
+        placement: None,
+    };
+    layout.apply(command(&open_step(3))?)?;
+    layout.apply(command(&second)?)?;
+    layout.apply(command(&open_step(5))?)?;
+    Ok(layout)
+}
+
+fn ide_tabs(
+    layout: &Layout,
+    member: u8,
+) -> Fixture<Vec<PaneId>> {
+    let id = pane_id(member)?;
+    let tab = layout.tab(tab_id(0)).ok_or("tab 0")?;
+    Ok(tab.group_of(&id).ok_or("a group")?.tabs().to_vec())
+}
+
+fn reorder(
+    pane: u8,
+    index: usize,
+) -> Fixture<Command> {
+    Ok(Command::ReorderPane {
+        pane: pane_id(pane)?,
+        index,
+    })
+}
+
+#[test]
+fn reordering_moves_a_tab_within_its_own_group_only() -> Fixture<()> {
+    let mut layout = two_chats_with_ide_tabs()?;
+    layout.apply(reorder(3, 0)?)?;
+    assert_eq!(ide_tabs(&layout, 1)?, [pane_id(3)?, pane_id(2)?]);
+    assert_eq!(ide_tabs(&layout, 4)?, [pane_id(5)?], "the other group");
+    let focused = layout.tab(tab_id(0)).and_then(Tab::focused);
+    assert_eq!(focused, Some(&pane_id(3)?), "the moved tab is shown");
+    layout.validate()?;
+    let refused = [
+        (reorder(1, 0)?, Error::ChatIsNotATab(pane_id(1)?)),
+        (reorder(5, 1)?, Error::IndexOutOfRange { index: 1, len: 0 }),
+        (reorder(7, 0)?, Error::PaneNotFound(pane_id(7)?)),
+    ];
+    for (command, error) in refused {
+        let before = layout.clone();
+        assert_eq!(layout.apply(command), Err(error));
+        assert_eq!(layout, before, "unchanged");
+    }
     Ok(())
 }

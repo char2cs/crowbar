@@ -94,10 +94,10 @@ impl PaneGroup {
     pub(crate) fn reorder(
         &mut self,
         pane: &PaneId,
-        index: Option<usize>,
+        index: usize,
     ) -> Result<()> {
         let others = self.tabs.len().saturating_sub(1);
-        let at = Self::check_index(index, others)?;
+        let at = Self::check_index(Some(index), others)?;
         let at = at.clamp(*self.reach(pane).start(), *self.reach(pane).end());
         self.tabs.retain(|member| member != pane);
         self.tabs.insert(at, pane.clone());
@@ -237,10 +237,10 @@ mod tests {
     #[test]
     fn reordering_counts_positions_among_the_other_members() {
         let cases = [
-            ("to the front", "c", Some(0), ["c", "a", "b"]),
-            ("to the end", "a", None, ["b", "c", "a"]),
-            ("between", "a", Some(1), ["b", "a", "c"]),
-            ("stays", "b", Some(1), ["a", "b", "c"]),
+            ("to the front", "c", 0, ["c", "a", "b"]),
+            ("to the end", "a", 2, ["b", "c", "a"]),
+            ("between", "a", 1, ["b", "a", "c"]),
+            ("stays", "b", 1, ["a", "b", "c"]),
         ];
         for (name, moved, index, expected) in cases {
             let mut stack = group(&["a", "b", "c"], "a");
@@ -250,7 +250,7 @@ mod tests {
         }
         let mut stack = group(&["a", "b", "c"], "a");
         assert_eq!(
-            stack.reorder(&id("a"), Some(3)),
+            stack.reorder(&id("a"), 3),
             Err(Error::IndexOutOfRange { index: 3, len: 2 }),
             "past the others"
         );

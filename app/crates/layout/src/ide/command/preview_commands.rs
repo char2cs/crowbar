@@ -52,6 +52,7 @@ mod tests {
     use crate::layout::Layout;
     use crate::layout::command::Command;
     use crate::layout::layout_history::LayoutHistory;
+    use crate::tab_id::TabId;
     use crate::test_support::layout_fixtures::{add, chat, instance, layout, open, stacked};
     use crate::test_support::tab_fixtures::id;
 
@@ -120,10 +121,10 @@ mod tests {
             stacked(&["a", "b", "c"]),
             vec![preview("b"), add(2), open(2, instance("x"))],
         );
-        let moved = Command::MoveToGroup {
+        let moved = Command::MovePaneToTab {
             pane: id("b"),
-            onto: id("x"),
-            index: None,
+            to: TabId(2),
+            placement: None,
         };
         let moved = applied(elsewhere, vec![moved]);
         assert_eq!(preview_in(&moved, "a"), None, "left behind");

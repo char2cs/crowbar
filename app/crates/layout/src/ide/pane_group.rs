@@ -1,5 +1,6 @@
 pub(crate) mod close_scope;
 mod group_edit;
+mod members;
 mod pins;
 pub(crate) mod strip_step;
 
@@ -87,26 +88,6 @@ impl PaneGroup {
             .as_ref()
             .filter(|_| self.chat_selected || self.active.is_none());
         chat.or(self.active.as_ref())
-    }
-
-    #[must_use]
-    pub fn contains(
-        &self,
-        pane: &PaneId,
-    ) -> bool {
-        self.chat.as_ref() == Some(pane) || self.tabs.contains(pane)
-    }
-
-    pub(crate) fn members(&self) -> Vec<PaneId> {
-        self.chat.iter().chain(&self.tabs).cloned().collect()
-    }
-
-    pub(crate) fn len(&self) -> usize {
-        self.tabs.len()
-    }
-
-    pub(crate) fn is_empty(&self) -> bool {
-        self.chat.is_none() && self.tabs.is_empty()
     }
 }
 

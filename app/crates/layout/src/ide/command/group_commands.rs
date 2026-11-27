@@ -1,8 +1,8 @@
 use protocol::PaneId;
 
 use crate::error::{Error, Result};
-use crate::ide::command::pin_commands;
 use crate::layout::Layout;
+use crate::layout::command::pane_commands;
 use crate::layout::tab::pane_instance::PaneInstance;
 
 type Seat<'a> = (&'a PaneId, Option<usize>);
@@ -21,7 +21,7 @@ pub(crate) fn open(
     let home = layout.index_of_pane(onto.0)?;
     if let Some(open_already) = layout.find_pane(&instance.type_id, &instance.params) {
         let existing = open_already.pane_id.clone();
-        return join(layout, &existing, onto);
+        return pane_commands::focus(layout, &existing);
     }
     let tab = layout
         .tabs
@@ -32,62 +32,18 @@ pub(crate) fn open(
     Ok(())
 }
 
-pub(crate) fn join(
+pub(crate) fn reorder(
     layout: &mut Layout,
     pane: &PaneId,
-    onto: Seat<'_>,
+    index: usize,
 ) -> Result<()> {
-    if layout.tab_of(pane).is_some_and(|tab| tab.is_chat(pane)) {
-        return Err(Error::ChatIsNotATab(pane.clone()));
-    }
-    let pinned = layout
-        .tab_of(pane)
-        .and_then(|tab| tab.group_of(pane))
-        .is_some_and(|group| group.is_pinned(pane));
-    seat_in(layout, pane, onto)?;
-    if pinned {
-        pin_commands::pin(layout, pane)?;
-    }
-    Ok(())
-}
-
-fn seat_in(
-    layout: &mut Layout,
-    pane: &PaneId,
-    onto: Seat<'_>,
-) -> Result<()> {
-    let from = layout.index_of_pane(pane)?;
-    let destination = layout.index_of_pane(onto.0)?;
-    if from == destination {
-        let tab = layout
-            .tabs
-            .get_mut(from)
-            .ok_or_else(|| Error::PaneNotFound(pane.clone()))?;
-        tab.join_group(pane, onto)?;
-        layout.show_at(from);
-        return Ok(());
-    }
-    layout
+    let home = layout.index_of_pane(pane)?;
+    let tab = layout
         .tabs
-        .get(destination)
-        .ok_or_else(|| Error::PaneNotFound(onto.0.clone()))?
-        .check_open_in_group(pane, onto)?;
-    let source = layout
-        .tabs
-        .get_mut(from)
+        .get_mut(home)
         .ok_or_else(|| Error::PaneNotFound(pane.clone()))?;
-    let instance = source.take_pane(pane)?;
-    let emptied = source.is_empty();
-    let target = layout
-        .tabs
-        .get_mut(destination)
-        .ok_or_else(|| Error::PaneNotFound(onto.0.clone()))?;
-    target.open_in_group(instance, onto)?;
-    let shown = target.id();
-    if emptied {
-        layout.take_tab_at(from);
-    }
-    layout.show(shown);
+    tab.reorder(pane, index)?;
+    layout.show_at(home);
     Ok(())
 }
 
@@ -143,14 +99,13 @@ mod tests {
         }
     }
 
-    fn join_cmd(
+    fn reorder_cmd(
         moved: &str,
-        seat: (&str, Option<usize>),
+        index: usize,
     ) -> Command {
-        Command::MoveToGroup {
+        Command::ReorderPane {
             pane: id(moved),
-            onto: id(seat.0),
-            index: seat.1,
+            index,
         }
     }
 
@@ -225,9 +180,9 @@ mod tests {
         apply(&mut layout, beside);
         let before = layout.clone();
         assert_eq!(
-            layout.apply(join_cmd("q", ("a", None))),
+            layout.apply(reorder_cmd("q", 0)),
             Err(Error::ChatIsNotATab(id("q"))),
-            "moved onto a group"
+            "reordered as a tab"
         );
         assert_eq!(layout, before, "unchanged");
     }
@@ -242,14 +197,6 @@ mod tests {
             space: crate::SpaceId::default(),
         };
         apply(layout, command);
-    }
-
-    fn join_to(
-        layout: &mut Layout,
-        moved: &str,
-        seat: (&str, Option<usize>),
-    ) {
-        apply(layout, join_cmd(moved, seat));
     }
 
     fn focus(
@@ -400,77 +347,6 @@ mod tests {
         }
     }
 
-    struct Travelled {
-        name: &'static str,
-        moved: &'static str,
-        onto: &'static str,
-        tab: u64,
-        strip: &'static str,
-    }
-
-    const TRAVELLED: &[Travelled] = &[
-        Travelled {
-            name: "into another group of the same tab",
-            moved: "a",
-            onto: "e",
-            tab: 1,
-            strip: "a* e f",
-        },
-        Travelled {
-            name: "into a group of another tab",
-            moved: "a",
-            onto: "x",
-            tab: 2,
-            strip: "a* x y",
-        },
-    ];
-
-    #[derive(Debug, PartialEq)]
-    struct Seated {
-        strip: String,
-        pins: usize,
-        moved_is_pinned: bool,
-    }
-
-    fn travelled(case: &Travelled) -> Seated {
-        let mut layout = fixture();
-        apply(
-            &mut layout,
-            Command::PinPane {
-                pane: id(case.moved),
-            },
-        );
-        join_to(&mut layout, case.moved, (case.onto, None));
-        let strip = strips(&layout, case.tab)
-            .into_iter()
-            .find(|strip| strip.contains(case.moved))
-            .unwrap_or_default();
-        let moved = id(case.moved);
-        let group = layout.tab_of(&moved).and_then(|tab| tab.group_of(&moved));
-        let pinned = group.map(|group| (group.pinned_count(), group.is_pinned(&moved)));
-        let (pins, moved_is_pinned) = pinned.unwrap_or_default();
-        Seated {
-            strip,
-            pins,
-            moved_is_pinned,
-        }
-    }
-
-    fn still_pinned(case: &Travelled) -> Seated {
-        Seated {
-            strip: case.strip.to_owned(),
-            pins: 1,
-            moved_is_pinned: true,
-        }
-    }
-
-    #[test]
-    fn a_pinned_pane_stays_pinned_in_the_group_it_moves_to() {
-        for case in TRAVELLED {
-            assert_eq!(travelled(case), still_pinned(case), "{}", case.name);
-        }
-    }
-
     #[test]
     fn opening_into_a_group_of_another_tab_shows_that_tab() {
         let mut layout = fixture();
@@ -483,46 +359,47 @@ mod tests {
         name: &'static str,
         existing: &'static str,
         onto: &'static str,
-        index: Option<usize>,
+        tab: u64,
         strip: &'static str,
     }
 
     const REOPENED: &[Reopened] = &[
         Reopened {
-            name: "from the same strip",
+            name: "in the same strip",
             existing: "a",
             onto: "b",
-            index: Some(2),
-            strip: "b c a*",
+            tab: 1,
+            strip: "a* b c",
         },
         Reopened {
-            name: "from another group",
+            name: "in another group",
             existing: "d",
             onto: "a",
-            index: None,
-            strip: "a b c d*",
+            tab: 1,
+            strip: "d*",
         },
         Reopened {
-            name: "from another tab",
+            name: "in another tab",
             existing: "z",
             onto: "a",
-            index: Some(1),
-            strip: "a z* b c",
+            tab: 3,
+            strip: "z*",
         },
     ];
 
     #[test]
-    fn a_pane_that_is_open_somewhere_is_moved_not_opened_twice() {
+    fn a_pane_that_is_open_somewhere_is_focused_where_it_is() {
         for case in REOPENED {
             let mut layout = fixture();
             let mut copy = pane(case.existing);
             copy.pane_id = id("copy");
-            apply(&mut layout, open_cmd(copy, (case.onto, case.index)));
+            apply(&mut layout, open_cmd(copy, (case.onto, None)));
             assert_eq!(layout.pane_count(), 9, "{}: nothing new", case.name);
             assert!(layout.pane(&id("copy")).is_none(), "{}: dropped", case.name);
-            let all = strips(&layout, 1);
+            let all = strips(&layout, case.tab);
             let strip = all.iter().find(|strip| strip.contains(case.existing));
             assert_eq!(strip.map(String::as_str), Some(case.strip), "{}", case.name);
+            assert_eq!(shown_tab(&layout), Some(TabId(case.tab)), "{}", case.name);
             assert_eq!(focused(&layout), case.existing, "{}: focus", case.name);
         }
     }
@@ -716,143 +593,60 @@ mod tests {
     struct Moved {
         name: &'static str,
         pane: &'static str,
-        onto: &'static str,
-        index: Option<usize>,
+        index: usize,
         strips: &'static [&'static str],
     }
 
     const MOVED: &[Moved] = &[
         Moved {
-            name: "reorder to front",
+            name: "to the front",
             pane: "c",
-            onto: "a",
-            index: Some(0),
+            index: 0,
             strips: &["c* a b", "d*", "e f*"],
         },
         Moved {
-            name: "reorder to end",
+            name: "to the end",
             pane: "a",
-            onto: "c",
-            index: None,
+            index: 2,
             strips: &["b c a*", "d*", "e f*"],
         },
         Moved {
-            name: "reorder in the middle",
+            name: "in the middle",
             pane: "a",
-            onto: "b",
-            index: Some(1),
+            index: 1,
             strips: &["b a* c", "d*", "e f*"],
         },
         Moved {
             name: "same place",
             pane: "b",
-            onto: "a",
-            index: Some(1),
+            index: 1,
             strips: &["a b* c", "d*", "e f*"],
-        },
-        Moved {
-            name: "into another strip at the end",
-            pane: "b",
-            onto: "e",
-            index: None,
-            strips: &["a c*", "d*", "e f b*"],
-        },
-        Moved {
-            name: "into another strip at an index",
-            pane: "b",
-            onto: "f",
-            index: Some(0),
-            strips: &["a c*", "d*", "b* e f"],
-        },
-        Moved {
-            name: "a single joins a strip",
-            pane: "d",
-            onto: "a",
-            index: Some(1),
-            strips: &["a d* b c", "e f*"],
-        },
-        Moved {
-            name: "a strip member onto a single",
-            pane: "a",
-            onto: "d",
-            index: None,
-            strips: &["b c*", "d a*", "e f*"],
         },
     ];
 
     #[test]
-    fn a_pane_moves_between_strips_and_reorders_inside_one() {
+    fn a_pane_reorders_inside_its_strip() {
         for case in MOVED {
             let mut layout = fixture();
-            join_to(&mut layout, case.pane, (case.onto, case.index));
+            apply(&mut layout, reorder_cmd(case.pane, case.index));
             assert_eq!(strips(&layout, 1), case.strips, "{}", case.name);
             assert_eq!(focused(&layout), case.pane, "{}: focus", case.name);
         }
     }
 
     #[test]
-    fn moving_across_tabs_closes_an_emptied_source_and_shows_the_destination() {
-        let mut layout = fixture();
-        join_to(&mut layout, "z", ("a", Some(0)));
-        assert!(layout.tab(TabId(3)).is_none(), "emptied tab closed");
-        assert_eq!(strips(&layout, 1), ["z* a b c", "d*", "e f*"], "joined");
-        assert_eq!(shown_tab(&layout), Some(TabId(1)), "destination shown");
-    }
-
-    #[test]
-    fn moving_across_tabs_keeps_the_rest_of_the_source() {
-        let mut layout = fixture();
-        join_to(&mut layout, "x", ("z", None));
-        assert_eq!(strips(&layout, 2), ["y*"], "source keeps its rest");
-        assert_eq!(strips(&layout, 3), ["z x*"], "destination");
-        assert_eq!(shown_tab(&layout), Some(TabId(3)), "destination shown");
-        assert_eq!(focused(&layout), "x", "focus");
-    }
-
-    struct Impossible {
-        name: &'static str,
-        pane: &'static str,
-        onto: &'static str,
-        index: Option<usize>,
-        error: fn() -> Error,
-    }
-
-    const IMPOSSIBLE: &[Impossible] = &[
-        Impossible {
-            name: "unknown pane",
-            pane: "zz",
-            onto: "a",
-            index: None,
-            error: || Error::PaneNotFound(id("zz")),
-        },
-        Impossible {
-            name: "unknown group",
-            pane: "a",
-            onto: "zz",
-            index: None,
-            error: || Error::PaneNotFound(id("zz")),
-        },
-        Impossible {
-            name: "index past the others in the same strip",
-            pane: "a",
-            onto: "b",
-            index: Some(3),
-            error: || Error::IndexOutOfRange { index: 3, len: 2 },
-        },
-        Impossible {
-            name: "index past the end elsewhere",
-            pane: "a",
-            onto: "d",
-            index: Some(2),
-            error: || Error::IndexOutOfRange { index: 2, len: 1 },
-        },
-    ];
-
-    #[test]
-    fn moving_into_a_group_is_refused_without_changes() {
-        for case in IMPOSSIBLE {
-            let command = join_cmd(case.pane, (case.onto, case.index));
-            refuses(command, &(case.error)(), case.name);
+    fn reordering_is_refused_without_changes() {
+        let cases = [
+            ("unknown pane", "zz", 0, Error::PaneNotFound(id("zz"))),
+            (
+                "index past the others",
+                "a",
+                3,
+                Error::IndexOutOfRange { index: 3, len: 2 },
+            ),
+        ];
+        for (name, pane, index, error) in cases {
+            refuses(reorder_cmd(pane, index), &error, name);
         }
     }
 
@@ -1015,16 +809,7 @@ mod tests {
                 onto: id("a"),
                 index: Some(1),
             },
-            Command::MoveToGroup {
-                pane: id("b"),
-                onto: id("e"),
-                index: None,
-            },
-            Command::MoveToGroup {
-                pane: id("a"),
-                onto: id("c"),
-                index: None,
-            },
+            reorder_cmd("a", 2),
             Command::ClosePane { pane: id("b") },
             Command::MovePane {
                 pane: id("b"),
@@ -1051,12 +836,7 @@ mod tests {
     #[test]
     fn a_move_that_changes_nothing_is_no_undo_step() {
         let mut history = LayoutHistory::new(fixture());
-        let command = Command::MoveToGroup {
-            pane: id("c"),
-            onto: id("a"),
-            index: Some(2),
-        };
-        history.apply(command).unwrap();
+        history.apply(reorder_cmd("c", 2)).unwrap();
         assert!(!history.can_undo(), "nothing to undo");
     }
 

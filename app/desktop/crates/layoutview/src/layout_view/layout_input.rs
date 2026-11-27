@@ -115,23 +115,6 @@ impl LayoutView {
             title,
         }));
     }
-    pub(crate) fn close_group(
-        &mut self,
-        pane: &PaneId,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let members = self
-            .tab
-            .as_ref()
-            .and_then(|tab| tab.group_of(pane))
-            .map(|group| group.tabs().to_vec());
-        match members {
-            Some(panes) if panes.len() > 1 => {
-                cx.emit(LayoutEvent::Apply(Command::ClosePanes { panes }));
-            },
-            _ => Self::close(pane, cx),
-        }
-    }
 
     pub(crate) fn close(
         pane: &PaneId,
@@ -168,8 +151,69 @@ mod tests {
 
     use crate::layout_event::LayoutEvent;
 
+    use crate::layout_view::LayoutView;
     use crate::layout_view::hover_source::HoverSource;
-    use crate::test_support::{layout_of, open, pane_id};
+    use crate::layout_view::pane::pane_handle::PaneHandle;
+    use crate::test_support::{Harness, layout_of, open, open_tab, pane_id};
+
+    fn chat_showing_its_second_ide_tab() -> layout::Layout {
+        let mut layout = layout_of("a", &[("b", "a", Edge::Right)]);
+        let focus = Command::FocusPane { pane: pane_id("a") };
+        layout.apply(focus).expect("a is focused");
+        open_tab(&mut layout, "t1");
+        open_tab(&mut layout, "t2");
+        layout
+    }
+
+    fn handle_over(
+        harness: &mut Harness<'_>,
+        shown: &str,
+    ) -> PaneHandle {
+        let (view, shown) = (harness.view.clone(), pane_id(shown));
+        view.update(harness.cx, |view: &mut LayoutView, cx| {
+            view.pointer_entered((HoverSource::Cell, &shown), cx);
+        });
+        harness
+            .clock
+            .set(harness.clock.get() + std::time::Duration::from_secs(1));
+        view.update(harness.cx, |view, cx| {
+            let at = (view.clock.now(), ui::Motion::of(cx));
+            view.handle_for(&shown, at, cx).expect("a handle")
+        })
+    }
+
+    #[gpui::test]
+    fn the_handle_closes_the_chat_not_just_its_ide_tabs(cx: &mut TestAppContext) {
+        let mut harness = open(cx, &chat_showing_its_second_ide_tab());
+        let handle = handle_over(&mut harness, "t2");
+        harness
+            .cx
+            .update(|window, cx| (handle.on_close)(window, cx));
+        assert_eq!(
+            harness.commands.borrow().as_slice(),
+            &[Command::ClosePane { pane: pane_id("a") }],
+            "the chat, which takes its IDE with it"
+        );
+    }
+
+    #[gpui::test]
+    fn the_handle_detaches_the_chat_while_an_ide_tab_is_shown(cx: &mut TestAppContext) {
+        let mut harness = open(cx, &chat_showing_its_second_ide_tab());
+        let handle = handle_over(&mut harness, "t2");
+        harness
+            .cx
+            .update(|window, cx| (handle.on_detach)(window, cx));
+        assert_eq!(handle.pane, pane_id("a"), "the chat is what drags");
+        assert_eq!(
+            harness.commands.borrow().as_slice(),
+            &[Command::DetachPane {
+                pane: pane_id("a"),
+                new_tab: layout::TabId(100),
+                title: "Detached".into()
+            }],
+            "the chat detaches"
+        );
+    }
 
     #[gpui::test]
     fn hovering_a_pane_of_a_split_marks_it_hovered_until_the_pointer_leaves(

@@ -87,7 +87,7 @@ impl DropHover {
                 onto: tab.id(),
                 placement: target.placement(),
             }),
-            _ => target.command(subject, tab).map(LayoutEvent::Apply),
+            DragSubject::Pane(_) => target.command(subject, tab).map(LayoutEvent::Apply),
         }
     }
 
@@ -97,7 +97,7 @@ impl DropHover {
         cx: &App,
     ) {
         self.subject = Some(hit.subject.clone());
-        let target = DropTarget::resolve(hit.subject, hit.point, hit.slots, hit.joinable);
+        let target = DropTarget::resolve(hit.subject, hit.point, hit.slots);
         let rect = target
             .as_ref()
             .and_then(|target| preview_rect(target, hit.slots));
@@ -139,7 +139,7 @@ mod tests {
     use layout::{DragSubject, Edge, PaneSlot, Rect};
 
     use super::*;
-    use crate::test_support::{chat, layout_of, pane_id};
+    use crate::test_support::{layout_of, pane_id};
 
     const CONTENT: Rect = Rect {
         x: 0.0,
@@ -157,7 +157,6 @@ mod tests {
             subject,
             point,
             slots,
-            joinable: &[],
             now: Instant::now(),
         }
     }
@@ -166,7 +165,7 @@ mod tests {
     fn dragging_over_a_pane_resolves_the_target_and_a_preview(cx: &mut TestAppContext) {
         let layout = layout_of("a", &[("b", "a", Edge::Right)]);
         let slots = layout.showing("").expect("tab").layout(CONTENT);
-        let subject = DragSubject::Open(chat("c"));
+        let subject = DragSubject::Chat("t1".into());
         let mut hover = DropHover::default();
         let hit = hit_at(&subject, (410.0, 200.0), &slots);
         cx.update(|cx| hover.over(hit, cx));
@@ -186,7 +185,7 @@ mod tests {
     fn leaving_every_pane_drops_the_target_but_the_drag_goes_on(cx: &mut TestAppContext) {
         let layout = layout_of("a", &[("b", "a", Edge::Right)]);
         let slots = layout.showing("").expect("tab").layout(CONTENT);
-        let subject = DragSubject::Open(chat("c"));
+        let subject = DragSubject::Chat("t1".into());
         let mut hover = DropHover::default();
         let on = hit_at(&subject, (410.0, 200.0), &slots);
         let off = hit_at(&subject, (403.0, 200.0), &slots);
@@ -256,7 +255,7 @@ mod tests {
     fn clear_ends_the_drag(cx: &mut TestAppContext) {
         let layout = layout_of("a", &[]);
         let slots = layout.showing("").expect("tab").layout(CONTENT);
-        let subject = DragSubject::Open(chat("c"));
+        let subject = DragSubject::Chat("t1".into());
         let mut hover = DropHover::default();
         let hit = hit_at(&subject, (10.0, 200.0), &slots);
         cx.update(|cx| hover.over(hit, cx));

@@ -87,10 +87,9 @@ fn reordering(
     pane: &PaneId,
     index: usize,
 ) -> Command {
-    Command::MoveToGroup {
+    Command::ReorderPane {
         pane: pane.clone(),
-        onto: pane.clone(),
-        index: Some(index),
+        index,
     }
 }
 

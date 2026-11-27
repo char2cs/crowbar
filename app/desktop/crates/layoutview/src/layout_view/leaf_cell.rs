@@ -53,7 +53,7 @@ impl LayoutView {
             on_press: Self::press_action(&pane, cx),
             grounds: grounds([shown.tab_bar, shown.editor], &frame),
             content: self.parts((group, &shown, local), window, cx),
-            group: group.chat().or_else(|| group.tabs().first())?.clone(),
+            group: group.top()?.clone(),
             slot: rect,
             frame,
         };

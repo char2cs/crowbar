@@ -43,10 +43,9 @@ pub enum Command {
         onto: PaneId,
         index: Option<usize>,
     },
-    MoveToGroup {
+    ReorderPane {
         pane: PaneId,
-        onto: PaneId,
-        index: Option<usize>,
+        index: usize,
     },
     ClosePane {
         pane: PaneId,
@@ -222,10 +221,9 @@ mod tests {
                 onto: other.clone(),
                 index: None,
             },
-            Command::MoveToGroup {
+            Command::ReorderPane {
                 pane: pane.clone(),
-                onto: other.clone(),
-                index: None,
+                index: 0,
             },
             Command::SetEditorView {
                 pane: pane.clone(),

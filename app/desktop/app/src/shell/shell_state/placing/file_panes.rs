@@ -163,7 +163,7 @@ mod tests {
                 vec![r#"{"path":"src/new.ts"}"#, r#"{"path":"src/b.ts"}"#],
             ),
             (
-                "an open file moves into its place",
+                "an open file takes over from it",
                 "src/b.ts",
                 vec![r#"{"path":"src/b.ts"}"#],
             ),

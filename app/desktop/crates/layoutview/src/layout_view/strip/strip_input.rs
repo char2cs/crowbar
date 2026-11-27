@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use gpui::Context;
-use layout::{DragSubject, PaneGroup};
+use layout::PaneGroup;
 use protocol::PaneId;
 
 use crate::layout_event::LayoutEvent;
@@ -26,7 +26,7 @@ impl LayoutView {
             .map(|pane| self.strip_tab(group, pane, cx))
             .collect();
         Some(PaneStrip {
-            key: group.chat().or_else(|| group.tabs().first())?.clone(),
+            key: group.top()?.clone(),
             toggle: Self::toggle_of(group, anchor, cx),
             chat_tab: None,
             tabs,
@@ -109,21 +109,6 @@ impl LayoutView {
         cx.emit(LayoutEvent::StripFocus { pane: pane.clone() });
     }
 
-    pub(crate) fn joins_strip(
-        &self,
-        subject: &DragSubject,
-        target: &PaneId,
-    ) -> bool {
-        let (DragSubject::Pane(dragged), Some(tab)) = (subject, &self.tab) else {
-            return false;
-        };
-        let own_group = tab
-            .group_of(dragged)
-            .is_some_and(|group| group.contains(target));
-        let stacks = |pane: &PaneId| tab.pane(pane).is_some_and(|found| !found.type_id.is_chat());
-        !own_group && stacks(dragged) && stacks(target)
-    }
-
     pub(crate) fn look_of(
         &self,
         pane: &PaneId,
@@ -170,7 +155,7 @@ fn look_in(
 #[cfg(test)]
 mod tests {
     use gpui::{Modifiers, MouseButton, TestAppContext, point, px};
-    use layout::{Command, DragSubject, Layout};
+    use layout::{Command, Layout};
 
     use super::*;
     use crate::test_support::{FakeSource, editor, open_with, pane_id, stacked_layout, strip_of};
@@ -184,14 +169,6 @@ mod tests {
         };
         layout.apply(open).expect("d by the chat");
         layout
-    }
-
-    fn joins(
-        view: &LayoutView,
-        dragged: &str,
-        target: &str,
-    ) -> bool {
-        view.joins_strip(&DragSubject::Pane(pane_id(dragged)), &pane_id(target))
     }
 
     #[gpui::test]
@@ -236,10 +213,9 @@ mod tests {
         });
         let expected = [
             Command::ClosePane { pane: pane_id("b") },
-            Command::MoveToGroup {
+            Command::ReorderPane {
                 pane: pane_id("c"),
-                onto: pane_id("c"),
-                index: Some(0),
+                index: 0,
             },
         ];
         assert_eq!(commands.borrow().as_slice(), &expected, "close, reorder");
@@ -262,22 +238,6 @@ mod tests {
         cx.simulate_mouse_move(tab + point(px(25.0), px(10.0)), MouseButton::Left, none);
         let dragging = view.read_with(cx, |view, _| view.drop.is_dragging());
         assert!(!dragging, "an editor tab only moves along its own bar");
-    }
-
-    #[gpui::test]
-    fn an_editor_tab_joins_another_group_and_a_chat_never_does(cx: &mut TestAppContext) {
-        let source = FakeSource::starting_at_first_tab();
-        let harness = open_with(cx, &with_tab_by_the_chat(), source);
-        let (view, cx) = (harness.view, harness.cx);
-        let joins = view.update(cx, |view, _| {
-            [("b", "c"), ("d", "c"), ("a", "c"), ("c", "b")]
-                .map(|(dragged, target)| joins(view, dragged, target))
-        });
-        assert_eq!(
-            joins,
-            [false, true, false, false],
-            "b and c share a group; d joins it; chat a never does"
-        );
     }
 
     #[gpui::test]
@@ -328,10 +288,9 @@ mod tests {
         let past_c = tab + point(px(400.0), px(0.0));
         cx.simulate_mouse_move(past_c, MouseButton::Left, none);
         cx.simulate_mouse_up(past_c, MouseButton::Left, none);
-        let landed = Command::MoveToGroup {
+        let landed = Command::ReorderPane {
             pane: pane_id("b"),
-            onto: pane_id("b"),
-            index: Some(1),
+            index: 1,
         };
         assert!(
             commands.borrow().contains(&landed),
