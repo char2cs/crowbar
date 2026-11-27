@@ -15,6 +15,20 @@ impl Layout {
         &mut self,
         command: Command,
     ) -> Result<Vec<PaneInstance>> {
+        if !command.is_structural() {
+            return self.dispatch(command);
+        }
+        let mut next = self.clone();
+        let removed = next.dispatch(command)?;
+        next.check_standing()?;
+        *self = next;
+        Ok(removed)
+    }
+
+    fn dispatch(
+        &mut self,
+        command: Command,
+    ) -> Result<Vec<PaneInstance>> {
         match command {
             Command::AddTab { id, title, space } => {
                 tab_commands::add(self, id, title, space).map(none_removed)

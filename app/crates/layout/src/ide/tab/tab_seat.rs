@@ -49,7 +49,7 @@ impl Tab {
         pane: &PaneId,
         index: usize,
     ) -> Result<()> {
-        if self.is_chat(pane) {
+        if self.is_top_level(pane) {
             return Err(Error::ChatIsNotATab(pane.clone()));
         }
         let group = self

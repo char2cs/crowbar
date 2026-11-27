@@ -13,6 +13,7 @@ pub use error::{Error, Result};
 pub use ide::pane_group::close_scope::CloseScope;
 pub use ide::pane_group::strip_step::StripStep;
 pub use ide::pane_group::{DEFAULT_CHAT_SHARE, PaneGroup};
+pub use ide::pane_standing::PaneStanding;
 pub use ide::presentation::editor_view::EditorView;
 pub use ide::presentation::sidebar_side::SidebarSide;
 pub use ide::presentation::view_mode::ViewMode;

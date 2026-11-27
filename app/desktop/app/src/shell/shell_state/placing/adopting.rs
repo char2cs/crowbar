@@ -77,7 +77,7 @@ mod tests {
     fn v3() -> String {
         let tabs = [
             stored_tab((1, "a"), ("core.chat", json!({"threadId": "c2"}))),
-            stored_tab((2, "b"), ("core.browser", json!({"browserId": "b1"}))),
+            stored_tab((2, "b"), ("core.settings", json!({}))),
             stored_tab((3, "c"), ("core.chat", json!({"threadId": "unknown"}))),
         ];
         json!({"version": 3, "active": 1, "tabs": tabs}).to_string()

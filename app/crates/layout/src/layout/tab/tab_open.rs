@@ -2,6 +2,7 @@ use protocol::PaneId;
 
 use crate::error::{Error, Result};
 use crate::ide::pane_group::PaneGroup;
+use crate::ide::pane_standing::PaneStanding;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::tab::{MAX_PANES_PER_TAB, Tab};
 use crate::tree::edge::Edge;
@@ -37,7 +38,8 @@ impl Tab {
     ) -> Result<()> {
         let id = instance.pane_id.clone();
         self.check_open(&id, placement.as_ref())?;
-        let joins = placement.is_none() && self.tree.is_some() && !instance.type_id.is_chat();
+        let ide = PaneStanding::of(&instance.type_id) == PaneStanding::Ide;
+        let joins = placement.is_none() && self.tree.is_some() && ide;
         if joins {
             let focused = self.target_of(None)?;
             return self.open_in_group(instance, (&focused, None));
@@ -172,15 +174,6 @@ mod tests {
     }
 
     #[test]
-    fn an_editor_pane_placed_at_an_edge_opens_a_group_of_its_own() {
-        let mut tab = tab_with(&["a"]);
-        tab.open(editor("t1"), Some(at("a", Edge::Right))).unwrap();
-        assert_eq!(tab.group_count(), 2, "a new place");
-        assert_eq!(group_of(&tab, "t1").chat(), None, "without a chat");
-        tab.validate().unwrap();
-    }
-
-    #[test]
     fn closing_the_last_editor_tab_closes_the_editor_and_focuses_the_chat() {
         let mut tab = tab_with(&["a"]);
         tab.open(editor("t1"), None).unwrap();
@@ -191,17 +184,6 @@ mod tests {
             "editor closed"
         );
         assert_eq!(tab.focused(), Some(&id("a")), "the chat");
-        tab.validate().unwrap();
-    }
-
-    #[test]
-    fn closing_the_chat_leaves_its_editor_tabs_in_place() {
-        let mut tab = tab_with(&["a"]);
-        tab.open(editor("t1"), None).unwrap();
-        tab.take_pane(&id("a")).unwrap();
-        assert_eq!(group_of(&tab, "t1").chat(), None, "chatless");
-        assert_eq!(tab.group_count(), 1, "same place");
-        assert_eq!(tab.focused(), Some(&id("t1")), "focus on the tab");
         tab.validate().unwrap();
     }
 

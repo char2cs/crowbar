@@ -22,7 +22,7 @@ mod tests {
     use crate::layout::tab::Tab;
     use crate::space_id::SpaceId;
     use crate::tab_id::TabId;
-    use crate::test_support::layout_fixtures::{instance, open};
+    use crate::test_support::layout_fixtures::{chat, open};
 
     fn add(
         id: u64,
@@ -51,9 +51,9 @@ mod tests {
         let mut history = LayoutHistory::default();
         for step in [
             add(1, ""),
-            open(1, instance("a")),
+            open(1, chat("a", "c-a")),
             add(2, "p1"),
-            open(2, instance("b")),
+            open(2, chat("b", "c-b")),
         ] {
             history.apply(step).unwrap();
         }

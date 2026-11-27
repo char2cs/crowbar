@@ -149,7 +149,7 @@ mod tests {
             });
         let command = Command::OpenPane {
             tab: TabId(tab),
-            instance: pane(new),
+            instance: chat(new),
             placement,
         };
         apply(layout, command);
@@ -224,22 +224,39 @@ mod tests {
         assert_eq!(layout, before, "{name}: unchanged");
     }
 
+    type Seeded = (u64, &'static str, &'static [&'static str]);
+
+    const GROUPS: [Seeded; 5] = [
+        (1, "A", &["a", "b", "c"]),
+        (1, "D", &["d"]),
+        (1, "E", &["e", "f"]),
+        (2, "X", &["x", "y"]),
+        (3, "Z", &["z"]),
+    ];
+
     fn fixture() -> Layout {
         let mut layout = Layout::default();
-        add_tab(&mut layout, 1);
-        split(&mut layout, 1, "a");
-        stack(&mut layout, "b", "a");
-        stack(&mut layout, "c", "a");
-        split(&mut layout, 1, "d");
-        split(&mut layout, 1, "e");
-        stack(&mut layout, "f", "e");
-        add_tab(&mut layout, 2);
-        split(&mut layout, 2, "x");
-        stack(&mut layout, "y", "x");
-        add_tab(&mut layout, 3);
-        split(&mut layout, 3, "z");
+        for tab in 1..=3 {
+            add_tab(&mut layout, tab);
+        }
+        for group in GROUPS {
+            seed(&mut layout, group);
+        }
         focus(&mut layout, "c");
         layout
+            .apply(Command::ActivateTab { tab: TabId(1) })
+            .unwrap();
+        layout
+    }
+
+    fn seed(
+        layout: &mut Layout,
+        (tab, chat, tabs): Seeded,
+    ) {
+        split(layout, tab, chat);
+        for new in tabs {
+            stack(layout, new, chat);
+        }
     }
 
     fn marked(
@@ -286,12 +303,12 @@ mod tests {
     fn groups_are_counted_and_found_by_any_member() {
         let layout = fixture();
         let tab = layout.tab(TabId(1)).unwrap();
-        assert_eq!((tab.group_count(), tab.len()), (3, 6), "places and panes");
+        assert_eq!((tab.group_count(), tab.len()), (3, 9), "places and panes");
         let stacked = tab.group_of(&id("b")).unwrap();
         assert_eq!(stacked.tabs(), [id("a"), id("b"), id("c")], "strip order");
         assert_eq!(stacked.active_tab(), Some(&id("c")), "shown");
         assert!(tab.group_of(&id("x")).is_none(), "another tab's pane");
-        assert_eq!(tab.pane_ids().len(), 6, "hidden panes are listed too");
+        assert_eq!(tab.pane_ids().len(), 9, "hidden panes are listed too");
         assert_eq!(tab.layout(SCREEN).len(), 3, "one slot per group");
     }
 
@@ -394,7 +411,7 @@ mod tests {
             let mut copy = pane(case.existing);
             copy.pane_id = id("copy");
             apply(&mut layout, open_cmd(copy, (case.onto, None)));
-            assert_eq!(layout.pane_count(), 9, "{}: nothing new", case.name);
+            assert_eq!(layout.pane_count(), 14, "{}: nothing new", case.name);
             assert!(layout.pane(&id("copy")).is_none(), "{}: dropped", case.name);
             let all = strips(&layout, case.tab);
             let strip = all.iter().find(|strip| strip.contains(case.existing));
@@ -524,9 +541,9 @@ mod tests {
             focus: "a",
         },
         Closing {
-            name: "only member of a group",
+            name: "the chat of a group",
             shown: "d",
-            closed: "d",
+            closed: "D",
             strip: "e f*",
             focus: "f",
         },
@@ -564,10 +581,10 @@ mod tests {
     }
 
     #[test]
-    fn closing_the_only_pane_of_a_group_gives_its_space_to_the_neighbour() {
+    fn closing_the_chat_of_a_group_gives_its_space_to_the_neighbour() {
         let mut layout = fixture();
         focus(&mut layout, "d");
-        close(&mut layout, "d");
+        close(&mut layout, "D");
         assert_eq!(strips(&layout, 1), ["a b c*", "e f*"], "strips");
     }
 
@@ -575,7 +592,7 @@ mod tests {
     fn closing_the_last_pane_of_a_tab_closes_the_tab_and_shows_the_next() {
         let mut layout = fixture();
         focus(&mut layout, "z");
-        close(&mut layout, "z");
+        close(&mut layout, "Z");
         assert!(layout.tab(TabId(3)).is_none(), "tab gone");
         assert_eq!(shown_tab(&layout), Some(TabId(2)), "next tab");
     }
@@ -650,79 +667,13 @@ mod tests {
         }
     }
 
-    struct Dropped {
-        name: &'static str,
-        pane: &'static str,
-        target: &'static str,
-        edge: Edge,
-        strips: &'static [&'static str],
-    }
-
-    const DROPPED: &[Dropped] = &[
-        Dropped {
-            name: "beside its own strip",
-            pane: "b",
-            target: "a",
-            edge: Edge::Right,
-            strips: &["a c*", "b*", "d*", "e f*"],
-        },
-        Dropped {
-            name: "left of its own strip",
-            pane: "b",
-            target: "c",
-            edge: Edge::Left,
-            strips: &["b*", "a c*", "d*", "e f*"],
-        },
-        Dropped {
-            name: "a single moves",
-            pane: "d",
-            target: "a",
-            edge: Edge::Left,
-            strips: &["d*", "a b c*", "e f*"],
-        },
-        Dropped {
-            name: "onto another strip",
-            pane: "b",
-            target: "e",
-            edge: Edge::Right,
-            strips: &["a c*", "d*", "e f*", "b*"],
-        },
-        Dropped {
-            name: "a strip member beside a single",
-            pane: "f",
-            target: "d",
-            edge: Edge::Left,
-            strips: &["a b c*", "f*", "d*", "e*"],
-        },
-    ];
-
-    fn dropped_command(case: &Dropped) -> Command {
-        Command::MovePane {
-            pane: id(case.pane),
-            placement: at(case.target, case.edge),
-        }
-    }
-
     #[test]
-    fn dropping_a_tab_on_an_edge_takes_it_out_of_its_strip() {
-        for case in DROPPED {
-            let mut layout = fixture();
-            apply(&mut layout, dropped_command(case));
-            assert_eq!(strips(&layout, 1), case.strips, "{}", case.name);
-        }
-    }
-
-    #[test]
-    fn a_pane_alone_in_its_group_cannot_be_dropped_on_its_own_edge() {
-        let placement = Placement {
-            target: id("d"),
-            edge: Edge::Left,
-        };
+    fn a_chat_cannot_be_dropped_on_its_own_edge() {
         let command = Command::MovePane {
-            pane: id("d"),
-            placement,
+            pane: id("D"),
+            placement: at("D", Edge::Left),
         };
-        refuses(command, &Error::SamePane(id("d")), "own edge");
+        refuses(command, &Error::SamePane(id("D")), "own edge");
     }
 
     #[test]
@@ -799,8 +750,8 @@ mod tests {
     }
 
     fn undoable() -> Vec<Command> {
-        let beside_d = Placement {
-            target: id("d"),
+        let below_a = Placement {
+            target: id("A"),
             edge: Edge::Bottom,
         };
         vec![
@@ -812,8 +763,8 @@ mod tests {
             reorder_cmd("a", 2),
             Command::ClosePane { pane: id("b") },
             Command::MovePane {
-                pane: id("b"),
-                placement: beside_d,
+                pane: id("D"),
+                placement: below_a,
             },
         ]
     }
@@ -857,10 +808,12 @@ mod tests {
         focused: &str,
     ) -> String {
         let terminal = |name: &str| serde_json::json!({"paneId": name, "type": "core.terminal", "params": {"id": name}, "state": null});
-        let tree = serde_json::json!({"node": "leaf", "chat": null, "tabs": panes, "active": active,
+        let chat =
+            serde_json::json!({"paneId": "c", "type": "core.chat", "params": {}, "state": null});
+        let tree = serde_json::json!({"node": "leaf", "chat": "c", "tabs": panes, "active": active,
             "pinned": 0, "editorOpen": true, "chatSelected": false});
         let tab = serde_json::json!({"id": 1, "title": "t", "space": "", "tree": tree,
-            "focused": focused, "panes": {"a": terminal("a"), "b": terminal("b")}});
+            "focused": focused, "panes": {"a": terminal("a"), "b": terminal("b"), "c": chat}});
         serde_json::json!({"version": crate::SCHEMA_VERSION, "shown": {"": 1}, "tabs": [tab]})
             .to_string()
     }

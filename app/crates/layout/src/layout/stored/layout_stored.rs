@@ -20,6 +20,7 @@ impl Layout {
         for tab in &self.tabs {
             tab.validate()?;
         }
+        self.check_standing()?;
         let mut panes: Vec<PaneId> = self.tabs.iter().flat_map(Tab::pane_ids).collect();
         if has_duplicates(&mut panes) {
             return Err(Error::Invalid("a pane appears twice"));
@@ -85,10 +86,11 @@ impl Layout {
         };
         let document: LayoutDocument<'static> = serde_json::from_value(stored)
             .map_err(|source| Error::Unreadable(source.to_string()))?;
-        let layout = Self {
+        let mut layout = Self {
             tabs: document.tabs.into_owned(),
             shown: document.shown.into_owned(),
         };
+        layout.drop_out_of_standing()?;
         layout.validate()?;
         Ok(layout)
     }
@@ -206,11 +208,16 @@ mod tests {
         let stored: Value = serde_json::from_slice(V3_FIXTURE).unwrap();
         let layout = crate::layout::stored::model::load(V3_FIXTURE).unwrap();
         let ids: Vec<u64> = layout.tabs().iter().map(|tab| tab.id().0).collect();
-        assert_eq!(ids, [1, 2, 3], "every tab kept, in order");
-        let records = stored["tabs"].as_array().unwrap();
-        for (tab, record) in layout.tabs().iter().zip(records) {
-            assert_kept(tab, record);
-        }
+        assert_eq!(ids, [1, 2], "a tab of nothing but a browser is dropped");
+        assert_kept(&layout.tabs()[1], &stored["tabs"][1]);
+        let first = &layout.tabs()[0];
+        assert_eq!(
+            first.pane_ids(),
+            [id("pane-1"), id("pane-2"), id("pane-3")],
+            "without its lone terminal"
+        );
+        let heir = id("pane-3");
+        assert_eq!(first.focused(), Some(&heir), "focus moves over");
         let shown = layout.showing("").map(Tab::id);
         assert_eq!(shown, Some(TabId(2)), "the old active tab");
         assert!(layout.showing("p1").is_none(), "no project shows it");

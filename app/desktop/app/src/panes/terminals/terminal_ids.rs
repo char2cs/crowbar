@@ -152,6 +152,7 @@ mod tests {
             space: layout::SpaceId::default(),
         };
         layout.apply(add).unwrap();
+        crate::test_support::host_chat(layout, tab, None);
     }
 
     fn open(

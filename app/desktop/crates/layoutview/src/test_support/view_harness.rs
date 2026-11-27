@@ -205,3 +205,11 @@ pub(crate) fn strip_of(
     let group = view.tab.as_ref()?.group_of(pane)?;
     view.strip_for(group, cx)
 }
+
+pub(crate) fn in_tab_bar(
+    cx: &mut VisualTestContext,
+    x: f32,
+) -> gpui::Point<gpui::Pixels> {
+    let bar = cx.debug_bounds("pane-part-tab-bar").expect("a tab bar");
+    bar.origin + gpui::point(px(x), px(20.0))
+}

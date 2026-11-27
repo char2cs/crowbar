@@ -189,6 +189,7 @@ mod tests {
             (1, "b1", BROWSER, none().0, at("https://a.test/")),
             (2, "p2", "core.chat", thread("c2"), PaneState::default()),
             (2, "b2", BROWSER, thread("c2"), PaneState::default()),
+            (3, "p3", "core.chat", none().0, none().1),
             (3, "t1", "core.terminal", none().0, none().1),
             (3, "b3", BROWSER, none().0, none().1),
         ];
@@ -211,7 +212,7 @@ mod tests {
         let expected = [("b1", "c1"), ("b2", "c2")].map(|(a, b)| (a.to_owned(), b.to_owned()));
         assert_eq!(
             owners, expected,
-            "a browser in a tab with no chat belongs to nobody"
+            "a browser beside a chat with no thread yet belongs to nobody"
         );
         assert_eq!(all(&pages)[0].url, "https://a.test/", "the saved address");
         let first = PaneId::new("b1").unwrap();

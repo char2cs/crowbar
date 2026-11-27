@@ -2,5 +2,5 @@
 pub enum MemberKind {
     #[default]
     Chat,
-    Terminal,
+    Settings,
 }

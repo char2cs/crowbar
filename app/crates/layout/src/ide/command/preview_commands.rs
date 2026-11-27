@@ -103,7 +103,8 @@ mod tests {
 
     #[test]
     fn keeping_a_pane_ends_every_preview_in_every_tab() {
-        let two_tabs = applied(stacked(&["a", "b"]), vec![add(2), open(2, instance("x"))]);
+        let second = vec![add(2), open(2, chat("y", "c9")), open(2, instance("x"))];
+        let two_tabs = applied(stacked(&["a", "b"]), second);
         let layout = applied(two_tabs, vec![preview("b"), preview("x"), keep("a")]);
         assert_eq!(preview_in(&layout, "b"), None, "tab 1");
         assert_eq!(preview_in(&layout, "x"), None, "tab 2");
@@ -119,7 +120,12 @@ mod tests {
         closed.validate().unwrap();
         let elsewhere = applied(
             stacked(&["a", "b", "c"]),
-            vec![preview("b"), add(2), open(2, instance("x"))],
+            vec![
+                preview("b"),
+                add(2),
+                open(2, chat("y", "c9")),
+                open(2, instance("x")),
+            ],
         );
         let moved = Command::MovePaneToTab {
             pane: id("b"),

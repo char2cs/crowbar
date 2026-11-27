@@ -1,5 +1,6 @@
 use layout::{Command, Layout, Placement, TabId};
 
+use crate::panes::tracking::group_focus;
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {
@@ -21,14 +22,8 @@ fn moves_of_chats(
     let Some(dragged) = layout.tab(tab).filter(|_| tab != onto) else {
         return Vec::new();
     };
-    dragged
-        .pane_ids()
+    group_focus::listed(dragged)
         .into_iter()
-        .filter(|pane| {
-            dragged
-                .pane(pane)
-                .is_some_and(|found| found.type_id.is_chat())
-        })
         .map(|pane| Command::MovePaneToTab {
             pane,
             to: onto,

@@ -138,7 +138,8 @@ mod tests {
     use layout::{Command, DragSubject, Edge, Placement, Rect, TabId};
 
     use super::*;
-    use crate::test_support::{layout_of, open_tab, pane_id, stacked_layout};
+    use crate::test_support::{editor, layout_of, open_tab, pane_id};
+    use protocol::PaneTypeId;
 
     const CONTENT: Rect = Rect {
         x: 0.0,
@@ -405,8 +406,25 @@ mod tests {
         ];
         for (name, x, expected) in cases {
             let subject = DragSubject::File("src/a.rs".into());
-            let found = dropped_at(&stacked_layout(), &subject, x);
+            let found = dropped_at(&chat_beside_settings(), &subject, x);
             assert_eq!(found, expected.map(pane_id), "{name}");
         }
+    }
+
+    fn chat_beside_settings() -> layout::Layout {
+        let mut layout = layout_of("a", &[]);
+        let mut instance = editor("s");
+        instance.type_id = PaneTypeId::new(PaneTypeId::SETTINGS).expect("valid type");
+        let beside = Placement {
+            target: pane_id("a"),
+            edge: Edge::Right,
+        };
+        let open = Command::OpenPane {
+            tab: TabId(1),
+            instance,
+            placement: Some(beside),
+        };
+        layout.apply(open).expect("Settings beside a");
+        layout
     }
 }

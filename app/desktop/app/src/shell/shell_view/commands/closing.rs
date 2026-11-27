@@ -225,4 +225,24 @@ mod tests {
         let names = names_of(&[editor, titled, gone], (&layout, &titles));
         assert_eq!(names, ["pricing.ts", "a.rs", "p8"]);
     }
+
+    #[gpui::test]
+    fn closing_a_chat_with_an_unsaved_file_in_its_ide_asks_first(cx: &mut gpui::TestAppContext) {
+        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
+        let chat = opened.pane.clone();
+        let close = Command::ClosePane { pane: chat.clone() };
+        let file = opened.shell.update(&mut opened.window, |shell, cx| {
+            let spec = crate::panes::kinds::pane_spec::PaneSpec::editor("t1", "src/a.rs").unwrap();
+            shell.state.open_spec(spec.clone());
+            let file = shell.state.document_pane(&spec).unwrap();
+            shell.state.mark_dirty(file.clone());
+            shell.apply_guarded(vec![close], cx);
+            file
+        });
+        opened.shell.update(&mut opened.window, |shell, _| {
+            assert!(shell.pending_close.is_some(), "the dialog is open");
+            let kept = [&chat, &file].map(|pane| shell.state.layout().pane(pane).is_some());
+            assert_eq!(kept, [true, true], "both panes still there");
+        });
+    }
 }

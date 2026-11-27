@@ -40,7 +40,7 @@ impl Tab {
         self.require(a)?;
         self.require(b)?;
         self.check_swappable(a, b)?;
-        let chats = self.is_chat(a);
+        let chats = self.is_top_level(a);
         let Some(tree) = self.tree.as_mut() else {
             return Ok(());
         };

@@ -310,21 +310,19 @@ mod tests {
                 .unwrap(),
             state: protocol::PaneState::new(json!({"untitled": true})).unwrap(),
         };
-        let commands = [
-            layout::Command::AddTab {
-                id: layout::TabId(2),
-                title: String::new(),
-                space: layout::SpaceId::default(),
-            },
-            layout::Command::OpenPane {
-                tab: layout::TabId(2),
-                instance,
-                placement: None,
-            },
-        ];
-        for command in commands {
-            layout.apply(command).unwrap();
-        }
+        let add = layout::Command::AddTab {
+            id: layout::TabId(2),
+            title: String::new(),
+            space: layout::SpaceId::default(),
+        };
+        layout.apply(add).unwrap();
+        crate::test_support::host_chat(&mut layout, layout::TabId(2), Some("c2"));
+        let open = layout::Command::OpenPane {
+            tab: layout::TabId(2),
+            instance,
+            placement: None,
+        };
+        layout.apply(open).unwrap();
         layout
     }
 

@@ -158,7 +158,11 @@ mod tests {
     use layout::{Command, Layout};
 
     use super::*;
-    use crate::test_support::{FakeSource, editor, open_with, pane_id, stacked_layout, strip_of};
+    use crate::test_support::{
+        FakeSource, editor, in_tab_bar, open_with, pane_id, stacked_layout, strip_of,
+    };
+
+    const FIRST_TAB: f32 = 69.0;
 
     fn with_tab_by_the_chat() -> Layout {
         let mut layout = stacked_layout();
@@ -230,8 +234,7 @@ mod tests {
     fn a_strip_tab_dragged_over_the_layout_never_offers_a_pane_drop(cx: &mut TestAppContext) {
         let harness = open_with(cx, &stacked_layout(), FakeSource::starting_at_first_tab());
         let (view, cx) = (harness.view, harness.cx);
-        let size = view.read_with(cx, |view, _| view.bounds.size);
-        let tab = point(size.width * 0.5 + px(74.0), px(20.0));
+        let tab = in_tab_bar(cx, FIRST_TAB);
         let none = Modifiers::none();
         cx.simulate_mouse_down(tab, MouseButton::Left, none);
         cx.simulate_mouse_move(tab + point(px(20.0), px(2.0)), MouseButton::Left, none);
@@ -249,10 +252,9 @@ mod tests {
             .apply(Command::FocusPane { pane: pane_id("a") })
             .unwrap();
         let harness = open_with(cx, &layout, FakeSource::starting_at_first_tab());
-        let (view, cx, opened) = (harness.view, harness.cx, harness.opened);
+        let (cx, opened) = (harness.cx, harness.opened);
         let commands = harness.commands;
-        let size = view.read_with(cx, |view, _| view.bounds.size);
-        let tab = point(size.width * 0.5 + px(74.0), px(20.0));
+        let tab = in_tab_bar(cx, FIRST_TAB);
         cx.simulate_mouse_down(tab, MouseButton::Left, Modifiers::none());
         cx.simulate_mouse_up(tab, MouseButton::Left, Modifiers::none());
         assert_eq!(
@@ -273,8 +275,7 @@ mod tests {
         let mut layout = stacked_layout();
         let harness = open_with(cx, &layout, FakeSource::starting_at_first_tab());
         let (view, cx, commands) = (harness.view, harness.cx, harness.commands);
-        let size = view.read_with(cx, |view, _| view.bounds.size);
-        let tab = point(size.width * 0.5 + px(74.0), px(20.0));
+        let tab = in_tab_bar(cx, FIRST_TAB);
         let none = Modifiers::none();
         cx.simulate_mouse_down(tab, MouseButton::Left, none);
         cx.simulate_mouse_move(tab + point(px(10.0), px(0.0)), MouseButton::Left, none);

@@ -78,56 +78,30 @@ pub(crate) fn open_tab(
 }
 
 pub(crate) fn stacked_layout() -> Layout {
-    let mut layout = layout_of("a", &[]);
-    let placement = Placement {
-        target: pane_id("a"),
-        edge: layout::Edge::Right,
-    };
-    let beside = Command::OpenPane {
-        tab: TabId(1),
-        instance: editor("b"),
-        placement: Some(placement),
-    };
-    layout.apply(beside).expect("b beside a");
-    layout
-        .apply(Command::OpenPaneInGroup {
-            instance: editor("c"),
-            onto: pane_id("b"),
-            index: None,
-        })
-        .expect("stack c with b");
+    let mut layout = layout_of("a", &[("host", "a", layout::Edge::Right)]);
+    for name in ["b", "c"] {
+        stack_onto(&mut layout, "host", name);
+    }
     layout
 }
 
-fn stack_onto_a(
+fn stack_onto(
     layout: &mut Layout,
+    chat: &str,
     name: &str,
 ) {
     let open = Command::OpenPaneInGroup {
         instance: editor(name),
-        onto: pane_id("a"),
+        onto: pane_id(chat),
         index: None,
     };
     layout.apply(open).expect("stack");
 }
 
 pub(crate) fn strip_layout(shown: &str) -> Layout {
-    let mut layout = Layout::default();
-    layout
-        .apply(Command::AddTab {
-            id: TabId(1),
-            title: "Tab".into(),
-            space: layout::SpaceId::default(),
-        })
-        .expect("add tab");
-    let first = Command::OpenPane {
-        tab: TabId(1),
-        instance: editor("a"),
-        placement: None,
-    };
-    layout.apply(first).expect("open a");
-    for name in ["b", "c"] {
-        stack_onto_a(&mut layout, name);
+    let mut layout = layout_of("host", &[]);
+    for name in ["a", "b", "c"] {
+        stack_onto(&mut layout, "host", name);
     }
     let focus = Command::FocusPane {
         pane: pane_id(shown),

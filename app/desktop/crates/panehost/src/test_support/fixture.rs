@@ -165,6 +165,9 @@ fn layout_of(
             space: layout::SpaceId::default(),
         })
         .unwrap();
+    if panes.first().is_some_and(|first| !first.type_id.is_chat()) {
+        open_pane(&mut layout, &instance("host-chat", PaneTypeId::CHAT));
+    }
     for instance in panes {
         open_pane(&mut layout, instance);
     }

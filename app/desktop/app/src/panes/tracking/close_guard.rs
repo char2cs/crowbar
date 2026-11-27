@@ -5,20 +5,6 @@ use protocol::PaneId;
 
 use crate::panes::tracking::dirty_panes::DirtyPanes;
 
-pub(crate) fn closing_panes(
-    layout: &Layout,
-    command: &Command,
-) -> Vec<PaneId> {
-    match command {
-        Command::ClosePane { pane } => vec![pane.clone()],
-        Command::ClosePanes { panes } => panes.clone(),
-        Command::CloseTab { tab } => layout
-            .tab(*tab)
-            .map_or_else(Vec::new, layout::Tab::pane_ids),
-        _ => Vec::new(),
-    }
-}
-
 pub(crate) fn dirty_among(
     layout: &Layout,
     commands: &[Command],
@@ -26,7 +12,7 @@ pub(crate) fn dirty_among(
 ) -> Vec<PaneId> {
     let dirty: BTreeSet<PaneId> = commands
         .iter()
-        .flat_map(|command| closing_panes(layout, command))
+        .flat_map(|command| layout.closed_by(command))
         .filter(|pane| flags.contains(pane))
         .collect();
     dirty.into_iter().collect()

@@ -176,7 +176,7 @@ fn resting_glyph(
 fn kind_glyph(kind: MemberKind) -> MemberGlyph {
     let icon = match kind {
         MemberKind::Chat => IconName::ChatsCircle,
-        MemberKind::Terminal => IconName::Terminal,
+        MemberKind::Settings => IconName::Gear,
     };
     MemberGlyph {
         icon,

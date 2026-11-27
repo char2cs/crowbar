@@ -41,7 +41,7 @@ mod tests {
     fn open(name: &str) -> Command {
         let instance = PaneInstance {
             pane_id: id(name),
-            type_id: PaneTypeId::new("core.editor").unwrap(),
+            type_id: PaneTypeId::new(PaneTypeId::CHAT).unwrap(),
             params: Params::default(),
             state: PaneState::default(),
         };

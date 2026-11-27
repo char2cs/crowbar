@@ -234,21 +234,19 @@ mod tests {
             params: Params::default().with("threadId", chat).unwrap(),
             state: PaneState::new(state).unwrap(),
         };
-        let commands = [
-            Command::AddTab {
-                id: TabId(1),
-                title: String::new(),
-                space: layout::SpaceId::default(),
-            },
-            Command::OpenPane {
-                tab: TabId(1),
-                instance,
-                placement: None,
-            },
-        ];
-        for command in commands {
-            layout.apply(command).unwrap();
-        }
+        let add = Command::AddTab {
+            id: TabId(1),
+            title: String::new(),
+            space: layout::SpaceId::default(),
+        };
+        layout.apply(add).unwrap();
+        crate::test_support::host_chat(&mut layout, TabId(1), Some(chat));
+        let open = Command::OpenPane {
+            tab: TabId(1),
+            instance,
+            placement: None,
+        };
+        layout.apply(open).unwrap();
         layout
     }
 
@@ -268,6 +266,7 @@ mod tests {
             params: Params::default().with("threadId", chat).unwrap(),
             state: PaneState::new(state).unwrap(),
         };
+        crate::test_support::host_chat(&mut layout, TabId(1), Some(chat));
         let open = Command::OpenPane {
             tab: TabId(1),
             instance,

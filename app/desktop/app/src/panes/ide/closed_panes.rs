@@ -2,7 +2,6 @@ use layout::{Command, Layout, PaneInstance};
 
 use crate::panes::ide::tab_looks;
 use crate::panes::kinds::pane_spec::PaneSpec;
-use crate::panes::tracking::close_guard::closing_panes;
 
 const REMEMBERED: usize = 10;
 const PATH: &str = "path";
@@ -18,7 +17,8 @@ impl ClosedPanes {
         layout: &Layout,
         command: &Command,
     ) -> Vec<PaneSpec> {
-        closing_panes(layout, command)
+        layout
+            .closed_by(command)
             .iter()
             .filter_map(|pane| layout.pane(pane))
             .filter(|instance| is_file_tab(instance))
@@ -92,13 +92,16 @@ mod tests {
         layout
     }
 
-    fn mixed() -> Layout {
-        let chat = PaneInstance {
+    fn chat() -> PaneInstance {
+        PaneInstance {
             pane_id: PaneId::new("chat").unwrap(),
             type_id: chat_type().unwrap(),
             params: chat_params("c1").unwrap(),
             state: protocol::PaneState::default(),
-        };
+        }
+    }
+
+    fn mixed() -> Layout {
         let untitled = PaneSpec::untitled("c1", ("1", "Untitled")).unwrap();
         let preview = PaneSpec::preview(
             "c1",
@@ -108,7 +111,7 @@ mod tests {
             ),
         );
         layout_of(vec![
-            chat,
+            chat(),
             file("a"),
             untitled.instance(PaneId::new("u").unwrap()),
             preview.unwrap().instance(PaneId::new("p").unwrap()),
@@ -135,7 +138,10 @@ mod tests {
         let one = |id: &str| PaneId::new(id).unwrap();
         let cases = [
             (Command::ClosePane { pane: one("a") }, vec!["src/a.ts"]),
-            (Command::ClosePane { pane: one("chat") }, vec![]),
+            (
+                Command::ClosePane { pane: one("chat") },
+                vec!["src/a.ts", "src/b.ts"],
+            ),
             (
                 Command::ClosePanes {
                     panes: vec![one("u"), one("b")],
@@ -151,7 +157,7 @@ mod tests {
 
     #[test]
     fn a_tab_that_is_not_wanted_is_passed_over_and_stays_remembered() {
-        let layout = layout_of(vec![file("a"), file("b")]);
+        let layout = layout_of(vec![chat(), file("a"), file("b")]);
         let mut closed = ClosedPanes::default();
         closed.remember(ClosedPanes::closing(
             &layout,
@@ -165,7 +171,7 @@ mod tests {
 
     #[test]
     fn the_last_closed_comes_back_first_and_only_the_newest_ten_are_kept() {
-        let layout = layout_of(vec![file("a"), file("b")]);
+        let layout = layout_of(vec![chat(), file("a"), file("b")]);
         let both = ClosedPanes::closing(&layout, &Command::CloseTab { tab: TabId(1) });
         let mut closed = ClosedPanes::default();
         closed.remember(both.clone());

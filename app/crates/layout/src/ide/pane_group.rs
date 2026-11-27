@@ -123,12 +123,12 @@ mod tests {
 
     #[test]
     fn a_pane_that_is_not_a_chat_starts_a_chatless_group_as_its_tab() {
-        let terminal = instance("t", "core.terminal");
-        let group = PaneGroup::holding(&terminal);
+        let settings = instance("s", PaneTypeId::SETTINGS);
+        let group = PaneGroup::holding(&settings);
         assert_eq!(group.chat(), None, "no chat");
         assert_eq!(
             group.tabs(),
-            std::slice::from_ref(&terminal.pane_id),
+            std::slice::from_ref(&settings.pane_id),
             "the tab"
         );
         assert!(group.editor_open(), "its editor shows");

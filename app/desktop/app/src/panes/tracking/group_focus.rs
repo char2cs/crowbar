@@ -1,4 +1,4 @@
-use layout::{Command, EditorView, Layout, PaneGroup, Rect, Tab};
+use layout::{Command, EditorView, Layout, PaneGroup, PaneStanding, Rect, Tab};
 use protocol::PaneId;
 
 const ANY_BOUNDS: Rect = Rect {
@@ -20,7 +20,7 @@ pub(crate) fn ide_focused(
         return false;
     };
     let focused = tab.focused().and_then(|pane| tab.pane(pane));
-    let in_a_tab = focused.is_some_and(|pane| !pane.type_id.is_chat());
+    let in_a_tab = focused.is_some_and(|pane| PaneStanding::of(&pane.type_id) == PaneStanding::Ide);
     in_a_tab || focused_group(tab).is_some_and(PaneGroup::shows_ide_menu)
 }
 
@@ -32,8 +32,8 @@ pub(crate) fn close_command(tab: &Tab) -> Option<Command> {
         return Some(Command::SetEditorView { pane, view });
     }
     let editor = group.active_tab().filter(|_| group.editor_open());
-    let split_chat = group.chat().filter(|_| chats_of(tab).len() > 1);
-    let pane = editor.or(split_chat)?.clone();
+    let split_top = group.top().filter(|_| listed(tab).len() > 1);
+    let pane = editor.or(split_top)?.clone();
     Some(Command::ClosePane { pane })
 }
 
@@ -45,21 +45,9 @@ pub(crate) fn editor_toggle(tab: &Tab) -> Option<Command> {
 }
 
 pub(crate) fn listed(tab: &Tab) -> Vec<PaneId> {
-    let chats = chats_of(tab);
-    if !chats.is_empty() {
-        return chats;
-    }
-    tab.leaves(ANY_BOUNDS)
-        .first()
-        .and_then(|(_, group)| group.shown().cloned())
-        .into_iter()
-        .collect()
-}
-
-fn chats_of(tab: &Tab) -> Vec<PaneId> {
     tab.leaves(ANY_BOUNDS)
         .into_iter()
-        .filter_map(|(_, group)| group.chat().cloned())
+        .filter_map(|(_, group)| group.top().cloned())
         .collect()
 }
 
@@ -128,14 +116,14 @@ mod tests {
             listed: &["a", "b"],
         },
         Listing {
-            name: "a tab without a chat lists the shown editor tab",
-            opened: &[("t1", "core.terminal"), ("t2", "core.editor")],
-            listed: &["t2"],
+            name: "a Settings pane is listed like a chat",
+            opened: &[("s", "core.settings"), ("c1", "core.chat")],
+            listed: &["s", "c1"],
         },
     ];
 
     #[test]
-    fn the_top_bar_lists_chats_and_only_falls_back_to_an_editor_tab_when_there_is_none() {
+    fn the_top_bar_lists_the_pane_each_group_stands_on() {
         for case in LISTINGS {
             let layout = layout_of(case.opened);
             let tab = layout.showing("").unwrap();
@@ -160,6 +148,7 @@ mod tests {
         const CASES: &[IdeCase] = &[
             (&[], None, false),
             (&[("c1", "core.chat")], None, false),
+            (&[("s", "core.settings")], None, false),
             (&[("c1", "core.chat")], Some("c1"), true),
             (&[("c1", "core.chat"), ("e1", "core.editor")], None, true),
             (&[("c1", "core.chat"), ("t1", "core.terminal")], None, true),
@@ -195,6 +184,7 @@ mod tests {
         const CASES: &[(Opened, Option<&str>)] = &[
             (&[("c1", "core.chat")], None),
             (&[("c1", "core.chat"), ("c2", "core.chat")], Some("c2")),
+            (&[("s", "core.settings")], Some("s")),
             (&[("c1", "core.chat"), ("e1", "core.editor")], Some("e1")),
             (
                 &[
