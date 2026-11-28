@@ -2,6 +2,7 @@ mod stage_action;
 mod stage_action_kind;
 mod stage_action_size;
 mod stage_header;
+mod stage_pose;
 mod stage_shadow;
 mod stage_spinner;
 
@@ -13,6 +14,7 @@ use gpui::{
 };
 
 pub use stage_action::StageAction;
+pub use stage_pose::StagePose;
 
 use crate::display::scroll_area::ScrollArea;
 use crate::display::stage_panel::stage_header::StageHeader;
@@ -35,6 +37,7 @@ const ACTION_MIN_WIDTH: Pixels = px(220.0);
 pub struct StagePanel {
     header: StageHeader,
     body: Option<AnyElement>,
+    body_alpha: f32,
     actions: Vec<StageAction>,
 }
 
@@ -44,6 +47,7 @@ impl StagePanel {
         Self {
             header: StageHeader::new(title.into()),
             body: None,
+            body_alpha: 1.0,
             actions: Vec::new(),
         }
     }
@@ -75,6 +79,26 @@ impl StagePanel {
         body: impl IntoElement,
     ) -> Self {
         self.body = Some(body.into_any_element());
+        self
+    }
+
+    /// Draws the title (child 0) and each paragraph after it where `pose` puts it.
+    #[must_use]
+    pub fn header_poses(
+        mut self,
+        pose: impl Fn(usize) -> StagePose + 'static,
+    ) -> Self {
+        self.header.poses = Some(Rc::new(pose));
+        self
+    }
+
+    /// Fades the middle of the panel to `alpha`.
+    #[must_use]
+    pub fn body_alpha(
+        mut self,
+        alpha: f32,
+    ) -> Self {
+        self.body_alpha = alpha;
         self
     }
 
@@ -161,7 +185,7 @@ impl RenderOnce for StagePanel {
             .shadow(panel_shadow(&palette))
             .debug_selector(|| "stage-panel".into())
             .child(self.header)
-            .child(scrolled(self.body.take(), (window, cx)))
+            .child(scrolled(self.body.take(), (window, cx)).opacity(self.body_alpha))
             .children(footer(self.actions))
     }
 }

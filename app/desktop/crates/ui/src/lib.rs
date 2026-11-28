@@ -14,7 +14,7 @@ pub use control::{
 };
 pub use display::{
     Badge, BadgeSize, BadgeVariant, FlickerSpinner, Kbd, ScrollArea, Skeleton, Spinner,
-    StageAction, StagePanel, Toast, ToastContent, ToastId, ToastKind, ToastLifetime,
+    StageAction, StagePanel, StagePose, Toast, ToastContent, ToastId, ToastKind, ToastLifetime,
     ToastPlacement, ToastQueue, ToastQueueEvent, ToastSide, TrackedText,
 };
 pub use error::Error;

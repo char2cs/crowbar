@@ -13,9 +13,13 @@ use crate::chosen_folder::ChosenFolder;
 use crate::event::Event;
 use crate::look::{fill, ink};
 use crate::screen::Screen;
+use crate::view::step_motion::StepMotion;
 
 mod add_space;
 mod checks;
+mod letter_pose;
+mod letter_rise;
+mod step_motion;
 mod steps;
 mod system_check;
 mod welcome;
@@ -29,6 +33,7 @@ pub struct View {
     source: Rc<dyn CheckSource>,
     folder: Option<ChosenFolder>,
     adding: Adding,
+    motion: StepMotion,
 }
 
 impl std::fmt::Debug for View {
@@ -60,11 +65,16 @@ impl View {
         source: Rc<dyn CheckSource>,
         adding: Adding,
     ) -> Self {
+        let motion = match screen {
+            Screen::Welcome => StepMotion::Unshown,
+            _ => StepMotion::Still,
+        };
         Self {
             screen,
             source,
             folder: None,
             adding,
+            motion,
         }
     }
 
@@ -120,10 +130,14 @@ impl Render for View {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        let now = self.tick(window, cx);
         let content = match self.screen {
-            Screen::Welcome => Self::welcome(cx).into_any_element(),
-            Screen::SystemCheck => self.system_check(cx).into_any_element(),
-            Screen::AddSpace => self.add_space(window, cx).into_any_element(),
+            Screen::Welcome => self.welcome(now, cx).into_any_element(),
+            Screen::SystemCheck => self.posed(self.system_check(cx), now).into_any_element(),
+            Screen::AddSpace => {
+                let panel = self.add_space(window, cx);
+                self.posed(panel, now).into_any_element()
+            },
         };
         let theme = Theme::of(cx);
         let appearance = theme.appearance();
@@ -140,6 +154,7 @@ impl Render for View {
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
+    use std::time::Duration;
 
     use gpui::{Entity, Modifiers, TestAppContext, VisualTestContext};
 
@@ -147,6 +162,7 @@ mod tests {
     use crate::test_support::FakeCheck;
 
     const NOBODY: &str = "";
+    const LONG_ENOUGH: Duration = Duration::from_secs(5);
 
     pub(super) fn open_adding<'a>(
         cx: &'a mut TestAppContext,
@@ -176,13 +192,30 @@ mod tests {
         view.read_with(cx, |view, _| view.screen)
     }
 
-    pub(super) fn press(
+    pub(super) fn click(
         cx: &mut VisualTestContext,
         selector: &'static str,
     ) {
         let bounds = cx.debug_bounds(selector).expect(selector);
         cx.simulate_click(bounds.center(), Modifiers::none());
         cx.run_until_parked();
+    }
+
+    pub(super) fn wait(
+        cx: &mut VisualTestContext,
+        by: Duration,
+    ) {
+        cx.executor().advance_clock(by);
+        cx.update(Window::simulate_next_frame);
+        cx.run_until_parked();
+    }
+
+    pub(super) fn press(
+        cx: &mut VisualTestContext,
+        selector: &'static str,
+    ) {
+        click(cx, selector);
+        wait(cx, LONG_ENOUGH);
     }
 
     fn collect(

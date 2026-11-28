@@ -1,16 +1,24 @@
-use gpui::{Context, Div, ParentElement as _, Pixels, Styled as _, div, px};
+use std::time::Instant;
+
+use gpui::{Context, Div, IntoElement, ParentElement as _, Pixels, Styled as _, div, px};
 use ui::{StageAction, Theme, Wordmark};
 
 use super::View;
 use crate::look::{HEADING_LINES, WELCOME_LABEL, mark_color};
+use crate::view::letter_pose::{BUTTON_ORDER, LetterPose, button_pose, mark_pose};
+use crate::view::letter_rise::LetterRise;
+use crate::view::step_motion::StepMotion;
 
 const GAP: Pixels = px(30.0);
 const MARK_WIDTH: Pixels = px(132.0);
 const HEADING_SIZE: Pixels = px(64.0);
 const HEADING_LINE: Pixels = px(69.12);
 
-fn heading(family: &'static str) -> Div {
-    let line = |text: &'static str| div().whitespace_nowrap().child(text);
+fn heading(
+    family: &'static str,
+    clock: (StepMotion, Instant),
+) -> Div {
+    let [first, second] = HEADING_LINES;
     div()
         .flex()
         .flex_col()
@@ -18,23 +26,44 @@ fn heading(family: &'static str) -> Div {
         .font_family(family)
         .text_size(HEADING_SIZE)
         .line_height(HEADING_LINE)
-        .children(HEADING_LINES.map(line))
+        .child(LetterRise::new(first, 0, clock))
+        .child(LetterRise::new(second, first.len(), clock))
+}
+
+fn posed(
+    content: impl IntoElement,
+    pose: LetterPose,
+) -> Div {
+    div()
+        .relative()
+        .top(px(pose.offset_y))
+        .opacity(pose.alpha)
+        .child(content)
 }
 
 impl View {
-    pub(super) fn welcome(cx: &mut Context<'_, Self>) -> Div {
+    pub(super) fn welcome(
+        &self,
+        now: Instant,
+        cx: &mut Context<'_, Self>,
+    ) -> Div {
         let me = cx.entity();
         let start = StageAction::primary("oobe-start", WELCOME_LABEL)
             .on_press(move |_, cx| me.update(cx, View::advance));
         let theme = Theme::of(cx);
+        let mark = Wordmark::new(MARK_WIDTH).color(mark_color(theme.appearance()));
+        let motion = self.motion;
         div()
             .flex()
             .flex_col()
             .items_center()
             .gap(GAP)
-            .child(Wordmark::new(MARK_WIDTH).color(mark_color(theme.appearance())))
-            .child(heading(theme.heading_family()))
-            .child(start)
+            .child(posed(mark, motion.welcome((0, mark_pose), now)))
+            .child(heading(theme.heading_family(), (motion, now)))
+            .child(posed(
+                start,
+                motion.welcome((BUTTON_ORDER, button_pose), now),
+            ))
     }
 }
 

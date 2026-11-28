@@ -39,6 +39,7 @@ impl View {
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
+    use std::time::Duration;
 
     use gpui::TestAppContext;
     use store::ToolReport;
@@ -46,7 +47,7 @@ mod tests {
     use super::*;
     use crate::screen::Screen;
     use crate::test_support::FakeCheck;
-    use crate::view::tests::{open, press, screen_of};
+    use crate::view::tests::{open, press, screen_of, wait};
 
     #[gpui::test]
     fn continue_waits_for_git_and_a_missing_git_offers_another_check(cx: &mut TestAppContext) {
@@ -73,6 +74,7 @@ mod tests {
         view.update(cx, View::changed);
         cx.run_until_parked();
         view.update(cx, View::advance);
+        wait(cx, Duration::from_secs(1));
         assert_eq!(screen_of(&view, cx), Screen::AddSpace);
     }
 }

@@ -6,6 +6,7 @@ use gpui::{
     px,
 };
 
+use crate::display::stage_panel::stage_pose::StagePose;
 use crate::display::stage_panel::stage_shadow::header_shadow;
 use crate::foundation::{Icon, IconName, Palette, Surface, Theme};
 
@@ -26,12 +27,14 @@ const BACK_GAP: Pixels = px(4.0);
 const BACK_SIZE: Pixels = px(13.0);
 
 type Back = Rc<dyn Fn(&mut Window, &mut App)>;
+type Poses = Rc<dyn Fn(usize) -> StagePose>;
 
 #[derive(IntoElement)]
 pub(super) struct StageHeader {
     pub(super) title: SharedString,
     pub(super) paragraphs: Vec<SharedString>,
     pub(super) back: Option<Back>,
+    pub(super) poses: Option<Poses>,
 }
 
 impl StageHeader {
@@ -40,8 +43,31 @@ impl StageHeader {
             title,
             paragraphs: Vec::new(),
             back: None,
+            poses: None,
         }
     }
+}
+
+fn posed(
+    child: Div,
+    poses: Option<&Poses>,
+    index: usize,
+) -> Div {
+    let pose = poses.map_or(StagePose::REST, |poses| poses(index));
+    child.relative().left(px(pose.offset_x)).opacity(pose.alpha)
+}
+
+fn heading(
+    text: SharedString,
+    family: &'static str,
+) -> Div {
+    div()
+        .font_family(family)
+        .text_size(TITLE_SIZE)
+        .line_height(TITLE_LINE)
+        .text_center()
+        .debug_selector(|| "stage-title".into())
+        .child(text)
 }
 
 fn paragraph(
@@ -90,13 +116,15 @@ impl RenderOnce for StageHeader {
     ) -> impl IntoElement {
         let theme = Theme::of(cx);
         let palette = theme.palette(Surface::Window);
-        let title = div()
-            .font_family(theme.heading_family())
-            .text_size(TITLE_SIZE)
-            .line_height(TITLE_LINE)
-            .text_center()
-            .child(self.title);
-        let paragraphs = self.paragraphs.into_iter();
+        let poses = self.poses;
+        let title = posed(
+            heading(self.title, theme.heading_family()),
+            poses.as_ref(),
+            0,
+        );
+        let paragraphs = (1..)
+            .zip(self.paragraphs)
+            .map(|(index, text)| posed(paragraph(text, &palette), poses.as_ref(), index));
         div()
             .relative()
             .flex()
@@ -111,7 +139,7 @@ impl RenderOnce for StageHeader {
             .shadow(header_shadow(&palette))
             .debug_selector(|| "stage-header".into())
             .child(title)
-            .children(paragraphs.map(|text| paragraph(text, &palette)))
+            .children(paragraphs)
             .children(self.back.map(|back| back_button(back, &palette)))
     }
 }

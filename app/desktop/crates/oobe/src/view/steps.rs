@@ -1,30 +1,81 @@
-use gpui::Context;
+use std::time::Instant;
+
+use gpui::{Context, Div, ParentElement as _, Styled as _, Window, div};
+use ui::{Motion, StagePanel};
 
 use super::View;
 use crate::event::Event;
 use crate::screen::Screen;
+use crate::view::step_motion::StepMotion;
 
 impl View {
     pub(super) fn advance(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.screen == Screen::SystemCheck && !self.git_ready() {
+        let blocked = self.screen == Screen::SystemCheck && !self.git_ready();
+        if blocked || self.motion.is_leaving() {
             return;
         }
         if self.screen == Screen::AddSpace {
             return self.create(cx);
         }
-        self.screen = self.screen.next();
-        cx.notify();
+        self.leave(cx);
     }
 
     pub(super) fn back(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        self.screen = Screen::SystemCheck;
+        if !self.motion.is_leaving() {
+            self.leave(cx);
+        }
+    }
+
+    fn leave(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let since = cx.background_executor().now();
+        self.motion = StepMotion::Leaving {
+            since,
+            from: self.screen,
+        };
         cx.notify();
+    }
+
+    pub(super) fn ask_folder(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if !self.motion.is_leaving() {
+            cx.emit(Event::ChooseFolder);
+        }
+    }
+
+    pub(super) fn tick(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Instant {
+        let now = cx.background_executor().now();
+        (self.motion, self.screen) = self.motion.advance(self.screen, (now, Motion::of(cx)));
+        if self.motion != StepMotion::Still {
+            window.request_animation_frame();
+        }
+        now
+    }
+
+    pub(super) fn posed(
+        &self,
+        panel: StagePanel,
+        now: Instant,
+    ) -> Div {
+        let motion = self.motion;
+        let panel = panel
+            .header_poses(move |index| motion.header(index, now))
+            .body_alpha(motion.body_alpha(now));
+        div().opacity(motion.panel_alpha(now)).child(panel)
     }
 
     pub(super) fn addable(&self) -> bool {

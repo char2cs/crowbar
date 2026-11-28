@@ -11,7 +11,6 @@ use ui::{
 
 use super::View;
 use crate::chosen_folder::ChosenFolder;
-use crate::event::Event;
 use crate::look::{
     ADD_SPACE_LABEL, CHANGE_LABEL, CONTINUE_LABEL, SPACE_ABOUT, SPACE_MEMORY, SPACE_TITLE,
 };
@@ -106,7 +105,7 @@ impl View {
         HoverFill::new("oobe-add-space", palette.accent())
             .apply(base, (window, cx))
             .debug_selector(|| "oobe-add-space".into())
-            .on_click(move |_, _, cx| me.update(cx, |_, cx| cx.emit(Event::ChooseFolder)))
+            .on_click(move |_, _, cx| me.update(cx, View::ask_folder))
     }
 
     fn chosen_space(
@@ -118,7 +117,7 @@ impl View {
         let palette = theme.palette(Surface::Window);
         let change = StageAction::quiet("oobe-change-folder", CHANGE_LABEL)
             .compact()
-            .on_press(move |_, cx| me.update(cx, |_, cx| cx.emit(Event::ChooseFolder)));
+            .on_press(move |_, cx| me.update(cx, View::ask_folder));
         let icon = Icon::new(IconName::FolderOpen)
             .size(FOLDER_ICON)
             .color(palette.foreground());
