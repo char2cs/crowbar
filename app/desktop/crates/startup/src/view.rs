@@ -4,6 +4,7 @@ use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div};
 use ui::{Surface, Theme};
 
 use crate::actions::Actions;
+use crate::content::Content;
 use crate::halt_panel::halt_panel;
 use crate::report::Input;
 use crate::stage::Stage;
@@ -14,6 +15,7 @@ const TITLEBAR_HEIGHT: f32 = 32.0;
 
 pub struct View {
     stage: Stage,
+    content: Content,
     actions: Rc<dyn Actions>,
 }
 
@@ -21,6 +23,7 @@ impl View {
     pub fn new(actions: Rc<dyn Actions>) -> Self {
         Self {
             stage: Stage::default(),
+            content: Content::default(),
             actions,
         }
     }
@@ -37,9 +40,23 @@ impl View {
         cx.notify();
     }
 
-    /// Whether the gate hides the shell: until the daemon is ready, and once it halts.
+    /// Keeps the logo up over a ready daemon while `content` is still loading.
+    pub fn set_content(
+        &mut self,
+        content: Content,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.content == content {
+            return;
+        }
+        self.content = content;
+        cx.notify();
+    }
+
+    /// Whether the gate hides the shell: until the daemon is ready and the content is
+    /// there, and once it halts.
     pub fn covers(&self) -> bool {
-        self.stage != Stage::Running
+        self.stage != Stage::Running || self.content == Content::Loading
     }
 }
 
@@ -61,9 +78,11 @@ impl Render for View {
         _window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        if !self.covers() {
+            return div();
+        }
         let content = match &self.stage {
-            Stage::Running => return div(),
-            Stage::Starting => starting_logo(cx),
+            Stage::Starting | Stage::Running => starting_logo(cx),
             Stage::Upgrading(step) => upgrade_panel(step, cx).into_any_element(),
             Stage::Halted { report, reached } => {
                 halt_panel(report, reached.as_ref(), &self.actions, cx).into_any_element()
@@ -93,6 +112,7 @@ mod tests {
 
     use super::*;
     use crate::command::Command;
+    use crate::content::Content;
     use crate::report::{HaltReport, MigrationStep, Outage};
     use crate::test_support::RecordingActions;
 
@@ -223,6 +243,21 @@ mod tests {
         ];
         for (inputs, covers) in cases {
             assert_eq!(covers_after(cx, &inputs), covers, "{inputs:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_logo_stays_until_the_content_is_there(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx);
+        feed(&harness, cx, Input::Ready);
+        for (content, covered) in [(Content::Loading, true), (Content::Ready, false)] {
+            harness
+                .view
+                .update(cx, |view, cx| view.set_content(content, cx));
+            cx.run_until_parked();
+            let covers = harness.view.read_with(cx, |view, _| view.covers());
+            assert_eq!(covers, covered, "{content:?}");
+            assert_eq!(drawn(cx, "startup-logo"), covered, "{content:?}");
         }
     }
 

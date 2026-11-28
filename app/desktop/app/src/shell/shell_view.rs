@@ -72,7 +72,7 @@ pub(crate) struct ShellView {
     new_thread: Option<(Entity<NewThreadModal>, Subscription)>,
     pairing: Option<Entity<pairing::View>>,
     device_offer: Option<Entity<pairing::OfferView>>,
-    first_run: Option<(events::first_run::landing::Landing, Entity<oobe::View>)>,
+    first_run: Option<Entity<oobe::View>>,
     pending_close: Option<pending_close::PendingClose>,
     theme_popover: Option<ThemePopover>,
     source: Rc<ShellPaneSource>,
@@ -176,6 +176,7 @@ impl ShellView {
         self.follow_system_appearance(window.appearance(), cx);
         self.watch_pane_settings();
         self.flush_settings_on_quit(cx);
+        self.update_landing(cx);
     }
 
     fn modal_open(
@@ -216,7 +217,7 @@ impl ShellView {
             .children(layer(self.remote_folders.as_ref()))
             .children(self.prompt_layer())
             .children(layer(self.name_prompt.as_ref().map(|(_, prompt)| prompt)))
-            .children(layer(self.first_run.as_ref().map(|(_, oobe)| oobe)))
+            .children(layer(self.first_run.as_ref()))
             .children(layer(self.folder_import.as_ref()))
             .children(layer(self.pairing.as_ref()))
             .children(layer(self.device_offer.as_ref()))
@@ -383,6 +384,16 @@ mod tests {
     }
 
     fn start(opened: &mut Opened) {
+        ready(opened);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.data.lose_projects_snapshot();
+            shell.data.lose_projects_snapshot();
+            shell.update_landing(cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    fn ready(opened: &mut Opened) {
         let gate = opened
             .shell
             .read_with(&opened.window, |shell, _| shell.startup.clone());
@@ -543,8 +554,7 @@ mod tests {
         let sidebar = opened.window.debug_bounds("shell-sidebar");
         assert!(sidebar.is_some(), "started");
         opened.shell.update(&mut opened.window, |shell, cx| {
-            let oobe = cx.new(|_| oobe::View::add_host());
-            shell.first_run = Some((events::first_run::landing::Landing::AddHost, oobe));
+            shell.first_run = shell.first_run_view(cx);
             cx.notify();
         });
         opened.window.run_until_parked();
@@ -553,6 +563,21 @@ mod tests {
             None,
             "first run"
         );
+    }
+
+    #[gpui::test]
+    fn the_logo_stays_over_a_ready_daemon_until_the_space_list_arrives(cx: &mut TestAppContext) {
+        let mut opened = open_shell_unsettled(cx);
+        ready(&mut opened);
+        assert!(opened.window.debug_bounds("startup-logo").is_some(), "logo");
+        assert_eq!(opened.window.debug_bounds("shell-sidebar"), None, "gated");
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.data.list_projects(&[SPACE]);
+            shell.update_landing(cx);
+        });
+        opened.window.run_until_parked();
+        assert_eq!(opened.window.debug_bounds("startup-logo"), None, "gone");
+        assert!(opened.window.debug_bounds("shell-sidebar").is_some());
     }
 
     #[gpui::test]

@@ -1,6 +1,6 @@
 [package]
 name = "oobe"
-description = "The first-run screens of the Crowbar shell: tagline, system check, first space, add host."
+description = "The first-run screens of the Crowbar shell: tagline, system check, first space."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

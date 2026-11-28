@@ -1,5 +1,5 @@
-mod hosts;
 pub(crate) mod landing;
+mod local_host;
 
 use gpui::{AppContext as _, Context, Entity, Window};
 use sidebar::{Host, HostChoice as _, HostId, HostKind, SpaceList as _};
@@ -8,8 +8,8 @@ use crate::shell::inbox::data_signal;
 use crate::shell::inbox::request_queue::send;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::events::first_run::hosts::Hosts;
 use crate::shell::shell_view::events::first_run::landing::{Landing, landing_for};
+use crate::shell::shell_view::events::first_run::local_host::LocalHost;
 
 impl ShellView {
     pub(crate) fn update_landing(
@@ -17,43 +17,44 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let view = self.data.view();
-        let hosts = view.hosts();
-        let spaces = view.projects().len();
-        let census = Hosts {
-            has_local: self.data.has_local_host(),
-            paired: hosts.len(),
-        };
-        let landing = landing_for(spaces, view.sync(), &census);
-        match (&self.first_run, landing) {
-            (Some((shown, oobe)), now) if *shown == now => {
-                oobe.update(cx, oobe::View::changed);
-            },
-            (_, Landing::Home) => self.leave_first_run(cx),
-            (_, now) => self.enter_first_run(now, cx),
+        let reads = (view.sync(), self.data.projects_load());
+        let local = self.local_presence();
+        let landing = landing_for(view.projects().len(), reads, local);
+        self.startup
+            .update(cx, |gate, cx| gate.set_content(content_of(landing), cx));
+        match landing {
+            Landing::Home => self.leave_first_run(cx),
+            Landing::Loading => {},
+            Landing::FirstRun => self.show_first_run(cx),
         }
     }
 
-    fn enter_first_run(
+    fn local_presence(&self) -> LocalHost {
+        if self.data.has_local_host() {
+            return LocalHost::Present;
+        }
+        LocalHost::Absent
+    }
+
+    fn show_first_run(
         &mut self,
-        landing: Landing,
         cx: &mut Context<'_, Self>,
     ) {
-        let oobe = match landing {
-            Landing::FirstRun => self.first_run_view(cx),
-            _ => Some(cx.new(|_| oobe::View::add_host())),
-        };
-        let Some(oobe) = oobe else {
+        if let Some(shown) = &self.first_run {
+            return shown.update(cx, oobe::View::changed);
+        }
+        let Some(oobe) = self.first_run_view(cx) else {
             return;
         };
         self.subscriptions
             .push(cx.subscribe(&oobe, |this, _, event: &oobe::Event, _| {
                 send(&this.requests, ShellRequest::FirstRun(*event));
             }));
-        self.first_run = Some((landing, oobe));
+        self.first_run = Some(oobe);
         cx.notify();
     }
 
-    fn first_run_view(
+    pub(crate) fn first_run_view(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) -> Option<Entity<oobe::View>> {
@@ -70,12 +71,10 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some((landing, _)) = self.first_run.take() else {
+        if self.first_run.take().is_none() {
             return;
-        };
-        if landing == Landing::FirstRun {
-            self.welcome_composer(cx);
         }
+        self.welcome_composer(cx);
         cx.notify();
     }
 
@@ -89,7 +88,6 @@ impl ShellView {
             oobe::Event::ChooseFolder => {
                 self.show_folder_import(folderimport::Kind::Space, window, cx);
             },
-            oobe::Event::AddHost => self.queue_pairing(),
             oobe::Event::MoveWindow => window.start_window_move(),
             _ => {},
         }
@@ -98,13 +96,13 @@ impl ShellView {
     pub(crate) fn local_host_id(&self) -> Option<HostId> {
         local_host(self.data.view().hosts())
     }
+}
 
-    fn queue_pairing(&self) {
-        send(
-            &self.requests,
-            ShellRequest::Outcome(store::Outcome::PairHost),
-        );
+fn content_of(landing: Landing) -> startup::Content {
+    if landing == Landing::Loading {
+        return startup::Content::Loading;
     }
+    startup::Content::Ready
 }
 
 fn local_host(hosts: Vec<Host>) -> Option<HostId> {
@@ -130,6 +128,18 @@ mod tests {
             kind,
             state: HostState::Unknown,
             endpoint: None,
+        }
+    }
+
+    #[test]
+    fn only_a_loading_landing_keeps_the_logo_up() {
+        const CASES: [(Landing, startup::Content); 3] = [
+            (Landing::Home, startup::Content::Ready),
+            (Landing::Loading, startup::Content::Loading),
+            (Landing::FirstRun, startup::Content::Ready),
+        ];
+        for (landing, content) in CASES {
+            assert_eq!(content_of(landing), content, "{landing:?}");
         }
     }
 

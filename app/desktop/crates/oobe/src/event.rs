@@ -2,6 +2,5 @@
 #[non_exhaustive]
 pub enum Event {
     ChooseFolder,
-    AddHost,
     MoveWindow,
 }

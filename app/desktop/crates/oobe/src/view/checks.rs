@@ -12,7 +12,7 @@ impl View {
         &self,
         tool: Tool,
     ) -> CheckStatus {
-        let report = self.source.as_ref().and_then(|source| source.report(tool));
+        let report = self.source.report(tool);
         CheckStatus::of(tool, report.as_ref())
     }
 

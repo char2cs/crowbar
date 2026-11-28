@@ -136,14 +136,13 @@ impl ShellView {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{AppContext as _, Modifiers, TestAppContext};
+    use gpui::{Modifiers, TestAppContext};
     use keymap::ShellCommand;
     use protocol::{PaneFrame, PaneId, PaneState, PaneTitle, Params};
     use settings::{Key, Value, Write as _};
 
     use super::*;
     use crate::panes::kinds::core_panes::chat_params;
-    use crate::shell::shell_view::events::first_run::landing::Landing;
     use crate::shell::shell_view::test_support::{
         OTHER, composer, empty_space, in_modal, listed, register, run, shown_and_focused,
         switch_to, tabs_of, tell_shell,
@@ -245,8 +244,7 @@ mod tests {
         opened.space.select(OTHER);
         let shell = opened.shell.clone();
         shell.update(&mut opened.window, |shell, cx| {
-            let view = cx.new(|_| oobe::View::add_host());
-            shell.first_run = Some((Landing::FirstRun, view));
+            shell.first_run = shell.first_run_view(cx);
             shell.refresh(cx);
             assert!(shell.state.layout().composer(OTHER).is_none());
         });

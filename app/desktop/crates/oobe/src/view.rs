@@ -23,7 +23,7 @@ const DRAG_STRIP_HEIGHT: f32 = 32.0;
 
 pub struct View {
     screen: Screen,
-    source: Option<Rc<dyn CheckSource>>,
+    source: Rc<dyn CheckSource>,
 }
 
 impl std::fmt::Debug for View {
@@ -43,17 +43,12 @@ impl EventEmitter<Event> for View {}
 impl View {
     #[must_use]
     pub fn first_run(check: Arc<SystemCheck>) -> Self {
-        Self::over(Screen::Welcome, Some(Rc::new(check)))
-    }
-
-    #[must_use]
-    pub fn add_host() -> Self {
-        Self::over(Screen::AddHost, None)
+        Self::over(Screen::Welcome, Rc::new(check))
     }
 
     fn over(
         screen: Screen,
-        source: Option<Rc<dyn CheckSource>>,
+        source: Rc<dyn CheckSource>,
     ) -> Self {
         Self { screen, source }
     }
@@ -74,10 +69,6 @@ impl View {
         }
         self.screen = self.screen.next();
         cx.notify();
-    }
-
-    fn request_host(cx: &mut Context<'_, Self>) {
-        cx.emit(Event::AddHost);
     }
 
     fn request_folder(cx: &mut Context<'_, Self>) {
@@ -101,9 +92,7 @@ impl View {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Some(source) = &self.source {
-            source.rerun();
-        }
+        self.source.rerun();
         cx.notify();
     }
 }
@@ -118,13 +107,12 @@ impl Render for View {
             Screen::Welcome => Self::welcome(cx),
             Screen::SystemCheck => self.system_check(cx),
             Screen::AddSpace => Self::add_space(cx),
-            Screen::AddHost => Self::host(cx),
         };
         div()
             .size_full()
             .relative()
             .font_family(Theme::of(cx).ui_family())
-            .child(backdrop(self.screen))
+            .child(backdrop())
             .child(stage(content))
             .child(Self::drag_strip(cx))
     }
@@ -146,7 +134,7 @@ mod tests {
     ) -> (Entity<View>, &'a mut VisualTestContext) {
         cx.update(|cx| ui::init(cx).expect("the design system installs"));
         let source: Rc<dyn CheckSource> = Rc::clone(check) as Rc<dyn CheckSource>;
-        let (view, cx) = cx.add_window_view(move |_, _| View::over(screen, Some(source)));
+        let (view, cx) = cx.add_window_view(move |_, _| View::over(screen, source));
         cx.run_until_parked();
         (view, cx)
     }
@@ -195,13 +183,11 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_last_screens_ask_the_shell_for_what_they_offer(cx: &mut TestAppContext) {
+    fn the_last_screen_asks_the_shell_for_a_folder(cx: &mut TestAppContext) {
         let check = Rc::new(FakeCheck::default());
         let (view, cx) = open(cx, Screen::AddSpace, &check);
         let seen = events(&view, cx);
         view.update(cx, |_, cx| View::request_folder(cx));
-        view.update(cx, |_, cx| View::request_host(cx));
-        let expected = [Event::ChooseFolder, Event::AddHost];
-        assert_eq!(seen.borrow().as_slice(), expected, "the two requests");
+        assert_eq!(seen.borrow().as_slice(), [Event::ChooseFolder]);
     }
 }

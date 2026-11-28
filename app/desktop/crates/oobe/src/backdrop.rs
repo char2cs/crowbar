@@ -1,7 +1,6 @@
 use gpui::{Div, Hsla, ParentElement, Styled, div, linear_color_stop, linear_gradient};
 
-use crate::look::{BASE, BRAND_GROUND, GRADIENT_ANGLE, ORANGE, ORANGE_STRENGTH, TEAL, color};
-use crate::screen::Screen;
+use crate::look::{BASE, GRADIENT_ANGLE, ORANGE, ORANGE_STRENGTH, TEAL, color};
 
 fn clear(hue: Hsla) -> Hsla {
     Hsla { a: 0.0, ..hue }
@@ -18,10 +17,7 @@ fn layer(
     ))
 }
 
-pub(crate) fn backdrop(screen: Screen) -> Div {
-    if screen == Screen::AddHost {
-        return div().size_full().bg(color(BRAND_GROUND));
-    }
+pub(crate) fn backdrop() -> Div {
     let teal = color(TEAL);
     let orange = Hsla {
         a: ORANGE_STRENGTH,
@@ -41,17 +37,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_host_screen_is_the_brand_ground_and_the_others_start_from_the_base_tone() {
-        let cases = [
-            (Screen::AddHost, BRAND_GROUND),
-            (Screen::Welcome, BASE),
-            (Screen::SystemCheck, BASE),
-            (Screen::AddSpace, BASE),
-        ];
-        for (screen, ground) in cases {
-            let mut shown = backdrop(screen);
-            let expected: Fill = color(ground).into();
-            assert_eq!(shown.style().background, Some(expected), "{screen:?}");
-        }
+    fn the_backdrop_starts_from_the_base_tone() {
+        let mut shown = backdrop();
+        let expected: Fill = color(BASE).into();
+        assert_eq!(shown.style().background, Some(expected));
     }
 }

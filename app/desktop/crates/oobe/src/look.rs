@@ -2,7 +2,6 @@ use gpui::{Hsla, Pixels, hsla, px, rgb};
 
 pub(crate) const TAGLINE: &str = "The IDE where agents do the heavy lifting.";
 pub(crate) const WELCOME_LABEL: &str = "Get started with agents";
-pub(crate) const HOST_LABEL: &str = "Let\u{2019}s build together";
 pub(crate) const CHECK_TITLE: &str = "System check";
 pub(crate) const CHECK_CAPTION: &str = "Making sure everything's in place before you start.";
 pub(crate) const GIT_BLOCKED: &str = "Git is required. Install it from git-scm.com.";
@@ -18,7 +17,6 @@ pub(crate) const CARD_PADDING: Pixels = px(40.0);
 pub(crate) const CARD_RADIUS: Pixels = px(24.0);
 pub(crate) const CARD_LOGO: Pixels = px(180.0);
 pub(crate) const WELCOME_LOGO: Pixels = px(360.0);
-pub(crate) const HOST_LOGO: Pixels = px(176.0);
 pub(crate) const STAGE_GAP: Pixels = px(32.0);
 pub(crate) const BLOCK_GAP: Pixels = px(8.0);
 pub(crate) const ROW_PAD: Pixels = px(12.0);
@@ -36,7 +34,6 @@ pub(crate) const DISABLED_OPACITY: f32 = 0.4;
 pub(crate) const BASE: u32 = 0x008d_a0ce;
 pub(crate) const TEAL: u32 = 0x0073_bfc4;
 pub(crate) const ORANGE: u32 = 0x00ff_810a;
-pub(crate) const BRAND_GROUND: u32 = 0x0098_a86a;
 pub(crate) const GRADIENT_ANGLE: f32 = 135.0;
 pub(crate) const ORANGE_STRENGTH: f32 = 0.85;
 

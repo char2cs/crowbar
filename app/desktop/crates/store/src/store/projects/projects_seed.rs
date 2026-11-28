@@ -48,6 +48,7 @@ fn list(
     let Some(host) = state.hosts.first_mut() else {
         return;
     };
+    host.snapshot_failures = 0;
     for (&id, order) in ids.iter().zip(0..) {
         host.store.projects.put(id, 1, named(id, order));
         let home = home_of(id);
@@ -77,6 +78,7 @@ fn named(
 
 #[cfg(test)]
 mod tests {
+    use crate::store::ProjectsLoad;
     use crate::test_support::local_store;
 
     #[tokio::test]
@@ -84,5 +86,14 @@ mod tests {
         let data = local_store(1);
         data.list_projects(&["b", "a"]);
         assert_eq!(data.active_project(), Some("b".to_owned()));
+    }
+
+    #[tokio::test]
+    async fn listing_projects_clears_the_lost_snapshots() {
+        let data = local_store(1);
+        data.lose_projects_snapshot();
+        data.lose_projects_snapshot();
+        data.list_projects(&["a"]);
+        assert_eq!(data.projects_load(), ProjectsLoad::Loading);
     }
 }

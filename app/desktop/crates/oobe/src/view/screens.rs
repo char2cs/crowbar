@@ -7,10 +7,9 @@ use super::parts::{DANGER, column, heading, status_icon};
 use crate::check_status::{description, label};
 use crate::look::{
     BLOCK_GAP, BODY, CAPTION, CARD_LOGO, CARD_PADDING, CARD_RADIUS, CARD_WIDTH, CHECK_CAPTION,
-    CHECK_TITLE, CHOOSE_LABEL, CONTINUE_LABEL, FAINT, GIT_BLOCKED, GLASS, HOST_LABEL, HOST_LOGO,
-    RETRY_LABEL, RIM, ROW_GAP, ROW_PAD, RULE, SOFT, SPACE_ABOUT, SPACE_MEMORY, SPACE_TITLE,
-    STAGE_GAP, TAGLINE, TAGLINE_INK, TAGLINE_SIZE, TAGLINE_WIDTH, WELCOME_LABEL, WELCOME_LOGO,
-    black, white,
+    CHECK_TITLE, CHOOSE_LABEL, CONTINUE_LABEL, FAINT, GIT_BLOCKED, GLASS, RETRY_LABEL, RIM,
+    ROW_GAP, ROW_PAD, RULE, SOFT, SPACE_ABOUT, SPACE_MEMORY, SPACE_TITLE, STAGE_GAP, TAGLINE,
+    TAGLINE_INK, TAGLINE_SIZE, TAGLINE_WIDTH, WELCOME_LABEL, WELCOME_LOGO, black, white,
 };
 use crate::pill_button::PillButton;
 
@@ -29,23 +28,6 @@ impl View {
                 "oobe-start",
                 WELCOME_LABEL,
                 cx.listener(|this, _, _, cx| this.advance(cx)),
-            ))
-    }
-
-    pub(crate) fn host(cx: &mut Context<'_, Self>) -> Div {
-        column(STAGE_GAP)
-            .child(Wordmark::new(HOST_LOGO).color(white(1.0)))
-            .child(
-                div()
-                    .max_w(TAGLINE_WIDTH)
-                    .text_size(TAGLINE_SIZE)
-                    .text_color(white(TAGLINE_INK))
-                    .child(TAGLINE),
-            )
-            .child(PillButton::new(
-                "oobe-add-host",
-                HOST_LABEL,
-                cx.listener(|_, _, _, cx| Self::request_host(cx)),
             ))
     }
 
@@ -127,7 +109,7 @@ impl View {
         tool: Tool,
     ) -> Div {
         let status = self.status_of(tool);
-        let report = self.source.as_ref().and_then(|source| source.report(tool));
+        let report = self.source.report(tool);
         div()
             .flex()
             .flex_row()
@@ -197,12 +179,7 @@ mod tests {
     #[gpui::test]
     fn every_screen_renders(cx: &mut TestAppContext) {
         let check = Rc::new(FakeCheck::default());
-        for screen in [
-            Screen::Welcome,
-            Screen::SystemCheck,
-            Screen::AddSpace,
-            Screen::AddHost,
-        ] {
+        for screen in [Screen::Welcome, Screen::SystemCheck, Screen::AddSpace] {
             let (view, cx) = open(cx, screen, &check);
             assert_eq!(screen_of(&view, cx), screen);
         }

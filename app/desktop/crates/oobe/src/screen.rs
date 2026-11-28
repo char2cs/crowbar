@@ -4,7 +4,6 @@ pub(crate) enum Screen {
     Welcome,
     SystemCheck,
     AddSpace,
-    AddHost,
 }
 
 impl Screen {
@@ -13,7 +12,6 @@ impl Screen {
         match self {
             Self::Welcome => Self::SystemCheck,
             Self::SystemCheck | Self::AddSpace => Self::AddSpace,
-            Self::AddHost => Self::AddHost,
         }
     }
 }
@@ -28,7 +26,6 @@ mod tests {
             (Screen::Welcome, Screen::SystemCheck),
             (Screen::SystemCheck, Screen::AddSpace),
             (Screen::AddSpace, Screen::AddSpace),
-            (Screen::AddHost, Screen::AddHost),
         ];
         for &(from, to) in CASES {
             assert_eq!(from.next(), to, "{from:?}");
