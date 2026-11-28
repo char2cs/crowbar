@@ -22,7 +22,10 @@ impl Sidebar {
             SwipeStep::Track {
                 direction,
                 progress,
-            } => self.hold_slide((direction, progress)),
+            } => {
+                self.leave_field(window, cx);
+                self.hold_slide((direction, progress));
+            },
             SwipeStep::Commit {
                 direction,
                 progress,
@@ -32,6 +35,16 @@ impl Sidebar {
         self.watch_swipe(window, cx);
         cx.notify();
         step
+    }
+
+    fn leave_field(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.inline.is_some() {
+            window.blur(cx);
+        }
     }
 
     fn neighbour(
@@ -120,9 +133,40 @@ mod tests {
     use std::time::Instant;
 
     use sidebar::SlideDirection::Forward;
+    use sidebar::SwipeSample;
 
     use crate::sidebar::Sidebar;
     use crate::test_support::prelude::*;
+
+    const SWIPE: SwipeSample = SwipeSample::Moved { dx: -60.0, dy: 0.0 };
+
+    #[gpui::test]
+    fn a_swipe_ends_an_inline_rename_before_leaving_the_space(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        sidebar.update_in(cx, |this, window, cx| {
+            window.activate_window();
+            this.apply(Intent::StartRename("chat".into()), window, cx);
+        });
+        cx.run_until_parked();
+        cx.simulate_input("Fresh");
+        cx.run_until_parked();
+        let samples = [
+            SwipeSample::Began { dx: 0.0, dy: 0.0 },
+            SWIPE,
+            SwipeSample::Ended,
+        ];
+        for sample in samples {
+            sidebar.update_in(cx, |this, window, cx| this.feed_swipe(sample, window, cx));
+            cx.run_until_parked();
+        }
+        let sent = recorder.sent();
+        let renamed = matches!(
+            sent.as_slice(),
+            [Command::Rename { name, .. }, Command::SelectProject(_)] if name.contains("Fresh")
+        );
+        assert!(renamed, "{sent:?}");
+        assert!(sidebar.read_with(cx, |this, _| this.inline.is_none()));
+    }
 
     #[gpui::test]
     fn a_refused_commit_heads_back(cx: &mut TestAppContext) {
