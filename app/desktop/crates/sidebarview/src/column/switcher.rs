@@ -11,7 +11,6 @@ use ui::{HoverFill, Palette, Placement, Popover, Surface, Theme, Tooltip, radius
 
 use crate::column::IconEditor;
 use crate::column::footer::IconButton;
-use crate::column::footer::TileShape;
 use crate::column::mark_view::mark_view;
 use crate::column::space_icon::edit_pencil::{GROUP, edit_pencil};
 use crate::sidebar::RowAction;
@@ -100,7 +99,6 @@ impl Sidebar {
         let action = RowAction::Intent(Intent::StartCreateSpace);
         IconButton::new("sidebar-add-space", ui::IconName::Plus)
             .tooltip("Add space")
-            .shape(TileShape::Tile)
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.act(action.clone(), window, cx);
             }))

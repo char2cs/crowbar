@@ -7,12 +7,10 @@ use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled,
     WindowControlArea, div, px,
 };
-use sidebar::{Command, DockSide, Host, Intent, Visibility};
-use ui::{IconName, Surface, Theme};
+use sidebar::{DockSide, Host};
+use ui::{Surface, Theme};
 
-use crate::column::footer::IconButton;
 use crate::column::header::host_picker::host_picker;
-use crate::sidebar::RowAction;
 use crate::sidebar::Sidebar;
 use crate::sidebar::{HEADER_HEIGHT, SPACE_LG, SPACE_MD, SPACE_XS, TRAFFIC_LIGHT_RESERVE};
 
@@ -34,44 +32,10 @@ impl Sidebar {
             .window_control_area(WindowControlArea::Drag)
             .on_mouse_down(MouseButton::Left, ui::drag_window)
             .when(side == DockSide::Left, |d| d.pl(SPACE_LG).pr(SPACE_MD))
-            .when(side == DockSide::Right, |d| {
-                d.flex_row_reverse().pr(SPACE_LG).pl(SPACE_MD)
-            })
+            .when(side == DockSide::Right, |d| d.pr(SPACE_LG).pl(SPACE_MD))
             .children(traffic_light_spacer(side))
-            .child(self.settings_button(cx))
             .child(div().flex().flex_1().justify_center().children(picker))
-            .child(self.toggle_button(cx))
             .into_any_element()
-    }
-
-    fn settings_button(
-        &self,
-        cx: &mut Context<'_, Self>,
-    ) -> IconButton {
-        let action = RowAction::Intent(Intent::Send(Command::OpenSettings));
-        IconButton::new("sidebar-settings", IconName::Gear)
-            .tooltip("Settings")
-            .focus(&self.settings_focus)
-            .on_click(cx.listener(move |this, _, window, cx| {
-                this.act(action.clone(), window, cx);
-            }))
-    }
-
-    fn toggle_button(
-        &self,
-        cx: &mut Context<'_, Self>,
-    ) -> IconButton {
-        let icon = match self.panel.side() {
-            DockSide::Left => IconName::SidebarToggle,
-            DockSide::Right => IconName::SidebarToggleRight,
-        };
-        let tooltip = match self.panel.visibility() {
-            Visibility::Open => "Hide Sidebar",
-            Visibility::Closed => "Show Sidebar",
-        };
-        IconButton::new("sidebar-toggle", icon)
-            .tooltip(tooltip)
-            .on_click(cx.listener(|this, _, window, cx| this.toggle(window, cx)))
     }
 
     fn host_choice(
@@ -115,9 +79,8 @@ fn traffic_light_reserve(side: DockSide) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::{traffic_light_reserve, traffic_light_spacer};
-    use sidebar::{DockSide, Visibility};
+    use sidebar::DockSide;
 
-    use crate::sidebar::Sidebar;
     use crate::sidebar::TRAFFIC_LIGHT_RESERVE;
     use crate::test_support::prelude::*;
 
@@ -137,15 +100,6 @@ mod tests {
         assert!(traffic_light_spacer(DockSide::Right).is_none(), "right");
         let left = traffic_light_spacer(DockSide::Left).is_some();
         assert_eq!(left, TRAFFIC_LIGHT_RESERVE > 0.0, "left");
-    }
-
-    #[gpui::test]
-    fn the_toggle_closes_and_reopens_the_sidebar(cx: &mut TestAppContext) {
-        let (_, sidebar, cx) = open(cx, DemoShell::reference());
-        sidebar.update_in(cx, Sidebar::toggle);
-        assert!(sidebar.read_with(cx, |this, _| this.panel.visibility() == Visibility::Closed));
-        sidebar.update_in(cx, Sidebar::toggle);
-        assert!(sidebar.read_with(cx, |this, _| this.panel.visibility() == Visibility::Open));
     }
 
     #[gpui::test]

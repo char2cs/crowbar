@@ -1,11 +1,15 @@
-use gpui::{Context, IntoElement, ParentElement as _, Render, Styled as _, Window, div, px};
+use gpui::{
+    Context, InteractiveElement as _, IntoElement, ParentElement as _, Render, Styled as _, Window,
+    div, px,
+};
 use ui::{Surface, Theme};
 
 use crate::shell::window::readout::readout_dock::ReadoutDock;
 use crate::shell::window::readout::readout_lines::ReadoutLines;
 
 const TEXT_SIZE: f32 = 10.0;
-const FOOT_HEIGHT: f32 = 40.0;
+const READOUT_HEIGHT: f32 = 40.0;
+const FOOTER_HEIGHT: f32 = 48.0;
 const INSET: f32 = 12.0;
 const TOP_WIDTH: f32 = 340.0;
 const WARNING_OPACITY: f32 = 1.0;
@@ -50,6 +54,7 @@ impl Render for ReadoutView {
             color = palette.git_deleted();
         }
         let text = div()
+            .debug_selector(|| "build-readout".into())
             .absolute()
             .flex()
             .flex_col()
@@ -67,14 +72,14 @@ impl Render for ReadoutView {
         match self.dock {
             ReadoutDock::Left(width) => text
                 .left(px(INSET))
-                .bottom_0()
+                .bottom(px(FOOTER_HEIGHT))
                 .w(px(width - 2.0 * INSET))
-                .h(px(FOOT_HEIGHT)),
+                .h(px(READOUT_HEIGHT)),
             ReadoutDock::Right(width) => text
                 .right(px(INSET))
-                .bottom_0()
+                .bottom(px(FOOTER_HEIGHT))
                 .w(px(width - 2.0 * INSET))
-                .h(px(FOOT_HEIGHT)),
+                .h(px(READOUT_HEIGHT)),
             ReadoutDock::Top => text.top_0().left_0().right_0().mx_auto().w(px(TOP_WIDTH)),
         }
     }

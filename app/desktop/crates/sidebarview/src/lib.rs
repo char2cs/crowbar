@@ -6,4 +6,4 @@ mod sidebar;
 mod test_support;
 
 pub use panels::{ChatGlyph, FileGlyph, GlyphTone};
-pub use sidebar::{Event, Sidebar};
+pub use sidebar::{Event, ReadoutRoom, Sidebar};

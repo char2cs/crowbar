@@ -4,6 +4,7 @@ mod event;
 mod layout;
 mod open_chats;
 mod open_row;
+mod readout_room;
 mod removal;
 mod row_action;
 pub(crate) mod scale;
@@ -12,11 +13,12 @@ mod surfaces;
 
 pub(crate) use clock::Clock;
 pub use event::Event;
+pub use readout_room::ReadoutRoom;
 pub(crate) use row_action::{DragPoint, DragPress, FileGesture, RowAction, RowHandler};
 pub(crate) use scale::{
     FOOT_HEIGHT, HEADER_HEIGHT, ICON_LARGE, ICON_MEDIUM, ICON_SMALL, ICON_TINY, INDENT_STEP,
-    PEEK_INSET, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, SPACE_LG, SPACE_MD, SPACE_SM, SPACE_XL,
-    SPACE_XS, SWITCHER_HEIGHT, TEXT_BODY, TEXT_CAPTION, TEXT_LARGE, TEXT_SMALL,
+    PEEK_INSET, READOUT_HEIGHT, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, SPACE_LG, SPACE_MD,
+    SPACE_SM, SPACE_XL, SPACE_XS, SWITCHER_HEIGHT, TEXT_BODY, TEXT_CAPTION, TEXT_LARGE, TEXT_SMALL,
     TRAFFIC_LIGHT_RESERVE,
 };
 
@@ -58,6 +60,7 @@ pub struct Sidebar {
     pub(crate) handle_focus: FocusHandle,
     pub(crate) files_focus: FocusHandle,
     pub(crate) settings_focus: FocusHandle,
+    pub(crate) readout_room: ReadoutRoom,
     pub(crate) space: Option<SpaceDraft>,
     pub(crate) icon_editor: Entity<IconEditor>,
     pub(crate) merge: MergeDraft,
@@ -100,6 +103,7 @@ impl Sidebar {
             handle_focus: cx.focus_handle(),
             files_focus: cx.focus_handle(),
             settings_focus: cx.focus_handle(),
+            readout_room: ReadoutRoom::Unused,
             space: None,
             icon_editor: Self::space_icon_editor(cx),
             merge: MergeDraft::new(cx, Self::commit_changes),
@@ -160,6 +164,15 @@ impl Sidebar {
     ) {
         self.panel.dock_to(side);
         self.changed(cx);
+    }
+
+    pub fn set_readout_room(
+        &mut self,
+        room: ReadoutRoom,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.readout_room = room;
+        cx.notify();
     }
 
     pub fn set_open_chats(

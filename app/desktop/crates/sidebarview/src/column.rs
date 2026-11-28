@@ -10,12 +10,15 @@ pub(crate) use header::host_icon;
 pub(crate) use mark_view::mark_view;
 pub(crate) use space_icon::IconEditor;
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div, px};
+use gpui::{
+    AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Styled, Window, div,
+    px,
+};
 use sidebar::Mode;
 use ui::{Surface, Theme};
 
-use crate::sidebar::FOOT_HEIGHT;
 use crate::sidebar::Sidebar;
+use crate::sidebar::{READOUT_HEIGHT, ReadoutRoom};
 
 impl Sidebar {
     pub(crate) fn body(
@@ -38,6 +41,8 @@ impl Sidebar {
         let header = self.header(cx);
         let switcher = self.switcher(window, cx);
         let bar = self.mode_bar(width, cx);
+        let room = (self.readout_room == ReadoutRoom::Reserved).then(readout_room);
+        let footer = self.footer(cx);
         div()
             .flex()
             .flex_col()
@@ -52,10 +57,18 @@ impl Sidebar {
             .child(switcher)
             .child(bar)
             .child(div().flex_1().min_h_0().child(panel))
-            .child(div().flex_none().h(px(FOOT_HEIGHT)))
+            .children(room)
+            .child(footer)
             .children(self.toast_layer(cx))
             .into_any_element()
     }
+}
+
+fn readout_room() -> Div {
+    div()
+        .debug_selector(|| "sidebar-readout-room".into())
+        .flex_none()
+        .h(px(READOUT_HEIGHT))
 }
 
 #[cfg(test)]

@@ -1,11 +1,9 @@
 use gpui::{
     AnyElement, App, ClickEvent, ElementId, FocusHandle, InteractiveElement, IntoElement,
-    MouseButton, ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement,
-    Styled, Window, div, prelude::FluentBuilder as _, px,
+    MouseButton, ParentElement, RenderOnce, SharedString, StatefulInteractiveElement, Styled,
+    Window, div, prelude::FluentBuilder as _, px,
 };
 use ui::{HoverFill, Icon, IconName, Surface, Theme, Tooltip, focus_ring, radius};
-
-use crate::column::footer::tile_shape::TileShape;
 
 const SIZE: f32 = 28.0;
 const ICON: f32 = 16.0;
@@ -17,7 +15,6 @@ pub(crate) struct IconButton {
     id: ElementId,
     icon: IconName,
     tooltip: Option<SharedString>,
-    shape: TileShape,
     on_click: Option<ClickHandler>,
     focus: Option<FocusHandle>,
 }
@@ -31,7 +28,6 @@ impl IconButton {
             id: id.into(),
             icon,
             tooltip: None,
-            shape: TileShape::Small,
             on_click: None,
             focus: None,
         }
@@ -53,27 +49,12 @@ impl IconButton {
         self
     }
 
-    pub(crate) fn shape(
-        mut self,
-        shape: TileShape,
-    ) -> Self {
-        self.shape = shape;
-        self
-    }
-
     pub(crate) fn on_click(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.on_click = Some(Box::new(handler));
         self
-    }
-
-    fn radius(&self) -> Pixels {
-        match self.shape {
-            TileShape::Small => radius::SM,
-            TileShape::Tile => radius::MD,
-        }
     }
 }
 
@@ -84,14 +65,15 @@ impl RenderOnce for IconButton {
         cx: &mut App,
     ) -> impl IntoElement {
         let palette = &Theme::of(cx).palette(Surface::Chrome);
-        let radius = self.radius();
+        let name = self.id.clone();
         let base = div()
+            .debug_selector(move || name.to_string())
             .flex()
             .flex_none()
             .items_center()
             .justify_center()
             .size(px(SIZE))
-            .rounded(radius)
+            .rounded(radius::MD)
             .cursor_pointer()
             .child(
                 Icon::new(self.icon)
@@ -206,12 +188,5 @@ mod tests {
         let (_, cx) = cx.add_window_view(|_, _| Host { clicks: shared });
         cx.simulate_click(point(px(4.0), px(4.0)), gpui::Modifiers::none());
         assert_eq!(clicks.get(), 1);
-    }
-
-    #[test]
-    fn the_tile_shape_rounds_more_than_the_small_one() {
-        let small = IconButton::new("a", IconName::Plus);
-        let tile = IconButton::new("b", IconName::Plus).shape(TileShape::Tile);
-        assert!(tile.radius() > small.radius());
     }
 }
