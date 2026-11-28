@@ -7,12 +7,10 @@ use store::{Outcome as DataOutcome, SettingsAdapter};
 use ui::ToastKind;
 
 use crate::panes::kinds::core_panes::{chat_params, chat_type};
-use crate::shell::inbox::data_signal;
-use crate::shell::inbox::logged::{closed_view, logged};
+use crate::shell::inbox::logged::closed_view;
 use crate::shell::ports::byte_source::ByteSource;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::events::notices::show_alert;
-use crate::shell::shell_view::settings::settings_modal::{open_settings, settings_config};
 use crate::shell::window::notice_key::NoticeKey;
 
 const DESCRIPTOR_CHOICE: ui::FileChoice = ui::FileChoice {
@@ -180,10 +178,7 @@ impl ShellView {
         }
     }
 
-    pub(crate) fn settings_backend(&mut self) -> Option<SettingsAdapter> {
-        if self.settings_backend.is_none() {
-            self.settings_backend = self.open_settings_backend();
-        }
+    pub(crate) fn settings_backend(&self) -> Option<SettingsAdapter> {
         self.settings_backend.clone()
     }
 
@@ -198,42 +193,6 @@ impl ShellView {
             std::future::ready(())
         });
         self.subscriptions.push(quit);
-    }
-
-    fn open_settings_backend(&self) -> Option<SettingsAdapter> {
-        let (signal, _) = data_signal::callbacks(&self.requests, &self.data_queued);
-        let file = self.preferences_path.with_file_name("settings.json");
-        self.data
-            .settings(file, signal, self.fonts.installed.clone())
-            .inspect_err(|error| tracing::error!(%error, "the settings could not be opened"))
-            .ok()
-    }
-
-    pub(crate) fn show_settings(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.show_settings_page(None, window, cx);
-    }
-
-    pub(crate) fn show_settings_page(
-        &mut self,
-        page: Option<settings::PageId>,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some(backend) = self.settings_backend() else {
-            return;
-        };
-        let back = window.focused(cx);
-        let opened = settings_config(self.requests.clone(), &backend, (page, back))
-            .map(|config| open_settings(config, window, cx));
-        self.settings = logged(opened, "could not open settings");
-        if let Some(view) = &self.settings {
-            view.update(cx, |view, cx| view.focus(window, cx));
-        }
-        cx.notify();
     }
 }
 

@@ -66,6 +66,7 @@ windowstate.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+settings = { workspace = true, features = ["fake"] }
 store = { workspace = true, features = ["fake"] }
 transport = { workspace = true, features = ["loopback"] }
 ui = { workspace = true, features = ["test-support"] }

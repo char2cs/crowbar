@@ -1,16 +1,12 @@
 use std::rc::Rc;
 
-use gpui::{App, Window};
 use settings::{PageId, RecordBackend, Schema};
-
-use crate::settings_view::close_handler::CloseHandler;
 
 pub struct ViewConfig {
     pub(crate) schema: Schema,
     pub(crate) settings: Rc<dyn settings::Backend>,
     pub(crate) records: Rc<dyn RecordBackend>,
     pub(crate) page: Option<PageId>,
-    pub(crate) on_close: Option<CloseHandler>,
 }
 
 impl ViewConfig {
@@ -24,7 +20,6 @@ impl ViewConfig {
             settings,
             records,
             page: None,
-            on_close: None,
         }
     }
 
@@ -34,15 +29,6 @@ impl ViewConfig {
         page: PageId,
     ) -> Self {
         self.page = Some(page);
-        self
-    }
-
-    #[must_use]
-    pub fn on_close(
-        mut self,
-        handler: impl Fn(&mut Window, &mut App) + 'static,
-    ) -> Self {
-        self.on_close = Some(Rc::new(handler));
         self
     }
 }
@@ -73,8 +59,8 @@ mod tests {
     }
 
     #[test]
-    fn starts_without_a_deep_link_or_close_handler() {
+    fn starts_without_a_deep_link() {
         let config = config();
-        assert!(config.page.is_none() && config.on_close.is_none());
+        assert!(config.page.is_none());
     }
 }

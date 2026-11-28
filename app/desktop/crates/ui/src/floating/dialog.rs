@@ -29,29 +29,23 @@ pub struct Dialog {
     header: Header,
     size: DialogSize,
     style: DialogStyle,
-    extent: Option<DialogExtent>,
     body: Option<AnyElement>,
     footer: Option<AnyElement>,
     on_close: Option<CloseHandler>,
 }
 
 mod actions;
-mod app_header;
 mod close_button;
-mod dialog_extent;
 mod dialog_size;
 mod dialog_style;
 mod focus;
 mod header;
-mod header_flow;
 mod heading;
 mod veil;
 
 pub(crate) use actions::bindings;
-pub use dialog_extent::DialogExtent;
 pub use dialog_size::DialogSize;
 pub use dialog_style::DialogStyle;
-pub use header_flow::HeaderFlow;
 
 impl Dialog {
     pub fn new(id: impl Into<ElementId>) -> Self {
@@ -61,30 +55,10 @@ impl Dialog {
             id,
             size: DialogSize::default(),
             style: DialogStyle::default(),
-            extent: None,
             body: None,
             footer: None,
             on_close: None,
         }
-    }
-
-    #[must_use]
-    pub fn flush(
-        mut self,
-        extent: DialogExtent,
-    ) -> Self {
-        self.extent = Some(extent);
-        self.header = self.header.unruled();
-        self
-    }
-
-    #[must_use]
-    pub fn header_actions(
-        mut self,
-        actions: impl IntoElement,
-    ) -> Self {
-        self.header = self.header.actions(Some(actions.into_any_element()));
-        self
     }
 
     #[must_use]
@@ -124,23 +98,16 @@ impl Dialog {
         let palette = &theme.palette(Surface::Window);
         let (header, style) = ((!self.header.is_empty()).then_some(self.header), self.style);
         let footer = footer_bar(self.footer, (palette, style));
-        let padding = self.extent.map_or(self.style.body_padding(), |_| px(0.0));
+        let padding = self.style.body_padding();
         let frame = div()
             .id((self.id, "popup"))
             .debug_selector(|| "ui-dialog".into())
             .occlude()
             .flex()
-            .flex_col();
-        let frame = match self.extent {
-            Some(extent) => {
-                let fixed = extent.size(viewport);
-                frame.w(fixed.width).h(fixed.height)
-            },
-            None => frame
-                .w(self.size.max_width())
-                .max_w_full()
-                .max_h(viewport.height - px(2.0 * VIEWPORT_PADDING)),
-        };
+            .flex_col()
+            .w(self.size.max_width())
+            .max_w_full()
+            .max_h(viewport.height - px(2.0 * VIEWPORT_PADDING));
         self.style
             .frame(frame, palette)
             .overflow_hidden()
@@ -296,22 +263,6 @@ mod tests {
         let body = cx.debug_bounds("body").unwrap_or_default();
         cx.simulate_click(body.center(), gpui::Modifiers::none());
         assert_eq!(closed.get(), 0);
-    }
-
-    #[gpui::test]
-    fn a_flush_dialog_fills_its_extent_with_no_body_padding(cx: &mut TestAppContext) {
-        let cx = open(cx, |_, _| {
-            Dialog::new("d")
-                .title("Title")
-                .flush(DialogExtent::new(0.5, 0.5, px(300.0), px(200.0)))
-                .body(div().size_full().debug_selector(|| "body".into()))
-        });
-        let popup = cx.debug_bounds("body").unwrap_or_default();
-        assert_eq!(
-            f32::from(popup.size.width),
-            300.0,
-            "the body spans the popup width: no padding"
-        );
     }
 
     #[gpui::test]

@@ -46,5 +46,4 @@ pub(crate) enum Intent {
     Retry(String),
     Accept,
     Dismiss,
-    Close,
 }

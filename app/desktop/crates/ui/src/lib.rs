@@ -20,10 +20,10 @@ pub use display::{
 pub use error::Error;
 pub use floating::{
     AlertButton, AlertRequest, AlertRole, AskAlert, ClosePopover, ContextMenu, Cover, Dialog,
-    DialogExtent, DialogSize, DialogStyle, DragGhost, DropdownMenu, Float, FloatHost, FloatRegion,
-    HeaderFlow, MenuAction, MenuEdge, MenuItem, MenuPath, NativeAlert, NativeEntry, NativeMenu,
-    NativeRequest, POPOVER_CONTEXT, Placement, Popover, PopoverHandle, PopupMenu, Portal, Select,
-    Shaped, TabPreview, Tooltip, TooltipSide, click_away, install_float_host, on_context_click,
+    DialogSize, DialogStyle, DragGhost, DropdownMenu, Float, FloatHost, FloatRegion, MenuAction,
+    MenuEdge, MenuItem, MenuPath, NativeAlert, NativeEntry, NativeMenu, NativeRequest,
+    POPOVER_CONTEXT, Placement, Popover, PopoverHandle, PopupMenu, Portal, Select, Shaped,
+    TabPreview, Tooltip, TooltipSide, click_away, install_float_host, on_context_click,
 };
 pub use foundation::{
     Appearance, Breakpoint, CaretBlink, ChoiceKind, ChooseFiles, CubicBezier, Easing, FileChoice,

@@ -11,7 +11,7 @@ mod tab_preview;
 mod tooltip;
 
 pub(crate) use dialog::bindings as dialog_bindings;
-pub use dialog::{Dialog, DialogExtent, DialogSize, DialogStyle, HeaderFlow};
+pub use dialog::{Dialog, DialogSize, DialogStyle};
 pub use drag_ghost::DragGhost;
 pub use layers::{FloatHost, FloatRegion, Shaped, install_float_host};
 pub use menu::{

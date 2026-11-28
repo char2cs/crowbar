@@ -3,6 +3,7 @@ use keymap::Keymap;
 use protocol::PaneId;
 
 use crate::panes::content::ide_menu::ide_menu_panes::IdeMenuPanes;
+use crate::panes::content::settings_panes::SettingsPanes;
 use crate::panes::editor::editor_panes::EditorPanes;
 use crate::panes::terminals::terminal_panes::TerminalPanes;
 
@@ -10,6 +11,7 @@ pub(crate) struct NativePanes {
     terminals: TerminalPanes,
     ide_menus: IdeMenuPanes,
     editors: EditorPanes,
+    settings: SettingsPanes,
 }
 
 impl NativePanes {
@@ -17,12 +19,18 @@ impl NativePanes {
         terminals: TerminalPanes,
         ide_menus: IdeMenuPanes,
         editors: EditorPanes,
+        settings: SettingsPanes,
     ) -> Self {
         Self {
             terminals,
             ide_menus,
             editors,
+            settings,
         }
+    }
+
+    pub(crate) fn settings(&self) -> &SettingsPanes {
+        &self.settings
     }
 
     pub(crate) fn editors(&self) -> &EditorPanes {
@@ -37,6 +45,7 @@ impl NativePanes {
         self.terminals.release();
         self.ide_menus.follow(layout, keymap);
         self.editors.follow(layout, space);
+        self.settings.follow(layout, space);
     }
 
     pub(crate) fn data_changed(
@@ -63,13 +72,14 @@ impl NativePanes {
     ) {
         self.terminals.focus(pane, window, cx);
         self.editors.focus(pane, window, cx);
+        self.settings.focus(pane, window, cx);
     }
 
     pub(crate) fn is_native(
         &self,
         pane: &PaneId,
     ) -> bool {
-        self.terminals.is_terminal(pane) || self.editors.draws(pane)
+        self.terminals.is_terminal(pane) || self.editors.draws(pane) || self.settings.contains(pane)
     }
 
     pub(crate) fn empty_editor(
@@ -90,6 +100,9 @@ impl NativePanes {
     ) -> AnyElement {
         if let Some(editor) = self.editors.content(pane, window, cx) {
             return editor;
+        }
+        if let Some(view) = self.settings.view(pane, window, cx) {
+            return view.into_any_element();
         }
         match self.terminals.view(pane, window, cx) {
             Some(view) => view.into_any_element(),
@@ -129,6 +142,7 @@ mod tests {
             idle_terminals(TerminalIds::default()),
             IdeMenuPanes::new(async_channel::unbounded().0),
             crate::test_support::idle_editors(),
+            crate::test_support::idle_settings(),
         )
     }
 
@@ -142,6 +156,7 @@ mod tests {
             idle_terminals(ids.clone()),
             IdeMenuPanes::new(async_channel::unbounded().0),
             crate::test_support::idle_editors(),
+            crate::test_support::idle_settings(),
         );
         let (_root, cx) = cx.add_window_view(|_, _| gpui::Empty);
         let pane = PaneId::new("t1").unwrap();

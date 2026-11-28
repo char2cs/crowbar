@@ -107,7 +107,6 @@ impl SettingsView {
                 self.state.dismiss_prompt();
                 None
             },
-            Intent::Close => self.close(window, cx),
             Intent::Lift(lift) => self.hold(lift),
             record => {
                 self.lift = None;
@@ -181,20 +180,8 @@ impl SettingsView {
     ) -> Option<Effect> {
         match event {
             TextInputEvent::Changed(text) => self.state.set_query(text),
-            TextInputEvent::Cancelled => return self.close(window, cx),
             TextInputEvent::Submitted => self.focus.focus(window, cx),
             _ => {},
-        }
-        None
-    }
-
-    fn close(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) -> Option<Effect> {
-        if let Some(handler) = self.on_close.clone() {
-            handler(window, cx);
         }
         None
     }
@@ -243,7 +230,7 @@ mod tests {
     use settings::{Key, Read as _};
 
     use crate::intent::Intent;
-    use crate::test_support::{inspect, open, row, run};
+    use crate::test_support::{open, row, run};
     use ui::TextInputEvent;
 
     fn revoke(confirm: settings::Confirm) -> Intent {
@@ -266,22 +253,6 @@ mod tests {
             sent.push(harness.backend.commands().len());
         }
         assert_eq!(sent, [0, 1], "run only once the dialog's Revoke is pressed");
-    }
-
-    #[gpui::test]
-    fn escape_in_a_typed_search_closes_the_dialog_at_once(cx: &mut TestAppContext) {
-        let (harness, cx) = open(cx, "appearance");
-        harness.view.update_in(cx, |view, window, cx| {
-            view.search
-                .update(cx, |search, cx| search.focus(window, cx));
-        });
-        cx.simulate_input("git");
-        assert_eq!(
-            inspect(&harness, cx, |view| view.state.query().to_owned()),
-            "git"
-        );
-        cx.simulate_keystrokes("escape");
-        assert_eq!(harness.closed.get(), 1);
     }
 
     #[gpui::test]

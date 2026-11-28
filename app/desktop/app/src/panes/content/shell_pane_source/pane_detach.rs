@@ -65,6 +65,7 @@ mod tests {
             idle_terminals(TerminalIds::default()),
             IdeMenuPanes::new(async_channel::unbounded().0),
             crate::test_support::idle_editors(),
+            crate::test_support::idle_settings(),
         );
         let serials = Serials::above(&layout::Layout::default());
         ShellPaneSource::new(titles, serials, bars, native)

@@ -9,8 +9,8 @@ use crate::panes::tracking::dirty_panes::DirtyPanes;
 use crate::panes::tracking::titles::Titles;
 
 mod branch_review;
-mod chat_name;
-mod file_icon;
+pub(crate) mod chat_name;
+pub(crate) mod file_icon;
 mod pane_detach;
 mod read_only;
 
@@ -222,6 +222,7 @@ mod tests {
                 idle_terminals(TerminalIds::default()),
                 IdeMenuPanes::new(async_channel::unbounded().0),
                 crate::test_support::idle_editors(),
+                crate::test_support::idle_settings(),
             ),
         )
         .drawing(std::rc::Rc::new(|chat| {
@@ -259,6 +260,7 @@ mod tests {
                 idle_terminals(TerminalIds::default()),
                 IdeMenuPanes::new(async_channel::unbounded().0),
                 crate::test_support::idle_editors(),
+                crate::test_support::idle_settings(),
             ),
         )
         .marking(dirty.clone());

@@ -97,7 +97,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn arrow_keys_walk_the_rail_and_escape_closes(cx: &mut TestAppContext) {
+    fn arrow_keys_walk_the_rail(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx, "appearance");
         focus_body(&harness, cx);
         cx.simulate_keystrokes("down");
@@ -106,8 +106,6 @@ mod tests {
         assert_eq!(page_id(&harness, cx), "extensions");
         cx.simulate_keystrokes("up");
         assert_eq!(page_id(&harness, cx), "active-sessions");
-        cx.simulate_keystrokes("escape");
-        assert_eq!(harness.closed.get(), 1);
     }
 
     #[gpui::test]
@@ -130,6 +128,5 @@ mod tests {
             map.get("navigation.toggleConsole"),
             Some(&"mod+k".to_owned())
         );
-        assert_eq!(harness.closed.get(), 0);
     }
 }

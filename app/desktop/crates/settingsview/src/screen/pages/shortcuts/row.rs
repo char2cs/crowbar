@@ -278,7 +278,7 @@ mod tests {
     use settings::{KEYBINDING_OVERRIDES, Key, ModifierKey, Pressed, Read as _, Value};
 
     use crate::intent::Intent;
-    use crate::test_support::{inspect, open, open_floating, run};
+    use crate::test_support::{inspect, open, run};
     use chord::Primary;
 
     const COMMAND: &str = "navigation.toggleConsole";
@@ -329,20 +329,21 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_chord_clicked_in_the_open_dialog_takes_the_next_typed_chord(cx: &mut TestAppContext) {
-        let (harness, mut owner) = open_floating(cx, "keybindings");
+    fn a_clicked_chord_takes_the_next_typed_chord(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx, "keybindings");
         harness
             .view
-            .update_in(&mut owner, |view, window, cx| view.focus(window, cx));
-        owner.run_until_parked();
-        let chord = owner
-            .debug_bounds("chord-navigation.toggleConsole")
-            .unwrap();
-        owner.simulate_click(chord.center(), gpui::Modifiers::none());
-        owner.simulate_keystrokes("escape");
-        assert_eq!(harness.closed.get(), 0, "escape cancels the capture only");
-        owner.simulate_click(chord.center(), gpui::Modifiers::none());
-        owner.simulate_keystrokes("secondary-shift-k");
+            .update_in(cx, |view, window, cx| view.focus(window, cx));
+        cx.run_until_parked();
+        let chord = cx.debug_bounds("chord-navigation.toggleConsole").unwrap();
+        cx.simulate_click(chord.center(), gpui::Modifiers::none());
+        cx.simulate_keystrokes("escape");
+        assert!(inspect(&harness, cx, |view| view
+            .state
+            .capturing()
+            .is_none()));
+        cx.simulate_click(chord.center(), gpui::Modifiers::none());
+        cx.simulate_keystrokes("secondary-shift-k");
         assert!(matches!(overrides(&harness), Some(Value::Map(map)) if map.len() == 1));
     }
 }

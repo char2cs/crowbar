@@ -233,15 +233,15 @@ mod tests {
     #[gpui::test]
     fn a_row_keeps_its_wash_while_its_select_holds_focus_after_a_pick(cx: &mut TestAppContext) {
         ui::testing::answer_menus(cx, |_| Some(vec![1]));
-        let (harness, mut owner) = crate::test_support::open_floating(cx, "appearance");
+        let (harness, cx) = open(cx, "appearance");
         harness
             .view
-            .update_in(&mut owner, |view, window, cx| view.focus(window, cx));
-        owner.run_until_parked();
-        assert!(owner.debug_bounds("row-within-iconTheme").is_none());
-        click_description(&mut owner, "row-select-iconTheme");
-        owner.run_until_parked();
-        assert!(owner.debug_bounds("row-within-iconTheme").is_some());
+            .update_in(cx, |view, window, cx| view.focus(window, cx));
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("row-within-iconTheme").is_none());
+        click_description(cx, "row-select-iconTheme");
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("row-within-iconTheme").is_some());
     }
 
     #[gpui::test]

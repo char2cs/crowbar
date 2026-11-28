@@ -2,6 +2,7 @@ use panehost::{Multiplicity, PaneKind, PaneLifecycle, PaneRegistry, PaneType};
 use protocol::{PaneTypeId, Params};
 
 use crate::error::Result;
+use crate::panes::content::settings_panes::SETTINGS;
 use crate::panes::kinds::core_type::CoreType;
 
 pub(crate) const CHAT: &str = PaneTypeId::CHAT;
@@ -54,7 +55,7 @@ fn with_set(
     Ok(params.with(key, value)?)
 }
 
-const TYPES: [CoreType; 5] = [
+const TYPES: [CoreType; 6] = [
     CoreType {
         id: EDITOR,
         title: "File",
@@ -94,6 +95,14 @@ const TYPES: [CoreType; 5] = [
         kind: PaneKind::Web,
         lifecycle: PaneLifecycle::KeepAlive,
         multiplicity: Multiplicity::Many,
+    },
+    CoreType {
+        id: SETTINGS,
+        title: "Settings",
+        entry: "",
+        kind: PaneKind::Native,
+        lifecycle: PaneLifecycle::Parkable,
+        multiplicity: Multiplicity::PerParams,
     },
 ];
 
@@ -160,13 +169,14 @@ mod tests {
         registry
     }
 
-    const CASES: [(&str, bool); 6] = [
+    const CASES: [(&str, bool); 7] = [
         (CHAT, true),
         (EDITOR, true),
         (REVIEW, true),
         (CONSOLE, true),
         (TERMINAL, false),
         (BROWSER, false),
+        (SETTINGS, false),
     ];
 
     #[test]

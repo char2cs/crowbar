@@ -1,6 +1,8 @@
+use std::rc::Rc;
+
 use ideshell::TabLook;
 use layout::PaneInstance;
-use sidebar::FileKind;
+use sidebar::{FileKind, FilesSource as _};
 use sidebarview::FileGlyph;
 
 use super::{FileIcons, ShellPaneSource};
@@ -33,6 +35,11 @@ impl ShellPaneSource {
             FileGlyph::Colored(svg) => look.drawn(svg),
         }
     }
+}
+
+pub(crate) fn icons_of(data: &Rc<store::Store>) -> FileIcons {
+    let view = data.view();
+    Rc::new(move || view.file_tree_view().icons)
 }
 
 #[cfg(test)]
@@ -75,9 +82,10 @@ mod tests {
                 idle_terminals(TerminalIds::default()),
                 IdeMenuPanes::new(async_channel::unbounded().0),
                 crate::test_support::idle_editors(),
+                crate::test_support::idle_settings(),
             ),
         )
-        .iconing(std::rc::Rc::new(move || theme))
+        .iconing(Rc::new(move || theme))
     }
 
     const TEST_FILE: &str = r#"{"path": "src/pricing.test.ts"}"#;

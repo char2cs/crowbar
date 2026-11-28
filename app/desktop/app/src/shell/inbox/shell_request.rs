@@ -4,7 +4,6 @@ use crate::panes::terminals::link_choice;
 pub(crate) enum ShellRequest {
     Sidebar(sidebar::Command),
     Startup(startup::Command),
-    CloseSettings(Option<gpui::FocusHandle>),
     ResumeClosing,
     SelectProject(u8),
     Closing(crate::shell::dialogs::unsaved::close_choice::CloseChoice),

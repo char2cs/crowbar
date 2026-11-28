@@ -4,7 +4,7 @@ use std::sync::Arc;
 use gpui::{AppContext as _, Context, Entity, Window};
 use layoutview::LayoutView;
 use ptysession::TerminalSessions;
-use sidebar::{FilesSource as _, Preferences};
+use sidebar::Preferences;
 use sidebarview::Sidebar;
 use viewtabs::TabBar;
 
@@ -18,7 +18,10 @@ use crate::daemon::daemon_link::DaemonLink;
 use crate::panes::browser::browser_bars::BrowserBars;
 use crate::panes::content::ide_menu::ide_menu_panes::IdeMenuPanes;
 use crate::panes::content::native_panes::NativePanes;
+use crate::panes::content::settings_panes::SettingsPanes;
 use crate::panes::content::shell_pane_source::ShellPaneSource;
+use crate::panes::content::shell_pane_source::chat_name::names_of;
+use crate::panes::content::shell_pane_source::file_icon::icons_of;
 use crate::panes::editor::document_source;
 use crate::panes::editor::editor_panes;
 use crate::panes::editor::pane_language_server;
@@ -29,6 +32,9 @@ use crate::shell::inbox::sidebar_requests::SidebarRequests;
 use crate::shell::inbox::startup_requests::StartupRequests;
 use crate::shell::shell_view::assembly::shell_parts;
 use crate::shell::shell_view::assembly::workspace::Workspace;
+use crate::shell::shell_view::settings::settings_source::{
+    open_settings_backend, settings_builder,
+};
 use crate::shell::window::backdrop::Backdrop;
 
 fn terminal_sessions(link: &DaemonLink) -> TerminalSessions {
@@ -43,23 +49,12 @@ pub(crate) fn build_panes<V: 'static>(
 ) -> Panes {
     let PaneWiring {
         state,
-        link,
         data,
         requests,
-        drafts,
+        ..
     } = wiring;
     let bars = BrowserBars::new(state.browsers(), (*requests).clone());
-    let terminals = TerminalPanes::new(
-        state.terminals(),
-        (terminal_sessions(link), ChatHosts::of(data)),
-        (*requests).clone(),
-    );
-    let ide_menus = IdeMenuPanes::new((*requests).clone());
-    let editors = editors_of((data, drafts), requests);
-    editors.spare_drafts(state.dropped());
-    terminals.end_once_hosted(state.dropped());
-    let panes = NativePanes::new(terminals, ide_menus, editors);
-    let source = ShellPaneSource::new(state.titles(), state.serials(), bars, panes);
+    let source = ShellPaneSource::new(state.titles(), state.serials(), bars, native_of(wiring));
     let (reviews, locks) = (Rc::clone(data), Rc::clone(data));
     let source = source
         .marking(state.dirty())
@@ -79,6 +74,28 @@ pub(crate) fn build_panes<V: 'static>(
         workspace,
         source,
     }
+}
+
+fn native_of(wiring: &PaneWiring<'_>) -> NativePanes {
+    let PaneWiring {
+        state,
+        link,
+        data,
+        requests,
+        drafts,
+        settings,
+    } = wiring;
+    let terminals = TerminalPanes::new(
+        state.terminals(),
+        (terminal_sessions(link), ChatHosts::of(data)),
+        (*requests).clone(),
+    );
+    let ide_menus = IdeMenuPanes::new((*requests).clone());
+    let editors = editors_of((data, drafts), requests);
+    editors.spare_drafts(state.dropped());
+    terminals.end_once_hosted(state.dropped());
+    let settings = SettingsPanes::new(settings_builder(settings.clone()));
+    NativePanes::new(terminals, ide_menus, editors, settings)
 }
 
 fn workspace_of<V: 'static>(
@@ -116,16 +133,6 @@ fn editors_of(
         tracing::warn!(%error, "the unsaved drafts of the last run could not be read");
     }
     editor_panes::EditorPanes::new(documents, chats, drafts, requests.clone())
-}
-
-fn icons_of(data: &Rc<store::Store>) -> crate::panes::content::shell_pane_source::FileIcons {
-    let view = data.view();
-    Rc::new(move || view.file_tree_view().icons)
-}
-
-fn names_of(data: &Rc<store::Store>) -> crate::panes::content::shell_pane_source::ChatNames {
-    let data = Rc::clone(data);
-    Rc::new(move |chat| data.chat_row(chat).map(|row| row.label))
 }
 
 fn glyphs_of(data: &Rc<store::Store>) -> crate::panes::content::shell_pane_source::ChatGlyphs {
@@ -168,27 +175,37 @@ fn preferences_or_default(loaded: Result<Preferences, sidebar::Error>) -> Prefer
     })
 }
 
+fn panes_for<V: 'static>(
+    parts: &shell_parts::ShellParts,
+    (requests, settings): (
+        &async_channel::Sender<ShellRequest>,
+        Option<store::SettingsAdapter>,
+    ),
+    cx: &mut Context<'_, V>,
+) -> Panes {
+    let drafts = parts
+        .preferences_path
+        .with_file_name(editor_panes::DRAFTS_FILE);
+    let wiring = PaneWiring {
+        state: &parts.state,
+        link: &parts.link,
+        data: &parts.data,
+        requests,
+        drafts: &drafts,
+        settings,
+    };
+    build_panes(&wiring, cx)
+}
+
 pub(crate) fn build_children<V: 'static>(
     parts: &shell_parts::ShellParts,
     requests: &async_channel::Sender<ShellRequest>,
     window: &Window,
     cx: &mut Context<'_, V>,
 ) -> Built {
-    let link = &*parts.link;
     let data = Rc::clone(&parts.data);
-    let drafts = parts
-        .preferences_path
-        .with_file_name(editor_panes::DRAFTS_FILE);
-    let panes = build_panes(
-        &PaneWiring {
-            state: &parts.state,
-            link,
-            data: &data,
-            requests,
-            drafts: &drafts,
-        },
-        cx,
-    );
+    let settings = open_settings_backend(parts, requests, cx);
+    let panes = panes_for(parts, (requests, settings.clone()), cx);
     let sidebar = build_sidebar(
         &SidebarWiring {
             requests,
@@ -201,6 +218,7 @@ pub(crate) fn build_children<V: 'static>(
     Built {
         data,
         data_queued: Arc::clone(&parts.data_queued),
+        settings_backend: settings,
         layout: panes.layout,
         backdrop: cx.new(|_| Backdrop::default()),
         tabs: panes.tabs,

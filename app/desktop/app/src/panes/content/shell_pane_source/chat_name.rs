@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use layout::PaneInstance;
 
 use super::{ChatNames, ShellPaneSource};
@@ -18,6 +20,11 @@ impl ShellPaneSource {
     ) -> Option<String> {
         tab_looks::chat_of(instance).and_then(|chat| (self.names)(chat))
     }
+}
+
+pub(crate) fn names_of(data: &Rc<store::Store>) -> ChatNames {
+    let data = Rc::clone(data);
+    Rc::new(move |chat| data.chat_row(chat).map(|row| row.label))
 }
 
 #[cfg(test)]
@@ -57,9 +64,10 @@ mod tests {
                 idle_terminals(TerminalIds::default()),
                 IdeMenuPanes::new(async_channel::unbounded().0),
                 crate::test_support::idle_editors(),
+                crate::test_support::idle_settings(),
             ),
         )
-        .naming(std::rc::Rc::new(|chat| {
+        .naming(Rc::new(|chat| {
             (chat == "held").then(|| "Perf fixture".to_owned())
         }))
     }

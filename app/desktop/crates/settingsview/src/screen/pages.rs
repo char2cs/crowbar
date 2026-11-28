@@ -9,14 +9,14 @@ pub(crate) mod shortcuts;
 mod title_block;
 
 use gpui::{
-    AnyElement, App, IntoElement, ParentElement, Pixels, ScrollHandle, Styled, Window, div, px,
+    AnyElement, App, InteractiveElement as _, IntoElement, ParentElement, Pixels, ScrollHandle,
+    Styled, Window, div, px,
 };
 use settings::Block;
 use ui::ScrollArea;
 
 use crate::frame::Frame;
 use crate::frame::spacing;
-use crate::screen::is_narrow;
 use crate::screen::pages::block_view::block_view;
 
 pub(crate) fn content(
@@ -25,9 +25,13 @@ pub(crate) fn content(
     (window, cx): (&mut Window, &mut App),
 ) -> impl IntoElement {
     let inner = match frame.state.page() {
-        Some(page) => blocks(frame, page.blocks(), (window, cx))
-            .p(page_padding(window))
-            .into_any_element(),
+        Some(page) => {
+            let selector = format!("settings-page-{}", page.id());
+            blocks(frame, page.blocks(), (window, cx))
+                .debug_selector(move || selector)
+                .p(spacing::ROOMY)
+                .into_any_element()
+        },
         None => div().into_any_element(),
     };
     div()
@@ -67,13 +71,6 @@ fn spaced(
         _ => spacing::GENEROUS,
     };
     block_view(frame, block, (window, cx)).map(|view| (gap, view))
-}
-
-fn page_padding(window: &Window) -> Pixels {
-    if is_narrow(window) {
-        return spacing::COMFORTABLE;
-    }
-    spacing::ROOMY
 }
 
 #[cfg(test)]

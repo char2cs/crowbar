@@ -10,4 +10,5 @@ pub(crate) struct PaneWiring<'a> {
     pub(crate) data: &'a Rc<store::Store>,
     pub(crate) requests: &'a async_channel::Sender<ShellRequest>,
     pub(crate) drafts: &'a std::path::Path,
+    pub(crate) settings: Option<store::SettingsAdapter>,
 }

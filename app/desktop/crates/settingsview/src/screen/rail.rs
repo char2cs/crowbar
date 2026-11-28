@@ -1,6 +1,5 @@
 mod item;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement, ParentElement,
     StatefulInteractiveElement as _, Styled, Window, div, px,
@@ -12,7 +11,6 @@ use crate::screen::empty_view::empty_view;
 use crate::screen::rail::item::rail_item;
 
 const WIDTH: f32 = 208.0;
-const NARROW: f32 = 720.0;
 
 pub(crate) fn rail(
     frame: &Frame<'_>,
@@ -24,20 +22,26 @@ pub(crate) fn rail(
         items.push(rail_item(frame, page, (&mut *window, &mut *cx)).into_any_element());
     }
     let empty = items.is_empty().then(|| empty_view(cx));
-    let narrow = ui::app_window_width(window) < NARROW;
     div()
         .flex_none()
         .w(px(WIDTH))
         .h_full()
         .flex()
         .flex_col()
-        .when(narrow, Styled::hidden)
         .gap(spacing::HAIRLINE)
         .p(spacing::COMFORTABLE)
         .id("settings-rail")
         .overflow_y_scroll()
+        .child(search_field(frame))
         .children(items)
         .children(empty)
+}
+
+fn search_field(frame: &Frame<'_>) -> impl IntoElement {
+    div()
+        .debug_selector(|| "settings-search".to_owned())
+        .flex_none()
+        .child(frame.search.clone())
 }
 
 #[cfg(test)]

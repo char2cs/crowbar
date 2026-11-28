@@ -1,4 +1,3 @@
-mod close_handler;
 mod field_input;
 mod native_prompt;
 mod run_intent;
@@ -10,14 +9,11 @@ use std::rc::Rc;
 
 use chord::Primary;
 use gpui::{
-    App, AppContext as _, AsyncApp, Context, Entity, FocusHandle, IntoElement, ParentElement,
-    Render, ScrollHandle, WeakEntity, Window, div,
+    App, AppContext as _, AsyncApp, Context, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement, ParentElement, Render, ScrollHandle, Styled as _, WeakEntity, Window, div,
 };
-use settings::{Change, RecordBackend, Subscription};
-use ui::{Dialog, IconName, TextInput, TextInputEvent, TextInputStyle};
-
-use crate::screen::body;
-use crate::settings_view::close_handler::CloseHandler;
+use settings::{Change, PageId, RecordBackend, Subscription};
+use ui::{IconName, Surface, TextInput, TextInputEvent, TextInputStyle, Theme};
 
 use crate::frame::Fields;
 use crate::frame::Frame;
@@ -26,8 +22,9 @@ use crate::intent::Intent;
 use crate::intent::Runner as _;
 use crate::intent::Sink;
 use crate::lift::Lift;
+use crate::screen::body;
+use crate::screen::focus_walk::walking;
 use crate::screen::notice_view;
-use crate::screen::{extent, headed, search_field};
 
 const SEARCH_PLACEHOLDER: &str = "Search settings...";
 
@@ -41,7 +38,6 @@ pub struct SettingsView {
     pub(crate) focus: FocusHandle,
     pub(crate) notice: Option<String>,
     pub(crate) lift: Option<Lift>,
-    pub(crate) on_close: Option<CloseHandler>,
     _subscriptions: Vec<gpui::Subscription>,
     _changes: Subscription,
 }
@@ -82,7 +78,6 @@ impl SettingsView {
             focus: cx.focus_handle(),
             notice: None,
             lift: None,
-            on_close: config.on_close,
             _subscriptions: vec![typing],
             _changes: changes,
         }
@@ -95,6 +90,19 @@ impl SettingsView {
     ) {
         self.search
             .update(cx, |search, cx| search.focus(window, cx));
+    }
+
+    pub fn show_page(
+        &mut self,
+        page: &PageId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.notice = None;
+        self.search.update(cx, |input, cx| input.set_text("", cx));
+        self.state.set_query("");
+        self.state.select_page(page);
+        self.fields.sync(&self.state, cx);
+        cx.notify();
     }
 
     #[must_use]
@@ -181,7 +189,6 @@ impl Render for SettingsView {
     ) -> impl IntoElement {
         self.ensure_fields(window, cx);
         let sink = sink_to(cx.entity());
-        let closer = sink.clone();
         let frame = Frame {
             state: &self.state,
             sink: &sink,
@@ -191,15 +198,17 @@ impl Render for SettingsView {
             scroll: &self.scroll,
             lift: self.lift.as_ref(),
             rows: RowLayout::of(window),
+            search: &self.search,
         };
         let content = body(&frame, (window, cx));
-        let dialog = headed(Dialog::new("settings"), &frame, (window, cx))
-            .flush(extent(window))
-            .header_actions(search_field(&self.search, window))
-            .body(content)
-            .on_close(move |window, cx| closer.deliver(Intent::Close, (window, cx)));
-        div()
-            .child(dialog)
+        let theme = Theme::of(cx);
+        walking(div())
+            .debug_selector(|| "settings-view".to_owned())
+            .relative()
+            .size_full()
+            .text_color(theme.palette(Surface::Window).foreground())
+            .font_family(theme.ui_family())
+            .child(content)
             .children(self.notice.as_deref().map(notice_view))
     }
 }
@@ -261,10 +270,23 @@ mod tests {
     }
 
     #[gpui::test]
-    fn closing_calls_the_close_handler_once(cx: &mut TestAppContext) {
+    fn a_page_asked_for_clears_the_search_that_hid_it(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx, "appearance");
-        run(&harness, Intent::Close, cx);
-        assert_eq!(harness.closed.get(), 1);
+        run(
+            &harness,
+            Intent::Search(ui::TextInputEvent::Changed("scrollback".to_owned())),
+            cx,
+        );
+        harness
+            .view
+            .update(cx, |view, cx| view.show_page(&"hosts".into(), cx));
+        cx.run_until_parked();
+        let shown = inspect(&harness, cx, |view| {
+            let page = view.state.page().map(|page| page.id().to_string());
+            (view.state.query().to_owned(), page)
+        });
+        assert_eq!(shown, (String::new(), Some("hosts".to_owned())));
+        assert!(cx.debug_bounds("settings-page-hosts").is_some());
     }
 
     #[gpui::test]

@@ -10,7 +10,6 @@ use gpui::{
 use keymap::Keymap;
 use layoutview::{ChromeContext, LayoutView};
 use panehost::Overlays;
-use settingsview::SettingsView;
 use sidebarview::Sidebar;
 use store::SettingsAdapter;
 use ui::{Portal, Theme, ToastQueue, layer};
@@ -64,7 +63,6 @@ pub(crate) struct ShellView {
     layout: Entity<LayoutView>,
     backdrop: Entity<Backdrop>,
     startup: Entity<startup::View>,
-    settings: Option<Entity<SettingsView>>,
     branch_import: Option<Entity<branchimport::View>>,
     remote_folders: Option<Entity<folderpicker::View>>,
     folder_import: Option<Entity<folderimport::View>>,
@@ -128,7 +126,6 @@ impl ShellView {
             backdrop: built.backdrop,
             source: built.source,
             startup: built.startup,
-            settings: None,
             branch_import: None,
             remote_folders: None,
             folder_import: None,
@@ -147,7 +144,7 @@ impl ShellView {
             requests,
             data: built.data,
             data_queued: built.data_queued,
-            settings_backend: None,
+            settings_backend: built.settings_backend,
             focus_surface: None,
             readout: readout_state::ReadoutState::new(Arc::clone(&parts.ports.clock)),
             ports: parts.ports,
@@ -165,7 +162,6 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         window.focus(&self.focus, cx);
-        self.fonts.installed = settings::installed_fonts::installed(cx);
         self.announce_start(cx);
         self.feed_known_phases(window, cx);
         self.spawn_tasks(queue, window, cx);
@@ -213,7 +209,6 @@ impl ShellView {
             .relative()
             .size_full()
             .children(layer(self.new_thread.as_ref().map(|(modal, _)| modal)))
-            .children(layer(self.settings.as_ref()))
             .children(layer(self.branch_import.as_ref()))
             .children(layer(self.remote_folders.as_ref()))
             .children(self.prompt_layer())

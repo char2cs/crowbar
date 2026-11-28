@@ -144,6 +144,7 @@ mod tests {
                     async_channel::unbounded().0,
                 ),
                 crate::test_support::idle_editors(),
+                crate::test_support::idle_settings(),
             ),
         ))
     }

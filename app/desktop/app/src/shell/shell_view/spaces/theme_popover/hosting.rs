@@ -123,7 +123,7 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{
-        App, Bounds, Context, FocusHandle, Hsla, Modifiers, Pixels, Point, TestAppContext, Window,
+        Bounds, Context, FocusHandle, Hsla, Modifiers, Pixels, Point, TestAppContext, Window,
         point, px,
     };
     use gradient::{Rgb, SpaceTheme};
@@ -291,19 +291,20 @@ mod tests {
         }
     }
 
-    fn focused_handle(
-        window: &mut Window,
-        cx: &mut App,
-    ) -> FocusHandle {
-        let held = cx.focus_handle();
-        window.focus(&held, cx);
-        held
+    fn on_the_settings_search(rig: &mut Rig) -> FocusHandle {
+        let shell = rig.opened.shell.clone();
+        shell.update_in(&mut rig.opened.window, |shell, window, cx| {
+            shell.show_settings(window, cx);
+        });
+        rig.opened.window.run_until_parked();
+        let held = rig.opened.window.update(|window, cx| window.focused(cx));
+        held.expect("the search holds the keyboard")
     }
 
     #[gpui::test]
     fn the_keyboard_is_the_editor_s_while_it_is_open_and_then_goes_back(cx: &mut TestAppContext) {
         let mut rig = spaces(cx);
-        let held = rig.opened.window.update(focused_handle);
+        let held = on_the_settings_search(&mut rig);
         rig.edit_theme();
         let kept = rig
             .opened

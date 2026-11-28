@@ -56,7 +56,6 @@ impl ShellView {
         cx: &App,
     ) -> bool {
         self.startup.read(cx).covers()
-            || self.settings.is_some()
             || self.branch_import.is_some()
             || self.remote_folders.is_some()
             || self.folder_import.is_some()
@@ -241,8 +240,8 @@ mod tests {
         let (mut opened, composing) = with_modal(cx);
         let shell = opened.shell.clone();
         shell.update_in(&mut opened.window, |shell, window, cx| {
-            shell.show_settings(window, cx);
-            assert!(shell.settings.is_some(), "settings opened");
+            shell.show_pairing(window, cx);
+            assert!(shell.pairing.is_some(), "pairing opened");
         });
         opened.window.run_until_parked();
         assert_eq!(
@@ -250,7 +249,7 @@ mod tests {
             Some(Visibility::Covered)
         );
         shell.update(&mut opened.window, |shell, cx| {
-            shell.settings = None;
+            shell.pairing = None;
             cx.notify();
         });
         opened.window.run_until_parked();
@@ -432,26 +431,54 @@ mod tests {
         }
     }
 
-    #[gpui::test]
-    fn the_modal_takes_the_keys_from_a_native_pane_and_dismissing_returns_them(
-        cx: &mut TestAppContext
+    fn modal_borrows_the_keys_of(
+        cx: &mut TestAppContext,
+        open: fn(&mut ShellView, &mut Window, &mut Context<'_, ShellView>),
     ) {
         let mut opened = listed(cx);
         let shell = opened.shell.clone();
-        shell.update_in(&mut opened.window, |shell, window, cx| {
-            shell.new_terminal(window, cx);
-        });
+        shell.update_in(&mut opened.window, open);
         opened.window.run_until_parked();
         let focused = |opened: &mut Opened| opened.window.update(|window, cx| window.focused(cx));
-        let terminal_keys = focused(&mut opened);
+        let pane_keys = focused(&mut opened);
         let shell_keys = opened
             .shell
             .read_with(&opened.window, |shell, _| shell.focus.clone());
-        assert_ne!(terminal_keys.as_ref(), Some(&shell_keys), "the terminal's");
+        assert_ne!(pane_keys.as_ref(), Some(&shell_keys), "the pane's");
         run(&mut opened, ShellCommand::NewTab);
         assert!(in_modal(&opened).is_some());
         assert_eq!(focused(&mut opened).as_ref(), Some(&shell_keys));
         run(&mut opened, ShellCommand::DismissNewThread);
-        assert_eq!(focused(&mut opened), terminal_keys);
+        assert_eq!(focused(&mut opened), pane_keys);
+    }
+
+    #[gpui::test]
+    fn the_modal_takes_the_keys_from_a_native_pane_and_dismissing_returns_them(
+        cx: &mut TestAppContext
+    ) {
+        modal_borrows_the_keys_of(cx, ShellView::new_terminal);
+    }
+
+    #[gpui::test]
+    fn the_modal_takes_the_keys_from_a_settings_tab_and_dismissing_returns_them(
+        cx: &mut TestAppContext
+    ) {
+        modal_borrows_the_keys_of(cx, ShellView::show_settings);
+    }
+
+    #[gpui::test]
+    fn closing_the_tab_with_the_modal_up_keeps_the_settings_tab_behind_it(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, ShellView::show_settings);
+        opened.window.run_until_parked();
+        let before = tabs_of(&opened, SPACE);
+        run(&mut opened, ShellCommand::NewTab);
+        assert!(in_modal(&opened).is_some());
+        run(&mut opened, ShellCommand::CloseTab);
+        assert_eq!(in_modal(&opened), None);
+        assert_eq!(tabs_of(&opened, SPACE), before);
+        run(&mut opened, ShellCommand::CloseTab);
+        assert_eq!(tabs_of(&opened, SPACE), before - 1);
     }
 }

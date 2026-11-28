@@ -6,7 +6,7 @@ use crate::daemon::startup::startup_command;
 use crate::panes::content::single_precision::single_precision;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::settings::settings_modal;
+use crate::shell::shell_view::settings::settings_tab;
 
 impl ShellView {
     pub(crate) fn spawn_tasks(
@@ -130,11 +130,6 @@ impl ShellView {
             },
             ShellRequest::DataChanged => self.on_data_changed(window, cx),
             ShellRequest::Outcome(outcome) => self.on_data_outcome(outcome, window, cx),
-            ShellRequest::CloseSettings(back) => {
-                self.settings = None;
-                window.focus(back.as_ref().unwrap_or(&self.focus), cx);
-                cx.notify();
-            },
             ShellRequest::Closing(choice) => self.choose_closing(choice, window, cx),
             ShellRequest::ReloadDiscarding(pane) => {
                 self.source.native().editors().reload(&pane, cx);
@@ -177,7 +172,7 @@ impl ShellView {
             Ok(SidebarAction::ReopenClosedTab) => self.reopen_closed_tab(cx),
             Ok(SidebarAction::SetSidebarSide(side)) => self.set_sidebar_side(side, cx),
             Ok(SidebarAction::OpenHosts) => {
-                let hosts = settings::PageId::from(settings_modal::HOSTS_PAGE);
+                let hosts = settings::PageId::from(settings_tab::HOSTS_PAGE);
                 self.show_settings_page(Some(hosts), window, cx);
             },
             Ok(SidebarAction::OpenFile(path)) => self.open_workspace_file(&path, cx),
@@ -276,20 +271,6 @@ mod tests {
     ) {
         view.seen.push(item);
         view.windows.push(window.window_handle().window_id());
-    }
-
-    #[gpui::test]
-    fn closing_settings_gives_the_keyboard_back_to_what_held_it(cx: &mut TestAppContext) {
-        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
-        let gear = opened.window.update(|_, cx| cx.focus_handle());
-        let back = Some(gear.clone());
-        let on_gear = opened
-            .shell
-            .update_in(&mut opened.window, |shell, window, cx| {
-                shell.handle(ShellRequest::CloseSettings(back), window, cx);
-                gear.is_focused(window)
-            });
-        assert!(on_gear, "the keyboard went back to the gear");
     }
 
     fn feed(

@@ -8,8 +8,8 @@ use crate::screen::key_routing::pressed;
 
 const CONTEXT: &str = "SettingsCapture";
 
-pub fn bindings() -> Vec<KeyBinding> {
-    ["escape", "tab", "shift-tab"]
+pub(crate) fn bindings() -> Vec<KeyBinding> {
+    ["tab", "shift-tab"]
         .into_iter()
         .map(|key| KeyBinding::new(key, NoAction, Some(CONTEXT)))
         .collect()
@@ -34,11 +34,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_dialog_keys_are_unbound_while_capturing() {
+    fn the_focus_keys_are_unbound_while_capturing() {
         let keys: Vec<String> = bindings()
             .iter()
             .map(|binding| binding.keystrokes()[0].unparse(gpui::OperatingSystem::Linux))
             .collect();
-        assert_eq!(keys, ["escape", "tab", "shift-tab"]);
+        assert_eq!(keys, ["tab", "shift-tab"]);
     }
 }

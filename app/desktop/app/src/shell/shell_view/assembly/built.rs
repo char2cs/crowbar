@@ -5,6 +5,7 @@ use std::sync::atomic::AtomicBool;
 use gpui::{Entity, Subscription};
 use layoutview::LayoutView;
 use sidebarview::Sidebar;
+use store::SettingsAdapter;
 use ui::ToastQueue;
 use viewtabs::TabBar;
 
@@ -16,6 +17,7 @@ use crate::shell::window::backdrop::Backdrop;
 pub(crate) struct Built {
     pub(crate) data: Rc<store::Store>,
     pub(crate) data_queued: Arc<AtomicBool>,
+    pub(crate) settings_backend: Option<SettingsAdapter>,
     pub(crate) layout: Entity<LayoutView>,
     pub(crate) backdrop: Entity<Backdrop>,
     pub(crate) tabs: Entity<TabBar>,
