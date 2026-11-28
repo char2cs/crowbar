@@ -193,9 +193,12 @@ mod tests {
         assert!(commands.contains(&"agent.zoomIn"));
         assert!(!commands.contains(&"tabs.new"));
         assert!(commands.contains(&"navigation.selectProject.1"));
-        assert!(!commands.contains(&"files.search"), "no surface shows");
-        let live = keymap.forwarded(&[ContextualCommand::SearchFiles]);
-        let search = live.iter().find(|b| b.command().as_str() == "files.search");
+        assert!(
+            !commands.contains(&"search.open"),
+            "a modal covers the shell"
+        );
+        let live = keymap.forwarded(&[ContextualCommand::Search]);
+        let search = live.iter().find(|b| b.command().as_str() == "search.open");
         assert_eq!(
             search.map(KeyBinding::precedence),
             Some(protocol::Precedence::Page),

@@ -4,13 +4,10 @@ use protocol::{CommandId, KeyBinding, KeyChord, Precedence};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ContextualCommand {
     DismissDrawer,
-    SearchFiles,
+    Search,
 }
 
-const ALL: [ContextualCommand; 2] = [
-    ContextualCommand::DismissDrawer,
-    ContextualCommand::SearchFiles,
-];
+const ALL: [ContextualCommand; 2] = [ContextualCommand::DismissDrawer, ContextualCommand::Search];
 
 impl ContextualCommand {
     #[must_use]
@@ -33,14 +30,14 @@ impl ContextualCommand {
     fn id(self) -> &'static str {
         match self {
             Self::DismissDrawer => "sidebar.dismissDrawer",
-            Self::SearchFiles => "files.search",
+            Self::Search => "search.open",
         }
     }
 
     fn chord(self) -> &'static str {
         match self {
             Self::DismissDrawer => "escape",
-            Self::SearchFiles => "mod+f",
+            Self::Search => "mod+f",
         }
     }
 
@@ -61,7 +58,7 @@ mod tests {
     fn each_command_answers_its_fixed_chord_and_is_forwarded_page_first() {
         let cases = [
             (ContextualCommand::DismissDrawer, "escape"),
-            (ContextualCommand::SearchFiles, "mod+f"),
+            (ContextualCommand::Search, "mod+f"),
         ];
         for (command, pressed) in cases {
             assert_eq!(

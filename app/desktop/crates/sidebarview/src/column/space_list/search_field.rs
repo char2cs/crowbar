@@ -1,7 +1,7 @@
 use gpui::{
     AnyElement, AppContext as _, Context, ElementId, Entity, FontWeight, InteractiveElement,
-    IntoElement, MouseButton, ParentElement, StatefulInteractiveElement, Styled, Subscription, div,
-    px,
+    IntoElement, MouseButton, ParentElement, StatefulInteractiveElement, Styled, Subscription,
+    Window, div, px,
 };
 use sidebar::SearchIndex;
 use ui::{Icon, IconName, Surface, TextInput, TextInputEvent, TextInputStyle, Theme};
@@ -30,6 +30,20 @@ impl Sidebar {
             this.query_event(event, cx);
         });
         (query, typed)
+    }
+
+    pub(crate) fn search_threads(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.space_list.is_none() {
+            self.toggle_space_list(window, cx);
+        }
+        self.clear_query(cx);
+        if let Some(list) = self.space_list.as_ref() {
+            list.query.update(cx, |query, cx| query.focus(window, cx));
+        }
     }
 
     pub fn data_changed(
