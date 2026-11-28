@@ -1,8 +1,8 @@
 mod field_input;
+mod fitted;
 mod native_prompt;
 mod run_intent;
 mod view_config;
-mod width_probe;
 
 pub use view_config::ViewConfig;
 
@@ -17,13 +17,11 @@ use settings::{Change, PageId, RecordBackend, Subscription};
 use ui::{Surface, TextInput, TextInputEvent, TextInputStyle, Theme};
 
 use crate::frame::Fields;
-use crate::frame::Frame;
 use crate::frame::PaneWidth;
 use crate::intent::Intent;
 use crate::intent::Runner as _;
 use crate::intent::Sink;
 use crate::lift::Lift;
-use crate::screen::body;
 use crate::screen::focus_walk::walking;
 use crate::screen::notice_view;
 
@@ -191,23 +189,9 @@ fn forward(
 impl Render for SettingsView {
     fn render(
         &mut self,
-        window: &mut Window,
+        _: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        self.ensure_fields(window, cx);
-        let sink = sink_to(cx.entity());
-        let frame = Frame {
-            state: &self.state,
-            sink: &sink,
-            fields: &self.fields,
-            records: self.records.as_ref(),
-            focus: &self.focus,
-            scroll: &self.scroll,
-            lift: self.lift.as_ref(),
-            width: self.width,
-            search: &self.search,
-        };
-        let content = body(&frame, (window, cx));
         let theme = Theme::of(cx);
         walking(div())
             .debug_selector(|| "settings-view".to_owned())
@@ -215,8 +199,7 @@ impl Render for SettingsView {
             .size_full()
             .text_color(theme.palette(Surface::Window).foreground())
             .font_family(theme.ui_family())
-            .child(Self::width_probe(cx.entity()))
-            .child(content)
+            .child(Self::fitted(cx.entity()))
             .children(self.notice.as_deref().map(notice_view))
     }
 }
