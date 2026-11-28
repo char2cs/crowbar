@@ -1,9 +1,10 @@
-use crate::report::{HaltReason, Input};
+use crate::report::{HaltReason, Input, MigrationStep};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) enum Stage {
     #[default]
     Starting,
+    Upgrading(MigrationStep),
     Halted {
         reason: HaltReason,
         message: String,
@@ -21,8 +22,12 @@ impl Stage {
                 reason: HaltReason::from_code(reason.as_deref()),
                 message,
             }),
-            (Self::Halted { .. }, Input::Restarted) => Some(Self::Starting),
-            (Self::Starting, Input::Ready) => Some(Self::Running),
+            (Self::Halted { .. }, input) => {
+                matches!(input, Input::Restarted).then_some(Self::Starting)
+            },
+            (_, Input::Migrating { step }) => step.map(Self::Upgrading),
+            (Self::Upgrading(_), Input::Restarted) => Some(Self::Starting),
+            (Self::Starting | Self::Upgrading(_), Input::Ready) => Some(Self::Running),
             _ => None,
         }
     }
@@ -37,6 +42,30 @@ mod tests {
         Stage::Halted {
             reason: HaltReason::from_code(None),
             message: "disk full".to_owned(),
+        }
+    }
+
+    #[test]
+    fn a_reported_step_enters_and_moves_the_upgrade() {
+        let step = |index| MigrationStep::new("index chats", index, 5);
+        let migrating = |index| Input::Migrating {
+            step: Some(step(index)),
+        };
+        let upgrading = || Stage::Upgrading(step(2));
+        let unstepped = Input::Migrating { step: None };
+        let cases = [
+            (Stage::Starting, migrating(2), Some(upgrading())),
+            (Stage::Running, migrating(2), Some(upgrading())),
+            (upgrading(), migrating(3), Some(Stage::Upgrading(step(3)))),
+            (Stage::Starting, unstepped.clone(), None),
+            (upgrading(), unstepped, None),
+            (upgrading(), Input::Starting, None),
+            (upgrading(), Input::Restarted, Some(Stage::Starting)),
+            (upgrading(), Input::Ready, Some(Stage::Running)),
+            (halted(), migrating(2), None),
+        ];
+        for (stage, input, next) in cases {
+            assert_eq!(stage.after(input.clone()), next, "{stage:?} {input:?}");
         }
     }
 

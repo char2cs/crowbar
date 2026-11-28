@@ -1,10 +1,12 @@
 mod actions;
 mod command;
+mod flip_board;
 mod halt_panel;
 mod report;
 mod stage;
 mod starting;
 mod test_support;
+mod upgrade_panel;
 mod view;
 
 pub use actions::Actions;

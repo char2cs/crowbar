@@ -1,4 +1,3 @@
-use startup::MigrationStep;
 use store::LocalLink;
 use supervisor::DaemonEvent;
 
@@ -6,7 +5,7 @@ use supervisor::DaemonEvent;
 pub(crate) enum BackendStatus {
     Connected,
     Disconnected,
-    Migrating(Option<MigrationStep>),
+    Migrating,
     CrashLoop(String),
 }
 
@@ -19,11 +18,7 @@ pub(crate) fn backend_status(
     }
     match event {
         Some(DaemonEvent::GaveUp { report }) => BackendStatus::CrashLoop(report.clone()),
-        Some(DaemonEvent::Migrating { progress }) => BackendStatus::Migrating(
-            progress
-                .as_ref()
-                .map(|p| MigrationStep::new(p.step(), p.index(), p.total())),
-        ),
+        Some(DaemonEvent::Migrating { .. }) => BackendStatus::Migrating,
         _ if link == LocalLink::Lost => BackendStatus::Disconnected,
         _ => BackendStatus::Connected,
     }
@@ -56,11 +51,7 @@ mod tests {
                 LocalLink::Lost,
                 BackendStatus::CrashLoop("r".into()),
             ),
-            (
-                Some(&migrating),
-                LocalLink::Lost,
-                BackendStatus::Migrating(None),
-            ),
+            (Some(&migrating), LocalLink::Lost, BackendStatus::Migrating),
             (Some(&ready), LocalLink::Lost, BackendStatus::Disconnected),
             (None, LocalLink::Lost, BackendStatus::Disconnected),
             (None, LocalLink::Unfollowed, BackendStatus::Connected),

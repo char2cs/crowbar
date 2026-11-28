@@ -34,9 +34,6 @@ impl ShellView {
         match act {
             NoticeAct::Keep | NoticeAct::Settle => {},
             NoticeAct::Dismiss => self.clear_keyed(CONNECTION_KEY, cx),
-            NoticeAct::Show(content, lifetime) => {
-                self.show_keyed(CONNECTION_KEY, (content, lifetime), cx);
-            },
             NoticeAct::Renew(content, lifetime) => {
                 self.clear_keyed(CONNECTION_KEY, cx);
                 self.show_keyed(CONNECTION_KEY, (content, lifetime), cx);

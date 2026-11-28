@@ -8,6 +8,7 @@ use crate::halt_panel::HaltPanel;
 use crate::report::Input;
 use crate::stage::Stage;
 use crate::starting::starting_logo;
+use crate::upgrade_panel::upgrade_panel;
 
 const TITLEBAR_HEIGHT: f32 = 32.0;
 
@@ -63,6 +64,7 @@ impl Render for View {
         let content = match &self.stage {
             Stage::Running => return div(),
             Stage::Starting => starting_logo(cx),
+            Stage::Upgrading(step) => upgrade_panel(step, cx).into_any_element(),
             Stage::Halted { reason, message } => {
                 HaltPanel::new(reason, message.clone(), &self.actions).into_any_element()
             },
@@ -91,7 +93,7 @@ mod tests {
 
     use super::*;
     use crate::command::Command;
-    use crate::report::Outage;
+    use crate::report::{MigrationStep, Outage};
     use crate::test_support::RecordingActions;
 
     const SWEEP_STEP: f32 = 12.0;
@@ -142,7 +144,15 @@ mod tests {
     fn the_window_is_covered_until_the_daemon_is_ready(cx: &mut TestAppContext) {
         let ready = Input::Ready;
         let wedged = Input::Unavailable(Outage::Unresponsive);
-        let cases: [Case; 10] = [
+        let migrating = Input::Migrating {
+            step: Some(MigrationStep::new("index chats", 2, 5)),
+        };
+        let unstepped = Input::Migrating { step: None };
+        let cases: [Case; 14] = [
+            (vec![migrating.clone()], true),
+            (vec![ready.clone(), migrating.clone()], true),
+            (vec![ready.clone(), unstepped], false),
+            (vec![migrating.clone(), ready.clone()], false),
             (vec![], true),
             (vec![Input::Starting], true),
             (vec![ready.clone()], false),
@@ -194,6 +204,18 @@ mod tests {
         let first = logo_top(cx, Duration::ZERO);
         let settled = logo_top(cx, Duration::from_millis(850));
         assert_eq!(first, settled);
+    }
+
+    #[gpui::test]
+    fn an_upgrade_shows_the_stage_panel_with_the_board(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx);
+        let step = MigrationStep::new("index chats", 2, 5);
+        feed(&harness, cx, Input::Migrating { step: Some(step) });
+        assert!(cx.debug_bounds("stage-panel").is_some(), "the panel");
+        let board = cx.debug_bounds("startup-board").expect("the board");
+        assert_eq!(board.size, gpui::size(px(525.0), px(195.0)));
+        assert_eq!(cx.debug_bounds("startup-logo"), None, "no logo");
+        assert!(cx.debug_bounds("window-grip").is_some(), "movable");
     }
 
     #[gpui::test]

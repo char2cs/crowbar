@@ -18,6 +18,18 @@ impl MigrationStep {
         }
     }
 
+    pub(crate) fn name(&self) -> &str {
+        &self.name
+    }
+
+    pub(crate) fn index(&self) -> u32 {
+        self.index
+    }
+
+    pub(crate) fn total(&self) -> u32 {
+        self.total
+    }
+
     pub fn label(&self) -> String {
         format!("Step {} of {}: {}", self.index, self.total, self.name)
     }
@@ -26,6 +38,13 @@ impl MigrationStep {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn it_keeps_its_name_and_place() {
+        let step = MigrationStep::new("Rebuild index", 2, 5);
+        let read = (step.name(), step.index(), step.total());
+        assert_eq!(read, ("Rebuild index", 2, 5));
+    }
 
     #[test]
     fn label_reads_like_the_upgrade_toast() {

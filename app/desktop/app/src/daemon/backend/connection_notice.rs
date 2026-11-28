@@ -1,4 +1,3 @@
-use startup::MigrationStep;
 use ui::{ToastContent, ToastKind, ToastLifetime};
 
 use crate::daemon::backend::backend_status::BackendStatus;
@@ -6,8 +5,6 @@ use crate::daemon::backend::notice_act::NoticeAct;
 use crate::daemon::backend::reach::Reach;
 use crate::daemon::backend::warned::Warned;
 
-const STARTING: &str = "Crowbar is starting";
-const UPGRADING: &str = "Crowbar is upgrading its data";
 const UNAVAILABLE: &str = "Backend unavailable";
 const RECONNECTING: &str = "Reconnecting…";
 const RECONNECTED: &str = "Reconnected";
@@ -28,13 +25,13 @@ impl ConnectionNotice {
         if self.followed.as_ref() == Some(&status) {
             return NoticeAct::Keep;
         }
-        self.followed = Some(status.clone());
-        match status {
-            BackendStatus::CrashLoop(_) => self.withdraw(),
-            BackendStatus::Migrating(step) => self.show(migrating(step.as_ref())),
+        let act = match status {
+            BackendStatus::CrashLoop(_) | BackendStatus::Migrating => self.withdraw(),
             BackendStatus::Connected => self.recover(),
             BackendStatus::Disconnected => NoticeAct::WarnLater,
-        }
+        };
+        self.followed = Some(status);
+        act
     }
 
     pub(crate) fn warn(&mut self) -> (ToastContent, ToastLifetime) {
@@ -46,14 +43,6 @@ impl ConnectionNotice {
     fn withdraw(&mut self) -> NoticeAct {
         self.warned = Warned::No;
         NoticeAct::Dismiss
-    }
-
-    fn show(
-        &mut self,
-        content: ToastContent,
-    ) -> NoticeAct {
-        self.warned = Warned::Yes;
-        NoticeAct::Show(content, ToastLifetime::Pinned)
     }
 
     fn recover(&mut self) -> NoticeAct {
@@ -69,13 +58,6 @@ impl ConnectionNotice {
         let back = ToastContent::new(ToastKind::Success, RESTORED).titled(RECONNECTED);
         NoticeAct::Renew(back, ToastLifetime::Auto)
     }
-}
-
-fn migrating(step: Option<&MigrationStep>) -> ToastContent {
-    let Some(step) = step else {
-        return ToastContent::new(ToastKind::Info, STARTING);
-    };
-    ToastContent::new(ToastKind::Info, step.label()).titled(UPGRADING)
 }
 
 #[cfg(test)]
@@ -114,11 +96,6 @@ mod tests {
         }
     }
 
-    fn starting() -> NoticeAct {
-        let content = ToastContent::new(ToastKind::Info, STARTING);
-        NoticeAct::Show(content, ToastLifetime::Pinned)
-    }
-
     #[test]
     fn an_outage_warns_after_a_moment_and_its_end_says_reconnected_once() {
         use BackendStatus::{Connected, Disconnected, Migrating};
@@ -134,8 +111,13 @@ mod tests {
                 ],
             ),
             (
-                &[Connected, Migrating(None), Connected],
-                vec![NoticeAct::Settle, starting(), reconnected()],
+                &[Connected, Disconnected, Migrating, Connected],
+                vec![
+                    NoticeAct::Settle,
+                    NoticeAct::WarnLater,
+                    NoticeAct::Dismiss,
+                    NoticeAct::Settle,
+                ],
             ),
         ];
         assert_cases(cases);
@@ -151,8 +133,8 @@ mod tests {
                 vec![NoticeAct::WarnLater, NoticeAct::Dismiss, NoticeAct::Settle],
             ),
             (
-                &[Migrating(None), Connected],
-                vec![starting(), NoticeAct::Dismiss],
+                &[Migrating, Connected],
+                vec![NoticeAct::Dismiss, NoticeAct::Settle],
             ),
             (
                 &[Disconnected, Connected],
@@ -160,14 +142,5 @@ mod tests {
             ),
         ];
         assert_cases(cases);
-    }
-
-    #[test]
-    fn a_migration_step_is_named_under_the_upgrade_title() {
-        let step = MigrationStep::new("index chats", 2, 5);
-        let content = migrating(Some(&step));
-        let expected =
-            ToastContent::new(ToastKind::Info, "Step 2 of 5: index chats").titled(UPGRADING);
-        assert_eq!(content, expected);
     }
 }
