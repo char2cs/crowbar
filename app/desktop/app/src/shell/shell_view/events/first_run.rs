@@ -1,15 +1,15 @@
 pub(crate) mod first_run_stage;
 pub(crate) mod first_run_state;
 mod first_space;
-pub(crate) mod landing;
-mod local_host;
+mod space_name;
 
 use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{AppContext as _, Context, Entity, Window};
 use gradient::SpaceTheme;
-use sidebar::{Requests as _, SpaceList as _};
+use sidebar::Requests as _;
+use store::Landing;
 use themepicker::{PickerEvent, ThemePicker};
 use ui::Motion;
 
@@ -18,8 +18,6 @@ use crate::shell::inbox::request_queue::send;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::events::first_run::first_run_stage::FirstRunStage;
-use crate::shell::shell_view::events::first_run::landing::{Landing, landing_for};
-use crate::shell::shell_view::events::first_run::local_host::LocalHost;
 use crate::shell::shell_view::sidebar::file_tree_flag::refusal;
 use crate::shell::window::notice_key::NoticeKey;
 
@@ -29,10 +27,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let view = self.data.view();
-        let reads = (view.sync(), self.data.projects_load());
-        let local = self.local_presence();
-        let landing = landing_for(view.projects().len(), reads, local);
+        let landing = self.data.landing();
         self.startup
             .update(cx, |gate, cx| gate.set_content(content_of(landing), cx));
         match landing {
@@ -40,13 +35,6 @@ impl ShellView {
             Landing::Loading => {},
             Landing::FirstRun => self.show_first_run(window, cx),
         }
-    }
-
-    fn local_presence(&self) -> LocalHost {
-        if self.data.has_local_host() {
-            return LocalHost::Present;
-        }
-        LocalHost::Absent
     }
 
     fn show_first_run(
@@ -342,6 +330,30 @@ mod tests {
         });
         wait(&mut opened, SETTLED);
         assert!(opened.window.debug_bounds("oobe-failure").is_some());
+    }
+
+    fn view_an_empty_paired_host(
+        shell: &mut ShellView,
+        window: &mut Window,
+        cx: &mut Context<'_, ShellView>,
+    ) {
+        shell.data.sync_projects();
+        shell.data.pair_empty_host("box");
+        let chosen = sidebar::Command::SelectHost(sidebar::HostId::from("box"));
+        sidebar::Sink::dispatch(&shell.data.commands(), chosen).unwrap();
+        shell.on_data_changed(window, cx);
+    }
+
+    #[gpui::test]
+    fn an_empty_paired_host_lands_home_where_its_note_can_be_reached(cx: &mut TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, view_an_empty_paired_host);
+        wait(&mut opened, SETTLED);
+        assert!(view_of(&opened).is_none(), "no first run");
+        assert!(opened.window.debug_bounds("shell-sidebar").is_some());
+        click(&mut opened, "space-button");
+        assert!(opened.window.debug_bounds("space-list-host-note").is_some());
     }
 
     #[gpui::test]

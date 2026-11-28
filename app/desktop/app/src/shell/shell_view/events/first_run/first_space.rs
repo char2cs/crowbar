@@ -2,7 +2,7 @@ use gpui::{Context, Window};
 use sidebar::{Command, Host, HostChoice as _, HostId, HostKind, Sink as _};
 
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::events::first_run::landing::space_name;
+use crate::shell::shell_view::events::first_run::space_name::space_name;
 use crate::shell::shell_view::sidebar::folder_import::{IMPORT_FOLDER, first_path};
 
 impl ShellView {

@@ -1,6 +1,9 @@
 use daemonapi::Frame;
 
 use crate::live::ChatRecord;
+use crate::live::HostSlot;
+use crate::live::HostSpec;
+use crate::live::LinkState;
 use crate::live::PROJECTS_SCOPE;
 use crate::live::ProjectRecord;
 use crate::live::State;
@@ -20,6 +23,15 @@ impl Store {
     /// Takes this computer's project list as arrived, with nothing more in it.
     pub fn sync_projects(&self) {
         self.hub.edit(sync);
+    }
+
+    /// Follows a paired host `id` that is online and whose project list arrived
+    /// empty.
+    pub fn pair_empty_host(
+        &self,
+        id: &str,
+    ) {
+        self.hub.edit(|state| pair_empty(state, id));
     }
 
     /// Lists `chat` in the home workspace of `project`, under `title`.
@@ -43,10 +55,32 @@ fn sync(state: &mut State) {
     let Some(host) = state.hosts.first_mut() else {
         return;
     };
-    host.store.apply(Frame::Synced {
+    host.store.apply(synced());
+}
+
+fn synced() -> Frame {
+    Frame::Synced {
         scope: PROJECTS_SCOPE.into(),
         unread: Vec::new(),
-    });
+    }
+}
+
+fn pair_empty(
+    state: &mut State,
+    id: &str,
+) {
+    let Some(client) = state.local_client() else {
+        return;
+    };
+    let spec = HostSpec {
+        id: id.to_owned(),
+        name: id.to_owned(),
+        endpoint: Some(id.to_owned()),
+    };
+    let mut slot = HostSlot::new(spec, client);
+    slot.store.apply(synced());
+    slot.link = LinkState::Live;
+    state.add_host(slot);
 }
 
 fn put_chat(

@@ -25,7 +25,7 @@ pub use sidebar_commands::{
 pub use sidebar_view::SidebarView;
 pub use store::{
     Availability, BranchImport, BranchListing, BrowseEntry, DeviceOffer, FolderBrowse,
-    FolderChoice, FolderListing, ImportBranch, ImportPlan, LocalLink, Offer, OfferState,
+    FolderChoice, FolderListing, ImportBranch, ImportPlan, Landing, LocalLink, Offer, OfferState,
     PairingPending, PairingSession, PairingStage, PairingState, Ports, ProjectsLoad, ROOT_PATH,
     SettingsAdapter, Store, StoredTheme, SystemCheck, SystemFonts, Tool, ToolReport,
     remember_space, save_space_theme, space_theme, stored_theme,

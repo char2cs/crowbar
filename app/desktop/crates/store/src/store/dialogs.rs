@@ -100,10 +100,6 @@ impl Store {
         ))
     }
 
-    pub fn has_local_host(&self) -> bool {
-        self.hub.read(|state| state.local_client().is_some())
-    }
-
     pub fn pairing(
         &self,
         signal: ChangeSignal,
@@ -136,7 +132,6 @@ mod tests {
             vec![spec],
             wiring,
         );
-        assert!(data.has_local_host());
         assert_eq!(data.folder_choice(), FolderChoice::Native);
         assert!(data.system_check(quiet()).is_ok());
         assert!(data.pairing(quiet()).state().error.is_none());

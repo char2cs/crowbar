@@ -31,7 +31,7 @@ impl Store {
     }
 }
 
-fn load_of(state: &State) -> ProjectsLoad {
+pub(super) fn load_of(state: &State) -> ProjectsLoad {
     let Some(slot) = state.hosts.iter().find(|slot| slot.spec.endpoint.is_none()) else {
         return ProjectsLoad::Loaded;
     };
