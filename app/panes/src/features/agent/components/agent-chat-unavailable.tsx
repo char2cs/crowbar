@@ -8,7 +8,7 @@ const COPY: Record<HostUnavailable | 'waiting', { title: string; body?: string }
   },
   'project-missing': {
     title: 'Chat unavailable',
-    body: 'Its project is no longer in your list. You can close this tab.',
+    body: 'Its space is no longer in your list. You can close this tab.',
   },
 }
 

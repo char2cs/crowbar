@@ -3,6 +3,7 @@ import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { loadDraft, saveDraft } from '@/features/agent/composer/lib/draft-persistence'
 import { holdDraftFiles, useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
+import { pickForDraft, useDraftPickStore } from '@/features/agent/composer/lib/draft-pick'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { toastManager } from '@/lib/toast-manager'
 
@@ -91,6 +92,7 @@ describe('finishDraftThread', () => {
   it('uploads to the new chat, sends the links with the prompt, then leaves the draft', async () => {
     watchRetarget()
     holdDraftFiles(held.draftId, files)
+    pickForDraft(held.draftId, { model: 'sonnet' })
 
     await finishDraftThread(held, 'c1', { ...prompt, files }, () => 'and more')
 
@@ -103,6 +105,7 @@ describe('finishDraftThread', () => {
     expect(calls).toEqual(['upload', 'send', 'retarget'])
     expect(loadDraft('c1')).toBe('and more')
     expect(useDraftFilesStore.getState()[held.draftId]).toEqual([])
+    expect(useDraftPickStore.getState()[held.draftId]).toBeUndefined()
   })
 
   it('keeps the words in storage while the upload is open, and clears them once accepted', async () => {

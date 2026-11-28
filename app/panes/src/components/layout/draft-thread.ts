@@ -3,6 +3,7 @@ import { setChatPermissionLevel } from '@/features/agent/api/agent-chat-commands
 import { report, UNREACHED } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { holdDraftFiles } from '@/features/agent/composer/lib/draft-files'
+import { forgetDraftPick } from '@/features/agent/composer/lib/draft-pick'
 import { readDraft, writeDraft } from '@/features/agent/composer/lib/draft-persistence'
 import { uploadDraftFiles } from '@/features/agent/composer/lib/upload-draft-files'
 import { sendPrompt } from '@/features/agent/stores/chat-outbox'
@@ -68,6 +69,7 @@ export async function finishDraftThread(
   const parts = prompt.presentation === 'terminal' ? [typed, ...unsent] : [...unsent, typed]
   settleDraft(chatId, message.text, parts)
   holdDraftFiles(draft.draftId, [])
+  forgetDraftPick(draft.draftId)
   if (held) paneActions.retargetPane(draft.paneId, chatId, null)
 }
 

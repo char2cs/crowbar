@@ -20,6 +20,12 @@ import { ComposerActionButton } from '@/features/agent/composer/composer-action-
 import { DraftAttachments } from '@/features/agent/composer/draft-attachments'
 import { LIMIT_MB } from '@/features/agent/composer/lib/attach-staged'
 import { holdDraftFiles, useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
+import {
+  NO_PICK,
+  pickForDraft,
+  useDraftPickStore,
+  type DraftPick,
+} from '@/features/agent/composer/lib/draft-pick'
 import { readDraft, writeDraft } from '@/features/agent/composer/lib/draft-persistence'
 import {
   ChatMarkdownEditor,
@@ -50,14 +56,6 @@ const BELOW_OVERLAY_HEADER = {
   '--agent-header-clearance': `${CHROME_ROW_HEIGHT_PX + 8}px`,
 } as CSSProperties
 
-type DraftPick = {
-  provider: string
-  model: string
-  effort: string
-  permissionLevel: PermissionLevel | ''
-}
-
-const NO_PICK: DraftPick = { provider: '', model: '', effort: '', permissionLevel: '' }
 const NO_FILES: File[] = []
 const LIMIT_BYTES = LIMIT_MB * 1024 * 1024
 
@@ -133,14 +131,15 @@ function useActivation({ isActive }: Pick<DraftChatPaneProps, 'isActive'>, edito
 }
 
 function dismissOnEscape(event: KeyboardEvent, onDismiss: (() => void) | undefined) {
-  if (event.key === 'Escape' && !event.defaultPrevented) onDismiss?.()
+  if (event.key !== 'Escape' || event.defaultPrevented) return
+  if (!event.nativeEvent.isComposing) onDismiss?.()
 }
 
 export function DraftChatPane(props: DraftChatPaneProps) {
   const editorRef = useRef<ChatMarkdownEditorHandle>(null)
   const [hasText, setHasText] = useState(false)
   const [entrance] = useState(props.surface === 'welcome')
-  const [pick, setPick] = useState(NO_PICK)
+  const pick = useDraftPickStore((s) => s[props.chatId]) ?? NO_PICK
   const draft = useDraftPromotion(props, editorRef, pick)
   const phrase = useActivation(props, editorRef)
 
@@ -151,7 +150,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
       data-surface={props.surface}
       data-entrance={entrance || undefined}
       style={props.belowOverlayHeader ? BELOW_OVERLAY_HEADER : undefined}
-      onKeyDown={(event) => dismissOnEscape(event, props.onDismiss)}
+      onKeyDown={(event) => dismissOnEscape(event, draft.sending ? undefined : props.onDismiss)}
     >
       <div role="group" aria-label="New thread" className="thread-card">
         <DraftDocument
@@ -166,7 +165,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           wsId={props.wsId}
           hostId={props.hostId}
           pick={pick}
-          onPick={setPick}
+          onPick={(change) => pickForDraft(props.chatId, change)}
           draft={draft}
           hasText={hasText}
           onSend={() => draft.send(editorRef.current?.getMarkdown() ?? '')}
@@ -224,7 +223,7 @@ function DraftBar({
   wsId: string
   hostId: string
   pick: DraftPick
-  onPick: Dispatch<SetStateAction<DraftPick>>
+  onPick: (change: Partial<DraftPick>) => void
   draft: ReturnType<typeof useDraftPromotion>
   hasText: boolean
   onSend: () => void
@@ -246,7 +245,7 @@ function DraftBar({
         <AttachButton disabled={draft.sending} onChoose={draft.attach} />
         <ComposerActionButton
           idleLabel="Start thread"
-          hasText={hasText}
+          hasText={hasText && !draft.sending}
           working={false}
           canStop={false}
           sending={draft.sending}
@@ -305,7 +304,7 @@ function DraftSelection({
   wsId: string
   hostId: string
   pick: DraftPick
-  onPick: Dispatch<SetStateAction<DraftPick>>
+  onPick: (change: Partial<DraftPick>) => void
   sending: boolean
   onOpenTerminal: () => void
 }) {
@@ -314,7 +313,7 @@ function DraftSelection({
   const draft = {
     hostId,
     level: pick.permissionLevel,
-    onPick: (permissionLevel: PermissionLevel) => onPick((was) => ({ ...was, permissionLevel })),
+    onPick: (permissionLevel: PermissionLevel) => onPick({ permissionLevel }),
   }
   const startsOnTerminal = providerCanStartOnTerminal(provider) && provider?.hasTerminal
   return (
@@ -327,9 +326,7 @@ function DraftSelection({
         reportedModel={provider?.defaultModel}
         switchDisabled={sending}
         permission={{ wsId, chatId: '', levels: provider?.permissionLevels, draft }}
-        onSelectionChange={(next, model, effort) =>
-          onPick((was) => ({ ...was, provider: next, model, effort }))
-        }
+        onSelectionChange={(next, model, effort) => onPick({ provider: next, model, effort })}
       />
       {IS_MOBILE && startsOnTerminal && (
         <ViewSwitch

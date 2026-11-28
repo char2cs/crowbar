@@ -11,6 +11,7 @@ import * as outbox from '@/features/agent/stores/chat-outbox'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 import { useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
+import { useDraftPickStore } from '@/features/agent/composer/lib/draft-pick'
 import { chatValueToMarkdown } from '@/features/agent/composer/plate/chat-composer-serialization'
 import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
 
@@ -29,6 +30,7 @@ const claude: AgentProvider = {
   hasTerminal: true,
   hotswap: false,
   terminalStartHere: true,
+  permissionLevels: ['guarded', 'trusted'],
 }
 
 const platform = vi.hoisted(() => ({ mobile: false }))
@@ -109,6 +111,7 @@ beforeEach(() => {
   platform.mobile = false
   localStorage.clear()
   useDraftFilesStore.setState({}, true)
+  useDraftPickStore.setState({}, true)
   useDraftSendingStore.setState({}, true)
   vi.restoreAllMocks()
 })
@@ -312,5 +315,48 @@ describe('DraftChatPane', () => {
     await create.accept('c1')
 
     expect(loadDraft('c1')).toBe('# and add a test')
+  })
+
+  it('offers no second start while the draft is sending, whatever is typed', async () => {
+    holdCreate()
+    render(pane())
+    await type('fix the bug')
+    fireEvent.click(start())
+
+    await type('and again')
+
+    expect(screen.queryByRole('button', { name: 'Start thread' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sending' })).toBeDisabled()
+  })
+
+  it('stays up on an Escape that ends a composition, and while it is sending', async () => {
+    holdCreate()
+    const onDismiss = vi.fn()
+    render(pane({ surface: 'modal', onDismiss }))
+    fireEvent.keyDown(box(), { key: 'Escape', isComposing: true })
+    expect(onDismiss).not.toHaveBeenCalled()
+
+    await type('fix the bug')
+    fireEvent.click(start())
+    fireEvent.keyDown(box(), { key: 'Escape' })
+
+    expect(onDismiss).not.toHaveBeenCalled()
+  })
+
+  it('keeps the picked permission level across a remount and starts the thread with it', async () => {
+    holdCreate()
+    const promoted = vi.spyOn(promote, 'promoteDraftThread')
+    const chip = () => screen.getByTestId('chat-permission-level-chip')
+    const first = render(pane())
+    fireEvent.click(chip())
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /^Trusted/ }))
+    first.unmount()
+
+    render(pane())
+    expect(chip()).toHaveTextContent('Trusted')
+    await type('fix the bug')
+    fireEvent.click(start())
+
+    expect(promoted.mock.calls[0]![1]).toMatchObject({ permissionLevel: 'trusted' })
   })
 })
