@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { chatStore, expand, useChatStore } from '@/features/agent/stores/chat-store'
 import type { Expansion } from '@/features/agent/stores/lib/expansion'
 
@@ -21,12 +22,21 @@ function expansionOf(marks: Marks, { members, earlier = [] }: WorkBlock): Expans
   return handing ? markOf(handing) : undefined
 }
 
-export function useWorkBlock(chatId: string, block: WorkBlock, reach: 'live' | 'ledger') {
-  const open = useChatStore((s) => expansionOf(s.expanded[chatId], block)?.open)
+export function useWorkBlock(
+  chatId: string,
+  block: WorkBlock,
+  reach: 'live' | 'ledger',
+  openByDefault = false,
+) {
+  const marked = useChatStore((s) => expansionOf(s.expanded[chatId], block)?.open)
+  const open = marked ?? (openByDefault || undefined)
+  const [opened, setOpened] = useState(open === true)
+  if (open && !opened) setOpened(true)
   const toggle = () => {
     const held = expansionOf(chatStore.getState().expanded[chatId], block)
-    const next = { open: !held?.open, handedOn: reach === 'live' || held?.handedOn }
+    const shown = held?.open ?? openByDefault
+    const next = { open: !shown, handedOn: reach === 'live' || held?.handedOn }
     expand(chatId, Object.fromEntries(block.members.map((id) => [blockKey(id), next])))
   }
-  return { open, toggle }
+  return { open, toggle, mounted: opened || open === true }
 }

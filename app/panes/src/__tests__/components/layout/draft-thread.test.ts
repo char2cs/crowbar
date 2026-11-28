@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { loadDraft } from '@/features/agent/composer/lib/draft-persistence'
+import { loadDraft, saveDraft } from '@/features/agent/composer/lib/draft-persistence'
 import { holdDraftFiles, useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { toastManager } from '@/lib/toast-manager'
@@ -103,6 +103,32 @@ describe('finishDraftThread', () => {
     expect(calls).toEqual(['upload', 'send', 'retarget'])
     expect(loadDraft('c1')).toBe('and more')
     expect(useDraftFilesStore.getState()[held.draftId]).toEqual([])
+  })
+
+  it('keeps the words in storage while the upload is open, and clears them once accepted', async () => {
+    let uploaded = () => {}
+    uploadDraftFiles.mockImplementation(
+      () => new Promise<string[]>((resolve) => (uploaded = () => resolve(['[a.txt](ref)']))),
+    )
+
+    const finished = finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
+
+    expect(loadDraft('c1')).toBe('hello')
+    uploaded()
+    await finished
+    expect(sendPrompt).toHaveBeenCalledOnce()
+    expect(loadDraft('c1')).toBe('')
+  })
+
+  it('keeps what the new chat’s own box gained while the first prompt was uploading', async () => {
+    uploadDraftFiles.mockImplementation(async () => {
+      saveDraft('c1', `${loadDraft('c1')}\n\nwhile you wait`)
+      return []
+    })
+
+    await finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
+
+    expect(loadDraft('c1')).toBe('while you wait')
   })
 
   const uploadFails = () => {

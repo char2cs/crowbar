@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
 import { ChatWorkingLine } from '@/features/agent/chat/chat-working-line'
@@ -48,6 +48,19 @@ describe('WorkGroupRow', () => {
     expect(screen.getAllByTestId('agent-activity-tool')).toHaveLength(2)
   })
 
+  it('does not mount its calls again for a block that is closed when drawn', () => {
+    const row = <WorkGroupRow chatId="chat-1" id="g:t:a" members={['t:a', 't:b']} until={UNTIL} />
+    const first = render(row)
+    fireEvent.click(screen.getByRole('button'))
+    fireEvent.click(screen.getByRole('button'))
+    first.unmount()
+
+    render(row)
+
+    expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryAllByTestId('agent-activity-tool')).toHaveLength(0)
+  })
+
   it('reads as working while one of its calls is still running', () => {
     resetChatStore()
     const l = ledger()
@@ -92,6 +105,19 @@ function liveTurn() {
 
 const liveToggle = () => screen.getByRole('button', { name: /Working for/ })
 describe('a block opened from the live line', () => {
+  it('is not mounted again by a live line that finds it closed', () => {
+    const { push, call } = liveTurn()
+    fireEvent.click(liveToggle())
+    fireEvent.click(liveToggle())
+    cleanup()
+
+    drawTranscript({ working: true, tail: <ChatWorkingLine chatId="chat-1" /> })
+    push(call('c1', 'post'))
+
+    expect(liveToggle()).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryAllByTestId('agent-activity-tool')).toHaveLength(0)
+  })
+
   it('is still open in the ledger, with the row opened inside it', () => {
     const { l, call, push } = liveTurn()
     push(call('c1', 'post'))
@@ -109,5 +135,36 @@ describe('a block opened from the live line', () => {
       'true',
     )
     expect(screen.getByTestId('agent-tool-short-output')).toHaveTextContent('out c1')
+  })
+})
+
+describe('the live header giving way to the ledger header', () => {
+  const ledgerRow = () => screen.getByTestId('agent-work-group')
+
+  it('marks the row that takes over from the live line until it has played', () => {
+    const { l, call, push } = liveTurn()
+    push(call('c1', 'post'))
+
+    push(l.text('turn-1', 'm1', 0, 'Done.'))
+
+    expect(ledgerRow()).toHaveAttribute('data-handover')
+    const header = within(ledgerRow()).getByRole('button', { name: /Worked for/ })
+    fireEvent(header, new Event('webkitAnimationEnd', { bubbles: true }))
+    expect(ledgerRow()).not.toHaveAttribute('data-handover')
+  })
+
+  it('leaves a block that was already finished alone', () => {
+    resetChatStore()
+    const l = ledger()
+    seedFeed('chat-1', [
+      l.start('turn-1'),
+      l.tool('turn-1', 'a', 'pre'),
+      l.tool('turn-1', 'a', 'post'),
+      l.text('turn-1', 'm1', 0, 'Done.', true),
+      l.end('turn-1'),
+    ])
+    drawTranscript({ working: false })
+
+    expect(ledgerRow()).not.toHaveAttribute('data-handover')
   })
 })

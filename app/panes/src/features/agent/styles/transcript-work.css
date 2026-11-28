@@ -15,6 +15,20 @@
   font-size: 13px;
   cursor: pointer;
 }
+.agent-chat .work-group[data-handover] > .work-group-toggle {
+  animation: work-hand-over 0.18s ease-in-out;
+}
+@keyframes work-hand-over {
+  from {
+    height: 45px;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-chat .work-group[data-handover] > .work-group-toggle {
+    animation: none;
+  }
+}
 .agent-chat .work-group-toggle:hover {
   color: var(--foreground);
 }

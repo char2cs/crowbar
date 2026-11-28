@@ -13,7 +13,6 @@ import { TextRow } from '@/features/agent/transcript/rows/text-row'
 import { AskRow, ToolRow } from '@/features/agent/transcript/rows/tool-row'
 import { ShowFull } from '@/features/agent/transcript/rows/show-full'
 import { WorkGroupRow } from '@/features/agent/transcript/rows/work-group-row'
-import { WorkMembers } from '@/features/agent/transcript/rows/work-members'
 
 const OUTCOMES: Partial<
   Record<SubagentItem['status'], { kind: string; text: string; Glyph: Icon }>
@@ -44,10 +43,15 @@ function Entry({ chatId, row }: { chatId: string; row: DisplayRow }) {
   const item = useChatItem(chatId, row.id)
   const { id, members, earlier, until } = row
   if (members) {
-    return row.open ? (
-      <WorkMembers chatId={chatId} members={members} />
-    ) : (
-      <WorkGroupRow chatId={chatId} id={id} members={members} earlier={earlier} until={until} />
+    return (
+      <WorkGroupRow
+        chatId={chatId}
+        id={id}
+        members={members}
+        earlier={earlier}
+        until={until}
+        live={row.open}
+      />
     )
   }
   switch (item?.kind) {

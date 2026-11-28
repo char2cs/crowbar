@@ -47,6 +47,11 @@ function GrabEditor() {
 }
 const boxText = () => chatValueToMarkdown(grabbed.editor!.children as never).trim()
 const type = (text: string) => act(async () => grabbed.editor!.tf.insertText(text))
+const pressSend = () =>
+  act(async () => {
+    Object.defineProperty(box(), 'isContentEditable', { value: true, configurable: true })
+    fireEvent.keyDown(box(), { key: 'Enter', metaKey: true })
+  })
 
 const { DraftChatPane } = await import('@/features/agent/components/draft-chat-pane')
 
@@ -257,9 +262,11 @@ describe('DraftChatPane', () => {
 
   it('cannot send the draft again from a pane remounted mid-send', async () => {
     const create = holdCreate()
+    const promoted = vi.spyOn(promote, 'promoteDraftThread')
     const first = render(pane())
     await type('fix the bug')
-    fireEvent.click(start())
+    await pressSend()
+    expect(create.created).toHaveBeenCalledOnce()
     first.unmount()
 
     render(pane())
@@ -267,10 +274,10 @@ describe('DraftChatPane', () => {
     expect(screen.getByRole('button', { name: 'Sending' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled()
     await type('and again')
-    await act(async () => {
-      fireEvent.keyDown(box(), { key: 'Enter' })
-    })
+    await pressSend()
+    expect(promoted).toHaveBeenCalledOnce()
     expect(create.created).toHaveBeenCalledOnce()
+    expect(boxText()).toBe('# and again')
 
     await create.finish()
     expect(screen.getByRole('button', { name: 'Attach' })).toBeEnabled()

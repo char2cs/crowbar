@@ -15,22 +15,31 @@ interface WorkGroupRowProps {
   members: string[]
   earlier?: string[]
   until?: string
+  live?: boolean
+  onHandedOver?: () => void
 }
 
-function WorkGroupRowBody({ chatId, id, members, earlier, until }: WorkGroupRowProps) {
-  const { open, toggle } = useWorkBlock(chatId, { members, earlier }, 'ledger')
+function WorkGroupRowBody(props: WorkGroupRowProps) {
+  const { chatId, id, members, earlier, until, live, onHandedOver } = props
+  const { open, toggle, mounted } = useWorkBlock(chatId, { members, earlier }, 'ledger', live)
   const items = useChatStore(
     useShallow((s) => members.map((member) => s.feeds[chatId]?.items.get(member))),
   )
   const held = items.filter((item) => item !== undefined)
-  const running = held.some((item) => item.kind === 'tool' && item.status === 'running')
+  const running = live || held.some((item) => item.kind === 'tool' && item.status === 'running')
   return (
-    <article className="row stacked work-group" data-row-id={id} data-testid="agent-work-group">
+    <article
+      className="row stacked work-group"
+      data-row-id={id}
+      data-testid="agent-work-group"
+      data-handover={onHandedOver ? true : undefined}
+    >
       <button
         type="button"
         className="work-group-toggle"
         aria-expanded={open ?? false}
         onClick={toggle}
+        onAnimationEnd={onHandedOver}
       >
         <span>{running ? 'Working' : `Worked for ${formatClock(workedSeconds(held, until))}`}</span>
         <span>
@@ -40,7 +49,7 @@ function WorkGroupRowBody({ chatId, id, members, earlier, until }: WorkGroupRowP
         <CaretRightIcon size={CARET_PX} className="work-caret" />
       </button>
       <div className="work-group-fold" data-open={open || undefined}>
-        <div>{open !== undefined && <WorkMembers chatId={chatId} members={members} />}</div>
+        <div>{mounted && <WorkMembers chatId={chatId} members={members} />}</div>
       </div>
     </article>
   )

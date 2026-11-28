@@ -34,6 +34,7 @@ import {
   type TranscriptScrollPosition,
 } from '@/features/agent/hooks/use-transcript-anchor'
 import { useOlderTurns } from '@/features/agent/hooks/use-older-turns'
+import { useWorkHandover } from '@/features/agent/hooks/use-work-handover'
 import { TerminalIcon } from '@/features/agent/shared/agent-icons'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
@@ -215,6 +216,7 @@ const asUser = (item: OutboxItem): UserItem => ({
 export function AgentTranscript(props: AgentTranscriptProps) {
   const { chatId } = props
   const display = useDisplayRows(chatId)
+  const handover = useWorkHandover(display)
   const liveTail = useLiveTail(chatId)
   const refusal = useFeedError(chatId)
   const items = useChatItems(chatId)
@@ -422,6 +424,7 @@ export function AgentTranscript(props: AgentTranscriptProps) {
                     place={places.get(id)}
                     actions={props.promptActions}
                     group={groups.get(id)}
+                    onHandedOver={id === handover.id ? handover.settle : undefined}
                   />
                   {firstTurn && <FirstTurnDivider />}
                 </div>

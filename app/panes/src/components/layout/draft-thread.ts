@@ -3,7 +3,7 @@ import { setChatPermissionLevel } from '@/features/agent/api/agent-chat-commands
 import { report, UNREACHED } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { holdDraftFiles } from '@/features/agent/composer/lib/draft-files'
-import { saveDraft } from '@/features/agent/composer/lib/draft-persistence'
+import { readDraft, writeDraft } from '@/features/agent/composer/lib/draft-persistence'
 import { uploadDraftFiles } from '@/features/agent/composer/lib/upload-draft-files'
 import { sendPrompt } from '@/features/agent/stores/chat-outbox'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -58,6 +58,7 @@ export async function finishDraftThread(
   typedSince: () => string,
 ): Promise<void> {
   const { permissionLevel, files = [], ...message } = prompt
+  if (message.text) writeDraft(chatId, message.text)
   const links = await uploadOrReport(draft.workspaceId, chatId, files)
   if (permissionLevel) await writeLevel(draft.workspaceId, chatId, permissionLevel)
   const unsent = sendOrKeep(draft.workspaceId, chatId, message, links)
@@ -65,10 +66,16 @@ export async function finishDraftThread(
   const held = panes[draft.paneId]?.chatId === draft.draftId
   const typed = held ? typedSince() : ''
   const parts = prompt.presentation === 'terminal' ? [typed, ...unsent] : [...unsent, typed]
-  const kept = parts.filter(Boolean).join('\n\n')
-  if (kept) saveDraft(chatId, kept)
+  settleDraft(chatId, message.text, parts)
   holdDraftFiles(draft.draftId, [])
   if (held) paneActions.retargetPane(draft.paneId, chatId, null)
+}
+
+function settleDraft(chatId: string, held: string, parts: string[]): void {
+  const box = readDraft(chatId)
+  const gained = box.startsWith(held) ? box.slice(held.length).trim() : box
+  const next = [...parts, gained].filter(Boolean).join('\n\n')
+  if (next !== box) writeDraft(chatId, next)
 }
 
 function uploadOrReport(wsId: string, chatId: string, files: File[]): Promise<string[] | null> {

@@ -109,7 +109,7 @@ function LiveWork({
   note: ReactNode
 }) {
   const { chatId, members } = openWork
-  const { open, toggle } = useWorkBlock(chatId, openWork, 'live')
+  const { open, toggle, mounted } = useWorkBlock(chatId, openWork, 'live')
   return (
     <>
       <button type="button" className="live-toggle" aria-expanded={open ?? false} onClick={toggle}>
@@ -118,7 +118,7 @@ function LiveWork({
       </button>
       {note}
       <div className="work-group-fold" data-open={open || undefined}>
-        <div>{open !== undefined && <WorkMembers chatId={chatId} members={members} />}</div>
+        <div>{mounted && <WorkMembers chatId={chatId} members={members} />}</div>
       </div>
     </>
   )

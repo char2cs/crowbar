@@ -20,7 +20,7 @@ function seed(chatId: string, rows: LedgerRow[]) {
 
 const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type: 'row', row }))
 
-beforeEach(() => chatStore.setState({ feeds: {} }))
+beforeEach(() => chatStore.setState({ feeds: {}, expanded: {} }))
 
 describe('SubagentCard', () => {
   it('symptom 8: a subagent card shows its child tool rows and its result', () => {
@@ -43,28 +43,52 @@ describe('SubagentCard', () => {
     )
   })
 
-  it('shows a running subagent’s calls as they land and folds them once it is done', () => {
+  const scoutRunning = () => {
     const l = ledger()
     const turn = { turnId: 'turn-1', scope: 'sub-1' }
+    const spawn = { toolId: 'c', phase: 'pre' as const, name: 'Agent', title: 'Scout' }
     seed('chat-1', [
       l.start('turn-1'),
-      l.row(
-        'tool_call',
-        { toolId: 'c', phase: 'pre', name: 'Agent', kind: 'subagent', title: 'Scout' },
-        { turnId: 'turn-1' },
-      ),
+      l.row('tool_call', { ...spawn, kind: 'subagent' }, { turnId: 'turn-1' }),
       l.row('subagent', { phase: 'bound', spawnToolId: 'c' }, turn),
       l.row('tool_call', { toolId: 'a', phase: 'post', name: 'Read', kind: 'read' }, turn),
     ])
     render(<SubagentCard chatId="chat-1" id="s:c" />)
-    const card = screen.getByTestId('agent-subagent-card')
-    fireEvent.click(within(card).getByRole('button', { name: /Scout/ }))
-    expect(within(card).getByTestId('agent-activity-tool')).toBeInTheDocument()
-    expect(within(card).queryByTestId('agent-work-group')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Scout/ }))
+    const group = within(screen.getByTestId('agent-work-group')).getAllByRole('button')[0]!
+    return { group, stop: () => push(l.row('subagent', { phase: 'stop' }, turn)) }
+  }
 
-    push(l.row('subagent', { phase: 'stop' }, turn))
-    expect(within(card).getByTestId('agent-work-group')).toBeInTheDocument()
-    expect(within(card).queryByTestId('agent-activity-tool')).toBeNull()
+  it('shows a running subagent’s calls open, and folds that same block once it is done', () => {
+    const { group, stop } = scoutRunning()
+    expect(group).toHaveAttribute('aria-expanded', 'true')
+    expect(group).toHaveTextContent('Working· 1 step')
+    const call = screen.getByTestId('agent-activity-tool')
+
+    stop()
+
+    expect(group).toBeInTheDocument()
+    expect(group).toHaveAttribute('aria-expanded', 'false')
+    expect(group).toHaveTextContent('Worked for')
+    expect(screen.getByTestId('agent-activity-tool')).toBe(call)
+  })
+
+  it('keeps a running block closed once it is closed by hand', () => {
+    const { group, stop } = scoutRunning()
+
+    fireEvent.click(group)
+    expect(group).toHaveAttribute('aria-expanded', 'false')
+    stop()
+    expect(group).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('keeps a block open past the finish once it is reopened by hand', () => {
+    const { group, stop } = scoutRunning()
+
+    fireEvent.click(group)
+    fireEvent.click(group)
+    stop()
+    expect(group).toHaveAttribute('aria-expanded', 'true')
   })
 
   it.each([

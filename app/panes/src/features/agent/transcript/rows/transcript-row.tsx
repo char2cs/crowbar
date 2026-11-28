@@ -36,6 +36,7 @@ function TranscriptRowBody({
   place,
   actions,
   group,
+  onHandedOver,
 }: {
   chatId: string
   id: string
@@ -43,6 +44,7 @@ function TranscriptRowBody({
   place?: RowPlace
   actions: RowActions
   group?: DisplayRow
+  onHandedOver?: () => void
 }) {
   const item = useChatItem(chatId, id)
   const provider = useTurnFact(chatId, item?.turnId, 'providers')
@@ -51,7 +53,14 @@ function TranscriptRowBody({
   if (group?.members) {
     const { members, earlier, until } = group
     return (
-      <WorkGroupRow chatId={chatId} id={id} members={members} earlier={earlier} until={until} />
+      <WorkGroupRow
+        chatId={chatId}
+        id={id}
+        members={members}
+        earlier={earlier}
+        until={until}
+        onHandedOver={onHandedOver}
+      />
     )
   }
   switch (item?.kind) {
