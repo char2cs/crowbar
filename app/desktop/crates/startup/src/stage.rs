@@ -1,4 +1,4 @@
-use crate::report::{HaltReport, Input, MigrationStep};
+use crate::report::{HaltReport, Input, MigrationStep, Outage};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) enum Stage {
@@ -39,7 +39,9 @@ impl Stage {
                 matches!(input, Input::Restarted).then_some(Self::Starting)
             },
             (_, Input::Migrating { step }) => step.map(Self::Upgrading),
-            (Self::Upgrading(_), Input::Restarted) => Some(Self::Starting),
+            (Self::Upgrading(_), Input::Restarted | Input::Unavailable(Outage::GaveUp { .. })) => {
+                Some(Self::Starting)
+            },
             (Self::Starting | Self::Upgrading(_), Input::Ready) => Some(Self::Running),
             _ => None,
         }
@@ -49,7 +51,6 @@ impl Stage {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::report::Outage;
 
     fn halted() -> Stage {
         Stage::Halted {
@@ -98,6 +99,22 @@ mod tests {
             (upgrading(), Input::Restarted, Some(Stage::Starting)),
             (upgrading(), Input::Ready, Some(Stage::Running)),
             (halted(), migrating(2), None),
+        ];
+        for (stage, input, next) in cases {
+            assert_eq!(stage.after(input.clone()), next, "{stage:?} {input:?}");
+        }
+    }
+
+    #[test]
+    fn only_a_give_up_takes_the_upgrade_off_the_screen() {
+        let upgrading = || Stage::Upgrading(MigrationStep::new(2, "index chats", 2, 5));
+        let gave_up = Input::Unavailable(Outage::GaveUp { report: "r".into() });
+        let cases = [
+            (upgrading(), gave_up.clone(), Some(Stage::Starting)),
+            (upgrading(), Input::Unavailable(Outage::Unresponsive), None),
+            (Stage::Starting, gave_up.clone(), None),
+            (Stage::Running, gave_up.clone(), None),
+            (halted(), gave_up, None),
         ];
         for (stage, input, next) in cases {
             assert_eq!(stage.after(input.clone()), next, "{stage:?} {input:?}");
