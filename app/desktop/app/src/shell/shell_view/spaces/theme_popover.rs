@@ -79,6 +79,9 @@ fn card(
     cx: &App,
 ) -> Div {
     let card = div()
+        .flex()
+        .flex_col()
+        .min_h_0()
         .key_context(POPOVER_CONTEXT)
         .on_action(move |_: &ClosePopover, window, cx| close(window, cx))
         .occlude()
@@ -88,14 +91,24 @@ fn card(
         .with_animation("theme-popover-enter", entrance(cx), |card, shown| {
             card.opacity(shown)
         });
-    div().child(Shaped::solid(card, radius::XXL))
+    div()
+        .flex()
+        .flex_col()
+        .min_h_0()
+        .child(Shaped::solid(card, radius::XXL))
 }
 
 fn placed(
     side: DockSide,
     card: Div,
 ) -> Div {
-    let held = div().absolute().bottom(BOTTOM);
+    let held = div()
+        .absolute()
+        .top(SIDE)
+        .bottom(BOTTOM)
+        .flex()
+        .flex_col()
+        .justify_end();
     let held = match side {
         DockSide::Left => held.left(SIDE),
         DockSide::Right => held.right(SIDE),

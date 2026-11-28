@@ -33,6 +33,7 @@ impl ThemePicker {
         div()
             .flex()
             .flex_col()
+            .min_h_0()
             .debug_selector(|| "theme-custom".into())
             .child(title)
             .child(entry_row(self, cx))

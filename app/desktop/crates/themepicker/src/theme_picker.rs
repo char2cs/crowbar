@@ -88,7 +88,7 @@ fn card(look: &Look) -> Div {
     div()
         .flex()
         .flex_col()
-        .flex_none()
+        .min_h_0()
         .w(px(CARD_WIDTH))
         .p(px(CARD_SPACE))
         .gap(px(CARD_SPACE))

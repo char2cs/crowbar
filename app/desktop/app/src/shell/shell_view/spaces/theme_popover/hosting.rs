@@ -160,10 +160,10 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{
-        Bounds, Context, FocusHandle, Hsla, Modifiers, MouseButton, Pixels, Point, TestAppContext,
-        Window, point, px,
+        Bounds, Context, FocusHandle, Hsla, Modifiers, MouseButton, Pixels, Point, ScrollDelta,
+        ScrollEvent, ScrollSource, TestAppContext, TouchPhase, Window, point, px,
     };
-    use gradient::{Rgb, SpaceTheme};
+    use gradient::{CustomColor, Rgb, SpaceTheme};
     use settings::{Key, Read as _, Value};
     use sidebar::{Command, DockSide, ProjectId, Sink as _};
     use store::SettingsAdapter;
@@ -492,6 +492,46 @@ mod tests {
         assert_eq!(rig.colors.dismissed(), 0, "kept while open");
         rig.edit_theme();
         assert_eq!(rig.colors.dismissed(), 1);
+    }
+
+    fn save_colors(
+        rig: &mut Rig,
+        count: u8,
+    ) {
+        let mut theme = SpaceTheme::default();
+        (0..count)
+            .filter_map(|shade| CustomColor::parse(&format!("#{shade:02x}{shade:02x}00"), 1.0))
+            .for_each(|color| theme.add_custom(color));
+        rig.opened.shell.update(&mut rig.opened.window, |shell, _| {
+            let settings = shell.settings_backend().expect("settings");
+            store::save_space_theme(&settings, "a", &theme).expect("saved");
+        });
+    }
+
+    #[gpui::test]
+    fn many_custom_colours_scroll_inside_a_card_that_fits_the_window(cx: &mut TestAppContext) {
+        let mut rig = spaces(cx);
+        save_colors(&mut rig, 40);
+        rig.edit_theme();
+        let card = rig.card().expect("opened");
+        let (field, list) = (rig.bounds("theme-field"), rig.bounds("theme-custom-list"));
+        assert!(card.top() >= px(0.0), "on screen: {card:?}");
+        assert!(list.bottom() <= card.bottom(), "inside: {list:?} {card:?}");
+        assert_eq!(field.size.height, field.size.width, "the field is whole");
+        let last = rig.bounds("theme-custom-row-39");
+        let delta = ScrollDelta::Pixels(point(px(0.0), px(-2000.0)));
+        rig.opened.window.simulate_event(ScrollEvent {
+            position: list.center(),
+            delta,
+            modifiers: Modifiers::none(),
+            touch_phase: TouchPhase::Moved,
+            source: ScrollSource::Pointer,
+        });
+        rig.opened.window.run_until_parked();
+        assert!(
+            rig.bounds("theme-custom-row-39").top() < last.top(),
+            "scrolls"
+        );
     }
 
     fn pair_a_host(rig: &mut Rig) {

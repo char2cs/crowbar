@@ -21,7 +21,7 @@ impl ThemePicker {
         &self,
         look: &Look,
         cx: &mut Context<'_, Self>,
-    ) -> Option<Div> {
+    ) -> Option<Stateful<Div>> {
         let clock = clock(cx);
         let colors = self.theme.custom().iter().enumerate();
         let rows: Vec<_> = colors
@@ -33,8 +33,20 @@ impl ThemePicker {
                     .child(remove(row, shown, cx))
             })
             .collect();
-        (!rows.is_empty()).then(|| div().flex().flex_col().mt(px(LIST_MARGIN)).children(rows))
+        (!rows.is_empty()).then(|| scrolling(rows))
     }
+}
+
+fn scrolling(rows: Vec<Stateful<Div>>) -> Stateful<Div> {
+    div()
+        .id("theme-custom-list")
+        .flex()
+        .flex_col()
+        .mt(px(LIST_MARGIN))
+        .min_h(px(DOT_SIDE + 2.0 * ROW_PADDING))
+        .overflow_y_scroll()
+        .debug_selector(|| "theme-custom-list".into())
+        .children(rows)
 }
 
 fn custom_row(
