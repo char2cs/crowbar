@@ -206,6 +206,27 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_dialog_over_the_modal_covers_its_page_until_it_closes(cx: &mut TestAppContext) {
+        let (mut opened, composing) = with_modal(cx);
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.show_settings(window, cx);
+            assert!(shell.settings.is_some(), "settings opened");
+        });
+        opened.window.run_until_parked();
+        assert_eq!(
+            visibility(&mut opened, &composing),
+            Some(Visibility::Covered)
+        );
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.settings = None;
+            cx.notify();
+        });
+        opened.window.run_until_parked();
+        assert_eq!(visibility(&mut opened, &composing), Some(Visibility::Shown));
+    }
+
+    #[gpui::test]
     fn dismissing_keeps_the_draft_and_command_t_brings_the_same_pane_back(cx: &mut TestAppContext) {
         let (mut opened, composing) = with_modal(cx);
         let held = composer(&opened, SPACE).unwrap();
