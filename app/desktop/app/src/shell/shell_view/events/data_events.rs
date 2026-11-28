@@ -96,7 +96,9 @@ impl ShellView {
     ) {
         match outcome {
             DataOutcome::OpenChat(chat) => self.open_chat(chat_params(&chat), cx),
-            DataOutcome::OpenDraft(d) | DataOutcome::ComposeChat(d) => self.open_new_thread(&d, cx),
+            DataOutcome::OpenDraft(d) | DataOutcome::ComposeChat(d) => {
+                self.open_new_thread(&d, window, cx);
+            },
             DataOutcome::PickDescriptor => self.pick_descriptor(window, cx),
             DataOutcome::PairHost => self.show_pairing(window, cx),
             DataOutcome::AddDevice => self.show_device_offer(cx),
@@ -108,10 +110,7 @@ impl ShellView {
             DataOutcome::NameAnswered { row, refusal } => self
                 .sidebar
                 .update(cx, |sidebar, cx| sidebar.name_answered(&row, refusal, cx)),
-            DataOutcome::Failed(reason) => {
-                tracing::warn!(%reason, "a command failed");
-                self.show_notice(NoticeKey::Command, (ToastKind::Error, reason), cx);
-            },
+            DataOutcome::Failed(reason) => self.report_failed_command(reason, cx),
             DataOutcome::Refused { title, reason } => self.show_refusal(title, reason, cx),
             DataOutcome::Alert { title, message } => show_alert((title, message), window, cx),
             DataOutcome::ReviewViewed { workspace, viewed } => {

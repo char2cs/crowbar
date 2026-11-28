@@ -1,6 +1,7 @@
 use gpui::{
-    Bounds, BoxShadow, Context, Div, EventEmitter, Hsla, InteractiveElement, IntoElement,
-    MouseButton, ParentElement, Pixels, Render, Size, Styled, Window, div, point, px, rgba, size,
+    Bounds, BoxShadow, Context, Div, EventEmitter, FocusHandle, Hsla, InteractiveElement,
+    IntoElement, MouseButton, ParentElement, Pixels, Render, Size, Styled, Window, div, point, px,
+    rgba, size,
 };
 use panehost::VisiblePane;
 use protocol::PaneId;
@@ -25,6 +26,7 @@ const RING: f32 = 1.0;
 pub(crate) struct NewThreadModal {
     pane: PaneId,
     thread: String,
+    back: Option<FocusHandle>,
 }
 
 impl EventEmitter<NewThreadEvent> for NewThreadModal {}
@@ -34,8 +36,23 @@ impl NewThreadModal {
         pane: PaneId,
         thread: &str,
     ) -> Self {
-        let thread = thread.to_owned();
-        Self { pane, thread }
+        Self {
+            pane,
+            thread: thread.to_owned(),
+            back: None,
+        }
+    }
+
+    pub(crate) fn returning_to(
+        mut self,
+        back: Option<FocusHandle>,
+    ) -> Self {
+        self.back = back;
+        self
+    }
+
+    pub(crate) fn back(&self) -> Option<&FocusHandle> {
+        self.back.as_ref()
     }
 
     pub(crate) fn pane(&self) -> &PaneId {

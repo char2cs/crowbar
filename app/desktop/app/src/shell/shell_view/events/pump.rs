@@ -192,7 +192,7 @@ impl ShellView {
             Ok(SidebarAction::SetFileTreeFlag { key, on }) => {
                 self.write_setting((key, settings::Value::Bool(on)), cx);
             },
-            Ok(SidebarAction::NewThread(project)) => self.new_thread(&project, cx),
+            Ok(SidebarAction::NewThread(project)) => self.new_thread(&project, window, cx),
             Ok(SidebarAction::Unserved) => self.perform_file_action(command, window, cx),
             Err(error) => tracing::warn!(%error, "a sidebar command was invalid"),
         }

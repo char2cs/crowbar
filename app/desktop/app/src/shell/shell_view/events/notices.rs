@@ -76,6 +76,15 @@ impl ShellView {
         self.show_keyed(&key, notice, cx);
     }
 
+    pub(super) fn report_failed_command(
+        &mut self,
+        reason: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        tracing::warn!(%reason, "a command did not run");
+        self.show_notice(NoticeKey::Command, (ToastKind::Error, reason), cx);
+    }
+
     pub(crate) fn show_keyed(
         &self,
         key: &str,

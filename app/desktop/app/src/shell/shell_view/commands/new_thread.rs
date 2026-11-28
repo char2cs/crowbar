@@ -1,4 +1,4 @@
-use gpui::Context;
+use gpui::{Context, Window};
 use layoutview::EmptyStage;
 use panehost::VisiblePane;
 use sidebar::{Command, ProjectId, Sink as _};
@@ -15,12 +15,13 @@ impl ShellView {
     pub(crate) fn new_thread(
         &mut self,
         project: &ProjectId,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         let composes = self.data.drafts_new_threads();
         let draft = composes.then(|| self.data.home_draft(project)).flatten();
         if let Some(draft) = draft {
-            return self.open_new_thread(&draft, cx);
+            return self.open_new_thread(&draft, window, cx);
         }
         self.create_thread(Command::NewThread(project.clone()), cx);
     }
@@ -28,12 +29,13 @@ impl ShellView {
     pub(crate) fn new_terminal_thread(
         &mut self,
         project: &ProjectId,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         let home = self.data.home_draft(project);
         let kept = home.and_then(|home| self.state.awaiting_composer(&home));
         if let Some(draft) = kept {
-            return self.open_new_thread(&draft, cx);
+            return self.open_new_thread(&draft, window, cx);
         }
         self.create_thread(Command::ComposeThread(project.clone()), cx);
     }
@@ -66,12 +68,13 @@ impl ShellView {
     pub(crate) fn open_new_thread(
         &mut self,
         draft: &DraftThread,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         if self.state.layout().showing(&draft.project).is_none() {
             return self.compose_in_pane(draft, cx);
         }
-        self.show_new_thread_modal(draft, cx);
+        self.show_new_thread_modal(draft, window, cx);
     }
 
     pub(crate) fn welcome_composer(

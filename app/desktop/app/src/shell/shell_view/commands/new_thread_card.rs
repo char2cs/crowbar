@@ -1,4 +1,4 @@
-use gpui::{App, AppContext as _, Context};
+use gpui::{App, AppContext as _, Context, FocusHandle, Window};
 use keymap::ShellCommand;
 use protocol::{CommandId, PaneId};
 use store::DraftThread;
@@ -12,17 +12,35 @@ impl ShellView {
     pub(super) fn show_new_thread_modal(
         &mut self,
         draft: &DraftThread,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         let Some(pane) = self.state.compose(draft, Some(ComposerSurface::Modal)) else {
             return;
         };
-        let modal = cx.new(|_| NewThreadModal::new(pane, &draft.id));
-        let heard = cx.subscribe(&modal, |this, _, event: &NewThreadEvent, cx| match event {
-            NewThreadEvent::Dismiss => this.dismiss_new_thread(cx),
-        });
+        let back = self.keyboard_before_modal(window, cx);
+        let modal = cx.new(|_| NewThreadModal::new(pane, &draft.id).returning_to(back));
+        let heard = cx.subscribe_in(
+            &modal,
+            window,
+            |this, _, event: &NewThreadEvent, window, cx| match event {
+                NewThreadEvent::Dismiss => this.dismiss_new_thread(window, cx),
+            },
+        );
         self.new_thread = Some((modal, heard));
+        window.focus(&self.focus, cx);
         self.refresh(cx);
+    }
+
+    fn keyboard_before_modal(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> Option<FocusHandle> {
+        match &self.new_thread {
+            Some((modal, _)) => modal.read(cx).back().cloned(),
+            None => window.focused(cx),
+        }
     }
 
     pub(crate) fn new_thread_pane<'a>(
@@ -52,10 +70,14 @@ impl ShellView {
 
     pub(crate) fn dismiss_new_thread(
         &mut self,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.new_thread.take().is_none() {
+        let Some((modal, _)) = self.new_thread.take() else {
             return;
+        };
+        if let Some(back) = modal.read(cx).back().cloned() {
+            window.focus(&back, cx);
         }
         self.state.give_keyboard_to_pane();
         self.refresh(cx);
@@ -79,13 +101,18 @@ impl ShellView {
     pub(super) fn new_thread_takes(
         &mut self,
         command: ShellCommand,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> bool {
         if self.new_thread.is_none() {
             return false;
         }
         match command {
-            ShellCommand::CloseTab => self.dismiss_new_thread(cx),
+            ShellCommand::CloseTab => self.dismiss_new_thread(window, cx),
+            ShellCommand::NewChat | ShellCommand::NewChatTerminal => {
+                self.dismiss_new_thread(window, cx);
+                return false;
+            },
             ShellCommand::NewTab
             | ShellCommand::ReopenClosedTab
             | ShellCommand::NewTerminal
@@ -94,7 +121,11 @@ impl ShellView {
             | ShellCommand::OpenFile
             | ShellCommand::OpenReview
             | ShellCommand::ToggleConsole
-            | ShellCommand::ToggleEditor => {},
+            | ShellCommand::ToggleEditor
+            | ShellCommand::FocusPaneLeft
+            | ShellCommand::FocusPaneRight
+            | ShellCommand::FocusPaneUp
+            | ShellCommand::FocusPaneDown => {},
             _ => return false,
         }
         true
@@ -351,5 +382,76 @@ mod tests {
         assert_eq!(tabs_of(&opened, SPACE), 1, "no draft tab");
         switch_to(&mut opened, OTHER);
         assert_eq!(in_modal(&opened), None);
+    }
+
+    fn focused_pane(opened: &Opened) -> Option<PaneId> {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            shell
+                .state
+                .showing()
+                .and_then(layout::Tab::focused)
+                .cloned()
+        })
+    }
+
+    fn split_with_modal(cx: &mut TestAppContext) -> Opened {
+        let mut opened = listed(cx);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            open_chat_beside(&mut shell.state, "t2");
+            shell.pane_area.placement = Some((webview::ParentWindow::X11(9), PLACED));
+            shell.refresh(cx);
+        });
+        run(&mut opened, ShellCommand::NewTab);
+        opened
+    }
+
+    const BEHIND: [ShellCommand; 4] = [
+        ShellCommand::FocusPaneLeft,
+        ShellCommand::FocusPaneRight,
+        ShellCommand::FocusPaneUp,
+        ShellCommand::FocusPaneDown,
+    ];
+
+    #[gpui::test]
+    fn focus_moves_do_not_reach_the_tab_behind_the_modal(cx: &mut TestAppContext) {
+        let mut opened = split_with_modal(cx);
+        let held = focused_pane(&opened);
+        for command in BEHIND {
+            run(&mut opened, command);
+            assert_eq!(focused_pane(&opened), held, "{command:?}");
+            assert!(in_modal(&opened).is_some(), "{command:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_new_chat_command_leaves_the_modal_first(cx: &mut TestAppContext) {
+        for command in [ShellCommand::NewChat, ShellCommand::NewChatTerminal] {
+            let (mut opened, _) = with_modal(cx);
+            run(&mut opened, command);
+            assert_eq!(in_modal(&opened), None, "{command:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_modal_takes_the_keys_from_a_native_pane_and_dismissing_returns_them(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = listed(cx);
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.new_terminal(window, cx);
+        });
+        opened.window.run_until_parked();
+        let focused = |opened: &mut Opened| opened.window.update(|window, cx| window.focused(cx));
+        let terminal_keys = focused(&mut opened);
+        let shell_keys = opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.focus.clone());
+        assert_ne!(terminal_keys.as_ref(), Some(&shell_keys), "the terminal's");
+        run(&mut opened, ShellCommand::NewTab);
+        assert!(in_modal(&opened).is_some());
+        assert_eq!(focused(&mut opened).as_ref(), Some(&shell_keys));
+        run(&mut opened, ShellCommand::DismissNewThread);
+        assert_eq!(focused(&mut opened), terminal_keys);
     }
 }
