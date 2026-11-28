@@ -33,7 +33,15 @@ impl State {
         key: &Key,
         value: Value,
     ) {
-        self.document.remote(key, value);
+        self.document.remote(key, Some(value));
+        self.refresh();
+    }
+
+    pub fn remote_cleared(
+        &mut self,
+        key: &Key,
+    ) {
+        self.document.remote(key, None);
         self.refresh();
     }
 }
@@ -68,6 +76,15 @@ mod tests {
             !state.switch_on(&row),
             "acknowledged, so the remote value shows"
         );
+        state.remote_cleared(&key);
+        assert!(!state.switch_on(&row), "cleared, so the default shows");
+        assert!(state.toggle(&row).is_some());
+        state.remote_cleared(&key);
+        assert!(
+            state.switch_on(&row),
+            "the write in flight wins over that too"
+        );
+        state.acknowledged(&key);
         state.remote_changed(&Key::from("engine"), Value::from("custom"));
         state.select_page(&PageId::from("browser"));
         assert!(state.row_visible(&custom_row()));

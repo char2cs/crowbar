@@ -78,10 +78,14 @@ impl Document {
     pub(crate) fn remote(
         &mut self,
         key: &Key,
-        value: Value,
+        value: Option<Value>,
     ) {
-        if !self.unsaved.contains_key(key) {
-            self.values.set(key.clone(), value);
+        if self.unsaved.contains_key(key) {
+            return;
+        }
+        match value {
+            Some(value) => self.values.set(key.clone(), value),
+            None => self.values.remove(key),
         }
     }
 

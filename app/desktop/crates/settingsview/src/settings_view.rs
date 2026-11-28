@@ -131,6 +131,7 @@ impl SettingsView {
     ) {
         match change {
             Change::Setting(key, value) => self.state.remote_changed(key, value.clone()),
+            Change::Cleared(key) => self.state.remote_cleared(key),
             Change::EngineHost => self.state.follow_engine_host(self.settings.snapshot()),
             _ => {},
         }
@@ -272,6 +273,19 @@ mod tests {
             .publish(&Key::new("sidebarFollowsFocus"), Value::Bool(true));
         cx.run_until_parked();
         assert!(inspect(&harness, cx, |view| view
+            .state
+            .switch_on(&row("sidebarFollowsFocus"))));
+    }
+
+    #[gpui::test]
+    fn a_value_taken_back_elsewhere_leaves_its_row(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx, "appearance");
+        let key = Key::new("sidebarFollowsFocus");
+        harness.backend.publish(&key, Value::Bool(true));
+        cx.run_until_parked();
+        harness.backend.withdraw(&key);
+        cx.run_until_parked();
+        assert!(!inspect(&harness, cx, |view| view
             .state
             .switch_on(&row("sidebarFollowsFocus"))));
     }
