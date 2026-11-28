@@ -4,7 +4,8 @@ pub(crate) use icon_button::IconButton;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Pixels, Styled, div, px,
+    AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Pixels, Styled, div,
+    px,
 };
 use sidebar::{Command, DockSide, Intent, Visibility};
 use ui::IconName;
@@ -15,21 +16,24 @@ use crate::sidebar::{FOOT_HEIGHT, SPACE_MD};
 
 const GAP: Pixels = px(2.0);
 
+pub(crate) fn foot_row(side: DockSide) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(GAP)
+        .h(px(FOOT_HEIGHT))
+        .px(SPACE_MD)
+        .when(side == DockSide::Right, Styled::flex_row_reverse)
+}
+
 impl Sidebar {
     pub(crate) fn footer(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let side = self.panel.side();
-        div()
+        foot_row(self.panel.side())
             .debug_selector(|| "sidebar-footer".into())
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(GAP)
-            .h(px(FOOT_HEIGHT))
-            .px(SPACE_MD)
-            .when(side == DockSide::Right, Styled::flex_row_reverse)
             .child(self.settings_button(cx))
             .child(Self::theme_button(cx))
             .child(div().flex_1())

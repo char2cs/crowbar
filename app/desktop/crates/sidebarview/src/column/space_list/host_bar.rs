@@ -3,14 +3,12 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Command, Intent};
-use ui::{IconName, Pose, Surface, Theme};
+use ui::{IconName, Pose};
 
-use crate::column::footer::IconButton;
-use crate::sidebar::{FOOT_HEIGHT, Sidebar};
+use crate::column::footer::{IconButton, foot_row};
+use crate::sidebar::Sidebar;
 
-const GAP: f32 = 4.0;
 const CHIP_GAP: f32 = 2.0;
-const PADDING: f32 = 8.0;
 
 impl Sidebar {
     pub(crate) fn host_bar(
@@ -27,19 +25,9 @@ impl Sidebar {
                 self.host_chip((host, chosen), window, cx)
             })
             .collect();
-        let line = Theme::of(cx)
-            .palette(Surface::Chrome)
-            .sidebar_element_hover();
-        div()
+        foot_row(self.panel.side())
             .debug_selector(|| "sidebar-host-bar".into())
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(GAP))
-            .h(px(FOOT_HEIGHT))
-            .px(px(PADDING))
-            .border_t_1()
-            .border_color(line)
+            .child(Self::add_host_button(cx))
             .child(
                 div()
                     .id("host-chips")
@@ -50,7 +38,6 @@ impl Sidebar {
                     .overflow_x_scroll()
                     .children(chips),
             )
-            .child(Self::add_host_button(cx))
             .into_any_element()
     }
 
@@ -70,7 +57,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use gpui::{VisualTestContext, px};
-    use sidebar::HostId;
+    use sidebar::{DockSide, HostId};
 
     use crate::test_support::prelude::*;
     use crate::test_support::press;
@@ -99,6 +86,27 @@ mod tests {
         assert_eq!(bar.size.height, px(48.0));
         press(cx, "space-button");
         assert_eq!(bar_and_footer(cx), (false, true), "closed");
+    }
+
+    #[gpui::test]
+    fn the_host_bar_mirrors_with_the_dock_side(cx: &mut TestAppContext) {
+        let cases = [(DockSide::Left, true), (DockSide::Right, false)];
+        let (_, sidebar, cx) = open(cx, DemoShell::rich());
+        press(cx, "space-button");
+        for (side, add_first) in cases {
+            sidebar.update(cx, |this, cx| this.dock_to(side, cx));
+            cx.run_until_parked();
+            let bar = cx.debug_bounds("sidebar-host-bar").expect("the bar");
+            let add = cx.debug_bounds("host-add").expect("add host");
+            let first = cx.debug_bounds("host-chip-local").expect("a chip");
+            let next = cx.debug_bounds("host-chip-devbox").expect("a chip");
+            assert_eq!(add.left() < first.left(), add_first, "{side:?}");
+            assert!(first.left() < next.left(), "{side:?}: chips keep order");
+            let start = add.left().min(first.left()) - bar.left();
+            let edge = (add.left() - bar.left()).min(bar.right() - add.right());
+            assert_eq!((start, edge), (px(8.0), px(8.0)), "{side:?}: insets");
+            assert_eq!(add.top() - bar.top(), px(10.0), "{side:?}: no border");
+        }
     }
 
     #[gpui::test]
