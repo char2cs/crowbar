@@ -58,7 +58,7 @@ impl ShellView {
         self.state.set_paired_hosts(&self.data.paired_hosts());
         let departed = self.data.take_departed_chats();
         self.close_departed(&departed, cx);
-        self.source.native().editors().data_changed(cx);
+        self.source.native().data_changed(cx);
         self.update_landing(cx);
         self.follow_backend(cx);
         let left = self.data.take_departed_projects();

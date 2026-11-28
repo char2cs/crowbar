@@ -74,10 +74,11 @@ impl ShellState {
     ) -> Result<Self> {
         let LoadedLayout {
             layout,
-            dropped,
+            mut dropped,
             quarantined,
         } = store.load_or_quarantine()?;
-        let layout = retired_panes::without_retired(draft_views::without_drafts(layout));
+        let (layout, retired) = retired_panes::without_retired(draft_views::without_drafts(layout));
+        dropped.extend(retired);
         let browsers = BrowserIds::default();
         browsers.follow(&layout);
         let terminals = TerminalIds::default();

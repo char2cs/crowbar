@@ -18,7 +18,9 @@ pub(crate) use documents::fake_servers::FakeServers;
 pub(crate) use documents::memory_drafts::{MemoryDraftFile, memory_drafts};
 pub(crate) use fake_space::FakeSpace;
 pub(crate) use host_chat::host_chat;
-pub(crate) use idle_terminals::{heard_terminals, idle_terminals, idle_terminals_into};
+pub(crate) use idle_terminals::{
+    heard_terminals, hosted_terminals, idle_terminals, idle_terminals_into,
+};
 pub(crate) use mock_host::mock_host;
 pub(crate) use native::canned_colors::CannedColors;
 pub(crate) use native::file_choices::answer_choices_with;

@@ -34,8 +34,17 @@ impl NativePanes {
         (layout, space): (&layout::Layout, &str),
         keymap: &Keymap,
     ) {
+        self.terminals.release();
         self.ide_menus.follow(layout, keymap);
         self.editors.follow(layout, space);
+    }
+
+    pub(crate) fn data_changed(
+        &self,
+        cx: &mut App,
+    ) {
+        self.editors.data_changed(cx);
+        self.terminals.data_changed();
     }
 
     pub(crate) fn apply_terminal_settings(
@@ -121,6 +130,31 @@ mod tests {
             IdeMenuPanes::new(async_channel::unbounded().0),
             crate::test_support::idle_editors(),
         )
+    }
+
+    #[gpui::test]
+    fn following_a_layout_without_a_terminal_drops_its_view(cx: &mut gpui::TestAppContext) {
+        cx.executor().allow_parking();
+        cx.update(|cx| ui::init(cx).unwrap());
+        let ids = TerminalIds::default();
+        ids.follow(&crate::test_support::terminal_layout(Some("c1")));
+        let native = NativePanes::new(
+            idle_terminals(ids.clone()),
+            IdeMenuPanes::new(async_channel::unbounded().0),
+            crate::test_support::idle_editors(),
+        );
+        let (_root, cx) = cx.add_window_view(|_, _| gpui::Empty);
+        let pane = PaneId::new("t1").unwrap();
+        let view = cx.update(|window, cx| native.terminals.view(&pane, window, cx));
+        let view = view.expect("a terminal").downgrade();
+        let gone = layout::Layout::default();
+        ids.follow(&gone);
+        native.follow((&gone, ""), &Keymap::defaults());
+        cx.run_until_parked();
+        assert!(
+            view.upgrade().is_none(),
+            "released without being asked again"
+        );
     }
 
     #[test]

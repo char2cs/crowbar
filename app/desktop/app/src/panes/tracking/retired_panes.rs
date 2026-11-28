@@ -1,11 +1,11 @@
-use layout::{Command, Layout, Tab};
+use layout::{Command, Layout, PaneInstance, Tab};
 use protocol::PaneId;
 
 use crate::panes::kinds::core_panes::{TERMINAL, THREAD_ID};
 
 const NEW_TAB_PAGE: &str = "core.newtab";
 
-pub(crate) fn without_retired(mut layout: Layout) -> Layout {
+pub(crate) fn without_retired(mut layout: Layout) -> (Layout, Vec<PaneInstance>) {
     let panes: Vec<PaneId> = layout
         .tabs()
         .iter()
@@ -13,12 +13,15 @@ pub(crate) fn without_retired(mut layout: Layout) -> Layout {
         .filter(|pane| is_retired(&layout, pane))
         .collect();
     if panes.is_empty() {
-        return layout;
+        return (layout, Vec::new());
     }
+    let retired = panes.iter().filter_map(|pane| layout.pane(pane).cloned());
+    let retired: Vec<PaneInstance> = retired.collect();
     if let Err(error) = layout.apply(Command::ClosePanes { panes }) {
         tracing::warn!(%error, "could not drop the saved panes that no longer exist");
+        return (layout, Vec::new());
     }
-    layout
+    (layout, retired)
 }
 
 fn is_retired(
@@ -75,13 +78,18 @@ mod tests {
         files
     }
 
-    fn loaded(panes: &[(&str, &str, &str)]) -> Vec<String> {
+    fn loaded(panes: &[(&str, &str, &str)]) -> (Vec<String>, Vec<String>) {
         let files = saved(panes);
         let host = mock_host(&Rc::new(webview::MockPlatform::default()));
         let space = Rc::new(FakeSpace::default());
         let shell = ShellState::new(host, files.store(), space).unwrap();
         let panes = shell.layout().tabs().iter().flat_map(Tab::pane_ids);
-        panes.map(|pane| pane.to_string()).collect()
+        let retired = shell.dropped().iter();
+        let retired = retired.map(|pane| pane.pane_id.to_string());
+        (
+            panes.map(|pane| pane.to_string()).collect(),
+            retired.collect(),
+        )
     }
 
     #[test]
@@ -96,7 +104,9 @@ mod tests {
                 ("t1", "core.terminal", "threadId"),
             ];
             let panes = [kept[0], retired, kept[1]];
-            assert_eq!(loaded(&panes), ["c1", "t1"], "{retired:?}");
+            let (open, closed) = loaded(&panes);
+            assert_eq!(open, ["c1", "t1"], "{retired:?}");
+            assert_eq!(closed, [retired.0], "{retired:?}");
         }
     }
 }

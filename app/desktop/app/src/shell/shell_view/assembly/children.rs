@@ -57,6 +57,7 @@ pub(crate) fn build_panes<V: 'static>(
     let ide_menus = IdeMenuPanes::new((*requests).clone());
     let editors = editors_of((data, drafts), requests);
     editors.spare_drafts(state.dropped());
+    terminals.end_once_hosted(state.dropped());
     let panes = NativePanes::new(terminals, ide_menus, editors);
     let source = ShellPaneSource::new(state.titles(), state.serials(), bars, panes);
     let (reviews, locks) = (Rc::clone(data), Rc::clone(data));
@@ -67,8 +68,7 @@ pub(crate) fn build_panes<V: 'static>(
         .reviewing(Rc::new(move |chat| reviews.chat_reviews_branch(chat)))
         .locking(Rc::new(move |chat| locks.chat_read_only(chat)))
         .iconing(icons_of(data));
-    let first_tab = state.serials().next_tab();
-    let tabs = cx.new(|_| TabBar::new(first_tab));
+    let tabs = cx.new(|_| TabBar::new(state.serials().next_tab()));
     let source = Rc::new(source.previewing(previews_of(&tabs)));
     let view_source = Rc::clone(&source);
     let layout = cx.new(|_| LayoutView::new(view_source));

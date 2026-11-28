@@ -32,14 +32,21 @@ pub(crate) fn heard_terminals(
     ids: TerminalIds,
     heard: async_channel::Sender<String>,
 ) -> (TerminalPanes, Runtime) {
+    hosted_terminals(ids, (heard, no_chats()))
+}
+
+pub(crate) fn hosted_terminals(
+    ids: TerminalIds,
+    (heard, hosts): (async_channel::Sender<String>, ChatHosts),
+) -> (TerminalPanes, Runtime) {
     let runtime = current_thread();
     let sessions = sessions_on(NoDaemon::telling(heard), &runtime);
-    let panes = TerminalPanes::new(ids, (sessions, no_chats()), async_channel::unbounded().0);
+    let panes = TerminalPanes::new(ids, (sessions, hosts), async_channel::unbounded().0);
     (panes, runtime)
 }
 
 fn no_chats() -> ChatHosts {
-    ChatHosts::new(Rc::new(|_| None))
+    ChatHosts::new(Rc::new(|_| None), Rc::new(|_| None))
 }
 
 fn idle_sessions() -> TerminalSessions {
