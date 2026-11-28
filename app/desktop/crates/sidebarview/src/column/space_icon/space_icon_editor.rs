@@ -3,7 +3,7 @@ use std::rc::Rc;
 use gpui::{App, AppContext as _, Context, Entity};
 use sidebar::{Command, IconTarget, SpaceIcon};
 
-use crate::column::switcher::icon_editor::IconEditor;
+use crate::column::IconEditor;
 use crate::sidebar::Sidebar;
 
 impl Sidebar {

@@ -1,12 +1,6 @@
-pub(crate) mod edit_pencil;
 mod host_line;
 mod hover_glide;
-pub(crate) mod icon_editor;
-mod icon_label;
-mod space_icon_editor;
 mod space_name;
-
-pub(crate) use icon_editor::IconEditor;
 
 use gpui::{
     AnyElement, Context, Div, ElementId, Entity, InteractiveElement, IntoElement, ParentElement,
@@ -15,11 +9,11 @@ use gpui::{
 use sidebar::{Command, Host, HostKind, Intent, Project};
 use ui::{HoverFill, Palette, Placement, Popover, Surface, Theme, Tooltip, radius};
 
-use crate::column::switcher::edit_pencil::{GROUP, edit_pencil};
-
-use crate::column::header::IconButton;
-use crate::column::header::TileShape;
+use crate::column::IconEditor;
+use crate::column::footer::IconButton;
+use crate::column::footer::TileShape;
 use crate::column::mark_view::mark_view;
+use crate::column::space_icon::edit_pencil::{GROUP, edit_pencil};
 use crate::sidebar::RowAction;
 use crate::sidebar::Sidebar;
 use crate::sidebar::{SPACE_LG, SPACE_MD, SPACE_XS, SWITCHER_HEIGHT};

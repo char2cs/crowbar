@@ -1,10 +1,6 @@
 mod host_picker;
-mod icon_button;
-mod tile_shape;
 
 pub(crate) use host_picker::host_icon;
-pub(crate) use icon_button::IconButton;
-pub(crate) use tile_shape::TileShape;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
@@ -14,6 +10,7 @@ use gpui::{
 use sidebar::{Command, DockSide, Host, Intent, Visibility};
 use ui::{IconName, Surface, Theme};
 
+use crate::column::footer::IconButton;
 use crate::column::header::host_picker::host_picker;
 use crate::sidebar::RowAction;
 use crate::sidebar::Sidebar;

@@ -1,12 +1,14 @@
+mod footer;
 mod header;
 mod label_visibility;
 mod mark_view;
 mod mode_bar;
-pub(crate) mod switcher;
+pub(crate) mod space_icon;
+mod switcher;
 
 pub(crate) use header::host_icon;
 pub(crate) use mark_view::mark_view;
-pub(crate) use switcher::IconEditor;
+pub(crate) use space_icon::IconEditor;
 
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div, px};
 use sidebar::Mode;

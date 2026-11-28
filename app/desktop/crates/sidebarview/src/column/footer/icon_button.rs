@@ -5,7 +5,7 @@ use gpui::{
 };
 use ui::{HoverFill, Icon, IconName, Surface, Theme, Tooltip, focus_ring, radius};
 
-use crate::column::header::tile_shape::TileShape;
+use crate::column::footer::tile_shape::TileShape;
 
 const SIZE: f32 = 28.0;
 const ICON: f32 = 16.0;

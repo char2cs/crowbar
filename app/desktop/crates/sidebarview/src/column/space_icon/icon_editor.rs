@@ -16,7 +16,7 @@ use ui::{
     Surface, TextInput, TextInputEvent, TextInputStyle, Theme,
 };
 
-use crate::column::switcher::icon_label::section_label;
+use crate::column::space_icon::icon_label::section_label;
 use crate::sidebar::scale::{SPACE_LG, SPACE_SM};
 
 const WIDTH: f32 = 222.0;

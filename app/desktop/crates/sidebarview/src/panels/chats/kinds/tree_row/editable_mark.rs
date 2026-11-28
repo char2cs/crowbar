@@ -7,8 +7,8 @@ use gpui::{
 use sidebar::{AvatarTint, Command, IconTarget, Mark, Row, RowId, SpaceIcon};
 use ui::{Placement, Popover};
 
-use crate::column::switcher::IconEditor;
-use crate::column::switcher::edit_pencil::{GROUP, edit_pencil};
+use crate::column::IconEditor;
+use crate::column::space_icon::edit_pencil::{GROUP, edit_pencil};
 use crate::sidebar::Sidebar;
 
 fn shown_icon(mark: Option<&Mark>) -> SpaceIcon {

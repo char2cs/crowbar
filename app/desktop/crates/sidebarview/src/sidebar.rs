@@ -26,7 +26,7 @@ use gpui::{AnyView, AppContext as _, Context, Entity, EventEmitter, FocusHandle,
 use sidebar::{Mode, Panel, Preferences, Resizing, RowId, WorkAtRisk};
 use ui::{CubicBezier, Glide, ToastQueue};
 
-use crate::column::switcher::icon_editor::IconEditor;
+use crate::column::space_icon::icon_editor::IconEditor;
 use crate::overlays::Peek;
 use crate::panels::DragState;
 use crate::panels::Field;
