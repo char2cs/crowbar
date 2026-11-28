@@ -2,37 +2,41 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
-    Context, Div, EventEmitter, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
-    ParentElement, Render, Styled, Window, div, px,
+    AnyView, Context, Div, EventEmitter, InteractiveElement as _, IntoElement, MouseButton,
+    MouseDownEvent, ParentElement, Render, SharedString, Styled, Window, div, px,
 };
-use store::SystemCheck;
 use ui::Theme;
 
 use crate::check_source::CheckSource;
 use crate::chosen_folder::ChosenFolder;
 use crate::event::Event;
 use crate::look::{fill, ink};
+use crate::parts::{Adding, Parts};
 use crate::screen::Screen;
 use crate::view::step_motion::StepMotion;
 
 mod add_space;
 mod checks;
+mod departure;
 mod letter_pose;
 mod letter_rise;
+mod pick_colors;
 mod step_motion;
+mod step_poses;
 mod steps;
 mod system_check;
 mod welcome;
 
 const DRAG_STRIP_HEIGHT: f32 = 32.0;
 
-type Adding = Rc<dyn Fn(&str) -> bool>;
-
 pub struct View {
     screen: Screen,
     source: Rc<dyn CheckSource>,
     folder: Option<ChosenFolder>,
     adding: Adding,
+    colors: AnyView,
+    requested: Option<ChosenFolder>,
+    failure: Option<SharedString>,
     motion: StepMotion,
 }
 
@@ -51,19 +55,17 @@ impl std::fmt::Debug for View {
 impl EventEmitter<Event> for View {}
 
 impl View {
-    /// The first-run screens. `adding` says whether a space is being made from a folder.
+    /// The first-run screens.
     #[must_use]
-    pub fn first_run(
-        check: Arc<SystemCheck>,
-        adding: Adding,
-    ) -> Self {
-        Self::over(Screen::Welcome, Rc::new(check), adding)
+    pub fn first_run(parts: Parts) -> Self {
+        let source: Rc<dyn CheckSource> = Rc::new(Arc::clone(&parts.check));
+        Self::over(Screen::Welcome, source, (parts.adding, parts.colors))
     }
 
     fn over(
         screen: Screen,
         source: Rc<dyn CheckSource>,
-        adding: Adding,
+        (adding, colors): (Adding, AnyView),
     ) -> Self {
         let motion = match screen {
             Screen::Welcome => StepMotion::Unshown,
@@ -74,6 +76,9 @@ impl View {
             source,
             folder: None,
             adding,
+            colors,
+            requested: None,
+            failure: None,
             motion,
         }
     }
@@ -81,6 +86,21 @@ impl View {
     /// The folder chosen for the first space.
     pub fn folder(&self) -> Option<&ChosenFolder> {
         self.folder.as_ref()
+    }
+
+    /// The folder the first space was asked to be made from.
+    pub fn requested(&self) -> Option<&ChosenFolder> {
+        self.requested.as_ref()
+    }
+
+    /// Says on the colour step why the space was not made.
+    pub fn failed(
+        &mut self,
+        reason: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.failure = Some(reason.into());
+        cx.notify();
     }
 
     /// Shows `folder` as the one the first space will be made from.
@@ -138,15 +158,18 @@ impl Render for View {
                 let panel = self.add_space(window, cx);
                 self.posed(panel, now).into_any_element()
             },
+            Screen::PickColors => self.posed(self.pick_colors(cx), now).into_any_element(),
         };
         let theme = Theme::of(cx);
         let appearance = theme.appearance();
+        let ground = fill(appearance).opacity(self.motion.fill_alpha(self.screen, now));
+        let shown = self.motion.stage_alpha(now);
         div()
             .size_full()
             .relative()
             .font_family(theme.ui_family())
             .text_color(ink(appearance))
-            .child(stage(content).bg(fill(appearance)))
+            .child(stage(content).bg(ground).opacity(shown))
             .child(Self::drag_strip(cx))
     }
 }
@@ -156,10 +179,22 @@ mod tests {
     use std::cell::RefCell;
     use std::time::Duration;
 
-    use gpui::{Entity, Modifiers, TestAppContext, VisualTestContext};
+    use gpui::{AppContext as _, Entity, Modifiers, TestAppContext, VisualTestContext};
 
     use super::*;
     use crate::test_support::FakeCheck;
+
+    struct FakeColors;
+
+    impl Render for FakeColors {
+        fn render(
+            &mut self,
+            _: &mut Window,
+            _: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            div().w(px(364.0)).h(px(300.0))
+        }
+    }
 
     const NOBODY: &str = "";
     const LONG_ENOUGH: Duration = Duration::from_secs(5);
@@ -172,7 +207,10 @@ mod tests {
         cx.update(|cx| ui::init(cx).expect("the design system installs"));
         let source: Rc<dyn CheckSource> = Rc::clone(check) as Rc<dyn CheckSource>;
         let adding: Adding = Rc::new(move |path| path == busy);
-        let (view, cx) = cx.add_window_view(move |_, _| View::over(screen, source, adding));
+        let (view, cx) = cx.add_window_view(move |_, cx| {
+            let colors = cx.new(|_| FakeColors).into();
+            View::over(screen, source, (adding, colors))
+        });
         cx.run_until_parked();
         (view, cx)
     }
@@ -263,10 +301,11 @@ mod tests {
 
     #[gpui::test]
     fn every_screen_draws_its_own_controls(cx: &mut TestAppContext) {
-        const CASES: [(Screen, &str, bool); 3] = [
+        const CASES: [(Screen, &str, bool); 4] = [
             (Screen::Welcome, "oobe-start", false),
             (Screen::SystemCheck, "oobe-continue", true),
             (Screen::AddSpace, "oobe-add-space", true),
+            (Screen::PickColors, "oobe-colors", true),
         ];
         let check = Rc::new(FakeCheck::default());
         for (screen, control, panelled) in CASES {

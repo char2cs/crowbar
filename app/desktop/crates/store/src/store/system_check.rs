@@ -1,3 +1,5 @@
+#[cfg(feature = "fake")]
+mod system_check_seed;
 mod tool;
 mod tool_report;
 
@@ -94,12 +96,14 @@ impl SystemCheck {
             .await
             .inspect_err(|error| tracing::warn!(?tool, %error, "a prerequisite probe failed"))
             .unwrap_or_default();
+        let Ok(mut reports) = self.reports.lock() else {
+            return;
+        };
         if self.round.load(Ordering::SeqCst) != round {
             return;
         }
-        if let Ok(mut reports) = self.reports.lock() {
-            reports.insert(tool, report);
-        }
+        reports.insert(tool, report);
+        drop(reports);
         (self.signal)();
     }
 }

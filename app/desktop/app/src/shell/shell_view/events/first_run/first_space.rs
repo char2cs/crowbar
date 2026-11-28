@@ -24,7 +24,7 @@ impl ShellView {
         path: String,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Some(oobe) = &self.first_run {
+        if let Some(oobe) = self.first_run.view() {
             oobe.update(cx, |oobe, cx| oobe.set_folder(chosen_folder(path), cx));
         }
     }
@@ -33,11 +33,14 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let shown = self.first_run.as_ref();
+        let shown = self.first_run.view();
         let Some(folder) = shown.and_then(|oobe| oobe.read(cx).folder().cloned()) else {
             return;
         };
         let sent = self.create_local_space(folder);
+        if let Err(error) = &sent {
+            self.tell_first_run(&error.to_string(), cx);
+        }
         self.report_unadded(sent, cx);
     }
 
@@ -99,11 +102,13 @@ mod tests {
     fn the_first_run_folder_comes_from_the_native_picker(cx: &mut TestAppContext) {
         let asked = answer_choices_with(cx, &["/work/acme"]);
         let mut opened = open_shell(cx);
-        let view = opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.data.sync_projects();
-            shell.update_landing(cx);
-            shell.first_run.clone().expect("first run")
-        });
+        let view = opened
+            .shell
+            .update_in(&mut opened.window, |shell, window, cx| {
+                shell.data.sync_projects();
+                shell.update_landing(window, cx);
+                shell.first_run.view().cloned().expect("first run")
+            });
         view.update(&mut opened.window, |_, cx| {
             cx.emit(oobe::Event::ChooseFolder);
         });

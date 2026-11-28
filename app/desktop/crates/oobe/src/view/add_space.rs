@@ -157,7 +157,7 @@ impl View {
         let (me, back) = (cx.entity(), cx.entity());
         let mut proceed = StageAction::primary("oobe-continue", CONTINUE_LABEL)
             .on_press(move |_, cx| me.update(cx, View::advance));
-        if !self.addable() {
+        if self.folder.is_none() {
             proceed = proceed.blocked();
         }
         StagePanel::new(SPACE_TITLE)
@@ -178,7 +178,7 @@ mod tests {
     use crate::event::Event;
     use crate::screen::Screen;
     use crate::test_support::FakeCheck;
-    use crate::view::tests::{choose, events, open, open_adding, press};
+    use crate::view::tests::{choose, events, open, press, screen_of};
 
     #[gpui::test]
     fn continue_waits_for_a_chosen_folder(cx: &mut TestAppContext) {
@@ -186,23 +186,21 @@ mod tests {
         let (view, cx) = open(cx, Screen::AddSpace, &check);
         let seen = events(&view, cx);
         press(cx, "oobe-continue");
-        assert_eq!(seen.borrow().as_slice(), []);
+        assert_eq!(screen_of(&view, cx), Screen::AddSpace);
         press(cx, "oobe-add-space");
-        assert_eq!(seen.borrow().as_slice(), [Event::ChooseFolder]);
         choose(&view, cx);
         press(cx, "oobe-continue");
-        let expected = [Event::ChooseFolder, Event::CreateSpace];
-        assert_eq!(seen.borrow().as_slice(), expected);
+        assert_eq!(screen_of(&view, cx), Screen::PickColors);
+        assert_eq!(seen.borrow().as_slice(), [Event::ChooseFolder]);
     }
 
     #[gpui::test]
-    fn a_chosen_folder_can_be_changed_and_waits_while_it_is_added(cx: &mut TestAppContext) {
+    fn a_chosen_folder_can_be_changed(cx: &mut TestAppContext) {
         let check = Rc::new(FakeCheck::default());
-        let (view, cx) = open_adding(cx, (Screen::AddSpace, "/work/acme"), &check);
+        let (view, cx) = open(cx, Screen::AddSpace, &check);
         let seen = events(&view, cx);
         choose(&view, cx);
         assert_eq!(cx.debug_bounds("oobe-add-space"), None, "replaced");
-        press(cx, "oobe-continue");
         press(cx, "oobe-change-folder");
         assert_eq!(seen.borrow().as_slice(), [Event::ChooseFolder]);
     }

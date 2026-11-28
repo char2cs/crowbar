@@ -39,7 +39,7 @@ mod tests {
     ) {
         opened.space.select(space);
         let shell = opened.shell.clone();
-        shell.update(&mut opened.window, ShellView::on_data_changed);
+        shell.update_in(&mut opened.window, ShellView::on_data_changed);
         opened.window.run_until_parked();
     }
 

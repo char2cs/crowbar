@@ -53,12 +53,8 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let active = self.data.active_project();
-        let space = self
-            .settings_backend()
-            .map_or_else(SpaceTheme::default, |settings| {
-                theme_of(&settings, active.as_deref())
-            });
+        let picked = self.first_run.picked_theme(cx);
+        let space = picked.unwrap_or_else(|| self.saved_theme());
         let current = *Theme::of(cx);
         let conditions = conditions_of(&current);
         let themed = current.with_tint(tint_of(&Tint::of(&space, conditions)));
@@ -68,6 +64,14 @@ impl ShellView {
         }
         self.backdrop
             .update(cx, |backdrop, cx| backdrop.show(&space, conditions, cx));
+    }
+
+    fn saved_theme(&mut self) -> SpaceTheme {
+        let active = self.data.active_project();
+        self.settings_backend()
+            .map_or_else(SpaceTheme::default, |settings| {
+                theme_of(&settings, active.as_deref())
+            })
     }
 }
 

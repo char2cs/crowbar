@@ -82,6 +82,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         tracing::warn!(%reason, "a command did not run");
+        self.tell_first_run(&reason, cx);
         self.show_notice(NoticeKey::Command, (ToastKind::Error, reason), cx);
     }
 

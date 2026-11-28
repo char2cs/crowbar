@@ -128,7 +128,7 @@ impl ShellView {
             ShellRequest::Startup(command) => {
                 startup_command::perform(command, &self.link, cx);
             },
-            ShellRequest::DataChanged => self.on_data_changed(cx),
+            ShellRequest::DataChanged => self.on_data_changed(window, cx),
             ShellRequest::Outcome(outcome) => self.on_data_outcome(outcome, window, cx),
             ShellRequest::CloseSettings(back) => {
                 self.settings = None;

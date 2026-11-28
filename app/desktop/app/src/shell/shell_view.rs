@@ -32,6 +32,7 @@ mod test_support;
 use crate::shell::shell_view::assembly::fonts::Fonts;
 use crate::shell::shell_view::assembly::pane_area::PaneArea;
 use crate::shell::shell_view::assembly::watches::Watches;
+use crate::shell::shell_view::events::first_run::first_run_state::FirstRunState;
 
 use crate::daemon::daemon_link::DaemonLink;
 use crate::panes::content::holes::overlays;
@@ -72,7 +73,7 @@ pub(crate) struct ShellView {
     new_thread: Option<(Entity<NewThreadModal>, Subscription)>,
     pairing: Option<Entity<pairing::View>>,
     device_offer: Option<Entity<pairing::OfferView>>,
-    first_run: Option<Entity<oobe::View>>,
+    first_run: FirstRunState,
     pending_close: Option<pending_close::PendingClose>,
     theme_popover: Option<ThemePopover>,
     source: Rc<ShellPaneSource>,
@@ -136,7 +137,7 @@ impl ShellView {
             new_thread: None,
             pairing: None,
             device_offer: None,
-            first_run: None,
+            first_run: FirstRunState::default(),
             pending_close: None,
             theme_popover: None,
             focus,
@@ -176,7 +177,7 @@ impl ShellView {
         self.follow_system_appearance(window.appearance(), cx);
         self.watch_pane_settings();
         self.flush_settings_on_quit(cx);
-        self.update_landing(cx);
+        self.update_landing(window, cx);
     }
 
     fn modal_open(
@@ -217,7 +218,7 @@ impl ShellView {
             .children(layer(self.remote_folders.as_ref()))
             .children(self.prompt_layer())
             .children(layer(self.name_prompt.as_ref().map(|(_, prompt)| prompt)))
-            .children(layer(self.first_run.as_ref()))
+            .children(layer(self.first_run.view()))
             .children(layer(self.folder_import.as_ref()))
             .children(layer(self.pairing.as_ref()))
             .children(layer(self.device_offer.as_ref()))
@@ -307,14 +308,16 @@ fn layer<V: Render>(view: Option<&Entity<V>>) -> Option<Div> {
 impl Render for ShellView {
     fn render(
         &mut self,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.readout.paint();
-        let gated = self.startup.read(cx).covers() || self.first_run.is_some();
+        let gated = self.startup.read(cx).covers() || self.first_run.is_up();
+        let arrived = self.first_run.shell_alpha(window, cx);
         let sidebar = (!gated).then(|| {
             div()
                 .size_full()
+                .opacity(arrived)
                 .debug_selector(|| "shell-sidebar".into())
                 .child(self.sidebar.clone())
         });
@@ -385,11 +388,13 @@ mod tests {
 
     fn start(opened: &mut Opened) {
         ready(opened);
-        opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.data.lose_projects_snapshot();
-            shell.data.lose_projects_snapshot();
-            shell.update_landing(cx);
-        });
+        opened
+            .shell
+            .update_in(&mut opened.window, |shell, window, cx| {
+                shell.data.lose_projects_snapshot();
+                shell.data.lose_projects_snapshot();
+                shell.update_landing(window, cx);
+            });
         opened.window.run_until_parked();
     }
 
@@ -553,10 +558,12 @@ mod tests {
         start(&mut opened);
         let sidebar = opened.window.debug_bounds("shell-sidebar");
         assert!(sidebar.is_some(), "started");
-        opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.first_run = shell.first_run_view(cx);
-            cx.notify();
-        });
+        opened
+            .shell
+            .update_in(&mut opened.window, |shell, window, cx| {
+                let check = shell.data.system_check(Arc::new(|| {})).expect("a check");
+                shell.stage_first_run(check, window, cx);
+            });
         opened.window.run_until_parked();
         assert_eq!(
             opened.window.debug_bounds("shell-sidebar"),
@@ -571,10 +578,12 @@ mod tests {
         ready(&mut opened);
         assert!(opened.window.debug_bounds("startup-logo").is_some(), "logo");
         assert_eq!(opened.window.debug_bounds("shell-sidebar"), None, "gated");
-        opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.data.list_projects(&[SPACE]);
-            shell.update_landing(cx);
-        });
+        opened
+            .shell
+            .update_in(&mut opened.window, |shell, window, cx| {
+                shell.data.list_projects(&[SPACE]);
+                shell.update_landing(window, cx);
+            });
         opened.window.run_until_parked();
         assert_eq!(opened.window.debug_bounds("startup-logo"), None, "gone");
         assert!(opened.window.debug_bounds("shell-sidebar").is_some());

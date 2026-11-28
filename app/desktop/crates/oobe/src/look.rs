@@ -13,6 +13,10 @@ pub(crate) const ADD_SPACE_LABEL: &str = "Add a space";
 pub(crate) const CHANGE_LABEL: &str = "Change";
 pub(crate) const RETRY_LABEL: &str = "Check again";
 pub(crate) const CONTINUE_LABEL: &str = "Continue";
+pub(crate) const COLORS_TITLE: &str = "Pick its colors";
+pub(crate) const COLORS_CAPTION: &str =
+    "Each space keeps its own. Change them any time with the brush at the foot of the sidebar.";
+pub(crate) const START_LABEL: &str = "Start building";
 
 const LIGHT_FILL: u32 = 0xfafa_f8d1;
 const DARK_FILL: u32 = 0x1414_13d6;

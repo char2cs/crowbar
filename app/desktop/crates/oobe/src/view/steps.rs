@@ -13,33 +13,45 @@ impl View {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let blocked = self.screen == Screen::SystemCheck && !self.git_ready();
-        if blocked || self.motion.is_leaving() {
+        if self.is_held() || self.motion.is_leaving() {
             return;
         }
-        if self.screen == Screen::AddSpace {
+        self.failure = None;
+        if self.screen == Screen::PickColors {
             return self.create(cx);
         }
-        self.leave(cx);
+        self.turn_to(self.screen.next(), cx);
     }
 
     pub(super) fn back(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if !self.motion.is_leaving() {
-            self.leave(cx);
+        if self.motion.is_leaving() {
+            return;
+        }
+        self.failure = None;
+        self.turn_to(self.screen.previous(), cx);
+    }
+
+    fn is_held(&self) -> bool {
+        match self.screen {
+            Screen::SystemCheck => !self.git_ready(),
+            Screen::AddSpace => self.folder.is_none(),
+            Screen::Welcome | Screen::PickColors => false,
         }
     }
 
-    fn leave(
+    fn turn_to(
         &mut self,
+        to: Screen,
         cx: &mut Context<'_, Self>,
     ) {
         let since = cx.background_executor().now();
         self.motion = StepMotion::Leaving {
             since,
             from: self.screen,
+            to,
         };
         cx.notify();
     }
@@ -60,7 +72,7 @@ impl View {
     ) -> Instant {
         let now = cx.background_executor().now();
         (self.motion, self.screen) = self.motion.advance(self.screen, (now, Motion::of(cx)));
-        if self.motion != StepMotion::Still {
+        if self.motion.needs_frames() {
             window.request_animation_frame();
         }
         now
@@ -84,12 +96,15 @@ impl View {
     }
 
     fn create(
-        &self,
+        &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.addable() {
-            cx.emit(Event::CreateSpace);
+        if !self.addable() {
+            return;
         }
+        self.requested.clone_from(&self.folder);
+        cx.emit(Event::CreateSpace);
+        cx.notify();
     }
 }
 
@@ -119,5 +134,8 @@ mod tests {
         press(cx, "oobe-continue");
         assert_eq!(screen_of(&view, cx), Screen::AddSpace);
         assert!(cx.debug_bounds("oobe-chosen").is_some(), "still chosen");
+        press(cx, "oobe-continue");
+        press(cx, "stage-back");
+        assert_eq!(screen_of(&view, cx), Screen::AddSpace, "from the colours");
     }
 }

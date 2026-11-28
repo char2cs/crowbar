@@ -64,7 +64,7 @@ impl ShellView {
             || self.name_prompt.is_some()
             || self.pairing.is_some()
             || self.device_offer.is_some()
-            || self.first_run.is_some()
+            || self.first_run.is_up()
             || self.backend.crash.is_some()
     }
 

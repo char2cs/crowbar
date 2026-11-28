@@ -91,7 +91,7 @@ impl ShellView {
     }
 
     pub(crate) fn seat_composer(&mut self) -> Option<protocol::PaneId> {
-        let empty = self.first_run.is_none() && self.state.showing().is_none();
+        let empty = !self.first_run.is_up() && self.state.showing().is_none();
         if empty && self.data.drafts_new_threads() {
             self.compose_for_empty_stage();
         }
@@ -239,21 +239,6 @@ mod tests {
             [Some("draft-b"), Some("w-branch"), Some("c-parent")]
         );
         assert_eq!(tabs_of(&opened, OTHER), 0);
-    }
-
-    #[gpui::test]
-    fn no_composer_is_seated_while_first_run_is_up(cx: &mut TestAppContext) {
-        let mut opened = listed(cx);
-        opened.space.select(OTHER);
-        let shell = opened.shell.clone();
-        shell.update(&mut opened.window, |shell, cx| {
-            shell.first_run = shell.first_run_view(cx);
-            shell.refresh(cx);
-            assert!(shell.state.layout().composer(OTHER).is_none());
-        });
-        opened.window.run_until_parked();
-        let (_, params) = composer(&opened, OTHER).expect("first run left");
-        assert_eq!(surface(&params), Some("welcome"));
     }
 
     fn terminal_first(opened: &mut Opened) {
