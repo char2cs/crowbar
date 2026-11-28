@@ -26,6 +26,13 @@ impl ValueControl {
         }
     }
 
+    pub(super) fn field(&self) -> Option<&Entity<TextInput>> {
+        match self {
+            Self::Chooser(_) => None,
+            Self::HexField(input) => Some(input),
+        }
+    }
+
     pub(super) fn text(
         &self,
         cx: &App,

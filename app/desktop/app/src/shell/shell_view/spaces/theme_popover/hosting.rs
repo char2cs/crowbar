@@ -52,7 +52,9 @@ impl ShellView {
         let space = self.data.active_project()?;
         let theme = store::space_theme(&self.settings_backend()?, &space);
         let editor = self.theme_editor(theme, window, cx);
-        let changed = cx.subscribe(editor.picker(), Self::on_edited_theme);
+        let changed = cx.subscribe_in(editor.picker(), window, |this, _, event, window, cx| {
+            this.on_edited_theme(event, (window, cx));
+        });
         let left = cx.observe_in(
             &self.sidebar,
             window,
@@ -112,14 +114,14 @@ impl ShellView {
 
     fn on_edited_theme(
         &mut self,
-        _: Entity<ThemePicker>,
         event: &PickerEvent,
-        cx: &mut Context<'_, Self>,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) {
         let space = self.theme_popover.as_ref().map(|open| open.space.clone());
         match (event, space) {
             (PickerEvent::Previewed(_), Some(_)) => self.apply_space_theme(cx),
             (PickerEvent::Changed(theme), Some(space)) => self.keep_theme(&space, theme, cx),
+            (PickerEvent::Dismissed, _) => self.close_theme_popover(window, cx),
             _ => {},
         }
     }
@@ -350,6 +352,16 @@ mod tests {
             close(&mut rig);
             assert_eq!(rig.card(), None);
         }
+    }
+
+    #[gpui::test]
+    fn escape_in_one_of_its_fields_closes_it(cx: &mut TestAppContext) {
+        let mut rig = spaces(cx);
+        rig.edit_theme();
+        rig.click("theme-custom-opacity");
+        rig.opened.window.simulate_keystrokes("escape");
+        rig.opened.window.run_until_parked();
+        assert_eq!(rig.card(), None);
     }
 
     fn on_the_settings_search(rig: &mut Rig) -> FocusHandle {

@@ -41,7 +41,7 @@ impl ThemePicker {
         cx: &mut Context<'_, Self>,
     ) -> Self {
         cx.on_release(Self::release).detach();
-        Self {
+        let picker = Self {
             field: DotField::resting(theme.field().dots()),
             swatches: Swatches::default(),
             wave: OpacityWave::new(cx.focus_handle().tab_stop(true)),
@@ -51,7 +51,9 @@ impl ThemePicker {
             unsaved: false,
             theme,
             setup,
-        }
+        };
+        picker.watch_fields(cx);
+        picker
     }
 
     /// The theme as edited so far.
