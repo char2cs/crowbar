@@ -1,3 +1,4 @@
+mod composer_commands;
 mod layout_execute;
 pub(crate) mod pane_commands;
 pub(super) mod tab_commands;
@@ -119,6 +120,17 @@ pub enum Command {
         pane: PaneId,
         params: Params,
     },
+    Compose {
+        space: SpaceId,
+        instance: PaneInstance,
+    },
+    Discard {
+        pane: PaneId,
+    },
+    OpenComposed {
+        pane: PaneId,
+        tab: TabId,
+    },
 }
 
 impl Command {
@@ -136,6 +148,8 @@ impl Command {
                 | Self::SetPaneState { .. }
                 | Self::SetPaneParams { .. }
                 | Self::AdoptSpace { .. }
+                | Self::Compose { .. }
+                | Self::Discard { .. }
         )
     }
 }
@@ -154,7 +168,7 @@ mod tests {
         }
     }
 
-    fn tab_commands() -> [Command; 4] {
+    fn tab_commands() -> [Command; 5] {
         let tab = TabId(1);
         [
             Command::AddTab {
@@ -163,6 +177,10 @@ mod tests {
                 space: SpaceId::default(),
             },
             Command::CloseTab { tab },
+            Command::OpenComposed {
+                pane: PaneId::new("a").unwrap(),
+                tab,
+            },
             Command::MoveTab { tab, to_index: 0 },
             Command::RenameTab {
                 tab,
@@ -233,7 +251,7 @@ mod tests {
         ]
     }
 
-    fn view_only() -> [Command; 6] {
+    fn view_only() -> [Command; 8] {
         let pane = PaneId::new("a").unwrap();
         let tab = TabId(1);
         [
@@ -259,9 +277,14 @@ mod tests {
                 state: PaneState::default(),
             },
             Command::SetPaneParams {
-                pane,
+                pane: pane.clone(),
                 params: Params::default(),
             },
+            Command::Compose {
+                space: SpaceId::default(),
+                instance: instance(&pane),
+            },
+            Command::Discard { pane },
         ]
     }
 

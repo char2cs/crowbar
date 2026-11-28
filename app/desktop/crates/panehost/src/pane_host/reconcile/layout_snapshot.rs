@@ -73,7 +73,7 @@ impl<'a> LayoutSnapshot<'a> {
     }
 
     pub(crate) fn pane_ids(&self) -> impl Iterator<Item = PaneId> + '_ {
-        self.layout.tabs().iter().flat_map(layout::Tab::pane_ids)
+        self.layout.pane_ids()
     }
 }
 

@@ -97,7 +97,12 @@ impl PaneHost {
         let Some(runtime) = self.panes.get(pane) else {
             return Ok(());
         };
-        match self.lifecycle_of(&runtime.type_id) {
+        let composing = layout.composers().find(|(_, held)| &held.pane_id == pane);
+        let lifecycle = composing.map_or_else(
+            || self.lifecycle_of(&runtime.type_id),
+            |_| PaneLifecycle::KeepAlive,
+        );
+        match lifecycle {
             PaneLifecycle::KeepAlive => self.hide_in_place(pane, layout),
             PaneLifecycle::Parkable => {
                 let sent = self.send_lifecycle(pane, Lifecycle::Park, layout);
@@ -151,7 +156,8 @@ impl PaneHost {
         event: Lifecycle,
         layout: &Layout,
     ) -> Result<()> {
-        let Some(runtime) = self.panes.get(pane).filter(|runtime| runtime.is_mounted()) else {
+        let runtime = self.panes.get_mut(pane);
+        let Some(runtime) = runtime.filter(|runtime| runtime.is_mounted()) else {
             return Ok(());
         };
         let frame = runtime.lifecycle_frame(pane, event, layout.pane(pane));
@@ -187,12 +193,60 @@ impl PaneHost {
 
 #[cfg(test)]
 mod tests {
+    use layout::Command;
+    use protocol::Params;
     use webview::{Bounds, Call, Visibility};
 
     use super::*;
+    use crate::pane_host::reconcile::Keyboard;
     use crate::pane_host::reconcile::{Covered, Overlays, PaneDisplay, PaneKinds};
     use crate::test_support::fixture::Fixture;
     use crate::test_support::*;
+
+    const SHOWN: (Option<&str>, Keyboard) = (Some("n"), Keyboard::Pane);
+    const AWAY: (Option<&str>, Keyboard) = (None, Keyboard::Pane);
+
+    fn composer_on_screen() -> (Fixture, Layout) {
+        let mut f = fixture();
+        let layout = composing(instance("n", "core.chat"));
+        f.sync_layout(layout.clone(), &["n"], SHOWN);
+        register(&mut f, "n", "core.chat");
+        (f, layout)
+    }
+
+    #[test]
+    fn a_composer_that_stops_being_visible_is_hidden_not_destroyed() {
+        let (mut f, layout) = composer_on_screen();
+        let events = f.sync_layout(layout, &[], AWAY);
+        assert!(events.is_empty(), "no state is discarded: {events:?}");
+        assert_eq!(
+            lifecycle_events(&f.mock),
+            [Lifecycle::Mount, Lifecycle::Activate, Lifecycle::Deactivate],
+            "neither parked nor destroyed"
+        );
+        let held = f.host.panes.get(&PaneId::new("n").unwrap());
+        assert!(
+            held.is_some_and(|pane| pane.slot.is_some()),
+            "its view kept"
+        );
+    }
+
+    #[test]
+    fn a_composer_shown_again_is_activated_with_its_current_params() {
+        let (mut f, mut layout) = composer_on_screen();
+        f.sync_layout(layout.clone(), &[], AWAY);
+        let params = Params::default().with("threadId", "draft-2").unwrap();
+        let renamed = Command::SetPaneParams {
+            pane: PaneId::new("n").unwrap(),
+            params: params.clone(),
+        };
+        layout.apply(renamed).unwrap();
+        f.sync_layout(layout, &["n"], SHOWN);
+        assert_eq!(last_lifecycle(&f.mock), Some((Lifecycle::Activate, params)));
+        let mounts = lifecycle_events(&f.mock);
+        let mounts = mounts.iter().filter(|event| **event == Lifecycle::Mount);
+        assert_eq!(mounts.count(), 1, "the same page");
+    }
 
     #[test]
     fn keep_alive_panes_are_hidden_not_parked() {

@@ -21,7 +21,7 @@ impl Layout {
             tab.validate()?;
         }
         self.check_standing()?;
-        let mut panes: Vec<PaneId> = self.tabs.iter().flat_map(Tab::pane_ids).collect();
+        let mut panes: Vec<PaneId> = self.pane_ids().collect();
         if has_duplicates(&mut panes) {
             return Err(Error::Invalid("a pane appears twice"));
         }
@@ -89,6 +89,7 @@ impl Layout {
         let mut layout = Self {
             tabs: document.tabs.into_owned(),
             shown: document.shown.into_owned(),
+            ..Self::default()
         };
         layout.drop_out_of_standing()?;
         layout.validate()?;

@@ -55,6 +55,9 @@ enum Step {
     Reset(Vec<Branch>),
     SetState(u8, u8),
     ShowIdeMenu(u8),
+    Compose(u8, Kind),
+    Discard(u8),
+    OpenComposed(u8, u8),
 }
 
 fn edge() -> impl Strategy<Value = Edge> {
@@ -101,7 +104,10 @@ fn step() -> impl Strategy<Value = Step> {
         1 => (proptest::collection::vec(branch(), 0..3), -100.0_f32..2200.0).prop_map(|(p, e)| Step::Resize(p, e)),
         1 => proptest::collection::vec(branch(), 0..3).prop_map(Step::Reset),
         1 => (pane.clone(), 0..8_u8).prop_map(|(p, s)| Step::SetState(p, s)),
-        2 => pane.prop_map(Step::ShowIdeMenu),
+        2 => pane.clone().prop_map(Step::ShowIdeMenu),
+        3 => (pane.clone(), kind()).prop_map(|(p, k)| Step::Compose(p, k)),
+        1 => pane.clone().prop_map(Step::Discard),
+        2 => (pane, tab).prop_map(|(p, t)| Step::OpenComposed(p, t)),
     ]
 }
 
@@ -189,6 +195,22 @@ fn tab_command(step: &Step) -> Option<Command> {
     Some(command)
 }
 
+fn composer_command(step: &Step) -> Fixture<Option<Command>> {
+    let command = match step.clone() {
+        Step::Compose(pane, kind) => Command::Compose {
+            space: SpaceId::default(),
+            instance: instance(pane, kind)?,
+        },
+        Step::Discard(p) => Command::Discard { pane: pane_id(p)? },
+        Step::OpenComposed(p, t) => Command::OpenComposed {
+            pane: pane_id(p)?,
+            tab: tab_id(t),
+        },
+        _ => return Ok(None),
+    };
+    Ok(Some(command))
+}
+
 fn group_command(step: &Step) -> Fixture<Option<Command>> {
     let command = match step.clone() {
         Step::Open {
@@ -221,7 +243,8 @@ fn group_command(step: &Step) -> Fixture<Option<Command>> {
 }
 
 fn pane_command(step: &Step) -> Fixture<Command> {
-    match group_command(step)? {
+    let grouped = group_command(step)?;
+    match grouped.map_or_else(|| composer_command(step), |found| Ok(Some(found)))? {
         Some(command) => Ok(command),
         None => plain_pane_command(step),
     }
@@ -326,7 +349,7 @@ fn check_transition(
             let expected: BTreeSet<_> = was.difference(&gone).cloned().collect();
             assert_eq!(now, expected, "{step:?}: exactly the tab's panes are gone");
         },
-        Step::Open { .. } | Step::OpenInGroup { .. } => {
+        Step::Open { .. } | Step::OpenInGroup { .. } | Step::OpenComposed(..) => {
             assert!(
                 was.is_subset(&now) && now.len() <= was.len() + 1,
                 "{step:?}: opens at most one pane and loses none"
@@ -377,7 +400,9 @@ fn check_focus(
     let shown = |pane: u8| {
         pane_id(pane).is_ok_and(|id| after.showing("").is_some_and(|t| t.focused() == Some(&id)))
     };
+    let composing = |p: u8| pane_id(p).is_ok_and(|id| after.tab_of(&id).is_none());
     match step {
+        Step::Focus(p) if composing(*p) => {},
         Step::Focus(p) | Step::Detach(p, _) | Step::MoveToTab(p, _, _) | Step::Reorder(p, _) => {
             assert!(shown(*p), "{step:?}: the pane is shown and focused");
         },
@@ -408,6 +433,14 @@ fn menu_beside_its_focused_chat(
         .is_some_and(|(tab, group)| tab.focused() == group.chat() && group.shows_ide_menu())
 }
 
+fn without_composers(layout: &Layout) -> Layout {
+    let mut saved = layout.clone();
+    for pane in layout.pane_ids().filter(|id| layout.tab_of(id).is_none()) {
+        saved.apply(Command::Discard { pane }).ok();
+    }
+    saved
+}
+
 fn run(steps: &[Step]) -> Fixture<Layout> {
     let mut layout = Layout::default();
     for step in steps {
@@ -433,7 +466,7 @@ proptest! {
         let layout = run(&steps).map_err(|error| failed(&*error))?;
         let json = serde_json::to_value(&layout).unwrap();
         let loaded: Layout = serde_json::from_value(json).unwrap();
-        prop_assert_eq!(loaded, layout, "a valid layout survives a round trip through its stored form");
+        prop_assert_eq!(loaded, without_composers(&layout), "a valid layout survives a round trip through its stored form");
     }
 
     #[test]
@@ -446,11 +479,11 @@ proptest! {
         while history.undo() {
             history.layout().validate().unwrap();
         }
-        prop_assert_eq!(history.layout(), &Layout::default());
+        prop_assert_eq!(without_composers(history.layout()), Layout::default());
         while history.redo() {
             history.layout().validate().unwrap();
         }
-        prop_assert_eq!(history.layout(), &last);
+        prop_assert_eq!(without_composers(history.layout()), without_composers(&last));
     }
 
     #[test]
@@ -462,14 +495,16 @@ proptest! {
         let mut history = LayoutHistory::default();
         let mut before_each = Vec::new();
         for step in &structural {
-            let before = history.layout().clone();
-            let applied = history.apply(command(step).map_err(|error| failed(&*error))?).is_ok();
-            let changed = history.layout() != &before;
-            before_each.extend((applied && changed).then_some(before));
+            let before = without_composers(history.layout());
+            let command = command(step).map_err(|error| failed(&*error))?;
+            let undoable = command.is_structural();
+            let applied = history.apply(command).is_ok();
+            let changed = without_composers(history.layout()) != before;
+            before_each.extend((undoable && applied && changed).then_some(before));
         }
         for before in before_each.iter().rev() {
             prop_assert!(history.undo());
-            prop_assert_eq!(history.layout(), before);
+            prop_assert_eq!(&without_composers(history.layout()), before);
         }
     }
 

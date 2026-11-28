@@ -57,6 +57,7 @@ impl ShellState {
         events: Vec<HostEvent>,
     ) -> Outcome {
         self.run(commands_for(&events));
+        self.open_sent_composers();
         let mut outcome = Outcome::default();
         for event in events {
             self.note(event, &mut outcome);
@@ -218,8 +219,40 @@ mod tests {
     use webview::Call;
 
     use super::*;
-    use crate::panes::kinds::core_panes::chat_type;
+    use crate::panes::kinds::core_panes::{chat_params, chat_type};
     use crate::test_support::{shell_rig, synced_chat};
+
+    fn draft(pane: &PaneId) -> Command {
+        let instance = layout::PaneInstance {
+            pane_id: pane.clone(),
+            type_id: chat_type().unwrap(),
+            params: chat_params("draft-1").unwrap(),
+            state: PaneState::default(),
+        };
+        let space = layout::SpaceId::default();
+        Command::Compose { space, instance }
+    }
+
+    #[test]
+    fn a_draft_given_a_real_thread_id_opens_as_a_tab() {
+        let mut rig = shell_rig();
+        synced_chat(&mut rig);
+        let pane = PaneId::new("n").unwrap();
+        rig.shell.apply(vec![draft(&pane)]);
+        let keyed = |thread: &str| HostEvent::ParamsChanged {
+            pane: pane.clone(),
+            params: chat_params(thread).unwrap(),
+        };
+        rig.shell.react(vec![keyed("draft-2")]);
+        assert!(rig.shell.layout().tab_of(&pane).is_none(), "still a draft");
+        rig.shell.react(vec![keyed("c9")]);
+        assert!(rig.shell.layout().tab_of(&pane).is_some(), "in a tab");
+        assert!(
+            rig.shell.layout().composer("").is_none(),
+            "no longer composed"
+        );
+        assert_eq!(rig.shell.layout().tabs().len(), 2, "its own new tab");
+    }
 
     #[test]
     fn a_chat_takes_the_keyboard_again_when_the_window_is_activated() {

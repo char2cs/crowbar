@@ -73,6 +73,9 @@ pub(crate) fn focus(
     layout: &mut Layout,
     pane: &PaneId,
 ) -> Result<()> {
+    if layout.composers.get(pane).is_some() {
+        return Ok(());
+    }
     let tab = layout.tab_of_mut(pane)?;
     tab.focus(pane)?;
     let shown = tab.id();
@@ -101,12 +104,11 @@ pub(crate) fn set_content(
     command: Command,
 ) -> Result<()> {
     match command {
-        Command::SetPaneState { pane, state } => layout.tab_of_mut(&pane)?.set_state(&pane, state),
-        Command::SetPaneParams { pane, params } => {
-            layout.tab_of_mut(&pane)?.set_params(&pane, params)
-        },
-        _ => Ok(()),
+        Command::SetPaneState { pane, state } => layout.instance_mut(&pane)?.state = state,
+        Command::SetPaneParams { pane, params } => layout.instance_mut(&pane)?.params = params,
+        _ => {},
     }
+    Ok(())
 }
 
 pub(crate) fn move_to_tab(

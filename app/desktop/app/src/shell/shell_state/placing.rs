@@ -1,4 +1,5 @@
 mod adopting;
+mod composing;
 mod document_routing;
 mod file_panes;
 pub(crate) mod navigation_target;

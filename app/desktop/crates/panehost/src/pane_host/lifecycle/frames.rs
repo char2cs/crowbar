@@ -1,5 +1,7 @@
 use layout::Layout;
-use protocol::{ExtensionStatus, Lifecycle, PaneFrame, PaneId, PaneTypeId, ShellFrame, StatusKind};
+use protocol::{
+    ExtensionStatus, Lifecycle, PaneFrame, PaneId, PaneTypeId, Params, ShellFrame, StatusKind,
+};
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
@@ -40,7 +42,10 @@ impl PaneHost {
             .iter()
             .filter(|(_, runtime)| runtime.is_visible())
             .map(|(id, runtime)| (id.clone(), wanted_stage(runtime, id, focused)))
-            .filter(|(id, wanted)| self.panes.get(id).is_some_and(|r| r.stage != *wanted))
+            .filter(|(id, wanted)| {
+                let held = self.panes.get(id);
+                held.is_some_and(|r| r.stage != *wanted || r.is_behind(layout.pane(id)))
+            })
             .collect();
         changes
             .into_iter()
@@ -84,7 +89,7 @@ impl PaneHost {
                     .collect());
             },
             PaneFrame::SetTitle { title } => HostEvent::TitleChanged { pane, title },
-            PaneFrame::SetParams { params } => HostEvent::ParamsChanged { pane, params },
+            PaneFrame::SetParams { params } => self.page_keyed(pane, params),
             PaneFrame::SetState { state } => HostEvent::StateChanged { pane, state },
             PaneFrame::SetDirty { dirty } => HostEvent::DirtyChanged { pane, dirty },
             PaneFrame::Open(open) => HostEvent::OpenRequested { from: pane, open },
@@ -112,6 +117,17 @@ impl PaneHost {
             | PaneFrame::OpenRefused { .. }) => return Ok(toast_events(pane, frame)),
         };
         Ok(vec![event])
+    }
+
+    fn page_keyed(
+        &mut self,
+        pane: PaneId,
+        params: Params,
+    ) -> HostEvent {
+        if let Some(runtime) = self.panes.get_mut(&pane) {
+            runtime.page_params = Some(params.clone());
+        }
+        HostEvent::ParamsChanged { pane, params }
     }
 
     fn on_register(
@@ -223,7 +239,42 @@ mod tests {
     use super::*;
     use crate::pane_host::reconcile::PaneDisplay;
     use crate::slot::IpcMessage;
-    use crate::test_support::{Fixture, fixture, instance, lifecycle_events, register};
+    use crate::test_support::{
+        Fixture, fixture, instance, last_lifecycle, lifecycle_events, register,
+    };
+
+    fn about(thread: &str) -> Params {
+        Params::default().with("threadId", thread).unwrap()
+    }
+
+    #[test]
+    fn a_pane_is_told_again_when_its_params_change_while_it_stays_active() {
+        let mut f = fixture();
+        let mut chat = instance("p1", "core.chat");
+        f.sync(std::slice::from_ref(&chat), &["p1"], Some("p1"));
+        register(&mut f, "p1", "core.chat");
+        chat.params = about("t2");
+        f.sync(std::slice::from_ref(&chat), &["p1"], Some("p1"));
+        assert_eq!(
+            last_lifecycle(&f.mock),
+            Some((Lifecycle::Activate, about("t2")))
+        );
+        f.sync(std::slice::from_ref(&chat), &["p1"], Some("p1"));
+        let own = encode(&PaneFrame::SetParams {
+            params: about("t3"),
+        });
+        f.ipc(IpcMessage {
+            pane: PaneId::new("p1").unwrap(),
+            text: own.unwrap(),
+        });
+        chat.params = about("t3");
+        f.sync(std::slice::from_ref(&chat), &["p1"], Some("p1"));
+        assert_eq!(
+            lifecycle_events(&f.mock),
+            [Lifecycle::Mount, Lifecycle::Activate, Lifecycle::Activate],
+            "once for the shell's change, never for the page's own"
+        );
+    }
 
     #[test]
     fn a_page_takes_native_focus_on_activation_only_while_the_keyboard_is_the_pages() {
@@ -283,7 +334,7 @@ mod tests {
         let pane = PaneId::new("p1").unwrap();
         let title = PaneTitle::new("Hi").unwrap();
         let state = PaneState::new(json!({"k": 1})).unwrap();
-        let params = protocol::Params::default().with("threadId", "c1").unwrap();
+        let params = Params::default().with("threadId", "c1").unwrap();
         let cases: Vec<Case> = vec![
             (
                 "a title frame",

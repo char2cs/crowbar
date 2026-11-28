@@ -47,7 +47,17 @@ impl Fixture {
         visible: &[&str],
         (focused, keyboard): (Option<&str>, Keyboard),
     ) -> Vec<HostEvent> {
-        self.layout = layout_of(panes, focused);
+        let layout = layout_of(panes, focused);
+        self.sync_layout(layout, visible, (focused, keyboard))
+    }
+
+    pub(crate) fn sync_layout(
+        &mut self,
+        layout: Layout,
+        visible: &[&str],
+        (focused, keyboard): (Option<&str>, Keyboard),
+    ) -> Vec<HostEvent> {
+        self.layout = layout;
         let snapshot = LayoutSnapshot {
             layout: &self.layout,
             parent: WINDOW,
@@ -284,6 +294,25 @@ pub(crate) fn lifecycle_events(mock: &MockPlatform) -> Vec<Lifecycle> {
             _ => None,
         })
         .collect()
+}
+
+pub(crate) fn composing(instance: PaneInstance) -> Layout {
+    let mut layout = Layout::default();
+    layout
+        .apply(Command::Compose {
+            space: layout::SpaceId::default(),
+            instance,
+        })
+        .unwrap();
+    layout
+}
+
+pub(crate) fn last_lifecycle(mock: &MockPlatform) -> Option<(Lifecycle, Params)> {
+    let mut frames = frames_sent(mock).into_iter().rev();
+    frames.find_map(|frame| match frame {
+        ShellFrame::Lifecycle { event, params, .. } => Some((event, params)),
+        _ => None,
+    })
 }
 
 pub(crate) fn register(

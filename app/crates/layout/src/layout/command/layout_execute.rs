@@ -6,6 +6,7 @@ use crate::ide::command::preview_commands;
 use crate::ide::command::view_commands;
 use crate::layout::Layout;
 use crate::layout::command::Command;
+use crate::layout::command::composer_commands;
 use crate::layout::command::pane_commands;
 use crate::layout::command::tab_commands;
 use crate::layout::tab::pane_instance::PaneInstance;
@@ -108,7 +109,7 @@ impl Layout {
             content @ (Command::SetPaneState { .. } | Command::SetPaneParams { .. }) => {
                 pane_commands::set_content(self, content).map(none_removed)
             },
-            _ => Ok(Vec::new()),
+            composing => composer_commands::execute(self, composing).map(none_removed),
         }
     }
 }

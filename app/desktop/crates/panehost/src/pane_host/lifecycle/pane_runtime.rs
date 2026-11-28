@@ -1,5 +1,5 @@
 use layout::PaneInstance;
-use protocol::{Lifecycle, PaneId, PaneState, PaneTypeId, ShellFrame};
+use protocol::{Lifecycle, PaneId, PaneState, PaneTypeId, Params, ShellFrame};
 
 use crate::catalog::PaneKind;
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
@@ -17,6 +17,7 @@ pub(crate) struct PaneRuntime {
     pub(crate) discard_state: bool,
     pub(crate) violations: u32,
     pub(crate) chat_fills: Option<bool>,
+    pub(crate) page_params: Option<Params>,
 }
 
 impl PaneRuntime {
@@ -31,16 +32,18 @@ impl PaneRuntime {
             discard_state: false,
             violations: 0,
             chat_fills: None,
+            page_params: None,
         }
     }
 
     pub(crate) fn lifecycle_frame(
-        &self,
+        &mut self,
         pane: &PaneId,
         event: Lifecycle,
         instance: Option<&PaneInstance>,
     ) -> ShellFrame {
-        let params = instance.map_or_else(Default::default, |instance| instance.params.clone());
+        self.page_params = instance.map(|instance| instance.params.clone());
+        let params = self.page_params.clone().unwrap_or_default();
         let state = match (event, self.discard_state, instance) {
             (Lifecycle::Mount, true, _) | (_, _, None) => PaneState::default(),
             (_, _, Some(instance)) => instance.state.clone(),
@@ -51,6 +54,13 @@ impl PaneRuntime {
             params,
             state,
         }
+    }
+
+    pub(crate) fn is_behind(
+        &self,
+        instance: Option<&PaneInstance>,
+    ) -> bool {
+        self.is_mounted() && self.page_params.as_ref() != instance.map(|found| &found.params)
     }
 
     pub(crate) fn reveal(&mut self) {
@@ -71,6 +81,7 @@ impl PaneRuntime {
         self.slot = None;
         self.stage = Stage::Hidden;
         self.phase = PanePhase::Parked;
+        self.page_params = None;
     }
 }
 
@@ -99,7 +110,7 @@ mod tests {
     }
 
     fn frame_state(
-        runtime: &PaneRuntime,
+        runtime: &mut PaneRuntime,
         event: Lifecycle,
     ) -> PaneState {
         let ShellFrame::Lifecycle { state, .. } =
@@ -160,7 +171,7 @@ mod tests {
         for (name, event, discard, keeps_state) in CASES {
             let mut runtime = runtime();
             runtime.discard_state = *discard;
-            let carried = frame_state(&runtime, *event) != PaneState::default();
+            let carried = frame_state(&mut runtime, *event) != PaneState::default();
             assert_eq!(carried, *keeps_state, "{name}");
         }
     }
