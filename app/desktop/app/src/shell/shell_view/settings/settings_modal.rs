@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use gpui::{App, AppContext as _, Context, Entity, FocusHandle, Window};
 use settings::{PageId, default_schema};
-use settingsview::{ModalConfig, SettingsModal};
+use settingsview::{SettingsView, ViewConfig};
 use store::SettingsAdapter;
 
 use crate::error::{Error, Result};
@@ -18,7 +18,7 @@ fn request_close(
         .try_send(ShellRequest::CloseSettings(back))
         .is_err()
     {
-        tracing::warn!("the shell is closing; the settings modal stays open");
+        tracing::warn!("the shell is closing; the settings view stays open");
     }
 }
 
@@ -26,10 +26,10 @@ pub(crate) fn settings_config(
     requests: async_channel::Sender<ShellRequest>,
     backend: &SettingsAdapter,
     (page, back): (Option<PageId>, Option<FocusHandle>),
-) -> Result<ModalConfig> {
+) -> Result<ViewConfig> {
     let schema = default_schema().map_err(|e| Error::Settings(e.to_string()))?;
     let backend = Rc::new(backend.clone());
-    let config = ModalConfig::new(schema, Rc::clone(&backend) as _, backend)
+    let config = ViewConfig::new(schema, Rc::clone(&backend) as _, backend)
         .on_close(move |_: &mut Window, _: &mut App| request_close(&requests, back.clone()));
     Ok(match page {
         Some(page) => config.page(page),
@@ -38,11 +38,11 @@ pub(crate) fn settings_config(
 }
 
 pub(crate) fn open_settings<V: 'static>(
-    config: ModalConfig,
+    config: ViewConfig,
     window: &mut Window,
     cx: &mut Context<'_, V>,
-) -> Entity<SettingsModal> {
-    cx.new(|cx| SettingsModal::new(config, window, cx))
+) -> Entity<SettingsView> {
+    cx.new(|cx| SettingsView::new(config, window, cx))
 }
 
 #[cfg(test)]
@@ -82,7 +82,7 @@ mod tests {
     ];
 
     #[test]
-    fn closing_the_modal_asks_a_live_shell_once_and_a_gone_one_nothing() {
+    fn closing_the_view_asks_a_live_shell_once_and_a_gone_one_nothing() {
         let wrong: Vec<&str> = CASES
             .iter()
             .filter(|(_, scenario)| !scenario())
@@ -93,6 +93,6 @@ mod tests {
 
     #[test]
     fn the_default_schema_builds() {
-        assert!(default_schema().is_ok(), "the modal has a schema to show");
+        assert!(default_schema().is_ok(), "the view has a schema to show");
     }
 }

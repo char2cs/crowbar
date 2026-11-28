@@ -12,11 +12,11 @@ use settings::{
 
 use crate::intent::Intent;
 use crate::intent::Runner as _;
-use crate::settings_modal::ModalConfig;
-use crate::settings_modal::SettingsModal;
+use crate::settings_view::SettingsView;
+use crate::settings_view::ViewConfig;
 
 pub(crate) struct Harness {
-    pub(crate) modal: Entity<SettingsModal>,
+    pub(crate) view: Entity<SettingsView>,
     pub(crate) backend: FakeBackend,
     pub(crate) closed: Rc<Cell<u32>>,
 }
@@ -39,9 +39,9 @@ fn config(
     page: &str,
     backend: &FakeBackend,
     closed: &Rc<Cell<u32>>,
-) -> ModalConfig {
+) -> ViewConfig {
     let counter = Rc::clone(closed);
-    ModalConfig::new(
+    ViewConfig::new(
         default_schema().unwrap(),
         Rc::new(backend.clone()),
         Rc::new(backend.clone()),
@@ -51,7 +51,7 @@ fn config(
 }
 
 struct Layers {
-    modal: Entity<SettingsModal>,
+    view: Entity<SettingsView>,
 }
 
 impl Render for Layers {
@@ -60,10 +60,10 @@ impl Render for Layers {
         _: &mut Window,
         _: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let modal = self.modal.clone();
+        let view = self.view.clone();
         div()
             .size_full()
-            .child(ui::Portal::cover("layers", move |_, _| modal.clone()).float(ui::Float::Modal))
+            .child(ui::Portal::cover("layers", move |_, _| view.clone()).float(ui::Float::Modal))
     }
 }
 
@@ -80,15 +80,15 @@ pub(crate) fn open_floating(
     let closed = Rc::new(Cell::new(0));
     let config = config(page, &backend, &closed);
     let window = cx.add_window(|window, cx| Layers {
-        modal: cx.new(|cx| SettingsModal::new(config, window, cx)),
+        view: cx.new(|cx| SettingsView::new(config, window, cx)),
     });
-    let modal = window
-        .update(cx, |layers, _, _| layers.modal.clone())
+    let view = window
+        .update(cx, |layers, _, _| layers.view.clone())
         .unwrap();
     let owner: AnyWindowHandle = window.into();
     cx.run_until_parked();
     let harness = Harness {
-        modal,
+        view,
         backend,
         closed,
     };
@@ -106,18 +106,18 @@ pub(crate) fn open<'a>(
     let backend = backend();
     let closed = Rc::new(Cell::new(0));
     let counter = Rc::clone(&closed);
-    let config = ModalConfig::new(
+    let config = ViewConfig::new(
         default_schema().unwrap(),
         Rc::new(backend.clone()),
         Rc::new(backend.clone()),
     )
     .page(PageId::from(page))
     .on_close(move |_, _| counter.set(counter.get() + 1));
-    let (modal, cx) = cx.add_window_view(|window, cx| SettingsModal::new(config, window, cx));
+    let (view, cx) = cx.add_window_view(|window, cx| SettingsView::new(config, window, cx));
     cx.run_until_parked();
     (
         Harness {
-            modal,
+            view,
             backend,
             closed,
         },
@@ -140,15 +140,15 @@ pub(crate) fn run(
     cx: &mut VisualTestContext,
 ) {
     harness
-        .modal
-        .update_in(cx, |modal, window, cx| modal.run(intent, window, cx));
+        .view
+        .update_in(cx, |view, window, cx| view.run(intent, window, cx));
     cx.run_until_parked();
 }
 
 pub(crate) fn inspect<T>(
     harness: &Harness,
     cx: &mut VisualTestContext,
-    read: impl FnOnce(&SettingsModal) -> T,
+    read: impl FnOnce(&SettingsView) -> T,
 ) -> T {
-    harness.modal.read_with(cx, |modal, _| read(modal))
+    harness.view.read_with(cx, |view, _| read(view))
 }

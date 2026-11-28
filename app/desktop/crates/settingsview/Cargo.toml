@@ -1,6 +1,6 @@
 [package]
 name = "settingsview"
-description = "The native settings dialog of the Crowbar shell: the GPUI modal drawn over the settings model."
+description = "The native settings view of the Crowbar shell, drawn over the settings model."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

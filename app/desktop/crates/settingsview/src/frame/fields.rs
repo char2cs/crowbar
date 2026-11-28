@@ -65,7 +65,7 @@ mod tests {
     fn inputs_follow_the_state_when_another_window_changes_a_value(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx, "browser");
         let key = Key::new("browserHomepage");
-        let input = inspect(&harness, cx, |modal| modal.fields.get(&key).cloned()).unwrap();
+        let input = inspect(&harness, cx, |view| view.fields.get(&key).cloned()).unwrap();
         harness
             .backend
             .publish(&key, Value::Text("https://a.test".to_owned()));
@@ -76,11 +76,11 @@ mod tests {
     #[gpui::test]
     fn only_rows_on_a_visited_page_get_an_input(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx, "appearance");
-        assert!(inspect(&harness, cx, |modal| modal
+        assert!(inspect(&harness, cx, |view| view
             .fields
             .get(&Key::new("browserHomepage"))
             .is_none()));
-        assert!(inspect(&harness, cx, |modal| modal
+        assert!(inspect(&harness, cx, |view| view
             .fields
             .get(&Key::new("uiFontSize"))
             .is_some()));

@@ -224,8 +224,8 @@ impl ShellView {
         let opened = settings_config(self.requests.clone(), &backend, (page, back))
             .map(|config| open_settings(config, window, cx));
         self.settings = logged(opened, "could not open settings");
-        if let Some(modal) = &self.settings {
-            modal.update(cx, |modal, cx| modal.focus(window, cx));
+        if let Some(view) = &self.settings {
+            view.update(cx, |view, cx| view.focus(window, cx));
         }
         cx.notify();
     }

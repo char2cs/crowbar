@@ -9,7 +9,7 @@ use gpui::{
 };
 use keymap::Keymap;
 use layoutview::{ChromeContext, LayoutView};
-use settingsview::SettingsModal;
+use settingsview::SettingsView;
 use sidebarview::Sidebar;
 use store::SettingsAdapter;
 use ui::{Portal, Theme, ToastQueue, layer};
@@ -60,7 +60,7 @@ pub(crate) struct ShellView {
     layout: Entity<LayoutView>,
     backdrop: Entity<Backdrop>,
     startup: Entity<startup::View>,
-    settings: Option<Entity<SettingsModal>>,
+    settings: Option<Entity<SettingsView>>,
     branch_import: Option<Entity<branchimport::View>>,
     remote_folders: Option<Entity<folderpicker::View>>,
     folder_import: Option<Entity<folderimport::View>>,

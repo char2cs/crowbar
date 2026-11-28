@@ -1,9 +1,9 @@
 mod frame;
 mod intent;
 mod lift;
-mod modal;
-mod settings_modal;
+mod screen;
+mod settings_view;
 mod test_support;
 
-pub use modal::pages::shortcuts::capture::bindings;
-pub use settings_modal::{ModalConfig, SettingsModal};
+pub use screen::pages::shortcuts::capture::bindings;
+pub use settings_view::{SettingsView, ViewConfig};
