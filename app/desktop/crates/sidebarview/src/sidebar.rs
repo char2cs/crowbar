@@ -170,6 +170,17 @@ impl Sidebar {
         self.changed(cx);
     }
 
+    pub fn choose_mode(
+        &mut self,
+        mode: Mode,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if mode.is_available(self.data.focus()) {
+            self.close_space_list(cx);
+        }
+        self.set_mode(mode, cx);
+    }
+
     pub(crate) fn toggle_fold(
         &mut self,
         id: &RowId,

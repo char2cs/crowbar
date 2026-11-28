@@ -134,7 +134,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         self.sidebar
-            .update(cx, |sidebar, cx| sidebar.set_mode(mode, cx));
+            .update(cx, |sidebar, cx| sidebar.choose_mode(mode, cx));
     }
 
     fn close_focused(
@@ -203,7 +203,42 @@ fn modifiers_of(modifiers: gpui::Modifiers) -> Modifiers {
 
 #[cfg(test)]
 mod tests {
+    use gpui::TestAppContext;
+
     use super::*;
+    use crate::shell::shell_view::tests::open_shell;
+
+    const MODE_CASES: [(ShellCommand, bool); 3] = [
+        (ShellCommand::SidebarChats, false),
+        (ShellCommand::SidebarFiles, true),
+        (ShellCommand::SidebarGit, true),
+    ];
+
+    fn press_mode_with_the_list_open(
+        command: ShellCommand,
+        cx: &mut TestAppContext,
+    ) -> bool {
+        let mut opened = open_shell(cx);
+        opened.window.run_until_parked();
+        let button = opened.window.debug_bounds("space-button").expect("shown");
+        let nowhere = gpui::Modifiers::none();
+        opened.window.simulate_click(button.center(), nowhere);
+        assert!(opened.window.debug_bounds("space-list").is_some(), "open");
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.run_shell_command(command, window, cx);
+        });
+        opened.window.run_until_parked();
+        opened.window.debug_bounds("space-list").is_some()
+    }
+
+    #[gpui::test]
+    fn a_usable_mode_shortcut_closes_the_space_list(cx: &mut TestAppContext) {
+        for (command, listed) in MODE_CASES {
+            let shown = press_mode_with_the_list_open(command, &mut *cx);
+            assert_eq!(shown, listed, "{command:?}");
+        }
+    }
 
     fn native_os() -> gpui::OperatingSystem {
         if cfg!(target_os = "macos") {
