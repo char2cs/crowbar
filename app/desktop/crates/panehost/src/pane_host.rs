@@ -180,7 +180,6 @@ impl PaneHost {
         };
         let held_by = std::mem::replace(&mut self.keyboard, keyboard);
         failures.note(self.route_activation(snapshot.layout));
-        failures.note(self.send_groups(snapshot.layout));
         failures.note(self.settle_keyboard(held_by));
         SyncReport {
             events,

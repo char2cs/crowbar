@@ -137,7 +137,9 @@ pub(super) fn view_of(
     opened: &mut Opened,
     pane: &PaneId,
 ) -> webview::Id {
-    let told = ShellFrame::Group { chat_fills: false };
+    let told = ShellFrame::Breakpoints {
+        cleared: Vec::new(),
+    };
     opened.shell.read_with(&opened.window, |shell, _| {
         shell.state.host().send(pane, &told).unwrap();
     });

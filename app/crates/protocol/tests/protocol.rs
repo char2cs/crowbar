@@ -107,7 +107,6 @@ fn every_shell_frame_round_trips() {
         ShellFrame::Theme {
             tokens: ThemeTokens::default().with("color-bg", "#111").unwrap(),
         },
-        ShellFrame::Group { chat_fills: true },
     ];
     assert_shell_frames_round_trip(&cases).unwrap();
 }
@@ -141,10 +140,6 @@ fn wire_shapes_are_camel_case_with_dotted_kinds() {
         (
             encode(&register),
             r#"{"sdk":1,"kind":"pane.register","typeId":"core.chat","sdkVersion":"1.0"}"#,
-        ),
-        (
-            encode(&ShellFrame::Group { chat_fills: false }),
-            r#"{"sdk":1,"kind":"group","chatFills":false}"#,
         ),
     ];
     for (encoded, expected) in cases {

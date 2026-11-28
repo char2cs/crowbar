@@ -62,9 +62,6 @@ pub enum ShellFrame {
     ChatZoom {
         percent: u16,
     },
-    Group {
-        chat_fills: bool,
-    },
     Settings {
         version: u32,
         values: SettingValues,

@@ -16,7 +16,6 @@ pub(crate) struct PaneRuntime {
     pub(crate) covered: bool,
     pub(crate) discard_state: bool,
     pub(crate) violations: u32,
-    pub(crate) chat_fills: Option<bool>,
     pub(crate) page_params: Option<Params>,
 }
 
@@ -31,7 +30,6 @@ impl PaneRuntime {
             covered: false,
             discard_state: false,
             violations: 0,
-            chat_fills: None,
             page_params: None,
         }
     }
