@@ -21,7 +21,6 @@ impl Restored {
         &self.layout
     }
 
-    /// Whether the document was of a version this build does not read, so nothing of it was loaded.
     #[must_use]
     pub fn of_another_version(&self) -> bool {
         self.another_version
