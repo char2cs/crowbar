@@ -1,7 +1,8 @@
 use crate::error::{Error, Result};
 use crate::layout::Layout;
+use crate::layout::stored::restored::Restored;
 
-pub fn load(stored: &[u8]) -> Result<Layout> {
+pub fn load(stored: &[u8]) -> Result<Restored> {
     let value =
         serde_json::from_slice(stored).map_err(|source| Error::Unreadable(source.to_string()))?;
     Layout::from_stored(value)
@@ -35,15 +36,15 @@ mod tests {
     #[test]
     fn a_stored_layout_loads_back_and_another_version_loads_as_the_default() {
         assert_eq!(
-            load(&store(&layout()).unwrap()).unwrap(),
-            layout(),
+            load(&store(&layout()).unwrap()).unwrap().layout(),
+            &layout(),
             "round trip"
         );
         let unversioned = json!({"tabs": [{"id": 1, "title": "one", "panes": {}, "tree": null, "focused": null}], "active": 1});
         let newer = json!({"version": SCHEMA_VERSION + 1, "tabs": 3});
         for other in [unversioned, newer] {
             let loaded = load(other.to_string().as_bytes()).unwrap();
-            assert_eq!(loaded, Layout::default(), "{other}");
+            assert_eq!(loaded.layout(), &Layout::default(), "{other}");
         }
     }
 

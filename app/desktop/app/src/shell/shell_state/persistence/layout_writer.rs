@@ -144,7 +144,7 @@ mod tests {
             writer.submit(layout_with_tabs(count));
         }
         drop(writer);
-        files.store().load().unwrap()
+        files.store().load().unwrap().into_parts().0
     }
 
     #[test]

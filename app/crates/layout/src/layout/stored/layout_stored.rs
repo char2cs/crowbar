@@ -6,6 +6,7 @@ use serde_json::Value;
 
 use crate::error::{Error, Result};
 use crate::layout::stored::layout_document::LayoutDocument;
+use crate::layout::stored::restored::Restored;
 use crate::layout::stored::schema::{SCHEMA_VERSION, current};
 use crate::layout::tab::Tab;
 use crate::layout::{Layout, MAX_TABS};
@@ -75,14 +76,15 @@ impl Serialize for Layout {
 impl<'de> Deserialize<'de> for Layout {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
         let stored = Value::deserialize(deserializer)?;
-        Self::from_stored(stored).map_err(serde::de::Error::custom)
+        let restored = Self::from_stored(stored).map_err(serde::de::Error::custom)?;
+        Ok(restored.layout)
     }
 }
 
 impl Layout {
-    pub(crate) fn from_stored(stored: Value) -> Result<Self> {
+    pub(crate) fn from_stored(stored: Value) -> Result<Restored> {
         let Some(stored) = current(stored)? else {
-            return Ok(Self::default());
+            return Ok(Restored::default());
         };
         let document: LayoutDocument<'static> = serde_json::from_value(stored)
             .map_err(|source| Error::Unreadable(source.to_string()))?;
@@ -91,9 +93,9 @@ impl Layout {
             shown: document.shown.into_owned(),
             ..Self::default()
         };
-        layout.drop_out_of_standing()?;
+        let dropped = layout.drop_out_of_standing()?;
         layout.validate()?;
-        Ok(layout)
+        Ok(Restored { layout, dropped })
     }
 }
 
@@ -106,6 +108,7 @@ mod tests {
     use crate::test_support::layout_fixtures::{chat, sample};
     use crate::test_support::tab_fixtures::id;
     use crate::tree::split_node::SplitNode;
+    use protocol::PaneId;
 
     #[test]
     fn validate_names_broken_invariants() {
@@ -207,7 +210,10 @@ mod tests {
     #[test]
     fn a_v3_layout_loads_with_its_tabs_unowned_and_shown_in_no_space() {
         let stored: Value = serde_json::from_slice(V3_FIXTURE).unwrap();
-        let layout = crate::layout::stored::model::load(V3_FIXTURE).unwrap();
+        let restored = crate::layout::stored::model::load(V3_FIXTURE).unwrap();
+        let (layout, dropped) = restored.into_parts();
+        let gone: Vec<&PaneId> = dropped.iter().map(|pane| &pane.pane_id).collect();
+        assert_eq!(gone, [&id("pane-4"), &id("pane-7")], "told which");
         let ids: Vec<u64> = layout.tabs().iter().map(|tab| tab.id().0).collect();
         assert_eq!(ids, [1, 2], "a tab of nothing but a browser is dropped");
         assert_kept(&layout.tabs()[1], &stored["tabs"][1]);

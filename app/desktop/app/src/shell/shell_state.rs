@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::rc::Rc;
 
-use layout::{Command, LayoutHistory};
+use layout::{Command, LayoutHistory, PaneInstance};
 use std::sync::Arc;
 
 use browseragent::Replies;
@@ -38,6 +38,7 @@ pub(crate) struct ShellState {
     space: Rc<dyn ActiveSpace>,
     writer: LayoutWriter,
     notice: Option<String>,
+    dropped: Vec<PaneInstance>,
     host: PaneHost,
     titles: Titles,
     dirty: DirtyPanes,
@@ -73,6 +74,7 @@ impl ShellState {
     ) -> Result<Self> {
         let LoadedLayout {
             layout,
+            dropped,
             quarantined,
         } = store.load_or_quarantine()?;
         let layout = retired_panes::without_retired(draft_views::without_drafts(layout));
@@ -89,6 +91,7 @@ impl ShellState {
             space,
             writer,
             notice: quarantined.map(|path| notice_for(&path)),
+            dropped,
             host,
             titles,
             dirty: DirtyPanes::default(),

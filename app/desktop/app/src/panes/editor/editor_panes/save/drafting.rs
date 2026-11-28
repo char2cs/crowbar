@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 
 use editor::Draft;
 use gpui::App;
+use layout::PaneInstance;
 use protocol::PaneId;
 
 use crate::panes::editor::editor_panes::load::followed::Followed;
@@ -41,7 +42,20 @@ impl EditorPanes {
             uri,
             text,
             saved_text,
+            detached: false,
         })
+    }
+
+    pub(crate) fn spare_drafts(
+        &self,
+        dropped: &[PaneInstance],
+    ) {
+        if !dropped.iter().any(|pane| EditorTarget::of(pane).is_some()) {
+            return;
+        }
+        if let Err(error) = self.drafts.borrow_mut().detach_all() {
+            tracing::warn!(%error, "the drafts of dropped editors were not marked to be kept");
+        }
     }
 
     pub(crate) fn discard_draft(
@@ -221,6 +235,54 @@ mod tests {
         );
         let (panes, _heard) = panes_over(&documents);
         panes.follow(&layout::Layout::default(), "");
+        assert!(!kept(&documents), "no tab holds it");
+    }
+
+    fn dropped(kind: &str) -> PaneInstance {
+        PaneInstance {
+            pane_id: PaneId::new("lone").unwrap(),
+            type_id: protocol::PaneTypeId::new(kind).unwrap(),
+            params: protocol::Params::default().with("threadId", "c1").unwrap(),
+            state: protocol::PaneState::new(json!({"path": PATH})).unwrap(),
+        }
+    }
+
+    fn started_without_tabs(
+        documents: &Rc<FakeDocuments>,
+        lost: &[PaneInstance],
+    ) {
+        let (panes, _heard) = panes_over(documents);
+        panes.spare_drafts(lost);
+        panes.follow(&layout::Layout::default(), "");
+    }
+
+    #[gpui::test]
+    fn a_draft_whose_editor_was_dropped_on_load_waits_for_its_file_to_reopen(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        drop(typed_and_kept(&documents, cx));
+        started_without_tabs(&documents, &[dropped("core.editor")]);
+        assert!(kept(&documents), "the start that dropped its editor");
+        started_without_tabs(&documents, &[]);
+        assert!(kept(&documents), "and a later one");
+        let Opened { view, window, .. } = opened(&documents, cx);
+        assert_eq!(window.read(|cx| view.read(cx).text(cx)), format!("x{TEXT}"));
+    }
+
+    #[gpui::test]
+    fn dropping_no_editor_on_load_spares_no_draft(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        drop(typed_and_kept(&documents, cx));
+        started_without_tabs(&documents, &[dropped("core.terminal")]);
         assert!(!kept(&documents), "no tab holds it");
     }
 

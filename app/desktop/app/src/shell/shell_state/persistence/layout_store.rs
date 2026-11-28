@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 
-use layout::Layout;
+use layout::{Layout, Restored};
 
 use crate::adapters::disk_files::DiskFiles;
 use crate::adapters::system_clock::SystemClock;
@@ -35,23 +35,20 @@ impl LayoutStore {
         )
     }
 
-    pub(crate) fn load(&self) -> Result<Layout> {
+    pub(crate) fn load(&self) -> Result<Restored> {
         let text = match self.files.read(&self.path) {
             Ok(text) => text,
             Err(source) if source.kind() == std::io::ErrorKind::NotFound => {
-                return Ok(Layout::default());
+                return Ok(Restored::default());
             },
             Err(source) => return Err(Error::Read(self.path.clone(), source)),
         };
-        serde_json::from_str(&text).map_err(|source| Error::Parse(self.path.clone(), source))
+        layout::load(text.as_bytes()).map_err(|source| Error::Parse(self.path.clone(), source))
     }
 
     pub(crate) fn load_or_quarantine(&self) -> Result<LoadedLayout> {
         match self.load() {
-            Ok(layout) => Ok(LoadedLayout {
-                layout,
-                quarantined: None,
-            }),
+            Ok(restored) => Ok(restored.into()),
             Err(Error::Parse(path, error)) => Ok(self.start_fresh(&path, &error)),
             Err(other) => Err(other),
         }
@@ -60,11 +57,12 @@ impl LayoutStore {
     fn start_fresh(
         &self,
         path: &Path,
-        error: &serde_json::Error,
+        error: &layout::Error,
     ) -> LoadedLayout {
         tracing::error!(%error, path = %path.display(), "the saved layout is unreadable");
         LoadedLayout {
             layout: Layout::default(),
+            dropped: Vec::new(),
             quarantined: self.quarantine(),
         }
     }
@@ -91,10 +89,10 @@ impl LayoutStore {
         &self,
         layout: &Layout,
     ) -> Result<()> {
-        let text = serde_json::to_string(layout)
-            .map_err(|source| Error::Parse(self.path.clone(), source))?;
+        let bytes =
+            layout::store(layout).map_err(|source| Error::Parse(self.path.clone(), source))?;
         self.files
-            .write(&self.path, text.as_bytes())
+            .write(&self.path, &bytes)
             .map_err(|source| Error::Write(self.path.clone(), source))
     }
 }
@@ -109,6 +107,7 @@ mod tests {
     const PATH: &str = "/state/layout.json";
     const CORRUPT: &str = "{ not json";
     const ASIDE: &str = "/state/layout.json.bad-42";
+    const LONE_EDITOR: &str = r#"{"version":4,"shown":{"":1},"tabs":[{"id":1,"title":"","space":"","panes":{"e1":{"paneId":"e1","type":"core.editor","params":{"threadId":"c1"},"state":{"path":"a.rs"}}},"tree":{"node":"leaf","chat":null,"tabs":["e1"],"active":"e1","pinned":0,"editorOpen":true,"chatSelected":false},"focused":"e1"}]}"#;
 
     fn layout() -> Layout {
         let mut layout = Layout::default();
@@ -196,8 +195,18 @@ mod tests {
         let files = Arc::new(MemoryFiles::default());
         let store = store_over(&files);
         store.save(&layout()).unwrap();
-        assert_eq!(store.load().unwrap(), layout(), "round trip");
+        let loaded = store.load().unwrap();
+        assert_eq!(loaded.layout(), &layout(), "round trip");
         assert_eq!(files.names(), [PathBuf::from(PATH)], "only the document");
+    }
+
+    #[test]
+    fn a_pane_that_no_longer_stands_is_reported_with_the_layout_it_left() {
+        let files = Arc::new(MemoryFiles::default());
+        files.seed(Path::new(PATH), LONE_EDITOR);
+        let loaded = store_over(&files).load_or_quarantine().unwrap();
+        let dropped: Vec<&str> = loaded.dropped.iter().map(|p| p.pane_id.as_str()).collect();
+        assert_eq!((dropped, loaded.layout.pane_count()), (vec!["e1"], 0));
     }
 
     #[test]

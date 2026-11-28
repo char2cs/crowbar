@@ -158,6 +158,10 @@ mod tests {
         assert!(!history.can_undo(), "no undo step");
         let bytes = crate::layout::stored::model::store(history.layout()).unwrap();
         let loaded = crate::layout::stored::model::load(&bytes).unwrap();
-        assert_eq!(preview_in(&loaded, "b").as_deref(), Some("b"), "stored");
+        assert_eq!(
+            preview_in(loaded.layout(), "b").as_deref(),
+            Some("b"),
+            "stored"
+        );
     }
 }

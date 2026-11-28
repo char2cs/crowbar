@@ -1089,7 +1089,8 @@ const V3_FIXTURE: &[u8] = include_bytes!("fixtures/layout-v3.json");
 
 #[test]
 fn a_saved_standalone_pane_is_dropped_on_load() -> Fixture<()> {
-    let layout = layout::load(V3_FIXTURE)?;
+    let restored = layout::load(V3_FIXTURE)?;
+    let layout = restored.layout();
     assert!(layout.pane(&PaneId::new("pane-4")?).is_none(), "terminal");
     assert!(layout.pane(&PaneId::new("pane-1")?).is_some(), "chat");
     assert!(layout.pane(&PaneId::new("pane-2")?).is_some(), "its tab");
@@ -1101,7 +1102,8 @@ fn a_saved_standalone_pane_is_dropped_on_load() -> Fixture<()> {
 fn a_tab_emptied_by_the_drop_takes_its_shown_entry_with_it() -> Fixture<()> {
     let mut document: serde_json::Value = serde_json::from_slice(V3_FIXTURE)?;
     document["active"] = json!(3);
-    let layout = layout::load(&serde_json::to_vec(&document)?)?;
+    let (layout, dropped) = layout::load(&serde_json::to_vec(&document)?)?.into_parts();
+    assert!(dropped.iter().any(|pane| pane.pane_id.as_str() == "pane-7"));
     assert!(layout.tab(TabId(3)).is_none(), "the browser tab is gone");
     assert_eq!(serde_json::to_value(&layout)?["shown"], json!({}));
     layout.validate()?;

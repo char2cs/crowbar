@@ -1,6 +1,8 @@
 use crate::error::{Error, Result};
 use crate::layout::Layout;
 use crate::layout::tab::Tab;
+use crate::layout::tab::pane_instance::PaneInstance;
+use crate::tab_id::TabId;
 
 impl Layout {
     pub(crate) fn check_standing(&self) -> Result<()> {
@@ -8,14 +10,19 @@ impl Layout {
         breaking.map_or(Ok(()), |pane| Err(Error::NotTopLevel(pane)))
     }
 
-    pub(crate) fn drop_out_of_standing(&mut self) -> Result<()> {
-        let mut emptied = Vec::new();
-        for tab in &mut self.tabs {
-            emptied.extend(tab.drop_out_of_standing()?);
-        }
+    pub(crate) fn drop_out_of_standing(&mut self) -> Result<Vec<PaneInstance>> {
+        let per_tab = self.tabs.iter_mut().map(Tab::drop_out_of_standing);
+        let gone = per_tab.collect::<Result<Vec<_>>>()?;
+        let emptied: Vec<TabId> = self
+            .tabs
+            .iter()
+            .zip(&gone)
+            .filter(|(tab, from_tab)| !from_tab.is_empty() && tab.is_empty())
+            .map(|(tab, _)| tab.id())
+            .collect();
         self.tabs.retain(|tab| !emptied.contains(&tab.id()));
         self.shown.retain(|_, shown| !emptied.contains(shown));
-        Ok(())
+        Ok(gone.into_iter().flatten().collect())
     }
 }
 
@@ -40,7 +47,11 @@ mod tests {
             layout.check_standing(),
             Err(Error::NotTopLevel(id("stray")))
         );
-        layout.drop_out_of_standing().unwrap();
+        let dropped = layout.drop_out_of_standing().unwrap();
+        assert_eq!(
+            dropped,
+            [crate::test_support::tab_fixtures::editor("stray")]
+        );
         assert_eq!(layout, sample(), "back to what stands");
     }
 }

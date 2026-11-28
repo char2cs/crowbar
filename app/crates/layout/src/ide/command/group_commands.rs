@@ -796,8 +796,8 @@ mod tests {
         let layout = fixture();
         let bytes = crate::layout::stored::model::store(&layout).unwrap();
         assert_eq!(
-            crate::layout::stored::model::load(&bytes).unwrap(),
-            layout,
+            crate::layout::stored::model::load(&bytes).unwrap().layout(),
+            &layout,
             "round trip"
         );
     }

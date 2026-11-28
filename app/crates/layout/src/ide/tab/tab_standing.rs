@@ -3,7 +3,7 @@ use protocol::PaneId;
 use crate::error::Result;
 use crate::ide::pane_standing::PaneStanding;
 use crate::layout::tab::Tab;
-use crate::tab_id::TabId;
+use crate::layout::tab::pane_instance::PaneInstance;
 
 impl Tab {
     pub(crate) fn is_top_level(
@@ -46,12 +46,9 @@ impl Tab {
         standing == PaneStanding::Settings && group.top() == Some(pane)
     }
 
-    pub(crate) fn drop_out_of_standing(&mut self) -> Result<Option<TabId>> {
+    pub(crate) fn drop_out_of_standing(&mut self) -> Result<Vec<PaneInstance>> {
         let breaking = self.out_of_standing();
-        for pane in &breaking {
-            self.take_pane(pane)?;
-        }
-        Ok((!breaking.is_empty() && self.is_empty()).then(|| self.id()))
+        breaking.iter().map(|pane| self.take_pane(pane)).collect()
     }
 }
 

@@ -5,12 +5,16 @@ use crate::panes::terminals::terminal_ids::TerminalIds;
 use crate::panes::tracking::dirty_panes::DirtyPanes;
 use crate::panes::tracking::titles::Titles;
 use crate::shell::shell_state::persistence::save_report::SaveReport;
-use layout::{Layout, Tab};
+use layout::{Layout, PaneInstance, Tab};
 use panehost::PaneHost;
 
 impl ShellState {
     pub(crate) fn take_notice(&mut self) -> Option<String> {
         self.notice.take()
+    }
+
+    pub(crate) fn dropped(&self) -> &[PaneInstance] {
+        &self.dropped
     }
 
     pub(crate) fn save_reports(&self) -> async_channel::Receiver<SaveReport> {

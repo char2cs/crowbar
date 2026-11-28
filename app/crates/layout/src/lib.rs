@@ -21,6 +21,7 @@ pub use ide::presentation::{COVER_BELOW, IDE_INSET, Presentation, TOP_ROW_HEIGHT
 pub use layout::command::Command;
 pub use layout::layout_history::{LayoutHistory, MAX_PARKED_PANES, MAX_UNDO_STEPS};
 pub use layout::stored::model::{load, store};
+pub use layout::stored::restored::Restored;
 pub use layout::stored::schema::SCHEMA_VERSION;
 pub use layout::tab::pane_instance::PaneInstance;
 pub use layout::tab::{MAX_PANES_PER_TAB, Tab};

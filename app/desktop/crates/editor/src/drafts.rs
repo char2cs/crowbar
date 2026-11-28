@@ -65,10 +65,17 @@ impl Drafts {
         held: &std::collections::BTreeSet<String>,
     ) -> std::io::Result<()> {
         let before = self.kept.len();
-        self.kept.retain(|uri, _| held.contains(uri));
+        self.kept
+            .retain(|uri, draft| draft.detached || held.contains(uri));
         if self.kept.len() == before {
             return Ok(());
         }
+        self.write()
+    }
+
+    pub fn detach_all(&mut self) -> std::io::Result<()> {
+        let held = self.kept.values_mut();
+        held.for_each(|draft| draft.detached = true);
         self.write()
     }
 
@@ -99,6 +106,7 @@ fn read_all(file: &dyn DraftFile) -> std::io::Result<Vec<Draft>> {
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
+    use std::collections::BTreeSet;
     use std::rc::Rc;
 
     use super::*;
@@ -128,6 +136,7 @@ mod tests {
             uri: uri.to_owned(),
             text: text.to_owned(),
             saved_text: "saved".to_owned(),
+            detached: false,
         }
     }
 
@@ -148,6 +157,33 @@ mod tests {
         let (swept, _) = Drafts::open(Box::new(file));
         assert_eq!(swept.get("a"), Some(&draft("a", "two")), "its tab holds it");
         assert_eq!(swept.get("c"), None, "no tab holds it");
+    }
+
+    type Anew = (&'static str, fn(&mut Drafts));
+
+    const ANEW_CASES: [Anew; 2] = [
+        ("kept anew", |drafts| {
+            drafts.keep(draft("a", "typed")).unwrap();
+        }),
+        ("discarded", |drafts| {
+            drafts.discard("a").unwrap();
+        }),
+    ];
+
+    #[test]
+    fn a_detached_draft_outlives_every_sweep_until_it_is_kept_anew_or_discarded() {
+        for (name, anew) in ANEW_CASES {
+            let file = MemoryFile::default();
+            let (mut drafts, _) = Drafts::open(Box::new(file.clone()));
+            drafts.keep(draft("a", "one")).unwrap();
+            drafts.detach_all().unwrap();
+            let (mut restarted, _) = Drafts::open(Box::new(file));
+            restarted.keep_only(&BTreeSet::new()).unwrap();
+            assert!(restarted.get("a").is_some(), "{name}: spared");
+            anew(&mut restarted);
+            restarted.keep_only(&BTreeSet::new()).unwrap();
+            assert_eq!(restarted.get("a"), None, "{name}");
+        }
     }
 
     #[test]
