@@ -30,7 +30,7 @@ use crate::sidebar::{RowAction, RowHandler, Sidebar};
 
 #[derive(IntoElement)]
 pub(crate) struct TreeRow {
-    pub(crate) row: Row,
+    pub(crate) row: Rc<Row>,
     pub(crate) expansion: Expansion,
     pub(crate) unfolded: f32,
     pub(crate) input: Option<RowInput>,
@@ -57,7 +57,7 @@ impl TreeRow {
         let live = self.input.is_none() && self.drag.ghost.is_none();
         let shell = tracked(shell, &self.row.id, &self.bounds);
         let payload = drag_payload::of(&self.row);
-        let ghost = ghost_of(self.row.clone(), self.expansion, self.width);
+        let ghost = ghost_of(Rc::clone(&self.row), self.expansion, self.width);
         let handler = Rc::clone(&self.handler);
         let shell = shell.when(live, move |d| draggable(d, payload, ghost, &handler));
         let shell = with_menu(shell, &self.row.id, &self.handler);
@@ -130,7 +130,7 @@ fn buttons_shown(input: Option<Trailing>) -> bool {
 }
 
 fn ghost_of(
-    row: Row,
+    row: Rc<Row>,
     expansion: Expansion,
     width: f32,
 ) -> GhostBuild {
@@ -138,12 +138,12 @@ fn ghost_of(
 }
 
 fn ghost_row(
-    row: &Row,
+    row: &Rc<Row>,
     expansion: Expansion,
     width: f32,
 ) -> TreeRow {
     TreeRow {
-        row: row.clone(),
+        row: Rc::clone(row),
         expansion,
         unfolded: resting_share(expansion),
         input: None,
@@ -212,9 +212,16 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_ghost_holds_the_row_it_was_lifted_from_rather_than_a_copy() {
+        let row = Rc::new(chat("Refactor"));
+        let _ghost = ghost_of(Rc::clone(&row), Expansion::Expanded, 180.0);
+        assert_eq!(Rc::strong_count(&row), 2);
+    }
+
     #[gpui::test]
     fn the_ghost_is_the_bare_row_without_the_list_margins(cx: &mut TestAppContext) {
-        let ghost = ghost_of(chat("Refactor"), Expansion::Expanded, 180.0);
+        let ghost = ghost_of(Rc::new(chat("Refactor")), Expansion::Expanded, 180.0);
         let bounds = measure(cx, move |_, cx| ghost(cx));
         assert_eq!(f32::from(bounds.size.height), 36.0);
     }
@@ -223,7 +230,7 @@ mod tests {
     fn the_ghost_under_the_pointer_takes_no_part_in_the_drag(cx: &mut TestAppContext) {
         let (handler, seen) = recording_handler();
         let cx = mount(cx, move |_, _| TreeRow {
-            row: chat("Refactor"),
+            row: Rc::new(chat("Refactor")),
             expansion: Expansion::Expanded,
             unfolded: 1.0,
             input: None,
@@ -246,7 +253,7 @@ mod tests {
     fn a_row_is_the_spec_height_plus_its_vertical_margin(cx: &mut TestAppContext) {
         let (handler, _) = recording_handler();
         let bounds = measure(cx, move |_, _| TreeRow {
-            row: chat("Refactor"),
+            row: Rc::new(chat("Refactor")),
             expansion: Expansion::Expanded,
             unfolded: 1.0,
             input: None,
@@ -263,9 +270,10 @@ mod tests {
         cx: &mut TestAppContext,
         row: Row,
     ) -> &mut gpui::VisualTestContext {
+        let row = Rc::new(row);
         let (handler, _) = recording_handler();
         mount(cx, move |_, _| TreeRow {
-            row: row.clone(),
+            row: Rc::clone(&row),
             expansion: Expansion::Expanded,
             unfolded: 1.0,
             input: None,
