@@ -1,13 +1,23 @@
+.agent-chat .slash,
+.agent-chat .stash-picker,
+.plus-menu,
+.chat-menu,
+.attach-dlg.attach-dlg {
+  border: 0;
+  border-radius: 14px;
+  box-shadow:
+    0 18px 50px -16px #00000073,
+    0 0 0 1px var(--border);
+}
+.chat-menu {
+  background: var(--popover);
+}
+
 .agent-chat .slash {
   margin-bottom: 8px;
   max-height: min(360px, calc(100dvh - 300px));
   overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: 14px;
   background: var(--popover);
-  box-shadow:
-    0 1px 2px oklch(0 0 0 / 0.06),
-    0 16px 36px -14px oklch(0 0 0 / 0.32);
 }
 .agent-chat .slash .gh {
   display: flex;
@@ -109,7 +119,7 @@
   gap: 14px;
   padding: 7px 14px;
   border-top: 1px solid var(--border);
-  background: color-mix(in oklch, var(--foreground) 3%, var(--background));
+  background: var(--background);
   font-size: 11.5px;
   color: var(--muted-foreground);
 }
@@ -169,10 +179,7 @@
   overflow-y: auto;
   margin: 0 0 8px auto;
   padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
   background: var(--popover);
-  box-shadow: 0 16px 40px -12px oklch(0 0 0 / 0.5);
 }
 .agent-chat .stash-picker-title {
   padding: 4px 8px 6px;
@@ -227,12 +234,7 @@
   width: 216px;
   min-width: 0;
   padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
   background: var(--popover);
-  box-shadow:
-    0 1px 2px oklch(0 0 0 / 0.06),
-    0 16px 36px -14px oklch(0 0 0 / 0.32);
 }
 .plus-item {
   display: flex;
@@ -304,12 +306,7 @@
   width: 468px;
   max-width: 468px;
   padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
   background: var(--popover);
-  box-shadow:
-    0 24px 60px -20px oklch(0 0 0 / 0.45),
-    0 1px 2px oklch(0 0 0 / 0.08);
 }
 .attach-title {
   margin: 0;
@@ -351,7 +348,7 @@
   padding: 26px 16px;
   border: 1.5px dashed color-mix(in oklch, var(--foreground) 26%, transparent);
   border-radius: 12px;
-  background: color-mix(in oklch, var(--foreground) 3%, var(--background));
+  background: var(--background);
   text-align: center;
 }
 .attach-drop[data-drop-target] {

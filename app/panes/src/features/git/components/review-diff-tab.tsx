@@ -133,6 +133,7 @@ export function ReviewDiffTab({
       <Button
         variant="ghost"
         size="icon-sm"
+        className="rounded-md"
         onClick={() => setSearchOpen((v) => !v)}
         aria-label="Find in diff"
         aria-pressed={searchOpen}

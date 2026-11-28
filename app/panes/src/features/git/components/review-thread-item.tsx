@@ -124,7 +124,7 @@ export function ReviewThreadItem({
     <Button
       size="sm"
       variant="ghost"
-      className="shrink-0"
+      className="shrink-0 rounded-full before:rounded-full"
       onClick={handleReopen}
       disabled={isSubmitting}
     >
@@ -134,7 +134,7 @@ export function ReviewThreadItem({
   ) : (
     <Button
       size="sm"
-      className="shrink-0"
+      className="shrink-0 rounded-full before:rounded-full"
       variant={header ? 'outline' : 'default'}
       onClick={handleResolve}
       disabled={isSubmitting}
@@ -151,7 +151,7 @@ export function ReviewThreadItem({
   return (
     <div
       className={cn(
-        'ui-font whitespace-normal my-1 rounded-lg border border-border',
+        'ui-font whitespace-normal my-1 rounded-xl border border-border',
         header ? 'w-full overflow-hidden bg-card' : 'max-w-xl bg-muted/20',
         thread.isResolved && 'opacity-60',
         isOutdated && outdatedExpanded && 'border-border/40',

@@ -38,7 +38,7 @@ export function ReviewGeneralComposer({ postThread, error }: ReviewGeneralCompos
       aria-label="Leave a comment"
       className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-4"
     >
-      <label htmlFor={inputId} className="ui-text-base font-semibold">
+      <label htmlFor={inputId} className="ui-text-base font-heading">
         Leave a comment
       </label>
       <Textarea
@@ -56,7 +56,12 @@ export function ReviewGeneralComposer({ postThread, error }: ReviewGeneralCompos
       />
       <div className="flex items-center justify-end gap-2">
         {error && <span className="ui-text-xs mr-auto text-destructive">{error}</span>}
-        <Button size="sm" disabled={!trimmed || posting} onClick={() => void submit()}>
+        <Button
+          size="sm"
+          className="rounded-full before:rounded-full"
+          disabled={!trimmed || posting}
+          onClick={() => void submit()}
+        >
           Comment
         </Button>
       </div>

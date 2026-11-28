@@ -77,6 +77,7 @@ export function AgentContextGauge({
           anchorRef={anchorRef}
           anchorSide="top"
           anchorAlign="end"
+          className="chat-menu"
           items={[{ id: 'compact', label: 'Compact conversation', onClick: onCompact }]}
         />
       )}

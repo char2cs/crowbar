@@ -37,7 +37,7 @@ function ThreadHeader({
         type="button"
         aria-expanded={open}
         aria-label={open ? 'Collapse thread' : 'Expand thread'}
-        className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+        className="flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
         onClick={onToggle}
       >
         <Chevron className="size-3.5" aria-hidden />
@@ -90,7 +90,7 @@ function ThreadCard({
   )
   if (!open) {
     return (
-      <div className="my-1 overflow-hidden rounded-lg border border-border bg-card opacity-60">
+      <div className="my-1 overflow-hidden rounded-xl border border-border bg-card opacity-60">
         {header}
       </div>
     )
@@ -133,7 +133,7 @@ export function ReviewConversationView({ wsId, onJumpToLine }: ReviewConversatio
             <span className="flex size-6 items-center justify-center rounded-full bg-foreground text-background">
               <TextAlignLeft className="size-3.5" aria-hidden />
             </span>
-            <span className="ui-text-sm font-semibold">Description</span>
+            <span className="ui-text-sm font-heading">Description</span>
           </header>
           <div className="p-4">
             <LinkWorkspaceContext value={wsId}>

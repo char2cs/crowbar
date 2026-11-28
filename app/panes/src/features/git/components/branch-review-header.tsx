@@ -25,7 +25,7 @@ function BranchPill({ name, keep }: { name: string; keep?: boolean }) {
 export function BranchReviewHeader({ title, branch, baseBranch, stats }: BranchReviewHeaderProps) {
   return (
     <div className="flex shrink-0 flex-col gap-2 pt-6 pb-4">
-      <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight" title={title}>
+      <h1 className="min-w-0 truncate font-heading text-2xl" title={title}>
         {title}
       </h1>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">

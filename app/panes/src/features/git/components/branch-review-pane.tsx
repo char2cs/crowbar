@@ -110,14 +110,23 @@ export function BranchReviewPane({
           className="gap-0 pb-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <SegmentedControl render={<TabsPrimitive.List activateOnFocus />}>
-              <SegmentedControlItem render={<TabsPrimitive.Tab value="conversation" />}>
+            <SegmentedControl
+              render={<TabsPrimitive.List activateOnFocus />}
+              className="rounded-full [&_[data-slot=segmented-control-indicator]]:rounded-full"
+            >
+              <SegmentedControlItem
+                className="rounded-full"
+                render={<TabsPrimitive.Tab value="conversation" />}
+              >
                 Conversation
                 <Badge variant="secondary" size="sm" className="@max-[420px]:hidden">
                   {threadCount}
                 </Badge>
               </SegmentedControlItem>
-              <SegmentedControlItem render={<TabsPrimitive.Tab value="files" />}>
+              <SegmentedControlItem
+                className="rounded-full"
+                render={<TabsPrimitive.Tab value="files" />}
+              >
                 Files changed
                 {filesLoaded && (
                   <Badge variant="secondary" size="sm" className="@max-[420px]:hidden">

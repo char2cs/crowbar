@@ -412,6 +412,7 @@ export function AgentSelectionPicker({
           anchorRef={anchorRef}
           anchorSide="top"
           anchorAlign="start"
+          className="chat-menu"
           style={{ width: MENU_WIDTH_PX }}
         >
           <div className="flex max-h-100 flex-col">

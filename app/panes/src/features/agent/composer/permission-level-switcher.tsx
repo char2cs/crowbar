@@ -113,6 +113,7 @@ export function PermissionLevelChip({ target }: { target: PermissionTarget }) {
         anchorRef={anchorRef}
         anchorSide="top"
         anchorAlign="start"
+        className="chat-menu"
         style={{ width: 332 }}
       >
         <div role="menu" aria-label="Permission level" className="p-1">
