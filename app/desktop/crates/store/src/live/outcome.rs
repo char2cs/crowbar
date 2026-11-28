@@ -7,6 +7,7 @@ use sidebar::{RowId, WorkAtRisk};
 pub enum Outcome {
     OpenChat(String),
     OpenDraft(crate::live::DraftThread),
+    ComposeChat(crate::live::DraftThread),
     PickDescriptor,
     PairHost,
     AddDevice,

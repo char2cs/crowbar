@@ -52,6 +52,7 @@ pub enum Command {
     NewThread(ProjectId),
     NewChat(ProjectId),
     NewTerminalThread(ProjectId),
+    ComposeThread(ProjectId),
     Thread(RowId),
     Fork {
         parent: RowId,

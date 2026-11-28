@@ -28,6 +28,18 @@ pub(crate) fn panes_showing(
         .collect()
 }
 
+pub(crate) fn composers_showing(
+    layout: &Layout,
+    chats: &[String],
+) -> Vec<PaneId> {
+    let composing = layout.composers().map(|(_, held)| held.clone());
+    composing
+        .filter_map(chat_of)
+        .filter(|(_, chat)| chats.contains(chat))
+        .map(|(pane, _)| pane)
+        .collect()
+}
+
 fn chat_panes(layout: &Layout) -> Vec<(PaneId, String)> {
     tab_panes(layout)
         .into_iter()

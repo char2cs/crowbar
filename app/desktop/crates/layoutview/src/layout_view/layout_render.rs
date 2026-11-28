@@ -1,14 +1,16 @@
 use std::time::Instant;
 
 use gpui::{
-    AnyElement, App, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
+    AnyElement, App, Context, Div, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
     ParentElement, Render, Styled, Window, canvas, div, px,
 };
 use layout::{Axis, DragSubject, Sash as ModelSash};
 use protocol::PaneId;
-use ui::{DraggedRow, Motion, Portal, Sash, SashDrag, Surface, Theme};
+use ui::{Button, DraggedRow, Motion, Portal, Sash, SashDrag, Surface, Theme};
 
+use crate::empty_stage::EmptyStage;
 use crate::geometry::pane_frame::PaneFrame;
+use crate::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
 use crate::layout_view::drag::drop_preview::drop_preview;
 use crate::layout_view::hover_source::HoverSource;
@@ -57,17 +59,34 @@ impl Render for LayoutView {
 }
 
 impl LayoutView {
+    /// What to offer while there is no tab.
+    pub fn set_empty_stage(
+        &mut self,
+        empty: EmptyStage,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.empty = empty;
+        cx.notify();
+    }
+
     fn empty_stage(
         &self,
-        cx: &App,
+        cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
         if self.tab.is_some() {
             return None;
         }
         let local = self.local();
         let frame = PaneFrame::new(local, local, self.chrome);
+        let offered = self.empty == EmptyStage::NewThread;
+        let button = offered.then(|| new_thread_button(cx));
         let palette = &Theme::of(cx).palette(Surface::Window);
-        let stage = pane_box(&frame, local, palette).debug_selector(|| "empty-stage".into());
+        let stage = pane_box(&frame, local, palette)
+            .flex()
+            .items_center()
+            .justify_center()
+            .children(button)
+            .debug_selector(|| "empty-stage".into());
         Some(stage.into_any_element())
     }
 
@@ -149,6 +168,14 @@ impl LayoutView {
     }
 }
 
+fn new_thread_button(cx: &mut Context<'_, LayoutView>) -> Div {
+    let pressed = cx.listener(|_, _, _, cx| cx.emit(LayoutEvent::NewThread));
+    let button = Button::new("empty-new-thread", "New thread").on_click(pressed);
+    div()
+        .debug_selector(|| "empty-new-thread".into())
+        .child(button)
+}
+
 fn ui_axis(axis: Axis) -> ui::Axis {
     match axis {
         Axis::Horizontal => ui::Axis::Horizontal,
@@ -158,22 +185,30 @@ fn ui_axis(axis: Axis) -> ui::Axis {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{Modifiers, TestAppContext};
     use layout::Axis;
 
     use super::*;
     use crate::test_support::{layout_of, open};
 
     #[gpui::test]
-    fn an_empty_stage_draws_a_pane_and_no_logo(cx: &mut TestAppContext) {
+    fn an_empty_stage_draws_a_pane_and_a_button_only_when_offered(cx: &mut TestAppContext) {
         let empty = open(cx, &layout::Layout::default());
-        let (view, cx) = (empty.view, empty.cx);
+        let (view, opened, cx) = (empty.view, empty.opened, empty.cx);
         cx.run_until_parked();
         let pane = cx
             .debug_bounds("empty-stage")
             .expect("a pane to compose in");
         let bounds = view.read_with(cx, |view, _| view.bounds);
         assert!(pane.size.width > bounds.size.width / 2.0, "{pane:?}");
+        assert_eq!(cx.debug_bounds("empty-new-thread"), None, "bare");
+        view.update(cx, |view, cx| {
+            view.set_empty_stage(EmptyStage::NewThread, cx);
+        });
+        cx.run_until_parked();
+        let button = cx.debug_bounds("empty-new-thread").expect("a button");
+        cx.simulate_click(button.center(), Modifiers::none());
+        assert_eq!(*opened.borrow(), [LayoutEvent::NewThread]);
         let populated = open(cx, &layout_of("a", &[]));
         let cx = populated.cx;
         cx.run_until_parked();

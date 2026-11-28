@@ -26,7 +26,10 @@ impl ShellView {
         let Some(project) = self.data.view().active_project() else {
             return emit(&NewChatEvent::NeedsProject);
         };
-        self.new_thread(&project, cx);
+        if self.data.drafts_new_threads() {
+            return self.new_thread(&project, cx);
+        }
+        self.new_terminal_thread(&project, cx);
     }
 
     pub(super) fn new_terminal_chat(&self) {

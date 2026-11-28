@@ -1,4 +1,5 @@
 use gpui::{Context, Entity, MouseDownEvent, Subscription, Window};
+use keymap::ShellCommand;
 use layout::Command;
 use layoutview::{LayoutEvent, LayoutView};
 use sidebarview::Sidebar;
@@ -152,6 +153,9 @@ impl ShellView {
                 return self.ask_rename((pane, current), window, cx);
             },
             LayoutEvent::Hovered => return self.sync(cx),
+            LayoutEvent::NewThread => {
+                return self.run_shell_command(ShellCommand::NewTab, window, cx);
+            },
             _ => return,
         }
         self.refresh(cx);
@@ -194,12 +198,15 @@ impl ShellView {
         chats: &[String],
         cx: &mut Context<'_, Self>,
     ) {
-        let panes = open_chats::panes_showing(self.state.layout(), chats);
-        if panes.is_empty() {
-            return;
+        let layout = self.state.layout();
+        let panes = open_chats::panes_showing(layout, chats).into_iter();
+        let composers = open_chats::composers_showing(layout, chats).into_iter();
+        let closing = panes.map(|pane| Command::ClosePane { pane });
+        let discarding = composers.map(|pane| Command::Discard { pane });
+        let commands: Vec<Command> = closing.chain(discarding).collect();
+        if !commands.is_empty() {
+            self.apply_guarded(commands, cx);
         }
-        let closing = panes.into_iter().map(|pane| Command::ClosePane { pane });
-        self.apply_guarded(closing.collect(), cx);
     }
 }
 

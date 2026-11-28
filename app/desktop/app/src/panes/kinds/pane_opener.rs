@@ -2,7 +2,9 @@ use layout::{Command, Layout, PaneInstance, Placement, SpaceId, Tab, TabId};
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
 use crate::error::Result;
+use crate::panes::kinds::core_panes::{THREAD_ID, chat_params};
 use crate::panes::kinds::serials::Serials;
+use crate::panes::tracking::open_chats::composers_showing;
 
 pub(crate) fn open_view_commands(
     layout: &Layout,
@@ -14,6 +16,10 @@ pub(crate) fn open_view_commands(
     if let Some(existing) = layout.find_pane(&type_id, &params) {
         return Ok(focus_commands(layout, &existing.pane_id));
     }
+    let composed = promote_composer(layout, (&type_id, &params), serials)?;
+    if !composed.is_empty() {
+        return Ok(composed);
+    }
     let instance = PaneInstance {
         pane_id: PaneId::new(serials.next_pane())?,
         type_id,
@@ -21,6 +27,27 @@ pub(crate) fn open_view_commands(
         state: PaneState::default(),
     };
     Ok(open_in_new_tab((serials.next_tab(), space), instance))
+}
+
+pub(crate) fn promote_composer(
+    layout: &Layout,
+    (type_id, params): (&PaneTypeId, &Params),
+    serials: &Serials,
+) -> Result<Vec<Command>> {
+    let chat = params.get(THREAD_ID).filter(|_| type_id.is_chat());
+    let Some(chat) = chat else {
+        return Ok(Vec::new());
+    };
+    let holding = composers_showing(layout, &[chat.to_owned()]);
+    let Some(pane) = holding.into_iter().next() else {
+        return Ok(Vec::new());
+    };
+    let open = Command::OpenComposed {
+        pane: pane.clone(),
+        tab: serials.next_tab(),
+    };
+    let params = chat_params(chat)?;
+    Ok(vec![open, Command::SetPaneParams { pane, params }])
 }
 
 pub(crate) fn open_at(

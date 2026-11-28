@@ -96,6 +96,7 @@ impl ShellView {
             send(&self.requests, ShellRequest::ResumeClosing);
         }
         if titles_changed {
+            self.open_started_composers();
             self.refresh(cx);
         }
         self.state.publish_tabs();

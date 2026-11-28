@@ -17,7 +17,7 @@ impl ShellView {
         let Some(pane) = self.state.compose(draft, Some(ComposerSurface::Modal)) else {
             return;
         };
-        let modal = cx.new(|_| NewThreadModal::new(pane));
+        let modal = cx.new(|_| NewThreadModal::new(pane, &draft.id));
         let heard = cx.subscribe(&modal, |this, _, event: &NewThreadEvent, cx| match event {
             NewThreadEvent::Dismiss => this.dismiss_new_thread(cx),
         });
@@ -131,43 +131,11 @@ mod tests {
     use crate::panes::kinds::core_panes::chat_params;
     use crate::shell::dialogs::new_thread_modal::card_bounds;
     use crate::shell::shell_view::test_support::{
-        OTHER, composer, empty_space, listed, register, shown_and_focused, switch_to, tabs_of,
-        view_of, visibility_of,
+        OTHER, composer, empty_space, in_modal, listed, register, run, shown_and_focused,
+        switch_to, tabs_of, tell_shell, view_of, visibility_of,
     };
     use crate::shell::shell_view::tests::{Opened, PLACED, SPACE};
     use crate::test_support::open_chat_beside;
-
-    fn run(
-        opened: &mut Opened,
-        command: ShellCommand,
-    ) {
-        let shell = opened.shell.clone();
-        shell.update_in(&mut opened.window, |shell, window, cx| {
-            shell.run_shell_command(command, window, cx);
-        });
-        opened.window.run_until_parked();
-    }
-
-    fn tell_shell(
-        opened: &mut Opened,
-        (pane, frame): (&PaneId, PaneFrame),
-    ) {
-        let message = panehost::IpcMessage {
-            pane: pane.clone(),
-            text: protocol::encode(&frame).unwrap(),
-        };
-        let shell = opened.shell.clone();
-        shell.update_in(&mut opened.window, |shell, window, cx| {
-            shell.on_ipc(message, window, cx);
-        });
-        opened.window.run_until_parked();
-    }
-
-    fn in_modal(opened: &Opened) -> Option<PaneId> {
-        opened.shell.read_with(&opened.window, |shell, cx| {
-            shell.new_thread_pane(cx).cloned()
-        })
-    }
 
     fn visibility(
         opened: &mut Opened,
@@ -228,7 +196,7 @@ mod tests {
         let chat = opened.pane.clone();
         assert_eq!(visibility(&mut opened, &chat), Some(Visibility::Covered));
         let window = opened.window.update(|window, _| window.viewport_size());
-        let card = crate::shell::window::pixels::to_bounds(card_bounds(window));
+        let card = crate::shell::window::pixels::to_bounds(card_bounds(window, "draft-1"));
         assert_eq!(placed_at(&mut opened, &composing), Some(card));
         let before = counts(&opened);
         run(&mut opened, ShellCommand::NewTerminal);

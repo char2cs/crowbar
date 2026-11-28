@@ -9,7 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [features]
-# Store::lose_projects_snapshot and Store::list_projects, for the shell's tests.
+# Store::lose_projects_snapshot, Store::list_projects and Store::list_chat, for the shell's tests.
 fake = []
 
 [dependencies]

@@ -259,9 +259,11 @@ impl ShellView {
         self.follow_focus(cx);
         self.push_tabs(cx);
         let (chrome, sidebar_state) = self.chrome(cx);
+        let empty = self.empty_stage();
         self.tabs
             .update(cx, |bar, cx| bar.set_sidebar(sidebar_state, cx));
         self.layout.update(cx, |view, cx| {
+            view.set_empty_stage(empty, cx);
             view.set_chrome(chrome, cx);
             view.set_tab(tab, cx);
         });

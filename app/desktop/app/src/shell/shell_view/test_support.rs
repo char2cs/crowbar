@@ -63,6 +63,38 @@ pub(super) fn keys_of(command: ShellCommand) -> String {
         .join("-")
 }
 
+pub(super) fn run(
+    opened: &mut Opened,
+    command: ShellCommand,
+) {
+    let shell = opened.shell.clone();
+    shell.update_in(&mut opened.window, |shell, window, cx| {
+        shell.run_shell_command(command, window, cx);
+    });
+    opened.window.run_until_parked();
+}
+
+pub(super) fn tell_shell(
+    opened: &mut Opened,
+    (pane, frame): (&PaneId, protocol::PaneFrame),
+) {
+    let message = panehost::IpcMessage {
+        pane: pane.clone(),
+        text: protocol::encode(&frame).unwrap(),
+    };
+    let shell = opened.shell.clone();
+    shell.update_in(&mut opened.window, |shell, window, cx| {
+        shell.on_ipc(message, window, cx);
+    });
+    opened.window.run_until_parked();
+}
+
+pub(super) fn in_modal(opened: &Opened) -> Option<PaneId> {
+    opened.shell.read_with(&opened.window, |shell, cx| {
+        shell.new_thread_pane(cx).cloned()
+    })
+}
+
 pub(super) fn listed(cx: &mut TestAppContext) -> Opened {
     let mut opened = open_started_shell(cx);
     let shell = opened.shell.clone();

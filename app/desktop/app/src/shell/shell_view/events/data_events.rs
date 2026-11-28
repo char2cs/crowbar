@@ -67,6 +67,9 @@ impl ShellView {
             self.apply_guarded(closing, cx);
         }
         self.state.adopt_unowned();
+        if self.open_started_composers() {
+            self.refresh(cx);
+        }
         self.show_active_space(cx);
         if let Some(dialog) = &self.branch_import {
             dialog.update(cx, |_, cx| cx.notify());
@@ -93,7 +96,7 @@ impl ShellView {
     ) {
         match outcome {
             DataOutcome::OpenChat(chat) => self.open_chat(chat_params(&chat), cx),
-            DataOutcome::OpenDraft(draft) => self.open_new_thread(&draft, cx),
+            DataOutcome::OpenDraft(d) | DataOutcome::ComposeChat(d) => self.open_new_thread(&d, cx),
             DataOutcome::PickDescriptor => self.pick_descriptor(window, cx),
             DataOutcome::PairHost => self.show_pairing(window, cx),
             DataOutcome::AddDevice => self.show_device_offer(cx),

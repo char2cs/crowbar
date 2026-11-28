@@ -1,11 +1,13 @@
 use serde_json::Value;
-use sidebar::Command;
+use sidebar::{Command, ProjectId};
 
+use crate::live::DraftThread;
 use crate::live::Files;
 use crate::live::PlanError;
 use crate::live::State;
 use crate::live::Surface;
 use crate::plan::Plan;
+use crate::plan::after::After;
 use crate::plan::removal::Removal;
 use crate::plan::{
     agent as plan_agent, create as plan_create,
@@ -24,6 +26,7 @@ pub(crate) fn plan(
         Command::NewThread(_)
         | Command::NewChat(_)
         | Command::NewTerminalThread(_)
+        | Command::ComposeThread(_)
         | Command::Thread(_)
         | Command::Fork { .. }
         | Command::MakeBranch { .. }
@@ -62,12 +65,27 @@ fn thread(
         Command::NewTerminalThread(project) => {
             plan_create::home_thread(state, project, id, Surface::Terminal)
         },
+        Command::ComposeThread(project) => composed(state, project, id),
         Command::Thread(row) if drafts(state, command) => {
             plan_draft::or_thread(state, row.as_str(), id)
         },
         Command::Thread(row) => plan_create::thread(state, row.as_str(), id),
         other => Err(not_data(other)),
     }
+}
+
+fn composed(
+    state: &State,
+    project: &ProjectId,
+    id: &str,
+) -> Result<Plan, PlanError> {
+    let (_, draft) = plan_draft::home_draft(state, project, id)?;
+    let plan = plan_create::home_thread(state, project, id, Surface::Terminal)?;
+    let chat = DraftThread {
+        id: id.to_owned(),
+        ..draft
+    };
+    Ok(plan.then(After::ComposeChat(chat)))
 }
 
 fn creation(
@@ -79,6 +97,7 @@ fn creation(
         Command::NewThread(_)
         | Command::NewChat(_)
         | Command::NewTerminalThread(_)
+        | Command::ComposeThread(_)
         | Command::Thread(_) => thread((state, command), id),
         Command::Fork { parent, name } => plan_create::fork(state, (parent.as_str(), name), id),
         Command::MakeBranch { row, name } => plan_create::make_branch(state, (row.as_str(), name)),
@@ -150,10 +169,9 @@ fn edit(
 
 #[cfg(test)]
 mod tests {
-    use sidebar::{DropMode, HostId, ProjectId, RowId};
+    use sidebar::{DropMode, HostId, RowId};
 
     use super::*;
-    use crate::plan::after::After;
     use crate::test_support::{FakeFiles, state};
 
     fn plan_of(command: &Command) -> Result<Plan, PlanError> {

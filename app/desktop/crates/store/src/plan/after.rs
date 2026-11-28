@@ -5,6 +5,7 @@ pub(crate) enum After {
     Nothing,
     OpenChat(String),
     OpenDraft(crate::live::DraftThread),
+    ComposeChat(crate::live::DraftThread),
     SelectProject(String),
     ReloadChanges,
     NameFolder,

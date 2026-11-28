@@ -1,3 +1,4 @@
+use crate::live::ChatRecord;
 use crate::live::ProjectRecord;
 use crate::live::State;
 use crate::live::WorkspaceRecord;
@@ -12,6 +13,32 @@ impl Store {
     ) {
         self.hub.edit(|state| list(state, ids));
     }
+
+    /// Lists `chat` in the home workspace of `project`, under `title`.
+    pub fn list_chat(
+        &self,
+        (project, chat): (&str, &str),
+        title: &str,
+    ) {
+        let record = ChatRecord {
+            id: chat.to_owned(),
+            project_id: project.to_owned(),
+            workspace_id: home_of(project).id,
+            title: title.to_owned(),
+            ..ChatRecord::default()
+        };
+        self.hub.edit(|state| put_chat(state, record.clone()));
+    }
+}
+
+fn put_chat(
+    state: &mut State,
+    record: ChatRecord,
+) {
+    let Some(host) = state.hosts.first_mut() else {
+        return;
+    };
+    host.store.chats.put(&record.id.clone(), 1, record);
 }
 
 fn list(

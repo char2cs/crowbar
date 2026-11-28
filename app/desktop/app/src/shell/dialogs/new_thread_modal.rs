@@ -4,13 +4,15 @@ use gpui::{
 };
 use panehost::VisiblePane;
 use protocol::PaneId;
+use store::DraftThread;
 use ui::{Surface, Theme};
 
 use crate::shell::dialogs::new_thread_event::NewThreadEvent;
 use crate::shell::window::pixels;
 
 const WIDTH: f32 = 720.0;
-const HEIGHT: f32 = 300.0;
+const COMPOSER_HEIGHT: f32 = 300.0;
+const TERMINAL_HEIGHT: f32 = 480.0;
 const TOP: f32 = 180.0;
 const RADIUS: f32 = 14.0;
 const SCRIM: u32 = 0x0000_004d;
@@ -22,36 +24,51 @@ const RING: f32 = 1.0;
 
 pub(crate) struct NewThreadModal {
     pane: PaneId,
+    thread: String,
 }
 
 impl EventEmitter<NewThreadEvent> for NewThreadModal {}
 
 impl NewThreadModal {
-    pub(crate) fn new(pane: PaneId) -> Self {
-        Self { pane }
+    pub(crate) fn new(
+        pane: PaneId,
+        thread: &str,
+    ) -> Self {
+        let thread = thread.to_owned();
+        Self { pane, thread }
     }
 
     pub(crate) fn pane(&self) -> &PaneId {
         &self.pane
     }
+
+    pub(crate) fn visible_card(
+        &self,
+        window: Size<Pixels>,
+    ) -> VisiblePane {
+        VisiblePane {
+            pane: self.pane.clone(),
+            bounds: pixels::to_bounds(card_bounds(window, &self.thread)),
+            corners: card_corners(),
+        }
+    }
 }
 
-pub(crate) fn card_bounds(window: Size<Pixels>) -> Bounds<Pixels> {
-    let card = size(px(WIDTH), px(HEIGHT));
+pub(crate) fn card_bounds(
+    window: Size<Pixels>,
+    thread: &str,
+) -> Bounds<Pixels> {
+    let card = size(px(WIDTH), px(card_height(thread)));
     let left = ((window.width - card.width) / 2.0).max(px(0.0));
     let top = px(TOP).min(window.height - card.height).max(px(0.0));
     Bounds::new(point(left, top), card)
 }
 
-pub(crate) fn visible_card(
-    pane: PaneId,
-    window: Size<Pixels>,
-) -> VisiblePane {
-    VisiblePane {
-        pane,
-        bounds: pixels::to_bounds(card_bounds(window)),
-        corners: card_corners(),
+fn card_height(thread: &str) -> f32 {
+    if DraftThread::is_draft(thread) {
+        return COMPOSER_HEIGHT;
     }
+    TERMINAL_HEIGHT
 }
 
 fn card_corners() -> webview::Corners {
@@ -83,10 +100,9 @@ fn shadows(ring: Hsla) -> Vec<BoxShadow> {
 }
 
 fn card(
-    window: Size<Pixels>,
+    at: Bounds<Pixels>,
     cx: &gpui::App,
 ) -> Div {
-    let at = card_bounds(window);
     let palette = Theme::of(cx).palette(Surface::Window);
     div()
         .debug_selector(|| "new-thread-card".into())
@@ -108,12 +124,13 @@ impl Render for NewThreadModal {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let dismiss = cx.listener(|_, _, _, cx| cx.emit(NewThreadEvent::Dismiss));
+        let at = card_bounds(window.viewport_size(), &self.thread);
         div()
             .occlude()
             .size_full()
             .bg(rgba(SCRIM))
             .on_mouse_down(MouseButton::Left, dismiss)
-            .child(card(window.viewport_size(), cx))
+            .child(card(at, cx))
     }
 }
 
@@ -126,16 +143,21 @@ mod tests {
 
     use super::*;
 
-    type Placed = ((f32, f32), (f32, f32, f32, f32));
+    type Placed = (&'static str, (f32, f32), (f32, f32, f32, f32));
 
     const CASES: &[Placed] = &[
-        ((1280.0, 800.0), (280.0, 180.0, 720.0, 300.0)),
-        ((1000.0, 400.0), (140.0, 100.0, 720.0, 300.0)),
-        ((600.0, 200.0), (0.0, 0.0, 720.0, 300.0)),
+        ("draft-1", (1280.0, 800.0), (280.0, 180.0, 720.0, 300.0)),
+        ("draft-1", (1000.0, 400.0), (140.0, 100.0, 720.0, 300.0)),
+        ("draft-1", (600.0, 200.0), (0.0, 0.0, 720.0, 300.0)),
+        ("c9", (1280.0, 800.0), (280.0, 180.0, 720.0, 480.0)),
+        ("c9", (1000.0, 600.0), (140.0, 120.0, 720.0, 480.0)),
     ];
 
-    fn placed((width, height): (f32, f32)) -> (f32, f32, f32, f32) {
-        let card = card_bounds(size(px(width), px(height)));
+    fn placed(
+        thread: &str,
+        (width, height): (f32, f32),
+    ) -> (f32, f32, f32, f32) {
+        let card = card_bounds(size(px(width), px(height)), thread);
         let (origin, extent) = (card.origin, card.size);
         (
             origin.x.into(),
@@ -146,9 +168,9 @@ mod tests {
     }
 
     #[test]
-    fn the_card_is_720_by_300_at_180_from_the_top_and_stays_inside_a_short_window() {
-        for &(window, expected) in CASES {
-            assert_eq!(placed(window), expected, "{window:?}");
+    fn the_card_is_taller_for_a_terminal_and_stays_inside_a_short_window() {
+        for &(thread, window, expected) in CASES {
+            assert_eq!(placed(thread, window), expected, "{thread} {window:?}");
         }
     }
 
@@ -156,7 +178,7 @@ mod tests {
     fn a_press_on_the_scrim_asks_to_dismiss_and_one_on_the_card_does_not(cx: &mut TestAppContext) {
         cx.update(|cx| ui::init(cx).unwrap_or_else(|error| panic!("{error}")));
         let pane = PaneId::new("n").unwrap();
-        let (modal, cx) = cx.add_window_view(|_, _| NewThreadModal::new(pane));
+        let (modal, cx) = cx.add_window_view(|_, _| NewThreadModal::new(pane, "draft-1"));
         let heard = Rc::new(RefCell::new(Vec::new()));
         let sink = Rc::clone(&heard);
         let record = move |_, event: &NewThreadEvent, _: &mut gpui::App| {

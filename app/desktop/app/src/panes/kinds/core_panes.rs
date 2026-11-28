@@ -10,6 +10,7 @@ pub(crate) const REVIEW: &str = "core.review";
 pub(crate) const CONSOLE: &str = "core.console";
 pub(crate) const TERMINAL: &str = "core.terminal";
 pub(crate) const THREAD_ID: &str = "threadId";
+pub(crate) const AWAITING: &str = "awaiting";
 pub(crate) const BROWSER: &str = browser::BROWSER_PANE_TYPE;
 
 pub(crate) fn chat_type() -> Result<PaneTypeId> {
@@ -26,6 +27,10 @@ pub(crate) fn draft_params(draft: &store::DraftThread) -> Result<Params> {
         .with("projectId", &draft.project)?;
     let params = with_set(params, ("repoId", &draft.repo))?;
     with_set(params, ("parentId", &draft.parent))
+}
+
+pub(crate) fn awaiting_first_message(params: Params) -> Result<Params> {
+    Ok(params.with(AWAITING, "first-message")?)
 }
 
 pub(crate) fn draft_of(params: &Params) -> Option<store::DraftThread> {
