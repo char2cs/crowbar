@@ -141,7 +141,11 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let closing = self.state.showing().and_then(group_focus::close_command);
+        let view = self.layout.read(cx);
+        let closing = self
+            .state
+            .showing()
+            .and_then(|tab| group_focus::close_command(tab, |pane| view.ide_shown(pane)));
         if let Some(command) = closing {
             self.apply_guarded(vec![command], cx);
         }

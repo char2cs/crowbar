@@ -338,4 +338,22 @@ mod tests {
         run(&mut opened, ShellCommand::ToggleEditor);
         assert_eq!(ide(&opened), (false, true), "on screen, so closed");
     }
+
+    #[gpui::test]
+    fn closing_while_the_chat_covers_the_ide_leaves_its_hidden_tab(cx: &mut TestAppContext) {
+        let (mut opened, terminal) = with_terminal(cx);
+        let chat = opened.pane.clone();
+        let cover = Command::SetEditorView {
+            pane: terminal.clone(),
+            view: EditorView::Cover,
+        };
+        let back = Command::FocusPane { pane: chat };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![cover], cx);
+            shell.apply_guarded(vec![back], cx);
+        });
+        opened.window.run_until_parked();
+        run(&mut opened, ShellCommand::CloseTab);
+        assert!(layout_of(&opened).pane(&terminal).is_some());
+    }
 }

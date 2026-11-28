@@ -24,14 +24,18 @@ pub(crate) fn ide_focused(
     in_a_tab || focused_group(tab).is_some_and(PaneGroup::shows_ide_menu)
 }
 
-pub(crate) fn close_command(tab: &Tab) -> Option<Command> {
+pub(crate) fn close_command(
+    tab: &Tab,
+    on_screen: impl FnOnce(&PaneId) -> bool,
+) -> Option<Command> {
     let group = focused_group(tab)?;
-    if group.shows_ide_menu() {
+    let ide = tab.focused().is_some_and(on_screen);
+    if ide && group.shows_ide_menu() {
         let pane = group.chat()?.clone();
         let view = EditorView::Closed;
         return Some(Command::SetEditorView { pane, view });
     }
-    let editor = group.active_tab().filter(|_| group.editor_open());
+    let editor = group.active_tab().filter(|_| ide);
     let split_top = group.top().filter(|_| listed(tab).len() > 1);
     let pane = editor.or(split_top)?.clone();
     Some(Command::ClosePane { pane })
@@ -180,7 +184,7 @@ mod tests {
     fn closing_on_the_menu_closes_the_ide_and_never_the_chat() {
         let two_chats = layout_of(&[("c1", "core.chat"), ("c2", "core.chat")]);
         let layout = showing_the_menu(two_chats, "c2");
-        let closing = close_command(layout.showing("").unwrap());
+        let closing = close_command(layout.showing("").unwrap(), |_| true);
         let pane = PaneId::new("c2").unwrap();
         let view = EditorView::Closed;
         assert_eq!(closing, Some(Command::SetEditorView { pane, view }));
@@ -191,26 +195,45 @@ mod tests {
         Command::ClosePane { pane }
     }
 
+    type Closing = (Opened, bool, Option<&'static str>);
+
+    const WITH_A_SPLIT: Opened = &[
+        ("c1", "core.chat"),
+        ("c2", "core.chat"),
+        ("e1", "core.editor"),
+    ];
+
     #[test]
-    fn close_takes_the_active_editor_tab_then_a_split_chat_and_never_a_lone_chat() {
-        const CASES: &[(Opened, Option<&str>)] = &[
-            (&[("c1", "core.chat")], None),
-            (&[("c1", "core.chat"), ("c2", "core.chat")], Some("c2")),
-            (&[("s", "core.settings")], Some("s")),
-            (&[("c1", "core.chat"), ("e1", "core.editor")], Some("e1")),
+    fn close_takes_the_editor_tab_on_screen_then_a_split_chat_and_never_a_lone_chat() {
+        const CASES: &[Closing] = &[
+            (&[("c1", "core.chat")], true, None),
+            (
+                &[("c1", "core.chat"), ("c2", "core.chat")],
+                true,
+                Some("c2"),
+            ),
+            (&[("s", "core.settings")], true, Some("s")),
+            (
+                &[("c1", "core.chat"), ("e1", "core.editor")],
+                true,
+                Some("e1"),
+            ),
             (
                 &[
                     ("c1", "core.chat"),
                     ("e1", "core.editor"),
                     ("e2", "core.editor"),
                 ],
+                true,
                 Some("e2"),
             ),
+            (&[("c1", "core.chat"), ("e1", "core.editor")], false, None),
+            (WITH_A_SPLIT, false, Some("c2")),
         ];
-        for (opened, expected) in CASES {
+        for (opened, on_screen, expected) in CASES {
             let layout = layout_of(opened);
-            let closing = close_command(layout.showing("").unwrap());
-            assert_eq!(closing, expected.map(closes), "{opened:?}");
+            let closing = close_command(layout.showing("").unwrap(), |_| *on_screen);
+            assert_eq!(closing, expected.map(closes), "{opened:?} {on_screen}");
         }
     }
 
