@@ -1,11 +1,8 @@
 use crate::shell::{Row, RowId};
 
-/// What picking a hit does once its space is selected.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HitTarget {
-    /// The row opens.
     Opens,
-    /// The row only holds others: these rows unfold to show it, outermost first.
     Unfolds(Vec<RowId>),
 }
 
