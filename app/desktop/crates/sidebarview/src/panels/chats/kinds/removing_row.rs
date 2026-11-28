@@ -13,7 +13,8 @@ use ui::{Icon, IconName, IconWeight, Palette, Surface, Theme, radius, spacing};
 use crate::panels::chats::parts::RowGlyph;
 use crate::panels::chats::parts::report;
 use crate::panels::chats::parts::row_shell;
-use crate::sidebar::{ICON_LARGE, ICON_SMALL, TEXT_BODY};
+use crate::panels::chats::parts::{hovered_by, row_hover, wash_share};
+use crate::sidebar::{ICON_LARGE, ICON_SMALL, TEXT_BODY, TEXT_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
 
 const BAR_INSET: f32 = 8.0;
@@ -36,7 +37,7 @@ impl RenderOnce for RemovingRow {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let theme = Theme::of(cx);
+        let theme = *Theme::of(cx);
         let (mono, palette) = (theme.mono_family(), theme.palette(Surface::Chrome));
         let drain = self.hold.drain(self.now, RemovalTray::DRAIN);
         if drain > 0.0 {
@@ -52,8 +53,11 @@ impl RenderOnce for RemovingRow {
             "removing-{}",
             self.row.id.as_str()
         )));
-        row_shell(id, self.row.depth, &palette)
-            .hover(move |style| style.bg(palette.sidebar_element_idle()))
+        let hover = row_hover(&id, window, cx);
+        let wash = palette.sidebar_tab_hover();
+        let wash = wash.opacity(wash_share(&hover, window, cx));
+        let shell = row_shell(id, self.row.depth, &palette).bg(wash);
+        hovered_by(shell, &hover)
             .child(glyph(&self.row, &palette))
             .child(title(&self.row, mono))
             .child(seconds)
@@ -71,8 +75,9 @@ fn title(
         .min_w_0()
         .truncate()
         .text_size(TEXT_BODY)
-        .font_weight(FontWeight::MEDIUM)
-        .when(row.kind == RowKind::Branch, |d| d.font_family(mono))
+        .when(row.kind == RowKind::Branch, |d| {
+            d.font_family(mono).text_size(TEXT_SMALL)
+        })
         .when(row.titling == Titling::Provisional, Styled::italic)
         .child(row.label.clone())
 }

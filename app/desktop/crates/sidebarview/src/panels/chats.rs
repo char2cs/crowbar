@@ -1,14 +1,13 @@
-mod foot_menu;
 mod kinds;
 mod parts;
 mod reorder;
 mod row_menu;
 mod tree_rows;
 
-pub(crate) use foot_menu::foot_menu;
 pub use parts::{ChatGlyph, GlyphTone};
 pub(crate) use parts::{
     RowBounds, RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell,
+    selected_look,
 };
 pub(crate) use reorder::DragState;
 pub(crate) use reorder::{GhostBuild, RowGhost};

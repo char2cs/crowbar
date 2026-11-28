@@ -78,6 +78,7 @@ fn sub_line(
         .font_family(mono)
         .text_size(px(SUB_SIZE))
         .line_height(px(SUB_LINE))
+        .font_weight(FontWeight::NORMAL)
         .opacity(SUB_ALPHA)
         .child(text)
 }

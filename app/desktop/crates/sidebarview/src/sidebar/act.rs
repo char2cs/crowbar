@@ -7,7 +7,6 @@ use sidebar::{
 };
 use ui::ToastLifetime;
 
-use crate::panels::foot_menu;
 use crate::panels::row_menu;
 use crate::sidebar::Sidebar;
 use crate::sidebar::act::refusal::refusal_toast;
@@ -25,9 +24,6 @@ impl Sidebar {
             RowAction::Rename(row) => self.apply(Intent::StartRename(row), window, cx),
             RowAction::Menu { row, at } | RowAction::RepoMenu { row, at } => {
                 self.open_row_menu((&row, at), window, cx);
-            },
-            RowAction::FootMenu { project, at } => {
-                Self::pop_menu((foot_menu(&project), at), window, cx);
             },
             RowAction::Intent(intent) => self.apply(intent, window, cx),
             RowAction::Copied(path, note) => self.flash_copied((path, note), cx),

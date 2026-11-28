@@ -36,7 +36,7 @@ pub(crate) fn avatar_color(tint: AvatarTint) -> Hsla {
     rgb(hex).into()
 }
 
-fn type_sizes(size: Pixels) -> (f32, f32, f32) {
+fn type_sizes(size: Pixels) -> TypeSizes {
     let side = f32::from(size);
     if side <= SMALL_BOX {
         return SMALL_TYPE;
@@ -54,18 +54,35 @@ fn letter_corner(size: Pixels) -> Pixels {
     radius::SM
 }
 
+type TypeSizes = (f32, f32, f32);
+
 pub(crate) fn mark_view(
     mark: &Mark,
     size: Pixels,
     palette: &Palette,
 ) -> AnyElement {
+    typed_mark(mark, (size, type_sizes(size)), palette)
+}
+
+pub(crate) fn repo_mark_view(
+    mark: &Mark,
+    palette: &Palette,
+) -> AnyElement {
+    typed_mark(mark, (px(SPACE_TILE), SMALL_TYPE), palette)
+}
+
+fn typed_mark(
+    mark: &Mark,
+    (size, types): (Pixels, TypeSizes),
+    palette: &Palette,
+) -> AnyElement {
+    let (letter_size, emoji_size, glyph_size) = types;
     let frame = div()
         .flex()
         .flex_none()
         .items_center()
         .justify_center()
         .size(size);
-    let (letter_size, emoji_size, glyph_size) = type_sizes(size);
     match mark {
         Mark::Letter { letter, tint } => frame
             .rounded(letter_corner(size))

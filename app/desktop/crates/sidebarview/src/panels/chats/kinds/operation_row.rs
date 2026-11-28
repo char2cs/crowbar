@@ -7,7 +7,7 @@ use ui::{FlickerSpinner, Icon, IconName, IconWeight, Palette, Surface, Theme};
 
 use crate::panels::chats::parts::report;
 use crate::panels::chats::parts::row_shell;
-use crate::sidebar::{ICON_LARGE, ICON_MEDIUM, ICON_SMALL, SPACE_SM, TEXT_BODY, TEXT_SMALL};
+use crate::sidebar::{ICON_LARGE, ICON_SMALL, SPACE_SM, TEXT_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
 
 const LABEL_MAX_WIDTH: Pixels = px(96.0);
@@ -63,7 +63,7 @@ fn leading(
             .justify_center()
             .child(
                 FlickerSpinner::new(SharedString::from(format!("op-{}", row.id.as_str())))
-                    .size(ICON_MEDIUM),
+                    .size(ICON_LARGE),
             )
             .into_any_element(),
         OperationPhase::Failed { .. } => div()
@@ -86,7 +86,7 @@ fn label(
         .min_w_0()
         .truncate()
         .font_family(mono)
-        .text_size(TEXT_BODY)
+        .text_size(TEXT_SMALL)
         .text_color(palette.muted_foreground())
         .child(text)
 }

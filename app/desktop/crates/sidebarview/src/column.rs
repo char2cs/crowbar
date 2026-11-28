@@ -7,7 +7,7 @@ pub(crate) mod space_icon;
 pub(crate) mod space_list;
 
 pub(crate) use header::host_icon;
-pub(crate) use mark_view::mark_view;
+pub(crate) use mark_view::{SPACE_TILE, mark_view, repo_mark_view};
 pub(crate) use space_icon::IconEditor;
 
 use gpui::{

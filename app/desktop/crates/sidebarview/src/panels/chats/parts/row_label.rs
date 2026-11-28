@@ -7,11 +7,12 @@ use sidebar::{Row, RowKind, Titling};
 use ui::Palette;
 
 use crate::panels::chats::parts::row_label::row_input::RowInput;
-use crate::sidebar::SPACE_XS;
+use crate::sidebar::{SPACE_XS, TEXT_SMALL};
 
 const TITLE_SIZE: f32 = 13.0;
 const SUBLABEL_SIZE: f32 = 10.5;
 const SUBLABEL_LINE: f32 = 13.0;
+const SUBLABEL_ALPHA: f32 = 0.65;
 // PLATFORM: Chrome places the baseline of these faces about a pixel lower than GPUI does.
 const TITLE_NUDGE: f32 = 1.0;
 const SUBLABEL_NUDGE: f32 = -0.5;
@@ -61,6 +62,7 @@ fn error_line(
     div()
         .truncate()
         .font_family(mono)
+        .font_weight(FontWeight::NORMAL)
         .text_size(px(SUBLABEL_SIZE))
         .line_height(px(SUBLABEL_LINE))
         .text_color(palette.destructive())
@@ -82,7 +84,7 @@ fn title(
     let monospaced =
         row.kind == RowKind::RepoHeader || (row.kind == RowKind::Branch && !row.is_two_line());
     if monospaced {
-        return title.font_family(mono);
+        return title.font_family(mono).text_size(TEXT_SMALL);
     }
     title
 }
@@ -107,11 +109,12 @@ fn sublabel(
         .gap(SPACE_XS)
         .truncate()
         .font_family(mono)
+        .font_weight(FontWeight::NORMAL)
         .text_size(px(SUBLABEL_SIZE))
         .line_height(px(SUBLABEL_LINE))
         .relative()
         .top(px(SUBLABEL_NUDGE))
-        .text_color(palette.muted_foreground())
+        .opacity(SUBLABEL_ALPHA)
         .child(div().min_w_0().truncate().child(branch));
     counts
         .filter(|(count, ..)| *count > 0)

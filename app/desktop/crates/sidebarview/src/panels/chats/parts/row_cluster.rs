@@ -20,6 +20,7 @@ const BUTTON_PADDING: f32 = 6.0;
 const VERB_ICON: f32 = 12.0;
 const MENU_ICON: f32 = 14.0;
 const CLUSTER_GAP: f32 = 6.0;
+const CARET_ALPHA: f32 = 0.55;
 
 pub(crate) fn cluster(spec: &ClusterSpec<'_>) -> Div {
     let buttons = RowVerb::for_row(spec.row)
@@ -123,6 +124,7 @@ fn fold_button(spec: &ClusterSpec<'_>) -> impl IntoElement {
             Icon::new(IconName::CaretRight)
                 .weight(IconWeight::Bold)
                 .size(px(VERB_ICON))
+                .color(spec.palette.foreground().opacity(CARET_ALPHA))
                 .rotate(turn),
         )
         .on_click(report(&spec.handler, action))

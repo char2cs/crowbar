@@ -7,13 +7,11 @@ use gpui::{
     Styled, Window, div, px,
 };
 use sidebar::{Project, Row, RowKind};
-use ui::{
-    CubicBezier, Glide, Icon, IconName, Motion, Palette, Popover, Pose, Surface, Theme, shadow,
-};
+use ui::{CubicBezier, Glide, Icon, IconName, Motion, Palette, Popover, Pose, Surface, Theme};
 
 use crate::column::mark_view::{SPACE_TILE, mark_view};
 use crate::column::space_icon::space_icon_editor;
-use crate::panels::{hovered_by, ringed, row_focus, row_hover, row_shell};
+use crate::panels::{hovered_by, ringed, row_focus, row_hover, row_shell, selected_look};
 use crate::sidebar::{ICON_LARGE, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, Sidebar};
 
 const ROOM_FOR_DOTS: f32 = 34.0;
@@ -53,11 +51,7 @@ fn marked_current(
         let hover = palette.sidebar_tab_hover();
         return shell.hover(move |style| style.bg(hover));
     }
-    shell
-        .bg(palette.sidebar_selected())
-        .text_color(palette.sidebar_selected_foreground())
-        .border_color(palette.sidebar_selected_border())
-        .shadow(shadow::xs_tinted(palette.sidebar_selected_shadow()))
+    selected_look(shell, palette)
 }
 
 impl Sidebar {

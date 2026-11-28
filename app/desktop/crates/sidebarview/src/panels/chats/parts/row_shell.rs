@@ -1,5 +1,7 @@
-use gpui::{Div, ElementId, InteractiveElement, Stateful, Styled, div, px, transparent_black};
-use ui::{Palette, radius};
+use gpui::{
+    Div, ElementId, FontWeight, InteractiveElement, Stateful, Styled, div, px, transparent_black,
+};
+use ui::{Palette, radius, shadow};
 
 use crate::sidebar::{INDENT_STEP, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y};
 
@@ -25,7 +27,19 @@ pub(crate) fn row_shell(
         .rounded(radius::LG)
         .border_1()
         .border_color(transparent_black())
+        .font_weight(FontWeight::MEDIUM)
         .text_color(palette.foreground())
+}
+
+pub(crate) fn selected_look(
+    shell: Stateful<Div>,
+    palette: &Palette,
+) -> Stateful<Div> {
+    shell
+        .bg(palette.sidebar_selected())
+        .text_color(palette.sidebar_selected_foreground())
+        .border_color(palette.sidebar_selected_border())
+        .shadow(shadow::xs_tinted(palette.sidebar_selected_shadow()))
 }
 
 #[cfg(test)]
