@@ -13,16 +13,13 @@ pub(crate) fn refusal(error: &settings::Error) -> (ToastKind, String) {
 }
 
 impl ShellView {
-    pub(crate) fn set_file_tree_flag(
+    pub(crate) fn write_setting(
         &mut self,
         (key, value): (&'static str, Value),
         cx: &mut Context<'_, Self>,
     ) {
         let Some(backend) = self.settings_backend() else {
-            tracing::warn!(
-                key,
-                "the settings are not open; a file tree switch is dropped"
-            );
+            tracing::warn!(key, "the settings are not open; a setting is dropped");
             return;
         };
         if let Err(error) = backend.set(&Key::new(key), value) {

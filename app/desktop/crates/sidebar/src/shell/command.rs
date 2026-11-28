@@ -14,6 +14,7 @@ pub use row_actions::RowActions;
 pub use sink::Sink;
 pub use stakes::Stakes;
 
+use crate::frame::DockSide;
 use crate::shell::chats::DropMode;
 use crate::shell::chats::RowId;
 use crate::shell::daemons::HostId;
@@ -27,6 +28,8 @@ use crate::shell::switcher::SpaceIcon;
 pub enum Command {
     OpenSettings,
     EditTheme,
+    ReopenClosedTab,
+    SetSidebarSide(DockSide),
     OpenHostSettings(HostId),
     SelectHost(HostId),
     SelectProject(ProjectId),

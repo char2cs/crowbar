@@ -146,6 +146,8 @@ impl Store {
             command,
             Command::OpenSettings
                 | Command::EditTheme
+                | Command::ReopenClosedTab
+                | Command::SetSidebarSide(_)
                 | Command::OpenHostSettings(_)
                 | Command::OpenRow(_)
                 | Command::ImportRepo
@@ -397,6 +399,10 @@ mod tests {
 
     fn the_shells_own_commands_are_not_served_here() {
         assert!(!Store::serves(&Command::OpenSettings));
+        assert!(!Store::serves(&Command::ReopenClosedTab));
+        assert!(!Store::serves(&Command::SetSidebarSide(
+            sidebar::DockSide::Right
+        )));
         assert!(!Store::serves(&Command::OpenRow(RowId::from("x"))));
         assert!(!Store::serves(&Command::SetFileTreeFlag {
             flag: sidebar::FileTreeFlag::Hidden,

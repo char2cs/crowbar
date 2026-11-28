@@ -55,6 +55,7 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) {
         match intent {
+            Intent::HideSidebar => self.hide(window, cx),
             Intent::StartRename(id) => self.start_rename(&id, window, cx),
             Intent::StartBranching(id) => self.start_branching(&id, window, cx),
             Intent::StartDraft(id) => self.start_draft(&id, window, cx),
@@ -77,9 +78,8 @@ impl Sidebar {
                 Self::ask_file_delete(FileDialog::Delete { path, is_dir }, window, cx);
             },
             Intent::ShowProperties(path) => {
-                let properties = FileProperties::of(&path);
-                self.tree
-                    .show_file_dialog(FileDialog::Properties(properties));
+                let dialog = FileDialog::Properties(FileProperties::of(&path));
+                self.tree.show_file_dialog(dialog);
             },
             Intent::StageFile { path, mode } => self.stage_file(path, mode),
             Intent::PasteFiles { dir } => self.paste_files(&dir, cx),

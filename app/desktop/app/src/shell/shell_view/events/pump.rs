@@ -174,6 +174,8 @@ impl ShellView {
             },
             Ok(SidebarAction::OpenSettings) => self.show_settings(window, cx),
             Ok(SidebarAction::EditTheme) => self.toggle_theme_popover(window, cx),
+            Ok(SidebarAction::ReopenClosedTab) => self.reopen_closed_tab(cx),
+            Ok(SidebarAction::SetSidebarSide(side)) => self.set_sidebar_side(side, cx),
             Ok(SidebarAction::OpenHosts) => {
                 let hosts = settings::PageId::from(settings_modal::HOSTS_PAGE);
                 self.show_settings_page(Some(hosts), window, cx);
@@ -188,7 +190,7 @@ impl ShellView {
             Ok(SidebarAction::ImportBranches(row)) => self.show_branch_import(&row, window, cx),
             Ok(SidebarAction::Reveal(path)) => self.reveal_workspace_path(&path),
             Ok(SidebarAction::SetFileTreeFlag { key, on }) => {
-                self.set_file_tree_flag((key, settings::Value::Bool(on)), cx);
+                self.write_setting((key, settings::Value::Bool(on)), cx);
             },
             Ok(SidebarAction::NewThread(project)) => self.new_thread(&project, cx),
             Ok(SidebarAction::Unserved) => self.perform_file_action(command, window, cx),

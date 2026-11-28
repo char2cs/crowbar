@@ -141,6 +141,7 @@ mod tests {
     use crate::panes::kinds::core_panes::{
         BROWSER, CHAT, CONSOLE, TERMINAL, chat_params, chat_type,
     };
+    use crate::panes::kinds::pane_spec::PaneSpec;
     use crate::shell::shell_view::test_support::{keys_of, panes_of, with_terminal};
     use crate::shell::shell_view::tests::{Opened, open_shell};
     use crate::test_support::answer_choices_with;
@@ -269,6 +270,31 @@ mod tests {
             let thread = layout.pane(&pane).unwrap().params.get("threadId");
             assert_eq!(thread, Some("t1"), "{kind}");
         }
+    }
+
+    #[gpui::test]
+    fn the_sidebar_menu_reopens_the_closed_tab(cx: &mut TestAppContext) {
+        let mut opened = open_shell(cx);
+        let shell = opened.shell.clone();
+        let editor = || PaneSpec::editor("t1", "src/a.ts");
+        let spec = editor().expect("an editor");
+        let held = |opened: &Opened| {
+            let found = layout_of(opened);
+            let pane = found.find_pane(&spec.type_id, &spec.params);
+            pane.map(|pane| pane.pane_id.clone())
+        };
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.open_spec(editor(), cx);
+        });
+        let pane = held(&opened).expect("opened");
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![Command::ClosePane { pane }], cx);
+        });
+        assert_eq!(held(&opened), None, "closed");
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_sidebar_command(&sidebar::Command::ReopenClosedTab, window, cx);
+        });
+        assert!(held(&opened).is_some(), "reopened");
     }
 
     #[gpui::test]

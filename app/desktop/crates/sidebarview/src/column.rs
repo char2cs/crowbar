@@ -3,6 +3,7 @@ mod header;
 mod label_visibility;
 mod mark_view;
 mod mode_bar;
+mod sidebar_menu;
 pub(crate) mod space_icon;
 pub(crate) mod space_list;
 pub(crate) mod space_slide;
@@ -14,8 +15,8 @@ pub(crate) use space_icon::IconEditor;
 pub use space_slide::SpaceBlend;
 
 use gpui::{
-    AnyElement, Context, Div, Hsla, InteractiveElement, IntoElement, ParentElement, Styled, Window,
-    div, px,
+    AnyElement, Context, Div, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    Pixels, Point, Styled, Window, div, px,
 };
 
 use sidebar::Mode;
@@ -40,7 +41,10 @@ impl Sidebar {
         };
         let room = (self.readout_room == ReadoutRoom::Reserved).then(readout_room);
         let footer = self.footer(cx);
-        div()
+        let ask = cx.listener(|this, at: &Point<Pixels>, window, cx| {
+            this.open_sidebar_menu(*at, window, cx);
+        });
+        let column = div()
             .flex()
             .flex_col()
             .relative()
@@ -55,8 +59,8 @@ impl Sidebar {
             .children(room)
             .child(footer)
             .child(self.swipe_input(cx))
-            .children(self.toast_layer(cx))
-            .into_any_element()
+            .children(self.toast_layer(cx));
+        ui::on_context_click(column, move |at, window, cx| ask(&at, window, cx)).into_any_element()
     }
 
     fn tree_view(
@@ -71,11 +75,11 @@ impl Sidebar {
             (None, Mode::Chats) => self.chats_view(width, window, cx),
             (None, Mode::Files) => {
                 let files = self.files_panel(ground, window, cx);
-                self.under_modes(files, width, cx)
+                self.under_modes(own_menus(files), width, cx)
             },
             (None, Mode::Changes) => {
                 let changes = self.changes_panel(cx);
-                self.under_modes(changes, width, cx)
+                self.under_modes(own_menus(changes), width, cx)
             },
         };
         self.returning(window, cx)
@@ -99,6 +103,15 @@ impl Sidebar {
             .child(div().flex_1().min_h_0().child(panel))
             .into_any_element()
     }
+}
+
+fn own_menus(panel: AnyElement) -> AnyElement {
+    div()
+        .size_full()
+        .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
+        .on_mouse_up(MouseButton::Right, |_, _, cx| cx.stop_propagation())
+        .child(panel)
+        .into_any_element()
 }
 
 fn readout_room() -> Div {

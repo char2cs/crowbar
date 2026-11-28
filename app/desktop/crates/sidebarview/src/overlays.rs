@@ -4,4 +4,4 @@ pub(crate) mod popup;
 mod toasts;
 
 pub(crate) use peek::Peek;
-pub(crate) use popup::{MenuEntry, filter_menu};
+pub(crate) use popup::{Check, MenuEntry, filter_menu};

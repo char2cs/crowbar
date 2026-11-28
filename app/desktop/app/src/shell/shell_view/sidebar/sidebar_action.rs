@@ -1,4 +1,5 @@
 use protocol::{PaneTypeId, Params};
+use sidebar::DockSide;
 
 use crate::error::Result;
 use crate::panes::kinds::core_panes::{chat_params, chat_type};
@@ -8,6 +9,8 @@ pub(crate) enum SidebarAction {
     Open(PaneTypeId, Params),
     OpenSettings,
     EditTheme,
+    ReopenClosedTab,
+    SetSidebarSide(DockSide),
     OpenHosts,
     OpenFile(String),
     PreviewFile(String),
@@ -29,6 +32,8 @@ pub(crate) fn action_for(command: &sidebar::Command) -> Result<SidebarAction> {
         )),
         sidebar::Command::OpenSettings => Ok(SidebarAction::OpenSettings),
         sidebar::Command::EditTheme => Ok(SidebarAction::EditTheme),
+        sidebar::Command::ReopenClosedTab => Ok(SidebarAction::ReopenClosedTab),
+        sidebar::Command::SetSidebarSide(side) => Ok(SidebarAction::SetSidebarSide(*side)),
         sidebar::Command::OpenHostSettings(_) => Ok(SidebarAction::OpenHosts),
         sidebar::Command::OpenFile(path) => Ok(SidebarAction::OpenFile(path.clone())),
         sidebar::Command::PreviewFile(path) => Ok(SidebarAction::PreviewFile(path.clone())),
@@ -79,14 +84,25 @@ mod tests {
         ]
     }
 
+    fn menu_cases() -> [(Command, SidebarAction); 4] {
+        let right = DockSide::Right;
+        [
+            (Command::OpenSettings, SidebarAction::OpenSettings),
+            (Command::EditTheme, SidebarAction::EditTheme),
+            (Command::ReopenClosedTab, SidebarAction::ReopenClosedTab),
+            (
+                Command::SetSidebarSide(right),
+                SidebarAction::SetSidebarSide(right),
+            ),
+        ]
+    }
+
     fn cases() -> Vec<(Command, SidebarAction)> {
         vec![
             (
                 Command::OpenRow(RowId::from("t1")),
                 SidebarAction::Open(chat_type().unwrap(), chat_params("t1").unwrap()),
             ),
-            (Command::OpenSettings, SidebarAction::OpenSettings),
-            (Command::EditTheme, SidebarAction::EditTheme),
             thread_case(),
             review_case(),
             (
@@ -122,7 +138,8 @@ mod tests {
 
     #[test]
     fn sidebar_commands_become_the_actions_the_shell_carries_out() {
-        for (command, expected) in cases().into_iter().chain(file_cases()) {
+        let others = file_cases().into_iter().chain(menu_cases());
+        for (command, expected) in cases().into_iter().chain(others) {
             assert_eq!(action_for(&command).unwrap(), expected, "{command:?}");
         }
     }

@@ -7,6 +7,7 @@ use crate::shell::switcher::ProjectId;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Intent {
+    HideSidebar,
     StartRename(RowId),
     StartBranching(RowId),
     StartDraft(RowId),
