@@ -1,6 +1,9 @@
+use std::ops::Range;
+use std::rc::Rc;
+
 use gpui::{
     AnyElement, Context, ElementId, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, div, px,
+    StatefulInteractiveElement, Styled, div, px, uniform_list,
 };
 use sidebar::{Command, HitKind, HitTarget, SearchHit};
 use ui::{Icon, IconName, Surface, Theme};
@@ -30,15 +33,22 @@ fn no_matches() -> AnyElement {
 }
 
 impl Sidebar {
-    pub(super) fn hit_rows(
-        hits: &[SearchHit],
+    pub(super) fn hit_list(
+        hits: Rc<[SearchHit]>,
         cx: &mut Context<'_, Self>,
-    ) -> Vec<AnyElement> {
+    ) -> AnyElement {
         if hits.is_empty() {
-            return vec![no_matches()];
+            return no_matches();
         }
-        let numbered = hits.iter().enumerate();
-        numbered.map(|hit| Self::hit_row(hit, cx)).collect()
+        let count = hits.len();
+        let rows = cx.processor(move |_, range: Range<usize>, _, cx| {
+            let shown = range.filter_map(|at| Some((at, hits.get(at)?)));
+            shown.map(|hit| Self::hit_row(hit, cx)).collect::<Vec<_>>()
+        });
+        uniform_list("space-hits", count, rows)
+            .flex_1()
+            .min_h_0()
+            .into_any_element()
     }
 
     fn hit_row(
@@ -58,7 +68,7 @@ impl Sidebar {
         let title = (hit.title.clone(), hit.detail.clone());
         let selector = format!("space-hit-{}", hit.row.as_str());
         let picked = hit.clone();
-        row_shell(ElementId::from(("space-hit", at)), 0, palette)
+        let row = row_shell(ElementId::from(("space-hit", at)), 0, palette)
             .debug_selector(move || selector)
             .flex_none()
             .cursor_pointer()
@@ -66,7 +76,12 @@ impl Sidebar {
             .child(mark_view(&hit.mark, px(SPACE_TILE), palette))
             .child(two_lines(title, theme.mono_family()))
             .child(kind)
-            .on_click(cx.listener(move |this, _, _, cx| this.pick_hit(&picked, cx)))
+            .on_click(cx.listener(move |this, _, _, cx| this.pick_hit(&picked, cx)));
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .child(row)
             .into_any_element()
     }
 
@@ -97,10 +112,14 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
+    use gpui::{ScrollDelta, ScrollEvent};
     use sidebar::{HitKind, HostId, SearchSource as _, SearchSpace};
     use ui::IconName;
 
+    const MANY: usize = 500;
+
     use super::kind_icon;
+    use crate::sidebar::ROW_MARGIN_X;
     use crate::test_support::prelude::*;
     use crate::test_support::{press, shown};
 
@@ -163,6 +182,47 @@ mod tests {
         cx.run_until_parked();
         press(cx, "space-hit-far-thread");
         assert_eq!(recorder.sent(), vec![devbox]);
+    }
+
+    fn hundreds_of_threads() -> SearchSpace {
+        let mut space = DemoShell::rich().search_spaces().remove(0);
+        let template = space.rows.iter().find(|row| row.id == RowId::from("chat"));
+        let template = template.expect("a chat row").clone();
+        space.rows = (0..MANY)
+            .map(|at| {
+                let mut row = template.clone();
+                row.id = RowId::from(format!("many-{at}").as_str());
+                row.depth = 0;
+                row.label = format!("needle {at}");
+                row
+            })
+            .collect();
+        space
+    }
+
+    #[gpui::test]
+    fn only_the_hits_in_view_are_built(cx: &mut TestAppContext) {
+        let (recorder, _, cx) = open(cx, DemoShell::rich());
+        recorder.also_search(hundreds_of_threads());
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input("needle");
+        cx.run_until_parked();
+        let first = cx.debug_bounds("space-hit-many-0").expect("the first hit");
+        let second = cx.debug_bounds("space-hit-many-1").expect("the second");
+        assert_eq!(second.top() - first.top(), px(40.0), "a row is 40px");
+        let list = cx.debug_bounds("space-list").expect("the list");
+        let inset = px(ROW_MARGIN_X);
+        assert_eq!(first.left() - list.left(), inset, "inset as every row");
+        assert_eq!(list.right() - first.right(), inset);
+        assert!(cx.debug_bounds("space-hit-many-499").is_none());
+        cx.simulate_event(ScrollEvent {
+            position: first.center(),
+            delta: ScrollDelta::Pixels(point(px(0.0), px(-100_000.0))),
+            ..ScrollEvent::default()
+        });
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("space-hit-many-499").is_some(), "scrolled");
     }
 
     #[gpui::test]

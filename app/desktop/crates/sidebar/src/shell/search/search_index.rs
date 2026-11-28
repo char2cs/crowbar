@@ -42,14 +42,17 @@ fn space_entries(
     space: &SearchSpace,
     shown: &HostId,
 ) -> Vec<(String, SearchHit)> {
+    let mut ancestry: Vec<&Row> = Vec::new();
     space
         .rows
         .iter()
-        .enumerate()
-        .filter(|(_, row)| row.operation.is_none())
-        .filter_map(|(at, row)| {
-            let above = space.rows.get(..at).unwrap_or_default();
-            entry(space, shown, above, row)
+        .filter_map(|row| {
+            let parent = ancestry.iter().rposition(|above| above.depth < row.depth);
+            ancestry.truncate(parent.map_or(0, |at| at + 1));
+            let listed = row.operation.is_none();
+            let found = listed.then(|| entry(space, shown, &ancestry, row));
+            ancestry.push(row);
+            found.flatten()
         })
         .collect()
 }
@@ -57,12 +60,11 @@ fn space_entries(
 fn entry(
     space: &SearchSpace,
     shown: &HostId,
-    above: &[Row],
+    ancestry: &[&Row],
     row: &Row,
 ) -> Option<(String, SearchHit)> {
     let kind = HitKind::of(row)?;
-    let ancestry = ancestors(above, row.depth);
-    let detail = detail(kind, space, &ancestry, row);
+    let detail = detail(kind, space, ancestry, row);
     let matched = format!("{} {detail}", row.label).to_lowercase();
     let hit = SearchHit {
         kind,
@@ -75,7 +77,7 @@ fn entry(
             .mark
             .clone()
             .unwrap_or_else(|| space.project.mark.clone()),
-        target: HitTarget::of(&ancestry, row),
+        target: HitTarget::of(ancestry, row),
     };
     Some((matched, hit))
 }
@@ -96,14 +98,15 @@ fn detail(
     ancestry: &[&Row],
     row: &Row,
 ) -> String {
-    let header = ancestry.iter().find(|row| row.kind == RowKind::RepoHeader);
+    let mut nearest = ancestry.iter().rev().copied();
+    let header = nearest.clone().find(|row| row.kind == RowKind::RepoHeader);
     let owner = header.map_or(space.project.name.as_str(), |row| row.label.as_str());
     match kind {
         HitKind::Repository => "repository".to_owned(),
         HitKind::Branch => owner.to_owned(),
         HitKind::Thread => {
-            let mut worktrees = std::iter::once(row).chain(ancestry.iter().copied());
-            thread_detail(owner, worktrees.find_map(branch_of))
+            let branch = branch_of(row).or_else(|| nearest.find_map(branch_of));
+            thread_detail(owner, branch)
         },
     }
 }
@@ -123,22 +126,6 @@ fn thread_detail(
     }
 }
 
-fn ancestors(
-    above: &[Row],
-    depth: u8,
-) -> Vec<&Row> {
-    let mut level = depth;
-    above
-        .iter()
-        .rev()
-        .filter_map(|row| {
-            let parent = (row.depth < level).then_some(row)?;
-            level = parent.depth;
-            Some(parent)
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -149,7 +136,8 @@ mod tests {
 
     type Check = fn();
 
-    const CASES: [Check; 5] = [
+    const CASES: [Check; 6] = [
+        a_row_is_described_by_its_own_ancestors_only,
         a_query_matches_title_and_detail_ignoring_case_across_hosts,
         a_host_name_alone_matches_nothing,
         a_blank_query_matches_nothing,
@@ -317,6 +305,36 @@ mod tests {
                 (HitKind::Thread, "first row", "acme row · feat row"),
                 (HitKind::Thread, "second row", "acme row"),
                 (HitKind::Thread, "third row", "Solo"),
+            ]
+        );
+    }
+
+    fn a_row_is_described_by_its_own_ancestors_only() {
+        let local = host("local", "This computer");
+        let spaces = [space(
+            &local,
+            "sp",
+            "Space",
+            vec![
+                row("a", RowKind::RepoHeader, 0, "alpha"),
+                worktree(("fa", 1), ("fa", "feature/a")),
+                row("deep", RowKind::Chat, 2, "deep row"),
+                row("folder", RowKind::Folder, 2, "Stuff"),
+                row("deeper", RowKind::Chat, 3, "deeper row"),
+                row("sibling", RowKind::Chat, 1, "sibling row"),
+                row("b", RowKind::RepoHeader, 0, "beta"),
+                row("other", RowKind::Chat, 1, "other row"),
+                row("loose", RowKind::Chat, 0, "loose row"),
+            ],
+        )];
+        assert_eq!(
+            summary(&index(&spaces).matching(" row")),
+            vec![
+                (HitKind::Thread, "deep row", "alpha · feature/a"),
+                (HitKind::Thread, "deeper row", "alpha · feature/a"),
+                (HitKind::Thread, "sibling row", "alpha"),
+                (HitKind::Thread, "other row", "beta"),
+                (HitKind::Thread, "loose row", "Space"),
             ]
         );
     }

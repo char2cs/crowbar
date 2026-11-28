@@ -14,7 +14,7 @@ impl HitTarget {
         if !row.is_container() {
             return Self::Opens;
         }
-        let outermost = ancestry.iter().rev().copied().chain([row]);
+        let outermost = ancestry.iter().copied().chain([row]);
         Self::Unfolds(outermost.map(|row| row.id.clone()).collect())
     }
 }

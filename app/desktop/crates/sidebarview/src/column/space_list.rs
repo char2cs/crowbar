@@ -13,9 +13,10 @@ mod toggling;
 
 pub(crate) use host_chip::host_icon;
 
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use gpui::{App, Entity, Subscription};
+use gpui::{Entity, Subscription};
 use sidebar::{DockSide, ProjectId, SearchHit, SearchIndex};
 use ui::{Glide, Motion, PopoverHandle, SPRING, TextInput};
 
@@ -26,6 +27,7 @@ const SLIDE: f32 = 14.0;
 pub(crate) struct SpaceList {
     query: Entity<TextInput>,
     index: Option<SearchIndex>,
+    hits: Option<Rc<[SearchHit]>>,
     _typed: Subscription,
     motion: Glide,
     menu: Option<ProjectId>,
@@ -43,6 +45,7 @@ impl SpaceList {
         Self {
             query,
             index: None,
+            hits: None,
             _typed: typed,
             motion: entry,
             menu: None,
@@ -50,16 +53,13 @@ impl SpaceList {
         }
     }
 
-    fn hits(
-        &self,
-        cx: &App,
-    ) -> Option<Vec<SearchHit>> {
-        let query = self.query.read(cx).text().trim();
-        if query.is_empty() {
-            return None;
-        }
+    fn match_query(
+        &mut self,
+        query: &str,
+    ) {
         let index = self.index.as_ref();
-        Some(index.map_or_else(Vec::new, |index| index.matching(query)))
+        let found = || index.map_or_else(Vec::new, |index| index.matching(query));
+        self.hits = (!query.is_empty()).then(|| found().into());
     }
 
     fn menu_is_open_for(

@@ -28,27 +28,36 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
         let list = self.space_list.as_ref()?;
-        let (motion, query) = (list.motion, list.query.clone());
-        let body = match list.hits(cx) {
-            Some(hits) => Self::hit_rows(&hits, cx),
-            None => self.spaces(window, cx),
+        let (motion, query, hits) = (list.motion, list.query.clone(), list.hits.clone());
+        let body = match hits {
+            Some(hits) => Self::hit_list(hits, cx),
+            None => self.scrolled_spaces(window, cx),
         };
         let from = outer_offset(self.panel.side());
         let field = Self::search_field(&query, cx);
-        let scrolled = div()
+        let view = self
+            .entering((motion, from), window, cx)
+            .debug_selector(|| "space-list".into())
+            .child(field)
+            .child(body);
+        Some(view.into_any_element())
+    }
+
+    fn scrolled_spaces(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        let rows = self.spaces(window, cx);
+        div()
             .id("space-list-rows")
             .flex()
             .flex_col()
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
-            .children(body);
-        let view = self
-            .entering((motion, from), window, cx)
-            .debug_selector(|| "space-list".into())
-            .child(field)
-            .child(scrolled);
-        Some(view.into_any_element())
+            .children(rows)
+            .into_any_element()
     }
 
     fn spaces(

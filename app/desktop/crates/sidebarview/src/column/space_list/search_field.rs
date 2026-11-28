@@ -1,5 +1,5 @@
 use gpui::{
-    AnyElement, AppContext as _, Context, ElementId, Entity, FontWeight, InteractiveElement,
+    AnyElement, App, AppContext as _, Context, ElementId, Entity, FontWeight, InteractiveElement,
     IntoElement, MouseButton, ParentElement, StatefulInteractiveElement, Styled, Subscription,
     Window, div, px,
 };
@@ -51,11 +51,28 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) {
         self.data_moved(cx);
-        let list = self.space_list.as_ref();
-        if list.is_some_and(|list| list.index.is_some()) {
+        if let Some(list) = self.space_list.as_mut() {
+            list.index = None;
+        }
+        self.refresh_hits(cx);
+        cx.notify();
+    }
+
+    fn refresh_hits(
+        &mut self,
+        cx: &App,
+    ) {
+        let Some(list) = self.space_list.as_ref() else {
+            return;
+        };
+        let query = list.query.read(cx).text().trim().to_owned();
+        let unread = list.index.is_none() && !query.is_empty();
+        if unread {
             self.rebuild_index();
         }
-        cx.notify();
+        if let Some(list) = self.space_list.as_mut() {
+            list.match_query(&query);
+        }
     }
 
     fn rebuild_index(&mut self) {
@@ -74,23 +91,13 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) {
         match event {
-            TextInputEvent::Changed(text) => self.query_typed(text, cx),
+            TextInputEvent::Changed(_) => {
+                self.refresh_hits(cx);
+                cx.notify();
+            },
             TextInputEvent::Cancelled => self.cancel_search(cx),
             _ => {},
         }
-    }
-
-    fn query_typed(
-        &mut self,
-        text: &str,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let list = self.space_list.as_ref();
-        let unread = list.is_some_and(|list| list.index.is_none());
-        if unread && !text.trim().is_empty() {
-            self.rebuild_index();
-        }
-        cx.notify();
     }
 
     fn cancel_search(
@@ -115,6 +122,7 @@ impl Sidebar {
             return;
         };
         list.query.update(cx, |query, cx| query.set_text("", cx));
+        self.refresh_hits(cx);
         cx.notify();
     }
 
@@ -176,8 +184,10 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Modifiers, VisualTestContext};
-    use sidebar::SearchSource as _;
+    use std::rc::Rc;
+
+    use gpui::{Entity, Modifiers, VisualTestContext};
+    use sidebar::{SearchHit, SearchSource as _};
 
     use crate::sidebar::Sidebar;
     use crate::test_support::prelude::*;
@@ -292,6 +302,44 @@ mod tests {
             cx.run_until_parked();
         }
         assert_eq!(recorder.searches(), 1);
+    }
+
+    #[gpui::test]
+    fn changed_data_under_a_cleared_query_is_read_with_the_next_one(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        search(cx, "chat");
+        press(cx, "space-search-clear");
+        sidebar.update(cx, Sidebar::data_changed);
+        cx.run_until_parked();
+        assert_eq!(recorder.searches(), 1, "nothing shows, nothing is read");
+        press(cx, "space-search");
+        cx.simulate_input("chat");
+        cx.run_until_parked();
+        assert_eq!(recorder.searches(), 2);
+        assert_eq!(listed(cx), (false, true));
+    }
+
+    fn matches(
+        sidebar: &Entity<Sidebar>,
+        cx: &mut VisualTestContext,
+    ) -> Rc<[SearchHit]> {
+        let hits = sidebar.read_with(cx, |this, _| {
+            this.space_list.as_ref().and_then(|list| list.hits.clone())
+        });
+        hits.expect("a query with hits")
+    }
+
+    #[gpui::test]
+    fn drawing_again_does_not_match_again(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::rich());
+        search(cx, "chat");
+        let first = matches(&sidebar, cx);
+        sidebar.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        assert!(Rc::ptr_eq(&first, &matches(&sidebar, cx)));
+        cx.simulate_input("z");
+        cx.run_until_parked();
+        assert!(!Rc::ptr_eq(&first, &matches(&sidebar, cx)), "a new query");
     }
 
     #[gpui::test]
