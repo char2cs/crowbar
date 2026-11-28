@@ -27,13 +27,13 @@ fn holes_of(
     group: &PaneGroup,
     (shown, frame): (&Presentation, &PaneFrame),
 ) -> Vec<PaneHole> {
-    let hole = |pane: Option<&PaneId>, rect: Option<Rect>| {
+    let hole = |pane: Option<&PaneId>, rect: Option<Rect>, card: Option<Rect>| {
         let placed = pane.cloned().zip(rect);
-        placed.map(|placed| hole_at(placed, frame))
+        placed.map(|placed| hole_at(placed, (card, frame)))
     };
     [
-        hole(group.chat(), shown.chat),
-        hole(group.active_tab(), shown.editor),
+        hole(group.chat(), shown.chat, None),
+        hole(group.active_tab(), shown.editor, shown.card),
     ]
     .into_iter()
     .flatten()
@@ -42,12 +42,20 @@ fn holes_of(
 
 fn hole_at(
     (pane, rect): (PaneId, Rect),
-    frame: &PaneFrame,
+    (card, frame): (Option<Rect>, &PaneFrame),
 ) -> PaneHole {
-    PaneHole {
-        pane,
-        rect,
-        radius: frame.inner_corners(rect),
+    let radius = card.map_or_else(
+        || frame.inner_corners(rect),
+        |card| foot_of(frame.card_corners(card)),
+    );
+    PaneHole { pane, rect, radius }
+}
+
+fn foot_of(card: Corners) -> Corners {
+    Corners {
+        bottom_left: card.bottom_left,
+        bottom_right: card.bottom_right,
+        ..Corners::default()
     }
 }
 
@@ -161,8 +169,8 @@ mod tests {
         crate::test_support::open_tab(&mut split, "t1");
         assert_eq!(
             radii(&split, &plain),
-            [corners(9.0, 0.0, 0.0, 0.0), Corners::default()],
-            "the chat keeps the left corner, the editor sits below its tab bar"
+            [corners(9.0, 0.0, 0.0, 0.0), corners(0.0, 0.0, 16.0, 16.0)],
+            "the chat keeps the left corner, the editor rounds the foot of its card"
         );
     }
 
@@ -283,8 +291,8 @@ mod tests {
         assert!(editor.x > chat.x + chat.width, "the editor past the sash");
         assert_eq!(
             editor.y - chat.y,
-            layout::TOP_ROW_HEIGHT,
-            "below the tab bar"
+            layout::IDE_INSET + layout::TOP_ROW_HEIGHT,
+            "below the tab bar of the inset card"
         );
     }
 

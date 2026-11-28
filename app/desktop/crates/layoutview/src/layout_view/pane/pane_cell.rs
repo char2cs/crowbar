@@ -28,7 +28,7 @@ pub(crate) struct PaneCell {
     pub(crate) group: PaneId,
     pub(crate) slot: Rect,
     pub(crate) frame: PaneFrame,
-    pub(crate) grounds: Vec<(Rect, Corners)>,
+    pub(crate) ground: Option<(Rect, Corners)>,
     pub(crate) content: AnyElement,
     pub(crate) ring_opacity: f32,
     pub(crate) dragging: bool,
@@ -50,7 +50,7 @@ impl RenderOnce for PaneCell {
         let id = ElementId::from(SharedString::from(self.group.as_str().to_owned()));
         let at = handle_rect(&frame);
         let fill = palette.pane_background();
-        let grounds = self.grounds.into_iter().map(move |part| ground(part, fill));
+        let under = self.ground.map(|part| ground(part, fill));
         let seat = (at.x - self.slot.x, at.y - self.slot.y);
         div()
             .id(id)
@@ -65,7 +65,7 @@ impl RenderOnce for PaneCell {
             .on_mouse_down(MouseButton::Left, move |_, window, cx| press(window, cx))
             .child(
                 pane_box(&frame, self.slot, palette)
-                    .children(grounds)
+                    .children(under)
                     .child(self.content)
                     .children(self.dragging.then(|| tint(palette))),
             )

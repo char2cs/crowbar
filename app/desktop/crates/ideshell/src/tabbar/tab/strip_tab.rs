@@ -22,8 +22,8 @@ use crate::tabbar::tab::tab_trail::after_label;
 use crate::tabbar::tab_actions::{TabAction, TabActions};
 
 const MAX_WIDTH: f32 = 200.0;
-const PAD_LEFT: f32 = 10.0;
-const PAD_RIGHT: f32 = 32.0;
+const PAD_LEFT: f32 = 9.0;
+const PAD_RIGHT: f32 = 24.0;
 const GAP: f32 = 6.0;
 const LABEL_SIZE: f32 = 13.0;
 const READ_ONLY_TIP: &str = "Read-only: this branch is locked";
@@ -167,7 +167,7 @@ fn frame(
     palette: &Palette,
 ) -> Stateful<Div> {
     let (fill, ink) = (state.fill(palette), state.ink(palette));
-    let (hover_fill, hover_ink) = (palette.sidebar_element_hover(), palette.foreground());
+    let (hover_fill, hover_ink) = (palette.accent(), palette.foreground());
     div()
         .id(ElementId::from(SharedString::from(format!("strip-{name}"))))
         .group(group_of(name))
@@ -180,7 +180,7 @@ fn frame(
         .max_w(px(MAX_WIDTH))
         .pl(px(PAD_LEFT))
         .pr(px(PAD_RIGHT))
-        .rounded(ui::radius::SM)
+        .rounded(ui::radius::MD)
         .border_1()
         .border_color(gpui::transparent_black())
         .bg(fill)

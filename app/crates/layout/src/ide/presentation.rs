@@ -7,11 +7,13 @@ use crate::ide::pane_group::ide_spread::IdeSpread;
 use crate::ide::presentation::sidebar_side::SidebarSide;
 use crate::ide::presentation::view_mode::ViewMode;
 use crate::tree::axis::Axis;
+use crate::tree::edge::Edge;
 use crate::tree::geometry::rect::Rect;
 use crate::tree::split_node::SASH_THICKNESS;
 use crate::tree::split_node_place::divide;
 
 pub const TOP_ROW_HEIGHT: f32 = 42.0;
+pub const IDE_INSET: f32 = 8.0;
 
 const CHAT_MIN_BESIDE: f32 = 340.0;
 const CHAT_MIN_STACKED: f32 = 160.0;
@@ -26,6 +28,7 @@ pub struct Presentation {
     pub chat: Option<Rect>,
     pub sash: Option<Rect>,
     pub editor: Option<Rect>,
+    pub card: Option<Rect>,
 }
 
 impl Presentation {
@@ -44,7 +47,7 @@ impl Presentation {
             return Self::chat_only(mode, area);
         }
         if mode == ViewMode::Cover {
-            return Self::editor_only(mode, area);
+            return Self::carded(mode, covering(area));
         }
         Self::together(mode, area, side, group.chat_share())
     }
@@ -77,16 +80,18 @@ impl Presentation {
             chat: None,
             sash: None,
             editor: Some(area),
+            card: None,
         }
     }
 
-    fn editor_only(
+    fn carded(
         mode: ViewMode,
-        area: Rect,
+        card: Rect,
     ) -> Self {
-        let (row, rest) = cut_top(area, TOP_ROW_HEIGHT);
+        let (row, rest) = cut_top(card, TOP_ROW_HEIGHT);
         Self {
             tab_bar: Some(row),
+            card: Some(card),
             ..Self::filled(mode, rest)
         }
     }
@@ -103,6 +108,7 @@ impl Presentation {
             chat: Some(area),
             sash: None,
             editor: None,
+            card: None,
         }
     }
 
@@ -114,26 +120,28 @@ impl Presentation {
     ) -> Self {
         if mode == ViewMode::SideBySide && side == SidebarSide::Right {
             let parts = divide(area, Axis::Horizontal, 1.0 - chat_share);
-            return Self::split(mode, parts.second, parts.sash, parts.first);
+            let card = lifted(parts.first, Some(Edge::Right));
+            return Self::split(mode, parts.second, parts.sash, card);
         }
-        let axis = match mode {
-            ViewMode::Stacked => Axis::Vertical,
-            ViewMode::SideBySide | ViewMode::Cover => Axis::Horizontal,
+        let (axis, toward_chat) = match mode {
+            ViewMode::Stacked => (Axis::Vertical, Edge::Top),
+            ViewMode::SideBySide | ViewMode::Cover => (Axis::Horizontal, Edge::Left),
         };
         let parts = divide(area, axis, chat_share);
-        Self::split(mode, parts.first, parts.sash, parts.second)
+        let card = lifted(parts.second, Some(toward_chat));
+        Self::split(mode, parts.first, parts.sash, card)
     }
 
     fn split(
         mode: ViewMode,
         chat: Rect,
         sash: Rect,
-        editor_box: Rect,
+        card: Rect,
     ) -> Self {
         Self {
             chat: Some(chat),
             sash: Some(sash),
-            ..Self::editor_only(mode, editor_box)
+            ..Self::carded(mode, card)
         }
     }
 }
@@ -149,6 +157,27 @@ fn mode_of(
         return ViewMode::Stacked;
     }
     ViewMode::SideBySide
+}
+
+fn covering(area: Rect) -> Rect {
+    if area.width < COVER_BELOW {
+        return area;
+    }
+    lifted(area, None)
+}
+
+fn lifted(
+    area: Rect,
+    flush: Option<Edge>,
+) -> Rect {
+    let gap = |edge| f32::from(flush != Some(edge)) * IDE_INSET;
+    let (left, top) = (gap(Edge::Left), gap(Edge::Top));
+    Rect {
+        x: area.x + left,
+        y: area.y + top,
+        width: (area.width - left - gap(Edge::Right)).max(0.0),
+        height: (area.height - top - gap(Edge::Bottom)).max(0.0),
+    }
 }
 
 fn cut_top(
@@ -240,6 +269,7 @@ mod tests {
         chat: None,
         sash: None,
         editor: None,
+        card: None,
     };
 
     const CASES: &[Case] = &[
@@ -262,8 +292,9 @@ mod tests {
             expected: Presentation {
                 chat: Some(at((0.0, 0.0), (600.0, 800.0))),
                 sash: Some(at((600.0, 0.0), (6.0, 800.0))),
-                tab_bar: Some(at((606.0, 0.0), (600.0, TOP_ROW_HEIGHT))),
-                editor: Some(at((606.0, 42.0), (600.0, 758.0))),
+                card: Some(at((606.0, 8.0), (592.0, 784.0))),
+                tab_bar: Some(at((606.0, 8.0), (592.0, TOP_ROW_HEIGHT))),
+                editor: Some(at((606.0, 50.0), (592.0, 742.0))),
                 ..NOTHING
             },
         },
@@ -273,8 +304,9 @@ mod tests {
             size: (1206.0, 800.0),
             side: SidebarSide::Right,
             expected: Presentation {
-                tab_bar: Some(at((0.0, 0.0), (600.0, TOP_ROW_HEIGHT))),
-                editor: Some(at((0.0, 42.0), (600.0, 758.0))),
+                card: Some(at((8.0, 8.0), (592.0, 784.0))),
+                tab_bar: Some(at((8.0, 8.0), (592.0, TOP_ROW_HEIGHT))),
+                editor: Some(at((8.0, 50.0), (592.0, 742.0))),
                 sash: Some(at((600.0, 0.0), (6.0, 800.0))),
                 chat: Some(at((606.0, 0.0), (600.0, 800.0))),
                 ..NOTHING
@@ -289,8 +321,9 @@ mod tests {
                 mode: ViewMode::Stacked,
                 chat: Some(at((0.0, 0.0), (800.0, 600.0))),
                 sash: Some(at((0.0, 600.0), (800.0, 6.0))),
-                tab_bar: Some(at((0.0, 606.0), (800.0, TOP_ROW_HEIGHT))),
-                editor: Some(at((0.0, 648.0), (800.0, 558.0))),
+                card: Some(at((8.0, 606.0), (784.0, 592.0))),
+                tab_bar: Some(at((8.0, 606.0), (784.0, TOP_ROW_HEIGHT))),
+                editor: Some(at((8.0, 648.0), (784.0, 550.0))),
                 ..NOTHING
             },
         },
@@ -301,8 +334,35 @@ mod tests {
             side: SidebarSide::Left,
             expected: Presentation {
                 mode: ViewMode::Cover,
+                card: Some(at((0.0, 0.0), (640.0, 480.0))),
                 tab_bar: Some(at((0.0, 0.0), (640.0, TOP_ROW_HEIGHT))),
                 editor: Some(at((0.0, 42.0), (640.0, 438.0))),
+                ..NOTHING
+            },
+        },
+        Case {
+            name: "a spread IDE floats over the whole group, inset on every side",
+            group: spread_to_cover,
+            size: (1200.0, 800.0),
+            side: SidebarSide::Left,
+            expected: Presentation {
+                mode: ViewMode::Cover,
+                card: Some(at((8.0, 8.0), (1184.0, 784.0))),
+                tab_bar: Some(at((8.0, 8.0), (1184.0, TOP_ROW_HEIGHT))),
+                editor: Some(at((8.0, 50.0), (1184.0, 742.0))),
+                ..NOTHING
+            },
+        },
+        Case {
+            name: "under 700 pixels even a spread IDE fills the group edge to edge",
+            group: spread_to_cover,
+            size: (600.0, 800.0),
+            side: SidebarSide::Left,
+            expected: Presentation {
+                mode: ViewMode::Cover,
+                card: Some(at((0.0, 0.0), (600.0, 800.0))),
+                tab_bar: Some(at((0.0, 0.0), (600.0, TOP_ROW_HEIGHT))),
+                editor: Some(at((0.0, 42.0), (600.0, 758.0))),
                 ..NOTHING
             },
         },

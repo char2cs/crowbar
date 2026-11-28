@@ -17,7 +17,7 @@ pub use ide::pane_standing::PaneStanding;
 pub use ide::presentation::editor_view::EditorView;
 pub use ide::presentation::sidebar_side::SidebarSide;
 pub use ide::presentation::view_mode::ViewMode;
-pub use ide::presentation::{COVER_BELOW, Presentation, TOP_ROW_HEIGHT};
+pub use ide::presentation::{COVER_BELOW, IDE_INSET, Presentation, TOP_ROW_HEIGHT};
 pub use layout::command::Command;
 pub use layout::layout_history::{LayoutHistory, MAX_PARKED_PANES, MAX_UNDO_STEPS};
 pub use layout::stored::model::{load, store};

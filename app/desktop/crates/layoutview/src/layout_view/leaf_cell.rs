@@ -9,8 +9,9 @@ use ui::{Motion, Sash, Surface};
 use crate::geometry::pane_frame::PaneFrame;
 use crate::layout_view::LayoutView;
 use crate::layout_view::hover_source::HoverSource;
+use crate::layout_view::pane::ide_card::IdeCard;
 use crate::layout_view::pane::pane_cell::PaneCell;
-use crate::layout_view::pane::pane_ground::grounds;
+use crate::layout_view::pane::pane_ground::ground_of;
 
 impl LayoutView {
     #[must_use]
@@ -69,8 +70,11 @@ impl LayoutView {
             on_enter: Self::enter_action((HoverSource::Cell, &pane), cx),
             on_leave: Self::leave_action((HoverSource::Cell, &pane), cx),
             on_press: Self::press_action(&pane, cx),
-            grounds: grounds([shown.tab_bar, shown.editor], &frame),
-            content: self.parts((group, &shown, local), window, cx),
+            ground: shown
+                .editor
+                .filter(|_| shown.card.is_none())
+                .map(|part| ground_of(part, &frame)),
+            content: self.parts((group, &shown, frame), window, cx),
             group: group.top()?.clone(),
             slot: rect,
             frame,
@@ -80,11 +84,16 @@ impl LayoutView {
 
     fn parts(
         &self,
-        leaf: (&PaneGroup, &Presentation, Rect),
+        leaf: (&PaneGroup, &Presentation, PaneFrame),
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let (group, shown, area) = leaf;
+        let (group, shown, frame) = leaf;
+        let area = Rect {
+            x: 0.0,
+            y: 0.0,
+            ..frame.hole
+        };
         let sash = group
             .chat()
             .zip(shown.sash)
@@ -100,12 +109,18 @@ impl LayoutView {
             .tab_bar
             .zip(self.strip_for(group, cx))
             .map(|(at, strip)| placed(at, "tab-bar", strip.into_any_element()));
+        let ide = group.top().map(|top| IdeCard {
+            group: top.clone(),
+            card: shown.card,
+            frame,
+            parts: editor.into_iter().chain(bar).collect(),
+            now: self.clock.now(),
+        });
         div()
             .relative()
             .size_full()
             .children(chat)
-            .children(editor)
-            .children(bar)
+            .children(ide)
             .children(sash)
             .into_any_element()
     }

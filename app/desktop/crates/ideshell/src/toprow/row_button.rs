@@ -6,7 +6,7 @@ use ui::{HoverFill, Icon, IconName, Surface, Theme, Tooltip, TooltipSide, radius
 
 use crate::tabbar::tab_actions::TabAction;
 
-const SIZE: f32 = 28.0;
+pub(crate) const SIZE: f32 = 28.0;
 const GLYPH: f32 = 16.0;
 #[derive(IntoElement)]
 pub(crate) struct RowButton {
@@ -32,7 +32,7 @@ impl RenderOnce for RowButton {
             .items_center()
             .justify_center()
             .size(px(SIZE))
-            .rounded(radius::SM)
+            .rounded(radius::MD)
             .cursor_pointer()
             .debug_selector({
                 let id = self.id.clone();
@@ -40,16 +40,13 @@ impl RenderOnce for RowButton {
             })
             .child(glyph);
         let click = self.on_click;
-        let button = HoverFill::new(
-            ElementId::from(self.id.clone()),
-            palette.sidebar_element_hover(),
-        )
-        .apply(base, (window, cx))
-        .on_mouse_down(MouseButton::Left, |_, window, cx| {
-            window.prevent_default();
-            cx.stop_propagation();
-        })
-        .on_click(move |_, window, cx| click(window, cx));
+        let button = HoverFill::new(ElementId::from(self.id.clone()), palette.accent())
+            .apply(base, (window, cx))
+            .on_mouse_down(MouseButton::Left, |_, window, cx| {
+                window.prevent_default();
+                cx.stop_propagation();
+            })
+            .on_click(move |_, window, cx| click(window, cx));
         let tip_id = ElementId::from(SharedString::from(format!("{}-tip", self.id)));
         Tooltip::new(tip_id, self.tip, button).side(TooltipSide::Bottom)
     }

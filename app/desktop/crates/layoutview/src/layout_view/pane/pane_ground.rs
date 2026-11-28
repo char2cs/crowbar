@@ -4,15 +4,11 @@ use layout::Rect;
 use crate::geometry::corners::Corners;
 use crate::geometry::pane_frame::PaneFrame;
 
-pub(crate) fn grounds(
-    parts: [Option<Rect>; 2],
+pub(crate) fn ground_of(
+    part: Rect,
     frame: &PaneFrame,
-) -> Vec<(Rect, Corners)> {
-    parts
-        .into_iter()
-        .flatten()
-        .map(|part| (part, frame.inner_corners(within(part, frame.hole))))
-        .collect()
+) -> (Rect, Corners) {
+    (part, frame.inner_corners(within(part, frame.hole)))
 }
 
 pub(crate) fn ground(
@@ -32,7 +28,7 @@ pub(crate) fn ground(
         .bg(fill)
 }
 
-fn within(
+pub(crate) fn within(
     part: Rect,
     hole: Rect,
 ) -> Rect {
@@ -49,7 +45,7 @@ mod tests {
     use crate::geometry::chrome_context::ChromeContext;
 
     #[test]
-    fn a_tab_bar_rounds_the_pane_s_top_corners_and_the_editor_under_it_the_bottom_ones() {
+    fn a_part_rounds_only_the_pane_corners_it_reaches() {
         let slot = Rect {
             x: 100.0,
             y: 50.0,
@@ -63,18 +59,17 @@ mod tests {
             height: 600.0,
         };
         let frame = PaneFrame::new(slot, content, ChromeContext::default());
-        let bar = Rect {
+        let top_part = Rect {
             x: 0.0,
             y: 0.0,
             width: frame.hole.width,
             height: 42.0,
         };
-        let editor = Rect {
+        let rest = Rect {
             y: 42.0,
             height: frame.hole.height - 42.0,
-            ..bar
+            ..top_part
         };
-        let drawn = grounds([Some(bar), Some(editor)], &frame);
         let top = Corners {
             top_left: 9.0,
             top_right: 9.0,
@@ -85,6 +80,7 @@ mod tests {
             bottom_right: 9.0,
             ..Corners::default()
         };
-        assert_eq!(drawn, [(bar, top), (editor, bottom)]);
+        let drawn = [top_part, rest].map(|part| ground_of(part, &frame));
+        assert_eq!(drawn, [(top_part, top), (rest, bottom)]);
     }
 }

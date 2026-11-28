@@ -14,13 +14,11 @@ use crate::tabbar::strip_state::input_mode::InputMode;
 use crate::tabbar::tab::strip_tab::StripTab;
 use crate::tabbar::tab::tab_state::TabState;
 use crate::tabbar::tab_actions::{StripKeys, TabAction, TabMove};
-use crate::toprow::row_button::RowButton;
+use crate::toprow::row_button::{RowButton, SIZE as BUTTON_SIZE};
 
 pub const STRIP_HEIGHT: f32 = 42.0;
-const PAD_X: f32 = 8.0;
-const PAD_Y: f32 = 4.0;
-const GAP: f32 = 6.0;
-const MORE_SIZE: f32 = 24.0;
+const PAD_X: f32 = 6.0;
+const GAP: f32 = 3.0;
 const MORE_GLYPH: f32 = 14.0;
 
 type Shown = (PaneId, usize);
@@ -64,7 +62,7 @@ impl RenderOnce for PaneStrip {
                 .child(add_button(name, self.add))
         });
         let more = overflowing.then(|| more_tabs(name, self.overflow, palette));
-        row(name)
+        row(name, palette)
             .track_focus(&focus)
             .on_key_down(move |event, window, cx| {
                 StripState::use_mode(&typing, InputMode::Keyboard, cx);
@@ -84,14 +82,19 @@ impl RenderOnce for PaneStrip {
     }
 }
 
-fn row(name: &str) -> gpui::Stateful<gpui::Div> {
+fn row(
+    name: &str,
+    palette: &Palette,
+) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id_of(name, "row"))
+        .debug_selector(|| "pane-strip-row".into())
         .flex()
         .items_center()
         .gap(px(GAP))
         .px(px(PAD_X))
-        .py(px(PAD_Y))
+        .border_b_1()
+        .border_color(palette.border())
         .w_full()
         .h(px(STRIP_HEIGHT))
         .overflow_hidden()
@@ -205,13 +208,13 @@ fn more_tabs(
 ) -> impl IntoElement {
     let rows: Vec<MenuItem> = entries.into_iter().map(row_of).collect();
     let trigger = div()
-        .size(px(MORE_SIZE))
+        .size(px(BUTTON_SIZE))
         .flex()
         .items_center()
         .justify_center()
-        .rounded(ui::radius::SM)
+        .rounded(ui::radius::MD)
         .text_color(palette.muted_foreground())
-        .hover(|trigger| trigger.bg(palette.sidebar_element_hover()))
+        .hover(|trigger| trigger.bg(palette.accent()))
         .debug_selector(|| "strip-more".into())
         .child(ui::Icon::new(IconName::CaretDown).size(px(MORE_GLYPH)));
     div().flex_none().child(
@@ -243,16 +246,7 @@ mod tests {
     use super::*;
     use crate::tabbar::look::tab_look::TabLook;
     use crate::tabbar::tab::tab_end::TabEnd;
-    use crate::tabbar::tab::tab_frame::HEIGHT as TAB_HEIGHT;
     use crate::tabbar::tab_actions::{TabActions, TabMove};
-
-    #[test]
-    fn the_strip_row_holds_a_tab_with_its_padding() {
-        assert!(
-            std::hint::black_box(STRIP_HEIGHT) >= TAB_HEIGHT + 2.0 * PAD_Y,
-            "row too short"
-        );
-    }
 
     fn loose_tab(name: &str) -> StripTab {
         let nothing: TabAction = Rc::new(|_, _| {});
@@ -555,6 +549,21 @@ mod tests {
         assert!(order.iter().all(Option::is_some), "{order:?}");
         assert!(order.is_sorted(), "{order:?}");
         assert!(order[0] > Some(px(700.0)), "they end the row: {order:?}");
+    }
+
+    #[gpui::test]
+    fn the_strip_ends_with_split_and_close(cx: &mut TestAppContext) {
+        let cx = opened(cx, (2, 800.0));
+        let mut of = |part| cx.debug_bounds(part).unwrap_or_default();
+        let row = of("pane-strip-row");
+        let last = of("strip-tab-frame-t1");
+        let add = of("row-button-add-t0");
+        let split = of("row-button-split-t0");
+        let close = of("row-button-close-ide-t0");
+        assert!(add.left() >= last.right(), "+ after the last tab: {add:?}");
+        assert!(split.right() <= close.left(), "split before close");
+        assert_eq!(close.right(), row.right() - px(6.0), "close ends the row");
+        assert_eq!(last.size.height, px(30.0), "tab height");
     }
 
     #[gpui::test]

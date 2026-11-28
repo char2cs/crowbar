@@ -1,6 +1,6 @@
 use gpui::SharedString;
 
-pub(crate) const HEIGHT: f32 = 32.0;
+pub(crate) const HEIGHT: f32 = 30.0;
 
 pub(crate) fn group_of(name: &str) -> SharedString {
     SharedString::from(format!("strip-tab-{name}"))

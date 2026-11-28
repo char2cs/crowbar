@@ -52,6 +52,22 @@ impl PaneFrame {
             bottom_right: inner((bottom && right).then_some(radius.bottom_right)),
         }
     }
+
+    pub(crate) fn card_corners(
+        &self,
+        card: Rect,
+    ) -> Corners {
+        if card == self.hole {
+            return self.inner_corners(card);
+        }
+        let all = f32::from(ui::radius::PANE);
+        Corners {
+            top_left: all,
+            top_right: all,
+            bottom_left: all,
+            bottom_right: all,
+        }
+    }
 }
 
 fn snapped(rect: Rect) -> Rect {
@@ -291,6 +307,26 @@ mod tests {
             (744.0, 753.0),
             "develop's columns"
         );
+    }
+
+    #[test]
+    fn only_a_card_filling_the_pane_takes_the_pane_s_own_corners() {
+        let frame = PaneFrame::new(CONTENT, CONTENT, WITH_STRIP);
+        let inset = Rect {
+            x: frame.hole.x + 8.0,
+            ..frame.hole
+        };
+        let cases = [
+            (frame.hole, [9.0, 0.0, 0.0, 0.0]),
+            (inset, [16.0, 16.0, 16.0, 16.0]),
+        ];
+        let rounded = |card| PaneFrame {
+            radius: frame.card_corners(card),
+            ..frame
+        };
+        for (card, expected) in cases {
+            assert_eq!(corners(&rounded(card)), expected, "{card:?}");
+        }
     }
 
     #[test]
