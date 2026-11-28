@@ -13,7 +13,7 @@ impl Sidebar {
         cx: &App,
     ) -> Option<SpaceBlend> {
         let at = self.frame_time(cx);
-        let run = self.slide.running(at)?;
+        let run = self.slide.shown(at)?;
         Some(SpaceBlend {
             from: run.from.clone(),
             to: run.to.clone(),
@@ -41,7 +41,7 @@ impl Sidebar {
         &self,
         cx: &App,
     ) -> bool {
-        self.slide.running(self.frame_time(cx)).is_some()
+        self.slide.is_moving(self.frame_time(cx))
     }
 
     pub(crate) fn shown_spaces(
@@ -49,7 +49,7 @@ impl Sidebar {
         cx: &App,
     ) -> Vec<(ProjectId, f32)> {
         let at = self.frame_time(cx);
-        if let Some(run) = self.slide.running(at) {
+        if let Some(run) = self.slide.shown(at) {
             return run.places(at).into();
         }
         let active = self.data.active_project();

@@ -6,7 +6,7 @@ pub use space_blend::SpaceBlend;
 
 use std::time::Instant;
 
-use sidebar::{Project, ProjectId};
+use sidebar::{Project, ProjectId, SlideDirection};
 use ui::Motion;
 
 use crate::column::space_slide::slide_run::SlideRun;
@@ -25,6 +25,34 @@ impl SpaceSlide {
     ) {
         self.run = None;
         self.expected = Some(project);
+    }
+
+    pub(crate) fn announce(
+        &mut self,
+        space: Option<ProjectId>,
+    ) {
+        self.expected = space;
+    }
+
+    pub(crate) fn hold(
+        &mut self,
+        ends: (ProjectId, ProjectId),
+        direction: SlideDirection,
+        progress: f32,
+    ) {
+        self.run = Some(SlideRun::held(ends, direction, progress));
+    }
+
+    pub(crate) fn release(
+        &mut self,
+        target: f32,
+        at: (Instant, Motion),
+    ) {
+        let leaving = self.drawn.as_ref();
+        let held = self.run.as_mut().filter(|run| Some(&run.from) == leaving);
+        if let Some(run) = held {
+            run.glide_to(target, at);
+        }
     }
 
     fn follow(
@@ -46,11 +74,18 @@ impl SpaceSlide {
         self.run = ends.and_then(|ends| SlideRun::between(ends, &projects(), at));
     }
 
-    fn running(
+    fn shown(
         &self,
         at: (Instant, Motion),
     ) -> Option<&SlideRun> {
-        self.run.as_ref().filter(|run| run.is_moving(at))
+        self.run.as_ref().filter(|run| !run.is_over(at))
+    }
+
+    fn is_moving(
+        &self,
+        at: (Instant, Motion),
+    ) -> bool {
+        self.run.as_ref().is_some_and(|run| run.is_moving(at))
     }
 }
 
@@ -84,16 +119,28 @@ mod tests {
     }
 
     #[test]
+    fn a_held_slide_stays_without_moving_until_released() {
+        let at = (Instant::now(), Motion::default());
+        let mut slide = SpaceSlide::default();
+        slide.follow(Some("inv".into()), || DemoShell::rich().projects(), at);
+        let ends = ("inv".into(), "website".into());
+        slide.hold(ends, SlideDirection::Forward, 0.3);
+        assert!(slide.shown(at).is_some() && !slide.is_moving(at), "held");
+        slide.release(0.0, at);
+        assert!(slide.is_moving(at), "gliding back");
+    }
+
+    #[test]
     fn a_change_of_space_slides_unless_it_was_announced() {
         let at = (Instant::now(), Motion::default());
         let projects = || DemoShell::rich().projects();
         for &(name, announced, to, slides) in CASES {
             let mut slide = SpaceSlide::default();
             slide.follow(Some("inv".into()), projects, at);
-            assert!(slide.running(at).is_none(), "{name}: the first sighting");
+            assert!(slide.shown(at).is_none(), "{name}: the first sighting");
             announce(&mut slide, announced);
             slide.follow(Some(to.into()), projects, at);
-            assert_eq!(slide.running(at).is_some(), slides, "{name}");
+            assert_eq!(slide.shown(at).is_some(), slides, "{name}");
         }
     }
 }

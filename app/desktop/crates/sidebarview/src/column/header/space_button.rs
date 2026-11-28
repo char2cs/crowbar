@@ -19,35 +19,20 @@ const NAME_MAX: f32 = 130.0;
 const UNNAMED: &str = "No space";
 
 impl Sidebar {
-    pub(super) fn current_space(&self) -> Option<Project> {
-        let active = self.data.active_project();
-        self.data
-            .projects()
-            .into_iter()
-            .find(|project| Some(&project.id) == active.as_ref())
-    }
-
     pub(super) fn space_button(
         &self,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let palette = &Theme::of(cx).palette(Surface::Chrome);
-        let current = self.current_space();
-        let (mut share, mut leaving) = (0.0, None);
-        for (id, place) in self.shown_spaces(cx) {
-            match current.as_ref().filter(|space| space.id == id) {
-                Some(_) => share = place,
-                None => leaving = Some((id, place)),
-            }
-        }
-        let leaving = leaving.and_then(|(id, place)| {
-            let space = self
-                .data
-                .projects()
-                .into_iter()
-                .find(|space| space.id == id)?;
-            let face = face(Some(space), palette);
-            Some(face.absolute().top_0().left(relative(place)).w_full())
+        let spaces = self.data.projects();
+        let named = |id| spaces.iter().find(|space| space.id == id).cloned();
+        let mut shown = self.shown_spaces(cx);
+        let (arriving, share) = shown
+            .pop()
+            .map_or((None, 0.0), |(id, share)| (named(id), share));
+        let leaving = shown.pop().map(|(id, share)| {
+            let face = face(named(id), palette);
+            face.absolute().top_0().left(relative(share)).w_full()
         });
         let soft = palette.sidebar_element_hover();
         div()
@@ -64,7 +49,7 @@ impl Sidebar {
             .when(self.space_list.is_some(), move |button| button.bg(soft))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(cx.listener(|this, _, window, cx| this.toggle_space_list(window, cx)))
-            .child(face(current, palette).relative().left(relative(share)))
+            .child(face(arriving, palette).relative().left(relative(share)))
             .children(leaving)
             .into_any_element()
     }
@@ -115,8 +100,8 @@ mod tests {
 
     #[gpui::test]
     fn a_host_with_no_space_still_has_the_button(cx: &mut TestAppContext) {
-        let (_, sidebar, cx) = open(cx, DemoShell::empty());
-        assert_eq!(sidebar.read_with(cx, |this, _| this.current_space()), None);
+        let (_, _, cx) = open(cx, DemoShell::empty());
+        assert!(cx.debug_bounds("space-face-inv").is_none(), "unnamed");
         assert!(cx.debug_bounds("space-button").is_some());
     }
 }

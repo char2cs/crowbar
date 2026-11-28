@@ -42,6 +42,13 @@ impl DemoShell {
         Self::with_rows(rich_rows(), RICH_COUNTS)
     }
 
+    pub fn alone() -> Self {
+        Self {
+            spaces: 1,
+            ..Self::rich()
+        }
+    }
+
     pub fn empty() -> Self {
         Self::with_rows(Vec::new(), (0, 1))
     }

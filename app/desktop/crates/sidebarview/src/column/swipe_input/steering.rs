@@ -1,0 +1,139 @@
+use gpui::{Context, Subscription, Window};
+use sidebar::{Command, ProjectId, SlideDirection, SwipeSample, SwipeStep};
+
+use crate::sidebar::Sidebar;
+
+impl Sidebar {
+    pub(super) fn takes_swipes(&mut self) -> bool {
+        let covered = self.space_list.is_some() || self.space.is_some();
+        let busy = covered || self.drag.lifted.is_some();
+        !busy && self.listed().len() > 1
+    }
+
+    pub(super) fn feed_swipe(
+        &mut self,
+        sample: SwipeSample,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> SwipeStep {
+        let step = self.swipe.feed(sample);
+        match step {
+            SwipeStep::Pass | SwipeStep::Swallow => return step,
+            SwipeStep::Track {
+                direction,
+                progress,
+            } => self.hold_slide((direction, progress)),
+            SwipeStep::Commit {
+                direction,
+                progress,
+            } => self.commit_swipe((direction, progress), cx),
+            SwipeStep::Revert { .. } => self.slide.release(0.0, self.frame_time(cx)),
+        }
+        self.watch_swipe(window, cx);
+        cx.notify();
+        step
+    }
+
+    fn neighbour(
+        &mut self,
+        direction: SlideDirection,
+    ) -> Option<(ProjectId, ProjectId)> {
+        let from = self.data.active_project()?;
+        let spaces = self.listed();
+        let at = spaces.iter().position(|(space, _)| space.id == from)?;
+        let step = match direction {
+            SlideDirection::Forward => 1,
+            SlideDirection::Backward => spaces.len() - 1,
+        };
+        let (to, _) = spaces.get((at + step) % spaces.len())?;
+        Some((from, to.id.clone()))
+    }
+
+    fn hold_slide(
+        &mut self,
+        (direction, progress): (SlideDirection, f32),
+    ) {
+        if let Some(ends) = self.neighbour(direction) {
+            self.slide.hold(ends, direction, progress);
+        }
+    }
+
+    fn commit_swipe(
+        &mut self,
+        (direction, progress): (SlideDirection, f32),
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some((from, to)) = self.neighbour(direction) else {
+            return;
+        };
+        let at = self.frame_time(cx);
+        self.slide.hold((from, to.clone()), direction, progress);
+        self.slide.release(1.0, at);
+        self.slide.announce(Some(to.clone()));
+        if !self.send_checked(Command::SelectProject(to), cx) {
+            self.slide.announce(None);
+            self.slide.release(0.0, at);
+        }
+    }
+
+    // PLATFORM: GPUI reports a gesture macOS cancels as nothing, so the next real input ends it.
+    fn watch_swipe(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if !self.swipe.is_tracking() {
+            self.swipe_watch = None;
+            return;
+        }
+        if self.swipe_watch.is_none() {
+            self.swipe_watch = Some(Self::stranded_watch(window, cx));
+        }
+    }
+
+    fn stranded_watch(
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> [Subscription; 2] {
+        let sidebar = cx.entity();
+        let keys = cx.intercept_keystrokes(move |_, window, cx| {
+            super::cancel_swipe(&sidebar, window, cx);
+        });
+        let focus = cx.observe_window_activation(window, Self::settle_if_left);
+        [keys, focus]
+    }
+
+    fn settle_if_left(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if !window.is_window_active() {
+            self.feed_swipe(SwipeSample::Cancelled, window, cx);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+    use std::time::Instant;
+
+    use sidebar::SlideDirection::Forward;
+
+    use crate::sidebar::Sidebar;
+    use crate::test_support::prelude::*;
+
+    #[gpui::test]
+    fn a_refused_commit_heads_back(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        let now = Instant::now();
+        sidebar.update(cx, |this, _| this.clock = Rc::new(move || now));
+        recorder.refuse(Command::SelectProject("website".into()), "not now");
+        sidebar.update(cx, |this, cx| this.commit_swipe((Forward, 0.3), cx));
+        let blend = sidebar.read_with(cx, Sidebar::space_blend);
+        assert_eq!(blend.map(|blend| blend.progress), Some(0.3), "from there");
+        let active = sidebar.read_with(cx, |this, _| this.data.active_project());
+        assert_eq!(active, Some("inv".into()));
+    }
+}

@@ -8,7 +8,7 @@ use crate::sidebar::Sidebar;
 pub(crate) type Listed = Rc<[(Project, ProjectTree)]>;
 
 impl Sidebar {
-    pub(super) fn listed(&mut self) -> Listed {
+    pub(crate) fn listed(&mut self) -> Listed {
         if let Some(listed) = &self.listed {
             return Rc::clone(listed);
         }

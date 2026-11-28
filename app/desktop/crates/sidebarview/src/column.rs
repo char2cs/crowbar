@@ -6,6 +6,7 @@ mod mode_bar;
 pub(crate) mod space_icon;
 pub(crate) mod space_list;
 pub(crate) mod space_slide;
+mod swipe_input;
 
 pub(crate) use header::host_icon;
 pub(crate) use mark_view::{SPACE_TILE, mark_view, repo_mark_view};
@@ -53,6 +54,7 @@ impl Sidebar {
             .child(middle)
             .children(room)
             .child(footer)
+            .child(self.swipe_input(cx))
             .children(self.toast_layer(cx))
             .into_any_element()
     }

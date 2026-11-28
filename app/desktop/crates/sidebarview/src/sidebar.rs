@@ -24,8 +24,10 @@ pub(crate) use scale::{
 
 use std::rc::Rc;
 
-use gpui::{AnyView, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Window};
-use sidebar::{Mode, Panel, Preferences, Resizing, RowId, WorkAtRisk};
+use gpui::{
+    AnyView, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Subscription, Window,
+};
+use sidebar::{Mode, Panel, Preferences, Resizing, RowId, SpaceSwipe, WorkAtRisk};
 use ui::{Glide, ToastQueue};
 
 use crate::column::space_list::{SpaceList, tree_return};
@@ -56,6 +58,8 @@ pub struct Sidebar {
     pub(crate) folds: Folds,
     pub(crate) inline: Option<Field>,
     pub(crate) slide: SpaceSlide,
+    pub(crate) swipe: SpaceSwipe,
+    pub(crate) swipe_watch: Option<[Subscription; 2]>,
     pub(crate) listed: Option<Listed>,
     pub(crate) peek: Peek,
     pub(crate) clock: Rc<dyn Clock>,
@@ -102,6 +106,8 @@ impl Sidebar {
             resizing: None,
             inline: None,
             slide: SpaceSlide::default(),
+            swipe: SpaceSwipe::default(),
+            swipe_watch: None,
             listed: None,
             peek: Peek::new(Rc::clone(&clock)),
             clock,

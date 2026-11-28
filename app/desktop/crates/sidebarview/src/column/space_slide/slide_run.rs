@@ -21,17 +21,41 @@ impl SlideRun {
         projects: &[Project],
         at: (Instant, Motion),
     ) -> Option<Self> {
-        let ((from, to), (now, motion)) = (ends, at);
         let index = |id: &ProjectId| projects.iter().position(|project| &project.id == id);
-        let direction = SlideDirection::between(index(&from)?, index(&to)?, projects.len());
-        let mut glide = Glide::resting(0.0, SPAN, ZEN_SLIDE);
-        glide.go_to(1.0, now, motion);
-        Some(Self {
+        let direction = SlideDirection::between(index(&ends.0)?, index(&ends.1)?, projects.len());
+        let mut run = Self::held(ends, direction, 0.0);
+        run.glide_to(1.0, at);
+        Some(run)
+    }
+
+    pub(super) fn held(
+        (from, to): (ProjectId, ProjectId),
+        direction: SlideDirection,
+        progress: f32,
+    ) -> Self {
+        let glide = Glide::resting(progress, SPAN, ZEN_SLIDE);
+        Self {
             from,
             to,
             direction,
             glide,
-        })
+        }
+    }
+
+    pub(super) fn glide_to(
+        &mut self,
+        target: f32,
+        (now, motion): (Instant, Motion),
+    ) {
+        self.glide.go_to(target, now, motion);
+    }
+
+    pub(super) fn is_over(
+        &self,
+        at: (Instant, Motion),
+    ) -> bool {
+        let target = self.glide.target();
+        !self.is_moving(at) && (target <= 0.0 || target >= 1.0)
     }
 
     pub(super) fn is_moving(

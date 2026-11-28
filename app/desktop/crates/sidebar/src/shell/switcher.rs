@@ -7,6 +7,7 @@ mod slide_direction;
 mod space_facts;
 mod space_icon;
 mod space_list;
+mod space_swipe;
 
 pub use active_space::ActiveSpace;
 pub use pane_focus::PaneFocus;
@@ -21,3 +22,6 @@ pub use space_facts::SpaceFacts;
 pub use space_icon::SpaceIcon;
 pub use space_list::SpaceList;
 pub use space_list::scope_sync::ScopeSync;
+pub use space_swipe::SpaceSwipe;
+pub use space_swipe::swipe_sample::SwipeSample;
+pub use space_swipe::swipe_step::SwipeStep;
