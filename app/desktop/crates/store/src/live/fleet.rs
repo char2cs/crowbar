@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use daemonapi::Dial;
 use protocol::DaemonTransport;
 use tokio::runtime::Handle;
-use tokio::sync::mpsc;
+use tokio::sync::{Notify, mpsc};
 
 use crate::error::{Error, Result};
 use crate::live::OutcomeSink;
@@ -83,15 +83,21 @@ impl Fleet {
         dial: Arc<dyn Dial>,
     ) {
         let (control, inbox) = mpsc::unbounded_channel();
+        let redial = Arc::new(Notify::new());
         let stream = HostStream {
             hub: Arc::clone(&self.hub),
             host: host.clone(),
             dial,
             client,
             outcome: Arc::clone(&self.outcome),
+            redial: Arc::clone(&redial),
         };
-        let task = self.handle.spawn(stream.run(inbox));
-        if let Some(replaced) = self.held().insert(host, Member { control, task }) {
+        let member = Member {
+            control,
+            task: self.handle.spawn(stream.run(inbox)),
+            redial,
+        };
+        if let Some(replaced) = self.held().insert(host, member) {
             replaced.task.abort();
         }
     }
@@ -131,21 +137,20 @@ impl Fleet {
         self.held()
             .iter()
             .filter(|(id, _)| host.is_none_or(|wanted| wanted == id.as_str()))
-            .for_each(|(id, member)| tell(id, member, control));
+            .for_each(|(id, member)| member.tell(id, control));
+    }
+
+    pub(crate) fn redial(
+        &self,
+        host: &str,
+    ) {
+        if let Some(member) = self.held().get(host) {
+            member.redial.notify_waiters();
+        }
     }
 
     pub(crate) fn stop_all(&self) {
         self.held().values().for_each(|member| member.task.abort());
-    }
-}
-
-fn tell(
-    id: &str,
-    member: &Member,
-    control: StreamControl,
-) {
-    if member.control.send(control).is_err() {
-        tracing::warn!(host = %id, ?control, "the stream task is gone; it cannot be steered");
     }
 }
 

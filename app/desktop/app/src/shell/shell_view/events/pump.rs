@@ -175,6 +175,7 @@ impl ShellView {
                 let hosts = settings::PageId::from(settings_tab::HOSTS_PAGE);
                 self.show_settings_page(Some(hosts), window, cx);
             },
+            Ok(SidebarAction::AddHost) => self.show_pairing(window, cx),
             Ok(SidebarAction::OpenFile(path)) => self.open_workspace_file(&path, cx),
             Ok(SidebarAction::PreviewFile(path)) => self.preview_workspace_file(&path, cx),
             Ok(SidebarAction::OpenReview(path)) => self.open_review_at(&path, cx),

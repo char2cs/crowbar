@@ -1,4 +1,8 @@
+mod chip_motion;
 mod hit_row;
+mod host_bar;
+mod host_chip;
+mod host_note;
 mod list_view;
 mod row_actions;
 mod search_field;
@@ -6,6 +10,8 @@ mod space_menu;
 mod space_name;
 mod space_row;
 mod toggling;
+
+pub(crate) use host_chip::host_icon;
 
 use std::time::{Duration, Instant};
 

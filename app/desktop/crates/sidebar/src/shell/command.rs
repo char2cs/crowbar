@@ -32,6 +32,8 @@ pub enum Command {
     SetSidebarSide(DockSide),
     OpenHostSettings(HostId),
     SelectHost(HostId),
+    AddHost,
+    RetryHost(HostId),
     SelectProject(ProjectId),
     CreateSpace {
         name: String,

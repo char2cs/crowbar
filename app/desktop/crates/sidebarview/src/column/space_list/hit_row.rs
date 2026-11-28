@@ -6,16 +6,13 @@ use sidebar::{Command, HitKind, HitTarget, SearchHit};
 use ui::{Icon, IconName, Surface, Theme};
 
 use crate::column::mark_view::{SPACE_TILE, mark_view};
+use crate::column::space_list::host_note::note;
 use crate::column::space_list::space_name::two_lines;
 use crate::panels::row_shell;
-use crate::sidebar::{ICON_SMALL, Sidebar, TEXT_SMALL};
+use crate::sidebar::{ICON_SMALL, Sidebar};
 
 const KIND_BOX: f32 = 14.0;
 const KIND_ALPHA: f32 = 0.55;
-const NOTE_ALPHA: f32 = 0.7;
-const NOTE_MARGIN_X: f32 = 12.0;
-const NOTE_TOP: f32 = 12.0;
-const NOTE_BOTTOM: f32 = 2.0;
 const NO_MATCHES: &str = "No matches.";
 
 fn kind_icon(kind: HitKind) -> IconName {
@@ -27,15 +24,8 @@ fn kind_icon(kind: HitKind) -> IconName {
 }
 
 fn no_matches() -> AnyElement {
-    div()
+    note(NO_MATCHES)
         .debug_selector(|| "space-list-no-matches".into())
-        .flex_none()
-        .mx(px(NOTE_MARGIN_X))
-        .mt(px(NOTE_TOP))
-        .mb(px(NOTE_BOTTOM))
-        .text_size(TEXT_SMALL)
-        .opacity(NOTE_ALPHA)
-        .child(NO_MATCHES)
         .into_any_element()
 }
 

@@ -12,6 +12,7 @@ pub(crate) enum SidebarAction {
     ReopenClosedTab,
     SetSidebarSide(DockSide),
     OpenHosts,
+    AddHost,
     OpenFile(String),
     PreviewFile(String),
     OpenReview(String),
@@ -35,6 +36,7 @@ pub(crate) fn action_for(command: &sidebar::Command) -> Result<SidebarAction> {
         sidebar::Command::ReopenClosedTab => Ok(SidebarAction::ReopenClosedTab),
         sidebar::Command::SetSidebarSide(side) => Ok(SidebarAction::SetSidebarSide(*side)),
         sidebar::Command::OpenHostSettings(_) => Ok(SidebarAction::OpenHosts),
+        sidebar::Command::AddHost => Ok(SidebarAction::AddHost),
         sidebar::Command::OpenFile(path) => Ok(SidebarAction::OpenFile(path.clone())),
         sidebar::Command::PreviewFile(path) => Ok(SidebarAction::PreviewFile(path.clone())),
         sidebar::Command::OpenReview { path } => Ok(SidebarAction::OpenReview(path.clone())),
@@ -84,11 +86,12 @@ mod tests {
         ]
     }
 
-    fn menu_cases() -> [(Command, SidebarAction); 4] {
+    fn menu_cases() -> [(Command, SidebarAction); 5] {
         let right = DockSide::Right;
         [
             (Command::OpenSettings, SidebarAction::OpenSettings),
             (Command::EditTheme, SidebarAction::EditTheme),
+            (Command::AddHost, SidebarAction::AddHost),
             (Command::ReopenClosedTab, SidebarAction::ReopenClosedTab),
             (
                 Command::SetSidebarSide(right),

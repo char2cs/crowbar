@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use daemonapi::{Connection, Dial, Frame};
 use serde_json::json;
-use tokio::sync::mpsc;
+use tokio::sync::{Notify, mpsc};
 
 use crate::journal_sink::emit;
 use crate::live::OutcomeSink;
@@ -37,6 +37,7 @@ pub(crate) struct HostStream {
     pub(crate) dial: Arc<dyn Dial>,
     pub(crate) client: daemonapi::Client,
     pub(crate) outcome: OutcomeSink,
+    pub(crate) redial: Arc<Notify>,
 }
 
 impl HostStream {
@@ -65,7 +66,10 @@ impl HostStream {
             state.lose_snapshot(&self.host);
             state.link(&self.host, LinkState::Down);
         });
-        tokio::time::sleep(backoff.wait()).await;
+        tokio::select! {
+            () = tokio::time::sleep(backoff.wait()) => {},
+            () = self.redial.notified() => backoff.reset(),
+        }
         ended
     }
 
@@ -232,8 +236,7 @@ type Wire<'a> = (&'a mpsc::UnboundedSender<String>, &'a mut Option<FilesHold>);
 mod tests {
     use std::collections::VecDeque;
     use std::sync::{Arc, Mutex};
-
-    use tokio::sync::Notify;
+    use std::time::Duration;
 
     use super::*;
     use daemonapi::Opening;
@@ -280,6 +283,7 @@ mod tests {
         hub: Arc<Hub>,
         changed: Arc<Notify>,
         controls: mpsc::UnboundedSender<StreamControl>,
+        redial: Arc<Notify>,
     }
 
     fn start(connections: Vec<Connection>) -> Rig {
@@ -310,18 +314,21 @@ mod tests {
             Arc::new(move || wake.notify_one()),
         );
         let (controls, inbox) = mpsc::unbounded_channel();
+        let redial = Arc::new(Notify::new());
         let stream = HostStream {
             hub: Arc::clone(&hub),
             host: "local".into(),
             dial,
             client,
             outcome: Arc::new(|_| {}),
+            redial: Arc::clone(&redial),
         };
         tokio::spawn(stream.run(inbox));
         Rig {
             hub,
             changed,
             controls,
+            redial,
         }
     }
 
@@ -393,7 +400,7 @@ mod tests {
         rig.until(old_replaced_by_new).await;
     }
 
-    const LISTING_DEADLINE: std::time::Duration = std::time::Duration::from_secs(5);
+    const LISTING_DEADLINE: Duration = Duration::from_secs(5);
     const CHAT: &str = r#"{"t":"entity","scope":"projects","kind":"chat","id":"c","v":1,"data":{"id":"c","projectId":"p","workspaceId":"w"}}"#;
 
     #[tokio::test(start_paused = true)]
@@ -488,5 +495,23 @@ mod tests {
         let seen = links_at(&dial, 3).await;
         let down = LinkState::Down;
         assert_eq!(seen, [LinkState::Connecting, down, down]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn redial_ends_the_backoff_wait_without_advancing_time() {
+        let dial = Arc::new(Unreachable::default());
+        let rig = start_dialling(Arc::clone(&dial) as Arc<dyn Dial>, FakeDaemon::shared());
+        dial.hub.set(Arc::clone(&rig.hub)).ok();
+        links_at(&dial, 2).await;
+        let pressed = tokio::time::Instant::now();
+        rig.redial.notify_waiters();
+        links_at(&dial, 3).await;
+        assert_eq!(pressed.elapsed(), Duration::ZERO);
+        links_at(&dial, 4).await;
+        assert_eq!(
+            pressed.elapsed(),
+            Duration::from_secs(1),
+            "the backoff starts over"
+        );
     }
 }

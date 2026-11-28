@@ -134,7 +134,6 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use gpui::{Bounds, Entity, Pixels, ScaledPixels, VisualTestContext, point, size};
-    use sidebar::Intent;
     use ui::{Appearance, SpaceTint, ThemeMode};
 
     use super::*;
@@ -261,27 +260,12 @@ mod tests {
             let (_, cx) = scrolled_files(shown, &mut *cx);
             assert_filled(frame, cx);
             assert_filled("sticky-ancestors", cx);
-            assert_filled("host-cutout", cx);
         }
     }
 
     #[gpui::test]
     fn a_docked_sidebar_lets_the_window_show_through(cx: &mut TestAppContext) {
         let (_, cx) = scrolled_files(Shown::Docked, cx);
-        for part in ["sticky-ancestors", "host-cutout"] {
-            assert_eq!(opaque_at(part, cx), Vec::new(), "{part}");
-        }
-    }
-
-    #[gpui::test]
-    fn the_new_space_host_picker_of_a_drawer_rings_its_dot_opaquely(cx: &mut TestAppContext) {
-        let (_, sidebar, cx) = open(cx, DemoShell::rich());
-        show(Shown::Drawer, &sidebar, cx);
-        cx.simulate_resize(size(px(600.0), px(800.0)));
-        sidebar.update_in(cx, |this, window, cx| {
-            this.apply(Intent::StartCreateSpace, window, cx);
-        });
-        cx.run_until_parked();
-        assert_ne!(opaque_at("host-cutout", cx), Vec::new());
+        assert_eq!(opaque_at("sticky-ancestors", cx), Vec::new());
     }
 }

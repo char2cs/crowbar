@@ -23,6 +23,7 @@ pub struct DemoShell {
     spaces: usize,
     hosts: usize,
     shown: HostId,
+    remote: HostState,
     sync: ScopeSync,
     focus: Focus,
     refused: Vec<Command>,
@@ -75,6 +76,13 @@ impl DemoShell {
         }
     }
 
+    pub fn on_unpaired_host() -> Self {
+        Self {
+            remote: HostState::NeedsRepair,
+            ..Self::on_down_host()
+        }
+    }
+
     fn with_rows(
         rows: Vec<Row>,
         (spaces, hosts): (usize, usize),
@@ -85,6 +93,7 @@ impl DemoShell {
             spaces,
             hosts,
             shown: HostId::from("local"),
+            remote: HostState::Down,
             sync: ScopeSync::Ready,
             focus: Focus::Repository,
             refused: Vec::new(),
@@ -326,7 +335,7 @@ impl HostChoice for DemoShell {
             id: HostId::from("devbox"),
             name: "devbox".into(),
             kind: HostKind::Remote,
-            state: HostState::Down,
+            state: self.remote,
             endpoint: Some("devbox.internal:7421".into()),
         };
         vec![local, remote]

@@ -45,10 +45,7 @@ pub(crate) fn daemon_picker(
         .min_w_0()
         .cursor_pointer()
         .text_color(palette.muted_foreground())
-        .child(host_icon(
-            host,
-            (palette, palette.chrome_bg().blend(palette.muted())),
-        ))
+        .child(host_icon(host, palette))
         .child(div().truncate().child(host.name.clone()))
         .child(
             Icon::new(IconName::CaretUpDown)

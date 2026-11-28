@@ -9,9 +9,9 @@ pub(crate) mod space_list;
 pub(crate) mod space_slide;
 mod swipe_input;
 
-pub(crate) use header::host_icon;
 pub(crate) use mark_view::{SPACE_TILE, mark_view, repo_mark_view};
 pub(crate) use space_icon::IconEditor;
+pub(crate) use space_list::host_icon;
 pub use space_slide::SpaceBlend;
 
 use gpui::{
@@ -34,13 +34,13 @@ impl Sidebar {
     ) -> AnyElement {
         let palette = Theme::of(cx).palette(Surface::Chrome);
         let family = Theme::of(cx).ui_family();
-        let header = self.header(ground, window, cx);
+        let header = self.header(window, cx);
         let middle = match self.space_list_view(window, cx) {
             Some(list) => list,
             None => self.tree_view((width, ground), window, cx),
         };
         let room = (self.readout_room == ReadoutRoom::Reserved).then(readout_room);
-        let footer = self.footer(cx);
+        let footer = self.foot(window, cx);
         let ask = cx.listener(|this, at: &Point<Pixels>, window, cx| {
             this.open_sidebar_menu(*at, window, cx);
         });
@@ -61,6 +61,17 @@ impl Sidebar {
             .child(self.swipe_input(cx))
             .children(self.toast_layer(cx));
         ui::on_context_click(column, move |at, window, cx| ask(&at, window, cx)).into_any_element()
+    }
+
+    fn foot(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        if self.space_list.is_some() {
+            return self.host_bar(window, cx);
+        }
+        self.footer(cx)
     }
 
     fn tree_view(

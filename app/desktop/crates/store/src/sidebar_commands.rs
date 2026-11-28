@@ -152,6 +152,7 @@ impl Sink for SidebarCommands {
     ) -> Result<(), Error> {
         match &command {
             Command::SelectHost(host) => self.select_host(host.as_str()),
+            Command::RetryHost(host) => self.fleet.redial(host.as_str()),
             Command::SelectProject(project) => {
                 self.hub
                     .edit(|state| state.active_project = Some(project.as_str().to_owned()));

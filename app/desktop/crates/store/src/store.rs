@@ -149,6 +149,7 @@ impl Store {
                 | Command::ReopenClosedTab
                 | Command::SetSidebarSide(_)
                 | Command::OpenHostSettings(_)
+                | Command::AddHost
                 | Command::OpenRow(_)
                 | Command::ImportRepo
                 | Command::ChooseSpaceFolder(_)
@@ -400,6 +401,8 @@ mod tests {
     fn the_shells_own_commands_are_not_served_here() {
         assert!(!Store::serves(&Command::OpenSettings));
         assert!(!Store::serves(&Command::ReopenClosedTab));
+        assert!(!Store::serves(&Command::AddHost));
+        assert!(Store::serves(&Command::RetryHost("box".into())));
         assert!(!Store::serves(&Command::SetSidebarSide(
             sidebar::DockSide::Right
         )));

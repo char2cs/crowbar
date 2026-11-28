@@ -1,6 +1,6 @@
 use gpui::{
-    AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    AnyElement, App, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    Stateful, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::Intent;
 use ui::{Glide, Icon, IconName, Motion, Surface, Theme};
@@ -61,6 +61,7 @@ impl Sidebar {
             .iter()
             .map(|project| self.space_row(project, window, cx))
             .collect();
+        rows.extend(self.host_notes(projects.len(), cx));
         rows.push(div().flex_none().h(px(GAP)).into_any_element());
         rows.push(Self::new_space_row(cx).into_any_element());
         rows
@@ -88,23 +89,30 @@ impl Sidebar {
     }
 
     fn new_space_row(cx: &mut Context<'_, Self>) -> impl IntoElement {
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
-        let hover = palette.sidebar_tab_hover();
-        let label = div()
-            .text_size(TEXT_BODY)
-            .font_weight(FontWeight::MEDIUM)
-            .child(NEW_SPACE);
-        row_shell("space-list-new".into(), 0, palette)
-            .debug_selector(|| "space-list-new".into())
-            .flex_none()
-            .cursor_pointer()
-            .hover(move |style| style.bg(hover))
-            .child(Icon::new(IconName::Plus).size(ICON_LARGE))
-            .child(label)
-            .on_click(cx.listener(|this, _, window, cx| {
-                this.apply(Intent::StartCreateSpace, window, cx);
-            }))
+        let row = ("space-list-new", IconName::Plus, NEW_SPACE);
+        action_row(row, cx).on_click(cx.listener(|this, _, window, cx| {
+            this.apply(Intent::StartCreateSpace, window, cx);
+        }))
     }
+}
+
+pub(super) fn action_row(
+    (selector, icon, label): (&'static str, IconName, &'static str),
+    cx: &App,
+) -> Stateful<Div> {
+    let palette = &Theme::of(cx).palette(Surface::Chrome);
+    let hover = palette.sidebar_tab_hover();
+    let label = div()
+        .text_size(TEXT_BODY)
+        .font_weight(FontWeight::MEDIUM)
+        .child(label);
+    row_shell(selector.into(), 0, palette)
+        .debug_selector(move || selector.into())
+        .flex_none()
+        .cursor_pointer()
+        .hover(move |style| style.bg(hover))
+        .child(Icon::new(icon).size(ICON_LARGE))
+        .child(label)
 }
 
 #[cfg(test)]
