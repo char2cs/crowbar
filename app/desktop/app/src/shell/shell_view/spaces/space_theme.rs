@@ -58,7 +58,7 @@ impl ShellView {
         let source = self.theme_source(cx);
         let current = *Theme::of(cx);
         let applied = (source.clone(), current);
-        if self.applied_theme.as_ref() == Some(&applied) {
+        if self.theme_memory.applied.as_ref() == Some(&applied) {
             return;
         }
         let space = source.theme();
@@ -70,7 +70,7 @@ impl ShellView {
         if !source.is_held() {
             self.state.set_theme(themed);
         }
-        self.applied_theme = Some((source, themed));
+        self.theme_memory.applied = Some((source, themed));
         self.backdrop
             .update(cx, |backdrop, cx| backdrop.show(&space, conditions, cx));
     }

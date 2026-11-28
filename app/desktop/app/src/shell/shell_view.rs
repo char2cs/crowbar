@@ -41,8 +41,8 @@ use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::ports::Ports;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_view::assembly::shell_parts::ShellParts;
+use crate::shell::shell_view::spaces::theme_memory::ThemeMemory;
 use crate::shell::shell_view::spaces::theme_popover::ThemePopover;
-use crate::shell::shell_view::spaces::theme_source::ThemeSource;
 
 use crate::panes::tracking::active_file;
 use crate::panes::tracking::open_chats;
@@ -75,7 +75,7 @@ pub(crate) struct ShellView {
     first_run: FirstRunState,
     pending_close: Option<pending_close::PendingClose>,
     theme_popover: Option<ThemePopover>,
-    applied_theme: Option<(ThemeSource, Theme)>,
+    theme_memory: ThemeMemory,
     source: Rc<ShellPaneSource>,
     focus: FocusHandle,
     keymap: Keymap,
@@ -142,7 +142,7 @@ impl ShellView {
             first_run: FirstRunState::default(),
             pending_close: None,
             theme_popover: None,
-            applied_theme: None,
+            theme_memory: ThemeMemory::default(),
             focus,
             keymap: Keymap::defaults(),
             watches: Watches::default(),

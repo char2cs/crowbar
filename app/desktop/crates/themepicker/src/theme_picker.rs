@@ -1,4 +1,5 @@
 mod editing;
+mod picker_memory;
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -19,6 +20,8 @@ use crate::picker_setup::PickerSetup;
 use crate::swatches::Swatches;
 use crate::texture_knob::TextureKnob;
 
+pub use picker_memory::PickerMemory;
+
 /// The theme editor of one space.
 #[derive(Debug)]
 pub struct ThemePicker {
@@ -37,14 +40,14 @@ impl ThemePicker {
     /// The editor showing `theme`.
     pub fn new(
         theme: SpaceTheme,
-        setup: PickerSetup,
+        (setup, memory): (PickerSetup, PickerMemory),
         cx: &mut Context<'_, Self>,
     ) -> Self {
         cx.on_release(Self::release).detach();
-        let picker = Self {
+        let mut picker = Self {
             field: DotField::resting(theme.field().dots()),
-            swatches: Swatches::default(),
-            wave: OpacityWave::new(cx.focus_handle().tab_stop(true)),
+            swatches: Swatches::on_page(memory.page),
+            wave: OpacityWave::new(cx.focus_handle().tab_stop(true), memory.ticked),
             knob: TextureKnob::resting(theme.texture()),
             custom: CustomColors::new(setup.entry, cx),
             focus: cx.focus_handle(),
@@ -52,6 +55,9 @@ impl ThemePicker {
             theme,
             setup,
         };
+        if memory.swallows_click {
+            picker.knob.swallow_click();
+        }
         picker.watch_fields(cx);
         picker
     }
@@ -59,6 +65,15 @@ impl ThemePicker {
     /// The theme as edited so far.
     pub fn theme(&self) -> &SpaceTheme {
         &self.theme
+    }
+
+    /// What the next editor of this window starts from.
+    pub fn memory(&self) -> PickerMemory {
+        PickerMemory {
+            ticked: self.wave.ticked(),
+            page: self.swatches.page(),
+            swallows_click: self.knob.swallows_click(),
+        }
     }
 
     fn images(&self) -> Vec<Arc<RenderImage>> {
@@ -157,13 +172,13 @@ impl Render for ThemePicker {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{AppContext as _, Entity, MouseButton, TestAppContext};
+    use gpui::{AppContext as _, Entity, MouseButton, TestAppContext, point, px};
     use gradient::{Backing, CustomColor};
     use ui::ThemeMode;
 
     use super::*;
     use crate::custom_colors::ColorEntry;
-    use crate::test_support::{dots, open};
+    use crate::test_support::{dots, open, reopen};
 
     const RED: [u8; 3] = [253, 99, 101];
 
@@ -177,6 +192,28 @@ mod tests {
         ) -> impl IntoElement {
             div().children(self.0.clone())
         }
+    }
+
+    #[gpui::test]
+    fn the_next_editor_keeps_the_page_and_the_swallowed_click(cx: &mut TestAppContext) {
+        let mut first = open(cx, SpaceTheme::default());
+        first.click("theme-page-right");
+        let handle = first.center("theme-knob-handle");
+        let outside = handle - point(px(120.0), px(0.0));
+        first.press(handle, MouseButton::Left);
+        first.drag_to(outside);
+        first.release(outside, MouseButton::Left);
+        let memory = first
+            .picker
+            .read_with(first.window, |picker, _| picker.memory());
+        let mut next = reopen(cx, memory);
+        assert_eq!(
+            next.picker.read_with(next.window, |p, _| p.memory()),
+            memory
+        );
+        assert_eq!(memory.page, 1, "the page turned to");
+        next.click("theme-knob");
+        assert_eq!(next.theme(), SpaceTheme::default(), "swallowed");
     }
 
     #[gpui::test]
@@ -360,7 +397,9 @@ mod tests {
     fn closing_the_editor_drops_its_images(cx: &mut TestAppContext) {
         cx.update(|cx| ui::init(cx).expect("fonts"));
         let setup = PickerSetup::new(Backing::Opaque, ColorEntry::Chooser);
-        let picker = cx.new(|cx| ThemePicker::new(SpaceTheme::default(), setup, cx));
+        let picker = cx.new(|cx| {
+            ThemePicker::new(SpaceTheme::default(), (setup, PickerMemory::default()), cx)
+        });
         let shown = Host(Some(picker.clone()));
         let (host, window) = cx.add_window_view(|_, _| shown);
         window.run_until_parked();

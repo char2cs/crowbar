@@ -44,6 +44,14 @@ impl TextureKnob {
         }
     }
 
+    pub(crate) fn swallow_click(&mut self) {
+        self.swallows_click = true;
+    }
+
+    pub(crate) fn swallows_click(&self) -> bool {
+        self.swallows_click
+    }
+
     pub(crate) fn is_held(&self) -> bool {
         self.gesture == KnobGesture::Turning
     }

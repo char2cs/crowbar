@@ -82,7 +82,9 @@ impl ShellView {
         let Some(popover) = self.theme_popover.take() else {
             return;
         };
-        let held = popover.editor.picker().read(cx).unsaved().cloned();
+        let picker = popover.editor.picker().read(cx);
+        self.theme_memory.picker = picker.memory();
+        let held = picker.unsaved().cloned();
         if let Some(theme) = held {
             self.keep_theme(&popover.space, &theme, cx);
         }
@@ -458,6 +460,21 @@ mod tests {
         assert_eq!(rig.haptics.ticks(), 0, "placing a dot is silent");
         rig.click("theme-slider");
         assert_eq!(rig.haptics.ticks(), 1);
+    }
+
+    #[gpui::test]
+    fn reopening_remembers_the_tenth_last_ticked(cx: &mut TestAppContext) {
+        let mut rig = spaces(cx);
+        rig.edit_theme();
+        rig.place_a_dot();
+        rig.click("theme-slider");
+        assert_eq!(rig.haptics.ticks(), 1);
+        rig.edit_theme();
+        rig.edit_theme();
+        rig.click("theme-thumb");
+        rig.opened.window.simulate_keystrokes("right");
+        rig.opened.window.run_until_parked();
+        assert_eq!(rig.haptics.ticks(), 1, "the same tenth");
     }
 
     #[gpui::test]

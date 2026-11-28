@@ -16,4 +16,4 @@ mod theme_picker;
 pub use custom_colors::ColorEntry;
 pub use picker_event::PickerEvent;
 pub use picker_setup::PickerSetup;
-pub use theme_picker::ThemePicker;
+pub use theme_picker::{PickerMemory, ThemePicker};

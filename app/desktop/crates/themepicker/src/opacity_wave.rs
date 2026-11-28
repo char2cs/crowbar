@@ -25,13 +25,20 @@ pub(crate) struct OpacityWave {
 }
 
 impl OpacityWave {
-    pub(crate) fn new(focus: FocusHandle) -> Self {
+    pub(crate) fn new(
+        focus: FocusHandle,
+        ticked: Option<f64>,
+    ) -> Self {
         Self {
             sliding: false,
-            ticked: None,
+            ticked,
             bounds: Bounds::default(),
             focus,
         }
+    }
+
+    pub(crate) fn ticked(&self) -> Option<f64> {
+        self.ticked
     }
 
     pub(crate) fn is_held(&self) -> bool {
@@ -139,7 +146,7 @@ mod tests {
 
     #[gpui::test]
     fn only_a_new_tenth_ticks(cx: &mut gpui::TestAppContext) {
-        let mut wave = OpacityWave::new(cx.update(|cx| cx.focus_handle()));
+        let mut wave = OpacityWave::new(cx.update(|cx| cx.focus_handle()), None);
         let heard = [0.5, 0.54, 0.56, 0.5].map(|value| wave.ticks(value));
         assert_eq!(heard, [true, false, true, true]);
     }

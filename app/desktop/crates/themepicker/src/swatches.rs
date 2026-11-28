@@ -22,17 +22,20 @@ pub(crate) struct Swatches {
     art: SwatchArt,
 }
 
-impl Default for Swatches {
-    fn default() -> Self {
+impl Swatches {
+    pub(crate) fn on_page(page: usize) -> Self {
+        let page = page.min(pages().len().saturating_sub(1));
         Self {
-            page: 0,
-            slide: Glide::resting(0.0, SLIDE_SPAN, CubicBezier::EASE),
+            page,
+            slide: Glide::resting(offset(page), SLIDE_SPAN, CubicBezier::EASE),
             art: SwatchArt::default(),
         }
     }
-}
 
-impl Swatches {
+    pub(crate) fn page(&self) -> usize {
+        self.page
+    }
+
     pub(crate) fn is_running(
         &self,
         (now, motion): (Instant, Motion),
@@ -50,8 +53,7 @@ impl Swatches {
         (now, motion): (Instant, Motion),
     ) {
         self.page = turn.land(self.page, pages().len());
-        let page = u16::try_from(self.page).unwrap_or(u16::MAX);
-        self.slide.go_to(f32::from(page), now, motion);
+        self.slide.go_to(offset(self.page), now, motion);
     }
 
     fn caret_state(
@@ -65,13 +67,17 @@ impl Swatches {
     }
 }
 
+fn offset(page: usize) -> f32 {
+    f32::from(u16::try_from(page).unwrap_or(u16::MAX))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn the_row_starts_on_the_first_page() {
-        let swatches = Swatches::default();
+        let swatches = Swatches::on_page(0);
         assert_eq!(swatches.caret_state(PageTurn::Back), ButtonState::Disabled);
         assert_eq!(swatches.caret_state(PageTurn::Forward), ButtonState::Ready);
     }
