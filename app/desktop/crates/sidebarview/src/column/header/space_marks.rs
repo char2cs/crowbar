@@ -15,14 +15,13 @@ const IDLE_ALPHA: f32 = 0.8;
 impl Sidebar {
     pub(super) fn space_marks(
         &self,
+        spaces: &[Project],
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Div {
         let palette = &Theme::of(cx).palette(Surface::Chrome);
         let active = self.data.active_project();
-        let marks: Vec<AnyElement> = self
-            .data
-            .projects()
+        let marks: Vec<AnyElement> = spaces
             .iter()
             .filter(|project| Some(&project.id) != active.as_ref())
             .map(|project| Self::space_mark(project, palette, (window, cx)))

@@ -7,7 +7,7 @@ mod row_menu;
 mod tree_rows;
 
 pub(crate) use folds::Folds;
-pub(crate) use listing::Listed;
+pub(crate) use listing::Listing;
 pub(crate) use parts::{
     RowBounds, RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell,
     selected_look,

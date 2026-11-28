@@ -22,6 +22,7 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let side = self.panel.side();
+        let spaces = self.data.projects();
         div()
             .debug_selector(|| "sidebar-header".into())
             .flex()
@@ -36,9 +37,9 @@ impl Sidebar {
             .pl(px(leading_padding(side)))
             .pr(px(PADDING))
             .when(side == DockSide::Right, Styled::flex_row_reverse)
-            .child(self.space_button(cx))
+            .child(self.space_button(&spaces, cx))
             .child(div().flex_1())
-            .child(self.space_marks(window, cx))
+            .child(self.space_marks(&spaces, window, cx))
             .into_any_element()
     }
 }
@@ -64,6 +65,15 @@ mod tests {
         selector: &'static str,
     ) -> Bounds<Pixels> {
         cx.debug_bounds(selector).expect(selector)
+    }
+
+    #[gpui::test]
+    fn a_frame_lists_the_spaces_once(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        let lists = recorder.projects_listed();
+        sidebar.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        assert_eq!(recorder.projects_listed() - lists, 1);
     }
 
     #[gpui::test]

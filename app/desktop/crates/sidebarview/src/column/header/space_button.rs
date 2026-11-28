@@ -22,10 +22,10 @@ const UNNAMED: &str = "No space";
 impl Sidebar {
     pub(super) fn space_button(
         &self,
+        spaces: &[Project],
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let palette = &Theme::of(cx).palette(Surface::Chrome);
-        let spaces = self.data.projects();
         let named = |id| spaces.iter().find(|space| space.id == id).cloned();
         let mut shown: Vec<(Option<Project>, f32)> = self
             .shown_spaces(cx)

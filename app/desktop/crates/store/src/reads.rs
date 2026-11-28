@@ -64,14 +64,11 @@ pub(crate) fn projects(state: &State) -> Vec<Project> {
 }
 
 pub(crate) fn active_project(state: &State) -> Option<ProjectId> {
-    let listed = projects(state);
+    let store = &shown(state)?.store;
     let wanted = state.active_project.as_deref();
-    let chosen = listed
-        .iter()
-        .find(|project| Some(project.id.as_str()) == wanted);
-    chosen
-        .or_else(|| listed.first())
-        .map(|project| project.id.clone())
+    let chosen = wanted.and_then(|id| store.projects.get(id));
+    let chosen = chosen.or_else(|| sorted_projects(store).first().copied());
+    chosen.map(|record| ProjectId::from(record.id.as_str()))
 }
 
 pub(crate) fn tree(
@@ -185,6 +182,21 @@ mod tests {
         assert_eq!(active_project(state), Some(ProjectId::from("p")));
     }
 
+    fn the_active_space_is_the_chosen_one_or_else_the_first_listed(state: &mut State) {
+        let early = r#"{"t":"entity","scope":"projects","kind":"project","id":"z","v":9,"data":{"id":"z","name":"Z","order":-1}}"#;
+        state.apply("local", daemonapi::Frame::decode(early).unwrap());
+        let cases = [(None, "z"), (Some("p"), "p"), (Some("gone"), "z")];
+        for (chosen, active) in cases {
+            state.active_project = chosen.map(str::to_owned);
+            assert_eq!(
+                active_project(state),
+                Some(ProjectId::from(active)),
+                "{chosen:?}"
+            );
+            assert_eq!(projects(state)[0].id, ProjectId::from("z"), "listing order");
+        }
+    }
+
     fn tree_reach_follows_the_stream(state: &mut State) {
         assert_eq!(tree(state, &ProjectId::from("p")).reach, Reach::Reachable);
         state.hosts[0].link = LinkState::Down;
@@ -234,8 +246,9 @@ mod tests {
         );
     }
 
-    const CASES: [Check; 7] = [
+    const CASES: [Check; 8] = [
         synced_host_lists_spaces,
+        the_active_space_is_the_chosen_one_or_else_the_first_listed,
         tree_reach_follows_the_stream,
         a_chat_decides_focus,
         move_targets_are_the_other_rows,

@@ -39,7 +39,7 @@ use crate::panels::Field;
 use crate::panels::FileDragState;
 use crate::panels::FileSearch;
 use crate::panels::Folds;
-use crate::panels::Listed;
+use crate::panels::Listing;
 use crate::panels::MergeDraft;
 use crate::panels::RowBounds;
 use crate::panels::Scrolls;
@@ -60,7 +60,7 @@ pub struct Sidebar {
     pub(crate) slide: SpaceSlide,
     pub(crate) swipe: SpaceSwipe,
     pub(crate) swipe_watch: Option<[Subscription; 2]>,
-    pub(crate) listed: Option<Listed>,
+    pub(crate) listed: Option<Listing>,
     pub(crate) peek: Peek,
     pub(crate) clock: Rc<dyn Clock>,
     pub(crate) scrolls: Scrolls,

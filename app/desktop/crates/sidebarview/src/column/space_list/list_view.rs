@@ -3,7 +3,7 @@ use gpui::{
     Stateful, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::Intent;
-use ui::{Glide, Icon, IconName, Motion, Surface, Theme};
+use ui::{Glide, Icon, IconName, Motion, Pose, Surface, Theme};
 
 use crate::column::space_list::outer_offset;
 use crate::panels::row_shell;
@@ -23,7 +23,7 @@ impl Sidebar {
     }
 
     pub(crate) fn space_list_view(
-        &self,
+        &mut self,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
@@ -52,16 +52,20 @@ impl Sidebar {
     }
 
     fn spaces(
-        &self,
+        &mut self,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Vec<AnyElement> {
-        let projects = self.data.projects();
-        let mut rows: Vec<AnyElement> = projects
+        let spaces = self.read_spaces();
+        let active = self.data.active_project();
+        let mut rows: Vec<AnyElement> = spaces
             .iter()
-            .map(|project| self.space_row(project, window, cx))
+            .map(|space| {
+                let current = Pose::from(active.as_ref() == Some(&space.0.id));
+                self.space_row((space, current), window, cx)
+            })
             .collect();
-        rows.extend(self.host_notes(projects.len(), cx));
+        rows.extend(self.host_notes(spaces.len(), cx));
         rows.push(div().flex_none().h(px(GAP)).into_any_element());
         rows.push(Self::new_space_row(cx).into_any_element());
         rows
@@ -129,6 +133,7 @@ mod tests {
     use crate::test_support::{press, shown};
 
     const ENTRY: Duration = Duration::from_millis(320);
+    const FRAMES: usize = 3;
 
     fn stopped(
         sidebar: &Entity<Sidebar>,
@@ -178,6 +183,21 @@ mod tests {
             redraw(&sidebar, cx);
             assert_eq!(offset_of(cx, "sidebar-tree"), 0.0, "{side:?} tree at rest");
         }
+    }
+
+    #[gpui::test]
+    fn redrawing_the_open_list_reads_no_tree_and_lists_only_for_the_header(
+        cx: &mut TestAppContext
+    ) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        press(cx, "space-button");
+        assert!(cx.debug_bounds("space-row-inv").is_some());
+        let (trees, lists) = (recorder.trees_read(), recorder.projects_listed());
+        for _ in 0..FRAMES {
+            redraw(&sidebar, cx);
+        }
+        assert_eq!(recorder.trees_read(), trees, "the cached trees are drawn");
+        assert_eq!(recorder.projects_listed() - lists, FRAMES);
     }
 
     #[gpui::test]

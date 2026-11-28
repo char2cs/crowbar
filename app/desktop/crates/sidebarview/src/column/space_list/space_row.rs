@@ -6,7 +6,7 @@ use gpui::{
     MouseButton, ParentElement, Pixels, Point, SharedString, Stateful, StatefulInteractiveElement,
     Styled, Window, div, px,
 };
-use sidebar::{Project, Row, RowKind};
+use sidebar::{Project, ProjectTree, Row, RowKind};
 use ui::{CubicBezier, Glide, Icon, IconName, Motion, Palette, Popover, Pose, Surface, Theme};
 
 use crate::column::mark_view::{SPACE_TILE, mark_view};
@@ -57,14 +57,14 @@ fn marked_current(
 impl Sidebar {
     pub(super) fn space_row(
         &self,
-        project: &Project,
+        (space, current): (&(Project, ProjectTree), Pose),
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let current = Pose::from(self.data.active_project().as_ref() == Some(&project.id));
+        let (project, tree) = space;
         let wrapper = keyed("space", project);
         let hover = row_hover(&wrapper, window, cx);
-        let row = self.space_line(project, current, cx);
+        let row = self.space_line((project, tree), current, cx);
         let dots = self.space_dots((project, current), (window, cx));
         let shell = div()
             .id(wrapper)
@@ -78,14 +78,14 @@ impl Sidebar {
 
     fn space_line(
         &self,
-        project: &Project,
+        (project, tree): (&Project, &ProjectTree),
         current: Pose,
         cx: &mut Context<'_, Self>,
     ) -> Stateful<Div> {
         let theme = *Theme::of(cx);
         let palette = &theme.palette(Surface::Chrome);
         let selector = format!("space-row-{}", project.id.as_str());
-        let repositories = repositories(&self.data.tree(&project.id).rows);
+        let repositories = repositories(&tree.rows);
         let shell = row_shell(keyed("space-row", project), 0, palette)
             .debug_selector(move || selector)
             .pr(px(ROOM_FOR_DOTS))
