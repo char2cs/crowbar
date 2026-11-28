@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div};
+use gpui::{Context, InteractiveElement, IntoElement, ParentElement, Render, Styled, Window, div};
 use ui::{Surface, Theme};
 
 use crate::actions::Actions;
@@ -90,6 +90,7 @@ impl Render for View {
         };
         let palette = Theme::of(cx).palette(Surface::Window);
         div()
+            .occlude()
             .relative()
             .size_full()
             .flex()
@@ -104,10 +105,14 @@ impl Render for View {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
     use std::rc::Rc;
     use std::time::Duration;
 
-    use gpui::{AppContext as _, Entity, Pixels, TestAppContext, VisualTestContext, px};
+    use gpui::{
+        App, AppContext as _, Entity, MouseButton, MouseDownEvent, Pixels, TestAppContext,
+        VisualTestContext, px,
+    };
     use ui::Motion;
 
     use super::*;
@@ -258,6 +263,63 @@ mod tests {
             let covers = harness.view.read_with(cx, |view, _| view.covers());
             assert_eq!(covers, covered, "{content:?}");
             assert_eq!(drawn(cx, "startup-logo"), covered, "{content:?}");
+        }
+    }
+
+    struct Under {
+        gate: Entity<View>,
+        pressed: Rc<Cell<u32>>,
+    }
+
+    fn counting(pressed: Rc<Cell<u32>>) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) {
+        move |_, _, _| pressed.set(pressed.get() + 1)
+    }
+
+    impl Render for Under {
+        fn render(
+            &mut self,
+            _: &mut Window,
+            _: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            let pressed = counting(Rc::clone(&self.pressed));
+            let below = div()
+                .absolute()
+                .inset_0()
+                .on_mouse_down(MouseButton::Left, pressed);
+            let gate = div().absolute().inset_0().child(self.gate.clone());
+            div().relative().size_full().child(below).child(gate)
+        }
+    }
+
+    fn presses_below(
+        cx: &mut TestAppContext,
+        input: Input,
+    ) -> u32 {
+        cx.update(|cx| ui::init(cx).expect("the design system installs"));
+        let pressed = Rc::new(Cell::new(0));
+        let gate = cx.new(|_| View::new(Rc::new(RecordingActions::default())));
+        gate.update(cx, |gate, cx| gate.apply(input, cx));
+        let below = Rc::clone(&pressed);
+        let (_, window) = cx.add_window_view(move |_, _| Under {
+            gate,
+            pressed: below,
+        });
+        window.run_until_parked();
+        let corner = gpui::point(px(5.0), px(200.0));
+        window.simulate_click(corner, gpui::Modifiers::none());
+        pressed.get()
+    }
+
+    #[gpui::test]
+    fn what_is_under_the_gate_is_pressed_only_once_it_is_gone(cx: &mut TestAppContext) {
+        let cases = [
+            (Input::Starting, 0),
+            (migrating(6, 2), 0),
+            (halted(), 0),
+            (Input::Ready, 1),
+        ];
+        for (input, presses) in cases {
+            assert_eq!(presses_below(cx, input.clone()), presses, "{input:?}");
         }
     }
 

@@ -357,6 +357,19 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_halt_over_first_run_leaves_nothing_of_it_drawn(cx: &mut TestAppContext) {
+        let mut opened = on_the_colour_step(cx);
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            let halted = startup::Input::Halted(startup::HaltReport::new("disk full"));
+            shell.startup.update(cx, |gate, cx| gate.apply(halted, cx));
+        });
+        wait(&mut opened, SETTLED);
+        assert!(opened.window.debug_bounds("startup-why").is_some());
+        assert_eq!(opened.window.debug_bounds("oobe-colors"), None);
+    }
+
+    #[gpui::test]
     fn the_composer_after_first_run_is_the_welcome_one(cx: &mut TestAppContext) {
         let mut opened = on_the_colour_step(cx);
         assert!(composer(&opened, OTHER).is_none(), "none while it is up");

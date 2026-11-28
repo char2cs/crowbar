@@ -86,7 +86,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if !self.live_contextual(window, cx).contains(&command) {
+        if self.gated(cx) || !self.live_contextual(window, cx).contains(&command) {
             return;
         }
         match command {

@@ -211,21 +211,12 @@ impl ShellView {
         &self,
         cx: &App,
     ) -> Div {
+        let gate = Some(&self.startup).filter(|gate| gate.read(cx).covers());
         div()
             .relative()
             .size_full()
-            .children(layer(self.new_thread.as_ref().map(|(modal, _)| modal)))
-            .children(layer(self.branch_import.as_ref()))
-            .children(layer(self.remote_folders.as_ref()))
-            .children(self.prompt_layer())
-            .children(layer(self.name_prompt.as_ref().map(|(_, prompt)| prompt)))
-            .children(layer(self.first_run.view()))
-            .children(layer(self.folder_import.as_ref()))
-            .children(layer(self.pairing.as_ref()))
-            .children(layer(self.device_offer.as_ref()))
-            .children(layer(
-                Some(&self.startup).filter(|gate| gate.read(cx).covers()),
-            ))
+            .children(gate.is_none().then(|| self.dialog_layers()))
+            .children(layer(gate))
             .children(self.readout.view.clone().map(solid))
             .children(layer(self.backend.crash.as_ref().map(|(panel, _)| panel)))
             .children(self.floats_toasts(cx).then(|| self.notices.clone()))
@@ -313,7 +304,7 @@ impl Render for ShellView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.readout.paint();
-        let gated = self.startup.read(cx).covers() || self.first_run.is_up();
+        let gated = self.gated(cx);
         let arrived = self.first_run.shell_alpha(window, cx);
         let sidebar = (!gated).then(|| {
             div()

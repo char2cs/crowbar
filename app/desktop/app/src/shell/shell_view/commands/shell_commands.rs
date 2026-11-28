@@ -1,5 +1,5 @@
 use chord::{Keystroke, Modifier, Modifiers, PhysicalKey};
-use gpui::{Context, KeyDownEvent, Window};
+use gpui::{App, Context, KeyDownEvent, Window};
 use keymap::ShellCommand;
 use layout::Command;
 use sidebar::{Mode, Sink as _, SpaceList as _};
@@ -43,7 +43,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.new_thread_takes(command, window, cx) {
+        if self.behind_gate(command, cx) || self.new_thread_takes(command, window, cx) {
             return;
         }
         match command {
@@ -89,13 +89,17 @@ impl ShellView {
             return;
         };
         cx.stop_propagation();
-        self.select_project(slot);
+        self.select_project(slot, cx);
     }
 
     pub(crate) fn select_project(
         &self,
         slot: u8,
+        cx: &App,
     ) {
+        if self.gated(cx) {
+            return;
+        }
         let view = self.data.view();
         let projects = view.projects();
         let Some(project) = project_at(&projects, slot) else {
@@ -154,7 +158,7 @@ impl ShellView {
 
 pub(crate) fn heard(
     stroke: &gpui::Keystroke,
-    cx: &gpui::App,
+    cx: &App,
 ) -> Keystroke {
     keystroke_of(stroke, physical_of(stroke, cx))
 }
@@ -162,7 +166,7 @@ pub(crate) fn heard(
 #[cfg(target_os = "linux")]
 fn physical_of(
     stroke: &gpui::Keystroke,
-    cx: &gpui::App,
+    cx: &App,
 ) -> Option<PhysicalKey> {
     crate::adapters::key_places::of(stroke, modifiers_of(stroke.modifiers), cx)
 }
@@ -171,7 +175,7 @@ fn physical_of(
 #[cfg(not(target_os = "linux"))]
 fn physical_of(
     _stroke: &gpui::Keystroke,
-    _cx: &gpui::App,
+    _cx: &App,
 ) -> Option<PhysicalKey> {
     None
 }
@@ -203,10 +207,13 @@ fn modifiers_of(modifiers: gpui::Modifiers) -> Modifiers {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use std::sync::Arc;
+
+    use gpui::{Entity, TestAppContext};
 
     use super::*;
-    use crate::shell::shell_view::tests::open_shell;
+    use crate::shell::shell_view::test_support::{keys_of, run};
+    use crate::shell::shell_view::tests::{Opened, open_shell, open_started_shell};
 
     const MODE_CASES: [(ShellCommand, bool); 3] = [
         (ShellCommand::SidebarChats, false),
@@ -237,6 +244,70 @@ mod tests {
         for (command, listed) in MODE_CASES {
             let shown = press_mode_with_the_list_open(command, &mut *cx);
             assert_eq!(shown, listed, "{command:?}");
+        }
+    }
+
+    fn startup_of(
+        shell: &ShellView,
+        _: &App,
+    ) -> Entity<startup::View> {
+        shell.startup.clone()
+    }
+
+    fn halt(opened: &mut Opened) {
+        let halted = startup::Input::Halted(startup::HaltReport::new("disk full"));
+        let gate = opened.shell.read_with(&opened.window, startup_of);
+        gate.update(&mut opened.window, |gate, cx| gate.apply(halted, cx));
+        opened.window.run_until_parked();
+    }
+
+    fn stage_with_a_check(
+        shell: &mut ShellView,
+        window: &mut Window,
+        cx: &mut Context<'_, ShellView>,
+    ) {
+        let check = shell.data.system_check(Arc::new(|| {})).expect("a check");
+        shell.stage_first_run(check, window, cx);
+    }
+
+    fn raise_first_run(opened: &mut Opened) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, stage_with_a_check);
+        opened.window.run_until_parked();
+    }
+
+    type Gate = fn(&mut Opened);
+
+    fn panes(opened: &Opened) -> usize {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            let tabs = shell.state.layout().tabs().iter();
+            tabs.map(|tab| tab.pane_ids().len()).sum()
+        })
+    }
+
+    fn panes_after_the_shortcuts_behind(
+        gate: Option<Gate>,
+        cx: &mut TestAppContext,
+    ) -> (usize, usize) {
+        let mut opened = open_started_shell(cx);
+        let before = panes(&opened);
+        if let Some(gate) = gate {
+            gate(&mut opened);
+        }
+        let keys = keys_of(ShellCommand::NewTerminal);
+        opened.window.simulate_keystrokes(&keys);
+        opened.window.run_until_parked();
+        run(&mut opened, ShellCommand::NewBrowser);
+        (before, panes(&opened))
+    }
+
+    #[gpui::test]
+    fn no_shortcut_reaches_the_shell_behind_a_gate(cx: &mut TestAppContext) {
+        const GATES: [(Option<Gate>, usize); 3] =
+            [(None, 2), (Some(halt), 0), (Some(raise_first_run), 0)];
+        for (gate, added) in GATES {
+            let (before, after) = panes_after_the_shortcuts_behind(gate, &mut *cx);
+            assert_eq!(after - before, added);
         }
     }
 

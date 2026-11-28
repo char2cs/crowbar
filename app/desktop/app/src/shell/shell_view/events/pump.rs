@@ -134,7 +134,7 @@ impl ShellView {
             ShellRequest::ReloadDiscarding(pane) => {
                 self.source.native().editors().reload(&pane, cx);
             },
-            ShellRequest::SelectProject(slot) => self.select_project(slot),
+            ShellRequest::SelectProject(slot) => self.select_project(slot, cx),
             ShellRequest::ResumeClosing => self.resume_closing(window, cx),
             ShellRequest::KeymapChanged => self.on_keymap_changed(window, cx),
             ShellRequest::AppearanceChanged => self.apply_appearance(cx),
