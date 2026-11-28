@@ -1,5 +1,10 @@
-import { useState } from 'react'
-import { chatStore, expand, useChatStore } from '@/features/agent/stores/chat-store'
+import { useMemo, useState } from 'react'
+import {
+  chatStore,
+  expand,
+  useChatStore,
+  type ChatStoreState,
+} from '@/features/agent/stores/chat-store'
 import type { Expansion } from '@/features/agent/stores/lib/expansion'
 
 interface WorkBlock {
@@ -12,14 +17,26 @@ type Marks = Record<string, Expansion> | undefined
 const blockKey = (id: string) => `g:${id}`
 
 function expansionOf(marks: Marks, { members, earlier = [] }: WorkBlock): Expansion | undefined {
-  const markOf = (id: string) => marks?.[blockKey(id)]
-  const own = members.map(markOf).find((mark) => mark !== undefined)
-  if (own) return own
-  const handing = earlier.reduce<string | undefined>(
-    (last, id) => (markOf(id)?.handedOn ? id : last),
-    undefined,
-  )
-  return handing ? markOf(handing) : undefined
+  if (!marks) return undefined
+  const own = members.find((id) => marks[blockKey(id)])
+  if (own !== undefined) return marks[blockKey(own)]
+  for (let at = earlier.length - 1; at >= 0; at--) {
+    const mark = marks[blockKey(earlier[at] ?? '')]
+    if (mark?.handedOn) return mark
+  }
+  return undefined
+}
+
+function openSelector(chatId: string, block: WorkBlock) {
+  let seen: Marks
+  let open: boolean | undefined
+  return (s: ChatStoreState) => {
+    const marks = s.expanded[chatId]
+    if (marks === seen) return open
+    seen = marks
+    open = expansionOf(marks, block)?.open
+    return open
+  }
 }
 
 export function useWorkBlock(
@@ -28,7 +45,12 @@ export function useWorkBlock(
   reach: 'live' | 'ledger',
   openByDefault = false,
 ) {
-  const marked = useChatStore((s) => expansionOf(s.expanded[chatId], block)?.open)
+  const { members, earlier } = block
+  const select = useMemo(
+    () => openSelector(chatId, { members, earlier }),
+    [chatId, members, earlier],
+  )
+  const marked = useChatStore(select)
   const open = marked ?? (openByDefault || undefined)
   const [opened, setOpened] = useState(open === true)
   if (open && !opened) setOpened(true)

@@ -184,7 +184,14 @@
     0 0 / 200% 100%;
   background-clip: text;
   color: transparent;
-  animation: tool-verb-shimmer 1.6s linear infinite;
+  animation: tool-verb-shimmer 1.6s steps(24) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-chat .tool-call-verb[data-live] {
+    background: none;
+    color: inherit;
+    animation: none;
+  }
 }
 @keyframes tool-verb-shimmer {
   to {

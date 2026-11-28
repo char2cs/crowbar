@@ -2,7 +2,16 @@ import type { ChatFeed, TranscriptItem } from '@/features/agent/stores/lib/trans
 
 type Rows = Omit<
   ChatFeed,
-  'status' | 'error' | 'epoch' | 'seq' | 'from' | 'items' | 'liveTail' | 'live' | 'liveN'
+  | 'status'
+  | 'error'
+  | 'epoch'
+  | 'seq'
+  | 'from'
+  | 'items'
+  | 'grouping'
+  | 'liveTail'
+  | 'live'
+  | 'liveN'
 > & { items: TranscriptItem[] }
 
 interface FeedCursor {

@@ -30,6 +30,14 @@ function groupable(item: TranscriptItem | undefined): item is ToolItem | Reasoni
   return item.status === 'running' || item.status === 'ok'
 }
 
+export function regroups(was: TranscriptItem | undefined, next: TranscriptItem): boolean {
+  if (!was || was.kind !== next.kind) return true
+  if (was.turnId !== next.turnId) return true
+  if (was.at !== next.at) return true
+  if (hidden(was) !== hidden(next)) return true
+  return groupable(was) !== groupable(next)
+}
+
 function place(
   rows: DisplayRow[],
   group: OpenGroup | null,
@@ -66,28 +74,6 @@ const sameRow = (a: DisplayRow, b: DisplayRow) =>
   sameIds(a.members, b.members) &&
   sameIds(a.earlier, b.earlier)
 
-function earlierWork(shown: string[], items: ItemMap): Map<string, string[]> {
-  const found = new Map<string, string[]>()
-  let run: string[] = []
-  let turnId: string | undefined
-  for (const id of shown) {
-    const item = items.get(id)
-    const work = isCall(item) || isThought(item)
-    if (!work || item.turnId !== turnId) run = []
-    turnId = item?.turnId
-    if (!work) continue
-    if (run.length > 0) found.set(id, run.slice())
-    run.push(id)
-  }
-  return found
-}
-
-function afterEarlier(row: DisplayRow, found: Map<string, string[]>): DisplayRow {
-  const head = row.members?.[0]
-  const earlier = head ? found.get(head) : undefined
-  return earlier ? { ...row, earlier } : row
-}
-
 function reuse(rows: DisplayRow[], prev: DisplayRow[] | undefined): DisplayRow[] {
   if (!prev) return rows
   const known = new Map(prev.map((row) => [row.id, row]))
@@ -99,19 +85,35 @@ function reuse(rows: DisplayRow[], prev: DisplayRow[] | undefined): DisplayRow[]
   return unchanged ? prev : next
 }
 
+function groupRows(shown: string[], items: ItemMap): [DisplayRow[], OpenGroup | null] {
+  const rows: DisplayRow[] = []
+  let group: OpenGroup | null = null
+  let run: string[] = []
+  let turnId: string | undefined
+  for (const id of shown) {
+    const item = items.get(id)
+    const work = isCall(item) || isThought(item)
+    if (!work || item.turnId !== turnId) run = []
+    turnId = item?.turnId
+    const next = place(rows, group, id, item)
+    const opensAfterWork = next !== group && run.length > 0
+    if (next && opensAfterWork) next.row.earlier = run.slice()
+    if (work) run.push(id)
+    group = next
+  }
+  return [rows, group]
+}
+
 export function workRows(
   order: string[],
   items: ItemMap,
   openTurn: string | null,
   prev?: DisplayRow[],
 ): DisplayRow[] {
-  const rows: DisplayRow[] = []
-  let group: OpenGroup | null = null
   const shown = order.filter((id) => !hidden(items.get(id)))
-  for (const id of shown) group = place(rows, group, id, items.get(id))
+  const [rows, group] = groupRows(shown, items)
   if (group && group.turnId === openTurn) group.row.open = true
-  const found = earlierWork(shown, items)
-  const keyed = rows.map((row) => afterEarlier(keyedByCall(row, items), found))
+  const keyed = rows.map((row) => keyedByCall(row, items))
   return reuse(keyed, prev)
 }
 

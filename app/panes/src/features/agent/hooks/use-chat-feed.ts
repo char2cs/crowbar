@@ -24,43 +24,37 @@ const feedOf = (feeds: Record<string, ChatFeed>, chatId: string | undefined) =>
 const NO_ROWS: DisplayRow[] = []
 
 const grouped = new WeakMap<
-  ItemMap,
-  { order: string[]; openTurn: string | null; rows: DisplayRow[] }
+  string[],
+  { grouping: number; openTurn: string | null; rows: DisplayRow[] }
 >()
 
 function groupedOnce(
   order: string[],
-  items: ItemMap,
+  { items, grouping }: ChatFeed,
   openTurn: string | null,
-  prev?: DisplayRow[],
+  prev: DisplayRow[],
 ): DisplayRow[] {
-  const held = grouped.get(items)
-  if (held?.order === order && held.openTurn === openTurn) return held.rows
+  const held = grouped.get(order)
+  if (held?.grouping === grouping && held.openTurn === openTurn) return held.rows
   const rows = workRows(order, items, openTurn, prev)
-  grouped.set(items, { order, openTurn, rows })
+  grouped.set(order, { grouping, openTurn, rows })
   return rows
 }
 
-function rowsMemo(group = workRows) {
-  let seen: [string[], ItemMap, string | null] | undefined
+function rowsMemo() {
   let rows = NO_ROWS
-  return (order: string[], items: ItemMap, openTurn: string | null): DisplayRow[] => {
-    const same = seen?.[0] === order && seen[1] === items && seen[2] === openTurn
-    if (same) return rows
-    seen = [order, items, openTurn]
-    rows = group(order, items, openTurn, rows)
-    return rows
-  }
+  return (order: string[], feed: ChatFeed, openTurn: string | null) =>
+    (rows = groupedOnce(order, feed, openTurn, rows))
 }
 
 export function useDisplayRows(chatId: string | undefined): DisplayRow[] {
-  const [rowsOf] = useState(() => rowsMemo(groupedOnce))
+  const [rowsOf] = useState(rowsMemo)
   return useChatStore((s) => {
     const feed = feedOf(s.feeds, chatId)
     if (!feed) return NO_ROWS
-    const { order, items, liveTail, facts } = feed
+    const { order, liveTail, facts } = feed
     const openTurn = facts.running && liveTail.length === 0 ? facts.running.turnId : null
-    return rowsOf(order, items, openTurn)
+    return rowsOf(order, feed, openTurn)
   })
 }
 
@@ -68,13 +62,13 @@ export function useScopedRows(
   chatId: string,
   { scope, live }: { scope: string; live: boolean },
 ): DisplayRow[] {
-  const [rowsOf] = useState(() => rowsMemo())
+  const [rowsOf] = useState(rowsMemo)
   return useChatStore((s) => {
     const feed = feedOf(s.feeds, chatId)
     if (!feed) return NO_ROWS
     const order = feed.scoped[scope] ?? EMPTY_IDS
     const openTurn = live ? (feed.items.get(order.at(-1) ?? '')?.turnId ?? null) : null
-    return rowsOf(order, feed.items, openTurn)
+    return rowsOf(order, feed, openTurn)
   })
 }
 

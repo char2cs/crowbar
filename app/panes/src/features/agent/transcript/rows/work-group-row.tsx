@@ -1,13 +1,15 @@
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
-import { useShallow } from 'zustand/react/shallow'
 import { formatClock } from '@/features/agent/activity/lib/text-clock'
 import { useWorkBlock } from '@/features/agent/hooks/use-work-block'
-import { useChatStore } from '@/features/agent/stores/chat-store'
+import { useChatStore, type ChatStoreState } from '@/features/agent/stores/chat-store'
+import type { ItemMap } from '@/features/agent/stores/lib/item-map'
+import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-items'
 import { workedSeconds } from '@/features/agent/transcript/lib/work-groups'
 import { WorkMembers } from '@/features/agent/transcript/rows/work-members'
 
 const CARET_PX = 12
+const NO_ITEMS: TranscriptItem[] = []
 
 interface WorkGroupRowProps {
   chatId: string
@@ -19,13 +21,25 @@ interface WorkGroupRowProps {
   onHandedOver?: () => void
 }
 
+function memberSelector(chatId: string, members: string[]) {
+  let seen: ItemMap | undefined
+  let held = NO_ITEMS
+  return (s: ChatStoreState) => {
+    const items = s.feeds[chatId]?.items
+    if (items === seen) return held
+    seen = items
+    const next = members.flatMap((member) => items?.get(member) ?? [])
+    const same = next.length === held.length && next.every((item, at) => item === held[at])
+    if (!same) held = next
+    return held
+  }
+}
+
 function WorkGroupRowBody(props: WorkGroupRowProps) {
   const { chatId, id, members, earlier, until, live, onHandedOver } = props
   const { open, toggle, mounted } = useWorkBlock(chatId, { members, earlier }, 'ledger', live)
-  const items = useChatStore(
-    useShallow((s) => members.map((member) => s.feeds[chatId]?.items.get(member))),
-  )
-  const held = items.filter((item) => item !== undefined)
+  const select = useMemo(() => memberSelector(chatId, members), [chatId, members])
+  const held = useChatStore(select)
   const running = live || held.some((item) => item.kind === 'tool' && item.status === 'running')
   return (
     <article

@@ -201,6 +201,7 @@ export interface ChatFeed {
   seq: number
   from: number
   order: string[]
+  grouping: number
   liveTail: string[]
   items: ItemMap
   live: Record<string, string>

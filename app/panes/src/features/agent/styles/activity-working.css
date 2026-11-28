@@ -61,7 +61,7 @@
     0 0 / 200% 100%;
   background-clip: text;
   color: transparent;
-  animation: chat-shimmer 1.6s linear infinite;
+  animation: chat-shimmer 1.6s steps(24) infinite;
 }
 @keyframes chat-shimmer {
   from {
@@ -69,6 +69,13 @@
   }
   to {
     background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-chat .activity .verb {
+    background: none;
+    color: inherit;
+    animation: none;
   }
 }
 .agent-chat .activity .live code {

@@ -82,8 +82,8 @@ function Work({ chatId, scope, live }: { chatId: string; scope: string; live: bo
 function SubagentCardBody({ chatId, id }: { chatId: string; id: string }) {
   const card = useChatItem<SubagentItem>(chatId, id)
   const [open, setOpen] = useState(false)
-  const action = useSubagentAction(chatId, card?.scope)
   const live = card?.status === 'starting' || card?.status === 'running'
+  const action = useSubagentAction(chatId, live ? card?.scope : undefined)
   const clockRef = useTextClock(live ? card?.startedAt : undefined, formatClock)
   if (card?.kind !== 'subagent') return null
   const usage = live ? '' : spent(card)

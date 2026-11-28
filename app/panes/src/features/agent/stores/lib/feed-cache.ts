@@ -42,7 +42,8 @@ function snapshot(feed: ChatFeed): { rows: Rows; cursor: FeedCursor } {
   const items = feed.items.all().filter((item) => keep.has(item.id))
   const trimmed = order.length < feed.order.length
   const first = trimmed ? Math.min(...order.map((id) => feed.items.get(id)?.seq || Infinity)) : 0
-  const { liveTail: _t, live: _l, liveN: _n, items: _i, status: _s, error: _e, ...rest } = feed
+  const { liveTail: _t, live: _l, liveN: _n, items: _i, ...held } = feed
+  const { status: _s, error: _e, grouping: _g, ...rest } = held
   return {
     rows: { ...rest, order, scoped, items, liveReasoning: null },
     cursor: {
@@ -62,6 +63,7 @@ function restore(entry: CachedFeed): ChatFeed {
     seq,
     from,
     items: ItemMap.of(entry.rows.items),
+    grouping: 0,
     liveTail: [],
     live: {},
     liveN: {},
