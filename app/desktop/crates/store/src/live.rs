@@ -14,10 +14,12 @@ pub(crate) use fleet::{
     Dialled, Fleet, Provider, Roster, StreamControl, Surface, relay_for, slot_for,
 };
 pub use held::HostSpec;
+#[cfg(feature = "fake")]
+pub(crate) use held::PROJECTS_SCOPE;
 pub(crate) use held::{
     ChatRecord, Entities, FileEntry, FolderRecord, HostSlot, IconCache, Item, LinkState,
-    OperationRecord, PROJECTS_SCOPE, PanelState, PendingRow, PlacementAnswer, ProjectRecord,
-    RepoRecord, SettingsSlot, ViewedFiles, WorkspaceRecord,
+    OperationRecord, PanelState, PendingRow, PlacementAnswer, ProjectRecord, RepoRecord,
+    SettingsSlot, ViewedFiles, WorkspaceRecord,
 };
 pub use outcome::{Outcome, OutcomeSink};
 pub(crate) use panel_loader::{DocumentBody, FileTarget, ReloadTarget, load_directory, tree_path};
