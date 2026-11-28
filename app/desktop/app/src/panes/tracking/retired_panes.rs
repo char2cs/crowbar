@@ -1,7 +1,7 @@
 use layout::{Command, Layout, PaneInstance, Tab};
 use protocol::PaneId;
 
-use crate::panes::kinds::core_panes::{TERMINAL, THREAD_ID};
+use crate::panes::kinds::core_panes::{CONSOLE, TERMINAL, THREAD_ID};
 
 const NEW_TAB_PAGE: &str = "core.newtab";
 
@@ -31,7 +31,7 @@ fn is_retired(
     layout.pane(pane).is_some_and(|found| {
         let kind = found.type_id.as_str();
         let ownerless = found.params.get(THREAD_ID).is_none();
-        kind == NEW_TAB_PAGE || (kind == TERMINAL && ownerless)
+        kind == NEW_TAB_PAGE || ((kind == TERMINAL || kind == CONSOLE) && ownerless)
     })
 }
 
@@ -93,19 +93,21 @@ mod tests {
     }
 
     #[test]
-    fn a_saved_new_tab_page_or_a_terminal_with_no_chat_is_closed_on_load() {
+    fn a_saved_new_tab_page_or_a_terminal_or_console_with_no_chat_is_closed_on_load() {
         let cases = [
             ("n1", "core.newtab", "threadId"),
             ("h1", "core.terminal", "projectId"),
+            ("k1", "core.console", "unowned"),
         ];
         for retired in cases {
             let kept = [
                 ("c1", "core.chat", "threadId"),
                 ("t1", "core.terminal", "threadId"),
+                ("k2", "core.console", "threadId"),
             ];
-            let panes = [kept[0], retired, kept[1]];
+            let panes = [kept[0], retired, kept[1], kept[2]];
             let (open, closed) = loaded(&panes);
-            assert_eq!(open, ["c1", "t1"], "{retired:?}");
+            assert_eq!(open, ["c1", "t1", "k2"], "{retired:?}");
             assert_eq!(closed, [retired.0], "{retired:?}");
         }
     }
