@@ -4,21 +4,37 @@ use std::rc::Rc;
 
 use gpui::{App, Entity, Window};
 use layout::{Layout, Tab};
-use protocol::{PaneId, PaneTypeId, Params};
+use protocol::{PaneId, PaneTypeId};
 use settings::PageId;
 use settingsview::SettingsView;
 
 use crate::error::Result;
 
 pub(crate) const SETTINGS: &str = PaneTypeId::SETTINGS;
-const SPACE_ID: &str = "spaceId";
 
 pub(crate) type BuildSettings = Rc<dyn Fn(&mut Window, &mut App) -> Option<Entity<SettingsView>>>;
 
 type Views = BTreeMap<PaneId, Option<Entity<SettingsView>>>;
 
-pub(crate) fn settings_params(space: &str) -> Result<Params> {
-    Ok(Params::default().with(SPACE_ID, space)?)
+pub(crate) fn settings_type() -> Result<PaneTypeId> {
+    Ok(PaneTypeId::new(SETTINGS)?)
+}
+
+pub(crate) fn settings_of(
+    layout: &Layout,
+    space: &str,
+) -> Option<PaneId> {
+    let tabs = layout.tabs().iter().filter(|tab| tab.space() == space);
+    let mut panes = tabs.flat_map(Tab::pane_ids);
+    panes.find(|pane| is_settings(layout, pane))
+}
+
+pub(crate) fn is_settings(
+    layout: &Layout,
+    pane: &PaneId,
+) -> bool {
+    let found = layout.pane(pane);
+    found.is_some_and(|instance| instance.type_id.is_settings())
 }
 
 pub(crate) struct SettingsPanes {
@@ -135,12 +151,8 @@ impl SettingsPanes {
 }
 
 fn settings_in(layout: &Layout) -> Vec<PaneId> {
-    let is_settings = |pane: &PaneId| {
-        let found = layout.pane(pane);
-        found.is_some_and(|instance| instance.type_id.is_settings())
-    };
     let panes = layout.tabs().iter().flat_map(Tab::pane_ids);
-    panes.filter(is_settings).collect()
+    panes.filter(|pane| is_settings(layout, pane)).collect()
 }
 
 #[cfg(test)]
@@ -149,7 +161,7 @@ mod tests {
 
     use gpui::{AppContext as _, TestAppContext};
     use layout::{Command, PaneInstance, SpaceId, TabId};
-    use protocol::PaneState;
+    use protocol::{PaneState, Params};
     use settings::{FakeBackend, default_schema};
     use settingsview::ViewConfig;
 
@@ -182,7 +194,7 @@ mod tests {
         let instance = PaneInstance {
             pane_id: pane.clone(),
             type_id: PaneTypeId::new(SETTINGS).unwrap(),
-            params: settings_params("p1").unwrap(),
+            params: Params::default(),
             state: PaneState::default(),
         };
         let open = Command::OpenPane {
@@ -217,12 +229,5 @@ mod tests {
             cx.update(|window, cx| panes.view(&pane, window, cx))
                 .is_none()
         );
-    }
-
-    #[test]
-    fn each_space_has_its_own_params() {
-        let (first, second) = (settings_params("p1"), settings_params("p2"));
-        assert_eq!(first.as_ref().unwrap().get(SPACE_ID), Some("p1"));
-        assert_ne!(first.unwrap(), second.unwrap());
     }
 }

@@ -1,5 +1,6 @@
 use layout::{Command, SpaceId, Tab};
 
+use crate::panes::content::settings_panes::{is_settings, settings_of};
 use crate::panes::kinds::core_panes::THREAD_ID;
 use crate::shell::shell_state::ShellState;
 
@@ -41,10 +42,24 @@ impl ShellState {
         let known = chats.iter().find_map(|chat| self.space.of_chat(chat));
         let chatless = chats.is_empty().then(|| self.space.active());
         let space = known.or(chatless).filter(|space| !space.is_empty())?;
+        if self.doubles_settings(tab, &space) {
+            return Some(Command::CloseTab { tab: tab.id() });
+        }
         Some(Command::AdoptSpace {
             tab: tab.id(),
             space: SpaceId::new(space),
         })
+    }
+
+    fn doubles_settings(
+        &self,
+        tab: &Tab,
+        space: &str,
+    ) -> bool {
+        let layout = self.history.layout();
+        let panes = tab.pane_ids();
+        let only_settings = panes.iter().all(|pane| is_settings(layout, pane));
+        only_settings && settings_of(layout, space).is_some()
     }
 }
 

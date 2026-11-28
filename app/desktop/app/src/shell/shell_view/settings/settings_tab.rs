@@ -1,11 +1,7 @@
 use gpui::{Context, Window};
-use protocol::{PaneId, PaneTypeId};
 use settings::PageId;
 
-use crate::panes::content::settings_panes::{SETTINGS, settings_params};
-use crate::shell::inbox::logged::logged;
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::settings::settings_source::NOT_OPENED;
 
 pub(crate) const HOSTS_PAGE: &str = "hosts";
 
@@ -24,27 +20,15 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(pane) = self.open_settings_tab(cx) else {
+        let Some(pane) = self.state.open_settings() else {
             return;
         };
+        self.refresh(cx);
         let native = self.source.native();
         if let Some(page) = page {
             native.settings().show_page(&pane, page, cx);
         }
         native.focus(&pane, window, cx);
-    }
-
-    fn open_settings_tab(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) -> Option<PaneId> {
-        let type_id = logged(PaneTypeId::new(SETTINGS), NOT_OPENED)?;
-        let params = settings_params(&self.state.space());
-        let params = logged(params, NOT_OPENED)?;
-        self.state.open_view(type_id.clone(), params.clone());
-        self.refresh(cx);
-        let found = self.state.layout().find_pane(&type_id, &params);
-        found.map(|instance| instance.pane_id.clone())
     }
 }
 
@@ -53,6 +37,7 @@ mod tests {
     use gpui::TestAppContext;
     use protocol::PaneId;
 
+    use crate::panes::content::settings_panes::is_settings;
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::test_support::{OTHER, listed, switch_to, tabs_of};
     use crate::shell::shell_view::tests::{Opened, SPACE, open_started_shell};
@@ -74,15 +59,6 @@ mod tests {
                 .map(move |pane| (space.clone(), pane))
         });
         held.filter(|(_, pane)| is_settings(layout, pane)).collect()
-    }
-
-    fn is_settings(
-        layout: &layout::Layout,
-        pane: &PaneId,
-    ) -> bool {
-        layout
-            .pane(pane)
-            .is_some_and(|instance| instance.type_id.is_settings())
     }
 
     fn spaces_with_settings(opened: &Opened) -> Vec<String> {
@@ -144,6 +120,44 @@ mod tests {
         show(&mut opened);
         assert_eq!(shown_space(&opened), SPACE);
         assert_eq!(spaces_with_settings(&opened), [SPACE, OTHER]);
+    }
+
+    fn spaces_become(
+        opened: &mut Opened,
+        space: &str,
+    ) {
+        opened.space.select(space);
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, ShellView::on_data_changed);
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn settings_opens_with_no_space_and_the_next_space_takes_the_tab(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        spaces_become(&mut opened, "");
+        show(&mut opened);
+        show(&mut opened);
+        assert!(drawn(&mut opened, "settings-view"));
+        assert_eq!(spaces_with_settings(&opened), [""]);
+        spaces_become(&mut opened, OTHER);
+        assert_eq!(spaces_with_settings(&opened), [OTHER]);
+        assert!(drawn(&mut opened, "settings-view"));
+        show(&mut opened);
+        assert_eq!(spaces_with_settings(&opened), [OTHER]);
+    }
+
+    #[gpui::test]
+    fn a_space_with_its_own_settings_tab_closes_the_one_opened_with_no_space(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open_started_shell(cx);
+        show(&mut opened);
+        spaces_become(&mut opened, "");
+        show(&mut opened);
+        assert_eq!(spaces_with_settings(&opened), [SPACE, ""]);
+        spaces_become(&mut opened, SPACE);
+        assert_eq!(spaces_with_settings(&opened), [SPACE]);
     }
 
     #[gpui::test]

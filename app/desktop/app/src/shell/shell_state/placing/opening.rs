@@ -1,10 +1,13 @@
 use layout::{Placement, TabId};
-use protocol::{PaneTypeId, Params};
+use protocol::{PaneId, PaneTypeId, Params};
 
 use super::preview::keeping;
 use crate::error::Result;
+use crate::panes::content::settings_panes::{settings_of, settings_type};
 use crate::panes::kinds::core_panes::{THREAD_ID, chat_params, chat_type};
-use crate::panes::kinds::pane_opener::{open_at, open_view_commands, promote_composer};
+use crate::panes::kinds::pane_opener::{
+    focus_commands, open_at, open_view_commands, promote_composer,
+};
 use crate::panes::kinds::pane_spec::PaneSpec;
 use crate::panes::tracking::focused_chat::chat_pane;
 use crate::shell::shell_state::ShellState;
@@ -16,6 +19,19 @@ impl ShellState {
         params: Params,
     ) {
         self.open_with((type_id, params), Self::apply);
+    }
+
+    pub(crate) fn open_settings(&mut self) -> Option<PaneId> {
+        let space = self.space.active();
+        let layout = self.history.layout();
+        match settings_of(layout, &space) {
+            Some(pane) => self.apply(focus_commands(layout, &pane)),
+            None => match settings_type() {
+                Ok(type_id) => self.open_view(type_id, Params::default()),
+                Err(error) => tracing::warn!(%error, "could not open settings"),
+            },
+        }
+        settings_of(self.history.layout(), &space)
     }
 
     pub(crate) fn open_from_sidebar(
@@ -193,8 +209,8 @@ mod tests {
     fn compose_chat(
         shell: &mut ShellState,
         chat: &str,
-    ) -> protocol::PaneId {
-        let pane = protocol::PaneId::new("composing").unwrap();
+    ) -> PaneId {
+        let pane = PaneId::new("composing").unwrap();
         let instance = layout::PaneInstance {
             pane_id: pane.clone(),
             type_id: chat_type().unwrap(),
@@ -273,7 +289,7 @@ mod tests {
 
     fn page_took_keys(
         rig: &mut crate::test_support::ShellRig,
-        pane: protocol::PaneId,
+        pane: PaneId,
     ) -> bool {
         let register = PaneFrame::Register {
             type_id: chat_type().unwrap(),
