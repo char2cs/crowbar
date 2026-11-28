@@ -36,6 +36,10 @@ impl DotField {
         }
     }
 
+    pub(crate) fn is_held(&self) -> bool {
+        self.gesture == FieldGesture::Dragging
+    }
+
     pub(crate) fn follow(
         &mut self,
         dots: &[ColorDot],

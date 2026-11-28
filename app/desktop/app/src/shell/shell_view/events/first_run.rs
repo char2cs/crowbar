@@ -102,7 +102,7 @@ impl ShellView {
         event: &PickerEvent,
         cx: &mut Context<'_, Self>,
     ) {
-        if matches!(event, PickerEvent::Changed(_)) {
+        if matches!(event, PickerEvent::Previewed(_) | PickerEvent::Changed(_)) {
             self.apply_space_theme(cx);
         }
     }

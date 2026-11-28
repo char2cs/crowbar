@@ -1,7 +1,6 @@
 use gpui::{AsyncApp, ClipboardItem, Context, WeakEntity, Window};
 use terminal::{ClientMessage, DaemonFrame, sanitize_title};
 
-use crate::settings::{hex_text, is_dark, terminal_palette};
 use crate::terminal_view::TerminalView;
 use crate::terminal_view::event::Event;
 use crate::terminal_view::paint::BLINK_INTERVAL;
@@ -84,18 +83,6 @@ impl TerminalView {
     ) {
         let text = String::from_utf8_lossy(bytes).into_owned();
         self.send_text(&text, cx);
-    }
-
-    pub(crate) fn push_theme(
-        &self,
-        cx: &gpui::App,
-    ) {
-        let palette = terminal_palette(cx);
-        self.send(ClientMessage::Theme {
-            background: hex_text(palette.background),
-            foreground: hex_text(palette.foreground),
-            dark: is_dark(cx),
-        });
     }
 
     pub(crate) fn start_blink_task(

@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use gpui::{App, Context, Entity, Focusable as _, Window};
+use gradient::SpaceTheme;
 use sidebar::DockSide;
 use sidebarview::Sidebar;
 use themepicker::{PickerEvent, ThemePicker};
@@ -51,7 +52,7 @@ impl ShellView {
         let space = self.data.active_project()?;
         let theme = store::space_theme(&self.settings_backend()?, &space);
         let editor = self.theme_editor(theme, window, cx);
-        let changed = cx.subscribe(editor.picker(), Self::save_edited_theme);
+        let changed = cx.subscribe(editor.picker(), Self::on_edited_theme);
         let left = cx.observe_in(
             &self.sidebar,
             window,
@@ -76,6 +77,10 @@ impl ShellView {
         let Some(popover) = self.theme_popover.take() else {
             return;
         };
+        let held = popover.editor.picker().read(cx).unsaved().cloned();
+        if let Some(theme) = held {
+            self.keep_theme(&popover.space, &theme, cx);
+        }
         let focus = popover.editor.picker().focus_handle(cx);
         if focus.contains_focused(window, cx) {
             window.focus(popover.back.as_ref().unwrap_or(&self.focus), cx);
@@ -96,22 +101,39 @@ impl ShellView {
         }
     }
 
-    fn save_edited_theme(
+    pub(crate) fn popover_picker(
+        &self,
+        active: Option<&str>,
+    ) -> Option<&Entity<ThemePicker>> {
+        let shown = |popover: &&ThemePopover| Some(popover.space.as_str()) == active;
+        let popover = self.theme_popover.as_ref().filter(shown)?;
+        Some(popover.editor.picker())
+    }
+
+    fn on_edited_theme(
         &mut self,
         _: Entity<ThemePicker>,
         event: &PickerEvent,
         cx: &mut Context<'_, Self>,
     ) {
-        let PickerEvent::Changed(theme) = event else {
-            return;
-        };
-        let Some(space) = self.theme_popover.as_ref().map(|open| open.space.clone()) else {
-            return;
-        };
+        let space = self.theme_popover.as_ref().map(|open| open.space.clone());
+        match (event, space) {
+            (PickerEvent::Previewed(_), Some(_)) => self.apply_space_theme(cx),
+            (PickerEvent::Changed(theme), Some(space)) => self.keep_theme(&space, theme, cx),
+            _ => {},
+        }
+    }
+
+    fn keep_theme(
+        &mut self,
+        space: &str,
+        theme: &SpaceTheme,
+        cx: &mut Context<'_, Self>,
+    ) {
         let Some(settings) = self.settings_backend() else {
             return;
         };
-        if let Err(error) = store::save_space_theme(&settings, &space, theme) {
+        if let Err(error) = store::save_space_theme(&settings, space, theme) {
             self.show_notice(NoticeKey::Command, refusal(&error), cx);
         }
         self.apply_space_theme(cx);
@@ -123,8 +145,8 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{
-        Bounds, Context, FocusHandle, Hsla, Modifiers, Pixels, Point, TestAppContext, Window,
-        point, px,
+        Bounds, Context, FocusHandle, Hsla, Modifiers, MouseButton, Pixels, Point, TestAppContext,
+        Window, point, px,
     };
     use gradient::{Rgb, SpaceTheme};
     use settings::{Key, Read as _, Value};
@@ -231,6 +253,45 @@ mod tests {
         fn place_a_dot(&mut self) {
             let field = self.bounds("theme-field");
             self.click_at(field.origin + point(px(300.0), px(171.0)));
+        }
+
+        fn in_field(
+            &mut self,
+            x: f32,
+            y: f32,
+        ) -> Point<Pixels> {
+            self.bounds("theme-field").origin + point(px(x), px(y))
+        }
+
+        fn drag(
+            &mut self,
+            from: Point<Pixels>,
+            to: Point<Pixels>,
+        ) {
+            let none = Modifiers::none();
+            self.opened
+                .window
+                .simulate_mouse_down(from, MouseButton::Left, none);
+            self.opened
+                .window
+                .simulate_mouse_move(to, MouseButton::Left, none);
+            self.opened.window.run_until_parked();
+        }
+
+        fn let_go(
+            &mut self,
+            at: Point<Pixels>,
+        ) {
+            self.opened
+                .window
+                .simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
+            self.opened.window.run_until_parked();
+        }
+
+        fn theme_pushes(&self) -> usize {
+            let calls = self.opened.mock.calls();
+            let themed = |call: &&webview::Call| matches!(call, webview::Call::Eval { script, .. } if script.contains("space-ink"));
+            calls.iter().filter(themed).count()
         }
 
         fn saved(
@@ -426,6 +487,47 @@ mod tests {
         rig.opened.window.run_until_parked();
         let right = rig.card().expect("still open");
         assert_eq!(right.right(), window.width - px(10.0), "right dock");
+    }
+
+    #[gpui::test]
+    fn a_drag_previews_and_saves_only_when_released(cx: &mut TestAppContext) {
+        let mut rig = spaces(cx);
+        crate::shell::shell_view::tests::register_chat(&mut rig.opened);
+        rig.edit_theme();
+        rig.place_a_dot();
+        let (placed, accent) = (rig.saved("a"), rig.primary());
+        let sent = rig.theme_pushes();
+        let (from, to) = (
+            rig.bounds("theme-primary").center(),
+            rig.in_field(60.0, 171.0),
+        );
+        rig.drag(from, to);
+        assert_eq!(rig.saved("a"), placed, "nothing saved while dragging");
+        assert_ne!(rig.primary(), accent, "the drag shows at once");
+        assert_eq!(rig.theme_pushes(), sent, "web panes wait for the release");
+        let previewed = rig.primary();
+        rig.opened
+            .shell
+            .update_in(&mut rig.opened.window, ShellView::on_data_changed);
+        assert_eq!(rig.primary(), previewed, "other changes keep the preview");
+        rig.let_go(to);
+        assert_ne!(rig.saved("a"), placed, "saved on release");
+        assert!(rig.theme_pushes() > sent, "web panes follow");
+    }
+
+    #[gpui::test]
+    fn closing_during_a_drag_keeps_what_was_shown(cx: &mut TestAppContext) {
+        let mut rig = spaces(cx);
+        rig.edit_theme();
+        rig.place_a_dot();
+        let placed = rig.saved("a");
+        let (from, to) = (
+            rig.bounds("theme-primary").center(),
+            rig.in_field(60.0, 171.0),
+        );
+        rig.drag(from, to);
+        rig.edit_theme();
+        assert_ne!(rig.saved("a"), placed);
     }
 
     #[gpui::test]

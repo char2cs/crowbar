@@ -50,6 +50,7 @@ impl ThemePicker {
             },
             _ => {},
         }
+        self.commit(cx);
     }
 
     pub(super) fn swipe_knob(

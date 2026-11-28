@@ -44,8 +44,12 @@ impl ThemePicker {
         }
     }
 
-    pub(super) fn let_go_slider(&mut self) {
+    pub(super) fn let_go_slider(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
         self.wave.sliding = false;
+        self.commit(cx);
     }
 
     fn slide_to(

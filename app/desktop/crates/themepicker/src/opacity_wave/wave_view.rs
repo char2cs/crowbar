@@ -72,8 +72,8 @@ fn slider(
     let press = cx.listener(|picker: &mut ThemePicker, event: &MouseDownEvent, _, cx| {
         picker.press_slider(event.position, cx);
     });
-    let release = cx.listener(|picker: &mut ThemePicker, _, _, _| picker.let_go_slider());
-    let leave = cx.listener(|picker: &mut ThemePicker, _, _, _| picker.let_go_slider());
+    let release = cx.listener(|picker: &mut ThemePicker, _, _, cx| picker.let_go_slider(cx));
+    let leave = cx.listener(|picker: &mut ThemePicker, _, _, cx| picker.let_go_slider(cx));
     let key = cx.listener(|picker: &mut ThemePicker, event: &KeyDownEvent, _, cx| {
         picker.key_slider(&event.keystroke, cx);
     });

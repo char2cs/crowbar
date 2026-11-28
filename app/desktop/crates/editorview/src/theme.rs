@@ -35,15 +35,24 @@ fn install(cx: &mut App) {
         Appearance::Light => KitMode::Light,
         Appearance::Dark => KitMode::Dark,
     };
+    let style = highlight_style(&Theme::of(cx).palette(Surface::Window));
+    if style.as_ref().is_ok_and(|style| wears(cx, mode, style)) {
+        return;
+    }
     KitTheme::change(mode, None, cx);
-    paint_highlights(cx);
-}
-
-fn paint_highlights(cx: &mut App) {
-    match highlight_style(&Theme::of(cx).palette(Surface::Window)) {
+    match style {
         Ok(style) => paint_with(style, cx),
         Err(error) => tracing::warn!("editor highlight colours: {error}"),
     }
+}
+
+fn wears(
+    cx: &App,
+    mode: KitMode,
+    style: &HighlightThemeStyle,
+) -> bool {
+    let kit = KitTheme::global(cx);
+    kit.is_dark() == mode.is_dark() && kit.highlight_theme.style == *style
 }
 
 fn paint_with(
@@ -59,8 +68,11 @@ fn paint_with(
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
-    use ui::ThemeMode;
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use gpui::{TestAppContext, rgba};
+    use ui::{SpaceTint, ThemeMode};
 
     use super::*;
 
@@ -110,6 +122,25 @@ mod tests {
             Theme::default().with_mode(ThemeMode::Dark).install(cx);
         });
         assert_eq!(cx.read(|cx| drawn_dark(KitTheme::global(cx))), (true, true));
+    }
+
+    #[gpui::test]
+    fn a_tint_leaves_the_editor_s_theme_alone(cx: &mut TestAppContext) {
+        let changes = Rc::new(Cell::new(0));
+        let seen = Rc::clone(&changes);
+        cx.update(|cx| {
+            Theme::default().with_mode(ThemeMode::Light).install(cx);
+            crate::init(cx);
+        });
+        cx.update(|cx| {
+            cx.observe_global::<KitTheme>(move |_| seen.set(seen.get() + 1))
+                .detach();
+        });
+        let tint = SpaceTint::of(rgba(0x3366_99ff), Appearance::Dark).with_pane_alpha(0.5);
+        cx.update(|cx| Theme::of(cx).with_tint(tint).install(cx));
+        assert_eq!(changes.get(), 0, "its colours are the same");
+        cx.update(|cx| Theme::of(cx).with_mode(ThemeMode::Dark).install(cx));
+        assert!(changes.get() > 0, "dark mode changes them");
     }
 
     #[gpui::test]

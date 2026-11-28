@@ -1,8 +1,12 @@
+mod stored_theme;
+
 use std::collections::BTreeMap;
 
 use gradient::SpaceTheme;
 use settings::{Error, Key, Read, Value, Write};
 use tracing::warn;
+
+pub use stored_theme::StoredTheme;
 
 const SPACE_THEMES: &str = "spaceThemes";
 const LAST_SPACE: &str = "lastSpace";
@@ -12,20 +16,26 @@ pub fn space_theme(
     settings: &impl Read,
     space: &str,
 ) -> SpaceTheme {
-    stored_themes(settings)
-        .get(space)
-        .map_or_else(SpaceTheme::default, |stored| parse_theme(space, stored))
+    read_stored(settings, space.to_owned()).read()
 }
 
-/// The theme to show: the `active` space's, else the remembered space's.
-pub fn shown_theme(
+/// The saved theme to show: the `active` space's, else the remembered space's.
+pub fn stored_theme(
     settings: &impl Read,
     active: Option<&str>,
-) -> SpaceTheme {
+) -> Option<StoredTheme> {
     let space = active
         .map(str::to_owned)
-        .or_else(|| remembered_space(settings));
-    space.map_or_else(SpaceTheme::default, |space| space_theme(settings, &space))
+        .or_else(|| remembered_space(settings))?;
+    Some(read_stored(settings, space))
+}
+
+fn read_stored(
+    settings: &impl Read,
+    space: String,
+) -> StoredTheme {
+    let text = stored_themes(settings).remove(&space);
+    StoredTheme::new(space, text)
 }
 
 /// Saves `theme` as the theme of `space`, keeping the other spaces' themes.
@@ -82,19 +92,6 @@ fn remembered_space(settings: &impl Read) -> Option<String> {
     settings
         .get(&Key::from(LAST_SPACE))
         .and_then(|value| value.as_text().map(str::to_owned))
-}
-
-fn parse_theme(
-    space: &str,
-    stored: &str,
-) -> SpaceTheme {
-    match serde_json::from_str::<SpaceTheme>(stored) {
-        Ok(theme) => theme.sanitized(),
-        Err(error) => {
-            warn!(space, %error, "stored space theme is unreadable; using the default");
-            SpaceTheme::default()
-        },
-    }
 }
 
 #[cfg(test)]
@@ -165,23 +162,26 @@ mod tests {
     }
 
     #[test]
-    fn shown_theme_follows_the_active_space_else_the_remembered_one() {
+    fn the_stored_theme_follows_the_active_space_else_the_remembered_one() {
         let settings = Memory::default();
         let mut ember = SpaceTheme::default();
         ember.set_opacity(0.6);
         save_space_theme(&settings, "ember", &ember).expect("saved");
         remember_space(&settings, "ember").expect("remembered");
-        assert_eq!(shown_theme(&settings, None), ember, "remembered");
+        assert_eq!(shown(&settings, None), Some(ember), "remembered");
         assert_eq!(
-            shown_theme(&settings, Some("other")),
-            SpaceTheme::default(),
+            shown(&settings, Some("other")),
+            Some(SpaceTheme::default()),
             "active"
         );
-        assert_eq!(
-            shown_theme(&Memory::default(), None),
-            SpaceTheme::default(),
-            "nothing remembered"
-        );
+        assert_eq!(shown(&Memory::default(), None), None, "nothing remembered");
+    }
+
+    fn shown(
+        settings: &Memory,
+        active: Option<&str>,
+    ) -> Option<SpaceTheme> {
+        stored_theme(settings, active).map(|stored| stored.read())
     }
 
     #[test]

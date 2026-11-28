@@ -53,7 +53,7 @@ fn surface(
     let release = cx.listener(|picker: &mut ThemePicker, event: &MouseUpEvent, _, cx| {
         picker.release_field(event.position, cx);
     });
-    let leave = cx.listener(|picker: &mut ThemePicker, _, _, _| picker.let_go());
+    let leave = cx.listener(|picker: &mut ThemePicker, _, _, cx| picker.let_go(cx));
     div()
         .relative()
         .flex_none()

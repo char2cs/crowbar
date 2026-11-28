@@ -44,6 +44,10 @@ impl TextureKnob {
         }
     }
 
+    pub(crate) fn is_held(&self) -> bool {
+        self.gesture == KnobGesture::Turning
+    }
+
     pub(crate) fn follow(
         &mut self,
         texture: Texture,

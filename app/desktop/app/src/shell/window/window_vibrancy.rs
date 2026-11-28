@@ -21,8 +21,22 @@ pub(crate) fn follow<V: 'static>(
     cx: &mut Context<'_, V>,
 ) {
     frost(window, cx);
-    cx.observe_global_in::<Theme>(window, |_, window, cx| frost(window, cx))
-        .detach();
+    let mut frosted = Theme::of(cx).appearance();
+    cx.observe_global_in::<Theme>(window, move |_, window, cx| {
+        frost_anew(&mut frosted, window, cx);
+    })
+    .detach();
+}
+
+fn frost_anew(
+    frosted: &mut ui::Appearance,
+    window: &Window,
+    cx: &App,
+) {
+    let appearance = Theme::of(cx).appearance();
+    if std::mem::replace(frosted, appearance) != appearance {
+        frost(window, cx);
+    }
 }
 
 // PLATFORM: macos only its windows blur what is behind them.

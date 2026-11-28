@@ -12,8 +12,12 @@ impl ThemePicker {
         self.field.gesture = FieldGesture::Dragging;
     }
 
-    pub(super) fn let_go(&mut self) {
+    pub(super) fn let_go(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
         self.field.gesture = FieldGesture::Idle;
+        self.commit(cx);
     }
 
     pub(super) fn release_field(
@@ -22,7 +26,7 @@ impl ThemePicker {
         cx: &mut Context<'_, Self>,
     ) {
         if std::mem::take(&mut self.field.gesture) != FieldGesture::Pressed {
-            return;
+            return self.commit(cx);
         }
         let spot = self.field.spot(at);
         self.edit(|theme| theme.field_mut().place(spot), cx);

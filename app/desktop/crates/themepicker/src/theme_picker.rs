@@ -1,3 +1,5 @@
+mod editing;
+
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -28,6 +30,7 @@ pub struct ThemePicker {
     pub(crate) knob: TextureKnob,
     pub(crate) custom: CustomColors,
     focus: FocusHandle,
+    unsaved: bool,
 }
 
 impl ThemePicker {
@@ -45,6 +48,7 @@ impl ThemePicker {
             knob: TextureKnob::resting(theme.texture()),
             custom: CustomColors::new(setup.entry, cx),
             focus: cx.focus_handle(),
+            unsaved: false,
             theme,
             setup,
         }
@@ -53,22 +57,6 @@ impl ThemePicker {
     /// The theme as edited so far.
     pub fn theme(&self) -> &SpaceTheme {
         &self.theme
-    }
-
-    pub(crate) fn edit(
-        &mut self,
-        change: impl FnOnce(&mut SpaceTheme),
-        cx: &mut Context<'_, Self>,
-    ) {
-        let before = self.theme.clone();
-        change(&mut self.theme);
-        if self.theme == before {
-            return;
-        }
-        self.field.follow(self.theme.field().dots(), clock(cx));
-        self.knob.follow(self.theme.texture(), clock(cx));
-        cx.emit(PickerEvent::Changed(self.theme.clone()));
-        cx.notify();
     }
 
     pub(crate) fn choose_scheme(
@@ -238,7 +226,10 @@ mod tests {
         let rim = editor.in_field(342.0, 171.0);
         assert_eq!(editor.center("theme-primary"), rim, "follows at once");
         editor.release(past, MouseButton::Left);
-        assert_eq!(editor.events().len(), 1, "one move");
+        let moved = editor.theme();
+        let shown = PickerEvent::Previewed(moved.clone());
+        let kept = PickerEvent::Changed(moved);
+        assert_eq!(editor.events(), [shown, kept], "one move");
     }
 
     #[gpui::test]

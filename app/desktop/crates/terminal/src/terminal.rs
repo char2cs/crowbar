@@ -25,7 +25,7 @@ use alacritty_terminal::event::Event as EmulatorEvent;
 use alacritty_terminal::grid::Dimensions;
 
 use crate::find::SearchState;
-use crate::snapshot::Snapshot;
+use crate::snapshot::{Palette, Snapshot};
 use crate::terminal::snapshot_builder::build_snapshot;
 
 pub struct Terminal {
@@ -112,6 +112,10 @@ impl Terminal {
         self.config.columns = columns;
         self.config.lines = lines;
         self.term.resize(GridSize { columns, lines });
+    }
+
+    pub fn palette(&self) -> &Palette {
+        &self.config.palette
     }
 
     pub fn reconfigure(

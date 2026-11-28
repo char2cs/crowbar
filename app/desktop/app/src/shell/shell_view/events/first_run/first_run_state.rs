@@ -2,6 +2,7 @@ use std::time::{Duration, Instant};
 
 use gpui::{App, Entity, Window};
 use gradient::SpaceTheme;
+use themepicker::ThemePicker;
 use ui::{CubicBezier, Glide, Motion};
 
 use crate::shell::shell_view::events::first_run::first_run_stage::FirstRunStage;
@@ -32,12 +33,15 @@ impl FirstRunState {
         self.stage.as_ref().map(|stage| &stage.view)
     }
 
+    pub(crate) fn picker(&self) -> Option<&Entity<ThemePicker>> {
+        self.stage.as_ref().map(|stage| stage.editor.picker())
+    }
+
     pub(crate) fn picked_theme(
         &self,
         cx: &App,
     ) -> Option<SpaceTheme> {
-        let stage = self.stage.as_ref()?;
-        Some(stage.editor.picker().read(cx).theme().clone())
+        Some(self.picker()?.read(cx).theme().clone())
     }
 
     pub(crate) fn open(

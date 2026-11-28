@@ -34,6 +34,10 @@ impl OpacityWave {
         }
     }
 
+    pub(crate) fn is_held(&self) -> bool {
+        self.sliding
+    }
+
     fn ticks(
         &mut self,
         value: f64,

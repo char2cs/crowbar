@@ -21,7 +21,7 @@ pub use pairing::pairing_session::{PairingPending, PairingSession, PairingStage,
 pub use ports::Ports;
 pub use projects::projects_load::ProjectsLoad;
 pub use settings_core::{SettingsAdapter, SystemFonts};
-pub use space_themes::{remember_space, save_space_theme, shown_theme, space_theme};
+pub use space_themes::{StoredTheme, remember_space, save_space_theme, space_theme, stored_theme};
 pub use system_check::{SystemCheck, Tool, ToolReport};
 
 use std::sync::Arc;

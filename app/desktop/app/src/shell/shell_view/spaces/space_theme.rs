@@ -1,10 +1,12 @@
-use gpui::{Context, Rgba};
+use gpui::{App, Context, Entity, Rgba};
 use gradient::{Backing, Conditions, Rgb, Scheme, SpaceTheme, Tint};
-use store::SettingsAdapter;
+use store::{SettingsAdapter, StoredTheme};
+use themepicker::ThemePicker;
 use ui::{Appearance, SpaceTint, Theme, Vibrancy};
 
 use crate::panes::content::single_precision::single_precision;
 use crate::shell::shell_view::ShellView;
+use crate::shell::shell_view::spaces::theme_source::ThemeSource;
 use crate::shell::window::backdrop::color_of;
 
 pub(crate) fn conditions_of(theme: &Theme) -> Conditions {
@@ -40,12 +42,12 @@ fn rgba_of(color: Rgb) -> Rgba {
 fn theme_of(
     settings: &SettingsAdapter,
     active: Option<&str>,
-) -> SpaceTheme {
+) -> Option<StoredTheme> {
     let remembered = active.map(|space| store::remember_space(settings, space));
     if let Some(Err(error)) = remembered {
         tracing::warn!(%error, "the shown space was not remembered");
     }
-    store::shown_theme(settings, active)
+    store::stored_theme(settings, active)
 }
 
 impl ShellView {
@@ -53,26 +55,50 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let picked = self.first_run.picked_theme(cx);
-        let space = picked.unwrap_or_else(|| self.saved_theme());
+        let source = self.theme_source(cx);
         let current = *Theme::of(cx);
+        let applied = (source.clone(), current);
+        if self.applied_theme.as_ref() == Some(&applied) {
+            return;
+        }
+        let space = source.theme();
         let conditions = conditions_of(&current);
         let themed = current.with_tint(tint_of(&Tint::of(&space, conditions)));
         if themed != current {
             themed.install(cx);
+        }
+        if !source.is_held() {
             self.state.set_theme(themed);
         }
+        self.applied_theme = Some((source, themed));
         self.backdrop
             .update(cx, |backdrop, cx| backdrop.show(&space, conditions, cx));
     }
 
-    fn saved_theme(&mut self) -> SpaceTheme {
+    fn theme_source(
+        &mut self,
+        cx: &App,
+    ) -> ThemeSource {
         let active = self.data.active_project();
-        self.settings_backend()
-            .map_or_else(SpaceTheme::default, |settings| {
-                theme_of(&settings, active.as_deref())
-            })
+        let first_run = self.first_run.picker();
+        let edited = first_run.or_else(|| self.popover_picker(active.as_deref()));
+        if let Some(held) = edited.and_then(|picker| unsaved_in(picker, cx)) {
+            return ThemeSource::Held(held);
+        }
+        if let Some(picker) = first_run {
+            return ThemeSource::Picked(picker.read(cx).theme().clone());
+        }
+        let settings = self.settings_backend();
+        let stored = settings.and_then(|settings| theme_of(&settings, active.as_deref()));
+        ThemeSource::Stored(stored)
     }
+}
+
+fn unsaved_in(
+    picker: &Entity<ThemePicker>,
+    cx: &App,
+) -> Option<SpaceTheme> {
+    picker.read(cx).unsaved().cloned()
 }
 
 #[cfg(test)]
