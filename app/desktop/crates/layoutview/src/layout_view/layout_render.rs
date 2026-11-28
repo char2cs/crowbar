@@ -6,7 +6,7 @@ use gpui::{
 };
 use layout::{Axis, DragSubject, Sash as ModelSash};
 use protocol::PaneId;
-use ui::{DraggedRow, Motion, Portal, Sash, SashDrag, Surface, Theme, Wordmark};
+use ui::{DraggedRow, Motion, Portal, Sash, SashDrag, Surface, Theme};
 
 use crate::geometry::pane_frame::PaneFrame;
 use crate::layout_view::LayoutView;
@@ -14,10 +14,6 @@ use crate::layout_view::drag::drop_preview::drop_preview;
 use crate::layout_view::hover_source::HoverSource;
 use crate::layout_view::pane::pane_cell::pane_box;
 use crate::layout_view::pane::pane_handle::PaneHandle;
-
-const LOGO_SHARE: f32 = 0.14;
-const LOGO_MIN_WIDTH: f32 = 96.0;
-const LOGO_MAX_WIDTH: f32 = 148.0;
 
 impl Render for LayoutView {
     fn render(
@@ -47,7 +43,7 @@ impl Render for LayoutView {
                 .absolute()
                 .size_full(),
             )
-            .children(self.logo(cx))
+            .children(self.empty_stage(cx))
             .children(self.pane_cells(window, cx))
             .children(self.sashes(cx))
             .children(self.drop_layer(cx))
@@ -61,27 +57,17 @@ impl Render for LayoutView {
 }
 
 impl LayoutView {
-    pub(crate) fn shows_logo(&self) -> bool {
-        self.tab.is_none()
-    }
-
-    fn logo(
+    fn empty_stage(
         &self,
         cx: &App,
     ) -> Option<AnyElement> {
-        if !self.shows_logo() {
+        if self.tab.is_some() {
             return None;
         }
-        let smaller_side = f32::from(self.bounds.size.width.min(self.bounds.size.height));
-        let width = (smaller_side * LOGO_SHARE).clamp(LOGO_MIN_WIDTH, LOGO_MAX_WIDTH);
         let local = self.local();
         let frame = PaneFrame::new(local, local, self.chrome);
         let palette = &Theme::of(cx).palette(Surface::Window);
-        let stage = pane_box(&frame, local, palette)
-            .flex()
-            .items_center()
-            .justify_center()
-            .child(Wordmark::new(px(width)));
+        let stage = pane_box(&frame, local, palette).debug_selector(|| "empty-stage".into());
         Some(stage.into_any_element())
     }
 
@@ -172,9 +158,27 @@ fn ui_axis(axis: Axis) -> ui::Axis {
 
 #[cfg(test)]
 mod tests {
+    use gpui::TestAppContext;
     use layout::Axis;
 
     use super::*;
+    use crate::test_support::{layout_of, open};
+
+    #[gpui::test]
+    fn an_empty_stage_draws_a_pane_and_no_logo(cx: &mut TestAppContext) {
+        let empty = open(cx, &layout::Layout::default());
+        let (view, cx) = (empty.view, empty.cx);
+        cx.run_until_parked();
+        let pane = cx
+            .debug_bounds("empty-stage")
+            .expect("a pane to compose in");
+        let bounds = view.read_with(cx, |view, _| view.bounds);
+        assert!(pane.size.width > bounds.size.width / 2.0, "{pane:?}");
+        let populated = open(cx, &layout_of("a", &[]));
+        let cx = populated.cx;
+        cx.run_until_parked();
+        assert_eq!(cx.debug_bounds("empty-stage"), None, "a tab is open");
+    }
 
     #[test]
     fn model_axes_map_to_the_matching_sash_axes() {

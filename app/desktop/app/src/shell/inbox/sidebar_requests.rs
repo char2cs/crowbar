@@ -12,7 +12,8 @@ impl sidebar::Sink for SidebarRequests {
         &self,
         command: sidebar::Command,
     ) -> Result<(), sidebar::Error> {
-        if store::Store::serves(&command) {
+        let composes = matches!(command, sidebar::Command::NewThread(_));
+        if store::Store::serves(&command) && !composes {
             return self.data.dispatch(command);
         }
         self.requests
@@ -91,8 +92,15 @@ mod tests {
             ShellRequest::Sidebar(Command::OpenSettings),
             "the shell's own command"
         );
-        let refused = sink.dispatch(Command::NewThread(ProjectId::from("p")));
-        assert!(refused.is_err(), "no space is loaded to start a thread in");
+        let new = Command::NewThread(ProjectId::from("p"));
+        sink.dispatch(new.clone()).unwrap();
+        assert_eq!(
+            receiver.try_recv().unwrap(),
+            ShellRequest::Sidebar(new),
+            "the shell composes a new thread itself"
+        );
+        let refused = sink.dispatch(Command::NewChat(ProjectId::from("p")));
+        assert!(refused.is_err(), "no space is loaded to start a chat in");
         assert!(receiver.try_recv().is_err(), "a data command is not queued");
         drop(receiver);
         assert!(

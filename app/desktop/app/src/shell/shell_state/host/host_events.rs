@@ -20,7 +20,9 @@ impl ShellState {
         (visible, kinds): (Vec<VisiblePane>, &dyn PaneKinds),
         overlays: Overlays,
     ) -> Outcome {
-        let focus = self.showing().and_then(layout::Tab::focused).cloned();
+        let composing = || self.stage_composer().map(|composer| &composer.pane_id);
+        let focus = self.showing().and_then(layout::Tab::focused);
+        let focus = focus.or_else(composing).cloned();
         let snapshot = LayoutSnapshot::from_layout(self.history.layout(), parent, visible)
             .with_focus(focus)
             .with_keyboard(self.keyboard)

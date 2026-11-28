@@ -6,7 +6,7 @@ use std::sync::atomic::Ordering;
 use store::{Outcome as DataOutcome, SettingsAdapter};
 use ui::ToastKind;
 
-use crate::panes::kinds::core_panes::{chat_params, chat_type, draft_params};
+use crate::panes::kinds::core_panes::{chat_params, chat_type};
 use crate::shell::inbox::data_signal;
 use crate::shell::inbox::logged::{closed_view, logged};
 use crate::shell::ports::byte_source::ByteSource;
@@ -93,7 +93,7 @@ impl ShellView {
     ) {
         match outcome {
             DataOutcome::OpenChat(chat) => self.open_chat(chat_params(&chat), cx),
-            DataOutcome::OpenDraft(draft) => self.open_chat(draft_params(&draft), cx),
+            DataOutcome::OpenDraft(draft) => self.open_draft(&draft, cx),
             DataOutcome::PickDescriptor => self.pick_descriptor(window, cx),
             DataOutcome::PairHost => self.show_pairing(window, cx),
             DataOutcome::AddDevice => self.show_device_offer(cx),

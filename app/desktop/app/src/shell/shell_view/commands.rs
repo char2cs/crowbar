@@ -3,6 +3,7 @@ mod closing;
 mod direction;
 mod focus_neighbour;
 mod ide_menu;
+mod new_thread;
 mod pane_commands;
 mod project_slot;
 mod renaming;

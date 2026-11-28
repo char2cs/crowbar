@@ -70,9 +70,13 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.first_run.take().is_some() {
-            cx.notify();
+        let Some((landing, _)) = self.first_run.take() else {
+            return;
+        };
+        if landing == Landing::FirstRun {
+            self.welcome_composer(cx);
         }
+        cx.notify();
     }
 
     pub(crate) fn on_oobe(

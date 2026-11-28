@@ -1,10 +1,78 @@
-use layout::Command;
+use layout::{Command, PaneInstance, SpaceId};
+use protocol::{PaneId, PaneState};
 use store::DraftThread;
 
-use crate::panes::kinds::core_panes::THREAD_ID;
+use crate::error::Result;
+use crate::panes::kinds::composer_surface::ComposerSurface;
+use crate::panes::kinds::core_panes::{THREAD_ID, chat_type, draft_of, draft_params};
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {
+    pub(crate) fn compose(
+        &mut self,
+        draft: &DraftThread,
+        surface: Option<ComposerSurface>,
+    ) -> Option<PaneId> {
+        let instance = match self.composing(draft, surface) {
+            Ok(instance) => instance,
+            Err(error) => {
+                tracing::warn!(%error, "could not compose a new thread");
+                return None;
+            },
+        };
+        let pane = instance.pane_id.clone();
+        let space = SpaceId::new(&draft.project);
+        self.apply(vec![Command::Compose { space, instance }]);
+        Some(pane)
+    }
+
+    pub(crate) fn stage_composer(&self) -> Option<&PaneInstance> {
+        if self.showing().is_some() {
+            return None;
+        }
+        self.history.layout().composer(&self.space())
+    }
+
+    fn composing(
+        &self,
+        draft: &DraftThread,
+        surface: Option<ComposerSurface>,
+    ) -> Result<PaneInstance> {
+        let (pane_id, thread) = match self.held_composer(draft) {
+            Some(held) => held,
+            None => (PaneId::new(self.serials.next_pane())?, draft.id.clone()),
+        };
+        let draft = DraftThread {
+            id: thread,
+            ..draft.clone()
+        };
+        let params = draft_params(&draft)?;
+        let params = match surface {
+            Some(surface) => surface.tagged(params)?,
+            None => params,
+        };
+        Ok(PaneInstance {
+            pane_id,
+            type_id: chat_type()?,
+            params,
+            state: PaneState::default(),
+        })
+    }
+
+    fn held_composer(
+        &self,
+        draft: &DraftThread,
+    ) -> Option<(PaneId, String)> {
+        let mut composers = self.history.layout().composers();
+        composers.find_map(|(space, held)| {
+            let own = draft_of(&held.params)?;
+            let same = space.as_str() == draft.project
+                && own.workspace == draft.workspace
+                && own.parent == draft.parent;
+            same.then(|| (held.pane_id.clone(), own.id))
+        })
+    }
+
     pub(crate) fn open_sent_composers(&mut self) {
         let composers = self.history.layout().composers();
         let sent = composers.filter(|(_, composer)| {

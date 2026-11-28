@@ -15,6 +15,15 @@ pub(crate) fn home(
     project: &ProjectId,
     id: &str,
 ) -> Result<Plan, PlanError> {
+    let (host, draft) = home_draft(state, project, id)?;
+    Ok(Plan::of(host, Vec::new()).then(After::OpenDraft(draft)))
+}
+
+pub(crate) fn home_draft<'a>(
+    state: &'a State,
+    project: &ProjectId,
+    id: &str,
+) -> Result<(&'a str, DraftThread), PlanError> {
     let slot = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
     let home = default_workspace(&slot.store, (project.as_str(), "")).ok_or(PlanError::NoHome)?;
     let draft = DraftThread {
@@ -24,7 +33,7 @@ pub(crate) fn home(
         workspace: home.id.clone(),
         parent: String::new(),
     };
-    Ok(Plan::of(&slot.spec.id, Vec::new()).then(After::OpenDraft(draft)))
+    Ok((&slot.spec.id, draft))
 }
 
 pub(crate) fn or_thread(

@@ -1,6 +1,7 @@
 use layout::{Rect, Tab};
-use layoutview::{ChromeContext, PaneSource, pane_holes_with};
+use layoutview::{ChromeContext, PaneFrame, PaneSource, pane_holes_with};
 use panehost::{Covered, Overlays, VisiblePane};
+use protocol::PaneId;
 use ui::Appearance;
 use webview::Bounds;
 
@@ -16,13 +17,7 @@ pub(crate) fn visible_panes(
     let Some(tab) = tab else {
         return Vec::new();
     };
-    let local = Rect {
-        x: 0.0,
-        y: 0.0,
-        width: single_precision(area.width),
-        height: single_precision(area.height),
-    };
-    pane_holes_with(tab, local, framing, source)
+    pane_holes_with(tab, local_of(area), framing, source)
         .into_iter()
         .map(|hole| VisiblePane {
             bounds: placed(area, hole.rect),
@@ -30,6 +25,29 @@ pub(crate) fn visible_panes(
             pane: hole.pane,
         })
         .collect()
+}
+
+pub(crate) fn visible_composer(
+    pane: PaneId,
+    area: Bounds,
+    chrome: ChromeContext,
+) -> VisiblePane {
+    let local = local_of(area);
+    let frame = PaneFrame::new(local, local, chrome);
+    VisiblePane {
+        pane,
+        bounds: placed(area, frame.hole),
+        corners: rounded(frame.radius),
+    }
+}
+
+fn local_of(area: Bounds) -> Rect {
+    Rect {
+        x: 0.0,
+        y: 0.0,
+        width: single_precision(area.width),
+        height: single_precision(area.height),
+    }
 }
 
 fn rounded(radius: layoutview::Corners) -> webview::Corners {
@@ -80,7 +98,7 @@ mod tests {
     use ideshell::TabLooks;
     use layout::{Command, Layout, PaneInstance, TabId};
     use layoutview::{PaneChrome, PaneContent, PaneDetach, SidebarEdge};
-    use protocol::{PaneId, PaneState, PaneTypeId, Params};
+    use protocol::{PaneState, PaneTypeId, Params};
 
     use super::*;
 
@@ -188,16 +206,34 @@ mod tests {
     }
 
     #[test]
-    fn no_tab_means_no_panes() {
+    fn no_tab_means_no_panes_and_a_composer_fills_the_empty_pane_inside_its_frame() {
         let area = Bounds {
-            x: 0.0,
-            y: 0.0,
-            width: 10.0,
-            height: 10.0,
+            x: 300.0,
+            y: 40.0,
+            width: 800.0,
+            height: 600.0,
         };
         assert!(
             visible_panes(None, area, Default::default(), &NoChrome).is_empty(),
             "none"
+        );
+        let chrome = ChromeContext {
+            sidebar: SidebarEdge::Left,
+            side: layout::SidebarSide::Left,
+        };
+        let shown = visible_composer(PaneId::new("n").unwrap(), area, chrome);
+        let alone = one_pane_layout();
+        let tabbed = visible_panes(
+            alone.showing(""),
+            area,
+            (chrome, Appearance::Dark),
+            &NoChrome,
+        );
+        assert_eq!(shown.pane, PaneId::new("n").unwrap());
+        assert_eq!(
+            (shown.bounds, shown.corners),
+            (tabbed[0].bounds, tabbed[0].corners),
+            "where a lone pane would sit"
         );
     }
 }

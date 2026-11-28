@@ -32,7 +32,7 @@ use crate::shell::shell_view::assembly::pane_area::PaneArea;
 use crate::shell::shell_view::assembly::watches::Watches;
 
 use crate::daemon::daemon_link::DaemonLink;
-use crate::panes::content::holes::{overlays, visible_panes};
+use crate::panes::content::holes::overlays;
 use crate::panes::content::shell_pane_source::ShellPaneSource;
 use crate::panes::tracking::focused_chat::focused_chat;
 use crate::shell::inbox::shell_request::ShellRequest;
@@ -245,6 +245,7 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
+        self.pane_area.composer = self.seat_composer();
         let layout = self.state.layout();
         let space = self.state.space();
         self.source.native().follow((layout, &space), &self.keymap);
@@ -283,9 +284,7 @@ impl ShellView {
         let Some((parent, area)) = self.pane_area.placement else {
             return;
         };
-        let (chrome, _) = self.chrome(cx);
-        let framing = (chrome, Theme::of(cx).appearance());
-        let visible = visible_panes(self.state.showing(), area, framing, self.source.as_ref());
+        let visible = self.shown_panes(area, cx);
         self.state.set_theme(*Theme::of(cx));
         let handle = self.layout.read(cx).handle_hole();
         let overlays = overlays(self.pane_area.cover.read(cx), handle, area);

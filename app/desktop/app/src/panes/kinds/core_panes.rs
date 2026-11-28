@@ -28,6 +28,17 @@ pub(crate) fn draft_params(draft: &store::DraftThread) -> Result<Params> {
     with_set(params, ("parentId", &draft.parent))
 }
 
+pub(crate) fn draft_of(params: &Params) -> Option<store::DraftThread> {
+    let read = |key| params.get(key).unwrap_or_default().to_owned();
+    Some(store::DraftThread {
+        id: params.get(THREAD_ID)?.to_owned(),
+        project: read("projectId"),
+        repo: read("repoId"),
+        workspace: read("workspaceId"),
+        parent: read("parentId"),
+    })
+}
+
 fn with_set(
     params: Params,
     (key, value): (&str, &str),
@@ -135,6 +146,7 @@ mod tests {
             [Some("draft-u1"), Some("p"), Some("r"), Some("w")]
         );
         assert_eq!(read("parentId"), None, "the home has no parent row");
+        assert_eq!(draft_of(&params), Some(draft), "read back whole");
     }
 
     fn registered() -> PaneRegistry {

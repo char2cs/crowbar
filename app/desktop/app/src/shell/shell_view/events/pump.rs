@@ -1,10 +1,8 @@
 use gpui::{Context, MouseMoveEvent, PlatformInput, Window, point, px};
 use panehost::IpcMessage;
 use protocol::PaneId;
-use ui::Theme;
 
 use crate::daemon::startup::startup_command;
-use crate::panes::content::holes::visible_panes;
 use crate::panes::content::single_precision::single_precision;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
@@ -90,9 +88,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) -> Option<gpui::Point<gpui::Pixels>> {
         let (_, area) = self.pane_area.placement?;
-        let (chrome, _) = self.chrome(cx);
-        let framing = (chrome, Theme::of(cx).appearance());
-        let visible = visible_panes(self.state.showing(), area, framing, self.source.as_ref());
+        let visible = self.shown_panes(area, cx);
         let origin = visible.iter().find(|shown| &shown.pane == pane)?;
         Some(point(
             px(single_precision(origin.bounds.x + x)),
@@ -194,6 +190,7 @@ impl ShellView {
             Ok(SidebarAction::SetFileTreeFlag { key, on }) => {
                 self.set_file_tree_flag((key, settings::Value::Bool(on)), cx);
             },
+            Ok(SidebarAction::NewThread(project)) => self.new_thread(&project, cx),
             Ok(SidebarAction::Unserved) => self.perform_file_action(command, window, cx),
             Err(error) => tracing::warn!(%error, "a sidebar command was invalid"),
         }

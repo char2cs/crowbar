@@ -17,6 +17,7 @@ pub(crate) enum SidebarAction {
     ImportBranches(String),
     Reveal(String),
     SetFileTreeFlag { key: &'static str, on: bool },
+    NewThread(sidebar::ProjectId),
     Unserved,
 }
 
@@ -44,6 +45,7 @@ pub(crate) fn action_for(command: &sidebar::Command) -> Result<SidebarAction> {
             key: flag.setting_key(),
             on: *on,
         }),
+        sidebar::Command::NewThread(project) => Ok(SidebarAction::NewThread(project.clone())),
         _ => Ok(SidebarAction::Unserved),
     }
 }
@@ -58,6 +60,12 @@ mod tests {
         let path = String::from("src/a.rs");
         let action = SidebarAction::OpenReview(path.clone());
         (Command::OpenReview { path }, action)
+    }
+
+    fn thread_case() -> (Command, SidebarAction) {
+        let project = || sidebar::ProjectId::from("p");
+        let command = Command::NewThread(project());
+        (command, SidebarAction::NewThread(project()))
     }
 
     fn file_cases() -> [(Command, SidebarAction); 2] {
@@ -79,6 +87,7 @@ mod tests {
             ),
             (Command::OpenSettings, SidebarAction::OpenSettings),
             (Command::EditTheme, SidebarAction::EditTheme),
+            thread_case(),
             review_case(),
             (
                 Command::OpenHostSettings(sidebar::HostId::from("box")),

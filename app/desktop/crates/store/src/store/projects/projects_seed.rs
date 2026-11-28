@@ -1,9 +1,11 @@
 use crate::live::ProjectRecord;
 use crate::live::State;
+use crate::live::WorkspaceRecord;
 use crate::store::Store;
 
 impl Store {
-    /// Lists `ids` as projects of this computer, each named by its id.
+    /// Lists `ids` as projects of this computer, each named by its id and with
+    /// the home workspace `{id}-home`.
     pub fn list_projects(
         &self,
         ids: &[&str],
@@ -21,6 +23,16 @@ fn list(
     };
     for (&id, order) in ids.iter().zip(0..) {
         host.store.projects.put(id, 1, named(id, order));
+        let home = home_of(id);
+        host.store.workspaces.put(&home.id.clone(), 1, home);
+    }
+}
+
+fn home_of(project: &str) -> WorkspaceRecord {
+    WorkspaceRecord {
+        id: format!("{project}-home"),
+        project_id: project.to_owned(),
+        ..WorkspaceRecord::default()
     }
 }
 
