@@ -2,7 +2,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlateController, useEditorRef, type PlateEditor } from 'platejs/react'
 import * as promote from '@/components/layout/draft-promote'
+import { useDraftSendingStore } from '@/components/layout/draft-promote'
 import * as drafts from '@/components/layout/draft-thread'
+import * as threads from '@/components/layout/thread-create'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 import { useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
 import { chatValueToMarkdown } from '@/features/agent/composer/plate/chat-composer-serialization'
@@ -74,10 +76,20 @@ const choose = (...files: File[]) =>
   fireEvent.change(screen.getByLabelText('Attach files'), { target: { files } })
 const notes = () => new File(['x'], 'a.txt')
 
+function holdCreate() {
+  vi.spyOn(drafts, 'draftOfPane').mockReturnValue({ draftId: 'draft-1' } as never)
+  let finish = () => {}
+  const created = vi
+    .spyOn(threads, 'startThread')
+    .mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
+  return { created, finish: () => act(async () => finish()) }
+}
+
 beforeEach(() => {
   platform.mobile = false
   localStorage.clear()
   useDraftFilesStore.setState({}, true)
+  useDraftSendingStore.setState({}, true)
   vi.restoreAllMocks()
 })
 
@@ -193,7 +205,8 @@ describe('DraftChatPane', () => {
   })
 
   it('keeps chosen files across a remount and sends them with the prompt', async () => {
-    const spy = vi.spyOn(promote, 'promoteDraftThread').mockReturnValue(new Promise(() => {}))
+    holdCreate()
+    const spy = vi.spyOn(promote, 'promoteDraftThread')
     const first = render(pane())
     const file = notes()
     choose(file)
@@ -225,5 +238,26 @@ describe('DraftChatPane', () => {
     expect(paneId).toBe('p1')
     expect(prompt).toMatchObject({ presentation: 'terminal', text: '' })
     expect(typedSince()).toContain('fix the bug')
+  })
+
+  it('cannot send the draft again from a pane remounted mid-send', async () => {
+    const create = holdCreate()
+    const first = render(pane())
+    await type('fix the bug')
+    fireEvent.click(start())
+    first.unmount()
+
+    render(pane())
+
+    expect(screen.getByRole('button', { name: 'Sending' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled()
+    await type('and again')
+    await act(async () => {
+      fireEvent.keyDown(box(), { key: 'Enter' })
+    })
+    expect(create.created).toHaveBeenCalledOnce()
+
+    await create.finish()
+    expect(screen.getByRole('button', { name: 'Attach' })).toBeEnabled()
   })
 })

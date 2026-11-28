@@ -10,7 +10,7 @@ import {
   type SetStateAction,
 } from 'react'
 import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
-import { promoteDraftThread } from '@/components/layout/draft-promote'
+import { promoteDraftThread, useDraftSendingStore } from '@/components/layout/draft-promote'
 import { draftOfPane } from '@/components/layout/draft-thread'
 import { Button } from '@/components/ui/button'
 import { GhostPrompts } from '@/features/agent/chat/ghost-prompts'
@@ -88,14 +88,13 @@ function useDraftPromotion(
   editorRef: EditorRef,
   pick: DraftPick,
 ) {
-  const [sending, setSending] = useState(false)
+  const sending = useDraftSendingStore((s) => s[chatId]) ?? false
   const [error, setError] = useState('')
   const attachments = useDraftAttachments({ chatId, sending }, setError)
   const { files } = attachments
   const typedSince = () => editorRef.current?.getMarkdown() ?? ''
 
   const restore = (prompt: string, draftId: string | undefined) => {
-    setSending(false)
     if (draftOfPane(paneId)?.draftId !== draftId) return
     const rest = typedSince().trim()
     editorRef.current?.setMarkdown(rest ? `${prompt}\n\n${rest}` : prompt)
@@ -107,7 +106,6 @@ function useDraftPromotion(
     const refused = refusal(prompt)
     setError(refused ?? '')
     if (refused) return
-    setSending(true)
     const draftId = draftOfPane(paneId)?.draftId
     editorRef.current?.clear()
     const promoted = promoteDraftThread(paneId, { ...pick, files, text: prompt }, typedSince)
@@ -116,9 +114,8 @@ function useDraftPromotion(
 
   const openTerminal = () => {
     if (sending) return
-    setSending(true)
     const prompt = { ...pick, files, presentation: 'terminal' as const, text: '' }
-    void promoteDraftThread(paneId, prompt, typedSince).finally(() => setSending(false))
+    void promoteDraftThread(paneId, prompt, typedSince)
   }
 
   return { sending, error, send, openTerminal, ...attachments }
