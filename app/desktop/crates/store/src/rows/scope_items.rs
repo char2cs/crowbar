@@ -51,7 +51,7 @@ pub(crate) fn of(
     scope.items.extend(
         pending
             .iter()
-            .filter(|row| row.scope == repo && store.chats.get(&row.id).is_none())
+            .filter(|row| in_scope(&row.project, &row.scope) && store.chats.get(&row.id).is_none())
             .map(pending_item),
     );
     scope
@@ -203,6 +203,7 @@ mod tests {
         let pending = PendingRow {
             id: "new".into(),
             label: "New thread".into(),
+            project: "p".into(),
             scope: "r".into(),
             parent: "talk".into(),
             failure: None,

@@ -152,6 +152,7 @@ mod tests {
         let row = PendingRow {
             id: "n".into(),
             label: "New".into(),
+            project: "p".into(),
             scope: String::new(),
             parent: String::new(),
             failure: None,

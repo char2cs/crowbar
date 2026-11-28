@@ -224,6 +224,7 @@ mod tests {
         state.add_local(PendingRow {
             id: "x".into(),
             label: "New".into(),
+            project: "p".into(),
             scope: String::new(),
             parent: String::new(),
             failure: None,

@@ -246,7 +246,22 @@ mod tests {
         );
     }
 
-    const CASES: [Check; 8] = [
+    fn a_home_thread_being_made_shows_only_in_its_own_space(state: &mut State) {
+        let other = r#"{"t":"entity","scope":"projects","kind":"project","id":"z","v":9,"data":{"id":"z","name":"Z","order":1}}"#;
+        state.apply("local", daemonapi::Frame::decode(other).unwrap());
+        let own = ProjectId::from("p");
+        let plan =
+            crate::plan::create::home_thread(state, &own, "n", crate::live::Surface::Default);
+        state.add_local(plan.unwrap().pending.unwrap());
+        let listed = ["p", "z"].map(|space| {
+            let rows = tree(state, &ProjectId::from(space)).rows;
+            rows.iter().any(|row| row.id == RowId::from("n"))
+        });
+        assert_eq!(listed, [true, false]);
+    }
+
+    const CASES: [Check; 9] = [
+        a_home_thread_being_made_shows_only_in_its_own_space,
         synced_host_lists_spaces,
         the_active_space_is_the_chosen_one_or_else_the_first_listed,
         tree_reach_follows_the_stream,

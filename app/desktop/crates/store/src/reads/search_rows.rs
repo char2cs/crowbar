@@ -95,6 +95,7 @@ mod tests {
         state.add_local(PendingRow {
             id: "new".into(),
             label: "New thread".into(),
+            project: "p".into(),
             scope: "r".into(),
             parent: String::new(),
             failure: None,

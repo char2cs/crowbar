@@ -280,6 +280,7 @@ mod tests {
         let pending = [PendingRow {
             id: "c".into(),
             label: "New thread".into(),
+            project: "p".into(),
             scope: String::new(),
             parent: String::new(),
             failure: Some("no provider".into()),
