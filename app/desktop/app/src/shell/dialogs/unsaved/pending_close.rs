@@ -34,12 +34,19 @@ impl PendingClose {
         flags: &DirtyPanes,
     ) -> CloseStep<Self> {
         match choice {
-            CloseChoice::Cancel => CloseStep::Stop,
+            CloseChoice::Cancel => self.cancelled(),
             CloseChoice::Discard => CloseStep::Run(self.closing),
             CloseChoice::Save => {
                 self.saving = true;
                 self.settle(flags)
             },
+        }
+    }
+
+    fn cancelled(self) -> CloseStep<Self> {
+        match self.closing {
+            Closing::Departed(commands) => CloseStep::Run(Closing::Rescue(commands, self.dirty)),
+            _ => CloseStep::Stop,
         }
     }
 
@@ -134,6 +141,16 @@ mod tests {
         for case in CASES {
             assert_eq!(outcome(&answered(&case)), case.expected, "{}", case.name);
         }
+    }
+
+    #[test]
+    fn cancelling_over_departed_chats_still_closes_but_rescues_the_unsaved_panes() {
+        let commands = vec![Command::CloseTab { tab: TabId(1) }];
+        let departed = Closing::Departed(commands.clone());
+        let pending = PendingClose::new(departed, vec![pane("a")]);
+        let step = pending.choose(CloseChoice::Cancel, &DirtyPanes::default());
+        let rescue = Closing::Rescue(commands, vec![pane("a")]);
+        assert_eq!(step, CloseStep::Run(rescue));
     }
 
     #[test]

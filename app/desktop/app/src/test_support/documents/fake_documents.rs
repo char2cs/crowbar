@@ -13,6 +13,7 @@ type Answer = Result<String, u16>;
 #[derive(Default)]
 pub(crate) struct FakeDocuments {
     chats: RefCell<Vec<String>>,
+    departed: RefCell<Vec<String>>,
     files: RefCell<BTreeMap<String, Answer>>,
     reads: RefCell<Vec<String>>,
     writes: RefCell<Vec<(String, String)>>,
@@ -26,6 +27,20 @@ impl FakeDocuments {
         chat: &str,
     ) {
         self.chats.borrow_mut().push(chat.to_owned());
+    }
+
+    pub(crate) fn depart(
+        &self,
+        chat: &str,
+    ) {
+        self.departed.borrow_mut().push(chat.to_owned());
+    }
+
+    pub(crate) fn has_departed(
+        &self,
+        chat: &str,
+    ) -> bool {
+        self.departed.borrow().iter().any(|gone| gone == chat)
     }
 
     pub(crate) fn holding(

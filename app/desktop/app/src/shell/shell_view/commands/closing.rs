@@ -39,6 +39,15 @@ impl ShellView {
         commands: Vec<Command>,
         cx: &mut Context<'_, Self>,
     ) {
+        self.guard(commands, Closing::Panes, cx);
+    }
+
+    pub(crate) fn guard(
+        &mut self,
+        commands: Vec<Command>,
+        closing: fn(Vec<Command>) -> Closing,
+        cx: &mut Context<'_, Self>,
+    ) {
         let flags = self.state.dirty();
         let dirty = dirty_among(self.state.layout(), &commands, &flags);
         if dirty.is_empty() {
@@ -46,7 +55,7 @@ impl ShellView {
             self.refresh(cx);
             return;
         }
-        self.ask_before_closing(PendingClose::new(Closing::Panes(commands), dirty), cx);
+        self.ask_before_closing(PendingClose::new(closing(commands), dirty), cx);
     }
 
     pub(crate) fn allow_window_close(
@@ -112,9 +121,12 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         match step {
-            CloseStep::Run(Closing::Panes(commands)) => {
+            CloseStep::Run(Closing::Panes(commands) | Closing::Departed(commands)) => {
                 self.state.apply(commands);
                 self.refresh(cx);
+            },
+            CloseStep::Run(Closing::Rescue(commands, unsaved)) => {
+                self.close_keeping_text((commands, &unsaved), cx);
             },
             CloseStep::Run(Closing::Window) => {
                 self.state.close_web_views();
@@ -124,6 +136,17 @@ impl ShellView {
             CloseStep::Stop => {},
         }
         cx.notify();
+    }
+
+    fn close_keeping_text(
+        &mut self,
+        (commands, unsaved): (Vec<Command>, &[PaneId]),
+        cx: &mut Context<'_, Self>,
+    ) {
+        let rescued = self.source.native().editors().unsaved_drafts(unsaved, cx);
+        self.state.apply(commands);
+        self.refresh(cx);
+        self.source.native().editors().keep_detached(rescued);
     }
 
     pub(crate) fn request_saves(

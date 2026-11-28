@@ -23,6 +23,7 @@ use crate::panes::editor::editor_panes::view::view_events::listen;
 
 pub(crate) struct Followed {
     pub(crate) target: EditorTarget,
+    pub(crate) uri: Option<String>,
     pub(crate) phase: PanePhase,
     pub(crate) keyboard: Keyboard,
     access: editorview::Access,
@@ -42,6 +43,7 @@ impl Followed {
         };
         Self {
             target,
+            uri: None,
             phase,
             keyboard,
             access,

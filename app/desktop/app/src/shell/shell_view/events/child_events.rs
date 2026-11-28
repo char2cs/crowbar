@@ -6,7 +6,9 @@ use sidebarview::Sidebar;
 use ui::ToastKind;
 
 use crate::panes::kinds::core_panes;
+use crate::panes::tracking::close_guard::split_unsaved;
 use crate::panes::tracking::open_chats;
+use crate::shell::dialogs::unsaved::closing::Closing;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::assembly::built::Built;
 use crate::shell::shell_view::assembly::workspace_event::WorkspaceEvent;
@@ -190,22 +192,35 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let chats: Vec<String> = rows.iter().map(|row| row.as_str().to_owned()).collect();
-        self.close_chats(&chats, cx);
+        self.close_chats(&chats, Closing::Panes, cx);
     }
 
-    pub(crate) fn close_chats(
+    pub(crate) fn close_departed(
         &mut self,
         chats: &[String],
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.close_chats(chats, Closing::Departed, cx);
+    }
+
+    fn close_chats(
+        &mut self,
+        chats: &[String],
+        closing: fn(Vec<Command>) -> Closing,
         cx: &mut Context<'_, Self>,
     ) {
         let layout = self.state.layout();
         let panes = open_chats::panes_showing(layout, chats).into_iter();
         let composers = open_chats::composers_showing(layout, chats).into_iter();
-        let closing = panes.map(|pane| Command::ClosePane { pane });
+        let closes = panes.map(|pane| Command::ClosePane { pane });
         let discarding = composers.map(|pane| Command::Discard { pane });
-        let commands: Vec<Command> = closing.chain(discarding).collect();
-        if !commands.is_empty() {
-            self.apply_guarded(commands, cx);
+        let commands: Vec<Command> = closes.chain(discarding).collect();
+        let (saved, unsaved) = split_unsaved(layout, commands, &self.state.dirty());
+        if !saved.is_empty() {
+            self.apply_guarded(saved, cx);
+        }
+        if !unsaved.is_empty() {
+            self.guard(unsaved, closing, cx);
         }
     }
 }
@@ -222,7 +237,9 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::shell::shell_view::tests::open_shell;
+    use crate::panes::kinds::pane_spec::PaneSpec;
+    use crate::shell::dialogs::unsaved::close_choice::CloseChoice;
+    use crate::shell::shell_view::tests::{Opened, open_shell};
 
     fn is_terminal(
         layout: &layout::Layout,
@@ -241,6 +258,81 @@ mod tests {
         tab.into_iter()
             .filter(|pane| is_terminal(layout, pane))
             .collect()
+    }
+
+    #[derive(Clone, Copy, Debug)]
+    enum Leaving {
+        HeldForDeletion,
+        Departed,
+    }
+
+    const LEAVING_CASES: [(Leaving, CloseChoice, bool); 4] = [
+        (Leaving::HeldForDeletion, CloseChoice::Cancel, true),
+        (Leaving::HeldForDeletion, CloseChoice::Discard, false),
+        (Leaving::Departed, CloseChoice::Cancel, false),
+        (Leaving::Departed, CloseChoice::Discard, false),
+    ];
+
+    fn with_an_unsaved_file_and_a_second_chat(opened: &mut Opened) -> [protocol::PaneId; 3] {
+        let chat = opened.pane.clone();
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            let spec = PaneSpec::editor("t1", "src/a.rs").unwrap();
+            shell.state.open_spec(spec.clone());
+            let file = shell.state.document_pane(&spec).unwrap();
+            shell.state.mark_dirty(file.clone());
+            crate::test_support::open_chat_beside(&mut shell.state, "t2");
+            let second = open_chats::panes_showing(shell.state.layout(), &["t2".to_owned()]);
+            shell.refresh(cx);
+            [chat, file, second[0].clone()]
+        })
+    }
+
+    fn still_open(
+        opened: &Opened,
+        panes: &[protocol::PaneId; 3],
+    ) -> [bool; 3] {
+        let layout = opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.state.layout().clone());
+        panes.each_ref().map(|pane| layout.pane(pane).is_some())
+    }
+
+    fn leave(
+        shell: &mut ShellView,
+        leaving: Leaving,
+        cx: &mut Context<'_, ShellView>,
+    ) {
+        match leaving {
+            Leaving::HeldForDeletion => shell.close_held(&["t1".into(), "t2".into()], cx),
+            Leaving::Departed => shell.close_departed(&["t1".to_owned(), "t2".to_owned()], cx),
+        }
+    }
+
+    fn answer(
+        opened: &mut Opened,
+        choice: CloseChoice,
+    ) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.choose_closing(choice, window, cx);
+        });
+    }
+
+    #[gpui::test]
+    fn chats_leaving_close_their_saved_panes_at_once_and_ask_only_about_unsaved_ones(
+        cx: &mut TestAppContext
+    ) {
+        for (leaving, choice, kept) in LEAVING_CASES {
+            let mut opened = open_shell(cx);
+            let panes = with_an_unsaved_file_and_a_second_chat(&mut opened);
+            let shell = opened.shell.clone();
+            shell.update(&mut opened.window, |shell, cx| leave(shell, leaving, cx));
+            let asking = still_open(&opened, &panes);
+            assert_eq!(asking, [true, true, false], "{leaving:?} {choice:?}");
+            answer(&mut opened, choice);
+            let answered = still_open(&opened, &panes);
+            assert_eq!(answered, [kept, kept, false], "{leaving:?} {choice:?}");
+        }
     }
 
     #[gpui::test]

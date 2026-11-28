@@ -103,6 +103,7 @@ impl EditorPanes {
             return;
         };
         let opening = followed.opening();
+        followed.uri = self.uri_of(&followed.target);
         let view = cx.new(|cx| EditorView::new(document, opening, window, cx));
         followed.told = Some(listen(&view, (pane, &self.requests), cx));
         followed.phase = PanePhase::Shown(view);

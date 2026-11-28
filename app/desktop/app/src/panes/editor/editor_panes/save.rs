@@ -1,4 +1,5 @@
 pub(crate) mod adoption;
+mod detaching;
 mod disk;
 mod drafting;
 mod reloading;

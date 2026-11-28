@@ -18,6 +18,17 @@ pub(crate) fn dirty_among(
     dirty.into_iter().collect()
 }
 
+pub(crate) fn split_unsaved(
+    layout: &Layout,
+    commands: Vec<Command>,
+    flags: &DirtyPanes,
+) -> (Vec<Command>, Vec<Command>) {
+    commands.into_iter().partition(|command| {
+        let one = std::slice::from_ref(command);
+        dirty_among(layout, one, flags).is_empty()
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use layout::{PaneInstance, TabId};
