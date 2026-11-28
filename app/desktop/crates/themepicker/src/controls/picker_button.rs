@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, ClickEvent, Div, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
-    Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    App, ClickEvent, CursorStyle, Div, InteractiveElement as _, IntoElement, ParentElement as _,
+    RenderOnce, Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use ui::{HoverFill, Icon, IconName, IconWeight, radius};
 
@@ -18,6 +18,7 @@ pub(crate) struct PickerButton {
     icon: (IconName, IconWeight),
     state: ButtonState,
     side: f32,
+    cursor: Option<CursorStyle>,
     press: Option<Press>,
 }
 
@@ -32,6 +33,7 @@ impl PickerButton {
             icon,
             state,
             side: BUTTON_SIDE,
+            cursor: None,
             press: None,
         }
     }
@@ -41,6 +43,14 @@ impl PickerButton {
         side: f32,
     ) -> Self {
         self.side = side;
+        self
+    }
+
+    pub(crate) fn in_flow(
+        mut self,
+        cursor: CursorStyle,
+    ) -> Self {
+        self.cursor = Some(cursor);
         self
     }
 
@@ -76,11 +86,13 @@ impl PickerButton {
 
 fn pressable(
     button: Stateful<Div>,
-    press: Option<Press>,
+    (cursor, press): (Option<CursorStyle>, Option<Press>),
 ) -> Stateful<Div> {
-    button
-        .occlude()
-        .when_some(press, |button, press| button.on_click(press))
+    let button = match cursor {
+        Some(cursor) => button.cursor(cursor),
+        None => button.occlude(),
+    };
+    button.when_some(press, |button, press| button.on_click(press))
 }
 
 impl RenderOnce for PickerButton {
@@ -99,11 +111,12 @@ impl RenderOnce for PickerButton {
                 .occlude(),
             ButtonState::Chosen => pressable(
                 face.bg(look.palette().accent()).id(self.selector),
-                self.press,
+                (self.cursor, self.press),
             ),
             ButtonState::Ready => {
                 let hover = HoverFill::new(self.selector, look.tone(HOVER_FILL).into());
-                pressable(hover.apply(face, (window, cx)), self.press)
+                let button = hover.apply(face, (window, cx));
+                pressable(button, (self.cursor, self.press))
             },
         }
     }

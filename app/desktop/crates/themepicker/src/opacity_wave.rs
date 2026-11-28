@@ -1,10 +1,11 @@
 mod placement;
+mod wave_keys;
 mod wave_path;
 mod wave_pointer;
 mod wave_stroke;
 mod wave_view;
 
-use gpui::{Bounds, Pixels};
+use gpui::{Bounds, FocusHandle, Pixels};
 use gradient::Backing;
 
 use crate::look::narrow;
@@ -15,14 +16,24 @@ const INPUT_PADDING: f32 = 5.0;
 const THUMB: [f32; 2] = [10.0, 40.0];
 const THUMB_GROWTH: f32 = 15.0;
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(crate) struct OpacityWave {
     sliding: bool,
     ticked: Option<f64>,
     bounds: Bounds<Pixels>,
+    focus: FocusHandle,
 }
 
 impl OpacityWave {
+    pub(crate) fn new(focus: FocusHandle) -> Self {
+        Self {
+            sliding: false,
+            ticked: None,
+            bounds: Bounds::default(),
+            focus,
+        }
+    }
+
     fn ticks(
         &mut self,
         value: f64,
@@ -61,9 +72,21 @@ fn value_at(
     (floor + steps * STEP).min(ceiling)
 }
 
+fn nudged(
+    value: f64,
+    steps: f64,
+    backing: Backing,
+) -> f64 {
+    let floor = backing.opacity_floor();
+    let from = ((value - floor) / STEP).round();
+    (floor + (from + steps) * STEP).clamp(floor, backing.opacity_ceiling())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    type Nudge = (f64, f64, Backing, f64);
 
     type Case = (f32, (f32, f32), Backing, f64);
 
@@ -96,8 +119,23 @@ mod tests {
     }
 
     #[test]
-    fn only_a_new_tenth_ticks() {
-        let mut wave = OpacityWave::default();
+    fn a_nudge_moves_one_step_and_stops_at_the_ends() {
+        const CASES: &[Nudge] = &[
+            (0.5, 1.0, Backing::Opaque, 0.501),
+            (0.5, -1.0, Backing::Opaque, 0.499),
+            (0.25, -1.0, Backing::Opaque, 0.25),
+            (0.8, 1.0, Backing::Opaque, 0.8),
+            (0.3, -1.0, Backing::Translucent, 0.3),
+        ];
+        for &(value, steps, backing, next) in CASES {
+            let found = nudged(value, steps, backing);
+            assert!((found - next).abs() < 1e-9, "{value} {steps}: {found}");
+        }
+    }
+
+    #[gpui::test]
+    fn only_a_new_tenth_ticks(cx: &mut gpui::TestAppContext) {
+        let mut wave = OpacityWave::new(cx.update(|cx| cx.focus_handle()));
         let heard = [0.5, 0.54, 0.56, 0.5].map(|value| wave.ticks(value));
         assert_eq!(heard, [true, false, true, true]);
     }

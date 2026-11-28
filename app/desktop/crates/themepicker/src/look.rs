@@ -81,6 +81,18 @@ pub(crate) fn color_of(color: Rgb) -> Rgba {
     Rgba { r, g, b, a: 1.0 }
 }
 
+pub(crate) fn translucent(color: gradient::Rgba) -> Rgba {
+    let [r, g, b] = color
+        .channels()
+        .map(|channel| narrow(channel / f64::from(BYTE)));
+    Rgba {
+        r,
+        g,
+        b,
+        a: narrow(color.alpha()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
@@ -100,6 +112,13 @@ mod tests {
             let look = cx.update(|cx| Look::of(cx));
             assert_eq!(look.tone(ICON_INK), rgba(ink), "{mode:?}");
         }
+    }
+
+    #[test]
+    fn a_custom_colour_keeps_its_alpha() {
+        let custom = gradient::CustomColor::parse("#ff003380", 1.0).expect("a colour");
+        let shown = translucent(custom.color());
+        assert_eq!(shown, rgba(0xff00_3380), "{shown:?}");
     }
 
     #[test]

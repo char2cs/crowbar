@@ -1,8 +1,9 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Context, Div, InteractiveElement as _, MouseButton, MouseDownEvent, ParentElement as _,
-    Styled as _, div, px, relative,
+    BoxShadow, Context, Div, FocusHandle, InteractiveElement as _, KeyDownEvent, MouseButton,
+    MouseDownEvent, ParentElement as _, Styled as _, Window, div, px, relative,
 };
+use ui::{Modality, focus_ring};
 
 use crate::controls::drag_probe;
 use crate::look::{Look, THUMB_FILL, TRACK_FILL, WAVE_FAINT, WAVE_STRONG};
@@ -21,8 +22,10 @@ impl ThemePicker {
     pub(crate) fn wave_view(
         &mut self,
         look: &Look,
-        cx: &mut Context<'_, Self>,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> Div {
+        let rings = Modality::rings(&self.wave.focus, window, cx);
+        let ring = rings.then(|| focus_ring(look.palette()));
         let slid =
             (self.theme.color_count() > 0).then(|| progress(self.strength(), self.setup.backing));
         let inks = [look.tone(WAVE_STRONG), look.tone(WAVE_FAINT)];
@@ -33,7 +36,10 @@ impl ThemePicker {
             .debug_selector(|| "theme-wave".into())
             .child(track(look))
             .child(wave_stroke(inks, slid))
-            .when_some(slid, |stage, shown| stage.child(slider(look, shown, cx)));
+            .when_some(slid, |stage, shown| {
+                let thumb = thumb(look, shown, ring.unwrap_or_default());
+                stage.child(slider(&self.wave.focus, cx).child(thumb))
+            });
         div()
             .flex_1()
             .min_w_0()
@@ -55,8 +61,7 @@ fn track(look: &Look) -> Div {
 }
 
 fn slider(
-    look: &Look,
-    shown: f32,
+    focus: &FocusHandle,
     cx: &mut Context<'_, ThemePicker>,
 ) -> Div {
     let probe = drag_probe(
@@ -69,20 +74,25 @@ fn slider(
     });
     let release = cx.listener(|picker: &mut ThemePicker, _, _, _| picker.let_go_slider());
     let leave = cx.listener(|picker: &mut ThemePicker, _, _, _| picker.let_go_slider());
+    let key = cx.listener(|picker: &mut ThemePicker, event: &KeyDownEvent, _, cx| {
+        picker.key_slider(&event.keystroke, cx);
+    });
     div()
         .absolute()
         .inset_0()
         .debug_selector(|| "theme-slider".into())
+        .track_focus(focus)
+        .on_key_down(key)
         .on_mouse_down(MouseButton::Left, press)
         .on_mouse_up(MouseButton::Left, release)
         .on_mouse_up_out(MouseButton::Left, leave)
         .child(probe)
-        .child(thumb(look, shown))
 }
 
 fn thumb(
     look: &Look,
     shown: f32,
+    ring: Vec<BoxShadow>,
 ) -> Div {
     let [width, height] = thumb_size(shown);
     let pill = div()
@@ -93,6 +103,7 @@ fn thumb(
         .rounded_full()
         .cursor_pointer()
         .bg(look.tone(THUMB_FILL))
+        .shadow(ring)
         .debug_selector(|| "theme-thumb".into());
     div()
         .absolute()

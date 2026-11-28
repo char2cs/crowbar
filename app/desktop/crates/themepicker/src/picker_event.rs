@@ -1,4 +1,4 @@
-use gradient::SpaceTheme;
+use gradient::{Rgb, SpaceTheme};
 use ui::ThemeMode;
 
 /// What the editor asks of its host.
@@ -11,4 +11,7 @@ pub enum PickerEvent {
     Scheme(ThemeMode),
     /// A notch was crossed: give one haptic tick.
     Tick,
+    /// The custom colour swatch, showing this colour, asks for the system's chooser. Answer with
+    /// [`ThemePicker::set_chosen`](crate::ThemePicker::set_chosen).
+    ChooseColor(Rgb),
 }

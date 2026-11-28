@@ -8,6 +8,7 @@ use gpui::{
 use gradient::SpaceTheme;
 use ui::{Motion, ThemeMode, radius};
 
+use crate::custom_colors::CustomColors;
 use crate::dot_field::DotField;
 use crate::look::{CARD_SPACE, CARD_WIDTH, Look};
 use crate::opacity_wave::OpacityWave;
@@ -25,6 +26,7 @@ pub struct ThemePicker {
     pub(crate) swatches: Swatches,
     pub(crate) wave: OpacityWave,
     pub(crate) knob: TextureKnob,
+    pub(crate) custom: CustomColors,
     focus: FocusHandle,
 }
 
@@ -39,8 +41,9 @@ impl ThemePicker {
         Self {
             field: DotField::resting(theme.field().dots()),
             swatches: Swatches::default(),
-            wave: OpacityWave::default(),
+            wave: OpacityWave::new(cx.focus_handle().tab_stop(true)),
             knob: TextureKnob::resting(theme.texture()),
+            custom: CustomColors::new(setup.entry, cx),
             focus: cx.focus_handle(),
             theme,
             setup,
@@ -96,7 +99,7 @@ impl ThemePicker {
     }
 }
 
-fn clock(cx: &App) -> (Instant, Motion) {
+pub(crate) fn clock(cx: &App) -> (Instant, Motion) {
     (cx.background_executor().now(), Motion::of(cx))
 }
 
@@ -129,7 +132,7 @@ impl ThemePicker {
             .items_center()
             .gap(px(CARD_SPACE))
             .pt(px(CARD_SPACE))
-            .child(self.wave_view(look, cx))
+            .child(self.wave_view(look, (window, cx)))
             .child(self.knob_view(look, (window, cx)))
     }
 }
@@ -156,6 +159,7 @@ impl Render for ThemePicker {
             self.field.is_running(now),
             self.swatches.is_running(now),
             self.knob.is_running(now),
+            self.custom.is_running(now),
         ];
         if moving.contains(&true) {
             window.request_animation_frame();
@@ -167,6 +171,7 @@ impl Render for ThemePicker {
             .child(field)
             .child(swatches)
             .child(self.controls_row(&look, (window, cx)))
+            .child(self.custom_block(&look, cx))
     }
 }
 
@@ -177,6 +182,7 @@ mod tests {
     use ui::ThemeMode;
 
     use super::*;
+    use crate::custom_colors::ColorEntry;
     use crate::test_support::{dots, open};
 
     const RED: [u8; 3] = [253, 99, 101];
@@ -370,7 +376,7 @@ mod tests {
     #[gpui::test]
     fn closing_the_editor_drops_its_images(cx: &mut TestAppContext) {
         cx.update(|cx| ui::init(cx).expect("fonts"));
-        let setup = PickerSetup::new(Backing::Opaque, ThemeMode::System);
+        let setup = PickerSetup::new(Backing::Opaque, ThemeMode::System, ColorEntry::Chooser);
         let picker = cx.new(|cx| ThemePicker::new(SpaceTheme::default(), setup, cx));
         let shown = Host(Some(picker.clone()));
         let (host, window) = cx.add_window_view(|_, _| shown);

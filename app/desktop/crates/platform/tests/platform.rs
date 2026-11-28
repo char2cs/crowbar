@@ -11,11 +11,14 @@ fn main() {}
 
 #[cfg(target_os = "macos")]
 mod appkit {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
     use objc2::MainThreadMarker;
     use objc2::rc::Retained;
-    use objc2_app_kit::{NSApplication, NSView, NSViewController, NSWindow};
+    use objc2_app_kit::{NSApplication, NSColor, NSColorPanel, NSView, NSViewController, NSWindow};
     use objc2_foundation::{NSPoint, NSRect, NSSize};
-    use platform::{AppkitParent, ClipShape, ContextMenu, Frost, MenuRow, PageClip};
+    use platform::{AppkitParent, ClipShape, ColorPanel, ContextMenu, Frost, MenuRow, PageClip};
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
     pub(crate) fn run() -> Result<(), String> {
@@ -26,7 +29,38 @@ mod appkit {
         frosting_puts_one_blur_view_under_the_window_s_content(main_thread)?;
         a_page_clip_takes_the_pointer_only_where_its_page_shows(main_thread)?;
         a_page_clip_wears_a_mask_that_counts_from_its_top(main_thread)?;
-        a_context_menu_draws_its_rows_and_names_the_one_picked(main_thread)
+        a_context_menu_draws_its_rows_and_names_the_one_picked(main_thread)?;
+        a_colour_panel_reports_choices_until_it_is_dropped(main_thread)
+    }
+
+    fn a_colour_panel_reports_choices_until_it_is_dropped(
+        main_thread: MainThreadMarker
+    ) -> Result<(), String> {
+        let heard = Rc::new(RefCell::new(Vec::new()));
+        let sink = Rc::clone(&heard);
+        let report = Box::new(move |channels| sink.borrow_mut().push(channels));
+        let panel = ColorPanel::open([10, 20, 30], report).ok_or("the panel did not open")?;
+        let shared = NSColorPanel::sharedColorPanel(main_thread);
+        let opened = heard.borrow().clone();
+        if !opened.is_empty() {
+            return Err(format!("opening reported {opened:?}"));
+        }
+        shared.setColor(&NSColor::colorWithSRGBRed_green_blue_alpha(
+            1.0, 0.0, 0.0, 1.0,
+        ));
+        let chosen = heard.borrow().clone();
+        if chosen.last() != Some(&[255, 0, 0]) {
+            return Err(format!("a red choice reported {chosen:?}"));
+        }
+        drop(panel);
+        shared.setColor(&NSColor::colorWithSRGBRed_green_blue_alpha(
+            0.0, 0.0, 1.0, 1.0,
+        ));
+        let after = heard.borrow().len();
+        if after != chosen.len() || shared.isVisible() {
+            return Err(format!("the dropped panel reported {after} or stayed up"));
+        }
+        Ok(())
     }
 
     fn row(label: &str) -> MenuRow {
