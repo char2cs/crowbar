@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Context, CursorStyle, InteractiveElement, IntoElement, MouseButton, ParentElement, Render,
-    Styled, Window, div, px,
+    Context, CursorStyle, FontWeight, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    Render, Styled, Window, div, px,
 };
 
 use crate::control::editor::field::chrome;
@@ -14,6 +14,7 @@ use crate::foundation::IconName;
 use crate::foundation::Theme;
 use crate::foundation::tokens::opacity;
 use crate::foundation::tokens::shadow;
+use crate::foundation::tokens::text_size;
 
 const ICON_SIZE: f32 = 14.0;
 const ICON_INSET: f32 = 8.0;
@@ -52,9 +53,9 @@ impl Render for TextInput {
             .bg(fill)
             .text_color(palette.foreground())
             .text_size(text)
-            .line_height(self.style.line_height())
+            .line_height(text_size::LINE_HEIGHT)
             .font_family(self.style.family(theme))
-            .when(self.style.bare(), |d| d.font_weight(self.style.weight()))
+            .when(self.style.bare(), |d| d.font_weight(FontWeight::MEDIUM))
             .shadow(shadows)
             .children(self.leading.map(|icon| leading(icon, palette)))
             .child(LineElement::new(cx.entity(), palette))

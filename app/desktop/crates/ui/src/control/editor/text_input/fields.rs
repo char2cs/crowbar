@@ -66,10 +66,6 @@ impl Layout for TextInput {
         self.style.centered()
     }
 
-    fn tracking(&self) -> f32 {
-        self.style.tracking()
-    }
-
     fn record_layout(
         &mut self,
         line: TrackedLine,

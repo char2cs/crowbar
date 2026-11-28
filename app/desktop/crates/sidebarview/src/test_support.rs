@@ -9,6 +9,7 @@ pub(crate) mod prelude;
 mod probe;
 mod recorder;
 mod rows;
+mod space_list;
 
 pub(crate) use file_choices::answer_choices_with;
 pub(crate) use native_alerts::answer_alerts_with;
@@ -17,4 +18,5 @@ pub(crate) use open::{Floating, open, open_floating};
 pub(crate) use probe::{measure, mount};
 pub(crate) use recorder::Recorder;
 pub(crate) use rows::{chat, recording_handler};
+pub(crate) use space_list::{context_press, press, shown};
 pub(crate) use ui::testing::Popped;

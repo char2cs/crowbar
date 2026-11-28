@@ -104,14 +104,12 @@ impl<S: LineSurface> LineElement<S> {
             strikethrough: None,
         };
         let marked = input.marked_range().filter(|_| !empty);
-        let marked_free = marked.is_none();
         let runs = runs_for(shown.len(), marked, &base);
         let font_size = style.font_size.to_pixels(window.rem_size());
-        let em = input.tracking() * f32::from(u8::from(marked_free));
         let line = window
             .text_system()
             .shape_line(shown, font_size, &runs, None);
-        TrackedLine::of(line, crate::foundation::tracking::at(em, font_size), color)
+        TrackedLine::of(line, Pixels::ZERO, color)
     }
 }
 

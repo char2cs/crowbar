@@ -19,12 +19,11 @@ pub(crate) const ICON_LARGE: Pixels = px(16.0);
 
 // PLATFORM: macOS draws its traffic lights over the top-left of the header.
 #[cfg(target_os = "macos")]
-pub(crate) const TRAFFIC_LIGHT_RESERVE: f32 = 72.0;
+pub(crate) const TRAFFIC_LIGHT_INSET: f32 = 78.0;
 #[cfg(not(target_os = "macos"))]
-pub(crate) const TRAFFIC_LIGHT_RESERVE: f32 = 0.0;
-pub(crate) const HEADER_HEIGHT: f32 = 42.0;
+pub(crate) const TRAFFIC_LIGHT_INSET: f32 = 8.0;
+pub(crate) const HEADER_HEIGHT: f32 = 44.0;
 pub(crate) const PEEK_INSET: f32 = 8.0;
-pub(crate) const SWITCHER_HEIGHT: f32 = 44.0;
 pub(crate) const FOOT_HEIGHT: f32 = 48.0;
 pub(crate) const READOUT_HEIGHT: f32 = 40.0;
 pub(crate) const ROW_HEIGHT: f32 = 36.0;

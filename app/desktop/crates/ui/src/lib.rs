@@ -22,8 +22,8 @@ pub use floating::{
     AlertButton, AlertRequest, AlertRole, AskAlert, ContextMenu, Cover, Dialog, DialogExtent,
     DialogSize, DialogStyle, DragGhost, DropdownMenu, Float, FloatHost, FloatRegion, HeaderFlow,
     MenuAction, MenuEdge, MenuItem, MenuPath, NativeAlert, NativeEntry, NativeMenu, NativeRequest,
-    Placement, Popover, PopupMenu, Portal, Select, Shaped, TabPreview, Tooltip, TooltipSide,
-    install_float_host, on_context_click,
+    Placement, Popover, PopoverHandle, PopupMenu, Portal, Select, Shaped, TabPreview, Tooltip,
+    TooltipSide, install_float_host, on_context_click,
 };
 pub use foundation::{
     Appearance, Breakpoint, CaretBlink, ChoiceKind, ChooseFiles, CubicBezier, Easing, FileChoice,

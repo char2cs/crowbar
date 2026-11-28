@@ -4,7 +4,7 @@ mod label_visibility;
 mod mark_view;
 mod mode_bar;
 pub(crate) mod space_icon;
-mod switcher;
+pub(crate) mod space_list;
 
 pub(crate) use header::host_icon;
 pub(crate) use mark_view::mark_view;
@@ -14,6 +14,7 @@ use gpui::{
     AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Styled, Window, div,
     px,
 };
+
 use sidebar::Mode;
 use ui::{Surface, Theme};
 
@@ -29,18 +30,11 @@ impl Sidebar {
     ) -> AnyElement {
         let palette = Theme::of(cx).palette(Surface::Chrome);
         let family = Theme::of(cx).ui_family();
-        let shown = self.mode.shown(self.data.focus());
-        let panel = match self.create_space_panel(cx) {
-            Some(creating) => creating,
-            None => match shown {
-                Mode::Chats => self.chats_panel(width, window, cx),
-                Mode::Files => self.files_panel(window, cx),
-                Mode::Changes => self.changes_panel(cx),
-            },
+        let header = self.header(window, cx);
+        let middle = match self.space_list_view(window, cx) {
+            Some(list) => list,
+            None => self.tree_view(width, window, cx),
         };
-        let header = self.header(cx);
-        let switcher = self.switcher(window, cx);
-        let bar = self.mode_bar(width, cx);
         let room = (self.readout_room == ReadoutRoom::Reserved).then(readout_room);
         let footer = self.footer(cx);
         div()
@@ -54,12 +48,33 @@ impl Sidebar {
             .text_color(palette.foreground())
             .font_family(family)
             .child(header)
-            .child(switcher)
-            .child(bar)
-            .child(div().flex_1().min_h_0().child(panel))
+            .child(middle)
             .children(room)
             .child(footer)
             .children(self.toast_layer(cx))
+            .into_any_element()
+    }
+
+    fn tree_view(
+        &mut self,
+        width: f32,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        let shown = self.mode.shown(self.data.focus());
+        let panel = match self.create_space_panel(cx) {
+            Some(creating) => creating,
+            None => match shown {
+                Mode::Chats => self.chats_panel(width, window, cx),
+                Mode::Files => self.files_panel(window, cx),
+                Mode::Changes => self.changes_panel(cx),
+            },
+        };
+        let bar = self.mode_bar(width, cx);
+        self.returning(window, cx)
+            .debug_selector(|| "sidebar-tree".into())
+            .child(bar)
+            .child(div().flex_1().min_h_0().child(panel))
             .into_any_element()
     }
 }

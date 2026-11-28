@@ -1,7 +1,9 @@
 mod actions;
+mod popover_handle;
 mod state;
 
 pub(crate) use actions::bindings;
+pub use popover_handle::PopoverHandle;
 
 use std::rc::Rc;
 
@@ -32,6 +34,7 @@ pub struct Popover {
     trigger: AnyElement,
     content: Content,
     placement: Placement,
+    handle: Option<PopoverHandle>,
 }
 
 impl Popover {
@@ -45,6 +48,7 @@ impl Popover {
             trigger: trigger.into_any_element(),
             content: Rc::new(move |window, cx| content(window, cx).into_any_element()),
             placement: Placement::default(),
+            handle: None,
         }
     }
 
@@ -56,6 +60,15 @@ impl Popover {
         self.placement = placement;
         self
     }
+
+    #[must_use]
+    pub fn tracked(
+        mut self,
+        handle: &PopoverHandle,
+    ) -> Self {
+        self.handle = Some(handle.clone());
+        self
+    }
 }
 
 impl RenderOnce for Popover {
@@ -64,10 +77,11 @@ impl RenderOnce for Popover {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let state = window.use_keyed_state((self.id.clone(), "popover"), cx, |_, cx| State {
-            open: false,
-            focus: cx.focus_handle(),
-        });
+        let key = (self.id.clone(), "popover");
+        let state = self.handle.map_or_else(
+            || window.use_keyed_state(key, cx, |_, cx| State::closed(cx)),
+            |handle| handle.state,
+        );
         let opener = state.clone();
         let id = self.id.clone();
         let wrapper = div()

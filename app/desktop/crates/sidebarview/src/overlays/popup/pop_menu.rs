@@ -1,4 +1,4 @@
-use gpui::{Context, Pixels, Point, Window};
+use gpui::{Context, Pixels, Point, TaskExt as _, Window};
 use sidebar::Intent;
 use ui::{MenuEdge, NativeEntry, NativeMenu, NativeRequest};
 
@@ -25,12 +25,24 @@ impl Sidebar {
         };
         let chosen = native.popup(request, window, cx);
         cx.spawn_in(window, async move |this, cx| {
-            let intent = intent_at(&entries, &chosen.await?)?;
-            cx.update(|window, cx| this.update(cx, |this, cx| this.apply(intent, window, cx)))
+            let picked = chosen.await;
+            let intent = picked.and_then(|path| intent_at(&entries, &path));
+            cx.update(|window, cx| this.update(cx, |this, cx| this.menu_closed(intent, window, cx)))
                 .flatten()
-                .ok()
         })
-        .detach();
+        .detach_and_log_err(cx);
+    }
+
+    fn menu_closed(
+        &mut self,
+        intent: Option<Intent>,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.release_space_menu(cx);
+        if let Some(intent) = intent {
+            self.apply(intent, window, cx);
+        }
     }
 }
 

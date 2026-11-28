@@ -1,0 +1,171 @@
+use gpui::{
+    AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div, px,
+};
+use sidebar::Intent;
+use ui::{Glide, Icon, IconName, Motion, Surface, Theme};
+
+use crate::column::space_list::outer_offset;
+use crate::panels::row_shell;
+use crate::sidebar::{ICON_LARGE, Sidebar, TEXT_BODY};
+
+const GAP: f32 = 10.0;
+const NEW_SPACE: &str = "New space";
+
+impl Sidebar {
+    pub(crate) fn returning(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Div {
+        let from = -outer_offset(self.panel.side());
+        self.entering((self.tree_return, from), window, cx)
+    }
+
+    pub(crate) fn space_list_view(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Option<AnyElement> {
+        let motion = self.space_list.as_ref()?.motion;
+        let from = outer_offset(self.panel.side());
+        let rows: Vec<AnyElement> = self
+            .data
+            .projects()
+            .iter()
+            .map(|project| self.space_row(project, window, cx))
+            .collect();
+        let scrolled = div()
+            .id("space-list-rows")
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
+            .children(rows)
+            .child(div().flex_none().h(px(GAP)))
+            .child(Self::new_space_row(cx));
+        let list = self
+            .entering((motion, from), window, cx)
+            .debug_selector(|| "space-list".into())
+            .child(scrolled);
+        Some(list.into_any_element())
+    }
+
+    fn entering(
+        &self,
+        (glide, from): (Glide, f32),
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Div {
+        let (now, motion) = (self.clock.now(), Motion::of(cx));
+        if glide.is_running(now, motion) {
+            window.request_animation_frame();
+        }
+        let progress = glide.value(now, motion);
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .relative()
+            .left(px(from * (1.0 - progress)))
+            .opacity(progress.min(1.0))
+    }
+
+    fn new_space_row(cx: &mut Context<'_, Self>) -> impl IntoElement {
+        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let hover = palette.sidebar_tab_hover();
+        let label = div()
+            .text_size(TEXT_BODY)
+            .font_weight(FontWeight::MEDIUM)
+            .child(NEW_SPACE);
+        row_shell("space-list-new".into(), 0, palette)
+            .debug_selector(|| "space-list-new".into())
+            .flex_none()
+            .cursor_pointer()
+            .hover(move |style| style.bg(hover))
+            .child(Icon::new(IconName::Plus).size(ICON_LARGE))
+            .child(label)
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.apply(Intent::StartCreateSpace, window, cx);
+            }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+    use std::time::{Duration, Instant};
+
+    use gpui::{Entity, VisualTestContext};
+    use sidebar::DockSide;
+
+    use crate::sidebar::Sidebar;
+    use crate::test_support::prelude::*;
+    use crate::test_support::{press, shown};
+
+    const ENTRY: Duration = Duration::from_millis(320);
+
+    fn stopped(
+        sidebar: &Entity<Sidebar>,
+        cx: &mut VisualTestContext,
+    ) -> Rc<Cell<Instant>> {
+        let reading = Rc::new(Cell::new(Instant::now()));
+        let seen = Rc::clone(&reading);
+        sidebar.update(cx, |this, _| this.clock = Rc::new(move || seen.get()));
+        reading
+    }
+
+    fn offset_of(
+        cx: &mut VisualTestContext,
+        selector: &'static str,
+    ) -> f32 {
+        let moved = cx.debug_bounds(selector).expect(selector);
+        let header = cx.debug_bounds("sidebar-header").expect("a header");
+        f32::from(moved.left() - header.left())
+    }
+
+    fn redraw(
+        sidebar: &Entity<Sidebar>,
+        cx: &mut VisualTestContext,
+    ) {
+        sidebar.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn the_list_slides_in_from_the_outer_edge_and_the_tree_returns_from_the_other(
+        cx: &mut TestAppContext
+    ) {
+        let cases = [(DockSide::Left, -14.0), (DockSide::Right, 14.0)];
+        for (side, from) in cases {
+            let (_, sidebar, cx) = open(&mut *cx, DemoShell::rich());
+            sidebar.update(cx, |this, cx| this.dock_to(side, cx));
+            cx.run_until_parked();
+            let time = stopped(&sidebar, cx);
+            press(cx, "space-button");
+            assert_eq!(offset_of(cx, "space-list"), from, "{side:?} list at 0ms");
+            time.set(time.get() + ENTRY);
+            redraw(&sidebar, cx);
+            assert_eq!(offset_of(cx, "space-list"), 0.0, "{side:?} list at rest");
+            press(cx, "space-button");
+            assert_eq!(offset_of(cx, "sidebar-tree"), -from, "{side:?} tree at 0ms");
+            time.set(time.get() + ENTRY);
+            redraw(&sidebar, cx);
+            assert_eq!(offset_of(cx, "sidebar-tree"), 0.0, "{side:?} tree at rest");
+        }
+    }
+
+    #[gpui::test]
+    fn new_space_starts_the_create_flow(cx: &mut TestAppContext) {
+        for data in [DemoShell::rich(), DemoShell::empty()] {
+            let (_, sidebar, cx) = open(&mut *cx, data);
+            press(cx, "space-button");
+            press(cx, "space-list-new");
+            assert!(sidebar.read_with(cx, |this, _| this.space.is_some()));
+            assert_eq!(shown(cx), (false, true));
+        }
+    }
+}

@@ -20,8 +20,8 @@ pub use menu::{
 };
 pub use native_alert::{AlertButton, AlertRequest, AlertRole, AskAlert, NativeAlert};
 pub use placement::Placement;
-pub use popover::Popover;
 pub(crate) use popover::bindings as popover_bindings;
+pub use popover::{Popover, PopoverHandle};
 pub use portal::{Cover, Float, Portal};
 pub use tab_preview::TabPreview;
 pub use tooltip::Tooltip;

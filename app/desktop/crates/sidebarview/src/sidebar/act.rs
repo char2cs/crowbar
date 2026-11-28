@@ -67,11 +67,12 @@ impl Sidebar {
                 self.request_project_removal(project, window, cx);
             },
             Intent::Keep(id) => self.tree.keep(&id),
-            Intent::ToggleFold(id) => {
-                self.tree.toggle_fold(&id);
-                self.changed(cx);
-            },
+            Intent::ToggleFold(id) => self.toggle_fold(&id, cx),
             Intent::StartCreateSpace => self.start_create_space(window, cx),
+            Intent::RenameSpace(project) => self.rename_space(project, window, cx),
+            Intent::ChangeSpaceIcon(project) => self.change_space_icon(project, window, cx),
+            Intent::ImportRepoInto(into) => self.import_repo_into(into, window, cx),
+            Intent::NewFolderIn(project) => self.new_folder_in(project, window, cx),
             Intent::StartFileRename(path) => self.start_file_rename(path, window, cx),
             Intent::StartFileCreate { dir, entry } => {
                 self.start_file_create((dir, entry), window, cx);

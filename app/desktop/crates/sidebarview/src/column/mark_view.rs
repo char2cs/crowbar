@@ -5,6 +5,8 @@ use gpui::{
 use sidebar::{AvatarTint, Mark};
 use ui::{Icon, IconName, Palette, radius};
 
+pub(crate) const SPACE_TILE: f32 = 18.0;
+const SPACE_TILE_CORNER: f32 = 5.0;
 const SMALL_BOX: f32 = 16.0;
 const LARGE_BOX: f32 = 20.0;
 const SMALL_TYPE: (f32, f32, f32) = (10.0, 16.0, 14.0);
@@ -45,6 +47,13 @@ fn type_sizes(size: Pixels) -> (f32, f32, f32) {
     HEADLINE_TYPE
 }
 
+fn letter_corner(size: Pixels) -> Pixels {
+    if size == px(SPACE_TILE) {
+        return px(SPACE_TILE_CORNER);
+    }
+    radius::SM
+}
+
 pub(crate) fn mark_view(
     mark: &Mark,
     size: Pixels,
@@ -59,7 +68,7 @@ pub(crate) fn mark_view(
     let (letter_size, emoji_size, glyph_size) = type_sizes(size);
     match mark {
         Mark::Letter { letter, tint } => frame
-            .rounded(radius::SM)
+            .rounded(letter_corner(size))
             .bg(avatar_color(*tint))
             .text_size(px(letter_size))
             .font_weight(FontWeight::BOLD)
@@ -151,6 +160,12 @@ mod tests {
         for (side, sizes) in TYPE_CASES {
             assert_eq!(type_sizes(px(side)), sizes, "{side}");
         }
+    }
+
+    #[test]
+    fn a_space_tile_has_tighter_corners_than_the_other_marks() {
+        assert_eq!(letter_corner(px(SPACE_TILE)), px(5.0));
+        assert_eq!(letter_corner(px(20.0)), radius::SM);
     }
 
     #[test]

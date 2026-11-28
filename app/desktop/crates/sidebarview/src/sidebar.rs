@@ -18,8 +18,8 @@ pub(crate) use row_action::{DragPoint, DragPress, FileGesture, RowAction, RowHan
 pub(crate) use scale::{
     FOOT_HEIGHT, HEADER_HEIGHT, ICON_LARGE, ICON_MEDIUM, ICON_SMALL, ICON_TINY, INDENT_STEP,
     PEEK_INSET, READOUT_HEIGHT, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, SPACE_LG, SPACE_MD,
-    SPACE_SM, SPACE_XL, SPACE_XS, SWITCHER_HEIGHT, TEXT_BODY, TEXT_CAPTION, TEXT_LARGE, TEXT_SMALL,
-    TRAFFIC_LIGHT_RESERVE,
+    SPACE_SM, SPACE_XL, SPACE_XS, TEXT_BODY, TEXT_CAPTION, TEXT_LARGE, TEXT_SMALL,
+    TRAFFIC_LIGHT_INSET,
 };
 
 use std::rc::Rc;
@@ -28,7 +28,7 @@ use gpui::{AnyView, AppContext as _, Context, Entity, EventEmitter, FocusHandle,
 use sidebar::{Mode, Panel, Preferences, Resizing, RowId, WorkAtRisk};
 use ui::{CubicBezier, Glide, ToastQueue};
 
-use crate::column::space_icon::icon_editor::IconEditor;
+use crate::column::space_list::{SpaceList, tree_return};
 use crate::overlays::Peek;
 use crate::panels::DragState;
 use crate::panels::Field;
@@ -62,7 +62,8 @@ pub struct Sidebar {
     pub(crate) settings_focus: FocusHandle,
     pub(crate) readout_room: ReadoutRoom,
     pub(crate) space: Option<SpaceDraft>,
-    pub(crate) icon_editor: Entity<IconEditor>,
+    pub(crate) space_list: Option<SpaceList>,
+    pub(crate) tree_return: Glide,
     pub(crate) merge: MergeDraft,
     pub(crate) search: Option<FileSearch>,
     pub(crate) toasts: Entity<ToastQueue>,
@@ -105,7 +106,8 @@ impl Sidebar {
             settings_focus: cx.focus_handle(),
             readout_room: ReadoutRoom::Unused,
             space: None,
-            icon_editor: Self::space_icon_editor(cx),
+            space_list: None,
+            tree_return: tree_return(),
             merge: MergeDraft::new(cx, Self::commit_changes),
             search: None,
             toasts: cx.new(|_| ToastQueue::new(placement)),
@@ -154,6 +156,15 @@ impl Sidebar {
             return;
         }
         self.mode = mode;
+        self.changed(cx);
+    }
+
+    pub(crate) fn toggle_fold(
+        &mut self,
+        id: &RowId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.tree.toggle_fold(id);
         self.changed(cx);
     }
 

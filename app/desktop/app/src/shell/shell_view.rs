@@ -689,12 +689,10 @@ mod tests {
         let mut opened = open_started_shell(cx);
         register_chat(&mut opened);
         opened.window.run_until_parked();
-        let switcher = opened
-            .window
-            .debug_bounds("sidebar-switcher")
-            .expect("the switcher");
-        let add = gpui::point(switcher.right() - gpui::px(18.0), switcher.center().y);
-        click(&mut opened, add);
+        for control in ["space-button", "space-list-new"] {
+            let bounds = opened.window.debug_bounds(control).expect(control);
+            click(&mut opened, bounds.center());
+        }
         let icon = opened
             .window
             .debug_bounds("space-draft-icon")

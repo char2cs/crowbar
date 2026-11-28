@@ -6,13 +6,13 @@ mod outcome;
 mod settle;
 
 pub(crate) use field::Field;
+pub(crate) use outcome::Outcome;
 
 use gpui::{AppContext as _, Context, Focusable as _, Subscription, Window};
 use sidebar::{Command, Editing, Error, Expansion, FileKind, NewEntry, PathText, ProjectId, RowId};
 use ui::{Surface, TextInput, TextInputEvent};
 
 use crate::panels::edit::command::command_for;
-use crate::panels::edit::outcome::Outcome;
 use crate::sidebar::Sidebar;
 
 const BRANCH_PLACEHOLDER: &str = "branch-name";
