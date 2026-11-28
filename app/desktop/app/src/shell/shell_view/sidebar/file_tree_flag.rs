@@ -5,7 +5,7 @@ use ui::ToastKind;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice_key::NoticeKey;
 
-fn refusal(error: &settings::Error) -> (ToastKind, String) {
+pub(crate) fn refusal(error: &settings::Error) -> (ToastKind, String) {
     (
         ToastKind::Error,
         format!("The setting was not saved: {error}"),

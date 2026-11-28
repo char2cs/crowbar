@@ -39,6 +39,7 @@ use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::ports::Ports;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_view::assembly::shell_parts::ShellParts;
+use crate::shell::shell_view::spaces::theme_popover::ThemePopover;
 
 use crate::panes::tracking::active_file;
 use crate::panes::tracking::open_chats;
@@ -69,6 +70,7 @@ pub(crate) struct ShellView {
     device_offer: Option<Entity<pairing::OfferView>>,
     first_run: Option<(events::first_run::landing::Landing, Entity<oobe::View>)>,
     pending_close: Option<pending_close::PendingClose>,
+    theme_popover: Option<ThemePopover>,
     source: Rc<ShellPaneSource>,
     focus: FocusHandle,
     keymap: Keymap,
@@ -132,6 +134,7 @@ impl ShellView {
             device_offer: None,
             first_run: None,
             pending_close: None,
+            theme_popover: None,
             focus,
             keymap: Keymap::defaults(),
             watches: Watches::default(),
@@ -320,6 +323,8 @@ impl Render for ShellView {
                 .debug_selector(|| "shell-sidebar".into())
                 .child(self.sidebar.clone())
         });
+        let unobstructed = !self.modal_open(cx);
+        let theme_popover = unobstructed.then(|| self.theme_popover_layer(cx));
         div()
             .size_full()
             .track_focus(&self.focus)
@@ -330,6 +335,7 @@ impl Render for ShellView {
             .child(self.backdrop.clone())
             .child(ui::hear())
             .children(sidebar)
+            .children(theme_popover.flatten())
             .children(self.floating(cx))
     }
 }
@@ -413,6 +419,17 @@ mod tests {
 
     pub(super) const SPACE: &str = "p1";
 
+    fn fake_ports(preferences: &Arc<crate::test_support::MemoryPreferences>) -> Ports {
+        let black = gradient::Rgb::from([0, 0, 0]);
+        Ports {
+            clock: Arc::new(crate::test_support::FixedClock::at(0)),
+            bytes: Arc::new(crate::test_support::MemoryFiles::default()),
+            preferences: Arc::<crate::test_support::MemoryPreferences>::clone(preferences),
+            haptics: Rc::new(crate::test_support::RecordingHaptics::default()),
+            colors: Rc::new(crate::test_support::CannedColors::answering(black)),
+        }
+    }
+
     fn shell_rig(cx: &mut TestAppContext) -> Rig {
         cx.executor().allow_parking();
         cx.update(|cx| {
@@ -424,11 +441,7 @@ mod tests {
         rig.space.select(SPACE);
         let pane = crate::test_support::synced_chat(&mut rig);
         let preferences = Arc::new(crate::test_support::MemoryPreferences::default());
-        let ports = Ports {
-            clock: Arc::new(crate::test_support::FixedClock::at(0)),
-            bytes: Arc::new(crate::test_support::MemoryFiles::default()),
-            preferences: Arc::<crate::test_support::MemoryPreferences>::clone(&preferences),
-        };
+        let ports = fake_ports(&preferences);
         let link = Rc::new(crate::test_support::link_without_daemon());
         let (requests, queue) = async_channel::unbounded();
         let (data, data_queued) = crate::shell::inbox::data_signal::start_data(&link, &requests);

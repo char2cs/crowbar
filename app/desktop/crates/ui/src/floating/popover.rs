@@ -3,6 +3,7 @@ mod popover_handle;
 mod state;
 
 pub(crate) use actions::bindings;
+pub use actions::{ClosePopover, POPOVER_CONTEXT};
 pub use popover_handle::PopoverHandle;
 
 use std::rc::Rc;
@@ -13,7 +14,6 @@ use gpui::{
 };
 
 use crate::floating::placement::Placement;
-use crate::floating::popover::actions::{CONTEXT, ClosePopover};
 use crate::floating::popover::state::State;
 use crate::floating::popup;
 use crate::foundation::Surface;
@@ -121,7 +121,7 @@ fn panel(
     let closer = state.clone();
     let card = div()
         .id("ui-popover")
-        .key_context(CONTEXT)
+        .key_context(POPOVER_CONTEXT)
         .track_focus(&focus)
         .on_action(move |_: &ClosePopover, _, cx| close(&closer, cx))
         .occlude()

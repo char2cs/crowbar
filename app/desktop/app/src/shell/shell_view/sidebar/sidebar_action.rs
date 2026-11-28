@@ -7,6 +7,7 @@ use crate::panes::kinds::core_panes::{chat_params, chat_type};
 pub(crate) enum SidebarAction {
     Open(PaneTypeId, Params),
     OpenSettings,
+    EditTheme,
     OpenHosts,
     OpenFile(String),
     PreviewFile(String),
@@ -26,6 +27,7 @@ pub(crate) fn action_for(command: &sidebar::Command) -> Result<SidebarAction> {
             chat_params(row.as_str())?,
         )),
         sidebar::Command::OpenSettings => Ok(SidebarAction::OpenSettings),
+        sidebar::Command::EditTheme => Ok(SidebarAction::EditTheme),
         sidebar::Command::OpenHostSettings(_) => Ok(SidebarAction::OpenHosts),
         sidebar::Command::OpenFile(path) => Ok(SidebarAction::OpenFile(path.clone())),
         sidebar::Command::PreviewFile(path) => Ok(SidebarAction::PreviewFile(path.clone())),
@@ -76,6 +78,7 @@ mod tests {
                 SidebarAction::Open(chat_type().unwrap(), chat_params("t1").unwrap()),
             ),
             (Command::OpenSettings, SidebarAction::OpenSettings),
+            (Command::EditTheme, SidebarAction::EditTheme),
             review_case(),
             (
                 Command::OpenHostSettings(sidebar::HostId::from("box")),

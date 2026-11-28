@@ -13,26 +13,9 @@ pub(super) fn page() -> Page {
         .indexed(super::search_index::entries(
             super::search_index::APPEARANCE,
         ))
-        .block(theme())
         .block(icons())
         .block(typography())
         .block(layout())
-}
-
-fn theme() -> Section {
-    Section::new("Theme").headerless().row(row(
-        ("themeMode", "Theme Mode"),
-        "Use light, dark, or follow system preference",
-        Control::select(
-            &[
-                ("system", "Sync with System"),
-                ("light", "Light"),
-                ("dark", "Dark"),
-            ],
-            ControlWidth::Wide,
-        ),
-        "system",
-    ))
 }
 
 fn icons() -> Section {
@@ -112,13 +95,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn rows_follow_the_spec_order_and_only_the_first_section_hides_its_header() {
+    fn rows_follow_the_spec_order_and_every_section_shows_its_header() {
         let page = page();
         let keys: Vec<&str> = page.rows().map(|row| row.key().as_str()).collect();
         assert_eq!(
             keys,
             [
-                "themeMode",
                 "iconTheme",
                 "uiFontFamily",
                 "headingFontFamily",
@@ -137,7 +119,7 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(headers, [false, true, true, true]);
+        assert_eq!(headers, [true, true, true]);
     }
 
     #[test]

@@ -13,7 +13,7 @@ use crate::shell::shell_view::settings::family_names::FamilyNames;
 use crate::shell::shell_view::settings::terminal_preferences::{KEYS, terminal_settings};
 use crate::shell::shell_view::sidebar::sidebar_position::SIDEBAR_POSITION;
 
-const MODE: &str = "themeMode";
+pub(crate) const MODE: &str = "themeMode";
 const SIZE: &str = "uiFontSize";
 const UI_FAMILY: &str = "uiFontFamily";
 const HEADING_FAMILY: &str = "headingFontFamily";
@@ -50,6 +50,14 @@ fn mode_of(stored: Option<&Value>) -> ThemeMode {
         Some("light") => ThemeMode::Light,
         Some("dark") => ThemeMode::Dark,
         _ => ThemeMode::System,
+    }
+}
+
+pub(crate) fn mode_name(mode: ThemeMode) -> &'static str {
+    match mode {
+        ThemeMode::Light => "light",
+        ThemeMode::Dark => "dark",
+        _ => "system",
     }
 }
 
@@ -170,6 +178,15 @@ mod tests {
             (base.ui_family(), base.heading_family())
         );
         assert_eq!(unset.mode(), ThemeMode::System);
+    }
+
+    #[test]
+    fn a_mode_is_stored_under_the_name_it_is_read_back_by() {
+        let cases = [ThemeMode::System, ThemeMode::Light, ThemeMode::Dark];
+        for mode in cases {
+            let stored = Value::Text(mode_name(mode).into());
+            assert_eq!(mode_of(Some(&stored)), mode, "{mode:?}");
+        }
     }
 
     #[test]

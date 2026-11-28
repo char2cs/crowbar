@@ -144,6 +144,7 @@ impl Store {
         !matches!(
             command,
             Command::OpenSettings
+                | Command::EditTheme
                 | Command::OpenHostSettings(_)
                 | Command::OpenRow(_)
                 | Command::ImportRepo

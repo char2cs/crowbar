@@ -79,7 +79,7 @@ mod tests {
             inspect(harness, cx, |modal| modal.state.row_visible(&target))
         };
         assert!(shown("uiFontSize", &harness, cx));
-        assert!(!shown("themeMode", &harness, cx));
+        assert!(!shown("iconTheme", &harness, cx));
     }
 
     #[gpui::test]

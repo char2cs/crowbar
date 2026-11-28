@@ -26,6 +26,7 @@ use crate::shell::switcher::SpaceIcon;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     OpenSettings,
+    EditTheme,
     OpenHostSettings(HostId),
     SelectHost(HostId),
     SelectProject(ProjectId),

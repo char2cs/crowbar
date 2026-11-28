@@ -1,4 +1,4 @@
-mod appearance_settings;
+pub(crate) mod appearance_settings;
 mod change_unseen_event;
 mod editor_preferences;
 pub(crate) mod family_names;

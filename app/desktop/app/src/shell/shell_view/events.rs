@@ -6,6 +6,6 @@ pub(crate) mod first_run;
 mod notices;
 mod outcomes;
 mod pane_toasts;
-mod pump;
+pub(super) mod pump;
 mod review_viewed;
 mod window_keyboard;

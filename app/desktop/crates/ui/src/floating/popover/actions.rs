@@ -1,11 +1,22 @@
 use gpui::{KeyBinding, actions};
 
-actions!(ui_popover, [ClosePopover]);
+actions!(
+    ui_popover,
+    [
+        /// Closes the open popover; escape sends it inside [`POPOVER_CONTEXT`].
+        ClosePopover
+    ]
+);
 
-pub(crate) const CONTEXT: &str = "UiPopover";
+/// The key context of a popover's card.
+pub const POPOVER_CONTEXT: &str = "UiPopover";
 
 pub(crate) fn bindings() -> Vec<KeyBinding> {
-    vec![KeyBinding::new("escape", ClosePopover, Some(CONTEXT))]
+    vec![KeyBinding::new(
+        "escape",
+        ClosePopover,
+        Some(POPOVER_CONTEXT),
+    )]
 }
 
 #[cfg(test)]

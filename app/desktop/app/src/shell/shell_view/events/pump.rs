@@ -177,6 +177,7 @@ impl ShellView {
                 self.open_from_sidebar((type_id, params), cx);
             },
             Ok(SidebarAction::OpenSettings) => self.show_settings(window, cx),
+            Ok(SidebarAction::EditTheme) => self.toggle_theme_popover(window, cx),
             Ok(SidebarAction::OpenHosts) => {
                 let hosts = settings::PageId::from(settings_modal::HOSTS_PAGE);
                 self.show_settings_page(Some(hosts), window, cx);

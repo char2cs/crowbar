@@ -164,8 +164,8 @@ mod tests {
         let (_, cx) = open(cx, "appearance");
         cx.simulate_resize(gpui::size(gpui::px(600.0), gpui::px(480.0)));
         cx.run_until_parked();
-        let text = cx.debug_bounds("row-text-themeMode").unwrap();
-        let control = cx.debug_bounds("row-select-themeMode").unwrap();
+        let text = cx.debug_bounds("row-text-iconTheme").unwrap();
+        let control = cx.debug_bounds("row-select-iconTheme").unwrap();
         assert!(control.top() >= text.bottom(), "{text:?} {control:?}");
         assert_eq!(control.size.width, text.size.width);
         let search = cx.debug_bounds("settings-search").unwrap();
@@ -180,12 +180,12 @@ mod tests {
     #[gpui::test]
     fn a_label_keeps_its_14px_text_while_the_ui_font_size_grows(cx: &mut TestAppContext) {
         let (_, cx) = open(cx, "appearance");
-        let before = cx.debug_bounds("row-label-themeMode").unwrap_or_default();
-        let text = cx.debug_bounds("row-text-themeMode").unwrap_or_default();
+        let before = cx.debug_bounds("row-label-iconTheme").unwrap_or_default();
+        let text = cx.debug_bounds("row-text-iconTheme").unwrap_or_default();
         cx.update(|_, cx| ui::Theme::of(cx).with_ui_font_size(24.0).install(cx));
         cx.run_until_parked();
-        let after = cx.debug_bounds("row-label-themeMode").unwrap_or_default();
-        let grown = cx.debug_bounds("row-text-themeMode").unwrap_or_default();
+        let after = cx.debug_bounds("row-label-iconTheme").unwrap_or_default();
+        let grown = cx.debug_bounds("row-text-iconTheme").unwrap_or_default();
         assert_eq!(before.size.height, gpui::px(16.0));
         assert_eq!(after.size, before.size);
         assert!(grown.size.height > text.size.height, "{text:?} {grown:?}");
@@ -238,10 +238,10 @@ mod tests {
             .modal
             .update_in(&mut owner, |modal, window, cx| modal.focus(window, cx));
         owner.run_until_parked();
-        assert!(owner.debug_bounds("row-within-themeMode").is_none());
-        click_description(&mut owner, "row-select-themeMode");
+        assert!(owner.debug_bounds("row-within-iconTheme").is_none());
+        click_description(&mut owner, "row-select-iconTheme");
         owner.run_until_parked();
-        assert!(owner.debug_bounds("row-within-themeMode").is_some());
+        assert!(owner.debug_bounds("row-within-iconTheme").is_some());
     }
 
     #[gpui::test]

@@ -55,6 +55,7 @@ thiserror.workspace = true
 terminal.workspace = true
 ptysession.workspace = true
 terminalview.workspace = true
+themepicker.workspace = true
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
 raw-window-handle.workspace = true
 tracing.workspace = true

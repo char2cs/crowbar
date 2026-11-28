@@ -1,6 +1,6 @@
 mod file_actions;
 mod file_reply;
-mod file_tree_flag;
+pub(crate) mod file_tree_flag;
 mod focus_follow;
 mod folder_import;
 mod open_all;

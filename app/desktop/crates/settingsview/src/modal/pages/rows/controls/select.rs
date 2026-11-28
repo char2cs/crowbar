@@ -78,19 +78,19 @@ mod tests {
     #[gpui::test]
     fn choosing_an_option_writes_its_value(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx, "appearance");
-        let target = row("themeMode");
+        let target = row("sidebarPosition");
         assert_eq!(
             inspect(&harness, cx, |modal| modal.state.selected_index(&target)),
             Some(0)
         );
-        run(&harness, Intent::Choose(target.clone(), 2), cx);
+        run(&harness, Intent::Choose(target.clone(), 1), cx);
         assert_eq!(
-            harness.backend.get(&Key::new("themeMode")),
-            Some(Value::Text("dark".to_owned()))
+            harness.backend.get(&Key::new("sidebarPosition")),
+            Some(Value::Text("right".to_owned()))
         );
         assert_eq!(
             inspect(&harness, cx, |modal| modal.state.selected_index(&target)),
-            Some(2)
+            Some(1)
         );
     }
 }
