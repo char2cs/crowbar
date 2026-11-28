@@ -2,7 +2,7 @@ mod raster;
 
 pub(crate) use raster::{blit, device_side, square};
 
-use gpui::{App, Rgba, rgba};
+use gpui::{App, Pixels, Rgba, rgba};
 use gradient::Rgb;
 use ui::{Appearance, Palette, Surface, Theme};
 
@@ -16,6 +16,13 @@ pub(crate) const ICON_INK: Tone = [0x0000_00b3, 0xffff_ffe6];
 pub(crate) const HOVER_FILL: Tone = [0x0000_001a, 0xffff_ff1a];
 pub(crate) const DOT_RING: Tone = [0x0000_0000, 0x0000_001a];
 pub(crate) const SWATCH_SHADOW: Tone = [0x0000_001a, 0x0000_001a];
+pub(crate) const TRACK_FILL: Tone = [0x0000_001a, 0xffff_ff1a];
+pub(crate) const WAVE_STRONG: Tone = [0x5a5a_5aff, 0xa1a1_a1ff];
+pub(crate) const WAVE_FAINT: Tone = [0x4d4d_4d80, 0xa1a1_a180];
+pub(crate) const THUMB_FILL: Tone = [0x0000_00ff, 0xffff_ffff];
+pub(crate) const TICK_FILL: Tone = [0x0000_004d, 0xffff_ff4d];
+pub(crate) const DISC_SHEEN: Tone = [0x0000_001a, 0xffff_ff1a];
+pub(crate) const HANDLE_FILL: Tone = [0x7575_75ff, 0xd1d1_d1ff];
 
 pub(crate) const CARD_WIDTH: f32 = 364.0;
 pub(crate) const CARD_SPACE: f32 = 10.0;
@@ -63,6 +70,10 @@ impl Look {
             Appearance::Dark => rgba(dark),
         }
     }
+}
+
+pub(crate) fn narrow(value: f64) -> f32 {
+    f32::from(Pixels::from(value))
 }
 
 pub(crate) fn color_of(color: Rgb) -> Rgba {

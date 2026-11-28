@@ -1,4 +1,4 @@
-use crate::space_theme::MIN_OPACITY;
+use crate::space_theme::{MAX_OPACITY, MIN_OPACITY};
 
 const TRANSLUCENT_FLOOR: f64 = 0.3;
 
@@ -14,6 +14,10 @@ impl Backing {
             Self::Translucent => TRANSLUCENT_FLOOR,
             Self::Opaque => MIN_OPACITY,
         }
+    }
+
+    pub fn opacity_ceiling(self) -> f64 {
+        MAX_OPACITY
     }
 }
 
@@ -31,5 +35,8 @@ mod tests {
             (Backing::Opaque.opacity_floor() - 0.25).abs() < 1e-9,
             "opaque"
         );
+        for backing in [Backing::Translucent, Backing::Opaque] {
+            assert!((backing.opacity_ceiling() - 0.8).abs() < 1e-9, "ceiling");
+        }
     }
 }

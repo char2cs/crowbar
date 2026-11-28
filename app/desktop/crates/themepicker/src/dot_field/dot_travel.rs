@@ -1,8 +1,9 @@
 use std::time::{Duration, Instant};
 
-use gpui::Pixels;
 use gradient::ColorDot;
 use ui::{Glide, Motion, SPRING};
+
+use crate::look::narrow;
 
 const SPAN: Duration = Duration::from_millis(400);
 
@@ -72,7 +73,7 @@ impl DotTravel {
 
 fn target(dot: ColorDot) -> [f32; 2] {
     let at = dot.at();
-    [at.x(), at.y()].map(|length| f32::from(Pixels::from(length)))
+    [at.x(), at.y()].map(narrow)
 }
 
 fn resting(dot: ColorDot) -> [Glide; 2] {

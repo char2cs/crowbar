@@ -80,6 +80,12 @@ impl Opened<'_> {
             .collect()
     }
 
+    pub(crate) fn ticks(&self) -> usize {
+        let events = self.events();
+        let ticks = events.iter().filter(|event| **event == PickerEvent::Tick);
+        ticks.count()
+    }
+
     pub(crate) fn events(&self) -> Vec<PickerEvent> {
         self.heard.take()
     }

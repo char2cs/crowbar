@@ -10,9 +10,11 @@ use ui::{Motion, ThemeMode, radius};
 
 use crate::dot_field::DotField;
 use crate::look::{CARD_SPACE, CARD_WIDTH, Look};
+use crate::opacity_wave::OpacityWave;
 use crate::picker_event::PickerEvent;
 use crate::picker_setup::PickerSetup;
 use crate::swatches::Swatches;
+use crate::texture_knob::TextureKnob;
 
 /// The theme editor of one space.
 #[derive(Debug)]
@@ -21,6 +23,8 @@ pub struct ThemePicker {
     pub(crate) setup: PickerSetup,
     pub(crate) field: DotField,
     pub(crate) swatches: Swatches,
+    pub(crate) wave: OpacityWave,
+    pub(crate) knob: TextureKnob,
     focus: FocusHandle,
 }
 
@@ -35,6 +39,8 @@ impl ThemePicker {
         Self {
             field: DotField::resting(theme.field().dots()),
             swatches: Swatches::default(),
+            wave: OpacityWave::default(),
+            knob: TextureKnob::resting(theme.texture()),
             focus: cx.focus_handle(),
             theme,
             setup,
@@ -57,6 +63,7 @@ impl ThemePicker {
             return;
         }
         self.field.follow(self.theme.field().dots(), clock(cx));
+        self.knob.follow(self.theme.texture(), clock(cx));
         cx.emit(PickerEvent::Changed(self.theme.clone()));
         cx.notify();
     }
@@ -73,7 +80,10 @@ impl ThemePicker {
 
     fn images(&self) -> Vec<Arc<RenderImage>> {
         let drawn = self.field.drawn().into_iter();
-        drawn.chain(self.swatches.drawn()).collect()
+        drawn
+            .chain(self.swatches.drawn())
+            .chain(self.knob.drawn())
+            .collect()
     }
 
     fn release(
@@ -108,6 +118,22 @@ fn card(look: &Look) -> Div {
         .debug_selector(|| "theme-card".into())
 }
 
+impl ThemePicker {
+    fn controls_row(
+        &mut self,
+        look: &Look,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
+    ) -> Div {
+        div()
+            .flex()
+            .items_center()
+            .gap(px(CARD_SPACE))
+            .pt(px(CARD_SPACE))
+            .child(self.wave_view(look, cx))
+            .child(self.knob_view(look, (window, cx)))
+    }
+}
+
 impl EventEmitter<PickerEvent> for ThemePicker {}
 
 impl Focusable for ThemePicker {
@@ -126,7 +152,12 @@ impl Render for ThemePicker {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let (look, now) = (Look::of(cx), clock(cx));
-        if self.field.is_running(now) || self.swatches.is_running(now) {
+        let moving = [
+            self.field.is_running(now),
+            self.swatches.is_running(now),
+            self.knob.is_running(now),
+        ];
+        if moving.contains(&true) {
             window.request_animation_frame();
         }
         let field = self.field_view(&look, (window, cx));
@@ -135,6 +166,7 @@ impl Render for ThemePicker {
             .track_focus(&self.focus)
             .child(field)
             .child(swatches)
+            .child(self.controls_row(&look, (window, cx)))
     }
 }
 
@@ -159,6 +191,19 @@ mod tests {
         ) -> impl IntoElement {
             div().children(self.0.clone())
         }
+    }
+
+    #[gpui::test]
+    fn the_slider_ticks_once_per_new_tenth(cx: &mut TestAppContext) {
+        let editor = open(cx, dots(1));
+        let heard = [0.30, 0.34, 0.36, 0.44, 0.46, 0.36].map(|value| {
+            editor
+                .picker
+                .update(editor.window, |picker, cx| picker.slide(value, cx));
+            editor.ticks()
+        });
+        assert_eq!(heard, [1, 0, 1, 0, 1, 1], "one per new tenth");
+        assert!((editor.theme().opacity() - 0.36).abs() < 1e-9, "kept");
     }
 
     #[gpui::test]

@@ -9,4 +9,6 @@ pub enum PickerEvent {
     Changed(SpaceTheme),
     /// A scheme button asks for this app-wide mode.
     Scheme(ThemeMode),
+    /// A notch was crossed: give one haptic tick.
+    Tick,
 }

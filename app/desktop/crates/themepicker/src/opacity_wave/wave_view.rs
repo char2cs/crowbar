@@ -1,0 +1,135 @@
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    Context, Div, InteractiveElement as _, MouseButton, MouseDownEvent, ParentElement as _,
+    Styled as _, div, px, relative,
+};
+
+use crate::controls::drag_probe;
+use crate::look::{Look, THUMB_FILL, TRACK_FILL, WAVE_FAINT, WAVE_STRONG};
+use crate::opacity_wave::wave_stroke::wave_stroke;
+use crate::opacity_wave::{INPUT_PADDING, progress, thumb_size};
+use crate::theme_picker::ThemePicker;
+
+const HEIGHT: f32 = 55.0;
+const SIDE_PADDING: f32 = 10.0;
+const BOTTOM_MARGIN: f32 = 10.0;
+const TRACK_LEFT: f32 = 3.0;
+const TRACK_RIGHT: f32 = 5.0;
+const TRACK_HEIGHT: f32 = 16.0;
+
+impl ThemePicker {
+    pub(crate) fn wave_view(
+        &mut self,
+        look: &Look,
+        cx: &mut Context<'_, Self>,
+    ) -> Div {
+        let slid =
+            (self.theme.color_count() > 0).then(|| progress(self.strength(), self.setup.backing));
+        let inks = [look.tone(WAVE_STRONG), look.tone(WAVE_FAINT)];
+        let stage = div()
+            .relative()
+            .w_full()
+            .h(px(HEIGHT))
+            .debug_selector(|| "theme-wave".into())
+            .child(track(look))
+            .child(wave_stroke(inks, slid))
+            .when_some(slid, |stage, shown| stage.child(slider(look, shown, cx)));
+        div()
+            .flex_1()
+            .min_w_0()
+            .px(px(SIDE_PADDING))
+            .mb(px(BOTTOM_MARGIN))
+            .child(stage)
+    }
+}
+
+fn track(look: &Look) -> Div {
+    div()
+        .absolute()
+        .left(px(TRACK_LEFT))
+        .right(px(TRACK_RIGHT))
+        .top(px((HEIGHT - TRACK_HEIGHT) / 2.0))
+        .h(px(TRACK_HEIGHT))
+        .rounded_full()
+        .bg(look.tone(TRACK_FILL))
+}
+
+fn slider(
+    look: &Look,
+    shown: f32,
+    cx: &mut Context<'_, ThemePicker>,
+) -> Div {
+    let probe = drag_probe(
+        cx.entity().downgrade(),
+        |picker: &mut ThemePicker, bounds| picker.wave.bounds = bounds,
+        ThemePicker::drag_slider,
+    );
+    let press = cx.listener(|picker: &mut ThemePicker, event: &MouseDownEvent, _, cx| {
+        picker.press_slider(event.position, cx);
+    });
+    let release = cx.listener(|picker: &mut ThemePicker, _, _, _| picker.let_go_slider());
+    let leave = cx.listener(|picker: &mut ThemePicker, _, _, _| picker.let_go_slider());
+    div()
+        .absolute()
+        .inset_0()
+        .debug_selector(|| "theme-slider".into())
+        .on_mouse_down(MouseButton::Left, press)
+        .on_mouse_up(MouseButton::Left, release)
+        .on_mouse_up_out(MouseButton::Left, leave)
+        .child(probe)
+        .child(thumb(look, shown))
+}
+
+fn thumb(
+    look: &Look,
+    shown: f32,
+) -> Div {
+    let [width, height] = thumb_size(shown);
+    let pill = div()
+        .absolute()
+        .left(relative(shown))
+        .w(px(width))
+        .h(px(height))
+        .rounded_full()
+        .cursor_pointer()
+        .bg(look.tone(THUMB_FILL))
+        .debug_selector(|| "theme-thumb".into());
+    div()
+        .absolute()
+        .left(px(INPUT_PADDING))
+        .right(px(INPUT_PADDING + width))
+        .top(px((HEIGHT - height) / 2.0))
+        .h(px(height))
+        .child(pill)
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+
+    use crate::test_support::{dots, open};
+
+    type Case = (f64, [f32; 2], f32);
+
+    #[gpui::test]
+    fn the_thumb_grows_and_travels_with_the_strength(cx: &mut TestAppContext) {
+        const CASES: &[Case] = &[(0.25, [10.0, 40.0], 0.0), (0.8, [25.0, 55.0], 1.0)];
+        let mut editor = open(cx, dots(1));
+        for &(value, [width, height], share) in CASES {
+            editor
+                .picker
+                .update(editor.window, |picker, cx| picker.slide(value, cx));
+            editor.settle();
+            let slider = editor.window.debug_bounds("theme-slider").expect("slider");
+            let thumb = editor.window.debug_bounds("theme-thumb").expect("thumb");
+            let left = 5.0 + share * (f32::from(slider.size.width) - 10.0 - width);
+            let found = f32::from(thumb.left() - slider.left());
+            assert!((found - left).abs() < 0.5, "{value}: {found} {left}");
+            assert!((f32::from(thumb.size.width) - width).abs() < 0.5, "{value}");
+            assert!(
+                (f32::from(thumb.size.height) - height).abs() < 0.5,
+                "{value}"
+            );
+        }
+    }
+}
