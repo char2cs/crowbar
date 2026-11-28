@@ -1,4 +1,4 @@
-use crate::report::{HaltReason, Input, MigrationStep};
+use crate::report::{HaltReport, Input, MigrationStep};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) enum Stage {
@@ -6,22 +6,35 @@ pub(crate) enum Stage {
     Starting,
     Upgrading(MigrationStep),
     Halted {
-        reason: HaltReason,
-        message: String,
+        report: HaltReport,
+        reached: Option<MigrationStep>,
     },
     Running,
 }
 
 impl Stage {
+    fn halted(
+        &self,
+        report: HaltReport,
+    ) -> Self {
+        let seen = match self {
+            Self::Upgrading(step) => Some(step),
+            Self::Halted { reached, .. } => reached.as_ref(),
+            Self::Starting | Self::Running => None,
+        };
+        let stopped = seen.filter(|step| report.step_number() == Some(step.number()));
+        Self::Halted {
+            reached: stopped.cloned(),
+            report,
+        }
+    }
+
     pub(crate) fn after(
         &self,
         input: Input,
     ) -> Option<Self> {
         match (self, input) {
-            (_, Input::Halted { reason, message }) => Some(Self::Halted {
-                reason: HaltReason::from_code(reason.as_deref()),
-                message,
-            }),
+            (_, Input::Halted(report)) => Some(self.halted(report)),
             (Self::Halted { .. }, input) => {
                 matches!(input, Input::Restarted).then_some(Self::Starting)
             },
@@ -40,14 +53,36 @@ mod tests {
 
     fn halted() -> Stage {
         Stage::Halted {
-            reason: HaltReason::from_code(None),
-            message: "disk full".to_owned(),
+            report: HaltReport::new("disk full"),
+            reached: None,
+        }
+    }
+
+    #[test]
+    fn a_halt_keeps_the_step_it_stopped_on_only_if_that_step_was_seen() {
+        let step = MigrationStep::new(6, "chat-ledger", 2, 5);
+        let report = |number| HaltReport::new("full").at_step(number, "chat-ledger");
+        let halted = |number, reached| Stage::Halted {
+            report: report(number),
+            reached,
+        };
+        let upgrading = Stage::Upgrading(step.clone());
+        let cases = [
+            (upgrading.clone(), 6, Some(step.clone())),
+            (upgrading, 7, None),
+            (halted(6, Some(step.clone())), 6, Some(step.clone())),
+            (Stage::Starting, 6, None),
+            (Stage::Running, 6, None),
+        ];
+        for (stage, number, reached) in cases {
+            let next = stage.after(Input::Halted(report(number)));
+            assert_eq!(next, Some(halted(number, reached)), "{stage:?} {number}");
         }
     }
 
     #[test]
     fn a_reported_step_enters_and_moves_the_upgrade() {
-        let step = |index| MigrationStep::new("index chats", index, 5);
+        let step = |index| MigrationStep::new(index, "index chats", index, 5);
         let migrating = |index| Input::Migrating {
             step: Some(step(index)),
         };
@@ -71,10 +106,7 @@ mod tests {
 
     #[test]
     fn only_a_halt_a_restart_and_readiness_change_the_stage() {
-        let failure = Input::Halted {
-            reason: None,
-            message: "disk full".to_owned(),
-        };
+        let failure = Input::Halted(HaltReport::new("disk full"));
         let cases = [
             (Stage::Starting, Input::Ready, Some(Stage::Running)),
             (Stage::Starting, Input::Restarted, None),

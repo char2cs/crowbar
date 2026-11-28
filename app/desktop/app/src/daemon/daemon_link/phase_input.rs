@@ -1,19 +1,30 @@
-use startup::{MigrationStep, Outage};
-use supervisor::DaemonEvent;
+use startup::{HaltReport, MigrationStep, Outage};
+use supervisor::{DaemonEvent, HaltDetail};
+
+fn halt_report(detail: &HaltDetail) -> HaltReport {
+    let mut report = HaltReport::new(detail.message());
+    if let Some(code) = detail.reason() {
+        report = report.because(code);
+    }
+    if let Some(step) = detail.step() {
+        report = report.at_step(step.number(), step.name());
+    }
+    if let Some(path) = detail.backup() {
+        report = report.backed_up_to(path);
+    }
+    report
+}
 
 pub(crate) fn phase_input(event: &DaemonEvent) -> startup::Input {
     match event {
         DaemonEvent::Migrating { progress } => startup::Input::Migrating {
             step: progress
                 .as_ref()
-                .map(|p| MigrationStep::new(p.step(), p.index(), p.total())),
+                .map(|p| MigrationStep::new(p.number(), p.step(), p.index(), p.total())),
         },
         DaemonEvent::Ready { .. } => startup::Input::Ready,
         DaemonEvent::Restarted => startup::Input::Restarted,
-        DaemonEvent::Halted { detail } => startup::Input::Halted {
-            reason: detail.reason().map(str::to_owned),
-            message: detail.message().to_owned(),
-        },
+        DaemonEvent::Halted { detail } => startup::Input::Halted(halt_report(detail)),
         DaemonEvent::Unhealthy => startup::Input::Unavailable(Outage::Unresponsive),
         DaemonEvent::Recovering {
             attempt, reason, ..
@@ -33,7 +44,7 @@ pub(crate) fn phase_input(event: &DaemonEvent) -> startup::Input {
 mod tests {
     use std::time::Duration;
 
-    use supervisor::HaltDetail;
+    use startup::HaltReport;
 
     use super::*;
 
@@ -52,13 +63,29 @@ mod tests {
                 DaemonEvent::Halted {
                     detail: HaltDetail::parse(Some(&said)),
                 },
-                startup::Input::Halted {
-                    reason: Some("io_failed".into()),
-                    message: "disk".into(),
-                },
+                startup::Input::Halted(HaltReport::new("disk").because("io_failed")),
             ),
         ];
         check(cases);
+    }
+
+    #[test]
+    fn a_halt_carries_its_step_and_backup_to_the_screen() {
+        let said = serde_json::json!({
+            "reason": "step_failed",
+            "message": "no space",
+            "step": {"number": 6, "name": "chat-ledger"},
+            "backup": "/b.tar.gz",
+        });
+        let detail = HaltDetail::parse(Some(&said));
+        let report = HaltReport::new("no space")
+            .because("step_failed")
+            .at_step(6, "chat-ledger")
+            .backed_up_to("/b.tar.gz");
+        check([(
+            DaemonEvent::Halted { detail },
+            startup::Input::Halted(report),
+        )]);
     }
 
     #[test]

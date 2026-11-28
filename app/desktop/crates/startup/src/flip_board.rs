@@ -16,6 +16,7 @@ use gpui::{
 use ui::{Motion, Palette, Surface, Theme};
 
 pub(crate) use board_run::BoardRun;
+pub(crate) use tone::failed_ink;
 
 use crate::flip_board::activity::Activity;
 use crate::flip_board::dot_field::{DotField, Drawn, ROWS, columns};
@@ -54,6 +55,7 @@ impl FlipBoard {
     fn key(&self) -> &'static str {
         match self.run {
             BoardRun::Running => "startup-board-running",
+            BoardRun::Failed => "startup-board-failed",
         }
     }
 }
@@ -128,6 +130,7 @@ fn segment(
             FontWeight::NORMAL,
         ),
         (_, BoardRun::Running) => (palette.primary(), palette.primary(), FontWeight::SEMIBOLD),
+        (_, BoardRun::Failed) => (failed_ink(), failed_ink(), FontWeight::SEMIBOLD),
     };
     div()
         .flex_1()
@@ -223,7 +226,7 @@ mod tests {
             _: &mut Window,
             _: &mut gpui::Context<'_, Self>,
         ) -> impl IntoElement {
-            let step = MigrationStep::new("index chats", 2, 10);
+            let step = MigrationStep::new(2, "index chats", 2, 10);
             div().child(FlipBoard::new(&step, self.0))
         }
     }
@@ -240,8 +243,10 @@ mod tests {
 
     #[gpui::test]
     fn ten_steps_still_fill_525(cx: &mut TestAppContext) {
-        let cx = shown(cx, BoardRun::Running);
-        let board = cx.debug_bounds("startup-board").expect("the board");
-        assert_eq!(board.size, size(px(525.0), px(97.5)));
+        for run in [BoardRun::Running, BoardRun::Failed] {
+            let cx = shown(cx, run);
+            let board = cx.debug_bounds("startup-board").expect("the board");
+            assert_eq!(board.size, size(px(525.0), px(97.5)), "{run:?}");
+        }
     }
 }

@@ -24,10 +24,7 @@ fn report_halt(
     sender: &async_channel::Sender<startup::Input>,
     error: &Error,
 ) {
-    let halted = startup::Input::Halted {
-        reason: None,
-        message: error.to_string(),
-    };
+    let halted = startup::Input::Halted(startup::HaltReport::new(error.to_string()));
     if sender.try_send(halted).is_err() {
         tracing::warn!("the startup view is gone; the daemon failure goes unreported");
     }
@@ -101,7 +98,7 @@ mod tests {
         let (sender, phases) = async_channel::unbounded();
         runtime.block_on(try_launch(&options_without_a_daemon(), &state, &sender));
         let phase = phases.try_recv().unwrap();
-        assert!(matches!(phase, startup::Input::Halted { .. }), "{phase:?}");
+        assert!(matches!(phase, startup::Input::Halted(_)), "{phase:?}");
         assert!(state.supervisor().is_none(), "nothing launched");
         assert!(state.log().is_none(), "nothing to open");
     }

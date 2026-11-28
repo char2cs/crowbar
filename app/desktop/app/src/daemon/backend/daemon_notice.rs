@@ -48,10 +48,7 @@ mod tests {
                 DaemonNotice::Show(NoticeKey::Unresponsive, wedged),
             ),
             (
-                startup::Input::Halted {
-                    reason: None,
-                    message: "disk full".into(),
-                },
+                startup::Input::Halted(startup::HaltReport::new("disk full")),
                 DaemonNotice::Nothing,
             ),
             (startup::Input::Starting, DaemonNotice::Nothing),

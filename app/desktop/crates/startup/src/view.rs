@@ -4,7 +4,7 @@ use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div};
 use ui::{Surface, Theme};
 
 use crate::actions::Actions;
-use crate::halt_panel::HaltPanel;
+use crate::halt_panel::halt_panel;
 use crate::report::Input;
 use crate::stage::Stage;
 use crate::starting::starting_logo;
@@ -65,8 +65,8 @@ impl Render for View {
             Stage::Running => return div(),
             Stage::Starting => starting_logo(cx),
             Stage::Upgrading(step) => upgrade_panel(step, cx).into_any_element(),
-            Stage::Halted { reason, message } => {
-                HaltPanel::new(reason, message.clone(), &self.actions).into_any_element()
+            Stage::Halted { report, reached } => {
+                halt_panel(report, reached.as_ref(), &self.actions, cx).into_any_element()
             },
         };
         let palette = Theme::of(cx).palette(Surface::Window);
@@ -93,10 +93,8 @@ mod tests {
 
     use super::*;
     use crate::command::Command;
-    use crate::report::{MigrationStep, Outage};
+    use crate::report::{HaltReport, MigrationStep, Outage};
     use crate::test_support::RecordingActions;
-
-    const SWEEP_STEP: f32 = 12.0;
 
     struct Harness {
         view: Entity<View>,
@@ -121,10 +119,69 @@ mod tests {
     }
 
     fn halted() -> Input {
-        Input::Halted {
-            reason: Some("layout_newer".to_owned()),
-            message: "layout 9 is newer than 7".to_owned(),
+        Input::Halted(HaltReport::new("layout 9 is newer than 7").because("layout_newer"))
+    }
+
+    fn migrating(
+        number: u32,
+        index: u32,
+    ) -> Input {
+        let step = MigrationStep::new(number, "chat-ledger", index, 5);
+        Input::Migrating { step: Some(step) }
+    }
+
+    fn halted_on(number: u32) -> Input {
+        let report = HaltReport::new("no space left on device")
+            .because("step_failed")
+            .at_step(number, "chat-ledger")
+            .backed_up_to("/home/crowbar/migrate/backups/1.tar.gz");
+        Input::Halted(report)
+    }
+
+    fn drawn(
+        cx: &mut VisualTestContext,
+        selector: &'static str,
+    ) -> bool {
+        cx.debug_bounds(selector).is_some()
+    }
+
+    #[gpui::test]
+    fn a_halt_on_the_step_the_app_saw_stops_the_board_there(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx);
+        feed(&harness, cx, migrating(6, 2));
+        feed(&harness, cx, halted_on(6));
+        assert!(drawn(cx, "startup-board"), "the board");
+        assert!(drawn(cx, "startup-backup"), "the backup");
+    }
+
+    #[gpui::test]
+    fn a_halt_without_progress_for_its_step_has_no_board(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx);
+        let cases = [
+            vec![halted_on(6)],
+            vec![migrating(2, 2), halted_on(6)],
+            vec![
+                migrating(6, 2),
+                halted_on(6),
+                Input::Restarted,
+                halted_on(6),
+            ],
+        ];
+        for inputs in cases {
+            let afresh = std::iter::once(Input::Restarted).chain(inputs.clone());
+            afresh.for_each(|input| feed(&harness, cx, input));
+            assert!(!drawn(cx, "startup-board"), "{inputs:?}");
+            assert!(drawn(cx, "startup-why"), "{inputs:?}");
         }
+    }
+
+    #[gpui::test]
+    fn a_halt_without_a_backup_names_none(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx);
+        feed(&harness, cx, halted());
+        assert!(drawn(cx, "startup-why"), "the card");
+        assert!(drawn(cx, "startup-code"), "its code");
+        assert!(!drawn(cx, "startup-backup"), "no backup");
     }
 
     type Case = (Vec<Input>, bool);
@@ -145,7 +202,7 @@ mod tests {
         let ready = Input::Ready;
         let wedged = Input::Unavailable(Outage::Unresponsive);
         let migrating = Input::Migrating {
-            step: Some(MigrationStep::new("index chats", 2, 5)),
+            step: Some(MigrationStep::new(6, "index chats", 2, 5)),
         };
         let unstepped = Input::Migrating { step: None };
         let cases: [Case; 14] = [
@@ -175,7 +232,7 @@ mod tests {
         cx.run_until_parked();
         let logo = cx.debug_bounds("startup-logo").expect("the logo");
         assert_eq!(logo.size.width, px(220.0));
-        assert_eq!(cx.debug_bounds("startup-halt"), None);
+        assert_eq!(cx.debug_bounds("stage-panel"), None);
         assert!(cx.debug_bounds("window-grip").is_some(), "movable");
     }
 
@@ -209,7 +266,7 @@ mod tests {
     #[gpui::test]
     fn an_upgrade_shows_the_stage_panel_with_the_board(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx);
-        let step = MigrationStep::new("index chats", 2, 5);
+        let step = MigrationStep::new(6, "index chats", 2, 5);
         feed(&harness, cx, Input::Migrating { step: Some(step) });
         assert!(cx.debug_bounds("stage-panel").is_some(), "the panel");
         let board = cx.debug_bounds("startup-board").expect("the board");
@@ -226,26 +283,19 @@ mod tests {
         let strip = cx.debug_bounds("window-grip").expect("a grip");
         assert_eq!(strip.origin, gpui::point(px(0.0), px(0.0)));
         assert_eq!(strip.size.width, size.width);
-        assert!(cx.debug_bounds("startup-halt").is_some(), "the halt");
+        assert!(cx.debug_bounds("stage-panel").is_some(), "the halt");
         assert_eq!(cx.debug_bounds("startup-logo"), None, "no logo");
     }
 
     #[gpui::test]
-    fn the_halt_screen_can_quit(cx: &mut TestAppContext) {
+    fn the_halt_screen_opens_the_log_and_quits(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx);
         feed(&harness, cx, halted());
-        let size = cx.update(|window, _| window.viewport_size());
-        let along = |to: f32| {
-            std::iter::successors(Some(0.0), |at| Some(at + SWEEP_STEP))
-                .take_while(move |at| *at < to)
-        };
-        let under_the_strip = |y: &f32| *y > TITLEBAR_HEIGHT;
-        let (width, height) = (f32::from(size.width), f32::from(size.height));
-        let rows = along(height).filter(under_the_strip);
-        for (x, y) in rows.flat_map(|y| along(width).map(move |x| (x, y))) {
-            cx.simulate_click(gpui::point(px(x), px(y)), gpui::Modifiers::none());
+        for action in ["startup-open-log", "startup-quit"] {
+            let at = cx.debug_bounds(action).expect(action).center();
+            cx.simulate_click(at, gpui::Modifiers::none());
         }
         let performed = harness.actions.performed();
-        assert!(performed.contains(&Command::Quit), "{performed:?}");
+        assert_eq!(performed, [Command::OpenLog, Command::Quit]);
     }
 }

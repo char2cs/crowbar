@@ -170,7 +170,7 @@ mod tests {
     fn a_link_without_a_daemon_reports_the_halt_and_has_nothing_to_shut_down() {
         let link = link_without_daemon();
         let phase = link.phases().recv_blocking().unwrap();
-        assert!(matches!(phase, startup::Input::Halted { .. }), "{phase:?}");
+        assert!(matches!(phase, startup::Input::Halted(_)), "{phase:?}");
         assert!(link.log().is_none(), "nothing to open");
         link.shutdown();
         link.shutdown();

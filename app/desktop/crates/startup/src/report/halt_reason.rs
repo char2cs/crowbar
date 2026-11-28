@@ -9,7 +9,7 @@ pub(crate) enum HaltReason {
     StepFailed,
     VerifyFailed,
     NoImplementation,
-    Other(Option<String>),
+    Other,
 }
 
 impl HaltReason {
@@ -24,22 +24,7 @@ impl HaltReason {
             Some("step_failed") => Self::StepFailed,
             Some("verify_failed") => Self::VerifyFailed,
             Some("no_implementation") => Self::NoImplementation,
-            other => Self::Other(other.map(str::to_owned)),
-        }
-    }
-
-    pub(crate) fn code(&self) -> Option<&str> {
-        match self {
-            Self::LayoutNewer => Some("layout_newer"),
-            Self::LayoutUnreadable => Some("layout_unreadable"),
-            Self::LedgerCorrupt => Some("ledger_corrupt"),
-            Self::IoFailed => Some("io_failed"),
-            Self::PlanFailed => Some("plan_failed"),
-            Self::PreflightFailed => Some("preflight_failed"),
-            Self::StepFailed => Some("step_failed"),
-            Self::VerifyFailed => Some("verify_failed"),
-            Self::NoImplementation => Some("no_implementation"),
-            Self::Other(code) => code.as_deref(),
+            _ => Self::Other,
         }
     }
 
@@ -70,7 +55,7 @@ impl HaltReason {
             Self::NoImplementation => {
                 "This version of Crowbar cannot perform a step your data needs. Install the latest version."
             },
-            Self::Other(_) => "Crowbar's background service stopped before it finished starting.",
+            Self::Other => "Crowbar's background service stopped before it finished starting.",
         }
     }
 }
@@ -80,7 +65,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn known_codes_round_trip_and_explain_and_others_are_kept_for_display() {
+    fn known_codes_explain_themselves_and_others_share_one_explanation() {
         const CASES: &[(Option<&str>, bool)] = &[
             (Some("layout_newer"), true),
             (Some("layout_unreadable"), true),
@@ -94,10 +79,9 @@ mod tests {
             (Some("brand_new"), false),
             (None, false),
         ];
-        let generic = HaltReason::Other(None).explanation();
+        let generic = HaltReason::Other.explanation();
         for &(code, known) in CASES {
             let reason = HaltReason::from_code(code);
-            assert_eq!(reason.code(), code);
             assert_eq!(reason.explanation() != generic, known, "{code:?}");
         }
     }

@@ -117,27 +117,34 @@ mod tests {
 
     fn played(
         field: &mut DotField,
+        run: BoardRun,
         motion: Motion,
     ) -> (Vec<Drawn>, Activity) {
         let start = Instant::now();
         let frames = std::iter::successors(Some(start), |at| Some(*at + FRAME));
         let drawn = frames.take(LONG_ENOUGH as usize);
         drawn.fold((Vec::new(), Activity::Moving), |_, now| {
-            field.step((5, (1, BoardRun::Running)), (now, motion))
+            field.step((5, (1, run)), (now, motion))
         })
     }
 
     #[test]
-    fn a_running_board_keeps_moving() {
-        let (_, activity) = played(&mut DotField::default(), Motion::default());
-        assert_eq!(activity, Activity::Moving);
+    fn a_failed_board_settles_and_a_running_one_keeps_moving() {
+        const CASES: &[(BoardRun, Activity)] = &[
+            (BoardRun::Failed, Activity::Settled),
+            (BoardRun::Running, Activity::Moving),
+        ];
+        for &(run, expected) in CASES {
+            let (_, activity) = played(&mut DotField::default(), run, Motion::default());
+            assert_eq!(activity, expected, "{run:?}");
+        }
     }
 
     #[test]
     fn a_dot_waits_for_its_place_before_it_turns_on() {
         let mut field = DotField::default();
         let start = Instant::now();
-        let board = (5, (1, BoardRun::Running));
+        let board = (5, (1, BoardRun::Failed));
         field.step(board, (start, Motion::default()));
         let (dots, _) = field.step(board, (start + FRAME, Motion::default()));
         let first = dots.first().expect("a dot").1;

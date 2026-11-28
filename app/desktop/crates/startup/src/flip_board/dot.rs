@@ -1,4 +1,5 @@
 use std::cmp::Ordering;
+use std::ops::RangeInclusive;
 
 use crate::flip_board::board_run::BoardRun;
 use crate::flip_board::lit::Lit;
@@ -6,6 +7,10 @@ use crate::flip_board::tone::Tone;
 use crate::flip_board::wave::Wave;
 
 pub(crate) const BLOCK: u32 = 7;
+
+const MARK_ACROSS: RangeInclusive<u32> = 2..=4;
+const MARK_STROKE: RangeInclusive<u32> = 1..=7;
+const MARK_POINT: RangeInclusive<u32> = 9..=11;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Dot {
@@ -24,8 +29,20 @@ pub(crate) fn goal(
         (Ordering::Less, _) => (Tone::Ink, Lit::Lit),
         (Ordering::Greater, _) => (Tone::Ink, Lit::Dark),
         (Ordering::Equal, BoardRun::Running) => (Tone::Accent, wave.over((x, row))),
+        (Ordering::Equal, BoardRun::Failed) => (marked(x, row), Lit::Lit),
     };
     Dot { tone, lit }
+}
+
+fn marked(
+    x: u32,
+    row: u32,
+) -> Tone {
+    let stroke = MARK_STROKE.contains(&row) || MARK_POINT.contains(&row);
+    if MARK_ACROSS.contains(&x) && stroke {
+        return Tone::Mark;
+    }
+    Tone::Wash
 }
 
 #[cfg(test)]
@@ -48,6 +65,24 @@ mod tests {
             BoardRun::Running,
             Wave::Still,
             (Tone::Accent, Lit::Lit),
+        ),
+        (
+            (9, 1),
+            BoardRun::Failed,
+            Wave::Still,
+            (Tone::Mark, Lit::Lit),
+        ),
+        (
+            (9, 8),
+            BoardRun::Failed,
+            Wave::Still,
+            (Tone::Wash, Lit::Lit),
+        ),
+        (
+            (7, 1),
+            BoardRun::Failed,
+            Wave::Still,
+            (Tone::Wash, Lit::Lit),
         ),
     ];
 

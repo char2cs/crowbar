@@ -536,7 +536,7 @@ mod tests {
         let parts = shell_rig(cx).parts;
         let (_, window) = cx.add_window_view(move |window, cx| ShellView::new(parts, window, cx));
         assert!(
-            window.debug_bounds("startup-halt").is_some(),
+            window.debug_bounds("startup-why").is_some(),
             "the launch failed before the window"
         );
     }

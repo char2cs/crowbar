@@ -11,5 +11,5 @@ mod view;
 
 pub use actions::Actions;
 pub use command::Command;
-pub use report::{Input, MigrationStep, Outage};
+pub use report::{HaltReport, Input, MigrationStep, Outage};
 pub use view::View;

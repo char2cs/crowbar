@@ -59,7 +59,7 @@ mod tests {
 
     #[test]
     fn the_step_s_place_is_counted_without_a_percentage() {
-        let step = MigrationStep::new("index chats", 2, 5);
+        let step = MigrationStep::new(6, "index chats", 2, 5);
         assert_eq!(place(&step), "Step 2 of 5");
     }
 }
