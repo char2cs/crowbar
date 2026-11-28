@@ -1,11 +1,13 @@
 use gpui::{Context, Keystroke};
+use gradient::Backing;
 
 use crate::controls::unchorded;
-use crate::opacity_wave::nudged;
+use crate::opacity_wave::{STEP, nudged};
 use crate::theme_picker::ThemePicker;
 
 const UP: f64 = 1.0;
 const DOWN: f64 = -1.0;
+const PAGES: f64 = 10.0;
 
 impl ThemePicker {
     pub(super) fn key_slider(
@@ -13,21 +15,33 @@ impl ThemePicker {
         stroke: &Keystroke,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(steps) = unchorded(stroke).and_then(steps_of) else {
+        let keyed =
+            unchorded(stroke).and_then(|key| keyed_value(key, self.strength(), self.setup.backing));
+        let Some(value) = keyed else {
             return;
         };
         cx.stop_propagation();
-        let value = nudged(self.strength(), steps, self.setup.backing);
         self.slide(value, cx);
     }
 }
 
-fn steps_of(key: &str) -> Option<f64> {
-    match key {
-        "right" | "up" => Some(UP),
-        "left" | "down" => Some(DOWN),
-        _ => None,
-    }
+fn keyed_value(
+    key: &str,
+    value: f64,
+    backing: Backing,
+) -> Option<f64> {
+    let (floor, ceiling) = (backing.opacity_floor(), backing.opacity_ceiling());
+    let page = ((ceiling - floor) / PAGES / STEP).round().max(1.0);
+    let steps = match key {
+        "right" | "up" => UP,
+        "left" | "down" => DOWN,
+        "pageup" => page,
+        "pagedown" => -page,
+        "home" => return Some(floor),
+        "end" => return Some(ceiling),
+        _ => return None,
+    };
+    Some(nudged(value, steps, backing))
 }
 
 #[cfg(test)]
@@ -47,13 +61,19 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_arrow_keys_move_a_pressed_slider_by_one_step(cx: &mut TestAppContext) {
+    fn a_pressed_slider_takes_the_keys_of_a_range_input(cx: &mut TestAppContext) {
         const CASES: &[Case] = &[
             ("right", 0.501),
             ("up", 0.502),
             ("left", 0.501),
             ("down", 0.5),
             ("down down", 0.498),
+            ("pageup", 0.553),
+            ("pagedown pagedown", 0.443),
+            ("home", 0.25),
+            ("pagedown", 0.25),
+            ("end", 0.8),
+            ("pageup", 0.8),
         ];
         let editor = focused(cx);
         for &(keys, value) in CASES {
