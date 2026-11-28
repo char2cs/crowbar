@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
+import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import { DndScope } from '@/features/agent/chat/dnd-scope'
 import { resolveChatProjectId } from '@/features/panes/lib/chat-project'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -127,6 +128,7 @@ export function AgentChatView({
       ? feedError || 'Couldn’t reach this chat. Crowbar keeps trying.'
       : undefined
   const { working, compacting } = facts
+  const handingOver = useDraftSendingStore((s) => s[chatId] ?? false)
   const telemetry = useChatTelemetry(chatId)
   const [initialScrollPosition] = useState(() => getScrollPosition(chatId))
   const dock = useDock()
@@ -401,6 +403,7 @@ export function AgentChatView({
                 working,
                 compacting,
                 sending: prompts.sending,
+                locked: handingOver,
                 submitUnavailable: prompts.unsupported,
                 terminalWait,
                 feedError: unfollowed,

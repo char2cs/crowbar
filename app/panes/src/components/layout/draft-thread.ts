@@ -1,3 +1,4 @@
+import { create } from 'zustand'
 import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
 import { setChatPermissionLevel } from '@/features/agent/api/agent-chat-commands'
 import { report, UNREACHED } from '@/lib/errors/report'
@@ -52,32 +53,48 @@ export function draftLanding(prompt: DraftPrompt): {
   return { presentation: prompt.presentation ?? 'chat', providerId: prompt.provider }
 }
 
+export const useDraftSendingStore = create<Record<string, boolean | undefined>>()(() => ({}))
+
 export async function finishDraftThread(
   draft: DraftSpec,
   chatId: string,
   prompt: DraftPrompt,
   typedSince: () => string,
 ): Promise<void> {
+  useDraftSendingStore.setState({ [chatId]: true })
+  await handOverPrompt(draft, chatId, prompt, typedSince).finally(() =>
+    useDraftSendingStore.setState({ [chatId]: false }),
+  )
+  holdDraftFiles(draft.draftId, [])
+  forgetDraftPick(draft.draftId)
+  if (stillShows(draft)) {
+    windowPaneStore.getState().paneActions.retargetPane(draft.paneId, chatId, null)
+  }
+}
+
+async function handOverPrompt(
+  draft: DraftSpec,
+  chatId: string,
+  prompt: DraftPrompt,
+  typedSince: () => string,
+): Promise<void> {
   const { permissionLevel, files = [], ...message } = prompt
-  if (message.text) writeDraft(chatId, message.text)
+  const before = readDraft(chatId)
+  if (message.text) writeDraft(chatId, paragraphs([message.text, before]))
   const links = await uploadOrReport(draft.workspaceId, chatId, files)
   if (permissionLevel) await writeLevel(draft.workspaceId, chatId, permissionLevel)
   const unsent = sendOrKeep(draft.workspaceId, chatId, message, links)
-  const { panes, paneActions } = windowPaneStore.getState()
-  const held = panes[draft.paneId]?.chatId === draft.draftId
-  const typed = held ? typedSince() : ''
+  const typed = stillShows(draft) ? typedSince() : ''
   const parts = prompt.presentation === 'terminal' ? [typed, ...unsent] : [...unsent, typed]
-  settleDraft(chatId, message.text, parts)
-  holdDraftFiles(draft.draftId, [])
-  forgetDraftPick(draft.draftId)
-  if (held) paneActions.retargetPane(draft.paneId, chatId, null)
+  writeDraft(chatId, paragraphs([...parts, before]))
 }
 
-function settleDraft(chatId: string, held: string, parts: string[]): void {
-  const box = readDraft(chatId)
-  const gained = box.startsWith(held) ? box.slice(held.length).trim() : box
-  const next = [...parts, gained].filter(Boolean).join('\n\n')
-  if (next !== box) writeDraft(chatId, next)
+function stillShows({ paneId, draftId }: DraftSpec): boolean {
+  return windowPaneStore.getState().panes[paneId]?.chatId === draftId
+}
+
+function paragraphs(parts: string[]): string {
+  return parts.filter(Boolean).join('\n\n')
 }
 
 function uploadOrReport(wsId: string, chatId: string, files: File[]): Promise<string[] | null> {

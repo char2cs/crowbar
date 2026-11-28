@@ -108,6 +108,27 @@ describe('AgentComposer', () => {
     expect(container.querySelector('[data-flicker-spinner]')).toBeInTheDocument()
   })
 
+  it('takes no typing, no send and no inserted text while locked', async () => {
+    const view = draw()
+    await view.load('held words')
+
+    view.rerenderWith({ locked: true })
+
+    expect(view.pill().querySelector('[data-slate-editor]')).toHaveAttribute(
+      'contenteditable',
+      'false',
+    )
+    expect(screen.getByRole('button', { name: 'Sending', hidden: true })).toBeDisabled()
+    expect(view.pill()).toHaveAttribute('inert')
+    await view.load('something else')
+    expect(view.markdown()).toBe('held words')
+
+    view.rerenderWith({ locked: false })
+    expect(screen.getByRole('button', { name: 'Send prompt' })).toBeEnabled()
+    await view.load('something else')
+    expect(view.markdown()).toBe('something else')
+  })
+
   it('enables send from the editor shape, and sends on a click', async () => {
     const onSend = vi.fn()
     const { load } = draw({ onSend })

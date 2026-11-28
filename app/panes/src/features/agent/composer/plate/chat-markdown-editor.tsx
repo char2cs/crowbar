@@ -50,6 +50,20 @@ export interface ChatMarkdownEditorHandle {
   clear(): void
 }
 
+const ignore = () => {}
+const LOCKED_WRITES = {
+  insertAttachmentMarkdown: ignore,
+  insertPendingImage: ignore,
+  settlePendingImage: ignore,
+  setMarkdown: ignore,
+  appendMarkdown: ignore,
+  completeMention: ignore,
+  insertTrigger: ignore,
+  startCommand: ignore,
+  completeCommand: ignore,
+  clear: ignore,
+} satisfies Partial<ChatMarkdownEditorHandle>
+
 export interface ComposerShape {
   empty: boolean
   slashQuery: string | null
@@ -102,6 +116,7 @@ export interface ChatMarkdownEditorProps {
   ) => void
   onHeightChange?: (height: number) => void
   autoFocus?: boolean
+  locked?: boolean
   expanded?: boolean
   controls?: string
   className?: string
@@ -120,6 +135,7 @@ export function ChatMarkdownEditor({
   onKeyDown,
   onHeightChange,
   autoFocus,
+  locked = false,
   expanded,
   controls,
   className,
@@ -256,9 +272,8 @@ export function ChatMarkdownEditor({
     [editor, report],
   )
 
-  useImperativeHandle(
-    ref,
-    () => ({
+  useImperativeHandle(ref, () => {
+    const handle: ChatMarkdownEditorHandle = {
       insertAttachmentMarkdown: (markdown: string) => {
         insertAttachmentMarkdownInto(editor, markdown)
         focusAndReport()
@@ -314,9 +329,9 @@ export function ChatMarkdownEditor({
         if (persistAs) forgetDraft(persistAs)
         load('')
       },
-    }),
-    [editor, focusAndReport, load, report, persistAs],
-  )
+    }
+    return locked ? { ...handle, ...LOCKED_WRITES } : handle
+  }, [editor, focusAndReport, load, locked, report, persistAs])
 
   useEffect(() => {
     if (!persistAs) return
@@ -357,7 +372,7 @@ export function ChatMarkdownEditor({
   )
 
   return (
-    <Plate editor={editor} onChange={handleChange}>
+    <Plate editor={editor} onChange={handleChange} readOnly={locked}>
       <PlateContent
         ref={reportHeightFrom}
         autoFocus={autoFocus && !IS_MOBILE}

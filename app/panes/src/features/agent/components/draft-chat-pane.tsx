@@ -10,7 +10,8 @@ import {
   type SetStateAction,
 } from 'react'
 import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
-import { promoteDraftThread, useDraftSendingStore } from '@/components/layout/draft-promote'
+import { promoteDraftThread } from '@/components/layout/draft-promote'
+import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import { draftOfPane } from '@/components/layout/draft-thread'
 import { Button } from '@/components/ui/button'
 import { GhostPrompts } from '@/features/agent/chat/ghost-prompts'

@@ -36,6 +36,7 @@ export interface AgentEmptyDocumentProps {
   working?: boolean
   canStop?: boolean
   sending: boolean
+  locked?: boolean
   onStop?: () => void
   headerClearancePx?: number
   banner?: ReactNode
@@ -51,6 +52,7 @@ export function AgentEmptyDocument({
   working = false,
   canStop = false,
   sending,
+  locked = false,
   onStop,
   headerClearancePx = 0,
   banner,
@@ -98,10 +100,10 @@ export function AgentEmptyDocument({
             <span className="side">
               {attach}
               <ComposerActionButton
-                hasText={hasText}
+                hasText={hasText && !locked}
                 working={working}
                 canStop={canStop}
-                sending={sending}
+                sending={sending || locked}
                 onSend={onSubmit}
                 onStop={onStop}
               />

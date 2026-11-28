@@ -52,6 +52,7 @@ interface AgentComposerProps {
   working: boolean
   compacting: boolean
   sending: boolean
+  locked?: boolean
   submitUnavailable: boolean
   terminalWait?: AgentTerminalWait
   feedError?: string
@@ -82,7 +83,7 @@ export function AgentComposer(props: AgentComposerProps) {
   const [excalidrawInitialScene, setExcalidrawInitialScene] = useState<
     ParsedExcalidrawScene | undefined
   >(undefined)
-  const { editorRef } = props
+  const { editorRef, locked = false } = props
   const pillRef = useRef<HTMLDivElement>(null)
   const docRef = useRef<HTMLDivElement>(null)
   const [dropTarget, setDropTarget] = useState(false)
@@ -247,6 +248,7 @@ export function AgentComposer(props: AgentComposerProps) {
           dropTarget && 'drop-target',
         )}
         data-touch={IS_MOBILE || undefined}
+        inert={locked}
         onKeyDown={handlePillKeyDown}
         onDragOver={handlePillDragOver}
         onDragLeave={handlePillDragLeave}
@@ -260,6 +262,7 @@ export function AgentComposer(props: AgentComposerProps) {
             chatId={props.chatId}
             placement={props.placement}
             placeholder={placeholder}
+            locked={locked}
             expanded={props.slashOpen}
             controls={props.slashOpen ? 'agent-skill-picker' : undefined}
             onShapeChange={handleShape}
@@ -277,6 +280,7 @@ export function AgentComposer(props: AgentComposerProps) {
             working={props.working}
             canStop={props.canStop}
             sending={props.sending}
+            locked={locked}
             onSubmit={props.onSend}
             onStop={props.onStop}
             headerClearancePx={props.headerClearancePx}
@@ -285,10 +289,10 @@ export function AgentComposer(props: AgentComposerProps) {
         ) : (
           <ComposerHandle
             fieldHeight={fieldHeight}
-            hasText={!empty}
+            hasText={!empty && !locked}
             working={props.working}
             canStop={props.canStop}
-            sending={props.sending}
+            sending={props.sending || locked}
             onSend={props.onSend}
             onStop={props.onStop}
             attach={plusButton}

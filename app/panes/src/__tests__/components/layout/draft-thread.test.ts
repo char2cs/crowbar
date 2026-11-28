@@ -1,9 +1,15 @@
+import { act, createElement, createRef } from 'react'
+import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { loadDraft, saveDraft } from '@/features/agent/composer/lib/draft-persistence'
 import { holdDraftFiles, useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
 import { pickForDraft, useDraftPickStore } from '@/features/agent/composer/lib/draft-pick'
+import {
+  ChatMarkdownEditor,
+  type ChatMarkdownEditorHandle,
+} from '@/features/agent/composer/plate/chat-markdown-editor'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { toastManager } from '@/lib/toast-manager'
 
@@ -16,7 +22,12 @@ vi.mock('@/features/agent/stores/chat-outbox', () => ({ sendPrompt }))
 vi.mock('@/features/agent/api/agent-chat-commands', () => ({ setChatPermissionLevel }))
 vi.mock('@/features/agent/composer/lib/upload-draft-files', () => ({ uploadDraftFiles }))
 
-import { draftLanding, finishDraftThread, type DraftSpec } from '@/components/layout/draft-thread'
+import {
+  draftLanding,
+  finishDraftThread,
+  useDraftSendingStore,
+  type DraftSpec,
+} from '@/components/layout/draft-thread'
 
 const draft: DraftSpec = {
   paneId: 'p-gone',
@@ -36,6 +47,7 @@ beforeEach(() => {
   localStorage.clear()
   resetWindowPaneStoreForTests()
   useDraftFilesStore.setState({}, true)
+  useDraftSendingStore.setState({}, true)
   vi.restoreAllMocks()
   sendPrompt.mockReset().mockImplementation(() => {
     calls.push('send')
@@ -123,15 +135,69 @@ describe('finishDraftThread', () => {
     expect(loadDraft('c1')).toBe('')
   })
 
-  it('keeps what the new chat’s own box gained while the first prompt was uploading', async () => {
-    uploadDraftFiles.mockImplementation(async () => {
-      saveDraft('c1', `${loadDraft('c1')}\n\nwhile you wait`)
-      return []
+  const holdUpload = () => {
+    let release = () => {}
+    uploadDraftFiles.mockImplementation(
+      () => new Promise<string[]>((resolve) => (release = () => resolve([]))),
+    )
+    return () => release()
+  }
+
+  it('locks the new chat’s composer for the hand-over, and unlocks it before leaving', async () => {
+    const release = holdUpload()
+    seedChatPaneRecord(windowPaneStore, held.paneId, held.draftId, null)
+    const lockedAtRetarget: unknown[] = []
+    const stop = windowPaneStore.subscribe((state) => {
+      if (state.panes[held.paneId]?.chatId !== 'c1') return
+      lockedAtRetarget.push(useDraftSendingStore.getState().c1)
+      stop()
     })
 
-    await finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
+    const finished = finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
 
-    expect(loadDraft('c1')).toBe('while you wait')
+    expect(useDraftSendingStore.getState().c1).toBe(true)
+    release()
+    await finished
+    expect(lockedAtRetarget).toEqual([false])
+  })
+
+  it('keeps text already in the new chat’s draft, behind the prompt until it is sent', async () => {
+    const release = holdUpload()
+    saveDraft('c1', 'typed first')
+
+    const finished = finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
+
+    expect(loadDraft('c1')).toBe('hello\n\ntyped first')
+    release()
+    await finished
+    expect(loadDraft('c1')).toBe('typed first')
+  })
+
+  it('clears a sent prompt from an open composer that writes it back differently', async () => {
+    const release = holdUpload()
+    const box = createRef<ChatMarkdownEditorHandle>()
+    render(
+      createElement(ChatMarkdownEditor, {
+        ref: box,
+        persistAs: 'c1',
+        placeholder: '',
+        ariaLabel: 'Message',
+        onShapeChange: () => {},
+        onKeyDown: () => {},
+      }),
+    )
+    const text = 'one\n\n\n\ntwo'
+
+    let finished = Promise.resolve()
+    act(() => void (finished = finishDraftThread(held, 'c1', { ...prompt, text, files }, () => '')))
+
+    expect(box.current!.getMarkdown()).toContain('two')
+    expect(box.current!.getMarkdown()).not.toBe(text)
+    await act(async () => {
+      release()
+      await finished
+    })
+    expect(box.current!.getMarkdown().trim()).toBe('')
   })
 
   const uploadFails = () => {

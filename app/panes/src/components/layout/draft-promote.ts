@@ -1,9 +1,12 @@
-import { create } from 'zustand'
 import { getHomeWorkspaceId } from '@/features/workspace/lib/home-workspace-resolver'
-import { draftLanding, draftOfPane, finishDraftThread, type DraftPrompt } from './draft-thread'
+import {
+  draftLanding,
+  draftOfPane,
+  finishDraftThread,
+  useDraftSendingStore,
+  type DraftPrompt,
+} from './draft-thread'
 import { startThread } from './thread-create'
-
-export const useDraftSendingStore = create<Record<string, boolean | undefined>>()(() => ({}))
 
 export function promoteDraftThread(
   paneId: string,

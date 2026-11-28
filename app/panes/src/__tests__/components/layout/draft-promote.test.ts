@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { promoteDraftThread, useDraftSendingStore } from '@/components/layout/draft-promote'
+import { promoteDraftThread } from '@/components/layout/draft-promote'
+import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import * as drafts from '@/components/layout/draft-thread'
 import * as threads from '@/components/layout/thread-create'
 

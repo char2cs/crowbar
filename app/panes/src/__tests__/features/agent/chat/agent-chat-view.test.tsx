@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import type { Value } from 'platejs'
 import { delta, ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledger-rows'
 import * as commands from '@/features/agent/api/agent-chat-commands'
+import { useDraftSendingStore } from '@/components/layout/draft-thread'
+import { saveDraft } from '@/features/agent/composer/lib/draft-persistence'
 import * as reads from '@/features/agent/api/agent-chat-reads'
 import * as serialization from '@/features/agent/composer/plate/chat-composer-serialization'
 import * as transcriptModule from '@/features/agent/transcript/agent-transcript'
@@ -71,6 +73,25 @@ const transcriptReads = () =>
   fetchSpy.mock.calls.filter(([url]) => /\/(messages|activity)\b/.test(String(url)))
 
 describe('AgentChatView', () => {
+  it('locks its composer while a new thread is handing its first prompt over', async () => {
+    seedFeed('c-handover', spokenIn('c-handover'))
+    saveDraft('c-handover', 'held words')
+    useDraftSendingStore.setState({ 'c-handover': true })
+    const submit = submitted()
+    draw('c-handover')
+
+    const locked = document.querySelector<HTMLElement>('[aria-label="Message the agent"]')!
+    expect(locked).toHaveAttribute('contenteditable', 'false')
+    Object.defineProperty(locked, 'isContentEditable', { value: true, configurable: true })
+    fireEvent.keyDown(locked, { key: 'Enter' })
+    expect(submit).not.toHaveBeenCalled()
+
+    act(() => useDraftSendingStore.setState({ 'c-handover': false }))
+    expect(box()).toHaveAttribute('contenteditable', 'true')
+    await press('Enter')
+    expect(submit).toHaveBeenCalledOnce()
+  })
+
   it('symptom 4: renders rows for a chat no workspace lists', async () => {
     seedFeed('c-unlisted', spokenIn('c-unlisted', 'an answer from the record'))
     draw('c-unlisted')
