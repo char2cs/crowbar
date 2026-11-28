@@ -7,22 +7,19 @@ mod field_pointer;
 mod field_view;
 mod scheme_bar;
 
-use std::sync::Arc;
 use std::time::Instant;
 
-use gpui::{Pixels, Point, RenderImage};
+use gpui::{Pixels, Point};
 use gradient::ColorDot;
 use ui::Motion;
 
 use dot_travel::DotTravel;
 use field_gesture::FieldGesture;
-use field_ground::FieldGround;
 
 #[derive(Debug)]
 pub(crate) struct DotField {
     gesture: FieldGesture,
     travel: DotTravel,
-    ground: FieldGround,
     origin: Point<Pixels>,
 }
 
@@ -31,7 +28,6 @@ impl DotField {
         Self {
             gesture: FieldGesture::default(),
             travel: DotTravel::resting(dots),
-            ground: FieldGround::default(),
             origin: Point::default(),
         }
     }
@@ -56,10 +52,6 @@ impl DotField {
         clock: (Instant, Motion),
     ) -> bool {
         self.travel.is_running(clock)
-    }
-
-    pub(crate) fn drawn(&self) -> Option<Arc<RenderImage>> {
-        self.ground.drawn()
     }
 
     fn spot(

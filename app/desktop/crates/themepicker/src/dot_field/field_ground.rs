@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use gpui::{App, RenderImage, Rgba, Window};
+use gpui::{App, Global, RenderImage, Rgba, Window};
 use ui::Appearance;
 
 use crate::look::{FIELD_SIDE, GROUND_DOT, Look, device_side, square};
@@ -13,33 +13,28 @@ type Key = (Appearance, u16);
 
 #[derive(Debug, Default)]
 pub(super) struct FieldGround {
-    drawn: Option<(Key, Arc<RenderImage>)>,
+    drawn: Vec<(Key, Arc<RenderImage>)>,
 }
+
+impl Global for FieldGround {}
 
 impl FieldGround {
     pub(super) fn image(
-        &mut self,
         look: &Look,
         (window, cx): (&mut Window, &mut App),
     ) -> Option<Arc<RenderImage>> {
         let scale = window.scale_factor();
         let key = (look.appearance(), device_side(FIELD_SIDE, scale));
-        if self.drawn.as_ref().is_some_and(|(kept, _)| *kept == key) {
-            return self.drawn();
-        }
-        if let Some((_, stale)) = self.drawn.take() {
-            cx.drop_image(stale, Some(window));
+        let cache = cx.default_global::<Self>();
+        if let Some((_, image)) = cache.drawn.iter().find(|(kept, _)| *kept == key) {
+            return Some(Arc::clone(image));
         }
         let tone = look.tone(GROUND_DOT);
         let image = square(key.1, |at| {
             shade(at.map(|length| length / scale), scale, tone)
-        });
-        self.drawn = image.map(|image| (key, image));
-        self.drawn()
-    }
-
-    pub(super) fn drawn(&self) -> Option<Arc<RenderImage>> {
-        self.drawn.as_ref().map(|(_, image)| Arc::clone(image))
+        })?;
+        cache.drawn.push((key, Arc::clone(&image)));
+        Some(image)
     }
 }
 
@@ -80,26 +75,48 @@ mod tests {
         }
     }
 
-    fn ground(editor: &Opened<'_>) -> Arc<RenderImage> {
-        let image = editor
-            .picker
-            .read_with(editor.window, |picker, _| picker.field.drawn());
-        image.expect("a ground")
+    fn ground(editor: &mut Opened<'_>) -> Arc<RenderImage> {
+        let look = editor.window.update(|_, cx| Look::of(cx));
+        editor
+            .window
+            .update(|window, cx| FieldGround::image(&look, (window, cx)))
+            .expect("a ground")
+    }
+
+    fn painted(
+        editor: &mut Opened<'_>,
+        image: &Arc<RenderImage>,
+    ) -> bool {
+        editor
+            .window
+            .update(|window, _| window.has_image_atlas_entry(image))
+    }
+
+    fn switch_to(
+        editor: &mut Opened<'_>,
+        mode: ThemeMode,
+    ) {
+        editor
+            .window
+            .update(|_, cx| Theme::default().with_mode(mode).install(cx));
+        editor.settle();
+    }
+
+    fn light_then_dark(cx: &mut TestAppContext) -> Arc<RenderImage> {
+        let mut editor = open(cx, SpaceTheme::default());
+        switch_to(&mut editor, ThemeMode::Light);
+        let light = ground(&mut editor);
+        assert!(painted(&mut editor, &light), "painted");
+        switch_to(&mut editor, ThemeMode::Dark);
+        assert_ne!(ground(&mut editor), light, "another appearance");
+        light
     }
 
     #[gpui::test]
-    fn the_ground_is_redrawn_only_for_another_appearance(cx: &mut TestAppContext) {
-        let mut editor = open(cx, SpaceTheme::default());
-        let first = ground(&editor);
-        editor.settle();
-        assert_eq!(ground(&editor), first, "kept");
-        editor.window.update(|_, cx| {
-            Theme::default().with_mode(ThemeMode::Dark).install(cx);
-        });
-        editor.settle();
-        assert_ne!(ground(&editor), first, "redrawn");
-        editor.window.update(|window, _| {
-            assert!(!window.has_image_atlas_entry(&first), "dropped");
-        });
+    fn the_ground_is_shaded_once_for_each_appearance_across_editors(cx: &mut TestAppContext) {
+        let light = light_then_dark(cx);
+        let mut next = open(cx, SpaceTheme::default());
+        switch_to(&mut next, ThemeMode::Light);
+        assert_eq!(ground(&mut next), light, "kept for the process");
     }
 }

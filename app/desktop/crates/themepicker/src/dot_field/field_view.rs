@@ -12,6 +12,7 @@ use ui::{Appearance, Motion, radius, text_size};
 
 use crate::controls::drag_probe;
 use crate::dot_field::action_bar::action_bar;
+use crate::dot_field::field_ground::FieldGround;
 use crate::dot_field::scheme_bar::scheme_bar;
 use crate::look::{DOT_RING, FIELD_FILL, FIELD_SIDE, Look, blit, color_of};
 use crate::theme_picker::ThemePicker;
@@ -28,7 +29,7 @@ impl ThemePicker {
         look: &Look,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> Div {
-        let ground = self.field.ground.image(look, (window, cx));
+        let ground = FieldGround::image(look, (window, cx));
         let probe = drag_probe(
             cx.entity().downgrade(),
             |picker: &mut Self, bounds| picker.field.origin = bounds.origin,

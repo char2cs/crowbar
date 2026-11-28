@@ -77,11 +77,7 @@ impl ThemePicker {
     }
 
     fn images(&self) -> Vec<Arc<RenderImage>> {
-        let drawn = self.field.drawn().into_iter();
-        drawn
-            .chain(self.swatches.drawn())
-            .chain(self.knob.drawn())
-            .collect()
+        self.swatches.drawn().chain(self.knob.drawn()).collect()
     }
 
     fn release(

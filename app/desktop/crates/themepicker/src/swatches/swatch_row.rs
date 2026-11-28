@@ -23,7 +23,8 @@ impl ThemePicker {
         look: &Look,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> Div {
-        self.swatches.art.refresh(SWATCH, (window, cx));
+        let shown = (SWATCH, self.swatches.page);
+        self.swatches.art.refresh(shown, (window, cx));
         let viewport = div()
             .flex_none()
             .w(px(PAGE_WIDTH))

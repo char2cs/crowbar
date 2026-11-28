@@ -8,6 +8,7 @@ use crate::look::{color_of, device_side, square};
 
 const FADE_END: f32 = 0.6;
 const COLORS: usize = 3;
+const NEIGHBOURS: usize = 1;
 
 #[derive(Debug, Default)]
 pub(super) struct SwatchArt {
@@ -18,18 +19,32 @@ pub(super) struct SwatchArt {
 impl SwatchArt {
     pub(super) fn refresh(
         &mut self,
-        logical: f32,
+        (logical, page): (f32, usize),
         (window, cx): (&mut Window, &mut App),
     ) {
         let side = device_side(logical, window.scale_factor());
-        if side == self.side {
-            return;
+        if side != self.side {
+            self.drawn()
+                .for_each(|stale| cx.drop_image(stale, Some(&mut *window)));
+            self.side = side;
+            self.images = vec![None; pages().iter().flatten().count()];
         }
-        self.drawn()
-            .for_each(|stale| cx.drop_image(stale, Some(&mut *window)));
-        self.side = side;
-        let presets = pages().iter().flatten();
-        self.images = presets.map(|&preset| art(preset, side)).collect();
+        self.draw_around(page);
+    }
+
+    fn draw_around(
+        &mut self,
+        page: usize,
+    ) {
+        let presets = pages().iter().enumerate().flat_map(|(number, presets)| {
+            let near = number.abs_diff(page) <= NEIGHBOURS;
+            presets.iter().map(move |&preset| (near, preset))
+        });
+        let side = self.side;
+        presets
+            .zip(&mut self.images)
+            .filter(|((near, _), image)| *near && image.is_none())
+            .for_each(|((_, preset), image)| *image = art(preset, side));
     }
 
     pub(super) fn image(
@@ -98,6 +113,23 @@ mod tests {
             let width = image.map(|image| i32::from(image.size(0).width));
             assert_eq!(width, side, "page {page}");
         }
+    }
+
+    #[test]
+    fn only_the_shown_page_and_its_neighbours_are_drawn() {
+        let mut art = SwatchArt {
+            side: 4,
+            images: vec![None; pages().iter().flatten().count()],
+        };
+        let three = |reach: usize| {
+            let presets = pages().iter().take(reach).flatten();
+            presets.filter(|preset| preset.swatch().len() == 3).count()
+        };
+        for (page, reach) in [(0, 2), (1, 3), (2, 4)] {
+            art.draw_around(page);
+            assert_eq!(art.drawn().count(), three(reach), "page {page}");
+        }
+        assert!(three(4) > three(2), "later pages have gradients");
     }
 
     type Case = ([f32; 2], [f32; 3], f32);
