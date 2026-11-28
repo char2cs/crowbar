@@ -91,7 +91,7 @@ mod tests {
             project: ProjectId::from("inv"),
             handler: Rc::clone(&handler),
         });
-        assert_eq!(f32::from(bounds.size.height), 10.0 + 2.0 + 36.0);
+        assert_eq!(f32::from(bounds.size.height), 10.0 + 40.0);
     }
 
     #[gpui::test]

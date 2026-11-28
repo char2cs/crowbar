@@ -5,7 +5,7 @@ pub(crate) use fold_line::{FoldLine, nest};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
-use sidebar::{Expansion, RowId};
+use sidebar::{Expansion, Row, RowId};
 use ui::{CubicBezier, Glide, Motion};
 
 const SPAN: Duration = Duration::from_millis(180);
@@ -24,6 +24,14 @@ pub(crate) struct Folds {
 }
 
 impl Folds {
+    pub(crate) fn forget_gone(
+        &mut self,
+        listed: &[Row],
+    ) {
+        let listed: HashSet<&RowId> = listed.iter().map(|row| &row.id).collect();
+        self.rows.retain(|row, _| listed.contains(row));
+    }
+
     pub(crate) fn share(
         &mut self,
         row: &RowId,
@@ -81,6 +89,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use super::*;
+    use crate::test_support::prelude::{Command, DemoShell, TestAppContext, open};
 
     fn after(
         start: Instant,
@@ -113,6 +122,21 @@ mod tests {
             assert_eq!(folds.share(&row, expansion, at), wanted, "{expansion:?}");
             assert!(!folds.moves(&row, at) && !folds.is_moving(at), "at rest");
         }
+    }
+
+    #[gpui::test]
+    fn a_deleted_row_leaves_no_fold_behind(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::rich());
+        let folder = RowId::from("folder");
+        let remembered = |cx: &mut gpui::VisualTestContext| {
+            sidebar.read_with(cx, |this, _| this.folds.rows.contains_key(&folder))
+        };
+        assert!(remembered(cx), "a drawn parent");
+        sidebar.update(cx, |this, cx| {
+            this.send(Command::CommitRemoval(folder.clone()), cx);
+        });
+        cx.run_until_parked();
+        assert!(!remembered(cx), "pruned with its row");
     }
 
     #[test]

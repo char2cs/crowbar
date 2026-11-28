@@ -5,7 +5,7 @@ use gpui::{AnyElement, InteractiveElement, IntoElement, ParentElement, Styled, d
 
 use crate::sidebar::{ROW_HEIGHT, ROW_MARGIN_Y};
 
-const ROW_PITCH: f32 = ROW_HEIGHT + ROW_MARGIN_Y;
+const ROW_PITCH: f32 = ROW_HEIGHT + 2.0 * ROW_MARGIN_Y;
 
 pub(crate) struct FoldLine {
     pub(crate) depth: u8,

@@ -297,11 +297,11 @@ mod tests {
         cx.run_until_parked();
         time.set(start + Duration::from_millis(90));
         let halfway = clip_height(&sidebar, cx).expect("a clip while moving");
-        assert!((halfway - rows * 38.0 * 0.5).abs() < 1.0, "{halfway}");
+        assert!((halfway - rows * 40.0 * 0.5).abs() < 1.0, "{halfway}");
         time.set(start + Duration::from_millis(180));
         assert_eq!(clip_height(&sidebar, cx), None, "flat again");
         let lost = unfolded - foot_top(&sidebar, cx);
-        assert!((lost - rows * 38.0).abs() < 1.0, "a row is 38px: {lost}");
+        assert!((lost - rows * 40.0).abs() < 1.0, "a row is 40px: {lost}");
     }
 
     #[gpui::test]

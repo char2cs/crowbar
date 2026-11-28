@@ -256,7 +256,7 @@ mod tests {
             handler: Rc::clone(&handler),
             icon_editing: None,
         });
-        assert_eq!(f32::from(bounds.size.height), 38.0);
+        assert_eq!(f32::from(bounds.size.height), 40.0);
     }
 
     fn mounted(

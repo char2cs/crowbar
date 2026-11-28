@@ -22,7 +22,7 @@ pub(crate) fn row_shell(
         .h(px(ROW_HEIGHT))
         .ml(px(ROW_MARGIN_X + f32::from(depth) * INDENT_STEP))
         .mr(px(ROW_MARGIN_X))
-        .mt(px(ROW_MARGIN_Y))
+        .my(px(ROW_MARGIN_Y))
         .px(px(PADDING))
         .rounded(radius::LG)
         .border_1()
@@ -56,6 +56,6 @@ mod tests {
             let palette = &Theme::of(cx).palette(Surface::Chrome);
             row_shell("row".into(), 0, palette).child("label")
         });
-        assert_eq!(f32::from(bounds.size.height), ROW_HEIGHT + ROW_MARGIN_Y);
+        assert_eq!(f32::from(bounds.size.height), 40.0);
     }
 }

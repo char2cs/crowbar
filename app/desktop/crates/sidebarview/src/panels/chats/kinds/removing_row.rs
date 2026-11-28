@@ -187,7 +187,7 @@ mod tests {
             now,
             handler: Rc::clone(&handler),
         });
-        assert_eq!(f32::from(bounds.size.height), 38.0);
+        assert_eq!(f32::from(bounds.size.height), 40.0);
     }
 
     #[gpui::test]

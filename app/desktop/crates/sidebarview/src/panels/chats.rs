@@ -74,6 +74,7 @@ impl Sidebar {
             .collect();
         let rows: Vec<Row> = trees.iter().flat_map(|tree| tree.rows.clone()).collect();
         self.tree.reconcile(&rows);
+        self.folds.forget_gone(&rows);
         self.scroll_edge(window);
         let offset = self.carousel_offset((&projects, width), window, cx);
         let started = self.clock.now();
