@@ -62,6 +62,7 @@ impl Render for OfferView {
         let palette = Theme::of(cx).palette(Surface::Window);
         let mono = Theme::of(cx).mono_family();
         let mut renew = Button::new("device-offer-new-code", "New code")
+            .pill()
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::Sm)
             .on_click(cx.listener(|this, _, _, _| this.new_code()));
@@ -69,6 +70,7 @@ impl Render for OfferView {
             renew = renew.disabled();
         }
         let done = Button::new("device-offer-done", "Done")
+            .pill()
             .size(ButtonSize::Sm)
             .on_click(cx.listener(|this, _, _, cx| Self::close(this, cx)));
         let me = cx.entity();

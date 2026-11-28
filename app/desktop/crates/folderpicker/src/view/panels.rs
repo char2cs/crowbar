@@ -71,6 +71,7 @@ impl View {
     ) -> AnyElement {
         let host = self.source.host_name();
         let mut retry = Button::new("folders-retry", "Retry")
+            .pill()
             .variant(ButtonVariant::Outline)
             .size(ButtonSize::Sm)
             .on_click(cx.listener(|this, _, _, cx| this.retry_root(cx)));
@@ -125,12 +126,14 @@ impl View {
             |entry| format!("Select \"{}\"", entry.name),
         );
         let mut select = Button::new("folders-select", label)
+            .pill()
             .size(ButtonSize::Sm)
             .on_click(cx.listener(|this, _, _, cx| this.confirm(cx)));
         if self.selected.is_none() || !self.source.can_ask() {
             select = select.disabled();
         }
         let cancel = Button::new("folders-cancel", "Cancel")
+            .pill()
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::Sm)
             .on_click(cx.listener(|_, _, _, cx| Self::cancel(cx)));

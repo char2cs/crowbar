@@ -8,6 +8,7 @@ use gpui::{
 use crate::control::button::click_handler::ClickHandler;
 use crate::control::button::colors::Colors;
 use crate::control::button::fill::Fill;
+use crate::control::button::shape::Shape;
 use crate::display::Spinner;
 use crate::foundation::ControlScale;
 use crate::foundation::Icon;
@@ -35,6 +36,7 @@ pub struct Button {
     disabled: bool,
     loading: bool,
     fill: Fill,
+    shape: Shape,
     focus: Option<FocusHandle>,
     on_click: Option<ClickHandler>,
 }
@@ -45,6 +47,7 @@ mod button_variant;
 mod click_handler;
 mod colors;
 mod fill;
+mod shape;
 
 pub use button_size::ButtonSize;
 pub use button_variant::ButtonVariant;
@@ -80,6 +83,7 @@ impl Button {
             disabled: false,
             loading: false,
             fill: Fill::Content,
+            shape: Shape::Sized,
             focus: None,
             on_click: None,
         }
@@ -131,7 +135,7 @@ impl Button {
             .justify_center()
             .gap(size.gap())
             .h(height)
-            .rounded(size.radius())
+            .rounded(self.shape.radius(size))
             .border_1()
             .border_color(colors.border)
             .bg(background)

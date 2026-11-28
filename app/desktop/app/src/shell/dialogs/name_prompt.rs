@@ -108,9 +108,11 @@ impl Render for NamePrompt {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let cancel = Button::new(self.words.cancel_id, "Cancel")
+            .pill()
             .variant(ButtonVariant::Outline)
             .on_click(cx.listener(|_, _, _, cx| Self::dismiss(cx)));
         let rename = Button::new(self.words.confirm_id, self.words.confirm)
+            .pill()
             .on_click(cx.listener(|this, _, _, cx| this.confirm(cx)));
         let prompt = cx.entity();
         Dialog::new(self.words.dialog)

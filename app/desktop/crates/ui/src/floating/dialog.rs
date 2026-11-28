@@ -6,6 +6,7 @@ use gpui::{
 };
 
 use crate::floating::dialog::actions::{CONTEXT, CloseDialog, FocusNext, FocusPrevious};
+use crate::floating::dialog::dialog_style::sheet_shadow;
 use crate::floating::dialog::focus::Focus;
 use crate::floating::dialog::header::Header;
 use crate::floating::dialog::veil::fade;
@@ -15,8 +16,6 @@ use crate::foundation::Palette;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::opacity;
-use crate::foundation::tokens::shadow;
 use crate::foundation::tokens::spacing;
 
 const VIEWPORT_PADDING: f32 = 16.0;
@@ -108,13 +107,13 @@ impl Dialog {
             .w(self.size.max_width())
             .max_w_full()
             .max_h(viewport.height - px(2.0 * VIEWPORT_PADDING));
-        self.style
-            .frame(frame, palette)
+        frame
+            .rounded(style.corner())
             .overflow_hidden()
             .bg(palette.popover())
             .text_color(palette.foreground())
             .font_family(theme.ui_family())
-            .shadow(shadow::lg(opacity::PERCENT_5))
+            .shadow(sheet_shadow(palette.border()))
             .children(header)
             .children(
                 self.body
@@ -139,6 +138,8 @@ fn footer_bar(
         .py(px_y)
         .border_t_1()
         .border_color(palette.border())
+        .rounded_bl(style.corner())
+        .rounded_br(style.corner())
         .bg(palette.muted().opacity(style.footer_wash()))
         .child(footer);
     Some(bar)
@@ -263,6 +264,20 @@ mod tests {
         let body = cx.debug_bounds("body").unwrap_or_default();
         cx.simulate_click(body.center(), gpui::Modifiers::none());
         assert_eq!(closed.get(), 0);
+    }
+
+    #[gpui::test]
+    fn the_footer_wash_stays_inside_the_rounded_corners(_: &mut TestAppContext) {
+        let theme = Theme::default();
+        let palette = theme.palette(Surface::Window);
+        for style in [DialogStyle::App, DialogStyle::Plain] {
+            let footer = Some(div().into_any_element());
+            let mut bar = footer_bar(footer, (&palette, style)).unwrap();
+            let radii = &bar.style().corner_radii;
+            let want = Some(style.corner().into());
+            let bottom = (radii.bottom_left, radii.bottom_right);
+            assert_eq!(bottom, (want, want), "{style:?}");
+        }
     }
 
     #[gpui::test]

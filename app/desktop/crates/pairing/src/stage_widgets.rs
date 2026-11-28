@@ -99,9 +99,11 @@ pub(crate) fn footer(
 ) -> Div {
     let busy = state.pending != PairingPending::Idle;
     let mut primary = Button::new("pair-primary", stage_copy::primary(state))
+        .pill()
         .size(ButtonSize::Sm)
         .on_click(on_primary);
     let mut secondary = Button::new("pair-secondary", stage_copy::secondary(state.stage))
+        .pill()
         .variant(ButtonVariant::Ghost)
         .size(ButtonSize::Sm)
         .on_click(on_secondary);

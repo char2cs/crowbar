@@ -15,12 +15,12 @@ pub use toast_queue::{
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     Animation, AnimationExt, App, Div, ElementId, FontWeight, Hsla, InteractiveElement,
-    IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div, px, relative,
+    IntoElement, ParentElement, Pixels, RenderOnce, SharedString, Styled, Window, div, px,
 };
 
 use crate::display::spinner::Spinner;
 use crate::display::toast::close::Close;
-use crate::display::toast::motion::{fade, pulse_scale, shake_offset};
+use crate::display::toast::motion::{fade, shake_offset};
 use crate::foundation::CloseHandler;
 use crate::foundation::CubicBezier;
 use crate::foundation::Icon;
@@ -39,6 +39,7 @@ use crate::foundation::tokens::timing;
 
 const CLOSE_CLEARANCE: f32 = 24.0;
 const TITLE_GAP: f32 = 2.0;
+const CORNER: Pixels = radius::XL;
 
 #[derive(IntoElement)]
 pub struct Toast {
@@ -163,7 +164,7 @@ impl Toast {
             .when(self.fill, Styled::w_full)
             .px(spacing::STEP_3_5)
             .py(spacing::STEP_3)
-            .rounded(radius::LG)
+            .rounded(CORNER)
             .border_1()
             .border_color(palette.border())
             .bg(palette.popover())
@@ -200,12 +201,12 @@ impl RenderOnce for Toast {
         let (kind, updates, phase) = (self.kind, self.updates, self.phase);
         let replayed = card.with_animation(
             (self.id.clone(), format!("replay-{updates}")),
-            Animation::new(motion.duration(timing::TOAST_ERROR.max(timing::TOAST_SUCCESS))),
-            move |card, delta| settle(card, kind, updates, delta),
+            Animation::new(motion.duration(timing::TOAST_ERROR)),
+            move |card, delta| shake(card, kind, updates, delta),
         );
         let faded = div()
             .when(self.fill, Styled::w_full)
-            .child(crate::Shaped::solid(replayed, radius::LG))
+            .child(crate::Shaped::solid(replayed, CORNER))
             .with_animation(
                 (self.id, format!("fade-{phase:?}")),
                 motion.animation(timing::SLOW, CubicBezier::DEFAULT),
@@ -219,19 +220,14 @@ impl RenderOnce for Toast {
     }
 }
 
-fn settle(
+fn shake(
     card: Div,
     kind: ToastKind,
     updates: u32,
     delta: f32,
 ) -> Div {
     let shift = shake_offset(kind, updates, delta);
-    let grow = (pulse_scale(kind, updates, delta) - 1.0) / 2.0;
-    match kind {
-        ToastKind::Error => card.ml(px(shift.max(0.0))).mr(px((-shift).max(0.0))),
-        ToastKind::Success => card.mx(relative(-grow)),
-        ToastKind::Info | ToastKind::Warning | ToastKind::Loading => card,
-    }
+    card.ml(px(shift.max(0.0))).mr(px((-shift).max(0.0)))
 }
 
 opaque_debug!(Toast);
@@ -243,7 +239,7 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::test_support::probe::measure;
+    use crate::test_support::probe::{measure, open};
 
     #[test]
     fn glyphs_are_outlined_as_on_develop() {
@@ -278,6 +274,20 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_toast_has_the_card_radius(cx: &mut TestAppContext) {
+        let cx = open(cx, |_, _| Toast::new("t", ToastKind::Info, "Saved"));
+        let radii = cx.update(|window, _| {
+            let scale = window.scale_factor();
+            let shadows = &window.rendered_scene().shadows;
+            let radius = shadows
+                .iter()
+                .map(|shadow| shadow.shape_corner_radii.top_left);
+            radius.map(|r| r.as_f32() / scale).collect::<Vec<_>>()
+        });
+        assert_eq!(radii, [14.0, 14.0]);
+    }
+
+    #[gpui::test]
     fn a_closable_toast_keeps_its_height_and_clicking_close_runs_the_handler(
         cx: &mut TestAppContext
     ) {
@@ -291,7 +301,7 @@ mod tests {
         };
         let closable = measure(cx, toast.clone());
         assert_eq!(closable.size.height, plain.size.height);
-        let cx = crate::test_support::probe::open(cx, toast);
+        let cx = open(cx, toast);
         cx.simulate_click(
             gpui::point(
                 closable.right() - px(12.0 + 9.0),
