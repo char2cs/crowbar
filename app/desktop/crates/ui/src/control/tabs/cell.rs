@@ -17,7 +17,6 @@ use crate::foundation::focus::modality::kept_focus::kept_focus;
 use crate::foundation::focus_ring;
 use crate::foundation::motion::hover;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::radius;
 use crate::foundation::tokens::spacing;
 use crate::foundation::tokens::text_size;
 
@@ -87,7 +86,7 @@ impl Cell {
             .gap(px(style.icon_gap()))
             .h(px(style.tab_height()))
             .px(spacing::STEP_2)
-            .rounded(radius::MD)
+            .rounded(style.tab_radius())
             .text_color(color)
             .text_size(text_size::SM)
             .font_weight(FontWeight::MEDIUM)
@@ -193,7 +192,7 @@ mod tests {
     #[gpui::test]
     fn height_follows_the_style(cx: &mut TestAppContext) {
         let bounds = measure(cx, |_, _| cell());
-        assert!((f32::from(bounds.size.height) - 32.0).abs() < f32::EPSILON);
+        assert!((f32::from(bounds.size.height) - 30.0).abs() < f32::EPSILON);
     }
 
     #[gpui::test]

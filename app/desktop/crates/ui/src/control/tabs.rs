@@ -24,7 +24,6 @@ use crate::foundation::Theme;
 use crate::foundation::Tween;
 use crate::foundation::motion::adapters::clock as system_clock;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::radius;
 use crate::foundation::tokens::timing;
 
 #[derive(IntoElement)]
@@ -107,7 +106,8 @@ impl RenderOnce for Tabs {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(self.surface);
+        let theme = Theme::of(cx);
+        let (palette, appearance) = (theme.palette(self.surface), theme.appearance());
         let selected = u16::try_from(self.selected).unwrap_or(u16::MAX);
         let count = u16::try_from(self.items.len()).unwrap_or(u16::MAX);
         let position = slide_position(&self.id, selected, window, cx);
@@ -127,15 +127,15 @@ impl RenderOnce for Tabs {
             .w_full()
             .gap(px(GAP))
             .p(px(GAP))
-            .rounded(radius::LG)
+            .rounded(style.track_radius())
             .bg(self.style.track(&palette))
             .min_h(px(self.style.tab_height() + 2.0 * GAP))
-            .child(
-                div()
-                    .absolute()
-                    .inset(px(GAP))
-                    .child(tab_indicator(self.style, &palette, count, position)),
-            )
+            .child(div().absolute().inset(px(GAP)).child(tab_indicator(
+                style,
+                (&palette, appearance),
+                count,
+                position,
+            )))
             .children(cells)
     }
 }
@@ -162,13 +162,11 @@ mod tests {
     }
 
     #[gpui::test]
-    fn list_is_thirty_six_pixels_high_in_pill_style_and_thirty_four_segmented(
-        cx: &mut TestAppContext
-    ) {
+    fn both_styles_make_a_list_thirty_four_pixels_high(cx: &mut TestAppContext) {
         let pill = measure(cx, |_, _| {
             div().w(px(300.0)).child(Tabs::new("t", items(), 0))
         });
-        assert_eq!(f32::from(pill.size.height), 36.0);
+        assert_eq!(f32::from(pill.size.height), 34.0);
         let segmented = measure(cx, |_, _| {
             div()
                 .w(px(300.0))

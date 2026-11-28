@@ -29,6 +29,8 @@ const XL: &[Offsets] = &[(20.0, 25.0, -5.0), (8.0, 10.0, -6.0)];
 const DROPDOWN: &[Offsets] = &[(14.0, 30.0, -24.0)];
 const DROPDOWN_ALPHA: f32 = 0.45;
 const HANDLE: &[Offsets] = &[(0.0, 5.0, 1.0)];
+const TAB: &[Offsets] = &[(1.0, 3.0, 0.0)];
+const TAB_ALPHA: f32 = 43.0 / 255.0;
 
 fn layers(
     table: &[Offsets],
@@ -69,6 +71,10 @@ pub fn xs_tinted(color: Hsla) -> Vec<BoxShadow> {
 
 pub fn dropdown() -> Vec<BoxShadow> {
     layers(DROPDOWN, DROPDOWN_ALPHA)
+}
+
+pub(crate) fn tab() -> Vec<BoxShadow> {
+    layers(TAB, TAB_ALPHA)
 }
 
 pub fn handle() -> Vec<BoxShadow> {
@@ -121,6 +127,7 @@ mod tests {
         ),
         ("dropdown", dropdown, &[(14.0, 30.0, -24.0, 0.45)]),
         ("handle", handle, &[(0.0, 5.0, 1.0, 0.1)]),
+        ("tab", tab, &[(1.0, 3.0, 0.0, 43.0 / 255.0)]),
     ];
 
     #[test]

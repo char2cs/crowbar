@@ -1,17 +1,18 @@
-use gpui::{Div, Hsla, ParentElement, Styled, div, px};
+use gpui::{BoxShadow, Div, Hsla, Pixels, Styled, div, px};
 
+use crate::foundation::Appearance;
 use crate::foundation::Palette;
 use crate::foundation::tokens::opacity;
 use crate::foundation::tokens::radius;
 use crate::foundation::tokens::shadow;
 
-const PILL_HEIGHT: f32 = 32.0;
+const PILL_HEIGHT: f32 = 30.0;
 const SEGMENT_HEIGHT: f32 = 30.0;
 const PILL_REST_TEXT: f32 = 0.7;
-const CONTROL_HIGHLIGHT: f32 = 0.16;
 const SEGMENT_REST_TEXT: f32 = 0.72;
-const PILL_ICON_GAP: f32 = 2.0;
+const PILL_ICON_GAP: f32 = 6.0;
 const SEGMENT_ICON_GAP: f32 = 6.0;
+const PILL_TRACK_RADIUS: Pixels = px(12.0);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[non_exhaustive]
@@ -21,15 +22,11 @@ pub enum TabsStyle {
     Segmented,
 }
 
-fn top_highlight(palette: &Palette) -> Div {
-    let inset = f32::from(radius::LG) - 1.0;
-    div()
-        .absolute()
-        .top_0()
-        .left(px(inset))
-        .right(px(inset))
-        .h(px(1.0))
-        .bg(palette.control_foreground().opacity(CONTROL_HIGHLIGHT))
+fn pill_shadow(appearance: Appearance) -> Vec<BoxShadow> {
+    match appearance {
+        Appearance::Light => shadow::tab(),
+        Appearance::Dark => Vec::new(),
+    }
 }
 
 impl TabsStyle {
@@ -42,21 +39,32 @@ impl TabsStyle {
 
     pub(crate) fn pill(
         self,
-        palette: &Palette,
+        look: (&Palette, Appearance),
     ) -> Div {
+        let (palette, appearance) = look;
         match self {
             Self::Pill => div()
-                .relative()
                 .rounded(radius::LG)
-                .border_1()
-                .border_color(palette.control_surface())
-                .bg(palette.control_surface())
-                .shadow(shadow::xs(opacity::PERCENT_10))
-                .child(top_highlight(palette)),
+                .bg(palette.sidebar_selected())
+                .shadow(pill_shadow(appearance)),
             Self::Segmented => div()
                 .rounded(radius::MD)
                 .bg(palette.background())
                 .shadow(shadow::sm(opacity::PERCENT_5)),
+        }
+    }
+
+    pub(crate) fn track_radius(self) -> Pixels {
+        match self {
+            Self::Pill => PILL_TRACK_RADIUS,
+            Self::Segmented => radius::LG,
+        }
+    }
+
+    pub(crate) fn tab_radius(self) -> Pixels {
+        match self {
+            Self::Pill => radius::LG,
+            Self::Segmented => radius::MD,
         }
     }
 
@@ -65,7 +73,7 @@ impl TabsStyle {
         palette: &Palette,
     ) -> Hsla {
         match self {
-            Self::Pill => palette.sidebar_element_idle(),
+            Self::Pill => palette.sidebar_element_hover(),
             Self::Segmented => palette.muted(),
         }
     }
@@ -92,7 +100,7 @@ impl TabsStyle {
         palette: &Palette,
     ) -> Hsla {
         match self {
-            Self::Pill => palette.control_foreground(),
+            Self::Pill => palette.sidebar_selected_foreground(),
             Self::Segmented => palette.foreground(),
         }
     }
@@ -126,11 +134,11 @@ mod tests {
             (
                 TabsStyle::Pill,
                 (
-                    32.0,
-                    palette.sidebar_element_idle(),
+                    30.0,
+                    palette.sidebar_element_hover(),
                     palette.foreground().opacity(0.7),
-                    2.0,
-                    palette.control_foreground(),
+                    6.0,
+                    palette.sidebar_selected_foreground(),
                 ),
             ),
             (
@@ -146,6 +154,14 @@ mod tests {
         ];
         for (style, expected) in cases {
             assert_eq!(look(style, palette), expected, "{style:?}");
+        }
+    }
+
+    #[test]
+    fn only_the_light_pill_casts_a_shadow() {
+        let cases = [(Appearance::Light, 1), (Appearance::Dark, 0)];
+        for (appearance, shadows) in cases {
+            assert_eq!(pill_shadow(appearance).len(), shadows, "{appearance:?}");
         }
     }
 }
