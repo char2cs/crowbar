@@ -19,19 +19,19 @@ impl EditorPanes {
             .borrow()
             .get(pane)
             .and_then(|followed| self.draft_of(followed, cx));
-        if let Some(draft) = draft {
-            self.write_draft(draft);
+        let Some(draft) = draft else {
+            return;
+        };
+        if let Err(error) = self.write_draft(draft) {
+            tracing::warn!(%error, %pane, "an unsaved draft was not written");
         }
     }
 
     pub(crate) fn write_draft(
         &self,
         draft: Draft,
-    ) {
-        let uri = draft.uri.clone();
-        if let Err(error) = self.drafts.borrow_mut().keep(draft) {
-            tracing::warn!(%error, %uri, "an unsaved draft was not written");
-        }
+    ) -> std::io::Result<()> {
+        self.drafts.borrow_mut().keep(draft)
     }
 
     pub(crate) fn draft_of(

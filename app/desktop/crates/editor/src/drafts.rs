@@ -56,8 +56,23 @@ impl Drafts {
         if self.kept.get(&draft.uri) == Some(&draft) {
             return Ok(());
         }
-        self.kept.insert(draft.uri.clone(), draft);
-        self.write()
+        let uri = draft.uri.clone();
+        let before = self.kept.insert(uri.clone(), draft);
+        let written = self.write();
+        if written.is_err() {
+            self.put_back((uri, before));
+        }
+        written
+    }
+
+    fn put_back(
+        &mut self,
+        (uri, before): (String, Option<Draft>),
+    ) {
+        match before {
+            Some(before) => self.kept.insert(uri, before),
+            None => self.kept.remove(&uri),
+        };
     }
 
     pub fn keep_only(
@@ -113,6 +128,23 @@ mod tests {
 
     #[derive(Default, Clone)]
     struct MemoryFile(Rc<RefCell<Option<String>>>);
+
+    #[derive(Default, Clone)]
+    struct FullDisk(Rc<std::cell::Cell<bool>>);
+
+    impl DraftFile for FullDisk {
+        fn read(&self) -> std::io::Result<Option<String>> {
+            Ok(None)
+        }
+
+        fn write(
+            &self,
+            _: &str,
+        ) -> std::io::Result<()> {
+            let refused = self.0.get().then(|| std::io::ErrorKind::StorageFull.into());
+            refused.map_or(Ok(()), Err)
+        }
+    }
 
     impl DraftFile for MemoryFile {
         fn read(&self) -> std::io::Result<Option<String>> {
@@ -184,6 +216,19 @@ mod tests {
             restarted.keep_only(&BTreeSet::new()).unwrap();
             assert_eq!(restarted.get("a"), None, "{name}");
         }
+    }
+
+    #[test]
+    fn a_draft_that_was_not_written_is_not_held_and_is_written_when_kept_again() {
+        let file = FullDisk::default();
+        let (mut drafts, _) = Drafts::open(Box::new(file.clone()));
+        drafts.keep(draft("a", "one")).unwrap();
+        file.0.set(true);
+        assert!(drafts.keep(draft("a", "two")).is_err(), "refused");
+        assert!(drafts.keep(draft("b", "new")).is_err(), "refused");
+        assert_eq!(drafts.get("a"), Some(&draft("a", "one")), "as on disk");
+        assert_eq!(drafts.get("b"), None, "not on disk");
+        assert!(drafts.keep(draft("a", "two")).is_err(), "tried again");
     }
 
     #[test]

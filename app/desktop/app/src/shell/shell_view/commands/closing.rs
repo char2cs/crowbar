@@ -4,7 +4,7 @@ use protocol::{PaneId, ShellFrame};
 
 use crate::panes::editor::document_request::DocumentRequest;
 use crate::panes::ide::tab_looks::tab_look;
-use crate::panes::tracking::close_guard::dirty_among;
+use crate::panes::tracking::close_guard::{dirty_among, losing_nothing};
 use crate::panes::tracking::titles::Titles;
 use crate::shell::dialogs::unsaved::close_choice::CloseChoice;
 use crate::shell::dialogs::unsaved::close_step::CloseStep;
@@ -125,9 +125,7 @@ impl ShellView {
                 self.state.apply(commands);
                 self.refresh(cx);
             },
-            CloseStep::Run(Closing::Rescue(commands, unsaved)) => {
-                self.close_keeping_text((commands, &unsaved), cx);
-            },
+            CloseStep::Run(Closing::Rescue(commands)) => self.close_keeping_text(commands, cx),
             CloseStep::Run(Closing::Window) => {
                 self.state.close_web_views();
                 window.remove_window();
@@ -140,13 +138,18 @@ impl ShellView {
 
     fn close_keeping_text(
         &mut self,
-        (commands, unsaved): (Vec<Command>, &[PaneId]),
+        commands: Vec<Command>,
         cx: &mut Context<'_, Self>,
     ) {
-        let rescued = self.source.native().editors().unsaved_drafts(unsaved, cx);
-        self.state.apply(commands);
+        let layout = self.state.layout();
+        let unsaved = dirty_among(layout, &commands, &self.state.dirty());
+        let editors = self.source.native().editors();
+        let rescued = editors.rescue(&unsaved, cx);
+        let closing = losing_nothing(layout, commands, (&unsaved, &rescued));
+        let closed = closing.iter().flat_map(|command| layout.closed_by(command));
+        editors.let_go(&closed.collect::<Vec<_>>());
+        self.state.apply(closing);
         self.refresh(cx);
-        self.source.native().editors().keep_detached(rescued);
     }
 
     pub(crate) fn request_saves(

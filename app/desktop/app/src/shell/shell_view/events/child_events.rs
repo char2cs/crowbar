@@ -271,7 +271,7 @@ mod tests {
     const LEAVING_CASES: [(Leaving, CloseChoice, bool); 4] = [
         (Leaving::HeldForDeletion, CloseChoice::Cancel, true),
         (Leaving::HeldForDeletion, CloseChoice::Discard, false),
-        (Leaving::Departed, CloseChoice::Cancel, false),
+        (Leaving::Departed, CloseChoice::Cancel, true),
         (Leaving::Departed, CloseChoice::Discard, false),
     ];
 

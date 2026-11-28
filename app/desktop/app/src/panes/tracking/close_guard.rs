@@ -18,6 +18,18 @@ pub(crate) fn dirty_among(
     dirty.into_iter().collect()
 }
 
+pub(crate) fn losing_nothing(
+    layout: &Layout,
+    commands: Vec<Command>,
+    (unsaved, rescued): (&[PaneId], &BTreeSet<PaneId>),
+) -> Vec<Command> {
+    let kept_text = |pane: &PaneId| rescued.contains(pane) || !unsaved.contains(pane);
+    let closes = commands.into_iter();
+    closes
+        .filter(|command| layout.closed_by(command).iter().all(kept_text))
+        .collect()
+}
+
 pub(crate) fn split_unsaved(
     layout: &Layout,
     commands: Vec<Command>,
@@ -125,6 +137,28 @@ mod tests {
                 .map(ToString::to_string)
                 .collect();
             assert_eq!(named, case.expected, "{}", case.name);
+        }
+    }
+
+    type Rescued = (&'static [&'static str], &'static [&'static str]);
+
+    const RESCUED: [Rescued; 3] = [
+        (&["a", "c"], &["a", "b"]),
+        (&[], &["b"]),
+        (&["a"], &["a", "b"]),
+    ];
+
+    #[test]
+    fn only_closes_over_rescued_or_saved_panes_are_left() {
+        let layout = layout_with(&["a", "b", "c"]);
+        let id = |pane: &&str| PaneId::new(*pane).unwrap();
+        let unsaved: Vec<PaneId> = ["a", "c"].iter().map(id).collect();
+        for (rescued, closed) in RESCUED {
+            let rescued: BTreeSet<PaneId> = rescued.iter().map(id).collect();
+            let commands = vec![close("a"), close("b")];
+            let left = losing_nothing(&layout, commands, (&unsaved, &rescued));
+            let expected: Vec<Command> = closed.iter().map(|pane| close(pane)).collect();
+            assert_eq!(left, expected, "{rescued:?}");
         }
     }
 
