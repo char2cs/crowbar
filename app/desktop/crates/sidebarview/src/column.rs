@@ -14,8 +14,8 @@ pub(crate) use space_icon::IconEditor;
 pub use space_slide::SpaceBlend;
 
 use gpui::{
-    AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Styled, Window, div,
-    px,
+    AnyElement, Context, Div, Hsla, InteractiveElement, IntoElement, ParentElement, Styled, Window,
+    div, px,
 };
 
 use sidebar::Mode;
@@ -27,16 +27,16 @@ use crate::sidebar::{READOUT_HEIGHT, ReadoutRoom};
 impl Sidebar {
     pub(crate) fn body(
         &mut self,
-        width: f32,
+        (width, ground): (f32, Hsla),
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let palette = Theme::of(cx).palette(Surface::Chrome);
         let family = Theme::of(cx).ui_family();
-        let header = self.header(window, cx);
+        let header = self.header(ground, window, cx);
         let middle = match self.space_list_view(window, cx) {
             Some(list) => list,
-            None => self.tree_view(width, window, cx),
+            None => self.tree_view((width, ground), window, cx),
         };
         let room = (self.readout_room == ReadoutRoom::Reserved).then(readout_room);
         let footer = self.footer(cx);
@@ -61,16 +61,16 @@ impl Sidebar {
 
     fn tree_view(
         &mut self,
-        width: f32,
+        (width, ground): (f32, Hsla),
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let shown = self.mode.shown(self.data.focus());
-        let content = match (self.create_space_panel(cx), shown) {
+        let content = match (self.create_space_panel(ground, cx), shown) {
             (Some(creating), _) => self.under_modes(creating, width, cx),
             (None, Mode::Chats) => self.chats_view(width, window, cx),
             (None, Mode::Files) => {
-                let files = self.files_panel(window, cx);
+                let files = self.files_panel(ground, window, cx);
                 self.under_modes(files, width, cx)
             },
             (None, Mode::Changes) => {

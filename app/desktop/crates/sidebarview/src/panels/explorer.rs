@@ -22,7 +22,7 @@ pub(crate) use search::FileSearch;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ClickEvent, Context, InteractiveElement, IntoElement, ParentElement,
+    AnyElement, App, ClickEvent, Context, Hsla, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{
@@ -102,6 +102,7 @@ impl Sidebar {
 
     pub(crate) fn files_panel(
         &mut self,
+        ground: Hsla,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
@@ -117,7 +118,7 @@ impl Sidebar {
         let root_menu = file_menu(&root_entry(), &context.scope, &context.handler);
         let strip = Self::root_strip(root_menu, cx);
         let rows = context.rows(files);
-        let stack = self.sticky_stack(&context, &rows, cx);
+        let stack = self.sticky_stack(&context, &rows, (ground, cx));
         let list = div()
             .flex()
             .flex_col()
@@ -157,7 +158,7 @@ impl Sidebar {
         &self,
         context: &FilesContext,
         rows: &[FileTreeRow],
-        cx: &App,
+        (ground, cx): (Hsla, &App),
     ) -> Option<gpui::Div> {
         let scrolled = -f32::from(self.scrolls.files.offset().y) - f32::from(SPACE_XS);
         let top = top_row(scrolled, (context.look.height, rows.len()));
@@ -175,7 +176,7 @@ impl Sidebar {
         let rule = palette.border().opacity(STACK_RULE_ALPHA);
         Some(
             stack
-                .bg(palette.background())
+                .bg(ground)
                 .border_b_1()
                 .border_color(rule)
                 .children(stuck),

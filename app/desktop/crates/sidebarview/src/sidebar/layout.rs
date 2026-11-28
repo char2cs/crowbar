@@ -1,21 +1,18 @@
+mod floating;
 pub(super) mod geometry;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Context, Div, Entity, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
+    Context, Div, Entity, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
     ParentElement, Render, Stateful, StyleRefinement, Styled, Window, div, px,
 };
-use sidebar::{DockSide, Visibility};
+use sidebar::DockSide;
 use ui::{HoverFill, Motion, Portal, Surface, Theme};
 
 use crate::sidebar::Sidebar;
 use crate::sidebar::layout::geometry::Geometry;
-use crate::sidebar::scale::{HANDLE_HIT, PEEK_INSET};
+use crate::sidebar::scale::HANDLE_HIT;
 
-const FRAME_SHADOW: f32 = 0.2;
-
-const SCRIM_ALPHA: f32 = 0.3;
-const DRAWER_SHADOW: f32 = 0.1;
 // PLATFORM: Chrome spreads develop's 1px line over two pixels at half alpha; GPUI snaps quads.
 const HOVER_LINE_ALPHA: f32 = 0.3;
 const LINE_SPAN: f32 = 2.0;
@@ -29,9 +26,10 @@ impl Render for Sidebar {
         self.follow_space(cx);
         let container = Self::container_width(window);
         let geometry = Geometry::new(container, self.live_width(container), self.panel);
+        let ground = Theme::of(cx).palette(Surface::Chrome).chrome_bg();
         let column = geometry
             .is_docked()
-            .then(|| self.body(geometry.width, window, cx));
+            .then(|| self.body((geometry.width, ground), window, cx));
         let content = div().flex_1().min_w_0().h_full().child(
             self.content
                 .clone()
@@ -162,112 +160,6 @@ impl Sidebar {
             return;
         }
         self.begin_resize(event.position.x, window, cx);
-    }
-
-    fn floating(
-        &mut self,
-        geometry: &Geometry,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) -> Option<AnyElement> {
-        let motion = Motion::of(cx);
-        if !geometry.is_drawer() && !self.peek.is_shown(motion) {
-            return None;
-        }
-        let layer = div().absolute().size_full();
-        if geometry.is_drawer() {
-            let drawer = self.drawer(geometry, window, cx);
-            return Some(
-                layer
-                    .occlude()
-                    .child(Self::scrim(cx))
-                    .child(ui::Shaped::solid(drawer, px(0.0)))
-                    .into_any_element(),
-            );
-        }
-        let width = self
-            .panel
-            .preferred()
-            .min(geometry.container - 2.0 * PEEK_INSET);
-        let slide = self.peek.position(motion);
-        let card = ui::Shaped::solid(
-            self.card((geometry.side, width, slide), window, cx),
-            ui::radius::XL,
-        );
-        let area = self.peek_area(card, window, cx);
-        Some(layer.child(area).into_any_element())
-    }
-
-    fn drawer(
-        &mut self,
-        geometry: &Geometry,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) -> Div {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
-        let width = self.panel.preferred().min(geometry.container);
-        div()
-            .absolute()
-            .top_0()
-            .bottom_0()
-            .w(px(width))
-            .bg(palette.background())
-            .shadow(ui::shadow::xl(DRAWER_SHADOW))
-            .debug_selector(|| "sidebar-drawer".into())
-            .when(geometry.side == DockSide::Left, Styled::left_0)
-            .when(geometry.side == DockSide::Right, Styled::right_0)
-            .occlude()
-            .child(self.body(width, window, cx))
-    }
-
-    fn card(
-        &mut self,
-        placement: (DockSide, f32, f32),
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) -> Div {
-        let (side, width, slide) = placement;
-        let palette = Theme::of(cx).palette(Surface::Chrome);
-        let inset = PEEK_INSET - (width + PEEK_INSET) * (1.0 - slide);
-        div()
-            .absolute()
-            .top(px(PEEK_INSET))
-            .bottom(px(PEEK_INSET))
-            .w(px(width))
-            .rounded(ui::radius::XL)
-            .overflow_hidden()
-            .border_1()
-            .border_color(palette.border())
-            .bg(palette.popover())
-            .shadow(ui::shadow::lg(FRAME_SHADOW))
-            .when(side == DockSide::Left, |d| d.left(px(inset)))
-            .when(side == DockSide::Right, |d| d.right(px(inset)))
-            .child(div().absolute().inset_0().bg(palette.muted()))
-            .child(self.body(width, window, cx))
-    }
-
-    fn scrim(cx: &mut Context<'_, Self>) -> Stateful<Div> {
-        div()
-            .id("sidebar-scrim")
-            .absolute()
-            .size_full()
-            .bg(gpui::hsla(0.0, 0.0, 0.0, SCRIM_ALPHA))
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, _, _, cx| this.dismiss_floating(cx)),
-            )
-    }
-
-    fn dismiss_floating(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.peek.slide_to(0.0, Motion::of(cx));
-        if self.panel.visibility() == Visibility::Open {
-            self.panel.toggle();
-            self.changed(cx);
-        }
-        cx.notify();
     }
 }
 

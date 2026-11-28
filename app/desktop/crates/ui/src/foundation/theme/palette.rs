@@ -100,6 +100,18 @@ palette! {
 }
 
 impl Palette {
+    /// These colours drawn over `ground`, the fill a cut-out paints to hide what is under it.
+    #[must_use]
+    pub fn on_ground(
+        self,
+        ground: Hsla,
+    ) -> Self {
+        Self {
+            chrome_bg: ground.into(),
+            ..self
+        }
+    }
+
     pub(crate) fn base(appearance: Appearance) -> Self {
         match appearance {
             Appearance::Light => light::PALETTE,
@@ -111,6 +123,19 @@ impl Palette {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_ground_replaces_only_what_the_chrome_stands_on() {
+        let cases = [Appearance::Light, Appearance::Dark];
+        for appearance in cases {
+            let base = Palette::base(appearance);
+            let ground = base.sidebar_solid();
+            let grounded = base.on_ground(ground);
+            let read = Hsla::from(Rgba::from(ground));
+            assert_eq!(grounded.chrome_bg(), read, "{appearance:?}");
+            assert_eq!(grounded.background(), base.background(), "{appearance:?}");
+        }
+    }
 
     #[test]
     fn light_and_dark_palettes_differ() {

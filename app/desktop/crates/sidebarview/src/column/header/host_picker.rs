@@ -74,6 +74,7 @@ fn cutout(
         .bottom(px(cutout_offset()))
         .size(px(CUTOUT))
         .rounded(radius::FULL)
+        .debug_selector(|| "host-cutout".into())
         .bg(backdrop)
         .group_hover(TRIGGER_GROUP, move |style| style.bg(hovered))
 }

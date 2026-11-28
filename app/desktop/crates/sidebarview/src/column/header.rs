@@ -6,7 +6,7 @@ pub(crate) use host_picker::host_icon;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Context, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled,
+    AnyElement, Context, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled,
     Window, WindowControlArea, div, px,
 };
 use sidebar::{DockSide, Host};
@@ -22,11 +22,12 @@ const PADDING: f32 = 8.0;
 impl Sidebar {
     pub(crate) fn header(
         &mut self,
+        ground: Hsla,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let side = self.panel.side();
-        let picker = self.host_choice(cx);
+        let picker = self.host_choice(ground, cx);
         div()
             .debug_selector(|| "sidebar-header".into())
             .flex()
@@ -49,6 +50,7 @@ impl Sidebar {
 
     fn host_choice(
         &self,
+        ground: Hsla,
         cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
         let hosts = self.data.hosts();
@@ -56,7 +58,7 @@ impl Sidebar {
         if hosts.len() < 2 {
             return None;
         }
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(cx).palette(Surface::Chrome).on_ground(ground);
         let picker = host_picker(&hosts, &current, palette, &Self::row_handler(cx));
         let held = div()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -179,7 +181,7 @@ mod tests {
     #[gpui::test]
     fn a_single_host_shows_no_picker(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = open(cx, DemoShell::reference());
-        let picker = sidebar.update(cx, |this, cx| this.host_choice(cx));
+        let picker = sidebar.update(cx, |this, cx| this.host_choice(gpui::black(), cx));
         assert!(picker.is_none());
     }
 }

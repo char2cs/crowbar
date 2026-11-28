@@ -9,8 +9,8 @@ use std::rc::Rc;
 
 use gpui::TaskExt as _;
 use gpui::{
-    AnyElement, AppContext as _, Context, Div, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    AnyElement, AppContext as _, Context, Div, Hsla, InteractiveElement, IntoElement,
+    ParentElement, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Command, HostKind, Mode, PathText, SpaceFacts, SpaceIcon};
 use ui::{
@@ -195,10 +195,11 @@ impl Sidebar {
 
     pub(crate) fn create_space_panel(
         &mut self,
+        ground: Hsla,
         cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
         let draft = self.space.as_ref()?;
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(cx).palette(Surface::Chrome).on_ground(ground);
         let hosts = self.data.hosts();
         let host = hosts.get(draft.host)?;
         let facts = SpaceFacts::of(host, &draft.folder);
