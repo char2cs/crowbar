@@ -134,6 +134,7 @@ impl RenderOnce for HaltPanel {
             .text_color(palette.muted_foreground())
             .child("Quit Crowbar, fix the cause above, and open it again.");
         div()
+            .debug_selector(|| "startup-halt".into())
             .flex()
             .flex_col()
             .items_start()

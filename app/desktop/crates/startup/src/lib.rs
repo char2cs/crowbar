@@ -2,6 +2,8 @@ mod actions;
 mod command;
 mod halt_panel;
 mod report;
+mod stage;
+mod starting;
 mod test_support;
 mod view;
 

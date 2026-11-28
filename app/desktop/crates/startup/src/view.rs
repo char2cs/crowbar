@@ -1,26 +1,25 @@
 use std::rc::Rc;
 
-use gpui::{App, Context, IntoElement, ParentElement, Render, Styled, Window, div, px};
+use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div};
 use ui::{Surface, Theme};
 
 use crate::actions::Actions;
 use crate::halt_panel::HaltPanel;
-use crate::report::{HaltReason, Input};
+use crate::report::Input;
+use crate::stage::Stage;
+use crate::starting::starting_logo;
 
 const TITLEBAR_HEIGHT: f32 = 32.0;
-const STAGE_GAP: f32 = 36.0;
-const WORDMARK_SIZE: f32 = 44.0;
-const WORDMARK_LINE_HEIGHT_RATIO: f32 = 1.1;
 
 pub struct View {
-    halt: Option<(HaltReason, String)>,
+    stage: Stage,
     actions: Rc<dyn Actions>,
 }
 
 impl View {
     pub fn new(actions: Rc<dyn Actions>) -> Self {
         Self {
-            halt: None,
+            stage: Stage::default(),
             actions,
         }
     }
@@ -30,18 +29,16 @@ impl View {
         input: Input,
         cx: &mut Context<'_, Self>,
     ) {
-        match input {
-            Input::Halted { reason, message } => {
-                self.halt = Some((HaltReason::from_code(reason.as_deref()), message));
-            },
-            Input::Restarted => self.halt = None,
-            _ => return,
-        }
+        let Some(stage) = self.stage.after(input) else {
+            return;
+        };
+        self.stage = stage;
         cx.notify();
     }
 
+    /// Whether the gate hides the shell: until the daemon is ready, and once it halts.
     pub fn covers(&self) -> bool {
-        self.halt.is_some()
+        self.stage != Stage::Running
     }
 }
 
@@ -52,19 +49,9 @@ impl std::fmt::Debug for View {
     ) -> std::fmt::Result {
         formatter
             .debug_struct("View")
-            .field("halt", &self.halt)
+            .field("stage", &self.stage)
             .finish_non_exhaustive()
     }
-}
-
-fn wordmark(cx: &App) -> impl IntoElement + use<> {
-    let palette = Theme::of(cx).palette(Surface::Window);
-    div()
-        .font_family(Theme::of(cx).heading_family())
-        .text_size(px(WORDMARK_SIZE))
-        .line_height(px(WORDMARK_SIZE * WORDMARK_LINE_HEIGHT_RATIO))
-        .text_color(palette.foreground())
-        .child("Crowbar")
 }
 
 impl Render for View {
@@ -73,27 +60,23 @@ impl Render for View {
         _window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let Some((reason, message)) = &self.halt else {
-            return div();
+        let content = match &self.stage {
+            Stage::Running => return div(),
+            Stage::Starting => starting_logo(cx),
+            Stage::Halted { reason, message } => {
+                HaltPanel::new(reason, message.clone(), &self.actions).into_any_element()
+            },
         };
         let palette = Theme::of(cx).palette(Surface::Window);
-        let stage = div()
-            .flex()
-            .flex_col()
-            .items_center()
-            .gap(px(STAGE_GAP))
-            .child(wordmark(cx))
-            .child(HaltPanel::new(reason, message.clone(), &self.actions));
         div()
             .relative()
             .size_full()
             .flex()
             .items_center()
             .justify_center()
-            .bg(palette.background())
             .text_color(palette.foreground())
             .font_family(Theme::of(cx).ui_family())
-            .child(stage)
+            .child(content)
             .child(ui::window_drag_strip(TITLEBAR_HEIGHT))
     }
 }
@@ -101,12 +84,14 @@ impl Render for View {
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
+    use std::time::Duration;
 
-    use gpui::{Entity, TestAppContext, VisualTestContext};
+    use gpui::{AppContext as _, Entity, Pixels, TestAppContext, VisualTestContext, px};
+    use ui::Motion;
 
     use super::*;
     use crate::command::Command;
-    use crate::report::{MigrationStep, Outage};
+    use crate::report::Outage;
     use crate::test_support::RecordingActions;
 
     const SWEEP_STEP: f32 = 12.0;
@@ -140,34 +125,75 @@ mod tests {
         }
     }
 
-    #[gpui::test]
-    fn only_a_halt_covers_the_window_until_the_daemon_is_restarted(cx: &mut TestAppContext) {
-        let (harness, cx) = open(cx);
-        let step = MigrationStep::new("Rebuild index", 2, 5);
-        let recovering = Outage::Recovering {
-            attempt: 1,
-            reason: "exit 1".to_owned(),
-        };
-        let gave_up = Outage::GaveUp {
-            report: "log".to_owned(),
-        };
-        let cases = [
-            (Input::Starting, false),
-            (Input::Migrating { step: Some(step) }, false),
-            (Input::Unavailable(recovering), false),
-            (Input::Unavailable(Outage::Unresponsive), false),
-            (Input::Unavailable(Outage::Stopped), false),
-            (Input::Unavailable(gave_up), false),
-            (Input::Ready, false),
-            (halted(), true),
-            (Input::Ready, true),
-            (Input::Restarted, false),
-        ];
-        for (input, covers) in cases {
-            feed(&harness, cx, input.clone());
-            let shown = harness.view.read_with(cx, |view, _| view.covers());
-            assert_eq!(shown, covers, "{input:?}");
+    type Case = (Vec<Input>, bool);
+
+    fn covers_after(
+        cx: &mut TestAppContext,
+        inputs: &[Input],
+    ) -> bool {
+        let view = cx.new(|_| View::new(Rc::new(RecordingActions::default())));
+        for input in inputs {
+            view.update(cx, |view, cx| view.apply(input.clone(), cx));
         }
+        view.read_with(cx, |view, _| view.covers())
+    }
+
+    #[gpui::test]
+    fn the_window_is_covered_until_the_daemon_is_ready(cx: &mut TestAppContext) {
+        let ready = Input::Ready;
+        let wedged = Input::Unavailable(Outage::Unresponsive);
+        let cases: [Case; 10] = [
+            (vec![], true),
+            (vec![Input::Starting], true),
+            (vec![ready.clone()], false),
+            (vec![ready.clone(), Input::Starting], false),
+            (vec![ready.clone(), Input::Restarted], false),
+            (vec![ready.clone(), wedged], false),
+            (vec![halted()], true),
+            (vec![halted(), ready.clone()], true),
+            (vec![halted(), Input::Restarted], true),
+            (vec![halted(), Input::Restarted, ready], false),
+        ];
+        for (inputs, covers) in cases {
+            assert_eq!(covers_after(cx, &inputs), covers, "{inputs:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_starting_screen_shows_only_the_logo(cx: &mut TestAppContext) {
+        let (_, cx) = open(cx);
+        cx.run_until_parked();
+        let logo = cx.debug_bounds("startup-logo").expect("the logo");
+        assert_eq!(logo.size.width, px(220.0));
+        assert_eq!(cx.debug_bounds("startup-halt"), None);
+        assert!(cx.debug_bounds("window-grip").is_some(), "movable");
+    }
+
+    fn logo_top(
+        cx: &mut VisualTestContext,
+        elapsed: Duration,
+    ) -> Pixels {
+        cx.executor().advance_clock(elapsed);
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        cx.debug_bounds("startup-logo").expect("the logo").top()
+    }
+
+    #[gpui::test]
+    fn the_logo_rises_into_place(cx: &mut TestAppContext) {
+        let (_, cx) = open(cx);
+        let first = logo_top(cx, Duration::ZERO);
+        let settled = logo_top(cx, Duration::from_millis(850));
+        assert_eq!(first - settled, px(14.0));
+    }
+
+    #[gpui::test]
+    fn with_reduced_motion_the_logo_starts_in_place(cx: &mut TestAppContext) {
+        let (_, cx) = open(cx);
+        cx.update(|_, cx| cx.set_global(Motion::reduced()));
+        let first = logo_top(cx, Duration::ZERO);
+        let settled = logo_top(cx, Duration::from_millis(850));
+        assert_eq!(first, settled);
     }
 
     #[gpui::test]
@@ -178,6 +204,8 @@ mod tests {
         let strip = cx.debug_bounds("window-grip").expect("a grip");
         assert_eq!(strip.origin, gpui::point(px(0.0), px(0.0)));
         assert_eq!(strip.size.width, size.width);
+        assert!(cx.debug_bounds("startup-halt").is_some(), "the halt");
+        assert_eq!(cx.debug_bounds("startup-logo"), None, "no logo");
     }
 
     #[gpui::test]

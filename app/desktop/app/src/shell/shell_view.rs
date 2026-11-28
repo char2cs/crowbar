@@ -99,6 +99,8 @@ impl ShellView {
         built.subscriptions = Self::subscribe_children(&built, window, cx);
         let resync = cx.observe(&built.pane_area.cover, |this, _, cx| this.sync(cx));
         built.subscriptions.push(resync);
+        let regate = cx.observe(&built.startup, |_, _, cx| cx.notify());
+        built.subscriptions.push(regate);
         let mut view = Self::assemble(parts, built, requests, cx.focus_handle());
         view.begin(queue, window, cx);
         view
@@ -217,11 +219,13 @@ impl ShellView {
             .children(layer(self.remote_folders.as_ref()))
             .children(self.prompt_layer())
             .children(layer(self.name_prompt.as_ref().map(|(_, prompt)| prompt)))
-            .children(layer(self.first_run.as_ref().map(|(_, oobe)| oobe)).map(solid))
+            .children(layer(self.first_run.as_ref().map(|(_, oobe)| oobe)))
             .children(layer(self.folder_import.as_ref()))
             .children(layer(self.pairing.as_ref()))
             .children(layer(self.device_offer.as_ref()))
-            .children(layer(Some(&self.startup).filter(|gate| gate.read(cx).covers())).map(solid))
+            .children(layer(
+                Some(&self.startup).filter(|gate| gate.read(cx).covers()),
+            ))
             .children(self.readout.view.clone().map(solid))
             .children(
                 self.backend
@@ -311,6 +315,13 @@ impl Render for ShellView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.readout.paint();
+        let gated = self.startup.read(cx).covers() || self.first_run.is_some();
+        let sidebar = (!gated).then(|| {
+            div()
+                .size_full()
+                .debug_selector(|| "shell-sidebar".into())
+                .child(self.sidebar.clone())
+        });
         div()
             .size_full()
             .track_focus(&self.focus)
@@ -320,7 +331,7 @@ impl Render for ShellView {
             .relative()
             .child(self.backdrop.clone())
             .child(ui::hear())
-            .child(self.sidebar.clone())
+            .children(sidebar)
             .children(self.floating(cx))
     }
 }
@@ -373,8 +384,19 @@ mod tests {
         pub(super) space: Rc<crate::test_support::FakeSpace>,
     }
 
+    fn start(opened: &mut Opened) {
+        let gate = opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.startup.clone());
+        for input in [startup::Input::Restarted, startup::Input::Ready] {
+            gate.update(&mut opened.window, |gate, cx| gate.apply(input, cx));
+        }
+        opened.window.run_until_parked();
+    }
+
     pub(super) fn open_shell(cx: &mut TestAppContext) -> Opened {
-        let opened = open_shell_unsettled(cx);
+        let mut opened = open_shell_unsettled(cx);
+        start(&mut opened);
         opened
             .window
             .executor()
@@ -496,12 +518,30 @@ mod tests {
     #[gpui::test]
     fn a_halt_known_before_the_window_opens_covers_its_first_frame(cx: &mut TestAppContext) {
         let parts = shell_rig(cx).parts;
-        let window = cx.add_window(move |window, cx| ShellView::new(parts, window, cx));
-        let covers = window.update(cx, |shell, _, cx| shell.startup.read(cx).covers());
-        assert_eq!(
-            covers.ok(),
-            Some(true),
+        let (_, window) = cx.add_window_view(move |window, cx| ShellView::new(parts, window, cx));
+        assert!(
+            window.debug_bounds("startup-halt").is_some(),
             "the launch failed before the window"
+        );
+    }
+
+    #[gpui::test]
+    fn the_sidebar_waits_behind_the_starting_screen_and_behind_first_run(cx: &mut TestAppContext) {
+        let mut opened = open_shell_unsettled(cx);
+        assert_eq!(opened.window.debug_bounds("shell-sidebar"), None, "gated");
+        start(&mut opened);
+        let sidebar = opened.window.debug_bounds("shell-sidebar");
+        assert!(sidebar.is_some(), "started");
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            let oobe = cx.new(|_| oobe::View::add_host());
+            shell.first_run = Some((events::first_run::landing::Landing::AddHost, oobe));
+            cx.notify();
+        });
+        opened.window.run_until_parked();
+        assert_eq!(
+            opened.window.debug_bounds("shell-sidebar"),
+            None,
+            "first run"
         );
     }
 
@@ -623,10 +663,7 @@ mod tests {
         let mut opened = open_shell(cx);
         opened.shell.update(&mut opened.window, |shell, cx| {
             shell.pane_area.placement = Some((webview::ParentWindow::X11(9), PLACED));
-            let restarted = startup::Input::Restarted;
-            shell
-                .startup
-                .update(cx, |gate, cx| gate.apply(restarted, cx));
+            cx.notify();
         });
         opened.window.run_until_parked();
         opened

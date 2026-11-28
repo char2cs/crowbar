@@ -165,7 +165,8 @@ mod tests {
         for shown in [true, false] {
             store_readout(&mut opened, Value::Bool(shown));
             let room = opened.window.debug_bounds("sidebar-readout-room");
-            let readout = opened.window.debug_bounds("build-readout");
+            let mut floating = ui::testing::newest_window(&mut opened.window);
+            let readout = floating.debug_bounds("build-readout");
             let extent = |bounds: gpui::Bounds<gpui::Pixels>| (bounds.top(), bounds.bottom());
             assert_eq!(room.is_some(), shown, "room");
             assert_eq!(readout.map(extent), room.map(extent), "shown: {shown}");

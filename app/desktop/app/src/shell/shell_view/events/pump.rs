@@ -302,7 +302,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_startup_view_takes_only_failures_and_the_window_hears_of_the_rest(
+    fn a_restart_or_a_wedge_is_a_toast_and_leaves_the_running_shell_uncovered(
         cx: &mut TestAppContext
     ) {
         let mut opened = crate::shell::shell_view::tests::open_shell(cx);
@@ -319,6 +319,10 @@ mod tests {
             let before = shown(&mut opened);
             feed(&mut opened, input.clone());
             assert_eq!(shown(&mut opened), before + 1, "{input:?} is a toast");
+            let covered = opened
+                .shell
+                .read_with(&opened.window, |shell, cx| shell.startup.read(cx).covers());
+            assert!(!covered, "{input:?}");
         }
     }
 
