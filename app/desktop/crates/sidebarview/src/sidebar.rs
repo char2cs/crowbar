@@ -26,23 +26,23 @@ use std::rc::Rc;
 
 use gpui::{AnyView, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Window};
 use sidebar::{Mode, Panel, Preferences, Resizing, RowId, WorkAtRisk};
-use ui::{CubicBezier, Glide, ToastQueue};
+use ui::{Glide, ToastQueue};
 
 use crate::column::space_list::{SpaceList, tree_return};
+use crate::column::space_slide::SpaceSlide;
 use crate::overlays::Peek;
 use crate::panels::DragState;
 use crate::panels::Field;
 use crate::panels::FileDragState;
 use crate::panels::FileSearch;
 use crate::panels::Folds;
+use crate::panels::Listed;
 use crate::panels::MergeDraft;
 use crate::panels::RowBounds;
 use crate::panels::Scrolls;
 use crate::panels::SpaceDraft;
 use crate::sidebar::clock::adapters::system::system_clock;
 use crate::sidebar::open_chats::OpenChats;
-
-const CAROUSEL_SPAN: std::time::Duration = std::time::Duration::from_millis(300);
 
 pub struct Sidebar {
     pub(crate) data: Rc<dyn sidebar::Source>,
@@ -55,7 +55,8 @@ pub struct Sidebar {
     pub(crate) tree: sidebar::Tree,
     pub(crate) folds: Folds,
     pub(crate) inline: Option<Field>,
-    pub(crate) carousel: Glide,
+    pub(crate) slide: SpaceSlide,
+    pub(crate) listed: Option<Listed>,
     pub(crate) peek: Peek,
     pub(crate) clock: Rc<dyn Clock>,
     pub(crate) scrolls: Scrolls,
@@ -100,7 +101,8 @@ impl Sidebar {
             preferences,
             resizing: None,
             inline: None,
-            carousel: Glide::resting(0.0, CAROUSEL_SPAN, CubicBezier::EASE),
+            slide: SpaceSlide::default(),
+            listed: None,
             peek: Peek::new(Rc::clone(&clock)),
             clock,
             scrolls: Scrolls::default(),

@@ -26,5 +26,5 @@ pub use search::{HitKind, SearchHit, SearchIndex, SearchSource, SearchSpace};
 pub use source::Source;
 pub use switcher::{
     ActiveSpace, Focus, IconTarget, PaneFocus, Project, ProjectId, Requests, RunningAgent,
-    ScopeSync, SpaceFacts, SpaceIcon, SpaceList,
+    ScopeSync, SlideDirection, SpaceFacts, SpaceIcon, SpaceList,
 };

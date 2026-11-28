@@ -5,10 +5,12 @@ mod mark_view;
 mod mode_bar;
 pub(crate) mod space_icon;
 pub(crate) mod space_list;
+pub(crate) mod space_slide;
 
 pub(crate) use header::host_icon;
 pub(crate) use mark_view::{SPACE_TILE, mark_view, repo_mark_view};
 pub(crate) use space_icon::IconEditor;
+pub use space_slide::SpaceBlend;
 
 use gpui::{
     AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Styled, Window, div,
@@ -62,18 +64,36 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let shown = self.mode.shown(self.data.focus());
-        let panel = match self.create_space_panel(cx) {
-            Some(creating) => creating,
-            None => match shown {
-                Mode::Chats => self.chats_panel(width, window, cx),
-                Mode::Files => self.files_panel(window, cx),
-                Mode::Changes => self.changes_panel(cx),
+        let content = match (self.create_space_panel(cx), shown) {
+            (Some(creating), _) => self.under_modes(creating, width, cx),
+            (None, Mode::Chats) => self.chats_view(width, window, cx),
+            (None, Mode::Files) => {
+                let files = self.files_panel(window, cx);
+                self.under_modes(files, width, cx)
+            },
+            (None, Mode::Changes) => {
+                let changes = self.changes_panel(cx);
+                self.under_modes(changes, width, cx)
             },
         };
-        let bar = self.mode_bar(width, cx);
         self.returning(window, cx)
             .debug_selector(|| "sidebar-tree".into())
-            .child(bar)
+            .child(content)
+            .into_any_element()
+    }
+
+    pub(crate) fn under_modes(
+        &mut self,
+        panel: AnyElement,
+        width: f32,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .child(self.mode_bar(width, cx))
             .child(div().flex_1().min_h_0().child(panel))
             .into_any_element()
     }

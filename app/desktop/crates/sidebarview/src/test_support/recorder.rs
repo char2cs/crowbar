@@ -18,6 +18,7 @@ pub(crate) struct Recorder {
     sent: RefCell<Vec<Command>>,
     refused: RefCell<Option<(Command, &'static str)>>,
     searches: Cell<usize>,
+    trees: Cell<usize>,
     elsewhere: RefCell<Vec<SearchSpace>>,
 }
 
@@ -28,6 +29,7 @@ impl Recorder {
             sent: RefCell::new(Vec::new()),
             refused: RefCell::new(None),
             searches: Cell::new(0),
+            trees: Cell::new(0),
             elsewhere: RefCell::new(Vec::new()),
         }
     }
@@ -38,6 +40,10 @@ impl Recorder {
 
     pub(crate) fn searches(&self) -> usize {
         self.searches.get()
+    }
+
+    pub(crate) fn trees_read(&self) -> usize {
+        self.trees.get()
     }
 
     pub(crate) fn also_search(
@@ -108,6 +114,7 @@ impl ActiveSpace for Recorder {
         &self,
         project: &ProjectId,
     ) -> ProjectTree {
+        self.trees.set(self.trees.get() + 1);
         self.data.tree(project)
     }
 }

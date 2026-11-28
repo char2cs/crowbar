@@ -50,6 +50,7 @@ impl Sidebar {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
+        self.data_moved(cx);
         let list = self.space_list.as_ref();
         if list.is_some_and(|list| list.index.is_some()) {
             self.rebuild_index();

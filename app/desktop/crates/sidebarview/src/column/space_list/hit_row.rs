@@ -91,6 +91,7 @@ impl Sidebar {
             return;
         }
         self.space = None;
+        self.slide.snap_to(hit.project.clone());
         let selected = self.send_checked(Command::SelectProject(hit.project.clone()), cx);
         if selected && hit.kind != HitKind::Repository {
             self.send(Command::OpenRow(hit.row.clone()), cx);

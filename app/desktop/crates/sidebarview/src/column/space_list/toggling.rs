@@ -51,6 +51,16 @@ impl Sidebar {
         self.apply(Intent::Send(Command::SelectProject(project)), window, cx);
     }
 
+    pub(crate) fn pick_from_list(
+        &mut self,
+        project: ProjectId,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.slide.snap_to(project.clone());
+        self.pick_space(project, window, cx);
+    }
+
     pub(crate) fn import_repo_into(
         &mut self,
         project: ProjectId,
@@ -75,7 +85,7 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        self.pick_space(project, window, cx);
+        self.pick_from_list(project, window, cx);
         self.send(command, cx);
     }
 }

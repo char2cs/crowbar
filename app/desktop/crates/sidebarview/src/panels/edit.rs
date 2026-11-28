@@ -154,7 +154,7 @@ impl Sidebar {
             return;
         }
         let command = command_for(self.tree.editing(), &edit.row, name);
-        match self.sink.dispatch(command) {
+        match self.dispatch(command, cx) {
             Ok(()) if matches!(self.tree.editing(), Editing::Branching(_)) => {},
             Ok(()) => self.close_edit(cx),
             Err(Error::Refused { reason } | Error::Failed { reason, .. }) => {

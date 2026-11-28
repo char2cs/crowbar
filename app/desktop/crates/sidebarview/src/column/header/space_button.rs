@@ -1,10 +1,10 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    StatefulInteractiveElement, Styled, div, px,
+    AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, MouseButton,
+    ParentElement, StatefulInteractiveElement, Styled, div, px, relative,
 };
 use sidebar::{Mark, Project};
-use ui::{Surface, Theme};
+use ui::{Palette, Surface, Theme};
 
 use crate::column::mark_view::{SPACE_TILE, mark_view};
 use crate::sidebar::Sidebar;
@@ -32,38 +32,73 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let palette = &Theme::of(cx).palette(Surface::Chrome);
-        let (mark, name) = self.current_space().map_or_else(
-            || (Mark::Fallback, UNNAMED.to_owned()),
-            |space| (space.mark, space.name),
-        );
+        let current = self.current_space();
+        let (mut share, mut leaving) = (0.0, None);
+        for (id, place) in self.shown_spaces(cx) {
+            match current.as_ref().filter(|space| space.id == id) {
+                Some(_) => share = place,
+                None => leaving = Some((id, place)),
+            }
+        }
+        let leaving = leaving.and_then(|(id, place)| {
+            let space = self
+                .data
+                .projects()
+                .into_iter()
+                .find(|space| space.id == id)?;
+            let face = face(Some(space), palette);
+            Some(face.absolute().top_0().left(relative(place)).w_full())
+        });
         let soft = palette.sidebar_element_hover();
-        let name = div()
-            .min_w_0()
-            .max_w(px(NAME_MAX))
-            .truncate()
-            .text_size(px(NAME_SIZE))
-            .line_height(px(NAME_LINE))
-            .font_weight(FontWeight::SEMIBOLD)
-            .child(name);
         div()
             .id("space-button")
             .debug_selector(|| "space-button".into())
+            .relative()
             .flex()
             .min_w_0()
-            .items_center()
-            .gap(px(GAP))
             .h(px(HEIGHT))
-            .px(px(PADDING))
+            .overflow_hidden()
             .rounded(px(RADIUS))
             .cursor_pointer()
             .hover(move |style| style.bg(soft))
             .when(self.space_list.is_some(), move |button| button.bg(soft))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(cx.listener(|this, _, window, cx| this.toggle_space_list(window, cx)))
-            .child(mark_view(&mark, px(SPACE_TILE), palette))
-            .child(name)
+            .child(face(current, palette).relative().left(relative(share)))
+            .children(leaving)
             .into_any_element()
     }
+}
+
+fn face(
+    space: Option<Project>,
+    palette: &Palette,
+) -> Div {
+    let selector = space.as_ref().map_or_else(String::new, |space| {
+        format!("space-face-{}", space.id.as_str())
+    });
+    let (mark, name) = space.map_or_else(
+        || (Mark::Fallback, UNNAMED.to_owned()),
+        |space| (space.mark, space.name),
+    );
+    let name = div()
+        .min_w_0()
+        .max_w(px(NAME_MAX))
+        .truncate()
+        .text_size(px(NAME_SIZE))
+        .line_height(px(NAME_LINE))
+        .font_weight(FontWeight::SEMIBOLD)
+        .child(name);
+    div()
+        .debug_selector(move || selector)
+        .flex()
+        .min_w_0()
+        .items_center()
+        .gap(px(GAP))
+        .h(px(HEIGHT))
+        .px(px(PADDING))
+        .child(mark_view(&mark, px(SPACE_TILE), palette))
+        .child(name)
 }
 
 #[cfg(test)]

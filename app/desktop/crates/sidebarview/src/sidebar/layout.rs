@@ -26,6 +26,7 @@ impl Render for Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        self.follow_space(cx);
         let container = Self::container_width(window);
         let geometry = Geometry::new(container, self.live_width(container), self.panel);
         let column = geometry
@@ -51,7 +52,7 @@ impl Render for Sidebar {
             DockSide::Left => row.child(side_column).child(handle).child(content),
             DockSide::Right => row.child(content).child(handle).child(side_column),
         };
-        if self.peek.is_moving(Motion::of(cx)) {
+        if self.peek.is_moving(Motion::of(cx)) || self.is_sliding(cx) {
             window.request_animation_frame();
         }
         let sidebar = cx.entity();

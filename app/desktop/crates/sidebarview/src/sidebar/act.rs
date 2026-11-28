@@ -118,7 +118,7 @@ impl Sidebar {
         command: Command,
         cx: &mut Context<'_, Self>,
     ) -> bool {
-        let Err(error) = self.sink.dispatch(command) else {
+        let Err(error) = self.dispatch(command, cx) else {
             cx.notify();
             return true;
         };

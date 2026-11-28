@@ -25,8 +25,9 @@ pub use shell::{
     HostState, HostTone, IconTarget, IconTheme, IndentGuides, Intent, Lock, Mark, MergeBox,
     MergeFacts, MergeStrategy, MergeWork, MoveTarget, Nesting, NewEntry, Notice, Operation,
     OperationPhase, PaneFocus, PathText, Presence, Project, ProjectId, ProjectTree, Question,
-    Reach, Requests, Row, RowActions, RowId, RowKind, RunningAgent, ScopeSync, Source, SpaceFacts,
-    SpaceIcon, SpaceList, Stakes, Titling, Workspace, WorkspaceStatus, Worktree,
+    Reach, Requests, Row, RowActions, RowId, RowKind, RunningAgent, ScopeSync, SlideDirection,
+    Source, SpaceFacts, SpaceIcon, SpaceList, Stakes, Titling, Workspace, WorkspaceStatus,
+    Worktree,
 };
 pub use shell::{HitKind, SearchHit, SearchIndex, SearchSource, SearchSpace};
 #[cfg(feature = "fixtures")]

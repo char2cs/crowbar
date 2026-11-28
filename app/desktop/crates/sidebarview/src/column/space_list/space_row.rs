@@ -99,7 +99,7 @@ impl Sidebar {
         });
         let shell = ui::on_context_click(shell, move |at, window, cx| ask(&at, window, cx));
         shell.on_click(cx.listener(move |this, _, window, cx| {
-            this.pick_space(picked.clone(), window, cx);
+            this.pick_from_list(picked.clone(), window, cx);
         }))
     }
 

@@ -1,4 +1,5 @@
 use gpui::{Pixels, px};
+use ui::Easing;
 
 pub(crate) const SPACE_XS: Pixels = px(4.0);
 pub(crate) const SPACE_SM: Pixels = px(6.0);
@@ -31,3 +32,8 @@ pub(crate) const ROW_MARGIN_X: f32 = 6.0;
 pub(crate) const ROW_MARGIN_Y: f32 = 2.0;
 pub(crate) const INDENT_STEP: f32 = 14.0;
 pub(crate) const HANDLE_HIT: f32 = 8.0;
+
+pub(crate) const ZEN_SLIDE: Easing = Easing::Samples(&[
+    0.000, 0.054, 0.171, 0.306, 0.438, 0.555, 0.654, 0.734, 0.799, 0.849, 0.888, 0.918, 0.941,
+    0.958, 0.970, 0.980, 0.986, 0.992, 0.995, 0.998, 1.000,
+]);
