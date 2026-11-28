@@ -103,7 +103,10 @@ impl ShellView {
         let (requests, queue) = (parts.requests.clone(), parts.queue.clone());
         let mut built = build_children(&parts, &requests, window, cx);
         built.subscriptions = Self::subscribe_children(&built, window, cx);
-        let resync = cx.observe(&built.pane_area.cover, |this, _, cx| this.sync(cx));
+        let resync = cx.observe_in(&built.pane_area.cover, window, |this, _, window, cx| {
+            this.close_theme_popover_under_a_modal(window, cx);
+            this.sync(cx);
+        });
         built.subscriptions.push(resync);
         let regate = cx.observe(&built.startup, Self::follow_gate);
         built.subscriptions.push(regate);
@@ -319,8 +322,6 @@ impl Render for ShellView {
                 .debug_selector(|| "shell-sidebar".into())
                 .child(self.sidebar.clone())
         });
-        let unobstructed = !self.modal_open(cx);
-        let theme_popover = unobstructed.then(|| self.theme_popover_layer(cx));
         div()
             .size_full()
             .track_focus(&self.focus)
@@ -331,7 +332,7 @@ impl Render for ShellView {
             .child(self.backdrop.clone())
             .child(ui::hear())
             .children(sidebar)
-            .children(theme_popover.flatten())
+            .children(self.theme_popover_layer(cx))
             .children(self.floating(cx))
     }
 }

@@ -49,6 +49,9 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<ThemePopover> {
+        if self.modal_open(cx) {
+            return None;
+        }
         let space = self.data.active_project()?;
         let theme = store::space_theme(&self.settings_backend()?, &space);
         let editor = self.theme_editor(theme, window, cx);
@@ -88,6 +91,16 @@ impl ShellView {
             window.focus(popover.back.as_ref().unwrap_or(&self.focus), cx);
         }
         cx.notify();
+    }
+
+    pub(crate) fn close_theme_popover_under_a_modal(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.modal_open(cx) {
+            self.close_theme_popover(window, cx);
+        }
     }
 
     fn close_theme_popover_of_left_space(
@@ -479,6 +492,29 @@ mod tests {
         assert_eq!(rig.colors.dismissed(), 0, "kept while open");
         rig.edit_theme();
         assert_eq!(rig.colors.dismissed(), 1);
+    }
+
+    fn pair_a_host(rig: &mut Rig) {
+        rig.opened
+            .shell
+            .update_in(&mut rig.opened.window, ShellView::show_pairing);
+        rig.opened.window.run_until_parked();
+    }
+
+    fn is_open(rig: &Rig) -> bool {
+        let open = |shell: &ShellView, _: &gpui::App| shell.theme_popover.is_some();
+        rig.opened.shell.read_with(&rig.opened.window, open)
+    }
+
+    #[gpui::test]
+    fn a_modal_closes_it_with_the_colour_chooser_and_keeps_it_shut(cx: &mut TestAppContext) {
+        let mut rig = spaces(cx);
+        rig.edit_theme();
+        pair_a_host(&mut rig);
+        assert!(!is_open(&rig), "closed, not hidden");
+        assert_eq!(rig.colors.dismissed(), 1, "with its chooser");
+        rig.edit_theme();
+        assert!(!is_open(&rig), "not opened under a modal");
     }
 
     #[gpui::test]
