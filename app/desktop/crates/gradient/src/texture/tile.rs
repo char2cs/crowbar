@@ -3,6 +3,7 @@ use image::{ImageError, ImageFormat, RgbaImage};
 
 const PIXEL: usize = 4;
 const MAX_SIDE: u32 = 4096;
+const WRAP: u32 = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tile {
@@ -53,7 +54,12 @@ fn resized(
     let wanted = side.round();
     let found = (1..MAX_SIDE).find(|&side| f64::from(side) >= wanted);
     let side = found.unwrap_or(MAX_SIDE);
-    imageops::resize(source, side, side, filter)
+    let (width, height) = source.dimensions();
+    let tiled = RgbaImage::from_fn(width * WRAP, height * WRAP, |x, y| {
+        *source.get_pixel(x % width, y % height)
+    });
+    let scaled = imageops::resize(&tiled, side * WRAP, side * WRAP, filter);
+    imageops::crop_imm(&scaled, side, side, side, side).to_image()
 }
 
 #[cfg(test)]
@@ -160,6 +166,22 @@ mod tests {
             ];
             assert_eq!(pixels, expected, "{kind:?} at {scale}");
         }
+    }
+
+    #[test]
+    fn a_smooth_resample_blends_across_the_seam() {
+        let source = RgbaImage::from_fn(4, 4, |x, _| match x {
+            3 => image::Rgba([255; 4]),
+            _ => image::Rgba([0, 0, 0, 255]),
+        });
+        let mut png = std::io::Cursor::new(Vec::new());
+        source
+            .write_to(&mut png, ImageFormat::Png)
+            .expect("encoded");
+        let halved =
+            Tile::decode(png.get_ref(), 2.0, FilterType::Triangle).expect("a readable texture");
+        let left = halved.bgra().first().copied().expect("a pixel");
+        assert!(left > 0, "the white column before it wraps in: {left}");
     }
 
     #[test]
