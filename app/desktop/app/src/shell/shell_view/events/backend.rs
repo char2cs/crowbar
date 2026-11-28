@@ -61,9 +61,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let BackendStatus::CrashLoop(report) = status else {
-            self.backend.crash = None;
-            self.sync(cx);
-            return;
+            return self.drop_crash(cx);
         };
         if self.backend.crash.is_some() {
             return;
@@ -75,6 +73,15 @@ impl ShellView {
         });
         self.backend.crash = Some((panel, toasts));
         self.sync(cx);
+    }
+
+    fn drop_crash(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.backend.crash.take().is_some() {
+            self.sync(cx);
+        }
     }
 
     fn warn(
