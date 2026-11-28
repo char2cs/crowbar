@@ -50,8 +50,21 @@ mod tests {
     use crate::live::{HostSlot, HostSpec};
     use crate::test_support::{state, store_of};
 
-    #[test]
-    fn search_rows_cover_every_host_and_space() {
+    type Listed = (&'static str, &'static str, &'static [&'static str]);
+    type Seen<'a> = (&'a str, &'a str, Vec<&'a str>);
+
+    const CASES: [Listed; 4] = [
+        (
+            "This computer",
+            "Demo",
+            &["Hello", "crowbar", "Stuff", "Idea", "Thread", "New thread"],
+        ),
+        ("box", "Copy of Demo", &["crowbar"]),
+        ("box", "Second", &["Remote talk"]),
+        ("box", "Third", &[]),
+    ];
+
+    fn paired() -> State {
         let (mut state, _) = state();
         let spec = HostSpec {
             id: "box".into(),
@@ -60,21 +73,48 @@ mod tests {
         };
         let mut remote = HostSlot::new(spec, state.hosts[0].client.clone());
         remote.store = store_of(&[
+            (
+                "project",
+                "p",
+                r#"{"id":"p","name":"Copy of Demo","order":0}"#,
+            ),
             ("project", "q", r#"{"id":"q","name":"Second","order":1}"#),
-            ("project", "r", r#"{"id":"r","name":"Third","order":2}"#),
+            ("project", "s", r#"{"id":"s","name":"Third","order":2}"#),
+            (
+                "repo",
+                "r",
+                r#"{"id":"r","projectId":"p","name":"crowbar"}"#,
+            ),
+            (
+                "chat",
+                "far",
+                r#"{"id":"far","projectId":"q","repoId":"","title":"Remote talk"}"#,
+            ),
         ]);
         state.add_host(remote);
-        let listed: Vec<(String, String)> = of(&state)
+        state.add_local(PendingRow {
+            id: "new".into(),
+            label: "New thread".into(),
+            scope: "r".into(),
+            parent: String::new(),
+            failure: None,
+            operation: None,
+        });
+        state
+    }
+
+    #[test]
+    fn every_space_of_every_host_has_its_rows_and_only_its_owner_the_pending_ones() {
+        let spaces = of(&paired());
+        let listed: Vec<Seen<'_>> = spaces
             .iter()
-            .map(|space| (space.host.name.clone(), space.project.name.clone()))
+            .map(|space| {
+                let labels = space.rows.iter().map(|row| row.label.as_str());
+                let (host, project) = (&space.host.name, &space.project.name);
+                (host.as_str(), project.as_str(), labels.collect())
+            })
             .collect();
-        assert_eq!(
-            listed,
-            vec![
-                ("This computer".to_owned(), "Demo".to_owned()),
-                ("box".to_owned(), "Second".to_owned()),
-                ("box".to_owned(), "Third".to_owned()),
-            ]
-        );
+        let expected = CASES.map(|(host, project, rows)| (host, project, rows.to_vec()));
+        assert_eq!(listed, expected);
     }
 }
