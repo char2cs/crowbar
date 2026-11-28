@@ -45,7 +45,6 @@ fn connections() -> Section {
             Row::new(ALLOW, "Allow device connections", Control::switch())
                 .describe("Devices with a code can connect while this is on.")
                 .describe_while((refused(), "Off. Nothing listens until you turn this on."))
-                .default_value(Value::Bool(false))
                 .without_reset()
                 .host_stored(),
         )
@@ -71,6 +70,7 @@ fn pairing() -> Row {
         .disabled_note("Turn on device connections first.");
     Row::new("devicePairing", "Pairing", Control::Button(add))
         .describe("Shows a one-time code to enter on the device.")
+        .when(Condition::known(ALLOW))
 }
 
 #[cfg(test)]
@@ -120,6 +120,29 @@ mod tests {
             assert_eq!(row.frozen, frozen, "{key}");
             assert_eq!(row.when, None, "{key}: shown either way");
         }
+    }
+
+    #[test]
+    fn nothing_is_claimed_or_changed_until_the_host_has_been_read() {
+        let schema = crate::default_schema().unwrap();
+        let snapshot = crate::Snapshot::default();
+        let mut state = crate::State::new(schema, snapshot, None, chord::Primary::Control);
+        let (section, add) = (connections(), pairing());
+        let switch = &section.rows()[0];
+        assert!(!state.row_enabled(switch));
+        assert_eq!(state.toggle(switch), None);
+        assert_eq!(
+            state.description(switch),
+            Some("Devices with a code can connect while this is on.")
+        );
+        assert!(!state.row_visible(&add));
+        state.remote_changed(&crate::Key::new(ALLOW), Value::Bool(false));
+        assert!(state.row_enabled(switch));
+        assert_eq!(
+            state.description(switch),
+            Some("Off. Nothing listens until you turn this on.")
+        );
+        assert!(state.row_visible(&add));
     }
 
     #[test]

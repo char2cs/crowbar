@@ -24,6 +24,7 @@ const CAPTION_LEADING: f32 = 1.5;
 const HELP_LEADING: f32 = 1.45;
 const HELP_TOP: f32 = 2.0;
 const WASH: f32 = 0.5;
+const DISABLED_OPACITY: f32 = 0.64;
 const TAG_GAP: Pixels = px(8.0);
 const TAG_INSET: Pixels = px(7.0);
 const TAG_PAD: Pixels = px(1.0);
@@ -69,11 +70,13 @@ fn control_column(
     (window, cx): (&mut Window, &mut App),
 ) -> impl IntoElement {
     let key = row.key().as_str().to_owned();
+    let off = !frame.state.row_enabled(row);
     div()
         .id(element_id("control", row.key().as_str()))
         .track_focus(&control_focus(row, window, cx))
         .debug_selector(move || format!("row-control-{key}"))
         .flex_none()
+        .when(off, |control| control.opacity(DISABLED_OPACITY).occlude())
         .on_click(|_, _, cx| cx.stop_propagation())
         .child(control_view(frame, row, (window, cx)))
 }

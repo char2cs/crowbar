@@ -101,7 +101,9 @@ mod tests {
             chord::Primary::Control,
         );
         let level = permission();
-        drop(state.choose(&level, 2));
+        assert_eq!(state.choose(&level, 2), None, "not read from the host yet");
+        state.remote_changed(level.key(), Value::Text("guarded".into()));
+        assert!(state.choose(&level, 2).is_some());
         state.acknowledged(level.key());
         assert!(!state.resettable(&level));
     }

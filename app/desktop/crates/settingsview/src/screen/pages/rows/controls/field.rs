@@ -1,11 +1,10 @@
 use gpui::prelude::FluentBuilder as _;
-use gpui::{InteractiveElement, IntoElement, ParentElement, Styled, div, px};
+use gpui::{IntoElement, ParentElement, Styled, div, px};
 use settings::{Control, Row};
 
 use crate::frame::Frame;
 
 const INLINE_TEXTAREA_DESCENT: f32 = 5.0;
-const DISABLED_OPACITY: f32 = 0.64;
 
 pub(crate) fn field_control(
     frame: &Frame<'_>,
@@ -16,10 +15,8 @@ pub(crate) fn field_control(
         _ => 0.0,
     };
     let list = matches!(row.control(), Control::TextList { .. });
-    let frozen = !frame.state.row_enabled(row);
     div()
         .w(px(width))
-        .when(frozen, |field| field.opacity(DISABLED_OPACITY).occlude())
         .when(list, |field| field.pb(px(INLINE_TEXTAREA_DESCENT)))
         .max_w_full()
         .children(

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use daemonapi::Call;
-use settings::{Change, Key, Value};
+use settings::{Change, DEVICE_RECORDS, Key, Value};
 
 use crate::live::Outcome;
 use crate::store::settings_core::agents::{PERMISSION, PERMISSION_PATH};
@@ -9,6 +9,8 @@ use crate::store::settings_core::engine_target::EngineTarget;
 use crate::store::settings_core::loadable::Loadable;
 use crate::store::settings_core::{AGENTS, DESCRIPTORS, SettingsCore, locked};
 use crate::{live::fleet::catalog as providers, store::settings_core::agents::descriptors};
+
+const LISTS: usize = 3;
 
 impl SettingsCore {
     pub(crate) async fn when_the_daemon_answers(
@@ -22,12 +24,21 @@ impl SettingsCore {
         let failed = self.keep(target, || {
             *locked(&self.agents) = Loadable::Failed;
             *locked(&self.descriptors) = Loadable::Failed;
+            *locked(&self.devices) = Loadable::Failed;
         });
         if failed.is_some() {
-            self.push(Change::Records(AGENTS.to_owned()));
-            self.push(Change::Records(DESCRIPTORS.to_owned()));
+            self.push_records([AGENTS, DESCRIPTORS, DEVICE_RECORDS]);
         }
         self.hub.until(|state| target.has_gone_live(state)).await;
+    }
+
+    fn push_records(
+        &self,
+        sources: [&str; LISTS],
+    ) {
+        for source in sources {
+            self.push(Change::Records(source.to_owned()));
+        }
     }
 
     pub(crate) async fn read_descriptors(
@@ -147,6 +158,7 @@ mod tests {
         let down = SettingsRig::open_on(LinkState::Down, &[AGENTS]);
         down.agents_ready().await;
         assert_eq!(down.core.records("agents"), Records::Failed);
+        assert_eq!(down.core.records("devices"), Records::Failed);
         down.core
             .hub
             .edit(|state| state.link("local", LinkState::Live));

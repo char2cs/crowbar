@@ -45,9 +45,9 @@ impl State {
         &self,
         row: &Row,
     ) -> bool {
-        row.frozen
-            .as_ref()
-            .is_none_or(|rule| !rule.holds(&self.scope()))
+        let unread = row.is_host_stored() && self.document.values().get(&row.key).is_none();
+        let frozen = row.frozen.as_ref();
+        !unread && frozen.is_none_or(|rule| !rule.holds(&self.scope()))
     }
 
     pub fn choices(
