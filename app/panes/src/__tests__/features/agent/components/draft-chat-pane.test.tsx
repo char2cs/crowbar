@@ -4,6 +4,7 @@ import { PlateController, useEditorRef, type PlateEditor } from 'platejs/react'
 import * as promote from '@/components/layout/draft-promote'
 import * as drafts from '@/components/layout/draft-thread'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import { useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
 import { chatValueToMarkdown } from '@/features/agent/composer/plate/chat-composer-serialization'
 import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
 
@@ -69,10 +70,14 @@ function pane({ isActive = true, surface = 'pane', onDismiss }: Drawn = {}) {
 
 const box = () => screen.getByRole('textbox', { name: 'New thread' })
 const start = () => screen.getByRole('button', { name: 'Start thread' })
+const choose = (...files: File[]) =>
+  fireEvent.change(screen.getByLabelText('Attach files'), { target: { files } })
+const notes = () => new File(['x'], 'a.txt')
 
 beforeEach(() => {
   platform.mobile = false
   localStorage.clear()
+  useDraftFilesStore.setState({}, true)
   vi.restoreAllMocks()
 })
 
@@ -162,6 +167,47 @@ describe('DraftChatPane', () => {
     await act(async () => refuse())
 
     expect(boxText()).toBe('# fix the bug\n\n# and add a test')
+  })
+
+  it('lists chosen files, removes one, and refuses one over 25 MB', () => {
+    render(pane())
+    const huge = new File(['x'], 'huge.bin')
+    Object.defineProperty(huge, 'size', { value: 25 * 1024 * 1024 + 1 })
+
+    choose(notes(), huge, new File(['x'], 'b.txt'))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('huge.bin is too large, the limit is 25 MB')
+    expect(screen.queryByRole('button', { name: 'Remove huge.bin' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove a.txt' }))
+    expect(screen.queryByText('a.txt')).not.toBeInTheDocument()
+    expect(screen.getByText('b.txt')).toBeInTheDocument()
+  })
+
+  it('opens the file picker from the Attach button', () => {
+    render(pane())
+    const opened = vi.spyOn(screen.getByLabelText('Attach files') as HTMLInputElement, 'click')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Attach' }))
+
+    expect(opened).toHaveBeenCalledOnce()
+  })
+
+  it('keeps chosen files across a remount and sends them with the prompt', async () => {
+    const spy = vi.spyOn(promote, 'promoteDraftThread').mockReturnValue(new Promise(() => {}))
+    const first = render(pane())
+    const file = notes()
+    choose(file)
+    first.unmount()
+    render(pane())
+    await type('fix the bug')
+
+    fireEvent.click(start())
+
+    expect(spy.mock.calls[0]![1].files).toEqual([file])
+    expect(screen.getByText('a.txt')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove a.txt' }))
+    expect(screen.getByText('a.txt')).toBeInTheDocument()
   })
 
   it('opens the new chat on its terminal from the strip, keeping the box as the chat’s draft', async () => {

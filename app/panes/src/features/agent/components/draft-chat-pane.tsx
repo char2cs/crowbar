@@ -2,6 +2,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ChangeEvent,
   type CSSProperties,
   type Dispatch,
   type KeyboardEvent,
@@ -11,10 +12,14 @@ import {
 import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
 import { promoteDraftThread } from '@/components/layout/draft-promote'
 import { draftOfPane } from '@/components/layout/draft-thread'
+import { Button } from '@/components/ui/button'
 import { GhostPrompts } from '@/features/agent/chat/ghost-prompts'
 import { isSendKey } from '@/features/agent/chat/lib/send-key'
 import { newThreadPhrase } from '@/features/agent/chat/new-thread-phrase'
 import { ComposerActionButton } from '@/features/agent/composer/composer-action-button'
+import { DraftAttachments } from '@/features/agent/composer/draft-attachments'
+import { LIMIT_MB } from '@/features/agent/composer/lib/attach-staged'
+import { holdDraftFiles, useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
 import {
   ChatMarkdownEditor,
   type ChatMarkdownEditorHandle,
@@ -25,6 +30,7 @@ import { IS_MOBILE } from '@/utils/platform'
 import { SelectionCluster } from '@/features/agent/controls/selection-cluster'
 import { usePaneProviders } from '@/features/agent/hooks/use-pane-providers'
 import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
+import { PlusIcon } from '@/features/agent/shared/agent-icons'
 import { refusal } from '@/features/agent/stores/lib/outbox'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/chrome-metrics'
 
@@ -51,12 +57,41 @@ type DraftPick = {
 }
 
 const NO_PICK: DraftPick = { provider: '', model: '', effort: '', permissionLevel: '' }
+const NO_FILES: File[] = []
+const LIMIT_BYTES = LIMIT_MB * 1024 * 1024
 
 type EditorRef = RefObject<ChatMarkdownEditorHandle | null>
 
-function useDraftPromotion(paneId: string, editorRef: EditorRef, pick: DraftPick) {
+function useDraftAttachments(
+  { chatId, sending }: { chatId: string; sending: boolean },
+  setError: (error: string) => void,
+) {
+  const files = useDraftFilesStore((s) => s[chatId]) ?? NO_FILES
+
+  const attach = (chosen: File[]) => {
+    const oversize = chosen.find((file) => file.size > LIMIT_BYTES)
+    setError(oversize ? `${oversize.name} is too large, the limit is ${LIMIT_MB} MB` : '')
+    holdDraftFiles(chatId, [...files, ...chosen.filter((file) => file.size <= LIMIT_BYTES)])
+  }
+
+  const detach = (index: number) => {
+    if (sending) return
+    const kept = files.filter((_, at) => at !== index)
+    holdDraftFiles(chatId, kept)
+  }
+
+  return { files, attach, detach }
+}
+
+function useDraftPromotion(
+  { paneId, chatId }: Pick<DraftChatPaneProps, 'paneId' | 'chatId'>,
+  editorRef: EditorRef,
+  pick: DraftPick,
+) {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const attachments = useDraftAttachments({ chatId, sending }, setError)
+  const { files } = attachments
   const typedSince = () => editorRef.current?.getMarkdown() ?? ''
 
   const restore = (prompt: string, draftId: string | undefined) => {
@@ -75,18 +110,18 @@ function useDraftPromotion(paneId: string, editorRef: EditorRef, pick: DraftPick
     setSending(true)
     const draftId = draftOfPane(paneId)?.draftId
     editorRef.current?.clear()
-    const promoted = promoteDraftThread(paneId, { ...pick, text: prompt }, typedSince)
+    const promoted = promoteDraftThread(paneId, { ...pick, files, text: prompt }, typedSince)
     void promoted.finally(() => restore(prompt, draftId))
   }
 
   const openTerminal = () => {
     if (sending) return
     setSending(true)
-    const prompt = { ...pick, presentation: 'terminal' as const, text: '' }
+    const prompt = { ...pick, files, presentation: 'terminal' as const, text: '' }
     void promoteDraftThread(paneId, prompt, typedSince).finally(() => setSending(false))
   }
 
-  return { sending, error, send, openTerminal }
+  return { sending, error, send, openTerminal, ...attachments }
 }
 
 function useActivation({ isActive }: Pick<DraftChatPaneProps, 'isActive'>, editorRef: EditorRef) {
@@ -108,7 +143,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
   const [hasText, setHasText] = useState(false)
   const [entrance] = useState(props.surface === 'welcome')
   const [pick, setPick] = useState(NO_PICK)
-  const draft = useDraftPromotion(props.paneId, editorRef, pick)
+  const draft = useDraftPromotion(props, editorRef, pick)
   const phrase = useActivation(props, editorRef)
 
   return (
@@ -127,7 +162,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           phrase={phrase}
           hasText={hasText}
           onHasText={setHasText}
-          onSend={draft.send}
+          draft={draft}
         />
         <DraftBar
           wsId={props.wsId}
@@ -149,19 +184,19 @@ function DraftDocument({
   phrase,
   hasText,
   onHasText,
-  onSend,
+  draft,
 }: {
   editorRef: EditorRef
   chatId: string
   phrase: string
   hasText: boolean
   onHasText: Dispatch<SetStateAction<boolean>>
-  onSend: (markdown: string) => void
+  draft: ReturnType<typeof useDraftPromotion>
 }) {
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>, readMarkdown: () => string) => {
     if (!isSendKey(event)) return
     event.preventDefault()
-    onSend(readMarkdown())
+    draft.send(readMarkdown())
   }
   return (
     <div className="thread-doc">
@@ -177,6 +212,7 @@ function DraftDocument({
         className="blk"
       />
       {!hasText && <GhostPrompts />}
+      <DraftAttachments files={draft.files} onRemove={draft.detach} />
     </div>
   )
 }
@@ -209,6 +245,7 @@ function DraftBar({
           onOpenTerminal={draft.openTerminal}
         />
         <span className="grow" />
+        <AttachButton disabled={draft.sending} onChoose={draft.attach} />
         <ComposerActionButton
           idleLabel="Start thread"
           hasText={hasText}
@@ -218,6 +255,43 @@ function DraftBar({
           onSend={onSend}
         />
       </div>
+    </>
+  )
+}
+
+function AttachButton({
+  disabled,
+  onChoose,
+}: {
+  disabled: boolean
+  onChoose: (files: File[]) => void
+}) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const chosen = (event: ChangeEvent<HTMLInputElement>) => {
+    onChoose(Array.from(event.target.files ?? []))
+    event.target.value = ''
+  }
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        className="plusbtn rounded-full"
+        aria-label="Attach"
+        title="Attach"
+        disabled={disabled}
+        onClick={() => inputRef.current?.click()}
+      >
+        <PlusIcon />
+      </Button>
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        hidden
+        aria-label="Attach files"
+        onChange={chosen}
+      />
     </>
   )
 }

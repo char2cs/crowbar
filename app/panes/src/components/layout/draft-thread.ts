@@ -1,7 +1,10 @@
 import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
 import { setChatPermissionLevel } from '@/features/agent/api/agent-chat-commands'
 import { report, UNREACHED } from '@/lib/errors/report'
+import { UserFacingError } from '@/lib/errors/user-facing-error'
+import { holdDraftFiles } from '@/features/agent/composer/lib/draft-files'
 import { saveDraft } from '@/features/agent/composer/lib/draft-persistence'
+import { uploadDraftFiles } from '@/features/agent/composer/lib/upload-draft-files'
 import { sendPrompt } from '@/features/agent/stores/chat-outbox'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat-presentation'
@@ -21,7 +24,10 @@ export interface DraftPrompt {
   effort: string
   permissionLevel?: PermissionLevel | ''
   presentation?: LandingChatPresentation
+  files?: File[]
 }
+
+type FirstMessage = Omit<DraftPrompt, 'permissionLevel' | 'files'>
 
 export function draftOfPane(paneId: string): DraftSpec | null {
   const { panes, views } = windowPaneStore.getState()
@@ -45,28 +51,51 @@ export function draftLanding(prompt: DraftPrompt): {
   return { presentation: prompt.presentation ?? 'chat', providerId: prompt.provider }
 }
 
-export function finishDraftThread(
+export async function finishDraftThread(
   draft: DraftSpec,
   chatId: string,
   prompt: DraftPrompt,
   typedSince: () => string,
-): void {
-  const { permissionLevel, presentation, ...message } = prompt
-  const send = () => {
-    if (presentation !== 'terminal')
-      sendPrompt(draft.workspaceId, chatId, { ...message, steer: false })
-  }
-  if (permissionLevel) {
-    void setChatPermissionLevel(draft.workspaceId, chatId, permissionLevel)
-      .catch((err: unknown) =>
-        report(err, { action: 'Could not set permission level', fallback: UNREACHED }),
-      )
-      .finally(send)
-  } else {
-    send()
-  }
+): Promise<void> {
+  const { permissionLevel, files = [], ...message } = prompt
+  const links = await uploadOrReport(draft.workspaceId, chatId, files)
+  if (permissionLevel) await writeLevel(draft.workspaceId, chatId, permissionLevel)
+  const unsent = sendOrKeep(draft.workspaceId, chatId, message, links)
   const { panes, paneActions } = windowPaneStore.getState()
-  if (panes[draft.paneId]?.chatId !== draft.draftId) return
-  saveDraft(chatId, typedSince())
-  paneActions.retargetPane(draft.paneId, chatId, null)
+  const held = panes[draft.paneId]?.chatId === draft.draftId
+  const typed = held ? typedSince() : ''
+  const parts = prompt.presentation === 'terminal' ? [typed, ...unsent] : [...unsent, typed]
+  const kept = parts.filter(Boolean).join('\n\n')
+  if (kept) saveDraft(chatId, kept)
+  holdDraftFiles(draft.draftId, [])
+  if (held) paneActions.retargetPane(draft.paneId, chatId, null)
+}
+
+function uploadOrReport(wsId: string, chatId: string, files: File[]): Promise<string[] | null> {
+  return uploadDraftFiles(wsId, chatId, files).catch((err: unknown) => {
+    report(err, { action: 'Could not attach that file', fallback: UNREACHED })
+    return null
+  })
+}
+
+function writeLevel(wsId: string, chatId: string, level: PermissionLevel): Promise<unknown> {
+  return setChatPermissionLevel(wsId, chatId, level).catch((err: unknown) =>
+    report(err, { action: 'Could not set permission level', fallback: UNREACHED }),
+  )
+}
+
+function sendOrKeep(
+  wsId: string,
+  chatId: string,
+  { presentation, ...message }: FirstMessage,
+  links: string[] | null,
+): string[] {
+  if (links === null) return [message.text]
+  if (presentation === 'terminal') return links
+  const text = [message.text, ...links].join('\n\n')
+  const sent = sendPrompt(wsId, chatId, { ...message, text, steer: false })
+  if (sent.ok) return []
+  const refused = new UserFacingError(sent.error ?? 'This prompt could not be sent.')
+  report(refused, { action: 'Could not send that prompt' })
+  return [text]
 }
