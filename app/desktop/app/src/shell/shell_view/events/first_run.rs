@@ -1,8 +1,11 @@
+mod first_space;
 pub(crate) mod landing;
 mod local_host;
 
+use std::rc::Rc;
+
 use gpui::{AppContext as _, Context, Entity, Window};
-use sidebar::{Host, HostChoice as _, HostId, HostKind, SpaceList as _};
+use sidebar::{Requests as _, SpaceList as _};
 
 use crate::shell::inbox::data_signal;
 use crate::shell::inbox::request_queue::send;
@@ -64,7 +67,9 @@ impl ShellView {
             .system_check(signal)
             .inspect_err(|error| tracing::warn!(%error, "the system check could not start"))
             .ok()?;
-        Some(cx.new(|_| oobe::View::first_run(check)))
+        let view = self.data.view();
+        let adding = Rc::new(move |folder: &str| view.adding(folder));
+        Some(cx.new(|_| oobe::View::first_run(check, adding)))
     }
 
     fn leave_first_run(
@@ -85,16 +90,11 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         match event {
-            oobe::Event::ChooseFolder => {
-                self.show_folder_import(folderimport::Kind::Space, window, cx);
-            },
+            oobe::Event::ChooseFolder => Self::choose_first_folder(window, cx),
+            oobe::Event::CreateSpace => self.create_first_space(cx),
             oobe::Event::MoveWindow => window.start_window_move(),
             _ => {},
         }
-    }
-
-    pub(crate) fn local_host_id(&self) -> Option<HostId> {
-        local_host(self.data.view().hosts())
     }
 }
 
@@ -105,31 +105,9 @@ fn content_of(landing: Landing) -> startup::Content {
     startup::Content::Ready
 }
 
-fn local_host(hosts: Vec<Host>) -> Option<HostId> {
-    hosts
-        .into_iter()
-        .find(|host| host.kind == HostKind::Local)
-        .map(|host| host.id)
-}
-
 #[cfg(test)]
 mod tests {
-    use sidebar::HostState;
-
     use super::*;
-
-    fn host(
-        id: &str,
-        kind: HostKind,
-    ) -> Host {
-        Host {
-            id: HostId::from(id),
-            name: id.to_owned(),
-            kind,
-            state: HostState::Unknown,
-            endpoint: None,
-        }
-    }
 
     #[test]
     fn only_a_loading_landing_keeps_the_logo_up() {
@@ -141,13 +119,5 @@ mod tests {
         for (landing, content) in CASES {
             assert_eq!(content_of(landing), content, "{landing:?}");
         }
-    }
-
-    #[test]
-    fn the_first_space_goes_to_this_computers_own_daemon() {
-        let hosts = vec![host("box", HostKind::Remote), host("here", HostKind::Local)];
-        assert_eq!(local_host(hosts), Some(HostId::from("here")));
-        assert_eq!(local_host(vec![host("box", HostKind::Remote)]), None);
-        assert_eq!(local_host(Vec::new()), None);
     }
 }

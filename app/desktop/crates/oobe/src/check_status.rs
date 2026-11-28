@@ -1,5 +1,8 @@
 use store::{Tool, ToolReport};
-use ui::IconName;
+
+const READY_FILL: u32 = 0x004d_8a12;
+const OPTIONAL_FILL: u32 = 0x00c9_8a06;
+const MISSING_FILL: u32 = 0x00c4_302b;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CheckStatus {
@@ -25,12 +28,12 @@ impl CheckStatus {
         }
     }
 
-    pub(crate) fn icon(self) -> IconName {
+    pub(crate) fn badge(self) -> Option<(u32, &'static str)> {
         match self {
-            Self::Checking => IconName::CircleNotch,
-            Self::Ready => IconName::CheckCircle,
-            Self::Optional => IconName::Warning,
-            Self::Missing => IconName::XCircle,
+            Self::Checking => None,
+            Self::Ready => Some((READY_FILL, "\u{2713}")),
+            Self::Optional => Some((OPTIONAL_FILL, "!")),
+            Self::Missing => Some((MISSING_FILL, "!")),
         }
     }
 }
@@ -132,6 +135,19 @@ mod tests {
         ];
         for (tool, report, expected) in cases {
             assert_eq!(CheckStatus::of(tool, report.as_ref()), expected, "{tool:?}");
+        }
+    }
+
+    #[test]
+    fn a_settled_status_wears_a_coloured_mark_and_a_checking_one_none() {
+        let cases = [
+            (CheckStatus::Checking, None),
+            (CheckStatus::Ready, Some((0x004d_8a12, "\u{2713}"))),
+            (CheckStatus::Optional, Some((0x00c9_8a06, "!"))),
+            (CheckStatus::Missing, Some((0x00c4_302b, "!"))),
+        ];
+        for (status, badge) in cases {
+            assert_eq!(status.badge(), badge, "{status:?}");
         }
     }
 

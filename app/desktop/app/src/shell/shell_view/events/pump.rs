@@ -182,7 +182,7 @@ impl ShellView {
             Ok(SidebarAction::PreviewFile(path)) => self.preview_workspace_file(&path, cx),
             Ok(SidebarAction::OpenReview(path)) => self.open_review_at(&path, cx),
             Ok(SidebarAction::ImportRepo) => {
-                self.show_folder_import(folderimport::Kind::Repo, window, cx);
+                self.show_folder_import(window, cx);
             },
             Ok(SidebarAction::ChooseSpaceFolder(host)) => self.choose_space_folder(&host, cx),
             Ok(SidebarAction::ImportBranches(row)) => self.show_branch_import(&row, window, cx),

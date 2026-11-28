@@ -1,4 +1,7 @@
+use daemonapi::Frame;
+
 use crate::live::ChatRecord;
+use crate::live::PROJECTS_SCOPE;
 use crate::live::ProjectRecord;
 use crate::live::State;
 use crate::live::WorkspaceRecord;
@@ -12,6 +15,11 @@ impl Store {
         ids: &[&str],
     ) {
         self.hub.edit(|state| list(state, ids));
+    }
+
+    /// Takes this computer's project list as arrived, with nothing more in it.
+    pub fn sync_projects(&self) {
+        self.hub.edit(sync);
     }
 
     /// Lists `chat` in the home workspace of `project`, under `title`.
@@ -29,6 +37,16 @@ impl Store {
         };
         self.hub.edit(|state| put_chat(state, record.clone()));
     }
+}
+
+fn sync(state: &mut State) {
+    let Some(host) = state.hosts.first_mut() else {
+        return;
+    };
+    host.store.apply(Frame::Synced {
+        scope: PROJECTS_SCOPE.into(),
+        unread: Vec::new(),
+    });
 }
 
 fn put_chat(
@@ -78,7 +96,7 @@ fn named(
 
 #[cfg(test)]
 mod tests {
-    use crate::store::ProjectsLoad;
+    use crate::store::{ProjectsLoad, Store};
     use crate::test_support::local_store;
 
     #[tokio::test]
@@ -88,12 +106,23 @@ mod tests {
         assert_eq!(data.active_project(), Some("b".to_owned()));
     }
 
-    #[tokio::test]
-    async fn listing_projects_clears_the_lost_snapshots() {
+    type Arrival = fn(&Store);
+
+    fn load_after_a_failure(arrive: Arrival) -> ProjectsLoad {
         let data = local_store(1);
         data.lose_projects_snapshot();
         data.lose_projects_snapshot();
-        data.list_projects(&["a"]);
-        assert_eq!(data.projects_load(), ProjectsLoad::Loading);
+        arrive(&data);
+        data.projects_load()
+    }
+
+    #[tokio::test]
+    async fn listing_or_syncing_the_projects_ends_a_failed_load() {
+        let listed = load_after_a_failure(|data| data.list_projects(&["a"]));
+        let synced = load_after_a_failure(Store::sync_projects);
+        assert_eq!(
+            [listed, synced],
+            [ProjectsLoad::Loading, ProjectsLoad::Loaded]
+        );
     }
 }

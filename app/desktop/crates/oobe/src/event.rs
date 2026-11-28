@@ -2,5 +2,6 @@
 #[non_exhaustive]
 pub enum Event {
     ChooseFolder,
+    CreateSpace,
     MoveWindow,
 }
