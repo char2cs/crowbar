@@ -7,7 +7,7 @@ use gpui::{
     Div, ElementId, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString,
     Stateful, StatefulInteractiveElement, StyleRefinement, Styled, div, px,
 };
-use sidebar::{Expansion, Intent, Nesting, RowId};
+use sidebar::{Intent, Nesting, RowId};
 use ui::{Icon, IconName, IconWeight, radius};
 
 use crate::panels::chats::parts::row_cluster::cluster_spec::ClusterSpec;
@@ -112,12 +112,12 @@ fn repo_menu(
     }
 }
 
+fn caret_turn(unfolded: f32) -> f32 {
+    std::f32::consts::FRAC_PI_2 * unfolded
+}
+
 fn fold_button(spec: &ClusterSpec<'_>) -> impl IntoElement {
     let id = ElementId::from(SharedString::from(format!("fold-{}", spec.group)));
-    let turn = match spec.expansion {
-        Expansion::Expanded => std::f32::consts::FRAC_PI_2,
-        Expansion::Collapsed => 0.0,
-    };
     let action = RowAction::Intent(Intent::ToggleFold(spec.row.id.clone()));
     button_frame(id, spec)
         .child(
@@ -125,7 +125,7 @@ fn fold_button(spec: &ClusterSpec<'_>) -> impl IntoElement {
                 .weight(IconWeight::Bold)
                 .size(px(VERB_ICON))
                 .color(spec.palette.foreground().opacity(CARET_ALPHA))
-                .rotate(turn),
+                .rotate(caret_turn(spec.unfolded)),
         )
         .on_click(report(&spec.handler, action))
 }
@@ -138,7 +138,7 @@ mod tests {
     use ui::{Surface, Theme};
 
     use super::*;
-    use sidebar::{Expansion, Row};
+    use sidebar::Row;
 
     use crate::panels::chats::parts::row_hover::{hovered_by, row_hover};
     use crate::panels::chats::parts::row_shell::row_shell;
@@ -154,9 +154,17 @@ mod tests {
         ClusterSpec {
             row,
             group: SharedString::from("row"),
-            expansion: Expansion::Expanded,
+            unfolded: 1.0,
             palette,
             handler: Rc::clone(handler),
+        }
+    }
+
+    #[test]
+    fn the_caret_turns_with_the_unfolded_share() {
+        for (unfolded, degrees) in [(0.0, 0.0_f32), (0.5, 45.0), (1.0, 90.0)] {
+            let turn = caret_turn(unfolded).to_degrees();
+            assert!((turn - degrees).abs() < 1e-3, "{unfolded}: {turn}");
         }
     }
 

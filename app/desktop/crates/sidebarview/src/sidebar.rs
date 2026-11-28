@@ -34,6 +34,7 @@ use crate::panels::DragState;
 use crate::panels::Field;
 use crate::panels::FileDragState;
 use crate::panels::FileSearch;
+use crate::panels::Folds;
 use crate::panels::MergeDraft;
 use crate::panels::RowBounds;
 use crate::panels::Scrolls;
@@ -52,6 +53,7 @@ pub struct Sidebar {
     pub(crate) resizing: Option<Resizing>,
     pub(crate) mode: Mode,
     pub(crate) tree: sidebar::Tree,
+    pub(crate) folds: Folds,
     pub(crate) inline: Option<Field>,
     pub(crate) carousel: Glide,
     pub(crate) peek: Peek,
@@ -94,6 +96,7 @@ impl Sidebar {
             panel: preferences.panel(),
             mode: preferences.mode,
             tree: preferences.tree(),
+            folds: Folds::default(),
             preferences,
             resizing: None,
             inline: None,

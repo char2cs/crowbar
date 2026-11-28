@@ -1,10 +1,15 @@
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{AnyElement, IntoElement, WeakEntity};
+use gpui::{AnyElement, Context, IntoElement, WeakEntity};
 use sidebar::{
-    Command, Editing, Expansion, Hold, ProjectTree, Row, RowKind, SpaceIcon, VisibleRow, Worktree,
+    Command, Editing, Expansion, Hold, Nesting, ProjectTree, Row, RowId, RowKind, SpaceIcon,
+    VisibleRow, Worktree,
 };
+use ui::Motion;
+
+use crate::panels::chats::folds::{FoldLine, nest, resting_share};
 
 use crate::panels::chats::kinds::OperationRow;
 use crate::panels::chats::kinds::RemovingRow;
@@ -15,6 +20,8 @@ use crate::panels::chats::reorder::RowDrag;
 use crate::sidebar::RowHandler;
 use crate::sidebar::Sidebar;
 use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X};
+
+type Frame<'a> = (&'a HashMap<RowId, f32>, (Instant, Motion));
 
 fn removing_element(
     (row, hold): (Row, Hold),
@@ -32,33 +39,70 @@ fn removing_element(
 
 impl Sidebar {
     pub(crate) fn tree_rows(
-        &self,
+        &mut self,
         tree: &ProjectTree,
-        (handler, width, me): (&RowHandler, f32, &WeakEntity<Self>),
+        width: f32,
+        cx: &mut Context<'_, Self>,
     ) -> Vec<AnyElement> {
-        let now = self.clock.now();
+        let handler = Self::row_handler(cx);
+        let me = cx.weak_entity();
+        let (now, motion) = (self.clock.now(), Motion::of(cx));
+        let shares = self.fold_shares(&tree.rows, (now, motion));
+        let held = self.folds.closing(now, motion);
         let rows: Vec<(Row, VisibleRow)> = self
             .tree
-            .visible(&tree.rows)
+            .visible_holding(&tree.rows, &held)
             .into_iter()
             .filter_map(|visible| Some((tree.rows.get(visible.index)?.clone(), visible)))
             .collect();
-        let draft = self.draft_slot(&rows, handler);
-        let mut elements: Vec<AnyElement> = rows
+        let draft = self.draft_slot(&rows, &handler);
+        let (frame, layout) = ((&shares, (now, motion)), (&handler, width, &me));
+        let mut lines: Vec<FoldLine> = rows
             .into_iter()
-            .map(|entry| self.row_element(entry, now, (handler, width, me)))
+            .map(|entry| self.fold_line(entry, frame, layout))
             .collect();
         if let Some((slot, draft)) = draft {
-            elements.insert(slot, draft);
+            lines.insert(slot, draft);
         }
-        elements
+        nest(lines)
+    }
+
+    fn fold_line(
+        &self,
+        entry: (Row, VisibleRow),
+        frame: Frame<'_>,
+        layout: (&RowHandler, f32, &WeakEntity<Self>),
+    ) -> FoldLine {
+        let ((row, visible), (shares, at)) = (entry, frame);
+        let share = shares.get(&row.id).copied();
+        let unfolded = share.unwrap_or_else(|| resting_share(visible.expansion));
+        let fold = self.folds.moves(&row.id, at).then_some(unfolded);
+        FoldLine {
+            depth: row.depth,
+            fold,
+            element: self.row_element((row, visible, unfolded), at.0, layout),
+        }
+    }
+
+    fn fold_shares(
+        &mut self,
+        rows: &[Row],
+        at: (Instant, Motion),
+    ) -> HashMap<RowId, f32> {
+        rows.iter()
+            .filter(|row| row.nesting == Nesting::Parent)
+            .map(|row| {
+                let expansion = self.tree.expansion_of(row);
+                (row.id.clone(), self.folds.share(&row.id, expansion, at))
+            })
+            .collect()
     }
 
     fn draft_slot(
         &self,
         rows: &[(Row, VisibleRow)],
         handler: &RowHandler,
-    ) -> Option<(usize, AnyElement)> {
+    ) -> Option<(usize, FoldLine)> {
         let Editing::Drafting(owner) = self.tree.editing() else {
             return None;
         };
@@ -69,16 +113,21 @@ impl Sidebar {
             .iter()
             .position(|(row, _)| row.depth <= parent.depth)
             .map_or(rows.len(), |after| at + 1 + after);
-        Some((end, self.draft_below(parent, handler)?))
+        let line = FoldLine {
+            depth: parent.depth + 1,
+            fold: None,
+            element: self.draft_below(parent, handler)?,
+        };
+        Some((end, line))
     }
 
     fn row_element(
         &self,
-        entry: (Row, VisibleRow),
+        entry: (Row, VisibleRow, f32),
         now: Instant,
         layout: (&RowHandler, f32, &WeakEntity<Self>),
     ) -> AnyElement {
-        let ((mut row, visible), (handler, width, me)) = (entry, layout);
+        let ((mut row, visible, unfolded), (handler, width, me)) = (entry, layout);
         row.presence = self.open_chats.presence_of(&row.id);
         let handler = Rc::clone(handler);
         if let Some(hold) = visible.removal {
@@ -99,6 +148,7 @@ impl Sidebar {
         TreeRow {
             row,
             expansion,
+            unfolded,
             input,
             handler,
             drag,
@@ -163,6 +213,7 @@ impl Sidebar {
             TreeRow {
                 row: draft,
                 expansion,
+                unfolded: resting_share(expansion),
                 input: Some(input),
                 handler,
                 drag: RowDrag::default(),
@@ -177,6 +228,9 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+    use std::time::Duration;
+
     use super::*;
     use crate::test_support::prelude::*;
 
@@ -187,13 +241,67 @@ mod tests {
         sidebar.update_in(cx, |this, _, cx| {
             let project = this.data.active_project().expect("an active space");
             let tree = this.data.tree(&project);
-            let handler = Sidebar::row_handler(cx);
-            let me = cx.weak_entity();
-            (
-                this.tree_rows(&tree, (&handler, 294.0, &me)).len(),
-                tree.rows.len(),
-            )
+            (this.tree_rows(&tree, 294.0, cx).len(), tree.rows.len())
         })
+    }
+
+    fn clip_height(
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+    ) -> Option<f32> {
+        sidebar.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        let clip = cx.debug_bounds("fold-clip");
+        clip.map(|bounds| f32::from(bounds.size.height))
+    }
+
+    fn rows_below(
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+        id: &str,
+    ) -> u16 {
+        sidebar.read_with(cx, |this, _| {
+            let project = this.data.active_project().expect("an active space");
+            let rows = this.data.tree(&project).rows;
+            let at = rows.iter().position(|row| row.id == RowId::from(id));
+            let at = at.expect("the row");
+            let below = rows.iter().skip(at + 1);
+            let held = below.take_while(|row| row.depth > rows[at].depth);
+            u16::try_from(held.count()).expect("a small tree")
+        })
+    }
+
+    fn foot_top(
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+    ) -> f32 {
+        let project = sidebar.read_with(cx, |this, _| this.data.active_project());
+        let project = project.expect("a space");
+        let selector = format!("foot-new-thread-{}", project.as_str());
+        let foot = cx.debug_bounds(selector.leak()).expect("the foot");
+        f32::from(foot.top())
+    }
+
+    #[gpui::test]
+    fn a_folding_subtree_shrinks_inside_one_clip_then_leaves(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::reference());
+        let start = Instant::now();
+        let time = Rc::new(Cell::new(start));
+        let read = Rc::clone(&time);
+        sidebar.update(cx, |this, _| this.clock = Rc::new(move || read.get()));
+        assert_eq!(clip_height(&sidebar, cx), None, "flat at rest");
+        let rows = f32::from(rows_below(&sidebar, cx, "demo"));
+        let unfolded = foot_top(&sidebar, cx);
+        assert!(rows > 0.0, "a subtree to fold");
+        sidebar.update(cx, |this, cx| this.toggle_fold(&RowId::from("demo"), cx));
+        cx.run_until_parked();
+        time.set(start + Duration::from_millis(90));
+        let halfway = clip_height(&sidebar, cx).expect("a clip while moving");
+        assert!((halfway - rows * 38.0 * 0.5).abs() < 1.0, "{halfway}");
+        time.set(start + Duration::from_millis(180));
+        assert_eq!(clip_height(&sidebar, cx), None, "flat again");
+        let lost = unfolded - foot_top(&sidebar, cx);
+        assert!((lost - rows * 38.0).abs() < 1.0, "a row is 38px: {lost}");
     }
 
     #[gpui::test]

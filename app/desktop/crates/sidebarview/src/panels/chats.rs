@@ -1,9 +1,11 @@
+mod folds;
 mod kinds;
 mod parts;
 mod reorder;
 mod row_menu;
 mod tree_rows;
 
+pub(crate) use folds::Folds;
 pub use parts::{ChatGlyph, GlyphTone};
 pub(crate) use parts::{
     RowBounds, RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell,
@@ -74,11 +76,15 @@ impl Sidebar {
         self.tree.reconcile(&rows);
         self.scroll_edge(window);
         let offset = self.carousel_offset((&projects, width), window, cx);
+        let started = self.clock.now();
         let panels: Vec<AnyElement> = projects
             .iter()
             .zip(trees)
             .map(|(project, tree)| self.space_panel((project, tree), width, cx))
             .collect();
+        if self.folds.is_moving((started, Motion::of(cx))) {
+            window.request_animation_frame();
+        }
         let strip = div()
             .flex()
             .h_full()
@@ -136,8 +142,7 @@ impl Sidebar {
             project: project.id.clone(),
             handler: Rc::clone(&handler),
         };
-        let me = cx.weak_entity();
-        let rows = self.tree_rows(&tree, (&handler, width, &me));
+        let rows = self.tree_rows(&tree, width, cx);
         let list = div()
             .flex()
             .flex_col()

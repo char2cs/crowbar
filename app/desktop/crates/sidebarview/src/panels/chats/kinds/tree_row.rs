@@ -12,6 +12,7 @@ use gpui::{
 use sidebar::{Expansion, Presence, Row, RowId};
 use ui::{Palette, Pose, Surface};
 
+use crate::panels::chats::folds::resting_share;
 use crate::panels::chats::kinds::tree_row::glyph_box::glyph_box;
 use crate::panels::chats::parts::ClusterSpec;
 use crate::panels::chats::parts::RowBounds;
@@ -31,6 +32,7 @@ use crate::sidebar::{RowAction, RowHandler, Sidebar};
 pub(crate) struct TreeRow {
     pub(crate) row: Row,
     pub(crate) expansion: Expansion,
+    pub(crate) unfolded: f32,
     pub(crate) input: Option<RowInput>,
     pub(crate) handler: RowHandler,
     pub(crate) drag: RowDrag,
@@ -77,7 +79,7 @@ impl RenderOnce for TreeRow {
         let spec = ClusterSpec {
             row: &self.row,
             group: group.clone(),
-            expansion: self.expansion,
+            unfolded: self.unfolded,
             palette,
             handler: Rc::clone(&self.handler),
         };
@@ -143,6 +145,7 @@ fn ghost_row(
     TreeRow {
         row: row.clone(),
         expansion,
+        unfolded: resting_share(expansion),
         input: None,
         handler: Rc::new(|_, _, _| {}),
         drag: RowDrag::lifted(width),
@@ -222,6 +225,7 @@ mod tests {
         let cx = mount(cx, move |_, _| TreeRow {
             row: chat("Refactor"),
             expansion: Expansion::Expanded,
+            unfolded: 1.0,
             input: None,
             drag: RowDrag::lifted(294.0),
             bounds: RowBounds::default(),
@@ -244,6 +248,7 @@ mod tests {
         let bounds = measure(cx, move |_, _| TreeRow {
             row: chat("Refactor"),
             expansion: Expansion::Expanded,
+            unfolded: 1.0,
             input: None,
             drag: RowDrag::default(),
             bounds: RowBounds::default(),
@@ -262,6 +267,7 @@ mod tests {
         mount(cx, move |_, _| TreeRow {
             row: row.clone(),
             expansion: Expansion::Expanded,
+            unfolded: 1.0,
             input: None,
             drag: RowDrag::default(),
             bounds: RowBounds::default(),
