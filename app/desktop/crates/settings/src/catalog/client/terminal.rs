@@ -1,5 +1,5 @@
-use super::rows::number_setting::NumberSetting;
-use super::rows::row;
+use crate::catalog::rows::number_setting::NumberSetting;
+use crate::catalog::rows::row;
 use crate::schema::Control;
 use crate::schema::ControlWidth;
 use crate::schema::Page;
@@ -16,7 +16,9 @@ const CURSOR_WIDTH: NumberSetting = NumberSetting::new((1.0, 6.0, 1.0), 2.0);
 
 pub(super) fn page() -> Page {
     Page::new("terminal", "Terminal", "terminal-window")
-        .indexed(super::search_index::entries(super::search_index::TERMINAL))
+        .indexed(crate::catalog::search_index::entries(
+            crate::catalog::search_index::TERMINAL,
+        ))
         .block(typography())
         .block(cursor())
 }

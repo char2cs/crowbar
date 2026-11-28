@@ -1,5 +1,5 @@
-use super::rows::number_setting::NumberSetting;
-use super::rows::row;
+use crate::catalog::rows::number_setting::NumberSetting;
+use crate::catalog::rows::row;
 use crate::schema::Action;
 use crate::schema::ButtonSpec;
 use crate::schema::Condition;
@@ -17,7 +17,9 @@ const PAGE_ZOOM: NumberSetting = NumberSetting::normalized((50.0, 300.0, 10.0), 
 
 pub(super) fn page() -> Page {
     Page::new("browser", "Browser", "globe")
-        .indexed(super::search_index::entries(super::search_index::BROWSER))
+        .indexed(crate::catalog::search_index::entries(
+            crate::catalog::search_index::BROWSER,
+        ))
         .block(navigation())
         .block(Section::new("Display").row(row(
             ("browserZoom", "Page Zoom"),

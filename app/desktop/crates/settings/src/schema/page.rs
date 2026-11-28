@@ -1,5 +1,6 @@
 use crate::keys::ShortcutGroup;
 use crate::schema::block::Block;
+use crate::schema::page_group::PageGroup;
 use crate::schema::page_id::PageId;
 use crate::schema::row::Row;
 use crate::schema::search_entry::SearchEntry;
@@ -9,6 +10,7 @@ pub struct Page {
     pub(crate) id: PageId,
     pub(crate) label: String,
     pub(crate) icon: String,
+    pub(crate) group: PageGroup,
     pub(crate) blocks: Vec<Block>,
     pub(crate) index: Vec<SearchEntry>,
 }
@@ -33,9 +35,23 @@ impl Page {
             id: id.into(),
             label: label.into(),
             icon: icon.into(),
+            group: PageGroup::default(),
             blocks: Vec::new(),
             index: Vec::new(),
         }
+    }
+
+    #[must_use]
+    pub(crate) fn in_group(
+        mut self,
+        group: PageGroup,
+    ) -> Self {
+        self.group = group;
+        self
+    }
+
+    pub fn group(&self) -> PageGroup {
+        self.group
     }
 
     #[must_use]
@@ -91,6 +107,9 @@ mod tests {
             .block(Section::new("Two"));
         assert_eq!((page.id().as_str(), page.label()), ("git", "Git"));
         assert_eq!(page.icon, "git-branch");
+        assert_eq!(page.group(), PageGroup::Client);
+        let moved = page.clone().in_group(PageGroup::Engine);
+        assert_eq!(moved.group(), PageGroup::Engine);
         assert_eq!(page.blocks.len(), 2);
     }
 

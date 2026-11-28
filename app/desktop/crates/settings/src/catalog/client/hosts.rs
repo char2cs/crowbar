@@ -6,7 +6,7 @@ use crate::schema::Page;
 
 pub(in crate::catalog) const HOSTS: &str = "hosts";
 
-pub(in crate::catalog) fn page() -> Page {
+pub(super) fn page() -> Page {
     Page::new("hosts", "Hosts", "hard-drives")
         .block(Heading::new(
             "Hosts",

@@ -10,7 +10,7 @@ pub(crate) fn icon_named(stem: &str) -> Option<IconName> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use settings::default_schema;
+    use settings::{Block, Page, default_schema};
 
     #[test]
     fn finds_known_stems_only() {
@@ -24,5 +24,11 @@ mod tests {
         for page in schema.pages() {
             assert!(icon_named(page.icon()).is_some(), "page {}", page.id());
         }
+        let blocks = schema.pages().iter().flat_map(Page::blocks);
+        let mut notices = blocks.filter_map(|block| match block {
+            Block::Empty(notice) => Some(notice.icon()),
+            _ => None,
+        });
+        assert!(notices.all(|icon| icon_named(icon).is_some()));
     }
 }

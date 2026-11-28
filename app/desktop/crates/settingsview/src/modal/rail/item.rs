@@ -90,6 +90,6 @@ mod tests {
         run(&harness, Intent::Select("terminal".into()), cx);
         assert_eq!(active(&harness, cx), Some("terminal".to_owned()));
         run(&harness, Intent::Move(RailMove::Next), cx);
-        assert_eq!(active(&harness, cx), Some("browser".to_owned()));
+        assert_eq!(active(&harness, cx), Some("file-explorer".to_owned()));
     }
 }

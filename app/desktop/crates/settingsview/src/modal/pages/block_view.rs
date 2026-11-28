@@ -3,6 +3,7 @@ use settings::Block;
 
 use crate::frame::Frame;
 use crate::modal::pages::button_block::button_block;
+use crate::modal::pages::empty_block::empty_block;
 use crate::modal::pages::heading_view::heading_view;
 use crate::modal::pages::records::list_view;
 use crate::modal::pages::section_view::section_view;
@@ -21,6 +22,7 @@ pub(crate) fn block_view(
         Block::Heading(heading) => Some(heading_view(heading, cx).into_any_element()),
         Block::List(list) => Some(list_view(frame, list, (window, cx)).into_any_element()),
         Block::Button(spec) => button_block(frame, spec, cx).map(IntoElement::into_any_element),
+        Block::Empty(notice) => Some(empty_block(notice, cx).into_any_element()),
     }
 }
 
@@ -37,6 +39,16 @@ mod tests {
         (0..count)
             .filter(|&index| modal.state.block_visible(index))
             .count()
+    }
+
+    #[gpui::test]
+    fn the_extensions_page_says_there_are_none_under_its_heading(cx: &mut TestAppContext) {
+        let (_harness, cx) = open(cx, "extensions");
+        let heading = cx.debug_bounds("page-heading").expect("the heading");
+        let notice = cx.debug_bounds("page-empty").expect("the notice");
+        assert_eq!(f32::from(notice.top() - heading.bottom()), 8.0 + 24.0);
+        assert_eq!(notice.size.width, heading.size.width);
+        assert!(f32::from(notice.size.height) > 2.0 * 44.0 + 28.0 + 10.0);
     }
 
     #[gpui::test]

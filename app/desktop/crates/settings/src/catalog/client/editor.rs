@@ -1,5 +1,5 @@
-use super::rows::number_setting::NumberSetting;
-use super::rows::row;
+use crate::catalog::rows::number_setting::NumberSetting;
+use crate::catalog::rows::row;
 use crate::schema::Control;
 use crate::schema::ControlWidth;
 use crate::schema::Page;
@@ -15,7 +15,9 @@ const MARKDOWN_FONT_SIZE: NumberSetting = NumberSetting::normalized((12.0, 24.0,
 
 pub(super) fn page() -> Page {
     Page::new("editor", "Editor", "code-block")
-        .indexed(super::search_index::entries(super::search_index::EDITOR))
+        .indexed(crate::catalog::search_index::entries(
+            crate::catalog::search_index::EDITOR,
+        ))
         .block(assist(saving(display(typing()))))
         .block(markdown())
 }

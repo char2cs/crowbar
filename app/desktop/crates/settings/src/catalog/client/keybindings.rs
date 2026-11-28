@@ -10,15 +10,15 @@ use crate::schema::Page;
 use crate::schema::Row;
 use crate::schema::Section;
 
-pub(super) const OVERRIDES: &str = "keybindingUserOverrides";
-pub(super) const PRESET: &str = "keybindingPreset";
+pub(in crate::catalog) const OVERRIDES: &str = "keybindingUserOverrides";
+pub(in crate::catalog) const PRESET: &str = "keybindingPreset";
 const DEFAULT_PRESET: &str = "default";
 const COMPACT_PRESET: &str = "compact";
 const COMPACT: &[(&str, &str)] = &[("tabs.reopenClosed", "mod+shift+r")];
 const DISPLAY_ONLY: &[&str] = &["editor.save", "editor.saveAll"];
 const PRESET_NOTE: &str = "Note: the standard IDE presets (VS Code, JetBrains, Sublime, Xcode, Atom, Emacs, Zed) are not yet provided — only Default and one alternate (Compact) ship real bindings.";
 
-pub(super) fn preset_overrides(preset: &str) -> BTreeMap<String, String> {
+pub(in crate::catalog) fn preset_overrides(preset: &str) -> BTreeMap<String, String> {
     if preset != COMPACT_PRESET {
         return BTreeMap::new();
     }

@@ -1,0 +1,69 @@
+use gpui::{
+    App, Div, FontWeight, InteractiveElement as _, ParentElement as _, Pixels, Styled as _, div, px,
+};
+use settings::EmptyNotice;
+use ui::{Icon, Surface, Theme};
+
+use crate::frame::icon_named;
+
+const TOP: Pixels = px(24.0);
+const SIDE: Pixels = px(20.0);
+const ENDS: Pixels = px(44.0);
+const GAP: Pixels = px(10.0);
+const CORNER: Pixels = px(14.0);
+const ICON: Pixels = px(28.0);
+const TEXT: Pixels = px(13.0);
+
+pub(super) fn empty_block(
+    notice: &EmptyNotice,
+    cx: &App,
+) -> Div {
+    let theme = Theme::of(cx);
+    let palette = theme.palette(Surface::Window);
+    let muted = palette.muted_foreground();
+    let icon = icon_named(notice.icon()).map(|icon| Icon::new(icon).size(ICON).color(muted));
+    div()
+        .flex()
+        .flex_col()
+        .items_center()
+        .gap(GAP)
+        .mt(TOP)
+        .px(SIDE)
+        .py(ENDS)
+        .rounded(CORNER)
+        .border_1()
+        .border_dashed()
+        .border_color(palette.border())
+        .font_family(theme.ui_family())
+        .text_size(TEXT)
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(muted)
+        .debug_selector(|| "page-empty".into())
+        .children(icon)
+        .child(notice.title().to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{IntoElement as _, TestAppContext};
+    use settings::{Block, default_schema};
+
+    use super::*;
+    use crate::test_support::measure;
+
+    #[gpui::test]
+    fn the_icon_and_title_sit_inside_the_padded_border(cx: &mut TestAppContext) {
+        let schema = default_schema().unwrap();
+        let notice = schema
+            .pages()
+            .iter()
+            .flat_map(|page| page.blocks().iter())
+            .find_map(|block| match block {
+                Block::Empty(notice) => Some(notice.clone()),
+                _ => None,
+            })
+            .unwrap();
+        let bounds = measure(cx, move |_, cx| empty_block(&notice, cx).into_any_element());
+        assert!(bounds.size.height > ENDS + ENDS + ICON + GAP);
+    }
+}

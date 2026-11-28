@@ -2,7 +2,7 @@ use crate::schema::Heading;
 use crate::schema::ListBlock;
 use crate::schema::Page;
 
-pub(super) const SESSIONS: &str = "sessions";
+pub(in crate::catalog) const SESSIONS: &str = "sessions";
 
 pub(super) fn page() -> Page {
     Page::new("active-sessions", "Active sessions", "pulse")

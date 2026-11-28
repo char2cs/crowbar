@@ -16,7 +16,7 @@ pub(in crate::catalog) const ADDRESS: &str = "deviceListenAddress";
 pub(in crate::catalog) const LISTENING: &str = "deviceListening";
 const ADD: &str = "devices.add";
 
-pub(in crate::catalog) fn page() -> Page {
+pub(super) fn page() -> Page {
     Page::new(DEVICES, "Devices", "device-mobile")
         .block(Heading::new(
             "Devices",
@@ -47,15 +47,21 @@ fn connections() -> Section {
                 .describe("Devices with a code can connect while this is on.")
                 .describe_while((refused(), "Off. Nothing listens until you turn this on."))
                 .default_value(Value::Bool(false))
-                .without_reset(),
+                .without_reset()
+                .host_stored(),
         )
-        .row(Row::new(LISTENING, "Listening on", Control::Readout { mono: true }).when(allowed()))
+        .row(
+            Row::new(LISTENING, "Listening on", Control::Readout { mono: true })
+                .when(allowed())
+                .host_stored(),
+        )
         .row(
             Row::new(ADDRESS, "Listen address", address)
                 .describe("Address and port. 0.0.0.0 listens on every network this computer is on.")
                 .describe_while((allowed(), "Turn connections off to change it."))
                 .frozen_while(allowed())
-                .without_reset(),
+                .without_reset()
+                .host_stored(),
         )
 }
 

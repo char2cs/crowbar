@@ -1,21 +1,19 @@
-use super::rows::number_setting::NumberSetting;
-use super::rows::row;
+use crate::catalog::rows::number_setting::NumberSetting;
+use crate::catalog::rows::row;
 use crate::schema::Control;
 use crate::schema::ControlWidth;
 use crate::schema::Page;
 use crate::schema::Section;
-use crate::values::Value;
 
 const UI_FONT_SIZE: NumberSetting = NumberSetting::normalized((10.0, 24.0, 0.5), 15.0);
 
 pub(super) fn page() -> Page {
     Page::new("appearance", "Appearance", "paint-brush")
-        .indexed(super::search_index::entries(
-            super::search_index::APPEARANCE,
+        .indexed(crate::catalog::search_index::entries(
+            crate::catalog::search_index::APPEARANCE,
         ))
         .block(icons())
         .block(typography())
-        .block(layout())
 }
 
 fn icons() -> Section {
@@ -59,37 +57,6 @@ fn typography() -> Section {
         ))
 }
 
-fn layout() -> Section {
-    Section::new("Layout")
-        .row(row(
-            ("sidebarPosition", "Sidebar Position"),
-            "Which side the file sidebar appears on",
-            Control::select(&[("left", "Left"), ("right", "Right")], ControlWidth::Compact),
-            "left",
-        ))
-        .row(row(
-            ("tabListScope", "Tab list"),
-            "Which tabs the strip lists: those of the current project, or every tab open on this client across all projects and hosts",
-            Control::select(
-                &[("project", "Current project"), ("all", "Everything on this client")],
-                ControlWidth::Compact,
-            ),
-            "project",
-        ))
-        .row(row(
-            ("sidebarFollowsFocus", "Sidebar follows focus"),
-            "Switch the sidebar between Chats, Files and Git as focus moves between chats, editors and diffs.",
-            Control::switch(),
-            Value::Bool(false),
-        ))
-        .row(row(
-            ("buildReadout", "Build readout"),
-            "Show the build, daemon connection, frame rate and open terminal, agent and workspace counts at the foot of the sidebar, or in the tab strip while it is hidden",
-            Control::switch(),
-            Value::Bool(false),
-        ))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,10 +72,6 @@ mod tests {
                 "uiFontFamily",
                 "headingFontFamily",
                 "uiFontSize",
-                "sidebarPosition",
-                "tabListScope",
-                "sidebarFollowsFocus",
-                "buildReadout",
             ]
         );
         let headers: Vec<bool> = page
@@ -119,7 +82,7 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(headers, [true, true, true]);
+        assert_eq!(headers, [true, true]);
     }
 
     #[test]

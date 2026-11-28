@@ -1,5 +1,5 @@
-use super::rows::number_setting::NumberSetting;
-use super::rows::row;
+use crate::catalog::rows::number_setting::NumberSetting;
+use crate::catalog::rows::row;
 use crate::schema::Control;
 use crate::schema::ControlWidth;
 use crate::schema::Page;
@@ -11,7 +11,9 @@ const INDENT_SIZE: NumberSetting = NumberSetting::normalized((8.0, 32.0, 1.0), 1
 
 pub(super) fn page() -> Page {
     Page::new("file-explorer", "Files", "tree-structure")
-        .indexed(super::search_index::entries(super::search_index::FILES))
+        .indexed(crate::catalog::search_index::entries(
+            crate::catalog::search_index::FILES,
+        ))
         .block(display())
         .block(filters())
 }

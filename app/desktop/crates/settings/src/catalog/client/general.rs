@@ -1,0 +1,67 @@
+use crate::catalog::rows::row;
+use crate::schema::Control;
+use crate::schema::ControlWidth;
+use crate::schema::Page;
+use crate::schema::Section;
+use crate::values::Value;
+
+pub(super) fn page() -> Page {
+    Page::new("general", "General", "gear")
+        .indexed(crate::catalog::search_index::entries(
+            crate::catalog::search_index::GENERAL,
+        ))
+        .block(layout())
+}
+
+fn layout() -> Section {
+    Section::new("Layout")
+        .headerless()
+        .row(row(
+            ("sidebarPosition", "Sidebar Position"),
+            "Which side the file sidebar appears on",
+            Control::select(&[("left", "Left"), ("right", "Right")], ControlWidth::Compact),
+            "left",
+        ))
+        .row(row(
+            ("tabListScope", "Tab list"),
+            "Which tabs the strip lists: those of the current project, or every tab open on this client across all projects and hosts",
+            Control::select(
+                &[("project", "Current project"), ("all", "Everything on this client")],
+                ControlWidth::Compact,
+            ),
+            "project",
+        ))
+        .row(row(
+            ("sidebarFollowsFocus", "Sidebar follows focus"),
+            "Switch the sidebar between Chats, Files and Git as focus moves between chats, editors and diffs.",
+            Control::switch(),
+            Value::Bool(false),
+        ))
+        .row(row(
+            ("buildReadout", "Build readout"),
+            "Show the build and daemon connection at the foot of the sidebar",
+            Control::switch(),
+            Value::Bool(false),
+        ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_layout_rows_sit_together_without_a_header() {
+        let page = page();
+        let keys: Vec<&str> = page.rows().map(|row| row.key().as_str()).collect();
+        assert_eq!(
+            keys,
+            [
+                "sidebarPosition",
+                "tabListScope",
+                "sidebarFollowsFocus",
+                "buildReadout",
+            ]
+        );
+        assert!(!layout().show_header);
+    }
+}

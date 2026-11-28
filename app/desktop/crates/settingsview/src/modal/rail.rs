@@ -65,7 +65,7 @@ mod tests {
             Intent::Search(TextInputEvent::Changed(String::new())),
             cx,
         );
-        assert_eq!(pages(&harness, cx), 11);
+        assert_eq!(pages(&harness, cx), 13);
     }
 
     fn rail_and_page(

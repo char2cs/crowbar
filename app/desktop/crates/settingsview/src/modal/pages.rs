@@ -1,5 +1,6 @@
 mod block_view;
 mod button_block;
+mod empty_block;
 mod heading_view;
 pub(crate) mod records;
 mod rows;
