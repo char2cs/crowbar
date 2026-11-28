@@ -89,7 +89,7 @@ pub(crate) const FILES: &[File] = files![
     (Keyboard, "keyboard", [Regular, Duotone]),
     (HardDrives, "hard-drives", [Regular, Duotone]),
     (DeviceMobile, "device-mobile", [Regular, Duotone]),
-    (PaintBrush, "paint-brush", [Duotone]),
+    (PaintBrush, "paint-brush", [Regular, Duotone]),
     (CodeBlock, "code-block", [Duotone]),
     (TreeStructure, "tree-structure", [Duotone]),
     (DotsSixVertical, "dots-six-vertical", [Regular, Bold]),

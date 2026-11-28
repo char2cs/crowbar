@@ -31,6 +31,7 @@ impl Sidebar {
             .px(SPACE_MD)
             .when(side == DockSide::Right, Styled::flex_row_reverse)
             .child(self.settings_button(cx))
+            .child(Self::theme_button(cx))
             .child(div().flex_1())
             .child(self.toggle_button(cx))
             .into_any_element()
@@ -44,6 +45,15 @@ impl Sidebar {
         IconButton::new("sidebar-settings", IconName::Gear)
             .tooltip("Settings")
             .focus(&self.settings_focus)
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.act(action.clone(), window, cx);
+            }))
+    }
+
+    fn theme_button(cx: &mut Context<'_, Self>) -> IconButton {
+        let action = RowAction::Intent(Intent::Send(Command::EditTheme));
+        IconButton::new("sidebar-brush", IconName::PaintBrush)
+            .tooltip("Edit Theme")
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.act(action.clone(), window, cx);
             }))
@@ -90,16 +100,30 @@ mod tests {
             sidebar.update(cx, |this, cx| this.dock_to(side, cx));
             cx.run_until_parked();
             let gear = bounds(cx, "sidebar-settings");
+            let brush = bounds(cx, "sidebar-brush");
             let toggle = bounds(cx, "sidebar-toggle");
-            assert_eq!(gear.left() < toggle.left(), gear_first, "{side:?}");
+            let order = (gear.left() < brush.left(), brush.left() < toggle.left());
+            assert_eq!(order, (gear_first, gear_first), "{side:?}");
             let footer = bounds(cx, "sidebar-footer");
             let inset = (
                 gear.left().min(toggle.left()) - footer.left(),
                 footer.right() - gear.right().max(toggle.right()),
             );
             assert_eq!(inset, (px(8.0), px(8.0)), "{side:?}: both ends");
+            let beside = (brush.left() - gear.left()).abs();
+            assert_eq!(beside, px(30.0), "{side:?}: next to the gear");
             assert_eq!(gear.size, gpui::size(px(28.0), px(28.0)), "{side:?}");
+            assert_eq!(brush.size, gear.size, "{side:?}");
         }
+    }
+
+    #[gpui::test]
+    fn the_brush_asks_for_the_theme_editor(cx: &mut TestAppContext) {
+        let (recorder, _, cx) = open(cx, DemoShell::reference());
+        let brush = bounds(cx, "sidebar-brush");
+        cx.simulate_click(brush.center(), gpui::Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(recorder.sent(), vec![Command::EditTheme]);
     }
 
     #[gpui::test]
