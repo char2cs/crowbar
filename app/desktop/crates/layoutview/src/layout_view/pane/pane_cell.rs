@@ -6,18 +6,16 @@ use gpui::{
 };
 use layout::Rect;
 use protocol::PaneId;
-use ui::{Appearance, Palette, Surface, Theme};
+use ui::{Palette, Surface, Theme};
 
 use crate::geometry::insets::Insets;
 use crate::layout_view::pane::hover_route::route;
 use crate::layout_view::pane::pane_ground::ground;
 
-use crate::geometry::pane_frame::PaneFrame;
+use crate::geometry::pane_frame::{PaneFrame, ring_width};
 use crate::layout_view::pane::pane_handle::PaneHandle;
 use crate::layout_view::pane::ring_paint::RingPaint;
 
-const RING_WIDTH_LIGHT: f32 = 2.0;
-const RING_WIDTH_DARK: f32 = 1.0;
 const DRAG_TINT: f32 = 0.08;
 
 pub(crate) type CellAction = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -69,7 +67,7 @@ impl RenderOnce for PaneCell {
                 self.slot,
                 &RingPaint {
                     accent: palette.pane_accent(),
-                    width: ring_width(cx),
+                    width: ring_width(Theme::of(cx).appearance()),
                     opacity: self.ring_opacity,
                 },
             ))
@@ -117,13 +115,6 @@ pub(crate) fn handle_rect(frame: &PaneFrame) -> Rect {
     }
 }
 
-fn ring_width(cx: &App) -> f32 {
-    match Theme::of(cx).appearance() {
-        Appearance::Light => RING_WIDTH_LIGHT,
-        Appearance::Dark => RING_WIDTH_DARK,
-    }
-}
-
 fn ring(
     frame: &PaneFrame,
     slot: Rect,
@@ -167,7 +158,7 @@ mod tests {
     use layout::Rect;
 
     use gpui::TestAppContext;
-    use ui::{SpaceTint, Vibrancy};
+    use ui::{Appearance, SpaceTint, Vibrancy};
 
     use super::*;
     use crate::geometry::chrome_context::ChromeContext;
@@ -231,11 +222,5 @@ mod tests {
             let seen = harness.cx.update(|window, _| alphas_in_the_middle(window));
             assert_eq!(seen, [0.5], "{name}");
         }
-    }
-
-    #[test]
-    fn the_ring_is_two_pixels_in_light_mode_and_one_in_dark() {
-        assert_eq!(RING_WIDTH_LIGHT, 2.0, "light");
-        assert_eq!(RING_WIDTH_DARK, 1.0, "dark");
     }
 }

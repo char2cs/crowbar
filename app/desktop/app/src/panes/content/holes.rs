@@ -1,6 +1,7 @@
 use layout::{Rect, Tab};
 use layoutview::{ChromeContext, PaneSource, pane_holes_with};
 use panehost::{Covered, Overlays, VisiblePane};
+use ui::Appearance;
 use webview::Bounds;
 
 use crate::panes::content::single_precision::single_precision;
@@ -9,7 +10,8 @@ use crate::shell::window::pixels;
 pub(crate) fn visible_panes(
     tab: Option<&Tab>,
     area: Bounds,
-    (chrome, source): (ChromeContext, &dyn PaneSource),
+    framing: (ChromeContext, Appearance),
+    source: &dyn PaneSource,
 ) -> Vec<VisiblePane> {
     let Some(tab) = tab else {
         return Vec::new();
@@ -20,7 +22,7 @@ pub(crate) fn visible_panes(
         width: single_precision(area.width),
         height: single_precision(area.height),
     };
-    pane_holes_with(tab, local, chrome, source)
+    pane_holes_with(tab, local, framing, source)
         .into_iter()
         .map(|hole| VisiblePane {
             bounds: placed(area, hole.rect),
@@ -166,7 +168,12 @@ mod tests {
             sidebar: SidebarEdge::Left,
             side: layout::SidebarSide::Left,
         };
-        let panes = visible_panes(layout.showing(""), area, (chrome, &NoChrome));
+        let panes = visible_panes(
+            layout.showing(""),
+            area,
+            (chrome, Appearance::Dark),
+            &NoChrome,
+        );
         assert_eq!(panes.len(), 1, "one pane");
         let bounds = panes[0].bounds;
         assert!(
@@ -189,7 +196,7 @@ mod tests {
             height: 10.0,
         };
         assert!(
-            visible_panes(None, area, (ChromeContext::default(), &NoChrome)).is_empty(),
+            visible_panes(None, area, Default::default(), &NoChrome).is_empty(),
             "none"
         );
     }

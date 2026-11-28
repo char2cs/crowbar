@@ -286,7 +286,8 @@ impl ShellView {
             return;
         };
         let (chrome, _) = self.chrome(cx);
-        let visible = visible_panes(self.state.showing(), area, (chrome, self.source.as_ref()));
+        let framing = (chrome, Theme::of(cx).appearance());
+        let visible = visible_panes(self.state.showing(), area, framing, self.source.as_ref());
         self.state.set_theme(*Theme::of(cx));
         let handle = self.layout.read(cx).handle_hole();
         let overlays = overlays(self.pane_area.cover.read(cx), handle, area);

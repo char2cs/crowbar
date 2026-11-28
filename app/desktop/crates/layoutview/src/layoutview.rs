@@ -1,9 +1,10 @@
 use layout::{PaneGroup, Presentation, Rect, Tab};
 use protocol::PaneId;
+use ui::Appearance;
 
 use crate::geometry::chrome_context::ChromeContext;
 use crate::geometry::corners::Corners;
-use crate::geometry::pane_frame::PaneFrame;
+use crate::geometry::pane_frame::{PaneFrame, ring_width};
 use crate::host::pane_hole::PaneHole;
 use crate::host::pane_source::PaneSource;
 
@@ -13,12 +14,25 @@ pub fn pane_holes(
     content: Rect,
     chrome: ChromeContext,
 ) -> Vec<PaneHole> {
+    framed_holes(tab, content, chrome)
+        .into_iter()
+        .map(|(_, hole)| hole)
+        .collect()
+}
+
+fn framed_holes(
+    tab: &Tab,
+    content: Rect,
+    chrome: ChromeContext,
+) -> Vec<(PaneFrame, PaneHole)> {
     tab.leaves(content)
         .into_iter()
         .flat_map(|(rect, group)| {
             let frame = PaneFrame::new(rect, content, chrome);
             let shown = Presentation::of(group, frame.hole, chrome.side);
             holes_of(group, (&shown, &frame))
+                .into_iter()
+                .map(move |hole| (frame, hole))
         })
         .collect()
 }
@@ -63,13 +77,16 @@ fn foot_of(card: Corners) -> Corners {
 pub fn pane_holes_with(
     tab: &Tab,
     content: Rect,
-    chrome: ChromeContext,
+    framing: (ChromeContext, Appearance),
     source: &dyn PaneSource,
 ) -> Vec<PaneHole> {
-    pane_holes(tab, content, chrome)
+    let (chrome, appearance) = framing;
+    let split = tab.group_count() > 1;
+    let ring = f32::from(u8::from(split)) * ring_width(appearance);
+    framed_holes(tab, content, chrome)
         .into_iter()
-        .filter(|hole| !source.is_native(&hole.pane))
-        .map(|hole| below_chrome(hole, source))
+        .filter(|(_, hole)| !source.is_native(&hole.pane))
+        .map(|(frame, hole)| frame.clear_of_ring(below_chrome(hole, source), ring))
         .collect()
 }
 
@@ -125,6 +142,51 @@ mod tests {
         side: layout::SidebarSide::Left,
     };
 
+    const LOOK: (ChromeContext, Appearance) = (CHROME, Appearance::Dark);
+
+    fn rect_and_top_corners(hole: &PaneHole) -> (Rect, [f32; 2]) {
+        let radius = hole.radius;
+        (hole.rect, [radius.top_left, radius.top_right])
+    }
+
+    #[test]
+    fn a_split_keeps_web_pages_off_the_ring_and_a_lone_pane_does_not() {
+        let rect = |x, y, width, height| Rect {
+            x,
+            y,
+            width,
+            height,
+        };
+        let split = layout_of("a", &[("b", "a", Edge::Right)]);
+        let lone = layout_of("a", &[]);
+        let cases = [
+            (
+                &split,
+                Appearance::Light,
+                vec![
+                    (rect(298.0, 45.0, 444.0, 755.0), [14.0, 14.0]),
+                    (rect(754.0, 45.0, 446.0, 755.0), [14.0, 0.0]),
+                ],
+            ),
+            (
+                &split,
+                Appearance::Dark,
+                vec![
+                    (rect(297.0, 44.0, 446.0, 756.0), [15.0, 15.0]),
+                    (rect(753.0, 44.0, 447.0, 756.0), [15.0, 0.0]),
+                ],
+            ),
+            (&lone, Appearance::Light, vec![(CONTENT, [16.0, 0.0])]),
+        ];
+        let source = FakeSource::starting_at_first_tab();
+        for (layout, appearance, expected) in cases {
+            let tab = layout.showing("").expect("tab");
+            let holes = pane_holes_with(tab, CONTENT, (CHROME, appearance), &source);
+            let seen: Vec<_> = holes.iter().map(rect_and_top_corners).collect();
+            assert_eq!(seen, expected, "{appearance:?}");
+        }
+    }
+
     #[test]
     fn every_pane_gets_a_hole_inside_its_slot() {
         let layout = layout_of("a", &[("b", "a", Edge::Right)]);
@@ -152,14 +214,14 @@ mod tests {
         };
         let radii = |layout: &layout::Layout, source: &FakeSource| {
             let tab = layout.showing("").expect("tab");
-            let holes = pane_holes_with(tab, CONTENT, CHROME, source);
+            let holes = pane_holes_with(tab, CONTENT, LOOK, source);
             holes.iter().map(|hole| hole.radius).collect::<Vec<_>>()
         };
         let plain = FakeSource::starting_at_first_tab();
         let side_by_side = layout_of("a", &[("b", "a", Edge::Right)]);
         assert_eq!(
             radii(&side_by_side, &plain),
-            [corners(16.0, 16.0, 0.0, 0.0), corners(16.0, 0.0, 0.0, 0.0)]
+            [corners(15.0, 15.0, 0.0, 0.0), corners(15.0, 0.0, 0.0, 0.0)]
         );
         let mut split = layout_of("a", &[]);
         crate::test_support::open_tab(&mut split, "t1");
@@ -186,7 +248,7 @@ mod tests {
         native: &'static [&'static str],
         chrome: &'static [(&'static str, f32)],
         panes: &'static [&'static str],
-        strip_on_b: f32,
+        shift_on_b: f32,
     }
 
     const CASES: &[Case] = &[
@@ -195,21 +257,21 @@ mod tests {
             native: &[],
             chrome: &[],
             panes: &["a", "b"],
-            strip_on_b: 0.0,
+            shift_on_b: 0.0,
         },
         Case {
             name: "a native pane gets no hole",
             native: &["a"],
             chrome: &[],
             panes: &["b"],
-            strip_on_b: 0.0,
+            shift_on_b: 0.0,
         },
         Case {
-            name: "a chrome strip pushes the hole down",
+            name: "a chrome strip starts the hole under it, not under the ring and then the strip",
             native: &[],
             chrome: &[("b", 40.0)],
             panes: &["a", "b"],
-            strip_on_b: 40.0,
+            shift_on_b: 39.0,
         },
     ];
 
@@ -239,9 +301,10 @@ mod tests {
     fn the_source_decides_which_panes_get_a_hole_and_where_it_starts() {
         let layout = layout_of("a", &[("b", "a", Edge::Right)]);
         let tab = layout.showing("").expect("tab");
-        let plain = pane_holes(tab, CONTENT, CHROME);
+        let unchanged = FakeSource::starting_at_first_tab();
+        let plain = pane_holes_with(tab, CONTENT, LOOK, &unchanged);
         for case in CASES {
-            let holes = pane_holes_with(tab, CONTENT, CHROME, &source_of(case));
+            let holes = pane_holes_with(tab, CONTENT, LOOK, &source_of(case));
             let panes: Vec<_> = holes.iter().map(|hole| hole.pane.clone()).collect();
             let expected: Vec<_> = case.panes.iter().map(|name| pane_id(name)).collect();
             assert_eq!(panes, expected, "{}", case.name);
@@ -250,7 +313,7 @@ mod tests {
             let shifted = b.map(|hole| shift_between(unshifted, hole));
             assert_eq!(
                 shifted,
-                Some((case.strip_on_b, case.strip_on_b)),
+                Some((case.shift_on_b, case.shift_on_b)),
                 "{}",
                 case.name
             );

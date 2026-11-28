@@ -1,9 +1,21 @@
 use layout::Rect;
+use ui::Appearance;
 
 use crate::geometry::chrome_context::ChromeContext;
 use crate::geometry::corners::Corners;
 use crate::geometry::edge_contact::EdgeContact;
 use crate::geometry::insets::Insets;
+use crate::host::pane_hole::PaneHole;
+
+const RING_WIDTH_LIGHT: f32 = 2.0;
+const RING_WIDTH_DARK: f32 = 1.0;
+
+pub(crate) fn ring_width(appearance: Appearance) -> f32 {
+    match appearance {
+        Appearance::Light => RING_WIDTH_LIGHT,
+        Appearance::Dark => RING_WIDTH_DARK,
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PaneFrame {
@@ -52,6 +64,26 @@ impl PaneFrame {
         }
     }
 
+    pub(crate) fn clear_of_ring(
+        &self,
+        hole: PaneHole,
+        width: f32,
+    ) -> PaneHole {
+        let ring = Insets {
+            left: self.ring.left * width,
+            top: self.ring.top * width,
+            right: self.ring.right * width,
+            bottom: self.ring.bottom * width,
+        };
+        let rect = overlap(hole.rect, shrink(self.outer, ring));
+        let radius = inside_ring(hole.radius, (hole.rect, rect), width);
+        PaneHole {
+            rect,
+            radius,
+            ..hole
+        }
+    }
+
     pub(crate) fn card_corners(
         &self,
         card: Rect,
@@ -66,6 +98,42 @@ impl PaneFrame {
             bottom_left: all,
             bottom_right: all,
         }
+    }
+}
+
+fn overlap(
+    rect: Rect,
+    bounds: Rect,
+) -> Rect {
+    let (x, y) = (rect.x.max(bounds.x), rect.y.max(bounds.y));
+    let right = (rect.x + rect.width).min(bounds.x + bounds.width);
+    let bottom = (rect.y + rect.height).min(bounds.y + bounds.height);
+    Rect {
+        x,
+        y,
+        width: (right - x).max(0.0),
+        height: (bottom - y).max(0.0),
+    }
+}
+
+fn inside_ring(
+    radius: Corners,
+    (before, after): (Rect, Rect),
+    width: f32,
+) -> Corners {
+    let left = after.x > before.x;
+    let top = after.y > before.y;
+    let right = after.x + after.width < before.x + before.width;
+    let bottom = after.y + after.height < before.y + before.height;
+    let within = |corner: f32, (a, b): (bool, bool)| {
+        let by = f32::from(u8::from(a || b)) * width;
+        (corner - by).max(0.0)
+    };
+    Corners {
+        top_left: within(radius.top_left, (top, left)),
+        top_right: within(radius.top_right, (top, right)),
+        bottom_left: within(radius.bottom_left, (bottom, left)),
+        bottom_right: within(radius.bottom_right, (bottom, right)),
     }
 }
 
@@ -240,6 +308,12 @@ mod tests {
     fn sides(frame: &PaneFrame) -> [f32; 4] {
         let ring = frame.ring;
         [ring.left, ring.top, ring.right, ring.bottom]
+    }
+
+    #[test]
+    fn the_ring_is_two_pixels_in_light_mode_and_one_in_dark() {
+        assert_eq!(ring_width(Appearance::Light), 2.0, "light");
+        assert_eq!(ring_width(Appearance::Dark), 1.0, "dark");
     }
 
     #[test]
