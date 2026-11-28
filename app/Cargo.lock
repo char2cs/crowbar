@@ -9178,6 +9178,7 @@ dependencies = [
  "gpui-pre",
  "layout",
  "protocol",
+ "sidebar",
  "tracing",
  "ui",
 ]

@@ -8,5 +8,5 @@ mod test_support;
 
 pub use event::Event;
 pub use gesture::TabDrop;
-pub use tab::{MemberFocus, MemberGlyph, MemberKind, MemberView, TabView};
+pub use tab::{MemberFocus, MemberKind, MemberView, TabView};
 pub use tab_bar::{SidebarState, TabBar};

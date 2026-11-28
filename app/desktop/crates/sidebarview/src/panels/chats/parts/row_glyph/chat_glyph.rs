@@ -3,17 +3,17 @@ mod glyph_tone;
 use sidebar::{Lock, Row, WorkspaceStatus, Worktree};
 use ui::{IconName, IconWeight};
 
-pub use glyph_tone::GlyphTone;
+pub(crate) use glyph_tone::GlyphTone;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ChatGlyph {
-    pub icon: IconName,
-    pub weight: IconWeight,
-    pub tone: GlyphTone,
+pub(crate) struct ChatGlyph {
+    pub(crate) icon: IconName,
+    pub(crate) weight: IconWeight,
+    pub(crate) tone: GlyphTone,
 }
 
 impl ChatGlyph {
-    pub fn of(row: &Row) -> Self {
+    pub(crate) fn of(row: &Row) -> Self {
         if let Some(workspace) = &row.workspace {
             return Self::toned(status_icon(workspace.status));
         }

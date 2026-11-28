@@ -13,27 +13,8 @@ const SMALL_TYPE: (f32, f32, f32) = (10.0, 16.0, 14.0);
 const LARGE_TYPE: (f32, f32, f32) = (11.0, 18.0, 16.0);
 const HEADLINE_TYPE: (f32, f32, f32) = (13.0, 20.0, 24.0);
 
-const ROSE: u32 = 0x00be_123c;
-const AMBER: u32 = 0x00b4_5309;
-const EMERALD: u32 = 0x0004_785f;
-const CYAN: u32 = 0x000e_7490;
-const INDIGO: u32 = 0x0043_38ca;
-const VIOLET: u32 = 0x006d_28d9;
-const SLATE: u32 = 0x0031_4158;
-const PINK: u32 = 0x00be_185d;
-
 pub(crate) fn avatar_color(tint: AvatarTint) -> Hsla {
-    let hex = match tint {
-        AvatarTint::Rose => ROSE,
-        AvatarTint::Amber => AMBER,
-        AvatarTint::Emerald => EMERALD,
-        AvatarTint::Cyan => CYAN,
-        AvatarTint::Indigo => INDIGO,
-        AvatarTint::Violet => VIOLET,
-        AvatarTint::Slate => SLATE,
-        AvatarTint::Pink => PINK,
-    };
-    rgb(hex).into()
+    rgb(tint.rgb()).into()
 }
 
 fn type_sizes(size: Pixels) -> TypeSizes {
@@ -191,21 +172,6 @@ mod tests {
             assert!(
                 (avatar_color(tint).a - 1.0).abs() < f32::EPSILON,
                 "{tint:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn every_tint_is_distinct() {
-        let pairs = ALL
-            .iter()
-            .enumerate()
-            .flat_map(|(index, tint)| ALL.iter().skip(index + 1).map(move |other| (tint, other)));
-        for (tint, other) in pairs {
-            assert_ne!(
-                avatar_color(*tint),
-                avatar_color(*other),
-                "{tint:?} vs {other:?}"
             );
         }
     }

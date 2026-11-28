@@ -34,7 +34,7 @@ pub(crate) fn view(
             provisional: false,
             working: false,
             kind: crate::tab::MemberKind::Chat,
-            glyph: None,
+            mark: None,
             focus: crate::tab::MemberFocus::Focused,
         })
         .collect();

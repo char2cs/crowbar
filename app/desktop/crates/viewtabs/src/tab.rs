@@ -1,17 +1,17 @@
 mod faded_label;
 mod joined_outline;
 mod member_focus;
-mod member_glyph;
+mod member_icon;
 mod member_kind;
 mod member_strip;
 mod member_view;
 mod shell_look;
+mod strip_paint;
 mod tab_form;
 mod tab_shell;
 mod tab_view;
 
 pub use member_focus::MemberFocus;
-pub use member_glyph::MemberGlyph;
 pub use member_kind::MemberKind;
 pub use member_view::MemberView;
 pub(crate) use shell_look::ShellLook;

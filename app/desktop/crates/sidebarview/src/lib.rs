@@ -6,5 +6,5 @@ mod sidebar;
 mod test_support;
 
 pub use column::SpaceBlend;
-pub use panels::{ChatGlyph, FileGlyph, GlyphTone};
+pub use panels::FileGlyph;
 pub use sidebar::{Event, ReadoutRoom, Sidebar};

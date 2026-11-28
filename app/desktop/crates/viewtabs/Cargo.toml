@@ -12,6 +12,7 @@ publish.workspace = true
 gpui.workspace = true
 layout.workspace = true
 protocol.workspace = true
+sidebar.workspace = true
 tracing.workspace = true
 ui.workspace = true
 

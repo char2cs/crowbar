@@ -97,7 +97,7 @@ fn header(
     row
 }
 
-fn picture(
+pub(crate) fn picture(
     repo: &RepoRecord,
     icons: &IconCache,
 ) -> Mark {

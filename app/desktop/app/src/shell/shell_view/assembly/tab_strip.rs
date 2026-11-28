@@ -2,8 +2,8 @@ use gpui::Context;
 use layout::{PaneGroup, Tab};
 use protocol::PaneId;
 use settings::{Key, Read as _};
-use sidebar::{Activity, Row, Titling};
-use viewtabs::{MemberFocus, MemberGlyph, MemberKind, MemberView, TabView};
+use sidebar::{Activity, Mark, Row, Titling};
+use viewtabs::{MemberFocus, MemberKind, MemberView, TabView};
 
 use crate::panes::ide::tab_scope::TabScope;
 use crate::panes::kinds::chat_label::LOADING_CHAT;
@@ -22,14 +22,14 @@ impl ShellView {
         let scope = self.tab_scope();
         let space = self.state.space();
         let layout = self.state.layout();
-        let rows = |chat: &str| self.data.chat_row(chat);
+        let chats = |chat: &str| (self.data.chat_row(chat), self.data.chat_mark(chat));
         let tabs: Vec<TabView> = layout
             .tabs()
             .iter()
             .filter(|tab| scope.lists(&space, tab.space()))
             .map(|tab| TabView {
                 id: tab.id(),
-                members: members(layout, &rows, tab),
+                members: members(layout, &chats, tab),
             })
             .collect();
         let active = layout.showing(&space).map(Tab::id);
@@ -45,11 +45,12 @@ impl ShellView {
     }
 }
 
-type ChatRows<'a> = &'a dyn Fn(&str) -> Option<Row>;
+type ChatFacts = (Option<Row>, Option<Mark>);
+type ChatReads<'a> = &'a dyn Fn(&str) -> ChatFacts;
 
 fn members(
     layout: &layout::Layout,
-    chat_rows: ChatRows<'_>,
+    chats: ChatReads<'_>,
     tab: &Tab,
 ) -> Vec<MemberView> {
     let held = group_focus::focused_group(tab).and_then(PaneGroup::top);
@@ -57,7 +58,7 @@ fn members(
         .iter()
         .map(|pane| MemberView {
             focus: focus_of(pane, held),
-            ..member(layout, chat_rows, pane)
+            ..member(layout, chats, pane)
         })
         .collect()
 }
@@ -72,7 +73,7 @@ fn focus_of(
 
 fn member(
     layout: &layout::Layout,
-    chat_rows: ChatRows<'_>,
+    chats: ChatReads<'_>,
     pane: &PaneId,
 ) -> MemberView {
     let instance = layout.pane(pane);
@@ -80,7 +81,7 @@ fn member(
         return settings_member(pane);
     }
     let thread = instance.and_then(|found| found.params.get(THREAD_ID));
-    chat_member(pane, thread.and_then(chat_rows))
+    chat_member(pane, thread.map_or_default(chats))
 }
 
 fn settings_member(pane: &PaneId) -> MemberView {
@@ -90,7 +91,7 @@ fn settings_member(pane: &PaneId) -> MemberView {
         provisional: false,
         working: false,
         kind: MemberKind::Settings,
-        glyph: None,
+        mark: None,
         focus: MemberFocus::Focused,
     }
 }
@@ -101,10 +102,9 @@ fn is_working(row: &Row) -> bool {
 
 fn chat_member(
     pane: &PaneId,
-    row: Option<Row>,
+    (row, mark): ChatFacts,
 ) -> MemberView {
     let working = row.as_ref().is_some_and(is_working);
-    let glyph = row.as_ref().map(sidebar_glyph);
     let (label, provisional) = row.map_or((LOADING_CHAT.into(), true), |row| {
         (row.label, row.titling == Titling::Provisional)
     });
@@ -114,17 +114,8 @@ fn chat_member(
         provisional,
         working,
         kind: MemberKind::Chat,
-        glyph,
+        mark,
         focus: MemberFocus::Focused,
-    }
-}
-
-fn sidebar_glyph(row: &Row) -> MemberGlyph {
-    let glyph = sidebarview::ChatGlyph::of(row);
-    MemberGlyph {
-        icon: glyph.icon,
-        weight: glyph.weight,
-        color: glyph.tone.color(),
     }
 }
 
@@ -208,7 +199,8 @@ mod tests {
         let pane = PaneId::new("p7").unwrap();
         let layout = layout_holding(&pane, CHAT, thread("c1"));
         for (known, (label, provisional)) in CASES {
-            let rows = |_: &str| known.map(|(text, titling)| row(text, titling, Activity::Idle));
+            let found = known.map(|(text, titling)| row(text, titling, Activity::Idle));
+            let rows = |_: &str| (found.clone(), None);
             let member = member(&layout, &rows, &pane);
             assert_eq!(
                 (member.label.as_ref(), member.provisional, member.kind),
@@ -219,29 +211,21 @@ mod tests {
     }
 
     #[test]
-    fn a_chat_member_leads_with_its_sidebar_glyph() {
+    fn a_chat_member_wears_its_chats_logo() {
         let pane = PaneId::new("p7").unwrap();
         let layout = layout_holding(&pane, CHAT, thread("c1"));
-        let locked = |_: &str| {
-            let mut held = row("main", Titling::Final, Activity::Idle);
-            held.lock = sidebar::Lock::Locked;
-            Some(held)
-        };
-        let glyph = member(&layout, &locked, &pane).glyph;
-        assert_eq!(
-            glyph.map(|glyph| glyph.icon),
-            Some(ui::IconName::Lock),
-            "a locked workspace's chat shows the lock, as develop's view tab does"
-        );
+        let logo = || Some(Mark::Emoji("x".into()));
+        let chats = |chat: &str| (None, (chat == "c1").then(logo).flatten());
+        assert_eq!(member(&layout, &chats, &pane).mark, logo());
     }
 
     #[test]
     fn a_chat_member_spins_while_its_chat_works() {
         let pane = PaneId::new("p7").unwrap();
         let layout = layout_holding(&pane, CHAT, thread("c1"));
-        let busy = |_: &str| Some(row("Review", Titling::Final, Activity::Working));
+        let busy = |_: &str| (Some(row("Review", Titling::Final, Activity::Working)), None);
         assert!(member(&layout, &busy, &pane).working, "working");
-        let idle = |_: &str| Some(row("Review", Titling::Final, Activity::Idle));
+        let idle = |_: &str| (Some(row("Review", Titling::Final, Activity::Idle)), None);
         assert!(!member(&layout, &idle, &pane).working, "idle");
     }
 
@@ -250,7 +234,7 @@ mod tests {
         let pane = PaneId::new("p7").unwrap();
         let params = protocol::Params::default();
         let layout = layout_holding(&pane, protocol::PaneTypeId::SETTINGS, params);
-        let none = |_: &str| None;
+        let none = |_: &str| (None, None);
         let member = member(&layout, &none, &pane);
         assert_eq!(
             (member.label.as_ref(), member.kind, member.provisional),

@@ -7,9 +7,10 @@ use ui::{Palette, Surface, Theme, radius, shadow};
 
 use crate::strip_metrics::BODY_HEIGHT;
 use crate::tab::joined_outline::{CachedOutline, outline_in};
-use crate::tab::member_strip::{member_strip, surface_of};
+use crate::tab::member_strip::member_strip;
 use crate::tab::member_view::MemberView;
 use crate::tab::shell_look::ShellLook;
+use crate::tab::strip_paint::StripPaint;
 use crate::tab::tab_form::TabForm;
 use crate::tab::{CloseAction, close_of};
 
@@ -35,7 +36,7 @@ impl RenderOnce for TabShell {
         cx: &mut App,
     ) -> impl IntoElement {
         let theme = Theme::of(cx);
-        let (surface, family) = (surface_of(self.look), theme.ui_family());
+        let (surface, family) = (self.look.surface(), theme.ui_family());
         let (chrome, own) = (theme.palette(Surface::Chrome), theme.palette(surface));
         let look = self.look;
         let (fill, ink) = paint_of(look, self.hover, (&theme.palette(Surface::Window), &chrome));
@@ -50,7 +51,12 @@ impl RenderOnce for TabShell {
             (look, (ink, own.sidebar_element_hover())),
             self.on_close,
         );
-        let members = member_strip(self.id.clone(), self.members, (look, ink));
+        let paint = StripPaint {
+            look,
+            ink,
+            on_tint: own.primary_foreground(),
+        };
+        let members = member_strip(self.id.clone(), self.members, paint);
         body(self.id, self.width, look)
             .when(!joined, |body| body.bg(fill))
             .font_family(family)
@@ -156,6 +162,7 @@ fn edge(color: Hsla) -> gpui::Div {
 mod tests {
     use gpui::{Context, Render, TestAppContext};
     use protocol::PaneId;
+    use sidebar::{Activity, Mark};
     use ui::Motion;
 
     use super::*;
@@ -163,7 +170,7 @@ mod tests {
     use crate::tab::member_kind::MemberKind;
 
     struct Probe {
-        labels: &'static [&'static str],
+        members: Vec<MemberView>,
         look: ShellLook,
     }
 
@@ -173,27 +180,26 @@ mod tests {
             _window: &mut Window,
             _cx: &mut Context<'_, Self>,
         ) -> impl IntoElement {
-            let members = self
-                .labels
-                .iter()
-                .enumerate()
-                .map(|(index, label)| MemberView {
-                    pane: PaneId::new(format!("pane{index}")).expect("id"),
-                    label: (*label).into(),
-                    provisional: false,
-                    working: false,
-                    kind: MemberKind::Chat,
-                    glyph: None,
-                    focus: MemberFocus::Focused,
-                });
             div().flex().child(TabShell {
                 id: ElementId::from("probe"),
-                members: members.collect(),
+                members: self.members.clone(),
                 look: self.look,
                 width: 234.0,
                 hover: 0.0,
                 on_close: Some(idle_close()),
             })
+        }
+    }
+
+    fn member((index, label): (usize, &&str)) -> MemberView {
+        MemberView {
+            pane: PaneId::new(format!("pane{index}")).expect("id"),
+            label: (*label).to_owned().into(),
+            provisional: false,
+            working: false,
+            kind: MemberKind::Chat,
+            mark: None,
+            focus: MemberFocus::Focused,
         }
     }
 
@@ -223,7 +229,8 @@ mod tests {
         labels: &'static [&'static str],
         look: ShellLook,
     ) -> Probe {
-        Probe { labels, look }
+        let members = labels.iter().enumerate().map(member).collect();
+        Probe { members, look }
     }
 
     #[gpui::test]
@@ -244,13 +251,63 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_members_of_a_set_leave_their_labels_room_instead_of_a_resting_glyph(
-        cx: &mut TestAppContext
-    ) {
+    fn every_member_of_a_set_draws_its_icon_beside_its_label(cx: &mut TestAppContext) {
+        let icon = drawn(cx, probe(SET, ShellLook::Idle), "tab-glyph");
         let set = drawn(cx, probe(SET, ShellLook::Idle), "tab-label");
         let lone = drawn(cx, probe(ONE, ShellLook::Idle), "tab-label");
-        assert!(set.size.width >= px(50.0), "a label of three: {set:?}");
+        assert_eq!(icon.size, gpui::size(px(16.0), px(16.0)), "an icon");
+        assert!(set.size.width >= px(30.0), "a label of three: {set:?}");
         assert!(lone.size.width >= px(150.0), "a lone tab keeps its room");
+    }
+
+    const ICONS: [&str; 3] = ["tab-spinner", "tab-mark", "tab-glyph"];
+
+    fn lone(
+        working: Activity,
+        mark: Option<Mark>,
+    ) -> MemberView {
+        MemberView {
+            working: working == Activity::Working,
+            mark,
+            ..member((0, &"New chat"))
+        }
+    }
+
+    fn width_of(
+        cx: &mut TestAppContext,
+        only: &MemberView,
+        part: &'static str,
+    ) -> f32 {
+        let probe = Probe {
+            members: vec![only.clone()],
+            look: ShellLook::Idle,
+        };
+        f32::from(drawn(cx, probe, part).size.width)
+    }
+
+    #[gpui::test]
+    fn a_working_member_shows_the_spinner_in_place_of_its_icon(cx: &mut TestAppContext) {
+        let logo = Some(Mark::Letter {
+            letter: 'C',
+            tint: sidebar::AvatarTint::Rose,
+        });
+        let cases = [
+            (Activity::Working, logo.clone(), [12.0, 0.0, 0.0]),
+            (Activity::Working, None, [12.0, 0.0, 0.0]),
+            (Activity::Idle, logo, [0.0, 16.0, 0.0]),
+            (
+                Activity::Idle,
+                Some(Mark::Emoji("x".into())),
+                [0.0, 16.0, 0.0],
+            ),
+            (Activity::Idle, Some(Mark::Fallback), [0.0, 0.0, 16.0]),
+            (Activity::Idle, None, [0.0, 0.0, 16.0]),
+        ];
+        for (working, mark, expected) in cases {
+            let only = lone(working, mark);
+            let seen = ICONS.map(|part| width_of(cx, &only, part));
+            assert_eq!(seen, expected, "{only:?}");
+        }
     }
 
     #[test]

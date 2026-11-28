@@ -6,7 +6,7 @@ const GREEN_500: u32 = 0x0000_c950;
 const VIOLET_500: u32 = 0x008e_51ff;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GlyphTone {
+pub(crate) enum GlyphTone {
     Plain,
     Attention,
     Closed,
@@ -16,7 +16,7 @@ pub enum GlyphTone {
 
 impl GlyphTone {
     #[must_use]
-    pub fn color(self) -> Option<Hsla> {
+    pub(crate) fn color(self) -> Option<Hsla> {
         let hex = match self {
             Self::Plain => return None,
             Self::Attention => AMBER_500,

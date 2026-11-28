@@ -3,18 +3,15 @@ use gpui::{
     AnyElement, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
     Styled, div, px,
 };
-use ui::{FlickerSpinner, Icon, IconName, IconWeight, Surface, text_size};
+use ui::text_size;
 
 use crate::tab::faded_label::FadedLabel;
 use crate::tab::member_focus::MemberFocus;
-use crate::tab::member_glyph::MemberGlyph;
-use crate::tab::member_kind::MemberKind;
+use crate::tab::member_icon::member_icon;
 use crate::tab::member_view::MemberView;
 use crate::tab::shell_look::ShellLook;
-use crate::tab::tab_form::TabForm;
+use crate::tab::strip_paint::StripPaint;
 
-const GLYPH: f32 = 16.0;
-const SPINNER: f32 = 14.0;
 const GAP: f32 = 6.0;
 const DIVIDER_HEIGHT: f32 = 16.0;
 const DIVIDER_ALPHA: f32 = 0.2;
@@ -23,32 +20,20 @@ const DIMMED_ALPHA: f32 = 0.5;
 pub(crate) fn member_strip(
     id: ElementId,
     members: Vec<MemberView>,
-    (look, ink): (ShellLook, Hsla),
+    paint: StripPaint,
 ) -> impl Iterator<Item = AnyElement> {
-    let alone = TabForm::of(members.len()) == TabForm::Joined;
-    let surface = surface_of(look);
     members
         .into_iter()
         .enumerate()
         .flat_map(move |(index, member)| {
-            let spinner = member
-                .working
-                .then(|| ElementId::from((id.clone(), format!("spin{index}"))));
-            let spinner = spinner.map(|spinner| spinner_glyph(spinner, surface));
-            let resting = alone.then(|| resting_glyph(&member, ink));
-            let dimmed = dims(look, member.focus);
-            let row = member_row(spinner.or(resting), &member, ink)
-                .when(dimmed, |row| row.opacity(DIMMED_ALPHA));
-            let before = (index > 0).then(|| divider(ink).into_any_element());
+            let spinner = ElementId::from((id.clone(), format!("spin{index}")));
+            let icon = member_icon(spinner, &member, paint);
+            let dimmed = dims(paint.look, member.focus);
+            let row =
+                member_row(icon, &member, paint.ink).when(dimmed, |row| row.opacity(DIMMED_ALPHA));
+            let before = (index > 0).then(|| divider(paint.ink).into_any_element());
             before.into_iter().chain([row.into_any_element()])
         })
-}
-
-pub(crate) fn surface_of(look: ShellLook) -> Surface {
-    match look {
-        ShellLook::Active => Surface::Window,
-        ShellLook::Idle | ShellLook::Lifted | ShellLook::MergeTarget => Surface::Chrome,
-    }
 }
 
 fn dims(
@@ -58,42 +43,8 @@ fn dims(
     look == ShellLook::Active && focus == MemberFocus::Dimmed
 }
 
-fn spinner_glyph(
-    spinner_id: ElementId,
-    surface: Surface,
-) -> AnyElement {
-    FlickerSpinner::new(spinner_id)
-        .size(px(SPINNER))
-        .on(surface)
-        .into_any_element()
-}
-
-fn resting_glyph(
-    member: &MemberView,
-    ink: Hsla,
-) -> AnyElement {
-    let glyph = member.glyph.unwrap_or_else(|| kind_glyph(member.kind));
-    Icon::new(glyph.icon)
-        .weight(glyph.weight)
-        .size(px(GLYPH))
-        .color(glyph.color.unwrap_or(ink))
-        .into_any_element()
-}
-
-fn kind_glyph(kind: MemberKind) -> MemberGlyph {
-    let icon = match kind {
-        MemberKind::Chat => IconName::ChatsCircle,
-        MemberKind::Settings => IconName::Gear,
-    };
-    MemberGlyph {
-        icon,
-        weight: IconWeight::Regular,
-        color: None,
-    }
-}
-
 fn member_row(
-    glyph: Option<AnyElement>,
+    icon: AnyElement,
     member: &MemberView,
     ink: Hsla,
 ) -> gpui::Div {
@@ -103,7 +54,7 @@ fn member_row(
         .min_w_0()
         .items_center()
         .gap(px(GAP))
-        .children(glyph)
+        .child(icon)
         .child(label(member, ink))
 }
 
