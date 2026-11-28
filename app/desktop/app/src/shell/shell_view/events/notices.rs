@@ -72,6 +72,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         tracing::warn!(%title, %reason, "a command failed");
+        self.tell_first_run(&reason, cx);
         let (key, notice) = notices::failure_notice(title, reason);
         self.show_keyed(&key, notice, cx);
     }
