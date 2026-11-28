@@ -18,7 +18,8 @@ impl Sidebar {
         window: &Window,
     ) -> bool {
         let geometry = self.geometry(window);
-        let files = self.mode == Mode::Files && self.space_list.is_none();
+        let mode = self.mode.shown(self.data.focus());
+        let files = mode == Mode::Files && self.space_list.is_none();
         files && (geometry.is_docked() || geometry.is_drawer())
     }
 
@@ -155,6 +156,21 @@ mod tests {
         search(&sidebar, cx);
         assert_eq!(found(&sidebar, cx), (false, true), "(list, file search)");
         assert!(sidebar.read_with(cx, |this, _| this.space_list.is_none()));
+    }
+
+    #[gpui::test]
+    fn search_takes_the_thread_list_when_files_mode_has_nothing_to_show(cx: &mut TestAppContext) {
+        let unfocused = DemoShell::rich().with_focus(sidebar::Focus::Nothing);
+        let (_, sidebar, cx) = open(cx, unfocused);
+        sidebar.update(cx, |this, cx| {
+            this.mode = Mode::Files;
+            this.changed(cx);
+        });
+        cx.run_until_parked();
+        assert_eq!(shown(&sidebar, cx), (false, false), "the chats panel");
+        search(&sidebar, cx);
+        assert_eq!(found(&sidebar, cx), (true, false), "(list, file search)");
+        assert!(types_a_query(cx), "the field has the keyboard");
     }
 
     #[gpui::test]
