@@ -91,6 +91,7 @@ fn back_button(
     let caret = Icon::new(IconName::CaretLeft).color(palette.primary());
     div()
         .id("stage-back")
+        .occlude()
         .absolute()
         .left(BACK_LEFT)
         .top(BACK_TOP)

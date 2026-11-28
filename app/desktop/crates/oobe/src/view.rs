@@ -169,8 +169,8 @@ impl Render for View {
             .relative()
             .font_family(theme.ui_family())
             .text_color(ink(appearance))
-            .child(stage(content).bg(ground).opacity(shown))
             .child(Self::drag_strip(cx))
+            .child(stage(content).bg(ground).opacity(shown))
     }
 }
 
@@ -297,6 +297,26 @@ mod tests {
         let below = gpui::point(px(5.0), px(DRAG_STRIP_HEIGHT + 4.0));
         cx.simulate_click(below, Modifiers::none());
         assert_eq!(seen.borrow().as_slice(), [Event::MoveWindow]);
+    }
+
+    #[gpui::test]
+    fn back_is_still_pressed_where_a_short_window_puts_it_under_the_strip(cx: &mut TestAppContext) {
+        let check = Rc::new(FakeCheck::default());
+        let (view, cx) = open(cx, Screen::AddSpace, &check);
+        cx.simulate_resize(gpui::size(px(900.0), px(780.0)));
+        cx.run_until_parked();
+        let seen = events(&view, cx);
+        let back = cx.debug_bounds("stage-back").expect("a back button");
+        let shared = gpui::point(back.center().x, px(DRAG_STRIP_HEIGHT - 4.0));
+        assert!(back.contains(&shared), "{back:?}");
+        let header = cx.debug_bounds("stage-header").expect("the header");
+        cx.simulate_click(gpui::point(header.center().x, shared.y), Modifiers::none());
+        assert_eq!(seen.borrow_mut().drain(..).count(), 1, "the header drags");
+        cx.simulate_click(shared, Modifiers::none());
+        cx.run_until_parked();
+        wait(cx, LONG_ENOUGH);
+        assert_eq!(screen_of(&view, cx), Screen::SystemCheck);
+        assert_eq!(seen.borrow().as_slice(), []);
     }
 
     #[gpui::test]
