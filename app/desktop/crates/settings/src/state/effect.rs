@@ -6,6 +6,7 @@ use crate::values::Value;
 pub enum Effect {
     Write(Key, Value),
     Invoke(String),
+    ChooseEngineHost(String),
     Record {
         source: String,
         record: String,

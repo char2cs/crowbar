@@ -1,10 +1,12 @@
 mod group_heading;
+mod host_menu;
 mod item;
 
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement, ParentElement, Pixels,
     StatefulInteractiveElement as _, Styled, Window, div, px,
 };
+use settings::PageGroup;
 use ui::{Icon, IconName, Surface, Theme, radius};
 
 use crate::frame::Frame;
@@ -12,6 +14,7 @@ use crate::frame::PaneWidth;
 use crate::frame::spacing;
 use crate::screen::empty_view::empty_view;
 use crate::screen::rail::group_heading::group_heading;
+use crate::screen::rail::host_menu::host_menu;
 use crate::screen::rail::item::rail_item;
 
 const SEARCH_HEIGHT: Pixels = px(36.0);
@@ -54,12 +57,23 @@ fn entries(
         .iter()
         .zip(before)
         .flat_map(|(page, previous)| {
-            let heading = (previous != Some(page.group()))
-                .then(|| group_heading(page.group(), frame.width, cx));
+            let heading =
+                (previous != Some(page.group())).then(|| heading_of(frame, page.group(), cx));
             let item = rail_item(frame, page, (&mut *window, &mut *cx));
             heading.into_iter().chain([item])
         })
         .collect()
+}
+
+fn heading_of(
+    frame: &Frame<'_>,
+    group: PageGroup,
+    cx: &App,
+) -> AnyElement {
+    let chip = (group == PageGroup::Engine)
+        .then(|| host_menu(frame, cx))
+        .flatten();
+    group_heading(group, frame.width, chip, cx)
 }
 
 fn search_field(

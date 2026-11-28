@@ -3,11 +3,11 @@ mod reset_button;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, FocusHandle, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
+    App, FocusHandle, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Pixels,
     StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 use settings::{LabelStyle, Row};
-use ui::{ScaledText, Surface, Theme};
+use ui::{ScaledText, Surface, Theme, radius};
 
 use crate::frame::Frame;
 use crate::frame::element_id;
@@ -24,6 +24,12 @@ const CAPTION_LEADING: f32 = 1.5;
 const HELP_LEADING: f32 = 1.45;
 const HELP_TOP: f32 = 2.0;
 const WASH: f32 = 0.5;
+const TAG_GAP: Pixels = px(8.0);
+const TAG_INSET: Pixels = px(7.0);
+const TAG_PAD: Pixels = px(1.0);
+const TAG_TEXT: Pixels = px(10.5);
+const TAG_LINE: Pixels = px(15.0);
+const TAG_TINT: f32 = 0.16;
 
 pub(crate) fn row_view(
     frame: &Frame<'_>,
@@ -116,12 +122,43 @@ fn label_line(
         .gap(spacing::SNUG)
         .h(px(LABEL_LINE))
         .child(
-            label_text(row.label_style(), cx)
-                .debug_selector(move || format!("row-label-{key}"))
-                .child(row.label().to_owned()),
+            div()
+                .flex()
+                .items_center()
+                .child(
+                    label_text(row.label_style(), cx)
+                        .debug_selector(move || format!("row-label-{key}"))
+                        .child(row.label().to_owned()),
+                )
+                .children(host_tag(frame, row, cx)),
         )
         .child(reset_button(frame, row, cx))
         .into_any_element()
+}
+
+fn host_tag(
+    frame: &Frame<'_>,
+    row: &Row,
+    cx: &App,
+) -> Option<gpui::Div> {
+    let host = frame.state.engine_host().filter(|_| row.is_host_stored())?;
+    let theme = Theme::of(cx);
+    let palette = theme.palette(Surface::Window);
+    let text = format!("on {}", host.name);
+    let selector = format!("row-tag-{}-{text}", row.key().as_str());
+    let tag = div()
+        .debug_selector(move || selector)
+        .ml(TAG_GAP)
+        .px(TAG_INSET)
+        .py(TAG_PAD)
+        .rounded(radius::FULL)
+        .bg(palette.primary().opacity(TAG_TINT))
+        .font_family(theme.mono_family())
+        .text_size(TAG_TEXT)
+        .line_height(TAG_LINE)
+        .text_color(palette.foreground())
+        .child(text);
+    Some(tag)
 }
 
 fn label_text(
@@ -239,6 +276,24 @@ mod tests {
         assert_eq!(
             harness.backend.get(&settings::Key::new("wordWrap")),
             Some(settings::Value::Bool(true))
+        );
+    }
+
+    #[gpui::test]
+    fn host_held_rows_are_tagged_with_the_chosen_host(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx, "providers");
+        assert!(
+            cx.debug_bounds("row-tag-defaultPermissionLevel-on box")
+                .is_some()
+        );
+        assert!(
+            cx.debug_bounds("row-tag-chatIsDefaultPresentation-on box")
+                .is_none()
+        );
+        run(&harness, Intent::ChooseEngineHost("local".to_owned()), cx);
+        assert!(
+            cx.debug_bounds("row-tag-defaultPermissionLevel-on This computer")
+                .is_some()
         );
     }
 

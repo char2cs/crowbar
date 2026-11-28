@@ -2,12 +2,15 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::values::Values;
 use crate::values::choice::Choice;
+use crate::values::engine_host::EngineHost;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Snapshot {
     pub(crate) values: Values,
     pub(crate) capabilities: BTreeSet<String>,
     pub(crate) choices: BTreeMap<String, Vec<Choice>>,
+    pub(crate) engine_hosts: Vec<EngineHost>,
+    pub(crate) engine_host: String,
 }
 
 impl Snapshot {
@@ -34,6 +37,17 @@ impl Snapshot {
         choices: Vec<Choice>,
     ) -> Self {
         self.choices.insert(provider.to_owned(), choices);
+        self
+    }
+
+    #[must_use]
+    pub fn with_engine_hosts(
+        mut self,
+        all: Vec<EngineHost>,
+        chosen: &str,
+    ) -> Self {
+        self.engine_hosts = all;
+        chosen.clone_into(&mut self.engine_host);
         self
     }
 }

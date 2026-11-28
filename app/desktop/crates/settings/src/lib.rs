@@ -30,4 +30,4 @@ pub use state::{Prompt, RailMove, State};
 pub use values::{
     Backend, Follow, Key, Listener, Read, Snapshot, Subscription, Value, Values, Write,
 };
-pub use values::{Change, Choice, Error};
+pub use values::{Change, Choice, EngineHost, Error};

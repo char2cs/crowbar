@@ -129,10 +129,12 @@ impl SettingsView {
         change: &Change,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Change::Setting(key, value) = change {
-            self.state.remote_changed(key, value.clone());
-            self.fields.sync(&self.state, cx);
+        match change {
+            Change::Setting(key, value) => self.state.remote_changed(key, value.clone()),
+            Change::EngineHost => self.state.follow_engine_host(self.settings.snapshot()),
+            _ => {},
         }
+        self.fields.sync(&self.state, cx);
         cx.notify();
     }
 

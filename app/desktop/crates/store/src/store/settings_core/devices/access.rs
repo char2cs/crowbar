@@ -5,6 +5,7 @@ use serde::Deserialize;
 use settings::{Change, DEVICE_ADDRESS, DEVICE_CONNECTIONS, DEVICE_LISTENING, Key, Value};
 
 use crate::live::Outcome;
+use crate::store::settings_core::engine_target::EngineTarget;
 use crate::store::settings_core::{SettingsCore, locked};
 
 const ACCESS_PATH: &str = "/v0/access";
@@ -39,38 +40,38 @@ impl Access {
 }
 
 impl SettingsCore {
-    pub(crate) async fn read_access(&self) {
-        match self.local.send(Call::get(ACCESS_PATH)).await {
-            Ok(data) => self.adopt_access(data),
+    pub(crate) async fn read_access(
+        &self,
+        target: &EngineTarget,
+    ) {
+        match target.client.send(Call::get(ACCESS_PATH)).await {
+            Ok(data) => self.adopt_access(target, data),
             Err(error) => tracing::warn!(%error, "the device connections could not be read"),
         }
     }
 
     fn adopt_access(
         &self,
+        target: &EngineTarget,
         data: serde_json::Value,
     ) {
         let access = match serde_json::from_value::<Access>(data) {
             Ok(access) => access,
             Err(error) => return tracing::warn!(%error, "the device connections do not parse"),
         };
+        let read = access.values().map(|(key, value)| (key.to_owned(), value));
+        let kept = self.keep(target, || locked(&self.values).extend(read));
+        if kept.is_none() {
+            return;
+        }
         for (key, value) in access.values() {
-            locked(&self.values).insert(key.to_owned(), value.clone());
             self.push(Change::Setting(Key::new(key), value));
         }
     }
 
     pub(crate) fn send_access(
         self: &Arc<Self>,
-        previous: Option<Value>,
-    ) {
-        let core = Arc::clone(self);
-        self.handle
-            .spawn(async move { core.put_access(previous).await });
-    }
-
-    async fn put_access(
-        &self,
+        target: EngineTarget,
         previous: Option<Value>,
     ) {
         let enabled = self.get(&Key::new(DEVICE_CONNECTIONS)) == Some(Value::Bool(true));
@@ -79,23 +80,37 @@ impl SettingsCore {
             .and_then(|value| value.as_text().map(str::to_owned))
             .unwrap_or_default();
         let body = serde_json::json!({"enabled": enabled, "address": address});
-        match self.local.send(Call::put(ACCESS_PATH).json(body)).await {
-            Ok(data) => self.adopt_access(data),
-            Err(error) => self.refuse_access(&error, previous),
+        let core = Arc::clone(self);
+        self.handle
+            .spawn(async move { core.put_access(&target, body, previous).await });
+    }
+
+    async fn put_access(
+        &self,
+        target: &EngineTarget,
+        body: serde_json::Value,
+        previous: Option<Value>,
+    ) {
+        match target.client.send(Call::put(ACCESS_PATH).json(body)).await {
+            Ok(data) => self.adopt_access(target, data),
+            Err(error) => self.refuse_access(target, &error, previous),
         }
     }
 
     fn refuse_access(
         &self,
+        target: &EngineTarget,
         error: &daemonapi::Error,
         previous: Option<Value>,
     ) {
         tracing::warn!(%error, "the device connections were not changed");
-        self.restore(DEVICE_CONNECTIONS, previous.clone());
-        self.push(Change::Setting(
-            Key::new(DEVICE_CONNECTIONS),
-            previous.unwrap_or(Value::Bool(false)),
-        ));
+        let kept = self.keep(target, || {
+            self.restore(DEVICE_CONNECTIONS, previous.clone());
+        });
+        if kept.is_some() {
+            let back = previous.unwrap_or(Value::Bool(false));
+            self.push(Change::Setting(Key::new(DEVICE_CONNECTIONS), back));
+        }
         let reason = match error {
             daemonapi::Error::Refused { status, .. } if *status == FORBIDDEN => {
                 NOT_THE_OWNER.to_owned()

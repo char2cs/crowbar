@@ -3,78 +3,80 @@ use std::sync::Arc;
 use daemonapi::Call;
 use settings::{Change, Key, Value};
 
-use crate::live::LinkState;
 use crate::live::Outcome;
-use crate::live::State;
 use crate::store::settings_core::agents::{PERMISSION, PERMISSION_PATH};
+use crate::store::settings_core::engine_target::EngineTarget;
 use crate::store::settings_core::loadable::Loadable;
 use crate::store::settings_core::{AGENTS, DESCRIPTORS, SettingsCore, locked};
 use crate::{live::fleet::catalog as providers, store::settings_core::agents::descriptors};
 
-fn local_link(state: &State) -> Option<LinkState> {
-    state
-        .hosts
-        .iter()
-        .find(|slot| slot.spec.endpoint.is_none())
-        .map(|slot| slot.link)
-}
-
-fn answered(state: &State) -> Option<LinkState> {
-    local_link(state).filter(|link| *link != LinkState::Connecting)
-}
-
-fn live(state: &State) -> Option<LinkState> {
-    local_link(state).filter(|link| *link == LinkState::Live)
-}
-
 impl SettingsCore {
-    pub(crate) async fn when_the_daemon_answers(&self) {
-        let reached = self.hub.until(answered).await;
-        if reached == Some(LinkState::Live) {
+    pub(crate) async fn when_the_daemon_answers(
+        &self,
+        target: &EngineTarget,
+    ) {
+        self.hub.until(|state| target.has_answered(state)).await;
+        if self.hub.read(|state| target.is_live(state)) {
             return;
         }
-        *locked(&self.agents) = Loadable::Failed;
-        *locked(&self.descriptors) = Loadable::Failed;
-        self.push(Change::Records(AGENTS.to_owned()));
-        self.push(Change::Records(DESCRIPTORS.to_owned()));
-        self.hub.until(live).await;
+        let failed = self.keep(target, || {
+            *locked(&self.agents) = Loadable::Failed;
+            *locked(&self.descriptors) = Loadable::Failed;
+        });
+        if failed.is_some() {
+            self.push(Change::Records(AGENTS.to_owned()));
+            self.push(Change::Records(DESCRIPTORS.to_owned()));
+        }
+        self.hub.until(|state| target.has_gone_live(state)).await;
     }
 
-    pub(crate) async fn read_descriptors(&self) {
-        let next = match descriptors::list(&self.local).await {
+    pub(crate) async fn read_descriptors(
+        &self,
+        target: &EngineTarget,
+    ) {
+        let next = match descriptors::list(&target.client).await {
             Ok(all) => Loadable::Ready(all),
             Err(error) => {
                 tracing::warn!(%error, "the descriptors could not be listed");
                 Loadable::Failed
             },
         };
-        *locked(&self.descriptors) = next;
-        self.push(Change::Records(DESCRIPTORS.to_owned()));
+        let kept = self.keep(target, || *locked(&self.descriptors) = next);
+        if kept.is_some() {
+            self.push(Change::Records(DESCRIPTORS.to_owned()));
+        }
     }
 
     pub(crate) fn upload_descriptor(
         self: &Arc<Self>,
         text: Vec<u8>,
     ) {
+        let Some(target) = self.engine_target() else {
+            return;
+        };
         let core = Arc::clone(self);
         self.handle.spawn(async move {
-            core.install_descriptor(text).await;
+            core.install_descriptor(&target, text).await;
         });
     }
 
     async fn install_descriptor(
         &self,
+        target: &EngineTarget,
         text: Vec<u8>,
     ) {
-        if let Err(error) = descriptors::upload(&self.local, text).await {
+        if let Err(error) = descriptors::upload(&target.client, text).await {
             (self.outcome)(Outcome::Failed(error.reason()));
         }
-        self.read_agents().await;
-        self.read_descriptors().await;
+        self.read_agents(target).await;
+        self.read_descriptors(target).await;
     }
 
-    pub(crate) async fn read_permission(&self) {
-        let answer = self.local.send(Call::get(PERMISSION_PATH)).await;
+    pub(crate) async fn read_permission(
+        &self,
+        target: &EngineTarget,
+    ) {
+        let answer = target.client.send(Call::get(PERMISSION_PATH)).await;
         let level = answer
             .inspect_err(|error| {
                 tracing::warn!(%error, "the default permission level could not be read");
@@ -84,20 +86,30 @@ impl SettingsCore {
         let Some(level) = level else {
             return;
         };
-        locked(&self.values).insert(PERMISSION.to_owned(), Value::Text(level.clone()));
-        self.push(Change::Setting(Key::new(PERMISSION), Value::Text(level)));
+        let value = Value::Text(level);
+        let kept = self.keep(target, || {
+            locked(&self.values).insert(PERMISSION.to_owned(), value.clone());
+        });
+        if kept.is_some() {
+            self.push(Change::Setting(Key::new(PERMISSION), value));
+        }
     }
 
-    pub(crate) async fn read_agents(&self) {
-        let next = match providers::list(&self.local).await {
+    pub(crate) async fn read_agents(
+        &self,
+        target: &EngineTarget,
+    ) {
+        let next = match providers::list(&target.client).await {
             Ok(all) => Loadable::Ready(all),
             Err(error) => {
                 tracing::warn!(%error, "the agents could not be listed");
                 Loadable::Failed
             },
         };
-        *locked(&self.agents) = next;
-        self.push(Change::Records(AGENTS.to_owned()));
+        let kept = self.keep(target, || *locked(&self.agents) = next);
+        if kept.is_some() {
+            self.push(Change::Records(AGENTS.to_owned()));
+        }
     }
 }
 
@@ -106,6 +118,7 @@ mod tests {
     use settings::Records;
 
     use super::*;
+    use crate::live::LinkState;
     use crate::test_support::{AGENTS, LEVEL_TRUSTED, SettingsRig};
 
     #[tokio::test]

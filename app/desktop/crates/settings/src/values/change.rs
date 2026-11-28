@@ -6,4 +6,5 @@ use crate::values::value::Value;
 pub enum Change {
     Setting(Key, Value),
     Records(String),
+    EngineHost,
 }

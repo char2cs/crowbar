@@ -43,6 +43,7 @@ fn body_of(
     (window, cx): (&mut Window, &mut App),
 ) -> AnyElement {
     let selector = format!("settings-page-{}", page.id());
+    let host = frame.state.engine_host().map(|host| host.name.as_str());
     let column = div()
         .debug_selector(move || selector)
         .w_full()
@@ -51,8 +52,8 @@ fn body_of(
         .flex_col()
         .child(page_title(page.label(), cx))
         .children(
-            where_line(page)
-                .map(|text| page_note(text, cx).debug_selector(|| "page-note".to_owned())),
+            where_line(page, host)
+                .map(|text| page_note(&text, cx).debug_selector(|| "page-note".to_owned())),
         )
         .child(blocks(frame, page.blocks(), (window, cx)));
     div()

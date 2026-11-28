@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use gpui::{Entity, TestAppContext, VisualTestContext};
 use settings::{
-    AGENT_RECORDS, DESCRIPTOR_RECORDS, FakeBackend, HOST_RECORDS, PageId, Record, RecordFlag,
-    Records, Row, SESSION_RECORDS, Snapshot, Values, default_schema,
+    AGENT_RECORDS, DESCRIPTOR_RECORDS, EngineHost, FakeBackend, HOST_RECORDS, PageId, Record,
+    RecordFlag, Records, Row, SESSION_RECORDS, Snapshot, Values, default_schema,
 };
 
 use crate::intent::Intent;
@@ -23,7 +23,15 @@ pub(crate) fn backend() -> FakeBackend {
     let second = Record::new("codex", "Codex")
         .flag(RecordFlag::new("enabled", "Enabled"))
         .movable();
-    FakeBackend::new(Snapshot::new(Values::default()).with_capability("browser.clearData"))
+    let host = |id: &str, name: &str| EngineHost {
+        id: id.to_owned(),
+        name: name.to_owned(),
+    };
+    let hosts = vec![host("local", "This computer"), host("box", "box")];
+    let snapshot = Snapshot::new(Values::default())
+        .with_capability("browser.clearData")
+        .with_engine_hosts(hosts, "box");
+    FakeBackend::new(snapshot)
         .with_records(AGENT_RECORDS, Records::Ready(vec![agent, second]))
         .with_records(DESCRIPTOR_RECORDS, Records::Loading)
         .with_records(SESSION_RECORDS, Records::Failed)

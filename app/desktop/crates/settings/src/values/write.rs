@@ -13,4 +13,9 @@ pub trait Write {
         &self,
         id: &str,
     ) -> Result<(), Error>;
+
+    fn choose_engine_host(
+        &self,
+        id: &str,
+    ) -> Result<(), Error>;
 }

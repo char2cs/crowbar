@@ -5,44 +5,59 @@ use settings::{Change, DEVICE_RECORDS};
 
 use crate::live::Outcome;
 use crate::store::settings_core::devices::device::{Device, still_paired};
+use crate::store::settings_core::engine_target::EngineTarget;
 use crate::store::settings_core::{Loadable, SettingsCore, locked};
 
 const CLIENTS_PATH: &str = "/v0/clients";
 
 impl SettingsCore {
-    pub(crate) async fn read_devices(&self) {
-        let next = match self.local.read::<Vec<Device>>(CLIENTS_PATH).await {
+    pub(crate) async fn read_devices(
+        &self,
+        target: &EngineTarget,
+    ) {
+        let next = match target.client.read::<Vec<Device>>(CLIENTS_PATH).await {
             Ok(all) => Loadable::Ready(still_paired(all)),
             Err(error) => {
                 tracing::warn!(%error, "the paired devices could not be listed");
                 Loadable::Failed
             },
         };
-        *locked(&self.devices) = next;
-        self.push(Change::Records(DEVICE_RECORDS.to_owned()));
+        let kept = self.keep(target, || *locked(&self.devices) = next);
+        if kept.is_some() {
+            self.push(Change::Records(DEVICE_RECORDS.to_owned()));
+        }
     }
 
     pub(crate) fn reread_devices(self: &Arc<Self>) {
+        let Some(target) = self.engine_target() else {
+            return;
+        };
         let core = Arc::clone(self);
-        self.handle.spawn(async move { core.read_devices().await });
+        self.handle
+            .spawn(async move { core.read_devices(&target).await });
     }
 
     pub(crate) fn revoke_device(
         self: &Arc<Self>,
         id: &str,
     ) {
+        let Some(target) = self.engine_target() else {
+            return;
+        };
         let path = format!("{CLIENTS_PATH}/{id}");
-        self.handle.spawn(Arc::clone(self).revoke_then_list(path));
+        self.handle
+            .spawn(Arc::clone(self).revoke_then_list(target, path));
     }
 
     async fn revoke_then_list(
         self: Arc<Self>,
+        target: EngineTarget,
         path: String,
     ) {
-        if let Err(error) = self.local.send(Call::delete(path)).await {
+        if let Err(error) = target.client.send(Call::delete(path)).await {
             self.revoke_failed(error);
         }
-        self.read_devices().await;
+        self.read_devices(&target).await;
     }
 
     fn revoke_failed(

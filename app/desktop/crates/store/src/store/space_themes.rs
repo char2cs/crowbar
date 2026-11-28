@@ -142,6 +142,15 @@ mod tests {
                 "memory settings have no `{id}`"
             )))
         }
+
+        fn choose_engine_host(
+            &self,
+            id: &str,
+        ) -> Result<(), Error> {
+            Err(Error::Unavailable(format!(
+                "memory settings follow no `{id}`"
+            )))
+        }
     }
 
     #[test]

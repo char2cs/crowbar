@@ -36,6 +36,11 @@ impl SettingsView {
         };
         let failure = match effect {
             Effect::Write(key, value) => self.write(&key, value),
+            Effect::ChooseEngineHost(id) => self
+                .settings
+                .choose_engine_host(&id)
+                .err()
+                .map(|error| error.to_string()),
             Effect::Invoke(id) => self
                 .settings
                 .invoke(&id)
@@ -87,6 +92,7 @@ impl SettingsView {
             Intent::Nudge(row, nudge) => self.state.nudge(&row, nudge),
             Intent::Reset(row) => self.state.reset(&row),
             Intent::Button(spec) => self.state.press_button(&spec),
+            Intent::ChooseEngineHost(id) => self.state.choose_engine_host(&id),
             Intent::Select(page) => {
                 self.state.select_page(&page);
                 None

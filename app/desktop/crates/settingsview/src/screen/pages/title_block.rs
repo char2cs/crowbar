@@ -74,15 +74,23 @@ pub(super) fn section_title(
         .children(note)
 }
 
-pub(super) fn where_line(page: &Page) -> Option<&'static str> {
-    if page.group() != PageGroup::Client {
-        return None;
+pub(super) fn where_line(
+    page: &Page,
+    host: Option<&str>,
+) -> Option<String> {
+    match page.group() {
+        PageGroup::Client => Some(client_line(page.id().as_str()).to_owned()),
+        PageGroup::Engine => host.map(|host| format!("Engine \u{b7} {host}")),
+        PageGroup::Extensions => None,
     }
-    Some(match page.id().as_str() {
+}
+
+fn client_line(page: &str) -> &'static str {
+    match page {
         "keybindings" => "This app \u{b7} includes commands added by extensions",
         "hosts" => "This app \u{b7} the machines it connects to",
         _ => "This app",
-    })
+    }
 }
 
 #[cfg(test)]
@@ -94,7 +102,7 @@ mod tests {
     use crate::test_support::measure;
 
     #[test]
-    fn a_client_page_says_it_is_this_app_s() {
+    fn a_page_says_whose_settings_it_holds() {
         const CASES: &[(&str, Option<&str>)] = &[
             ("general", Some("This app")),
             (
@@ -102,13 +110,14 @@ mod tests {
                 Some("This app \u{b7} includes commands added by extensions"),
             ),
             ("hosts", Some("This app \u{b7} the machines it connects to")),
-            ("providers", None),
+            ("providers", Some("Engine \u{b7} box")),
             ("extensions", None),
         ];
         let schema = default_schema().unwrap();
         for &(id, line) in CASES {
             let page = schema.pages().iter().find(|page| page.id().as_str() == id);
-            assert_eq!(page.and_then(where_line), line, "{id}");
+            let said = page.and_then(|page| where_line(page, Some("box")));
+            assert_eq!(said.as_deref(), line, "{id}");
         }
     }
 

@@ -5,16 +5,20 @@ use settings::{Change, Error, RecordCommand};
 
 use crate::live::Outcome;
 use crate::live::Provider;
+use crate::live::State;
 use crate::store::settings_core::agents::{
     records as agent_records,
     records::{ENABLED, TOOLS},
 };
+use crate::store::settings_core::engine_target::EngineTarget;
 use crate::store::settings_core::loadable::Loadable;
 use crate::store::settings_core::{AGENTS, SettingsCore, locked};
 
 const PROVIDERS_PATH: &str = "/v0/settings/chat/providers";
 const SAVE_FAILED: &str = "Could not save providers";
 const UNREACHED: &str = "Crowbar could not reach the daemon \u{2014} try again.";
+
+type Edited = (EngineTarget, serde_json::Value, Vec<Provider>);
 
 fn change_agent(
     all: &mut Vec<Provider>,
@@ -69,6 +73,23 @@ impl SettingsCore {
         record: &str,
         command: RecordCommand,
     ) -> Result<(), Error> {
+        let (target, body, before) = self
+            .hub
+            .read(|state| self.change_agents(state, record, command))?;
+        let core = Arc::clone(self);
+        self.handle
+            .spawn(async move { core.put_agents(&target, body, before).await });
+        Ok(())
+    }
+
+    fn change_agents(
+        &self,
+        state: &State,
+        record: &str,
+        command: RecordCommand,
+    ) -> Result<Edited, Error> {
+        let target = EngineTarget::of(state)
+            .ok_or_else(|| Error::Unavailable("that host is gone".to_owned()))?;
         let mut agents = locked(&self.agents);
         let Loadable::Ready(all) = &mut *agents else {
             return Err(Error::Unavailable("the agents are not loaded".to_owned()));
@@ -79,34 +100,24 @@ impl SettingsCore {
             .position(|provider| provider.id == record)
             .ok_or_else(|| Error::Unavailable(format!("{record} is not an agent of this host")))?;
         change_agent(all, at, command)?;
-        let body = agent_records::preferences(all);
-        drop(agents);
-        self.send_agents(body, before);
-        Ok(())
-    }
-
-    fn send_agents(
-        self: &Arc<Self>,
-        body: serde_json::Value,
-        before: Vec<Provider>,
-    ) {
-        let core = Arc::clone(self);
-        self.handle
-            .spawn(async move { core.put_agents(body, before).await });
+        Ok((target, agent_records::preferences(all), before))
     }
 
     async fn put_agents(
         &self,
+        target: &EngineTarget,
         body: serde_json::Value,
         before: Vec<Provider>,
     ) {
-        let saved = self
-            .local
+        let saved = target
+            .client
             .fetch::<Vec<Provider>>(Call::put(PROVIDERS_PATH).json(body))
             .await;
         let next = saved.unwrap_or_else(|error| self.save_refused(&error, before));
-        *locked(&self.agents) = Loadable::Ready(next);
-        self.push(Change::Records(AGENTS.to_owned()));
+        let kept = self.keep(target, || *locked(&self.agents) = Loadable::Ready(next));
+        if kept.is_some() {
+            self.push(Change::Records(AGENTS.to_owned()));
+        }
     }
 }
 

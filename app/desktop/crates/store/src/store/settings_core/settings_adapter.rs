@@ -3,12 +3,11 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use settings::{
-    Error, Follow, Key, Listener, Read, RecordBackend, RecordCommand, Records, Snapshot,
-    Subscription, Value, Write,
-};
+use settings::{Error, Follow, Key, Listener, Read, Snapshot, Subscription, Value, Write};
 
 use crate::store::settings_core::SettingsCore;
+
+mod record_backend;
 
 type Listeners = Rc<RefCell<BTreeMap<u64, Listener>>>;
 
@@ -91,6 +90,13 @@ impl Write for SettingsAdapter {
     ) -> Result<(), Error> {
         self.core.invoke(id)
     }
+
+    fn choose_engine_host(
+        &self,
+        id: &str,
+    ) -> Result<(), Error> {
+        self.core.choose_engine_host(id)
+    }
 }
 
 impl Follow for SettingsAdapter {
@@ -108,24 +114,6 @@ impl Follow for SettingsAdapter {
         Subscription::new(move || {
             listeners.borrow_mut().remove(&id);
         })
-    }
-}
-
-impl RecordBackend for SettingsAdapter {
-    fn records(
-        &self,
-        source: &str,
-    ) -> Records {
-        self.core.records(source)
-    }
-
-    fn apply(
-        &self,
-        source: &str,
-        record: &str,
-        command: RecordCommand,
-    ) -> Result<(), Error> {
-        self.core.apply(source, record, command)
     }
 }
 
@@ -159,7 +147,6 @@ mod tests {
     async fn changes_the_core_made_reach_a_listener_until_it_is_dropped() {
         let (state, _) = state();
         let hub = crate::live::Hub::new(state, quiet_signal());
-        let local = hub.read(|state| state.hosts[0].client.clone());
         let file = crate::store::settings_core::json_file::JsonFile::new(
             "/s.json".into(),
             Arc::new(FakeFiles::default()),
@@ -169,7 +156,6 @@ mod tests {
             file,
             hub: Arc::clone(&hub),
             handle: tokio::runtime::Handle::current(),
-            local,
             signal: quiet_signal(),
             fonts: crate::store::settings_core::system_fonts::SystemFonts::default(),
             outcome: quiet_outcome(),

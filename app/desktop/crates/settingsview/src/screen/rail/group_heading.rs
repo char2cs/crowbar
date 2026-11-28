@@ -13,12 +13,14 @@ const INSET: Pixels = px(8.0);
 const TEXT: Pixels = px(11.0);
 const LINE: Pixels = px(14.0);
 const TRACKING: f32 = 0.06;
+const CHIP_GAP: Pixels = px(6.0);
 const DIVIDER: Pixels = px(9.0);
 const DIVIDER_MARGIN: Pixels = px(6.0);
 
 pub(super) fn group_heading(
     group: PageGroup,
     width: PaneWidth,
+    chip: Option<AnyElement>,
     cx: &App,
 ) -> AnyElement {
     let theme = Theme::of(cx);
@@ -39,6 +41,8 @@ pub(super) fn group_heading(
         .flex_none()
         .flex()
         .items_center()
+        .justify_between()
+        .gap(CHIP_GAP)
         .h(HEIGHT)
         .mt(TOP)
         .px(INSET)
@@ -47,6 +51,7 @@ pub(super) fn group_heading(
         .line_height(LINE)
         .text_color(palette.muted_foreground())
         .child(TrackedText::new(group.label().to_uppercase(), TRACKING))
+        .children(chip)
         .into_any_element()
 }
 
@@ -57,11 +62,18 @@ mod tests {
     use super::*;
     use crate::test_support::measure;
 
+    fn engine_heading(
+        width: PaneWidth,
+        cx: &App,
+    ) -> AnyElement {
+        group_heading(PageGroup::Engine, width, None, cx)
+    }
+
     #[gpui::test]
     fn a_heading_takes_26_below_12_and_a_divider_9_between_6(cx: &mut TestAppContext) {
         const CASES: &[(PaneWidth, f32)] = &[(PaneWidth::Wide, 38.0), (PaneWidth::Narrow, 21.0)];
         for &(width, height) in CASES {
-            let bounds = measure(cx, move |_, cx| group_heading(PageGroup::Engine, width, cx));
+            let bounds = measure(cx, move |_, cx| engine_heading(width, cx));
             assert_eq!(f32::from(bounds.size.height), height, "{width:?}");
         }
     }

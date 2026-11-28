@@ -1,5 +1,6 @@
 mod agents;
 mod devices;
+mod engine_target;
 pub(crate) mod json_file;
 mod lists;
 mod live_records;
@@ -59,7 +60,6 @@ pub(crate) struct SettingsCore {
     outbox: Mutex<Vec<Change>>,
     pub(crate) hub: Arc<Hub>,
     pub(crate) handle: Handle,
-    pub(crate) local: daemonapi::Client,
     signal: ChangeSignal,
     fonts: SystemFonts,
     pub(crate) outcome: OutcomeSink,
@@ -99,25 +99,28 @@ impl SettingsCore {
             outbox: Mutex::new(Vec::new()),
             hub: wiring.hub,
             handle: wiring.handle,
-            local: wiring.local,
             signal: wiring.signal,
             fonts: wiring.fonts,
             outcome: wiring.outcome,
             roster,
         });
+        core.follow_engine_hosts();
         core.refresh();
         Ok(core)
     }
 
     pub(crate) fn refresh(self: &Arc<Self>) {
+        let Some(target) = self.engine_target() else {
+            return;
+        };
         let core = Arc::clone(self);
         self.handle.spawn(async move {
-            core.when_the_daemon_answers().await;
-            core.read_permission().await;
-            core.read_agents().await;
-            core.read_descriptors().await;
-            core.read_access().await;
-            core.read_devices().await;
+            core.when_the_daemon_answers(&target).await;
+            core.read_permission(&target).await;
+            core.read_agents(&target).await;
+            core.read_descriptors(&target).await;
+            core.read_access(&target).await;
+            core.read_devices(&target).await;
         });
     }
 
@@ -139,9 +142,13 @@ impl SettingsCore {
             values.set(Key::new(key.as_str()), value.clone());
         }
         let offered = CLEARS_BROWSING_DATA.then_some(CLEAR_BROWSING_DATA);
+        let (hosts, chosen) = self
+            .hub
+            .read(|state| (state.engine_hosts(), state.engine_id()));
         offered
             .into_iter()
             .fold(Snapshot::new(values), Snapshot::with_capability)
+            .with_engine_hosts(hosts, &chosen)
             .with_choices("fonts", font_choices::fonts(&self.fonts))
             .with_choices("monoFonts", font_choices::monospace(&self.fonts))
             .with_choices("terminalFonts", font_choices::monospace(&self.fonts))
@@ -161,14 +168,14 @@ impl SettingsCore {
     ) {
         let level = value.as_text().unwrap_or_default().to_owned();
         let announced = value.clone();
+        let target = self.engine_target();
         let previous = self.store(key, value);
-        if key.as_str() == PERMISSION {
-            return self.send_permission(previous, level);
+        match (key.as_str(), target) {
+            (PERMISSION, Some(target)) => self.send_permission(target, previous, level),
+            (settings::DEVICE_CONNECTIONS, Some(target)) => self.send_access(target, previous),
+            (PERMISSION | settings::DEVICE_CONNECTIONS, None) => {},
+            _ => self.push(Change::Setting(key.clone(), announced)),
         }
-        if key.as_str() == settings::DEVICE_CONNECTIONS {
-            return self.send_access(previous);
-        }
-        self.push(Change::Setting(key.clone(), announced));
     }
 
     fn store(

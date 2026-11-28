@@ -1,12 +1,14 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
-use settings::{Change, Key, Value};
+use settings::{Change, Key, Records, Value};
 use tokio::runtime::Handle;
 use tokio::sync::Notify;
 
-use super::{FakeDaemon, FakeFiles, state};
+use super::{FakeDaemon, FakeFiles, state, store_of};
 use crate::live::ChangeSignal;
 use crate::live::Fleet;
+use crate::live::HostSlot;
+use crate::live::HostSpec;
 use crate::live::Hub;
 use crate::live::LinkState;
 use crate::live::{Outcome, OutcomeSink};
@@ -35,6 +37,55 @@ pub(crate) const LEVEL_TRUSTED: Route = (
 );
 pub(crate) const KILL_PATH: &str = "/v0/chats/bo/kill";
 pub(crate) const KILL: Route = ("POST", KILL_PATH, "{}");
+
+pub(crate) const BOX_PROVIDERS_PATH: &str = "/v0/settings/chat/providers";
+const BOX_AGENTS: &str = r#"[{"id":"far","enabled":true,"mcpEnabled":true}]"#;
+
+pub(crate) fn box_daemon() -> Arc<FakeDaemon> {
+    let daemon = FakeDaemon::shared();
+    daemon.ok("GET", BOX_PROVIDERS_PATH, BOX_AGENTS);
+    daemon.ok(LEVEL_GUARDED.0, LEVEL_GUARDED.1, LEVEL_GUARDED.2);
+    daemon
+}
+
+pub(crate) fn box_slot(daemon: Arc<dyn protocol::DaemonTransport>) -> HostSlot {
+    let spec = HostSpec {
+        id: "box".into(),
+        name: "box".into(),
+        endpoint: Some("box:3737".into()),
+    };
+    let host =
+        protocol::HostId::new("box").unwrap_or_else(|error| panic!("box is a host id: {error}"));
+    let mut slot = HostSlot::new(spec, daemonapi::Client::new(daemon, host));
+    slot.store = store_of(&BOX_ROWS);
+    slot.link = LinkState::Live;
+    slot
+}
+
+pub(crate) fn ids(
+    core: &SettingsCore,
+    source: &str,
+) -> Option<Vec<String>> {
+    let Records::Ready(records) = core.records(source) else {
+        return None;
+    };
+    let ids = records.iter().map(|record| record.id().to_owned());
+    Some(ids.collect())
+}
+
+pub(crate) fn level(core: &SettingsCore) -> Option<String> {
+    let value = core.get(&Key::new("defaultPermissionLevel"))?;
+    value.as_text().map(str::to_owned)
+}
+
+const BOX_ROWS: [(&str, &str, &str); 2] = [
+    ("project", "bp", r#"{"id":"bp","name":"Far","order":0}"#),
+    (
+        "chat",
+        "bc",
+        r#"{"id":"bc","projectId":"bp","repoId":"","workspaceId":"w","title":"Remote","liveRunnerId":"run"}"#,
+    ),
+];
 
 pub(crate) struct SettingsRig {
     pub(crate) core: Arc<SettingsCore>,
@@ -65,7 +116,6 @@ impl SettingsRig {
         let transport: Arc<dyn protocol::DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
         let wiring = Parts {
             file: JsonFile::new(SETTINGS_PATH.into(), Arc::<FakeFiles>::clone(&files)),
-            local: hub.read(|state| state.hosts[0].client.clone()),
             fleet: Fleet::new(&Handle::current(), &hub, (&transport, Arc::new(|_| {}))),
             desk: super::desk(),
             hub,
@@ -102,6 +152,31 @@ impl SettingsRig {
     ) {
         while !self.daemon.seen().iter().any(|call| call.path == path) {
             tokio::task::yield_now().await;
+        }
+    }
+
+    pub(crate) async fn with_box(daemon: &Arc<FakeDaemon>) -> Self {
+        let rig = Self::open(&[LEVEL_TRUSTED, AGENTS]);
+        rig.pair_box(Arc::<FakeDaemon>::clone(daemon));
+        rig.until(|core| ids(core, "agents").is_some() && level(core).is_some())
+            .await;
+        rig
+    }
+
+    pub(crate) fn pair_box(
+        &self,
+        daemon: Arc<dyn protocol::DaemonTransport>,
+    ) {
+        let slot = box_slot(daemon);
+        self.core.hub.edit(|state| state.add_host(slot));
+    }
+
+    pub(crate) async fn until(
+        &self,
+        ready: impl Fn(&SettingsCore) -> bool,
+    ) {
+        while !ready(&self.core) {
+            self.changed.notified().await;
         }
     }
 

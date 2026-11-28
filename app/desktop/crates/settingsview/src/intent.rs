@@ -21,6 +21,7 @@ pub(crate) enum Intent {
     Button(ButtonSpec),
     Key(Pressed),
     Select(PageId),
+    ChooseEngineHost(String),
     Move(RailMove),
     Search(TextInputEvent),
     Capture(String),

@@ -4,6 +4,7 @@ use daemonapi::Call;
 use settings::{Change, Key, Value};
 
 use crate::store::settings_core::agents::permission_key::{PERMISSION, PERMISSION_PATH};
+use crate::store::settings_core::engine_target::EngineTarget;
 use crate::store::settings_core::{SettingsCore, locked};
 
 impl SettingsCore {
@@ -21,26 +22,28 @@ impl SettingsCore {
 
     pub(crate) fn send_permission(
         self: &Arc<Self>,
+        target: EngineTarget,
         previous: Option<Value>,
         level: String,
     ) {
         let core = Arc::clone(self);
         self.handle
-            .spawn(async move { core.put_permission(level, previous).await });
+            .spawn(async move { core.put_permission(&target, level, previous).await });
     }
 
     async fn put_permission(
         &self,
+        target: &EngineTarget,
         level: String,
         previous: Option<Value>,
     ) {
         let call = Call::put(PERMISSION_PATH).json(serde_json::json!({"level": level}));
-        let Err(error) = self.local.send(call).await else {
+        let Err(error) = target.client.send(call).await else {
             return;
         };
         tracing::warn!(%error, "the default permission level was not saved");
-        self.restore(PERMISSION, previous.clone());
-        if let Some(old) = previous {
+        let kept = self.keep(target, || self.restore(PERMISSION, previous.clone()));
+        if let Some(old) = previous.filter(|_| kept.is_some()) {
             self.push(Change::Setting(Key::new(PERMISSION), old));
         }
     }

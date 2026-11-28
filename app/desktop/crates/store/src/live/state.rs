@@ -1,5 +1,6 @@
 mod change_signal;
 pub(crate) mod chat_project;
+mod engine_choice;
 mod hub;
 mod local_rows;
 pub(crate) mod workspace_root;
@@ -23,6 +24,7 @@ use crate::live::held::ViewedFiles;
 pub(crate) struct State {
     pub(crate) hosts: Vec<HostSlot>,
     pub(crate) selected_host: Option<String>,
+    pub(crate) engine_host: Option<String>,
     pub(crate) active_project: Option<String>,
     pub(crate) local_rows: Vec<PendingRow>,
     pub(crate) panels: PanelState,
@@ -41,6 +43,7 @@ impl State {
         Self {
             hosts,
             selected_host: None,
+            engine_host: None,
             active_project: None,
             local_rows: Vec::new(),
             panels: PanelState::default(),
