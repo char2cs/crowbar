@@ -3,25 +3,27 @@ mod reset_button;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, FocusHandle, InteractiveElement as _, IntoElement, ParentElement,
+    App, FocusHandle, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
     StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 use settings::{LabelStyle, Row};
-use ui::{HoverFill, ScaledText, Surface, Theme, radius};
+use ui::{ScaledText, Surface, Theme};
 
 use crate::frame::Frame;
-use crate::frame::RowLayout;
 use crate::frame::element_id;
 use crate::frame::spacing;
 use crate::intent::Intent;
 use crate::screen::pages::rows::controls::control_view;
 use crate::screen::pages::rows::reset_button::reset_button;
 
+const MIN_HEIGHT: f32 = 52.0;
 const LABEL_LINE: f32 = 20.0;
-const TEXT_LEADING: f32 = 1.5;
+const LABEL_TEXT: f32 = 13.0;
+const LABEL_TEXT_LINE: f32 = 18.0;
+const CAPTION_LEADING: f32 = 1.5;
+const HELP_LEADING: f32 = 1.45;
+const HELP_TOP: f32 = 2.0;
 const WASH: f32 = 0.5;
-const LABEL_TEXT: (f32, f32) = (14.0, 16.0);
-const STACKED_LABEL_TEXT: (f32, f32) = (16.0, 18.0);
 
 pub(crate) fn row_view(
     frame: &Frame<'_>,
@@ -30,27 +32,25 @@ pub(crate) fn row_view(
 ) -> impl IntoElement {
     let theme = *Theme::of(cx);
     let palette = theme.palette(Surface::Window);
-    let text_size = ScaledText::Sm.size(&theme);
-    let base = div()
+    let key = row.key().as_str().to_owned();
+    let focused = key.clone();
+    let within = control_focus(row, window, cx).contains_focused(window, cx);
+    div()
+        .id(element_id("row", row.key().as_str()))
+        .debug_selector(move || format!("row-{key}"))
         .flex()
         .items_center()
         .justify_between()
-        .gap(spacing::ROOMY)
-        .rounded(radius::LG)
-        .px(spacing::TIGHT)
-        .py(spacing::COMFORTABLE)
+        .gap(spacing::GENEROUS)
+        .min_h(px(MIN_HEIGHT))
+        .py(spacing::SNUG)
+        .border_b_1()
+        .border_color(palette.muted())
         .font_family(theme.ui_family())
-        .text_size(text_size)
-        .when(frame.rows == RowLayout::Stacked, stack);
-    let wash = palette.muted().opacity(WASH);
-    let within = control_focus(row, window, cx).contains_focused(window, cx);
-    HoverFill::new(element_id("row", row.key().as_str()), wash)
-        .apply(base, (&mut *window, &mut *cx))
-        .when(within, |tinted| {
-            let key = row.key().as_str().to_owned();
-            tinted
-                .bg(wash)
-                .debug_selector(move || format!("row-within-{key}"))
+        .text_size(ScaledText::Sm.size(&theme))
+        .when(within, |row| {
+            row.bg(palette.muted().opacity(WASH))
+                .debug_selector(move || format!("row-within-{focused}"))
         })
         .on_click(frame.sink.send(Intent::Activate(row.clone())))
         .child(text_column(frame, row, cx))
@@ -68,7 +68,6 @@ fn control_column(
         .track_focus(&control_focus(row, window, cx))
         .debug_selector(move || format!("row-control-{key}"))
         .flex_none()
-        .when(frame.rows == RowLayout::Stacked, Styled::w_full)
         .on_click(|_, _, cx| cx.stop_propagation())
         .child(control_view(frame, row, (window, cx)))
 }
@@ -83,11 +82,6 @@ fn control_focus(
     focus.read(cx).clone()
 }
 
-fn stack(mut base: gpui::Div) -> gpui::Div {
-    base.style().align_items = Some(gpui::AlignItems::Stretch);
-    base.flex_col().gap(spacing::COMFORTABLE)
-}
-
 fn text_column(
     frame: &Frame<'_>,
     row: &Row,
@@ -96,7 +90,8 @@ fn text_column(
     let palette = Theme::of(cx).palette(Surface::Window);
     let description = frame.state.description(row).map(|text| {
         div()
-            .line_height(gpui::relative(TEXT_LEADING))
+            .mt(px(HELP_TOP))
+            .line_height(gpui::relative(HELP_LEADING))
             .text_color(palette.muted_foreground())
             .child(text.to_owned())
     });
@@ -121,7 +116,7 @@ fn label_line(
         .gap(spacing::SNUG)
         .h(px(LABEL_LINE))
         .child(
-            label_text(frame.rows, row.label_style(), cx)
+            label_text(row.label_style(), cx)
                 .debug_selector(move || format!("row-label-{key}"))
                 .child(row.label().to_owned()),
         )
@@ -130,24 +125,20 @@ fn label_line(
 }
 
 fn label_text(
-    rows: RowLayout,
     style: LabelStyle,
     cx: &App,
 ) -> gpui::Div {
     let palette = Theme::of(cx).palette(Surface::Window);
-    let (size, line) = match (style, rows) {
-        (LabelStyle::Caption, _) => {
-            return div()
-                .line_height(gpui::relative(TEXT_LEADING))
-                .text_color(palette.muted_foreground());
-        },
-        (LabelStyle::Label, RowLayout::Inline) => LABEL_TEXT,
-        (LabelStyle::Label, RowLayout::Stacked) => STACKED_LABEL_TEXT,
-    };
-    div()
-        .text_size(px(size))
-        .line_height(px(line))
-        .text_color(palette.foreground())
+    match style {
+        LabelStyle::Caption => div()
+            .line_height(gpui::relative(CAPTION_LEADING))
+            .text_color(palette.muted_foreground()),
+        LabelStyle::Label => div()
+            .text_size(px(LABEL_TEXT))
+            .line_height(px(LABEL_TEXT_LINE))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(palette.foreground()),
+    }
 }
 
 #[cfg(test)]
@@ -160,25 +151,22 @@ mod tests {
     use crate::test_support::{inspect, open, row, run};
 
     #[gpui::test]
-    fn under_640px_a_row_puts_its_control_under_its_text_at_full_width(cx: &mut TestAppContext) {
+    fn a_row_keeps_its_control_beside_its_text_however_narrow(cx: &mut TestAppContext) {
         let (_, cx) = open(cx, "appearance");
-        cx.simulate_resize(gpui::size(gpui::px(600.0), gpui::px(480.0)));
-        cx.run_until_parked();
-        let text = cx.debug_bounds("row-text-iconTheme").unwrap();
-        let control = cx.debug_bounds("row-select-iconTheme").unwrap();
-        assert!(control.top() >= text.bottom(), "{text:?} {control:?}");
-        assert_eq!(control.size.width, text.size.width);
-        let search = cx.debug_bounds("settings-search").unwrap();
-        let base = (control.size.height, search.size.height);
-        assert_eq!(
-            base,
-            (gpui::px(32.0), gpui::px(32.0)),
-            "controls at base size"
-        );
+        for width in [900.0, 400.0] {
+            cx.simulate_resize(gpui::size(gpui::px(width), gpui::px(900.0)));
+            cx.run_until_parked();
+            let row = cx.debug_bounds("row-iconTheme").unwrap();
+            let text = cx.debug_bounds("row-text-iconTheme").unwrap();
+            let control = cx.debug_bounds("row-select-iconTheme").unwrap();
+            assert!(control.left() >= text.right() + gpui::px(16.0), "{width}");
+            assert!(row.size.height >= gpui::px(52.0), "{width}: {row:?}");
+            assert_eq!(control.size.height, gpui::px(28.0), "{width}");
+        }
     }
 
     #[gpui::test]
-    fn a_label_keeps_its_14px_text_while_the_ui_font_size_grows(cx: &mut TestAppContext) {
+    fn a_label_keeps_its_13px_text_while_the_ui_font_size_grows(cx: &mut TestAppContext) {
         let (_, cx) = open(cx, "appearance");
         let before = cx.debug_bounds("row-label-iconTheme").unwrap_or_default();
         let text = cx.debug_bounds("row-text-iconTheme").unwrap_or_default();
@@ -186,7 +174,7 @@ mod tests {
         cx.run_until_parked();
         let after = cx.debug_bounds("row-label-iconTheme").unwrap_or_default();
         let grown = cx.debug_bounds("row-text-iconTheme").unwrap_or_default();
-        assert_eq!(before.size.height, gpui::px(16.0));
+        assert_eq!(before.size.height, gpui::px(18.0));
         assert_eq!(after.size, before.size);
         assert!(grown.size.height > text.size.height, "{text:?} {grown:?}");
     }

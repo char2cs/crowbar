@@ -1,13 +1,13 @@
-use gpui::{AnyElement, App, IntoElement, Window};
+use gpui::{AnyElement, App, InteractiveElement as _, IntoElement, Window};
 use settings::Block;
 
 use crate::frame::Frame;
 use crate::screen::pages::button_block::button_block;
 use crate::screen::pages::empty_block::empty_block;
-use crate::screen::pages::heading_view::heading_view;
 use crate::screen::pages::records::list_view;
 use crate::screen::pages::section_view::section_view;
 use crate::screen::pages::shortcuts::shortcuts_view;
+use crate::screen::pages::title_block::page_note;
 
 pub(crate) fn block_view(
     frame: &Frame<'_>,
@@ -19,7 +19,11 @@ pub(crate) fn block_view(
         Block::Section(section) => section_view(frame, section, (window, cx)),
         _ if !frame.state.block_visible(index) => None,
         Block::Shortcuts(group) => Some(shortcuts_view(frame, group, (window, cx))),
-        Block::Heading(heading) => Some(heading_view(heading, cx).into_any_element()),
+        Block::Heading(heading) => Some(
+            page_note(heading.description(), cx)
+                .debug_selector(|| "page-heading".to_owned())
+                .into_any_element(),
+        ),
         Block::List(list) => Some(list_view(frame, list, (window, cx)).into_any_element()),
         Block::Button(spec) => button_block(frame, spec, cx).map(IntoElement::into_any_element),
         Block::Empty(notice) => Some(empty_block(notice, cx).into_any_element()),
@@ -46,7 +50,7 @@ mod tests {
         let (_harness, cx) = open(cx, "extensions");
         let heading = cx.debug_bounds("page-heading").expect("the heading");
         let notice = cx.debug_bounds("page-empty").expect("the notice");
-        assert_eq!(f32::from(notice.top() - heading.bottom()), 8.0 + 24.0);
+        assert_eq!(f32::from(notice.top() - heading.bottom()), 24.0);
         assert_eq!(notice.size.width, heading.size.width);
         assert!(f32::from(notice.size.height) > 2.0 * 44.0 + 28.0 + 10.0);
     }

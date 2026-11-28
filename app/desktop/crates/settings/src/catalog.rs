@@ -96,7 +96,10 @@ mod tests {
                 (range.min..=range.max).contains(n)
             },
             (Control::Switch { .. }, Value::Bool(_))
-            | (Control::Text { .. } | Control::Select { .. }, Value::Text(_))
+            | (
+                Control::Text { .. } | Control::Select { .. } | Control::Segmented { .. },
+                Value::Text(_),
+            )
             | (Control::TextList { .. }, Value::List(_)) => true,
             _ => false,
         }
@@ -117,6 +120,9 @@ mod tests {
             Control::Select {
                 source: ChoiceSource::Fixed(choices),
                 ..
+            }
+            | Control::Segmented {
+                source: ChoiceSource::Fixed(choices),
             },
             Some(Value::Text(default)),
         ) = (&row.control, &row.default)

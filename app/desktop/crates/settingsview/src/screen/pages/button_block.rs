@@ -28,7 +28,6 @@ pub(crate) fn button_block(
     let note = spec.note().map(|text| help_line(text, &label, cx));
     Some(
         div()
-            .px(spacing::TIGHT)
             .flex()
             .flex_col()
             .items_start()

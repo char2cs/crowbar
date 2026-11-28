@@ -2,6 +2,7 @@ mod field_input;
 mod native_prompt;
 mod run_intent;
 mod view_config;
+mod width_probe;
 
 pub use view_config::ViewConfig;
 
@@ -13,11 +14,11 @@ use gpui::{
     IntoElement, ParentElement, Render, ScrollHandle, Styled as _, WeakEntity, Window, div,
 };
 use settings::{Change, PageId, RecordBackend, Subscription};
-use ui::{IconName, Surface, TextInput, TextInputEvent, TextInputStyle, Theme};
+use ui::{Surface, TextInput, TextInputEvent, TextInputStyle, Theme};
 
 use crate::frame::Fields;
 use crate::frame::Frame;
-use crate::frame::RowLayout;
+use crate::frame::PaneWidth;
 use crate::intent::Intent;
 use crate::intent::Runner as _;
 use crate::intent::Sink;
@@ -26,7 +27,7 @@ use crate::screen::body;
 use crate::screen::focus_walk::walking;
 use crate::screen::notice_view;
 
-const SEARCH_PLACEHOLDER: &str = "Search settings...";
+const SEARCH_PLACEHOLDER: &str = "Search";
 
 pub struct SettingsView {
     pub(crate) state: settings::State,
@@ -36,6 +37,7 @@ pub struct SettingsView {
     pub(crate) search: Entity<TextInput>,
     pub(crate) scroll: ScrollHandle,
     pub(crate) focus: FocusHandle,
+    pub(crate) width: PaneWidth,
     pub(crate) notice: Option<String>,
     pub(crate) lift: Option<Lift>,
     _subscriptions: Vec<gpui::Subscription>,
@@ -55,11 +57,8 @@ impl SettingsView {
             config.page.as_ref(),
             Primary::native(),
         );
-        let search = cx.new(|cx| {
-            TextInput::new(SEARCH_PLACEHOLDER, cx)
-                .style(TextInputStyle::Compact)
-                .leading_icon(IconName::MagnifyingGlass)
-        });
+        let search =
+            cx.new(|cx| TextInput::new(SEARCH_PLACEHOLDER, cx).style(TextInputStyle::Bare));
         let typing = cx.subscribe_in(
             &search,
             window,
@@ -76,6 +75,7 @@ impl SettingsView {
             search,
             scroll: ScrollHandle::new(),
             focus: cx.focus_handle(),
+            width: PaneWidth::default(),
             notice: None,
             lift: None,
             _subscriptions: vec![typing],
@@ -88,8 +88,12 @@ impl SettingsView {
         window: &mut Window,
         cx: &mut App,
     ) {
-        self.search
-            .update(cx, |search, cx| search.focus(window, cx));
+        match self.width {
+            PaneWidth::Wide => self
+                .search
+                .update(cx, |search, cx| search.focus(window, cx)),
+            PaneWidth::Narrow => window.focus(&self.focus, cx),
+        }
     }
 
     pub fn show_page(
@@ -197,7 +201,7 @@ impl Render for SettingsView {
             focus: &self.focus,
             scroll: &self.scroll,
             lift: self.lift.as_ref(),
-            rows: RowLayout::of(window),
+            width: self.width,
             search: &self.search,
         };
         let content = body(&frame, (window, cx));
@@ -208,6 +212,7 @@ impl Render for SettingsView {
             .size_full()
             .text_color(theme.palette(Surface::Window).foreground())
             .font_family(theme.ui_family())
+            .child(Self::width_probe(cx.entity()))
             .child(content)
             .children(self.notice.as_deref().map(notice_view))
     }

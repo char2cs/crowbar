@@ -28,6 +28,9 @@ pub enum Control {
         placeholder: Option<String>,
         hint: Option<String>,
     },
+    Segmented {
+        source: ChoiceSource,
+    },
     Number {
         range: NumberRange,
         width: ControlWidth,
@@ -61,6 +64,12 @@ impl Control {
         width: ControlWidth,
     ) -> Self {
         Self::select_from(ChoiceSource::fixed(options), width)
+    }
+
+    pub(crate) fn segmented(options: &[(&str, &str)]) -> Self {
+        Self::Segmented {
+            source: ChoiceSource::fixed(options),
+        }
     }
 
     pub(crate) fn provided_select(

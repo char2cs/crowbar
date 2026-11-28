@@ -3,7 +3,6 @@ use gpui::{InteractiveElement, IntoElement, ParentElement, Styled, div, px};
 use settings::{Control, Row};
 
 use crate::frame::Frame;
-use crate::frame::RowLayout;
 
 const INLINE_TEXTAREA_DESCENT: f32 = 5.0;
 const DISABLED_OPACITY: f32 = 0.64;
@@ -22,7 +21,6 @@ pub(crate) fn field_control(
         .w(px(width))
         .when(frozen, |field| field.opacity(DISABLED_OPACITY).occlude())
         .when(list, |field| field.pb(px(INLINE_TEXTAREA_DESCENT)))
-        .when(frame.rows == RowLayout::Stacked, Styled::w_full)
         .max_w_full()
         .children(
             frame

@@ -1,10 +1,8 @@
-use gpui::prelude::FluentBuilder as _;
 use gpui::{InteractiveElement as _, IntoElement, ParentElement, SharedString, Styled, div, px};
 use settings::{Control, Row};
 use ui::{Icon, IconName, Select, Tooltip};
 
 use crate::frame::Frame;
-use crate::frame::RowLayout;
 use crate::frame::element_id;
 use crate::frame::spacing;
 use crate::intent::Intent;
@@ -39,8 +37,7 @@ pub(crate) fn select_control(
     )
     .placeholder(placeholder.clone().unwrap_or_default())
     .width(px(width.pixels()))
-    .compact()
-    .when(frame.rows == RowLayout::Stacked, Select::fill)
+    .slim()
     .on_change(move |index, window, cx| {
         sink.deliver(Intent::Choose(target.clone(), index), (window, cx));
     });
@@ -50,7 +47,6 @@ pub(crate) fn select_control(
         .flex()
         .items_center()
         .gap(spacing::COMFORTABLE)
-        .when(frame.rows == RowLayout::Stacked, Styled::w_full)
         .child(div().flex_1().min_w_0().child(select))
         .children(hint.as_ref().map(|text| info_icon(row, text)))
 }
@@ -78,15 +74,15 @@ mod tests {
     #[gpui::test]
     fn choosing_an_option_writes_its_value(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx, "appearance");
-        let target = row("sidebarPosition");
+        let target = row("tabListScope");
         assert_eq!(
             inspect(&harness, cx, |view| view.state.selected_index(&target)),
             Some(0)
         );
         run(&harness, Intent::Choose(target.clone(), 1), cx);
         assert_eq!(
-            harness.backend.get(&Key::new("sidebarPosition")),
-            Some(Value::Text("right".to_owned()))
+            harness.backend.get(&Key::new("tabListScope")),
+            Some(Value::Text("all".to_owned()))
         );
         assert_eq!(
             inspect(&harness, cx, |view| view.state.selected_index(&target)),

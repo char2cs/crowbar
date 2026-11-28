@@ -1,47 +1,89 @@
+mod group_heading;
 mod item;
 
 use gpui::{
-    AnyElement, App, InteractiveElement as _, IntoElement, ParentElement,
+    AnyElement, App, InteractiveElement as _, IntoElement, ParentElement, Pixels,
     StatefulInteractiveElement as _, Styled, Window, div, px,
 };
+use ui::{Icon, IconName, Surface, Theme, radius};
 
 use crate::frame::Frame;
+use crate::frame::PaneWidth;
 use crate::frame::spacing;
 use crate::screen::empty_view::empty_view;
+use crate::screen::rail::group_heading::group_heading;
 use crate::screen::rail::item::rail_item;
 
-const WIDTH: f32 = 208.0;
+const SEARCH_HEIGHT: Pixels = px(36.0);
+const SEARCH_LEAD: Pixels = px(8.0);
+const SEARCH_TRAIL: Pixels = px(6.0);
+const SEARCH_ICON: Pixels = px(16.0);
 
 pub(crate) fn rail(
     frame: &Frame<'_>,
     (window, cx): (&mut Window, &mut App),
 ) -> impl IntoElement {
-    let pages = frame.state.visible_pages();
-    let mut items: Vec<AnyElement> = Vec::with_capacity(pages.len());
-    for page in pages {
-        items.push(rail_item(frame, page, (&mut *window, &mut *cx)).into_any_element());
-    }
-    let empty = items.is_empty().then(|| empty_view(cx));
+    let wide = frame.width == PaneWidth::Wide;
+    let entries = entries(frame, (window, &mut *cx));
+    let empty = (wide && entries.is_empty()).then(|| empty_view(cx));
+    let search = wide.then(|| search_field(frame, cx));
     div()
+        .debug_selector(|| "settings-rail".to_owned())
         .flex_none()
-        .w(px(WIDTH))
+        .w(frame.width.rail())
         .h_full()
         .flex()
         .flex_col()
         .gap(spacing::HAIRLINE)
-        .p(spacing::COMFORTABLE)
+        .py(spacing::ROOMY)
+        .px(frame.width.rail_inset())
         .id("settings-rail")
         .overflow_y_scroll()
-        .child(search_field(frame))
-        .children(items)
+        .children(search)
+        .children(entries)
         .children(empty)
 }
 
-fn search_field(frame: &Frame<'_>) -> impl IntoElement {
+fn entries(
+    frame: &Frame<'_>,
+    (window, cx): (&mut Window, &mut App),
+) -> Vec<AnyElement> {
+    let pages = frame.state.visible_pages();
+    let before = std::iter::once(None).chain(pages.iter().map(|page| Some(page.group())));
+    pages
+        .iter()
+        .zip(before)
+        .flat_map(|(page, previous)| {
+            let heading = (previous != Some(page.group()))
+                .then(|| group_heading(page.group(), frame.width, cx));
+            let item = rail_item(frame, page, (&mut *window, &mut *cx));
+            heading.into_iter().chain([item])
+        })
+        .collect()
+}
+
+fn search_field(
+    frame: &Frame<'_>,
+    cx: &App,
+) -> impl IntoElement + use<> {
+    let search = frame.search.clone();
     div()
+        .id("settings-search")
         .debug_selector(|| "settings-search".to_owned())
         .flex_none()
-        .child(frame.search.clone())
+        .flex()
+        .items_center()
+        .gap(spacing::SNUG)
+        .h(SEARCH_HEIGHT)
+        .mb(spacing::COMFORTABLE)
+        .pl(SEARCH_LEAD)
+        .pr(SEARCH_TRAIL)
+        .rounded(radius::LG)
+        .bg(Theme::of(cx).palette(Surface::Window).muted())
+        .cursor_text()
+        .on_click(move |_, window, cx| search.update(cx, |search, cx| search.focus(window, cx)))
+        .child(Icon::new(IconName::MagnifyingGlass).size(SEARCH_ICON))
+        .child(div().flex_1().min_w_0().child(frame.search.clone()))
 }
 
 #[cfg(test)]
@@ -103,6 +145,61 @@ mod tests {
                 "{unindexed} in {rail:?}"
             );
         }
+    }
+
+    fn width_of(
+        selector: &'static str,
+        cx: &mut gpui::VisualTestContext,
+    ) -> Option<f32> {
+        cx.debug_bounds(selector)
+            .map(|bounds| f32::from(bounds.size.width))
+    }
+
+    fn resize(
+        width: f32,
+        cx: &mut gpui::VisualTestContext,
+    ) {
+        cx.simulate_resize(gpui::size(gpui::px(width), gpui::px(900.0)));
+        cx.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn the_rail_collapses_when_the_view_is_620_wide_or_less(cx: &mut TestAppContext) {
+        const CASES: &[(f32, f32)] = &[
+            (900.0, 208.0),
+            (621.0, 208.0),
+            (620.0, 52.0),
+            (400.0, 52.0),
+            (900.0, 208.0),
+        ];
+        let (_, cx) = open(cx, "appearance");
+        for &(pane, rail) in CASES {
+            resize(pane, cx);
+            assert_eq!(width_of("settings-rail", cx), Some(rail), "{pane}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_narrow_rail_keeps_icons_and_dividers_only(cx: &mut TestAppContext) {
+        let (_, cx) = open(cx, "appearance");
+        resize(500.0, cx);
+        assert!(cx.debug_bounds("settings-search").is_none());
+        assert!(cx.debug_bounds("rail-label-appearance").is_none());
+        assert!(cx.debug_bounds("rail-group-client").is_none());
+        let divider = cx.debug_bounds("rail-divider-client").unwrap();
+        assert_eq!(f32::from(divider.size.height), 9.0);
+        assert_eq!(width_of("rail-appearance", cx), Some(36.0));
+    }
+
+    #[gpui::test]
+    fn a_group_with_no_matching_page_loses_its_heading(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx, "appearance");
+        resize(900.0, cx);
+        let typed = Intent::Search(TextInputEvent::Changed("terminal".to_owned()));
+        run(&harness, typed, cx);
+        assert!(cx.debug_bounds("rail-group-client").is_some());
+        assert!(cx.debug_bounds("rail-group-engine").is_some());
+        assert!(cx.debug_bounds("rail-group-extensions").is_none());
     }
 
     #[gpui::test]

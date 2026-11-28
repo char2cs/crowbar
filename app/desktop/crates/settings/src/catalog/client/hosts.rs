@@ -9,7 +9,6 @@ pub(in crate::catalog) const HOSTS: &str = "hosts";
 pub(super) fn page() -> Page {
     Page::new("hosts", "Hosts", "hard-drives")
         .block(Heading::new(
-            "Hosts",
             "Crowbar always runs on this computer. Add another machine running its own daemon to reach it from here too.",
         ))
         .block(ListBlock::new(HOSTS, "No hosts.").states("Loading hosts...", "Crowbar could not load the hosts."))

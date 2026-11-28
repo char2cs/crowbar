@@ -54,7 +54,7 @@ impl State {
         &self,
         row: &Row,
     ) -> Vec<Choice> {
-        let Control::Select { source, .. } = &row.control else {
+        let (Control::Select { source, .. } | Control::Segmented { source }) = &row.control else {
             return Vec::new();
         };
         match source {

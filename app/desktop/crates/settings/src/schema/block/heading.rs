@@ -1,26 +1,16 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Heading {
-    pub(crate) title: String,
     pub(crate) description: String,
 }
 
 impl Heading {
     #[must_use]
-    pub fn title(&self) -> &str {
-        &self.title
-    }
-
-    #[must_use]
     pub fn description(&self) -> &str {
         &self.description
     }
 
-    pub(crate) fn new(
-        title: impl Into<String>,
-        description: impl Into<String>,
-    ) -> Self {
+    pub(crate) fn new(description: impl Into<String>) -> Self {
         Self {
-            title: title.into(),
             description: description.into(),
         }
     }
@@ -31,11 +21,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn keeps_title_and_description() {
-        let heading = Heading::new("Hosts", "Add another machine.");
-        assert_eq!(
-            (heading.title.as_str(), heading.description.as_str()),
-            ("Hosts", "Add another machine.")
-        );
+    fn keeps_its_description() {
+        let heading = Heading::new("Add another machine.");
+        assert_eq!(heading.description(), "Add another machine.");
     }
 }

@@ -19,7 +19,6 @@ const ADD: &str = "devices.add";
 pub(super) fn page() -> Page {
     Page::new(DEVICES, "Devices", "device-mobile")
         .block(Heading::new(
-            "Devices",
             "Let a phone or another computer connect to this instance. Each device pairs once with a code and can be revoked here.",
         ))
         .block(connections())

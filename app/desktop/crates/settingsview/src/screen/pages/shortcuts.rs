@@ -9,9 +9,8 @@ use settings::ShortcutGroup;
 use ui::{Surface, Theme};
 
 use crate::frame::Frame;
-use crate::frame::spacing;
 use crate::screen::pages::shortcuts::row::shortcut_row;
-use crate::screen::pages::title_block::title_block;
+use crate::screen::pages::title_block::section_title;
 
 const DIVIDER_FADE: f32 = 0.6;
 
@@ -31,9 +30,8 @@ pub(crate) fn shortcuts_view(
         let ruled = div().when(index > 0, |d| d.border_t_1().border_color(divider));
         rows.push(ruled.child(row).into_any_element());
     }
-    let title = title_block(group.title(), None, cx);
+    let title = section_title(group.title(), None, cx);
     div()
-        .px(spacing::TIGHT)
         .child(title)
         .child(div().flex().flex_col().children(rows))
         .into_any_element()

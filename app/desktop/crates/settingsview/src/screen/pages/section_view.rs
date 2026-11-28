@@ -7,7 +7,7 @@ use crate::frame::Frame;
 use crate::frame::spacing;
 use crate::screen::pages::records::note_text;
 use crate::screen::pages::rows::row_view;
-use crate::screen::pages::title_block::title_block;
+use crate::screen::pages::title_block::section_title;
 
 pub(crate) fn section_view(
     frame: &Frame<'_>,
@@ -24,24 +24,18 @@ pub(crate) fn section_view(
     }
     let header = section
         .show_header()
-        .then(|| title_block(section.title(), section.description(), cx));
+        .then(|| section_title(section.title(), section.description(), cx));
     let mut body: Vec<AnyElement> = Vec::with_capacity(rows.len());
     for row in rows {
         body.push(row_view(frame, row, (&mut *window, &mut *cx)).into_any_element());
     }
     let note = section.note().map(|text| note_view(text, cx));
     let section = div()
-        .px(spacing::TIGHT)
-        .py(spacing::HAIRLINE)
+        .flex()
+        .flex_col()
         .children(header)
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .gap(spacing::COMFORTABLE)
-                .children(body)
-                .children(note),
-        );
+        .children(body)
+        .children(note);
     Some(section.into_any_element())
 }
 
@@ -51,7 +45,7 @@ fn note_view(
 ) -> AnyElement {
     div()
         .debug_selector(|| "section-note".to_owned())
-        .px(spacing::TIGHT)
+        .pt(spacing::COMFORTABLE)
         .child(note_text(text, cx))
         .into_any_element()
 }

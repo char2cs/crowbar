@@ -18,7 +18,7 @@ pub(crate) fn button_control(
         spec.label().to_owned(),
     )
     .variant(ButtonVariant::Outline)
-    .size(ButtonSize::Sm)
+    .size(ButtonSize::Slim)
     .on_click(frame.sink.send(Intent::Button(spec.clone())));
     let button = match spec.icon_stem().and_then(icon_named) {
         Some(icon) => button.icon(icon),

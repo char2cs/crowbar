@@ -19,7 +19,7 @@ fn layout() -> Section {
         .row(row(
             ("sidebarPosition", "Sidebar Position"),
             "Which side the file sidebar appears on",
-            Control::select(&[("left", "Left"), ("right", "Right")], ControlWidth::Compact),
+            Control::segmented(&[("left", "Left"), ("right", "Right")]),
             "left",
         ))
         .row(row(
@@ -48,6 +48,7 @@ fn layout() -> Section {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::schema::Row;
 
     #[test]
     fn the_layout_rows_sit_together_without_a_header() {
@@ -63,5 +64,9 @@ mod tests {
             ]
         );
         assert!(!layout().show_header);
+        assert!(matches!(
+            page.rows().next().map(Row::control),
+            Some(Control::Segmented { .. })
+        ));
     }
 }

@@ -1,6 +1,6 @@
 use gpui::{Pixels, SharedString, px};
 
-use super::{COMPACT_HEIGHT, Select};
+use super::{COMPACT_HEIGHT, Select, SelectLook};
 
 impl Select {
     #[must_use]
@@ -32,6 +32,12 @@ impl Select {
         self.height = px(COMPACT_HEIGHT);
         self
     }
+
+    #[must_use]
+    pub fn slim(mut self) -> Self {
+        self.look = SelectLook::Slim;
+        self
+    }
 }
 
 #[cfg(test)]
@@ -53,6 +59,19 @@ mod tests {
         assert_eq!(
             (f32::from(bounds.size.width), f32::from(bounds.size.height)),
             (160.0, 32.0)
+        );
+    }
+
+    #[gpui::test]
+    fn a_slim_trigger_is_28px_tall_and_at_least_150_wide_on_any_window(cx: &mut TestAppContext) {
+        let narrow = measure(cx, |_, _| {
+            Select::new("s", vec!["A".into()], Some(0))
+                .width(px(112.0))
+                .slim()
+        });
+        assert_eq!(
+            (f32::from(narrow.size.width), f32::from(narrow.size.height)),
+            (150.0, 28.0)
         );
     }
 

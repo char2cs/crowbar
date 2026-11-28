@@ -1,7 +1,6 @@
 mod block_view;
 mod button_block;
 mod empty_block;
-mod heading_view;
 pub(crate) mod records;
 mod rows;
 mod section_view;
@@ -12,12 +11,15 @@ use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement, ParentElement, Pixels, ScrollHandle,
     Styled, Window, div, px,
 };
-use settings::Block;
+use settings::{Block, Page};
 use ui::ScrollArea;
 
 use crate::frame::Frame;
 use crate::frame::spacing;
 use crate::screen::pages::block_view::block_view;
+use crate::screen::pages::title_block::{NOTE_FOOT, page_note, page_title, where_line};
+
+const COLUMN: Pixels = px(640.0);
 
 pub(crate) fn content(
     frame: &Frame<'_>,
@@ -25,13 +27,7 @@ pub(crate) fn content(
     (window, cx): (&mut Window, &mut App),
 ) -> impl IntoElement {
     let inner = match frame.state.page() {
-        Some(page) => {
-            let selector = format!("settings-page-{}", page.id());
-            blocks(frame, page.blocks(), (window, cx))
-                .debug_selector(move || selector)
-                .p(spacing::ROOMY)
-                .into_any_element()
-        },
+        Some(page) => body_of(frame, page, (window, cx)),
         None => div().into_any_element(),
     };
     div()
@@ -41,36 +37,76 @@ pub(crate) fn content(
         .child(ScrollArea::new("settings-page", scroll, inner))
 }
 
+fn body_of(
+    frame: &Frame<'_>,
+    page: &Page,
+    (window, cx): (&mut Window, &mut App),
+) -> AnyElement {
+    let selector = format!("settings-page-{}", page.id());
+    let column = div()
+        .debug_selector(move || selector)
+        .w_full()
+        .max_w(COLUMN)
+        .flex()
+        .flex_col()
+        .child(page_title(page.label(), cx))
+        .children(
+            where_line(page)
+                .map(|text| page_note(text, cx).debug_selector(|| "page-note".to_owned())),
+        )
+        .child(blocks(frame, page.blocks(), (window, cx)));
+    div()
+        .flex()
+        .flex_col()
+        .items_center()
+        .pt(spacing::ROOMY)
+        .px(frame.width.body_inset())
+        .pb(frame.width.body_foot())
+        .child(column)
+        .into_any_element()
+}
+
 fn blocks(
     frame: &Frame<'_>,
     blocks: &[Block],
     (window, cx): (&mut Window, &mut App),
 ) -> gpui::Div {
-    let drawn: Vec<(Pixels, AnyElement)> = blocks
+    let drawn: Vec<(&Block, AnyElement)> = blocks
         .iter()
         .enumerate()
-        .filter_map(|block| spaced(frame, block, (&mut *window, &mut *cx)))
+        .filter_map(|(index, block)| {
+            let view = block_view(frame, (index, block), (&mut *window, &mut *cx));
+            view.map(|view| (block, view))
+        })
         .collect();
-    let gaps: Vec<Pixels> = std::iter::once(px(0.0))
-        .chain(drawn.iter().map(|(gap, _)| *gap))
+    let above: Vec<Option<&Block>> = std::iter::once(None)
+        .chain(drawn.iter().map(|(block, _)| Some(*block)))
         .collect();
-    let views = drawn
+    let spaced = drawn
         .into_iter()
-        .zip(gaps)
-        .map(|((_, view), gap)| div().mt(gap).child(view));
-    div().flex().flex_col().children(views.collect::<Vec<_>>())
+        .zip(above)
+        .map(|((block, view), previous)| div().mt(gap(previous, block)).child(view));
+    div().flex().flex_col().children(spaced)
 }
 
-fn spaced(
-    frame: &Frame<'_>,
-    block: (usize, &Block),
-    (window, cx): (&mut Window, &mut App),
-) -> Option<(Pixels, AnyElement)> {
-    let gap = match block.1 {
-        Block::Heading(_) => px(0.0),
-        _ => spacing::GENEROUS,
+fn gap(
+    previous: Option<&Block>,
+    block: &Block,
+) -> Pixels {
+    let titled = match block {
+        Block::Section(section) => section.show_header(),
+        Block::Shortcuts(_) => true,
+        _ => false,
     };
-    block_view(frame, block, (window, cx)).map(|view| (gap, view))
+    match (previous, block) {
+        (None | Some(Block::Heading(_)), Block::Empty(_)) => -NOTE_FOOT,
+        (None | Some(Block::Heading(_)), _) if titled => -NOTE_FOOT,
+        (None | Some(Block::Heading(_)), _) | (Some(Block::Section(_)), Block::Section(_)) => {
+            px(0.0)
+        },
+        _ if titled => px(0.0),
+        _ => spacing::GENEROUS,
+    }
 }
 
 #[cfg(test)]
@@ -83,16 +119,32 @@ mod tests {
     use ui::TextInputEvent;
 
     #[gpui::test]
-    fn a_page_heading_sits_only_its_own_eight_pixels_above_the_next_block(cx: &mut TestAppContext) {
-        let (_harness, cx) = open(cx, "providers");
-        let heading = cx.debug_bounds("page-heading").unwrap();
-        let row = cx.debug_bounds("row-text-defaultPermissionLevel").unwrap();
-        let section_and_row_padding = 2.0 + 8.0;
-        assert_eq!(
-            f32::from(row.top() - heading.bottom()),
-            8.0 + section_and_row_padding,
-            "develop's heading margin replaces the page's block gap"
-        );
+    fn the_column_is_at_most_640_wide_and_centred_beside_the_rail(cx: &mut TestAppContext) {
+        const CASES: &[(f32, f32, f32)] = &[
+            (1200.0, 208.0 + 176.0, 640.0),
+            (700.0, 208.0 + 24.0, 444.0),
+            (500.0, 52.0 + 14.0, 420.0),
+        ];
+        let (_harness, cx) = open(cx, "appearance");
+        for &(pane, left, width) in CASES {
+            cx.simulate_resize(gpui::size(gpui::px(pane), gpui::px(900.0)));
+            cx.run_until_parked();
+            let column = cx.debug_bounds("settings-page-appearance").unwrap();
+            let placed = (f32::from(column.left()), f32::from(column.size.width));
+            assert_eq!(placed, (left, width), "{pane}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_title_note_and_first_section_keep_the_mockup_margins(cx: &mut TestAppContext) {
+        let (_harness, cx) = open(cx, "appearance");
+        let title = cx.debug_bounds("page-title").unwrap();
+        let note = cx.debug_bounds("page-note").unwrap();
+        let section = cx.debug_bounds("section-title-Icons").unwrap();
+        assert_eq!(f32::from(title.size.height), 36.0);
+        assert_eq!(f32::from(title.top()), 12.0 + 4.0);
+        assert_eq!(f32::from(note.top() - title.bottom()), 4.0);
+        assert_eq!(f32::from(section.top() - note.bottom()), 22.0);
     }
 
     #[gpui::test]
@@ -112,6 +164,8 @@ mod tests {
     #[gpui::test]
     fn another_page_keeps_the_scroll_offset_of_the_one_scroller(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx, "editor");
+        cx.simulate_resize(gpui::size(gpui::px(900.0), gpui::px(400.0)));
+        cx.run_until_parked();
         let top = |cx: &mut gpui::VisualTestContext| {
             cx.debug_bounds("row-text-fontFamily")
                 .map(|bounds| bounds.top())

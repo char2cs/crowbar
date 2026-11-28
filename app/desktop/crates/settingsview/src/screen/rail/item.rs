@@ -1,51 +1,40 @@
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    App, ElementId, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    AnyElement, App, Div, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use settings::Page;
-use ui::{HoverFill, Icon, IconWeight, Surface, Theme, radius};
+use ui::{HoverFill, Icon, IconWeight, Surface, Theme, Tooltip, radius};
 
 use crate::frame::Frame;
+use crate::frame::PaneWidth;
 use crate::frame::icon_named;
 use crate::frame::spacing;
 use crate::intent::Intent;
 
-const HEIGHT: f32 = 32.0;
-const ICON: f32 = 18.0;
-const LABEL: f32 = 19.0;
-const ACTIVE_TINT: f32 = 0.12;
+const HEIGHT: f32 = 30.0;
+const ICON: f32 = 16.0;
+const TEXT: f32 = 13.0;
 
-pub(crate) fn rail_item(
+pub(super) fn rail_item(
     frame: &Frame<'_>,
     page: &Page,
     (window, cx): (&mut Window, &mut App),
-) -> impl IntoElement {
-    let palette = Theme::of(cx).palette(Surface::Window);
-    let selected = frame
+) -> AnyElement {
+    let theme = *Theme::of(cx);
+    let palette = theme.palette(Surface::Window);
+    let active = frame
         .state
         .page()
-        .filter(|selected| selected.id() == page.id());
-    let active = selected.is_some();
+        .is_some_and(|selected| selected.id() == page.id());
     let name = format!("rail-{}", page.id());
     let id = ElementId::from(SharedString::from(name.clone()));
-    let color = selected.map_or(palette.muted_foreground(), |_| palette.foreground());
-    let base = div()
-        .flex()
-        .items_center()
-        .gap(spacing::ITEM)
-        .w_full()
-        .h(px(HEIGHT))
-        .px(spacing::ITEM)
-        .rounded(radius::XL)
-        .text_color(color);
-    let fill = selected.map_or(palette.accent(), |_| palette.primary().opacity(ACTIVE_TINT));
-    let item = HoverFill::new(id, fill).apply(base, (window, cx));
-    let foreground = palette.foreground();
-    item.when(active, |item| item.bg(fill))
-        .when(!active, |item| {
-            item.hover(move |style| style.text_color(foreground))
-        })
+    let base = shape(&theme).text_color(palette.foreground());
+    let fill = palette.muted();
+    let wide = frame.width == PaneWidth::Wide;
+    let item = HoverFill::new(id, fill)
+        .apply(base, (window, cx))
+        .when(active, |item| item.bg(fill))
         .cursor_pointer()
         .debug_selector(move || name)
         .on_click(frame.sink.send(Intent::Select(page.id().clone())))
@@ -53,19 +42,38 @@ pub(crate) fn rail_item(
             icon_named(page.icon())
                 .map(|icon| Icon::new(icon).weight(IconWeight::Duotone).size(px(ICON))),
         )
-        .child(label(page, Theme::of(cx).heading_family()))
+        .children(wide.then(|| label(page)));
+    if wide {
+        return item.into_any_element();
+    }
+    let tip = SharedString::from(format!("rail-tip-{}", page.id()));
+    Tooltip::new(tip, page.label().to_owned(), item).into_any_element()
 }
 
-fn label(
-    page: &Page,
-    family: &'static str,
-) -> impl IntoElement {
+fn shape(theme: &Theme) -> Div {
     div()
-        .font_family(family)
-        .text_size(px(LABEL))
-        .line_height(px(HEIGHT))
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(spacing::COMFORTABLE)
+        .w_full()
+        .h(px(HEIGHT))
+        .px(spacing::COMFORTABLE)
+        .rounded(radius::MD)
+        .font_family(theme.ui_family())
+        .text_size(px(TEXT))
+        .font_weight(FontWeight::MEDIUM)
+}
+
+fn label(page: &Page) -> impl IntoElement + use<> {
+    let selector = format!("rail-label-{}", page.id());
+    div()
+        .debug_selector(move || selector)
+        .flex_1()
+        .min_w_0()
         .overflow_hidden()
         .whitespace_nowrap()
+        .text_ellipsis()
         .child(page.label().to_owned())
 }
 

@@ -1,0 +1,68 @@
+use gpui::{
+    AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Styled as _,
+    div, px,
+};
+use settings::PageGroup;
+use ui::{Surface, Theme, TrackedText};
+
+use crate::frame::PaneWidth;
+
+const HEIGHT: Pixels = px(26.0);
+const TOP: Pixels = px(12.0);
+const INSET: Pixels = px(8.0);
+const TEXT: Pixels = px(11.0);
+const LINE: Pixels = px(14.0);
+const TRACKING: f32 = 0.06;
+const DIVIDER: Pixels = px(9.0);
+const DIVIDER_MARGIN: Pixels = px(6.0);
+
+pub(super) fn group_heading(
+    group: PageGroup,
+    width: PaneWidth,
+    cx: &App,
+) -> AnyElement {
+    let theme = Theme::of(cx);
+    let palette = theme.palette(Surface::Window);
+    let key = group.label().to_lowercase();
+    if width == PaneWidth::Narrow {
+        return div()
+            .debug_selector(move || format!("rail-divider-{key}"))
+            .flex_none()
+            .h(DIVIDER)
+            .my(DIVIDER_MARGIN)
+            .border_t_1()
+            .border_color(palette.border())
+            .into_any_element();
+    }
+    div()
+        .debug_selector(move || format!("rail-group-{key}"))
+        .flex_none()
+        .flex()
+        .items_center()
+        .h(HEIGHT)
+        .mt(TOP)
+        .px(INSET)
+        .font_family(theme.mono_family())
+        .text_size(TEXT)
+        .line_height(LINE)
+        .text_color(palette.muted_foreground())
+        .child(TrackedText::new(group.label().to_uppercase(), TRACKING))
+        .into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+
+    use super::*;
+    use crate::test_support::measure;
+
+    #[gpui::test]
+    fn a_heading_takes_26_below_12_and_a_divider_9_between_6(cx: &mut TestAppContext) {
+        const CASES: &[(PaneWidth, f32)] = &[(PaneWidth::Wide, 38.0), (PaneWidth::Narrow, 21.0)];
+        for &(width, height) in CASES {
+            let bounds = measure(cx, move |_, cx| group_heading(PageGroup::Engine, width, cx));
+            assert_eq!(f32::from(bounds.size.height), height, "{width:?}");
+        }
+    }
+}

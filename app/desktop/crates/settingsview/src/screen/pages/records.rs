@@ -34,7 +34,6 @@ pub(crate) fn list_view(
         .map(|title| list_title(list.source(), title, cx));
     let body = list_body(frame, list, (window, cx));
     div()
-        .px(spacing::TIGHT)
         .flex()
         .flex_col()
         .gap(spacing::COMFORTABLE)

@@ -1,6 +1,7 @@
 mod button;
 mod field;
 mod number;
+mod segmented;
 mod select;
 
 use gpui::{AnyElement, App, IntoElement, ParentElement, Styled, Window, div, px};
@@ -13,6 +14,7 @@ use crate::intent::Intent;
 use crate::screen::pages::rows::controls::button::button_control;
 use crate::screen::pages::rows::controls::field::field_control;
 use crate::screen::pages::rows::controls::number::number_control;
+use crate::screen::pages::rows::controls::segmented::segmented_control;
 use crate::screen::pages::rows::controls::select::select_control;
 
 const READOUT_WIDTH: f32 = 320.0;
@@ -25,6 +27,9 @@ pub(crate) fn control_view(
     match &row.control() {
         Control::Switch { .. } => switch_control(frame, row).into_any_element(),
         Control::Select { .. } => select_control(frame, row).into_any_element(),
+        Control::Segmented { .. } => {
+            segmented_control(frame, row, Theme::of(cx)).into_any_element()
+        },
         Control::Number { .. } => number_control(frame, row).into_any_element(),
         Control::Text { .. } | Control::TextList { .. } => {
             field_control(frame, row).into_any_element()

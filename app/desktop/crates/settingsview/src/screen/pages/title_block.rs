@@ -1,56 +1,122 @@
-use gpui::{App, ParentElement, Styled, div, px};
+use gpui::{App, Div, InteractiveElement as _, ParentElement as _, Pixels, Styled as _, div, px};
+use settings::{Page, PageGroup};
 use ui::{ScaledText, Surface, Theme};
 
-use crate::frame::spacing;
+const TITLE: Pixels = px(30.0);
+const TITLE_LINE: Pixels = px(36.0);
+const TITLE_TOP: Pixels = px(4.0);
+const TITLE_FOOT: Pixels = px(12.0);
+const NOTE: f32 = 12.5;
+const NOTE_PULL: Pixels = px(-8.0);
+pub(super) const NOTE_FOOT: Pixels = px(14.0);
+const SECTION: Pixels = px(18.0);
+const SECTION_LINE: Pixels = px(24.0);
+const SECTION_TOP: Pixels = px(22.0);
+const SECTION_FOOT: Pixels = px(4.0);
 
-const TITLE: f32 = 32.0;
-const TITLE_LINE: f32 = 48.0;
-const TEXT_LINE: f32 = 18.0;
+pub(super) fn page_title(
+    title: &str,
+    cx: &App,
+) -> Div {
+    let theme = Theme::of(cx);
+    div()
+        .debug_selector(|| "page-title".to_owned())
+        .mt(TITLE_TOP)
+        .mb(TITLE_FOOT)
+        .font_family(theme.heading_family())
+        .text_size(TITLE)
+        .line_height(TITLE_LINE)
+        .text_color(theme.palette(Surface::Window).foreground())
+        .child(title.to_owned())
+}
 
-pub(crate) fn title_block(
+pub(super) fn page_note(
+    text: &str,
+    cx: &App,
+) -> Div {
+    let theme = Theme::of(cx);
+    div()
+        .mt(NOTE_PULL)
+        .mb(NOTE_FOOT)
+        .font_family(theme.ui_family())
+        .text_size(px(NOTE * theme.ui_scale()))
+        .text_color(theme.palette(Surface::Window).muted_foreground())
+        .child(text.to_owned())
+}
+
+pub(super) fn section_title(
     title: &str,
     description: Option<&str>,
     cx: &App,
-) -> gpui::Div {
-    let theme = *Theme::of(cx);
+) -> Div {
+    let theme = Theme::of(cx);
     let palette = theme.palette(Surface::Window);
     let note = description.map(|text| {
         div()
             .font_family(theme.ui_family())
-            .text_size(ScaledText::Sm.size(&theme))
-            .line_height(px(TEXT_LINE))
+            .text_size(ScaledText::Sm.size(theme))
             .text_color(palette.muted_foreground())
             .child(text.to_owned())
     });
+    let selector = format!("section-title-{title}");
     div()
-        .mb(spacing::COMFORTABLE)
-        .px(spacing::TIGHT)
-        .py(spacing::SNUG)
+        .debug_selector(move || selector)
+        .mt(SECTION_TOP)
+        .mb(SECTION_FOOT)
         .child(
             div()
                 .font_family(theme.heading_family())
-                .text_size(px(TITLE))
-                .line_height(px(TITLE_LINE))
+                .text_size(SECTION)
+                .line_height(SECTION_LINE)
                 .text_color(palette.foreground())
                 .child(title.to_owned()),
         )
         .children(note)
 }
 
+pub(super) fn where_line(page: &Page) -> Option<&'static str> {
+    if page.group() != PageGroup::Client {
+        return None;
+    }
+    Some(match page.id().as_str() {
+        "keybindings" => "This app \u{b7} includes commands added by extensions",
+        "hosts" => "This app \u{b7} the machines it connects to",
+        _ => "This app",
+    })
+}
+
 #[cfg(test)]
 mod tests {
-    use gpui::IntoElement as _;
+    use gpui::{IntoElement as _, TestAppContext};
+    use settings::default_schema;
 
     use super::*;
     use crate::test_support::measure;
 
+    #[test]
+    fn a_client_page_says_it_is_this_app_s() {
+        const CASES: &[(&str, Option<&str>)] = &[
+            ("general", Some("This app")),
+            (
+                "keybindings",
+                Some("This app \u{b7} includes commands added by extensions"),
+            ),
+            ("hosts", Some("This app \u{b7} the machines it connects to")),
+            ("providers", None),
+            ("extensions", None),
+        ];
+        let schema = default_schema().unwrap();
+        for &(id, line) in CASES {
+            let page = schema.pages().iter().find(|page| page.id().as_str() == id);
+            assert_eq!(page.and_then(where_line), line, "{id}");
+        }
+    }
+
     #[gpui::test]
-    fn a_title_alone_is_a_forty_eight_pixel_line_with_twelve_of_padding_and_eight_below(
-        cx: &mut gpui::TestAppContext
-    ) {
+    fn a_section_title_is_a_24_pixel_line_between_22_and_4(cx: &mut TestAppContext) {
         let bounds = measure(cx, |_, cx| {
-            title_block("Icons", None, cx).into_any_element()
+            section_title("Icons", None, cx).into_any_element()
         });
-        assert_eq!(f32::from(bounds.size.height), 68.0);
+        assert_eq!(f32::from(bounds.size.height), 22.0 + 24.0 + 4.0);
     }
 }

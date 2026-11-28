@@ -1,8 +1,8 @@
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    App, ClickEvent, Div, ElementId, FocusHandle, FontWeight, Hsla, InteractiveElement,
-    IntoElement, MouseButton, ParentElement, Pixels, RenderOnce, SharedString,
-    StatefulInteractiveElement, Styled, Window, div, hsla,
+    App, ClickEvent, Div, ElementId, FocusHandle, Hsla, InteractiveElement, IntoElement,
+    MouseButton, ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement,
+    Styled, Window, div, hsla,
 };
 
 use crate::control::button::click_handler::ClickHandler;
@@ -137,7 +137,7 @@ impl Button {
             .bg(background)
             .text_color(colors.foreground)
             .text_size(text)
-            .font_weight(FontWeight::MEDIUM)
+            .font_weight(size.weight())
             .line_height(text_size::LINE_HEIGHT)
             .whitespace_nowrap()
             .shadow(colors.shadow.clone());

@@ -21,7 +21,7 @@ const REORDER_HINT: &str = "Drag to set which agent a new chat opens first, and 
 pub(super) fn page() -> Page {
     Page::new("providers", TITLE, "robot")
         .indexed(crate::catalog::search_index::entries(crate::catalog::search_index::AGENTS))
-        .block(Heading::new(TITLE, INTRO))
+        .block(Heading::new(INTRO))
         .block(Section::new(TITLE).headerless().row(permission()))
         .block(upload())
         .block(

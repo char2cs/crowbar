@@ -64,10 +64,7 @@ mod tests {
     #[test]
     fn every_piece_converts_into_its_variant() {
         assert!(matches!(Block::from(Section::new("S")), Block::Section(_)));
-        assert!(matches!(
-            Block::from(Heading::new("H", "d")),
-            Block::Heading(_)
-        ));
+        assert!(matches!(Block::from(Heading::new("d")), Block::Heading(_)));
     }
 
     #[test]
