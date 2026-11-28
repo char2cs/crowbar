@@ -73,6 +73,7 @@ impl TerminalPanes {
     }
 
     pub(crate) fn release(&self) {
+        self.end_unshown();
         self.views
             .borrow_mut()
             .retain(|open, _| self.ids.contains(open));

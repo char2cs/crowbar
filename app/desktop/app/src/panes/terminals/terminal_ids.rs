@@ -16,12 +16,14 @@ pub(crate) const SESSION_KEY: &str = "sessionId";
 
 type Chats = BTreeMap<PaneId, Option<TerminalOwner>>;
 type Labels = BTreeMap<PaneId, String>;
+type Left = Vec<(PaneId, (TerminalOwner, String))>;
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct TerminalIds {
     panes: Rc<RefCell<Chats>>,
     labels: Rc<RefCell<Labels>>,
     sessions: Rc<RefCell<Labels>>,
+    left: Rc<RefCell<Left>>,
 }
 
 impl TerminalIds {
@@ -51,6 +53,7 @@ impl TerminalIds {
         layout: &Layout,
     ) {
         let terminals = terminals_in(layout);
+        self.note_left(&terminals);
         let chats = terminals
             .iter()
             .map(|(pane, instance)| (pane.clone(), TerminalOwner::of(&instance.params)));
@@ -64,6 +67,25 @@ impl TerminalIds {
         *self.panes.borrow_mut() = chats.collect();
         *self.labels.borrow_mut() = labels.collect();
         *self.sessions.borrow_mut() = sessions.collect();
+    }
+
+    pub(crate) fn take_left(&self) -> Left {
+        self.left.take()
+    }
+
+    fn note_left(
+        &self,
+        staying: &[(PaneId, &PaneInstance)],
+    ) {
+        let (sessions, owners) = (self.sessions.borrow(), self.panes.borrow());
+        let gone = sessions
+            .iter()
+            .filter(|(pane, _)| staying.iter().all(|(open, _)| open != *pane));
+        let left = gone.filter_map(|(pane, session)| {
+            let owner = owners.get(pane)?.clone()?;
+            Some((pane.clone(), (owner, session.clone())))
+        });
+        self.left.borrow_mut().extend(left);
     }
 
     pub(crate) fn name_into(
