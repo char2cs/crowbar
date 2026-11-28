@@ -16,6 +16,7 @@ pub(crate) struct SpaceSlide {
     drawn: Option<ProjectId>,
     expected: Option<ProjectId>,
     run: Option<SlideRun>,
+    moving: bool,
 }
 
 impl SpaceSlide {
@@ -87,6 +88,14 @@ impl SpaceSlide {
     ) -> bool {
         self.run.as_ref().is_some_and(|run| run.is_moving(at))
     }
+
+    fn wants_frame(
+        &mut self,
+        at: (Instant, Motion),
+    ) -> bool {
+        let moving = self.is_moving(at);
+        std::mem::replace(&mut self.moving, moving) || moving
+    }
 }
 
 #[cfg(test)]
@@ -128,6 +137,21 @@ mod tests {
         assert!(slide.shown(at).is_some() && !slide.is_moving(at), "held");
         slide.release(0.0, at);
         assert!(slide.is_moving(at), "gliding back");
+    }
+
+    #[test]
+    fn a_slide_asks_for_one_frame_past_its_end() {
+        let start = Instant::now();
+        let motion = Motion::default();
+        let mut slide = SpaceSlide::default();
+        let projects = || DemoShell::rich().projects();
+        slide.follow(Some("inv".into()), projects, (start, motion));
+        assert!(!slide.wants_frame((start, motion)), "at rest");
+        slide.follow(Some("website".into()), projects, (start, motion));
+        assert!(slide.wants_frame((start, motion)), "moving");
+        let later = (start + std::time::Duration::from_secs(1), motion);
+        assert!(slide.wants_frame(later), "the frame that shows the end");
+        assert!(!slide.wants_frame(later), "then none");
     }
 
     #[test]

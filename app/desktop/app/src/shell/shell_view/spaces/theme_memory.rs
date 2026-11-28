@@ -8,3 +8,34 @@ pub(crate) struct ThemeMemory {
     pub(crate) applied: Option<(ThemeSource, Theme)>,
     pub(crate) picker: PickerMemory,
 }
+
+impl ThemeMemory {
+    pub(crate) fn is_sliding(&self) -> bool {
+        self.applied
+            .as_ref()
+            .is_some_and(|(source, _)| source.is_sliding())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use sidebarview::SpaceBlend;
+
+    use super::*;
+
+    #[test]
+    fn it_remembers_a_slide_until_something_still_is_applied() {
+        let blend = SpaceBlend {
+            from: "a".into(),
+            to: "b".into(),
+            progress: 0.5,
+        };
+        let mut memory = ThemeMemory::default();
+        assert!(!memory.is_sliding(), "nothing yet");
+        let sliding = ThemeSource::Sliding(blend, [None, None]);
+        memory.applied = Some((sliding, Theme::default()));
+        assert!(memory.is_sliding());
+        memory.applied = Some((ThemeSource::Stored(None), Theme::default()));
+        assert!(!memory.is_sliding());
+    }
+}

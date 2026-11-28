@@ -16,6 +16,29 @@ impl Theme {
     ) -> Self {
         Self {
             tint: Some(tint),
+            crossfade: None,
+            ..self
+        }
+    }
+
+    /// This theme `progress` of the way from wearing `tint` to wearing its own.
+    #[must_use]
+    pub fn crossfading_from(
+        self,
+        tint: SpaceTint,
+        progress: f32,
+    ) -> Self {
+        Self {
+            crossfade: Some((tint, progress)),
+            ..self
+        }
+    }
+
+    /// This theme with any crossfade over.
+    #[must_use]
+    pub fn settled(self) -> Self {
+        Self {
+            crossfade: None,
             ..self
         }
     }

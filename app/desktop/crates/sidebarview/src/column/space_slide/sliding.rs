@@ -37,11 +37,12 @@ impl Sidebar {
         self.slide.follow(active, || data.projects(), at);
     }
 
-    pub(crate) fn is_sliding(
-        &self,
+    pub(crate) fn wants_slide_frame(
+        &mut self,
         cx: &App,
     ) -> bool {
-        self.slide.is_moving(self.frame_time(cx))
+        let at = self.frame_time(cx);
+        self.slide.wants_frame(at)
     }
 
     pub(crate) fn shown_spaces(

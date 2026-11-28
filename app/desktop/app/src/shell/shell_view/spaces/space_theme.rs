@@ -55,42 +55,70 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let source = self.theme_source(cx);
+        let active = self.data.active_project();
+        let source = self.theme_source(active.as_deref(), cx);
         let current = *Theme::of(cx);
         let applied = (source.clone(), current);
         if self.theme_memory.applied.as_ref() == Some(&applied) {
             return;
         }
-        let space = source.theme();
         let conditions = conditions_of(&current);
-        let themed = current.with_tint(tint_of(&Tint::of(&space, conditions)));
+        let worn = |space: &SpaceTheme| tint_of(&Tint::of(space, conditions));
+        let space = source.theme(active.as_deref());
+        let themed = current.with_tint(worn(&space));
+        let themed = match source.other(active.as_deref()) {
+            Some((other, come)) => themed.crossfading_from(worn(&other), come),
+            None => themed,
+        };
         if themed != current {
             themed.install(cx);
         }
         if !source.is_held() {
             self.state.set_theme(themed);
         }
+        let blend = source.blend();
         self.theme_memory.applied = Some((source, themed));
-        self.backdrop
-            .update(cx, |backdrop, cx| backdrop.show(&space, conditions, cx));
+        self.backdrop.update(cx, |backdrop, cx| match blend {
+            Some((ends, progress)) => {
+                backdrop.blend(&ends, (progress, conditions), cx);
+            },
+            None => backdrop.show(&space, conditions, cx),
+        });
+    }
+
+    pub(crate) fn follow_slide(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let sliding = self.sidebar.read(cx).space_blend(cx).is_some();
+        if sliding || self.theme_memory.is_sliding() {
+            self.apply_space_theme(cx);
+        }
     }
 
     fn theme_source(
         &mut self,
+        active: Option<&str>,
         cx: &App,
     ) -> ThemeSource {
-        let active = self.data.active_project();
         let first_run = self.first_run.picker();
-        let edited = first_run.or_else(|| self.popover_picker(active.as_deref()));
+        let edited = first_run.or_else(|| self.popover_picker(active));
         if let Some(held) = edited.and_then(|picker| unsaved_in(picker, cx)) {
             return ThemeSource::Held(held);
         }
         if let Some(picker) = first_run {
             return ThemeSource::Picked(picker.read(cx).theme().clone());
         }
-        let settings = self.settings_backend();
-        let stored = settings.and_then(|settings| theme_of(&settings, active.as_deref()));
-        ThemeSource::Stored(stored)
+        let Some(settings) = self.settings_backend() else {
+            return ThemeSource::Stored(None);
+        };
+        let stored = theme_of(&settings, active);
+        let Some(blend) = self.sidebar.read(cx).space_blend(cx) else {
+            return ThemeSource::Stored(stored);
+        };
+        let ends =
+            [&blend.from, &blend.to].map(|end| store::stored_theme(&settings, Some(end.as_str())));
+        ThemeSource::Sliding(blend, ends)
     }
 }
 
@@ -103,6 +131,8 @@ fn unsaved_in(
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use gpui::{Hsla, TestAppContext};
     use gradient::readable_on_white;
     use sidebar::{Command, ProjectId, Sink as _};
@@ -143,6 +173,19 @@ mod tests {
     fn hsla_of(color: Rgb) -> Hsla {
         let [r, g, b] = color.channels().map(|channel| f32::from(channel) / 255.0);
         Hsla::from(Rgba { r, g, b, a: 1.0 })
+    }
+
+    const SLIDE: Duration = Duration::from_millis(300);
+
+    fn pass(
+        opened: &mut Opened,
+        span: Duration,
+    ) {
+        opened.window.executor().advance_clock(span);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.sidebar.update(cx, |_, cx| cx.notify());
+        });
+        opened.window.run_until_parked();
     }
 
     fn primary(opened: &mut Opened) -> Hsla {
@@ -229,8 +272,46 @@ mod tests {
             shell.data.commands().dispatch(select).expect("selected");
         });
         opened.window.run_until_parked();
+        pass(&mut opened, SLIDE);
         assert_eq!(primary(&mut opened), hsla_of(accent_of(&second)), "b");
         assert!(tokens_sent(&opened, accent_of(&second)) > sent, "re-sent");
+    }
+
+    #[gpui::test]
+    fn a_space_switch_crossfades_the_colours_and_tells_panes_the_destination_once(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open_started_shell(cx);
+        register_chat(&mut opened);
+        let (first, second) = (preset_theme(0), preset_theme(3));
+        save(&mut opened, "a", &first);
+        save(&mut opened, "b", &second);
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.data.list_projects(&["a", "b"]);
+        });
+        opened.window.run_until_parked();
+        let ends = [&first, &second].map(|theme| hsla_of(accent_of(theme)));
+        let sent = tokens_sent(&opened, accent_of(&second));
+        opened.shell.update(&mut opened.window, |shell, _| {
+            let select = Command::SelectProject(ProjectId::from("b"));
+            shell.data.commands().dispatch(select).expect("selected");
+        });
+        opened.window.run_until_parked();
+        assert_eq!(primary(&mut opened), ends[0], "nothing snaps");
+        assert_eq!(
+            tokens_sent(&opened, accent_of(&second)),
+            sent + 1,
+            "at once"
+        );
+        pass(&mut opened, SLIDE / 8);
+        let between = primary(&mut opened);
+        assert!(!ends.contains(&between), "{between:?}");
+        pass(&mut opened, SLIDE);
+        assert_eq!(primary(&mut opened), ends[1], "landed");
+        assert_eq!(tokens_sent(&opened, accent_of(&second)), sent + 1, "once");
+        opened.shell.read_with(&opened.window, |shell, _| {
+            assert!(!shell.theme_memory.is_sliding());
+        });
     }
 
     #[gpui::test]

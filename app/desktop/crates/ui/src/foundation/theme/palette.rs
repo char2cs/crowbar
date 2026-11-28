@@ -1,6 +1,7 @@
 use gpui::{Hsla, Rgba};
 
 use crate::foundation::theme::appearance::Appearance;
+use crate::foundation::theme::color_mix::mix;
 
 pub(crate) mod color;
 mod dark;
@@ -14,6 +15,16 @@ macro_rules! palette {
         }
 
         impl Palette {
+            pub(super) fn toward(
+                self,
+                to: Self,
+                progress: f32,
+            ) -> Self {
+                Self {
+                    $($field: between(self.$field, to.$field, progress),)*
+                }
+            }
+
             $(
                 #[doc = concat!("The `", $css, "` token.")]
                 pub fn $field(&self) -> Hsla {
@@ -22,6 +33,17 @@ macro_rules! palette {
             )*
         }
     };
+}
+
+fn between(
+    from: Rgba,
+    to: Rgba,
+    progress: f32,
+) -> Rgba {
+    if from == to || progress >= 1.0 {
+        return to;
+    }
+    Rgba::from(mix(Hsla::from(from), Hsla::from(to), progress))
 }
 
 palette! {

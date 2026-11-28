@@ -27,6 +27,7 @@ use crate::foundation::tokens::font::{HEADING_FAMILY, MONO_FAMILY, UI_FAMILY};
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Theme {
     pub(crate) tint: Option<SpaceTint>,
+    pub(crate) crossfade: Option<(SpaceTint, f32)>,
     pub(crate) mode: ThemeMode,
     pub(crate) system: Appearance,
     pub(crate) ui_scale: f32,
@@ -42,6 +43,7 @@ impl Default for Theme {
     fn default() -> Self {
         Self {
             tint: None,
+            crossfade: None,
             mode: ThemeMode::default(),
             system: Appearance::default(),
             ui_scale: 1.0,

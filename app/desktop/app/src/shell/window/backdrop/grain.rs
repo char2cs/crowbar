@@ -6,7 +6,7 @@ use gradient::{Texture, TextureKind, Tile};
 use ui::{CubicBezier, Glide, Motion};
 
 use crate::panes::content::single_precision::single_precision;
-use crate::shell::window::backdrop::{image_of, single_of};
+use crate::shell::window::backdrop::pixels::{image_of, single_of};
 
 const SPAN: Duration = Duration::from_millis(200);
 const CURVE: CubicBezier = CubicBezier::new(0.42, 0.0, 0.58, 1.0);
@@ -25,15 +25,35 @@ pub(super) struct Grain {
 }
 
 impl Grain {
+    pub(super) fn snap(
+        &mut self,
+        texture: Texture,
+    ) -> bool {
+        let opacity = single_precision(texture.opacity());
+        let kind = self.kind_for(texture);
+        let kept = self.opacity.map(|glide| glide.target());
+        let changed = kind != self.kind || kept != Some(opacity);
+        self.kind = kind;
+        self.opacity = Some(Glide::resting(opacity, SPAN, CURVE));
+        changed
+    }
+
+    fn kind_for(
+        &self,
+        texture: Texture,
+    ) -> TextureKind {
+        match texture.kind() {
+            TextureKind::None => self.kind,
+            kind => kind,
+        }
+    }
+
     pub(super) fn show(
         &mut self,
         texture: Texture,
         (now, motion): (Instant, Motion),
     ) -> bool {
-        let kind = match texture.kind() {
-            TextureKind::None => self.kind,
-            kind => kind,
-        };
+        let kind = self.kind_for(texture);
         let opacity = single_precision(texture.opacity());
         let kept = self.opacity.map(|glide| glide.target());
         let changed = kind != self.kind || kept != Some(opacity);

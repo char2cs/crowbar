@@ -50,7 +50,8 @@ impl Render for Sidebar {
             DockSide::Left => row.child(side_column).child(handle).child(content),
             DockSide::Right => row.child(content).child(handle).child(side_column),
         };
-        if self.peek.is_moving(Motion::of(cx)) || self.is_sliding(cx) {
+        let slides = self.wants_slide_frame(cx);
+        if slides || self.peek.is_moving(Motion::of(cx)) {
             window.request_animation_frame();
         }
         let sidebar = cx.entity();

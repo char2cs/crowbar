@@ -4,7 +4,7 @@ use std::sync::Arc;
 use gpui::{Bounds, Corners, Pixels, RenderImage, Size, Window, point, size};
 use gradient::{Backing, Conditions, Fill, Raster, SpaceTheme, base_tint};
 
-use crate::shell::window::backdrop::{color_of, image_of, single_of};
+use crate::shell::window::backdrop::pixels::{color_of, image_of, single_of};
 
 type Shown = (Option<gradient::Rgba>, Rc<Fill>);
 type Source = (Rc<Fill>, Size<Pixels>);
@@ -35,17 +35,25 @@ impl Wash {
         changed
     }
 
-    pub(super) fn paint(
+    pub(super) fn paint_base(
+        &self,
+        bounds: Bounds<Pixels>,
+        window: &mut Window,
+    ) {
+        let base = self.shown.as_ref().and_then(|(base, _)| *base);
+        if let Some(base) = base {
+            window.paint_quad(gpui::fill(bounds, color_of(base)));
+        }
+    }
+
+    pub(super) fn paint_fill(
         &mut self,
         bounds: Bounds<Pixels>,
         window: &mut Window,
     ) {
-        let Some((base, fill)) = self.shown.clone() else {
+        let Some((_, fill)) = self.shown.clone() else {
             return;
         };
-        if let Some(base) = base {
-            window.paint_quad(gpui::fill(bounds, color_of(base)));
-        }
         if let Fill::Solid(color) = *fill {
             self.discard(window);
             return window.paint_quad(gpui::fill(bounds, color_of(color)));

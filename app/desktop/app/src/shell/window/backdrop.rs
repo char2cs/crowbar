@@ -1,23 +1,28 @@
 mod grain;
+mod layer;
+mod pixels;
 mod wash;
 
-use std::sync::Arc;
-
 use gpui::{
-    Bounds, Context, Entity, IntoElement, ParentElement as _, Pixels, Render, RenderImage, Rgba,
-    Styled as _, Window, canvas, div,
+    Bounds, Context, Div, Entity, IntoElement, ParentElement as _, Pixels, Render, Styled as _,
+    Window, canvas, div,
 };
 use gradient::{Conditions, SpaceTheme};
 use ui::Motion;
 
-use crate::panes::content::single_precision::single_precision;
+use crate::shell::window::backdrop::layer::Layer;
+pub(crate) use crate::shell::window::backdrop::pixels::color_of;
 
-const BYTE: f64 = 255.0;
+const HALFWAY: f32 = 0.5;
+
+type Select = fn(&mut Backdrop) -> &mut Layer;
+type Paint = fn(&mut Layer, Bounds<Pixels>, &mut Window);
 
 #[derive(Default)]
 pub(crate) struct Backdrop {
-    wash: wash::Wash,
-    grain: grain::Grain,
+    shown: Layer,
+    incoming: Layer,
+    blend: Option<f32>,
 }
 
 impl Backdrop {
@@ -27,63 +32,95 @@ impl Backdrop {
         conditions: Conditions,
         cx: &mut Context<'_, Self>,
     ) {
-        let now = cx.background_executor().now();
-        let washed = self.wash.show(theme, conditions);
-        let grained = self.grain.show(theme.texture(), (now, Motion::of(cx)));
-        if washed || grained {
+        if let Some(progress) = self.blend.take() {
+            return self.land((theme, conditions), progress, cx);
+        }
+        let clock = (cx.background_executor().now(), Motion::of(cx));
+        if self.shown.show((theme, conditions), clock) {
             cx.notify();
         }
     }
 
-    fn paint_wash(
+    pub(crate) fn blend(
         &mut self,
-        bounds: Bounds<Pixels>,
-        window: &mut Window,
+        ends: &[SpaceTheme; 2],
+        (progress, conditions): (f32, Conditions),
+        cx: &mut Context<'_, Self>,
     ) {
-        self.wash.paint(bounds, window);
+        let [from, to] = ends;
+        let left = self.shown.snap((from, conditions));
+        let entering = self.incoming.snap((to, conditions));
+        let moved = self.blend.replace(progress) != Some(progress);
+        let changed = left || entering || moved;
+        if changed {
+            cx.notify();
+        }
     }
 
-    fn paint_grain(
+    fn land(
         &mut self,
-        bounds: Bounds<Pixels>,
-        window: &mut Window,
+        look: (&SpaceTheme, Conditions),
+        progress: f32,
+        cx: &mut Context<'_, Self>,
     ) {
-        self.grain.paint(bounds, window);
+        if progress >= HALFWAY {
+            std::mem::swap(&mut self.shown, &mut self.incoming);
+        }
+        self.shown.snap(look);
+        cx.notify();
     }
-}
 
-pub(crate) fn color_of(color: gradient::Rgba) -> Rgba {
-    let [r, g, b] = color
-        .channels()
-        .map(|channel| single_precision(channel / BYTE));
-    Rgba {
-        r,
-        g,
-        b,
-        a: single_precision(color.alpha()),
+    fn front(&mut self) -> &mut Layer {
+        &mut self.shown
     }
-}
 
-fn single_of(count: u32) -> f32 {
-    f32::from(u16::try_from(count).unwrap_or(u16::MAX))
-}
-
-fn image_of(
-    [width, height]: [u32; 2],
-    bgra: Vec<u8>,
-) -> Option<Arc<RenderImage>> {
-    let pixels = image::RgbaImage::from_raw(width, height, bgra)?;
-    Some(Arc::new(RenderImage::new([image::Frame::new(pixels)])))
+    fn back(&mut self) -> &mut Layer {
+        &mut self.incoming
+    }
 }
 
 fn sheet(
     backdrop: Entity<Backdrop>,
-    paint: fn(&mut Backdrop, Bounds<Pixels>, &mut Window),
+    (select, paint): (Select, Paint),
 ) -> impl IntoElement {
     let paint = move |bounds, (), window: &mut Window, cx: &mut gpui::App| {
-        backdrop.update(cx, |backdrop, _| paint(backdrop, bounds, window));
+        backdrop.update(cx, |backdrop, _| paint(select(backdrop), bounds, window));
     };
     canvas(|_, _, _| (), paint).absolute().inset_0()
+}
+
+fn faded(
+    opacity: f32,
+    sheet: impl IntoElement,
+) -> Div {
+    div().absolute().inset_0().opacity(opacity).child(sheet)
+}
+
+impl Backdrop {
+    fn layers(
+        &mut self,
+        window: &Window,
+        cx: &Context<'_, Self>,
+    ) -> Vec<(Select, f32, f32)> {
+        let clock = (cx.background_executor().now(), Motion::of(cx));
+        let weights = self.blend.map_or([Some(1.0), None], |progress| {
+            [Some(1.0 - progress), Some(progress)]
+        });
+        let selects: [Select; 2] = [Self::front, Self::back];
+        let shown = selects.into_iter().zip(weights);
+        let shown = shown.filter_map(|(select, weight)| Some((select, weight?)));
+        let shown: Vec<(Select, f32)> = shown.collect();
+        let gliding =
+            |&(select, _): &(Select, f32)| select(self).grain.is_gliding(clock.0, clock.1);
+        if shown.iter().any(gliding) {
+            window.request_animation_frame();
+        }
+        let weighed = shown.into_iter().map(|(select, weight)| {
+            let grain = select(self).grain.opacity(clock.0, clock.1);
+            (select, weight, grain * weight)
+        });
+        weighed.collect()
+    }
 }
 
 impl Render for Backdrop {
@@ -92,23 +129,35 @@ impl Render for Backdrop {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let (now, motion) = (cx.background_executor().now(), Motion::of(cx));
-        if self.grain.is_gliding(now, motion) {
-            window.request_animation_frame();
-        }
-        let opacity = self.grain.opacity(now, motion);
-        let wash = sheet(cx.entity(), Backdrop::paint_wash);
-        let grain = (opacity > 0.0).then(|| {
-            let tiles = sheet(cx.entity(), Backdrop::paint_grain);
-            div().absolute().inset_0().opacity(opacity).child(tiles)
+        let layers = self.layers(window, cx);
+        let entity = cx.entity();
+        let base = sheet(entity.clone(), (Self::front, Layer::paint_base));
+        let fills = layers.iter().map(|&(select, weight, _)| {
+            faded(weight, sheet(entity.clone(), (select, Layer::paint_fill)))
         });
-        div().absolute().inset_0().child(wash).children(grain)
+        let grains =
+            layers
+                .iter()
+                .filter(|(_, _, opacity)| *opacity > 0.0)
+                .map(|&(select, _, opacity)| {
+                    faded(opacity, sheet(entity.clone(), (select, Layer::paint_grain)))
+                });
+        div()
+            .absolute()
+            .inset_0()
+            .child(base)
+            .children(fills.collect::<Vec<_>>())
+            .children(grains.collect::<Vec<_>>())
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use gpui::{AppContext as _, Entity, Rgba, TestAppContext, VisualTestContext, px, size};
+    use std::sync::Arc;
+
+    use gpui::{
+        AppContext as _, Entity, RenderImage, Rgba, TestAppContext, VisualTestContext, px, size,
+    };
     use gradient::{Backing, Scheme};
     use serde_json::json;
 
@@ -187,6 +236,7 @@ mod tests {
     ) -> Arc<RenderImage> {
         let image = backdrop.read_with(window, |backdrop, _| {
             backdrop
+                .shown
                 .wash
                 .raster
                 .as_ref()
@@ -212,6 +262,28 @@ mod tests {
         show((&backdrop, window), &stored(&[[242, 234, 228]]), OPAQUE);
         let found = visible_quads(window);
         assert!(matches(&found, STOP), "{found:?}");
+    }
+
+    #[gpui::test]
+    fn a_slide_blends_the_two_spaces(cx: &mut TestAppContext) {
+        let (backdrop, window) = opened(cx);
+        let red = stored(&[[242, 234, 228]]);
+        let blue = stored(&[[228, 234, 242]]);
+        show((&backdrop, window), &red, OPAQUE);
+        let alone = visible_quads(window);
+        backdrop.update(window, |backdrop, cx| {
+            backdrop.blend(&[red.clone(), blue.clone()], (0.25, OPAQUE), cx);
+        });
+        window.run_until_parked();
+        let both = visible_quads(window);
+        let alphas: Vec<f32> = both.iter().map(|quad| quad.a).collect();
+        assert_eq!(alphas, [0.75, 0.25], "{both:?}");
+        assert_eq!(both[0].r, alone[0].r, "the left space");
+        assert!(both[1].b > both[1].r, "the entering space");
+        show((&backdrop, window), &blue, OPAQUE);
+        let landed = visible_quads(window);
+        assert_eq!(landed.len(), 1, "{landed:?}");
+        assert!((landed[0].a - 1.0).abs() < f32::EPSILON && landed[0].b > landed[0].r);
     }
 
     #[gpui::test]
@@ -266,7 +338,7 @@ mod tests {
         let mut theme = SpaceTheme::default();
         theme.texture_mut().turn_to(1.0, 0.0);
         show((&backdrop, window), &theme, OPAQUE);
-        let tiles = backdrop.read_with(window, |backdrop, _| backdrop.grain.tiles.clone());
+        let tiles = backdrop.read_with(window, |backdrop, _| backdrop.shown.grain.tiles.clone());
         let tile = tiles.first().and_then(|(_, image)| image.clone());
         let tile = tile.expect("a decoded tile");
         assert_eq!(tiles.len(), 1, "one tile for the window's scale");

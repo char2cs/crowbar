@@ -12,6 +12,7 @@ mod separator;
 mod surfaces;
 
 pub(crate) use clock::Clock;
+use clock::executor_clock;
 pub use event::Event;
 pub use readout_room::ReadoutRoom;
 pub(crate) use row_action::{DragPoint, DragPress, FileGesture, RowAction, RowHandler};
@@ -43,7 +44,6 @@ use crate::panels::MergeDraft;
 use crate::panels::RowBounds;
 use crate::panels::Scrolls;
 use crate::panels::SpaceDraft;
-use crate::sidebar::clock::adapters::system::system_clock;
 use crate::sidebar::open_chats::OpenChats;
 
 pub struct Sidebar {
@@ -93,7 +93,7 @@ impl Sidebar {
     ) -> Self {
         let (preferences, cx) = setup;
         let placement = Self::toast_placement(preferences.panel());
-        let clock: Rc<dyn Clock> = Rc::new(system_clock());
+        let clock = executor_clock(cx.background_executor().clone());
         Self {
             data,
             sink,

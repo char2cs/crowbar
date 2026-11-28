@@ -20,6 +20,17 @@ impl Theme {
         &self,
         surface: Surface,
     ) -> Palette {
+        let worn = self.worn_palette(surface);
+        self.crossfade.map_or(worn, |(tint, progress)| {
+            let left = self.with_tint(tint).worn_palette(surface);
+            left.toward(worn, progress)
+        })
+    }
+
+    fn worn_palette(
+        &self,
+        surface: Surface,
+    ) -> Palette {
         match surface {
             Surface::Window => self.window_palette(),
             Surface::Chrome => self.chrome_palette(),
@@ -200,6 +211,32 @@ mod tests {
         SpaceTint::of(hex(ACCENT), chrome)
             .with_ink(hex(INK))
             .with_pane_alpha(0.75)
+    }
+
+    #[test]
+    fn a_crossfade_runs_every_colour_from_the_left_tint_to_the_worn_one() {
+        let left = tint(Appearance::Light);
+        let worn = SpaceTint::of(hex(0xff00_00ff), Appearance::Dark).with_ink(hex(INK));
+        let between = |progress| light().with_tint(worn).crossfading_from(left, progress);
+        for surface in [Surface::Window, Surface::Chrome] {
+            let from = light().with_tint(left).palette(surface);
+            let to = light().with_tint(worn).palette(surface);
+            assert_eq!(
+                between(0.0).palette(surface).foreground(),
+                from.foreground()
+            );
+            assert_eq!(between(1.0).palette(surface), to, "{surface:?}");
+            assert_eq!(between(0.5).settled().palette(surface), to, "{surface:?}");
+            let half = between(0.5).palette(surface);
+            let red = |palette: &Palette| Rgba::from(palette.primary()).r;
+            let mid = f32::midpoint(red(&from), red(&to));
+            assert!(
+                (red(&half) - mid).abs() < 0.01,
+                "{surface:?}: {}",
+                red(&half)
+            );
+            assert_eq!(half.background(), from.toward(to, 0.5).background());
+        }
     }
 
     fn light() -> Theme {
