@@ -86,9 +86,11 @@ impl PaneHost {
             return Ok(());
         };
         runtime.reveal();
-        runtime.covered = overlays.covered.hides(&visible.bounds);
+        let spared = overlays.spares(Some(&visible.pane));
+        runtime.covered = !spared && overlays.covered.hides(&visible.bounds);
+        let cut = overlays.cut_for(&visible.bounds).filter(|_| !spared);
         if let Some(slot) = runtime.slot.and_then(|slot| self.pool.get(slot)) {
-            slot.handle.set_cutout(overlays.cut_for(&visible.bounds))?;
+            slot.handle.set_cutout(cut)?;
             slot.handle.set_corners(visible.corners)?;
         }
         self.refresh_native_visibility(&visible.pane)

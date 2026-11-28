@@ -45,7 +45,7 @@ const PANES: &[(&str, &str, &str)] = &[
     ("panes.navigateDown", "Focus pane down", "mod+alt+arrowdown"),
 ];
 const TABS: &[(&str, &str, &str)] = &[
-    ("tabs.new", "New tab", "mod+t"),
+    ("tabs.new", "New thread", "mod+t"),
     ("tabs.newTerminal", "New terminal tab", "mod+j"),
     ("agent.newChat", "New chat", "mod+n"),
     ("agent.newChatTerminal", "New chat (Terminal)", "mod+alt+n"),

@@ -303,6 +303,7 @@ mod tests {
         let everything = Overlays {
             covered: Covered::Everything,
             cutout: None,
+            spared: None,
         };
         f.sync_under(&panes, &["c"], everything);
         assert_eq!(view_calls(&f, shown), ["cover", "focus_parent"], "covered");

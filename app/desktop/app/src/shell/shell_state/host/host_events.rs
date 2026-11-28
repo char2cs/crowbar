@@ -21,7 +21,8 @@ impl ShellState {
         overlays: Overlays,
     ) -> Outcome {
         let composing = || self.stage_composer().map(|composer| &composer.pane_id);
-        let focus = self.showing().and_then(layout::Tab::focused);
+        let spared = overlays.spared.as_ref();
+        let focus = spared.or_else(|| self.showing().and_then(layout::Tab::focused));
         let focus = focus.or_else(composing).cloned();
         let snapshot = LayoutSnapshot::from_layout(self.history.layout(), parent, visible)
             .with_focus(focus)

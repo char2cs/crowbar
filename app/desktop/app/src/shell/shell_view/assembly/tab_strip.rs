@@ -6,7 +6,7 @@ use sidebar::{Activity, Row, Titling};
 use viewtabs::{MemberFocus, MemberGlyph, MemberKind, MemberView, TabView};
 
 use crate::panes::ide::tab_scope::TabScope;
-use crate::panes::kinds::chat_label::unloaded_label;
+use crate::panes::kinds::chat_label::LOADING_CHAT;
 use crate::panes::tracking::group_focus;
 use crate::shell::shell_view::ShellView;
 
@@ -80,7 +80,7 @@ fn member(
         return settings_member(pane);
     }
     let thread = instance.and_then(|found| found.params.get(THREAD_ID));
-    chat_member(pane, (thread, thread.and_then(chat_rows)))
+    chat_member(pane, thread.and_then(chat_rows))
 }
 
 fn settings_member(pane: &PaneId) -> MemberView {
@@ -101,12 +101,11 @@ fn is_working(row: &Row) -> bool {
 
 fn chat_member(
     pane: &PaneId,
-    (thread, row): (Option<&str>, Option<Row>),
+    row: Option<Row>,
 ) -> MemberView {
     let working = row.as_ref().is_some_and(is_working);
     let glyph = row.as_ref().map(sidebar_glyph);
-    let unloaded = unloaded_label(thread);
-    let (label, provisional) = row.map_or((unloaded.into(), true), |row| {
+    let (label, provisional) = row.map_or((LOADING_CHAT.into(), true), |row| {
         (row.label, row.titling == Titling::Provisional)
     });
     MemberView {
@@ -132,7 +131,6 @@ fn sidebar_glyph(row: &Row) -> MemberGlyph {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::panes::kinds::chat_label::{LOADING_CHAT, NEW_THREAD};
     use crate::panes::kinds::core_panes::CHAT;
 
     fn layout_holding(
@@ -257,19 +255,6 @@ mod tests {
         assert_eq!(
             (member.label.as_ref(), member.kind, member.provisional),
             ("Settings", MemberKind::Settings, false)
-        );
-    }
-
-    #[test]
-    fn a_draft_reads_new_thread_provisionally() {
-        let pane = PaneId::new("p7").unwrap();
-        let params = thread("draft-u1").with("projectId", "p2").unwrap();
-        let layout = layout_holding(&pane, CHAT, params);
-        let none = |_: &str| None;
-        let member = member(&layout, &none, &pane);
-        assert_eq!(
-            (member.label.as_ref(), member.provisional),
-            (NEW_THREAD, true)
         );
     }
 }

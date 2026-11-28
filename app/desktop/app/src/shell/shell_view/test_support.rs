@@ -1,11 +1,14 @@
 use gpui::TestAppContext;
 use keymap::ShellCommand;
-use protocol::PaneId;
+use protocol::{PaneId, Params, ShellFrame};
 use terminalview::Event;
+use webview::{Call, Visibility};
 
 use super::ShellView;
 use crate::panes::kinds::core_panes::TERMINAL;
-use crate::shell::shell_view::tests::{Opened, open_shell};
+use crate::shell::shell_view::tests::{Opened, SPACE, open_shell, open_started_shell};
+
+pub(super) const OTHER: &str = "p2";
 
 pub(super) fn with_terminal(cx: &mut TestAppContext) -> (Opened, PaneId) {
     let mut opened = open_shell(cx);
@@ -58,4 +61,128 @@ pub(super) fn keys_of(command: ShellCommand) -> String {
         .chain([key])
         .collect::<Vec<_>>()
         .join("-")
+}
+
+pub(super) fn listed(cx: &mut TestAppContext) -> Opened {
+    let mut opened = open_started_shell(cx);
+    let shell = opened.shell.clone();
+    shell.update(&mut opened.window, |shell, _| {
+        shell.data.list_projects(&[SPACE, OTHER]);
+    });
+    opened.window.run_until_parked();
+    opened
+}
+
+pub(super) fn switch_to(
+    opened: &mut Opened,
+    space: &str,
+) {
+    opened.space.select(space);
+    let shell = opened.shell.clone();
+    shell.update(&mut opened.window, |shell, cx| {
+        let chosen = sidebar::Command::SelectProject(sidebar::ProjectId::from(space));
+        sidebar::Sink::dispatch(&shell.data.commands(), chosen).unwrap();
+        shell.on_data_changed(cx);
+    });
+    opened.window.run_until_parked();
+}
+
+pub(super) fn empty_space(cx: &mut TestAppContext) -> Opened {
+    let mut opened = listed(cx);
+    switch_to(&mut opened, OTHER);
+    opened
+}
+
+pub(super) fn composer(
+    opened: &Opened,
+    space: &str,
+) -> Option<(PaneId, Params)> {
+    opened.shell.read_with(&opened.window, |shell, _| {
+        let found = shell.state.layout().composer(space)?;
+        assert!(found.type_id.is_chat(), "{}", found.type_id.as_str());
+        Some((found.pane_id.clone(), found.params.clone()))
+    })
+}
+
+pub(super) fn tabs_of(
+    opened: &Opened,
+    space: &str,
+) -> usize {
+    opened.shell.read_with(&opened.window, |shell, _| {
+        let tabs = shell.state.layout().tabs().iter();
+        tabs.filter(|tab| tab.space() == space).count()
+    })
+}
+
+pub(super) fn register(
+    opened: &mut Opened,
+    pane: &PaneId,
+) {
+    let register = protocol::PaneFrame::Register {
+        type_id: crate::panes::kinds::core_panes::chat_type().unwrap(),
+        sdk: protocol::SDK_VERSION,
+    };
+    let message = panehost::IpcMessage {
+        pane: pane.clone(),
+        text: protocol::encode(&register).unwrap(),
+    };
+    let shell = opened.shell.clone();
+    shell.update_in(&mut opened.window, |shell, window, cx| {
+        shell.on_ipc(message, window, cx);
+    });
+    opened.window.run_until_parked();
+}
+
+pub(super) fn view_of(
+    opened: &mut Opened,
+    pane: &PaneId,
+) -> webview::Id {
+    let told = ShellFrame::Group { chat_fills: false };
+    opened.shell.read_with(&opened.window, |shell, _| {
+        shell.state.host().send(pane, &told).unwrap();
+    });
+    let last = opened.mock.calls().into_iter().rev();
+    let mut evals = last.filter_map(|call| match call {
+        Call::Eval { id, .. } => Some(id),
+        _ => None,
+    });
+    evals.next().expect("the page was just told")
+}
+
+pub(super) fn visibility_of(
+    call: &Call,
+    view: webview::Id,
+) -> Option<Visibility> {
+    match call {
+        Call::Create {
+            id, visibility: at, ..
+        }
+        | Call::SetVisibility { id, visibility: at } => (*id == view).then_some(*at),
+        _ => None,
+    }
+}
+
+fn keys_after(
+    held: Option<webview::Id>,
+    call: &Call,
+) -> Option<webview::Id> {
+    match call {
+        Call::Focus { id } => Some(*id),
+        Call::FocusParent { .. } => None,
+        _ => held,
+    }
+}
+
+pub(super) fn shown_and_focused(
+    opened: &mut Opened,
+    pane: &PaneId,
+) -> (bool, bool) {
+    let view = view_of(opened, pane);
+    let calls = opened.mock.calls();
+    let seen = calls
+        .iter()
+        .rev()
+        .find_map(|call| visibility_of(call, view));
+    let focused = calls.iter().fold(None, keys_after);
+    (seen == Some(Visibility::Shown), focused == Some(view))
 }

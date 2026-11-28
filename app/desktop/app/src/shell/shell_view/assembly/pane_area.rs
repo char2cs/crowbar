@@ -1,10 +1,11 @@
-use gpui::{App, Entity, Window};
+use gpui::{App, Entity, Pixels, Size, Window};
 use protocol::PaneId;
 
 pub(crate) struct PaneArea {
     pub(crate) placement: Option<(webview::ParentWindow, webview::Bounds)>,
     pub(crate) cover: Entity<ui::Cover>,
     pub(crate) composer: Option<PaneId>,
+    pub(crate) viewport: Size<Pixels>,
 }
 
 impl PaneArea {
@@ -16,6 +17,7 @@ impl PaneArea {
             placement: None,
             cover: ui::Cover::of(window, cx),
             composer: None,
+            viewport: window.viewport_size(),
         }
     }
 }

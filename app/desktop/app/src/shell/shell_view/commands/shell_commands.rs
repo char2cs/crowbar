@@ -43,6 +43,9 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        if self.new_thread_takes(command, cx) {
+            return;
+        }
         match command {
             ShellCommand::ToggleEditor => self.toggle_editor(cx),
             ShellCommand::ToggleSidebar => {
@@ -62,7 +65,8 @@ impl ShellView {
             ShellCommand::ToggleConsole => self.toggle_console(cx),
             ShellCommand::OpenLog => self.open_log(),
             ShellCommand::ExportDiagnostics => self.export_diagnostics(),
-            ShellCommand::NewTab => self.start_chat(sidebar::Command::NewThread),
+            ShellCommand::NewTab => self.new_tab(cx),
+            ShellCommand::DismissNewThread => self.dismiss_new_thread(cx),
             ShellCommand::NewChat => self.new_chat(cx),
             ShellCommand::NewChatTerminal => self.new_terminal_chat(),
             ShellCommand::FocusPaneLeft => self.focus_towards(Direction::Left, cx),

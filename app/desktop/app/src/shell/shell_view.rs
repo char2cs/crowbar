@@ -9,6 +9,7 @@ use gpui::{
 };
 use keymap::Keymap;
 use layoutview::{ChromeContext, LayoutView};
+use panehost::Overlays;
 use settingsview::SettingsView;
 use sidebarview::Sidebar;
 use store::SettingsAdapter;
@@ -28,6 +29,7 @@ mod terminals;
 #[cfg(test)]
 mod test_support;
 
+use crate::shell::shell_view::assembly::fonts::Fonts;
 use crate::shell::shell_view::assembly::pane_area::PaneArea;
 use crate::shell::shell_view::assembly::watches::Watches;
 
@@ -45,6 +47,7 @@ use crate::panes::tracking::active_file;
 use crate::panes::tracking::open_chats;
 use crate::shell::dialogs::file_prompt;
 use crate::shell::dialogs::name_prompt;
+use crate::shell::dialogs::new_thread_modal::NewThreadModal;
 use crate::shell::dialogs::unsaved::pending_close;
 use crate::shell::shell_view::assembly::children::build_children;
 use crate::shell::window::backdrop::Backdrop;
@@ -66,6 +69,7 @@ pub(crate) struct ShellView {
     folder_import: Option<Entity<folderimport::View>>,
     file_prompt: Option<Entity<file_prompt::FilePrompt>>,
     name_prompt: Option<(protocol::PaneId, Entity<name_prompt::NamePrompt>)>,
+    new_thread: Option<(Entity<NewThreadModal>, Subscription)>,
     pairing: Option<Entity<pairing::View>>,
     device_offer: Option<Entity<pairing::OfferView>>,
     first_run: Option<(events::first_run::landing::Landing, Entity<oobe::View>)>,
@@ -75,8 +79,7 @@ pub(crate) struct ShellView {
     focus: FocusHandle,
     keymap: Keymap,
     watches: Watches,
-    family_names: settings::family_names::FamilyNames,
-    system_fonts: store::SystemFonts,
+    fonts: Fonts,
     requests: async_channel::Sender<ShellRequest>,
     data: Rc<store::Store>,
     data_queued: Arc<AtomicBool>,
@@ -101,7 +104,7 @@ impl ShellView {
         built.subscriptions = Self::subscribe_children(&built, window, cx);
         let resync = cx.observe(&built.pane_area.cover, |this, _, cx| this.sync(cx));
         built.subscriptions.push(resync);
-        let regate = cx.observe(&built.startup, |_, _, cx| cx.notify());
+        let regate = cx.observe(&built.startup, Self::follow_gate);
         built.subscriptions.push(regate);
         let mut view = Self::assemble(parts, built, requests, cx.focus_handle());
         view.begin(queue, window, cx);
@@ -130,6 +133,7 @@ impl ShellView {
             folder_import: None,
             file_prompt: None,
             name_prompt: None,
+            new_thread: None,
             pairing: None,
             device_offer: None,
             first_run: None,
@@ -138,8 +142,7 @@ impl ShellView {
             focus,
             keymap: Keymap::defaults(),
             watches: Watches::default(),
-            family_names: settings::family_names::FamilyNames::default(),
-            system_fonts: store::SystemFonts::default(),
+            fonts: Fonts::default(),
             requests,
             data: built.data,
             data_queued: built.data_queued,
@@ -161,7 +164,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         window.focus(&self.focus, cx);
-        self.system_fonts = settings::installed_fonts::installed(cx);
+        self.fonts.installed = settings::installed_fonts::installed(cx);
         self.announce_start(cx);
         self.feed_known_phases(window, cx);
         self.spawn_tasks(queue, window, cx);
@@ -179,17 +182,7 @@ impl ShellView {
         &self,
         cx: &App,
     ) -> bool {
-        self.startup.read(cx).covers()
-            || self.settings.is_some()
-            || self.branch_import.is_some()
-            || self.remote_folders.is_some()
-            || self.folder_import.is_some()
-            || self.file_prompt.is_some()
-            || self.name_prompt.is_some()
-            || self.pairing.is_some()
-            || self.device_offer.is_some()
-            || self.first_run.is_some()
-            || self.backend.crash.is_some()
+        self.new_thread.is_some() || self.other_modal_open(cx)
     }
 
     fn floating(
@@ -217,6 +210,7 @@ impl ShellView {
         div()
             .relative()
             .size_full()
+            .children(layer(self.new_thread.as_ref().map(|(modal, _)| modal)))
             .children(layer(self.settings.as_ref()))
             .children(layer(self.branch_import.as_ref()))
             .children(layer(self.remote_folders.as_ref()))
@@ -245,6 +239,7 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
+        self.drop_stale_new_thread(cx);
         self.pane_area.composer = self.seat_composer();
         let layout = self.state.layout();
         let space = self.state.space();
@@ -287,7 +282,10 @@ impl ShellView {
         let visible = self.shown_panes(area, cx);
         self.state.set_theme(*Theme::of(cx));
         let handle = self.layout.read(cx).handle_hole();
-        let overlays = overlays(self.pane_area.cover.read(cx), handle, area);
+        let overlays = Overlays {
+            spared: self.spared_pane(cx),
+            ..overlays(self.pane_area.cover.read(cx), handle, area)
+        };
         let outcome = self
             .state
             .sync(parent, (visible, self.source.native()), overlays);

@@ -6,7 +6,8 @@ use ui::{Theme, ToastKind};
 
 use crate::panes::content::holes::{visible_composer, visible_panes};
 use crate::panes::kinds::composer_surface::ComposerSurface;
-use crate::panes::kinds::core_panes::{draft_of, draft_params};
+use crate::panes::kinds::core_panes::draft_of;
+use crate::shell::dialogs::new_thread_modal::visible_card;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice_key::NoticeKey;
 
@@ -16,11 +17,10 @@ impl ShellView {
         project: &ProjectId,
         cx: &mut Context<'_, Self>,
     ) {
-        let empty = self.state.layout().showing(project.as_str()).is_none();
-        let composes = empty && self.data.drafts_new_threads();
+        let composes = self.data.drafts_new_threads();
         let draft = composes.then(|| self.data.home_draft(project)).flatten();
         if let Some(draft) = draft {
-            return self.compose_in_pane(&draft, cx);
+            return self.open_new_thread(&draft, cx);
         }
         let create = Command::NewThread(project.clone());
         if let Err(error) = self.data.commands().dispatch(create) {
@@ -29,7 +29,7 @@ impl ShellView {
         }
     }
 
-    pub(crate) fn open_draft(
+    pub(crate) fn open_new_thread(
         &mut self,
         draft: &DraftThread,
         cx: &mut Context<'_, Self>,
@@ -37,7 +37,7 @@ impl ShellView {
         if self.state.layout().showing(&draft.project).is_none() {
             return self.compose_in_pane(draft, cx);
         }
-        self.open_chat(draft_params(draft), cx);
+        self.show_new_thread_modal(draft, cx);
     }
 
     pub(crate) fn welcome_composer(
@@ -71,6 +71,8 @@ impl ShellView {
         let mut shown = visible_panes(self.state.showing(), area, framing, source);
         let composer = self.state.stage_composer();
         shown.extend(composer.map(|held| visible_composer(held.pane_id.clone(), area, chrome)));
+        let card = self.new_thread_pane(cx).cloned();
+        shown.extend(card.map(|pane| visible_card(pane, self.pane_area.viewport)));
         shown
     }
 
@@ -99,134 +101,14 @@ impl ShellView {
 #[cfg(test)]
 mod tests {
     use gpui::{AppContext as _, TestAppContext};
-    use protocol::{PaneId, Params, ShellFrame};
-    use webview::{Call, Visibility};
+    use protocol::Params;
 
     use super::*;
     use crate::shell::shell_view::events::first_run::landing::Landing;
-    use crate::shell::shell_view::tests::{Opened, SPACE, open_started_shell};
-
-    const OTHER: &str = "p2";
-
-    fn listed(cx: &mut TestAppContext) -> Opened {
-        let mut opened = open_started_shell(cx);
-        let shell = opened.shell.clone();
-        shell.update(&mut opened.window, |shell, _| {
-            shell.data.list_projects(&[SPACE, OTHER]);
-        });
-        opened.window.run_until_parked();
-        opened
-    }
-
-    fn switch_to(
-        opened: &mut Opened,
-        space: &str,
-    ) {
-        opened.space.select(space);
-        let shell = opened.shell.clone();
-        shell.update(&mut opened.window, ShellView::on_data_changed);
-        opened.window.run_until_parked();
-    }
-
-    fn empty_space(cx: &mut TestAppContext) -> Opened {
-        let mut opened = listed(cx);
-        switch_to(&mut opened, OTHER);
-        opened
-    }
-
-    fn composer(
-        opened: &Opened,
-        space: &str,
-    ) -> Option<(PaneId, Params)> {
-        opened.shell.read_with(&opened.window, |shell, _| {
-            let found = shell.state.layout().composer(space)?;
-            assert!(found.type_id.is_chat(), "{}", found.type_id.as_str());
-            Some((found.pane_id.clone(), found.params.clone()))
-        })
-    }
-
-    fn tabs_of(
-        opened: &Opened,
-        space: &str,
-    ) -> usize {
-        opened.shell.read_with(&opened.window, |shell, _| {
-            let tabs = shell.state.layout().tabs().iter();
-            tabs.filter(|tab| tab.space() == space).count()
-        })
-    }
-
-    fn register(
-        opened: &mut Opened,
-        pane: &PaneId,
-    ) {
-        let register = protocol::PaneFrame::Register {
-            type_id: crate::panes::kinds::core_panes::chat_type().unwrap(),
-            sdk: protocol::SDK_VERSION,
-        };
-        let message = panehost::IpcMessage {
-            pane: pane.clone(),
-            text: protocol::encode(&register).unwrap(),
-        };
-        let shell = opened.shell.clone();
-        shell.update_in(&mut opened.window, |shell, window, cx| {
-            shell.on_ipc(message, window, cx);
-        });
-        opened.window.run_until_parked();
-    }
-
-    fn view_of(
-        opened: &mut Opened,
-        pane: &PaneId,
-    ) -> webview::Id {
-        let told = ShellFrame::Group { chat_fills: false };
-        opened.shell.read_with(&opened.window, |shell, _| {
-            shell.state.host().send(pane, &told).unwrap();
-        });
-        let last = opened.mock.calls().into_iter().rev();
-        let mut evals = last.filter_map(|call| match call {
-            Call::Eval { id, .. } => Some(id),
-            _ => None,
-        });
-        evals.next().expect("the page was just told")
-    }
-
-    fn visibility_of(
-        call: &Call,
-        view: webview::Id,
-    ) -> Option<Visibility> {
-        match call {
-            Call::Create {
-                id, visibility: at, ..
-            }
-            | Call::SetVisibility { id, visibility: at } => (*id == view).then_some(*at),
-            _ => None,
-        }
-    }
-
-    fn keys_after(
-        held: Option<webview::Id>,
-        call: &Call,
-    ) -> Option<webview::Id> {
-        match call {
-            Call::Focus { id } => Some(*id),
-            Call::FocusParent { .. } => None,
-            _ => held,
-        }
-    }
-
-    fn shown_and_focused(
-        opened: &mut Opened,
-        pane: &PaneId,
-    ) -> (bool, bool) {
-        let view = view_of(opened, pane);
-        let calls = opened.mock.calls();
-        let seen = calls
-            .iter()
-            .rev()
-            .find_map(|call| visibility_of(call, view));
-        let focused = calls.iter().fold(None, keys_after);
-        (seen == Some(Visibility::Shown), focused == Some(view))
-    }
+    use crate::shell::shell_view::test_support::{
+        OTHER, composer, empty_space, listed, register, shown_and_focused, tabs_of,
+    };
+    use crate::shell::shell_view::tests::SPACE;
 
     fn surface(params: &Params) -> Option<&str> {
         params.get("surface")

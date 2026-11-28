@@ -46,6 +46,7 @@ impl ShellView {
                 this.forward_bindings(window, cx);
             }),
             cx.observe_window_bounds(window, |this, window, cx| {
+                this.pane_area.viewport = window.viewport_size();
                 this.forward_bindings(window, cx);
             }),
         ]

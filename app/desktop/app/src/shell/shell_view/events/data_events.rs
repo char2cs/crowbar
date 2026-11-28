@@ -93,7 +93,7 @@ impl ShellView {
     ) {
         match outcome {
             DataOutcome::OpenChat(chat) => self.open_chat(chat_params(&chat), cx),
-            DataOutcome::OpenDraft(draft) => self.open_draft(&draft, cx),
+            DataOutcome::OpenDraft(draft) => self.open_new_thread(&draft, cx),
             DataOutcome::PickDescriptor => self.pick_descriptor(window, cx),
             DataOutcome::PairHost => self.show_pairing(window, cx),
             DataOutcome::AddDevice => self.show_device_offer(cx),
@@ -198,7 +198,7 @@ impl ShellView {
         let (signal, _) = data_signal::callbacks(&self.requests, &self.data_queued);
         let file = self.preferences_path.with_file_name("settings.json");
         self.data
-            .settings(file, signal, self.system_fonts.clone())
+            .settings(file, signal, self.fonts.installed.clone())
             .inspect_err(|error| tracing::error!(%error, "the settings could not be opened"))
             .ok()
     }

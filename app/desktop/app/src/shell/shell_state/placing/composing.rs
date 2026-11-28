@@ -1,4 +1,5 @@
 use layout::{Command, PaneInstance, SpaceId};
+use panehost::Keyboard;
 use protocol::{PaneId, PaneState};
 use store::DraftThread;
 
@@ -24,6 +25,10 @@ impl ShellState {
         let space = SpaceId::new(&draft.project);
         self.apply(vec![Command::Compose { space, instance }]);
         Some(pane)
+    }
+
+    pub(crate) fn give_keyboard_to_pane(&mut self) {
+        self.keyboard = Keyboard::Pane;
     }
 
     pub(crate) fn stage_composer(&self) -> Option<&PaneInstance> {

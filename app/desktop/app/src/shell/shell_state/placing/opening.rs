@@ -223,23 +223,6 @@ mod tests {
     }
 
     #[test]
-    fn a_draft_opens_as_a_tab_of_the_active_space() {
-        let mut rig = shell_rig();
-        rig.space.select("p1");
-        let draft = store::DraftThread {
-            id: "draft-u1".into(),
-            project: "p1".into(),
-            repo: String::new(),
-            workspace: "w".into(),
-            parent: String::new(),
-        };
-        let params = crate::panes::kinds::core_panes::draft_params(&draft).unwrap();
-        rig.shell.open_view(chat_type().unwrap(), params);
-        let spaces: Vec<&str> = rig.shell.layout().tabs().iter().map(Tab::space).collect();
-        assert_eq!(spaces, ["p1"], "the draft's tab is the active space's");
-    }
-
-    #[test]
     fn a_sidebar_row_hands_the_keyboard_to_a_chat_it_opens_but_not_to_one_already_open() {
         let cases = [("t2", true), ("t1", false)];
         for (chat, page_keys) in cases {

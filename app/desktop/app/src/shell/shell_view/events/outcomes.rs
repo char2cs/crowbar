@@ -127,7 +127,11 @@ impl ShellView {
         commands: Vec<(PaneId, CommandId)>,
         cx: &mut Context<'_, Self>,
     ) {
-        for (sender, command) in commands {
+        let heard: Vec<_> = commands
+            .into_iter()
+            .filter(|asked| self.may_ask(asked, cx))
+            .collect();
+        for (sender, command) in heard {
             self.focus_pages(vec![sender], cx);
             self.serve(&command);
         }

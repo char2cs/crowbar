@@ -78,6 +78,7 @@ const TABLE: &[CommandEntry] = &[
     entry(ShellCommand::ZoomChatOut, "agent.zoomOut", "mod+-"),
     entry(ShellCommand::ZoomChatReset, "agent.zoomReset", "mod+0"),
     entry(ShellCommand::SaveAll, "editor.saveAll", "mod+shift+s"),
+    entry(ShellCommand::DismissNewThread, "newThread.dismiss", ""),
 ];
 
 impl ShellCommand {
@@ -147,6 +148,7 @@ mod tests {
             (ShellCommand::ZoomChatOut, "mod+-"),
             (ShellCommand::ZoomChatReset, "mod+0"),
             (ShellCommand::SaveAll, "mod+shift+s"),
+            (ShellCommand::DismissNewThread, ""),
         ];
         const NOT_SHELL: &[&str] = &["editor.save", "ext.git.openReview", ""];
         for id in NOT_SHELL {

@@ -67,6 +67,7 @@ pub(crate) fn overlays(
     Overlays {
         covered: covered(cover),
         cutout: handle.map(|rect| placed(area, rect)),
+        spared: None,
     }
 }
 

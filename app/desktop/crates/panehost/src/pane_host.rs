@@ -175,6 +175,7 @@ impl PaneHost {
         self.focused.clone_from(&snapshot.focused);
         let keyboard = match snapshot.overlays.covered {
             Covered::Nothing => snapshot.keyboard,
+            _ if snapshot.overlays.spares(snapshot.focused.as_ref()) => snapshot.keyboard,
             Covered::Everything | Covered::Areas(_) => Keyboard::Shell,
         };
         let held_by = std::mem::replace(&mut self.keyboard, keyboard);

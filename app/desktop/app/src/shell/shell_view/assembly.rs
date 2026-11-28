@@ -1,5 +1,6 @@
 pub(crate) mod built;
 pub(crate) mod children;
+pub(crate) mod fonts;
 pub(crate) mod pane_area;
 mod pane_wiring;
 mod panes;

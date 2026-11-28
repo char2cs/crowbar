@@ -46,6 +46,15 @@ impl ShellView {
         cx.notify();
     }
 
+    pub(crate) fn follow_gate(
+        &mut self,
+        _: Entity<startup::View>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.sync(cx);
+        cx.notify();
+    }
+
     fn follow_crash(
         &mut self,
         status: &BackendStatus,
@@ -53,6 +62,7 @@ impl ShellView {
     ) {
         let BackendStatus::CrashLoop(report) = status else {
             self.backend.crash = None;
+            self.sync(cx);
             return;
         };
         if self.backend.crash.is_some() {
@@ -64,6 +74,7 @@ impl ShellView {
             shell.show_keyed(CRASH_KEY, (toast.clone(), ToastLifetime::Auto), cx);
         });
         self.backend.crash = Some((panel, toasts));
+        self.sync(cx);
     }
 
     fn warn(
@@ -100,13 +111,19 @@ mod tests {
 
     use gpui::{AppContext as _, TestAppContext};
 
+    use keymap::ShellCommand;
     use layout::{Command, Tab};
+    use protocol::PaneId;
+    use webview::Visibility;
 
     use super::SHOW_DELAY;
-    use crate::daemon::backend::CrashPanel;
+    use crate::daemon::backend::{BackendStatus, CrashPanel};
     use crate::shell::shell_view::ShellView;
+    use crate::shell::shell_view::test_support::{
+        composer, listed, register, view_of, visibility_of,
+    };
     use crate::shell::shell_view::tests::{
-        Opened, open_shell, open_shell_unsettled, open_started_shell,
+        Opened, SPACE, open_shell, open_shell_unsettled, open_started_shell,
     };
 
     fn shown(opened: &mut Opened) -> usize {
@@ -133,7 +150,7 @@ mod tests {
     }
 
     fn covered_views(opened: &Opened) -> usize {
-        let covers = |call: &&webview::Call| matches!(call, webview::Call::SetVisibility { visibility, .. } if *visibility == webview::Visibility::Covered);
+        let covers = |call: &&webview::Call| matches!(call, webview::Call::SetVisibility { visibility, .. } if *visibility == Visibility::Covered);
         opened.mock.calls().iter().filter(covers).count()
     }
 
@@ -156,6 +173,66 @@ mod tests {
         let dim = opened.window.debug_bounds("daemon-crash-dim").expect("dim");
         assert_eq!(dim.size, viewport, "the whole window is dimmed");
         assert_eq!(covered_views(&opened), before + 1, "the chat is covered");
+    }
+
+    fn visibility(
+        opened: &mut Opened,
+        pane: &PaneId,
+    ) -> Option<Visibility> {
+        let view = view_of(opened, pane);
+        let calls = opened.mock.calls();
+        let mut latest_first = calls.iter().rev();
+        latest_first.find_map(|call| visibility_of(call, view))
+    }
+
+    fn with_modal(cx: &mut TestAppContext) -> (Opened, PaneId) {
+        let mut opened = listed(cx);
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.run_shell_command(ShellCommand::NewTab, window, cx);
+        });
+        opened.window.run_until_parked();
+        let (pane, _) = composer(&opened, SPACE).expect("the modal");
+        register(&mut opened, &pane);
+        (opened, pane)
+    }
+
+    fn crash(
+        opened: &mut Opened,
+        status: &BackendStatus,
+    ) {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.follow_crash(status, cx);
+            cx.notify();
+        });
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn the_crash_sheet_covers_the_new_thread_modal_s_page_until_it_goes(cx: &mut TestAppContext) {
+        let (mut opened, composing) = with_modal(cx);
+        let looping = BackendStatus::CrashLoop("The backend exited 4 times.".into());
+        crash(&mut opened, &looping);
+        assert_eq!(
+            visibility(&mut opened, &composing),
+            Some(Visibility::Covered)
+        );
+        crash(&mut opened, &BackendStatus::Connected);
+        assert_eq!(visibility(&mut opened, &composing), Some(Visibility::Shown));
+    }
+
+    #[gpui::test]
+    fn a_startup_gate_covers_the_new_thread_modal_s_page(cx: &mut TestAppContext) {
+        let (mut opened, composing) = with_modal(cx);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            let halted = startup::Input::Halted(startup::HaltReport::new("disk full"));
+            shell.startup.update(cx, |gate, cx| gate.apply(halted, cx));
+        });
+        opened.window.run_until_parked();
+        assert_eq!(
+            visibility(&mut opened, &composing),
+            Some(Visibility::Covered)
+        );
     }
 
     const RETRY_SLOT: &str = "projects-retry-slot";

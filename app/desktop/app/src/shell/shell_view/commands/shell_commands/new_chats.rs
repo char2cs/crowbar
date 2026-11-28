@@ -19,6 +19,16 @@ impl ShellView {
         self.start_chat(sidebar::Command::NewChat);
     }
 
+    pub(super) fn new_tab(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(project) = self.data.view().active_project() else {
+            return emit(&NewChatEvent::NeedsProject);
+        };
+        self.new_thread(&project, cx);
+    }
+
     pub(super) fn new_terminal_chat(&self) {
         let terminal_ok = self.data.view().can_start_terminal_thread();
         if terminal_ok {
