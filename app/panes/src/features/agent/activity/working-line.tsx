@@ -148,7 +148,7 @@ export function WorkingLine(props: WorkingLineProps) {
   return (
     <div className="activity" data-testid="agent-activity-strip" data-row-id={openWork?.id}>
       {openWork ? (
-        <LiveWork openWork={openWork} lines={lines} note={note} />
+        <LiveWork key={openWork.id} openWork={openWork} lines={lines} note={note} />
       ) : (
         <>
           {lines}

@@ -105,6 +105,17 @@ function liveTurn() {
 
 const liveToggle = () => screen.getByRole('button', { name: /Working for/ })
 describe('a block opened from the live line', () => {
+  it('does not hand its mounted calls on to the next live block', () => {
+    const { call, push } = liveTurn()
+    fireEvent.click(liveToggle())
+    fireEvent.click(liveToggle())
+
+    push(call('c1', 'fail'), call('c2', 'pre'))
+
+    const strip = within(screen.getByTestId('agent-activity-strip'))
+    expect(strip.queryAllByTestId('agent-activity-tool')).toHaveLength(0)
+  })
+
   it('is not mounted again by a live line that finds it closed', () => {
     const { push, call } = liveTurn()
     fireEvent.click(liveToggle())
