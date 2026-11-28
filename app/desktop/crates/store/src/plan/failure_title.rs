@@ -27,7 +27,7 @@ pub(crate) fn failure_title(
         Command::Dismiss(_) => "Dismiss".to_owned(),
         Command::MoveTo { .. } | Command::Drop { .. } => "Move".to_owned(),
         Command::CancelMove(_) => "Cancel move".to_owned(),
-        Command::RenameProject { .. } => "Failed to rename project".to_owned(),
+        Command::RenameProject { .. } => "Failed to rename space".to_owned(),
         _ => return None,
     };
     Some(title)
@@ -70,7 +70,7 @@ mod tests {
                     project: ProjectId::from("p"),
                     name: "x".into(),
                 },
-                Some("Failed to rename project"),
+                Some("Failed to rename space"),
             ),
             (
                 Command::Lock(RowId::from("b")),

@@ -24,9 +24,9 @@ fn layout() -> Section {
         ))
         .row(row(
             ("tabListScope", "Tab list"),
-            "Which tabs the strip lists: those of the current project, or every tab open on this client across all projects and hosts",
+            "Which tabs the strip lists: those of the current space, or every tab open on this client across all spaces and hosts",
             Control::select(
-                &[("project", "Current project"), ("all", "Everything on this client")],
+                &[("project", "Current space"), ("all", "Everything on this client")],
                 ControlWidth::Compact,
             ),
             "project",

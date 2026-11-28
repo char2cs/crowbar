@@ -7,7 +7,7 @@ use gpui::{
 use ui::{Button, ButtonSize, ButtonVariant, Palette, Surface, Theme};
 
 const GLYPH: &str = "⚠";
-const TITLE: &str = "Could not load your projects";
+const TITLE: &str = "Could not load your spaces";
 const RETRY: &str = "↺ Retry";
 const GLYPH_TEXT: f32 = 18.0;
 const GLYPH_OPACITY: f32 = 0.5;

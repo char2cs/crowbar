@@ -31,7 +31,7 @@ pub(super) fn plan(
             .map(|p| p.name.as_str());
         let row = container.and_then(|index| rows.get(index));
         body.insert("workspaceId".into(), Value::String(dest));
-        let named = label(row, name.unwrap_or("the project home"));
+        let named = label(row, name.unwrap_or("the space home"));
         body.insert("label".into(), Value::String(named));
     }
     let chats = Route::chats(&moved.project, &moved.repo);
