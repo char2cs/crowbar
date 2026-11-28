@@ -30,7 +30,7 @@ export function ChatImageLightbox({ src, alt, open, onOpenChange }: ChatImageLig
         <DialogViewport className="grid-rows-1 items-center p-4">
           <DialogPrimitive.Popup
             data-slot="chat-image-lightbox"
-            className="relative row-start-1 max-h-[88vh] max-w-[88vw] origin-center opacity-[calc(1-var(--nested-dialogs))] outline-none transition-[scale,opacity] duration-200 ease-in-out data-ending-style:scale-98 data-ending-style:opacity-0 data-starting-style:scale-98 data-starting-style:opacity-0"
+            className="relative row-start-1 max-h-[88vh] max-w-[88vw] origin-center opacity-[calc(1-var(--nested-dialogs))] outline-none transition-opacity duration-200 ease-in-out data-ending-style:opacity-0 data-starting-style:opacity-0"
           >
             <img
               src={src}

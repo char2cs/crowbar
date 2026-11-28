@@ -38,7 +38,7 @@ function ColorSwatch({
         <DropdownMenuItem
           className={cn(
             buttonVariants({ size: 'icon', variant: 'outline' }),
-            'my-1 flex size-6 items-center justify-center rounded-full border border-muted border-solid p-0 transition-all hover:scale-125',
+            'my-1 flex size-6 items-center justify-center rounded-full border border-muted border-solid p-0 transition-all',
             !isBrightColor && 'border-transparent text-white',
           )}
           style={{ backgroundColor: value }}
