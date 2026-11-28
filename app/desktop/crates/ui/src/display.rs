@@ -4,6 +4,7 @@ mod kbd;
 mod scroll_area;
 mod skeleton;
 mod spinner;
+mod stage_panel;
 mod toast;
 mod tracked_text;
 
@@ -14,6 +15,7 @@ pub use scroll_area::ScrollArea;
 pub(crate) use skeleton::ShimmerClock;
 pub use skeleton::Skeleton;
 pub use spinner::Spinner;
+pub use stage_panel::{StageAction, StagePanel};
 pub use toast::{
     Toast, ToastContent, ToastId, ToastKind, ToastLifetime, ToastPlacement, ToastQueue,
     ToastQueueEvent, ToastSide,

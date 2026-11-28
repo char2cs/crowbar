@@ -13,9 +13,9 @@ pub use control::{
     TextInputEvent, TextInputStyle, drag_window, window_drag_strip,
 };
 pub use display::{
-    Badge, BadgeSize, BadgeVariant, FlickerSpinner, Kbd, ScrollArea, Skeleton, Spinner, Toast,
-    ToastContent, ToastId, ToastKind, ToastLifetime, ToastPlacement, ToastQueue, ToastQueueEvent,
-    ToastSide, TrackedText,
+    Badge, BadgeSize, BadgeVariant, FlickerSpinner, Kbd, ScrollArea, Skeleton, Spinner,
+    StageAction, StagePanel, Toast, ToastContent, ToastId, ToastKind, ToastLifetime,
+    ToastPlacement, ToastQueue, ToastQueueEvent, ToastSide, TrackedText,
 };
 pub use error::Error;
 pub use floating::{
