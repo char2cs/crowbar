@@ -20,4 +20,22 @@ describe('followTheme', () => {
     stop()
     expect(root.style.getPropertyValue('--color-bg')).toBe('')
   })
+
+  it('crossfades a change of colours, but not the first theme or a change of mode', () => {
+    const channel: PaneChannel = { post: () => {}, onmessage: null }
+    const root = document.createElement('div')
+    const stop = followTheme(new PaneClient(channel, 'core.chat'), root)
+    const sent = [
+      [{ 'theme-type': 'light', primary: '#111111' }, false],
+      [{ 'theme-type': 'light', primary: '#222222' }, true],
+      [{ 'theme-type': 'dark', primary: '#333333' }, false],
+      [{ 'theme-type': 'dark', primary: '#444444' }, true],
+    ] as const
+    for (const [tokens, fades] of sent) {
+      deliverTheme(channel, tokens)
+      expect(root.hasAttribute('data-theme-crossfade'), tokens.primary).toBe(fades)
+    }
+    stop()
+    expect(root.hasAttribute('data-theme-crossfade')).toBe(false)
+  })
 })

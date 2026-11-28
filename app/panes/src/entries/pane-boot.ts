@@ -1,4 +1,5 @@
 import '../index.css'
+import '@/styles/shell-crossfade.css'
 import '@/lib/transport/polyfill'
 import { enableMapSet } from 'immer'
 import { connectDaemonEvents } from '@/lib/events/connect'

@@ -1,0 +1,71 @@
+@property --primary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --primary-foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --secondary-foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --pane-background {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --sidebar-count-added {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --sidebar-count-deleted {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --space-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+:root[data-theme-crossfade] {
+  transition-property:
+    --primary, --primary-foreground, --secondary-foreground, --pane-background,
+    --sidebar-count-added, --sidebar-count-deleted, --space-ink;
+  transition-duration: 300ms;
+  transition-timing-function: linear(
+    0,
+    0.054,
+    0.171,
+    0.306,
+    0.438,
+    0.555,
+    0.654,
+    0.734,
+    0.799,
+    0.849,
+    0.888,
+    0.918,
+    0.941,
+    0.958,
+    0.97,
+    0.98,
+    0.986,
+    0.992,
+    0.995,
+    0.998,
+    1
+  );
+}
