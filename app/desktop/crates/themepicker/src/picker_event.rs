@@ -1,0 +1,12 @@
+use gradient::SpaceTheme;
+use ui::ThemeMode;
+
+/// What the editor asks of its host.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub enum PickerEvent {
+    /// The space's theme is now this one: save it and paint it.
+    Changed(SpaceTheme),
+    /// A scheme button asks for this app-wide mode.
+    Scheme(ThemeMode),
+}

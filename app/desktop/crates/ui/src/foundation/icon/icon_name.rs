@@ -108,6 +108,10 @@ icon_names! {
     TextAlignJustify => "text-align-justify",
     Swap => "swap",
     Checks => "checks",
+    Sun => "sun",
+    Moon => "moon",
+    CircleHalf => "circle-half",
+    ShareNetwork => "share-network",
 }
 
 #[cfg(test)]

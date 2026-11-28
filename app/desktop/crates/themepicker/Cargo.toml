@@ -1,0 +1,23 @@
+[package]
+name = "themepicker"
+description = "The theme editor of the Crowbar shell, ported from Zen Browser's theme picker."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MPL-2.0"
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui.workspace = true
+gradient.workspace = true
+image.workspace = true
+tracing.workspace = true
+ui.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+ui = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

@@ -127,4 +127,8 @@ pub(crate) const FILES: &[File] = files![
     (PencilSimple, "pencil-simple", [Regular]),
     (SidebarToggle, "sidebar-toggle", [Regular]),
     (SidebarToggleRight, "sidebar-toggle-right", [Regular]),
+    (Sun, "sun", [Regular]),
+    (Moon, "moon", [Fill]),
+    (CircleHalf, "circle-half", [Fill]),
+    (ShareNetwork, "share-network", [Regular]),
 ];
