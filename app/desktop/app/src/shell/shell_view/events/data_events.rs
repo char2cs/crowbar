@@ -53,7 +53,7 @@ impl ShellView {
         if let Some(backend) = &self.settings_backend {
             backend.deliver_pending();
         }
-        self.sidebar.update(cx, |_, cx| cx.notify());
+        self.sidebar.update(cx, sidebarview::Sidebar::data_changed);
         self.backend.workspace.update(cx, |_, cx| cx.notify());
         self.state.set_paired_hosts(&self.data.paired_hosts());
         let departed = self.data.take_departed_chats();

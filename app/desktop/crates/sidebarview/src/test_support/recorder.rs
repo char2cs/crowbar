@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use sidebar::{
     ActiveSpace, Changes, ChangesSource, Command, DemoShell, Error, FileAccess, FileRow,
@@ -17,6 +17,8 @@ pub(crate) struct Recorder {
     data: DemoShell,
     sent: RefCell<Vec<Command>>,
     refused: RefCell<Option<(Command, &'static str)>>,
+    searches: Cell<usize>,
+    elsewhere: RefCell<Vec<SearchSpace>>,
 }
 
 impl Recorder {
@@ -25,11 +27,24 @@ impl Recorder {
             data,
             sent: RefCell::new(Vec::new()),
             refused: RefCell::new(None),
+            searches: Cell::new(0),
+            elsewhere: RefCell::new(Vec::new()),
         }
     }
 
     pub(crate) fn sent(&self) -> Vec<Command> {
         self.sent.borrow().clone()
+    }
+
+    pub(crate) fn searches(&self) -> usize {
+        self.searches.get()
+    }
+
+    pub(crate) fn also_search(
+        &self,
+        space: SearchSpace,
+    ) {
+        self.elsewhere.borrow_mut().push(space);
     }
 
     pub(crate) fn refuse(
@@ -67,7 +82,10 @@ impl SpaceList for Recorder {
 
 impl SearchSource for Recorder {
     fn search_spaces(&self) -> Vec<SearchSpace> {
-        self.data.search_spaces()
+        self.searches.set(self.searches.get() + 1);
+        let mut spaces = self.data.search_spaces();
+        spaces.extend(self.elsewhere.borrow().iter().cloned());
+        spaces
     }
 }
 

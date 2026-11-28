@@ -19,7 +19,8 @@ impl Sidebar {
         if self.inline.is_some() {
             window.blur(cx);
         }
-        self.space_list = Some(SpaceList::opening(self.clock.now(), Motion::of(cx)));
+        let query = Self::new_query(cx);
+        self.space_list = Some(SpaceList::opening(query, self.clock.now(), Motion::of(cx)));
         cx.notify();
     }
 

@@ -19,17 +19,10 @@ impl Sidebar {
         repositories: String,
         (mono, palette): (&'static str, &Palette),
     ) -> Div {
-        let column = div().flex().flex_col().flex_1().min_w_0().overflow_hidden();
         if let Some(input) = self.renaming_input(&project.id) {
-            return column.child(rename_field(&input, (mono, palette)));
+            return column().child(rename_field(&input, (mono, palette)));
         }
-        let name = div()
-            .truncate()
-            .text_size(px(NAME_SIZE))
-            .font_weight(FontWeight::MEDIUM)
-            .child(project.name.clone());
-        let sub = (!repositories.is_empty()).then(|| sub_line(repositories, mono));
-        column.child(name).children(sub)
+        two_lines((project.name.clone(), repositories), mono)
     }
 
     fn renaming_input(
@@ -49,6 +42,23 @@ impl Sidebar {
     }
 }
 
+fn column() -> Div {
+    div().flex().flex_col().flex_1().min_w_0().overflow_hidden()
+}
+
+pub(super) fn two_lines(
+    (name, sub): (String, String),
+    mono: &'static str,
+) -> Div {
+    let name = div()
+        .truncate()
+        .text_size(px(NAME_SIZE))
+        .font_weight(FontWeight::MEDIUM)
+        .child(name);
+    let sub = (!sub.is_empty()).then(|| sub_line(sub, mono));
+    column().child(name).children(sub)
+}
+
 fn rename_field(
     input: &RowInput,
     face: (&'static str, &Palette),
@@ -60,7 +70,7 @@ fn rename_field(
 }
 
 fn sub_line(
-    repositories: String,
+    text: String,
     mono: &'static str,
 ) -> Div {
     div()
@@ -69,7 +79,7 @@ fn sub_line(
         .text_size(px(SUB_SIZE))
         .line_height(px(SUB_LINE))
         .opacity(SUB_ALPHA)
-        .child(repositories)
+        .child(text)
 }
 
 #[cfg(test)]

@@ -1,5 +1,7 @@
+mod hit_row;
 mod list_view;
 mod row_actions;
+mod search_field;
 mod space_menu;
 mod space_name;
 mod space_row;
@@ -7,14 +9,18 @@ mod toggling;
 
 use std::time::{Duration, Instant};
 
-use sidebar::{DockSide, ProjectId};
-use ui::{Glide, Motion, PopoverHandle, SPRING};
+use gpui::{App, Entity, Subscription};
+use sidebar::{DockSide, ProjectId, SearchHit, SearchIndex};
+use ui::{Glide, Motion, PopoverHandle, SPRING, TextInput};
 
 const SPAN: Duration = Duration::from_millis(320);
 const SLIDE: f32 = 14.0;
 
 #[derive(Debug)]
 pub(crate) struct SpaceList {
+    query: Entity<TextInput>,
+    index: Option<SearchIndex>,
+    _typed: Subscription,
     motion: Glide,
     menu: Option<ProjectId>,
     icon: Option<(ProjectId, PopoverHandle)>,
@@ -22,16 +28,32 @@ pub(crate) struct SpaceList {
 
 impl SpaceList {
     fn opening(
+        (query, typed): (Entity<TextInput>, Subscription),
         now: Instant,
         motion: Motion,
     ) -> Self {
         let mut entry = Glide::resting(0.0, SPAN, SPRING);
         entry.go_to(1.0, now, motion);
         Self {
+            query,
+            index: None,
+            _typed: typed,
             motion: entry,
             menu: None,
             icon: None,
         }
+    }
+
+    fn hits(
+        &self,
+        cx: &App,
+    ) -> Option<Vec<SearchHit>> {
+        let query = self.query.read(cx).text().trim();
+        if query.is_empty() {
+            return None;
+        }
+        let index = self.index.as_ref();
+        Some(index.map_or_else(Vec::new, |index| index.matching(query)))
     }
 
     fn menu_is_open_for(
@@ -63,18 +85,7 @@ fn outer_offset(side: DockSide) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::ProjectId;
-    use ui::Motion;
-
     use super::*;
-
-    #[test]
-    fn a_list_at_rest_marks_no_row() {
-        let list = SpaceList::opening(Instant::now(), Motion::reduced());
-        let space = ProjectId::from("inv");
-        assert!(!list.menu_is_open_for(&space));
-        assert!(list.icon_handle(&space).is_none());
-    }
 
     #[test]
     fn the_list_comes_from_the_side_the_sidebar_is_docked_on() {

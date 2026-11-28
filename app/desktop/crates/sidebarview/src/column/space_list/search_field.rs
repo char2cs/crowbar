@@ -1,0 +1,295 @@
+use gpui::{
+    AnyElement, AppContext as _, Context, ElementId, Entity, FontWeight, InteractiveElement,
+    IntoElement, MouseButton, ParentElement, StatefulInteractiveElement, Styled, Subscription, div,
+    px,
+};
+use sidebar::SearchIndex;
+use ui::{Icon, IconName, Surface, TextInput, TextInputEvent, TextInputStyle, Theme};
+
+use crate::sidebar::{ICON_LARGE, ICON_SMALL, Sidebar};
+
+const PLACEHOLDER: &str = "Search threads";
+const HEIGHT: f32 = 36.0;
+const MARGIN_X: f32 = 8.0;
+const MARGIN_Y: f32 = 6.0;
+const PADDING_LEFT: f32 = 8.0;
+const PADDING_RIGHT: f32 = 6.0;
+const RADIUS: f32 = 10.0;
+const GAP: f32 = 6.0;
+const CLEAR: f32 = 28.0;
+const CLEAR_RADIUS: f32 = 8.0;
+
+impl Sidebar {
+    pub(super) fn new_query(cx: &mut Context<'_, Self>) -> (Entity<TextInput>, Subscription) {
+        let query = cx.new(|cx| {
+            TextInput::new(PLACEHOLDER, cx)
+                .on(Surface::Chrome)
+                .style(TextInputStyle::Bare)
+        });
+        let typed = cx.subscribe(&query, |this, _, event: &TextInputEvent, cx| {
+            this.query_event(event, cx);
+        });
+        (query, typed)
+    }
+
+    pub fn data_changed(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let list = self.space_list.as_ref();
+        if list.is_some_and(|list| list.index.is_some()) {
+            self.rebuild_index();
+        }
+        cx.notify();
+    }
+
+    fn rebuild_index(&mut self) {
+        let index = self
+            .data
+            .shown_host()
+            .map(|shown| SearchIndex::new(&self.data.search_spaces(), &shown));
+        if let Some(list) = self.space_list.as_mut() {
+            list.index = index;
+        }
+    }
+
+    fn query_event(
+        &mut self,
+        event: &TextInputEvent,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match event {
+            TextInputEvent::Changed(text) => self.query_typed(text, cx),
+            TextInputEvent::Cancelled => self.cancel_search(cx),
+            _ => {},
+        }
+    }
+
+    fn query_typed(
+        &mut self,
+        text: &str,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let list = self.space_list.as_ref();
+        let unread = list.is_some_and(|list| list.index.is_none());
+        if unread && !text.trim().is_empty() {
+            self.rebuild_index();
+        }
+        cx.notify();
+    }
+
+    fn cancel_search(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(list) = self.space_list.as_ref() else {
+            return;
+        };
+        if list.query.read(cx).text().is_empty() {
+            self.close_space_list(cx);
+            return;
+        }
+        self.clear_query(cx);
+    }
+
+    fn clear_query(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(list) = self.space_list.as_ref() else {
+            return;
+        };
+        list.query.update(cx, |query, cx| query.set_text("", cx));
+        cx.notify();
+    }
+
+    pub(super) fn search_field(
+        query: &Entity<TextInput>,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let clear = (!query.read(cx).text().is_empty()).then(|| Self::clear_button(cx));
+        let focused = query.clone();
+        let text = div()
+            .flex_1()
+            .min_w_0()
+            .font_weight(FontWeight::MEDIUM)
+            .child(query.clone());
+        div()
+            .id("space-search")
+            .debug_selector(|| "space-search".into())
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(GAP))
+            .h(px(HEIGHT))
+            .mx(px(MARGIN_X))
+            .my(px(MARGIN_Y))
+            .pl(px(PADDING_LEFT))
+            .pr(px(PADDING_RIGHT))
+            .rounded(px(RADIUS))
+            .bg(palette.sidebar_element_hover())
+            .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                window.prevent_default();
+                focused.update(cx, |query, cx| query.focus(window, cx));
+            })
+            .child(Icon::new(IconName::MagnifyingGlass).size(ICON_LARGE))
+            .child(text)
+            .children(clear)
+            .into_any_element()
+    }
+
+    fn clear_button(cx: &mut Context<'_, Self>) -> AnyElement {
+        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let soft = palette.sidebar_element_hover();
+        div()
+            .id(ElementId::from("space-search-clear"))
+            .debug_selector(|| "space-search-clear".into())
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(px(CLEAR))
+            .rounded(px(CLEAR_RADIUS))
+            .cursor_pointer()
+            .hover(move |style| style.bg(soft))
+            .child(Icon::new(IconName::X).size(ICON_SMALL))
+            .on_click(cx.listener(|this, _, _, cx| this.clear_query(cx)))
+            .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{Modifiers, VisualTestContext};
+    use sidebar::SearchSource as _;
+
+    use crate::sidebar::Sidebar;
+    use crate::test_support::prelude::*;
+    use crate::test_support::{press, shown};
+
+    fn search(
+        cx: &mut VisualTestContext,
+        query: &str,
+    ) {
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input(query);
+        cx.run_until_parked();
+    }
+
+    fn listed(cx: &mut VisualTestContext) -> (bool, bool) {
+        let spaces = cx.debug_bounds("space-row-inv").is_some();
+        (spaces, cx.debug_bounds("space-hit-chat").is_some())
+    }
+
+    #[gpui::test]
+    fn the_field_is_36px_with_a_6_by_8_margin(cx: &mut TestAppContext) {
+        let (_, _, cx) = open(cx, DemoShell::rich());
+        press(cx, "space-button");
+        let field = cx.debug_bounds("space-search").expect("the field");
+        let list = cx.debug_bounds("space-list").expect("the list");
+        assert_eq!(field.size.height, px(36.0));
+        assert_eq!(field.top() - list.top(), px(6.0));
+        assert_eq!(list.right() - field.right(), px(8.0));
+    }
+
+    #[gpui::test]
+    fn typing_replaces_the_spaces_with_hits(cx: &mut TestAppContext) {
+        let (_, _, cx) = open(cx, DemoShell::rich());
+        search(cx, "chat");
+        assert_eq!(listed(cx), (false, true), "(spaces, hit)");
+        assert!(cx.debug_bounds("space-list-new").is_none());
+    }
+
+    #[gpui::test]
+    fn clicking_the_magnifier_types_into_the_field(cx: &mut TestAppContext) {
+        let (_, _, cx) = open(cx, DemoShell::rich());
+        press(cx, "space-button");
+        let field = cx.debug_bounds("space-search").expect("the field");
+        let magnifier = point(field.left() + px(20.0), field.center().y);
+        cx.simulate_click(magnifier, Modifiers::none());
+        cx.run_until_parked();
+        cx.simulate_input("chat");
+        cx.run_until_parked();
+        assert_eq!(listed(cx), (false, true));
+    }
+
+    #[gpui::test]
+    fn escape_clears_the_query_then_closes_the_list(cx: &mut TestAppContext) {
+        let (_, _, cx) = open(cx, DemoShell::rich());
+        search(cx, "chat");
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert_eq!(listed(cx), (true, false), "cleared");
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert_eq!(shown(cx), (false, true), "closed");
+    }
+
+    #[gpui::test]
+    fn the_clear_button_shows_with_a_query_and_empties_it(cx: &mut TestAppContext) {
+        let (_, _, cx) = open(cx, DemoShell::rich());
+        press(cx, "space-button");
+        assert!(cx.debug_bounds("space-search-clear").is_none());
+        press(cx, "space-search");
+        cx.simulate_input("chat");
+        cx.run_until_parked();
+        press(cx, "space-search-clear");
+        assert_eq!(listed(cx), (true, false));
+        cx.simulate_input("chat");
+        cx.run_until_parked();
+        assert_eq!(listed(cx), (false, true), "the field keeps the keyboard");
+    }
+
+    #[gpui::test]
+    fn opening_the_list_again_starts_with_an_empty_query(cx: &mut TestAppContext) {
+        let (_, _, cx) = open(cx, DemoShell::rich());
+        search(cx, "chat");
+        press(cx, "space-button");
+        press(cx, "space-button");
+        assert_eq!(listed(cx), (true, false));
+    }
+
+    #[gpui::test]
+    fn a_query_with_no_hits_says_so(cx: &mut TestAppContext) {
+        let (_, _, cx) = open(cx, DemoShell::rich());
+        search(cx, "zzz");
+        assert!(cx.debug_bounds("space-list-no-matches").is_some());
+    }
+
+    #[gpui::test]
+    fn a_blank_query_never_reads_search_rows(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        search(cx, "  ");
+        sidebar.update(cx, Sidebar::data_changed);
+        cx.run_until_parked();
+        assert_eq!(recorder.searches(), 0);
+        assert!(cx.debug_bounds("space-row-inv").is_some());
+    }
+
+    #[gpui::test]
+    fn drawing_again_does_not_reread_search_rows(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        search(cx, "chat");
+        for _ in 0..2 {
+            sidebar.update(cx, |_, cx| cx.notify());
+            cx.run_until_parked();
+        }
+        assert_eq!(recorder.searches(), 1);
+    }
+
+    #[gpui::test]
+    fn changed_data_rebuilds_the_index(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        search(cx, "later");
+        let mut space = DemoShell::rich().search_spaces().remove(0);
+        space.rows.retain(|row| row.id == RowId::from("chat"));
+        space.rows[0].label = "later".into();
+        recorder.also_search(space);
+        assert!(cx.debug_bounds("space-hit-chat").is_none(), "not read yet");
+        sidebar.update(cx, Sidebar::data_changed);
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("space-hit-chat").is_some());
+    }
+}

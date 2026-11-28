@@ -27,14 +27,14 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
-        let motion = self.space_list.as_ref()?.motion;
+        let list = self.space_list.as_ref()?;
+        let (motion, query) = (list.motion, list.query.clone());
+        let body = match list.hits(cx) {
+            Some(hits) => Self::hit_rows(&hits, cx),
+            None => self.spaces(window, cx),
+        };
         let from = outer_offset(self.panel.side());
-        let rows: Vec<AnyElement> = self
-            .data
-            .projects()
-            .iter()
-            .map(|project| self.space_row(project, window, cx))
-            .collect();
+        let field = Self::search_field(&query, cx);
         let scrolled = div()
             .id("space-list-rows")
             .flex()
@@ -42,14 +42,28 @@ impl Sidebar {
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
-            .children(rows)
-            .child(div().flex_none().h(px(GAP)))
-            .child(Self::new_space_row(cx));
-        let list = self
+            .children(body);
+        let view = self
             .entering((motion, from), window, cx)
             .debug_selector(|| "space-list".into())
+            .child(field)
             .child(scrolled);
-        Some(list.into_any_element())
+        Some(view.into_any_element())
+    }
+
+    fn spaces(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Vec<AnyElement> {
+        let projects = self.data.projects();
+        let mut rows: Vec<AnyElement> = projects
+            .iter()
+            .map(|project| self.space_row(project, window, cx))
+            .collect();
+        rows.push(div().flex_none().h(px(GAP)).into_any_element());
+        rows.push(Self::new_space_row(cx).into_any_element());
+        rows
     }
 
     fn entering(
