@@ -20,6 +20,7 @@ import { ComposerActionButton } from '@/features/agent/composer/composer-action-
 import { DraftAttachments } from '@/features/agent/composer/draft-attachments'
 import { LIMIT_MB } from '@/features/agent/composer/lib/attach-staged'
 import { holdDraftFiles, useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
+import { readDraft, writeDraft } from '@/features/agent/composer/lib/draft-persistence'
 import {
   ChatMarkdownEditor,
   type ChatMarkdownEditorHandle,
@@ -92,12 +93,12 @@ function useDraftPromotion(
   const [error, setError] = useState('')
   const attachments = useDraftAttachments({ chatId, sending }, setError)
   const { files } = attachments
-  const typedSince = () => editorRef.current?.getMarkdown() ?? ''
+  const typedSince = () => readDraft(chatId)
 
   const restore = (prompt: string, draftId: string | undefined) => {
     if (draftOfPane(paneId)?.draftId !== draftId) return
     const rest = typedSince().trim()
-    editorRef.current?.setMarkdown(rest ? `${prompt}\n\n${rest}` : prompt)
+    writeDraft(chatId, rest ? `${prompt}\n\n${rest}` : prompt)
   }
 
   const send = (raw: string) => {

@@ -23,7 +23,12 @@ import {
 import { createChatPastePlugin } from '@/features/agent/composer/plate/chat-paste-plugin'
 import { cn } from '@/lib/utils'
 import { IS_MOBILE } from '@/utils/platform'
-import { forgetDraft, loadDraft, saveDraft } from '@/features/agent/composer/lib/draft-persistence'
+import {
+  forgetDraft,
+  loadDraft,
+  openDraftBox,
+  saveDraft,
+} from '@/features/agent/composer/lib/draft-persistence'
 
 export interface CaretEdges {
   atStart: boolean
@@ -321,13 +326,16 @@ export function ChatMarkdownEditor({
       loadedRef.current = editor.children as Value
       report(false)
     }
-    const save = () => saveDraft(persistAs, chatValueToMarkdown(editor.children as Value))
+    const read = () => chatValueToMarkdown(editor.children as Value)
+    const close = openDraftBox(persistAs, { read, write: load })
+    const save = () => saveDraft(persistAs, read())
     window.addEventListener('pagehide', save)
     return () => {
       window.removeEventListener('pagehide', save)
+      close()
       save()
     }
-  }, [editor, persistAs, report])
+  }, [editor, load, persistAs, report])
 
   const heightObserverRef = useRef<ResizeObserver | null>(null)
   const reportHeightFrom = useCallback(

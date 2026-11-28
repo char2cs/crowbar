@@ -5,6 +5,10 @@ import * as promote from '@/components/layout/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft-promote'
 import * as drafts from '@/components/layout/draft-thread'
 import * as threads from '@/components/layout/thread-create'
+import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
+import { loadDraft } from '@/features/agent/composer/lib/draft-persistence'
+import * as outbox from '@/features/agent/stores/chat-outbox'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 import { useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
 import { chatValueToMarkdown } from '@/features/agent/composer/plate/chat-composer-serialization'
@@ -77,12 +81,23 @@ const choose = (...files: File[]) =>
 const notes = () => new File(['x'], 'a.txt')
 
 function holdCreate() {
-  vi.spyOn(drafts, 'draftOfPane').mockReturnValue({ draftId: 'draft-1' } as never)
+  const draft = { paneId: 'p1', draftId: 'draft-1', workspaceId: 'w1' }
+  vi.spyOn(drafts, 'draftOfPane').mockReturnValue(draft as never)
   let finish = () => {}
   const created = vi
     .spyOn(threads, 'startThread')
     .mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
-  return { created, finish: () => act(async () => finish()) }
+  const accept = (chatId: string) => act(async () => created.mock.calls[0]![0].onCreated?.(chatId))
+  return { created, accept, finish: () => act(async () => finish()) }
+}
+
+async function sendThenPark() {
+  const create = holdCreate()
+  const first = render(pane())
+  await type('fix the bug')
+  fireEvent.click(start())
+  first.unmount()
+  return create
 }
 
 beforeEach(() => {
@@ -259,5 +274,36 @@ describe('DraftChatPane', () => {
 
     await create.finish()
     expect(screen.getByRole('button', { name: 'Attach' })).toBeEnabled()
+  })
+
+  it('gives a create refused after a remount its prompt back, ahead of what was typed there', async () => {
+    const create = await sendThenPark()
+    render(pane())
+    await type('and add a test')
+
+    await create.finish()
+
+    expect(boxText()).toBe('# fix the bug\n\n# and add a test')
+  })
+
+  it('keeps the prompt of a create refused while parked for the next mount', async () => {
+    const create = await sendThenPark()
+
+    await create.finish()
+    render(pane())
+
+    expect(boxText()).toBe('# fix the bug')
+  })
+
+  it('carries the words typed after a remount to the new chat', async () => {
+    seedChatPaneRecord(windowPaneStore, 'p1', 'draft-1', null)
+    vi.spyOn(outbox, 'sendPrompt').mockReturnValue({ ok: true })
+    const create = await sendThenPark()
+    render(pane())
+    await type('and add a test')
+
+    await create.accept('c1')
+
+    expect(loadDraft('c1')).toBe('# and add a test')
   })
 })
