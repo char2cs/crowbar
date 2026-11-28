@@ -4,3 +4,4 @@ pub(super) mod projects_load;
 mod projects_loss;
 #[cfg(feature = "fake")]
 mod projects_seed;
+mod workspace_listing;

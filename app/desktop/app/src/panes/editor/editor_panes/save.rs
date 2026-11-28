@@ -2,6 +2,7 @@ pub(crate) mod adoption;
 mod detaching;
 mod disk;
 mod drafting;
+mod keying;
 mod reloading;
 pub(crate) mod save_as_panes;
 mod saving;

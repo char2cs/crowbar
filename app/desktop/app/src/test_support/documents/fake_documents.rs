@@ -14,6 +14,7 @@ type Answer = Result<String, u16>;
 pub(crate) struct FakeDocuments {
     chats: RefCell<Vec<String>>,
     departed: RefCell<Vec<String>>,
+    removed: RefCell<Vec<String>>,
     files: RefCell<BTreeMap<String, Answer>>,
     reads: RefCell<Vec<String>>,
     writes: RefCell<Vec<(String, String)>>,
@@ -41,6 +42,20 @@ impl FakeDocuments {
         chat: &str,
     ) -> bool {
         self.departed.borrow().iter().any(|gone| gone == chat)
+    }
+
+    pub(crate) fn remove_workspace(
+        &self,
+        workspace: &str,
+    ) {
+        self.removed.borrow_mut().push(workspace.to_owned());
+    }
+
+    pub(crate) fn lists_workspace(
+        &self,
+        workspace: &str,
+    ) -> bool {
+        !self.removed.borrow().iter().any(|gone| gone == workspace)
     }
 
     pub(crate) fn holding(
@@ -129,6 +144,7 @@ pub(crate) fn idle_editors() -> EditorPanes {
     let chats = crate::panes::editor::editor_panes::ChatReads {
         locks: Rc::new(|_| false),
         workspaces: Rc::new(|_| None),
+        listed: Rc::new(|_| false),
         servers: crate::test_support::FakeServers::default().servers(),
     };
     let drafts =

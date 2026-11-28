@@ -15,21 +15,6 @@ impl ShellState {
         self.run(adoptions);
     }
 
-    pub(crate) fn closing_spaces(
-        &self,
-        spaces: &[String],
-    ) -> Vec<Command> {
-        let gone = |owner: &str| spaces.iter().any(|space| space == owner);
-        let layout = self.history.layout();
-        let tabs = layout.tabs().iter().filter(|tab| gone(tab.space()));
-        let closes = tabs.map(|tab| Command::CloseTab { tab: tab.id() });
-        let composers = layout.composers().filter(|(space, _)| gone(space.as_str()));
-        let discards = composers.map(|(_, composer)| Command::Discard {
-            pane: composer.pane_id.clone(),
-        });
-        closes.chain(discards).collect()
-    }
-
     fn adoption(
         &self,
         tab: &Tab,
@@ -73,7 +58,6 @@ mod tests {
     use webview::MockPlatform;
 
     use super::*;
-    use crate::panes::kinds::core_panes::{chat_params, chat_type};
     use crate::test_support::{FakeSpace, LAYOUT_PATH, MemoryFiles, mock_host};
 
     fn leaf(
@@ -130,37 +114,5 @@ mod tests {
         space.know(("unknown", "p3"));
         shell.adopt_unowned();
         assert_eq!(spaces(&shell), ["p2", "p1", "p3"], "adopted once known");
-    }
-
-    fn draft_in(
-        space: &str,
-        pane: &str,
-    ) -> Command {
-        let instance = layout::PaneInstance {
-            pane_id: protocol::PaneId::new(pane).unwrap(),
-            type_id: chat_type().unwrap(),
-            params: chat_params(&format!("draft-{pane}")).unwrap(),
-            state: protocol::PaneState::default(),
-        };
-        Command::Compose {
-            space: SpaceId::new(space),
-            instance,
-        }
-    }
-
-    #[test]
-    fn a_deleted_space_takes_its_tabs_and_composers_and_no_others() {
-        let mut rig = crate::test_support::shell_rig();
-        for (space, thread, draft) in [("p1", "t1", "n"), ("p2", "t2", "m")] {
-            rig.space.select(space);
-            crate::test_support::open_chat(&mut rig.shell, thread);
-            rig.shell.apply(vec![draft_in(space, draft)]);
-        }
-        let closing = rig.shell.closing_spaces(&["p2".to_owned()]);
-        rig.shell.apply(closing);
-        assert_eq!(spaces(&rig.shell), ["p1"], "p2's tab closed, p1's stays");
-        let held = rig.shell.layout().composers();
-        let held: Vec<&str> = held.map(|(space, _)| space.as_str()).collect();
-        assert_eq!(held, ["p1"], "p2's draft discarded, p1's kept");
     }
 }

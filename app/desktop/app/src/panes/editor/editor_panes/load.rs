@@ -1,5 +1,6 @@
 pub(crate) mod arrival;
 pub(crate) mod chat_reads;
+pub(crate) mod document_key;
 pub(crate) mod followed;
 pub(crate) mod landed;
 pub(crate) mod landing;

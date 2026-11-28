@@ -5,6 +5,7 @@ use gpui::App;
 use layout::PaneInstance;
 use protocol::PaneId;
 
+use crate::panes::editor::editor_panes::load::followed::Followed;
 use crate::panes::editor::editor_panes::{EditorPanes, EditorTarget, PanePhase};
 
 impl EditorPanes {
@@ -38,7 +39,7 @@ impl EditorPanes {
         cx: &App,
     ) -> Option<Draft> {
         let panes = self.panes.borrow();
-        let followed = panes.get(pane)?;
+        let followed = panes.get(pane).filter(|followed| self.reopens(followed))?;
         let draft = match &followed.phase {
             PanePhase::Read(landed) => landed.draft.clone(),
             _ => self.draft_of(followed, cx),
@@ -47,6 +48,14 @@ impl EditorPanes {
             detached: true,
             ..draft
         })
+    }
+
+    fn reopens(
+        &self,
+        followed: &Followed,
+    ) -> bool {
+        let workspace = self.key_at(followed).and_then(|key| key.workspace);
+        workspace.is_none_or(|workspace| (self.chats.listed)(&workspace))
     }
 
     pub(crate) fn let_go(
@@ -142,18 +151,20 @@ mod tests {
         SavedAsThisSession,
         Untitled,
         DraftsRefused,
+        WorkspaceRemoved,
         Discarded,
     }
 
     type Kept = Option<(&'static str, &'static str)>;
 
-    const DEPARTING_CASES: [(Departing, Kept); 7] = [
+    const DEPARTING_CASES: [(Departing, Kept); 8] = [
         (Departing::KeptAsTyped, Some(("x", TEXT))),
         (Departing::TypedSinceTheLastKeep, Some(("xy", TEXT))),
         (Departing::RestoredAndNotYetDrawn, Some(("x", TEXT))),
         (Departing::SavedAsThisSession, Some(("hi", "!"))),
         (Departing::Untitled, None),
         (Departing::DraftsRefused, None),
+        (Departing::WorkspaceRemoved, None),
         (Departing::Discarded, None),
     ];
 
@@ -170,6 +181,12 @@ mod tests {
                 let Opened { panes, window, .. } = opened(documents, cx);
                 window.simulate_input("x");
                 documents.drafts().refuse_writes();
+                return (panes, pane);
+            },
+            Departing::WorkspaceRemoved => {
+                let Opened { panes, window, .. } = opened(documents, cx);
+                window.simulate_input("x");
+                documents.remove_workspace("w1");
                 return (panes, pane);
             },
             _ => {},

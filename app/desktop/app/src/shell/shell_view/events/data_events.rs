@@ -56,15 +56,11 @@ impl ShellView {
         self.backend.workspace.update(cx, |_, cx| cx.notify());
         self.state.set_paired_hosts(&self.data.paired_hosts());
         let departed = self.data.take_departed_chats();
-        self.close_departed(&departed, cx);
+        let left = self.data.take_departed_projects();
+        self.close_departed((&departed, &left), cx);
         self.source.native().data_changed(cx);
         self.update_landing(window, cx);
         self.follow_backend(cx);
-        let left = self.data.take_departed_projects();
-        let closing = self.state.closing_spaces(&left);
-        if !closing.is_empty() {
-            self.apply_guarded(closing, cx);
-        }
         self.state.adopt_unowned();
         if self.open_started_composers() {
             self.refresh(cx);

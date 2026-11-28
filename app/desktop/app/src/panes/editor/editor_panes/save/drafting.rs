@@ -143,26 +143,6 @@ impl EditorPanes {
             tracing::warn!(%error, "the drafts of tabs not restored stayed on disk");
         }
     }
-
-    pub(crate) fn uri_at(
-        &self,
-        followed: &Followed,
-    ) -> Option<String> {
-        self.uri_of(&followed.target)
-            .or_else(|| followed.uri.clone())
-    }
-
-    pub(crate) fn uri_of(
-        &self,
-        target: &EditorTarget,
-    ) -> Option<String> {
-        let file = target.file.as_ref()?;
-        if file.is_host() {
-            return Some(editor::host_uri(file.as_str()));
-        }
-        let workspace = (self.chats.workspaces)(&target.chat)?;
-        Some(editor::workspace_uri(&workspace, file.as_str()))
-    }
 }
 
 #[cfg(test)]

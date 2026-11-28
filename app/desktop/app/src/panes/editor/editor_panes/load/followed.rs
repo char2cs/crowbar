@@ -12,6 +12,7 @@ use crate::shell::inbox::request_queue::{Requests, send};
 use crate::shell::inbox::shell_request::ShellRequest;
 
 use super::arrival::Arrival;
+use super::document_key::DocumentKey;
 use super::landed::Landed;
 use super::landing::Landing;
 use super::pane_phase::PanePhase;
@@ -23,7 +24,7 @@ use crate::panes::editor::editor_panes::view::view_events::listen;
 
 pub(crate) struct Followed {
     pub(crate) target: EditorTarget,
-    pub(crate) uri: Option<String>,
+    pub(crate) key: Option<DocumentKey>,
     pub(crate) phase: PanePhase,
     pub(crate) keyboard: Keyboard,
     access: editorview::Access,
@@ -43,7 +44,7 @@ impl Followed {
         };
         Self {
             target,
-            uri: None,
+            key: None,
             phase,
             keyboard,
             access,

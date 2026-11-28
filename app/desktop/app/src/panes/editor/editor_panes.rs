@@ -132,7 +132,7 @@ impl EditorPanes {
         let Some(followed) = panes.get_mut(pane) else {
             return Landing::Quiet;
         };
-        followed.uri = self.uri_of(&followed.target);
+        followed.key = self.key_of(&followed.target);
         let landed = self.landed(&followed.target, read);
         if let Ok(landed) = &landed {
             landed.tell_dirty((pane, &self.requests));
@@ -289,7 +289,7 @@ mod tests {
     ) -> (Rc<EditorPanes>, async_channel::Receiver<ShellRequest>) {
         let (requests, heard) = async_channel::unbounded();
         let source: Rc<dyn DocumentSource> = Rc::<FakeDocuments>::clone(documents);
-        let listed = Rc::clone(documents);
+        let (listed, held) = (Rc::clone(documents), Rc::clone(documents));
         let workspaces: crate::panes::editor::chat_workspaces::ChatWorkspaces =
             Rc::new(move |chat| {
                 let known = matches!(chat, "c1" | "c2") && !listed.has_departed(chat);
@@ -299,6 +299,7 @@ mod tests {
         let chats = ChatReads {
             locks,
             workspaces,
+            listed: Rc::new(move |workspace| held.lists_workspace(workspace)),
             servers,
         };
         let drafts = crate::test_support::memory_drafts(&documents.drafts());

@@ -7,7 +7,6 @@ use ui::ToastKind;
 
 use crate::panes::kinds::core_panes;
 use crate::panes::tracking::close_guard::split_unsaved;
-use crate::panes::tracking::open_chats;
 use crate::shell::dialogs::unsaved::closing::Closing;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::assembly::built::Built;
@@ -194,36 +193,35 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let chats: Vec<String> = rows.iter().map(|row| row.as_str().to_owned()).collect();
-        self.close_chats(&chats, Closing::Panes, cx);
+        self.close_leaving((&chats, &[]), Closing::Panes, cx);
     }
 
     pub(crate) fn close_departed(
         &mut self,
-        chats: &[String],
+        left: (&[String], &[String]),
         cx: &mut Context<'_, Self>,
     ) {
-        self.close_chats(chats, Closing::Departed, cx);
+        self.close_leaving(left, Closing::Departed, cx);
     }
 
-    fn close_chats(
+    fn close_leaving(
         &mut self,
-        chats: &[String],
+        (chats, spaces): (&[String], &[String]),
         closing: fn(Vec<Command>) -> Closing,
         cx: &mut Context<'_, Self>,
     ) {
+        let commands = self.state.departing(chats, spaces);
         let layout = self.state.layout();
-        let panes = open_chats::panes_showing(layout, chats).into_iter();
-        let composers = open_chats::composers_showing(layout, chats).into_iter();
-        let closes = panes.map(|pane| Command::ClosePane { pane });
-        let discarding = composers.map(|pane| Command::Discard { pane });
-        let commands: Vec<Command> = closes.chain(discarding).collect();
         let (saved, unsaved) = split_unsaved(layout, commands, &self.state.dirty());
         if !saved.is_empty() {
             self.apply_guarded(saved, cx);
         }
-        if !unsaved.is_empty() {
-            self.guard(unsaved, closing, cx);
+        if unsaved.is_empty() {
+            return;
         }
+        self.state.bring_into_view(&unsaved, spaces);
+        self.refresh(cx);
+        self.guard(unsaved, closing, cx);
     }
 }
 
@@ -240,6 +238,7 @@ mod tests {
 
     use super::*;
     use crate::panes::kinds::pane_spec::PaneSpec;
+    use crate::panes::tracking::open_chats;
     use crate::shell::dialogs::unsaved::close_choice::CloseChoice;
     use crate::shell::shell_view::tests::{Opened, open_shell};
 
@@ -306,7 +305,9 @@ mod tests {
     ) {
         match leaving {
             Leaving::HeldForDeletion => shell.close_held(&["t1".into(), "t2".into()], cx),
-            Leaving::Departed => shell.close_departed(&["t1".to_owned(), "t2".to_owned()], cx),
+            Leaving::Departed => {
+                shell.close_departed((&["t1".to_owned(), "t2".to_owned()], &[]), cx);
+            },
         }
     }
 
@@ -334,6 +335,92 @@ mod tests {
             answer(&mut opened, choice);
             let answered = still_open(&opened, &panes);
             assert_eq!(answered, [kept, kept, false], "{leaving:?} {choice:?}");
+        }
+    }
+
+    fn composer_in(space: &str) -> Command {
+        let instance = layout::PaneInstance {
+            pane_id: protocol::PaneId::new("composing").unwrap(),
+            type_id: core_panes::chat_type().unwrap(),
+            params: core_panes::chat_params("t4").unwrap(),
+            state: protocol::PaneState::default(),
+        };
+        Command::Compose {
+            space: layout::SpaceId::new(space),
+            instance,
+        }
+    }
+
+    fn with_an_unsaved_file_in_another_space(opened: &mut Opened) -> protocol::PaneId {
+        opened.space.know(("t3", "p2"));
+        let space = std::rc::Rc::clone(&opened.space);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            space.select("p2");
+            crate::test_support::open_chat(&mut shell.state, "t3");
+            let spec = PaneSpec::editor("t3", "src/b.rs").unwrap();
+            shell.state.open_spec(spec.clone());
+            let file = shell.state.document_pane(&spec).unwrap();
+            shell.state.mark_dirty(file.clone());
+            shell.state.apply(vec![composer_in("p2")]);
+            space.select("p1");
+            shell.refresh(cx);
+            file
+        })
+    }
+
+    fn alerts_asked(opened: &Opened) -> usize {
+        let asked = |call: &&webview::Call| matches!(call, webview::Call::AskAlert { .. });
+        opened.mock.calls().iter().filter(asked).count()
+    }
+
+    const PROJECT_CASES: [(usize, bool); 2] = [(0, true), (1, false)];
+
+    type Seen = (usize, Option<String>, bool);
+
+    fn seen_by(
+        shell: &ShellView,
+        file: &protocol::PaneId,
+    ) -> Seen {
+        let layout = shell.state.layout();
+        let tab = layout.tab_of(file);
+        let shown = shell.state.showing().map(layout::Tab::id);
+        let space = tab.map(|tab| tab.space().to_owned());
+        let in_view = shown == tab.map(layout::Tab::id);
+        (layout.composers().count(), space, in_view)
+    }
+
+    fn asking_about(
+        opened: &Opened,
+        file: &protocol::PaneId,
+    ) -> Seen {
+        let shell = &opened.shell;
+        shell.read_with(&opened.window, |shell, _| seen_by(shell, file))
+    }
+
+    fn delete_the_other_project(opened: &mut Opened) {
+        let (chats, spaces) = (["t3".to_owned()], ["p2".to_owned()]);
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.close_departed((&chats, &spaces), cx);
+        });
+    }
+
+    #[gpui::test]
+    fn a_project_leaving_with_its_chat_asks_once_and_keeps_what_it_asks_about_in_view(
+        cx: &mut TestAppContext
+    ) {
+        for (button, kept) in PROJECT_CASES {
+            let mut opened = crate::shell::shell_view::tests::open_started_shell(cx);
+            let file = with_an_unsaved_file_in_another_space(&mut opened);
+            let before = alerts_asked(&opened);
+            opened.mock.press_button(button);
+            delete_the_other_project(&mut opened);
+            let asking = asking_about(&opened, &file);
+            assert_eq!(asking, (0, Some("p1".to_owned()), true), "button {button}");
+            opened.window.run_until_parked();
+            assert_eq!(alerts_asked(&opened) - before, 1, "one question");
+            let open = asking_about(&opened, &file).1.is_some();
+            assert_eq!(open, kept, "button {button}");
         }
     }
 

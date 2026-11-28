@@ -120,11 +120,12 @@ fn editors_of(
     requests: &async_channel::Sender<ShellRequest>,
 ) -> editor_panes::EditorPanes {
     let documents: Rc<dyn document_source::DocumentSource> = Rc::new(data.documents());
-    let (locks, workspaces) = (Rc::clone(data), Rc::clone(data));
+    let (locks, workspaces, listed) = (Rc::clone(data), Rc::clone(data), Rc::clone(data));
     let servers = data.language_servers();
     let chats = editor_panes::ChatReads {
         locks: Rc::new(move |chat| locks.chat_read_only(chat)),
         workspaces: Rc::new(move |chat| workspaces.chat_workspace(chat)),
+        listed: Rc::new(move |workspace| listed.lists_workspace(workspace)),
         servers: pane_language_server::PaneLanguageServer::per_chat(servers),
     };
     let file = editor::DiskDraftFile::at(drafts.to_path_buf());

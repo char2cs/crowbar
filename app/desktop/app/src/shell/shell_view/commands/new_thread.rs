@@ -487,7 +487,7 @@ mod tests {
         let (mut opened, _) = modal_with_a_terminal(cx);
         let shell = opened.shell.clone();
         shell.update(&mut opened.window, |shell, cx| {
-            shell.close_departed(&["c9".to_owned()], cx);
+            shell.close_departed((&["c9".to_owned()], &[]), cx);
         });
         opened.window.run_until_parked();
         assert_eq!(composer(&opened, SPACE), None);
