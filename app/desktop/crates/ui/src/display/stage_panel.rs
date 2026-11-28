@@ -3,6 +3,7 @@ mod stage_action_kind;
 mod stage_action_size;
 mod stage_header;
 mod stage_shadow;
+mod stage_spinner;
 
 use std::rc::Rc;
 
@@ -251,6 +252,27 @@ mod tests {
         cx.run_until_parked();
         press(cx, "go");
         assert_eq!(presses.get(), 1, "unblocked");
+    }
+
+    #[gpui::test]
+    fn a_loading_action_keeps_its_width_and_ignores_presses(cx: &mut TestAppContext) {
+        let presses = Rc::new(Cell::new(0));
+        let hold: Rc<Cell<Hold>> = Rc::new(Cell::new(std::convert::identity));
+        let (heard, held) = (Rc::clone(&presses), Rc::clone(&hold));
+        let cx = open(cx, move |_, _| {
+            let heard = Rc::clone(&heard);
+            let action = StageAction::primary("go", "Restart")
+                .on_press(move |_, _| heard.set(heard.get() + 1));
+            StagePanel::new("Title").action(held.get()(action))
+        });
+        let resting = extent(cx, "go");
+        hold.set(StageAction::loading);
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        press(cx, "go");
+        assert_eq!(presses.get(), 0, "ignored");
+        assert_eq!(extent(cx, "go"), resting, "same size");
+        assert!(cx.debug_bounds("stage-action-spinner").is_some(), "spins");
     }
 
     #[gpui::test]

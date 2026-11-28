@@ -1,37 +1,28 @@
+mod entrance;
+mod sheet;
+
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AsyncApp, ClipboardItem, Context, EventEmitter, FontWeight, InteractiveElement as _,
-    IntoElement, ParentElement, Render, StatefulInteractiveElement as _, Styled, Task, WeakEntity,
-    Window, div, px,
+    App, AsyncApp, ClipboardItem, Context, Div, EventEmitter, InteractiveElement as _, IntoElement,
+    ParentElement, Pixels, Render, Styled, Task, WeakEntity, Window, div, px, rgba,
 };
-use ui::{Button, ButtonSize, ButtonVariant, Surface, Theme, ToastContent, ToastKind};
+use ui::{Motion, StageAction, Surface, Theme, ToastContent, ToastKind};
 
+use crate::daemon::backend::crash_panel::entrance::{fading, rising};
+use crate::daemon::backend::crash_panel::sheet::{
+    card, explanation, failure_line, heading, report_box,
+};
 use crate::daemon::daemon_link::DaemonLink;
 
-const TITLE: &str = "Crowbar's backend keeps crashing";
-const EXPLANATION: &str = "Crowbar stopped restarting it on its own. Your open tabs and unsaved edits are kept; nothing reconnects until the backend runs again.";
 const COPIED: &str = "Diagnostics copied";
 const NOT_OPENED: &str = "Could not open the log";
 const NO_LOG: &str = "the daemon log's location is unknown";
-const INSET: f32 = 16.0;
-const WIDTH: f32 = 448.0;
-const GAP: f32 = 12.0;
-const BUTTON_GAP: f32 = 8.0;
-const RADIUS: f32 = 8.0;
-const REPORT_PADDING: f32 = 8.0;
-const REPORT_RADIUS: f32 = 4.0;
-const REPORT_MAX_HEIGHT: f32 = 160.0;
-const REPORT_TEXT: f32 = 11.0;
-const TITLE_TEXT: f32 = 14.0;
-const BODY_TEXT: f32 = 12.0;
-const REPORT_LINE: f32 = 16.5;
-const TITLE_LINE: f32 = 20.0;
-const BODY_LINE: f32 = 16.0;
-const BORDER_ALPHA: f32 = 0.3;
-const WELL_ALPHA: f32 = 0.5;
+const DIM: u32 = 0x0000_0040;
+const ACTION_GAP: Pixels = px(8.0);
+const ACTION_TOP: Pixels = px(4.0);
+const TITLEBAR_HEIGHT: f32 = 32.0;
 
 pub(crate) struct CrashPanel {
     report: String,
@@ -100,29 +91,57 @@ impl CrashPanel {
         cx.notify();
     }
 
-    fn buttons(
+    fn actions(
         &self,
         cx: &mut Context<'_, Self>,
-    ) -> impl IntoElement {
-        let restart = Button::new("crash-restart", "Restart backend")
-            .size(ButtonSize::Sm)
-            .when(self.restarting.is_some(), Button::loading)
-            .on_click(cx.listener(|panel, _, _, cx| panel.restart(cx)));
+    ) -> Div {
+        let copy = StageAction::quiet("crash-copy", "Copy diagnostics")
+            .compact()
+            .on_press(pressing(Self::copy_report, cx));
+        let log = StageAction::quiet("crash-log", "Open log")
+            .compact()
+            .on_press(pressing(Self::open_log, cx));
+        let restart = StageAction::primary("crash-restart", "Restart backend")
+            .compact()
+            .on_press(pressing(Self::restart, cx));
+        let restart = match self.restarting {
+            Some(_) => restart.loading(),
+            None => restart,
+        };
         div()
             .flex()
-            .flex_wrap()
-            .justify_end()
-            .gap(px(BUTTON_GAP))
-            .child(
-                ghost("crash-copy", "Copy diagnostics")
-                    .on_click(cx.listener(|panel, _, _, cx| panel.copy_report(cx))),
-            )
-            .child(
-                ghost("crash-log", "Open log")
-                    .on_click(cx.listener(|panel, _, _, cx| panel.open_log(cx))),
-            )
+            .items_center()
+            .gap(ACTION_GAP)
+            .mt(ACTION_TOP)
+            .child(copy)
+            .child(log)
+            .child(div().flex_1())
             .child(restart)
     }
+
+    fn sheet(
+        &self,
+        cx: &mut Context<'_, Self>,
+    ) -> Div {
+        let actions = self.actions(cx);
+        let theme = Theme::of(cx);
+        let palette = theme.palette(Surface::Window);
+        let failure = self.failure.as_deref();
+        card(&palette)
+            .child(heading(theme))
+            .child(explanation())
+            .child(report_box(&self.report, theme))
+            .children(failure.map(|reason| failure_line(reason, &palette)))
+            .child(actions)
+    }
+}
+
+fn pressing(
+    act: fn(&mut CrashPanel, &mut Context<'_, CrashPanel>),
+    cx: &mut Context<'_, CrashPanel>,
+) -> impl Fn(&mut Window, &mut App) + 'static {
+    let heard = cx.listener(move |panel, (), _, cx| act(panel, cx));
+    move |window, cx| heard(&(), window, cx)
 }
 
 async fn hear_restart(
@@ -139,108 +158,37 @@ async fn hear_restart(
     }
 }
 
-fn ghost(
-    id: &'static str,
-    label: &'static str,
-) -> Button {
-    Button::new(id, label)
-        .variant(ButtonVariant::Ghost)
-        .size(ButtonSize::Sm)
-}
-
-impl CrashPanel {
-    fn report_well(
-        &self,
-        cx: &Context<'_, Self>,
-    ) -> impl IntoElement {
-        let theme = Theme::of(cx);
-        let palette = theme.palette(Surface::Window);
-        div()
-            .id("crash-report")
-            .max_h(px(REPORT_MAX_HEIGHT))
-            .overflow_y_scroll()
-            .rounded(px(REPORT_RADIUS))
-            .bg(palette.muted().opacity(WELL_ALPHA))
-            .p(px(REPORT_PADDING))
-            .font_family(theme.mono_family())
-            .text_size(px(REPORT_TEXT))
-            .line_height(px(REPORT_LINE))
-            .text_color(palette.muted_foreground())
-            .child(self.report.clone())
-    }
-
-    fn failure_line(
-        &self,
-        cx: &Context<'_, Self>,
-    ) -> Option<impl IntoElement> {
-        let reason = self.failure.as_ref()?;
-        let palette = Theme::of(cx).palette(Surface::Window);
-        Some(
-            div()
-                .text_size(px(BODY_TEXT))
-                .line_height(px(BODY_LINE))
-                .text_color(palette.destructive())
-                .child(format!("Restart failed: {reason}")),
-        )
-    }
-}
-
-fn heading(cx: &gpui::App) -> impl IntoElement {
-    let palette = Theme::of(cx).palette(Surface::Window);
-    let title = div()
-        .text_size(px(TITLE_TEXT))
-        .line_height(px(TITLE_LINE))
-        .font_weight(FontWeight::MEDIUM)
-        .text_color(palette.destructive())
-        .child(TITLE);
-    let explanation = div()
-        .text_size(px(BODY_TEXT))
-        .line_height(px(BODY_LINE))
-        .text_color(palette.muted_foreground())
-        .child(EXPLANATION);
-    div()
-        .flex()
-        .flex_col()
-        .gap_1()
-        .child(title)
-        .child(explanation)
-}
-
 impl Render for CrashPanel {
     fn render(
         &mut self,
         _: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
-        div()
-            .id("daemon-crash-panel")
-            .debug_selector(|| "daemon-crash-panel".into())
+        let motion = Motion::of(cx);
+        let sheet = rising(self.sheet(cx), motion);
+        let theme = Theme::of(cx);
+        let dim = div()
+            .id("daemon-crash-dim")
+            .debug_selector(|| "daemon-crash-dim".into())
             .absolute()
-            .bottom(px(INSET))
-            .right(px(INSET))
-            .w(px(WIDTH))
+            .inset_0()
             .flex()
-            .flex_col()
-            .gap(px(GAP))
-            .rounded(px(RADIUS))
-            .border_1()
-            .border_color(palette.destructive().opacity(BORDER_ALPHA))
-            .bg(palette.popover())
-            .text_color(palette.foreground())
-            .shadow_lg()
-            .p(px(INSET))
+            .items_center()
+            .justify_center()
+            .bg(rgba(DIM))
+            .text_color(theme.palette(Surface::Window).foreground())
+            .font_family(theme.ui_family())
             .occlude()
-            .child(heading(cx))
-            .child(self.report_well(cx))
-            .children(self.failure_line(cx))
-            .child(self.buttons(cx))
+            .child(sheet)
+            .child(ui::window_drag_strip(TITLEBAR_HEIGHT));
+        fading(dim, motion)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use gpui::{AppContext as _, TestAppContext};
+    use gpui::{AppContext as _, Entity, TestAppContext, VisualTestContext};
+    use ui::Motion;
 
     use super::*;
     use crate::test_support::link_without_daemon;
@@ -253,7 +201,7 @@ mod tests {
         let link = Rc::new(link_without_daemon());
         let panel = cx.new(|_| CrashPanel::new("The backend exited 4 times.".into(), link));
         let (heard, said) = async_channel::unbounded();
-        let hear = move |_, toast: &ToastContent, _: &mut gpui::App| {
+        let hear = move |_, toast: &ToastContent, _: &mut App| {
             heard.try_send(toast.clone()).unwrap();
         };
         cx.update(|cx| cx.subscribe(&panel, hear).detach());
@@ -264,5 +212,54 @@ mod tests {
             said.try_recv(),
             Ok(ToastContent::new(ToastKind::Success, COPIED))
         );
+    }
+
+    struct Host(Entity<CrashPanel>);
+
+    impl Render for Host {
+        fn render(
+            &mut self,
+            _: &mut Window,
+            _: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            let layer = div().absolute().inset_0().child(self.0.clone());
+            div().relative().size_full().child(layer)
+        }
+    }
+
+    fn drawn(
+        cx: &mut TestAppContext,
+        motion: Motion,
+    ) -> &mut VisualTestContext {
+        cx.update(|cx| {
+            ui::init(cx).unwrap();
+            cx.set_global(motion);
+        });
+        let link = Rc::new(link_without_daemon());
+        let (_, window) = cx.add_window_view(move |_, cx| {
+            Host(cx.new(|_| CrashPanel::new("The backend exited 4 times.".into(), link)))
+        });
+        window.run_until_parked();
+        window
+    }
+
+    #[gpui::test]
+    fn the_sheet_is_560_wide_over_a_dim_that_fills_the_window(cx: &mut TestAppContext) {
+        let window = drawn(cx, Motion::default());
+        let viewport = window.update(|window, _| window.viewport_size());
+        let sheet = window.debug_bounds("daemon-crash-panel").expect("sheet");
+        let dim = window.debug_bounds("daemon-crash-dim").expect("dim");
+        assert_eq!(sheet.size.width, px(560.0));
+        assert_eq!(dim.size, viewport);
+        assert_eq!(sheet.center().x, dim.center().x, "centred");
+    }
+
+    #[gpui::test]
+    fn under_reduced_motion_the_sheet_starts_in_place(cx: &mut TestAppContext) {
+        let window = drawn(cx, Motion::reduced());
+        let sheet = window.debug_bounds("daemon-crash-panel").expect("sheet");
+        let dim = window.debug_bounds("daemon-crash-dim").expect("dim");
+        let off = f32::from(sheet.center().y - dim.center().y);
+        assert!(off.abs() <= 0.5, "{off}");
     }
 }

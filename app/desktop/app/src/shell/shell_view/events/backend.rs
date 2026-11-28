@@ -152,6 +152,9 @@ mod tests {
         });
         let drawn = opened.window.debug_bounds("daemon-crash-panel");
         assert!(drawn.is_some(), "drawn in the window");
+        let viewport = opened.window.update(|window, _| window.viewport_size());
+        let dim = opened.window.debug_bounds("daemon-crash-dim").expect("dim");
+        assert_eq!(dim.size, viewport, "the whole window is dimmed");
         assert_eq!(covered_views(&opened), before + 1, "the chat is covered");
     }
 

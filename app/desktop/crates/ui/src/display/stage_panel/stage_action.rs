@@ -8,6 +8,7 @@ use gpui::{
 
 use crate::display::stage_panel::stage_action_kind::StageActionKind;
 use crate::display::stage_panel::stage_action_size::StageActionSize;
+use crate::display::stage_panel::stage_spinner::stage_spinner;
 use crate::foundation::motion::hover;
 use crate::foundation::{Palette, Pose, Surface, Theme};
 
@@ -24,6 +25,7 @@ pub struct StageAction {
     size: StageActionSize,
     min_width: Pixels,
     blocked: bool,
+    loading: bool,
     on_press: Option<Press>,
 }
 
@@ -55,6 +57,7 @@ impl StageAction {
             size: StageActionSize::default(),
             min_width: px(0.0),
             blocked: false,
+            loading: false,
             on_press: None,
         }
     }
@@ -63,6 +66,13 @@ impl StageAction {
     #[must_use]
     pub fn blocked(mut self) -> Self {
         self.blocked = true;
+        self
+    }
+
+    /// Spins in place of the label and ignores presses.
+    #[must_use]
+    pub fn loading(mut self) -> Self {
+        self.loading = true;
         self
     }
 
@@ -148,8 +158,13 @@ impl RenderOnce for StageAction {
         let state = hover::track(&id, Pose::Off, window, cx);
         let fill = hover::color(&state, rest..over, window, cx);
         let selector = self.id;
+        let turning = self
+            .loading
+            .then(|| stage_spinner(self.id, (self.size.text(), ink)));
+        let label_ink = turning.as_ref().map_or(ink, |_| ink.opacity(0.0));
         let pill = div()
             .id(id)
+            .relative()
             .flex()
             .flex_none()
             .items_center()
@@ -159,15 +174,17 @@ impl RenderOnce for StageAction {
             .px(self.size.padding(self.kind))
             .rounded_full()
             .bg(fill)
-            .text_color(ink)
+            .text_color(label_ink)
             .text_size(self.size.text())
             .font_family(family)
             .font_weight(FontWeight::MEDIUM)
             .whitespace_nowrap()
             .on_hover(hover::listener(&state))
             .debug_selector(move || selector.into())
-            .child(self.label);
-        let Some(press) = self.on_press.filter(|_| !self.blocked) else {
+            .child(self.label)
+            .children(turning);
+        let idle = !(self.blocked || self.loading);
+        let Some(press) = self.on_press.filter(|_| idle) else {
             return pill;
         };
         pill.cursor_pointer()

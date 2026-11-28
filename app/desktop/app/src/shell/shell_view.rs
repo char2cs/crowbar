@@ -230,12 +230,7 @@ impl ShellView {
                 Some(&self.startup).filter(|gate| gate.read(cx).covers()),
             ))
             .children(self.readout.view.clone().map(solid))
-            .children(
-                self.backend
-                    .crash
-                    .as_ref()
-                    .map(|(panel, _)| solid(panel.clone())),
-            )
+            .children(layer(self.backend.crash.as_ref().map(|(panel, _)| panel)))
             .children(self.floats_toasts(cx).then(|| self.notices.clone()))
     }
 

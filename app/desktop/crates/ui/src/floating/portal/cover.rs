@@ -75,7 +75,9 @@ impl Cover {
         entry.float = float;
         entry.away = away;
         if known != Some(float) {
-            cx.notify();
+            // PLATFORM: GPUI drops a notify raised while the window draws, as `open` is.
+            let cover = cx.entity_id();
+            cx.defer(move |cx| cx.notify(cover));
         }
     }
 
@@ -182,5 +184,27 @@ mod tests {
         window.update(|window, _| window.refresh());
         settle(window);
         assert_eq!(notified.get(), 0, "a redraw of the same popover");
+    }
+
+    #[gpui::test]
+    fn a_modal_that_paints_no_card_still_tells_those_watching(cx: &mut TestAppContext) {
+        let shown = Rc::new(Cell::new(false));
+        let showing = Rc::clone(&shown);
+        let window = open(cx, move |_, _| {
+            let modal = || Portal::here("modal", |_, _| floated()).float(Float::Modal);
+            let drawn_before = popover(Float::Popover);
+            div()
+                .child(drawn_before)
+                .children(showing.get().then(modal))
+        });
+        let cover = cover_of(window);
+        let heard = Rc::new(Cell::new(false));
+        let hear = Rc::clone(&heard);
+        let note = move |cover: Entity<Cover>, cx: &mut App| hear.set(cover.read(cx).whole());
+        let _watch = window.update(|_, cx| cx.observe(&cover, note));
+        shown.set(true);
+        window.update(|window, _| window.refresh());
+        settle(window);
+        assert!(heard.get(), "told the window is covered");
     }
 }
