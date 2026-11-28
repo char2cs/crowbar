@@ -12,8 +12,8 @@ use protocol::PaneId;
 use ui::{DragGhost, DraggedRow, Motion, Theme};
 
 use crate::event::Event;
-use crate::pill::MemberView;
-use crate::pill::TabView;
+use crate::tab::MemberView;
+use crate::tab::TabView;
 use crate::tab_bar::TabBar;
 
 pub(crate) struct Harness<'a> {
@@ -33,8 +33,9 @@ pub(crate) fn view(
             label: (*name).to_owned().into(),
             provisional: false,
             working: false,
-            kind: crate::pill::MemberKind::Chat,
+            kind: crate::tab::MemberKind::Chat,
             glyph: None,
+            focus: crate::tab::MemberFocus::Focused,
         })
         .collect();
     TabView {

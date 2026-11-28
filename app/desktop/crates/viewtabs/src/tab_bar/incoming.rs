@@ -6,7 +6,7 @@ use ui::{DraggedRow, Motion};
 use crate::event::Event;
 use crate::gesture::IncomingDrop;
 use crate::gesture::TabDrop;
-use crate::pill::MemberView;
+use crate::tab::MemberView;
 use crate::tab_bar::TabBar;
 
 impl TabBar {
@@ -194,10 +194,10 @@ mod tests {
     ) {
         let harness = open(cx, vec![view(1, &["a"]), view(2, &["b", "c"])], 1);
         let (bar, cx, events) = (harness.bar, harness.cx, harness.events);
-        cx.simulate_resize(gpui::size(gpui::px(616.0), gpui::px(400.0)));
+        cx.simulate_resize(gpui::size(gpui::px(642.0), gpui::px(400.0)));
         cx.run_until_parked();
         let subject = DragSubject::Pane(PaneId::new("c").expect("id"));
-        let over_tab_two = gpui::point(gpui::px(8.0 + 250.0), gpui::px(35.0));
+        let over_tab_two = gpui::point(gpui::px(28.0 + 250.0), gpui::px(35.0));
         let frozen = std::time::Instant::now();
         bar.update(cx, |bar, cx| {
             bar.clock = std::rc::Rc::new(move || frozen);
@@ -222,7 +222,7 @@ mod tests {
         });
         let (tab, from) = settle.expect("the new tab settles");
         assert_eq!(tab, TabId(50), "the new tab");
-        assert_eq!(from, 152.0 - 202.0, "from the ghost");
+        assert_eq!(from, 153.0 - 203.0, "from the ghost");
     }
 
     fn chat_row_dropped_at(
@@ -250,7 +250,7 @@ mod tests {
             at: TabDrop::Merge(TabId(1)),
         };
         assert_eq!(
-            chat_row_dropped_at(8.0 + 120.0, cx),
+            chat_row_dropped_at(28.0 + 120.0, cx),
             vec![expected],
             "joins tab one"
         );
@@ -263,7 +263,7 @@ mod tests {
             at: TabDrop::Reorder(1),
         };
         assert_eq!(
-            chat_row_dropped_at(8.0 + 240.0 + 20.0, cx),
+            chat_row_dropped_at(28.0 + 240.0 + 20.0, cx),
             vec![expected],
             "before tab two"
         );

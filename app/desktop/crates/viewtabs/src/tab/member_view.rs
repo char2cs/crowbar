@@ -1,8 +1,9 @@
 use gpui::SharedString;
 use protocol::PaneId;
 
-use crate::pill::member_glyph::MemberGlyph;
-use crate::pill::member_kind::MemberKind;
+use crate::tab::member_focus::MemberFocus;
+use crate::tab::member_glyph::MemberGlyph;
+use crate::tab::member_kind::MemberKind;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct MemberView {
@@ -12,4 +13,5 @@ pub struct MemberView {
     pub working: bool,
     pub kind: MemberKind,
     pub glyph: Option<MemberGlyph>,
+    pub focus: MemberFocus,
 }

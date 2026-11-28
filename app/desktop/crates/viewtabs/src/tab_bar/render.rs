@@ -1,20 +1,17 @@
-use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, App, Context, InteractiveElement, IntoElement, MouseButton, ParentElement, Render,
     StatefulInteractiveElement, Styled, Window, canvas, div, px,
 };
-use layout::{Command, DragSubject, TabId};
+use layout::DragSubject;
 use ui::{DraggedRow, Motion, Surface, Theme};
 
 use crate::event::Event;
-use crate::gesture::{DragSession, TabDrop};
-use crate::pill::ShellLook;
-use crate::pill::{CloseAction, TabShell};
+use crate::gesture::TabDrop;
 use crate::strip_metrics::{
-    ROW_GAP, ROW_HEIGHT, ROW_PADDING, SCROLLER_PADDING, SHELL_MARGIN, TAB_HEIGHT, TOGGLE_SIZE,
+    BODY_HEIGHT, BODY_TOP, FLARE_BLEED, LEAD_TOGGLE_GAP, ROW_HEIGHT, TABS_TAIL, TOGGLE_SIZE,
+    TRAIL_TOGGLE_GAP,
 };
 use crate::tab_bar::TabBar;
 use crate::tab_bar::pointer::follow_pointer;
@@ -31,6 +28,7 @@ impl Render for TabBar {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let (now, motion) = ((self.clock)(), Motion::of(cx));
+        self.aim_fades((now, motion));
         if self.is_animating(now, motion) {
             window.request_animation_frame();
         }
@@ -70,20 +68,27 @@ impl TabBar {
         motion: Motion,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        let (left, right) = self.sidebar.padding();
+        let beside = || div().flex().flex_none().items_center();
+        let lead = (self.sidebar == SidebarState::ClosedLeft).then(|| {
+            beside()
+                .mr(px(LEAD_TOGGLE_GAP))
+                .child(Self::toggle(SidebarState::ClosedLeft, cx))
+        });
+        let trail = (self.sidebar == SidebarState::ClosedRight).then(|| {
+            beside()
+                .ml(px(TRAIL_TOGGLE_GAP))
+                .child(Self::toggle(SidebarState::ClosedRight, cx))
+        });
         div()
             .flex()
-            .items_center()
-            .gap(px(ROW_GAP))
             .size_full()
-            .px(px(ROW_PADDING))
-            .pl(px(ROW_PADDING + self.sidebar.leading_inset()))
-            .when(self.sidebar == SidebarState::ClosedLeft, |row| {
-                row.child(Self::toggle(SidebarState::ClosedLeft, cx))
-            })
+            .pl(px(left))
+            .pr(px(right))
+            .children(lead)
             .child(self.scroller(now, motion, cx))
-            .when(self.sidebar == SidebarState::ClosedRight, |row| {
-                row.child(Self::toggle(SidebarState::ClosedRight, cx))
-            })
+            .children(trail)
+            .child(window_grip())
     }
 
     fn is_animating(
@@ -91,9 +96,11 @@ impl TabBar {
         now: Instant,
         motion: Motion,
     ) -> bool {
-        self.drag
-            .as_ref()
-            .is_some_and(|drag| drag.is_sliding(now, motion))
+        self.fading((now, motion))
+            || self
+                .drag
+                .as_ref()
+                .is_some_and(|drag| drag.is_sliding(now, motion))
             || self
                 .settle
                 .as_ref()
@@ -128,98 +135,14 @@ impl TabBar {
         div()
             .id("tab-scroller")
             .flex()
-            .flex_1()
             .min_w_0()
-            .items_center()
-            .py(px(SCROLLER_PADDING))
-            .my(px(-SCROLLER_PADDING))
+            .h_full()
+            .ml(px(-FLARE_BLEED))
+            .mr(px(-TABS_TAIL))
+            .px(px(FLARE_BLEED))
             .overflow_x_scroll()
             .track_scroll(&self.scroll)
             .children(slots)
-            .child(window_grip())
-    }
-
-    fn shift(
-        &self,
-        index: usize,
-        tab: TabId,
-        (now, motion): (Instant, Motion),
-    ) -> f32 {
-        if let Some(drag) = &self.drag {
-            return drag.slide(index, now, motion);
-        }
-        if let Some(gap) = &self.gap {
-            return gap.slide(index, now, motion);
-        }
-        self.settle
-            .as_ref()
-            .filter(|settle| settle.tab == tab)
-            .map_or(0.0, |settle| settle.offset(now, motion))
-    }
-
-    fn slot(
-        &self,
-        index: usize,
-        (width, dx): (f32, f32),
-        cx: &mut Context<'_, Self>,
-    ) -> AnyElement {
-        let Some(tab) = self.tabs.get(index) else {
-            return div().into_any_element();
-        };
-        let look = self.look_of(index);
-        let source = self
-            .drag
-            .as_ref()
-            .filter(|drag| drag.engine.tab() == Some(tab.id))
-            .map(DragSession::source_opacity);
-        div()
-            .id(("slot", index))
-            .relative()
-            .left(px(dx))
-            .flex_none()
-            .w(px(width))
-            .px(px(SHELL_MARGIN))
-            .when_some(source, Styled::opacity)
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |this, event, _, cx| this.pressed(index, event, cx)),
-            )
-            .child(TabShell {
-                id: ("tab", index).into(),
-                members: tab.members.clone(),
-                look,
-                width: width - 2.0 * SHELL_MARGIN,
-                on_close: Some(Self::close_action(tab.id, cx)),
-            })
-            .into_any_element()
-    }
-
-    fn close_action(
-        tab: TabId,
-        cx: &mut Context<'_, Self>,
-    ) -> CloseAction {
-        let view = cx.entity();
-        let close = vec![Command::CloseTab { tab }];
-        Rc::new(move |_, cx| {
-            view.update(cx, |_, cx| cx.emit(Event::Apply(close.clone())));
-        })
-    }
-
-    fn look_of(
-        &self,
-        index: usize,
-    ) -> ShellLook {
-        let Some(tab) = self.tabs.get(index) else {
-            return ShellLook::Idle;
-        };
-        let merging = matches!(self.incoming.as_ref().map(|i| i.drop), Some(TabDrop::Merge(id)) if id == tab.id);
-        if merging {
-            return ShellLook::MergeTarget;
-        }
-        if self.active == Some(tab.id) {
-            return ShellLook::Active;
-        }
-        ShellLook::Idle
     }
 
     fn toggle(
@@ -229,12 +152,13 @@ impl TabBar {
         let palette = Theme::of(cx).palette(Surface::Chrome);
         let button = div()
             .id("sidebar-toggle")
+            .debug_selector(|| "sidebar-toggle".into())
             .flex()
             .flex_none()
             .items_center()
             .justify_center()
             .size(px(TOGGLE_SIZE))
-            .rounded(ui::radius::SM)
+            .rounded(ui::radius::MD)
             .cursor(gpui::CursorStyle::PointingHand)
             .hover(move |style| style.bg(palette.sidebar_element_hover()))
             .on_click(cx.listener(|_, _, _, cx| cx.emit(Event::ToggleSidebar)))
@@ -263,9 +187,9 @@ impl TabBar {
             div()
                 .absolute()
                 .left(px(x - 1.0))
-                .top(px((ROW_HEIGHT - TAB_HEIGHT) / 2.0 + DROP_LINE_INSET))
+                .top(px(BODY_TOP + DROP_LINE_INSET))
                 .w(px(2.0))
-                .h(px(TAB_HEIGHT - 2.0 * DROP_LINE_INSET))
+                .h(px(BODY_HEIGHT - 2.0 * DROP_LINE_INSET))
                 .rounded_full()
                 .bg(palette.sidebar_drop_line())
                 .into_any_element(),
@@ -294,8 +218,7 @@ mod tests {
     use gpui::TestAppContext;
     use layout::TabId;
 
-    use crate::gesture::TabDrop;
-    use crate::pill::ShellLook;
+    use crate::tab_bar::sidebar_state::SidebarState;
     use crate::test_support::{open, view};
 
     #[gpui::test]
@@ -313,35 +236,16 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_active_tab_is_raised_and_a_merge_target_is_marked(cx: &mut TestAppContext) {
-        let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 2);
-        let (bar, cx) = (harness.bar, harness.cx);
-        bar.read_with(cx, |bar, _| {
-            assert_eq!(bar.look_of(1), ShellLook::Active, "active");
-            assert_eq!(bar.look_of(0), ShellLook::Idle, "idle");
-        });
-        bar.update(cx, |bar, _| {
-            bar.incoming = Some(crate::gesture::IncomingDrop::new(
-                TabDrop::Merge(TabId(1)),
-                0.0,
-            ));
-        });
-        bar.read_with(cx, |bar, _| {
-            assert_eq!(bar.look_of(0), ShellLook::MergeTarget, "merge target");
-        });
-    }
-
-    #[gpui::test]
     fn a_chat_of_a_view_held_over_the_strip_slides_the_tabs_after_its_gap_by_the_joined_width(
         cx: &mut TestAppContext
     ) {
         let harness = open(cx, vec![view(1, &["a"]), view(2, &["b", "c"])], 1);
         let (bar, cx) = (harness.bar, harness.cx);
-        cx.simulate_resize(gpui::size(gpui::px(616.0), gpui::px(400.0)));
+        cx.simulate_resize(gpui::size(gpui::px(642.0), gpui::px(400.0)));
         cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
         cx.run_until_parked();
         let subject = layout::DragSubject::Pane(protocol::PaneId::new("c").expect("id"));
-        let over_tab_two = gpui::point(gpui::px(8.0 + 250.0), gpui::px(21.0));
+        let over_tab_two = gpui::point(gpui::px(28.0 + 250.0), gpui::px(21.0));
         bar.update(cx, |bar, cx| {
             bar.hover_at((over_tab_two, Some(&subject)), cx);
         });
@@ -359,5 +263,26 @@ mod tests {
             [bar.shift(0, TabId(1), at), bar.shift(1, TabId(2), at)]
         });
         assert_eq!(shifts, [0.0, 0.0], "the gap closes off the strip");
+    }
+
+    #[gpui::test]
+    fn the_show_sidebar_button_follows_the_last_tab(cx: &mut TestAppContext) {
+        let harness = open(cx, vec![view(1, &["a"])], 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        let cases = [
+            (SidebarState::ClosedLeft, -14.0 - 28.0),
+            (SidebarState::ClosedRight, 240.0 + 12.0),
+        ];
+        for (state, from_slot) in cases {
+            bar.update(cx, |bar, cx| bar.set_sidebar(state, cx));
+            cx.run_until_parked();
+            let slot = cx.debug_bounds("tab-slot-0").expect("slot");
+            let toggle = cx.debug_bounds("sidebar-toggle").expect("toggle");
+            assert_eq!(
+                toggle.left() - slot.left(),
+                gpui::px(from_slot),
+                "{state:?}"
+            );
+        }
     }
 }

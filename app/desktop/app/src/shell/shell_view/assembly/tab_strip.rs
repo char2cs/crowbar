@@ -1,9 +1,9 @@
 use gpui::Context;
-use layout::Tab;
+use layout::{PaneGroup, Tab};
 use protocol::PaneId;
 use settings::{Key, Read as _};
 use sidebar::{Activity, Row, Titling};
-use viewtabs::{MemberGlyph, MemberKind, MemberView, TabView};
+use viewtabs::{MemberFocus, MemberGlyph, MemberKind, MemberView, TabView};
 
 use crate::panes::ide::tab_scope::TabScope;
 use crate::panes::kinds::chat_label::unloaded_label;
@@ -29,10 +29,7 @@ impl ShellView {
             .filter(|tab| scope.lists(&space, tab.space()))
             .map(|tab| TabView {
                 id: tab.id(),
-                members: group_focus::listed(tab)
-                    .iter()
-                    .map(|pane| member(layout, &rows, pane))
-                    .collect(),
+                members: members(layout, &rows, tab),
             })
             .collect();
         let active = layout.showing(&space).map(Tab::id);
@@ -49,6 +46,29 @@ impl ShellView {
 }
 
 type ChatRows<'a> = &'a dyn Fn(&str) -> Option<Row>;
+
+fn members(
+    layout: &layout::Layout,
+    chat_rows: ChatRows<'_>,
+    tab: &Tab,
+) -> Vec<MemberView> {
+    let held = group_focus::focused_group(tab).and_then(PaneGroup::top);
+    group_focus::listed(tab)
+        .iter()
+        .map(|pane| MemberView {
+            focus: focus_of(pane, held),
+            ..member(layout, chat_rows, pane)
+        })
+        .collect()
+}
+
+fn focus_of(
+    pane: &PaneId,
+    held: Option<&PaneId>,
+) -> MemberFocus {
+    held.filter(|held| *held != pane)
+        .map_or(MemberFocus::Focused, |_| MemberFocus::Dimmed)
+}
 
 fn member(
     layout: &layout::Layout,
@@ -71,6 +91,7 @@ fn settings_member(pane: &PaneId) -> MemberView {
         working: false,
         kind: MemberKind::Settings,
         glyph: None,
+        focus: MemberFocus::Focused,
     }
 }
 
@@ -95,6 +116,7 @@ fn chat_member(
         working,
         kind: MemberKind::Chat,
         glyph,
+        focus: MemberFocus::Focused,
     }
 }
 
@@ -156,6 +178,19 @@ mod tests {
         row.titling = titling;
         row.activity = activity;
         row
+    }
+
+    #[test]
+    fn only_the_members_beside_the_focused_group_are_dimmed() {
+        let (held, other) = (PaneId::new("p1").unwrap(), PaneId::new("p2").unwrap());
+        let cases = [
+            (&held, Some(&held), MemberFocus::Focused),
+            (&other, Some(&held), MemberFocus::Dimmed),
+            (&other, None, MemberFocus::Focused),
+        ];
+        for (pane, focused, expected) in cases {
+            assert_eq!(focus_of(pane, focused), expected, "{pane:?} of {focused:?}");
+        }
     }
 
     #[test]

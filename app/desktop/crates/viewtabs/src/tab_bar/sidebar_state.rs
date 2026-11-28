@@ -1,4 +1,7 @@
-use crate::strip_metrics::{ROW_GAP, TOGGLE_SIZE, TRAFFIC_LIGHT_INSET};
+use crate::strip_metrics::{
+    BESIDE_SIDEBAR_PADDING, END_PADDING, LEAD_TOGGLE_GAP, LIGHTS_PADDING, SIDEBAR_END_PADDING,
+    TOGGLE_SIZE, TRAIL_TOGGLE_GAP,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SidebarState {
@@ -10,17 +13,19 @@ pub enum SidebarState {
 }
 
 impl SidebarState {
-    pub(crate) fn leading_inset(self) -> f32 {
+    pub(crate) fn padding(self) -> (f32, f32) {
         match self {
-            Self::Open => 0.0,
-            Self::OpenRight | Self::ClosedLeft | Self::ClosedRight => TRAFFIC_LIGHT_INSET,
+            Self::Open => (BESIDE_SIDEBAR_PADDING, END_PADDING),
+            Self::ClosedLeft => (LIGHTS_PADDING, END_PADDING),
+            Self::OpenRight | Self::ClosedRight => (LIGHTS_PADDING, SIDEBAR_END_PADDING),
         }
     }
 
-    pub(crate) fn toggle_width(self) -> f32 {
+    pub(crate) fn toggle_widths(self) -> (f32, f32) {
         match self {
-            Self::Open | Self::OpenRight => 0.0,
-            Self::ClosedLeft | Self::ClosedRight => TOGGLE_SIZE + ROW_GAP,
+            Self::Open | Self::OpenRight => (0.0, 0.0),
+            Self::ClosedLeft => (TOGGLE_SIZE + LEAD_TOGGLE_GAP, 0.0),
+            Self::ClosedRight => (0.0, TOGGLE_SIZE + TRAIL_TOGGLE_GAP),
         }
     }
 }
@@ -30,17 +35,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_a_sidebar_open_on_the_left_keeps_the_window_buttons_off_the_strip() {
+    fn the_strip_pads_and_makes_room_for_the_toggle_by_where_the_sidebar_is() {
+        let lights = LIGHTS_PADDING;
         let cases = [
-            (SidebarState::Open, 0.0, 0.0),
-            (SidebarState::OpenRight, TRAFFIC_LIGHT_INSET, 0.0),
-            (SidebarState::ClosedLeft, TRAFFIC_LIGHT_INSET, 34.0),
-            (SidebarState::ClosedRight, TRAFFIC_LIGHT_INSET, 34.0),
+            (SidebarState::Open, (28.0, 8.0), (0.0, 0.0)),
+            (SidebarState::ClosedLeft, (lights, 8.0), (42.0, 0.0)),
+            (SidebarState::OpenRight, (lights, 20.0), (0.0, 0.0)),
+            (SidebarState::ClosedRight, (lights, 20.0), (0.0, 34.0)),
         ];
-        for (state, inset, toggle) in cases {
+        for (state, padding, toggle) in cases {
             assert_eq!(
-                (state.leading_inset(), state.toggle_width()),
-                (inset, toggle)
+                (state.padding(), state.toggle_widths()),
+                (padding, toggle),
+                "{state:?}"
             );
         }
     }

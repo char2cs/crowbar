@@ -10,7 +10,7 @@ use crate::gesture::DragSession;
 use crate::gesture::Press;
 use crate::gesture::Settle;
 use crate::gesture::StripDrag;
-use crate::strip_metrics;
+use crate::strip_metrics::BODY_TOP;
 use crate::tab_bar::TabBar;
 
 pub(crate) fn follow_pointer(
@@ -171,8 +171,7 @@ impl TabBar {
         let Some(engine) = StripDrag::begin(ids, spans, press.index, x) else {
             return;
         };
-        let grab_y =
-            f32::from(press.origin.y - self.row.origin.y) - strip_metrics::SCROLLER_PADDING;
+        let grab_y = f32::from(press.origin.y - self.row.origin.y) - BODY_TOP;
         self.drag = Some(DragSession::new(engine, position, grab_y, self.tabs.len()));
         cx.notify();
     }
@@ -211,7 +210,7 @@ mod tests {
     use crate::event::Event;
     use crate::test_support::{open, view};
 
-    fn tabs() -> Vec<crate::pill::TabView> {
+    fn tabs() -> Vec<crate::tab::TabView> {
         vec![view(1, &["a"]), view(2, &["b"]), view(3, &["c"])]
     }
 
@@ -229,7 +228,7 @@ mod tests {
     fn clicking_a_tab_activates_it(cx: &mut TestAppContext) {
         let harness = open(cx, tabs(), 1);
         let (cx, events) = (harness.cx, harness.events);
-        cx.simulate_click(point(px(8.0 + 240.0 + 120.0), px(21.0)), Modifiers::none());
+        cx.simulate_click(point(px(28.0 + 240.0 + 120.0), px(21.0)), Modifiers::none());
         assert_eq!(
             applied(&events.borrow()),
             vec![vec![Command::ActivateTab { tab: TabId(2) }]],
@@ -242,10 +241,10 @@ mod tests {
         let harness = open(cx, tabs(), 1);
         let (cx, events) = (harness.cx, harness.events);
         let at = |x: f32| point(px(x), px(21.0));
-        cx.simulate_mouse_down(at(8.0 + 100.0), MouseButton::Left, Modifiers::none());
-        cx.simulate_mouse_move(at(8.0 + 160.0), MouseButton::Left, Modifiers::none());
-        cx.simulate_mouse_move(at(8.0 + 330.0), MouseButton::Left, Modifiers::none());
-        cx.simulate_mouse_up(at(8.0 + 330.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_down(at(28.0 + 100.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(at(28.0 + 160.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(at(28.0 + 330.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(at(28.0 + 330.0), MouseButton::Left, Modifiers::none());
         assert_eq!(
             applied(&events.borrow()),
             vec![vec![Command::MoveTab {
@@ -270,8 +269,8 @@ mod tests {
         let (cx, events) = (harness.cx, harness.events);
         let none = Modifiers::none();
         let below = point(px(400.0), px(300.0));
-        cx.simulate_mouse_down(point(px(350.0), px(21.0)), MouseButton::Left, none);
-        cx.simulate_mouse_move(point(px(370.0), px(21.0)), MouseButton::Left, none);
+        cx.simulate_mouse_down(point(px(370.0), px(21.0)), MouseButton::Left, none);
+        cx.simulate_mouse_move(point(px(390.0), px(21.0)), MouseButton::Left, none);
         cx.simulate_mouse_move(below, MouseButton::Left, none);
         cx.simulate_mouse_up(below, MouseButton::Left, none);
         let tab = TabId(2);
@@ -294,8 +293,8 @@ mod tests {
         let harness = open(cx, tabs(), 1);
         let (bar, cx) = (harness.bar, harness.cx);
         let none = Modifiers::none();
-        cx.simulate_mouse_down(point(px(108.0), px(21.0)), MouseButton::Left, none);
-        cx.simulate_mouse_move(point(px(130.0), px(21.0)), MouseButton::Left, none);
+        cx.simulate_mouse_down(point(px(128.0), px(21.0)), MouseButton::Left, none);
+        cx.simulate_mouse_move(point(px(150.0), px(21.0)), MouseButton::Left, none);
         cx.simulate_mouse_move(point(px(600.0), px(300.0)), MouseButton::Left, none);
         let source = bar.read_with(cx, |bar, _| {
             let drag = bar.drag.as_ref()?;
@@ -314,8 +313,8 @@ mod tests {
         let (cx, events) = (harness.cx, harness.events);
         let none = Modifiers::none();
         let below = point(px(400.0), px(300.0));
-        cx.simulate_mouse_down(point(px(350.0), px(21.0)), MouseButton::Left, none);
-        cx.simulate_mouse_move(point(px(370.0), px(21.0)), MouseButton::Left, none);
+        cx.simulate_mouse_down(point(px(370.0), px(21.0)), MouseButton::Left, none);
+        cx.simulate_mouse_move(point(px(390.0), px(21.0)), MouseButton::Left, none);
         cx.simulate_mouse_move(below, MouseButton::Left, none);
         cx.simulate_mouse_move(point(px(370.0), px(21.0)), MouseButton::Left, none);
         cx.simulate_mouse_move(point(px(372.0), px(21.0)), MouseButton::Left, none);
@@ -334,10 +333,10 @@ mod tests {
         let harness = open(cx, tabs(), 1);
         let (cx, events) = (harness.cx, harness.events);
         let at = |x: f32| point(px(x), px(21.0));
-        cx.simulate_mouse_down(at(108.0), MouseButton::Left, Modifiers::none());
-        cx.simulate_mouse_move(at(130.0), MouseButton::Left, Modifiers::none());
-        cx.simulate_mouse_move(at(108.0), MouseButton::Left, Modifiers::none());
-        cx.simulate_mouse_up(at(108.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_down(at(128.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(at(150.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(at(128.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(at(128.0), MouseButton::Left, Modifiers::none());
         assert!(
             applied(&events.borrow()).is_empty(),
             "no command for a no-op drop"

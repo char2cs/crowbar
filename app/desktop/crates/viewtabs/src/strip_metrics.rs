@@ -1,22 +1,31 @@
 use crate::span::Span;
 
 pub(crate) const ROW_HEIGHT: f32 = 44.0;
-pub(crate) const TAB_HEIGHT: f32 = 32.0;
 pub(crate) const SLOT_MIN: f32 = 112.0;
 pub(crate) const SLOT_MAX: f32 = 240.0;
-pub(crate) const SHELL_MARGIN: f32 = 2.0;
-pub(crate) const ROW_PADDING: f32 = 8.0;
+pub(crate) const BODY_INSET: f32 = 3.0;
+pub(crate) const BODY_TOP: f32 = 8.0;
+pub(crate) const BODY_HEIGHT: f32 = 30.0;
 
 // PLATFORM: macOS draws its traffic lights over the top-left of the strip.
 #[cfg(target_os = "macos")]
-pub(crate) const TRAFFIC_LIGHT_INSET: f32 = 88.0;
+pub(crate) const LIGHTS_PADDING: f32 = 88.0;
 #[cfg(not(target_os = "macos"))]
-pub(crate) const TRAFFIC_LIGHT_INSET: f32 = 0.0;
-pub(crate) const ROW_GAP: f32 = 6.0;
+pub(crate) const LIGHTS_PADDING: f32 = 28.0;
+pub(crate) const BESIDE_SIDEBAR_PADDING: f32 = 28.0;
+pub(crate) const END_PADDING: f32 = 8.0;
+pub(crate) const SIDEBAR_END_PADDING: f32 = 20.0;
 pub(crate) const TOGGLE_SIZE: f32 = 28.0;
-pub(crate) const SCROLLER_PADDING: f32 = 4.0;
+pub(crate) const LEAD_TOGGLE_GAP: f32 = 14.0;
+pub(crate) const TRAIL_TOGGLE_GAP: f32 = 6.0;
+pub(crate) const FLARE_BLEED: f32 = 12.0;
+pub(crate) const TABS_TAIL: f32 = 6.0;
 pub(crate) const EDGE_BAND: f32 = 36.0;
 pub(crate) const EDGE_SPEED: f32 = 14.0;
+
+pub(crate) fn body_width(slot: f32) -> f32 {
+    slot - 2.0 * BODY_INSET
+}
 
 pub(crate) fn slot_width(
     count: usize,
@@ -79,7 +88,7 @@ mod tests {
     ];
 
     #[test]
-    fn tabs_share_the_strip_equally_between_112_and_240() {
+    fn slots_are_240_wide_and_shrink_to_112() {
         for (count, available, expected) in WIDTH_CASES {
             assert_eq!(
                 slot_width(*count, *available),
@@ -87,6 +96,11 @@ mod tests {
                 "{count} tabs in {available}"
             );
         }
+    }
+
+    #[test]
+    fn a_tab_body_sits_3px_inside_its_slot() {
+        assert_eq!(body_width(SLOT_MAX), 234.0);
     }
 
     #[test]

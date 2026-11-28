@@ -5,8 +5,8 @@ use gpui::{
 use protocol::PaneId;
 use ui::{Portal, layer};
 
-use crate::pill::{MemberView, ShellLook, TabShell};
-use crate::strip_metrics::{ROW_HEIGHT, SHELL_MARGIN, TAB_HEIGHT, slot_width};
+use crate::strip_metrics::{BODY_INSET, BODY_TOP, body_width, slot_width};
+use crate::tab::{MemberView, ShellLook, TabShell};
 use crate::tab_bar::TabBar;
 
 const PREVIEW: &str = "tab-preview";
@@ -20,12 +20,13 @@ impl TabBar {
         pane: &PaneId,
     ) -> Option<AnyElement> {
         let member = self.member(pane)?.clone();
-        let width = slot_width(self.tabs.len() + 1, self.strip_width()) - 2.0 * SHELL_MARGIN;
+        let width = body_width(slot_width(self.tabs.len() + 1, self.strip_width()));
         let shell = TabShell {
             id: PREVIEW.into(),
             members: vec![member],
             look: ShellLook::Lifted,
             width,
+            hover: 0.0,
             on_close: None,
         };
         let (dx, dy) = self.held_offset().unwrap_or_default();
@@ -54,18 +55,16 @@ impl TabBar {
             .tabs
             .iter()
             .find(|tab| Some(tab.id) == drag.engine.tab())?;
-        let row_top = (ROW_HEIGHT - TAB_HEIGHT) / 2.0;
         let pointer_y = f32::from(drag.pointer.y - self.row.origin.y);
-        let grab_y = drag.grab_y + row_top;
-        let top = ghost_y(pointer_y, row_top, grab_y);
-        let pull = pull(pointer_y, row_top, grab_y);
+        let top = ghost_y(pointer_y, BODY_TOP, drag.grab_y);
+        let pull = pull(pointer_y, BODY_TOP, drag.grab_y);
         let x = drag.engine.eased_x(self.content_x(drag.pointer), pull);
         let left = x
             + f32::from(self.scroll.offset().x)
             + f32::from(self.strip_left() - self.row.origin.x);
-        let width = self.slot_spans().first().map_or(0.0, |span| span.width) - 2.0 * SHELL_MARGIN;
+        let width = body_width(self.slot_spans().first().map_or(0.0, |span| span.width));
         let members = tab.members.clone();
-        let place = (left + SHELL_MARGIN, top);
+        let place = (left + BODY_INSET, top);
         let build = move |_: &mut Window, _: &mut App| {
             ui::Shaped::seen(lifted(members.clone(), width, place), ui::radius::LG)
         };
@@ -86,6 +85,7 @@ fn lifted(
         members,
         look: ShellLook::Lifted,
         width,
+        hover: 0.0,
         on_close: None,
     };
     div()
@@ -126,7 +126,7 @@ mod tests {
 
     use crate::tab_bar::TabBar;
 
-    use crate::strip_metrics::{SHELL_MARGIN, SLOT_MAX, TAB_HEIGHT};
+    use crate::strip_metrics::{BODY_HEIGHT, SLOT_MAX, body_width};
     use crate::test_support::{open, open_floating, view};
 
     struct Lifted(Entity<TabBar>);
@@ -148,7 +148,7 @@ mod tests {
     ) {
         let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 1);
         let (bar, cx) = (harness.bar, harness.cx);
-        cx.simulate_resize(size(px(616.0), px(400.0)));
+        cx.simulate_resize(size(px(642.0), px(400.0)));
         cx.run_until_parked();
         let joined = bar.read_with(cx, |bar, _| bar.strip_width() / 3.0);
         assert!(joined < SLOT_MAX, "the strip is narrow enough to share");
@@ -157,12 +157,8 @@ mod tests {
         let bounds = lifted
             .debug_bounds("tab-preview")
             .expect("a preview is drawn");
-        assert_eq!(
-            bounds.size.width,
-            px(joined - 2.0 * SHELL_MARGIN),
-            "joined width"
-        );
-        assert_eq!(bounds.size.height, px(TAB_HEIGHT), "a tab's height");
+        assert_eq!(bounds.size.width, px(body_width(joined)), "joined width");
+        assert_eq!(bounds.size.height, px(BODY_HEIGHT), "a tab's height");
     }
 
     fn held_preview_origin(
@@ -171,7 +167,7 @@ mod tests {
     ) -> gpui::Point<gpui::Pixels> {
         let harness = open(cx, vec![view(1, &["a"]), view(2, &["a2", "b"])], 1);
         let (bar, cx) = (harness.bar, harness.cx);
-        cx.simulate_resize(size(px(616.0), px(400.0)));
+        cx.simulate_resize(size(px(642.0), px(400.0)));
         cx.run_until_parked();
         let subject = layout::DragSubject::Pane(PaneId::new("b").expect("id"));
         bar.update(cx, |bar, cx| bar.hover_at((at, Some(&subject)), cx));
@@ -185,9 +181,9 @@ mod tests {
 
     #[gpui::test]
     fn a_member_held_over_the_strip_is_pinned_to_the_tab_row(cx: &mut TestAppContext) {
-        let low_in_the_row = point(px(8.0 + 250.0), px(35.0));
+        let low_in_the_row = point(px(28.0 + 250.0), px(35.0));
         let origin = held_preview_origin(low_in_the_row, cx);
-        assert_eq!(origin, point(px(0.0), px(6.0 - 19.0)), "raised");
+        assert_eq!(origin, point(px(0.0), px(8.0 - 20.0)), "raised");
     }
 
     #[gpui::test]
@@ -208,8 +204,8 @@ mod tests {
         let mut floating = open_floating(cx, tabs, 1);
         let window = &mut floating.window;
         let none = Modifiers::none();
-        window.simulate_mouse_down(point(px(108.0), px(21.0)), MouseButton::Left, none);
-        window.simulate_mouse_move(point(px(130.0), px(21.0)), MouseButton::Left, none);
+        window.simulate_mouse_down(point(px(128.0), px(21.0)), MouseButton::Left, none);
+        window.simulate_mouse_move(point(px(150.0), px(21.0)), MouseButton::Left, none);
         window.simulate_mouse_move(point(px(400.0), px(300.0)), MouseButton::Left, none);
         window.run_until_parked();
         assert!(window.debug_bounds("tab-ghost").is_some(), "in the window");

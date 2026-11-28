@@ -1,6 +1,6 @@
 use layout::TabId;
 
-use crate::pill::member_view::MemberView;
+use crate::tab::member_view::MemberView;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TabView {

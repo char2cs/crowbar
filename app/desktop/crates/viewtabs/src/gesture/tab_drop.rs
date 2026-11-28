@@ -1,8 +1,8 @@
 use layout::{Command, DragSubject, TabId};
 
 use crate::gesture::new_tab::NewTab;
-use crate::pill::TabView;
 use crate::span::Span;
+use crate::tab::TabView;
 
 const EDGE: f32 = 0.25;
 
@@ -100,7 +100,7 @@ mod tests {
     use protocol::PaneId;
 
     use super::*;
-    use crate::pill::MemberView;
+    use crate::tab::MemberView;
 
     fn spans() -> Vec<Span> {
         (0..3u16)
@@ -130,8 +130,9 @@ mod tests {
                 label: (*name).to_owned().into(),
                 provisional: false,
                 working: false,
-                kind: crate::pill::MemberKind::Chat,
+                kind: crate::tab::MemberKind::Chat,
                 glyph: None,
+                focus: crate::tab::MemberFocus::Focused,
             })
             .collect();
         TabView {

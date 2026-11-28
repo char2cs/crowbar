@@ -1,0 +1,95 @@
+mod faded_label;
+mod joined_outline;
+mod member_focus;
+mod member_glyph;
+mod member_kind;
+mod member_strip;
+mod member_view;
+mod shell_look;
+mod tab_form;
+mod tab_shell;
+mod tab_view;
+
+pub use member_focus::MemberFocus;
+pub use member_glyph::MemberGlyph;
+pub use member_kind::MemberKind;
+pub use member_view::MemberView;
+pub(crate) use shell_look::ShellLook;
+pub(crate) use tab_shell::TabShell;
+pub use tab_view::TabView;
+
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, App, CursorStyle, ElementId, Hsla, InteractiveElement, IntoElement, MouseButton,
+    ParentElement, StatefulInteractiveElement, Styled, Window, div, px,
+};
+use ui::{Icon, IconName, radius};
+
+const CLOSE: f32 = 18.0;
+const CLOSE_GLYPH: f32 = 12.0;
+const CLOSE_INSET: f32 = 6.0;
+
+pub(crate) type CloseAction = Rc<dyn Fn(&mut Window, &mut App)>;
+
+type CloseInk = (Hsla, Hsla);
+
+fn close_of(
+    id: &ElementId,
+    (look, ink): (ShellLook, CloseInk),
+    close: Option<CloseAction>,
+) -> Option<AnyElement> {
+    if let Some(close) = close {
+        return Some(close_button(id, ink, close).into_any_element());
+    }
+    (look == ShellLook::Lifted).then(|| close_face(id, ink.0).into_any_element())
+}
+
+fn close_face(
+    id: &ElementId,
+    color: Hsla,
+) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(ElementId::from((id.clone(), "close")))
+        .debug_selector(|| "tab-close".into())
+        .absolute()
+        .right(px(CLOSE_INSET))
+        .top(px(CLOSE_INSET))
+        .size(px(CLOSE))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(radius::FULL)
+        .text_color(color)
+        .child(Icon::new(IconName::X).size(px(CLOSE_GLYPH)))
+}
+
+fn close_button(
+    id: &ElementId,
+    (color, hover_fill): CloseInk,
+    close: CloseAction,
+) -> impl IntoElement {
+    close_face(id, color)
+        .cursor(CursorStyle::PointingHand)
+        .hover(move |style| style.bg(hover_fill))
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_click(move |_, window, cx| close(window, cx))
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::black;
+
+    use super::*;
+
+    fn close_without_action(look: ShellLook) -> Option<AnyElement> {
+        close_of(&"tab".into(), (look, (black(), black())), None)
+    }
+
+    #[test]
+    fn a_lifted_tab_shows_its_x_with_nothing_to_close_and_a_resting_one_does_not() {
+        assert!(close_without_action(ShellLook::Lifted).is_some(), "lifted");
+        assert!(close_without_action(ShellLook::Idle).is_none(), "idle");
+        assert!(close_without_action(ShellLook::Active).is_none(), "active");
+    }
+}

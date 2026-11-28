@@ -4,7 +4,7 @@ use gpui::{Pixels, Point};
 use ui::{CubicBezier, Glide, Motion, timing};
 
 use crate::span::Span;
-use crate::strip_metrics::SHELL_MARGIN;
+use crate::strip_metrics::{BODY_INSET, body_width};
 
 const HYSTERESIS: f32 = 6.0;
 
@@ -36,7 +36,7 @@ impl HeldGap {
     }
 
     pub(crate) fn width(&self) -> f32 {
-        self.pitch - 2.0 * SHELL_MARGIN
+        body_width(self.pitch)
     }
 
     pub(crate) fn aim(
@@ -97,8 +97,8 @@ impl HeldGap {
             return x;
         };
         let half = self.width() / 2.0;
-        let low = first.x.max(visible.x - half) + SHELL_MARGIN;
-        let high = last.end().min(visible.end() - half) + SHELL_MARGIN;
+        let low = first.x.max(visible.x - half) + BODY_INSET;
+        let high = last.end().min(visible.end() - half) + BODY_INSET;
         (x - half).min(high).max(low)
     }
 
@@ -215,8 +215,8 @@ mod tests {
     #[test]
     fn the_held_tab_stays_over_the_tabs_and_their_one_new_slot() {
         let gap = gap();
-        assert_eq!(gap.pinned_left(250.0, &spans(), visible()), 152.0, "free");
-        assert_eq!(gap.pinned_left(10.0, &spans(), visible()), 2.0, "first");
-        assert_eq!(gap.pinned_left(900.0, &spans(), visible()), 482.0, "last");
+        assert_eq!(gap.pinned_left(250.0, &spans(), visible()), 153.0, "free");
+        assert_eq!(gap.pinned_left(10.0, &spans(), visible()), 3.0, "first");
+        assert_eq!(gap.pinned_left(900.0, &spans(), visible()), 483.0, "last");
     }
 }
