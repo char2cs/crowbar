@@ -47,7 +47,6 @@ impl Store {
         })
     }
 
-    /// Whether the chat's first message named it.
     #[must_use]
     pub fn chat_started(
         &self,
@@ -56,7 +55,7 @@ impl Store {
         self.hub.read(|state| {
             let mut chats = state.hosts.iter();
             let record = chats.find_map(|slot| slot.store.chats.get(chat));
-            record.is_some_and(|record| !record.title.is_empty())
+            record.is_some_and(|record| record.working.is_on() || !record.title.is_empty())
         })
     }
 
@@ -148,32 +147,40 @@ mod tests {
         );
     }
 
-    fn titled(
+    fn heard(
         data: &crate::Store,
-        (version, title): (u64, &str),
+        (version, fields): (u64, &str),
     ) {
-        let record = serde_json::json!({"id": "c", "projectId": "p", "title": title});
-        let frame = serde_json::json!({"t": "entity", "scope": "projects", "kind": "chat", "id": "c", "v": version, "data": record});
-        let frame = Frame::decode(&frame.to_string()).unwrap();
+        let frame = format!(
+            r#"{{"t":"entity","scope":"projects","kind":"chat","id":"c","v":{version},"data":{{"id":"c","projectId":"p",{fields}}}}}"#
+        );
+        let frame = Frame::decode(&frame).unwrap();
         data.hub.edit(|state| state.apply("local", frame));
     }
 
+    type Started = (&'static str, (u64, &'static str), bool);
+
+    const CASES: [Started; 4] = [
+        ("listed, nothing sent", (1, r#""title":"""#), false),
+        ("its first turn runs", (2, r#""working":true"#), true),
+        ("that turn left no title", (3, r#""working":false"#), false),
+        ("titled", (4, r#""title":"Fix the build""#), true),
+    ];
+
     fn started_after(
         data: &crate::Store,
-        heard: (u64, &str),
+        frame: (u64, &str),
     ) -> bool {
-        titled(data, heard);
+        heard(data, frame);
         data.chat_started("c")
     }
 
-    const CASES: [(u64, &str, bool); 2] = [(1, "", false), (2, "Fix the build", true)];
-
     #[tokio::test]
-    async fn a_chat_has_started_once_it_has_a_title() {
+    async fn a_chat_has_started_once_a_turn_runs_or_it_has_a_title() {
         let data = local_store(1);
         assert!(!data.chat_started("c"), "unknown");
-        let heard = CASES.map(|(version, title, _)| started_after(&data, (version, title)));
-        assert_eq!(heard, CASES.map(|(_, _, started)| started));
+        let seen = CASES.map(|(name, frame, _)| (name, started_after(&data, frame)));
+        assert_eq!(seen, CASES.map(|(name, _, started)| (name, started)));
     }
 
     const PROJECT: &str = r#"{"t":"entity","scope":"projects","kind":"project","id":"p","v":1,"data":{"id":"p","name":"Remote"}}"#;
