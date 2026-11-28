@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gpui::{Bounds, Corners, Pixels, RenderImage, Window, point, px, size};
-use gradient::{Texture, TextureKind};
+use gradient::{Texture, TextureKind, Tile};
 use ui::{CubicBezier, Glide, Motion};
 
 use crate::panes::content::single_precision::single_precision;
@@ -13,6 +13,9 @@ const CURVE: CubicBezier = CubicBezier::new(0.42, 0.0, 0.58, 1.0);
 
 type Key = (TextureKind, f32);
 type Decoded = (Key, Option<Arc<RenderImage>>);
+
+const BLOCK: u16 = 3;
+const PIXEL: usize = 4;
 
 #[derive(Default)]
 pub(super) struct Grain {
@@ -106,7 +109,15 @@ fn decoded((kind, scale): Key) -> Option<Arc<RenderImage>> {
         .tile(scale)
         .inspect_err(|error| tracing::warn!(%error, "a texture could not be decoded"))
         .ok()??;
-    image_of([tile.width(), tile.height()], tile.bgra())
+    let sides = [tile.width(), tile.height()].map(|side| side * u32::from(BLOCK));
+    image_of(sides, block_of(&tile))
+}
+
+fn block_of(tile: &Tile) -> Vec<u8> {
+    let rows = usize::try_from(tile.width()).map_or(0, |width| width * PIXEL);
+    let across = tile.bgra().chunks_exact(rows.max(PIXEL));
+    let widened: Vec<u8> = across.flat_map(|row| row.repeat(BLOCK.into())).collect();
+    widened.repeat(BLOCK.into())
 }
 
 #[cfg(test)]
@@ -175,6 +186,24 @@ mod tests {
         grain.show(sand, (start, motion));
         grain.show(none, (start, motion));
         assert_eq!(grain.kind, TextureKind::Sand);
+    }
+
+    #[test]
+    fn a_tile_is_painted_in_blocks_of_nine() {
+        let key = (TextureKind::Sand, 1.0);
+        let tile = key.0.tile(key.1).expect("readable").expect("a tile");
+        let block = Grain::default().tile(key).expect("a block");
+        let sides = block.size(0).map(u32::from);
+        assert_eq!((sides.width, sides.height), (300, 300));
+        let bytes = block.as_bytes(0).expect("a frame");
+        let width = 300 * PIXEL;
+        let at = |x: usize, y: usize| &bytes[y * width + x * PIXEL..][..PIXEL];
+        for (x, y) in [(0, 0), (7, 3), (99, 99)] {
+            let from = (y * 100 + x) * PIXEL;
+            let source = &tile.bgra()[from..from + PIXEL];
+            assert_eq!(at(x, y), source, "{x} {y}");
+            assert_eq!(at(x + 200, y + 100), source, "repeated {x} {y}");
+        }
     }
 
     #[test]

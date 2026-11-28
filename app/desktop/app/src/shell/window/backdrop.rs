@@ -70,9 +70,9 @@ fn single_of(count: u32) -> f32 {
 
 fn image_of(
     [width, height]: [u32; 2],
-    bgra: &[u8],
+    bgra: Vec<u8>,
 ) -> Option<Arc<RenderImage>> {
-    let pixels = image::RgbaImage::from_raw(width, height, bgra.to_vec())?;
+    let pixels = image::RgbaImage::from_raw(width, height, bgra)?;
     Some(Arc::new(RenderImage::new([image::Frame::new(pixels)])))
 }
 
@@ -108,7 +108,7 @@ impl Render for Backdrop {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{AppContext as _, Entity, Rgba, TestAppContext, VisualTestContext};
+    use gpui::{AppContext as _, Entity, Rgba, TestAppContext, VisualTestContext, px, size};
     use gradient::{Backing, Scheme};
     use serde_json::json;
 
@@ -243,6 +243,21 @@ mod tests {
                 "a flat fill keeps none"
             );
         });
+    }
+
+    #[gpui::test]
+    fn a_resize_reuses_the_gradient_until_its_aspect_moves(cx: &mut TestAppContext) {
+        let (backdrop, window) = opened(cx);
+        let theme = stored(&[[255, 0, 0], [0, 0, 255]]);
+        window.simulate_resize(size(px(1024.0), px(640.0)));
+        show((&backdrop, window), &theme, OPAQUE);
+        let first = rastered(&backdrop, window);
+        window.simulate_resize(size(px(1032.0), px(644.0)));
+        window.run_until_parked();
+        assert_eq!(rastered(&backdrop, window), first, "stretched");
+        window.simulate_resize(size(px(1024.0), px(1280.0)));
+        window.run_until_parked();
+        assert_ne!(rastered(&backdrop, window), first, "drawn again");
     }
 
     #[gpui::test]

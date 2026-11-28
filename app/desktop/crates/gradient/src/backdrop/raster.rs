@@ -17,6 +17,11 @@ pub struct Raster {
 impl Raster {
     pub const BORDER: u32 = 1;
 
+    /// The sample rows a gradient of this size is drawn with.
+    pub fn rows_for(size: [f64; 2]) -> u32 {
+        rows(size.map(|side| side.max(1.0)))
+    }
+
     pub fn of(
         fill: &Fill,
         size: [f64; 2],
@@ -45,8 +50,8 @@ impl Raster {
         self.height
     }
 
-    pub fn bgra(&self) -> &[u8] {
-        &self.bgra
+    pub fn into_bgra(self) -> Vec<u8> {
+        self.bgra
     }
 }
 
@@ -97,7 +102,7 @@ mod tests {
     ) -> &[u8] {
         let width = usize::try_from(raster.width()).expect("a width");
         let from = (row * width + column) * 4;
-        raster.bgra().get(from..from + 4).expect("inside")
+        raster.bgra.get(from..from + 4).expect("inside")
     }
 
     const CASES: &[Sized] = &[
@@ -119,7 +124,8 @@ mod tests {
             );
             assert_eq!(raster.width() - 2 * Raster::BORDER, 256, "{size:?}");
             let bytes = usize::try_from(width * height * 4).expect("a length");
-            assert_eq!(raster.bgra().len(), bytes, "{size:?}");
+            assert_eq!(raster.bgra.len(), bytes, "{size:?}");
+            assert_eq!(Raster::rows_for(size), height - 2, "{size:?}");
         }
     }
 

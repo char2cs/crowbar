@@ -8,11 +8,14 @@ use crate::shell::window::backdrop::{color_of, image_of, single_of};
 
 type Shown = (Option<gradient::Rgba>, Rc<Fill>);
 type Source = (Rc<Fill>, Size<Pixels>);
+type Shape = (Rc<Fill>, u32);
+
+const ROWS_PER_SHAPE: u32 = 8;
 
 #[derive(Default)]
 pub(super) struct Wash {
     shown: Option<Shown>,
-    pub(super) raster: Option<(Source, Arc<RenderImage>)>,
+    pub(super) raster: Option<(Shape, Arc<RenderImage>)>,
 }
 
 impl Wash {
@@ -59,20 +62,22 @@ impl Wash {
 
     fn image(
         &mut self,
-        source: Source,
+        (fill, area): Source,
         window: &mut Window,
     ) -> Option<Arc<RenderImage>> {
-        if let Some(((fill, area), image)) = &self.raster
-            && Rc::ptr_eq(fill, &source.0)
-            && *area == source.1
+        let size = [area.width, area.height].map(f64::from);
+        let shape = Raster::rows_for(size) / ROWS_PER_SHAPE;
+        if let Some(((kept, drawn), image)) = &self.raster
+            && Rc::ptr_eq(kept, &fill)
+            && *drawn == shape
         {
             return Some(Arc::clone(image));
         }
         self.discard(window);
-        let (fill, area) = &source;
-        let raster = Raster::of(fill, [area.width, area.height].map(f64::from));
-        let image = image_of([raster.width(), raster.height()], raster.bgra())?;
-        self.raster = Some((source, Arc::clone(&image)));
+        let raster = Raster::of(&fill, size);
+        let sides = [raster.width(), raster.height()];
+        let image = image_of(sides, raster.into_bgra())?;
+        self.raster = Some(((fill, shape), Arc::clone(&image)));
         Some(image)
     }
 
@@ -133,7 +138,7 @@ mod tests {
 
     #[test]
     fn the_border_texels_land_outside_the_bounds() {
-        let image = image_of([4, 6], &[0; 96]).expect("an image");
+        let image = image_of([4, 6], vec![0; 96]).expect("an image");
         let bounds = Bounds::new(point(px(0.0), px(0.0)), size(px(100.0), px(200.0)));
         let wanted = Bounds::new(point(px(-50.0), px(-50.0)), size(px(200.0), px(300.0)));
         assert_eq!(grown(bounds, &image), wanted);
