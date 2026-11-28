@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use layout::{Layout, PaneInstance};
 
@@ -7,17 +7,27 @@ pub(crate) struct LoadedLayout {
     pub(crate) layout: Layout,
     pub(crate) dropped: Vec<PaneInstance>,
     pub(crate) quarantined: Option<PathBuf>,
+    pub(crate) unread: bool,
 }
 
 impl From<layout::Restored> for LoadedLayout {
     fn from(restored: layout::Restored) -> Self {
+        let unread = restored.of_another_version();
         let (layout, dropped) = restored.into_parts();
         Self {
             layout,
             dropped,
             quarantined: None,
+            unread,
         }
     }
+}
+
+pub(crate) fn notice_for(path: &Path) -> String {
+    format!(
+        "The saved layout could not be read. It was kept as {} and Crowbar started fresh.",
+        path.display()
+    )
 }
 
 #[cfg(test)]

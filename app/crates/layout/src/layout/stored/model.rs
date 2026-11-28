@@ -45,6 +45,7 @@ mod tests {
         for other in [unversioned, newer] {
             let loaded = load(other.to_string().as_bytes()).unwrap();
             assert_eq!(loaded.layout(), &Layout::default(), "{other}");
+            assert!(loaded.of_another_version(), "said so: {other}");
         }
     }
 

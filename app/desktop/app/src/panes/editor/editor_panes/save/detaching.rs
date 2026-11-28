@@ -70,9 +70,12 @@ impl EditorPanes {
         &self,
         dropped: &[PaneInstance],
     ) {
-        if !dropped.iter().any(|pane| EditorTarget::of(pane).is_some()) {
-            return;
+        if dropped.iter().any(|pane| EditorTarget::of(pane).is_some()) {
+            self.spare_every_draft();
         }
+    }
+
+    pub(crate) fn spare_every_draft(&self) {
         if let Err(error) = self.drafts.borrow_mut().detach_all() {
             tracing::warn!(%error, "the drafts of dropped editors were not marked to be kept");
         }
@@ -141,6 +144,24 @@ mod tests {
         drop(typed_and_kept(&documents, cx));
         started_without_tabs(&documents, &[dropped("core.terminal")]);
         assert!(!kept(&documents), "no tab holds it");
+    }
+
+    #[gpui::test]
+    fn every_draft_of_a_layout_that_was_not_read_waits_for_its_file_to_reopen(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        drop(typed_and_kept(&documents, cx));
+        let (panes, _heard) = panes_over(&documents);
+        panes.spare_every_draft();
+        panes.follow(&layout::Layout::default(), "");
+        assert!(kept(&documents), "the start that could not read the layout");
+        started_without_tabs(&documents, &[]);
+        assert!(kept(&documents), "and a later one");
     }
 
     #[derive(Clone, Copy, Debug)]

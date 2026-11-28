@@ -84,7 +84,7 @@ impl<'de> Deserialize<'de> for Layout {
 impl Layout {
     pub(crate) fn from_stored(stored: Value) -> Result<Restored> {
         let Some(stored) = current(stored)? else {
-            return Ok(Restored::default());
+            return Ok(Restored::nothing_of_another_version());
         };
         let document: LayoutDocument<'static> = serde_json::from_value(stored)
             .map_err(|source| Error::Unreadable(source.to_string()))?;
@@ -95,7 +95,11 @@ impl Layout {
         };
         let dropped = layout.drop_out_of_standing()?;
         layout.validate()?;
-        Ok(Restored { layout, dropped })
+        Ok(Restored {
+            layout,
+            dropped,
+            another_version: false,
+        })
     }
 }
 

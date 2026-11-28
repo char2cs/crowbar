@@ -89,6 +89,9 @@ impl Drafts {
     }
 
     pub fn detach_all(&mut self) -> std::io::Result<()> {
+        if self.kept.values().all(|draft| draft.detached) {
+            return Ok(());
+        }
         let held = self.kept.values_mut();
         held.for_each(|draft| draft.detached = true);
         self.write()
@@ -234,8 +237,11 @@ mod tests {
     #[test]
     fn an_unreadable_file_starts_empty_and_says_why() {
         let file = MemoryFile(Rc::new(RefCell::new(Some("not json".to_owned()))));
-        let (drafts, error) = Drafts::open(Box::new(file));
+        let (mut drafts, error) = Drafts::open(Box::new(file.clone()));
         assert!(error.is_some());
         assert_eq!(drafts.get("a"), None);
+        drafts.detach_all().unwrap();
+        let left = file.0.borrow().clone();
+        assert_eq!(left.as_deref(), Some("not json"), "nothing to detach");
     }
 }

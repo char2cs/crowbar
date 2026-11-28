@@ -93,6 +93,9 @@ fn native_of(wiring: &PaneWiring<'_>) -> NativePanes {
     let ide_menus = IdeMenuPanes::new((*requests).clone());
     let editors = editors_of((data, drafts), requests);
     editors.spare_drafts(state.dropped());
+    if state.layout_unread() {
+        editors.spare_every_draft();
+    }
     terminals.end_once_hosted(state.dropped());
     let settings = SettingsPanes::new(settings_builder(settings.clone()));
     NativePanes::new(terminals, ide_menus, editors, settings)

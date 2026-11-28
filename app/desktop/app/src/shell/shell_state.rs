@@ -1,4 +1,3 @@
-use std::path::Path;
 use std::rc::Rc;
 
 use layout::{Command, LayoutHistory, PaneInstance};
@@ -21,7 +20,7 @@ use crate::panes::tracking::titles::Titles;
 use crate::shell::shell_state::active_space::ActiveSpace;
 use crate::shell::shell_state::persistence::layout_store::LayoutStore;
 use crate::shell::shell_state::persistence::layout_writer::LayoutWriter;
-use crate::shell::shell_state::persistence::loaded_layout::LoadedLayout;
+use crate::shell::shell_state::persistence::loaded_layout::{LoadedLayout, notice_for};
 
 mod accessors;
 pub(crate) mod active_space;
@@ -39,6 +38,7 @@ pub(crate) struct ShellState {
     writer: LayoutWriter,
     notice: Option<String>,
     dropped: Vec<PaneInstance>,
+    unread: bool,
     host: PaneHost,
     titles: Titles,
     dirty: DirtyPanes,
@@ -76,6 +76,7 @@ impl ShellState {
             layout,
             mut dropped,
             quarantined,
+            unread,
         } = store.load_or_quarantine()?;
         let (layout, retired) = retired_panes::without_retired(draft_views::without_drafts(layout));
         dropped.extend(retired);
@@ -93,6 +94,7 @@ impl ShellState {
             writer,
             notice: quarantined.map(|path| notice_for(&path)),
             dropped,
+            unread,
             host,
             titles,
             dirty: DirtyPanes::default(),
@@ -108,6 +110,10 @@ impl ShellState {
             pending_loads: agent::pending_loads::PendingLoads::default(),
             tabs_out: tokio::sync::watch::channel(Vec::new()).0,
         })
+    }
+
+    pub(crate) fn layout_unread(&self) -> bool {
+        self.unread
     }
 
     pub(crate) fn set_open_limit(
@@ -200,13 +206,6 @@ impl ShellState {
         }
         applied
     }
-}
-
-fn notice_for(path: &Path) -> String {
-    format!(
-        "The saved layout could not be read. It was kept as {} and Crowbar started fresh.",
-        path.display()
-    )
 }
 
 #[cfg(test)]

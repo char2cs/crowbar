@@ -64,6 +64,7 @@ impl LayoutStore {
             layout: Layout::default(),
             dropped: Vec::new(),
             quarantined: self.quarantine(),
+            unread: true,
         }
     }
 
@@ -133,12 +134,16 @@ mod tests {
         Absent,
         Saved,
         Corrupt,
+        AnotherVersion,
     }
+
+    const NEWER: &str = r#"{"version":99,"tabs":[]}"#;
 
     struct Case {
         name: &'static str,
         disk: Disk,
         quarantined: Option<&'static str>,
+        unread: bool,
     }
 
     const CASES: &[Case] = &[
@@ -146,16 +151,25 @@ mod tests {
             name: "a first run starts with an empty layout",
             disk: Disk::Absent,
             quarantined: None,
+            unread: false,
         },
         Case {
             name: "a healthy file is loaded as is",
             disk: Disk::Saved,
             quarantined: None,
+            unread: false,
         },
         Case {
             name: "a corrupt file is set aside and the app starts empty",
             disk: Disk::Corrupt,
             quarantined: Some(ASIDE),
+            unread: true,
+        },
+        Case {
+            name: "a file of another version loads as nothing read",
+            disk: Disk::AnotherVersion,
+            quarantined: None,
+            unread: true,
         },
     ];
 
@@ -165,6 +179,7 @@ mod tests {
             Disk::Absent => {},
             Disk::Saved => store_over(&files).save(&layout()).unwrap(),
             Disk::Corrupt => files.seed(Path::new(PATH), CORRUPT),
+            Disk::AnotherVersion => files.seed(Path::new(PATH), NEWER),
         }
         files
     }
@@ -172,7 +187,7 @@ mod tests {
     fn expected_layout(disk: &Disk) -> Layout {
         match disk {
             Disk::Saved => layout(),
-            Disk::Absent | Disk::Corrupt => Layout::default(),
+            Disk::Absent | Disk::Corrupt | Disk::AnotherVersion => Layout::default(),
         }
     }
 
@@ -184,6 +199,7 @@ mod tests {
             assert_eq!(loaded.layout, expected_layout(&case.disk), "{}", case.name);
             let aside = case.quarantined.map(PathBuf::from);
             assert_eq!(loaded.quarantined, aside, "{}: set aside", case.name);
+            assert_eq!(loaded.unread, case.unread, "{}: unread", case.name);
             let kept = aside.and_then(|path| files.text(&path));
             let expected = case.quarantined.map(|_| CORRUPT);
             assert_eq!(kept.as_deref(), expected, "{}: contents kept", case.name);
