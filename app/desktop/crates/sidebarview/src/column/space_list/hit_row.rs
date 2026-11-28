@@ -2,7 +2,7 @@ use gpui::{
     AnyElement, Context, ElementId, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
 };
-use sidebar::{Command, HitKind, SearchHit};
+use sidebar::{Command, HitKind, HitTarget, SearchHit};
 use ui::{Icon, IconName, Surface, Theme};
 
 use crate::column::mark_view::{SPACE_TILE, mark_view};
@@ -92,9 +92,15 @@ impl Sidebar {
         }
         self.space = None;
         self.slide.snap_to(hit.project.clone());
-        let selected = self.send_checked(Command::SelectProject(hit.project.clone()), cx);
-        if selected && hit.kind != HitKind::Repository {
-            self.send(Command::OpenRow(hit.row.clone()), cx);
+        if !self.send_checked(Command::SelectProject(hit.project.clone()), cx) {
+            return;
+        }
+        match &hit.target {
+            HitTarget::Opens => self.send(Command::OpenRow(hit.row.clone()), cx),
+            HitTarget::Unfolds(rows) => {
+                self.tree.unfold(rows);
+                self.changed(cx);
+            },
         }
     }
 }
@@ -180,5 +186,23 @@ mod tests {
         let picked = Command::SelectProject(ProjectId::from("inv"));
         assert_eq!(recorder.sent(), vec![picked]);
         assert_eq!(shown(cx), (false, true));
+    }
+
+    #[gpui::test]
+    fn picking_a_locked_branch_unfolds_to_it_and_opens_nothing(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        sidebar.update(cx, |this, cx| {
+            this.toggle_fold(&RowId::from("demo"), cx);
+            this.toggle_fold(&RowId::from("main"), cx);
+        });
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input("main");
+        cx.run_until_parked();
+        press(cx, "space-hit-main");
+        let picked = Command::SelectProject(ProjectId::from("inv"));
+        assert_eq!(recorder.sent(), vec![picked]);
+        let folded = sidebar.read_with(cx, |this, _| this.tree.folded().count());
+        assert_eq!(folded, 0);
     }
 }

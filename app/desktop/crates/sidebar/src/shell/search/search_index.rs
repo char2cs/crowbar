@@ -1,6 +1,6 @@
 use crate::shell::{Host, HostId, Row, RowKind};
 
-use super::{HitKind, SearchHit, SearchSpace};
+use super::{HitKind, HitTarget, SearchHit, SearchSpace};
 
 /// Every repository, branch and thread of the spaces, ready to match a query.
 #[derive(Debug, Clone, Default)]
@@ -46,6 +46,7 @@ fn space_entries(
         .rows
         .iter()
         .enumerate()
+        .filter(|(_, row)| row.operation.is_none())
         .filter_map(|(at, row)| {
             let above = space.rows.get(..at).unwrap_or_default();
             entry(space, shown, above, row)
@@ -59,8 +60,9 @@ fn entry(
     above: &[Row],
     row: &Row,
 ) -> Option<(String, SearchHit)> {
-    let kind = HitKind::of(row.kind)?;
-    let detail = detail(kind, space, above, row);
+    let kind = HitKind::of(row)?;
+    let ancestry = ancestors(above, row.depth);
+    let detail = detail(kind, space, &ancestry, row);
     let matched = format!("{} {detail}", row.label).to_lowercase();
     let hit = SearchHit {
         kind,
@@ -73,6 +75,7 @@ fn entry(
             .mark
             .clone()
             .unwrap_or_else(|| space.project.mark.clone()),
+        target: HitTarget::of(&ancestry, row),
     };
     Some((matched, hit))
 }
@@ -90,16 +93,24 @@ fn host_suffix(
 fn detail(
     kind: HitKind,
     space: &SearchSpace,
-    above: &[Row],
+    ancestry: &[&Row],
     row: &Row,
 ) -> String {
-    let ancestry = ancestors(above, row.depth);
-    let owner = label_of(&ancestry, RowKind::RepoHeader).unwrap_or(space.project.name.as_str());
+    let header = ancestry.iter().find(|row| row.kind == RowKind::RepoHeader);
+    let owner = header.map_or(space.project.name.as_str(), |row| row.label.as_str());
     match kind {
         HitKind::Repository => "repository".to_owned(),
         HitKind::Branch => owner.to_owned(),
-        HitKind::Thread => thread_detail(owner, label_of(&ancestry, RowKind::Branch)),
+        HitKind::Thread => {
+            let mut worktrees = std::iter::once(row).chain(ancestry.iter().copied());
+            thread_detail(owner, worktrees.find_map(branch_of))
+        },
     }
+}
+
+fn branch_of(row: &Row) -> Option<&str> {
+    let workspace = row.workspace.as_ref()?;
+    Some(workspace.branch.as_str()).filter(|branch| !branch.is_empty())
 }
 
 fn thread_detail(
@@ -128,20 +139,13 @@ fn ancestors(
         .collect()
 }
 
-fn label_of<'a>(
-    ancestry: &[&'a Row],
-    kind: RowKind,
-) -> Option<&'a str> {
-    ancestry
-        .iter()
-        .find(|row| row.kind == kind)
-        .map(|row| row.label.as_str())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::{HostKind, HostState, Mark, Project, ProjectId};
+    use crate::shell::{
+        HostKind, HostState, Lock, Mark, Operation, OperationPhase, Project, ProjectId, Workspace,
+        WorkspaceStatus,
+    };
 
     type Check = fn();
 
@@ -220,7 +224,7 @@ mod tests {
             "checkout",
             vec![
                 row("repo", RowKind::RepoHeader, 0, "checkout"),
-                row("main", RowKind::Branch, 1, "main"),
+                worktree(("main", 1), ("main", "main")),
                 row("thread", RowKind::Chat, 2, "Explain the ledger"),
             ],
         );
@@ -230,7 +234,10 @@ mod tests {
             "asynx",
             vec![
                 row("repo", RowKind::RepoHeader, 0, "asynx"),
-                row("ledger", RowKind::Branch, 1, "feature/ledger-stores"),
+                worktree(
+                    ("ledger", 1),
+                    ("feature/ledger-stores", "feature/ledger-stores"),
+                ),
             ],
         );
         let hits = index(&[checkout, asynx]).matching("LEDGER");
@@ -290,7 +297,7 @@ mod tests {
                 "Space",
                 vec![
                     row("repo", RowKind::RepoHeader, 0, "acme row"),
-                    row("branch", RowKind::Branch, 1, "feat row"),
+                    worktree(("branch", 1), ("feat row", "feat row")),
                     row("under_branch", RowKind::Chat, 2, "first row"),
                     row("under_repo", RowKind::Chat, 1, "second row"),
                 ],
@@ -312,5 +319,87 @@ mod tests {
                 (HitKind::Thread, "third row", "Solo"),
             ]
         );
+    }
+
+    fn worktree(
+        (id, depth): (&str, u8),
+        (label, branch): (&str, &str),
+    ) -> Row {
+        let mut row = row(id, RowKind::Branch, depth, label);
+        row.workspace = Some(Workspace {
+            status: WorkspaceStatus::New,
+            branch: branch.into(),
+            added: 0,
+            deleted: 0,
+            held_by_path: None,
+        });
+        row
+    }
+
+    fn checkout_as_emitted() -> Vec<Row> {
+        let mut locked = worktree(("main-owner", 1), ("main", "main"));
+        locked.lock = Lock::Locked;
+        let mut pending = row("pending", RowKind::Chat, 1, "New stores thread");
+        pending.operation = Some(Operation {
+            label: pending.label.clone(),
+            phase: OperationPhase::Running,
+        });
+        vec![
+            row("repo", RowKind::RepoHeader, 0, "acme"),
+            locked,
+            worktree(("titled", 1), ("Fix the ledger", "feature/stores")),
+            row("nested", RowKind::Chat, 2, "Why does it fail"),
+            worktree(("wip", 1), ("wip", "wip")),
+            pending,
+        ]
+    }
+
+    type Expected<'a> = &'a [(HitKind, &'a str, &'a str)];
+
+    const EMITTED_CASES: [(&str, Expected<'_>); 4] = [
+        (
+            "stores",
+            &[
+                (HitKind::Thread, "Fix the ledger", "acme · feature/stores"),
+                (HitKind::Thread, "Why does it fail", "acme · feature/stores"),
+            ],
+        ),
+        (
+            "fix the",
+            &[(HitKind::Thread, "Fix the ledger", "acme · feature/stores")],
+        ),
+        ("main", &[(HitKind::Branch, "main", "acme")]),
+        ("wip", &[(HitKind::Branch, "wip", "acme")]),
+    ];
+
+    #[test]
+    fn only_containers_unfold_instead_of_opening() {
+        let local = host("local", "This computer");
+        let spaces = [space(&local, "sp", "Space", checkout_as_emitted())];
+        let hits = index(&spaces).matching("acme");
+        let targets: Vec<(&str, &HitTarget)> = hits
+            .iter()
+            .map(|hit| (hit.title.as_str(), &hit.target))
+            .collect();
+        let repo = HitTarget::Unfolds(vec!["repo".into()]);
+        let locked = HitTarget::Unfolds(vec!["repo".into(), "main-owner".into()]);
+        let expected = [
+            ("acme", &repo),
+            ("main", &locked),
+            ("Fix the ledger", &HitTarget::Opens),
+            ("Why does it fail", &HitTarget::Opens),
+            ("wip", &HitTarget::Opens),
+        ];
+        assert_eq!(targets, expected);
+    }
+
+    #[test]
+    fn rows_as_the_store_emits_them_are_found_by_title_and_branch() {
+        let local = host("local", "This computer");
+        let spaces = [space(&local, "sp", "Space", checkout_as_emitted())];
+        for (query, expected) in EMITTED_CASES {
+            let hits = index(&spaces).matching(query);
+            assert_eq!(summary(&hits), expected, "{query}");
+        }
     }
 }

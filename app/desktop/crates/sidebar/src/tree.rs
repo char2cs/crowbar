@@ -53,6 +53,13 @@ impl Tree {
         }
     }
 
+    pub fn unfold(
+        &mut self,
+        rows: &[RowId],
+    ) {
+        self.folded.retain(|folded| !rows.contains(folded));
+    }
+
     pub fn reconcile(
         &mut self,
         rows: &[Row],
@@ -209,6 +216,13 @@ mod tests {
             assert_eq!(indices, expected, "{held:?}");
             assert_eq!(shown[0].expansion, Expansion::Collapsed, "still folded");
         }
+    }
+
+    #[test]
+    fn unfolding_rows_leaves_the_other_folds() {
+        let mut state = toggled(&["main", "repo"]);
+        state.unfold(&[RowId::from("main"), RowId::from("absent")]);
+        assert_eq!(state, toggled(&["repo"]));
     }
 
     #[test]

@@ -29,7 +29,7 @@ pub use shell::{
     Source, SpaceFacts, SpaceIcon, SpaceList, SpaceSwipe, Stakes, SwipeSample, SwipeStep, Titling,
     Workspace, WorkspaceStatus, Worktree,
 };
-pub use shell::{HitKind, SearchHit, SearchIndex, SearchSource, SearchSpace};
+pub use shell::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, SearchSpace};
 #[cfg(feature = "fixtures")]
 pub use test_support::DemoShell;
 pub use tree::{Confirmation, Deadline, RowTree};
