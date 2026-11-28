@@ -196,6 +196,33 @@ mod tests {
         assert_eq!(slid.left("space-pane-website"), Some(0.0));
     }
 
+    fn button_width(slid: &mut Slid<'_>) -> f32 {
+        let button = slid.cx.debug_bounds("space-button").expect("the button");
+        f32::from(button.size.width)
+    }
+
+    #[gpui::test]
+    fn the_space_button_widens_with_the_slide_instead_of_snapping(cx: &mut TestAppContext) {
+        let mut slid = Slid::open(cx);
+        let first = button_width(&mut slid);
+        slid.select("website");
+        let starting = button_width(&mut slid);
+        slid.after(HALF);
+        let halfway = button_width(&mut slid);
+        slid.after(HALF);
+        let last = button_width(&mut slid);
+        assert!(
+            (last - first).abs() > 1.0,
+            "two names of different widths: {first}"
+        );
+        assert!(
+            (starting - first).abs() < 0.1,
+            "as it starts: {starting} {first}"
+        );
+        let share = (halfway - first) / (last - first);
+        assert!((0.8..0.95).contains(&share), "{first} {halfway} {last}");
+    }
+
     #[gpui::test]
     fn in_files_and_changes_modes_only_the_space_name_slides(cx: &mut TestAppContext) {
         for mode in [Mode::Files, Mode::Changes] {

@@ -1,4 +1,5 @@
 mod host_picker;
+mod sliding_faces;
 mod space_button;
 mod space_marks;
 

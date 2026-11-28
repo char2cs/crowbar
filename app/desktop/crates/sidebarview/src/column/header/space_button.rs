@@ -1,11 +1,12 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, MouseButton,
-    ParentElement, StatefulInteractiveElement, Styled, div, px, relative,
+    ParentElement, StatefulInteractiveElement, Styled, div, px,
 };
 use sidebar::{Mark, Project};
 use ui::{Palette, Surface, Theme};
 
+use crate::column::header::sliding_faces::SlidingFaces;
 use crate::column::mark_view::{SPACE_TILE, mark_view};
 use crate::sidebar::Sidebar;
 
@@ -26,13 +27,17 @@ impl Sidebar {
         let palette = &Theme::of(cx).palette(Surface::Chrome);
         let spaces = self.data.projects();
         let named = |id| spaces.iter().find(|space| space.id == id).cloned();
-        let mut shown = self.shown_spaces(cx);
-        let (arriving, share) = shown
-            .pop()
-            .map_or((None, 0.0), |(id, share)| (named(id), share));
-        let leaving = shown.pop().map(|(id, share)| {
-            let face = face(named(id), palette);
-            face.absolute().top_0().left(relative(share)).w_full()
+        let mut shown: Vec<(Option<Project>, f32)> = self
+            .shown_spaces(cx)
+            .into_iter()
+            .map(|(id, share)| (named(id), share))
+            .collect();
+        if shown.is_empty() {
+            shown.push((None, 0.0));
+        }
+        let faces = shown.into_iter().map(|(space, share)| {
+            let face = face(space, palette).w_full().into_any_element();
+            (face, share)
         });
         let soft = palette.sidebar_element_hover();
         div()
@@ -49,8 +54,7 @@ impl Sidebar {
             .when(self.space_list.is_some(), move |button| button.bg(soft))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(cx.listener(|this, _, window, cx| this.toggle_space_list(window, cx)))
-            .child(face(arriving, palette).relative().left(relative(share)))
-            .children(leaving)
+            .child(SlidingFaces::new(faces.collect(), px(HEIGHT)))
             .into_any_element()
     }
 }
