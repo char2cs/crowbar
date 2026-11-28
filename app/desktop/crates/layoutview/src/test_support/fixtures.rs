@@ -21,6 +21,28 @@ pub(crate) fn editor(name: &str) -> PaneInstance {
     }
 }
 
+pub(crate) fn settings_layout() -> Layout {
+    let mut layout = layout_of("a", &[]);
+    let settings = PaneInstance {
+        type_id: PaneTypeId::new("core.settings").expect("valid type"),
+        ..chat("s")
+    };
+    let open = Command::OpenPane {
+        tab: TabId(2),
+        instance: settings,
+        placement: None,
+    };
+    let tab = Command::AddTab {
+        id: TabId(2),
+        title: "Settings".into(),
+        space: layout::SpaceId::default(),
+    };
+    for command in [tab, open] {
+        layout.apply(command).expect("settings opened");
+    }
+    layout
+}
+
 pub(crate) fn layout_of(
     first: &str,
     others: &[(&str, &str, layout::Edge)],

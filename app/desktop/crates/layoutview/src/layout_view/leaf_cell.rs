@@ -11,7 +11,6 @@ use crate::layout_view::LayoutView;
 use crate::layout_view::hover_source::HoverSource;
 use crate::layout_view::pane::ide_card::IdeCard;
 use crate::layout_view::pane::pane_cell::PaneCell;
-use crate::layout_view::pane::pane_ground::ground_of;
 
 impl LayoutView {
     #[must_use]
@@ -70,10 +69,6 @@ impl LayoutView {
             on_enter: Self::enter_action((HoverSource::Cell, &pane), cx),
             on_leave: Self::leave_action((HoverSource::Cell, &pane), cx),
             on_press: Self::press_action(&pane, cx),
-            ground: shown
-                .editor
-                .filter(|_| shown.card.is_none())
-                .map(|part| ground_of(part, &frame)),
             content: self.parts((group, &shown, frame), window, cx),
             group: group.top()?.clone(),
             slot: rect,

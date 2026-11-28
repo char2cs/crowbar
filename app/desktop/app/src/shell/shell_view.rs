@@ -240,10 +240,7 @@ impl ShellView {
         &self,
         cx: &Context<'_, Self>,
     ) -> (ChromeContext, SidebarState) {
-        let preferences = self.sidebar.read(cx).preferences();
-        let (mut chrome, state) = chrome::of(&preferences);
-        chrome.tab_strip = self.tabs.read(cx).has_tabs();
-        (chrome, state)
+        chrome::of(&self.sidebar.read(cx).preferences())
     }
 
     fn refresh(
@@ -497,7 +494,9 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_see_through_window_paints_nothing_solid_behind_its_sidebar(cx: &mut TestAppContext) {
+    fn a_see_through_window_paints_nothing_solid_behind_its_sidebar_or_panes(
+        cx: &mut TestAppContext
+    ) {
         let mut opened = open_started_shell(cx);
         let see_through = Theme::default()
             .with_mode(ui::ThemeMode::Dark)
@@ -507,12 +506,15 @@ mod tests {
             .shell
             .update(&mut opened.window, ShellView::apply_space_theme);
         opened.window.run_until_parked();
-        let fills = opened.window.update(|window, _| {
-            let bottom = f32::from(window.viewport_size().height) - 4.0;
-            solid_fills_at(window, (4.0, bottom))
+        let [sidebar, pane] = opened.window.update(|window, _| {
+            let size = window.viewport_size();
+            let (width, height) = (f32::from(size.width), f32::from(size.height));
+            [(4.0, height - 4.0), (width * 0.75, height / 2.0)].map(|at| solid_fills_at(window, at))
         });
-        assert!(!fills.is_empty(), "the sidebar's wash is there");
-        assert!(fills.iter().all(|alpha| *alpha < 1.0), "{fills:?}");
+        for fills in [sidebar, pane] {
+            assert!(!fills.is_empty(), "a wash is there");
+            assert!(fills.iter().all(|alpha| *alpha < 1.0), "{fills:?}");
+        }
     }
 
     #[gpui::test]
@@ -627,9 +629,10 @@ mod tests {
             .window
             .update(|window, cx| tell_placed(&shell, message, window, cx));
         let position = opened.window.update(|window, _| window.mouse_position());
-        assert!(
-            position.x > gpui::px(303.5) && position.y > gpui::px(160.0),
-            "page point plus the page's origin: {position:?}"
+        assert_eq!(
+            position,
+            gpui::point(gpui::px(303.5), gpui::px(160.0)),
+            "page point plus the page's origin"
         );
     }
 

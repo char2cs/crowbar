@@ -2,14 +2,6 @@ use gpui::{Div, Hsla, Styled as _, div, px};
 use layout::Rect;
 
 use crate::geometry::corners::Corners;
-use crate::geometry::pane_frame::PaneFrame;
-
-pub(crate) fn ground_of(
-    part: Rect,
-    frame: &PaneFrame,
-) -> (Rect, Corners) {
-    (part, frame.inner_corners(within(part, frame.hole)))
-}
 
 pub(crate) fn ground(
     (part, corners): (Rect, Corners),
@@ -42,45 +34,22 @@ pub(crate) fn within(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::geometry::chrome_context::ChromeContext;
 
     #[test]
-    fn a_part_rounds_only_the_pane_corners_it_reaches() {
-        let slot = Rect {
+    fn a_part_of_a_pane_is_placed_from_the_pane_s_origin() {
+        let hole = Rect {
             x: 100.0,
             y: 50.0,
             width: 200.0,
             height: 200.0,
         };
-        let content = Rect {
-            x: 0.0,
-            y: 0.0,
-            width: 800.0,
-            height: 600.0,
-        };
-        let frame = PaneFrame::new(slot, content, ChromeContext::default());
-        let top_part = Rect {
-            x: 0.0,
-            y: 0.0,
-            width: frame.hole.width,
-            height: 42.0,
-        };
-        let rest = Rect {
+        let part = Rect {
+            x: 8.0,
             y: 42.0,
-            height: frame.hole.height - 42.0,
-            ..top_part
+            width: 10.0,
+            height: 10.0,
         };
-        let top = Corners {
-            top_left: 9.0,
-            top_right: 9.0,
-            ..Corners::default()
-        };
-        let bottom = Corners {
-            bottom_left: 9.0,
-            bottom_right: 9.0,
-            ..Corners::default()
-        };
-        let drawn = [top_part, rest].map(|part| ground_of(part, &frame));
-        assert_eq!(drawn, [(top_part, top), (rest, bottom)]);
+        let placed = within(part, hole);
+        assert_eq!((placed.x, placed.y, placed.width), (108.0, 92.0, 10.0));
     }
 }

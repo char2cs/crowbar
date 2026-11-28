@@ -61,8 +61,9 @@ mod tests {
         });
         let request = popped.expect("the menu popped");
         assert_eq!(request.entries, entries);
-        assert!(
-            request.x > 312.0 && request.y > 74.0,
+        assert_eq!(
+            (request.x, request.y),
+            (312.0, 74.0),
             "page point plus the page's origin: {request:?}"
         );
         assert_eq!(*heard.lock().unwrap(), Some(Some(vec![1])));

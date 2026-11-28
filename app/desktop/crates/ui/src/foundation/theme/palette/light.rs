@@ -34,7 +34,6 @@ pub(super) const PALETTE: Palette = Palette {
     control_highlight: hex(0x1b1b_1929),
     elevated_highlight: hex(0x1b1b_1929),
     pane_accent: hex(0x606c_38ff),
-    pane_border: hex(0x7171_71ff),
     editor_selection: hex(0x606c_3833),
     sidebar: hex(0x0000_002e),
     sidebar_foreground: hex(0x1b1b_19ff),

@@ -6,5 +6,4 @@ use crate::geometry::sidebar_edge::SidebarEdge;
 pub struct ChromeContext {
     pub sidebar: SidebarEdge,
     pub side: SidebarSide,
-    pub tab_strip: bool,
 }

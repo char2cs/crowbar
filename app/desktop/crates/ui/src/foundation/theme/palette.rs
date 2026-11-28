@@ -57,7 +57,6 @@ palette! {
     control_highlight => "--control-highlight",
     elevated_highlight => "--elevated-highlight",
     pane_accent => "--pane-accent",
-    pane_border => "--pane-border",
     editor_selection => "--editor-selection",
     sidebar => "--sidebar",
     sidebar_foreground => "--sidebar-foreground",

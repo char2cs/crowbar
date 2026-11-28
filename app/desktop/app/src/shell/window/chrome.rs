@@ -18,7 +18,6 @@ pub(crate) fn of(preferences: &Preferences) -> (ChromeContext, SidebarState) {
         ChromeContext {
             sidebar: edge,
             side,
-            tab_strip: true,
         },
         state,
     )
@@ -80,10 +79,6 @@ mod tests {
                 (chrome.sidebar, shown, chrome.side),
                 (edge, state, side),
                 "{visibility:?} {dock:?}"
-            );
-            assert!(
-                chrome.tab_strip,
-                "the strip is drawn until the shell says it holds no view"
             );
         }
     }

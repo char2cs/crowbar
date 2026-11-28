@@ -120,7 +120,7 @@ mod tests {
 
     #[gpui::test]
     fn a_member_held_past_the_first_tab_stays_over_it(cx: &mut TestAppContext) {
-        let offset = held_offset((8.0 + 10.0, 21.0), cx);
+        let offset = held_offset((8.0 + 10.0, 22.0), cx);
         assert_eq!(offset, Some((2.0 + 88.0, 0.0)), "pushed right");
     }
 

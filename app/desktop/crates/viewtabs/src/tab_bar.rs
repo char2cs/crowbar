@@ -21,9 +21,7 @@ use crate::event::Event;
 use crate::gesture::{DragSession, HeldGap, IncomingDrop, NewTab, Press, Settle};
 use crate::pill::TabView;
 use crate::span::Span;
-use crate::strip_metrics::{ROW_HEIGHT, ROW_PADDING, slots};
-
-const NO_ROW: f32 = 0.0;
+use crate::strip_metrics::{ROW_PADDING, slots};
 
 pub struct TabBar {
     pub(crate) tabs: Vec<TabView>,
@@ -149,13 +147,6 @@ pub(crate) fn window_grip() -> impl IntoElement {
         .on_mouse_down(MouseButton::Left, ui::drag_window)
 }
 
-pub(crate) fn row_height(tabs: &[TabView]) -> f32 {
-    if tabs.is_empty() {
-        return NO_ROW;
-    }
-    ROW_HEIGHT
-}
-
 #[cfg(test)]
 mod tests {
     use crate::strip_metrics::TRAFFIC_LIGHT_INSET;
@@ -168,10 +159,13 @@ mod tests {
     use super::*;
     use crate::test_support::{open, view};
 
-    #[test]
-    fn the_strip_takes_no_room_until_a_view_exists() {
-        assert_eq!(row_height(&[]), NO_ROW, "no view");
-        assert_eq!(row_height(&[view(1, &["a"])]), ROW_HEIGHT, "one view");
+    #[gpui::test]
+    fn the_strip_keeps_its_row_with_no_tabs(cx: &mut TestAppContext) {
+        let harness = open(cx, Vec::new(), 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        bar.read_with(cx, |bar, _| {
+            assert_eq!(f32::from(bar.row.size.height), 44.0);
+        });
     }
 
     #[gpui::test]

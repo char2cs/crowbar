@@ -235,13 +235,6 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_empty_stage_can_move_the_window_as_there_is_no_tab_strip(cx: &mut TestAppContext) {
-        let empty = open(cx, &layout::Layout::default());
-        empty.cx.run_until_parked();
-        assert!(empty.cx.debug_bounds("window-grip").is_some());
-    }
-
-    #[gpui::test]
     fn the_view_measures_itself_and_lays_the_panes_out_in_its_bounds(cx: &mut TestAppContext) {
         let layout = side_by_side();
         let harness = open(cx, &layout);

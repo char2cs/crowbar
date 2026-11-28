@@ -1,6 +1,6 @@
 use crate::span::Span;
 
-pub(crate) const ROW_HEIGHT: f32 = 42.0;
+pub(crate) const ROW_HEIGHT: f32 = 44.0;
 pub(crate) const TAB_HEIGHT: f32 = 32.0;
 pub(crate) const SLOT_MIN: f32 = 112.0;
 pub(crate) const SLOT_MAX: f32 = 240.0;

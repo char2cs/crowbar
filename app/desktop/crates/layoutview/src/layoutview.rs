@@ -123,7 +123,6 @@ mod tests {
     const CHROME: ChromeContext = ChromeContext {
         sidebar: SidebarEdge::Left,
         side: layout::SidebarSide::Left,
-        tab_strip: true,
     };
 
     #[test]
@@ -139,10 +138,7 @@ mod tests {
                 hole.rect.x >= slot.rect.x && hole.rect.y >= slot.rect.y,
                 "inside top left"
             );
-            assert!(
-                hole.rect.width < slot.rect.width,
-                "borders and margins take space"
-            );
+            assert!(hole.rect.width < slot.rect.width, "margins take space");
         }
     }
 
@@ -163,31 +159,25 @@ mod tests {
         let side_by_side = layout_of("a", &[("b", "a", Edge::Right)]);
         assert_eq!(
             radii(&side_by_side, &plain),
-            [corners(9.0, 9.0, 0.0, 0.0), corners(9.0, 0.0, 0.0, 0.0)]
+            [corners(16.0, 16.0, 0.0, 0.0), corners(16.0, 0.0, 0.0, 0.0)]
         );
         let mut split = layout_of("a", &[]);
         crate::test_support::open_tab(&mut split, "t1");
         assert_eq!(
             radii(&split, &plain),
-            [corners(9.0, 0.0, 0.0, 0.0), corners(0.0, 0.0, 16.0, 16.0)],
+            [corners(16.0, 0.0, 0.0, 0.0), corners(0.0, 0.0, 16.0, 16.0)],
             "the chat keeps the left corner, the editor rounds the foot of its card"
         );
     }
 
     #[test]
-    fn a_lone_pane_hole_is_inside_the_left_and_top_border() {
+    fn a_lone_pane_hole_is_the_whole_content() {
         let layout = layout_of("a", &[]);
         let tab = layout.showing("").expect("tab");
         let holes = pane_holes(tab, CONTENT, CHROME);
-        let expected = Rect {
-            x: 297.0,
-            y: 45.0,
-            width: 903.0,
-            height: 755.0,
-        };
         assert_eq!(
             holes.first().map(|hole| (hole.pane.clone(), hole.rect)),
-            Some((pane_id("a"), expected))
+            Some((pane_id("a"), CONTENT))
         );
     }
 
@@ -304,7 +294,6 @@ mod tests {
         let chrome = ChromeContext {
             sidebar: SidebarEdge::Closed,
             side: layout::SidebarSide::Right,
-            ..CHROME
         };
         let holes = pane_holes(tab, CONTENT, chrome);
         assert!(

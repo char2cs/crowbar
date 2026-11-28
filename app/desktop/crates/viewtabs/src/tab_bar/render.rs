@@ -20,7 +20,7 @@ use crate::tab_bar::TabBar;
 use crate::tab_bar::pointer::follow_pointer;
 use crate::tab_bar::sidebar_glyph::SidebarGlyph;
 use crate::tab_bar::sidebar_state::SidebarState;
-use crate::tab_bar::{row_height, window_grip};
+use crate::tab_bar::window_grip;
 
 const DROP_LINE_INSET: f32 = 4.0;
 
@@ -41,7 +41,7 @@ impl Render for TabBar {
             .id("tab-bar")
             .relative()
             .w_full()
-            .h(px(row_height(&self.tabs)))
+            .h(px(ROW_HEIGHT))
             .overflow_hidden()
             .child(
                 canvas(

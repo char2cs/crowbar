@@ -8,7 +8,7 @@ use crate::geometry::insets::Insets;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PaneFrame {
     pub outer: Rect,
-    pub border: Insets,
+    pub ring: Insets,
     pub radius: Corners,
     pub hole: Rect,
 }
@@ -21,13 +21,12 @@ impl PaneFrame {
         chrome: ChromeContext,
     ) -> Self {
         let contact = EdgeContact::of(slot, content, chrome);
-        let (margin, border) = (contact.margin, contact.border);
-        let outer = shrink(snapped(slot), margin);
+        let outer = shrink(snapped(slot), contact.margin);
         Self {
             outer,
-            border,
+            ring: contact.ring,
             radius: contact.radius,
-            hole: shrink(outer, border),
+            hole: outer,
         }
     }
 }
@@ -43,13 +42,13 @@ impl PaneFrame {
         let top = near(rect.y, self.hole.y);
         let right = near(rect.x + rect.width, self.hole.x + self.hole.width);
         let bottom = near(rect.y + rect.height, self.hole.y + self.hole.height);
-        let (radius, border) = (self.radius, self.border.top);
-        let inner = |outer: Option<f32>| outer.map_or(0.0, |outer| (outer - border).max(0.0));
+        let radius = self.radius;
+        let shared = |outer: Option<f32>| outer.unwrap_or_default();
         Corners {
-            top_left: inner((top && left).then_some(radius.top_left)),
-            top_right: inner((top && right).then_some(radius.top_right)),
-            bottom_left: inner((bottom && left).then_some(radius.bottom_left)),
-            bottom_right: inner((bottom && right).then_some(radius.bottom_right)),
+            top_left: shared((top && left).then_some(radius.top_left)),
+            top_right: shared((top && right).then_some(radius.top_right)),
+            bottom_left: shared((bottom && left).then_some(radius.bottom_left)),
+            bottom_right: shared((bottom && right).then_some(radius.bottom_right)),
         }
     }
 
@@ -123,77 +122,69 @@ mod tests {
         width: 904.0,
         height: 375.0,
     };
-    const WITH_STRIP: ChromeContext = ChromeContext {
+    const SIDEBAR_LEFT: ChromeContext = ChromeContext {
         sidebar: SidebarEdge::Left,
         side: layout::SidebarSide::Left,
-        tab_strip: true,
     };
     const CLOSED: ChromeContext = ChromeContext {
         sidebar: SidebarEdge::Closed,
         side: layout::SidebarSide::Left,
-        tab_strip: true,
     };
     const SIDEBAR_RIGHT: ChromeContext = ChromeContext {
         sidebar: SidebarEdge::Right,
         side: layout::SidebarSide::Right,
-        tab_strip: true,
-    };
-    const NO_STRIP: ChromeContext = ChromeContext {
-        sidebar: SidebarEdge::Left,
-        side: layout::SidebarSide::Left,
-        tab_strip: false,
     };
 
     struct Case {
         name: &'static str,
         slot: Rect,
         chrome: ChromeContext,
-        borders: [f32; 4],
+        ring: [f32; 4],
         corners: [f32; 4],
     }
 
     const CASES: &[Case] = &[
         Case {
-            name: "a lone pane with the sidebar open has a top and left border and one round corner",
+            name: "a lone pane with the sidebar open rings its top and left and rounds one corner",
             slot: CONTENT,
-            chrome: WITH_STRIP,
-            borders: [1.0, 1.0, 0.0, 0.0],
-            corners: [10.0, 0.0, 0.0, 0.0],
+            chrome: SIDEBAR_LEFT,
+            ring: [1.0, 1.0, 0.0, 0.0],
+            corners: [16.0, 0.0, 0.0, 0.0],
         },
         Case {
-            name: "a collapsed sidebar removes the left border and corner",
+            name: "a collapsed sidebar leaves no left ring side and no round corner",
             slot: CONTENT,
             chrome: CLOSED,
-            borders: [0.0, 1.0, 0.0, 0.0],
+            ring: [0.0, 1.0, 0.0, 0.0],
             corners: [0.0; 4],
         },
         Case {
-            name: "the left pane of a split rounds both top corners and keeps a right border",
+            name: "the left pane of a split rounds both top corners and rings its right",
             slot: LEFT_HALF,
-            chrome: WITH_STRIP,
-            borders: [1.0, 1.0, 1.0, 0.0],
-            corners: [10.0, 10.0, 0.0, 0.0],
+            chrome: SIDEBAR_LEFT,
+            ring: [1.0, 1.0, 1.0, 0.0],
+            corners: [16.0, 16.0, 0.0, 0.0],
         },
         Case {
             name: "the right pane of a split has no right edge",
             slot: RIGHT_HALF,
-            chrome: WITH_STRIP,
-            borders: [1.0, 1.0, 0.0, 0.0],
-            corners: [10.0, 0.0, 0.0, 0.0],
+            chrome: SIDEBAR_LEFT,
+            ring: [1.0, 1.0, 0.0, 0.0],
+            corners: [16.0, 0.0, 0.0, 0.0],
         },
         Case {
-            name: "a pane above another keeps a bottom border and round bottom corners",
+            name: "a pane above another rings its bottom and rounds its bottom corner",
             slot: TOP_HALF,
-            chrome: WITH_STRIP,
-            borders: [1.0, 1.0, 0.0, 1.0],
-            corners: [10.0, 0.0, 10.0, 0.0],
+            chrome: SIDEBAR_LEFT,
+            ring: [1.0, 1.0, 0.0, 1.0],
+            corners: [16.0, 0.0, 16.0, 0.0],
         },
         Case {
-            name: "a sidebar on the right mirrors the borders",
+            name: "a sidebar on the right mirrors the ring",
             slot: CONTENT,
             chrome: SIDEBAR_RIGHT,
-            borders: [0.0, 1.0, 1.0, 0.0],
-            corners: [0.0, 10.0, 0.0, 0.0],
+            ring: [0.0, 1.0, 1.0, 0.0],
+            corners: [0.0, 16.0, 0.0, 0.0],
         },
     ];
 
@@ -207,39 +198,32 @@ mod tests {
 
     const MARGINS: &[Margin] = &[
         Margin {
-            name: "1px top margin under the tab strip",
+            name: "no top margin at the content top",
             slot: CONTENT,
-            chrome: WITH_STRIP,
+            chrome: SIDEBAR_LEFT,
             measure: |frame| frame.outer.y,
-            expected: 44.0,
+            expected: 43.0,
         },
         Margin {
             name: "1px right margin of the left pane",
             slot: LEFT_HALF,
-            chrome: WITH_STRIP,
+            chrome: SIDEBAR_LEFT,
             measure: |frame| frame.outer.width,
             expected: 448.0,
         },
         Margin {
             name: "1px left margin of the right pane",
             slot: RIGHT_HALF,
-            chrome: WITH_STRIP,
+            chrome: SIDEBAR_LEFT,
             measure: |frame| frame.outer.x,
             expected: 752.0,
         },
         Margin {
-            name: "1px top and bottom margin of the upper pane",
+            name: "1px bottom margin of the upper pane",
             slot: TOP_HALF,
-            chrome: WITH_STRIP,
+            chrome: SIDEBAR_LEFT,
             measure: |frame| frame.outer.height,
-            expected: 373.0,
-        },
-        Margin {
-            name: "without a tab strip the top row sits seven pixels down",
-            slot: CONTENT,
-            chrome: NO_STRIP,
-            measure: |frame| frame.outer.y,
-            expected: 50.0,
+            expected: 374.0,
         },
     ];
 
@@ -253,22 +237,22 @@ mod tests {
         ]
     }
 
-    fn borders(frame: &PaneFrame) -> [f32; 4] {
-        let border = frame.border;
-        [border.left, border.top, border.right, border.bottom]
+    fn sides(frame: &PaneFrame) -> [f32; 4] {
+        let ring = frame.ring;
+        [ring.left, ring.top, ring.right, ring.bottom]
     }
 
     #[test]
-    fn borders_and_corners_follow_where_the_slot_touches_the_window() {
+    fn the_ring_and_corners_follow_where_the_slot_touches_the_window() {
         for case in CASES {
             let frame = PaneFrame::new(case.slot, CONTENT, case.chrome);
-            assert_eq!(borders(&frame), case.borders, "{}: borders", case.name);
+            assert_eq!(sides(&frame), case.ring, "{}: ring", case.name);
             assert_eq!(corners(&frame), case.corners, "{}: corners", case.name);
         }
     }
 
     #[test]
-    fn margins_shrink_the_slot_to_the_bordered_box() {
+    fn margins_shrink_the_slot_to_the_pane_box() {
         for case in MARGINS {
             let frame = PaneFrame::new(case.slot, CONTENT, case.chrome);
             assert_eq!((case.measure)(&frame), case.expected, "{}", case.name);
@@ -276,7 +260,7 @@ mod tests {
     }
 
     #[test]
-    fn a_split_on_half_pixels_draws_each_border_on_a_whole_pixel_outside_the_web_view() {
+    fn a_split_on_half_pixels_puts_each_pane_on_whole_pixels() {
         let left = Rect {
             width: 449.5,
             ..LEFT_HALF
@@ -287,37 +271,51 @@ mod tests {
             ..RIGHT_HALF
         };
         let (left, right) = (
-            PaneFrame::new(left, CONTENT, WITH_STRIP),
-            PaneFrame::new(right, CONTENT, WITH_STRIP),
+            PaneFrame::new(left, CONTENT, SIDEBAR_LEFT),
+            PaneFrame::new(right, CONTENT, SIDEBAR_LEFT),
         );
         let whole = |value: f32| value.fract() == 0.0;
         for frame in [left, right] {
-            let edges = [
-                frame.outer.x,
-                frame.outer.width,
-                frame.hole.x,
-                frame.hole.width,
-            ];
+            let edges = [frame.outer.x, frame.outer.width];
             assert!(edges.into_iter().all(whole), "{frame:?}");
         }
-        let left_border = left.outer.x + left.outer.width - 1.0;
-        assert_eq!(left_border, left.hole.x + left.hole.width, "its own pixel");
         assert_eq!(
-            (left_border, right.outer.x),
-            (744.0, 753.0),
-            "develop's columns"
+            (left.outer.x + left.outer.width, right.outer.x),
+            (745.0, 753.0),
+            "the sash and a margin on each side of it"
         );
     }
 
     #[test]
+    fn a_pane_beside_a_left_sidebar_rounds_only_its_top_left_corner() {
+        let frame = PaneFrame::new(CONTENT, CONTENT, SIDEBAR_LEFT);
+        assert_eq!(corners(&frame), [16.0, 0.0, 0.0, 0.0]);
+        assert_eq!(frame.outer, CONTENT, "the whole slot");
+        assert_eq!(frame.hole, frame.outer, "no border inside it");
+    }
+
+    #[test]
+    fn split_panes_round_both_top_corners_between_them_and_keep_1px_margins() {
+        let left = PaneFrame::new(LEFT_HALF, CONTENT, SIDEBAR_LEFT);
+        let right = PaneFrame::new(RIGHT_HALF, CONTENT, SIDEBAR_LEFT);
+        assert_eq!(corners(&left), [16.0, 16.0, 0.0, 0.0], "left pane");
+        assert_eq!(corners(&right), [16.0, 0.0, 0.0, 0.0], "right pane");
+        let between = (
+            LEFT_HALF.x + LEFT_HALF.width - (left.outer.x + left.outer.width),
+            right.outer.x - RIGHT_HALF.x,
+        );
+        assert_eq!(between, (1.0, 1.0), "a margin each");
+    }
+
+    #[test]
     fn only_a_card_filling_the_pane_takes_the_pane_s_own_corners() {
-        let frame = PaneFrame::new(CONTENT, CONTENT, WITH_STRIP);
+        let frame = PaneFrame::new(CONTENT, CONTENT, SIDEBAR_LEFT);
         let inset = Rect {
             x: frame.hole.x + 8.0,
             ..frame.hole
         };
         let cases = [
-            (frame.hole, [9.0, 0.0, 0.0, 0.0]),
+            (frame.hole, [16.0, 0.0, 0.0, 0.0]),
             (inset, [16.0, 16.0, 16.0, 16.0]),
         ];
         let rounded = |card| PaneFrame {
@@ -327,20 +325,5 @@ mod tests {
         for (card, expected) in cases {
             assert_eq!(corners(&rounded(card)), expected, "{card:?}");
         }
-    }
-
-    #[test]
-    fn the_hole_is_the_box_inside_the_border() {
-        let frame = PaneFrame::new(CONTENT, CONTENT, WITH_STRIP);
-        assert_eq!(
-            frame.hole,
-            Rect {
-                x: 297.0,
-                y: 45.0,
-                width: 903.0,
-                height: 755.0
-            },
-            "inside the border"
-        );
     }
 }

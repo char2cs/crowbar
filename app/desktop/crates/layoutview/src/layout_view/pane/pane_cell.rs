@@ -1,14 +1,13 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ElementId, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    AnyElement, App, ElementId, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement,
     RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use layout::Rect;
 use protocol::PaneId;
 use ui::{Appearance, Palette, Surface, Theme};
 
-use crate::geometry::corners::Corners;
 use crate::geometry::insets::Insets;
 use crate::layout_view::pane::hover_route::route;
 use crate::layout_view::pane::pane_ground::ground;
@@ -28,7 +27,6 @@ pub(crate) struct PaneCell {
     pub(crate) group: PaneId,
     pub(crate) slot: Rect,
     pub(crate) frame: PaneFrame,
-    pub(crate) ground: Option<(Rect, Corners)>,
     pub(crate) content: AnyElement,
     pub(crate) ring_opacity: f32,
     pub(crate) dragging: bool,
@@ -49,8 +47,6 @@ impl RenderOnce for PaneCell {
         let (enter, leave, press) = (self.on_enter, self.on_leave, self.on_press);
         let id = ElementId::from(SharedString::from(self.group.as_str().to_owned()));
         let at = handle_rect(&frame);
-        let fill = palette.pane_background();
-        let under = self.ground.map(|part| ground(part, fill));
         let seat = (at.x - self.slot.x, at.y - self.slot.y);
         div()
             .id(id)
@@ -65,7 +61,6 @@ impl RenderOnce for PaneCell {
             .on_mouse_down(MouseButton::Left, move |_, window, cx| press(window, cx))
             .child(
                 pane_box(&frame, self.slot, palette)
-                    .children(under)
                     .child(self.content)
                     .children(self.dragging.then(|| tint(palette))),
             )
@@ -109,7 +104,7 @@ pub(crate) fn pane_box(
     slot: Rect,
     palette: &Palette,
 ) -> gpui::Div {
-    boxed(frame, slot, palette.pane_border(), palette.pane_chrome_bg())
+    framed(frame, slot, palette.pane_chrome_bg()).overflow_hidden()
 }
 
 pub(crate) fn handle_rect(frame: &PaneFrame) -> Rect {
@@ -120,18 +115,6 @@ pub(crate) fn handle_rect(frame: &PaneFrame) -> Rect {
         width,
         height,
     }
-}
-
-fn boxed(
-    frame: &PaneFrame,
-    slot: Rect,
-    border: gpui::Hsla,
-    fill: gpui::Hsla,
-) -> gpui::Div {
-    framed(frame, slot)
-        .overflow_hidden()
-        .bg(fill)
-        .border_color(border)
 }
 
 fn ring_width(cx: &App) -> f32 {
@@ -151,14 +134,17 @@ fn ring(
         width,
         opacity,
     } = *paint;
-    let drawn = |side: f32| width * f32::from(side > 0.0);
-    let border = Insets {
-        left: drawn(frame.border.left),
-        top: drawn(frame.border.top),
-        right: drawn(frame.border.right),
-        bottom: drawn(frame.border.bottom),
-    };
-    framed(&PaneFrame { border, ..*frame }, slot)
+    let Insets {
+        left,
+        top,
+        right,
+        bottom,
+    } = frame.ring;
+    framed(frame, slot, gpui::transparent_black())
+        .border_l(px(width * left))
+        .border_t(px(width * top))
+        .border_r(px(width * right))
+        .border_b(px(width * bottom))
         .border_color(accent)
         .opacity(opacity)
 }
@@ -166,30 +152,26 @@ fn ring(
 fn framed(
     frame: &PaneFrame,
     slot: Rect,
+    fill: Hsla,
 ) -> gpui::Div {
-    let (outer, border, radius) = (frame.outer, frame.border, frame.radius);
-    div()
-        .absolute()
-        .left(px(outer.x - slot.x))
-        .top(px(outer.y - slot.y))
-        .w(px(outer.width))
-        .h(px(outer.height))
-        .border_l(px(border.left))
-        .border_t(px(border.top))
-        .border_r(px(border.right))
-        .border_b(px(border.bottom))
-        .rounded_tl(px(radius.top_left))
-        .rounded_tr(px(radius.top_right))
-        .rounded_bl(px(radius.bottom_left))
-        .rounded_br(px(radius.bottom_right))
+    let at = Rect {
+        x: frame.outer.x - slot.x,
+        y: frame.outer.y - slot.y,
+        ..frame.outer
+    };
+    ground((at, frame.radius), fill)
 }
 
 #[cfg(test)]
 mod tests {
     use layout::Rect;
 
+    use gpui::TestAppContext;
+    use ui::{SpaceTint, Vibrancy};
+
     use super::*;
     use crate::geometry::chrome_context::ChromeContext;
+    use crate::test_support::{layout_of, open, settings_layout};
 
     #[test]
     fn the_handle_sits_centred_on_the_top_edge_of_the_box() {
@@ -208,6 +190,47 @@ mod tests {
             "centred"
         );
         assert_eq!(at.y, frame.outer.y, "on the top edge");
+    }
+
+    fn see_through() -> Theme {
+        let tint = SpaceTint::of(gpui::rgb(0x0011_2233), Appearance::Dark).with_pane_alpha(0.5);
+        Theme::default()
+            .with_vibrancy(Vibrancy::Translucent)
+            .with_tint(tint)
+    }
+
+    fn alphas_in_the_middle(window: &mut Window) -> Vec<f32> {
+        let size = window.viewport_size();
+        let middle = gpui::point(size.width / 2.0, size.height * 0.75);
+        let at = gpui::point(
+            middle.x.scale(window.scale_factor()),
+            middle.y.scale(window.scale_factor()),
+        );
+        window
+            .painted_quads()
+            .into_iter()
+            .filter(|quad| quad.bounds.contains(&at))
+            .filter_map(|quad| quad.background.as_solid())
+            .map(|fill| fill.a)
+            .filter(|alpha| *alpha > 0.0)
+            .collect()
+    }
+
+    #[gpui::test]
+    fn every_pane_paints_one_fill_as_see_through_as_the_space_asks(cx: &mut TestAppContext) {
+        let cases = [
+            ("an empty stage", layout::Layout::default()),
+            ("a chat", layout_of("a", &[])),
+            ("a pane that is only an editor", settings_layout()),
+        ];
+        for (name, layout) in cases {
+            let harness = open(cx, &layout);
+            harness.cx.update(|_, cx| cx.set_global(see_through()));
+            harness.cx.update(|window, _| window.refresh());
+            harness.cx.run_until_parked();
+            let seen = harness.cx.update(|window, _| alphas_in_the_middle(window));
+            assert_eq!(seen, [0.5], "{name}");
+        }
     }
 
     #[test]

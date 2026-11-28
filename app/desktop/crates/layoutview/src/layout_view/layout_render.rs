@@ -14,7 +14,6 @@ use crate::layout_view::drag::drop_preview::drop_preview;
 use crate::layout_view::hover_source::HoverSource;
 use crate::layout_view::pane::pane_cell::pane_box;
 use crate::layout_view::pane::pane_handle::PaneHandle;
-use ideshell::STRIP_HEIGHT;
 
 const LOGO_SHARE: f32 = 0.14;
 const LOGO_MIN_WIDTH: f32 = 96.0;
@@ -79,13 +78,10 @@ impl LayoutView {
         let frame = PaneFrame::new(local, local, self.chrome);
         let palette = &Theme::of(cx).palette(Surface::Window);
         let stage = pane_box(&frame, local, palette)
-            .bg(palette.pane_background())
-            .pt(px(STRIP_HEIGHT))
             .flex()
             .items_center()
             .justify_center()
-            .child(Wordmark::new(px(width)))
-            .child(ui::window_drag_strip(STRIP_HEIGHT));
+            .child(Wordmark::new(px(width)));
         Some(stage.into_any_element())
     }
 

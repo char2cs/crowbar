@@ -187,7 +187,7 @@ mod tests {
     fn a_member_held_over_the_strip_is_pinned_to_the_tab_row(cx: &mut TestAppContext) {
         let low_in_the_row = point(px(8.0 + 250.0), px(35.0));
         let origin = held_preview_origin(low_in_the_row, cx);
-        assert_eq!(origin, point(px(0.0), px(5.0 - 19.0)), "raised");
+        assert_eq!(origin, point(px(0.0), px(6.0 - 19.0)), "raised");
     }
 
     #[gpui::test]
