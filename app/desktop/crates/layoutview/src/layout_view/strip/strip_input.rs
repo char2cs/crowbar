@@ -27,8 +27,8 @@ impl LayoutView {
             .collect();
         Some(PaneStrip {
             key: group.top()?.clone(),
-            toggle: Self::toggle_of(group, anchor, cx),
-            chat_tab: None,
+            split: Self::split_action(group, anchor, cx),
+            close: Self::close_ide_action(anchor, cx),
             tabs,
             shown: group
                 .tabs()

@@ -11,13 +11,10 @@ use crate::tabbar::overflow_entry::OverflowEntry;
 use crate::tabbar::review_button::review_button;
 use crate::tabbar::strip_state::StripState;
 use crate::tabbar::strip_state::input_mode::InputMode;
-use crate::tabbar::tab::chat_tab::ChatTab;
 use crate::tabbar::tab::strip_tab::StripTab;
 use crate::tabbar::tab::tab_state::TabState;
 use crate::tabbar::tab_actions::{StripKeys, TabAction, TabMove};
 use crate::toprow::row_button::RowButton;
-use crate::toprow::row_ink::RowInk;
-use crate::toprow::split_toggle::SplitToggle;
 
 pub const STRIP_HEIGHT: f32 = 42.0;
 const PAD_X: f32 = 8.0;
@@ -31,8 +28,8 @@ type Shown = (PaneId, usize);
 #[derive(IntoElement)]
 pub struct PaneStrip {
     pub key: PaneId,
-    pub toggle: SplitToggle,
-    pub chat_tab: Option<ChatTab>,
+    pub split: TabAction,
+    pub close: TabAction,
     pub tabs: Vec<StripTab>,
     pub shown: Option<usize>,
     pub reorder: TabMove,
@@ -60,9 +57,9 @@ impl RenderOnce for PaneStrip {
         let keys = self.keys;
         let (measuring, typing, pressing) = (state.clone(), state.clone(), state.clone());
         let landing = strip_pointer::probe(state.clone(), self.reorder);
+        let spacer = self.tabs.is_empty().then(|| div().flex_1());
         let tabs = (!self.tabs.is_empty()).then(|| {
             scroller(name, &scroll)
-                .children(self.chat_tab)
                 .children(CarriedTab::seated(ringing(self.tabs, mode), &state, cx))
                 .child(add_button(name, self.add))
         });
@@ -77,12 +74,13 @@ impl RenderOnce for PaneStrip {
                 StripState::use_mode(&pressing, InputMode::Pointer, cx);
                 window.focus(&focus, cx);
             })
-            .child(self.toggle)
             .children(tabs)
+            .children(spacer)
             .child(probe(&scroll, (measuring, shown)))
             .child(landing)
             .children(more)
             .children(self.review.map(|review| review_button(name, review)))
+            .children(shell_buttons(name, (self.split, self.close)))
     }
 }
 
@@ -128,8 +126,7 @@ fn scroller(
 fn shown_of(strip: &PaneStrip) -> Option<Shown> {
     let shown = strip.shown?;
     let tab = strip.tabs.get(shown)?;
-    let item = shown + usize::from(strip.chat_tab.is_some());
-    Some((tab.pane.clone(), item))
+    Some((tab.pane.clone(), shown))
 }
 
 fn id_of(
@@ -177,9 +174,28 @@ fn add_button(
         id: format!("add-{name}").into(),
         icon: IconName::Plus,
         tip: "New IDE tab".into(),
-        ink: RowInk::Muted,
         on_click: on_add,
     }
+}
+
+fn shell_buttons(
+    name: &str,
+    (split, close): (TabAction, TabAction),
+) -> [RowButton; 2] {
+    [
+        RowButton {
+            id: format!("split-{name}").into(),
+            icon: IconName::SquareSplitHorizontal,
+            tip: "Split with chat".into(),
+            on_click: split,
+        },
+        RowButton {
+            id: format!("close-ide-{name}").into(),
+            icon: IconName::X,
+            tip: "Close IDE shell".into(),
+            on_click: close,
+        },
+    ]
 }
 
 fn more_tabs(
@@ -265,17 +281,6 @@ mod tests {
         }
     }
 
-    fn chat_tab(select: &TabAction) -> ChatTab {
-        ChatTab {
-            pane: PaneId::new("c").expect("valid"),
-            label: "Chat".into(),
-            icon: IconName::ChatsCircle,
-            artwork: None,
-            state: TabState::Idle,
-            select: Rc::clone(select),
-        }
-    }
-
     type Moves = Rc<std::cell::RefCell<Vec<(String, usize)>>>;
 
     const CHOSEN: usize = usize::MAX;
@@ -313,15 +318,10 @@ mod tests {
             moved.borrow_mut().push((pane.as_str().to_owned(), index));
         });
         let names: Vec<String> = (0..tabs).map(|index| format!("t{index}")).collect();
-        let toggle = SplitToggle {
-            key: "t0".into(),
-            view: layout::EditorView::Open,
-            on_toggle: Rc::clone(&nothing),
-        };
         PaneStrip {
             key: PaneId::new("t0").expect("valid"),
-            toggle,
-            chat_tab: (tabs > 0).then(|| chat_tab(&nothing)),
+            split: Rc::clone(&nothing),
+            close: Rc::clone(&nothing),
             tabs: names
                 .iter()
                 .map(|name| chosen(loose_tab(name), moves))
@@ -530,7 +530,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_shown_tab_is_scrolled_fully_into_view_past_the_chat_tab(cx: &mut TestAppContext) {
+    fn the_shown_tab_is_scrolled_fully_into_view(cx: &mut TestAppContext) {
         let width = 400.0;
         let cx = opened_showing(cx, (4, 3, width));
         let shown = cx.debug_bounds("strip-tab-frame-t3").unwrap_or_default();
@@ -543,31 +543,29 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_bar_with_no_tab_holds_only_the_split_toggle_and_the_review_shortcut(
-        cx: &mut TestAppContext
-    ) {
+    fn a_bar_with_no_tab_holds_only_the_review_shortcut_split_and_close(cx: &mut TestAppContext) {
         let cx = opened(cx, (0, 800.0));
-        assert!(
-            cx.debug_bounds("row-button-split-t0").is_some(),
-            "the toggle"
-        );
         assert!(cx.debug_bounds("row-button-add-t0").is_none(), "no +");
-        assert!(cx.debug_bounds("chat-tab-c").is_none(), "no chat tab");
-        assert!(
-            cx.debug_bounds("row-button-review-t0").is_some(),
-            "the review shortcut still ends the row"
-        );
+        let parts = [
+            "row-button-review-t0",
+            "row-button-split-t0",
+            "row-button-close-ide-t0",
+        ];
+        let order = parts.map(|part| cx.debug_bounds(part).map(|bounds| bounds.right()));
+        assert!(order.iter().all(Option::is_some), "{order:?}");
+        assert!(order.is_sorted(), "{order:?}");
+        assert!(order[0] > Some(px(700.0)), "they end the row: {order:?}");
     }
 
     #[gpui::test]
-    fn the_toggle_leads_then_the_chat_tab_then_the_tabs_then_the_plus(cx: &mut TestAppContext) {
+    fn the_tabs_lead_then_the_plus_then_review_split_and_close(cx: &mut TestAppContext) {
         let cx = opened(cx, (2, 800.0));
         let parts = [
-            "row-button-split-t0",
-            "chat-tab-c",
             "strip-tab-frame-t0",
             "row-button-add-t0",
             "row-button-review-t0",
+            "row-button-split-t0",
+            "row-button-close-ide-t0",
         ];
         let order = parts.map(|part| cx.debug_bounds(part).map(|bounds| bounds.left()));
         assert!(order.iter().all(Option::is_some), "{order:?}");

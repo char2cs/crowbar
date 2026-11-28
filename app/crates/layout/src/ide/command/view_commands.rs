@@ -2,6 +2,7 @@ use protocol::PaneId;
 
 use crate::error::{Error, Result};
 use crate::ide::command::pin_commands::group_of;
+use crate::ide::pane_group::ide_spread::IdeSpread;
 use crate::ide::presentation::editor_view::EditorView;
 use crate::layout::Layout;
 use crate::layout::command::{Command, pane_commands};
@@ -23,10 +24,50 @@ fn set_editor_view(
     pane: &PaneId,
     view: EditorView,
 ) -> Result<()> {
+    match view {
+        EditorView::Closed => close_ide(layout, pane),
+        EditorView::Open => open_ide(layout, pane, IdeSpread::Beside),
+        EditorView::Cover => cover_chat(layout, pane),
+    }
+}
+
+fn close_ide(
+    layout: &mut Layout,
+    pane: &PaneId,
+) -> Result<()> {
+    let chat = chat_of(layout, pane)?;
+    group_of(layout, pane)?.editor_open = false;
+    pane_commands::focus(layout, &chat)
+}
+
+fn open_ide(
+    layout: &mut Layout,
+    pane: &PaneId,
+    spread: IdeSpread,
+) -> Result<()> {
     let group = group_of(layout, pane)?;
-    group.editor_open = view == EditorView::Open;
-    group.chat_selected |= !group.editor_open && group.active.is_none();
+    group.editor_open = true;
+    group.spread = spread;
     Ok(())
+}
+
+fn cover_chat(
+    layout: &mut Layout,
+    pane: &PaneId,
+) -> Result<()> {
+    open_ide(layout, pane, IdeSpread::Cover)?;
+    let Some(tab) = group_of(layout, pane)?.active.clone() else {
+        return show_ide_menu(layout, pane);
+    };
+    pane_commands::focus(layout, &tab)
+}
+
+fn chat_of(
+    layout: &mut Layout,
+    pane: &PaneId,
+) -> Result<PaneId> {
+    let chat = group_of(layout, pane)?.chat.clone();
+    chat.ok_or_else(|| Error::NotAChat(pane.clone()))
 }
 
 fn resize_chat(
@@ -42,8 +83,7 @@ fn show_ide_menu(
     layout: &mut Layout,
     pane: &PaneId,
 ) -> Result<()> {
-    let chat = group_of(layout, pane)?.chat.clone();
-    let chat = chat.ok_or_else(|| Error::NotAChat(pane.clone()))?;
+    let chat = chat_of(layout, pane)?;
     pane_commands::focus(layout, &chat)?;
     group_of(layout, &chat)?.show_ide_menu();
     Ok(())

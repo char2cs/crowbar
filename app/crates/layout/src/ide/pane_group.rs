@@ -1,5 +1,6 @@
 pub(crate) mod close_scope;
 mod group_edit;
+pub(crate) mod ide_spread;
 mod members;
 mod pins;
 pub(crate) mod strip_step;
@@ -7,6 +8,7 @@ pub(crate) mod strip_step;
 use protocol::PaneId;
 use serde::{Deserialize, Serialize};
 
+use crate::ide::pane_group::ide_spread::IdeSpread;
 use crate::layout::tab::pane_instance::PaneInstance;
 
 pub const DEFAULT_CHAT_SHARE: f32 = 0.45;
@@ -24,6 +26,8 @@ pub struct PaneGroup {
     pub(crate) preview: Option<PaneId>,
     #[serde(skip)]
     pub(crate) chat_share: Option<f32>,
+    #[serde(skip)]
+    pub(crate) spread: IdeSpread,
 }
 
 impl PaneGroup {
@@ -40,6 +44,7 @@ impl PaneGroup {
             chat_selected: true,
             preview: None,
             chat_share: None,
+            spread: IdeSpread::Beside,
         }
     }
 
@@ -53,6 +58,7 @@ impl PaneGroup {
             chat_selected: false,
             preview: None,
             chat_share: None,
+            spread: IdeSpread::Beside,
         }
     }
 

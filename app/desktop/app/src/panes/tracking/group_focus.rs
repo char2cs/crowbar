@@ -37,11 +37,23 @@ pub(crate) fn close_command(tab: &Tab) -> Option<Command> {
     Some(Command::ClosePane { pane })
 }
 
-pub(crate) fn editor_toggle(tab: &Tab) -> Option<Command> {
+pub(crate) fn editor_toggle(
+    tab: &Tab,
+    on_screen: impl FnOnce(&PaneId) -> bool,
+) -> Option<Command> {
     let group = focused_group(tab)?;
-    let pane = tab.focused()?.clone();
-    let view = EditorView::of(group).flipped();
-    Some(Command::SetEditorView { pane, view })
+    let chat = group.chat()?;
+    let pane = tab.focused()?;
+    if on_screen(pane) {
+        let view = EditorView::of(group).flipped();
+        let pane = pane.clone();
+        return Some(Command::SetEditorView { pane, view });
+    }
+    let reveal = group.active_tab().map_or_else(
+        || Command::ShowIdeMenu { pane: chat.clone() },
+        |pane| Command::FocusPane { pane: pane.clone() },
+    );
+    Some(reveal)
 }
 
 pub(crate) fn listed(tab: &Tab) -> Vec<PaneId> {
@@ -202,27 +214,42 @@ mod tests {
         }
     }
 
-    #[test]
-    fn the_editor_toggle_flips_the_focused_group_and_needs_one() {
-        const CASES: &[(Opened, Option<EditorView>)] = &[
-            (&[], None),
-            (&[("c1", "core.chat")], Some(EditorView::Open)),
-            (
-                &[("c1", "core.chat"), ("e1", "core.editor")],
-                Some(EditorView::Closed),
-            ),
-        ];
-        for (opened, expected) in CASES {
-            let layout = layout_of(opened);
-            let toggle = layout.showing("").and_then(editor_toggle);
-            assert_eq!(toggle.and_then(|c| view_of(&c)), *expected, "{opened:?}");
-        }
+    type Toggle = (Opened, bool, Option<fn() -> Command>);
+
+    fn closes_the_ide() -> Command {
+        let pane = PaneId::new("e1").unwrap();
+        let view = EditorView::Closed;
+        Command::SetEditorView { pane, view }
     }
 
-    fn view_of(command: &Command) -> Option<EditorView> {
-        let Command::SetEditorView { view, .. } = command else {
-            return None;
-        };
-        Some(*view)
+    fn focuses_the_tab() -> Command {
+        let pane = PaneId::new("e1").unwrap();
+        Command::FocusPane { pane }
+    }
+
+    fn shows_the_menu() -> Command {
+        let pane = PaneId::new("c1").unwrap();
+        Command::ShowIdeMenu { pane }
+    }
+
+    const WITH_A_TAB: Opened = &[("c1", "core.chat"), ("e1", "core.editor")];
+
+    #[test]
+    fn the_toggle_closes_an_ide_on_screen_and_otherwise_brings_it_up() {
+        const CASES: &[Toggle] = &[
+            (&[], false, None),
+            (&[("s", "core.settings")], true, None),
+            (&[("c1", "core.chat")], false, Some(shows_the_menu)),
+            (WITH_A_TAB, true, Some(closes_the_ide)),
+            (WITH_A_TAB, false, Some(focuses_the_tab)),
+        ];
+        for (opened, on_screen, expected) in CASES {
+            let layout = layout_of(opened);
+            let toggle = layout
+                .showing("")
+                .and_then(|tab| editor_toggle(tab, |_| *on_screen));
+            let expected = expected.map(|command| command());
+            assert_eq!(toggle, expected, "{opened:?} {on_screen}");
+        }
     }
 }

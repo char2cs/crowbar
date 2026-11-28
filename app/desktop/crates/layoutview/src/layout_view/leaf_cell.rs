@@ -4,9 +4,7 @@ use gpui::{
 };
 use layout::{PaneGroup, Presentation, Rect, ViewMode};
 use protocol::PaneId;
-use ui::{Motion, Sash, Surface, Theme};
-
-use ideshell::PaneStrip;
+use ui::{Motion, Sash, Surface};
 
 use crate::geometry::pane_frame::PaneFrame;
 use crate::layout_view::LayoutView;
@@ -15,6 +13,26 @@ use crate::layout_view::pane::pane_cell::PaneCell;
 use crate::layout_view::pane::pane_ground::grounds;
 
 impl LayoutView {
+    #[must_use]
+    pub fn ide_shown(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        let Some(tab) = &self.tab else {
+            return false;
+        };
+        let top = tab.group_of(pane).and_then(PaneGroup::top);
+        tab.leaves(self.local())
+            .into_iter()
+            .filter(|(_, group)| group.top() == top)
+            .any(|(rect, group)| {
+                let hole = PaneFrame::new(rect, self.local(), self.chrome).hole;
+                Presentation::of(group, hole, self.chrome.side)
+                    .editor
+                    .is_some()
+            })
+    }
+
     pub(crate) fn pane_cells(
         &self,
         window: &mut Window,
@@ -78,29 +96,16 @@ impl LayoutView {
         let editor = shown
             .editor
             .map(|at| self.editor_part((group, at), window, cx));
-        let strip = self.strip_for(group, cx).map(|strip| PaneStrip {
-            chat_tab: self.chat_tab_of((group, shown), cx),
-            ..strip
-        });
         let bar = shown
             .tab_bar
-            .zip(strip)
+            .zip(self.strip_for(group, cx))
             .map(|(at, strip)| placed(at, "tab-bar", strip.into_any_element()));
-        let seam_ink = Theme::of(cx).palette(Surface::Window).border();
-        let seam = shown.seam.map(|at| {
-            placed(
-                at,
-                "seam",
-                div().size_full().bg(seam_ink).into_any_element(),
-            )
-        });
         div()
             .relative()
             .size_full()
             .children(chat)
             .children(editor)
             .children(bar)
-            .children(seam)
             .children(sash)
             .into_any_element()
     }
@@ -209,6 +214,7 @@ fn placed(
 
 #[cfg(test)]
 mod tests {
+    use crate::layout_view::LayoutView;
     use crate::test_support::{layout_of, open, open_tab, pane_id};
     use gpui::TestAppContext;
     use layout::{Command, EditorView};
@@ -251,24 +257,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_editor_beside_the_chat_draws_a_seam_on_the_edge_facing_it(cx: &mut TestAppContext) {
-        let mut layout = layout_of("a", &[]);
-        let open_editor = Command::SetEditorView {
-            pane: pane_id("a"),
-            view: EditorView::Open,
-        };
-        layout.apply(open_editor).expect("open the editor");
-        let harness = open(cx, &layout);
-        let cx = harness.cx;
-        cx.run_until_parked();
-        let seam = cx.debug_bounds("pane-part-seam").unwrap_or_default();
-        let bar = cx.debug_bounds("pane-part-tab-bar").expect("the row");
-        assert_eq!(seam.size.width, gpui::px(1.0), "{seam:?}");
-        assert_eq!(seam.right(), bar.left(), "the seam leads the editor side");
-    }
-
-    #[gpui::test]
-    fn an_open_editor_with_no_tab_has_a_top_row_with_only_the_split_toggle(
+    fn an_open_editor_with_no_tab_has_a_top_row_with_the_split_and_close_buttons(
         cx: &mut TestAppContext
     ) {
         let mut layout = layout_of("a", &[]);
@@ -283,11 +272,43 @@ mod tests {
         let bar = cx
             .debug_bounds("pane-part-tab-bar")
             .expect("the row is drawn");
-        let toggle = cx.debug_bounds("row-button-split-a").expect("the toggle");
-        assert!(bar.contains(&toggle.center()), "the toggle sits in the row");
+        for button in ["row-button-split-a", "row-button-close-ide-a"] {
+            let at = cx.debug_bounds(button).expect(button);
+            assert!(bar.contains(&at.center()), "{button} sits in the row");
+        }
         assert!(
             cx.debug_bounds("row-button-add-a").is_none(),
             "no + without tabs"
         );
+    }
+
+    fn shown_for(
+        view: &LayoutView,
+        panes: [&str; 3],
+    ) -> [bool; 3] {
+        panes.map(|pane| view.ide_shown(&pane_id(pane)))
+    }
+
+    #[gpui::test]
+    fn the_ide_is_shown_only_while_its_group_draws_an_editor(cx: &mut TestAppContext) {
+        let mut layout = layout_of("a", &[]);
+        open_tab(&mut layout, "t1");
+        let harness = open(cx, &layout);
+        let (view, cx) = (harness.view, harness.cx);
+        let set = |view| Command::SetEditorView {
+            pane: pane_id("t1"),
+            view,
+        };
+        let steps = [
+            (set(EditorView::Open), true),
+            (set(EditorView::Cover), true),
+            (set(EditorView::Closed), false),
+        ];
+        for (step, expected) in steps {
+            layout.apply(step.clone()).expect("applied");
+            view.update(cx, |view, cx| view.set_tab(layout.showing("").cloned(), cx));
+            let shown = view.read_with(cx, |view, _| shown_for(view, ["a", "t1", "zz"]));
+            assert_eq!(shown, [expected, expected, false], "{step:?}");
+        }
     }
 }

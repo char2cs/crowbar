@@ -5,7 +5,6 @@ use gpui::{
 use ui::{HoverFill, Icon, IconName, Surface, Theme, Tooltip, TooltipSide, radius};
 
 use crate::tabbar::tab_actions::TabAction;
-use crate::toprow::row_ink::RowInk;
 
 const SIZE: f32 = 28.0;
 const GLYPH: f32 = 16.0;
@@ -14,7 +13,6 @@ pub(crate) struct RowButton {
     pub(crate) id: SharedString,
     pub(crate) icon: IconName,
     pub(crate) tip: SharedString,
-    pub(crate) ink: RowInk,
     pub(crate) on_click: TabAction,
 }
 
@@ -27,7 +25,7 @@ impl RenderOnce for RowButton {
         let palette = &Theme::of(cx).palette(Surface::Window);
         let glyph = Icon::new(self.icon)
             .size(px(GLYPH))
-            .color(self.ink.color(palette));
+            .color(palette.muted_foreground());
         let base = div()
             .flex()
             .flex_none()
@@ -83,8 +81,7 @@ mod tests {
             div().child(RowButton {
                 id: "split".into(),
                 icon: IconName::SquareSplitHorizontal,
-                tip: "Show editor alongside chat".into(),
-                ink: RowInk::Muted,
+                tip: "Split with chat".into(),
                 on_click: Rc::new(move |_, _| clicks.set(clicks.get() + 1)),
             })
         }

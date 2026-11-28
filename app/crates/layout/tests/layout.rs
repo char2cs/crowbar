@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use layout::{
-    Branch, Command, Edge, Error, Layout, LayoutHistory, PaneInstance, Placement, Rect, SpaceId,
-    Tab, TabId,
+    Branch, Command, Edge, EditorView, Error, Layout, LayoutHistory, PaneGroup, PaneInstance,
+    Placement, Rect, SpaceId, Tab, TabId,
 };
 use proptest::prelude::*;
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
@@ -758,6 +758,66 @@ fn the_ide_menu_opens_in_the_chats_group_with_no_tab_selected() -> Fixture<()> {
     assert!(!group.chat_selected(), "a narrow pane shows the IDE");
     assert_eq!(group.tabs(), [pane_id(2)?], "the IDE tab stays");
     assert_eq!(tab.focused(), Some(&pane_id(1)?), "the chat holds focus");
+    layout.validate()?;
+    Ok(())
+}
+
+fn group_of_chat(layout: &Layout) -> Fixture<&PaneGroup> {
+    let tab = layout.tab(tab_id(0)).ok_or("tab 0")?;
+    Ok(tab.group_of(&pane_id(1)?).ok_or("the group of p1")?)
+}
+
+fn set_view(
+    layout: &mut Layout,
+    view: EditorView,
+) -> Fixture<()> {
+    let pane = pane_id(2)?;
+    Ok(layout.apply(Command::SetEditorView { pane, view })?)
+}
+
+#[test]
+fn showing_an_ide_tab_opens_the_ide() -> Fixture<()> {
+    let shows = [
+        (
+            "focusing a hidden tab",
+            Command::FocusPane { pane: pane_id(2)? },
+        ),
+        ("opening another tab", command(&open_step(3))?),
+    ];
+    for (name, show) in shows {
+        let mut layout = chat_with_an_ide_tab()?;
+        set_view(&mut layout, EditorView::Closed)?;
+        layout.apply(show)?;
+        let group = group_of_chat(&layout)?;
+        assert!(group.editor_open(), "{name}: the IDE opens");
+        assert!(!group.chat_selected(), "{name}: the IDE is selected");
+    }
+    Ok(())
+}
+
+#[test]
+fn closing_the_ide_returns_focus_to_the_chat() -> Fixture<()> {
+    let mut layout = chat_with_an_ide_tab()?;
+    set_view(&mut layout, EditorView::Closed)?;
+    let group = group_of_chat(&layout)?;
+    assert!(!group.editor_open(), "closed");
+    assert!(group.chat_selected(), "the chat is selected");
+    let focused = layout.tab(tab_id(0)).and_then(Tab::focused);
+    assert_eq!(focused, Some(&pane_id(1)?), "the chat holds focus");
+    layout.validate()?;
+    Ok(())
+}
+
+#[test]
+fn covering_the_chat_gives_the_ide_the_selection() -> Fixture<()> {
+    let mut layout = chat_with_an_ide_tab()?;
+    layout.apply(Command::FocusPane { pane: pane_id(1)? })?;
+    set_view(&mut layout, EditorView::Cover)?;
+    let group = group_of_chat(&layout)?;
+    assert_eq!(EditorView::of(group), EditorView::Cover);
+    assert!(!group.chat_selected(), "the IDE is selected");
+    let focused = layout.tab(tab_id(0)).and_then(Tab::focused);
+    assert_eq!(focused, Some(&pane_id(2)?), "its tab holds focus");
     layout.validate()?;
     Ok(())
 }

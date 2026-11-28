@@ -20,6 +20,7 @@ impl PaneGroup {
         if self.tabs.contains(pane) {
             self.active = Some(pane.clone());
             self.chat_selected = false;
+            self.editor_open = true;
         }
     }
 
@@ -51,12 +52,10 @@ impl PaneGroup {
         index: Option<usize>,
     ) -> Result<()> {
         let at = Self::check_index(index, self.tabs.len())?.max(self.pinned);
-        if self.tabs.is_empty() {
-            self.editor_open = true;
-        }
         self.tabs.insert(at, pane.clone());
         self.active = Some(pane);
         self.chat_selected = false;
+        self.editor_open = true;
         Ok(())
     }
 

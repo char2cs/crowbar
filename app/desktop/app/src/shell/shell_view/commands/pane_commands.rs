@@ -73,7 +73,11 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let toggle = self.state.showing().and_then(group_focus::editor_toggle);
+        let view = self.layout.read(cx);
+        let toggle = self
+            .state
+            .showing()
+            .and_then(|tab| group_focus::editor_toggle(tab, |pane| view.ide_shown(pane)));
         if let Some(command) = toggle {
             self.apply_guarded(vec![command], cx);
         }
@@ -131,13 +135,13 @@ impl ShellView {
 mod tests {
     use gpui::TestAppContext;
     use keymap::ShellCommand;
-    use layout::{Layout, PaneGroup};
+    use layout::{Command, EditorView, Layout, PaneGroup};
     use protocol::PaneId;
 
     use crate::panes::kinds::core_panes::{
         BROWSER, CHAT, CONSOLE, TERMINAL, chat_params, chat_type,
     };
-    use crate::shell::shell_view::test_support::{keys_of, panes_of};
+    use crate::shell::shell_view::test_support::{keys_of, panes_of, with_terminal};
     use crate::shell::shell_view::tests::{Opened, open_shell};
     use crate::test_support::answer_choices_with;
 
@@ -209,7 +213,7 @@ mod tests {
     fn close_the_chat(opened: &mut Opened) {
         let pane = opened.pane.clone();
         opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.apply_guarded(vec![layout::Command::ClosePane { pane }], cx);
+            shell.apply_guarded(vec![Command::ClosePane { pane }], cx);
         });
         opened.window.run_until_parked();
     }
@@ -278,5 +282,34 @@ mod tests {
             run(&mut opened, ShellCommand::ToggleConsole);
             assert_eq!(consoles(&opened), expected);
         }
+    }
+
+    #[gpui::test]
+    fn toggling_the_ide_shows_it_when_the_chat_covers_it_instead_of_closing(
+        cx: &mut TestAppContext
+    ) {
+        let (mut opened, terminal) = with_terminal(cx);
+        let chat = opened.pane.clone();
+        let cover = Command::SetEditorView {
+            pane: terminal.clone(),
+            view: EditorView::Cover,
+        };
+        let back = Command::FocusPane { pane: chat.clone() };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![cover], cx);
+            shell.apply_guarded(vec![back], cx);
+        });
+        opened.window.run_until_parked();
+        let ide = |opened: &Opened| {
+            let layout = layout_of(opened);
+            let group = layout.tab_of(&chat).and_then(|tab| tab.group_of(&chat));
+            let group = group.expect("the chat's group");
+            (group.editor_open(), group.chat_selected())
+        };
+        assert_eq!(ide(&opened), (true, true), "the chat covers the IDE");
+        run(&mut opened, ShellCommand::ToggleEditor);
+        assert_eq!(ide(&opened), (true, false), "shown, not closed");
+        run(&mut opened, ShellCommand::ToggleEditor);
+        assert_eq!(ide(&opened), (false, true), "on screen, so closed");
     }
 }

@@ -3,6 +3,7 @@ pub(crate) mod sidebar_side;
 pub(crate) mod view_mode;
 
 use crate::ide::pane_group::PaneGroup;
+use crate::ide::pane_group::ide_spread::IdeSpread;
 use crate::ide::presentation::sidebar_side::SidebarSide;
 use crate::ide::presentation::view_mode::ViewMode;
 use crate::tree::axis::Axis;
@@ -15,20 +16,16 @@ pub const TOP_ROW_HEIGHT: f32 = 42.0;
 const CHAT_MIN_BESIDE: f32 = 340.0;
 const CHAT_MIN_STACKED: f32 = 160.0;
 
-pub const SIDE_BY_SIDE_MIN: f32 = 780.0;
-
-const SEAM: f32 = 1.0;
+pub const COVER_BELOW: f32 = 700.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Presentation {
     pub mode: ViewMode,
     pub chat_header: Option<Rect>,
     pub tab_bar: Option<Rect>,
-    pub chat_tab: bool,
     pub chat: Option<Rect>,
     pub sash: Option<Rect>,
     pub editor: Option<Rect>,
-    pub seam: Option<Rect>,
 }
 
 impl Presentation {
@@ -40,13 +37,14 @@ impl Presentation {
     ) -> Self {
         let mode = mode_of(group, area);
         if group.chat().is_none() {
-            return Self::editor_only(mode, area);
+            return Self::filled(mode, area);
         }
-        if group.tabs().is_empty() && !group.editor_open() {
+        let chat_covers = mode == ViewMode::Cover && group.chat_selected();
+        if !group.editor_open() || chat_covers {
             return Self::chat_only(mode, area);
         }
-        if mode == ViewMode::Tabs {
-            return Self::one_at_a_time(group, area);
+        if mode == ViewMode::Cover {
+            return Self::editor_only(mode, area);
         }
         Self::together(mode, area, side, group.chat_share())
     }
@@ -59,7 +57,7 @@ impl Presentation {
     ) -> f32 {
         let (total, min) = match mode {
             ViewMode::Stacked => (area.height, CHAT_MIN_STACKED),
-            ViewMode::SideBySide | ViewMode::Tabs => (area.width, CHAT_MIN_BESIDE),
+            ViewMode::SideBySide | ViewMode::Cover => (area.width, CHAT_MIN_BESIDE),
         };
         let room = (total - SASH_THICKNESS).max(0.0);
         if room < 2.0 * min {
@@ -68,20 +66,28 @@ impl Presentation {
         wanted.clamp(min, room - min) / room
     }
 
+    fn filled(
+        mode: ViewMode,
+        area: Rect,
+    ) -> Self {
+        Self {
+            mode,
+            chat_header: None,
+            tab_bar: None,
+            chat: None,
+            sash: None,
+            editor: Some(area),
+        }
+    }
+
     fn editor_only(
         mode: ViewMode,
         area: Rect,
     ) -> Self {
         let (row, rest) = cut_top(area, TOP_ROW_HEIGHT);
         Self {
-            mode,
-            chat_header: None,
             tab_bar: Some(row),
-            chat_tab: false,
-            chat: None,
-            sash: None,
-            editor: Some(rest),
-            seam: None,
+            ..Self::filled(mode, rest)
         }
     }
 
@@ -94,29 +100,9 @@ impl Presentation {
             mode,
             chat_header: Some(row),
             tab_bar: None,
-            chat_tab: false,
             chat: Some(area),
             sash: None,
             editor: None,
-            seam: None,
-        }
-    }
-
-    fn one_at_a_time(
-        group: &PaneGroup,
-        area: Rect,
-    ) -> Self {
-        let (row, rest) = cut_top(area, TOP_ROW_HEIGHT);
-        let chat_shows = group.chat_selected();
-        Self {
-            mode: ViewMode::Tabs,
-            chat_header: None,
-            tab_bar: Some(row),
-            chat_tab: true,
-            chat: chat_shows.then_some(rest),
-            sash: None,
-            editor: (!chat_shows).then_some(rest),
-            seam: None,
         }
     }
 
@@ -132,7 +118,7 @@ impl Presentation {
         }
         let axis = match mode {
             ViewMode::Stacked => Axis::Vertical,
-            ViewMode::SideBySide | ViewMode::Tabs => Axis::Horizontal,
+            ViewMode::SideBySide | ViewMode::Cover => Axis::Horizontal,
         };
         let parts = divide(area, axis, chat_share);
         Self::split(mode, parts.first, parts.sash, parts.second)
@@ -144,17 +130,10 @@ impl Presentation {
         sash: Rect,
         editor_box: Rect,
     ) -> Self {
-        let (seam, editor_box) = cut_seam(editor_box, chat);
-        let (row, editor) = cut_top(editor_box, TOP_ROW_HEIGHT);
         Self {
-            mode,
-            chat_header: None,
-            tab_bar: Some(row),
-            chat_tab: false,
             chat: Some(chat),
             sash: Some(sash),
-            editor: Some(editor),
-            seam: Some(seam),
+            ..Self::editor_only(mode, editor_box)
         }
     }
 }
@@ -163,57 +142,13 @@ fn mode_of(
     group: &PaneGroup,
     area: Rect,
 ) -> ViewMode {
-    if !group.editor_open() || area.width.max(area.height) < SIDE_BY_SIDE_MIN {
-        return ViewMode::Tabs;
+    if group.spread == IdeSpread::Cover || area.width < COVER_BELOW {
+        return ViewMode::Cover;
     }
-    if area.width >= area.height {
-        return ViewMode::SideBySide;
+    if area.height > area.width {
+        return ViewMode::Stacked;
     }
-    ViewMode::Stacked
-}
-
-fn cut_seam(
-    editor_box: Rect,
-    chat: Rect,
-) -> (Rect, Rect) {
-    if chat.y < editor_box.y {
-        return cut_top(editor_box, SEAM);
-    }
-    if chat.x > editor_box.x {
-        return cut_right(editor_box, SEAM);
-    }
-    cut_left(editor_box, SEAM)
-}
-
-fn cut_left(
-    area: Rect,
-    width: f32,
-) -> (Rect, Rect) {
-    let width = width.min(area.width);
-    let strip = Rect { width, ..area };
-    let rest = Rect {
-        x: area.x + width,
-        width: area.width - width,
-        ..area
-    };
-    (strip, rest)
-}
-
-fn cut_right(
-    area: Rect,
-    width: f32,
-) -> (Rect, Rect) {
-    let width = width.min(area.width);
-    let rest = Rect {
-        width: area.width - width,
-        ..area
-    };
-    let strip = Rect {
-        x: area.x + rest.width,
-        width,
-        ..area
-    };
-    (strip, rest)
+    ViewMode::SideBySide
 }
 
 fn cut_top(
@@ -235,6 +170,7 @@ mod tests {
     use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
     use super::*;
+    use crate::ide::pane_group::ide_spread::IdeSpread;
     use crate::layout::tab::pane_instance::PaneInstance;
 
     const fn at(
@@ -278,8 +214,15 @@ mod tests {
         }
     }
 
-    fn chatless() -> PaneGroup {
-        PaneGroup::single(PaneId::new("t").unwrap())
+    fn spread_to_cover() -> PaneGroup {
+        PaneGroup {
+            spread: IdeSpread::Cover,
+            ..with_tab()
+        }
+    }
+
+    fn settings() -> PaneGroup {
+        PaneGroup::single(PaneId::new("s").unwrap())
     }
 
     struct Case {
@@ -291,14 +234,12 @@ mod tests {
     }
 
     const NOTHING: Presentation = Presentation {
-        mode: ViewMode::Tabs,
+        mode: ViewMode::SideBySide,
         chat_header: None,
         tab_bar: None,
-        chat_tab: false,
         chat: None,
         sash: None,
         editor: None,
-        seam: None,
     };
 
     const CASES: &[Case] = &[
@@ -319,12 +260,10 @@ mod tests {
             size: (1206.0, 800.0),
             side: SidebarSide::Left,
             expected: Presentation {
-                mode: ViewMode::SideBySide,
                 chat: Some(at((0.0, 0.0), (600.0, 800.0))),
                 sash: Some(at((600.0, 0.0), (6.0, 800.0))),
-                seam: Some(at((606.0, 0.0), (1.0, 800.0))),
-                tab_bar: Some(at((607.0, 0.0), (599.0, TOP_ROW_HEIGHT))),
-                editor: Some(at((607.0, 42.0), (599.0, 758.0))),
+                tab_bar: Some(at((606.0, 0.0), (600.0, TOP_ROW_HEIGHT))),
+                editor: Some(at((606.0, 42.0), (600.0, 758.0))),
                 ..NOTHING
             },
         },
@@ -334,10 +273,8 @@ mod tests {
             size: (1206.0, 800.0),
             side: SidebarSide::Right,
             expected: Presentation {
-                mode: ViewMode::SideBySide,
-                tab_bar: Some(at((0.0, 0.0), (599.0, TOP_ROW_HEIGHT))),
-                editor: Some(at((0.0, 42.0), (599.0, 758.0))),
-                seam: Some(at((599.0, 0.0), (1.0, 800.0))),
+                tab_bar: Some(at((0.0, 0.0), (600.0, TOP_ROW_HEIGHT))),
+                editor: Some(at((0.0, 42.0), (600.0, 758.0))),
                 sash: Some(at((600.0, 0.0), (6.0, 800.0))),
                 chat: Some(at((606.0, 0.0), (600.0, 800.0))),
                 ..NOTHING
@@ -352,61 +289,99 @@ mod tests {
                 mode: ViewMode::Stacked,
                 chat: Some(at((0.0, 0.0), (800.0, 600.0))),
                 sash: Some(at((0.0, 600.0), (800.0, 6.0))),
-                seam: Some(at((0.0, 606.0), (800.0, 1.0))),
-                tab_bar: Some(at((0.0, 607.0), (800.0, TOP_ROW_HEIGHT))),
-                editor: Some(at((0.0, 649.0), (800.0, 557.0))),
+                tab_bar: Some(at((0.0, 606.0), (800.0, TOP_ROW_HEIGHT))),
+                editor: Some(at((0.0, 648.0), (800.0, 558.0))),
                 ..NOTHING
             },
         },
         Case {
-            name: "small: the selected editor tab under a tab bar with a chat tab",
+            name: "narrow: the IDE covers the chat",
             group: with_tab,
             size: (640.0, 480.0),
             side: SidebarSide::Left,
             expected: Presentation {
+                mode: ViewMode::Cover,
                 tab_bar: Some(at((0.0, 0.0), (640.0, TOP_ROW_HEIGHT))),
-                chat_tab: true,
                 editor: Some(at((0.0, 42.0), (640.0, 438.0))),
                 ..NOTHING
             },
         },
         Case {
-            name: "small: the selected chat under the same tab bar",
+            name: "narrow: the selected chat covers the IDE under its own header",
             group: chat_picked,
             size: (640.0, 480.0),
             side: SidebarSide::Left,
             expected: Presentation {
-                tab_bar: Some(at((0.0, 0.0), (640.0, TOP_ROW_HEIGHT))),
-                chat_tab: true,
-                chat: Some(at((0.0, 42.0), (640.0, 438.0))),
+                mode: ViewMode::Cover,
+                chat_header: Some(at((0.0, 0.0), (640.0, TOP_ROW_HEIGHT))),
+                chat: Some(at((0.0, 0.0), (640.0, 480.0))),
                 ..NOTHING
             },
         },
         Case {
-            name: "a closed editor keeps its tabs behind the chat tab",
+            name: "a closed IDE leaves the chat alone",
             group: editor_closed,
             size: (1200.0, 800.0),
             side: SidebarSide::Left,
             expected: Presentation {
-                tab_bar: Some(at((0.0, 0.0), (1200.0, TOP_ROW_HEIGHT))),
-                chat_tab: true,
-                chat: Some(at((0.0, 42.0), (1200.0, 758.0))),
+                chat_header: Some(at((0.0, 0.0), (1200.0, TOP_ROW_HEIGHT))),
+                chat: Some(at((0.0, 0.0), (1200.0, 800.0))),
                 ..NOTHING
             },
         },
         Case {
-            name: "a group without a chat is its tab bar and editor",
-            group: chatless,
+            name: "Settings fills the whole area with no tab bar",
+            group: settings,
             size: (1200.0, 800.0),
             side: SidebarSide::Left,
             expected: Presentation {
-                mode: ViewMode::SideBySide,
-                tab_bar: Some(at((0.0, 0.0), (1200.0, TOP_ROW_HEIGHT))),
-                editor: Some(at((0.0, 42.0), (1200.0, 758.0))),
+                editor: Some(at((0.0, 0.0), (1200.0, 800.0))),
                 ..NOTHING
             },
         },
     ];
+
+    type Seen = (ViewMode, (bool, bool));
+    type ModeCase = (fn() -> PaneGroup, (f32, f32), Seen);
+
+    const MODES: &[ModeCase] = &[
+        (with_tab, (699.0, 900.0), (ViewMode::Cover, (false, true))),
+        (
+            chat_picked,
+            (699.0, 900.0),
+            (ViewMode::Cover, (true, false)),
+        ),
+        (
+            with_tab,
+            (700.0, 500.0),
+            (ViewMode::SideBySide, (true, true)),
+        ),
+        (
+            chat_picked,
+            (700.0, 500.0),
+            (ViewMode::SideBySide, (true, true)),
+        ),
+        (with_tab, (700.0, 900.0), (ViewMode::Stacked, (true, true))),
+        (
+            chat_picked,
+            (700.0, 900.0),
+            (ViewMode::Stacked, (true, true)),
+        ),
+        (
+            spread_to_cover,
+            (1200.0, 800.0),
+            (ViewMode::Cover, (false, true)),
+        ),
+    ];
+
+    #[test]
+    fn a_narrow_or_spread_ide_covers_the_chat_unless_the_chat_is_selected() {
+        for (group, size, expected) in MODES {
+            let shown = Presentation::of(&group(), at((0.0, 0.0), *size), SidebarSide::Left);
+            let seen = (shown.mode, (shown.chat.is_some(), shown.editor.is_some()));
+            assert_eq!(seen, *expected, "{size:?} {:?}", group());
+        }
+    }
 
     fn halved(group: PaneGroup) -> PaneGroup {
         PaneGroup {
@@ -419,6 +394,7 @@ mod tests {
     fn a_dragged_chat_keeps_both_sides_at_develop_s_minimum() {
         let cases = [
             ("beside", ViewMode::SideBySide, (1006.0, 800.0), 600.0, 0.6),
+            ("covering", ViewMode::Cover, (1006.0, 800.0), 600.0, 0.6),
             (
                 "too narrow",
                 ViewMode::SideBySide,
