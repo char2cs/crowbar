@@ -7,7 +7,6 @@ use gpui::{
     px,
 };
 use gradient::{Backing, SpaceTheme};
-use ui::ThemeMode;
 
 use crate::custom_colors::ColorEntry;
 use crate::picker_event::PickerEvent;
@@ -46,7 +45,7 @@ pub(crate) fn open_with(
     entry: ColorEntry,
 ) -> Opened<'_> {
     cx.update(|cx| ui::init(cx).expect("fonts"));
-    let setup = PickerSetup::new(Backing::Opaque, ThemeMode::System, entry);
+    let setup = PickerSetup::new(Backing::Opaque, entry);
     let (picker, window) = cx.add_window_view(|_, cx| ThemePicker::new(theme, setup, cx));
     let heard = Rc::new(RefCell::new(Vec::new()));
     window.update(|_, cx| hear(&picker, Rc::clone(&heard), cx));

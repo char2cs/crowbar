@@ -39,7 +39,7 @@ impl ThemePicker {
             .child(sheet(ground))
             .child(probe)
             .when(colors == 0, |field| field.child(hint()))
-            .child(scheme_bar(self.setup.mode, cx))
+            .child(scheme_bar(cx))
             .child(action_bar(colors, cx))
             .children(dots(self, look, cx))
     }

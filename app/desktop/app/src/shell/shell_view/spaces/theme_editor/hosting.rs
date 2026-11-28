@@ -32,7 +32,7 @@ impl ShellView {
     ) -> ThemeEditor {
         let current = Theme::of(cx);
         let backing = conditions_of(current).backing();
-        let setup = PickerSetup::new(backing, current.mode(), color_entry());
+        let setup = PickerSetup::new(backing, color_entry());
         let picker = cx.new(|cx| ThemePicker::new(theme, setup, cx));
         let (picked, chosen) = async_channel::unbounded();
         let events = cx.subscribe(&picker, move |this, _, event, cx| {

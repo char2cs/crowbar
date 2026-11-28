@@ -109,10 +109,6 @@ impl RenderOnce for PickerButton {
                 .cursor_not_allowed()
                 .id(self.selector)
                 .occlude(),
-            ButtonState::Chosen => pressable(
-                face.bg(look.palette().accent()).id(self.selector),
-                (self.cursor, self.press),
-            ),
             ButtonState::Ready => {
                 let hover = HoverFill::new(self.selector, look.tone(HOVER_FILL).into());
                 let button = hover.apply(face, (window, cx));
@@ -167,11 +163,7 @@ mod tests {
     #[gpui::test]
     fn only_a_disabled_button_ignores_a_press(cx: &mut TestAppContext) {
         cx.update(|cx| ui::init(cx).expect("fonts"));
-        let cases = [
-            (ButtonState::Ready, 1),
-            (ButtonState::Chosen, 1),
-            (ButtonState::Disabled, 0),
-        ];
+        let cases = [(ButtonState::Ready, 1), (ButtonState::Disabled, 0)];
         for (state, expected) in cases {
             assert_eq!(presses(cx, state), (expected, 30.0), "{state:?}");
         }

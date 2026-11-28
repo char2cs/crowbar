@@ -3,6 +3,7 @@ use ui::{IconName, IconWeight, ThemeMode};
 
 use crate::controls::{ButtonState, PickerButton};
 use crate::look::BUTTON_GAP;
+use crate::picker_event::PickerEvent;
 use crate::theme_picker::ThemePicker;
 
 const TOP: f32 = 15.0;
@@ -27,11 +28,8 @@ const CHOICES: [Choice; 3] = [
     ),
 ];
 
-pub(super) fn scheme_bar(
-    chosen: ThemeMode,
-    cx: &mut Context<'_, ThemePicker>,
-) -> Div {
-    let buttons = CHOICES.map(|choice| button(choice, chosen, cx));
+pub(super) fn scheme_bar(cx: &mut Context<'_, ThemePicker>) -> Div {
+    let buttons = CHOICES.map(|choice| button(choice, cx));
     let row = div().flex().gap(px(BUTTON_GAP)).occlude().children(buttons);
     div()
         .absolute()
@@ -45,17 +43,11 @@ pub(super) fn scheme_bar(
 
 fn button(
     choice: Choice,
-    chosen: ThemeMode,
     cx: &mut Context<'_, ThemePicker>,
 ) -> PickerButton {
     let (mode, selector, icon) = choice;
-    let state = match mode {
-        shown if shown == chosen => ButtonState::Chosen,
-        _ => ButtonState::Ready,
-    };
-    PickerButton::new(selector, icon, state).on_press(
-        cx.listener(move |picker: &mut ThemePicker, _, _, cx| picker.choose_scheme(mode, cx)),
-    )
+    PickerButton::new(selector, icon, ButtonState::Ready)
+        .on_press(cx.listener(move |_, _, _, cx| cx.emit(PickerEvent::Scheme(mode))))
 }
 
 #[cfg(test)]
@@ -63,7 +55,19 @@ mod tests {
     use gpui::{Modifiers, TestAppContext, point, px};
     use gradient::SpaceTheme;
 
+    use crate::look::Look;
     use crate::test_support::open;
+
+    #[gpui::test]
+    fn no_scheme_button_looks_chosen(cx: &mut TestAppContext) {
+        let editor = open(cx, SpaceTheme::default());
+        let accent = editor
+            .window
+            .update(|_, cx| Look::of(cx).palette().accent());
+        let quads = editor.window.update(|window, _| window.painted_quads());
+        let mut fills = quads.iter().filter_map(|quad| quad.background.as_solid());
+        assert!(fills.all(|fill| fill != accent), "no highlight");
+    }
 
     #[gpui::test]
     fn a_click_between_its_buttons_places_nothing(cx: &mut TestAppContext) {

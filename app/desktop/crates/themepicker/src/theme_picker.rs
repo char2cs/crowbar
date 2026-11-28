@@ -8,7 +8,7 @@ use gpui::{
     ParentElement as _, Render, RenderImage, Styled as _, Window, div, px,
 };
 use gradient::SpaceTheme;
-use ui::{Motion, ThemeMode, radius};
+use ui::{Motion, radius};
 
 use crate::custom_colors::CustomColors;
 use crate::dot_field::DotField;
@@ -57,16 +57,6 @@ impl ThemePicker {
     /// The theme as edited so far.
     pub fn theme(&self) -> &SpaceTheme {
         &self.theme
-    }
-
-    pub(crate) fn choose_scheme(
-        &mut self,
-        mode: ThemeMode,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.setup.mode = mode;
-        cx.emit(PickerEvent::Scheme(mode));
-        cx.notify();
     }
 
     fn images(&self) -> Vec<Arc<RenderImage>> {
@@ -367,7 +357,7 @@ mod tests {
     #[gpui::test]
     fn closing_the_editor_drops_its_images(cx: &mut TestAppContext) {
         cx.update(|cx| ui::init(cx).expect("fonts"));
-        let setup = PickerSetup::new(Backing::Opaque, ThemeMode::System, ColorEntry::Chooser);
+        let setup = PickerSetup::new(Backing::Opaque, ColorEntry::Chooser);
         let picker = cx.new(|cx| ThemePicker::new(SpaceTheme::default(), setup, cx));
         let shown = Host(Some(picker.clone()));
         let (host, window) = cx.add_window_view(|_, _| shown);
