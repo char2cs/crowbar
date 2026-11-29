@@ -34,16 +34,10 @@
   initial-value: transparent;
 }
 
-@property --space-ink {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: transparent;
-}
-
 :root[data-theme-crossfade] {
   transition-property:
     --primary, --primary-foreground, --secondary-foreground, --pane-background,
-    --sidebar-count-added, --sidebar-count-deleted, --space-ink;
+    --sidebar-count-added, --sidebar-count-deleted;
   transition-duration: 300ms;
   transition-timing-function: linear(
     0,

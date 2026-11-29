@@ -37,7 +37,6 @@ pub(crate) fn tokens_of(theme: Theme) -> protocol::Result<ThemeTokens> {
         ("pane-background", window.pane_chrome_bg()),
         ("sidebar-count-added", window.sidebar_count_added()),
         ("sidebar-count-deleted", window.sidebar_count_deleted()),
-        ("space-ink", theme.palette(Surface::Chrome).foreground()),
     ];
     let named = ThemeTokens::default().with(THEME_TYPE, type_name(theme.appearance()))?;
     colours
@@ -92,7 +91,6 @@ mod tests {
             ("primary-foreground", "#ffffff"),
             ("secondary-foreground", "#ffffff"),
             ("pane-background", "#fcfcfa"),
-            ("space-ink", "#1b1b19"),
             ("sidebar-count-added", "#3f8231"),
             ("sidebar-count-deleted", "#c0432b"),
         ];
