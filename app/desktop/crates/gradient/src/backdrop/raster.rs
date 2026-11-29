@@ -17,7 +17,6 @@ pub struct Raster {
 impl Raster {
     pub const BORDER: u32 = 1;
 
-    /// The sample rows a gradient of this size is drawn with.
     pub fn rows_for(size: [f64; 2]) -> u32 {
         rows(size.map(|side| side.max(1.0)))
     }

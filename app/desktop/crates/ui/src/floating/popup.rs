@@ -40,7 +40,6 @@ pub(crate) fn placed(
     anchor.child(portal).into_any_element()
 }
 
-/// A layer over the whole window that calls `on_press` for any press beside what it lies behind.
 pub fn click_away(
     id: impl Into<ElementId>,
     on_press: impl Fn(&mut Window, &mut App) + 'static,

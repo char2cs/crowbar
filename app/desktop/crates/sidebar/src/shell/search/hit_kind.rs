@@ -1,6 +1,5 @@
 use crate::shell::{Row, RowKind};
 
-/// What a search hit names: a repository, a branch or a thread.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HitKind {
     Repository,

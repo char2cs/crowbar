@@ -122,7 +122,6 @@ palette! {
 }
 
 impl Palette {
-    /// These colours drawn over `ground`, the fill a cut-out paints to hide what is under it.
     #[must_use]
     pub fn on_ground(
         self,

@@ -5,7 +5,6 @@ use crate::live::DraftThread;
 use crate::plan::create::{draft, landing};
 
 impl Store {
-    /// A new, unsent thread for the project's home workspace, once that is loaded.
     #[must_use]
     pub fn home_draft(
         &self,
@@ -18,7 +17,6 @@ impl Store {
         })
     }
 
-    /// Whether a new thread starts as a draft in the chat, not on the terminal.
     #[must_use]
     pub fn drafts_new_threads(&self) -> bool {
         self.hub.read(landing::drafts_new_threads)

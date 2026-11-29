@@ -21,7 +21,6 @@ pub enum AvatarTint {
 }
 
 impl AvatarTint {
-    /// The tint's `0x00RRGGBB` fill, behind a letter tile.
     #[must_use]
     pub fn rgb(self) -> u32 {
         match self {

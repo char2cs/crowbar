@@ -5,7 +5,6 @@ use crate::picker_event::PickerEvent;
 use crate::theme_picker::{ThemePicker, clock};
 
 impl ThemePicker {
-    /// The theme a held gesture shows and no [`PickerEvent::Changed`] has carried yet.
     pub fn unsaved(&self) -> Option<&SpaceTheme> {
         self.unsaved.then_some(&self.theme)
     }

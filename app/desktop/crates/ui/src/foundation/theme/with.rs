@@ -21,7 +21,6 @@ impl Theme {
         }
     }
 
-    /// This theme `progress` of the way from wearing `tint` to wearing its own.
     #[must_use]
     pub fn crossfading_from(
         self,
@@ -34,7 +33,6 @@ impl Theme {
         }
     }
 
-    /// This theme with any crossfade over.
     #[must_use]
     pub fn settled(self) -> Self {
         Self {

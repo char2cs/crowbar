@@ -11,8 +11,6 @@ use crate::live::WorkspaceRecord;
 use crate::store::Store;
 
 impl Store {
-    /// Lists `ids` as projects of this computer, each named by its id and with
-    /// the home workspace `{id}-home`.
     pub fn list_projects(
         &self,
         ids: &[&str],
@@ -20,13 +18,10 @@ impl Store {
         self.hub.edit(|state| list(state, ids));
     }
 
-    /// Takes this computer's project list as arrived, with nothing more in it.
     pub fn sync_projects(&self) {
         self.hub.edit(sync);
     }
 
-    /// Follows a paired host `id` that is online and whose project list arrived
-    /// empty.
     pub fn pair_empty_host(
         &self,
         id: &str,
@@ -34,7 +29,6 @@ impl Store {
         self.hub.edit(|state| pair_empty(state, id));
     }
 
-    /// Lists `chat` in the home workspace of `project`, under `title`.
     pub fn list_chat(
         &self,
         (project, chat): (&str, &str),

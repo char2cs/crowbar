@@ -1,7 +1,6 @@
 use gradient::SpaceTheme;
 use tracing::warn;
 
-/// A theme as saved, so a caller can tell a change without parsing it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StoredTheme {
     space: String,
@@ -16,7 +15,6 @@ impl StoredTheme {
         Self { space, text }
     }
 
-    /// The saved theme, or the default when none is readable.
     pub fn read(&self) -> SpaceTheme {
         self.text
             .as_deref()

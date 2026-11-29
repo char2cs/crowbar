@@ -20,7 +20,6 @@ use crate::texture_knob::TextureKnob;
 
 pub use picker_memory::PickerMemory;
 
-/// The theme editor of one space.
 #[derive(Debug)]
 pub struct ThemePicker {
     pub(crate) theme: SpaceTheme,
@@ -34,7 +33,6 @@ pub struct ThemePicker {
 }
 
 impl ThemePicker {
-    /// The editor showing `theme`.
     pub fn new(
         theme: SpaceTheme,
         (backing, memory): (Backing, PickerMemory),
@@ -57,12 +55,10 @@ impl ThemePicker {
         picker
     }
 
-    /// The theme as edited so far.
     pub fn theme(&self) -> &SpaceTheme {
         &self.theme
     }
 
-    /// What the next editor of this window starts from.
     pub fn memory(&self) -> PickerMemory {
         PickerMemory {
             ticked: self.wave.ticked(),

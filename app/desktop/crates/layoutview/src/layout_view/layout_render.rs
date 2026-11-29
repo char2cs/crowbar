@@ -61,7 +61,6 @@ impl Render for LayoutView {
 }
 
 impl LayoutView {
-    /// What to offer while there is no tab.
     pub fn set_empty_stage(
         &mut self,
         empty: EmptyStage,

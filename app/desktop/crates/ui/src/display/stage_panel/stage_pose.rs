@@ -1,14 +1,10 @@
-/// Where one header child of a [`StagePanel`](crate::StagePanel) is drawn.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct StagePose {
-    /// How far right of its place it sits, in pixels.
     pub offset_x: f32,
-    /// How opaque it is.
     pub alpha: f32,
 }
 
 impl StagePose {
-    /// In its place and opaque.
     pub const REST: Self = Self {
         offset_x: 0.0,
         alpha: 1.0,

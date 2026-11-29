@@ -6,7 +6,6 @@ use crate::reads::space_icons;
 use crate::rows::project::picture;
 
 impl Store {
-    /// The logo the chat's tab wears: its repository's, else its space's.
     #[must_use]
     pub fn chat_mark(
         &self,

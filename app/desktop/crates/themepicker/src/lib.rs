@@ -1,5 +1,3 @@
-//! The theme editor of the Crowbar shell, ported from Zen Browser's theme picker.
-
 mod controls;
 mod dot_field;
 mod look;

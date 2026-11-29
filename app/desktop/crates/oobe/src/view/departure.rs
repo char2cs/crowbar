@@ -6,7 +6,6 @@ use crate::event::Event;
 use crate::view::step_motion::{DEPARTURE, StepMotion};
 
 impl View {
-    /// Fades first run out, then reports [`Event::Left`].
     pub fn leave(
         &mut self,
         cx: &mut Context<'_, Self>,
@@ -28,7 +27,6 @@ impl View {
         .detach_and_log_err(cx);
     }
 
-    /// Whether [`View::leave`] has been called.
     pub fn leaving(&self) -> bool {
         self.motion.is_departing()
     }

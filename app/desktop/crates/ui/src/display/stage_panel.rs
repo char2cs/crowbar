@@ -32,7 +32,6 @@ const ACTION_SIDE: Pixels = px(40.0);
 const ACTION_BOTTOM: Pixels = px(28.0);
 const ACTION_MIN_WIDTH: Pixels = px(220.0);
 
-/// The panel of a first-run or startup stage: a title, a scrolling body and its actions.
 #[derive(IntoElement)]
 pub struct StagePanel {
     header: StageHeader,
@@ -42,7 +41,6 @@ pub struct StagePanel {
 }
 
 impl StagePanel {
-    /// A panel headed `title`.
     pub fn new(title: impl Into<SharedString>) -> Self {
         Self {
             header: StageHeader::new(title.into()),
@@ -52,7 +50,6 @@ impl StagePanel {
         }
     }
 
-    /// Adds a paragraph under the title.
     #[must_use]
     pub fn paragraph(
         mut self,
@@ -62,7 +59,6 @@ impl StagePanel {
         self
     }
 
-    /// Shows a Back button that calls `on_back`.
     #[must_use]
     pub fn back(
         mut self,
@@ -72,7 +68,6 @@ impl StagePanel {
         self
     }
 
-    /// Fills the middle of the panel.
     #[must_use]
     pub fn body(
         mut self,
@@ -82,7 +77,6 @@ impl StagePanel {
         self
     }
 
-    /// Draws the title (child 0) and each paragraph after it where `pose` puts it.
     #[must_use]
     pub fn header_poses(
         mut self,
@@ -92,7 +86,6 @@ impl StagePanel {
         self
     }
 
-    /// Fades the middle of the panel to `alpha`.
     #[must_use]
     pub fn body_alpha(
         mut self,
@@ -102,7 +95,6 @@ impl StagePanel {
         self
     }
 
-    /// Adds an action to the foot of the panel, to the right of those already there.
     #[must_use]
     pub fn action(
         mut self,

@@ -2,14 +2,12 @@ use crate::shell::{Host, HostId, Row, RowKind};
 
 use super::{HitKind, HitTarget, SearchHit, SearchSpace};
 
-/// Every repository, branch and thread of the spaces, ready to match a query.
 #[derive(Debug, Clone, Default)]
 pub struct SearchIndex {
     entries: Vec<(String, SearchHit)>,
 }
 
 impl SearchIndex {
-    /// Indexes `spaces`; a host other than `shown` is named in the detail of its hits.
     pub fn new(
         spaces: &[SearchSpace],
         shown: &HostId,
@@ -21,7 +19,6 @@ impl SearchIndex {
         Self { entries }
     }
 
-    /// The hits whose title or detail contains `query`, ignoring case; a blank query matches nothing.
     pub fn matching(
         &self,
         query: &str,

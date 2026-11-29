@@ -40,7 +40,6 @@ impl View {
         cx.notify();
     }
 
-    /// Keeps the logo up over a ready daemon while `content` is still loading.
     pub fn set_content(
         &mut self,
         content: Content,
@@ -53,8 +52,6 @@ impl View {
         cx.notify();
     }
 
-    /// Whether the gate hides the shell: until the daemon is ready and the content is
-    /// there, and once it halts.
     pub fn covers(&self) -> bool {
         self.stage != Stage::Running || self.content == Content::Loading
     }

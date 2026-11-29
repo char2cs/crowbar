@@ -1,16 +1,11 @@
 use gradient::SpaceTheme;
 use ui::ThemeMode;
 
-/// What the editor asks of its host.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub enum PickerEvent {
-    /// A gesture still held shows this theme: paint it, keep nothing.
     Previewed(SpaceTheme),
-    /// The space's theme is now this one: save it and paint it.
     Changed(SpaceTheme),
-    /// A scheme button asks for this app-wide mode.
     Scheme(ThemeMode),
-    /// A notch was crossed: give one haptic tick.
     Tick,
 }

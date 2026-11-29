@@ -3,20 +3,14 @@ use crate::reads::shown;
 use crate::store::Store;
 use crate::store::projects::projects_load::{ProjectsLoad, load_of};
 
-/// Where the window lands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Landing {
-    /// The shell itself.
     Home,
-    /// Nothing yet: this computer's space list is still on its way.
     Loading,
-    /// This computer lists no space and no host is paired.
     FirstRun,
 }
 
 impl Store {
-    /// Where the window lands. A paired host being looked at is never held back,
-    /// so its empty list cannot hide the sidebar that leaves it.
     #[must_use]
     pub fn landing(&self) -> Landing {
         self.hub.read(landing_of)

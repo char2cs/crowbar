@@ -16,7 +16,6 @@ const HOVER_BRIGHTNESS: f32 = 1.08;
 
 type Press = Rc<dyn Fn(&mut Window, &mut App)>;
 
-/// The pill button of a stage, also used outside a [`StagePanel`](crate::StagePanel).
 #[derive(IntoElement)]
 pub struct StageAction {
     id: &'static str,
@@ -30,7 +29,6 @@ pub struct StageAction {
 }
 
 impl StageAction {
-    /// The action a stage proposes, filled with the accent.
     pub fn primary(
         id: &'static str,
         label: impl Into<SharedString>,
@@ -38,7 +36,6 @@ impl StageAction {
         Self::of(StageActionKind::Primary, (id, label.into()))
     }
 
-    /// An action beside the proposed one, filled only under the pointer.
     pub fn quiet(
         id: &'static str,
         label: impl Into<SharedString>,
@@ -62,28 +59,24 @@ impl StageAction {
         }
     }
 
-    /// Greys the action out and ignores its presses.
     #[must_use]
     pub fn blocked(mut self) -> Self {
         self.blocked = true;
         self
     }
 
-    /// Spins in place of the label and ignores presses.
     #[must_use]
     pub fn loading(mut self) -> Self {
         self.loading = true;
         self
     }
 
-    /// Draws the smaller pill.
     #[must_use]
     pub fn compact(mut self) -> Self {
         self.size = StageActionSize::Compact;
         self
     }
 
-    /// Calls `handler` when pressed.
     #[must_use]
     pub fn on_press(
         mut self,

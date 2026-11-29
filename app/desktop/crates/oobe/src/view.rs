@@ -55,7 +55,6 @@ impl std::fmt::Debug for View {
 impl EventEmitter<Event> for View {}
 
 impl View {
-    /// The first-run screens.
     #[must_use]
     pub fn first_run(parts: Parts) -> Self {
         let source: Rc<dyn CheckSource> = Rc::new(Arc::clone(&parts.check));
@@ -83,17 +82,14 @@ impl View {
         }
     }
 
-    /// The folder chosen for the first space.
     pub fn folder(&self) -> Option<&ChosenFolder> {
         self.folder.as_ref()
     }
 
-    /// The folder the first space was asked to be made from.
     pub fn requested(&self) -> Option<&ChosenFolder> {
         self.requested.as_ref()
     }
 
-    /// Says on the colour step why the space was not made.
     pub fn failed(
         &mut self,
         reason: String,
@@ -103,7 +99,6 @@ impl View {
         cx.notify();
     }
 
-    /// Shows `folder` as the one the first space will be made from.
     pub fn set_folder(
         &mut self,
         folder: ChosenFolder,

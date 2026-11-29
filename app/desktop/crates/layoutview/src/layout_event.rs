@@ -43,7 +43,6 @@ pub enum LayoutEvent {
     ReviewBranch {
         onto: PaneId,
     },
-    /// The empty stage's button was pressed.
     NewThread,
 }
 

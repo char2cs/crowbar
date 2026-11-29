@@ -7,7 +7,6 @@ use crate::foundation::theme::vibrancy::Vibrancy;
 
 mod accents;
 
-/// The colours a space lends the shell.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SpaceTint {
     accent: Rgba,
@@ -21,7 +20,6 @@ pub struct SpaceTint {
 }
 
 impl SpaceTint {
-    /// A tint with `accent`, whose chrome reads in the `chrome` appearance.
     #[must_use]
     pub fn of(
         accent: Rgba,
@@ -39,7 +37,6 @@ impl SpaceTint {
         }
     }
 
-    /// Writes on the window gradient in `ink`.
     #[must_use]
     pub fn with_ink(
         self,
@@ -76,7 +73,6 @@ impl SpaceTint {
         }
     }
 
-    /// The flat fill of a sidebar that cannot show the gradient.
     #[must_use]
     pub fn with_solid(
         self,
@@ -88,7 +84,6 @@ impl SpaceTint {
         }
     }
 
-    /// How opaque a pane is in a see-through window.
     #[must_use]
     pub fn with_pane_alpha(
         self,

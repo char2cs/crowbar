@@ -1,4 +1,3 @@
-/// Why the daemon stopped before it finished starting, as far as it said.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HaltReport {
     message: String,
@@ -8,7 +7,6 @@ pub struct HaltReport {
 }
 
 impl HaltReport {
-    /// A halt that says only `message`.
     #[must_use]
     pub fn new(message: impl Into<String>) -> Self {
         Self {
@@ -19,7 +17,6 @@ impl HaltReport {
         }
     }
 
-    /// Adds the daemon's reason code.
     #[must_use]
     pub fn because(
         mut self,
@@ -29,7 +26,6 @@ impl HaltReport {
         self
     }
 
-    /// Adds the upgrade step the daemon stopped on.
     #[must_use]
     pub fn at_step(
         mut self,
@@ -40,7 +36,6 @@ impl HaltReport {
         self
     }
 
-    /// Adds where the data from before the upgrade is kept.
     #[must_use]
     pub fn backed_up_to(
         mut self,

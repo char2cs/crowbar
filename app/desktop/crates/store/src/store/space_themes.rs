@@ -11,7 +11,6 @@ pub use stored_theme::StoredTheme;
 const SPACE_THEMES: &str = "spaceThemes";
 const LAST_SPACE: &str = "lastSpace";
 
-/// The theme saved for `space`, or the default when none is readable.
 pub fn space_theme(
     settings: &impl Read,
     space: &str,
@@ -19,7 +18,6 @@ pub fn space_theme(
     read_stored(settings, space.to_owned()).read()
 }
 
-/// The saved theme to show: the `active` space's, else the remembered space's.
 pub fn stored_theme(
     settings: &impl Read,
     active: Option<&str>,
@@ -38,12 +36,6 @@ fn read_stored(
     StoredTheme::new(space, text)
 }
 
-/// Saves `theme` as the theme of `space`, keeping the other spaces' themes.
-///
-/// # Errors
-///
-/// Returns [`Error::Rejected`] when the theme cannot be serialised, or the
-/// settings backend refuses the write.
 pub fn save_space_theme(
     settings: &(impl Read + Write),
     space: &str,
@@ -58,12 +50,6 @@ pub fn save_space_theme(
     settings.set(&Key::from(SPACE_THEMES), Value::Map(themes))
 }
 
-/// Remembers `space` as the last one shown, for the Starting screen. The
-/// remembered space is not written again, so it signals no change.
-///
-/// # Errors
-///
-/// Returns the settings backend's error when the write is refused.
 pub fn remember_space(
     settings: &(impl Read + Write),
     space: &str,

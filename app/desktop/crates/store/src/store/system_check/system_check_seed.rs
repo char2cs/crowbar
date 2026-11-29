@@ -3,7 +3,6 @@ use std::sync::atomic::Ordering;
 use crate::store::system_check::{SystemCheck, Tool, ToolReport};
 
 impl SystemCheck {
-    /// Answers every tool as installed and signed in, dropping the probes still out.
     pub fn answer_installed(&self) {
         let installed = ToolReport {
             installed: true,

@@ -19,7 +19,6 @@ export async function openChat(driver, chatId) {
   )
 }
 
-/** Waits for text on the page, opening every closed work block so its calls are mounted. */
 export function untilShown(driver, description, needle) {
   return driver.until(
     description,

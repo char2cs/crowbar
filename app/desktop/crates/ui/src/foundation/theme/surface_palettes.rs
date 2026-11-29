@@ -31,7 +31,6 @@ impl Theme {
         self.palette(Surface::Window).foreground()
     }
 
-    /// The colours of everything drawn on `surface`.
     pub fn palette(
         &self,
         surface: Surface,
