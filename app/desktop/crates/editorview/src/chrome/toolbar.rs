@@ -114,14 +114,7 @@ impl Toolbar {
         let xs = ScaledText::Xs.size(Theme::of(cx));
         let segments = segments(&self.path);
         let file_name = segments.last().copied().unwrap_or(self.path.as_str());
-        let svg = MaterialIcon::of(file_name, cx).monochrome();
-        let icon = div()
-            .flex()
-            .flex_none()
-            .size(px(ICON_BOX))
-            .items_center()
-            .justify_center()
-            .child(ProviderGlyph::new(svg, palette.muted_foreground()).size(px(ICON_SIZE)));
+        let icon = file_icon(file_name, palette, cx);
         let last = segments.len().saturating_sub(1);
         let drawn = segments.iter().enumerate().map(|(index, segment)| {
             div()
@@ -153,6 +146,21 @@ impl Toolbar {
             )
             .into_any_element()
     }
+}
+
+fn file_icon(
+    file_name: &str,
+    palette: &Palette,
+    cx: &mut App,
+) -> gpui::Div {
+    let svg = MaterialIcon::of(file_name, cx).monochrome();
+    div()
+        .flex()
+        .flex_none()
+        .size(px(ICON_BOX))
+        .items_center()
+        .justify_center()
+        .child(ProviderGlyph::new(svg, palette.muted_foreground()).size(px(ICON_SIZE)))
 }
 
 fn segments(path: &str) -> Vec<&str> {
