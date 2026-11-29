@@ -34,10 +34,22 @@
   initial-value: transparent;
 }
 
+@property --brand {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --editor-selection {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
 :root[data-theme-crossfade] {
   transition-property:
     --primary, --primary-foreground, --secondary-foreground, --pane-background,
-    --sidebar-count-added, --sidebar-count-deleted;
+    --sidebar-count-added, --sidebar-count-deleted, --brand, --editor-selection;
   transition-duration: 300ms;
   transition-timing-function: linear(
     0,
