@@ -58,11 +58,18 @@ fn hole_at(
     (pane, rect): (PaneId, Rect),
     (card, frame): (Option<Rect>, &PaneFrame),
 ) -> PaneHole {
-    let radius = card.map_or_else(
+    let radius = radius_under((rect, card), frame);
+    PaneHole { pane, rect, radius }
+}
+
+pub(crate) fn radius_under(
+    (rect, card): (Rect, Option<Rect>),
+    frame: &PaneFrame,
+) -> Corners {
+    card.map_or_else(
         || frame.inner_corners(rect),
         |card| foot_of(frame.card_corners(card)),
-    );
-    PaneHole { pane, rect, radius }
+    )
 }
 
 fn foot_of(card: Corners) -> Corners {

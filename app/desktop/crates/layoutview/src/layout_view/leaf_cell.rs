@@ -11,6 +11,8 @@ use crate::layout_view::LayoutView;
 use crate::layout_view::hover_source::HoverSource;
 use crate::layout_view::pane::ide_card::IdeCard;
 use crate::layout_view::pane::pane_cell::{PaneCell, PressableParts};
+use crate::layout_view::pane::pane_ground::within;
+use crate::layoutview::radius_under;
 
 impl LayoutView {
     #[must_use]
@@ -95,10 +97,12 @@ impl LayoutView {
             .map(|(chat, at)| Self::chat_sash((chat, at), (shown, area), cx));
         let chat = group.chat().zip(shown.chat).map(|(pane, at)| {
             let content = self.source.content(pane, window, cx);
+            let at = self.seat(Some(pane), (at, None), &frame);
             placed(at, pane.as_str(), content)
         });
         let editor = shown
             .editor
+            .map(|at| self.seat(group.active_tab(), (at, shown.card), &frame))
             .map(|at| self.editor_part((group, at), window, cx));
         let bar = shown
             .tab_bar
@@ -145,6 +149,19 @@ impl LayoutView {
             &format!("sash-{}", chat.as_str()),
             hit.into_any_element(),
         )
+    }
+
+    fn seat(
+        &self,
+        pane: Option<&PaneId>,
+        part: (Rect, Option<Rect>),
+        frame: &PaneFrame,
+    ) -> Rect {
+        if pane.is_some_and(|pane| !self.source.is_native(pane)) {
+            return part.0;
+        }
+        let held = |rect: Rect| within(rect, frame.hole);
+        radius_under((held(part.0), part.1.map(held)), frame).clear_part(part.0)
     }
 
     fn editor_part(
@@ -241,10 +258,13 @@ fn placed(
 
 #[cfg(test)]
 mod tests {
+    use crate::geometry::corners::Corners;
+    use crate::host::pane_hole::PaneHole;
     use crate::layout_view::LayoutView;
-    use crate::test_support::{layout_of, open, open_tab, pane_id};
-    use gpui::TestAppContext;
-    use layout::{Command, EditorView};
+    use crate::layoutview::pane_holes_with;
+    use crate::test_support::{FakeSource, layout_of, open, open_tab, open_with, pane_id};
+    use gpui::{Bounds, Pixels, TestAppContext};
+    use layout::{Command, Edge, EditorView, Layout, Rect};
 
     #[gpui::test]
     fn a_chat_and_its_active_editor_tab_render_side_by_side_under_one_tab_bar(
@@ -378,5 +398,90 @@ mod tests {
             let shown = view.read_with(cx, |view, _| shown_for(view, ["a", "t1", "zz"]));
             assert_eq!(shown, [expected, expected, false], "{step:?}");
         }
+    }
+
+    fn inside_arc(
+        (dx, dy): (f32, f32),
+        r: f32,
+    ) -> bool {
+        dx >= r || dy >= r || (r - dx).hypot(r - dy) <= r + 0.01
+    }
+
+    fn assert_stands_inside(
+        part: Bounds<Pixels>,
+        hole: &PaneHole,
+    ) {
+        let left = f32::from(part.left()) - hole.rect.x;
+        let top = f32::from(part.top()) - hole.rect.y;
+        let right = hole.rect.x + hole.rect.width - f32::from(part.right());
+        let bottom = hole.rect.y + hole.rect.height - f32::from(part.bottom());
+        let corners = [
+            ((left, top), hole.radius.top_left),
+            ((right, top), hole.radius.top_right),
+            ((left, bottom), hole.radius.bottom_left),
+            ((right, bottom), hole.radius.bottom_right),
+        ];
+        let all = corners.into_iter().all(|(at, r)| inside_arc(at, r));
+        assert!(all, "{part:?} runs over the rounding of {hole:?}");
+    }
+
+    fn assert_drawn_inside_its_clip(
+        cx: &mut TestAppContext,
+        layout: &Layout,
+        pane: &'static str,
+    ) {
+        let source = FakeSource::starting_at_first_tab().native(pane_id(pane));
+        let harness = open_with(cx, layout, source);
+        let (view, cx) = (harness.view, harness.cx);
+        let (content, chrome) = view.read_with(cx, |view, _| (view.local(), view.chrome));
+        let tab = layout.showing("").expect("a tab");
+        let web = FakeSource::starting_at_first_tab();
+        let holes = pane_holes_with(tab, content, chrome, &web);
+        let hole = holes.iter().find(|hole| hole.pane == pane_id(pane));
+        let hole = hole.expect("a web view's hole");
+        assert!(hole.radius.bottom_left > 0.0, "a rounded surface: {hole:?}");
+        let selector: &'static str = Box::leak(format!("pane-part-{pane}").into_boxed_str());
+        assert_stands_inside(cx.debug_bounds(selector).expect("the part"), hole);
+    }
+
+    #[gpui::test]
+    fn a_drawn_editor_tab_stands_clear_of_the_card_s_rounded_corners(cx: &mut TestAppContext) {
+        let mut layout = layout_of("a", &[]);
+        open_tab(&mut layout, "t1");
+        assert_drawn_inside_its_clip(cx, &layout, "t1");
+    }
+
+    #[gpui::test]
+    fn a_drawn_chat_in_a_split_pane_stands_clear_of_its_rounded_corners(cx: &mut TestAppContext) {
+        let splits = [("b", "a", Edge::Right), ("c", "b", Edge::Bottom)];
+        assert_drawn_inside_its_clip(cx, &layout_of("a", &splits), "b");
+    }
+
+    #[gpui::test]
+    fn the_empty_editor_stands_clear_of_the_card_s_rounded_corners(cx: &mut TestAppContext) {
+        let mut layout = layout_of("a", &[]);
+        let open_editor = Command::SetEditorView {
+            pane: pane_id("a"),
+            view: EditorView::Open,
+        };
+        layout.apply(open_editor).expect("open the editor");
+        let cx = open(cx, &layout).cx;
+        let card = cx.debug_bounds("ide-card").expect("a card");
+        let empty = cx
+            .debug_bounds("pane-part-empty-a")
+            .expect("the empty editor");
+        let rect = Rect {
+            x: card.left().into(),
+            y: card.top().into(),
+            width: card.size.width.into(),
+            height: card.size.height.into(),
+        };
+        let radius = Corners {
+            bottom_left: 16.0,
+            bottom_right: 16.0,
+            ..Corners::default()
+        };
+        let pane = pane_id("a");
+        assert_stands_inside(empty, &PaneHole { pane, rect, radius });
     }
 }
