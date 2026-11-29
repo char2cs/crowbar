@@ -1,9 +1,12 @@
 use objc2::rc::Retained;
 use objc2::{MainThreadMarker, MainThreadOnly as _};
-use objc2_app_kit::{NSControlStateValueOn, NSMenu, NSMenuItem};
+use objc2_app_kit::{
+    NSAppearance, NSAppearanceCustomization as _, NSControlStateValueOn, NSMenu, NSMenuItem,
+};
 use objc2_foundation::{NSPoint, NSString};
 
 use crate::macos::appkit_parent::AppkitParent;
+use crate::macos::frost::Frost;
 use crate::macos::menu_pick::MenuPick;
 use crate::macos::menu_row::MenuRow;
 
@@ -28,6 +31,13 @@ impl ContextMenu {
         let menu = built.menu.clone();
         built.fill(&menu, rows, &[]);
         built
+    }
+
+    pub fn wear(
+        &self,
+        tone: Frost,
+    ) {
+        dress(&self.menu, tone.named().as_deref());
     }
 
     #[must_use]
@@ -115,6 +125,17 @@ fn empty(main_thread: MainThreadMarker) -> Retained<NSMenu> {
     let menu = NSMenu::new(main_thread);
     menu.setAutoenablesItems(false);
     menu
+}
+
+fn dress(
+    menu: &NSMenu,
+    appearance: Option<&NSAppearance>,
+) {
+    menu.setAppearance(appearance);
+    let items = menu.itemArray().to_vec();
+    for under in items.iter().filter_map(|item| item.submenu()) {
+        dress(&under, appearance);
+    }
 }
 
 fn titled(

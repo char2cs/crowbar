@@ -14,7 +14,9 @@ mod appkit {
 
     use objc2::MainThreadMarker;
     use objc2::rc::Retained;
-    use objc2_app_kit::{NSApplication, NSView, NSViewController, NSWindow};
+    use objc2_app_kit::{
+        NSAppearanceCustomization as _, NSApplication, NSMenu, NSView, NSViewController, NSWindow,
+    };
     use objc2_foundation::{NSPoint, NSRect, NSSize};
     use platform::{AppkitParent, ClipShape, ContextMenu, Frost, MenuRow, PageClip};
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -27,7 +29,8 @@ mod appkit {
         frosting_puts_one_blur_view_under_the_window_s_content(main_thread)?;
         a_page_clip_takes_the_pointer_only_where_its_page_shows(main_thread)?;
         a_page_clip_wears_a_mask_that_counts_from_its_top(main_thread)?;
-        a_context_menu_draws_its_rows_and_names_the_one_picked(main_thread)
+        a_context_menu_draws_its_rows_and_names_the_one_picked(main_thread)?;
+        a_context_menu_and_its_submenus_wear_the_tone_given(main_thread)
     }
 
     fn row(label: &str) -> MenuRow {
@@ -71,6 +74,39 @@ mod appkit {
             return Err(format!("the menu was drawn as {:?}", drawn(&menu)));
         }
         picks_in_the_submenu(&menu)
+    }
+
+    fn a_context_menu_and_its_submenus_wear_the_tone_given(
+        main_thread: MainThreadMarker
+    ) -> Result<(), String> {
+        let nested = MenuRow::Submenu {
+            label: "Move to".into(),
+            enabled: true,
+            rows: vec![row("main")],
+        };
+        let menu = ContextMenu::new(&[nested], main_thread);
+        let under = menu.menu().itemAtIndex(0).and_then(|item| item.submenu());
+        let under = under.ok_or("no submenu")?;
+        wears(&menu, &under, (Frost::Dark, "DarkAqua"))?;
+        wears(&menu, &under, (Frost::Light, "Aqua"))
+    }
+
+    fn wears(
+        menu: &ContextMenu,
+        under: &NSMenu,
+        (tone, name): (Frost, &str),
+    ) -> Result<(), String> {
+        menu.wear(tone);
+        let want = format!("NSAppearanceName{name}");
+        let found = [menu.menu(), under].map(worn);
+        if found == [Some(want.clone()), Some(want)] {
+            return Ok(());
+        }
+        Err(format!("{tone:?} left the menus in {found:?}"))
+    }
+
+    fn worn(menu: &NSMenu) -> Option<String> {
+        menu.appearance().map(|worn| worn.name().to_string())
     }
 
     fn drawn(menu: &ContextMenu) -> Vec<(String, bool, isize)> {

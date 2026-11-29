@@ -6,6 +6,7 @@ use std::sync::Arc;
 use objc2_foundation::MainThreadMarker;
 use wry::WebView;
 
+use crate::backend::desktop::color_scheme::ColorScheme;
 use crate::backend::host_config::HostConfig;
 use crate::backend::native::macos::page::{Page, filling, frame_of};
 use crate::backend::native::wry_builder::to_rect;
@@ -30,6 +31,7 @@ pub(crate) struct AppkitPlatform {
     pub(crate) views: RefCell<HashMap<Id, Rc<Page>>>,
     pub(crate) kinds: RefCell<HashMap<Id, Kind>>,
     pub(crate) last_parent: Cell<Option<usize>>,
+    pub(crate) widget_scheme: Cell<Option<ColorScheme>>,
     pub(crate) main_thread: MainThreadMarker,
 }
 
@@ -42,6 +44,7 @@ impl AppkitPlatform {
             views: RefCell::new(HashMap::new()),
             kinds: RefCell::new(HashMap::new()),
             last_parent: Cell::new(None),
+            widget_scheme: Cell::new(None),
             main_thread,
         })
     }
