@@ -1,3 +1,4 @@
+mod docked;
 pub(crate) mod editor_view;
 pub(crate) mod sidebar_side;
 pub(crate) mod view_mode;
@@ -6,19 +7,17 @@ use crate::ide::pane_group::PaneGroup;
 use crate::ide::pane_group::ide_spread::IdeSpread;
 use crate::ide::presentation::sidebar_side::SidebarSide;
 use crate::ide::presentation::view_mode::ViewMode;
+use crate::ide::swipe::track::ide_stop::{COVER_BELOW, IdeStop};
 use crate::tree::axis::Axis;
 use crate::tree::edge::Edge;
 use crate::tree::geometry::rect::Rect;
 use crate::tree::split_node::SASH_THICKNESS;
-use crate::tree::split_node_place::divide;
 
 pub const TOP_ROW_HEIGHT: f32 = 42.0;
 pub const IDE_INSET: f32 = 8.0;
 
 const CHAT_MIN_BESIDE: f32 = 340.0;
 const CHAT_MIN_STACKED: f32 = 160.0;
-
-pub const COVER_BELOW: f32 = 700.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Presentation {
@@ -38,7 +37,8 @@ impl Presentation {
         area: Rect,
         side: SidebarSide,
     ) -> Self {
-        let mode = mode_of(group, area);
+        let edge = group.ide_edge_in(area, side);
+        let mode = mode_of(group, area, edge);
         if group.chat().is_none() {
             return Self::filled(mode, area);
         }
@@ -49,7 +49,7 @@ impl Presentation {
         if mode == ViewMode::Cover {
             return Self::carded(mode, covering(area));
         }
-        Self::together(mode, area, side, group.chat_share())
+        Self::docked(area, edge, group.chat_share())
     }
 
     #[must_use]
@@ -112,26 +112,6 @@ impl Presentation {
         }
     }
 
-    fn together(
-        mode: ViewMode,
-        area: Rect,
-        side: SidebarSide,
-        chat_share: f32,
-    ) -> Self {
-        if mode == ViewMode::SideBySide && side == SidebarSide::Right {
-            let parts = divide(area, Axis::Horizontal, 1.0 - chat_share);
-            let card = lifted(parts.first, Some(Edge::Right));
-            return Self::split(mode, parts.second, parts.sash, card);
-        }
-        let (axis, toward_chat) = match mode {
-            ViewMode::Stacked => (Axis::Vertical, Edge::Top),
-            ViewMode::SideBySide | ViewMode::Cover => (Axis::Horizontal, Edge::Left),
-        };
-        let parts = divide(area, axis, chat_share);
-        let card = lifted(parts.second, Some(toward_chat));
-        Self::split(mode, parts.first, parts.sash, card)
-    }
-
     fn split(
         mode: ViewMode,
         chat: Rect,
@@ -149,14 +129,19 @@ impl Presentation {
 fn mode_of(
     group: &PaneGroup,
     area: Rect,
+    edge: Edge,
 ) -> ViewMode {
-    if group.spread == IdeSpread::Cover || area.width < COVER_BELOW {
+    if group.spread == IdeSpread::Cover || !IdeStop::can_dock(edge, area) {
         return ViewMode::Cover;
     }
-    if area.height > area.width {
-        return ViewMode::Stacked;
+    docked_mode(edge)
+}
+
+fn docked_mode(edge: Edge) -> ViewMode {
+    match edge.axis() {
+        Axis::Horizontal => ViewMode::SideBySide,
+        Axis::Vertical => ViewMode::Stacked,
     }
-    ViewMode::SideBySide
 }
 
 fn covering(area: Rect) -> Rect {
@@ -476,6 +461,41 @@ mod tests {
             let area = at((0.0, 0.0), size);
             let got = Presentation::chat_share_for(mode, area, wanted);
             assert!((got - share).abs() < 1e-6, "{name}: {got}");
+        }
+    }
+
+    fn on_edge(edge: Edge) -> PaneGroup {
+        PaneGroup {
+            ide_edge: Some(edge),
+            ..halved(with_tab())
+        }
+    }
+
+    #[test]
+    fn the_card_sits_on_its_edge_and_covers_when_that_edge_cannot_dock() {
+        let wide = (1006.0, 806.0);
+        let docked = [
+            (Edge::Left, at((8.0, 8.0), (492.0, 790.0))),
+            (Edge::Right, at((506.0, 8.0), (492.0, 790.0))),
+            (Edge::Top, at((8.0, 8.0), (990.0, 392.0))),
+            (Edge::Bottom, at((8.0, 406.0), (990.0, 392.0))),
+        ];
+        for (edge, card) in docked {
+            let shown = Presentation::of(&on_edge(edge), at((0.0, 0.0), wide), SidebarSide::Left);
+            assert_eq!(shown.card, Some(card), "{edge:?}");
+            assert_eq!(shown.mode, docked_mode(edge), "{edge:?}");
+            assert!(shown.chat.is_some(), "{edge:?} keeps the chat");
+        }
+        let unfit = [
+            (Edge::Left, (699.0, 900.0)),
+            (Edge::Right, (699.0, 900.0)),
+            (Edge::Top, (900.0, 499.0)),
+            (Edge::Bottom, (900.0, 499.0)),
+        ];
+        for (edge, size) in unfit {
+            let shown = Presentation::of(&on_edge(edge), at((0.0, 0.0), size), SidebarSide::Left);
+            let seen = (shown.mode, shown.chat, shown.sash);
+            assert_eq!(seen, (ViewMode::Cover, None, None), "{edge:?} {size:?}");
         }
     }
 

@@ -11,6 +11,7 @@ use crate::layout::tab::pane_instance::PaneInstance;
 use crate::space_id::SpaceId;
 use crate::tab_id::TabId;
 use crate::tree::branch::Branch;
+use crate::tree::edge::Edge;
 use crate::tree::geometry::rect::Rect;
 use crate::tree::placement::Placement;
 
@@ -73,6 +74,11 @@ pub enum Command {
     },
     SetEditorView {
         pane: PaneId,
+        view: EditorView,
+    },
+    PlaceIde {
+        pane: PaneId,
+        edge: Edge,
         view: EditorView,
     },
     ResizeChat {
@@ -168,7 +174,6 @@ impl Command {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tree::edge::Edge;
 
     fn instance(pane: &PaneId) -> PaneInstance {
         PaneInstance {
@@ -265,6 +270,11 @@ mod tests {
                 view: EditorView::Open,
             },
             Command::ShowIdeMenu { pane: pane.clone() },
+            Command::PlaceIde {
+                pane: pane.clone(),
+                edge: Edge::Top,
+                view: EditorView::Open,
+            },
         ]
     }
 

@@ -21,6 +21,16 @@ impl Edge {
     }
 
     #[must_use]
+    pub fn opposite(self) -> Self {
+        match self {
+            Self::Left => Self::Right,
+            Self::Right => Self::Left,
+            Self::Top => Self::Bottom,
+            Self::Bottom => Self::Top,
+        }
+    }
+
+    #[must_use]
     pub fn new_pane_first(self) -> bool {
         matches!(self, Self::Left | Self::Top)
     }
@@ -33,14 +43,15 @@ mod tests {
     #[test]
     fn edges_map_to_axis_and_order() {
         let cases = [
-            (Edge::Left, Axis::Horizontal, true),
-            (Edge::Right, Axis::Horizontal, false),
-            (Edge::Top, Axis::Vertical, true),
-            (Edge::Bottom, Axis::Vertical, false),
+            (Edge::Left, Axis::Horizontal, true, Edge::Right),
+            (Edge::Right, Axis::Horizontal, false, Edge::Left),
+            (Edge::Top, Axis::Vertical, true, Edge::Bottom),
+            (Edge::Bottom, Axis::Vertical, false, Edge::Top),
         ];
-        for (edge, axis, first) in cases {
+        for (edge, axis, first, across) in cases {
             assert_eq!(edge.axis(), axis, "{edge:?} axis");
             assert_eq!(edge.new_pane_first(), first, "{edge:?} order");
+            assert_eq!(edge.opposite(), across, "{edge:?} across");
         }
     }
 }

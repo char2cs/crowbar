@@ -1,5 +1,6 @@
 pub(crate) mod close_scope;
 mod group_edit;
+mod ide_edge;
 pub(crate) mod ide_spread;
 mod members;
 mod pins;
@@ -10,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::ide::pane_group::ide_spread::IdeSpread;
 use crate::layout::tab::pane_instance::PaneInstance;
+use crate::tree::edge::Edge;
 
 pub const DEFAULT_CHAT_SHARE: f32 = 0.45;
 
@@ -28,6 +30,8 @@ pub struct PaneGroup {
     pub(crate) chat_share: Option<f32>,
     #[serde(skip)]
     pub(crate) spread: IdeSpread,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) ide_edge: Option<Edge>,
 }
 
 impl PaneGroup {
@@ -45,6 +49,7 @@ impl PaneGroup {
             preview: None,
             chat_share: None,
             spread: IdeSpread::Beside,
+            ide_edge: None,
         }
     }
 
@@ -59,6 +64,7 @@ impl PaneGroup {
             preview: None,
             chat_share: None,
             spread: IdeSpread::Beside,
+            ide_edge: None,
         }
     }
 

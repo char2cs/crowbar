@@ -118,6 +118,10 @@ fn closes(command: &Command) -> bool {
                 view: EditorView::Closed,
                 ..
             }
+            | Command::PlaceIde {
+                view: EditorView::Closed,
+                ..
+            }
     )
 }
 
@@ -154,6 +158,25 @@ mod tests {
         for (stored, expected) in cases {
             assert_eq!(follows(stored.clone()), expected, "{stored:?}");
         }
+    }
+
+    #[test]
+    fn closing_the_ide_closes_however_it_was_asked() {
+        let cases = [(EditorView::Closed, true), (EditorView::Open, false)];
+        for (view, expected) in cases {
+            assert_eq!(asked_to(view), [expected; 2], "{view:?}");
+        }
+    }
+
+    fn asked_to(view: EditorView) -> [bool; 2] {
+        let pane = PaneId::new("c").expect("id");
+        let edge = layout::Edge::Top;
+        let set = Command::SetEditorView {
+            pane: pane.clone(),
+            view,
+        };
+        let placed = Command::PlaceIde { pane, edge, view };
+        [closes(&set), closes(&placed)]
     }
 
     #[derive(Debug, Clone, Copy)]

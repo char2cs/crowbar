@@ -6,6 +6,7 @@ use crate::ide::pane_group::ide_spread::IdeSpread;
 use crate::ide::presentation::editor_view::EditorView;
 use crate::layout::Layout;
 use crate::layout::command::{Command, pane_commands};
+use crate::tree::edge::Edge;
 
 pub(crate) fn execute(
     layout: &mut Layout,
@@ -13,6 +14,7 @@ pub(crate) fn execute(
 ) -> Result<()> {
     match command {
         Command::SetEditorView { pane, view } => set_editor_view(layout, &pane, view),
+        Command::PlaceIde { pane, edge, view } => place_ide(layout, &pane, (edge, view)),
         Command::ResizeChat { pane, share } => resize_chat(layout, &pane, share),
         Command::ShowIdeMenu { pane } => show_ide_menu(layout, &pane),
         _ => Ok(()),
@@ -29,6 +31,15 @@ fn set_editor_view(
         EditorView::Open => open_ide(layout, pane, IdeSpread::Beside),
         EditorView::Cover => cover_chat(layout, pane),
     }
+}
+
+fn place_ide(
+    layout: &mut Layout,
+    pane: &PaneId,
+    (edge, view): (Edge, EditorView),
+) -> Result<()> {
+    group_of(layout, pane)?.ide_edge = Some(edge);
+    set_editor_view(layout, pane, view)
 }
 
 fn close_ide(
@@ -99,6 +110,7 @@ mod tests {
     use crate::tab_id::TabId;
     use crate::test_support::layout_fixtures::{add, chat, instance, layout, open};
     use crate::test_support::tab_fixtures::id;
+    use crate::tree::edge::Edge;
     use crate::tree::geometry::rect::Rect;
 
     const AREA: Rect = Rect {
@@ -167,6 +179,25 @@ mod tests {
         let shown = Presentation::of(group, AREA, SidebarSide::Left);
         let chat = shown.chat.expect("the chat shows");
         assert!((chat.width - 716.4).abs() < 0.1, "{}", chat.width);
+    }
+
+    #[test]
+    fn placing_the_ide_keeps_its_edge_and_sets_its_view_in_one_step() {
+        let cases = [EditorView::Open, EditorView::Cover, EditorView::Closed];
+        for view in cases {
+            assert_eq!(placed(view), (Edge::Top, view), "{view:?}");
+        }
+    }
+
+    fn placed(view: EditorView) -> (Edge, EditorView) {
+        let mut layout = layout(vec![add(1), open(1, chat("a", "c1"))]);
+        let pane = id("a");
+        let edge = Edge::Top;
+        let command = Command::PlaceIde { pane, edge, view };
+        layout.apply(command).unwrap();
+        let group = layout.tab(TabId(1)).unwrap().group_of(&id("a")).unwrap();
+        let edge = group.ide_edge_in(AREA, SidebarSide::Left);
+        (edge, EditorView::of(group))
     }
 
     #[test]

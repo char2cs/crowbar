@@ -23,7 +23,7 @@ impl HeldSash {
 
 #[cfg(test)]
 mod tests {
-    use layout::{Presentation, Rect, SidebarSide};
+    use layout::{Edge, Presentation, Rect, SidebarSide};
 
     use super::*;
     use crate::test_support::{layout_of, open_tab, pane_id};
@@ -43,7 +43,7 @@ mod tests {
             height: 800.0,
         };
         let shown = Presentation::of(group, area, SidebarSide::Left);
-        let grab = ChatSashGrab::begin(pane_id("a"), (&shown, area), SidebarSide::Left, (0.0, 0.0));
+        let grab = ChatSashGrab::begin(pane_id("a"), (&shown, area), Edge::Right, (0.0, 0.0));
         let held = HeldSash::Chat(grab.expect("grab"));
         assert!(matches!(
             held.resize((9.0, 0.0)),

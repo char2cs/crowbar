@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use layout::{
     Branch, Command, Edge, EditorView, Error, Layout, LayoutHistory, PaneGroup, PaneInstance,
-    Placement, Rect, SpaceId, Tab, TabId,
+    Placement, Rect, SidebarSide, SpaceId, Tab, TabId,
 };
 use proptest::prelude::*;
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
@@ -55,6 +55,7 @@ enum Step {
     Reset(Vec<Branch>),
     SetState(u8, u8),
     ShowIdeMenu(u8),
+    PlaceIde(u8, Edge, EditorView),
     Compose(u8, Kind),
     Discard(u8),
     OpenComposed(u8, u8),
@@ -67,6 +68,10 @@ fn edge() -> impl Strategy<Value = Edge> {
         Just(Edge::Top),
         Just(Edge::Bottom)
     ]
+}
+
+fn stored_view() -> impl Strategy<Value = EditorView> {
+    prop_oneof![Just(EditorView::Closed), Just(EditorView::Open)]
 }
 
 fn branch() -> impl Strategy<Value = Branch> {
@@ -105,6 +110,7 @@ fn step() -> impl Strategy<Value = Step> {
         1 => proptest::collection::vec(branch(), 0..3).prop_map(Step::Reset),
         1 => (pane.clone(), 0..8_u8).prop_map(|(p, s)| Step::SetState(p, s)),
         2 => pane.clone().prop_map(Step::ShowIdeMenu),
+        2 => (pane.clone(), edge(), stored_view()).prop_map(|(p, e, v)| Step::PlaceIde(p, e, v)),
         3 => (pane.clone(), kind()).prop_map(|(p, k)| Step::Compose(p, k)),
         1 => pane.clone().prop_map(Step::Discard),
         2 => (pane, tab).prop_map(|(p, t)| Step::OpenComposed(p, t)),
@@ -277,6 +283,11 @@ fn plain_pane_command(step: &Step) -> Fixture<Command> {
             state: PaneState::new(json!({ "s": s }))?,
         },
         Step::ShowIdeMenu(p) => Command::ShowIdeMenu { pane: pane_id(p)? },
+        Step::PlaceIde(p, edge, view) => Command::PlaceIde {
+            pane: pane_id(p)?,
+            edge,
+            view,
+        },
         other => unreachable!("{other:?} is a tab step"),
     };
     Ok(command)
@@ -854,6 +865,41 @@ fn covering_the_chat_gives_the_ide_the_selection() -> Fixture<()> {
     let focused = layout.tab(tab_id(0)).and_then(Tab::focused);
     assert_eq!(focused, Some(&pane_id(2)?), "its tab holds focus");
     layout.validate()?;
+    Ok(())
+}
+
+#[test]
+fn a_placed_edge_survives_store_and_load() -> Fixture<()> {
+    let mut layout = chat_with_an_ide_tab()?;
+    let before = String::from_utf8(layout::store(&layout)?)?;
+    assert!(!before.contains("ideEdge"), "unplaced: {before}");
+    layout.apply(Command::PlaceIde {
+        pane: pane_id(1)?,
+        edge: Edge::Top,
+        view: EditorView::Open,
+    })?;
+    let loaded = layout::load(&layout::store(&layout)?)?;
+    let group = group_of_chat(loaded.layout())?;
+    let edge = group.ide_edge_in(SCREEN, SidebarSide::Left);
+    assert_eq!(edge, Edge::Top);
+    Ok(())
+}
+
+#[test]
+fn an_old_document_loads_with_no_edge() -> Fixture<()> {
+    let loaded = layout::load(V3_FIXTURE)?;
+    let tabs = loaded.layout().tabs();
+    let groups: Vec<&PaneGroup> = tabs
+        .iter()
+        .flat_map(|tab| tab.leaves(SCREEN))
+        .map(|(_, group)| group)
+        .collect();
+    assert!(!groups.is_empty(), "the old document has groups");
+    for group in groups {
+        let defaults =
+            [SidebarSide::Left, SidebarSide::Right].map(|side| group.ide_edge_in(SCREEN, side));
+        assert_eq!(defaults, [Edge::Right, Edge::Left], "{group:?}");
+    }
     Ok(())
 }
 

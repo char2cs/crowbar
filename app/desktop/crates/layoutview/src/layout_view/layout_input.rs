@@ -39,7 +39,10 @@ impl LayoutView {
         event: &MouseDownEvent,
     ) {
         let pointer = self.local_point(event.position);
-        let grab = ChatSashGrab::begin(chat.clone(), (shown, area), self.chrome.side, pointer);
+        let group = self.tab.as_ref().and_then(|tab| tab.group_of(chat));
+        let edge = group.map(|group| group.ide_edge_in(area, self.chrome.side));
+        let grab =
+            edge.and_then(|edge| ChatSashGrab::begin(chat.clone(), (shown, area), edge, pointer));
         self.sash = grab.map(HeldSash::Chat);
     }
 

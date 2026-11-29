@@ -59,6 +59,7 @@ impl Layout {
                 tab_commands::adopt(self, tab, space).map(none_removed)
             },
             viewing @ (Command::SetEditorView { .. }
+            | Command::PlaceIde { .. }
             | Command::ResizeChat { .. }
             | Command::ShowIdeMenu { .. }) => {
                 view_commands::execute(self, viewing).map(none_removed)
