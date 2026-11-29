@@ -9,6 +9,7 @@ import { normalizeConfiguredFontFamily } from './font-family-resolution'
 import { MARKDOWN_FONT_SIZE_DEFAULT, normalizeMarkdownFontSize } from './markdown-font-size'
 import { getUiFontScale, normalizeUiFontSize, UI_FONT_SIZE_DEFAULT } from './ui-font-size'
 import { readLocal, writeLocal } from '@/lib/local-storage'
+import type { AppearanceBootstrapCache } from './appearance-bootstrap-cache'
 
 const APPEARANCE_BOOTSTRAP_CACHE_KEY = 'crowbar.bootstrap.appearance.v2'
 
@@ -23,16 +24,12 @@ const WINDOWS_SANS_FALLBACK =
   '"Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif'
 const HEADING_FALLBACK = 'Georgia, "Times New Roman", serif'
 
-export interface AppearanceBootstrapCache {
-  version: 1
-  themeId: string
-  themeType: 'light' | 'dark'
-  editorFontFamily: string
-  uiFontFamily: string
-  uiFontSize: number
-  markdownFontSize: number
-  headingFontFamily: string
-}
+type ThemeType = AppearanceBootstrapCache['themeType']
+
+const LIGHT: ThemeType = 'light'
+const DARK: ThemeType = 'dark'
+const DARK_CLASS = 'dark'
+const ABSENT = 'undefined'
 
 const DEFAULT_EDITOR_FONT = DEFAULT_MONO_FONT_FAMILY
 const DEFAULT_UI_FONT = DEFAULT_UI_FONT_FAMILY
@@ -40,7 +37,7 @@ const DEFAULT_UI_FONT = DEFAULT_UI_FONT_FAMILY
 export const DEFAULT_APPEARANCE_BOOTSTRAP_CACHE: AppearanceBootstrapCache = {
   version: 1,
   themeId: 'crowbar',
-  themeType: 'dark',
+  themeType: DARK,
   editorFontFamily: DEFAULT_EDITOR_FONT,
   uiFontFamily: DEFAULT_UI_FONT,
   uiFontSize: UI_FONT_SIZE_DEFAULT,
@@ -49,7 +46,7 @@ export const DEFAULT_APPEARANCE_BOOTSTRAP_CACHE: AppearanceBootstrapCache = {
 }
 
 function isWindowsPlatform(): boolean {
-  if (typeof navigator === 'undefined') return false
+  if (typeof navigator === ABSENT) return false
   return /Windows/i.test(navigator.userAgent)
 }
 
@@ -69,46 +66,36 @@ function buildFontVariable(primary: string, fallback: string): string {
   return `"${normalized}", ${fallback}`
 }
 
-function isThemeType(value: unknown): value is 'light' | 'dark' {
-  return value === 'light' || value === 'dark'
+function isThemeType(value: unknown): value is ThemeType {
+  return value === LIGHT || value === DARK
+}
+
+function storedFamily(value: unknown, fallback: string): string {
+  return typeof value === 'string' ? normalizeConfiguredFontFamily(value, fallback) : fallback
 }
 
 function parseBootstrapCache(raw: unknown): AppearanceBootstrapCache | null {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const notARecord = !raw || typeof raw !== 'object' || Array.isArray(raw)
+  if (notARecord) return null
 
   const record = raw as Record<string, unknown>
   if (record.version !== 1) return null
   if (typeof record.themeId !== 'string' || !isThemeType(record.themeType)) return null
 
-  const editorFontFamily =
-    typeof record.editorFontFamily === 'string'
-      ? normalizeConfiguredFontFamily(record.editorFontFamily, DEFAULT_MONO_FONT_FAMILY)
-      : DEFAULT_APPEARANCE_BOOTSTRAP_CACHE.editorFontFamily
-  const uiFontFamily =
-    typeof record.uiFontFamily === 'string'
-      ? normalizeConfiguredFontFamily(record.uiFontFamily, DEFAULT_UI_FONT_FAMILY)
-      : DEFAULT_APPEARANCE_BOOTSTRAP_CACHE.uiFontFamily
-  const uiFontSize = normalizeUiFontSize(record.uiFontSize)
-  const markdownFontSize = normalizeMarkdownFontSize(record.markdownFontSize)
-  const headingFontFamily =
-    typeof record.headingFontFamily === 'string'
-      ? normalizeConfiguredFontFamily(record.headingFontFamily, DEFAULT_HEADING_FONT_FAMILY)
-      : DEFAULT_APPEARANCE_BOOTSTRAP_CACHE.headingFontFamily
-
   return {
     version: 1,
     themeId: record.themeId,
     themeType: record.themeType,
-    editorFontFamily,
-    uiFontFamily,
-    uiFontSize,
-    markdownFontSize,
-    headingFontFamily,
+    editorFontFamily: storedFamily(record.editorFontFamily, DEFAULT_MONO_FONT_FAMILY),
+    uiFontFamily: storedFamily(record.uiFontFamily, DEFAULT_UI_FONT_FAMILY),
+    uiFontSize: normalizeUiFontSize(record.uiFontSize),
+    markdownFontSize: normalizeMarkdownFontSize(record.markdownFontSize),
+    headingFontFamily: storedFamily(record.headingFontFamily, DEFAULT_HEADING_FONT_FAMILY),
   }
 }
 
 export function readAppearanceBootstrapCache(): AppearanceBootstrapCache | null {
-  if (typeof window === 'undefined') return null
+  if (typeof window === ABSENT) return null
 
   const raw = readLocal(APPEARANCE_BOOTSTRAP_CACHE_KEY)
   if (!raw) return null
@@ -120,20 +107,26 @@ export function readAppearanceBootstrapCache(): AppearanceBootstrapCache | null 
 }
 
 export function writeAppearanceBootstrapCache(cache: AppearanceBootstrapCache): void {
-  if (typeof window === 'undefined') return
+  if (typeof window === ABSENT) return
 
   writeLocal(APPEARANCE_BOOTSTRAP_CACHE_KEY, JSON.stringify(cache))
 }
 
 export function applyBootstrapAppearance(cache: AppearanceBootstrapCache): void {
-  if (typeof document === 'undefined') return
+  if (typeof document === ABSENT) return
 
   const root = document.documentElement
   root.setAttribute('data-theme', cache.themeId)
   root.setAttribute('data-theme-type', cache.themeType)
   root.setAttribute('data-platform', currentPlatform)
-  root.classList.toggle('dark', cache.themeType === 'dark')
+  root.classList.toggle(DARK_CLASS, cache.themeType === DARK)
+  applyBootstrapTypography(cache)
+}
 
+function applyBootstrapTypography(cache: AppearanceBootstrapCache): void {
+  if (typeof document === ABSENT) return
+
+  const root = document.documentElement
   const monoFallback = isWindowsPlatform() ? WINDOWS_MONO_FALLBACK : DEFAULT_MONO_FALLBACK
   const sansFallback = isWindowsPlatform() ? WINDOWS_SANS_FALLBACK : DEFAULT_SANS_FALLBACK
 
@@ -166,12 +159,12 @@ export function cacheThemeForBootstrap(theme: ThemeDefinition): void {
     ...existing,
     version: 1,
     themeId: theme.id,
-    themeType: theme.isDark ? 'dark' : 'light',
+    themeType: theme.isDark ? DARK : LIGHT,
   }
   writeAppearanceBootstrapCache(next)
 }
 
-export interface BootstrapTypographyInput {
+interface BootstrapTypographyInput {
   editorFontFamily?: string
   uiFontFamily?: string
   uiFontSize?: number
@@ -205,5 +198,5 @@ export function cacheFontsForBootstrap(typography: BootstrapTypographyInput): vo
         : normalizeMarkdownFontSize(typography.markdownFontSize),
   }
   writeAppearanceBootstrapCache(next)
-  applyBootstrapAppearance(next)
+  applyBootstrapTypography(next)
 }

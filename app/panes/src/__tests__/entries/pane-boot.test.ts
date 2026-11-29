@@ -4,6 +4,7 @@ import { getOwningChatId } from '@/lib/workspace-scope'
 import { toastManager } from '@/lib/toast-manager'
 import { openPreview } from '@/features/editor/documents/open-preview'
 import { workspaceRef } from '@/lib/api/documents'
+import { SETTINGS_FRAME_VERSION } from '@/sdk/sdk-limits'
 import { putEntities, resetEntities, workspaceDTO } from '@/__tests__/__fixtures__/sidebar-entities'
 
 const shell = vi.hoisted(() => ({ channel: null as PaneChannel | null }))
@@ -16,9 +17,16 @@ vi.mock('@/lib/events/connect', () => ({ connectDaemonEvents: () => () => undefi
 
 const { bootPane } = await import('@/entries/pane-boot')
 
+const CACHE_KEY = 'crowbar.bootstrap.appearance.v2'
+
+const cachedThemeType = () =>
+  (JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as { themeType?: string }).themeType
+
 afterEach(() => {
   shell.channel = null
   document.body.innerHTML = ''
+  document.documentElement.classList.remove('dark')
+  localStorage.clear()
   resetEntities()
 })
 
@@ -91,4 +99,30 @@ describe('bootPane', () => {
 
     after(post)
   })
+
+  it.each([
+    { shown: 'light', remembered: 'dark' },
+    { shown: 'dark', remembered: 'light' },
+  ])(
+    'stays $shown when the settings follow the theme and the page remembers $remembered',
+    async ({ shown, remembered }) => {
+      localStorage.setItem(
+        CACHE_KEY,
+        JSON.stringify({ version: 1, themeId: 'crowbar', themeType: remembered }),
+      )
+      const channel: PaneChannel = { post: () => undefined, onmessage: null }
+      shell.channel = channel
+      document.body.innerHTML = '<div id="root"></div>'
+      bootPane('core.chat')
+      const send = (frame: object) => channel.onmessage?.(JSON.stringify({ sdk: 1, ...frame }))
+
+      send({ kind: 'theme', tokens: { 'theme-type': shown } })
+      send({ kind: 'settings', version: SETTINGS_FRAME_VERSION, values: {} })
+
+      const dark = () => document.documentElement.classList.contains('dark')
+      expect(dark()).toBe(shown === 'dark')
+      await vi.waitFor(() => expect(cachedThemeType()).toBe(shown))
+      expect(dark()).toBe(shown === 'dark')
+    },
+  )
 })
