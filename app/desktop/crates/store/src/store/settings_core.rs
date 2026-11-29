@@ -18,6 +18,7 @@ pub use settings_adapter::SettingsAdapter;
 pub use system_fonts::SystemFonts;
 
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use settings::{Change, Error, Key, Snapshot, Value, Values};
@@ -55,6 +56,7 @@ pub(crate) struct SettingsCore {
     writer: SettingsWriter,
     pub(crate) values: Mutex<BTreeMap<String, Value>>,
     pub(crate) agents: Mutex<Loadable<Vec<Provider>>>,
+    agents_revision: AtomicU64,
     pub(crate) descriptors: Mutex<Loadable<Vec<DescriptorReport>>>,
     pub(crate) devices: Mutex<Loadable<Vec<Device>>>,
     outbox: Mutex<Vec<Change>>,
@@ -94,6 +96,7 @@ impl SettingsCore {
             writer,
             values: Mutex::new(values),
             agents: Mutex::new(Loadable::Loading),
+            agents_revision: AtomicU64::new(0),
             descriptors: Mutex::new(Loadable::Loading),
             devices: Mutex::new(Loadable::Loading),
             outbox: Mutex::new(Vec::new()),
@@ -130,6 +133,15 @@ impl SettingsCore {
     ) {
         locked(&self.outbox).push(change);
         (self.signal)();
+    }
+
+    pub(crate) fn agents_saved(&self) {
+        self.agents_revision.fetch_add(1, Ordering::SeqCst);
+        (self.signal)();
+    }
+
+    pub(crate) fn agents_revision(&self) -> u64 {
+        self.agents_revision.load(Ordering::SeqCst)
     }
 
     pub(crate) fn take_changes(&self) -> Vec<Change> {

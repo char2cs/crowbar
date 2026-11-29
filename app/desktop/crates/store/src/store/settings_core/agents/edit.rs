@@ -113,6 +113,9 @@ impl SettingsCore {
             .client
             .fetch::<Vec<Provider>>(Call::put(PROVIDERS_PATH).json(body))
             .await;
+        if saved.is_ok() {
+            self.agents_saved();
+        }
         let next = saved.unwrap_or_else(|error| self.save_refused(&error, before));
         let kept = self.keep(target, || *locked(&self.agents) = Loadable::Ready(next));
         if kept.is_some() {
@@ -164,6 +167,7 @@ mod tests {
             .apply("agents", "codex", RecordCommand::Move { to: 0 })
             .unwrap();
         rig.changes_until(two_agent_updates).await;
+        assert_eq!(rig.core.agents_revision(), 2, "one per save");
         let puts: Vec<_> = rig
             .daemon
             .seen()
@@ -210,5 +214,6 @@ mod tests {
             reason: "Crowbar could not reach the daemon \u{2014} try again.".into(),
         };
         assert_eq!(*rig.told.lock().unwrap(), [refused]);
+        assert_eq!(rig.core.agents_revision(), 0, "nothing was saved");
     }
 }

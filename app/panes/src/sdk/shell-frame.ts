@@ -24,6 +24,7 @@ export type ShellFrame =
   | { kind: 'chat.zoom'; percent: number }
   | { kind: 'settings'; version: number; values: SettingValues }
   | { kind: 'hosts'; hosts: PairedHost[] }
+  | { kind: 'agents.changed' }
   | ({ kind: 'review.viewed' } & ReviewViewedFrame)
   | { kind: 'review.reveal'; path: string }
   | { kind: 'document.text'; text: string }

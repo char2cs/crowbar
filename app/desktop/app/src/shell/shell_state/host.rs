@@ -1,3 +1,4 @@
+mod agents_revision;
 mod event_commands;
 mod host_events;
 mod host_settings;

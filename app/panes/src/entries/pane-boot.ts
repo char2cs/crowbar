@@ -18,6 +18,7 @@ import { installViewedOwner } from '@/features/git/lib/viewed-owner'
 import type { BootedPane } from './booted-pane'
 import { followChatZoom } from './follow-chat-zoom'
 import { followFileDrops } from './follow-file-drops'
+import { followShellAgents } from './follow-shell-agents'
 import { followShellAppearance } from './follow-shell-appearance'
 import { followShellHosts } from './follow-shell-hosts'
 import { followShellSettings } from './follow-shell-settings'
@@ -46,6 +47,7 @@ export function bootPane(typeId: string): BootedPane {
   followShellAppearance(client)
   followShellSettings(client)
   followShellHosts(client)
+  followShellAgents(client)
   forwardToastsToShell(client)
   followFileDrops(client)
   installPreviewOpener(async (doc) =>

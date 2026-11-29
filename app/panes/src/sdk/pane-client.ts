@@ -63,6 +63,7 @@ export class PaneClient {
   private readonly saves = new Set<() => void>()
   private readonly shellSettings = new Set<Listener<SettingValues>>()
   private readonly pairedHosts = new Set<Listener<PairedHost[]>>()
+  private readonly agentChanges = new Set<() => void>()
   private readonly events = new Map<string, EventSubscription>()
   private readonly reviewViewed = new Set<Listener<ReviewViewedFrame>>()
   private readonly reviewReveals = new Set<Listener<string>>()
@@ -102,6 +103,10 @@ export class PaneClient {
 
   onHosts(listener: Listener<PairedHost[]>): () => void {
     return this.listen(this.pairedHosts, listener)
+  }
+
+  onAgentsChanged(listener: () => void): () => void {
+    return this.listen(this.agentChanges, listener)
   }
 
   onSave(listener: () => void): () => void {
@@ -281,6 +286,7 @@ export class PaneClient {
       this.fileDrops.forEach((listener) => listener({ paths, x, y }))
     }
     if (frame.kind === 'hosts') this.pairedHosts.forEach((listener) => listener(frame.hosts))
+    if (frame.kind === 'agents.changed') this.agentChanges.forEach((listener) => listener())
     if (frame.kind === 'settings' && frame.version === SETTINGS_FRAME_VERSION) {
       this.shellSettings.forEach((listener) => listener(frame.values))
     }

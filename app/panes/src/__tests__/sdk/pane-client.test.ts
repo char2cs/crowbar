@@ -229,6 +229,14 @@ describe('PaneClient', () => {
     expect(heard.mock.calls).toEqual([[120]])
   })
 
+  it('hears that the shell changed the agents', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const heard = vi.fn()
+    client.onAgentsChanged(heard)
+    pane.deliver({ sdk: 1, kind: 'agents.changed' })
+    expect(heard).toHaveBeenCalledOnce()
+  })
+
   it('hears the hosts the shell paired', () => {
     const client = new PaneClient(pane.channel, 'core.chat')
     const heard = vi.fn()

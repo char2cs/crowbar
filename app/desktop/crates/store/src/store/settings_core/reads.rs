@@ -71,8 +71,9 @@ impl SettingsCore {
         target: &EngineTarget,
         text: Vec<u8>,
     ) {
-        if let Err(error) = descriptors::upload(&target.client, text).await {
-            (self.outcome)(Outcome::Failed(error.reason()));
+        match descriptors::upload(&target.client, text).await {
+            Ok(_) => self.agents_saved(),
+            Err(error) => (self.outcome)(Outcome::Failed(error.reason())),
         }
         self.read_agents(target).await;
         self.read_descriptors(target).await;
@@ -121,6 +122,16 @@ mod tests {
     use super::*;
     use crate::live::LinkState;
     use crate::test_support::{AGENTS, LEVEL_TRUSTED, SettingsRig};
+
+    #[tokio::test]
+    async fn an_installed_descriptor_is_a_change_to_the_agents() {
+        let upload = ("POST", descriptors::PATH, r#"{"id":"mine","findings":[]}"#);
+        let rig = SettingsRig::open(&[AGENTS, upload]);
+        rig.agents_ready().await;
+        assert_eq!(rig.core.agents_revision(), 0, "reading changes nothing");
+        rig.core.upload_descriptor(b"id: mine\n".to_vec());
+        rig.until(|core| core.agents_revision() == 1).await;
+    }
 
     #[tokio::test]
     async fn the_agents_and_the_permission_level_come_from_the_daemon() {

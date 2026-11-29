@@ -45,6 +45,11 @@ impl SettingsAdapter {
         self.core.upload_descriptor(text);
     }
 
+    #[must_use]
+    pub fn agents_revision(&self) -> u64 {
+        self.core.agents_revision()
+    }
+
     pub fn flush(&self) {
         self.core.flush();
     }

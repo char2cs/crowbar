@@ -50,6 +50,7 @@ impl ShellView {
         self.data_queued.store(false, Ordering::SeqCst);
         if let Some(backend) = &self.settings_backend {
             backend.deliver_pending();
+            self.state.set_agents_revision(backend.agents_revision());
         }
         self.sidebar.update(cx, sidebarview::Sidebar::data_changed);
         self.backend.workspace.update(cx, |_, cx| cx.notify());
