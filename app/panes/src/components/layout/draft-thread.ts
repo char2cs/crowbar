@@ -62,9 +62,11 @@ export async function finishDraftThread(
   typedSince: () => string,
 ): Promise<void> {
   useDraftSendingStore.setState({ [chatId]: true })
-  await handOverPrompt(draft, chatId, prompt, typedSince).finally(() =>
-    useDraftSendingStore.setState({ [chatId]: false }),
-  )
+  await handOverPrompt(draft, chatId, prompt, typedSince).finally(() => leaveDraft(draft, chatId))
+}
+
+function leaveDraft(draft: DraftSpec, chatId: string): void {
+  useDraftSendingStore.setState({ [chatId]: false })
   holdDraftFiles(draft.draftId, [])
   forgetDraftPick(draft.draftId)
   if (stillShows(draft)) {
@@ -87,6 +89,12 @@ async function handOverPrompt(
   const typed = stillShows(draft) ? typedSince() : ''
   const parts = prompt.presentation === 'terminal' ? [typed, ...unsent] : [...unsent, typed]
   writeDraft(chatId, paragraphs([...parts, before]))
+}
+
+export function keepDraftView({ draftId, projectId, workspaceId, parentId }: DraftSpec): void {
+  const { adoptBackgroundChat, tagDraftThread } = windowPaneStore.getState().paneActions
+  adoptBackgroundChat(draftId, projectId, workspaceId)
+  tagDraftThread(draftId, parentId)
 }
 
 function stillShows({ paneId, draftId }: DraftSpec): boolean {

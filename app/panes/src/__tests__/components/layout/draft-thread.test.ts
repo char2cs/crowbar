@@ -95,6 +95,19 @@ describe('finishDraftThread', () => {
     expect(sendPrompt).toHaveBeenCalledWith('w1', 'c1', { ...prompt, steer: false })
   })
 
+  it('moves the pane to the new chat even when the hand-over throws', async () => {
+    seedChatPaneRecord(windowPaneStore, held.paneId, held.draftId, null)
+    sendPrompt.mockImplementation(() => {
+      throw new Error('broken')
+    })
+
+    await expect(finishDraftThread(held, 'c1', prompt, () => '')).rejects.toThrow('broken')
+
+    expect(windowPaneStore.getState().panes[held.paneId]?.chatId).toBe('c1')
+    expect(useDraftSendingStore.getState().c1).toBe(false)
+    expect(loadDraft('c1')).toBe('hello')
+  })
+
   it('queues the prompt behind the permission write before leaving the draft', async () => {
     watchRetarget()
     await finishDraftThread(held, 'c1', { ...prompt, permissionLevel: 'trusted' }, () => '')

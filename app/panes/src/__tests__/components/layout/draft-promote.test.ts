@@ -3,6 +3,7 @@ import { promoteDraftThread } from '@/components/layout/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import * as drafts from '@/components/layout/draft-thread'
 import * as threads from '@/components/layout/thread-create'
+import * as reports from '@/__tests__/__fixtures__/reports'
 
 const prompt = { text: 'hello', provider: 'claude', model: '', effort: '' }
 const promote = () => promoteDraftThread('p1', prompt, () => '')
@@ -34,5 +35,19 @@ describe('promoteDraftThread', () => {
 
     await promote()
     expect(created).toHaveBeenCalledTimes(2)
+  })
+
+  it('counts a prompt as taken once its chat exists, reporting what failed after', async () => {
+    const reported = reports.watchToasts()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(drafts, 'finishDraftThread').mockRejectedValue(reports.refusal('storage is full'))
+    vi.spyOn(threads, 'startThread').mockImplementation(async (spec) => {
+      await spec.onCreated?.('c1')
+    })
+
+    await expect(promote()).resolves.toBe(true)
+
+    reports.expectReported(reported, 'Could not send that prompt', 'storage is full')
+    expect(useDraftSendingStore.getState().d1).toBe(false)
   })
 })

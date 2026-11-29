@@ -119,7 +119,10 @@ describe('AgentComposer', () => {
       'false',
     )
     expect(screen.getByRole('button', { name: 'Sending', hidden: true })).toBeDisabled()
-    expect(view.pill()).toHaveAttribute('inert')
+    expect(view.pill().querySelector('[data-slate-editor]')?.closest('[inert]')).not.toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Sending', hidden: true }).closest('[inert]'),
+    ).not.toBeNull()
     await view.load('something else')
     expect(view.markdown()).toBe('held words')
 
@@ -440,7 +443,7 @@ describe('AgentComposer drag-and-drop', () => {
   it.each([
     ['dropped on the page', (target: Element) => drop(target, [new File(['x'], 'b.pdf')])],
     ['reported by the host', () => tauriHook.mock.calls.at(-1)?.[1](['/Users/me/c.txt'])],
-  ])('refuses a file %s while locked instead of uploading it nowhere', async (_, give) => {
+  ])('refuses a file %s while locked, and says so', async (_, give) => {
     const { pill } = draw({ locked: true })
     const dataTransfer = { types: ['Files'], dropEffect: 'copy' }
 
@@ -449,6 +452,13 @@ describe('AgentComposer drag-and-drop', () => {
 
     expect(pill()).not.toHaveClass('drop-target')
     expect(upload).not.toHaveBeenCalled()
+    expect(pill().closest('[inert]'), 'a drop can still land on it').toBeNull()
+    expect(dataTransfer.dropEffect, 'a refused effect fires no drop').toBe('copy')
+    reports.expectReported(
+      toastError,
+      'Could not attach that file',
+      'This message is still being sent. Drop the file again in a moment.',
+    )
   })
 
   it('passes the same onDrop identity to useTauriFileDrop across a re-render', () => {

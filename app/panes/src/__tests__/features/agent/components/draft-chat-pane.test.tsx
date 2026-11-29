@@ -6,6 +6,7 @@ import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import * as drafts from '@/components/layout/draft-thread'
 import * as threads from '@/components/layout/thread-create'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { loadDraft } from '@/features/agent/composer/lib/draft-persistence'
 import * as outbox from '@/features/agent/stores/chat-outbox'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -88,7 +89,13 @@ const choose = (...files: File[]) =>
 const notes = () => new File(['x'], 'a.txt')
 
 function holdCreate() {
-  const draft = { paneId: 'p1', draftId: 'draft-1', workspaceId: 'w1' }
+  const draft = {
+    paneId: 'p1',
+    draftId: 'draft-1',
+    projectId: 'p1',
+    workspaceId: 'w1',
+    parentId: '',
+  }
   vi.spyOn(drafts, 'draftOfPane').mockReturnValue(draft as never)
   let finish = () => {}
   const created = vi
@@ -113,6 +120,7 @@ beforeEach(() => {
   useDraftFilesStore.setState({}, true)
   useDraftPickStore.setState({}, true)
   useDraftSendingStore.setState({}, true)
+  resetWindowPaneStoreForTests()
   vi.restoreAllMocks()
 })
 
@@ -317,6 +325,38 @@ describe('DraftChatPane', () => {
     expect(boxText()).toBe('# fix the bug')
   })
 
+  const draftViews = () => {
+    const { panes, viewOrder, activeViewId } = windowPaneStore.getState()
+    const holding = Object.values(panes).filter((held) => held.chatId === 'draft-1')
+    return { holding, viewOrder, activeViewId }
+  }
+
+  it('gives a closed draft view back, unshown, when its prompt is refused', async () => {
+    windowPaneStore.getState().paneActions.setActiveProject('p1')
+    windowPaneStore.getState().paneActions.openChat('c-other')
+    const showing = windowPaneStore.getState().activeViewId
+    const create = await sendThenPark()
+    vi.mocked(drafts.draftOfPane).mockReturnValue(null)
+
+    await create.finish()
+
+    const { holding, activeViewId } = draftViews()
+    expect(holding).toHaveLength(1)
+    expect(holding[0]!.workspaceId).toBe('w1')
+    expect(activeViewId).toBe(showing)
+    expect(loadDraft('draft-1')).toBe('# fix the bug')
+  })
+
+  it('leaves a still open draft view as it is when its prompt is refused', async () => {
+    seedChatPaneRecord(windowPaneStore, 'p1', 'draft-1', null)
+    const create = await sendThenPark()
+    const before = draftViews().viewOrder
+
+    await create.finish()
+
+    expect(draftViews().viewOrder).toEqual(before)
+  })
+
   it('carries the words typed after a remount to the new chat', async () => {
     seedChatPaneRecord(windowPaneStore, 'p1', 'draft-1', null)
     vi.spyOn(outbox, 'sendPrompt').mockReturnValue({ ok: true })
@@ -355,6 +395,19 @@ describe('DraftChatPane', () => {
     fireEvent.keyDown(box(), { key: 'Escape' })
 
     expect(onDismiss).not.toHaveBeenCalled()
+  })
+
+  it('does not start on an Enter that ends a composition', async () => {
+    const { created } = holdCreate()
+    render(pane())
+    await type('fix the bug')
+
+    await act(async () => {
+      Object.defineProperty(box(), 'isContentEditable', { value: true, configurable: true })
+      fireEvent.keyDown(box(), { key: 'Enter', metaKey: true, keyCode: 229 })
+    })
+
+    expect(created).not.toHaveBeenCalled()
   })
 
   it('keeps the picked permission level across a remount and starts the thread with it', async () => {

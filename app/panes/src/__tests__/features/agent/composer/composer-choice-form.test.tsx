@@ -62,6 +62,16 @@ describe('ComposerChoice elicitation form', () => {
     expect(screen.getByText('Name is required')).toBeInTheDocument()
   })
 
+  it('does not submit on an Enter that ends a composition', () => {
+    show(form)
+    const name = screen.getByRole('textbox', { name: /Name/ })
+    fireEvent.change(name, { target: { value: 'ada' } })
+
+    fireEvent.keyDown(name, { key: 'Enter', keyCode: 229 })
+
+    expect(answerChoiceFn).not.toHaveBeenCalled()
+  })
+
   it('submits typed values as an accept', async () => {
     show(form)
 

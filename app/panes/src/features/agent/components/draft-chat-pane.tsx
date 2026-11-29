@@ -40,6 +40,7 @@ import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
 import { PlusIcon } from '@/features/agent/shared/agent-icons'
 import { refusal } from '@/features/agent/stores/lib/outbox'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/chrome-metrics'
+import { isImeKey } from '@/lib/is-ime-key'
 
 interface DraftChatPaneProps {
   paneId: string
@@ -58,7 +59,6 @@ const BELOW_OVERLAY_HEADER = {
 
 const NO_FILES: File[] = []
 const LIMIT_BYTES = LIMIT_MB * 1024 * 1024
-const IME_KEY_CODE = 229
 
 type EditorRef = RefObject<ChatMarkdownEditorHandle | null>
 
@@ -134,8 +134,7 @@ function useActivation({ isActive }: Pick<DraftChatPaneProps, 'isActive'>, edito
 
 function dismissOnEscape(event: KeyboardEvent, onDismiss: (() => void) | undefined) {
   if (event.key !== 'Escape' || event.defaultPrevented) return
-  const { isComposing, keyCode } = event.nativeEvent
-  if (!isComposing && keyCode !== IME_KEY_CODE) onDismiss?.()
+  if (!isImeKey(event.nativeEvent)) onDismiss?.()
 }
 
 export function DraftChatPane(props: DraftChatPaneProps) {
