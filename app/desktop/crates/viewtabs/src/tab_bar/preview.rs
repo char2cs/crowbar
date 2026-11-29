@@ -1,21 +1,20 @@
 use std::time::Instant;
 
 use gpui::{
-    AnyElement, App, InteractiveElement as _, IntoElement as _, ParentElement as _, Styled as _,
-    Window, div, px,
+    AnyElement, InteractiveElement as _, IntoElement as _, ParentElement as _, Pixels, Point,
+    Styled as _, div, px,
 };
 use protocol::PaneId;
-use ui::{Motion, Portal, layer};
+use ui::{Float, Motion, Portal, layer};
 
 use crate::gesture::DragSession;
 use crate::span::Span;
-use crate::strip_metrics::{BODY_INSET, BODY_TOP, body_width, slot_width};
+use crate::strip_metrics::{BODY_INSET, body_width, slot_width};
 use crate::tab::{MemberView, ShellLook, TabShell};
 use crate::tab_bar::TabBar;
 
 const PREVIEW: &str = "tab-preview";
 const GHOST: &str = "tab-ghost";
-const BAND_MARGIN: f32 = 32.0;
 
 impl TabBar {
     #[must_use]
@@ -66,18 +65,16 @@ impl TabBar {
         let (members, look) = (tab.members.clone(), self.resting_look(tab.id));
         let pinned = tab.pinned;
         let merged = (!drag.out).then(|| self.merge_of(tab.id, at));
-        let (ground, depth, float) = (drag.ground(), drag.depth(top), drag.float());
+        let (ground, depth) = (drag.ground(), drag.depth());
         let place = (body.x, top);
-        let build = move |_: &mut Window, _: &mut App| {
+        let build = move || {
             let mut shell = carried(GHOST, members.clone(), (look, body.width)).lifted(ground);
             shell.merged = merged.unwrap_or_default();
             shell.depth = depth;
             shell.pinned = pinned;
-            ui::Shaped::seen(placed(shell, place), ui::radius::LG)
+            placed(shell, place)
         };
-        let ghost = Portal::here(GHOST, build)
-            .priority(layer::TOOLTIP)
-            .float(float);
+        let ghost = floated_once_out(drag, build);
         Some(div().absolute().inset_0().child(ghost).into_any_element())
     }
 
@@ -86,45 +83,45 @@ impl TabBar {
         drag: &DragSession,
     ) -> (Span, f32) {
         let strip = f32::from(self.strip_left() - self.row.origin.x);
-        let left = self.held_x(drag) + f32::from(self.scroll.offset().x) + strip;
+        let pointer_y = f32::from(drag.pointer.y - self.row.origin.y);
+        let (x, top) = drag.place((self.content_x(drag.pointer), pointer_y));
         let body = Span {
-            x: left + BODY_INSET,
+            x: x + f32::from(self.scroll.offset().x) + strip + BODY_INSET,
             width: body_width(slot_width(self.tabs.len(), self.strip_width())),
         };
-        (body, ghost_y(self.pointer_y(drag), BODY_TOP, drag.grab_y))
-    }
-
-    pub(crate) fn let_go_x(
-        &self,
-        drag: &DragSession,
-    ) -> f32 {
-        if drag.out {
-            return drag.engine.ghost_x(self.content_x(drag.pointer));
-        }
-        self.held_x(drag)
+        (body, top)
     }
 
     pub(crate) fn held_x(
         &self,
         drag: &DragSession,
     ) -> f32 {
-        let x = self.content_x(drag.pointer);
-        drag.engine.eased_x(x, self.pull_of(drag))
+        drag.engine.ghost_x(self.content_x(drag.pointer))
     }
 
-    fn pull_of(
+    pub(crate) fn moves_the_held_tab(
         &self,
-        drag: &DragSession,
-    ) -> f32 {
-        pull(self.pointer_y(drag), BODY_TOP, drag.grab_y)
+        to: Point<Pixels>,
+    ) -> bool {
+        let Some(drag) = &self.drag else {
+            return false;
+        };
+        let along = drag.engine.ghost_x(self.content_x(to)) - self.held_x(drag);
+        along.abs() > f32::EPSILON || self.edge_step(to).abs() > f32::EPSILON
     }
+}
 
-    fn pointer_y(
-        &self,
-        drag: &DragSession,
-    ) -> f32 {
-        f32::from(drag.pointer.y - self.row.origin.y)
+fn floated_once_out(
+    drag: &DragSession,
+    build: impl Fn() -> gpui::Div + 'static,
+) -> AnyElement {
+    if !drag.out {
+        return build().into_any_element();
     }
+    Portal::here(GHOST, move |_, _| build())
+        .priority(layer::TOOLTIP)
+        .float(Float::Drag)
+        .into_any_element()
 }
 
 fn carried(
@@ -156,26 +153,6 @@ fn placed(
         .left(px(left))
         .top(px(top))
         .child(shell)
-}
-
-#[must_use]
-fn pull(
-    pointer_y: f32,
-    row_top: f32,
-    grab_y: f32,
-) -> f32 {
-    let delta = pointer_y - grab_y - row_top;
-    (delta.abs() / BAND_MARGIN).clamp(0.0, 1.0)
-}
-
-#[must_use]
-fn ghost_y(
-    pointer_y: f32,
-    row_top: f32,
-    grab_y: f32,
-) -> f32 {
-    let delta = pointer_y - grab_y - row_top;
-    row_top + delta * pull(pointer_y, row_top, grab_y)
 }
 
 #[cfg(test)]
@@ -285,19 +262,6 @@ mod tests {
         let ghost = window.debug_bounds("tab-ghost").expect("a ghost");
         let pin = window.debug_bounds("tab-pin").expect("a pin");
         assert!(ghost.contains(&pin.center()), "{pin:?} in {ghost:?}");
-    }
-
-    const BAND_CASES: &[(f32, f32, &str)] = &[
-        (26.0, 5.0, "level with the row"),
-        (42.0, 13.0, "halfway eased"),
-        (226.0, 205.0, "free beyond the margin"),
-    ];
-
-    #[test]
-    fn the_ghost_is_pinned_to_the_row_near_it_and_free_far_from_it() {
-        for (pointer_y, expected, name) in BAND_CASES {
-            assert_eq!(super::ghost_y(*pointer_y, 5.0, 21.0), *expected, "{name}");
-        }
     }
 
     type Paint = (Option<gpui::Hsla>, gpui::Hsla);
@@ -559,12 +523,30 @@ mod tests {
     fn a_tab_held_in_the_strip_leaves_the_panes_as_they_are(cx: &mut TestAppContext) {
         let mut held = hold_the_first_of_two(cx);
         held.move_by(100.0, 0.0);
-        let ghost = held.ghost();
-        let (whole, cards) = ui::testing::covered(held.cx);
-        assert!(!whole, "no pane is blanked and tinted beside the held tab");
-        assert_eq!(cards, [ghost], "only what the tab lies over is cut out");
+        let cover = held.cx.update(|window, cx| ui::Cover::of(window, cx));
+        let told = std::rc::Rc::new(std::cell::Cell::new(0));
+        let count = std::rc::Rc::clone(&told);
+        let bump = move |_, _: &mut gpui::App| count.set(count.get() + 1);
+        let _watch = held.cx.update(|_, cx| cx.observe(&cover, bump));
+        for x in [120.0, 160.0, 200.0] {
+            held.move_by(x, 0.0);
+            let covered = ui::testing::covered(held.cx);
+            assert_eq!(covered, (false, Vec::new()), "no web view is cut at {x}");
+        }
+        assert_eq!(told.get(), 0, "the panes hear nothing of a move");
         held.move_by(100.0, 300.0);
         assert!(ui::testing::covered(held.cx).0, "carried onto the panes");
+    }
+
+    #[gpui::test]
+    fn a_held_tab_moves_only_along_the_row_while_the_hand_is_near_it(cx: &mut TestAppContext) {
+        let mut held = hold_the_first_of_two(cx);
+        let slot = held.cx.debug_bounds("tab-slot-0").expect("slot");
+        for y in [-36.0, -12.0, 20.0, 36.0] {
+            held.move_by(100.0, y);
+            let along = body_of(slot).origin + point(px(100.0), px(0.0));
+            assert_eq!(held.ghost().origin, along, "{y} off the grab");
+        }
     }
 
     fn painted_paths(window: &mut Window) -> Vec<f32> {

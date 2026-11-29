@@ -22,6 +22,7 @@ pub(crate) const FLARE_BLEED: f32 = 12.0;
 pub(crate) const TABS_TAIL: f32 = 6.0;
 pub(crate) const EDGE_BAND: f32 = 36.0;
 pub(crate) const EDGE_SPEED: f32 = 14.0;
+pub(crate) const DETACH_DISTANCE: f32 = 15.0;
 
 pub(crate) fn body_width(slot: f32) -> f32 {
     slot - 2.0 * BODY_INSET

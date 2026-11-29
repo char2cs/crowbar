@@ -1,7 +1,9 @@
-use gpui::{Pixels, px};
+use gpui::{Pixels, Point, px};
 
 use crate::span::Span;
-use crate::strip_metrics::{TABS_TAIL, as_float, slot_width, slots};
+use crate::strip_metrics::{
+    DETACH_DISTANCE, TABS_TAIL, as_float, edge_scroll_step, slot_width, slots,
+};
 use crate::tab_bar::TabBar;
 
 impl TabBar {
@@ -9,6 +11,27 @@ impl TabBar {
         let (padding, _) = self.sidebar.padding();
         let (toggle, _) = self.sidebar.toggle_widths();
         self.row.origin.x + px(padding + toggle)
+    }
+
+    pub(crate) fn detaches(
+        &self,
+        pointer: Point<Pixels>,
+    ) -> bool {
+        let row = self.row;
+        let across = beyond(pointer.x, row.left(), row.right());
+        let down = beyond(pointer.y, row.top(), row.bottom());
+        across.max(down) >= px(DETACH_DISTANCE)
+    }
+
+    pub(crate) fn edge_step(
+        &self,
+        pointer: Point<Pixels>,
+    ) -> f32 {
+        let strip = Span {
+            x: f32::from(self.strip_left()),
+            width: self.strip_width(),
+        };
+        edge_scroll_step(f32::from(pointer.x), strip)
     }
 
     pub(crate) fn reveal_active(&mut self) {
@@ -49,6 +72,14 @@ impl TabBar {
     pub(crate) fn slot_spans(&self) -> Vec<Span> {
         slots(self.tabs.len(), self.strip_width())
     }
+}
+
+fn beyond(
+    value: Pixels,
+    low: Pixels,
+    high: Pixels,
+) -> Pixels {
+    (low - value).max(value - high).max(px(0.0))
 }
 
 #[cfg(test)]

@@ -40,9 +40,7 @@ impl TabBar {
         let x = self.content_x(pointer);
         let dx = gap.pinned_left(x, &self.slot_spans(), self.visible_span()) - (x - half);
         let dy = self.tabs_top() - (f32::from(pointer.y) - BODY_HEIGHT / 2.0);
-        let outside = self.outside_tabs(pointer);
-        let pinned = 1.0 - (outside / BODY_HEIGHT).min(1.0);
-        Some((dx * pinned, dy * pinned))
+        Some((dx, dy))
     }
 
     pub(crate) fn take_held(&mut self) -> Option<(usize, f32)> {
@@ -81,23 +79,6 @@ impl TabBar {
     fn tabs_top(&self) -> f32 {
         f32::from(self.row.origin.y) + BODY_TOP
     }
-
-    fn outside_tabs(
-        &self,
-        pointer: Point<Pixels>,
-    ) -> f32 {
-        let (left, top) = (f32::from(self.strip_left()), self.tabs_top());
-        let across = outside(f32::from(pointer.x), left, left + self.strip_width());
-        across.max(outside(f32::from(pointer.y), top, top + BODY_HEIGHT))
-    }
-}
-
-fn outside(
-    value: f32,
-    low: f32,
-    high: f32,
-) -> f32 {
-    (low - value).max(value - high).max(0.0)
 }
 
 #[cfg(test)]
@@ -127,6 +108,14 @@ mod tests {
     fn a_member_held_past_the_first_tab_stays_over_it(cx: &mut TestAppContext) {
         let offset = held_offset((-3.0 + 10.0, 23.0), cx);
         assert_eq!(offset, Some((3.0 + 87.0, 0.0)), "pushed right");
+    }
+
+    #[gpui::test]
+    fn a_member_held_anywhere_on_the_strip_row_is_locked_to_the_tabs(cx: &mut TestAppContext) {
+        for y in [1.0, 23.0, 43.0] {
+            let offset = held_offset((-3.0 + 250.0, y), &mut cx.new_app());
+            assert_eq!(offset, Some((0.0, 8.0 - (y - 15.0))), "held at {y}");
+        }
     }
 
     #[gpui::test]

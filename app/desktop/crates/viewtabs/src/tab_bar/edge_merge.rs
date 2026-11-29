@@ -6,7 +6,7 @@ use ui::Motion;
 
 use crate::gesture::{DragSession, Stance};
 use crate::span::Span;
-use crate::strip_metrics::{BODY_INSET, BODY_TOP, as_float, body_width, slot_width};
+use crate::strip_metrics::{BODY_INSET, as_float, body_width, slot_width};
 use crate::tab::{FLARE, ShellLook, TabView, joins_pane};
 use crate::tab_bar::merge_ease::MergeEase;
 use crate::tab_bar::standing::Standing;
@@ -85,17 +85,14 @@ impl TabBar {
             return (0.0, 0.0);
         };
         let held = self.holding(tab.id).filter(|drag| !drag.out);
-        let (body, lift) = held.map_or_else(
-            || (self.seated_body((index, tab.id), at), 0.0),
-            |drag| {
-                let (body, top) = self.held_body(drag);
-                (body, (top - BODY_TOP).abs())
-            },
+        let body = held.map_or_else(
+            || self.seated_body((index, tab.id), at),
+            |drag| self.held_body(drag).0,
         );
         let width = f32::from(self.row.size.width);
         (
-            reach(body.x.max(lift), body.end()),
-            reach((width - body.end()).max(lift), width - body.x),
+            reach(body.x, body.end()),
+            reach(width - body.end(), width - body.x),
         )
     }
 
@@ -524,23 +521,19 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_tab_lifted_off_the_row_lets_the_corner_go_and_never_snaps_back_on_release(
+    fn a_tab_held_at_the_edge_keeps_the_corner_while_the_hand_stays_near_the_row(
         cx: &mut TestAppContext
     ) {
         let mut rig = Rig::open(cx, (SidebarState::Open, 1), ROOMY);
         let hand = rig.grab("tab-slot-0");
-        let lifted = |down: f32| hand.holding_the_tab_at(0.0) + point(px(40.0), px(down));
-        rig.drag(lifted(0.0));
-        rig.drag(hand.at + point(px(-20.0), px(0.0)));
-        assert_eq!(rig.pane(), (1.0, 0.0), "level at the edge");
-        rig.drag(hand.at + point(px(-20.0), px(20.0)));
-        assert_eq!(rig.pane(), (0.0, 0.0), "12.5px below the row");
-        rig.drag(hand.at + point(px(-20.0), px(8.0)));
-        assert_eq!(rig.pane(), (0.83, 0.0), "2px below it");
-        rig.release(hand.at + point(px(-20.0), px(8.0)));
-        assert_eq!(rig.pane(), (0.83, 0.0), "no jump");
-        rig.later(300);
-        assert_eq!(rig.pane(), (1.0, 0.0), "settled");
+        rig.drag(hand.at + point(px(40.0), px(0.0)));
+        for down in [0.0, 20.0, 36.0, -30.0] {
+            rig.drag(hand.at + point(px(-20.0), px(down)));
+            assert_eq!(rig.pane(), (1.0, 0.0), "{down} off the grab");
+            assert_eq!(rig.outline(), (0.0, 246.0), "{down} off the grab");
+        }
+        rig.release(hand.at + point(px(-20.0), px(20.0)));
+        assert_eq!(rig.pane(), (1.0, 0.0), "no jump");
     }
 
     #[gpui::test]

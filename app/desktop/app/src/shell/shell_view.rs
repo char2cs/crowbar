@@ -886,6 +886,25 @@ mod tests {
     }
 
     #[gpui::test]
+    fn dragging_a_tab_along_the_strip_never_touches_the_web_views(cx: &mut TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        let window = &mut opened.window;
+        let slot = window.debug_bounds("tab-slot-0").expect("slot").center();
+        let (none, left) = (gpui::Modifiers::none(), gpui::MouseButton::Left);
+        let off = |x: f32, y: f32| slot + gpui::point(gpui::px(x), gpui::px(y));
+        window.simulate_mouse_down(slot, left, none);
+        window.run_until_parked();
+        let before = opened.mock.calls().len();
+        for (x, y) in [(10.0, 0.0), (30.0, 4.0), (60.0, 12.0), (90.0, -8.0)] {
+            window.simulate_mouse_move(off(x, y), left, none);
+            window.run_until_parked();
+        }
+        assert!(window.debug_bounds("tab-ghost").is_some(), "held");
+        let during = opened.mock.calls().split_off(before);
+        assert!(during.is_empty(), "{during:?}");
+    }
+
+    #[gpui::test]
     fn carrying_a_tab_about_leaves_the_web_views_alone(cx: &mut TestAppContext) {
         let mut opened = open_started_shell(cx);
         let window = &mut opened.window;

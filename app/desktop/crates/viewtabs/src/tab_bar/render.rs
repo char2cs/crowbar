@@ -229,11 +229,7 @@ impl TabBar {
         let Some(drag) = &self.drag else {
             return;
         };
-        let strip = crate::span::Span {
-            x: f32::from(self.strip_left()),
-            width: self.strip_width(),
-        };
-        let step = crate::strip_metrics::edge_scroll_step(f32::from(drag.pointer.x), strip);
+        let step = self.edge_step(drag.pointer);
         if step != 0.0 {
             let mut offset = self.scroll.offset();
             offset.x -= px(step);
