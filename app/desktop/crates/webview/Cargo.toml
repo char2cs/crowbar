@@ -46,6 +46,6 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 workspace = true
 
 [[test]]
-name = "page_history"
-path = "tests/page_history.rs"
+name = "view"
+path = "tests/view.rs"
 harness = false
