@@ -1,4 +1,5 @@
-use layout::Layout;
+use layout::{Layout, PaneInstance, Tab};
+use serde::{Deserialize, Serialize};
 
 use crate::panes::ide::closed_tab::ClosedTab;
 use crate::panes::ide::known_chats::KnownChats;
@@ -6,13 +7,42 @@ use crate::panes::kinds::core_panes::THREAD_ID;
 use crate::panes::kinds::pane_spec::PaneSpec;
 use crate::panes::tracking::focused_chat::chat_pane;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) enum ClosedItem {
     File(PaneSpec),
     View(ClosedTab),
 }
 
 impl ClosedItem {
+    pub(crate) fn tab(&self) -> Option<&Tab> {
+        let Self::View(closed) = self else {
+            return None;
+        };
+        Some(&closed.tab)
+    }
+
+    pub(crate) fn shows_file_in(
+        &self,
+        held: &[&PaneInstance],
+    ) -> bool {
+        let Self::File(spec) = self else {
+            return false;
+        };
+        held.iter()
+            .any(|pane| pane.type_id == spec.type_id && pane.params == spec.params)
+    }
+
+    pub(crate) fn is_chatless_in(
+        &self,
+        spaces: &[String],
+    ) -> bool {
+        let Self::View(closed) = self else {
+            return false;
+        };
+        !closed.has_chat() && spaces.iter().any(|gone| gone == closed.tab.space())
+    }
+
     pub(crate) fn restorable(
         &self,
         layout: &Layout,

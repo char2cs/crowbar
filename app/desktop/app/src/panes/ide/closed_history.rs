@@ -12,10 +12,20 @@ const PREVIEW: &str = "preview";
 
 #[derive(Debug, Default)]
 pub(crate) struct ClosedHistory {
-    items: Vec<ClosedItem>,
+    pub(crate) items: Vec<ClosedItem>,
 }
 
 impl ClosedHistory {
+    pub(crate) fn restored(items: Vec<ClosedItem>) -> Self {
+        let mut history = Self::default();
+        history.remember(items);
+        history
+    }
+
+    pub(crate) fn tabs(&self) -> impl Iterator<Item = &Tab> {
+        self.items.iter().filter_map(ClosedItem::tab)
+    }
+
     pub(crate) fn closing(
         layout: &Layout,
         command: &Command,
@@ -64,14 +74,14 @@ impl ClosedHistory {
     ) {
         let panes = reopened.pane_ids();
         let held: Vec<&PaneInstance> = panes.iter().filter_map(|id| reopened.pane(id)).collect();
-        self.items.retain(|item| !shows_file_of(&held, item));
+        self.items.retain(|item| !item.shows_file_in(&held));
     }
 
     pub(crate) fn forget_chatless_in(
         &mut self,
         spaces: &[String],
     ) {
-        self.items.retain(|item| !is_chatless_in(spaces, item));
+        self.items.retain(|item| !item.is_chatless_in(spaces));
     }
 
     fn keep_newest(
@@ -91,27 +101,6 @@ impl ClosedHistory {
 fn view_of((at, tab): (usize, &Tab)) -> ClosedItem {
     let tab = tab.clone();
     ClosedItem::View(ClosedTab { tab, at })
-}
-
-fn shows_file_of(
-    held: &[&PaneInstance],
-    item: &ClosedItem,
-) -> bool {
-    let ClosedItem::File(spec) = item else {
-        return false;
-    };
-    held.iter()
-        .any(|pane| pane.type_id == spec.type_id && pane.params == spec.params)
-}
-
-fn is_chatless_in(
-    spaces: &[String],
-    item: &ClosedItem,
-) -> bool {
-    let ClosedItem::View(closed) = item else {
-        return false;
-    };
-    !closed.has_chat() && spaces.iter().any(|gone| gone == closed.tab.space())
 }
 
 fn empties(

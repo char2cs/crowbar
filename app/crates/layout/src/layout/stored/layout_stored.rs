@@ -1,5 +1,3 @@
-use std::borrow::Cow;
-
 use protocol::{PaneId, PaneTypeId, Params};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
@@ -7,7 +5,7 @@ use serde_json::Value;
 use crate::error::{Error, Result};
 use crate::layout::stored::layout_document::LayoutDocument;
 use crate::layout::stored::restored::Restored;
-use crate::layout::stored::schema::{SCHEMA_VERSION, current};
+use crate::layout::stored::schema::current;
 use crate::layout::tab::Tab;
 use crate::layout::{Layout, MAX_TABS};
 use crate::space_id::SpaceId;
@@ -64,12 +62,7 @@ impl Serialize for Layout {
         &self,
         serializer: S,
     ) -> std::result::Result<S::Ok, S::Error> {
-        LayoutDocument {
-            version: SCHEMA_VERSION,
-            tabs: Cow::Borrowed(&self.tabs),
-            shown: Cow::Borrowed(&self.shown),
-        }
-        .serialize(serializer)
+        LayoutDocument::of(self, &[]).serialize(serializer)
     }
 }
 
@@ -98,6 +91,7 @@ impl Layout {
         Ok(Restored {
             layout,
             dropped,
+            closed: document.closed.into_owned(),
             another_version: false,
         })
     }
@@ -109,6 +103,7 @@ mod tests {
 
     use super::*;
     use crate::layout::command::Command;
+    use crate::layout::stored::schema::SCHEMA_VERSION;
     use crate::layout::tab::tab_shape::TabShape;
     use crate::test_support::layout_fixtures::{chat, sample};
     use crate::test_support::tab_fixtures::id;

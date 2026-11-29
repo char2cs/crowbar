@@ -49,6 +49,7 @@ impl ShellState {
         spaces: &[String],
     ) {
         self.closed.forget_chatless_in(spaces);
+        self.save();
     }
 
     fn restore(
@@ -71,6 +72,7 @@ impl ShellState {
             .collect();
         self.apply(commands);
         self.closed.forget_files_in(&tab);
+        self.save();
         id
     }
 
@@ -317,5 +319,109 @@ mod tests {
         let state = found.map(|found| found.state.as_value().clone());
         assert_eq!(state, Some(serde_json::json!({ "directory": "/work/src" })));
         assert_eq!(rig.shell.terminals().saved_session(&pane), None);
+    }
+
+    fn restarted(rig: ShellRig) -> ShellRig {
+        let ShellRig {
+            shell,
+            mock,
+            files,
+            space,
+        } = rig;
+        drop(shell);
+        let host = crate::test_support::mock_host(&mock);
+        let port = std::rc::Rc::<crate::test_support::FakeSpace>::clone(&space);
+        let shell = ShellState::new(host, files.store(), port).unwrap();
+        ShellRig {
+            shell,
+            mock,
+            files,
+            space,
+        }
+    }
+
+    #[test]
+    fn closed_tabs_and_files_come_back_newest_first_after_a_restart() {
+        let mut rig = shell_rig();
+        open_chat(&mut rig.shell, "t1");
+        open_chat(&mut rig.shell, "t2");
+        let spec = PaneSpec::editor("t1", "src/a.ts").unwrap();
+        rig.shell.open_spec(spec.clone());
+        close_tab_of(&mut rig, "t2");
+        let file = held(&rig, &spec).unwrap();
+        close(&mut rig, file);
+        let mut rig = restarted(rig);
+        assert!(rig.shell.reopenable());
+        assert_eq!(rig.shell.reopen_closed(), Reopened::File);
+        assert!(held(&rig, &spec).is_some() && chat(&rig, "t2").is_none());
+        let mut rig = restarted(rig);
+        assert!(matches!(rig.shell.reopen_closed(), Reopened::View(_)));
+        assert!(chat(&rig, "t2").is_some());
+        let rig = restarted(rig);
+        assert!(!rig.shell.reopenable(), "what came back is forgotten");
+    }
+
+    #[test]
+    fn the_ide_s_reopened_file_and_a_departed_space_stay_forgotten_after_a_restart() {
+        let mut rig = shell_rig();
+        open_chat(&mut rig.shell, "t1");
+        let spec = PaneSpec::editor("t1", "src/a.ts").unwrap();
+        rig.shell.open_spec(spec.clone());
+        let file = held(&rig, &spec).unwrap();
+        close(&mut rig, file);
+        let mut rig = restarted(rig);
+        assert!(rig.shell.reopen_closed_file());
+        let mut rig = restarted(rig);
+        assert!(!rig.shell.reopenable(), "the file");
+        rig.space.select("p1");
+        rig.shell.open_settings();
+        let tab = rig.shell.layout().showing("p1").unwrap().id();
+        rig.shell.apply(vec![Command::CloseTab { tab }]);
+        rig.shell.forget_closed_in(&["p1".to_owned()]);
+        assert!(
+            !restarted(rig).shell.reopenable(),
+            "the departed space's tab"
+        );
+    }
+
+    #[test]
+    fn a_pane_opened_after_a_restart_never_takes_a_closed_tab_s_ids() {
+        let mut rig = shell_rig();
+        open_chat(&mut rig.shell, "t1");
+        open_chat(&mut rig.shell, "t2");
+        close_tab_of(&mut rig, "t2");
+        let mut rig = restarted(rig);
+        open_chat(&mut rig.shell, "t3");
+        assert!(matches!(rig.shell.reopen_closed(), Reopened::View(_)));
+        assert!(chat(&rig, "t2").is_some() && chat(&rig, "t3").is_some());
+        assert_eq!(rig.shell.layout().tabs().len(), 3);
+    }
+
+    #[test]
+    fn a_tab_reopened_after_a_restart_keeps_its_address_and_gets_a_fresh_shell() {
+        let mut rig = shell_rig();
+        open_chat(&mut rig.shell, "t1");
+        let terminal = PaneSpec::terminal("x", "t1", Some("/work/src")).unwrap();
+        rig.shell.open_spec(terminal.clone());
+        let shell_pane = held(&rig, &terminal).unwrap();
+        let saved = serde_json::json!({ "directory": "/work/src", "sessionId": "s1" });
+        rig.shell.apply(vec![Command::SetPaneState {
+            pane: shell_pane.clone(),
+            state: PaneState::new(saved).unwrap(),
+        }]);
+        let browser = PaneSpec::agent_browser("b9", "t1", Some("http://a.test/")).unwrap();
+        rig.shell.open_spec(browser.clone());
+        let page = held(&rig, &browser).unwrap();
+        close_tab_of(&mut rig, "t1");
+        let mut rig = restarted(rig);
+        rig.shell.reopen_closed();
+        let state = |pane: &PaneId| {
+            let found = rig.shell.layout().pane(pane);
+            found.map(|found| found.state.as_value().clone())
+        };
+        let fresh = serde_json::json!({ "directory": "/work/src" });
+        assert_eq!(state(&shell_pane), Some(fresh));
+        let address = serde_json::json!({ "url": "http://a.test/" });
+        assert_eq!(state(&page), Some(address));
     }
 }

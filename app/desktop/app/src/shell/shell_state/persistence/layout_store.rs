@@ -9,6 +9,7 @@ use crate::adapters::system_clock::SystemClock;
 use crate::error::{Error, Result};
 use crate::shell::ports::clock::Clock;
 use crate::shell::shell_state::persistence::layout_files::LayoutFiles;
+use crate::shell::shell_state::persistence::layout_snapshot::LayoutSnapshot;
 use crate::shell::shell_state::persistence::loaded_layout::LoadedLayout;
 
 #[derive(Debug, Clone)]
@@ -63,6 +64,7 @@ impl LayoutStore {
         LoadedLayout {
             layout: Layout::default(),
             dropped: Vec::new(),
+            closed: Vec::new(),
             quarantined: self.quarantine(),
             unread: true,
         }
@@ -88,10 +90,17 @@ impl LayoutStore {
 
     pub(crate) fn save(
         &self,
-        layout: &Layout,
+        snapshot: &LayoutSnapshot,
     ) -> Result<()> {
-        let bytes =
-            layout::store(layout).map_err(|source| Error::Parse(self.path.clone(), source))?;
+        let closed = snapshot.closed.iter().filter_map(|item| {
+            let value = serde_json::to_value(item);
+            value
+                .inspect_err(|error| tracing::warn!(%error, "a closed tab was not saved"))
+                .ok()
+        });
+        let closed: Vec<serde_json::Value> = closed.collect();
+        let bytes = layout::store(&snapshot.layout, &closed)
+            .map_err(|source| Error::Parse(self.path.clone(), source))?;
         self.files
             .write(&self.path, &bytes)
             .map_err(|source| Error::Write(self.path.clone(), source))
@@ -177,7 +186,7 @@ mod tests {
         let files = Arc::new(MemoryFiles::default());
         match disk {
             Disk::Absent => {},
-            Disk::Saved => store_over(&files).save(&layout()).unwrap(),
+            Disk::Saved => store_over(&files).save(&layout().into()).unwrap(),
             Disk::Corrupt => files.seed(Path::new(PATH), CORRUPT),
             Disk::AnotherVersion => files.seed(Path::new(PATH), NEWER),
         }
@@ -210,7 +219,7 @@ mod tests {
     fn a_saved_layout_loads_back() {
         let files = Arc::new(MemoryFiles::default());
         let store = store_over(&files);
-        store.save(&layout()).unwrap();
+        store.save(&layout().into()).unwrap();
         let loaded = store.load().unwrap();
         assert_eq!(loaded.layout(), &layout(), "round trip");
         assert_eq!(files.names(), [PathBuf::from(PATH)], "only the document");
@@ -238,7 +247,7 @@ mod tests {
     #[test]
     fn a_refused_write_is_a_write_error() {
         let files = Arc::new(MemoryFiles::refusing_writes());
-        let saved = store_over(&files).save(&layout());
+        let saved = store_over(&files).save(&layout().into());
         assert!(matches!(saved, Err(Error::Write(..))), "{saved:?}");
     }
 }

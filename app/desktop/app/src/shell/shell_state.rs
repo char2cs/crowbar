@@ -14,8 +14,6 @@ use crate::panes::ide::tab_cap;
 use crate::panes::kinds::serials::Serials;
 use crate::panes::terminals::terminal_ids::TerminalIds;
 use crate::panes::tracking::dirty_panes::DirtyPanes;
-use crate::panes::tracking::draft_views;
-use crate::panes::tracking::retired_panes;
 use crate::panes::tracking::titles::Titles;
 use crate::shell::shell_state::active_space::ActiveSpace;
 use crate::shell::shell_state::host::keyboard_owner::KeyboardOwner;
@@ -78,19 +76,19 @@ impl ShellState {
     ) -> Result<Self> {
         let LoadedLayout {
             layout,
-            mut dropped,
+            dropped,
             quarantined,
             unread,
-        } = store.load_or_quarantine()?;
-        let (layout, retired) = retired_panes::without_retired(draft_views::without_drafts(layout));
-        dropped.extend(retired);
+            closed,
+        } = store.load_or_quarantine()?.tidied();
         let browsers = BrowserIds::default();
         browsers.follow(&layout);
         let terminals = TerminalIds::default();
         terminals.follow(&layout);
         let titles = Titles::default();
         terminals.name_into(&titles);
-        let serials = Serials::above(&layout);
+        let closed = ClosedHistory::restored(closed);
+        let serials = Serials::above(&layout).past(closed.tabs());
         let writer = LayoutWriter::start(store).map_err(Error::LayoutWriter)?;
         Ok(Self {
             history: LayoutHistory::new(layout),
@@ -107,7 +105,7 @@ impl ShellState {
             browsers,
             terminals,
             serials,
-            closed: ClosedHistory::default(),
+            closed,
             keyboard: KeyboardOwner::default(),
             pages: BrowserPages::default(),
             replies: Arc::default(),

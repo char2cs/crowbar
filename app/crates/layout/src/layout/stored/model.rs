@@ -1,5 +1,8 @@
+use serde_json::Value;
+
 use crate::error::{Error, Result};
 use crate::layout::Layout;
+use crate::layout::stored::layout_document::LayoutDocument;
 use crate::layout::stored::restored::Restored;
 
 pub fn load(stored: &[u8]) -> Result<Restored> {
@@ -8,8 +11,12 @@ pub fn load(stored: &[u8]) -> Result<Restored> {
     Layout::from_stored(value)
 }
 
-pub fn store(layout: &Layout) -> Result<Vec<u8>> {
-    serde_json::to_vec(layout).map_err(|source| Error::Unreadable(source.to_string()))
+pub fn store(
+    layout: &Layout,
+    closed: &[Value],
+) -> Result<Vec<u8>> {
+    serde_json::to_vec(&LayoutDocument::of(layout, closed))
+        .map_err(|source| Error::Unreadable(source.to_string()))
 }
 
 #[cfg(test)]
@@ -36,7 +43,7 @@ mod tests {
     #[test]
     fn a_stored_layout_loads_back_and_another_version_loads_as_the_default() {
         assert_eq!(
-            load(&store(&layout()).unwrap()).unwrap().layout(),
+            load(&store(&layout(), &[]).unwrap()).unwrap().layout(),
             &layout(),
             "round trip"
         );

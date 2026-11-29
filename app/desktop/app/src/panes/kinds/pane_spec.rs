@@ -1,5 +1,6 @@
 use layout::{Command, Layout, PaneInstance};
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::error::Result;
@@ -11,8 +12,9 @@ use crate::panes::tracking::focused_chat::chat_pane;
 
 mod file_specs;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct PaneSpec {
+    #[serde(rename = "type")]
     pub(crate) type_id: PaneTypeId,
     pub(crate) params: Params,
     pub(crate) state: PaneState,

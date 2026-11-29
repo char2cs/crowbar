@@ -2,9 +2,9 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 
 use async_channel::{Receiver, Sender};
-use layout::Layout;
 
 use crate::error::Error;
+use crate::shell::shell_state::persistence::layout_snapshot::LayoutSnapshot;
 use crate::shell::shell_state::persistence::layout_store::LayoutStore;
 use crate::shell::shell_state::persistence::pending_layout::PendingLayout;
 use crate::shell::shell_state::persistence::save_health::SaveHealth;
@@ -40,9 +40,9 @@ impl LayoutWriter {
 
     pub(crate) fn submit(
         &self,
-        layout: Layout,
+        snapshot: impl Into<LayoutSnapshot>,
     ) {
-        lock(&self.shared).latest = Some(layout);
+        lock(&self.shared).latest = Some(snapshot.into());
         self.shared.1.notify_one();
     }
 }
@@ -70,8 +70,8 @@ fn run(
     announce: &Sender<SaveReport>,
 ) {
     let mut health = SaveHealth::default();
-    while let Some(layout) = next(shared) {
-        let outcome = save_logged(store, &layout);
+    while let Some(snapshot) = next(shared) {
+        let outcome = save_logged(store, &snapshot);
         health
             .record(outcome)
             .into_iter()
@@ -81,9 +81,9 @@ fn run(
 
 fn save_logged(
     store: &LayoutStore,
-    layout: &Layout,
+    snapshot: &LayoutSnapshot,
 ) -> Result<(), Error> {
-    store.save(layout).inspect_err(|error| {
+    store.save(snapshot).inspect_err(|error| {
         tracing::error!(%error, "saving the layout failed");
     })
 }
@@ -101,7 +101,7 @@ fn nothing_to_do(pending: &PendingLayout) -> bool {
     pending.latest.is_none() && !pending.closed
 }
 
-fn next(shared: &Shared) -> Option<Layout> {
+fn next(shared: &Shared) -> Option<LayoutSnapshot> {
     let mut pending = lock(shared);
     while nothing_to_do(&pending) {
         pending = shared
@@ -114,7 +114,7 @@ fn next(shared: &Shared) -> Option<Layout> {
 
 #[cfg(test)]
 mod tests {
-    use layout::{Command, TabId};
+    use layout::{Command, Layout, TabId};
 
     use super::*;
     use crate::test_support::MemoryFiles;

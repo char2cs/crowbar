@@ -794,7 +794,7 @@ mod tests {
     #[test]
     fn stacked_layouts_survive_the_stored_form() {
         let layout = fixture();
-        let bytes = crate::layout::stored::model::store(&layout).unwrap();
+        let bytes = crate::layout::stored::model::store(&layout, &[]).unwrap();
         assert_eq!(
             crate::layout::stored::model::load(&bytes).unwrap().layout(),
             &layout,

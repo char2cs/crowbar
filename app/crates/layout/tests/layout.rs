@@ -871,14 +871,14 @@ fn covering_the_chat_gives_the_ide_the_selection() -> Fixture<()> {
 #[test]
 fn a_placed_edge_survives_store_and_load() -> Fixture<()> {
     let mut layout = chat_with_an_ide_tab()?;
-    let before = String::from_utf8(layout::store(&layout)?)?;
+    let before = String::from_utf8(layout::store(&layout, &[])?)?;
     assert!(!before.contains("ideEdge"), "unplaced: {before}");
     layout.apply(Command::PlaceIde {
         pane: pane_id(1)?,
         edge: Edge::Top,
         view: EditorView::Open,
     })?;
-    let loaded = layout::load(&layout::store(&layout)?)?;
+    let loaded = layout::load(&layout::store(&layout, &[])?)?;
     let group = group_of_chat(loaded.layout())?;
     let edge = group.ide_edge_in(SCREEN, SidebarSide::Left);
     assert_eq!(edge, Edge::Top);

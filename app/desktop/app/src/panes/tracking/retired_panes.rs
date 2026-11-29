@@ -73,7 +73,7 @@ mod tests {
             layout.apply(open(*pane)).unwrap();
         }
         let files = Arc::new(MemoryFiles::default());
-        let stored = String::from_utf8(layout::store(&layout).unwrap()).unwrap();
+        let stored = String::from_utf8(layout::store(&layout, &[]).unwrap()).unwrap();
         files.seed(Path::new(LAYOUT_PATH), &stored);
         files
     }

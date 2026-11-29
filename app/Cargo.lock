@@ -1551,6 +1551,7 @@ dependencies = [
  "protocol",
  "ptysession",
  "raw-window-handle",
+ "serde",
  "serde_json",
  "settings",
  "settingsview",

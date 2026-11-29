@@ -1,3 +1,5 @@
+use serde_json::Value;
+
 use crate::layout::Layout;
 use crate::layout::tab::pane_instance::PaneInstance;
 
@@ -5,6 +7,7 @@ use crate::layout::tab::pane_instance::PaneInstance;
 pub struct Restored {
     pub(crate) layout: Layout,
     pub(crate) dropped: Vec<PaneInstance>,
+    pub(crate) closed: Vec<Value>,
     pub(crate) another_version: bool,
 }
 
@@ -24,6 +27,10 @@ impl Restored {
     #[must_use]
     pub fn of_another_version(&self) -> bool {
         self.another_version
+    }
+
+    pub fn take_closed(&mut self) -> Vec<Value> {
+        std::mem::take(&mut self.closed)
     }
 
     #[must_use]
@@ -51,6 +58,7 @@ mod tests {
         let restored = Restored {
             layout: sample(),
             dropped: vec![editor("gone")],
+            closed: Vec::new(),
             another_version: false,
         };
         assert_eq!(restored.layout(), &sample());

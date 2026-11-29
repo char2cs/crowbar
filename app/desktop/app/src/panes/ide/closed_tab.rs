@@ -1,5 +1,6 @@
 use layout::{Layout, PaneInstance, Tab};
 use protocol::PaneId;
+use serde::{Deserialize, Serialize};
 
 use crate::panes::content::settings_panes::settings_of;
 use crate::panes::ide::known_chats::KnownChats;
@@ -7,7 +8,7 @@ use crate::panes::kinds::core_panes::THREAD_ID;
 use crate::panes::tracking::focused_chat::chat_pane;
 use crate::panes::tracking::open_chats::composers_showing;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct ClosedTab {
     pub(crate) tab: Tab,
     pub(crate) at: usize,
