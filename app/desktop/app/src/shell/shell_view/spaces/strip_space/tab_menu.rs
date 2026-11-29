@@ -109,8 +109,10 @@ mod tests {
     use ui::NativeEntry;
     use ui::testing::{Popped, answer_menus, entry_labelled};
 
+    use crate::panes::content::settings_panes::SETTINGS;
     use crate::panes::kinds::core_panes::{CHAT, THREAD_ID, chat_params, chat_type};
     use crate::panes::kinds::pane_spec::PaneSpec;
+    use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::test_support::{
         OTHER, keys_of, list_tabs, listed, panes_of, switch_to,
     };
@@ -456,6 +458,50 @@ mod tests {
         pick(&mut opened, &menus, (0, "Unpin Tab"));
         press_close(&mut opened);
         assert_eq!(chat_count(&opened), 1, "as before once unpinned");
+    }
+
+    fn join_settings(shell: &mut ShellView) {
+        let chat = shell.state.showing().expect("a chat tab");
+        let (to, target) = (chat.id(), chat.pane_ids()[0].clone());
+        let pane = shell.state.open_settings().expect("settings");
+        let edge = layout::Edge::Right;
+        let placement = Some(layout::Placement { target, edge });
+        let focus = Command::FocusPane { pane: pane.clone() };
+        let join = Command::MovePaneToTab {
+            pane,
+            to,
+            placement,
+        };
+        shell.state.apply(vec![join, focus]);
+    }
+
+    fn split_with_settings(opened: &mut Opened) {
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            join_settings(shell);
+            shell.refresh(cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    fn settings_count(opened: &Opened) -> usize {
+        opened
+            .shell
+            .read_with(&opened.window, |shell, _| panes_of(shell, SETTINGS).len())
+    }
+
+    #[gpui::test]
+    fn the_close_shortcut_keeps_settings_in_a_pinned_split(cx: &mut TestAppContext) {
+        let menus = menus(cx);
+        let mut opened = open_started_shell(cx);
+        split_with_settings(&mut opened);
+        assert_eq!((order(&opened).len(), settings_count(&opened)), (1, 1));
+        pick(&mut opened, &menus, (0, "Pin Tab"));
+        press_close(&mut opened);
+        assert_eq!(settings_count(&opened), 1, "the pinned split stays whole");
+        pick(&mut opened, &menus, (0, "Unpin Tab"));
+        press_close(&mut opened);
+        assert_eq!(settings_count(&opened), 0, "as before once unpinned");
     }
 
     #[gpui::test]

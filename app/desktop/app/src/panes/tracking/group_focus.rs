@@ -35,9 +35,11 @@ pub(crate) fn close_command(
         let view = EditorView::Closed;
         return Some(Command::SetEditorView { pane, view });
     }
+    if tab.is_pinned() {
+        return None;
+    }
     let editor = group.active_tab().filter(|_| ide);
-    let closable_split = listed(tab).len() > 1 && !tab.is_pinned();
-    let split_top = group.top().filter(|_| closable_split);
+    let split_top = group.top().filter(|_| listed(tab).len() > 1);
     let pane = editor.or(split_top)?.clone();
     Some(Command::ClosePane { pane })
 }
@@ -239,6 +241,36 @@ mod tests {
             let layout = layout_of(opened);
             let closing = close_command(layout.showing("").unwrap(), |_| *on_screen);
             assert_eq!(closing, expected.map(closes), "{opened:?} {on_screen}");
+        }
+    }
+
+    const PINNED: [Opened; 5] = [
+        &[("s", "core.settings")],
+        &[("c1", "core.chat"), ("s", "core.settings")],
+        &[("c1", "core.chat"), ("c2", "core.chat")],
+        &[("c1", "core.chat"), ("e1", "core.editor")],
+        &[("c1", "core.chat"), ("t1", "core.terminal")],
+    ];
+
+    type OnScreen = fn(&PaneId) -> bool;
+
+    const SEEN: [OnScreen; 2] = [|_| true, |_| false];
+
+    fn closing_in_pinned(
+        opened: Opened,
+        on_screen: OnScreen,
+    ) -> Option<Command> {
+        let mut layout = layout_of(opened);
+        let tab = TabId(1);
+        layout.apply(Command::PinTab { tab }).unwrap();
+        close_command(layout.showing("").unwrap(), on_screen)
+    }
+
+    #[test]
+    fn close_takes_nothing_out_of_a_pinned_tab() {
+        for opened in PINNED {
+            let closing = SEEN.map(|on_screen| closing_in_pinned(opened, on_screen));
+            assert_eq!(closing, [None, None], "{opened:?}");
         }
     }
 
