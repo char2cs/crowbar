@@ -110,19 +110,43 @@ mod tests {
         hover
     }
 
+    const ON_HANDLE: &[Case] = &[
+        (
+            "the cell reporting after the handle changes nothing",
+            &[
+                Step::Enter(HoverSource::Handle, "a"),
+                Step::Enter(HoverSource::Cell, "a"),
+            ],
+            Some("a"),
+        ),
+        (
+            "the cell alone is not the handle",
+            &[Step::Enter(HoverSource::Cell, "a")],
+            None,
+        ),
+        (
+            "leaving the handle",
+            &[
+                Step::Enter(HoverSource::Handle, "a"),
+                Step::Leave(HoverSource::Handle, "a"),
+            ],
+            None,
+        ),
+        (
+            "a page entered after the handle that never said it left",
+            &[
+                Step::Enter(HoverSource::Handle, "a"),
+                Step::Enter(HoverSource::Page, "a"),
+            ],
+            None,
+        ),
+    ];
+
     #[test]
     fn the_pointer_is_on_the_handle_until_it_leaves_or_a_page_speaks() {
-        use HoverSource::{Cell, Handle, Page};
-        use Step::{Enter, Leave};
-        let cases: [(&[Step], Option<&str>); 4] = [
-            (&[Enter(Handle, "a"), Enter(Cell, "a")], Some("a")),
-            (&[Enter(Cell, "a")], None),
-            (&[Enter(Handle, "a"), Leave(Handle, "a")], None),
-            (&[Enter(Handle, "a"), Enter(Page, "a")], None),
-        ];
-        for (case, (steps, expected)) in cases.into_iter().enumerate() {
+        for (name, steps, expected) in ON_HANDLE {
             let hover = applied(steps);
-            assert_eq!(hover.on_handle(), expected.map(pane_id).as_ref(), "{case}");
+            assert_eq!(hover.on_handle(), expected.map(pane_id).as_ref(), "{name}");
         }
     }
 

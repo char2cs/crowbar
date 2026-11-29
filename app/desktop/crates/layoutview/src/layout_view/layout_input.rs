@@ -376,7 +376,7 @@ mod tests {
         window.run_until_parked();
         let drawn = window.debug_bounds("pane-handle").expect("in the window");
         let hole = view
-            .read_with(window, |view, cx| view.handle_hole(cx))
+            .read_with(window, LayoutView::handle_hole)
             .expect("a hole while hovered");
         assert_eq!(
             (drawn.origin.x, drawn.origin.y, drawn.size.width),
