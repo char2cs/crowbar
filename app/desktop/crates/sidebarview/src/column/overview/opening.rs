@@ -1,3 +1,4 @@
+pub(super) mod borrowed;
 pub(super) mod heading;
 mod opener;
 mod stepping;
@@ -5,9 +6,10 @@ mod travel;
 
 pub(crate) use opener::Opener;
 
-use gpui::{Context, KeyDownEvent, Window};
+use gpui::{Context, Focusable as _, KeyDownEvent, Window};
 use sidebar::{Editing, Visibility};
 
+use crate::column::overview::opening::borrowed::Borrowed;
 use crate::column::overview::opening::heading::Heading;
 use crate::column::overview::{OPEN, Overview, SHUT};
 use crate::panels::Outcome;
@@ -49,10 +51,11 @@ impl Sidebar {
         }
         let search = Self::new_search(cx);
         let focus = cx.focus_handle();
+        let field = search.query().map(|query| query.focus_handle(cx));
         let overview = self
             .overview
             .get_or_insert_with(|| Overview::new((opener, heading), focus.clone()));
-        (overview.search, overview.claim) = (search, Some(focus.clone()));
+        (overview.search, overview.claim) = (search, field);
         overview.focus = focus;
     }
 
@@ -61,14 +64,19 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let unclaimed = self.overview.as_mut().and_then(|view| view.claim.take());
-        let Some(focus) = unclaimed else {
+        let Some(overview) = self.overview.as_mut() else {
+            return;
+        };
+        let Some(field) = overview.claim.take() else {
             return;
         };
         if self.inline.is_some() {
             window.blur(cx);
         }
-        focus.focus(window, cx);
+        overview
+            .borrowed
+            .get_or_insert_with(|| Borrowed::now(window, cx));
+        field.focus(window, cx);
     }
 
     pub(crate) fn close_overview(
@@ -88,6 +96,9 @@ impl Sidebar {
         self.commit_space_rename(cx);
         self.forget_looking(cx);
         self.start_leaving();
+        if let Some(overview) = self.overview.as_mut() {
+            overview.want_keyboard_again(cx);
+        }
         self.release_overview((SHUT, velocity), cx);
     }
 
@@ -191,6 +202,45 @@ mod tests {
         assert!(is_open(cx), "opened");
         press(cx, "space-button");
         assert!(!is_open(cx), "closed");
+    }
+
+    type Way = (&'static str, fn(&Entity<Sidebar>, &mut VisualTestContext));
+
+    const WAYS: [Way; 3] = [
+        ("space button", |_, cx| press(cx, "space-button")),
+        ("host button", |_, cx| press(cx, "sidebar-hosts")),
+        ("search command", |sidebar, cx| {
+            sidebar.update_in(cx, Sidebar::search);
+            cx.run_until_parked();
+        }),
+    ];
+
+    fn focus_the_handle(
+        this: &mut Sidebar,
+        window: &mut gpui::Window,
+        cx: &mut gpui::Context<'_, Sidebar>,
+    ) -> gpui::FocusHandle {
+        window.activate_window();
+        this.handle_focus.focus(window, cx);
+        this.handle_focus.clone()
+    }
+
+    #[gpui::test]
+    fn every_way_of_opening_types_into_search_and_gives_back(cx: &mut TestAppContext) {
+        for (name, way) in WAYS {
+            let (_, sidebar, cx) = open(&mut *cx, DemoShell::rich());
+            still(cx);
+            let before = sidebar.update_in(cx, focus_the_handle);
+            cx.run_until_parked();
+            way(&sidebar, cx);
+            cx.simulate_input("chat");
+            cx.run_until_parked();
+            assert!(cx.debug_bounds("space-hit-chat").is_some(), "{name}");
+            sidebar.update(cx, Sidebar::close_overview);
+            cx.run_until_parked();
+            let focused = cx.update(|window, cx| window.focused(cx));
+            assert_eq!(focused, Some(before), "{name}");
+        }
     }
 
     fn stopped(

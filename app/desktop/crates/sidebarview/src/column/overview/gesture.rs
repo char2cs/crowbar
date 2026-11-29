@@ -281,6 +281,25 @@ mod tests {
             self.sidebar.update(self.cx, offset_of)
         }
 
+        fn elsewhere(&mut self) -> gpui::FocusHandle {
+            let handle = self.cx.update(focus_anew);
+            self.cx.run_until_parked();
+            handle
+        }
+
+        fn focused(&mut self) -> Option<gpui::FocusHandle> {
+            self.cx.update(|window, cx| window.focused(cx))
+        }
+
+        fn type_text(
+            &mut self,
+            text: &str,
+        ) -> Option<String> {
+            self.cx.simulate_input(text);
+            self.cx.run_until_parked();
+            self.sidebar.read_with(self.cx, query_of)
+        }
+
         fn list_offset(&mut self) -> f32 {
             self.sidebar.read_with(self.cx, list_offset_of)
         }
@@ -337,6 +356,23 @@ mod tests {
         (sidebar.overview.is_some(), sidebar.is_overview_open())
     }
 
+    fn focus_anew(
+        window: &mut gpui::Window,
+        cx: &mut gpui::App,
+    ) -> gpui::FocusHandle {
+        let handle = cx.focus_handle();
+        handle.focus(window, cx);
+        handle
+    }
+
+    fn query_of(
+        sidebar: &Sidebar,
+        cx: &gpui::App,
+    ) -> Option<String> {
+        let query = sidebar.overview.as_ref()?.search_query()?;
+        Some(query.read(cx).text().to_owned())
+    }
+
     fn list_offset_of(
         sidebar: &Sidebar,
         _: &gpui::App,
@@ -370,26 +406,93 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_committed_pull_takes_the_keyboard(cx: &mut TestAppContext) {
+    fn keys_typed_right_after_a_committed_pull_land_in_search(cx: &mut TestAppContext) {
+        for pulled in [40.0, 125.0] {
+            let mut fingers = Fingers::on(&mut *cx, DemoShell::rich());
+            fingers.elsewhere();
+            fingers.land();
+            fingers.drag(0.0, pulled);
+            fingers.lift();
+            assert_eq!(fingers.type_text("c"), Some("c".into()), "{pulled}");
+            fingers.frames(2);
+            assert_eq!(fingers.type_text("hat"), Some("chat".into()), "{pulled}");
+            fingers.frames(FRAMES);
+            assert!(fingers.cx.debug_bounds("space-hit-chat").is_some());
+        }
+    }
+
+    #[gpui::test]
+    fn closing_the_view_gives_the_keyboard_back(cx: &mut TestAppContext) {
+        let ways: [fn(&mut Fingers<'_>); 4] = [
+            |fingers| {
+                fingers.over("space-search");
+                fingers.swipe_up(125.0);
+                fingers.lift();
+            },
+            |fingers| {
+                fingers.land();
+                fingers.drag(-125.0, 0.0);
+                fingers.lift();
+            },
+            |fingers| fingers.cx.simulate_keystrokes("escape"),
+            |fingers| fingers.sidebar.update(fingers.cx, Sidebar::close_overview),
+        ];
+        for (nth, close) in ways.into_iter().enumerate() {
+            let mut fingers = Fingers::on(&mut *cx, DemoShell::rich());
+            let before = fingers.elsewhere();
+            fingers.land();
+            fingers.drag(0.0, 125.0);
+            fingers.lift();
+            fingers.frames(FRAMES);
+            assert_ne!(fingers.focused(), Some(before.clone()), "way {nth}");
+            close(&mut fingers);
+            fingers.frames(FRAMES);
+            assert_eq!(fingers.view(), (false, false), "way {nth}");
+            assert_eq!(fingers.focused(), Some(before), "way {nth}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_view_taken_back_while_closing_types_into_search_again(cx: &mut TestAppContext) {
         let mut fingers = Fingers::on(cx, DemoShell::rich());
+        let before = fingers.elsewhere();
+        fingers
+            .sidebar
+            .update_in(fingers.cx, Sidebar::open_overview);
+        fingers.frames(FRAMES);
+        fingers.sidebar.update(fingers.cx, Sidebar::close_overview);
+        fingers.frames(3);
+        assert_eq!(fingers.focused(), Some(before.clone()), "given back");
         fingers.land();
-        fingers.drag(0.0, 125.0);
+        fingers.drag(0.0, 200.0);
         fingers.lift();
+        assert_eq!(fingers.type_text("ch"), Some("ch".into()));
+        fingers.sidebar.update(fingers.cx, Sidebar::close_overview);
         fingers.frames(FRAMES);
-        fingers.cx.simulate_keystrokes("escape");
-        fingers.frames(FRAMES);
-        assert_eq!(fingers.view(), (false, false));
+        assert_eq!(fingers.focused(), Some(before));
+    }
+
+    #[gpui::test]
+    fn a_swipe_that_springs_open_again_leaves_the_keyboard_alone(cx: &mut TestAppContext) {
+        let mut fingers = Fingers::on(cx, DemoShell::rich());
+        fingers.open_at_once();
+        let other = fingers.elsewhere();
+        fingers.land();
+        fingers.drag(-30.0, 0.0);
+        fingers.rest_then_lift();
+        fingers.frames(2);
+        assert_eq!(fingers.focused(), Some(other));
     }
 
     #[gpui::test]
     fn a_short_pull_springs_back_and_drops_the_view(cx: &mut TestAppContext) {
         let mut fingers = Fingers::on(cx, DemoShell::rich());
-        let keyboard = fingers.cx.update(|window, cx| window.focused(cx));
+        let keyboard = Some(fingers.elsewhere());
         fingers.land();
         fingers.drag(0.0, 30.0);
-        let held = fingers.cx.update(|window, cx| window.focused(cx));
-        assert_eq!(held, keyboard, "a pull takes it only when it commits");
+        assert_eq!(fingers.focused(), keyboard, "only a commit takes it");
         fingers.rest_then_lift();
+        assert_eq!(fingers.focused(), keyboard, "nor does springing back");
         assert!(fingers.view().0, "still on its way out");
         fingers.frames(FRAMES);
         assert_eq!(fingers.view(), (false, false));

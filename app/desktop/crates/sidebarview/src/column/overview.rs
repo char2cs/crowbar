@@ -18,10 +18,11 @@ pub(crate) use shares::Shares;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{Entity, FocusHandle, ScrollHandle, UniformListScrollHandle};
+use gpui::{App, Entity, FocusHandle, Focusable as _, ScrollHandle, UniformListScrollHandle};
 use sidebar::{HostId, ProjectId};
 use ui::{CubicBezier, Glide, PopoverHandle, SPRING, Spring, SpringTuning, TextInput};
 
+use crate::column::overview::opening::borrowed::Borrowed;
 use crate::column::overview::opening::heading::Heading;
 use crate::column::overview::scroll_settle::ScrollSettle;
 use crate::column::overview::search::Search;
@@ -47,6 +48,7 @@ pub(crate) struct Overview {
     settle: Option<ScrollSettle>,
     focus: FocusHandle,
     claim: Option<FocusHandle>,
+    borrowed: Option<Borrowed>,
     lone: ScrollHandle,
     list: Option<ScrollHandle>,
     hosts: ScrollHandle,
@@ -69,7 +71,8 @@ impl Overview {
             menu: None,
             icon: None,
             settle: None,
-            claim: Some(focus.clone()),
+            claim: None,
+            borrowed: None,
             focus,
             lone: ScrollHandle::new(),
             list: None,
@@ -101,6 +104,14 @@ impl Overview {
 
     pub(crate) fn search_query(&self) -> Option<Entity<TextInput>> {
         self.search.query()
+    }
+
+    fn want_keyboard_again(
+        &mut self,
+        cx: &App,
+    ) {
+        let query = self.search.query();
+        self.claim = query.map(|query| query.focus_handle(cx));
     }
 
     fn menu_is_open_for(
