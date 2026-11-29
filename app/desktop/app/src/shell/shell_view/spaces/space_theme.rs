@@ -41,6 +41,13 @@ pub(crate) fn tint_of(tint: &Tint) -> SpaceTint {
         .with_signals(move |color| single_precision(space.legible_share(channels_of(color))))
 }
 
+fn solved(
+    theme: &SpaceTheme,
+    conditions: Conditions,
+) -> SpaceTint {
+    tint_of(&Tint::of(theme, conditions))
+}
+
 fn channels_of(color: Rgba) -> gradient::Rgba {
     let channels = [color.r, color.g, color.b].map(|channel| f64::from(channel) * BYTE);
     gradient::Rgba::new(channels, f64::from(color.a))
@@ -74,7 +81,9 @@ impl ShellView {
             return;
         }
         let conditions = conditions_of(&current);
-        let worn = |space: &SpaceTheme| tint_of(&Tint::of(space, conditions));
+        let tints = &mut self.theme_memory.tints;
+        let mut worn =
+            |space: &SpaceTheme| tints.of((space, conditions), || solved(space, conditions));
         let space = source.theme(active.as_deref());
         let themed = current.with_tint(worn(&space));
         let themed = match source.other(active.as_deref()) {
