@@ -7,6 +7,8 @@ const BLACK: Rgb = Rgb::new(0, 0, 0);
 const TEXT_OPACITY: f64 = 0.9;
 const TEXT_FLOOR: f64 = 4.5;
 const MUTED_FLOOR: f64 = 3.8;
+const LIGHT_FIELD_WASH: f64 = 0.078;
+const DARK_FIELD_WASH: f64 = 0.09;
 const SIGNAL_FLOOR: f64 = 3.0;
 const INK_STEPS: [f64; 5] = [0.0, 0.25, 0.5, 0.75, 1.0];
 const MUTED_ALPHAS: [f64; 5] = [0.62, 0.72, 0.82, 0.92, 1.0];
@@ -66,7 +68,8 @@ impl Ground {
         let faded = MUTED_ALPHAS
             .into_iter()
             .map(|alpha| Rgba::new(ink.channels(), alpha));
-        self.first_reading(faded, MUTED_FLOOR)
+        self.washed()
+            .first_reading(faded, MUTED_FLOOR)
             .unwrap_or(Rgba::new(ink.channels(), 1.0))
     }
 
@@ -79,6 +82,17 @@ impl Ground {
             contrast_ratio(moved, self.color) >= SIGNAL_FLOOR
         });
         found.unwrap_or(1.0)
+    }
+
+    fn washed(self) -> Self {
+        let alpha = match self.chrome() {
+            Scheme::Light => LIGHT_FIELD_WASH,
+            Scheme::Dark => DARK_FIELD_WASH,
+        };
+        Self {
+            color: blend(self.pole, self.color, alpha),
+            ..self
+        }
     }
 
     fn first_reading(
@@ -135,7 +149,7 @@ mod tests {
 
     #[test]
     fn muted_ink_fades_only_while_it_still_reads() {
-        const CASES: &[(u8, Rgb, f64)] = &[(0, WHITE, 0.62), (110, WHITE, 0.82)];
+        const CASES: &[(u8, Rgb, f64)] = &[(0, WHITE, 0.62), (110, WHITE, 0.92)];
         for &(shade, pole, alpha) in CASES {
             let found = ground(shade, pole).muted(Rgba::new(pole.exact(), 1.0));
             assert!((found.alpha() - alpha).abs() < 1e-9, "{shade}: {found:?}");

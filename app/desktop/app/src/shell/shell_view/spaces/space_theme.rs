@@ -367,7 +367,7 @@ mod tests {
         let pane = over(window.pane_chrome_bg(), ground);
         let found = [
             ("text", ratio(chrome.foreground(), ground), 4.5),
-            ("placeholder", ratio(chrome.muted_foreground(), field), 3.0),
+            ("placeholder", ratio(chrome.muted_foreground(), field), 3.7),
             (
                 "selected",
                 ratio(chrome.sidebar_selected_foreground(), selected),

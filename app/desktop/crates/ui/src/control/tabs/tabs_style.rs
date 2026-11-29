@@ -22,6 +22,16 @@ pub enum TabsStyle {
     Segmented,
 }
 
+fn no_fainter_than(
+    solved: Hsla,
+    designed: Hsla,
+) -> Hsla {
+    if solved.a > designed.a {
+        return solved;
+    }
+    designed
+}
+
 fn pill_shadow(appearance: Appearance) -> Vec<BoxShadow> {
     match appearance {
         Appearance::Light => shadow::tab(),
@@ -83,7 +93,10 @@ impl TabsStyle {
         palette: &Palette,
     ) -> Hsla {
         match self {
-            Self::Pill => palette.foreground().opacity(PILL_REST_TEXT),
+            Self::Pill => no_fainter_than(
+                palette.muted_foreground(),
+                palette.foreground().opacity(PILL_REST_TEXT),
+            ),
             Self::Segmented => palette.muted_foreground().opacity(SEGMENT_REST_TEXT),
         }
     }
@@ -109,6 +122,7 @@ impl TabsStyle {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::foundation::SpaceTint;
     use crate::foundation::Surface;
     use crate::foundation::Theme;
 
@@ -155,6 +169,17 @@ mod tests {
         for (style, expected) in cases {
             assert_eq!(look(style, palette), expected, "{style:?}");
         }
+    }
+
+    #[test]
+    fn a_pill_label_at_rest_is_never_fainter_than_the_muted_ink_solved_for_the_chrome() {
+        let ink = gpui::rgb(0x0022_1133);
+        let tint = SpaceTint::of(ink, Appearance::Light)
+            .with_ink(ink)
+            .with_muted_alpha(0.92);
+        let themed = Theme::default().with_tint(tint).palette(Surface::Chrome);
+        let rest = TabsStyle::Pill.rest_text(&themed);
+        assert_eq!(rest, themed.muted_foreground());
     }
 
     #[test]
