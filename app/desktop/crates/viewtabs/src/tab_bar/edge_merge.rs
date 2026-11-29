@@ -9,7 +9,6 @@ use crate::tab_bar::TabBar;
 use crate::tab_bar::edge_glides::EdgeGlides;
 
 impl TabBar {
-    /// The left and right merge, each 0 (a rounded pane corner) to 1 (one straight edge).
     #[must_use]
     pub fn edge_merge(
         &self,

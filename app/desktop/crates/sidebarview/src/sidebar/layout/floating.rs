@@ -20,7 +20,6 @@ fn floating_fill(theme: &Theme) -> Hsla {
 }
 
 impl Sidebar {
-    /// How far a peeked card has carried its header, which the window's own buttons sit in.
     pub fn header_shift(
         &self,
         window: &Window,

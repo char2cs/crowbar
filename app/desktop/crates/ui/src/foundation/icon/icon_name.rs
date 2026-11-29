@@ -1,7 +1,5 @@
 macro_rules! icon_names {
     ($($stem:literal { $($variant:ident: $weight:ident),+ }),* $(,)?) => {
-        /// A Phosphor icon in one weight. Every variant is a file the binary embeds, so a
-        /// weight that does not ship cannot be named.
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
         #[non_exhaustive]
         pub enum IconName {
@@ -12,10 +10,8 @@ macro_rules! icon_names {
         }
 
         impl IconName {
-            /// Every icon.
             pub const ALL: &'static [IconName] = &[$($(IconName::$variant,)+)*];
 
-            /// The path the icon's asset is served at.
             pub fn path(self) -> &'static str {
                 match self {
                     $($(IconName::$variant => {

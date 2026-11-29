@@ -22,7 +22,6 @@ impl DesktopSettings for AppkitPlatform {
         Ok(())
     }
 
-    // PLATFORM: macos NSApp's appearance would hide the system's from gpui; menus wear it instead.
     fn draw_widgets_in(
         &self,
         scheme: ColorScheme,

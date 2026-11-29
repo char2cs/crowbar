@@ -11,7 +11,6 @@ pub struct Corners {
 }
 
 impl Corners {
-    // PLATFORM: GPUI masks are square, so drawn content stands in from a rounded corner.
     #[must_use]
     pub(crate) fn clear_part(
         &self,

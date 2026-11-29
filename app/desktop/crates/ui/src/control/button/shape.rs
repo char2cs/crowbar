@@ -23,7 +23,6 @@ impl Shape {
 }
 
 impl Button {
-    /// Keeps the rounding of its size, as a settings row's button does.
     #[must_use]
     pub fn boxed(mut self) -> Self {
         self.shape = Shape::Sized;

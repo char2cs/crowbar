@@ -27,7 +27,6 @@ fn gentle(
 }
 
 impl Theme {
-    /// What a window draws anything that names no colour in; the toolkit's own is black.
     pub fn ink(&self) -> Hsla {
         self.palette(Surface::Window).foreground()
     }

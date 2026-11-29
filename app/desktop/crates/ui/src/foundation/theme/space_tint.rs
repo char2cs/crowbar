@@ -63,8 +63,6 @@ impl SpaceTint {
         }
     }
 
-    /// Moves each signal colour of the chrome, and the accent where it marks the chrome, the
-    /// `share` it needs toward the chrome's own end of the scale.
     #[must_use]
     pub fn with_signals(
         self,

@@ -9,7 +9,6 @@ pub(crate) fn position() -> Point<Pixels> {
     point(px(TRAFFIC_LIGHT_X), px(top(CHROME_ROW_HEIGHT)))
 }
 
-// PLATFORM: macos moves its window buttons with a floating sidebar's header; no-op elsewhere.
 pub(crate) fn follow(
     window: &Window,
     shift: Point<Pixels>,

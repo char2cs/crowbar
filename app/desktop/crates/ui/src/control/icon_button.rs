@@ -11,7 +11,6 @@ const ICON: f32 = 16.0;
 
 type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
 
-/// The bare glyph button of the shell's chrome, the same size wherever it appears.
 #[derive(IntoElement)]
 pub struct IconButton {
     id: ElementId,
