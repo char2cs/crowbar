@@ -10,6 +10,7 @@ import {
 } from '@/features/agent/composer/permission-level-switcher'
 import { useModelPickerOpen } from '@/features/agent/controls/model-picker-open'
 import { CheckIcon, UpDownIcon } from '@/features/agent/shared/agent-icons'
+import { isImeKey } from '@/lib/is-ime-key'
 import { cn } from '@/lib/utils'
 import { hasNativeChrome } from '@/lib/native-chrome'
 import { IS_MOBILE } from '@/utils/platform'
@@ -350,6 +351,7 @@ export function AgentSelectionPicker({
 
   const onSearchKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
+      if (isImeKey(event.nativeEvent)) return
       if (event.key === 'Escape') {
         event.preventDefault()
         close()
