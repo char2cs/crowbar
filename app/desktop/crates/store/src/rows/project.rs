@@ -94,7 +94,8 @@ fn header(
         repo.name.as_str(),
     );
     row.mark = Some(picture(repo, icons));
-    row.activity = activity_of(checkout.map_or_default(|ws| ws.working));
+    let own = checkout.and_then(|ws| store.chats.get(&ws.owning_chat_id));
+    row.activity = activity_of(own.map_or_default(|chat| chat.working));
     row.nesting = nesting_for(children);
     row
 }
@@ -396,7 +397,33 @@ mod tests {
         );
     }
 
-    const CASES: [fn(); 7] = [
+    fn headers_of(chat: &'static str) -> Vec<sidebar::Activity> {
+        let rows = [
+            (
+                "repo",
+                "r",
+                r#"{"id":"r","projectId":"p","name":"crowbar"}"#,
+            ),
+            (
+                "workspace",
+                "main",
+                r#"{"id":"main","projectId":"p","repoId":"r","isDefault":true,"owningChatId":"main-owner","working":true}"#,
+            ),
+            ("chat", "main-owner", chat),
+        ];
+        let rows = of(&store_of(&rows), "p", &[]);
+        rows.iter().map(|row| row.activity).collect()
+    }
+
+    fn a_repo_header_works_only_while_its_own_chat_does() {
+        let idle = r#"{"id":"main-owner","projectId":"p","repoId":"r"}"#;
+        let busy = r#"{"id":"main-owner","projectId":"p","repoId":"r","working":true}"#;
+        assert_eq!(headers_of(idle), [sidebar::Activity::Idle]);
+        assert_eq!(headers_of(busy), [sidebar::Activity::Working]);
+    }
+
+    const CASES: [fn(); 8] = [
+        a_repo_header_works_only_while_its_own_chat_does,
         only_a_thread_inside_a_repository_can_make_a_branch,
         a_repo_filed_into_a_home_folder_is_drawn_inside_it,
         a_repo_with_a_fetched_image_wears_it_as_its_mark,

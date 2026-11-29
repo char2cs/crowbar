@@ -5,6 +5,7 @@ mod row_glyph;
 mod row_hover;
 mod row_label;
 mod row_shell;
+mod row_spinner;
 
 pub(crate) use row_bounds::RowBounds;
 pub(crate) use row_cluster::cluster;
@@ -17,3 +18,4 @@ pub(crate) use row_label::row_input::RowInput;
 pub(crate) use row_label::trailing::Trailing;
 pub(crate) use row_label::{input_view, label};
 pub(crate) use row_shell::{row_shell, selected_look};
+pub(crate) use row_spinner::row_spinner;

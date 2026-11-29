@@ -2,11 +2,11 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, ElementId, InteractiveElement, IntoElement, ParentElement,
+    AnyElement, App, Context, Div, ElementId, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px, uniform_list,
 };
 use sidebar::{Command, HitKind, HitTarget, SearchHit};
-use ui::{Icon, IconName, Surface, Theme};
+use ui::{Icon, IconName, Palette, Surface, Theme};
 
 use crate::column::mark_view::{SPACE_TILE, mark_view};
 use crate::column::space_list::host_note::note;
@@ -17,12 +17,39 @@ use crate::sidebar::{ICON_SMALL, Sidebar};
 const KIND_BOX: f32 = 14.0;
 const NO_MATCHES: &str = "No matches.";
 
-fn kind_icon(kind: HitKind) -> IconName {
+fn kind_icon(kind: HitKind) -> Option<IconName> {
     match kind {
-        HitKind::Repository => IconName::Folder,
-        HitKind::Thread => IconName::ChatsCircle,
-        HitKind::Branch => IconName::GitBranch,
+        HitKind::Repository => Some(IconName::Folder),
+        HitKind::Locked => Some(IconName::GitBranch),
+        HitKind::Thread | HitKind::Branch => None,
     }
+}
+
+fn kind_box(
+    icon: IconName,
+    palette: &Palette,
+) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .justify_center()
+        .w(px(KIND_BOX))
+        .child(
+            Icon::new(icon)
+                .size(ICON_SMALL)
+                .color(palette.muted_foreground()),
+        )
+}
+
+fn mark_box(
+    hit: &SearchHit,
+    palette: &Palette,
+) -> Div {
+    let selector = format!("space-hit-mark-{}", hit.row.as_str());
+    div()
+        .debug_selector(move || selector)
+        .flex_none()
+        .child(mark_view(&hit.mark, px(SPACE_TILE), palette))
 }
 
 fn no_matches(cx: &App) -> AnyElement {
@@ -58,16 +85,8 @@ impl Sidebar {
         let theme = *Theme::of(cx);
         let palette = &theme.palette(Surface::Chrome);
         let hover = palette.sidebar_tab_hover();
-        let kind = div()
-            .flex()
-            .flex_none()
-            .justify_center()
-            .w(px(KIND_BOX))
-            .child(
-                Icon::new(kind_icon(hit.kind))
-                    .size(ICON_SMALL)
-                    .color(palette.muted_foreground()),
-            );
+        let icon = kind_icon(hit.kind);
+        let mark = icon.map(|_| mark_box(hit, palette));
         let title = (hit.title.clone(), hit.detail.clone());
         let selector = format!("space-hit-{}", hit.row.as_str());
         let picked = hit.clone();
@@ -76,12 +95,12 @@ impl Sidebar {
             .flex_none()
             .cursor_pointer()
             .hover(move |style| style.bg(hover))
-            .child(mark_view(&hit.mark, px(SPACE_TILE), palette))
+            .children(mark)
             .child(two_lines(
                 title,
                 (theme.mono_family(), palette.muted_foreground()),
             ))
-            .child(kind)
+            .children(icon.map(|icon| kind_box(icon, palette)))
             .on_click(cx.listener(move |this, _, _, cx| this.pick_hit(&picked, cx)));
         div()
             .flex()
@@ -147,15 +166,34 @@ mod tests {
     }
 
     #[test]
-    fn each_kind_of_hit_has_its_own_icon() {
+    fn only_repositories_and_locked_branches_have_an_icon() {
         let cases = [
-            (HitKind::Repository, IconName::Folder),
-            (HitKind::Thread, IconName::ChatsCircle),
-            (HitKind::Branch, IconName::GitBranch),
+            (HitKind::Repository, Some(IconName::Folder)),
+            (HitKind::Locked, Some(IconName::GitBranch)),
+            (HitKind::Thread, None),
+            (HitKind::Branch, None),
         ];
         for (kind, icon) in cases {
             assert_eq!(kind_icon(kind), icon, "{kind:?}");
         }
+    }
+
+    #[gpui::test]
+    fn a_thread_hit_has_no_mark_and_a_repository_keeps_its_own(cx: &mut TestAppContext) {
+        let (recorder, _, cx) = open(cx, DemoShell::rich());
+        recorder.also_search(on_another_host());
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input("faraway");
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("space-hit-far-thread").is_some());
+        assert_eq!(cx.debug_bounds("space-hit-mark-far-thread"), None);
+        press(cx, "space-button");
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input("demo");
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("space-hit-mark-demo").is_some());
     }
 
     #[gpui::test]

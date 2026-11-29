@@ -2,7 +2,7 @@ pub(super) mod row_input;
 pub(super) mod trailing;
 
 use gpui::prelude::FluentBuilder;
-use gpui::{Div, FontWeight, ParentElement, Styled, div, px};
+use gpui::{Div, FontWeight, InteractiveElement, ParentElement, Styled, div, px};
 use sidebar::{Row, RowKind, Titling};
 use ui::Palette;
 
@@ -22,6 +22,7 @@ pub(crate) fn label(
     (mono, palette): (&'static str, &Palette),
 ) -> Div {
     let column = div()
+        .debug_selector(|| "row-label".into())
         .flex()
         .flex_col()
         .flex_1()

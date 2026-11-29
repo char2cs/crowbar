@@ -1,9 +1,10 @@
-use crate::shell::{Row, RowKind};
+use crate::shell::{Lock, Row, RowKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HitKind {
     Repository,
     Branch,
+    Locked,
     Thread,
 }
 
@@ -11,6 +12,7 @@ impl HitKind {
     pub(crate) fn of(row: &Row) -> Option<Self> {
         match row.kind {
             RowKind::RepoHeader => Some(Self::Repository),
+            RowKind::Branch if row.lock == Lock::Locked => Some(Self::Locked),
             RowKind::Branch if row.is_two_line() => Some(Self::Thread),
             RowKind::Branch => Some(Self::Branch),
             RowKind::Chat => Some(Self::Thread),
@@ -51,5 +53,13 @@ mod tests {
             row.workspace = branch.map(on_branch);
             assert_eq!(HitKind::of(&row), expected, "{kind:?} {branch:?}");
         }
+    }
+
+    #[test]
+    fn a_locked_branch_is_its_own_kind() {
+        let mut row = Row::new("row", RowKind::Branch, 0, "main");
+        row.lock = Lock::Locked;
+        row.workspace = Some(on_branch("main"));
+        assert_eq!(HitKind::of(&row), Some(HitKind::Locked));
     }
 }

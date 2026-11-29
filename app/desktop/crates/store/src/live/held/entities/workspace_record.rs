@@ -1,7 +1,5 @@
 use serde::Deserialize;
 
-use daemonapi::Switch;
-
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub(crate) struct WorkspaceRecord {
@@ -13,7 +11,6 @@ pub(crate) struct WorkspaceRecord {
     pub(crate) status: String,
     pub(crate) merge_strategy: String,
     pub(crate) can_merge_locally: bool,
-    pub(crate) working: Switch,
     pub(crate) is_default: bool,
     pub(crate) added: u32,
     pub(crate) deleted: u32,

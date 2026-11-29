@@ -27,6 +27,7 @@ pub(crate) fn cluster(spec: &ClusterSpec<'_>) -> Div {
         .map(|verb| verb_button(spec, verb));
     let fold = (spec.row.nesting == Nesting::Parent).then(|| fold_button(spec));
     div()
+        .debug_selector(|| "row-buttons".into())
         .flex()
         .flex_none()
         .items_center()

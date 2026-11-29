@@ -10,6 +10,7 @@ use gpui::{
 use sidebar::{Expansion, Hold, Intent, RemovalTray, Row, RowKind, Titling};
 use ui::{Icon, IconName, Palette, Surface, Theme, radius, spacing};
 
+use crate::column::repo_mark_view;
 use crate::panels::chats::parts::RowGlyph;
 use crate::panels::chats::parts::report;
 use crate::panels::chats::parts::row_shell;
@@ -58,7 +59,7 @@ impl RenderOnce for RemovingRow {
         let wash = wash.opacity(wash_share(&hover, window, cx));
         let shell = row_shell(id, self.row.depth, &palette).bg(wash);
         hovered_by(shell, &hover)
-            .child(glyph(&self.row, &palette))
+            .children(glyph(&self.row, &palette))
             .child(title(&self.row, mono))
             .child(seconds)
             .child(keep_button(&palette).on_click(report(&self.handler, keep)))
@@ -103,17 +104,15 @@ fn drain_bar(
 fn glyph(
     row: &Row,
     palette: &Palette,
-) -> impl IntoElement {
-    let frame = div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .size(ICON_LARGE);
-    match RowGlyph::of(row, Expansion::Expanded) {
-        RowGlyph::Icon(name, _) => frame.child(Icon::new(name).color(palette.foreground())),
-        RowGlyph::Spinner | RowGlyph::Mark => frame.child(Icon::new(IconName::ChatsCircle)),
-    }
+) -> Option<Div> {
+    let drawn = match RowGlyph::of(row, Expansion::Expanded)? {
+        RowGlyph::Icon(name) => Icon::new(name)
+            .color(palette.foreground())
+            .into_any_element(),
+        RowGlyph::Mark => repo_mark_view(row.mark.as_ref()?, palette),
+    };
+    let frame = div().flex().flex_none().items_center().justify_center();
+    Some(frame.size(ICON_LARGE).child(drawn))
 }
 
 fn figure(
@@ -184,6 +183,14 @@ mod tests {
             handler: Rc::clone(&handler),
         });
         assert_eq!(f32::from(bounds.size.height), 40.0);
+    }
+
+    #[test]
+    fn a_held_thread_has_no_glyph_and_a_folder_keeps_it() {
+        let palette = Theme::default().palette(Surface::Chrome);
+        let folder = Row::new("f", RowKind::Folder, 1, "src");
+        assert!(glyph(&chat("x"), &palette).is_none());
+        assert!(glyph(&folder, &palette).is_some());
     }
 
     #[gpui::test]

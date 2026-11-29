@@ -20,6 +20,7 @@ use crate::panels::chats::parts::RowInput;
 use crate::panels::chats::parts::Trailing;
 use crate::panels::chats::parts::cluster;
 use crate::panels::chats::parts::label;
+use crate::panels::chats::parts::row_spinner;
 use crate::panels::chats::parts::{hovered_by, row_hover, wash_share};
 use crate::panels::chats::parts::{ringed, row_focus};
 use crate::panels::chats::parts::{row_shell, selected_look};
@@ -92,15 +93,17 @@ impl RenderOnce for TreeRow {
         let shell = presented(shell, (self.row.presence, share), &chrome);
         let editing = self.icon_editing.clone();
         let glyph = glyph_box((&self.row, self.expansion), editing, palette);
+        let spinner = row_spinner(&self.row, palette);
         let rung = Pose::from(ui::Modality::rings(&focus, window, cx));
         let shell = ringed(hovered_by(shell, &hover), &focus, &chrome, rung)
             .group(group)
-            .child(glyph)
+            .children(glyph)
             .child(label(
                 &self.row,
                 self.input.as_ref(),
                 (theme.mono_family(), palette),
             ))
+            .children(spinner)
             .children(buttons);
         let shell = self.drag.style(shell, &chrome);
         self.with_gestures(shell)
@@ -195,7 +198,10 @@ mod tests {
     use gpui::{Modifiers, MouseButton, TestAppContext, point, px};
 
     use super::*;
+    use sidebar::Activity;
     use ui::Theme;
+
+    use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X};
 
     use crate::test_support::{chat, measure, mount, recording_handler};
 
@@ -283,6 +289,56 @@ mod tests {
             handler: Rc::clone(&handler),
             icon_editing: None,
         })
+    }
+
+    const INSIDE: f32 = 7.0;
+
+    fn working(mut row: Row) -> Row {
+        row.activity = Activity::Working;
+        row
+    }
+
+    fn drawn(
+        cx: &mut gpui::VisualTestContext,
+        selector: &'static str,
+    ) -> gpui::Bounds<gpui::Pixels> {
+        cx.debug_bounds(selector).unwrap_or_default()
+    }
+
+    #[gpui::test]
+    fn a_thread_row_has_no_glyph_and_its_title_takes_the_space(cx: &mut TestAppContext) {
+        let cx = mounted(cx, chat("Refactor"));
+        assert_eq!(cx.debug_bounds("row-glyph"), None);
+        let inset = ROW_MARGIN_X + INDENT_STEP + INSIDE;
+        assert_eq!(f32::from(drawn(cx, "row-label").left()), inset);
+    }
+
+    #[gpui::test]
+    fn a_working_rows_spinner_sits_at_the_right_end(cx: &mut TestAppContext) {
+        let cx = mounted(cx, working(chat("Refactor")));
+        let spinner = drawn(cx, "row-spinner");
+        assert_eq!(f32::from(spinner.right()), 294.0 - ROW_MARGIN_X - INSIDE);
+        assert!(spinner.left() >= drawn(cx, "row-label").right());
+    }
+
+    #[gpui::test]
+    fn on_hover_the_spinner_leads_the_buttons(cx: &mut TestAppContext) {
+        let cx = mounted(cx, working(chat("Refactor")));
+        cx.simulate_mouse_move(point(px(40.0), px(18.0)), None, Modifiers::none());
+        cx.run_until_parked();
+        let spinner = drawn(cx, "row-spinner");
+        let buttons = drawn(cx, "row-buttons");
+        assert!(buttons.size.width > px(0.0), "hovered");
+        assert_eq!(f32::from(buttons.left() - spinner.right()), 6.0);
+    }
+
+    #[gpui::test]
+    fn a_working_locked_row_keeps_its_glyph(cx: &mut TestAppContext) {
+        let mut row = working(Row::new("l", sidebar::RowKind::Branch, 0, "main"));
+        row.lock = sidebar::Lock::Locked;
+        let cx = mounted(cx, row);
+        assert!(cx.debug_bounds("row-glyph").is_some());
+        assert!(drawn(cx, "row-spinner").left() > drawn(cx, "row-label").left());
     }
 
     fn selected_shadows(cx: &mut gpui::VisualTestContext) -> usize {

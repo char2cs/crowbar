@@ -19,10 +19,10 @@ impl DropModes {
         if blocked || is_inside(rows, subject, target) {
             return DropModes::NONE;
         }
-        let working = dragged.activity == Activity::Working;
-        if working && dragged.kind != RowKind::Chat {
+        if dragged.kind != RowKind::Chat && works_within(rows, subject) {
             return DropModes::NONE;
         }
+        let working = dragged.activity == Activity::Working;
         let tree = RowTree::new(rows);
         match dragged.kind {
             RowKind::Chat if working => leaving(tree, (subject, target)),
@@ -36,6 +36,19 @@ impl DropModes {
 
 fn is_busy(row: &Row) -> bool {
     row.operation.is_some()
+}
+
+fn works_within(
+    rows: &[Row],
+    root: usize,
+) -> bool {
+    let Some(top) = rows.get(root) else {
+        return false;
+    };
+    let below = rows.iter().skip(root + 1);
+    std::iter::once(top)
+        .chain(below.take_while(|row| row.depth > top.depth))
+        .any(|row| row.activity == Activity::Working)
 }
 
 fn is_inside(
@@ -220,6 +233,30 @@ mod tests {
             working_folder,
             (3, 1),
             DropModes::NONE,
+        ),
+        (
+            "a branch holding a working thread never moves",
+            working_chat,
+            (1, 3),
+            DropModes::NONE,
+        ),
+        (
+            "a folder holding a working thread never moves",
+            |rows| rows[4].activity = Activity::Working,
+            (3, 1),
+            DropModes::NONE,
+        ),
+        (
+            "a repository holding a working thread never moves",
+            working_chat,
+            (0, 6),
+            DropModes::NONE,
+        ),
+        (
+            "work in a row after the subtree holds nothing back",
+            |rows| rows[5].activity = Activity::Working,
+            (1, 3),
+            DropModes::ALL,
         ),
         ("repo over repo", untouched, (0, 6), DropModes::REORDER),
         ("repo over chat", untouched, (0, 5), DropModes::NONE),

@@ -100,7 +100,7 @@ fn detail(
     let owner = header.map_or(space.project.name.as_str(), |row| row.label.as_str());
     match kind {
         HitKind::Repository => "repository".to_owned(),
-        HitKind::Branch => owner.to_owned(),
+        HitKind::Branch | HitKind::Locked => owner.to_owned(),
         HitKind::Thread => {
             let branch = branch_of(row).or_else(|| nearest.find_map(branch_of));
             thread_detail(owner, branch)
@@ -383,7 +383,7 @@ mod tests {
             "fix the",
             &[(HitKind::Thread, "Fix the ledger", "acme · feature/stores")],
         ),
-        ("main", &[(HitKind::Branch, "main", "acme")]),
+        ("main", &[(HitKind::Locked, "main", "acme")]),
         ("wip", &[(HitKind::Branch, "wip", "acme")]),
     ];
 

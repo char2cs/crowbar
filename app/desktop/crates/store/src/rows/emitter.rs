@@ -129,7 +129,7 @@ impl Emitter<'_> {
         let id = owner.map_or(ws.id.as_str(), String::as_str);
         let mut row = Row::new(id, RowKind::Branch, depth, label);
         row.titling = titling;
-        row.activity = activity_of(ws.working);
+        row.activity = activity_of(chat.map_or_default(|chat| chat.working));
         row.lock = lock_of(ws);
         row.worktree = Worktree::Owned;
         row.workspace = Some(workspace_view::landed(ws));
@@ -266,7 +266,7 @@ mod tests {
             (Nesting::Parent, Worktree::Owned),
             "a repo folder forks"
         );
-        assert_eq!(rows[1].activity, Activity::Working);
+        assert_eq!(rows[1].activity, Activity::Idle);
         assert_eq!(rows[2].titling, Titling::Provisional);
         assert_eq!(rows[2].pending_move.as_deref(), Some("feat"));
         let landed = rows[1].workspace.as_ref().unwrap();
@@ -276,7 +276,35 @@ mod tests {
         );
     }
 
-    #[test]
+    fn a_branch_row_works_only_while_its_own_chat_does() {
+        let cases = [
+            ((true, false), Activity::Idle),
+            ((false, true), Activity::Working),
+        ];
+        for ((tree, own), activity) in cases {
+            let mut store = Entities::default();
+            let branch = json!({"id": "w", "branch": "feat", "working": tree});
+            put(&mut store, ("workspace", "w"), branch);
+            let chat = json!({"id": "owner", "working": own});
+            put(&mut store, ("chat", "owner"), chat);
+            assert_eq!(branch_row(&store).activity, activity, "{tree} {own}");
+        }
+    }
+
+    fn branch_row(store: &Entities) -> Row {
+        let owners = HashMap::from([("w".to_owned(), "owner".to_owned())]);
+        let emitter = Emitter {
+            store,
+            pending: &[],
+            owners: &owners,
+            folders: Worktree::Owned,
+            threads: Worktree::Shared,
+            repos: &HashMap::new(),
+        };
+        let mut rows = emitter.rows(&[node("w", ItemKind::Workspace, vec![])], 0);
+        rows.remove(0)
+    }
+
     fn an_unknown_chat_is_an_operation_row_with_its_failure() {
         let store = Entities::default();
         let owners = HashMap::new();
@@ -304,5 +332,17 @@ mod tests {
                 reason: "no provider".into()
             })
         );
+    }
+
+    const CASES: [fn(); 2] = [
+        a_branch_row_works_only_while_its_own_chat_does,
+        an_unknown_chat_is_an_operation_row_with_its_failure,
+    ];
+
+    #[test]
+    fn special_rows_read_their_records() {
+        for case in CASES {
+            case();
+        }
     }
 }
