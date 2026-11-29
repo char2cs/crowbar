@@ -6,9 +6,8 @@ import {
   type TCodeBlockElement,
   type TElement,
 } from 'platejs'
-import { H1Plugin } from '@platejs/basic-nodes/react'
 import type { PlateEditor } from 'platejs/react'
-import { createPlatePlugin, ParagraphPlugin } from 'platejs/react'
+import { createPlatePlugin } from 'platejs/react'
 import { parseAttachmentLang } from '@/features/agent/composer/plate/attachments/attachment-lang'
 
 const LINE = 'p'
@@ -98,15 +97,6 @@ export const chatComposerStructurePlugin = createPlatePlugin({
 }))
 
 const TITLE = 'h1'
-
-const markMultiline = ({ element }: { element: TElement }) => ({
-  'data-multiline': NodeApi.string(element).includes('\n') || undefined,
-})
-
-export const multilineMarkPlugins = [
-  ParagraphPlugin.configure({ node: { props: markMultiline } }),
-  H1Plugin.configure({ node: { props: markMultiline } }),
-]
 
 export function createDocumentTitlePlugin(isDocument: () => boolean) {
   return createPlatePlugin({ key: 'agent-chat-title' }).overrideEditor(

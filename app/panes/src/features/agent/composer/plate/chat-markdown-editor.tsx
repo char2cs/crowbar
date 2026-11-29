@@ -15,7 +15,6 @@ import {
   blankParagraph,
   chatComposerStructurePlugin,
   createDocumentTitlePlugin,
-  multilineMarkPlugins,
 } from '@/features/agent/composer/plate/chat-composer-structure'
 import {
   chatMarkdownToValue,
@@ -226,7 +225,6 @@ export function ChatMarkdownEditor({
     plugins: pastePlugin
       ? [
           ...chatComposerPlugins,
-          ...multilineMarkPlugins,
           chatComposerStructurePlugin,
           titlePlugin,
           ChatComposerChipPlugin,
@@ -236,7 +234,6 @@ export function ChatMarkdownEditor({
         ]
       : [
           ...chatComposerPlugins,
-          ...multilineMarkPlugins,
           chatComposerStructurePlugin,
           titlePlugin,
           ChatComposerChipPlugin,
