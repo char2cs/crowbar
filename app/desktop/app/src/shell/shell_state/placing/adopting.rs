@@ -25,8 +25,10 @@ impl ShellState {
             .filter_map(|pane| tab.pane(pane)?.params.get(THREAD_ID))
             .collect();
         let known = chats.iter().find_map(|chat| self.space.of_chat(chat));
-        let chatless = chats.is_empty().then(|| self.space.active());
-        let space = known.or(chatless).filter(|space| !space.is_empty())?;
+        let unsaved = tab.pane_ids().iter().any(|pane| self.dirty.contains(pane));
+        let ownerless = chats.is_empty() || unsaved;
+        let active = ownerless.then(|| self.space.active());
+        let space = known.or(active).filter(|space| !space.is_empty())?;
         if self.doubles_settings(tab, &space) {
             return Some(Command::CloseTab { tab: tab.id() });
         }
@@ -114,5 +116,22 @@ mod tests {
         space.know(("unknown", "p3"));
         shell.adopt_unowned();
         assert_eq!(spaces(&shell), ["p2", "p1", "p3"], "adopted once known");
+    }
+
+    #[test]
+    fn unsaved_work_left_by_the_last_space_is_adopted_once_a_space_appears() {
+        let files = Arc::new(MemoryFiles::default());
+        files.seed(Path::new(LAYOUT_PATH), &v3());
+        let space = Rc::new(FakeSpace::default());
+        let port = Rc::<FakeSpace>::clone(&space);
+        let mock = Rc::new(MockPlatform::default());
+        let mut shell = ShellState::new(mock_host(&mock), files.store(), port).unwrap();
+        let unsaved = shell.layout().tabs()[2].pane_ids()[0].clone();
+        shell.mark_dirty(unsaved);
+        shell.adopt_unowned();
+        assert_eq!(spaces(&shell), ["", "", ""], "no space to take it yet");
+        space.select("p9");
+        shell.adopt_unowned();
+        assert_eq!(spaces(&shell), ["", "p9", "p9"], "the unsaved one too");
     }
 }
