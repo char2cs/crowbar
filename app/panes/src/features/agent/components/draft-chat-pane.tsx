@@ -37,6 +37,7 @@ import {
 import { IS_MOBILE } from '@/utils/platform'
 import { SelectionCluster } from '@/features/agent/controls/selection-cluster'
 import { usePaneProviders } from '@/features/agent/hooks/use-pane-providers'
+import { useDraftFit } from '@/features/agent/hooks/use-draft-fit'
 import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
 import { PlusIcon } from '@/features/agent/shared/agent-icons'
 import { refusal } from '@/features/agent/stores/lib/outbox'
@@ -53,6 +54,7 @@ interface DraftChatPaneProps {
   surface: ComposerSurface
   belowOverlayHeader: boolean
   onDismiss?: () => void
+  onHeight?: (height: number) => void
 }
 
 const BELOW_OVERLAY_HEADER = {
@@ -154,6 +156,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           greeting={greeting}
           onHasText={setHasText}
           draft={draft}
+          onHeight={props.surface === 'modal' ? props.onHeight : undefined}
         />
         <DraftBar
           wsId={props.wsId}
@@ -176,6 +179,7 @@ function DraftDocument({
   greeting,
   onHasText,
   draft,
+  onHeight,
 }: {
   focused: boolean
   editorRef: EditorRef
@@ -183,7 +187,9 @@ function DraftDocument({
   greeting: string
   onHasText: Dispatch<SetStateAction<boolean>>
   draft: ReturnType<typeof useDraftPromotion>
+  onHeight: DraftChatPaneProps['onHeight']
 }) {
+  const sheetRef = useDraftFit(onHeight)
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>, readMarkdown: () => string) => {
     if (!isSendKey(event)) return
     event.preventDefault()
@@ -191,18 +197,20 @@ function DraftDocument({
   }
   return (
     <div className="thread-doc">
-      <ChatMarkdownEditor
-        ref={editorRef}
-        placeholder={greeting}
-        ariaLabel="New thread"
-        persistAs={chatId}
-        autoFocus={focused}
-        document
-        onShapeChange={(shape) => onHasText(!shape.empty)}
-        onKeyDown={handleKeyDown}
-        className="blk"
-      />
-      <DraftAttachments files={draft.files} onRemove={draft.detach} />
+      <div ref={sheetRef} className="thread-sheet">
+        <ChatMarkdownEditor
+          ref={editorRef}
+          placeholder={greeting}
+          ariaLabel="New thread"
+          persistAs={chatId}
+          autoFocus={focused}
+          document
+          onShapeChange={(shape) => onHasText(!shape.empty)}
+          onKeyDown={handleKeyDown}
+          className="blk"
+        />
+        <DraftAttachments files={draft.files} onRemove={draft.detach} />
+      </div>
     </div>
   )
 }

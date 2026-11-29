@@ -20,5 +20,6 @@ pub(crate) struct Outcome {
     pub(crate) mounted: Vec<PaneId>,
     pub(crate) documents: Vec<document_request::DocumentRequest>,
     pub(crate) viewed: Vec<(PaneId, review_panes::ViewedChanges)>,
+    pub(crate) heights: Vec<(PaneId, u32)>,
     pub(crate) toasts: Vec<PaneToastChange>,
 }

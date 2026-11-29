@@ -15,6 +15,8 @@ const WIDTH: f32 = 720.0;
 const COMPOSER_HEIGHT: f32 = 300.0;
 const TERMINAL_HEIGHT: f32 = 480.0;
 const TOP: f32 = 180.0;
+const SIDE_ROOM: f32 = 24.0;
+const BOTTOM_ROOM: f32 = 48.0;
 const RADIUS: f32 = 14.0;
 const SCRIM: u32 = 0x0000_004d;
 const SHADOW: u32 = 0x0000_00b3;
@@ -26,6 +28,7 @@ pub(crate) struct NewThreadModal {
     pane: PaneId,
     thread: String,
     back: Option<FocusHandle>,
+    wanted: u16,
 }
 
 impl EventEmitter<NewThreadEvent> for NewThreadModal {}
@@ -39,6 +42,7 @@ impl NewThreadModal {
             pane,
             thread: thread.to_owned(),
             back: None,
+            wanted: 0,
         }
     }
 
@@ -58,13 +62,26 @@ impl NewThreadModal {
         &self.pane
     }
 
+    pub(crate) fn fit(
+        &mut self,
+        wanted: u32,
+        cx: &mut Context<'_, Self>,
+    ) -> bool {
+        let wanted = u16::try_from(wanted).unwrap_or(u16::MAX);
+        let changed = std::mem::replace(&mut self.wanted, wanted) != wanted;
+        if changed {
+            cx.notify();
+        }
+        changed
+    }
+
     pub(crate) fn visible_card(
         &self,
         window: Size<Pixels>,
     ) -> VisiblePane {
         VisiblePane {
             pane: self.pane.clone(),
-            bounds: pixels::to_bounds(card_bounds(window, &self.thread)),
+            bounds: pixels::to_bounds(card_bounds(window, &self.thread, self.wanted)),
             corners: card_corners(),
         }
     }
@@ -73,18 +90,29 @@ impl NewThreadModal {
 pub(crate) fn card_bounds(
     window: Size<Pixels>,
     thread: &str,
+    wanted: u16,
 ) -> Bounds<Pixels> {
-    let card = size(px(WIDTH), px(card_height(thread)));
-    let left = ((window.width - card.width) / 2.0).max(px(0.0));
-    let top = px(TOP).min(window.height - card.height).max(px(0.0));
-    Bounds::new(point(left, top), card)
+    let room = window.width - px(SIDE_ROOM * 2.0);
+    let width = px(WIDTH).min(room).max(px(0.0));
+    let left = (window.width - width) / 2.0;
+    let (top, height) = card_extent(window.height, thread, wanted);
+    Bounds::new(point(left, top), size(width, height))
 }
 
-fn card_height(thread: &str) -> f32 {
-    if DraftThread::is_draft(thread) {
-        return COMPOSER_HEIGHT;
+fn card_extent(
+    window: Pixels,
+    thread: &str,
+    wanted: u16,
+) -> (Pixels, Pixels) {
+    let top_for = |room: Pixels| px(TOP).min(room).max(px(0.0));
+    if !DraftThread::is_draft(thread) {
+        let height = px(TERMINAL_HEIGHT);
+        return (top_for(window - height), height);
     }
-    TERMINAL_HEIGHT
+    let least = px(COMPOSER_HEIGHT);
+    let top = top_for(window - least - px(BOTTOM_ROOM));
+    let most = (window - top - px(BOTTOM_ROOM)).max(least);
+    (top, px(f32::from(wanted)).max(least).min(most))
 }
 
 fn card_corners() -> webview::Corners {
@@ -140,7 +168,7 @@ impl Render for NewThreadModal {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let dismiss = cx.listener(|_, _, _, cx| cx.emit(NewThreadEvent::Dismiss));
-        let at = card_bounds(window.viewport_size(), &self.thread);
+        let at = card_bounds(window.viewport_size(), &self.thread, self.wanted);
         div()
             .occlude()
             .size_full()
@@ -159,21 +187,40 @@ mod tests {
 
     use super::*;
 
-    type Placed = (&'static str, (f32, f32), (f32, f32, f32, f32));
+    type Placed = (&'static str, (f32, f32), u16, (f32, f32, f32, f32));
 
     const CASES: &[Placed] = &[
-        ("draft-1", (1280.0, 800.0), (280.0, 180.0, 720.0, 300.0)),
-        ("draft-1", (1000.0, 400.0), (140.0, 100.0, 720.0, 300.0)),
-        ("draft-1", (600.0, 200.0), (0.0, 0.0, 720.0, 300.0)),
-        ("c9", (1280.0, 800.0), (280.0, 180.0, 720.0, 480.0)),
-        ("c9", (1000.0, 600.0), (140.0, 120.0, 720.0, 480.0)),
+        ("draft-1", (1280.0, 800.0), 0, (280.0, 180.0, 720.0, 300.0)),
+        (
+            "draft-1",
+            (1280.0, 800.0),
+            420,
+            (280.0, 180.0, 720.0, 420.0),
+        ),
+        (
+            "draft-1",
+            (1280.0, 800.0),
+            900,
+            (280.0, 180.0, 720.0, 572.0),
+        ),
+        (
+            "draft-1",
+            (1000.0, 500.0),
+            900,
+            (140.0, 152.0, 720.0, 300.0),
+        ),
+        ("draft-1", (640.0, 480.0), 900, (24.0, 132.0, 592.0, 300.0)),
+        ("draft-1", (600.0, 200.0), 0, (24.0, 0.0, 552.0, 300.0)),
+        ("c9", (1280.0, 800.0), 900, (280.0, 180.0, 720.0, 480.0)),
+        ("c9", (1000.0, 600.0), 0, (140.0, 120.0, 720.0, 480.0)),
     ];
 
     fn placed(
         thread: &str,
         (width, height): (f32, f32),
+        wanted: u16,
     ) -> (f32, f32, f32, f32) {
-        let card = card_bounds(size(px(width), px(height)), thread);
+        let card = card_bounds(size(px(width), px(height)), thread, wanted);
         let (origin, extent) = (card.origin, card.size);
         (
             origin.x.into(),
@@ -184,9 +231,10 @@ mod tests {
     }
 
     #[test]
-    fn the_card_is_taller_for_a_terminal_and_stays_inside_a_short_window() {
-        for &(thread, window, expected) in CASES {
-            assert_eq!(placed(thread, window), expected, "{thread} {window:?}");
+    fn the_card_grows_with_its_text_and_stops_short_of_the_window_s_bottom() {
+        for &(thread, window, wanted, expected) in CASES {
+            let at = placed(thread, window, wanted);
+            assert_eq!(at, expected, "{thread} {window:?} {wanted}");
         }
     }
 

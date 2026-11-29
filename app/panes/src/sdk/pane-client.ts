@@ -161,6 +161,10 @@ export class PaneClient {
     this.send({ kind: 'pane.setParams', params })
   }
 
+  setHeight(height: number): void {
+    this.send({ kind: 'pane.setHeight', height })
+  }
+
   setState(state: unknown): void {
     const size = encoder.encode(JSON.stringify(state)).length
     if (size > MAX_STATE_BYTES) {

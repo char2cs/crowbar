@@ -20,7 +20,9 @@ const OPEN_REVIEW = 'git.openReview'
 const TOGGLE_IDE = 'panes.toggleEditor'
 const DISMISS_NEW_THREAD = 'newThread.dismiss'
 
-export function ChatPaneHost({ client }: { client: Pick<PaneClient, 'setTitle' | 'runCommand'> }) {
+type HostClient = Pick<PaneClient, 'setTitle' | 'runCommand' | 'setHeight'>
+
+export function ChatPaneHost({ client }: { client: HostClient }) {
   const chatId = useStore(chatSession, (s) => s.chatId)
   const active = useStore(chatSession, (s) => s.active)
   const surface = useStore(chatSession, (s) => s.surface)
@@ -51,6 +53,7 @@ export function ChatPaneHost({ client }: { client: Pick<PaneClient, 'setTitle' |
               isVisible={active || !isDraftChatId(chatId)}
               draftSurface={surface}
               onDismissDraft={() => client.runCommand(DISMISS_NEW_THREAD)}
+              onDraftHeight={(height) => client.setHeight(height)}
             />
           </div>
         </div>

@@ -41,8 +41,14 @@
 .new-thread .thread-doc {
   flex: 0 1 250px;
   min-height: 0;
-  padding-block: 36px 22px;
   overflow-y: auto;
+}
+.new-thread[data-surface='modal'] .thread-doc {
+  flex: 1 1 0;
+}
+.new-thread .thread-sheet {
+  display: flow-root;
+  padding-block: 36px 22px;
 }
 .new-thread .blk {
   padding: 0 28px;

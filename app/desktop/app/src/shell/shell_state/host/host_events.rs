@@ -93,6 +93,7 @@ impl ShellState {
             },
             HostEvent::HoverChanged { pane, hovered } => outcome.hover.push((pane, hovered)),
             HostEvent::PageFocused { pane } => outcome.focused.push(pane),
+            HostEvent::HeightWanted { pane, height } => outcome.heights.push((pane, height)),
             HostEvent::SettingRequested { key, value, .. } => outcome.settings.push((key, value)),
             HostEvent::OpenExternal { url } => log_failure(platform::open_external(url.as_str())),
             HostEvent::Reveal { path } => {

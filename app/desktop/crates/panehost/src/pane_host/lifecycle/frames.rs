@@ -81,17 +81,13 @@ impl PaneHost {
     ) -> Result<Vec<HostEvent>> {
         let event = match frame {
             PaneFrame::Register { type_id, .. } => {
-                self.on_register(&pane, &type_id, layout)?;
-                let mounted = self.panes.get(&pane).is_some_and(PaneRuntime::is_mounted);
-                return Ok(mounted
-                    .then_some(HostEvent::Mounted { pane })
-                    .into_iter()
-                    .collect());
+                return self.registered(pane, &type_id, layout);
             },
             PaneFrame::SetTitle { title } => HostEvent::TitleChanged { pane, title },
             PaneFrame::SetParams { params } => self.page_keyed(pane, params),
             PaneFrame::SetState { state } => HostEvent::StateChanged { pane, state },
             PaneFrame::SetDirty { dirty } => HostEvent::DirtyChanged { pane, dirty },
+            PaneFrame::SetHeight { height } => HostEvent::HeightWanted { pane, height },
             PaneFrame::Open(open) => HostEvent::OpenRequested { from: pane, open },
             PaneFrame::Request { id, method, .. } => {
                 return self.refuse_request(&pane, id, &method);
@@ -117,6 +113,20 @@ impl PaneHost {
             | PaneFrame::OpenRefused { .. }) => return Ok(toast_events(pane, frame)),
         };
         Ok(vec![event])
+    }
+
+    fn registered(
+        &mut self,
+        pane: PaneId,
+        type_id: &PaneTypeId,
+        layout: &Layout,
+    ) -> Result<Vec<HostEvent>> {
+        self.on_register(&pane, type_id, layout)?;
+        let mounted = self.panes.get(&pane).is_some_and(PaneRuntime::is_mounted);
+        Ok(mounted
+            .then_some(HostEvent::Mounted { pane })
+            .into_iter()
+            .collect())
     }
 
     fn page_keyed(
@@ -402,6 +412,14 @@ mod tests {
             ),
         ];
         assert_events(cases);
+    }
+
+    #[test]
+    fn a_height_frame_becomes_the_height_its_pane_wants() {
+        let pane = PaneId::new("p1").unwrap();
+        let expected = HostEvent::HeightWanted { pane, height: 420 };
+        let frame = PaneFrame::SetHeight { height: 420 };
+        assert_events(vec![("a height frame", frame, expected)]);
     }
 
     #[test]

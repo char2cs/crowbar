@@ -55,6 +55,7 @@ export interface AgentChatPaneProps {
   belowOverlayHeader?: boolean
   draftSurface?: ComposerSurface
   onDismissDraft?: () => void
+  onDraftHeight?: (height: number) => void
 }
 
 const HEADER_ROW_HEIGHT_PX = CHROME_ROW_HEIGHT_PX

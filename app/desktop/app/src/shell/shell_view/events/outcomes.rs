@@ -16,6 +16,7 @@ use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_state::host::outcome::Outcome;
 
 type ViewedPanes = Vec<(PaneId, ViewedChanges)>;
+type Hovers = Vec<(PaneId, bool)>;
 
 impl ShellView {
     fn focus_pages(
@@ -61,6 +62,19 @@ impl ShellView {
         self.serve_review_viewed(mounted, viewed);
     }
 
+    fn report_hover(
+        &mut self,
+        hover: Hovers,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let reports = hover
+            .into_iter()
+            .filter_map(|(pane, hovered)| Some((PAGE_HOVER.get(usize::from(hovered))?, pane)));
+        for (report, pane) in reports {
+            self.layout.update(cx, |view, cx| report(view, &pane, cx));
+        }
+    }
+
     pub(crate) fn apply_outcome(
         &mut self,
         outcome: Outcome,
@@ -80,19 +94,16 @@ impl ShellView {
             mounted,
             viewed,
             documents,
+            heights,
             ..
         } = outcome;
         self.serve_mounted(&mounted, (documents, viewed), cx);
         self.store_pane_settings(settings);
         self.finish_picks(picks, cx);
         self.show_addresses(pages, cx);
-        let reports = hover
-            .into_iter()
-            .filter_map(|(pane, hovered)| Some((PAGE_HOVER.get(usize::from(hovered))?, pane)));
-        for (report, pane) in reports {
-            self.layout.update(cx, |view, cx| report(view, &pane, cx));
-        }
+        self.report_hover(hover, cx);
         self.follow_pages((focused, opens), cx);
+        self.fit_new_thread(&heights, cx);
         self.serve_page_commands(commands, cx);
         if dirty_changed {
             send(&self.requests, ShellRequest::ResumeClosing);

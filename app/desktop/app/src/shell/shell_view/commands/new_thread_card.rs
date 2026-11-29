@@ -82,6 +82,23 @@ impl ShellView {
         self.refresh(cx);
     }
 
+    pub(crate) fn fit_new_thread(
+        &mut self,
+        wanted: &[(PaneId, u32)],
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some((modal, _)) = &self.new_thread else {
+            return;
+        };
+        let own = modal.read(cx).pane();
+        let Some((_, height)) = wanted.iter().rfind(|(pane, _)| pane == own) else {
+            return;
+        };
+        if modal.update(cx, |modal, cx| modal.fit(*height, cx)) {
+            self.refresh(cx);
+        }
+    }
+
     pub(crate) fn drop_stale_new_thread(
         &mut self,
         cx: &App,
@@ -165,6 +182,7 @@ mod tests {
         switch_to, tabs_of, tell_shell, view_of, visibility_of,
     };
     use crate::shell::shell_view::tests::{Opened, PLACED, SPACE};
+    use crate::shell::window::pixels;
     use crate::test_support::open_chat_beside;
 
     fn visibility(
@@ -226,13 +244,31 @@ mod tests {
         let chat = opened.pane.clone();
         assert_eq!(visibility(&mut opened, &chat), Some(Visibility::Covered));
         let window = opened.window.update(|window, _| window.viewport_size());
-        let card = crate::shell::window::pixels::to_bounds(card_bounds(window, "draft-1"));
+        let card = pixels::to_bounds(card_bounds(window, "draft-1", 0));
         assert_eq!(placed_at(&mut opened, &composing), Some(card));
         let before = counts(&opened);
         run(&mut opened, ShellCommand::NewTerminal);
         run(&mut opened, ShellCommand::NewTab);
         assert_eq!(counts(&opened), before, "ignored while it is up");
         assert_eq!(in_modal(&opened), Some(composing));
+    }
+
+    #[gpui::test]
+    fn the_card_grows_to_what_its_own_page_asks_for(cx: &mut TestAppContext) {
+        let (mut opened, composing) = with_modal(cx);
+        let window = opened.window.update(|window, _| window.viewport_size());
+        let card = |wanted| pixels::to_bounds(card_bounds(window, "draft-1", wanted));
+        let asks = || PaneFrame::SetHeight { height: 420 };
+        let chat = opened.pane.clone();
+        tell_shell(&mut opened, (&chat, asks()));
+        assert_eq!(
+            placed_at(&mut opened, &composing),
+            Some(card(0)),
+            "not its own"
+        );
+        tell_shell(&mut opened, (&composing, asks()));
+        assert_eq!(placed_at(&mut opened, &composing), Some(card(420)));
+        assert_ne!(card(420), card(0), "the window has the room");
     }
 
     #[gpui::test]

@@ -42,6 +42,11 @@ describe('PaneClient', () => {
       { kind: 'pane.setState', state: { scroll: 4 } },
     ],
     [
+      'asks for a height',
+      (client: PaneClient) => client.setHeight(420),
+      { kind: 'pane.setHeight', height: 420 },
+    ],
+    [
       'reports unsaved work',
       (client: PaneClient) => client.markDirty(),
       { kind: 'pane.setDirty', dirty: true },

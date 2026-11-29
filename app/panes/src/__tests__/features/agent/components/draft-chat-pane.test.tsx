@@ -6,6 +6,7 @@ import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import * as drafts from '@/components/layout/draft-thread'
 import * as threads from '@/components/layout/thread-create'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
+import { observeResizes, rect } from '@/__tests__/__fixtures__/transcript-layout'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { loadDraft } from '@/features/agent/composer/lib/draft-persistence'
 import * as outbox from '@/features/agent/stores/chat-outbox'
@@ -66,9 +67,16 @@ interface Drawn {
   isVisible?: boolean
   surface?: ComposerSurface
   onDismiss?: () => void
+  onHeight?: (height: number) => void
 }
 
-function pane({ isActive = true, isVisible = true, surface = 'pane', onDismiss }: Drawn = {}) {
+function pane({
+  isActive = true,
+  isVisible = true,
+  surface = 'pane',
+  onDismiss,
+  onHeight,
+}: Drawn = {}) {
   return (
     <PlateController>
       <DraftChatPane
@@ -81,6 +89,7 @@ function pane({ isActive = true, isVisible = true, surface = 'pane', onDismiss }
         surface={surface}
         belowOverlayHeader={false}
         onDismiss={onDismiss}
+        onHeight={onHeight}
       />
       <GrabEditor />
     </PlateController>
@@ -132,6 +141,24 @@ beforeEach(() => {
 })
 
 describe('DraftChatPane', () => {
+  it.each([
+    ['modal', 1],
+    ['pane', 0],
+  ] as const)(
+    'asks for the height its text needs only in the modal, here the %s',
+    (surface, asks) => {
+      const observed = observeResizes()
+      const onHeight = vi.fn()
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect as DOMRect)
+      render(pane({ surface, onHeight }))
+
+      act(() => observed.get(document.querySelector('.thread-sheet')!)!([], {} as ResizeObserver))
+
+      expect(onHeight).toHaveBeenCalledTimes(asks)
+      vi.unstubAllGlobals()
+    },
+  )
+
   it('draws the model chip inside the scope the chat pane styles it under', () => {
     render(pane())
     const chip = screen.getByRole('button', { name: /Agent:/ })

@@ -55,14 +55,14 @@ describe('ChatPaneHost', () => {
   ])('%s', (_name, title, sent) => {
     chat.title = title
     const setTitle = vi.fn()
-    render(<ChatPaneHost client={{ setTitle, runCommand: vi.fn() }} />)
+    render(<ChatPaneHost client={{ setTitle, runCommand: vi.fn(), setHeight: vi.fn() }} />)
     expect(setTitle).toHaveBeenCalledTimes(sent)
   })
 
   it('draws the chat surface under the identity row, not behind it', () => {
     chat.workspaceId = 'ws-1'
     chatSession.setState({ chatId: 'chat-1', active: true })
-    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn() }} />)
+    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn(), setHeight: vi.fn() }} />)
     expect(screen.getByTestId('header')).toBeTruthy()
     expect(screen.getByTestId('gate').dataset.below).toBe('undefined')
     const room = screen.getByTestId('gate').parentElement
@@ -73,7 +73,7 @@ describe('ChatPaneHost', () => {
     chat.workspaceId = 'ws-1'
     chatSession.setState({ chatId: 'chat-1', active: true })
     const runCommand = vi.fn()
-    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand }} />)
+    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand, setHeight: vi.fn() }} />)
     screen.getByRole('button', { name: 'Review changes' }).click()
     screen.getByRole('button', { name: 'Open IDE shell' }).click()
     expect(runCommand.mock.calls).toEqual([['git.openReview'], ['panes.toggleEditor']])
@@ -81,7 +81,7 @@ describe('ChatPaneHost', () => {
 
   it('draws the identity row and the waiting chat while its host has not named the workspace', () => {
     chatSession.setState({ chatId: 'chat-1', active: true })
-    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn() }} />)
+    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn(), setHeight: vi.fn() }} />)
     expect(screen.queryByTestId('header')).not.toBeNull()
     expect(screen.queryByTestId('gate')).not.toBeNull()
   })
@@ -94,7 +94,7 @@ describe('ChatPaneHost', () => {
     })
     chatSession.setState({ chatId: 'draft-1', active: true, surface: 'modal' })
     const runCommand = vi.fn()
-    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand }} />)
+    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand, setHeight: vi.fn() }} />)
     expect(screen.queryByTestId('header')).toBeNull()
     expect(screen.getByTestId('gate').dataset.surface).toBe('modal')
     screen.getByRole('button', { name: 'Dismiss' }).click()
@@ -107,14 +107,14 @@ describe('ChatPaneHost', () => {
     ['keeps an unfocused chat visible', 'chat-1', false, 'true'],
   ])('%s', (_name, chatId, active, visible) => {
     chatSession.setState({ chatId, active })
-    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn() }} />)
+    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn(), setHeight: vi.fn() }} />)
     expect(screen.getByTestId('gate').dataset.visible).toBe(visible)
   })
 
   it('offers no IDE button or review chip while the chat awaits its first message', () => {
     chat.workspaceId = 'ws-1'
     chatSession.setState({ chatId: 'chat-1', active: true, awaiting: true })
-    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn() }} />)
+    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn(), setHeight: vi.fn() }} />)
     expect(screen.getByTestId('header')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Review changes' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Open IDE shell' })).toBeNull()
