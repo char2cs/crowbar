@@ -145,10 +145,7 @@ impl ShellState {
             return failed(error.to_string());
         }
         let same_document = only_the_fragment_differs(&self.page_address(pane), target.url);
-        if let Err(error) = self
-            .host
-            .browse(pane, &BrowseAction::Go(target.url.clone()))
-        {
+        if let Err(error) = self.browse(pane, &BrowseAction::Go(target.url.clone())) {
             return failed(error.to_string());
         }
         if same_document {

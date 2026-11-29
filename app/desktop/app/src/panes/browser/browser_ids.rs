@@ -1,13 +1,15 @@
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use layout::{Layout, Tab};
 use protocol::PaneId;
 
+use crate::panes::browser::browser_tabs::saved_address;
+
 #[derive(Debug, Clone, Default)]
 pub(crate) struct BrowserIds {
-    panes: Rc<RefCell<BTreeSet<PaneId>>>,
+    panes: Rc<RefCell<BTreeMap<PaneId, String>>>,
 }
 
 impl BrowserIds {
@@ -15,18 +17,29 @@ impl BrowserIds {
         &self,
         pane: &PaneId,
     ) -> bool {
-        self.panes.borrow().contains(pane)
+        self.panes.borrow().contains_key(pane)
+    }
+
+    pub(crate) fn address(
+        &self,
+        pane: &PaneId,
+    ) -> Option<String> {
+        self.panes.borrow().get(pane).cloned()
     }
 
     pub(crate) fn follow(
         &self,
         layout: &Layout,
     ) {
-        let browsers: BTreeSet<PaneId> = layout
+        let browsers = layout
             .tabs()
             .iter()
             .flat_map(Tab::pane_ids)
             .filter(|pane| is_browser(layout, pane))
+            .map(|pane| {
+                let address = saved_address(layout, &pane).unwrap_or_default();
+                (pane.clone(), address.to_owned())
+            })
             .collect();
         *self.panes.borrow_mut() = browsers;
     }

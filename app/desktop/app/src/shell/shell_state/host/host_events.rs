@@ -113,14 +113,18 @@ impl ShellState {
         update: browser::PageUpdate,
         outcome: &mut Outcome,
     ) {
+        if reports_blank_page(&update) {
+            return;
+        }
         self.pages.apply(pane.clone(), update.clone());
         match update {
             browser::PageUpdate::Loading { url } => {
-                self.page_loading(&pane, &url);
-                outcome.pages.push((pane, url));
+                self.replies.loading(pane.as_str());
+                outcome.pages.push((pane.clone(), url.clone()));
+                self.save_address(pane, &url);
             },
             browser::PageUpdate::Loaded { url } => {
-                self.page_loaded(&pane, &url, outcome);
+                self.page_loaded(&pane, outcome);
                 outcome.pages.push((pane.clone(), url.clone()));
                 self.save_address(pane, &url);
             },
@@ -132,25 +136,11 @@ impl ShellState {
         }
     }
 
-    fn page_loading(
-        &self,
-        pane: &PaneId,
-        url: &str,
-    ) {
-        if !PageUrl::is_blank(url) {
-            self.replies.loading(pane.as_str());
-        }
-    }
-
     fn page_loaded(
         &self,
         pane: &PaneId,
-        url: &str,
         outcome: &mut Outcome,
     ) {
-        if PageUrl::is_blank(url) {
-            return;
-        }
         self.replies.loaded(pane.as_str(), &self.page_shown(pane));
         outcome.loaded.push(pane.clone());
     }
@@ -178,6 +168,14 @@ impl ShellState {
             self.apply(vec![Command::SetPaneState { pane, state }]);
         }
     }
+}
+
+fn reports_blank_page(update: &browser::PageUpdate) -> bool {
+    matches!(
+        update,
+        browser::PageUpdate::Loading { url } | browser::PageUpdate::Loaded { url }
+            if PageUrl::is_blank(url)
+    )
 }
 
 fn note_report(

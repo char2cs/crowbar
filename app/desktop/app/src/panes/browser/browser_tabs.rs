@@ -68,17 +68,21 @@ pub(crate) fn chat_browser(
         .find(|pane| is_browser(tab, pane) && owner_chat(tab, pane).as_deref() == Some(chat))
 }
 
+pub(crate) fn saved_address<'a>(
+    layout: &'a Layout,
+    pane: &PaneId,
+) -> Option<&'a str> {
+    let state = layout.pane(pane)?.state.as_value();
+    state.get(URL)?.as_str()
+}
+
 pub(crate) fn address_of(
     layout: &Layout,
     pages: &BrowserPages,
     pane: &PaneId,
 ) -> String {
     let shown = pages.get(pane).map(|state| state.url().to_owned());
-    let saved = layout
-        .pane(pane)
-        .and_then(|instance| instance.state.as_value().get(URL))
-        .and_then(serde_json::Value::as_str)
-        .map(str::to_owned);
+    let saved = saved_address(layout, pane).map(str::to_owned);
     shown
         .filter(|url| !url.is_empty())
         .or(saved)
