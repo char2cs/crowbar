@@ -281,7 +281,8 @@ mod tests {
         let drafts = drafts_with_one_kept();
         let link = crate::test_support::link_without_daemon();
         let (requests, _queue) = async_channel::unbounded();
-        let (data, _) = crate::shell::inbox::data_signal::start_data(&link, &requests);
+        let (data, _) =
+            crate::shell::inbox::data_signal::start_data(&link, &link.handle(), &requests);
         data.list_projects(&["p1"]);
         data.list_chat(("p1", "c1"), "a chat");
         let (heard, ended) = async_channel::unbounded();

@@ -380,6 +380,7 @@ mod tests {
         pub(super) space: Rc<crate::test_support::FakeSpace>,
         pub(super) quits: Rc<std::cell::Cell<usize>>,
         pub(super) drafts: crate::test_support::MemoryDraftFile,
+        pub(super) streams: tokio::runtime::Runtime,
     }
 
     fn start(opened: &mut Opened) {
@@ -439,6 +440,7 @@ mod tests {
         space: Rc<crate::test_support::FakeSpace>,
         quits: Rc<std::cell::Cell<usize>>,
         drafts: crate::test_support::MemoryDraftFile,
+        streams: tokio::runtime::Runtime,
     }
 
     pub(super) const SPACE: &str = "p1";
@@ -463,6 +465,11 @@ mod tests {
         }
     }
 
+    fn undriven() -> tokio::runtime::Runtime {
+        let mut runtime = tokio::runtime::Builder::new_current_thread();
+        runtime.enable_all().build().unwrap()
+    }
+
     fn shell_rig(cx: &mut TestAppContext) -> Rig {
         cx.executor().allow_parking();
         cx.update(|cx| {
@@ -479,7 +486,9 @@ mod tests {
         let ports = fake_ports(&preferences, (&quits, &drafts));
         let link = Rc::new(crate::test_support::link_without_daemon());
         let (requests, queue) = async_channel::unbounded();
-        let (data, data_queued) = crate::shell::inbox::data_signal::start_data(&link, &requests);
+        let streams = undriven();
+        let (data, data_queued) =
+            crate::shell::inbox::data_signal::start_data(&link, streams.handle(), &requests);
         let parts = ShellParts {
             state: rig.shell,
             link,
@@ -498,6 +507,7 @@ mod tests {
             space: rig.space,
             quits,
             drafts,
+            streams,
         }
     }
 
@@ -518,6 +528,7 @@ mod tests {
             space,
             quits,
             drafts,
+            streams,
         } = rig;
         let window = cx.add_window(move |window, cx| ShellView::new(parts, window, cx));
         let shell = window.entity(cx).expect("the shell view");
@@ -533,6 +544,7 @@ mod tests {
             space,
             quits,
             drafts,
+            streams,
         }
     }
 

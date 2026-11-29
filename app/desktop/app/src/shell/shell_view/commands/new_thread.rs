@@ -284,14 +284,17 @@ mod tests {
             .count()
     }
 
-    async fn until_asked_for_a_thread(
+    fn send_the_ask(
         opened: &mut Opened,
         space: &str,
     ) {
-        let shell = opened.shell.clone();
-        let sidebar = shell.read_with(&opened.window, |shell, _| shell.sidebar.clone());
-        let asked = |_: &mut _, cx: &mut Context<'_, _>| thread_rows(shell.read(cx), space) == 1;
-        opened.window.condition(&sidebar, asked).await;
+        let sent = opened.streams.spawn(async {});
+        opened.streams.block_on(sent).unwrap();
+        opened.window.run_until_parked();
+        let rows = opened
+            .shell
+            .read_with(&opened.window, |shell, _| thread_rows(shell, space));
+        assert_eq!(rows, 1, "a thread was asked for");
     }
 
     fn modal_with_a_terminal(cx: &mut TestAppContext) -> (Opened, PaneId) {
@@ -327,12 +330,12 @@ mod tests {
     }
 
     #[gpui::test]
-    async fn command_t_creates_the_thread_and_shows_it_in_the_modal(cx: &mut TestAppContext) {
+    fn command_t_creates_the_thread_and_shows_it_in_the_modal(cx: &mut TestAppContext) {
         let mut opened = listed(cx);
         terminal_first(&mut opened);
         run(&mut opened, ShellCommand::NewTab);
         assert_eq!(composer(&opened, SPACE), None, "nothing until it exists");
-        until_asked_for_a_thread(&mut opened, SPACE).await;
+        send_the_ask(&mut opened, SPACE);
         created(&mut opened, (SPACE, "c9"));
         let (pane, params) = composer(&opened, SPACE).expect("a composer");
         assert_eq!(
@@ -466,10 +469,10 @@ mod tests {
     }
 
     #[gpui::test]
-    async fn pressing_it_shows_the_terminal_in_the_pane(cx: &mut TestAppContext) {
+    fn pressing_it_shows_the_terminal_in_the_pane(cx: &mut TestAppContext) {
         let mut opened = empty_terminal_space(cx);
         press_new_thread(&mut opened);
-        until_asked_for_a_thread(&mut opened, OTHER).await;
+        send_the_ask(&mut opened, OTHER);
         created(&mut opened, (OTHER, "c9"));
         let (pane, params) = composer(&opened, OTHER).expect("a composer");
         assert_eq!(awaiting(&params), [Some("c9"), Some("first-message"), None]);

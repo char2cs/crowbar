@@ -136,7 +136,7 @@ fn main() -> anyhow::Result<()> {
     let host = build_host(&options, (link.transport(), caret), Path::is_file)?;
     let store = LayoutStore::on_disk(options.state_dir().join("layout.json"));
     let (requests, queue) = async_channel::unbounded();
-    let (data, data_queued) = data_signal::start_data(&link, &requests);
+    let (data, data_queued) = data_signal::start_data(&link, &link.handle(), &requests);
     let state = ShellState::new(host, store, active_space::of_store(&data))?;
     let preferences_path = options.state_dir().join("sidebar.json");
     let parts = ShellParts {

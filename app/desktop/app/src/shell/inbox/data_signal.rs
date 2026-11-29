@@ -3,6 +3,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use store::{ChangeSignal, Outcome, OutcomeSink};
+use tokio::runtime::Handle;
 
 use crate::daemon::daemon_link::DaemonLink;
 use crate::shell::inbox::shell_request::ShellRequest;
@@ -41,6 +42,7 @@ fn pass_outcome(
 
 pub(crate) fn start_data(
     link: &DaemonLink,
+    streams: &Handle,
     requests: &async_channel::Sender<ShellRequest>,
 ) -> (Rc<store::Store>, Arc<AtomicBool>) {
     let queued = Arc::new(AtomicBool::new(false));
@@ -50,7 +52,7 @@ pub(crate) fn start_data(
         signal,
         outcome,
     };
-    let data = store::Store::start(&link.handle(), &link.transport(), link.hosts(), wiring);
+    let data = store::Store::start(streams, &link.transport(), link.hosts(), wiring);
     (Rc::new(data), queued)
 }
 
