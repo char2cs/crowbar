@@ -48,7 +48,7 @@ export function ChatPaneHost({ client }: { client: Pick<PaneClient, 'setTitle' |
               wsId={wsId ?? ''}
               paneId={ROOT_PANE_ID}
               isActivePane={active}
-              isVisible
+              isVisible={active || !isDraftChatId(chatId)}
               draftSurface={surface}
               onDismissDraft={() => client.runCommand(DISMISS_NEW_THREAD)}
             />

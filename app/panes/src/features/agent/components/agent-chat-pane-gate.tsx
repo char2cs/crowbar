@@ -26,6 +26,7 @@ export function AgentChatPaneGate(props: AgentChatPaneProps) {
         wsId={wsId}
         hostId={hostId}
         isActive={props.isActivePane}
+        isVisible={props.isVisible}
         surface={props.draftSurface ?? 'pane'}
         belowOverlayHeader={props.belowOverlayHeader ?? false}
         onDismiss={props.onDismissDraft}

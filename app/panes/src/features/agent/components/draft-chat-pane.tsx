@@ -14,7 +14,7 @@ import { promoteDraftThread } from '@/components/layout/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import { Button } from '@/components/ui/button'
 import { isSendKey } from '@/features/agent/chat/lib/send-key'
-import { newThreadPhrase } from '@/features/agent/chat/new-thread-phrase'
+import { newThreadGreeting } from '@/features/agent/chat/new-thread-greeting'
 import { ComposerActionButton } from '@/features/agent/composer/composer-action-button'
 import { DraftAttachments } from '@/features/agent/composer/draft-attachments'
 import { LIMIT_MB } from '@/features/agent/composer/lib/attach-staged'
@@ -47,6 +47,7 @@ interface DraftChatPaneProps {
   wsId: string
   hostId: string
   isActive: boolean
+  isVisible: boolean
   surface: ComposerSurface
   belowOverlayHeader: boolean
   onDismiss?: () => void
@@ -121,14 +122,22 @@ function useDraftPromotion(
   return { sending, error, send, openTerminal, ...attachments }
 }
 
-function useActivation({ isActive }: Pick<DraftChatPaneProps, 'isActive'>, editorRef: EditorRef) {
-  const [phrase, setPhrase] = useState(() => newThreadPhrase(Math.random))
+const greet = () => newThreadGreeting(new Date(), Math.random)
+
+function useGreeting(isVisible: boolean) {
+  const [greeting, setGreeting] = useState(() => (isVisible ? greet() : ''))
+  const wasVisible = useRef(isVisible)
   useEffect(() => {
-    if (!isActive) return
-    setPhrase(newThreadPhrase(Math.random))
-    if (!IS_MOBILE) editorRef.current?.focus()
+    if (isVisible && !wasVisible.current) setGreeting(greet())
+    wasVisible.current = isVisible
+  }, [isVisible])
+  return greeting
+}
+
+function useActivation({ isActive }: Pick<DraftChatPaneProps, 'isActive'>, editorRef: EditorRef) {
+  useEffect(() => {
+    if (isActive && !IS_MOBILE) editorRef.current?.focus()
   }, [isActive, editorRef])
-  return phrase
 }
 
 function dismissOnEscape(event: KeyboardEvent, onDismiss: (() => void) | undefined) {
@@ -142,7 +151,8 @@ export function DraftChatPane(props: DraftChatPaneProps) {
   const [entrance] = useState(props.surface === 'welcome')
   const pick = useDraftPickStore((s) => s[props.chatId]) ?? NO_PICK
   const draft = useDraftPromotion(props, editorRef, pick)
-  const phrase = useActivation(props, editorRef)
+  const greeting = useGreeting(props.isVisible)
+  useActivation(props, editorRef)
 
   return (
     <section
@@ -157,7 +167,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
         <DraftDocument
           editorRef={editorRef}
           chatId={props.chatId}
-          phrase={phrase}
+          greeting={greeting}
           onHasText={setHasText}
           draft={draft}
         />
@@ -178,13 +188,13 @@ export function DraftChatPane(props: DraftChatPaneProps) {
 function DraftDocument({
   editorRef,
   chatId,
-  phrase,
+  greeting,
   onHasText,
   draft,
 }: {
   editorRef: EditorRef
   chatId: string
-  phrase: string
+  greeting: string
   onHasText: Dispatch<SetStateAction<boolean>>
   draft: ReturnType<typeof useDraftPromotion>
 }) {
@@ -197,7 +207,7 @@ function DraftDocument({
     <div className="thread-doc">
       <ChatMarkdownEditor
         ref={editorRef}
-        placeholder={phrase}
+        placeholder={greeting}
         ariaLabel="New thread"
         persistAs={chatId}
         autoFocus

@@ -17,12 +17,14 @@ vi.mock('@/features/agent/components/agent-chat-pane-gate', () => ({
   AgentChatPaneGate: (props: {
     belowOverlayHeader?: boolean
     draftSurface?: string
+    isVisible: boolean
     onDismissDraft?: () => void
   }) => (
     <div
       data-testid="gate"
       data-below={String(props.belowOverlayHeader)}
       data-surface={props.draftSurface}
+      data-visible={String(props.isVisible)}
     >
       <button onClick={props.onDismissDraft}>Dismiss</button>
     </div>
@@ -97,6 +99,16 @@ describe('ChatPaneHost', () => {
     expect(screen.getByTestId('gate').dataset.surface).toBe('modal')
     screen.getByRole('button', { name: 'Dismiss' }).click()
     expect(runCommand.mock.calls).toEqual([['newThread.dismiss']])
+  })
+
+  it.each([
+    ['takes a composer the shell deactivated as hidden', 'draft-1', false, 'false'],
+    ['takes an activated composer as visible', 'draft-1', true, 'true'],
+    ['keeps an unfocused chat visible', 'chat-1', false, 'true'],
+  ])('%s', (_name, chatId, active, visible) => {
+    chatSession.setState({ chatId, active })
+    render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn() }} />)
+    expect(screen.getByTestId('gate').dataset.visible).toBe(visible)
   })
 
   it('offers no IDE button or review chip while the chat awaits its first message', () => {

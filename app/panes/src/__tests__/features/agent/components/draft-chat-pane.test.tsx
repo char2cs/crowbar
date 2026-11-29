@@ -60,11 +60,12 @@ const { DraftChatPane } = await import('@/features/agent/components/draft-chat-p
 
 interface Drawn {
   isActive?: boolean
+  isVisible?: boolean
   surface?: ComposerSurface
   onDismiss?: () => void
 }
 
-function pane({ isActive = true, surface = 'pane', onDismiss }: Drawn = {}) {
+function pane({ isActive = true, isVisible = true, surface = 'pane', onDismiss }: Drawn = {}) {
   return (
     <PlateController>
       <DraftChatPane
@@ -73,6 +74,7 @@ function pane({ isActive = true, surface = 'pane', onDismiss }: Drawn = {}) {
         wsId="w1"
         hostId="local"
         isActive={isActive}
+        isVisible={isVisible}
         surface={surface}
         belowOverlayHeader={false}
         onDismiss={onDismiss}
@@ -122,6 +124,7 @@ beforeEach(() => {
   useDraftSendingStore.setState({}, true)
   resetWindowPaneStoreForTests()
   vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 describe('DraftChatPane', () => {
@@ -191,20 +194,49 @@ describe('DraftChatPane', () => {
     expect(onDismiss).toHaveBeenCalledOnce()
   })
 
-  it('picks a phrase and takes focus each time it becomes active', async () => {
-    const random = vi.spyOn(Math, 'random').mockReturnValue(0)
+  it('takes focus each time it becomes active', async () => {
     const view = render(pane())
-    expect(await screen.findByText('What’s on your mind?')).toBeInTheDocument()
     expect(box()).toHaveFocus()
 
     await act(async () => view.rerender(pane({ isActive: false })))
     act(() => grabbed.editor!.tf.blur())
     expect(box()).not.toHaveFocus()
-    random.mockReturnValue(0.999)
     await act(async () => view.rerender(pane()))
 
-    expect(await screen.findByText('Got something broken?')).toBeInTheDocument()
     expect(box()).toHaveFocus()
+  })
+
+  const morningThenAnyDraw = () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 25, 9))
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.999)
+    random.mockReturnValueOnce(0.5).mockReturnValueOnce(0)
+  }
+
+  it('keeps its greeting through typing and focus, and picks another once reopened', async () => {
+    morningThenAnyDraw()
+    const view = render(pane())
+    expect(await screen.findByText("Morning. What's first?")).toBeInTheDocument()
+
+    await type('x')
+    await act(async () => grabbed.editor!.tf.deleteBackward('character'))
+    await act(async () => view.rerender(pane({ isActive: false })))
+    await act(async () => view.rerender(pane()))
+    expect(await screen.findByText("Morning. What's first?")).toBeInTheDocument()
+
+    await act(async () => view.rerender(pane({ isActive: false, isVisible: false })))
+    await act(async () => view.rerender(pane()))
+    expect(await screen.findByText('Who hurt the build?')).toBeInTheDocument()
+  })
+
+  it('picks nothing for a composer mounted hidden until it is first shown', async () => {
+    morningThenAnyDraw()
+    const view = render(pane({ isActive: false, isVisible: false }))
+    expect(Math.random).not.toHaveBeenCalled()
+
+    await act(async () => view.rerender(pane()))
+
+    expect(await screen.findByText("Morning. What's first?")).toBeInTheDocument()
   })
 
   it.each([
