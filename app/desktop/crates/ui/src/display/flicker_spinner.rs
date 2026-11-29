@@ -23,7 +23,6 @@ const OPACITY: f32 = 0.8;
 pub struct FlickerSpinner {
     id: ElementId,
     size: Pixels,
-    surface: Surface,
     color: Option<Hsla>,
 }
 
@@ -32,7 +31,6 @@ impl FlickerSpinner {
         Self {
             id: id.into(),
             size: spacing::STEP_4,
-            surface: Surface::default(),
             color: None,
         }
     }
@@ -43,15 +41,6 @@ impl FlickerSpinner {
         size: Pixels,
     ) -> Self {
         self.size = size;
-        self
-    }
-
-    #[must_use]
-    pub fn on(
-        mut self,
-        surface: Surface,
-    ) -> Self {
-        self.surface = surface;
         self
     }
 
@@ -86,7 +75,7 @@ impl RenderOnce for FlickerSpinner {
         cx: &mut App,
     ) -> impl IntoElement {
         let muted = Theme::of(cx)
-            .palette(self.surface)
+            .palette(Surface::default())
             .muted_foreground()
             .opacity(OPACITY);
         let color = self.color.unwrap_or(muted);
