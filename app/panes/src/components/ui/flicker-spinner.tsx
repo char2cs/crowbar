@@ -7,6 +7,10 @@ const SPINNERS = Object.values(
   import.meta.glob('./spinners/*.svg', { eager: true, query: '?raw', import: 'default' }),
 ) as string[]
 
+// PLATFORM: WebKit drops steps() from an implicit start frame at the next colour change.
+const KEYFRAMES =
+  '@keyframes flicker-strip{from{transform:translateX(0)}to{transform:translateX(-100%)}}'
+
 const strips = new Map<number, ReturnType<typeof buildFlickerStrip>>()
 function stripFor(index: number): ReturnType<typeof buildFlickerStrip> {
   if (!strips.has(index)) strips.set(index, buildFlickerStrip(SPINNERS[index] ?? ''))
@@ -48,11 +52,14 @@ export function FlickerSpinner({
       )}
       {...props}
     >
+      <style href="flicker-strip" precedence="default">
+        {KEYFRAMES}
+      </style>
       {strip ? (
         <span
           ref={stripRef}
           aria-hidden="true"
-          className="absolute inset-y-0 left-0 [&>svg]:block [&>svg]:size-full [&>svg]:mx-0!"
+          className="absolute inset-y-0 left-0 [&>svg]:block [&>svg]:size-full! [&>svg]:mx-0!"
           style={{
             width: `${strip.frames * 100}%`,
             animation: `flicker-strip ${strip.duration} steps(${strip.frames}) infinite`,
