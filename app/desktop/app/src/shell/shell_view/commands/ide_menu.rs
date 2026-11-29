@@ -60,7 +60,7 @@ mod tests {
         opened.window.run_until_parked();
     }
 
-    // PLATFORM: off macos `mod` is Ctrl, and a focused terminal keeps its Ctrl+letter keys.
+    // PLATFORM: linux reads `mod` as Ctrl, and a focused terminal keeps its Ctrl+letter keys.
     const TERMINAL_KEEPS_THE_CHORD: bool = !cfg!(target_os = "macos");
 
     fn open_menu(opened: &mut Opened) {
