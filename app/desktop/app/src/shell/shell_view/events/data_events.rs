@@ -91,8 +91,8 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         match outcome {
-            DataOutcome::OpenChat(chat) => self.following_focus(cx, |this, cx| {
-                this.open_chat(chat_params(&chat), cx);
+            DataOutcome::OpenChat { chat, project } => self.following_focus(cx, |this, cx| {
+                this.open_chat(chat_params(&chat), Some(&project), cx);
             }),
             DataOutcome::OpenDraft(d) | DataOutcome::ComposeChat(d) => {
                 self.following_focus(cx, |this, cx| this.open_new_thread(&d, window, cx));
@@ -133,12 +133,13 @@ impl ShellView {
     pub(crate) fn open_chat(
         &mut self,
         params: crate::error::Result<protocol::Params>,
+        born: Option<&str>,
         cx: &mut Context<'_, Self>,
     ) {
         let (Ok(type_id), Ok(params)) = (chat_type(), params) else {
             return;
         };
-        self.follow_opened((&type_id, &params));
+        self.follow_opened((&type_id, &params), born);
         self.state.open_view(type_id, params);
         self.refresh(cx);
     }

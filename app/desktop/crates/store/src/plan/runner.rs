@@ -144,7 +144,7 @@ async fn finish(
 ) {
     match plan.after.clone() {
         After::Nothing => {},
-        After::OpenChat(id) => outcome(Outcome::OpenChat(id)),
+        After::OpenChat { chat, project } => outcome(Outcome::OpenChat { chat, project }),
         After::OpenDraft(draft) => outcome(Outcome::OpenDraft(draft)),
         After::ComposeChat(draft) => outcome(Outcome::ComposeChat(draft)),
         After::SelectProject(id) => hub.edit(|state| state.spaces.choose(&plan.host, &id)),
@@ -245,7 +245,7 @@ mod tests {
             ],
         )
         .showing(pending("n"))
-        .then(After::OpenChat("n".into()))
+        .then(After::open_chat("n", "p"))
         .with_provider();
         let (outcome, seen) = sink();
         run(&hub, plan, &outcome).await;
@@ -255,7 +255,8 @@ mod tests {
             .find(|call| call.method == "POST")
             .unwrap();
         assert_eq!(posted.body.unwrap()["provider"], "claude");
-        assert_eq!(*seen.lock().unwrap(), [Outcome::OpenChat("n".into())]);
+        let (chat, project) = ("n".into(), "p".into());
+        assert_eq!(*seen.lock().unwrap(), [Outcome::OpenChat { chat, project }]);
         assert!(hub.read(|state| state.hosts[0].terminal_threads));
         assert_eq!(hub.read(|state| state.local_rows.len()), 1);
     }

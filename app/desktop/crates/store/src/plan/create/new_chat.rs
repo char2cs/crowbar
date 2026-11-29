@@ -23,7 +23,7 @@ pub(crate) fn plan(
     let body = chat_body(id, (&workspace, ""), Surface::Default);
     let path = daemonapi::Route::chats(project.as_str(), &repo);
     Ok(Plan::of(&slot.spec.id, vec![Call::post(path).json(body)])
-        .then(After::OpenChat(id.to_owned()))
+        .then(After::open_chat(id, project.as_str()))
         .with_provider())
 }
 
@@ -58,7 +58,7 @@ mod tests {
         assert_eq!(body["parentId"], "", "unplaced, at the panel root");
         assert_eq!(
             plan.after,
-            After::OpenChat(body["id"].as_str().unwrap().into())
+            After::open_chat(body["id"].as_str().unwrap(), "p")
         );
         assert!(plan.pending.is_none(), "no operation row, as develop");
         (

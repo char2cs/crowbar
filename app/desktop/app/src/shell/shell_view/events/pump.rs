@@ -209,7 +209,7 @@ impl ShellView {
         (type_id, params): (protocol::PaneTypeId, protocol::Params),
         cx: &mut Context<'_, Self>,
     ) {
-        self.follow_opened((&type_id, &params));
+        self.follow_opened((&type_id, &params), None);
         self.state.open_from_sidebar((type_id, params));
         self.refresh(cx);
     }

@@ -28,6 +28,7 @@ impl ShellView {
     pub(crate) fn follow_opened(
         &mut self,
         (type_id, params): (&PaneTypeId, &Params),
+        born: Option<&str>,
     ) {
         let layout = self.state.layout();
         let home = match layout.find_pane(type_id, params) {
@@ -35,7 +36,7 @@ impl ShellView {
                 let tab = layout.tab_of(&held.pane_id);
                 tab.map(|tab| tab.space().to_owned())
             },
-            None => self.visited_home(params),
+            None => self.unheld_home(params, born),
         };
         let chosen = self.state.space();
         if let Some(space) = home.filter(|space| !space.is_empty() && *space != chosen) {
@@ -50,13 +51,16 @@ impl ShellView {
         self.data.visited_project().as_deref() == Some(space)
     }
 
-    fn visited_home(
+    fn unheld_home(
         &self,
         params: &Params,
+        born: Option<&str>,
     ) -> Option<String> {
-        let visited = self.data.visited_project()?;
-        let own = self.state.space_of_chat(params);
-        own.is_none_or(|own| own == visited).then_some(visited)
+        let visited = self.data.visited_project();
+        let Some(own) = self.state.space_of_chat(params) else {
+            return born.map(str::to_owned).or(visited);
+        };
+        visited.filter(|visited| *visited == own)
     }
 
     fn focused_visit(&mut self) -> Followed {
@@ -136,7 +140,7 @@ mod tests {
     ) {
         let params = chat_params(chat);
         opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.open_chat(params, cx);
+            shell.open_chat(params, None, cx);
         });
         opened.window.run_until_parked();
     }
@@ -211,5 +215,24 @@ mod tests {
         at(&mut mixed.opened, (OTHER, SPACE));
         open(&mut mixed.opened, "just-made");
         at(&mut mixed.opened, (OTHER, OTHER));
+    }
+
+    #[gpui::test]
+    fn a_new_chat_opens_where_it_was_made_before_its_record_arrives(cx: &mut TestAppContext) {
+        for born in [SPACE, OTHER] {
+            let mut mixed = mixed(&mut *cx, "all");
+            focus(&mut mixed.opened, &mixed.visitor);
+            let shell = mixed.opened.shell.clone();
+            shell.update_in(&mut mixed.opened.window, |shell, window, cx| {
+                let outcome = store::Outcome::OpenChat {
+                    chat: "just-made".into(),
+                    project: born.into(),
+                };
+                shell.on_data_outcome(outcome, window, cx);
+            });
+            mixed.opened.window.run_until_parked();
+            let (_, picked, _) = seen(&mut mixed.opened);
+            assert_eq!(picked.as_deref(), Some(born), "born in {born}");
+        }
     }
 }

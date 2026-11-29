@@ -236,7 +236,7 @@ mod tests {
             ("POST", "/v0/projects/p/home/chats")
         );
         let id = call.body.as_ref().unwrap()["id"].as_str().unwrap();
-        assert_eq!(plan.after, After::OpenChat(id.to_owned()));
+        assert_eq!(plan.after, After::open_chat(id, "p"));
     }
 
     fn command(

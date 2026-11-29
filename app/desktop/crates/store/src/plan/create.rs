@@ -36,7 +36,7 @@ pub(crate) fn home_thread(
     let row = pending(id, (project.as_str(), "", ""));
     Ok(Plan::of(&slot.spec.id, vec![Call::post(path).json(body)])
         .showing(row)
-        .then(After::OpenChat(id.to_owned()))
+        .then(After::open_chat(id, project.as_str()))
         .with_provider())
 }
 
@@ -54,7 +54,7 @@ pub(crate) fn thread(
     let pending = pending(id, (&target.project, &target.repo, &parent));
     Ok(Plan::of(&host, vec![Call::post(path).json(body)])
         .showing(pending)
-        .then(After::OpenChat(id.to_owned()))
+        .then(After::open_chat(id, &target.project))
         .with_provider())
 }
 
@@ -91,7 +91,7 @@ pub(crate) fn fork(
     };
     Ok(Plan::of(&host, vec![call])
         .showing(row)
-        .then(After::OpenChat(id.to_owned()))
+        .then(After::open_chat(id, &target.project))
         .with_provider())
 }
 

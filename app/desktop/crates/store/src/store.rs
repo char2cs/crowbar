@@ -381,7 +381,7 @@ mod tests {
         until_opened(&rig.opened, &rig.changed).await;
         assert!(matches!(
             rig.opened.lock().unwrap()[0],
-            Outcome::OpenChat(_)
+            Outcome::OpenChat { .. }
         ));
         assert!(
             commands

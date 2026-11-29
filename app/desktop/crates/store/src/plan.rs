@@ -160,10 +160,10 @@ mod tests {
         };
         let plan = Plan::of("local", vec![Call::get("/v0/x")])
             .showing(row)
-            .then(After::OpenChat("n".into()))
+            .then(After::open_chat("n", "p"))
             .with_provider();
         assert_eq!(plan.host, "local");
-        assert_eq!(plan.after, After::OpenChat("n".into()));
+        assert_eq!(plan.after, After::open_chat("n", "p"));
         assert!(plan.needs_provider);
         assert_eq!(plan.pending.map(|row| row.id), Some("n".to_owned()));
         assert!(plan.dropping.is_none());

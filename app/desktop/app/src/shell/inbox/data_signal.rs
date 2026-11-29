@@ -75,10 +75,11 @@ mod tests {
         queued.store(false, Ordering::SeqCst);
         signal();
         assert_eq!(receiver.try_recv().unwrap(), ShellRequest::DataChanged);
-        outcome(Outcome::OpenChat("c".into()));
-        assert_eq!(
-            receiver.try_recv().unwrap(),
-            ShellRequest::Outcome(Outcome::OpenChat("c".into()))
-        );
+        let opened = Outcome::OpenChat {
+            chat: "c".into(),
+            project: "p".into(),
+        };
+        outcome(opened.clone());
+        assert_eq!(receiver.try_recv().unwrap(), ShellRequest::Outcome(opened));
     }
 }

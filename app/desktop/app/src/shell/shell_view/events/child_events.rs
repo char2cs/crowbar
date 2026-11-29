@@ -148,7 +148,7 @@ impl ShellView {
                 self.open_workspace_file_onto((path, chat), onto, cx);
             },
             LayoutEvent::StageChat { chat } => {
-                self.open_chat(core_panes::chat_params(chat), cx);
+                self.open_chat(core_panes::chat_params(chat), None, cx);
             },
             LayoutEvent::DropTab {
                 tab,
