@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { documentSession } from '@/entries/document-session'
 import { ShellRichEditor } from '@/entries/shell-rich-editor'
+import { IS_MAC } from '@/utils/platform'
 
 afterEach(() => {
   cleanup()
@@ -22,6 +23,8 @@ async function shown(text: string) {
   return client
 }
 
+const MOD = { metaKey: IS_MAC, ctrlKey: !IS_MAC }
+
 describe('ShellRichEditor', () => {
   it('takes text the shell sends later while it holds no edits', async () => {
     await shown('# Hello\n')
@@ -41,7 +44,7 @@ describe('ShellRichEditor', () => {
       'a save on mod+s',
       'saveDocument' as const,
       () => {
-        fireEvent.keyDown(window, { key: 's', ctrlKey: true })
+        fireEvent.keyDown(window, { key: 's', ...MOD })
       },
     ],
   ])('asks the shell for %s without writing an untouched document', async (_name, asked, act) => {

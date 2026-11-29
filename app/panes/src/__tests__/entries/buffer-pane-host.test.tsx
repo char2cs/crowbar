@@ -22,6 +22,7 @@ vi.mock('@/features/editor/lib/buffer-save', () => ({
 }))
 
 import type { OpenBuffer } from '@/entries/open-buffer'
+import { IS_MAC } from '@/utils/platform'
 
 const { BufferPaneHost } = await import('@/entries/buffer-pane-host')
 
@@ -62,6 +63,8 @@ type Case = {
   expectation: (shell: Shell, open: ReturnType<typeof vi.fn>) => void
 }
 
+const MOD = { metaKey: IS_MAC, ctrlKey: !IS_MAC }
+
 const cases: Case[] = [
   {
     behaviour: 'opens the saved buffer in the chat workspace',
@@ -82,7 +85,7 @@ const cases: Case[] = [
   {
     behaviour: 'saves the pane buffer on mod+s, which no shell key reaches inside a pane web view',
     tab: withDirtyTab,
-    act: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true })),
+    act: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ...MOD })),
     expectation: () => expect(saveActiveBuffer).toHaveBeenCalledTimes(1),
   },
 ]
