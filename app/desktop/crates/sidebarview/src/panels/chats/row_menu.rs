@@ -131,7 +131,9 @@ mod tests {
         entries
             .iter()
             .map(|entry| match entry {
-                MenuEntry::Action { label, .. } | MenuEntry::Submenu { label, .. } => label.clone(),
+                MenuEntry::Action { label, .. }
+                | MenuEntry::Submenu { label, .. }
+                | MenuEntry::Unavailable { label } => label.clone(),
                 MenuEntry::Separator => "---".into(),
             })
             .collect()

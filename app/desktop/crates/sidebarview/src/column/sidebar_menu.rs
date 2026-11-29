@@ -7,6 +7,7 @@ use crate::sidebar::Sidebar;
 pub(crate) fn sidebar_menu(
     space: Option<&ProjectId>,
     side: DockSide,
+    reopen: MenuEntry,
 ) -> Vec<MenuEntry> {
     let hide = MenuEntry::action("Hide Sidebar", Intent::HideSidebar);
     let creating = space.map(creating_entries).into_iter().flatten();
@@ -14,7 +15,7 @@ pub(crate) fn sidebar_menu(
         sends("Edit Theme…", Command::EditTheme),
         sends("Settings…", Command::OpenSettings),
         MenuEntry::Separator,
-        sends("Reopen Closed Tab", Command::ReopenClosedTab),
+        reopen,
         MenuEntry::Separator,
         side_toggle(side),
     ];
@@ -23,6 +24,12 @@ pub(crate) fn sidebar_menu(
         .chain(creating)
         .chain(rest)
         .collect()
+}
+
+const REOPEN: &str = "Reopen Closed Tab";
+
+fn reopen_entry() -> MenuEntry {
+    sends(REOPEN, Command::ReopenClosedTab)
 }
 
 fn sends(
@@ -57,7 +64,11 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) {
         let space = self.data.active_project();
-        let entries = sidebar_menu(space.as_ref(), self.panel.side());
+        let offered = (self.reopenable)(cx).then(reopen_entry);
+        let reopen = offered.unwrap_or_else(|| MenuEntry::Unavailable {
+            label: REOPEN.to_owned(),
+        });
+        let entries = sidebar_menu(space.as_ref(), self.panel.side(), reopen);
         Self::pop_menu((entries, at), window, cx);
     }
 
@@ -94,7 +105,9 @@ mod tests {
         entries
             .iter()
             .map(|entry| match entry {
-                MenuEntry::Action { label, .. } | MenuEntry::Submenu { label, .. } => label,
+                MenuEntry::Action { label, .. }
+                | MenuEntry::Submenu { label, .. }
+                | MenuEntry::Unavailable { label } => label,
                 MenuEntry::Separator => "-",
             })
             .collect()
@@ -105,7 +118,9 @@ mod tests {
             .iter()
             .filter_map(|entry| match entry {
                 MenuEntry::Action { intent, .. } => Some(intent.clone()),
-                MenuEntry::Separator | MenuEntry::Submenu { .. } => None,
+                MenuEntry::Separator
+                | MenuEntry::Unavailable { .. }
+                | MenuEntry::Submenu { .. } => None,
             })
             .collect()
     }
@@ -129,7 +144,7 @@ mod tests {
         let space = ProjectId::from("inv");
         let cases = [(Some(&space), SPACE_ENTRIES), (None, &[])];
         for (shown, creating) in cases {
-            let entries = sidebar_menu(shown, DockSide::Left);
+            let entries = sidebar_menu(shown, DockSide::Left, reopen_entry());
             assert_eq!(labelled(&entries), wanted(creating), "{shown:?}");
         }
         let sent = [
@@ -141,7 +156,8 @@ mod tests {
             Intent::Send(Command::ReopenClosedTab),
             Intent::Send(Command::SetSidebarSide(DockSide::Right)),
         ];
-        assert_eq!(intents(&sidebar_menu(Some(&space), DockSide::Left)), sent);
+        let entries = sidebar_menu(Some(&space), DockSide::Left, reopen_entry());
+        assert_eq!(intents(&entries), sent);
     }
 
     #[test]
@@ -151,7 +167,7 @@ mod tests {
             (DockSide::Right, Check::On, DockSide::Left),
         ];
         for (side, check, other) in cases {
-            let entries = sidebar_menu(None, side);
+            let entries = sidebar_menu(None, side, reopen_entry());
             let intent = Intent::Send(Command::SetSidebarSide(other));
             let toggle = MenuEntry::toggle("Sidebar on the Right", (check, intent));
             assert_eq!(entries.last(), Some(&toggle), "{side:?}");

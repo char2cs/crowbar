@@ -36,6 +36,9 @@ impl Layout {
                 tab_commands::add(self, id, title, space).map(none_removed)
             },
             Command::CloseTab { tab } => tab_commands::close(self, tab),
+            Command::RestoreTab { tab, index } => {
+                tab_commands::restore(self, *tab, index).map(none_removed)
+            },
             Command::ActivateTab { tab } => tab_commands::activate(self, tab).map(none_removed),
             Command::MoveTab { tab, to_index } => {
                 tab_commands::move_to(self, tab, to_index).map(none_removed)

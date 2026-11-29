@@ -31,6 +31,18 @@ fn close_if_open(
     pane_commands::close(layout, pane)
 }
 
+impl Tab {
+    pub fn without(
+        self,
+        panes: Vec<PaneId>,
+    ) -> Result<Option<Self>> {
+        let mut alone = Layout::default();
+        alone.tabs.push(self);
+        alone.apply(Command::ClosePanes { panes })?;
+        Ok(alone.tabs.pop())
+    }
+}
+
 impl Layout {
     #[must_use]
     pub fn closed_by(
@@ -115,6 +127,18 @@ mod tests {
 
     fn focused(layout: &Layout) -> Option<PaneId> {
         layout.showing("").and_then(|tab| tab.focused().cloned())
+    }
+
+    #[test]
+    fn a_tab_without_some_panes_keeps_the_rest_and_without_all_is_gone() {
+        let tab = crate::test_support::tab_fixtures::tab_with(&["a", "b"]);
+        let name = |id: &str| PaneId::new(id).unwrap();
+        let kept = tab.clone().without(vec![name("a")]).unwrap().unwrap();
+        assert_eq!(kept.pane_ids(), [name("b")]);
+        assert_eq!(kept.focused(), Some(&name("b")));
+        let both = vec![name("a"), name("b")];
+        assert!(tab.clone().without(both).unwrap().is_none());
+        assert!(tab.without(vec![name("zz")]).is_err(), "not its pane");
     }
 
     #[test]

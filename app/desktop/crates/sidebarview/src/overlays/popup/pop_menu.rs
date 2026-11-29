@@ -62,6 +62,11 @@ fn native_entry(entry: &MenuEntry) -> NativeEntry {
             enabled: true,
             entries: native_entries(entries),
         },
+        MenuEntry::Unavailable { label } => NativeEntry::Item {
+            label: label.clone().into(),
+            enabled: false,
+            checked: false,
+        },
         MenuEntry::Separator => NativeEntry::Separator,
     }
 }
@@ -74,7 +79,7 @@ fn intent_at(
     match entries.get(*first)? {
         MenuEntry::Action { intent, .. } => rest.is_empty().then(|| intent.clone()),
         MenuEntry::Submenu { entries, .. } => intent_at(entries, rest),
-        MenuEntry::Separator => None,
+        MenuEntry::Separator | MenuEntry::Unavailable { .. } => None,
     }
 }
 
@@ -103,6 +108,18 @@ mod tests {
         for path in [vec![], vec![1], vec![2], vec![7], vec![0, 0]] {
             assert_eq!(intent_at(&entries(), &path), None, "{path:?}");
         }
+    }
+
+    #[test]
+    fn an_unavailable_entry_is_drawn_disabled_and_sends_nothing() {
+        let label = "Reopen".to_owned();
+        let entries = [MenuEntry::Unavailable { label }];
+        let drawn = native_entries(&entries);
+        assert!(matches!(
+            drawn.as_slice(),
+            [NativeEntry::Item { enabled: false, .. }]
+        ));
+        assert_eq!(intent_at(&entries, &[0]), None);
     }
 
     #[gpui::test]

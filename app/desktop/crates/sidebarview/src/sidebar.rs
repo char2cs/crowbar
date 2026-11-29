@@ -26,7 +26,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
-    AnyView, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Subscription, Window,
+    AnyView, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Subscription, Window,
 };
 use sidebar::{Mode, Panel, Preferences, Resizing, RowId, SpaceSwipe, WorkAtRisk};
 use ui::{Glide, ToastQueue};
@@ -44,6 +44,8 @@ use crate::panels::MergeDraft;
 use crate::panels::RowBounds;
 use crate::panels::Scrolls;
 use crate::panels::SpaceDraft;
+
+type Reopenable = Rc<dyn Fn(&App) -> bool>;
 
 pub struct Sidebar {
     pub(crate) data: Rc<dyn sidebar::Source>,
@@ -78,6 +80,7 @@ pub struct Sidebar {
     pub(crate) row_bounds: RowBounds,
     pub(crate) active_file: Option<String>,
     pub(crate) copied: Option<(String, sidebar::CopyNote)>,
+    pub(crate) reopenable: Reopenable,
 }
 
 impl EventEmitter<Event> for Sidebar {}
@@ -125,7 +128,15 @@ impl Sidebar {
             row_bounds: RowBounds::default(),
             active_file: None,
             copied: None,
+            reopenable: Rc::new(|_| false),
         }
+    }
+
+    pub fn ask_reopenable(
+        &mut self,
+        reopenable: Reopenable,
+    ) {
+        self.reopenable = reopenable;
     }
 
     pub fn preferences(&self) -> Preferences {

@@ -180,6 +180,7 @@ impl ShellView {
         self.watch_appearance(cx);
         self.follow_system_appearance(window.appearance(), cx);
         self.watch_pane_settings();
+        self.answer_sidebar_menu(cx);
         self.flush_settings_on_quit(cx);
         self.update_landing(cx);
     }

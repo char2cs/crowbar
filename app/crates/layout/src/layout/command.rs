@@ -6,6 +6,7 @@ pub(super) mod tab_commands;
 use protocol::{PaneId, PaneState, Params};
 
 use crate::ide::presentation::editor_view::EditorView;
+use crate::layout::tab::Tab;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::space_id::SpaceId;
 use crate::tab_id::TabId;
@@ -22,6 +23,10 @@ pub enum Command {
     },
     CloseTab {
         tab: TabId,
+    },
+    RestoreTab {
+        tab: Box<Tab>,
+        index: usize,
     },
     ActivateTab {
         tab: TabId,
@@ -174,7 +179,7 @@ mod tests {
         }
     }
 
-    fn tab_commands() -> [Command; 7] {
+    fn tab_commands() -> [Command; 8] {
         let tab = TabId(1);
         [
             Command::AddTab {
@@ -183,6 +188,10 @@ mod tests {
                 space: SpaceId::default(),
             },
             Command::CloseTab { tab },
+            Command::RestoreTab {
+                tab: Box::new(Tab::new(tab, String::new(), SpaceId::default())),
+                index: 0,
+            },
             Command::OpenComposed {
                 pane: PaneId::new("a").unwrap(),
                 tab,

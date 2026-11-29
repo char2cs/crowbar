@@ -34,6 +34,28 @@ pub(crate) fn close(
     Ok(removed.take_instances().into_values().collect())
 }
 
+pub(crate) fn restore(
+    layout: &mut Layout,
+    tab: Tab,
+    index: usize,
+) -> Result<()> {
+    if layout.tab(tab.id()).is_some() {
+        return Err(Error::DuplicateTab(tab.id()));
+    }
+    if layout.tabs.len() >= MAX_TABS {
+        return Err(Error::TooManyTabs { limit: MAX_TABS });
+    }
+    let mut held = tab.pane_ids().into_iter();
+    if let Some(pane) = held.find(|pane| layout.pane(pane).is_some()) {
+        return Err(Error::DuplicatePane(pane));
+    }
+    tab.validate()?;
+    let id = tab.id();
+    layout.tabs.insert(index.min(layout.tabs.len()), tab);
+    layout.show(id);
+    Ok(())
+}
+
 pub(crate) fn activate(
     layout: &mut Layout,
     id: TabId,
@@ -372,6 +394,50 @@ mod tests {
             })
             .unwrap();
         assert_eq!(order(&layout), [(1, true), (2, true), (3, false)]);
+    }
+
+    fn restore(
+        tab: &Tab,
+        index: usize,
+    ) -> Command {
+        Command::RestoreTab {
+            tab: Box::new(tab.clone()),
+            index,
+        }
+    }
+
+    #[test]
+    fn a_closed_tab_is_restored_where_it_was_as_it_was_and_shown() {
+        let commands = vec![add(1), add(2), open(2, "a"), open(2, "b"), add(3), pin(2)];
+        let mut layout = layout(commands);
+        let before = layout.tabs().to_vec();
+        layout.apply(Command::CloseTab { tab: TabId(2) }).unwrap();
+        layout.apply(restore(&before[0], 0)).unwrap();
+        assert_eq!(layout.tabs(), before, "pin, split and place");
+        assert_eq!(active(&layout), Some(TabId(2)), "shown");
+        layout.validate().unwrap();
+        layout.apply(Command::CloseTab { tab: TabId(3) }).unwrap();
+        layout.apply(restore(&before[2], 99)).unwrap();
+        assert_eq!(layout.tabs(), before, "past the end is last");
+    }
+
+    #[test]
+    fn restoring_over_an_open_tab_or_pane_is_refused() {
+        let closed = layout(vec![add(1), open(1, "a")]).tabs()[0].clone();
+        let cases = [
+            ("the tab", vec![add(1)], Error::DuplicateTab(TabId(1))),
+            (
+                "its pane",
+                vec![add(2), open(2, "a")],
+                Error::DuplicatePane(protocol::PaneId::new("a").unwrap()),
+            ),
+        ];
+        for (name, commands, error) in cases {
+            let mut layout = layout(commands);
+            let before = layout.clone();
+            assert_eq!(layout.apply(restore(&closed, 0)), Err(error), "{name}");
+            assert_eq!(layout, before, "{name}: unchanged");
+        }
     }
 
     #[test]

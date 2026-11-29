@@ -207,6 +207,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         self.close_leaving(left, Closing::Departed, cx);
+        self.state.forget_closed_in(left.1);
     }
 
     fn close_leaving(
@@ -286,6 +287,19 @@ mod tests {
         (Leaving::Departed, CloseChoice::Cancel, true),
         (Leaving::Departed, CloseChoice::Discard, false),
     ];
+
+    #[gpui::test]
+    fn a_departed_space_leaves_no_tab_to_reopen(cx: &mut TestAppContext) {
+        let mut opened = open_shell(cx);
+        let reopenable = opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.state.open_settings();
+            let space = shell.state.space();
+            shell.close_departed((&["t1".to_owned()], &[space]), cx);
+            opened.space.delete("t1");
+            shell.state.reopenable()
+        });
+        assert!(!reopenable);
+    }
 
     fn with_an_unsaved_file_and_a_second_chat(opened: &mut Opened) -> [protocol::PaneId; 3] {
         let chat = opened.pane.clone();

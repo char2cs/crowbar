@@ -24,6 +24,9 @@ impl ShellView {
     ) {
         let focus = Command::FocusPane { pane: chat.clone() };
         self.apply_guarded(vec![focus], cx);
+        if action == IdeMenuAction::ReopenClosed {
+            return self.following_focus(cx, Self::reopen_closed_file);
+        }
         self.run_shell_command(action.command(), window, cx);
     }
 }
@@ -32,9 +35,11 @@ impl ShellView {
 mod tests {
     use gpui::{Modifiers, TestAppContext};
     use keymap::ShellCommand;
+    use layout::Command;
     use protocol::PaneId;
 
-    use crate::panes::kinds::core_panes::TERMINAL;
+    use crate::panes::kinds::core_panes::{TERMINAL, chat_params, chat_type};
+    use crate::panes::kinds::pane_spec::PaneSpec;
     use crate::panes::tracking::group_focus::focused_group;
     use crate::shell::shell_view::test_support::{keys_of, panes_of, with_terminal};
     use crate::shell::shell_view::tests::Opened;
@@ -99,6 +104,49 @@ mod tests {
         assert_eq!(terminals.len(), 2, "a second terminal");
         let shown = shown_tab(&opened);
         assert!(shown.is_some() && shown != Some(first), "{shown:?}");
+    }
+
+    fn held(
+        opened: &Opened,
+        spec: &PaneSpec,
+    ) -> (Option<PaneId>, usize) {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            let layout = shell.state.layout();
+            let file = layout.find_pane(&spec.type_id, &spec.params);
+            (file.map(|file| file.pane_id.clone()), layout.tabs().len())
+        })
+    }
+
+    #[gpui::test]
+    fn the_menu_s_reopen_row_brings_back_files_and_not_view_tabs(cx: &mut TestAppContext) {
+        let (mut opened, _) = with_terminal(cx);
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.open_spec(PaneSpec::editor("t1", "src/a.ts"), cx);
+        });
+        let spec = PaneSpec::editor("t1", "src/a.ts").expect("an editor");
+        let (file, tabs) = held(&opened, &spec);
+        let file = file.expect("the file");
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![Command::ClosePane { pane: file }], cx);
+            let view = (chat_type().unwrap(), chat_params("t2").unwrap());
+            shell.open_from_sidebar(view, cx);
+            let other = shell.state.showing().map(layout::Tab::id).unwrap();
+            shell.apply_guarded(vec![Command::CloseTab { tab: other }], cx);
+        });
+        opened.window.run_until_parked();
+        open_menu(&mut opened);
+        let row = opened
+            .window
+            .debug_bounds("ide-menu-Reopen closed tab")
+            .expect("the menu is drawn");
+        opened
+            .window
+            .simulate_click(row.center(), Modifiers::none());
+        opened.window.run_until_parked();
+        let (file, after) = held(&opened, &spec);
+        assert!(file.is_some(), "the file is back");
+        assert_eq!(after, tabs, "the closed view tab stays closed");
     }
 
     fn in_the_default_colour(opened: &mut Opened) -> usize {

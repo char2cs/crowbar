@@ -37,7 +37,9 @@ mod tests {
         let labels: Vec<&str> = entries
             .iter()
             .map(|entry| match entry {
-                MenuEntry::Action { label, .. } | MenuEntry::Submenu { label, .. } => label,
+                MenuEntry::Action { label, .. }
+                | MenuEntry::Submenu { label, .. }
+                | MenuEntry::Unavailable { label } => label,
                 MenuEntry::Separator => "-",
             })
             .collect();

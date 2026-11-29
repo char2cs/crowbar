@@ -33,7 +33,7 @@ impl ShellView {
                 this.apply_from_strip(&[Command::CloseTab { tab }], cx);
             }),
             enabled_by(close_others, others.first().map(drop)),
-            enabled_by(reopen, self.state.reopenable().map(drop)),
+            enabled_by(reopen, self.state.reopenable().then_some(())),
         ]
         .map(MenuItem::Action)
         .into();
@@ -316,6 +316,109 @@ mod tests {
         assert!(held_file(&opened).is_some(), "reopened");
         right_click(&mut opened, 0);
         assert_eq!(offered(&menus)[3], "Reopen Closed Tab (off)");
+    }
+
+    fn press_reopen(opened: &mut Opened) {
+        opened
+            .window
+            .simulate_keystrokes(&keys_of(ShellCommand::ReopenClosedTab));
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn a_closed_view_tab_comes_back_where_it_was_with_its_pin_and_active(cx: &mut TestAppContext) {
+        let menus = menus(cx);
+        let mut opened = open_started_shell(cx);
+        open_chats(&mut opened, &["t2", "t3"]);
+        pick(&mut opened, &menus, (1, "Pin Tab"));
+        pick(&mut opened, &menus, (0, "Close"));
+        assert_eq!(order(&opened), ["t1", "t3"]);
+        pick(&mut opened, &menus, (1, "Reopen Closed Tab"));
+        assert_eq!(order(&opened), ["t2", "t1", "t3"]);
+        assert_eq!(shown(&opened).as_deref(), Some("t2"), "active");
+        right_click(&mut opened, 0);
+        assert_eq!(offered(&menus)[0], "Unpin Tab", "still pinned");
+        assert_eq!(offered(&menus)[3], "Reopen Closed Tab (off)");
+    }
+
+    #[gpui::test]
+    fn the_shortcut_brings_back_the_last_tab_after_it_closed(cx: &mut TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        split(&mut opened);
+        let before = layout_of(&opened).tabs().to_vec();
+        let tab = before[0].id();
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_from_strip(&[Command::CloseTab { tab }], cx);
+        });
+        opened.window.run_until_parked();
+        assert!(order(&opened).is_empty(), "the last tab closed");
+        press_reopen(&mut opened);
+        assert_eq!(layout_of(&opened).tabs(), before, "chats and split");
+    }
+
+    fn layout_of(opened: &Opened) -> layout::Layout {
+        opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.state.layout().clone())
+    }
+
+    fn sidebar_offer(
+        opened: &mut Opened,
+        menus: &Menus,
+    ) -> Option<String> {
+        let at = opened
+            .window
+            .debug_bounds("sidebar-footer")
+            .expect("a footer");
+        let none = Modifiers::none();
+        opened
+            .window
+            .simulate_mouse_down(at.center(), MouseButton::Right, none);
+        opened
+            .window
+            .simulate_mouse_up(at.center(), MouseButton::Right, none);
+        opened.window.run_until_parked();
+        let mut offered = offered(menus).into_iter();
+        offered.find(|entry| entry.starts_with("Reopen"))
+    }
+
+    #[gpui::test]
+    fn the_sidebar_menu_offers_reopening_only_when_something_can_return(cx: &mut TestAppContext) {
+        let menus = menus(cx);
+        let mut opened = open_started_shell(cx);
+        open_chats(&mut opened, &["t2"]);
+        let off = Some("Reopen Closed Tab (off)".to_owned());
+        assert_eq!(sidebar_offer(&mut opened, &menus), off);
+        pick(&mut opened, &menus, (1, "Close"));
+        let on = Some("Reopen Closed Tab".to_owned());
+        assert_eq!(sidebar_offer(&mut opened, &menus), on);
+        opened.space.delete("t2");
+        assert_eq!(sidebar_offer(&mut opened, &menus), off, "deleted since");
+        press_reopen(&mut opened);
+        assert_eq!(order(&opened), ["t1"]);
+    }
+
+    #[gpui::test]
+    fn reopening_a_tab_of_another_space_switches_to_it(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        opened.space.know(("far", OTHER));
+        list_tabs(&mut opened, "project");
+        open_chats(&mut opened, &["far"]);
+        let far = opened.shell.read_with(&opened.window, |shell, _| {
+            let tabs = shell.state.layout().tabs().iter();
+            tabs.map(Tab::id).next_back().expect("the far tab")
+        });
+        switch_to(&mut opened, crate::shell::shell_view::tests::SPACE);
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![Command::CloseTab { tab: far }], cx);
+        });
+        press_reopen(&mut opened);
+        let active = opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.data.active_project());
+        assert_eq!(active.as_ref().map(AsRef::as_ref), Some(OTHER));
     }
 
     fn split(opened: &mut Opened) {

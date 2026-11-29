@@ -9,7 +9,7 @@ use panehost::{Keyboard, PaneHost};
 use crate::error::{Error, Result};
 use crate::panes::browser::browser_ids::BrowserIds;
 use crate::panes::browser::browser_pages::BrowserPages;
-use crate::panes::ide::closed_panes::ClosedPanes;
+use crate::panes::ide::closed_history::ClosedHistory;
 use crate::panes::ide::tab_cap;
 use crate::panes::kinds::serials::Serials;
 use crate::panes::terminals::terminal_ids::TerminalIds;
@@ -31,6 +31,7 @@ pub(crate) mod host;
 pub(crate) mod persistence;
 mod placing;
 mod renaming;
+pub(crate) mod reopening;
 mod separating;
 pub(crate) mod thread_style;
 
@@ -49,7 +50,7 @@ pub(crate) struct ShellState {
     browsers: BrowserIds,
     terminals: TerminalIds,
     serials: Serials,
-    closed: ClosedPanes,
+    closed: ClosedHistory,
     keyboard: Keyboard,
     pages: BrowserPages,
     replies: Arc<Replies>,
@@ -105,7 +106,7 @@ impl ShellState {
             browsers,
             terminals,
             serials,
-            closed: ClosedPanes::default(),
+            closed: ClosedHistory::default(),
             keyboard: Keyboard::default(),
             pages: BrowserPages::default(),
             replies: Arc::default(),
@@ -197,7 +198,7 @@ impl ShellState {
         &mut self,
         command: Command,
     ) -> bool {
-        let closing = ClosedPanes::closing(self.history.layout(), &command);
+        let closing = ClosedHistory::closing(self.history.layout(), &command);
         let result = self.history.apply(command);
         if let Err(error) = &result {
             tracing::warn!(%error, "the layout refused a command");

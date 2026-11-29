@@ -118,6 +118,15 @@ pub(crate) fn opened_state(
     PaneState::new(serde_json::Value::Object(fields)).unwrap_or_else(|_| state.clone())
 }
 
+pub(crate) fn without_session(instance: &PaneInstance) -> Option<PaneState> {
+    if instance.type_id.as_str() != TERMINAL {
+        return None;
+    }
+    let mut fields = instance.state.as_value().as_object()?.clone();
+    fields.remove(SESSION_KEY)?;
+    PaneState::new(serde_json::Value::Object(fields)).ok()
+}
+
 fn name(
     titles: &Titles,
     pane: &PaneId,

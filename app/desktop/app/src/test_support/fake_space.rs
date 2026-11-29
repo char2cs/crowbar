@@ -1,6 +1,7 @@
 use std::cell::{Cell, RefCell};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
+use crate::panes::ide::known_chats::KnownChats;
 use crate::shell::shell_state::active_space::ActiveSpace;
 use crate::shell::shell_state::thread_style::ThreadStyle;
 
@@ -10,6 +11,7 @@ pub(crate) struct FakeSpace {
     chats: RefCell<BTreeMap<String, String>>,
     workspaces: RefCell<BTreeMap<String, String>>,
     terminal_first: Cell<bool>,
+    deleted: RefCell<BTreeSet<String>>,
 }
 
 impl FakeSpace {
@@ -26,6 +28,13 @@ impl FakeSpace {
 
     pub(crate) fn prefer_chat(&self) {
         self.terminal_first.set(false);
+    }
+
+    pub(crate) fn delete(
+        &self,
+        chat: &str,
+    ) {
+        self.deleted.borrow_mut().insert(chat.to_owned());
     }
 
     pub(crate) fn know(
@@ -64,6 +73,15 @@ impl ActiveSpace for FakeSpace {
         chat: &str,
     ) -> Option<String> {
         self.workspaces.borrow().get(chat).cloned()
+    }
+}
+
+impl KnownChats for FakeSpace {
+    fn has_chat(
+        &self,
+        chat: &str,
+    ) -> bool {
+        !self.deleted.borrow().contains(chat)
     }
 }
 

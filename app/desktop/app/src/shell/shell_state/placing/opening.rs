@@ -1,4 +1,4 @@
-use layout::{Command, Layout};
+use layout::Command;
 use protocol::{PaneId, PaneTypeId, Params};
 
 use super::preview::keeping;
@@ -6,7 +6,6 @@ use crate::panes::content::settings_panes::{settings_of, settings_type};
 use crate::panes::kinds::core_panes::THREAD_ID;
 use crate::panes::kinds::pane_opener::{focus_commands, open_view_commands};
 use crate::panes::kinds::pane_spec::PaneSpec;
-use crate::panes::tracking::focused_chat::chat_pane;
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {
@@ -79,26 +78,6 @@ impl ShellState {
             Err(error) => tracing::warn!(%error, "could not open the pane"),
         }
     }
-
-    pub(crate) fn reopenable(&self) -> Option<usize> {
-        self.closed.newest(hosted(self.history.layout()))
-    }
-
-    pub(crate) fn reopen_closed(&mut self) -> bool {
-        let layout = self.history.layout();
-        let Some(spec) = self.closed.take_newest(hosted(layout)) else {
-            return false;
-        };
-        self.open_spec(spec);
-        true
-    }
-}
-
-fn hosted(layout: &Layout) -> impl Fn(&PaneSpec) -> bool {
-    |spec| {
-        let chat = spec.params.get(THREAD_ID);
-        chat.and_then(|chat| chat_pane(layout, chat)).is_some()
-    }
 }
 
 #[cfg(test)]
@@ -168,54 +147,6 @@ mod tests {
         );
         let active = rig.shell.showing().map(Tab::id);
         assert_eq!(active, Some(rig.shell.layout().tabs()[0].id()));
-    }
-
-    #[test]
-    fn a_closed_file_tab_comes_back_once_and_a_closed_chat_never_does() {
-        let mut rig = shell_rig();
-        assert!(!rig.shell.reopen_closed(), "nothing closed yet");
-        assert!(rig.shell.reopenable().is_none(), "nothing to offer");
-        open_chat(&mut rig.shell, "t1");
-        let chat = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
-        rig.shell
-            .open_spec(PaneSpec::editor("t1", "src/a.ts").unwrap());
-        let file = rig.shell.layout().tabs()[0].pane_ids()[1].clone();
-        rig.shell.apply(vec![Command::ClosePane { pane: file }]);
-        rig.shell.apply(vec![Command::ClosePane { pane: chat }]);
-        assert!(!rig.shell.reopen_closed(), "nowhere to put the file");
-        open_chat(&mut rig.shell, "t1");
-        assert!(rig.shell.reopen_closed(), "the file is reopened");
-        assert!(!rig.shell.reopen_closed(), "only once, and not the chat");
-        assert_eq!(rig.shell.layout().pane_count(), 2, "the chat and its file");
-    }
-
-    #[test]
-    fn reopening_skips_a_tab_whose_chat_is_not_open() {
-        let mut rig = shell_rig();
-        let editors = ["t1", "t2"].map(|chat| {
-            open_chat(&mut rig.shell, chat);
-            let spec = PaneSpec::editor(chat, "src/a.ts").unwrap();
-            rig.shell.open_spec(spec.clone());
-            spec
-        });
-        let held = |rig: &crate::test_support::ShellRig, spec: &PaneSpec| {
-            let found = rig.shell.layout().find_pane(&spec.type_id, &spec.params);
-            found.map(|pane| pane.pane_id.clone())
-        };
-        for spec in &editors {
-            let pane = held(&rig, spec).unwrap();
-            rig.shell.apply(vec![Command::ClosePane { pane }]);
-        }
-        let chat = (chat_type().unwrap(), chat_params("t2").unwrap());
-        let chat = rig.shell.layout().find_pane(&chat.0, &chat.1);
-        let pane = chat.unwrap().pane_id.clone();
-        rig.shell.apply(vec![Command::ClosePane { pane }]);
-        assert!(rig.shell.reopen_closed(), "the older file has its chat");
-        assert!(held(&rig, &editors[0]).is_some(), "t1's file is back");
-        assert!(!rig.shell.reopen_closed(), "t2 is not open");
-        open_chat(&mut rig.shell, "t2");
-        assert!(rig.shell.reopen_closed(), "still remembered");
-        assert!(held(&rig, &editors[1]).is_some(), "t2's file is back");
     }
 
     #[test]

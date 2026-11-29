@@ -1,8 +1,9 @@
 use std::rc::Rc;
 
+use crate::panes::ide::known_chats::KnownChats;
 use crate::shell::shell_state::thread_style::ThreadStyle;
 
-pub(crate) trait ActiveSpace: ThreadStyle {
+pub(crate) trait ActiveSpace: ThreadStyle + KnownChats {
     fn active(&self) -> String;
 
     fn of_chat(

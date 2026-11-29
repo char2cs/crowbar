@@ -1,6 +1,9 @@
-use gpui::{Context, Window};
+use std::rc::Rc;
+
+use gpui::{App, Context, Window};
 use layout::Command;
 
+use crate::shell::shell_state::reopening::Reopened;
 use crate::shell::shell_view::ShellView;
 
 mod files;
@@ -13,7 +16,36 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.state.reopen_closed() {
+        match self.state.reopen_closed() {
+            Reopened::Nothing => {},
+            Reopened::File => self.refresh(cx),
+            Reopened::View(tab) => {
+                self.separate_per_space();
+                self.refresh(cx);
+                self.show_space_reached(tab);
+            },
+        }
+    }
+
+    pub(crate) fn answer_sidebar_menu(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let shell = cx.weak_entity();
+        let reopenable = move |cx: &App| {
+            let asked = shell.read_with(cx, |this, _| this.state.reopenable());
+            asked.unwrap_or(false)
+        };
+        self.sidebar.update(cx, |sidebar, _| {
+            sidebar.ask_reopenable(Rc::new(reopenable));
+        });
+    }
+
+    pub(crate) fn reopen_closed_file(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.state.reopen_closed_file() {
             self.refresh(cx);
         }
     }
