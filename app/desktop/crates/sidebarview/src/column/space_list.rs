@@ -17,7 +17,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use gpui::{Entity, Subscription};
-use sidebar::{DockSide, ProjectId, SearchHit, SearchIndex};
+use sidebar::{DockSide, HostId, ProjectId, SearchHit, SearchIndex};
 use ui::{Glide, Motion, PopoverHandle, SPRING, TextInput};
 
 const SPAN: Duration = Duration::from_millis(320);
@@ -27,6 +27,7 @@ const SLIDE: f32 = 14.0;
 pub(crate) struct SpaceList {
     query: Entity<TextInput>,
     index: Option<SearchIndex>,
+    indexed: Option<(u64, HostId)>,
     hits: Option<Rc<[SearchHit]>>,
     _typed: Subscription,
     motion: Glide,
@@ -45,6 +46,7 @@ impl SpaceList {
         Self {
             query,
             index: None,
+            indexed: None,
             hits: None,
             _typed: typed,
             motion: entry,

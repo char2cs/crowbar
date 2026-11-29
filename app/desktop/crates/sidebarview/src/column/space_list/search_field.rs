@@ -3,7 +3,7 @@ use gpui::{
     IntoElement, MouseButton, ParentElement, StatefulInteractiveElement, Styled, Subscription,
     Window, div, px,
 };
-use sidebar::SearchIndex;
+use sidebar::{HostId, SearchIndex};
 use ui::{Icon, IconName, Surface, TextInput, TextInputEvent, TextInputStyle, Theme};
 
 use crate::sidebar::{ICON_LARGE, ICON_SMALL, Sidebar};
@@ -51,7 +51,9 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) {
         self.data_moved(cx);
-        if let Some(list) = self.space_list.as_mut() {
+        let stamp = self.index_stamp();
+        let stale = self.space_list.as_mut();
+        if let Some(list) = stale.filter(|list| stamp.is_none() || list.indexed != stamp) {
             list.index = None;
         }
         self.refresh_hits(cx);
@@ -75,13 +77,19 @@ impl Sidebar {
         }
     }
 
+    fn index_stamp(&self) -> Option<(u64, HostId)> {
+        self.data.revision().zip(self.data.shown_host())
+    }
+
     fn rebuild_index(&mut self) {
         let index = self
             .data
             .shown_host()
             .map(|shown| SearchIndex::new(&self.data.search_spaces(), &shown));
+        let stamp = self.index_stamp();
         if let Some(list) = self.space_list.as_mut() {
             list.index = index;
+            list.indexed = stamp;
         }
     }
 
@@ -340,6 +348,24 @@ mod tests {
         cx.simulate_input("z");
         cx.run_until_parked();
         assert!(!Rc::ptr_eq(&first, &matches(&sidebar, cx)), "a new query");
+    }
+
+    #[gpui::test]
+    fn the_index_is_built_once_for_one_revision_and_shown_host(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        recorder.at_revision(1);
+        search(cx, "later");
+        let built = recorder.searches();
+        let changed = |cx: &mut VisualTestContext| {
+            sidebar.update(cx, Sidebar::data_changed);
+            cx.run_until_parked();
+            recorder.searches() - built
+        };
+        assert_eq!([changed(cx), changed(cx)], [0, 0], "nothing moved");
+        recorder.at_revision(2);
+        assert_eq!([changed(cx), changed(cx)], [1, 1], "new data");
+        recorder.show_host("elsewhere");
+        assert_eq!([changed(cx), changed(cx)], [2, 2], "another host");
     }
 
     #[gpui::test]
