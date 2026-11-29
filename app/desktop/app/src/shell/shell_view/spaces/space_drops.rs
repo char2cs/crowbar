@@ -3,6 +3,7 @@ use layout::{Edge, Layout, Placement, TabId};
 use ui::ToastKind;
 use viewtabs::TabDrop;
 
+use crate::panes::ide::tab_scope::TabScope;
 use crate::panes::tracking::open_chats::panes_showing;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice_key::NoticeKey;
@@ -35,7 +36,7 @@ impl ShellView {
         let open = panes_showing(self.state.layout(), &[chat.to_owned()]);
         if let Some(pane) = open.first() {
             let commands = self.tabs.update(cx, |bar, _| bar.pane_drop(pane, at));
-            return self.apply_guarded(commands, cx);
+            return self.apply_from_strip(&commands, cx);
         }
         let TabDrop::Merge(tab) = at else {
             return;
@@ -44,6 +45,7 @@ impl ShellView {
             return;
         };
         self.state.open_chat_at(chat, (tab, placement));
+        self.show_space_reached(tab);
         self.refresh(cx);
     }
 
@@ -80,7 +82,8 @@ impl ShellView {
         (dragged, target): (&str, &str),
         cx: &mut Context<'_, Self>,
     ) -> bool {
-        let crossing = crosses(dragged, target);
+        let per_space = self.tab_scope() == TabScope::Project;
+        let crossing = per_space && crosses(dragged, target);
         if crossing {
             let said = (ToastKind::Error, OTHER_SPACE.to_owned());
             self.show_notice(NoticeKey::Command, said, cx);
@@ -121,7 +124,9 @@ mod tests {
 
     use super::*;
     use crate::panes::kinds::core_panes::{chat_params, chat_type};
-    use crate::shell::shell_view::tests::{Opened, open_shell};
+    use crate::shell::shell_view::test_support::{OTHER, list_tabs, listed, switch_to};
+    use crate::shell::shell_view::tests::{Opened, SPACE, open_shell};
+    use layoutview::LayoutEvent;
 
     fn open_chats(
         opened: &mut Opened,
@@ -249,6 +254,101 @@ mod tests {
             layout.apply(add(id, space)).unwrap();
         }
         layout
+    }
+
+    fn two_spaces(
+        cx: &mut TestAppContext,
+        scope: &str,
+    ) -> Opened {
+        let mut opened = listed(cx);
+        opened.space.know(("t1", SPACE));
+        opened.space.know(("t2", OTHER));
+        list_tabs(&mut opened, scope);
+        open_chats(&mut opened, &["t2"]);
+        opened
+    }
+
+    const SCOPES: &[(&str, usize)] = &[("all", 1), ("project", 2)];
+
+    #[gpui::test]
+    fn another_space_s_tab_joins_the_one_on_screen_only_while_tabs_are_listed_together(
+        cx: &mut TestAppContext
+    ) {
+        for (scope, left) in SCOPES {
+            let mut opened = two_spaces(&mut *cx, scope);
+            let (own, other) = (tab_of(&mut opened, "t1"), tab_of(&mut opened, "t2"));
+            merge(&mut opened, other, own);
+            assert_eq!(tabs(&mut opened).len(), *left, "{scope}");
+        }
+    }
+
+    fn merge(
+        opened: &mut Opened,
+        tab: TabId,
+        onto: TabId,
+    ) {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            let beside = after_last_pane(shell.state.layout(), onto).expect("a pane");
+            shell.drop_view(tab, (onto, &beside), cx);
+            shell.refresh(cx);
+        });
+    }
+
+    fn detach(
+        opened: &mut Opened,
+        (chat, new_tab): (&str, TabId),
+    ) {
+        let (layout, pane) = opened.shell.read_with(&opened.window, |shell, _| {
+            let panes = panes_showing(shell.state.layout(), &[chat.to_owned()]);
+            (shell.layout.clone(), panes[0].clone())
+        });
+        let command = layout::Command::DetachPane {
+            pane,
+            new_tab,
+            title: String::new(),
+        };
+        layout.update(&mut opened.window, |_, cx| {
+            cx.emit(LayoutEvent::Apply(command));
+        });
+        opened.window.run_until_parked();
+    }
+
+    type OnScreen = (Option<String>, Option<(TabId, String)>);
+
+    fn on_screen(opened: &mut Opened) -> OnScreen {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            let chosen = shell.data.chosen_project();
+            let space = chosen.as_deref().unwrap_or_default();
+            let tab = shell.state.layout().showing(space);
+            let held = tab.map(|tab| (tab.id(), tab.space().to_owned()));
+            (chosen, held)
+        })
+    }
+
+    #[gpui::test]
+    fn a_split_made_in_another_space_s_tab_brings_that_tab_on_screen(cx: &mut TestAppContext) {
+        for chat in ["t1", "t3"] {
+            let mut opened = two_spaces(&mut *cx, "all");
+            let other = tab_of(&mut opened, "t2");
+            drop_row(&mut opened, chat, TabDrop::Merge(other));
+            assert_eq!(tab_of(&mut opened, chat), other, "{chat}");
+            let there = (Some(OTHER.to_owned()), Some((other, OTHER.to_owned())));
+            assert_eq!(on_screen(&mut opened), there, "{chat}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_visitor_pulled_out_gets_a_tab_of_its_own_space(cx: &mut TestAppContext) {
+        let mut opened = two_spaces(cx, "all");
+        let (own, other) = (tab_of(&mut opened, "t1"), tab_of(&mut opened, "t2"));
+        merge(&mut opened, other, own);
+        let new_tab = TabId(900);
+        detach(&mut opened, ("t2", new_tab));
+        let theirs = (Some(OTHER.to_owned()), Some((new_tab, OTHER.to_owned())));
+        assert_eq!(on_screen(&mut opened), theirs);
+        switch_to(&mut opened, SPACE);
+        let ours = (Some(SPACE.to_owned()), Some((own, SPACE.to_owned())));
+        assert_eq!(on_screen(&mut opened), ours, "left as it was");
     }
 
     #[test]

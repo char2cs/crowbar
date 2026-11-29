@@ -1,3 +1,5 @@
+use std::slice;
+
 use gpui::{Context, Entity, MouseDownEvent, Subscription, Window};
 use keymap::ShellCommand;
 use layout::Command;
@@ -127,7 +129,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         match event {
-            LayoutEvent::Apply(command) => return self.apply_guarded(vec![command.clone()], cx),
+            LayoutEvent::Apply(one) => return self.apply_from_strip(slice::from_ref(one), cx),
             LayoutEvent::StripFocus { pane } => {
                 let focus = Command::FocusPane { pane: pane.clone() };
                 self.state.apply_from_strip(vec![focus]);

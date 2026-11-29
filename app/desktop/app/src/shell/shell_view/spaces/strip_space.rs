@@ -1,5 +1,5 @@
 use gpui::Context;
-use layout::{Command, Layout, SpaceId};
+use layout::{Command, Layout, SpaceId, TabId};
 use sidebar::Sink as _;
 
 use crate::shell::shell_view::ShellView;
@@ -11,10 +11,20 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let active = self.state.space();
-        let commands = made_in(commands, &active);
-        let visited = space_to_visit(&commands, self.state.layout(), &active);
+        let commands = self.state.sent_home(made_in(commands, &active));
+        let reached = commands.iter().rev().find_map(destination);
         self.apply_guarded(commands, cx);
-        if let Some(space) = visited {
+        if let Some(tab) = reached {
+            self.show_space_reached(tab);
+        }
+    }
+
+    pub(crate) fn show_space_reached(
+        &self,
+        tab: TabId,
+    ) {
+        let active = self.state.space();
+        if let Some(space) = space_to_visit(tab, self.state.layout(), &active) {
             self.choose_space(&space);
         }
     }
@@ -55,23 +65,26 @@ fn in_active(
     }
 }
 
+fn destination(command: &Command) -> Option<TabId> {
+    match command {
+        Command::ActivateTab { tab } => Some(*tab),
+        Command::MovePaneToTab { to, .. } => Some(*to),
+        Command::DetachPane { new_tab, .. } => Some(*new_tab),
+        _ => None,
+    }
+}
+
 fn space_to_visit(
-    commands: &[Command],
+    reached: TabId,
     layout: &Layout,
     active: &str,
 ) -> Option<String> {
-    let activated = commands.iter().find_map(|command| match command {
-        Command::ActivateTab { tab } => layout.tab(*tab),
-        _ => None,
-    })?;
-    let space = activated.space();
+    let space = layout.tab(reached)?.space();
     (!space.is_empty() && space != active).then(|| space.to_owned())
 }
 
 #[cfg(test)]
 mod tests {
-    use layout::TabId;
-
     use super::*;
 
     fn add(
@@ -104,8 +117,9 @@ mod tests {
     #[test]
     fn activating_a_tab_of_another_space_visits_that_space() {
         for (name, tab, visited) in CASES {
-            let activate = [Command::ActivateTab { tab: TabId(*tab) }];
-            let space = space_to_visit(&activate, &layout(), "p1");
+            let activate = Command::ActivateTab { tab: TabId(*tab) };
+            let reached = destination(&activate).expect("a destination");
+            let space = space_to_visit(reached, &layout(), "p1");
             assert_eq!(space.as_deref(), *visited, "{name}");
         }
     }

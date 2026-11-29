@@ -17,6 +17,37 @@ impl ShellState {
         self.space.of_chat(&chat)
     }
 
+    pub(crate) fn sent_home(
+        &self,
+        commands: Vec<Command>,
+    ) -> Vec<Command> {
+        let homed = commands.into_iter().flat_map(|command| {
+            let follow = self.rehoming(&command);
+            std::iter::once(command).chain(follow)
+        });
+        homed.collect()
+    }
+
+    fn rehoming(
+        &self,
+        command: &Command,
+    ) -> Vec<Command> {
+        let Command::DetachPane { pane, new_tab, .. } = command else {
+            return Vec::new();
+        };
+        let source = self.history.layout().tab_of(pane);
+        let own = self.space_of_pane(pane);
+        let Some((source, own)) = source.zip(own).filter(|(tab, own)| tab.space() != own) else {
+            return Vec::new();
+        };
+        let (tab, space) = (*new_tab, SpaceId::new(own));
+        vec![
+            Command::AdoptSpace { tab, space },
+            Command::ActivateTab { tab: source.id() },
+            Command::ActivateTab { tab },
+        ]
+    }
+
     pub(crate) fn separate_spaces(&mut self) -> bool {
         let visitors = self.visitors();
         if visitors.is_empty() {
