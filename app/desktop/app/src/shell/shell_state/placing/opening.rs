@@ -1,13 +1,10 @@
-use layout::{Command, Layout, Placement, TabId};
+use layout::Command;
 use protocol::{PaneId, PaneTypeId, Params};
 
 use super::preview::keeping;
-use crate::error::Result;
 use crate::panes::content::settings_panes::{settings_of, settings_type};
-use crate::panes::kinds::core_panes::{THREAD_ID, chat_params, chat_type};
-use crate::panes::kinds::pane_opener::{
-    focus_commands, open_at, open_view_commands, promote_composer,
-};
+use crate::panes::kinds::core_panes::THREAD_ID;
+use crate::panes::kinds::pane_opener::{focus_commands, open_view_commands};
 use crate::panes::kinds::pane_spec::PaneSpec;
 use crate::panes::tracking::focused_chat::chat_pane;
 use crate::shell::shell_state::ShellState;
@@ -73,61 +70,6 @@ impl ShellState {
         }
     }
 
-    pub(crate) fn open_chat_at(
-        &mut self,
-        chat: &str,
-        (tab, placement): (TabId, Placement),
-    ) {
-        match self.drop_commands(chat, (tab, placement)) {
-            Ok(commands) => self.apply(commands),
-            Err(error) => tracing::warn!(%error, "could not open the dropped chat"),
-        }
-    }
-
-    fn drop_commands(
-        &self,
-        chat: &str,
-        at: (TabId, Placement),
-    ) -> Result<Vec<Command>> {
-        let (type_id, params) = (chat_type()?, chat_params(chat)?);
-        let layout = self.history.layout();
-        let mut commands = promote_composer(layout, (&type_id, &params), &self.serials)?;
-        commands.push(open_at((type_id, params), at, &self.serials)?);
-        Ok(commands)
-    }
-
-    pub(crate) fn open_chat_between(
-        &mut self,
-        chat: &str,
-        (listed, gap): (&[TabId], usize),
-    ) -> Option<TabId> {
-        let to_index = index_at_gap(self.history.layout(), (listed, gap));
-        let commands = match self.tab_commands(chat, to_index) {
-            Ok(commands) => commands,
-            Err(error) => {
-                tracing::warn!(%error, "could not open the dropped chat");
-                return None;
-            },
-        };
-        let tab = commands.iter().find_map(made_tab);
-        self.apply(commands);
-        tab
-    }
-
-    fn tab_commands(
-        &self,
-        chat: &str,
-        to_index: usize,
-    ) -> Result<Vec<Command>> {
-        let view = (chat_type()?, chat_params(chat)?);
-        let space = self.space_of(&view.1);
-        let layout = self.history.layout();
-        let mut commands = open_view_commands(layout, &space, view, &self.serials)?;
-        let made = commands.iter().find_map(made_tab);
-        commands.extend(made.map(|tab| Command::MoveTab { tab, to_index }));
-        Ok(commands)
-    }
-
     pub(crate) fn open_spec(
         &mut self,
         spec: PaneSpec,
@@ -152,27 +94,10 @@ impl ShellState {
     }
 }
 
-fn index_at_gap(
-    layout: &Layout,
-    (listed, gap): (&[TabId], usize),
-) -> usize {
-    let position = |id: &TabId| layout.tabs().iter().position(|tab| tab.id() == *id);
-    let before = listed.get(gap).and_then(position);
-    let after_last = || listed.last().and_then(position).map(|last| last + 1);
-    before.or_else(after_last).unwrap_or(layout.tabs().len())
-}
-
-fn made_tab(command: &Command) -> Option<TabId> {
-    match command {
-        Command::AddTab { id, .. } => Some(*id),
-        Command::OpenComposed { tab, .. } => Some(*tab),
-        _ => None,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::panes::kinds::core_panes::{chat_params, chat_type};
     use crate::test_support::{open_chat, resync, shell_rig, synced_chat};
     use layout::Tab;
     use protocol::{PaneFrame, encode};
@@ -236,46 +161,6 @@ mod tests {
         );
         let active = rig.shell.showing().map(Tab::id);
         assert_eq!(active, Some(rig.shell.layout().tabs()[0].id()));
-    }
-
-    #[test]
-    fn a_chat_dropped_on_a_pane_opens_beside_it_and_an_open_one_moves() {
-        let mut rig = shell_rig();
-        open_chat(&mut rig.shell, "t1");
-        open_chat(&mut rig.shell, "t2");
-        let first = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
-        let tab = rig.shell.layout().tabs()[0].id();
-        let placement = Placement {
-            target: first,
-            edge: layout::Edge::Left,
-        };
-        rig.shell.open_chat_at("t3", (tab, placement.clone()));
-        assert_eq!(rig.shell.layout().pane_count(), 3, "t3 opened");
-        rig.shell.open_chat_at("t2", (tab, placement.clone()));
-        assert_eq!(rig.shell.layout().pane_count(), 3, "t2 moved, not copied");
-        let composing = compose_chat(&mut rig.shell, "t4");
-        let tabs = rig.shell.layout().tabs().len();
-        rig.shell.open_chat_at("t4", (tab, placement));
-        let layout = rig.shell.layout();
-        let held = layout.tab_of(&composing).map(Tab::id);
-        assert_eq!(held, Some(tab), "the composer's own pane moved there");
-        assert_eq!((layout.pane_count(), layout.tabs().len()), (4, tabs));
-    }
-
-    fn compose_chat(
-        shell: &mut ShellState,
-        chat: &str,
-    ) -> PaneId {
-        let pane = PaneId::new("composing").unwrap();
-        let instance = layout::PaneInstance {
-            pane_id: pane.clone(),
-            type_id: chat_type().unwrap(),
-            params: chat_params(chat).unwrap(),
-            state: protocol::PaneState::default(),
-        };
-        let space = layout::SpaceId::default();
-        shell.apply(vec![Command::Compose { space, instance }]);
-        pane
     }
 
     #[test]

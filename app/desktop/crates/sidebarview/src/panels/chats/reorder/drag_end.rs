@@ -11,12 +11,20 @@ fn listen_for_release(
 ) {
     let sidebar = sidebar.clone();
     window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx: &mut App| {
-        if phase != DispatchPhase::Capture || event.button != MouseButton::Left {
-            return;
-        }
-        let sidebar = sidebar.clone();
-        cx.defer(move |cx| sidebar.update(cx, Sidebar::release_pointer));
+        release_after_dispatch(&sidebar, (event.button, phase), cx);
     });
+}
+
+fn release_after_dispatch(
+    sidebar: &Entity<Sidebar>,
+    (button, phase): (MouseButton, DispatchPhase),
+    cx: &mut App,
+) {
+    if phase != DispatchPhase::Capture || button != MouseButton::Left {
+        return;
+    }
+    let sidebar = sidebar.clone();
+    cx.defer(move |cx| sidebar.update(cx, Sidebar::release_pointer));
 }
 
 impl Sidebar {

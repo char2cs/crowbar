@@ -303,24 +303,26 @@ mod tests {
     fn another_space_s_closed_chat_opens_between_tabs_only_while_they_are_listed_together(
         cx: &mut TestAppContext
     ) {
-        for (scope, opens) in [("all", true), ("project", false)] {
-            let mut opened = listed(&mut *cx);
-            opened.space.know(("t7", OTHER));
-            list_tabs(&mut opened, scope);
-            opened.shell.update(&mut opened.window, |shell, _| {
-                shell.data.list_chat((OTHER, "t7"), "theirs");
-            });
+        for (scope, made, shown) in [("all", 1, OTHER), ("project", 0, SPACE)] {
+            let mut opened = with_their_closed_chat(&mut *cx, scope);
             let before = tabs(&mut opened).len();
             drop_row(&mut opened, "t7", TabDrop::Reorder(0));
-            assert_eq!(
-                tabs(&mut opened).len() - before,
-                usize::from(opens),
-                "{scope}"
-            );
-            let shown = on_screen(&mut opened).0;
-            let expected = if opens { OTHER } else { SPACE };
-            assert_eq!(shown.as_deref(), Some(expected), "{scope}");
+            assert_eq!(tabs(&mut opened).len() - before, made, "{scope}");
+            assert_eq!(on_screen(&mut opened).0.as_deref(), Some(shown), "{scope}");
         }
+    }
+
+    fn with_their_closed_chat(
+        cx: &mut TestAppContext,
+        scope: &str,
+    ) -> Opened {
+        let mut opened = listed(cx);
+        opened.space.know(("t7", OTHER));
+        list_tabs(&mut opened, scope);
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.data.list_chat((OTHER, "t7"), "theirs");
+        });
+        opened
     }
 
     fn add(
