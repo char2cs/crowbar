@@ -26,7 +26,7 @@ pub(crate) fn block_view(
         ),
         Block::List(list) => Some(list_view(frame, list, (window, cx)).into_any_element()),
         Block::Button(spec) => button_block(frame, spec, cx).map(IntoElement::into_any_element),
-        Block::Empty(notice) => Some(empty_block(notice, cx).into_any_element()),
+        Block::Empty(notice) => Some(empty_block(notice, frame.width, cx).into_any_element()),
     }
 }
 

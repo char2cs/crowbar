@@ -9,7 +9,6 @@ use crate::frame::spacing;
 use crate::intent::Intent;
 
 const STEP_ICON: f32 = 14.0;
-const FIELD_MIN: f32 = 35.0;
 
 pub(crate) fn number_control(
     frame: &Frame<'_>,
@@ -33,12 +32,13 @@ pub(crate) fn number_control(
         .items_center()
         .gap(spacing::TIGHT)
         .w(px(width.pixels()))
+        .max_w_full()
         .child(step("minus", IconName::Minus, Nudge::Down).when(at_min, Button::disabled))
         .child(
             div()
                 .debug_selector(move || format!("number-field-{key}"))
                 .flex_1()
-                .min_w(px(FIELD_MIN))
+                .min_w_0()
                 .children(
                     frame
                         .fields

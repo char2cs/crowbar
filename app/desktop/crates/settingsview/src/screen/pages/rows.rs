@@ -17,6 +17,7 @@ use crate::screen::pages::rows::controls::control_view;
 use crate::screen::pages::rows::reset_button::reset_button;
 
 const MIN_HEIGHT: f32 = 52.0;
+const TEXT_BASIS: f32 = 96.0;
 const LABEL_LINE: f32 = 20.0;
 const LABEL_TEXT: f32 = 13.0;
 const LABEL_TEXT_LINE: f32 = 18.0;
@@ -46,9 +47,11 @@ pub(crate) fn row_view(
         .id(element_id("row", row.key().as_str()))
         .debug_selector(move || format!("row-{key}"))
         .flex()
+        .flex_wrap()
         .items_center()
         .justify_between()
-        .gap(spacing::GENEROUS)
+        .gap_x(spacing::GENEROUS)
+        .gap_y(spacing::SNUG)
         .min_h(px(MIN_HEIGHT))
         .py(spacing::SNUG)
         .border_b_1()
@@ -75,7 +78,8 @@ fn control_column(
         .id(element_id("control", row.key().as_str()))
         .track_focus(&control_focus(row, window, cx))
         .debug_selector(move || format!("row-control-{key}"))
-        .flex_none()
+        .max_w_full()
+        .min_w_0()
         .when(off, |control| control.opacity(DISABLED_OPACITY).occlude())
         .on_click(|_, _, cx| cx.stop_propagation())
         .child(control_view(frame, row, (window, cx)))
@@ -106,7 +110,9 @@ fn text_column(
     });
     let key = row.key().as_str().to_owned();
     div()
-        .flex_1()
+        .flex_grow(1.0)
+        .flex_shrink(1.0)
+        .flex_basis(px(TEXT_BASIS))
         .min_w_0()
         .debug_selector(move || format!("row-text-{key}"))
         .child(label_line(frame, row, cx))
@@ -121,13 +127,16 @@ fn label_line(
     let key = row.key().as_str().to_owned();
     div()
         .flex()
+        .flex_wrap()
         .items_center()
         .gap(spacing::SNUG)
-        .h(px(LABEL_LINE))
+        .min_h(px(LABEL_LINE))
         .child(
             div()
                 .flex()
+                .flex_wrap()
                 .items_center()
+                .min_w_0()
                 .child(
                     label_text(row.label_style(), cx)
                         .debug_selector(move || format!("row-label-{key}"))

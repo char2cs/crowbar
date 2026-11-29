@@ -115,8 +115,8 @@ mod tests {
     use gpui::TestAppContext;
 
     use crate::intent::Intent;
-    use crate::test_support::{inspect, open, run};
-    use settings::PageId;
+    use crate::test_support::{Harness, inspect, open, run};
+    use settings::{Block, Page, PageId, default_schema};
     use ui::TextInputEvent;
 
     #[gpui::test]
@@ -196,5 +196,120 @@ mod tests {
             moved.zip(fresh).is_some_and(|(moved, fresh)| moved < fresh),
             "{moved:?} above {fresh:?}"
         );
+    }
+
+    const NARROWEST_PANE: f32 = 160.0;
+    const TEXT_FLOOR: f32 = 70.0;
+    const TITLE_LINE: f32 = 36.0;
+
+    fn bounds_of(
+        cx: &mut gpui::VisualTestContext,
+        selector: &str,
+    ) -> Option<gpui::Bounds<gpui::Pixels>> {
+        cx.debug_bounds(Box::leak(selector.to_owned().into_boxed_str()))
+    }
+
+    fn narrowest(cx: &mut TestAppContext) -> (Harness, &mut gpui::VisualTestContext) {
+        let (harness, cx) = open(cx, "general");
+        cx.simulate_resize(gpui::size(gpui::px(NARROWEST_PANE), gpui::px(900.0)));
+        (harness, cx)
+    }
+
+    fn page_ids(
+        harness: &Harness,
+        cx: &mut gpui::VisualTestContext,
+    ) -> Vec<PageId> {
+        inspect(harness, cx, |view| {
+            let pages = view.state.visible_pages();
+            pages.iter().map(|page| page.id().clone()).collect()
+        })
+    }
+
+    fn row_keys() -> Vec<String> {
+        let schema = default_schema().unwrap();
+        schema
+            .rows()
+            .map(|row| row.key().as_str().to_owned())
+            .collect()
+    }
+
+    fn block_targets() -> Vec<String> {
+        let schema = default_schema().unwrap();
+        let blocks = schema.pages().iter().flat_map(Page::blocks);
+        blocks
+            .flat_map(|block| match block {
+                Block::Button(spec) => vec![format!("button-{}", spec.label())],
+                Block::Shortcuts(group) => group
+                    .shortcuts()
+                    .iter()
+                    .map(|shortcut| format!("chord-{}", shortcut.command()))
+                    .collect(),
+                _ => Vec::new(),
+            })
+            .collect()
+    }
+
+    fn squeezed(
+        cx: &mut gpui::VisualTestContext,
+        key: &str,
+    ) -> Option<String> {
+        let row = bounds_of(cx, &format!("row-{key}"))?;
+        let control = bounds_of(cx, &format!("row-control-{key}"))?;
+        let text = bounds_of(cx, &format!("row-text-{key}"))?;
+        let held = control.right() <= row.right() && text.size.width >= gpui::px(TEXT_FLOOR);
+        (!held).then(|| format!("{key}: row {row:?} text {text:?} control {control:?}"))
+    }
+
+    fn past_the_column(
+        cx: &mut gpui::VisualTestContext,
+        selector: &str,
+    ) -> Option<String> {
+        let edge = cx.debug_bounds("page-title")?.right();
+        let target = bounds_of(cx, selector)?;
+        (target.right() > edge).then(|| format!("{selector}: {target:?} past {edge:?}"))
+    }
+
+    #[gpui::test]
+    fn no_page_title_breaks_in_the_narrowest_pane(cx: &mut TestAppContext) {
+        let (harness, cx) = narrowest(cx);
+        for page in page_ids(&harness, cx) {
+            run(&harness, Intent::Select(page.clone()), cx);
+            let title = cx.debug_bounds("page-title").unwrap();
+            assert!(
+                title.size.height <= gpui::px(TITLE_LINE),
+                "{page} {title:?}"
+            );
+        }
+    }
+
+    #[gpui::test]
+    fn every_row_of_every_page_fits_the_narrowest_pane(cx: &mut TestAppContext) {
+        let (harness, cx) = narrowest(cx);
+        let keys = row_keys();
+        let mut faults = Vec::new();
+        for page in page_ids(&harness, cx) {
+            run(&harness, Intent::Select(page), cx);
+            faults.extend(keys.iter().filter_map(|key| squeezed(cx, key)));
+        }
+        assert!(faults.is_empty(), "{}", faults.join("\n"));
+    }
+
+    #[gpui::test]
+    fn no_control_chord_or_button_passes_the_narrowest_column(cx: &mut TestAppContext) {
+        let (harness, cx) = narrowest(cx);
+        let controls = row_keys()
+            .into_iter()
+            .flat_map(|key| [format!("row-select-{key}"), format!("number-field-{key}")]);
+        let targets: Vec<String> = controls.chain(block_targets()).collect();
+        let mut faults = Vec::new();
+        for page in page_ids(&harness, cx) {
+            run(&harness, Intent::Select(page), cx);
+            faults.extend(
+                targets
+                    .iter()
+                    .filter_map(|target| past_the_column(cx, target)),
+            );
+        }
+        assert!(faults.is_empty(), "{}", faults.join("\n"));
     }
 }

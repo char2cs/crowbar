@@ -3,6 +3,7 @@ mod hover;
 mod listed_record;
 mod marks;
 mod note_text;
+mod row_shell;
 mod sortable;
 
 pub(crate) use note_text::note_text;
@@ -80,6 +81,7 @@ fn failed(
 ) -> impl IntoElement {
     div()
         .flex()
+        .flex_wrap()
         .items_center()
         .gap(spacing::COMFORTABLE)
         .child(note_text(list.failed(), cx))
@@ -140,7 +142,9 @@ fn flag_header(
         .unwrap_or_default()
         .into_iter()
         .map(|label| {
+            let selector = format!("column-{label}");
             div()
+                .debug_selector(move || selector)
                 .w(px(FLAG_COLUMN))
                 .flex()
                 .justify_center()
@@ -150,9 +154,10 @@ fn flag_header(
         .collect();
     div()
         .flex()
+        .flex_wrap()
         .justify_end()
         .gap(spacing::ROOMY)
-        .pr(spacing::TIGHT)
+        .px(spacing::TIGHT)
         .children(cells)
 }
 

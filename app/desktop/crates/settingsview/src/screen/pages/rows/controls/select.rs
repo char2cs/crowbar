@@ -38,6 +38,7 @@ pub(crate) fn select_control(
     .placeholder(placeholder.clone().unwrap_or_default())
     .width(px(width.pixels()))
     .slim()
+    .shrink()
     .on_change(move |index, window, cx| {
         sink.deliver(Intent::Choose(target.clone(), index), (window, cx));
     });

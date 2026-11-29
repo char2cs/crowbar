@@ -1,3 +1,4 @@
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Div, FocusHandle, InteractiveElement, IntoElement, ParentElement,
     SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
@@ -8,6 +9,7 @@ use ui::{
 };
 
 use crate::frame::Frame;
+use crate::frame::PaneWidth;
 use crate::frame::element_id;
 use crate::frame::spacing;
 use crate::intent::Intent;
@@ -48,29 +50,39 @@ pub(crate) fn shortcut_row(
         text: chord_text(frame, (&command, chord.as_ref())),
         look: look_of(frame, &command, &conflicts),
         focus: chord_focus(&command, (window, cx)),
+        width: frame.width,
     };
     let chord_box = chord_button(frame, shortcut, face, &theme);
     let selector = format!("shortcut-{command}");
     div()
         .debug_selector(move || selector)
         .flex()
+        .flex_wrap()
         .items_center()
         .justify_between()
-        .gap(spacing::ROOMY)
+        .gap_x(spacing::ROOMY)
+        .gap_y(spacing::SNUG)
         .px(spacing::TIGHT)
         .py(spacing::COMFORTABLE)
         .font_family(theme.ui_family())
         .text_size(ScaledText::Sm.size(&theme))
         .child(label(shortcut, source, &theme))
         .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(spacing::COMFORTABLE)
+            chord_group()
                 .children(warning)
                 .child(chord_box)
                 .children(reset),
         )
+}
+
+fn chord_group() -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(spacing::COMFORTABLE)
+        .ml_auto()
+        .max_w_full()
+        .min_w_0()
 }
 
 fn label(
@@ -98,6 +110,7 @@ fn label(
     });
     div()
         .flex()
+        .flex_wrap()
         .items_center()
         .gap(spacing::COMFORTABLE)
         .min_w_0()
@@ -108,6 +121,8 @@ fn label(
         )
         .child(
             div()
+                .min_w_0()
+                .truncate()
                 .text_color(palette.foreground())
                 .child(shortcut.label().to_owned()),
         )
@@ -250,7 +265,13 @@ fn chord_box(
         .items_center()
         .justify_center()
         .h(px(CHORD_HEIGHT))
-        .min_w(px(CHORD_MIN_WIDTH))
+        .when(face.width == PaneWidth::Wide, |chord| {
+            chord.min_w(px(CHORD_MIN_WIDTH))
+        })
+        .max_w_full()
+        .overflow_hidden()
+        .whitespace_nowrap()
+        .text_ellipsis()
         .px(spacing::COMFORTABLE)
         .rounded(radius::LG)
         .border_1()

@@ -30,6 +30,8 @@ pub(super) fn segmented_control(
         });
     div()
         .flex()
+        .flex_wrap()
+        .max_w_full()
         .gap(GAP)
         .p(INSET)
         .rounded(CORNER)

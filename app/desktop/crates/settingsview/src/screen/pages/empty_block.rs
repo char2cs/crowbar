@@ -4,10 +4,12 @@ use gpui::{
 use settings::EmptyNotice;
 use ui::{Icon, Surface, Theme};
 
+use crate::frame::PaneWidth;
 use crate::frame::icon_named;
 
 const TOP: Pixels = px(24.0);
 const SIDE: Pixels = px(20.0);
+const NARROW_SIDE: Pixels = px(4.0);
 const ENDS: Pixels = px(44.0);
 const GAP: Pixels = px(10.0);
 const CORNER: Pixels = px(14.0);
@@ -16,8 +18,13 @@ const TEXT: Pixels = px(13.0);
 
 pub(super) fn empty_block(
     notice: &EmptyNotice,
+    width: PaneWidth,
     cx: &App,
 ) -> Div {
+    let side = match width {
+        PaneWidth::Wide => SIDE,
+        PaneWidth::Narrow => NARROW_SIDE,
+    };
     let theme = Theme::of(cx);
     let palette = theme.palette(Surface::Window);
     let muted = palette.muted_foreground();
@@ -28,7 +35,7 @@ pub(super) fn empty_block(
         .items_center()
         .gap(GAP)
         .mt(TOP)
-        .px(SIDE)
+        .px(side)
         .py(ENDS)
         .rounded(CORNER)
         .border_1()
@@ -63,7 +70,9 @@ mod tests {
                 _ => None,
             })
             .unwrap();
-        let bounds = measure(cx, move |_, cx| empty_block(&notice, cx).into_any_element());
+        let bounds = measure(cx, move |_, cx| {
+            empty_block(&notice, PaneWidth::Wide, cx).into_any_element()
+        });
         assert!(bounds.size.height > ENDS + ENDS + ICON + GAP);
     }
 }

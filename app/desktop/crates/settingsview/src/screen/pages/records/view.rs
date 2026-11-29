@@ -18,9 +18,8 @@ use crate::frame::icon_named;
 use crate::frame::spacing;
 use crate::intent::Intent;
 use crate::screen::pages::records::listed_record::ListedRecord;
+use crate::screen::pages::records::row_shell::{controls_box, identity_box, row_shell};
 use crate::screen::pages::records::tone_color::tone_color;
-
-const ROW_MIN_HEIGHT: f32 = 44.0;
 
 pub(crate) fn record_view(
     frame: &Frame<'_>,
@@ -34,46 +33,28 @@ pub(crate) fn record_view(
     let artwork = record
         .artwork_svg()
         .map(|markup| artwork_image(markup, palette));
-    let text = text_column(record, &theme);
+    let text = text_column(source, record, &theme);
     let flags = flag_boxes(frame, entry, palette);
     let grip = record.is_movable().then(|| grip(palette));
-    let row = row_shell(source, record)
-        .font_family(theme.ui_family())
-        .text_size(ScaledText::Sm.size(&theme))
+    let identity = identity_box()
         .children(grip)
         .children(leading)
         .children(artwork)
-        .child(text)
-        .children(flags)
-        .children(
-            record
-                .offered_action()
-                .as_ref()
-                .map(|action| action_button(frame, (source, record), action)),
-        );
+        .child(text);
+    let action = record
+        .offered_action()
+        .as_ref()
+        .map(|action| action_button(frame, (source, record), action).into_any_element());
+    let controls: Vec<AnyElement> = flags.into_iter().chain(action).collect();
+    let row = row_shell(source, record)
+        .font_family(theme.ui_family())
+        .text_size(ScaledText::Sm.size(&theme))
+        .child(identity)
+        .children((!controls.is_empty()).then(|| controls_box(controls)));
     if record.is_movable() {
         return sortable(row, frame, entry).into_any_element();
     }
     row.into_any_element()
-}
-
-fn row_shell(
-    source: &str,
-    record: &Record,
-) -> gpui::Stateful<gpui::Div> {
-    let controlled = !record.flags().is_empty() || record.offered_action().is_some();
-    let selector = format!("record-{source}-{}", record.id());
-    div()
-        .id(element_id("record", &format!("{source}-{}", record.id())))
-        .debug_selector(move || selector)
-        .flex()
-        .items_center()
-        .gap(spacing::ROOMY)
-        .px(spacing::TIGHT)
-        .py(spacing::TIGHT)
-        .when(controlled, |row| {
-            row.min_h(px(ROW_MIN_HEIGHT)).py(spacing::SNUG)
-        })
 }
 
 fn flag_boxes(
@@ -101,6 +82,7 @@ fn leading_icon(
 }
 
 fn text_column(
+    source: &str,
     record: &Record,
     theme: &Theme,
 ) -> impl IntoElement {
@@ -108,21 +90,28 @@ fn text_column(
     let lines: Vec<AnyElement> = record
         .lines()
         .iter()
-        .map(|line| line_text(line, theme).into_any_element())
+        .enumerate()
+        .map(|(index, line)| {
+            let selector = format!("record-line-{source}-{}-{index}", record.id());
+            line_text(line, theme)
+                .debug_selector(move || selector)
+                .into_any_element()
+        })
         .collect();
+    let selector = format!("record-title-{source}-{}", record.id());
     div()
         .flex()
         .flex_col()
         .gap(spacing::HAIRLINE)
         .flex_1()
         .min_w_0()
-        .child(title_line(record, theme, palette))
+        .child(title_line(record, (selector, theme), palette))
         .children(lines)
 }
 
 fn title_line(
     record: &Record,
-    theme: &Theme,
+    (selector, theme): (String, &Theme),
     palette: &ui::Palette,
 ) -> impl IntoElement {
     let aside = record.aside_line().map(|line| {
@@ -138,12 +127,15 @@ fn title_line(
         .map(|line| Badge::new(line.text().to_owned()).variant(badge_variant(line.tone())));
     div()
         .flex()
+        .flex_wrap()
         .items_center()
         .gap(spacing::COMFORTABLE)
         .min_w_0()
         .child(
             div()
-                .flex_none()
+                .debug_selector(move || selector)
+                .min_w_0()
+                .truncate()
                 .text_color(palette.foreground())
                 .child(record.title().to_owned()),
         )
@@ -173,12 +165,13 @@ fn line_family(
 fn line_text(
     line: &Line,
     theme: &Theme,
-) -> impl IntoElement {
+) -> gpui::Div {
     let palette = &theme.palette(Surface::Window);
     div()
         .font_family(line_family(line, theme))
         .text_size(ScaledText::Xs.size(theme))
         .text_color(tone_color(line.tone(), palette))
+        .when(!line.is_wrapping(), Styled::truncate)
         .child(line.text().to_owned())
 }
 
@@ -189,14 +182,18 @@ fn flag_box(
 ) -> AnyElement {
     let ListedRecord { source, record, .. } = entry;
     let id = element_id("flag", &format!("{}-{}", record.id(), flag.id()));
+    let selector = format!("flag-{}-{}", record.id(), flag.id());
     if flag.look() == FlagLook::Dot {
-        return dot_box(flag, palette).into_any_element();
+        return dot_box(flag, palette)
+            .debug_selector(move || selector)
+            .into_any_element();
     }
     let toggled = flag_intent(source, record, flag.id());
     let sink = frame.sink.clone();
     let switch = Switch::new(id, flag.is_on())
         .on_change(move |on, window, cx| sink.deliver(toggled(bool::from(on)), (window, cx)));
     div()
+        .debug_selector(move || selector)
         .flex()
         .justify_center()
         .w(px(FLAG_COLUMN))
@@ -231,7 +228,10 @@ fn action_button(
     };
     let icon = icon_named(action.icon()).unwrap_or(IconName::Trash);
     let button = match action.label() {
-        Some(label) => Button::new(id, label.to_owned()).boxed().icon(icon),
+        Some(label) => Button::new(id, label.to_owned())
+            .boxed()
+            .icon(icon)
+            .shrink(),
         None => Button::icon_only(id, icon),
     };
     button
@@ -242,11 +242,67 @@ fn action_button(
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
-    use settings::{AGENT_RECORDS, RecordCommand};
+    use gpui::{TestAppContext, VisualTestContext, px, size};
+    use settings::{AGENT_RECORDS, HOST_RECORDS, Line, Record, RecordCommand, RecordFlag, Records};
 
     use crate::intent::Intent;
-    use crate::test_support::{open, run};
+    use crate::test_support::{backend, open, open_with, run};
+
+    const NARROWEST_PANE: f32 = 160.0;
+    const ONE_LINE: f32 = 24.0;
+
+    fn narrowed<'a>(
+        cx: &'a mut TestAppContext,
+        page: &str,
+        (source, record): (&str, Record),
+    ) -> &'a mut VisualTestContext {
+        let backend = backend().with_records(source, Records::Ready(vec![record]));
+        let (_, cx) = open_with(cx, page, backend);
+        cx.simulate_resize(size(px(NARROWEST_PANE), px(900.0)));
+        cx.run_until_parked();
+        cx
+    }
+
+    #[gpui::test]
+    fn a_name_in_the_narrowest_pane_stays_on_one_line_inside_its_row(cx: &mut TestAppContext) {
+        let host = Record::new("local", "An-extraordinarily-long-host-name")
+            .icon("desktop")
+            .line(Line::plain("This computer"));
+        let cx = narrowed(cx, "hosts", (HOST_RECORDS, host));
+        let row = cx.debug_bounds("record-hosts-local").unwrap();
+        for selector in ["record-title-hosts-local", "record-line-hosts-local-0"] {
+            let text = cx.debug_bounds(selector).unwrap();
+            assert!(text.size.height < px(ONE_LINE), "{selector} {text:?}");
+            assert!(text.right() <= row.right(), "{selector} {text:?} {row:?}");
+            assert!(text.size.width > px(0.0), "{selector} {text:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn an_agent_s_switches_stay_inside_its_row_in_the_narrowest_pane(cx: &mut TestAppContext) {
+        let agent = Record::new("claude", "Claude Code")
+            .flag(RecordFlag::new("connected", "Installed").as_dot())
+            .flag(RecordFlag::new("mcp", "Tools"))
+            .flag(RecordFlag::new("enabled", "Enabled"))
+            .movable();
+        let cx = narrowed(cx, "providers", (AGENT_RECORDS, agent));
+        let row = cx.debug_bounds("record-agents-claude").unwrap();
+        let columns = cx.debug_bounds("list-columns-agents").unwrap();
+        for selector in [
+            "flag-claude-connected",
+            "flag-claude-mcp",
+            "flag-claude-enabled",
+        ] {
+            let flag = cx.debug_bounds(selector).unwrap();
+            assert!(flag.left() >= row.left(), "{selector} {flag:?} {row:?}");
+            assert!(flag.right() <= row.right(), "{selector} {flag:?} {row:?}");
+        }
+        for selector in ["column-Installed", "column-Tools", "column-Enabled"] {
+            let column = cx.debug_bounds(selector).unwrap();
+            assert!(column.left() >= columns.left(), "{selector} {column:?}");
+            assert!(column.right() <= columns.right(), "{selector} {column:?}");
+        }
+    }
 
     fn last(harness: &crate::test_support::Harness) -> (String, RecordCommand) {
         let (_, record, command) = harness.backend.commands().pop().unwrap();

@@ -35,6 +35,8 @@ pub(crate) fn button_block(
             .child(
                 div()
                     .debug_selector(move || format!("button-{label}"))
+                    .max_w_full()
+                    .min_w_0()
                     .child(button),
             )
             .children(note),
@@ -47,6 +49,7 @@ fn outline_button(
 ) -> Button {
     let button = Button::new(element_id("block", spec.label()), spec.label().to_owned())
         .boxed()
+        .shrink()
         .variant(ButtonVariant::Outline)
         .size(ButtonSize::Sm)
         .on_click(frame.sink.send(Intent::Button(spec.clone())));

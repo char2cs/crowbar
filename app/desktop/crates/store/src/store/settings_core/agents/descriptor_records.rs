@@ -20,10 +20,10 @@ fn record(report: &DescriptorReport) -> Record {
         .aside(Line::plain(source))
         .badge(badge(report));
     report.findings.iter().fold(record, |held, finding| {
-        let held = held.line(Line::plain(finding_text(finding)));
+        let held = held.line(Line::plain(finding_text(finding)).wrapping());
         match finding.hint.as_str() {
             "" => held,
-            hint => held.line(Line::plain(format!("Fix: {hint}"))),
+            hint => held.line(Line::plain(format!("Fix: {hint}")).wrapping()),
         }
     })
 }

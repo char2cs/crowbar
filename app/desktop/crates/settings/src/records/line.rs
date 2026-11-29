@@ -5,6 +5,7 @@ pub struct Line {
     pub(crate) text: String,
     pub(crate) mono: bool,
     pub(crate) tone: Tone,
+    pub(crate) wrapping: bool,
 }
 
 impl Line {
@@ -23,17 +24,29 @@ impl Line {
         self.mono
     }
 
+    #[must_use]
+    pub fn is_wrapping(&self) -> bool {
+        self.wrapping
+    }
+
     pub fn plain(text: impl Into<String>) -> Self {
         Self {
             text: text.into(),
             mono: false,
             tone: Tone::Neutral,
+            wrapping: false,
         }
     }
 
     #[must_use]
     pub fn mono(mut self) -> Self {
         self.mono = true;
+        self
+    }
+
+    #[must_use]
+    pub fn wrapping(mut self) -> Self {
+        self.wrapping = true;
         self
     }
 
@@ -59,5 +72,7 @@ mod tests {
             ("homelab:3737", true, Tone::Error)
         );
         assert_eq!(Line::plain("x").tone, Tone::Neutral);
+        assert!(!line.is_wrapping());
+        assert!(Line::plain("x").wrapping().is_wrapping());
     }
 }

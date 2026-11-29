@@ -33,6 +33,7 @@ pub struct Select {
     placeholder: SharedString,
     width: Pixels,
     fills: bool,
+    shrinks: bool,
     height: Pixels,
     look: SelectLook,
     surface: Surface,
@@ -58,6 +59,7 @@ impl Select {
             placeholder: SharedString::default(),
             width: SelectLook::default().min_width(),
             fills: false,
+            shrinks: false,
             height: px(STANDARD_HEIGHT),
             look: SelectLook::default(),
             surface: Surface::default(),
@@ -103,6 +105,7 @@ impl Select {
             .when(self.fills, Styled::w_full)
             .when(!self.fills, |trigger| trigger.w(self.width))
             .min_w(look.min_width())
+            .when(self.shrinks, |trigger| trigger.min_w_0().max_w_full())
             .min_h(look.height(self.height, breakpoint))
             .px(look.padding())
             .rounded(look.radius())
@@ -115,13 +118,7 @@ impl Select {
             .text_color(color)
             .cursor_pointer()
             .shadow(look.shadow())
-            .child(
-                div()
-                    .flex_1()
-                    .overflow_hidden()
-                    .whitespace_nowrap()
-                    .child(label),
-            )
+            .child(div().flex_1().min_w_0().truncate().child(label))
             .child(caret(look.icon(breakpoint), palette));
         ring::focusable(trigger, focus, palette.ring())
     }

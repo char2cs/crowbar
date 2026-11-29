@@ -42,11 +42,18 @@ pub(crate) fn open<'a>(
     cx: &'a mut TestAppContext,
     page: &str,
 ) -> (Harness, &'a mut VisualTestContext) {
+    open_with(cx, page, backend())
+}
+
+pub(crate) fn open_with<'a>(
+    cx: &'a mut TestAppContext,
+    page: &str,
+    backend: FakeBackend,
+) -> (Harness, &'a mut VisualTestContext) {
     cx.update(|cx| {
         ui::init(cx).unwrap();
         cx.bind_keys(crate::bindings());
     });
-    let backend = backend();
     let config = ViewConfig::new(
         default_schema().unwrap(),
         Rc::new(backend.clone()),

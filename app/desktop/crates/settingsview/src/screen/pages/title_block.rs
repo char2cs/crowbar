@@ -26,6 +26,7 @@ pub(super) fn page_title(
         .font_family(theme.heading_family())
         .text_size(TITLE)
         .line_height(TITLE_LINE)
+        .truncate()
         .text_color(theme.palette(Surface::Window).foreground())
         .child(title.to_owned())
 }
@@ -68,6 +69,7 @@ pub(super) fn section_title(
                 .font_family(theme.heading_family())
                 .text_size(SECTION)
                 .line_height(SECTION_LINE)
+                .truncate()
                 .text_color(palette.foreground())
                 .child(title.to_owned()),
         )

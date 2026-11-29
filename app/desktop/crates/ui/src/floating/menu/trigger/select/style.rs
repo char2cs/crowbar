@@ -28,6 +28,12 @@ impl Select {
     }
 
     #[must_use]
+    pub fn shrink(mut self) -> Self {
+        self.shrinks = true;
+        self
+    }
+
+    #[must_use]
     pub fn compact(mut self) -> Self {
         self.height = px(COMPACT_HEIGHT);
         self
