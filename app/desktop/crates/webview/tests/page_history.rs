@@ -104,6 +104,15 @@ mod appkit {
         until(|| answers.try_recv().ok())
     }
 
+    fn square() -> Bounds {
+        Bounds {
+            x: 0.0,
+            y: 0.0,
+            width: SIDE,
+            height: SIDE,
+        }
+    }
+
     fn show(
         host: &Host,
         window: &NSWindow,
@@ -113,12 +122,7 @@ mod appkit {
         let (sink, loaded) = mpsc::channel();
         let config = Config {
             url: FIRST_SITE.into(),
-            bounds: Bounds {
-                x: 0.0,
-                y: 0.0,
-                width: SIDE,
-                height: SIDE,
-            },
+            bounds: square(),
             kind,
             visibility: Visibility::Shown,
             background: None,

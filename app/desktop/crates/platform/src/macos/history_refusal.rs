@@ -41,9 +41,14 @@ define_class!(
     // SAFETY: the one method declared here has the protocol's signature.
     unsafe impl WKNavigationDelegate for HistoryRefusal {
         #[unsafe(method(webView:decidePolicyForNavigationAction:decisionHandler:))]
-        fn decide(&self, view: &WKWebView, action: &WKNavigationAction, verdict: &Verdict) {
+        fn decide(
+            &self,
+            view: &WKWebView,
+            action: &WKNavigationAction,
+            verdict: &Verdict,
+        ) {
             // SAFETY: WebKit hands the delegate a live action on the main thread.
-            if unsafe { action.navigationType() } == WKNavigationType::BackForward {
+            if refuses(unsafe { action.navigationType() }) {
                 verdict.call((WKNavigationActionPolicy::Cancel,));
                 return;
             }
@@ -55,6 +60,10 @@ define_class!(
         }
     }
 );
+
+fn refuses(kind: WKNavigationType) -> bool {
+    kind == WKNavigationType::BackForward
+}
 
 impl HistoryRefusal {
     #[must_use]
@@ -68,5 +77,22 @@ impl HistoryRefusal {
         // SAFETY: the view holds its delegate weakly, so the caller keeps this one alive.
         unsafe { view.setNavigationDelegate(Some(ProtocolObject::from_ref(&*this))) };
         Some(this)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_walk_through_history_is_refused() {
+        assert!(refuses(WKNavigationType::BackForward));
+        for allowed in [
+            WKNavigationType::LinkActivated,
+            WKNavigationType::Reload,
+            WKNavigationType::Other,
+        ] {
+            assert!(!refuses(allowed), "{allowed:?}");
+        }
     }
 }
