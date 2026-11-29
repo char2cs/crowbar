@@ -1,6 +1,9 @@
 use std::rc::Rc;
 
-use gpui::{AnyWindowHandle, AppContext as _, Entity, TestAppContext, VisualTestContext, px, size};
+use gpui::{
+    AnyView, AnyWindowHandle, App, AppContext as _, Entity, TestAppContext, VisualTestContext, px,
+    size,
+};
 
 use super::{Recorder, blank::Blank};
 use sidebar::{DemoShell, Preferences};
@@ -11,11 +14,19 @@ pub(crate) fn open(
     cx: &mut TestAppContext,
     data: DemoShell,
 ) -> (Rc<Recorder>, Entity<Sidebar>, &mut VisualTestContext) {
+    open_over(cx, data, |cx| cx.new(|_| Blank::default()).into())
+}
+
+pub(crate) fn open_over(
+    cx: &mut TestAppContext,
+    data: DemoShell,
+    content: fn(&mut App) -> AnyView,
+) -> (Rc<Recorder>, Entity<Sidebar>, &mut VisualTestContext) {
     cx.update(|cx| ui::init(cx).expect("ui installs"));
     let recorder = Rc::new(Recorder::new(data));
     let shared = Rc::clone(&recorder);
     let (sidebar, cx) = cx.add_window_view(move |_, cx| {
-        let content = cx.new(|_| Blank::default()).into();
+        let content = content(cx);
         Sidebar::new(
             Rc::clone(&shared) as _,
             shared,

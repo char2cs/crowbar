@@ -1,8 +1,36 @@
-use gpui::{Context, MouseMoveEvent, Window};
+use gpui::{
+    AnyElement, App, Context, DispatchPhase, Entity, IntoElement, MouseButton, MouseMoveEvent,
+    MouseUpEvent, Styled, Window, canvas,
+};
 
 use crate::sidebar::Sidebar;
 
+fn listen_for_release(
+    sidebar: &Entity<Sidebar>,
+    window: &mut Window,
+) {
+    let sidebar = sidebar.clone();
+    window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx: &mut App| {
+        if phase != DispatchPhase::Capture || event.button != MouseButton::Left {
+            return;
+        }
+        let sidebar = sidebar.clone();
+        cx.defer(move |cx| sidebar.update(cx, Sidebar::release_pointer));
+    });
+}
+
 impl Sidebar {
+    pub(crate) fn release_listener(cx: &Context<'_, Self>) -> AnyElement {
+        let sidebar = cx.entity();
+        canvas(
+            |_, _, _| {},
+            move |_, (), window, _| listen_for_release(&sidebar, window),
+        )
+        .absolute()
+        .size_0()
+        .into_any_element()
+    }
+
     pub(crate) fn track_pointer(
         &mut self,
         event: &MouseMoveEvent,
@@ -39,10 +67,13 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Bounds, point, px, size};
-    use sidebar::RowId;
+    use gpui::{
+        AppContext as _, Bounds, InteractiveElement as _, Styled as _, point, px, size,
+    };
+    use sidebar::{DropMode, RowId};
 
     use crate::sidebar::{DragPoint, DragPress};
+    use crate::test_support::open_over;
     use crate::test_support::prelude::*;
 
     fn lifted(
@@ -90,6 +121,61 @@ mod tests {
         });
         assert!(!still_lifted(&sidebar, cx), "released outside");
         assert_eq!(recorder.sent(), vec![], "nothing dropped");
+    }
+
+    struct Claims;
+
+    impl gpui::Render for Claims {
+        fn render(
+            &mut self,
+            _: &mut gpui::Window,
+            _: &mut gpui::Context<'_, Self>,
+        ) -> impl gpui::IntoElement {
+            gpui::div()
+                .size_full()
+                .on_mouse_up(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        }
+    }
+
+    #[gpui::test]
+    fn a_release_that_the_content_claims_still_ends_the_drag(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open_over(cx, DemoShell::rich(), |cx| {
+            cx.new(|_| Claims).into()
+        });
+        lifted(&sidebar, cx);
+        cx.simulate_mouse_up(
+            point(px(900.0), px(400.0)),
+            gpui::MouseButton::Left,
+            gpui::Modifiers::none(),
+        );
+        cx.run_until_parked();
+        assert!(!still_lifted(&sidebar, cx), "released over the content");
+        let line = sidebar.read_with(cx, |this, _| this.line_target());
+        assert!(line.is_none(), "{line:?}");
+        assert_eq!(recorder.sent(), vec![], "nothing dropped on a row");
+    }
+
+    #[gpui::test]
+    fn a_release_on_a_row_still_reaches_the_row_before_the_drag_ends(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        let row = |name: &str| {
+            sidebar.read_with(cx, |this, _| this.row_bounds.of(&RowId::from(name)))
+        };
+        let from = row("chat").expect("the dragged row").center();
+        let onto = row("folder").expect("the target row").center();
+        let none = gpui::Modifiers::none();
+        cx.simulate_mouse_down(from, gpui::MouseButton::Left, none);
+        for _ in 0..2 {
+            cx.simulate_mouse_move(onto, gpui::MouseButton::Left, none);
+        }
+        cx.simulate_mouse_up(onto, gpui::MouseButton::Left, none);
+        let dropped = Command::Drop {
+            row: RowId::from("chat"),
+            target: RowId::from("folder"),
+            mode: DropMode::Into,
+        };
+        assert_eq!(recorder.sent(), vec![dropped]);
+        assert!(!still_lifted(&sidebar, cx));
     }
 
     #[gpui::test]

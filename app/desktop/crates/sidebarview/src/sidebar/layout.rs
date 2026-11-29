@@ -41,11 +41,7 @@ impl Render for Sidebar {
             .flex()
             .size_full()
             .when(self.drag.lifted.is_some(), Styled::cursor_grabbing)
-            .on_mouse_move(cx.listener(Self::track_pointer))
-            .on_mouse_up(
-                MouseButton::Left,
-                cx.listener(|this, _, _, cx| this.release_pointer(cx)),
-            );
+            .on_mouse_move(cx.listener(Self::track_pointer));
         let row = match geometry.side {
             DockSide::Left => row.child(side_column).child(handle).child(content),
             DockSide::Right => row.child(content).child(handle).child(side_column),
@@ -59,7 +55,9 @@ impl Render for Sidebar {
         let layers = self
             .floats(&geometry, cx)
             .then(|| floating_layers(sidebar, geometry).float(float));
-        row.child(Self::exit_listener(cx)).children(layers)
+        row.child(Self::exit_listener(cx))
+            .child(Self::release_listener(cx))
+            .children(layers)
     }
 }
 
