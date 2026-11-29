@@ -1,17 +1,12 @@
 use gpui::{
     AnyElement, App, BoxShadow, Div, Hsla, InteractiveElement, IntoElement, ParentElement,
-    RenderOnce, Styled, Window, div, hsla, point, px,
+    RenderOnce, Styled, Window, div, point, px,
 };
 use layout::Rect;
 use ui::{Palette, Surface, Theme};
 
 use crate::geometry::pane_frame::PaneFrame;
 use crate::layout_view::pane::pane_ground::{ground, within};
-
-const DROP_Y: f32 = 8.0;
-const DROP_BLUR: f32 = 24.0;
-const DROP_SPREAD: f32 = -8.0;
-const DROP_ALPHA: f32 = 0.2;
 
 #[derive(IntoElement)]
 pub(crate) struct IdeCard {
@@ -61,27 +56,20 @@ fn surface(
     palette: &Palette,
 ) -> Div {
     let held = within(card, frame.hole);
-    let lift = (held != frame.hole).then(|| lift(palette.border()));
+    let ring = (held != frame.hole).then(|| vec![outline(palette.border())]);
     ground((card, frame.card_corners(held)), palette.background())
         .debug_selector(move || name.into())
-        .shadow(lift.unwrap_or_default())
+        .shadow(ring.unwrap_or_default())
 }
 
-fn lift(ring: Hsla) -> Vec<BoxShadow> {
-    let layer = |color, (y, blur, spread)| BoxShadow {
+fn outline(color: Hsla) -> BoxShadow {
+    BoxShadow {
         color,
-        offset: point(px(0.0), px(y)),
-        blur_radius: px(blur),
-        spread_radius: px(spread),
+        offset: point(px(0.0), px(0.0)),
+        blur_radius: px(0.0),
+        spread_radius: px(f32::from(ui::stroke::HAIRLINE)),
         inset: false,
-    };
-    vec![
-        layer(ring, (0.0, 0.0, f32::from(ui::stroke::HAIRLINE))),
-        layer(
-            hsla(0.0, 0.0, 0.0, DROP_ALPHA),
-            (DROP_Y, DROP_BLUR, DROP_SPREAD),
-        ),
-    ]
+    }
 }
 
 #[cfg(test)]
