@@ -82,6 +82,7 @@ fn native_of(wiring: PaneWiring<'_>) -> NativePanes {
         data,
         requests,
         drafts,
+        documents,
         terminals,
         settings,
     } = wiring;
@@ -91,7 +92,7 @@ fn native_of(wiring: PaneWiring<'_>) -> NativePanes {
         requests.clone(),
     );
     let ide_menus = IdeMenuPanes::new(requests.clone());
-    let editors = editors_of((data, drafts), requests);
+    let editors = editors_of((data, documents), drafts, requests);
     editors.spare_drafts(state.dropped());
     if state.layout_unread() {
         editors.spare_every_draft();
@@ -119,10 +120,10 @@ fn previews_of(tabs: &Entity<TabBar>) -> crate::panes::content::shell_pane_sourc
 }
 
 fn editors_of(
-    (data, drafts): (&Rc<store::Store>, Box<dyn editor::DraftFile>),
+    (data, documents): (&Rc<store::Store>, document_source::SharedSource),
+    drafts: Box<dyn editor::DraftFile>,
     requests: &async_channel::Sender<ShellRequest>,
 ) -> editor_panes::EditorPanes {
-    let documents: Rc<dyn document_source::DocumentSource> = Rc::new(data.documents());
     let (locks, workspaces, listed) = (Rc::clone(data), Rc::clone(data), Rc::clone(data));
     let servers = data.language_servers();
     let chats = editor_panes::ChatReads {
@@ -191,6 +192,7 @@ fn panes_for<V: 'static>(
         data: &parts.data,
         requests,
         drafts: (parts.ports.drafts)(),
+        documents: (parts.ports.documents)(&parts.data),
         terminals: terminal_sessions(&parts.link),
         settings,
     };
@@ -288,6 +290,7 @@ mod tests {
             data: &data,
             requests: &requests,
             drafts: Box::new(drafts.clone()),
+            documents: Rc::new(data.documents()),
             terminals,
             settings: None,
         };

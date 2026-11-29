@@ -1,6 +1,8 @@
-use gpui::{App, Div, ParentElement, Styled, div};
+use gpui::{App, Context, Div, ParentElement, Styled, div};
 use keymap::ShellCommand;
 
+use crate::daemon::startup::startup_action::StartupAction;
+use crate::daemon::startup::startup_command;
 use crate::shell::shell_view::{ShellView, layer};
 
 impl ShellView {
@@ -21,6 +23,18 @@ impl ShellView {
             ShellCommand::OpenLog | ShellCommand::ExportDiagnostics
         );
         self.gated(cx) && !diagnostic
+    }
+
+    pub(crate) fn on_startup_command(
+        &mut self,
+        command: startup::Command,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match startup_command::action_for(command) {
+            StartupAction::ShowLog => startup_command::open_log(&self.link),
+            StartupAction::QuitApp => self.request_quit(cx),
+            StartupAction::Nothing => {},
+        }
     }
 
     pub(crate) fn dialog_layers(&self) -> Div {
@@ -44,7 +58,9 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::shell::shell_view::tests::{open_shell, open_shell_unsettled};
+    use crate::shell::inbox::request_queue::send;
+    use crate::shell::inbox::shell_request::ShellRequest;
+    use crate::shell::shell_view::tests::{open_shell, open_shell_unsettled, open_started_shell};
 
     fn diagnostics_and_a_tab_are_held(
         shell: &ShellView,
@@ -65,5 +81,20 @@ mod tests {
             .shell
             .read_with(&started.window, diagnostics_and_a_tab_are_held);
         assert_eq!(held, [false, false]);
+    }
+
+    #[gpui::test]
+    fn the_gate_s_quit_button_asks_about_unsaved_work_before_it_quits(cx: &mut TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        let pane = opened.pane.clone();
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.state.mark_dirty(pane);
+            let quit = ShellRequest::Startup(startup::Command::Quit);
+            send(&shell.requests, quit);
+        });
+        opened.window.run_until_parked();
+        let asked = |call: &&webview::Call| matches!(call, webview::Call::AskAlert { .. });
+        assert_eq!(opened.mock.calls().iter().filter(asked).count(), 1, "asked");
+        assert_eq!(opened.quits.get(), 0, "and the dialog was cancelled");
     }
 }

@@ -11,6 +11,10 @@ pub(crate) enum PanePhase {
 }
 
 impl PanePhase {
+    pub(crate) const fn holds_draft(&self) -> bool {
+        matches!(self, Self::Read(landed) if landed.draft.is_some())
+    }
+
     pub(crate) fn says_why(&self) -> bool {
         matches!(self, Self::Unavailable(_) | Self::Retrying(_))
     }
@@ -35,6 +39,29 @@ mod tests {
         ];
         for (phase, expected) in cases {
             assert_eq!(phase.says_why(), expected);
+        }
+    }
+
+    fn read_with(draft: Option<editor::Draft>) -> PanePhase {
+        let landed = super::super::landed::Landed { disk: None, draft };
+        PanePhase::Read(landed)
+    }
+
+    #[test]
+    fn only_a_read_not_yet_shown_holds_a_draft() {
+        let typed = editor::Draft {
+            uri: "crowbar-workspace://w1/a.ts".to_owned(),
+            text: "typed".to_owned(),
+            saved_text: String::new(),
+            detached: false,
+        };
+        let cases = [
+            (read_with(Some(typed)), true),
+            (read_with(None), false),
+            (PanePhase::Waiting, false),
+        ];
+        for (phase, expected) in cases {
+            assert_eq!(phase.holds_draft(), expected);
         }
     }
 }

@@ -27,13 +27,13 @@ impl EditorPanes {
         cx: &App,
     ) {
         let panes = self.panes.borrow();
-        let Some(followed) = panes.get(pane) else {
-            return;
+        let shown = panes
+            .get(pane)
+            .and_then(|followed| Some((followed, followed.view()?.read(cx).text(cx))));
+        let Some((followed, text)) = shown else {
+            let nothing = "this pane holds nothing to save";
+            return send(&self.requests, save_failed(pane.clone(), &nothing));
         };
-        let Some(view) = followed.view() else {
-            return;
-        };
-        let text = view.read(cx).text(cx);
         let saved = SavedFile {
             path: path.clone(),
             text: text.clone(),

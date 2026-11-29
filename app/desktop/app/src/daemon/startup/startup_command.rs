@@ -1,5 +1,3 @@
-use gpui::Context;
-
 use crate::daemon::daemon_link::DaemonLink;
 use crate::daemon::startup::startup_action::StartupAction;
 use crate::shell::inbox::logged::emit;
@@ -12,19 +10,7 @@ const OPENER: &str = "open";
 #[cfg(not(target_os = "macos"))]
 const OPENER: &str = "xdg-open";
 
-pub(crate) fn perform<V: 'static>(
-    command: startup::Command,
-    link: &DaemonLink,
-    cx: &mut Context<'_, V>,
-) {
-    match action_for(command) {
-        StartupAction::ShowLog => open_log(link),
-        StartupAction::QuitApp => cx.quit(),
-        StartupAction::Nothing => {},
-    }
-}
-
-fn action_for(command: startup::Command) -> StartupAction {
+pub(crate) fn action_for(command: startup::Command) -> StartupAction {
     match command {
         startup::Command::OpenLog => StartupAction::ShowLog,
         startup::Command::Quit => StartupAction::QuitApp,
@@ -32,7 +18,7 @@ fn action_for(command: startup::Command) -> StartupAction {
     }
 }
 
-fn open_log(link: &DaemonLink) {
+pub(crate) fn open_log(link: &DaemonLink) {
     let Some(log) = link.log() else {
         return emit(&LogOpenEvent::NoLog);
     };
@@ -43,12 +29,8 @@ fn open_log(link: &DaemonLink) {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{AppContext as _, Context, TestAppContext};
-
     use super::*;
     use crate::test_support::link_without_daemon;
-
-    struct Empty;
 
     #[test]
     fn each_command_maps_to_its_action() {
@@ -61,11 +43,10 @@ mod tests {
         }
     }
 
-    #[gpui::test]
-    fn opening_a_log_that_does_not_exist_is_harmless(cx: &mut TestAppContext) {
+    #[test]
+    fn opening_a_log_that_does_not_exist_is_harmless() {
         let link = link_without_daemon();
-        let view = cx.new(|_: &mut Context<'_, Empty>| Empty);
-        view.update(cx, |_, cx| perform(startup::Command::OpenLog, &link, cx));
+        open_log(&link);
         assert!(link.log().is_none(), "there was never a log to open");
     }
 }

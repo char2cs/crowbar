@@ -103,11 +103,12 @@ impl EditorPanes {
             return;
         };
         let opening = followed.opening();
+        let told_unsaved = followed.phase.holds_draft();
         followed.key = self.key_of(&followed.target);
         let view = cx.new(|cx| EditorView::new(document, opening, window, cx));
         followed.told = Some(listen(&view, (pane, &self.requests), cx));
         followed.phase = PanePhase::Shown(view);
-        if !dirty {
+        if !dirty && !told_unsaved {
             return;
         }
         let dirty = DocumentRequest::Dirty {
@@ -343,5 +344,36 @@ mod tests {
         assert_eq!(page, Some(format!("x{TEXT}")));
         let source = PaneId::new(PANE).unwrap();
         assert_eq!(panes.previews_of(&source), [shown]);
+    }
+
+    #[gpui::test]
+    fn a_pane_that_held_a_draft_and_joins_the_saved_document_says_it_is_clean(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.loading("c2");
+        documents.holding(PATH, TEXT);
+        let draft = editor::Draft {
+            uri: editor::workspace_uri("w1", PATH),
+            text: "typed".to_owned(),
+            saved_text: TEXT.to_owned(),
+            detached: false,
+        };
+        let (panes, heard) = panes_over(&documents);
+        panes.write_draft(draft).unwrap();
+        panes.follow(&two_panes_on(PATH), "");
+        landed(&panes, &heard);
+        landed(&panes, &heard);
+        let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
+        let [first, second] = [PANE, SECOND].map(|pane| PaneId::new(pane).unwrap());
+        window.update(|window, cx| panes.save(&first, window, cx));
+        window.update(|_, cx| panes.saved(&first, "typed", cx));
+        window.run_until_parked();
+        dirty_told(&heard);
+        window.update(|window, cx| panes.content(&second, window, cx));
+        assert_eq!(dirty_told(&heard), [(SECOND.to_owned(), false)]);
     }
 }

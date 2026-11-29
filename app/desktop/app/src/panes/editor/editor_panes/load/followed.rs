@@ -19,6 +19,7 @@ use super::pane_phase::PanePhase;
 use super::retry::Retry;
 use super::unavailable_panel;
 use crate::panes::editor::editor_panes::editor_target::EditorTarget;
+use crate::panes::editor::editor_panes::save::pending_writes::PendingWrites;
 use crate::panes::editor::editor_panes::view::keyboard::Keyboard;
 use crate::panes::editor::editor_panes::view::view_events::listen;
 
@@ -30,6 +31,7 @@ pub(crate) struct Followed {
     access: editorview::Access,
     server: Rc<dyn editorview::LanguageServer>,
     pub(crate) told: Option<Subscription>,
+    pub(crate) writes: PendingWrites,
 }
 
 impl Followed {
@@ -50,6 +52,7 @@ impl Followed {
             access,
             server,
             told: None,
+            writes: PendingWrites::default(),
         }
     }
 

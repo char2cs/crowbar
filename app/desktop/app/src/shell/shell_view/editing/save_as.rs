@@ -21,7 +21,7 @@ impl ShellView {
         if self.source.native().editors().untitled_chat(pane).is_some() {
             return self.ask_save_as(pane, window, cx);
         }
-        self.source.native().editors().save(pane, cx);
+        self.source.native().editors().save(pane, window, cx);
     }
 
     fn ask_save_as(
@@ -96,7 +96,8 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let Some(chat) = self.source.native().editors().untitled_chat(pane) else {
-            return;
+            send(&self.requests, ShellRequest::ResumeClosing);
+            return self.abandon_save(pane);
         };
         let target = (chat.as_str(), &saved.path);
         let holder = self.state.file_pane(target);

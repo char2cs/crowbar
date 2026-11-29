@@ -401,7 +401,25 @@ mod tests {
     }
 
     pub(super) fn open_shell(cx: &mut TestAppContext) -> Opened {
-        let mut opened = open_shell_unsettled(cx);
+        let rig = shell_rig(cx);
+        settled(window_over(rig, cx))
+    }
+
+    pub(super) fn open_shell_over(
+        cx: &mut TestAppContext,
+        documents: &Rc<crate::test_support::FakeDocuments>,
+    ) -> Opened {
+        let mut rig = shell_rig(cx);
+        let documents = Rc::clone(documents);
+        let source =
+            move |_: &store::Store| -> crate::panes::editor::document_source::SharedSource {
+                Rc::<crate::test_support::FakeDocuments>::clone(&documents)
+            };
+        rig.parts.ports.documents = Rc::new(source);
+        placed(settled(window_over(rig, cx)))
+    }
+
+    fn settled(mut opened: Opened) -> Opened {
         start(&mut opened);
         opened
             .window
@@ -441,6 +459,7 @@ mod tests {
             colors: Rc::new(crate::test_support::CannedColors::answering(black)),
             quit: Rc::new(move |_| counted.set(counted.get() + 1)),
             drafts: Rc::new(move || Box::new(file.clone())),
+            documents: Rc::new(|data| Rc::new(data.documents())),
         }
     }
 
@@ -483,6 +502,14 @@ mod tests {
     }
 
     pub(super) fn open_shell_unsettled(cx: &mut TestAppContext) -> Opened {
+        let rig = shell_rig(cx);
+        window_over(rig, cx)
+    }
+
+    fn window_over(
+        rig: Rig,
+        cx: &mut TestAppContext,
+    ) -> Opened {
         let Rig {
             parts,
             mock,
@@ -491,7 +518,7 @@ mod tests {
             space,
             quits,
             drafts,
-        } = shell_rig(cx);
+        } = rig;
         let window = cx.add_window(move |window, cx| ShellView::new(parts, window, cx));
         let shell = window.entity(cx).expect("the shell view");
         let owner: gpui::AnyWindowHandle = window.into();
@@ -717,7 +744,10 @@ mod tests {
     }
 
     pub(super) fn open_started_shell(cx: &mut TestAppContext) -> Opened {
-        let mut opened = open_shell(cx);
+        placed(open_shell(cx))
+    }
+
+    fn placed(mut opened: Opened) -> Opened {
         opened.shell.update(&mut opened.window, |shell, cx| {
             shell.pane_area.placement = Some((webview::ParentWindow::X11(9), PLACED));
             cx.notify();

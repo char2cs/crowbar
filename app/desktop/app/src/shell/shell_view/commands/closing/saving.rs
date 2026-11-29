@@ -1,3 +1,4 @@
+use gpui::{Context, Window};
 use protocol::{PaneId, ShellFrame};
 
 use crate::panes::editor::document_request::DocumentRequest;
@@ -21,21 +22,40 @@ impl ShellView {
         panes: &[PaneId],
     ) {
         let editors = self.source.native().editors();
-        let untitled = |pane: &PaneId| editors.untitled_chat(pane).is_some();
-        let (unnamed, mut asked): (Vec<PaneId>, Vec<PaneId>) =
-            panes.iter().cloned().partition(untitled);
-        asked.extend(unnamed.into_iter().next());
-        self.request_saves(&asked);
+        let named = panes
+            .iter()
+            .filter(|pane| editors.untitled_chat(pane).is_none());
+        named.for_each(|pane| self.request_closing_save(pane));
+        self.request_next_save_as();
+    }
+
+    fn request_closing_save(
+        &self,
+        pane: &PaneId,
+    ) {
+        self.request_save(pane);
+        if !self.source.native().editors().contains(pane) {
+            self.abandon_save(pane);
+        }
     }
 
     pub(crate) fn request_next_save_as(&self) {
+        send(&self.requests, ShellRequest::NameNextUntitled);
+    }
+
+    pub(crate) fn name_next_untitled(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
         let editors = self.source.native().editors();
         let flags = self.state.dirty();
         let saving = self.closes.current().filter(|pending| pending.is_saving());
         let unnamed =
             |pane: &&PaneId| flags.contains(pane) && editors.untitled_chat(pane).is_some();
-        if let Some(pane) = saving.and_then(|pending| pending.dirty().iter().find(unnamed)) {
-            self.request_save(pane);
+        let next = saving.and_then(|pending| pending.dirty().iter().find(unnamed));
+        if let Some(pane) = next.cloned() {
+            self.save_document(&pane, window, cx);
         }
     }
 
@@ -65,7 +85,8 @@ impl ShellView {
 #[cfg(test)]
 mod tests {
     use super::super::test_support::{
-        alerts_asked, close_window, document, saved_as, untitled_typed,
+        HOST_FILE, alerts_asked, close_window, closing, document, open_over_files, quit_saving,
+        restored_unseen, saved_as, typed_host_file, untitled_typed,
     };
     use super::*;
     use crate::shell::shell_view::tests::{Opened, open_shell, open_started_shell};
@@ -186,5 +207,81 @@ mod tests {
         saved_as(&mut opened, &named, "typed");
         let other = [first, second].into_iter().find(|pane| *pane != named);
         assert_eq!(being_named(&opened), other, "then the other one");
+    }
+
+    #[gpui::test]
+    fn a_close_cancelled_by_a_save_as_names_no_further_file(cx: &mut gpui::TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        untitled_typed(&mut opened);
+        untitled_typed(&mut opened);
+        opened.mock.press_button(2);
+        assert!(!close_window(&mut opened), "unsaved");
+        let named = being_named(&opened).expect("one is being named");
+        opened
+            .shell
+            .update(&mut opened.window, |shell, _| shell.name_prompt = None);
+        saved_as(&mut opened, &named, "typ");
+        assert!(!closing(&opened), "typed since, so cancelled");
+        assert_eq!(being_named(&opened), None, "and nothing more is asked");
+    }
+
+    #[gpui::test]
+    fn saving_a_restored_file_that_was_never_drawn_writes_its_draft_and_quits(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let (mut opened, documents) = open_over_files(cx);
+        restored_unseen(&mut opened);
+        quit_saving(&mut opened);
+        let written = (HOST_FILE.to_owned(), "typed".to_owned());
+        assert_eq!(documents.writes(), [written]);
+        assert_eq!(opened.quits.get(), 1, "and the close ran");
+    }
+
+    #[gpui::test]
+    fn an_earlier_write_ending_leaves_the_close_waiting_for_its_own(cx: &mut gpui::TestAppContext) {
+        for earlier in [Ok(()), Err(500)] {
+            let (mut opened, documents) = open_over_files(cx);
+            documents.hold_writes();
+            let pane = typed_host_file(&mut opened);
+            document(&mut opened, DocumentRequest::Save { pane });
+            opened.window.simulate_input("y");
+            quit_saving(&mut opened);
+            documents.finish_write(earlier);
+            opened.window.run_until_parked();
+            assert!(closing(&opened), "{earlier:?}: still saving");
+            documents.finish_write(Ok(()));
+            opened.window.run_until_parked();
+            assert_eq!(opened.quits.get(), 1, "{earlier:?}: then it quit");
+        }
+    }
+
+    #[gpui::test]
+    fn a_write_landing_for_a_pane_that_left_still_resumes_the_close(cx: &mut gpui::TestAppContext) {
+        let (mut opened, documents) = open_over_files(cx);
+        documents.hold_writes();
+        let pane = typed_host_file(&mut opened);
+        quit_saving(&mut opened);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.state.apply(vec![layout::Command::ClosePane { pane }]);
+            shell.refresh(cx);
+        });
+        documents.finish_write(Ok(()));
+        opened.window.run_until_parked();
+        assert_eq!(opened.quits.get(), 1, "nothing is left to wait for");
+    }
+
+    #[gpui::test]
+    fn a_page_that_cannot_report_a_failed_save_does_not_hold_the_close(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let mut opened = open_started_shell(cx);
+        let page = opened.pane.clone();
+        opened
+            .shell
+            .update(&mut opened.window, |shell, _| shell.state.mark_dirty(page));
+        let before = saves_asked(&opened.mock);
+        quit_saving(&mut opened);
+        assert_eq!(saves_asked(&opened.mock) - before, 1, "still asked to save");
+        assert!(!closing(&opened), "but not waited for");
     }
 }

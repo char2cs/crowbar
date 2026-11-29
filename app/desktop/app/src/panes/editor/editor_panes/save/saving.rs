@@ -1,29 +1,76 @@
-use gpui::App;
+use gpui::{App, Window};
 use protocol::PaneId;
 
 use crate::panes::editor::document_source::{save_failed, saved_into};
 use crate::panes::editor::editor_panes::EditorPanes;
 use crate::shell::inbox::request_queue::send;
 
+const NOTHING_TO_WRITE: &str = "this pane holds nothing to save";
+
 impl EditorPanes {
     pub(crate) fn save(
         &self,
         pane: &PaneId,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.build_unseen(pane, window, cx);
+        self.write(pane, cx);
+    }
+
+    fn build_unseen(
+        &self,
+        pane: &PaneId,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.join(pane, window, cx);
+        let mut panes = self.panes.borrow_mut();
+        let unseen = panes.get_mut(pane).filter(|f| f.phase.holds_draft());
+        if let Some(followed) = unseen {
+            followed.materialize((pane, &self.requests), window, cx);
+        }
+    }
+
+    fn write(
+        &self,
+        pane: &PaneId,
         cx: &App,
     ) {
-        let panes = self.panes.borrow();
-        let Some(followed) = panes.get(pane) else {
-            return;
+        let mut panes = self.panes.borrow_mut();
+        let writable = panes.get_mut(pane).and_then(|followed| {
+            let text = followed.view()?.read(cx).text(cx);
+            let file = followed.target.file.clone()?;
+            Some((followed, file, text))
+        });
+        let Some((followed, file, text)) = writable else {
+            return send(&self.requests, save_failed(pane.clone(), &NOTHING_TO_WRITE));
         };
-        let (Some(view), Some(file)) = (followed.view(), &followed.target.file) else {
-            return;
-        };
-        let text = view.read(cx).text(cx);
+        followed.writes.started();
         let done = saved_into(self.requests.clone(), pane.clone(), text.clone());
-        let target = (followed.target.chat.as_str(), file);
+        let target = (followed.target.chat.as_str(), &file);
         if let Err(error) = self.documents.write(target, &text, done) {
             send(&self.requests, save_failed(pane.clone(), &error));
         }
+    }
+
+    pub(crate) fn write_ended(
+        &self,
+        pane: &PaneId,
+    ) {
+        if let Some(followed) = self.panes.borrow_mut().get_mut(pane) {
+            followed.writes.ended();
+        }
+    }
+
+    pub(crate) fn is_writing(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        self.panes
+            .borrow()
+            .get(pane)
+            .is_some_and(|followed| followed.writes.any())
     }
 
     pub(crate) fn saved(
@@ -42,8 +89,8 @@ impl EditorPanes {
         pane: &PaneId,
         cx: &App,
     ) {
-        if self.is_dirty(pane, cx) {
-            self.save(pane, cx);
+        if self.is_dirty(pane, cx) && self.untitled_chat(pane).is_none() {
+            self.write(pane, cx);
         }
     }
 }
@@ -79,7 +126,7 @@ mod tests {
         let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
         let pane = PaneId::new(PANE).unwrap();
         window.update(|window, cx| panes.content(&pane, window, cx));
-        window.update(|_, cx| panes.save(&pane, cx));
+        window.update(|window, cx| panes.save(&pane, window, cx));
         assert_eq!(documents.writes(), [(PATH.to_owned(), TEXT.to_owned())]);
         let saved = ShellRequest::Document(DocumentRequest::Saved {
             pane,
@@ -114,6 +161,54 @@ mod tests {
             let pane = PaneId::new(PANE).unwrap();
             window.update(|_, cx| panes.autosave(&pane, cx));
             assert_eq!(documents.writes(), expected, "{state}, typed {typed:?}");
+        }
+    }
+
+    fn failed_saves(heard: &async_channel::Receiver<ShellRequest>) -> usize {
+        let failed = |request: &ShellRequest| {
+            matches!(
+                request,
+                ShellRequest::Document(DocumentRequest::SaveFailed { .. })
+            )
+        };
+        std::iter::from_fn(|| heard.try_recv().ok())
+            .filter(failed)
+            .count()
+    }
+
+    fn saves_failed(
+        (panes, heard): (&EditorPanes, &async_channel::Receiver<ShellRequest>),
+        pane: &PaneId,
+        cx: &mut TestAppContext,
+    ) -> [usize; 2] {
+        let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
+        window.update(|window, cx| panes.save(pane, window, cx));
+        let saved = failed_saves(heard);
+        let path = protocol::DocumentPath::new(PATH).unwrap();
+        window.update(|_, cx| panes.save_as(pane, &path, cx));
+        [saved, failed_saves(heard)]
+    }
+
+    #[gpui::test]
+    fn a_save_with_nothing_to_write_says_it_failed(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let cases = [
+            ("a pane not followed", "gone", json!({"path": PATH})),
+            ("a file still being read", PANE, json!({"path": PATH})),
+            (
+                "an untitled pane never drawn",
+                PANE,
+                json!({"untitled": true}),
+            ),
+        ];
+        for (name, asked, state) in cases {
+            let documents = Rc::new(FakeDocuments::default());
+            let (panes, heard) = panes_over(&documents);
+            panes.follow(&layout_with(state), "");
+            let pane = PaneId::new(asked).unwrap();
+            assert_eq!(saves_failed((&panes, &heard), &pane, cx), [1, 1], "{name}");
+            assert!(documents.writes().is_empty(), "{name}");
         }
     }
 }

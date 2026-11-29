@@ -95,7 +95,11 @@ impl ShellView {
         request: CloseRequest,
         cx: &mut Context<'_, Self>,
     ) {
-        self.closes.add(request);
+        if let Some(asked) = self.closes.add(request) {
+            self.state
+                .bring_into_view(asked.closing.commands(), &asked.gone);
+            return self.refresh(cx);
+        }
         if let Some(saved) = self.ask_next(cx) {
             tracing::warn!(?saved, "a close with unsaved work was found already saved");
         }
@@ -322,5 +326,41 @@ mod tests {
             1,
             "nothing unsaved is left to ask about"
         );
+    }
+
+    fn space_of(
+        opened: &mut Opened,
+        pane: &PaneId,
+    ) -> Option<String> {
+        opened.shell.update(&mut opened.window, |shell, _| {
+            let tab = shell.state.layout().tab_of(pane);
+            tab.map(|tab| tab.space().to_owned())
+        })
+    }
+
+    fn guard_departed(
+        shell: &mut ShellView,
+        (close, gone): (Command, Vec<String>),
+        cx: &mut Context<'_, ShellView>,
+    ) {
+        let closing = Closing::Departed(vec![close]);
+        shell.guard(CloseRequest { closing, gone }, cx);
+    }
+
+    #[gpui::test]
+    fn a_repeated_close_still_takes_its_tabs_out_of_the_spaces_it_left(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let mut opened = open_started_shell(cx);
+        unsaved_file(&mut opened, ("t1", FILE));
+        let chat = opened.pane.clone();
+        let close = Command::ClosePane { pane: chat.clone() };
+        let left = space_of(&mut opened, &chat).expect("the chat has a tab");
+        opened.space.select("p2");
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            guard_departed(shell, (close.clone(), Vec::new()), cx);
+            guard_departed(shell, (close, vec![left]), cx);
+        });
+        assert_eq!(space_of(&mut opened, &chat).as_deref(), Some("p2"));
     }
 }

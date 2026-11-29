@@ -60,6 +60,7 @@ impl ShellView {
         match step {
             CloseStep::Run(closing) => self.run_closing(closing, window, cx),
             CloseStep::Wait(pending) => self.closes.hold(pending),
+            CloseStep::Ask(pending) => self.ask_before_closing(pending, cx),
             CloseStep::Stop => self.ask_queued(window, cx),
         }
         cx.notify();
@@ -115,20 +116,19 @@ impl ShellView {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_support::{document, focus, open};
+    use super::super::test_support::{HOST_FILE, host_file, open};
+    use super::super::test_support::{
+        alerts_asked, answer, open_over_files, quit_saving, typed_host_file,
+    };
+    use super::super::test_support::{document, focus};
     use super::*;
     use crate::panes::editor::document_request::DocumentRequest;
-    use crate::panes::kinds::pane_spec::PaneSpec;
     use crate::shell::shell_view::tests::{Opened, open_started_shell};
+    use crate::test_support::FakeDocuments;
 
-    const HOST_FILE: &str = "/etc/a.rs";
-
-    fn typed_host_file(opened: &mut Opened) -> PaneId {
+    fn typed_refused_file(opened: &mut Opened) -> PaneId {
         let pane = opened.shell.update(&mut opened.window, |shell, cx| {
-            let mut spec = PaneSpec::editor("t1", HOST_FILE).unwrap();
-            let state = serde_json::json!({"path": HOST_FILE, "absolute": true});
-            spec.state = protocol::PaneState::new(state).unwrap();
-            shell.open_spec(Ok(spec), cx);
+            shell.open_spec(Ok(host_file()), cx);
             let focused = shell.state.showing().and_then(layout::Tab::focused);
             focused.cloned().expect("the file pane has focus")
         });
@@ -148,7 +148,7 @@ mod tests {
         cx: &mut gpui::TestAppContext
     ) {
         let mut opened = open_started_shell(cx);
-        let file = typed_host_file(&mut opened);
+        let file = typed_refused_file(&mut opened);
         opened.mock.press_button(2);
         opened.shell.update(&mut opened.window, |shell, cx| {
             shell.close_departed((&["t1".to_owned()], &[]), cx);
@@ -158,5 +158,46 @@ mod tests {
         let kept = crate::test_support::memory_drafts(&opened.drafts);
         let draft = kept.get(&editor::host_uri(HOST_FILE));
         assert!(draft.is_some_and(|draft| draft.detached), "{draft:?}");
+    }
+
+    fn dirtied_later(opened: &mut Opened) {
+        let late = opened.pane.clone();
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.state.mark_dirty(late);
+        });
+    }
+
+    fn quit_discarding_while_another_turns_unsaved((opened, _): (&mut Opened, &FakeDocuments)) {
+        opened
+            .shell
+            .update(&mut opened.window, ShellView::request_quit);
+        dirtied_later(opened);
+        answer(opened, CloseChoice::Discard);
+    }
+
+    fn quit_saving_while_another_turns_unsaved((opened, documents): (&mut Opened, &FakeDocuments)) {
+        quit_saving(opened);
+        dirtied_later(opened);
+        documents.finish_write(Ok(()));
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn work_that_turned_unsaved_after_the_question_is_asked_about_before_quitting(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let cases = [
+            quit_discarding_while_another_turns_unsaved,
+            quit_saving_while_another_turns_unsaved,
+        ];
+        for (case, quit) in cases.into_iter().enumerate() {
+            let (mut opened, documents) = open_over_files(cx);
+            documents.hold_writes();
+            typed_host_file(&mut opened);
+            let before = alerts_asked(&opened);
+            quit((&mut opened, &documents));
+            assert_eq!(opened.quits.get(), 0, "case {case}: not quit");
+            assert_eq!(alerts_asked(&opened) - before, 2, "case {case}: asked");
+        }
     }
 }

@@ -9,6 +9,7 @@ use crate::shell::dialogs::unsaved::closing::Closing;
 pub(crate) struct PendingClose {
     closing: Closing,
     dirty: Vec<PaneId>,
+    discarded: Vec<PaneId>,
     saving: bool,
 }
 
@@ -20,6 +21,7 @@ impl PendingClose {
         Self {
             closing,
             dirty,
+            discarded: Vec::new(),
             saving: false,
         }
     }
@@ -54,7 +56,10 @@ impl PendingClose {
     ) -> CloseStep<Self> {
         match choice {
             CloseChoice::Cancel => self.cancelled(),
-            CloseChoice::Discard => CloseStep::Run(self.closing),
+            CloseChoice::Discard => {
+                self.discarded.append(&mut self.dirty);
+                self.finish(flags)
+            },
             CloseChoice::Save => {
                 self.saving = true;
                 self.settle(flags)
@@ -75,9 +80,28 @@ impl PendingClose {
     ) -> CloseStep<Self> {
         let unsaved = self.dirty.iter().any(|pane| flags.contains(pane));
         if self.saving && !unsaved {
-            return CloseStep::Run(self.closing);
+            return self.finish(flags);
         }
         CloseStep::Wait(self)
+    }
+
+    fn finish(
+        self,
+        flags: &DirtyPanes,
+    ) -> CloseStep<Self> {
+        if !matches!(self.closing, Closing::Window | Closing::Quit) {
+            return CloseStep::Run(self.closing);
+        }
+        let mut unasked = flags.all();
+        unasked.retain(|pane| !self.discarded.contains(pane));
+        if unasked.is_empty() {
+            return CloseStep::Run(self.closing);
+        }
+        CloseStep::Ask(Self {
+            dirty: unasked,
+            saving: false,
+            ..self
+        })
     }
 }
 
@@ -101,6 +125,7 @@ mod tests {
     enum Outcome {
         Closed,
         Waiting,
+        Asked,
         Dropped,
     }
 
@@ -108,6 +133,7 @@ mod tests {
         match step {
             CloseStep::Run(_) => Outcome::Closed,
             CloseStep::Wait(_) => Outcome::Waiting,
+            CloseStep::Ask(_) => Outcome::Asked,
             CloseStep::Stop => Outcome::Dropped,
         }
     }
@@ -159,6 +185,34 @@ mod tests {
     fn each_answer_closes_waits_or_drops_the_close() {
         for case in CASES {
             assert_eq!(outcome(&answered(&case)), case.expected, "{}", case.name);
+        }
+    }
+
+    fn answered_twice(closing: Closing) -> [Outcome; 2] {
+        let flags = DirtyPanes::default();
+        flags.mark(pane("a"));
+        let question = PendingClose::new(closing, vec![pane("a")]);
+        flags.mark(pane("b"));
+        let step = question.choose(CloseChoice::Discard, &flags);
+        let first = outcome(&step);
+        let CloseStep::Ask(again) = step else {
+            return [first, Outcome::Dropped];
+        };
+        assert_eq!(again.dirty(), [pane("b")], "only what was not asked");
+        let second = outcome(&again.choose(CloseChoice::Discard, &flags));
+        [first, second]
+    }
+
+    #[test]
+    fn only_a_window_or_app_close_asks_again_about_work_it_never_listed() {
+        let tab = Closing::Panes(vec![Command::CloseTab { tab: TabId(1) }]);
+        let cases = [
+            (Closing::Window, [Outcome::Asked, Outcome::Closed]),
+            (Closing::Quit, [Outcome::Asked, Outcome::Closed]),
+            (tab, [Outcome::Closed, Outcome::Dropped]),
+        ];
+        for (closing, expected) in cases {
+            assert_eq!(answered_twice(closing.clone()), expected, "{closing:?}");
         }
     }
 

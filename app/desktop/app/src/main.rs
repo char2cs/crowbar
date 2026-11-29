@@ -110,6 +110,7 @@ fn system_ports(preferences_path: PathBuf) -> Ports {
         colors: Rc::new(SystemColorChooser::default()),
         quit: Rc::new(App::quit),
         drafts: Rc::new(move || Box::new(editor::DiskDraftFile::at(drafts.clone()))),
+        documents: Rc::new(|data| Rc::new(data.documents())),
     }
 }
 

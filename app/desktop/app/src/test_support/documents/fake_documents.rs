@@ -1,5 +1,5 @@
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::rc::Rc;
 
 use protocol::DocumentPath;
@@ -18,6 +18,7 @@ pub(crate) struct FakeDocuments {
     files: RefCell<BTreeMap<String, Answer>>,
     reads: RefCell<Vec<String>>,
     writes: RefCell<Vec<(String, String)>>,
+    held: RefCell<Option<VecDeque<FileDone<()>>>>,
     drafts: crate::test_support::MemoryDraftFile,
     servers: crate::test_support::FakeServers,
 }
@@ -84,6 +85,22 @@ impl FakeDocuments {
         self.writes.borrow().clone()
     }
 
+    pub(crate) fn hold_writes(&self) {
+        self.held.borrow_mut().get_or_insert_default();
+    }
+
+    pub(crate) fn finish_write(
+        &self,
+        status: Result<(), u16>,
+    ) {
+        let done = self
+            .held
+            .borrow_mut()
+            .as_mut()
+            .and_then(VecDeque::pop_front);
+        done.expect("a write is held")(status.map_err(refused));
+    }
+
     pub(crate) fn drafts(&self) -> crate::test_support::MemoryDraftFile {
         self.drafts.clone()
     }
@@ -125,7 +142,10 @@ impl DocumentSource for FakeDocuments {
             .borrow_mut()
             .push((path.clone(), text.to_owned()));
         self.files.borrow_mut().insert(path, Ok(text.to_owned()));
-        done(Ok(()));
+        match self.held.borrow_mut().as_mut() {
+            Some(held) => held.push_back(done),
+            None => done(Ok(())),
+        }
         Ok(())
     }
 }

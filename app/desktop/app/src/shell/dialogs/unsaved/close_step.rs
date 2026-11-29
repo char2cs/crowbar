@@ -4,5 +4,6 @@ use crate::shell::dialogs::unsaved::closing::Closing;
 pub(crate) enum CloseStep<Pending> {
     Run(Closing),
     Wait(Pending),
+    Ask(Pending),
     Stop,
 }

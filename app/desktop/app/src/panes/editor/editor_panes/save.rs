@@ -3,6 +3,7 @@ mod detaching;
 mod disk;
 mod drafting;
 mod keying;
+pub(crate) mod pending_writes;
 mod reloading;
 pub(crate) mod save_as_panes;
 mod saving;

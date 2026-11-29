@@ -2,7 +2,6 @@ use gpui::{Context, MouseMoveEvent, PlatformInput, Window, point, px};
 use panehost::IpcMessage;
 use protocol::PaneId;
 
-use crate::daemon::startup::startup_command;
 use crate::panes::content::single_precision::single_precision;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
@@ -125,9 +124,7 @@ impl ShellView {
     ) {
         match request {
             ShellRequest::Sidebar(command) => self.on_sidebar_command(&command, window, cx),
-            ShellRequest::Startup(command) => {
-                startup_command::perform(command, &self.link, cx);
-            },
+            ShellRequest::Startup(command) => self.on_startup_command(command, cx),
             ShellRequest::DataChanged => self.on_data_changed(window, cx),
             ShellRequest::Outcome(outcome) => self.on_data_outcome(outcome, window, cx),
             ShellRequest::Closing(choice) => self.choose_closing(choice, window, cx),
@@ -136,6 +133,7 @@ impl ShellView {
             },
             ShellRequest::SelectProject(slot) => self.select_project(slot, cx),
             ShellRequest::ResumeClosing => self.resume_closing(window, cx),
+            ShellRequest::NameNextUntitled => self.name_next_untitled(window, cx),
             ShellRequest::SaveAbandoned(pane) => self.on_save_abandoned(&pane, window, cx),
             ShellRequest::KeymapChanged => self.on_keymap_changed(window, cx),
             ShellRequest::AppearanceChanged => self.apply_appearance(cx),
