@@ -1,6 +1,6 @@
 use layout::Layout;
 use protocol::{PaneId, RelayScope};
-use webview::{ParentWindow, Placement, Visibility};
+use webview::{ParentWindow, Placement};
 
 use crate::catalog::PaneKind;
 use crate::catalog::PaneType;
@@ -9,9 +9,9 @@ use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::stage::Stage;
-use crate::pane_host::reconcile::{Overlays, VisiblePane};
-use crate::slot::Id;
+use crate::pane_host::reconcile::{Keyboard, Overlays, VisiblePane};
 use crate::slot::{BLANK_URL, Request};
+use crate::slot::{Id, Slot};
 use crate::slot::{first_url, is_browser};
 
 impl PaneHost {
@@ -30,20 +30,23 @@ impl PaneHost {
             return Ok(());
         };
         let view = slot.handle.id();
-        let driven = slot
-            .handle
-            .set_visibility(Visibility::Hidden)
-            .and_then(|()| slot.handle.navigate(BLANK_URL));
+        let handed = self.hand_back_keys(pane, slot);
         self.revoke_relay(view);
         self.origins.remove(view);
-        match driven {
-            Ok(()) => self.pool.release(slot_id),
-            Err(ref error) => {
-                tracing::warn!(%error, "slot could not be parked, discarding it");
-                self.pool.discard(slot_id);
-            },
+        self.pool.remove(slot_id);
+        handed
+    }
+
+    fn hand_back_keys(
+        &self,
+        pane: &PaneId,
+        slot: &Slot,
+    ) -> Result<()> {
+        let holds = self.keyboard == Keyboard::Pane && self.focused.as_ref() == Some(pane);
+        if !holds {
+            return Ok(());
         }
-        Ok(driven?)
+        Ok(slot.handle.focus_parent()?)
     }
 
     fn revoke_relay(
@@ -122,7 +125,7 @@ impl PaneHost {
             kind,
             placement: visible.placement(),
         };
-        let slot_id = self.take_slot(request)?;
+        let slot_id = self.new_slot(request)?;
         let Some(slot) = self.pool.get(slot_id) else {
             return Ok(());
         };
@@ -144,15 +147,11 @@ impl PaneHost {
         Ok(slot.handle.navigate(&tagged(&url, generation))?)
     }
 
-    pub(crate) fn take_slot(
+    pub(crate) fn new_slot(
         &mut self,
         request: Request,
     ) -> Result<Id> {
         let placement = request.placement;
-        if let Some(free) = self.pool.find_free(&request.kind) {
-            self.place_slot(free, placement)?;
-            return Ok(free);
-        }
         let born = Placement::whole(placement.clip);
         let slot = self.factory.create(request)?;
         let slot_id = self.pool.insert(slot);
@@ -179,7 +178,7 @@ mod tests {
 
     use super::*;
     use crate::pane_host::LayoutSnapshot;
-    use crate::test_support::{Fixture, bounds, fixture, instance};
+    use crate::test_support::{Fixture, bounds, fixture, instance, register};
 
     const CASES: [&str; 2] = ["a new view", "the view it has"];
 
@@ -218,14 +217,46 @@ mod tests {
         }
     }
 
-    #[test]
-    fn releasing_a_shown_pane_keeps_an_idle_core_view_and_revokes_its_relay() {
+    const LEAVINGS: [(&str, usize); 2] = [("its tab is closed", 1), ("it is parked", 0)];
+
+    fn views_navigated(f: &Fixture) -> Vec<webview::Id> {
+        let calls = f.mock.calls().into_iter();
+        let navigated = calls.filter_map(|call| match call {
+            Call::Navigate { id, .. } => Some(id),
+            _ => None,
+        });
+        navigated.collect()
+    }
+
+    fn assert_the_next_pane_gets_a_view_of_its_own((case, closed): (&str, usize)) {
         let mut f = fixture();
-        let pane = PaneId::new("p1").unwrap();
-        f.sync(&[instance("p1", "core.chat")], &["p1"], Some("p1"));
-        f.host.release_slot(&pane).unwrap();
-        assert_eq!(f.host.web_view_count(), 1, "idle view kept for reuse");
-        assert_eq!(f.revoked.panes(), [pane], "relay revoked");
+        let panes = [instance("a", "core.chat"), instance("b", "core.chat")];
+        f.sync(&panes, &["a"], Some("a"));
+        register(&mut f, "a", "core.chat");
+        let first = f.mock.live_views();
+        let before = f.mock.calls().len();
+        f.sync(&panes[closed..], &["b"], Some("b"));
+        let after = f.mock.calls().split_off(before);
+        let keys = after
+            .iter()
+            .position(|call| matches!(call, Call::FocusParent { id } if *id == first[0]));
+        let gone = after
+            .iter()
+            .position(|call| matches!(call, Call::Destroy { id } if *id == first[0]));
+        assert!(keys.is_some() && keys < gone, "{case}: {after:?}");
+        let navigated = views_navigated(&f);
+        assert_eq!(navigated.len(), 2, "{case}: one page each");
+        assert_ne!(navigated[0], navigated[1], "{case}: never a second page");
+        assert_eq!(f.mock.live_views(), navigated[1..], "{case}");
+        let revoked = PaneId::new("a").unwrap();
+        assert_eq!(f.revoked.panes(), [revoked], "{case}: relay revoked");
+    }
+
+    #[test]
+    fn a_web_view_goes_with_its_page_and_never_loads_another() {
+        LEAVINGS
+            .into_iter()
+            .for_each(assert_the_next_pane_gets_a_view_of_its_own);
     }
 
     #[test]

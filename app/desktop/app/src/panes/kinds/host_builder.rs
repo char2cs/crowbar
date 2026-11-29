@@ -37,7 +37,6 @@ pub(crate) fn build_host(
     let config = panehost::Config {
         scheme: SCHEME.into(),
         host: HostId::new("local")?,
-        max_idle_slots: 2,
         page_handler: Some(Arc::new(|event| match event {
             webview::PageEvent::Navigating(link) => platform::follow_link(&link, None),
             _ => true,

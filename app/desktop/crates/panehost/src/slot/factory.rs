@@ -178,7 +178,6 @@ mod tests {
         let config = Config {
             scheme: "crowbar".into(),
             host: HostId::new("local").unwrap(),
-            max_idle_slots: 1,
             page_handler: None,
         };
         let webviews = webview::Host::with_platform(Rc::<MockPlatform>::clone(mock));

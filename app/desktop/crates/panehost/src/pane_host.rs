@@ -94,7 +94,7 @@ impl PaneHost {
         let gate = Arc::new(Gate::new(sink));
         Self {
             registry: PaneRegistry::default(),
-            pool: Pool::new(config.max_idle_slots),
+            pool: Pool::default(),
             factory: Factory::new(webviews, config.clone(), Arc::clone(&gate)),
             origins,
             menus,
@@ -335,34 +335,6 @@ mod tests {
         assert_eq!(f.mock.calls(), [Call::ClearBrowsingData]);
     }
 
-    fn a_parkable_pane_gives_its_web_view_to_the_next_pane() {
-        let mut f = fixture();
-        let panes = [instance("a", "core.chat"), instance("b", "core.chat")];
-        f.sync(&panes, &["a"], Some("a"));
-        register(&mut f, "a", "core.chat");
-        f.sync(&panes, &["b"], Some("b"));
-        assert_eq!(
-            f.host.web_view_count(),
-            1,
-            "the slot is reused, not duplicated"
-        );
-        let creates = f
-            .mock
-            .calls()
-            .iter()
-            .filter(|c| matches!(c, Call::Create { .. }))
-            .count();
-        assert_eq!(creates, 1, "one native web view for two tabs");
-        assert!(
-        f.mock.calls().iter().any(|c| matches!(c, Call::Navigate { url, .. } if url.starts_with("crowbar://local/panes/core/x/index.html?g="))),
-        "navigated into the existing view"
-    );
-        assert!(
-            lifecycle_events(&f.mock).contains(&Lifecycle::Park),
-            "a was parked"
-        );
-    }
-
     fn a_parked_pane_is_restored_from_its_state() {
         let mut f = fixture();
         let panes = [instance("a", "core.chat"), instance("b", "core.chat")];
@@ -533,7 +505,6 @@ mod tests {
         register_mounts_with_params_and_state_then_activates_the_focused_pane,
         focus_moves_activation_between_panes,
         clearing_browsing_data_is_forwarded_to_the_web_view_engine,
-        a_parkable_pane_gives_its_web_view_to_the_next_pane,
         a_parked_pane_is_restored_from_its_state,
         releasing_a_pane_revokes_its_relay_tokens,
         destroy_on_hide_drops_state_and_remounts_empty,
