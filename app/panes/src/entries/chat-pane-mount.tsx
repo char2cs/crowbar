@@ -1,4 +1,5 @@
 import { StrictMode } from 'react'
+// react-doctor-disable-next-line react-doctor/no-flush-sync -- the shell moves this view on setParams, so the chat must be committed first
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { MotionConfig } from 'framer-motion'
