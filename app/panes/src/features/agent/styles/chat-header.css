@@ -86,9 +86,6 @@
     gap: 6px;
     padding: 0 8px;
   }
-  .chat-header :is(.added, .deleted) {
-    display: none;
-  }
 }
 @container chat (max-width: 320px) {
   .chat-header :is(.review, .route) {
