@@ -3,7 +3,7 @@ use gpui::{
     App, Bounds, CursorStyle, ElementId, Entity, Hsla, InteractiveElement, IntoElement,
     ParentElement, Pixels, RenderOnce, Styled, Window, canvas, div, px,
 };
-use ui::{Palette, Surface, Theme, radius, shadow};
+use ui::{Palette, Surface, Theme, radius};
 
 use crate::strip_metrics::BODY_HEIGHT;
 use crate::tab::joined_outline::{CachedOutline, outline_in};
@@ -17,7 +17,6 @@ use crate::tab::{CloseAction, close_of};
 const PADDING_LEFT: f32 = 10.0;
 const PADDING_RIGHT: f32 = 28.0;
 const GAP: f32 = 6.0;
-const LIFTED_SHADOW: f32 = 0.15;
 
 #[derive(IntoElement)]
 pub(crate) struct TabShell {
@@ -45,25 +44,21 @@ impl RenderOnce for TabShell {
             let cache = window.use_keyed_state((self.id.clone(), "outline"), cx, |_, _| None);
             outline(cache, fill)
         });
-        let edge = edge_of(look, &chrome).map(edge);
-        let close = close_of(
-            &self.id,
-            (look, (ink, own.sidebar_element_hover())),
-            self.on_close,
-        );
+        let edge = (look == ShellLook::MergeTarget).then(|| edge(chrome.sidebar_drop_nest_edge()));
+        let close = close_of(&self.id, (ink, own.sidebar_element_hover()), self.on_close);
         let paint = StripPaint {
             look,
             ink,
             on_tint: own.primary_foreground(),
         };
         let members = member_strip(self.id.clone(), self.members, paint);
-        body(self.id, self.width, look)
+        body(self.id, self.width)
             .when(!joined, |body| body.bg(fill))
             .font_family(family)
             .children(outline)
             .children(edge)
             .children(members)
-            .children(close)
+            .child(close)
     }
 }
 
@@ -85,28 +80,15 @@ fn paint_of(
             chrome.foreground(),
         ),
         ShellLook::Active => (window.pane_chrome_bg(), window.foreground()),
-        ShellLook::Lifted => (chrome.control_surface(), chrome.control_foreground()),
         ShellLook::MergeTarget => (chrome.sidebar_drop_nest(), chrome.foreground()),
-    }
-}
-
-fn edge_of(
-    look: ShellLook,
-    chrome: &Palette,
-) -> Option<Hsla> {
-    match look {
-        ShellLook::Lifted => Some(chrome.border()),
-        ShellLook::MergeTarget => Some(chrome.sidebar_drop_nest_edge()),
-        ShellLook::Idle | ShellLook::Active => None,
     }
 }
 
 fn body(
     id: ElementId,
     width: f32,
-    look: ShellLook,
 ) -> gpui::Stateful<gpui::Div> {
-    let body = div()
+    div()
         .id(id)
         .debug_selector(|| "tab-body".into())
         .relative()
@@ -118,13 +100,8 @@ fn body(
         .h(px(BODY_HEIGHT))
         .pl(px(PADDING_LEFT))
         .pr(px(PADDING_RIGHT))
-        .rounded(radius::LG);
-    match look {
-        ShellLook::Lifted => body.shadow(shadow::md(LIFTED_SHADOW)),
-        ShellLook::Idle | ShellLook::Active | ShellLook::MergeTarget => {
-            body.cursor(CursorStyle::PointingHand)
-        },
-    }
+        .rounded(radius::LG)
+        .cursor(CursorStyle::PointingHand)
 }
 
 fn outline(
@@ -316,7 +293,6 @@ mod tests {
             (ShellLook::Active, 1, true),
             (ShellLook::Active, 2, false),
             (ShellLook::Idle, 1, false),
-            (ShellLook::Lifted, 1, false),
         ];
         for (look, members, expected) in cases {
             assert_eq!(joins(look, members), expected, "{look:?} of {members}");

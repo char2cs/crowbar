@@ -19,16 +19,13 @@ impl TabBar {
         &self,
         pane: &PaneId,
     ) -> Option<AnyElement> {
+        let tab = self
+            .tabs
+            .iter()
+            .find(|tab| tab.members.iter().any(|member| &member.pane == pane))?;
         let member = self.member(pane)?.clone();
         let width = body_width(slot_width(self.tabs.len() + 1, self.strip_width()));
-        let shell = TabShell {
-            id: PREVIEW.into(),
-            members: vec![member],
-            look: ShellLook::Lifted,
-            width,
-            hover: 0.0,
-            on_close: None,
-        };
+        let shell = carried(PREVIEW, vec![member], (self.resting_look(tab.id), width));
         let (dx, dy) = self.held_offset().unwrap_or_default();
         let preview = div()
             .debug_selector(|| PREVIEW.into())
@@ -63,10 +60,11 @@ impl TabBar {
             + f32::from(self.scroll.offset().x)
             + f32::from(self.strip_left() - self.row.origin.x);
         let width = body_width(self.slot_spans().first().map_or(0.0, |span| span.width));
-        let members = tab.members.clone();
+        let (members, look) = (tab.members.clone(), self.resting_look(tab.id));
         let place = (left + BODY_INSET, top);
         let build = move |_: &mut Window, _: &mut App| {
-            ui::Shaped::seen(lifted(members.clone(), width, place), ui::radius::LG)
+            let shell = carried(GHOST, members.clone(), (look, width));
+            ui::Shaped::seen(placed(shell, place), ui::radius::LG)
         };
         let ghost = Portal::here(GHOST, build)
             .priority(layer::TOOLTIP)
@@ -75,19 +73,25 @@ impl TabBar {
     }
 }
 
-fn lifted(
+fn carried(
+    id: &'static str,
     members: Vec<MemberView>,
-    width: f32,
+    (look, width): (ShellLook, f32),
+) -> TabShell {
+    TabShell {
+        id: id.into(),
+        members,
+        look,
+        width,
+        hover: 1.0,
+        on_close: None,
+    }
+}
+
+fn placed(
+    shell: TabShell,
     (left, top): (f32, f32),
 ) -> gpui::Div {
-    let shell = TabShell {
-        id: GHOST.into(),
-        members,
-        look: ShellLook::Lifted,
-        width,
-        hover: 0.0,
-        on_close: None,
-    };
     div()
         .debug_selector(|| GHOST.into())
         .absolute()
@@ -129,9 +133,9 @@ mod tests {
     use crate::strip_metrics::{BODY_HEIGHT, SLOT_MAX, body_width};
     use crate::test_support::{open, open_floating, view};
 
-    struct Lifted(Entity<TabBar>);
+    struct Previewed(Entity<TabBar>);
 
-    impl Render for Lifted {
+    impl Render for Previewed {
         fn render(
             &mut self,
             _window: &mut Window,
@@ -143,16 +147,14 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_member_previews_as_a_lifted_tab_as_wide_as_a_tab_joining_the_strip(
-        cx: &mut TestAppContext
-    ) {
+    fn a_member_previews_as_a_tab_as_wide_as_a_tab_joining_the_strip(cx: &mut TestAppContext) {
         let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 1);
         let (bar, cx) = (harness.bar, harness.cx);
         cx.simulate_resize(size(px(642.0), px(400.0)));
         cx.run_until_parked();
         let joined = bar.read_with(cx, |bar, _| bar.strip_width() / 3.0);
         assert!(joined < SLOT_MAX, "the strip is narrow enough to share");
-        let (_, lifted) = cx.add_window_view(|_, _| Lifted(bar));
+        let (_, lifted) = cx.add_window_view(|_, _| Previewed(bar));
         lifted.run_until_parked();
         let bounds = lifted
             .debug_bounds("tab-preview")
@@ -171,7 +173,7 @@ mod tests {
         cx.run_until_parked();
         let subject = layout::DragSubject::Pane(PaneId::new("b").expect("id"));
         bar.update(cx, |bar, cx| bar.hover_at((at, Some(&subject)), cx));
-        let (_, lifted) = cx.add_window_view(|_, _| Lifted(bar));
+        let (_, lifted) = cx.add_window_view(|_, _| Previewed(bar));
         lifted.run_until_parked();
         lifted
             .debug_bounds("tab-preview")
@@ -223,5 +225,54 @@ mod tests {
         for (pointer_y, expected, name) in BAND_CASES {
             assert_eq!(super::ghost_y(*pointer_y, 5.0, 21.0), *expected, "{name}");
         }
+    }
+
+    type Paint = (Option<gpui::Hsla>, gpui::Hsla);
+
+    fn painted_within(
+        cx: &mut gpui::VisualTestContext,
+        selector: &'static str,
+    ) -> Vec<Paint> {
+        let area = cx.debug_bounds(selector).expect(selector);
+        cx.update(|window, _| paints_in(window, area))
+    }
+
+    fn paints_in(
+        window: &mut Window,
+        area: gpui::Bounds<gpui::Pixels>,
+    ) -> Vec<Paint> {
+        let scale = window.scale_factor();
+        let logical = |value: gpui::ScaledPixels| value.as_f32() / scale;
+        let across = f32::from(area.left())..f32::from(area.right());
+        let quads = window.painted_quads().into_iter();
+        let bodies = quads.filter(|quad| {
+            let tall = logical(quad.bounds.size.height) - BODY_HEIGHT;
+            tall.abs() < 0.5 && across.contains(&logical(quad.bounds.origin.x))
+        });
+        let paints = bodies.map(|quad| (quad.background.as_solid(), quad.border_color));
+        let mut paints: Vec<Paint> = paints.collect();
+        paints.dedup();
+        paints
+    }
+
+    #[gpui::test]
+    fn the_dragged_tab_is_painted_as_the_tab_in_the_strip(cx: &mut TestAppContext) {
+        let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 1);
+        let cx = harness.cx;
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        let grab = cx.debug_bounds("tab-slot-1").expect("slot").center();
+        let none = Modifiers::none();
+        cx.simulate_mouse_move(grab, None, none);
+        cx.run_until_parked();
+        let resting = painted_within(cx, "tab-slot-1");
+        assert_eq!(resting.len(), 1, "the hovered tab's body: {resting:?}");
+        cx.simulate_mouse_down(grab, MouseButton::Left, none);
+        for step in [8.0, 120.0] {
+            let to = grab + point(px(step), px(0.0));
+            cx.simulate_mouse_move(to, MouseButton::Left, none);
+        }
+        cx.run_until_parked();
+        let ghost = painted_within(cx, "tab-ghost");
+        assert!(ghost.contains(&resting[0]), "{ghost:?}, wanted {resting:?}");
     }
 }

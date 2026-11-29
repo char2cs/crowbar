@@ -91,7 +91,6 @@ mod tests {
             (ShellLook::Active, MemberFocus::Dimmed, true),
             (ShellLook::Active, MemberFocus::Focused, false),
             (ShellLook::Idle, MemberFocus::Dimmed, false),
-            (ShellLook::Lifted, MemberFocus::Dimmed, false),
         ];
         for (look, focus, expected) in cases {
             assert_eq!(dims(look, focus), expected, "{look:?} {focus:?}");

@@ -4,7 +4,6 @@ use ui::Surface;
 pub(crate) enum ShellLook {
     Idle,
     Active,
-    Lifted,
     MergeTarget,
 }
 
@@ -12,7 +11,7 @@ impl ShellLook {
     pub(crate) fn surface(self) -> Surface {
         match self {
             Self::Active => Surface::Window,
-            Self::Idle | Self::Lifted | Self::MergeTarget => Surface::Chrome,
+            Self::Idle | Self::MergeTarget => Surface::Chrome,
         }
     }
 }
@@ -26,7 +25,6 @@ mod tests {
         let cases = [
             (ShellLook::Idle, Surface::Chrome),
             (ShellLook::Active, Surface::Window),
-            (ShellLook::Lifted, Surface::Chrome),
             (ShellLook::MergeTarget, Surface::Chrome),
         ];
         for (look, surface) in cases {

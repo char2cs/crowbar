@@ -169,7 +169,14 @@ impl TabBar {
         if merging {
             return ShellLook::MergeTarget;
         }
-        if self.active == Some(tab.id) {
+        self.resting_look(tab.id)
+    }
+
+    pub(crate) fn resting_look(
+        &self,
+        tab: TabId,
+    ) -> ShellLook {
+        if self.active == Some(tab) {
             return ShellLook::Active;
         }
         ShellLook::Idle

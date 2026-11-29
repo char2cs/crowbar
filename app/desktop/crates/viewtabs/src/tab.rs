@@ -36,13 +36,13 @@ type CloseInk = (Hsla, Hsla);
 
 fn close_of(
     id: &ElementId,
-    (look, ink): (ShellLook, CloseInk),
+    ink: CloseInk,
     close: Option<CloseAction>,
-) -> Option<AnyElement> {
-    if let Some(close) = close {
-        return Some(close_button(id, ink, close).into_any_element());
+) -> AnyElement {
+    match close {
+        Some(close) => close_button(id, ink, close).into_any_element(),
+        None => close_face(id, ink.0).into_any_element(),
     }
-    (look == ShellLook::Lifted).then(|| close_face(id, ink.0).into_any_element())
 }
 
 fn close_face(
@@ -78,18 +78,27 @@ fn close_button(
 
 #[cfg(test)]
 mod tests {
-    use gpui::black;
+    use gpui::{Context, Render, TestAppContext, black};
 
     use super::*;
 
-    fn close_without_action(look: ShellLook) -> Option<AnyElement> {
-        close_of(&"tab".into(), (look, (black(), black())), None)
+    struct Unclosable;
+
+    impl Render for Unclosable {
+        fn render(
+            &mut self,
+            _: &mut Window,
+            _: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            div().child(close_of(&"tab".into(), (black(), black()), None))
+        }
     }
 
-    #[test]
-    fn a_lifted_tab_shows_its_x_with_nothing_to_close_and_a_resting_one_does_not() {
-        assert!(close_without_action(ShellLook::Lifted).is_some(), "lifted");
-        assert!(close_without_action(ShellLook::Idle).is_none(), "idle");
-        assert!(close_without_action(ShellLook::Active).is_none(), "active");
+    #[gpui::test]
+    fn a_tab_with_nothing_to_close_still_shows_its_x(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).expect("ui installs"));
+        let (_, cx) = cx.add_window_view(|_, _| Unclosable);
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("tab-close").is_some());
     }
 }
