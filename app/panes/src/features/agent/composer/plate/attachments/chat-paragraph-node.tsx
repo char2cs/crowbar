@@ -1,5 +1,6 @@
 'use client'
 
+import { NodeApi } from 'platejs'
 import type { PlateElementProps } from 'platejs/react'
 import { PlateElement, useComposedRef, useReadOnly } from 'platejs/react'
 import {
@@ -23,8 +24,14 @@ export function ChatParagraphElement(props: PlateElementProps) {
 
 function DropTargetParagraph(props: PlateElementProps) {
   const { nodeRef, dropLine } = useAttachmentDropTarget(props.element)
+  const multiline = NodeApi.string(props.element).includes('\n')
   return (
-    <PlateElement {...props} ref={useComposedRef(props.ref, nodeRef)} className={PARAGRAPH_CLASS}>
+    <PlateElement
+      {...props}
+      ref={useComposedRef(props.ref, nodeRef)}
+      className={PARAGRAPH_CLASS}
+      attributes={{ ...props.attributes, 'data-multiline': multiline || undefined }}
+    >
       <AttachmentDropLine line={dropLine} />
       {props.children}
     </PlateElement>

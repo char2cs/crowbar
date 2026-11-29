@@ -98,7 +98,7 @@ export const chatComposerStructurePlugin = createPlatePlugin({
 
 const TITLE = 'h1'
 
-export function createDocumentTitlePlugin(isDocument: () => boolean) {
+export function createDocumentTitlePlugin(isDocument: () => boolean, retypesFirstLine = true) {
   return createPlatePlugin({ key: 'agent-chat-title' }).overrideEditor(
     ({ editor, tf: { insertBreak, normalizeNode } }) => ({
       transforms: {
@@ -122,7 +122,7 @@ export function createDocumentTitlePlugin(isDocument: () => boolean) {
           if (entry[1].length === 0 && isDocument() && first) {
             const text = NodeApi.string(first)
             const retype =
-              first.type === LINE && text.trim() !== '' && !text.startsWith('/')
+              retypesFirstLine && first.type === LINE && text.trim() !== '' && !text.startsWith('/')
                 ? TITLE
                 : first.type === TITLE && text === ''
                   ? LINE

@@ -51,14 +51,20 @@
   color: var(--foreground);
   outline: none;
 }
-.new-thread .blk > h1:first-child {
-  font: inherit;
-  letter-spacing: normal;
-}
-.new-thread .blk [data-slate-node='element']:has([data-slate-placeholder]) {
+.new-thread
+  .blk
+  > :is(.slate-p, .slate-h1):first-child:not([role='listitem'], [data-multiline], :has(> ol)),
+.new-thread
+  .blk
+  > .slate-p[data-multiline]:first-child:not([role='listitem'], :has(> ol))::first-line {
   font-family: var(--font-heading);
   font-size: 34px;
+  font-weight: 400;
   line-height: 40px;
+  letter-spacing: normal;
+}
+.new-thread .blk > :is(.slate-p, .slate-h1):first-child:not(:last-child) {
+  margin-bottom: 15px;
 }
 .new-thread .blk [data-slate-placeholder] {
   color: var(--muted-foreground);

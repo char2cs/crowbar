@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { layoutHeight } from '@/lib/layout-size'
 import type { CSSProperties, KeyboardEvent, Ref } from 'react'
 import { NodeApi, PointApi, RangeApi, type Value } from 'platejs'
@@ -124,6 +124,7 @@ export interface ChatMarkdownEditorProps {
   ref?: Ref<ChatMarkdownEditorHandle>
   persistAs?: string
   document?: boolean
+  plainTitle?: boolean
 }
 
 export function ChatMarkdownEditor({
@@ -143,10 +144,15 @@ export function ChatMarkdownEditor({
   ref,
   persistAs,
   document,
+  plainTitle = false,
 }: ChatMarkdownEditorProps) {
   const documentRef = useRef(!!document)
   documentRef.current = !!document
-  const titlePlugin = useMemo(() => createDocumentTitlePlugin(() => documentRef.current), [])
+  const [retypesFirstLine] = useState(!plainTitle)
+  const titlePlugin = useMemo(
+    () => createDocumentTitlePlugin(() => documentRef.current, retypesFirstLine),
+    [retypesFirstLine],
+  )
   const keyHandlerRef = useRef(onKeyDown)
   keyHandlerRef.current = onKeyDown
   const keyPlugin = useMemo(

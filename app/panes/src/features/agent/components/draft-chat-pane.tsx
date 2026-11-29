@@ -206,6 +206,7 @@ function DraftDocument({
         persistAs={chatId}
         autoFocus
         document
+        plainTitle
         onShapeChange={(shape) => onHasText(!shape.empty)}
         onKeyDown={handleKeyDown}
         className="blk"
