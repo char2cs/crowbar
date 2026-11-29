@@ -13,6 +13,30 @@ impl ShellView {
         self.startup.read(cx).covers() || self.first_run.is_up()
     }
 
+    pub(crate) fn covered(
+        &self,
+        cx: &App,
+    ) -> bool {
+        self.startup.read(cx).covers() || self.backend.crash.is_some()
+    }
+
+    pub(crate) fn withdraw_covered_save_as(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if !self.covered(cx) {
+            return;
+        }
+        let editors = self.source.native().editors();
+        let hidden = self
+            .name_prompt
+            .take_if(|(pane, _)| editors.untitled_chat(pane).is_some());
+        if let Some((pane, _)) = hidden {
+            self.abandon_save(&pane);
+            cx.notify();
+        }
+    }
+
     pub(crate) fn behind_gate(
         &self,
         command: ShellCommand,

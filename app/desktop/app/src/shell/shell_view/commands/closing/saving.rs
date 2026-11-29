@@ -89,6 +89,7 @@ mod tests {
         restored_unseen, saved_as, typed_host_file, untitled_typed,
     };
     use super::*;
+    use crate::daemon::backend::BackendStatus;
     use crate::shell::shell_view::tests::{Opened, open_shell, open_started_shell};
 
     fn saves_asked(mock: &webview::MockPlatform) -> usize {
@@ -189,6 +190,69 @@ mod tests {
         opened.shell.read_with(&opened.window, |shell, _| {
             shell.name_prompt.as_ref().map(|(pane, _)| pane.clone())
         })
+    }
+
+    type Step = fn(&mut Opened);
+
+    fn halt_gate(opened: &mut Opened) {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            let halted = startup::Input::Halted(startup::HaltReport::new("disk full"));
+            shell.startup.update(cx, |gate, cx| gate.apply(halted, cx));
+        });
+        opened.window.run_until_parked();
+    }
+
+    fn looping() -> BackendStatus {
+        BackendStatus::CrashLoop("exited 4 times".into())
+    }
+
+    fn loop_the_backend(opened: &mut Opened) {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.follow_crash(&looping(), cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    const COVERED_SAVES: [(&str, [Step; 2]); 3] = [
+        ("halted, then quit", [halt_gate, quit_saving]),
+        ("quit, then halted", [quit_saving, halt_gate]),
+        ("quit, then crash looping", [quit_saving, loop_the_backend]),
+    ];
+
+    fn typed_untitled_then(
+        steps: [Step; 2],
+        cx: &mut gpui::TestAppContext,
+    ) -> Opened {
+        let mut opened = open_started_shell(cx);
+        untitled_typed(&mut opened);
+        for step in steps {
+            step(&mut opened);
+        }
+        opened
+    }
+
+    #[gpui::test]
+    fn a_covered_window_never_waits_on_a_save_as_prompt(cx: &mut gpui::TestAppContext) {
+        for (name, steps) in COVERED_SAVES {
+            let mut opened = typed_untitled_then(steps, cx);
+            assert_eq!(being_named(&opened), None, "{name}: no hidden prompt");
+            assert!(!closing(&opened), "{name}: nothing waits");
+            let before = alerts_asked(&opened);
+            quit_saving(&mut opened);
+            assert_eq!(alerts_asked(&opened) - before, 1, "{name}: asks again");
+        }
+    }
+
+    #[gpui::test]
+    fn no_name_is_asked_for_under_the_crash_sheet(cx: &mut gpui::TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        let pane = untitled_typed(&mut opened);
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.follow_crash(&looping(), cx);
+            shell.save_document(&pane, window, cx);
+            assert!(shell.name_prompt.is_none());
+        });
     }
 
     #[gpui::test]

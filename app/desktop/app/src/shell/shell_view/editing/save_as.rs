@@ -30,6 +30,9 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        if self.covered(cx) {
+            return self.abandon_save(pane);
+        }
         match self.name_prompt.as_ref().map(|(asked, _)| asked == pane) {
             Some(true) => return,
             Some(false) => return self.abandon_save(pane),

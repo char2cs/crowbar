@@ -51,11 +51,12 @@ impl ShellView {
         _: Entity<startup::View>,
         cx: &mut Context<'_, Self>,
     ) {
+        self.withdraw_covered_save_as(cx);
         self.sync(cx);
         cx.notify();
     }
 
-    fn follow_crash(
+    pub(crate) fn follow_crash(
         &mut self,
         status: &BackendStatus,
         cx: &mut Context<'_, Self>,
@@ -72,6 +73,7 @@ impl ShellView {
             shell.show_keyed(CRASH_KEY, (toast.clone(), ToastLifetime::Auto), cx);
         });
         self.backend.crash = Some((panel, toasts));
+        self.withdraw_covered_save_as(cx);
         self.sync(cx);
     }
 
