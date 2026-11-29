@@ -8,10 +8,10 @@ use ui::{Palette, Surface, Theme};
 use crate::geometry::pane_frame::PaneFrame;
 use crate::layout_view::pane::pane_ground::{ground, within};
 
-const DROP_Y: f32 = 18.0;
-const DROP_BLUR: f32 = 50.0;
-const DROP_SPREAD: f32 = -16.0;
-const DROP_ALPHA: f32 = 0.45;
+const DROP_Y: f32 = 8.0;
+const DROP_BLUR: f32 = 24.0;
+const DROP_SPREAD: f32 = -8.0;
+const DROP_ALPHA: f32 = 0.2;
 
 #[derive(IntoElement)]
 pub(crate) struct IdeCard {
