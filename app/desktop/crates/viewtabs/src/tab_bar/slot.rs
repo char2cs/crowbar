@@ -41,6 +41,7 @@ impl TabBar {
             width: body_width(width),
             hover: self.fills.value(id, 0.0, at),
             merged: self.merged_slot(index, at),
+            lift: 0.0,
             on_close: Some(Self::close_action(id, cx)),
         };
         div()

@@ -5,8 +5,8 @@ use gpui::{
 };
 use ui::{Palette, Surface, Theme, radius};
 
-use crate::strip_metrics::BODY_HEIGHT;
-use crate::tab::joined_outline::{CachedOutline, outline_in};
+use crate::strip_metrics::{BODY_HEIGHT, BODY_TOP, ROW_HEIGHT};
+use crate::tab::joined_outline::{CachedOutline, FLARE, outline_in};
 use crate::tab::member_strip::member_strip;
 use crate::tab::member_view::MemberView;
 use crate::tab::shell_look::ShellLook;
@@ -17,6 +17,7 @@ use crate::tab::{CloseAction, close_of};
 const PADDING_LEFT: f32 = 10.0;
 const PADDING_RIGHT: f32 = 28.0;
 const GAP: f32 = 6.0;
+const FOOT: f32 = ROW_HEIGHT - BODY_TOP - BODY_HEIGHT;
 
 #[derive(IntoElement)]
 pub(crate) struct TabShell {
@@ -26,6 +27,7 @@ pub(crate) struct TabShell {
     pub(crate) width: f32,
     pub(crate) hover: f32,
     pub(crate) merged: (f32, f32),
+    pub(crate) lift: f32,
     pub(crate) on_close: Option<CloseAction>,
 }
 
@@ -53,14 +55,31 @@ impl RenderOnce for TabShell {
             on_tint: own.primary_foreground(),
         };
         let members = member_strip(self.id.clone(), self.members, paint);
-        body(self.id, self.width)
+        let ground = (chrome.sidebar_solid(), self.lift);
+        let body = body(self.id, self.width)
             .when(!joined, |body| body.bg(fill))
             .font_family(family)
             .children(outline)
             .children(edge)
             .children(members)
-            .child(close)
+            .child(close);
+        grounded(body, ground)
     }
+}
+
+fn grounded(
+    body: impl IntoElement,
+    (ground, lift): (Hsla, f32),
+) -> gpui::Div {
+    div()
+        .flex()
+        .mx(px(-FLARE))
+        .my(px(-FOOT))
+        .px(px(FLARE))
+        .py(px(FOOT))
+        .rounded(radius::XL)
+        .bg(ground.opacity(lift))
+        .child(body)
 }
 
 fn joins(
@@ -169,6 +188,7 @@ mod tests {
                 width: 234.0,
                 hover: 0.0,
                 merged: (0.0, 0.0),
+                lift: 0.0,
                 on_close: Some(idle_close()),
             })
         }

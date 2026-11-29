@@ -25,8 +25,11 @@ impl TabBar {
             .find(|tab| tab.members.iter().any(|member| &member.pane == pane))?;
         let member = self.member(pane)?.clone();
         let width = body_width(slot_width(self.tabs.len() + 1, self.strip_width()));
-        let shell = carried(PREVIEW, vec![member], (self.resting_look(tab.id), width));
-        let (dx, dy) = self.held_offset().unwrap_or_default();
+        let held = self.held_offset();
+        let lift = f32::from(u8::from(held.is_none()));
+        let look = (self.resting_look(tab.id), width);
+        let shell = carried(PREVIEW, vec![member], look, lift);
+        let (dx, dy) = held.unwrap_or_default();
         let preview = div()
             .debug_selector(|| PREVIEW.into())
             .relative()
@@ -63,7 +66,7 @@ impl TabBar {
         let (members, look) = (tab.members.clone(), self.resting_look(tab.id));
         let place = (left + BODY_INSET, top);
         let build = move |_: &mut Window, _: &mut App| {
-            let shell = carried(GHOST, members.clone(), (look, width));
+            let shell = carried(GHOST, members.clone(), (look, width), pull);
             ui::Shaped::seen(placed(shell, place), ui::radius::LG)
         };
         let ghost = Portal::here(GHOST, build)
@@ -77,6 +80,7 @@ fn carried(
     id: &'static str,
     members: Vec<MemberView>,
     (look, width): (ShellLook, f32),
+    lift: f32,
 ) -> TabShell {
     TabShell {
         id: id.into(),
@@ -85,6 +89,7 @@ fn carried(
         width,
         hover: 1.0,
         merged: (0.0, 0.0),
+        lift,
         on_close: None,
     }
 }
@@ -254,6 +259,71 @@ mod tests {
         let mut paints: Vec<Paint> = paints.collect();
         paints.dedup();
         paints
+    }
+
+    fn grounds_within(
+        cx: &mut gpui::VisualTestContext,
+        selector: &'static str,
+    ) -> Vec<gpui::Hsla> {
+        let area = cx.debug_bounds(selector).expect(selector);
+        cx.update(|window, cx| {
+            let chrome = ui::Theme::of(cx).palette(ui::Surface::Chrome);
+            let ground = chrome.sidebar_solid();
+            let scale = window.scale_factor();
+            let wanted = f32::from(area.size.width) * scale;
+            let quads = window.painted_quads().into_iter();
+            let around = quads.filter(|quad| quad.bounds.size.width.as_f32() >= wanted);
+            let fills = around.filter_map(|quad| quad.background.as_solid());
+            let mut grounds: Vec<_> = fills.filter(|fill| *fill == ground).collect();
+            grounds.dedup();
+            grounds
+        })
+    }
+
+    fn dragged_to(
+        cx: &mut TestAppContext,
+        to: gpui::Point<gpui::Pixels>,
+    ) -> Vec<gpui::Hsla> {
+        let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 1);
+        let cx = harness.cx;
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        let grab = cx.debug_bounds("tab-slot-1").expect("slot").center();
+        let none = Modifiers::none();
+        cx.simulate_mouse_down(grab, MouseButton::Left, none);
+        cx.simulate_mouse_move(grab + point(px(8.0), px(0.0)), MouseButton::Left, none);
+        cx.simulate_mouse_move(to, MouseButton::Left, none);
+        cx.run_until_parked();
+        grounds_within(cx, "tab-ghost")
+    }
+
+    #[gpui::test]
+    fn a_tab_carried_off_the_strip_stands_on_the_colour_its_ink_was_chosen_against(
+        cx: &mut TestAppContext
+    ) {
+        let level = dragged_to(cx, point(px(300.0), px(21.0)));
+        assert_eq!(level, Vec::new(), "on the strip it is the strip's tab");
+        let away = dragged_to(cx, point(px(300.0), px(300.0)));
+        assert_eq!(away.len(), 1, "over the panes: {away:?}");
+        assert!((away[0].a - 1.0).abs() < f32::EPSILON, "opaque: {away:?}");
+    }
+
+    #[gpui::test]
+    fn a_pane_s_preview_stands_on_that_colour_until_the_strip_takes_it(cx: &mut TestAppContext) {
+        let harness = open(cx, vec![view(1, &["a"]), view(2, &["a2", "b"])], 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        let (_, lifted) = cx.add_window_view(|_, _| Previewed(bar.clone()));
+        lifted.run_until_parked();
+        assert_eq!(grounds_within(lifted, "tab-preview").len(), 1, "free");
+        let subject = layout::DragSubject::Pane(PaneId::new("b").expect("id"));
+        let over_the_strip = point(px(250.0), px(21.0));
+        lifted.update(|_, cx| {
+            bar.update(cx, |bar, cx| {
+                bar.hover_at((over_the_strip, Some(&subject)), cx);
+            });
+        });
+        lifted.update(|window, _| window.refresh());
+        lifted.run_until_parked();
+        assert_eq!(grounds_within(lifted, "tab-preview"), Vec::new(), "held");
     }
 
     #[gpui::test]
