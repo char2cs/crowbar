@@ -420,8 +420,19 @@ mod tests {
         resting: Vec<String>,
     }
 
+    fn geared(
+        id: u64,
+        panes: &[&str],
+    ) -> crate::tab::TabView {
+        let mut tab = view(id, panes);
+        for member in &mut tab.members {
+            member.kind = crate::tab::MemberKind::Settings;
+        }
+        tab
+    }
+
     fn hold_the_first_of_two(cx: &mut TestAppContext) -> Held<'_> {
-        let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 1);
+        let harness = open(cx, vec![geared(1, &["a"]), geared(2, &["b"])], 1);
         let cx = harness.cx;
         cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
         cx.run_until_parked();
@@ -474,7 +485,7 @@ mod tests {
     fn a_tab_gliding_into_its_slot_shows_nothing_of_the_neighbour_under_it(
         cx: &mut TestAppContext
     ) {
-        let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 1);
+        let harness = open(cx, vec![geared(1, &["a"]), geared(2, &["b"])], 1);
         let (bar, cx) = (harness.bar, harness.cx);
         cx.run_until_parked();
         let slot = cx.debug_bounds("tab-slot-0").expect("slot");

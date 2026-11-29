@@ -44,7 +44,7 @@ fn dims(
 }
 
 fn member_row(
-    icon: AnyElement,
+    icon: Option<AnyElement>,
     member: &MemberView,
     ink: Hsla,
 ) -> gpui::Div {
@@ -54,7 +54,7 @@ fn member_row(
         .min_w_0()
         .items_center()
         .gap(px(GAP))
-        .child(icon)
+        .children(icon)
         .child(label(member, ink))
 }
 

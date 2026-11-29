@@ -265,13 +265,28 @@ mod tests {
     }
 
     #[gpui::test]
-    fn every_member_of_a_set_draws_its_icon_beside_its_label(cx: &mut TestAppContext) {
-        let icon = drawn(cx, probe(SET, ShellLook::Idle), "tab-glyph");
+    fn every_member_of_a_set_draws_its_logo_beside_its_label(cx: &mut TestAppContext) {
+        let logo = |entry| MemberView {
+            mark: Some(Mark::Emoji("x".into())),
+            ..member(entry)
+        };
+        let set = Probe {
+            members: SET.iter().enumerate().map(logo).collect(),
+            look: ShellLook::Idle,
+        };
+        let icon = drawn(cx, set, "tab-mark");
         let set = drawn(cx, probe(SET, ShellLook::Idle), "tab-label");
         let lone = drawn(cx, probe(ONE, ShellLook::Idle), "tab-label");
         assert_eq!(icon.size, gpui::size(px(16.0), px(16.0)), "an icon");
         assert!(set.size.width >= px(30.0), "a label of three: {set:?}");
         assert!(lone.size.width >= px(150.0), "a lone tab keeps its room");
+    }
+
+    #[gpui::test]
+    fn a_thread_without_a_logo_gives_its_label_the_icons_room(cx: &mut TestAppContext) {
+        let label = drawn(cx, probe(ONE, ShellLook::Idle), "tab-label");
+        let body = drawn(cx, probe(ONE, ShellLook::Idle), "tab-body");
+        assert_eq!(label.left() - body.left(), px(10.0));
     }
 
     const ICONS: [&str; 3] = ["tab-spinner", "tab-mark", "tab-glyph"];
@@ -314,14 +329,23 @@ mod tests {
                 Some(Mark::Emoji("x".into())),
                 [0.0, 16.0, 0.0],
             ),
-            (Activity::Idle, Some(Mark::Fallback), [0.0, 0.0, 16.0]),
-            (Activity::Idle, None, [0.0, 0.0, 16.0]),
+            (Activity::Idle, Some(Mark::Fallback), [0.0, 0.0, 0.0]),
+            (Activity::Idle, None, [0.0, 0.0, 0.0]),
         ];
         for (working, mark, expected) in cases {
             let only = lone(working, mark);
             let seen = ICONS.map(|part| width_of(cx, &only, part));
             assert_eq!(seen, expected, "{only:?}");
         }
+    }
+
+    #[gpui::test]
+    fn settings_keeps_its_gear(cx: &mut TestAppContext) {
+        let only = MemberView {
+            kind: MemberKind::Settings,
+            ..lone(Activity::Idle, None)
+        };
+        assert_eq!(width_of(cx, &only, "tab-glyph"), 16.0);
     }
 
     fn dot_colours(

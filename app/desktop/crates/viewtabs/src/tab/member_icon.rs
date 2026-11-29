@@ -21,16 +21,18 @@ pub(crate) fn member_icon(
     id: ElementId,
     member: &MemberView,
     paint: StripPaint,
-) -> AnyElement {
+) -> Option<AnyElement> {
     if member.working {
-        return spinner(id, paint.ink).into_any_element();
+        return Some(spinner(id, paint.ink).into_any_element());
     }
-    let tile = member
-        .mark
-        .as_ref()
-        .and_then(|mark| mark_tile(mark, paint.on_tint));
-    tile.unwrap_or_else(|| kind_glyph(member.kind, paint.ink))
-        .into_any_element()
+    let icon = match member.kind {
+        MemberKind::Settings => Some(gear(paint.ink)),
+        MemberKind::Chat => member
+            .mark
+            .as_ref()
+            .and_then(|mark| mark_tile(mark, paint.on_tint)),
+    };
+    icon.map(IntoElement::into_any_element)
 }
 
 fn spinner(
@@ -77,21 +79,11 @@ fn mark_tile(
     }
 }
 
-fn kind_icon(kind: MemberKind) -> IconName {
-    match kind {
-        MemberKind::Chat => IconName::ChatsCircle,
-        MemberKind::Settings => IconName::Gear,
-    }
-}
-
-fn kind_glyph(
-    kind: MemberKind,
-    ink: Hsla,
-) -> Div {
+fn gear(ink: Hsla) -> Div {
     div()
         .flex_none()
         .debug_selector(|| "tab-glyph".into())
-        .child(Icon::new(kind_icon(kind)).size(px(GLYPH)).color(ink))
+        .child(Icon::new(IconName::Gear).size(px(GLYPH)).color(ink))
 }
 
 #[cfg(test)]
@@ -99,17 +91,6 @@ mod tests {
     use gpui::black;
 
     use super::*;
-
-    #[test]
-    fn settings_wears_the_gear_and_a_thread_the_bubbles() {
-        let cases = [
-            (MemberKind::Chat, IconName::ChatsCircle),
-            (MemberKind::Settings, IconName::Gear),
-        ];
-        for (kind, icon) in cases {
-            assert_eq!(kind_icon(kind), icon, "{kind:?}");
-        }
-    }
 
     #[test]
     fn every_logo_but_the_fallback_has_a_tile() {
