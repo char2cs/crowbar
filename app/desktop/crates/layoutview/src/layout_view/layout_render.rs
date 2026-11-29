@@ -26,10 +26,12 @@ impl Render for LayoutView {
         let (now, motion) = (self.clock.now(), Motion::of(cx));
         let busy = self.rings.is_running(now, motion)
             || self.handles.is_running(now, motion)
+            || self.reveals.is_running(now, motion)
             || self.drop.is_running(now, motion);
         if busy {
             window.request_animation_frame();
         }
+        self.announce_hole(window, cx);
         let view = cx.entity();
         div()
             .id("layout-view")
@@ -69,6 +71,19 @@ impl LayoutView {
         cx.notify();
     }
 
+    fn announce_hole(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let hole = self.handle_hole(cx);
+        if hole == self.announced_hole {
+            return;
+        }
+        self.announced_hole = hole;
+        cx.defer_in(window, |_, _, cx| cx.emit(LayoutEvent::Hovered));
+    }
+
     fn empty_stage(
         &self,
         cx: &mut Context<'_, Self>,
@@ -106,6 +121,7 @@ impl LayoutView {
             pane: top.clone(),
             source: std::rc::Rc::clone(&self.source),
             opacity,
+            reveal: self.reveals.opacity(pane, now, motion),
             on_detach: Self::detach_action(top, cx),
             on_close: Self::close_action(top, cx),
             on_hover: [

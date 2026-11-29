@@ -29,6 +29,15 @@ impl PaneHover {
     pub(crate) fn pane(&self) -> Option<&PaneId> {
         self.over.last().map(|(_, pane)| pane)
     }
+
+    pub(crate) fn on_handle(&self) -> Option<&PaneId> {
+        self.over
+            .iter()
+            .rev()
+            .find(|(source, _)| *source != HoverSource::Cell)
+            .filter(|(source, _)| *source == HoverSource::Handle)
+            .map(|(_, pane)| pane)
+    }
 }
 
 #[cfg(test)]
@@ -99,6 +108,22 @@ mod tests {
             }
         }
         hover
+    }
+
+    #[test]
+    fn the_pointer_is_on_the_handle_until_it_leaves_or_a_page_speaks() {
+        use HoverSource::{Cell, Handle, Page};
+        use Step::{Enter, Leave};
+        let cases: [(&[Step], Option<&str>); 4] = [
+            (&[Enter(Handle, "a"), Enter(Cell, "a")], Some("a")),
+            (&[Enter(Cell, "a")], None),
+            (&[Enter(Handle, "a"), Leave(Handle, "a")], None),
+            (&[Enter(Handle, "a"), Enter(Page, "a")], None),
+        ];
+        for (case, (steps, expected)) in cases.into_iter().enumerate() {
+            let hover = applied(steps);
+            assert_eq!(hover.on_handle(), expected.map(pane_id).as_ref(), "{case}");
+        }
     }
 
     #[test]

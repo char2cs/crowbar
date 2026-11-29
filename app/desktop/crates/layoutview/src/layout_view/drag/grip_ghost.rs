@@ -90,6 +90,7 @@ mod tests {
         let (view, window) = (floating.view.clone(), &mut floating.window);
         view.update(window, |view, cx| {
             view.pointer_entered((HoverSource::Cell, &pane_id("a")), cx);
+            view.pointer_entered((HoverSource::Handle, &pane_id("a")), cx);
         });
         floating
             .clock

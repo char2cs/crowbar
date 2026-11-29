@@ -40,6 +40,8 @@ pub struct LayoutView {
     pub(crate) drop: DropHover,
     pub(crate) rings: PaneFades,
     pub(crate) handles: PaneFades,
+    pub(crate) reveals: PaneFades,
+    pub(crate) announced_hole: Option<Rect>,
     pub(crate) clock: Rc<dyn Clock>,
 }
 
@@ -78,6 +80,8 @@ impl LayoutView {
             drop: DropHover::default(),
             rings: PaneFades::default(),
             handles: PaneFades::default(),
+            reveals: PaneFades::default(),
+            announced_hole: None,
             clock,
         }
     }
@@ -91,6 +95,7 @@ impl LayoutView {
         let panes = self.tab.as_ref().map_or_else(Vec::new, Tab::pane_ids);
         self.rings.retain(&panes);
         self.handles.retain(&panes);
+        self.reveals.retain(&panes);
         self.sync_fades(cx);
         cx.notify();
     }
@@ -118,18 +123,19 @@ impl LayoutView {
     }
 
     #[must_use]
-    pub fn handle_hole(&self) -> Option<Rect> {
+    pub fn handle_hole(
+        &self,
+        cx: &App,
+    ) -> Option<Rect> {
         let tab = self.tab.as_ref().filter(|tab| tab.group_count() > 1)?;
         let pane = self.hover.pane()?;
         let (rect, _) = tab
             .leaves(self.local())
             .into_iter()
             .find(|(_, group)| group.shown() == Some(pane))?;
-        Some(handle_rect(&PaneFrame::new(
-            rect,
-            self.local(),
-            self.chrome,
-        )))
+        let frame = PaneFrame::new(rect, self.local(), self.chrome);
+        let reveal = self.reveals.opacity(pane, self.clock.now(), Motion::of(cx));
+        Some(handle_rect(&frame, reveal))
     }
 
     pub fn page_left(
@@ -169,15 +175,11 @@ impl LayoutView {
         let multiple = self.tab.as_ref().is_some_and(|tab| tab.group_count() > 1);
         let focused = self.tab.as_ref().and_then(|tab| tab.focused().cloned());
         let ring = focused.filter(|_| multiple);
-        if let Some(pane) = &ring {
-            self.rings.show(pane, now, motion);
-        }
-        self.rings.hide_all_but(ring.as_ref(), now, motion);
+        self.rings.show_only(ring.as_ref(), now, motion);
         let handle = self.hover.pane().cloned().filter(|_| multiple);
-        if let Some(pane) = &handle {
-            self.handles.show(pane, now, motion);
-        }
-        self.handles.hide_all_but(handle.as_ref(), now, motion);
+        self.handles.show_only(handle.as_ref(), now, motion);
+        let opened = self.hover.on_handle().cloned().filter(|_| multiple);
+        self.reveals.show_only(opened.as_ref(), now, motion);
     }
 }
 

@@ -10,7 +10,19 @@ pub(crate) struct PaneFades {
 }
 
 impl PaneFades {
-    pub(crate) fn show(
+    pub(crate) fn show_only(
+        &mut self,
+        pane: Option<&PaneId>,
+        now: Instant,
+        motion: Motion,
+    ) {
+        if let Some(pane) = pane {
+            self.show(pane, now, motion);
+        }
+        self.hide_all_but(pane, now, motion);
+    }
+
+    fn show(
         &mut self,
         pane: &PaneId,
         now: Instant,
@@ -19,7 +31,7 @@ impl PaneFades {
         self.fade(pane).go_to(1.0, now, motion);
     }
 
-    pub(crate) fn hide_all_but(
+    fn hide_all_but(
         &mut self,
         keep: Option<&PaneId>,
         now: Instant,

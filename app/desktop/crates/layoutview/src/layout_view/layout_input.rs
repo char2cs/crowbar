@@ -61,9 +61,9 @@ impl LayoutView {
         (source, pane): (HoverSource, &PaneId),
         cx: &mut Context<'_, Self>,
     ) {
-        let before = self.handle_hole();
         self.hover.entered(source, pane);
-        self.hover_changed(before, cx);
+        self.sync_fades(cx);
+        cx.notify();
     }
 
     pub(crate) fn pointer_left(
@@ -71,20 +71,8 @@ impl LayoutView {
         (source, pane): (HoverSource, &PaneId),
         cx: &mut Context<'_, Self>,
     ) {
-        let before = self.handle_hole();
         self.hover.left(source, pane);
-        self.hover_changed(before, cx);
-    }
-
-    fn hover_changed(
-        &mut self,
-        before: Option<Rect>,
-        cx: &mut Context<'_, Self>,
-    ) {
         self.sync_fades(cx);
-        if self.handle_hole() != before {
-            cx.emit(LayoutEvent::Hovered);
-        }
         cx.notify();
     }
 
@@ -276,6 +264,94 @@ mod tests {
         });
     }
 
+    fn later(harness: &mut Harness<'_>) {
+        harness
+            .clock
+            .set(harness.clock.get() + std::time::Duration::from_secs(1));
+        harness.view.update(harness.cx, |_, cx| cx.notify());
+        harness.cx.run_until_parked();
+    }
+
+    fn handle_after_moving_to(
+        harness: &mut Harness<'_>,
+        (x, y): (f32, f32),
+    ) -> gpui::Bounds<gpui::Pixels> {
+        let at = gpui::point(px(x), px(y));
+        harness
+            .cx
+            .simulate_mouse_move(at, None, gpui::Modifiers::none());
+        later(harness);
+        harness.cx.debug_bounds("pane-handle").expect("a handle")
+    }
+
+    #[gpui::test]
+    fn the_handle_rests_as_a_nub_above_every_control_and_opens_under_the_pointer(
+        cx: &mut TestAppContext
+    ) {
+        let mut harness = open(cx, &layout_of("a", &[("b", "a", Edge::Right)]));
+        let nub = handle_after_moving_to(&mut harness, (100.0, 200.0));
+        assert!(
+            nub.size.height <= px(5.0),
+            "clear of a tab 6px down: {nub:?}"
+        );
+        let close = gpui::point(nub.right() - px(13.0), nub.top() + px(11.0));
+        harness.cx.simulate_click(close, gpui::Modifiers::none());
+        let closed = Command::ClosePane { pane: pane_id("a") };
+        assert!(
+            !harness.commands.borrow().contains(&closed),
+            "nothing under the nub is a close button"
+        );
+        let x = f32::from(nub.center().x);
+        let full = handle_after_moving_to(&mut harness, (x, 2.0));
+        assert_eq!(full.size.height, px(21.0), "the whole handle");
+        assert_eq!(full.origin, nub.origin, "hanging from the same edge");
+        harness.cx.simulate_click(close, gpui::Modifiers::none());
+        assert!(harness.commands.borrow().contains(&closed), "now it closes");
+        let rested = handle_after_moving_to(&mut harness, (100.0, 200.0));
+        assert_eq!(rested.size, nub.size, "a nub again");
+    }
+
+    type Heights = std::rc::Rc<std::cell::RefCell<Vec<Option<f32>>>>;
+
+    fn holes_told(
+        view: &gpui::Entity<LayoutView>,
+        cx: &mut gpui::App,
+    ) -> (Heights, gpui::Subscription) {
+        let told = Heights::default();
+        let seen = std::rc::Rc::clone(&told);
+        let record =
+            move |view: gpui::Entity<LayoutView>, event: &LayoutEvent, cx: &mut gpui::App| {
+                let hole = view.read(cx).handle_hole(cx).map(|hole| hole.height);
+                let moved = (*event == LayoutEvent::Hovered).then_some(hole);
+                seen.borrow_mut().extend(moved);
+            };
+        (told, cx.subscribe(view, record))
+    }
+
+    #[gpui::test]
+    fn the_handle_slides_out_and_the_hole_follows_it(cx: &mut TestAppContext) {
+        let mut harness = open(cx, &layout_of("a", &[("b", "a", Edge::Right)]));
+        let nub = handle_after_moving_to(&mut harness, (100.0, 200.0));
+        let view = harness.view.clone();
+        let (told, _telling) = harness.cx.update(|_, cx| holes_told(&view, cx));
+        let at = gpui::point(nub.center().x, px(2.0));
+        harness
+            .cx
+            .simulate_mouse_move(at, None, gpui::Modifiers::none());
+        for millis in [40, 200] {
+            let step = std::time::Duration::from_millis(millis);
+            harness.clock.set(harness.clock.get() + step);
+            view.update(harness.cx, |_, cx| cx.notify());
+            harness.cx.run_until_parked();
+        }
+        let told = told.borrow();
+        let [Some(part), Some(whole)] = told[..] else {
+            panic!("a partial hole, then the whole one: {told:?}");
+        };
+        assert!(part > 5.0 && part < 21.0, "partway: {part}");
+        assert_eq!(whole, 21.0, "all of it");
+    }
+
     #[gpui::test]
     fn the_handle_of_a_hovered_pane_is_drawn_in_the_window_over_its_hole(cx: &mut TestAppContext) {
         let layout = layout_of("a", &[("b", "a", Edge::Right)]);
@@ -300,14 +376,14 @@ mod tests {
         window.run_until_parked();
         let drawn = window.debug_bounds("pane-handle").expect("in the window");
         let hole = view
-            .read_with(window, |view, _| view.handle_hole())
+            .read_with(window, |view, cx| view.handle_hole(cx))
             .expect("a hole while hovered");
         assert_eq!(
             (drawn.origin.x, drawn.origin.y, drawn.size.width),
             (px(hole.x), px(hole.y), px(hole.width)),
             "the hole is where the handle is drawn"
         );
-        assert_eq!(hovered.get(), 1, "the shell is told the hole moved to a");
+        assert!(hovered.get() > 0, "the shell is told the hole moved to a");
         let told = hovered.get();
         view.update(window, |view, cx| {
             view.pointer_left((HoverSource::Cell, &pane_id("a")), cx);

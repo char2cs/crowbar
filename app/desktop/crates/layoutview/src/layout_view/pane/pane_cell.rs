@@ -45,7 +45,8 @@ impl RenderOnce for PaneCell {
         let frame = self.frame;
         let (enter, leave, press) = (self.on_enter, self.on_leave, self.on_press);
         let id = ElementId::from(SharedString::from(self.group.as_str().to_owned()));
-        let at = handle_rect(&frame);
+        let reveal = self.handle.as_ref().map_or(0.0, |handle| handle.reveal);
+        let at = handle_rect(&frame, reveal);
         let seat = (at.x - self.slot.x, at.y - self.slot.y);
         div()
             .id(id)
@@ -76,7 +77,7 @@ fn seated(
     handle: PaneHandle,
     (left, top): (f32, f32),
 ) -> impl IntoElement {
-    let (width, height) = PaneHandle::size();
+    let (width, height) = PaneHandle::size(handle.reveal);
     div()
         .absolute()
         .left(px(left))
@@ -102,8 +103,11 @@ pub(crate) fn pane_box(
     framed(frame, slot, palette.pane_chrome_bg()).overflow_hidden()
 }
 
-pub(crate) fn handle_rect(frame: &PaneFrame) -> Rect {
-    let (width, height) = PaneHandle::size();
+pub(crate) fn handle_rect(
+    frame: &PaneFrame,
+    reveal: f32,
+) -> Rect {
+    let (width, height) = PaneHandle::size(reveal);
     Rect {
         x: frame.outer.x + (frame.outer.width - width) / 2.0,
         y: frame.outer.y,
@@ -167,8 +171,8 @@ mod tests {
             height: 300.0,
         };
         let frame = PaneFrame::new(slot, slot, ChromeContext::default());
-        let at = handle_rect(&frame);
-        let (width, _) = PaneHandle::size();
+        let at = handle_rect(&frame, 0.0);
+        let (width, _) = PaneHandle::size(0.0);
         assert_eq!(
             at.x,
             frame.outer.x + (frame.outer.width - width) / 2.0,

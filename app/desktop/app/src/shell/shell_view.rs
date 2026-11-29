@@ -279,7 +279,7 @@ impl ShellView {
         };
         let visible = self.shown_panes(area, cx);
         self.state.set_theme(*Theme::of(cx));
-        let handle = self.layout.read(cx).handle_hole();
+        let handle = self.layout.read(cx).handle_hole(cx);
         let overlays = Overlays {
             spared: self.spared_pane(cx),
             ..overlays(self.pane_area.cover.read(cx), handle, area)
