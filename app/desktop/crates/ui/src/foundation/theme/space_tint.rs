@@ -51,7 +51,6 @@ impl SpaceTint {
         }
     }
 
-    /// Writes secondary lines and placeholders on the window gradient in the ink at `alpha`.
     #[must_use]
     pub fn with_muted_alpha(
         self,

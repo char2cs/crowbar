@@ -34,7 +34,7 @@ pub struct ThemePicker {
 }
 
 impl ThemePicker {
-    /// The editor showing `theme` for a window of this backing.
+    /// The editor showing `theme`.
     pub fn new(
         theme: SpaceTheme,
         (backing, memory): (Backing, PickerMemory),
@@ -117,6 +117,7 @@ impl ThemePicker {
             .items_center()
             .gap(px(CARD_SPACE))
             .pt(px(CARD_SPACE))
+            .debug_selector(|| "theme-controls".into())
             .child(self.wave_view(look, (window, cx)))
             .child(self.knob_view(look, (window, cx)))
     }
@@ -370,9 +371,16 @@ mod tests {
 
     #[gpui::test]
     fn the_card_ends_with_the_controls_row(cx: &mut TestAppContext) {
-        let editor = open(cx, SpaceTheme::default());
-        let block = editor.window.debug_bounds("theme-custom");
-        assert!(block.is_none(), "no custom colour block: {block:?}");
+        cx.update(|cx| ui::init(cx).expect("fonts"));
+        let setup = (Backing::Opaque, PickerMemory::default());
+        let picker = cx.new(|cx| ThemePicker::new(SpaceTheme::default(), setup, cx));
+        let (_, window) = cx.add_window_view(|_, _| Host(Some(picker)));
+        window.run_until_parked();
+        let [card, controls] =
+            ["theme-card", "theme-controls"].map(|part| window.debug_bounds(part).expect(part));
+        let under = f32::from(card.bottom() - controls.bottom());
+        let edge = CARD_SPACE + 1.0;
+        assert!((under - edge).abs() < 0.5, "padding and border: {under}");
     }
 
     #[gpui::test]
