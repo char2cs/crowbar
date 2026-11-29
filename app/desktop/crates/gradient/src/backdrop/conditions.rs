@@ -1,10 +1,13 @@
 use crate::backdrop::{Backing, Scheme, SidebarSide};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+const NOMINAL_SIDEBAR: f32 = 260.0;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Conditions {
     scheme: Scheme,
     backing: Backing,
     sidebar: SidebarSide,
+    sidebar_width: f32,
 }
 
 impl Conditions {
@@ -16,6 +19,7 @@ impl Conditions {
             scheme,
             backing,
             sidebar: SidebarSide::Left,
+            sidebar_width: NOMINAL_SIDEBAR,
         }
     }
 
@@ -28,8 +32,21 @@ impl Conditions {
         self
     }
 
+    #[must_use]
+    pub const fn with_sidebar_width(
+        mut self,
+        width: f32,
+    ) -> Self {
+        self.sidebar_width = width;
+        self
+    }
+
     pub fn sidebar(self) -> SidebarSide {
         self.sidebar
+    }
+
+    pub fn sidebar_width(self) -> f32 {
+        self.sidebar_width
     }
 
     pub fn scheme(self) -> Scheme {
@@ -53,5 +70,11 @@ mod tests {
         assert_eq!(conditions.sidebar(), SidebarSide::Left, "until told");
         let moved = conditions.with_sidebar(SidebarSide::Right);
         assert_eq!(moved.sidebar(), SidebarSide::Right, "{moved:?}");
+        assert!((conditions.sidebar_width() - NOMINAL_SIDEBAR).abs() < f32::EPSILON);
+        let wide = moved.with_sidebar_width(640.0);
+        assert!(
+            (wide.sidebar_width() - 640.0).abs() < f32::EPSILON,
+            "{wide:?}"
+        );
     }
 }

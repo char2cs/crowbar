@@ -187,6 +187,7 @@ impl ShellView {
                 self.show_notice(NoticeKey::Preferences, (ToastKind::Error, text), cx);
             },
         }
+        self.apply_space_theme(cx);
         self.refresh(cx);
     }
 

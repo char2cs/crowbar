@@ -84,8 +84,7 @@ impl ShellView {
         let active = self.data.active_project();
         let source = self.theme_source(active.as_deref(), cx);
         let current = *Theme::of(cx);
-        let docked = self.sidebar.read(cx).preferences().side;
-        let conditions = conditions_of(&current).with_sidebar(side_of(docked));
+        let conditions = self.conditions_under_the_sidebar(&current, cx);
         let applied = (source.clone(), current, conditions);
         if self.theme_memory.applied.as_ref() == Some(&applied) {
             return;
@@ -113,6 +112,17 @@ impl ShellView {
             },
             None => backdrop.show(&space, conditions, cx),
         });
+    }
+
+    fn conditions_under_the_sidebar(
+        &self,
+        theme: &Theme,
+        cx: &App,
+    ) -> Conditions {
+        let sidebar = self.sidebar.read(cx).preferences();
+        conditions_of(theme)
+            .with_sidebar(side_of(sidebar.side))
+            .with_sidebar_width(sidebar.width)
     }
 
     pub(crate) fn follow_slide(
@@ -488,6 +498,50 @@ mod tests {
             (on_the_left.l - on_the_right.l).abs() > 0.5,
             "{on_the_left:?} {on_the_right:?}"
         );
+    }
+
+    fn sidebar_edge(opened: &mut Opened) -> gpui::Point<gpui::Pixels> {
+        let read = |shell: &ShellView, cx: &App| shell.sidebar.read(cx).preferences().width;
+        let width = opened.shell.read_with(&opened.window, read);
+        gpui::point(gpui::px(width), gpui::px(300.0))
+    }
+
+    fn drag_the_sidebar_to(
+        opened: &mut Opened,
+        x: f32,
+    ) {
+        let from = sidebar_edge(opened);
+        let to = gpui::point(gpui::px(x), from.y);
+        let (left, none) = (gpui::MouseButton::Left, gpui::Modifiers::none());
+        opened.window.simulate_mouse_down(from, left, none);
+        opened.window.simulate_mouse_move(to, left, none);
+        opened.window.simulate_mouse_up(to, left, none);
+        opened.window.run_until_parked();
+        assert_eq!(sidebar_edge(opened).x, to.x, "resized");
+    }
+
+    fn behind_the_sidebar(opened: &mut Opened) -> Hsla {
+        opened
+            .window
+            .update(|_, cx| Theme::of(cx).palette(Surface::Chrome).sidebar_solid())
+    }
+
+    #[gpui::test]
+    fn the_chrome_is_written_again_for_the_width_the_sidebar_is_left_at(cx: &mut TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        register_chat(&mut opened);
+        let mut theme = SpaceTheme::default();
+        theme.field_mut().place(gradient::Point::new(121.0, 84.0));
+        theme.field_mut().add();
+        theme.set_opacity(0.8);
+        save(&mut opened, "a", &theme);
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.data.list_projects(&["a"]);
+        });
+        opened.window.run_until_parked();
+        let narrow = behind_the_sidebar(&mut opened);
+        drag_the_sidebar_to(&mut opened, 560.0);
+        assert_ne!(behind_the_sidebar(&mut opened), narrow);
     }
 
     #[gpui::test]

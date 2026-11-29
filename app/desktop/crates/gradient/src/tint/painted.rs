@@ -5,8 +5,7 @@ use crate::space_theme::SpaceTheme;
 
 const WINDOW: [f64; 2] = [1440.0, 900.0];
 const ROWS: u8 = 5;
-const SIDEBAR: [f64; 3] = [0.0, 130.0, 260.0];
-const FIRST_TABS: [f64; 2] = [390.0, 520.0];
+const FIRST_TABS_PAST_SIDEBAR: [f64; 2] = [130.0, 260.0];
 const TAB_ROW: f64 = 20.0;
 
 #[derive(Debug)]
@@ -35,10 +34,12 @@ impl Painted {
             SidebarSide::Left => x,
             SidebarSide::Right => width - x,
         };
+        let wide = f64::from(conditions.sidebar_width());
+        let across = [0.0, wide / 2.0, wide];
         let sidebar: Vec<Rgb> = (0..=ROWS)
-            .flat_map(|row| SIDEBAR.map(|x| shown([from_edge(x), down(row)])))
+            .flat_map(|row| across.map(|x| shown([from_edge(x), down(row)])))
             .collect();
-        let tabs = FIRST_TABS.map(|x| shown([from_edge(x), TAB_ROW]));
+        let tabs = FIRST_TABS_PAST_SIDEBAR.map(|past| shown([from_edge(wide + past), TAB_ROW]));
         Self {
             behind_sidebar: mean(sidebar.iter().copied()),
             under_text: sidebar.into_iter().chain(tabs).collect(),
@@ -73,6 +74,16 @@ mod tests {
     use super::*;
     use crate::backdrop::{Backing, Scheme};
     use crate::test_support::theme;
+
+    #[test]
+    fn the_samples_follow_the_text_out_as_the_sidebar_widens() {
+        let conditions = Conditions::new(Scheme::Light, Backing::Opaque);
+        let blend = theme(&[[255, 255, 0], [0, 0, 255]], 0.8);
+        let behind = |under: Conditions| Painted::of(&blend, under).behind_sidebar();
+        let default = behind(conditions);
+        assert_eq!(default, behind(conditions.with_sidebar_width(260.0)));
+        assert_ne!(default, behind(conditions.with_sidebar_width(640.0)));
+    }
 
     #[test]
     fn a_blend_reads_worst_where_it_is_nearest_the_text() {
