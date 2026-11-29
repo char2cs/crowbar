@@ -18,6 +18,7 @@ function draw(overrides: Partial<Parameters<typeof AgentComposer>[0]> = {}) {
       submitUnavailable={false}
       canStop={false}
       placement="dock"
+      focused
       editorRef={createRef<ChatMarkdownEditorHandle>()}
       slashOpen={false}
       onShapeChange={vi.fn()}

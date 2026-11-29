@@ -396,6 +396,7 @@ export function AgentChatView({
               error={composer.error}
               composer={{
                 editorRef: composer.editorRef,
+                focused: isActivePane,
                 asks: facts.asks,
                 providerLabel,
                 live: canSend,

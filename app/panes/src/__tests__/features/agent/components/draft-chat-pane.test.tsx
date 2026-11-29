@@ -207,6 +207,12 @@ describe('DraftChatPane', () => {
     expect(onDismiss).toHaveBeenCalledOnce()
   })
 
+  it('leaves the keyboard alone when mounted in another pane', () => {
+    render(pane({ isActive: false }))
+
+    expect(box()).not.toHaveFocus()
+  })
+
   it('takes focus each time it becomes active', async () => {
     const view = render(pane())
     expect(box()).toHaveFocus()

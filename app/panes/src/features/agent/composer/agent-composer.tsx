@@ -61,6 +61,7 @@ interface AgentComposerProps {
   canStop: boolean
 
   placement: 'document' | 'dock'
+  focused: boolean
   editorRef: RefObject<ChatMarkdownEditorHandle | null>
   slashOpen: boolean
   onShapeChange: (shape: ComposerShape, edited: boolean) => void
@@ -91,7 +92,8 @@ export function AgentComposer(props: AgentComposerProps) {
   const [excalidrawInitialScene, setExcalidrawInitialScene] = useState<
     ParsedExcalidrawScene | undefined
   >(undefined)
-  const { editorRef, locked = false } = props
+  const { editorRef, focused, locked = false } = props
+  const [focusedAtMount] = useState(focused)
   const pillRef = useRef<HTMLDivElement>(null)
   const docRef = useRef<HTMLDivElement>(null)
   const [dropTarget, setDropTarget] = useState(false)
@@ -201,13 +203,21 @@ export function AgentComposer(props: AgentComposerProps) {
   const document = props.placement === 'document'
   const input = document || acceptsTyping(state)
 
+  const focusedLate = focused && !focusedAtMount
+  useEffect(() => {
+    const untouched = !IS_MOBILE && !navigator.userActivation?.hasBeenActive
+    if (focusedLate && untouched) editorRef.current?.focus()
+  }, [focusedLate, editorRef])
+
   const wasInput = useRef(input)
   useEffect(() => {
     const returned = input && !wasInput.current
     wasInput.current = input
     const active = window.document.activeElement
-    if (returned && (!active || active === window.document.body)) editorRef.current?.focus()
-  }, [input, editorRef])
+    const free = !active || active === window.document.body
+    const reclaims = returned && focused
+    if (reclaims && free) editorRef.current?.focus()
+  }, [input, focused, editorRef])
 
   const placeholder = document
     ? 'Describe the change…'
@@ -274,6 +284,7 @@ export function AgentComposer(props: AgentComposerProps) {
               wsId={props.wsId}
               chatId={props.chatId}
               placement={props.placement}
+              autoFocus={focusedAtMount}
               placeholder={placeholder}
               locked={locked}
               expanded={props.slashOpen}

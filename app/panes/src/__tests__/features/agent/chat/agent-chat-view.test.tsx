@@ -390,6 +390,18 @@ describe('AgentChatView Esc', () => {
   })
 })
 
+describe('AgentChatView composer focus', () => {
+  it.each([
+    ['takes the keyboard in the focused pane', true],
+    ['leaves the keyboard alone in another pane', false],
+  ])('%s', (_name, isActivePane) => {
+    seedFeed('c1', spokenIn('c1'))
+    draw('c1', { isActivePane })
+
+    expect(document.activeElement === box()).toBe(isActivePane)
+  })
+})
+
 describe('AgentChatView type-to-focus', () => {
   const keys = (...pressed: string[]) => {
     act(() => (document.activeElement as HTMLElement | null)?.blur())

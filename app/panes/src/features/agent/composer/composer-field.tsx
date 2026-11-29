@@ -13,6 +13,7 @@ interface ComposerFieldProps {
   placement: 'document' | 'dock'
   placeholder: string
   locked?: boolean
+  autoFocus?: boolean
   expanded: boolean
   controls?: string
   onShapeChange: (shape: ComposerShape, edited: boolean) => void
@@ -34,6 +35,7 @@ export function ComposerField({
   placement,
   placeholder,
   locked,
+  autoFocus,
   expanded,
   controls,
   onShapeChange,
@@ -54,7 +56,7 @@ export function ComposerField({
       locked={locked}
       expanded={expanded}
       controls={controls}
-      autoFocus
+      autoFocus={autoFocus}
       onShapeChange={onShapeChange}
       onKeyDown={onKeyDown}
       onHeightChange={onHeightChange}

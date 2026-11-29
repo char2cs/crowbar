@@ -134,12 +134,6 @@ function useGreeting(isVisible: boolean) {
   return greeting
 }
 
-function useActivation({ isActive }: Pick<DraftChatPaneProps, 'isActive'>, editorRef: EditorRef) {
-  useEffect(() => {
-    if (isActive && !IS_MOBILE) editorRef.current?.focus()
-  }, [isActive, editorRef])
-}
-
 function dismissOnEscape(event: KeyboardEvent, onDismiss: (() => void) | undefined) {
   if (event.key !== 'Escape' || event.defaultPrevented) return
   if (!isImeKey(event.nativeEvent)) onDismiss?.()
@@ -152,7 +146,6 @@ export function DraftChatPane(props: DraftChatPaneProps) {
   const pick = useDraftPickStore((s) => s[props.chatId]) ?? NO_PICK
   const draft = useDraftPromotion(props, editorRef, pick)
   const greeting = useGreeting(props.isVisible)
-  useActivation(props, editorRef)
 
   return (
     <section
@@ -165,6 +158,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
     >
       <div role="group" aria-label="New thread" className="thread-card">
         <DraftDocument
+          focused={props.isActive}
           editorRef={editorRef}
           chatId={props.chatId}
           greeting={greeting}
@@ -186,12 +180,14 @@ export function DraftChatPane(props: DraftChatPaneProps) {
 }
 
 function DraftDocument({
+  focused,
   editorRef,
   chatId,
   greeting,
   onHasText,
   draft,
 }: {
+  focused: boolean
   editorRef: EditorRef
   chatId: string
   greeting: string
@@ -210,7 +206,7 @@ function DraftDocument({
         placeholder={greeting}
         ariaLabel="New thread"
         persistAs={chatId}
-        autoFocus
+        autoFocus={focused}
         document
         onShapeChange={(shape) => onHasText(!shape.empty)}
         onKeyDown={handleKeyDown}
