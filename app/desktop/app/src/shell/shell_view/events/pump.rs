@@ -5,7 +5,6 @@ use protocol::PaneId;
 use crate::panes::content::single_precision::single_precision;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::settings::settings_tab;
 
 impl ShellView {
     pub(crate) fn spawn_tasks(
@@ -181,11 +180,11 @@ impl ShellView {
             Ok(SidebarAction::EditTheme) => self.toggle_theme_popover(window, cx),
             Ok(SidebarAction::ReopenClosedTab) => self.reopen_closed_tab(cx),
             Ok(SidebarAction::SetSidebarSide(side)) => self.set_sidebar_side(side, cx),
-            Ok(SidebarAction::OpenHosts) => {
-                let hosts = settings::PageId::from(settings_tab::HOSTS_PAGE);
-                self.show_settings_page(Some(hosts), window, cx);
+            Ok(SidebarAction::OpenHosts) => self.show_hosts_page(window, cx),
+            Ok(SidebarAction::AddHost) => {
+                self.show_hosts_page(window, cx);
+                self.show_pairing(window, cx);
             },
-            Ok(SidebarAction::AddHost) => self.show_pairing(window, cx),
             Ok(SidebarAction::OpenFile(path)) => self.open_workspace_file(&path, cx),
             Ok(SidebarAction::PreviewFile(path)) => self.preview_workspace_file(&path, cx),
             Ok(SidebarAction::OpenReview(path)) => self.open_review_at(&path, cx),
@@ -319,6 +318,20 @@ mod tests {
                 .read_with(&opened.window, |shell, cx| shell.startup.read(cx).covers());
             assert!(!covered, "{input:?}");
         }
+    }
+
+    #[gpui::test]
+    fn add_host_opens_the_hosts_page_with_the_pairing_dialog(cx: &mut TestAppContext) {
+        let mut opened = crate::shell::shell_view::tests::open_started_shell(cx);
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_sidebar_command(&sidebar::Command::AddHost, window, cx);
+        });
+        opened.window.run_until_parked();
+        let hosts = opened.window.debug_bounds("settings-page-hosts");
+        assert!(hosts.is_some(), "settings is on Hosts");
+        let pairing = shell.read_with(&opened.window, |shell, _| shell.pairing.is_some());
+        assert!(pairing, "the pairing dialog is up");
     }
 
     #[gpui::test]

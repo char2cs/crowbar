@@ -3,7 +3,7 @@ use settings::PageId;
 
 use crate::shell::shell_view::ShellView;
 
-pub(crate) const HOSTS_PAGE: &str = "hosts";
+const HOSTS_PAGE: &str = "hosts";
 
 impl ShellView {
     pub(crate) fn show_settings(
@@ -12,6 +12,14 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         self.show_settings_page(None, window, cx);
+    }
+
+    pub(crate) fn show_hosts_page(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.show_settings_page(Some(PageId::from(HOSTS_PAGE)), window, cx);
     }
 
     pub(crate) fn show_settings_page(
