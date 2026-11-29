@@ -264,6 +264,19 @@ mod tests {
     }
 
     #[gpui::test]
+    fn the_theme_editor_fits_the_full_height_panel_without_scrolling(cx: &mut TestAppContext) {
+        let mut opened = on_the_colour_step(cx);
+        let tall = gpui::size(gpui::px(1283.0), gpui::px(800.0));
+        opened.window.simulate_resize(tall);
+        wait(&mut opened, SETTLED);
+        let mut at = |selector| opened.window.debug_bounds(selector).expect(selector);
+        let (header, card) = (at("stage-header"), at("theme-card"));
+        let start = at("oobe-start");
+        assert!(card.top() >= header.bottom(), "{card:?} under {header:?}");
+        assert!(card.bottom() <= start.top(), "{card:?} over {start:?}");
+    }
+
+    #[gpui::test]
     fn the_new_space_gets_the_picked_theme_and_ends_first_run(cx: &mut TestAppContext) {
         let mut opened = on_the_colour_step(cx);
         let field = opened
