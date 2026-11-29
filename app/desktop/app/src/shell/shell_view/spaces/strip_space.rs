@@ -14,10 +14,16 @@ impl ShellView {
         let commands = made_in(commands, &active);
         let visited = space_to_visit(&commands, self.state.layout(), &active);
         self.apply_guarded(commands, cx);
-        let Some(space) = visited else {
-            return;
-        };
-        let select = sidebar::Command::SelectProject(space.as_str().into());
+        if let Some(space) = visited {
+            self.choose_space(&space);
+        }
+    }
+
+    pub(crate) fn choose_space(
+        &self,
+        space: &str,
+    ) {
+        let select = sidebar::Command::SelectProject(space.into());
         if let Err(error) = self.data.commands().dispatch(select) {
             tracing::warn!(%error, "the switch to the tab's space was refused");
         }

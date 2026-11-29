@@ -202,7 +202,17 @@ impl ShellView {
         left: (&[String], &[String]),
         cx: &mut Context<'_, Self>,
     ) {
+        let on_screen = self.layout.read(cx).shown_tab();
+        let owner = |this: &Self| {
+            let tab = this.state.layout().tab(on_screen?);
+            tab.map(|tab| tab.space().to_owned())
+        };
+        let before = owner(self);
         self.close_leaving(left, Closing::Departed, cx);
+        let handed = owner(self).filter(|after| Some(after) != before.as_ref());
+        if let Some(space) = handed {
+            self.choose_space(&space);
+        }
     }
 
     fn close_leaving(
@@ -211,7 +221,8 @@ impl ShellView {
         closing: fn(Vec<Command>) -> Closing,
         cx: &mut Context<'_, Self>,
     ) {
-        let commands = self.state.departing(chats, spaces);
+        let scope = self.tab_scope();
+        let commands = self.state.departing((chats, spaces), scope);
         let layout = self.state.layout();
         let (saved, unsaved) = split_unsaved(layout, commands, &self.state.dirty());
         if !saved.is_empty() {
@@ -459,5 +470,27 @@ mod tests {
         for (saved, expected) in cases {
             assert_eq!(save_failure(&saved), expected);
         }
+    }
+
+    #[gpui::test]
+    fn removing_the_space_that_owns_the_tab_on_screen_follows_the_survivor(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = crate::shell::shell_view::test_support::listed(cx);
+        opened.space.know(("t1", "p1"));
+        opened.space.know(("t2", "p2"));
+        let shell = opened.shell.clone();
+        let (survivor, chosen) = shell.update(&mut opened.window, |shell, cx| {
+            crate::test_support::open_chat_beside(&mut shell.state, "t2");
+            shell.refresh(cx);
+            let layout = shell.state.layout();
+            let pane = open_chats::panes_showing(layout, &["t2".to_owned()]).remove(0);
+            shell.close_departed((&[], &["p1".to_owned()]), cx);
+            let tab = shell.state.layout().tab_of(&pane);
+            let chosen = shell.data.active_project();
+            (tab.map(|tab| tab.space().to_owned()), chosen)
+        });
+        assert_eq!(survivor.as_deref(), Some("p2"), "its tab is handed over");
+        assert_eq!(chosen, Some("p2".into()), "and stays on screen");
     }
 }

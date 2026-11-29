@@ -6,6 +6,7 @@ use crate::layout::arrangement::Arrangement;
 use crate::layout::command::Command;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::undo_step::UndoStep;
+use crate::space_id::SpaceId;
 
 mod adopt;
 mod withdraw;
@@ -52,12 +53,15 @@ impl LayoutHistory {
     ) -> Result<()> {
         let before = command.is_structural().then(|| self.current.arrangement());
         let adopted = match &command {
-            Command::AdoptSpace { tab, space } => Some((*tab, space.clone())),
+            Command::AdoptSpace { tab, space } => {
+                let held = self.current.tab(*tab);
+                held.map(|held| (*tab, SpaceId::new(held.space()), space.clone()))
+            },
             _ => None,
         };
         let removed = self.current.execute(command)?;
-        if let Some((tab, space)) = adopted {
-            self.carry_adoption((tab, &space));
+        if let Some((tab, from, to)) = adopted {
+            self.carry_adoption(tab, (&from, &to));
         }
         if let Some(before) = before {
             self.record(before, removed);
@@ -171,7 +175,7 @@ mod tests {
         Command::AddTab {
             id: TabId(tab),
             title: format!("t{tab}"),
-            space: crate::SpaceId::default(),
+            space: SpaceId::default(),
         }
     }
 

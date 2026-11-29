@@ -37,7 +37,7 @@ impl ShellView {
             .update(cx, |bar, cx| bar.set_tabs(tabs, active, cx));
     }
 
-    fn tab_scope(&mut self) -> TabScope {
+    pub(crate) fn tab_scope(&mut self) -> TabScope {
         let stored = self
             .settings_backend()
             .and_then(|backend| backend.get(&Key::new(TAB_LIST_SCOPE)));

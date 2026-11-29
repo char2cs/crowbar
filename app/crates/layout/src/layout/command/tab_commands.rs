@@ -49,23 +49,21 @@ pub(crate) fn adopt(
     space: SpaceId,
 ) -> Result<()> {
     let tab = layout.tab_mut(id)?;
-    if !tab.space.is_unowned() {
-        return Err(Error::Owned(id));
-    }
-    tab.space = space.clone();
-    adopt_shown(&mut layout.shown, (id, space));
+    let from = std::mem::replace(&mut tab.space, space.clone());
+    adopt_shown(&mut layout.shown, id, (&from, space));
     Ok(())
 }
 
 pub(crate) fn adopt_shown(
     shown: &mut BTreeMap<SpaceId, TabId>,
-    (id, space): (TabId, SpaceId),
+    id: TabId,
+    (from, to): (&SpaceId, SpaceId),
 ) {
-    if shown.get("") != Some(&id) {
+    if shown.get(from) != Some(&id) {
         return;
     }
-    shown.remove("");
-    shown.entry(space).or_insert(id);
+    shown.remove(from);
+    shown.entry(to).or_insert(id);
 }
 
 pub(crate) fn move_to(

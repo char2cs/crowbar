@@ -32,14 +32,16 @@ impl Arrangement {
 
     pub(crate) fn adopt(
         &mut self,
-        (id, space): (TabId, &SpaceId),
+        id: TabId,
+        (from, to): (&SpaceId, &SpaceId),
     ) {
-        let unowned = |tab: &&mut TabShape| tab.id == id && tab.space.is_unowned();
-        let Some(tab) = self.tabs.iter_mut().find(unowned) else {
+        let held = |tab: &&mut TabShape| tab.id == id && &tab.space == from;
+        let Some(tab) = self.tabs.iter_mut().find(held) else {
             return;
         };
-        tab.space = space.clone();
-        crate::layout::command::tab_commands::adopt_shown(&mut self.shown, (id, space.clone()));
+        tab.space = to.clone();
+        let handed = (from, to.clone());
+        crate::layout::command::tab_commands::adopt_shown(&mut self.shown, id, handed);
     }
 
     fn of(
