@@ -306,7 +306,8 @@ impl Render for ShellView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.readout.paint();
-        traffic_lights::follow(window, self.sidebar.read(cx).header_shift(window, cx));
+        let header = self.sidebar.read(cx).header_shift(window, cx);
+        traffic_lights::follow(window, cx, header);
         let gated = self.gated(cx);
         let arrived = self.first_run.shell_alpha(window, cx);
         let sidebar = (!gated).then(|| {
