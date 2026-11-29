@@ -31,6 +31,16 @@ pub(crate) struct TabShell {
     pub(crate) on_close: Option<CloseAction>,
 }
 
+impl TabShell {
+    pub(crate) fn lifted(
+        mut self,
+        lift: f32,
+    ) -> Self {
+        self.lift = lift;
+        self
+    }
+}
+
 impl RenderOnce for TabShell {
     fn render(
         self,

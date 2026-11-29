@@ -28,7 +28,7 @@ impl TabBar {
         let held = self.held_offset();
         let lift = f32::from(u8::from(held.is_none()));
         let look = (self.resting_look(tab.id), width);
-        let shell = carried(PREVIEW, vec![member], look, lift);
+        let shell = carried(PREVIEW, vec![member], look).lifted(lift);
         let (dx, dy) = held.unwrap_or_default();
         let preview = div()
             .debug_selector(|| PREVIEW.into())
@@ -66,7 +66,7 @@ impl TabBar {
         let (members, look) = (tab.members.clone(), self.resting_look(tab.id));
         let place = (left + BODY_INSET, top);
         let build = move |_: &mut Window, _: &mut App| {
-            let shell = carried(GHOST, members.clone(), (look, width), pull);
+            let shell = carried(GHOST, members.clone(), (look, width)).lifted(pull);
             ui::Shaped::seen(placed(shell, place), ui::radius::LG)
         };
         let ghost = Portal::here(GHOST, build)
@@ -80,7 +80,6 @@ fn carried(
     id: &'static str,
     members: Vec<MemberView>,
     (look, width): (ShellLook, f32),
-    lift: f32,
 ) -> TabShell {
     TabShell {
         id: id.into(),
@@ -89,7 +88,7 @@ fn carried(
         width,
         hover: 1.0,
         merged: (0.0, 0.0),
-        lift,
+        lift: 0.0,
         on_close: None,
     }
 }
@@ -315,12 +314,8 @@ mod tests {
         lifted.run_until_parked();
         assert_eq!(grounds_within(lifted, "tab-preview").len(), 1, "free");
         let subject = layout::DragSubject::Pane(PaneId::new("b").expect("id"));
-        let over_the_strip = point(px(250.0), px(21.0));
-        lifted.update(|_, cx| {
-            bar.update(cx, |bar, cx| {
-                bar.hover_at((over_the_strip, Some(&subject)), cx);
-            });
-        });
+        let over_the_strip = (point(px(250.0), px(21.0)), Some(&subject));
+        bar.update(lifted, |bar, cx| bar.hover_at(over_the_strip, cx));
         lifted.update(|window, _| window.refresh());
         lifted.run_until_parked();
         assert_eq!(grounds_within(lifted, "tab-preview"), Vec::new(), "held");
