@@ -2,10 +2,12 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{AppContext as _, AsyncApp, Context, Entity, WeakEntity};
+use store::LocalLink;
+use supervisor::DaemonEvent;
 use ui::{ToastContent, ToastLifetime};
 
 use crate::daemon::backend::{
-    BackendStatus, BackendWatch, ConnectionNotice, CrashPanel, NoticeAct, backend_status,
+    BackendStatus, BackendWatch, ConnectionNotice, CrashPanel, Gate, NoticeAct, backend_status,
     reports_answer,
 };
 use crate::shell::shell_view::ShellView;
@@ -25,7 +27,16 @@ impl ShellView {
         if reports_answer(event.as_ref(), link) {
             self.link.heard_answer();
         }
-        let status = backend_status(event.as_ref(), link);
+        self.follow_daemon((event.as_ref(), link), cx);
+    }
+
+    fn follow_daemon(
+        &mut self,
+        (event, link): (Option<&DaemonEvent>, LocalLink),
+        cx: &mut Context<'_, Self>,
+    ) {
+        let covering = self.startup.read(cx).covers().then_some(Gate::Covering);
+        let status = backend_status(event, (link, covering.unwrap_or(Gate::Lifted)));
         self.follow_crash(&status, cx);
         let act = self.backend.connection.follow(status);
         if act != NoticeAct::Keep {
@@ -119,6 +130,8 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{AppContext as _, TestAppContext};
+    use store::LocalLink;
+    use supervisor::DaemonEvent;
 
     use keymap::ShellCommand;
     use layout::{Command, Tab};
@@ -242,6 +255,42 @@ mod tests {
             visibility(&mut opened, &composing),
             Some(Visibility::Covered)
         );
+    }
+
+    const REPORT: &str = "daemon reports pid 1 but the process we started is 2";
+
+    fn given_up_over_a_live_stream(opened: &mut Opened) -> bool {
+        let gave_up = DaemonEvent::GaveUp {
+            report: REPORT.into(),
+        };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.follow_daemon((Some(&gave_up), LocalLink::Live), cx);
+            cx.notify();
+        });
+        opened.window.run_until_parked();
+        opened.window.debug_bounds("daemon-crash-panel").is_some()
+    }
+
+    #[gpui::test]
+    fn a_backend_given_up_on_under_the_logo_shows_its_actions_though_a_stream_is_live(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open_shell_unsettled(cx);
+        assert!(given_up_over_a_live_stream(&mut opened), "the sheet");
+        let copy = opened.window.debug_bounds("crash-copy").expect("copy");
+        let restart = opened.window.debug_bounds("crash-restart");
+        assert!(restart.is_some(), "restart");
+        let at = copy.center();
+        opened.window.simulate_click(at, gpui::Modifiers::none());
+        let copied = opened.window.read_from_clipboard();
+        let copied = copied.and_then(|item| item.text());
+        assert_eq!(copied.as_deref(), Some(REPORT), "above the logo");
+    }
+
+    #[gpui::test]
+    fn a_live_stream_keeps_a_shell_already_shown_free_of_the_crash_sheet(cx: &mut TestAppContext) {
+        let mut opened = open_shell(cx);
+        assert!(!given_up_over_a_live_stream(&mut opened));
     }
 
     const RETRY_SLOT: &str = "projects-retry-slot";
