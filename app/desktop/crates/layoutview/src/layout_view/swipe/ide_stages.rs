@@ -49,7 +49,7 @@ impl IdeStages {
         clock: (Instant, Motion),
     ) {
         let from = match self.stages.get(group) {
-            Some(IdeStage::Gliding(glide)) if glide.heading() != geometry.stop => {
+            Some(IdeStage::Gliding(glide)) if !glide.arrives_at(geometry.stop) => {
                 glide.drawn(geometry)
             },
             None if was != geometry.stop => rested(was, geometry),

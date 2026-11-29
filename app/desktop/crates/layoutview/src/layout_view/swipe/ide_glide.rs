@@ -41,6 +41,14 @@ impl IdeGlide {
         self.to
     }
 
+    pub(crate) fn arrives_at(
+        &self,
+        stop: IdeStop,
+    ) -> bool {
+        let closed = |stop| matches!(stop, IdeStop::Closed(_));
+        self.to == stop || closed(self.to) && closed(stop)
+    }
+
     pub(crate) fn step(
         &mut self,
         now: Instant,

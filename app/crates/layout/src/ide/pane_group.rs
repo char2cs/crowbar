@@ -32,6 +32,8 @@ pub struct PaneGroup {
     pub(crate) spread: IdeSpread,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) ide_edge: Option<Edge>,
+    #[serde(skip)]
+    pub(crate) peeked: Option<Edge>,
 }
 
 impl PaneGroup {
@@ -50,6 +52,7 @@ impl PaneGroup {
             chat_share: None,
             spread: IdeSpread::Beside,
             ide_edge: None,
+            peeked: None,
         }
     }
 
@@ -65,6 +68,7 @@ impl PaneGroup {
             chat_share: None,
             spread: IdeSpread::Beside,
             ide_edge: None,
+            peeked: None,
         }
     }
 
@@ -85,7 +89,20 @@ impl PaneGroup {
 
     #[must_use]
     pub fn editor_open(&self) -> bool {
-        self.editor_open
+        self.editor_open || self.peeked.is_some()
+    }
+
+    #[must_use]
+    pub fn fills(&self) -> bool {
+        self.spread == IdeSpread::Cover
+    }
+
+    #[must_use]
+    pub fn tucks_away(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        !self.editor_open() && self.tabs.contains(pane)
     }
 
     #[must_use]

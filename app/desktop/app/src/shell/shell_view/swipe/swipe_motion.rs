@@ -1,5 +1,5 @@
 use gpui::Context;
-use layout::{Claim, Command, EditorView, IdeStop, IdeSwipe};
+use layout::{Claim, Command, IdeStop, IdeSwipe};
 use protocol::PaneId;
 
 use super::live_swipe::LiveSwipe;
@@ -50,6 +50,9 @@ impl ShellView {
         let layout = self.layout.read(cx);
         let rest = layout.ide_rest(group)?;
         let mut swipe = IdeSwipe::begin(claim, rest.from, rest.area, rest.share);
+        if rest.filled {
+            swipe = swipe.reopening_filled();
+        }
         if let Some(drawn) = layout.catch_ide(group) {
             swipe = swipe.catching(drawn);
         }
@@ -75,12 +78,11 @@ impl ShellView {
         let Some(live) = &self.pane_area.swipes.live else {
             return;
         };
-        let place = Command::PlaceIde {
+        let peek = Command::PeekIde {
             pane: live.group.clone(),
             edge: live.swipe.abort().edge,
-            view: EditorView::Open,
         };
-        self.state.run(vec![place]);
+        self.state.run(vec![peek]);
         self.refresh(cx);
     }
 

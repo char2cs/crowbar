@@ -376,6 +376,40 @@ mod tests {
     }
 
     #[gpui::test]
+    fn the_ide_comes_back_with_its_tabs_their_order_the_selected_one_and_its_fill(
+        cx: &mut TestAppContext
+    ) {
+        let (mut opened, terminal) = with_terminal(cx);
+        run(&mut opened, ShellCommand::NewBrowser);
+        let cover = Command::SetEditorView {
+            pane: terminal.clone(),
+            view: EditorView::Cover,
+        };
+        let select = Command::FocusPane {
+            pane: terminal.clone(),
+        };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![cover, select], cx);
+        });
+        opened.window.run_until_parked();
+        let ide = |opened: &Opened| {
+            let layout = layout_of(opened);
+            let group = layout
+                .tab_of(&terminal)
+                .and_then(|tab| tab.group_of(&terminal));
+            let group = group.expect("the chat's group");
+            let tabs = (group.tabs().to_vec(), group.active_tab().cloned());
+            (tabs, EditorView::of(group))
+        };
+        let before = ide(&opened);
+        assert_eq!(before.0.0.len(), 2, "a terminal and a browser");
+        run(&mut opened, ShellCommand::ToggleEditor);
+        assert_eq!(ide(&opened).1, EditorView::Closed);
+        run(&mut opened, ShellCommand::ToggleEditor);
+        assert_eq!(ide(&opened), before);
+    }
+
+    #[gpui::test]
     fn closing_while_the_chat_covers_the_ide_leaves_its_hidden_tab(cx: &mut TestAppContext) {
         let (mut opened, terminal) = with_terminal(cx);
         let chat = opened.pane.clone();

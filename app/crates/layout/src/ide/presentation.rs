@@ -42,7 +42,8 @@ impl Presentation {
         if group.chat().is_none() {
             return Self::filled(mode, area);
         }
-        let chat_covers = mode == ViewMode::Cover && group.chat_selected();
+        let covering_chat = group.chat_selected() && group.peeked.is_none();
+        let chat_covers = mode == ViewMode::Cover && covering_chat;
         if !group.editor_open() || chat_covers {
             return Self::chat_only(mode, area);
         }

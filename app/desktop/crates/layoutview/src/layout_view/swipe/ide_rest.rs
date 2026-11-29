@@ -8,6 +8,7 @@ pub struct IdeRest {
     pub from: IdeStop,
     pub area: Rect,
     pub share: f32,
+    pub filled: bool,
 }
 
 impl LayoutView {
@@ -17,10 +18,12 @@ impl LayoutView {
         pane: &PaneId,
     ) -> Option<IdeRest> {
         let (_, geometry) = self.ide_of(pane)?;
+        let group = self.tab.as_ref()?.group_of(pane)?;
         Some(IdeRest {
             from: geometry.stop,
             area: geometry.area,
             share: geometry.share,
+            filled: group.fills(),
         })
     }
 }

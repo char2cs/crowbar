@@ -81,6 +81,13 @@ pub enum Command {
         edge: Edge,
         view: EditorView,
     },
+    PeekIde {
+        pane: PaneId,
+        edge: Edge,
+    },
+    UnpeekIde {
+        pane: PaneId,
+    },
     ResizeChat {
         pane: PaneId,
         share: f32,
@@ -162,6 +169,8 @@ impl Command {
                 | Self::ResizeSplit { .. }
                 | Self::ResetSplit { .. }
                 | Self::ResizeChat { .. }
+                | Self::PeekIde { .. }
+                | Self::UnpeekIde { .. }
                 | Self::SetPaneState { .. }
                 | Self::SetPaneParams { .. }
                 | Self::AdoptSpace { .. }

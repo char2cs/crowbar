@@ -10,7 +10,7 @@ mod swipe_target;
 use std::time::Instant;
 
 use gpui::{App, Context};
-use layout::{IdeDrawn, PaneGroup, Presentation, Rect, Tab};
+use layout::{IdeDrawn, PaneGroup, Presentation, Rect, Settled, Tab};
 use protocol::PaneId;
 use ui::Motion;
 
@@ -43,14 +43,21 @@ impl LayoutView {
     pub fn release_ide(
         &mut self,
         pane: &PaneId,
-        velocity: f32,
+        settled: Settled,
         cx: &mut Context<'_, Self>,
     ) {
         let Some((group, geometry)) = self.ide_of(pane) else {
             return;
         };
         let clock = self.ide_clock(cx);
-        if self.ide.release(&group, velocity, (&geometry, clock)) {
+        let geometry = IdeGeometry {
+            stop: settled.form,
+            ..geometry
+        };
+        if self
+            .ide
+            .release(&group, settled.velocity, (&geometry, clock))
+        {
             cx.notify();
         }
     }
@@ -349,8 +356,13 @@ mod tests {
             &mut self,
             velocity: f32,
         ) {
+            let settled = Settled {
+                form: self.rest_of().from,
+                edge: Edge::Right,
+                velocity,
+            };
             let (view, chat) = (self.view.clone(), pane_id("a"));
-            view.update(self.cx, |view, cx| view.release_ide(&chat, velocity, cx));
+            view.update(self.cx, |view, cx| view.release_ide(&chat, settled, cx));
             self.cx.run_until_parked();
         }
 

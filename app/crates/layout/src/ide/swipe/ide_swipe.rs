@@ -44,6 +44,14 @@ impl IdeSwipe {
     }
 
     #[must_use]
+    pub fn reopening_filled(mut self) -> Self {
+        let track = self.travel.track().clone().past_split();
+        let (area, chat_share) = self.docking;
+        self.travel = SwipeTravel::over(&track, self.travel.axis(), area, chat_share);
+        self
+    }
+
+    #[must_use]
     pub fn catching(
         mut self,
         drawn: IdeDrawn,

@@ -15,6 +15,8 @@ pub(crate) fn execute(
     match command {
         Command::SetEditorView { pane, view } => set_editor_view(layout, &pane, view),
         Command::PlaceIde { pane, edge, view } => place_ide(layout, &pane, (edge, view)),
+        Command::PeekIde { pane, edge } => peek_ide(layout, &pane, Some(edge)),
+        Command::UnpeekIde { pane } => peek_ide(layout, &pane, None),
         Command::ResizeChat { pane, share } => resize_chat(layout, &pane, share),
         Command::ShowIdeMenu { pane } => show_ide_menu(layout, &pane),
         _ => Ok(()),
@@ -26,6 +28,7 @@ fn set_editor_view(
     pane: &PaneId,
     view: EditorView,
 ) -> Result<()> {
+    peek_ide(layout, pane, None)?;
     match view {
         EditorView::Closed => close_ide(layout, pane),
         EditorView::Open => open_ide(layout, pane, IdeSpread::Beside),
@@ -40,6 +43,15 @@ fn place_ide(
 ) -> Result<()> {
     group_of(layout, pane)?.ide_edge = Some(edge);
     set_editor_view(layout, pane, view)
+}
+
+fn peek_ide(
+    layout: &mut Layout,
+    pane: &PaneId,
+    edge: Option<Edge>,
+) -> Result<()> {
+    group_of(layout, pane)?.peeked = edge;
+    Ok(())
 }
 
 fn close_ide(
@@ -198,6 +210,22 @@ mod tests {
         let group = layout.tab(TabId(1)).unwrap().group_of(&id("a")).unwrap();
         let edge = group.ide_edge_in(AREA, SidebarSide::Left);
         (edge, EditorView::of(group))
+    }
+
+    #[test]
+    fn a_peeked_ide_shows_and_unpeeking_leaves_the_hidden_one_as_it_was() {
+        let mut layout = layout(vec![add(1), open(1, chat("a", "c1"))]);
+        layout.apply(set(EditorView::Cover)).unwrap();
+        layout.apply(set(EditorView::Closed)).unwrap();
+        let hidden = layout.clone();
+        let (pane, edge) = (id("a"), Edge::Top);
+        layout.apply(Command::PeekIde { pane, edge }).unwrap();
+        let group = layout.tab(TabId(1)).unwrap().group_of(&id("a")).unwrap();
+        let shown = Presentation::of(group, AREA, SidebarSide::Left);
+        assert!(shown.editor.is_some(), "on screen while peeked");
+        assert_eq!(group.ide_edge_in(AREA, SidebarSide::Left), Edge::Top);
+        layout.apply(Command::UnpeekIde { pane: id("a") }).unwrap();
+        assert_eq!(layout, hidden);
     }
 
     #[test]

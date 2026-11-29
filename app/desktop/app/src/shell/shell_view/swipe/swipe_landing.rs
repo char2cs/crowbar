@@ -17,7 +17,8 @@ impl ShellView {
         let Some(LiveSwipe { group, swipe }) = self.pane_area.swipes.live.take() else {
             return;
         };
-        self.land_swipe(&group, (swipe.release(at), ShellState::apply), cx);
+        let ends = (swipe.release(at), swipe.abort());
+        self.land_swipe(&group, (ends, ShellState::apply), cx);
     }
 
     pub(crate) fn abort_swipe(
@@ -27,7 +28,7 @@ impl ShellView {
         let Some(LiveSwipe { group, swipe }) = self.pane_area.swipes.live.take() else {
             return;
         };
-        let back = (swipe.abort(), ShellState::run as Placing);
+        let back = ((swipe.abort(), swipe.abort()), ShellState::run as Placing);
         self.land_swipe(&group, back, cx);
     }
 
@@ -57,31 +58,34 @@ impl ShellView {
     fn land_swipe(
         &mut self,
         group: &PaneId,
-        (settled, placing): (Settled, Placing),
+        (ends, placing): ((Settled, Settled), Placing),
         cx: &mut Context<'_, Self>,
     ) {
         if self.state.layout().tab_of(group).is_some() {
-            self.settle_ide(group, (settled, placing), cx);
+            self.settle_ide(group, (ends, placing), cx);
         }
         self.layout.update(cx, |layout, cx| {
-            layout.release_ide(group, settled.velocity, cx);
+            layout.release_ide(group, ends.0, cx);
         });
     }
 
     fn settle_ide(
         &mut self,
         group: &PaneId,
-        (settled, placing): (Settled, Placing),
+        (ends, placing): ((Settled, Settled), Placing),
         cx: &mut Context<'_, Self>,
     ) {
-        let (pane, edge, view) = (group.clone(), settled.edge, view_of(settled.form));
-        let mut commands = vec![Command::PlaceIde { pane, edge, view }];
+        let (settled, from) = ends;
+        let view = view_of(settled.form);
+        let command = landing(group.clone(), (settled, from));
+        let abandoned = matches!(command, Command::UnpeekIde { .. });
+        let mut commands = vec![command];
         commands.extend(self.showing_elsewhere(group));
         let place = |this: &mut Self, cx: &mut Context<'_, Self>| {
             placing(&mut this.state, commands);
             this.refresh(cx);
         };
-        if view == EditorView::Closed {
+        if abandoned || view == EditorView::Closed {
             return place(self, cx);
         }
         self.following_focus(cx, place);
@@ -100,6 +104,17 @@ impl ShellView {
     }
 }
 
+fn landing(
+    pane: PaneId,
+    (settled, from): (Settled, Settled),
+) -> Command {
+    if settled.form == from.form {
+        return Command::UnpeekIde { pane };
+    }
+    let (edge, view) = (settled.edge, view_of(settled.form));
+    Command::PlaceIde { pane, edge, view }
+}
+
 fn view_of(form: IdeStop) -> EditorView {
     match form {
         IdeStop::Closed(_) => EditorView::Closed,
@@ -111,13 +126,84 @@ fn view_of(form: IdeStop) -> EditorView {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use layout::{Edge, IdeStop};
+    use keymap::ShellCommand;
+    use layout::{Command, Edge, EditorView, IdeStop};
     use platform::{ScrollPhase, ScrollSample};
 
     use crate::shell::shell_view::swipe::test_support::{
-        HEADER, assert_put_back, holding, sample, step_toward,
+        HEADER, Trackpad, assert_put_back, holding, sample, step_toward,
     };
+    use crate::shell::shell_view::test_support::run;
     use crate::shell::shell_view::tests::{page_focuses, register_chat};
+
+    fn show_as(
+        pad: &mut Trackpad,
+        view: EditorView,
+    ) {
+        let pane = pad.chat.clone();
+        pad.opened
+            .shell
+            .update(&mut pad.opened.window, |shell, cx| {
+                let edge = Edge::Bottom;
+                let place = Command::PlaceIde { pane, edge, view };
+                shell.apply_guarded(vec![place], cx);
+            });
+        pad.opened.window.run_until_parked();
+    }
+
+    fn hide(pad: &mut Trackpad) {
+        run(&mut pad.opened, ShellCommand::ToggleEditor);
+        assert!(matches!(pad.rest(), IdeStop::Closed(_)), "hidden");
+    }
+
+    fn abandon_a_leftward_swipe(pad: &mut Trackpad) {
+        let header = pad.chat_header();
+        pad.touch(header);
+        pad.answer(HEADER);
+        pad.drag(Edge::Left);
+        assert!(pad.held().is_some(), "held");
+        pad.phase(ScrollPhase::Cancelled, (0.0, 0.0));
+        assert!(matches!(pad.rest(), IdeStop::Closed(_)), "put back");
+    }
+
+    #[gpui::test]
+    fn an_abandoned_swipe_leaves_the_hidden_ide_to_come_back_as_it_was(cx: &mut TestAppContext) {
+        let mut pad = Trackpad::over_a_shell(cx);
+        let cases = [
+            (EditorView::Open, IdeStop::Dock(Edge::Bottom)),
+            (EditorView::Cover, IdeStop::Full),
+        ];
+        for (view, was) in cases {
+            show_as(&mut pad, view);
+            hide(&mut pad);
+            abandon_a_leftward_swipe(&mut pad);
+            run(&mut pad.opened, ShellCommand::ToggleEditor);
+            assert_eq!(pad.rest(), was, "{view:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_closing_glide_caught_and_abandoned_keeps_how_the_ide_was(cx: &mut TestAppContext) {
+        let mut pad = Trackpad::over_a_shell(cx);
+        show_as(&mut pad, EditorView::Open);
+        pad.opened
+            .window
+            .update(|_, cx| cx.set_global(ui::Motion::default()));
+        hide(&mut pad);
+        assert!(pad.held().is_some(), "still gliding away");
+        abandon_a_leftward_swipe(&mut pad);
+        run(&mut pad.opened, ShellCommand::ToggleEditor);
+        assert_eq!(pad.rest(), IdeStop::Dock(Edge::Bottom));
+    }
+
+    #[gpui::test]
+    fn an_ide_hidden_while_filled_is_swiped_back_filled(cx: &mut TestAppContext) {
+        let mut pad = Trackpad::over_a_shell(cx);
+        show_as(&mut pad, EditorView::Cover);
+        hide(&mut pad);
+        pad.swipe_open_from_header(Edge::Left);
+        assert_eq!(pad.rest(), IdeStop::Full);
+    }
 
     #[gpui::test]
     fn deactivating_the_window_settles_a_held_swipe(cx: &mut TestAppContext) {

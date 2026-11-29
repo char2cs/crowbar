@@ -60,6 +60,8 @@ impl Layout {
             },
             viewing @ (Command::SetEditorView { .. }
             | Command::PlaceIde { .. }
+            | Command::PeekIde { .. }
+            | Command::UnpeekIde { .. }
             | Command::ResizeChat { .. }
             | Command::ShowIdeMenu { .. }) => {
                 view_commands::execute(self, viewing).map(none_removed)

@@ -42,6 +42,15 @@ impl StopTrack {
         self.start
     }
 
+    pub(crate) fn past_split(mut self) -> Self {
+        let next = self.start + 1;
+        let closed = matches!(self.stop(self.start), IdeStop::Closed(_));
+        if closed && matches!(self.stop(next), IdeStop::Dock(_)) {
+            self.stops.remove(next);
+        }
+        self
+    }
+
     pub(crate) fn stop(
         &self,
         index: usize,

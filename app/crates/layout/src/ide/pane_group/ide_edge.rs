@@ -12,7 +12,8 @@ impl PaneGroup {
         area: Rect,
         side: SidebarSide,
     ) -> Edge {
-        self.ide_edge.unwrap_or_else(|| default_edge(area, side))
+        let kept = self.peeked.or(self.ide_edge);
+        kept.unwrap_or_else(|| default_edge(area, side))
     }
 
     #[must_use]

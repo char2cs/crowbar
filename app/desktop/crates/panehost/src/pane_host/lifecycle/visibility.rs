@@ -97,11 +97,10 @@ impl PaneHost {
         let Some(runtime) = self.panes.get(pane) else {
             return Ok(());
         };
-        let composing = layout.composers().find(|(_, held)| &held.pane_id == pane);
-        let lifecycle = composing.map_or_else(
-            || self.lifecycle_of(&runtime.type_id),
-            |_| PaneLifecycle::KeepAlive,
-        );
+        let mut lifecycle = self.lifecycle_of(&runtime.type_id);
+        if held_off_screen(layout, pane) {
+            lifecycle = PaneLifecycle::KeepAlive;
+        }
         match lifecycle {
             PaneLifecycle::KeepAlive => self.hide_in_place(pane, layout),
             PaneLifecycle::Parkable => {
@@ -191,6 +190,15 @@ impl PaneHost {
     }
 }
 
+fn held_off_screen(
+    layout: &Layout,
+    pane: &PaneId,
+) -> bool {
+    let group = layout.tab_of(pane).and_then(|tab| tab.group_of(pane));
+    let composing = layout.composers().any(|(_, held)| &held.pane_id == pane);
+    composing || group.is_some_and(|group| group.tucks_away(pane))
+}
+
 #[cfg(test)]
 mod tests {
     use layout::Command;
@@ -202,6 +210,7 @@ mod tests {
     use crate::pane_host::reconcile::{Covered, Overlays, PaneDisplay, PaneKinds};
     use crate::test_support::fixture::Fixture;
     use crate::test_support::*;
+    use layout::EditorView;
 
     const SHOWN: (Option<&str>, Keyboard) = (Some("n"), Keyboard::Pane);
     const AWAY: (Option<&str>, Keyboard) = (None, Keyboard::Pane);
@@ -434,6 +443,28 @@ mod tests {
             );
             assert_eq!(f.host.display(&pane.pane_id), display, "{type_id}");
         }
+    }
+
+    #[test]
+    fn a_hidden_ide_keeps_its_tab_s_page_until_it_is_shown_again() {
+        let mut f = fixture();
+        let panes = [instance("c", "core.chat"), instance("r", "ext.git.review")];
+        f.sync(&panes, &["c", "r"], Some("r"));
+        register(&mut f, "r", "ext.git.review");
+        let mut layout = f.layout.clone();
+        let chat = PaneId::new("c").unwrap();
+        let set = |view| Command::SetEditorView {
+            pane: chat.clone(),
+            view,
+        };
+        layout.apply(set(EditorView::Closed)).unwrap();
+        f.sync_layout(layout.clone(), &["c"], (Some("c"), Keyboard::Pane));
+        layout.apply(set(EditorView::Open)).unwrap();
+        f.sync_layout(layout, &["c", "r"], (Some("r"), Keyboard::Pane));
+        let events = lifecycle_events(&f.mock);
+        assert!(!events.contains(&Lifecycle::Park), "{events:?}");
+        let mounts = events.iter().filter(|event| **event == Lifecycle::Mount);
+        assert_eq!(mounts.count(), 1, "the same page");
     }
 
     const CASES: &[(&str, &str, Lifecycle)] = &[
