@@ -7,8 +7,8 @@ use tokio::sync::{Notify, mpsc};
 use tokio::task::JoinHandle;
 
 use crate::live::fleet::host_stream::file_change::FileChange;
-use crate::live::fleet::host_stream::files_wire::{
-    followed_scope, listed_of, load_all, reload_git_when_told, send, wanted_scopes,
+use crate::live::fleet::host_stream::scope_wire::{
+    followed_scope, is_files, listed_of, load_all, reload_git_when_told, send, wanted_scopes,
 };
 use crate::live::state::Hub;
 use crate::live::{Outcome, OutcomeSink};
@@ -17,7 +17,7 @@ const FILE_CHANGE: &str = "file_change";
 const ROOT: &str = "";
 const RESYNC: &str = "resync";
 
-pub(crate) struct FilesHold {
+pub(crate) struct ScopeHold {
     hub: Arc<Hub>,
     host: String,
     held: BTreeSet<String>,
@@ -26,7 +26,7 @@ pub(crate) struct FilesHold {
     outcome: OutcomeSink,
 }
 
-impl FilesHold {
+impl ScopeHold {
     pub(crate) fn new(
         hub: &Arc<Hub>,
         host: &str,
@@ -104,6 +104,9 @@ impl FilesHold {
         &self,
         scope: &str,
     ) {
+        if !is_files(scope) {
+            return;
+        }
         if self.followed(scope) {
             self.relist(vec![ROOT.to_owned()]);
         }
@@ -156,7 +159,7 @@ fn workspace_of(scope: &str) -> String {
     workspace.unwrap_or(scope).to_owned()
 }
 
-impl Drop for FilesHold {
+impl Drop for ScopeHold {
     fn drop(&mut self) {
         self.reloader.abort();
     }
@@ -171,6 +174,25 @@ mod tests {
     const HELD: &str = r#"{"t":"closed","scope":"files:hw","reason":"resync"}"#;
     const OTHER: &str = r#"{"t":"synced","scope":"files:elsewhere"}"#;
 
+    const SENT: [&str; 16] = [
+        r#"{"op":"sub","scope":"files:hw"}"#,
+        r#"{"op":"sub","scope":"forge:hw"}"#,
+        r#"{"op":"sub","scope":"files:hw"}"#,
+        r#"{"op":"sub","scope":"forge:hw"}"#,
+        r#"{"op":"unsub","scope":"files:hw"}"#,
+        r#"{"op":"unsub","scope":"forge:hw"}"#,
+        r#"{"op":"sub","scope":"files:b"}"#,
+        r#"{"op":"unsub","scope":"files:b"}"#,
+        r#"{"op":"sub","scope":"files:hw"}"#,
+        r#"{"op":"sub","scope":"forge:hw"}"#,
+        r#"{"op":"unsub","scope":"files:hw"}"#,
+        r#"{"op":"unsub","scope":"forge:hw"}"#,
+        r#"{"op":"sub","scope":"files:b"}"#,
+        r#"{"op":"sub","scope":"forge:b"}"#,
+        r#"{"op":"unsub","scope":"files:b"}"#,
+        r#"{"op":"unsub","scope":"forge:b"}"#,
+    ];
+
     fn unheard(_: Outcome) {}
 
     fn quiet_hub() -> Arc<Hub> {
@@ -178,7 +200,7 @@ mod tests {
     }
 
     fn heard(
-        files: &FilesHold,
+        files: &ScopeHold,
         outgoing: &mpsc::UnboundedSender<String>,
     ) -> (bool, bool) {
         let held = Frame::decode(HELD).unwrap();
@@ -190,8 +212,17 @@ mod tests {
         std::iter::from_fn(|| sent.try_recv().ok()).collect()
     }
 
+    fn follow(
+        hub: &Hub,
+        files: &mut Option<ScopeHold>,
+        (chat, outgoing): (Option<&str>, &mpsc::UnboundedSender<String>),
+    ) {
+        hub.edit(|state| state.panels.follow(chat.map(str::to_owned)));
+        ScopeHold::sync_held(files, outgoing);
+    }
+
     fn told(
-        files: &FilesHold,
+        files: &ScopeHold,
         frames: &[&str],
         outgoing: &mpsc::UnboundedSender<String>,
     ) {
@@ -207,15 +238,16 @@ mod tests {
         let log = Arc::clone(&heard);
         let outcome: OutcomeSink = Arc::new(move |outcome| log.lock().unwrap().push(outcome));
         let (outgoing, _sent) = mpsc::unbounded_channel();
-        let mut files = Some(FilesHold::new(&hub, "local", outcome));
+        let mut files = Some(ScopeHold::new(&hub, "local", outcome));
         hub.edit(|state| state.panels.follow(Some("hc".into())));
         hub.edit(|state| state.watched_chats = ["bo".to_owned()].into());
-        FilesHold::sync_held(&mut files, &outgoing);
+        ScopeHold::sync_held(&mut files, &outgoing);
         let frames = [
             r#"{"t":"signal","scope":"files:hw","kind":"file_change","data":{"type":"modified","path":"src/a.ts"}}"#,
             r#"{"t":"signal","scope":"files:hw","kind":"file_change","data":{"type":"created","path":"b.ts"}}"#,
             r#"{"t":"signal","scope":"files:hw","kind":"file_change","data":{"type":"deleted","path":"c.ts"}}"#,
             r#"{"t":"synced","scope":"files:hw"}"#,
+            r#"{"t":"synced","scope":"forge:hw"}"#,
             r#"{"t":"signal","scope":"files:b","kind":"file_change","data":{"type":"modified","path":"src/x.ts"}}"#,
         ];
         told(files.as_ref().unwrap(), &frames, &outgoing);
@@ -243,27 +275,27 @@ mod tests {
     async fn the_hold_follows_the_followed_chat_and_hears_only_its_own_scope() {
         let hub = quiet_hub();
         let (outgoing, sent) = mpsc::unbounded_channel();
-        let mut files = Some(FilesHold::new(&hub, "local", Arc::new(unheard)));
+        let mut files = Some(ScopeHold::new(&hub, "local", Arc::new(unheard)));
         hub.edit(|state| state.panels.follow(Some("hc".into())));
-        FilesHold::sync_held(&mut files, &outgoing);
-        FilesHold::sync_held(&mut files, &outgoing);
+        ScopeHold::sync_held(&mut files, &outgoing);
+        ScopeHold::sync_held(&mut files, &outgoing);
         let held = files.as_ref().map(|files| heard(files, &outgoing));
+        let forge = r#"{"t":"closed","scope":"forge:hw","reason":"resync"}"#;
+        told(files.as_ref().unwrap(), &[forge], &outgoing);
         hub.edit(|state| state.panels.follow(None));
         hub.edit(|state| state.watched_chats = ["bo".to_owned()].into());
-        FilesHold::sync_held(&mut files, &outgoing);
+        ScopeHold::sync_held(&mut files, &outgoing);
         hub.edit(|state| state.watched_chats.clear());
-        FilesHold::sync_held(&mut files, &outgoing);
+        ScopeHold::sync_held(&mut files, &outgoing);
+        follow(&hub, &mut files, (Some("hc"), &outgoing));
+        follow(&hub, &mut files, (Some("bo"), &outgoing));
+        follow(&hub, &mut files, (None, &outgoing));
         assert_eq!(held, Some((true, false)));
         assert_eq!(
             drain(sent),
-            [
-                r#"{"op":"sub","scope":"files:hw"}"#,
-                r#"{"op":"sub","scope":"files:hw"}"#,
-                r#"{"op":"unsub","scope":"files:hw"}"#,
-                r#"{"op":"sub","scope":"files:b"}"#,
-                r#"{"op":"unsub","scope":"files:b"}"#,
-            ],
-            "held once, asked again on a resync, released on unfollow; an open chat's likewise"
+            SENT,
+            "held once, asked again on a resync, moved and released with the followed chat; \
+             an open chat holds its files only"
         );
     }
 }

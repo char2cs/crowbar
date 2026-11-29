@@ -1,11 +1,11 @@
 mod backoff;
 mod ended;
 mod file_change;
-mod files_hold;
-mod files_wire;
 mod host_stream_event;
 mod icon_ask;
 mod icon_fetch;
+mod scope_hold;
+mod scope_wire;
 mod step;
 mod terminal_offer;
 
@@ -19,8 +19,8 @@ use crate::journal_sink::emit;
 use crate::live::OutcomeSink;
 use crate::live::fleet::host_stream::backoff::Backoff;
 use crate::live::fleet::host_stream::ended::Ended;
-use crate::live::fleet::host_stream::files_hold::FilesHold;
 use crate::live::fleet::host_stream::host_stream_event::HostStreamEvent;
+use crate::live::fleet::host_stream::scope_hold::ScopeHold;
 use crate::live::fleet::host_stream::step::{Step, next_step};
 use crate::live::fleet::host_stream::terminal_offer::read_terminal_support;
 use crate::live::fleet::stream_control::StreamControl;
@@ -124,7 +124,7 @@ impl HostStream {
     ) {
         match control {
             StreamControl::Resubscribe => self.subscribe(outgoing),
-            StreamControl::FollowFiles => FilesHold::sync_held(files, outgoing),
+            StreamControl::FollowScopes => ScopeHold::sync_held(files, outgoing),
         }
     }
 
@@ -173,7 +173,7 @@ impl HostStream {
             Frame::Error { problem } => emit(&HostStreamEvent::Refused { host, problem }),
             _ => {
                 self.apply(frame);
-                FilesHold::sync_held(files, outgoing);
+                ScopeHold::sync_held(files, outgoing);
             },
         }
     }
@@ -186,7 +186,7 @@ impl HostStream {
         self.set_link(LinkState::Live);
         self.apply(frame);
         self.subscribe(outgoing);
-        let held = files.insert(FilesHold::new(
+        let held = files.insert(ScopeHold::new(
             &self.hub,
             &self.host,
             Arc::clone(&self.outcome),
@@ -230,7 +230,7 @@ impl HostStream {
     }
 }
 
-type Wire<'a> = (&'a mpsc::UnboundedSender<String>, &'a mut Option<FilesHold>);
+type Wire<'a> = (&'a mpsc::UnboundedSender<String>, &'a mut Option<ScopeHold>);
 
 #[cfg(test)]
 mod tests {
@@ -418,6 +418,35 @@ mod tests {
         tokio::time::timeout(LISTING_DEADLINE, listed)
             .await
             .expect("the root is listed");
+    }
+
+    const FORGE: &str = r#"{"op":"sub","scope":"forge:w"}"#;
+
+    async fn until_asked(
+        peer: &mut Peer,
+        wanted: &str,
+    ) {
+        while peer.requests.recv().await.unwrap() != wanted {}
+    }
+
+    async fn forge_asked(peer: &mut Peer) {
+        peer.frames.send(READY.into()).await.unwrap();
+        peer.frames.send(CHAT.into()).await.unwrap();
+        peer.frames.send(SYNCED.into()).await.unwrap();
+        tokio::time::timeout(LISTING_DEADLINE, until_asked(peer, FORGE))
+            .await
+            .expect("the forge scope is asked for");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_reconnected_stream_holds_the_followed_chats_forge_scope_again() {
+        let (first, mut one) = pair();
+        let (second, mut two) = pair();
+        let rig = start(vec![first, second]);
+        rig.hub.edit(|state| state.panels.follow(Some("c".into())));
+        forge_asked(&mut one).await;
+        drop(one);
+        forge_asked(&mut two).await;
     }
 
     #[derive(Clone, Copy, Debug)]

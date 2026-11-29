@@ -168,7 +168,7 @@ impl Store {
         self.hub
             .edit_view(|state| state.panels.follow(chat.map(str::to_owned)));
         self.fleet
-            .steer(None, crate::live::StreamControl::FollowFiles);
+            .steer(None, crate::live::StreamControl::FollowScopes);
         panel_loader::followed_ask::ask(&self.hub, (&self.commands.handle, &self.commands.outcome));
     }
 
@@ -181,7 +181,7 @@ impl Store {
         }
         self.hub.edit_view(|state| state.watched_chats = chats);
         self.fleet
-            .steer(None, crate::live::StreamControl::FollowFiles);
+            .steer(None, crate::live::StreamControl::FollowScopes);
     }
 }
 
@@ -452,6 +452,8 @@ mod tests {
         rig.data.focus_chat(Some("hc"));
         let held = Some(r#"{"op":"sub","scope":"files:hw"}"#.to_owned());
         assert_eq!(rig.next_request().await, held);
+        let forge = Some(r#"{"op":"sub","scope":"forge:hw"}"#.to_owned());
+        assert_eq!(rig.next_request().await, forge, "and its pull request");
         assert!(rig.until(|state| root_names(state) == ["a.txt"]).await);
         rig.daemon.ok("GET", ROOT, TWO_FILES);
         let status = r#"{"branch":"feature","files":[]}"#;
@@ -470,6 +472,8 @@ mod tests {
         rig.data.focus_chat(None);
         let released = Some(r#"{"op":"unsub","scope":"files:hw"}"#.to_owned());
         assert_eq!(rig.next_request().await, released);
+        let unforged = Some(r#"{"op":"unsub","scope":"forge:hw"}"#.to_owned());
+        assert_eq!(rig.next_request().await, unforged);
         rig.data.watch_chats(["bo".to_owned()].into());
         let watched = Some(r#"{"op":"sub","scope":"files:b"}"#.to_owned());
         assert_eq!(
