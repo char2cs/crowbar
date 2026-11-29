@@ -7,12 +7,24 @@ use crate::foundation::theme::space_tint::SpaceTint;
 use crate::foundation::theme::surface::Surface;
 
 const MUTED_INK_ALPHA: f32 = 0.62;
+const HOVER_STEP: f32 = 0.124;
 const CLEAR: Rgba = Rgba {
     r: 0.0,
     g: 0.0,
     b: 0.0,
     a: 0.0,
 };
+
+fn gentle(
+    wash: Rgba,
+    ground: Rgba,
+) -> Rgba {
+    let headroom = 1.0 - ground.r.min(ground.g).min(ground.b);
+    Rgba {
+        a: wash.a.min(HOVER_STEP / headroom.max(HOVER_STEP)),
+        ..wash
+    }
+}
 
 impl Theme {
     /// What a window draws anything that names no colour in; the toolkit's own is black.
@@ -88,6 +100,7 @@ impl Theme {
             sidebar_selected_border: window.sidebar_selected_border,
             sidebar_selected_shadow: window.sidebar_selected_shadow,
             sidebar_solid: solid.unwrap_or(base.sidebar_solid),
+            sidebar_tab_hover: gentle(base.sidebar_tab_hover, solid.unwrap_or(base.sidebar_solid)),
             ..base
         };
         self.tint.map_or(chrome, |tint| tint.on_chrome(&chrome))

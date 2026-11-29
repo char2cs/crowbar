@@ -391,6 +391,35 @@ mod tests {
         }
     }
 
+    fn assert_hover_is_subtle(
+        theme: &SpaceTheme,
+        conditions: Conditions,
+    ) {
+        let space = Tint::of(theme, conditions);
+        let themed = installed(conditions).with_tint(tint_of(&space));
+        let chrome = themed.palette(Surface::Chrome);
+        let ground = space.solid();
+        let hovered = over(chrome.sidebar_tab_hover(), ground);
+        let pairs = ground.channels().into_iter().zip(hovered.channels());
+        let step = pairs.map(|(a, b)| a.abs_diff(b)).max();
+        assert!(
+            step <= Some(32),
+            "{theme:?} {conditions:?}: {ground:?} {hovered:?}"
+        );
+        let label = gradient::contrast_ratio(over(chrome.foreground(), hovered), hovered);
+        assert!(label >= 3.0, "{theme:?} {conditions:?}: {label}");
+    }
+
+    #[test]
+    fn a_hovered_tab_only_lifts_its_ground_a_little_and_still_reads() {
+        let presets = gradient::pages().iter().flatten();
+        let themes = presets.flat_map(|preset| [0.30, 0.55, 0.8].map(|at| worn(preset, at)));
+        let cases = themes.flat_map(|theme| FOUR.map(|conditions| (theme.clone(), conditions)));
+        for (theme, conditions) in cases {
+            assert_hover_is_subtle(&theme, conditions);
+        }
+    }
+
     fn worn(
         preset: &gradient::Preset,
         opacity: f64,
