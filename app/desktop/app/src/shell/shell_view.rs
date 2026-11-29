@@ -179,7 +179,7 @@ impl ShellView {
         self.follow_system_appearance(window.appearance(), cx);
         self.watch_pane_settings();
         self.flush_settings_on_quit(cx);
-        self.update_landing(window, cx);
+        self.update_landing(cx);
     }
 
     fn modal_open(
@@ -380,13 +380,11 @@ mod tests {
 
     fn start(opened: &mut Opened) {
         ready(opened);
-        opened
-            .shell
-            .update_in(&mut opened.window, |shell, window, cx| {
-                shell.data.lose_projects_snapshot();
-                shell.data.lose_projects_snapshot();
-                shell.update_landing(window, cx);
-            });
+        opened.shell.update_in(&mut opened.window, |shell, _, cx| {
+            shell.data.lose_projects_snapshot();
+            shell.data.lose_projects_snapshot();
+            shell.update_landing(cx);
+        });
         opened.window.run_until_parked();
     }
 
@@ -450,13 +448,11 @@ mod tests {
     ) -> Ports {
         let file = drafts.clone();
         let counted = Rc::clone(quits);
-        let black = gradient::Rgb::from([0, 0, 0]);
         Ports {
             clock: Arc::new(crate::test_support::FixedClock::at(0)),
             bytes: Arc::new(crate::test_support::MemoryFiles::default()),
             preferences: Arc::<crate::test_support::MemoryPreferences>::clone(preferences),
             haptics: Rc::new(crate::test_support::RecordingHaptics::default()),
-            colors: Rc::new(crate::test_support::CannedColors::answering(black)),
             quit: Rc::new(move |_| counted.set(counted.get() + 1)),
             drafts: Rc::new(move || Box::new(file.clone())),
             documents: Rc::new(|data| Rc::new(data.documents())),
@@ -597,12 +593,10 @@ mod tests {
         start(&mut opened);
         let sidebar = opened.window.debug_bounds("shell-sidebar");
         assert!(sidebar.is_some(), "started");
-        opened
-            .shell
-            .update_in(&mut opened.window, |shell, window, cx| {
-                let check = shell.data.system_check(Arc::new(|| {})).expect("a check");
-                shell.stage_first_run(check, window, cx);
-            });
+        opened.shell.update_in(&mut opened.window, |shell, _, cx| {
+            let check = shell.data.system_check(Arc::new(|| {})).expect("a check");
+            shell.stage_first_run(check, cx);
+        });
         opened.window.run_until_parked();
         assert_eq!(
             opened.window.debug_bounds("shell-sidebar"),
@@ -617,12 +611,10 @@ mod tests {
         ready(&mut opened);
         assert!(opened.window.debug_bounds("startup-logo").is_some(), "logo");
         assert_eq!(opened.window.debug_bounds("shell-sidebar"), None, "gated");
-        opened
-            .shell
-            .update_in(&mut opened.window, |shell, window, cx| {
-                shell.data.list_projects(&[SPACE]);
-                shell.update_landing(window, cx);
-            });
+        opened.shell.update_in(&mut opened.window, |shell, _, cx| {
+            shell.data.list_projects(&[SPACE]);
+            shell.update_landing(cx);
+        });
         opened.window.run_until_parked();
         assert_eq!(opened.window.debug_bounds("startup-logo"), None, "gone");
         assert!(opened.window.debug_bounds("shell-sidebar").is_some());

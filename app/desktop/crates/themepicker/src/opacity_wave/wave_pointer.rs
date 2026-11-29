@@ -6,8 +6,8 @@ use crate::theme_picker::ThemePicker;
 
 impl ThemePicker {
     pub(super) fn strength(&self) -> f64 {
-        let floor = self.setup.backing.opacity_floor();
-        let ceiling = self.setup.backing.opacity_ceiling();
+        let floor = self.backing.opacity_floor();
+        let ceiling = self.backing.opacity_ceiling();
         self.theme.opacity().clamp(floor, ceiling)
     }
 
@@ -58,7 +58,7 @@ impl ThemePicker {
         cx: &mut Context<'_, Self>,
     ) {
         let bounds = self.wave.bounds;
-        let backing = self.setup.backing;
+        let backing = self.backing;
         let x = f32::from(at.x - bounds.left());
         let shown = (
             f32::from(bounds.size.width),

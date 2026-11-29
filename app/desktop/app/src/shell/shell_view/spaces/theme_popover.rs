@@ -38,7 +38,7 @@ impl ThemePopover {
         side: DockSide,
         close: Close,
     ) -> Portal {
-        let picker = self.editor.picker().clone();
+        let picker = self.editor.picker.clone();
         Portal::cover("theme-popover", move |_, cx| {
             let shown = placed(side, card(&picker, Rc::clone(&close), cx));
             div()

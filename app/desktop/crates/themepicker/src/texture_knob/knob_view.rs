@@ -21,7 +21,7 @@ impl ThemePicker {
         look: &Look,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> Div {
-        let side = knob_side(self.setup.backing);
+        let side = knob_side(self.backing);
         let texture = self.theme.texture();
         let image = self.knob.faces.face(texture.kind(), window.scale_factor());
         let opacity = narrow(texture.kind().alpha() * texture.value().max(FAINTEST));

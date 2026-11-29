@@ -54,9 +54,9 @@ impl ShellView {
         }
         let space = self.data.active_project()?;
         let theme = store::space_theme(&self.settings_backend()?, &space);
-        let editor = self.theme_editor(theme, window, cx);
-        let changed = cx.subscribe_in(editor.picker(), window, |this, _, event, window, cx| {
-            this.on_edited_theme(event, (window, cx));
+        let editor = self.theme_editor(theme, cx);
+        let changed = cx.subscribe(&editor.picker, |this, _, event, cx| {
+            this.on_edited_theme(event, cx);
         });
         let left = cx.observe_in(
             &self.sidebar,
@@ -64,7 +64,7 @@ impl ShellView {
             Self::close_theme_popover_of_left_space,
         );
         let back = window.focused(cx);
-        window.focus(&editor.picker().focus_handle(cx), cx);
+        window.focus(&editor.picker.focus_handle(cx), cx);
         Some(ThemePopover {
             space,
             editor,
@@ -82,13 +82,13 @@ impl ShellView {
         let Some(popover) = self.theme_popover.take() else {
             return;
         };
-        let picker = popover.editor.picker().read(cx);
+        let picker = popover.editor.picker.read(cx);
         self.theme_memory.picker = picker.memory();
         let held = picker.unsaved().cloned();
         if let Some(theme) = held {
             self.keep_theme(&popover.space, &theme, cx);
         }
-        let focus = popover.editor.picker().focus_handle(cx);
+        let focus = popover.editor.picker.focus_handle(cx);
         if focus.contains_focused(window, cx) {
             window.focus(popover.back.as_ref().unwrap_or(&self.focus), cx);
         }
@@ -124,19 +124,18 @@ impl ShellView {
     ) -> Option<&Entity<ThemePicker>> {
         let shown = |popover: &&ThemePopover| Some(popover.space.as_str()) == active;
         let popover = self.theme_popover.as_ref().filter(shown)?;
-        Some(popover.editor.picker())
+        Some(&popover.editor.picker)
     }
 
     fn on_edited_theme(
         &mut self,
         event: &PickerEvent,
-        (window, cx): (&mut Window, &mut Context<'_, Self>),
+        cx: &mut Context<'_, Self>,
     ) {
         let space = self.theme_popover.as_ref().map(|open| open.space.clone());
         match (event, space) {
             (PickerEvent::Previewed(_), Some(_)) => self.apply_space_theme(cx),
             (PickerEvent::Changed(theme), Some(space)) => self.keep_theme(&space, theme, cx),
-            (PickerEvent::Dismissed, _) => self.close_theme_popover(window, cx),
             _ => {},
         }
     }
@@ -162,10 +161,10 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{
-        Bounds, Context, FocusHandle, Hsla, Modifiers, MouseButton, Pixels, Point, ScrollDelta,
-        ScrollEvent, ScrollSource, TestAppContext, TouchPhase, Window, point, px,
+        Bounds, Context, FocusHandle, Hsla, Modifiers, MouseButton, Pixels, Point, TestAppContext,
+        Window, point, px,
     };
-    use gradient::{CustomColor, Rgb, SpaceTheme};
+    use gradient::SpaceTheme;
     use settings::{Key, Read as _, Value};
     use sidebar::{Command, DockSide, ProjectId, Sink as _};
     use store::SettingsAdapter;
@@ -173,32 +172,23 @@ mod tests {
 
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::tests::{Opened, open_started_shell};
-    use crate::test_support::{CannedColors, RecordingHaptics};
+    use crate::test_support::RecordingHaptics;
 
-    const ANSWER: [u8; 3] = [18, 52, 86];
-    const ANSWER_HEX: &str = "#123456";
     const ZEN_FLOOR: f64 = 0.3;
 
     struct Rig {
         opened: Opened,
         haptics: Rc<RecordingHaptics>,
-        colors: Rc<CannedColors>,
     }
 
     fn rig(cx: &mut TestAppContext) -> Rig {
         let mut opened = open_started_shell(cx);
         let haptics = Rc::new(RecordingHaptics::default());
-        let colors = Rc::new(CannedColors::answering(Rgb::from(ANSWER)));
-        let (ticking, choosing) = (Rc::clone(&haptics), Rc::clone(&colors));
+        let ticking = Rc::clone(&haptics);
         opened.shell.update(&mut opened.window, |shell, _| {
             shell.ports.haptics = ticking;
-            shell.ports.colors = choosing;
         });
-        Rig {
-            opened,
-            haptics,
-            colors,
-        }
+        Rig { opened, haptics }
     }
 
     fn spaces(cx: &mut TestAppContext) -> Rig {
@@ -370,16 +360,6 @@ mod tests {
         }
     }
 
-    #[gpui::test]
-    fn escape_in_one_of_its_fields_closes_it(cx: &mut TestAppContext) {
-        let mut rig = spaces(cx);
-        rig.edit_theme();
-        rig.click("theme-custom-opacity");
-        rig.opened.window.simulate_keystrokes("escape");
-        rig.opened.window.run_until_parked();
-        assert_eq!(rig.card(), None);
-    }
-
     fn on_the_settings_search(rig: &mut Rig) -> FocusHandle {
         let shell = rig.opened.shell.clone();
         shell.update_in(&mut rig.opened.window, |shell, window, cx| {
@@ -491,78 +471,6 @@ mod tests {
         assert!((opacity - ZEN_FLOOR).abs() < 1e-9, "{opacity}");
     }
 
-    // PLATFORM: macos asks its colour chooser; elsewhere the picker takes a hex value.
-    fn choose_the_colour(rig: &mut Rig) {
-        if cfg!(target_os = "macos") {
-            rig.click("theme-custom-swatch");
-            assert_eq!(rig.colors.asked(), [Rgb::from([0, 0, 0])], "asked");
-            return;
-        }
-        rig.click("theme-custom-hex");
-        rig.opened.window.simulate_input(ANSWER_HEX);
-        assert_eq!(rig.colors.asked(), [], "no chooser to ask");
-    }
-
-    #[gpui::test]
-    fn a_chosen_colour_reaches_the_picker(cx: &mut TestAppContext) {
-        let mut rig = spaces(cx);
-        rig.edit_theme();
-        choose_the_colour(&mut rig);
-        rig.click("theme-custom-add");
-        let saved = rig.saved("a");
-        let added = saved.custom().first().expect("a custom colour").color();
-        assert_eq!(added.channels(), ANSWER.map(f64::from));
-    }
-
-    #[gpui::test]
-    fn closing_the_editor_closes_the_colour_chooser(cx: &mut TestAppContext) {
-        let mut rig = spaces(cx);
-        rig.edit_theme();
-        assert_eq!(rig.colors.dismissed(), 0, "kept while open");
-        rig.edit_theme();
-        assert_eq!(rig.colors.dismissed(), 1);
-    }
-
-    fn save_colors(
-        rig: &mut Rig,
-        count: u8,
-    ) {
-        let mut theme = SpaceTheme::default();
-        (0..count)
-            .filter_map(|shade| CustomColor::parse(&format!("#{shade:02x}{shade:02x}00"), 1.0))
-            .for_each(|color| theme.add_custom(color));
-        rig.opened.shell.update(&mut rig.opened.window, |shell, _| {
-            let settings = shell.settings_backend().expect("settings");
-            store::save_space_theme(&settings, "a", &theme).expect("saved");
-        });
-    }
-
-    #[gpui::test]
-    fn many_custom_colours_scroll_inside_a_card_that_fits_the_window(cx: &mut TestAppContext) {
-        let mut rig = spaces(cx);
-        save_colors(&mut rig, 40);
-        rig.edit_theme();
-        let card = rig.card().expect("opened");
-        let (field, list) = (rig.bounds("theme-field"), rig.bounds("theme-custom-list"));
-        assert!(card.top() >= px(0.0), "on screen: {card:?}");
-        assert!(list.bottom() <= card.bottom(), "inside: {list:?} {card:?}");
-        assert_eq!(field.size.height, field.size.width, "the field is whole");
-        let last = rig.bounds("theme-custom-row-39");
-        let delta = ScrollDelta::Pixels(point(px(0.0), px(-2000.0)));
-        rig.opened.window.simulate_event(ScrollEvent {
-            position: list.center(),
-            delta,
-            modifiers: Modifiers::none(),
-            touch_phase: TouchPhase::Moved,
-            source: ScrollSource::Pointer,
-        });
-        rig.opened.window.run_until_parked();
-        assert!(
-            rig.bounds("theme-custom-row-39").top() < last.top(),
-            "scrolls"
-        );
-    }
-
     fn pair_a_host(rig: &mut Rig) {
         rig.opened
             .shell
@@ -576,12 +484,11 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_modal_closes_it_with_the_colour_chooser_and_keeps_it_shut(cx: &mut TestAppContext) {
+    fn a_modal_closes_it_and_keeps_it_shut(cx: &mut TestAppContext) {
         let mut rig = spaces(cx);
         rig.edit_theme();
         pair_a_host(&mut rig);
         assert!(!is_open(&rig), "closed, not hidden");
-        assert_eq!(rig.colors.dismissed(), 1, "with its chooser");
         rig.edit_theme();
         assert!(!is_open(&rig), "not opened under a modal");
     }
@@ -625,7 +532,7 @@ mod tests {
         let previewed = rig.primary();
         rig.opened
             .shell
-            .update_in(&mut rig.opened.window, ShellView::on_data_changed);
+            .update(&mut rig.opened.window, ShellView::on_data_changed);
         assert_eq!(rig.primary(), previewed, "other changes keep the preview");
         rig.let_go(to);
         assert_ne!(rig.saved("a"), placed, "saved on release");

@@ -5,7 +5,6 @@ pub(crate) mod drop_relay;
 #[cfg(target_os = "linux")]
 pub(crate) mod key_places;
 pub(crate) mod system_clock;
-pub(crate) mod system_color_chooser;
 pub(crate) mod system_haptics;
 #[cfg(target_os = "linux")]
 pub(crate) mod window_activity;

@@ -18,7 +18,6 @@ use gpui::{App, AppContext as _, Entity, Window};
 use crate::adapters::disk_files::DiskFiles;
 use crate::adapters::disk_preferences::DiskPreferences;
 use crate::adapters::system_clock::SystemClock;
-use crate::adapters::system_color_chooser::SystemColorChooser;
 use crate::adapters::system_haptics::SystemHaptics;
 use crate::app_options::AppOptions;
 use crate::daemon::daemon_link::DaemonLink;
@@ -107,7 +106,6 @@ fn system_ports(preferences_path: PathBuf) -> Ports {
         bytes: Arc::new(DiskFiles::default()),
         preferences: Arc::new(preferences),
         haptics: Rc::new(SystemHaptics::default()),
-        colors: Rc::new(SystemColorChooser::default()),
         quit: Rc::new(App::quit),
         drafts: Rc::new(move || Box::new(editor::DiskDraftFile::at(drafts.clone()))),
         documents: Rc::new(|data| Rc::new(data.documents())),

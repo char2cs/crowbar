@@ -4,7 +4,6 @@ use crate::rgb::Rgba;
 #[derive(Debug, Clone, PartialEq)]
 pub enum Fill {
     Solid(Rgba),
-    Custom(Vec<Rgba>),
     Blend {
         base: Vec<Rgba>,
         overlay: Vec<Vec<Rgba>>,
@@ -28,8 +27,6 @@ mod tests {
     use crate::gradient::fill;
     use crate::test_support::{near, theme};
 
-    type Corner = ([f64; 2], [f64; 3]);
-
     const RED: [u8; 3] = [255, 0, 0];
     const BLUE: [u8; 3] = [0, 0, 255];
     const GREEN: [u8; 3] = [0, 255, 0];
@@ -37,7 +34,7 @@ mod tests {
 
     fn light(dots: &[[u8; 3]]) -> Fill {
         let conditions = Conditions::new(Scheme::Light, Backing::Translucent);
-        fill(&theme(dots, &[], 0.5), conditions)
+        fill(&theme(dots, 0.5), conditions)
     }
 
     fn same(
@@ -60,40 +57,19 @@ mod tests {
     }
 
     #[test]
-    fn a_custom_gradient_runs_from_the_bottom_right_to_the_top_left() {
-        const CASES: &[Corner] = &[
-            ([1000.0, 1000.0], [255.0, 0.0, 0.0]),
-            ([0.0, 0.0], [0.0, 0.0, 255.0]),
-            ([500.0, 500.0], [127.5, 0.0, 127.5]),
-        ];
-        let stops = vec![
-            Rgba::new([255.0, 0.0, 0.0], 1.0),
-            Rgba::new([0.0, 0.0, 255.0], 1.0),
-        ];
-        let custom = Fill::Custom(stops);
-        for &(at, channels) in CASES {
-            assert!(near(custom.sample(at, SQUARE), channels, 1.0), "{at:?}");
-        }
-    }
-
-    #[test]
     fn a_fading_stop_mixes_by_its_alpha_and_the_ends_hold() {
-        let fade = Fill::Custom(vec![
-            Rgba::new([255.0, 0.0, 0.0], 1.0),
-            Rgba::new([0.0, 0.0, 255.0], 0.0),
-        ]);
-        assert!(
-            near(fade.sample([500.0, 500.0], SQUARE), [255.0, 0.0, 0.0], 0.5),
-            "middle"
-        );
-        assert!(
-            near(
-                fade.sample([2000.0, 2000.0], SQUARE),
-                [255.0, 0.0, 0.0],
-                1.0
-            ),
-            "past"
-        );
+        const CASES: &[(f64, f64, f64)] = &[(500.0, 255.0, 0.5), (-1000.0, 255.0, 1.0)];
+        let fade = Fill::Blend {
+            base: vec![
+                Rgba::new([255.0, 0.0, 0.0], 1.0),
+                Rgba::new([0.0, 0.0, 255.0], 0.0),
+            ],
+            overlay: Vec::new(),
+        };
+        for &(at, red, alpha) in CASES {
+            let found = fade.sample([at, at], SQUARE);
+            assert!(near(found, [red, 0.0, 0.0], alpha), "{at}: {found:?}");
+        }
     }
 
     #[test]

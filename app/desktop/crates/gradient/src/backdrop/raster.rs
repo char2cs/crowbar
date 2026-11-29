@@ -88,11 +88,14 @@ mod tests {
 
     const SIZE: [f64; 2] = [1400.0, 900.0];
 
-    fn custom() -> Fill {
-        Fill::Custom(vec![
-            Rgba::new([255.0, 10.0, 0.0], 0.5),
-            Rgba::new([0.0, 20.0, 255.0], 0.5),
-        ])
+    fn two_stops() -> Fill {
+        Fill::Blend {
+            base: vec![
+                Rgba::new([255.0, 10.0, 0.0], 0.5),
+                Rgba::new([0.0, 20.0, 255.0], 0.5),
+            ],
+            overlay: Vec::new(),
+        }
     }
 
     fn texel(
@@ -116,7 +119,7 @@ mod tests {
     #[test]
     fn it_samples_256_columns_inside_a_border() {
         for &(size, (width, height)) in CASES {
-            let raster = Raster::of(&custom(), size);
+            let raster = Raster::of(&two_stops(), size);
             assert_eq!(
                 (raster.width(), raster.height()),
                 (width, height),
@@ -131,7 +134,7 @@ mod tests {
 
     #[test]
     fn the_border_repeats_the_edge_texels() {
-        let raster = Raster::of(&custom(), SIZE);
+        let raster = Raster::of(&two_stops(), SIZE);
         for column in 0..258 {
             assert_eq!(
                 texel(&raster, column, 0),
@@ -156,7 +159,7 @@ mod tests {
 
     #[test]
     fn each_texel_is_the_sample_at_its_centre_in_bgra() {
-        let fill = custom();
+        let fill = two_stops();
         let raster = Raster::of(&fill, SIZE);
         let color = fill.sample([99.5 * 1400.0 / 256.0, 49.5 * 900.0 / 165.0], SIZE);
         let [red, green, blue] = color.channels().map(byte);

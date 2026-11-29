@@ -45,7 +45,6 @@ fn deliver(
 impl ShellView {
     pub(crate) fn on_data_changed(
         &mut self,
-        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         self.data_queued.store(false, Ordering::SeqCst);
@@ -59,7 +58,7 @@ impl ShellView {
         let left = self.data.take_departed_projects();
         self.close_departed((&departed, &left), cx);
         self.source.native().data_changed(cx);
-        self.update_landing(window, cx);
+        self.update_landing(cx);
         self.follow_backend(cx);
         self.state.adopt_unowned();
         if self.open_started_composers() {

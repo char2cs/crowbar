@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, ClickEvent, CursorStyle, Div, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    App, ClickEvent, Div, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
+    StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use ui::{HoverFill, Icon, IconName, IconWeight, radius};
 
@@ -18,7 +18,6 @@ pub(crate) struct PickerButton {
     icon: (IconName, IconWeight),
     state: ButtonState,
     side: f32,
-    cursor: Option<CursorStyle>,
     press: Option<Press>,
 }
 
@@ -33,7 +32,6 @@ impl PickerButton {
             icon,
             state,
             side: BUTTON_SIDE,
-            cursor: None,
             press: None,
         }
     }
@@ -43,14 +41,6 @@ impl PickerButton {
         side: f32,
     ) -> Self {
         self.side = side;
-        self
-    }
-
-    pub(crate) fn in_flow(
-        mut self,
-        cursor: CursorStyle,
-    ) -> Self {
-        self.cursor = Some(cursor);
         self
     }
 
@@ -84,17 +74,6 @@ impl PickerButton {
     }
 }
 
-fn pressable(
-    button: Stateful<Div>,
-    (cursor, press): (Option<CursorStyle>, Option<Press>),
-) -> Stateful<Div> {
-    let button = match cursor {
-        Some(cursor) => button.cursor(cursor),
-        None => button.occlude(),
-    };
-    button.when_some(press, |button, press| button.on_click(press))
-}
-
 impl RenderOnce for PickerButton {
     fn render(
         self,
@@ -112,7 +91,8 @@ impl RenderOnce for PickerButton {
             ButtonState::Ready => {
                 let hover = HoverFill::new(self.selector, look.tone(HOVER_FILL).into());
                 let button = hover.apply(face, (window, cx));
-                pressable(button, (self.cursor, self.press))
+                let button = button.occlude();
+                button.when_some(self.press, |button, press| button.on_click(press))
             },
         }
     }

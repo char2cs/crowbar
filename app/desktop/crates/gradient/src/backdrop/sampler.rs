@@ -17,15 +17,14 @@ impl<'a> Sampler<'a> {
         fill: &'a Fill,
         size: [f64; 2],
     ) -> Self {
-        let (axis, strips) = match fill {
-            Fill::Solid(_) => (Axis::diagonal(size), 0),
-            Fill::Custom(_) => (Axis::tilted(size), 0),
-            Fill::Blend { overlay, .. } => (Axis::diagonal(size), overlay.len()),
+        let strips = match fill {
+            Fill::Solid(_) => 0,
+            Fill::Blend { overlay, .. } => overlay.len(),
         };
         let [width, height] = size;
         Self {
             fill,
-            axis,
+            axis: Axis::diagonal(size),
             column: (width / count(strips)).ceil(),
             height,
         }
@@ -37,7 +36,6 @@ impl<'a> Sampler<'a> {
     ) -> Rgba {
         match self.fill {
             Fill::Solid(color) => *color,
-            Fill::Custom(stops) => ramp(stops, self.axis.fraction(at)),
             Fill::Blend { base, overlay } => {
                 let under = ramp(base, self.axis.fraction(at));
                 let [x, y] = at;

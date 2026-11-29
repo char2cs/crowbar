@@ -34,7 +34,7 @@ impl FirstRunState {
     }
 
     pub(crate) fn picker(&self) -> Option<&Entity<ThemePicker>> {
-        self.stage.as_ref().map(|stage| stage.editor.picker())
+        self.stage.as_ref().map(|stage| &stage.editor.picker)
     }
 
     pub(crate) fn picked_theme(

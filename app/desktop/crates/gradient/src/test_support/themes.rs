@@ -5,11 +5,10 @@ use crate::space_theme::SpaceTheme;
 
 pub(crate) fn theme(
     dots: &[[u8; 3]],
-    custom: &[&str],
     opacity: f64,
 ) -> SpaceTheme {
     let dots: Vec<_> = dots.iter().copied().map(stored_dot).collect();
-    let stored = json!({"field": {"dots": dots}, "custom": custom, "opacity": opacity});
+    let stored = json!({"field": {"dots": dots}, "opacity": opacity});
     serde_json::from_value(stored).expect("a stored theme")
 }
 

@@ -8,15 +8,13 @@ use gpui::{
     App, Context, Div, EventEmitter, FocusHandle, Focusable, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, RenderImage, Styled as _, Window, div, px,
 };
-use gradient::SpaceTheme;
+use gradient::{Backing, SpaceTheme};
 use ui::{Motion, radius};
 
-use crate::custom_colors::CustomColors;
 use crate::dot_field::DotField;
 use crate::look::{CARD_SPACE, CARD_WIDTH, Look};
 use crate::opacity_wave::OpacityWave;
 use crate::picker_event::PickerEvent;
-use crate::picker_setup::PickerSetup;
 use crate::swatches::Swatches;
 use crate::texture_knob::TextureKnob;
 
@@ -26,21 +24,20 @@ pub use picker_memory::PickerMemory;
 #[derive(Debug)]
 pub struct ThemePicker {
     pub(crate) theme: SpaceTheme,
-    pub(crate) setup: PickerSetup,
+    pub(crate) backing: Backing,
     pub(crate) field: DotField,
     pub(crate) swatches: Swatches,
     pub(crate) wave: OpacityWave,
     pub(crate) knob: TextureKnob,
-    pub(crate) custom: CustomColors,
     focus: FocusHandle,
     unsaved: bool,
 }
 
 impl ThemePicker {
-    /// The editor showing `theme`.
+    /// The editor showing `theme` for a window of this backing.
     pub fn new(
         theme: SpaceTheme,
-        (setup, memory): (PickerSetup, PickerMemory),
+        (backing, memory): (Backing, PickerMemory),
         cx: &mut Context<'_, Self>,
     ) -> Self {
         cx.on_release(Self::release).detach();
@@ -49,16 +46,14 @@ impl ThemePicker {
             swatches: Swatches::on_page(memory.page),
             wave: OpacityWave::new(cx.focus_handle().tab_stop(true), memory.ticked),
             knob: TextureKnob::resting(theme.texture()),
-            custom: CustomColors::new(setup.entry, cx),
             focus: cx.focus_handle(),
             unsaved: false,
             theme,
-            setup,
+            backing,
         };
         if memory.swallows_click {
             picker.knob.swallow_click();
         }
-        picker.watch_fields(cx);
         picker
     }
 
@@ -99,7 +94,6 @@ fn card(look: &Look) -> Div {
     div()
         .flex()
         .flex_col()
-        .min_h_0()
         .w(px(CARD_WIDTH))
         .p(px(CARD_SPACE))
         .gap(px(CARD_SPACE))
@@ -150,7 +144,6 @@ impl Render for ThemePicker {
             self.field.is_running(now),
             self.swatches.is_running(now),
             self.knob.is_running(now),
-            self.custom.is_running(now),
         ];
         if moving.contains(&true) {
             window.request_animation_frame();
@@ -162,18 +155,15 @@ impl Render for ThemePicker {
             .child(field)
             .child(swatches)
             .child(self.controls_row(&look, (window, cx)))
-            .child(self.custom_block(&look, cx))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use gpui::{AppContext as _, Entity, MouseButton, TestAppContext, point, px};
-    use gradient::{Backing, CustomColor};
     use ui::ThemeMode;
 
     use super::*;
-    use crate::custom_colors::ColorEntry;
     use crate::test_support::{dots, open, reopen};
 
     const RED: [u8; 3] = [253, 99, 101];
@@ -357,17 +347,6 @@ mod tests {
     }
 
     #[gpui::test]
-    fn custom_colours_count_towards_the_buttons(cx: &mut TestAppContext) {
-        let mut theme = dots(1);
-        let custom = CustomColor::parse("#112233", 1.0).expect("a colour");
-        theme.add_custom(custom.clone());
-        theme.add_custom(custom);
-        let mut editor = open(cx, theme);
-        editor.click("theme-add");
-        assert_eq!(editor.events(), [], "three colours are full");
-    }
-
-    #[gpui::test]
     fn the_second_page_s_first_swatch_gives_three_dots(cx: &mut TestAppContext) {
         const THREE: [[u8; 3]; 3] = [[242, 234, 228], [237, 242, 221], [242, 222, 230]];
         let mut editor = open(cx, SpaceTheme::default());
@@ -390,12 +369,17 @@ mod tests {
     }
 
     #[gpui::test]
+    fn the_card_ends_with_the_controls_row(cx: &mut TestAppContext) {
+        let editor = open(cx, SpaceTheme::default());
+        let block = editor.window.debug_bounds("theme-custom");
+        assert!(block.is_none(), "no custom colour block: {block:?}");
+    }
+
+    #[gpui::test]
     fn closing_the_editor_drops_its_images(cx: &mut TestAppContext) {
         cx.update(|cx| ui::init(cx).expect("fonts"));
-        let setup = PickerSetup::new(Backing::Opaque, ColorEntry::Chooser);
-        let picker = cx.new(|cx| {
-            ThemePicker::new(SpaceTheme::default(), (setup, PickerMemory::default()), cx)
-        });
+        let setup = (Backing::Opaque, PickerMemory::default());
+        let picker = cx.new(|cx| ThemePicker::new(SpaceTheme::default(), setup, cx));
         let shown = Host(Some(picker.clone()));
         let (host, window) = cx.add_window_view(|_, _| shown);
         window.run_until_parked();

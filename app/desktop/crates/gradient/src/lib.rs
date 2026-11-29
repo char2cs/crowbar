@@ -18,6 +18,6 @@ pub use gradient::fill;
 pub use harmony::Harmony;
 pub use preset::{Preset, pages};
 pub use rgb::{Rgb, Rgba, contrast_ratio, mix_linear, mix_oklab, readable_on_white, titles};
-pub use space_theme::{CustomColor, SpaceTheme};
+pub use space_theme::SpaceTheme;
 pub use texture::{Error, Texture, TextureKind, Tile, Turn};
 pub use tint::Tint;

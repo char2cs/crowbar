@@ -4,7 +4,7 @@ mod paint;
 use crate::backdrop::{Backing, Conditions, Fill, Scheme};
 use crate::color_dot::ColorDot;
 use crate::rgb::{CHANNELS, Rgb, Rgba, mix_oklab};
-use crate::space_theme::{CustomColor, SpaceTheme};
+use crate::space_theme::SpaceTheme;
 use paint::Paint;
 
 const BLANK_VEIL: f64 = 0.4;
@@ -18,16 +18,10 @@ pub fn fill(
     let paint = Paint::of(conditions, theme.opacity());
     let dots = theme.field().dots().iter().copied().map(ColorDot::color);
     let dots: Vec<Rgb> = dots.collect();
-    let field = dots.iter().map(|dot| paint.stop(dot.exact()));
-    let custom = theme.custom().iter().map(CustomColor::color);
-    let painted: Vec<Rgba> = field.chain(custom).collect();
-    match (painted.as_slice(), dots.as_slice(), theme.custom()) {
-        ([], ..) => Fill::Solid(blank(conditions)),
-        (&[only], ..) => Fill::Solid(only),
-        (_, &[first, second, ref rest @ ..], []) => {
-            blend(paint, [first, second], rest.first().copied())
-        },
-        _ => Fill::Custom(painted),
+    match *dots.as_slice() {
+        [] => Fill::Solid(blank(conditions)),
+        [only] => Fill::Solid(paint.stop(only.exact())),
+        [first, second, ref rest @ ..] => blend(paint, [first, second], rest.first().copied()),
     }
 }
 
@@ -152,7 +146,7 @@ mod tests {
         expected: [Painted; 4],
     ) {
         for (conditions, painted) in FOUR.into_iter().zip(expected) {
-            let found = fill(&theme(&[dot], &[], 0.5), conditions);
+            let found = fill(&theme(&[dot], 0.5), conditions);
             assert_solid(&found, painted, &format!("{dot:?} {conditions:?}"));
         }
     }
@@ -161,7 +155,7 @@ mod tests {
         conditions: Conditions,
         opacity: f64,
     ) -> Vec<Rgba> {
-        match fill(&theme(&[RED, BLUE], &[], opacity), conditions) {
+        match fill(&theme(&[RED, BLUE], opacity), conditions) {
             Fill::Blend { base, overlay } if overlay.is_empty() => base,
             other => panic!("a two colour blend: {other:?}"),
         }
@@ -177,7 +171,7 @@ mod tests {
     #[test]
     fn no_colour_leaves_the_window_blank() {
         for (conditions, painted) in FOUR.into_iter().zip(NONE) {
-            let found = fill(&theme(&[], &[], 0.5), conditions);
+            let found = fill(&theme(&[], 0.5), conditions);
             assert_solid(&found, painted, &format!("{conditions:?}"));
         }
     }
@@ -192,25 +186,5 @@ mod tests {
                 .find(|&&(stop, channels)| !near(base[stop], channels, alpha));
             assert_eq!(off, None, "{conditions:?}: {base:?}");
         }
-    }
-
-    #[test]
-    fn a_custom_colour_alone_is_painted_exactly_as_picked() {
-        let found = fill(&theme(&[], &["#ff000080"], 0.5), FOUR[0]);
-        assert_solid(&found, ([255.0, 0.0, 0.0], 128.0 / 255.0), "alone");
-    }
-
-    #[test]
-    fn a_custom_colour_among_others_makes_even_stops_after_the_field() {
-        let found = fill(&theme(&[RED], &["#0000ff80"], 0.5), FOUR[0]);
-        let Fill::Custom(stops) = &found else {
-            panic!("custom stops: {found:?}");
-        };
-        assert_eq!(stops.len(), 2, "{stops:?}");
-        assert!(near(stops[0], [255.0, 37.0, 37.0], 0.454), "{stops:?}");
-        assert!(
-            near(stops[1], [0.0, 0.0, 255.0], 128.0 / 255.0),
-            "{stops:?}"
-        );
     }
 }

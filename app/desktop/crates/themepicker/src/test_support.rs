@@ -8,9 +8,7 @@ use gpui::{
 };
 use gradient::{Backing, SpaceTheme};
 
-use crate::custom_colors::ColorEntry;
 use crate::picker_event::PickerEvent;
-use crate::picker_setup::PickerSetup;
 use crate::theme_picker::PickerMemory;
 use crate::theme_picker::ThemePicker;
 
@@ -37,32 +35,24 @@ pub(crate) fn open(
     cx: &mut TestAppContext,
     theme: SpaceTheme,
 ) -> Opened<'_> {
-    open_with(cx, theme, ColorEntry::Chooser)
-}
-
-pub(crate) fn open_with(
-    cx: &mut TestAppContext,
-    theme: SpaceTheme,
-    entry: ColorEntry,
-) -> Opened<'_> {
-    hosted(cx, theme, (entry, PickerMemory::default()))
+    hosted(cx, theme, PickerMemory::default())
 }
 
 pub(crate) fn reopen(
     cx: &mut TestAppContext,
     memory: PickerMemory,
 ) -> Opened<'_> {
-    hosted(cx, SpaceTheme::default(), (ColorEntry::Chooser, memory))
+    hosted(cx, SpaceTheme::default(), memory)
 }
 
 fn hosted(
     cx: &mut TestAppContext,
     theme: SpaceTheme,
-    (entry, memory): (ColorEntry, PickerMemory),
+    memory: PickerMemory,
 ) -> Opened<'_> {
     cx.update(|cx| ui::init(cx).expect("fonts"));
-    let setup = PickerSetup::new(Backing::Opaque, entry);
-    let (picker, window) = cx.add_window_view(|_, cx| ThemePicker::new(theme, (setup, memory), cx));
+    let setup = (Backing::Opaque, memory);
+    let (picker, window) = cx.add_window_view(|_, cx| ThemePicker::new(theme, setup, cx));
     let heard = Rc::new(RefCell::new(Vec::new()));
     window.update(|_, cx| hear(&picker, Rc::clone(&heard), cx));
     window.run_until_parked();

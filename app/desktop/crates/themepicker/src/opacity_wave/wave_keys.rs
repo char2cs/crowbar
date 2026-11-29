@@ -16,7 +16,7 @@ impl ThemePicker {
         cx: &mut Context<'_, Self>,
     ) {
         let keyed =
-            unchorded(stroke).and_then(|key| keyed_value(key, self.strength(), self.setup.backing));
+            unchorded(stroke).and_then(|key| keyed_value(key, self.strength(), self.backing));
         let Some(value) = keyed else {
             return;
         };

@@ -263,11 +263,11 @@ mod tests {
 
     fn stage_with_a_check(
         shell: &mut ShellView,
-        window: &mut Window,
+        _: &mut Window,
         cx: &mut Context<'_, ShellView>,
     ) {
         let check = shell.data.system_check(Arc::new(|| {})).expect("a check");
-        shell.stage_first_run(check, window, cx);
+        shell.stage_first_run(check, cx);
     }
 
     fn raise_first_run(opened: &mut Opened) {

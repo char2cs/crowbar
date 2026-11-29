@@ -157,7 +157,7 @@ mod tests {
         dot: [u8; 3],
         conditions: Conditions,
     ) -> Tint {
-        Tint::of(&theme(&[dot], &[], 0.5), conditions)
+        Tint::of(&theme(&[dot], 0.5), conditions)
     }
 
     #[test]
@@ -212,13 +212,6 @@ mod tests {
                 "{conditions:?}"
             );
         }
-    }
-
-    #[test]
-    fn only_custom_colours_tint_as_moss() {
-        let custom = Tint::of(&theme(&[], &["#ff0000"], 0.5), FOUR[0]);
-        let moss = tint([96, 108, 56], FOUR[0]);
-        assert_eq!(custom, moss);
     }
 
     fn contrast_on_solid(

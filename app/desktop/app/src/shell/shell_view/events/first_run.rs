@@ -24,7 +24,6 @@ use crate::shell::window::notice_key::NoticeKey;
 impl ShellView {
     pub(crate) fn update_landing(
         &mut self,
-        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         let landing = self.data.landing();
@@ -33,13 +32,12 @@ impl ShellView {
         match landing {
             Landing::Home => self.leave_first_run(cx),
             Landing::Loading => {},
-            Landing::FirstRun => self.show_first_run(window, cx),
+            Landing::FirstRun => self.show_first_run(cx),
         }
     }
 
     fn show_first_run(
         &mut self,
-        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         if let Some(shown) = self.first_run.view().cloned() {
@@ -51,29 +49,28 @@ impl ShellView {
             .system_check(signal)
             .inspect_err(|error| tracing::warn!(%error, "the system check could not start"));
         if let Ok(check) = checked {
-            self.stage_first_run(check, window, cx);
+            self.stage_first_run(check, cx);
         }
     }
 
     pub(crate) fn stage_first_run(
         &mut self,
         check: Arc<store::SystemCheck>,
-        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let editor = self.theme_editor(SpaceTheme::default(), window, cx);
+        let editor = self.theme_editor(SpaceTheme::default(), cx);
         let spaces = self.data.view();
         let parts = oobe::Parts {
             check,
             adding: Rc::new(move |folder: &str| spaces.adding(folder)),
-            colors: editor.picker().clone().into(),
+            colors: editor.picker.clone().into(),
         };
         let view: Entity<oobe::View> = cx.new(|_| oobe::View::first_run(parts));
         let events = [
             cx.subscribe(&view, |this, _, event: &oobe::Event, _| {
                 send(&this.requests, ShellRequest::FirstRun(*event));
             }),
-            cx.subscribe(editor.picker(), Self::preview_picked_theme),
+            cx.subscribe(&editor.picker, Self::preview_picked_theme),
         ];
         self.first_run.open(FirstRunStage {
             view,
@@ -228,14 +225,14 @@ mod tests {
 
     fn stage_with_every_tool_installed(
         shell: &mut ShellView,
-        window: &mut Window,
+        _: &mut Window,
         cx: &mut Context<'_, ShellView>,
     ) {
         shell.data.sync_projects();
         let quiet = Arc::new(|| {});
         let check = shell.data.system_check(quiet).expect("a check");
         check.answer_installed();
-        shell.stage_first_run(check, window, cx);
+        shell.stage_first_run(check, cx);
     }
 
     fn on_the_colour_step(cx: &mut TestAppContext) -> Opened {
@@ -334,14 +331,14 @@ mod tests {
 
     fn view_an_empty_paired_host(
         shell: &mut ShellView,
-        window: &mut Window,
+        _: &mut Window,
         cx: &mut Context<'_, ShellView>,
     ) {
         shell.data.sync_projects();
         shell.data.pair_empty_host("box");
         let chosen = sidebar::Command::SelectHost(sidebar::HostId::from("box"));
         sidebar::Sink::dispatch(&shell.data.commands(), chosen).unwrap();
-        shell.on_data_changed(window, cx);
+        shell.on_data_changed(cx);
     }
 
     #[gpui::test]

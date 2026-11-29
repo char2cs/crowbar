@@ -26,8 +26,7 @@ impl ThemePicker {
     ) -> Div {
         let rings = Modality::rings(&self.wave.focus, window, cx);
         let ring = rings.then(|| focus_ring(look.palette()));
-        let slid =
-            (self.theme.color_count() > 0).then(|| progress(self.strength(), self.setup.backing));
+        let slid = (self.theme.color_count() > 0).then(|| progress(self.strength(), self.backing));
         let inks = [look.tone(WAVE_STRONG), look.tone(WAVE_FAINT)];
         let stage = div()
             .relative()

@@ -1,4 +1,3 @@
-const CUSTOM_ANGLE: f64 = -30.0;
 const QUARTER_TURN: f64 = 90.0;
 
 #[derive(Debug, Clone, Copy)]
@@ -23,10 +22,6 @@ impl Axis {
         let angle = QUARTER_TURN + slope.to_degrees();
         let start = left * cos + top * sin;
         Self::along(angle, size, start, across * cos + down * sin)
-    }
-
-    pub(crate) fn tilted(size: [f64; 2]) -> Self {
-        Self::along(CUSTOM_ANGLE, size, 0.0, line_length(CUSTOM_ANGLE, size))
     }
 
     fn along(
@@ -88,12 +83,5 @@ mod tests {
                 .any(|(a, b)| (a - b).abs() > 0.001);
             assert!(!off, "{size:?}: {found:?}");
         }
-    }
-
-    #[test]
-    fn the_custom_gradient_spans_the_whole_gradient_line() {
-        let axis = Axis::tilted([1000.0, 1000.0]);
-        assert!((axis.fraction([1000.0, 1000.0])).abs() < 1e-9, "{axis:?}");
-        assert!((axis.fraction([0.0, 0.0]) - 1.0).abs() < 1e-9, "{axis:?}");
     }
 }

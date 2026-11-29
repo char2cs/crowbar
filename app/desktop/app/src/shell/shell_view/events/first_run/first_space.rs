@@ -102,13 +102,11 @@ mod tests {
     fn the_first_run_folder_comes_from_the_native_picker(cx: &mut TestAppContext) {
         let asked = answer_choices_with(cx, &["/work/acme"]);
         let mut opened = open_shell(cx);
-        let view = opened
-            .shell
-            .update_in(&mut opened.window, |shell, window, cx| {
-                shell.data.sync_projects();
-                shell.update_landing(window, cx);
-                shell.first_run.view().cloned().expect("first run")
-            });
+        let view = opened.shell.update_in(&mut opened.window, |shell, _, cx| {
+            shell.data.sync_projects();
+            shell.update_landing(cx);
+            shell.first_run.view().cloned().expect("first run")
+        });
         view.update(&mut opened.window, |_, cx| {
             cx.emit(oobe::Event::ChooseFolder);
         });
