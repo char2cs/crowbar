@@ -1,10 +1,10 @@
 use std::cell::{Cell, RefCell};
 
 use sidebar::{
-    ActiveSpace, Changes, ChangesSource, Command, DemoShell, Error, FileAccess, FileRow,
-    FilesSource, Focus, FolderPhase, FolderSource, Host, HostChoice, HostId, MergeBox, MoveTarget,
-    PaneFocus, Project, ProjectId, ProjectTree, RowActions, RowId, RunningAgent, ScopeSync,
-    SearchSource, SearchSpace, SpaceList,
+    ActiveSpace, Changes, ChangesSource, Command, CurrentChat, DemoShell, Error, FileAccess,
+    FileRow, FilesSource, Focus, FolderPhase, FolderSource, Host, HostChoice, HostId, MergeBox,
+    MoveTarget, PaneFocus, Project, ProjectId, ProjectTree, RowActions, RowId, RunningAgent,
+    ScopeSync, SearchSource, SearchSpace, SpaceList,
 };
 
 fn refusal(reason: &str) -> Error {
@@ -164,6 +164,8 @@ impl sidebar::Requests for Recorder {
         self.data.adding(folder)
     }
 }
+
+impl CurrentChat for Recorder {}
 
 impl PaneFocus for Recorder {
     fn focus(&self) -> Focus {

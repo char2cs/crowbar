@@ -2,11 +2,11 @@ use std::cell::RefCell;
 
 use crate::error::Error;
 use crate::shell::{
-    ActiveSpace, Activity, AvatarTint, ChangedFile, Changes, ChangesSource, Command, Expansion,
-    FileAccess, FileKind, FileRow, FilesSource, Focus, FolderPhase, FolderSource, GitStatus, Host,
-    HostChoice, HostId, HostKind, HostState, IconTarget, Lock, Mark, MergeBox, MoveTarget, Nesting,
-    PaneFocus, Project, ProjectId, ProjectTree, Requests, Row, RowActions, RowId, RowKind,
-    ScopeSync, Sink, SpaceList, Titling, Workspace, WorkspaceStatus, Worktree,
+    ActiveSpace, Activity, AvatarTint, ChangedFile, Changes, ChangesSource, Command, CurrentChat,
+    Expansion, FileAccess, FileKind, FileRow, FilesSource, Focus, FolderPhase, FolderSource,
+    GitStatus, Host, HostChoice, HostId, HostKind, HostState, IconTarget, Lock, Mark, MergeBox,
+    MoveTarget, Nesting, PaneFocus, Project, ProjectId, ProjectTree, Requests, Row, RowActions,
+    RowId, RowKind, ScopeSync, Sink, SpaceList, Titling, Workspace, WorkspaceStatus, Worktree,
 };
 
 const RICH_COUNTS: (usize, usize) = (3, 2);
@@ -362,6 +362,8 @@ impl ActiveSpace for DemoShell {
         tree
     }
 }
+
+impl CurrentChat for DemoShell {}
 
 impl PaneFocus for DemoShell {
     fn focus(&self) -> Focus {

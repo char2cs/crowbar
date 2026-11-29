@@ -11,6 +11,7 @@ mod space_swipe;
 
 pub use active_space::ActiveSpace;
 pub use pane_focus::PaneFocus;
+pub use pane_focus::current_chat::CurrentChat;
 pub use pane_focus::focus::Focus;
 pub use pane_focus::running_agent::RunningAgent;
 pub use project::Project;

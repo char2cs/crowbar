@@ -4,8 +4,8 @@ use std::time::Instant;
 
 use gpui::{AnyElement, Context, IntoElement, WeakEntity};
 use sidebar::{
-    Command, Editing, Expansion, Hold, Nesting, ProjectTree, Row, RowId, RowKind, SpaceIcon,
-    VisibleRow, Worktree,
+    Command, Editing, Expansion, Hold, Nesting, Presence, ProjectTree, Row, RowId, RowKind,
+    SpaceIcon, VisibleRow, Worktree,
 };
 use ui::Motion;
 
@@ -22,6 +22,16 @@ use crate::sidebar::Sidebar;
 use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X};
 
 type Frame<'a> = (&'a HashMap<RowId, f32>, (Instant, Motion));
+
+fn standing(
+    mut row: Row,
+    current: Option<&RowId>,
+) -> Row {
+    if current == Some(&row.id) {
+        row.presence = Presence::Current;
+    }
+    row
+}
 
 fn removing_element(
     (row, hold): (Row, Hold),
@@ -49,11 +59,13 @@ impl Sidebar {
         let (now, motion) = (self.clock.now(), Motion::of(cx));
         let shares = self.fold_shares(&tree.rows, (now, motion));
         let held = self.folds.closing(now, motion);
+        let current = self.data.current_chat();
         let rows: Vec<(Row, VisibleRow)> = self
             .tree
             .visible_holding(&tree.rows, &held)
             .into_iter()
             .filter_map(|visible| Some((tree.rows.get(visible.index)?.clone(), visible)))
+            .map(|(row, visible)| (standing(row, current.as_ref()), visible))
             .collect();
         let draft = self.draft_slot(&rows, &handler);
         let (frame, layout) = ((&shares, (now, motion)), (&handler, width, &me));
@@ -127,8 +139,7 @@ impl Sidebar {
         now: Instant,
         layout: (&RowHandler, f32, &WeakEntity<Self>),
     ) -> AnyElement {
-        let ((mut row, visible, unfolded), (handler, width, me)) = (entry, layout);
-        row.presence = self.open_chats.presence_of(&row.id);
+        let ((row, visible, unfolded), (handler, width, me)) = (entry, layout);
         let handler = Rc::clone(handler);
         if let Some(hold) = visible.removal {
             return removing_element((row, hold), now, handler);

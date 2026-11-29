@@ -245,12 +245,8 @@ impl ShellView {
         self.data
             .focus_chat(focused_chat(layout, &space).as_deref());
         self.data.watch_chats(open_chats::tab_chats(layout));
-        let open = open_chats::open_chats(layout)
-            .into_iter()
-            .map(::sidebar::RowId::from);
         let active = active_file::active_file(layout, &space);
         self.sidebar.update(cx, |sidebar, cx| {
-            sidebar.set_open_chats(open, cx);
             sidebar.set_active_file(active, cx);
         });
         self.push_tabs(cx);

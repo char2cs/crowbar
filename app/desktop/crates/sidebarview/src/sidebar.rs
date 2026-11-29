@@ -2,7 +2,6 @@ mod act;
 mod clock;
 mod event;
 mod layout;
-mod open_chats;
 mod open_row;
 mod readout_room;
 mod removal;
@@ -45,7 +44,6 @@ use crate::panels::MergeDraft;
 use crate::panels::RowBounds;
 use crate::panels::Scrolls;
 use crate::panels::SpaceDraft;
-use crate::sidebar::open_chats::OpenChats;
 
 pub struct Sidebar {
     pub(crate) data: Rc<dyn sidebar::Source>,
@@ -78,7 +76,6 @@ pub struct Sidebar {
     pub(crate) drag: DragState,
     pub(crate) file_drag: FileDragState,
     pub(crate) row_bounds: RowBounds,
-    pub(crate) open_chats: OpenChats,
     pub(crate) active_file: Option<String>,
     pub(crate) copied: Option<(String, sidebar::CopyNote)>,
 }
@@ -126,7 +123,6 @@ impl Sidebar {
             drag: DragState::default(),
             file_drag: FileDragState::default(),
             row_bounds: RowBounds::default(),
-            open_chats: OpenChats::default(),
             active_file: None,
             copied: None,
         }
@@ -207,16 +203,6 @@ impl Sidebar {
     ) {
         self.readout_room = room;
         cx.notify();
-    }
-
-    pub fn set_open_chats(
-        &mut self,
-        chats: impl IntoIterator<Item = RowId>,
-        cx: &mut Context<'_, Self>,
-    ) {
-        if self.open_chats.replace(chats.into_iter().collect()) {
-            cx.notify();
-        }
     }
 
     pub(crate) fn changed(

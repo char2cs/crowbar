@@ -8,7 +8,8 @@ mod space_list;
 use std::sync::Arc;
 
 use sidebar::{
-    ActiveSpace, Focus, MoveTarget, PaneFocus, ProjectId, ProjectTree, RowActions, RowId,
+    ActiveSpace, CurrentChat, Focus, MoveTarget, PaneFocus, ProjectId, ProjectTree, RowActions,
+    RowId,
 };
 
 use crate::live::Hub;
@@ -50,6 +51,13 @@ impl ActiveSpace for SidebarView {
         project: &ProjectId,
     ) -> sidebar::SpaceIcon {
         self.hub.read(|state| space_icons::of(state, project))
+    }
+}
+
+impl CurrentChat for SidebarView {
+    fn current_chat(&self) -> Option<RowId> {
+        self.hub
+            .read(|state| state.panels.chat.as_deref().map(RowId::from))
     }
 }
 
@@ -101,5 +109,16 @@ mod tests {
         assert_eq!(view.files().len(), 0);
         assert_eq!(view.changes(), Changes::default());
         assert_eq!(view.file_tree_view(), sidebar::FileTreeView::default());
+    }
+
+    #[test]
+    fn the_current_chat_is_the_one_the_panels_follow() {
+        let (state, _) = state();
+        let view = SidebarView::new(Hub::new(state, Arc::new(|| {})), SettingsSlot::default());
+        for chat in [None, Some("t"), Some("hc"), None] {
+            view.hub
+                .edit_view(|state| state.panels.follow(chat.map(str::to_owned)));
+            assert_eq!(view.current_chat(), chat.map(RowId::from), "{chat:?}");
+        }
     }
 }

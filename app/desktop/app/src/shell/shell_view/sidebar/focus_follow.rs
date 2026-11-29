@@ -135,8 +135,9 @@ mod tests {
 
     use super::*;
     use crate::panes::kinds::core_panes::{CHAT, EDITOR, REVIEW, TERMINAL};
+    use crate::panes::tracking::open_chats::panes_showing;
     use crate::shell::inbox::shell_request::ShellRequest;
-    use crate::shell::shell_view::test_support::{OTHER, panes_of, run, switch_to};
+    use crate::shell::shell_view::test_support::{OTHER, listed, panes_of, run, switch_to};
     use crate::shell::shell_view::tests::{Opened, SPACE, open_shell_over};
     use crate::test_support::FakeDocuments;
 
@@ -387,5 +388,79 @@ mod tests {
             (Step::Press(A), Chats),
         ];
         walk(&mut opened, &steps);
+    }
+
+    fn lit(opened: &mut Opened) -> Vec<f32> {
+        let shell = opened.shell.clone();
+        let width = shell.read_with(&opened.window, |shell, cx| {
+            shell.sidebar.read(cx).preferences().width
+        });
+        opened.window.update(|window, cx| {
+            let chrome = ui::Theme::of(cx).palette(ui::Surface::Chrome);
+            let wanted = chrome.sidebar_selected_shadow();
+            let edge = width * window.scale_factor();
+            let cast = window.rendered_scene().shadows.iter();
+            cast.filter(|shadow| shadow.color == wanted && shadow.bounds.right().0 <= edge)
+                .map(|shadow| shadow.bounds.origin.y.0)
+                .collect()
+        })
+    }
+
+    fn focus(
+        opened: &mut Opened,
+        chat: &str,
+    ) -> Vec<f32> {
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            let pane = panes_showing(shell.state.layout(), &[chat.to_owned()]).remove(0);
+            shell.apply_guarded(vec![Command::FocusPane { pane }], cx);
+        });
+        opened.window.run_until_parked();
+        lit(opened)
+    }
+
+    fn list_three(data: &store::Store) {
+        for chat in ["t1", "t2", "t3"] {
+            data.list_chat((SPACE, chat), chat);
+        }
+        data.sync_projects();
+    }
+
+    fn three_chats_two_split(cx: &mut TestAppContext) -> Opened {
+        let mut opened = listed(cx);
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            list_three(&shell.data);
+            crate::test_support::open_chat(&mut shell.state, "t3");
+            crate::test_support::open_chat_beside(&mut shell.state, "t2");
+            shell.refresh(cx);
+        });
+        opened.window.run_until_parked();
+        opened
+    }
+
+    #[gpui::test]
+    fn only_the_chat_of_the_focused_pane_is_lit_however_many_have_a_tab(cx: &mut TestAppContext) {
+        let mut opened = three_chats_two_split(cx);
+        let seen = ["t1", "t2", "t3", "t1"].map(|chat| focus(&mut opened, chat));
+        assert!(seen.iter().all(|rows| rows.len() == 1), "{seen:?}");
+        assert_eq!(seen[0], seen[3], "the same row again");
+        assert!(seen[0] != seen[1] && seen[1] != seen[2], "{seen:?}");
+    }
+
+    #[gpui::test]
+    fn a_pane_of_the_chats_ide_keeps_it_lit_and_a_pane_with_no_chat_lights_none(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = three_chats_two_split(cx);
+        let chat = focus(&mut opened, "t2");
+        for command in [ShellCommand::NewTerminal, ShellCommand::ToggleConsole] {
+            run(&mut opened, command);
+            assert_eq!(lit(&mut opened), chat, "{command:?}");
+        }
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, ShellView::show_settings);
+        opened.window.run_until_parked();
+        assert_eq!(lit(&mut opened), Vec::<f32>::new(), "settings has no chat");
     }
 }

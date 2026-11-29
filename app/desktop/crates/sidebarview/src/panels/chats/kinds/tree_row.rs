@@ -113,14 +113,14 @@ fn presented(
     palette: &Palette,
 ) -> Stateful<gpui::Div> {
     match presence {
-        Presence::Open => selected_look(shell, palette),
+        Presence::Current => selected_look(shell, palette),
         Presence::Absent => shell.bg(palette.sidebar_tab_hover().opacity(share)),
     }
 }
 
 fn ink_surface(presence: Presence) -> Surface {
     match presence {
-        Presence::Open => Surface::Window,
+        Presence::Current => Surface::Window,
         Presence::Absent => Surface::Chrome,
     }
 }
@@ -295,8 +295,8 @@ mod tests {
     }
 
     #[gpui::test]
-    fn only_an_open_row_casts_the_selected_shadow(cx: &mut TestAppContext) {
-        for (presence, shadows) in [(Presence::Absent, 0), (Presence::Open, 1)] {
+    fn only_the_current_row_casts_the_selected_shadow(cx: &mut TestAppContext) {
+        for (presence, shadows) in [(Presence::Absent, 0), (Presence::Current, 1)] {
             let mut row = chat("Refactor");
             row.presence = presence;
             let drawn = selected_shadows(mounted(&mut *cx, row));

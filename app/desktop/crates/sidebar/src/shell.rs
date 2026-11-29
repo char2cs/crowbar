@@ -25,7 +25,7 @@ pub use listing::{
 pub use search::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, SearchSpace};
 pub use source::Source;
 pub use switcher::{
-    ActiveSpace, Focus, IconTarget, PaneFocus, Project, ProjectId, Requests, RunningAgent,
-    ScopeSync, SlideDirection, SpaceFacts, SpaceIcon, SpaceList, SpaceSwipe, SwipeSample,
-    SwipeStep,
+    ActiveSpace, CurrentChat, Focus, IconTarget, PaneFocus, Project, ProjectId, Requests,
+    RunningAgent, ScopeSync, SlideDirection, SpaceFacts, SpaceIcon, SpaceList, SpaceSwipe,
+    SwipeSample, SwipeStep,
 };

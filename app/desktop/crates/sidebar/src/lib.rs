@@ -17,7 +17,7 @@ pub use frame::{
 };
 pub use shell::{
     ActiveSpace, Activity, AfterMerge, AvatarTint, ChangedFile, ChangedRow, Changes, ChangesSource,
-    ClipMode, Command, Sink,
+    ClipMode, Command, CurrentChat, Sink,
 };
 pub use shell::{
     DropMode, Expansion, FileAccess, FileDensity, FileKind, FileRow, FileTreeFlag, FileTreeView,
