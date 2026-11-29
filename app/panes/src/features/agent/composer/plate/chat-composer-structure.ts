@@ -6,8 +6,9 @@ import {
   type TCodeBlockElement,
   type TElement,
 } from 'platejs'
+import { H1Plugin } from '@platejs/basic-nodes/react'
 import type { PlateEditor } from 'platejs/react'
-import { createPlatePlugin } from 'platejs/react'
+import { createPlatePlugin, ParagraphPlugin } from 'platejs/react'
 import { parseAttachmentLang } from '@/features/agent/composer/plate/attachments/attachment-lang'
 
 const LINE = 'p'
@@ -98,7 +99,16 @@ export const chatComposerStructurePlugin = createPlatePlugin({
 
 const TITLE = 'h1'
 
-export function createDocumentTitlePlugin(isDocument: () => boolean, retypesFirstLine = true) {
+const markMultiline = ({ element }: { element: TElement }) => ({
+  'data-multiline': NodeApi.string(element).includes('\n') || undefined,
+})
+
+export const multilineMarkPlugins = [
+  ParagraphPlugin.configure({ node: { props: markMultiline } }),
+  H1Plugin.configure({ node: { props: markMultiline } }),
+]
+
+export function createDocumentTitlePlugin(isDocument: () => boolean) {
   return createPlatePlugin({ key: 'agent-chat-title' }).overrideEditor(
     ({ editor, tf: { insertBreak, normalizeNode } }) => ({
       transforms: {
@@ -122,7 +132,7 @@ export function createDocumentTitlePlugin(isDocument: () => boolean, retypesFirs
           if (entry[1].length === 0 && isDocument() && first) {
             const text = NodeApi.string(first)
             const retype =
-              retypesFirstLine && first.type === LINE && text.trim() !== '' && !text.startsWith('/')
+              first.type === LINE && text.trim() !== '' && !text.startsWith('/')
                 ? TITLE
                 : first.type === TITLE && text === ''
                   ? LINE

@@ -152,34 +152,47 @@ describe('DraftChatPane', () => {
 
     render(pane())
 
-    expect(boxText()).toBe('fix the bug')
+    expect(boxText()).toBe('# fix the bug')
   })
 
-  it('adds no heading syntax to the first line, and Enter starts a second paragraph', async () => {
-    render(pane())
-    await type('fix the bug')
-    await act(async () => grabbed.editor!.tf.insertBreak())
-    await type('details')
-
-    expect(boxText()).toBe('fix the bug\n\ndetails')
-  })
-
-  it.each([
-    ['a pasted block of lines', 'one\ntwo\nthree', 'one\\\ntwo\\\nthree'],
-    ['a pasted list', '- one\n- two', '- one\n- two'],
-    ['a slash command', '/compact now', '/compact now'],
-  ])('sends %s exactly as given', async (_, pasted, sent) => {
-    render(pane())
-    await act(async () =>
+  const paste = (text: string) =>
+    act(async () =>
       grabbed.editor!.tf.insertData({
-        getData: (kind: string) => (kind === 'text/plain' ? pasted : ''),
+        getData: (kind: string) => (kind === 'text/plain' ? text : ''),
         types: ['text/plain'],
         files: [],
         items: [],
       } as never),
     )
+  const lines = async (broke: 'insertBreak' | 'insertSoftBreak') => {
+    await type('fix the bug')
+    await act(async () => grabbed.editor!.tf[broke]())
+    await type('details')
+  }
 
-    expect(boxText()).toBe(sent)
+  it.each([
+    ['one line as a heading', () => type('fix the bug'), '# fix the bug'],
+    ['Enter as a body paragraph', () => lines('insertBreak'), '# fix the bug\n\ndetails'],
+    [
+      'a line break inside the heading',
+      () => lines('insertSoftBreak'),
+      'fix the bug\ndetails\n=======',
+    ],
+    ['a pasted block as one heading', () => paste('one\ntwo\nthree'), 'one\ntwo\nthree\n====='],
+    ['pasted paragraphs under a heading', () => paste('one\n\ntwo'), '# one\n\ntwo'],
+    ['a pasted list under its first item', () => paste('- one\n- two'), '# one\n\n- two'],
+    ['a slash command as typed', () => type('/compact now'), '/compact now'],
+  ])('sends and stores %s', async (_, write, text) => {
+    const promoted = vi.spyOn(promote, 'promoteDraftThread').mockResolvedValue(true)
+    const view = render(pane())
+    await write()
+    view.unmount()
+    expect(loadDraft('draft-1')).toBe(text)
+
+    render(pane())
+    await act(async () => fireEvent.click(start()))
+
+    expect(promoted.mock.calls[0]![1]).toMatchObject({ text })
   })
 
   it('dismisses on Escape only when nothing inside took the key', async () => {
@@ -263,7 +276,7 @@ describe('DraftChatPane', () => {
     await type('and add a test')
     await act(async () => refuse())
 
-    expect(boxText()).toBe('fix the bug\n\nand add a test')
+    expect(boxText()).toBe('# fix the bug\n\n# and add a test')
   })
 
   it('lists chosen files, removes one, and refuses one over 25 MB', () => {
@@ -342,7 +355,7 @@ describe('DraftChatPane', () => {
     await pressSend()
     expect(promoted).toHaveBeenCalledOnce()
     expect(create.created).toHaveBeenCalledOnce()
-    expect(boxText()).toBe('and again')
+    expect(boxText()).toBe('# and again')
 
     await create.finish()
     expect(screen.getByRole('button', { name: 'Attach' })).toBeEnabled()
@@ -355,7 +368,7 @@ describe('DraftChatPane', () => {
 
     await create.finish()
 
-    expect(boxText()).toBe('fix the bug\n\nand add a test')
+    expect(boxText()).toBe('# fix the bug\n\n# and add a test')
   })
 
   it('keeps the prompt of a create refused while parked for the next mount', async () => {
@@ -364,7 +377,7 @@ describe('DraftChatPane', () => {
     await create.finish()
     render(pane())
 
-    expect(boxText()).toBe('fix the bug')
+    expect(boxText()).toBe('# fix the bug')
   })
 
   it.each([
@@ -377,7 +390,7 @@ describe('DraftChatPane', () => {
     await create.finish()
     render(pane())
 
-    expect(boxText()).toBe('fix the bug')
+    expect(boxText()).toBe('# fix the bug')
   })
 
   const draftViews = () => {
@@ -399,7 +412,7 @@ describe('DraftChatPane', () => {
     expect(holding).toHaveLength(1)
     expect(holding[0]!.workspaceId).toBe('w1')
     expect(activeViewId).toBe(showing)
-    expect(loadDraft('draft-1')).toBe('fix the bug')
+    expect(loadDraft('draft-1')).toBe('# fix the bug')
   })
 
   it('leaves a still open draft view as it is when its prompt is refused', async () => {
@@ -421,7 +434,7 @@ describe('DraftChatPane', () => {
 
     await create.accept('c1')
 
-    expect(loadDraft('c1')).toBe('and add a test')
+    expect(loadDraft('c1')).toBe('# and add a test')
   })
 
   it('offers no second start while the draft is sending, whatever is typed', async () => {

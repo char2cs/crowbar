@@ -61,6 +61,19 @@ describe('UserRow', () => {
     expect(rowOf(queuedId())).toHaveAttribute('data-state', 'sending')
   })
 
+  it.each([
+    ['a typed first line', '# fix the bug\n\ndetails', 'fix the bug'],
+    ['a line break inside it', 'fix the bug\nnow\n=======\n\ndetails', /fix the bug\s*now/],
+  ])('renders the first turn with %s as a title', (_, text, name) => {
+    const l = ledger('c1')
+    seedFeed('c1', [l.prompt('r0', text), l.start('turn-0', 'r0')])
+    draw()
+
+    const title = screen.getByRole('heading', { level: 1, name })
+    expect(title.closest('[data-first-turn]')).not.toBeNull()
+    expect(screen.getByText('details').closest('h1')).toBeNull()
+  })
+
   it('keeps the same row element from sending to settled; a queued prompt has no row', async () => {
     const l = ledger('c1')
     seedFeed('c1', [l.prompt('r0', 'earlier'), l.start('turn-0', 'r0')])

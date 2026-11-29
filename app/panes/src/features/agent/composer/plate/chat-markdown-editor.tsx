@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import { layoutHeight } from '@/lib/layout-size'
 import type { CSSProperties, KeyboardEvent, Ref } from 'react'
 import { NodeApi, PointApi, RangeApi, type Value } from 'platejs'
@@ -15,6 +15,7 @@ import {
   blankParagraph,
   chatComposerStructurePlugin,
   createDocumentTitlePlugin,
+  multilineMarkPlugins,
 } from '@/features/agent/composer/plate/chat-composer-structure'
 import {
   chatMarkdownToValue,
@@ -124,7 +125,6 @@ export interface ChatMarkdownEditorProps {
   ref?: Ref<ChatMarkdownEditorHandle>
   persistAs?: string
   document?: boolean
-  plainTitle?: boolean
 }
 
 export function ChatMarkdownEditor({
@@ -144,15 +144,10 @@ export function ChatMarkdownEditor({
   ref,
   persistAs,
   document,
-  plainTitle = false,
 }: ChatMarkdownEditorProps) {
   const documentRef = useRef(!!document)
   documentRef.current = !!document
-  const [retypesFirstLine] = useState(!plainTitle)
-  const titlePlugin = useMemo(
-    () => createDocumentTitlePlugin(() => documentRef.current, retypesFirstLine),
-    [retypesFirstLine],
-  )
+  const titlePlugin = useMemo(() => createDocumentTitlePlugin(() => documentRef.current), [])
   const keyHandlerRef = useRef(onKeyDown)
   keyHandlerRef.current = onKeyDown
   const keyPlugin = useMemo(
@@ -231,6 +226,7 @@ export function ChatMarkdownEditor({
     plugins: pastePlugin
       ? [
           ...chatComposerPlugins,
+          ...multilineMarkPlugins,
           chatComposerStructurePlugin,
           titlePlugin,
           ChatComposerChipPlugin,
@@ -240,6 +236,7 @@ export function ChatMarkdownEditor({
         ]
       : [
           ...chatComposerPlugins,
+          ...multilineMarkPlugins,
           chatComposerStructurePlugin,
           titlePlugin,
           ChatComposerChipPlugin,

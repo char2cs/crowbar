@@ -51,12 +51,19 @@
   color: var(--foreground);
   outline: none;
 }
+.new-thread .blk > .slate-h1[data-multiline]:first-child {
+  font: inherit;
+  letter-spacing: normal;
+}
 .new-thread
   .blk
   > :is(.slate-p, .slate-h1):first-child:not([role='listitem'], [data-multiline], :has(> ol)),
 .new-thread
   .blk
-  > .slate-p[data-multiline]:first-child:not([role='listitem'], :has(> ol))::first-line {
+  > :is(.slate-p, .slate-h1)[data-multiline]:first-child:not(
+    [role='listitem'],
+    :has(> ol)
+  )::first-line {
   font-family: var(--font-heading);
   font-size: 34px;
   font-weight: 400;
