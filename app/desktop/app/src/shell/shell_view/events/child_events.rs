@@ -7,6 +7,7 @@ use ui::ToastKind;
 
 use crate::panes::kinds::core_panes;
 use crate::panes::tracking::close_guard::split_unsaved;
+use crate::shell::dialogs::unsaved::close_request::CloseRequest;
 use crate::shell::dialogs::unsaved::closing::Closing;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::assembly::built::Built;
@@ -219,9 +220,11 @@ impl ShellView {
         if unsaved.is_empty() {
             return;
         }
-        self.state.bring_into_view(&unsaved, spaces);
-        self.refresh(cx);
-        self.guard(unsaved, closing, cx);
+        let request = CloseRequest {
+            closing: closing(unsaved),
+            gone: spaces.to_vec(),
+        };
+        self.guard(request, cx);
     }
 }
 

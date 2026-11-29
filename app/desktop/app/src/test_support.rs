@@ -21,7 +21,7 @@ pub(crate) use fake_space::FakeSpace;
 pub(crate) use host_chat::host_chat;
 pub(crate) use idle_settings::idle_settings;
 pub(crate) use idle_terminals::{
-    heard_terminals, hosted_terminals, idle_terminals, idle_terminals_into,
+    heard_terminals, hosted_terminals, idle_terminals, idle_terminals_into, telling_sessions,
 };
 pub(crate) use mock_host::mock_host;
 pub(crate) use native::canned_colors::CannedColors;

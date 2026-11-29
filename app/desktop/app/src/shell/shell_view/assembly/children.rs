@@ -44,7 +44,7 @@ fn terminal_sessions(link: &DaemonLink) -> TerminalSessions {
 }
 
 pub(crate) fn build_panes<V: 'static>(
-    wiring: &PaneWiring<'_>,
+    wiring: PaneWiring<'_>,
     cx: &mut Context<'_, V>,
 ) -> Panes {
     let PaneWiring {
@@ -53,7 +53,7 @@ pub(crate) fn build_panes<V: 'static>(
         requests,
         ..
     } = wiring;
-    let bars = BrowserBars::new(state.browsers(), (*requests).clone());
+    let bars = BrowserBars::new(state.browsers(), requests.clone());
     let source = ShellPaneSource::new(state.titles(), state.serials(), bars, native_of(wiring));
     let (reviews, locks) = (Rc::clone(data), Rc::clone(data));
     let source = source
@@ -76,28 +76,28 @@ pub(crate) fn build_panes<V: 'static>(
     }
 }
 
-fn native_of(wiring: &PaneWiring<'_>) -> NativePanes {
+fn native_of(wiring: PaneWiring<'_>) -> NativePanes {
     let PaneWiring {
         state,
-        link,
         data,
         requests,
         drafts,
+        terminals,
         settings,
     } = wiring;
     let terminals = TerminalPanes::new(
         state.terminals(),
-        (terminal_sessions(link), ChatHosts::of(data)),
-        (*requests).clone(),
+        (terminals, ChatHosts::of(data)),
+        requests.clone(),
     );
-    let ide_menus = IdeMenuPanes::new((*requests).clone());
+    let ide_menus = IdeMenuPanes::new(requests.clone());
     let editors = editors_of((data, drafts), requests);
     editors.spare_drafts(state.dropped());
     if state.layout_unread() {
         editors.spare_every_draft();
     }
     terminals.end_once_hosted(state.dropped());
-    let settings = SettingsPanes::new(settings_builder(settings.clone()));
+    let settings = SettingsPanes::new(settings_builder(settings));
     NativePanes::new(terminals, ide_menus, editors, settings)
 }
 
@@ -119,7 +119,7 @@ fn previews_of(tabs: &Entity<TabBar>) -> crate::panes::content::shell_pane_sourc
 }
 
 fn editors_of(
-    (data, drafts): (&Rc<store::Store>, &std::path::Path),
+    (data, drafts): (&Rc<store::Store>, Box<dyn editor::DraftFile>),
     requests: &async_channel::Sender<ShellRequest>,
 ) -> editor_panes::EditorPanes {
     let documents: Rc<dyn document_source::DocumentSource> = Rc::new(data.documents());
@@ -131,8 +131,7 @@ fn editors_of(
         listed: Rc::new(move |workspace| listed.lists_workspace(workspace)),
         servers: pane_language_server::PaneLanguageServer::per_chat(servers),
     };
-    let file = editor::DiskDraftFile::at(drafts.to_path_buf());
-    let (drafts, unread) = editor::Drafts::open(Box::new(file));
+    let (drafts, unread) = editor::Drafts::open(drafts);
     if let Some(error) = unread {
         tracing::warn!(%error, "the unsaved drafts of the last run could not be read");
     }
@@ -187,18 +186,15 @@ fn panes_for<V: 'static>(
     ),
     cx: &mut Context<'_, V>,
 ) -> Panes {
-    let drafts = parts
-        .preferences_path
-        .with_file_name(editor_panes::DRAFTS_FILE);
     let wiring = PaneWiring {
         state: &parts.state,
-        link: &parts.link,
         data: &parts.data,
         requests,
-        drafts: &drafts,
+        drafts: (parts.ports.drafts)(),
+        terminals: terminal_sessions(&parts.link),
         settings,
     };
-    build_panes(&wiring, cx)
+    build_panes(wiring, cx)
 }
 
 pub(crate) fn build_children<V: 'static>(
@@ -238,7 +234,105 @@ pub(crate) fn build_children<V: 'static>(
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
+    use gpui::TestAppContext;
+
     use super::*;
+    use crate::shell::shell_state::ShellState;
+    use crate::test_support::{
+        FakeSpace, LAYOUT_PATH, MemoryDraftFile, MemoryFiles, memory_drafts, mock_host,
+        telling_sessions,
+    };
+
+    const URI: &str = "file:///workspace/w1/a.rs";
+    const LONE_EDITOR: &str = r#"{"version":4,"shown":{"":1},"tabs":[{"id":1,"title":"","space":"","panes":{"e1":{"paneId":"e1","type":"core.editor","params":{"threadId":"c1"},"state":{"path":"a.rs"}}},"tree":{"node":"leaf","chat":null,"tabs":["e1"],"active":"e1","pinned":0,"editorOpen":true,"chatSelected":false},"focused":"e1"}]}"#;
+    const LONE_TERMINAL: &str = r#"{"version":4,"shown":{"":1},"tabs":[{"id":1,"title":"","space":"","panes":{"t1":{"paneId":"t1","type":"core.terminal","params":{"threadId":"c1"},"state":{"sessionId":"s1"}}},"tree":{"node":"leaf","chat":null,"tabs":["t1"],"active":"t1","pinned":0,"editorOpen":true,"chatSelected":false},"focused":"t1"}]}"#;
+
+    fn started_on(saved: Option<&str>) -> ShellState {
+        let files = Arc::new(MemoryFiles::default());
+        if let Some(saved) = saved {
+            files.seed(Path::new(LAYOUT_PATH), saved);
+        }
+        let host = mock_host(&Rc::new(webview::MockPlatform::default()));
+        ShellState::new(host, files.store(), Rc::new(FakeSpace::default())).unwrap()
+    }
+
+    fn drafts_with_one_kept() -> MemoryDraftFile {
+        let file = MemoryDraftFile::default();
+        let draft = editor::Draft {
+            uri: URI.to_owned(),
+            text: "typed".to_owned(),
+            saved_text: String::new(),
+            detached: false,
+        };
+        memory_drafts(&file).keep(draft).unwrap();
+        file
+    }
+
+    fn started(
+        saved: Option<&str>,
+        cx: &mut TestAppContext,
+    ) -> (bool, Vec<String>) {
+        let state = started_on(saved);
+        let drafts = drafts_with_one_kept();
+        let link = crate::test_support::link_without_daemon();
+        let (requests, _queue) = async_channel::unbounded();
+        let (data, _) = crate::shell::inbox::data_signal::start_data(&link, &requests);
+        data.list_projects(&["p1"]);
+        data.list_chat(("p1", "c1"), "a chat");
+        let (heard, ended) = async_channel::unbounded();
+        let (terminals, runtime) = telling_sessions(heard);
+        let wiring = PaneWiring {
+            state: &state,
+            data: &data,
+            requests: &requests,
+            drafts: Box::new(drafts.clone()),
+            terminals,
+            settings: None,
+        };
+        cx.update(|cx| ui::init(cx).unwrap());
+        let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
+        let panes = window.update(|_, cx| cx.new(|cx| build_panes(wiring, cx)));
+        window.update(|_, cx| {
+            let source = Rc::clone(&panes.read(cx).source);
+            source
+                .native()
+                .follow((state.layout(), ""), &keymap::Keymap::defaults());
+            source.native().data_changed(cx);
+        });
+        let kept = memory_drafts(&drafts).get(URI).is_some();
+        runtime.block_on(runtime.spawn(async {})).unwrap();
+        (kept, std::iter::from_fn(|| ended.try_recv().ok()).collect())
+    }
+
+    type Start = (
+        &'static str,
+        Option<&'static str>,
+        bool,
+        &'static [&'static str],
+    );
+
+    const STARTS: [Start; 4] = [
+        ("nothing saved", None, false, &[]),
+        ("an editor dropped on load", Some(LONE_EDITOR), true, &[]),
+        ("a layout that was not read", Some("{ not json"), true, &[]),
+        (
+            "a terminal dropped on load",
+            Some(LONE_TERMINAL),
+            false,
+            &["DELETE /v0/chats/c1/terminals/s1"],
+        ),
+    ];
+
+    #[gpui::test]
+    fn what_a_start_dropped_keeps_its_drafts_and_ends_its_terminals(cx: &mut TestAppContext) {
+        for (name, saved, kept, ended) in STARTS {
+            let (draft_kept, sessions_ended) = started(saved, cx);
+            assert_eq!(draft_kept, kept, "{name}: the draft");
+            assert_eq!(sessions_ended, ended, "{name}: the sessions");
+        }
+    }
 
     #[test]
     fn unreadable_preferences_fall_back_to_the_defaults() {

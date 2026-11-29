@@ -31,9 +31,7 @@ impl ShellView {
                 self.adopt_saved_as((&pane, &saved), cx);
             },
             DocumentRequest::Paused { pane } => self.edits_paused(&pane, cx),
-            DocumentRequest::Saved { pane, text } => {
-                self.source.native().editors().saved(&pane, &text, cx);
-            },
+            DocumentRequest::Saved { pane, text } => self.save_landed((&pane, &text), cx),
             DocumentRequest::SaveFailed { pane, reason } => self.refuse_save(&pane, reason, cx),
             DocumentRequest::DiskRead { pane, text, since } => {
                 self.take_disk((&pane, (&text, since)), cx);
@@ -85,6 +83,18 @@ impl ShellView {
         }
         self.send_page_text(pane, cx);
         self.send_preview_texts(pane, cx);
+    }
+
+    fn save_landed(
+        &self,
+        (pane, text): (&PaneId, &str),
+        cx: &mut Context<'_, Self>,
+    ) {
+        let editors = self.source.native().editors();
+        editors.saved(pane, text, cx);
+        if editors.is_dirty(pane, cx) {
+            self.abandon_save(pane);
+        }
     }
 
     fn turned_clean(
@@ -152,6 +162,7 @@ impl ShellView {
         let (title, message) = save_refusal::words(reason);
         let said = ToastContent::new(ToastKind::Error, message).titled(title.to_owned());
         self.show_keyed(&format!("save:{pane}"), (said, ToastLifetime::Auto), cx);
+        self.abandon_save(pane);
     }
 
     fn refuse_read(

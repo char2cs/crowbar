@@ -68,7 +68,7 @@ mod tests {
         assert!(!closes, "unsaved work keeps the window");
         let pending = opened
             .shell
-            .read_with(&opened.window, |shell, _| shell.pending_close.is_some());
+            .read_with(&opened.window, |shell, _| shell.closes.current().is_some());
         assert!(!pending, "the question counts as cancelled");
     }
 

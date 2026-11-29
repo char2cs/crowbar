@@ -22,6 +22,7 @@ use crate::adapters::system_color_chooser::SystemColorChooser;
 use crate::adapters::system_haptics::SystemHaptics;
 use crate::app_options::AppOptions;
 use crate::daemon::daemon_link::DaemonLink;
+use crate::panes::editor::editor_panes::DRAFTS_FILE;
 use crate::panes::kinds::host_builder::build_host;
 use crate::shell::inbox::data_signal;
 use crate::shell::ports::Ports;
@@ -74,7 +75,6 @@ fn start(
     native::float::install(cx);
     #[cfg(target_os = "linux")]
     adapters::key_places::install(cx);
-    app_menu::install(cx);
     last_window::quit_with_last_window(cx, |cx| cx.quit());
     let memory = WindowMemory::new(&options.state_dir().join("window.json"));
     let window_options = memory.options(cx);
@@ -90,13 +90,15 @@ fn start(
         remember_close(&memory, window, cx, &view);
         view
     });
-    if let Err(error) = opened {
-        return quit_after(cx, &error, "could not open the window");
+    match opened {
+        Ok(window) => app_menu::install(cx, window),
+        Err(error) => return quit_after(cx, &error, "could not open the window"),
     }
     cx.activate(true);
 }
 
 fn system_ports(preferences_path: PathBuf) -> Ports {
+    let drafts = preferences_path.with_file_name(DRAFTS_FILE);
     let preferences = DiskPreferences {
         path: preferences_path,
     };
@@ -106,6 +108,8 @@ fn system_ports(preferences_path: PathBuf) -> Ports {
         preferences: Arc::new(preferences),
         haptics: Rc::new(SystemHaptics::default()),
         colors: Rc::new(SystemColorChooser::default()),
+        quit: Rc::new(App::quit),
+        drafts: Rc::new(move || Box::new(editor::DiskDraftFile::at(drafts.clone()))),
     }
 }
 

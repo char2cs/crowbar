@@ -136,6 +136,7 @@ impl ShellView {
             },
             ShellRequest::SelectProject(slot) => self.select_project(slot, cx),
             ShellRequest::ResumeClosing => self.resume_closing(window, cx),
+            ShellRequest::SaveAbandoned(pane) => self.on_save_abandoned(&pane, window, cx),
             ShellRequest::KeymapChanged => self.on_keymap_changed(window, cx),
             ShellRequest::AppearanceChanged => self.apply_appearance(cx),
             ShellRequest::PaneSettingsChanged => self.push_pane_settings(),

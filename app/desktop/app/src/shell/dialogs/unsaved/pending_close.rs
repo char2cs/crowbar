@@ -28,6 +28,25 @@ impl PendingClose {
         &self.dirty
     }
 
+    pub(crate) fn closing(&self) -> &Closing {
+        &self.closing
+    }
+
+    pub(crate) const fn is_saving(&self) -> bool {
+        self.saving
+    }
+
+    pub(crate) fn abandon(
+        self,
+        pane: &PaneId,
+    ) -> CloseStep<Self> {
+        let awaited = self.saving && self.dirty.contains(pane);
+        if !awaited {
+            return CloseStep::Wait(self);
+        }
+        self.cancelled()
+    }
+
     pub(crate) fn choose(
         mut self,
         choice: CloseChoice,
@@ -151,6 +170,28 @@ mod tests {
         let step = pending.choose(CloseChoice::Cancel, &DirtyPanes::default());
         let rescue = Closing::Rescue(commands);
         assert_eq!(step, CloseStep::Run(rescue));
+    }
+
+    fn saving_after(choice: CloseChoice) -> PendingClose {
+        let flags = DirtyPanes::default();
+        let CloseStep::Wait(saving) = asked(&flags).choose(choice, &flags) else {
+            panic!("a dirty pane must be saved first");
+        };
+        saving
+    }
+
+    #[test]
+    fn only_an_awaited_save_that_fails_gives_the_close_up() {
+        let cases = [("a", Outcome::Dropped), ("b", Outcome::Waiting)];
+        for (failed, expected) in cases {
+            let saving = saving_after(CloseChoice::Save);
+            assert!(saving.is_saving(), "{failed}");
+            let step = saving.abandon(&pane(failed));
+            assert_eq!(outcome(&step), expected, "{failed}");
+        }
+        let unanswered = asked(&DirtyPanes::default());
+        let step = unanswered.abandon(&pane("a"));
+        assert_eq!(outcome(&step), Outcome::Waiting, "the dialog is still up");
     }
 
     #[test]

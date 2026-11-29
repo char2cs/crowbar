@@ -49,7 +49,7 @@ use crate::panes::tracking::open_chats;
 use crate::shell::dialogs::file_prompt;
 use crate::shell::dialogs::name_prompt;
 use crate::shell::dialogs::new_thread_modal::NewThreadModal;
-use crate::shell::dialogs::unsaved::pending_close;
+use crate::shell::dialogs::unsaved::close_queue::CloseQueue;
 use crate::shell::shell_view::assembly::children::build_children;
 use crate::shell::window::backdrop::Backdrop;
 use crate::shell::window::chrome;
@@ -73,7 +73,7 @@ pub(crate) struct ShellView {
     pairing: Option<Entity<pairing::View>>,
     device_offer: Option<Entity<pairing::OfferView>>,
     first_run: FirstRunState,
-    pending_close: Option<pending_close::PendingClose>,
+    closes: CloseQueue,
     theme_popover: Option<ThemePopover>,
     theme_memory: ThemeMemory,
     source: Rc<ShellPaneSource>,
@@ -140,7 +140,7 @@ impl ShellView {
             pairing: None,
             device_offer: None,
             first_run: FirstRunState::default(),
-            pending_close: None,
+            closes: CloseQueue::default(),
             theme_popover: None,
             theme_memory: ThemeMemory::default(),
             focus,
@@ -374,6 +374,8 @@ mod tests {
         pub(super) pane: protocol::PaneId,
         preferences: Arc<crate::test_support::MemoryPreferences>,
         pub(super) space: Rc<crate::test_support::FakeSpace>,
+        pub(super) quits: Rc<std::cell::Cell<usize>>,
+        pub(super) drafts: crate::test_support::MemoryDraftFile,
     }
 
     fn start(opened: &mut Opened) {
@@ -415,11 +417,21 @@ mod tests {
         pane: protocol::PaneId,
         preferences: Arc<crate::test_support::MemoryPreferences>,
         space: Rc<crate::test_support::FakeSpace>,
+        quits: Rc<std::cell::Cell<usize>>,
+        drafts: crate::test_support::MemoryDraftFile,
     }
 
     pub(super) const SPACE: &str = "p1";
 
-    fn fake_ports(preferences: &Arc<crate::test_support::MemoryPreferences>) -> Ports {
+    fn fake_ports(
+        preferences: &Arc<crate::test_support::MemoryPreferences>,
+        (quits, drafts): (
+            &Rc<std::cell::Cell<usize>>,
+            &crate::test_support::MemoryDraftFile,
+        ),
+    ) -> Ports {
+        let file = drafts.clone();
+        let counted = Rc::clone(quits);
         let black = gradient::Rgb::from([0, 0, 0]);
         Ports {
             clock: Arc::new(crate::test_support::FixedClock::at(0)),
@@ -427,6 +439,8 @@ mod tests {
             preferences: Arc::<crate::test_support::MemoryPreferences>::clone(preferences),
             haptics: Rc::new(crate::test_support::RecordingHaptics::default()),
             colors: Rc::new(crate::test_support::CannedColors::answering(black)),
+            quit: Rc::new(move |_| counted.set(counted.get() + 1)),
+            drafts: Rc::new(move || Box::new(file.clone())),
         }
     }
 
@@ -441,7 +455,9 @@ mod tests {
         rig.space.select(SPACE);
         let pane = crate::test_support::synced_chat(&mut rig);
         let preferences = Arc::new(crate::test_support::MemoryPreferences::default());
-        let ports = fake_ports(&preferences);
+        let quits = Rc::new(std::cell::Cell::new(0));
+        let drafts = crate::test_support::MemoryDraftFile::default();
+        let ports = fake_ports(&preferences, (&quits, &drafts));
         let link = Rc::new(crate::test_support::link_without_daemon());
         let (requests, queue) = async_channel::unbounded();
         let (data, data_queued) = crate::shell::inbox::data_signal::start_data(&link, &requests);
@@ -461,6 +477,8 @@ mod tests {
             pane,
             preferences,
             space: rig.space,
+            quits,
+            drafts,
         }
     }
 
@@ -471,6 +489,8 @@ mod tests {
             pane,
             preferences,
             space,
+            quits,
+            drafts,
         } = shell_rig(cx);
         let window = cx.add_window(move |window, cx| ShellView::new(parts, window, cx));
         let shell = window.entity(cx).expect("the shell view");
@@ -484,6 +504,8 @@ mod tests {
             pane,
             preferences,
             space,
+            quits,
+            drafts,
         }
     }
 
