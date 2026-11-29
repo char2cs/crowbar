@@ -49,6 +49,10 @@ pub enum Call {
         id: Id,
         url: String,
     },
+    Ask {
+        id: Id,
+        script: String,
+    },
     Focus {
         id: Id,
     },

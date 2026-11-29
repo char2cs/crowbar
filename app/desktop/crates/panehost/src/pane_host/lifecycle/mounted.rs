@@ -1,7 +1,9 @@
 use protocol::PaneId;
 
+use crate::error::{Error, Result};
 use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
+use crate::slot::Slot;
 
 impl PaneHost {
     #[must_use]
@@ -10,6 +12,17 @@ impl PaneHost {
         pane: &PaneId,
     ) -> bool {
         self.panes.get(pane).is_some_and(PaneRuntime::is_mounted)
+    }
+
+    pub(crate) fn slot_of(
+        &self,
+        pane: &PaneId,
+    ) -> Result<&Slot> {
+        self.panes
+            .get(pane)
+            .and_then(|runtime| runtime.slot)
+            .and_then(|id| self.pool.get(id))
+            .ok_or_else(|| Error::NotShown(pane.clone()))
     }
 }
 

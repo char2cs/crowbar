@@ -28,3 +28,4 @@ pub use view::view_cutout::ViewCutout;
 pub use view::view_focus::ViewFocus;
 pub use view::view_layout::ViewLayout;
 pub use view::view_lifecycle::ViewLifecycle;
+pub use view::view_probe::ViewProbe;

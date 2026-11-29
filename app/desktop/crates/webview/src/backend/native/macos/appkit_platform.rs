@@ -4,7 +4,6 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use objc2_foundation::MainThreadMarker;
-use wry::WebView;
 
 use crate::backend::desktop::color_scheme::ColorScheme;
 use crate::backend::host_config::HostConfig;
@@ -16,6 +15,7 @@ use crate::backend::view::view_capture::ViewCapture;
 use crate::backend::view::view_cutout::ViewCutout;
 use crate::backend::view::view_focus::ViewFocus;
 use crate::backend::view::view_layout::ViewLayout;
+use crate::backend::view::view_probe::ViewProbe;
 use crate::error::{Error, Result};
 use crate::scheme::ProtocolHandler;
 use crate::view::Bounds;
@@ -60,14 +60,6 @@ impl AppkitPlatform {
             .cloned()
             .ok_or(Error::UnknownWebView(id))
     }
-
-    fn with_view<R>(
-        &self,
-        id: Id,
-        run: impl FnOnce(&WebView) -> wry::Result<R>,
-    ) -> Result<R> {
-        Ok(run(&self.page(id)?.view)?)
-    }
 }
 
 impl ViewLayout for AppkitPlatform {
@@ -87,7 +79,8 @@ impl ViewLayout for AppkitPlatform {
         id: Id,
         visibility: Visibility,
     ) -> Result<()> {
-        self.with_view(id, |view| view.set_visible(visibility == Visibility::Shown))
+        let page = self.page(id)?;
+        Ok(page.view.set_visible(visibility == Visibility::Shown)?)
     }
 
     fn set_background(
@@ -95,7 +88,7 @@ impl ViewLayout for AppkitPlatform {
         id: Id,
         color: Color,
     ) -> Result<()> {
-        self.with_view(id, |view| view.set_background_color(color.rgba()))
+        Ok(self.page(id)?.view.set_background_color(color.rgba())?)
     }
 }
 
@@ -105,7 +98,7 @@ impl PageControl for AppkitPlatform {
         id: Id,
         script: &str,
     ) -> Result<()> {
-        self.with_view(id, |view| view.evaluate_script(script))
+        Ok(self.page(id)?.view.evaluate_script(script)?)
     }
 
     fn navigate(
@@ -113,7 +106,19 @@ impl PageControl for AppkitPlatform {
         id: Id,
         url: &str,
     ) -> Result<()> {
-        self.with_view(id, |view| view.load_url(url))
+        Ok(self.page(id)?.view.load_url(url)?)
+    }
+}
+
+impl ViewProbe for AppkitPlatform {
+    fn ask(
+        &self,
+        id: Id,
+        script: &str,
+        reply: Box<dyn Fn(String) + Send>,
+    ) -> Result<()> {
+        let page = self.page(id)?;
+        Ok(page.view.evaluate_script_with_callback(script, reply)?)
     }
 }
 
@@ -146,7 +151,7 @@ impl ViewFocus for AppkitPlatform {
         &self,
         id: Id,
     ) -> Result<()> {
-        self.with_view(id, WebView::focus)
+        Ok(self.page(id)?.view.focus()?)
     }
 
     fn focus_parent(

@@ -29,14 +29,14 @@ impl PaneHost {
         &self,
         pane: &PaneId,
     ) -> Result<&Slot> {
-        let runtime = self
+        let browsing = self
             .panes
             .get(pane)
-            .filter(|runtime| is_browser(&runtime.type_id));
-        runtime
-            .and_then(|runtime| runtime.slot)
-            .and_then(|id| self.pool.get(id))
-            .ok_or_else(|| Error::NotShown(pane.clone()))
+            .is_some_and(|runtime| is_browser(&runtime.type_id));
+        if !browsing {
+            return Err(Error::NotShown(pane.clone()));
+        }
+        self.slot_of(pane)
     }
 }
 

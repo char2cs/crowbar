@@ -10,7 +10,18 @@ pub struct ScrollFacts {
     pub y: Reach,
 }
 
+const EITHER_WAY: Reach = Reach::Scrolls {
+    back: true,
+    ahead: true,
+};
+
 impl ScrollFacts {
+    pub const KEEPS: Self = Self {
+        handle: false,
+        x: EITHER_WAY,
+        y: EITHER_WAY,
+    };
+
     #[must_use]
     pub fn yields(
         self,
@@ -94,6 +105,18 @@ mod tests {
             let upward_and_down =
                 [-20.0, 20.0].map(|delta| found.yields(part, Axis::Vertical, delta));
             assert_eq!(upward_and_down, expected, "{part:?} {found:?}");
+        }
+    }
+
+    #[test]
+    fn facts_that_keep_never_yield() {
+        let parts = [SwipePart::Chat, SwipePart::TabBar, SwipePart::Content];
+        let ways = [Axis::Horizontal, Axis::Vertical]
+            .into_iter()
+            .flat_map(|axis| [(axis, -20.0), (axis, 20.0)]);
+        for (axis, delta) in ways {
+            let yielded = parts.map(|part| ScrollFacts::KEEPS.yields(part, axis, delta));
+            assert_eq!(yielded, [None; 3], "{axis:?} {delta}");
         }
     }
 

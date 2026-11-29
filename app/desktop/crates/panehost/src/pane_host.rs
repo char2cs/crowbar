@@ -2,6 +2,7 @@ mod browser;
 mod context;
 mod desktop;
 mod lifecycle;
+mod probe;
 mod reconcile;
 mod refusals;
 
@@ -20,7 +21,7 @@ use protocol::{
 };
 
 use crate::catalog::{PaneKind, PaneRegistry};
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::reconcile::failures::Failures;
@@ -237,12 +238,7 @@ impl PaneHost {
         pane: &PaneId,
         frame: &ShellFrame,
     ) -> Result<()> {
-        let slot = self
-            .panes
-            .get(pane)
-            .and_then(|runtime| runtime.slot)
-            .and_then(|id| self.pool.get(id))
-            .ok_or_else(|| Error::NotShown(pane.clone()))?;
+        let slot = self.slot_of(pane)?;
         Ok(slot.handle.post_message(&encode(frame)?)?)
     }
 }

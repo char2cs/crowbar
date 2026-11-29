@@ -10,6 +10,14 @@ impl Handle {
         self.platform.eval(self.id, script)
     }
 
+    pub fn ask(
+        &self,
+        script: &str,
+        reply: impl Fn(String) + Send + 'static,
+    ) -> Result<()> {
+        self.platform.ask(self.id, script, Box::new(reply))
+    }
+
     pub fn navigate(
         &self,
         url: &str,
@@ -51,6 +59,16 @@ mod tests {
             r#"window.__crowbarReceive&&window.__crowbarReceive("hi")"#,
         ),
     ];
+
+    #[test]
+    fn what_a_view_is_asked_comes_back_to_the_asker() {
+        let (mock, view) = handle();
+        let (sink, answers) = std::sync::mpsc::channel();
+        view.ask("1+1", move |text| sink.send(text).unwrap_or_default())
+            .unwrap();
+        mock.answer(view.id(), "2").unwrap();
+        assert_eq!(answers.try_recv().as_deref(), Ok("2"));
+    }
 
     #[test]
     fn post_message_escapes_the_text_into_a_script_literal() {

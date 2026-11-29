@@ -8,6 +8,8 @@ use crate::error::{Error, Result};
 use crate::view::Id;
 use crate::view::IpcHandler;
 
+type Reply = Box<dyn Fn(String) + Send>;
+
 #[derive(Default)]
 pub struct MockPlatform {
     pub(crate) calls: RefCell<Vec<Call>>,
@@ -16,6 +18,7 @@ pub struct MockPlatform {
     pub(crate) chosen: RefCell<Vec<PathBuf>>,
     pub(crate) picked: RefCell<Option<Vec<usize>>>,
     pub(crate) pressed: Cell<Option<usize>>,
+    pub(crate) asked: RefCell<HashMap<Id, Reply>>,
 }
 
 impl std::fmt::Debug for MockPlatform {
@@ -79,6 +82,16 @@ impl MockPlatform {
             .cloned()
             .ok_or(Error::UnknownWebView(id))?;
         handler(text.to_owned());
+        Ok(())
+    }
+
+    pub fn answer(
+        &self,
+        id: Id,
+        text: &str,
+    ) -> Result<()> {
+        let reply = self.asked.borrow_mut().remove(&id);
+        reply.ok_or(Error::UnknownWebView(id))?(text.to_owned());
         Ok(())
     }
 
