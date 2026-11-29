@@ -61,9 +61,13 @@ pub(crate) fn editor_toggle(
 }
 
 pub(crate) fn listed(tab: &Tab) -> Vec<PaneId> {
+    placed(tab).into_iter().map(|(_, top)| top).collect()
+}
+
+pub(crate) fn placed(tab: &Tab) -> Vec<(Rect, PaneId)> {
     tab.leaves(ANY_BOUNDS)
         .into_iter()
-        .filter_map(|(_, group)| group.top().cloned())
+        .filter_map(|(at, group)| Some((at, group.top()?.clone())))
         .collect()
 }
 

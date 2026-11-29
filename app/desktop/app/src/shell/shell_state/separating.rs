@@ -1,12 +1,14 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use layout::{Command, SpaceId, Tab, TabId};
+use layout::{Command, Edge, Placement, Rect, SpaceId, Tab, TabId};
 use protocol::PaneId;
 
 use crate::panes::kinds::pane_opener::move_to_new_tab;
 use crate::panes::tracking::focused_chat::chat_of_pane;
 use crate::panes::tracking::group_focus;
 use crate::shell::shell_state::ShellState;
+
+type Visitors = BTreeMap<(TabId, String), Vec<(Rect, PaneId)>>;
 
 impl ShellState {
     pub(crate) fn space_of_pane(
@@ -55,9 +57,8 @@ impl ShellState {
         }
         let shown = self.shown_by(&visitors);
         let serials = self.serials.clone();
-        let moves = visitors.into_iter().flat_map(|(pane, space)| {
-            let tab = (serials.next_tab(), SpaceId::new(space));
-            move_to_new_tab(tab, pane, String::new())
+        let moves = visitors.into_iter().flat_map(|((_, space), panes)| {
+            moved_together((serials.next_tab(), SpaceId::new(space)), &panes)
         });
         self.run(moves.collect());
         let layout = self.history.layout();
@@ -67,29 +68,57 @@ impl ShellState {
         true
     }
 
-    fn visitors(&self) -> Vec<(PaneId, String)> {
+    fn visitors(&self) -> Visitors {
         let tabs = self.history.layout().tabs().iter();
         let owned = tabs.filter(|tab| !tab.space().is_empty());
         let panes = owned.flat_map(|tab| {
-            let tops = group_focus::listed(tab).into_iter();
-            tops.map(move |pane| (tab.space(), pane))
+            let placed = group_focus::placed(tab).into_iter();
+            placed.map(move |pane| (tab, pane))
         });
-        let visiting = panes.filter_map(|(owner, pane)| {
+        let visiting = panes.filter_map(|(tab, (at, pane))| {
             let space = self.space_of_pane(&pane)?;
-            (space != owner).then_some((pane, space))
+            (space != tab.space()).then_some(((tab.id(), space), (at, pane)))
         });
-        visiting.collect()
+        let mut grouped = Visitors::new();
+        for (from, visitor) in visiting {
+            grouped.entry(from).or_default().push(visitor);
+        }
+        grouped
     }
 
     fn shown_by(
         &self,
-        visitors: &[(PaneId, String)],
+        visitors: &Visitors,
     ) -> Vec<TabId> {
-        let spaces: BTreeSet<&str> = visitors.iter().map(|(_, space)| space.as_str()).collect();
+        let spaces: BTreeSet<&str> = visitors.keys().map(|(_, space)| space.as_str()).collect();
         let layout = self.history.layout();
         let shown = spaces.into_iter().filter_map(|space| layout.showing(space));
         shown.map(Tab::id).collect()
     }
+}
+
+fn moved_together(
+    (tab, space): (TabId, SpaceId),
+    panes: &[(Rect, PaneId)],
+) -> Vec<Command> {
+    let Some((_, first)) = panes.first() else {
+        return Vec::new();
+    };
+    let opened = move_to_new_tab((tab, space), first.clone(), String::new());
+    let pairs = panes.iter().zip(panes.iter().skip(1));
+    let beside = pairs.map(|((before, target), (after, pane))| {
+        let mut edge = Edge::Bottom;
+        if after.x > before.x {
+            edge = Edge::Right;
+        }
+        let target = target.clone();
+        Command::MovePaneToTab {
+            pane: pane.clone(),
+            to: tab,
+            placement: Some(Placement { target, edge }),
+        }
+    });
+    opened.into_iter().chain(beside).collect()
 }
 
 #[cfg(test)]
@@ -129,6 +158,22 @@ mod tests {
         space: &str,
     ) -> Option<TabId> {
         shell.layout().showing(space).map(Tab::id)
+    }
+
+    #[test]
+    fn visitors_of_one_space_that_shared_a_tab_stay_split_together() {
+        let mut rig = shell_rig();
+        for chat in [("t1", "p1"), ("t2", "p2"), ("t4", "p2")] {
+            rig.space.know(chat);
+        }
+        rig.space.select("p1");
+        open_chat(&mut rig.shell, "t1");
+        for chat in ["t2", "t4"] {
+            open_chat_beside(&mut rig.shell, chat);
+        }
+        assert_eq!(held(&rig.shell), ["p1:t1+t4+t2"]);
+        assert!(rig.shell.separate_spaces());
+        assert_eq!(held(&rig.shell), ["p1:t1", "p2:t4+t2"]);
     }
 
     #[test]
