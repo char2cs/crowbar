@@ -266,8 +266,10 @@ mod tests {
     use crate::shell::dialogs::unsaved::close_choice::CloseChoice;
     use crate::shell::shell_view::test_support::shown_and_focused;
     use crate::shell::shell_view::tests::{
-        Opened, open_shell, open_started_shell, own_keyboard_by_page, register_chat,
+        Opened, open_shell, open_shell_over, open_started_shell, own_keyboard_by_page, placed,
+        register_chat,
     };
+    use crate::test_support::FakeDocuments;
     use gpui::{Pixels, Point, ScrollDelta, ScrollEvent, TouchPhase, point, px};
     use keymap::ContextualCommand;
 
@@ -577,6 +579,14 @@ mod tests {
         }
     }
 
+    fn open_under_it(opened: &mut Opened) {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.state.give_keyboard_to_pane();
+            shell.refresh(cx);
+        });
+        opened.window.run_until_parked();
+    }
+
     fn start_creating_a_space(opened: &mut Opened) {
         summon(opened, Summon::SpaceButton);
         click_on(opened, "overview-new");
@@ -600,11 +610,7 @@ mod tests {
         let mut opened = with_a_page_typing(cx);
         start_creating_a_space(&mut opened);
         assert!(!page_holds_keys(&mut opened), "the form types");
-        opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.state.give_keyboard_to_pane();
-            shell.refresh(cx);
-        });
-        opened.window.run_until_parked();
+        open_under_it(&mut opened);
         assert!(
             !page_holds_keys(&mut opened),
             "an open under it takes nothing"
@@ -625,6 +631,124 @@ mod tests {
             .iter()
             .any(|call| matches!(call, webview::Call::FocusParent { .. }));
         assert!(!handed, "the pressed page is never taken from");
+    }
+
+    type OpensNative = fn(&mut Opened);
+
+    fn a_code_editor(opened: &mut Opened) {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.open_spec(PaneSpec::editor("t1", "src/a.ts"), cx);
+        });
+    }
+
+    fn a_terminal(opened: &mut Opened) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.new_terminal(window, cx);
+        });
+    }
+
+    fn chat_typing_beside(
+        cx: &mut TestAppContext,
+        open_native: OpensNative,
+    ) -> (Opened, protocol::PaneId) {
+        let documents = std::rc::Rc::new(FakeDocuments::default());
+        documents.holding("src/a.ts", "a");
+        documents.loading("t1");
+        let mut opened = placed(open_shell_over(cx, &documents));
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.data.list_projects(&["p1"]);
+            shell.data.list_repo_chat(("p1", "t1"), "repo");
+            shell.refresh(cx);
+        });
+        register_chat(&mut opened);
+        opened
+            .window
+            .update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        open_native(&mut opened);
+        opened.window.run_until_parked();
+        let native = opened.shell.read_with(&opened.window, |shell, _| {
+            let tab = shell.state.showing().expect("a tab");
+            tab.focused().cloned().expect("the new pane")
+        });
+        press_into_the_page(&mut opened);
+        own_keyboard_by_page(&mut opened);
+        (opened, native)
+    }
+
+    fn press_pane(
+        opened: &mut Opened,
+        pane: &protocol::PaneId,
+    ) {
+        let selector = format!("pane-part-{pane}").leak();
+        click_on(opened, selector);
+    }
+
+    fn rests_on_shell(opened: &mut Opened) -> bool {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, _| {
+            shell.focus.is_focused(window)
+        })
+    }
+
+    #[gpui::test]
+    fn a_native_editor_or_terminal_pressed_beside_a_typing_page_keeps_the_keyboard(
+        cx: &mut TestAppContext
+    ) {
+        let cases: [(&str, OpensNative); 2] = [("editor", a_code_editor), ("terminal", a_terminal)];
+        for (name, open_native) in cases {
+            let (mut opened, native) = chat_typing_beside(cx, open_native);
+            assert!(page_holds_keys(&mut opened), "{name}: typing in the chat");
+            press_pane(&mut opened, &native);
+            assert!(!page_holds_keys(&mut opened), "{name}: pressed");
+            assert!(!rests_on_shell(&mut opened), "{name}: it has GPUI focus");
+            open_under_it(&mut opened);
+            assert!(!page_holds_keys(&mut opened), "{name}: kept");
+        }
+    }
+
+    #[gpui::test]
+    fn typing_after_pressing_the_code_editor_lands_in_it(cx: &mut TestAppContext) {
+        let (mut opened, editor) = chat_typing_beside(cx, a_code_editor);
+        press_pane(&mut opened, &editor);
+        opened.window.simulate_input("x");
+        opened.window.run_until_parked();
+        let dirty = opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.state.dirty());
+        assert!(dirty.contains(&editor), "{dirty:?}");
+    }
+
+    fn press_address_bar(
+        opened: &mut Opened,
+        browser: &protocol::PaneId,
+    ) {
+        let selector: &'static str = format!("pane-part-{browser}").leak();
+        let part = opened.window.debug_bounds(selector).expect(selector);
+        let at = point(part.center().x, part.top() + px(20.0));
+        opened.window.simulate_click(at, gpui::Modifiers::none());
+        opened.window.run_until_parked();
+    }
+
+    fn a_browser(opened: &mut Opened) {
+        opened
+            .shell
+            .update(&mut opened.window, ShellView::new_browser);
+    }
+
+    #[gpui::test]
+    fn leaving_the_address_bar_hands_the_keyboard_to_its_page(cx: &mut TestAppContext) {
+        let (mut opened, browser) = chat_typing_beside(cx, a_browser);
+        press_address_bar(&mut opened, &browser);
+        opened.window.simulate_input("example.org");
+        opened.window.simulate_keystrokes("enter");
+        opened.window.run_until_parked();
+        assert!(shown_and_focused(&mut opened, &browser).1, "enter");
+        press_address_bar(&mut opened, &browser);
+        assert!(!shown_and_focused(&mut opened, &browser).1, "the bar");
+        opened.window.simulate_keystrokes("escape");
+        opened.window.run_until_parked();
+        assert!(shown_and_focused(&mut opened, &browser).1, "escape");
     }
 
     #[gpui::test]

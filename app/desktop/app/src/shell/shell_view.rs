@@ -763,7 +763,7 @@ mod tests {
         placed(open_shell(cx))
     }
 
-    fn placed(mut opened: Opened) -> Opened {
+    pub(super) fn placed(mut opened: Opened) -> Opened {
         opened.shell.update(&mut opened.window, |shell, cx| {
             shell.pane_area.placement = Some((webview::ParentWindow::X11(9), PLACED));
             cx.notify();
