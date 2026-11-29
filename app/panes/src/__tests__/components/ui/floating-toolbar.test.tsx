@@ -22,10 +22,10 @@ function Composer() {
   )
 }
 
-function pageHasKeyboard(held: boolean) {
-  vi.spyOn(document, 'hasFocus').mockReturnValue(held)
+function pageKeyboard(event: 'focus' | 'blur') {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(event === 'focus')
   act(() => {
-    fireEvent(window, new Event(held ? 'focus' : 'blur'))
+    fireEvent(window, new Event(event))
   })
 }
 
@@ -49,10 +49,10 @@ describe('FloatingToolbar', () => {
     await selectText()
     await waitFor(() => expect(screen.getByRole('toolbar')).toBeInTheDocument())
 
-    pageHasKeyboard(false)
+    pageKeyboard('blur')
     await waitFor(() => expect(screen.queryByRole('toolbar')).not.toBeInTheDocument())
 
-    pageHasKeyboard(true)
+    pageKeyboard('focus')
     await waitFor(() => expect(screen.getByRole('toolbar')).toBeInTheDocument())
   })
 })
