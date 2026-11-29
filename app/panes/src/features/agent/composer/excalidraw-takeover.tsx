@@ -82,6 +82,7 @@ export function ExcalidrawTakeover({
   return (
     <div
       data-testid="excalidraw-takeover"
+      data-swipe="keep"
       className="absolute inset-0 z-40 flex flex-col bg-background"
     >
       <div className="flex items-center justify-between border-b border-border px-4 py-2">

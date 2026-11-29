@@ -24,7 +24,7 @@ interface ChatPaneHeaderProps {
 export function ChatPaneHeader({ chatId, wsId, onOpenReview, onToggleIde }: ChatPaneHeaderProps) {
   const { title, route } = useChatBranchHeaderModel(chatId, wsId)
   return (
-    <header className="chat-header">
+    <header className="chat-header" data-swipe="handle">
       <div className="names">
         <HeaderTitle chatId={chatId} title={title} />
         {route && <HeaderRoute route={route} />}

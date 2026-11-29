@@ -111,6 +111,11 @@ describe('ChatPaneHeader', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 
+  it('marks itself as a handle for the IDE shell swipe', () => {
+    renderHeader()
+    expect(screen.getByRole('banner')).toHaveAttribute('data-swipe', 'handle')
+  })
+
   it('hosts the slot the chat surface draws its switch into', () => {
     renderHeader()
     expect(screen.getByTestId('slot').textContent).toBe('mounted')
