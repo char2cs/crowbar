@@ -6,5 +6,6 @@ pub(crate) mod drop_relay;
 pub(crate) mod key_places;
 pub(crate) mod system_clock;
 pub(crate) mod system_haptics;
+pub(crate) mod termination_signals;
 #[cfg(target_os = "linux")]
 pub(crate) mod window_activity;

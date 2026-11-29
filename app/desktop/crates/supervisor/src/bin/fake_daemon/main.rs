@@ -118,6 +118,9 @@ fn noise_failed(mode: &str) -> bool {
 }
 
 fn clear_stale_socket(path: &str) -> Result<(), rustix::io::Errno> {
+    if std::os::unix::net::UnixStream::connect(path).is_ok() {
+        return Err(rustix::io::Errno::ADDRINUSE);
+    }
     match rustix::fs::unlink(path) {
         Err(rustix::io::Errno::NOENT) => Ok(()),
         other => other,
@@ -167,6 +170,6 @@ async fn main() -> ExitCode {
     let Ok(listener) = UnixListener::bind(&path) else {
         return ExitCode::from(EXIT_BIND);
     };
-    late::tell_listening(&mode, &path);
+    late::tell_listening(&path);
     serve(listener, mode).await
 }

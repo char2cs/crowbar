@@ -1,7 +1,7 @@
-mod adapters;
+pub(crate) mod adapters;
 pub(crate) mod failure_tracker;
 mod guard;
-mod process_cpu;
+pub(crate) mod process_cpu;
 mod watch_context;
 mod watch_state;
 mod watchdog_event;

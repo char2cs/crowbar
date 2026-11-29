@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 raw-window-handle.workspace = true
+rustix = { version = "1", features = ["event", "process"] }
 thiserror.workspace = true
 tracing.workspace = true
 url = "2"

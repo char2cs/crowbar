@@ -7,7 +7,7 @@ use supervisor::DaemonEvent;
 use ui::{ToastContent, ToastLifetime};
 
 use crate::daemon::backend::{
-    BackendStatus, BackendWatch, ConnectionNotice, CrashPanel, Gate, NoticeAct, backend_status,
+    BackendStatus, BackendWatch, ConnectionNotice, CrashPanel, NoticeAct, backend_status,
     reports_answer,
 };
 use crate::shell::shell_view::ShellView;
@@ -35,8 +35,11 @@ impl ShellView {
         (event, link): (Option<&DaemonEvent>, LocalLink),
         cx: &mut Context<'_, Self>,
     ) {
-        let covering = self.startup.read(cx).covers().then_some(Gate::Covering);
-        let status = backend_status(event, (link, covering.unwrap_or(Gate::Lifted)));
+        if link == LocalLink::Live {
+            self.startup
+                .update(cx, |gate, cx| gate.apply(startup::Input::Ready, cx));
+        }
+        let status = backend_status(event, link);
         self.follow_crash(&status, cx);
         let act = self.backend.connection.follow(status);
         if act != NoticeAct::Keep {
@@ -259,24 +262,68 @@ mod tests {
 
     const REPORT: &str = "daemon reports pid 1 but the process we started is 2";
 
-    fn given_up_over_a_live_stream(opened: &mut Opened) -> bool {
-        let gave_up = DaemonEvent::GaveUp {
-            report: REPORT.into(),
-        };
+    fn told(
+        opened: &mut Opened,
+        (event, link): (&DaemonEvent, LocalLink),
+    ) {
         opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.follow_daemon((Some(&gave_up), LocalLink::Live), cx);
+            shell.follow_daemon((Some(event), link), cx);
             cx.notify();
         });
         opened.window.run_until_parked();
+    }
+
+    fn given_up(
+        opened: &mut Opened,
+        link: LocalLink,
+    ) -> bool {
+        let gave_up = DaemonEvent::GaveUp {
+            report: REPORT.into(),
+        };
+        told(opened, (&gave_up, link));
         opened.window.debug_bounds("daemon-crash-panel").is_some()
     }
 
+    fn logo(opened: &mut Opened) -> bool {
+        opened.window.debug_bounds("startup-logo").is_some()
+    }
+
+    fn gated(
+        cx: &mut TestAppContext,
+        stage: startup::Input,
+    ) -> Opened {
+        let mut opened = open_shell_unsettled(cx);
+        let gate = opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.startup.clone());
+        for input in [startup::Input::Restarted, stage] {
+            gate.update(&mut opened.window, |gate, cx| gate.apply(input, cx));
+        }
+        opened.window.run_until_parked();
+        opened
+    }
+
+    fn list_the_spaces(opened: &mut Opened) {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.data.list_projects(&[SPACE]);
+            shell.update_landing(cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    fn covered(opened: &Opened) -> bool {
+        opened
+            .shell
+            .read_with(&opened.window, |shell, cx| shell.startup.read(cx).covers())
+    }
+
     #[gpui::test]
-    fn a_backend_given_up_on_under_the_logo_shows_its_actions_though_a_stream_is_live(
+    fn with_no_backend_to_reach_the_failure_sheet_and_its_actions_are_above_the_logo(
         cx: &mut TestAppContext
     ) {
-        let mut opened = open_shell_unsettled(cx);
-        assert!(given_up_over_a_live_stream(&mut opened), "the sheet");
+        let mut opened = gated(cx, startup::Input::Starting);
+        assert!(given_up(&mut opened, LocalLink::Lost), "the sheet");
+        assert!(logo(&mut opened) && covered(&opened), "over the logo");
         let copy = opened.window.debug_bounds("crash-copy").expect("copy");
         let restart = opened.window.debug_bounds("crash-restart");
         assert!(restart.is_some(), "restart");
@@ -288,9 +335,36 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_live_stream_keeps_a_shell_already_shown_free_of_the_crash_sheet(cx: &mut TestAppContext) {
-        let mut opened = open_shell(cx);
-        assert!(!given_up_over_a_live_stream(&mut opened));
+    fn a_backend_that_answers_opens_the_shell_with_no_failure_sheet(cx: &mut TestAppContext) {
+        let step = startup::MigrationStep::new(2, "index chats", 2, 5);
+        let upgrading = startup::Input::Migrating { step: Some(step) };
+        for stage in [startup::Input::Starting, upgrading] {
+            let mut opened = gated(cx, stage.clone());
+            assert!(covered(&opened), "still waiting: {stage:?}");
+            assert!(!given_up(&mut opened, LocalLink::Live), "{stage:?}");
+            list_the_spaces(&mut opened);
+            assert!(!covered(&opened), "the shell is shown: {stage:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_backend_that_answers_after_the_give_up_takes_the_failure_sheet_away(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = gated(cx, startup::Input::Starting);
+        assert!(given_up(&mut opened, LocalLink::Lost), "mid-upgrade");
+        assert!(!given_up(&mut opened, LocalLink::Live), "it serves now");
+        list_the_spaces(&mut opened);
+        assert!(!covered(&opened), "the shell is shown");
+    }
+
+    #[gpui::test]
+    fn a_halted_start_stays_halted_whatever_answers(cx: &mut TestAppContext) {
+        let halted = startup::Input::Halted(startup::HaltReport::new("disk full"));
+        let mut opened = gated(cx, halted);
+        given_up(&mut opened, LocalLink::Live);
+        list_the_spaces(&mut opened);
+        assert!(covered(&opened));
     }
 
     const RETRY_SLOT: &str = "projects-retry-slot";

@@ -17,13 +17,7 @@ pub(crate) fn unserved_reply(
     (mode == LATE && head.starts_with(health::REQUEST) && gated).then(|| UNSERVED.to_owned())
 }
 
-pub(crate) fn tell_listening(
-    mode: &str,
-    socket: &str,
-) {
-    if mode != LATE {
-        return;
-    }
+pub(crate) fn tell_listening(socket: &str) {
     if let Err(error) = UnixStream::connect(format!("{socket}.up")) {
         tracing::debug!("no test listens for the daemon: {error}");
     }

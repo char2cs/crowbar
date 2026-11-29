@@ -1,8 +1,6 @@
 use store::LocalLink;
 use supervisor::DaemonEvent;
 
-use crate::daemon::backend::gate::Gate;
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum BackendStatus {
     Connected,
@@ -13,14 +11,13 @@ pub(crate) enum BackendStatus {
 
 pub(crate) fn backend_status(
     event: Option<&DaemonEvent>,
-    (link, gate): (LocalLink, Gate),
+    link: LocalLink,
 ) -> BackendStatus {
-    let seen_serving = (link, gate) == (LocalLink::Live, Gate::Lifted);
+    if link == LocalLink::Live {
+        return BackendStatus::Connected;
+    }
     match event {
-        Some(DaemonEvent::GaveUp { report }) if !seen_serving => {
-            BackendStatus::CrashLoop(report.clone())
-        },
-        _ if link == LocalLink::Live => BackendStatus::Connected,
+        Some(DaemonEvent::GaveUp { report }) => BackendStatus::CrashLoop(report.clone()),
         Some(DaemonEvent::Migrating { .. }) => BackendStatus::Migrating,
         _ if link == LocalLink::Lost => BackendStatus::Disconnected,
         _ => BackendStatus::Connected,
@@ -44,30 +41,21 @@ mod tests {
 
     #[test]
     fn the_status_is_the_streams_unless_the_supervisor_knows_more() {
-        let lost = (LocalLink::Lost, Gate::Lifted);
-        let live = (LocalLink::Live, Gate::Lifted);
+        let (lost, live) = (LocalLink::Lost, LocalLink::Live);
         let gave_up = DaemonEvent::GaveUp { report: "r".into() };
         let migrating = DaemonEvent::Migrating { progress: None };
         let ready = DaemonEvent::Ready { pid: None };
-        let covered = (LocalLink::Live, Gate::Covering);
-        let unfollowed = (LocalLink::Unfollowed, Gate::Lifted);
         let cases = [
             (Some(&gave_up), live, BackendStatus::Connected),
-            (
-                Some(&gave_up),
-                covered,
-                BackendStatus::CrashLoop("r".into()),
-            ),
             (Some(&gave_up), lost, BackendStatus::CrashLoop("r".into())),
-            (Some(&ready), covered, BackendStatus::Connected),
             (Some(&migrating), lost, BackendStatus::Migrating),
             (Some(&migrating), live, BackendStatus::Connected),
             (Some(&ready), lost, BackendStatus::Disconnected),
             (None, lost, BackendStatus::Disconnected),
-            (None, unfollowed, BackendStatus::Connected),
+            (None, LocalLink::Unfollowed, BackendStatus::Connected),
         ];
-        for (event, seen, status) in cases {
-            assert_eq!(backend_status(event, seen), status, "{event:?} {seen:?}");
+        for (event, link, status) in cases {
+            assert_eq!(backend_status(event, link), status, "{event:?} {link:?}");
         }
     }
 

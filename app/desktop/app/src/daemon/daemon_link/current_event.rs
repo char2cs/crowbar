@@ -4,14 +4,14 @@ use super::DaemonLink;
 
 impl DaemonLink {
     pub(crate) fn current_event(&self) -> Option<DaemonEvent> {
-        let supervisor = self.supervisor()?;
+        let supervisor = self.state.supervisor()?;
         let current = supervisor.current();
         let event = current.borrow().clone();
         Some(event)
     }
 
     pub(crate) fn heard_answer(&self) {
-        if let Some(supervisor) = self.supervisor() {
+        if let Some(supervisor) = self.state.supervisor() {
             supervisor.heard_answer();
         }
     }

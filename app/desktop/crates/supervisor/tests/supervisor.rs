@@ -2,17 +2,22 @@
 mod journal_lines;
 #[path = "support/real_infra/late_launch.rs"]
 mod late_launch;
+#[path = "support/real_infra/leftover.rs"]
+mod leftover;
 #[path = "../src/test_support/script.rs"]
 mod script;
 #[path = "support/real_infra/daemon.rs"]
 mod support;
 
 use late_launch::{heard_until, launch_until_startup_is_spent, probing};
+use leftover::{Leftover, claim_of, quick, ready_pid};
 use rustix::process::{Pid, Signal, kill_process};
+use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::Arc;
 use std::time::Duration;
-use supervisor::{DaemonEvent, DaemonPaths, Error, HaltedStep, Supervisor, Timings};
+use supervisor::{Config, DaemonEvent, DaemonPaths, Error, HaltedStep, Supervisor, Timings};
 use support::{config, fast_timings, next_matching};
 use tokio::sync::broadcast::Receiver;
 
@@ -381,5 +386,99 @@ async fn a_launch_that_never_serves_is_killed_by_the_watchdog_and_charged_once()
         ),
         "{heard:?}"
     );
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "real-infra: replaces a real leftover fake_daemon process over a real unix socket"]
+async fn a_leftover_backend_of_this_home_is_ended_and_replaced() -> TestResult {
+    let cases = [
+        ("ok", Signal::TERM),
+        ("deaf", Signal::KILL),
+        ("wedge", Signal::TERM),
+        ("migrating", Signal::TERM),
+    ];
+    for case in cases {
+        replaced(case).await?;
+    }
+    Ok(())
+}
+
+async fn replaced((mode, ended_by): (&str, Signal)) -> TestResult {
+    let (old, _home) = config(mode, quick())?;
+    let mut leftover = Leftover::serving(&old).await?;
+    let (next, _kept) = config("ok", quick())?;
+    let old = Config {
+        binary: next.binary,
+        ..old
+    };
+    let claim = claim_of(&old);
+    let supervisor = Supervisor::take_over(old, &claim).await;
+    let ended = leftover.ended()?.and_then(|status| status.signal());
+    assert_eq!(ended, Some(ended_by.as_raw()), "{mode}");
+    let pid = ready_pid(&supervisor).await?;
+    assert_ne!(pid, Some(leftover.pid()), "{mode}");
+    supervisor.stop().await;
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "real-infra: replaces a real leftover fake_daemon whose home path is not ASCII"]
+async fn a_leftover_is_recognised_under_a_home_with_spaces_and_accents() -> TestResult {
+    let (mut cfg, home) = config("ok", quick())?;
+    let folder = home.path().join("Mateo Peña");
+    std::fs::create_dir(&folder)?;
+    cfg.paths.socket = folder.join("d.sock");
+    let mut leftover = Leftover::serving(&cfg).await?;
+    let claim = claim_of(&cfg);
+    let supervisor = Supervisor::take_over(cfg, &claim).await;
+    assert!(!leftover.running()?, "the leftover was ended");
+    supervisor.stop().await;
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "real-infra: runs a real fake_daemon the app did not start"]
+async fn a_backend_no_app_started_is_left_running() -> TestResult {
+    let (cfg, _home) = config("ok", quick())?;
+    let host = format!("unix://{}", cfg.paths.socket.display());
+    let mut served = Leftover::started(&cfg, &["serve", "--host", &host, "--by-hand"]).await?;
+    let claim = claim_of(&cfg);
+    let supervisor = Supervisor::take_over(cfg, &claim).await;
+    assert!(served.running()?);
+    supervisor.stop().await;
+    assert!(served.running()?, "nor does quitting end it");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "real-infra: runs two supervisors over one real home"]
+async fn a_second_instance_of_a_home_never_ends_the_first_ones_backend() -> TestResult {
+    let (cfg, _home) = config("ok", quick())?;
+    let claim = claim_of(&cfg);
+    let first = Supervisor::take_over(cfg.clone(), &claim).await;
+    let mine = ready_pid(&first).await?;
+    let second = Supervisor::take_over(cfg, &claim).await;
+    let mut events = second.events();
+    next_matching(&mut events, |e| matches!(e, DaemonEvent::GaveUp { .. })).await?;
+    second.stop().await;
+    assert!(matches!(*first.current().borrow(), DaemonEvent::Ready { pid } if pid == mine));
+    let mut stopped = first.events();
+    first.stop().await;
+    next_matching(&mut stopped, |e| *e == DaemonEvent::Stopped).await?;
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "real-infra: runs a real fake_daemon child process over a real unix socket"]
+async fn stopping_ends_the_backend_even_while_something_else_holds_the_supervisor() -> TestResult {
+    let (cfg, _home) = config("ok", quick())?;
+    let socket = cfg.paths.socket.clone();
+    let claim = claim_of(&cfg);
+    let supervisor = Arc::new(Supervisor::take_over(cfg.clone(), &claim).await);
+    let _held = Arc::clone(&supervisor);
+    next_matching(&mut supervisor.events(), is_ready).await?;
+    supervisor.stop().await;
+    assert!(std::os::unix::net::UnixStream::connect(socket).is_err());
     Ok(())
 }

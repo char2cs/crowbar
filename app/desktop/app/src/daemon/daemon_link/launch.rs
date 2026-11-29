@@ -9,6 +9,8 @@ use crate::daemon::daemon_link::link_state::LinkState;
 use crate::daemon::daemon_link::phase_input::phase_input;
 use crate::error::{Error, Result};
 
+const BACKEND_CLAIM: &str = "backend.lock";
+
 pub(super) async fn try_launch(
     options: &AppOptions,
     state: &LinkState,
@@ -61,7 +63,8 @@ async fn launch(
         Some(options.home.clone()),
         env!("CARGO_PKG_VERSION"),
     );
-    let supervisor = Arc::new(Supervisor::start(config));
+    let claim = options.state_dir().join(BACKEND_CLAIM);
+    let supervisor = Arc::new(Supervisor::take_over(config, &claim).await);
     forward_phases(&supervisor, sender);
     Ok((supervisor, paths))
 }

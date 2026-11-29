@@ -11,15 +11,17 @@ use crate::supervisor::monitoring::watchdog::wedge::{
 };
 
 const PS: &str = "/bin/ps";
+const UTF8_LOCALE: &str = "en_US.UTF-8";
 const PS_TIMEOUT: Duration = Duration::from_secs(2);
 
-async fn ps(
+pub(crate) async fn ps(
     args: &[&str],
     pid: u32,
 ) -> Option<String> {
     let run = Command::new(PS)
         .args(args)
         .arg(pid.to_string())
+        .env("LC_ALL", UTF8_LOCALE)
         .kill_on_drop(true)
         .output();
     let ran = match tokio::time::timeout(PS_TIMEOUT, run).await {

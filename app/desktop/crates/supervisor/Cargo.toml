@@ -22,6 +22,7 @@ http-body-util = "0.1"
 hyper = { version = "1", features = ["client", "http1"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
 journal.workspace = true
+platform.workspace = true
 rustix = { version = "1", features = ["process", "param", "fs"] }
 serde_json.workspace = true
 thiserror.workspace = true

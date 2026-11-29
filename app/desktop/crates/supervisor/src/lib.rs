@@ -2,6 +2,7 @@ mod config;
 mod error;
 mod health;
 mod journal_sink;
+mod leftover;
 mod supervisor;
 #[cfg(test)]
 mod test_support;
