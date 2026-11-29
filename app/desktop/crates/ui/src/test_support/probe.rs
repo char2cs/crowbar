@@ -63,6 +63,13 @@ pub(crate) fn open_floating<E: IntoElement>(
     VisualTestContext::from_window(window, cx)
 }
 
+pub(crate) fn inks(cx: &mut VisualTestContext) -> Vec<gpui::Hsla> {
+    cx.update(|window, _| {
+        let sprites = window.rendered_scene().monochrome_sprites.iter();
+        sprites.map(|sprite| sprite.color).collect()
+    })
+}
+
 pub(crate) fn settle(cx: &mut VisualTestContext) {
     cx.update(|_, _| {});
     cx.run_until_parked();

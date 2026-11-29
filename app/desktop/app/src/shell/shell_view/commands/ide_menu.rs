@@ -100,4 +100,35 @@ mod tests {
         let shown = shown_tab(&opened);
         assert!(shown.is_some() && shown != Some(first), "{shown:?}");
     }
+
+    fn in_the_default_colour(opened: &mut Opened) -> usize {
+        opened.window.update(|window, _| {
+            let sprites = window.rendered_scene().monochrome_sprites.iter();
+            let black = sprites.filter(|sprite| sprite.color.l == 0.0 && sprite.color.a > 0.0);
+            black.count()
+        })
+    }
+
+    fn wear(
+        opened: &mut Opened,
+        mode: ui::ThemeMode,
+    ) {
+        opened.window.update(|window, cx| {
+            ui::Theme::of(cx).with_mode(mode).install(cx);
+            window.refresh();
+        });
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn nothing_in_the_ide_menu_is_drawn_in_the_toolkit_s_default_colour(cx: &mut TestAppContext) {
+        let (mut opened, _) = with_terminal(cx);
+        open_menu(&mut opened);
+        for mode in [ui::ThemeMode::Dark, ui::ThemeMode::Light] {
+            wear(&mut opened, mode);
+            let menu = opened.window.debug_bounds("ide-menu-Terminal");
+            assert!(menu.is_some(), "{mode:?}: the menu is drawn");
+            assert_eq!(in_the_default_colour(&mut opened), 0, "{mode:?}");
+        }
+    }
 }

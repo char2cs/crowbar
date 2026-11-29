@@ -9,7 +9,7 @@ use crate::floating::layers::owner::Owner;
 use crate::floating::layers::painted::Painted;
 use crate::floating::layers::registry::{Registry, raw_handle};
 use crate::floating::portal::layer::Layer;
-use crate::foundation::opaque_debug;
+use crate::foundation::{Theme, opaque_debug};
 
 pub(crate) struct Root {
     owner: Entity<Owner>,
@@ -100,6 +100,7 @@ impl Render for Root {
         div()
             .size_full()
             .relative()
+            .text_color(Theme::of(cx).ink())
             .child(crate::hear())
             .children(layers)
             .child(after)
@@ -124,8 +125,10 @@ fn painted(
 mod tests {
     use gpui::TestAppContext;
 
+    use crate::foundation::Theme;
+    use crate::foundation::{Icon, IconName};
     use crate::test_support::floats::{floated, toggled, windows};
-    use crate::test_support::probe::{open_floating, settle};
+    use crate::test_support::probe::{inks, open_floating, settle};
     use crate::testing::newest_window;
     use crate::{Float, Portal};
 
@@ -152,6 +155,16 @@ mod tests {
             (1, 1),
             "the toast stays seen and takes the pointer"
         );
+    }
+
+    #[gpui::test]
+    fn what_names_no_colour_in_a_pop_up_window_takes_the_theme_s_ink(cx: &mut TestAppContext) {
+        let mut owner = open_floating(cx, |_, _| {
+            Portal::window("p", |_, _| Icon::new(IconName::Plus))
+        });
+        let mut top = newest_window(&mut owner);
+        let ink = top.update(|_, cx| Theme::of(cx).ink());
+        assert_eq!(inks(&mut top), [ink]);
     }
 
     #[gpui::test]

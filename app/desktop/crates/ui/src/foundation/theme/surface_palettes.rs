@@ -1,4 +1,4 @@
-use gpui::Rgba;
+use gpui::{Hsla, Rgba};
 
 use crate::foundation::theme::Theme;
 use crate::foundation::theme::appearance::Appearance;
@@ -15,6 +15,11 @@ const CLEAR: Rgba = Rgba {
 };
 
 impl Theme {
+    /// What a window draws anything that names no colour in; the toolkit's own is black.
+    pub fn ink(&self) -> Hsla {
+        self.palette(Surface::Window).foreground()
+    }
+
     /// The colours of everything drawn on `surface`.
     pub fn palette(
         &self,

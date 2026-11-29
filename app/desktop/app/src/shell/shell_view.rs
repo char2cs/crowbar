@@ -312,6 +312,7 @@ impl Render for ShellView {
         });
         div()
             .size_full()
+            .text_color(Theme::of(cx).ink())
             .track_focus(&self.focus)
             .capture_key_down(cx.listener(Self::on_key_alongside))
             .on_key_down(cx.listener(Self::on_key_down))

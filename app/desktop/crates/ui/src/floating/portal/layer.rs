@@ -6,6 +6,7 @@ use gpui::{
 };
 
 use crate::floating::portal::reach::Reach;
+use crate::foundation::Theme;
 
 pub(crate) type Build = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
 
@@ -48,7 +49,8 @@ impl Layer {
         }
         let content = (self.build)(window, cx);
         if let Reach::Lifted = self.reach {
-            return content;
+            let ink = Theme::of(cx).ink();
+            return div().text_color(ink).child(content).into_any_element();
         }
         let viewport = window.viewport_size();
         let cover = div()
@@ -97,8 +99,9 @@ mod tests {
 
     use super::*;
     use crate::Portal;
+    use crate::foundation::{Icon, IconName};
     use crate::test_support::floats::floated;
-    use crate::test_support::probe::{open, open_floating};
+    use crate::test_support::probe::{inks, open, open_floating};
     use crate::testing::newest_window;
 
     const OFFSET: f32 = 24.0;
@@ -145,6 +148,25 @@ mod tests {
             let painted = window.debug_bounds("floated").unwrap_or_default();
             assert_eq!(painted.origin, point(px(expected), px(expected)), "{case}");
         }
+    }
+
+    fn lifted_icon(
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let build: Build = Rc::new(|_, _| Icon::new(IconName::Plus).into_any_element());
+        let lifted = Layer {
+            build,
+            ..layer(Reach::Lifted)
+        };
+        lifted.inline(window, cx)
+    }
+
+    #[gpui::test]
+    fn what_names_no_colour_in_a_lifted_layer_takes_the_theme_s_ink(cx: &mut TestAppContext) {
+        let window = open(cx, lifted_icon);
+        let ink = window.update(|_, cx| Theme::of(cx).ink());
+        assert_eq!(inks(window), [ink]);
     }
 
     #[gpui::test]
