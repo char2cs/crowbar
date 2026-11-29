@@ -14,6 +14,14 @@ pub enum IdeStop {
 
 impl IdeStop {
     #[must_use]
+    pub fn edge(self) -> Option<Edge> {
+        match self {
+            Self::Closed(edge) | Self::Dock(edge) => Some(edge),
+            Self::Full => None,
+        }
+    }
+
+    #[must_use]
     pub fn can_dock(
         edge: Edge,
         area: Rect,
@@ -41,6 +49,14 @@ mod tests {
             let area = sized(size);
             assert_eq!(IdeStop::can_dock(edge, area), fits, "{edge:?} {area:?}");
         }
+    }
+
+    #[test]
+    fn only_a_full_shell_names_no_edge() {
+        let named = [IdeStop::Closed(Edge::Top), IdeStop::Dock(Edge::Left)];
+        let edges = named.map(IdeStop::edge);
+        assert_eq!(edges, [Some(Edge::Top), Some(Edge::Left)]);
+        assert_eq!(IdeStop::Full.edge(), None);
     }
 
     fn sized((width, height): (f32, f32)) -> Rect {
