@@ -54,6 +54,13 @@ impl Host {
         self.platform.follow_caret(report)
     }
 
+    pub fn follow_motion(
+        &self,
+        report: crate::backend::MotionReport,
+    ) -> Result<()> {
+        self.platform.follow_motion(report)
+    }
+
     #[must_use]
     pub fn desktop(&self) -> Desktop {
         Desktop::new(Rc::clone(&self.platform))

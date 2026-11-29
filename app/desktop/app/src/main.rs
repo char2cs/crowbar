@@ -23,6 +23,7 @@ use crate::adapters::termination_signals::termination_signals;
 use crate::app_options::AppOptions;
 use crate::daemon::daemon_link::DaemonLink;
 use crate::panes::editor::editor_panes::DRAFTS_FILE;
+use crate::panes::kinds::desktop_reports::DesktopReports;
 use crate::panes::kinds::host_builder::build_host;
 use crate::shell::inbox::data_signal;
 use crate::shell::ports::Ports;
@@ -32,7 +33,7 @@ use crate::shell::shell_state::persistence::layout_store::LayoutStore;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::assembly::shell_parts::ShellParts;
 use crate::shell::window::app_menu;
-use crate::shell::window::caret_follower;
+use crate::shell::window::desktop_follower;
 use crate::shell::window::quitting;
 use crate::shell::window::window_memory::WindowMemory;
 use crate::shell::window::window_vibrancy;
@@ -132,8 +133,10 @@ fn main() -> anyhow::Result<()> {
         env!("CARGO_PKG_VERSION"),
     )?;
     let link = Rc::new(DaemonLink::start(&options, termination_signals)?);
-    let (caret, caret_changes) = caret_follower::channel();
-    let host = build_host(&options, (link.transport(), caret), Path::is_file)?;
+    let (caret, caret_changes) = desktop_follower::channel();
+    let (motion, motion_changes) = desktop_follower::channel();
+    let reports = DesktopReports { caret, motion };
+    let host = build_host(&options, (link.transport(), reports), Path::is_file)?;
     let store = LayoutStore::on_disk(options.state_dir().join("layout.json"));
     let (requests, queue) = async_channel::unbounded();
     let (data, data_queued) = data_signal::start_data(&link, &link.handle(), &requests);
@@ -152,7 +155,8 @@ fn main() -> anyhow::Result<()> {
     gpui_platform::application()
         .with_assets(ui::assets())
         .run(move |cx: &mut App| {
-            caret_follower::follow(caret_changes, cx);
+            desktop_follower::follow(caret_changes, desktop_follower::ui_blink, cx);
+            desktop_follower::follow(motion_changes, desktop_follower::ui_motion, cx);
             start(cx, (&options, parts));
         });
     Ok(())

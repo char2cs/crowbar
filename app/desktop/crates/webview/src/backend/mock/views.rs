@@ -1,6 +1,7 @@
 use crate::backend::desktop::caret_blink::CaretReport;
 use crate::backend::desktop::color_scheme::ColorScheme;
 use crate::backend::desktop::desktop_settings::DesktopSettings;
+use crate::backend::desktop::motion_report::MotionReport;
 use crate::backend::mock::call::Call;
 use crate::backend::mock::mock_platform::MockPlatform;
 use crate::backend::view::browsing_data::BrowsingData;
@@ -124,6 +125,14 @@ impl DesktopSettings for MockPlatform {
         Ok(())
     }
 
+    fn follow_motion(
+        &self,
+        _report: MotionReport,
+    ) -> Result<()> {
+        self.record(Call::FollowMotion);
+        Ok(())
+    }
+
     fn draw_widgets_in(
         &self,
         scheme: ColorScheme,
@@ -166,6 +175,7 @@ mod tests {
             Call::FocusParent { .. } => "focus_parent",
             Call::ClearBrowsingData => "clear",
             Call::FollowCaret => "follow_caret",
+            Call::FollowMotion => "follow_motion",
             Call::Destroy { .. } => "destroy",
             _ => "other",
         }
@@ -180,6 +190,7 @@ mod tests {
         mock.focus_parent(id).unwrap();
         mock.clear_browsing_data().unwrap();
         mock.follow_caret(Arc::new(|_| ())).unwrap();
+        mock.follow_motion(Arc::new(|_| ())).unwrap();
         mock.destroy(id).unwrap();
         let kinds: Vec<&str> = mock.calls().iter().map(kind_of).collect();
         assert_eq!(
@@ -190,6 +201,7 @@ mod tests {
                 "focus_parent",
                 "clear",
                 "follow_caret",
+                "follow_motion",
                 "destroy"
             ],
             "order"

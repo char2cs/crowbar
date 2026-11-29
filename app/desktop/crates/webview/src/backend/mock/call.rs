@@ -60,6 +60,7 @@ pub enum Call {
     Settle,
     ClearBrowsingData,
     FollowCaret,
+    FollowMotion,
     DrawWidgetsIn {
         scheme: crate::backend::desktop::color_scheme::ColorScheme,
     },

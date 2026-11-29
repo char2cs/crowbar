@@ -12,6 +12,7 @@ pub use desktop::color_scheme::ColorScheme;
 pub use desktop::desktop_settings::DesktopSettings;
 pub use desktop::file_choosing::{ChosenFiles, FileChoosing};
 pub use desktop::menu_popping::{ChosenEntry, MenuPopping};
+pub use desktop::motion_report::MotionReport;
 pub use host_config::HostConfig;
 #[cfg(feature = "mock")]
 pub use mock::{Call, MockPlatform};

@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 use daemonapi::{Call, Switch};
 use settings::{Change, Error, RecordCommand};
@@ -125,6 +126,15 @@ impl SettingsCore {
 }
 
 impl SettingsCore {
+    pub(crate) fn agents_saved(&self) {
+        self.agents_revision.fetch_add(1, Ordering::SeqCst);
+        (self.signal)();
+    }
+
+    pub(crate) fn agents_revision(&self) -> u64 {
+        self.agents_revision.load(Ordering::SeqCst)
+    }
+
     fn save_refused(
         &self,
         error: &daemonapi::Error,
@@ -144,6 +154,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::store::settings_core::agents::descriptors;
     use crate::test_support::{AGENTS, AGENTS_PUT, SettingsRig, agents_ready};
     use settings::Change;
 
@@ -156,8 +167,10 @@ mod tests {
 
     #[tokio::test]
     async fn agent_flags_and_order_are_put_as_the_whole_preference_list() {
-        let rig = SettingsRig::open(&[AGENTS, AGENTS_PUT]);
+        let upload = ("POST", descriptors::PATH, r#"{"id":"mine","findings":[]}"#);
+        let rig = SettingsRig::open(&[AGENTS, AGENTS_PUT, upload]);
         rig.agents_ready().await;
+        assert_eq!(rig.core.agents_revision(), 0, "reading changes nothing");
         let disable = RecordCommand::SetFlag {
             flag: "enabled".into(),
             on: false,
@@ -168,6 +181,8 @@ mod tests {
             .unwrap();
         rig.changes_until(two_agent_updates).await;
         assert_eq!(rig.core.agents_revision(), 2, "one per save");
+        rig.core.upload_descriptor(b"id: mine\n".to_vec());
+        rig.until(|core| core.agents_revision() == 3).await;
         let puts: Vec<_> = rig
             .daemon
             .seen()

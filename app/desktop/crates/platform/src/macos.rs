@@ -5,6 +5,7 @@ mod frost;
 mod haptic;
 mod menu_pick;
 mod menu_row;
+mod motion_watch;
 mod page_clip;
 mod process_exit;
 
@@ -14,5 +15,6 @@ pub use context_menu::ContextMenu;
 pub use frost::{Frost, frost_window};
 pub use haptic::alignment_tick;
 pub use menu_row::MenuRow;
+pub use motion_watch::follow_motion;
 pub use page_clip::PageClip;
 pub use process_exit::ProcessExit;

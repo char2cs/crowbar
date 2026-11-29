@@ -2,15 +2,18 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gtk::prelude::*;
+use platform::MotionPreference;
 
 use crate::backend::desktop::caret_blink::{CaretBlink, CaretReport};
 use crate::backend::desktop::color_scheme::ColorScheme;
 use crate::backend::desktop::desktop_settings::DesktopSettings;
+use crate::backend::desktop::motion_report::MotionReport;
 use crate::backend::native::linux::gtk_platform::GtkPlatform;
 use crate::error::Result;
 
 const BLINK: &str = "gtk-cursor-blink";
 const BLINK_TIME: &str = "gtk-cursor-blink-time";
+const ANIMATIONS: &str = "gtk-enable-animations";
 const PHASES_PER_CYCLE: u64 = 2;
 
 impl DesktopSettings for GtkPlatform {
@@ -19,6 +22,13 @@ impl DesktopSettings for GtkPlatform {
         report: CaretReport,
     ) -> Result<()> {
         self.post(move |_| follow(&report))
+    }
+
+    fn follow_motion(
+        &self,
+        report: MotionReport,
+    ) -> Result<()> {
+        self.post(move |_| follow_animations(report))
     }
 
     fn draw_widgets_in(
@@ -60,6 +70,23 @@ fn watch(
     });
 }
 
+pub(crate) fn follow_animations(report: MotionReport) {
+    let Some(settings) = gtk::Settings::default() else {
+        return;
+    };
+    report(motion_of(&settings));
+    settings.connect_notify_local(Some(ANIMATIONS), move |settings, _| {
+        report(motion_of(settings));
+    });
+}
+
+fn motion_of(settings: &gtk::Settings) -> MotionPreference {
+    if settings.is_gtk_enable_animations() {
+        return MotionPreference::Full;
+    }
+    MotionPreference::Reduced
+}
+
 fn blink_of(settings: &gtk::Settings) -> CaretBlink {
     if !settings.is_gtk_cursor_blink() {
         return CaretBlink::Steady;
@@ -72,28 +99,37 @@ fn blink_of(settings: &gtk::Settings) -> CaretBlink {
 mod tests {
     use super::*;
 
-    #[test]
-    fn following_the_caret_is_posted_to_the_gtk_thread() {
-        let (jobs, inbox) = async_channel::unbounded();
-        let platform = GtkPlatform {
-            jobs,
-            stopped: None,
-        };
-        assert!(platform.follow_caret(Arc::new(|_| ())).is_ok(), "posted");
-        assert_eq!(inbox.len(), 1, "one job waits for the GTK thread");
-    }
+    type Posts = fn(&GtkPlatform) -> Result<()>;
+
+    const POSTED: [(&str, Posts); 3] = [
+        ("the caret", |platform| {
+            platform.follow_caret(Arc::new(|_| ()))
+        }),
+        ("motion", |platform| {
+            platform.follow_motion(Arc::new(|_| ()))
+        }),
+        ("the widgets scheme", |platform| {
+            platform.draw_widgets_in(ColorScheme::Dark)
+        }),
+    ];
 
     #[test]
-    fn the_widgets_scheme_is_posted_to_the_gtk_thread() {
+    fn each_desktop_setting_is_posted_to_the_gtk_thread() {
+        for (name, post) in POSTED {
+            assert_one_job_is_posted(name, post);
+        }
+    }
+
+    fn assert_one_job_is_posted(
+        name: &str,
+        post: Posts,
+    ) {
         let (jobs, inbox) = async_channel::unbounded();
         let platform = GtkPlatform {
             jobs,
             stopped: None,
         };
-        assert!(
-            platform.draw_widgets_in(ColorScheme::Dark).is_ok(),
-            "posted"
-        );
-        assert_eq!(inbox.len(), 1, "one job waits for the GTK thread");
+        assert!(post(&platform).is_ok(), "{name}: posted");
+        assert_eq!(inbox.len(), 1, "{name}: one job waits for the GTK thread");
     }
 }

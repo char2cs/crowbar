@@ -6,6 +6,7 @@ mod link_target;
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
+mod motion_preference;
 mod platform;
 
 pub use error::Error;
@@ -17,6 +18,7 @@ pub use linux::{
 #[cfg(target_os = "macos")]
 pub use macos::{
     AppkitParent, ClipShape, ContextMenu, Frost, MenuRow, PageClip, ProcessExit, alignment_tick,
-    frost_window, on_next_turn,
+    follow_motion, frost_window, on_next_turn,
 };
+pub use motion_preference::MotionPreference;
 pub use platform::{follow_link, open_external, open_path, reveal_in_file_manager};

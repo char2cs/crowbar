@@ -1,7 +1,7 @@
 pub(crate) mod app_menu;
 pub(crate) mod backdrop;
-pub(crate) mod caret_follower;
 pub(crate) mod chrome;
+pub(crate) mod desktop_follower;
 pub(crate) mod notice_key;
 pub(crate) mod notices;
 pub(crate) mod pixels;

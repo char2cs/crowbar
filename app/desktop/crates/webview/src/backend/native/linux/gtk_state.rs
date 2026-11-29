@@ -254,16 +254,18 @@ impl GtkState {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
     use std::sync::mpsc;
+    use std::sync::{Arc, Mutex};
     use std::time::{Duration, Instant};
 
     use std::cell::Cell;
     use std::rc::Rc;
 
-    use gtk::prelude::{BoxExt as _, ContainerExt as _};
+    use gtk::prelude::{BoxExt as _, ContainerExt as _, GtkSettingsExt as _};
+    use platform::MotionPreference;
 
     use super::*;
+    use crate::backend::native::linux::desktop_settings::follow_animations;
     use crate::scheme::ProtocolRequest;
     use crate::scheme::ProtocolResponse;
     use crate::scheme::{ProtocolHandler, ProtocolResponder};
@@ -485,6 +487,22 @@ mod tests {
         a_page_request_body_reaches_the_protocol_handler();
         only_focus_inside_the_view_lays_it_out();
         the_chooser_is_transient_for_the_shell_window();
+        the_motion_preference_follows_the_animations_setting();
+    }
+
+    fn the_motion_preference_follows_the_animations_setting() {
+        let settings = gtk::Settings::default().unwrap();
+        settings.set_gtk_enable_animations(true);
+        let heard = Arc::new(Mutex::new(Vec::new()));
+        let log = Arc::clone(&heard);
+        follow_animations(Arc::new(move |told| log.lock().unwrap().push(told)));
+        settings.set_gtk_enable_animations(false);
+        let want = [MotionPreference::Full, MotionPreference::Reduced];
+        assert_eq!(
+            *heard.lock().unwrap(),
+            want,
+            "read at once, then on a change"
+        );
     }
 
     fn the_chooser_is_transient_for_the_shell_window() {

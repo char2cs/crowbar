@@ -8,6 +8,7 @@ use webview::HostConfig;
 use crate::app_options::AppOptions;
 use crate::error::Result;
 use crate::panes::kinds::core_panes::register_core_panes;
+use crate::panes::kinds::desktop_reports::DesktopReports;
 
 pub(crate) const WEBVIEW_DIR: &str = "webview";
 
@@ -15,7 +16,7 @@ const SCHEME: &str = "crowbar";
 
 pub(crate) fn build_host(
     options: &AppOptions,
-    (transport, caret): (Arc<dyn DaemonTransport>, webview::CaretReport),
+    (transport, reports): (Arc<dyn DaemonTransport>, DesktopReports),
     is_file: impl Fn(&Path) -> bool,
 ) -> Result<PaneHost> {
     let tables = PaneTables::default();
@@ -31,7 +32,8 @@ pub(crate) fn build_host(
         protocol: Arc::new(protocol),
         data_dir: Some(options.state_dir().join(WEBVIEW_DIR)),
     })?;
-    webviews.follow_caret(caret)?;
+    webviews.follow_caret(reports.caret)?;
+    webviews.follow_motion(reports.motion)?;
     let config = panehost::Config {
         scheme: SCHEME.into(),
         host: HostId::new("local")?,
@@ -68,12 +70,12 @@ mod tests {
     fn a_missing_bundle_stops_the_host_before_any_web_view_exists() {
         let missing = PathBuf::from("/nonexistent-crowbar-panes");
         let transport = Arc::new(NoDaemon::timing_out());
-        let error = build_host(
-            &options(missing.clone()),
-            (transport, Arc::new(|_| ())),
-            |_| false,
-        )
-        .unwrap_err();
+        let reports = DesktopReports {
+            caret: Arc::new(|_| ()),
+            motion: Arc::new(|_| ()),
+        };
+        let error =
+            build_host(&options(missing.clone()), (transport, reports), |_| false).unwrap_err();
         assert!(
             matches!(&error, Error::PanesMissing(entry) if entry.starts_with(&missing)),
             "{error}"
