@@ -2,12 +2,33 @@ import {
   hydrateHostPlacements,
   startHostPlacementCache,
 } from '@/features/hosts/lib/host-placements'
-import { startHostStatus } from '@/features/hosts/lib/host-status'
+import type { ProbeScope } from '@/features/hosts/lib/probe-scope'
+import { feedHostOf } from '@/features/hosts/lib/host-resolve-cached'
+import { hostStatusOf, startHostStatus } from '@/features/hosts/lib/host-status'
+import { shownChats } from '@/features/panes/lib/shown-chat-feeds'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { subscribeHostResolution } from '@/lib/host-resolve'
+
+const SHOWN_CHAT_HOSTS: ProbeScope = {
+  wants: (hostId) => {
+    const status = hostStatusOf(hostId)
+    if (status === 'down' || status === 'needs-repair') return true
+    const held = shownChats().map(feedHostOf)
+    return held.includes(hostId) || held.includes(null)
+  },
+  follow: (onChange) => {
+    const stops = [
+      windowPaneStore.subscribe(onChange),
+      subscribeHostResolution(undefined, onChange),
+    ]
+    return () => stops.forEach((stop) => stop())
+  },
+}
 
 export async function followChatHosts(): Promise<() => void> {
   await hydrateHostPlacements()
   const stopCache = startHostPlacementCache()
-  const stopStatus = startHostStatus()
+  const stopStatus = startHostStatus(SHOWN_CHAT_HOSTS)
   return () => {
     stopStatus()
     stopCache()
