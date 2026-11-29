@@ -18,6 +18,7 @@ use crate::tab_bar::sidebar_state::SidebarState;
 use crate::tab_bar::window_grip;
 
 const DROP_LINE_INSET: f32 = 4.0;
+const DROP_LINE_WIDTH: f32 = 2.0;
 
 impl Render for TabBar {
     fn render(
@@ -100,10 +101,10 @@ impl TabBar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let resized = self.row.size.width != row.size.width;
+        let was = (self.row.size.width, self.scroll.offset());
         self.row = row;
         self.reveal_active();
-        if resized {
+        if was != (row.size.width, self.scroll.offset()) {
             cx.defer_in(window, |_, _, cx| cx.notify());
         }
     }
@@ -194,12 +195,15 @@ impl TabBar {
         let x = incoming.line_x(now, motion)
             + f32::from(self.scroll.offset().x)
             + f32::from(self.strip_left() - self.row.origin.x);
+        let last = f32::from(self.row.size.width) - DROP_LINE_WIDTH;
+        let left = (x - DROP_LINE_WIDTH / 2.0).min(last).max(0.0);
         Some(
             div()
+                .debug_selector(|| "tab-drop-line".into())
                 .absolute()
-                .left(px(x - 1.0))
+                .left(px(left))
                 .top(px(BODY_TOP + DROP_LINE_INSET))
-                .w(px(2.0))
+                .w(px(DROP_LINE_WIDTH))
                 .h(px(BODY_HEIGHT - 2.0 * DROP_LINE_INSET))
                 .rounded_full()
                 .bg(palette.sidebar_drop_line())
@@ -274,6 +278,26 @@ mod tests {
             [bar.shift(0, TabId(1), at), bar.shift(1, TabId(2), at)]
         });
         assert_eq!(shifts, [0.0, 0.0], "the gap closes off the strip");
+    }
+
+    #[gpui::test]
+    fn the_drop_line_shows_whole_at_either_flush_end_of_the_strip(cx: &mut TestAppContext) {
+        let cases = [(SidebarState::Open, 2.0), (SidebarState::OpenRight, 897.0)];
+        for (state, x) in cases {
+            let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 1);
+            let (bar, cx) = (harness.bar, harness.cx);
+            cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+            cx.simulate_resize(gpui::size(gpui::px(900.0), gpui::px(400.0)));
+            bar.update(cx, |bar, cx| bar.set_sidebar(state, cx));
+            cx.run_until_parked();
+            let at = gpui::point(gpui::px(x), gpui::px(21.0));
+            bar.update(cx, |bar, cx| bar.hover_at((at, None), cx));
+            cx.run_until_parked();
+            let line = cx.debug_bounds("tab-drop-line").expect("a drop line");
+            let (left, right) = (f32::from(line.left()), f32::from(line.right()));
+            assert!(left >= 0.0 && right <= 900.0, "{state:?}: {left}..{right}");
+            assert_eq!(right - left, 2.0, "{state:?}");
+        }
     }
 
     #[gpui::test]

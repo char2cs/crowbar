@@ -4,7 +4,7 @@ use gpui::App;
 use ui::Motion;
 
 use crate::strip_metrics::{BODY_INSET, body_width};
-use crate::tab::{FLARE, joins_pane};
+use crate::tab::{FLARE, ShellLook, joins_pane};
 use crate::tab_bar::TabBar;
 use crate::tab_bar::edge_glides::EdgeGlides;
 
@@ -59,7 +59,7 @@ impl TabBar {
         let index = self.sidebar.flush_index(self.tabs.len())?;
         let tab = self.tabs.get(index)?;
         let span = *self.slot_spans().get(index)?;
-        if self.active != Some(tab.id) || !joins_pane(tab.members.len()) {
+        if self.look_of(index) != ShellLook::Active || !joins_pane(tab.members.len()) {
             return None;
         }
         let strip = f32::from(self.strip_left() - self.row.origin.x);
@@ -113,8 +113,6 @@ mod tests {
         cx.simulate_resize(size(px(900.0), px(400.0)));
         bar.update(cx, |bar, cx| bar.set_sidebar(state, cx));
         cx.run_until_parked();
-        cx.update(|window, _| window.refresh());
-        cx.run_until_parked();
         (bar, cx)
     }
 
@@ -156,8 +154,6 @@ mod tests {
         cx: &mut VisualTestContext,
     ) -> (f32, f32) {
         cx.run_until_parked();
-        cx.update(|window, _| window.refresh());
-        cx.run_until_parked();
         bar.read_with(cx, TabBar::edge_merge)
     }
 
@@ -174,6 +170,8 @@ mod tests {
         let (bar, cx) = (harness.bar, harness.cx);
         cx.update(|_, cx| cx.set_global(Motion::reduced()));
         cx.simulate_resize(size(px(600.0), px(400.0)));
+        let off_the_strip = gpui::point(px(300.0), px(200.0));
+        cx.simulate_mouse_move(off_the_strip, None, gpui::Modifiers::none());
         assert_eq!(merge_of(&bar, cx), (1.0, 0.0), "at rest");
         bar.update(cx, |bar, cx| {
             bar.scroll.set_offset(gpui::point(px(-300.0), px(0.0)));
@@ -187,6 +185,17 @@ mod tests {
         bar.update(cx, |bar, cx| bar.set_tabs(tabs, first, cx));
         assert_eq!(merge_of(&bar, cx), (1.0, 0.0), "revealed again");
         assert_eq!(stands(cx, "tab-slot-0").0, 0.0, "exactly flush");
+    }
+
+    #[gpui::test]
+    fn a_tab_held_over_for_a_merge_is_a_box_so_the_pane_keeps_its_corner(cx: &mut TestAppContext) {
+        let (bar, cx) = opened(cx, (SidebarState::Open, 1));
+        let middle = cx.debug_bounds("tab-slot-0").expect("slot").center();
+        bar.update(cx, |bar, cx| bar.hover_at((middle, None), cx));
+        assert_eq!(merge_of(&bar, cx), (0.0, 0.0), "a merge target");
+        let off_the_strip = gpui::point(px(300.0), px(200.0));
+        bar.update(cx, |bar, cx| bar.hover_at((off_the_strip, None), cx));
+        assert_eq!(merge_of(&bar, cx), (1.0, 0.0), "joined again");
     }
 
     #[gpui::test]
