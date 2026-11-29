@@ -3,7 +3,7 @@ import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { loadDraft, saveDraft } from '@/features/agent/composer/lib/draft-persistence'
+import { readDraft, writeDraft } from '@/features/agent/composer/lib/draft-persistence'
 import { holdDraftFiles, useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
 import { pickForDraft, useDraftPickStore } from '@/features/agent/composer/lib/draft-pick'
 import {
@@ -105,7 +105,7 @@ describe('finishDraftThread', () => {
 
     expect(windowPaneStore.getState().panes[held.paneId]?.chatId).toBe('c1')
     expect(useDraftSendingStore.getState().c1).toBe(false)
-    expect(loadDraft('c1')).toBe('hello')
+    expect(readDraft('c1')).toBe('hello')
   })
 
   it('queues the prompt behind the permission write before leaving the draft', async () => {
@@ -128,7 +128,7 @@ describe('finishDraftThread', () => {
       steer: false,
     })
     expect(calls).toEqual(['upload', 'send', 'retarget'])
-    expect(loadDraft('c1')).toBe('and more')
+    expect(readDraft('c1')).toBe('and more')
     expect(useDraftFilesStore.getState()[held.draftId]).toEqual([])
     expect(useDraftPickStore.getState()[held.draftId]).toBeUndefined()
   })
@@ -141,11 +141,11 @@ describe('finishDraftThread', () => {
 
     const finished = finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
 
-    expect(loadDraft('c1')).toBe('hello')
+    expect(readDraft('c1')).toBe('hello')
     uploaded()
     await finished
     expect(sendPrompt).toHaveBeenCalledOnce()
-    expect(loadDraft('c1')).toBe('')
+    expect(readDraft('c1')).toBe('')
   })
 
   const holdUpload = () => {
@@ -176,14 +176,14 @@ describe('finishDraftThread', () => {
 
   it('keeps text already in the new chat’s draft, behind the prompt until it is sent', async () => {
     const release = holdUpload()
-    saveDraft('c1', 'typed first')
+    writeDraft('c1', 'typed first')
 
     const finished = finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
 
-    expect(loadDraft('c1')).toBe('hello\n\ntyped first')
+    expect(readDraft('c1')).toBe('hello\n\ntyped first')
     release()
     await finished
-    expect(loadDraft('c1')).toBe('typed first')
+    expect(readDraft('c1')).toBe('typed first')
   })
 
   it('clears a sent prompt from an open composer that writes it back differently', async () => {
@@ -263,7 +263,7 @@ describe('finishDraftThread', () => {
 
     await finishDraftThread(from, 'c1', { ...first, files }, () => 'and more')
 
-    expect(loadDraft('c1')).toBe(kept)
+    expect(readDraft('c1')).toBe(kept)
     expect(added.mock.calls.map(([shown]) => shown)).toEqual(
       toast ? [expect.objectContaining(toast)] : [],
     )

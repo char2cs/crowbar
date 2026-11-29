@@ -28,30 +28,67 @@ function drawField(
   )
 }
 
-function reload(chatId: string) {
-  act(() => void window.dispatchEvent(new Event('pagehide')))
+function endPage() {
+  const onDisk = Array.from({ length: localStorage.length }, (_, at) => {
+    const key = localStorage.key(at)!
+    return [key, localStorage.getItem(key)!] as const
+  })
   cleanup()
+  localStorage.clear()
+  for (const [key, value] of onDisk) localStorage.setItem(key, value)
+}
+
+async function change(edit: () => void) {
+  await act(async () => edit())
+}
+
+function reopen(chatId: string) {
+  endPage()
   drawField(chatId)
+  return ref.current?.getMarkdown()
 }
 
 describe('ComposerField — a chat keeps its unsent draft', () => {
-  it('gives the words back after a reload, to that chat only', () => {
+  it('keeps the latest words when the page ends without being told, to that chat only', async () => {
     drawField('c1')
-    act(() => ref.current?.setMarkdown('half a thought'))
+    await change(() => ref.current?.setMarkdown('older words'))
+    expect(reopen('c1')).toBe('older words')
 
-    reload('c2')
-    expect(ref.current?.getMarkdown()).toBe('')
-    reload('c1')
-    expect(ref.current?.getMarkdown().trim()).toBe('half a thought')
+    await change(() => ref.current?.setMarkdown('qqq'))
+    await change(() => ref.current?.appendMarkdown('newtext'))
+
+    expect(reopen('c2')).toBe('')
+    expect(reopen('c1')).toBe('qqq\n\nnewtext')
   })
 
-  it('forgets the draft once a send clears the box', () => {
-    drawField('c3')
-    act(() => ref.current?.setMarkdown('about to send'))
-    act(() => ref.current?.clear())
+  it('does not bring deleted words back', async () => {
+    drawField('c6')
+    await change(() => ref.current?.setMarkdown('delete me'))
+    expect(reopen('c6')).toBe('delete me')
 
-    reload('c3')
-    expect(ref.current?.getMarkdown()).toBe('')
+    await change(() => ref.current?.setMarkdown(''))
+
+    expect(reopen('c6')).toBe('')
+  })
+
+  it('forgets the draft once a send clears the box', async () => {
+    drawField('c3')
+    await change(() => ref.current?.setMarkdown('about to send'))
+    await change(() => ref.current?.clear())
+
+    expect(reopen('c3')).toBe('')
+  })
+
+  it('keeps words written in the same turn the box goes away', async () => {
+    drawField('c7')
+
+    await change(() => {
+      ref.current?.setMarkdown('handed back')
+      cleanup()
+    })
+    drawField('c7')
+
+    expect(ref.current?.getMarkdown()).toBe('handed back')
   })
 })
 

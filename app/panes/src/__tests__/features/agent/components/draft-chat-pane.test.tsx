@@ -8,7 +8,7 @@ import * as threads from '@/components/layout/thread-create'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
 import { observeResizes, rect } from '@/__tests__/__fixtures__/transcript-layout'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { loadDraft } from '@/features/agent/composer/lib/draft-persistence'
+import { readDraft } from '@/features/agent/composer/lib/draft-persistence'
 import * as outbox from '@/features/agent/stores/chat-outbox'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
@@ -228,7 +228,7 @@ describe('DraftChatPane', () => {
     const view = render(pane())
     await write()
     view.unmount()
-    expect(loadDraft('draft-1')).toBe(text)
+    expect(readDraft('draft-1')).toBe(text)
 
     render(pane())
     await act(async () => fireEvent.click(start()))
@@ -459,7 +459,7 @@ describe('DraftChatPane', () => {
     expect(holding).toHaveLength(1)
     expect(holding[0]!.workspaceId).toBe('w1')
     expect(activeViewId).toBe(showing)
-    expect(loadDraft('draft-1')).toBe('# fix the bug')
+    expect(readDraft('draft-1')).toBe('# fix the bug')
   })
 
   it('leaves a still open draft view as it is when its prompt is refused', async () => {
@@ -481,7 +481,7 @@ describe('DraftChatPane', () => {
 
     await create.accept('c1')
 
-    expect(loadDraft('c1')).toBe('# and add a test')
+    expect(readDraft('c1')).toBe('# and add a test')
   })
 
   it('offers no second start while the draft is sending, whatever is typed', async () => {

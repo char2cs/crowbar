@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
-  loadDraft,
   openDraftBox,
   readDraft,
-  saveDraft,
   writeDraft,
 } from '@/features/agent/composer/lib/draft-persistence'
 
@@ -19,11 +17,10 @@ describe('a draft', () => {
     writeDraft('c1', 'kept')
 
     expect(readDraft('c1')).toBe('kept')
-    expect(loadDraft('c1')).toBe('kept')
   })
 
   it('belongs to the box showing it, and to the newer one when two overlap', () => {
-    saveDraft('c1', 'stored')
+    writeDraft('c1', 'stored')
     const older = box('older')
     const newer = box('')
     const closeOlder = openDraftBox('c1', older)
@@ -33,7 +30,6 @@ describe('a draft', () => {
     expect(readDraft('c1')).toBe('')
     writeDraft('c1', 'typed')
     expect(newer.held.text).toBe('typed')
-    expect(loadDraft('c1')).toBe('stored')
 
     closeNewer()
     expect(readDraft('c1')).toBe('stored')

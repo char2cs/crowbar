@@ -34,7 +34,7 @@ const listGlobalProviders = vi
 import { handleCreate } from '@/components/layout/create-actions'
 import { handleCreateHomeThread as openHomeDraft } from '@/components/layout/home-actions'
 import { promoteDraftThread } from '@/components/layout/draft-promote'
-import { loadDraft } from '@/features/agent/composer/lib/draft-persistence'
+import { readDraft } from '@/features/agent/composer/lib/draft-persistence'
 import { FIRST_PROMPT, draftPaneId } from '@/__tests__/__fixtures__/draft-thread'
 import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
@@ -311,7 +311,7 @@ describe('handleCreateHomeThread', () => {
 
     await sendDraft(() => 'and one more thing')
 
-    expect(loadDraft(mintedChatId())).toBe('and one more thing')
+    expect(readDraft(mintedChatId())).toBe('and one more thing')
   })
 
   it('a second send while the first create is still in flight mints nothing extra', async () => {

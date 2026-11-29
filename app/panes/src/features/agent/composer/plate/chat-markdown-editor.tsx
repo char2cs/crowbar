@@ -24,10 +24,9 @@ import { createChatPastePlugin } from '@/features/agent/composer/plate/chat-past
 import { cn } from '@/lib/utils'
 import { IS_MOBILE } from '@/utils/platform'
 import {
-  forgetDraft,
-  loadDraft,
+  keepDraft,
   openDraftBox,
-  saveDraft,
+  storedDraft,
 } from '@/features/agent/composer/lib/draft-persistence'
 
 export interface CaretEdges {
@@ -94,8 +93,8 @@ function shapeOf(editor: PlateEditor): ComposerShape {
   }
 }
 
-function loadMarkdown(editor: PlateEditor, markdown: string) {
-  editor.tf.replaceNodes(chatMarkdownToValue(markdown), { at: [], children: true })
+function loadValue(editor: PlateEditor, value: Value) {
+  editor.tf.replaceNodes(value, { at: [], children: true })
   editor.history.undos = []
   editor.history.redos = []
   const end = editor.api.end([])
@@ -253,18 +252,24 @@ export function ChatMarkdownEditor({
     (edited = true) => shapeHandlerRef.current(shapeOf(editor), edited),
     [editor],
   )
+  const keepRewrite = useCallback(() => {
+    if (persistAs && editor.operations.some((op) => op.type !== 'set_selection')) {
+      keepDraft(persistAs, editor.children as Value)
+    }
+  }, [editor, persistAs])
   const handleChange = useCallback(() => {
     const ops = editor.operations
     if (ops.length > 0 && ops.every((op) => op.type === 'set_selection')) return
+    keepRewrite()
     report(editor.children !== loadedRef.current)
-  }, [editor, report])
+  }, [editor, keepRewrite, report])
   const focusAndReport = useCallback(() => {
     editor.tf.focus()
     report()
   }, [editor, report])
   const load = useCallback(
     (markdown: string) => {
-      loadMarkdown(editor, markdown)
+      loadValue(editor, chatMarkdownToValue(markdown))
       loadedRef.current = editor.children as Value
       editor.tf.focus()
       report(false)
@@ -325,32 +330,26 @@ export function ChatMarkdownEditor({
         focusAndReport()
       },
       focus: () => editor.tf.focus(),
-      clear: () => {
-        if (persistAs) forgetDraft(persistAs)
-        load('')
-      },
+      clear: () => load(''),
     }
     return locked ? { ...handle, ...LOCKED_WRITES } : handle
-  }, [editor, focusAndReport, load, locked, report, persistAs])
+  }, [editor, focusAndReport, load, locked, report])
 
   useEffect(() => {
     if (!persistAs) return
-    const saved = loadDraft(persistAs)
+    const saved = storedDraft(persistAs)
     if (saved && shapeOf(editor).empty) {
-      loadMarkdown(editor, saved)
+      loadValue(editor, saved)
       loadedRef.current = editor.children as Value
       report(false)
     }
     const read = () => chatValueToMarkdown(editor.children as Value)
     const close = openDraftBox(persistAs, { read, write: load })
-    const save = () => saveDraft(persistAs, read())
-    window.addEventListener('pagehide', save)
     return () => {
-      window.removeEventListener('pagehide', save)
       close()
-      save()
+      keepRewrite()
     }
-  }, [editor, load, persistAs, report])
+  }, [editor, keepRewrite, load, persistAs, report])
 
   const heightObserverRef = useRef<ResizeObserver | null>(null)
   const reportHeightFrom = useCallback(
