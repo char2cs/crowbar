@@ -98,7 +98,7 @@ impl Tint {
             muted: Some(ground.muted(ink)),
             ground: Some(ground),
             chrome: ground.chrome(),
-            solid: ground.color(),
+            solid: painted.behind_sidebar(),
             ..self
         }
     }
@@ -352,6 +352,37 @@ mod tests {
         for &(dot, opacity, expected) in CHROME {
             let found = FOUR.map(|conditions| tint(dot, opacity, conditions).chrome());
             assert_eq!(found, expected, "{dot:?}");
+        }
+    }
+
+    #[test]
+    fn a_mid_green_window_in_a_dark_app_gets_light_ink() {
+        let green = theme(&[[80, 160, 110]], 0.65);
+        let ground = painted(&green, nominal(FOUR[1]), [130.0, 450.0]);
+        assert_eq!(ground, Rgb::new(63, 108, 78), "about rgb(70, 105, 80)");
+        let found = Tint::of(&green, FOUR[1]);
+        assert_eq!(found.chrome(), Scheme::Dark, "{found:?}");
+        let ink = found.ink().expect("ink");
+        assert!(shown(ink, ground) >= 4.5, "{found:?}");
+    }
+
+    fn apart(
+        a: Rgb,
+        b: Rgb,
+    ) -> u8 {
+        let pairs = a.channels().into_iter().zip(b.channels());
+        pairs.map(|(a, b)| a.abs_diff(b)).max().unwrap_or(0)
+    }
+
+    #[test]
+    fn the_flat_sidebar_fill_is_the_colour_behind_the_sidebar() {
+        let presets = pages().iter().flatten();
+        let themes = presets.map(|preset| blended(preset, 0.8));
+        for (theme, conditions) in everywhere(themes) {
+            let behind = painted(&theme, nominal(conditions), [130.0, 450.0]);
+            let solid = Tint::of(&theme, conditions).solid();
+            let off = apart(solid, behind);
+            assert!(off <= 32, "{theme:?}: {solid:?} {behind:?}");
         }
     }
 

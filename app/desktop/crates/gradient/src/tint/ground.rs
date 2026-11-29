@@ -32,10 +32,6 @@ impl Ground {
         black
     }
 
-    pub(crate) fn color(self) -> Rgb {
-        self.color
-    }
-
     pub(crate) fn chrome(self) -> Scheme {
         if self.pole == WHITE {
             return Scheme::Dark;
