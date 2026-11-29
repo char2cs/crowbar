@@ -1,7 +1,8 @@
 use gpui::{
-    AnyElement, App, Context, DispatchPhase, Entity, IntoElement, MouseButton, MouseMoveEvent,
-    MouseUpEvent, Styled, Window, canvas,
+    AnyElement, App, Context, DispatchPhase, DragMoveEvent, Entity, IntoElement, MouseButton,
+    MouseMoveEvent, MouseUpEvent, Pixels, Point, Styled, Window, canvas,
 };
+use ui::DraggedRow;
 
 use crate::sidebar::Sidebar;
 
@@ -60,6 +61,25 @@ impl Sidebar {
         if event.pressed_button.is_none() && pressed {
             self.cancel_drag(window, cx);
         }
+    }
+
+    pub(crate) fn leave_tree(
+        &mut self,
+        event: &DragMoveEvent<DraggedRow>,
+        _: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if !self.tree_holds(event.event.position) {
+            self.aim_hint(None, cx);
+        }
+    }
+
+    pub(crate) fn tree_holds(
+        &mut self,
+        at: Point<Pixels>,
+    ) -> bool {
+        let active = self.data.active_project();
+        active.is_some_and(|project| self.scrolls.of_space(&project).bounds().contains(&at))
     }
 
     pub fn cancel_drag(
@@ -189,5 +209,46 @@ mod tests {
         sidebar.update_in(cx, crate::sidebar::Sidebar::cancel_drag);
         assert!(!still_lifted(&sidebar, cx));
         assert_eq!(recorder.sent(), vec![]);
+    }
+
+    fn is_bar(
+        quad: &gpui::Quad,
+        (color, thick): (gpui::Hsla, f32),
+    ) -> bool {
+        let flat = (quad.bounds.size.height.as_f32() - thick).abs() < f32::EPSILON;
+        flat && quad.background.as_solid() == Some(color)
+    }
+
+    fn line_painted(cx: &mut gpui::VisualTestContext) -> bool {
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            let chrome = ui::Theme::of(cx).palette(ui::Surface::Chrome);
+            let bar = (chrome.sidebar_drop_line(), 2.0 * window.scale_factor());
+            window.painted_quads().iter().any(|quad| is_bar(quad, bar))
+        })
+    }
+
+    #[gpui::test]
+    fn the_insertion_line_goes_once_a_held_row_leaves_the_tree(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        let row =
+            |name: &str| sidebar.read_with(cx, |this, _| this.row_bounds.of(&RowId::from(name)));
+        let from = row("chat").expect("the dragged row").center();
+        let onto = row("folder").expect("the target row");
+        let between = point(onto.center().x, onto.top() + px(2.0));
+        let strip = point(px(700.0), px(21.0));
+        let above_the_tree = point(onto.center().x, px(2.0));
+        let none = gpui::Modifiers::none();
+        let held = Some(gpui::MouseButton::Left);
+        cx.simulate_mouse_down(from, gpui::MouseButton::Left, none);
+        for away in [strip, above_the_tree] {
+            cx.simulate_mouse_move(between, held, none);
+            cx.simulate_mouse_move(between, held, none);
+            assert!(line_painted(cx), "over the tree");
+            cx.simulate_mouse_move(away, held, none);
+            assert!(!line_painted(cx), "at {away:?}");
+        }
+        cx.simulate_mouse_up(strip, gpui::MouseButton::Left, none);
+        assert_eq!(recorder.sent(), vec![], "nothing dropped");
     }
 }

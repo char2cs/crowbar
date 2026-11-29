@@ -1,10 +1,11 @@
 use std::time::Instant;
 
 use gpui::{Pixels, Point};
-use ui::{CubicBezier, Glide, Motion, timing};
+use ui::{CubicBezier, Float, Glide, Motion, timing};
 
 use crate::gesture::stance::Stance;
 use crate::gesture::strip_drag::StripDrag;
+use crate::strip_metrics::{JOINED_DEPTH, ROW_HEIGHT};
 
 const SOURCE_IN_STRIP: f32 = 0.0;
 const SOURCE_OFF_STRIP: f32 = 0.4;
@@ -74,6 +75,27 @@ impl DragSession {
             return Stance::Away;
         }
         Stance::Held
+    }
+
+    pub(crate) fn float(&self) -> Float {
+        if self.out {
+            return Float::Drag;
+        }
+        Float::Popover
+    }
+
+    pub(crate) fn ground(&self) -> f32 {
+        f32::from(u8::from(self.out))
+    }
+
+    pub(crate) fn depth(
+        &self,
+        top: f32,
+    ) -> f32 {
+        if self.out {
+            return JOINED_DEPTH;
+        }
+        ROW_HEIGHT - top
     }
 
     pub(crate) fn source_opacity(&self) -> f32 {

@@ -7,7 +7,7 @@ use gpui::{
     ParentElement, Render, Stateful, StyleRefinement, Styled, Window, div, px,
 };
 use sidebar::DockSide;
-use ui::{HoverFill, Motion, Portal, Surface, Theme};
+use ui::{DraggedRow, HoverFill, Motion, Portal, Surface, Theme};
 
 use crate::sidebar::Sidebar;
 use crate::sidebar::layout::geometry::Geometry;
@@ -41,7 +41,8 @@ impl Render for Sidebar {
             .flex()
             .size_full()
             .when(self.drag.lifted.is_some(), Styled::cursor_grabbing)
-            .on_mouse_move(cx.listener(Self::track_pointer));
+            .on_mouse_move(cx.listener(Self::track_pointer))
+            .on_drag_move::<DraggedRow>(cx.listener(Self::leave_tree));
         let row = match geometry.side {
             DockSide::Left => row.child(side_column).child(handle).child(content),
             DockSide::Right => row.child(content).child(handle).child(side_column),

@@ -51,6 +51,14 @@ impl Sidebar {
             return;
         }
         let hint = self.hint_for(point);
+        self.aim_hint(hint, cx);
+    }
+
+    pub(crate) fn aim_hint(
+        &mut self,
+        hint: Option<DropHint>,
+        cx: &mut Context<'_, Self>,
+    ) {
         if hint != self.drag.hint {
             self.drag.hint = hint;
             self.aim_line(cx);
@@ -168,11 +176,10 @@ impl Sidebar {
         &mut self,
         point: &DragPoint,
     ) -> Option<DropHint> {
-        let project = self.data.active_project()?;
-        let viewport = self.scrolls.of_space(&project).bounds();
-        if !viewport.contains(&point.at) {
+        if !self.tree_holds(point.at) {
             return None;
         }
+        let project = self.data.active_project()?;
         let folded = |row: &RowId| self.tree.folded().any(|id| id == row);
         DropHint::resolve(&self.data.tree(&project).rows, point, folded)
     }

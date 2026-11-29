@@ -173,7 +173,7 @@ impl TabBar {
         };
         let grab_y = f32::from(press.origin.y - self.row.origin.y) - BODY_TOP;
         self.drag = Some(DragSession::new(engine, position, grab_y, self.tabs.len()));
-        cx.notify();
+        self.drag_to(position, cx);
     }
 
     fn settle_into_slot(

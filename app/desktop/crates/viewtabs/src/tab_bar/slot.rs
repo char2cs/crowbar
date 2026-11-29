@@ -10,8 +10,9 @@ use ui::{Motion, Surface, Theme};
 
 use crate::event::Event;
 use crate::gesture::{DragSession, TabDrop};
-use crate::strip_metrics::{BODY_INSET, BODY_TOP, ROW_HEIGHT, body_width};
-use crate::tab::{CloseAction, ShellLook, TabShell};
+use crate::span::Span;
+use crate::strip_metrics::{BODY_INSET, BODY_TOP, JOINED_DEPTH, ROW_HEIGHT, as_float, body_width};
+use crate::tab::{CloseAction, ShellLook, TabShell, TabView};
 use crate::tab_bar::tab_fades::separator_hidden;
 use crate::tab_bar::{TabBar, position};
 
@@ -34,16 +35,17 @@ impl TabBar {
         };
         let id = tab.id;
         let at = ((self.clock)(), Motion::of(cx));
-        let shell = TabShell {
-            id: ("tab", id.0).into(),
-            members: tab.members.clone(),
-            look: self.look_of(index),
-            width: body_width(width),
-            hover: self.fills.value(id, 0.0, at),
-            merged: self.merge_of(id, at),
-            lift: 0.0,
-            on_close: Some(Self::close_action(id, cx)),
+        let body = div()
+            .absolute()
+            .left(px(BODY_INSET))
+            .top(px(BODY_TOP))
+            .child(self.shell((index, tab), width, cx));
+        let separator = Self::separator(self.separators.value(id, 0.0, at), cx);
+        let place = Span {
+            x: as_float(index) * width + dx,
+            width,
         };
+        let shown = self.uncovered(id, place, at);
         div()
             .id(("slot", id.0))
             .debug_selector(move || format!("tab-slot-{index}"))
@@ -58,15 +60,28 @@ impl TabBar {
                 MouseButton::Left,
                 cx.listener(move |this, event, _, cx| this.pressed(index, event, cx)),
             )
-            .child(Self::separator(self.separators.value(id, 0.0, at), cx))
-            .child(
-                div()
-                    .absolute()
-                    .left(px(BODY_INSET))
-                    .top(px(BODY_TOP))
-                    .child(shell),
-            )
+            .child(clipped(shown, width, [separator, body]))
             .into_any_element()
+    }
+
+    fn shell(
+        &self,
+        (index, tab): (usize, &TabView),
+        width: f32,
+        cx: &mut Context<'_, Self>,
+    ) -> TabShell {
+        let at = ((self.clock)(), Motion::of(cx));
+        TabShell {
+            id: ("tab", tab.id.0).into(),
+            members: tab.members.clone(),
+            look: self.look_of(index),
+            width: body_width(width),
+            hover: self.fills.value(tab.id, 0.0, at),
+            merged: self.merge_of(tab.id, at),
+            depth: JOINED_DEPTH,
+            lift: 0.0,
+            on_close: Some(Self::close_action(tab.id, cx)),
+        }
     }
 
     fn hover_action(
@@ -179,6 +194,28 @@ impl TabBar {
         }
         ShellLook::Idle
     }
+}
+
+fn clipped(
+    shown: Span,
+    width: f32,
+    parts: [gpui::Div; 2],
+) -> gpui::Div {
+    let inner = div()
+        .absolute()
+        .top_0()
+        .left(px(-shown.x))
+        .w(px(width))
+        .h_full()
+        .children(parts);
+    div()
+        .absolute()
+        .top_0()
+        .left(px(shown.x))
+        .w(px(shown.width))
+        .h_full()
+        .overflow_hidden()
+        .child(inner)
 }
 
 #[cfg(test)]

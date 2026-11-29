@@ -2,7 +2,6 @@ use gpui::{Bounds, Path, PathBuilder, Pixels, Point, point, px};
 
 pub(crate) const FLARE: f32 = 12.0;
 const CORNER: f32 = 10.0;
-const DEPTH: f32 = 36.0;
 const STEPS: usize = 8;
 
 type Shape = (Bounds<Pixels>, (f32, f32));
@@ -37,22 +36,23 @@ pub(crate) fn joined_outline(shape: Shape) -> Option<Path> {
         .ok()
 }
 
-fn steps((body, (left_merge, right_merge)): Shape) -> [Step; STEPS] {
-    let flare_of = |merge: f32| FLARE * (1.0 - merge.clamp(0.0, 1.0));
+fn steps((frame, (left_merge, right_merge)): Shape) -> [Step; STEPS] {
+    let width = f32::from(frame.size.width);
+    let depth = f32::from(frame.size.height).max(CORNER);
+    let flare_of = |merge: f32| (FLARE * (1.0 - merge.clamp(0.0, 1.0))).min(depth - CORNER);
     let (before, after) = (flare_of(left_merge), flare_of(right_merge));
-    let width = f32::from(body.size.width);
-    let at = |x: f32, y: f32| point(body.origin.x + px(x), body.origin.y + px(y));
+    let at = |x: f32, y: f32| point(frame.origin.x + px(x), frame.origin.y + px(y));
     let arc = |radius: f32| (radius > 0.0).then_some((radius, false));
     let corner = Some((CORNER, true));
     [
-        (at(-before, DEPTH), None),
-        (at(0.0, DEPTH - before), arc(before)),
+        (at(-before, depth), None),
+        (at(0.0, depth - before), arc(before)),
         (at(0.0, CORNER), None),
         (at(CORNER, 0.0), corner),
         (at(width - CORNER, 0.0), None),
         (at(width, CORNER), corner),
-        (at(width, DEPTH - after), None),
-        (at(width + after, DEPTH), arc(after)),
+        (at(width, depth - after), None),
+        (at(width + after, depth), arc(after)),
     ]
 }
 
@@ -75,7 +75,7 @@ mod tests {
     use super::*;
 
     fn body() -> Bounds<Pixels> {
-        Bounds::new(point(px(100.0), px(8.0)), size(px(200.0), px(30.0)))
+        Bounds::new(point(px(100.0), px(8.0)), size(px(200.0), px(36.0)))
     }
 
     fn reach(
