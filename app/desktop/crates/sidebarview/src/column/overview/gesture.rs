@@ -128,14 +128,15 @@ mod tests {
     use ui::Motion;
 
     use crate::sidebar::Sidebar;
-    use crate::test_support::open;
     use crate::test_support::prelude::*;
+    use crate::test_support::{Recorder, open};
 
     const FRAME: Duration = Duration::from_millis(16);
     const FRAMES: usize = 90;
     const WINDOW: (f32, f32) = (1200.0, 700.0);
 
     struct Fingers<'a> {
+        recorder: Rc<Recorder>,
         sidebar: Entity<Sidebar>,
         time: Rc<Cell<Instant>>,
         at: (f32, f32),
@@ -147,7 +148,7 @@ mod tests {
             cx: &'a mut TestAppContext,
             data: DemoShell,
         ) -> Self {
-            let (_, sidebar, cx) = open(cx, data);
+            let (recorder, sidebar, cx) = open(cx, data);
             cx.simulate_resize(size(px(WINDOW.0), px(WINDOW.1)));
             let time = Rc::new(Cell::new(Instant::now()));
             let read = Rc::clone(&time);
@@ -155,6 +156,7 @@ mod tests {
             sidebar.update_in(cx, |_, window, _| window.activate_window());
             cx.run_until_parked();
             Self {
+                recorder,
                 sidebar,
                 time,
                 at: (200.0, 300.0),
@@ -562,5 +564,29 @@ mod tests {
         assert!(between > 0.0 && between < 1.0, "{between}");
         fingers.frames(FRAMES);
         assert_eq!(faded(&mut fingers), 1.0);
+    }
+
+    #[gpui::test]
+    fn scrolling_and_a_held_pull_neither_read_trees_nor_flatten(cx: &mut TestAppContext) {
+        let mut fingers = Fingers::on(cx, DemoShell::rich());
+        let lend = |nth| fingers.recorder.lend("local", &format!("space-{nth}"));
+        (0..40).for_each(lend);
+        fingers.sidebar.update(fingers.cx, Sidebar::data_changed);
+        fingers.cx.run_until_parked();
+        fingers.land();
+        fingers.drag(0.0, 50.0);
+        let read = fingers.recorder.trees_read();
+        let flat = fingers.sidebar.update(fingers.cx, |this, _| this.tail());
+        (0..15).for_each(|_| fingers.drag(0.0, 5.0));
+        fingers.lift();
+        fingers.frames(FRAMES);
+        let rested = fingers.top("overview-head");
+        fingers.land();
+        (0..10).for_each(|_| fingers.drag(0.0, -40.0));
+        fingers.lift();
+        assert!(fingers.top("overview-head") < rested, "it scrolled");
+        assert_eq!(fingers.recorder.trees_read(), read, "no tree read");
+        let kept = fingers.sidebar.update(fingers.cx, |this, _| this.tail());
+        assert!(Rc::ptr_eq(&flat, &kept), "flattened once");
     }
 }

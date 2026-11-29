@@ -6,6 +6,7 @@ mod inline_inputs;
 mod menu_context;
 mod removing;
 mod reorder;
+mod tree_shape;
 mod visible_row;
 
 pub use deletion::{
@@ -15,6 +16,7 @@ pub use editing::Editing;
 pub use files_state::FilesState;
 pub use menu_context::MenuContext;
 pub use reorder::{DragArm, DropModes, EdgeScroll, FolderTarget, RowTree};
+pub use tree_shape::TreeShape;
 pub use visible_row::VisibleRow;
 
 use std::collections::{BTreeSet, HashSet};
@@ -30,6 +32,7 @@ pub struct Tree {
     pub(crate) editing: Editing,
     pub(crate) files: FilesState,
     pub(crate) removals: Removals,
+    pub(crate) shape: TreeShape,
 }
 
 impl Tree {
@@ -48,6 +51,7 @@ impl Tree {
         &mut self,
         row: &RowId,
     ) {
+        self.shape.change();
         if !self.folded.remove(row) {
             self.folded.insert(row.clone());
         }
@@ -57,6 +61,7 @@ impl Tree {
         &mut self,
         rows: &[RowId],
     ) {
+        self.shape.change();
         self.folded.retain(|folded| !rows.contains(folded));
     }
 
@@ -67,6 +72,7 @@ impl Tree {
         let exists = |id: &RowId| rows.iter().any(|row| &row.id == id);
         self.removals.release_gone(exists);
         self.folded.retain(exists);
+        self.shape.change();
     }
 
     pub fn visible(
@@ -222,7 +228,7 @@ mod tests {
     fn unfolding_rows_leaves_the_other_folds() {
         let mut state = toggled(&["main", "repo"]);
         state.unfold(&[RowId::from("main"), RowId::from("absent")]);
-        assert_eq!(state, toggled(&["repo"]));
+        assert_eq!(state.folded, toggled(&["repo"]).folded);
     }
 
     #[test]

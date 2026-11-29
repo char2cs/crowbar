@@ -6,20 +6,41 @@ use gpui::{AnyElement, Context, IntoElement};
 use sidebar::ProjectTree;
 
 use crate::column::overview::tail::row_window::RowWindow;
+use crate::column::overview::tail::tail_key::TailKey;
 use crate::column::overview::tail::{Tail, TailLine, others_after};
 use crate::sidebar::Sidebar;
 
 impl Sidebar {
-    pub(in crate::column::overview) fn new_tail(&mut self) -> Tail {
-        let spaces = self.viewed_spaces();
-        let order = others_after(&spaces, self.data.active_project().as_ref());
+    pub(in crate::column::overview) fn tail(&mut self) -> Rc<Tail> {
+        let key = TailKey {
+            spaces: self.viewed_spaces(),
+            active: self.data.active_project(),
+            shape: self.tree.shape(),
+        };
+        let held = self.overview.as_ref().and_then(|view| view.tail.as_ref());
+        if let Some(tail) = held.filter(|tail| tail.key == key) {
+            return Rc::clone(tail);
+        }
+        let tail = Rc::new(self.flatten(key));
+        if let Some(overview) = self.overview.as_mut() {
+            overview.tail = Some(Rc::clone(&tail));
+        }
+        tail
+    }
+
+    fn flatten(
+        &self,
+        key: TailKey,
+    ) -> Tail {
+        let spaces = &key.spaces;
+        let order = others_after(spaces, key.active.as_ref());
         let others = order.iter().filter_map(|&at| spaces.get(at));
         let mut lines = Vec::new();
         for (nth, (_, tree)) in others.enumerate() {
             self.space_lines((nth, tree), &mut lines);
         }
         lines.extend(self.host_note_lines(spaces.len()));
-        Tail::new(spaces, order, lines)
+        Tail::new(key, order, lines)
     }
 
     fn space_lines(
@@ -40,7 +61,7 @@ impl Sidebar {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let tail = self.new_tail();
+        let tail = self.tail();
         let tops = Rc::clone(&tail.tops);
         let build = cx.processor(move |this, range: Range<usize>, window, cx| {
             range

@@ -15,6 +15,7 @@ pub(crate) use opening::Opener;
 pub(crate) use rail::{BUTTON_GLYPH, host_icon};
 pub(crate) use shares::Shares;
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{Entity, FocusHandle, ScrollHandle};
@@ -24,6 +25,7 @@ use ui::{CubicBezier, Glide, PopoverHandle, SPRING, Spring, SpringTuning, TextIn
 use crate::column::overview::opening::heading::Heading;
 use crate::column::overview::scroll_settle::ScrollSettle;
 use crate::column::overview::search::Search;
+use crate::column::overview::tail::Tail;
 
 const TUNING: SpringTuning = SpringTuning {
     stiffness: 720.0,
@@ -46,6 +48,7 @@ pub(crate) struct Overview {
     focus: FocusHandle,
     claim: Option<FocusHandle>,
     lone: ScrollHandle,
+    tail: Option<Rc<Tail>>,
     browsed: Option<HostId>,
     heading: Heading,
     opener: Opener,
@@ -67,6 +70,7 @@ impl Overview {
             claim: Some(focus.clone()),
             focus,
             lone: ScrollHandle::new(),
+            tail: None,
             browsed: None,
             heading,
             opener,

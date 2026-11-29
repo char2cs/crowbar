@@ -158,7 +158,14 @@ impl SpaceList for Recorder {
 
     fn projects(&self) -> Vec<Project> {
         self.lists.set(self.lists.get() + 1);
-        self.data.projects()
+        let mut projects = self.data.projects();
+        let shown = self.shown_host();
+        let lent = self.lent.borrow();
+        let here = lent
+            .iter()
+            .filter(|space| Some(&space.host) == shown.as_ref());
+        projects.extend(here.cloned());
+        projects
     }
 
     fn revision(&self) -> Option<u64> {
