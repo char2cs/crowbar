@@ -5,6 +5,16 @@ use sidebar::Sink as _;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
+    pub(crate) fn apply_listed(
+        &mut self,
+        commands: &[Command],
+        cx: &mut Context<'_, Self>,
+    ) {
+        let listed: Vec<TabId> = self.tabs.read(cx).listed().collect();
+        let commands = self.state.at_listed_places(commands, &listed);
+        self.apply_from_strip(&commands, cx);
+    }
+
     pub(crate) fn apply_from_strip(
         &mut self,
         commands: &[Command],

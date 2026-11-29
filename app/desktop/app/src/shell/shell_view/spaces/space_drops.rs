@@ -36,7 +36,7 @@ impl ShellView {
         let open = panes_showing(self.state.layout(), &[chat.to_owned()]);
         if let Some(pane) = open.first() {
             let commands = self.tabs.update(cx, |bar, _| bar.pane_drop(pane, at));
-            return self.apply_from_strip(&commands, cx);
+            return self.apply_listed(&commands, cx);
         }
         let reached = match at {
             TabDrop::Merge(tab) => self.open_chat_in(chat, tab),
@@ -323,6 +323,77 @@ mod tests {
             shell.data.list_chat((OTHER, "t7"), "theirs");
         });
         opened
+    }
+
+    const MIXED: [(&str, &str); 5] = [
+        ("t2", OTHER),
+        ("t1", SPACE),
+        ("t4", OTHER),
+        ("t3", SPACE),
+        ("t5", SPACE),
+    ];
+
+    fn mixed(cx: &mut TestAppContext) -> Opened {
+        let mut opened = listed(cx);
+        for chat in MIXED {
+            opened.space.know(chat);
+        }
+        list_tabs(&mut opened, "project");
+        open_chats(&mut opened, &MIXED.map(|(chat, _)| chat));
+        switch_to(&mut opened, SPACE);
+        opened
+    }
+
+    fn from_the_strip(
+        opened: &mut Opened,
+        commands: Vec<layout::Command>,
+    ) {
+        let bar = opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.tabs.clone());
+        bar.update(&mut opened.window, |_, cx| {
+            cx.emit(viewtabs::Event::Apply(commands));
+        });
+        opened.window.run_until_parked();
+    }
+
+    fn placed_at(
+        mut order: Vec<TabId>,
+        tab: TabId,
+        to: usize,
+    ) -> Vec<TabId> {
+        order.retain(|held| *held != tab);
+        order.insert(to, tab);
+        order
+    }
+
+    #[gpui::test]
+    fn a_tab_dragged_along_a_strip_of_one_space_lands_where_it_was_shown(cx: &mut TestAppContext) {
+        for to_index in 0..3 {
+            let mut opened = mixed(&mut *cx);
+            let (shown, tab) = (strip(&mut opened), tab_of(&mut opened, "t3"));
+            assert_eq!(shown.len(), 3, "only this space's tabs");
+            from_the_strip(
+                &mut opened,
+                vec![layout::Command::MoveTab { tab, to_index }],
+            );
+            let expected = placed_at(shown, tab, to_index);
+            assert_eq!(strip(&mut opened), expected, "to {to_index}");
+        }
+    }
+
+    #[gpui::test]
+    fn an_open_chat_s_row_dropped_between_tabs_of_one_space_moves_its_tab_there(
+        cx: &mut TestAppContext
+    ) {
+        for gap in 0..=3 {
+            let mut opened = mixed(&mut *cx);
+            let (shown, tab) = (strip(&mut opened), tab_of(&mut opened, "t3"));
+            let from = shown.iter().position(|held| *held == tab).expect("listed");
+            drop_row(&mut opened, "t3", TabDrop::Reorder(gap));
+            let expected = placed_at(shown, tab, gap - usize::from(gap > from));
+            assert_eq!(strip(&mut opened), expected, "gap {gap}");
+        }
     }
 
     fn add(

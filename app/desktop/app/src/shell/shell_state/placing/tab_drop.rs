@@ -44,7 +44,8 @@ impl ShellState {
         chat: &str,
         (listed, gap): (&[TabId], usize),
     ) -> Option<TabId> {
-        let to_index = index_at_gap(self.history.layout(), (listed, gap));
+        let order = order_without(self.history.layout(), None);
+        let to_index = index_at_gap(&order, (listed, gap));
         let commands = match self.tab_commands(chat, to_index) {
             Ok(commands) => commands,
             Err(error) => {
@@ -55,6 +56,16 @@ impl ShellState {
         let tab = commands.iter().find_map(made_tab);
         self.apply(commands);
         tab
+    }
+
+    pub(crate) fn at_listed_places(
+        &self,
+        commands: &[Command],
+        listed: &[TabId],
+    ) -> Vec<Command> {
+        let layout = self.history.layout();
+        let placed = |command| at_listed_place(layout, command, listed);
+        commands.iter().map(placed).collect()
     }
 
     fn tab_commands(
@@ -90,14 +101,36 @@ fn moves_of_chats(
         .collect()
 }
 
-fn index_at_gap(
+fn at_listed_place(
     layout: &Layout,
+    command: &Command,
+    listed: &[TabId],
+) -> Command {
+    let Command::MoveTab { tab, to_index } = *command else {
+        return command.clone();
+    };
+    let order = order_without(layout, Some(tab));
+    let beside: Vec<TabId> = listed.iter().copied().filter(|id| *id != tab).collect();
+    let to_index = index_at_gap(&order, (&beside, to_index));
+    Command::MoveTab { tab, to_index }
+}
+
+fn order_without(
+    layout: &Layout,
+    moved: Option<TabId>,
+) -> Vec<TabId> {
+    let ids = layout.tabs().iter().map(layout::Tab::id);
+    ids.filter(|id| Some(*id) != moved).collect()
+}
+
+fn index_at_gap(
+    order: &[TabId],
     (listed, gap): (&[TabId], usize),
 ) -> usize {
-    let position = |id: &TabId| layout.tabs().iter().position(|tab| tab.id() == *id);
+    let position = |id: &TabId| order.iter().position(|held| held == id);
     let before = listed.get(gap).and_then(position);
     let after_last = || listed.last().and_then(position).map(|last| last + 1);
-    before.or_else(after_last).unwrap_or(layout.tabs().len())
+    before.or_else(after_last).unwrap_or(order.len())
 }
 
 fn made_tab(command: &Command) -> Option<TabId> {
