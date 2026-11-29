@@ -240,8 +240,10 @@ describe('AgentChatPane — terminal controls', () => {
     await choose('Terminal')
 
     const header = screen.getByTestId('header')
-    expect(within(header).getByRole('tab', { name: 'Terminal' })).toBeInTheDocument()
-    expect(within(header).getByTestId('provider-switch')).toBeInTheDocument()
+    const toggle = within(header).getByRole('tablist', { name: 'View' })
+    expect(within(header).getByTestId('provider-switch').compareDocumentPosition(toggle)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
     expect(within(terminalHalf()).queryByTestId('provider-switch')).not.toBeInTheDocument()
   })
 })

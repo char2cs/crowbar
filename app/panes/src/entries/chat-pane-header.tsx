@@ -36,13 +36,13 @@ export function ChatPaneHeader({ chatId, wsId, onOpenReview, onToggleIde }: Chat
       {wsId && onToggleIde && (
         <Button
           variant="ghost"
-          className="chip ide"
+          className="chip"
           aria-label="Open IDE shell"
           tooltip="Open IDE shell"
           tooltipSide="bottom"
           onClick={onToggleIde}
         >
-          <CodeIcon className="size-4" />
+          <CodeIcon className="size-3.5" />
         </Button>
       )}
     </header>

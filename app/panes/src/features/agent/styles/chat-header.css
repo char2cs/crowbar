@@ -46,9 +46,6 @@
     background: var(--accent);
   }
 }
-.chat-header .chip.ide {
-  height: 28px;
-}
 .chat-header .chip svg {
   margin: 0;
 }
@@ -65,9 +62,16 @@
   background: var(--muted);
 }
 .chat-header .viewswitch [role='tab'] {
-  width: 30px;
-  height: 24px;
+  width: 28px;
+  height: 22px;
   color: var(--muted-foreground);
+}
+.chat-header .viewswitch [role='tab'] svg {
+  width: 14px;
+  height: 14px;
+}
+.chat-header .provider-switch {
+  height: 26px;
 }
 .chat-header .viewswitch [role='tab'][data-active] {
   color: var(--foreground);
