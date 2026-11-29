@@ -2,7 +2,8 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { LedgerRow } from '@/features/agent/api/chat-rows'
 import { useComposerFacts, useWorkingLineFacts } from '@/features/agent/chat/use-composer-facts'
-import { applyFeedFrame, chatStore, openFeed } from '@/features/agent/stores/chat-store'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import { delta, ledger } from '@/__tests__/__fixtures__/ledger-rows'
 
 const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type: 'row', row }))

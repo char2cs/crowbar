@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
-import { chatStore, openFeed } from '@/features/agent/stores/chat-store'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { openFeed } from '@/features/agent/stores/feed-folds'
 import { WorkMembers } from '@/features/agent/transcript/rows/work-members'
 
 beforeEach(() => {

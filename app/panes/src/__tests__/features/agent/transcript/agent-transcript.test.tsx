@@ -2,7 +2,8 @@ import { Profiler, type ComponentProps, type ReactNode } from 'react'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
-import { applyFeedFrame, chatStore, openFeed } from '@/features/agent/stores/chat-store'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
 import {
   layOut,

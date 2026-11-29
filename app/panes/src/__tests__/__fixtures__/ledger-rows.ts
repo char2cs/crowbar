@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { AgentChoice } from '@/features/agent/api/agent-chat-activity'
 import type { FeedDelta, LedgerRow, RowBodies, RowKind } from '@/features/agent/api/chat-rows'
-import { applyFeedFrame } from '@/features/agent/stores/chat-store'
+import { applyFeedFrame } from '@/features/agent/stores/feed-folds'
 import { applyRow } from '@/features/agent/stores/lib/fold-rows'
 import {
   askItemId,

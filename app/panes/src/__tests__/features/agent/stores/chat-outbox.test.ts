@@ -11,7 +11,8 @@ import {
   sendPrompt,
   stopTurn,
 } from '@/features/agent/stores/chat-outbox'
-import { applyFeedFrame, chatStore } from '@/features/agent/stores/chat-store'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { applyFeedFrame } from '@/features/agent/stores/feed-folds'
 import { ApiError } from '@/lib/errors/api-error'
 import * as errors from '@/lib/errors/report'
 import { toastManager } from '@/lib/toast-manager'

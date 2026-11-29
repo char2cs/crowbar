@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LedgerRow } from '@/features/agent/api/chat-rows'
-import { applyFeedFrame, openFeed } from '@/features/agent/stores/chat-store'
+import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import { AgentSelectionPicker } from '@/features/agent/controls/agent-selection-picker'
 import { TopTray } from '@/features/agent/trays/top-tray'
 import { ledger } from '@/__tests__/__fixtures__/ledger-rows'

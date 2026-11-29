@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
 import { ChatWorkingLine } from '@/features/agent/chat/chat-working-line'
-import { openFeed } from '@/features/agent/stores/chat-store'
+import { openFeed } from '@/features/agent/stores/feed-folds'
 import type { LedgerRow } from '@/features/agent/api/chat-rows'
 import { drawTranscript } from '@/__tests__/__fixtures__/agent-transcript'
 import { rect } from '@/__tests__/__fixtures__/transcript-layout'
