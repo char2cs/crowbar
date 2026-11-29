@@ -4,11 +4,11 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use settings::Page;
-use ui::{HoverFill, Icon, IconWeight, Surface, Theme, Tooltip, radius};
+use ui::{HoverFill, Icon, Surface, Theme, Tooltip, radius};
 
 use crate::frame::Frame;
 use crate::frame::PaneWidth;
-use crate::frame::icon_named;
+use crate::frame::rail_icon;
 use crate::frame::spacing;
 use crate::intent::Intent;
 
@@ -38,10 +38,7 @@ pub(super) fn rail_item(
         .cursor_pointer()
         .debug_selector(move || name)
         .on_click(frame.sink.send(Intent::Select(page.id().clone())))
-        .children(
-            icon_named(page.icon())
-                .map(|icon| Icon::new(icon).weight(IconWeight::Duotone).size(px(ICON))),
-        )
+        .children(rail_icon(page.icon()).map(|icon| Icon::new(icon).size(px(ICON))))
         .children(wide.then(|| label(page)));
     if wide {
         return item.into_any_element();
@@ -99,5 +96,34 @@ mod tests {
         assert_eq!(active(&harness, cx), Some("terminal".to_owned()));
         run(&harness, Intent::Move(RailMove::Next), cx);
         assert_eq!(active(&harness, cx), Some("file-explorer".to_owned()));
+    }
+
+    #[gpui::test]
+    fn every_rail_item_paints_its_icon(cx: &mut TestAppContext) {
+        let (_harness, cx) = open(cx, "appearance");
+        cx.run_until_parked();
+        let schema = settings::default_schema().expect("the catalog");
+        let bare: Vec<String> = schema
+            .pages()
+            .iter()
+            .filter(|page| painted_in(&format!("rail-{}", page.id()), cx) == 0)
+            .map(|page| page.id().to_string())
+            .collect();
+        assert_eq!(bare, Vec::<String>::new(), "rail items without a glyph");
+    }
+
+    fn painted_in(
+        selector: &str,
+        cx: &mut gpui::VisualTestContext,
+    ) -> usize {
+        let selector: &'static str = Box::leak(selector.to_owned().into_boxed_str());
+        let item = cx.debug_bounds(selector).expect(selector);
+        cx.update(|window, _| {
+            let item = item.scale(window.scale_factor());
+            let sprites = window.rendered_scene().monochrome_sprites.iter();
+            sprites
+                .filter(|sprite| item.contains(&sprite.bounds.center()))
+                .count()
+        })
     }
 }

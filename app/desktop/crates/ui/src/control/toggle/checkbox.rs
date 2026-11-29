@@ -8,7 +8,6 @@ use crate::control::toggle::handler::Handler;
 use crate::foundation::Appearance;
 use crate::foundation::Icon;
 use crate::foundation::IconName;
-use crate::foundation::IconWeight;
 use crate::foundation::Palette;
 use crate::foundation::Pose;
 use crate::foundation::Surface;
@@ -102,8 +101,7 @@ fn box_colors(
 }
 
 fn mark(palette: &Palette) -> Icon {
-    Icon::new(IconName::Check)
-        .weight(IconWeight::Bold)
+    Icon::new(IconName::CheckBold)
         .size(px(MARK))
         .color(palette.primary_foreground())
 }

@@ -7,7 +7,7 @@ use gpui::{
 use crate::control::tabs::tab_item::TabItem;
 use crate::control::tabs::tabs_style::TabsStyle;
 use crate::foundation::Icon;
-use crate::foundation::IconWeight;
+use crate::foundation::IconName;
 use crate::foundation::IndexHandler;
 use crate::foundation::Palette;
 use crate::foundation::Pose;
@@ -110,11 +110,11 @@ impl Cell {
         hover::color(hover_state, rest..palette.muted_foreground(), window, cx)
     }
 
-    fn icon_weight(&self) -> IconWeight {
+    fn shown_icon(&self) -> Option<IconName> {
         if self.selected == Pose::On {
-            return self.item.selected_weight;
+            return self.item.selected_icon;
         }
-        IconWeight::Regular
+        self.item.icon
     }
 
     fn icon_size(&self) -> f32 {
@@ -128,11 +128,9 @@ impl Cell {
         &self,
         color: Hsla,
     ) -> Option<Icon> {
-        let weight = self.icon_weight();
         let size = self.icon_size();
-        self.item
-            .icon
-            .map(|icon| Icon::new(icon).weight(weight).color(color).size(px(size)))
+        self.shown_icon()
+            .map(|icon| Icon::new(icon).color(color).size(px(size)))
     }
 }
 
@@ -175,7 +173,6 @@ mod tests {
     use gpui::{Modifiers, TestAppContext, point, px};
 
     use super::*;
-    use crate::foundation::IconName;
     use crate::foundation::Surface;
     use crate::foundation::Theme;
     use crate::test_support::probe::{measure, open};
@@ -184,7 +181,7 @@ mod tests {
         let palette = Theme::default().palette(Surface::Window);
         super::Cell::new(
             ElementId::from("tab"),
-            TabItem::icon(IconName::Gear),
+            TabItem::icon(IconName::Gear, IconName::GearDuotone),
             (TabsStyle::Pill, &palette),
         )
     }

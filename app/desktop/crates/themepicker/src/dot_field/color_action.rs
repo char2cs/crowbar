@@ -1,5 +1,5 @@
 use gradient::SpaceTheme;
-use ui::{IconName, IconWeight};
+use ui::IconName;
 
 use crate::controls::ButtonState;
 
@@ -15,13 +15,13 @@ pub(super) enum ColorAction {
 impl ColorAction {
     pub(super) const ALL: [Self; 3] = [Self::Add, Self::Remove, Self::Harmony];
 
-    pub(super) fn face(self) -> (&'static str, (IconName, IconWeight)) {
+    pub(super) fn face(self) -> (&'static str, IconName) {
         let (selector, icon) = match self {
             Self::Add => ("theme-add", IconName::Plus),
             Self::Remove => ("theme-remove", IconName::Minus),
             Self::Harmony => ("theme-harmony", IconName::ShareNetwork),
         };
-        (selector, (icon, IconWeight::Regular))
+        (selector, icon)
     }
 
     pub(super) fn state(

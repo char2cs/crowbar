@@ -5,7 +5,7 @@ use gpui::{
     ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Command, Host, HostKind, HostTone, Intent};
-use ui::{Icon, IconName, IconWeight, Motion, Palette, Pose, Surface, Theme, Tooltip, radius};
+use ui::{Icon, IconName, Motion, Palette, Pose, Surface, Theme, Tooltip, radius};
 
 use crate::column::space_list::chip_motion::ChipMotion;
 use crate::sidebar::{ICON_LARGE, Sidebar, TEXT_SMALL};
@@ -35,7 +35,7 @@ pub(crate) fn host_icon(
         .relative()
         .flex_none()
         .size(ICON_LARGE)
-        .child(Icon::new(name).weight(IconWeight::Regular).size(ICON_LARGE))
+        .child(Icon::new(name).size(ICON_LARGE))
         .child(dot(host, palette))
 }
 

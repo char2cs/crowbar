@@ -8,7 +8,7 @@ use gpui::{
     Styled, Window, div, px, relative,
 };
 use sidebar::{Expansion, Hold, Intent, RemovalTray, Row, RowKind, Titling};
-use ui::{Icon, IconName, IconWeight, Palette, Surface, Theme, radius, spacing};
+use ui::{Icon, IconName, Palette, Surface, Theme, radius, spacing};
 
 use crate::panels::chats::parts::RowGlyph;
 use crate::panels::chats::parts::report;
@@ -111,9 +111,7 @@ fn glyph(
         .justify_center()
         .size(ICON_LARGE);
     match RowGlyph::of(row, Expansion::Expanded) {
-        RowGlyph::Icon(name, weight, _) => {
-            frame.child(Icon::new(name).weight(weight).color(palette.foreground()))
-        },
+        RowGlyph::Icon(name, _) => frame.child(Icon::new(name).color(palette.foreground())),
         RowGlyph::Spinner | RowGlyph::Mark => frame.child(Icon::new(IconName::ChatsCircle)),
     }
 }
@@ -141,9 +139,7 @@ fn figure(
 fn keep_button(palette: &Palette) -> Stateful<Div> {
     let (fill, ink) = (palette.sidebar_element_hover(), palette.foreground());
     let hovered = move |style: gpui::StyleRefinement| style.bg(fill).text_color(ink);
-    let undo = Icon::new(IconName::ArrowUUpLeft)
-        .weight(IconWeight::Bold)
-        .size(ICON_SMALL);
+    let undo = Icon::new(IconName::ArrowUUpLeftBold).size(ICON_SMALL);
     div()
         .id("keep")
         .flex()

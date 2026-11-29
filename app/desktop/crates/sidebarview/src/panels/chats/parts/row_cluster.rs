@@ -8,7 +8,7 @@ use gpui::{
     Stateful, StatefulInteractiveElement, StyleRefinement, Styled, div, px,
 };
 use sidebar::{Intent, Nesting, RowId};
-use ui::{Icon, IconName, IconWeight, radius};
+use ui::{Icon, IconName, radius};
 
 use crate::panels::chats::parts::row_cluster::cluster_spec::ClusterSpec;
 use crate::panels::chats::parts::row_cluster::menu_anchor::MenuAnchor;
@@ -66,13 +66,12 @@ fn verb_button(
     spec: &ClusterSpec<'_>,
     verb: RowVerb,
 ) -> impl IntoElement {
-    let (name, weight) = verb.icon();
     let size = match verb {
         RowVerb::RepoMenu => px(MENU_ICON),
         _ => px(VERB_ICON),
     };
     let id = ElementId::from(SharedString::from(format!("verb-{}-{verb:?}", spec.group)));
-    let frame = button_frame(id, spec).child(Icon::new(name).weight(weight).size(size));
+    let frame = button_frame(id, spec).child(Icon::new(verb.icon()).size(size));
     match verb.intent(spec.row) {
         Some(intent) => frame.on_click(report(&spec.handler, RowAction::Intent(intent))),
         None => with_repo_menu(frame, spec),
@@ -120,8 +119,7 @@ fn fold_button(spec: &ClusterSpec<'_>) -> impl IntoElement {
     let action = RowAction::Intent(Intent::ToggleFold(spec.row.id.clone()));
     button_frame(id, spec)
         .child(
-            Icon::new(IconName::CaretRight)
-                .weight(IconWeight::Bold)
+            Icon::new(IconName::CaretRightBold)
                 .size(px(VERB_ICON))
                 .color(spec.palette.muted_foreground())
                 .rotate(caret_turn(spec.unfolded)),

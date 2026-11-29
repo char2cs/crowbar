@@ -13,7 +13,7 @@ use gpui::{
     RenderOnce, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Command, CopyNote, Expansion, FileDrop, FileKind, GitStatus, Intent, MenuScope};
-use ui::{ContextMenu, Icon, IconName, IconWeight, Palette, Surface, Theme, radius};
+use ui::{ContextMenu, Icon, IconName, Palette, Surface, Theme, radius};
 
 use crate::panels::chats::RowInput;
 use crate::panels::chats::{ringed, row_focus};
@@ -215,8 +215,7 @@ fn chevron(
         FileKind::Directory(Expansion::Expanded) => std::f32::consts::FRAC_PI_2,
         FileKind::Directory(Expansion::Collapsed) | FileKind::File => 0.0,
     };
-    let caret = Icon::new(IconName::CaretRight)
-        .weight(IconWeight::Bold)
+    let caret = Icon::new(IconName::CaretRightBold)
         .size(ICON_TINY)
         .rotate(turn);
     let frame = div()

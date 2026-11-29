@@ -1,6 +1,6 @@
 pub(super) mod chat_glyph;
 
-use ui::{IconName, IconWeight};
+use ui::IconName;
 
 use sidebar::{Activity, Expansion, Row, RowKind};
 
@@ -10,7 +10,7 @@ use crate::panels::chats::parts::row_glyph::chat_glyph::{ChatGlyph, GlyphTone};
 pub(crate) enum RowGlyph {
     Spinner,
     Mark,
-    Icon(IconName, IconWeight, GlyphTone),
+    Icon(IconName, GlyphTone),
 }
 
 impl RowGlyph {
@@ -28,15 +28,15 @@ impl RowGlyph {
             return Self::folder(expansion);
         }
         let glyph = ChatGlyph::of(row);
-        Self::Icon(glyph.icon, glyph.weight, glyph.tone)
+        Self::Icon(glyph.icon, glyph.tone)
     }
 
     fn folder(expansion: Expansion) -> Self {
         let name = match expansion {
-            Expansion::Expanded => IconName::FolderOpen,
-            Expansion::Collapsed => IconName::Folder,
+            Expansion::Expanded => IconName::FolderOpenDuotone,
+            Expansion::Collapsed => IconName::FolderDuotone,
         };
-        Self::Icon(name, IconWeight::Duotone, GlyphTone::Plain)
+        Self::Icon(name, GlyphTone::Plain)
     }
 }
 
@@ -96,37 +96,37 @@ mod tests {
             "closed folder",
             folder,
             Expansion::Collapsed,
-            RowGlyph::Icon(IconName::Folder, IconWeight::Duotone, GlyphTone::Plain),
+            RowGlyph::Icon(IconName::FolderDuotone, GlyphTone::Plain),
         ),
         (
             "open folder",
             folder,
             Expansion::Expanded,
-            RowGlyph::Icon(IconName::FolderOpen, IconWeight::Duotone, GlyphTone::Plain),
+            RowGlyph::Icon(IconName::FolderOpenDuotone, GlyphTone::Plain),
         ),
         (
             "locked without workspace",
             locked_branch,
             Expansion::Expanded,
-            RowGlyph::Icon(IconName::Lock, IconWeight::Fill, GlyphTone::Plain),
+            RowGlyph::Icon(IconName::LockFill, GlyphTone::Plain),
         ),
         (
             "owns a worktree",
             worktree_branch,
             Expansion::Expanded,
-            RowGlyph::Icon(IconName::GitBranch, IconWeight::Fill, GlyphTone::Plain),
+            RowGlyph::Icon(IconName::GitBranchFill, GlyphTone::Plain),
         ),
         (
             "the workspace status wins",
             merged_branch,
             Expansion::Expanded,
-            RowGlyph::Icon(IconName::GitMerge, IconWeight::Fill, GlyphTone::Merged),
+            RowGlyph::Icon(IconName::GitMergeFill, GlyphTone::Merged),
         ),
         (
             "a plain chat shows the bubbles",
             chat,
             Expansion::Expanded,
-            RowGlyph::Icon(IconName::ChatsCircle, IconWeight::Regular, GlyphTone::Plain),
+            RowGlyph::Icon(IconName::ChatsCircle, GlyphTone::Plain),
         ),
     ];
 

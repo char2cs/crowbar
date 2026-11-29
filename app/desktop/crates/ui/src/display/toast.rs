@@ -252,7 +252,8 @@ mod tests {
             ToastKind::Error,
         ] {
             let glyph = format!("{:?}", tone(kind, palette));
-            assert!(glyph.contains("Regular"), "{kind:?}: {glyph}");
+            let outlined = !glyph.contains("Fill") && !glyph.contains("Bold");
+            assert!(outlined, "{kind:?}: {glyph}");
         }
     }
 

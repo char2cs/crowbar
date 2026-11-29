@@ -14,16 +14,16 @@ fn item(
     labels: LabelVisibility,
     (shown, focus): (Mode, Focus),
 ) -> TabItem {
-    let (icon, label) = match mode {
-        Mode::Chats => (IconName::ChatsCircle, "Chats"),
-        Mode::Files => (IconName::FolderOpen, "Files"),
-        Mode::Changes => (IconName::GitBranch, "Changes"),
+    let (icon, selected, label) = match mode {
+        Mode::Chats => (IconName::ChatsCircle, IconName::ChatsCircleFill, "Chats"),
+        Mode::Files => (IconName::FolderOpen, IconName::FolderOpenFill, "Files"),
+        Mode::Changes => (IconName::GitBranch, IconName::GitBranchFill, "Changes"),
     };
     let tab = match (labels, mode == shown) {
         (LabelVisibility::All, _) | (LabelVisibility::ActiveOnly, true) => {
-            TabItem::icon(icon).with_label(label)
+            TabItem::icon(icon, selected).with_label(label)
         },
-        (LabelVisibility::ActiveOnly | LabelVisibility::Hidden, _) => TabItem::icon(icon),
+        (LabelVisibility::ActiveOnly | LabelVisibility::Hidden, _) => TabItem::icon(icon, selected),
     };
     if mode.is_available(focus) {
         return tab;

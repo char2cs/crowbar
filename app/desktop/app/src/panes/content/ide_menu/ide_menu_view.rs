@@ -224,4 +224,34 @@ mod tests {
         };
         assert_eq!(asked.try_recv(), Ok(expected));
     }
+
+    fn paints_a_glyph(
+        label: &str,
+        cx: &mut gpui::VisualTestContext,
+    ) -> bool {
+        let selector: &'static str = Box::leak(format!("ide-menu-{label}").into_boxed_str());
+        let row = cx.debug_bounds(selector).expect("the row");
+        cx.update(|window, _| {
+            let row = row.scale(window.scale_factor());
+            let mut sprites = window.rendered_scene().monochrome_sprites.iter();
+            sprites.any(|sprite| row.contains(&sprite.bounds.center()))
+        })
+    }
+
+    #[gpui::test]
+    fn every_row_paints_its_icon(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            ui::init(cx).expect("ui init");
+            cx.set_global(Theme::default());
+        });
+        let (requests, _asked) = async_channel::unbounded();
+        let (_, cx) = cx.add_window_view(move |_, _| Menu { requests });
+        cx.run_until_parked();
+        let rows = GROUPS.iter().flat_map(|(_, actions)| actions.iter());
+        let bare: Vec<&str> = rows
+            .map(|action| action.label())
+            .filter(|label| !paints_a_glyph(label, cx))
+            .collect();
+        assert_eq!(bare, Vec::<&str>::new(), "rows without a glyph");
+    }
 }

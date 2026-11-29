@@ -1,5 +1,5 @@
 use gpui::{AnyElement, App, Div, Hsla, IntoElement, ParentElement, Styled, div};
-use ui::{Icon, IconName, IconWeight, MaterialTable, Palette, ProviderGlyph};
+use ui::{Icon, IconName, MaterialTable, Palette, ProviderGlyph};
 
 use crate::panels::explorer::file_tree_entry::FileTreeEntry;
 use crate::panels::explorer::file_tree_row::TreeLook;
@@ -64,13 +64,23 @@ fn phosphor(
     name: IconName,
     (ink, tint): (Hsla, Option<u32>),
 ) -> AnyElement {
-    let icon = Icon::new(name).size(ICON_MEDIUM).color(ink);
     let Some(rgb) = tint else {
-        return icon.into_any_element();
+        return Icon::new(name)
+            .size(ICON_MEDIUM)
+            .color(ink)
+            .into_any_element();
     };
-    icon.weight(IconWeight::Fill)
+    Icon::new(filled_folder(name))
+        .size(ICON_MEDIUM)
         .color(gpui::rgb(rgb).into())
         .into_any_element()
+}
+
+fn filled_folder(folder: IconName) -> IconName {
+    match folder {
+        IconName::FolderOpen => IconName::FolderOpenFill,
+        _ => IconName::FolderFill,
+    }
 }
 
 #[cfg(test)]
@@ -101,6 +111,17 @@ mod tests {
             (src.name.as_str(), src.kind),
             ("folder", FileKind::Directory(Expansion::Collapsed))
         );
+    }
+
+    #[test]
+    fn a_tinted_folder_is_solid_and_stays_open_or_closed() {
+        const CASES: [(IconName, IconName); 2] = [
+            (IconName::FolderOpen, IconName::FolderOpenFill),
+            (IconName::Folder, IconName::FolderFill),
+        ];
+        for (outline, solid) in CASES {
+            assert_eq!(filled_folder(outline), solid, "{outline:?}");
+        }
     }
 
     #[test]

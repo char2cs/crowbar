@@ -1,5 +1,5 @@
 use gpui::{Context, Div, InteractiveElement as _, ParentElement as _, Styled as _, div, px};
-use ui::{IconName, IconWeight, ThemeMode};
+use ui::{IconName, ThemeMode};
 
 use crate::controls::{ButtonState, PickerButton};
 use crate::look::BUTTON_GAP;
@@ -8,24 +8,16 @@ use crate::theme_picker::ThemePicker;
 
 const TOP: f32 = 15.0;
 
-type Choice = (ThemeMode, &'static str, (IconName, IconWeight));
+type Choice = (ThemeMode, &'static str, IconName);
 
 const CHOICES: [Choice; 3] = [
     (
         ThemeMode::System,
         "theme-scheme-auto",
-        (IconName::CircleHalf, IconWeight::Fill),
+        IconName::CircleHalfFill,
     ),
-    (
-        ThemeMode::Light,
-        "theme-scheme-light",
-        (IconName::Sun, IconWeight::Regular),
-    ),
-    (
-        ThemeMode::Dark,
-        "theme-scheme-dark",
-        (IconName::Moon, IconWeight::Fill),
-    ),
+    (ThemeMode::Light, "theme-scheme-light", IconName::Sun),
+    (ThemeMode::Dark, "theme-scheme-dark", IconName::MoonFill),
 ];
 
 pub(super) fn scheme_bar(cx: &mut Context<'_, ThemePicker>) -> Div {

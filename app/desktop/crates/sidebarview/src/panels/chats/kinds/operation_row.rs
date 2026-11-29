@@ -3,7 +3,7 @@ use gpui::{
     RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Command, Intent, OperationPhase, Row};
-use ui::{FlickerSpinner, Icon, IconName, IconWeight, Palette, Surface, Theme};
+use ui::{FlickerSpinner, Icon, IconName, Palette, Surface, Theme};
 
 use crate::panels::chats::parts::report;
 use crate::panels::chats::parts::row_shell;
@@ -105,11 +105,7 @@ fn failure(
         .cursor_pointer()
         .text_color(palette.muted_foreground())
         .hover(move |style| style.text_color(strong))
-        .child(
-            Icon::new(IconName::X)
-                .weight(IconWeight::Bold)
-                .size(ICON_SMALL),
-        )
+        .child(Icon::new(IconName::XBold).size(ICON_SMALL))
         .on_click(report(handler, dismiss));
     div()
         .flex()

@@ -52,7 +52,6 @@ impl RenderOnce for CloseButton {
             })
             .child(
                 Icon::new(self.end.icon())
-                    .weight(self.end.weight())
                     .size(px(self.end.glyph()))
                     .color(ink),
             );

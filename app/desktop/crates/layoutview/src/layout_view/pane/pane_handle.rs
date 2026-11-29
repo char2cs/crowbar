@@ -10,7 +10,7 @@ use gpui::{
 };
 use layout::DragSubject;
 use protocol::PaneId;
-use ui::{Icon, IconName, IconWeight, Surface, Theme, Tooltip, shadow};
+use ui::{Icon, IconName, Surface, Theme, Tooltip, shadow};
 
 const WIDTH: f32 = 69.0;
 const HEIGHT: f32 = 21.0;
@@ -130,8 +130,7 @@ fn grip(
             GripGhost::lift((pane.clone(), Rc::clone(&source)), held, cx)
         })
         .child(
-            Icon::new(IconName::DotsSixVertical)
-                .weight(IconWeight::Bold)
+            Icon::new(IconName::DotsSixVerticalBold)
                 .size(px(GRIP))
                 .rotate(std::f32::consts::FRAC_PI_2)
                 .color(ink),

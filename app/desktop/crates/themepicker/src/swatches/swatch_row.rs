@@ -5,7 +5,7 @@ use gpui::{
     Stateful, StatefulInteractiveElement as _, Styled as _, Window, canvas, div, point, px,
 };
 use gradient::{Preset, pages};
-use ui::{IconName, IconWeight, Motion};
+use ui::{IconName, Motion};
 
 use crate::controls::PickerButton;
 use crate::look::{CARET_SIDE, FIELD_SIDE, Look, SWATCH_SHADOW, blit, color_of};
@@ -51,7 +51,7 @@ fn caret(
         PageTurn::Forward => ("theme-page-right", IconName::CaretRight),
     };
     let state = picker.swatches.caret_state(turn);
-    PickerButton::new(selector, (icon, IconWeight::Regular), state)
+    PickerButton::new(selector, icon, state)
         .side(CARET_SIDE)
         .on_press(cx.listener(move |picker, _, _, cx| {
             let clock = (cx.background_executor().now(), Motion::of(cx));

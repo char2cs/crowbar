@@ -155,9 +155,9 @@ mod tests {
 
     fn items() -> Vec<TabItem> {
         vec![
-            TabItem::icon(IconName::ChatsCircle),
-            TabItem::icon(IconName::FolderOpen),
-            TabItem::icon(IconName::GitBranch),
+            TabItem::icon(IconName::ChatsCircle, IconName::ChatsCircleFill),
+            TabItem::icon(IconName::FolderOpen, IconName::FolderOpenFill),
+            TabItem::icon(IconName::GitBranch, IconName::GitBranchFill),
         ]
     }
 

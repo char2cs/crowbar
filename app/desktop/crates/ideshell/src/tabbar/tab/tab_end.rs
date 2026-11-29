@@ -1,5 +1,5 @@
 use gpui::Hsla;
-use ui::{IconName, IconWeight, Palette};
+use ui::{IconName, Palette};
 
 use crate::tabbar::tab::tab_state::TabState;
 
@@ -18,14 +18,7 @@ impl TabEnd {
     pub(crate) fn icon(self) -> IconName {
         match self {
             Self::Close => IconName::X,
-            Self::Unpin => IconName::PushPin,
-        }
-    }
-
-    pub(crate) fn weight(self) -> IconWeight {
-        match self {
-            Self::Close => IconWeight::Regular,
-            Self::Unpin => IconWeight::Fill,
+            Self::Unpin => IconName::PushPinFill,
         }
     }
 
@@ -86,14 +79,14 @@ mod tests {
                 "pinned idle",
                 TabEnd::Unpin,
                 TabState::Idle,
-                IconName::PushPin,
+                IconName::PushPinFill,
                 0.6,
             ),
             (
                 "pinned active",
                 TabEnd::Unpin,
                 TabState::Active,
-                IconName::PushPin,
+                IconName::PushPinFill,
                 0.6,
             ),
         ];
@@ -107,8 +100,8 @@ mod tests {
     #[test]
     fn the_pin_is_solid_and_in_the_secondary_colour_the_cross_is_an_outline_in_the_tab_ink() {
         let palette = &ui::Theme::default().palette(ui::Surface::Window);
-        assert_eq!(TabEnd::Unpin.weight(), IconWeight::Fill, "solid pin");
-        assert_eq!(TabEnd::Close.weight(), IconWeight::Regular, "outline cross");
+        assert_eq!(TabEnd::Unpin.icon(), IconName::PushPinFill, "solid pin");
+        assert_eq!(TabEnd::Close.icon(), IconName::X, "outline cross");
         assert_eq!(
             TabEnd::Unpin.ink(TabState::Idle, palette),
             palette.secondary(),

@@ -27,8 +27,8 @@ pub(super) fn glyph_box(
             .size(px(SPACE_TILE))
             .children(header_mark(row, icon_editing, palette))
             .into_any_element(),
-        RowGlyph::Icon(name, weight, tone) => {
-            let icon = Icon::new(name).weight(weight).size(px(GLYPH));
+        RowGlyph::Icon(name, tone) => {
+            let icon = Icon::new(name).size(px(GLYPH));
             let icon = match tone.color() {
                 Some(color) => icon.color(color),
                 None => icon,

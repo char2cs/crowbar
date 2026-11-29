@@ -8,7 +8,7 @@ pub(crate) mod spacing;
 pub(crate) use element_id::element_id;
 pub(crate) use field::Field;
 pub(crate) use fields::Fields;
-pub(crate) use icon_stem::icon_named;
+pub(crate) use icon_stem::{icon_named, rail_icon};
 pub(crate) use pane_width::PaneWidth;
 
 use gpui::{Entity, FocusHandle, ScrollHandle};

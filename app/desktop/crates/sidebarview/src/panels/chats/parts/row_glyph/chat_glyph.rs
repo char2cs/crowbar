@@ -1,14 +1,13 @@
 mod glyph_tone;
 
 use sidebar::{Lock, Row, WorkspaceStatus, Worktree};
-use ui::{IconName, IconWeight};
+use ui::IconName;
 
 pub(crate) use glyph_tone::GlyphTone;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ChatGlyph {
     pub(crate) icon: IconName,
-    pub(crate) weight: IconWeight,
     pub(crate) tone: GlyphTone,
 }
 
@@ -18,27 +17,19 @@ impl ChatGlyph {
             return Self::toned(status_icon(workspace.status));
         }
         if row.lock == Lock::Locked {
-            return Self::fill(IconName::Lock);
+            return Self::plain(IconName::LockFill);
         }
         if row.worktree == Worktree::Owned {
-            return Self::fill(IconName::GitBranch);
+            return Self::plain(IconName::GitBranchFill);
         }
-        Self {
-            icon: IconName::ChatsCircle,
-            weight: IconWeight::Regular,
-            tone: GlyphTone::Plain,
-        }
+        Self::plain(IconName::ChatsCircle)
     }
 
     fn toned((icon, tone): (IconName, GlyphTone)) -> Self {
-        Self {
-            icon,
-            weight: IconWeight::Fill,
-            tone,
-        }
+        Self { icon, tone }
     }
 
-    fn fill(icon: IconName) -> Self {
+    fn plain(icon: IconName) -> Self {
         Self::toned((icon, GlyphTone::Plain))
     }
 }
@@ -46,15 +37,15 @@ impl ChatGlyph {
 fn status_icon(status: WorkspaceStatus) -> (IconName, GlyphTone) {
     match status {
         WorkspaceStatus::Placeholder | WorkspaceStatus::PrConflicts => {
-            (IconName::Warning, GlyphTone::Attention)
+            (IconName::WarningFill, GlyphTone::Attention)
         },
-        WorkspaceStatus::Locked => (IconName::Lock, GlyphTone::Plain),
-        WorkspaceStatus::New => (IconName::GitBranch, GlyphTone::Plain),
+        WorkspaceStatus::Locked => (IconName::LockFill, GlyphTone::Plain),
+        WorkspaceStatus::New => (IconName::GitBranchFill, GlyphTone::Plain),
         WorkspaceStatus::Deleted | WorkspaceStatus::PrClosed => {
-            (IconName::GitFork, GlyphTone::Closed)
+            (IconName::GitForkFill, GlyphTone::Closed)
         },
-        WorkspaceStatus::PrOpen => (IconName::GitPullRequest, GlyphTone::Open),
-        WorkspaceStatus::PrMerged => (IconName::GitMerge, GlyphTone::Merged),
+        WorkspaceStatus::PrOpen => (IconName::GitPullRequestFill, GlyphTone::Open),
+        WorkspaceStatus::PrMerged => (IconName::GitMergeFill, GlyphTone::Merged),
     }
 }
 
@@ -81,8 +72,7 @@ mod tests {
         let mut row = branch_in(WorkspaceStatus::PrMerged);
         row.activity = Activity::Working;
         let merged = ChatGlyph {
-            icon: IconName::GitMerge,
-            weight: IconWeight::Fill,
+            icon: IconName::GitMergeFill,
             tone: GlyphTone::Merged,
         };
         assert_eq!(ChatGlyph::of(&row), merged);
@@ -99,23 +89,19 @@ mod tests {
         use GlyphTone::{Attention, Closed, Merged, Open, Plain};
         use WorkspaceStatus as Status;
         let cases = [
-            (Status::Placeholder, IconName::Warning, Attention),
-            (Status::Locked, IconName::Lock, Plain),
-            (Status::New, IconName::GitBranch, Plain),
-            (Status::PrConflicts, IconName::Warning, Attention),
-            (Status::Deleted, IconName::GitFork, Closed),
-            (Status::PrClosed, IconName::GitFork, Closed),
-            (Status::PrOpen, IconName::GitPullRequest, Open),
-            (Status::PrMerged, IconName::GitMerge, Merged),
+            (Status::Placeholder, IconName::WarningFill, Attention),
+            (Status::Locked, IconName::LockFill, Plain),
+            (Status::New, IconName::GitBranchFill, Plain),
+            (Status::PrConflicts, IconName::WarningFill, Attention),
+            (Status::Deleted, IconName::GitForkFill, Closed),
+            (Status::PrClosed, IconName::GitForkFill, Closed),
+            (Status::PrOpen, IconName::GitPullRequestFill, Open),
+            (Status::PrMerged, IconName::GitMergeFill, Merged),
         ];
         for (status, icon, tone) in cases {
             let row = branch_in(status);
             let want = ChatGlyph::toned((icon, tone));
             assert_eq!(ChatGlyph::of(&row), want, "{status:?}");
-            assert!(
-                ui::Icon::path(icon, IconWeight::Fill).is_some(),
-                "{icon:?} fill is embedded"
-            );
         }
     }
 }

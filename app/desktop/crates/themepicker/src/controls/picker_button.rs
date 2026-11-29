@@ -3,7 +3,7 @@ use gpui::{
     App, ClickEvent, Div, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
-use ui::{HoverFill, Icon, IconName, IconWeight, radius};
+use ui::{HoverFill, Icon, IconName, radius};
 
 use crate::controls::button_state::ButtonState;
 use crate::look::{BUTTON_SIDE, HOVER_FILL, ICON_INK, ICON_SIDE, Look};
@@ -15,7 +15,7 @@ type Press = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 #[derive(IntoElement)]
 pub(crate) struct PickerButton {
     selector: &'static str,
-    icon: (IconName, IconWeight),
+    icon: IconName,
     state: ButtonState,
     side: f32,
     press: Option<Press>,
@@ -24,7 +24,7 @@ pub(crate) struct PickerButton {
 impl PickerButton {
     pub(crate) fn new(
         selector: &'static str,
-        icon: (IconName, IconWeight),
+        icon: IconName,
         state: ButtonState,
     ) -> Self {
         Self {
@@ -56,9 +56,7 @@ impl PickerButton {
         &self,
         look: &Look,
     ) -> Div {
-        let (name, weight) = self.icon;
-        let icon = Icon::new(name)
-            .weight(weight)
+        let icon = Icon::new(self.icon)
             .size(px(ICON_SIDE))
             .color(look.tone(ICON_INK).into());
         let selector = self.selector;
@@ -119,8 +117,7 @@ mod tests {
             _: &mut Context<'_, Self>,
         ) -> impl IntoElement {
             let pressed = Rc::clone(&self.pressed);
-            let button =
-                PickerButton::new("probe", (IconName::Plus, IconWeight::Regular), self.state);
+            let button = PickerButton::new("probe", IconName::Plus, self.state);
             div().child(button.on_press(move |_, _, _| pressed.set(pressed.get() + 1)))
         }
     }
