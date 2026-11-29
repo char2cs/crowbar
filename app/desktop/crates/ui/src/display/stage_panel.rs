@@ -279,8 +279,6 @@ mod tests {
         resized(cx, 1000.0);
         assert!(!thumb_shown(cx), "everything fits");
         resized(cx, 200.0);
-        cx.update(|window, _| window.refresh());
-        cx.run_until_parked();
         assert!(thumb_shown(cx), "more below");
     }
 
