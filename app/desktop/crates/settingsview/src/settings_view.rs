@@ -230,7 +230,7 @@ mod tests {
         run(&harness, Intent::Toggle(target.clone()), cx);
         assert_eq!(
             harness.backend.get(&Key::new("sidebarFollowsFocus")),
-            Some(Value::Bool(true))
+            Some(Value::Bool(false))
         );
         assert!(inspect(&harness, cx, |view| view.state.resettable(&target)));
     }
@@ -242,7 +242,7 @@ mod tests {
         harness.backend.refuse_writes();
         run(&harness, Intent::Toggle(target.clone()), cx);
         assert_eq!(harness.backend.get(target.key()), None);
-        assert!(!inspect(&harness, cx, |view| view.state.switch_on(&target)));
+        assert!(inspect(&harness, cx, |view| view.state.switch_on(&target)));
         assert!(inspect(&harness, cx, |view| view.notice.is_some()));
         run(&harness, Intent::Select("editor".into()), cx);
         assert!(inspect(&harness, cx, |view| view.notice.is_none()));
@@ -253,9 +253,9 @@ mod tests {
         let (harness, cx) = open(cx, "appearance");
         harness
             .backend
-            .publish(&Key::new("sidebarFollowsFocus"), Value::Bool(true));
+            .publish(&Key::new("sidebarFollowsFocus"), Value::Bool(false));
         cx.run_until_parked();
-        assert!(inspect(&harness, cx, |view| view
+        assert!(!inspect(&harness, cx, |view| view
             .state
             .switch_on(&row("sidebarFollowsFocus"))));
     }
@@ -264,11 +264,11 @@ mod tests {
     fn a_value_taken_back_elsewhere_leaves_its_row(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx, "appearance");
         let key = Key::new("sidebarFollowsFocus");
-        harness.backend.publish(&key, Value::Bool(true));
+        harness.backend.publish(&key, Value::Bool(false));
         cx.run_until_parked();
         harness.backend.withdraw(&key);
         cx.run_until_parked();
-        assert!(!inspect(&harness, cx, |view| view
+        assert!(inspect(&harness, cx, |view| view
             .state
             .switch_on(&row("sidebarFollowsFocus"))));
     }

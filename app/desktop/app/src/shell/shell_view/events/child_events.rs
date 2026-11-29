@@ -96,7 +96,7 @@ impl ShellView {
         }
     }
 
-    fn on_tabs(
+    pub(crate) fn perform_tabs(
         &mut self,
         event: &viewtabs::Event,
         window: &mut Window,
@@ -120,7 +120,7 @@ impl ShellView {
         }
     }
 
-    fn on_layout(
+    pub(crate) fn perform_layout(
         &mut self,
         event: &LayoutEvent,
         window: &mut Window,

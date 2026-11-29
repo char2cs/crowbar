@@ -1,53 +1,360 @@
-use gpui::Context;
-use settings::{Key, Read as _, Value};
-use sidebarview::Sidebar;
+use gpui::{Context, Window};
+use keymap::ShellCommand;
+use layout::{Command, PaneGroup, Tab};
+use layoutview::LayoutEvent;
+use protocol::PaneId;
+use settings::{Key, Read, Value};
+use sidebar::Mode;
 
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::sidebar::sidebar_surface::{crossing, surface_of};
+use crate::shell::shell_view::sidebar::sidebar_surface::surface_of;
 
 pub(crate) const SIDEBAR_FOLLOWS_FOCUS: &str = "sidebarFollowsFocus";
 
+type FocusedSection = Option<(PaneId, Option<Mode>)>;
+
 impl ShellView {
-    pub(crate) fn follow_focus(
+    pub(crate) fn following_focus(
         &mut self,
         cx: &mut Context<'_, Self>,
+        act: impl FnOnce(&mut Self, &mut Context<'_, Self>),
     ) {
-        let layout = self.state.layout();
-        let focused = self
-            .state
-            .showing()
-            .and_then(layout::Tab::focused)
-            .and_then(|pane| layout.pane(pane));
-        let now = focused.and_then(|pane| surface_of(pane.type_id.as_str()));
+        let before = self.focused_section();
+        act(self, cx);
+        let after = self.focused_section();
+        if after != before {
+            self.show_section(after.and_then(|(_, section)| section), cx);
+        }
+    }
+
+    pub(crate) fn on_tabs(
+        &mut self,
+        event: &viewtabs::Event,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match event {
+            viewtabs::Event::Apply(commands) if commands.iter().any(closes) => {
+                self.perform_tabs(event, window, cx);
+            },
+            _ => self.following_focus(cx, |this, cx| this.perform_tabs(event, window, cx)),
+        }
+    }
+
+    pub(crate) fn on_layout(
+        &mut self,
+        event: &LayoutEvent,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match event {
+            LayoutEvent::Apply(command) if closes(command) => {
+                self.perform_layout(event, window, cx);
+            },
+            _ => self.following_focus(cx, |this, cx| this.perform_layout(event, window, cx)),
+        }
+    }
+
+    pub(crate) fn run_shell_command(
+        &mut self,
+        command: ShellCommand,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match command {
+            ShellCommand::ToggleEditor
+            | ShellCommand::CloseTab
+            | ShellCommand::ToggleConsole
+            | ShellCommand::DismissNewThread => self.perform_command(command, window, cx),
+            _ => self.following_focus(cx, |this, cx| this.perform_command(command, window, cx)),
+        }
+    }
+
+    fn focused_section(&self) -> FocusedSection {
+        let tab = self.state.showing()?;
+        let pane = tab.focused()?;
+        Some((pane.clone(), self.section_of(tab, pane)))
+    }
+
+    fn section_of(
+        &self,
+        tab: &Tab,
+        pane: &PaneId,
+    ) -> Option<Mode> {
+        let on_menu = |group: &PaneGroup| group.shows_ide_menu() && !group.chat_selected();
+        if tab.group_of(pane).is_some_and(on_menu) {
+            return None;
+        }
+        let instance = self.state.layout().pane(pane)?;
+        surface_of(instance.type_id.as_str())
+    }
+
+    fn show_section(
+        &mut self,
+        section: Option<Mode>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(mode) = section else {
+            return;
+        };
         let stored = self
             .settings_backend()
             .and_then(|backend| backend.get(&Key::new(SIDEBAR_FOLLOWS_FOCUS)));
-        let moved = crossing(&mut self.focus_surface, now);
-        if let Some(mode) = moved.filter(|_| follows(stored)) {
+        if follows(stored) {
             self.sidebar
-                .update(cx, |sidebar: &mut Sidebar, cx| sidebar.set_mode(mode, cx));
+                .update(cx, |sidebar, cx| sidebar.set_mode(mode, cx));
         }
     }
 }
 
+fn closes(command: &Command) -> bool {
+    matches!(
+        command,
+        Command::ClosePane { .. }
+            | Command::ClosePanes { .. }
+            | Command::CloseTab { .. }
+            | Command::Discard { .. }
+            | Command::SetEditorView { .. }
+    )
+}
+
 fn follows(stored: Option<Value>) -> bool {
-    stored.and_then(|value| value.as_bool()).unwrap_or(false)
+    stored.and_then(|value| value.as_bool()).unwrap_or(true)
 }
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
+    use gpui::{Modifiers, TestAppContext};
+    use protocol::PaneId;
+    use sidebar::Mode;
+
     use super::*;
+    use crate::panes::kinds::core_panes::{CHAT, EDITOR, REVIEW, TERMINAL};
+    use crate::shell::inbox::shell_request::ShellRequest;
+    use crate::shell::shell_view::test_support::{OTHER, panes_of, run, switch_to};
+    use crate::shell::shell_view::tests::{Opened, SPACE, open_shell_over};
+    use crate::test_support::FakeDocuments;
+
+    const A: &str = "src/a.ts";
+    const B: &str = "src/b.ts";
 
     #[test]
-    fn only_a_stored_true_makes_the_sidebar_follow_focus() {
+    fn the_sidebar_follows_focus_unless_a_stored_false_says_not_to() {
         let cases = [
             (Some(Value::Bool(true)), true),
             (Some(Value::Bool(false)), false),
-            (Some(Value::Text("true".into())), false),
-            (None, false),
+            (None, true),
         ];
         for (stored, expected) in cases {
             assert_eq!(follows(stored.clone()), expected, "{stored:?}");
         }
+    }
+
+    #[derive(Debug, Clone, Copy)]
+    enum Step {
+        Pick(ShellCommand),
+        Run(ShellCommand),
+        OpenFile(&'static str),
+        Sidebar(fn() -> sidebar::Command),
+        Press(&'static str),
+        PageSays(&'static str, &'static str),
+        Switch(&'static str),
+    }
+
+    fn open(cx: &mut TestAppContext) -> Opened {
+        let documents = Rc::new(FakeDocuments::default());
+        documents.holding(A, "a");
+        documents.holding(B, "b");
+        documents.loading("t1");
+        let mut opened = open_shell_over(cx, &documents);
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.data.list_projects(&[SPACE, OTHER]);
+            shell.data.list_repo_chat((SPACE, "t1"), "repo");
+            shell.refresh(cx);
+        });
+        opened.window.run_until_parked();
+        opened
+    }
+
+    fn mode(opened: &Opened) -> Mode {
+        let read = |shell: &ShellView, cx: &gpui::App| shell.sidebar.read(cx).preferences().mode;
+        opened.shell.read_with(&opened.window, read)
+    }
+
+    fn shows(
+        shell: &ShellView,
+        pane: &PaneId,
+        wanted: &str,
+    ) -> bool {
+        let Some(instance) = shell.state.layout().pane(pane) else {
+            return false;
+        };
+        let path = instance.state.as_value().get("path");
+        path.and_then(serde_json::Value::as_str) == Some(wanted)
+    }
+
+    fn found_in(
+        shell: &ShellView,
+        wanted: &str,
+    ) -> Option<PaneId> {
+        if !wanted.starts_with("src/") {
+            return panes_of(shell, wanted).into_iter().next();
+        }
+        let mut editors = panes_of(shell, EDITOR).into_iter();
+        editors.find(|pane| shows(shell, pane, wanted))
+    }
+
+    fn pane_of(
+        opened: &Opened,
+        wanted: &str,
+    ) -> PaneId {
+        let found = opened
+            .shell
+            .read_with(&opened.window, |shell, _| found_in(shell, wanted));
+        found.expect(wanted)
+    }
+
+    fn ask(
+        opened: &mut Opened,
+        command: sidebar::Command,
+    ) {
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, _| {
+            shell
+                .requests
+                .try_send(ShellRequest::Sidebar(command))
+                .expect("queued");
+        });
+        opened.window.run_until_parked();
+    }
+
+    fn press(
+        opened: &mut Opened,
+        wanted: &str,
+    ) {
+        let selector = format!("pane-part-{}", pane_of(opened, wanted)).leak();
+        let part = opened.window.debug_bounds(selector).expect(selector);
+        opened
+            .window
+            .simulate_click(part.center(), Modifiers::none());
+        opened.window.run_until_parked();
+    }
+
+    fn page_says(
+        opened: &mut Opened,
+        (wanted, kind): (&str, &str),
+    ) {
+        let pane = pane_of(opened, wanted);
+        let text = format!(r#"{{"sdk":1,"kind":"{kind}"}}"#);
+        let message = panehost::IpcMessage { pane, text };
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_ipc(message, window, cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    fn take(
+        opened: &mut Opened,
+        step: Step,
+    ) {
+        match step {
+            Step::Pick(command) | Step::Run(command) => run(opened, command),
+            Step::OpenFile(path) => ask(opened, sidebar::Command::OpenFile(path.to_owned())),
+            Step::Sidebar(command) => ask(opened, command()),
+            Step::Press(wanted) => press(opened, wanted),
+            Step::PageSays(wanted, kind) => page_says(opened, (wanted, kind)),
+            Step::Switch(space) => switch_to(opened, space),
+        }
+    }
+
+    fn walk(
+        opened: &mut Opened,
+        steps: &[(Step, Mode)],
+    ) {
+        for (at, (step, expected)) in steps.iter().enumerate() {
+            take(opened, *step);
+            assert_eq!(mode(opened), *expected, "step {at}: {step:?}");
+        }
+    }
+
+    fn review_of_a() -> sidebar::Command {
+        sidebar::Command::OpenReview { path: A.to_owned() }
+    }
+
+    use Mode::{Changes, Chats, Files};
+    use ShellCommand::{SidebarChats, SidebarFiles, SidebarGit};
+
+    #[gpui::test]
+    fn opening_and_pressing_a_pane_shows_the_section_it_belongs_to(cx: &mut TestAppContext) {
+        let steps = [
+            (Step::OpenFile(A), Files),
+            (Step::Pick(SidebarChats), Chats),
+            (Step::Press(A), Chats),
+            (Step::Pick(SidebarGit), Changes),
+            (Step::Press(CHAT), Chats),
+            (Step::Press(A), Files),
+            (Step::Pick(SidebarChats), Chats),
+            (Step::OpenFile(B), Files),
+            (Step::Run(ShellCommand::FocusPaneLeft), Files),
+            (Step::Sidebar(review_of_a), Changes),
+            (Step::Press(CHAT), Chats),
+            (Step::Run(ShellCommand::NewFile), Files),
+            (Step::Pick(SidebarGit), Changes),
+            (Step::Run(ShellCommand::NewTerminal), Changes),
+            (Step::Press(TERMINAL), Changes),
+            (Step::Run(ShellCommand::OpenReview), Changes),
+        ];
+        walk(&mut open(cx), &steps);
+    }
+
+    #[gpui::test]
+    fn a_press_reported_by_a_web_page_counts_only_when_it_moves_focus(cx: &mut TestAppContext) {
+        let steps = [
+            (Step::Run(ShellCommand::OpenReview), Changes),
+            (Step::Pick(SidebarChats), Chats),
+            (Step::PageSays(REVIEW, "shell.focus"), Chats),
+            (Step::Pick(SidebarFiles), Files),
+            (Step::PageSays(CHAT, "shell.focus"), Chats),
+            (Step::PageSays(REVIEW, "shell.focus"), Changes),
+        ];
+        walk(&mut open(cx), &steps);
+    }
+
+    #[gpui::test]
+    fn focus_that_moves_by_itself_leaves_the_sidebar_alone(cx: &mut TestAppContext) {
+        let steps = [
+            (Step::OpenFile(A), Files),
+            (Step::OpenFile(B), Files),
+            (Step::Pick(SidebarChats), Chats),
+            (Step::Run(ShellCommand::CloseTab), Chats),
+            (Step::Run(ShellCommand::CloseTab), Chats),
+            (Step::Pick(SidebarGit), Changes),
+            (Step::Switch(OTHER), Changes),
+            (Step::Switch(SPACE), Changes),
+            (Step::OpenFile(A), Files),
+            (Step::Pick(SidebarGit), Changes),
+            (Step::Run(ShellCommand::ToggleEditor), Changes),
+            (Step::Run(ShellCommand::ToggleEditor), Files),
+        ];
+        walk(&mut open(cx), &steps);
+    }
+
+    #[gpui::test]
+    fn a_stored_false_keeps_the_sidebar_where_it_is(cx: &mut TestAppContext) {
+        let mut opened = open(cx);
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.write_setting((SIDEBAR_FOLLOWS_FOCUS, Value::Bool(false)), cx);
+        });
+        let steps = [
+            (Step::OpenFile(A), Chats),
+            (Step::Press(CHAT), Chats),
+            (Step::Press(A), Chats),
+        ];
+        walk(&mut opened, &steps);
     }
 }

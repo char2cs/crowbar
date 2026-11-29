@@ -1,12 +1,13 @@
 use std::rc::Rc;
 
-use gpui::Context;
+use gpui::{Context, Pixels, Point};
+use layout::Rect;
 use protocol::PaneId;
 
 use crate::layout_view::LayoutView;
 use crate::layout_view::hover_source::HoverSource;
 use crate::layout_view::pane::handle_button::HandleAction;
-use crate::layout_view::pane::pane_cell::CellAction;
+use crate::layout_view::pane::pane_cell::{CellAction, PressableParts};
 
 impl LayoutView {
     pub(crate) fn enter_action(
@@ -26,11 +27,23 @@ impl LayoutView {
     }
 
     pub(crate) fn press_action(
-        pane: &PaneId,
+        (shown, parts): (&PaneId, PressableParts),
         cx: &mut Context<'_, Self>,
     ) -> CellAction {
-        let (view, pane) = (cx.entity(), pane.clone());
-        Rc::new(move |_, cx| view.update(cx, |this, cx| this.pane_pressed(&pane, cx)))
+        let (view, shown) = (cx.entity(), shown.clone());
+        Rc::new(move |window, cx| {
+            let press = (&shown, &parts, window.mouse_position());
+            view.update(cx, |this, cx| this.pressed_at(press, cx));
+        })
+    }
+
+    fn pressed_at(
+        &mut self,
+        (shown, parts, position): (&PaneId, &PressableParts, Point<Pixels>),
+        cx: &mut Context<'_, Self>,
+    ) {
+        let pane = under(parts, self.local_point(position)).unwrap_or(shown);
+        self.pane_pressed(pane, cx);
     }
 
     pub(crate) fn detach_action(
@@ -48,6 +61,18 @@ impl LayoutView {
         let (view, pane) = (cx.entity(), pane.clone());
         Rc::new(move |_, cx| view.update(cx, |_, cx| Self::close(&pane, cx)))
     }
+}
+
+fn under(
+    parts: &PressableParts,
+    (x, y): (f32, f32),
+) -> Option<&PaneId> {
+    let holds = |(at, _): &&(Rect, PaneId)| {
+        let across = (at.x..at.x + at.width).contains(&x);
+        let down = (at.y..at.y + at.height).contains(&y);
+        across && down
+    };
+    parts.iter().flatten().find(holds).map(|(_, pane)| pane)
 }
 
 #[cfg(test)]
@@ -85,7 +110,7 @@ mod tests {
         let (view, cx, commands) = (harness.view, harness.cx, harness.commands);
         let (press, close) = view.update(cx, |_, cx| {
             (
-                LayoutView::press_action(&pane_id("a"), cx),
+                LayoutView::press_action((&pane_id("a"), [None, None]), cx),
                 LayoutView::close_action(&pane_id("a"), cx),
             )
         });

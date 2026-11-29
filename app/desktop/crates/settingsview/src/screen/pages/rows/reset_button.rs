@@ -61,7 +61,7 @@ mod tests {
         run(&harness, Intent::Reset(target.clone()), cx);
         assert_eq!(
             harness.backend.get(&Key::new("sidebarFollowsFocus")),
-            Some(Value::Bool(false))
+            Some(Value::Bool(true))
         );
         assert!(!inspect(&harness, cx, |view| view
             .state

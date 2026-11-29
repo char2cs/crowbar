@@ -118,7 +118,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         for file in files {
-            self.open_workspace_file(file, cx);
+            self.following_focus(cx, |this, cx| this.open_workspace_file(file, cx));
         }
     }
 

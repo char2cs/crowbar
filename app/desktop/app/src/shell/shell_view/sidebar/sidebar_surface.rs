@@ -1,29 +1,20 @@
 use sidebar::Mode;
 
-use crate::panes::kinds::core_panes::{BROWSER, CHAT, EDITOR, REVIEW, TERMINAL};
+use crate::panes::kinds::core_panes::{CHAT, EDITOR, REVIEW};
 
 pub(crate) fn surface_of(type_id: &str) -> Option<Mode> {
     match type_id {
         EDITOR => Some(Mode::Files),
         REVIEW => Some(Mode::Changes),
-        CHAT | TERMINAL | BROWSER => Some(Mode::Chats),
+        CHAT => Some(Mode::Chats),
         _ => None,
     }
-}
-
-pub(crate) fn crossing(
-    last: &mut Option<Mode>,
-    now: Option<Mode>,
-) -> Option<Mode> {
-    let now = now?;
-    let before = last.replace(now)?;
-    (before != now).then_some(now)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::panes::kinds::core_panes::CONSOLE;
+    use crate::panes::kinds::core_panes::{BROWSER, CONSOLE, TERMINAL};
 
     #[test]
     fn each_pane_type_names_the_surface_it_belongs_to() {
@@ -31,30 +22,13 @@ mod tests {
             (EDITOR, Some(Mode::Files)),
             (REVIEW, Some(Mode::Changes)),
             (CHAT, Some(Mode::Chats)),
-            (TERMINAL, Some(Mode::Chats)),
-            (BROWSER, Some(Mode::Chats)),
+            (TERMINAL, None),
+            (BROWSER, None),
             (CONSOLE, None),
             ("ext.board", None),
         ];
         for (type_id, mode) in CASES {
             assert_eq!(surface_of(type_id), mode, "{type_id}");
-        }
-    }
-
-    #[test]
-    fn focus_crossing_into_another_surface_moves_the_sidebar_once() {
-        let mut last = None;
-        let steps = [
-            (Some(Mode::Chats), None),
-            (Some(Mode::Chats), None),
-            (None, None),
-            (Some(Mode::Files), Some(Mode::Files)),
-            (Some(Mode::Files), None),
-            (None, None),
-            (Some(Mode::Chats), Some(Mode::Chats)),
-        ];
-        for (now, expected) in steps {
-            assert_eq!(crossing(&mut last, now), expected, "{now:?}");
         }
     }
 }

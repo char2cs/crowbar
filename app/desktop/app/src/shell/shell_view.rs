@@ -86,7 +86,6 @@ pub(crate) struct ShellView {
     data_queued: Arc<AtomicBool>,
     settings_backend: Option<SettingsAdapter>,
     pane_area: PaneArea,
-    focus_surface: Option<::sidebar::Mode>,
     ports: Ports,
     readout: readout_state::ReadoutState,
     notices: Entity<ToastQueue>,
@@ -151,7 +150,6 @@ impl ShellView {
             data: built.data,
             data_queued: built.data_queued,
             settings_backend: built.settings_backend,
-            focus_surface: None,
             readout: readout_state::ReadoutState::new(Arc::clone(&parts.ports.clock)),
             ports: parts.ports,
             notices: built.notices,
@@ -250,7 +248,6 @@ impl ShellView {
             sidebar.set_open_chats(open, cx);
             sidebar.set_active_file(active, cx);
         });
-        self.follow_focus(cx);
         self.push_tabs(cx);
         let (chrome, sidebar_state) = self.chrome(cx);
         let empty = self.empty_stage();

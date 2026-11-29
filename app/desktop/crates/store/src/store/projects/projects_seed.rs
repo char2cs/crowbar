@@ -49,6 +49,21 @@ impl Store {
         };
         self.hub.edit(|state| put_chat(state, record.clone()));
     }
+
+    pub fn list_repo_chat(
+        &self,
+        (project, chat): (&str, &str),
+        repo: &str,
+    ) {
+        let record = ChatRecord {
+            id: chat.to_owned(),
+            project_id: project.to_owned(),
+            workspace_id: home_of(project).id,
+            repo_id: repo.to_owned(),
+            ..ChatRecord::default()
+        };
+        self.hub.edit(|state| put_chat(state, record.clone()));
+    }
 }
 
 fn sync(state: &mut State) {

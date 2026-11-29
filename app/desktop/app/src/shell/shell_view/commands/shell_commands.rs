@@ -37,7 +37,7 @@ impl ShellView {
         self.run_shell_command(command, window, cx);
     }
 
-    pub(crate) fn run_shell_command(
+    pub(crate) fn perform_command(
         &mut self,
         command: ShellCommand,
         window: &mut Window,

@@ -78,9 +78,13 @@ impl ShellView {
             .state
             .showing()
             .and_then(|tab| group_focus::editor_toggle(tab, |pane| view.ide_shown(pane)));
-        if let Some(command) = toggle {
-            self.apply_guarded(vec![command], cx);
+        let Some(command) = toggle else {
+            return;
+        };
+        if matches!(command, Command::FocusPane { .. }) {
+            return self.following_focus(cx, |this, cx| this.apply_guarded(vec![command], cx));
         }
+        self.apply_guarded(vec![command], cx);
     }
 
     pub(crate) fn toggle_console(

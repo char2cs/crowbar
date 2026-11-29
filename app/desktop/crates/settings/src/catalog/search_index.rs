@@ -40,7 +40,7 @@ Typography|UI Font Size|Adjust UI text and icon scale in 0.5px steps|font, size,
 pub(super) const GENERAL: &str = "\
 Layout|Sidebar Position|Choose where to position the sidebar|sidebar, position, left, right, layout\n\
 Layout|Tab list|List the tabs of the current space, or every tab open on this client|tab, tabs, list, strip, space, host, all\n\
-Layout|Sidebar follows focus|Switch the sidebar between Chats, Files and Git as focus moves|sidebar, focus, follow, files, git, chats, mode\n\
+Layout|Sidebar follows focus|Show Chats, Files or Git when you focus or open something|sidebar, focus, follow, files, git, chats, mode\n\
 Layout|Build readout|Show the build and daemon connection at the foot of the sidebar|build, readout, version, daemon, connection, sidebar";
 
 pub(super) const AGENTS: &str = "\

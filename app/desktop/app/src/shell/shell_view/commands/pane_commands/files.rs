@@ -156,7 +156,8 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         for path in paths {
-            self.open_spec(PaneSpec::host_file(chat, &path.to_string_lossy()), cx);
+            let spec = PaneSpec::host_file(chat, &path.to_string_lossy());
+            self.following_focus(cx, |this, cx| this.open_spec(spec, cx));
         }
     }
 }

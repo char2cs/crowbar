@@ -89,9 +89,11 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         match outcome {
-            DataOutcome::OpenChat(chat) => self.open_chat(chat_params(&chat), cx),
+            DataOutcome::OpenChat(chat) => self.following_focus(cx, |this, cx| {
+                this.open_chat(chat_params(&chat), cx);
+            }),
             DataOutcome::OpenDraft(d) | DataOutcome::ComposeChat(d) => {
-                self.open_new_thread(&d, window, cx);
+                self.following_focus(cx, |this, cx| this.open_new_thread(&d, window, cx));
             },
             DataOutcome::PickDescriptor => self.pick_descriptor(window, cx),
             DataOutcome::PairHost => self.show_pairing(window, cx),

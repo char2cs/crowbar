@@ -33,8 +33,10 @@ impl ShellView {
         (focused, opens): (Vec<PaneId>, Vec<Command>),
         cx: &mut Context<'_, Self>,
     ) {
-        self.focus_pages(focused, cx);
-        self.open_for_pages(opens, cx);
+        self.following_focus(cx, |this, cx| {
+            this.focus_pages(focused, cx);
+            this.open_for_pages(opens, cx);
+        });
     }
 
     fn open_for_pages(

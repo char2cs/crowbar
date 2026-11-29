@@ -19,6 +19,8 @@ const DRAG_TINT: f32 = 0.08;
 
 pub(crate) type CellAction = Rc<dyn Fn(&mut Window, &mut App)>;
 
+pub(crate) type PressableParts = [Option<(Rect, PaneId)>; 2];
+
 #[derive(IntoElement)]
 pub(crate) struct PaneCell {
     pub(crate) group: PaneId,

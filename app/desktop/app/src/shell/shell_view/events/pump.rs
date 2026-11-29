@@ -161,6 +161,17 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        self.following_focus(cx, |this, cx| {
+            this.perform_sidebar_command(command, window, cx);
+        });
+    }
+
+    fn perform_sidebar_command(
+        &mut self,
+        command: &sidebar::Command,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
         use crate::shell::shell_view::sidebar::sidebar_action::{SidebarAction, action_for};
         match action_for(command) {
             Ok(SidebarAction::Open(type_id, params)) => {

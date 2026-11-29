@@ -33,9 +33,9 @@ fn layout() -> Section {
         ))
         .row(row(
             ("sidebarFollowsFocus", "Sidebar follows focus"),
-            "Switch the sidebar between Chats, Files and Git as focus moves between chats, editors and diffs.",
+            "Show Chats, Files or Git when you focus or open a chat, a file or a review.",
             Control::switch(),
-            Value::Bool(false),
+            Value::Bool(true),
         ))
         .row(row(
             ("buildReadout", "Build readout"),
@@ -62,6 +62,13 @@ mod tests {
                 "sidebarFollowsFocus",
                 "buildReadout",
             ]
+        );
+        let follows = page
+            .rows()
+            .find(|row| row.key().as_str() == "sidebarFollowsFocus");
+        assert_eq!(
+            follows.and_then(|row| row.default.clone()),
+            Some(Value::Bool(true))
         );
         assert!(!layout().show_header);
         assert!(matches!(

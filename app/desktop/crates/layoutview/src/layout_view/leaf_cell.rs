@@ -10,7 +10,7 @@ use crate::geometry::pane_frame::PaneFrame;
 use crate::layout_view::LayoutView;
 use crate::layout_view::hover_source::HoverSource;
 use crate::layout_view::pane::ide_card::IdeCard;
-use crate::layout_view::pane::pane_cell::PaneCell;
+use crate::layout_view::pane::pane_cell::{PaneCell, PressableParts};
 
 impl LayoutView {
     #[must_use]
@@ -68,7 +68,7 @@ impl LayoutView {
             dragging: ui::Cover::of(window, cx).read(cx).dragging(),
             on_enter: Self::enter_action((HoverSource::Cell, &pane), cx),
             on_leave: Self::leave_action((HoverSource::Cell, &pane), cx),
-            on_press: Self::press_action(&pane, cx),
+            on_press: Self::press_action((&pane, pressable(group, &shown, frame)), cx),
             content: self.parts((group, &shown, frame), window, cx),
             group: group.top()?.clone(),
             slot: rect,
@@ -205,6 +205,23 @@ impl LayoutView {
     }
 }
 
+fn pressable(
+    group: &PaneGroup,
+    shown: &Presentation,
+    frame: PaneFrame,
+) -> PressableParts {
+    let within = |at: Rect| Rect {
+        x: at.x + frame.hole.x,
+        y: at.y + frame.hole.y,
+        ..at
+    };
+    [
+        (shown.chat, group.chat()),
+        (shown.editor, group.active_tab()),
+    ]
+    .map(|(at, pane)| at.map(within).zip(pane.cloned()))
+}
+
 fn placed(
     at: Rect,
     part: &str,
@@ -290,6 +307,47 @@ mod tests {
             cx.debug_bounds("row-button-add-a").is_none(),
             "no + without tabs"
         );
+    }
+
+    fn click_part(
+        cx: &mut gpui::VisualTestContext,
+        part: &'static str,
+    ) {
+        let bounds = cx.debug_bounds(part).expect(part);
+        cx.simulate_click(bounds.center(), gpui::Modifiers::none());
+        cx.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn a_press_focuses_the_part_under_the_pointer_unless_it_already_has_focus(
+        cx: &mut TestAppContext
+    ) {
+        let mut layout = layout_of("a", &[]);
+        open_tab(&mut layout, "t1");
+        let focus = |name| Command::FocusPane {
+            pane: pane_id(name),
+        };
+        layout.apply(focus("a")).expect("the chat is focused");
+        let harness = open(cx, &layout);
+        let (view, cx, commands) = (harness.view, harness.cx, harness.commands);
+        let cases = [
+            ("pane-part-a", None),
+            ("pane-part-t1", Some("t1")),
+            ("pane-part-t1", None),
+            ("pane-part-a", Some("a")),
+        ];
+        for (part, focused) in cases {
+            click_part(cx, part);
+            let sent = commands.take();
+            let expected: Vec<_> = focused.map(focus).into_iter().collect();
+            assert_eq!(sent, expected, "{part}");
+            let applied = sent
+                .into_iter()
+                .try_for_each(|sent| layout.apply(sent).map(drop));
+            applied.expect("the press applies");
+            view.update(cx, |view, cx| view.set_tab(layout.showing("").cloned(), cx));
+            cx.run_until_parked();
+        }
     }
 
     fn shown_for(

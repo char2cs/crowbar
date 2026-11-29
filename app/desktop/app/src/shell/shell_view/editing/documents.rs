@@ -47,7 +47,7 @@ impl ShellView {
             DocumentRequest::PageEdited { pane, text } => {
                 self.take_page_text((&pane, &text), window, cx);
             },
-            other => self.on_view_request(other, window, cx),
+            other => self.following_focus(cx, |this, cx| this.on_view_request(other, window, cx)),
         }
     }
 
