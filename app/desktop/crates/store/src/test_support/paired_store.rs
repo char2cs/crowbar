@@ -10,7 +10,6 @@ pub(crate) fn paired_store(id: &str) -> Store {
     paired_over(id, desk())
 }
 
-/// [`paired_store`] over the `files` an earlier launch may have left.
 pub(crate) fn paired_store_on(
     id: &str,
     files: &Arc<FakeFiles>,
