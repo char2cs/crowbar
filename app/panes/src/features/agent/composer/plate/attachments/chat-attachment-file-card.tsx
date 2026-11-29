@@ -89,7 +89,7 @@ function FileCardAnchor({
       <FileExplorerIcon fileName={filename} size={28} className="shrink-0" />
       <span
         contentEditable={editable ? false : undefined}
-        className="line-clamp-2 w-full break-words px-1 font-medium text-foreground text-xs"
+        className="line-clamp-2 w-full shrink-0 break-words px-1 font-medium text-foreground text-xs"
       >
         {props.children}
       </span>
