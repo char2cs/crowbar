@@ -130,11 +130,6 @@ impl Store {
         self.hub.read(crate::live::workspace_root::of)
     }
 
-    pub fn active_project(&self) -> Option<String> {
-        self.hub
-            .read(|state| crate::reads::active_project(state).map(|id| id.as_str().to_owned()))
-    }
-
     pub fn commands(&self) -> SidebarCommands {
         self.commands.clone()
     }
@@ -171,7 +166,7 @@ impl Store {
         chat: Option<&str>,
     ) {
         self.hub
-            .edit(|state| state.panels.follow(chat.map(str::to_owned)));
+            .edit_view(|state| state.panels.follow(chat.map(str::to_owned)));
         self.fleet
             .steer(None, crate::live::StreamControl::FollowFiles);
         panel_loader::followed_ask::ask(&self.hub, (&self.commands.handle, &self.commands.outcome));
@@ -184,7 +179,7 @@ impl Store {
         if self.hub.read(|state| state.watched_chats == chats) {
             return;
         }
-        self.hub.edit(|state| state.watched_chats = chats);
+        self.hub.edit_view(|state| state.watched_chats = chats);
         self.fleet
             .steer(None, crate::live::StreamControl::FollowFiles);
     }

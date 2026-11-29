@@ -1,3 +1,4 @@
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use tokio::sync::watch;
@@ -9,6 +10,7 @@ pub(crate) struct Hub {
     state: Mutex<State>,
     signal: ChangeSignal,
     edits: watch::Sender<()>,
+    revision: AtomicU64,
 }
 
 impl std::fmt::Debug for Hub {
@@ -29,6 +31,7 @@ impl Hub {
             state: Mutex::new(state),
             signal,
             edits: watch::channel(()).0,
+            revision: AtomicU64::new(0),
         })
     }
 
@@ -43,10 +46,25 @@ impl Hub {
         &self,
         change: impl FnOnce(&mut State) -> R,
     ) -> R {
+        self.edit_view(|state| {
+            let result = change(state);
+            self.revision.fetch_add(1, Ordering::SeqCst);
+            result
+        })
+    }
+
+    pub(crate) fn edit_view<R>(
+        &self,
+        change: impl FnOnce(&mut State) -> R,
+    ) -> R {
         let result = change(&mut self.state.lock().unwrap_or_else(PoisonError::into_inner));
         self.edits.send_replace(());
         (self.signal)();
         result
+    }
+
+    pub(crate) fn revision(&self) -> u64 {
+        self.revision.load(Ordering::SeqCst)
     }
 
     pub(crate) fn quietly<R>(
@@ -77,7 +95,7 @@ impl Hub {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::atomic::AtomicUsize;
 
     use super::*;
 
@@ -112,8 +130,12 @@ mod tests {
         );
         assert!(hub.read(|state| state.hosts.is_empty()));
         assert_eq!(signals.load(Ordering::SeqCst), 0);
+        hub.edit_view(|state| state.visiting = Some("p".into()));
+        let counted = (signals.load(Ordering::SeqCst), hub.revision());
+        assert_eq!(counted, (1, 0), "a view edit signals and lists nothing new");
         hub.edit(|state| state.engine_host = Some("x".into()));
-        assert_eq!(signals.load(Ordering::SeqCst), 1);
+        let counted = (signals.load(Ordering::SeqCst), hub.revision());
+        assert_eq!(counted, (2, 1));
         assert_eq!(
             hub.read(|state| state.engine_host.clone()).as_deref(),
             Some("x")

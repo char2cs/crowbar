@@ -8,7 +8,10 @@ mod merge;
 mod merge_inputs;
 pub(crate) mod read_only;
 pub(crate) mod search_rows;
+mod selection;
 pub(crate) mod space_icons;
+
+pub(crate) use selection::{active_project, chosen_project, host_of, shown, visited};
 
 pub(crate) use files::followed_workspace;
 pub(crate) use listing::{host_of_slot, project_of, sorted_projects};
@@ -21,23 +24,6 @@ use sidebar::{
 
 use crate::live::{HostSlot, LinkState, State};
 use crate::rows::{pending as pending_rows, project as project_rows};
-
-pub(crate) fn shown(state: &State) -> Option<&HostSlot> {
-    let selected = state.spaces.host();
-    selected
-        .and_then(|id| state.hosts.iter().find(|slot| slot.spec.id == id))
-        .or_else(|| state.hosts.first())
-}
-
-pub(crate) fn host_of<'a>(
-    state: &'a State,
-    project: &str,
-) -> Option<&'a HostSlot> {
-    state
-        .hosts
-        .iter()
-        .find(|slot| slot.store.projects.get(project).is_some())
-}
 
 pub(crate) fn sync(state: &State) -> ScopeSync {
     if shown(state).is_some_and(|slot| slot.store.synced()) {
@@ -61,15 +47,6 @@ pub(crate) fn projects(state: &State) -> Vec<Project> {
         .into_iter()
         .map(|record| project_of(state, slot, record))
         .collect()
-}
-
-pub(crate) fn active_project(state: &State) -> Option<ProjectId> {
-    let slot = shown(state)?;
-    let store = &slot.store;
-    let wanted = state.spaces.on(&slot.spec.id);
-    let chosen = wanted.and_then(|id| store.projects.get(id));
-    let chosen = chosen.or_else(|| sorted_projects(store).first().copied());
-    chosen.map(|record| ProjectId::from(record.id.as_str()))
 }
 
 pub(crate) fn tree(
@@ -183,32 +160,6 @@ mod tests {
         assert_eq!(active_project(state), Some(ProjectId::from("p")));
     }
 
-    fn choose_only(
-        state: &mut State,
-        chosen: Option<&str>,
-    ) {
-        state.spaces.forget("local");
-        let Some(space) = chosen else {
-            return;
-        };
-        state.spaces.choose("local", space);
-    }
-
-    fn the_active_space_is_the_chosen_one_or_else_the_first_listed(state: &mut State) {
-        let early = r#"{"t":"entity","scope":"projects","kind":"project","id":"z","v":9,"data":{"id":"z","name":"Z","order":-1}}"#;
-        state.apply("local", daemonapi::Frame::decode(early).unwrap());
-        let cases = [(None, "z"), (Some("p"), "p"), (Some("gone"), "z")];
-        for (chosen, active) in cases {
-            choose_only(state, chosen);
-            assert_eq!(
-                active_project(state),
-                Some(ProjectId::from(active)),
-                "{chosen:?}"
-            );
-            assert_eq!(projects(state)[0].id, ProjectId::from("z"), "listing order");
-        }
-    }
-
     fn tree_reach_follows_the_stream(state: &mut State) {
         assert_eq!(tree(state, &ProjectId::from("p")).reach, Reach::Reachable);
         state.hosts[0].link = LinkState::Down;
@@ -272,10 +223,9 @@ mod tests {
         assert_eq!(listed, [true, false]);
     }
 
-    const CASES: [Check; 9] = [
+    const CASES: [Check; 8] = [
         a_home_thread_being_made_shows_only_in_its_own_space,
         synced_host_lists_spaces,
-        the_active_space_is_the_chosen_one_or_else_the_first_listed,
         tree_reach_follows_the_stream,
         a_chat_decides_focus,
         move_targets_are_the_other_rows,

@@ -37,7 +37,7 @@ pub(crate) async fn learn(
     else {
         return;
     };
-    hub.edit(|state| state.panels.learn_ignore(chat, directory, &body.content));
+    hub.edit_view(|state| state.panels.learn_ignore(chat, directory, &body.content));
 }
 
 #[cfg(test)]

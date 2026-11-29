@@ -13,6 +13,7 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
+        self.follow_focused_space(cx);
         self.apply_space_theme(cx);
         let composer = self.seat_composer();
         let shown = self.state.showing().map(Tab::id);
@@ -29,7 +30,7 @@ mod tests {
     use layout::TabId;
 
     use super::*;
-    use crate::shell::shell_view::assembly::tab_strip::TAB_LIST_SCOPE;
+    use crate::shell::shell_view::test_support::list_tabs;
     use crate::shell::shell_view::tests::{Opened, SPACE, open_shell};
 
     fn shown(opened: &mut Opened) -> (Option<TabId>, bool) {
@@ -71,6 +72,16 @@ mod tests {
         spaces
     }
 
+    fn open_beside(
+        opened: &mut Opened,
+        chat: &str,
+    ) {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            crate::test_support::open_chat_beside(&mut shell.state, chat);
+            shell.refresh(cx);
+        });
+    }
+
     #[gpui::test]
     fn a_mixed_tab_comes_apart_once_tabs_are_listed_per_space(cx: &mut gpui::TestAppContext) {
         let cases = [("all", vec!["p1"]), ("project", vec!["p1", "p2"])];
@@ -78,19 +89,9 @@ mod tests {
             let mut opened = open_shell(&mut *cx);
             opened.space.know(("t1", "p1"));
             opened.space.know(("t2", "p2"));
-            let backend = opened
-                .shell
-                .read_with(&opened.window, |shell, _| shell.settings_backend());
-            let backend = backend.expect("the settings");
-            let key = settings::Key::new(TAB_LIST_SCOPE);
-            let all = settings::Value::Text("all".into());
-            settings::Write::set(&backend, &key, all).unwrap();
-            opened.shell.update(&mut opened.window, |shell, cx| {
-                crate::test_support::open_chat_beside(&mut shell.state, "t2");
-                shell.refresh(cx);
-            });
-            let value = settings::Value::Text(scope.into());
-            settings::Write::set(&backend, &key, value).unwrap();
+            list_tabs(&mut opened, "all");
+            open_beside(&mut opened, "t2");
+            list_tabs(&mut opened, scope);
             opened
                 .shell
                 .update(&mut opened.window, ShellView::apply_appearance);
@@ -104,10 +105,7 @@ mod tests {
     #[gpui::test]
     fn a_restored_mixed_tab_comes_apart_once_its_chats_are_known(cx: &mut gpui::TestAppContext) {
         let mut opened = open_shell(cx);
-        opened.shell.update(&mut opened.window, |shell, cx| {
-            crate::test_support::open_chat_beside(&mut shell.state, "t2");
-            shell.refresh(cx);
-        });
+        open_beside(&mut opened, "t2");
         opened.space.know(("t1", "p1"));
         opened.space.know(("t2", "p2"));
         opened

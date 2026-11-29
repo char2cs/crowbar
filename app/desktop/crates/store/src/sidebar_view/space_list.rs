@@ -12,6 +12,10 @@ impl SpaceList for SidebarView {
     fn projects(&self) -> Vec<Project> {
         self.hub.read(reads::projects)
     }
+
+    fn revision(&self) -> Option<u64> {
+        Some(self.hub.revision())
+    }
 }
 
 impl HostChoice for SidebarView {

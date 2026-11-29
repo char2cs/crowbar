@@ -50,9 +50,15 @@ impl ShellState {
         &self,
         params: &Params,
     ) -> String {
-        let chat = params.get(THREAD_ID);
-        let own = chat.and_then(|chat| self.space.of_chat(chat));
+        let own = self.space_of_chat(params);
         own.unwrap_or_else(|| self.space.active())
+    }
+
+    pub(crate) fn space_of_chat(
+        &self,
+        params: &Params,
+    ) -> Option<String> {
+        self.space.of_chat(params.get(THREAD_ID)?)
     }
 
     fn open_with(

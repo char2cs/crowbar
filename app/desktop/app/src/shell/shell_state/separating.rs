@@ -4,10 +4,19 @@ use layout::{Command, SpaceId, Tab, TabId};
 use protocol::PaneId;
 
 use crate::panes::kinds::pane_opener::move_to_new_tab;
+use crate::panes::tracking::focused_chat::chat_of_pane;
 use crate::panes::tracking::group_focus;
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {
+    pub(crate) fn space_of_pane(
+        &self,
+        pane: &PaneId,
+    ) -> Option<String> {
+        let chat = chat_of_pane(self.history.layout(), pane)?;
+        self.space.of_chat(&chat)
+    }
+
     pub(crate) fn separate_spaces(&mut self) -> bool {
         let visitors = self.visitors();
         if visitors.is_empty() {

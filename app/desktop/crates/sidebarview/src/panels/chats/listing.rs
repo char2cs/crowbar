@@ -23,7 +23,8 @@ impl Listing {
 
 impl Sidebar {
     pub(crate) fn listed(&mut self) -> Listed {
-        if let Some(Listing::Pruned(spaces)) = &self.listed {
+        let host = self.data.shown_host();
+        if let Some(Listing::Pruned(spaces)) = self.listed.get(&host) {
             return Rc::clone(spaces);
         }
         let spaces = self.read_spaces();
@@ -31,12 +32,14 @@ impl Sidebar {
         let rows: Vec<Row> = rows.cloned().collect();
         self.tree.reconcile(&rows);
         self.folds.forget_gone(&rows);
-        self.listed = Some(Listing::Pruned(Rc::clone(&spaces)));
+        self.listed
+            .insert(host, Listing::Pruned(Rc::clone(&spaces)));
         spaces
     }
 
     pub(crate) fn read_spaces(&mut self) -> Listed {
-        if let Some(listing) = &self.listed {
+        let host = self.data.shown_host();
+        if let Some(listing) = self.listed.get(&host) {
             return listing.spaces();
         }
         let projects = self.data.projects().into_iter();
@@ -46,7 +49,7 @@ impl Sidebar {
                 (project, tree)
             })
             .collect();
-        self.listed = Some(Listing::Read(Rc::clone(&spaces)));
+        self.listed.insert(host, Listing::Read(Rc::clone(&spaces)));
         spaces
     }
 
@@ -54,7 +57,11 @@ impl Sidebar {
         &mut self,
         cx: &App,
     ) {
-        self.listed = None;
+        let revision = self.data.revision();
+        if revision.is_none() || revision != self.listed_at {
+            self.listed.clear();
+            self.listed_at = revision;
+        }
         self.follow_space(cx);
     }
 
@@ -73,6 +80,7 @@ impl Sidebar {
 mod tests {
     use super::*;
     use crate::test_support::prelude::*;
+    use gpui::VisualTestContext;
 
     #[gpui::test]
     fn reading_the_spaces_leaves_the_folds_for_the_tree_to_prune(cx: &mut TestAppContext) {
@@ -81,7 +89,7 @@ mod tests {
         let kept = |this: &Sidebar| this.tree.folded().any(|row| row == &gone);
         sidebar.update(cx, |this, _| {
             this.tree.toggle_fold(&gone);
-            this.listed = None;
+            this.listed.clear();
             this.read_spaces();
             assert!(kept(this), "a read prunes nothing");
             let read = recorder.trees_read();
@@ -103,5 +111,24 @@ mod tests {
         sidebar.update(cx, Sidebar::data_changed);
         cx.run_until_parked();
         assert!(recorder.trees_read() > read, "a change is read");
+        let reads_after = |cx: &mut VisualTestContext, host: &str, revision: u64| {
+            let before = recorder.trees_read();
+            recorder.show_host(host);
+            recorder.at_revision(revision);
+            sidebar.update(cx, Sidebar::data_changed);
+            cx.run_until_parked();
+            recorder.trees_read() - before
+        };
+        let first = reads_after(&mut *cx, "local", 1);
+        assert!(first > 0, "a new revision is read");
+        assert_eq!(
+            reads_after(&mut *cx, "local", 1),
+            0,
+            "a switch reads nothing"
+        );
+        assert_eq!(reads_after(&mut *cx, "devbox", 1), first, "a host once");
+        assert_eq!(reads_after(&mut *cx, "local", 1), 0, "and not again");
+        assert_eq!(reads_after(&mut *cx, "devbox", 1), 0, "either way");
+        assert_eq!(reads_after(&mut *cx, "devbox", 2), first, "new data is");
     }
 }

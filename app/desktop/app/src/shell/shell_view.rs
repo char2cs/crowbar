@@ -41,6 +41,7 @@ use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::ports::Ports;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_view::assembly::shell_parts::ShellParts;
+use crate::shell::shell_view::spaces::followed::Followed;
 use crate::shell::shell_view::spaces::theme_memory::ThemeMemory;
 use crate::shell::shell_view::spaces::theme_popover::ThemePopover;
 use crate::shell::window::traffic_lights;
@@ -77,6 +78,7 @@ pub(crate) struct ShellView {
     closes: CloseQueue,
     theme_popover: Option<ThemePopover>,
     theme_memory: ThemeMemory,
+    followed: Followed,
     source: Rc<ShellPaneSource>,
     focus: FocusHandle,
     keymap: Keymap,
@@ -143,6 +145,7 @@ impl ShellView {
             closes: CloseQueue::default(),
             theme_popover: None,
             theme_memory: ThemeMemory::default(),
+            followed: Followed::default(),
             focus,
             keymap: Keymap::defaults(),
             watches: Watches::default(),
@@ -234,6 +237,7 @@ impl ShellView {
     ) {
         self.drop_stale_new_thread(cx);
         self.pane_area.composer = self.seat_composer();
+        self.follow_focused_space(cx);
         let layout = self.state.layout();
         let space = self.state.space();
         self.source.native().follow((layout, &space), &self.keymap);

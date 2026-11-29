@@ -3,12 +3,10 @@ use crate::panes::browser::browser_ids::BrowserIds;
 use crate::panes::kinds::serials::Serials;
 use crate::panes::terminals::terminal_ids::TerminalIds;
 use crate::panes::tracking::dirty_panes::DirtyPanes;
-use crate::panes::tracking::focused_chat::chat_of_pane;
 use crate::panes::tracking::titles::Titles;
 use crate::shell::shell_state::persistence::save_report::SaveReport;
 use layout::{Layout, PaneInstance, Tab};
 use panehost::PaneHost;
-use protocol::PaneId;
 
 impl ShellState {
     pub(crate) fn take_notice(&mut self) -> Option<String> {
@@ -29,14 +27,6 @@ impl ShellState {
 
     pub(crate) fn space(&self) -> String {
         self.space.active()
-    }
-
-    pub(crate) fn space_of_pane(
-        &self,
-        pane: &PaneId,
-    ) -> Option<String> {
-        let chat = chat_of_pane(self.history.layout(), pane)?;
-        self.space.of_chat(&chat)
     }
 
     pub(crate) fn showing(&self) -> Option<&Tab> {

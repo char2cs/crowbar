@@ -50,7 +50,7 @@ async fn list_into(
         .read::<Vec<FileEntry>>(tree_path(chat, directory))
         .await?;
     let held = entries.clone();
-    hub.edit(|state| state.panels.list(chat, directory, entries));
+    hub.edit_view(|state| state.panels.list(chat, directory, entries));
     let listing = ListedDirectory {
         chat,
         directory,
@@ -82,7 +82,7 @@ pub(crate) async fn load_reported(
     };
     tracing::warn!(chat, directory, %error, "a directory could not be listed");
     if directory.is_empty() {
-        hub.edit(|state| state.panels.list(chat, directory, Vec::new()));
+        hub.edit_view(|state| state.panels.list(chat, directory, Vec::new()));
     }
     outcome(Outcome::Refused {
         title: load_action(directory).to_owned(),
@@ -108,7 +108,7 @@ pub(crate) async fn load_changes(
         .inspect_err(|error| emit(&PanelLoaderEvent::StatusUnread { chat, error }));
     let body = match answer {
         Ok(body) => body,
-        Err(error) => return hub.edit(|state| state.panels.fail(chat, error.to_string())),
+        Err(error) => return hub.edit_view(|state| state.panels.fail(chat, error.to_string())),
     };
     let counts = load_counts(client, chat).await;
     let open = load_open_threads(hub, client, chat).await;
@@ -116,7 +116,7 @@ pub(crate) async fn load_changes(
     let listed = load_summary(client, chat)
         .await
         .unwrap_or_else(|| working.files.clone());
-    hub.edit(|state| {
+    hub.edit_view(|state| {
         state.panels.change(chat, (working, listed));
         state
             .panels

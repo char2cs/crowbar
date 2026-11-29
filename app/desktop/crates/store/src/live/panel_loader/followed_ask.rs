@@ -23,7 +23,7 @@ pub(crate) fn ask(
     hub: &Arc<Hub>,
     (handle, outcome): (&Handle, &OutcomeSink),
 ) {
-    let Some(asked) = hub.edit(begin) else {
+    let Some(asked) = hub.edit_view(begin) else {
         return;
     };
     let (hub, outcome) = (Arc::clone(hub), Arc::clone(outcome));

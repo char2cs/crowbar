@@ -62,6 +62,7 @@ fn choose_on_its_host(
     let Some(host) = holder.map(|slot| slot.spec.id.clone()) else {
         return;
     };
+    state.visiting = None;
     state.spaces.show_host(&host);
     state.spaces.choose(&host, project);
 }
@@ -71,14 +72,18 @@ impl SidebarCommands {
         &self,
         host: &str,
     ) {
-        self.hub.edit(|state| state.spaces.show_host(host));
+        self.hub.edit_view(|state| {
+            state.visiting = None;
+            state.spaces.show_host(host);
+        });
     }
 
     fn select_project(
         &self,
         project: &str,
     ) {
-        self.hub.edit(|state| choose_on_its_host(state, project));
+        self.hub
+            .edit_view(|state| choose_on_its_host(state, project));
     }
 
     fn retry(
@@ -96,7 +101,7 @@ impl SidebarCommands {
         &self,
         path: &str,
     ) {
-        let (open, listed, chat, client) = self.hub.edit(|state| {
+        let (open, listed, chat, client) = self.hub.edit_view(|state| {
             let workspace = crate::reads::files::followed_workspace_id(state).to_owned();
             let open = state.panels.expansions.toggle(&workspace, path);
             let chat = state.panels.chat.clone();
@@ -193,7 +198,7 @@ mod tests {
         FakeDaemon, followed_commands, local_store, local_store_on, paired_store, paired_store_on,
     };
     use daemonapi::Frame;
-    use sidebar::{HostId, ProjectId, RowId, WorkAtRisk};
+    use sidebar::{HostChoice as _, HostId, ProjectId, RowId, WorkAtRisk};
     use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
     const OWNER_DELETE: &str = "/v0/projects/p/repos/r/chats/bo";
@@ -373,6 +378,29 @@ mod tests {
         assert_eq!(data.active_project(), None, "the box lists no space");
         view(&data, "local");
         assert_eq!(data.active_project().as_deref(), Some("b"));
+    }
+
+    fn seen(data: &Store) -> (Option<String>, Option<String>) {
+        (data.active_project(), data.chosen_project())
+    }
+
+    #[tokio::test]
+    async fn a_visited_space_is_shown_without_being_chosen_until_one_is_picked() {
+        let data = paired_store("box");
+        list(&data, &["a", "b"]);
+        list_on(&data, "box", &["y"]);
+        let held = |active: &str, chosen: &str| (Some(active.into()), Some(chosen.into()));
+        data.visit(Some("y"));
+        assert_eq!(seen(&data), held("y", "a"), "visited");
+        let shown = data.view().shown_host();
+        assert_eq!(shown, Some(HostId::from("box")), "and its host");
+        choose(&data, "a");
+        assert_eq!(seen(&data), held("a", "a"), "a pick ends the visit");
+        data.visit(Some("y"));
+        view(&data, "local");
+        assert_eq!(seen(&data), held("a", "a"), "so does a host pick");
+        data.visit(Some("gone"));
+        assert_eq!(seen(&data), held("a", "a"), "an unlisted space");
     }
 
     #[tokio::test]

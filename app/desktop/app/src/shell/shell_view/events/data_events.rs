@@ -137,6 +137,7 @@ impl ShellView {
         let (Ok(type_id), Ok(params)) = (chat_type(), params) else {
             return;
         };
+        self.follow_opened((&type_id, &params));
         self.state.open_view(type_id, params);
         self.refresh(cx);
     }

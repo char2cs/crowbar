@@ -18,7 +18,7 @@ pub(crate) trait ActiveSpace: ThreadStyle {
 
 impl ActiveSpace for store::Store {
     fn active(&self) -> String {
-        self.active_project().unwrap_or_default()
+        self.chosen_project().unwrap_or_default()
     }
 
     fn of_chat(

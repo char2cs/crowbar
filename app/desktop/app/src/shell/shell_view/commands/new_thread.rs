@@ -71,6 +71,9 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        if self.visits(&draft.project) {
+            self.choose_space(&draft.project);
+        }
         if self.state.layout().showing(&draft.project).is_none() {
             return self.compose_in_pane(draft, cx);
         }

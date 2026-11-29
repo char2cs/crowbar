@@ -6,6 +6,7 @@ use webview::{Call, Visibility};
 
 use super::ShellView;
 use crate::panes::kinds::core_panes::TERMINAL;
+use crate::shell::shell_view::assembly::tab_strip::TAB_LIST_SCOPE;
 use crate::shell::shell_view::tests::{Opened, SPACE, open_shell, open_started_shell};
 
 pub(super) const OTHER: &str = "p2";
@@ -103,6 +104,19 @@ pub(super) fn listed(cx: &mut TestAppContext) -> Opened {
     });
     opened.window.run_until_parked();
     opened
+}
+
+pub(super) fn list_tabs(
+    opened: &mut Opened,
+    scope: &str,
+) {
+    let backend = opened
+        .shell
+        .read_with(&opened.window, |shell, _| shell.settings_backend());
+    let key = settings::Key::new(TAB_LIST_SCOPE);
+    let value = settings::Value::Text(scope.into());
+    settings::Write::set(&backend.expect("the settings"), &key, value).unwrap();
+    opened.window.run_until_parked();
 }
 
 pub(super) fn switch_to(

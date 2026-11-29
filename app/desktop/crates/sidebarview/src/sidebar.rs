@@ -23,6 +23,7 @@ pub(crate) use scale::{
     TRAFFIC_LIGHT_INSET,
 };
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
@@ -59,7 +60,8 @@ pub struct Sidebar {
     pub(crate) slide: SpaceSlide,
     pub(crate) swipe: SpaceSwipe,
     pub(crate) swipe_watch: Option<[Subscription; 2]>,
-    pub(crate) listed: Option<Listing>,
+    pub(crate) listed: HashMap<Option<sidebar::HostId>, Listing>,
+    pub(crate) listed_at: Option<u64>,
     pub(crate) peek: Peek,
     pub(crate) clock: Rc<dyn Clock>,
     pub(crate) scrolls: Scrolls,
@@ -106,7 +108,8 @@ impl Sidebar {
             slide: SpaceSlide::default(),
             swipe: SpaceSwipe::default(),
             swipe_watch: None,
-            listed: None,
+            listed: HashMap::new(),
+            listed_at: None,
             peek: Peek::new(Rc::clone(&clock)),
             clock,
             scrolls: Scrolls::default(),

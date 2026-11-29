@@ -20,6 +20,8 @@ pub(crate) struct Recorder {
     searches: Cell<usize>,
     trees: Cell<usize>,
     lists: Cell<usize>,
+    revision: Cell<Option<u64>>,
+    host: RefCell<Option<HostId>>,
     elsewhere: RefCell<Vec<SearchSpace>>,
 }
 
@@ -32,6 +34,8 @@ impl Recorder {
             searches: Cell::new(0),
             trees: Cell::new(0),
             lists: Cell::new(0),
+            revision: Cell::new(None),
+            host: RefCell::new(None),
             elsewhere: RefCell::new(Vec::new()),
         }
     }
@@ -50,6 +54,20 @@ impl Recorder {
 
     pub(crate) fn projects_listed(&self) -> usize {
         self.lists.get()
+    }
+
+    pub(crate) fn at_revision(
+        &self,
+        revision: u64,
+    ) {
+        self.revision.set(Some(revision));
+    }
+
+    pub(crate) fn show_host(
+        &self,
+        host: &str,
+    ) {
+        *self.host.borrow_mut() = Some(HostId::from(host));
     }
 
     pub(crate) fn also_search(
@@ -91,6 +109,10 @@ impl SpaceList for Recorder {
         self.lists.set(self.lists.get() + 1);
         self.data.projects()
     }
+
+    fn revision(&self) -> Option<u64> {
+        self.revision.get()
+    }
 }
 
 impl SearchSource for Recorder {
@@ -108,7 +130,8 @@ impl HostChoice for Recorder {
     }
 
     fn shown_host(&self) -> Option<HostId> {
-        self.data.shown_host()
+        let shown = self.host.borrow().clone();
+        shown.or_else(|| self.data.shown_host())
     }
 }
 
