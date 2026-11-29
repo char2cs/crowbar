@@ -54,6 +54,13 @@ fn marked_current(
     selected_look(shell, palette)
 }
 
+fn surface_under(current: Pose) -> Surface {
+    match current {
+        Pose::On => Surface::Window,
+        Pose::Off => Surface::Chrome,
+    }
+}
+
 impl Sidebar {
     pub(super) fn space_row(
         &self,
@@ -84,17 +91,18 @@ impl Sidebar {
     ) -> Stateful<Div> {
         let theme = *Theme::of(cx);
         let palette = &theme.palette(Surface::Chrome);
+        let on_row = &theme.palette(surface_under(current));
         let selector = format!("space-row-{}", project.id.as_str());
         let repositories = repositories(&tree.rows);
         let shell = row_shell(keyed("space-row", project), 0, palette)
             .debug_selector(move || selector)
             .pr(px(ROOM_FOR_DOTS))
             .cursor_pointer()
-            .child(mark_view(&project.mark, px(SPACE_TILE), palette))
+            .child(mark_view(&project.mark, px(SPACE_TILE), on_row))
             .child(self.space_name(
                 (project, current),
                 repositories,
-                (theme.mono_family(), palette),
+                (theme.mono_family(), on_row),
             ));
         let shell = marked_current(shell, current, palette);
         let (menu, picked) = (project.id.clone(), project.id.clone());
@@ -195,9 +203,60 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
+    use gpui::{
+        Bounds, Hsla, Pixels, ScaledPixels, TestAppContext, VisualTestContext, Window, point, rgb,
+    };
     use sidebar::{ActiveSpace as _, DemoShell, ProjectId};
+    use ui::SpaceTint;
 
     use super::*;
+    use crate::test_support::prelude::open;
+
+    const SETTLED: Duration = Duration::from_secs(5);
+
+    fn inks_in(
+        cx: &mut VisualTestContext,
+        selector: &'static str,
+    ) -> Vec<Hsla> {
+        let row = cx.debug_bounds(selector).expect(selector);
+        cx.update(|window, _| drawn_within(window, row))
+    }
+
+    fn drawn_within(
+        window: &Window,
+        row: Bounds<Pixels>,
+    ) -> Vec<Hsla> {
+        let scale = window.scale_factor();
+        let logical = |at: ScaledPixels| px(at.as_f32() / scale);
+        let sprites = window.rendered_scene().monochrome_sprites.iter();
+        let placed = sprites.map(|sprite| (sprite.bounds.origin, sprite.color));
+        let within = placed.filter(|(at, _)| row.contains(&point(logical(at.x), logical(at.y))));
+        within.map(|(_, color)| color).collect()
+    }
+
+    #[gpui::test]
+    fn nothing_on_the_current_space_s_pill_is_drawn_in_the_gradient_s_ink(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::rich());
+        let chrome = cx.update(|_, cx| {
+            let tint =
+                SpaceTint::of(rgb(0x0033_6699), ui::Appearance::Dark).with_ink(rgb(0x00ff_ffff));
+            let light = Theme::of(cx).with_mode(ui::ThemeMode::Light);
+            let theme = light.with_tint(tint);
+            theme.install(cx);
+            theme.palette(Surface::Chrome).foreground()
+        });
+        sidebar.update_in(cx, Sidebar::toggle_space_list);
+        cx.run_until_parked();
+        cx.executor().advance_clock(SETTLED);
+        cx.update(Window::simulate_next_frame);
+        cx.run_until_parked();
+        let inks = inks_in(cx, "space-row-inv");
+        let drawn: Vec<_> = inks.iter().filter(|ink| ink.a > 0.0).collect();
+        assert!(!drawn.is_empty(), "the row draws its icon");
+        assert!(!drawn.contains(&&chrome), "{drawn:?}");
+    }
 
     #[test]
     fn the_sub_line_names_the_space_s_repositories() {
