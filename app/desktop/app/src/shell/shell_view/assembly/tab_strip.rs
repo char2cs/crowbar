@@ -241,4 +241,17 @@ mod tests {
             ("Settings", MemberKind::Settings, false)
         );
     }
+
+    #[gpui::test]
+    fn the_pane_under_a_flush_first_tab_is_told_to_square_that_corner(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
+        opened.window.update(|window, _| window.refresh());
+        opened.window.run_until_parked();
+        let shell = opened.shell.read_with(&opened.window, |shell, cx| {
+            layoutview::PaneChrome::joined_corners(&*shell.source, cx)
+        });
+        assert_eq!(shell, (1.0, 0.0));
+    }
 }

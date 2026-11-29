@@ -25,6 +25,7 @@ pub(crate) struct TabShell {
     pub(crate) look: ShellLook,
     pub(crate) width: f32,
     pub(crate) hover: f32,
+    pub(crate) merged: (f32, f32),
     pub(crate) on_close: Option<CloseAction>,
 }
 
@@ -42,7 +43,7 @@ impl RenderOnce for TabShell {
         let joined = joins(look, self.members.len());
         let outline = joined.then(|| {
             let cache = window.use_keyed_state((self.id.clone(), "outline"), cx, |_, _| None);
-            outline(cache, fill)
+            outline(cache, (fill, self.merged))
         });
         let edge = (look == ShellLook::MergeTarget).then(|| edge(chrome.sidebar_drop_nest_edge()));
         let close = close_of(&self.id, (ink, own.sidebar_element_hover()), self.on_close);
@@ -66,7 +67,11 @@ fn joins(
     look: ShellLook,
     members: usize,
 ) -> bool {
-    look == ShellLook::Active && TabForm::of(members) == TabForm::Joined
+    look == ShellLook::Active && joins_pane(members)
+}
+
+pub(crate) fn joins_pane(members: usize) -> bool {
+    TabForm::of(members) == TabForm::Joined
 }
 
 fn paint_of(
@@ -106,10 +111,10 @@ fn body(
 
 fn outline(
     cache: Entity<CachedOutline>,
-    fill: Hsla,
+    (fill, merged): (Hsla, (f32, f32)),
 ) -> impl IntoElement {
     let build = move |body: Bounds<Pixels>, _: &mut Window, cx: &mut App| {
-        cache.update(cx, |cache, _| outline_in(cache, body))
+        cache.update(cx, |cache, _| outline_in(cache, (body, merged)))
     };
     let paint = move |_, path: Option<gpui::Path>, window: &mut Window, _: &mut App| {
         fill_path((path, fill), window);
@@ -163,6 +168,7 @@ mod tests {
                 look: self.look,
                 width: 234.0,
                 hover: 0.0,
+                merged: (0.0, 0.0),
                 on_close: Some(idle_close()),
             })
         }

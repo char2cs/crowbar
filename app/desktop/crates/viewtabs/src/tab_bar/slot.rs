@@ -40,6 +40,7 @@ impl TabBar {
             look: self.look_of(index),
             width: body_width(width),
             hover: self.fills.value(id, 0.0, at),
+            merged: self.merged_slot(index, at),
             on_close: Some(Self::close_action(id, cx)),
         };
         div()
@@ -65,6 +66,17 @@ impl TabBar {
                     .child(shell),
             )
             .into_any_element()
+    }
+
+    fn merged_slot(
+        &self,
+        index: usize,
+        at: (Instant, Motion),
+    ) -> (f32, f32) {
+        if self.sidebar.flush_index(self.tabs.len()) != Some(index) {
+            return (0.0, 0.0);
+        }
+        self.merged(at)
     }
 
     fn hover_action(
@@ -219,7 +231,7 @@ mod tests {
         let slot = cx.debug_bounds("tab-slot-0").expect("slot");
         let body = cx.debug_bounds("tab-body").expect("body");
         assert_eq!(slot.size, gpui::size(px(240.0), px(44.0)), "slot");
-        assert_eq!(slot.origin, point(px(28.0), px(0.0)), "after the padding");
+        assert_eq!(slot.origin, point(px(-3.0), px(0.0)), "past the row's end");
         assert_eq!(body.origin - slot.origin, point(px(3.0), px(8.0)), "inset");
         assert_eq!(body.size, gpui::size(px(234.0), px(30.0)), "body");
     }
@@ -239,7 +251,7 @@ mod tests {
         let harness = open(cx, tabs, 1);
         let (bar, cx) = (harness.bar, harness.cx);
         cx.update(|_, cx| cx.set_global(Motion::reduced()));
-        let over_the_third = point(px(28.0 + 2.0 * 240.0 + 120.0), px(21.0));
+        let over_the_third = point(px(-3.0 + 2.0 * 240.0 + 120.0), px(21.0));
         cx.simulate_mouse_move(over_the_third, None, Modifiers::none());
         cx.run_until_parked();
         let seen = bar.read_with(cx, |bar, cx| {

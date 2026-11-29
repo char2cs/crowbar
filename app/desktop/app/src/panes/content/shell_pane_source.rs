@@ -1,4 +1,4 @@
-use gpui::{AnyElement, AnyView, App, Window};
+use gpui::{AnyElement, App, Window};
 use protocol::PaneId;
 
 use crate::panes::browser::browser_bars::BrowserBars;
@@ -11,6 +11,7 @@ use crate::panes::tracking::titles::Titles;
 mod branch_review;
 pub(crate) mod chat_name;
 pub(crate) mod file_icon;
+pub(crate) mod pane_chrome;
 mod pane_detach;
 mod read_only;
 
@@ -33,6 +34,7 @@ pub(crate) struct ShellPaneSource {
     locks: ChatLocks,
     icons: (FileIcons, std::rc::Rc<ui::MaterialTable>),
     previews: PanePreviews,
+    joined: pane_chrome::JoinedCorners,
 }
 
 impl ShellPaneSource {
@@ -57,6 +59,7 @@ impl ShellPaneSource {
                 std::rc::Rc::default(),
             ),
             previews: std::rc::Rc::new(|_, _| None),
+            joined: std::rc::Rc::new(|_| (0.0, 0.0)),
         }
     }
 
@@ -109,24 +112,6 @@ impl layoutview::PaneContent for ShellPaneSource {
         _cx: &mut App,
     ) -> AnyElement {
         self.native.empty_editor(chat)
-    }
-}
-
-impl layoutview::PaneChrome for ShellPaneSource {
-    fn chrome_height(
-        &self,
-        pane: &PaneId,
-    ) -> f32 {
-        self.bars.height(pane)
-    }
-
-    fn chrome(
-        &self,
-        pane: &PaneId,
-        _window: &mut Window,
-        cx: &mut App,
-    ) -> Option<AnyView> {
-        self.bars.view(pane, cx)
     }
 }
 

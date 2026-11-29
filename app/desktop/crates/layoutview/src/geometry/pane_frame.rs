@@ -53,6 +53,24 @@ impl PaneFrame {
         }
     }
 
+    pub(crate) fn under_tabs(
+        mut self,
+        (slot, content): (Rect, Rect),
+        (left, right): (f32, f32),
+    ) -> Self {
+        let near = |a: f32, b: f32| (a - b).abs() < 0.5;
+        if !near(slot.y, content.y) {
+            return self;
+        }
+        if near(slot.x, content.x) {
+            self.radius.top_left *= 1.0 - left;
+        }
+        if near(slot.x + slot.width, content.x + content.width) {
+            self.radius.top_right *= 1.0 - right;
+        }
+        self
+    }
+
     pub(crate) fn clear_of_ring(
         &self,
         hole: PaneHole,

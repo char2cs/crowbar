@@ -20,6 +20,7 @@ pub(crate) struct FakeSource {
     looks: Vec<(PaneId, TabLook)>,
     reviewing: Vec<PaneId>,
     previews: Vec<PaneId>,
+    joined: (f32, f32),
 }
 
 const FIRST_TAB: u64 = 100;
@@ -36,6 +37,7 @@ impl FakeSource {
             looks: Vec::new(),
             reviewing: Vec::new(),
             previews: Vec::new(),
+            joined: (0.0, 0.0),
         }
     }
 
@@ -44,6 +46,14 @@ impl FakeSource {
         pane: PaneId,
     ) -> Self {
         self.native.push(pane);
+        self
+    }
+
+    pub(crate) fn joined(
+        mut self,
+        corners: (f32, f32),
+    ) -> Self {
+        self.joined = corners;
         self
     }
 
@@ -110,6 +120,13 @@ impl PaneContent for FakeSource {
 }
 
 impl PaneChrome for FakeSource {
+    fn joined_corners(
+        &self,
+        _cx: &App,
+    ) -> (f32, f32) {
+        self.joined
+    }
+
     fn chrome_height(
         &self,
         pane: &PaneId,

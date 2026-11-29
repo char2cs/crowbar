@@ -9,6 +9,13 @@ pub trait PaneChrome {
         0.0
     }
 
+    fn joined_corners(
+        &self,
+        _cx: &App,
+    ) -> (f32, f32) {
+        (0.0, 0.0)
+    }
+
     fn chrome(
         &self,
         _pane: &PaneId,

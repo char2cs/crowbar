@@ -1,8 +1,8 @@
 use std::time::Instant;
 
 use gpui::{
-    AnyElement, App, Context, InteractiveElement, IntoElement, MouseButton, ParentElement, Render,
-    StatefulInteractiveElement, Styled, Window, canvas, div, px,
+    AnyElement, App, Bounds, Context, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    Pixels, Render, StatefulInteractiveElement, Styled, Window, canvas, div, px,
 };
 use layout::DragSubject;
 use ui::{DraggedRow, IconButton, IconName, Motion, Surface, Theme};
@@ -27,6 +27,7 @@ impl Render for TabBar {
     ) -> impl IntoElement {
         let (now, motion) = ((self.clock)(), Motion::of(cx));
         self.aim_fades((now, motion));
+        self.aim_merge((now, motion));
         if self.is_animating(now, motion) {
             window.request_animation_frame();
         }
@@ -41,7 +42,9 @@ impl Render for TabBar {
             .overflow_hidden()
             .child(
                 canvas(
-                    move |bounds, _, cx: &mut App| view.update(cx, |this, _| this.row = bounds),
+                    move |bounds, window, cx: &mut App| {
+                        view.update(cx, |this, cx| this.measured(bounds, window, cx));
+                    },
                     move |_, (), window, cx| follow_pointer(&pointer, window, cx),
                 )
                 .absolute()
@@ -67,6 +70,7 @@ impl TabBar {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let (left, right) = self.sidebar.padding();
+        let end_aligned = self.sidebar.right_aligned();
         let beside = || div().flex().flex_none().items_center();
         let lead = (self.sidebar == SidebarState::ClosedLeft).then(|| {
             beside()
@@ -81,12 +85,27 @@ impl TabBar {
         div()
             .flex()
             .size_full()
-            .pl(px(left))
-            .pr(px(right))
+            .pl(px(left.max(0.0)))
+            .pr(px(right.max(0.0)))
             .children(lead)
+            .children(end_aligned.then(window_grip))
             .child(self.scroller(now, motion, cx))
             .children(trail)
-            .child(window_grip())
+            .children((!end_aligned).then(window_grip))
+    }
+
+    fn measured(
+        &mut self,
+        row: Bounds<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let resized = self.row.size.width != row.size.width;
+        self.row = row;
+        self.reveal_active();
+        if resized {
+            cx.defer_in(window, |_, _, cx| cx.notify());
+        }
     }
 
     fn is_animating(
@@ -95,6 +114,9 @@ impl TabBar {
         motion: Motion,
     ) -> bool {
         self.fading((now, motion))
+            || self
+                .merge
+                .is_some_and(|merge| merge.is_running((now, motion)))
             || self
                 .drag
                 .as_ref()
@@ -135,8 +157,8 @@ impl TabBar {
             .flex()
             .min_w_0()
             .h_full()
-            .ml(px(-FLARE_BLEED))
-            .mr(px(-TABS_TAIL))
+            .ml(px(self.sidebar.padding().0.min(0.0) - FLARE_BLEED))
+            .mr(px(self.sidebar.padding().1.min(0.0) - TABS_TAIL))
             .px(px(FLARE_BLEED))
             .overflow_x_scroll()
             .track_scroll(&self.scroll)
@@ -230,11 +252,11 @@ mod tests {
     ) {
         let harness = open(cx, vec![view(1, &["a"]), view(2, &["b", "c"])], 1);
         let (bar, cx) = (harness.bar, harness.cx);
-        cx.simulate_resize(gpui::size(gpui::px(642.0), gpui::px(400.0)));
+        cx.simulate_resize(gpui::size(gpui::px(611.0), gpui::px(400.0)));
         cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
         cx.run_until_parked();
         let subject = layout::DragSubject::Pane(protocol::PaneId::new("c").expect("id"));
-        let over_tab_two = gpui::point(gpui::px(28.0 + 250.0), gpui::px(21.0));
+        let over_tab_two = gpui::point(gpui::px(-3.0 + 250.0), gpui::px(21.0));
         bar.update(cx, |bar, cx| {
             bar.hover_at((over_tab_two, Some(&subject)), cx);
         });

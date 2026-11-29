@@ -74,7 +74,7 @@ impl LayoutView {
             content: self.parts((group, &shown, frame), window, cx),
             group: group.top()?.clone(),
             slot: rect,
-            frame,
+            frame: frame.under_tabs((rect, self.local()), self.source.joined_corners(cx)),
         };
         Some(cell.into_any_element())
     }

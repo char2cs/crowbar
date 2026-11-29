@@ -64,6 +64,7 @@ pub(crate) fn build_panes<V: 'static>(
         .locking(Rc::new(move |chat| locks.chat_read_only(chat)))
         .iconing(icons_of(data));
     let tabs = cx.new(|_| TabBar::new(state.serials().next_tab()));
+    let source = source.following_strip(&tabs);
     let source = Rc::new(source.previewing(previews_of(&tabs)));
     let view_source = Rc::clone(&source);
     let layout = cx.new(|_| LayoutView::new(view_source));

@@ -12,7 +12,6 @@ pub(crate) const BODY_HEIGHT: f32 = 30.0;
 pub(crate) const LIGHTS_PADDING: f32 = 88.0;
 #[cfg(not(target_os = "macos"))]
 pub(crate) const LIGHTS_PADDING: f32 = 28.0;
-pub(crate) const BESIDE_SIDEBAR_PADDING: f32 = 28.0;
 pub(crate) const END_PADDING: f32 = 8.0;
 pub(crate) const SIDEBAR_END_PADDING: f32 = 20.0;
 pub(crate) const TOGGLE_SIZE: f32 = 28.0;

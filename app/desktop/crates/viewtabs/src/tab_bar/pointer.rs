@@ -228,7 +228,7 @@ mod tests {
     fn clicking_a_tab_activates_it(cx: &mut TestAppContext) {
         let harness = open(cx, tabs(), 1);
         let (cx, events) = (harness.cx, harness.events);
-        cx.simulate_click(point(px(28.0 + 240.0 + 120.0), px(21.0)), Modifiers::none());
+        cx.simulate_click(point(px(-3.0 + 240.0 + 120.0), px(21.0)), Modifiers::none());
         assert_eq!(
             applied(&events.borrow()),
             vec![vec![Command::ActivateTab { tab: TabId(2) }]],
@@ -241,10 +241,10 @@ mod tests {
         let harness = open(cx, tabs(), 1);
         let (cx, events) = (harness.cx, harness.events);
         let at = |x: f32| point(px(x), px(21.0));
-        cx.simulate_mouse_down(at(28.0 + 100.0), MouseButton::Left, Modifiers::none());
-        cx.simulate_mouse_move(at(28.0 + 160.0), MouseButton::Left, Modifiers::none());
-        cx.simulate_mouse_move(at(28.0 + 330.0), MouseButton::Left, Modifiers::none());
-        cx.simulate_mouse_up(at(28.0 + 330.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_down(at(-3.0 + 100.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(at(-3.0 + 160.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(at(-3.0 + 330.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(at(-3.0 + 330.0), MouseButton::Left, Modifiers::none());
         assert_eq!(
             applied(&events.borrow()),
             vec![vec![Command::MoveTab {

@@ -1,3 +1,5 @@
+mod edge_glides;
+mod edge_merge;
 mod held;
 mod incoming;
 mod pointer;
@@ -5,6 +7,7 @@ mod preview;
 mod render;
 mod sidebar_state;
 mod slot;
+mod strip_geometry;
 mod tab_fades;
 
 pub use sidebar_state::SidebarState;
@@ -14,16 +17,15 @@ use std::time::{Duration, Instant};
 
 use gpui::{
     Bounds, Context, EventEmitter, InteractiveElement, IntoElement, MouseButton, Pixels,
-    ScrollHandle, Styled, div, px,
+    ScrollHandle, Styled, div,
 };
 use layout::TabId;
 use ui::{CubicBezier, Motion, timing};
 
 use crate::event::Event;
 use crate::gesture::{DragSession, HeldGap, IncomingDrop, NewTab, Press, Settle};
-use crate::span::Span;
-use crate::strip_metrics::{TABS_TAIL, slots};
 use crate::tab::TabView;
+use crate::tab_bar::edge_glides::EdgeGlides;
 use crate::tab_bar::tab_fades::TabFades;
 
 const HOVER_FADE: Duration = timing::SLOW;
@@ -46,6 +48,8 @@ pub struct TabBar {
     pub(crate) fills: TabFades,
     pub(crate) separators: TabFades,
     pub(crate) entrances: TabFades,
+    pub(crate) merge: Option<EdgeGlides>,
+    pub(crate) reveal: Option<usize>,
     pub(crate) clock: Rc<dyn Fn() -> Instant>,
 }
 
@@ -87,6 +91,8 @@ impl TabBar {
             fills: TabFades::new(HOVER_FADE, CubicBezier::EASE),
             separators: TabFades::new(HOVER_FADE, CubicBezier::EASE),
             entrances: TabFades::new(ENTRANCE, ENTRANCE_CURVE),
+            merge: None,
+            reveal: None,
             clock: Rc::new(Instant::now),
         }
     }
@@ -102,7 +108,7 @@ impl TabBar {
         }
         let changed = self.active != active;
         if let (true, Some(index)) = (changed, active.and_then(|id| position(&tabs, id))) {
-            self.scroll.scroll_to_item(index);
+            self.reveal = Some(index);
         }
         self.follow_entrances(&tabs, cx);
         self.tabs = tabs;
@@ -145,23 +151,6 @@ impl TabBar {
         self.next_tab += 1;
         NewTab { id, title }
     }
-
-    pub(crate) fn strip_left(&self) -> Pixels {
-        let (padding, _) = self.sidebar.padding();
-        let (toggle, _) = self.sidebar.toggle_widths();
-        self.row.origin.x + px(padding + toggle)
-    }
-
-    pub(crate) fn strip_width(&self) -> f32 {
-        let (left, right) = self.sidebar.padding();
-        let (lead, trail) = self.sidebar.toggle_widths();
-        let taken = left + right + lead + trail + TABS_TAIL;
-        (f32::from(self.row.size.width) - taken).max(0.0)
-    }
-
-    pub(crate) fn slot_spans(&self) -> Vec<Span> {
-        slots(self.tabs.len(), self.strip_width())
-    }
 }
 
 pub(crate) fn position(
@@ -183,14 +172,12 @@ pub(crate) fn window_grip() -> impl IntoElement {
 
 #[cfg(test)]
 mod tests {
-    use crate::strip_metrics::LIGHTS_PADDING;
     use std::cell::Cell;
     use std::rc::Rc;
 
     use gpui::TestAppContext;
     use layout::TabId;
 
-    use super::*;
     use crate::test_support::{open, view};
 
     #[gpui::test]
@@ -229,44 +216,5 @@ mod tests {
             bar.set_tabs(vec![view(1, &["b"])], Some(TabId(1)), cx);
         });
         assert_eq!(notified.get(), 1, "a changed member");
-    }
-
-    fn measured(bar: &TabBar) -> (f32, f32) {
-        let (left, width) = (f32::from(bar.row.origin.x), f32::from(bar.row.size.width));
-        (
-            f32::from(bar.strip_left()) - left,
-            bar.strip_width() - width,
-        )
-    }
-
-    #[gpui::test]
-    fn the_strip_starts_after_the_padding_and_the_leading_toggle(cx: &mut TestAppContext) {
-        let harness = open(cx, vec![view(1, &["a"])], 1);
-        let (bar, cx) = (harness.bar, harness.cx);
-        let cases = [
-            (SidebarState::Open, 28.0, 28.0 + 8.0),
-            (
-                SidebarState::ClosedLeft,
-                LIGHTS_PADDING + 42.0,
-                LIGHTS_PADDING + 8.0 + 42.0,
-            ),
-            (
-                SidebarState::OpenRight,
-                LIGHTS_PADDING,
-                LIGHTS_PADDING + 20.0,
-            ),
-            (
-                SidebarState::ClosedRight,
-                LIGHTS_PADDING,
-                LIGHTS_PADDING + 20.0 + 34.0,
-            ),
-        ];
-        for (state, start, taken) in cases {
-            bar.update(cx, |bar, cx| bar.set_sidebar(state, cx));
-            cx.run_until_parked();
-            let (from, width) = bar.read_with(cx, |bar, _| measured(bar));
-            assert_eq!(from, start, "{state:?}");
-            assert_eq!(width, -taken - 6.0, "{state:?}");
-        }
     }
 }

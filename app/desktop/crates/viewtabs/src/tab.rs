@@ -11,11 +11,12 @@ mod tab_form;
 mod tab_shell;
 mod tab_view;
 
+pub(crate) use joined_outline::FLARE;
 pub use member_focus::MemberFocus;
 pub use member_kind::MemberKind;
 pub use member_view::MemberView;
 pub(crate) use shell_look::ShellLook;
-pub(crate) use tab_shell::TabShell;
+pub(crate) use tab_shell::{TabShell, joins_pane};
 pub use tab_view::TabView;
 
 use std::rc::Rc;

@@ -12,6 +12,7 @@ const HYSTERESIS: f32 = 6.0;
 pub(crate) struct HeldGap {
     pub(crate) pointer: Point<Pixels>,
     pitch: f32,
+    lead: f32,
     target: Option<usize>,
     slides: Vec<Glide>,
 }
@@ -26,9 +27,22 @@ impl HeldGap {
         Self {
             pointer,
             pitch,
+            lead: 0.0,
             target: None,
             slides: vec![slide; tabs],
         }
+    }
+
+    pub(crate) fn leading(
+        mut self,
+        lead: f32,
+    ) -> Self {
+        self.lead = lead;
+        self
+    }
+
+    pub(crate) fn lead(&self) -> f32 {
+        self.lead
     }
 
     pub(crate) fn target(&self) -> Option<usize> {
@@ -61,8 +75,10 @@ impl HeldGap {
         motion: Motion,
     ) {
         let (to, pitch) = (self.target.unwrap_or(usize::MAX), self.pitch);
+        let lead = self.target.map_or(0.0, |_| self.lead);
         for (index, slide) in self.slides.iter_mut().enumerate() {
-            slide.go_to(pitch * f32::from(u8::from(index >= to)), now, motion);
+            let past = pitch * f32::from(u8::from(index >= to));
+            slide.go_to(past - lead, now, motion);
         }
     }
 
@@ -210,6 +226,21 @@ mod tests {
         let back = end + Duration::from_millis(150);
         assert_eq!(gap.slide(1, back, motion), 0.0, "closed again");
         assert_eq!(gap.target(), None, "no drop once released");
+    }
+
+    #[test]
+    fn a_leading_gap_moves_the_tabs_before_it_left_instead_of_the_rest_right() {
+        let (start, motion) = (Instant::now(), Motion::default());
+        let end = start + Duration::from_millis(150);
+        let mut gap = gap().leading(PITCH);
+        gap.aim(Some(250.0), &spans(), visible());
+        gap.slide_to(start, motion);
+        assert_eq!(gap.slide(0, end, motion), -PITCH, "before the gap");
+        assert_eq!(gap.slide(1, end, motion), 0.0, "after it");
+        gap.aim(None, &spans(), visible());
+        gap.slide_to(end, motion);
+        let back = end + Duration::from_millis(150);
+        assert_eq!(gap.slide(0, back, motion), 0.0, "home again");
     }
 
     #[test]

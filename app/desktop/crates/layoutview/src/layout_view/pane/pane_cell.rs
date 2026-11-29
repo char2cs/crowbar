@@ -155,7 +155,8 @@ mod tests {
 
     use super::*;
     use crate::geometry::chrome_context::ChromeContext;
-    use crate::test_support::{layout_of, open, settings_layout};
+    use crate::geometry::sidebar_edge::SidebarEdge;
+    use crate::test_support::{FakeSource, layout_of, open, open_with, settings_layout};
 
     #[test]
     fn the_handle_sits_centred_on_the_top_edge_of_the_box() {
@@ -214,6 +215,44 @@ mod tests {
             harness.cx.run_until_parked();
             let seen = harness.cx.update(|window, _| alphas_in_the_middle(window));
             assert_eq!(seen, [0.5], "{name}");
+        }
+    }
+
+    fn pane_top_corners(
+        cx: &mut TestAppContext,
+        joined: (f32, f32),
+    ) -> (f32, f32) {
+        let source = FakeSource::starting_at_first_tab().joined(joined);
+        let harness = open_with(cx, &layout_of("a", &[]), source);
+        let chrome = ChromeContext {
+            sidebar: SidebarEdge::Left,
+            ..ChromeContext::default()
+        };
+        harness
+            .view
+            .update(harness.cx, |view, cx| view.set_chrome(chrome, cx));
+        harness.cx.run_until_parked();
+        harness.cx.update(|window, _| window_wide_radii(window))
+    }
+
+    fn window_wide_radii(window: &mut Window) -> (f32, f32) {
+        let scale = window.scale_factor();
+        let width = window.viewport_size().width.scale(scale);
+        let quads = window.painted_quads().into_iter();
+        let panes = quads.filter(|quad| quad.bounds.size.width == width);
+        let radii = panes.map(|quad| quad.corner_radii.top_left.as_f32() / scale);
+        let right = window.painted_quads().into_iter();
+        let right = right.map(|quad| quad.corner_radii.top_right.as_f32() / scale);
+        (radii.fold(0.0, f32::max), right.fold(0.0, f32::max))
+    }
+
+    #[gpui::test]
+    fn a_pane_s_top_corner_squares_as_far_as_the_tab_above_has_merged_with_it(
+        cx: &mut TestAppContext
+    ) {
+        let cases = [((0.0, 0.0), 16.0), ((0.5, 0.0), 8.0), ((1.0, 0.0), 0.0)];
+        for (joined, expected) in cases {
+            assert_eq!(pane_top_corners(cx, joined).0, expected, "{joined:?}");
         }
     }
 }

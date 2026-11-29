@@ -1,0 +1,90 @@
+use gpui::{Pixels, px};
+
+use crate::span::Span;
+use crate::strip_metrics::{TABS_TAIL, slots};
+use crate::tab_bar::TabBar;
+
+impl TabBar {
+    pub(crate) fn strip_left(&self) -> Pixels {
+        let (padding, _) = self.sidebar.padding();
+        let (toggle, _) = self.sidebar.toggle_widths();
+        self.row.origin.x + px(padding + toggle + self.free_before())
+    }
+
+    pub(crate) fn free_before(&self) -> f32 {
+        if !self.sidebar.right_aligned() {
+            return 0.0;
+        }
+        let taken = self.slot_spans().last().map_or(0.0, |span| span.end());
+        (self.strip_width() - taken).max(0.0)
+    }
+
+    pub(crate) fn reveal_active(&mut self) {
+        let Some(index) = self.reveal.take() else {
+            return;
+        };
+        let Some(span) = self.slot_spans().get(index).copied() else {
+            return;
+        };
+        let mut offset = self.scroll.offset();
+        let shown = -f32::from(offset.x);
+        let to = shown.min(span.x).max(span.end() - self.strip_width());
+        offset.x = px(-to.max(0.0));
+        self.scroll.set_offset(offset);
+    }
+
+    pub(crate) fn strip_width(&self) -> f32 {
+        let (left, right) = self.sidebar.padding();
+        let (lead, trail) = self.sidebar.toggle_widths();
+        let taken = left + right + lead + trail + TABS_TAIL;
+        (f32::from(self.row.size.width) - taken).max(0.0)
+    }
+
+    pub(crate) fn slot_spans(&self) -> Vec<Span> {
+        slots(self.tabs.len(), self.strip_width())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+
+    use crate::strip_metrics::LIGHTS_PADDING;
+    use crate::tab_bar::TabBar;
+    use crate::tab_bar::sidebar_state::SidebarState;
+    use crate::test_support::{open, view};
+
+    fn measured(bar: &TabBar) -> (f32, f32) {
+        let (left, width) = (f32::from(bar.row.origin.x), f32::from(bar.row.size.width));
+        (
+            f32::from(bar.strip_left()) - left,
+            bar.strip_width() - width,
+        )
+    }
+
+    #[gpui::test]
+    fn the_strip_starts_after_the_padding_and_the_leading_toggle(cx: &mut TestAppContext) {
+        let harness = open(cx, vec![view(1, &["a"])], 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        let lights = LIGHTS_PADDING;
+        let cases = [
+            (SidebarState::Open, Some(-3.0), -3.0 + 8.0),
+            (
+                SidebarState::ClosedLeft,
+                Some(lights + 42.0),
+                lights + 8.0 + 42.0,
+            ),
+            (SidebarState::OpenRight, None, lights - 9.0),
+            (SidebarState::ClosedRight, None, lights + 20.0 + 34.0),
+        ];
+        for (state, start, taken) in cases {
+            bar.update(cx, |bar, cx| bar.set_sidebar(state, cx));
+            cx.run_until_parked();
+            let (from, width) = bar.read_with(cx, |bar, _| measured(bar));
+            let strip = bar.read_with(cx, |bar, _| bar.strip_width());
+            let right_aligned = lights + strip - 240.0;
+            assert_eq!(from, start.unwrap_or(right_aligned), "{state:?}");
+            assert_eq!(width, -taken - 6.0, "{state:?}");
+        }
+    }
+}

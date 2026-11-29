@@ -84,6 +84,7 @@ fn carried(
         look,
         width,
         hover: 1.0,
+        merged: (0.0, 0.0),
         on_close: None,
     }
 }
@@ -150,7 +151,7 @@ mod tests {
     fn a_member_previews_as_a_tab_as_wide_as_a_tab_joining_the_strip(cx: &mut TestAppContext) {
         let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 1);
         let (bar, cx) = (harness.bar, harness.cx);
-        cx.simulate_resize(size(px(642.0), px(400.0)));
+        cx.simulate_resize(size(px(611.0), px(400.0)));
         cx.run_until_parked();
         let joined = bar.read_with(cx, |bar, _| bar.strip_width() / 3.0);
         assert!(joined < SLOT_MAX, "the strip is narrow enough to share");
@@ -169,7 +170,7 @@ mod tests {
     ) -> gpui::Point<gpui::Pixels> {
         let harness = open(cx, vec![view(1, &["a"]), view(2, &["a2", "b"])], 1);
         let (bar, cx) = (harness.bar, harness.cx);
-        cx.simulate_resize(size(px(642.0), px(400.0)));
+        cx.simulate_resize(size(px(611.0), px(400.0)));
         cx.run_until_parked();
         let subject = layout::DragSubject::Pane(PaneId::new("b").expect("id"));
         bar.update(cx, |bar, cx| bar.hover_at((at, Some(&subject)), cx));
@@ -183,7 +184,7 @@ mod tests {
 
     #[gpui::test]
     fn a_member_held_over_the_strip_is_pinned_to_the_tab_row(cx: &mut TestAppContext) {
-        let low_in_the_row = point(px(28.0 + 250.0), px(35.0));
+        let low_in_the_row = point(px(-3.0 + 250.0), px(35.0));
         let origin = held_preview_origin(low_in_the_row, cx);
         assert_eq!(origin, point(px(0.0), px(8.0 - 20.0)), "raised");
     }
