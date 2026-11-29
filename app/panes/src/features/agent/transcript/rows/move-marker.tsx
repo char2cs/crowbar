@@ -59,7 +59,7 @@ export function MoveRetry({ chatId, move }: { chatId: string; move: MoveBody }) 
   }
   return (
     <div className="marker-actions">
-      <Button size="sm" variant="secondary" disabled={sent} onClick={() => void retry()}>
+      <Button pill size="sm" variant="secondary" disabled={sent} onClick={() => void retry()}>
         Retry
       </Button>
     </div>

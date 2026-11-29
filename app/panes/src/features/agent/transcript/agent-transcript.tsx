@@ -389,7 +389,7 @@ export function AgentTranscript(props: AgentTranscriptProps) {
         {props.status === 'error' && empty && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center text-sm">
             <p>{refusal || 'Couldn’t reach this chat. Crowbar keeps trying.'}</p>
-            <Button size="sm" variant="ghost" onClick={props.onOpenTerminal}>
+            <Button pill size="sm" variant="ghost" onClick={props.onOpenTerminal}>
               <TerminalIcon /> Terminal
             </Button>
           </div>

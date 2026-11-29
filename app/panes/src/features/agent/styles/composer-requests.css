@@ -473,9 +473,13 @@
 .agent-chat .rq-answers > button {
   height: 30px;
   padding: 0 12px;
-  border-radius: var(--radius-md);
+  border-radius: 99px;
   font-size: 13px;
   font-weight: 500;
+}
+.agent-chat .rq-acts > button::before,
+.agent-chat .rq-answers > button::before {
+  border-radius: inherit;
 }
 .agent-chat .rq-acts .rq-field-error {
   margin: 0 4px 0 0;

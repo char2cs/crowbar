@@ -485,7 +485,7 @@
   height: 30px;
   padding: 0 12px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 99px;
   background: var(--background);
   color: var(--foreground);
   font-size: 13px;

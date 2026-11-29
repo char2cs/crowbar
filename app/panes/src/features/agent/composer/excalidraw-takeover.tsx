@@ -87,7 +87,7 @@ export function ExcalidrawTakeover({
       <div className="flex items-center justify-between border-b border-border px-4 py-2">
         <h2 className="text-sm font-medium">Excalidraw</h2>
         <div className="flex items-center gap-2">
-          <Button onClick={handleAttach} disabled={attaching || !canvasReady}>
+          <Button pill onClick={handleAttach} disabled={attaching || !canvasReady}>
             {attaching ? 'Attaching…' : 'Attach'}
           </Button>
           <Button

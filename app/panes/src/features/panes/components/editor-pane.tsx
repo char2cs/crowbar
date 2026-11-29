@@ -127,7 +127,7 @@ function UnavailableDocument({
     <div className="flex h-full flex-1 flex-col items-center justify-center gap-1 p-8 text-center">
       <span className="text-sm font-medium text-foreground">{reason.title}</span>
       <span className="text-xs text-muted-foreground">{reason.message}</span>
-      <Button variant="outline" size="xs" className="mt-2" loading={retrying} onClick={retry}>
+      <Button pill variant="outline" size="xs" className="mt-2" loading={retrying} onClick={retry}>
         Try again
       </Button>
     </div>

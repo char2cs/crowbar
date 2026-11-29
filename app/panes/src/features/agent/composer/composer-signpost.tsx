@@ -30,17 +30,17 @@ export function ComposerSignpost({
       </span>
       {reason === 'terminal_wait' &&
         answers?.map((answer) => (
-          <Button key={answer.id} size="xs" onClick={() => onAnswer?.(answer.id)}>
+          <Button pill key={answer.id} size="xs" onClick={() => onAnswer?.(answer.id)}>
             {answer.label}
           </Button>
         ))}
       {(reason === 'unsupported' || reason === 'terminal_wait') && (
-        <Button size="xs" variant="secondary" onClick={onOpenTerminal}>
+        <Button pill size="xs" variant="secondary" onClick={onOpenTerminal}>
           <TerminalIcon /> Terminal
         </Button>
       )}
       {onStop && (
-        <Button size="xs" variant="secondary" aria-label="Stop this turn" onClick={onStop}>
+        <Button pill size="xs" variant="secondary" aria-label="Stop this turn" onClick={onStop}>
           <StopIcon size={12} /> Stop
         </Button>
       )}

@@ -56,12 +56,7 @@ export function ReviewGeneralComposer({ postThread, error }: ReviewGeneralCompos
       />
       <div className="flex items-center justify-end gap-2">
         {error && <span className="ui-text-xs mr-auto text-destructive">{error}</span>}
-        <Button
-          size="sm"
-          className="rounded-full before:rounded-full"
-          disabled={!trimmed || posting}
-          onClick={() => void submit()}
-        >
+        <Button size="sm" pill disabled={!trimmed || posting} onClick={() => void submit()}>
           Comment
         </Button>
       </div>

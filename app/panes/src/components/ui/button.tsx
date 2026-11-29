@@ -13,6 +13,7 @@ import { WithTooltip } from '@/components/ui/tooltip'
 export interface ButtonProps extends useRender.ComponentProps<'button'> {
   variant?: VariantProps<typeof buttonVariants>['variant']
   size?: VariantProps<typeof buttonVariants>['size']
+  pill?: boolean
   loading?: boolean
   active?: boolean
   compact?: boolean
@@ -26,6 +27,7 @@ export function Button({
   className,
   variant,
   size,
+  pill = false,
   render,
   children,
   loading = false,
@@ -52,7 +54,11 @@ export function Button({
         )}
       </>
     ),
-    className: cn(buttonVariants({ className, size, variant }), active && 'bg-accent/20'),
+    className: cn(
+      buttonVariants({ className, size, variant }),
+      pill && 'rounded-full before:rounded-full',
+      active && 'bg-accent/20',
+    ),
     'aria-disabled': loading || undefined,
     'data-loading': loading ? '' : undefined,
     'data-slot': 'button',

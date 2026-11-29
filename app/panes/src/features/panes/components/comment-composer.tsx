@@ -50,10 +50,10 @@ export function CommentComposer({
       </div>
 
       <div className="flex justify-end gap-2 border-t border-border/60 px-3 py-2">
-        <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+        <Button pill type="button" variant="outline" size="sm" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="button" size="sm" disabled={!canSubmit} onClick={() => submit(value)}>
+        <Button pill type="button" size="sm" disabled={!canSubmit} onClick={() => submit(value)}>
           {submitLabel}
         </Button>
       </div>

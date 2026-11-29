@@ -162,6 +162,7 @@ export function AgentTerminalSurface({
             </p>
           )}
           <Button
+            pill
             type="button"
             variant="secondary"
             size="sm"
