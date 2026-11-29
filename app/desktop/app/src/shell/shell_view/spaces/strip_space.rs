@@ -20,7 +20,7 @@ impl ShellView {
     }
 
     pub(crate) fn show_space_reached(
-        &self,
+        &mut self,
         tab: TabId,
     ) {
         let active = self.state.space();
@@ -30,13 +30,14 @@ impl ShellView {
     }
 
     pub(crate) fn choose_space(
-        &self,
+        &mut self,
         space: &str,
     ) {
         let select = sidebar::Command::SelectProject(space.into());
         if let Err(error) = self.data.commands().dispatch(select) {
-            tracing::warn!(%error, "the switch to the tab's space was refused");
+            return tracing::warn!(%error, "the switch to the tab's space was refused");
         }
+        space.clone_into(&mut self.followed.chosen);
     }
 }
 

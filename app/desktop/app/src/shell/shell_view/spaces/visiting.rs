@@ -15,8 +15,11 @@ impl ShellView {
         if followed == self.followed {
             return;
         }
+        let held = &self.followed.chosen;
+        let picked = !held.is_empty() && *held != followed.chosen;
         let before = self.data.active_project();
-        self.data.visit(followed.visit.as_deref());
+        self.data
+            .visit(followed.visit.as_deref().filter(|_| !picked));
         self.followed = followed;
         if self.data.active_project() == before {
             return;
@@ -65,15 +68,19 @@ impl ShellView {
 
     fn focused_visit(&mut self) -> Followed {
         let together = self.tab_scope() == TabScope::All;
-        let Some(pane) = self.state.showing().and_then(Tab::focused).cloned() else {
-            return Followed::default();
-        };
         let chosen = self.state.space();
+        let Some(pane) = self.state.showing().and_then(Tab::focused).cloned() else {
+            return Followed {
+                chosen,
+                ..Followed::default()
+            };
+        };
         let space = self.state.space_of_pane(&pane);
         let visit = space.filter(|space| together && *space != chosen);
         Followed {
             pane: Some(pane),
             visit,
+            chosen,
         }
     }
 }
@@ -205,6 +212,18 @@ mod tests {
             },
         );
         at(&mut mixed.opened, (SPACE, SPACE));
+    }
+
+    #[gpui::test]
+    fn a_picked_space_is_shown_though_its_tab_focuses_a_visitor(cx: &mut TestAppContext) {
+        let mut mixed = mixed(cx, "all");
+        focus(&mut mixed.opened, &mixed.visitor);
+        switch_to(&mut mixed.opened, OTHER);
+        switch_to(&mut mixed.opened, SPACE);
+        at(&mut mixed.opened, (SPACE, SPACE));
+        focus(&mut mixed.opened, &mixed.own);
+        focus(&mut mixed.opened, &mixed.visitor);
+        at(&mut mixed.opened, (OTHER, SPACE));
     }
 
     #[gpui::test]
