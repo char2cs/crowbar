@@ -90,8 +90,6 @@ palette! {
     sidebar_tab_hover => "--sidebar-tab-hover",
     sidebar_selected => "--sidebar-selected",
     sidebar_selected_foreground => "--sidebar-selected-foreground",
-    sidebar_selected_border => "--sidebar-selected-border",
-    sidebar_selected_shadow => "--sidebar-selected-shadow",
     sidebar_solid => "--sidebar-solid",
     sidebar_count_added => "--sidebar-count-added",
     sidebar_count_deleted => "--sidebar-count-deleted",

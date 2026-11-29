@@ -95,8 +95,6 @@ impl Theme {
             muted_foreground: muted,
             sidebar_selected: selected,
             sidebar_selected_foreground: window.sidebar_selected_foreground,
-            sidebar_selected_border: window.sidebar_selected_border,
-            sidebar_selected_shadow: window.sidebar_selected_shadow,
             sidebar_solid: solid.unwrap_or(base.sidebar_solid),
             sidebar_tab_hover: gentle(base.sidebar_tab_hover, solid.unwrap_or(base.sidebar_solid)),
             ..base

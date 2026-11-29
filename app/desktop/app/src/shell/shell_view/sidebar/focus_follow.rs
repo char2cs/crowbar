@@ -425,12 +425,17 @@ mod tests {
         });
         opened.window.update(|window, cx| {
             let chrome = ui::Theme::of(cx).palette(ui::Surface::Chrome);
-            let wanted = chrome.sidebar_selected_shadow();
-            let edge = width * window.scale_factor();
-            let cast = window.rendered_scene().shadows.iter();
-            cast.filter(|shadow| shadow.color == wanted && shadow.bounds.right().0 <= edge)
-                .map(|shadow| shadow.bounds.origin.y.0)
-                .collect()
+            let fill = Some(chrome.sidebar_selected());
+            let scale = window.scale_factor();
+            let (edge, tall) = (width * scale, 36.0 * scale);
+            let quads = window.painted_quads().into_iter();
+            let mut rows: Vec<f32> = quads
+                .filter(|quad| quad.background.as_solid() == fill && quad.bounds.right().0 <= edge)
+                .filter(|quad| (quad.bounds.size.height.0 - tall).abs() < f32::EPSILON)
+                .map(|quad| quad.bounds.origin.y.0)
+                .collect();
+            rows.dedup();
+            rows
         })
     }
 

@@ -1,7 +1,7 @@
 use gpui::{
     Div, ElementId, FontWeight, InteractiveElement, Stateful, Styled, div, px, transparent_black,
 };
-use ui::{Palette, radius, shadow};
+use ui::{Palette, radius};
 
 use crate::sidebar::{INDENT_STEP, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y};
 
@@ -38,8 +38,6 @@ pub(crate) fn selected_look(
     shell
         .bg(palette.sidebar_selected())
         .text_color(palette.sidebar_selected_foreground())
-        .border_color(palette.sidebar_selected_border())
-        .shadow(shadow::xs_tinted(palette.sidebar_selected_shadow()))
 }
 
 #[cfg(test)]

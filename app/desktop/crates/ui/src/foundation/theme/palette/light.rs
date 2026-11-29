@@ -45,8 +45,6 @@ pub(super) const PALETTE: Palette = Palette {
     sidebar_tab_hover: hex(0xffff_ff80),
     sidebar_selected: hex(0xfcfc_faff),
     sidebar_selected_foreground: hex(0x1b1b_19ff),
-    sidebar_selected_border: hex(0x0000_0029),
-    sidebar_selected_shadow: hex(0x0000_001f),
     sidebar_solid: hex(0xf0f0_f4ff),
     sidebar_count_added: hex(0x3f82_31ff),
     sidebar_count_deleted: hex(0xc043_2bff),

@@ -337,22 +337,31 @@ mod tests {
         assert!(drawn(cx, "row-spinner").left() > drawn(cx, "row-label").left());
     }
 
-    fn selected_shadows(cx: &mut gpui::VisualTestContext) -> usize {
+    fn dressing(cx: &mut gpui::VisualTestContext) -> (bool, usize, usize) {
         cx.update(|window, cx| {
-            let wanted = Theme::of(cx).palette(Surface::Chrome);
-            let wanted = wanted.sidebar_selected_shadow();
-            let cast = &window.rendered_scene().shadows;
-            cast.iter().filter(|shadow| shadow.color == wanted).count()
+            let fill = Theme::of(cx).palette(Surface::Chrome).sidebar_selected();
+            let scene = window.rendered_scene();
+            let mut quads = scene.quads.iter();
+            let filled = quads.any(|quad| quad.background.as_solid() == Some(fill));
+            let edged = scene.quads.iter().filter(|quad| quad.border_color.a > 0.0);
+            (filled, edged.count(), scene.shadows.len())
         })
     }
 
     #[gpui::test]
-    fn only_the_current_row_casts_the_selected_shadow(cx: &mut TestAppContext) {
-        for (presence, shadows) in [(Presence::Absent, 0), (Presence::Current, 1)] {
-            let mut row = chat("Refactor");
-            row.presence = presence;
-            let drawn = selected_shadows(mounted(&mut *cx, row));
-            assert_eq!(drawn, shadows, "{presence:?}");
+    fn the_current_row_is_a_bare_fill_without_outline_or_shadow(cx: &mut TestAppContext) {
+        for mode in [ui::ThemeMode::Light, ui::ThemeMode::Dark] {
+            for (presence, filled) in [(Presence::Absent, false), (Presence::Current, true)] {
+                let mut row = chat("Refactor");
+                row.presence = presence;
+                let cx = mounted(&mut *cx, row);
+                cx.update(|window, cx| {
+                    Theme::of(cx).with_mode(mode).install(cx);
+                    window.refresh();
+                });
+                cx.run_until_parked();
+                assert_eq!(dressing(cx), (filled, 0, 0), "{mode:?} {presence:?}");
+            }
         }
     }
 }
