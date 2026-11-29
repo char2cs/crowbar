@@ -437,6 +437,20 @@ describe('AgentComposer drag-and-drop', () => {
     await waitFor(() => expect(markdown()).toContain('[c.txt](chats/c1/attachments/z-c.txt)'))
   })
 
+  it.each([
+    ['dropped on the page', (target: Element) => drop(target, [new File(['x'], 'b.pdf')])],
+    ['reported by the host', () => tauriHook.mock.calls.at(-1)?.[1](['/Users/me/c.txt'])],
+  ])('refuses a file %s while locked instead of uploading it nowhere', async (_, give) => {
+    const { pill } = draw({ locked: true })
+    const dataTransfer = { types: ['Files'], dropEffect: 'copy' }
+
+    fireEvent.dragOver(pill(), { dataTransfer })
+    await act(async () => give(pill()))
+
+    expect(pill()).not.toHaveClass('drop-target')
+    expect(upload).not.toHaveBeenCalled()
+  })
+
   it('passes the same onDrop identity to useTauriFileDrop across a re-render', () => {
     const { rerenderWith } = draw()
     const first = tauriHook.mock.calls.at(-1)?.[1]

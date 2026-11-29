@@ -132,18 +132,23 @@ export function AgentComposer(props: AgentComposerProps) {
   const handleTauriDrop = useCallback(
     (paths: string[]) => {
       setDropTarget(false)
+      if (locked) return
       for (const path of paths) void uploadAndInsert({ path })
     },
-    [uploadAndInsert],
+    [locked, uploadAndInsert],
   )
 
   useTauriFileDrop(pillRef, handleTauriDrop)
 
-  const handlePillDragOver = useCallback((e: DragEvent) => {
-    if (!e.dataTransfer.types.includes('Files')) return
-    e.preventDefault()
-    setDropTarget(true)
-  }, [])
+  const handlePillDragOver = useCallback(
+    (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      if (locked) e.dataTransfer.dropEffect = 'none'
+      setDropTarget(!locked)
+    },
+    [locked],
+  )
 
   const handlePillDragLeave = useCallback((e: DragEvent) => {
     const related = e.relatedTarget as HTMLElement | null
@@ -155,9 +160,10 @@ export function AgentComposer(props: AgentComposerProps) {
       setDropTarget(false)
       if (!e.dataTransfer.types.includes('Files')) return
       e.preventDefault()
+      if (locked) return
       for (const file of Array.from(e.dataTransfer.files)) void uploadAndInsert({ file })
     },
-    [uploadAndInsert],
+    [locked, uploadAndInsert],
   )
 
   const attachFiles = (files: File[]) => {
