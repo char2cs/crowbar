@@ -17,7 +17,8 @@ pub use glide::Glide;
 pub use hover_fill::HoverFill;
 pub(crate) use keyframes::Keyframes;
 pub use pose::Pose;
-pub use spring::SPRING;
+pub use spring::spring_tuning::SpringTuning;
+pub use spring::{SPRING, Spring};
 pub(crate) use toggle_state::ToggleState;
 pub(crate) use tween::Tween;
 

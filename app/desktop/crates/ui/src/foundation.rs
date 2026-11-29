@@ -24,7 +24,9 @@ pub use focus::modality::hearing::hear;
 pub use focus::window_activity::WindowActivity;
 pub use icon::{Icon, IconName, MaterialIcon, MaterialTable, ProviderGlyph, Wordmark, assets};
 pub(crate) use motion::Keyframes;
-pub use motion::{CubicBezier, Easing, Glide, HoverFill, Motion, Pose, SPRING};
+pub use motion::{
+    CubicBezier, Easing, Glide, HoverFill, Motion, Pose, SPRING, Spring, SpringTuning,
+};
 pub(crate) use motion::{ToggleState, Tween};
 pub(crate) use theme::mix;
 pub use theme::{
