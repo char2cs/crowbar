@@ -8,6 +8,7 @@ mod menu_row;
 mod motion_watch;
 mod page_clip;
 mod process_exit;
+mod scroll_monitor;
 
 pub use appkit_parent::{AppkitParent, on_next_turn};
 pub use clip_shape::ClipShape;
@@ -18,3 +19,4 @@ pub use menu_row::MenuRow;
 pub use motion_watch::follow_motion;
 pub use page_clip::PageClip;
 pub use process_exit::ProcessExit;
+pub use scroll_monitor::ScrollMonitor;

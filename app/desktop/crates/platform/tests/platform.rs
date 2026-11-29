@@ -11,14 +11,21 @@ fn main() {}
 
 #[cfg(target_os = "macos")]
 mod appkit {
+    use std::cell::RefCell;
+    use std::rc::Rc;
 
     use objc2::MainThreadMarker;
     use objc2::rc::Retained;
     use objc2_app_kit::{
-        NSAppearanceCustomization as _, NSApplication, NSMenu, NSView, NSViewController, NSWindow,
+        NSAppearanceCustomization as _, NSApplication, NSEvent, NSEventMask, NSEventModifierFlags,
+        NSEventType, NSMenu, NSView, NSViewController, NSWindow,
     };
-    use objc2_foundation::{NSPoint, NSRect, NSSize};
-    use platform::{AppkitParent, ClipShape, ContextMenu, Frost, MenuRow, PageClip};
+    use objc2_core_graphics::{CGEvent, CGEventField, CGScrollEventUnit};
+    use objc2_foundation::{NSDate, NSPoint, NSRect, NSSize, ns_string};
+    use platform::{
+        AppkitParent, ClipShape, ContextMenu, Frost, MenuRow, PageClip, ScrollMonitor, ScrollPhase,
+        ScrollSample, ScrollVerdict,
+    };
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
     pub(crate) fn run() -> Result<(), String> {
@@ -30,7 +37,170 @@ mod appkit {
         a_page_clip_takes_the_pointer_only_where_its_page_shows(main_thread)?;
         a_page_clip_wears_a_mask_that_counts_from_its_top(main_thread)?;
         a_context_menu_draws_its_rows_and_names_the_one_picked(main_thread)?;
-        a_context_menu_and_its_submenus_wear_the_tone_given(main_thread)
+        a_context_menu_and_its_submenus_wear_the_tone_given(main_thread)?;
+        the_monitor_reports_scroll_and_momentum_phases(main_thread)?;
+        a_swallowed_scroll_goes_no_further(main_thread)?;
+        a_mouse_wheel_is_not_reported(main_thread)?;
+        a_dropped_monitor_hears_nothing(main_thread)
+    }
+
+    const PATIENCE: f64 = 5.0;
+
+    type Heard = Rc<RefCell<Vec<ScrollSample>>>;
+
+    fn listening(answer: ScrollVerdict) -> Result<(Heard, ScrollMonitor), String> {
+        let heard = Heard::default();
+        let log = Rc::clone(&heard);
+        let monitor = ScrollMonitor::watch(Box::new(move |sample| {
+            log.borrow_mut().push(sample);
+            answer
+        }));
+        Ok((heard, monitor.map_err(|error| error.to_string())?))
+    }
+
+    fn scroll(
+        (touch, momentum): (i64, i64),
+        (units, down): (CGScrollEventUnit, i32),
+    ) -> Result<Retained<NSEvent>, String> {
+        let event = CGEvent::new_scroll_wheel_event2(None, units, 2, down, 0, 0)
+            .ok_or("no scroll event")?;
+        let continuous = i64::from(units == CGScrollEventUnit::Pixel);
+        let fields = [
+            (CGEventField::ScrollWheelEventIsContinuous, continuous),
+            (CGEventField::ScrollWheelEventScrollPhase, touch),
+            (CGEventField::ScrollWheelEventMomentumPhase, momentum),
+        ];
+        for (field, value) in fields {
+            CGEvent::set_integer_value_field(Some(&event), field, value);
+        }
+        NSEvent::eventWithCGEvent(&event).ok_or("no AppKit event".into())
+    }
+
+    fn swipe(phases: &[(i64, i64)]) -> Result<Vec<Retained<NSEvent>>, String> {
+        let pixels = (CGScrollEventUnit::Pixel, -10);
+        phases.iter().map(|phase| scroll(*phase, pixels)).collect()
+    }
+
+    fn end_marker() -> Result<Retained<NSEvent>, String> {
+        NSEvent::otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2(
+            NSEventType::ApplicationDefined,
+            NSPoint::ZERO,
+            NSEventModifierFlags::empty(),
+            0.0,
+            0,
+            None,
+            0,
+            0,
+            0,
+        )
+        .ok_or("no end marker".into())
+    }
+
+    fn delivered(
+        main_thread: MainThreadMarker,
+        events: &[Retained<NSEvent>],
+    ) -> Result<(), String> {
+        let app = NSApplication::sharedApplication(main_thread);
+        for event in events {
+            app.postEvent_atStart(event, false);
+        }
+        app.postEvent_atStart(&*end_marker()?, false);
+        let deadline = NSDate::dateWithTimeIntervalSinceNow(PATIENCE);
+        let mode = ns_string!("kCFRunLoopDefaultMode");
+        let next = || {
+            app.nextEventMatchingMask_untilDate_inMode_dequeue(
+                NSEventMask::Any,
+                Some(&deadline),
+                mode,
+                true,
+            )
+            .ok_or("the posted events never arrived")
+        };
+        let mut event = next()?;
+        while event.r#type() != NSEventType::ApplicationDefined {
+            app.sendEvent(&event);
+            event = next()?;
+        }
+        Ok(())
+    }
+
+    const MAY_BEGIN: (i64, i64) = (128, 0);
+    const BEGAN: (i64, i64) = (1, 0);
+    const CHANGED: (i64, i64) = (2, 0);
+    const ENDED: (i64, i64) = (4, 0);
+    const CANCELLED: (i64, i64) = (8, 0);
+    const COASTING: [(i64, i64); 3] = [(0, 1), (0, 2), (0, 3)];
+
+    fn the_monitor_reports_scroll_and_momentum_phases(
+        main_thread: MainThreadMarker
+    ) -> Result<(), String> {
+        let (heard, _monitor) = listening(ScrollVerdict::Pass)?;
+        let [begins, coasts, stops] = COASTING;
+        let phases = [
+            MAY_BEGIN, BEGAN, CHANGED, ENDED, begins, coasts, stops, CANCELLED,
+        ];
+        delivered(main_thread, &swipe(&phases)?)?;
+        let seen: Vec<ScrollPhase> = heard.borrow().iter().map(|sample| sample.phase).collect();
+        let want = [
+            ScrollPhase::MayBegin,
+            ScrollPhase::Began,
+            ScrollPhase::Changed,
+            ScrollPhase::Ended,
+            ScrollPhase::Momentum,
+            ScrollPhase::Momentum,
+            ScrollPhase::Momentum,
+            ScrollPhase::Cancelled,
+        ];
+        let moved = heard
+            .borrow()
+            .iter()
+            .all(|sample| sample.dy < 0.0 && sample.dx.abs() < f64::EPSILON && !sample.ctrl);
+        match (seen == want, moved) {
+            (true, true) => Ok(()),
+            _ => Err(format!("the monitor heard {:?}", heard.borrow())),
+        }
+    }
+
+    fn heard_further(
+        main_thread: MainThreadMarker,
+        first: ScrollVerdict,
+    ) -> Result<usize, String> {
+        let (_heard, _monitor) = listening(first)?;
+        let (further, _witness) = listening(ScrollVerdict::Pass)?;
+        delivered(main_thread, &swipe(&[BEGAN, CHANGED, ENDED])?)?;
+        let count = further.borrow().len();
+        Ok(count)
+    }
+
+    fn a_swallowed_scroll_goes_no_further(main_thread: MainThreadMarker) -> Result<(), String> {
+        let passed = heard_further(main_thread, ScrollVerdict::Pass)?;
+        let swallowed = heard_further(main_thread, ScrollVerdict::Swallow)?;
+        match (passed, swallowed) {
+            (3, 0) => Ok(()),
+            other => Err(format!("heard further (passed, swallowed) {other:?}")),
+        }
+    }
+
+    fn a_mouse_wheel_is_not_reported(main_thread: MainThreadMarker) -> Result<(), String> {
+        let (heard, _monitor) = listening(ScrollVerdict::Swallow)?;
+        let (further, _witness) = listening(ScrollVerdict::Pass)?;
+        let wheel = scroll((0, 0), (CGScrollEventUnit::Line, -1))?;
+        delivered(main_thread, &[wheel])?;
+        match (heard.borrow().len(), further.borrow().len()) {
+            (0, 0) => Ok(()),
+            other => Err(format!("a wheel was heard (first, further) {other:?}")),
+        }
+    }
+
+    fn a_dropped_monitor_hears_nothing(main_thread: MainThreadMarker) -> Result<(), String> {
+        let (heard, monitor) = listening(ScrollVerdict::Swallow)?;
+        drop(monitor);
+        let (further, _witness) = listening(ScrollVerdict::Pass)?;
+        delivered(main_thread, &swipe(&[BEGAN, ENDED])?)?;
+        match (heard.borrow().len(), further.borrow().len()) {
+            (0, 2) => Ok(()),
+            other => Err(format!("after the drop (dropped, further) heard {other:?}")),
+        }
     }
 
     fn row(label: &str) -> MenuRow {

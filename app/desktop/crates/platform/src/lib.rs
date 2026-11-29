@@ -8,6 +8,9 @@ mod linux;
 mod macos;
 mod motion_preference;
 mod platform;
+mod scroll_phase;
+mod scroll_sample;
+mod scroll_verdict;
 
 pub use error::Error;
 #[cfg(target_os = "linux")]
@@ -17,8 +20,11 @@ pub use linux::{
 };
 #[cfg(target_os = "macos")]
 pub use macos::{
-    AppkitParent, ClipShape, ContextMenu, Frost, MenuRow, PageClip, ProcessExit, alignment_tick,
-    follow_motion, frost_window, on_next_turn,
+    AppkitParent, ClipShape, ContextMenu, Frost, MenuRow, PageClip, ProcessExit, ScrollMonitor,
+    alignment_tick, follow_motion, frost_window, on_next_turn,
 };
 pub use motion_preference::MotionPreference;
 pub use platform::{follow_link, open_external, open_path, reveal_in_file_manager};
+pub use scroll_phase::ScrollPhase;
+pub use scroll_sample::ScrollSample;
+pub use scroll_verdict::ScrollVerdict;
