@@ -20,8 +20,8 @@ pub use linux::{
 };
 #[cfg(target_os = "macos")]
 pub use macos::{
-    AppkitParent, ClipShape, ContextMenu, Frost, MenuRow, PageClip, ProcessExit, ScrollMonitor,
-    alignment_tick, follow_motion, frost_window, on_next_turn,
+    AppkitParent, ClipShape, ContextMenu, Frost, HistoryRefusal, MenuRow, PageClip, ProcessExit,
+    ScrollMonitor, alignment_tick, follow_motion, frost_window, on_next_turn,
 };
 pub use motion_preference::MotionPreference;
 pub use platform::{follow_link, open_external, open_path, reveal_in_file_manager};

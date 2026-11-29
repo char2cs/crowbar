@@ -1,6 +1,7 @@
 use std::cell::Cell;
 
-use platform::{ClipShape, PageClip};
+use objc2::rc::Retained;
+use platform::{ClipShape, HistoryRefusal, PageClip};
 use wry::WebView;
 
 use crate::view::{Bounds, Corners, Placement};
@@ -10,6 +11,7 @@ const SIDES: usize = 4;
 pub(crate) struct Page {
     pub(crate) view: WebView,
     pub(crate) clip: PageClip,
+    _refusal: Option<Retained<HistoryRefusal>>,
     corners: Cell<Corners>,
     hole: Cell<Option<Bounds>>,
 }
@@ -18,10 +20,12 @@ impl Page {
     pub(crate) fn new(
         view: WebView,
         clip: PageClip,
+        refusal: Option<Retained<HistoryRefusal>>,
     ) -> Self {
         Self {
             view,
             clip,
+            _refusal: refusal,
             corners: Cell::default(),
             hole: Cell::default(),
         }

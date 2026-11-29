@@ -6149,6 +6149,7 @@ dependencies = [
  "objc2-core-graphics",
  "objc2-foundation 0.3.2",
  "objc2-quartz-core 0.3.2",
+ "objc2-web-kit",
  "raw-window-handle",
  "rustix",
  "tempfile",
