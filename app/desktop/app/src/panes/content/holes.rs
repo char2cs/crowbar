@@ -60,6 +60,7 @@ pub(crate) fn overlays(
         covered: covered(cover),
         cutout: handle.map(|rect| placed(area, rect)),
         spared: None,
+        typing: cover.typing(),
     }
 }
 

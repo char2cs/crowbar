@@ -577,6 +577,56 @@ mod tests {
         }
     }
 
+    fn start_creating_a_space(opened: &mut Opened) {
+        summon(opened, Summon::SpaceButton);
+        click_on(opened, "overview-new");
+    }
+
+    fn press_into_the_page(opened: &mut Opened) {
+        let pane = opened.pane.clone();
+        let text = r#"{"sdk":1,"kind":"shell.focus"}"#.to_owned();
+        let pressed = panehost::IpcMessage { pane, text };
+        let shell = opened.shell.clone();
+        opened.window.update(|window, cx| {
+            shell.update(cx, |shell, cx| shell.on_ipc(pressed, window, cx));
+        });
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn the_create_space_form_keeps_the_keyboard_from_the_page_until_it_closes(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = with_a_page_typing(cx);
+        start_creating_a_space(&mut opened);
+        assert!(!page_holds_keys(&mut opened), "the form types");
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.state.give_keyboard_to_pane();
+            shell.refresh(cx);
+        });
+        opened.window.run_until_parked();
+        assert!(
+            !page_holds_keys(&mut opened),
+            "an open under it takes nothing"
+        );
+        opened.window.simulate_keystrokes("escape");
+        opened.window.run_until_parked();
+        assert!(page_holds_keys(&mut opened), "given back");
+    }
+
+    #[gpui::test]
+    fn a_page_pressed_beside_an_open_form_takes_the_keyboard(cx: &mut TestAppContext) {
+        let mut opened = with_a_page_typing(cx);
+        start_creating_a_space(&mut opened);
+        let before = opened.mock.calls().len();
+        press_into_the_page(&mut opened);
+        assert!(page_holds_keys(&mut opened));
+        let handed = opened.mock.calls()[before..]
+            .iter()
+            .any(|call| matches!(call, webview::Call::FocusParent { .. }));
+        assert!(!handed, "the pressed page is never taken from");
+    }
+
     #[gpui::test]
     fn closing_leaves_a_keyboard_the_shell_already_had_in_the_shell(cx: &mut TestAppContext) {
         let mut opened = with_a_page_typing(cx);

@@ -47,16 +47,17 @@ impl ShellView {
     ) {
         let mut outcome = self.state.handle_ipc(message);
         let page_took_focus = !outcome.focused.is_empty();
+        if page_took_focus {
+            ui::Cover::press_outside(window, cx);
+            window.focus(&self.focus, cx);
+        }
         let pointer = outcome.pointer.take();
         self.show_pane_toasts(std::mem::take(&mut outcome.toasts), cx);
         self.apply_outcome(outcome, cx);
         self.replay_pointer(pointer, window, cx);
-        if !page_took_focus {
-            return;
+        if page_took_focus {
+            self.state.apply_keyboard();
         }
-        ui::Cover::press_outside(window, cx);
-        window.focus(&self.focus, cx);
-        self.state.apply_keyboard();
     }
 
     fn replay_pointer(

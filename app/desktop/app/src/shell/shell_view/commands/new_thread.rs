@@ -195,6 +195,26 @@ mod tests {
         assert_eq!(params.get("threadId"), in_modal.get("threadId"));
     }
 
+    fn leave_by_press_and_come_back(opened: &mut Opened) {
+        switch_to(opened, SPACE);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.state.keyboard.press();
+            shell.refresh(cx);
+        });
+        switch_to(opened, OTHER);
+    }
+
+    #[gpui::test]
+    fn switching_to_an_empty_space_puts_the_keyboard_in_its_composer(cx: &mut TestAppContext) {
+        let mut opened = empty_space(cx);
+        let (pane, _) = composer(&opened, OTHER).unwrap();
+        register(&mut opened, &pane);
+        for visit in ["first", "again"] {
+            leave_by_press_and_come_back(&mut opened);
+            assert!(shown_and_focused(&mut opened, &pane).1, "{visit}");
+        }
+    }
+
     #[gpui::test]
     fn sidebar_new_thread_with_no_tabs_focuses_the_composer(cx: &mut TestAppContext) {
         let mut opened = empty_space(cx);

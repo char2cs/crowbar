@@ -18,6 +18,7 @@ pub(crate) mod slot;
 
 use cover::Away;
 pub use cover::Cover;
+pub(crate) use cover::covering::claim_typing;
 pub use float::Float;
 use layer::{Build, Layer};
 

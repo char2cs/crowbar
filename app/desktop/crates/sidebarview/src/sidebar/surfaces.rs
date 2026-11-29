@@ -2,8 +2,8 @@ use gpui::{Context, Window};
 use sidebar::{Mode, Visibility};
 use ui::Motion;
 
+use crate::sidebar::Sidebar;
 use crate::sidebar::layout::geometry::Geometry;
-use crate::sidebar::{Event, Sidebar};
 
 impl Sidebar {
     pub fn is_drawer_open(
@@ -62,7 +62,6 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        cx.emit(Event::KeyboardTaken);
         match self.search.as_ref() {
             Some(search) => search.field.update(cx, |field, cx| field.focus(window, cx)),
             None => self.open_file_search(window, cx),

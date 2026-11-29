@@ -16,6 +16,7 @@ use crate::control::editor::text_area::TextArea;
 use crate::control::editor::text_area::binding::key_context;
 use crate::control::editor::text_area::render::chrome::{field_chrome, text_area_chrome};
 use crate::control::editor::text_area::wrapped_element::WrappedElement;
+use crate::floating::claim_typing;
 use crate::foundation::Pose;
 use crate::foundation::Theme;
 
@@ -27,9 +28,13 @@ impl Render for TextArea {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        let typing = self.focus_handle.is_focused(window) && self.accepts_input();
+        if typing {
+            claim_typing(cx.entity_id(), window, cx);
+        }
         let theme = *Theme::of(cx);
         let palette = &theme.palette(self.surface);
-        let focus = Pose::from(self.focus_handle.is_focused(window) && self.accepts_input());
+        let focus = Pose::from(typing);
         let frame = match self.size {
             TextAreaSize::Field => field_chrome(palette, focus),
             TextAreaSize::Small | TextAreaSize::Default | TextAreaSize::Large => {

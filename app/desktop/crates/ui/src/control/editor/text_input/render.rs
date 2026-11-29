@@ -8,6 +8,7 @@ use crate::control::editor::field::chrome;
 use crate::control::editor::text_input::TextInput;
 use crate::control::editor::text_input::line_element::LineElement;
 use crate::control::editor::text_input_style::TextInputStyle;
+use crate::floating::claim_typing;
 use crate::foundation::ControlScale;
 use crate::foundation::Icon;
 use crate::foundation::IconName;
@@ -26,6 +27,9 @@ impl Render for TextInput {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        if self.focus_handle.is_focused(window) {
+            claim_typing(cx.entity_id(), window, cx);
+        }
         let theme = *Theme::of(cx);
         let palette = &theme.palette(self.surface);
         let frame = chrome(

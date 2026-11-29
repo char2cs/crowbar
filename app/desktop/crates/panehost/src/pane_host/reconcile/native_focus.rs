@@ -36,10 +36,9 @@ impl PaneHost {
     }
 
     fn hand_focus_to_native(&self) -> Result<()> {
-        let Some(focused) = self.focused.as_ref().and_then(|pane| self.panes.get(pane)) else {
-            return Ok(());
-        };
-        if focused.slot.is_some() && self.keyboard == Keyboard::Pane {
+        let focused = self.focused.as_ref().and_then(|pane| self.panes.get(pane));
+        let page_keeps_it = focused.is_none_or(|runtime| runtime.slot.is_some());
+        if page_keeps_it && self.keyboard == Keyboard::Pane {
             return Ok(());
         }
         let holder = self.pool.views().next().map(|(_, handle)| handle);
@@ -49,10 +48,12 @@ impl PaneHost {
 
 #[cfg(test)]
 mod tests {
+    use protocol::PaneId;
     use webview::Call;
 
     use super::*;
     use crate::catalog::{PaneKind, PaneLifecycle};
+    use crate::pane_host::Overlays;
     use crate::test_support::{browser_at, fixture, instance, pane_type, register};
 
     #[test]
@@ -78,6 +79,41 @@ mod tests {
                 .filter_map(focus_call)
                 .collect();
             assert_eq!(focus_calls, Vec::from_iter(wanted), "{name}");
+        }
+    }
+
+    fn keys_while_typing(
+        focused: Option<&str>,
+        spared: Option<&str>,
+    ) -> Vec<&'static str> {
+        let mut f = fixture();
+        let panes = [instance("p1", "core.chat")];
+        f.sync(&panes, &["p1"], Some("p1"));
+        register(&mut f, "p1", "core.chat");
+        let before = f.mock.calls().len();
+        let overlays = Overlays {
+            spared: spared.map(|pane| PaneId::new(pane).unwrap()),
+            typing: true,
+            ..Overlays::default()
+        };
+        f.sync_typing(&panes, focused, overlays);
+        f.host.apply_keyboard().unwrap();
+        f.mock.calls()[before..]
+            .iter()
+            .filter_map(focus_call)
+            .collect()
+    }
+
+    #[test]
+    fn a_native_text_field_takes_the_keyboard_whatever_the_layout_focuses() {
+        let cases = [
+            ("a focused page", Some("p1"), None),
+            ("a spared page", Some("p1"), Some("p1")),
+            ("nothing focused", None, None),
+        ];
+        for (name, focused, spared) in cases {
+            let calls = keys_while_typing(focused, spared);
+            assert_eq!(calls, ["focus_parent", "focus_parent"], "{name}");
         }
     }
 

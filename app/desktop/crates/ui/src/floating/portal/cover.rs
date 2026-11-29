@@ -39,6 +39,10 @@ impl Cover {
         self.open.values().any(|entry| entry.float == Float::Drag)
     }
 
+    pub fn typing(&self) -> bool {
+        self.open.values().any(|entry| entry.float == Float::Typing)
+    }
+
     pub fn cards(&self) -> Vec<Bounds<Pixels>> {
         self.open
             .values()
@@ -52,6 +56,7 @@ impl Cover {
         cx: &mut App,
     ) {
         let cover = Self::of(window, cx);
+        cover.update(cx, Self::stop_typing);
         let aways: Vec<Away> = cover
             .read(cx)
             .open
@@ -66,6 +71,17 @@ impl Cover {
             .values()
             .rev()
             .find_map(|entry| entry.away.clone())
+    }
+
+    fn stop_typing(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let before = self.open.len();
+        self.open.retain(|_, entry| entry.float != Float::Typing);
+        if self.open.len() != before {
+            cx.notify();
+        }
     }
 
     pub(crate) fn open(

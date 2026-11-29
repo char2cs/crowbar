@@ -6,6 +6,7 @@ use gpui::{
 use crate::floating::portal::cover::Cover;
 use crate::floating::portal::cover::opening::Opening;
 use crate::floating::portal::cover::painting::Painting;
+use crate::floating::portal::float::Float;
 use crate::floating::portal::layer::Layer;
 use crate::floating::portal::slot::keyed;
 use crate::foundation::opaque_debug;
@@ -26,6 +27,19 @@ pub(crate) fn covering(
         let content = layer.inline(window, cx);
         Covering::new((key, cover), content).into_any_element()
     })
+}
+
+pub(crate) fn claim_typing(
+    field: EntityId,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let cover = Cover::of(window, cx);
+    let held = cover.downgrade();
+    let release = move |slot, cx: &mut App| close(&held, slot, cx);
+    let id = ElementId::NamedInteger("ui-typing".into(), field.as_u64());
+    let slot = keyed(id, release, (window, cx));
+    cover.update(cx, |cover, cx| cover.open(slot, (Float::Typing, None), cx));
 }
 
 fn close(
@@ -119,11 +133,14 @@ impl Element for Covering {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{ParentElement as _, Styled as _, TestAppContext, div, px};
+    use gpui::{
+        AnyView, AppContext as _, Context, Entity, Focusable, IntoElement, ParentElement as _,
+        Render, Styled as _, TestAppContext, VisualTestContext, Window, div, px,
+    };
 
     use crate::test_support::floats::{covered, floated};
-    use crate::test_support::probe::open;
-    use crate::{Float, Portal};
+    use crate::test_support::probe::{open, settle};
+    use crate::{Cover, Float, Portal};
 
     #[gpui::test]
     fn a_popover_covers_where_its_card_is_painted(cx: &mut TestAppContext) {
@@ -135,5 +152,87 @@ mod tests {
         });
         let painted = window.debug_bounds("floated");
         assert_eq!(covered(window).first().copied(), painted);
+    }
+
+    type Step = fn(&mut VisualTestContext);
+
+    struct Held(AnyView);
+
+    impl Render for Held {
+        fn render(
+            &mut self,
+            _: &mut Window,
+            _: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            self.0.clone()
+        }
+    }
+
+    fn into_a_line(window: &mut VisualTestContext) {
+        let input = window.update(|_, cx| crate::TextInput::build("", cx));
+        shown_and_focused(window, &input);
+    }
+
+    fn into_an_area(window: &mut VisualTestContext) {
+        let area = window.update(|_, cx| cx.new(|cx| crate::TextArea::new("", cx)));
+        shown_and_focused(window, &area);
+    }
+
+    fn shown_and_focused<V: Render + Focusable>(
+        window: &mut VisualTestContext,
+        field: &Entity<V>,
+    ) {
+        window.update(|window, cx| {
+            let view = AnyView::from(field.clone());
+            window.replace_root(cx, |_, _| Held(view));
+            window.focus(&field.focus_handle(cx), cx);
+        });
+        settle(window);
+    }
+
+    fn blurred(window: &mut VisualTestContext) {
+        window.update(Window::blur);
+    }
+
+    fn pressed_into_a_page(window: &mut VisualTestContext) {
+        window.update(Cover::press_outside);
+        window.update(Window::blur);
+    }
+
+    fn claims(window: &mut VisualTestContext) -> (bool, bool) {
+        window.update(|window, cx| {
+            let cover = Cover::of(window, cx);
+            let cover = cover.read(cx);
+            (cover.typing(), cover.whole())
+        })
+    }
+
+    fn claim_then_release(
+        cx: &mut TestAppContext,
+        focus: Step,
+        leave: Step,
+    ) -> [(bool, bool); 2] {
+        let window = open(cx, |_, _| div());
+        focus(window);
+        let held = claims(window);
+        leave(window);
+        settle(window);
+        [held, claims(window)]
+    }
+
+    #[gpui::test]
+    fn a_focused_text_field_claims_the_keyboard_until_it_blurs_or_a_page_is_pressed(
+        cx: &mut TestAppContext
+    ) {
+        let cases: [(&str, Step, Step); 4] = [
+            ("line, blur", into_a_line, blurred),
+            ("line, page", into_a_line, pressed_into_a_page),
+            ("area, blur", into_an_area, blurred),
+            ("area, page", into_an_area, pressed_into_a_page),
+        ];
+        for (name, focus, leave) in cases {
+            let seen = claim_then_release(cx, focus, leave);
+            assert_eq!(seen, [(true, false), (false, false)], "{name}");
+        }
     }
 }

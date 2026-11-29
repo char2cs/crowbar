@@ -22,6 +22,7 @@ pub use native_alert::{AlertButton, AlertRequest, AlertRole, AskAlert, NativeAle
 pub use placement::Placement;
 pub use popover::{Popover, PopoverHandle};
 pub use popup::click_away;
+pub(crate) use portal::claim_typing;
 pub use portal::{Cover, Float, Portal};
 pub use tab_preview::TabPreview;
 pub use tooltip::Tooltip;

@@ -8,6 +8,7 @@ pub struct Overlays {
     pub covered: Covered,
     pub cutout: Option<Bounds>,
     pub spared: Option<PaneId>,
+    pub typing: bool,
 }
 
 impl Overlays {
@@ -80,6 +81,7 @@ mod tests {
             covered: Covered::Everything,
             cutout: None,
             spared: Some(PaneId::new("d").unwrap()),
+            typing: false,
         };
         f.sync_under(&panes, &["d", "c"], spared);
         let calls = f.mock.calls();

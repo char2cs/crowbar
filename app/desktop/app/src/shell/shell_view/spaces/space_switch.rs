@@ -21,6 +21,9 @@ impl ShellView {
             self.push_tabs(cx);
             return;
         }
+        if composer.is_some() && composer != self.pane_area.composer {
+            self.state.give_keyboard_to_pane();
+        }
         self.refresh(cx);
     }
 }

@@ -89,6 +89,20 @@ impl Fixture {
         synced(&mut self.host, &snapshot)
     }
 
+    pub(crate) fn sync_typing(
+        &mut self,
+        panes: &[PaneInstance],
+        focused: Option<&str>,
+        overlays: Overlays,
+    ) -> Vec<HostEvent> {
+        self.layout = layout_of(panes, focused);
+        let visible = vec![visible_pane("p1")];
+        let snapshot = LayoutSnapshot::from_layout(&self.layout, WINDOW, visible)
+            .with_focus(focused.map(|id| PaneId::new(id).unwrap()))
+            .with_overlays(overlays);
+        synced(&mut self.host, &snapshot)
+    }
+
     pub(crate) fn sync_kinds(
         &mut self,
         panes: &[PaneInstance],

@@ -177,6 +177,7 @@ impl PaneHost {
         }
         self.focused.clone_from(&snapshot.focused);
         let keyboard = match snapshot.overlays.covered {
+            _ if snapshot.overlays.typing => Keyboard::Shell,
             Covered::Nothing => snapshot.keyboard,
             _ if snapshot.overlays.spares(snapshot.focused.as_ref()) => snapshot.keyboard,
             Covered::Everything | Covered::Areas(_) => Keyboard::Shell,
