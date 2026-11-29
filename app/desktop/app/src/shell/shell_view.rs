@@ -43,6 +43,7 @@ use crate::shell::shell_state::ShellState;
 use crate::shell::shell_view::assembly::shell_parts::ShellParts;
 use crate::shell::shell_view::spaces::theme_memory::ThemeMemory;
 use crate::shell::shell_view::spaces::theme_popover::ThemePopover;
+use crate::shell::window::traffic_lights;
 
 use crate::panes::tracking::active_file;
 use crate::panes::tracking::open_chats;
@@ -301,6 +302,7 @@ impl Render for ShellView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.readout.paint();
+        traffic_lights::follow(window, self.sidebar.read(cx).header_shift(window, cx));
         let gated = self.gated(cx);
         let arrived = self.first_run.shell_alpha(window, cx);
         let sidebar = (!gated).then(|| {

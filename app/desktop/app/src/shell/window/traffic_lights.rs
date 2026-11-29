@@ -1,4 +1,4 @@
-use gpui::{Pixels, Point, point, px};
+use gpui::{Pixels, Point, Window, point, px};
 
 const TRAFFIC_LIGHT_X: f32 = 12.0;
 const CHROME_ROW_HEIGHT: f32 = 44.0;
@@ -7,6 +7,14 @@ const TRAFFIC_LIGHT_HEIGHT: f32 = 14.0;
 
 pub(crate) fn position() -> Point<Pixels> {
     point(px(TRAFFIC_LIGHT_X), px(top(CHROME_ROW_HEIGHT)))
+}
+
+// PLATFORM: macos moves its window buttons with a floating sidebar's header; no-op elsewhere.
+pub(crate) fn follow(
+    window: &Window,
+    shift: Point<Pixels>,
+) {
+    window.set_traffic_light_position(position() + shift);
 }
 
 // PLATFORM: macos window buttons get their top edge at this offset under GPUI.

@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Context, Div, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    Stateful, Styled, Window, div, px,
+    AnyElement, App, Context, Div, Hsla, InteractiveElement, IntoElement, MouseButton,
+    ParentElement, Pixels, Point, Stateful, Styled, Window, div, point, px,
 };
 use sidebar::{DockSide, Visibility};
 use ui::{Motion, Surface, Theme};
@@ -10,6 +10,7 @@ use crate::sidebar::Sidebar;
 use crate::sidebar::layout::geometry::Geometry;
 use crate::sidebar::scale::PEEK_INSET;
 
+const CARD_EDGE: f32 = 1.0;
 const FRAME_SHADOW: f32 = 0.2;
 const SCRIM_ALPHA: f32 = 0.3;
 const DRAWER_SHADOW: f32 = 0.1;
@@ -19,6 +20,23 @@ fn floating_fill(theme: &Theme) -> Hsla {
 }
 
 impl Sidebar {
+    /// How far a peeked card has carried its header, which the window's own buttons sit in.
+    pub fn header_shift(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> Point<Pixels> {
+        let container = Self::container_width(window);
+        let geometry = Geometry::new(container, self.live_width(container), self.panel);
+        let motion = Motion::of(cx);
+        let carried = geometry.side == DockSide::Left && self.peek.is_shown(motion);
+        if !carried || geometry.is_drawer() {
+            return Point::default();
+        }
+        let shift = px((PEEK_INSET + CARD_EDGE) * self.peek.position(motion));
+        point(shift, shift)
+    }
+
     pub(super) fn floating(
         &mut self,
         geometry: &Geometry,
@@ -93,7 +111,7 @@ impl Sidebar {
             .rounded(ui::radius::XL)
             .overflow_hidden()
             .debug_selector(|| "sidebar-peek-card".into())
-            .border_1()
+            .border(px(CARD_EDGE))
             .border_color(palette.border())
             .bg(ground)
             .shadow(ui::shadow::lg(FRAME_SHADOW))
@@ -260,6 +278,19 @@ mod tests {
             let (_, cx) = scrolled_files(shown, &mut *cx);
             assert_filled(frame, cx);
             assert_filled("sticky-ancestors", cx);
+        }
+    }
+
+    #[gpui::test]
+    fn the_window_buttons_follow_the_header_wherever_it_is_drawn(cx: &mut TestAppContext) {
+        for shown in [Shown::Docked, Shown::Drawer, Shown::Peeked] {
+            let (_, sidebar, cx) = open(&mut *cx, DemoShell::rich());
+            show(shown, &sidebar, cx);
+            sidebar.update(cx, |_, cx| cx.notify());
+            cx.run_until_parked();
+            let header = cx.debug_bounds("sidebar-header").expect("a header");
+            let shift = cx.update(|window, cx| sidebar.read(cx).header_shift(window, cx));
+            assert_eq!(shift, header.origin, "{shown:?}");
         }
     }
 

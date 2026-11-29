@@ -7,6 +7,6 @@ pub(crate) mod notice_key;
 pub(crate) mod notices;
 pub(crate) mod pixels;
 pub(crate) mod readout;
-mod traffic_lights;
+pub(crate) mod traffic_lights;
 pub(crate) mod window_memory;
 pub(crate) mod window_vibrancy;
