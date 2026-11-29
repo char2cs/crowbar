@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { CodeIcon, GitPullRequestIcon } from '@phosphor-icons/react'
 import { formatChangeCount } from '@/components/layout/format-change-count'
+import { WorkspaceBranchIcon } from '@/components/layout/workspace-branch-icon'
 import { InlineRenameInput } from '@/components/sidebar/inline-rename-input'
 import { performRenameChat } from '@/components/sidebar/lib/row-actions'
 import { Button } from '@/components/ui/button'
 import { CHAT_TITLE_TEXT } from '@/components/ui/chat-title-text'
+import type { WorkspaceStatus } from '@/core/entities/repo-types'
+import { selectWorkspace, useSelect } from '@/core/entities/select'
 import { ChatHeaderSlot } from '@/features/agent/hooks/chat-header-slot'
 import { WorkspaceRoute } from '@/features/tabs/components/workspace-route'
 import {
@@ -23,6 +26,7 @@ interface ChatPaneHeaderProps {
 
 export function ChatPaneHeader({ chatId, wsId, onOpenReview, onToggleIde }: ChatPaneHeaderProps) {
   const { title, route } = useChatBranchHeaderModel(chatId, wsId)
+  const status = useSelect((s) => (wsId ? selectWorkspace(s, wsId)?.status : undefined))
   return (
     <header className="chat-header" data-swipe="handle">
       <div className="names">
@@ -30,7 +34,12 @@ export function ChatPaneHeader({ chatId, wsId, onOpenReview, onToggleIde }: Chat
         {route && <HeaderRoute route={route} />}
       </div>
       {route?.kind === 'branch' && onOpenReview && (
-        <ReviewChip added={route.added} deleted={route.deleted} onOpen={onOpenReview} />
+        <ReviewChip
+          status={status}
+          added={route.added}
+          deleted={route.deleted}
+          onOpen={onOpenReview}
+        />
       )}
       <ChatHeaderSlot />
       {wsId && onToggleIde && (
@@ -89,15 +98,19 @@ function HeaderRoute({ route }: { route: ChatHeaderRoute }) {
 }
 
 function ReviewChip({
+  status,
   added,
   deleted,
   onOpen,
 }: {
+  status?: WorkspaceStatus
   added: number
   deleted: number
   onOpen: () => void
 }) {
-  if (added <= 0 && deleted <= 0) return null
+  const pullRequest = status?.startsWith('pr-') ? status : undefined
+  const unchanged = added <= 0 && deleted <= 0
+  if (unchanged && !pullRequest) return null
   return (
     <Button
       variant="ghost"
@@ -107,7 +120,11 @@ function ReviewChip({
       tooltipSide="bottom"
       onClick={onOpen}
     >
-      <GitPullRequestIcon className="size-3" />
+      {pullRequest ? (
+        <WorkspaceBranchIcon status={pullRequest} size="size-3" />
+      ) : (
+        <GitPullRequestIcon className="size-3" />
+      )}
       {added > 0 && <span className="added">+{formatChangeCount(added)}</span>}
       {deleted > 0 && <span className="deleted">-{formatChangeCount(deleted)}</span>}
     </Button>

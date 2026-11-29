@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
+import { WorkspaceBranchIcon } from '@/components/layout/workspace-branch-icon'
+import type { Repo, WorkspaceStatus } from '@/core/entities/repo-types'
 import {
   ChatHeaderSlotProvider,
   useChatHeaderSlotElement,
@@ -48,7 +51,13 @@ function renderHeader(onOpenReview = vi.fn(), onToggleIde = vi.fn(), wsId: strin
   )
 }
 
+function seedStatus(status: WorkspaceStatus) {
+  const workspaces = [{ id: 'ws-1', branch: 'main', status, age: '' }]
+  seedRepos([{ id: 'repo-1', name: 'shop', workspaces } as unknown as Repo])
+}
+
 beforeEach(() => {
+  seedStatus('new')
   header.model = branchModel(34, 2)
   rename.mockReset()
 })
@@ -78,6 +87,26 @@ describe('ChatPaneHeader', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Open IDE shell' }))
     expect(onOpenReview).toHaveBeenCalledOnce()
     expect(onToggleIde).toHaveBeenCalledOnce()
+  })
+
+  it.each(['pr-open', 'pr-merged', 'pr-closed', 'pr-conflicts'] as const)(
+    'carries the %s state on the review chip, even with no line counts',
+    (status) => {
+      seedStatus(status)
+      header.model = branchModel(0, 0)
+      renderHeader()
+      const glyph = render(<WorkspaceBranchIcon status={status} size="size-3" />).container
+      const review = screen.getByRole('button', { name: 'Review changes' })
+      expect(review.innerHTML).toBe(glyph.innerHTML)
+    },
+  )
+
+  it('keeps one glyph for changes that have no pull request', () => {
+    renderHeader()
+    const branch = render(<WorkspaceBranchIcon status="new" size="size-3" />).container
+    const review = screen.getByRole('button', { name: 'Review changes' })
+    expect(review.querySelector('svg')).not.toBeNull()
+    expect(review.innerHTML).not.toContain(branch.innerHTML)
   })
 
   it.each([
