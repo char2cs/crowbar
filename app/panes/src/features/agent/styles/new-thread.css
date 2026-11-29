@@ -51,14 +51,15 @@
   color: var(--foreground);
   outline: none;
 }
-.new-thread .blk > :is(.slate-p, .slate-h1):first-child:not([role='listitem'], :has(> ol)) {
+.new-thread .blk > .slate-h1:first-child,
+.new-thread .blk > .slate-p:first-child:has([data-slate-placeholder]) {
   font-family: var(--font-heading);
   font-size: 34px;
   font-weight: 400;
   line-height: 40px;
   letter-spacing: normal;
 }
-.new-thread .blk > :is(.slate-p, .slate-h1):first-child:not(:last-child) {
+.new-thread .blk > .slate-h1:first-child:not(:last-child) {
   margin-bottom: 15px;
 }
 .new-thread .blk [data-slate-placeholder] {
