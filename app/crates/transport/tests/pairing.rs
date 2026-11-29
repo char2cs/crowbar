@@ -223,9 +223,9 @@ async fn an_unreachable_host_is_marked_unreachable() -> TestResult {
     pair(&rig, &host, &fingerprint_of(&host.cert_der), "good")
         .await
         .expect("paired");
-    let closed = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
-    let endpoint = Endpoint::parse(&closed.local_addr().unwrap().to_string()).unwrap();
-    drop(closed);
+    let port_hold = tokio::net::TcpSocket::new_v4().unwrap();
+    port_hold.bind(([127, 0, 0, 1], 0).into()).unwrap();
+    let endpoint = Endpoint::parse(&port_hold.local_addr().unwrap().to_string()).unwrap();
     rig.registry
         .insert(HostId::new("host-1").unwrap(), endpoint)
         .await
