@@ -1,7 +1,7 @@
 use gpui::{Pixels, px};
 
 use crate::span::Span;
-use crate::strip_metrics::{TABS_TAIL, slots};
+use crate::strip_metrics::{TABS_TAIL, as_float, slot_width, slots};
 use crate::tab_bar::TabBar;
 
 impl TabBar {
@@ -12,6 +12,9 @@ impl TabBar {
     }
 
     pub(crate) fn reveal_active(&mut self) {
+        if self.row.size.width <= px(0.0) {
+            return;
+        }
         let Some(index) = self.reveal.take() else {
             return;
         };
@@ -22,6 +25,17 @@ impl TabBar {
         let shown = -f32::from(offset.x);
         let to = shown.min(span.x).max(span.end() - self.strip_width());
         offset.x = px(-to.max(0.0));
+        self.scroll.set_offset(offset);
+    }
+
+    pub(crate) fn keep_scroll_in_range(&self) {
+        if self.row.size.width <= px(0.0) {
+            return;
+        }
+        let slot = slot_width(self.tabs.len(), self.strip_width());
+        let furthest = (slot * as_float(self.tabs.len()) - self.strip_width()).max(0.0);
+        let mut offset = self.scroll.offset();
+        offset.x = offset.x.clamp(px(-furthest), px(0.0));
         self.scroll.set_offset(offset);
     }
 

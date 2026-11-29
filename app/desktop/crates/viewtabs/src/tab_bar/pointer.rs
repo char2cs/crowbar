@@ -184,12 +184,11 @@ impl TabBar {
         let Some(tab) = drag.engine.tab() else {
             return;
         };
-        let x = self.content_x(drag.pointer);
         let slot = self
             .slot_spans()
             .get(drag.engine.target())
             .map_or(0.0, |span| span.x);
-        let from = drag.engine.ghost_x(x) - slot;
+        let from = self.let_go_x(drag) - slot;
         self.settle = Some(Settle::new(tab, from, (self.clock)(), Motion::of(cx)));
     }
 }

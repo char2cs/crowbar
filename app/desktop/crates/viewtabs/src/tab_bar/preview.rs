@@ -1,10 +1,14 @@
+use std::time::Instant;
+
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement as _, ParentElement as _, Styled as _,
     Window, div, px,
 };
 use protocol::PaneId;
-use ui::{Portal, layer};
+use ui::{Motion, Portal, layer};
 
+use crate::gesture::DragSession;
+use crate::span::Span;
 use crate::strip_metrics::{BODY_INSET, BODY_TOP, body_width, slot_width};
 use crate::tab::{MemberView, ShellLook, TabShell};
 use crate::tab_bar::TabBar;
@@ -49,30 +53,74 @@ impl TabBar {
             .find(|member| &member.pane == pane)
     }
 
-    pub(crate) fn ghost(&self) -> Option<AnyElement> {
+    pub(crate) fn ghost(
+        &self,
+        at: (Instant, Motion),
+    ) -> Option<AnyElement> {
         let drag = self.drag.as_ref()?;
         let tab = self
             .tabs
             .iter()
             .find(|tab| Some(tab.id) == drag.engine.tab())?;
-        let pointer_y = f32::from(drag.pointer.y - self.row.origin.y);
-        let top = ghost_y(pointer_y, BODY_TOP, drag.grab_y);
-        let pull = pull(pointer_y, BODY_TOP, drag.grab_y);
-        let x = drag.engine.eased_x(self.content_x(drag.pointer), pull);
-        let left = x
-            + f32::from(self.scroll.offset().x)
-            + f32::from(self.strip_left() - self.row.origin.x);
-        let width = body_width(self.slot_spans().first().map_or(0.0, |span| span.width));
+        let pull = self.pull_of(drag);
+        let (body, top) = self.held_body(drag);
         let (members, look) = (tab.members.clone(), self.resting_look(tab.id));
-        let place = (left + BODY_INSET, top);
+        let merged = (!drag.out).then(|| self.merge_of(tab.id, at));
+        let place = (body.x, top);
         let build = move |_: &mut Window, _: &mut App| {
-            let shell = carried(GHOST, members.clone(), (look, width)).lifted(pull);
+            let mut shell = carried(GHOST, members.clone(), (look, body.width)).lifted(pull);
+            shell.merged = merged.unwrap_or_default();
             ui::Shaped::seen(placed(shell, place), ui::radius::LG)
         };
         let ghost = Portal::here(GHOST, build)
             .priority(layer::TOOLTIP)
             .float(ui::Float::Drag);
         Some(div().absolute().inset_0().child(ghost).into_any_element())
+    }
+
+    pub(crate) fn held_body(
+        &self,
+        drag: &DragSession,
+    ) -> (Span, f32) {
+        let strip = f32::from(self.strip_left() - self.row.origin.x);
+        let left = self.held_x(drag) + f32::from(self.scroll.offset().x) + strip;
+        let body = Span {
+            x: left + BODY_INSET,
+            width: body_width(slot_width(self.tabs.len(), self.strip_width())),
+        };
+        (body, ghost_y(self.pointer_y(drag), BODY_TOP, drag.grab_y))
+    }
+
+    pub(crate) fn let_go_x(
+        &self,
+        drag: &DragSession,
+    ) -> f32 {
+        if drag.out {
+            return drag.engine.ghost_x(self.content_x(drag.pointer));
+        }
+        self.held_x(drag)
+    }
+
+    pub(crate) fn held_x(
+        &self,
+        drag: &DragSession,
+    ) -> f32 {
+        let x = self.content_x(drag.pointer);
+        drag.engine.eased_x(x, self.pull_of(drag))
+    }
+
+    fn pull_of(
+        &self,
+        drag: &DragSession,
+    ) -> f32 {
+        pull(self.pointer_y(drag), BODY_TOP, drag.grab_y)
+    }
+
+    fn pointer_y(
+        &self,
+        drag: &DragSession,
+    ) -> f32 {
+        f32::from(drag.pointer.y - self.row.origin.y)
     }
 }
 

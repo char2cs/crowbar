@@ -46,16 +46,6 @@ impl TabFades {
         }
     }
 
-    pub(crate) fn enter(
-        &mut self,
-        tab: TabId,
-        at: (Instant, Motion),
-    ) {
-        let hidden = Glide::resting(0.0, self.span, self.curve);
-        self.glides.insert(tab, hidden);
-        self.aim(tab, 1.0, at);
-    }
-
     pub(crate) fn value(
         &self,
         tab: TabId,
@@ -101,21 +91,6 @@ mod tests {
             .filter(|index| separator_hidden(*index, at))
             .collect();
         assert_eq!(hidden, [0, 2, 3, 5, 6]);
-    }
-
-    #[test]
-    fn an_entering_tab_fades_in_and_does_not_under_reduced_motion() {
-        let start = Instant::now();
-        let cases = [
-            ("full motion", Motion::default(), [0.0, 1.0]),
-            ("reduced motion", Motion::reduced(), [1.0, 1.0]),
-        ];
-        for (name, motion, expected) in cases {
-            let mut fades = fades();
-            fades.enter(TabId(1), (start, motion));
-            let seen = [start, start + SPAN].map(|now| fades.value(TabId(1), 1.0, (now, motion)));
-            assert_eq!(seen, expected, "{name}");
-        }
     }
 
     #[test]

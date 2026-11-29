@@ -3,6 +3,7 @@ use std::time::Instant;
 use gpui::{Pixels, Point};
 use ui::{CubicBezier, Glide, Motion, timing};
 
+use crate::gesture::stance::Stance;
 use crate::gesture::strip_drag::StripDrag;
 
 const SOURCE_IN_STRIP: f32 = 0.0;
@@ -66,6 +67,13 @@ impl DragSession {
             return;
         }
         self.engine.moved(x);
+    }
+
+    pub(crate) fn stance(&self) -> Stance {
+        if self.out {
+            return Stance::Away;
+        }
+        Stance::Held
     }
 
     pub(crate) fn source_opacity(&self) -> f32 {

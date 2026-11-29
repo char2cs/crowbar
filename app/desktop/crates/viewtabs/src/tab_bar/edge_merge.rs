@@ -1,12 +1,16 @@
 use std::time::Instant;
 
 use gpui::App;
+use layout::TabId;
 use ui::Motion;
 
-use crate::strip_metrics::{BODY_INSET, body_width};
-use crate::tab::{FLARE, ShellLook, joins_pane};
-use crate::tab_bar::TabBar;
-use crate::tab_bar::edge_glides::EdgeGlides;
+use crate::gesture::{DragSession, Stance};
+use crate::span::Span;
+use crate::strip_metrics::{BODY_INSET, BODY_TOP, as_float, body_width, slot_width};
+use crate::tab::{FLARE, ShellLook, TabView, joins_pane};
+use crate::tab_bar::merge_ease::MergeEase;
+use crate::tab_bar::standing::Standing;
+use crate::tab_bar::{TabBar, position};
 
 impl TabBar {
     #[must_use]
@@ -21,10 +25,25 @@ impl TabBar {
         &self,
         at: (Instant, Motion),
     ) -> (f32, f32) {
-        self.merge.map_or((0.0, 0.0), |glides| glides.value(at))
+        self.merge
+            .map_or((0.0, 0.0), |ease| ease.shown(self.touching(at), at))
     }
 
-    pub(crate) fn aim_merge(
+    pub(crate) fn merge_of(
+        &self,
+        tab: TabId,
+        at: (Instant, Motion),
+    ) -> (f32, f32) {
+        if self.active != Some(tab) || self.joined().is_none() {
+            return (0.0, 0.0);
+        }
+        let (left, right) = self.merged(at);
+        let (near_left, near_right) = self.touching(at);
+        let touched = |near: f32| f32::from(u8::from(near > 0.0));
+        (left * touched(near_left), right * touched(near_right))
+    }
+
+    pub(crate) fn follow_merge(
         &mut self,
         at: (Instant, Motion),
     ) {
@@ -32,40 +51,66 @@ impl TabBar {
             self.merge = None;
             return;
         }
-        let target = self.flush_merge(at);
+        let seen = (self.standing(), self.touching(at));
         self.merge
-            .get_or_insert_with(|| EdgeGlides::resting(target))
-            .aim(target, at);
+            .get_or_insert_with(|| MergeEase::resting(seen.0, seen.1))
+            .follow(seen, at);
     }
 
-    fn flush_merge(
+    fn joined(&self) -> Option<(usize, &TabView)> {
+        let index = position(&self.tabs, self.active?)?;
+        let tab = self.tabs.get(index)?;
+        let joins = self.look_of(index) == ShellLook::Active && joins_pane(tab.members.len());
+        joins.then_some((index, tab))
+    }
+
+    fn standing(&self) -> Standing {
+        let joined = self.joined();
+        Standing {
+            tab: joined.map(|(_, tab)| tab.id),
+            index: joined.map_or(0, |(index, _)| index),
+            tabs: self.tabs.len(),
+            sidebar: self.sidebar,
+            stance: joined
+                .and_then(|(_, tab)| self.holding(tab.id))
+                .map_or(Stance::Seated, DragSession::stance),
+        }
+    }
+
+    fn touching(
         &self,
         at: (Instant, Motion),
     ) -> (f32, f32) {
+        let Some((index, tab)) = self.joined() else {
+            return (0.0, 0.0);
+        };
+        let held = self.holding(tab.id).filter(|drag| !drag.out);
+        let (body, lift) = held.map_or_else(
+            || (self.seated_body((index, tab.id), at), 0.0),
+            |drag| {
+                let (body, top) = self.held_body(drag);
+                (body, (top - BODY_TOP).abs())
+            },
+        );
         let width = f32::from(self.row.size.width);
-        let first = self.edge_body(0, at);
-        let last = self.edge_body(self.tabs.len() - 1, at);
         (
-            first.map_or(0.0, |(left, right)| reach(left, right)),
-            last.map_or(0.0, |(left, right)| reach(width - right, width - left)),
+            reach(body.x.max(lift), body.end()),
+            reach((width - body.end()).max(lift), width - body.x),
         )
     }
 
-    fn edge_body(
+    fn seated_body(
         &self,
-        index: usize,
-        (now, motion): (Instant, Motion),
-    ) -> Option<(f32, f32)> {
-        let tab = self.tabs.get(index)?;
-        let span = *self.slot_spans().get(index)?;
-        if self.look_of(index) != ShellLook::Active || !joins_pane(tab.members.len()) {
-            return None;
-        }
+        (index, tab): (usize, TabId),
+        at: (Instant, Motion),
+    ) -> Span {
         let strip = f32::from(self.strip_left() - self.row.origin.x);
-        let moved = f32::from(self.scroll.offset().x) + self.shift(index, tab.id, (now, motion));
-        let left = strip + span.x + moved + BODY_INSET;
-        let (start, end) = (strip + BODY_INSET, strip + self.strip_width() - BODY_INSET);
-        Some((left.max(start), (left + body_width(span.width)).min(end)))
+        let slot = slot_width(self.tabs.len(), self.strip_width());
+        let moved = f32::from(self.scroll.offset().x) + self.shift(index, tab, at);
+        let left = strip + as_float(index) * slot + moved + BODY_INSET;
+        let x = left.max(strip + BODY_INSET);
+        let end = (left + body_width(slot)).min(strip + self.strip_width() - BODY_INSET);
+        Span { x, width: end - x }
     }
 }
 
@@ -85,12 +130,17 @@ mod tests {
     use std::rc::Rc;
     use std::time::{Duration, Instant};
 
-    use gpui::{TestAppContext, VisualTestContext, px, size};
+    use gpui::{
+        App, Context, Entity, Modifiers, MouseButton, Pixels, Point, ScrollDelta, ScrollEvent,
+        TestAppContext, VisualTestContext, Window, point, px, size,
+    };
+    use layout::{Command, TabId};
     use ui::Motion;
 
+    use crate::event::Event;
     use crate::strip_metrics::LIGHTS_PADDING;
-    use crate::tab_bar::TabBar;
     use crate::tab_bar::sidebar_state::SidebarState;
+    use crate::tab_bar::{TabBar, position};
     use crate::test_support::{open, view};
 
     fn stands(
@@ -106,7 +156,7 @@ mod tests {
     fn opened(
         cx: &mut TestAppContext,
         (state, active): (SidebarState, u64),
-    ) -> (gpui::Entity<TabBar>, &mut VisualTestContext) {
+    ) -> (Entity<TabBar>, &mut VisualTestContext) {
         let tabs = vec![view(1, &["a"]), view(2, &["b"])];
         let harness = open(cx, tabs, active);
         let (bar, cx) = (harness.bar, harness.cx);
@@ -184,18 +234,18 @@ mod tests {
     }
 
     fn scroll_to(
-        bar: &gpui::Entity<TabBar>,
+        bar: &Entity<TabBar>,
         offset: f32,
         cx: &mut VisualTestContext,
     ) {
         bar.update(cx, |bar, cx| {
-            bar.scroll.set_offset(gpui::point(px(offset), px(0.0)));
+            bar.scroll.set_offset(point(px(offset), px(0.0)));
             cx.notify();
         });
     }
 
     fn merge_of(
-        bar: &gpui::Entity<TabBar>,
+        bar: &Entity<TabBar>,
         cx: &mut VisualTestContext,
     ) -> (f32, f32) {
         cx.run_until_parked();
@@ -215,15 +265,15 @@ mod tests {
         let (bar, cx) = (harness.bar, harness.cx);
         cx.update(|_, cx| cx.set_global(Motion::reduced()));
         cx.simulate_resize(size(px(600.0), px(400.0)));
-        let off_the_strip = gpui::point(px(300.0), px(200.0));
-        cx.simulate_mouse_move(off_the_strip, None, gpui::Modifiers::none());
+        let off_the_strip = point(px(300.0), px(200.0));
+        cx.simulate_mouse_move(off_the_strip, None, Modifiers::none());
         assert_eq!(merge_of(&bar, cx), (1.0, 0.0), "at rest");
         scroll_to(&bar, -300.0, cx);
         assert_eq!(merge_of(&bar, cx), (0.0, 0.0), "scrolled away");
-        let last = Some(layout::TabId(12));
+        let last = Some(TabId(12));
         bar.update(cx, |bar, cx| bar.set_tabs(tabs.clone(), last, cx));
         assert_eq!(merge_of(&bar, cx), (0.0, 0.0), "the last tab");
-        let first = Some(layout::TabId(1));
+        let first = Some(TabId(1));
         bar.update(cx, |bar, cx| bar.set_tabs(tabs, first, cx));
         assert_eq!(merge_of(&bar, cx), (1.0, 0.0), "revealed again");
         assert_eq!(stands(cx, "tab-slot-0").0, 0.0, "exactly flush");
@@ -235,7 +285,7 @@ mod tests {
         let middle = cx.debug_bounds("tab-slot-0").expect("slot").center();
         bar.update(cx, |bar, cx| bar.hover_at((middle, None), cx));
         assert_eq!(merge_of(&bar, cx), (0.0, 0.0), "a merge target");
-        let off_the_strip = gpui::point(px(300.0), px(200.0));
+        let off_the_strip = point(px(300.0), px(200.0));
         bar.update(cx, |bar, cx| bar.hover_at((off_the_strip, None), cx));
         assert_eq!(merge_of(&bar, cx), (1.0, 0.0), "joined again");
     }
@@ -249,7 +299,7 @@ mod tests {
         let reading = Rc::clone(&now);
         bar.update(cx, |bar, _| bar.clock = Rc::new(move || reading.get()));
         assert_eq!(merge_of(&bar, cx), (1.0, 0.0), "at rest from the start");
-        let second = Some(layout::TabId(2));
+        let second = Some(TabId(2));
         bar.update(cx, |bar, cx| bar.set_tabs(tabs, second, cx));
         let seen = [0, 40, 400].map(|step| {
             now.set(now.get() + Duration::from_millis(step));
@@ -257,5 +307,338 @@ mod tests {
         });
         assert_eq!((seen[0], seen[2]), (1.0, 0.0), "{seen:?}");
         assert!(0.0 < seen[1] && seen[1] < 1.0, "on its way: {seen:?}");
+    }
+
+    struct Rig<'a> {
+        bar: Entity<TabBar>,
+        cx: &'a mut VisualTestContext,
+        now: Rc<Cell<Instant>>,
+    }
+
+    fn reorder(
+        bar: &mut TabBar,
+        (tab, to): (TabId, usize),
+        cx: &mut Context<'_, TabBar>,
+    ) {
+        let mut tabs = bar.tabs.clone();
+        let from = position(&tabs, tab).expect("the moved tab");
+        let moved = tabs.remove(from);
+        tabs.insert(to, moved);
+        bar.set_tabs(tabs, bar.active, cx);
+    }
+
+    fn moved_by(event: &Event) -> Option<(TabId, usize)> {
+        let Event::Apply(commands) = event else {
+            return None;
+        };
+        let [Command::MoveTab { tab, to_index }] = commands.as_slice() else {
+            return None;
+        };
+        Some((*tab, *to_index))
+    }
+
+    fn apply_move(
+        bar: &Entity<TabBar>,
+        event: &Event,
+        cx: &mut App,
+    ) {
+        if let Some(to) = moved_by(event) {
+            bar.update(cx, |bar, cx| reorder(bar, to, cx));
+        }
+    }
+
+    fn follow_moves(
+        bar: &Entity<TabBar>,
+        cx: &mut App,
+    ) {
+        cx.subscribe(bar, |bar, event: &Event, cx| apply_move(&bar, event, cx))
+            .detach();
+    }
+
+    impl<'a> Rig<'a> {
+        fn open(
+            cx: &'a mut TestAppContext,
+            (state, active): (SidebarState, u64),
+            width: f32,
+        ) -> Self {
+            let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], active);
+            let (bar, cx) = (harness.bar, harness.cx);
+            let now = Rc::new(Cell::new(Instant::now()));
+            let reading = Rc::clone(&now);
+            bar.update(cx, |bar, _| bar.clock = Rc::new(move || reading.get()));
+            cx.update(|_, cx| follow_moves(&bar, cx));
+            cx.simulate_resize(size(px(width), px(400.0)));
+            bar.update(cx, |bar, cx| bar.set_sidebar(state, cx));
+            let mut rig = Self { bar, cx, now };
+            rig.later(1000);
+            rig
+        }
+
+        fn later(
+            &mut self,
+            millis: u64,
+        ) {
+            self.now.set(self.now.get() + Duration::from_millis(millis));
+            self.bar.update(self.cx, |_, cx| cx.notify());
+            self.cx.run_until_parked();
+        }
+
+        fn grab(
+            &mut self,
+            slot: &'static str,
+        ) -> Hand {
+            let slot = self.cx.debug_bounds(slot).expect(slot);
+            let at = slot.center();
+            let body = f32::from(slot.left()) + 3.0;
+            self.cx
+                .simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+            Hand { at, body }
+        }
+
+        fn drag(
+            &mut self,
+            to: Point<Pixels>,
+        ) {
+            let none = Modifiers::none();
+            self.cx.simulate_mouse_move(to, MouseButton::Left, none);
+            self.cx.simulate_mouse_move(to, MouseButton::Left, none);
+            self.cx.run_until_parked();
+        }
+
+        fn release(
+            &mut self,
+            at: Point<Pixels>,
+        ) {
+            self.cx
+                .simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
+            self.cx.run_until_parked();
+        }
+
+        fn lose_the_button(&mut self) {
+            let off = point(px(400.0), px(300.0));
+            self.cx.simulate_mouse_move(off, None, Modifiers::none());
+            self.cx.run_until_parked();
+        }
+
+        fn pane(&mut self) -> (f32, f32) {
+            let (left, right) = self.bar.read_with(self.cx, TabBar::edge_merge);
+            (hundredths(left), hundredths(right))
+        }
+
+        fn outline(&mut self) -> (f32, f32) {
+            let drawn = self.cx.update(|window, _| outlines(window));
+            let (from, to) = *drawn.last().expect("a joined outline");
+            (hundredths(from), hundredths(to))
+        }
+    }
+
+    #[derive(Clone, Copy)]
+    struct Hand {
+        at: Point<Pixels>,
+        body: f32,
+    }
+
+    impl Hand {
+        fn holding_the_tab_at(
+            self,
+            left: f32,
+        ) -> Point<Pixels> {
+            self.at + point(px(left - self.body), px(0.0))
+        }
+    }
+
+    fn hundredths(value: f32) -> f32 {
+        (value * 100.0).round() / 100.0
+    }
+
+    fn outlines(window: &Window) -> Vec<(f32, f32)> {
+        let (mut paints, mut curves, mut tiles) = (Vec::new(), Vec::new(), Vec::new());
+        for path in &window.rendered_scene().paths {
+            path.append_to(&mut paints, &mut curves, &mut tiles);
+        }
+        let scale = window.scale_factor();
+        let seen = paints.iter().filter(|paint| !paint.color.is_transparent());
+        seen.map(|paint| {
+            let left = paint.bounds.origin.x.as_f32();
+            let right = left + paint.bounds.size.width.as_f32();
+            (left / scale, right / scale)
+        })
+        .collect()
+    }
+
+    #[gpui::test]
+    fn the_dragged_active_tab_and_the_corner_merge_as_the_hand_nears_the_left_edge(
+        cx: &mut TestAppContext
+    ) {
+        let mut rig = Rig::open(cx, (SidebarState::Open, 2), ROOMY);
+        let hand = rig.grab("tab-slot-1");
+        let path = [
+            (100.0, 0.0, 12.0),
+            (6.0, 0.5, 6.0),
+            (3.0, 0.75, 3.0),
+            (0.0, 1.0, 0.0),
+            (-40.0, 1.0, 0.0),
+            (9.0, 0.25, 9.0),
+            (100.0, 0.0, 12.0),
+        ];
+        for (left, merged, flare) in path {
+            rig.drag(hand.holding_the_tab_at(left));
+            assert_eq!(rig.pane(), (merged, 0.0), "the corner at {left}");
+            assert_eq!(rig.outline().0, left.max(0.0) - flare, "drawn at {left}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_dragged_active_tab_merges_with_a_right_edge_it_can_reach(cx: &mut TestAppContext) {
+        let width = TWO_TABS_FILL_A_RIGHT_SIDEBAR_STRIP;
+        let mut rig = Rig::open(cx, (SidebarState::OpenRight, 1), width);
+        let hand = rig.grab("tab-slot-0");
+        let flush = width - 234.0;
+        for (short, merged, flare) in [(100.0, 0.0, 12.0), (6.0, 0.5, 6.0), (0.0, 1.0, 0.0)] {
+            rig.drag(hand.holding_the_tab_at(flush - short));
+            assert_eq!(rig.pane(), (0.0, merged), "the corner {short} short");
+            assert_eq!(
+                rig.outline().1,
+                width - short + flare,
+                "drawn {short} short"
+            );
+        }
+        rig.release(hand.holding_the_tab_at(flush));
+        assert_eq!(rig.pane(), (0.0, 1.0), "held where it was let go");
+    }
+
+    #[gpui::test]
+    fn letting_go_carries_on_from_where_the_hand_left_the_corner(cx: &mut TestAppContext) {
+        let mut rig = Rig::open(cx, (SidebarState::Open, 2), ROOMY);
+        let hand = rig.grab("tab-slot-1");
+        rig.drag(hand.holding_the_tab_at(6.0));
+        rig.release(hand.holding_the_tab_at(6.0));
+        assert_eq!(rig.pane(), (0.5, 0.0), "no jump");
+        assert_eq!(rig.outline(), (0.0, 252.0), "no jump");
+        rig.later(60);
+        let (on_the_way, _) = rig.pane();
+        assert!(0.5 < on_the_way && on_the_way < 1.0, "{on_the_way}");
+        rig.later(200);
+        assert_eq!(rig.pane(), (1.0, 0.0), "settled");
+        assert_eq!(rig.outline(), (0.0, 246.0), "one straight side");
+    }
+
+    #[gpui::test]
+    fn a_tab_lifted_off_the_row_lets_the_corner_go_and_never_snaps_back_on_release(
+        cx: &mut TestAppContext
+    ) {
+        let mut rig = Rig::open(cx, (SidebarState::Open, 1), ROOMY);
+        let hand = rig.grab("tab-slot-0");
+        let lifted = |down: f32| hand.holding_the_tab_at(0.0) + point(px(40.0), px(down));
+        rig.drag(lifted(0.0));
+        rig.drag(hand.at + point(px(-20.0), px(0.0)));
+        assert_eq!(rig.pane(), (1.0, 0.0), "level at the edge");
+        rig.drag(hand.at + point(px(-20.0), px(20.0)));
+        assert_eq!(rig.pane(), (0.0, 0.0), "12.5px below the row");
+        rig.drag(hand.at + point(px(-20.0), px(8.0)));
+        assert_eq!(rig.pane(), (0.83, 0.0), "2px below it");
+        rig.release(hand.at + point(px(-20.0), px(8.0)));
+        assert_eq!(rig.pane(), (0.83, 0.0), "no jump");
+        rig.later(300);
+        assert_eq!(rig.pane(), (1.0, 0.0), "settled");
+    }
+
+    #[gpui::test]
+    fn a_cancelled_drag_puts_the_corner_back_with_the_tab(cx: &mut TestAppContext) {
+        let first = (1, "tab-slot-0", (1.0, (0.0, 246.0)));
+        let second = (2, "tab-slot-1", (0.0, (228.0, 486.0)));
+        for (active, slot, (home, drawn)) in [first, second] {
+            let mut app = cx.new_app();
+            let mut rig = Rig::open(&mut app, (SidebarState::Open, active), ROOMY);
+            let hand = rig.grab(slot);
+            rig.drag(hand.holding_the_tab_at(100.0));
+            rig.drag(hand.holding_the_tab_at(6.0));
+            assert_eq!(rig.pane(), (0.5, 0.0), "held");
+            rig.lose_the_button();
+            rig.later(300);
+            assert_eq!(rig.pane(), (home, 0.0), "tab {active} is home again");
+            assert_eq!(rig.outline(), drawn, "tab {active}'s own outline");
+        }
+    }
+
+    #[gpui::test]
+    fn off_the_strip_the_corner_follows_the_tab_left_in_its_slot(cx: &mut TestAppContext) {
+        let mut rig = Rig::open(cx, (SidebarState::Open, 1), ROOMY);
+        let hand = rig.grab("tab-slot-0");
+        rig.drag(hand.holding_the_tab_at(100.0));
+        let panes = point(px(400.0), px(300.0));
+        rig.drag(panes);
+        assert_eq!(rig.pane(), (0.0, 0.0), "no jump");
+        rig.later(300);
+        assert_eq!(rig.pane(), (1.0, 0.0), "flush as the faded tab is");
+        let carried = rig.cx.debug_bounds("tab-ghost").expect("the carried tab");
+        let (left, right) = (f32::from(carried.left()), f32::from(carried.right()));
+        assert_eq!(
+            rig.outline(),
+            (left - 12.0, right + 12.0),
+            "flared both ways"
+        );
+        rig.drag(hand.holding_the_tab_at(100.0));
+        rig.later(300);
+        assert_eq!(rig.pane(), (0.0, 0.0), "back in the hand");
+        rig.drag(panes);
+        rig.later(300);
+        rig.release(panes);
+        assert_eq!(rig.pane(), (1.0, 0.0), "dropped outside");
+    }
+
+    #[gpui::test]
+    fn the_corner_follows_the_active_tab_as_it_slides_out_of_another_s_way(
+        cx: &mut TestAppContext
+    ) {
+        let mut rig = Rig::open(cx, (SidebarState::Open, 1), ROOMY);
+        let hand = rig.grab("tab-slot-1");
+        rig.drag(hand.holding_the_tab_at(0.0));
+        assert_eq!(rig.pane(), (1.0, 0.0), "not yet moved");
+        rig.later(300);
+        assert_eq!(rig.pane(), (0.0, 0.0), "slid away");
+        rig.release(hand.holding_the_tab_at(0.0));
+        assert_eq!(rig.pane(), (0.0, 0.0), "second now");
+    }
+
+    #[gpui::test]
+    fn a_tab_scrolled_into_view_by_choosing_it_still_eases_the_corner(cx: &mut TestAppContext) {
+        let mut rig = Rig::open(cx, (SidebarState::Open, 1), 200.0);
+        let tabs: Vec<_> = (1..=4).map(|id| view(id, &["a"])).collect();
+        for (active, merged) in [(4, 0.0), (1, 1.0)] {
+            let chosen = Some(TabId(active));
+            rig.bar
+                .update(rig.cx, |bar, cx| bar.set_tabs(tabs.clone(), chosen, cx));
+            rig.later(0);
+            let held = rig.pane().0;
+            assert!((held - merged).abs() > 0.5, "not there at once: {held}");
+            rig.later(300);
+            assert_eq!(rig.pane(), (merged, 0.0), "tab {active}");
+        }
+    }
+
+    #[gpui::test]
+    fn scrolling_and_resizing_move_the_corner_at_once(cx: &mut TestAppContext) {
+        let width = TWO_TABS_FILL_A_RIGHT_SIDEBAR_STRIP;
+        let mut rig = Rig::open(cx, (SidebarState::OpenRight, 2), ROOMY);
+        rig.cx.simulate_resize(size(px(width), px(400.0)));
+        rig.cx.run_until_parked();
+        assert_eq!(rig.pane(), (0.0, 1.0), "resized");
+        rig.cx.simulate_resize(size(px(ROOMY), px(400.0)));
+        rig.cx.run_until_parked();
+        assert_eq!(rig.pane(), (0.0, 0.0), "resized back");
+        let mut app = rig.cx.new_app();
+        let mut rig = Rig::open(&mut app, (SidebarState::Open, 1), ROOMY);
+        let over_the_strip = point(px(100.0), px(21.0));
+        rig.cx
+            .simulate_mouse_move(over_the_strip, None, Modifiers::none());
+        rig.cx.simulate_event(ScrollEvent {
+            position: over_the_strip,
+            delta: ScrollDelta::Pixels(point(px(30.0), px(0.0))),
+            ..Default::default()
+        });
+        rig.cx.run_until_parked();
+        assert_eq!(rig.pane(), (1.0, 0.0), "wheeled past the start");
+        assert_eq!(rig.outline(), (0.0, 246.0), "as it is drawn");
     }
 }

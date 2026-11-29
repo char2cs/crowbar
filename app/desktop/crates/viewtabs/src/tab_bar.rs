@@ -1,12 +1,13 @@
-mod edge_glides;
 mod edge_merge;
 mod held;
 mod incoming;
+mod merge_ease;
 mod pointer;
 mod preview;
 mod render;
 mod sidebar_state;
 mod slot;
+mod standing;
 mod strip_geometry;
 mod tab_fades;
 
@@ -20,17 +21,15 @@ use gpui::{
     ScrollHandle, Styled, div,
 };
 use layout::TabId;
-use ui::{CubicBezier, Motion, timing};
+use ui::{CubicBezier, timing};
 
 use crate::event::Event;
 use crate::gesture::{DragSession, HeldGap, IncomingDrop, NewTab, Press, Settle};
 use crate::tab::TabView;
-use crate::tab_bar::edge_glides::EdgeGlides;
+use crate::tab_bar::merge_ease::MergeEase;
 use crate::tab_bar::tab_fades::TabFades;
 
 const HOVER_FADE: Duration = timing::SLOW;
-const ENTRANCE: Duration = Duration::from_millis(120);
-const ENTRANCE_CURVE: CubicBezier = CubicBezier::new(0.0, 0.0, 0.58, 1.0);
 
 pub struct TabBar {
     pub(crate) tabs: Vec<TabView>,
@@ -47,8 +46,7 @@ pub struct TabBar {
     pub(crate) hovered: Option<TabId>,
     pub(crate) fills: TabFades,
     pub(crate) separators: TabFades,
-    pub(crate) entrances: TabFades,
-    pub(crate) merge: Option<EdgeGlides>,
+    pub(crate) merge: Option<MergeEase>,
     pub(crate) reveal: Option<usize>,
     pub(crate) clock: Rc<dyn Fn() -> Instant>,
 }
@@ -94,7 +92,6 @@ impl TabBar {
             hovered: None,
             fills: TabFades::new(HOVER_FADE, CubicBezier::EASE),
             separators: TabFades::new(HOVER_FADE, CubicBezier::EASE),
-            entrances: TabFades::new(ENTRANCE, ENTRANCE_CURVE),
             merge: None,
             reveal: None,
             clock: Rc::new(Instant::now),
@@ -114,28 +111,19 @@ impl TabBar {
         if let (true, Some(index)) = (changed, active.and_then(|id| position(&tabs, id))) {
             self.reveal = Some(index);
         }
-        self.follow_entrances(&tabs, cx);
+        self.forget_closed(&tabs);
         self.tabs = tabs;
         self.active = active;
         cx.notify();
     }
 
-    fn follow_entrances(
+    fn forget_closed(
         &mut self,
         next: &[TabView],
-        cx: &Context<'_, Self>,
     ) {
         let ids: Vec<TabId> = next.iter().map(|tab| tab.id).collect();
         self.fills.retain(&ids);
         self.separators.retain(&ids);
-        self.entrances.retain(&ids);
-        let at = ((self.clock)(), Motion::of(cx));
-        for id in ids
-            .into_iter()
-            .filter(|id| position(&self.tabs, *id).is_none())
-        {
-            self.entrances.enter(id, at);
-        }
     }
 
     pub fn set_sidebar(
@@ -202,6 +190,31 @@ mod tests {
             (first.id, second.id)
         });
         assert_eq!(ids, (TabId(50), TabId(51)), "as the owner hands them out");
+    }
+
+    #[gpui::test]
+    fn a_new_tab_is_there_in_full_as_soon_as_it_is_listed(cx: &mut TestAppContext) {
+        let harness = open(cx, vec![view(1, &["a"])], 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        let frozen = std::time::Instant::now();
+        bar.update(cx, |bar, cx| {
+            bar.clock = Rc::new(move || frozen);
+            let tabs = vec![view(1, &["a"]), view(2, &["b"])];
+            bar.set_tabs(tabs, Some(TabId(2)), cx);
+        });
+        cx.run_until_parked();
+        let fills = cx.update(|window, _| path_fills(window));
+        let pane = cx.update(|_, cx| ui::Theme::of(cx).palette(ui::Surface::Window));
+        let full = gpui::Background::from(pane.pane_chrome_bg());
+        assert_eq!(fills, [full], "the new tab wears the pane's fill");
+    }
+
+    fn path_fills(window: &gpui::Window) -> Vec<gpui::Background> {
+        let (mut paints, mut curves, mut tiles) = (Vec::new(), Vec::new(), Vec::new());
+        for path in &window.rendered_scene().paths {
+            path.append_to(&mut paints, &mut curves, &mut tiles);
+        }
+        paints.iter().map(|paint| paint.color).collect()
     }
 
     #[gpui::test]

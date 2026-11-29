@@ -28,11 +28,11 @@ impl Render for TabBar {
     ) -> impl IntoElement {
         let (now, motion) = ((self.clock)(), Motion::of(cx));
         self.aim_fades((now, motion));
-        self.aim_merge((now, motion));
+        self.scroll_strip();
+        self.follow_merge((now, motion));
         if self.is_animating(now, motion) {
             window.request_animation_frame();
         }
-        self.scroll_for_drag();
         let view = cx.entity();
         let pointer = view.clone();
         div()
@@ -52,7 +52,7 @@ impl Render for TabBar {
                 .size_full(),
             )
             .child(self.row(now, motion, cx))
-            .children(self.ghost())
+            .children(self.ghost((now, motion)))
             .children(self.drop_line(now, motion, cx))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::released))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::released))
@@ -207,6 +207,12 @@ impl TabBar {
                 .bg(palette.sidebar_drop_line())
                 .into_any_element(),
         )
+    }
+
+    fn scroll_strip(&mut self) {
+        self.reveal_active();
+        self.scroll_for_drag();
+        self.keep_scroll_in_range();
     }
 
     fn scroll_for_drag(&self) {

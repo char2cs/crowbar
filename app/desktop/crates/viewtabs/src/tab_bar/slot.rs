@@ -40,7 +40,7 @@ impl TabBar {
             look: self.look_of(index),
             width: body_width(width),
             hover: self.fills.value(id, 0.0, at),
-            merged: self.merged_slot(index, at),
+            merged: self.merge_of(id, at),
             lift: 0.0,
             on_close: Some(Self::close_action(id, cx)),
         };
@@ -52,7 +52,7 @@ impl TabBar {
             .flex_none()
             .w(px(width))
             .h(px(ROW_HEIGHT))
-            .opacity(self.slot_opacity(id, at))
+            .opacity(self.holding(id).map_or(1.0, DragSession::source_opacity))
             .on_hover(Self::hover_action(id, cx))
             .on_mouse_down(
                 MouseButton::Left,
@@ -69,17 +69,6 @@ impl TabBar {
             .into_any_element()
     }
 
-    fn merged_slot(
-        &self,
-        index: usize,
-        at: (Instant, Motion),
-    ) -> (f32, f32) {
-        let (left, right) = self.merged(at);
-        let first = f32::from(u8::from(index == 0));
-        let last = f32::from(u8::from(index + 1 == self.tabs.len()));
-        (left * first, right * last)
-    }
-
     fn hover_action(
         tab: TabId,
         cx: &mut Context<'_, Self>,
@@ -91,17 +80,13 @@ impl TabBar {
         })
     }
 
-    fn slot_opacity(
+    pub(crate) fn holding(
         &self,
         tab: TabId,
-        at: (Instant, Motion),
-    ) -> f32 {
-        let source = self
-            .drag
+    ) -> Option<&DragSession> {
+        self.drag
             .as_ref()
             .filter(|drag| drag.engine.tab() == Some(tab))
-            .map_or(1.0, DragSession::source_opacity);
-        source * self.entrances.value(tab, 1.0, at)
     }
 
     fn separator(
@@ -137,7 +122,7 @@ impl TabBar {
         &self,
         at: (Instant, Motion),
     ) -> bool {
-        [&self.fills, &self.separators, &self.entrances]
+        [&self.fills, &self.separators]
             .into_iter()
             .any(|fades| fades.is_running(at))
     }
@@ -237,7 +222,7 @@ mod tests {
         cx.run_until_parked();
         let merged = bar.read_with(cx, |bar, cx| {
             let at = ((bar.clock)(), Motion::of(cx));
-            [bar.merged_slot(0, at), bar.merged_slot(1, at)]
+            [bar.merge_of(TabId(1), at), bar.merge_of(TabId(2), at)]
         });
         assert_eq!(merged, [(0.0, 0.0), (0.0, 1.0)]);
     }
