@@ -15,13 +15,8 @@ impl SettingsCore {
         &self,
         target: &EngineTarget,
     ) {
-        let next = match target.client.read::<Vec<Device>>(CLIENTS_PATH).await {
-            Ok(all) => Loadable::Ready(still_paired(all)),
-            Err(error) => {
-                tracing::warn!(%error, "the paired devices could not be listed");
-                Loadable::Failed
-            },
-        };
+        let listed = target.client.read::<Vec<Device>>(CLIENTS_PATH).await;
+        let next = Loadable::listed(listed.map(still_paired), "paired devices");
         let kept = self.keep(target, || *locked(&self.devices) = next);
         if kept.is_some() {
             self.push(Change::Records(DEVICE_RECORDS.to_owned()));

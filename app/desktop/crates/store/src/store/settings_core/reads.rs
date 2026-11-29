@@ -45,13 +45,8 @@ impl SettingsCore {
         &self,
         target: &EngineTarget,
     ) {
-        let next = match descriptors::list(&target.client).await {
-            Ok(all) => Loadable::Ready(all),
-            Err(error) => {
-                tracing::warn!(%error, "the descriptors could not be listed");
-                Loadable::Failed
-            },
-        };
+        let listed = descriptors::list(&target.client).await;
+        let next = Loadable::listed(listed, "descriptors");
         let kept = self.keep(target, || *locked(&self.descriptors) = next);
         if kept.is_some() {
             self.push(Change::Records(DESCRIPTORS.to_owned()));
@@ -110,13 +105,8 @@ impl SettingsCore {
         &self,
         target: &EngineTarget,
     ) {
-        let next = match providers::list(&target.client).await {
-            Ok(all) => Loadable::Ready(all),
-            Err(error) => {
-                tracing::warn!(%error, "the agents could not be listed");
-                Loadable::Failed
-            },
-        };
+        let listed = providers::list(&target.client).await;
+        let next = Loadable::listed(listed, "agents");
         let kept = self.keep(target, || *locked(&self.agents) = next);
         if kept.is_some() {
             self.push(Change::Records(AGENTS.to_owned()));

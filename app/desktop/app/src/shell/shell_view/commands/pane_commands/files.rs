@@ -98,14 +98,23 @@ impl ShellView {
         &mut self,
         (path, onto): (&str, &protocol::PaneId),
     ) {
-        let Some(chat) = chat_of_pane(self.state.layout(), onto) else {
-            tracing::info!("a dropped file needs a pane with a chat");
+        let Some(chat) = self.chat_dropped_on(onto) else {
             return;
         };
-        match PaneSpec::editor(&chat, path) {
-            Ok(spec) => self.state.open_spec_onto((spec, onto)),
-            Err(error) => tracing::warn!(%error, "the dropped file could not be described"),
+        if let Some(spec) = dropped_file(&chat, path) {
+            self.state.open_spec_onto((spec, onto));
         }
+    }
+
+    fn chat_dropped_on(
+        &self,
+        onto: &protocol::PaneId,
+    ) -> Option<String> {
+        let chat = chat_of_pane(self.state.layout(), onto);
+        if chat.is_none() {
+            tracing::info!("a dropped file needs a pane with a chat");
+        }
+        chat
     }
 
     pub(in crate::shell::shell_view) fn preview_workspace_file(
@@ -150,6 +159,15 @@ impl ShellView {
             self.open_spec(PaneSpec::host_file(chat, &path.to_string_lossy()), cx);
         }
     }
+}
+
+fn dropped_file(
+    chat: &str,
+    path: &str,
+) -> Option<PaneSpec> {
+    PaneSpec::editor(chat, path)
+        .inspect_err(|error| tracing::warn!(%error, "the dropped file could not be described"))
+        .ok()
 }
 
 #[cfg(test)]

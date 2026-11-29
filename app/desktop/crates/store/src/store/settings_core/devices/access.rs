@@ -104,6 +104,18 @@ impl SettingsCore {
         previous: Option<Value>,
     ) {
         tracing::warn!(%error, "the device connections were not changed");
+        self.put_back(target, previous);
+        (self.outcome)(Outcome::Refused {
+            title: REFUSED_TITLE.to_owned(),
+            reason: reason_of(error),
+        });
+    }
+
+    fn put_back(
+        &self,
+        target: &EngineTarget,
+        previous: Option<Value>,
+    ) {
         let kept = self.keep(target, || {
             self.restore(DEVICE_CONNECTIONS, previous.clone());
         });
@@ -111,17 +123,16 @@ impl SettingsCore {
             let back = previous.unwrap_or(Value::Bool(false));
             self.push(Change::Setting(Key::new(DEVICE_CONNECTIONS), back));
         }
-        let reason = match error {
-            daemonapi::Error::Refused { status, .. } if *status == FORBIDDEN => {
-                NOT_THE_OWNER.to_owned()
-            },
-            daemonapi::Error::Refused { message, .. } => message.clone(),
-            other => other.to_string(),
-        };
-        (self.outcome)(Outcome::Refused {
-            title: REFUSED_TITLE.to_owned(),
-            reason,
-        });
+    }
+}
+
+fn reason_of(error: &daemonapi::Error) -> String {
+    match error {
+        daemonapi::Error::Refused { status, .. } if *status == FORBIDDEN => {
+            NOT_THE_OWNER.to_owned()
+        },
+        daemonapi::Error::Refused { message, .. } => message.clone(),
+        other => other.to_string(),
     }
 }
 

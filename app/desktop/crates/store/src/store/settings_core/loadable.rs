@@ -8,6 +8,19 @@ pub(crate) enum Loadable<T> {
 }
 
 impl<T> Loadable<T> {
+    pub(crate) fn listed<E: std::fmt::Display>(
+        answer: Result<T, E>,
+        what: &str,
+    ) -> Self {
+        match answer {
+            Ok(all) => Self::Ready(all),
+            Err(error) => {
+                tracing::warn!(%error, "the {what} could not be listed");
+                Self::Failed
+            },
+        }
+    }
+
     pub(crate) fn records(
         &self,
         of: impl FnOnce(&T) -> Vec<Record>,

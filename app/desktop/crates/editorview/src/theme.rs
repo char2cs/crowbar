@@ -40,6 +40,13 @@ fn install(cx: &mut App) {
         return;
     }
     KitTheme::change(mode, None, cx);
+    repaint(style, cx);
+}
+
+fn repaint<E: std::fmt::Display>(
+    style: Result<HighlightThemeStyle, E>,
+    cx: &mut App,
+) {
     match style {
         Ok(style) => paint_with(style, cx),
         Err(error) => tracing::warn!("editor highlight colours: {error}"),
