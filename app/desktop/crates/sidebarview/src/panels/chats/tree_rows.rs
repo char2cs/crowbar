@@ -14,6 +14,7 @@ use crate::panels::chats::folds::{FoldLine, nest, resting_share};
 use crate::panels::chats::kinds::OperationRow;
 use crate::panels::chats::kinds::RemovingRow;
 use crate::panels::chats::kinds::TreeRow;
+use crate::panels::chats::parts::RowGestures;
 use crate::panels::chats::parts::RowInput;
 use crate::panels::chats::parts::Trailing;
 use crate::panels::chats::reorder::RowDrag;
@@ -33,7 +34,7 @@ fn standing(
     row
 }
 
-fn removing_element(
+pub(crate) fn removing_element(
     (row, hold): (Row, Hold),
     now: Instant,
     handler: RowHandler,
@@ -166,6 +167,7 @@ impl Sidebar {
             bounds: self.row_bounds.clone(),
             width,
             icon_editing,
+            gestures: RowGestures::Own,
         }
         .into_any_element()
     }
@@ -231,6 +233,7 @@ impl Sidebar {
                 bounds: self.row_bounds.clone(),
                 width: 0.0,
                 icon_editing: None,
+                gestures: RowGestures::Own,
             }
             .into_any_element(),
         )

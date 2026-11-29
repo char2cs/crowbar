@@ -1,4 +1,4 @@
-use crate::shell::{HitKind, HitTarget, HostId, Mark, ProjectId, RowId};
+use crate::shell::{Activity, HitKind, HitTarget, HostId, Mark, ProjectId, RowId};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchHit {
@@ -10,4 +10,5 @@ pub struct SearchHit {
     pub detail: String,
     pub mark: Mark,
     pub target: HitTarget,
+    pub activity: Activity,
 }

@@ -256,10 +256,13 @@ mod tests {
     }
 
     #[gpui::test]
-    fn one_space_or_an_open_list_ignores_the_swipe(cx: &mut TestAppContext) {
+    fn one_space_or_an_open_view_ignores_the_swipe(cx: &mut TestAppContext) {
         let cases = [(DemoShell::alone(), false), (DemoShell::rich(), true)];
         for (data, listed) in cases {
             let mut swiped = Swiped::open(&mut *cx, data);
+            swiped
+                .cx
+                .update(|_, cx| cx.set_global(ui::Motion::reduced()));
             listed.then(|| press(swiped.cx, "space-button"));
             swiped.swipe(-60.0);
             swiped.lift();

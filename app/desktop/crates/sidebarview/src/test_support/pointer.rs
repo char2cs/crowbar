@@ -18,8 +18,3 @@ pub(crate) fn context_press(
     cx.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
     cx.run_until_parked();
 }
-
-pub(crate) fn shown(cx: &mut VisualTestContext) -> (bool, bool) {
-    let list = cx.debug_bounds("space-list").is_some();
-    (list, cx.debug_bounds("sidebar-tree").is_some())
-}

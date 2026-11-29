@@ -30,6 +30,7 @@ pub(crate) const READOUT_HEIGHT: f32 = 40.0;
 pub(crate) const ROW_HEIGHT: f32 = 36.0;
 pub(crate) const ROW_MARGIN_X: f32 = 6.0;
 pub(crate) const ROW_MARGIN_Y: f32 = 2.0;
+pub(crate) const ROW_PITCH: f32 = ROW_HEIGHT + 2.0 * ROW_MARGIN_Y;
 pub(crate) const INDENT_STEP: f32 = 14.0;
 pub(crate) const HANDLE_HIT: f32 = 8.0;
 

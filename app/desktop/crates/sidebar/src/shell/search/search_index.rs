@@ -75,6 +75,7 @@ fn entry(
             .clone()
             .unwrap_or_else(|| space.project.mark.clone()),
         target: HitTarget::of(ancestry, row),
+        activity: row.activity,
     };
     Some((matched, hit))
 }

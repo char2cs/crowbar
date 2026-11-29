@@ -19,7 +19,7 @@ impl Sidebar {
     ) -> bool {
         let geometry = self.geometry(window);
         let mode = self.mode.shown(self.data.focus());
-        let files = mode == Mode::Files && self.space_list.is_none();
+        let files = mode == Mode::Files && !self.is_overview_open();
         files && (geometry.is_docked() || geometry.is_drawer())
     }
 
@@ -122,7 +122,7 @@ mod tests {
         sidebar: &gpui::Entity<Sidebar>,
         cx: &mut gpui::VisualTestContext,
     ) -> (bool, bool) {
-        let list = cx.debug_bounds("space-list").is_some();
+        let list = cx.debug_bounds("space-search").is_some();
         (list, sidebar.read_with(cx, |this, _| this.search.is_some()))
     }
 
@@ -155,7 +155,7 @@ mod tests {
         cx.run_until_parked();
         search(&sidebar, cx);
         assert_eq!(found(&sidebar, cx), (false, true), "(list, file search)");
-        assert!(sidebar.read_with(cx, |this, _| this.space_list.is_none()));
+        assert!(sidebar.read_with(cx, |this, _| this.overview.is_none()));
     }
 
     #[gpui::test]
@@ -200,7 +200,7 @@ mod tests {
     fn the_space_list_hides_the_files_tree(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = open(cx, DemoShell::reference());
         sidebar.update(cx, |this, cx| this.set_mode(Mode::Files, cx));
-        sidebar.update_in(cx, Sidebar::toggle_space_list);
+        sidebar.update_in(cx, Sidebar::toggle_overview);
         assert_eq!(shown(&sidebar, cx), (false, false));
     }
 }

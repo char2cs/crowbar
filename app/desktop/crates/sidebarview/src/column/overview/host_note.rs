@@ -1,12 +1,17 @@
-use gpui::{
-    AnyElement, Context, Div, Hsla, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, div, px,
-};
-use sidebar::{Command, Host, HostTone, Intent, ScopeSync};
-use ui::{IconName, Surface, Theme};
+mod host_action;
 
-use crate::column::space_list::list_view::action_row;
-use crate::sidebar::{Sidebar, TEXT_SMALL};
+pub(crate) use host_action::HostAction;
+
+use gpui::{
+    App, Div, FontWeight, Hsla, InteractiveElement, ParentElement, SharedString, Stateful, Styled,
+    div, px,
+};
+use sidebar::{Host, HostTone, ScopeSync};
+use ui::{Icon, IconName, Surface, Theme};
+
+use crate::column::overview::tail::TailLine;
+use crate::panels::row_shell;
+use crate::sidebar::{ICON_LARGE, Sidebar, TEXT_BODY, TEXT_SMALL};
 
 const MARGIN_X: f32 = 12.0;
 const TOP: f32 = 12.0;
@@ -26,6 +31,25 @@ pub(super) fn note(
         .child(text.into())
 }
 
+pub(super) fn action_row(
+    (selector, icon, label): (&'static str, IconName, &'static str),
+    cx: &App,
+) -> Stateful<Div> {
+    let palette = &Theme::of(cx).palette(Surface::Chrome);
+    let hover = palette.sidebar_tab_hover();
+    let label = div()
+        .text_size(TEXT_BODY)
+        .font_weight(FontWeight::MEDIUM)
+        .child(label);
+    row_shell(selector.into(), 0, palette)
+        .debug_selector(move || selector.into())
+        .flex_none()
+        .cursor_pointer()
+        .hover(move |style| style.bg(hover))
+        .child(Icon::new(icon).size(ICON_LARGE))
+        .child(label)
+}
+
 fn note_text(
     host: &Host,
     spaces: usize,
@@ -40,11 +64,10 @@ fn note_text(
 }
 
 impl Sidebar {
-    pub(super) fn host_notes(
+    pub(super) fn host_note_lines(
         &self,
         spaces: usize,
-        cx: &mut Context<'_, Self>,
-    ) -> Vec<AnyElement> {
+    ) -> Vec<TailLine> {
         let shown = self.data.shown_host();
         let mut hosts = self.data.hosts().into_iter();
         let Some(host) = hosts.find(|host| Some(&host.id) == shown.as_ref()) else {
@@ -57,32 +80,9 @@ impl Sidebar {
         let Some(text) = note_text(&host, spaces) else {
             return Vec::new();
         };
-        let muted = Theme::of(cx).palette(Surface::Chrome).muted_foreground();
-        let said = note(text, muted).debug_selector(|| "space-list-host-note".into());
-        let mut rows = vec![said.into_any_element()];
-        rows.extend(Self::host_action(&host, cx));
-        rows
-    }
-
-    fn host_action(
-        host: &Host,
-        cx: &mut Context<'_, Self>,
-    ) -> Option<AnyElement> {
-        let (row, command) = match host.state.tone() {
-            HostTone::Offline => (
-                ("space-list-retry", IconName::ArrowCounterClockwise, "Retry"),
-                Command::RetryHost(host.id.clone()),
-            ),
-            HostTone::NeedsAttention => (
-                ("space-list-host-settings", IconName::Gear, "Host settings"),
-                Command::OpenHostSettings(host.id.clone()),
-            ),
-            HostTone::Online | HostTone::Unsettled => return None,
-        };
-        let action = action_row(row, cx).on_click(cx.listener(move |this, _, window, cx| {
-            this.apply(Intent::Send(command.clone()), window, cx);
-        }));
-        Some(action.into_any_element())
+        let mut lines = vec![TailLine::HostNote(text.into())];
+        lines.extend(HostAction::of(&host).map(TailLine::HostAction));
+        lines
     }
 }
 
@@ -129,9 +129,10 @@ mod tests {
     #[gpui::test]
     fn a_host_to_pair_again_offers_its_settings(cx: &mut TestAppContext) {
         let (recorder, _, cx) = open(cx, DemoShell::on_unpaired_host());
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
         press(cx, "space-button");
-        assert!(cx.debug_bounds("space-list-retry").is_none(), "no retry");
-        press(cx, "space-list-host-settings");
+        assert!(cx.debug_bounds("overview-retry").is_none(), "no retry");
+        press(cx, "overview-host-settings");
         let asked = Command::OpenHostSettings(HostId::from("devbox"));
         assert_eq!(recorder.sent(), vec![asked]);
     }
@@ -141,8 +142,9 @@ mod tests {
         let cases = [(DemoShell::loading(), false), (DemoShell::empty(), true)];
         for (data, noted) in cases {
             let (_, _, cx) = open(&mut *cx, data);
+            cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
             press(cx, "space-button");
-            let note = cx.debug_bounds("space-list-host-note");
+            let note = cx.debug_bounds("overview-host-note");
             assert_eq!(note.is_some(), noted);
         }
     }

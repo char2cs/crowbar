@@ -24,6 +24,7 @@ impl Render for Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.follow_space(cx);
+        self.step_overview(window);
         let container = Self::container_width(window);
         let geometry = Geometry::new(container, self.live_width(container), self.panel);
         let ground = Theme::of(cx).palette(Surface::Chrome).chrome_bg();

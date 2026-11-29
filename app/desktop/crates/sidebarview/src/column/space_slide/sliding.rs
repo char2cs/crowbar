@@ -108,6 +108,11 @@ mod tests {
             self.cx.run_until_parked();
         }
 
+        fn open_overview(&mut self) {
+            self.cx.update(|_, cx| cx.set_global(Motion::reduced()));
+            press(self.cx, "space-button");
+        }
+
         fn blend(&mut self) -> Option<SpaceBlend> {
             self.sidebar.read_with(self.cx, Sidebar::space_blend)
         }
@@ -167,11 +172,11 @@ mod tests {
     }
 
     #[gpui::test]
-    fn picking_from_the_list_does_not_slide(cx: &mut TestAppContext) {
+    fn picking_from_the_overview_does_not_slide(cx: &mut TestAppContext) {
         let cases = [(true, "space-row-website"), (false, "space-quick-website")];
         for (listed, picked) in cases {
             let mut slid = Slid::open(&mut *cx);
-            listed.then(|| press(slid.cx, "space-button"));
+            listed.then(|| slid.open_overview());
             press(slid.cx, picked);
             assert_eq!(slid.blend().is_none(), listed, "{picked}");
             let outgoing = slid.left("space-pane-inv");

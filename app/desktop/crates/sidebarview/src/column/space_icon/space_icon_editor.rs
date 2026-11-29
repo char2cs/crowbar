@@ -50,7 +50,7 @@ mod tests {
     fn an_icon_picked_in_a_row_s_editor_is_set_on_that_space(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
         sidebar.update_in(cx, |this, window, cx| {
-            this.toggle_space_list(window, cx);
+            this.open_overview(window, cx);
             this.apply(Intent::ChangeSpaceIcon(ProjectId::from("api")), window, cx);
         });
         cx.run_until_parked();

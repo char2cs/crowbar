@@ -3,8 +3,8 @@ use std::cell::{Cell, RefCell};
 use sidebar::{
     ActiveSpace, Changes, ChangesSource, Command, CurrentChat, DemoShell, Error, FileAccess,
     FileRow, FilesSource, Focus, FolderPhase, FolderSource, Host, HostChoice, HostId, MergeBox,
-    MoveTarget, PaneFocus, Project, ProjectId, ProjectTree, RowActions, RowId, RunningAgent,
-    ScopeSync, SearchSource, SearchSpace, SpaceList,
+    MoveTarget, Notice, PaneFocus, Project, ProjectId, ProjectTree, Row, RowActions, RowId,
+    RunningAgent, ScopeSync, SearchSource, SearchSpace, SpaceList,
 };
 
 fn refusal(reason: &str) -> Error {
@@ -12,6 +12,8 @@ fn refusal(reason: &str) -> Error {
         reason: reason.to_owned(),
     }
 }
+
+type Filled = Vec<(ProjectId, Vec<Row>)>;
 
 pub(crate) struct Recorder {
     data: DemoShell,
@@ -23,6 +25,8 @@ pub(crate) struct Recorder {
     revision: Cell<Option<u64>>,
     host: RefCell<Option<HostId>>,
     elsewhere: RefCell<Vec<SearchSpace>>,
+    filled: RefCell<Filled>,
+    noticed: RefCell<Vec<(ProjectId, Notice)>>,
 }
 
 impl Recorder {
@@ -37,6 +41,8 @@ impl Recorder {
             revision: Cell::new(None),
             host: RefCell::new(None),
             elsewhere: RefCell::new(Vec::new()),
+            filled: RefCell::new(Vec::new()),
+            noticed: RefCell::new(Vec::new()),
         }
     }
 
@@ -75,6 +81,24 @@ impl Recorder {
         space: SearchSpace,
     ) {
         self.elsewhere.borrow_mut().push(space);
+    }
+
+    pub(crate) fn fill(
+        &self,
+        space: &str,
+        rows: Vec<Row>,
+    ) {
+        let space = ProjectId::from(space);
+        self.filled.borrow_mut().push((space, rows));
+    }
+
+    pub(crate) fn notice(
+        &self,
+        space: &str,
+        notice: Notice,
+    ) {
+        let space = ProjectId::from(space);
+        self.noticed.borrow_mut().push((space, notice));
     }
 
     pub(crate) fn refuse(
@@ -145,7 +169,15 @@ impl ActiveSpace for Recorder {
         project: &ProjectId,
     ) -> ProjectTree {
         self.trees.set(self.trees.get() + 1);
-        self.data.tree(project)
+        let mut tree = self.data.tree(project);
+        let filled = self.filled.borrow();
+        if let Some((_, rows)) = filled.iter().find(|(space, _)| space == project) {
+            tree.rows.clone_from(rows);
+        }
+        let noticed = self.noticed.borrow();
+        let notice = noticed.iter().find(|(space, _)| space == project);
+        tree.notice = notice.map(|(_, notice)| notice.clone()).or(tree.notice);
+        tree
     }
 }
 

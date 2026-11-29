@@ -6,15 +6,17 @@ use sidebar::{Command, Intent, ProjectId};
 use ui::{Icon, IconName, Surface, Theme};
 
 use crate::panels::chats::parts::{hovered_by, report, row_hover, row_shell, wash_share};
-use crate::sidebar::{ICON_LARGE, TEXT_BODY};
+use crate::sidebar::{ICON_LARGE, ROW_PITCH, TEXT_BODY};
 use crate::sidebar::{RowAction, RowHandler};
 
 const LABEL_NUDGE: f32 = 1.0;
+const PREFIX: &str = "foot-new-thread-";
 
 #[derive(IntoElement)]
 pub(crate) struct TreeFoot {
     pub(crate) project: ProjectId,
     pub(crate) handler: RowHandler,
+    pub(crate) share: f32,
 }
 
 impl RenderOnce for TreeFoot {
@@ -24,24 +26,34 @@ impl RenderOnce for TreeFoot {
         cx: &mut App,
     ) -> impl IntoElement {
         let palette = Theme::of(cx).palette(Surface::Chrome);
-        let selector = format!("foot-new-thread-{}", self.project.as_str());
+        let selector = format!("{PREFIX}{}", self.project.as_str());
         let id = gpui::ElementId::Name(selector.clone().into());
         let hover = row_hover(&id, window, cx);
         let wash = palette.sidebar_tab_hover();
         let wash = wash.opacity(wash_share(&hover, window, cx));
-        let shell = row_shell(id, 0, &palette).bg(wash);
+        let shell = row_shell(id, 0, &palette).flex_none().bg(wash);
         let action = RowAction::Intent(Intent::Send(Command::NewThread(self.project)));
         let label = div()
             .relative()
             .top(px(LABEL_NUDGE))
             .text_size(TEXT_BODY)
             .child("New thread");
-        hovered_by(shell, &hover)
+        let slot = format!("foot-slot-{}", selector.trim_start_matches(PREFIX));
+        let row = hovered_by(shell, &hover)
             .debug_selector(move || selector)
             .cursor_pointer()
             .child(Icon::new(IconName::Plus).size(ICON_LARGE))
             .child(label)
-            .on_click(report(&self.handler, action))
+            .on_click(report(&self.handler, action));
+        div()
+            .debug_selector(move || slot)
+            .flex()
+            .flex_col()
+            .flex_none()
+            .h(px(ROW_PITCH * self.share))
+            .overflow_hidden()
+            .opacity(self.share)
+            .child(row)
     }
 }
 
@@ -70,6 +82,7 @@ mod tests {
             let foot = TreeFoot {
                 project: ProjectId::from("inv"),
                 handler: Rc::clone(&self.handler),
+                share: 1.0,
             };
             div().flex().flex_col().child(foot)
         }

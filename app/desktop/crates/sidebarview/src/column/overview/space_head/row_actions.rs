@@ -2,7 +2,7 @@ use gpui::{Context, Pixels, Point, Window};
 use sidebar::{Command, ProjectId, SpaceIcon};
 use ui::PopoverHandle;
 
-use crate::column::space_list::space_menu::{changes_icon, space_menu};
+use crate::column::overview::space_head::space_menu::{changes_icon, space_menu};
 use crate::sidebar::Sidebar;
 
 impl Sidebar {
@@ -25,12 +25,12 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(list) = self.space_list.as_mut() else {
+        let Some(overview) = self.overview.as_mut() else {
             return;
         };
         let handle = PopoverHandle::new(cx);
         handle.open(window, cx);
-        list.icon = Some((project, handle));
+        overview.icon = Some((project, handle));
     }
 
     pub(crate) fn open_space_menu(
@@ -47,8 +47,8 @@ impl Sidebar {
             .into_iter()
             .filter(|entry| offers_icon || !changes_icon(entry))
             .collect();
-        if let Some(list) = self.space_list.as_mut() {
-            list.menu = Some(project.clone());
+        if let Some(overview) = self.overview.as_mut() {
+            overview.menu = Some(project.clone());
         }
         Self::pop_menu((entries, at), window, cx);
         cx.notify();
@@ -58,8 +58,8 @@ impl Sidebar {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Some(list) = self.space_list.as_mut() {
-            list.menu = None;
+        if let Some(overview) = self.overview.as_mut() {
+            overview.menu = None;
             cx.notify();
         }
     }
@@ -68,21 +68,26 @@ impl Sidebar {
 #[cfg(test)]
 mod tests {
     use crate::test_support::prelude::*;
-    use crate::test_support::{context_press, press, shown};
+    use crate::test_support::{context_press, press};
+
+    fn still(cx: &mut gpui::VisualTestContext) {
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+    }
 
     #[gpui::test]
     fn the_three_dots_open_the_same_menu_without_picking_the_space(cx: &mut TestAppContext) {
         let popped = answer_menus_with(cx, None);
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        still(cx);
         press(cx, "space-button");
         press(cx, "space-dots-website");
         assert_eq!(popped.borrow().len(), 1);
         let marked = sidebar.read_with(cx, |this, _| {
-            this.space_list.as_ref().map(|list| list.menu.clone())
+            this.overview.as_ref().map(|view| view.menu.clone())
         });
         assert_eq!(marked, Some(None), "released once the menu closed");
         assert_eq!(recorder.sent(), vec![]);
-        assert_eq!(shown(cx), (true, false), "still listing");
+        assert!(cx.debug_bounds("space-search").is_some(), "still open");
     }
 
     #[gpui::test]
@@ -95,6 +100,7 @@ mod tests {
         for (typed, wanted) in cases {
             answer_menus_with(cx, Some(vec![0]));
             let (recorder, sidebar, cx) = open(&mut *cx, DemoShell::rich());
+            still(cx);
             press(cx, "space-button");
             context_press(cx, "space-row-website");
             cx.simulate_input(typed);
@@ -103,7 +109,7 @@ mod tests {
             cx.run_until_parked();
             assert_eq!(recorder.sent(), wanted, "{typed:?}");
             assert!(sidebar.read_with(cx, |this, _| this.inline.is_none()));
-            assert_eq!(shown(cx), (true, false), "{typed:?}: still listing");
+            assert!(cx.debug_bounds("space-search").is_some(), "{typed:?}: open");
         }
     }
 
@@ -111,6 +117,7 @@ mod tests {
     fn change_icon_opens_the_editor_on_that_row(cx: &mut TestAppContext) {
         answer_menus_with(cx, Some(vec![1]));
         let (_, _, cx) = open(cx, DemoShell::rich());
+        still(cx);
         press(cx, "space-button");
         assert!(cx.debug_bounds("icon-editor").is_none(), "closed at first");
         context_press(cx, "space-row-website");
@@ -124,6 +131,7 @@ mod tests {
         answer_menus_with(cx, Some(vec![5]));
         let asked = crate::test_support::answer_alerts_with(cx, None);
         let (recorder, _, cx) = open(cx, DemoShell::rich());
+        still(cx);
         press(cx, "space-button");
         context_press(cx, "space-row-website");
         assert_eq!(asked.borrow().len(), 1, "asked once");

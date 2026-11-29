@@ -43,7 +43,7 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        self.close_space_list(cx);
+        self.close_overview(cx);
         let name = cx.new(|cx| TextInput::new("Space Name", cx).on(Surface::Chrome));
         let sidebar = cx.weak_entity();
         let staged = Rc::new(move |icon: SpaceIcon, cx: &mut gpui::App| {

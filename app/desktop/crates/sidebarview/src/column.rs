@@ -3,15 +3,15 @@ mod header;
 mod label_visibility;
 mod mark_view;
 mod mode_bar;
+pub(crate) mod overview;
 mod sidebar_menu;
 pub(crate) mod space_icon;
-pub(crate) mod space_list;
 pub(crate) mod space_slide;
 mod swipe_input;
 
 pub(crate) use mark_view::{SPACE_TILE, mark_view, repo_mark_view};
+pub(crate) use overview::host_icon;
 pub(crate) use space_icon::IconEditor;
-pub(crate) use space_list::host_icon;
 pub use space_slide::SpaceBlend;
 
 use gpui::{
@@ -22,8 +22,9 @@ use gpui::{
 use sidebar::Mode;
 use ui::{Surface, Theme};
 
+use crate::column::overview::Overview;
 use crate::sidebar::Sidebar;
-use crate::sidebar::{READOUT_HEIGHT, ReadoutRoom};
+use crate::sidebar::{READOUT_HEIGHT, ReadoutRoom, SPACE_MD, SPACE_SM};
 
 impl Sidebar {
     pub(crate) fn body(
@@ -35,10 +36,7 @@ impl Sidebar {
         let palette = Theme::of(cx).palette(Surface::Chrome);
         let family = Theme::of(cx).ui_family();
         let header = self.header(window, cx);
-        let middle = match self.space_list_view(window, cx) {
-            Some(list) => list,
-            None => self.tree_view((width, ground), window, cx),
-        };
+        let middle = self.tree_view((width, ground), window, cx);
         let room = (self.readout_room == ReadoutRoom::Reserved).then(readout_room);
         let footer = self.foot(window, cx);
         let ask = cx.listener(|this, at: &Point<Pixels>, window, cx| {
@@ -60,7 +58,21 @@ impl Sidebar {
             .child(footer)
             .child(self.swipe_input(cx))
             .children(self.toast_layer(cx));
+        let column = self.keyed_to_overview(column, cx);
         ui::on_context_click(column, move |at, window, cx| ask(&at, window, cx)).into_any_element()
+    }
+
+    fn keyed_to_overview(
+        &self,
+        column: Div,
+        cx: &mut Context<'_, Self>,
+    ) -> Div {
+        let Some(overview) = self.overview.as_ref() else {
+            return column;
+        };
+        column
+            .track_focus(overview.focus())
+            .on_key_down(cx.listener(Self::overview_key))
     }
 
     fn foot(
@@ -68,7 +80,7 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        if self.space_list.is_some() {
+        if self.is_overview_open() {
             return self.host_bar(window, cx);
         }
         self.footer(cx)
@@ -80,23 +92,32 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
+        let creating = self.create_space_panel(ground, cx);
+        let creating = creating.filter(|_| !self.is_overview_open());
+        if creating.is_none() && self.overview.is_some() {
+            return self.overview_view((width, ground), window, cx);
+        }
         let shown = self.mode.shown(self.data.focus());
-        let content = match (self.create_space_panel(ground, cx), shown) {
+        match (creating, shown) {
             (Some(creating), _) => self.under_modes(creating, width, cx),
             (None, Mode::Chats) => self.chats_view(width, window, cx),
-            (None, Mode::Files) => {
-                let files = self.files_panel(ground, window, cx);
-                self.under_modes(own_menus(files), width, cx)
+            (None, mode) => {
+                let panel = self.mode_panel((mode, ground), window, cx);
+                self.under_modes(panel, width, cx)
             },
-            (None, Mode::Changes) => {
-                let changes = self.changes_panel(cx);
-                self.under_modes(own_menus(changes), width, cx)
-            },
-        };
-        self.returning(window, cx)
-            .debug_selector(|| "sidebar-tree".into())
-            .child(content)
-            .into_any_element()
+        }
+    }
+
+    pub(crate) fn mode_panel(
+        &mut self,
+        (mode, ground): (Mode, Hsla),
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        if mode == Mode::Files {
+            return own_menus(self.files_panel(ground, window, cx));
+        }
+        own_menus(self.changes_panel(cx))
     }
 
     pub(crate) fn under_modes(
@@ -110,8 +131,34 @@ impl Sidebar {
             .flex_col()
             .flex_1()
             .min_h_0()
-            .child(self.mode_bar(width, cx))
+            .child(self.mode_slot(width, cx))
             .child(div().flex_1().min_h_0().child(panel))
+            .into_any_element()
+    }
+
+    pub(crate) fn mode_slot(
+        &mut self,
+        width: f32,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        let bar = self.mode_bar(width, cx);
+        let query = self.overview.as_ref().and_then(Overview::search_query);
+        let Some((shares, query)) = self.overview_shares().zip(query) else {
+            return bar;
+        };
+        let field = div()
+            .absolute()
+            .top(SPACE_SM)
+            .left(SPACE_MD)
+            .right(SPACE_MD)
+            .opacity(shares.find_alpha())
+            .occlude()
+            .child(Self::search_field(&query, cx));
+        div()
+            .relative()
+            .flex_none()
+            .child(div().opacity(shares.modes_alpha()).child(bar))
+            .child(field)
             .into_any_element()
     }
 }

@@ -51,9 +51,9 @@ impl Sidebar {
             .rounded(px(RADIUS))
             .cursor_pointer()
             .hover(move |style| style.bg(soft))
-            .when(self.space_list.is_some(), move |button| button.bg(soft))
+            .when(self.is_overview_open(), move |button| button.bg(soft))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .on_click(cx.listener(|this, _, window, cx| this.toggle_space_list(window, cx)))
+            .on_click(cx.listener(|this, _, window, cx| this.toggle_overview(window, cx)))
             .child(SlidingFaces::new(faces.collect(), px(HEIGHT)))
             .into_any_element()
     }

@@ -5,7 +5,7 @@ use crate::sidebar::Sidebar;
 
 impl Sidebar {
     pub(super) fn takes_swipes(&mut self) -> bool {
-        let covered = self.space_list.is_some() || self.space.is_some();
+        let covered = self.overview.is_some() || self.space.is_some();
         let busy = covered || self.drag.lifted.is_some();
         !busy && self.listed().len() > 1
     }

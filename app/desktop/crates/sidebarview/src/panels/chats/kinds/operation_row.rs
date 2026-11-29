@@ -36,7 +36,7 @@ impl RenderOnce for OperationRow {
             self.row.id.as_str()
         )));
         let tail = match &operation.phase {
-            OperationPhase::Running => spinner_of(&self.row, palette),
+            OperationPhase::Running => spinner_of(&self.row.id, palette),
             OperationPhase::Failed { reason } => failure(&self.row, reason, &self.handler, palette),
         };
         row_shell(id, self.row.depth, palette)

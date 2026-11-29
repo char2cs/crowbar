@@ -7,7 +7,7 @@ use gpui::{
 use sidebar::{Command, Host, HostKind, HostTone, Intent};
 use ui::{Icon, IconName, Motion, Palette, Pose, Surface, Theme, Tooltip, radius};
 
-use crate::column::space_list::chip_motion::ChipMotion;
+use crate::column::overview::chip_motion::ChipMotion;
 use crate::sidebar::{ICON_LARGE, Sidebar, TEXT_SMALL};
 
 const HEIGHT: f32 = 32.0;

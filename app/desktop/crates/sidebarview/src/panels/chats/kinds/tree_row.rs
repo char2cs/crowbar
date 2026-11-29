@@ -1,3 +1,4 @@
+mod clicks;
 mod drag_payload;
 mod editable_mark;
 mod glyph_box;
@@ -6,16 +7,18 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    App, ClickEvent, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce,
-    SharedString, Stateful, StatefulInteractiveElement, Styled, WeakEntity, Window,
+    App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, SharedString,
+    Stateful, Styled, WeakEntity, Window,
 };
-use sidebar::{Expansion, Presence, Row, RowId};
+use sidebar::{Expansion, Presence, Row};
 use ui::{Palette, Pose, Surface};
 
 use crate::panels::chats::folds::resting_share;
+use crate::panels::chats::kinds::tree_row::clicks::{open_on_click, pick_on_click, with_menu};
 use crate::panels::chats::kinds::tree_row::glyph_box::glyph_box;
 use crate::panels::chats::parts::ClusterSpec;
 use crate::panels::chats::parts::RowBounds;
+use crate::panels::chats::parts::RowGestures;
 use crate::panels::chats::parts::RowInput;
 use crate::panels::chats::parts::Trailing;
 use crate::panels::chats::parts::cluster;
@@ -27,7 +30,7 @@ use crate::panels::chats::parts::{row_shell, selected_look};
 use crate::panels::chats::reorder::GhostBuild;
 use crate::panels::chats::reorder::draggable;
 use crate::panels::chats::reorder::{RowDrag, tracked};
-use crate::sidebar::{RowAction, RowHandler, Sidebar};
+use crate::sidebar::{RowHandler, Sidebar};
 
 #[derive(IntoElement)]
 pub(crate) struct TreeRow {
@@ -40,21 +43,45 @@ pub(crate) struct TreeRow {
     pub(crate) bounds: RowBounds,
     pub(crate) width: f32,
     pub(crate) icon_editing: Option<WeakEntity<Sidebar>>,
+    pub(crate) gestures: RowGestures,
 }
 
 impl TreeRow {
+    pub(crate) fn picked(
+        (row, expansion): (Row, Expansion),
+        handler: RowHandler,
+        bounds: RowBounds,
+    ) -> Self {
+        Self {
+            row: Rc::new(row),
+            expansion,
+            unfolded: resting_share(expansion),
+            input: None,
+            handler,
+            drag: RowDrag::default(),
+            bounds,
+            width: 0.0,
+            icon_editing: None,
+            gestures: RowGestures::Pick,
+        }
+    }
+
     fn shows_buttons(
         &self,
         pose: Pose,
     ) -> bool {
         let kept = buttons_shown(self.input.as_ref().map(|input| input.trailing));
-        kept && self.drag.ghost.is_none() && pose == Pose::On
+        let own = self.gestures == RowGestures::Own;
+        own && kept && self.drag.ghost.is_none() && pose == Pose::On
     }
 
     fn with_gestures(
         &self,
         shell: Stateful<gpui::Div>,
     ) -> Stateful<gpui::Div> {
+        if self.gestures == RowGestures::Pick {
+            return pick_on_click(shell, self.row.id.clone(), Rc::clone(&self.handler));
+        }
         let live = self.input.is_none() && self.drag.ghost.is_none();
         let shell = tracked(shell, &self.row.id, &self.bounds);
         let payload = drag_payload::of(&self.row);
@@ -155,42 +182,8 @@ fn ghost_row(
         bounds: RowBounds::default(),
         width,
         icon_editing: None,
+        gestures: RowGestures::Own,
     }
-}
-
-fn menu_action(
-    row: &RowId,
-    at: gpui::Point<gpui::Pixels>,
-) -> RowAction {
-    RowAction::Menu {
-        row: row.clone(),
-        at,
-    }
-}
-
-fn with_menu(
-    shell: Stateful<gpui::Div>,
-    row: &RowId,
-    handler: &RowHandler,
-) -> Stateful<gpui::Div> {
-    let (row, handler) = (row.clone(), Rc::clone(handler));
-    ui::on_context_click(shell, move |at, window, cx| {
-        handler(menu_action(&row, at), window, cx);
-    })
-}
-
-fn open_on_click(
-    shell: Stateful<gpui::Div>,
-    row: RowId,
-    handler: RowHandler,
-) -> Stateful<gpui::Div> {
-    shell.on_click(move |event: &ClickEvent, window, cx| {
-        let action = match event.click_count() {
-            0 | 1 => RowAction::Open(row.clone()),
-            _ => RowAction::Rename(row.clone()),
-        };
-        handler(action, window, cx);
-    })
 }
 
 #[cfg(test)]
@@ -245,6 +238,7 @@ mod tests {
             width: 294.0,
             handler: Rc::clone(&handler),
             icon_editing: None,
+            gestures: RowGestures::Own,
         });
         let none = Modifiers::none();
         let start = point(px(40.0), px(18.0));
@@ -268,6 +262,7 @@ mod tests {
             width: 294.0,
             handler: Rc::clone(&handler),
             icon_editing: None,
+            gestures: RowGestures::Own,
         });
         assert_eq!(f32::from(bounds.size.height), 40.0);
     }
@@ -288,6 +283,7 @@ mod tests {
             width: 294.0,
             handler: Rc::clone(&handler),
             icon_editing: None,
+            gestures: RowGestures::Own,
         })
     }
 

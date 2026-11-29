@@ -2,18 +2,20 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, Div, ElementId, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, div, px, uniform_list,
+    AnyElement, App, Context, Div, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement,
+    ParentElement, StatefulInteractiveElement, Styled, div, px, uniform_list,
 };
-use sidebar::{Command, HitKind, HitTarget, SearchHit};
+use sidebar::{Activity, HitKind, SearchHit};
 use ui::{Icon, IconName, Palette, Surface, Theme};
 
 use crate::column::mark_view::{SPACE_TILE, mark_view};
-use crate::column::space_list::host_note::note;
-use crate::column::space_list::space_name::two_lines;
-use crate::panels::row_shell;
+use crate::column::overview::host_note::note;
+use crate::panels::{row_shell, spinner_of};
 use crate::sidebar::{ICON_SMALL, Sidebar};
 
+const NAME_SIZE: f32 = 13.0;
+const SUB_SIZE: f32 = 10.5;
+const SUB_LINE: f32 = 13.0;
 const KIND_BOX: f32 = 14.0;
 const NO_MATCHES: &str = "No matches.";
 
@@ -52,15 +54,46 @@ fn mark_box(
         .child(mark_view(&hit.mark, px(SPACE_TILE), palette))
 }
 
+fn column() -> Div {
+    div().flex().flex_col().flex_1().min_w_0().overflow_hidden()
+}
+
+fn two_lines(
+    (name, sub): (String, String),
+    (mono, ink): (&'static str, Hsla),
+) -> Div {
+    let name = div()
+        .truncate()
+        .text_size(px(NAME_SIZE))
+        .font_weight(FontWeight::MEDIUM)
+        .child(name);
+    let sub = (!sub.is_empty()).then(|| sub_line(sub, (mono, ink)));
+    column().child(name).children(sub)
+}
+
+fn sub_line(
+    text: String,
+    (mono, ink): (&'static str, Hsla),
+) -> Div {
+    div()
+        .truncate()
+        .font_family(mono)
+        .text_size(px(SUB_SIZE))
+        .line_height(px(SUB_LINE))
+        .font_weight(FontWeight::NORMAL)
+        .text_color(ink)
+        .child(text)
+}
+
 fn no_matches(cx: &App) -> AnyElement {
     let muted = Theme::of(cx).palette(Surface::Chrome).muted_foreground();
     note(NO_MATCHES, muted)
-        .debug_selector(|| "space-list-no-matches".into())
+        .debug_selector(|| "overview-no-matches".into())
         .into_any_element()
 }
 
 impl Sidebar {
-    pub(super) fn hit_list(
+    pub(crate) fn hit_list(
         hits: Rc<[SearchHit]>,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
@@ -90,6 +123,8 @@ impl Sidebar {
         let title = (hit.title.clone(), hit.detail.clone());
         let selector = format!("space-hit-{}", hit.row.as_str());
         let picked = hit.clone();
+        let working = hit.activity == Activity::Working;
+        let spinner = working.then(|| spinner_of(&hit.row, palette));
         let row = row_shell(ElementId::from(("space-hit", at)), 0, palette)
             .debug_selector(move || selector)
             .flex_none()
@@ -100,38 +135,19 @@ impl Sidebar {
                 title,
                 (theme.mono_family(), palette.muted_foreground()),
             ))
+            .children(spinner)
             .children(icon.map(|icon| kind_box(icon, palette)))
-            .on_click(cx.listener(move |this, _, _, cx| this.pick_hit(&picked, cx)));
+            .on_click(cx.listener(move |this, _, _, cx| {
+                let space = (picked.host.clone(), picked.project.clone());
+                let target = Some(picked.target.clone());
+                this.pick_row(space, (picked.row.clone(), target), cx);
+            }));
         div()
             .flex()
             .flex_col()
             .w_full()
             .child(row)
             .into_any_element()
-    }
-
-    fn pick_hit(
-        &mut self,
-        hit: &SearchHit,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.close_space_list(cx);
-        let elsewhere = self.data.shown_host().as_ref() != Some(&hit.host);
-        if elsewhere && !self.send_checked(Command::SelectHost(hit.host.clone()), cx) {
-            return;
-        }
-        self.space = None;
-        self.slide.snap_to(hit.project.clone());
-        if !self.send_checked(Command::SelectProject(hit.project.clone()), cx) {
-            return;
-        }
-        match &hit.target {
-            HitTarget::Opens => self.send(Command::OpenRow(hit.row.clone()), cx),
-            HitTarget::Unfolds(rows) => {
-                self.tree.unfold(rows);
-                self.changed(cx);
-            },
-        }
     }
 }
 
@@ -146,7 +162,11 @@ mod tests {
     use super::kind_icon;
     use crate::sidebar::ROW_MARGIN_X;
     use crate::test_support::prelude::*;
-    use crate::test_support::{press, shown};
+    use crate::test_support::press;
+
+    fn still(cx: &mut gpui::VisualTestContext) {
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+    }
 
     fn on_another_host() -> SearchSpace {
         let data = DemoShell::rich();
@@ -182,6 +202,7 @@ mod tests {
     fn a_thread_hit_has_no_mark_and_a_repository_keeps_its_own(cx: &mut TestAppContext) {
         let (recorder, _, cx) = open(cx, DemoShell::rich());
         recorder.also_search(on_another_host());
+        still(cx);
         press(cx, "space-button");
         press(cx, "space-search");
         cx.simulate_input("faraway");
@@ -200,6 +221,7 @@ mod tests {
     fn picking_a_thread_on_another_host_selects_it_in_order(cx: &mut TestAppContext) {
         let (recorder, _, cx) = open(cx, DemoShell::rich());
         recorder.also_search(on_another_host());
+        still(cx);
         press(cx, "space-button");
         press(cx, "space-search");
         cx.simulate_input("faraway");
@@ -211,7 +233,7 @@ mod tests {
             Command::OpenRow(RowId::from("far-thread")),
         ];
         assert_eq!(recorder.sent(), wanted);
-        assert_eq!(shown(cx), (false, true));
+        assert!(cx.debug_bounds("space-search").is_none());
     }
 
     #[gpui::test]
@@ -248,6 +270,7 @@ mod tests {
     fn only_the_hits_in_view_are_built(cx: &mut TestAppContext) {
         let (recorder, _, cx) = open(cx, DemoShell::rich());
         recorder.also_search(hundreds_of_threads());
+        still(cx);
         press(cx, "space-button");
         press(cx, "space-search");
         cx.simulate_input("needle");
@@ -255,7 +278,7 @@ mod tests {
         let first = cx.debug_bounds("space-hit-many-0").expect("the first hit");
         let second = cx.debug_bounds("space-hit-many-1").expect("the second");
         assert_eq!(second.top() - first.top(), px(40.0), "a row is 40px");
-        let list = cx.debug_bounds("space-list").expect("the list");
+        let list = cx.debug_bounds("sidebar-header").expect("the column");
         let inset = px(ROW_MARGIN_X);
         assert_eq!(first.left() - list.left(), inset, "inset as every row");
         assert_eq!(list.right() - first.right(), inset);
@@ -270,8 +293,25 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_working_thread_hit_spins_at_the_right(cx: &mut TestAppContext) {
+        let (recorder, _, cx) = open(cx, DemoShell::rich());
+        let mut space = on_another_host();
+        space.rows[0].activity = sidebar::Activity::Working;
+        recorder.also_search(space);
+        still(cx);
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input("faraway");
+        cx.run_until_parked();
+        let row = cx.debug_bounds("space-hit-far-thread").expect("the hit");
+        let spinner = cx.debug_bounds("row-spinner").expect("spinning");
+        assert_eq!(row.right() - spinner.right(), px(7.0));
+    }
+
+    #[gpui::test]
     fn picking_a_repository_only_selects_its_space(cx: &mut TestAppContext) {
         let (recorder, _, cx) = open(cx, DemoShell::rich());
+        still(cx);
         press(cx, "space-button");
         press(cx, "space-search");
         cx.simulate_input("demo");
@@ -279,7 +319,7 @@ mod tests {
         press(cx, "space-hit-demo");
         let picked = Command::SelectProject(ProjectId::from("inv"));
         assert_eq!(recorder.sent(), vec![picked]);
-        assert_eq!(shown(cx), (false, true));
+        assert!(cx.debug_bounds("space-search").is_none());
     }
 
     #[gpui::test]
@@ -289,6 +329,7 @@ mod tests {
             this.toggle_fold(&RowId::from("demo"), cx);
             this.toggle_fold(&RowId::from("main"), cx);
         });
+        still(cx);
         press(cx, "space-button");
         press(cx, "space-search");
         cx.simulate_input("main");

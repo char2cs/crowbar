@@ -76,9 +76,14 @@ mod tests {
         (bar, cx.debug_bounds("sidebar-footer").is_some())
     }
 
+    fn still(cx: &mut VisualTestContext) {
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+    }
+
     #[gpui::test]
     fn the_host_bar_replaces_the_footer_while_the_list_is_open(cx: &mut TestAppContext) {
         let (_, _, cx) = open(cx, DemoShell::rich());
+        still(cx);
         assert_eq!(bar_and_footer(cx), (false, true), "(bar, footer)");
         press(cx, "space-button");
         assert_eq!(bar_and_footer(cx), (true, false), "listing");
@@ -92,6 +97,7 @@ mod tests {
     fn the_host_bar_mirrors_with_the_dock_side(cx: &mut TestAppContext) {
         let cases = [(DockSide::Left, true), (DockSide::Right, false)];
         let (_, sidebar, cx) = open(cx, DemoShell::rich());
+        still(cx);
         press(cx, "space-button");
         for (side, add_first) in cases {
             sidebar.update(cx, |this, cx| this.dock_to(side, cx));
@@ -114,6 +120,7 @@ mod tests {
         let cases = [("host-chip-devbox", "devbox"), ("host-chip-local", "local")];
         for (chip, host) in cases {
             let (recorder, _, cx) = open(&mut *cx, DemoShell::rich());
+            still(cx);
             press(cx, "space-button");
             press(cx, chip);
             let picked = Command::SelectHost(HostId::from(host));
@@ -124,6 +131,7 @@ mod tests {
     #[gpui::test]
     fn add_host_asks_for_pairing(cx: &mut TestAppContext) {
         let (recorder, _, cx) = open(cx, DemoShell::reference());
+        still(cx);
         press(cx, "space-button");
         press(cx, "host-add");
         assert_eq!(recorder.sent(), vec![Command::AddHost]);
@@ -132,8 +140,9 @@ mod tests {
     #[gpui::test]
     fn an_offline_host_offers_retry(cx: &mut TestAppContext) {
         let (recorder, _, cx) = open(cx, DemoShell::showing_down_host());
+        still(cx);
         press(cx, "space-button");
-        press(cx, "space-list-retry");
+        press(cx, "overview-retry");
         let retried = Command::RetryHost(HostId::from("devbox"));
         assert_eq!(recorder.sent(), vec![retried]);
     }

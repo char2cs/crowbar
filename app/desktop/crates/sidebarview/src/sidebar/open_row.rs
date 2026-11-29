@@ -14,6 +14,7 @@ impl Sidebar {
             self.changed(cx);
             return;
         }
+        self.close_overview(cx);
         self.send(Command::OpenRow(id), cx);
     }
 }

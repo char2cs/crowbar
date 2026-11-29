@@ -7,26 +7,29 @@ mod row_menu;
 mod tree_rows;
 
 pub(crate) use folds::Folds;
-pub(crate) use listing::Listing;
+pub(crate) use kinds::skeleton_rows::skeleton_rows;
+pub(crate) use kinds::{OperationRow, TreeRow};
+pub(crate) use listing::{Listed, Listing};
 pub(crate) use parts::{
     RowBounds, RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell,
-    selected_look,
+    spinner_of,
 };
 pub(crate) use reorder::DragState;
 pub(crate) use reorder::{GhostBuild, RowGhost};
 pub(crate) use row_menu::row_menu;
+pub(crate) use tree_rows::removing_element;
 
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, Context, DragMoveEvent, InteractiveElement, IntoElement, ParentElement,
+    AnyElement, Context, Div, DragMoveEvent, InteractiveElement, IntoElement, ParentElement,
     SharedString, Styled, Window, div, px,
 };
 use sidebar::{EdgeScroll, HostTone, Notice, Project, ProjectTree, ScopeSync};
 use ui::{DraggedRow, ScrollArea};
 
+use crate::column::overview::Shares;
 use crate::panels::chats::kinds::notice_row::NoticeRow;
-use crate::panels::chats::kinds::skeleton_rows::skeleton_rows;
 use crate::panels::chats::kinds::tree_foot::TreeFoot;
 use crate::sidebar::SPACE_MD;
 use crate::sidebar::Sidebar;
@@ -77,19 +80,15 @@ impl Sidebar {
             return self.under_modes(skeleton, width, cx);
         }
         let listed = self.listed();
-        self.scroll_edge(window);
-        let started = self.frame_time(cx);
+        self.keep_moving(window, cx);
         let panes: Vec<AnyElement> = self
             .shown_spaces(cx)
             .into_iter()
             .filter_map(|(id, share)| {
                 let space = listed.iter().find(|(project, _)| project.id == id)?;
-                Some(self.space_pane(space, (width, share), cx))
+                Some(self.space_pane(space, (width, share), (window, cx)))
             })
             .collect();
-        if self.folds.is_moving(started) || self.tree.removals().tray().is_counting() {
-            window.request_animation_frame();
-        }
         div()
             .relative()
             .flex_1()
@@ -99,14 +98,27 @@ impl Sidebar {
             .into_any_element()
     }
 
+    pub(crate) fn keep_moving(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.scroll_edge(window);
+        let at = self.frame_time(cx);
+        if self.folds.is_moving(at) || self.tree.removals().tray().is_counting() {
+            window.request_animation_frame();
+        }
+    }
+
     fn space_pane(
         &mut self,
         space: &(Project, ProjectTree),
-        (width, share): (f32, f32),
-        cx: &mut Context<'_, Self>,
+        size: (f32, f32),
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> AnyElement {
-        let (project, tree) = space;
-        let panel = self.space_panel((project, tree), width, cx);
+        let (project, _) = space;
+        let (width, share) = size;
+        let panel = self.space_panel(space, width, (window, cx));
         let mut content = self.under_modes(panel, width, cx);
         if self.data.active_project().as_ref() != Some(&project.id) {
             content = departing(content);
@@ -125,41 +137,26 @@ impl Sidebar {
             .into_any_element()
     }
 
-    fn waits_for_spaces(&self) -> bool {
+    pub(crate) fn waits_for_spaces(&self) -> bool {
         if self.data.sync() == ScopeSync::Ready {
             return false;
         }
         let shown = self.data.shown_host();
         let hosts = self.data.hosts();
         let host = hosts.iter().find(|host| Some(&host.id) == shown.as_ref());
-        !host.is_some_and(|host| host.state.tone() == HostTone::Offline)
+        host.is_none_or(|host| matches!(host.state.tone(), HostTone::Online | HostTone::Unsettled))
     }
 
-    fn space_panel(
+    pub(crate) fn space_panel(
         &mut self,
-        (project, tree): (&Project, &ProjectTree),
+        space: &(Project, ProjectTree),
         width: f32,
-        cx: &mut Context<'_, Self>,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> AnyElement {
+        let (project, _) = space;
         let handler = Self::row_handler(cx);
-        let notice = tree
-            .notice
-            .clone()
-            .map(|notice| notice_view(notice, project, &handler));
-        let foot = TreeFoot {
-            project: project.id.clone(),
-            handler: Rc::clone(&handler),
-        };
-        let rows = self.tree_rows(tree, width, cx);
-        let list = div()
-            .flex()
-            .flex_col()
-            .pb(SPACE_MD)
-            .children(notice)
-            .children(rows)
-            .child(foot);
+        let list = self.space_rows(space, width, (window, cx));
         let handle = self.scrolls.of_space(&project.id);
-        let edge_handler = Rc::clone(&handler);
         let id = SharedString::from(format!("space-scroll-{}", project.id.as_str()));
         let lock = self.drag.lifted.is_some().then(wheel_lock);
         div()
@@ -170,10 +167,67 @@ impl Sidebar {
                 let (top, bottom) = (event.bounds.top(), event.bounds.bottom());
                 let pull = EdgeScroll::between((top.into(), bottom.into()))
                     .pull(event.event.position.y.into());
-                edge_handler(RowAction::Edge(pull), window, cx);
+                handler(RowAction::Edge(pull), window, cx);
             })
             .child(ScrollArea::new(id, &handle, list))
             .children(lock)
+            .into_any_element()
+    }
+
+    fn space_rows(
+        &mut self,
+        space: &(Project, ProjectTree),
+        width: f32,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
+    ) -> Div {
+        let (project, tree) = space;
+        let shares = self.overview_shares();
+        let indent = shares.map_or(0.0, Shares::indent);
+        let head = shares.map(|shares| self.current_head(project, shares, (window, cx)));
+        let handler = Self::row_handler(cx);
+        let notice = tree
+            .notice
+            .clone()
+            .map(|notice| notice_view(notice, project, &handler));
+        let rows = self.tree_rows(tree, width - indent, cx);
+        let own = div()
+            .flex()
+            .flex_col()
+            .pl(px(indent))
+            .children(notice)
+            .children(rows);
+        let foot = TreeFoot {
+            project: project.id.clone(),
+            handler,
+            share: shares.map_or(1.0, Shares::foot_share),
+        };
+        let tail = shares.map(|_| self.tail_view(cx));
+        div()
+            .flex()
+            .flex_col()
+            .pb(SPACE_MD)
+            .children(head)
+            .child(own)
+            .child(foot)
+            .children(tail)
+    }
+
+    fn current_head(
+        &mut self,
+        project: &Project,
+        shares: Shares,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
+    ) -> AnyElement {
+        let head = self.space_head(project, window, cx);
+        div()
+            .debug_selector(|| "overview-head".into())
+            .flex()
+            .flex_col()
+            .flex_none()
+            .h(px(shares.head_height()))
+            .overflow_hidden()
+            .opacity(shares.view_alpha())
+            .child(head)
             .into_any_element()
     }
 }

@@ -362,8 +362,11 @@ mod tests {
         wait(&mut opened, SETTLED);
         assert!(view_of(&opened).is_none(), "no first run");
         assert!(opened.window.debug_bounds("shell-sidebar").is_some());
+        opened
+            .window
+            .update(|_, cx| cx.set_global(Motion::reduced()));
         click(&mut opened, "space-button");
-        assert!(opened.window.debug_bounds("space-list-host-note").is_some());
+        assert!(opened.window.debug_bounds("overview-host-note").is_some());
     }
 
     #[gpui::test]

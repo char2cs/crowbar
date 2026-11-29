@@ -1,5 +1,5 @@
 use gpui::{Div, InteractiveElement, ParentElement, SharedString, Styled, div, px};
-use sidebar::{Activity, Row};
+use sidebar::{Activity, Row, RowId};
 use ui::{FlickerSpinner, Palette};
 
 const SPINNER: f32 = 16.0;
@@ -8,14 +8,14 @@ pub(crate) fn row_spinner(
     row: &Row,
     palette: &Palette,
 ) -> Option<Div> {
-    (row.activity == Activity::Working).then(|| spinner_of(row, palette))
+    (row.activity == Activity::Working).then(|| spinner_of(&row.id, palette))
 }
 
 pub(crate) fn spinner_of(
-    row: &Row,
+    row: &RowId,
     palette: &Palette,
 ) -> Div {
-    let id = SharedString::from(format!("spin-{}", row.id.as_str()));
+    let id = SharedString::from(format!("spin-{}", row.as_str()));
     let spinner = FlickerSpinner::new(id)
         .size(px(SPINNER))
         .color(palette.foreground());

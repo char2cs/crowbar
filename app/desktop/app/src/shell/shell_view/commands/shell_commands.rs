@@ -221,28 +221,32 @@ mod tests {
         (ShellCommand::SidebarGit, true),
     ];
 
-    fn press_mode_with_the_list_open(
+    fn press_mode_with_the_overview_open(
         command: ShellCommand,
         cx: &mut TestAppContext,
     ) -> bool {
         let mut opened = open_shell(cx);
         opened.window.run_until_parked();
+        opened
+            .window
+            .update(|_, cx| cx.set_global(ui::Motion::reduced()));
         let button = opened.window.debug_bounds("space-button").expect("shown");
         let nowhere = gpui::Modifiers::none();
         opened.window.simulate_click(button.center(), nowhere);
-        assert!(opened.window.debug_bounds("space-list").is_some(), "open");
+        let found = opened.window.debug_bounds("space-search");
+        assert!(found.is_some(), "open");
         let shell = opened.shell.clone();
         shell.update_in(&mut opened.window, |shell, window, cx| {
             shell.run_shell_command(command, window, cx);
         });
         opened.window.run_until_parked();
-        opened.window.debug_bounds("space-list").is_some()
+        opened.window.debug_bounds("space-search").is_some()
     }
 
     #[gpui::test]
-    fn a_usable_mode_shortcut_closes_the_space_list(cx: &mut TestAppContext) {
+    fn a_usable_mode_shortcut_closes_the_overview(cx: &mut TestAppContext) {
         for (command, listed) in MODE_CASES {
-            let shown = press_mode_with_the_list_open(command, &mut *cx);
+            let shown = press_mode_with_the_overview_open(command, &mut *cx);
             assert_eq!(shown, listed, "{command:?}");
         }
     }

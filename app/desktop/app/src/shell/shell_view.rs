@@ -780,6 +780,14 @@ mod tests {
         opened.window.run_until_parked();
     }
 
+    fn click_control(
+        opened: &mut Opened,
+        control: &'static str,
+    ) {
+        let bounds = opened.window.debug_bounds(control).expect(control);
+        click(opened, bounds.center());
+    }
+
     fn popover_open(opened: &mut Opened) -> bool {
         !ui::testing::covered(&mut opened.window).1.is_empty()
     }
@@ -787,11 +795,17 @@ mod tests {
     fn open_popover(cx: &mut TestAppContext) -> Opened {
         let mut opened = open_started_shell(cx);
         register_chat(&mut opened);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.data.list_projects(&["p1"]);
+            shell.data.sync_projects();
+            shell.on_data_changed(cx);
+        });
         opened.window.run_until_parked();
-        for control in ["space-button", "space-list-new"] {
-            let bounds = opened.window.debug_bounds(control).expect(control);
-            click(&mut opened, bounds.center());
-        }
+        opened
+            .window
+            .update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        click_control(&mut opened, "space-button");
+        click_control(&mut opened, "overview-new");
         let icon = opened
             .window
             .debug_bounds("space-draft-icon")
