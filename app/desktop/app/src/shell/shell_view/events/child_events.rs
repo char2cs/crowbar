@@ -83,6 +83,7 @@ impl ShellView {
         let WorkspaceEvent::Measured(bounds) = event;
         match webview::ParentWindow::from_window(window) {
             Ok(parent) => {
+                self.watch_scrolls(parent);
                 self.state.set_window_width(ui::app_window_width(window));
                 self.pane_area.placement = Some((parent, pixels::to_bounds(*bounds)));
                 self.sync(cx);

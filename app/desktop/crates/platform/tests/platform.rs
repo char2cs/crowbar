@@ -40,10 +40,28 @@ mod appkit {
         a_page_clip_fades_to_the_opacity_it_is_given(main_thread)?;
         a_context_menu_draws_its_rows_and_names_the_one_picked(main_thread)?;
         a_context_menu_and_its_submenus_wear_the_tone_given(main_thread)?;
+        a_scroll_s_window_view_is_found_from_any_view_of_it(main_thread)?;
         the_monitor_reports_scroll_and_momentum_phases(main_thread)?;
         a_swallowed_scroll_goes_no_further(main_thread)?;
         a_mouse_wheel_is_not_reported(main_thread)?;
         a_dropped_monitor_hears_nothing(main_thread)
+    }
+
+    fn a_scroll_s_window_view_is_found_from_any_view_of_it(
+        main_thread: MainThreadMarker
+    ) -> Result<(), String> {
+        let content = NSView::new(main_thread);
+        let drawn = NSView::new(main_thread);
+        content.addSubview(&drawn);
+        let controller = NSViewController::new(main_thread);
+        controller.setView(&content);
+        let _window = NSWindow::windowWithContentViewController(&controller);
+        let want = Some(Retained::as_ptr(&content).addr());
+        let found = ScrollMonitor::window_view_of(Retained::as_ptr(&drawn).addr());
+        if found == want {
+            return Ok(());
+        }
+        Err(format!("the window view of a nested view is {found:?}"))
     }
 
     const PATIENCE: f64 = 5.0;
@@ -163,23 +181,23 @@ mod appkit {
         }
     }
 
-    fn heard_further(
+    fn heard_by_two(
         main_thread: MainThreadMarker,
-        first: ScrollVerdict,
+        verdict: ScrollVerdict,
     ) -> Result<usize, String> {
-        let (_heard, _monitor) = listening(first)?;
-        let (further, _witness) = listening(ScrollVerdict::Pass)?;
+        let (one, _first) = listening(verdict)?;
+        let (other, _second) = listening(verdict)?;
         delivered(main_thread, &swipe(&[BEGAN, CHANGED, ENDED])?)?;
-        let count = further.borrow().len();
+        let count = one.borrow().len() + other.borrow().len();
         Ok(count)
     }
 
     fn a_swallowed_scroll_goes_no_further(main_thread: MainThreadMarker) -> Result<(), String> {
-        let passed = heard_further(main_thread, ScrollVerdict::Pass)?;
-        let swallowed = heard_further(main_thread, ScrollVerdict::Swallow)?;
+        let passed = heard_by_two(main_thread, ScrollVerdict::Pass)?;
+        let swallowed = heard_by_two(main_thread, ScrollVerdict::Swallow)?;
         match (passed, swallowed) {
-            (3, 0) => Ok(()),
-            other => Err(format!("heard further (passed, swallowed) {other:?}")),
+            (6, 3) => Ok(()),
+            other => Err(format!("two monitors heard (passed, swallowed) {other:?}")),
         }
     }
 

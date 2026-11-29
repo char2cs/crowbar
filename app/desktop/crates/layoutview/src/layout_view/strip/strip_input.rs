@@ -25,8 +25,10 @@ impl LayoutView {
             .iter()
             .map(|pane| self.strip_tab(group, pane, cx))
             .collect();
+        let key = group.top()?.clone();
         Some(PaneStrip {
-            key: group.top()?.clone(),
+            scroll: self.strips.of(&key),
+            key,
             split: Self::split_action(group, anchor, cx),
             close: Self::close_ide_action(anchor, cx),
             tabs,

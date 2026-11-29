@@ -7,6 +7,7 @@ use objc2::runtime::AnyObject;
 use objc2_app_kit::{NSEvent, NSEventMask, NSEventModifierFlags, NSEventPhase, NSView};
 
 use crate::error::Error;
+use crate::macos::appkit_parent::AppkitParent;
 use crate::scroll_phase::ScrollPhase;
 use crate::scroll_sample::ScrollSample;
 use crate::scroll_verdict::ScrollVerdict;
@@ -32,6 +33,13 @@ impl ScrollMonitor {
         let monitor =
             unsafe { NSEvent::addLocalMonitorForEventsMatchingMask_handler(mask, &block) };
         monitor.map(Self).ok_or(Error::Monitor)
+    }
+
+    #[must_use]
+    pub fn window_view_of(view: usize) -> Option<usize> {
+        let view = AppkitParent::find(view, MainThreadMarker::new()?)?;
+        let content = view.window()?.contentView()?;
+        Some(Retained::as_ptr(&content).addr())
     }
 }
 
@@ -140,5 +148,11 @@ mod tests {
             ScrollMonitor::watch(Box::new(|_| ScrollVerdict::Pass)).map(drop)
         });
         assert!(matches!(watched.join(), Ok(Err(Error::Monitor))), "refused");
+    }
+
+    #[test]
+    fn no_window_is_named_off_the_main_thread() {
+        let named = std::thread::spawn(|| ScrollMonitor::window_view_of(1));
+        assert_eq!(named.join().ok(), Some(None));
     }
 }

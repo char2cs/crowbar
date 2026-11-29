@@ -1,6 +1,6 @@
 use gpui::{
-    App, Entity, InteractiveElement, IntoElement, ParentElement, RenderOnce, SharedString,
-    StatefulInteractiveElement, Styled, Window, canvas, div, px,
+    App, Entity, InteractiveElement, IntoElement, ParentElement, RenderOnce, ScrollHandle,
+    SharedString, StatefulInteractiveElement, Styled, Window, canvas, div, px,
 };
 use protocol::PaneId;
 use ui::{IconName, MenuAction, MenuItem, Palette, Placement, Surface, Theme};
@@ -26,6 +26,7 @@ type Shown = (PaneId, usize);
 #[derive(IntoElement)]
 pub struct PaneStrip {
     pub key: PaneId,
+    pub scroll: ScrollHandle,
     pub split: TabAction,
     pub close: TabAction,
     pub tabs: Vec<StripTab>,
@@ -47,6 +48,7 @@ impl RenderOnce for PaneStrip {
         let name = self.key.as_str();
         let state = window.use_keyed_state(id_of(name, "state"), cx, |_, cx| StripState::new(cx));
         let shown = shown_of(&self);
+        state.update(cx, |state, _| state.scroll = self.scroll);
         let (focus, scroll, overflowing) = {
             let held = state.read(cx);
             (held.focus.clone(), held.scroll.clone(), held.overflowing)
@@ -114,7 +116,7 @@ fn ringing(
 
 fn scroller(
     name: &str,
-    scroll: &gpui::ScrollHandle,
+    scroll: &ScrollHandle,
 ) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id_of(name, "tabs"))
@@ -139,7 +141,7 @@ fn id_of(
     SharedString::from(format!("pane-strip-{part}-{name}")).into()
 }
 fn probe(
-    scroll: &gpui::ScrollHandle,
+    scroll: &ScrollHandle,
     (state, shown): (Entity<StripState>, Option<Shown>),
 ) -> impl IntoElement {
     let scroll = scroll.clone();
@@ -153,7 +155,7 @@ fn probe(
 
 fn remeasure(
     state: &Entity<StripState>,
-    (scroll, shown): (&gpui::ScrollHandle, Option<&Shown>),
+    (scroll, shown): (&ScrollHandle, Option<&Shown>),
     cx: &mut App,
 ) {
     let (spill, width) = (scroll.max_offset().x, scroll.bounds().size.width);
@@ -304,7 +306,7 @@ mod tests {
     fn strip_of(
         tabs: usize,
         shown: usize,
-        moves: &Moves,
+        (scroll, moves): (&ScrollHandle, &Moves),
     ) -> PaneStrip {
         let nothing: TabAction = Rc::new(|_, _| {});
         let moved = Rc::clone(moves);
@@ -314,6 +316,7 @@ mod tests {
         let names: Vec<String> = (0..tabs).map(|index| format!("t{index}")).collect();
         PaneStrip {
             key: PaneId::new("t0").expect("valid"),
+            scroll: scroll.clone(),
             split: Rc::clone(&nothing),
             close: Rc::clone(&nothing),
             tabs: names
@@ -334,6 +337,7 @@ mod tests {
         shown: usize,
         width: f32,
         moves: Moves,
+        scroll: ScrollHandle,
     }
 
     impl Render for Narrow {
@@ -342,9 +346,10 @@ mod tests {
             _: &mut Window,
             _: &mut Context<'_, Self>,
         ) -> impl IntoElement {
+            let held = (&self.scroll, &self.moves);
             div()
                 .w(px(self.width))
-                .child(strip_of(self.tabs, self.shown, &self.moves))
+                .child(strip_of(self.tabs, self.shown, held))
         }
     }
 
@@ -378,6 +383,7 @@ mod tests {
             shown,
             width,
             moves,
+            scroll: ScrollHandle::new(),
         });
         cx.run_until_parked();
         cx

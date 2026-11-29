@@ -5,3 +5,4 @@ mod strip_key;
 mod strip_keyboard;
 mod strip_menu;
 mod strip_review;
+pub(crate) mod strip_scrolls;

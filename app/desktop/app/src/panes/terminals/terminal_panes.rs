@@ -2,6 +2,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use gpui::{App, AppContext as _, Entity, Focusable as _, Window};
+use layout::ScrollFacts;
 use protocol::PaneId;
 use ptysession::{Connection, Ends, TerminalSessions};
 use terminalview::TerminalView;
@@ -70,6 +71,15 @@ impl TerminalPanes {
         if let Some(view) = self.view(pane, window, cx) {
             window.focus(&view.focus_handle(cx), cx);
         }
+    }
+
+    pub(crate) fn scroll_facts(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) -> Option<ScrollFacts> {
+        let views = self.views.borrow();
+        Some(views.get(pane)?.read(cx).scroll_facts())
     }
 
     pub(crate) fn release(&self) {

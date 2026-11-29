@@ -21,6 +21,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         if !ui::WindowActivity::of(window, cx) {
+            self.cancel_swipe(cx);
             self.sidebar
                 .update(cx, |sidebar, cx| sidebar.cancel_drag(window, cx));
         }

@@ -24,6 +24,7 @@ mod native_alert;
 mod settings;
 mod sidebar;
 mod spaces;
+mod swipe;
 mod terminals;
 #[cfg(test)]
 mod test_support;
@@ -107,6 +108,7 @@ impl ShellView {
         built.subscriptions = Self::subscribe_children(&built, window, cx);
         let resync = cx.observe_in(&built.pane_area.cover, window, |this, _, window, cx| {
             this.close_theme_popover_under_a_modal(window, cx);
+            this.check_swipe(cx);
             this.sync(cx);
         });
         built.subscriptions.push(resync);
@@ -173,6 +175,7 @@ impl ShellView {
         self.announce_start(cx);
         self.feed_known_phases(window, cx);
         self.spawn_tasks(queue, window, cx);
+        self.listen_for_swipes(window, cx);
         self.attach_agent_peer();
         self.watch_keymap();
         self.refresh(cx);
@@ -263,6 +266,7 @@ impl ShellView {
         self.announce_evictions(cx);
         self.drop_toasts_of_closed_panes(cx);
         self.sync(cx);
+        self.check_swipe(cx);
         self.state.publish_tabs();
         cx.notify();
     }
@@ -443,6 +447,11 @@ mod tests {
 
     pub(super) const SPACE: &str = "p1";
 
+    fn frozen_clock() -> Rc<dyn layoutview::Clock> {
+        let now = std::time::Instant::now();
+        Rc::new(move || now)
+    }
+
     fn fake_ports(
         preferences: &Arc<crate::test_support::MemoryPreferences>,
         (quits, drafts): (
@@ -460,6 +469,7 @@ mod tests {
             quit: Rc::new(move |_| counted.set(counted.get() + 1)),
             drafts: Rc::new(move || Box::new(file.clone())),
             documents: Rc::new(|data| Rc::new(data.documents())),
+            layout_clock: frozen_clock(),
         }
     }
 

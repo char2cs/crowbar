@@ -16,6 +16,12 @@ const EITHER_WAY: Reach = Reach::Scrolls {
 };
 
 impl ScrollFacts {
+    pub const STILL: Self = Self {
+        handle: false,
+        x: Reach::Fixed,
+        y: Reach::Fixed,
+    };
+
     pub const KEEPS: Self = Self {
         handle: false,
         x: EITHER_WAY,

@@ -29,6 +29,7 @@ use crate::layout_view::hover_source::HoverSource;
 use crate::layout_view::pane::pane_cell::handle_rect;
 use crate::layout_view::pane::pane_fades::PaneFades;
 use crate::layout_view::pane::pane_hover::PaneHover;
+use crate::layout_view::strip::strip_scrolls::StripScrolls;
 use crate::layout_view::swipe::ide_stages::IdeStages;
 
 pub struct LayoutView {
@@ -45,6 +46,7 @@ pub struct LayoutView {
     pub(crate) reveals: PaneFades,
     pub(crate) announced_hole: Option<Rect>,
     pub(crate) ide: IdeStages,
+    pub(crate) strips: StripScrolls,
     pub(crate) clock: Rc<dyn Clock>,
 }
 
@@ -86,6 +88,7 @@ impl LayoutView {
             reveals: PaneFades::default(),
             announced_hole: None,
             ide: IdeStages::default(),
+            strips: StripScrolls::default(),
             clock,
         }
     }
@@ -99,6 +102,7 @@ impl LayoutView {
         self.follow_ide(before.as_ref(), cx);
         self.ide.announced = (!self.ide.is_still()).then(|| self.holes(self.local()));
         let panes = self.tab.as_ref().map_or_else(Vec::new, Tab::pane_ids);
+        self.strips.retain(&panes);
         self.rings.retain(&panes);
         self.handles.retain(&panes);
         self.reveals.retain(&panes);

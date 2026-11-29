@@ -25,4 +25,5 @@ pub(crate) struct Ports {
     pub(crate) quit: Quit,
     pub(crate) drafts: DraftFiles,
     pub(crate) documents: DocumentSources,
+    pub(crate) layout_clock: Rc<dyn layoutview::Clock>,
 }

@@ -1,5 +1,5 @@
 use gpui::{Pixels, Point};
-use layout::{IdeStop, PaneGroup, Rect, SwipePart};
+use layout::{PaneGroup, Reach, Rect, SwipePart};
 use protocol::PaneId;
 
 use crate::geometry::pane_frame::PaneFrame;
@@ -12,12 +12,17 @@ pub struct SwipeTarget {
     pub part: SwipePart,
     pub pane: Option<PaneId>,
     pub local: (f32, f32),
-    pub area: Rect,
-    pub share: f32,
-    pub from: IdeStop,
 }
 
 impl LayoutView {
+    #[must_use]
+    pub fn strip_reach(
+        &self,
+        group: &PaneId,
+    ) -> Reach {
+        self.strips.reach(group)
+    }
+
     #[must_use]
     pub fn swipe_target(
         &self,
@@ -43,9 +48,6 @@ impl LayoutView {
             part,
             pane,
             local: (at.0 - corner.0, at.1 - corner.1),
-            area: geometry.area,
-            share: geometry.share,
-            from: geometry.stop,
         })
     }
 }

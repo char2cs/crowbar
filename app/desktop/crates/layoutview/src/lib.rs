@@ -24,4 +24,4 @@ pub use layout_view::clock::Clock;
 pub use layout_view::drag::drop_target::DropTarget;
 pub use layout_view::drag::pane_zone::PaneZone;
 pub use layout_view::drag::sash_grab::SashGrab;
-pub use layout_view::swipe::SwipeTarget;
+pub use layout_view::swipe::{IdeRest, SwipeTarget};

@@ -7,6 +7,8 @@ use crate::panes::content::settings_panes::SettingsPanes;
 use crate::panes::editor::editor_panes::EditorPanes;
 use crate::panes::terminals::terminal_panes::TerminalPanes;
 
+mod native_scroll;
+
 pub(crate) struct NativePanes {
     terminals: TerminalPanes,
     ide_menus: IdeMenuPanes,

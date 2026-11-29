@@ -44,7 +44,7 @@ fn terminal_sessions(link: &DaemonLink) -> TerminalSessions {
 }
 
 pub(crate) fn build_panes<V: 'static>(
-    wiring: PaneWiring<'_>,
+    (wiring, clock): (PaneWiring<'_>, Rc<dyn layoutview::Clock>),
     cx: &mut Context<'_, V>,
 ) -> Panes {
     let PaneWiring {
@@ -68,7 +68,7 @@ pub(crate) fn build_panes<V: 'static>(
     let source = source.following_strip(&tabs);
     let source = Rc::new(source.previewing(previews_of(&tabs)));
     let view_source = Rc::clone(&source);
-    let layout = cx.new(|_| LayoutView::new(view_source));
+    let layout = cx.new(|_| LayoutView::with_clock(view_source, clock));
     let workspace = workspace_of((&tabs, &layout), data, cx);
     Panes {
         layout,
@@ -198,7 +198,7 @@ fn panes_for<V: 'static>(
         terminals: terminal_sessions(&parts.link),
         settings,
     };
-    build_panes(wiring, cx)
+    build_panes((wiring, Rc::clone(&parts.ports.layout_clock)), cx)
 }
 
 pub(crate) fn build_children<V: 'static>(
@@ -299,7 +299,8 @@ mod tests {
         };
         cx.update(|cx| ui::init(cx).unwrap());
         let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
-        let panes = window.update(|_, cx| cx.new(|cx| build_panes(wiring, cx)));
+        let clock: Rc<dyn layoutview::Clock> = Rc::new(std::time::Instant::now);
+        let panes = window.update(|_, cx| cx.new(|cx| build_panes((wiring, clock), cx)));
         window.update(|_, cx| {
             let source = Rc::clone(&panes.read(cx).source);
             source

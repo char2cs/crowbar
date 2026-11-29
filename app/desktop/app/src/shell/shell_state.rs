@@ -179,7 +179,7 @@ impl ShellState {
         }
     }
 
-    fn run(
+    pub(crate) fn run(
         &mut self,
         commands: Vec<Command>,
     ) {

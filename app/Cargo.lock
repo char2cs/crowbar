@@ -1930,6 +1930,7 @@ dependencies = [
  "gpui-kit",
  "gpui-pre",
  "gpui-pre-wgpu",
+ "layout",
  "lsp-types",
  "serde_json",
  "tracing",
@@ -8268,6 +8269,7 @@ version = "0.1.0"
 dependencies = [
  "async-channel",
  "gpui-pre",
+ "layout",
  "terminal",
  "tracing",
  "ui",

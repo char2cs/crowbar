@@ -1,6 +1,7 @@
 mod ide_geometry;
 mod ide_ghost;
 mod ide_glide;
+mod ide_rest;
 mod ide_stage;
 pub(crate) mod ide_stages;
 pub(crate) mod laid_group;
@@ -20,6 +21,7 @@ use crate::layout_view::swipe::ide_geometry::IdeGeometry;
 use crate::layout_view::swipe::laid_group::LaidGroup;
 use crate::layoutview::holes_in;
 
+pub use crate::layout_view::swipe::ide_rest::IdeRest;
 pub use crate::layout_view::swipe::swipe_target::SwipeTarget;
 
 impl LayoutView {
@@ -308,12 +310,19 @@ mod tests {
                 .read_with(self.cx, |view, _| view.swipe_target(at))
         }
 
+        fn rest_of(&mut self) -> IdeRest {
+            let rest = self
+                .view
+                .read_with(self.cx, |view, _| view.ide_rest(&pane_id("a")));
+            rest.expect("a chat pane")
+        }
+
         fn swipe(
             &mut self,
             toward: Edge,
             travelled: f32,
         ) -> IdeSwipe {
-            let target = self.target((40.0, 200.0)).expect("a chat pane");
+            let rest = self.rest_of();
             let mut travel = FingerTrail::default();
             travel.advance(travelled, 1.0);
             let claim = Claim {
@@ -323,7 +332,7 @@ mod tests {
                 travel,
                 lifted: None,
             };
-            IdeSwipe::begin(claim, target.from, target.area, target.share)
+            IdeSwipe::begin(claim, rest.from, rest.area, rest.share)
         }
 
         fn hold(
@@ -568,9 +577,10 @@ mod tests {
             let target = stage.target((x, y)).expect("a target");
             assert_eq!((target.part, target.pane), (part, pane.map(pane_id)));
             assert_eq!(target.group, pane_id("a"));
-            assert_eq!(target.from, IdeStop::Dock(Edge::Right));
+            let rest = stage.rest_of();
+            assert_eq!(rest.from, IdeStop::Dock(Edge::Right));
             assert_eq!(
-                (target.area.width, target.area.height),
+                (rest.area.width, rest.area.height),
                 (content.width, content.height)
             );
         }

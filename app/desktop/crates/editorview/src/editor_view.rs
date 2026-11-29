@@ -10,6 +10,7 @@ use crate::chrome::goto_line::GotoLine;
 use crate::chrome::toolbar::Toolbar;
 use crate::document::Document;
 use crate::editor_view::find::occurrence_session::OccurrenceSession;
+use crate::editor_view::text_area::presented_scroll::PresentedScroll;
 use crate::keys::save_key::CONTEXT;
 use crate::theme::highlight_name;
 use crate::theme::ink;
@@ -40,6 +41,7 @@ pub struct EditorView {
     occurrences: Option<OccurrenceSession>,
     word_marks: RangeDecorationCollection,
     goto: Entity<GotoLine>,
+    scrolled: PresentedScroll,
     _caret_moves: Subscription,
     _typed: Subscription,
     _replayed: Subscription,
@@ -63,6 +65,7 @@ impl EditorView {
         if let Some(line) = line {
             goto_action::reveal_line(&state, line, (window, cx));
         }
+        let scrolled = PresentedScroll::of(&state, cx);
         let word_marks = find::occurrence_marks::collection_in(&state, cx);
         let goto = cx.new(|cx| GotoLine::new(state.clone(), window, cx));
         let caret_moves = cx.observe(&state, Self::caret_moved);
@@ -82,6 +85,7 @@ impl EditorView {
             occurrences: None,
             word_marks,
             goto,
+            scrolled,
             _caret_moves: caret_moves,
             _typed: typed,
             _replayed: replayed,
