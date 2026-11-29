@@ -11,7 +11,7 @@ mod strip;
 use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{App, Bounds, Context, EventEmitter, Pixels};
+use gpui::{App, Bounds, Context, EventEmitter, Pixels, Window};
 use layout::{Rect, Tab, TabId};
 use protocol::PaneId;
 use ui::Motion;
@@ -152,11 +152,12 @@ impl LayoutView {
     pub(crate) fn measured(
         &mut self,
         bounds: Bounds<Pixels>,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         if self.bounds != bounds {
             self.bounds = bounds;
-            cx.notify();
+            cx.defer_in(window, |_, _, cx| cx.notify());
         }
     }
 
@@ -238,6 +239,29 @@ mod tests {
             let slots = view.tab.as_ref().expect("tab").layout(view.local());
             assert_eq!(slots.len(), 2, "two slots");
         });
+    }
+
+    fn widest_painted(cx: &mut gpui::VisualTestContext) -> f32 {
+        let widths: Vec<f32> = cx.update(|window, _| {
+            let scale = window.scale_factor();
+            let quads = window.painted_quads().into_iter();
+            quads.map(|quad| quad.bounds.size.width.0 / scale).collect()
+        });
+        widths.into_iter().fold(0.0, f32::max)
+    }
+
+    #[gpui::test]
+    fn a_resize_redraws_the_panes_in_the_new_bounds_unprompted(cx: &mut TestAppContext) {
+        let layout = layout_of("a", &[]);
+        let harness = open(cx, &layout);
+        let cx = harness.cx;
+        cx.run_until_parked();
+        for width in [500.0, 900.0] {
+            cx.simulate_resize(gpui::size(px(width), px(400.0)));
+            cx.run_until_parked();
+            let widest = widest_painted(cx);
+            assert!((widest - width).abs() < 20.0, "{widest} in {width}");
+        }
     }
 
     #[gpui::test]

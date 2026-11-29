@@ -37,8 +37,8 @@ impl Render for LayoutView {
             .size_full()
             .child(
                 canvas(
-                    move |bounds, _, cx: &mut App| {
-                        view.update(cx, |this, cx| this.measured(bounds, cx));
+                    move |bounds, window, cx: &mut App| {
+                        view.update(cx, |this, cx| this.measured(bounds, window, cx));
                     },
                     |_, (), _, _| {},
                 )
