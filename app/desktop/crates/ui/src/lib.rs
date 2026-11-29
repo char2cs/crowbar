@@ -8,9 +8,9 @@ pub mod testing;
 mod ui;
 
 pub use control::{
-    Axis, Button, ButtonSize, ButtonVariant, Checkbox, DraggedRow, Sash, SashDrag, Separator,
-    Switch, TabItem, Tabs, TabsStyle, TextArea, TextAreaCondition, TextAreaSize, TextInput,
-    TextInputEvent, TextInputStyle, drag_window, window_drag_strip,
+    Axis, Button, ButtonSize, ButtonVariant, Checkbox, DraggedRow, IconButton, Sash, SashDrag,
+    Separator, Switch, TabItem, Tabs, TabsStyle, TextArea, TextAreaCondition, TextAreaSize,
+    TextInput, TextInputEvent, TextInputStyle, drag_window, window_drag_strip,
 };
 pub use display::{
     Badge, BadgeSize, BadgeVariant, FlickerSpinner, Kbd, ScrollArea, Skeleton, Spinner,

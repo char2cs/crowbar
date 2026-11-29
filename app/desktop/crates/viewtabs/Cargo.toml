@@ -18,7 +18,7 @@ ui.workspace = true
 
 [dev-dependencies]
 ui = { workspace = true, features = ["test-support"] }
-gpui = { workspace = true, features = ["test-support"] }
+gpui = { workspace = true, features = ["bench-support", "test-support"] }
 
 [lints]
 workspace = true

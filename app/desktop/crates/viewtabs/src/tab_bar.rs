@@ -3,7 +3,6 @@ mod incoming;
 mod pointer;
 mod preview;
 mod render;
-mod sidebar_glyph;
 mod sidebar_state;
 mod slot;
 mod tab_fades;

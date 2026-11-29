@@ -5,17 +5,15 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window, canvas, div, px,
 };
 use layout::DragSubject;
-use ui::{DraggedRow, Motion, Surface, Theme};
+use ui::{DraggedRow, IconButton, IconName, Motion, Surface, Theme};
 
 use crate::event::Event;
 use crate::gesture::TabDrop;
 use crate::strip_metrics::{
-    BODY_HEIGHT, BODY_TOP, FLARE_BLEED, LEAD_TOGGLE_GAP, ROW_HEIGHT, TABS_TAIL, TOGGLE_SIZE,
-    TRAIL_TOGGLE_GAP,
+    BODY_HEIGHT, BODY_TOP, FLARE_BLEED, LEAD_TOGGLE_GAP, ROW_HEIGHT, TABS_TAIL, TRAIL_TOGGLE_GAP,
 };
 use crate::tab_bar::TabBar;
 use crate::tab_bar::pointer::follow_pointer;
-use crate::tab_bar::sidebar_glyph::SidebarGlyph;
 use crate::tab_bar::sidebar_state::SidebarState;
 use crate::tab_bar::window_grip;
 
@@ -148,25 +146,16 @@ impl TabBar {
     fn toggle(
         side: SidebarState,
         cx: &mut Context<'_, Self>,
-    ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
-        let button = div()
-            .id("sidebar-toggle")
-            .debug_selector(|| "sidebar-toggle".into())
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .size(px(TOGGLE_SIZE))
-            .rounded(ui::radius::MD)
-            .cursor(gpui::CursorStyle::PointingHand)
-            .hover(move |style| style.bg(palette.sidebar_element_hover()))
+    ) -> IconButton {
+        let icon = match side {
+            SidebarState::ClosedRight => IconName::SidebarToggleRight,
+            SidebarState::Open | SidebarState::OpenRight | SidebarState::ClosedLeft => {
+                IconName::SidebarToggle
+            },
+        };
+        IconButton::new("sidebar-toggle", icon)
+            .tooltip("Show Sidebar")
             .on_click(cx.listener(|_, _, _, cx| cx.emit(Event::ToggleSidebar)))
-            .child(SidebarGlyph {
-                color: palette.muted_foreground(),
-                mirrored: side == SidebarState::ClosedRight,
-            });
-        ui::Tooltip::new("sidebar-toggle-tip", "Show Sidebar", button)
     }
 
     fn drop_line(
@@ -284,5 +273,31 @@ mod tests {
                 "{state:?}"
             );
         }
+    }
+
+    fn icon_widths_within(
+        window: &gpui::Window,
+        area: gpui::Bounds<gpui::Pixels>,
+    ) -> Vec<f32> {
+        let scale = window.scale_factor();
+        let logical = |value: gpui::ScaledPixels| gpui::px(value.as_f32() / scale);
+        let sprites = window.rendered_scene().monochrome_sprites.iter();
+        let placed = sprites.map(|sprite| sprite.bounds);
+        let at = |x, y| gpui::point(logical(x), logical(y));
+        let inside = placed.filter(|bounds| area.contains(&at(bounds.origin.x, bounds.origin.y)));
+        let widths = inside.map(|bounds| f32::from(logical(bounds.size.width)));
+        widths.collect()
+    }
+
+    #[gpui::test]
+    fn the_show_sidebar_button_draws_the_footer_s_icon_at_its_size(cx: &mut TestAppContext) {
+        let harness = open(cx, vec![view(1, &["a"])], 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        bar.update(cx, |bar, cx| bar.set_sidebar(SidebarState::ClosedLeft, cx));
+        cx.run_until_parked();
+        let toggle = cx.debug_bounds("sidebar-toggle").expect("toggle");
+        let drawn = cx.update(|window, _| icon_widths_within(window, toggle));
+        assert_eq!(drawn, [16.0], "{toggle:?}");
+        assert_eq!(toggle.size, gpui::size(gpui::px(28.0), gpui::px(28.0)));
     }
 }

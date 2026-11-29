@@ -1,14 +1,10 @@
-mod icon_button;
-
-pub(crate) use icon_button::IconButton;
-
 use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Pixels, Styled, div,
     px,
 };
 use sidebar::{Command, DockSide, Intent, Visibility};
-use ui::IconName;
+use ui::{IconButton, IconName};
 
 use crate::sidebar::RowAction;
 use crate::sidebar::Sidebar;

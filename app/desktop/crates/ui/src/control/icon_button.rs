@@ -1,17 +1,19 @@
+use crate::floating::Tooltip;
+use crate::foundation::{HoverFill, Icon, IconName, Surface, Theme, focus_ring, radius};
 use gpui::{
     AnyElement, App, ClickEvent, ElementId, FocusHandle, InteractiveElement, IntoElement,
     MouseButton, ParentElement, RenderOnce, SharedString, StatefulInteractiveElement, Styled,
     Window, div, prelude::FluentBuilder as _, px,
 };
-use ui::{HoverFill, Icon, IconName, Surface, Theme, Tooltip, focus_ring, radius};
 
 const SIZE: f32 = 28.0;
 const ICON: f32 = 16.0;
 
 type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
 
+/// The bare glyph button of the shell's chrome, the same size wherever it appears.
 #[derive(IntoElement)]
-pub(crate) struct IconButton {
+pub struct IconButton {
     id: ElementId,
     icon: IconName,
     tooltip: Option<SharedString>,
@@ -19,8 +21,21 @@ pub(crate) struct IconButton {
     focus: Option<FocusHandle>,
 }
 
+impl std::fmt::Debug for IconButton {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
+        formatter
+            .debug_struct("IconButton")
+            .field("id", &self.id)
+            .field("icon", &self.icon)
+            .finish_non_exhaustive()
+    }
+}
+
 impl IconButton {
-    pub(crate) fn new(
+    pub fn new(
         id: impl Into<ElementId>,
         icon: IconName,
     ) -> Self {
@@ -33,7 +48,8 @@ impl IconButton {
         }
     }
 
-    pub(crate) fn tooltip(
+    #[must_use]
+    pub fn tooltip(
         mut self,
         text: impl Into<SharedString>,
     ) -> Self {
@@ -41,7 +57,8 @@ impl IconButton {
         self
     }
 
-    pub(crate) fn focus(
+    #[must_use]
+    pub fn focus(
         mut self,
         focus: &FocusHandle,
     ) -> Self {
@@ -49,7 +66,8 @@ impl IconButton {
         self
     }
 
-    pub(crate) fn on_click(
+    #[must_use]
+    pub fn on_click(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     ) -> Self {
@@ -84,7 +102,7 @@ impl RenderOnce for IconButton {
         let pressed = focus.clone();
         let rung = focus
             .as_ref()
-            .is_some_and(|focus| ui::Modality::rings(focus, window, cx));
+            .is_some_and(|focus| crate::foundation::Modality::rings(focus, window, cx));
         let button = HoverFill::new(self.id, palette.sidebar_element_hover())
             .apply(base, (window, cx))
             .when_some(focus.as_ref(), InteractiveElement::track_focus)
@@ -132,7 +150,6 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{Context, IntoElement, Render, TestAppContext, Window, point, px};
-    use ui::IconName;
 
     use super::*;
 
@@ -168,7 +185,7 @@ mod tests {
 
     #[gpui::test]
     fn a_press_puts_the_keyboard_on_a_focusable_button(cx: &mut TestAppContext) {
-        cx.update(|cx| ui::init(cx).expect("ui installs"));
+        cx.update(|cx| crate::init(cx).expect("ui installs"));
         let (view, cx) = cx.add_window_view(|_, cx| Focusing {
             focus: cx.focus_handle(),
         });
@@ -182,7 +199,7 @@ mod tests {
 
     #[gpui::test]
     fn a_click_runs_the_handler(cx: &mut TestAppContext) {
-        cx.update(|cx| ui::init(cx).expect("ui installs"));
+        cx.update(|cx| crate::init(cx).expect("ui installs"));
         let clicks = Rc::new(Cell::new(0));
         let shared = Rc::clone(&clicks);
         let (_, cx) = cx.add_window_view(|_, _| Host { clicks: shared });

@@ -2,6 +2,7 @@ mod button;
 mod divider;
 mod drag;
 mod editor;
+mod icon_button;
 mod tabs;
 mod toggle;
 
@@ -12,5 +13,6 @@ pub use editor::{
     TextArea, TextAreaCondition, TextAreaSize, TextInput, TextInputEvent, TextInputStyle,
 };
 pub(crate) use editor::{text_area_bindings, text_input_bindings};
+pub use icon_button::IconButton;
 pub use tabs::{TabItem, Tabs, TabsStyle};
 pub use toggle::{Checkbox, Switch};

@@ -3,9 +3,9 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Command, Intent};
-use ui::{IconName, Pose};
+use ui::{IconButton, IconName, Pose};
 
-use crate::column::footer::{IconButton, foot_row};
+use crate::column::footer::foot_row;
 use crate::sidebar::Sidebar;
 
 const CHIP_GAP: f32 = 2.0;
