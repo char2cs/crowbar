@@ -1,6 +1,7 @@
 pub(crate) mod covering;
 mod covers;
 mod entry;
+mod escape;
 pub(crate) mod opening;
 pub(crate) mod painting;
 
@@ -58,6 +59,13 @@ impl Cover {
             .filter_map(|entry| entry.away.clone())
             .collect();
         window.defer(cx, move |window, cx| run(&aways, window, cx));
+    }
+
+    fn topmost_away(&self) -> Option<Away> {
+        self.open
+            .values()
+            .rev()
+            .find_map(|entry| entry.away.clone())
     }
 
     pub(crate) fn open(

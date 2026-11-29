@@ -378,6 +378,29 @@ mod tests {
         assert_eq!(*log.borrow(), vec!["cancel", "delete", "cancel", "delete"]);
     }
 
+    #[gpui::test]
+    fn escape_closes_the_dialog_after_its_focused_field_is_gone(cx: &mut TestAppContext) {
+        let field = cx.update(|cx| cx.focus_handle());
+        let (shown, closed) = (Rc::new(Cell::new(true)), Rc::new(Cell::new(0)));
+        let (inner, showing, count) = (field.clone(), Rc::clone(&shown), Rc::clone(&closed));
+        let cx = open(cx, move |_, _| {
+            let field = div().size(px(20.0)).track_focus(&inner);
+            let count = Rc::clone(&count);
+            Dialog::new("d")
+                .title("Pair")
+                .body(div().children(showing.get().then_some(field)))
+                .on_close(move |_, _| count.set(count.get() + 1))
+        });
+        cx.run_until_parked();
+        cx.update(|window, cx| window.focus(&field, cx));
+        cx.run_until_parked();
+        shown.set(false);
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        cx.simulate_keystrokes("escape");
+        assert_eq!(closed.get(), 1);
+    }
+
     fn counting_dialog(
         field: &FocusHandle,
         typed: &Rc<Cell<usize>>,

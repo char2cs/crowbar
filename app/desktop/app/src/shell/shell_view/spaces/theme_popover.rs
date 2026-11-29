@@ -10,7 +10,7 @@ use gpui::{
 };
 use sidebar::DockSide;
 use themepicker::ThemePicker;
-use ui::{ClosePopover, Float, Motion, POPOVER_CONTEXT, Portal, SPRING, Shaped, layer, radius};
+use ui::{Float, Motion, Portal, SPRING, Shaped, layer, radius};
 
 use crate::shell::shell_view::spaces::theme_editor::ThemeEditor;
 
@@ -40,7 +40,7 @@ impl ThemePopover {
     ) -> Portal {
         let picker = self.editor.picker.clone();
         Portal::cover("theme-popover", move |_, cx| {
-            let shown = placed(side, card(&picker, Rc::clone(&close), cx));
+            let shown = placed(side, card(&picker, cx));
             div()
                 .relative()
                 .size_full()
@@ -75,15 +75,12 @@ fn entrance(cx: &App) -> Animation {
 
 fn card(
     picker: &Entity<ThemePicker>,
-    close: Close,
     cx: &App,
 ) -> Div {
     let card = div()
         .flex()
         .flex_col()
         .min_h_0()
-        .key_context(POPOVER_CONTEXT)
-        .on_action(move |_: &ClosePopover, window, cx| close(window, cx))
         .occlude()
         .rounded(radius::XXL)
         .shadow(vec![drop_shadow()])

@@ -126,6 +126,37 @@ mod tests {
     }
 
     #[gpui::test]
+    fn escape_closes_the_icon_editor_and_gives_the_keyboard_back(cx: &mut TestAppContext) {
+        answer_menus_with(cx, Some(vec![1]));
+        let (_, _, cx) = open(cx, DemoShell::rich());
+        still(cx);
+        cx.update(|window, _| window.activate_window());
+        press(cx, "space-button");
+        let before = cx.update(|window, cx| window.focused(cx));
+        context_press(cx, "space-row-website");
+        escape_leaves_the_view(cx, before.as_ref());
+        context_press(cx, "space-row-website");
+        let actions = cx.debug_bounds("icon-actions").expect("opened");
+        let emoji = point(actions.right() - px(4.0), actions.center().y);
+        cx.simulate_click(emoji, gpui::Modifiers::none());
+        cx.run_until_parked();
+        escape_leaves_the_view(cx, before.as_ref());
+    }
+
+    fn escape_leaves_the_view(
+        cx: &mut gpui::VisualTestContext,
+        before: Option<&gpui::FocusHandle>,
+    ) {
+        assert!(cx.debug_bounds("icon-editor").is_some(), "opened");
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("icon-editor").is_none(), "closed");
+        assert!(cx.debug_bounds("space-search").is_some(), "view open");
+        let after = cx.update(|window, cx| window.focused(cx));
+        assert_eq!(after.as_ref(), before, "back in the search field");
+    }
+
+    #[gpui::test]
     fn delete_space_asks_before_removing(cx: &mut TestAppContext) {
         answer_menus_with(cx, Some(vec![5]));
         let asked = crate::test_support::answer_alerts_with(cx, None);

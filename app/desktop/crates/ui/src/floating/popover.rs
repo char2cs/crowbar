@@ -1,9 +1,6 @@
-mod actions;
 mod popover_handle;
 mod state;
 
-pub(crate) use actions::bindings;
-pub use actions::{ClosePopover, POPOVER_CONTEXT};
 pub use popover_handle::PopoverHandle;
 
 use std::rc::Rc;
@@ -96,9 +93,12 @@ impl RenderOnce for Popover {
         let content = self.content;
         let panel: popup::Content = Rc::new(move |window, cx| panel(&state, &content, window, cx));
         wrapper
-            .child(popup::click_away((id.clone(), "away"), move |_, cx| {
-                close(&closer, cx);
-            }))
+            .child(popup::click_away(
+                (id.clone(), "away"),
+                move |window, cx| {
+                    close(&closer, window, cx);
+                },
+            ))
             .child(popup::placed(
                 (id, "panel").into(),
                 self.placement,
@@ -118,12 +118,9 @@ fn panel(
     let theme = *Theme::of(cx);
     let palette = theme.palette(Surface::Window);
     let focus = state.read(cx).focus.clone();
-    let closer = state.clone();
     let card = div()
         .id("ui-popover")
-        .key_context(POPOVER_CONTEXT)
         .track_focus(&focus)
-        .on_action(move |_: &ClosePopover, _, cx| close(&closer, cx))
         .occlude()
         .p(px(PADDING))
         .rounded(radius::LG)
@@ -146,28 +143,27 @@ fn open(
         return;
     }
     let focus = state.read(cx).focus.clone();
-    state.update(cx, |state, cx| {
-        state.open = true;
-        cx.notify();
-    });
+    state.update(cx, |state, cx| state.opened(window, cx));
     window.focus(&focus, cx);
 }
 
 fn close(
     state: &Entity<State>,
+    window: &mut Window,
     cx: &mut App,
 ) {
-    state.update(cx, |state, cx| {
-        state.open = false;
-        cx.notify();
-    });
+    let focus = state.read(cx).focus.clone();
+    let from = state.update(cx, State::closing);
+    if let Some(from) = from.filter(|_| focus.contains_focused(window, cx)) {
+        window.focus(&from, cx);
+    }
 }
 
 opaque_debug!(Popover);
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, point, px};
+    use gpui::{TestAppContext, Visibility, point, px};
 
     use super::*;
     use crate::control::Button;
@@ -194,6 +190,38 @@ mod tests {
         cx.run_until_parked();
         assert!(cx.debug_bounds("popover-body").is_some());
         cx.simulate_keystrokes("escape");
+        assert!(cx.debug_bounds("popover-body").is_none());
+    }
+
+    fn holding(
+        field: &gpui::FocusHandle,
+        shown: &Rc<std::cell::Cell<Visibility>>,
+    ) -> Popover {
+        let (field, shown) = (field.clone(), Rc::clone(shown));
+        Popover::new("pop", Button::new("trigger", "Open"), move |_, _| {
+            let child = div().size(px(20.0)).track_focus(&field);
+            div()
+                .debug_selector(|| "popover-body".into())
+                .size(px(40.0))
+                .children((shown.get() == Visibility::Visible).then_some(child))
+        })
+    }
+
+    #[gpui::test]
+    fn escape_closes_it_after_the_element_holding_its_keyboard_is_gone(cx: &mut TestAppContext) {
+        let field = cx.update(|cx| cx.focus_handle());
+        let shown = Rc::new(std::cell::Cell::new(Visibility::Visible));
+        let (inner, showing) = (field.clone(), Rc::clone(&shown));
+        let cx = open(cx, move |_, _| holding(&inner, &showing));
+        cx.simulate_click(point(px(10.0), px(10.0)), gpui::Modifiers::none());
+        cx.run_until_parked();
+        cx.update(|window, cx| window.focus(&field, cx));
+        cx.run_until_parked();
+        shown.set(Visibility::Hidden);
+        cx.update(|window, _| window.refresh());
+        settle(cx);
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
         assert!(cx.debug_bounds("popover-body").is_none());
     }
 

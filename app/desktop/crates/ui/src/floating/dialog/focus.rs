@@ -12,8 +12,10 @@ impl Focus {
         window: &mut Window,
         cx: &mut App,
     ) -> Self {
-        let focus =
-            window.use_keyed_state((id, "focus"), cx, |window, cx| Self::opening(window, cx));
+        let focus = window.use_keyed_state((id, "focus"), cx, |window, cx| {
+            cx.on_focus_lost(window, Self::hold).detach();
+            Self::opening(window, cx)
+        });
         focus.read(cx).clone()
     }
 
@@ -29,6 +31,16 @@ impl Focus {
         let first = focus.clone();
         window.defer(cx, move |window, cx| first.focus_first(window, cx));
         focus
+    }
+
+    fn hold(
+        &mut self,
+        window: &mut Window,
+        cx: &mut gpui::Context<'_, Self>,
+    ) {
+        if self.root.is_rendered(window) {
+            self.focus_first(window, cx);
+        }
     }
 
     fn focus_first(

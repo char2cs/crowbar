@@ -19,11 +19,11 @@ pub use display::{
 };
 pub use error::Error;
 pub use floating::{
-    AlertButton, AlertRequest, AlertRole, AskAlert, ClosePopover, ContextMenu, Cover, Dialog,
-    DialogSize, DialogStyle, DragGhost, DropdownMenu, Float, FloatHost, FloatRegion, MenuAction,
-    MenuEdge, MenuItem, MenuPath, NativeAlert, NativeEntry, NativeMenu, NativeRequest,
-    POPOVER_CONTEXT, Placement, Popover, PopoverHandle, PopupMenu, Portal, Select, Shaped,
-    TabPreview, Tooltip, TooltipSide, click_away, install_float_host, on_context_click,
+    AlertButton, AlertRequest, AlertRole, AskAlert, ContextMenu, Cover, Dialog, DialogSize,
+    DialogStyle, DragGhost, DropdownMenu, Float, FloatHost, FloatRegion, MenuAction, MenuEdge,
+    MenuItem, MenuPath, NativeAlert, NativeEntry, NativeMenu, NativeRequest, Placement, Popover,
+    PopoverHandle, PopupMenu, Portal, Select, Shaped, TabPreview, Tooltip, TooltipSide, click_away,
+    install_float_host, on_context_click,
 };
 pub use foundation::{
     Appearance, Breakpoint, CaretBlink, ChoiceKind, ChooseFiles, CubicBezier, Easing, FileChoice,

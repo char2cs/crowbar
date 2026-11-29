@@ -1,9 +1,10 @@
-use gpui::{Context, FocusHandle};
+use gpui::{Context, FocusHandle, Subscription, Window};
 
-#[derive(Debug)]
 pub(crate) struct State {
     pub(crate) open: bool,
     pub(crate) focus: FocusHandle,
+    from: Option<FocusHandle>,
+    holding: Option<Subscription>,
 }
 
 impl State {
@@ -11,6 +12,39 @@ impl State {
         Self {
             open: false,
             focus: cx.focus_handle(),
+            from: None,
+            holding: None,
+        }
+    }
+
+    pub(super) fn opened(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.open = true;
+        self.from = window.focused(cx);
+        self.holding = Some(cx.on_focus_lost(window, Self::hold));
+        cx.notify();
+    }
+
+    pub(super) fn closing(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) -> Option<FocusHandle> {
+        self.open = false;
+        self.holding = None;
+        cx.notify();
+        self.from.take()
+    }
+
+    fn hold(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.focus.is_rendered(window) {
+            window.focus(&self.focus, cx);
         }
     }
 }
