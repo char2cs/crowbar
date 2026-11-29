@@ -9,6 +9,7 @@ pub struct IdeFrame {
     pub chat: Rect,
     pub chat_shown: Rect,
     pub chat_opacity: f32,
+    page: (f32, f32),
 }
 
 impl IdeFrame {
@@ -20,10 +21,31 @@ impl IdeFrame {
         chat_share: f32,
     ) -> Self {
         let share = (area, chat_share);
-        match stop {
+        let frame = match stop {
             IdeStop::Dock(edge) => docked(edge, share),
             IdeStop::Full => full(context, share),
             IdeStop::Closed(edge) => closed(edge, share),
+        };
+        let page = (frame.card.width, frame.card.height);
+        Self { page, ..frame }
+    }
+
+    #[must_use]
+    pub fn looks_like(
+        &self,
+        other: &Self,
+    ) -> bool {
+        let seen = |frame: &Self| (frame.card, frame.chat_shown, frame.chat_opacity);
+        seen(self) == seen(other)
+    }
+
+    #[must_use]
+    pub fn page_card(&self) -> Rect {
+        let (width, height) = self.page;
+        Rect {
+            width,
+            height,
+            ..self.card
         }
     }
 
@@ -34,8 +56,7 @@ impl IdeFrame {
         k: f32,
     ) -> Self {
         let card = self.card.mix(to.card, k);
-        let rooms = self.chat.hull(to.chat);
-        let chat = self.chat.mix(to.chat, k).overlap(rooms);
+        let chat = self.chat.hull(to.chat);
         let shown = self.chat_shown.mix(to.chat_shown, k).overlap(chat);
         let opacity = self.chat_opacity + (to.chat_opacity - self.chat_opacity) * k;
         Self {
@@ -43,12 +64,15 @@ impl IdeFrame {
             chat,
             chat_shown: shown.uncovered_by(card),
             chat_opacity: opacity.clamp(0.0, 1.0),
+            page: larger(self.page, to.page),
         }
     }
 
     #[must_use]
     pub fn card_rows(&self) -> (Rect, Rect) {
-        cut_top(self.card, TOP_ROW_HEIGHT)
+        let (bar, _) = cut_top(self.card, TOP_ROW_HEIGHT);
+        let (_, page) = cut_top(self.page_card(), TOP_ROW_HEIGHT);
+        (bar, page)
     }
 
     pub(crate) fn nudged(
@@ -64,7 +88,7 @@ impl IdeFrame {
             height: base.height + (drawn.height - since.height) * weight,
         };
         let card = moved(self.card, drawn.card, since.card);
-        let chat = moved(self.chat, drawn.chat, since.chat).overlap(area);
+        let chat = self.chat.hull(drawn.chat).overlap(area);
         let shown = moved(self.chat_shown, drawn.chat_shown, since.chat_shown).overlap(chat);
         let opacity = self.chat_opacity + (drawn.chat_opacity - since.chat_opacity) * weight;
         Self {
@@ -72,8 +96,16 @@ impl IdeFrame {
             chat,
             chat_shown: shown.uncovered_by(card),
             chat_opacity: opacity.clamp(0.0, 1.0),
+            page: larger(self.page, drawn.page),
         }
     }
+}
+
+fn larger(
+    a: (f32, f32),
+    b: (f32, f32),
+) -> (f32, f32) {
+    (a.0.max(b.0), a.1.max(b.1))
 }
 
 fn docked(
@@ -87,6 +119,7 @@ fn docked(
         chat,
         chat_shown: chat,
         chat_opacity: 1.0,
+        page: (0.0, 0.0),
     }
 }
 
@@ -102,6 +135,7 @@ fn full(
         chat,
         chat_shown: before(chat, card, context),
         chat_opacity: 0.0,
+        page: (0.0, 0.0),
     }
 }
 
@@ -117,6 +151,7 @@ fn closed(
         chat: area,
         chat_shown: area,
         chat_opacity: 1.0,
+        page: (0.0, 0.0),
     }
 }
 
@@ -308,6 +343,30 @@ mod tests {
     }
 
     #[test]
+    fn a_moving_chat_keeps_the_larger_room_from_end_to_end() {
+        for edge in [L, R, T, B] {
+            let closed = IdeFrame::of(Closed(edge), edge, AREA, 0.5);
+            let docked = IdeFrame::of(Dock(edge), edge, AREA, 0.5);
+            let seen = [0.0, 0.3, 0.7, 1.0].map(|k| closed.mix(&docked, k).chat);
+            assert_eq!(seen, [AREA; 4], "{edge:?}");
+        }
+    }
+
+    #[test]
+    fn a_spreading_card_lays_its_page_out_at_the_full_size_both_ways() {
+        let docked = IdeFrame::of(Dock(R), R, AREA, 0.5);
+        let full = IdeFrame::of(Full, R, AREA, 0.5);
+        let wanted = size_of(full.card_rows().1);
+        for moving in [docked.mix(&full, 0.2), full.mix(&docked, 0.8)] {
+            assert_eq!(size_of(moving.card_rows().1), wanted, "{moving:?}");
+        }
+    }
+
+    fn size_of(rect: Rect) -> (f32, f32) {
+        (rect.width, rect.height)
+    }
+
+    #[test]
     fn past_an_end_the_chat_stays_inside_the_pane_and_clear_of_the_card() {
         let closed = IdeFrame::of(Closed(R), R, AREA, 0.5);
         let docked = IdeFrame::of(Dock(R), R, AREA, 0.5);
@@ -324,7 +383,10 @@ mod tests {
         let full = IdeFrame::of(Full, B, AREA, 0.5);
         let top = IdeFrame::of(Dock(T), T, AREA, 0.5);
         let held = bottom.mix(&full, 0.5);
-        assert_eq!(held.mix(&top, 0.0), held, "no jump at the release");
+        assert!(
+            held.mix(&top, 0.0).looks_like(&held),
+            "no jump at the release"
+        );
         for step in 0..=20_u8 {
             let seen = held.mix(&top, f32::from(step) / 20.0);
             assert!(!overlaps(seen.chat_shown, seen.card), "{step}: {seen:?}");

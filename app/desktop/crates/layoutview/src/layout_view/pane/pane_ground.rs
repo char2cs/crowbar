@@ -1,4 +1,6 @@
-use gpui::{Div, Hsla, Styled as _, div, px};
+use gpui::{
+    AnyElement, Div, Hsla, InteractiveElement as _, ParentElement as _, Styled as _, div, px,
+};
 use layout::Rect;
 
 use crate::geometry::corners::Corners;
@@ -29,6 +31,22 @@ pub(crate) fn within(
         y: hole.y + part.y,
         ..part
     }
+}
+
+pub(crate) fn placed(
+    at: Rect,
+    part: &str,
+    content: AnyElement,
+) -> Div {
+    let selector = format!("pane-part-{part}");
+    div()
+        .debug_selector(move || selector)
+        .absolute()
+        .left(px(at.x))
+        .top(px(at.y))
+        .w(px(at.width))
+        .h(px(at.height))
+        .child(content)
 }
 
 #[cfg(test)]

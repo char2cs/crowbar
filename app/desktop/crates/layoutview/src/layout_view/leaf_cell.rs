@@ -9,11 +9,11 @@ use ui::{Motion, Sash, Surface};
 use crate::geometry::pane_frame::PaneFrame;
 use crate::layout_view::LayoutView;
 use crate::layout_view::hover_source::HoverSource;
+use crate::layout_view::pane::editor_seat::{EditorSeat, seated};
 use crate::layout_view::pane::ide_card::IdeCard;
 use crate::layout_view::pane::pane_cell::{PaneCell, PressableParts};
-use crate::layout_view::pane::pane_ground::within;
+use crate::layout_view::pane::pane_ground::placed;
 use crate::layout_view::swipe::laid_group::LaidGroup;
-use crate::layoutview::radius_under;
 
 impl LayoutView {
     #[must_use]
@@ -91,13 +91,12 @@ impl LayoutView {
             .map(|(chat, at)| Self::chat_sash((chat, at), (&shown, area), cx));
         let chat = group.chat().zip(shown.chat).map(|(pane, at)| {
             let content = self.source.content(pane, window, cx);
-            let at = self.seat(Some(pane), (at, None), &frame);
+            let at = seated((self.source.as_ref(), Some(pane)), (at, None), &frame);
             faded(placed(at, pane.as_str(), content), laid.chat_opacity)
         });
-        let editor = shown
-            .editor
-            .map(|at| self.seat(group.active_tab(), (at, shown.card), &frame))
-            .map(|at| self.editor_part((group, at), window, cx));
+        let tab = (self.source.as_ref(), group.active_tab());
+        let editor = EditorSeat::of(tab, laid, &frame)
+            .map(|seat| seat.around(self.editor_part((group, seat.content()), window, cx)));
         let bar = shown
             .tab_bar
             .zip(self.strip_for(group, cx))
@@ -142,20 +141,6 @@ impl LayoutView {
             .child(Sash::new(chat.as_str().to_owned(), axis).on(Surface::Window));
         let name = format!("sash-{}", chat.as_str());
         placed(at, &name, hit.into_any_element()).into_any_element()
-    }
-
-    fn seat(
-        &self,
-        pane: Option<&PaneId>,
-        part: (Rect, Option<Rect>),
-        frame: &PaneFrame,
-    ) -> Rect {
-        if pane.is_some_and(|pane| !self.source.is_native(pane)) {
-            return part.0;
-        }
-        let held = |rect: Rect| within(rect, frame.hole);
-        let card = part.1.map(|card| frame.card_at_home(held(card)));
-        radius_under((held(part.0), card), frame).clear_part(part.0)
     }
 
     fn editor_part(
@@ -228,7 +213,7 @@ fn pressable(
     };
     [
         (laid.chat_clip, group.chat()),
-        (laid.shown.editor, group.active_tab()),
+        (laid.editor_seen(), group.active_tab()),
     ]
     .map(|(at, pane)| at.map(within).zip(pane.cloned()))
 }
@@ -241,22 +226,6 @@ fn faded(
         return part.opacity(opacity);
     }
     part
-}
-
-fn placed(
-    at: Rect,
-    part: &str,
-    content: AnyElement,
-) -> Div {
-    let selector = format!("pane-part-{part}");
-    div()
-        .debug_selector(move || selector)
-        .absolute()
-        .left(px(at.x))
-        .top(px(at.y))
-        .w(px(at.width))
-        .h(px(at.height))
-        .child(content)
 }
 
 #[cfg(test)]

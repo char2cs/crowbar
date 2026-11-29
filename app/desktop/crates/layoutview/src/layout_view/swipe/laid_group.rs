@@ -6,6 +6,7 @@ pub(crate) struct LaidGroup {
     pub(crate) chat_clip: Option<Rect>,
     pub(crate) chat_opacity: f32,
     pub(crate) leaving: Option<Rect>,
+    pub(crate) page_card: Option<Rect>,
 }
 
 impl LaidGroup {
@@ -15,7 +16,17 @@ impl LaidGroup {
             chat_clip: shown.chat,
             chat_opacity: 1.0,
             leaving: None,
+            page_card: shown.card,
         }
+    }
+
+    pub(crate) fn editor_seen(&self) -> Option<Rect> {
+        let editor = self.shown.editor?;
+        let card = self
+            .shown
+            .card
+            .filter(|_| self.page_card != self.shown.card);
+        Some(card.map_or(editor, |card| editor.overlap(card)))
     }
 
     pub(crate) fn moving(
@@ -41,6 +52,7 @@ impl LaidGroup {
             chat_clip: chat.map(|_| clip),
             chat_opacity: frame.chat_opacity,
             leaving,
+            page_card: Some(frame.page_card()),
         }
     }
 }

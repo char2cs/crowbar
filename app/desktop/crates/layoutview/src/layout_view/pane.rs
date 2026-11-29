@@ -1,3 +1,4 @@
+pub(super) mod editor_seat;
 mod handle_button;
 mod hover_route;
 pub(super) mod ide_card;

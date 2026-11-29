@@ -102,10 +102,13 @@ impl ShellView {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use gpui::TestAppContext;
     use keymap::ShellCommand;
     use layout::{Edge, IdeStop};
     use platform::{ScrollPhase, ScrollVerdict};
+    use webview::Call;
 
     use crate::shell::shell_view::swipe::test_support::{HEADER, Trackpad, step_toward};
     use crate::shell::shell_view::test_support::run;
@@ -249,5 +252,39 @@ mod tests {
         let after = pad.phase(ScrollPhase::Changed, delta);
         assert_eq!((after, pad.held()), (ScrollVerdict::Pass, None));
         assert!(matches!(pad.rest(), IdeStop::Closed(_)));
+    }
+
+    #[gpui::test]
+    fn a_frame_under_the_fingers_only_moves_and_clips_the_web_views(cx: &mut TestAppContext) {
+        let mut pad = Trackpad::over_a_shell(cx);
+        let header = pad.chat_header();
+        pad.touch(header);
+        pad.answer(HEADER);
+        let delta = step_toward(Edge::Left);
+        pad.phase(ScrollPhase::Changed, delta);
+        let before = pad.opened.mock.calls().len();
+        for _ in 0..12 {
+            pad.phase(ScrollPhase::Changed, delta);
+        }
+        let calls = pad.opened.mock.calls().split_off(before);
+        let repainted =
+            |call: &Call| matches!(call, Call::SetBackground { .. } | Call::Eval { .. });
+        assert!(!calls.iter().any(repainted), "{calls:?}");
+        let placed = |call: &Call| match call {
+            Call::Place { id, placement } => Some((*id, *placement)),
+            _ => None,
+        };
+        let placed: Vec<_> = calls.iter().filter_map(placed).collect();
+        let sizes: BTreeSet<_> = placed
+            .iter()
+            .map(|(id, at)| (*id, at.page.width.to_bits(), at.page.height.to_bits()))
+            .collect();
+        let clips: BTreeSet<_> = placed
+            .iter()
+            .map(|(id, at)| (*id, at.clip.width.to_bits()))
+            .collect();
+        let views: BTreeSet<_> = sizes.iter().map(|(id, ..)| *id).collect();
+        assert_eq!(sizes.len(), views.len(), "one size each: {sizes:?}");
+        assert!(clips.len() > views.len(), "the clip follows: {clips:?}");
     }
 }

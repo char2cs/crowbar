@@ -25,7 +25,7 @@ impl IdeGlide {
         clock: (Instant, Motion),
     ) -> Option<Self> {
         let ((from, velocity), (now, motion)) = (release, clock);
-        if from.frame == geometry.frame(geometry.stop) {
+        if from.frame.looks_like(&geometry.frame(geometry.stop)) {
             return None;
         }
         let mut spring = Spring::resting(0.0, TUNING);
@@ -153,7 +153,10 @@ mod tests {
             let mut glide = IdeGlide::released(release, &at, (now, Motion::default()))
                 .expect("somewhere to go");
             let first = glide.drawn(&at);
-            assert_eq!(first.frame, held(point).frame, "{to:?}: no jump");
+            assert!(
+                first.frame.looks_like(&held(point).frame),
+                "{to:?}: no jump"
+            );
             assert_eq!((first.leaving, glide.heading()), (leaving, to));
             let seen = |drawn: IdeDrawn| drawn.point.map(|point| point.k);
             assert_eq!(seen(first), ends.map(|(start, _)| start), "{to:?}");

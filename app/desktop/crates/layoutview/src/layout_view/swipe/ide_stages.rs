@@ -201,12 +201,12 @@ mod tests {
             let at = geometry(now);
             stages.follow(&group, (was, &at), clock);
             let drawn = stages.get(&group).expect(name).drawn(&at);
-            assert_eq!(drawn.frame, at.frame(from), "{name}");
+            assert!(drawn.frame.looks_like(&at.frame(from)), "{name}");
             let back = geometry(was);
             stages.follow(&group, (now, &back), clock);
             let turned = stages.get(&group).map(|stage| stage.drawn(&back).frame);
             assert!(
-                turned.is_none_or(|frame| frame == drawn.frame),
+                turned.is_none_or(|frame| frame.looks_like(&drawn.frame)),
                 "{name}: no jump"
             );
             stages.hold(&group, (drawn, &at), clock);

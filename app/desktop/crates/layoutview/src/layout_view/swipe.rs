@@ -528,6 +528,30 @@ mod tests {
             ("a sliding page", EditorView::Closed, EditorView::Open, "t1"),
             ("a covered chat", EditorView::Open, EditorView::Cover, "a"),
             ("a leaving page", EditorView::Open, EditorView::Closed, "t1"),
+            (
+                "a spreading page",
+                EditorView::Open,
+                EditorView::Cover,
+                "t1",
+            ),
+            (
+                "an unspreading page",
+                EditorView::Cover,
+                EditorView::Open,
+                "t1",
+            ),
+            (
+                "a chat giving way",
+                EditorView::Closed,
+                EditorView::Open,
+                "a",
+            ),
+            (
+                "a chat taking room back",
+                EditorView::Open,
+                EditorView::Closed,
+                "a",
+            ),
         ];
         for (name, from, to, pane) in cases {
             let mut stage = stage(cx, from);
@@ -610,5 +634,60 @@ mod tests {
         let tab = stage.layout.showing("").cloned();
         assert!(tab.is_some());
         assert_eq!(stage.target((40.0, 200.0)).map(|target| target.part), None);
+    }
+
+    fn drawn_size(
+        stage: &mut Stage<'_>,
+        part: &'static str,
+    ) -> (u32, u32) {
+        let size = stage.cx.debug_bounds(part).expect(part).size;
+        (
+            f32::from(size.width).to_bits(),
+            f32::from(size.height).to_bits(),
+        )
+    }
+
+    fn drawn_sizes(
+        stage: &mut Stage<'_>,
+        part: &'static str,
+    ) -> BTreeSet<(u32, u32)> {
+        let frame = |_| {
+            let size = drawn_size(stage, part);
+            stage.after(FRAME);
+            size
+        };
+        (0..8).map(frame).collect()
+    }
+
+    #[gpui::test]
+    fn a_native_tab_is_laid_out_once_while_the_card_spreads_and_comes_back(
+        cx: &mut TestAppContext
+    ) {
+        let source = FakeSource::starting_at_first_tab().native(pane_id("t1"));
+        let mut stage = staged(cx, with_ide(EditorView::Open), source);
+        let docked = drawn_size(&mut stage, "pane-part-t1");
+        for view in [EditorView::Cover, EditorView::Open] {
+            stage.apply(view);
+            let moving = drawn_sizes(&mut stage, "pane-part-t1");
+            assert_eq!(moving.len(), 1, "{view:?}: {moving:?}");
+            stage.rest();
+        }
+        assert_eq!(drawn_size(&mut stage, "pane-part-t1"), docked);
+    }
+
+    #[gpui::test]
+    fn a_held_drag_lays_the_chat_and_the_page_out_once(cx: &mut TestAppContext) {
+        let mut stage = stage(cx, EditorView::Closed);
+        let mut swipe = stage.swipe(Edge::Left, 40.0);
+        stage.hold(&swipe);
+        stage.apply(EditorView::Open);
+        let mut sizes = BTreeSet::new();
+        for _ in 0..10 {
+            swipe.advance(20.0, 1.05);
+            stage.hold(&swipe);
+            let [chat, page] = ["a", "t1"].map(|name| stage.hole(name).expect(name).rect);
+            sizes.insert([chat.width, chat.height, page.width, page.height].map(f32::to_bits));
+        }
+        assert_eq!(sizes.len(), 1, "{sizes:?}");
     }
 }

@@ -80,13 +80,18 @@ fn editor_hole(
 ) -> Option<(PaneHole, Option<Rect>)> {
     let pane = group.active_tab()?.clone();
     let at = within(laid.shown.editor?, frame.hole);
-    let card = laid.shown.card.map(|card| within(card, frame.hole));
-    let (rect, bounds) = editor_page(at, card, (frame, ring));
-    let radius = where_cut(radius_under((at, card), frame), at, frame);
+    let held = |card: Option<Rect>| card.map(|card| within(card, frame.hole));
+    let seen = within(laid.editor_seen()?, frame.hole);
+    let (rect, bounds) = editor_page(at, held(laid.page_card), (frame, ring));
+    let radius = where_cut(
+        radius_under((seen, held(laid.shown.card)), frame),
+        seen,
+        frame,
+    );
     let hole = PaneHole {
         pane,
         rect,
-        clip: at,
+        clip: seen,
         radius,
         opacity: 1.0,
     };

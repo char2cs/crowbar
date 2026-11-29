@@ -8,7 +8,9 @@ impl PaneHost {
         &mut self,
         color: Color,
     ) -> Result<()> {
-        self.factory.set_background(color);
+        if !self.factory.set_background(color) {
+            return Ok(());
+        }
         self.pool
             .views()
             .filter(|(kind, _)| **kind != webview::Kind::Browser)
@@ -47,7 +49,8 @@ mod tests {
         let mut f = fixture();
         f.sync(&[instance("p1", "core.chat")], &["p1"], Some("p1"));
         f.host.set_background(SURFACE).unwrap();
-        assert_eq!(backgrounds(&f), vec![SURFACE], "the one live view");
+        f.host.set_background(SURFACE).unwrap();
+        assert_eq!(backgrounds(&f), vec![SURFACE], "the one live view, once");
     }
 
     #[test]

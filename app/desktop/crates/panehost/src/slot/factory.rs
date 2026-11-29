@@ -42,8 +42,8 @@ impl Factory {
     pub(crate) fn set_background(
         &self,
         color: Color,
-    ) {
-        self.background.set(Some(color));
+    ) -> bool {
+        self.background.replace(Some(color)) != Some(color)
     }
 
     pub(crate) fn clear_browsing_data(&self) -> webview::Result<()> {
