@@ -132,16 +132,13 @@ describe('DraftChatPane', () => {
     expect(screen.getByRole('group', { name: 'New thread' })).toContainElement(chip)
   })
 
-  it('shows GOAL, WHERE and KEEP until something is typed', async () => {
+  it('offers to start only once something is typed, under no hint rows', async () => {
     render(pane())
-    expect(screen.getByText('GOAL')).toBeInTheDocument()
-    expect(screen.getByText('WHERE')).toBeInTheDocument()
-    expect(screen.getByText('KEEP')).toBeInTheDocument()
+    expect(screen.queryByRole('term')).not.toBeInTheDocument()
     expect(start()).toBeDisabled()
 
     await type('fix the bug')
 
-    expect(screen.queryByText('GOAL')).not.toBeInTheDocument()
     expect(start()).toBeEnabled()
   })
 
@@ -153,7 +150,6 @@ describe('DraftChatPane', () => {
     render(pane())
 
     expect(boxText()).toBe('fix the bug')
-    expect(screen.queryByText('GOAL')).not.toBeInTheDocument()
   })
 
   it('adds no heading syntax to the first line, and Enter starts a second paragraph', async () => {

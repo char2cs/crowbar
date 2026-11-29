@@ -13,7 +13,6 @@ import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
 import { promoteDraftThread } from '@/components/layout/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import { Button } from '@/components/ui/button'
-import { GhostPrompts } from '@/features/agent/chat/ghost-prompts'
 import { isSendKey } from '@/features/agent/chat/lib/send-key'
 import { newThreadPhrase } from '@/features/agent/chat/new-thread-phrase'
 import { ComposerActionButton } from '@/features/agent/composer/composer-action-button'
@@ -159,7 +158,6 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           editorRef={editorRef}
           chatId={props.chatId}
           phrase={phrase}
-          hasText={hasText}
           onHasText={setHasText}
           draft={draft}
         />
@@ -181,14 +179,12 @@ function DraftDocument({
   editorRef,
   chatId,
   phrase,
-  hasText,
   onHasText,
   draft,
 }: {
   editorRef: EditorRef
   chatId: string
   phrase: string
-  hasText: boolean
   onHasText: Dispatch<SetStateAction<boolean>>
   draft: ReturnType<typeof useDraftPromotion>
 }) {
@@ -211,7 +207,6 @@ function DraftDocument({
         onKeyDown={handleKeyDown}
         className="blk"
       />
-      {!hasText && <GhostPrompts />}
       <DraftAttachments files={draft.files} onRemove={draft.detach} />
     </div>
   )
