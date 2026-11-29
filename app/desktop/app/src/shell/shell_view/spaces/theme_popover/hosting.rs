@@ -176,6 +176,7 @@ mod tests {
     use crate::test_support::{CannedColors, RecordingHaptics};
 
     const ANSWER: [u8; 3] = [18, 52, 86];
+    const ANSWER_HEX: &str = "#123456";
     const ZEN_FLOOR: f64 = 0.3;
 
     struct Rig {
@@ -490,12 +491,23 @@ mod tests {
         assert!((opacity - ZEN_FLOOR).abs() < 1e-9, "{opacity}");
     }
 
+    // PLATFORM: macos asks its colour chooser; elsewhere the picker takes a hex value.
+    fn choose_the_colour(rig: &mut Rig) {
+        if cfg!(target_os = "macos") {
+            rig.click("theme-custom-swatch");
+            assert_eq!(rig.colors.asked(), [Rgb::from([0, 0, 0])], "asked");
+            return;
+        }
+        rig.click("theme-custom-hex");
+        rig.opened.window.simulate_input(ANSWER_HEX);
+        assert_eq!(rig.colors.asked(), [], "no chooser to ask");
+    }
+
     #[gpui::test]
     fn a_chosen_colour_reaches_the_picker(cx: &mut TestAppContext) {
         let mut rig = spaces(cx);
         rig.edit_theme();
-        rig.click("theme-custom-swatch");
-        assert_eq!(rig.colors.asked(), [Rgb::from([0, 0, 0])], "asked");
+        choose_the_colour(&mut rig);
         rig.click("theme-custom-add");
         let saved = rig.saved("a");
         let added = saved.custom().first().expect("a custom colour").color();

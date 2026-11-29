@@ -60,19 +60,31 @@ mod tests {
         opened.window.run_until_parked();
     }
 
+    // PLATFORM: off macos `mod` is Ctrl, and a focused terminal keeps its Ctrl+letter keys.
+    const TERMINAL_KEEPS_THE_CHORD: bool = !cfg!(target_os = "macos");
+
+    fn open_menu(opened: &mut Opened) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.run_shell_command(ShellCommand::NewChat, window, cx);
+        });
+        opened.window.run_until_parked();
+    }
+
     #[gpui::test]
-    fn command_n_in_the_ide_shows_the_menu(cx: &mut TestAppContext) {
-        let (mut opened, _) = with_terminal(cx);
+    fn command_n_in_the_ide_shows_the_menu_unless_the_terminal_keeps_it(cx: &mut TestAppContext) {
+        let (mut opened, terminal) = with_terminal(cx);
         let before = pane_count(&opened);
         press(&mut opened, ShellCommand::NewChat);
         assert_eq!(pane_count(&opened), before, "no new pane");
-        assert_eq!(shown_tab(&opened), None, "no IDE tab is selected");
+        let kept = TERMINAL_KEEPS_THE_CHORD.then_some(terminal);
+        assert_eq!(shown_tab(&opened), kept, "the selected IDE tab");
     }
 
     #[gpui::test]
     fn choosing_terminal_from_the_menu_shows_the_new_tab(cx: &mut TestAppContext) {
         let (mut opened, first) = with_terminal(cx);
-        press(&mut opened, ShellCommand::NewChat);
+        open_menu(&mut opened);
         let row = opened
             .window
             .debug_bounds("ide-menu-Terminal")
