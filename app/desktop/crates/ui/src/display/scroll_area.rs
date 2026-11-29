@@ -27,6 +27,7 @@ pub struct ScrollArea {
     id: ElementId,
     handle: ScrollHandle,
     content: AnyElement,
+    resting: f32,
 }
 
 impl ScrollArea {
@@ -39,7 +40,14 @@ impl ScrollArea {
             id: id.into(),
             handle: handle.clone(),
             content: content.into_any_element(),
+            resting: 0.0,
         }
+    }
+
+    #[must_use]
+    pub(crate) fn marking_overflow(mut self) -> Self {
+        self.resting = 1.0;
+        self
     }
 }
 
@@ -56,7 +64,7 @@ impl RenderOnce for ScrollArea {
             window,
             cx,
         );
-        let color = hsla(0.0, 0.0, THUMB_LIGHTNESS, THUMB_ALPHA).opacity(shown);
+        let color = hsla(0.0, 0.0, THUMB_LIGHTNESS, THUMB_ALPHA).opacity(shown.max(self.resting));
         div()
             .id(self.id.clone())
             .relative()

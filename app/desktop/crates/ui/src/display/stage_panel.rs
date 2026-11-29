@@ -142,7 +142,7 @@ fn scrolled(
     div()
         .flex_1()
         .min_h_0()
-        .child(ScrollArea::new("stage-body", handle.read(cx), centred))
+        .child(ScrollArea::new("stage-body", handle.read(cx), centred).marking_overflow())
 }
 
 fn footer(actions: Vec<StageAction>) -> Option<Div> {
@@ -256,6 +256,32 @@ mod tests {
         assert!(body.top() - panel.top() > px(250.0), "down: {body:?}");
         resized(cx, 200.0);
         assert_eq!(extent(cx, "body"), (100.0, 300.0), "kept its height");
+    }
+
+    fn thumb_shown(cx: &mut VisualTestContext) -> bool {
+        let widths: Vec<f32> = cx.update(|window, _| {
+            let scale = window.scale_factor();
+            let quads = window.painted_quads().into_iter();
+            let filled = quads.filter(|quad| !quad.background.is_transparent());
+            filled
+                .map(|quad| quad.bounds.size.width.0 / scale)
+                .collect()
+        });
+        widths.iter().any(|width| (width - 6.0).abs() < 0.5)
+    }
+
+    #[gpui::test]
+    fn a_body_with_more_below_shows_its_scrollbar_unasked(cx: &mut TestAppContext) {
+        let cx = open(cx, |_, _| {
+            let body = div().w(px(100.0)).h(px(300.0));
+            StagePanel::new("Title").body(body)
+        });
+        resized(cx, 1000.0);
+        assert!(!thumb_shown(cx), "everything fits");
+        resized(cx, 200.0);
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        assert!(thumb_shown(cx), "more below");
     }
 
     #[gpui::test]
