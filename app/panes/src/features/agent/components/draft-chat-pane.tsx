@@ -12,7 +12,6 @@ import {
 import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
 import { promoteDraftThread } from '@/components/layout/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
-import { draftOfPane } from '@/components/layout/draft-thread'
 import { Button } from '@/components/ui/button'
 import { GhostPrompts } from '@/features/agent/chat/ghost-prompts'
 import { isSendKey } from '@/features/agent/chat/lib/send-key'
@@ -59,6 +58,7 @@ const BELOW_OVERLAY_HEADER = {
 
 const NO_FILES: File[] = []
 const LIMIT_BYTES = LIMIT_MB * 1024 * 1024
+const IME_KEY_CODE = 229
 
 type EditorRef = RefObject<ChatMarkdownEditorHandle | null>
 
@@ -94,8 +94,7 @@ function useDraftPromotion(
   const { files } = attachments
   const typedSince = () => readDraft(chatId)
 
-  const restore = (prompt: string, draftId: string | undefined) => {
-    if (draftOfPane(paneId)?.draftId !== draftId) return
+  const restore = (prompt: string) => {
     const rest = typedSince().trim()
     writeDraft(chatId, rest ? `${prompt}\n\n${rest}` : prompt)
   }
@@ -106,10 +105,12 @@ function useDraftPromotion(
     const refused = refusal(prompt)
     setError(refused ?? '')
     if (refused) return
-    const draftId = draftOfPane(paneId)?.draftId
     editorRef.current?.clear()
     const promoted = promoteDraftThread(paneId, { ...pick, files, text: prompt }, typedSince)
-    void promoted.finally(() => restore(prompt, draftId))
+    void promoted.then(
+      (accepted) => !accepted && restore(prompt),
+      () => restore(prompt),
+    )
   }
 
   const openTerminal = () => {
@@ -133,7 +134,8 @@ function useActivation({ isActive }: Pick<DraftChatPaneProps, 'isActive'>, edito
 
 function dismissOnEscape(event: KeyboardEvent, onDismiss: (() => void) | undefined) {
   if (event.key !== 'Escape' || event.defaultPrevented) return
-  if (!event.nativeEvent.isComposing) onDismiss?.()
+  const { isComposing, keyCode } = event.nativeEvent
+  if (!isComposing && keyCode !== IME_KEY_CODE) onDismiss?.()
 }
 
 export function DraftChatPane(props: DraftChatPaneProps) {

@@ -188,10 +188,9 @@ describe('DraftChatPane', () => {
   })
 
   it('gives a refused create its prompt back, ahead of what was typed meanwhile', async () => {
-    vi.spyOn(drafts, 'draftOfPane').mockReturnValue({ draftId: 'd1' } as never)
     let refuse = () => {}
     vi.spyOn(promote, 'promoteDraftThread').mockImplementation(
-      () => new Promise<void>((resolve) => (refuse = resolve)),
+      () => new Promise<boolean>((resolve) => (refuse = () => resolve(false))),
     )
     render(pane())
     await type('fix the bug')
@@ -248,7 +247,7 @@ describe('DraftChatPane', () => {
 
   it('opens the new chat on its terminal from the strip, keeping the box as the chat’s draft', async () => {
     platform.mobile = true
-    const spy = vi.spyOn(promote, 'promoteDraftThread').mockResolvedValue()
+    const spy = vi.spyOn(promote, 'promoteDraftThread').mockResolvedValue(true)
     render(pane())
     await type('fix the bug')
     expect(screen.getByRole('tab', { name: 'Chat' }).getAttribute('aria-selected')).toBe('true')
@@ -305,6 +304,19 @@ describe('DraftChatPane', () => {
     expect(boxText()).toBe('# fix the bug')
   })
 
+  it.each([
+    ['another chat', { draftId: 'c9' }],
+    ['nothing', null],
+  ])('keeps the prompt of a create refused once its pane holds %s', async (_, held) => {
+    const create = await sendThenPark()
+    vi.mocked(drafts.draftOfPane).mockReturnValue(held as never)
+
+    await create.finish()
+    render(pane())
+
+    expect(boxText()).toBe('# fix the bug')
+  })
+
   it('carries the words typed after a remount to the new chat', async () => {
     seedChatPaneRecord(windowPaneStore, 'p1', 'draft-1', null)
     vi.spyOn(outbox, 'sendPrompt').mockReturnValue({ ok: true })
@@ -335,6 +347,8 @@ describe('DraftChatPane', () => {
     render(pane({ surface: 'modal', onDismiss }))
     fireEvent.keyDown(box(), { key: 'Escape', isComposing: true })
     expect(onDismiss).not.toHaveBeenCalled()
+    fireEvent.keyDown(box(), { key: 'Escape', keyCode: 229 })
+    expect(onDismiss, 'WebKit ends the composition first').not.toHaveBeenCalled()
 
     await type('fix the bug')
     fireEvent.click(start())

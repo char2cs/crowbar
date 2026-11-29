@@ -95,7 +95,7 @@ async function openThreadDraft(
   await openHomeDraft(projectId, homeWorkspaceId, navigate)
 }
 
-function sendDraft(typedSince = () => ''): Promise<void> {
+function sendDraft(typedSince = () => ''): Promise<boolean> {
   return promoteDraftThread(draftPaneId()!, FIRST_PROMPT, typedSince)
 }
 

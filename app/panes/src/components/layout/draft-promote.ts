@@ -8,21 +8,26 @@ import {
 } from './draft-thread'
 import { startThread } from './thread-create'
 
-export function promoteDraftThread(
+export async function promoteDraftThread(
   paneId: string,
   prompt: DraftPrompt,
   typedSince: () => string,
-): Promise<void> {
+): Promise<boolean> {
   const draft = draftOfPane(paneId)
-  if (!draft || useDraftSendingStore.getState()[draft.draftId]) return Promise.resolve()
+  if (!draft || useDraftSendingStore.getState()[draft.draftId]) return false
   useDraftSendingStore.setState({ [draft.draftId]: true })
   const home = getHomeWorkspaceId(draft.projectId) === draft.workspaceId
-  return startThread({
+  let created = false
+  await startThread({
     inFlightKey: `draft:${draft.draftId}`,
     projectId: draft.projectId,
     workspaceId: draft.workspaceId,
     parentId: home ? '' : draft.parentId || draft.workspaceId,
     ...draftLanding(prompt),
-    onCreated: (chatId) => finishDraftThread(draft, chatId, prompt, typedSince),
+    onCreated: (chatId) => {
+      created = true
+      return finishDraftThread(draft, chatId, prompt, typedSince)
+    },
   }).finally(() => useDraftSendingStore.setState({ [draft.draftId]: false }))
+  return created
 }
