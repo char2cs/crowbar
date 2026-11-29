@@ -1,5 +1,6 @@
 pub(super) mod borrowed;
 pub(super) mod heading;
+mod keyboard;
 mod opener;
 mod stepping;
 mod travel;
@@ -13,7 +14,7 @@ use crate::column::overview::opening::borrowed::Borrowed;
 use crate::column::overview::opening::heading::Heading;
 use crate::column::overview::{OPEN, Overview, SHUT};
 use crate::panels::Outcome;
-use crate::sidebar::Sidebar;
+use crate::sidebar::{Event, Sidebar};
 
 const ESCAPE: &str = "escape";
 
@@ -73,9 +74,10 @@ impl Sidebar {
         if self.inline.is_some() {
             window.blur(cx);
         }
-        overview
-            .borrowed
-            .get_or_insert_with(|| Borrowed::now(window, cx));
+        if overview.borrowed.is_none() {
+            overview.borrowed = Some(Borrowed::now(window, cx));
+            cx.emit(Event::KeyboardTaken);
+        }
         field.focus(window, cx);
     }
 
@@ -140,7 +142,7 @@ impl Sidebar {
             self.close_overview(cx);
             return;
         }
-        self.open_overview(window, cx);
+        self.open_by_press(Opener::Field, window, cx);
     }
 
     pub(crate) fn overview_key(

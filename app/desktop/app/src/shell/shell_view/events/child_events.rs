@@ -65,7 +65,7 @@ impl ShellView {
         _: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        self.state.keep_keyboard_in_shell();
+        self.state.keyboard.press();
         self.sync(cx);
     }
 
@@ -177,6 +177,15 @@ impl ShellView {
     ) {
         match event {
             sidebarview::Event::Held(rows) => return self.close_held(rows, cx),
+            sidebarview::Event::PressedOpen => return self.state.keyboard.undo_press(),
+            sidebarview::Event::KeyboardTaken => {
+                self.state.keyboard.lend();
+                return self.sync(cx);
+            },
+            sidebarview::Event::KeyboardReturned => {
+                self.state.keyboard.take_back();
+                return self.sync(cx);
+            },
             sidebarview::Event::PreferencesChanged => {},
             _ => return,
         }
@@ -255,7 +264,12 @@ mod tests {
     use crate::panes::kinds::pane_spec::PaneSpec;
     use crate::panes::tracking::open_chats;
     use crate::shell::dialogs::unsaved::close_choice::CloseChoice;
-    use crate::shell::shell_view::tests::{Opened, open_shell};
+    use crate::shell::shell_view::test_support::shown_and_focused;
+    use crate::shell::shell_view::tests::{
+        Opened, open_shell, open_started_shell, own_keyboard_by_page, register_chat,
+    };
+    use gpui::{Pixels, Point, ScrollDelta, ScrollEvent, TouchPhase, point, px};
+    use keymap::ContextualCommand;
 
     fn is_terminal(
         layout: &layout::Layout,
@@ -438,7 +452,7 @@ mod tests {
         cx: &mut TestAppContext
     ) {
         for (button, kept) in PROJECT_CASES {
-            let mut opened = crate::shell::shell_view::tests::open_started_shell(cx);
+            let mut opened = open_started_shell(cx);
             let file = with_an_unsaved_file_in_another_space(&mut opened);
             let before = alerts_asked(&opened);
             opened.mock.press_button(button);
@@ -450,6 +464,173 @@ mod tests {
             let open = asking_about(&opened, &file).1.is_some();
             assert_eq!(open, kept, "button {button}");
         }
+    }
+
+    #[derive(Clone, Copy)]
+    enum Summon {
+        Pull,
+        SpaceButton,
+        HostButton,
+        SearchKey,
+    }
+
+    const SUMMONS: [(&str, Summon); 4] = [
+        ("pull", Summon::Pull),
+        ("space button", Summon::SpaceButton),
+        ("host button", Summon::HostButton),
+        ("search key", Summon::SearchKey),
+    ];
+
+    fn with_a_page_typing(cx: &mut TestAppContext) -> Opened {
+        let mut opened = open_started_shell(cx);
+        register_chat(&mut opened);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.data.list_projects(&["p1"]);
+            shell.data.sync_projects();
+            shell.on_data_changed(cx);
+        });
+        opened
+            .window
+            .update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        own_keyboard_by_page(&mut opened);
+        opened
+    }
+
+    fn page_holds_keys(opened: &mut Opened) -> bool {
+        let pane = opened.pane.clone();
+        shown_and_focused(opened, &pane).1
+    }
+
+    fn centre(
+        opened: &mut Opened,
+        control: &'static str,
+    ) -> Point<Pixels> {
+        let bounds = opened.window.debug_bounds(control).expect(control);
+        bounds.center()
+    }
+
+    fn scroll(
+        opened: &mut Opened,
+        at: Point<Pixels>,
+        (touch_phase, down): (TouchPhase, f32),
+    ) {
+        opened.window.simulate_event(ScrollEvent {
+            position: at,
+            delta: ScrollDelta::Pixels(point(px(0.0), px(down))),
+            touch_phase,
+            ..ScrollEvent::default()
+        });
+        opened.window.run_until_parked();
+    }
+
+    fn summon(
+        opened: &mut Opened,
+        how: Summon,
+    ) {
+        match how {
+            Summon::Pull => {
+                let at = centre(opened, "sidebar-header") + point(px(0.0), px(200.0));
+                scroll(opened, at, (TouchPhase::Started, 0.0));
+                scroll(opened, at, (TouchPhase::Moved, 125.0));
+                scroll(opened, at, (TouchPhase::Ended, 0.0));
+            },
+            Summon::SpaceButton => click_on(opened, "space-button"),
+            Summon::HostButton => click_on(opened, "sidebar-hosts"),
+            Summon::SearchKey => press_search_key(opened),
+        }
+    }
+
+    fn press_search_key(opened: &mut Opened) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.run_contextual(ContextualCommand::Search, window, cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    fn click_on(
+        opened: &mut Opened,
+        control: &'static str,
+    ) {
+        let at = centre(opened, control);
+        opened.window.simulate_click(at, gpui::Modifiers::none());
+        opened.window.run_until_parked();
+    }
+
+    fn typed_into_search(opened: &mut Opened) -> bool {
+        opened.window.simulate_input("t");
+        opened.window.run_until_parked();
+        opened.window.debug_bounds("space-search-clear").is_some()
+    }
+
+    #[gpui::test]
+    fn every_opening_takes_the_keyboard_from_a_page_and_gives_it_back(cx: &mut TestAppContext) {
+        for (name, how) in SUMMONS {
+            let mut opened = with_a_page_typing(cx);
+            assert!(page_holds_keys(&mut opened), "{name}: typing in the page");
+            summon(&mut opened, how);
+            assert!(!page_holds_keys(&mut opened), "{name}: handed off");
+            assert!(typed_into_search(&mut opened), "{name}: typed");
+            opened.window.simulate_keystrokes("escape escape");
+            opened.window.run_until_parked();
+            assert!(page_holds_keys(&mut opened), "{name}: given back");
+        }
+    }
+
+    #[gpui::test]
+    fn closing_leaves_a_keyboard_the_shell_already_had_in_the_shell(cx: &mut TestAppContext) {
+        let mut opened = with_a_page_typing(cx);
+        click_on(&mut opened, "sidebar-footer");
+        assert!(!page_holds_keys(&mut opened), "a press took it");
+        summon(&mut opened, Summon::Pull);
+        opened.window.simulate_keystrokes("escape");
+        opened.window.run_until_parked();
+        assert!(!page_holds_keys(&mut opened));
+    }
+
+    #[gpui::test]
+    fn the_search_key_takes_the_keyboard_back_from_a_page_pressed_while_open(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = with_a_page_typing(cx);
+        summon(&mut opened, Summon::Pull);
+        let pane = opened.pane.clone();
+        let text = r#"{"sdk":1,"kind":"shell.focus"}"#.to_owned();
+        let pressed = panehost::IpcMessage { pane, text };
+        let shell = opened.shell.clone();
+        opened.window.update(|window, cx| {
+            shell.update(cx, |shell, cx| shell.on_ipc(pressed, window, cx));
+        });
+        own_keyboard_by_page(&mut opened);
+        assert!(page_holds_keys(&mut opened), "pressed into the page");
+        summon(&mut opened, Summon::SearchKey);
+        assert!(!page_holds_keys(&mut opened), "taken again");
+        assert!(typed_into_search(&mut opened));
+        opened.window.simulate_keystrokes("escape escape");
+        opened.window.run_until_parked();
+        assert!(page_holds_keys(&mut opened), "given back");
+    }
+
+    #[gpui::test]
+    fn a_pull_takes_the_keyboard_from_a_terminal_and_gives_it_back(cx: &mut TestAppContext) {
+        let mut opened = with_a_page_typing(cx);
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.new_terminal(window, cx);
+        });
+        opened.window.run_until_parked();
+        let first = shell.update(&mut opened.window, |shell, _| terminals(shell))[0].clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_layout(&LayoutEvent::StripFocus { pane: first }, window, cx);
+        });
+        opened.window.run_until_parked();
+        let terminal = opened.window.update(|window, cx| window.focused(cx));
+        summon(&mut opened, Summon::Pull);
+        assert!(typed_into_search(&mut opened));
+        opened.window.simulate_keystrokes("escape escape");
+        opened.window.run_until_parked();
+        let back = opened.window.update(|window, cx| window.focused(cx));
+        assert_eq!(back, terminal);
     }
 
     #[gpui::test]

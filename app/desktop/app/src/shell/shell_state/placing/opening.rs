@@ -155,7 +155,7 @@ mod tests {
         for (chat, page_keys) in cases {
             let mut rig = shell_rig();
             synced_chat(&mut rig);
-            rig.shell.keep_keyboard_in_shell();
+            rig.shell.keyboard.press();
             let row = (chat_type().unwrap(), chat_params(chat).unwrap());
             rig.shell.open_from_sidebar(row);
             resync(&mut rig);

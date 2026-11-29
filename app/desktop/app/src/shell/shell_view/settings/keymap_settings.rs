@@ -97,8 +97,6 @@ impl ShellView {
             ContextualCommand::Search => {
                 self.sidebar
                     .update(cx, |sidebar, cx| sidebar.search(window, cx));
-                self.state.keep_keyboard_in_shell();
-                self.sync(cx);
             },
         }
     }

@@ -30,6 +30,10 @@ impl Sidebar {
     ) {
         self.open_overview(window, cx);
         self.clear_query(cx);
+        if let Some(overview) = self.overview.as_mut() {
+            overview.forget_lost_keyboard(window, cx);
+        }
+        self.claim_keyboard(window, cx);
         let query = self.overview.as_ref().and_then(|view| view.search.query());
         if let Some(query) = query {
             query.update(cx, |query, cx| query.focus(window, cx));

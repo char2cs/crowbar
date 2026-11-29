@@ -384,7 +384,7 @@ mod tests {
         register(&mut opened, &pane);
         let shell = opened.shell.clone();
         shell.update(&mut opened.window, |shell, cx| {
-            shell.state.keep_keyboard_in_shell();
+            shell.state.keyboard.press();
             shell.refresh(cx);
         });
         run(&mut opened, ShellCommand::NewTab);

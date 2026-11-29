@@ -26,7 +26,7 @@ impl ShellState {
         let focus = focus.or_else(composing).cloned();
         let snapshot = LayoutSnapshot::from_layout(self.history.layout(), parent, visible)
             .with_focus(focus)
-            .with_keyboard(self.keyboard)
+            .with_keyboard(self.keyboard.held())
             .with_overlays(overlays)
             .with_kinds(kinds);
         let report = self.host.sync(&snapshot);

@@ -3,4 +3,7 @@
 pub enum Event {
     PreferencesChanged,
     Held(Vec<sidebar::RowId>),
+    PressedOpen,
+    KeyboardTaken,
+    KeyboardReturned,
 }

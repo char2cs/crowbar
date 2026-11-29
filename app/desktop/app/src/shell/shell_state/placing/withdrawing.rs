@@ -1,4 +1,3 @@
-use panehost::Keyboard;
 use protocol::PaneId;
 
 use crate::shell::shell_state::ShellState;
@@ -12,7 +11,7 @@ impl ShellState {
             tracing::warn!(%error, "the layout refused to take back an open");
             return;
         }
-        self.keyboard = Keyboard::Pane;
+        self.keyboard.give_to_pane();
         self.settle();
     }
 

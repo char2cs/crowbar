@@ -44,7 +44,7 @@ impl Sidebar {
         let button = IconButton::new("sidebar-hosts", IconName::Desktop)
             .tooltip("Hosts")
             .on_click(cx.listener(|this, _, window, cx| {
-                this.open_overview_from(Opener::Rail, window, cx);
+                this.open_by_press(Opener::Rail, window, cx);
             }));
         let shown = self.data.shown_host();
         let mut hosts = self.data.hosts().into_iter();

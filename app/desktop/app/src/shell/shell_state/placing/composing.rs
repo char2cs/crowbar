@@ -1,5 +1,4 @@
 use layout::{Command, PaneInstance, SpaceId};
-use panehost::Keyboard;
 use protocol::{PaneId, PaneState};
 use store::DraftThread;
 
@@ -31,7 +30,7 @@ impl ShellState {
     }
 
     pub(crate) fn give_keyboard_to_pane(&mut self) {
-        self.keyboard = Keyboard::Pane;
+        self.keyboard.give_to_pane();
     }
 
     pub(crate) fn stage_composer(&self) -> Option<&PaneInstance> {

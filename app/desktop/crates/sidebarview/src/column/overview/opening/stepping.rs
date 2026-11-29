@@ -1,12 +1,12 @@
 use std::time::Instant;
 
-use gpui::{App, Context, Focusable as _, Window};
+use gpui::{App, Context, Window};
 use ui::Motion;
 
 use crate::column::overview::opening::heading::Heading;
 use crate::column::overview::scroll_settle::ScrollSettle;
 use crate::column::overview::{Overview, Shares};
-use crate::sidebar::Sidebar;
+use crate::sidebar::{Event, Sidebar};
 
 impl Overview {
     pub(in crate::column::overview) fn fade_in(
@@ -50,24 +50,6 @@ impl Overview {
         self.spring.is_running() || gliding
     }
 
-    fn give_keyboard_back(
-        &mut self,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        if self.is_open() {
-            return;
-        }
-        let Some(borrowed) = self.borrowed.take() else {
-            return;
-        };
-        let query = self.search.query();
-        let typing = query.is_some_and(|query| query.focus_handle(cx).is_focused(window));
-        if typing || self.focus.contains_focused(window, cx) {
-            window.defer(cx, |window, cx| borrowed.give_back(window, cx));
-        }
-    }
-
     fn come_to_rest(&mut self) {
         if self.rests_open() {
             (self.heading, self.settle) = (Heading::Open, None);
@@ -102,7 +84,7 @@ impl Sidebar {
     pub(crate) fn step_overview(
         &mut self,
         window: &mut Window,
-        cx: &mut App,
+        cx: &mut Context<'_, Self>,
     ) {
         let at = (self.clock.now(), Motion::of(cx));
         let held = self.pull.is_tracking();
@@ -117,7 +99,10 @@ impl Sidebar {
             return;
         }
         overview.come_to_rest();
-        overview.give_keyboard_back(window, cx);
+        if let Some(borrowed) = overview.keyboard_due_back(window, cx) {
+            window.defer(cx, |window, cx| borrowed.give_back(window, cx));
+            cx.emit(Event::KeyboardReturned);
+        }
         if overview.has_left() && !overview.dip.is_running(at.0, at.1) {
             self.overview = None;
         }

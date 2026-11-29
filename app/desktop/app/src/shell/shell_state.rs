@@ -4,7 +4,7 @@ use layout::{Command, LayoutHistory, PaneInstance};
 use std::sync::Arc;
 
 use browseragent::Replies;
-use panehost::{Keyboard, PaneHost};
+use panehost::PaneHost;
 
 use crate::error::{Error, Result};
 use crate::panes::browser::browser_ids::BrowserIds;
@@ -18,6 +18,7 @@ use crate::panes::tracking::draft_views;
 use crate::panes::tracking::retired_panes;
 use crate::panes::tracking::titles::Titles;
 use crate::shell::shell_state::active_space::ActiveSpace;
+use crate::shell::shell_state::host::keyboard_owner::KeyboardOwner;
 use crate::shell::shell_state::persistence::layout_store::LayoutStore;
 use crate::shell::shell_state::persistence::layout_writer::LayoutWriter;
 use crate::shell::shell_state::persistence::loaded_layout::{LoadedLayout, notice_for};
@@ -51,7 +52,7 @@ pub(crate) struct ShellState {
     terminals: TerminalIds,
     serials: Serials,
     closed: ClosedHistory,
-    keyboard: Keyboard,
+    pub(crate) keyboard: KeyboardOwner,
     pages: BrowserPages,
     replies: Arc<Replies>,
     pending_loads: agent::pending_loads::PendingLoads,
@@ -107,7 +108,7 @@ impl ShellState {
             terminals,
             serials,
             closed: ClosedHistory::default(),
-            keyboard: Keyboard::default(),
+            keyboard: KeyboardOwner::default(),
             pages: BrowserPages::default(),
             replies: Arc::default(),
             pending_loads: agent::pending_loads::PendingLoads::default(),
@@ -156,7 +157,7 @@ impl ShellState {
         if commands.is_empty() {
             return;
         }
-        self.keyboard = Keyboard::Pane;
+        self.keyboard.give_to_pane();
         self.run(commands);
     }
 
@@ -165,11 +166,7 @@ impl ShellState {
         commands: Vec<Command>,
     ) {
         self.run(commands);
-        self.keyboard = Keyboard::Shell;
-    }
-
-    pub(crate) fn keep_keyboard_in_shell(&mut self) {
-        self.keyboard = Keyboard::Shell;
+        self.keyboard.keep_in_shell();
     }
 
     // PLATFORM: linux GTK ends the process on its next request to a web view whose parent window is gone.
@@ -333,15 +330,15 @@ mod tests {
             Via::Strip => shell.apply_from_strip(focus),
             Via::ShellPress => {
                 shell.apply(focus);
-                shell.keep_keyboard_in_shell();
+                shell.keyboard.press();
             },
             Via::ShellPressThenNothing => {
                 shell.apply(focus);
-                shell.keep_keyboard_in_shell();
+                shell.keyboard.press();
                 shell.apply(Vec::new());
             },
             Via::SidebarRow => {
-                shell.keep_keyboard_in_shell();
+                shell.keyboard.press();
                 let row = (chat_type().unwrap(), chat_params("t1").unwrap());
                 shell.open_from_sidebar(row);
             },
