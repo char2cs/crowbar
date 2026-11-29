@@ -22,6 +22,7 @@ use crate::column::IconEditor;
 use crate::panels::create_space::daemon_picker::daemon_picker;
 use crate::panels::create_space::space_draft::create_command;
 use crate::panels::create_space::space_panel_parts::{field_row, heading, icon_tile, space_footer};
+use crate::panels::washed_on_hover;
 use crate::sidebar::SPACE_LG;
 use crate::sidebar::Sidebar;
 
@@ -235,11 +236,9 @@ fn folder_row(
     let label = Some(base)
         .filter(|base| !base.is_empty())
         .unwrap_or_else(|| CHOOSE_FOLDER.to_owned());
-    let hover = palette.sidebar_element_hover();
-    field_row(IconName::FolderOpen, "Folder", palette)
-        .id("space-folder")
+    let row = field_row(IconName::FolderOpen, "Folder", palette).id("space-folder");
+    washed_on_hover(row, palette)
         .cursor_pointer()
-        .hover(move |style| style.bg(hover))
         .on_click(cx.listener(|this, _, window, cx| this.choose_space_folder(window, cx)))
         .child(
             div()

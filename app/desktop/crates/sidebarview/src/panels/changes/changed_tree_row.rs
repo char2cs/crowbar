@@ -10,6 +10,7 @@ use crate::panels::explorer::badges::{
     count_gap, counts_view, labelled, letter_badge, status_color,
 };
 use crate::panels::explorer::{FileTreeEntry, TreeLook, frame, glyph, tree_guides};
+use crate::panels::washed_on_hover;
 use crate::sidebar::{RowAction, RowHandler, SPACE_SM};
 
 #[derive(IntoElement)]
@@ -153,7 +154,7 @@ impl RenderOnce for ChangedTreeRow {
         let id = ElementId::from(SharedString::from(format!("changed-{}", entry.path)));
         let letter = entry.status.letter().map(|l| letter_badge(l, mono));
         let selector = format!("changed-row-{}", entry.path);
-        let row = frame(id, &entry, (&self.look, palette))
+        let row = washed_on_hover(frame(id, &entry, (&self.look, palette)), palette)
             .debug_selector(|| selector)
             .children(tree_guides(
                 (entry.depth, self.neighbours),

@@ -10,7 +10,7 @@ use ui::{Icon, IconName, Palette, Surface, Theme};
 
 use crate::column::mark_view::{SPACE_TILE, mark_view};
 use crate::column::overview::host_note::note;
-use crate::panels::{row_shell, spinner_of};
+use crate::panels::{row_shell, spinner_of, washed_on_hover};
 use crate::sidebar::{ICON_SMALL, Sidebar};
 
 const NAME_SIZE: f32 = 13.0;
@@ -117,7 +117,6 @@ impl Sidebar {
     ) -> AnyElement {
         let theme = *Theme::of(cx);
         let palette = &theme.palette(Surface::Chrome);
-        let hover = palette.sidebar_tab_hover();
         let icon = kind_icon(hit.kind);
         let mark = icon.map(|_| mark_box(hit, palette));
         let title = (hit.title.clone(), hit.detail.clone());
@@ -125,11 +124,11 @@ impl Sidebar {
         let picked = hit.clone();
         let working = hit.activity == Activity::Working;
         let spinner = working.then(|| spinner_of(&hit.row, palette));
-        let row = row_shell(ElementId::from(("space-hit", at)), 0, palette)
+        let shell = row_shell(ElementId::from(("space-hit", at)), 0, palette);
+        let row = washed_on_hover(shell, palette)
             .debug_selector(move || selector)
             .flex_none()
             .cursor_pointer()
-            .hover(move |style| style.bg(hover))
             .children(mark)
             .child(two_lines(
                 title,

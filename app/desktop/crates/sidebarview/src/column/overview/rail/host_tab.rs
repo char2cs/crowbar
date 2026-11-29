@@ -4,9 +4,10 @@ use gpui::{
     ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled, div, px,
 };
 use sidebar::{Command, Host, HostTone, Intent};
-use ui::{Icon, IconName, Palette, Pose, Surface, Theme};
+use ui::{Icon, IconName, Palette, Pose, Surface, Theme, radius};
 
 use crate::column::overview::rail::host_icon::host_icon;
+use crate::panels::washed_on_hover;
 use crate::sidebar::{Sidebar, TEXT_SMALL};
 
 const GAP: f32 = 4.0;
@@ -14,8 +15,6 @@ const MARGIN_X: f32 = 8.0;
 const MARGIN_Y: f32 = 3.0;
 const PADDING_Y: f32 = 11.0;
 const NAME_PADDING: f32 = 4.0;
-const RADIUS: f32 = 10.0;
-const HOVER_INK: f32 = 0.05;
 const CHOSEN_INK: f32 = 0.1;
 const OFFLINE: f32 = 0.55;
 const GLYPH: (f32, f32) = (23.0, 7.0);
@@ -70,13 +69,13 @@ fn tab_shell(
         .mx(px(MARGIN_X))
         .my(px(MARGIN_Y))
         .py(px(PADDING_Y))
-        .rounded(px(RADIUS))
+        .rounded(radius::LG)
         .text_size(TEXT_SMALL)
         .font_weight(FontWeight::SEMIBOLD)
         .cursor_pointer();
     match chosen {
         Pose::On => tab.bg(ink.opacity(CHOSEN_INK)),
-        Pose::Off => tab.hover(move |style| style.bg(ink.opacity(HOVER_INK))),
+        Pose::Off => washed_on_hover(tab, palette),
     }
 }
 

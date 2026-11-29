@@ -15,7 +15,7 @@ use ui::{CubicBezier, Glide, Icon, IconName, Motion, Popover, Pose, Surface, The
 
 use crate::column::mark_view::{SPACE_TILE, mark_view};
 use crate::column::space_icon::space_icon_editor;
-use crate::panels::{hovered_by, ringed, row_focus, row_hover, row_shell};
+use crate::panels::{hovered_by, ringed, row_focus, row_hover, row_shell, washed_on_hover};
 use crate::sidebar::{ICON_LARGE, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, Sidebar};
 
 const ROOM_FOR_DOTS: f32 = 34.0;
@@ -65,13 +65,11 @@ impl Sidebar {
         let theme = *Theme::of(cx);
         let palette = &theme.palette(Surface::Chrome);
         let selector = format!("space-row-{}", project.id.as_str());
-        let hover = palette.sidebar_tab_hover();
-        let shell = row_shell(keyed("space-row", project), 0, palette)
+        let shell = washed_on_hover(row_shell(keyed("space-row", project), 0, palette), palette)
             .debug_selector(move || selector)
             .flex_none()
             .pr(px(ROOM_FOR_DOTS))
             .cursor_pointer()
-            .hover(move |style| style.bg(hover))
             .child(mark_view(&project.mark, px(SPACE_TILE), palette))
             .child(self.space_name(project, (theme.mono_family(), palette)));
         let menu = project.id.clone();

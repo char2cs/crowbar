@@ -5,7 +5,7 @@ use gpui::{
 use sidebar::{Command, Intent, ProjectId};
 use ui::{Icon, IconName, Surface, Theme};
 
-use crate::panels::chats::parts::{hovered_by, report, row_hover, row_shell, wash_share};
+use crate::panels::chats::parts::{hovered_by, report, row_hover, row_shell, row_wash, wash_share};
 use crate::sidebar::{ICON_LARGE, ROW_PITCH, TEXT_BODY};
 use crate::sidebar::{RowAction, RowHandler};
 
@@ -29,8 +29,7 @@ impl RenderOnce for TreeFoot {
         let selector = format!("{PREFIX}{}", self.project.as_str());
         let id = gpui::ElementId::Name(selector.clone().into());
         let hover = row_hover(&id, window, cx);
-        let wash = palette.sidebar_tab_hover();
-        let wash = wash.opacity(wash_share(&hover, window, cx));
+        let wash = row_wash(&palette).opacity(wash_share(&hover, window, cx));
         let shell = row_shell(id, 0, &palette).flex_none().bg(wash);
         let action = RowAction::Intent(Intent::Send(Command::NewThread(self.project)));
         let label = div()

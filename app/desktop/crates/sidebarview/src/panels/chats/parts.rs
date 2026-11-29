@@ -19,5 +19,5 @@ pub(crate) use row_hover::{hovered_by, row_hover, wash_share};
 pub(crate) use row_label::row_input::RowInput;
 pub(crate) use row_label::trailing::Trailing;
 pub(crate) use row_label::{input_view, label};
-pub(crate) use row_shell::{row_shell, selected_look};
+pub(crate) use row_shell::{row_shell, row_wash, selected_look, washed_on_hover};
 pub(crate) use row_spinner::{row_spinner, spinner_of};

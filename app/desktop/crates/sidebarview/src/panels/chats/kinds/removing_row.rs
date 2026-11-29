@@ -14,7 +14,7 @@ use crate::column::repo_mark_view;
 use crate::panels::chats::parts::RowGlyph;
 use crate::panels::chats::parts::report;
 use crate::panels::chats::parts::row_shell;
-use crate::panels::chats::parts::{hovered_by, row_hover, wash_share};
+use crate::panels::chats::parts::{hovered_by, row_hover, row_wash, wash_share};
 use crate::sidebar::{ICON_LARGE, ICON_SMALL, TEXT_BODY, TEXT_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
 
@@ -55,8 +55,7 @@ impl RenderOnce for RemovingRow {
             self.row.id.as_str()
         )));
         let hover = row_hover(&id, window, cx);
-        let wash = palette.sidebar_tab_hover();
-        let wash = wash.opacity(wash_share(&hover, window, cx));
+        let wash = row_wash(&palette).opacity(wash_share(&hover, window, cx));
         let shell = row_shell(id, self.row.depth, &palette).bg(wash);
         hovered_by(shell, &hover)
             .children(glyph(&self.row, &palette))

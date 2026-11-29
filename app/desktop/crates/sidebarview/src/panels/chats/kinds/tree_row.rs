@@ -24,7 +24,7 @@ use crate::panels::chats::parts::Trailing;
 use crate::panels::chats::parts::cluster;
 use crate::panels::chats::parts::label;
 use crate::panels::chats::parts::row_spinner;
-use crate::panels::chats::parts::{hovered_by, row_hover, wash_share};
+use crate::panels::chats::parts::{hovered_by, row_hover, row_wash, wash_share};
 use crate::panels::chats::parts::{ringed, row_focus};
 use crate::panels::chats::parts::{row_shell, selected_look};
 use crate::panels::chats::reorder::GhostBuild;
@@ -144,7 +144,7 @@ fn presented(
 ) -> Stateful<gpui::Div> {
     match presence {
         Presence::Current => selected_look(shell, palette),
-        Presence::Absent => shell.bg(palette.sidebar_tab_hover().opacity(share)),
+        Presence::Absent => shell.bg(row_wash(palette).opacity(share)),
     }
 }
 

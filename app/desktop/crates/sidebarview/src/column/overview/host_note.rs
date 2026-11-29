@@ -10,7 +10,7 @@ use sidebar::{Host, HostTone};
 use ui::{Icon, IconName, Surface, Theme};
 
 use crate::column::overview::tail::TailLine;
-use crate::panels::row_shell;
+use crate::panels::{row_shell, washed_on_hover};
 use crate::sidebar::{ICON_LARGE, Sidebar, TEXT_BODY, TEXT_SMALL};
 
 const MARGIN_X: f32 = 12.0;
@@ -36,16 +36,14 @@ pub(super) fn action_row(
     cx: &App,
 ) -> Stateful<Div> {
     let palette = &Theme::of(cx).palette(Surface::Chrome);
-    let hover = palette.sidebar_tab_hover();
     let label = div()
         .text_size(TEXT_BODY)
         .font_weight(FontWeight::MEDIUM)
         .child(label);
-    row_shell(selector.into(), 0, palette)
+    washed_on_hover(row_shell(selector.into(), 0, palette), palette)
         .debug_selector(move || selector.into())
         .flex_none()
         .cursor_pointer()
-        .hover(move |style| style.bg(hover))
         .child(Icon::new(icon).size(ICON_LARGE))
         .child(label)
 }

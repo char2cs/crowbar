@@ -11,7 +11,7 @@ use crate::column::overview::Overview;
 use crate::column::overview::host_note::{HostAction, action_row, note};
 use crate::column::overview::picking::SpaceRef;
 use crate::column::overview::tail::{Tail, TailLine};
-use crate::panels::{OperationRow, TreeRow, removing_element, row_shell};
+use crate::panels::{OperationRow, TreeRow, removing_element, row_shell, washed_on_hover};
 use crate::sidebar::{ICON_MEDIUM, RowAction, RowHandler, Sidebar, TEXT_SMALL};
 
 fn reference(project: &Project) -> SpaceRef {
@@ -115,13 +115,12 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> Stateful<Div> {
         let palette = Theme::of(cx).palette(Surface::Chrome);
-        let hover = palette.sidebar_tab_hover();
         let selector = id.clone();
-        row_shell(ElementId::from(SharedString::from(id)), 1, &palette)
+        let shell = row_shell(ElementId::from(SharedString::from(id)), 1, &palette);
+        washed_on_hover(shell, &palette)
             .debug_selector(move || selector)
             .flex_none()
             .cursor_pointer()
-            .hover(move |style| style.bg(hover))
             .on_click(cx.listener(move |this, _, _, cx| this.pick_listed(space.clone(), cx)))
     }
 

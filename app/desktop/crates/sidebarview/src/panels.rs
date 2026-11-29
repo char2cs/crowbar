@@ -10,7 +10,8 @@ pub(crate) use changes::MergeDraft;
 pub(crate) use chats::{DragState, Folds, Listed, Listing, RowBounds, row_menu};
 pub(crate) use chats::{OperationRow, TreeRow, removing_element, skeleton_rows};
 pub(crate) use chats::{
-    RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell, spinner_of,
+    RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell,
+    spinner_of, washed_on_hover,
 };
 pub(crate) use create_space::SpaceDraft;
 pub(crate) use edit::{Field, Outcome};

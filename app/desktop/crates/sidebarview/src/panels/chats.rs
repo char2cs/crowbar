@@ -12,7 +12,7 @@ pub(crate) use kinds::{OperationRow, TreeRow};
 pub(crate) use listing::{Listed, Listing};
 pub(crate) use parts::{
     RowBounds, RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell,
-    spinner_of,
+    spinner_of, washed_on_hover,
 };
 pub(crate) use reorder::DragState;
 pub(crate) use reorder::{GhostBuild, RowGhost};

@@ -10,16 +10,15 @@ use gpui::{
     linear_gradient, point, px,
 };
 use sidebar::DockSide;
-use ui::{Icon, IconName, Pose, Surface, Theme};
+use ui::{Icon, IconName, Pose, Surface, Theme, radius};
 
 use crate::column::overview::Shares;
+use crate::panels::washed_on_hover;
 use crate::sidebar::{
     FOOT_HEIGHT, HEADER_HEIGHT, ICON_LARGE, RAIL_WIDTH, SPACE_MD, SPACE_SM, Sidebar, TEXT_BODY,
 };
 
 const BACK_HEIGHT: f32 = 36.0;
-const BACK_RADIUS: f32 = 10.0;
-const BACK_HOVER_INK: f32 = 0.08;
 const SHEEN_ALPHA: f32 = 0.08;
 const SHADE_ALPHA: f32 = 0.04;
 const SHADE_OFFSET: f32 = 9.0;
@@ -121,7 +120,7 @@ impl Sidebar {
     }
 
     fn back_foot(cx: &mut Context<'_, Self>) -> Div {
-        let ink = Theme::of(cx).palette(Surface::Chrome).foreground();
+        let palette = Theme::of(cx).palette(Surface::Chrome);
         let back = div()
             .id("rail-back")
             .debug_selector(|| "rail-back".into())
@@ -131,14 +130,14 @@ impl Sidebar {
             .justify_center()
             .gap(SPACE_SM)
             .h(px(BACK_HEIGHT))
-            .rounded(px(BACK_RADIUS))
+            .rounded(radius::LG)
             .text_size(TEXT_BODY)
             .font_weight(FontWeight::MEDIUM)
             .cursor_pointer()
-            .hover(move |style| style.bg(ink.opacity(BACK_HOVER_INK)))
             .child(Icon::new(IconName::ArrowLeft).size(ICON_LARGE))
             .child("Back")
             .on_click(cx.listener(|this, _, _, cx| this.close_overview(cx)));
+        let back = washed_on_hover(back, &palette);
         div()
             .flex()
             .flex_none()
