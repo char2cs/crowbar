@@ -12,7 +12,6 @@ use crate::sidebar::{SPACE_XS, TEXT_SMALL};
 const TITLE_SIZE: f32 = 13.0;
 const SUBLABEL_SIZE: f32 = 10.5;
 const SUBLABEL_LINE: f32 = 13.0;
-const SUBLABEL_ALPHA: f32 = 0.65;
 // PLATFORM: Chrome places the baseline of these faces about a pixel lower than GPUI does.
 const TITLE_NUDGE: f32 = 1.0;
 const SUBLABEL_NUDGE: f32 = -0.5;
@@ -114,7 +113,7 @@ fn sublabel(
         .line_height(px(SUBLABEL_LINE))
         .relative()
         .top(px(SUBLABEL_NUDGE))
-        .opacity(SUBLABEL_ALPHA)
+        .text_color(palette.muted_foreground())
         .child(div().min_w_0().truncate().child(branch));
     counts
         .filter(|(count, ..)| *count > 0)

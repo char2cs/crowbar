@@ -9,6 +9,8 @@ use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::spaces::theme_source::ThemeSource;
 use crate::shell::window::backdrop::color_of;
 
+const BYTE: f64 = 255.0;
+
 pub(crate) fn conditions_of(theme: &Theme) -> Conditions {
     let scheme = match theme.appearance() {
         Appearance::Light => Scheme::Light,
@@ -29,10 +31,19 @@ pub(crate) fn tint_of(tint: &Tint) -> SpaceTint {
     let themed = SpaceTint::of(rgba_of(tint.accent()), chrome)
         .with_solid(rgba_of(tint.solid()))
         .with_pane_alpha(single_precision(tint.pane_alpha()));
-    match tint.ink() {
-        Some(ink) => themed.with_ink(color_of(ink)),
-        None => themed,
-    }
+    let Some((ink, muted)) = tint.ink().zip(tint.muted()) else {
+        return themed;
+    };
+    let space = *tint;
+    themed
+        .with_ink(color_of(ink))
+        .with_muted_alpha(single_precision(muted.alpha()))
+        .with_signals(move |color| single_precision(space.legible_share(channels_of(color))))
+}
+
+fn channels_of(color: Rgba) -> gradient::Rgba {
+    let channels = [color.r, color.g, color.b].map(|channel| f64::from(channel) * BYTE);
+    gradient::Rgba::new(channels, f64::from(color.a))
 }
 
 fn rgba_of(color: Rgb) -> Rgba {
@@ -249,8 +260,140 @@ mod tests {
         let written = Rgba::from(chrome.foreground()).r;
         assert!((f64::from(written) * 255.0 - red).abs() < 0.6, "ink");
         assert_eq!(chrome.sidebar_solid(), hsla_of(space.solid()), "solid");
+        let muted = space.muted().expect("a tinted space has muted ink");
+        let faded = f64::from(chrome.muted_foreground().a);
+        assert!((faded - muted.alpha()).abs() < 1e-6, "muted");
         let alpha = f64::from(window.pane_chrome_bg().a);
         assert!((alpha - space.pane_alpha()).abs() < 1e-6, "pane alpha");
+    }
+
+    fn rgb_of_hsla(color: Hsla) -> Rgb {
+        let color = Rgba::from(color);
+        let byte = |channel: f32| {
+            let wanted = channel * 255.0;
+            (0..=u8::MAX)
+                .find(|&step| f32::from(step) + 0.5 > wanted)
+                .unwrap_or(u8::MAX)
+        };
+        Rgb::from([color.r, color.g, color.b].map(byte))
+    }
+
+    type Token = fn(&ui::Palette) -> Hsla;
+
+    const SIGNALS: [Token; 6] = [
+        ui::Palette::sidebar_count_added,
+        ui::Palette::sidebar_count_deleted,
+        ui::Palette::git_modified,
+        ui::Palette::git_untracked,
+        ui::Palette::destructive,
+        ui::Palette::warning,
+    ];
+
+    fn assert_signals_stand_out(preset: &gradient::Preset) {
+        let conditions = Conditions::new(Scheme::Dark, Backing::Opaque);
+        let mut theme = SpaceTheme::default();
+        theme.field_mut().apply(preset);
+        theme.set_opacity(0.8);
+        let space = Tint::of(&theme, conditions);
+        let chrome = Theme::default().with_tint(tint_of(&space));
+        let chrome = chrome.palette(Surface::Chrome);
+        for read in SIGNALS {
+            let color = rgb_of_hsla(read(&chrome));
+            let ratio = gradient::contrast_ratio(color, space.solid());
+            assert!(ratio >= 2.9, "{preset:?} {color:?}: {ratio}");
+        }
+    }
+
+    #[test]
+    fn every_signal_on_the_chrome_can_be_told_from_a_themed_window() {
+        for preset in gradient::pages().iter().flatten() {
+            assert_signals_stand_out(preset);
+        }
+    }
+
+    const FOUR: [Conditions; 4] = [
+        Conditions::new(Scheme::Light, Backing::Translucent),
+        Conditions::new(Scheme::Dark, Backing::Translucent),
+        Conditions::new(Scheme::Light, Backing::Opaque),
+        Conditions::new(Scheme::Dark, Backing::Opaque),
+    ];
+
+    fn installed(conditions: Conditions) -> Theme {
+        let mode = match conditions.scheme() {
+            Scheme::Light => ui::ThemeMode::Light,
+            Scheme::Dark => ui::ThemeMode::Dark,
+        };
+        let vibrancy = match conditions.backing() {
+            Backing::Opaque => Vibrancy::None,
+            Backing::Translucent => Vibrancy::Translucent,
+        };
+        Theme::default().with_mode(mode).with_vibrancy(vibrancy)
+    }
+
+    fn over(
+        top: Hsla,
+        ground: Rgb,
+    ) -> Rgb {
+        let top = Rgba::from(top);
+        let under = ground.channels().map(|channel| f32::from(channel) / 255.0);
+        let [r, g, b] = [(top.r, under[0]), (top.g, under[1]), (top.b, under[2])]
+            .map(|(over, under)| over * top.a + under * (1.0 - top.a));
+        rgb_of_hsla(Hsla::from(Rgba { r, g, b, a: 1.0 }))
+    }
+
+    fn ratio(
+        text: Hsla,
+        ground: Rgb,
+    ) -> f64 {
+        gradient::contrast_ratio(over(text, ground), ground)
+    }
+
+    fn assert_text_reads(
+        theme: &SpaceTheme,
+        conditions: Conditions,
+    ) {
+        let space = Tint::of(theme, conditions);
+        let themed = installed(conditions).with_tint(tint_of(&space));
+        let chrome = themed.palette(Surface::Chrome);
+        let window = themed.palette(Surface::Window);
+        let ground = space.solid();
+        let field = over(chrome.sidebar_element_hover(), ground);
+        let selected = over(chrome.sidebar_selected(), ground);
+        let pane = over(window.pane_chrome_bg(), ground);
+        let found = [
+            ("text", ratio(chrome.foreground(), ground), 4.5),
+            ("placeholder", ratio(chrome.muted_foreground(), field), 3.0),
+            (
+                "selected",
+                ratio(chrome.sidebar_selected_foreground(), selected),
+                4.5,
+            ),
+            ("pane", ratio(window.foreground(), pane), 4.5),
+            ("pane muted", ratio(window.muted_foreground(), pane), 3.0),
+        ];
+        let low = found.iter().find(|&&(_, ratio, floor)| ratio < floor);
+        assert_eq!(low, None, "{theme:?} {conditions:?}: {found:?}");
+    }
+
+    #[test]
+    fn every_surface_s_text_reads_over_a_single_colour_theme() {
+        let presets = gradient::pages().iter().flatten();
+        let single = presets.filter(|preset| preset.swatch().len() == 1);
+        let themes = single.flat_map(|preset| [0.30, 0.55, 0.8].map(|at| worn(preset, at)));
+        let cases = themes.flat_map(|theme| FOUR.map(|conditions| (theme.clone(), conditions)));
+        for (theme, conditions) in cases {
+            assert_text_reads(&theme, conditions);
+        }
+    }
+
+    fn worn(
+        preset: &gradient::Preset,
+        opacity: f64,
+    ) -> SpaceTheme {
+        let mut theme = SpaceTheme::default();
+        theme.field_mut().apply(preset);
+        theme.set_opacity(opacity);
+        theme
     }
 
     #[gpui::test]

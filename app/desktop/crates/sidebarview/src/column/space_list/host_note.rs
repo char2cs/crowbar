@@ -1,26 +1,28 @@
 use gpui::{
-    AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, SharedString,
+    AnyElement, Context, Div, Hsla, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, px,
 };
 use sidebar::{Command, Host, HostTone, Intent, ScopeSync};
-use ui::IconName;
+use ui::{IconName, Surface, Theme};
 
 use crate::column::space_list::list_view::action_row;
 use crate::sidebar::{Sidebar, TEXT_SMALL};
 
-const ALPHA: f32 = 0.7;
 const MARGIN_X: f32 = 12.0;
 const TOP: f32 = 12.0;
 const BOTTOM: f32 = 2.0;
 
-pub(super) fn note(text: impl Into<SharedString>) -> Div {
+pub(super) fn note(
+    text: impl Into<SharedString>,
+    ink: Hsla,
+) -> Div {
     div()
         .flex_none()
         .mx(px(MARGIN_X))
         .mt(px(TOP))
         .mb(px(BOTTOM))
         .text_size(TEXT_SMALL)
-        .opacity(ALPHA)
+        .text_color(ink)
         .child(text.into())
 }
 
@@ -55,7 +57,8 @@ impl Sidebar {
         let Some(text) = note_text(&host, spaces) else {
             return Vec::new();
         };
-        let said = note(text).debug_selector(|| "space-list-host-note".into());
+        let muted = Theme::of(cx).palette(Surface::Chrome).muted_foreground();
+        let said = note(text, muted).debug_selector(|| "space-list-host-note".into());
         let mut rows = vec![said.into_any_element()];
         rows.extend(Self::host_action(&host, cx));
         rows

@@ -1,8 +1,9 @@
 use gpui::{
-    Div, FontWeight, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled, div, px,
+    Div, FontWeight, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled,
+    div, px,
 };
 use sidebar::{Editing, Project, ProjectId};
-use ui::Palette;
+use ui::{Palette, Pose};
 
 use crate::panels::{RowInput, Trailing, input_view};
 use crate::sidebar::Sidebar;
@@ -10,19 +11,21 @@ use crate::sidebar::Sidebar;
 const NAME_SIZE: f32 = 13.0;
 const SUB_SIZE: f32 = 10.5;
 const SUB_LINE: f32 = 13.0;
-const SUB_ALPHA: f32 = 0.65;
+const SELECTED_SUB_ALPHA: f32 = 0.65;
 
 impl Sidebar {
     pub(super) fn space_name(
         &self,
-        project: &Project,
+        (project, current): (&Project, Pose),
         repositories: String,
-        (mono, palette): (&'static str, &Palette),
+        face: (&'static str, &Palette),
     ) -> Div {
         if let Some(input) = self.renaming_input(&project.id) {
-            return column().child(rename_field(&input, (mono, palette)));
+            return column().child(rename_field(&input, face));
         }
-        two_lines((project.name.clone(), repositories), mono)
+        let (mono, palette) = face;
+        let sub = sub_ink(palette, current);
+        two_lines((project.name.clone(), repositories), (mono, sub))
     }
 
     fn renaming_input(
@@ -46,16 +49,28 @@ fn column() -> Div {
     div().flex().flex_col().flex_1().min_w_0().overflow_hidden()
 }
 
+fn sub_ink(
+    palette: &Palette,
+    current: Pose,
+) -> Hsla {
+    match current {
+        Pose::Off => palette.muted_foreground(),
+        Pose::On => palette
+            .sidebar_selected_foreground()
+            .opacity(SELECTED_SUB_ALPHA),
+    }
+}
+
 pub(super) fn two_lines(
     (name, sub): (String, String),
-    mono: &'static str,
+    (mono, ink): (&'static str, Hsla),
 ) -> Div {
     let name = div()
         .truncate()
         .text_size(px(NAME_SIZE))
         .font_weight(FontWeight::MEDIUM)
         .child(name);
-    let sub = (!sub.is_empty()).then(|| sub_line(sub, mono));
+    let sub = (!sub.is_empty()).then(|| sub_line(sub, (mono, ink)));
     column().child(name).children(sub)
 }
 
@@ -71,7 +86,7 @@ fn rename_field(
 
 fn sub_line(
     text: String,
-    mono: &'static str,
+    (mono, ink): (&'static str, Hsla),
 ) -> Div {
     div()
         .truncate()
@@ -79,15 +94,30 @@ fn sub_line(
         .text_size(px(SUB_SIZE))
         .line_height(px(SUB_LINE))
         .font_weight(FontWeight::NORMAL)
-        .opacity(SUB_ALPHA)
+        .text_color(ink)
         .child(text)
 }
 
 #[cfg(test)]
 mod tests {
     use sidebar::{Command, ProjectId};
+    use ui::{SpaceTint, Surface, Theme};
 
+    use super::*;
     use crate::test_support::prelude::*;
+
+    #[test]
+    fn the_second_line_is_muted_ink_on_the_gradient_and_dark_on_the_selected_pill() {
+        let tint =
+            SpaceTint::of(gpui::rgb(0x0033_6699), ui::Appearance::Dark).with_muted_alpha(0.8);
+        let theme = Theme::default()
+            .with_mode(ui::ThemeMode::Light)
+            .with_tint(tint);
+        let palette = theme.palette(Surface::Chrome);
+        assert_eq!(sub_ink(&palette, Pose::Off), palette.muted_foreground());
+        let selected = palette.sidebar_selected_foreground();
+        assert_eq!(sub_ink(&palette, Pose::On), selected.opacity(0.65));
+    }
 
     #[gpui::test]
     fn a_refused_name_stays_in_the_row_under_its_reason(cx: &mut TestAppContext) {

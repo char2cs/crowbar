@@ -91,7 +91,11 @@ impl Sidebar {
             .pr(px(ROOM_FOR_DOTS))
             .cursor_pointer()
             .child(mark_view(&project.mark, px(SPACE_TILE), palette))
-            .child(self.space_name(project, repositories, (theme.mono_family(), palette)));
+            .child(self.space_name(
+                (project, current),
+                repositories,
+                (theme.mono_family(), palette),
+            ));
         let shell = marked_current(shell, current, palette);
         let (menu, picked) = (project.id.clone(), project.id.clone());
         let ask = cx.listener(move |this, at: &Point<Pixels>, window, cx| {

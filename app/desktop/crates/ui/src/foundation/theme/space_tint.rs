@@ -3,6 +3,7 @@ use gpui::Rgba;
 use crate::foundation::theme::appearance::Appearance;
 use crate::foundation::theme::palette::Palette;
 use crate::foundation::theme::palette::color::hex;
+use crate::foundation::theme::signals::Signals;
 use crate::foundation::theme::vibrancy::Vibrancy;
 
 const ON_ACCENT: u32 = 0xffff_ffff;
@@ -12,6 +13,8 @@ const ON_ACCENT: u32 = 0xffff_ffff;
 pub struct SpaceTint {
     accent: Rgba,
     ink: Option<Rgba>,
+    muted_alpha: Option<f32>,
+    signals: Option<Signals>,
     chrome: Appearance,
     solid: Option<Rgba>,
     pane_alpha: f32,
@@ -27,6 +30,8 @@ impl SpaceTint {
         Self {
             accent,
             ink: None,
+            muted_alpha: None,
+            signals: None,
             chrome,
             solid: None,
             pane_alpha: 1.0,
@@ -41,6 +46,32 @@ impl SpaceTint {
     ) -> Self {
         Self {
             ink: Some(ink),
+            ..self
+        }
+    }
+
+    /// Writes secondary lines and placeholders on the window gradient in the ink at `alpha`.
+    #[must_use]
+    pub fn with_muted_alpha(
+        self,
+        alpha: f32,
+    ) -> Self {
+        Self {
+            muted_alpha: Some(alpha),
+            ..self
+        }
+    }
+
+    /// Moves each signal colour of the chrome the `share` it needs toward the chrome's own end
+    /// of the scale.
+    #[must_use]
+    pub fn with_signals(
+        self,
+        share: impl Fn(Rgba) -> f32,
+    ) -> Self {
+        let signals = Signals::of(&Palette::base(self.chrome), share);
+        Self {
+            signals: Some(signals),
             ..self
         }
     }
@@ -72,6 +103,14 @@ impl SpaceTint {
 
     pub(crate) fn ink(self) -> Option<Rgba> {
         self.ink
+    }
+
+    pub(crate) fn muted_alpha(self) -> Option<f32> {
+        self.muted_alpha
+    }
+
+    pub(crate) fn signals(self) -> Option<Signals> {
+        self.signals
     }
 
     pub(crate) fn solid(self) -> Option<Rgba> {

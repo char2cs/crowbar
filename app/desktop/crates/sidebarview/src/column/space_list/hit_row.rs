@@ -2,7 +2,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, Context, ElementId, InteractiveElement, IntoElement, ParentElement,
+    AnyElement, App, Context, ElementId, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px, uniform_list,
 };
 use sidebar::{Command, HitKind, HitTarget, SearchHit};
@@ -15,7 +15,6 @@ use crate::panels::row_shell;
 use crate::sidebar::{ICON_SMALL, Sidebar};
 
 const KIND_BOX: f32 = 14.0;
-const KIND_ALPHA: f32 = 0.55;
 const NO_MATCHES: &str = "No matches.";
 
 fn kind_icon(kind: HitKind) -> IconName {
@@ -26,8 +25,9 @@ fn kind_icon(kind: HitKind) -> IconName {
     }
 }
 
-fn no_matches() -> AnyElement {
-    note(NO_MATCHES)
+fn no_matches(cx: &App) -> AnyElement {
+    let muted = Theme::of(cx).palette(Surface::Chrome).muted_foreground();
+    note(NO_MATCHES, muted)
         .debug_selector(|| "space-list-no-matches".into())
         .into_any_element()
 }
@@ -38,7 +38,7 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         if hits.is_empty() {
-            return no_matches();
+            return no_matches(cx);
         }
         let count = hits.len();
         let rows = cx.processor(move |_, range: Range<usize>, _, cx| {
@@ -63,8 +63,11 @@ impl Sidebar {
             .flex_none()
             .justify_center()
             .w(px(KIND_BOX))
-            .opacity(KIND_ALPHA)
-            .child(Icon::new(kind_icon(hit.kind)).size(ICON_SMALL));
+            .child(
+                Icon::new(kind_icon(hit.kind))
+                    .size(ICON_SMALL)
+                    .color(palette.muted_foreground()),
+            );
         let title = (hit.title.clone(), hit.detail.clone());
         let selector = format!("space-hit-{}", hit.row.as_str());
         let picked = hit.clone();
@@ -74,7 +77,10 @@ impl Sidebar {
             .cursor_pointer()
             .hover(move |style| style.bg(hover))
             .child(mark_view(&hit.mark, px(SPACE_TILE), palette))
-            .child(two_lines(title, theme.mono_family()))
+            .child(two_lines(
+                title,
+                (theme.mono_family(), palette.muted_foreground()),
+            ))
             .child(kind)
             .on_click(cx.listener(move |this, _, _, cx| this.pick_hit(&picked, cx)));
         div()

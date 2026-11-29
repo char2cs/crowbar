@@ -16,6 +16,10 @@ const SMALL_TILE: f64 = 100.0;
 const GRAIN_ALPHA: f64 = 0.7;
 const SAND_ALPHA: f64 = 0.3;
 const WOVEN_ALPHA: f64 = 0.85;
+const GRAIN_SHADE: f64 = 0.268;
+const SAND_SHADE: f64 = 0.197;
+const DENIM_SHADE: f64 = 0.22;
+const TWEED_SHADE: f64 = 0.294;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -50,6 +54,16 @@ impl TextureKind {
             Self::Grain => GRAIN_ALPHA,
             Self::Sand => SAND_ALPHA,
             Self::Denim | Self::Tweed => WOVEN_ALPHA,
+        }
+    }
+
+    pub(crate) fn shade(self) -> f64 {
+        match self {
+            Self::None => 0.0,
+            Self::Grain => GRAIN_SHADE,
+            Self::Sand => SAND_SHADE,
+            Self::Denim => DENIM_SHADE,
+            Self::Tweed => TWEED_SHADE,
         }
     }
 
@@ -107,6 +121,25 @@ mod tests {
         for &(kind, size, alpha) in CASES {
             assert!((kind.tile_size() - size).abs() < 1e-9, "{kind:?} size");
             assert!((kind.alpha() - alpha).abs() < 1e-9, "{kind:?} alpha");
+        }
+    }
+
+    fn mean_alpha(kind: TextureKind) -> f64 {
+        let Some(png) = kind.png(2.0) else {
+            return 0.0;
+        };
+        let tile = image::load_from_memory(png).expect("a png").into_rgba8();
+        let alpha = tile.pixels().map(|pixel| u64::from(pixel.0[3]));
+        let count = u64::from(tile.width() * tile.height());
+        let mean = u32::try_from(alpha.sum::<u64>() * 1000 / count).expect("small");
+        f64::from(mean) / 255_000.0
+    }
+
+    #[test]
+    fn each_shade_is_what_its_tile_darkens_by() {
+        for kind in TextureKind::ALL {
+            let found = mean_alpha(kind);
+            assert!((kind.shade() - found).abs() < 0.002, "{kind:?}: {found}");
         }
     }
 }

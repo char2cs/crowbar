@@ -14,17 +14,26 @@ pub use raster::Raster;
 pub use scheme::Scheme;
 pub use strength::Strength;
 
-use crate::rgb::{CHANNELS, Rgba};
+use crate::rgb::{CHANNELS, Rgb, Rgba};
 
 const LIGHT_BASE: [f64; CHANNELS] = [236.0, 236.0, 234.0];
 const DARK_BASE: [f64; CHANNELS] = [30.0; CHANNELS];
 const LIGHT_BASE_ALPHA: f64 = 184.0 / 255.0;
 const DARK_BASE_ALPHA: f64 = 168.0 / 255.0;
+const LIGHT_UNDER: Rgb = Rgb::new(220, 218, 214);
+const DARK_UNDER: Rgb = Rgb::new(44, 40, 38);
 
 pub fn base_tint(scheme: Scheme) -> Rgba {
     match scheme {
         Scheme::Light => Rgba::new(LIGHT_BASE, LIGHT_BASE_ALPHA),
         Scheme::Dark => Rgba::new(DARK_BASE, DARK_BASE_ALPHA),
+    }
+}
+
+pub(crate) fn nominal_under(scheme: Scheme) -> Rgb {
+    match scheme {
+        Scheme::Light => LIGHT_UNDER,
+        Scheme::Dark => DARK_UNDER,
     }
 }
 

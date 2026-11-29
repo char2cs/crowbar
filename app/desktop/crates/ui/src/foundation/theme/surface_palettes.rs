@@ -43,6 +43,16 @@ impl Theme {
             .map_or(base, |tint| tint.on_window(&base, self.vibrancy))
     }
 
+    fn signalled(
+        &self,
+        base: &Palette,
+    ) -> Palette {
+        let worn = self
+            .tint
+            .and_then(|tint| Some((tint.signals()?, tint.chrome())));
+        worn.map_or(*base, |(signals, chrome)| signals.on(*base, chrome))
+    }
+
     fn chrome_palette(&self) -> Palette {
         let window = self.window_palette();
         let base = Palette::base(self.tint.map_or(self.appearance(), SpaceTint::chrome));
@@ -53,10 +63,12 @@ impl Theme {
             Appearance::Dark => window.pane_chrome_bg,
         };
         let solid = self.tint.and_then(SpaceTint::solid);
+        let muted = self.tint.and_then(SpaceTint::muted_alpha);
         let muted = Rgba {
-            a: MUTED_INK_ALPHA,
+            a: muted.unwrap_or(MUTED_INK_ALPHA),
             ..ink
         };
+        let base = self.signalled(&base);
         Palette {
             background: CLEAR,
             chrome_bg: CLEAR,
@@ -195,6 +207,13 @@ mod tests {
         ),
     ];
 
+    const SIGNALS: [Read; 4] = [
+        Palette::sidebar_count_added,
+        Palette::sidebar_count_deleted,
+        Palette::git_modified,
+        Palette::destructive,
+    ];
+
     fn colour(value: u32) -> Hsla {
         Hsla::from(hex(value))
     }
@@ -291,6 +310,22 @@ mod tests {
         }
         assert_eq!(plain.sidebar_solid(), colour(0xf0f0_f4ff), "untinted");
         assert_eq!(tinted.sidebar_solid(), Hsla::from(solid), "tinted");
+    }
+
+    #[test]
+    fn the_chrome_wears_the_muted_ink_and_signals_it_is_given() {
+        let given = tint(Appearance::Dark)
+            .with_muted_alpha(0.8)
+            .with_signals(|_| 1.0);
+        let theme = light().with_tint(given);
+        let chrome = theme.palette(Surface::Chrome);
+        let muted = wanted((INK, Some(0.8)));
+        assert_eq!(chrome.muted_foreground(), muted, "muted");
+        let window = theme.palette(Surface::Window);
+        for read in SIGNALS {
+            assert!(read(&chrome).l > 0.99, "{:?}", read(&chrome));
+            assert_eq!(read(&window), read(&light().palette(Surface::Window)));
+        }
     }
 
     #[test]

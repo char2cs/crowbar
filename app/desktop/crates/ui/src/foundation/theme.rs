@@ -3,6 +3,7 @@ mod color_mix;
 mod focus_ring;
 mod palette;
 mod scaled_text;
+mod signals;
 mod space_tint;
 mod surface;
 mod surface_palettes;
