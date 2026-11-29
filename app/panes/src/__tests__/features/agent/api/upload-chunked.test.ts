@@ -68,7 +68,7 @@ describe('uploadChatAttachment in chunks', () => {
     ])
     expect(result).toEqual({
       ref: 'r/up1',
-      filename: 'up1-a.bin',
+      filename: 'a.bin',
       size: file.size,
       contentType: 't',
     })

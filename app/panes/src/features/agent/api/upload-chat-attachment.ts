@@ -3,7 +3,7 @@ import { chatBase } from '@/features/agent/api/agent-chat-reads'
 import { CHUNK_BYTES, uploadInChunks } from '@/features/agent/api/upload-chunked'
 import { LOCAL_HOST } from '@/features/hosts/types'
 import { apiFetchRaw } from '@/lib/api/fetch'
-import { encodeMultipart, readDesktopFile } from '@/lib/desktop-file-upload'
+import { encodeMultipart, fileNameOf, readDesktopFile } from '@/lib/desktop-file-upload'
 import { splitHostPath } from '@/lib/host-path'
 
 export interface UploadedChatAttachment {
@@ -21,7 +21,7 @@ export interface UploadOptions {
 }
 
 interface UploadAttachmentResponseBody {
-  data: { ref: string; fileName: string; size: number; contentType: string }
+  data: { ref: string; size: number; contentType: string }
 }
 
 export async function uploadChatAttachment(
@@ -34,6 +34,7 @@ export async function uploadChatAttachment(
   const base = chatBase(wsId)
   const path = `${base}/${encodeURIComponent(chatId)}/attachments`
   const file = 'file' in input ? input.file : await fileForRemoteChat(base, input.path)
+  const filename = 'file' in input ? input.file.name : fileNameOf(input.path)
   const response = file
     ? file.size > CHUNK_BYTES
       ? await uploadInChunks(`${path}/uploads`, file, id, options)
@@ -45,7 +46,7 @@ export async function uploadChatAttachment(
         signal: options.signal,
       })
   const { data } = (await response.json()) as UploadAttachmentResponseBody
-  return { ref: data.ref, filename: data.fileName, size: data.size, contentType: data.contentType }
+  return { ref: data.ref, filename, size: data.size, contentType: data.contentType }
 }
 
 const ATTACHMENT_LIMIT = { bytes: 25 * 1024 * 1024, label: '25 MB attachment' }

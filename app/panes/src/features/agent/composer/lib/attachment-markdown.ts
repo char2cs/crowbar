@@ -14,12 +14,16 @@ export function excalidrawMarkdown(id: string, sceneJson: string): string {
   return `${fence}excalidraw:${id}\n${sceneJson}\n${fence}`
 }
 
+const MARKDOWN_SYNTAX = /[\\`*_~[\]<&]/g
+
+const literal = (text: string) => text.replace(MARKDOWN_SYNTAX, '\\$&')
+
 export function imageMarkdown(alt: string, ref: string): string {
-  return `![${alt}](${ref})`
+  return `![${literal(alt)}](${ref})`
 }
 
 function fileMarkdown(filename: string, ref: string): string {
-  return `[${filename}](${ref})`
+  return `[${literal(filename)}](${ref})`
 }
 
 export function markdownForUpload(result: {

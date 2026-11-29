@@ -3,9 +3,8 @@ import { nanoid } from 'nanoid'
 import type { UploadChatAttachmentInput } from '@/features/agent/api/upload-chat-attachment'
 import { uploadAttachmentMarkdown } from '@/features/agent/composer/lib/attachment-upload'
 import { LIMIT_MB, type Staged } from '@/features/agent/composer/lib/attach-staged'
+import { fileNameOf } from '@/lib/desktop-file-upload'
 import { UNREACHED, userWords } from '@/lib/errors/report'
-
-const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path
 
 export function useStagedUploads(wsId: string, chatId: string) {
   const [items, setItems] = useState<Staged[]>([])
@@ -19,7 +18,7 @@ export function useStagedUploads(wsId: string, chatId: string) {
   const stage = useCallback(
     (input: UploadChatAttachmentInput) => {
       const id = nextId.current++
-      const name = 'file' in input ? input.file.name : baseName(input.path)
+      const name = 'file' in input ? input.file.name : fileNameOf(input.path)
       const bytes = 'file' in input ? input.file.size : null
       if (bytes !== null && bytes > LIMIT_MB * 1024 * 1024) {
         const problem = `too large, the limit is ${LIMIT_MB} MB`
