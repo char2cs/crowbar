@@ -90,7 +90,7 @@ impl Cover {
         let Some(entry) = self
             .open
             .get_mut(&slot)
-            .filter(|entry| entry.cards != cards)
+            .filter(|entry| entry.float != Float::Drag && entry.cards != cards)
         else {
             return;
         };
@@ -124,7 +124,7 @@ mod tests {
     use std::cell::Cell;
     use std::rc::Rc;
 
-    use gpui::{ParentElement as _, TestAppContext, div, px};
+    use gpui::{ParentElement as _, Styled as _, TestAppContext, div, px};
 
     use super::*;
     use crate::Portal;
@@ -206,5 +206,32 @@ mod tests {
         window.update(|window, _| window.refresh());
         settle(window);
         assert!(heard.get(), "told the window is covered");
+    }
+
+    #[gpui::test]
+    fn a_drag_s_card_moving_tells_those_watching_nothing(cx: &mut TestAppContext) {
+        let at = Rc::new(Cell::new(0.0));
+        let placed = Rc::clone(&at);
+        let window = open(cx, move |_, _| {
+            let left = placed.get();
+            let card = move || crate::Shaped::seen(floated(), px(0.0));
+            let ghost = Portal::lifted("ghost", move |_, _| div().pl(px(left)).child(card()));
+            div().child(ghost)
+        });
+        let cover = cover_of(window);
+        let notified = Rc::new(Cell::new(0));
+        let count = Rc::clone(&notified);
+        let bump = move |_, _: &mut App| count.set(count.get() + 1);
+        let _watch = window.update(|_, cx| cx.observe(&cover, bump));
+        for left in [10.0, 20.0, 30.0] {
+            at.set(left);
+            window.update(|window, _| window.refresh());
+            settle(window);
+        }
+        assert_eq!(
+            notified.get(),
+            0,
+            "a drag covers the whole window wherever it is"
+        );
     }
 }

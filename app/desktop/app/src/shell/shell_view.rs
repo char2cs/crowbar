@@ -884,4 +884,22 @@ mod tests {
             "the page that owns the keyboard has it again"
         );
     }
+
+    #[gpui::test]
+    fn carrying_a_tab_about_leaves_the_web_views_alone(cx: &mut TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        let window = &mut opened.window;
+        let slot = window.debug_bounds("tab-slot-0").expect("slot").center();
+        let (none, left) = (gpui::Modifiers::none(), gpui::MouseButton::Left);
+        let to = |x: f32| gpui::point(gpui::px(x), gpui::px(300.0));
+        window.simulate_mouse_down(slot, left, none);
+        window.simulate_mouse_move(slot + gpui::point(gpui::px(8.0), gpui::px(0.0)), left, none);
+        window.simulate_mouse_move(to(500.0), left, none);
+        let covered = opened.mock.calls().len();
+        for x in [520.0, 540.0, 560.0] {
+            window.simulate_mouse_move(to(x), left, none);
+        }
+        let during = opened.mock.calls().split_off(covered);
+        assert!(during.is_empty(), "{during:?}");
+    }
 }

@@ -571,13 +571,8 @@ mod tests {
         assert_eq!(rig.pane(), (0.0, 0.0), "no jump");
         rig.later(300);
         assert_eq!(rig.pane(), (1.0, 0.0), "flush as the faded tab is");
-        let carried = rig.cx.debug_bounds("tab-ghost").expect("the carried tab");
-        let (left, right) = (f32::from(carried.left()), f32::from(carried.right()));
-        assert_eq!(
-            rig.outline(),
-            (left - 12.0, right + 12.0),
-            "flared both ways"
-        );
+        let joined = rig.cx.update(|window, _| outlines(window));
+        assert_eq!(joined, [(0.0, 246.0)], "the carried tab floats unjoined");
         rig.drag(hand.holding_the_tab_at(100.0));
         rig.later(300);
         assert_eq!(rig.pane(), (0.0, 0.0), "back in the hand");

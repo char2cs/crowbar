@@ -9,7 +9,7 @@ use ui::{Motion, Portal, layer};
 
 use crate::gesture::DragSession;
 use crate::span::Span;
-use crate::strip_metrics::{BODY_INSET, BODY_TOP, JOINED_DEPTH, body_width, slot_width};
+use crate::strip_metrics::{BODY_INSET, BODY_TOP, body_width, slot_width};
 use crate::tab::{MemberView, ShellLook, TabShell};
 use crate::tab_bar::TabBar;
 
@@ -137,7 +137,7 @@ fn carried(
         width,
         hover: 1.0,
         merged: (0.0, 0.0),
-        depth: JOINED_DEPTH,
+        depth: None,
         lift: 0.0,
         on_close: None,
     }
@@ -526,7 +526,13 @@ mod tests {
         assert!(!marks_in(cx, held).is_empty(), "tab one's close is there");
         let subject = layout::DragSubject::Pane(PaneId::new("c").expect("id"));
         let over_tab_two = (point(px(247.0), px(21.0)), Some(&subject));
-        bar.update(cx, |bar, cx| bar.hover_at(over_tab_two, cx));
+        let start = std::time::Instant::now();
+        bar.update(cx, |bar, cx| {
+            bar.clock = std::rc::Rc::new(move || start);
+            bar.hover_at(over_tab_two, cx);
+            let settled = start + std::time::Duration::from_secs(1);
+            bar.clock = std::rc::Rc::new(move || settled);
+        });
         cx.run_until_parked();
         assert_eq!(marks_in(cx, held), Vec::<String>::new());
     }
@@ -565,5 +571,107 @@ mod tests {
             let grounds = grounds_within(held.cx, "tab-ghost");
             assert_eq!(grounds, Vec::new(), "nothing laid under it, {y} off");
         }
+    }
+
+    fn paths_across(
+        window: &mut Window,
+        area: gpui::Bounds<gpui::Pixels>,
+    ) -> usize {
+        let top = f32::from(area.top());
+        let bottoms = painted_paths(window).into_iter();
+        bottoms.filter(|bottom| *bottom > top).count()
+    }
+
+    type Shape = (Vec<[f32; 4]>, Vec<gpui::Size<gpui::Pixels>>);
+
+    fn rounding(
+        window: &Window,
+        radii: gpui::Corners<gpui::ScaledPixels>,
+    ) -> [f32; 4] {
+        let corners = [
+            radii.top_left,
+            radii.top_right,
+            radii.bottom_left,
+            radii.bottom_right,
+        ];
+        corners.map(|radius| logical(window, radius))
+    }
+
+    fn shape_of(
+        window: &mut Window,
+        ground: gpui::Hsla,
+    ) -> Shape {
+        let quads = window.painted_quads().into_iter();
+        let bodies = quads.filter(|quad| {
+            let filled = quad.background.as_solid().is_some_and(|fill| fill.a > 0.0);
+            let tall = logical(window, quad.bounds.size.height) >= BODY_HEIGHT;
+            let curved = rounding(window, quad.corner_radii).iter().any(|r| *r > 0.0);
+            filled && tall && curved
+        });
+        let bodies: Vec<_> = bodies.collect();
+        let corners = bodies
+            .iter()
+            .map(|quad| rounding(window, quad.corner_radii));
+        let corners = corners.collect();
+        let grounds = bodies
+            .iter()
+            .filter(|quad| quad.background.as_solid() == Some(ground));
+        let sized = grounds.map(|quad| {
+            let width = px(logical(window, quad.bounds.size.width));
+            size(width, px(logical(window, quad.bounds.size.height)))
+        });
+        let mut grounds: Vec<_> = sized.collect();
+        grounds.dedup();
+        (corners, grounds)
+    }
+
+    fn assert_floats(
+        cx: &mut gpui::VisualTestContext,
+        selector: &'static str,
+    ) {
+        let body = cx.debug_bounds(selector).expect(selector);
+        let outlines = cx.update(|window, _| paths_across(window, body));
+        assert_eq!(outlines, 0, "no flares, nothing merged");
+        let (corners, grounds) = cx.update(|window, cx| {
+            let chrome = ui::Theme::of(cx).palette(ui::Surface::Chrome);
+            shape_of(window, chrome.sidebar_solid())
+        });
+        assert!(!corners.is_empty(), "a body is painted");
+        let rounded = f32::from(ui::radius::LG);
+        let mut radii = corners.iter().flatten();
+        let closed = radii.all(|radius| (radius - rounded).abs() < f32::EPSILON);
+        assert!(closed, "{corners:?}");
+        assert_eq!(grounds, [body.size], "opaque, and no wider than the tab");
+    }
+
+    #[gpui::test]
+    fn a_pane_lifted_out_of_its_tab_is_previewed_as_a_floating_tab(cx: &mut TestAppContext) {
+        let harness = open(cx, vec![view(1, &["a"]), view(2, &["a2", "b"])], 2);
+        let (bar, cx) = (harness.bar, harness.cx);
+        let (_, lifted) = cx.add_window_view(|_, _| Previewed(bar));
+        lifted.run_until_parked();
+        assert_floats(lifted, "tab-preview");
+    }
+
+    #[gpui::test]
+    fn a_tab_carried_off_the_strip_floats_where_the_hand_holds_it(cx: &mut TestAppContext) {
+        let tabs = vec![view(1, &["a"]), view(2, &["b"])];
+        let harness = open(cx, tabs, 1);
+        let cx = harness.cx;
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        cx.run_until_parked();
+        let slot = cx.debug_bounds("tab-slot-0").expect("slot");
+        let grab = slot.center();
+        let held_by = grab - body_of(slot).origin;
+        let none = Modifiers::none();
+        cx.simulate_mouse_down(grab, MouseButton::Left, none);
+        cx.simulate_mouse_move(grab + point(px(8.0), px(0.0)), MouseButton::Left, none);
+        for step in [1.0, 2.0, 3.0] {
+            let pointer = point(px(300.0 + 40.0 * step), px(250.0 + 20.0 * step));
+            cx.simulate_mouse_move(pointer, MouseButton::Left, none);
+            let ghost = cx.debug_bounds("tab-ghost").expect("the carried tab");
+            assert_eq!(ghost.origin, pointer - held_by, "no frame behind");
+        }
+        assert_floats(cx, "tab-ghost");
     }
 }

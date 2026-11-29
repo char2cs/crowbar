@@ -78,7 +78,7 @@ impl TabBar {
             width: body_width(width),
             hover: self.fills.value(tab.id, 0.0, at),
             merged: self.merge_of(tab.id, at),
-            depth: JOINED_DEPTH,
+            depth: Some(JOINED_DEPTH),
             lift: 0.0,
             on_close: Some(Self::close_action(tab.id, cx)),
         }
