@@ -9,6 +9,7 @@ import { eventMatchesChord } from '@/features/keymaps/utils/chord'
 import { createChat } from '@/features/agent/api/agent-chat-creates'
 import {
   createSurfaceFor,
+  defaultProvider,
   providerCanStartOnTerminal,
 } from '@/features/agent/api/agent-providers-api'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
@@ -96,7 +97,7 @@ export function usePaneKeyboard() {
         const wantsTerminal = matches(AGENT_NEW_CHAT_TERMINAL)
         e.preventDefault()
         const state = workspaceStore.getState()
-        const provider = useAgentProvidersStore.getState().providers.find((p) => p.enabled)
+        const provider = defaultProvider(useAgentProvidersStore.getState().providers)
         if (!provider) return
         const surface = createSurfaceFor(
           provider,

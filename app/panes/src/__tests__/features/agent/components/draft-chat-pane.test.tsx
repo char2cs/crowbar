@@ -35,13 +35,16 @@ const claude: AgentProvider = {
 }
 
 const platform = vi.hoisted(() => ({ mobile: false }))
+const catalog = vi.hoisted(() => ({ providers: [] as unknown[] }))
 
 vi.mock('@/utils/platform', () => ({
   get IS_MOBILE() {
     return platform.mobile
   },
 }))
-vi.mock('@/features/agent/hooks/use-pane-providers', () => ({ usePaneProviders: () => [claude] }))
+vi.mock('@/features/agent/hooks/use-pane-providers', () => ({
+  usePaneProviders: () => catalog.providers,
+}))
 
 const grabbed: { editor?: PlateEditor } = {}
 function GrabEditor() {
@@ -118,6 +121,7 @@ async function sendThenPark() {
 
 beforeEach(() => {
   platform.mobile = false
+  catalog.providers = [claude]
   localStorage.clear()
   useDraftFilesStore.setState({}, true)
   useDraftPickStore.setState({}, true)
@@ -133,6 +137,16 @@ describe('DraftChatPane', () => {
     const chip = screen.getByRole('button', { name: /Agent:/ })
     expect(chip.closest('.agent-chat-pane')).not.toBeNull()
     expect(screen.getByRole('group', { name: 'New thread' })).toContainElement(chip)
+  })
+
+  it('defaults to an enabled agent that is installed, not the first enabled one', () => {
+    const missing = { ...claude, id: 'missing', displayName: 'Missing', connected: false }
+    const off = { ...claude, id: 'off', displayName: 'Off', enabled: false }
+    catalog.providers = [missing, off, claude]
+
+    render(pane())
+
+    expect(screen.getByRole('button', { name: /Agent:/ })).toHaveAccessibleName(/Claude/)
   })
 
   it('offers to start only once something is typed, under no hint rows', async () => {

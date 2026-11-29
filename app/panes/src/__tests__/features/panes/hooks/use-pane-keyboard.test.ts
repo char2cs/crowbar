@@ -381,6 +381,16 @@ describe('usePaneKeyboard — agent.newChat chord', () => {
     expect(openContent).not.toHaveBeenCalled()
   })
 
+  it('passes over an enabled provider that is not installed', () => {
+    setProviders([cli('p1', 'Claude', { connected: false }), cli('p2', 'Codex')])
+    createChat.mockResolvedValue('chat-9')
+    renderHook(() => usePaneKeyboard())
+
+    pressChord()
+
+    expect(createChat).toHaveBeenCalledWith(...minted, 'ws-1', 'p2', '', undefined)
+  })
+
   it('does nothing when no provider is available (no CLI installed)', () => {
     setProviders([])
     renderHook(() => usePaneKeyboard())

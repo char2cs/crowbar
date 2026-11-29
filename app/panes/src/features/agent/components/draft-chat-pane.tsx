@@ -31,7 +31,10 @@ import {
   type ChatMarkdownEditorHandle,
 } from '@/features/agent/composer/plate/chat-markdown-editor'
 import { ViewSwitch } from '@/features/agent/controls/view-switch'
-import { providerCanStartOnTerminal } from '@/features/agent/api/agent-providers-api'
+import {
+  defaultProvider,
+  providerCanStartOnTerminal,
+} from '@/features/agent/api/agent-providers-api'
 import { IS_MOBILE } from '@/utils/platform'
 import { SelectionCluster } from '@/features/agent/controls/selection-cluster'
 import { usePaneProviders } from '@/features/agent/hooks/use-pane-providers'
@@ -312,7 +315,7 @@ function DraftSelection({
   onOpenTerminal: () => void
 }) {
   const providers = usePaneProviders(hostId)
-  const provider = providers.find((p) => p.id === pick.provider) ?? providers.find((p) => p.enabled)
+  const provider = defaultProvider(providers, pick.provider)
   const draft = {
     hostId,
     level: pick.permissionLevel,

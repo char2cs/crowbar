@@ -1,6 +1,7 @@
 import { createChat } from '@/features/agent/api/agent-chat-creates'
 import {
   createSurfaceFor,
+  defaultProvider,
   listGlobalProviders,
   type AgentProvider,
 } from '@/features/agent/api/agent-providers-api'
@@ -101,8 +102,7 @@ export function enabledProvider(projectId: string, preferred = ''): AgentProvide
 export function startingProvider(projectId: string, preferred = ''): AgentProvider | undefined {
   const hostId = resolvedHostOf({ projectId })
   if (hostId === null) return undefined
-  const enabled = providersOf(useAgentProvidersStore.getState(), hostId).filter((p) => p.enabled)
-  return enabled.find((p) => p.id === preferred) ?? enabled[0]
+  return defaultProvider(providersOf(useAgentProvidersStore.getState(), hostId), preferred)
 }
 
 export function readUnreadHostProviders(projectId: string): Promise<boolean> | null {

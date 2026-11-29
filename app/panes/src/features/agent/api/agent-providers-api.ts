@@ -49,6 +49,15 @@ export async function listProviders(wsId: string): Promise<AgentProvider[]> {
   return (raw ?? []).map(mapProvider)
 }
 
+export function defaultProvider(
+  providers: AgentProvider[],
+  preferred = '',
+): AgentProvider | undefined {
+  const enabled = providers.filter((p) => p.enabled)
+  const asked = enabled.find((p) => p.id === preferred)
+  return asked ?? enabled.find((p) => p.connected) ?? enabled[0]
+}
+
 export function providerCanStartOnTerminal(provider: AgentProvider | undefined): boolean {
   if (!provider) return true
   return provider.hasTerminal && provider.terminalStartHere
