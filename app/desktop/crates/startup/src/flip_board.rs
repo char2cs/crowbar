@@ -1,4 +1,5 @@
 mod activity;
+mod board_fit;
 mod board_run;
 mod dot;
 mod dot_field;
@@ -19,6 +20,7 @@ pub(crate) use board_run::BoardRun;
 pub(crate) use tone::failed_ink;
 
 use crate::flip_board::activity::Activity;
+use crate::flip_board::board_fit::{BoardFit, NUMBERS_HEIGHT};
 use crate::flip_board::dot_field::{DotField, Drawn, ROWS, columns};
 use crate::report::MigrationStep;
 
@@ -49,6 +51,17 @@ impl FlipBoard {
             total: step.total(),
             current: step.index().saturating_sub(1),
             run,
+        }
+    }
+
+    fn fit(
+        &self,
+        window: &Window,
+    ) -> BoardFit {
+        let largest = cell_side(self.total);
+        match self.run {
+            BoardRun::Running => BoardFit::Numbered(largest),
+            BoardRun::Failed => BoardFit::within(largest, f32::from(window.viewport_size().height)),
         }
     }
 
@@ -96,9 +109,8 @@ fn dot_color(
 
 fn painted(
     dots: Vec<(Hsla, f32)>,
-    total: u32,
+    (total, cell): (u32, f32),
 ) -> Div {
-    let cell = cell_side(total);
     let paint = move |bounds: Bounds<Pixels>, (), window: &mut Window, _: &mut App| {
         let quads = (0..)
             .zip(&dots)
@@ -149,12 +161,30 @@ fn segment(
         .child(number.to_string())
 }
 
+fn numbers(
+    (total, state): (u32, (u32, BoardRun)),
+    width: f32,
+    theme: &Theme,
+) -> Div {
+    let palette = theme.palette(Surface::Window);
+    div()
+        .flex()
+        .w(px(width))
+        .h(px(NUMBERS_HEIGHT))
+        .pt(SEGMENTS_TOP)
+        .font_family(theme.mono_family())
+        .text_size(SEGMENT_TEXT)
+        .line_height(SEGMENT_LINE)
+        .children((1..=total).map(|n| segment(n, state, &palette)))
+}
+
 impl RenderOnce for FlipBoard {
     fn render(
         self,
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
+        let fit = self.fit(window);
         let field = window.use_keyed_state(self.key(), cx, |_, _| DotField::default());
         let clock = (cx.background_executor().now(), Motion::of(cx));
         let board = (self.total, (self.current, self.run));
@@ -167,23 +197,18 @@ impl RenderOnce for FlipBoard {
         let inked = dots
             .into_iter()
             .map(|dot| (dot_color(dot, &palette), dot.1));
-        let dots = painted(inked.collect(), self.total);
-        let segments = (1..=self.total).map(|n| segment(n, (self.current, self.run), &palette));
-        let numbers = div()
-            .flex()
-            .w_full()
-            .mt(SEGMENTS_TOP)
-            .font_family(theme.mono_family())
-            .text_size(SEGMENT_TEXT)
-            .line_height(SEGMENT_LINE)
-            .children(segments);
+        let dots = painted(inked.collect(), (self.total, fit.cell()));
+        let numbers = matches!(fit, BoardFit::Numbered(_)).then(|| {
+            let width = WIDTH * fit.cell() / cell_side(self.total);
+            numbers((self.total, (self.current, self.run)), width, theme)
+        });
         div()
             .flex()
             .flex_col()
             .items_center()
             .w(px(WIDTH))
             .child(dots)
-            .child(numbers)
+            .children(numbers)
     }
 }
 

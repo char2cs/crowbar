@@ -179,6 +179,58 @@ mod tests {
         assert!(drawn(cx, "startup-backup"), "the backup");
     }
 
+    fn halted_at(
+        cx: &mut VisualTestContext,
+        harness: &Harness,
+        (height, reason): (f32, &str),
+    ) {
+        cx.simulate_resize(gpui::size(px(640.0), px(height)));
+        let report = HaltReport::new("step failed\nno space left\nbacked up")
+            .because(reason)
+            .at_step(6, "chat-ledger")
+            .backed_up_to("/home/crowbar/migrate/backups/1.tar.gz");
+        feed(harness, cx, Input::Restarted);
+        feed(harness, cx, migrating(6, 2));
+        feed(harness, cx, Input::Halted(report));
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+    }
+
+    fn assert_reason_above_the_buttons(
+        cx: &mut VisualTestContext,
+        code: &str,
+    ) {
+        let buttons = cx.debug_bounds("startup-quit").expect("the buttons").top();
+        for part in ["startup-code", "startup-message", "startup-backup"] {
+            let bounds = cx.debug_bounds(part).expect(part);
+            assert!(bounds.bottom() <= buttons, "{code} {part}: {bounds:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_smallest_window_shows_why_it_halted_above_the_buttons(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx);
+        for code in ["step_failed", "verify_failed"] {
+            halted_at(cx, &harness, (480.0, code));
+            assert_reason_above_the_buttons(cx, code);
+            assert!(drawn(cx, "startup-board"), "the board, smaller");
+        }
+    }
+
+    #[gpui::test]
+    fn a_halt_board_shrinks_only_as_far_as_a_short_window_needs(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx);
+        let full = gpui::size(px(525.0), px(195.0));
+        halted_at(cx, &harness, (900.0, "step_failed"));
+        assert_eq!(cx.debug_bounds("startup-board").expect("tall").size, full);
+        halted_at(cx, &harness, (600.0, "step_failed"));
+        let between = cx.debug_bounds("startup-board").expect("between").size;
+        halted_at(cx, &harness, (480.0, "step_failed"));
+        let least = cx.debug_bounds("startup-board").expect("short").size;
+        assert!(least.height < between.height, "{least:?} {between:?}");
+        assert!(between.height < full.height, "{between:?}");
+    }
+
     #[gpui::test]
     fn a_halt_without_progress_for_its_step_has_no_board(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx);
