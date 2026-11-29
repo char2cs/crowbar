@@ -49,8 +49,11 @@ impl layoutview::PaneChrome for ShellPaneSource {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{AppContext as _, TestAppContext};
+    use gpui::TestAppContext;
+    use layout::TabId;
     use layoutview::PaneChrome as _;
+    use protocol::PaneId;
+    use viewtabs::{MemberFocus, MemberKind, MemberView, TabView};
 
     use super::*;
     use crate::panes::browser::browser_bars::BrowserBars;
@@ -74,17 +77,41 @@ mod tests {
         ShellPaneSource::new(Titles::default(), serials, bars, native)
     }
 
+    fn flush_strip(cx: &mut TestAppContext) -> Entity<TabBar> {
+        cx.update(|cx| {
+            ui::init(cx).expect("ui installs");
+            cx.set_global(ui::Theme::default());
+            cx.set_global(ui::Motion::reduced());
+        });
+        let (tabs, cx) = cx.add_window_view(|_, _| TabBar::new(TabId(2)));
+        let member = MemberView {
+            pane: PaneId::new("a").expect("id"),
+            label: "a".into(),
+            provisional: false,
+            working: false,
+            kind: MemberKind::Chat,
+            mark: None,
+            focus: MemberFocus::Focused,
+        };
+        let only = TabView {
+            id: TabId(1),
+            members: vec![member],
+        };
+        tabs.update(cx, |bar, cx| bar.set_tabs(vec![only], Some(TabId(1)), cx));
+        cx.run_until_parked();
+        tabs
+    }
+
     #[gpui::test]
     fn the_corners_come_from_the_strip_it_follows_and_from_nothing_without_one(
         cx: &mut TestAppContext
     ) {
-        cx.update(|cx| ui::init(cx).expect("ui installs"));
+        let tabs = flush_strip(cx);
         let alone = source();
-        let tabs = cx.new(|_| TabBar::new(layout::TabId(1)));
         let following = source().following_strip(&tabs);
         cx.update(|cx| {
             assert_eq!(alone.joined_corners(cx), (0.0, 0.0), "no strip");
-            assert_eq!(following.joined_corners(cx), (0.0, 0.0), "no tabs");
+            assert_eq!(following.joined_corners(cx), (1.0, 0.0), "flush");
         });
     }
 }
