@@ -118,7 +118,6 @@ impl Sidebar {
             .overflow_y_scroll()
             .children(rows);
         let commit = Button::new("merge-commit", facts.commit_label(paths.len()))
-            .pill()
             .size(ButtonSize::Sm)
             .variant(ButtonVariant::Secondary)
             .on_click(cx.listener(|this, _, _, cx| this.commit_changes(cx)));
@@ -214,7 +213,6 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> Button {
         let button = Button::new("merge-confirm", facts.confirm_label())
-            .pill()
             .size(ButtonSize::Sm)
             .on_click(cx.listener(|this, _, _, cx| this.merge_now(cx)));
         if !facts.can_merge() {
@@ -246,7 +244,6 @@ impl Sidebar {
 
     fn stop_button(cx: &mut Context<'_, Self>) -> Button {
         Button::new("merge-stop", "Stop and merge")
-            .pill()
             .size(ButtonSize::Sm)
             .variant(ButtonVariant::Outline)
             .on_click(cx.listener(|this, _, _, cx| this.send(Command::StopAndMerge, cx)))

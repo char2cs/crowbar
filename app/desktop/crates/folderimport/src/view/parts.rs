@@ -57,11 +57,9 @@ impl View {
         let busy = self.busy(cx);
         let ready = absolute(&self.path(cx)) && !busy;
         let submit = Button::new("folder-import-add", self.submit_text(cx))
-            .pill()
             .on_click(cx.listener(|this, _, _, cx| this.submit(cx)))
             .when(!ready, Button::disabled);
         let cancel = Button::new("folder-import-cancel", CANCEL)
-            .pill()
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(ImportEvent::Close)));
         div().flex().gap(ROW_GAP).child(cancel).child(submit)

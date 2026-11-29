@@ -231,7 +231,7 @@ fn action_button(
     };
     let icon = icon_named(action.icon()).unwrap_or(IconName::Trash);
     let button = match action.label() {
-        Some(label) => Button::new(id, label.to_owned()).icon(icon),
+        Some(label) => Button::new(id, label.to_owned()).boxed().icon(icon),
         None => Button::icon_only(id, icon),
     };
     button

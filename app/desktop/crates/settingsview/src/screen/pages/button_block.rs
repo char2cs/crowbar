@@ -46,6 +46,7 @@ fn outline_button(
     spec: &ButtonSpec,
 ) -> Button {
     let button = Button::new(element_id("block", spec.label()), spec.label().to_owned())
+        .boxed()
         .variant(ButtonVariant::Outline)
         .size(ButtonSize::Sm)
         .on_click(frame.sink.send(Intent::Button(spec.clone())));

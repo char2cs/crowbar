@@ -72,6 +72,7 @@ impl Button {
         label: Option<SharedString>,
         icon: Option<IconName>,
     ) -> Self {
+        let shape = label.as_ref().map_or(Shape::Sized, |_| Shape::Pill);
         Self {
             id,
             label,
@@ -83,7 +84,7 @@ impl Button {
             disabled: false,
             loading: false,
             fill: Fill::Content,
-            shape: Shape::Sized,
+            shape,
             focus: None,
             on_click: None,
         }

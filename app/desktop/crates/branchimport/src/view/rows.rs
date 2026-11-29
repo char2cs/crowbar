@@ -16,7 +16,6 @@ fn import_button(
     cx: &mut Context<'_, View>,
 ) -> Button {
     let button = Button::new("import-start", "Import")
-        .pill()
         .size(ButtonSize::Sm)
         .on_click(cx.listener(|this, _, _, cx| this.start(cx)));
     if picked == 0 {

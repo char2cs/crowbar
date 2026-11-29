@@ -17,6 +17,7 @@ pub(crate) fn button_control(
         element_id("button", row.key().as_str()),
         spec.label().to_owned(),
     )
+    .boxed()
     .variant(ButtonVariant::Outline)
     .size(ButtonSize::Slim)
     .on_click(frame.sink.send(Intent::Button(spec.clone())));

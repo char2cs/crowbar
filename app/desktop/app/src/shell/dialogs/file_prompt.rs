@@ -44,12 +44,10 @@ impl Render for FilePrompt {
     ) -> impl IntoElement {
         let palette = Theme::of(cx).palette(Surface::Window);
         let cancel = Button::new("file-prompt-cancel", "Cancel")
-            .pill()
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|_, _, _, cx| Self::dismiss(cx)));
         let tone = tone_of(&self.pending);
         let confirm = Button::new("file-prompt-confirm", self.pending.confirm_label())
-            .pill()
             .variant(tone)
             .on_click(cx.listener(|this, _, _, cx| this.confirm(cx)));
         let prompt = cx.entity();
