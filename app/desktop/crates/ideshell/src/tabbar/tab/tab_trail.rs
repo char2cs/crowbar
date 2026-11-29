@@ -35,7 +35,7 @@ fn unsaved_dot(palette: &Palette) -> AnyElement {
         .flex_none()
         .size(px(DOT))
         .rounded_full()
-        .bg(palette.primary())
+        .bg(palette.pane_accent())
         .debug_selector(|| "strip-tab-dot".into())
         .into_any_element()
 }

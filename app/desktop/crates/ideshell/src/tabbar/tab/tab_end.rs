@@ -29,7 +29,7 @@ impl TabEnd {
     ) -> Hsla {
         match self {
             Self::Close => state.ink(palette),
-            Self::Unpin => palette.secondary(),
+            Self::Unpin => palette.pane_accent(),
         }
     }
 
@@ -98,13 +98,13 @@ mod tests {
     }
 
     #[test]
-    fn the_pin_is_solid_and_in_the_secondary_colour_the_cross_is_an_outline_in_the_tab_ink() {
+    fn the_pin_is_solid_and_in_the_marking_accent_the_cross_is_an_outline_in_the_tab_ink() {
         let palette = &ui::Theme::default().palette(ui::Surface::Window);
         assert_eq!(TabEnd::Unpin.icon(), IconName::PushPinFill, "solid pin");
         assert_eq!(TabEnd::Close.icon(), IconName::X, "outline cross");
         assert_eq!(
             TabEnd::Unpin.ink(TabState::Idle, palette),
-            palette.secondary(),
+            palette.pane_accent(),
             "pin"
         );
         assert_eq!(

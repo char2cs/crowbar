@@ -88,7 +88,7 @@ fn back_button(
     back: Back,
     palette: &Palette,
 ) -> Stateful<Div> {
-    let caret = Icon::new(IconName::CaretLeft).color(palette.primary());
+    let caret = Icon::new(IconName::CaretLeft).color(palette.pane_accent());
     div()
         .id("stage-back")
         .occlude()
@@ -101,7 +101,7 @@ fn back_button(
         .h(BACK_HEIGHT)
         .text_size(BACK_SIZE)
         .font_weight(FontWeight::SEMIBOLD)
-        .text_color(palette.primary())
+        .text_color(palette.pane_accent())
         .cursor_pointer()
         .debug_selector(|| "stage-back".into())
         .on_click(move |_, window, cx| back(window, cx))

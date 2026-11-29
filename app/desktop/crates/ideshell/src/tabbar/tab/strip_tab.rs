@@ -102,7 +102,7 @@ fn framed(
 ) -> Stateful<Div> {
     let palette = &theme.palette(Surface::Window);
     frame(name, state, palette)
-        .when(marks.unsaved, |tab| tab.border_color(palette.primary()))
+        .when(marks.unsaved, |tab| tab.border_color(palette.pane_accent()))
         .when(marks.ringed, |tab| tab.shadow(ui::focus_ring(palette)))
         .font_family(theme.ui_family())
 }

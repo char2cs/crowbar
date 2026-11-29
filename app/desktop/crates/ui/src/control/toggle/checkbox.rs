@@ -95,7 +95,7 @@ fn box_colors(
     appearance: Appearance,
 ) -> (Hsla, Hsla) {
     if checked == Pose::On {
-        return (palette.primary(), palette.primary());
+        return (palette.primary(), palette.pane_accent());
     }
     (fill_at_rest(palette, appearance), palette.input())
 }
@@ -188,6 +188,17 @@ mod tests {
     #[gpui::test]
     fn click_requests_the_opposite_value(cx: &mut TestAppContext) {
         assert_eq!(clicked(cx, || Checkbox::new("c", false)), Some(true));
+    }
+
+    #[gpui::test]
+    fn a_checked_box_is_edged_in_the_accent_made_for_its_ground(cx: &mut TestAppContext) {
+        let cx = open(cx, |_, _| Checkbox::new("c", true));
+        let mark = Theme::default().palette(Surface::default()).pane_accent();
+        let edges = cx.update(|window, _| {
+            let quads = window.rendered_scene().quads.iter();
+            quads.map(|quad| quad.border_color).collect::<Vec<_>>()
+        });
+        assert!(edges.contains(&mark), "{edges:?}");
     }
 
     #[gpui::test]

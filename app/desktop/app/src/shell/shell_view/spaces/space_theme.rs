@@ -280,7 +280,8 @@ mod tests {
 
     type Token = fn(&ui::Palette) -> Hsla;
 
-    const SIGNALS: [Token; 6] = [
+    const SIGNALS: [Token; 7] = [
+        ui::Palette::pane_accent,
         ui::Palette::sidebar_count_added,
         ui::Palette::sidebar_count_deleted,
         ui::Palette::git_modified,
@@ -289,8 +290,11 @@ mod tests {
         ui::Palette::warning,
     ];
 
-    fn assert_signals_stand_out(preset: &gradient::Preset) {
-        let conditions = Conditions::new(Scheme::Dark, Backing::Opaque);
+    fn assert_signals_stand_out(
+        preset: &gradient::Preset,
+        scheme: Scheme,
+    ) {
+        let conditions = Conditions::new(scheme, Backing::Opaque);
         let mut theme = SpaceTheme::default();
         theme.field_mut().apply(preset);
         theme.set_opacity(0.8);
@@ -307,7 +311,8 @@ mod tests {
     #[test]
     fn every_signal_on_the_chrome_can_be_told_from_a_themed_window() {
         for preset in gradient::pages().iter().flatten() {
-            assert_signals_stand_out(preset);
+            assert_signals_stand_out(preset, Scheme::Dark);
+            assert_signals_stand_out(preset, Scheme::Light);
         }
     }
 

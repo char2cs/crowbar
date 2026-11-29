@@ -90,8 +90,7 @@ impl Theme {
             sidebar_solid: solid.unwrap_or(base.sidebar_solid),
             ..base
         };
-        self.tint
-            .map_or(chrome, |tint| tint.accented(&chrome, tint.chrome()))
+        self.tint.map_or(chrome, |tint| tint.on_chrome(&chrome))
     }
 }
 

@@ -2,7 +2,7 @@ use gpui::Rgba;
 
 use crate::foundation::theme::appearance::Appearance;
 use crate::foundation::theme::palette::Palette;
-use crate::foundation::theme::signals::Signals;
+use crate::foundation::theme::signals::{Signals, in_255ths};
 use crate::foundation::theme::vibrancy::Vibrancy;
 
 mod accents;
@@ -14,6 +14,7 @@ pub struct SpaceTint {
     ink: Option<Rgba>,
     muted_alpha: Option<f32>,
     signals: Option<Signals>,
+    mark: Option<u8>,
     chrome: Appearance,
     solid: Option<Rgba>,
     pane_alpha: f32,
@@ -31,6 +32,7 @@ impl SpaceTint {
             ink: None,
             muted_alpha: None,
             signals: None,
+            mark: None,
             chrome,
             solid: None,
             pane_alpha: 1.0,
@@ -61,15 +63,17 @@ impl SpaceTint {
         }
     }
 
-    /// Moves each signal colour of the chrome the `share` it needs toward the chrome's own end
-    /// of the scale.
+    /// Moves each signal colour of the chrome, and the accent where it marks the chrome, the
+    /// `share` it needs toward the chrome's own end of the scale.
     #[must_use]
     pub fn with_signals(
         self,
         share: impl Fn(Rgba) -> f32,
     ) -> Self {
+        let mark = in_255ths(share(self.accent));
         let signals = Signals::of(&Palette::base(self.chrome), share);
         Self {
+            mark: Some(mark),
             signals: Some(signals),
             ..self
         }

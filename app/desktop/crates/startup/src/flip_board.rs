@@ -129,7 +129,11 @@ fn segment(
             palette.border(),
             FontWeight::NORMAL,
         ),
-        (_, BoardRun::Running) => (palette.primary(), palette.primary(), FontWeight::SEMIBOLD),
+        (_, BoardRun::Running) => (
+            palette.pane_accent(),
+            palette.pane_accent(),
+            FontWeight::SEMIBOLD,
+        ),
         (_, BoardRun::Failed) => (failed_ink(), failed_ink(), FontWeight::SEMIBOLD),
     };
     div()

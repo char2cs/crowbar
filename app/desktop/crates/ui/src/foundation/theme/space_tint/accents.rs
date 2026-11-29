@@ -5,6 +5,7 @@ use crate::foundation::theme::appearance::Appearance;
 use crate::foundation::theme::color_mix::mix;
 use crate::foundation::theme::palette::Palette;
 use crate::foundation::theme::palette::color::hex;
+use crate::foundation::theme::signals::shifted;
 
 const WHITE: u32 = 0xffff_ffff;
 const DARK_WHITEN: f32 = 0.4;
@@ -39,6 +40,17 @@ impl SpaceTint {
             return filled;
         }
         self.marked(&filled, appearance)
+    }
+
+    pub(crate) fn on_chrome(
+        self,
+        palette: &Palette,
+    ) -> Palette {
+        let worn = self.accented(palette, self.chrome);
+        self.mark.map_or(worn, |share| Palette {
+            pane_accent: shifted(self.accent, share, self.chrome),
+            ..worn
+        })
     }
 
     fn marked(

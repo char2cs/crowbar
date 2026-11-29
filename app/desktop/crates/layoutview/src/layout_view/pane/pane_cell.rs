@@ -91,7 +91,7 @@ fn tint(palette: &Palette) -> gpui::Div {
         .debug_selector(|| "pane-drag-tint".into())
         .absolute()
         .inset_0()
-        .bg(palette.secondary().opacity(DRAG_TINT))
+        .bg(palette.pane_accent().opacity(DRAG_TINT))
 }
 
 pub(crate) fn pane_box(

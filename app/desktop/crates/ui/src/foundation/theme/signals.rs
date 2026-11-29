@@ -55,14 +55,14 @@ signals!(
     git_renamed,
 );
 
-fn in_255ths(share: f32) -> u8 {
+pub(crate) fn in_255ths(share: f32) -> u8 {
     let wanted = share.clamp(0.0, 1.0) * WHOLE;
     (0..=u8::MAX)
         .find(|&step| f32::from(step) + 0.5 > wanted)
         .unwrap_or(u8::MAX)
 }
 
-fn shifted(
+pub(crate) fn shifted(
     color: Rgba,
     share: u8,
     appearance: Appearance,

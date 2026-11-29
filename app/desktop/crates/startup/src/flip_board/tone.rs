@@ -23,7 +23,7 @@ impl Tone {
     ) -> Hsla {
         match self {
             Self::Ink => palette.foreground(),
-            Self::Accent => palette.primary(),
+            Self::Accent => palette.pane_accent(),
             Self::Mark => failed_ink(),
             Self::Wash => rgba(FAILED_WASH).into(),
         }
