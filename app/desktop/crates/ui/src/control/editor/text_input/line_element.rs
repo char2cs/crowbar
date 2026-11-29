@@ -49,7 +49,7 @@ impl<S: LineSurface> LineElement<S> {
         if !self.input.read(cx).centered() {
             return bounds;
         }
-        let spare = (bounds.size.width - line.width()).max(px(0.0));
+        let spare = (bounds.size.width - line.width() - px(CARET_WIDTH)).max(px(0.0));
         Bounds::new(
             point(bounds.left() + spare / 2.0, bounds.top()),
             size(bounds.size.width - spare, bounds.size.height),

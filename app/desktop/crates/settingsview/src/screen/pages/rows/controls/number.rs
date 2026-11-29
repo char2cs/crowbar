@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{InteractiveElement as _, IntoElement, ParentElement, Styled, div, px};
 use settings::{Control, Nudge, Row};
-use ui::{Button, IconName};
+use ui::{Button, ButtonSize, IconName};
 
 use crate::frame::Frame;
 use crate::frame::element_id;
@@ -24,6 +24,7 @@ pub(crate) fn number_control(
     let at_max = typed.is_some_and(|value| value >= range.max());
     let step = |name: &str, icon: IconName, nudge: Nudge| {
         Button::icon_only(element_id(name, row.key().as_str()), icon)
+            .size(ButtonSize::Xs)
             .icon_size(px(STEP_ICON))
             .on_click(frame.sink.send(Intent::Nudge(row.clone(), nudge)))
     };
@@ -57,10 +58,12 @@ mod tests {
     use crate::test_support::{inspect, open, row, run};
 
     #[gpui::test]
-    fn a_compact_stepper_keeps_its_field_five_characters_wide(cx: &mut TestAppContext) {
+    fn a_compact_stepper_leaves_its_field_the_room_between_two_small_buttons(
+        cx: &mut TestAppContext
+    ) {
         let (_, cx) = open(cx, "editor");
         let field = cx.debug_bounds("number-field-fontSize").unwrap_or_default();
-        assert_eq!(field.size.width, gpui::px(35.0), "{field:?}");
+        assert_eq!(field.size.width, gpui::px(40.0), "{field:?}");
     }
 
     #[gpui::test]

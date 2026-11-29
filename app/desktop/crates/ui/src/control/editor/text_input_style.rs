@@ -13,7 +13,7 @@ const BARE_HEIGHT: f32 = 20.0;
 const BARE_TEXT: f32 = 13.0;
 const STANDARD_PADDING: f32 = 10.0;
 const COMPACT_PADDING: f32 = 9.0;
-const STEPPER_PADDING: f32 = 8.0;
+const STEPPER_PADDING: f32 = 4.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[non_exhaustive]
@@ -146,6 +146,18 @@ mod tests {
     fn only_the_stepper_is_centred() {
         assert!(TextInputStyle::Stepper.centered());
         assert!(!TextInputStyle::Compact.centered());
+    }
+
+    #[gpui::test]
+    fn a_stepper_squeezed_into_a_settings_row_shows_a_hundred_whole(cx: &mut TestAppContext) {
+        const SETTINGS_ROW_FIELD: f32 = 40.0;
+        crate::control::editor::test_support::field::install(cx);
+        let (input, cx) =
+            cx.add_window_view(|_, cx| TextInput::new("", cx).style(TextInputStyle::Stepper));
+        cx.simulate_resize(gpui::size(px(SETTINGS_ROW_FIELD), px(100.0)));
+        cx.update(|_, cx| input.update(cx, |input, cx| input.set_text("100", cx)));
+        cx.run_until_parked();
+        assert_eq!(input.read_with(cx, |input, _| input.scroll), px(0.0));
     }
 
     #[gpui::test]
