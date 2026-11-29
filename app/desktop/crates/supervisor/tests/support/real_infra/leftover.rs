@@ -68,12 +68,9 @@ impl Leftover {
 
 impl Drop for Leftover {
     fn drop(&mut self) {
-        if let Err(error) = kill_process_group(Pid::from_child(&self.0), Signal::KILL) {
-            tracing::debug!("the leftover leads no group: {error}");
-        }
-        if let Err(error) = self.0.kill().and_then(|()| self.0.wait().map(drop)) {
-            tracing::debug!("the leftover daemon was already gone: {error}");
-        }
+        let group = kill_process_group(Pid::from_child(&self.0), Signal::KILL);
+        let daemon = self.0.kill().and_then(|()| self.0.wait());
+        tracing::debug!("the leftover was killed: group {group:?}, daemon {daemon:?}");
     }
 }
 
