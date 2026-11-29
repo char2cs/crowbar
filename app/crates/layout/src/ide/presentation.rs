@@ -144,7 +144,7 @@ fn docked_mode(edge: Edge) -> ViewMode {
     }
 }
 
-fn covering(area: Rect) -> Rect {
+pub(crate) fn covering(area: Rect) -> Rect {
     if area.width < COVER_BELOW {
         return area;
     }
@@ -165,7 +165,7 @@ fn lifted(
     }
 }
 
-fn cut_top(
+pub(crate) fn cut_top(
     area: Rect,
     height: f32,
 ) -> (Rect, Rect) {
