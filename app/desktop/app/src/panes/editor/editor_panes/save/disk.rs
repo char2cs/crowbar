@@ -17,10 +17,12 @@ impl EditorPanes {
             .borrow()
             .iter()
             .filter(|(_, followed)| self.touches(followed, (workspace, path)))
-            .filter(|(pane, _)| self.leads(pane, cx))
+            .filter(|(pane, followed)| followed.awaits_draw() || self.leads(pane, cx))
             .filter_map(|(pane, followed)| {
                 let file = followed.target.file.clone()?;
-                let since = followed.document(cx)?.read(cx).save_mark();
+                let document = followed.document(cx);
+                let since = document.map(|document| document.read(cx).save_mark());
+                let since = since.unwrap_or_default();
                 Some((pane.clone(), followed.target.chat.clone(), file, since))
             })
             .collect();
@@ -85,9 +87,22 @@ impl EditorPanes {
         cx: &mut App,
     ) -> DiskTake {
         let Some(document) = self.document_of(pane, cx) else {
+            self.keep_for_draw(pane, read.0);
             return DiskTake::Kept;
         };
         document.update(cx, |document, cx| document.take_disk_text(read, cx))
+    }
+
+    fn keep_for_draw(
+        &self,
+        pane: &PaneId,
+        disk: &str,
+    ) {
+        let mut panes = self.panes.borrow_mut();
+        let phase = panes.get_mut(pane).map(|followed| &mut followed.phase);
+        if let Some(PanePhase::Read(landed)) = phase {
+            landed.disk = Some(disk.to_owned());
+        }
     }
 
     pub(crate) fn file_name(
@@ -168,6 +183,31 @@ mod tests {
             view.read_with(window, editorview::EditorView::text),
             "changed\n"
         );
+    }
+
+    #[gpui::test]
+    fn a_file_changed_before_its_tab_is_first_drawn_opens_with_the_new_text(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let (panes, heard) = panes_over(&documents);
+        panes.follow(&layout_with(json!({"path": PATH})), "");
+        landed(&panes, &heard);
+        documents.holding(PATH, "changed\n");
+        cx.update(|cx| panes.disk_changed(("w1", Some(PATH)), cx));
+        let Ok(ShellRequest::Document(DocumentRequest::DiskRead { pane, text, since })) =
+            heard.try_recv()
+        else {
+            panic!("the file not yet drawn reads again");
+        };
+        cx.update(|cx| panes.take_disk((&pane, (&text, since)), cx));
+        let (view, window) = shown_in(&panes, cx);
+        let shown = view.read_with(window, editorview::EditorView::text);
+        assert_eq!(shown, "changed\n");
     }
 
     fn gone_and_heard(

@@ -15,6 +15,10 @@ impl PanePhase {
         matches!(self, Self::Read(landed) if landed.draft.is_some())
     }
 
+    pub(crate) fn holds_moved_draft(&self) -> bool {
+        matches!(self, Self::Read(landed) if landed.draft_over_moved_disk())
+    }
+
     pub(crate) fn says_why(&self) -> bool {
         matches!(self, Self::Unavailable(_) | Self::Retrying(_))
     }

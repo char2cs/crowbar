@@ -25,18 +25,8 @@ impl ShellView {
         let named = panes
             .iter()
             .filter(|pane| editors.untitled_chat(pane).is_none());
-        named.for_each(|pane| self.request_closing_save(pane));
+        named.for_each(|pane| self.request_save(pane));
         self.request_next_save_as();
-    }
-
-    fn request_closing_save(
-        &self,
-        pane: &PaneId,
-    ) {
-        self.request_save(pane);
-        if !self.source.native().editors().contains(pane) {
-            self.abandon_save(pane);
-        }
     }
 
     pub(crate) fn request_next_save_as(&self) {
@@ -90,6 +80,7 @@ mod tests {
     };
     use super::*;
     use crate::daemon::backend::BackendStatus;
+    use crate::shell::dialogs::unsaved::closing::Closing;
     use crate::shell::shell_view::tests::{Opened, open_shell, open_started_shell};
 
     fn saves_asked(mock: &webview::MockPlatform) -> usize {
@@ -334,18 +325,84 @@ mod tests {
         assert_eq!(opened.quits.get(), 1, "nothing is left to wait for");
     }
 
-    #[gpui::test]
-    fn a_page_that_cannot_report_a_failed_save_does_not_hold_the_close(
-        cx: &mut gpui::TestAppContext
-    ) {
+    fn quit_saving_a_dirty_page(cx: &mut gpui::TestAppContext) -> (Opened, PaneId) {
         let mut opened = open_started_shell(cx);
         let page = opened.pane.clone();
-        opened
-            .shell
-            .update(&mut opened.window, |shell, _| shell.state.mark_dirty(page));
+        let dirtied = page.clone();
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.state.mark_dirty(dirtied);
+        });
         let before = saves_asked(&opened.mock);
         quit_saving(&mut opened);
-        assert_eq!(saves_asked(&opened.mock) - before, 1, "still asked to save");
-        assert!(!closing(&opened), "but not waited for");
+        assert_eq!(saves_asked(&opened.mock) - before, 1, "asked to save");
+        (opened, page)
+    }
+
+    fn page_reports_clean(
+        opened: &mut Opened,
+        pane: PaneId,
+    ) {
+        let text = r#"{"sdk":1,"kind":"pane.setDirty","dirty":false}"#.to_owned();
+        let message = panehost::IpcMessage { pane, text };
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_ipc(message, window, cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn a_close_saving_a_web_page_runs_once_the_page_reports_itself_clean(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let (mut opened, page) = quit_saving_a_dirty_page(cx);
+        assert_eq!(opened.quits.get(), 0, "not before the save");
+        page_reports_clean(&mut opened, page);
+        assert_eq!(opened.quits.get(), 1, "then it quit");
+    }
+
+    #[gpui::test]
+    fn a_web_page_that_never_answers_a_save_does_not_hold_the_next_close(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let (mut opened, _page) = quit_saving_a_dirty_page(cx);
+        let before = alerts_asked(&opened);
+        quit_saving(&mut opened);
+        assert_eq!(alerts_asked(&opened) - before, 1, "asked again");
+        assert_eq!(opened.quits.get(), 0, "still unsaved");
+    }
+
+    #[gpui::test]
+    fn a_departing_chat_leaves_a_close_waiting_on_a_web_page(cx: &mut gpui::TestAppContext) {
+        let (mut opened, page) = quit_saving_a_dirty_page(cx);
+        let close = layout::Command::ClosePane { pane: page.clone() };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.guard(Closing::Departed(vec![close]).into(), cx);
+        });
+        page_reports_clean(&mut opened, page);
+        assert_eq!(opened.quits.get(), 1, "the quit still ran");
+    }
+
+    #[gpui::test]
+    fn saving_a_restored_file_changed_on_disk_says_so_instead_of_overwriting_it(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let (mut opened, documents) = open_over_files(cx);
+        documents.holding(HOST_FILE, "moved");
+        restored_unseen(&mut opened);
+        let said = |opened: &Opened| {
+            let count = |shell: &ShellView, cx: &gpui::App| shell.notices.read(cx).len();
+            opened.shell.read_with(&opened.window, count)
+        };
+        let before = said(&opened);
+        quit_saving(&mut opened);
+        assert!(documents.writes().is_empty(), "disk is kept");
+        assert_eq!(said(&opened) - before, 1, "told it changed on disk");
+        assert_eq!(opened.quits.get(), 0, "not quit");
+        assert!(!closing(&opened), "the close is given up");
+        quit_saving(&mut opened);
+        let written = (HOST_FILE.to_owned(), "typed".to_owned());
+        assert_eq!(documents.writes(), [written], "saved once told");
+        assert_eq!(opened.quits.get(), 1);
     }
 }

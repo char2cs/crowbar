@@ -4,6 +4,7 @@ use protocol::PaneId;
 use crate::panes::editor::document_source::{save_failed, saved_into};
 use crate::panes::editor::editor_panes::EditorPanes;
 use crate::shell::inbox::request_queue::send;
+use crate::shell::inbox::shell_request::ShellRequest;
 
 const NOTHING_TO_WRITE: &str = "this pane holds nothing to save";
 
@@ -14,8 +15,21 @@ impl EditorPanes {
         window: &mut Window,
         cx: &mut App,
     ) {
+        let unwarned = self.moved_unseen(pane);
         self.build_unseen(pane, window, cx);
+        if unwarned {
+            return send(&self.requests, ShellRequest::SaveAbandoned(pane.clone()));
+        }
         self.write(pane, cx);
+    }
+
+    fn moved_unseen(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        let panes = self.panes.borrow();
+        let followed = panes.get(pane);
+        followed.is_some_and(|followed| followed.phase.holds_moved_draft())
     }
 
     fn build_unseen(
@@ -106,9 +120,8 @@ mod tests {
     use crate::panes::editor::document_request::DocumentRequest;
     use crate::panes::editor::editor_panes::Landing;
     use crate::panes::editor::editor_panes::tests::{
-        PANE, PATH, TEXT, landed, layout_with, panes_over, shown_in,
+        PANE, PATH, TEXT, landed, layout_with, panes_over, shown_in, two_panes_on,
     };
-    use crate::shell::inbox::shell_request::ShellRequest;
     use crate::test_support::FakeDocuments;
 
     #[gpui::test]
@@ -210,5 +223,64 @@ mod tests {
             assert_eq!(saves_failed((&panes, &heard), &pane, cx), [1, 1], "{name}");
             assert!(documents.writes().is_empty(), "{name}");
         }
+    }
+
+    fn told_disk(
+        panes: &EditorPanes,
+        heard: &async_channel::Receiver<ShellRequest>,
+        cx: &mut TestAppContext,
+    ) {
+        let read =
+            std::iter::from_fn(|| heard.try_recv().ok()).filter_map(|request| match request {
+                ShellRequest::Document(DocumentRequest::DiskRead { pane, text, since }) => {
+                    Some((pane, text, since))
+                },
+                _ => None,
+            });
+        for (pane, text, since) in read {
+            cx.update(|cx| panes.take_disk((&pane, (&text, since)), cx));
+        }
+    }
+
+    fn abandoned(heard: &async_channel::Receiver<ShellRequest>) -> Vec<String> {
+        std::iter::from_fn(|| heard.try_recv().ok())
+            .filter_map(|request| match request {
+                ShellRequest::SaveAbandoned(pane) => Some(pane.to_string()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[gpui::test]
+    fn no_pane_saves_a_never_drawn_draft_over_a_file_changed_since_it_was_read(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.loading("c2");
+        documents.holding(PATH, TEXT);
+        let (panes, heard) = panes_over(&documents);
+        let draft = editor::Draft {
+            uri: editor::workspace_uri("w1", PATH),
+            text: "typed".to_owned(),
+            saved_text: TEXT.to_owned(),
+            detached: false,
+        };
+        panes.write_draft(draft).unwrap();
+        panes.follow(&two_panes_on(PATH), "");
+        landed(&panes, &heard);
+        landed(&panes, &heard);
+        documents.holding(PATH, "moved\n");
+        cx.update(|cx| panes.disk_changed(("w1", Some(PATH)), cx));
+        told_disk(&panes, &heard, cx);
+        let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
+        for pane in [PANE, "f2"] {
+            let pane = PaneId::new(pane).unwrap();
+            window.update(|window, cx| panes.save(&pane, window, cx));
+        }
+        assert!(documents.writes().is_empty(), "{:?}", documents.writes());
+        assert_eq!(abandoned(&heard), [PANE, "f2"], "each close is given up");
     }
 }

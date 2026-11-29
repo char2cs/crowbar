@@ -26,6 +26,32 @@ impl ShellView {
         self.advance(step, window, cx);
     }
 
+    pub(super) fn give_up_on_pages(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(page) = self.awaited_page() else {
+            return;
+        };
+        let step = self.closes.take().map(|pending| pending.abandon(&page));
+        if let Some(CloseStep::Run(Closing::Rescue(commands), _)) = step {
+            self.close_keeping_text(commands, cx);
+        }
+    }
+
+    fn awaited_page(&self) -> Option<PaneId> {
+        let pending = self
+            .closes
+            .current()
+            .filter(|pending| pending.is_saving())?;
+        let editors = self.source.native().editors();
+        let flags = self.state.dirty();
+        let unsaved = pending.dirty().iter().filter(|pane| flags.contains(pane));
+        let mut unsaved = unsaved.peekable();
+        let first = (*unsaved.peek()?).clone();
+        unsaved.all(|pane| !editors.contains(pane)).then_some(first)
+    }
+
     pub(crate) fn resume_closing(
         &mut self,
         window: &mut Window,

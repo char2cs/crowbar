@@ -63,6 +63,10 @@ impl Followed {
         self.target.chat == target.chat && self.target.file == target.file
     }
 
+    pub(crate) const fn awaits_draw(&self) -> bool {
+        matches!(self.phase, PanePhase::Read(_)) && self.target.preview.is_none()
+    }
+
     pub(crate) fn reading(&mut self) {
         self.phase = match std::mem::replace(&mut self.phase, PanePhase::Waiting) {
             PanePhase::Unavailable(failure) => PanePhase::Retrying(failure),

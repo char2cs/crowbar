@@ -95,6 +95,9 @@ impl ShellView {
         request: CloseRequest,
         cx: &mut Context<'_, Self>,
     ) {
+        if !matches!(request.closing, Closing::Departed(_)) {
+            self.give_up_on_pages(cx);
+        }
         if let Some(asked) = self.closes.add(request) {
             self.state
                 .bring_into_view(asked.closing.commands(), &asked.gone);
