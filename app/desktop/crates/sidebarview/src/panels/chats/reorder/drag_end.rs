@@ -67,9 +67,7 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{
-        AppContext as _, Bounds, InteractiveElement as _, Styled as _, point, px, size,
-    };
+    use gpui::{AppContext as _, Bounds, InteractiveElement as _, Styled as _, point, px, size};
     use sidebar::{DropMode, RowId};
 
     use crate::sidebar::{DragPoint, DragPress};
@@ -139,9 +137,8 @@ mod tests {
 
     #[gpui::test]
     fn a_release_that_the_content_claims_still_ends_the_drag(cx: &mut TestAppContext) {
-        let (recorder, sidebar, cx) = open_over(cx, DemoShell::rich(), |cx| {
-            cx.new(|_| Claims).into()
-        });
+        let (recorder, sidebar, cx) =
+            open_over(cx, DemoShell::rich(), |cx| cx.new(|_| Claims).into());
         lifted(&sidebar, cx);
         cx.simulate_mouse_up(
             point(px(900.0), px(400.0)),
@@ -158,9 +155,8 @@ mod tests {
     #[gpui::test]
     fn a_release_on_a_row_still_reaches_the_row_before_the_drag_ends(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
-        let row = |name: &str| {
-            sidebar.read_with(cx, |this, _| this.row_bounds.of(&RowId::from(name)))
-        };
+        let row =
+            |name: &str| sidebar.read_with(cx, |this, _| this.row_bounds.of(&RowId::from(name)));
         let from = row("chat").expect("the dragged row").center();
         let onto = row("folder").expect("the target row").center();
         let none = gpui::Modifiers::none();

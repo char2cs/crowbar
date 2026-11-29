@@ -1,4 +1,4 @@
-use layout::{Placement, TabId};
+use layout::{Command, Layout, Placement, TabId};
 use protocol::{PaneId, PaneTypeId, Params};
 
 use super::preview::keeping;
@@ -38,7 +38,7 @@ impl ShellState {
         &mut self,
         view: (PaneTypeId, Params),
     ) {
-        let apply: fn(&mut Self, Vec<layout::Command>) =
+        let apply: fn(&mut Self, Vec<Command>) =
             match self.history.layout().find_pane(&view.0, &view.1) {
                 Some(_) => Self::apply_from_strip,
                 None => Self::apply,
@@ -64,7 +64,7 @@ impl ShellState {
     fn open_with(
         &mut self,
         view: (PaneTypeId, Params),
-        apply: fn(&mut Self, Vec<layout::Command>),
+        apply: fn(&mut Self, Vec<Command>),
     ) {
         let space = self.space_of(&view.1);
         match open_view_commands(self.history.layout(), &space, view, &self.serials) {
@@ -88,11 +88,43 @@ impl ShellState {
         &self,
         chat: &str,
         at: (TabId, Placement),
-    ) -> Result<Vec<layout::Command>> {
+    ) -> Result<Vec<Command>> {
         let (type_id, params) = (chat_type()?, chat_params(chat)?);
         let layout = self.history.layout();
         let mut commands = promote_composer(layout, (&type_id, &params), &self.serials)?;
         commands.push(open_at((type_id, params), at, &self.serials)?);
+        Ok(commands)
+    }
+
+    pub(crate) fn open_chat_between(
+        &mut self,
+        chat: &str,
+        (listed, gap): (&[TabId], usize),
+    ) -> Option<TabId> {
+        let to_index = index_at_gap(self.history.layout(), (listed, gap));
+        let commands = match self.tab_commands(chat, to_index) {
+            Ok(commands) => commands,
+            Err(error) => {
+                tracing::warn!(%error, "could not open the dropped chat");
+                return None;
+            },
+        };
+        let tab = commands.iter().find_map(made_tab);
+        self.apply(commands);
+        tab
+    }
+
+    fn tab_commands(
+        &self,
+        chat: &str,
+        to_index: usize,
+    ) -> Result<Vec<Command>> {
+        let view = (chat_type()?, chat_params(chat)?);
+        let space = self.space_of(&view.1);
+        let layout = self.history.layout();
+        let mut commands = open_view_commands(layout, &space, view, &self.serials)?;
+        let made = commands.iter().find_map(made_tab);
+        commands.extend(made.map(|tab| Command::MoveTab { tab, to_index }));
         Ok(commands)
     }
 
@@ -117,6 +149,24 @@ impl ShellState {
         };
         self.open_spec(spec);
         true
+    }
+}
+
+fn index_at_gap(
+    layout: &Layout,
+    (listed, gap): (&[TabId], usize),
+) -> usize {
+    let position = |id: &TabId| layout.tabs().iter().position(|tab| tab.id() == *id);
+    let before = listed.get(gap).and_then(position);
+    let after_last = || listed.last().and_then(position).map(|last| last + 1);
+    before.or_else(after_last).unwrap_or(layout.tabs().len())
+}
+
+fn made_tab(command: &Command) -> Option<TabId> {
+    match command {
+        Command::AddTab { id, .. } => Some(*id),
+        Command::OpenComposed { tab, .. } => Some(*tab),
+        _ => None,
     }
 }
 
@@ -224,7 +274,7 @@ mod tests {
             state: protocol::PaneState::default(),
         };
         let space = layout::SpaceId::default();
-        shell.apply(vec![layout::Command::Compose { space, instance }]);
+        shell.apply(vec![Command::Compose { space, instance }]);
         pane
     }
 
@@ -237,10 +287,8 @@ mod tests {
         rig.shell
             .open_spec(PaneSpec::editor("t1", "src/a.ts").unwrap());
         let file = rig.shell.layout().tabs()[0].pane_ids()[1].clone();
-        rig.shell
-            .apply(vec![layout::Command::ClosePane { pane: file }]);
-        rig.shell
-            .apply(vec![layout::Command::ClosePane { pane: chat }]);
+        rig.shell.apply(vec![Command::ClosePane { pane: file }]);
+        rig.shell.apply(vec![Command::ClosePane { pane: chat }]);
         assert!(!rig.shell.reopen_closed(), "nowhere to put the file");
         open_chat(&mut rig.shell, "t1");
         assert!(rig.shell.reopen_closed(), "the file is reopened");
@@ -263,12 +311,12 @@ mod tests {
         };
         for spec in &editors {
             let pane = held(&rig, spec).unwrap();
-            rig.shell.apply(vec![layout::Command::ClosePane { pane }]);
+            rig.shell.apply(vec![Command::ClosePane { pane }]);
         }
         let chat = (chat_type().unwrap(), chat_params("t2").unwrap());
         let chat = rig.shell.layout().find_pane(&chat.0, &chat.1);
         let pane = chat.unwrap().pane_id.clone();
-        rig.shell.apply(vec![layout::Command::ClosePane { pane }]);
+        rig.shell.apply(vec![Command::ClosePane { pane }]);
         assert!(rig.shell.reopen_closed(), "the older file has its chat");
         assert!(held(&rig, &editors[0]).is_some(), "t1's file is back");
         assert!(!rig.shell.reopen_closed(), "t2 is not open");

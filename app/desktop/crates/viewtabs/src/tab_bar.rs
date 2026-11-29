@@ -74,6 +74,10 @@ impl TabBar {
         !self.tabs.is_empty()
     }
 
+    pub fn listed(&self) -> impl Iterator<Item = TabId> + '_ {
+        self.tabs.iter().map(|tab| tab.id)
+    }
+
     pub fn new(first_free_tab: TabId) -> Self {
         Self {
             tabs: Vec::new(),

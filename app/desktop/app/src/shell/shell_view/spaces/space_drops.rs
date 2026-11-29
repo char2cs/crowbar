@@ -38,15 +38,40 @@ impl ShellView {
             let commands = self.tabs.update(cx, |bar, _| bar.pane_drop(pane, at));
             return self.apply_from_strip(&commands, cx);
         }
-        let TabDrop::Merge(tab) = at else {
+        let reached = match at {
+            TabDrop::Merge(tab) => self.open_chat_in(chat, tab),
+            TabDrop::Reorder(gap) => self.open_chat_between(chat, gap, cx),
+        };
+        let Some(tab) = reached else {
             return;
         };
-        let Some(placement) = after_last_pane(self.state.layout(), tab) else {
-            return;
-        };
-        self.state.open_chat_at(chat, (tab, placement));
         self.show_space_reached(tab);
         self.refresh(cx);
+    }
+
+    fn open_chat_in(
+        &mut self,
+        chat: &str,
+        tab: TabId,
+    ) -> Option<TabId> {
+        let placement = after_last_pane(self.state.layout(), tab)?;
+        self.state.open_chat_at(chat, (tab, placement));
+        Some(tab)
+    }
+
+    fn open_chat_between(
+        &mut self,
+        chat: &str,
+        gap: usize,
+        cx: &mut Context<'_, Self>,
+    ) -> Option<TabId> {
+        let dragged = self.data.chat_project(chat).unwrap_or_default();
+        let target = self.state.space();
+        if self.refuses((&dragged, &target), cx) {
+            return None;
+        }
+        let listed: Vec<TabId> = self.tabs.read(cx).listed().collect();
+        self.state.open_chat_between(chat, (&listed, gap))
     }
 
     fn refuses_merge(
@@ -235,6 +260,67 @@ mod tests {
             shell.state.layout().tabs().first().map(layout::Tab::id)
         });
         assert_eq!(first, Some(moved), "t2's tab leads the strip");
+    }
+
+    fn strip(opened: &mut Opened) -> Vec<TabId> {
+        opened.shell.read_with(&opened.window, |shell, cx| {
+            let layout = shell.state.layout().tabs().iter().map(layout::Tab::id);
+            let listed = shell.tabs.read(cx).listed().collect::<Vec<_>>();
+            layout.filter(|tab| listed.contains(tab)).collect()
+        })
+    }
+
+    #[gpui::test]
+    fn a_row_of_a_closed_chat_dropped_between_tabs_opens_as_a_tab_there(cx: &mut TestAppContext) {
+        for place in 0..=2 {
+            let mut opened = open_shell(&mut *cx);
+            open_chats(&mut opened, &["t2"]);
+            let before = strip(&mut opened);
+            assert_eq!(before.len(), 2, "two tabs to start with");
+            drop_row(&mut opened, "t3", TabDrop::Reorder(place));
+            let made = tab_of(&mut opened, "t3");
+            let mut expected = before;
+            expected.insert(place, made);
+            assert_eq!(strip(&mut opened), expected, "place {place}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_place_between_tabs_counts_only_the_tabs_the_strip_lists(cx: &mut TestAppContext) {
+        for place in 0..=1 {
+            let mut opened = two_spaces(&mut *cx, "project");
+            switch_to(&mut opened, OTHER);
+            let before = strip(&mut opened);
+            assert_eq!(before.len(), 1, "only the other space's tab");
+            drop_row(&mut opened, "t5", TabDrop::Reorder(place));
+            let mut expected = before;
+            expected.insert(place, tab_of(&mut opened, "t5"));
+            assert_eq!(strip(&mut opened), expected, "place {place}");
+        }
+    }
+
+    #[gpui::test]
+    fn another_space_s_closed_chat_opens_between_tabs_only_while_they_are_listed_together(
+        cx: &mut TestAppContext
+    ) {
+        for (scope, opens) in [("all", true), ("project", false)] {
+            let mut opened = listed(&mut *cx);
+            opened.space.know(("t7", OTHER));
+            list_tabs(&mut opened, scope);
+            opened.shell.update(&mut opened.window, |shell, _| {
+                shell.data.list_chat((OTHER, "t7"), "theirs");
+            });
+            let before = tabs(&mut opened).len();
+            drop_row(&mut opened, "t7", TabDrop::Reorder(0));
+            assert_eq!(
+                tabs(&mut opened).len() - before,
+                usize::from(opens),
+                "{scope}"
+            );
+            let shown = on_screen(&mut opened).0;
+            let expected = if opens { OTHER } else { SPACE };
+            assert_eq!(shown.as_deref(), Some(expected), "{scope}");
+        }
     }
 
     fn add(
