@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, ClickEvent, Context, Div, Hsla, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Intent, Mode};
 use ui::IconName;
@@ -38,7 +38,11 @@ impl Sidebar {
             .flex_1()
             .min_h_0()
             .children(leaving)
-            .child(layer().opacity(alpha).child(content));
+            .child(
+                layer()
+                    .opacity(alpha * self.overview_fade(cx))
+                    .child(content),
+            );
         div()
             .flex()
             .flex_col()
@@ -133,7 +137,8 @@ impl Sidebar {
     ) -> AnyElement {
         let tail = self.tail_view(cx);
         let handle = self.overview.as_ref().map(Overview::lone_scroll);
-        let list = div().flex().flex_col().child(tail);
+        let dip = self.overview_dip(cx);
+        let list = div().flex().flex_col().relative().top(px(dip)).child(tail);
         ui::ScrollArea::new("overview-lone", &handle.unwrap_or_default(), list).into_any_element()
     }
 }

@@ -7,6 +7,7 @@ use gpui::{
 use sidebar::{HitTarget, Intent, Project, ProjectTree, Row, VisibleRow};
 use ui::{Icon, IconName, Surface, Theme};
 
+use crate::column::overview::Overview;
 use crate::column::overview::host_note::{HostAction, action_row, note};
 use crate::column::overview::picking::SpaceRef;
 use crate::column::overview::tail::{Tail, TailLine};
@@ -33,6 +34,7 @@ impl Sidebar {
             TailLine::HostNote(text) => Some(Self::note_line(text, cx)),
             TailLine::HostAction(action) => Some(Self::action_line(action, cx)),
         };
+        let content = content.map(|content| self.leaving_line(line.space_nth(), content));
         let line = div()
             .flex()
             .flex_col()
@@ -40,6 +42,26 @@ impl Sidebar {
             .w_full()
             .h(px(line.height()));
         Some(line.children(content).into_any_element())
+    }
+
+    fn leaving_line(
+        &self,
+        nth: Option<usize>,
+        content: AnyElement,
+    ) -> AnyElement {
+        let leaving = self.overview.as_ref().and_then(Overview::exit_shares);
+        let Some((shares, nth)) = leaving.zip(nth) else {
+            return content;
+        };
+        let (alpha, drop) = shares.other(nth);
+        div()
+            .relative()
+            .flex()
+            .flex_col()
+            .top(px(drop))
+            .opacity(alpha)
+            .child(content)
+            .into_any_element()
     }
 
     fn row_line(

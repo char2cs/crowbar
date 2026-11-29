@@ -1,5 +1,6 @@
 use gpui::{Context, Point};
 use sidebar::{HostId, Project, ProjectId};
+use ui::Motion;
 
 use crate::panels::Listed;
 use crate::sidebar::Sidebar;
@@ -23,6 +24,17 @@ impl Sidebar {
         if let Some(overview) = self.overview.as_mut() {
             overview.browsed = Some(host);
             overview.lone.set_offset(Point::default());
+        }
+        self.fade_in(cx);
+    }
+
+    pub(super) fn fade_in(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let at = (self.clock.now(), Motion::of(cx));
+        if let Some(overview) = self.overview.as_mut() {
+            overview.fade_in(at);
         }
         cx.notify();
     }

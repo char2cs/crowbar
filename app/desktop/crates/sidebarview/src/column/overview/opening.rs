@@ -1,10 +1,15 @@
-use gpui::{Context, KeyDownEvent, ScrollHandle, Window};
-use sidebar::{Editing, Visibility};
-use ui::{Motion, Spring};
+pub(super) mod heading;
+mod opener;
+mod stepping;
+mod travel;
 
-use crate::column::overview::scroll_settle::ScrollSettle;
-use crate::column::overview::search::Search;
-use crate::column::overview::{OPEN, Overview, SHUT, Shares, TUNING};
+pub(crate) use opener::Opener;
+
+use gpui::{Context, KeyDownEvent, Window};
+use sidebar::{Editing, Visibility};
+
+use crate::column::overview::opening::heading::Heading;
+use crate::column::overview::{OPEN, Overview, SHUT};
 use crate::panels::Outcome;
 use crate::sidebar::Sidebar;
 
@@ -16,52 +21,103 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        self.open_overview_from(Opener::Field, window, cx);
+    }
+
+    pub(crate) fn open_overview_from(
+        &mut self,
+        opener: Opener,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
         if self.is_overview_open() {
             return;
         }
+        self.raise_overview((opener, Heading::Open), window, cx);
+        self.claim_keyboard(window, cx);
+        self.release_overview((OPEN, 0.0), cx);
+    }
+
+    pub(in crate::column::overview) fn raise_overview(
+        &mut self,
+        (opener, heading): (Opener, Heading),
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
         if self.panel.visibility() == Visibility::Closed {
             self.toggle(window, cx);
         }
+        let search = Self::new_search(cx);
+        let focus = cx.focus_handle();
+        let overview = self
+            .overview
+            .get_or_insert_with(|| Overview::new((opener, heading), focus.clone()));
+        (overview.search, overview.claim) = (search, Some(focus.clone()));
+        overview.focus = focus;
+    }
+
+    pub(in crate::column::overview) fn claim_keyboard(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let unclaimed = self.overview.as_mut().and_then(|view| view.claim.take());
+        let Some(focus) = unclaimed else {
+            return;
+        };
         if self.inline.is_some() {
             window.blur(cx);
         }
-        let search = Self::new_search(cx);
-        let focus = cx.focus_handle();
         focus.focus(window, cx);
-        let overview = self.overview.get_or_insert_with(|| Overview {
-            spring: Spring::resting(SHUT, TUNING),
-            search: Search::default(),
-            menu: None,
-            icon: None,
-            settle: None,
-            focus: focus.clone(),
-            lone: ScrollHandle::new(),
-            browsed: None,
-        });
-        (overview.search, overview.focus, overview.settle) = (search, focus, None);
-        let at = (self.clock.now(), Motion::of(cx));
-        overview.spring.release((OPEN, 0.0), at.0, at.1);
-        cx.notify();
     }
 
     pub(crate) fn close_overview(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if !self.is_overview_open() {
+        if self.is_overview_open() {
+            self.leave_overview(0.0, cx);
+        }
+    }
+
+    pub(in crate::column::overview) fn leave_overview(
+        &mut self,
+        velocity: f32,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.commit_space_rename(cx);
+        self.forget_looking(cx);
+        self.start_leaving();
+        self.release_overview((SHUT, velocity), cx);
+    }
+
+    pub(in crate::column::overview) fn start_leaving(&mut self) {
+        let leaving = |view: &Overview| matches!(view.heading, Heading::Leaving(_));
+        if self.overview.as_ref().is_none_or(leaving) {
             return;
         }
-        self.commit_space_rename(cx);
-        if let Some(overview) = self.overview.as_mut() {
-            overview.browsed = None;
-        }
         let settle = self.scroll_settle();
-        let (now, motion) = (self.clock.now(), Motion::of(cx));
         if let Some(overview) = self.overview.as_mut() {
+            overview.heading = Heading::Leaving(overview.progress());
             overview.settle = settle;
-            overview.spring.release((SHUT, 0.0), now, motion);
         }
-        cx.notify();
+    }
+
+    fn forget_looking(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(overview) = self.overview.as_mut() else {
+            return;
+        };
+        let browsed = overview.browsed.take().is_some();
+        let searched = overview.search.hits().is_some();
+        if searched {
+            self.clear_query(cx);
+        }
+        if browsed || searched {
+            self.fade_in(cx);
+        }
     }
 
     pub(crate) fn toggle_overview(
@@ -91,39 +147,6 @@ impl Sidebar {
 
     pub(crate) fn is_overview_open(&self) -> bool {
         self.overview.as_ref().is_some_and(Overview::is_open)
-    }
-
-    pub(crate) fn overview_shares(&self) -> Option<Shares> {
-        let overview = self.overview.as_ref()?;
-        Some(Shares(overview.spring.value()))
-    }
-
-    pub(crate) fn step_overview(
-        &mut self,
-        window: &mut Window,
-    ) {
-        let now = self.clock.now();
-        let Some(overview) = self.overview.as_mut() else {
-            return;
-        };
-        overview.spring.step(now);
-        if overview.spring.is_running() {
-            window.request_animation_frame();
-        }
-        if let Some(settle) = overview.settle.as_ref() {
-            settle.apply(overview.spring.value());
-        }
-        if overview.has_left() {
-            self.overview = None;
-        }
-    }
-
-    fn scroll_settle(&mut self) -> Option<ScrollSettle> {
-        let project = self.data.active_project()?;
-        let handle = self.scrolls.of_space(&project);
-        let leaving = self.new_tail().height();
-        let share = self.overview.as_ref()?.spring.value();
-        ScrollSettle::of(handle, leaving, share)
     }
 
     fn commit_space_rename(

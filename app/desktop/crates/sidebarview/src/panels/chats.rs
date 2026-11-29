@@ -205,6 +205,8 @@ impl Sidebar {
         div()
             .flex()
             .flex_col()
+            .relative()
+            .top(px(self.overview_dip(cx)))
             .pb(SPACE_MD)
             .children(head)
             .child(own)

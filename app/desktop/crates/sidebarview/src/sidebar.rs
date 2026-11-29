@@ -28,7 +28,7 @@ use std::rc::Rc;
 use gpui::{
     AnyView, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Subscription, Window,
 };
-use sidebar::{Mode, Panel, Preferences, Resizing, RowId, SpaceSwipe, WorkAtRisk};
+use sidebar::{Mode, OverviewGesture, Panel, Preferences, Resizing, RowId, SpaceSwipe, WorkAtRisk};
 use ui::ToastQueue;
 
 use crate::column::overview::Overview;
@@ -59,6 +59,7 @@ pub struct Sidebar {
     pub(crate) inline: Option<Field>,
     pub(crate) slide: SpaceSlide,
     pub(crate) swipe: SpaceSwipe,
+    pub(crate) pull: OverviewGesture,
     pub(crate) swipe_watch: Option<[Subscription; 2]>,
     pub(crate) listed: HashMap<Option<sidebar::HostId>, Listing>,
     pub(crate) listed_at: Option<u64>,
@@ -106,6 +107,7 @@ impl Sidebar {
             inline: None,
             slide: SpaceSlide::default(),
             swipe: SpaceSwipe::default(),
+            pull: OverviewGesture::default(),
             swipe_watch: None,
             listed: HashMap::new(),
             listed_at: None,

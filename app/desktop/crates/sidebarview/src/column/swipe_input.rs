@@ -4,7 +4,7 @@ use gpui::{
     App, Context, DispatchPhase, Entity, Hitbox, HitboxBehavior, IntoElement, MouseDownEvent,
     MouseEvent, MouseMoveEvent, ScrollDelta, ScrollEvent, Styled, TouchPhase, Window, canvas,
 };
-use sidebar::{SwipeSample, SwipeStep};
+use sidebar::SwipeSample;
 
 use crate::sidebar::Sidebar;
 
@@ -13,7 +13,7 @@ impl Sidebar {
         &self,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let (sidebar, tracking) = (cx.entity(), self.swipe.is_tracking());
+        let (sidebar, tracking) = (cx.entity(), self.is_tracking_fingers());
         canvas(
             |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
             move |_, column, window, _| {
@@ -34,7 +34,8 @@ fn listen_for_scrolls(
     window: &mut Window,
 ) {
     window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
-        let ours = phase == DispatchPhase::Capture && column.should_handle_scroll(window);
+        let held = sidebar.read(cx).pull.is_tracking();
+        let ours = phase == DispatchPhase::Capture && (held || column.should_handle_scroll(window));
         take_scroll(&sidebar, sample_of(event).filter(|_| ours), window, cx);
     });
 }
@@ -48,11 +49,7 @@ fn take_scroll(
     let Some(sample) = sample else {
         return;
     };
-    let step = sidebar.update(cx, |this, cx| {
-        let taken = this.takes_swipes();
-        taken.then(|| this.feed_swipe(sample, window, cx))
-    });
-    if step.is_some_and(|step| step != SwipeStep::Pass) {
+    if sidebar.update(cx, |this, cx| this.take_sample(sample, window, cx)) {
         cx.stop_propagation();
     }
 }
@@ -69,17 +66,15 @@ fn cancel_on<E: MouseEvent>(
     sidebar: Entity<Sidebar>,
     window: &mut Window,
 ) {
-    window.on_mouse_event(move |_: &E, _, window, cx| cancel_swipe(&sidebar, window, cx));
+    window.on_mouse_event(move |_: &E, _, window, cx| cancel_gestures(&sidebar, window, cx));
 }
 
-fn cancel_swipe(
+fn cancel_gestures(
     sidebar: &Entity<Sidebar>,
     window: &mut Window,
     cx: &mut App,
 ) {
-    sidebar.update(cx, |this, cx| {
-        this.feed_swipe(SwipeSample::Cancelled, window, cx);
-    });
+    sidebar.update(cx, |this, cx| this.cancel_fingers(window, cx));
 }
 
 fn sample_of(event: &ScrollEvent) -> Option<SwipeSample> {
@@ -174,6 +169,11 @@ mod tests {
         fn progress(&mut self) -> Option<f32> {
             let blend = self.sidebar.read_with(self.cx, Sidebar::space_blend);
             blend.map(|blend| blend.progress)
+        }
+
+        fn listed(&mut self) -> bool {
+            self.sidebar
+                .read_with(self.cx, |this, _| this.overview.is_some())
         }
 
         fn scrolled(&mut self) -> f32 {
@@ -299,6 +299,25 @@ mod tests {
         ("key down", press_key),
         ("window deactivation", leave_window),
     ];
+
+    #[gpui::test]
+    fn the_next_real_input_settles_a_stranded_pull(cx: &mut TestAppContext) {
+        for (name, input) in INPUTS {
+            let mut swiped = Swiped::open(&mut *cx, DemoShell::rich());
+            swiped
+                .cx
+                .update(|_, cx| cx.set_global(ui::Motion::reduced()));
+            swiped.scroll(TouchPhase::Started, (0.0, 0.0));
+            swiped.scroll(TouchPhase::Moved, (0.0, 90.0));
+            assert!(swiped.listed(), "{name}: stranded");
+            input(swiped.cx);
+            swiped.cx.run_until_parked();
+            swiped.settle();
+            assert!(!swiped.listed(), "{name}: gone");
+            swiped.scroll(TouchPhase::Moved, (0.0, 90.0));
+            assert!(!swiped.listed(), "{name}: no longer tracking");
+        }
+    }
 
     #[gpui::test]
     fn the_next_real_input_settles_a_stranded_swipe(cx: &mut TestAppContext) {

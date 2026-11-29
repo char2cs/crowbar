@@ -1,10 +1,41 @@
 use gpui::{Context, Subscription, Window};
-use sidebar::{Command, ProjectId, SlideDirection, SwipeSample, SwipeStep};
+use sidebar::{Command, OverviewStep, ProjectId, SlideDirection, SwipeSample, SwipeStep};
 
 use crate::sidebar::Sidebar;
 
 impl Sidebar {
-    pub(super) fn takes_swipes(&mut self) -> bool {
+    pub(super) fn take_sample(
+        &mut self,
+        sample: SwipeSample,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> bool {
+        let starts = matches!(sample, SwipeSample::Began { .. });
+        if starts && !self.pull.is_tracking() {
+            self.drop_unseen_overview();
+        }
+        let taken = self.takes_swipes();
+        let swiped = taken.then(|| self.feed_swipe(sample, window, cx));
+        let pulled = self.feed_overview(sample, window, cx);
+        self.watch_fingers(window, cx);
+        swiped.is_some_and(|step| step != SwipeStep::Pass) || pulled != OverviewStep::Pass
+    }
+
+    pub(super) fn cancel_fingers(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.feed_swipe(SwipeSample::Cancelled, window, cx);
+        self.feed_overview(SwipeSample::Cancelled, window, cx);
+        self.watch_fingers(window, cx);
+    }
+
+    pub(super) fn is_tracking_fingers(&self) -> bool {
+        self.swipe.is_tracking() || self.pull.is_tracking()
+    }
+
+    fn takes_swipes(&mut self) -> bool {
         let covered = self.overview.is_some() || self.space.is_some();
         let busy = covered || self.drag.lifted.is_some();
         !busy && self.listed().len() > 1
@@ -32,7 +63,6 @@ impl Sidebar {
             } => self.commit_swipe((direction, progress), cx),
             SwipeStep::Revert { .. } => self.slide.release(0.0, self.frame_time(cx)),
         }
-        self.watch_swipe(window, cx);
         cx.notify();
         step
     }
@@ -90,12 +120,12 @@ impl Sidebar {
     }
 
     // PLATFORM: GPUI reports a gesture macOS cancels as nothing, so the next real input ends it.
-    fn watch_swipe(
+    fn watch_fingers(
         &mut self,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if !self.swipe.is_tracking() {
+        if !self.is_tracking_fingers() {
             self.swipe_watch = None;
             return;
         }
@@ -110,7 +140,7 @@ impl Sidebar {
     ) -> [Subscription; 2] {
         let sidebar = cx.entity();
         let keys = cx.intercept_keystrokes(move |_, window, cx| {
-            super::cancel_swipe(&sidebar, window, cx);
+            super::cancel_gestures(&sidebar, window, cx);
         });
         let focus = cx.observe_window_activation(window, Self::settle_if_left);
         [keys, focus]
@@ -122,7 +152,7 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) {
         if !window.is_window_active() {
-            self.feed_swipe(SwipeSample::Cancelled, window, cx);
+            self.cancel_fingers(window, cx);
         }
     }
 }

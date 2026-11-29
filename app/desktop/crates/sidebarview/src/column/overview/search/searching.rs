@@ -115,7 +115,7 @@ impl Sidebar {
         self.clear_query(cx);
     }
 
-    pub(super) fn clear_query(
+    pub(in crate::column::overview) fn clear_query(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {

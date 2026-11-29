@@ -135,9 +135,10 @@ impl Sidebar {
         let Some((shares, query)) = self.overview_shares().zip(query) else {
             return bar;
         };
+        let drop = self.overview.as_ref().map_or(0.0, Overview::find_drop);
         let field = div()
             .absolute()
-            .top(SPACE_SM)
+            .top(SPACE_SM + px(drop))
             .left(SPACE_MD)
             .right(SPACE_MD)
             .opacity(shares.find_alpha())

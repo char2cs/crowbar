@@ -90,7 +90,8 @@ impl Sidebar {
             .when(side == DockSide::Right, |rail| rail.right(place))
             .child(div().flex_none().h(px(HEADER_HEIGHT)))
             .child(self.host_tabs(cx))
-            .child(Self::back_foot(cx));
+            .child(Self::back_foot(cx))
+            .child(self.swipe_input(cx));
         Some(rail.into_any_element())
     }
 

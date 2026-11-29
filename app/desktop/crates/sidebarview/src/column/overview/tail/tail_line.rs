@@ -19,6 +19,13 @@ pub(in crate::column::overview) enum TailLine {
 }
 
 impl TailLine {
+    pub(super) fn space_nth(&self) -> Option<usize> {
+        match self {
+            Self::Space { nth } | Self::Notice { nth } | Self::Row { nth, .. } => Some(*nth),
+            Self::Gap | Self::HostNote(_) | Self::HostAction(_) => None,
+        }
+    }
+
     pub(super) fn height(&self) -> f32 {
         match self {
             Self::Gap => GAP,

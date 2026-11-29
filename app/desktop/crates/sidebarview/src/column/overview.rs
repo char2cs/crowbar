@@ -1,4 +1,5 @@
 mod browsing;
+mod gesture;
 mod host_note;
 mod opening;
 mod picking;
@@ -10,13 +11,17 @@ mod space_head;
 mod tail;
 mod view;
 
+pub(crate) use opening::Opener;
 pub(crate) use rail::{BUTTON_GLYPH, host_icon};
 pub(crate) use shares::Shares;
 
+use std::time::Duration;
+
 use gpui::{Entity, FocusHandle, ScrollHandle};
 use sidebar::{HostId, ProjectId};
-use ui::{PopoverHandle, Spring, SpringTuning, TextInput};
+use ui::{CubicBezier, Glide, PopoverHandle, SPRING, Spring, SpringTuning, TextInput};
 
+use crate::column::overview::opening::heading::Heading;
 use crate::column::overview::scroll_settle::ScrollSettle;
 use crate::column::overview::search::Search;
 
@@ -27,6 +32,9 @@ const TUNING: SpringTuning = SpringTuning {
 };
 const SHUT: f32 = 0.0;
 const OPEN: f32 = 1.0;
+const DIP_RETURN: Duration = Duration::from_millis(320);
+const FADE: Duration = Duration::from_millis(100);
+const FADE_CURVE: CubicBezier = CubicBezier::new(0.42, 0.0, 0.58, 1.0);
 
 #[derive(Debug)]
 pub(crate) struct Overview {
@@ -36,11 +44,37 @@ pub(crate) struct Overview {
     icon: Option<(ProjectId, PopoverHandle)>,
     settle: Option<ScrollSettle>,
     focus: FocusHandle,
+    claim: Option<FocusHandle>,
     lone: ScrollHandle,
     browsed: Option<HostId>,
+    heading: Heading,
+    opener: Opener,
+    dip: Glide,
+    fade: Glide,
 }
 
 impl Overview {
+    fn new(
+        (opener, heading): (Opener, Heading),
+        focus: FocusHandle,
+    ) -> Self {
+        Self {
+            spring: Spring::resting(SHUT, TUNING),
+            search: Search::default(),
+            menu: None,
+            icon: None,
+            settle: None,
+            claim: Some(focus.clone()),
+            focus,
+            lone: ScrollHandle::new(),
+            browsed: None,
+            heading,
+            opener,
+            dip: Glide::resting(0.0, DIP_RETURN, SPRING),
+            fade: Glide::resting(1.0, FADE, FADE_CURVE),
+        }
+    }
+
     pub(crate) fn focus(&self) -> &FocusHandle {
         &self.focus
     }
@@ -75,6 +109,10 @@ impl Overview {
     fn has_left(&self) -> bool {
         let closed = !self.spring.is_running() || self.spring.value() < SHUT;
         !self.is_open() && closed
+    }
+
+    fn progress(&self) -> f32 {
+        self.spring.value()
     }
 }
 

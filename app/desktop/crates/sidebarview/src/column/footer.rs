@@ -3,7 +3,7 @@ use gpui::{AnyElement, Context, Div, InteractiveElement, ParentElement, Pixels, 
 use sidebar::{Command, DockSide, Intent, Visibility};
 use ui::{IconButton, IconName, Surface, Theme};
 
-use crate::column::overview::{BUTTON_GLYPH, host_icon};
+use crate::column::overview::{BUTTON_GLYPH, Opener, host_icon};
 
 use crate::sidebar::RowAction;
 use crate::sidebar::Sidebar;
@@ -43,7 +43,9 @@ impl Sidebar {
     ) -> IconButton {
         let button = IconButton::new("sidebar-hosts", IconName::Desktop)
             .tooltip("Hosts")
-            .on_click(cx.listener(|this, _, window, cx| this.open_overview(window, cx)));
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.open_overview_from(Opener::Rail, window, cx);
+            }));
         let shown = self.data.shown_host();
         let mut hosts = self.data.hosts().into_iter();
         let Some(host) = hosts.find(|host| Some(&host.id) == shown.as_ref()) else {
