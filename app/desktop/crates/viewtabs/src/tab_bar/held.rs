@@ -23,9 +23,10 @@ impl TabBar {
         let (x, visible) = (self.content_x(position), self.visible_span());
         let (inside, count) = (self.row.contains(&position), spans.len());
         let pitch = slot_width(count + 1, self.strip_width());
+        let first = self.pinned_count();
         let gap = self
             .gap
-            .get_or_insert_with(|| HeldGap::new(position, pitch, count));
+            .get_or_insert_with(|| HeldGap::new(position, pitch, count).no_earlier_than(first));
         gap.pointer = position;
         gap.aim(inside.then_some(x), &spans, visible);
         gap.slide_to(now, motion);
@@ -105,7 +106,7 @@ mod tests {
     use layout::DragSubject;
     use protocol::PaneId;
 
-    use crate::test_support::{open, view};
+    use crate::test_support::{open, pinned, view};
 
     fn held_offset(
         at: (f32, f32),
@@ -131,5 +132,20 @@ mod tests {
     #[gpui::test]
     fn a_member_held_off_the_strip_follows_the_pointer_freely(cx: &mut TestAppContext) {
         assert_eq!(held_offset((300.0, 200.0), cx), None, "free");
+    }
+
+    #[gpui::test]
+    fn a_member_held_over_a_pinned_tab_opens_its_gap_after_the_pinned(cx: &mut TestAppContext) {
+        let tabs = vec![pinned(1, &["a"]), view(2, &["b", "c"])];
+        let harness = open(cx, tabs, 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        cx.simulate_resize(size(px(611.0), px(400.0)));
+        cx.run_until_parked();
+        let subject = DragSubject::Pane(PaneId::new("c").expect("id"));
+        let target = bar.update(cx, |bar, cx| {
+            bar.hover_at((point(px(7.0), px(23.0)), Some(&subject)), cx);
+            bar.gap.as_ref().and_then(crate::gesture::HeldGap::target)
+        });
+        assert_eq!(target, Some(1));
     }
 }

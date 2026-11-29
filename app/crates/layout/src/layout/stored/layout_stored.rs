@@ -108,6 +108,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::layout::command::Command;
     use crate::layout::tab::tab_shape::TabShape;
     use crate::test_support::layout_fixtures::{chat, sample};
     use crate::test_support::tab_fixtures::id;
@@ -126,6 +127,7 @@ mod tests {
                 space: SpaceId::default(),
                 tree: Some(SplitNode::leaf(id("d"))),
                 focused: Some(id("d")),
+                pinned: false,
             },
             [(id("d"), chat("d", "c1"))].into_iter().collect(),
         );
@@ -192,6 +194,20 @@ mod tests {
                 .to_string();
             assert!(error.contains(expected), "{name}: {error}");
         }
+    }
+
+    #[test]
+    fn a_pinned_tab_is_stored_as_pinned_and_one_stored_without_the_mark_is_not() {
+        let mut layout = sample();
+        let unmarked = serde_json::to_value(&layout).unwrap();
+        assert!(unmarked["tabs"][0].get("pinned").is_none(), "left out");
+        let loaded: Layout = serde_json::from_value(unmarked).unwrap();
+        assert!(!loaded.tabs()[0].is_pinned(), "unpinned");
+        layout.apply(Command::PinTab { tab: TabId(2) }).unwrap();
+        let value = serde_json::to_value(&layout).unwrap();
+        assert_eq!(value["tabs"][0]["pinned"], json!(true), "stored");
+        let back: Layout = serde_json::from_value(value).unwrap();
+        assert_eq!(back, layout, "round trip");
     }
 
     const V3_FIXTURE: &[u8] = include_bytes!("../../../tests/fixtures/layout-v3.json");

@@ -78,6 +78,7 @@ mod tests {
             space: SpaceId::default(),
             tree: Some(SplitNode::leaf(id(pane))),
             focused: Some(id(pane)),
+            pinned: false,
         };
         let empty = TabShape {
             id: TabId(3),
@@ -85,6 +86,7 @@ mod tests {
             space: SpaceId::default(),
             tree: None,
             focused: None,
+            pinned: false,
         };
         let arrangement = Arrangement {
             tabs: vec![shape(1, "a"), empty, shape(2, "b")],

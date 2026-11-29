@@ -29,6 +29,7 @@ impl ShellView {
             .filter(|tab| scope.lists(&space, tab.space()))
             .map(|tab| TabView {
                 id: tab.id(),
+                pinned: tab.is_pinned(),
                 members: members(layout, &chats, tab),
             })
             .collect();

@@ -29,6 +29,8 @@ pub struct Tab {
     pub(crate) panes: BTreeMap<PaneId, PaneInstance>,
     pub(crate) tree: Option<SplitNode>,
     pub(crate) focused: Option<PaneId>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) pinned: bool,
 }
 
 impl Tab {
@@ -44,6 +46,7 @@ impl Tab {
                 space,
                 tree: None,
                 focused: None,
+                pinned: false,
             },
             BTreeMap::new(),
         )
@@ -60,6 +63,7 @@ impl Tab {
             panes,
             tree: shape.tree,
             focused: shape.focused,
+            pinned: shape.pinned,
         }
     }
 
@@ -134,6 +138,7 @@ impl TryFrom<TabRecord> for Tab {
             space: record.space,
             tree: record.tree,
             focused: record.focused,
+            pinned: record.pinned,
         };
         let tab = Self::restored(shape, record.panes);
         tab.validate()?;

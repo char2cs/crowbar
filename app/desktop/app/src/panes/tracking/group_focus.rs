@@ -36,7 +36,8 @@ pub(crate) fn close_command(
         return Some(Command::SetEditorView { pane, view });
     }
     let editor = group.active_tab().filter(|_| ide);
-    let split_top = group.top().filter(|_| listed(tab).len() > 1);
+    let closable_split = listed(tab).len() > 1 && !tab.is_pinned();
+    let split_top = group.top().filter(|_| closable_split);
     let pane = editor.or(split_top)?.clone();
     Some(Command::ClosePane { pane })
 }

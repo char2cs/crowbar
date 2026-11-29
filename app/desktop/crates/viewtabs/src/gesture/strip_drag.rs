@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use layout::{Command, TabId};
 
 use crate::span::Span;
@@ -11,6 +13,7 @@ pub(crate) struct StripDrag {
     dragged: usize,
     grab: f32,
     target: usize,
+    among: Range<usize>,
 }
 
 impl StripDrag {
@@ -24,11 +27,21 @@ impl StripDrag {
         let slot = spans.get(dragged)?;
         (tabs.len() == spans.len()).then_some(Self {
             grab: x - slot.x,
+            among: 0..spans.len(),
             tabs,
             spans,
             dragged,
             target: dragged,
         })
+    }
+
+    #[must_use]
+    pub(crate) fn among(
+        mut self,
+        among: Range<usize>,
+    ) -> Self {
+        self.among = among;
+        self
     }
 
     #[must_use]
@@ -113,11 +126,11 @@ impl StripDrag {
             return false;
         };
         let reach = width / 2.0 + HYSTERESIS;
-        if ghost > home.x + reach && self.target + 1 < self.spans.len() {
+        if ghost > home.x + reach && self.target + 1 < self.among.end {
             self.target += 1;
             return true;
         }
-        if ghost < home.x - reach && self.target > 0 {
+        if ghost < home.x - reach && self.target > self.among.start {
             self.target -= 1;
             return true;
         }

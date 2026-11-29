@@ -33,6 +33,17 @@ impl TabDrop {
     }
 
     #[must_use]
+    pub(crate) fn no_earlier_than(
+        self,
+        first: usize,
+    ) -> Self {
+        match self {
+            Self::Reorder(index) => Self::Reorder(index.max(first)),
+            Self::Merge(_) => self,
+        }
+    }
+
+    #[must_use]
     pub(crate) fn commands(
         &self,
         subject: &DragSubject,
@@ -140,6 +151,7 @@ mod tests {
         TabView {
             id: TabId(id),
             members,
+            pinned: false,
         }
     }
 

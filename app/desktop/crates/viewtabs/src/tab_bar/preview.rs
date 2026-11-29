@@ -64,6 +64,7 @@ impl TabBar {
             .find(|tab| Some(tab.id) == drag.engine.tab())?;
         let (body, top) = self.held_body(drag);
         let (members, look) = (tab.members.clone(), self.resting_look(tab.id));
+        let pinned = tab.pinned;
         let merged = (!drag.out).then(|| self.merge_of(tab.id, at));
         let (ground, depth, float) = (drag.ground(), drag.depth(top), drag.float());
         let place = (body.x, top);
@@ -71,6 +72,7 @@ impl TabBar {
             let mut shell = carried(GHOST, members.clone(), (look, body.width)).lifted(ground);
             shell.merged = merged.unwrap_or_default();
             shell.depth = depth;
+            shell.pinned = pinned;
             ui::Shaped::seen(placed(shell, place), ui::radius::LG)
         };
         let ghost = Portal::here(GHOST, build)
@@ -140,6 +142,7 @@ fn carried(
         depth: None,
         lift: 0.0,
         on_close: None,
+        pinned: false,
     }
 }
 
@@ -186,7 +189,7 @@ mod tests {
     use crate::tab_bar::TabBar;
 
     use crate::strip_metrics::{BODY_HEIGHT, SLOT_MAX, body_width};
-    use crate::test_support::{open, open_floating, view};
+    use crate::test_support::{open, open_floating, pinned, view};
 
     struct Previewed(Entity<TabBar>);
 
@@ -267,6 +270,21 @@ mod tests {
         window.run_until_parked();
         assert!(window.debug_bounds("tab-ghost").is_some(), "in the window");
         assert!(ui::testing::covered(window).0, "every web view is hidden");
+    }
+
+    #[gpui::test]
+    fn a_pinned_tab_held_by_the_pointer_keeps_its_pin(cx: &mut TestAppContext) {
+        let tabs = vec![pinned(1, &["a"]), view(2, &["b"])];
+        let mut floating = open_floating(cx, tabs, 2);
+        let window = &mut floating.window;
+        let none = Modifiers::none();
+        window.simulate_mouse_down(point(px(128.0), px(21.0)), MouseButton::Left, none);
+        window.simulate_mouse_move(point(px(150.0), px(21.0)), MouseButton::Left, none);
+        window.simulate_mouse_move(point(px(400.0), px(300.0)), MouseButton::Left, none);
+        window.run_until_parked();
+        let ghost = window.debug_bounds("tab-ghost").expect("a ghost");
+        let pin = window.debug_bounds("tab-pin").expect("a pin");
+        assert!(ghost.contains(&pin.center()), "{pin:?} in {ghost:?}");
     }
 
     const BAND_CASES: &[(f32, f32, &str)] = &[

@@ -35,11 +35,18 @@ impl ClosedPanes {
         self.specs.drain(..excess);
     }
 
+    pub(crate) fn newest(
+        &self,
+        wanted: impl Fn(&PaneSpec) -> bool,
+    ) -> Option<usize> {
+        self.specs.iter().rposition(wanted)
+    }
+
     pub(crate) fn take_newest(
         &mut self,
         wanted: impl Fn(&PaneSpec) -> bool,
     ) -> Option<PaneSpec> {
-        let found = self.specs.iter().rposition(wanted)?;
+        let found = self.newest(wanted)?;
         Some(self.specs.remove(found))
     }
 }

@@ -536,4 +536,22 @@ mod tests {
         assert!(!history.undo() && !history.redo(), "empty");
         assert!(!history.can_undo() && !history.can_redo(), "flags");
     }
+
+    #[test]
+    fn undo_and_redo_carry_a_pin_with_the_order_it_made() {
+        let mut history = history();
+        apply_all(
+            &mut history,
+            vec![add(2), Command::PinTab { tab: TabId(2) }],
+        );
+        let standing = |history: &LayoutHistory| {
+            let tabs = history.layout().tabs().iter();
+            tabs.map(|tab| (tab.id().0, tab.is_pinned()))
+                .collect::<Vec<_>>()
+        };
+        assert!(history.undo(), "undo");
+        assert_eq!(standing(&history), [(1, false), (2, false)]);
+        assert!(history.redo(), "redo");
+        assert_eq!(standing(&history), [(2, true), (1, false)]);
+    }
 }

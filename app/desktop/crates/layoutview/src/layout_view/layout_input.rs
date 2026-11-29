@@ -174,14 +174,23 @@ mod tests {
     fn the_handle_closes_the_chat_not_just_its_ide_tabs(cx: &mut TestAppContext) {
         let mut harness = open(cx, &chat_showing_its_second_ide_tab());
         let handle = handle_over(&mut harness, "t2");
-        harness
-            .cx
-            .update(|window, cx| (handle.on_close)(window, cx));
+        let close = handle.on_close.expect("a close button");
+        harness.cx.update(|window, cx| close(window, cx));
         assert_eq!(
             harness.commands.borrow().as_slice(),
             &[Command::ClosePane { pane: pane_id("a") }],
             "the chat, which takes its IDE with it"
         );
+    }
+
+    #[gpui::test]
+    fn the_handle_of_a_pinned_tab_offers_no_close(cx: &mut TestAppContext) {
+        let mut layout = chat_showing_its_second_ide_tab();
+        let tab = layout.tabs()[0].id();
+        layout.apply(Command::PinTab { tab }).expect("pinned");
+        let mut harness = open(cx, &layout);
+        let handle = handle_over(&mut harness, "t2");
+        assert!(handle.on_close.is_none());
     }
 
     #[gpui::test]

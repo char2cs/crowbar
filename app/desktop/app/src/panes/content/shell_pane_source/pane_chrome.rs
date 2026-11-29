@@ -94,6 +94,7 @@ mod tests {
             focus: MemberFocus::Focused,
         };
         let only = TabView {
+            pinned: false,
             id: TabId(1),
             members: vec![member],
         };

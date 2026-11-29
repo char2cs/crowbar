@@ -30,6 +30,8 @@ use ui::{Icon, IconName, radius};
 const CLOSE: f32 = 18.0;
 const CLOSE_GLYPH: f32 = 12.0;
 const CLOSE_INSET: f32 = 6.0;
+const PIN_GLYPH: f32 = 14.0;
+const PIN_OPACITY: f32 = 0.6;
 
 pub(crate) type CloseAction = Rc<dyn Fn(&mut Window, &mut App)>;
 
@@ -38,8 +40,11 @@ type CloseInk = (Hsla, Hsla);
 fn close_of(
     id: &ElementId,
     ink: CloseInk,
-    close: Option<CloseAction>,
+    (close, pin): (Option<CloseAction>, Option<Hsla>),
 ) -> AnyElement {
+    if let Some(pin) = pin {
+        return pin_face(id, pin).into_any_element();
+    }
     match close {
         Some(close) => close_button(id, ink, close).into_any_element(),
         None => close_face(id, ink.0).into_any_element(),
@@ -50,9 +55,28 @@ fn close_face(
     id: &ElementId,
     color: Hsla,
 ) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(ElementId::from((id.clone(), "close")))
+    end_box(id, "close")
         .debug_selector(|| "tab-close".into())
+        .text_color(color)
+        .child(Icon::new(IconName::X).size(px(CLOSE_GLYPH)))
+}
+
+fn pin_face(
+    id: &ElementId,
+    color: Hsla,
+) -> gpui::Stateful<gpui::Div> {
+    end_box(id, "pin")
+        .debug_selector(|| "tab-pin".into())
+        .text_color(color.opacity(PIN_OPACITY))
+        .child(Icon::new(IconName::PushPinFill).size(px(PIN_GLYPH)))
+}
+
+fn end_box(
+    id: &ElementId,
+    part: &'static str,
+) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(ElementId::from((id.clone(), part)))
         .absolute()
         .right(px(CLOSE_INSET))
         .top(px(CLOSE_INSET))
@@ -61,8 +85,6 @@ fn close_face(
         .items_center()
         .justify_center()
         .rounded(radius::FULL)
-        .text_color(color)
-        .child(Icon::new(IconName::X).size(px(CLOSE_GLYPH)))
 }
 
 fn close_button(
@@ -91,7 +113,8 @@ mod tests {
             _: &mut Window,
             _: &mut Context<'_, Self>,
         ) -> impl IntoElement {
-            div().child(close_of(&"tab".into(), (black(), black()), None))
+            let ink = (black(), black());
+            div().child(close_of(&"tab".into(), ink, (None, None)))
         }
     }
 

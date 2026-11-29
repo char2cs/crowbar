@@ -115,7 +115,8 @@ impl TabBar {
     ) -> Option<TabDrop> {
         let (x, spans) = (self.content_x(position), self.slot_spans());
         let ids: Vec<_> = self.tabs.iter().map(|tab| tab.id).collect();
-        TabDrop::at(x, &spans, &ids)
+        let drop = TabDrop::at(x, &spans, &ids)?;
+        Some(drop.no_earlier_than(self.pinned_count()))
     }
 
     fn member_of(
@@ -161,7 +162,7 @@ mod tests {
     use crate::event::Event;
     use crate::gesture::IncomingDrop;
     use crate::gesture::TabDrop;
-    use crate::test_support::{ROW_SOURCE_Y, open, open_under_row_source, view};
+    use crate::test_support::{ROW_SOURCE_Y, open, open_under_row_source, pinned, view};
 
     #[gpui::test]
     fn dropping_a_pane_on_a_tab_asks_to_merge_it(cx: &mut TestAppContext) {
@@ -229,7 +230,16 @@ mod tests {
         x: f32,
         cx: &mut TestAppContext,
     ) -> Vec<Event> {
-        let harness = open_under_row_source(cx, vec![view(1, &["a"]), view(2, &["b"])], 1);
+        let tabs = vec![view(1, &["a"]), view(2, &["b"])];
+        chat_row_dropped_over(tabs, x, cx)
+    }
+
+    fn chat_row_dropped_over(
+        tabs: Vec<crate::tab::TabView>,
+        x: f32,
+        cx: &mut TestAppContext,
+    ) -> Vec<Event> {
+        let harness = open_under_row_source(cx, tabs, 1);
         let (cx, events) = (harness.cx, harness.events);
         let none = gpui::Modifiers::none();
         let (source, over) = (
@@ -267,5 +277,15 @@ mod tests {
             vec![expected],
             "before tab two"
         );
+    }
+
+    #[gpui::test]
+    fn a_chat_row_dropped_ahead_of_a_pinned_tab_lands_after_the_pinned(cx: &mut TestAppContext) {
+        let tabs = vec![pinned(1, &["a"]), view(2, &["b"])];
+        let expected = Event::DropChat {
+            chat: "t9".into(),
+            at: TabDrop::Reorder(1),
+        };
+        assert_eq!(chat_row_dropped_over(tabs, 10.0, cx), vec![expected]);
     }
 }

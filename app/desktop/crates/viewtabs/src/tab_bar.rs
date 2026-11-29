@@ -13,6 +13,7 @@ mod tab_fades;
 
 pub use sidebar_state::SidebarState;
 
+use std::ops::Range;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -133,6 +134,21 @@ impl TabBar {
     ) {
         self.sidebar = sidebar;
         cx.notify();
+    }
+
+    pub(crate) fn pinned_count(&self) -> usize {
+        self.tabs.iter().filter(|tab| tab.pinned).count()
+    }
+
+    pub(crate) fn reorder_range(
+        &self,
+        index: usize,
+    ) -> Range<usize> {
+        let pinned = self.pinned_count();
+        if index < pinned {
+            return 0..pinned;
+        }
+        pinned..self.tabs.len()
     }
 
     pub(crate) fn allocate_tab(

@@ -56,6 +56,10 @@ impl Layout {
         })
     }
 
+    pub(crate) fn keep_pinned_first(&mut self) {
+        self.tabs.sort_by_key(|tab| !tab.pinned);
+    }
+
     pub(crate) fn show(
         &mut self,
         id: TabId,

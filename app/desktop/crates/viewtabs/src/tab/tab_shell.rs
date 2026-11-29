@@ -29,6 +29,7 @@ pub(crate) struct TabShell {
     pub(crate) depth: Option<f32>,
     pub(crate) lift: f32,
     pub(crate) on_close: Option<CloseAction>,
+    pub(crate) pinned: bool,
 }
 
 impl TabShell {
@@ -58,7 +59,9 @@ impl RenderOnce for TabShell {
             outline(cache, (fill, self.merged)).h(px(depth))
         });
         let edge = (look == ShellLook::MergeTarget).then(|| edge(chrome.sidebar_drop_nest_edge()));
-        let close = close_of(&self.id, (ink, own.sidebar_element_hover()), self.on_close);
+        let close_ink = (ink, own.sidebar_element_hover());
+        let pin = self.pinned.then(|| own.pane_accent());
+        let close = close_of(&self.id, close_ink, (self.on_close, pin));
         let paint = StripPaint {
             look,
             ink,
@@ -197,6 +200,7 @@ mod tests {
                 depth: Some(36.0),
                 lift: 0.0,
                 on_close: Some(idle_close()),
+                pinned: false,
             })
         }
     }

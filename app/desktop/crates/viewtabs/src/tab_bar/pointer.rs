@@ -168,9 +168,11 @@ impl TabBar {
         let ids = self.tabs.iter().map(|tab| tab.id).collect();
         let spans = self.slot_spans();
         let x = self.content_x(press.origin);
+        let among = self.reorder_range(press.index);
         let Some(engine) = StripDrag::begin(ids, spans, press.index, x) else {
             return;
         };
+        let engine = engine.among(among);
         let grab_y = f32::from(press.origin.y - self.row.origin.y) - BODY_TOP;
         self.drag = Some(DragSession::new(engine, position, grab_y, self.tabs.len()));
         self.drag_to(position, cx);
@@ -207,7 +209,7 @@ mod tests {
     use layout::{Command, TabId};
 
     use crate::event::Event;
-    use crate::test_support::{open, view};
+    use crate::test_support::{open, pinned, view};
 
     fn tabs() -> Vec<crate::tab::TabView> {
         vec![view(1, &["a"]), view(2, &["b"]), view(3, &["c"])]
@@ -340,5 +342,57 @@ mod tests {
             applied(&events.borrow()).is_empty(),
             "no command for a no-op drop"
         );
+    }
+
+    fn dragged(
+        cx: &mut TestAppContext,
+        (from, to): (f32, f32),
+    ) -> Vec<Vec<Command>> {
+        let tabs = vec![
+            pinned(1, &["a"]),
+            pinned(2, &["b"]),
+            view(3, &["c"]),
+            view(4, &["d"]),
+        ];
+        let harness = open(cx, tabs, 1);
+        let (cx, events) = (harness.cx, harness.events);
+        let at = |x: f32| point(px(x), px(21.0));
+        let none = Modifiers::none();
+        cx.simulate_mouse_down(at(from), MouseButton::Left, none);
+        cx.simulate_mouse_move(at(from + 20.0), MouseButton::Left, none);
+        cx.simulate_mouse_move(at(to), MouseButton::Left, none);
+        cx.simulate_mouse_up(at(to), MouseButton::Left, none);
+        let events = events.borrow();
+        applied(&events)
+    }
+
+    fn moved(
+        tab: u64,
+        to_index: usize,
+    ) -> Vec<Vec<Command>> {
+        let tab = TabId(tab);
+        vec![vec![Command::MoveTab { tab, to_index }]]
+    }
+
+    #[gpui::test]
+    fn a_drag_reorders_a_tab_only_among_the_tabs_pinned_as_it_is(cx: &mut TestAppContext) {
+        let slot = |index: f32| -3.0 + index * 240.0 + 100.0;
+        let cases = [
+            (
+                "pinned past the unpinned",
+                (slot(0.0), slot(3.0)),
+                moved(1, 1),
+            ),
+            ("the last pinned", (slot(1.0), slot(3.0)), Vec::new()),
+            (
+                "unpinned past the pinned",
+                (slot(3.0), slot(0.0)),
+                moved(4, 2),
+            ),
+            ("the first unpinned", (slot(2.0), slot(0.0)), Vec::new()),
+        ];
+        for (name, path, expected) in cases {
+            assert_eq!(dragged(&mut cx.new_app(), path), expected, "{name}");
+        }
     }
 }

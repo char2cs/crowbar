@@ -30,6 +30,12 @@ pub enum Command {
         tab: TabId,
         to_index: usize,
     },
+    PinTab {
+        tab: TabId,
+    },
+    UnpinTab {
+        tab: TabId,
+    },
     RenameTab {
         tab: TabId,
         title: String,
@@ -168,7 +174,7 @@ mod tests {
         }
     }
 
-    fn tab_commands() -> [Command; 5] {
+    fn tab_commands() -> [Command; 7] {
         let tab = TabId(1);
         [
             Command::AddTab {
@@ -182,6 +188,8 @@ mod tests {
                 tab,
             },
             Command::MoveTab { tab, to_index: 0 },
+            Command::PinTab { tab },
+            Command::UnpinTab { tab },
             Command::RenameTab {
                 tab,
                 title: String::new(),

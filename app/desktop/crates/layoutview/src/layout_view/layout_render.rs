@@ -116,13 +116,14 @@ impl LayoutView {
             return None;
         }
         let top = tab.group_of(pane)?.top()?;
+        let on_close = (!tab.is_pinned()).then(|| Self::close_action(top, cx));
         Some(PaneHandle {
             pane: top.clone(),
             source: std::rc::Rc::clone(&self.source),
             opacity,
             reveal: self.reveals.opacity(pane, now, motion),
             on_detach: Self::detach_action(top, cx),
-            on_close: Self::close_action(top, cx),
+            on_close,
             on_hover: [
                 Self::leave_action((HoverSource::Handle, pane), cx),
                 Self::enter_action((HoverSource::Handle, pane), cx),

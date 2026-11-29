@@ -32,7 +32,7 @@ pub(crate) struct PaneHandle {
     pub(crate) opacity: f32,
     pub(crate) reveal: f32,
     pub(crate) on_detach: HandleAction,
-    pub(crate) on_close: HandleAction,
+    pub(crate) on_close: Option<HandleAction>,
     pub(crate) on_hover: [HandleAction; 2],
 }
 
@@ -59,7 +59,7 @@ impl RenderOnce for PaneHandle {
                 grip(self.pane, self.source, ink),
             ))
             .child(detach_button(&name, ink, self.on_detach))
-            .child(close_button(&name, ink, self.on_close));
+            .children(self.on_close.map(|action| close_button(&name, ink, action)));
         div()
             .id(element_id(&name, "handle"))
             .debug_selector(|| "pane-handle".into())
@@ -86,6 +86,7 @@ fn row() -> Div {
         .h(px(HEIGHT))
         .flex()
         .items_start()
+        .justify_center()
         .gap(px(GAP))
         .px(px(SIDE_PADDING))
         .pt(px(TOP_PADDING))

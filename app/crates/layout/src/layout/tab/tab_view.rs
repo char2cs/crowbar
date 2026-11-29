@@ -31,6 +31,11 @@ impl Tab {
     }
 
     #[must_use]
+    pub fn is_pinned(&self) -> bool {
+        self.pinned
+    }
+
+    #[must_use]
     pub fn space(&self) -> &str {
         self.space.as_str()
     }
@@ -57,6 +62,7 @@ impl Tab {
             space: self.space.clone(),
             tree: self.tree.clone(),
             focused: self.focused.clone(),
+            pinned: self.pinned,
         }
     }
 

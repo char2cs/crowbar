@@ -6,13 +6,14 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window, div, px,
 };
 use layout::{Command, TabId};
-use ui::{Motion, Surface, Theme};
+use ui::{Motion, Surface, Theme, on_context_click};
 
 use crate::event::Event;
 use crate::gesture::{DragSession, TabDrop};
 use crate::span::Span;
 use crate::strip_metrics::{BODY_INSET, BODY_TOP, JOINED_DEPTH, ROW_HEIGHT, as_float, body_width};
 use crate::tab::{CloseAction, ShellLook, TabShell, TabView};
+use crate::tab_bar::render::menu_action;
 use crate::tab_bar::tab_fades::separator_hidden;
 use crate::tab_bar::{TabBar, position};
 
@@ -46,8 +47,8 @@ impl TabBar {
             width,
         };
         let shown = self.uncovered(id, place, at);
-        div()
-            .id(("slot", id.0))
+        let slot = div().id(("slot", id.0));
+        on_context_click(slot, menu_action(id, cx))
             .debug_selector(move || format!("tab-slot-{index}"))
             .relative()
             .left(px(dx))
@@ -80,7 +81,8 @@ impl TabBar {
             merged: self.merge_of(tab.id, at),
             depth: Some(JOINED_DEPTH),
             lift: 0.0,
-            on_close: Some(Self::close_action(tab.id, cx)),
+            on_close: (!tab.pinned).then(|| Self::close_action(tab.id, cx)),
+            pinned: tab.pinned,
         }
     }
 

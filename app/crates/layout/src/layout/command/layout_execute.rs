@@ -21,6 +21,7 @@ impl Layout {
         }
         let mut next = self.clone();
         let removed = next.dispatch(command)?;
+        next.keep_pinned_first();
         next.check_standing()?;
         *self = next;
         Ok(removed)
@@ -39,20 +40,14 @@ impl Layout {
             Command::MoveTab { tab, to_index } => {
                 tab_commands::move_to(self, tab, to_index).map(none_removed)
             },
+            pinning @ (Command::PinTab { .. } | Command::UnpinTab { .. }) => {
+                tab_commands::repin(self, &pinning).map(none_removed)
+            },
             Command::RenameTab { tab, title } => {
                 tab_commands::rename(self, tab, title).map(none_removed)
             },
-            Command::ResizeSplit {
-                tab,
-                path,
-                bounds,
-                first_extent,
-            } => self
-                .tab_mut(tab)
-                .and_then(|t| t.resize(&path, bounds, first_extent))
-                .map(none_removed),
-            Command::ResetSplit { tab, path } => {
-                tab_commands::equalize(self, tab, &path).map(none_removed)
+            sizing @ (Command::ResizeSplit { .. } | Command::ResetSplit { .. }) => {
+                tab_commands::size(self, sizing).map(none_removed)
             },
             marking @ (Command::PreviewPane { .. } | Command::KeepPane { .. }) => {
                 preview_commands::execute(self, marking).map(none_removed)

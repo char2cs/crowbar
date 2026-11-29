@@ -13,6 +13,7 @@ pub(crate) struct HeldGap {
     pub(crate) pointer: Point<Pixels>,
     pitch: f32,
     target: Option<usize>,
+    first: usize,
     slides: Vec<Glide>,
 }
 
@@ -27,8 +28,17 @@ impl HeldGap {
             pointer,
             pitch,
             target: None,
+            first: 0,
             slides: vec![slide; tabs],
         }
+    }
+
+    pub(crate) fn no_earlier_than(
+        mut self,
+        first: usize,
+    ) -> Self {
+        self.first = first;
+        self
     }
 
     pub(crate) fn target(&self) -> Option<usize> {
@@ -52,7 +62,7 @@ impl HeldGap {
         let low = self.index_at(x - HYSTERESIS, spans, visible);
         let high = self.index_at(x + HYSTERESIS, spans, visible);
         let current = self.target.unwrap_or(spans.len());
-        self.target = Some(current.clamp(low, high));
+        self.target = Some(current.clamp(low, high).max(self.first));
     }
 
     pub(crate) fn slide_to(

@@ -365,9 +365,11 @@ mod tests {
     }
 
     #[test]
-    fn the_layout_survives_a_restart() {
+    fn the_layout_and_its_pins_survive_a_restart() {
         let mut rig = shell_rig();
         open_chat(&mut rig.shell, "t1");
+        let tab = rig.shell.layout().tabs()[0].id();
+        rig.shell.apply(vec![Command::PinTab { tab }]);
         let expected = rig.shell.layout().clone();
         let ShellRig {
             shell, mock, files, ..
@@ -380,5 +382,6 @@ mod tests {
         )
         .unwrap();
         assert_eq!(again.layout(), &expected, "same layout after loading");
+        assert!(again.layout().tabs()[0].is_pinned(), "still pinned");
     }
 }

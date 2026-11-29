@@ -41,6 +41,17 @@ pub(crate) fn view(
     TabView {
         id: TabId(id),
         members,
+        pinned: false,
+    }
+}
+
+pub(crate) fn pinned(
+    id: u64,
+    panes: &[&str],
+) -> TabView {
+    TabView {
+        pinned: true,
+        ..view(id, panes)
     }
 }
 

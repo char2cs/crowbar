@@ -2,9 +2,9 @@ use std::time::Instant;
 
 use gpui::{
     AnyElement, App, Bounds, Context, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    Pixels, Render, StatefulInteractiveElement, Styled, Window, canvas, div, px,
+    Pixels, Point, Render, StatefulInteractiveElement, Styled, Window, canvas, div, px,
 };
-use layout::DragSubject;
+use layout::{DragSubject, TabId};
 use ui::{DraggedRow, IconButton, IconName, Motion, Surface, Theme};
 
 use crate::event::Event;
@@ -19,6 +19,16 @@ use crate::tab_bar::window_grip;
 
 const DROP_LINE_INSET: f32 = 4.0;
 const DROP_LINE_WIDTH: f32 = 2.0;
+
+pub(crate) fn menu_action(
+    tab: TabId,
+    cx: &Context<'_, TabBar>,
+) -> impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static {
+    let view = cx.entity();
+    move |at, _, cx| {
+        view.update(cx, |_, cx| cx.emit(Event::Menu { tab, at }));
+    }
+}
 
 impl Render for TabBar {
     fn render(
@@ -237,21 +247,22 @@ mod tests {
     use gpui::TestAppContext;
     use layout::TabId;
 
+    use crate::event::Event;
     use crate::tab_bar::sidebar_state::SidebarState;
     use crate::test_support::{open, view};
 
     #[gpui::test]
-    fn right_clicking_a_view_tab_opens_no_menu(cx: &mut TestAppContext) {
-        let popped = ui::testing::answer_menus(cx, |_| None);
+    fn right_clicking_a_view_tab_asks_for_its_menu_and_nothing_else(cx: &mut TestAppContext) {
         let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 1);
-        let cx = harness.cx;
-        cx.simulate_mouse_down(
-            gpui::point(gpui::px(100.0), gpui::px(21.0)),
-            gpui::MouseButton::Right,
-            gpui::Modifiers::none(),
-        );
+        let (bar, cx, events) = (harness.bar, harness.cx, harness.events);
+        let at = gpui::point(gpui::px(-3.0 + 240.0 + 100.0), gpui::px(21.0));
+        let none = gpui::Modifiers::none();
+        cx.simulate_mouse_down(at, gpui::MouseButton::Right, none);
+        cx.simulate_mouse_up(at, gpui::MouseButton::Right, none);
         cx.run_until_parked();
-        assert!(popped.borrow().is_empty(), "develop offers no tab menu");
+        let asked = Event::Menu { tab: TabId(2), at };
+        assert_eq!(events.borrow().as_slice(), &[asked]);
+        assert!(bar.read_with(cx, |bar, _| bar.press.is_none()), "no press");
     }
 
     #[gpui::test]

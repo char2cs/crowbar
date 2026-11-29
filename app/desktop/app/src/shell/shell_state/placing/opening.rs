@@ -1,4 +1,4 @@
-use layout::Command;
+use layout::{Command, Layout};
 use protocol::{PaneId, PaneTypeId, Params};
 
 use super::preview::keeping;
@@ -80,17 +80,24 @@ impl ShellState {
         }
     }
 
+    pub(crate) fn reopenable(&self) -> Option<usize> {
+        self.closed.newest(hosted(self.history.layout()))
+    }
+
     pub(crate) fn reopen_closed(&mut self) -> bool {
         let layout = self.history.layout();
-        let hosted = |spec: &PaneSpec| {
-            let chat = spec.params.get(THREAD_ID);
-            chat.and_then(|chat| chat_pane(layout, chat)).is_some()
-        };
-        let Some(spec) = self.closed.take_newest(hosted) else {
+        let Some(spec) = self.closed.take_newest(hosted(layout)) else {
             return false;
         };
         self.open_spec(spec);
         true
+    }
+}
+
+fn hosted(layout: &Layout) -> impl Fn(&PaneSpec) -> bool {
+    |spec| {
+        let chat = spec.params.get(THREAD_ID);
+        chat.and_then(|chat| chat_pane(layout, chat)).is_some()
     }
 }
 
@@ -167,6 +174,7 @@ mod tests {
     fn a_closed_file_tab_comes_back_once_and_a_closed_chat_never_does() {
         let mut rig = shell_rig();
         assert!(!rig.shell.reopen_closed(), "nothing closed yet");
+        assert!(rig.shell.reopenable().is_none(), "nothing to offer");
         open_chat(&mut rig.shell, "t1");
         let chat = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
         rig.shell
