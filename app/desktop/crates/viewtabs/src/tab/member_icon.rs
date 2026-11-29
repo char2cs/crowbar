@@ -3,7 +3,7 @@ use gpui::{
     Styled, StyledImage as _, div, img, px, rgb,
 };
 use sidebar::Mark;
-use ui::{FlickerSpinner, Icon, IconName, Surface};
+use ui::{FlickerSpinner, Icon, IconName};
 
 use crate::tab::member_kind::MemberKind;
 use crate::tab::member_view::MemberView;
@@ -23,7 +23,7 @@ pub(crate) fn member_icon(
     paint: StripPaint,
 ) -> AnyElement {
     if member.working {
-        return spinner(id, paint.look.surface()).into_any_element();
+        return spinner(id, paint.ink).into_any_element();
     }
     let tile = member
         .mark
@@ -35,13 +35,13 @@ pub(crate) fn member_icon(
 
 fn spinner(
     id: ElementId,
-    surface: Surface,
+    ink: Hsla,
 ) -> Div {
     div()
         .flex_none()
         .mx(px(SPINNER_MARGIN))
         .debug_selector(|| "tab-spinner".into())
-        .child(FlickerSpinner::new(id).size(px(SPINNER)).on(surface))
+        .child(FlickerSpinner::new(id).size(px(SPINNER)).color(ink))
 }
 
 fn mark_tile(

@@ -323,6 +323,54 @@ mod tests {
         }
     }
 
+    fn dot_colours(
+        cx: &mut TestAppContext,
+        look: ShellLook,
+    ) -> (Vec<Hsla>, Hsla) {
+        cx.update(|cx| {
+            ui::init(cx).expect("ui init");
+            cx.set_global(Theme::default());
+            cx.set_global(Motion::default());
+        });
+        let only = lone(Activity::Working, None);
+        let members = vec![only];
+        let (_, cx) = cx.add_window_view(|_, _| Probe { members, look });
+        cx.run_until_parked();
+        let area = cx.debug_bounds("tab-spinner").expect("a spinner");
+        cx.update(|window, cx| {
+            let theme = Theme::of(cx);
+            let (own, chrome) = (Surface::Window, Surface::Chrome);
+            let palettes = (&theme.palette(own), &theme.palette(chrome));
+            let (_, ink) = paint_of(look, 0.0, palettes);
+            (fills_within(window, area), ink)
+        })
+    }
+
+    fn fills_within(
+        window: &Window,
+        area: Bounds<Pixels>,
+    ) -> Vec<Hsla> {
+        let area = area.scale(window.scale_factor());
+        let quads = window.painted_quads().into_iter();
+        let within = quads.filter(|quad| {
+            area.contains(&quad.bounds.origin) && quad.bounds.size.width < area.size.width
+        });
+        within
+            .filter_map(|quad| quad.background.as_solid())
+            .collect()
+    }
+
+    #[gpui::test]
+    fn the_spinner_is_drawn_in_the_ink_of_the_tab_s_text(cx: &mut TestAppContext) {
+        for look in [ShellLook::Active, ShellLook::Idle] {
+            let (dots, ink) = dot_colours(&mut cx.new_app(), look);
+            let hue = |colour: &Hsla| (colour.h, colour.s, colour.l);
+            assert!(!dots.is_empty(), "{look:?}: dots are painted");
+            let inked = dots.iter().all(|dot| hue(dot) == hue(&ink));
+            assert!(inked, "{look:?}: {dots:?} beside {ink:?}");
+        }
+    }
+
     #[test]
     fn only_the_active_tab_of_one_pane_joins_it() {
         let cases = [
