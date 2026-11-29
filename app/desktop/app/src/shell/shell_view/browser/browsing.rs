@@ -53,13 +53,19 @@ impl ShellView {
         event: browserbar::Event,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) {
-        if event == browserbar::Event::Leave {
-            return self.type_in_page(pane, window, cx);
+        match event {
+            browserbar::Event::Leave => self.type_in_page(pane, window, cx),
+            browserbar::Event::TogglePick => self.toggle_pick(pane, cx),
+            event => self.drive_page(pane, event, (window, cx)),
         }
-        if event == browserbar::Event::TogglePick {
-            self.toggle_pick(pane, cx);
-            return;
-        }
+    }
+
+    fn drive_page(
+        &mut self,
+        pane: &PaneId,
+        event: browserbar::Event,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
+    ) {
         let engine = self.search_engine();
         let Some(action) = action_for(event, &engine) else {
             return;
