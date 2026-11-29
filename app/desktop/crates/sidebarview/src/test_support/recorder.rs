@@ -228,4 +228,8 @@ impl FolderSource for Recorder {
     fn folder_phase(&self) -> FolderPhase {
         self.data.folder_phase()
     }
+
+    fn files_chat(&self) -> Option<String> {
+        self.data.files_chat()
+    }
 }

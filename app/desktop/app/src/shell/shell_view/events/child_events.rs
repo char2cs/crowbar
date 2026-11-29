@@ -2,7 +2,7 @@ use std::slice;
 
 use gpui::{Context, Entity, MouseDownEvent, Subscription, Window};
 use keymap::ShellCommand;
-use layout::{Command, TabId};
+use layout::Command;
 use layoutview::{LayoutEvent, LayoutView};
 use sidebarview::Sidebar;
 use ui::ToastKind;
@@ -144,9 +144,7 @@ impl ShellView {
                 tab,
                 placement,
             } => self.drop_chat(chat, (*tab, placement), cx),
-            LayoutEvent::OpenFile { path, chat, onto } => {
-                self.open_workspace_file_onto((path, chat), onto, cx);
-            },
+            LayoutEvent::OpenFile { path, chat, onto } => self.drop_file((path, chat, onto), cx),
             LayoutEvent::StageChat { chat } => {
                 self.open_chat(core_panes::chat_params(chat), None, cx);
             },
@@ -236,26 +234,6 @@ impl ShellView {
             gone: spaces.to_vec(),
         };
         self.guard(request, cx);
-    }
-
-    fn keep_showing(
-        &mut self,
-        (tab, before): (TabId, String),
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some(heir) = self.owner_of(tab).filter(|heir| *heir != before) else {
-            return;
-        };
-        self.choose_space(&heir);
-        self.apply_guarded(vec![Command::ActivateTab { tab }], cx);
-    }
-
-    fn owner_of(
-        &self,
-        tab: TabId,
-    ) -> Option<String> {
-        let held = self.state.layout().tab(tab);
-        held.map(|tab| tab.space().to_owned())
     }
 }
 
@@ -499,6 +477,14 @@ mod tests {
         UnsavedElsewhere,
     }
 
+    fn unsaved_file_of_t1(shell: &mut ShellView) -> protocol::PaneId {
+        let spec = PaneSpec::editor("t1", "src/a.rs").unwrap();
+        shell.state.open_spec(spec.clone());
+        let file = shell.state.document_pane(&spec).unwrap();
+        shell.state.mark_dirty(file.clone());
+        file
+    }
+
     type Left = (Option<String>, Option<String>, bool, bool);
 
     fn remove_the_owner_of_a_shared_tab(
@@ -518,16 +504,12 @@ mod tests {
             crate::test_support::open_chat_beside(&mut shell.state, "t2");
             let layout = shell.state.layout();
             let survivor = open_chats::panes_showing(layout, &["t2".to_owned()]).remove(0);
-            let spec = PaneSpec::editor("t1", "src/a.rs").unwrap();
-            let file = (handed != Handed::Saved).then(|| {
-                shell.state.open_spec(spec.clone());
-                let file = shell.state.document_pane(&spec).unwrap();
-                shell.state.mark_dirty(file.clone());
-                file
-            });
-            if handed == Handed::UnsavedElsewhere {
-                space.select("p2");
-            }
+            let file = (handed != Handed::Saved).then(|| unsaved_file_of_t1(shell));
+            let on_screen = match handed {
+                Handed::UnsavedElsewhere => "p2",
+                Handed::Saved | Handed::Unsaved => "p1",
+            };
+            space.select(on_screen);
             shell.refresh(cx);
             space.select("p2");
             shell.close_departed((&["t1".to_owned()], &["p1".to_owned()]), cx);

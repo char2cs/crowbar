@@ -52,13 +52,14 @@ pub(crate) fn chat_row() -> DraggedRow {
 }
 
 pub(crate) fn file_row(path: &str) -> DraggedRow {
+    let file = ui::DraggedFile {
+        path: path.into(),
+        chat: "t9".into(),
+    };
     DraggedRow {
         row: path.into(),
         chat: None,
-        file: Some(ui::DraggedFile {
-            path: path.into(),
-            chat: "t9".into(),
-        }),
+        file: Some(file),
     }
 }
 

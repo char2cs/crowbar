@@ -6,9 +6,6 @@ pub trait FilesSource {
     fn workspace_root(&self) -> Option<String> {
         None
     }
-    fn files_chat(&self) -> Option<String> {
-        None
-    }
     fn file_tree_view(&self) -> FileTreeView {
         FileTreeView::default()
     }

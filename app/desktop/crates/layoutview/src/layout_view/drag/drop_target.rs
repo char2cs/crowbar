@@ -141,6 +141,11 @@ mod tests {
     use crate::test_support::{editor, layout_of, open_tab, pane_id};
     use protocol::PaneTypeId;
 
+    fn a_file() -> DragSubject {
+        let (path, chat) = ("src/a.rs".into(), "t1".into());
+        DragSubject::File { path, chat }
+    }
+
     const CONTENT: Rect = Rect {
         x: 0.0,
         y: 0.0,
@@ -201,10 +206,7 @@ mod tests {
     fn a_file_targets_the_whole_pane_under_it_even_at_its_edge() {
         let layout = two_panes();
         let slots = layout.showing("").expect("tab").layout(CONTENT);
-        let subject = DragSubject::File {
-            path: "src/a.rs".into(),
-            chat: "t1".into(),
-        };
+        let subject = a_file();
         let target = DropTarget::resolve(&subject, (410.0, 200.0), &slots);
         let expected = DropTarget {
             pane: pane_id("b"),
@@ -408,10 +410,7 @@ mod tests {
             ("a group without one", 600.0, None),
         ];
         for (name, x, expected) in cases {
-            let subject = DragSubject::File {
-                path: "src/a.rs".into(),
-                chat: "t1".into(),
-            };
+            let subject = a_file();
             let found = dropped_at(&chat_beside_settings(), &subject, x);
             assert_eq!(found, expected.map(pane_id), "{name}");
         }

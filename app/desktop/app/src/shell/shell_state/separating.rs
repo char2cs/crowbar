@@ -8,6 +8,7 @@ use crate::panes::tracking::focused_chat::chat_of_pane;
 use crate::panes::tracking::group_focus;
 use crate::shell::shell_state::ShellState;
 
+type Neighbours<'a> = (&'a (Rect, PaneId), &'a (Rect, PaneId));
 type Visitors = BTreeMap<(TabId, String), Vec<(Rect, PaneId)>>;
 
 impl ShellState {
@@ -106,19 +107,27 @@ fn moved_together(
     };
     let opened = move_to_new_tab((tab, space), first.clone(), String::new());
     let pairs = panes.iter().zip(panes.iter().skip(1));
-    let beside = pairs.map(|((before, target), (after, pane))| {
-        let mut edge = Edge::Bottom;
-        if after.x > before.x {
-            edge = Edge::Right;
-        }
-        let target = target.clone();
-        Command::MovePaneToTab {
-            pane: pane.clone(),
-            to: tab,
-            placement: Some(Placement { target, edge }),
-        }
-    });
+    let beside = pairs.map(|neighbours| moved_beside(tab, neighbours));
     opened.into_iter().chain(beside).collect()
+}
+
+fn moved_beside(
+    tab: TabId,
+    neighbours: Neighbours<'_>,
+) -> Command {
+    let ((before, target), (after, pane)) = neighbours;
+    let mut edge = Edge::Bottom;
+    if after.x > before.x {
+        edge = Edge::Right;
+    }
+    let target = target.clone();
+    let placement = Some(Placement { target, edge });
+    let pane = pane.clone();
+    Command::MovePaneToTab {
+        pane,
+        to: tab,
+        placement,
+    }
 }
 
 #[cfg(test)]

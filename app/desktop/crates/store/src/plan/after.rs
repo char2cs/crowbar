@@ -25,3 +25,17 @@ impl After {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_opened_chat_keeps_the_project_that_made_it_apart_from_its_id() {
+        let (chat, project) = ("c".into(), "p".into());
+        assert_eq!(
+            After::open_chat("c", "p"),
+            After::OpenChat { chat, project }
+        );
+    }
+}

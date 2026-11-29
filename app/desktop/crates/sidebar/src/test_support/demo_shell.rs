@@ -465,6 +465,10 @@ impl FolderSource for DemoShell {
     fn folder_phase(&self) -> FolderPhase {
         FolderPhase::Listed
     }
+
+    fn files_chat(&self) -> Option<String> {
+        None
+    }
 }
 
 impl Requests for DemoShell {

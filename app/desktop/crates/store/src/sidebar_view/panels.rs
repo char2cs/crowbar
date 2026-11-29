@@ -14,10 +14,6 @@ impl FilesSource for SidebarView {
         self.hub.read(files_reads::root)
     }
 
-    fn files_chat(&self) -> Option<String> {
-        self.hub.read(|state| state.panels.chat.clone())
-    }
-
     fn file_tree_view(&self) -> sidebar::FileTreeView {
         crate::sidebar_view::file_tree::view_of(|key| self.settings.get(key))
     }
@@ -26,6 +22,10 @@ impl FilesSource for SidebarView {
 impl FolderSource for SidebarView {
     fn folder_phase(&self) -> FolderPhase {
         self.hub.read(files_reads::phase)
+    }
+
+    fn files_chat(&self) -> Option<String> {
+        self.hub.read(|state| state.panels.chat.clone())
     }
 }
 

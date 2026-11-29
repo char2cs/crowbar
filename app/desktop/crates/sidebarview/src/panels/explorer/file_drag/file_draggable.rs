@@ -39,13 +39,12 @@ pub(crate) fn file_draggable(
 fn payload((entry, chat): (&FileTreeEntry, Option<&str>)) -> DraggedRow {
     let path: Arc<str> = Arc::from(entry.path.as_str());
     let opens = chat.filter(|_| entry.kind == FileKind::File);
+    let held = opens.map(|chat| (Arc::clone(&path), Arc::from(chat)));
+    let file = held.map(|(path, chat)| DraggedFile { path, chat });
     DraggedRow {
-        row: Arc::clone(&path),
+        row: path,
         chat: None,
-        file: opens.map(|chat| DraggedFile {
-            path,
-            chat: Arc::from(chat),
-        }),
+        file,
     }
 }
 

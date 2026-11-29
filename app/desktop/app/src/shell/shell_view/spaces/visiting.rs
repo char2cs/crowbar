@@ -70,10 +70,8 @@ impl ShellView {
         let together = self.tab_scope() == TabScope::All;
         let chosen = self.state.space();
         let Some(pane) = self.state.showing().and_then(Tab::focused).cloned() else {
-            return Followed {
-                chosen,
-                ..Followed::default()
-            };
+            let nothing = Followed::default();
+            return Followed { chosen, ..nothing };
         };
         let space = self.state.space_of_pane(&pane);
         let visit = space.filter(|space| together && *space != chosen);
@@ -236,21 +234,31 @@ mod tests {
         at(&mut mixed.opened, (OTHER, OTHER));
     }
 
+    fn made_in(project: &str) -> store::Outcome {
+        let (chat, project) = ("just-made".into(), project.into());
+        store::Outcome::OpenChat { chat, project }
+    }
+
+    fn picked_after_a_chat_made_in(
+        cx: &mut TestAppContext,
+        born: &str,
+    ) -> Option<String> {
+        let mut mixed = mixed(cx, "all");
+        focus(&mut mixed.opened, &mixed.visitor);
+        let shell = mixed.opened.shell.clone();
+        let outcome = made_in(born);
+        shell.update_in(&mut mixed.opened.window, |shell, window, cx| {
+            shell.on_data_outcome(outcome, window, cx);
+        });
+        mixed.opened.window.run_until_parked();
+        let (_, picked, _) = seen(&mut mixed.opened);
+        picked
+    }
+
     #[gpui::test]
     fn a_new_chat_opens_where_it_was_made_before_its_record_arrives(cx: &mut TestAppContext) {
         for born in [SPACE, OTHER] {
-            let mut mixed = mixed(&mut *cx, "all");
-            focus(&mut mixed.opened, &mixed.visitor);
-            let shell = mixed.opened.shell.clone();
-            shell.update_in(&mut mixed.opened.window, |shell, window, cx| {
-                let outcome = store::Outcome::OpenChat {
-                    chat: "just-made".into(),
-                    project: born.into(),
-                };
-                shell.on_data_outcome(outcome, window, cx);
-            });
-            mixed.opened.window.run_until_parked();
-            let (_, picked, _) = seen(&mut mixed.opened);
+            let picked = picked_after_a_chat_made_in(&mut *cx, born);
             assert_eq!(picked.as_deref(), Some(born), "born in {born}");
         }
     }

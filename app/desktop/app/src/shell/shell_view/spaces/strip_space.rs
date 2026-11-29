@@ -39,6 +39,26 @@ impl ShellView {
         }
         space.clone_into(&mut self.followed.chosen);
     }
+
+    pub(crate) fn keep_showing(
+        &mut self,
+        (tab, before): (TabId, String),
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(heir) = self.owner_of(tab).filter(|heir| *heir != before) else {
+            return;
+        };
+        self.choose_space(&heir);
+        self.apply_guarded(vec![Command::ActivateTab { tab }], cx);
+    }
+
+    pub(crate) fn owner_of(
+        &self,
+        tab: TabId,
+    ) -> Option<String> {
+        let held = self.state.layout().tab(tab);
+        held.map(|tab| tab.space().to_owned())
+    }
 }
 
 fn made_in(

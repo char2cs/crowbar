@@ -97,10 +97,9 @@ impl ShellView {
         self.open_spec(PaneSpec::editor(&chat, path), cx);
     }
 
-    pub(in crate::shell::shell_view) fn open_workspace_file_onto(
+    pub(in crate::shell::shell_view) fn drop_file(
         &mut self,
-        (path, listed_by): (&str, &str),
-        onto: &protocol::PaneId,
+        (path, listed_by, onto): (&str, &str, &protocol::PaneId),
         cx: &mut Context<'_, Self>,
     ) {
         let Some(chat) = self.chat_dropped_on(onto) else {
@@ -222,21 +221,21 @@ mod tests {
             let layout = shell.state.layout();
             let onto = panes_showing(layout, &[onto.to_owned()]).remove(0);
             let before = shell.notices.read(cx).len();
-            let event = LayoutEvent::OpenFile {
-                path: "README.md".into(),
-                chat: "t1".into(),
-                onto,
-            };
-            shell.on_layout(&event, window, cx);
-            let layout = shell.state.layout();
-            let chat_of = |pane: &protocol::PaneId| {
-                let held = layout.pane(pane)?.params.get(THREAD_ID);
-                held.map(str::to_owned)
-            };
-            let editors = panes_of(shell, EDITOR);
-            let editors = editors.iter().filter_map(chat_of).collect();
-            (editors, shell.notices.read(cx).len() - before)
+            shell.on_layout(&readme_of_t1(onto), window, cx);
+            (editor_chats(shell), shell.notices.read(cx).len() - before)
         })
+    }
+
+    fn editor_chats(shell: &ShellView) -> Vec<String> {
+        let panes = panes_of(shell, EDITOR).into_iter();
+        let held = panes.filter_map(|pane| shell.state.layout().pane(&pane));
+        let chats = held.filter_map(|instance| instance.params.get(THREAD_ID));
+        chats.map(str::to_owned).collect()
+    }
+
+    fn readme_of_t1(onto: protocol::PaneId) -> LayoutEvent {
+        let (path, chat) = ("README.md".into(), "t1".into());
+        LayoutEvent::OpenFile { path, chat, onto }
     }
 
     type Dropped = (&'static str, &'static [&'static str], usize);
