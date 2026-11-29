@@ -6,7 +6,7 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
 use crate::health::HaltDetail;
-use crate::leftover::HomeClaim;
+use crate::leftover::{self, HomeClaim};
 use crate::supervisor::daemon_event::DaemonEvent;
 use crate::supervisor::monitoring::Guard;
 use crate::supervisor::monitoring::Running;
@@ -64,7 +64,13 @@ async fn launch(
     supervision.bus.emit(launch_event(supervision.launches));
     supervision.launches = supervision.launches.saturating_add(1);
     supervision.note("===", "daemon spawned");
-    supervision.claim.as_mut().map(HomeClaim::hold);
+    if supervision
+        .claim
+        .as_mut()
+        .is_some_and(HomeClaim::newly_held)
+    {
+        leftover::end(&supervision.config).await;
+    }
     match spawn_daemon(supervision) {
         Ok(child) => supervise_child(supervision, child, commands).await,
         Err(e) => Phase::Recover {

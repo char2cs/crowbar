@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use tokio::sync::mpsc;
 
+use crate::leftover::{self, HomeClaim};
 use crate::supervisor::daemon_event::DaemonEvent;
 use crate::supervisor::supervision::Command;
 use crate::supervisor::supervision::Phase;
@@ -110,8 +111,27 @@ pub(crate) async fn idle(
     supervision: &mut Supervision,
     commands: &mut Commands,
 ) -> Phase {
-    let command = next_command(commands).await;
-    while_down(supervision, command)
+    let command = tokio::select! {
+        command = next_command(commands) => Some(command),
+        () = inherited(supervision.claim.as_mut()) => None,
+    };
+    match command {
+        Some(command) => while_down(supervision, command),
+        None => take_home(supervision).await,
+    }
+}
+
+async fn inherited(claim: Option<&mut HomeClaim>) {
+    match claim {
+        Some(claim) => claim.until_inherited().await,
+        None => std::future::pending().await,
+    }
+}
+
+async fn take_home(supervision: &mut Supervision) -> Phase {
+    leftover::end(&supervision.config).await;
+    supervision.budget.reset();
+    Phase::Launch
 }
 
 #[cfg(test)]

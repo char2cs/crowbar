@@ -467,7 +467,7 @@ async fn a_backend_whose_parent_is_still_running_is_left_alone() -> TestResult {
 
 #[tokio::test]
 #[ignore = "real-infra: runs two supervisors over one real home"]
-async fn a_second_instance_of_a_home_never_ends_the_first_ones_backend() -> TestResult {
+async fn a_second_instance_serves_only_once_the_first_has_quit() -> TestResult {
     let (cfg, _home) = config("ok", quick())?;
     let claim = claim_of(&cfg);
     let first = Supervisor::take_over(cfg.clone(), &claim).await;
@@ -477,8 +477,6 @@ async fn a_second_instance_of_a_home_never_ends_the_first_ones_backend() -> Test
     next_matching(&mut events, |e| matches!(e, DaemonEvent::GaveUp { .. })).await?;
     assert!(matches!(*first.current().borrow(), DaemonEvent::Ready { pid } if pid == mine));
     first.stop().await;
-    drop(first);
-    second.restart().await?;
     let theirs = next_matching(&mut events, is_ready).await?;
     let third = Supervisor::take_over(cfg, &claim).await;
     assert!(ready_pid(&third).await.is_err(), "the second one's is left");

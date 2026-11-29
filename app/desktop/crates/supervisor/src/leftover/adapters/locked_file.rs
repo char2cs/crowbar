@@ -5,17 +5,23 @@ use std::path::Path;
 pub(in crate::leftover) type LockedFile = File;
 
 pub(in crate::leftover) fn locked_file(path: &Path) -> io::Result<LockedFile> {
+    let file = lock_file(path)?;
+    file.try_lock()?;
+    Ok(file)
+}
+
+pub(in crate::leftover) fn locked_once_free(path: &Path) -> io::Result<LockedFile> {
+    let file = lock_file(path)?;
+    file.lock()?;
+    Ok(file)
+}
+
+fn lock_file(path: &Path) -> io::Result<File> {
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder)?;
     }
     let mut options = OpenOptions::new();
-    let file = options
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(path)?;
-    file.try_lock()?;
-    Ok(file)
+    options.create(true).truncate(false).write(true).open(path)
 }
 
 #[cfg(test)]
