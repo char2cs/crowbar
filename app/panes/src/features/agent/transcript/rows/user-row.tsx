@@ -34,7 +34,7 @@ function refusedWords(reason: string) {
 
 function usePromptState(chatId: string, id: string, item?: UserItem): PromptState {
   const requestId = item ? item.requestId : id.slice(2)
-  const sending = useChatStore((s) =>
+  const unsent = useChatStore((s) =>
     item ? undefined : s.outbox[chatId]?.find((entry) => entry.requestId === requestId),
   )
   const fact = useChatStore((s) =>
@@ -43,7 +43,7 @@ function usePromptState(chatId: string, id: string, item?: UserItem): PromptStat
   const retried = useChatStore((s) =>
     item ? !!s.outbox[chatId]?.some((entry) => entry.retryOf === requestId) : false,
   )
-  if (sending?.state === 'sending') return { text: sending.text, state: 'sending' }
+  if (unsent) return { text: unsent.text, state: 'sending' }
   if (fact?.state === 'pending') return { text: item?.text, state: 'pending' }
   if (fact?.state === 'settled' && fact.builtin) return { text: item?.text, builtin: true }
   if (fact?.state !== 'refused') return { text: item?.text }

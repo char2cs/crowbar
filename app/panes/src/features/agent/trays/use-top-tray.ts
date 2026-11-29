@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import type { AgentChoice } from '@/features/agent/api/agent-chat-activity'
 import type { PlanItem } from '@/features/agent/api/chat-rows'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
+import { openingPrompt, type OutboxItem } from '@/features/agent/stores/lib/outbox'
 import type { ChatFeed } from '@/features/agent/stores/lib/transcript-items'
 
 function resolvedSinceLastMessage(feed: ChatFeed | undefined): AgentChoice[] {
@@ -24,7 +24,11 @@ export interface TopTrayState {
 
 export function useTopTray(chatId: string, plan: PlanItem[] | undefined): TopTrayState {
   const outbox = useChatStore((s) => s.outbox[chatId])
-  const queued = useMemo(() => (outbox ?? []).filter((item) => item.state === 'queued'), [outbox])
+  const opening = useChatStore((s) => openingPrompt(s.outbox[chatId], s.feeds[chatId])?.requestId)
+  const queued = useMemo(
+    () => (outbox ?? []).filter((item) => item.state === 'queued' && item.requestId !== opening),
+    [outbox, opening],
+  )
   const failed = useMemo(() => (outbox ?? []).find((item) => item.state === 'failed'), [outbox])
   const typing = (outbox?.length ?? 0) > 0
   const resolved = useChatStore(

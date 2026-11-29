@@ -323,6 +323,19 @@ describe('AgentTranscript', () => {
     expect(document.querySelector('[data-row-id="p:x-failed"]')).toBeNull()
   })
 
+  it('shows the first prompt of a new chat as its turn before the chat can be followed', () => {
+    openFeed('chat-1')
+    const first = { ...outboxItem('r1'), state: 'queued' as const }
+    const second = { ...outboxItem('r2'), state: 'queued' as const }
+    act(() => chatStore.setState({ outbox: { 'chat-1': [first, second] } }))
+
+    draw({ status: 'connecting' })
+
+    expect(screen.getByText('prompt r1')).toBeInTheDocument()
+    expect(screen.queryByText('prompt r2')).not.toBeInTheDocument()
+    expect(screen.queryByText('Loading messages…')).not.toBeInTheDocument()
+  })
+
   it('releases the pin of a prompt taken back before its row landed', () => {
     const l = ledger()
     seedFeed('chat-1', [l.prompt('r1', 'one')])

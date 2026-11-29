@@ -37,7 +37,7 @@ import { useOlderTurns } from '@/features/agent/hooks/use-older-turns'
 import { useWorkHandover } from '@/features/agent/hooks/use-work-handover'
 import { TerminalIcon } from '@/features/agent/shared/agent-icons'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
+import { openingPrompt, type OutboxItem } from '@/features/agent/stores/lib/outbox'
 import type {
   ChatFeed,
   TranscriptItem,
@@ -221,6 +221,7 @@ export function AgentTranscript(props: AgentTranscriptProps) {
   const refusal = useFeedError(chatId)
   const items = useChatItems(chatId)
   const outbox = useChatStore((s) => s.outbox[chatId] ?? NO_OUTBOX)
+  const opening = useChatStore((s) => openingPrompt(s.outbox[chatId], s.feeds[chatId])?.requestId)
   const [pinnedId, setPinnedId] = useState<string | null>(null)
   const pinnedState = useChatStore((s) =>
     pinnedId ? s.feeds[chatId]?.facts.prompts[pinnedId.slice(2)]?.state : undefined,
@@ -252,12 +253,13 @@ export function AgentTranscript(props: AgentTranscriptProps) {
   const unsent = useMemo(() => {
     const byId = new Map<string, UserItem>()
     for (const item of outbox) {
-      if (item.state !== 'sending') continue
+      const onItsWay = item.state === 'sending' || item.requestId === opening
+      if (!onItsWay) continue
       const id = `p:${item.requestId}`
       if (!items?.has(id)) byId.set(id, asUser(item))
     }
     return byId
-  }, [outbox, items])
+  }, [outbox, items, opening])
   const order = useMemo(() => display.flatMap((row) => (row.open ? [] : [row.id])), [display])
   const groups = useMemo(
     () => new Map(display.flatMap((row) => (row.members ? [[row.id, row]] : []))),

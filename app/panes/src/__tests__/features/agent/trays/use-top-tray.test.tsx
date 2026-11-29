@@ -55,6 +55,18 @@ describe('useTopTray', () => {
     expect(result.current.failed?.requestId).toBe('f')
   })
 
+  it('leaves the opening prompt of a chat not yet followed to the transcript', () => {
+    chatStore.setState({
+      feeds: {},
+      outbox: { 'chat-1': [item('a', 'queued'), item('b', 'queued')] },
+    })
+    openFeed('chat-1')
+
+    const { result } = renderHook(() => useTopTray('chat-1', undefined))
+
+    expect(result.current.queued.map((i) => i.requestId)).toEqual(['b'])
+  })
+
   it('holds the decided asks since the last message until the next one is typed or sent', () => {
     const l = ledger()
     const { result } = renderHook(() => useTopTray('chat-1', undefined))

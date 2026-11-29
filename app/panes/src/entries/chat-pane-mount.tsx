@@ -1,4 +1,5 @@
 import { StrictMode } from 'react'
+import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { MotionConfig } from 'framer-motion'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -32,7 +33,7 @@ export class ChatPaneMount {
     const shown = chatSession.getState().chatId
     const repointed = !!chatId && !!shown && chatId !== shown
     if (!repointed) return
-    chatSession.setState({ chatId })
+    flushSync(() => chatSession.setState({ chatId }))
     this.client.setParams({ threadId: chatId })
   }
 
