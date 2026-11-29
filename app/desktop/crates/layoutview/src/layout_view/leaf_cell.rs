@@ -57,7 +57,8 @@ impl LayoutView {
     ) -> Option<AnyElement> {
         let pane = group.shown()?.clone();
         let (now, motion) = (self.clock.now(), Motion::of(cx));
-        let frame = PaneFrame::new(rect, self.local(), self.chrome);
+        let frame = PaneFrame::new(rect, self.local(), self.chrome)
+            .under_tabs((rect, self.local()), self.source.joined_corners(cx));
         let local = Rect {
             x: 0.0,
             y: 0.0,
@@ -74,7 +75,7 @@ impl LayoutView {
             content: self.parts((group, &shown, frame), window, cx),
             group: group.top()?.clone(),
             slot: rect,
-            frame: frame.under_tabs((rect, self.local()), self.source.joined_corners(cx)),
+            frame,
         };
         Some(cell.into_any_element())
     }
@@ -258,7 +259,9 @@ fn placed(
 
 #[cfg(test)]
 mod tests {
+    use crate::geometry::chrome_context::ChromeContext;
     use crate::geometry::corners::Corners;
+    use crate::geometry::sidebar_edge::SidebarEdge;
     use crate::host::pane_hole::PaneHole;
     use crate::layout_view::LayoutView;
     use crate::layoutview::pane_holes_with;
@@ -455,6 +458,38 @@ mod tests {
     fn a_drawn_chat_in_a_split_pane_stands_clear_of_its_rounded_corners(cx: &mut TestAppContext) {
         let splits = [("b", "a", Edge::Right), ("c", "b", Edge::Bottom)];
         assert_drawn_inside_its_clip(cx, &layout_of("a", &splits), "b");
+    }
+
+    fn lone_drawn_part_origin(
+        cx: &mut TestAppContext,
+        joined: (f32, f32),
+    ) -> gpui::Point<Pixels> {
+        let source = FakeSource::starting_at_first_tab()
+            .native(pane_id("a"))
+            .joined(joined);
+        let harness = open_with(cx, &layout_of("a", &[]), source);
+        let chrome = ChromeContext {
+            sidebar: SidebarEdge::Left,
+            ..ChromeContext::default()
+        };
+        let set = |view: &mut LayoutView, cx: &mut gpui::Context<'_, LayoutView>| {
+            view.set_chrome(chrome, cx);
+        };
+        harness.view.update(harness.cx, set);
+        harness.cx.run_until_parked();
+        harness
+            .cx
+            .debug_bounds("pane-part-a")
+            .expect("drawn")
+            .origin
+    }
+
+    #[gpui::test]
+    fn drawn_content_under_a_merged_tab_reaches_the_squared_corner(cx: &mut TestAppContext) {
+        let rounded = lone_drawn_part_origin(cx, (0.0, 0.0));
+        let squared = lone_drawn_part_origin(cx, (1.0, 0.0));
+        let stood_off = rounded - squared;
+        assert_eq!(stood_off, gpui::point(gpui::px(6.0), gpui::px(6.0)));
     }
 
     #[gpui::test]

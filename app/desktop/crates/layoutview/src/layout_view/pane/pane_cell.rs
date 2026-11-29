@@ -224,12 +224,12 @@ mod tests {
 
     fn pane_top_corners(
         cx: &mut TestAppContext,
-        joined: (f32, f32),
+        (sidebar, joined): (SidebarEdge, (f32, f32)),
     ) -> (f32, f32) {
         let source = FakeSource::starting_at_first_tab().joined(joined);
         let harness = open_with(cx, &layout_of("a", &[]), source);
         let chrome = ChromeContext {
-            sidebar: SidebarEdge::Left,
+            sidebar,
             ..ChromeContext::default()
         };
         harness
@@ -244,19 +244,28 @@ mod tests {
         let width = window.viewport_size().width.scale(scale);
         let quads = window.painted_quads().into_iter();
         let panes = quads.filter(|quad| quad.bounds.size.width == width);
-        let radii = panes.map(|quad| quad.corner_radii.top_left.as_f32() / scale);
-        let right = window.painted_quads().into_iter();
-        let right = right.map(|quad| quad.corner_radii.top_right.as_f32() / scale);
-        (radii.fold(0.0, f32::max), right.fold(0.0, f32::max))
+        let radii = panes.map(|quad| quad.corner_radii);
+        radii.fold((0.0, 0.0), |(left, right), radii| {
+            let (a, b) = (radii.top_left.as_f32(), radii.top_right.as_f32());
+            (f32::max(left, a / scale), f32::max(right, b / scale))
+        })
     }
 
     #[gpui::test]
     fn a_pane_s_top_corner_squares_as_far_as_the_tab_above_has_merged_with_it(
         cx: &mut TestAppContext
     ) {
-        let cases = [((0.0, 0.0), 16.0), ((0.5, 0.0), 8.0), ((1.0, 0.0), 0.0)];
-        for (joined, expected) in cases {
-            assert_eq!(pane_top_corners(cx, joined).0, expected, "{joined:?}");
+        let (left, right) = (SidebarEdge::Left, SidebarEdge::Right);
+        let cases = [
+            ((left, (0.0, 0.0)), (16.0, 0.0)),
+            ((left, (0.5, 0.0)), (8.0, 0.0)),
+            ((left, (1.0, 0.0)), (0.0, 0.0)),
+            ((right, (0.0, 0.0)), (0.0, 16.0)),
+            ((right, (0.0, 0.5)), (0.0, 8.0)),
+            ((right, (0.0, 1.0)), (0.0, 0.0)),
+        ];
+        for (case, expected) in cases {
+            assert_eq!(pane_top_corners(cx, case), expected, "{case:?}");
         }
     }
 }
