@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
+import { AnimatePresence, domAnimation, LazyMotion, m } from 'framer-motion'
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
 import { reasoningHeadline } from '@/features/agent/activity/lib/reasoning-headline'
 import { formatClock, useTextClock } from '@/features/agent/activity/lib/text-clock'
@@ -12,6 +13,10 @@ import { WorkMembers } from '@/features/agent/transcript/rows/work-members'
 import { TerminalIcon } from '@/features/agent/shared/agent-icons'
 
 const ICON_PX = 12
+const SHOWN = { height: 'auto', opacity: 1 }
+const GONE = { height: 0, opacity: 0 }
+const EASE = { duration: 0.18, ease: 'easeInOut' } as const
+const NO_WORK = { chatId: '', id: '', members: [] as string[] }
 
 interface OpenWork {
   chatId: string
@@ -99,28 +104,54 @@ function Header({ since }: { since?: string }) {
   )
 }
 
-function LiveWork({
-  openWork,
-  lines,
-  note,
-}: {
-  openWork: OpenWork
-  lines: ReactNode
-  note: ReactNode
+function Leaving(props: {
+  shown: boolean
+  as?: typeof m.div | typeof m.span
+  children: ReactNode
 }) {
-  const { chatId, members } = openWork
-  const { open, toggle, mounted } = useWorkBlock(chatId, openWork, 'live')
+  const { shown, as: Slot = m.span, children } = props
   return (
-    <>
-      <button type="button" className="live-toggle" aria-expanded={open ?? false} onClick={toggle}>
-        <span className="live-lines">{lines}</span>
-        <CaretRightIcon size={ICON_PX} className="work-caret" />
-      </button>
-      {note}
-      <div className="work-group-fold" data-open={open || undefined}>
-        <div>{mounted && <WorkMembers chatId={chatId} members={members} />}</div>
-      </div>
-    </>
+    <AnimatePresence initial={false}>
+      {shown && (
+        <Slot
+          key="slot"
+          className="leaving-slot"
+          initial={false}
+          animate={SHOWN}
+          exit={GONE}
+          transition={EASE}
+        >
+          {children}
+        </Slot>
+      )}
+    </AnimatePresence>
+  )
+}
+
+function LiveToggle({ openWork, children }: { openWork?: OpenWork; children: ReactNode }) {
+  const block = openWork ?? NO_WORK
+  const { open, toggle } = useWorkBlock(block.chatId, block, 'live')
+  return (
+    <button
+      type="button"
+      className="live-toggle"
+      disabled={!openWork}
+      aria-expanded={openWork ? (open ?? false) : undefined}
+      onClick={toggle}
+    >
+      <span className="live-lines">{children}</span>
+      {openWork && <CaretRightIcon size={ICON_PX} className="work-caret" />}
+    </button>
+  )
+}
+
+function LiveFold({ openWork }: { openWork: OpenWork }) {
+  const { chatId, members } = openWork
+  const { open, mounted } = useWorkBlock(chatId, openWork, 'live')
+  return (
+    <div className="work-group-fold" data-open={open || undefined}>
+      <div>{mounted && <WorkMembers chatId={chatId} members={members} />}</div>
+    </div>
   )
 }
 
@@ -132,29 +163,26 @@ export function WorkingLine(props: WorkingLineProps) {
   const live = liveLineOf(props, thought?.headline)
   const idle = !working && !connecting
   const nothingToShow = !live && !openWork && waitsElsewhere(props, thought?.headline)
-  if (idle || nothingToShow) return null
+  const body = live && text === thought?.headline ? thought?.body : undefined
 
-  const lines = (
-    <>
-      {working && <Header since={props.since} />}
-      {live && <LiveLine tool={props.activeTool} text={text} />}
-    </>
-  )
-  const note = live && thought?.body && text === thought.headline && (
-    <p className="reasoning-subtitle" data-testid="agent-reasoning">
-      {thought.body}
-    </p>
-  )
   return (
-    <div className="activity" data-testid="agent-activity-strip" data-row-id={openWork?.id}>
-      {openWork ? (
-        <LiveWork key={openWork.id} openWork={openWork} lines={lines} note={note} />
-      ) : (
-        <>
-          {lines}
-          {note}
-        </>
-      )}
-    </div>
+    <LazyMotion features={domAnimation}>
+      <Leaving as={m.div} shown={!idle && !nothingToShow}>
+        <div className="activity" data-testid="agent-activity-strip" data-row-id={openWork?.id}>
+          <LiveToggle openWork={openWork}>
+            {working && <Header since={props.since} />}
+            <Leaving shown={live}>
+              <LiveLine tool={props.activeTool} text={text} />
+            </Leaving>
+          </LiveToggle>
+          <Leaving as={m.div} shown={!!body}>
+            <p className="reasoning-subtitle" data-testid="agent-reasoning">
+              {body}
+            </p>
+          </Leaving>
+          {openWork && <LiveFold key={openWork.id} openWork={openWork} />}
+        </div>
+      </Leaving>
+    </LazyMotion>
   )
 }

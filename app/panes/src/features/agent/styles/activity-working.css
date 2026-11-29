@@ -1,3 +1,14 @@
+.agent-chat .leaving-slot {
+  display: block;
+  flex: none;
+  overflow: hidden;
+}
+.agent-chat .stream > .leaving-slot {
+  margin-top: calc(-1 * var(--stream-gap));
+}
+.agent-chat .stream > .leaving-slot > .activity {
+  margin-top: var(--stream-gap);
+}
 .agent-chat .activity {
   display: flex;
   flex-direction: column;
@@ -17,7 +28,10 @@
   text-align: left;
   cursor: pointer;
 }
-.agent-chat .activity .live-toggle:hover {
+.agent-chat .activity .live-toggle:disabled {
+  cursor: default;
+}
+.agent-chat .activity .live-toggle:enabled:hover {
   color: var(--foreground);
 }
 .agent-chat .activity .live-lines {

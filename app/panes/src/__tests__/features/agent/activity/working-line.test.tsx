@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { VERB_ROTATION_MS, verbAt } from '@/features/agent/activity/lib/verbs'
@@ -181,6 +181,20 @@ describe('WorkingLine', () => {
     act(() => void vi.advanceTimersByTime(VERB_ROTATION_MS))
     expect(within(live).getByText(`${verbAt(1)}…`)).toHaveAttribute('aria-hidden', 'true')
     expect(within(live).getByText('Working')).toBe(spoken)
+  })
+
+  it.each([
+    ['words starting to stream', { working: true, streaming: true }, 'agent-working-heading'],
+    ['the turn ending', { working: false }, 'agent-activity-strip'],
+  ])('eases out rather than snapping on %s', async (_, facts, leaving) => {
+    seedRunningCall()
+    const { rerender } = render(<WorkingLine working openWork={openWork} />)
+    const line = screen.getByTestId(leaving)
+
+    rerender(<WorkingLine {...facts} />)
+
+    expect(line).toBeInTheDocument()
+    await waitFor(() => expect(line).not.toBeInTheDocument())
   })
 
   it('names the connection the chat is waiting on while no turn runs', () => {

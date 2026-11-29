@@ -166,7 +166,7 @@ describe('AgentChatView', () => {
     expect(stop).toHaveBeenCalledWith('w1', 'c1')
     const stopped = { status: 'interrupted', reason: 'stopped' } as const
     act(() => seedFeed('c1', [l.row('turn_ended', stopped, { turnId: 'turn-2' })]))
-    expect(screen.queryByText('Stopping…')).toBeNull()
+    await waitFor(() => expect(screen.queryByText('Stopping…')).toBeNull())
     expect(screen.getByText('Interrupted · you stopped this turn')).toBeInTheDocument()
     act(() => void applyFeedFrame('c1', { type: 'row', row: l.start('turn-3') }))
     expect(screen.getByTestId('agent-activity-strip')).toBeInTheDocument()
