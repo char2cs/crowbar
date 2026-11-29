@@ -1,10 +1,12 @@
 use std::sync::Arc;
 
+use crate::control::drag::dragged_file::DraggedFile;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DraggedRow {
     pub row: Arc<str>,
     pub chat: Option<Arc<str>>,
-    pub file: Option<Arc<str>>,
+    pub file: Option<DraggedFile>,
 }
 
 #[cfg(test)]

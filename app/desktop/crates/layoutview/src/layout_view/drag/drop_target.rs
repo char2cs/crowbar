@@ -20,7 +20,7 @@ impl DropTarget {
     ) -> Option<Self> {
         let slot = slots.iter().find(|slot| contains(slot.rect, point))?;
         let zone = match subject {
-            DragSubject::File(_) => PaneZone::Center,
+            DragSubject::File { .. } => PaneZone::Center,
             _ => PaneZone::at(point, slot.rect),
         };
         Some(Self {
@@ -97,7 +97,7 @@ impl DropTarget {
                 to: tab.id(),
                 placement: Some(placement),
             }),
-            DragSubject::Chat(_) | DragSubject::Tab(_) | DragSubject::File(_) => None,
+            DragSubject::Chat(_) | DragSubject::Tab(_) | DragSubject::File { .. } => None,
         }
     }
 
@@ -121,7 +121,7 @@ fn takes(
 ) -> bool {
     match subject {
         DragSubject::Pane(dragged) => !group.contains(dragged),
-        DragSubject::File(_) => group.chat().is_some(),
+        DragSubject::File { .. } => group.chat().is_some(),
         DragSubject::Chat(_) | DragSubject::Tab(_) => true,
     }
 }
@@ -201,7 +201,10 @@ mod tests {
     fn a_file_targets_the_whole_pane_under_it_even_at_its_edge() {
         let layout = two_panes();
         let slots = layout.showing("").expect("tab").layout(CONTENT);
-        let subject = DragSubject::File("src/a.rs".into());
+        let subject = DragSubject::File {
+            path: "src/a.rs".into(),
+            chat: "t1".into(),
+        };
         let target = DropTarget::resolve(&subject, (410.0, 200.0), &slots);
         let expected = DropTarget {
             pane: pane_id("b"),
@@ -405,7 +408,10 @@ mod tests {
             ("a group without one", 600.0, None),
         ];
         for (name, x, expected) in cases {
-            let subject = DragSubject::File("src/a.rs".into());
+            let subject = DragSubject::File {
+                path: "src/a.rs".into(),
+                chat: "t1".into(),
+            };
             let found = dropped_at(&chat_beside_settings(), &subject, x);
             assert_eq!(found, expected.map(pane_id), "{name}");
         }

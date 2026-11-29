@@ -2,17 +2,20 @@ use std::path::PathBuf;
 
 use gpui::{ClipboardItem, Context, Window};
 use ideshell::PathAction;
+use ui::ToastKind;
 
 use super::ShellView;
 use crate::panes::kinds::pane_spec::PaneSpec;
 use crate::panes::tracking::focused_chat::chat_of_pane;
 use crate::shell::inbox::logged::emit;
+use crate::shell::window::notice_key::NoticeKey;
 
 mod reveal_event;
 use crate::shell::shell_view::commands::reveal_target;
 use reveal_event::RevealEvent;
 
 const A_FILE: &str = "a file";
+const OTHER_WORKSPACE: &str = "That file belongs to a different workspace";
 
 const OPEN_FILES: ui::FileChoice = ui::FileChoice {
     title: "Open File",
@@ -96,11 +99,17 @@ impl ShellView {
 
     pub(in crate::shell::shell_view) fn open_workspace_file_onto(
         &mut self,
-        (path, onto): (&str, &protocol::PaneId),
+        (path, listed_by): (&str, &str),
+        onto: &protocol::PaneId,
+        cx: &mut Context<'_, Self>,
     ) {
         let Some(chat) = self.chat_dropped_on(onto) else {
             return;
         };
+        if !self.state.shares_workspace(listed_by, &chat) {
+            let notice = (ToastKind::Error, OTHER_WORKSPACE.to_owned());
+            return self.show_notice(NoticeKey::Command, notice, cx);
+        }
         if let Some(spec) = dropped_file(&chat, path) {
             self.state.open_spec_onto((spec, onto));
         }
@@ -174,12 +183,16 @@ fn dropped_file(
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use layoutview::LayoutEvent;
 
     use super::*;
     use crate::panes::kinds::core_panes::EDITOR;
+    use crate::panes::kinds::core_panes::THREAD_ID;
+    use crate::panes::tracking::open_chats::panes_showing;
     use crate::shell::shell_view::test_support::panes_of;
     use crate::shell::shell_view::tests::open_shell;
     use crate::test_support::answer_choices_with;
+    use crate::test_support::open_chat_beside;
 
     #[gpui::test]
     fn open_file_asks_develop_s_chooser_and_opens_every_picked_file(cx: &mut TestAppContext) {
@@ -191,5 +204,53 @@ mod tests {
         assert_eq!(*asked.borrow(), [OPEN_FILES]);
         let editors = shell.read_with(&opened.window, |shell, _| panes_of(shell, EDITOR).len());
         assert_eq!(editors, 2, "one editor per picked file");
+    }
+
+    fn dropped_onto(
+        cx: &mut TestAppContext,
+        onto: &str,
+    ) -> (Vec<String>, usize) {
+        let mut opened = open_shell(cx);
+        for (chat, workspace) in [("t1", "w1"), ("t2", "w2"), ("t3", "w1")] {
+            opened.space.know_workspace((chat, workspace));
+        }
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            open_chat_beside(&mut shell.state, "t2");
+            open_chat_beside(&mut shell.state, "t3");
+            shell.refresh(cx);
+            let layout = shell.state.layout();
+            let onto = panes_showing(layout, &[onto.to_owned()]).remove(0);
+            let before = shell.notices.read(cx).len();
+            let event = LayoutEvent::OpenFile {
+                path: "README.md".into(),
+                chat: "t1".into(),
+                onto,
+            };
+            shell.on_layout(&event, window, cx);
+            let layout = shell.state.layout();
+            let chat_of = |pane: &protocol::PaneId| {
+                let held = layout.pane(pane)?.params.get(THREAD_ID);
+                held.map(str::to_owned)
+            };
+            let editors = panes_of(shell, EDITOR);
+            let editors = editors.iter().filter_map(chat_of).collect();
+            (editors, shell.notices.read(cx).len() - before)
+        })
+    }
+
+    type Dropped = (&'static str, &'static [&'static str], usize);
+
+    const DROPS: [Dropped; 3] = [("t1", &["t1"], 0), ("t3", &["t3"], 0), ("t2", &[], 1)];
+
+    #[gpui::test]
+    fn a_dropped_file_opens_only_in_a_pane_of_the_workspace_that_listed_it(
+        cx: &mut TestAppContext
+    ) {
+        for (onto, editors, said) in DROPS {
+            let (opened, notices) = dropped_onto(&mut *cx, onto);
+            assert_eq!(opened, editors, "onto {onto}");
+            assert_eq!(notices, said, "onto {onto}: said");
+        }
     }
 }

@@ -7,5 +7,5 @@ pub enum DragSubject {
     Pane(PaneId),
     Chat(String),
     Tab(TabId),
-    File(String),
+    File { path: String, chat: String },
 }

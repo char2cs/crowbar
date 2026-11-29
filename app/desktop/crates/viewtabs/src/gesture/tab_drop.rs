@@ -42,7 +42,9 @@ impl TabDrop {
         match (subject, self) {
             (DragSubject::Pane(pane), Self::Merge(to)) => vec![move_into(pane, *to)],
             (DragSubject::Pane(pane), Self::Reorder(index)) => detach(pane, *index, new_tab, tabs),
-            (DragSubject::Tab(_) | DragSubject::Chat(_) | DragSubject::File(_), _) => Vec::new(),
+            (DragSubject::Tab(_) | DragSubject::Chat(_) | DragSubject::File { .. }, _) => {
+                Vec::new()
+            },
         }
     }
 }

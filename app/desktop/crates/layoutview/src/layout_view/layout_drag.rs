@@ -161,9 +161,10 @@ fn row_subject(row: &DraggedRow) -> Option<DragSubject> {
         .as_deref()
         .map(|chat| DragSubject::Chat(chat.to_owned()));
     chat.or_else(|| {
-        row.file
-            .as_deref()
-            .map(|path| DragSubject::File(path.to_owned()))
+        row.file.as_ref().map(|file| DragSubject::File {
+            path: file.path.to_string(),
+            chat: file.chat.to_string(),
+        })
     })
 }
 

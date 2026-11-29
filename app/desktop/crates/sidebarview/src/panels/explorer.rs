@@ -72,6 +72,7 @@ impl Sidebar {
         }
         MenuScope {
             root: self.data.workspace_root(),
+            chat: self.data.files_chat(),
             lock,
             local: self.data.files_are_local(),
             can_generate_image: self.data.can_generate_image(),

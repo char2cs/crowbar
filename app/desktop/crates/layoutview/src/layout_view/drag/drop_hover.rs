@@ -44,7 +44,7 @@ impl DropHover {
         tab: &Tab,
     ) -> Option<LayoutEvent> {
         let subject = self.subject.as_ref()?;
-        matches!(subject, DragSubject::Chat(_) | DragSubject::File(_))
+        matches!(subject, DragSubject::Chat(_) | DragSubject::File { .. })
             .then(|| self.event(subject, tab))
             .flatten()
     }
@@ -78,8 +78,9 @@ impl DropHover {
                 tab: tab.id(),
                 placement: target.placement(),
             }),
-            DragSubject::File(path) => Some(LayoutEvent::OpenFile {
+            DragSubject::File { path, chat } => Some(LayoutEvent::OpenFile {
                 path: path.clone(),
+                chat: chat.clone(),
                 onto: target.pane.clone(),
             }),
             DragSubject::Tab(dragged) => Some(LayoutEvent::DropTab {

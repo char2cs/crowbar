@@ -14,6 +14,7 @@ pub enum LayoutEvent {
     },
     OpenFile {
         path: String,
+        chat: String,
         onto: PaneId,
     },
     StageChat {

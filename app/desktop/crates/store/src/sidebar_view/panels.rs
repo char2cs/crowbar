@@ -14,6 +14,10 @@ impl FilesSource for SidebarView {
         self.hub.read(files_reads::root)
     }
 
+    fn files_chat(&self) -> Option<String> {
+        self.hub.read(|state| state.panels.chat.clone())
+    }
+
     fn file_tree_view(&self) -> sidebar::FileTreeView {
         crate::sidebar_view::file_tree::view_of(|key| self.settings.get(key))
     }
@@ -71,6 +75,7 @@ mod tests {
         state.panels.ask();
         let hub = Hub::new(state, Arc::new(|| {}));
         let view = SidebarView::new(Arc::clone(&hub), SettingsSlot::default());
+        assert_eq!(view.files_chat().as_deref(), Some("hc"));
         assert_eq!(view.folder_phase(), FolderPhase::Loading);
         hub.edit(|state| state.panels.list("hc", "", Vec::new()));
         assert_eq!(view.folder_phase(), FolderPhase::Listed);

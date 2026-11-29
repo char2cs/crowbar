@@ -399,6 +399,7 @@ mod tests {
         }
         let expected = LayoutEvent::OpenFile {
             path: "src/a.rs".into(),
+            chat: "t9".into(),
             onto: pane_id("b"),
         };
         assert_eq!(*opened.borrow(), [expected.clone(), expected]);

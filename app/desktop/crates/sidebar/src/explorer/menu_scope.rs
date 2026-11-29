@@ -6,6 +6,7 @@ use crate::shell::Lock;
 #[derive(Debug, Clone, Default)]
 pub struct MenuScope {
     pub root: Option<String>,
+    pub chat: Option<String>,
     pub lock: Lock,
     pub local: bool,
     pub can_generate_image: bool,

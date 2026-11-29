@@ -212,6 +212,7 @@ mod tests {
     fn scope() -> MenuScope {
         MenuScope {
             root: Some("/work".into()),
+            chat: None,
             lock: Lock::Unlocked,
             local: true,
             can_generate_image: false,

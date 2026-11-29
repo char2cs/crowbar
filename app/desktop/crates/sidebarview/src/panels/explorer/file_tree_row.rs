@@ -114,7 +114,8 @@ impl RenderOnce for FileTreeRow {
         if self.input.is_some() {
             return row.into_any_element();
         }
-        let row = file_draggable(row, &entry, &self.handler);
+        let listed = (&entry, self.scope.chat.as_deref());
+        let row = file_draggable(row, listed, &self.handler);
         let menu = file_menu(&entry, &self.scope, &self.handler);
         ContextMenu::new(menu_id(&entry), row, menu).into_any_element()
     }

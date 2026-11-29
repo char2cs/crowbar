@@ -55,7 +55,10 @@ pub(crate) fn file_row(path: &str) -> DraggedRow {
     DraggedRow {
         row: path.into(),
         chat: None,
-        file: Some(path.into()),
+        file: Some(ui::DraggedFile {
+            path: path.into(),
+            chat: "t9".into(),
+        }),
     }
 }
 

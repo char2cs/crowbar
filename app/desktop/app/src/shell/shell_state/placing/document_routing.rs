@@ -75,11 +75,19 @@ impl ShellState {
         if held.file.as_ref() != Some(file) {
             return false;
         }
-        if file.is_host() || held.chat == wanted.chat {
+        file.is_host() || self.shares_workspace(&held.chat, &wanted.chat)
+    }
+
+    pub(crate) fn shares_workspace(
+        &self,
+        one: &str,
+        other: &str,
+    ) -> bool {
+        if one == other {
             return true;
         }
         let workspace = |chat: &str| self.space.workspace_of_chat(chat);
-        workspace(&held.chat).is_some_and(|own| workspace(&wanted.chat) == Some(own))
+        workspace(one).is_some_and(|own| workspace(other) == Some(own))
     }
 }
 
