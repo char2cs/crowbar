@@ -7,5 +7,7 @@ use crate::geometry::corners::Corners;
 pub struct PaneHole {
     pub pane: PaneId,
     pub rect: Rect,
+    pub clip: Rect,
     pub radius: Corners,
+    pub opacity: f32,
 }

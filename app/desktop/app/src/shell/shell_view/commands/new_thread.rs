@@ -5,7 +5,7 @@ use sidebar::{Command, ProjectId, Sink as _};
 use store::DraftThread;
 use ui::ToastKind;
 
-use crate::panes::content::holes::{visible_composer, visible_panes};
+use crate::panes::content::holes::{local_of, visible_composer, visible_panes};
 use crate::panes::kinds::composer_surface::ComposerSurface;
 use crate::panes::kinds::core_panes::draft_of;
 use crate::shell::shell_view::ShellView;
@@ -108,8 +108,8 @@ impl ShellView {
         cx: &Context<'_, Self>,
     ) -> Vec<VisiblePane> {
         let (chrome, _) = self.chrome(cx);
-        let source = self.source.as_ref();
-        let mut shown = visible_panes(self.state.showing(), area, chrome, source);
+        let holes = self.layout.read(cx).holes(local_of(area));
+        let mut shown = visible_panes(holes, area);
         let composer = self.state.stage_composer();
         shown.extend(composer.map(|held| visible_composer(held.pane_id.clone(), area, chrome)));
         let modal = self.new_thread.as_ref().map(|(modal, _)| modal.read(cx));

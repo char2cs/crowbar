@@ -24,14 +24,17 @@ impl Render for LayoutView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let (now, motion) = (self.clock.now(), Motion::of(cx));
+        self.ide.step((now, motion));
         let busy = self.rings.is_running(now, motion)
             || self.handles.is_running(now, motion)
             || self.reveals.is_running(now, motion)
-            || self.drop.is_running(now, motion);
+            || self.drop.is_running(now, motion)
+            || self.ide.is_running();
         if busy {
             window.request_animation_frame();
         }
         self.announce_hole(window, cx);
+        self.announce_frame(window, cx);
         let view = cx.entity();
         div()
             .id("layout-view")
@@ -81,6 +84,22 @@ impl LayoutView {
         }
         self.announced_hole = hole;
         cx.defer_in(window, |_, _, cx| cx.emit(LayoutEvent::Hovered));
+    }
+
+    fn announce_frame(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.ide.is_still() && self.ide.announced.is_none() {
+            return;
+        }
+        let holes = self.holes(self.local());
+        let changed = self.ide.announced.as_ref() != Some(&holes);
+        self.ide.announced = (!self.ide.is_still()).then_some(holes);
+        if changed {
+            cx.defer_in(window, |_, _, cx| cx.emit(LayoutEvent::Framed));
+        }
     }
 
     fn empty_stage(

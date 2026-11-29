@@ -1,5 +1,5 @@
-use layout::{Rect, Tab};
-use layoutview::{ChromeContext, PaneFrame, PaneSource, pane_holes_with};
+use layout::Rect;
+use layoutview::{ChromeContext, PaneFrame, PaneHole};
 use panehost::{Covered, Overlays, VisiblePane};
 use protocol::PaneId;
 use webview::Bounds;
@@ -8,19 +8,17 @@ use crate::panes::content::single_precision::single_precision;
 use crate::shell::window::pixels;
 
 pub(crate) fn visible_panes(
-    tab: Option<&Tab>,
+    holes: Vec<PaneHole>,
     area: Bounds,
-    chrome: ChromeContext,
-    source: &dyn PaneSource,
 ) -> Vec<VisiblePane> {
-    let Some(tab) = tab else {
-        return Vec::new();
-    };
-    pane_holes_with(tab, local_of(area), chrome, source)
+    holes
         .into_iter()
-        .map(|hole| {
-            let bounds = placed(area, hole.rect);
-            VisiblePane::whole(hole.pane, bounds, rounded(hole.radius))
+        .map(|hole| VisiblePane {
+            page: placed(area, hole.rect),
+            bounds: placed(area, hole.clip),
+            corners: rounded(hole.radius),
+            opacity: hole.opacity,
+            pane: hole.pane,
         })
         .collect()
 }
@@ -35,7 +33,7 @@ pub(crate) fn visible_composer(
     VisiblePane::whole(pane, placed(area, frame.hole), rounded(frame.radius))
 }
 
-fn local_of(area: Bounds) -> Rect {
+pub(crate) fn local_of(area: Bounds) -> Rect {
     Rect {
         x: 0.0,
         y: 0.0,
@@ -90,135 +88,78 @@ fn placed(
 
 #[cfg(test)]
 mod tests {
-    use ideshell::TabLooks;
-    use layout::{Command, Layout, PaneInstance, TabId};
-    use layoutview::{PaneChrome, PaneContent, PaneDetach, SidebarEdge};
-    use protocol::{PaneState, PaneTypeId, Params};
+    use layoutview::{Corners, SidebarEdge};
 
     use super::*;
 
-    struct NoChrome;
+    const AREA: Bounds = Bounds {
+        x: 294.0,
+        y: 42.0,
+        width: 800.0,
+        height: 600.0,
+    };
 
-    impl PaneContent for NoChrome {
-        fn content(
-            &self,
-            _pane: &PaneId,
-            _window: &mut gpui::Window,
-            _cx: &mut gpui::App,
-        ) -> gpui::AnyElement {
-            gpui::IntoElement::into_any_element(gpui::Empty)
+    const CHROME: ChromeContext = ChromeContext {
+        sidebar: SidebarEdge::Left,
+        side: layout::SidebarSide::Left,
+    };
+
+    fn rect(
+        x: f32,
+        width: f32,
+    ) -> Rect {
+        Rect {
+            x,
+            y: 10.0,
+            width,
+            height: 100.0,
         }
     }
 
-    impl PaneChrome for NoChrome {}
-
-    impl layoutview::BranchReview for NoChrome {}
-
-    impl TabLooks for NoChrome {}
-
-    impl PaneDetach for NoChrome {
-        fn label(
-            &self,
-            _pane: &PaneId,
-        ) -> gpui::SharedString {
-            "pane".into()
-        }
-
-        fn preview(
-            &self,
-            _pane: &PaneId,
-            _cx: &gpui::App,
-        ) -> Option<gpui::AnyElement> {
-            None
-        }
-
-        fn fresh_tab(
-            &self,
-            _pane: &PaneId,
-        ) -> (TabId, String) {
-            (TabId(99), String::new())
+    fn hole(
+        (rect, clip): (Rect, Rect),
+        opacity: f32,
+    ) -> PaneHole {
+        PaneHole {
+            pane: PaneId::new("p1").unwrap(),
+            rect,
+            clip,
+            radius: Corners::default(),
+            opacity,
         }
     }
 
-    fn chat_instance(id: &str) -> PaneInstance {
-        PaneInstance {
-            pane_id: PaneId::new(id).unwrap(),
-            type_id: PaneTypeId::new("core.chat").unwrap(),
-            params: Params::default(),
-            state: PaneState::default(),
-        }
-    }
-
-    fn one_pane_layout() -> Layout {
-        let mut layout = Layout::default();
-        layout
-            .apply(Command::AddTab {
-                id: TabId(1),
-                title: "t".into(),
-                space: layout::SpaceId::default(),
-            })
-            .unwrap();
-        layout
-            .apply(Command::OpenPane {
-                tab: TabId(1),
-                instance: chat_instance("p1"),
-                placement: None,
-            })
-            .unwrap();
-        layout
+    fn read(pane: &VisiblePane) -> (f64, f64, f64, f32) {
+        let across = (pane.page.x, pane.page.width, pane.bounds.width);
+        (across.0, across.1, across.2, pane.opacity)
     }
 
     #[test]
-    fn holes_sit_inside_the_area_in_window_coordinates() {
-        let layout = one_pane_layout();
-        let area = Bounds {
-            x: 294.0,
-            y: 42.0,
-            width: 800.0,
-            height: 600.0,
-        };
-        let chrome = ChromeContext {
-            sidebar: SidebarEdge::Left,
-            side: layout::SidebarSide::Left,
-        };
-        let panes = visible_panes(layout.showing(""), area, chrome, &NoChrome);
-        assert_eq!(panes.len(), 1, "one pane");
-        let bounds = panes[0].bounds;
-        assert!(
-            bounds.x >= area.x && bounds.y >= area.y,
-            "starts inside the area: {bounds:?}"
-        );
-        assert!(
-            bounds.x + bounds.width <= area.x + area.width
-                && bounds.y + bounds.height <= area.y + area.height,
-            "ends inside the area: {bounds:?}"
-        );
+    fn a_hole_places_its_page_and_its_clip_inside_the_area_in_window_coordinates() {
+        let cases = [
+            (rect(0.0, 400.0), rect(0.0, 400.0), 1.0),
+            (rect(500.0, 400.0), rect(500.0, 300.0), 0.0),
+        ];
+        for (page, clip, opacity) in cases {
+            let holes = vec![hole((page, clip), opacity)];
+            let seen: Vec<_> = visible_panes(holes, AREA).iter().map(read).collect();
+            let x = AREA.x + f64::from(page.x);
+            let expected = (x, f64::from(page.width), f64::from(clip.width), opacity);
+            assert_eq!(seen, [expected], "{page:?}");
+        }
     }
 
     #[test]
-    fn no_tab_means_no_panes_and_a_composer_fills_the_empty_pane_inside_its_frame() {
-        let area = Bounds {
-            x: 300.0,
-            y: 40.0,
-            width: 800.0,
-            height: 600.0,
-        };
-        assert!(
-            visible_panes(None, area, ChromeContext::default(), &NoChrome).is_empty(),
-            "none"
-        );
-        let chrome = ChromeContext {
-            sidebar: SidebarEdge::Left,
-            side: layout::SidebarSide::Left,
-        };
-        let shown = visible_composer(PaneId::new("n").unwrap(), area, chrome);
-        let alone = one_pane_layout();
-        let tabbed = visible_panes(alone.showing(""), area, chrome, &NoChrome);
+    fn a_composer_fills_the_empty_pane_inside_its_frame() {
+        let shown = visible_composer(PaneId::new("n").unwrap(), AREA, CHROME);
+        let local = local_of(AREA);
+        let frame = PaneFrame::new(local, local, CHROME);
         assert_eq!(shown.pane, PaneId::new("n").unwrap());
         assert_eq!(
             (shown.bounds, shown.corners),
-            (tabbed[0].bounds, tabbed[0].corners),
+            (placed(AREA, frame.hole), rounded(frame.radius)),
             "where a lone pane would sit"
         );
+        assert!(visible_panes(Vec::new(), AREA).is_empty(), "none");
     }
 }

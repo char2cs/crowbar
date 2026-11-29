@@ -1,5 +1,12 @@
-use layout::{Command, Layout, PaneInstance, Placement, TabId};
+use layout::{Command, Layout, PaneGroup, PaneInstance, Placement, Presentation, Rect, Tab, TabId};
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
+
+use crate::geometry::chrome_context::ChromeContext;
+use crate::geometry::pane_frame::PaneFrame;
+use crate::host::pane_hole::PaneHole;
+use crate::host::pane_source::PaneSource;
+use crate::layout_view::swipe::laid_group::LaidGroup;
+use crate::layoutview::holes_in;
 
 pub(crate) fn pane_id(name: &str) -> PaneId {
     PaneId::new(name).expect("test pane ids are valid")
@@ -130,4 +137,15 @@ pub(crate) fn strip_layout(shown: &str) -> Layout {
     };
     layout.apply(focus).expect("focus");
     layout
+}
+
+pub(crate) fn resting_holes(
+    tab: &Tab,
+    (content, chrome): (Rect, ChromeContext),
+    source: &dyn PaneSource,
+) -> Vec<PaneHole> {
+    let resting = |group: &PaneGroup, frame: &PaneFrame| {
+        LaidGroup::resting(Presentation::of(group, frame.local(), chrome.side))
+    };
+    holes_in(tab, (content, chrome), (source, &resting))
 }

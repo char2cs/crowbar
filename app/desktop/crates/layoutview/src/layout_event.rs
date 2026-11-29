@@ -40,6 +40,7 @@ pub enum LayoutEvent {
         pane: PaneId,
     },
     Hovered,
+    Framed,
     Announce(String),
     ReviewBranch {
         onto: PaneId,

@@ -48,6 +48,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         match event {
+            LayoutEvent::Framed => self.sync(cx),
             LayoutEvent::Apply(command) if closes(command) => {
                 self.perform_layout(event, window, cx);
             },
@@ -351,7 +352,11 @@ mod tests {
             (Step::Press(TERMINAL), Changes),
             (Step::Run(ShellCommand::OpenReview), Changes),
         ];
-        walk(&mut open(cx), &steps);
+        let mut opened = open(cx);
+        opened
+            .window
+            .update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        walk(&mut opened, &steps);
     }
 
     #[gpui::test]

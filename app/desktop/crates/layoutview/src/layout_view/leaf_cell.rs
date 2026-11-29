@@ -1,6 +1,6 @@
 use gpui::{
-    AnyElement, AnyView, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
-    ParentElement, Styled, Window, div, px,
+    AnyElement, AnyView, Context, Div, InteractiveElement, IntoElement, MouseButton,
+    MouseDownEvent, ParentElement, Styled, Window, div, px,
 };
 use layout::{PaneGroup, Presentation, Rect, ViewMode};
 use protocol::PaneId;
@@ -12,6 +12,7 @@ use crate::layout_view::hover_source::HoverSource;
 use crate::layout_view::pane::ide_card::IdeCard;
 use crate::layout_view::pane::pane_cell::{PaneCell, PressableParts};
 use crate::layout_view::pane::pane_ground::within;
+use crate::layout_view::swipe::laid_group::LaidGroup;
 use crate::layoutview::radius_under;
 
 impl LayoutView {
@@ -59,20 +60,15 @@ impl LayoutView {
         let (now, motion) = (self.clock.now(), Motion::of(cx));
         let frame = PaneFrame::new(rect, self.local(), self.chrome)
             .under_tabs((rect, self.local()), self.source.joined_corners(cx));
-        let local = Rect {
-            x: 0.0,
-            y: 0.0,
-            ..frame.hole
-        };
-        let shown = Presentation::of(group, local, self.chrome.side);
+        let laid = self.laid_in(group, &frame);
         let cell = PaneCell {
             handle: self.handle_for(&pane, (now, motion), cx),
             ring_opacity: self.rings.opacity(&pane, now, motion),
             dragging: ui::Cover::of(window, cx).read(cx).dragging(),
             on_enter: Self::enter_action((HoverSource::Cell, &pane), cx),
             on_leave: Self::leave_action((HoverSource::Cell, &pane), cx),
-            on_press: Self::press_action((&pane, pressable(group, &shown, frame)), cx),
-            content: self.parts((group, &shown, frame), window, cx),
+            on_press: Self::press_action((&pane, pressable(group, &laid, frame)), cx),
+            content: self.parts((group, &laid, frame), window, cx),
             group: group.top()?.clone(),
             slot: rect,
             frame,
@@ -82,24 +78,21 @@ impl LayoutView {
 
     fn parts(
         &self,
-        leaf: (&PaneGroup, &Presentation, PaneFrame),
+        leaf: (&PaneGroup, &LaidGroup, PaneFrame),
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let (group, shown, frame) = leaf;
-        let area = Rect {
-            x: 0.0,
-            y: 0.0,
-            ..frame.hole
-        };
+        let (group, laid, frame) = leaf;
+        let shown = laid.shown;
+        let area = frame.local();
         let sash = group
             .chat()
             .zip(shown.sash)
-            .map(|(chat, at)| Self::chat_sash((chat, at), (shown, area), cx));
+            .map(|(chat, at)| Self::chat_sash((chat, at), (&shown, area), cx));
         let chat = group.chat().zip(shown.chat).map(|(pane, at)| {
             let content = self.source.content(pane, window, cx);
             let at = self.seat(Some(pane), (at, None), &frame);
-            placed(at, pane.as_str(), content)
+            faded(placed(at, pane.as_str(), content), laid.chat_opacity)
         });
         let editor = shown
             .editor
@@ -108,18 +101,20 @@ impl LayoutView {
         let bar = shown
             .tab_bar
             .zip(self.strip_for(group, cx))
-            .map(|(at, strip)| placed(at, "tab-bar", strip.into_any_element()));
-        let ide = group.top().map(|top| IdeCard {
-            group: top.clone(),
-            card: shown.card,
-            frame,
-            parts: editor.into_iter().chain(bar).collect(),
-            now: self.clock.now(),
+            .map(|(at, strip)| placed(at, "tab-bar", strip.into_any_element()).into_any_element());
+        let leaving = laid
+            .leaving
+            .map(|card| IdeCard::bare((Some(card), frame), "ide-leaving"));
+        let parts = editor.into_iter().chain(bar).collect();
+        let ide = group.top().map(|_| IdeCard {
+            parts,
+            ..IdeCard::bare((shown.card, frame), "ide-card")
         });
         div()
             .relative()
             .size_full()
             .children(chat)
+            .children(leaving)
             .children(ide)
             .children(sash)
             .into_any_element()
@@ -145,11 +140,8 @@ impl LayoutView {
                 }),
             )
             .child(Sash::new(chat.as_str().to_owned(), axis).on(Surface::Window));
-        placed(
-            at,
-            &format!("sash-{}", chat.as_str()),
-            hit.into_any_element(),
-        )
+        let name = format!("sash-{}", chat.as_str());
+        placed(at, &name, hit.into_any_element()).into_any_element()
     }
 
     fn seat(
@@ -162,7 +154,8 @@ impl LayoutView {
             return part.0;
         }
         let held = |rect: Rect| within(rect, frame.hole);
-        radius_under((held(part.0), part.1.map(held)), frame).clear_part(part.0)
+        let card = part.1.map(|card| frame.card_at_home(held(card)));
+        radius_under((held(part.0), card), frame).clear_part(part.0)
     }
 
     fn editor_part(
@@ -173,14 +166,14 @@ impl LayoutView {
     ) -> AnyElement {
         if let Some(pane) = group.active_tab() {
             let content = self.editor_view(pane, window, cx);
-            return placed(at, pane.as_str(), content);
+            return placed(at, pane.as_str(), content).into_any_element();
         }
         let chat = group.chat().map_or("", PaneId::as_str);
         let content = group.chat().map_or_else(
             || gpui::Empty.into_any_element(),
             |chat| self.source.empty_editor(chat, window, cx),
         );
-        placed(at, &format!("empty-{chat}"), content)
+        placed(at, &format!("empty-{chat}"), content).into_any_element()
     }
 
     fn editor_view(
@@ -225,7 +218,7 @@ impl LayoutView {
 
 fn pressable(
     group: &PaneGroup,
-    shown: &Presentation,
+    laid: &LaidGroup,
     frame: PaneFrame,
 ) -> PressableParts {
     let within = |at: Rect| Rect {
@@ -234,17 +227,27 @@ fn pressable(
         ..at
     };
     [
-        (shown.chat, group.chat()),
-        (shown.editor, group.active_tab()),
+        (laid.chat_clip, group.chat()),
+        (laid.shown.editor, group.active_tab()),
     ]
     .map(|(at, pane)| at.map(within).zip(pane.cloned()))
+}
+
+fn faded(
+    part: Div,
+    opacity: f32,
+) -> Div {
+    if opacity < 1.0 {
+        return part.opacity(opacity);
+    }
+    part
 }
 
 fn placed(
     at: Rect,
     part: &str,
     content: AnyElement,
-) -> AnyElement {
+) -> Div {
     let selector = format!("pane-part-{part}");
     div()
         .debug_selector(move || selector)
@@ -254,7 +257,6 @@ fn placed(
         .w(px(at.width))
         .h(px(at.height))
         .child(content)
-        .into_any_element()
 }
 
 #[cfg(test)]
@@ -264,8 +266,9 @@ mod tests {
     use crate::geometry::sidebar_edge::SidebarEdge;
     use crate::host::pane_hole::PaneHole;
     use crate::layout_view::LayoutView;
-    use crate::layoutview::pane_holes_with;
-    use crate::test_support::{FakeSource, layout_of, open, open_tab, open_with, pane_id};
+    use crate::test_support::{
+        FakeSource, layout_of, open, open_tab, open_with, pane_id, resting_holes,
+    };
     use gpui::{Bounds, Pixels, TestAppContext};
     use layout::{Command, Edge, EditorView, Layout, Rect};
 
@@ -439,7 +442,7 @@ mod tests {
         let (content, chrome) = view.read_with(cx, |view, _| (view.local(), view.chrome));
         let tab = layout.showing("").expect("a tab");
         let web = FakeSource::starting_at_first_tab();
-        let holes = pane_holes_with(tab, content, chrome, &web);
+        let holes = resting_holes(tab, (content, chrome), &web);
         let hole = holes.iter().find(|hole| hole.pane == pane_id(pane));
         let hole = hole.expect("a web view's hole");
         assert!(hole.radius.bottom_left > 0.0, "a rounded surface: {hole:?}");
@@ -517,6 +520,15 @@ mod tests {
             ..Corners::default()
         };
         let pane = pane_id("a");
-        assert_stands_inside(empty, &PaneHole { pane, rect, radius });
+        assert_stands_inside(
+            empty,
+            &PaneHole {
+                pane,
+                rect,
+                clip: rect,
+                radius,
+                opacity: 1.0,
+            },
+        );
     }
 }

@@ -5,8 +5,9 @@ mod layout_drag;
 mod layout_input;
 mod layout_render;
 mod leaf_cell;
-mod pane;
+pub(crate) mod pane;
 mod strip;
+pub(crate) mod swipe;
 
 use std::rc::Rc;
 use std::time::Instant;
@@ -28,6 +29,7 @@ use crate::layout_view::hover_source::HoverSource;
 use crate::layout_view::pane::pane_cell::handle_rect;
 use crate::layout_view::pane::pane_fades::PaneFades;
 use crate::layout_view::pane::pane_hover::PaneHover;
+use crate::layout_view::swipe::ide_stages::IdeStages;
 
 pub struct LayoutView {
     pub(crate) tab: Option<Tab>,
@@ -42,6 +44,7 @@ pub struct LayoutView {
     pub(crate) handles: PaneFades,
     pub(crate) reveals: PaneFades,
     pub(crate) announced_hole: Option<Rect>,
+    pub(crate) ide: IdeStages,
     pub(crate) clock: Rc<dyn Clock>,
 }
 
@@ -82,6 +85,7 @@ impl LayoutView {
             handles: PaneFades::default(),
             reveals: PaneFades::default(),
             announced_hole: None,
+            ide: IdeStages::default(),
             clock,
         }
     }
@@ -91,7 +95,9 @@ impl LayoutView {
         tab: Option<Tab>,
         cx: &mut Context<'_, Self>,
     ) {
-        self.tab = tab;
+        let before = std::mem::replace(&mut self.tab, tab);
+        self.follow_ide(before.as_ref(), cx);
+        self.ide.announced = (!self.ide.is_still()).then(|| self.holes(self.local()));
         let panes = self.tab.as_ref().map_or_else(Vec::new, Tab::pane_ids);
         self.rings.retain(&panes);
         self.handles.retain(&panes);
@@ -191,7 +197,8 @@ mod tests {
     use layout::{Command, DragSubject, Edge};
 
     use crate::test_support::{
-        chat_row, file_row, layout_of, open, open_under_row_source, pane_id,
+        FakeSource, chat_row, file_row, layout_of, open, open_under_row_source, pane_id,
+        resting_holes,
     };
 
     fn side_by_side() -> layout::Layout {
@@ -321,7 +328,7 @@ mod tests {
         let (content, chrome) = view.read_with(cx, |view, _| (view.local(), view.chrome));
         let chat = |layout: &layout::Layout| {
             let tab = layout.showing("").expect("tab");
-            crate::pane_holes(tab, content, chrome)[0].rect
+            resting_holes(tab, (content, chrome), &FakeSource::starting_at_first_tab())[0].rect
         };
         let before = chat(&layout);
         let on_sash = before.x + before.width + 3.0;

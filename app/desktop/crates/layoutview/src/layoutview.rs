@@ -1,5 +1,4 @@
-use layout::{PaneGroup, Presentation, Rect, Tab};
-use protocol::PaneId;
+use layout::{PaneGroup, Rect, Tab};
 use ui::stroke;
 
 use crate::geometry::chrome_context::ChromeContext;
@@ -7,59 +6,129 @@ use crate::geometry::corners::Corners;
 use crate::geometry::pane_frame::PaneFrame;
 use crate::host::pane_hole::PaneHole;
 use crate::host::pane_source::PaneSource;
+use crate::layout_view::pane::pane_ground::within;
+use crate::layout_view::swipe::laid_group::LaidGroup;
 
-#[must_use]
-pub fn pane_holes(
+type Laying<'a> = &'a dyn Fn(&PaneGroup, &PaneFrame) -> LaidGroup;
+
+pub(crate) fn holes_in(
     tab: &Tab,
-    content: Rect,
-    chrome: ChromeContext,
+    (content, chrome): (Rect, ChromeContext),
+    parts: (&dyn PaneSource, Laying<'_>),
 ) -> Vec<PaneHole> {
-    framed_holes(tab, content, chrome)
-        .into_iter()
-        .map(|(_, hole)| hole)
+    let split = tab.group_count() > 1;
+    let ring = f32::from(u8::from(split)) * f32::from(stroke::HAIRLINE);
+    let (source, laid) = parts;
+    let leaves = tab.leaves(content).into_iter();
+    leaves
+        .flat_map(|(rect, group)| {
+            let frame = PaneFrame::new(rect, content, chrome);
+            let holes = holes_of(group, &laid(group, &frame), (&frame, ring));
+            web_only(holes, (&frame, ring), source)
+        })
         .collect()
 }
 
-fn framed_holes(
-    tab: &Tab,
-    content: Rect,
-    chrome: ChromeContext,
-) -> Vec<(PaneFrame, PaneHole)> {
-    tab.leaves(content)
-        .into_iter()
-        .flat_map(|(rect, group)| {
-            let frame = PaneFrame::new(rect, content, chrome);
-            let shown = Presentation::of(group, frame.hole, chrome.side);
-            holes_of(group, (&shown, &frame))
-                .into_iter()
-                .map(move |hole| (frame, hole))
-        })
+fn web_only(
+    holes: Vec<(PaneHole, Option<Rect>)>,
+    (frame, ring): (&PaneFrame, f32),
+    source: &dyn PaneSource,
+) -> Vec<PaneHole> {
+    let seated = |(hole, page): (PaneHole, Option<Rect>)| {
+        let hole = below_chrome(hole, source);
+        let rect = page.map_or(hole.rect, |page| hole.rect.overlap(page));
+        frame.clear_of_ring(PaneHole { rect, ..hole }, ring)
+    };
+    let web = holes.into_iter();
+    web.filter(|(hole, _)| !source.is_native(&hole.pane))
+        .map(seated)
         .collect()
 }
 
 fn holes_of(
     group: &PaneGroup,
-    (shown, frame): (&Presentation, &PaneFrame),
-) -> Vec<PaneHole> {
-    let hole = |pane: Option<&PaneId>, rect: Option<Rect>, card: Option<Rect>| {
-        let placed = pane.cloned().zip(rect);
-        placed.map(|placed| hole_at(placed, (card, frame)))
-    };
-    [
-        hole(group.chat(), shown.chat, None),
-        hole(group.active_tab(), shown.editor, shown.card),
-    ]
-    .into_iter()
-    .flatten()
-    .collect()
+    laid: &LaidGroup,
+    (frame, ring): (&PaneFrame, f32),
+) -> Vec<(PaneHole, Option<Rect>)> {
+    let inner = Some(frame.within_ring(ring));
+    let chat = chat_hole(group, laid, frame).map(|hole| (hole, inner));
+    let editor = editor_hole(group, laid, (frame, ring));
+    chat.into_iter().chain(editor).collect()
 }
 
-fn hole_at(
-    (pane, rect): (PaneId, Rect),
-    (card, frame): (Option<Rect>, &PaneFrame),
-) -> PaneHole {
-    let radius = radius_under((rect, card), frame);
-    PaneHole { pane, rect, radius }
+fn chat_hole(
+    group: &PaneGroup,
+    laid: &LaidGroup,
+    frame: &PaneFrame,
+) -> Option<PaneHole> {
+    let pane = group.chat()?.clone();
+    let rect = within(laid.shown.chat?, frame.hole);
+    let clip = within(laid.chat_clip?, frame.hole);
+    Some(PaneHole {
+        pane,
+        rect,
+        clip,
+        radius: frame.inner_corners(clip),
+        opacity: laid.chat_opacity,
+    })
+}
+
+fn editor_hole(
+    group: &PaneGroup,
+    laid: &LaidGroup,
+    (frame, ring): (&PaneFrame, f32),
+) -> Option<(PaneHole, Option<Rect>)> {
+    let pane = group.active_tab()?.clone();
+    let at = within(laid.shown.editor?, frame.hole);
+    let card = laid.shown.card.map(|card| within(card, frame.hole));
+    let (rect, bounds) = editor_page(at, card, (frame, ring));
+    let radius = where_cut(radius_under((at, card), frame), at, frame);
+    let hole = PaneHole {
+        pane,
+        rect,
+        clip: at,
+        radius,
+        opacity: 1.0,
+    };
+    Some((hole, bounds))
+}
+
+fn editor_page(
+    at: Rect,
+    card: Option<Rect>,
+    (frame, ring): (&PaneFrame, f32),
+) -> (Rect, Option<Rect>) {
+    let Some(card) = card else {
+        return (at, Some(frame.within_ring(ring)));
+    };
+    if !frame.filled_by(card) {
+        return (at, None);
+    }
+    let (left, right) = (frame.ring.left * ring, frame.ring.right * ring);
+    let page = Rect {
+        x: at.x + left,
+        width: (at.width - left - right).max(0.0),
+        height: (at.height - frame.ring.bottom * ring).max(0.0),
+        ..at
+    };
+    (page, None)
+}
+
+fn where_cut(
+    radius: Corners,
+    at: Rect,
+    frame: &PaneFrame,
+) -> Corners {
+    let shown = at.overlap(frame.outer);
+    let pane = frame.inner_corners(shown);
+    let mut cut = radius;
+    if shown.x > at.x {
+        (cut.top_left, cut.bottom_left) = (pane.top_left, pane.bottom_left);
+    }
+    if shown.x + shown.width < at.x + at.width {
+        (cut.top_right, cut.bottom_right) = (pane.top_right, pane.bottom_right);
+    }
+    cut
 }
 
 pub(crate) fn radius_under(
@@ -80,22 +149,6 @@ fn foot_of(card: Corners) -> Corners {
     }
 }
 
-#[must_use]
-pub fn pane_holes_with(
-    tab: &Tab,
-    content: Rect,
-    chrome: ChromeContext,
-    source: &dyn PaneSource,
-) -> Vec<PaneHole> {
-    let split = tab.group_count() > 1;
-    let ring = f32::from(u8::from(split)) * f32::from(stroke::HAIRLINE);
-    framed_holes(tab, content, chrome)
-        .into_iter()
-        .filter(|(_, hole)| !source.is_native(&hole.pane))
-        .map(|(frame, hole)| frame.clear_of_ring(below_chrome(hole, source), ring))
-        .collect()
-}
-
 fn below_chrome(
     hole: PaneHole,
     source: &dyn PaneSource,
@@ -108,8 +161,14 @@ fn below_chrome(
         height: hole.rect.height - strip,
         ..hole.rect
     };
+    let clip = hole.clip.overlap(Rect {
+        y: rect.y,
+        height: (hole.clip.y + hole.clip.height - rect.y).max(0.0),
+        ..hole.clip
+    });
     PaneHole {
         rect,
+        clip,
         radius: under_strip(hole.radius, strip),
         ..hole
     }
@@ -135,7 +194,7 @@ mod tests {
 
     use super::*;
     use crate::geometry::sidebar_edge::SidebarEdge;
-    use crate::test_support::{FakeSource, layout_of, pane_id};
+    use crate::test_support::{FakeSource, layout_of, pane_id, resting_holes};
 
     const CONTENT: Rect = Rect {
         x: 296.0,
@@ -176,7 +235,7 @@ mod tests {
         let source = FakeSource::starting_at_first_tab();
         for (layout, expected) in cases {
             let tab = layout.showing("").expect("tab");
-            let holes = pane_holes_with(tab, CONTENT, CHROME, &source);
+            let holes = resting_holes(tab, (CONTENT, CHROME), &source);
             let seen: Vec<_> = holes.iter().map(rect_and_top_corners).collect();
             assert_eq!(seen, expected);
         }
@@ -186,7 +245,7 @@ mod tests {
     fn every_pane_gets_a_hole_inside_its_slot() {
         let layout = layout_of("a", &[("b", "a", Edge::Right)]);
         let tab = layout.showing("").expect("tab");
-        let holes = pane_holes(tab, CONTENT, CHROME);
+        let holes = resting_holes(tab, (CONTENT, CHROME), &FakeSource::starting_at_first_tab());
         let slots = tab.layout(CONTENT);
         assert_eq!(holes.len(), 2, "two panes");
         for (hole, slot) in holes.iter().zip(&slots) {
@@ -209,7 +268,7 @@ mod tests {
         };
         let radii = |layout: &layout::Layout, source: &FakeSource| {
             let tab = layout.showing("").expect("tab");
-            let holes = pane_holes_with(tab, CONTENT, CHROME, source);
+            let holes = resting_holes(tab, (CONTENT, CHROME), source);
             holes.iter().map(|hole| hole.radius).collect::<Vec<_>>()
         };
         let plain = FakeSource::starting_at_first_tab();
@@ -231,7 +290,7 @@ mod tests {
     fn a_lone_pane_hole_is_the_whole_content() {
         let layout = layout_of("a", &[]);
         let tab = layout.showing("").expect("tab");
-        let holes = pane_holes(tab, CONTENT, CHROME);
+        let holes = resting_holes(tab, (CONTENT, CHROME), &FakeSource::starting_at_first_tab());
         assert_eq!(
             holes.first().map(|hole| (hole.pane.clone(), hole.rect)),
             Some((pane_id("a"), CONTENT))
@@ -297,9 +356,9 @@ mod tests {
         let layout = layout_of("a", &[("b", "a", Edge::Right)]);
         let tab = layout.showing("").expect("tab");
         let unchanged = FakeSource::starting_at_first_tab();
-        let plain = pane_holes_with(tab, CONTENT, CHROME, &unchanged);
+        let plain = resting_holes(tab, (CONTENT, CHROME), &unchanged);
         for case in CASES {
-            let holes = pane_holes_with(tab, CONTENT, CHROME, &source_of(case));
+            let holes = resting_holes(tab, (CONTENT, CHROME), &source_of(case));
             let panes: Vec<_> = holes.iter().map(|hole| hole.pane.clone()).collect();
             let expected: Vec<_> = case.panes.iter().map(|name| pane_id(name)).collect();
             assert_eq!(panes, expected, "{}", case.name);
@@ -322,11 +381,11 @@ mod tests {
             crate::test_support::open_tab(&mut layout, name);
         }
         let tab = layout.showing("").expect("tab");
-        let holes = pane_holes(tab, CONTENT, CHROME);
-        let lone = pane_holes(
+        let holes = resting_holes(tab, (CONTENT, CHROME), &FakeSource::starting_at_first_tab());
+        let lone = resting_holes(
             layout_of("a", &[]).showing("").expect("tab"),
-            CONTENT,
-            CHROME,
+            (CONTENT, CHROME),
+            &FakeSource::starting_at_first_tab(),
         );
         let panes: Vec<_> = holes.iter().map(|hole| hole.pane.clone()).collect();
         assert_eq!(
@@ -353,7 +412,7 @@ mod tests {
             sidebar: SidebarEdge::Closed,
             side: layout::SidebarSide::Right,
         };
-        let holes = pane_holes(tab, CONTENT, chrome);
+        let holes = resting_holes(tab, (CONTENT, chrome), &FakeSource::starting_at_first_tab());
         assert!(
             holes[0].rect.x > holes[1].rect.x,
             "the chat right of the editor: {holes:?}"

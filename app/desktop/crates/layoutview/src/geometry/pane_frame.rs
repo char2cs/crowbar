@@ -71,24 +71,57 @@ impl PaneFrame {
         self
     }
 
-    pub(crate) fn clear_of_ring(
+    pub(crate) fn local(&self) -> Rect {
+        Rect {
+            x: 0.0,
+            y: 0.0,
+            ..self.hole
+        }
+    }
+
+    pub(crate) fn within_ring(
         &self,
-        hole: PaneHole,
         width: f32,
-    ) -> PaneHole {
+    ) -> Rect {
         let ring = Insets {
             left: self.ring.left * width,
             top: self.ring.top * width,
             right: self.ring.right * width,
             bottom: self.ring.bottom * width,
         };
-        let rect = overlap(hole.rect, shrink(self.outer, ring));
-        let radius = inside_ring(hole.radius, (hole.rect, rect), width);
+        shrink(self.outer, ring)
+    }
+
+    pub(crate) fn clear_of_ring(
+        &self,
+        hole: PaneHole,
+        width: f32,
+    ) -> PaneHole {
+        let clip = hole.clip.overlap(self.within_ring(width));
+        let radius = inside_ring(hole.radius, (hole.clip, clip), width);
         PaneHole {
-            rect,
+            clip,
             radius,
             ..hole
         }
+    }
+
+    pub(crate) fn filled_by(
+        &self,
+        card: Rect,
+    ) -> bool {
+        let near = |a: f32, b: f32| (a - b).abs() < 0.5;
+        near(card.width, self.hole.width) && near(card.height, self.hole.height)
+    }
+
+    pub(crate) fn card_at_home(
+        &self,
+        card: Rect,
+    ) -> Rect {
+        if self.filled_by(card) {
+            return self.hole;
+        }
+        card
     }
 
     pub(crate) fn card_corners(
@@ -105,21 +138,6 @@ impl PaneFrame {
             bottom_left: all,
             bottom_right: all,
         }
-    }
-}
-
-fn overlap(
-    rect: Rect,
-    bounds: Rect,
-) -> Rect {
-    let (x, y) = (rect.x.max(bounds.x), rect.y.max(bounds.y));
-    let right = (rect.x + rect.width).min(bounds.x + bounds.width);
-    let bottom = (rect.y + rect.height).min(bounds.y + bounds.height);
-    Rect {
-        x,
-        y,
-        width: (right - x).max(0.0),
-        height: (bottom - y).max(0.0),
     }
 }
 

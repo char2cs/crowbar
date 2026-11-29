@@ -13,6 +13,9 @@ pub(super) const OTHER: &str = "p2";
 
 pub(super) fn with_terminal(cx: &mut TestAppContext) -> (Opened, PaneId) {
     let mut opened = open_shell(cx);
+    opened
+        .window
+        .update(|_, cx| cx.set_global(ui::Motion::reduced()));
     let shell = opened.shell.clone();
     let terminal = shell.update_in(&mut opened.window, |shell, window, cx| {
         shell.new_terminal(window, cx);

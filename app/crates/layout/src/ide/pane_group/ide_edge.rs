@@ -1,6 +1,7 @@
 use crate::ide::pane_group::PaneGroup;
+use crate::ide::presentation::Presentation;
 use crate::ide::presentation::sidebar_side::SidebarSide;
-use crate::ide::swipe::track::ide_stop::COVER_BELOW;
+use crate::ide::swipe::track::ide_stop::{COVER_BELOW, IdeStop};
 use crate::tree::edge::Edge;
 use crate::tree::geometry::rect::Rect;
 
@@ -12,6 +13,22 @@ impl PaneGroup {
         side: SidebarSide,
     ) -> Edge {
         self.ide_edge.unwrap_or_else(|| default_edge(area, side))
+    }
+
+    #[must_use]
+    pub fn ide_stop_in(
+        &self,
+        area: Rect,
+        side: SidebarSide,
+    ) -> Option<IdeStop> {
+        self.chat()?;
+        let shown = Presentation::of(self, area, side);
+        let edge = self.ide_edge_in(area, side);
+        Some(match (shown.card, shown.chat) {
+            (None, _) => IdeStop::Closed(edge),
+            (Some(_), None) => IdeStop::Full,
+            (Some(_), Some(_)) => IdeStop::Dock(edge),
+        })
     }
 }
 
@@ -34,6 +51,7 @@ mod tests {
     use protocol::PaneId;
 
     use super::*;
+    use crate::ide::pane_group::ide_spread::IdeSpread;
 
     #[test]
     fn a_default_edge_is_bottom_in_a_tall_wide_pane_else_opposite_the_sidebar() {
@@ -53,6 +71,43 @@ mod tests {
             let edge = edge_of(size, side, stored);
             assert_eq!(edge, expected, "{size:?} {side:?} {stored:?}");
         }
+    }
+
+    fn area(width: f32) -> Rect {
+        Rect {
+            x: 0.0,
+            y: 0.0,
+            width,
+            height: 400.0,
+        }
+    }
+
+    fn chatting(open: Option<IdeSpread>) -> PaneGroup {
+        PaneGroup {
+            chat: Some(PaneId::new("c").unwrap()),
+            editor_open: open.is_some(),
+            spread: open.unwrap_or(IdeSpread::Beside),
+            ..PaneGroup::single(PaneId::new("t").unwrap())
+        }
+    }
+
+    #[test]
+    fn a_chat_s_ide_stands_closed_docked_or_full_as_the_pane_shows_it() {
+        use IdeStop::{Closed, Dock, Full};
+        let cases = [
+            ((1200.0, None), Some(Closed(Edge::Right))),
+            ((1200.0, Some(IdeSpread::Beside)), Some(Dock(Edge::Right))),
+            ((1200.0, Some(IdeSpread::Cover)), Some(Full)),
+            ((600.0, Some(IdeSpread::Beside)), Some(Full)),
+        ];
+        for ((width, open), expected) in cases {
+            let group = chatting(open);
+            let stop = group.ide_stop_in(area(width), SidebarSide::Left);
+            assert_eq!(stop, expected, "{width} {open:?}");
+        }
+        let alone = PaneGroup::single(PaneId::new("s").unwrap());
+        let stop = alone.ide_stop_in(area(900.0), SidebarSide::Left);
+        assert_eq!(stop, None, "no chat");
     }
 
     fn edge_of(

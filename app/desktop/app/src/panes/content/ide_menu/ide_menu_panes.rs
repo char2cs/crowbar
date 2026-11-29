@@ -47,8 +47,8 @@ impl IdeMenuPanes {
 
 fn chats_showing_it(layout: &Layout) -> BTreeSet<PaneId> {
     let shows = |tab: &Tab, pane: &PaneId| {
-        let group = tab.group_of(pane).filter(|group| group.shows_ide_menu());
-        group.is_some_and(|group| group.chat() == Some(pane))
+        let group = tab.group_of(pane);
+        group.is_some_and(|group| group.chat() == Some(pane) && group.active_tab().is_none())
     };
     layout
         .tabs()
@@ -95,7 +95,7 @@ mod tests {
     }
 
     #[test]
-    fn a_chat_has_the_menu_only_while_its_open_ide_has_no_tab_selected() {
+    fn a_chat_has_the_menu_whenever_its_ide_has_no_tab_selected_open_or_not() {
         let panes = IdeMenuPanes::new(async_channel::unbounded().0);
         let chat = PaneId::new("c1").unwrap();
         let shown = |layout: &Layout| {
@@ -103,7 +103,7 @@ mod tests {
             panes.empty_editor(&chat).is_some()
         };
         let mut layout = one_chat();
-        assert!(!shown(&layout), "the IDE is closed");
+        assert!(shown(&layout), "a closed IDE draws it while it slides away");
         let pane = chat.clone();
         let view = EditorView::Open;
         layout.apply(Command::SetEditorView { pane, view }).unwrap();

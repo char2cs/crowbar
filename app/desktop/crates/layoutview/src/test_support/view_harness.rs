@@ -32,7 +32,7 @@ fn record_events(
 ) {
     cx.subscribe(view, move |_, event: &LayoutEvent, _| match event {
         LayoutEvent::Apply(command) => commands.borrow_mut().push(command.clone()),
-        LayoutEvent::Hovered => {},
+        LayoutEvent::Hovered | LayoutEvent::Framed => {},
         other => opened.borrow_mut().push(other.clone()),
     })
     .detach();
