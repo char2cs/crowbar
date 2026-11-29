@@ -282,11 +282,7 @@ mod tests {
             width: 400.0,
             height: 300.0,
         };
-        let shown = panehost::VisiblePane {
-            pane: pane.clone(),
-            bounds,
-            corners: webview::Corners::default(),
-        };
+        let shown = panehost::VisiblePane::whole(pane.clone(), bounds, webview::Corners::default());
         rig.shell.sync(
             webview::ParentWindow::X11(9),
             (vec![shown], &()),

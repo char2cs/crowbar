@@ -139,11 +139,11 @@ mod tests {
 
     #[test]
     fn lists_every_pane_and_the_focus_it_was_given() {
-        let hole = VisiblePane {
-            pane: PaneId::new("p1").unwrap(),
-            bounds: bounds(),
-            corners: webview::Corners::default(),
-        };
+        let hole = VisiblePane::whole(
+            PaneId::new("p1").unwrap(),
+            bounds(),
+            webview::Corners::default(),
+        );
         let layout = layout();
         let focus = layout.showing("").and_then(|tab| tab.focused().cloned());
         let snapshot =

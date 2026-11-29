@@ -3,7 +3,7 @@ use std::cell::Cell;
 use platform::{ClipShape, PageClip};
 use wry::WebView;
 
-use crate::view::{Bounds, Corners};
+use crate::view::{Bounds, Corners, Placement};
 
 const SIDES: usize = 4;
 
@@ -69,17 +69,40 @@ pub(crate) fn frame_of(bounds: Bounds) -> [f64; SIDES] {
     [bounds.x, bounds.y, bounds.width, bounds.height]
 }
 
-pub(crate) fn filling(bounds: Bounds) -> Bounds {
+pub(crate) fn inside(placement: Placement) -> Bounds {
+    let Placement { page, clip, .. } = placement;
     Bounds {
-        x: 0.0,
-        y: 0.0,
-        ..bounds
+        x: page.x - clip.x,
+        y: page.y - clip.y,
+        ..page
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_placed_page_sits_where_it_is_from_its_clip_s_corner() {
+        let page = Bounds {
+            x: 10.0,
+            y: 20.0,
+            width: 300.0,
+            height: 200.0,
+        };
+        let clip = Bounds {
+            x: 40.0,
+            y: 25.0,
+            width: 270.0,
+            height: 195.0,
+        };
+        let placed = inside(Placement {
+            page,
+            clip,
+            opacity: 1.0,
+        });
+        assert_eq!(frame_of(placed), [-30.0, -5.0, 300.0, 200.0]);
+    }
 
     #[test]
     fn a_page_fills_its_clip_which_rounds_its_corners_clockwise() {
@@ -94,7 +117,10 @@ mod tests {
             ..Corners::default()
         };
         let shape = clip_shape(corners, Some(bounds));
-        assert_eq!(frame_of(filling(bounds)), [0.0, 0.0, 5.0, 6.0]);
+        assert_eq!(
+            frame_of(inside(Placement::whole(bounds))),
+            [0.0, 0.0, 5.0, 6.0]
+        );
         assert_eq!(shape.corners, [0.0, 0.0, 0.0, 9.0]);
         assert_eq!(shape.hole, Some([3.0, 4.0, 5.0, 6.0]));
     }

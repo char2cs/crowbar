@@ -65,12 +65,12 @@ impl Factory {
         let Request {
             parent,
             kind,
-            bounds,
+            placement,
         } = request;
         let id = Id(self.next.get());
         self.next.set(id.0 + 1);
         let owner = Owner::default();
-        let config = self.config_for(&kind, bounds, &owner);
+        let config = self.config_for(&kind, placement.clip, &owner);
         let handle = self.webviews.create_in(parent, config)?;
         Ok(Slot {
             id,
@@ -171,6 +171,7 @@ mod tests {
 
     use super::*;
     use crate::slot::inbox::IpcMessage;
+    use webview::Placement;
 
     fn factory(mock: &Rc<MockPlatform>) -> (Factory, async_channel::Receiver<IpcMessage>) {
         let (sink, inbox) = async_channel::unbounded();
@@ -200,7 +201,7 @@ mod tests {
         Request {
             parent: ParentWindow::X11(3),
             kind: webview::Kind::Core,
-            bounds: square(),
+            placement: Placement::whole(square()),
         }
     }
 

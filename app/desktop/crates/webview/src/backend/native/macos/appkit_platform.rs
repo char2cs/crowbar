@@ -8,7 +8,7 @@ use wry::WebView;
 
 use crate::backend::desktop::color_scheme::ColorScheme;
 use crate::backend::host_config::HostConfig;
-use crate::backend::native::macos::page::{Page, filling, frame_of};
+use crate::backend::native::macos::page::{Page, frame_of, inside};
 use crate::backend::native::wry_builder::to_rect;
 use crate::backend::platform::Platform;
 use crate::backend::view::page_control::PageControl;
@@ -23,6 +23,7 @@ use crate::view::Color;
 use crate::view::Corners;
 use crate::view::Id;
 use crate::view::Kind;
+use crate::view::Placement;
 use crate::view::Visibility;
 
 pub(crate) struct AppkitPlatform {
@@ -70,14 +71,15 @@ impl AppkitPlatform {
 }
 
 impl ViewLayout for AppkitPlatform {
-    fn set_bounds(
+    fn place(
         &self,
         id: Id,
-        bounds: Bounds,
+        placement: Placement,
     ) -> Result<()> {
         let page = self.page(id)?;
-        page.clip.set_frame(frame_of(bounds));
-        Ok(page.view.set_bounds(to_rect(filling(bounds)))?)
+        page.clip.set_frame(frame_of(placement.clip));
+        page.clip.set_opacity(placement.opacity);
+        Ok(page.view.set_bounds(to_rect(inside(placement)))?)
     }
 
     fn set_visibility(

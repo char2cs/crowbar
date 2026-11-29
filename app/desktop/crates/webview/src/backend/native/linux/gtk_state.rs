@@ -168,6 +168,7 @@ impl GtkState {
             page_window,
             parent: window,
             shown: Cell::new(config.visibility),
+            opacity: Cell::new(1.0),
             hole: Cell::new(None),
             corners: Cell::default(),
         };

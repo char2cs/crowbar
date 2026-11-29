@@ -74,11 +74,7 @@ fn square(
     pane: PaneId,
     bounds: Bounds,
 ) -> VisiblePane {
-    VisiblePane {
-        pane,
-        bounds,
-        corners: webview::Corners::default(),
-    }
+    VisiblePane::whole(pane, bounds, webview::Corners::default())
 }
 
 fn visible(shell: &ShellState) -> Vec<VisiblePane> {

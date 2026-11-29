@@ -13,6 +13,7 @@ pub(crate) struct LiveView {
     pub(crate) page_window: u32,
     pub(crate) parent: u32,
     pub(crate) shown: Cell<Visibility>,
+    pub(crate) opacity: Cell<f32>,
     pub(crate) hole: Cell<Option<Card>>,
     pub(crate) corners: Cell<Corners>,
 }

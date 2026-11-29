@@ -23,7 +23,7 @@ pub use platform::MotionPreference;
 pub use scheme::{ProtocolHandler, ProtocolRequest, ProtocolResponder, ProtocolResponse};
 pub use view::{
     Bounds, Color, Config, Corners, Id, IpcHandler, Kind, PageEvent, PageHandler, ParentWindow,
-    Snapshot, Visibility,
+    Placement, Snapshot, Visibility,
 };
 
 #[cfg(feature = "mock")]

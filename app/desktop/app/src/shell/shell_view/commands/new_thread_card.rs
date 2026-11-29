@@ -200,9 +200,8 @@ mod tests {
         view: webview::Id,
     ) -> Option<webview::Bounds> {
         match call {
-            Call::Create { id, bounds, .. } | Call::SetBounds { id, bounds } => {
-                (*id == view).then_some(*bounds)
-            },
+            Call::Create { id, bounds, .. } => (*id == view).then_some(*bounds),
+            Call::Place { id, placement } => (*id == view).then_some(placement.clip),
             _ => None,
         }
     }

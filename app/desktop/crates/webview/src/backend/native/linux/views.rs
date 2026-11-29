@@ -10,11 +10,11 @@ use crate::backend::view::view_focus::ViewFocus;
 use crate::backend::view::view_layout::ViewLayout;
 use crate::backend::view::view_lifecycle::ViewLifecycle;
 use crate::error::Result;
-use crate::view::Bounds;
 use crate::view::Color;
 use crate::view::Config;
 use crate::view::Id;
 use crate::view::ParentWindow;
+use crate::view::Placement;
 use crate::view::Visibility;
 
 const CREATE_PATIENCE: Duration = Duration::from_secs(5);
@@ -66,12 +66,12 @@ impl ViewLifecycle for GtkPlatform {
 }
 
 impl ViewLayout for GtkPlatform {
-    fn set_bounds(
+    fn place(
         &self,
         id: Id,
-        bounds: Bounds,
+        placement: Placement,
     ) -> Result<()> {
-        self.post_logged("set_bounds", move |state| state.set_bounds(id, bounds))
+        self.post_logged("place", move |state| state.place(id, placement))
     }
 
     fn set_visibility(

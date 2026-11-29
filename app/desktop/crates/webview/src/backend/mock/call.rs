@@ -7,6 +7,7 @@ use crate::view::Corners;
 use crate::view::Id;
 use crate::view::Kind;
 use crate::view::ParentWindow;
+use crate::view::Placement;
 use crate::view::Visibility;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -20,9 +21,9 @@ pub enum Call {
         visibility: Visibility,
         background: Option<Color>,
     },
-    SetBounds {
+    Place {
         id: Id,
-        bounds: Bounds,
+        placement: Placement,
     },
     SetVisibility {
         id: Id,

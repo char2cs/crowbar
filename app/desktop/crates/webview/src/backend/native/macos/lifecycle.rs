@@ -6,11 +6,11 @@ use wry::{WebViewBuilder, WebViewBuilderExtDarwin};
 
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
 use crate::backend::native::macos::data_store::{BROWSER_STORE, store_identifier};
-use crate::backend::native::macos::page::{Page, filling, frame_of};
+use crate::backend::native::macos::page::{Page, frame_of, inside};
 use crate::backend::native::wry_builder::{common_attributes, register_scheme, to_rect};
 use crate::backend::view::view_lifecycle::ViewLifecycle;
 use crate::error::{Error, Result};
-use crate::view::{Config, Id, Kind, ParentWindow};
+use crate::view::{Config, Id, Kind, ParentWindow, Placement};
 
 fn appkit_address(parent: ParentWindow) -> Result<usize> {
     let ParentWindow::AppKit(address) = parent else {
@@ -61,7 +61,7 @@ impl ViewLifecycle for AppkitPlatform {
         let clip = PageClip::within(&view)?;
         clip.set_frame(frame_of(config.bounds));
         let web_view = common_attributes(builder, &id_text, &config)
-            .with_bounds(to_rect(filling(config.bounds)))
+            .with_bounds(to_rect(inside(Placement::whole(config.bounds))))
             .build_as_child(&clip)?;
         let page = Page::new(web_view, clip);
         self.views.borrow_mut().insert(id, Rc::new(page));

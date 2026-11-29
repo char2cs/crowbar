@@ -6,6 +6,7 @@ mod id;
 mod kind;
 mod page_event;
 mod parent_window;
+mod placement;
 mod snapshot;
 mod visibility;
 
@@ -17,5 +18,6 @@ pub use id::Id;
 pub use kind::Kind;
 pub use page_event::{PageEvent, PageHandler};
 pub use parent_window::ParentWindow;
+pub use placement::Placement;
 pub use snapshot::Snapshot;
 pub use visibility::Visibility;

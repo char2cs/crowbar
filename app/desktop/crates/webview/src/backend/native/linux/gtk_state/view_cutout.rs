@@ -65,8 +65,19 @@ impl LiveView {
         let scale = f64::from(self.view.webview().scale_factor());
         let size = self.place.size(scale);
         let round = rounded(self.corners.get(), size, scale);
-        cut_of(self.shown.get(), self.hole.get(), round)
+        let seen = seen(self.shown.get(), self.opacity.get());
+        cut_of(seen, self.hole.get(), round)
     }
+}
+
+fn seen(
+    shown: Visibility,
+    opacity: f32,
+) -> Visibility {
+    if opacity <= 0.0 {
+        return Visibility::Covered;
+    }
+    shown
 }
 
 fn cut_of(
@@ -178,6 +189,13 @@ mod tests {
                 "{shown:?} {hole:?} {round:?}"
             );
         }
+    }
+
+    #[test]
+    fn only_a_page_faded_to_nothing_counts_as_covered() {
+        assert_eq!(seen(Visibility::Shown, 0.0), Visibility::Covered);
+        assert_eq!(seen(Visibility::Shown, 0.5), Visibility::Shown);
+        assert_eq!(seen(Visibility::Hidden, 1.0), Visibility::Hidden);
     }
 
     #[test]

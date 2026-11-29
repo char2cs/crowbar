@@ -9,11 +9,11 @@ use crate::backend::view::view_focus::ViewFocus;
 use crate::backend::view::view_layout::ViewLayout;
 use crate::backend::view::view_lifecycle::ViewLifecycle;
 use crate::error::{Error, Result};
-use crate::view::Bounds;
 use crate::view::Color;
 use crate::view::Config;
 use crate::view::Id;
 use crate::view::ParentWindow;
+use crate::view::Placement;
 use crate::view::Visibility;
 
 impl ViewLifecycle for MockPlatform {
@@ -58,13 +58,13 @@ impl ViewLifecycle for MockPlatform {
 }
 
 impl ViewLayout for MockPlatform {
-    fn set_bounds(
+    fn place(
         &self,
         id: Id,
-        bounds: Bounds,
+        placement: Placement,
     ) -> Result<()> {
         self.require_live(id)?;
-        self.record(Call::SetBounds { id, bounds });
+        self.record(Call::Place { id, placement });
         Ok(())
     }
 
@@ -147,6 +147,7 @@ mod tests {
     use std::sync::Arc;
 
     use super::*;
+    use crate::view::Bounds;
     use crate::view::Kind;
 
     fn config() -> Config {

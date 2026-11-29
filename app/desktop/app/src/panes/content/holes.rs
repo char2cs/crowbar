@@ -18,10 +18,9 @@ pub(crate) fn visible_panes(
     };
     pane_holes_with(tab, local_of(area), chrome, source)
         .into_iter()
-        .map(|hole| VisiblePane {
-            bounds: placed(area, hole.rect),
-            corners: rounded(hole.radius),
-            pane: hole.pane,
+        .map(|hole| {
+            let bounds = placed(area, hole.rect);
+            VisiblePane::whole(hole.pane, bounds, rounded(hole.radius))
         })
         .collect()
 }
@@ -33,11 +32,7 @@ pub(crate) fn visible_composer(
 ) -> VisiblePane {
     let local = local_of(area);
     let frame = PaneFrame::new(local, local, chrome);
-    VisiblePane {
-        pane,
-        bounds: placed(area, frame.hole),
-        corners: rounded(frame.radius),
-    }
+    VisiblePane::whole(pane, placed(area, frame.hole), rounded(frame.radius))
 }
 
 fn local_of(area: Bounds) -> Rect {

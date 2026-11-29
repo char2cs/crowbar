@@ -79,11 +79,8 @@ impl NewThreadModal {
         &self,
         window: Size<Pixels>,
     ) -> VisiblePane {
-        VisiblePane {
-            pane: self.pane.clone(),
-            bounds: pixels::to_bounds(card_bounds(window, &self.thread, self.wanted)),
-            corners: card_corners(),
-        }
+        let bounds = pixels::to_bounds(card_bounds(window, &self.thread, self.wanted));
+        VisiblePane::whole(self.pane.clone(), bounds, card_corners())
     }
 }
 

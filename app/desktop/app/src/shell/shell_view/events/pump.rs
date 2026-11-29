@@ -89,8 +89,8 @@ impl ShellView {
         let visible = self.shown_panes(area, cx);
         let origin = visible.iter().find(|shown| &shown.pane == pane)?;
         Some(point(
-            px(single_precision(origin.bounds.x + x)),
-            px(single_precision(origin.bounds.y + y)),
+            px(single_precision(origin.page.x + x)),
+            px(single_precision(origin.page.y + y)),
         ))
     }
 

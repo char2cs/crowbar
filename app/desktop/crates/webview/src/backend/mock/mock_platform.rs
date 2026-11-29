@@ -114,6 +114,7 @@ mod tests {
     use crate::view::Config;
     use crate::view::Kind;
     use crate::view::ParentWindow;
+    use crate::view::Placement;
     use crate::view::Visibility;
 
     fn rect(
@@ -170,7 +171,7 @@ mod tests {
     const CASES: &[(&str, Operation)] = &[
         ("eval", |mock, id| mock.eval(id, "1")),
         ("bounds", |mock, id| {
-            mock.set_bounds(id, rect(0.0, 0.0, 1.0, 1.0))
+            mock.place(id, Placement::whole(rect(0.0, 0.0, 1.0, 1.0)))
         }),
         ("destroy", |mock, id| mock.destroy(id)),
         ("ipc", |mock, id| mock.simulate_ipc(id, "x")),

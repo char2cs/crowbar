@@ -36,6 +36,8 @@ mod appkit {
         frosting_puts_one_blur_view_under_the_window_s_content(main_thread)?;
         a_page_clip_takes_the_pointer_only_where_its_page_shows(main_thread)?;
         a_page_clip_wears_a_mask_that_counts_from_its_top(main_thread)?;
+        a_clip_clips_its_page(main_thread)?;
+        a_page_clip_fades_to_the_opacity_it_is_given(main_thread)?;
         a_context_menu_draws_its_rows_and_names_the_one_picked(main_thread)?;
         a_context_menu_and_its_submenus_wear_the_tone_given(main_thread)?;
         the_monitor_reports_scroll_and_momentum_phases(main_thread)?;
@@ -359,6 +361,26 @@ mod appkit {
             return Err("the bare clip takes the pointer".into());
         }
         Ok(())
+    }
+
+    fn a_clip_clips_its_page(main_thread: MainThreadMarker) -> Result<(), String> {
+        let (_window, content, _clip) = clipped(main_thread)?;
+        if view_of_clip(&content)?.clipsToBounds() {
+            return Ok(());
+        }
+        Err("a page larger than its clip would draw outside it".into())
+    }
+
+    fn a_page_clip_fades_to_the_opacity_it_is_given(
+        main_thread: MainThreadMarker
+    ) -> Result<(), String> {
+        let (_window, content, clip) = clipped(main_thread)?;
+        clip.set_opacity(0.25);
+        let alpha = view_of_clip(&content)?.alphaValue();
+        if (alpha - 0.25).abs() < 1e-6 {
+            return Ok(());
+        }
+        Err(format!("the clip shows at {alpha}"))
     }
 
     fn a_page_clip_wears_a_mask_that_counts_from_its_top(

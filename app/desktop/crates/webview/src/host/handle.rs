@@ -8,6 +8,7 @@ use crate::view::Bounds;
 use crate::view::Color;
 use crate::view::Corners;
 use crate::view::Id;
+use crate::view::Placement;
 use crate::view::Visibility;
 
 pub(crate) const RECEIVER: &str = "__crowbarReceive";
@@ -46,11 +47,11 @@ impl Handle {
         self.id
     }
 
-    pub fn set_bounds(
+    pub fn place(
         &self,
-        bounds: Bounds,
+        placement: Placement,
     ) -> Result<()> {
-        self.platform.set_bounds(self.id, bounds)
+        self.platform.place(self.id, placement)
     }
 
     pub fn set_cutout(
