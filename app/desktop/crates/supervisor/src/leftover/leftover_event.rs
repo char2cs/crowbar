@@ -18,7 +18,7 @@ impl fmt::Display for LeftoverEvent<'_> {
     ) -> fmt::Result {
         match self {
             Self::Ended { pid } => write!(f, "ended the backend left behind, pid {pid}"),
-            Self::Spared { pid } => write!(f, "pid {pid} serves this home but no app started it"),
+            Self::Spared { pid } => write!(f, "pid {pid} serves this home but was not left behind"),
             Self::Unended { pid, error } => {
                 write!(f, "cannot end the backend left behind, pid {pid}: {error}")
             },
@@ -70,7 +70,7 @@ mod tests {
                 LeftoverEvent::Spared { pid },
                 "leftover_daemon_spared",
                 Level::Debug,
-                "pid 7 serves this home but no app started it".to_owned(),
+                "pid 7 serves this home but was not left behind".to_owned(),
             ),
             (
                 LeftoverEvent::Unended {

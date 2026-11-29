@@ -1,8 +1,10 @@
 use std::io;
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::time::Duration;
 
+use rustix::process::{Pid, Signal, kill_process_group};
 use supervisor::{Config, DaemonEvent, Supervisor, Timings};
 use tokio::net::UnixListener;
 
@@ -20,12 +22,31 @@ impl Leftover {
         config: &Config,
         args: &[&str],
     ) -> Result<Self, Box<dyn std::error::Error>> {
+        let mut command = Command::new(&config.binary);
+        command.args(args);
+        Self::listening(config, command).await
+    }
+
+    pub(crate) async fn owned_by_a_running_parent(
+        config: &Config
+    ) -> Result<Self, Box<dyn std::error::Error>> {
+        let host = format!("unix://{}", config.paths.socket.display());
+        let mut parent = Command::new("/bin/sh");
+        parent
+            .args(["-c", "\"$0\" \"$@\" & wait"])
+            .arg(&config.binary)
+            .args(["serve", "--host", &host])
+            .process_group(0);
+        Self::listening(config, parent).await
+    }
+
+    async fn listening(
+        config: &Config,
+        mut command: Command,
+    ) -> Result<Self, Box<dyn std::error::Error>> {
         let up = format!("{}.up", config.paths.socket.display());
         let listening = UnixListener::bind(&up)?;
-        let child = Command::new(&config.binary)
-            .args(args)
-            .stdin(Stdio::null())
-            .spawn()?;
+        let child = command.stdin(Stdio::null()).spawn()?;
         let leftover = Self(child);
         within_budget(listening.accept()).await??;
         std::fs::remove_file(Path::new(&up))?;
@@ -47,6 +68,9 @@ impl Leftover {
 
 impl Drop for Leftover {
     fn drop(&mut self) {
+        if let Err(error) = kill_process_group(Pid::from_child(&self.0), Signal::KILL) {
+            tracing::debug!("the leftover leads no group: {error}");
+        }
         if let Err(error) = self.0.kill().and_then(|()| self.0.wait().map(drop)) {
             tracing::debug!("the leftover daemon was already gone: {error}");
         }

@@ -452,6 +452,20 @@ async fn a_backend_no_app_started_is_left_running() -> TestResult {
 }
 
 #[tokio::test]
+#[ignore = "real-infra: runs a real fake_daemon under a parent that is still alive"]
+async fn a_backend_whose_parent_is_still_running_is_left_alone() -> TestResult {
+    let (cfg, _home) = config("ok", quick())?;
+    let _owned = Leftover::owned_by_a_running_parent(&cfg).await?;
+    let claim = claim_of(&cfg);
+    let socket = cfg.paths.socket.clone();
+    let supervisor = Supervisor::take_over(cfg, &claim).await;
+    assert!(ready_pid(&supervisor).await.is_err(), "it still serves");
+    supervisor.stop().await;
+    assert!(std::os::unix::net::UnixStream::connect(socket).is_ok());
+    Ok(())
+}
+
+#[tokio::test]
 #[ignore = "real-infra: runs two supervisors over one real home"]
 async fn a_second_instance_of_a_home_never_ends_the_first_ones_backend() -> TestResult {
     let (cfg, _home) = config("ok", quick())?;

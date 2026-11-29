@@ -15,7 +15,7 @@ pub(crate) use home_claim::HomeClaim;
 
 use crate::config::Config;
 use crate::journal_sink::emit;
-use crate::leftover::command_line::{command_line, serves_for_an_app};
+use crate::leftover::command_line::{command_line, is_orphaned, serves_for_an_app};
 use crate::leftover::leftover_event::LeftoverEvent;
 
 pub(crate) async fn end(config: &Config) {
@@ -48,7 +48,8 @@ async fn end_if_ours(
 ) -> io::Result<bool> {
     let exit = ProcessExit::watch(pid)?;
     let command = command_line(pid).await;
-    if !command.is_some_and(|command| serves_for_an_app(&command, socket)) {
+    let ours = command.is_some_and(|command| serves_for_an_app(&command, socket));
+    if !ours || !is_orphaned(pid).await {
         return Ok(false);
     }
     let ending = tokio::task::spawn_blocking(move || terminate(&exit, pid, grace));
