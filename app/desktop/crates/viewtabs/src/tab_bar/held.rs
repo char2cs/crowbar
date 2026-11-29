@@ -21,12 +21,11 @@ impl TabBar {
         let (x, visible) = (self.content_x(position), self.visible_span());
         let (inside, count) = (self.row.contains(&position), spans.len());
         let pitch = slot_width(count + 1, self.strip_width());
-        let lead = pitch.min(self.free_before());
         let gap = self
             .gap
-            .get_or_insert_with(|| HeldGap::new(position, pitch, count).leading(lead));
+            .get_or_insert_with(|| HeldGap::new(position, pitch, count));
         gap.pointer = position;
-        gap.aim(inside.then_some(x + gap.lead()), &spans, visible);
+        gap.aim(inside.then_some(x), &spans, visible);
         gap.slide_to(now, motion);
         cx.notify();
     }
@@ -35,10 +34,10 @@ impl TabBar {
         let gap = self.gap.as_ref()?;
         gap.target()?;
         let (pointer, half) = (gap.pointer, gap.width() / 2.0);
-        let x = self.content_x(pointer) + gap.lead();
+        let x = self.content_x(pointer);
         let dx = gap.pinned_left(x, &self.slot_spans(), self.visible_span()) - (x - half);
         let dy = self.tabs_top() - (f32::from(pointer.y) - BODY_HEIGHT / 2.0);
-        let outside = self.outside_tabs(pointer, gap.lead());
+        let outside = self.outside_tabs(pointer);
         let pinned = 1.0 - (outside / BODY_HEIGHT).min(1.0);
         Some((dx * pinned, dy * pinned))
     }
@@ -47,7 +46,7 @@ impl TabBar {
         let (dx, _) = self.held_offset()?;
         let gap = self.gap.take()?;
         let to = gap.target()?;
-        let held = self.content_x(gap.pointer) + gap.lead();
+        let held = self.content_x(gap.pointer);
         Some((to, held - gap.width() / 2.0 + dx))
     }
 
@@ -83,10 +82,9 @@ impl TabBar {
     fn outside_tabs(
         &self,
         pointer: Point<Pixels>,
-        lead: f32,
     ) -> f32 {
         let (left, top) = (f32::from(self.strip_left()), self.tabs_top());
-        let across = outside(f32::from(pointer.x), left - lead, left + self.strip_width());
+        let across = outside(f32::from(pointer.x), left, left + self.strip_width());
         across.max(outside(f32::from(pointer.y), top, top + BODY_HEIGHT))
     }
 }

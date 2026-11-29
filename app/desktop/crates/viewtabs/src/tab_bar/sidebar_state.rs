@@ -22,21 +22,6 @@ impl SidebarState {
         }
     }
 
-    pub(crate) fn right_aligned(self) -> bool {
-        matches!(self, Self::OpenRight | Self::ClosedRight)
-    }
-
-    pub(crate) fn flush_index(
-        self,
-        tabs: usize,
-    ) -> Option<usize> {
-        match self {
-            Self::Open => (tabs > 0).then_some(0),
-            Self::OpenRight => tabs.checked_sub(1),
-            Self::ClosedLeft | Self::ClosedRight => None,
-        }
-    }
-
     pub(crate) fn toggle_widths(self) -> (f32, f32) {
         match self {
             Self::Open | Self::OpenRight => (0.0, 0.0),

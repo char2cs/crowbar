@@ -71,7 +71,6 @@ impl TabBar {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let (left, right) = self.sidebar.padding();
-        let end_aligned = self.sidebar.right_aligned();
         let beside = || div().flex().flex_none().items_center();
         let lead = (self.sidebar == SidebarState::ClosedLeft).then(|| {
             beside()
@@ -89,10 +88,9 @@ impl TabBar {
             .pl(px(left.max(0.0)))
             .pr(px(right.max(0.0)))
             .children(lead)
-            .children(end_aligned.then(window_grip))
             .child(self.scroller(now, motion, cx))
             .children(trail)
-            .children((!end_aligned).then(window_grip))
+            .child(window_grip())
     }
 
     fn measured(
@@ -282,12 +280,16 @@ mod tests {
 
     #[gpui::test]
     fn the_drop_line_shows_whole_at_either_flush_end_of_the_strip(cx: &mut TestAppContext) {
-        let cases = [(SidebarState::Open, 2.0), (SidebarState::OpenRight, 897.0)];
-        for (state, x) in cases {
+        let filled = crate::strip_metrics::LIGHTS_PADDING + 477.0;
+        let cases = [
+            (SidebarState::Open, 900.0, 2.0),
+            (SidebarState::OpenRight, filled, filled - 3.0),
+        ];
+        for (state, width, x) in cases {
             let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 1);
             let (bar, cx) = (harness.bar, harness.cx);
             cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
-            cx.simulate_resize(gpui::size(gpui::px(900.0), gpui::px(400.0)));
+            cx.simulate_resize(gpui::size(gpui::px(width), gpui::px(400.0)));
             bar.update(cx, |bar, cx| bar.set_sidebar(state, cx));
             cx.run_until_parked();
             let at = gpui::point(gpui::px(x), gpui::px(21.0));
@@ -295,7 +297,7 @@ mod tests {
             cx.run_until_parked();
             let line = cx.debug_bounds("tab-drop-line").expect("a drop line");
             let (left, right) = (f32::from(line.left()), f32::from(line.right()));
-            assert!(left >= 0.0 && right <= 900.0, "{state:?}: {left}..{right}");
+            assert!(left >= 0.0 && right <= width, "{state:?}: {left}..{right}");
             assert_eq!(right - left, 2.0, "{state:?}");
         }
     }

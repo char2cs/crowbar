@@ -42,21 +42,20 @@ impl TabBar {
         &self,
         at: (Instant, Motion),
     ) -> (f32, f32) {
-        let Some((left, right)) = self.flush_body(at) else {
-            return (0.0, 0.0);
-        };
         let width = f32::from(self.row.size.width);
-        if self.sidebar.right_aligned() {
-            return (0.0, reach(width - right, width - left));
-        }
-        (reach(left, right), 0.0)
+        let first = self.edge_body(0, at);
+        let last = self.edge_body(self.tabs.len() - 1, at);
+        (
+            first.map_or(0.0, |(left, right)| reach(left, right)),
+            last.map_or(0.0, |(left, right)| reach(width - right, width - left)),
+        )
     }
 
-    fn flush_body(
+    fn edge_body(
         &self,
+        index: usize,
         (now, motion): (Instant, Motion),
     ) -> Option<(f32, f32)> {
-        let index = self.sidebar.flush_index(self.tabs.len())?;
         let tab = self.tabs.get(index)?;
         let span = *self.slot_spans().get(index)?;
         if self.look_of(index) != ShellLook::Active || !joins_pane(tab.members.len()) {
@@ -65,7 +64,8 @@ impl TabBar {
         let strip = f32::from(self.strip_left() - self.row.origin.x);
         let moved = f32::from(self.scroll.offset().x) + self.shift(index, tab.id, (now, motion));
         let left = strip + span.x + moved + BODY_INSET;
-        Some((left, left + body_width(span.width)))
+        let (start, end) = (strip + BODY_INSET, strip + self.strip_width() - BODY_INSET);
+        Some((left.max(start), (left + body_width(span.width)).min(end)))
     }
 }
 
@@ -88,6 +88,7 @@ mod tests {
     use gpui::{TestAppContext, VisualTestContext, px, size};
     use ui::Motion;
 
+    use crate::strip_metrics::LIGHTS_PADDING;
     use crate::tab_bar::TabBar;
     use crate::tab_bar::sidebar_state::SidebarState;
     use crate::test_support::{open, view};
@@ -125,28 +126,72 @@ mod tests {
         assert_eq!(bar.read_with(cx, TabBar::edge_merge), (1.0, 0.0));
     }
 
+    const ROOMY: f32 = 900.0;
+    const TWO_TABS_FILL_A_RIGHT_SIDEBAR_STRIP: f32 = LIGHTS_PADDING + 477.0;
+
     #[gpui::test]
-    fn with_the_sidebar_on_the_right_the_tabs_sit_right_and_the_last_is_flush(
-        cx: &mut TestAppContext
-    ) {
-        let (bar, cx) = opened(cx, (SidebarState::OpenRight, 2));
-        assert_eq!(stands(cx, "tab-slot-1").1, 0.0);
-        assert_eq!(bar.read_with(cx, TabBar::edge_merge), (0.0, 1.0));
+    fn with_the_sidebar_on_the_right_the_tabs_still_start_at_the_left(cx: &mut TestAppContext) {
+        let (bar, cx) = opened(cx, (SidebarState::OpenRight, 1));
+        assert_eq!(stands(cx, "tab-slot-0").0, LIGHTS_PADDING + 3.0);
+        assert_eq!(bar.read_with(cx, TabBar::edge_merge), (0.0, 0.0));
     }
 
     #[gpui::test]
-    fn only_a_tab_that_really_sits_at_the_edge_merges(cx: &mut TestAppContext) {
+    fn the_active_tab_merges_only_with_an_edge_it_really_touches(cx: &mut TestAppContext) {
+        let full = TWO_TABS_FILL_A_RIGHT_SIDEBAR_STRIP;
         let cases = [
-            (SidebarState::Open, 2),
-            (SidebarState::OpenRight, 1),
-            (SidebarState::ClosedLeft, 1),
-            (SidebarState::ClosedRight, 2),
+            ((SidebarState::OpenRight, 2), full, (0.0, 1.0)),
+            ((SidebarState::OpenRight, 1), full, (0.0, 0.0)),
+            ((SidebarState::OpenRight, 2), ROOMY, (0.0, 0.0)),
+            ((SidebarState::Open, 2), ROOMY, (0.0, 0.0)),
+            ((SidebarState::Open, 2), 491.0, (0.0, 0.0)),
+            ((SidebarState::ClosedLeft, 1), ROOMY, (0.0, 0.0)),
+            ((SidebarState::ClosedRight, 2), ROOMY, (0.0, 0.0)),
         ];
-        for case in cases {
+        for (case, width, merged) in cases {
             let (bar, cx) = opened(cx, case);
-            let merged = bar.read_with(cx, TabBar::edge_merge);
-            assert_eq!(merged, (0.0, 0.0), "{case:?}");
+            cx.simulate_resize(size(px(width), px(400.0)));
+            assert_eq!(merge_of(&bar, cx), merged, "{case:?} at {width}");
         }
+    }
+
+    #[gpui::test]
+    fn a_last_tab_that_reaches_the_right_edge_stands_flush_with_it(cx: &mut TestAppContext) {
+        let (bar, cx) = opened(cx, (SidebarState::OpenRight, 2));
+        let width = px(TWO_TABS_FILL_A_RIGHT_SIDEBAR_STRIP);
+        cx.simulate_resize(size(width, px(400.0)));
+        assert_eq!(merge_of(&bar, cx), (0.0, 1.0));
+        assert_eq!(stands(cx, "tab-slot-1").1, 0.0, "exactly flush");
+    }
+
+    #[gpui::test]
+    fn a_tab_scrolled_out_past_the_end_of_the_strip_touches_no_edge(cx: &mut TestAppContext) {
+        let cases = [
+            (SidebarState::ClosedLeft, 1, -LIGHTS_PADDING - 30.0),
+            (SidebarState::Open, 12, -700.0),
+        ];
+        for (state, active, offset) in cases {
+            let tabs: Vec<_> = (1..=12).map(|id| view(id, &["a"])).collect();
+            let harness = open(cx, tabs, active);
+            let (bar, cx) = (harness.bar, harness.cx);
+            cx.update(|_, cx| cx.set_global(Motion::reduced()));
+            cx.simulate_resize(size(px(600.0), px(400.0)));
+            bar.update(cx, |bar, cx| bar.set_sidebar(state, cx));
+            cx.run_until_parked();
+            scroll_to(&bar, offset, cx);
+            assert_eq!(merge_of(&bar, cx), (0.0, 0.0), "{state:?}");
+        }
+    }
+
+    fn scroll_to(
+        bar: &gpui::Entity<TabBar>,
+        offset: f32,
+        cx: &mut VisualTestContext,
+    ) {
+        bar.update(cx, |bar, cx| {
+            bar.scroll.set_offset(gpui::point(px(offset), px(0.0)));
+            cx.notify();
+        });
     }
 
     fn merge_of(
@@ -173,10 +218,7 @@ mod tests {
         let off_the_strip = gpui::point(px(300.0), px(200.0));
         cx.simulate_mouse_move(off_the_strip, None, gpui::Modifiers::none());
         assert_eq!(merge_of(&bar, cx), (1.0, 0.0), "at rest");
-        bar.update(cx, |bar, cx| {
-            bar.scroll.set_offset(gpui::point(px(-300.0), px(0.0)));
-            cx.notify();
-        });
+        scroll_to(&bar, -300.0, cx);
         assert_eq!(merge_of(&bar, cx), (0.0, 0.0), "scrolled away");
         let last = Some(layout::TabId(12));
         bar.update(cx, |bar, cx| bar.set_tabs(tabs.clone(), last, cx));
@@ -196,28 +238,6 @@ mod tests {
         let off_the_strip = gpui::point(px(300.0), px(200.0));
         bar.update(cx, |bar, cx| bar.hover_at((off_the_strip, None), cx));
         assert_eq!(merge_of(&bar, cx), (1.0, 0.0), "joined again");
-    }
-
-    #[gpui::test]
-    fn a_gap_in_right_aligned_tabs_opens_leftward_and_keeps_them_on_the_strip(
-        cx: &mut TestAppContext
-    ) {
-        let harness = open(cx, vec![view(1, &["a"]), view(2, &["b", "c"])], 1);
-        let (bar, cx) = (harness.bar, harness.cx);
-        cx.update(|_, cx| cx.set_global(Motion::reduced()));
-        cx.simulate_resize(size(px(900.0), px(400.0)));
-        bar.update(cx, |bar, cx| bar.set_sidebar(SidebarState::OpenRight, cx));
-        merge_of(&bar, cx);
-        let first = cx.debug_bounds("tab-slot-0").expect("slot").left();
-        let subject = layout::DragSubject::Pane(protocol::PaneId::new("c").expect("id"));
-        let over_tab_one = gpui::point(first + px(100.0), px(21.0));
-        bar.update(cx, |bar, cx| {
-            bar.hover_at((over_tab_one, Some(&subject)), cx);
-        });
-        merge_of(&bar, cx);
-        let one = cx.debug_bounds("tab-slot-0").expect("slot").left();
-        assert!(one < first, "tab one makes room leftward");
-        assert_eq!(stands(cx, "tab-slot-1").1, 0.0, "tab two stays put");
     }
 
     #[gpui::test]

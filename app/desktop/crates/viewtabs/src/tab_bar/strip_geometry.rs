@@ -8,15 +8,7 @@ impl TabBar {
     pub(crate) fn strip_left(&self) -> Pixels {
         let (padding, _) = self.sidebar.padding();
         let (toggle, _) = self.sidebar.toggle_widths();
-        self.row.origin.x + px(padding + toggle + self.free_before())
-    }
-
-    pub(crate) fn free_before(&self) -> f32 {
-        if !self.sidebar.right_aligned() {
-            return 0.0;
-        }
-        let taken = self.slot_spans().last().map_or(0.0, |span| span.end());
-        (self.strip_width() - taken).max(0.0)
+        self.row.origin.x + px(padding + toggle)
     }
 
     pub(crate) fn reveal_active(&mut self) {
@@ -68,22 +60,16 @@ mod tests {
         let (bar, cx) = (harness.bar, harness.cx);
         let lights = LIGHTS_PADDING;
         let cases = [
-            (SidebarState::Open, Some(-3.0), -3.0 + 8.0),
-            (
-                SidebarState::ClosedLeft,
-                Some(lights + 42.0),
-                lights + 8.0 + 42.0,
-            ),
-            (SidebarState::OpenRight, None, lights - 9.0),
-            (SidebarState::ClosedRight, None, lights + 20.0 + 34.0),
+            (SidebarState::Open, -3.0, -3.0 + 8.0),
+            (SidebarState::ClosedLeft, lights + 42.0, lights + 8.0 + 42.0),
+            (SidebarState::OpenRight, lights, lights - 9.0),
+            (SidebarState::ClosedRight, lights, lights + 20.0 + 34.0),
         ];
         for (state, start, taken) in cases {
             bar.update(cx, |bar, cx| bar.set_sidebar(state, cx));
             cx.run_until_parked();
             let (from, width) = bar.read_with(cx, |bar, _| measured(bar));
-            let strip = bar.read_with(cx, |bar, _| bar.strip_width());
-            let right_aligned = lights + strip - 240.0;
-            assert_eq!(from, start.unwrap_or(right_aligned), "{state:?}");
+            assert_eq!(from, start, "{state:?}");
             assert_eq!(width, -taken - 6.0, "{state:?}");
         }
     }

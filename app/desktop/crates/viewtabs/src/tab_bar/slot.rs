@@ -74,10 +74,10 @@ impl TabBar {
         index: usize,
         at: (Instant, Motion),
     ) -> (f32, f32) {
-        if self.sidebar.flush_index(self.tabs.len()) != Some(index) {
-            return (0.0, 0.0);
-        }
-        self.merged(at)
+        let (left, right) = self.merged(at);
+        let first = f32::from(u8::from(index == 0));
+        let last = f32::from(u8::from(index + 1 == self.tabs.len()));
+        (left * first, right * last)
     }
 
     fn hover_action(
@@ -207,6 +207,7 @@ mod tests {
     use crate::gesture::{IncomingDrop, TabDrop};
     use crate::tab::ShellLook;
     use crate::tab_bar::TabBar;
+    use crate::tab_bar::sidebar_state::SidebarState;
     use crate::test_support::{open, view};
 
     #[gpui::test]
@@ -223,6 +224,22 @@ mod tests {
         bar.read_with(cx, |bar, _| {
             assert_eq!(bar.look_of(0), ShellLook::MergeTarget, "merge target");
         });
+    }
+
+    #[gpui::test]
+    fn only_the_tab_at_an_end_takes_that_end_s_merge(cx: &mut TestAppContext) {
+        let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 2);
+        let (bar, cx) = (harness.bar, harness.cx);
+        cx.update(|_, cx| cx.set_global(Motion::reduced()));
+        let filled = crate::strip_metrics::LIGHTS_PADDING + 477.0;
+        cx.simulate_resize(gpui::size(px(filled), px(400.0)));
+        bar.update(cx, |bar, cx| bar.set_sidebar(SidebarState::OpenRight, cx));
+        cx.run_until_parked();
+        let merged = bar.read_with(cx, |bar, cx| {
+            let at = ((bar.clock)(), Motion::of(cx));
+            [bar.merged_slot(0, at), bar.merged_slot(1, at)]
+        });
+        assert_eq!(merged, [(0.0, 0.0), (0.0, 1.0)]);
     }
 
     #[gpui::test]
