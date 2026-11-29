@@ -36,7 +36,7 @@ pub struct TabBar {
     pub(crate) tabs: Vec<TabView>,
     pub(crate) active: Option<TabId>,
     pub(crate) sidebar: SidebarState,
-    pub(crate) next_tab: u64,
+    pub(crate) mint: Box<dyn Fn() -> TabId>,
     pub(crate) row: Bounds<Pixels>,
     pub(crate) scroll: ScrollHandle,
     pub(crate) press: Option<Press>,
@@ -78,12 +78,12 @@ impl TabBar {
         self.tabs.iter().map(|tab| tab.id)
     }
 
-    pub fn new(first_free_tab: TabId) -> Self {
+    pub fn new(mint: impl Fn() -> TabId + 'static) -> Self {
         Self {
             tabs: Vec::new(),
             active: None,
             sidebar: SidebarState::default(),
-            next_tab: first_free_tab.0,
+            mint: Box::new(mint),
             row: Bounds::default(),
             scroll: ScrollHandle::new(),
             press: None,
@@ -148,11 +148,10 @@ impl TabBar {
     }
 
     pub(crate) fn allocate_tab(
-        &mut self,
+        &self,
         title: String,
     ) -> NewTab {
-        let id = TabId(self.next_tab);
-        self.next_tab += 1;
+        let id = (self.mint)();
         NewTab { id, title }
     }
 }
@@ -194,7 +193,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn tabs_created_by_a_drop_get_ids_counting_up_from_the_first_free_one(cx: &mut TestAppContext) {
+    fn a_tab_made_by_a_drop_takes_its_id_from_the_owner_of_tab_ids(cx: &mut TestAppContext) {
         let harness = open(cx, vec![view(1, &["a"])], 1);
         let (bar, cx) = (harness.bar, harness.cx);
         let ids = bar.update(cx, |bar, _| {
@@ -202,7 +201,7 @@ mod tests {
             let second = bar.allocate_tab("Two".into());
             (first.id, second.id)
         });
-        assert_eq!(ids, (TabId(50), TabId(51)), "50 then 51");
+        assert_eq!(ids, (TabId(50), TabId(51)), "as the owner hands them out");
     }
 
     #[gpui::test]

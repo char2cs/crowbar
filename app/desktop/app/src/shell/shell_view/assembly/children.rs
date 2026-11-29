@@ -63,7 +63,8 @@ pub(crate) fn build_panes<V: 'static>(
         .reviewing(Rc::new(move |chat| reviews.chat_reviews_branch(chat)))
         .locking(Rc::new(move |chat| locks.chat_read_only(chat)))
         .iconing(icons_of(data));
-    let tabs = cx.new(|_| TabBar::new(state.serials().next_tab()));
+    let serials = state.serials();
+    let tabs = cx.new(|_| TabBar::new(move || serials.next_tab()));
     let source = source.following_strip(&tabs);
     let source = Rc::new(source.previewing(previews_of(&tabs)));
     let view_source = Rc::clone(&source);

@@ -83,7 +83,7 @@ mod tests {
             cx.set_global(ui::Theme::default());
             cx.set_global(ui::Motion::reduced());
         });
-        let (tabs, cx) = cx.add_window_view(|_, _| TabBar::new(TabId(2)));
+        let (tabs, cx) = cx.add_window_view(|_, _| TabBar::new(|| TabId(2)));
         let member = MemberView {
             pane: PaneId::new("a").expect("id"),
             label: "a".into(),

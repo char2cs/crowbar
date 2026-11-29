@@ -163,7 +163,7 @@ mod tests {
         cx.update(|cx| ui::init(cx).unwrap_or_else(|error| panic!("{error}")));
         let (workspace, cx) = cx.add_window_view(|_, cx| {
             let layout = cx.new(|_| LayoutView::new(source()));
-            let tabs = cx.new(|_| TabBar::new(TabId(1)));
+            let tabs = cx.new(|_| TabBar::new(|| TabId(1)));
             let landing = cx.new(|_| ProjectsFailed::new(Rc::new(|| {})));
             Workspace::new((tabs, layout), landing, Rc::new(|| false))
         });
@@ -192,7 +192,7 @@ mod tests {
         cx.update(|cx| ui::init(cx).unwrap_or_else(|error| panic!("{error}")));
         let (_, cx) = cx.add_window_view(|_, cx| {
             let layout = cx.new(|_| LayoutView::new(source()));
-            let tabs = cx.new(|_| TabBar::new(TabId(1)));
+            let tabs = cx.new(|_| TabBar::new(|| TabId(1)));
             let landing = cx.new(|_| ProjectsFailed::new(Rc::new(|| {})));
             Workspace::new((tabs, layout), landing, Rc::new(|| true))
         });

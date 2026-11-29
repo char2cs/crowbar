@@ -396,6 +396,22 @@ mod tests {
         }
     }
 
+    #[gpui::test]
+    fn a_chat_pulled_out_of_a_split_lands_between_the_tabs_of_its_space(cx: &mut TestAppContext) {
+        for gap in 0..=2 {
+            let mut opened = mixed(&mut *cx);
+            let target = tab_of(&mut opened, "t1");
+            drop_row(&mut opened, "t3", TabDrop::Merge(target));
+            let shown = strip(&mut opened);
+            drop_row(&mut opened, "t3", TabDrop::Reorder(gap));
+            let made = tab_of(&mut opened, "t3");
+            assert_ne!(made, target, "gap {gap}: a tab of its own");
+            let mut expected = shown;
+            expected.insert(gap, made);
+            assert_eq!(strip(&mut opened), expected, "gap {gap}");
+        }
+    }
+
     fn add(
         id: u64,
         space: &str,

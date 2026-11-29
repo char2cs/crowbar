@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gpui::{
@@ -44,6 +44,11 @@ pub(crate) fn view(
     }
 }
 
+fn bar_counting() -> TabBar {
+    let next = Cell::new(50);
+    TabBar::new(move || TabId(next.replace(next.get() + 1)))
+}
+
 fn record_events(
     bar: &Entity<TabBar>,
     sink: Rc<RefCell<Vec<Event>>>,
@@ -65,7 +70,7 @@ pub(crate) fn open(
         cx.set_global(Theme::default());
         cx.set_global(Motion::default());
     });
-    let (bar, cx) = cx.add_window_view(|_, _| TabBar::new(TabId(50)));
+    let (bar, cx) = cx.add_window_view(|_, _| bar_counting());
     let events = Rc::new(RefCell::new(Vec::new()));
     let sink = Rc::clone(&events);
     cx.update(|_, cx| record_events(&bar, sink, cx));
@@ -89,7 +94,7 @@ pub(crate) fn open_floating(
         cx.set_global(Motion::default());
         ui::testing::open_float_windows(cx);
     });
-    let window = cx.add_window(|_, _| TabBar::new(TabId(50)));
+    let window = cx.add_window(|_, _| bar_counting());
     let bar = window.entity(cx).expect("the strip");
     let owner: gpui::AnyWindowHandle = window.into();
     let mut window = VisualTestContext::from_window(owner, cx);
@@ -142,7 +147,7 @@ pub(crate) fn open_under_row_source(
         cx.set_global(Motion::default());
     });
     let (host, cx) = cx.add_window_view(|_, cx| RowSource {
-        bar: cx.new(|_| TabBar::new(TabId(50))),
+        bar: cx.new(|_| bar_counting()),
     });
     let bar = host.read_with(cx, |host, _| host.bar.clone());
     let events = Rc::new(RefCell::new(Vec::new()));
