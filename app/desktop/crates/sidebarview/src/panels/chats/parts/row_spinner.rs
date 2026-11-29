@@ -8,15 +8,19 @@ pub(crate) fn row_spinner(
     row: &Row,
     palette: &Palette,
 ) -> Option<Div> {
-    if row.activity != Activity::Working {
-        return None;
-    }
+    (row.activity == Activity::Working).then(|| spinner_of(row, palette))
+}
+
+pub(crate) fn spinner_of(
+    row: &Row,
+    palette: &Palette,
+) -> Div {
     let id = SharedString::from(format!("spin-{}", row.id.as_str()));
     let spinner = FlickerSpinner::new(id)
         .size(px(SPINNER))
         .color(palette.foreground());
     let frame = div().flex_none().debug_selector(|| "row-spinner".into());
-    Some(frame.child(spinner))
+    frame.child(spinner)
 }
 
 #[cfg(test)]

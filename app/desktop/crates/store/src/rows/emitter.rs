@@ -130,6 +130,7 @@ impl Emitter<'_> {
         let mut row = Row::new(id, RowKind::Branch, depth, label);
         row.titling = titling;
         row.activity = activity_of(chat.map_or_default(|chat| chat.working));
+        row.worktree_activity = activity_of(ws.working);
         row.lock = lock_of(ws);
         row.worktree = Worktree::Owned;
         row.workspace = Some(workspace_view::landed(ws));
@@ -287,7 +288,10 @@ mod tests {
             put(&mut store, ("workspace", "w"), branch);
             let chat = json!({"id": "owner", "working": own});
             put(&mut store, ("chat", "owner"), chat);
-            assert_eq!(branch_row(&store).activity, activity, "{tree} {own}");
+            let row = branch_row(&store);
+            assert_eq!(row.activity, activity, "{tree} {own}");
+            let busy = [Activity::Idle, Activity::Working][usize::from(tree)];
+            assert_eq!(row.worktree_activity, busy, "{tree} {own}");
         }
     }
 

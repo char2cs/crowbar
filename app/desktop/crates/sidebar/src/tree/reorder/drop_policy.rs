@@ -19,7 +19,7 @@ impl DropModes {
         if blocked || is_inside(rows, subject, target) {
             return DropModes::NONE;
         }
-        if dragged.kind != RowKind::Chat && works_within(rows, subject) {
+        if dragged.worktree_activity == Activity::Working {
             return DropModes::NONE;
         }
         let working = dragged.activity == Activity::Working;
@@ -36,19 +36,6 @@ impl DropModes {
 
 fn is_busy(row: &Row) -> bool {
     row.operation.is_some()
-}
-
-fn works_within(
-    rows: &[Row],
-    root: usize,
-) -> bool {
-    let Some(top) = rows.get(root) else {
-        return false;
-    };
-    let below = rows.iter().skip(root + 1);
-    std::iter::once(top)
-        .chain(below.take_while(|row| row.depth > top.depth))
-        .any(|row| row.activity == Activity::Working)
 }
 
 fn is_inside(
@@ -187,10 +174,6 @@ mod tests {
         rows[2].activity = Activity::Working;
     }
 
-    fn working_folder(rows: &mut [Row]) {
-        rows[3].activity = Activity::Working;
-    }
-
     fn plain_branch(rows: &mut [Row]) {
         rows[1].worktree = Worktree::Shared;
     }
@@ -229,34 +212,34 @@ mod tests {
             DropModes::REORDER,
         ),
         (
-            "a working folder never moves",
-            working_folder,
-            (3, 1),
-            DropModes::NONE,
-        ),
-        (
-            "a branch holding a working thread never moves",
-            working_chat,
+            "a branch whose worktree is busy never moves",
+            |rows| rows[1].worktree_activity = Activity::Working,
             (1, 3),
             DropModes::NONE,
         ),
         (
-            "a folder holding a working thread never moves",
-            |rows| rows[4].activity = Activity::Working,
-            (3, 1),
-            DropModes::NONE,
-        ),
-        (
-            "a repository holding a working thread never moves",
-            working_chat,
+            "a repository whose home checkout is busy never moves",
+            |rows| rows[0].worktree_activity = Activity::Working,
             (0, 6),
             DropModes::NONE,
         ),
         (
-            "work in a row after the subtree holds nothing back",
-            |rows| rows[5].activity = Activity::Working,
+            "a thread working in another worktree holds no branch back",
+            working_chat,
             (1, 3),
             DropModes::ALL,
+        ),
+        (
+            "nor its repository",
+            working_chat,
+            (0, 6),
+            DropModes::REORDER,
+        ),
+        (
+            "a folder holding a working thread still moves",
+            |rows| rows[4].activity = Activity::Working,
+            (3, 1),
+            DropModes::REORDER,
         ),
         ("repo over repo", untouched, (0, 6), DropModes::REORDER),
         ("repo over chat", untouched, (0, 5), DropModes::NONE),

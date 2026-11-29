@@ -96,6 +96,7 @@ fn header(
     row.mark = Some(picture(repo, icons));
     let own = checkout.and_then(|ws| store.chats.get(&ws.owning_chat_id));
     row.activity = activity_of(own.map_or_default(|chat| chat.working));
+    row.worktree_activity = activity_of(checkout.map_or_default(|ws| ws.working));
     row.nesting = nesting_for(children);
     row
 }
@@ -397,7 +398,7 @@ mod tests {
         );
     }
 
-    fn headers_of(chat: &'static str) -> Vec<sidebar::Activity> {
+    fn headers_of(chat: &'static str) -> Vec<(sidebar::Activity, sidebar::Activity)> {
         let rows = [
             (
                 "repo",
@@ -412,14 +413,17 @@ mod tests {
             ("chat", "main-owner", chat),
         ];
         let rows = of(&store_of(&rows), "p", &[]);
-        rows.iter().map(|row| row.activity).collect()
+        rows.iter()
+            .map(|row| (row.activity, row.worktree_activity))
+            .collect()
     }
 
     fn a_repo_header_works_only_while_its_own_chat_does() {
         let idle = r#"{"id":"main-owner","projectId":"p","repoId":"r"}"#;
         let busy = r#"{"id":"main-owner","projectId":"p","repoId":"r","working":true}"#;
-        assert_eq!(headers_of(idle), [sidebar::Activity::Idle]);
-        assert_eq!(headers_of(busy), [sidebar::Activity::Working]);
+        let (still, working) = (sidebar::Activity::Idle, sidebar::Activity::Working);
+        assert_eq!(headers_of(idle), [(still, working)]);
+        assert_eq!(headers_of(busy), [(working, working)]);
     }
 
     const CASES: [fn(); 8] = [

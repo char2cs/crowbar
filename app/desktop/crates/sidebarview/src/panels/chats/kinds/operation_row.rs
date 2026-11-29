@@ -1,13 +1,14 @@
 use gpui::{
-    AnyElement, App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
-    RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
+    App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
+    SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Command, Intent, OperationPhase, Row};
-use ui::{FlickerSpinner, Icon, IconName, Palette, Surface, Theme};
+use ui::{Icon, IconName, Palette, Surface, Theme};
 
 use crate::panels::chats::parts::report;
 use crate::panels::chats::parts::row_shell;
-use crate::sidebar::{ICON_LARGE, ICON_SMALL, SPACE_SM, TEXT_SMALL};
+use crate::panels::chats::parts::spinner_of;
+use crate::sidebar::{ICON_SMALL, SPACE_SM, TEXT_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
 
 const LABEL_MAX_WIDTH: Pixels = px(96.0);
@@ -35,44 +36,14 @@ impl RenderOnce for OperationRow {
             self.row.id.as_str()
         )));
         let tail = match &operation.phase {
-            OperationPhase::Running => None,
-            OperationPhase::Failed { reason } => {
-                Some(failure(&self.row, reason, &self.handler, palette))
-            },
+            OperationPhase::Running => spinner_of(&self.row, palette),
+            OperationPhase::Failed { reason } => failure(&self.row, reason, &self.handler, palette),
         };
         row_shell(id, self.row.depth, palette)
             .opacity(DISABLED_OPACITY)
-            .child(leading(&self.row, &operation.phase, palette))
             .child(label(operation.label, Theme::of(cx).mono_family(), palette))
-            .children(tail)
+            .child(tail)
             .into_any_element()
-    }
-}
-
-fn leading(
-    row: &Row,
-    phase: &OperationPhase,
-    palette: &Palette,
-) -> AnyElement {
-    match phase {
-        OperationPhase::Running => div()
-            .flex()
-            .flex_none()
-            .size(ICON_LARGE)
-            .items_center()
-            .justify_center()
-            .child(
-                FlickerSpinner::new(SharedString::from(format!("op-{}", row.id.as_str())))
-                    .size(ICON_LARGE),
-            )
-            .into_any_element(),
-        OperationPhase::Failed { .. } => div()
-            .flex_none()
-            .w(ICON_LARGE)
-            .text_size(TEXT_SMALL)
-            .text_color(palette.destructive())
-            .child("✕")
-            .into_any_element(),
     }
 }
 
@@ -82,6 +53,7 @@ fn label(
     palette: &Palette,
 ) -> Div {
     div()
+        .debug_selector(|| "row-label".into())
         .flex_1()
         .min_w_0()
         .truncate()
@@ -133,7 +105,11 @@ mod tests {
     use super::*;
     use sidebar::Operation;
 
-    use crate::test_support::{chat, measure, recording_handler};
+    use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X};
+
+    use crate::test_support::{chat, measure, mount, recording_handler};
+
+    const INSIDE: f32 = 7.0;
 
     fn row_with(phase: OperationPhase) -> Row {
         let mut row = chat("x");
@@ -152,6 +128,36 @@ mod tests {
             handler: Rc::clone(&handler),
         });
         assert_eq!(f32::from(bounds.size.height), 40.0);
+    }
+
+    #[gpui::test]
+    fn a_pending_title_starts_where_the_landed_one_will(cx: &mut TestAppContext) {
+        let (handler, _) = recording_handler();
+        let cx = mount(cx, move |_, _| OperationRow {
+            row: row_with(OperationPhase::Running),
+            handler: Rc::clone(&handler),
+        });
+        let label = cx.debug_bounds("row-label").unwrap_or_default();
+        let inset = ROW_MARGIN_X + INDENT_STEP + INSIDE;
+        assert_eq!(f32::from(label.left()), inset);
+        let spinner = cx.debug_bounds("row-spinner").unwrap_or_default();
+        assert_eq!(f32::from(spinner.right()), 294.0 - ROW_MARGIN_X - INSIDE);
+    }
+
+    #[gpui::test]
+    fn a_failed_row_has_no_leading_mark_either(cx: &mut TestAppContext) {
+        let (handler, _) = recording_handler();
+        let failed = OperationPhase::Failed {
+            reason: "no".into(),
+        };
+        let cx = mount(cx, move |_, _| OperationRow {
+            row: row_with(failed.clone()),
+            handler: Rc::clone(&handler),
+        });
+        let label = cx.debug_bounds("row-label").unwrap_or_default();
+        let inset = ROW_MARGIN_X + INDENT_STEP + INSIDE;
+        assert_eq!(f32::from(label.left()), inset);
+        assert_eq!(cx.debug_bounds("row-spinner"), None);
     }
 
     #[gpui::test]
