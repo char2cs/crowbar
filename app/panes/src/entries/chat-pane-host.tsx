@@ -41,16 +41,18 @@ export function ChatPaneHost({ client }: { client: Pick<PaneClient, 'setTitle' |
       <ChatHeaderSlotProvider>
         <div className="chat-pane-host relative flex h-full min-h-0 w-full flex-col overflow-hidden">
           {!isDraftChatId(chatId) && <HostHeader chatId={chatId} wsId={wsId} client={client} />}
-          <AgentChatPaneGate
-            chatId={chatId}
-            runnerId=""
-            wsId={wsId ?? ''}
-            paneId={ROOT_PANE_ID}
-            isActivePane={active}
-            isVisible
-            draftSurface={surface}
-            onDismissDraft={() => client.runCommand(DISMISS_NEW_THREAD)}
-          />
+          <div className="min-h-0 flex-1">
+            <AgentChatPaneGate
+              chatId={chatId}
+              runnerId=""
+              wsId={wsId ?? ''}
+              paneId={ROOT_PANE_ID}
+              isActivePane={active}
+              isVisible
+              draftSurface={surface}
+              onDismissDraft={() => client.runCommand(DISMISS_NEW_THREAD)}
+            />
+          </div>
         </div>
       </ChatHeaderSlotProvider>
     </WorkspaceStoreContext.Provider>

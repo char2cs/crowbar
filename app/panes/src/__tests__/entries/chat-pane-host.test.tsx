@@ -63,6 +63,8 @@ describe('ChatPaneHost', () => {
     render(<ChatPaneHost client={{ setTitle: vi.fn(), runCommand: vi.fn() }} />)
     expect(screen.getByTestId('header')).toBeTruthy()
     expect(screen.getByTestId('gate').dataset.below).toBe('undefined')
+    const room = screen.getByTestId('gate').parentElement
+    expect(room?.previousElementSibling).toBe(screen.getByTestId('header'))
   })
 
   it('sends the header buttons to the shell as commands', () => {
