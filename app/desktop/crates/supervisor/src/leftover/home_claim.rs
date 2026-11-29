@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::journal_sink::emit;
 use crate::leftover::adapters::{LockedFile, locked_file};
@@ -6,15 +6,26 @@ use crate::leftover::leftover_event::LeftoverEvent;
 
 #[derive(Debug)]
 pub(crate) struct HomeClaim {
-    _lock: LockedFile,
+    path: PathBuf,
+    lock: Option<LockedFile>,
 }
 
 impl HomeClaim {
-    pub(crate) fn take(path: &Path) -> Option<Self> {
-        locked_file(path)
-            .inspect_err(|error| emit(&LeftoverEvent::Unclaimed { error }))
-            .ok()
-            .map(|lock| Self { _lock: lock })
+    pub(crate) fn at(path: &Path) -> Self {
+        Self {
+            path: path.to_path_buf(),
+            lock: None,
+        }
+    }
+
+    pub(crate) fn hold(&mut self) -> bool {
+        if self.lock.is_none() {
+            match locked_file(&self.path) {
+                Ok(lock) => self.lock = Some(lock),
+                Err(error) => emit(&LeftoverEvent::Unclaimed { error: &error }),
+            }
+        }
+        self.lock.is_some()
     }
 }
 
@@ -24,6 +35,6 @@ mod tests {
 
     #[test]
     fn a_home_that_cannot_be_locked_is_not_claimed() {
-        assert!(HomeClaim::take(Path::new("/dev/null/backend.lock")).is_none());
+        assert!(!HomeClaim::at(Path::new("/dev/null/backend.lock")).hold());
     }
 }

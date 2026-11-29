@@ -26,6 +26,7 @@ pub(crate) fn supervision() -> Supervision {
         budget,
         clock: system_clock(),
         launches: 0,
+        claim: None,
     }
 }
 

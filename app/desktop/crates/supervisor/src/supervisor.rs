@@ -32,7 +32,6 @@ pub struct Supervisor {
     commands: mpsc::Sender<Command>,
     bus: Arc<Bus>,
     task: JoinHandle<()>,
-    claim: Option<HomeClaim>,
 }
 
 fn stopped(why: impl std::fmt::Display) -> Error {
@@ -43,29 +42,34 @@ fn stopped(why: impl std::fmt::Display) -> Error {
 impl Supervisor {
     #[must_use]
     pub fn start(config: Config) -> Self {
-        let bus = Arc::new(Bus::default());
-        let (commands, receiver) = mpsc::channel(COMMAND_QUEUE);
-        let supervision = Supervision::new(config, Arc::clone(&bus));
-        let task = tokio::spawn(supervise(supervision, receiver));
-        Self {
-            commands,
-            bus,
-            task,
-            claim: None,
-        }
+        Self::supervising(config, None)
     }
 
     pub async fn take_over(
         config: Config,
         claim: &Path,
     ) -> Self {
-        let claim = HomeClaim::take(claim);
-        if claim.is_some() {
+        let mut claim = HomeClaim::at(claim);
+        if claim.hold() {
             leftover::end(&config).await;
         }
-        let mut supervisor = Self::start(config);
-        supervisor.claim = claim;
-        supervisor
+        Self::supervising(config, Some(claim))
+    }
+
+    fn supervising(
+        config: Config,
+        claim: Option<HomeClaim>,
+    ) -> Self {
+        let bus = Arc::new(Bus::default());
+        let (commands, receiver) = mpsc::channel(COMMAND_QUEUE);
+        let mut supervision = Supervision::new(config, Arc::clone(&bus));
+        supervision.claim = claim;
+        let task = tokio::spawn(supervise(supervision, receiver));
+        Self {
+            commands,
+            bus,
+            task,
+        }
     }
 
     #[must_use]
