@@ -4,7 +4,7 @@ mod searching;
 
 use std::rc::Rc;
 
-use gpui::{App, Entity, Subscription};
+use gpui::{App, Entity, Subscription, UniformListScrollHandle};
 use sidebar::{HostId, SearchHit, SearchIndex};
 use ui::TextInput;
 
@@ -14,6 +14,7 @@ pub(super) struct Search {
     index: Option<SearchIndex>,
     indexed: Option<(u64, HostId)>,
     hits: Option<Rc<[SearchHit]>>,
+    pub(super) scroll: UniformListScrollHandle,
 }
 
 impl Search {

@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, ClickEvent, Context, Div, Hsla, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    ScrollHandle, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Intent, Mode};
 use ui::IconName;
@@ -109,9 +109,13 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let hits = self.overview.as_ref().and_then(|view| view.search.hits());
-        if let Some(hits) = hits {
-            return Self::hit_list(hits, cx);
+        self.note_list(None);
+        let view = self.overview.as_ref();
+        let found = view.and_then(|view| Some((view.search.hits()?, view.hits_scroll())));
+        if let Some((hits, scroll)) = found {
+            let shown = (!hits.is_empty()).then(|| scroll.0.borrow().base_handle.clone());
+            self.note_list(shown);
+            return Self::hit_list(hits, &scroll, cx);
         }
         if self.waits_for_spaces(self.viewed_host().as_ref()) {
             return skeleton_rows(width - SKELETON_MARGIN).into_any_element();
@@ -125,9 +129,20 @@ impl Sidebar {
         let current = listed
             .iter()
             .find(|(project, _)| Some(&project.id) == active.as_ref());
-        match current {
-            Some(space) => self.space_panel(space, width, (window, cx)),
-            None => self.lone_tail(cx),
+        let Some(space) = current else {
+            return self.lone_tail(cx);
+        };
+        let handle = self.scrolls.of_space(&space.0.id);
+        self.note_list(Some(handle));
+        self.space_panel(space, width, (window, cx))
+    }
+
+    fn note_list(
+        &mut self,
+        drawn: Option<ScrollHandle>,
+    ) {
+        if let Some(overview) = self.overview.as_mut() {
+            overview.list = drawn;
         }
     }
 
@@ -137,6 +152,7 @@ impl Sidebar {
     ) -> AnyElement {
         let tail = self.tail_view(cx);
         let handle = self.overview.as_ref().map(Overview::lone_scroll);
+        self.note_list(handle.clone());
         let dip = self.overview_dip(cx);
         let list = div().flex().flex_col().relative().top(px(dip)).child(tail);
         ui::ScrollArea::new("overview-lone", &handle.unwrap_or_default(), list).into_any_element()

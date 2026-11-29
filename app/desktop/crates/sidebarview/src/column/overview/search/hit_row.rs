@@ -3,7 +3,8 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, Div, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement,
-    ParentElement, StatefulInteractiveElement, Styled, div, px, uniform_list,
+    ParentElement, StatefulInteractiveElement, Styled, UniformListScrollHandle, div, px,
+    uniform_list,
 };
 use sidebar::{Activity, HitKind, SearchHit};
 use ui::{Icon, IconName, Palette, Surface, Theme};
@@ -95,6 +96,7 @@ fn no_matches(cx: &App) -> AnyElement {
 impl Sidebar {
     pub(crate) fn hit_list(
         hits: Rc<[SearchHit]>,
+        scroll: &UniformListScrollHandle,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         if hits.is_empty() {
@@ -106,6 +108,7 @@ impl Sidebar {
             shown.map(|hit| Self::hit_row(hit, cx)).collect::<Vec<_>>()
         });
         uniform_list("space-hits", count, rows)
+            .track_scroll(scroll)
             .flex_1()
             .min_h_0()
             .into_any_element()

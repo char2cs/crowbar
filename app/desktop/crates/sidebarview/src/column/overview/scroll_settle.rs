@@ -32,6 +32,13 @@ impl ScrollSettle {
         self.limit + (self.from - self.limit) * left
     }
 
+    pub(super) fn lag(
+        &self,
+        share: f32,
+    ) -> f32 {
+        self.from - self.at(share)
+    }
+
     pub(super) fn apply(
         &self,
         share: f32,
@@ -63,6 +70,7 @@ mod tests {
         for (share, offset) in cases {
             settle.apply(share);
             assert_eq!(f32::from(settle.handle.offset().y), -offset, "at {share}");
+            assert_eq!(settle.lag(share), 300.0 - offset, "at {share}");
         }
     }
 

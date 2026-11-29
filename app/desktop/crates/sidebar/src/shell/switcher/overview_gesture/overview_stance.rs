@@ -5,6 +5,7 @@ pub enum OverviewStance {
     AtTop(DockSide),
     Scrolled,
     Open(DockSide),
+    AtEnd(DockSide),
     Opening { side: DockSide, progress: f32 },
     Closing { side: DockSide, progress: f32 },
 }

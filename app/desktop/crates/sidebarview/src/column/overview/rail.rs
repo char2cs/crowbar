@@ -6,13 +6,13 @@ pub(crate) use host_icon::{BUTTON_GLYPH, host_icon};
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Background, BoxShadow, Context, Div, FontWeight, InteractiveElement, IntoElement,
-    ParentElement, StatefulInteractiveElement, Styled, div, hsla, linear_color_stop,
+    ParentElement, ScrollHandle, StatefulInteractiveElement, Styled, div, hsla, linear_color_stop,
     linear_gradient, point, px,
 };
 use sidebar::DockSide;
 use ui::{Icon, IconName, Pose, Surface, Theme, radius};
 
-use crate::column::overview::Shares;
+use crate::column::overview::{Overview, Shares};
 use crate::panels::washed_on_hover;
 use crate::sidebar::{
     FOOT_HEIGHT, HEADER_HEIGHT, ICON_LARGE, RAIL_WIDTH, SPACE_MD, SPACE_SM, Sidebar, TEXT_BODY,
@@ -99,6 +99,8 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let viewed = self.viewed_host();
+        let view = self.overview.as_ref();
+        let scroll = view.map_or_else(ScrollHandle::new, Overview::hosts_scroll);
         let hosts = self.data.hosts();
         let tabs: Vec<AnyElement> = hosts
             .iter()
@@ -114,6 +116,7 @@ impl Sidebar {
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
+            .track_scroll(&scroll)
             .children(tabs)
             .child(Self::add_host_tab(cx))
             .into_any_element()

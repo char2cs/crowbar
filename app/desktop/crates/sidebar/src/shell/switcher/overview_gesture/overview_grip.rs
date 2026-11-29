@@ -38,14 +38,14 @@ impl OverviewGrip {
         let (side, from, heading) = match stance {
             OverviewStance::Scrolled => return None,
             OverviewStance::AtTop(side) => (side, HIDDEN, HIDDEN),
-            OverviewStance::Open(side) => (side, SHOWN, SHOWN),
+            OverviewStance::Open(side) | OverviewStance::AtEnd(side) => (side, SHOWN, SHOWN),
             OverviewStance::Opening { side, progress } => (side, progress, SHOWN),
             OverviewStance::Closing { side, progress } => (side, progress, HIDDEN),
         };
-        let rests_open = matches!(stance, OverviewStance::Open(_));
+        let rests_open = matches!(stance, OverviewStance::Open(_) | OverviewStance::AtEnd(_));
         let (limit, dip_reach) = match stance {
             OverviewStance::AtTop(_) => (f32::INFINITY, DIP_REACH),
-            OverviewStance::Open(_) => (SHOWN, 0.0),
+            OverviewStance::Open(_) | OverviewStance::AtEnd(_) => (SHOWN, 0.0),
             _ => (f32::INFINITY, 0.0),
         };
         Some(Self {
@@ -207,6 +207,24 @@ mod tests {
             &[(40.0, 0.0)],
             false,
         ),
+        (
+            "a quarter shut upwards",
+            OverviewStance::AtEnd(LEFT),
+            &[(0.0, -62.5)],
+            false,
+        ),
+        (
+            "short of shutting upwards",
+            OverviewStance::AtEnd(LEFT),
+            &[(0.0, -15.0), (0.0, -15.0)],
+            true,
+        ),
+        (
+            "a flick shut upwards",
+            OverviewStance::AtEnd(RIGHT),
+            &[(0.0, -40.0)],
+            false,
+        ),
         ("opening, left alone", opening(0.4), &[], true),
         ("closing, left alone", closing(0.6), &[], false),
         ("opening from nothing", opening(0.0), &[], true),
@@ -276,6 +294,8 @@ mod tests {
             ("pull", OverviewStance::AtTop(LEFT), (0.0, 125.0), 0.5),
             ("shut left", OverviewStance::Open(LEFT), (-125.0, 0.0), 0.5),
             ("shut right", OverviewStance::Open(RIGHT), (125.0, 0.0), 0.5),
+            ("shut up", OverviewStance::AtEnd(LEFT), (0.0, -125.0), 0.5),
+            ("caught, upwards", closing(0.6), (0.0, -25.0), 0.5),
             (
                 "inward stops open",
                 OverviewStance::Open(LEFT),

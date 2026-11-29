@@ -18,7 +18,7 @@ pub(crate) use shares::Shares;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{Entity, FocusHandle, ScrollHandle};
+use gpui::{Entity, FocusHandle, ScrollHandle, UniformListScrollHandle};
 use sidebar::{HostId, ProjectId};
 use ui::{CubicBezier, Glide, PopoverHandle, SPRING, Spring, SpringTuning, TextInput};
 
@@ -48,6 +48,8 @@ pub(crate) struct Overview {
     focus: FocusHandle,
     claim: Option<FocusHandle>,
     lone: ScrollHandle,
+    list: Option<ScrollHandle>,
+    hosts: ScrollHandle,
     tail: Option<Rc<Tail>>,
     browsed: Option<HostId>,
     heading: Heading,
@@ -70,6 +72,8 @@ impl Overview {
             claim: Some(focus.clone()),
             focus,
             lone: ScrollHandle::new(),
+            list: None,
+            hosts: ScrollHandle::new(),
             tail: None,
             browsed: None,
             heading,
@@ -85,6 +89,14 @@ impl Overview {
 
     fn lone_scroll(&self) -> ScrollHandle {
         self.lone.clone()
+    }
+
+    fn hosts_scroll(&self) -> ScrollHandle {
+        self.hosts.clone()
+    }
+
+    fn hits_scroll(&self) -> UniformListScrollHandle {
+        self.search.scroll.clone()
     }
 
     pub(crate) fn search_query(&self) -> Option<Entity<TextInput>> {

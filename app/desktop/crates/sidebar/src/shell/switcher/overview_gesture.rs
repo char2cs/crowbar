@@ -124,7 +124,12 @@ fn refusal(
     match stance {
         OverviewStance::AtTop(_) if sideways || dy < 0.0 => Some(OverviewStep::Pass),
         OverviewStance::Open(_) if !sideways => Some(OverviewStep::Pass),
-        OverviewStance::Open(side) if dx * side.growth_sign() > 0.0 => Some(OverviewStep::Swallow),
+        OverviewStance::AtEnd(_) if !sideways && dy > 0.0 => Some(OverviewStep::Pass),
+        OverviewStance::Open(side) | OverviewStance::AtEnd(side)
+            if sideways && dx * side.growth_sign() > 0.0 =>
+        {
+            Some(OverviewStep::Swallow)
+        },
         _ => None,
     }
 }
@@ -153,6 +158,7 @@ mod tests {
     const FRAME: Duration = Duration::from_millis(16);
     const TOP: OverviewStance = AtTop(DockSide::Left);
     const OPEN: OverviewStance = OverviewStance::Open(DockSide::Left);
+    const AT_END: OverviewStance = OverviewStance::AtEnd(DockSide::Left);
     const OPENING: OverviewStance = OverviewStance::Opening {
         side: DockSide::Left,
         progress: 0.4,
@@ -276,6 +282,36 @@ mod tests {
             &[SwipeSample::Began { dx: -25.0, dy: 0.0 }],
             shut(0.9),
         ),
+        (
+            "up at the end",
+            AT_END,
+            &[began(), moved(0.0, -25.0)],
+            shut(0.9),
+        ),
+        (
+            "up at the end, slanting inward",
+            AT_END,
+            &[began(), moved(10.0, -25.0)],
+            shut(0.9),
+        ),
+        (
+            "down at the end",
+            AT_END,
+            &[began(), moved(0.0, 40.0), moved(0.0, -90.0)],
+            PASS,
+        ),
+        (
+            "outward at the end",
+            AT_END,
+            &[began(), moved(-25.0, 0.0)],
+            shut(0.9),
+        ),
+        (
+            "inward at the end",
+            AT_END,
+            &[began(), moved(40.0, 0.0)],
+            SWALLOW,
+        ),
         ("landing on rest", TOP, &[began()], PASS),
         ("landing on a closing view", CLOSING, &[began()], shut(0.5)),
         (
@@ -365,6 +401,21 @@ mod tests {
             (moved(0.0, 40.0), TOP),
             (Ended, TOP),
             (moved(0.0, 40.0), TOP),
+        ];
+        let steps = play(&mut gesture, Instant::now(), &samples);
+        assert_eq!(steps, [PASS; 5]);
+        assert!(!gesture.is_tracking());
+    }
+
+    #[test]
+    fn a_scroll_that_arrives_at_the_end_does_not_close() {
+        let mut gesture = OverviewGesture::default();
+        let samples = [
+            (began(), OPEN),
+            (moved(0.0, -40.0), OPEN),
+            (moved(0.0, -40.0), AT_END),
+            (Ended, AT_END),
+            (moved(0.0, -40.0), AT_END),
         ];
         let steps = play(&mut gesture, Instant::now(), &samples);
         assert_eq!(steps, [PASS; 5]);
