@@ -3,4 +3,5 @@ pub enum Worktree {
     #[default]
     Shared,
     Owned,
+    Absent,
 }

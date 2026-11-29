@@ -16,6 +16,7 @@ pub(crate) struct Emitter<'a> {
     pub(crate) pending: &'a [PendingRow],
     pub(crate) owners: &'a HashMap<String, String>,
     pub(crate) folders: Worktree,
+    pub(crate) threads: Worktree,
     pub(crate) repos: &'a HashMap<String, Vec<Row>>,
 }
 
@@ -105,6 +106,7 @@ impl Emitter<'_> {
         );
         row.titling = titling_of(&chat.title);
         row.activity = activity_of(chat.working);
+        row.worktree = self.threads;
         row.pending_move = chat.pending_move.as_ref().map(|moved| moved.label.clone());
         row
     }
@@ -241,6 +243,7 @@ mod tests {
             pending: &[],
             owners: &owners,
             folders: Worktree::Owned,
+            threads: Worktree::Shared,
             repos: &HashMap::new(),
         };
         let trees = folder_with_a_branch();
@@ -291,6 +294,7 @@ mod tests {
             pending: &pending,
             owners: &owners,
             folders: Worktree::Shared,
+            threads: Worktree::Shared,
             repos: &HashMap::new(),
         };
         let rows = emitter.rows(&[node("c", ItemKind::Chat, vec![])], 0);

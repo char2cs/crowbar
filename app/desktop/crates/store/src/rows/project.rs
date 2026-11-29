@@ -33,6 +33,7 @@ pub(crate) fn of(
         pending,
         owners: &owners,
         folders: Worktree::Shared,
+        threads: Worktree::Absent,
         repos: &repos,
     };
     emitter.rows(&trees, 0)
@@ -73,6 +74,7 @@ fn repo_rows(
         pending,
         owners: &owners,
         folders: Worktree::Owned,
+        threads: Worktree::Shared,
         repos: &HashMap::new(),
     };
     emitter.rows(&trees, REPO_DEPTH)
@@ -316,7 +318,86 @@ mod tests {
         assert_eq!(rows[1].nesting, Nesting::Parent);
     }
 
-    const CASES: [fn(); 6] = [
+    const BRANCHING: [(&str, &str, &str); 12] = [
+        (
+            "chat",
+            "home",
+            r#"{"id":"home","projectId":"p","repoId":""}"#,
+        ),
+        (
+            "chat",
+            "under-home",
+            r#"{"id":"under-home","projectId":"p","repoId":"","parentId":"home"}"#,
+        ),
+        (
+            "folder",
+            "hf",
+            r#"{"id":"hf","projectId":"p","repoId":"","name":"Notes","order":1}"#,
+        ),
+        (
+            "chat",
+            "in-home-folder",
+            r#"{"id":"in-home-folder","projectId":"p","repoId":"","parentId":"hf"}"#,
+        ),
+        (
+            "repo",
+            "r",
+            r#"{"id":"r","projectId":"p","name":"crowbar","folderId":"hf"}"#,
+        ),
+        (
+            "chat",
+            "in-repo",
+            r#"{"id":"in-repo","projectId":"p","repoId":"r"}"#,
+        ),
+        (
+            "chat",
+            "under-repo",
+            r#"{"id":"under-repo","projectId":"p","repoId":"r","parentId":"in-repo"}"#,
+        ),
+        (
+            "folder",
+            "rf",
+            r#"{"id":"rf","projectId":"p","repoId":"r","name":"src","order":1}"#,
+        ),
+        (
+            "chat",
+            "in-repo-folder",
+            r#"{"id":"in-repo-folder","projectId":"p","repoId":"r","parentId":"rf"}"#,
+        ),
+        (
+            "workspace",
+            "w",
+            r#"{"id":"w","projectId":"p","repoId":"r","branch":"feat","owningChatId":"owner","order":2}"#,
+        ),
+        (
+            "chat",
+            "owner",
+            r#"{"id":"owner","projectId":"p","repoId":"r","workspaceId":"w"}"#,
+        ),
+        (
+            "chat",
+            "under-branch",
+            r#"{"id":"under-branch","projectId":"p","repoId":"r","workspaceId":"w","parentId":"owner"}"#,
+        ),
+    ];
+
+    fn only_a_thread_inside_a_repository_can_make_a_branch() {
+        let rows = of(&store_of(&BRANCHING), "p", &[]);
+        let mut offering: Vec<&str> = rows
+            .iter()
+            .filter(|row| row.can_branch())
+            .map(|row| row.id.as_str())
+            .collect();
+        offering.sort_unstable();
+        assert_eq!(rows.len(), BRANCHING.len() - 1, "{rows:?}");
+        assert_eq!(
+            offering,
+            ["in-repo", "in-repo-folder", "under-branch", "under-repo"]
+        );
+    }
+
+    const CASES: [fn(); 7] = [
+        only_a_thread_inside_a_repository_can_make_a_branch,
         a_repo_filed_into_a_home_folder_is_drawn_inside_it,
         a_repo_with_a_fetched_image_wears_it_as_its_mark,
         the_home_level_and_the_repos_sort_as_one_sibling_list,

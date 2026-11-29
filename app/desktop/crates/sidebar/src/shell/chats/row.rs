@@ -63,6 +63,11 @@ impl Row {
                 .is_some_and(|workspace| workspace.branch != self.label)
     }
 
+    pub fn can_branch(&self) -> bool {
+        let thread = self.kind == RowKind::Chat && self.worktree == Worktree::Shared;
+        thread && self.pending_move.is_none()
+    }
+
     pub fn is_container(&self) -> bool {
         match self.kind {
             RowKind::Folder | RowKind::RepoHeader => true,

@@ -100,11 +100,9 @@ fn fork_and_branch(row: &Row) -> Vec<RowVerb> {
         RowKind::Branch | RowKind::RepoHeader => true,
         RowKind::Chat => false,
     };
-    let can_branch =
-        row.kind == RowKind::Chat && row.worktree == Worktree::Shared && row.pending_move.is_none();
     [
         forks.then_some(RowVerb::Fork),
-        can_branch.then_some(RowVerb::MakeBranch),
+        row.can_branch().then_some(RowVerb::MakeBranch),
     ]
     .into_iter()
     .flatten()
