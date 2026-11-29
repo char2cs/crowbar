@@ -1,4 +1,5 @@
 mod active_space;
+mod overview_gesture;
 mod pane_focus;
 mod project;
 mod project_id;
@@ -10,6 +11,9 @@ mod space_list;
 mod space_swipe;
 
 pub use active_space::ActiveSpace;
+pub use overview_gesture::OverviewGesture;
+pub use overview_gesture::overview_stance::OverviewStance;
+pub use overview_gesture::overview_step::OverviewStep;
 pub use pane_focus::PaneFocus;
 pub use pane_focus::current_chat::CurrentChat;
 pub use pane_focus::focus::Focus;
