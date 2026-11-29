@@ -1,6 +1,6 @@
 use gpui::{Context, Window};
 use keymap::ShellCommand;
-use layout::{Command, PaneGroup, Tab};
+use layout::{Command, EditorView, PaneGroup, Tab};
 use layoutview::LayoutEvent;
 use protocol::PaneId;
 use settings::{Key, Read, Value};
@@ -114,7 +114,10 @@ fn closes(command: &Command) -> bool {
             | Command::ClosePanes { .. }
             | Command::CloseTab { .. }
             | Command::Discard { .. }
-            | Command::SetEditorView { .. }
+            | Command::SetEditorView {
+                view: EditorView::Closed,
+                ..
+            }
     )
 }
 
@@ -161,6 +164,7 @@ mod tests {
         Press(&'static str),
         PageSays(&'static str, &'static str),
         Switch(&'static str),
+        Cover(&'static str),
     }
 
     fn open(cx: &mut TestAppContext) -> Opened {
@@ -257,6 +261,20 @@ mod tests {
         opened.window.run_until_parked();
     }
 
+    fn cover(
+        opened: &mut Opened,
+        wanted: &str,
+    ) {
+        let pane = pane_of(opened, wanted);
+        let view = EditorView::Cover;
+        let event = LayoutEvent::Apply(Command::SetEditorView { pane, view });
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_layout(&event, window, cx);
+        });
+        opened.window.run_until_parked();
+    }
+
     fn take(
         opened: &mut Opened,
         step: Step,
@@ -268,6 +286,7 @@ mod tests {
             Step::Press(wanted) => press(opened, wanted),
             Step::PageSays(wanted, kind) => page_says(opened, (wanted, kind)),
             Step::Switch(space) => switch_to(opened, space),
+            Step::Cover(wanted) => cover(opened, wanted),
         }
     }
 
@@ -307,6 +326,18 @@ mod tests {
             (Step::Run(ShellCommand::NewTerminal), Changes),
             (Step::Press(TERMINAL), Changes),
             (Step::Run(ShellCommand::OpenReview), Changes),
+        ];
+        walk(&mut open(cx), &steps);
+    }
+
+    #[gpui::test]
+    fn covering_the_chat_with_the_ide_shows_the_section_of_the_file_it_focuses(
+        cx: &mut TestAppContext
+    ) {
+        let steps = [
+            (Step::OpenFile(A), Files),
+            (Step::Press(CHAT), Chats),
+            (Step::Cover(A), Files),
         ];
         walk(&mut open(cx), &steps);
     }
