@@ -54,13 +54,15 @@ impl std::fmt::Debug for SidebarCommands {
     }
 }
 
-fn choose_on_shown(
+fn choose_on_its_host(
     state: &mut State,
     project: &str,
 ) {
-    let Some(host) = shown(state).map(|slot| slot.spec.id.clone()) else {
+    let holder = host_of(state, project).or_else(|| shown(state));
+    let Some(host) = holder.map(|slot| slot.spec.id.clone()) else {
         return;
     };
+    state.spaces.show_host(&host);
     state.spaces.choose(&host, project);
 }
 
@@ -76,7 +78,7 @@ impl SidebarCommands {
         &self,
         project: &str,
     ) {
-        self.hub.edit(|state| choose_on_shown(state, project));
+        self.hub.edit(|state| choose_on_its_host(state, project));
     }
 
     fn retry(
@@ -371,6 +373,18 @@ mod tests {
         assert_eq!(data.active_project(), None, "the box lists no space");
         view(&data, "local");
         assert_eq!(data.active_project().as_deref(), Some("b"));
+    }
+
+    #[tokio::test]
+    async fn choosing_a_space_of_another_host_shows_that_host_and_keeps_this_ones_space() {
+        let data = paired_store("box");
+        list(&data, &["a", "b"]);
+        list_on(&data, "box", &["y", "z"]);
+        choose(&data, "b");
+        choose(&data, "z");
+        assert_eq!(data.active_project().as_deref(), Some("z"), "its host");
+        view(&data, "local");
+        assert_eq!(data.active_project().as_deref(), Some("b"), "kept");
     }
 
     #[tokio::test]
