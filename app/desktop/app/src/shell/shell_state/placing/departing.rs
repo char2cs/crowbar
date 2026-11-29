@@ -1,8 +1,9 @@
-use layout::{Command, Layout, SpaceId, Tab, TabId};
+use layout::{Command, Layout, SpaceId, Tab};
 use protocol::PaneId;
 
 use crate::panes::ide::tab_scope::TabScope;
 use crate::panes::kinds::core_panes::THREAD_ID;
+use crate::panes::kinds::pane_opener::move_to_new_tab;
 use crate::panes::tracking::focused_chat::chat_of_pane;
 use crate::panes::tracking::{group_focus, open_chats};
 use crate::shell::shell_state::ShellState;
@@ -107,7 +108,9 @@ impl ShellState {
             .collect();
         let serials = self.serials.clone();
         let moves = stranded.into_iter();
-        let moves = moves.flat_map(|held| moved(held, (serials.next_tab(), space.clone())));
+        let moves = moves.flat_map(|(pane, title)| {
+            move_to_new_tab((serials.next_tab(), space.clone()), pane, title)
+        });
         self.apply(moves.collect());
     }
 }
@@ -123,19 +126,6 @@ fn stranded_by(
     let tab = layout.tab_of(pane)?;
     let left = gone.iter().any(|name| name == tab.space());
     left.then(|| (pane.clone(), tab.title().to_owned()))
-}
-
-fn moved(
-    (pane, title): (PaneId, String),
-    (id, space): (TabId, SpaceId),
-) -> [Command; 2] {
-    let add = Command::AddTab { id, title, space };
-    let carry = Command::MovePaneToTab {
-        pane,
-        to: id,
-        placement: None,
-    };
-    [add, carry]
 }
 
 fn named(

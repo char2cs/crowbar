@@ -69,6 +69,20 @@ pub(crate) fn open_at(
     })
 }
 
+pub(crate) fn move_to_new_tab(
+    (id, space): (TabId, SpaceId),
+    pane: PaneId,
+    title: String,
+) -> [Command; 2] {
+    let add = Command::AddTab { id, title, space };
+    let carry = Command::MovePaneToTab {
+        pane,
+        to: id,
+        placement: None,
+    };
+    [add, carry]
+}
+
 pub(crate) fn into_chat(
     layout: &Layout,
     onto: &PaneId,

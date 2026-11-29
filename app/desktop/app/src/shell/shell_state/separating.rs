@@ -1,0 +1,114 @@
+use std::collections::BTreeSet;
+
+use layout::{Command, SpaceId, Tab, TabId};
+use protocol::PaneId;
+
+use crate::panes::kinds::pane_opener::move_to_new_tab;
+use crate::panes::tracking::group_focus;
+use crate::shell::shell_state::ShellState;
+
+impl ShellState {
+    pub(crate) fn separate_spaces(&mut self) -> bool {
+        let visitors = self.visitors();
+        if visitors.is_empty() {
+            return false;
+        }
+        let shown = self.shown_by(&visitors);
+        let serials = self.serials.clone();
+        let moves = visitors.into_iter().flat_map(|(pane, space)| {
+            let tab = (serials.next_tab(), SpaceId::new(space));
+            move_to_new_tab(tab, pane, String::new())
+        });
+        self.run(moves.collect());
+        let layout = self.history.layout();
+        let kept = shown.into_iter().filter(|tab| layout.tab(*tab).is_some());
+        let restore = kept.map(|tab| Command::ActivateTab { tab }).collect();
+        self.run(restore);
+        true
+    }
+
+    fn visitors(&self) -> Vec<(PaneId, String)> {
+        let tabs = self.history.layout().tabs().iter();
+        let owned = tabs.filter(|tab| !tab.space().is_empty());
+        let panes = owned.flat_map(|tab| {
+            let tops = group_focus::listed(tab).into_iter();
+            tops.map(move |pane| (tab.space(), pane))
+        });
+        let visiting = panes.filter_map(|(owner, pane)| {
+            let space = self.space_of_pane(&pane)?;
+            (space != owner).then_some((pane, space))
+        });
+        visiting.collect()
+    }
+
+    fn shown_by(
+        &self,
+        visitors: &[(PaneId, String)],
+    ) -> Vec<TabId> {
+        let spaces: BTreeSet<&str> = visitors.iter().map(|(_, space)| space.as_str()).collect();
+        let layout = self.history.layout();
+        let shown = spaces.into_iter().filter_map(|space| layout.showing(space));
+        shown.map(Tab::id).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::panes::kinds::core_panes::THREAD_ID;
+    use crate::panes::kinds::pane_spec::PaneSpec;
+    use crate::test_support::{ShellRig, open_chat, open_chat_beside, shell_rig};
+
+    fn mixed() -> ShellRig {
+        let mut rig = shell_rig();
+        for chat in [("t1", "p1"), ("t2", "p2"), ("t3", "p3"), ("t4", "p2")] {
+            rig.space.know(chat);
+        }
+        rig.space.select("p1");
+        open_chat(&mut rig.shell, "t1");
+        for chat in ["t2", "unheard", "t3"] {
+            open_chat_beside(&mut rig.shell, chat);
+        }
+        rig.shell
+            .open_spec(PaneSpec::editor("t2", "src/a.rs").unwrap());
+        open_chat(&mut rig.shell, "t4");
+        rig
+    }
+
+    fn held(shell: &ShellState) -> Vec<String> {
+        let tabs = shell.layout().tabs().iter().map(|tab| {
+            let panes = tab.pane_ids().into_iter();
+            let chats = panes.filter_map(|pane| tab.pane(&pane)?.params.get(THREAD_ID));
+            format!("{}:{}", tab.space(), chats.collect::<Vec<_>>().join("+"))
+        });
+        tabs.collect()
+    }
+
+    fn shown(
+        shell: &ShellState,
+        space: &str,
+    ) -> Option<TabId> {
+        shell.layout().showing(space).map(Tab::id)
+    }
+
+    #[test]
+    fn each_visiting_group_moves_to_its_own_tab_in_its_space_with_its_unsaved_text() {
+        let mut rig = mixed();
+        let layout = rig.shell.layout();
+        let editor = layout.tabs()[0].pane_ids().into_iter().find(|pane| {
+            let instance = layout.pane(pane).unwrap();
+            !instance.type_id.is_chat()
+        });
+        let editor = editor.expect("the visitor's file");
+        rig.shell.mark_dirty(editor.clone());
+        let before = [shown(&rig.shell, "p1"), shown(&rig.shell, "p2")];
+        assert!(rig.shell.separate_spaces(), "there are visitors");
+        let mut tabs = held(&rig.shell);
+        tabs.sort();
+        assert_eq!(tabs, ["p1:t1+unheard", "p2:t2+t2", "p2:t4", "p3:t3"]);
+        let after = [shown(&rig.shell, "p1"), shown(&rig.shell, "p2")];
+        assert_eq!(after, before, "each space still shows its own tab");
+        assert!(rig.shell.dirty().contains(&editor), "still unsaved");
+        assert!(!rig.shell.separate_spaces(), "nothing left to move");
+    }
+}

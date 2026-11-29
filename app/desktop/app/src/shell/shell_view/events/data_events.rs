@@ -61,7 +61,8 @@ impl ShellView {
         self.update_landing(cx);
         self.follow_backend(cx);
         self.state.adopt_unowned();
-        if self.open_started_composers() {
+        let separated = self.separate_per_space();
+        if self.open_started_composers() || separated {
             self.refresh(cx);
         }
         self.show_active_space(cx);

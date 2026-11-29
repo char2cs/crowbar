@@ -143,6 +143,7 @@ impl ShellView {
         editor_settings(|key| backend.get(&Key::new(key))).install(cx);
         self.apply_sidebar_position(cx);
         self.apply_readout(cx);
+        self.separate_per_space();
         self.refresh(cx);
         self.apply_space_theme(cx);
     }

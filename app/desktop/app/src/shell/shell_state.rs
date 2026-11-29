@@ -31,6 +31,7 @@ pub(crate) mod host;
 pub(crate) mod persistence;
 mod placing;
 mod renaming;
+mod separating;
 pub(crate) mod thread_style;
 
 pub(crate) struct ShellState {
