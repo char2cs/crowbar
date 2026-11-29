@@ -16,7 +16,13 @@ async fn relay(
     mut heard: Signal,
     ask: async_channel::Sender<()>,
 ) {
-    if heard.recv().await.is_some() && ask.send(()).await.is_err() {
+    if heard.recv().await.is_some() {
+        pass_on(&ask).await;
+    }
+}
+
+async fn pass_on(ask: &async_channel::Sender<()>) {
+    if ask.send(()).await.is_err() {
         tracing::debug!("the app is already on its way out");
     }
 }

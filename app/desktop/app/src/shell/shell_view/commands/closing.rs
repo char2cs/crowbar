@@ -103,6 +103,13 @@ impl ShellView {
                 .bring_into_view(asked.closing.commands(), &asked.gone);
             return self.refresh(cx);
         }
+        self.ask_first(cx);
+    }
+
+    fn ask_first(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
         if let Some(saved) = self.ask_next(cx) {
             tracing::warn!(?saved, "a close with unsaved work was found already saved");
         }
