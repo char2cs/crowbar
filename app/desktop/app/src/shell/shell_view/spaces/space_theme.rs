@@ -1,5 +1,6 @@
 use gpui::{App, Context, Entity, Rgba};
-use gradient::{Backing, Conditions, Rgb, Scheme, SpaceTheme, Tint};
+use gradient::{Backing, Conditions, Rgb, Scheme, SidebarSide, SpaceTheme, Tint};
+use sidebar::DockSide;
 use store::{SettingsAdapter, StoredTheme};
 use themepicker::ThemePicker;
 use ui::{Appearance, SpaceTint, Theme, Vibrancy};
@@ -21,6 +22,13 @@ pub(crate) fn conditions_of(theme: &Theme) -> Conditions {
         Vibrancy::Translucent => Backing::Translucent,
     };
     Conditions::new(scheme, backing)
+}
+
+fn side_of(docked: DockSide) -> SidebarSide {
+    match docked {
+        DockSide::Left => SidebarSide::Left,
+        DockSide::Right => SidebarSide::Right,
+    }
 }
 
 pub(crate) fn tint_of(tint: &Tint) -> SpaceTint {
@@ -76,11 +84,12 @@ impl ShellView {
         let active = self.data.active_project();
         let source = self.theme_source(active.as_deref(), cx);
         let current = *Theme::of(cx);
-        let applied = (source.clone(), current);
+        let docked = self.sidebar.read(cx).preferences().side;
+        let conditions = conditions_of(&current).with_sidebar(side_of(docked));
+        let applied = (source.clone(), current, conditions);
         if self.theme_memory.applied.as_ref() == Some(&applied) {
             return;
         }
-        let conditions = conditions_of(&current);
         let tints = &mut self.theme_memory.tints;
         let mut worn =
             |space: &SpaceTheme| tints.of((space, conditions), || solved(space, conditions));
@@ -97,7 +106,7 @@ impl ShellView {
             self.state.set_theme(themed);
         }
         let blend = source.blend();
-        self.theme_memory.applied = Some((source, themed));
+        self.theme_memory.applied = Some((source, themed, conditions));
         self.backdrop.update(cx, |backdrop, cx| match blend {
             Some((ends, progress)) => {
                 backdrop.blend(&ends, (progress, conditions), cx);
@@ -437,6 +446,48 @@ mod tests {
         theme.field_mut().apply(preset);
         theme.set_opacity(opacity);
         theme
+    }
+
+    fn chrome_ink(opened: &mut Opened) -> Hsla {
+        opened
+            .window
+            .update(|_, cx| Theme::of(cx).palette(Surface::Chrome).foreground())
+    }
+
+    fn dock(
+        opened: &mut Opened,
+        side: DockSide,
+    ) {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.set_sidebar_side(side, cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn the_chrome_is_written_for_the_edge_the_sidebar_is_docked_to(cx: &mut TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        register_chat(&mut opened);
+        opened.window.update(|_, cx| {
+            let dark = Theme::of(cx).with_mode(ui::ThemeMode::Dark);
+            dark.install(cx);
+        });
+        let mut theme = SpaceTheme::default();
+        theme.field_mut().place(gradient::Point::new(121.0, 84.0));
+        theme.field_mut().add();
+        theme.set_opacity(0.8);
+        save(&mut opened, "a", &theme);
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.data.list_projects(&["a"]);
+        });
+        opened.window.run_until_parked();
+        let on_the_left = chrome_ink(&mut opened);
+        dock(&mut opened, DockSide::Right);
+        let on_the_right = chrome_ink(&mut opened);
+        assert!(
+            (on_the_left.l - on_the_right.l).abs() > 0.5,
+            "{on_the_left:?} {on_the_right:?}"
+        );
     }
 
     #[gpui::test]

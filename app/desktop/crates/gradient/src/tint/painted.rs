@@ -1,16 +1,17 @@
-use crate::backdrop::{Conditions, nominal_under};
+use crate::backdrop::{Conditions, SidebarSide, nominal_under};
 use crate::gradient::fill;
 use crate::rgb::{CHANNELS, Rgb, Rgba, contrast_ratio};
 use crate::space_theme::SpaceTheme;
 
 const WINDOW: [f64; 2] = [1440.0, 900.0];
-const COLUMNS: u8 = 8;
 const ROWS: u8 = 5;
 const SIDEBAR: [f64; 3] = [0.0, 130.0, 260.0];
+const FIRST_TABS: [f64; 2] = [390.0, 520.0];
+const TAB_ROW: f64 = 20.0;
 
 #[derive(Debug)]
 pub(crate) struct Painted {
-    window: Vec<Rgb>,
+    under_text: Vec<Rgb>,
     behind_sidebar: Rgb,
 }
 
@@ -29,13 +30,18 @@ impl Painted {
             Rgb::rounded(seen.channels().map(|channel| channel * lit))
         };
         let down = |row: u8| height * f64::from(row) / f64::from(ROWS);
-        let across = |column: u8| width * f64::from(column) / f64::from(COLUMNS);
-        let window =
-            (0..=ROWS).flat_map(|row| (0..=COLUMNS).map(move |column| [across(column), down(row)]));
-        let sidebar = (0..=ROWS).flat_map(|row| SIDEBAR.map(|x| [x, down(row)]));
+        let side = conditions.sidebar();
+        let from_edge = |x: f64| match side {
+            SidebarSide::Left => x,
+            SidebarSide::Right => width - x,
+        };
+        let sidebar: Vec<Rgb> = (0..=ROWS)
+            .flat_map(|row| SIDEBAR.map(|x| shown([from_edge(x), down(row)])))
+            .collect();
+        let tabs = FIRST_TABS.map(|x| shown([from_edge(x), TAB_ROW]));
         Self {
-            window: window.map(shown).collect(),
-            behind_sidebar: mean(sidebar.map(shown)),
+            behind_sidebar: mean(sidebar.iter().copied()),
+            under_text: sidebar.into_iter().chain(tabs).collect(),
         }
     }
 
@@ -47,7 +53,7 @@ impl Painted {
         &self,
         text: Rgb,
     ) -> Rgb {
-        let samples = self.window.iter().copied();
+        let samples = self.under_text.iter().copied();
         let worst =
             samples.min_by(|&a, &b| contrast_ratio(text, a).total_cmp(&contrast_ratio(text, b)));
         worst.unwrap_or(text)

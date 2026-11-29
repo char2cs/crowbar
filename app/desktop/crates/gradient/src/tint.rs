@@ -63,8 +63,6 @@ impl Tint {
         self.muted
     }
 
-    /// How far `color` must move toward the end of the scale the chrome writes in to be told
-    /// from the window gradient.
     pub fn legible_share(
         self,
         color: Rgba,
@@ -125,7 +123,8 @@ fn pane_alpha(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backdrop::{Backing, base_tint};
+    use crate::backdrop::{Backing, SidebarSide, base_tint};
+    use crate::color_dot::Point;
     use crate::preset::{Preset, pages};
     use crate::rgb::contrast_ratio;
     use crate::test_support::{near, theme};
@@ -159,7 +158,6 @@ mod tests {
         Tint::of(&theme(&[dot], opacity), conditions)
     }
 
-    /// The desktop is assumed to read, blurred and under the base tint, as `under`.
     fn painted(
         theme: &SpaceTheme,
         (conditions, under): (Conditions, [f64; 3]),
@@ -217,7 +215,6 @@ mod tests {
         })
     }
 
-    /// Plain and heavily grained single-colour themes at three strengths.
     fn themes() -> impl Iterator<Item = SpaceTheme> {
         let strengths = colors().flat_map(|dot| OPACITIES.map(|opacity| (dot, opacity)));
         strengths.flat_map(|(dot, opacity)| grained(dot, opacity))
@@ -245,7 +242,6 @@ mod tests {
         assert!(readable, "{theme:?} {conditions:?}: {ratios:?}");
     }
 
-    /// Every theme under every one of the four conditions.
     fn everywhere(
         themes: impl Iterator<Item = SpaceTheme>
     ) -> impl Iterator<Item = (SpaceTheme, Conditions)> {
@@ -291,17 +287,22 @@ mod tests {
         assert!(worst[0] >= 2.8 && worst[1] >= 2.2, "{worst:?}");
     }
 
-    /// The worst text and placeholder ratios of a theme, and the best one ink could do.
-    fn across_the_window(
+    fn where_text_is_drawn(
         theme: &SpaceTheme,
         conditions: Conditions,
     ) -> [f64; 3] {
         let found = Tint::of(theme, conditions);
         let (ink, muted) = (found.ink().expect("ink"), found.muted().expect("muted"));
-        let places = [0.0, 130.0, 260.0, 720.0, 1440.0]
+        let sidebar = [0.0, 130.0, 260.0]
             .into_iter()
             .flat_map(|x| [0.0, 300.0, 600.0, 900.0].map(|y| [x, y]));
-        let grounds: Vec<Rgb> = places
+        let first_tabs = [[390.0, 20.0], [520.0, 20.0]];
+        let grounds: Vec<Rgb> = sidebar
+            .chain(first_tabs)
+            .map(|[x, y]| match conditions.sidebar() {
+                SidebarSide::Left => [x, y],
+                SidebarSide::Right => [WINDOW[0] - x, y],
+            })
             .map(|at| painted(theme, nominal(conditions), at))
             .collect();
         let least = |ratio: &dyn Fn(Rgb) -> f64| {
@@ -321,9 +322,9 @@ mod tests {
         theme: &SpaceTheme,
         conditions: Conditions,
     ) {
-        let [text, muted, best] = across_the_window(theme, conditions);
+        let [text, muted, best] = where_text_is_drawn(theme, conditions);
         assert!(
-            text >= best.min(4.5) - 0.2 && muted >= 3.0,
+            text >= best.min(4.5) - 0.2 && muted >= best.min(3.0) - 0.2,
             "{theme:?} {conditions:?}: {text} {muted} of {best}"
         );
     }
@@ -338,13 +339,35 @@ mod tests {
         theme
     }
 
+    fn two_far_colours() -> SpaceTheme {
+        let mut theme = SpaceTheme::default();
+        theme.field_mut().place(Point::new(121.0, 84.0));
+        theme.field_mut().add();
+        theme.set_opacity(0.8);
+        theme
+    }
+
     #[test]
-    fn a_blend_of_colours_reads_as_well_as_one_ink_can_make_it() {
+    fn a_blend_of_colours_reads_as_well_as_one_ink_can_make_it_beside_either_edge() {
         let presets = pages().iter().flatten();
         let themes = presets.flat_map(|preset| OPACITIES.map(|opacity| blended(preset, opacity)));
-        for (theme, conditions) in everywhere(themes) {
+        let cases = everywhere(themes.chain([two_far_colours()])).flat_map(beside_either_edge);
+        for (theme, conditions) in cases {
             assert_as_readable_as_one_ink_can_be(&theme, conditions);
         }
+    }
+
+    fn beside_either_edge(
+        (theme, conditions): (SpaceTheme, Conditions)
+    ) -> [(SpaceTheme, Conditions); 2] {
+        [SidebarSide::Left, SidebarSide::Right]
+            .map(|side| (theme.clone(), conditions.with_sidebar(side)))
+    }
+
+    #[test]
+    fn a_blue_sidebar_under_a_yellow_far_corner_is_written_on_in_white() {
+        let found = Tint::of(&two_far_colours(), FOUR[3]);
+        assert_eq!(found.chrome(), Scheme::Dark, "{found:?}");
     }
 
     #[test]

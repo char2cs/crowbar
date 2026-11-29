@@ -5,6 +5,7 @@ mod fill;
 mod raster;
 mod sampler;
 mod scheme;
+mod sidebar_side;
 mod strength;
 
 pub use backing::Backing;
@@ -12,6 +13,7 @@ pub use conditions::Conditions;
 pub use fill::Fill;
 pub use raster::Raster;
 pub use scheme::Scheme;
+pub use sidebar_side::SidebarSide;
 pub use strength::Strength;
 
 use crate::rgb::{CHANNELS, Rgb, Rgba};
