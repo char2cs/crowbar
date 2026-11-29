@@ -137,15 +137,25 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_title_note_and_first_section_keep_the_mockup_margins(cx: &mut TestAppContext) {
+    fn a_client_page_has_no_note_between_its_title_and_first_section(cx: &mut TestAppContext) {
         let (_harness, cx) = open(cx, "appearance");
         let title = cx.debug_bounds("page-title").unwrap();
-        let note = cx.debug_bounds("page-note").unwrap();
         let section = cx.debug_bounds("section-title-Icons").unwrap();
+        assert_eq!(cx.debug_bounds("page-note"), None);
         assert_eq!(f32::from(title.size.height), 36.0);
         assert_eq!(f32::from(title.top()), 12.0 + 4.0);
+        assert_eq!(
+            f32::from(section.top() - title.bottom()),
+            12.0 - 14.0 + 22.0
+        );
+    }
+
+    #[gpui::test]
+    fn an_engine_page_s_note_sits_4px_under_its_title(cx: &mut TestAppContext) {
+        let (_harness, cx) = open(cx, "providers");
+        let title = cx.debug_bounds("page-title").unwrap();
+        let note = cx.debug_bounds("page-note").unwrap();
         assert_eq!(f32::from(note.top() - title.bottom()), 4.0);
-        assert_eq!(f32::from(section.top() - note.bottom()), 22.0);
     }
 
     #[gpui::test]

@@ -78,19 +78,9 @@ pub(super) fn where_line(
     page: &Page,
     host: Option<&str>,
 ) -> Option<String> {
-    match page.group() {
-        PageGroup::Client => Some(client_line(page.id().as_str()).to_owned()),
-        PageGroup::Engine => host.map(|host| format!("Engine \u{b7} {host}")),
-        PageGroup::Extensions => None,
-    }
-}
-
-fn client_line(page: &str) -> &'static str {
-    match page {
-        "keybindings" => "This app \u{b7} includes commands added by extensions",
-        "hosts" => "This app \u{b7} the machines it connects to",
-        _ => "This app",
-    }
+    let engine = page.group() == PageGroup::Engine;
+    host.filter(|_| engine)
+        .map(|host| format!("Engine \u{b7} {host}"))
 }
 
 #[cfg(test)]
@@ -104,12 +94,9 @@ mod tests {
     #[test]
     fn a_page_says_whose_settings_it_holds() {
         const CASES: &[(&str, Option<&str>)] = &[
-            ("general", Some("This app")),
-            (
-                "keybindings",
-                Some("This app \u{b7} includes commands added by extensions"),
-            ),
-            ("hosts", Some("This app \u{b7} the machines it connects to")),
+            ("general", None),
+            ("keybindings", None),
+            ("hosts", None),
             ("providers", Some("Engine \u{b7} box")),
             ("extensions", None),
         ];
