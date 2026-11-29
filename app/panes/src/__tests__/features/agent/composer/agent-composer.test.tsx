@@ -68,6 +68,7 @@ function draw(overrides: Partial<AgentComposerProps> = {}, { dnd = false } = {})
     canStop: false,
     placement: 'dock',
     focused: true,
+    greeting: 'What needs doing?',
     editorRef,
     slashOpen: false,
     onShapeChange: vi.fn(),

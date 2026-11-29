@@ -86,6 +86,24 @@ describe('handle placement under the last line', () => {
     expect(placedWith([250], 40).handle.style.transform).toBe(under(210))
   })
 
+  it('sits under a greeting that wraps past the empty first line', () => {
+    const view = draw()
+    const doc = view.container.querySelector('.doc') as HTMLElement
+    vi.spyOn(doc, 'getBoundingClientRect').mockReturnValue({ top: 0 } as DOMRect)
+    doc.innerHTML =
+      '<div data-slate-editor="true"><p><span data-slate-placeholder="true">A long greeting</span></p></div>'
+    const boxed = (selector: string, bottom: number) =>
+      vi
+        .spyOn(doc.querySelector(selector)!, 'getBoundingClientRect')
+        .mockReturnValue({ bottom } as DOMRect)
+    boxed('p', 140)
+    boxed('[data-slate-placeholder]', 176)
+    view.rerender(<DocumentHost handle={view.ref} />)
+
+    const handle = view.container.querySelector('.dochandle') as HTMLElement
+    expect(handle.style.transform).toBe(under(176))
+  })
+
   it('falls back to the first-line position on a genuinely empty document', () => {
     expect(placedWith([]).handle.style.transform).toBe(under(48 + 40))
   })
@@ -292,16 +310,7 @@ describe('AgentEmptyDocument sending state', () => {
   })
 })
 
-describe('AgentEmptyDocument ghost prompts', () => {
-  it('guides the first instruction with GOAL, WHERE and KEEP until text is written', () => {
-    const empty = draw()
-    for (const label of ['GOAL', 'WHERE', 'KEEP']) expect(screen.getByText(label)).toBeVisible()
-    empty.unmount()
-
-    draw({ hasText: true })
-    expect(screen.queryByText('GOAL')).toBeNull()
-  })
-
+describe('AgentEmptyDocument controls', () => {
   it('puts plus next to send in the one pill', () => {
     draw({ attach: createElement('button', { 'aria-label': 'Add to this message' }) })
 

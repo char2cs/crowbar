@@ -30,6 +30,7 @@ import { ChatViewSwitch } from '@/features/agent/controls/chat-view-switch'
 import { SelectionCluster } from '@/features/agent/controls/selection-cluster'
 import { AgentTranscript } from '@/features/agent/transcript/agent-transcript'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/agent-empty-document'
+import { useNewThreadGreeting } from '@/features/agent/hooks/use-new-thread-greeting'
 import { handleComposerKey } from '@/features/agent/chat/lib/composer-keys'
 import { useChatSend } from '@/features/agent/chat/use-chat-send'
 import { ChatDock } from '@/features/agent/chat/chat-dock'
@@ -134,6 +135,7 @@ export function AgentChatView({
   const dock = useDock()
   const [chatSurfaceEl, setChatSurfaceEl] = useState<HTMLElement | null>(null)
   const emptyDocRef = useRef<AgentEmptyDocumentHandle>(null)
+  const greeting = useNewThreadGreeting({ isVisible: visible })
   const confirmedModel = useConfirmedModel(`${chatId}:${providerId}`, live, launchModel)
 
   useChatOpenMark(facts.status !== undefined && facts.status !== 'connecting')
@@ -395,6 +397,7 @@ export function AgentChatView({
               note={note}
               error={composer.error}
               composer={{
+                greeting,
                 editorRef: composer.editorRef,
                 focused: isActivePane,
                 asks: facts.asks,

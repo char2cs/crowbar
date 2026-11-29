@@ -62,6 +62,7 @@ interface AgentComposerProps {
 
   placement: 'document' | 'dock'
   focused: boolean
+  greeting: string
   editorRef: RefObject<ChatMarkdownEditorHandle | null>
   slashOpen: boolean
   onShapeChange: (shape: ComposerShape, edited: boolean) => void
@@ -220,7 +221,7 @@ export function AgentComposer(props: AgentComposerProps) {
   }, [input, focused, editorRef])
 
   const placeholder = document
-    ? 'Describe the change…'
+    ? props.greeting
     : props.working || props.sending
       ? 'Queue a follow-up…'
       : IS_MOBILE

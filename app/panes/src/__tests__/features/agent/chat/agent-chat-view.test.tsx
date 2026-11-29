@@ -420,6 +420,31 @@ describe('AgentChatView type-to-focus', () => {
   })
 })
 
+describe('AgentChatView empty document', () => {
+  it('greets with no hint rows, and picks another greeting only once reopened', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 25, 9))
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.999)
+    random.mockReturnValueOnce(0.5).mockReturnValueOnce(0)
+    seedFeed('c1', [])
+    const view = draw('c1')
+    expect(await screen.findByText("Morning. What's first?")).toBeInTheDocument()
+    expect(screen.queryByText('Describe the change…')).not.toBeInTheDocument()
+    for (const label of ['GOAL', 'WHERE', 'KEEP']) {
+      expect(screen.queryByText(label)).not.toBeInTheDocument()
+    }
+
+    await type('x', DOCUMENT)
+    await act(async () => grabbed.editor!.tf.deleteBackward('character'))
+    await act(async () => view.redraw({ isActivePane: false }))
+    expect(await screen.findByText("Morning. What's first?")).toBeInTheDocument()
+
+    await act(async () => view.redraw({ visible: false }))
+    await act(async () => view.redraw({}))
+    expect(await screen.findByText('Who hurt the build?')).toBeInTheDocument()
+  })
+})
+
 describe('AgentChatView on a phone', () => {
   beforeEach(() => {
     platform.mobile = true

@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -14,7 +13,7 @@ import { promoteDraftThread } from '@/components/layout/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import { Button } from '@/components/ui/button'
 import { isSendKey } from '@/features/agent/chat/lib/send-key'
-import { newThreadGreeting } from '@/features/agent/chat/new-thread-greeting'
+import { useNewThreadGreeting } from '@/features/agent/hooks/use-new-thread-greeting'
 import { ComposerActionButton } from '@/features/agent/composer/composer-action-button'
 import { DraftAttachments } from '@/features/agent/composer/draft-attachments'
 import { LIMIT_MB } from '@/features/agent/composer/lib/attach-staged'
@@ -125,18 +124,6 @@ function useDraftPromotion(
   return { sending, error, send, openTerminal, ...attachments }
 }
 
-const greet = () => newThreadGreeting(new Date(), Math.random)
-
-function useGreeting(isVisible: boolean) {
-  const [greeting, setGreeting] = useState(() => (isVisible ? greet() : ''))
-  const wasVisible = useRef(isVisible)
-  useEffect(() => {
-    if (isVisible && !wasVisible.current) setGreeting(greet())
-    wasVisible.current = isVisible
-  }, [isVisible])
-  return greeting
-}
-
 function dismissOnEscape(event: KeyboardEvent, onDismiss: (() => void) | undefined) {
   if (event.key !== 'Escape' || event.defaultPrevented) return
   if (!isImeKey(event.nativeEvent)) onDismiss?.()
@@ -148,7 +135,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
   const [entrance] = useState(props.surface === 'welcome')
   const pick = useDraftPickStore((s) => s[props.chatId]) ?? NO_PICK
   const draft = useDraftPromotion(props, editorRef, pick)
-  const greeting = useGreeting(props.isVisible)
+  const greeting = useNewThreadGreeting(props)
 
   return (
     <section

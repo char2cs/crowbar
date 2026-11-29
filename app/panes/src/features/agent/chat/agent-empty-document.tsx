@@ -7,7 +7,6 @@ import {
   useRef,
 } from 'react'
 import type { ReactNode, Ref, RefObject } from 'react'
-import { GhostPrompts } from '@/features/agent/chat/ghost-prompts'
 import { ComposerActionButton } from '@/features/agent/composer/composer-action-button'
 import { IS_MOBILE } from '@/utils/platform'
 
@@ -20,7 +19,12 @@ function lastLineTop(doc: HTMLElement, headerClearancePx = 0): number {
   const editable = doc.querySelector<HTMLElement>('[data-slate-editor]')
   const last = editable?.lastElementChild
   if (!last || !editable?.textContent) return firstLineTop(headerClearancePx)
-  return last.getBoundingClientRect().bottom - doc.getBoundingClientRect().top
+  const placeholder = editable.querySelector('[data-slate-placeholder]')
+  const bottom = Math.max(
+    last.getBoundingClientRect().bottom,
+    placeholder?.getBoundingClientRect().bottom ?? 0,
+  )
+  return bottom - doc.getBoundingClientRect().top
 }
 
 export interface AgentEmptyDocumentHandle {
@@ -90,7 +94,6 @@ export function AgentEmptyDocument({
 
   return (
     <div ref={handleRef} className="dochandle" data-touch={IS_MOBILE || undefined}>
-      {!hasText && <GhostPrompts />}
       <div className="inner">
         {banner ? (
           <div className="banner">{banner}</div>
