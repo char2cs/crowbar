@@ -1,4 +1,4 @@
-use layout::{Command, Layout, SpaceId, Tab};
+use layout::{Command, Layout, SpaceId, Tab, TabId};
 use protocol::PaneId;
 
 use crate::panes::ide::tab_scope::TabScope;
@@ -102,9 +102,10 @@ impl ShellState {
     ) {
         let space = SpaceId::new(self.space.active());
         let layout = self.history.layout();
+        let shown = layout.showing(space.as_str()).map(Tab::id);
         let stranded = closes.iter();
         let stranded: Vec<(PaneId, String)> = stranded
-            .filter_map(|command| stranded_by(layout, command, gone))
+            .filter_map(|command| stranded_by(layout, command, (gone, shown)))
             .collect();
         let serials = self.serials.clone();
         let moves = stranded.into_iter();
@@ -118,14 +119,15 @@ impl ShellState {
 fn stranded_by(
     layout: &Layout,
     command: &Command,
-    gone: &[String],
+    (gone, shown): (&[String], Option<TabId>),
 ) -> Option<(PaneId, String)> {
     let Command::ClosePane { pane } = command else {
         return None;
     };
     let tab = layout.tab_of(pane)?;
-    let left = gone.iter().any(|name| name == tab.space());
-    left.then(|| (pane.clone(), tab.title().to_owned()))
+    let out_of_view = named(gone, tab.space()) || shown != Some(tab.id());
+    let stranded = !gone.is_empty() && out_of_view;
+    stranded.then(|| (pane.clone(), tab.title().to_owned()))
 }
 
 fn named(

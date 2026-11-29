@@ -2,7 +2,7 @@ use std::slice;
 
 use gpui::{Context, Entity, MouseDownEvent, Subscription, Window};
 use keymap::ShellCommand;
-use layout::Command;
+use layout::{Command, TabId};
 use layoutview::{LayoutEvent, LayoutView};
 use sidebarview::Sidebar;
 use ui::ToastKind;
@@ -207,17 +207,7 @@ impl ShellView {
         left: (&[String], &[String]),
         cx: &mut Context<'_, Self>,
     ) {
-        let on_screen = self.layout.read(cx).shown_tab();
-        let owner = |this: &Self| {
-            let tab = this.state.layout().tab(on_screen?);
-            tab.map(|tab| tab.space().to_owned())
-        };
-        let before = owner(self);
         self.close_leaving(left, Closing::Departed, cx);
-        let handed = owner(self).filter(|after| Some(after) != before.as_ref());
-        if let Some(space) = handed {
-            self.choose_space(&space);
-        }
     }
 
     fn close_leaving(
@@ -226,12 +216,17 @@ impl ShellView {
         closing: fn(Vec<Command>) -> Closing,
         cx: &mut Context<'_, Self>,
     ) {
+        let on_screen = self.layout.read(cx).shown_tab();
+        let on_screen = on_screen.and_then(|tab| Some((tab, self.owner_of(tab)?)));
         let scope = self.tab_scope();
         let commands = self.state.departing((chats, spaces), scope);
         let layout = self.state.layout();
         let (saved, unsaved) = split_unsaved(layout, commands, &self.state.dirty());
         if !saved.is_empty() {
             self.apply_guarded(saved, cx);
+        }
+        if let Some(shown) = on_screen {
+            self.keep_showing(shown, cx);
         }
         if unsaved.is_empty() {
             return;
@@ -241,6 +236,26 @@ impl ShellView {
             gone: spaces.to_vec(),
         };
         self.guard(request, cx);
+    }
+
+    fn keep_showing(
+        &mut self,
+        (tab, before): (TabId, String),
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(heir) = self.owner_of(tab).filter(|heir| *heir != before) else {
+            return;
+        };
+        self.choose_space(&heir);
+        self.apply_guarded(vec![Command::ActivateTab { tab }], cx);
+    }
+
+    fn owner_of(
+        &self,
+        tab: TabId,
+    ) -> Option<String> {
+        let held = self.state.layout().tab(tab);
+        held.map(|tab| tab.space().to_owned())
     }
 }
 
@@ -477,25 +492,70 @@ mod tests {
         }
     }
 
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    enum Handed {
+        Saved,
+        Unsaved,
+        UnsavedElsewhere,
+    }
+
+    type Left = (Option<String>, Option<String>, bool, bool);
+
+    fn remove_the_owner_of_a_shared_tab(
+        cx: &mut TestAppContext,
+        handed: Handed,
+    ) -> Left {
+        let mut opened = crate::shell::shell_view::test_support::listed(cx);
+        for (chat, space) in [("t1", "p1"), ("t2", "p2"), ("t3", "p2")] {
+            opened.space.know((chat, space));
+        }
+        let space = std::rc::Rc::clone(&opened.space);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            space.select("p2");
+            crate::test_support::open_chat(&mut shell.state, "t3");
+            space.select("p1");
+            let shared = shell.state.layout().tabs()[0].id();
+            crate::test_support::open_chat_beside(&mut shell.state, "t2");
+            let layout = shell.state.layout();
+            let survivor = open_chats::panes_showing(layout, &["t2".to_owned()]).remove(0);
+            let spec = PaneSpec::editor("t1", "src/a.rs").unwrap();
+            let file = (handed != Handed::Saved).then(|| {
+                shell.state.open_spec(spec.clone());
+                let file = shell.state.document_pane(&spec).unwrap();
+                shell.state.mark_dirty(file.clone());
+                file
+            });
+            if handed == Handed::UnsavedElsewhere {
+                space.select("p2");
+            }
+            shell.refresh(cx);
+            space.select("p2");
+            shell.close_departed((&["t1".to_owned()], &["p1".to_owned()]), cx);
+            let layout = shell.state.layout();
+            let shown = shell.state.showing().map(layout::Tab::id);
+            let owner = layout.tab_of(&survivor).map(|tab| tab.space().to_owned());
+            let in_view = |pane| layout.tab_of(pane).map(layout::Tab::id) == shown;
+            let asked_in_view = file.as_ref().is_none_or(in_view);
+            let chosen = shell.data.active_project();
+            (owner, chosen, shown == Some(shared), asked_in_view)
+        })
+    }
+
     #[gpui::test]
     fn removing_the_space_that_owns_the_tab_on_screen_follows_the_survivor(
         cx: &mut TestAppContext
     ) {
-        let mut opened = crate::shell::shell_view::test_support::listed(cx);
-        opened.space.know(("t1", "p1"));
-        opened.space.know(("t2", "p2"));
-        let shell = opened.shell.clone();
-        let (survivor, chosen) = shell.update(&mut opened.window, |shell, cx| {
-            crate::test_support::open_chat_beside(&mut shell.state, "t2");
-            shell.refresh(cx);
-            let layout = shell.state.layout();
-            let pane = open_chats::panes_showing(layout, &["t2".to_owned()]).remove(0);
-            shell.close_departed((&[], &["p1".to_owned()]), cx);
-            let tab = shell.state.layout().tab_of(&pane);
-            let chosen = shell.data.active_project();
-            (tab.map(|tab| tab.space().to_owned()), chosen)
-        });
-        assert_eq!(survivor.as_deref(), Some("p2"), "its tab is handed over");
-        assert_eq!(chosen, Some("p2".into()), "and stays on screen");
+        for handed in [Handed::Saved, Handed::Unsaved] {
+            let left = remove_the_owner_of_a_shared_tab(&mut *cx, handed);
+            let heir = Some("p2".to_owned());
+            assert_eq!(left, (heir.clone(), heir, true, true), "{handed:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_handed_over_tab_off_screen_never_hides_what_is_asked_about(cx: &mut TestAppContext) {
+        let (_, _, shared, asked_in_view) =
+            remove_the_owner_of_a_shared_tab(cx, Handed::UnsavedElsewhere);
+        assert_eq!((shared, asked_in_view), (false, true));
     }
 }
