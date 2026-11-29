@@ -116,6 +116,15 @@ impl DemoShell {
     }
 
     #[must_use]
+    pub fn with_remote(
+        mut self,
+        state: HostState,
+    ) -> Self {
+        self.remote = state;
+        self
+    }
+
+    #[must_use]
     pub fn refusing(
         mut self,
         command: Command,
@@ -291,6 +300,13 @@ fn rich_rows() -> Vec<Row> {
 }
 
 impl HostSpaces for DemoShell {
+    fn sync_on(
+        &self,
+        _: &HostId,
+    ) -> ScopeSync {
+        self.sync
+    }
+
     fn projects_on(
         &self,
         host: &HostId,
@@ -303,10 +319,6 @@ impl HostSpaces for DemoShell {
 }
 
 impl SpaceList for DemoShell {
-    fn sync(&self) -> ScopeSync {
-        self.sync
-    }
-
     fn projects(&self) -> Vec<Project> {
         let names = [
             ("inv", Mark::Fallback),

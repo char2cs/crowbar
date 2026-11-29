@@ -1,7 +1,12 @@
 use crate::shell::HostId;
+use crate::shell::switcher::ScopeSync;
 use crate::shell::switcher::project::Project;
 
 pub trait HostSpaces {
+    fn sync_on(
+        &self,
+        host: &HostId,
+    ) -> ScopeSync;
     fn projects_on(
         &self,
         host: &HostId,

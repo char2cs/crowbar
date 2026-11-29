@@ -113,11 +113,11 @@ impl Sidebar {
         if let Some(hits) = hits {
             return Self::hit_list(hits, cx);
         }
+        if self.waits_for_spaces(self.viewed_host().as_ref()) {
+            return skeleton_rows(width - SKELETON_MARGIN).into_any_element();
+        }
         if self.browsed_host().is_some() {
             return self.lone_tail(cx);
-        }
-        if self.waits_for_spaces() {
-            return skeleton_rows(width - SKELETON_MARGIN).into_any_element();
         }
         self.keep_moving(window, cx);
         let active = self.data.active_project();

@@ -28,6 +28,7 @@ pub(crate) struct Recorder {
     filled: RefCell<Filled>,
     noticed: RefCell<Vec<(ProjectId, Notice)>>,
     lent: RefCell<Vec<Project>>,
+    loading: RefCell<Vec<HostId>>,
 }
 
 impl Recorder {
@@ -45,6 +46,7 @@ impl Recorder {
             filled: RefCell::new(Vec::new()),
             noticed: RefCell::new(Vec::new()),
             lent: RefCell::new(Vec::new()),
+            loading: RefCell::new(Vec::new()),
         }
     }
 
@@ -107,6 +109,17 @@ impl Recorder {
         });
     }
 
+    pub(crate) fn keep_loading(
+        &self,
+        host: &str,
+    ) {
+        self.loading.borrow_mut().push(HostId::from(host));
+    }
+
+    pub(crate) fn finish_loading(&self) {
+        self.loading.borrow_mut().clear();
+    }
+
     pub(crate) fn notice(
         &self,
         space: &str,
@@ -140,6 +153,16 @@ impl sidebar::Sink for Recorder {
 }
 
 impl HostSpaces for Recorder {
+    fn sync_on(
+        &self,
+        host: &HostId,
+    ) -> ScopeSync {
+        if self.loading.borrow().contains(host) {
+            return ScopeSync::Pending;
+        }
+        self.data.sync_on(host)
+    }
+
     fn projects_on(
         &self,
         host: &HostId,
@@ -152,10 +175,6 @@ impl HostSpaces for Recorder {
 }
 
 impl SpaceList for Recorder {
-    fn sync(&self) -> ScopeSync {
-        self.data.sync()
-    }
-
     fn projects(&self) -> Vec<Project> {
         self.lists.set(self.lists.get() + 1);
         let mut projects = self.data.projects();

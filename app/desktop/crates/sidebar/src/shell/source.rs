@@ -49,6 +49,7 @@ impl<T> Source for T where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::shell::HostId;
     use crate::shell::switcher::ScopeSync;
     use crate::test_support::DemoShell;
 
@@ -61,7 +62,8 @@ mod tests {
 
     #[test]
     fn a_loading_source_reports_pending_and_a_ready_one_ready() {
-        assert_eq!(DemoShell::loading().sync(), ScopeSync::Pending);
-        assert_eq!(DemoShell::reference().sync(), ScopeSync::Ready);
+        let local = HostId::from("local");
+        assert_eq!(DemoShell::loading().sync_on(&local), ScopeSync::Pending);
+        assert_eq!(DemoShell::reference().sync_on(&local), ScopeSync::Ready);
     }
 }

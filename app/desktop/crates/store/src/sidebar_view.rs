@@ -94,7 +94,10 @@ impl RowActions for SidebarView {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::{Changes, ChangesSource as _, FilesSource as _, ScopeSync, SpaceList as _};
+    use sidebar::{
+        Changes, ChangesSource as _, FilesSource as _, HostId, HostSpaces as _, ScopeSync,
+        SpaceList as _,
+    };
 
     use super::*;
     use crate::test_support::state;
@@ -103,7 +106,7 @@ mod tests {
     fn the_view_answers_from_the_shared_state() {
         let (state, _) = state();
         let view = SidebarView::new(Hub::new(state, Arc::new(|| {})), SettingsSlot::default());
-        assert_eq!(view.sync(), ScopeSync::Ready);
+        assert_eq!(view.sync_on(&HostId::from("local")), ScopeSync::Ready);
         assert_eq!(view.projects().len(), 1);
         assert!(!view.can_start_terminal_thread());
         assert_eq!(view.files().len(), 0);

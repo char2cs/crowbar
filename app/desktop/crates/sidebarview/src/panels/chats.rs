@@ -25,7 +25,7 @@ use gpui::{
     AnyElement, Context, Div, DragMoveEvent, InteractiveElement, IntoElement, ParentElement,
     SharedString, Styled, Window, div, px,
 };
-use sidebar::{EdgeScroll, HostTone, Notice, Project, ProjectTree, ScopeSync};
+use sidebar::{EdgeScroll, HostId, HostTone, Notice, Project, ProjectTree, ScopeSync};
 use ui::{DraggedRow, ScrollArea};
 
 use crate::column::overview::Shares;
@@ -75,7 +75,7 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        if self.waits_for_spaces() {
+        if self.waits_for_spaces(self.data.shown_host().as_ref()) {
             let skeleton = skeleton_rows(width - SKELETON_MARGIN).into_any_element();
             return self.under_modes(skeleton, width, cx);
         }
@@ -137,13 +137,18 @@ impl Sidebar {
             .into_any_element()
     }
 
-    pub(crate) fn waits_for_spaces(&self) -> bool {
-        if self.data.sync() == ScopeSync::Ready {
+    pub(crate) fn waits_for_spaces(
+        &self,
+        host: Option<&HostId>,
+    ) -> bool {
+        let Some(wanted) = host else {
+            return true;
+        };
+        if self.data.sync_on(wanted) == ScopeSync::Ready {
             return false;
         }
-        let shown = self.data.shown_host();
         let hosts = self.data.hosts();
-        let host = hosts.iter().find(|host| Some(&host.id) == shown.as_ref());
+        let host = hosts.iter().find(|host| &host.id == wanted);
         host.is_none_or(|host| matches!(host.state.tone(), HostTone::Online | HostTone::Unsettled))
     }
 

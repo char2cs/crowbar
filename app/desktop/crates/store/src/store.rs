@@ -198,7 +198,7 @@ mod tests {
 
     use protocol::DaemonTransport;
     use sidebar::{
-        ActiveSpace as _, Command, ProjectId, RowId, ScopeSync, Sink as _, SpaceList as _,
+        ActiveSpace as _, Command, HostId, HostSpaces as _, ProjectId, RowId, ScopeSync, Sink as _,
     };
     use tokio::sync::{Notify, mpsc};
 
@@ -341,7 +341,7 @@ mod tests {
         changed: &Notify,
     ) {
         let view = data.view();
-        while view.sync() != ScopeSync::Ready {
+        while view.sync_on(&HostId::from("local")) != ScopeSync::Ready {
             changed.notified().await;
         }
     }
@@ -359,7 +359,7 @@ mod tests {
         let mut rig = start();
         let view = rig.data.view();
         assert_eq!(
-            view.sync(),
+            view.sync_on(&HostId::from("local")),
             ScopeSync::Pending,
             "nothing has been heard yet"
         );

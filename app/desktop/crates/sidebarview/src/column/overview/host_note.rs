@@ -6,7 +6,7 @@ use gpui::{
     App, Div, FontWeight, Hsla, InteractiveElement, ParentElement, SharedString, Stateful, Styled,
     div, px,
 };
-use sidebar::{Host, HostTone, ScopeSync};
+use sidebar::{Host, HostTone};
 use ui::{Icon, IconName, Surface, Theme};
 
 use crate::column::overview::tail::TailLine;
@@ -73,10 +73,6 @@ impl Sidebar {
         let Some(host) = hosts.find(|host| Some(&host.id) == shown.as_ref()) else {
             return Vec::new();
         };
-        let loading = self.data.sync() != ScopeSync::Ready;
-        if loading && host.state.tone() == HostTone::Online {
-            return Vec::new();
-        }
         let Some(text) = note_text(&host, spaces) else {
             return Vec::new();
         };
@@ -157,5 +153,28 @@ mod tests {
         press(cx, "overview-retry");
         let retried = Command::RetryHost(HostId::from("devbox"));
         assert_eq!(recorder.sent(), vec![retried]);
+    }
+
+    #[gpui::test]
+    fn browsing_a_host_not_heard_from_never_calls_it_empty(cx: &mut TestAppContext) {
+        let cases = [(HostState::Up, true), (HostState::Down, false)];
+        for (state, waits) in cases {
+            let data = DemoShell::rich().with_remote(state);
+            let (recorder, sidebar, cx) = open(&mut *cx, data);
+            cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+            recorder.keep_loading("devbox");
+            press(cx, "space-button");
+            press(cx, "rail-host-devbox");
+            let skeleton = cx.debug_bounds("sidebar-skeleton").is_some();
+            let note = cx.debug_bounds("overview-host-note").is_some();
+            assert_eq!((skeleton, note), (waits, !waits), "{state:?}");
+            let retry = cx.debug_bounds("overview-retry").is_some();
+            assert_eq!(retry, !waits, "{state:?}");
+            recorder.finish_loading();
+            sidebar.update(cx, Sidebar::data_changed);
+            cx.run_until_parked();
+            assert!(cx.debug_bounds("sidebar-skeleton").is_none(), "{state:?}");
+            assert!(cx.debug_bounds("overview-host-note").is_some(), "{state:?}");
+        }
     }
 }

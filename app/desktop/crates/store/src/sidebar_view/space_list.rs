@@ -5,6 +5,13 @@ use crate::sidebar_view::SidebarView;
 use crate::sidebar_view::hosts as host_reads;
 
 impl HostSpaces for SidebarView {
+    fn sync_on(
+        &self,
+        host: &HostId,
+    ) -> ScopeSync {
+        self.hub.read(|state| reads::sync_on(state, host.as_str()))
+    }
+
     fn projects_on(
         &self,
         host: &HostId,
@@ -15,10 +22,6 @@ impl HostSpaces for SidebarView {
 }
 
 impl SpaceList for SidebarView {
-    fn sync(&self) -> ScopeSync {
-        self.hub.read(reads::sync)
-    }
-
     fn projects(&self) -> Vec<Project> {
         self.hub.read(reads::projects)
     }
@@ -42,7 +45,7 @@ impl HostChoice for SidebarView {
 mod tests {
     use std::sync::Arc;
 
-    use sidebar::{HostChoice as _, HostId, HostSpaces as _, SpaceList as _};
+    use sidebar::{HostChoice as _, HostId, HostSpaces as _, ScopeSync, SpaceList as _};
 
     use crate::live::{HostSlot, HostSpec, Hub, LinkState, SettingsSlot};
     use crate::reads;
@@ -70,6 +73,9 @@ mod tests {
         let listed = |host: &str| view.projects_on(&HostId::from(host));
         assert_ne!(shown, Vec::new());
         assert_eq!((listed("local"), listed("box")), (shown, Vec::new()));
+        let synced = |host: &str| view.sync_on(&HostId::from(host));
+        let both = (synced("local"), synced("box"));
+        assert_eq!(both, (ScopeSync::Ready, ScopeSync::Pending));
         assert_eq!(view.projects(), Vec::new());
     }
 

@@ -25,8 +25,11 @@ use sidebar::{
 use crate::live::{HostSlot, LinkState, State};
 use crate::rows::{pending as pending_rows, project as project_rows};
 
-pub(crate) fn sync(state: &State) -> ScopeSync {
-    if shown(state).is_some_and(|slot| slot.store.synced()) {
+pub(crate) fn sync_on(
+    state: &State,
+    host: &str,
+) -> ScopeSync {
+    if slot_of(state, host).is_some_and(|slot| slot.store.synced()) {
         return ScopeSync::Ready;
     }
     ScopeSync::Pending
@@ -47,8 +50,14 @@ pub(crate) fn projects_on(
     state: &State,
     host: &str,
 ) -> Vec<Project> {
-    let slot = state.hosts.iter().find(|slot| slot.spec.id == host);
-    slot.map_or_else(Vec::new, |slot| listed_on(state, slot))
+    slot_of(state, host).map_or_else(Vec::new, |slot| listed_on(state, slot))
+}
+
+fn slot_of<'a>(
+    state: &'a State,
+    host: &str,
+) -> Option<&'a HostSlot> {
+    state.hosts.iter().find(|slot| slot.spec.id == host)
 }
 
 fn listed_on(
@@ -167,7 +176,7 @@ mod tests {
     type Check = fn(&mut State);
 
     fn synced_host_lists_spaces(state: &mut State) {
-        assert_eq!(sync(state), ScopeSync::Ready);
+        assert_eq!(sync_on(state, "local"), ScopeSync::Ready);
         assert_eq!(projects(state).len(), 1);
         assert_eq!(active_project(state), Some(ProjectId::from("p")));
     }
@@ -195,7 +204,7 @@ mod tests {
 
     fn an_unsynced_store_is_pending(state: &mut State) {
         state.hosts[0].store = Entities::default();
-        assert_eq!(sync(state), ScopeSync::Pending);
+        assert_eq!(sync_on(state, "local"), ScopeSync::Pending);
         assert_eq!(projects(state).len(), 0);
     }
 
