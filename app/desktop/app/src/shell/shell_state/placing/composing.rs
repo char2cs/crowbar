@@ -39,7 +39,8 @@ impl ShellState {
             return None;
         }
         let held = self.history.layout().composer(&self.space());
-        held.filter(|held| ComposerSurface::of(&held.params) != Some(ComposerSurface::Modal))
+        let seatable = held.filter(|held| self.space.drafts_new_threads() || !unsent_draft(held));
+        seatable.filter(|held| ComposerSurface::of(&held.params) != Some(ComposerSurface::Modal))
     }
 
     pub(crate) fn awaiting_composer(
@@ -122,6 +123,10 @@ impl ShellState {
         self.run(opening);
         any
     }
+}
+
+fn unsent_draft(composer: &PaneInstance) -> bool {
+    draft_of(&composer.params).is_some_and(|own| DraftThread::is_draft(&own.id))
 }
 
 fn awaits(composer: &PaneInstance) -> bool {

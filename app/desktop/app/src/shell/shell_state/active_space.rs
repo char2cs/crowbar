@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-pub(crate) trait ActiveSpace {
+use crate::shell::shell_state::thread_style::ThreadStyle;
+
+pub(crate) trait ActiveSpace: ThreadStyle {
     fn active(&self) -> String;
 
     fn of_chat(

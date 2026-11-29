@@ -241,6 +241,7 @@ mod tests {
     }
 
     fn terminal_first(opened: &mut Opened) {
+        opened.space.prefer_terminal();
         let shell = opened.shell.clone();
         shell.update(&mut opened.window, |shell, _| {
             let backend = shell.settings_backend().expect("settings");
@@ -422,6 +423,43 @@ mod tests {
             .shell
             .read_with(&opened.window, |shell, _| thread_rows(shell, OTHER));
         assert_eq!(rows, 0);
+    }
+
+    fn chat_first_again(opened: &mut Opened) {
+        opened.space.prefer_chat();
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, _| {
+            let backend = shell.settings_backend().expect("settings");
+            let key = Key::new("chatIsDefaultPresentation");
+            backend.set(&key, Value::Bool(true)).expect("stored");
+        });
+        opened.window.run_until_parked();
+    }
+
+    fn staged(opened: &mut Opened) -> (Option<PaneId>, bool) {
+        let offered = opened.window.debug_bounds("empty-new-thread").is_some();
+        let seated = opened.shell.read_with(&opened.window, |shell, _| {
+            let composer = shell.state.stage_composer();
+            composer.map(|held| held.pane_id.clone())
+        });
+        (seated, offered)
+    }
+
+    #[gpui::test]
+    fn turning_chat_by_default_off_takes_a_seated_composer_off_the_stage(cx: &mut TestAppContext) {
+        let mut opened = empty_space(cx);
+        let (pane, params) = composer(&opened, OTHER).expect("a composer");
+        register(&mut opened, &pane);
+        terminal_first(&mut opened);
+        assert_eq!(staged(&mut opened), (None, true), "the button instead");
+        assert!(!shown_and_focused(&mut opened, &pane).0, "not drawn");
+        assert_eq!(
+            composer(&opened, OTHER),
+            Some((pane.clone(), params)),
+            "kept"
+        );
+        chat_first_again(&mut opened);
+        assert_eq!(staged(&mut opened), (Some(pane), false), "the same one");
     }
 
     #[gpui::test]
