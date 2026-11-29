@@ -348,20 +348,32 @@ mod tests {
         })
     }
 
+    fn assert_bare_fill(
+        cx: &mut TestAppContext,
+        mode: ui::ThemeMode,
+        presence: Presence,
+    ) {
+        let mut row = chat("Refactor");
+        row.presence = presence;
+        let cx = mounted(cx, row);
+        cx.update(|window, cx| {
+            Theme::of(cx).with_mode(mode).install(cx);
+            window.refresh();
+        });
+        cx.run_until_parked();
+        let filled = presence == Presence::Current;
+        assert_eq!(dressing(cx), (filled, 0, 0), "{mode:?} {presence:?}");
+    }
+
     #[gpui::test]
     fn the_current_row_is_a_bare_fill_without_outline_or_shadow(cx: &mut TestAppContext) {
-        for mode in [ui::ThemeMode::Light, ui::ThemeMode::Dark] {
-            for (presence, filled) in [(Presence::Absent, false), (Presence::Current, true)] {
-                let mut row = chat("Refactor");
-                row.presence = presence;
-                let cx = mounted(&mut *cx, row);
-                cx.update(|window, cx| {
-                    Theme::of(cx).with_mode(mode).install(cx);
-                    window.refresh();
-                });
-                cx.run_until_parked();
-                assert_eq!(dressing(cx), (filled, 0, 0), "{mode:?} {presence:?}");
-            }
+        for (mode, presence) in [
+            (ui::ThemeMode::Light, Presence::Absent),
+            (ui::ThemeMode::Light, Presence::Current),
+            (ui::ThemeMode::Dark, Presence::Absent),
+            (ui::ThemeMode::Dark, Presence::Current),
+        ] {
+            assert_bare_fill(cx, mode, presence);
         }
     }
 }
