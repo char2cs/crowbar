@@ -11,7 +11,7 @@ use ui::{Motion, Surface, Theme, on_context_click};
 use crate::event::Event;
 use crate::gesture::{DragSession, TabDrop};
 use crate::span::Span;
-use crate::strip_metrics::{BODY_INSET, BODY_TOP, JOINED_DEPTH, ROW_HEIGHT, as_float, body_width};
+use crate::strip_metrics::{BODY_INSET, BODY_TOP, JOINED_DEPTH, ROW_HEIGHT, body_width};
 use crate::tab::{CloseAction, ShellLook, TabShell, TabView};
 use crate::tab_bar::render::menu_action;
 use crate::tab_bar::tab_fades::separator_hidden;
@@ -28,13 +28,13 @@ impl TabBar {
     pub(crate) fn slot(
         &self,
         index: usize,
-        (width, dx): (f32, f32),
+        (span, dx): (Span, f32),
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let Some(tab) = self.tabs.get(index) else {
             return div().into_any_element();
         };
-        let id = tab.id;
+        let (id, width) = (tab.id, span.width);
         let at = ((self.clock)(), Motion::of(cx));
         let body = div()
             .absolute()
@@ -43,7 +43,7 @@ impl TabBar {
             .child(self.shell((index, tab), width, cx));
         let separator = Self::separator(self.separators.value(id, 0.0, at), cx);
         let place = Span {
-            x: as_float(index) * width + dx,
+            x: span.x + dx,
             width,
         };
         let shown = self.uncovered(id, place, at);
@@ -264,6 +264,48 @@ mod tests {
             [bar.merge_of(TabId(1), at), bar.merge_of(TabId(2), at)]
         });
         assert_eq!(merged, [(0.0, 0.0), (0.0, 1.0)]);
+    }
+
+    fn last_body_short_of_the_row(
+        cx: &mut TestAppContext,
+        (count, active): (u64, u64),
+        available: f32,
+    ) -> f32 {
+        let tabs: Vec<_> = (1..=count).map(|id| view(id, &["a"])).collect();
+        let harness = open(cx, tabs.clone(), 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        cx.update(|_, cx| cx.set_global(Motion::reduced()));
+        let width = crate::strip_metrics::LIGHTS_PADDING - 3.0 + available;
+        cx.simulate_resize(gpui::size(px(width), px(400.0)));
+        bar.update(cx, |bar, cx| bar.set_sidebar(SidebarState::OpenRight, cx));
+        cx.run_until_parked();
+        bar.update(cx, |bar, cx| {
+            bar.set_tabs(tabs, Some(TabId(active)), cx);
+        });
+        cx.run_until_parked();
+        let body = cx.debug_bounds("tab-body").expect("body");
+        f32::from(px(width) - body.right())
+    }
+
+    #[gpui::test]
+    fn the_last_tab_of_a_filled_strip_ends_where_a_right_sidebar_s_pane_ends(
+        cx: &mut TestAppContext
+    ) {
+        let widths = (1..=7_u8).flat_map(|count| (0..8_u8).map(move |half| (count, half)));
+        let cases = widths.flat_map(|(count, half)| {
+            let available = 113.0 * f32::from(count) + 0.5 * f32::from(half);
+            [count, 1].map(|active| ((u64::from(count), u64::from(active)), available))
+        });
+        for (tabs, available) in cases {
+            let short = last_body_short_of_the_row(&mut cx.new_app(), tabs, available);
+            assert_eq!(short, 0.0, "{tabs:?} in {available}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_last_tab_scrolled_into_view_ends_flush_too(cx: &mut TestAppContext) {
+        let short = last_body_short_of_the_row(cx, (6, 6), 300.5);
+        assert_eq!(short, 0.0);
     }
 
     #[gpui::test]

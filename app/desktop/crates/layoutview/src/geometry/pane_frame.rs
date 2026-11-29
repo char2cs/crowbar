@@ -2,7 +2,7 @@ use layout::Rect;
 
 use crate::geometry::chrome_context::ChromeContext;
 use crate::geometry::corners::Corners;
-use crate::geometry::edge_contact::EdgeContact;
+use crate::geometry::edge_contact::{EdgeContact, near};
 use crate::geometry::insets::Insets;
 use crate::host::pane_hole::PaneHole;
 
@@ -22,7 +22,7 @@ impl PaneFrame {
         chrome: ChromeContext,
     ) -> Self {
         let contact = EdgeContact::of(slot, content, chrome);
-        let outer = shrink(snapped(slot), contact.margin);
+        let outer = shrink(snapped(slot, content), contact.margin);
         Self {
             outer,
             ring: contact.ring,
@@ -162,12 +162,18 @@ fn inside_ring(
     }
 }
 
-fn snapped(rect: Rect) -> Rect {
+fn snapped(
+    rect: Rect,
+    content: Rect,
+) -> Rect {
     let (left, top) = (rect.x.round(), rect.y.round());
+    let (far, end) = (rect.x + rect.width, content.x + content.width);
+    let right = near(far, end).then_some(end);
+    let right = right.unwrap_or_else(|| far.round());
     Rect {
         x: left,
         y: top,
-        width: (rect.x + rect.width).round() - left,
+        width: right - left,
         height: (rect.y + rect.height).round() - top,
     }
 }
@@ -377,6 +383,26 @@ mod tests {
             (745.0, 753.0),
             "the sash and a margin on each side of it"
         );
+    }
+
+    #[test]
+    fn only_the_panes_at_the_content_s_right_end_on_its_fraction_of_a_pixel() {
+        let content = Rect {
+            width: 904.5,
+            ..CONTENT
+        };
+        let right = Rect {
+            width: 449.5,
+            ..RIGHT_HALF
+        };
+        let end = |slot| {
+            let frame = PaneFrame::new(slot, content, SIDEBAR_RIGHT);
+            frame.outer.x + frame.outer.width
+        };
+        let cases = [(content, 1200.5), (right, 1200.5), (LEFT_HALF, 744.0)];
+        for (slot, expected) in cases {
+            assert_eq!(end(slot), expected, "{slot:?}");
+        }
     }
 
     #[test]

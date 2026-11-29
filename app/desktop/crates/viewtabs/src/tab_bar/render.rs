@@ -65,7 +65,7 @@ impl Render for TabBar {
                 .absolute()
                 .size_full(),
             )
-            .child(self.row(now, motion, cx))
+            .child(self.row((now, motion), window.scale_factor(), cx))
             .children(self.ghost((now, motion)))
             .children(self.drop_line(now, motion, cx))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::released))
@@ -80,8 +80,8 @@ impl Render for TabBar {
 impl TabBar {
     fn row(
         &self,
-        now: Instant,
-        motion: Motion,
+        at: (Instant, Motion),
+        scale: f32,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let (left, right) = self.sidebar.padding();
@@ -102,7 +102,7 @@ impl TabBar {
             .pl(px(left.max(0.0)))
             .pr(px(right.max(0.0)))
             .children(lead)
-            .child(self.clear_of_lights(self.scroller(now, motion, cx)))
+            .child(self.clear_of_lights(self.scroller(at, scale, cx)))
             .children(trail)
             .child(window_grip())
     }
@@ -162,8 +162,8 @@ impl TabBar {
 
     fn scroller(
         &self,
-        now: Instant,
-        motion: Motion,
+        (now, motion): (Instant, Motion),
+        scale: f32,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let spans = self.slot_spans();
@@ -174,7 +174,7 @@ impl TabBar {
             .zip(spans)
             .map(|((index, tab), span)| {
                 let dx = self.shift(index, tab.id, (now, motion));
-                self.slot(index, (span.width, dx), cx)
+                self.slot(index, (span.on_device_pixels(scale), dx), cx)
             })
             .collect();
         div()

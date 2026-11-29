@@ -250,6 +250,16 @@ mod tests {
         assert_eq!(cx.debug_bounds("empty-stage"), None, "a tab is open");
     }
 
+    #[gpui::test]
+    fn the_pane_ends_where_the_content_ends_at_a_half_pixel_width(cx: &mut TestAppContext) {
+        let empty = open(cx, &layout::Layout::default());
+        let cx = empty.cx;
+        cx.simulate_resize(gpui::size(px(900.5), px(600.0)));
+        cx.run_until_parked();
+        let pane = cx.debug_bounds("empty-stage").expect("a pane");
+        assert_eq!(pane.right(), px(900.5));
+    }
+
     #[test]
     fn model_axes_map_to_the_matching_sash_axes() {
         assert_eq!(

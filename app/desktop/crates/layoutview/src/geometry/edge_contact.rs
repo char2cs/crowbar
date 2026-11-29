@@ -16,7 +16,7 @@ pub(crate) struct EdgeContact {
     pub(crate) radius: Corners,
 }
 
-fn near(
+pub(crate) fn near(
     a: f32,
     b: f32,
 ) -> bool {
