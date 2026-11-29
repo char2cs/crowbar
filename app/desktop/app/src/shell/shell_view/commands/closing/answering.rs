@@ -58,12 +58,25 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         match step {
-            CloseStep::Run(closing) => self.run_closing(closing, window, cx),
+            CloseStep::Run(closing, discarded) => {
+                self.forget_discarded(&discarded);
+                self.run_closing(closing, window, cx);
+            },
             CloseStep::Wait(pending) => self.closes.hold(pending),
             CloseStep::Ask(pending) => self.ask_before_closing(pending, cx),
             CloseStep::Stop => self.ask_queued(window, cx),
         }
         cx.notify();
+    }
+
+    fn forget_discarded(
+        &self,
+        discarded: &[PaneId],
+    ) {
+        let editors = self.source.native().editors();
+        for pane in discarded {
+            editors.discard_draft(pane);
+        }
     }
 
     fn run_closing(
@@ -118,13 +131,19 @@ impl ShellView {
 mod tests {
     use super::super::test_support::{HOST_FILE, host_file, open};
     use super::super::test_support::{
-        alerts_asked, answer, open_over_files, quit_saving, typed_host_file,
+        alerts_asked, answer, close_window, open_over_files, quit_saving, restored_unseen,
+        typed_host_file,
     };
     use super::super::test_support::{document, focus};
     use super::*;
     use crate::panes::editor::document_request::DocumentRequest;
+    use crate::shell::inbox::request_queue::send;
+    use crate::shell::inbox::shell_request::ShellRequest;
     use crate::shell::shell_view::tests::{Opened, open_started_shell};
-    use crate::test_support::FakeDocuments;
+    use crate::test_support::{FakeDocuments, memory_drafts};
+
+    const QUIET: std::time::Duration = std::time::Duration::from_secs(1);
+    const DISCARD_BUTTON: usize = 1;
 
     fn typed_refused_file(opened: &mut Opened) -> PaneId {
         let pane = opened.shell.update(&mut opened.window, |shell, cx| {
@@ -155,7 +174,7 @@ mod tests {
         });
         opened.window.run_until_parked();
         assert!(!open(&opened, &file), "rescued and closed");
-        let kept = crate::test_support::memory_drafts(&opened.drafts);
+        let kept = memory_drafts(&opened.drafts);
         let draft = kept.get(&editor::host_uri(HOST_FILE));
         assert!(draft.is_some_and(|draft| draft.detached), "{draft:?}");
     }
@@ -199,5 +218,73 @@ mod tests {
             assert_eq!(opened.quits.get(), 0, "case {case}: not quit");
             assert_eq!(alerts_asked(&opened) - before, 2, "case {case}: asked");
         }
+    }
+
+    fn draft_kept(opened: &Opened) -> bool {
+        let drafts = memory_drafts(&opened.drafts);
+        drafts.get(&editor::host_uri(HOST_FILE)).is_some()
+    }
+
+    fn typed_and_paused(opened: &mut Opened) {
+        typed_host_file(opened);
+        opened.window.executor().advance_clock(QUIET);
+        opened.window.run_until_parked();
+    }
+
+    fn unseen(opened: &mut Opened) {
+        restored_unseen(opened);
+    }
+
+    fn by_the_window(opened: &mut Opened) {
+        assert!(!close_window(opened), "asked first");
+    }
+
+    fn by_quit(opened: &mut Opened) {
+        opened
+            .shell
+            .update(&mut opened.window, ShellView::request_quit);
+    }
+
+    fn by_the_gate_s_quit(opened: &mut Opened) {
+        opened.shell.update(&mut opened.window, |shell, _| {
+            let quit = ShellRequest::Startup(startup::Command::Quit);
+            send(&shell.requests, quit);
+        });
+        opened.window.run_until_parked();
+    }
+
+    type Step = fn(&mut Opened);
+
+    #[gpui::test]
+    fn discarding_on_the_way_out_leaves_no_draft_to_come_back(cx: &mut gpui::TestAppContext) {
+        let cases: [(&str, Step, Step); 4] = [
+            ("window", typed_and_paused, by_the_window),
+            ("quit", typed_and_paused, by_quit),
+            ("gate", typed_and_paused, by_the_gate_s_quit),
+            ("never drawn", unseen, by_quit),
+        ];
+        for (case, unsaved, leave) in cases {
+            let (mut opened, _documents) = open_over_files(cx);
+            unsaved(&mut opened);
+            assert!(draft_kept(&opened), "{case}: kept while unsaved");
+            opened.mock.press_button(DISCARD_BUTTON);
+            leave(&mut opened);
+            opened.window.run_until_parked();
+            assert!(!draft_kept(&opened), "{case}: discarded");
+        }
+    }
+
+    #[gpui::test]
+    fn a_quit_given_up_at_a_later_question_keeps_what_was_discarded_at_the_first(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let (mut opened, _documents) = open_over_files(cx);
+        typed_and_paused(&mut opened);
+        by_quit(&mut opened);
+        dirtied_later(&mut opened);
+        answer(&mut opened, CloseChoice::Discard);
+        answer(&mut opened, CloseChoice::Cancel);
+        assert_eq!(opened.quits.get(), 0, "not quit");
+        assert!(draft_kept(&opened), "the file is still open and unsaved");
     }
 }

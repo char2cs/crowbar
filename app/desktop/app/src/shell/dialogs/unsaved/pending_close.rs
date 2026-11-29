@@ -69,7 +69,7 @@ impl PendingClose {
 
     fn cancelled(self) -> CloseStep<Self> {
         match self.closing {
-            Closing::Departed(commands) => CloseStep::Run(Closing::Rescue(commands)),
+            Closing::Departed(commands) => CloseStep::Run(Closing::Rescue(commands), Vec::new()),
             _ => CloseStep::Stop,
         }
     }
@@ -90,12 +90,12 @@ impl PendingClose {
         flags: &DirtyPanes,
     ) -> CloseStep<Self> {
         if !matches!(self.closing, Closing::Window | Closing::Quit) {
-            return CloseStep::Run(self.closing);
+            return CloseStep::Run(self.closing, Vec::new());
         }
         let mut unasked = flags.all();
         unasked.retain(|pane| !self.discarded.contains(pane));
         if unasked.is_empty() {
-            return CloseStep::Run(self.closing);
+            return CloseStep::Run(self.closing, self.discarded);
         }
         CloseStep::Ask(Self {
             dirty: unasked,
@@ -131,7 +131,7 @@ mod tests {
 
     fn outcome(step: &CloseStep<PendingClose>) -> Outcome {
         match step {
-            CloseStep::Run(_) => Outcome::Closed,
+            CloseStep::Run(..) => Outcome::Closed,
             CloseStep::Wait(_) => Outcome::Waiting,
             CloseStep::Ask(_) => Outcome::Asked,
             CloseStep::Stop => Outcome::Dropped,
@@ -188,6 +188,21 @@ mod tests {
         }
     }
 
+    #[test]
+    fn only_a_window_or_app_close_names_the_drafts_its_discard_drops() {
+        let tab = Closing::Panes(vec![Command::CloseTab { tab: TabId(1) }]);
+        let cases = [
+            (Closing::Window, vec![pane("a")]),
+            (Closing::Quit, vec![pane("a")]),
+            (tab, Vec::new()),
+        ];
+        for (closing, dropped) in cases {
+            let pending = PendingClose::new(closing.clone(), vec![pane("a")]);
+            let step = pending.choose(CloseChoice::Discard, &DirtyPanes::default());
+            assert_eq!(step, CloseStep::Run(closing, dropped));
+        }
+    }
+
     fn answered_twice(closing: Closing) -> [Outcome; 2] {
         let flags = DirtyPanes::default();
         flags.mark(pane("a"));
@@ -223,7 +238,7 @@ mod tests {
         let pending = PendingClose::new(departed, vec![pane("a")]);
         let step = pending.choose(CloseChoice::Cancel, &DirtyPanes::default());
         let rescue = Closing::Rescue(commands);
-        assert_eq!(step, CloseStep::Run(rescue));
+        assert_eq!(step, CloseStep::Run(rescue, Vec::new()));
     }
 
     fn saving_after(choice: CloseChoice) -> PendingClose {
