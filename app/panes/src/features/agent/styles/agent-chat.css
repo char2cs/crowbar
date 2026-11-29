@@ -6,6 +6,7 @@
 @import './composer-footer.css';
 @import './composer-pickers.css';
 @import './composer-requests.css';
+@import './composer-requests-narrow.css';
 @import './transcript-layout.css';
 @import './transcript-prose.css';
 @import './transcript-tools.css';

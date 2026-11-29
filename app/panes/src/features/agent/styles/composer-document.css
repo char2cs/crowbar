@@ -71,6 +71,22 @@
   align-items: center;
   gap: 2px;
 }
+.agent-chat .dochandle:not([data-touch]) .side:first-child,
+.agent-chat .dochandle:not([data-touch]) .selpos {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.agent-chat .dochandle:not([data-touch]) .side:last-child {
+  flex: none;
+}
+.agent-chat .dochandle:not([data-touch]) .chip {
+  flex: none;
+  white-space: nowrap;
+}
+.agent-chat .dochandle:not([data-touch]) .chip.model {
+  flex: 0 1 auto;
+  min-width: 0;
+}
 .agent-chat .dochandle .grp {
   position: relative;
   display: flex;
@@ -132,4 +148,44 @@
 }
 .agent-chat .doc:has(+ .dochandle[data-touch]) [data-slate-placeholder] {
   opacity: 0.42 !important;
+}
+@container chat (max-width: 460px) {
+  .agent-chat .dochandle:not([data-touch]) .effort {
+    display: none;
+  }
+}
+@container chat (max-width: 320px) {
+  .agent-chat .dochandle:not([data-touch]) .mode {
+    display: none;
+  }
+  .agent-chat .dochandle:not([data-touch]) .inner {
+    --pad: 10px;
+  }
+  .agent-chat .doc:has(+ .dochandle:not([data-touch])) {
+    --pad: 10px;
+    --inset: 10px;
+    overflow-wrap: anywhere;
+  }
+}
+@container chat (max-width: 220px) {
+  .agent-chat .dochandle:not([data-touch]) .inner {
+    --pad: 6px;
+  }
+  .agent-chat .dochandle:not([data-touch]) .grp {
+    padding: 0 2px;
+  }
+  .agent-chat .dochandle:not([data-touch]) .chip {
+    gap: 3px;
+    padding: 0 4px;
+  }
+  .agent-chat .dochandle:not([data-touch]) .chip > svg:last-child,
+  .agent-chat .dochandle:not([data-touch]) .chip.model:has(.selection-icon) .truncate {
+    display: none;
+  }
+  .agent-chat
+    .doc:has(+ .dochandle:not([data-touch]))
+    :is([data-slate-node='element']:has([data-slate-placeholder]), .blk > h1:first-child) {
+    font-size: 24px;
+    line-height: 30px;
+  }
 }

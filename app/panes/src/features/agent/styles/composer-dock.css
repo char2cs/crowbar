@@ -31,6 +31,11 @@
     padding-inline: 10px;
   }
 }
+@container chat (max-width: 220px) {
+  .agent-chat .dock {
+    padding-inline: 4px;
+  }
+}
 .agent-chat-pane[data-touch] .agent-chat .dock {
   padding-inline: 12px;
 }

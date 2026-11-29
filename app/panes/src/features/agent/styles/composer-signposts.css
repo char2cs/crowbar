@@ -33,3 +33,25 @@
   min-height: 44px;
   min-width: 44px;
 }
+@container chat (max-width: 460px) {
+  .agent-chat .pill.halted:not([data-touch]) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    height: auto;
+    min-height: var(--pill-h);
+    padding-block: 6px;
+    border-radius: calc(var(--pill-h) / 2);
+  }
+  .agent-chat .pill.halted:not([data-touch]) .msg {
+    flex: 1 1 10em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .agent-chat .pill.halted:not([data-touch]) > button {
+    max-width: 100%;
+    height: auto;
+    min-height: 24px;
+    white-space: normal;
+  }
+}

@@ -20,6 +20,11 @@
     padding-left: 12px;
   }
 }
+@container chat (max-width: 220px) {
+  .agent-chat .pill:not([data-touch]) {
+    padding-left: 10px;
+  }
+}
 .agent-chat .pill.multi {
   border-radius: 18px;
 }

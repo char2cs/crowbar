@@ -12,6 +12,10 @@
 .chat-menu {
   background: var(--popover);
 }
+.plus-menu,
+.chat-menu {
+  max-width: calc(100vw - 16px);
+}
 
 .agent-chat .slash {
   margin-bottom: 8px;
@@ -170,6 +174,31 @@
   .agent-chat .slash .k,
   .agent-chat .slash .pf {
     display: none;
+  }
+}
+
+@container chat (max-width: 460px) {
+  .agent-chat-pane:not([data-touch]) .agent-chat .slash .row > :is(.c, .fn) {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .agent-chat-pane:not([data-touch]) .agent-chat .slash .pf {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+}
+@container chat (max-width: 220px) {
+  .agent-chat-pane:not([data-touch])
+    .agent-chat
+    .slash
+    :is(.k, .tag, .pf kbd, .pf > span + .grow ~ span) {
+    display: none;
+  }
+  .agent-chat-pane:not([data-touch]) .agent-chat .stash-picker-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 }
 

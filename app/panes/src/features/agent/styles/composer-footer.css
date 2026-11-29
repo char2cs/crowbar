@@ -54,6 +54,14 @@
     display: none;
   }
 }
+@container chat (max-width: 220px) {
+  .agent-chat .underbar:not([data-touch]) .chip {
+    padding: 0 4px;
+  }
+  .agent-chat .underbar:not([data-touch]) .chip > svg:last-child {
+    display: none;
+  }
+}
 
 .agent-chat-pane .selpos {
   position: relative;
