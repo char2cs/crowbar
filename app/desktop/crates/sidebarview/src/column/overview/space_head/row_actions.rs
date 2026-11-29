@@ -12,8 +12,7 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let mut spaces = self.data.projects().into_iter();
-        let Some(space) = spaces.find(|space| space.id == project) else {
+        let Some(space) = self.viewed_space(&project) else {
             return;
         };
         self.start_project_rename((project, &space.name), window, cx);

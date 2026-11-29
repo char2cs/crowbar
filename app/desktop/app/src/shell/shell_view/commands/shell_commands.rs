@@ -251,6 +251,28 @@ mod tests {
         }
     }
 
+    #[gpui::test]
+    fn the_pane_stage_moves_by_the_rail_without_resizing(cx: &mut TestAppContext) {
+        let mut opened = open_shell(cx);
+        opened.window.run_until_parked();
+        opened
+            .window
+            .update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        let stage = |opened: &mut Opened| {
+            let found = opened.window.debug_bounds("workspace-stage");
+            found.expect("shown")
+        };
+        let before = stage(&mut opened);
+        let button = opened.window.debug_bounds("space-button").expect("shown");
+        let nowhere = gpui::Modifiers::none();
+        opened.window.simulate_click(button.center(), nowhere);
+        opened.window.run_until_parked();
+        let after = stage(&mut opened);
+        assert_eq!(after.size, before.size, "never resized");
+        assert_eq!(after.origin.x - before.origin.x, gpui::px(110.0));
+        assert_eq!(after.origin.y, before.origin.y);
+    }
+
     fn startup_of(
         shell: &ShellView,
         _: &App,

@@ -68,7 +68,7 @@ impl Sidebar {
         &self,
         spaces: usize,
     ) -> Vec<TailLine> {
-        let shown = self.data.shown_host();
+        let shown = self.viewed_host();
         let mut hosts = self.data.hosts().into_iter();
         let Some(host) = hosts.find(|host| Some(&host.id) == shown.as_ref()) else {
             return Vec::new();
@@ -147,5 +147,15 @@ mod tests {
             let note = cx.debug_bounds("overview-host-note");
             assert_eq!(note.is_some(), noted);
         }
+    }
+
+    #[gpui::test]
+    fn an_offline_host_offers_retry(cx: &mut TestAppContext) {
+        let (recorder, _, cx) = open(cx, DemoShell::showing_down_host());
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        press(cx, "space-button");
+        press(cx, "overview-retry");
+        let retried = Command::RetryHost(HostId::from("devbox"));
+        assert_eq!(recorder.sent(), vec![retried]);
     }
 }

@@ -1,4 +1,4 @@
-use crate::sidebar::{INDENT_STEP, ROW_PITCH};
+use crate::sidebar::{INDENT_STEP, RAIL_WIDTH, ROW_PITCH};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Shares(pub(crate) f32);
@@ -6,6 +6,14 @@ pub(crate) struct Shares(pub(crate) f32);
 impl Shares {
     fn clamped(self) -> f32 {
         self.0.clamp(0.0, 1.0)
+    }
+
+    pub(crate) fn shift(self) -> f32 {
+        (self.0.max(0.0) * RAIL_WIDTH).round()
+    }
+
+    pub(crate) fn rail_offset(self) -> f32 {
+        self.shift() - RAIL_WIDTH
     }
 
     pub(crate) fn modes_alpha(self) -> f32 {
@@ -46,6 +54,23 @@ mod tests {
         (1.0, [0.0, 1.0, 1.0, 40.0, 0.0, 14.0]),
         (1.1, [0.0, 1.0, 1.0, 40.0, 0.0, 14.0]),
     ];
+
+    #[test]
+    fn the_rail_meets_the_shell_it_pushes_even_past_open() {
+        let cases = [
+            (-0.2, 0.0),
+            (0.0, 0.0),
+            (0.5, 55.0),
+            (0.333, 37.0),
+            (1.0, 110.0),
+            (1.2, 132.0),
+        ];
+        for (progress, shift) in cases {
+            let shares = Shares(progress);
+            let placed = (shares.shift(), shares.rail_offset());
+            assert_eq!(placed, (shift, shift - 110.0), "at {progress}");
+        }
+    }
 
     #[test]
     fn shares_follow_the_progress() {

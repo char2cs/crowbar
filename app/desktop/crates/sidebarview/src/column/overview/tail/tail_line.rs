@@ -16,7 +16,6 @@ pub(in crate::column::overview) enum TailLine {
     Row { nth: usize, visible: VisibleRow },
     HostNote(Rc<str>),
     HostAction(HostAction),
-    NewSpace,
 }
 
 impl TailLine {
@@ -24,11 +23,9 @@ impl TailLine {
         match self {
             Self::Gap => GAP,
             Self::HostNote(_) => NOTE,
-            Self::Space { .. }
-            | Self::Notice { .. }
-            | Self::Row { .. }
-            | Self::HostAction(_)
-            | Self::NewSpace => ROW_PITCH,
+            Self::Space { .. } | Self::Notice { .. } | Self::Row { .. } | Self::HostAction(_) => {
+                ROW_PITCH
+            },
         }
     }
 }
@@ -39,11 +36,7 @@ mod tests {
 
     #[test]
     fn every_row_kind_is_one_row_pitch() {
-        let rows = [
-            TailLine::Space { nth: 0 },
-            TailLine::Notice { nth: 0 },
-            TailLine::NewSpace,
-        ];
+        let rows = [TailLine::Space { nth: 0 }, TailLine::Notice { nth: 0 }];
         for line in rows {
             assert_eq!(line.height(), 40.0, "{line:?}");
         }

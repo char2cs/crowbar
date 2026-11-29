@@ -1,11 +1,18 @@
-use gpui::{AnyElement, Context, Hsla, IntoElement, ParentElement, Styled, Window, div};
-use sidebar::Mode;
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, ClickEvent, Context, Div, Hsla, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div,
+};
+use sidebar::{Intent, Mode};
+use ui::IconName;
 
+use crate::column::overview::host_note::action_row;
 use crate::column::overview::{Overview, Shares};
 use crate::panels::skeleton_rows;
 use crate::sidebar::Sidebar;
 
 const SKELETON_MARGIN: f32 = 24.0;
+const NEW_SPACE: (&str, IconName, &str) = ("overview-new", IconName::Plus, "New space");
 
 impl Sidebar {
     pub(crate) fn overview_view(
@@ -42,6 +49,41 @@ impl Sidebar {
             .into_any_element()
     }
 
+    pub(crate) fn over_footer(
+        &self,
+        row: Div,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        let Some(shares) = self.overview_shares() else {
+            return row.into_any_element();
+        };
+        div()
+            .relative()
+            .flex_none()
+            .child(row.opacity(shares.modes_alpha()))
+            .child(self.new_space_foot(shares, cx))
+            .into_any_element()
+    }
+
+    fn new_space_foot(
+        &self,
+        shares: Shares,
+        cx: &mut Context<'_, Self>,
+    ) -> Div {
+        let open = self.is_overview_open();
+        let start = cx.listener(|this, _: &ClickEvent, window, cx| {
+            this.apply(Intent::StartCreateSpace, window, cx);
+        });
+        let row = action_row(NEW_SPACE, cx).when(open, |row| row.on_click(start));
+        layer()
+            .absolute()
+            .inset_0()
+            .justify_center()
+            .opacity(shares.find_alpha())
+            .when(open, InteractiveElement::occlude)
+            .child(row)
+    }
+
     fn leaving_mode(
         &mut self,
         mode: (Mode, Hsla),
@@ -66,6 +108,9 @@ impl Sidebar {
         let hits = self.overview.as_ref().and_then(|view| view.search.hits());
         if let Some(hits) = hits {
             return Self::hit_list(hits, cx);
+        }
+        if self.browsed_host().is_some() {
+            return self.lone_tail(cx);
         }
         if self.waits_for_spaces() {
             return skeleton_rows(width - SKELETON_MARGIN).into_any_element();
@@ -93,7 +138,7 @@ impl Sidebar {
     }
 }
 
-fn layer() -> gpui::Div {
+fn layer() -> Div {
     div().flex().flex_col().flex_1().min_h_0()
 }
 

@@ -73,10 +73,10 @@ impl Sidebar {
         (project, command): (ProjectId, Command),
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(host) = self.data.shown_host() else {
+        let Some(space) = self.viewed_space(&project) else {
             return;
         };
-        if self.enter_space((host, project), cx) {
+        if self.enter_space((space.host, project), cx) {
             self.send(command, cx);
         }
     }

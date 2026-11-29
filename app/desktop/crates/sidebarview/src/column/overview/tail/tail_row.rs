@@ -13,8 +13,6 @@ use crate::column::overview::tail::{Tail, TailLine};
 use crate::panels::{OperationRow, TreeRow, removing_element, row_shell};
 use crate::sidebar::{ICON_MEDIUM, RowAction, RowHandler, Sidebar, TEXT_SMALL};
 
-const NEW_SPACE: (&str, IconName, &str) = ("overview-new", IconName::Plus, "New space");
-
 fn reference(project: &Project) -> SpaceRef {
     (project.host.clone(), project.id.clone())
 }
@@ -34,7 +32,6 @@ impl Sidebar {
             TailLine::Row { nth, visible } => self.row_line(tail.space(*nth)?, visible, cx),
             TailLine::HostNote(text) => Some(Self::note_line(text, cx)),
             TailLine::HostAction(action) => Some(Self::action_line(action, cx)),
-            TailLine::NewSpace => Some(Self::new_space_line(cx)),
         };
         let line = div()
             .flex()
@@ -148,14 +145,6 @@ impl Sidebar {
             }))
             .into_any_element()
     }
-
-    fn new_space_line(cx: &mut Context<'_, Self>) -> AnyElement {
-        action_row(NEW_SPACE, cx)
-            .on_click(cx.listener(|this, _, window, cx| {
-                this.apply(Intent::StartCreateSpace, window, cx);
-            }))
-            .into_any_element()
-    }
 }
 
 #[cfg(test)]
@@ -200,17 +189,5 @@ mod tests {
         assert_eq!(top(cx, "tail-row-far-first") - head, 78.0);
         assert_eq!(top(cx, "tail-row-far-last") - head, 158.0);
         assert_eq!(top(cx, "space-row-api") - head, 206.0);
-    }
-
-    #[gpui::test]
-    fn new_space_starts_the_create_flow(cx: &mut TestAppContext) {
-        for data in [DemoShell::rich(), DemoShell::empty()] {
-            let (_, sidebar, cx) = open(&mut *cx, data);
-            cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
-            press(cx, "space-button");
-            press(cx, "overview-new");
-            assert!(sidebar.read_with(cx, |this, _| this.space.is_some()));
-            assert!(cx.debug_bounds("space-search").is_none(), "closed");
-        }
     }
 }

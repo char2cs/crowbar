@@ -1,8 +1,18 @@
-use sidebar::{Host, HostChoice, HostId, Project, ScopeSync, SpaceList};
+use sidebar::{Host, HostChoice, HostId, HostSpaces, Project, ScopeSync, SpaceList};
 
 use crate::reads;
 use crate::sidebar_view::SidebarView;
 use crate::sidebar_view::hosts as host_reads;
+
+impl HostSpaces for SidebarView {
+    fn projects_on(
+        &self,
+        host: &HostId,
+    ) -> Vec<Project> {
+        self.hub
+            .read(|state| reads::projects_on(state, host.as_str()))
+    }
+}
 
 impl SpaceList for SidebarView {
     fn sync(&self) -> ScopeSync {
@@ -32,9 +42,10 @@ impl HostChoice for SidebarView {
 mod tests {
     use std::sync::Arc;
 
-    use sidebar::{HostChoice as _, HostId, SpaceList as _};
+    use sidebar::{HostChoice as _, HostId, HostSpaces as _, SpaceList as _};
 
     use crate::live::{HostSlot, HostSpec, Hub, LinkState, SettingsSlot};
+    use crate::reads;
     use crate::sidebar_view::SidebarView;
     use crate::test_support::state;
 
@@ -47,6 +58,19 @@ mod tests {
         let mut slot = HostSlot::new(spec, client);
         slot.link = LinkState::Down;
         slot
+    }
+
+    #[test]
+    fn a_host_lists_its_spaces_whether_or_not_it_is_shown() {
+        let (mut state, _) = state();
+        state.add_host(down_remote(state.hosts[0].client.clone()));
+        let shown = reads::projects(&state);
+        state.spaces.show_host("box");
+        let view = SidebarView::new(Hub::new(state, Arc::new(|| {})), SettingsSlot::default());
+        let listed = |host: &str| view.projects_on(&HostId::from(host));
+        assert_ne!(shown, Vec::new());
+        assert_eq!((listed("local"), listed("box")), (shown, Vec::new()));
+        assert_eq!(view.projects(), Vec::new());
     }
 
     #[test]

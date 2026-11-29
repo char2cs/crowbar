@@ -54,6 +54,7 @@ impl Sidebar {
                     .occlude()
                     .child(Self::scrim(cx))
                     .child(ui::Shaped::solid(drawer, px(0.0)))
+                    .children(self.rail(geometry.side, cx))
                     .into_any_element(),
             );
         }
@@ -78,6 +79,7 @@ impl Sidebar {
     ) -> Div {
         let ground = floating_fill(Theme::of(cx));
         let width = self.panel.preferred().min(geometry.container);
+        let shift = self.shell_shift(geometry.side);
         div()
             .absolute()
             .top_0()
@@ -86,8 +88,8 @@ impl Sidebar {
             .bg(ground)
             .shadow(ui::shadow::xl(DRAWER_SHADOW))
             .debug_selector(|| "sidebar-drawer".into())
-            .when(geometry.side == DockSide::Left, Styled::left_0)
-            .when(geometry.side == DockSide::Right, Styled::right_0)
+            .when(geometry.side == DockSide::Left, |d| d.left(px(shift)))
+            .when(geometry.side == DockSide::Right, |d| d.right(px(-shift)))
             .occlude()
             .child(self.body((width, ground), window, cx))
     }
@@ -138,7 +140,7 @@ impl Sidebar {
         self.peek.slide_to(0.0, Motion::of(cx));
         if self.panel.visibility() == Visibility::Open {
             self.panel.toggle();
-            self.changed(cx);
+            self.panel_changed(cx);
         }
         cx.notify();
     }

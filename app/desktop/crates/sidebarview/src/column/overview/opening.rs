@@ -1,5 +1,5 @@
 use gpui::{Context, KeyDownEvent, ScrollHandle, Window};
-use sidebar::Editing;
+use sidebar::{Editing, Visibility};
 use ui::{Motion, Spring};
 
 use crate::column::overview::scroll_settle::ScrollSettle;
@@ -19,6 +19,9 @@ impl Sidebar {
         if self.is_overview_open() {
             return;
         }
+        if self.panel.visibility() == Visibility::Closed {
+            self.toggle(window, cx);
+        }
         if self.inline.is_some() {
             window.blur(cx);
         }
@@ -33,6 +36,7 @@ impl Sidebar {
             settle: None,
             focus: focus.clone(),
             lone: ScrollHandle::new(),
+            browsed: None,
         });
         (overview.search, overview.focus, overview.settle) = (search, focus, None);
         let at = (self.clock.now(), Motion::of(cx));
@@ -48,6 +52,9 @@ impl Sidebar {
             return;
         }
         self.commit_space_rename(cx);
+        if let Some(overview) = self.overview.as_mut() {
+            overview.browsed = None;
+        }
         let settle = self.scroll_settle();
         let (now, motion) = (self.clock.now(), Motion::of(cx));
         if let Some(overview) = self.overview.as_mut() {

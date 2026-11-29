@@ -10,7 +10,7 @@ pub(crate) mod space_slide;
 mod swipe_input;
 
 pub(crate) use mark_view::{SPACE_TILE, mark_view, repo_mark_view};
-pub(crate) use overview::host_icon;
+pub(crate) use overview::{BUTTON_GLYPH, host_icon};
 pub(crate) use space_icon::IconEditor;
 pub use space_slide::SpaceBlend;
 
@@ -38,7 +38,7 @@ impl Sidebar {
         let header = self.header(window, cx);
         let middle = self.tree_view((width, ground), window, cx);
         let room = (self.readout_room == ReadoutRoom::Reserved).then(readout_room);
-        let footer = self.foot(window, cx);
+        let footer = self.footer(cx);
         let ask = cx.listener(|this, at: &Point<Pixels>, window, cx| {
             this.open_sidebar_menu(*at, window, cx);
         });
@@ -73,17 +73,6 @@ impl Sidebar {
         column
             .track_focus(overview.focus())
             .on_key_down(cx.listener(Self::overview_key))
-    }
-
-    fn foot(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) -> AnyElement {
-        if self.is_overview_open() {
-            return self.host_bar(window, cx);
-        }
-        self.footer(cx)
     }
 
     fn tree_view(

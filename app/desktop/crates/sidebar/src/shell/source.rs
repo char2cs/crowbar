@@ -7,12 +7,14 @@ use crate::shell::listing::FolderSource;
 use crate::shell::search::SearchSource;
 use crate::shell::switcher::ActiveSpace;
 use crate::shell::switcher::CurrentChat;
+use crate::shell::switcher::HostSpaces;
 use crate::shell::switcher::PaneFocus;
 use crate::shell::switcher::Requests;
 use crate::shell::switcher::SpaceList;
 
 pub trait Source:
     SpaceList
+    + HostSpaces
     + HostChoice
     + ActiveSpace
     + Requests
@@ -29,6 +31,7 @@ pub trait Source:
 
 impl<T> Source for T where
     T: SpaceList
+        + HostSpaces
         + HostChoice
         + ActiveSpace
         + Requests

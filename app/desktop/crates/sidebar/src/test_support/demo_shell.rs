@@ -4,9 +4,10 @@ use crate::error::Error;
 use crate::shell::{
     ActiveSpace, Activity, AvatarTint, ChangedFile, Changes, ChangesSource, Command, CurrentChat,
     Expansion, FileAccess, FileKind, FileRow, FilesSource, Focus, FolderPhase, FolderSource,
-    GitStatus, Host, HostChoice, HostId, HostKind, HostState, IconTarget, Lock, Mark, MergeBox,
-    MoveTarget, Nesting, PaneFocus, Project, ProjectId, ProjectTree, Requests, Row, RowActions,
-    RowId, RowKind, ScopeSync, Sink, SpaceList, Titling, Workspace, WorkspaceStatus, Worktree,
+    GitStatus, Host, HostChoice, HostId, HostKind, HostSpaces, HostState, IconTarget, Lock, Mark,
+    MergeBox, MoveTarget, Nesting, PaneFocus, Project, ProjectId, ProjectTree, Requests, Row,
+    RowActions, RowId, RowKind, ScopeSync, Sink, SpaceList, Titling, Workspace, WorkspaceStatus,
+    Worktree,
 };
 
 const RICH_COUNTS: (usize, usize) = (3, 2);
@@ -287,6 +288,18 @@ fn rich_rows() -> Vec<Row> {
     );
     rows.extend([working, folder, child]);
     rows
+}
+
+impl HostSpaces for DemoShell {
+    fn projects_on(
+        &self,
+        host: &HostId,
+    ) -> Vec<Project> {
+        if host != &self.shown {
+            return Vec::new();
+        }
+        self.projects()
+    }
 }
 
 impl SpaceList for DemoShell {

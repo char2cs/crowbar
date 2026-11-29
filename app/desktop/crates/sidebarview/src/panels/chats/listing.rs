@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use gpui::App;
-use sidebar::{Command, Error, Project, ProjectTree, Row};
+use sidebar::{Command, Error, HostId, Project, ProjectTree, Row};
 
 use crate::sidebar::Sidebar;
 
@@ -38,12 +38,23 @@ impl Sidebar {
     }
 
     pub(crate) fn read_spaces(&mut self) -> Listed {
-        let host = self.data.shown_host();
+        self.spaces_on(self.data.shown_host())
+    }
+
+    pub(crate) fn spaces_on(
+        &mut self,
+        host: Option<HostId>,
+    ) -> Listed {
         if let Some(listing) = self.listed.get(&host) {
             return listing.spaces();
         }
-        let projects = self.data.projects().into_iter();
+        let shown = self.data.shown_host();
+        let projects = match host.as_ref().filter(|&host| Some(host) != shown.as_ref()) {
+            Some(other) => self.data.projects_on(other),
+            None => self.data.projects(),
+        };
         let spaces: Listed = projects
+            .into_iter()
             .map(|project| {
                 let tree = self.data.tree(&project.id);
                 (project, tree)

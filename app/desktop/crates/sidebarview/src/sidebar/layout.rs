@@ -31,11 +31,7 @@ impl Render for Sidebar {
         let column = geometry
             .is_docked()
             .then(|| self.body((geometry.width, ground), window, cx));
-        let content = div().flex_1().min_w_0().h_full().child(
-            self.content
-                .clone()
-                .cached(StyleRefinement::default().size_full()),
-        );
+        let content = self.content_box();
         let side_column = div().h_full().flex_none().children(column);
         let handle = self.handle(&geometry, window, cx);
         let row = div()
@@ -54,12 +50,15 @@ impl Render for Sidebar {
         }
         let sidebar = cx.entity();
         let float = self.float_kind(&geometry);
+        let docked = geometry.is_docked().then_some(geometry.side);
         let layers = self
             .floats(&geometry, cx)
             .then(|| floating_layers(sidebar, geometry).float(float));
-        row.child(Self::exit_listener(cx))
+        let row = row
+            .child(Self::exit_listener(cx))
             .child(Self::release_listener(cx))
-            .children(layers)
+            .children(layers);
+        self.beside_rail(row, docked, cx)
     }
 }
 
@@ -73,6 +72,24 @@ fn floating_layers(
 }
 
 impl Sidebar {
+    fn beside_rail(
+        &self,
+        row: Div,
+        docked: Option<DockSide>,
+        cx: &mut Context<'_, Self>,
+    ) -> Div {
+        let shift = docked.map_or(0.0, |side| self.shell_shift(side));
+        let rail = docked.and_then(|side| self.rail(side, cx));
+        let row = row.relative().left(px(shift));
+        div().relative().size_full().child(row).children(rail)
+    }
+
+    fn content_box(&self) -> Div {
+        let filling = StyleRefinement::default().size_full();
+        let content = self.content.clone().cached(filling);
+        div().flex_1().min_w_0().h_full().child(content)
+    }
+
     fn float_kind(
         &self,
         geometry: &Geometry,

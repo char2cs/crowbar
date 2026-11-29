@@ -11,7 +11,7 @@ use crate::sidebar::Sidebar;
 
 impl Sidebar {
     pub(in crate::column::overview) fn new_tail(&mut self) -> Tail {
-        let spaces = self.listed();
+        let spaces = self.viewed_spaces();
         let order = others_after(&spaces, self.data.active_project().as_ref());
         let others = order.iter().filter_map(|&at| spaces.get(at));
         let mut lines = Vec::new();
@@ -19,7 +19,6 @@ impl Sidebar {
             self.space_lines((nth, tree), &mut lines);
         }
         lines.extend(self.host_note_lines(spaces.len()));
-        lines.extend([TailLine::Gap, TailLine::NewSpace]);
         Tail::new(spaces, order, lines)
     }
 

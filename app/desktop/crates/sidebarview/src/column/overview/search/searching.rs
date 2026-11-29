@@ -161,7 +161,6 @@ mod tests {
         let (_, _, cx) = open(cx, DemoShell::rich());
         search(cx, "chat");
         assert_eq!(listed(cx), (false, true), "(spaces, hit)");
-        assert!(cx.debug_bounds("overview-new").is_none());
     }
 
     #[gpui::test]

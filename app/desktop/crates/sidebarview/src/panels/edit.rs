@@ -145,6 +145,7 @@ impl Sidebar {
             return;
         };
         let name = edit.input.read(cx).text().trim().to_owned();
+        let row = edit.row.clone();
         if outcome == Outcome::Cancel || name.is_empty() {
             self.close_edit(cx);
             return;
@@ -153,7 +154,7 @@ impl Sidebar {
             self.close_edit(cx);
             return;
         }
-        let command = command_for(self.tree.editing(), &edit.row, name);
+        let command = command_for(self.tree.editing(), &row, name);
         match self.dispatch(command, cx) {
             Ok(()) if matches!(self.tree.editing(), Editing::Branching(_)) => {},
             Ok(()) => self.close_edit(cx),
@@ -165,16 +166,15 @@ impl Sidebar {
     }
 
     fn keeps_space_name(
-        &self,
+        &mut self,
         name: &str,
     ) -> bool {
         let Editing::RenamingProject(project) = self.tree.editing() else {
             return false;
         };
-        self.data
-            .projects()
-            .iter()
-            .any(|space| &space.id == project && space.name == name)
+        let project = project.clone();
+        let found = self.viewed_space(&project);
+        found.is_some_and(|space| space.name == name)
     }
 
     fn close_edit(

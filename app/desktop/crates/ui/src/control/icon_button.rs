@@ -18,6 +18,7 @@ pub struct IconButton {
     tooltip: Option<SharedString>,
     on_click: Option<ClickHandler>,
     focus: Option<FocusHandle>,
+    glyph: Option<AnyElement>,
 }
 
 impl std::fmt::Debug for IconButton {
@@ -44,7 +45,17 @@ impl IconButton {
             tooltip: None,
             on_click: None,
             focus: None,
+            glyph: None,
         }
+    }
+
+    #[must_use]
+    pub fn glyph(
+        mut self,
+        glyph: impl IntoElement,
+    ) -> Self {
+        self.glyph = Some(glyph.into_any_element());
+        self
     }
 
     #[must_use]
@@ -83,6 +94,10 @@ impl RenderOnce for IconButton {
     ) -> impl IntoElement {
         let palette = &Theme::of(cx).palette(Surface::Chrome);
         let name = self.id.clone();
+        let glyph = self.glyph.unwrap_or_else(|| {
+            let icon = Icon::new(self.icon).size(px(ICON));
+            icon.color(palette.muted_foreground()).into_any_element()
+        });
         let base = div()
             .debug_selector(move || name.to_string())
             .flex()
@@ -92,11 +107,7 @@ impl RenderOnce for IconButton {
             .size(px(SIZE))
             .rounded(radius::MD)
             .cursor_pointer()
-            .child(
-                Icon::new(self.icon)
-                    .size(px(ICON))
-                    .color(palette.muted_foreground()),
-            );
+            .child(glyph);
         let (id, ring, focus) = (self.id.clone(), focus_ring(palette), self.focus);
         let pressed = focus.clone();
         let rung = focus
@@ -204,5 +215,27 @@ mod tests {
         let (_, cx) = cx.add_window_view(|_, _| Host { clicks: shared });
         cx.simulate_click(point(px(4.0), px(4.0)), gpui::Modifiers::none());
         assert_eq!(clicks.get(), 1);
+    }
+
+    struct Glyphed;
+
+    impl Render for Glyphed {
+        fn render(
+            &mut self,
+            _: &mut Window,
+            _: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            let glyph = div().debug_selector(|| "own-glyph".into()).size(px(9.0));
+            IconButton::new("button", IconName::Gear).glyph(glyph)
+        }
+    }
+
+    #[gpui::test]
+    fn a_glyph_is_drawn_in_the_icons_place(cx: &mut TestAppContext) {
+        cx.update(|cx| crate::init(cx).expect("ui installs"));
+        let (_, cx) = cx.add_window_view(|_, _| Glyphed);
+        cx.run_until_parked();
+        let glyph = cx.debug_bounds("own-glyph").expect("drawn");
+        assert_eq!(glyph.center(), point(px(14.0), px(14.0)));
     }
 }

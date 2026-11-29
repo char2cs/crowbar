@@ -168,3 +168,47 @@ pub(crate) fn open_under_row_source(
     cx.run_until_parked();
     Harness { bar, cx, events }
 }
+
+#[cfg(target_os = "macos")]
+struct Pushed {
+    bar: Entity<TabBar>,
+    by: f32,
+}
+
+#[cfg(target_os = "macos")]
+impl Render for Pushed {
+    fn render(
+        &mut self,
+        _: &mut Window,
+        _: &mut Context<'_, Self>,
+    ) -> impl IntoElement {
+        div()
+            .relative()
+            .left(px(self.by))
+            .size_full()
+            .child(self.bar.clone())
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn open_pushed(
+    cx: &mut TestAppContext,
+    tabs: Vec<TabView>,
+    by: f32,
+) -> Harness<'_> {
+    cx.update(|cx| {
+        ui::init(cx).expect("ui init");
+        cx.set_global(Theme::default());
+        cx.set_global(Motion::default());
+    });
+    let (host, cx) = cx.add_window_view(|_, cx| Pushed {
+        bar: cx.new(|_| bar_counting()),
+        by,
+    });
+    let bar = host.read_with(cx, |host, _| host.bar.clone());
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let active = tabs.last().map(|tab| tab.id);
+    bar.update(cx, |bar, cx| bar.set_tabs(tabs, active, cx));
+    cx.run_until_parked();
+    Harness { bar, cx, events }
+}

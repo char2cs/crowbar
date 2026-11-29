@@ -26,6 +26,7 @@ pub(crate) const TRAFFIC_LIGHT_INSET: f32 = 8.0;
 pub(crate) const HEADER_HEIGHT: f32 = 44.0;
 pub(crate) const PEEK_INSET: f32 = 8.0;
 pub(crate) const FOOT_HEIGHT: f32 = 48.0;
+pub(crate) const RAIL_WIDTH: f32 = 110.0;
 pub(crate) const READOUT_HEIGHT: f32 = 40.0;
 pub(crate) const ROW_HEIGHT: f32 = 36.0;
 pub(crate) const ROW_MARGIN_X: f32 = 6.0;

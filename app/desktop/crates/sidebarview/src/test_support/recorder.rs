@@ -2,9 +2,9 @@ use std::cell::{Cell, RefCell};
 
 use sidebar::{
     ActiveSpace, Changes, ChangesSource, Command, CurrentChat, DemoShell, Error, FileAccess,
-    FileRow, FilesSource, Focus, FolderPhase, FolderSource, Host, HostChoice, HostId, MergeBox,
-    MoveTarget, Notice, PaneFocus, Project, ProjectId, ProjectTree, Row, RowActions, RowId,
-    RunningAgent, ScopeSync, SearchSource, SearchSpace, SpaceList,
+    FileRow, FilesSource, Focus, FolderPhase, FolderSource, Host, HostChoice, HostId, HostSpaces,
+    Mark, MergeBox, MoveTarget, Notice, PaneFocus, Project, ProjectId, ProjectTree, Row,
+    RowActions, RowId, RunningAgent, ScopeSync, SearchSource, SearchSpace, SpaceList,
 };
 
 fn refusal(reason: &str) -> Error {
@@ -27,6 +27,7 @@ pub(crate) struct Recorder {
     elsewhere: RefCell<Vec<SearchSpace>>,
     filled: RefCell<Filled>,
     noticed: RefCell<Vec<(ProjectId, Notice)>>,
+    lent: RefCell<Vec<Project>>,
 }
 
 impl Recorder {
@@ -43,6 +44,7 @@ impl Recorder {
             elsewhere: RefCell::new(Vec::new()),
             filled: RefCell::new(Vec::new()),
             noticed: RefCell::new(Vec::new()),
+            lent: RefCell::new(Vec::new()),
         }
     }
 
@@ -92,6 +94,19 @@ impl Recorder {
         self.filled.borrow_mut().push((space, rows));
     }
 
+    pub(crate) fn lend(
+        &self,
+        host: &str,
+        space: &str,
+    ) {
+        self.lent.borrow_mut().push(Project {
+            id: ProjectId::from(space),
+            name: space.to_owned(),
+            mark: Mark::Fallback,
+            host: HostId::from(host),
+        });
+    }
+
     pub(crate) fn notice(
         &self,
         space: &str,
@@ -121,6 +136,18 @@ impl sidebar::Sink for Recorder {
             return Err(refusal(reason));
         }
         self.data.dispatch(command)
+    }
+}
+
+impl HostSpaces for Recorder {
+    fn projects_on(
+        &self,
+        host: &HostId,
+    ) -> Vec<Project> {
+        let mut projects = self.data.projects_on(host);
+        let lent = self.lent.borrow();
+        projects.extend(lent.iter().filter(|project| &project.host == host).cloned());
+        projects
     }
 }
 

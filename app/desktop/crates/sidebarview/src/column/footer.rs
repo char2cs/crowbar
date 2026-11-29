@@ -1,10 +1,9 @@
 use gpui::prelude::FluentBuilder;
-use gpui::{
-    AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Pixels, Styled, div,
-    px,
-};
+use gpui::{AnyElement, Context, Div, InteractiveElement, ParentElement, Pixels, Styled, div, px};
 use sidebar::{Command, DockSide, Intent, Visibility};
-use ui::{IconButton, IconName};
+use ui::{IconButton, IconName, Surface, Theme};
+
+use crate::column::overview::{BUTTON_GLYPH, host_icon};
 
 use crate::sidebar::RowAction;
 use crate::sidebar::Sidebar;
@@ -28,13 +27,36 @@ impl Sidebar {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        foot_row(self.panel.side())
+        let row = foot_row(self.panel.side())
             .debug_selector(|| "sidebar-footer".into())
             .child(self.settings_button(cx))
-            .child(Self::theme_button(cx))
+            .child(self.host_button(cx))
             .child(div().flex_1())
-            .child(self.toggle_button(cx))
-            .into_any_element()
+            .child(Self::theme_button(cx))
+            .child(self.toggle_button(cx));
+        self.over_footer(row, cx)
+    }
+
+    fn host_button(
+        &self,
+        cx: &mut Context<'_, Self>,
+    ) -> IconButton {
+        let button = IconButton::new("sidebar-hosts", IconName::Desktop)
+            .tooltip("Hosts")
+            .on_click(cx.listener(|this, _, window, cx| this.open_overview(window, cx)));
+        let shown = self.data.shown_host();
+        let mut hosts = self.data.hosts().into_iter();
+        let Some(host) = hosts.find(|host| Some(&host.id) == shown.as_ref()) else {
+            return button;
+        };
+        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let selector = format!("host-glyph-{}", host.id.as_str());
+        let glyph = host_icon(&host, BUTTON_GLYPH, palette);
+        button.glyph(
+            glyph
+                .debug_selector(move || selector)
+                .text_color(palette.muted_foreground()),
+        )
     }
 
     fn settings_button(
@@ -84,6 +106,7 @@ mod tests {
 
     use crate::sidebar::{ReadoutRoom, Sidebar};
     use crate::test_support::prelude::*;
+    use crate::test_support::press;
 
     fn bounds(
         cx: &mut gpui::VisualTestContext,
@@ -99,22 +122,86 @@ mod tests {
         for (side, gear_first) in cases {
             sidebar.update(cx, |this, cx| this.dock_to(side, cx));
             cx.run_until_parked();
-            let gear = bounds(cx, "sidebar-settings");
-            let brush = bounds(cx, "sidebar-brush");
-            let toggle = bounds(cx, "sidebar-toggle");
-            let order = (gear.left() < brush.left(), brush.left() < toggle.left());
-            assert_eq!(order, (gear_first, gear_first), "{side:?}");
+            let order = ["settings", "hosts", "brush", "toggle"]
+                .map(|name| bounds(cx, selector(name)).left());
+            let ascending = order.windows(2).all(|pair| pair[0] < pair[1]);
+            let descending = order.windows(2).all(|pair| pair[0] > pair[1]);
+            assert_eq!(
+                (ascending, descending),
+                (gear_first, !gear_first),
+                "{side:?}"
+            );
             let footer = bounds(cx, "sidebar-footer");
+            let gear = bounds(cx, "sidebar-settings");
+            let toggle = bounds(cx, "sidebar-toggle");
             let inset = (
                 gear.left().min(toggle.left()) - footer.left(),
                 footer.right() - gear.right().max(toggle.right()),
             );
             assert_eq!(inset, (px(8.0), px(8.0)), "{side:?}: both ends");
-            let beside = (brush.left() - gear.left()).abs();
-            assert_eq!(beside, px(30.0), "{side:?}: next to the gear");
-            assert_eq!(gear.size, gpui::size(px(28.0), px(28.0)), "{side:?}");
-            assert_eq!(brush.size, gear.size, "{side:?}");
+            let hosts = apart(cx, "sidebar-hosts", "sidebar-settings");
+            let brush = apart(cx, "sidebar-brush", "sidebar-toggle");
+            assert_eq!((hosts, brush), (px(30.0), px(30.0)), "{side:?}");
+            let button = bounds(cx, "sidebar-hosts");
+            assert_eq!(button.size, gear.size, "{side:?}");
         }
+    }
+
+    fn apart(
+        cx: &mut gpui::VisualTestContext,
+        one: &'static str,
+        other: &'static str,
+    ) -> gpui::Pixels {
+        (bounds(cx, one).left() - bounds(cx, other).left()).abs()
+    }
+
+    fn selector(name: &str) -> &'static str {
+        match name {
+            "settings" => "sidebar-settings",
+            "hosts" => "sidebar-hosts",
+            "brush" => "sidebar-brush",
+            _ => "sidebar-toggle",
+        }
+    }
+
+    #[gpui::test]
+    fn the_footer_gives_way_to_new_space_while_the_view_is_open(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        assert_eq!(cx.debug_bounds("overview-new"), None);
+        press(cx, "space-button");
+        let footer = bounds(cx, "sidebar-footer");
+        let new = bounds(cx, "overview-new");
+        assert!(new.top() >= footer.top() && new.bottom() <= footer.bottom());
+        let gear = bounds(cx, "sidebar-settings").center();
+        assert!(new.contains(&gear));
+        cx.simulate_click(gear, gpui::Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(recorder.sent(), vec![], "the gear under it takes nothing");
+        assert!(sidebar.read_with(cx, |this, _| this.space.is_some()));
+        assert_eq!(cx.debug_bounds("overview-new"), None);
+    }
+
+    #[gpui::test]
+    fn the_host_button_shows_the_shown_host(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        assert!(cx.debug_bounds("host-glyph-local").is_some());
+        recorder.show_host("devbox");
+        sidebar.update(cx, Sidebar::data_changed);
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("host-glyph-devbox").is_some());
+        assert_eq!(cx.debug_bounds("host-glyph-local"), None);
+    }
+
+    #[gpui::test]
+    fn the_host_button_opens_with_the_keyboard_in_the_view(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::rich());
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        press(cx, "sidebar-hosts");
+        assert!(sidebar.read_with(cx, |this, _| this.is_overview_open()));
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(!sidebar.read_with(cx, |this, _| this.is_overview_open()));
     }
 
     #[gpui::test]

@@ -1,9 +1,8 @@
-mod chip_motion;
-mod host_bar;
-mod host_chip;
+mod browsing;
 mod host_note;
 mod opening;
 mod picking;
+mod rail;
 mod scroll_settle;
 mod search;
 mod shares;
@@ -11,11 +10,11 @@ mod space_head;
 mod tail;
 mod view;
 
-pub(crate) use host_chip::host_icon;
+pub(crate) use rail::{BUTTON_GLYPH, host_icon};
 pub(crate) use shares::Shares;
 
 use gpui::{Entity, FocusHandle, ScrollHandle};
-use sidebar::ProjectId;
+use sidebar::{HostId, ProjectId};
 use ui::{PopoverHandle, Spring, SpringTuning, TextInput};
 
 use crate::column::overview::scroll_settle::ScrollSettle;
@@ -38,6 +37,7 @@ pub(crate) struct Overview {
     settle: Option<ScrollSettle>,
     focus: FocusHandle,
     lone: ScrollHandle,
+    browsed: Option<HostId>,
 }
 
 impl Overview {
@@ -286,7 +286,9 @@ mod tests {
         let (_, _, cx) = still(cx, DemoShell::rich());
         let modes = bounds(cx, "mode-track");
         press(cx, "space-button");
-        assert_eq!(bounds(cx, "space-search"), modes);
+        let mut taken = bounds(cx, "space-search");
+        taken.origin.x -= px(110.0);
+        assert_eq!(taken, modes, "pushed along by the rail");
     }
 
     #[gpui::test]

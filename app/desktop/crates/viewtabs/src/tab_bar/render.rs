@@ -1,3 +1,5 @@
+mod lights_clip;
+
 use std::time::Instant;
 
 use gpui::{
@@ -10,10 +12,12 @@ use ui::{DraggedRow, IconButton, IconName, Motion, Surface, Theme};
 use crate::event::Event;
 use crate::gesture::TabDrop;
 use crate::strip_metrics::{
-    BODY_HEIGHT, BODY_TOP, FLARE_BLEED, LEAD_TOGGLE_GAP, ROW_HEIGHT, TABS_TAIL, TRAIL_TOGGLE_GAP,
+    BODY_HEIGHT, BODY_TOP, FLARE_BLEED, LEAD_TOGGLE_GAP, LIGHTS_CLIP, ROW_HEIGHT, TABS_TAIL,
+    TRAIL_TOGGLE_GAP,
 };
 use crate::tab_bar::TabBar;
 use crate::tab_bar::pointer::follow_pointer;
+use crate::tab_bar::render::lights_clip::LightsClip;
 use crate::tab_bar::sidebar_state::SidebarState;
 use crate::tab_bar::window_grip;
 
@@ -98,9 +102,21 @@ impl TabBar {
             .pl(px(left.max(0.0)))
             .pr(px(right.max(0.0)))
             .children(lead)
-            .child(self.scroller(now, motion, cx))
+            .child(self.clear_of_lights(self.scroller(now, motion, cx)))
             .children(trail)
             .child(window_grip())
+    }
+
+    fn clear_of_lights(
+        &self,
+        tabs: impl IntoElement,
+    ) -> AnyElement {
+        match self.sidebar {
+            SidebarState::OpenRight => LightsClip::new(px(LIGHTS_CLIP), tabs).into_any_element(),
+            SidebarState::Open | SidebarState::ClosedLeft | SidebarState::ClosedRight => {
+                tabs.into_any_element()
+            },
+        }
     }
 
     fn measured(
@@ -245,6 +261,8 @@ mod tests {
 
     use crate::event::Event;
     use crate::tab_bar::sidebar_state::SidebarState;
+    #[cfg(target_os = "macos")]
+    use crate::test_support::open_pushed;
     use crate::test_support::{open, view};
 
     #[gpui::test]
@@ -312,6 +330,24 @@ mod tests {
             let (left, right) = (f32::from(line.left()), f32::from(line.right()));
             assert!(left >= 0.0 && right <= width, "{state:?}: {left}..{right}");
             assert_eq!(right - left, 2.0, "{state:?}");
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[gpui::test]
+    fn a_right_docked_strip_pushed_aside_takes_no_press_under_the_traffic_lights(
+        cx: &mut TestAppContext
+    ) {
+        let cases = [(40.0, false), (150.0, true)];
+        for (x, pressed) in cases {
+            let harness = open_pushed(&mut *cx, vec![view(1, &["a"]), view(2, &["b"])], -110.0);
+            let (bar, cx) = (harness.bar, harness.cx);
+            bar.update(cx, |bar, cx| bar.set_sidebar(SidebarState::OpenRight, cx));
+            cx.run_until_parked();
+            let at = gpui::point(gpui::px(x), gpui::px(21.0));
+            cx.simulate_mouse_down(at, gpui::MouseButton::Left, gpui::Modifiers::none());
+            let taken = bar.read_with(cx, |bar, _| bar.press.is_some());
+            assert_eq!(taken, pressed, "at {x}");
         }
     }
 

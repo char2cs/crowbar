@@ -40,9 +40,21 @@ fn reach_of(slot: &HostSlot) -> Reach {
 }
 
 pub(crate) fn projects(state: &State) -> Vec<Project> {
-    let Some(slot) = shown(state) else {
-        return Vec::new();
-    };
+    shown(state).map_or_else(Vec::new, |slot| listed_on(state, slot))
+}
+
+pub(crate) fn projects_on(
+    state: &State,
+    host: &str,
+) -> Vec<Project> {
+    let slot = state.hosts.iter().find(|slot| slot.spec.id == host);
+    slot.map_or_else(Vec::new, |slot| listed_on(state, slot))
+}
+
+fn listed_on(
+    state: &State,
+    slot: &HostSlot,
+) -> Vec<Project> {
     sorted_projects(&slot.store)
         .into_iter()
         .map(|record| project_of(state, slot, record))

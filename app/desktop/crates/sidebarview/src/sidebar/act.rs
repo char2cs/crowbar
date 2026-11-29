@@ -161,14 +161,8 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let name = self
-            .data
-            .projects()
-            .into_iter()
-            .find(|candidate| candidate.id == project)
-            .map(|found| found.name);
-        if let Some(name) = name {
-            self.tree.request_project_removal(project, &name);
+        if let Some(found) = self.viewed_space(&project) {
+            self.tree.request_project_removal(project, &found.name);
         }
         self.ask_confirmation(window, cx);
     }

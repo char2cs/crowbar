@@ -17,9 +17,9 @@ pub use readout_room::ReadoutRoom;
 pub(crate) use row_action::{DragPoint, DragPress, FileGesture, RowAction, RowHandler};
 pub(crate) use scale::{
     FOOT_HEIGHT, HEADER_HEIGHT, ICON_LARGE, ICON_MEDIUM, ICON_SMALL, ICON_TINY, INDENT_STEP,
-    PEEK_INSET, READOUT_HEIGHT, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, ROW_PITCH, SPACE_LG,
-    SPACE_MD, SPACE_SM, SPACE_XL, SPACE_XS, TEXT_BODY, TEXT_CAPTION, TEXT_LARGE, TEXT_SMALL,
-    TRAFFIC_LIGHT_INSET,
+    PEEK_INSET, RAIL_WIDTH, READOUT_HEIGHT, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, ROW_PITCH,
+    SPACE_LG, SPACE_MD, SPACE_SM, SPACE_XL, SPACE_XS, TEXT_BODY, TEXT_CAPTION, TEXT_LARGE,
+    TEXT_SMALL, TRAFFIC_LIGHT_INSET,
 };
 
 use std::collections::HashMap;
@@ -149,7 +149,7 @@ impl Sidebar {
         self.panel.toggle();
         self.peek.slide_to(0.0, ui::Motion::of(cx));
         self.track_peek(window.mouse_position(), window, cx);
-        self.changed(cx);
+        self.panel_changed(cx);
     }
 
     pub fn ask_to_discard(

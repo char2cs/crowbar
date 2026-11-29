@@ -32,6 +32,16 @@ impl Sidebar {
         }
         self.peek.slide_to(0.0, Motion::of(cx));
         self.panel.toggle();
+        self.panel_changed(cx);
+    }
+
+    pub(crate) fn panel_changed(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.panel.visibility() == Visibility::Closed {
+            self.close_overview(cx);
+        }
         self.changed(cx);
     }
 
@@ -43,9 +53,6 @@ impl Sidebar {
         if self.shows_files(window) {
             self.search_files(window, cx);
             return;
-        }
-        if !self.is_open() {
-            self.toggle(window, cx);
         }
         self.search_threads(window, cx);
     }
