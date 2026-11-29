@@ -20,6 +20,11 @@ impl HostNotes {
         self.path.parent().map_or_else(PathBuf::new, PathBuf::from)
     }
 
+    #[must_use]
+    pub(crate) fn files(&self) -> Arc<dyn Files> {
+        Arc::clone(&self.files)
+    }
+
     pub fn open(path: PathBuf) -> Result<Self> {
         Self::open_on(path, Arc::new(DiskFiles::default()))
     }

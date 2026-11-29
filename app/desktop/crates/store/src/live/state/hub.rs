@@ -86,17 +86,17 @@ mod tests {
     }
 
     async fn selected_after_waiting(hub: Arc<Hub>) -> Option<String> {
-        hub.until(|state| state.selected_host.clone()).await
+        hub.until(|state| state.engine_host.clone()).await
     }
 
     #[tokio::test]
     async fn until_waits_for_the_edit_that_makes_the_state_ready() {
         let hub = quiet_hub();
         let waiter = tokio::spawn(selected_after_waiting(Arc::clone(&hub)));
-        hub.edit(|state| state.active_project = Some("p".into()));
+        hub.edit(|state| state.adding.insert("p".into()));
         tokio::task::yield_now().await;
         assert!(!waiter.is_finished());
-        hub.edit(|state| state.selected_host = Some("h".into()));
+        hub.edit(|state| state.engine_host = Some("h".into()));
         assert_eq!(waiter.await.unwrap().as_deref(), Some("h"));
     }
 
@@ -112,10 +112,10 @@ mod tests {
         );
         assert!(hub.read(|state| state.hosts.is_empty()));
         assert_eq!(signals.load(Ordering::SeqCst), 0);
-        hub.edit(|state| state.selected_host = Some("x".into()));
+        hub.edit(|state| state.engine_host = Some("x".into()));
         assert_eq!(signals.load(Ordering::SeqCst), 1);
         assert_eq!(
-            hub.read(|state| state.selected_host.clone()).as_deref(),
+            hub.read(|state| state.engine_host.clone()).as_deref(),
             Some("x")
         );
     }

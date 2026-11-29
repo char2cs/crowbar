@@ -23,7 +23,7 @@ use crate::live::{HostSlot, LinkState, State};
 use crate::rows::{pending as pending_rows, project as project_rows};
 
 pub(crate) fn shown(state: &State) -> Option<&HostSlot> {
-    let selected = state.selected_host.as_deref();
+    let selected = state.spaces.host();
     selected
         .and_then(|id| state.hosts.iter().find(|slot| slot.spec.id == id))
         .or_else(|| state.hosts.first())
@@ -64,8 +64,9 @@ pub(crate) fn projects(state: &State) -> Vec<Project> {
 }
 
 pub(crate) fn active_project(state: &State) -> Option<ProjectId> {
-    let store = &shown(state)?.store;
-    let wanted = state.active_project.as_deref();
+    let slot = shown(state)?;
+    let store = &slot.store;
+    let wanted = state.spaces.on(&slot.spec.id);
     let chosen = wanted.and_then(|id| store.projects.get(id));
     let chosen = chosen.or_else(|| sorted_projects(store).first().copied());
     chosen.map(|record| ProjectId::from(record.id.as_str()))
@@ -182,12 +183,23 @@ mod tests {
         assert_eq!(active_project(state), Some(ProjectId::from("p")));
     }
 
+    fn choose_only(
+        state: &mut State,
+        chosen: Option<&str>,
+    ) {
+        state.spaces.forget("local");
+        let Some(space) = chosen else {
+            return;
+        };
+        state.spaces.choose("local", space);
+    }
+
     fn the_active_space_is_the_chosen_one_or_else_the_first_listed(state: &mut State) {
         let early = r#"{"t":"entity","scope":"projects","kind":"project","id":"z","v":9,"data":{"id":"z","name":"Z","order":-1}}"#;
         state.apply("local", daemonapi::Frame::decode(early).unwrap());
         let cases = [(None, "z"), (Some("p"), "p"), (Some("gone"), "z")];
         for (chosen, active) in cases {
-            state.active_project = chosen.map(str::to_owned);
+            choose_only(state, chosen);
             assert_eq!(
                 active_project(state),
                 Some(ProjectId::from(active)),

@@ -36,10 +36,8 @@ use crate::live::Fleet;
 use crate::live::HostDesk;
 use crate::live::HostSpec;
 use crate::live::Hub;
-use crate::live::IconCache;
 use crate::live::SettingsSlot;
 use crate::live::State;
-use crate::live::ViewedFiles;
 use crate::live::panel_loader;
 use crate::live::{Dialled, relay_for, slot_for};
 use crate::sidebar_commands::SidebarCommands;
@@ -101,8 +99,7 @@ impl Store {
         let mut state = State::new(slots);
         let settings = SettingsSlot::default();
         state.settings = settings.clone();
-        state.icons = IconCache::in_dir(desk.notes.directory().join("space-icons"));
-        state.viewed = ViewedFiles::in_dir(&desk.notes.directory());
+        state.keep_files_beside(&desk.notes);
         let hub = Hub::new(state, signal);
         let fleet = Fleet::new(handle, &hub, (transport, Arc::clone(&outcome)));
         followed

@@ -50,7 +50,6 @@ pub struct Sidebar {
     pub(crate) data: Rc<dyn sidebar::Source>,
     pub(crate) sink: Rc<dyn sidebar::Sink>,
     pub(crate) content: AnyView,
-    pub(crate) preferences: Preferences,
     pub(crate) panel: Panel,
     pub(crate) resizing: Option<Resizing>,
     pub(crate) mode: Mode,
@@ -102,7 +101,6 @@ impl Sidebar {
             mode: preferences.mode,
             tree: preferences.tree(),
             folds: Folds::default(),
-            preferences,
             resizing: None,
             inline: None,
             slide: SpaceSlide::default(),
@@ -132,7 +130,7 @@ impl Sidebar {
     }
 
     pub fn preferences(&self) -> Preferences {
-        self.preferences.updated(self.panel, self.mode, &self.tree)
+        Preferences::of(self.panel, self.mode, &self.tree)
     }
 
     pub fn toggle(

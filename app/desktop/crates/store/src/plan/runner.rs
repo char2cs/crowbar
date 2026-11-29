@@ -147,7 +147,7 @@ async fn finish(
         After::OpenChat(id) => outcome(Outcome::OpenChat(id)),
         After::OpenDraft(draft) => outcome(Outcome::OpenDraft(draft)),
         After::ComposeChat(draft) => outcome(Outcome::ComposeChat(draft)),
-        After::SelectProject(id) => hub.edit(|state| state.active_project = Some(id)),
+        After::SelectProject(id) => hub.edit(|state| state.spaces.choose(&plan.host, &id)),
         After::ReloadChanges => changes_reload::reload(hub).await,
         After::NameFolder => named_folder(answer)
             .into_iter()
@@ -365,7 +365,8 @@ mod tests {
             .then(After::SelectProject("q".into()));
         run(&hub, plan, &sink().0).await;
         assert_eq!(
-            hub.read(|state| state.active_project.clone()).as_deref(),
+            hub.read(|state| state.spaces.on("local").map(str::to_owned))
+                .as_deref(),
             Some("q")
         );
     }

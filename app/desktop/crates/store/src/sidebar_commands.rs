@@ -26,8 +26,9 @@ use crate::live::Fleet;
 use crate::live::Hub;
 use crate::live::OutcomeSink;
 use crate::live::PlanError;
+use crate::live::State;
 use crate::plan::Plan;
-use crate::reads::{active_project, host_of};
+use crate::reads::{active_project, host_of, shown};
 use crate::{
     live::panel_loader,
     plan::{create as plan_create, planner, runner},
@@ -53,15 +54,29 @@ impl std::fmt::Debug for SidebarCommands {
     }
 }
 
+fn choose_on_shown(
+    state: &mut State,
+    project: &str,
+) {
+    let Some(host) = shown(state).map(|slot| slot.spec.id.clone()) else {
+        return;
+    };
+    state.spaces.choose(&host, project);
+}
+
 impl SidebarCommands {
     fn select_host(
         &self,
         host: &str,
     ) {
-        self.hub.edit(|state| {
-            state.selected_host = Some(host.to_owned());
-            state.active_project = None;
-        });
+        self.hub.edit(|state| state.spaces.show_host(host));
+    }
+
+    fn select_project(
+        &self,
+        project: &str,
+    ) {
+        self.hub.edit(|state| choose_on_shown(state, project));
     }
 
     fn retry(
@@ -153,10 +168,7 @@ impl Sink for SidebarCommands {
         match &command {
             Command::SelectHost(host) => self.select_host(host.as_str()),
             Command::RetryHost(host) => self.fleet.redial(host.as_str()),
-            Command::SelectProject(project) => {
-                self.hub
-                    .edit(|state| state.active_project = Some(project.as_str().to_owned()));
-            },
+            Command::SelectProject(project) => self.select_project(project.as_str()),
             Command::RetryChats(project) => self.retry(project.as_str()),
             Command::ToggleDirectory(path) => self.toggle(path),
             Command::SetFilesViewed { files } => self.set_followed_viewed(files),
@@ -174,7 +186,11 @@ impl Sink for SidebarCommands {
 mod tests {
     use super::*;
     use crate::live::Outcome;
-    use crate::test_support::{FakeDaemon, followed_commands};
+    use crate::store::Store;
+    use crate::test_support::{
+        FakeDaemon, followed_commands, local_store, local_store_on, paired_store, paired_store_on,
+    };
+    use daemonapi::Frame;
     use sidebar::{HostId, ProjectId, RowId, WorkAtRisk};
     use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
@@ -299,23 +315,89 @@ mod tests {
         }
     }
 
+    fn list(
+        data: &Store,
+        spaces: &[&str],
+    ) {
+        list_on(data, "local", spaces);
+    }
+
+    fn list_on(
+        data: &Store,
+        host: &str,
+        spaces: &[&str],
+    ) {
+        for id in spaces {
+            let space = format!(
+                r#"{{"t":"entity","scope":"projects","kind":"project","id":"{id}","v":1,"data":{{"id":"{id}","name":"{id}"}}}}"#
+            );
+            let frame = Frame::decode(&space).unwrap();
+            data.hub.edit(|state| state.apply(host, frame));
+        }
+    }
+
+    fn choose(
+        data: &Store,
+        space: &str,
+    ) {
+        let chosen = Command::SelectProject(ProjectId::from(space));
+        data.commands().dispatch(chosen).unwrap();
+    }
+
+    fn view(
+        data: &Store,
+        host: &str,
+    ) {
+        let chosen = Command::SelectHost(HostId::from(host));
+        data.commands().dispatch(chosen).unwrap();
+    }
+
     #[tokio::test]
-    async fn selecting_a_host_or_a_space_changes_what_is_shown() {
-        let (commands, _) = commands();
-        commands
-            .dispatch(Command::SelectProject(ProjectId::from("p")))
-            .unwrap();
-        assert_eq!(
-            commands
-                .hub
-                .read(|state| state.active_project.clone())
-                .as_deref(),
-            Some("p")
-        );
-        commands
-            .dispatch(Command::SelectHost(HostId::from("local")))
-            .unwrap();
-        assert!(commands.hub.read(|state| state.active_project.is_none()));
+    async fn selecting_the_shown_host_again_keeps_the_space() {
+        let data = local_store(1);
+        list(&data, &["a", "b"]);
+        assert_eq!(data.active_project().as_deref(), Some("a"));
+        choose(&data, "b");
+        view(&data, "local");
+        assert_eq!(data.active_project().as_deref(), Some("b"));
+    }
+
+    #[tokio::test]
+    async fn each_host_keeps_its_own_space() {
+        let data = paired_store("box");
+        list(&data, &["a", "b"]);
+        choose(&data, "b");
+        view(&data, "box");
+        assert_eq!(data.active_project(), None, "the box lists no space");
+        view(&data, "local");
+        assert_eq!(data.active_project().as_deref(), Some("b"));
+    }
+
+    #[tokio::test]
+    async fn the_chosen_space_comes_back_after_a_relaunch_once_it_is_listed() {
+        let files = Arc::default();
+        let data = local_store_on(&files);
+        list(&data, &["a", "b"]);
+        choose(&data, "b");
+        drop(data);
+        let next = local_store_on(&files);
+        list(&next, &["a"]);
+        assert_eq!(next.active_project().as_deref(), Some("a"), "not yet");
+        list(&next, &["b"]);
+        assert_eq!(next.active_project().as_deref(), Some("b"));
+    }
+
+    #[tokio::test]
+    async fn a_paired_host_and_its_space_are_shown_again_after_a_relaunch() {
+        let files = Arc::default();
+        let data = paired_store_on("box", &files);
+        view(&data, "box");
+        list_on(&data, "box", &["y", "z"]);
+        choose(&data, "z");
+        drop(data);
+        let next = paired_store_on("box", &files);
+        list_on(&next, "box", &["y", "z"]);
+        assert_eq!(next.active_project().as_deref(), Some("z"));
     }
 
     #[tokio::test]

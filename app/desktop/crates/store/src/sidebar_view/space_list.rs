@@ -49,7 +49,7 @@ mod tests {
     fn a_chosen_host_that_is_down_is_shown_though_it_lists_no_space() {
         let (mut state, _) = state();
         state.add_host(down_remote(state.hosts[0].client.clone()));
-        state.selected_host = Some("box".into());
+        state.spaces.show_host("box");
         let view = SidebarView::new(Hub::new(state, Arc::new(|| {})), SettingsSlot::default());
         let shown = (view.shown_host(), view.projects().len());
         assert_eq!(shown, (Some(HostId::from("box")), 0));
