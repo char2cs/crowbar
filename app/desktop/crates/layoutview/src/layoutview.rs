@@ -1,10 +1,10 @@
 use layout::{PaneGroup, Presentation, Rect, Tab};
 use protocol::PaneId;
-use ui::Appearance;
+use ui::stroke;
 
 use crate::geometry::chrome_context::ChromeContext;
 use crate::geometry::corners::Corners;
-use crate::geometry::pane_frame::{PaneFrame, ring_width};
+use crate::geometry::pane_frame::PaneFrame;
 use crate::host::pane_hole::PaneHole;
 use crate::host::pane_source::PaneSource;
 
@@ -77,12 +77,11 @@ fn foot_of(card: Corners) -> Corners {
 pub fn pane_holes_with(
     tab: &Tab,
     content: Rect,
-    framing: (ChromeContext, Appearance),
+    chrome: ChromeContext,
     source: &dyn PaneSource,
 ) -> Vec<PaneHole> {
-    let (chrome, appearance) = framing;
     let split = tab.group_count() > 1;
-    let ring = f32::from(u8::from(split)) * ring_width(appearance);
+    let ring = f32::from(u8::from(split)) * f32::from(stroke::HAIRLINE);
     framed_holes(tab, content, chrome)
         .into_iter()
         .filter(|(_, hole)| !source.is_native(&hole.pane))
@@ -142,8 +141,6 @@ mod tests {
         side: layout::SidebarSide::Left,
     };
 
-    const LOOK: (ChromeContext, Appearance) = (CHROME, Appearance::Dark);
-
     fn rect_and_top_corners(hole: &PaneHole) -> (Rect, [f32; 2]) {
         let radius = hole.radius;
         (hole.rect, [radius.top_left, radius.top_right])
@@ -162,28 +159,19 @@ mod tests {
         let cases = [
             (
                 &split,
-                Appearance::Light,
-                vec![
-                    (rect(298.0, 45.0, 444.0, 755.0), [14.0, 14.0]),
-                    (rect(754.0, 45.0, 446.0, 755.0), [14.0, 0.0]),
-                ],
-            ),
-            (
-                &split,
-                Appearance::Dark,
                 vec![
                     (rect(297.0, 44.0, 446.0, 756.0), [15.0, 15.0]),
                     (rect(753.0, 44.0, 447.0, 756.0), [15.0, 0.0]),
                 ],
             ),
-            (&lone, Appearance::Light, vec![(CONTENT, [16.0, 0.0])]),
+            (&lone, vec![(CONTENT, [16.0, 0.0])]),
         ];
         let source = FakeSource::starting_at_first_tab();
-        for (layout, appearance, expected) in cases {
+        for (layout, expected) in cases {
             let tab = layout.showing("").expect("tab");
-            let holes = pane_holes_with(tab, CONTENT, (CHROME, appearance), &source);
+            let holes = pane_holes_with(tab, CONTENT, CHROME, &source);
             let seen: Vec<_> = holes.iter().map(rect_and_top_corners).collect();
-            assert_eq!(seen, expected, "{appearance:?}");
+            assert_eq!(seen, expected);
         }
     }
 
@@ -214,7 +202,7 @@ mod tests {
         };
         let radii = |layout: &layout::Layout, source: &FakeSource| {
             let tab = layout.showing("").expect("tab");
-            let holes = pane_holes_with(tab, CONTENT, LOOK, source);
+            let holes = pane_holes_with(tab, CONTENT, CHROME, source);
             holes.iter().map(|hole| hole.radius).collect::<Vec<_>>()
         };
         let plain = FakeSource::starting_at_first_tab();
@@ -302,9 +290,9 @@ mod tests {
         let layout = layout_of("a", &[("b", "a", Edge::Right)]);
         let tab = layout.showing("").expect("tab");
         let unchanged = FakeSource::starting_at_first_tab();
-        let plain = pane_holes_with(tab, CONTENT, LOOK, &unchanged);
+        let plain = pane_holes_with(tab, CONTENT, CHROME, &unchanged);
         for case in CASES {
-            let holes = pane_holes_with(tab, CONTENT, LOOK, &source_of(case));
+            let holes = pane_holes_with(tab, CONTENT, CHROME, &source_of(case));
             let panes: Vec<_> = holes.iter().map(|hole| hole.pane.clone()).collect();
             let expected: Vec<_> = case.panes.iter().map(|name| pane_id(name)).collect();
             assert_eq!(panes, expected, "{}", case.name);

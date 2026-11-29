@@ -5,8 +5,8 @@ use crate::foundation::Palette;
 use crate::foundation::Pose;
 use crate::foundation::tokens::opacity;
 use crate::foundation::tokens::shadow;
+use crate::foundation::tokens::stroke;
 
-const RING_WIDTH: f32 = 3.0;
 const RING_ALPHA: f32 = 0.24;
 
 #[derive(Debug, Clone)]
@@ -51,7 +51,7 @@ fn focused(
         color: palette.ring().opacity(RING_ALPHA),
         offset: point(px(0.0), px(0.0)),
         blur_radius: px(0.0),
-        spread_radius: px(RING_WIDTH),
+        spread_radius: stroke::FIELD_RING,
         inset: false,
     });
     Chrome {

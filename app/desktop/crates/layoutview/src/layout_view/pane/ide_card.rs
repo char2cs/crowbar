@@ -15,7 +15,6 @@ use crate::layout_view::pane::ide_card::card_entrance::CardEntrance;
 use crate::layout_view::pane::pane_ground::{ground, within};
 
 const ENTER_SHIFT: f32 = 14.0;
-const RING_SPREAD: f32 = 1.0;
 const DROP_Y: f32 = 18.0;
 const DROP_BLUR: f32 = 50.0;
 const DROP_SPREAD: f32 = -16.0;
@@ -94,7 +93,7 @@ fn lift(ring: Hsla) -> Vec<BoxShadow> {
         inset: false,
     };
     vec![
-        layer(ring, (0.0, 0.0, RING_SPREAD)),
+        layer(ring, (0.0, 0.0, f32::from(ui::stroke::HAIRLINE))),
         layer(
             hsla(0.0, 0.0, 0.0, DROP_ALPHA),
             (DROP_Y, DROP_BLUR, DROP_SPREAD),

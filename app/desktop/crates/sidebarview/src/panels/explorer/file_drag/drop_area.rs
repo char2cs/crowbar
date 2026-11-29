@@ -31,7 +31,7 @@ impl Sidebar {
             return area;
         }
         let palette = ui::Theme::of(cx).palette(ui::Surface::Chrome);
-        area.border_2()
+        area.border(ui::stroke::HAIRLINE)
             .border_dashed()
             .border_color(palette.secondary())
             .bg(palette.secondary().opacity(ROOT_WASH))

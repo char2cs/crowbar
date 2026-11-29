@@ -7,7 +7,6 @@ use crate::panels::chats::parts::RowBounds;
 
 const SOURCE_OPACITY: f32 = 0.4;
 const GHOST_SHADOW: f32 = 0.15;
-const BORDER: f32 = -1.0;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub(crate) struct RowDrag {
@@ -80,7 +79,7 @@ pub(crate) fn tracked(
     let (row, bounds) = (row.clone(), bounds.clone());
     let probe = canvas(move |at, _, _| bounds.record(&row, at), |_, (), _, _| {})
         .absolute()
-        .inset(px(BORDER));
+        .inset(-ui::stroke::HAIRLINE);
     shell.child(probe)
 }
 

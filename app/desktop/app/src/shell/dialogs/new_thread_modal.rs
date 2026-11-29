@@ -21,7 +21,6 @@ const SHADOW: u32 = 0x0000_00b3;
 const SHADOW_DROP: f32 = 30.0;
 const SHADOW_BLUR: f32 = 140.0;
 const SHADOW_SPREAD: f32 = -15.0;
-const RING: f32 = 1.0;
 
 pub(crate) struct NewThreadModal {
     pane: PaneId,
@@ -110,7 +109,7 @@ fn shadows(ring: Hsla) -> Vec<BoxShadow> {
         color: ring,
         offset: point(px(0.0), px(0.0)),
         blur_radius: px(0.0),
-        spread_radius: px(RING),
+        spread_radius: ui::stroke::HAIRLINE,
         inset: false,
     };
     vec![drop, ring]

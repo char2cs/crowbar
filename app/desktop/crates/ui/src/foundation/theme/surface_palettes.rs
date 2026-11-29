@@ -39,8 +39,10 @@ impl Theme {
 
     fn window_palette(&self) -> Palette {
         let base = Palette::base(self.appearance());
-        self.tint
-            .map_or(base, |tint| tint.on_window(&base, self.vibrancy))
+        self.tint.map_or(base, |tint| {
+            let seen = tint.on_window(&base, self.vibrancy);
+            tint.accented(&seen, self.appearance())
+        })
     }
 
     fn signalled(
@@ -69,7 +71,7 @@ impl Theme {
             ..ink
         };
         let base = self.signalled(&base);
-        Palette {
+        let chrome = Palette {
             background: CLEAR,
             chrome_bg: CLEAR,
             sidebar: CLEAR,
@@ -82,7 +84,9 @@ impl Theme {
             sidebar_selected_shadow: window.sidebar_selected_shadow,
             sidebar_solid: solid.unwrap_or(base.sidebar_solid),
             ..base
-        }
+        };
+        self.tint
+            .map_or(chrome, |tint| tint.accented(&chrome, tint.chrome()))
     }
 }
 
@@ -325,6 +329,41 @@ mod tests {
         for read in SIGNALS {
             assert!(read(&chrome).l > 0.99, "{:?}", read(&chrome));
             assert_eq!(read(&window), read(&light().palette(Surface::Window)));
+        }
+    }
+
+    const ACCENTS: [Read; 7] = [
+        Palette::primary,
+        Palette::secondary,
+        Palette::pane_accent,
+        Palette::editor_selection,
+        Palette::sidebar_drop_line,
+        Palette::sidebar_drop_nest,
+        Palette::sidebar_drop_nest_edge,
+    ];
+
+    fn assert_no_default_accent(
+        mode: ThemeMode,
+        surface: Surface,
+    ) {
+        let plain = Theme::default().with_mode(mode);
+        let appearance = plain.appearance();
+        let themed = plain.with_tint(tint(appearance)).palette(surface);
+        let default = plain.palette(surface);
+        for (index, read) in ACCENTS.into_iter().enumerate() {
+            assert_ne!(
+                read(&themed),
+                read(&default),
+                "{mode:?} {surface:?} {index}"
+            );
+        }
+    }
+
+    #[test]
+    fn no_accent_of_a_coloured_space_stays_the_default_green() {
+        for mode in [ThemeMode::Light, ThemeMode::Dark] {
+            assert_no_default_accent(mode, Surface::Window);
+            assert_no_default_accent(mode, Surface::Chrome);
         }
     }
 

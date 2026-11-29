@@ -33,7 +33,6 @@ const SHADE: u32 = 0x0000_0059;
 const SHADE_DROP: Pixels = px(10.0);
 const SHADE_BLUR: Pixels = px(30.0);
 const SHADE_SPREAD: Pixels = px(-18.0);
-const RING: Pixels = px(1.0);
 const APPEAR: Duration = Duration::from_millis(300);
 
 fn row_shadow(palette: &Palette) -> Vec<BoxShadow> {
@@ -48,7 +47,7 @@ fn row_shadow(palette: &Palette) -> Vec<BoxShadow> {
         color: palette.border(),
         offset: point(px(0.0), px(0.0)),
         blur_radius: px(0.0),
-        spread_radius: RING,
+        spread_radius: ui::stroke::HAIRLINE,
         inset: false,
     };
     vec![drop, ring]

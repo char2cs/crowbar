@@ -6,15 +6,14 @@ use gpui::{
 };
 use layout::Rect;
 use protocol::PaneId;
-use ui::{Palette, Surface, Theme};
+use ui::{Palette, Surface, Theme, stroke};
 
 use crate::geometry::insets::Insets;
 use crate::layout_view::pane::hover_route::route;
 use crate::layout_view::pane::pane_ground::ground;
 
-use crate::geometry::pane_frame::{PaneFrame, ring_width};
+use crate::geometry::pane_frame::PaneFrame;
 use crate::layout_view::pane::pane_handle::PaneHandle;
-use crate::layout_view::pane::ring_paint::RingPaint;
 
 const DRAG_TINT: f32 = 0.08;
 
@@ -65,11 +64,7 @@ impl RenderOnce for PaneCell {
             .child(ring(
                 &frame,
                 self.slot,
-                &RingPaint {
-                    accent: palette.pane_accent(),
-                    width: ring_width(Theme::of(cx).appearance()),
-                    opacity: self.ring_opacity,
-                },
+                (palette.pane_accent(), self.ring_opacity),
             ))
             .children(self.handle.map(|handle| seated(handle, seat)))
     }
@@ -118,13 +113,9 @@ pub(crate) fn handle_rect(frame: &PaneFrame) -> Rect {
 fn ring(
     frame: &PaneFrame,
     slot: Rect,
-    paint: &RingPaint,
+    (accent, opacity): (Hsla, f32),
 ) -> gpui::Div {
-    let RingPaint {
-        accent,
-        width,
-        opacity,
-    } = *paint;
+    let width = f32::from(stroke::HAIRLINE);
     let Insets {
         left,
         top,

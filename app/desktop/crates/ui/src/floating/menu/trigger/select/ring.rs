@@ -2,8 +2,7 @@ use gpui::{BoxShadow, Div, FocusHandle, Hsla, InteractiveElement, Stateful, Styl
 
 use crate::foundation::Pose;
 use crate::foundation::tokens::opacity;
-
-const WIDTH: f32 = 3.0;
+use crate::foundation::tokens::stroke;
 
 pub(super) fn focusable(
     trigger: Stateful<Div>,
@@ -18,7 +17,7 @@ pub(super) fn focusable(
         color: ring.opacity(opacity::PERCENT_24),
         offset: point(px(0.0), px(0.0)),
         blur_radius: px(0.0),
-        spread_radius: px(WIDTH),
+        spread_radius: stroke::FIELD_RING,
         inset: false,
     };
     trigger.border_color(ring).shadow(vec![shadow])

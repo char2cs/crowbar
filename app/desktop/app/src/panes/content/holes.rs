@@ -2,7 +2,6 @@ use layout::{Rect, Tab};
 use layoutview::{ChromeContext, PaneFrame, PaneSource, pane_holes_with};
 use panehost::{Covered, Overlays, VisiblePane};
 use protocol::PaneId;
-use ui::Appearance;
 use webview::Bounds;
 
 use crate::panes::content::single_precision::single_precision;
@@ -11,13 +10,13 @@ use crate::shell::window::pixels;
 pub(crate) fn visible_panes(
     tab: Option<&Tab>,
     area: Bounds,
-    framing: (ChromeContext, Appearance),
+    chrome: ChromeContext,
     source: &dyn PaneSource,
 ) -> Vec<VisiblePane> {
     let Some(tab) = tab else {
         return Vec::new();
     };
-    pane_holes_with(tab, local_of(area), framing, source)
+    pane_holes_with(tab, local_of(area), chrome, source)
         .into_iter()
         .map(|hole| VisiblePane {
             bounds: placed(area, hole.rect),
@@ -187,12 +186,7 @@ mod tests {
             sidebar: SidebarEdge::Left,
             side: layout::SidebarSide::Left,
         };
-        let panes = visible_panes(
-            layout.showing(""),
-            area,
-            (chrome, Appearance::Dark),
-            &NoChrome,
-        );
+        let panes = visible_panes(layout.showing(""), area, chrome, &NoChrome);
         assert_eq!(panes.len(), 1, "one pane");
         let bounds = panes[0].bounds;
         assert!(
@@ -215,7 +209,7 @@ mod tests {
             height: 600.0,
         };
         assert!(
-            visible_panes(None, area, Default::default(), &NoChrome).is_empty(),
+            visible_panes(None, area, ChromeContext::default(), &NoChrome).is_empty(),
             "none"
         );
         let chrome = ChromeContext {
@@ -224,12 +218,7 @@ mod tests {
         };
         let shown = visible_composer(PaneId::new("n").unwrap(), area, chrome);
         let alone = one_pane_layout();
-        let tabbed = visible_panes(
-            alone.showing(""),
-            area,
-            (chrome, Appearance::Dark),
-            &NoChrome,
-        );
+        let tabbed = visible_panes(alone.showing(""), area, chrome, &NoChrome);
         assert_eq!(shown.pane, PaneId::new("n").unwrap());
         assert_eq!(
             (shown.bounds, shown.corners),

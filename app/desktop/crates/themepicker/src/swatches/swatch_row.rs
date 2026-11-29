@@ -116,7 +116,7 @@ fn hairline(look: &Look) -> BoxShadow {
         color: look.tone(SWATCH_SHADOW).into(),
         offset: point(px(0.0), px(0.0)),
         blur_radius: px(1.0),
-        spread_radius: px(1.0),
+        spread_radius: ui::stroke::HAIRLINE,
         inset: false,
     }
 }

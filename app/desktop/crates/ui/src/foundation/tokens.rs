@@ -4,6 +4,7 @@ pub(crate) mod opacity;
 pub mod radius;
 pub mod shadow;
 pub mod spacing;
+pub mod stroke;
 pub mod text_size;
 pub mod timing;
 pub mod tracking;

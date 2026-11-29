@@ -15,7 +15,6 @@ const SHADOW_INK: u32 = 0x0000_0073;
 const SHADOW_DROP: Pixels = px(24.0);
 const SHADOW_BLUR: Pixels = px(70.0);
 const SHADOW_SPREAD: Pixels = px(-20.0);
-const RING: Pixels = px(1.0);
 const TITLE_TEXT: Pixels = px(28.0);
 const TITLE_LINE: Pixels = px(34.0);
 const BODY_TEXT: Pixels = px(13.5);
@@ -41,7 +40,7 @@ fn shadow(ring: Hsla) -> Vec<BoxShadow> {
         color: ring,
         offset: point(px(0.0), px(0.0)),
         blur_radius: px(0.0),
-        spread_radius: RING,
+        spread_radius: ui::stroke::HAIRLINE,
         inset: false,
     };
     vec![drop, edge]

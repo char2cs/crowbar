@@ -2,11 +2,10 @@ use gpui::Rgba;
 
 use crate::foundation::theme::appearance::Appearance;
 use crate::foundation::theme::palette::Palette;
-use crate::foundation::theme::palette::color::hex;
 use crate::foundation::theme::signals::Signals;
 use crate::foundation::theme::vibrancy::Vibrancy;
 
-const ON_ACCENT: u32 = 0xffff_ffff;
+mod accents;
 
 /// The colours a space lends the shell.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -131,10 +130,6 @@ impl SpaceTint {
             ..base.pane_chrome_bg
         };
         Palette {
-            primary: self.accent,
-            primary_foreground: hex(ON_ACCENT),
-            secondary: self.accent,
-            secondary_foreground: hex(ON_ACCENT),
             pane_chrome_bg: pane,
             ..*base
         }
@@ -144,6 +139,7 @@ impl SpaceTint {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::foundation::theme::palette::color::hex;
 
     #[test]
     fn only_a_see_through_window_lets_the_pane_alpha_in() {

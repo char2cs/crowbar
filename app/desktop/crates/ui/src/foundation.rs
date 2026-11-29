@@ -32,4 +32,4 @@ pub(crate) use theme::mix;
 pub use theme::{
     Appearance, Palette, ScaledText, SpaceTint, Surface, Theme, ThemeMode, Vibrancy, focus_ring,
 };
-pub use tokens::{font, layer, radius, shadow, spacing, text_size, timing, tracking};
+pub use tokens::{font, layer, radius, shadow, spacing, stroke, text_size, timing, tracking};

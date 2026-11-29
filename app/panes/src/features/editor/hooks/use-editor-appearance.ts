@@ -14,36 +14,36 @@ const MIN_PHONE_FONT_SIZE = 16
 
 type StandaloneEditor = Monaco.editor.IStandaloneCodeEditor
 
-let darkModeVersion = 0
-const darkModeListeners = new Set<() => void>()
-let darkModeObserver: MutationObserver | null = null
+let rootColorVersion = 0
+const rootColorListeners = new Set<() => void>()
+let rootColorObserver: MutationObserver | null = null
 
-function subscribeDarkMode(listener: () => void): () => void {
-  if (!darkModeObserver && typeof MutationObserver !== 'undefined') {
-    darkModeObserver = new MutationObserver(() => {
-      darkModeVersion++
-      darkModeListeners.forEach((l) => l())
+function subscribeRootColors(listener: () => void): () => void {
+  if (!rootColorObserver && typeof MutationObserver !== 'undefined') {
+    rootColorObserver = new MutationObserver(() => {
+      rootColorVersion++
+      rootColorListeners.forEach((l) => l())
     })
-    darkModeObserver.observe(document.documentElement, {
+    rootColorObserver.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['class'],
+      attributeFilter: ['class', 'style'],
     })
   }
-  darkModeListeners.add(listener)
-  return () => darkModeListeners.delete(listener)
+  rootColorListeners.add(listener)
+  return () => rootColorListeners.delete(listener)
 }
 
-function useDarkModeVersion(): number {
+function useRootColorVersion(): number {
   return useSyncExternalStore(
-    subscribeDarkMode,
-    () => darkModeVersion,
+    subscribeRootColors,
+    () => rootColorVersion,
     () => 0,
   )
 }
 
 export function useEditorTheme(editor: StandaloneEditor | null): void {
   const theme = useSettingsStore((s) => s.settings.theme)
-  const darkMode = useDarkModeVersion()
+  const rootColors = useRootColorVersion()
   useEffect(() => {
     if (!editor) return
     const apply = () => monacoEditor.setTheme(defineMonacoTheme(theme || 'crowbar-dark'))
@@ -54,7 +54,7 @@ export function useEditorTheme(editor: StandaloneEditor | null): void {
       offRegistry()
       offTheme()
     }
-  }, [editor, theme, darkMode])
+  }, [editor, theme, rootColors])
 }
 
 export interface EditorOptionInputs {

@@ -24,7 +24,6 @@ const SHADOW_INK: u32 = 0x0000_0059;
 const SHADOW_DROP: Pixels = px(10.0);
 const SHADOW_BLUR: Pixels = px(30.0);
 const SHADOW_SPREAD: Pixels = px(-18.0);
-const RING: Pixels = px(1.0);
 const BADGE_SIDE: Pixels = px(8.0);
 const BADGE_ENDS: Pixels = px(2.0);
 const BADGE_FILL: u32 = 0xd034_2c1f;
@@ -152,7 +151,7 @@ fn card_shadow(ring: Hsla) -> Vec<BoxShadow> {
         color: ring,
         offset: point(px(0.0), px(0.0)),
         blur_radius: px(0.0),
-        spread_radius: RING,
+        spread_radius: ui::stroke::HAIRLINE,
         inset: false,
     };
     vec![drop, edge]

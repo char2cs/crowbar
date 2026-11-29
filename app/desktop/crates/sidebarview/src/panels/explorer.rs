@@ -20,6 +20,7 @@ pub(crate) use files_context::neighbours;
 pub(crate) use search::FileSearch;
 
 use std::rc::Rc;
+use ui::stroke;
 
 use gpui::{
     AnyElement, App, ClickEvent, Context, Hsla, InteractiveElement, IntoElement, ParentElement,
@@ -43,7 +44,6 @@ use crate::sidebar::Sidebar;
 const ROOT_STRIP: f32 = 48.0;
 const NO_MATCH: &str = "No matching files";
 const STACK_RULE_ALPHA: f32 = 0.406;
-const STACK_RULE: Pixels = px(1.0);
 
 fn empty_message(phase: FolderPhase) -> &'static str {
     match phase {
@@ -178,10 +178,10 @@ impl Sidebar {
             .right_0()
             .debug_selector(|| "sticky-ancestors".into());
         let rule = palette.border().opacity(STACK_RULE_ALPHA);
-        let height = px(context.look.height) * stuck.len() + STACK_RULE;
+        let height = px(context.look.height) * stuck.len() + stroke::HAIRLINE;
         let stack = stack
             .bg(ground)
-            .border_b(STACK_RULE)
+            .border_b(stroke::HAIRLINE)
             .border_color(rule)
             .children(stuck);
         Some((stack, height))

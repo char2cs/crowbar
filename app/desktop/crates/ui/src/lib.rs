@@ -32,5 +32,5 @@ pub use foundation::{
     Surface, Theme, ThemeMode, Vibrancy, WindowActivity, Wordmark, app_window_width, assets,
     focus_ring, hear,
 };
-pub use foundation::{font, layer, radius, shadow, spacing, text_size, timing, tracking};
+pub use foundation::{font, layer, radius, shadow, spacing, stroke, text_size, timing, tracking};
 pub use ui::init;

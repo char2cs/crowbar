@@ -37,6 +37,8 @@ pub(crate) fn tokens_of(theme: Theme) -> protocol::Result<ThemeTokens> {
         ("pane-background", window.pane_chrome_bg()),
         ("sidebar-count-added", window.sidebar_count_added()),
         ("sidebar-count-deleted", window.sidebar_count_deleted()),
+        ("editor-selection", window.editor_selection()),
+        ("brand", window.pane_accent()),
     ];
     let named = ThemeTokens::default().with(THEME_TYPE, type_name(theme.appearance()))?;
     colours
@@ -93,6 +95,8 @@ mod tests {
             ("pane-background", "#fcfcfa"),
             ("sidebar-count-added", "#3f8231"),
             ("sidebar-count-deleted", "#c0432b"),
+            ("editor-selection", "#606c3833"),
+            ("brand", "#606c38"),
         ];
         for (name, value) in cases {
             assert_eq!(tokens.get(name), Some(value), "{name}");

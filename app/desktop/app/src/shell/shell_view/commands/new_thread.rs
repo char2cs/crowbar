@@ -3,7 +3,7 @@ use layoutview::EmptyStage;
 use panehost::VisiblePane;
 use sidebar::{Command, ProjectId, Sink as _};
 use store::DraftThread;
-use ui::{Theme, ToastKind};
+use ui::ToastKind;
 
 use crate::panes::content::holes::{visible_composer, visible_panes};
 use crate::panes::kinds::composer_surface::ComposerSurface;
@@ -105,9 +105,8 @@ impl ShellView {
         cx: &Context<'_, Self>,
     ) -> Vec<VisiblePane> {
         let (chrome, _) = self.chrome(cx);
-        let framing = (chrome, Theme::of(cx).appearance());
         let source = self.source.as_ref();
-        let mut shown = visible_panes(self.state.showing(), area, framing, source);
+        let mut shown = visible_panes(self.state.showing(), area, chrome, source);
         let composer = self.state.stage_composer();
         shown.extend(composer.map(|held| visible_composer(held.pane_id.clone(), area, chrome)));
         let modal = self.new_thread.as_ref().map(|(modal, _)| modal.read(cx));

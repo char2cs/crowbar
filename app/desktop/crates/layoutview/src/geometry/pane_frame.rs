@@ -1,21 +1,10 @@
 use layout::Rect;
-use ui::Appearance;
 
 use crate::geometry::chrome_context::ChromeContext;
 use crate::geometry::corners::Corners;
 use crate::geometry::edge_contact::EdgeContact;
 use crate::geometry::insets::Insets;
 use crate::host::pane_hole::PaneHole;
-
-const RING_WIDTH_LIGHT: f32 = 2.0;
-const RING_WIDTH_DARK: f32 = 1.0;
-
-pub(crate) fn ring_width(appearance: Appearance) -> f32 {
-    match appearance {
-        Appearance::Light => RING_WIDTH_LIGHT,
-        Appearance::Dark => RING_WIDTH_DARK,
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PaneFrame {
@@ -308,12 +297,6 @@ mod tests {
     fn sides(frame: &PaneFrame) -> [f32; 4] {
         let ring = frame.ring;
         [ring.left, ring.top, ring.right, ring.bottom]
-    }
-
-    #[test]
-    fn the_ring_is_two_pixels_in_light_mode_and_one_in_dark() {
-        assert_eq!(ring_width(Appearance::Light), 2.0, "light");
-        assert_eq!(ring_width(Appearance::Dark), 1.0, "dark");
     }
 
     #[test]

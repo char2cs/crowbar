@@ -3,13 +3,13 @@ use gpui::{BoxShadow, Hsla, Pixels, hsla, point, px};
 use crate::foundation::tokens::opacity;
 use crate::foundation::tokens::radius;
 use crate::foundation::tokens::spacing;
+use crate::foundation::tokens::stroke;
 use crate::foundation::tokens::text_size;
 
 const DROP_OFFSET: Pixels = px(24.0);
 const DROP_BLUR: Pixels = px(70.0);
 const DROP_SPREAD: Pixels = px(-20.0);
 const DROP_ALPHA: f32 = 115.0 / 255.0;
-const RING: Pixels = px(1.0);
 
 pub(super) fn sheet_shadow(ring: Hsla) -> Vec<BoxShadow> {
     let drop = BoxShadow {
@@ -23,7 +23,7 @@ pub(super) fn sheet_shadow(ring: Hsla) -> Vec<BoxShadow> {
         color: ring,
         offset: point(px(0.0), px(0.0)),
         blur_radius: px(0.0),
-        spread_radius: RING,
+        spread_radius: stroke::HAIRLINE,
         inset: false,
     };
     vec![drop, line]
