@@ -57,6 +57,7 @@ impl Render for Sidebar {
         let row = row
             .child(Self::exit_listener(cx))
             .child(Self::release_listener(cx))
+            .child(Self::grip_listener(cx))
             .children(layers);
         self.beside_rail(row, docked, cx)
     }
@@ -148,6 +149,7 @@ impl Sidebar {
         let hit = div()
             .track_focus(&self.handle_focus)
             .on_key_down(cx.listener(Self::press_separator))
+            .capture_any_mouse_down(|_, window, _| window.prevent_default())
             .on_mouse_down(MouseButton::Left, cx.listener(Self::press_handle))
             .absolute()
             .top_0()

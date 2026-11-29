@@ -79,13 +79,16 @@ impl Sidebar {
             this.apply(Intent::StartCreateSpace, window, cx);
         });
         let row = action_row(NEW_SPACE, cx).when(open, |row| row.on_click(start));
-        layer()
+        let foot = layer()
             .absolute()
             .inset_0()
             .justify_center()
             .opacity(shares.find_alpha())
-            .when(open, InteractiveElement::occlude)
-            .child(row)
+            .child(row);
+        if !open {
+            return foot;
+        }
+        Self::window_ground(foot.occlude(), cx)
     }
 
     fn leaving_mode(

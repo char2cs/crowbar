@@ -1,9 +1,12 @@
 use gpui::prelude::FluentBuilder as _;
-use gpui::{Context, Div, FontWeight, InteractiveElement as _, ParentElement, Styled, div, px};
+use gpui::{
+    Context, Div, FontWeight, InteractiveElement as _, MouseButton, ParentElement, Styled, div, px,
+};
 use sidebar::{SpaceFacts, SpaceIcon};
 use ui::{Button, ButtonVariant, Icon, IconName, Palette, radius};
 
 use crate::sidebar::Sidebar;
+use crate::sidebar::claim_press;
 use crate::sidebar::{ICON_LARGE, SPACE_LG, SPACE_MD, SPACE_XL, SPACE_XS, TEXT_LARGE, TEXT_SMALL};
 
 const TITLE_SIZE: f32 = 16.0;
@@ -90,6 +93,7 @@ pub(crate) fn icon_tile(
         .border_1()
         .border_dashed()
         .border_color(palette.border())
+        .on_mouse_down(MouseButton::Left, claim_press)
         .child(glyph)
 }
 

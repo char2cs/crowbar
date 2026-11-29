@@ -4,8 +4,8 @@ mod space_marks;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Context, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled,
-    Window, WindowControlArea, div, px,
+    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window,
+    WindowControlArea, div, px,
 };
 use sidebar::{DockSide, Visibility};
 
@@ -34,7 +34,6 @@ impl Sidebar {
             .w_full()
             .overflow_hidden()
             .window_control_area(WindowControlArea::Drag)
-            .on_mouse_down(MouseButton::Left, ui::drag_window)
             .pl(px(leading_padding(side, self.corner_taken())))
             .pr(px(PADDING))
             .when(side == DockSide::Right, Styled::flex_row_reverse)

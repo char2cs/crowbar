@@ -6,8 +6,8 @@ pub(crate) use host_icon::{BUTTON_GLYPH, host_icon};
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Background, BoxShadow, Context, Div, FontWeight, InteractiveElement, IntoElement,
-    ParentElement, ScrollHandle, StatefulInteractiveElement, Styled, div, hsla, linear_color_stop,
-    linear_gradient, point, px,
+    MouseButton, ParentElement, ScrollHandle, StatefulInteractiveElement, Styled, div, hsla,
+    linear_color_stop, linear_gradient, point, px,
 };
 use sidebar::DockSide;
 use ui::{Icon, IconName, Pose, Surface, Theme, radius};
@@ -16,6 +16,7 @@ use crate::column::overview::{Overview, Shares};
 use crate::panels::washed_on_hover;
 use crate::sidebar::{
     FOOT_HEIGHT, HEADER_HEIGHT, ICON_LARGE, RAIL_WIDTH, SPACE_MD, SPACE_SM, Sidebar, TEXT_BODY,
+    claim_press,
 };
 
 const BACK_HEIGHT: f32 = 36.0;
@@ -91,7 +92,7 @@ impl Sidebar {
             .child(self.host_tabs(cx))
             .child(Self::back_foot(cx))
             .child(self.swipe_input(cx));
-        Some(rail.into_any_element())
+        Some(Self::window_ground(rail, cx).into_any_element())
     }
 
     fn host_tabs(
@@ -137,6 +138,7 @@ impl Sidebar {
             .text_size(TEXT_BODY)
             .font_weight(FontWeight::MEDIUM)
             .cursor_pointer()
+            .on_mouse_down(MouseButton::Left, claim_press)
             .child(Icon::new(IconName::ArrowLeft).size(ICON_LARGE))
             .child("Back")
             .on_click(cx.listener(|this, _, _, cx| this.close_overview(cx)));

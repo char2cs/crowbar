@@ -224,7 +224,7 @@ impl Sidebar {
         body: AnyElement,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        div()
+        let panel = div()
             .id("files-panel")
             .flex()
             .flex_col()
@@ -233,8 +233,8 @@ impl Sidebar {
             .on_key_down(cx.listener(Self::files_key))
             .on_drop(file_drop::on_drop(&Self::row_handler(cx), String::new()))
             .children(self.file_search_box(cx))
-            .child(div().flex_1().min_h_0().child(body))
-            .into_any_element()
+            .child(div().flex_1().min_h_0().child(body));
+        Self::window_ground(panel, cx).into_any_element()
     }
 }
 

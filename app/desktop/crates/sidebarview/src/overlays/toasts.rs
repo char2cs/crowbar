@@ -1,4 +1,6 @@
-use gpui::{AnyElement, App, Context, Entity, IntoElement, ParentElement, Styled, div, px};
+use gpui::{
+    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement, Styled, div, px,
+};
 use sidebar::{DockSide, Panel, Visibility};
 use ui::{Portal, ToastContent, ToastLifetime, ToastPlacement, ToastQueue, ToastSide};
 
@@ -27,6 +29,14 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) {
         self.toasts.update(cx, |queue, cx| queue.clear(key, cx));
+    }
+
+    pub(crate) fn toast_column(
+        panel: Panel,
+        cx: &mut Context<'_, Self>,
+    ) -> Entity<ToastQueue> {
+        let placement = Self::toast_placement(panel);
+        cx.new(|_| ToastQueue::new(placement))
     }
 
     pub fn toast_queue(&self) -> Entity<ToastQueue> {

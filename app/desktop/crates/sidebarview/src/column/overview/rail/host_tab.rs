@@ -1,6 +1,6 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, Context, Div, ElementId, FontWeight, InteractiveElement, IntoElement,
+    AnyElement, Context, Div, ElementId, FontWeight, InteractiveElement, IntoElement, MouseButton,
     ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled, div, px,
 };
 use sidebar::{Command, Host, HostTone, Intent};
@@ -8,7 +8,7 @@ use ui::{Icon, IconName, Palette, Pose, Surface, Theme, radius};
 
 use crate::column::overview::rail::host_icon::host_icon;
 use crate::panels::washed_on_hover;
-use crate::sidebar::{Sidebar, TEXT_SMALL};
+use crate::sidebar::{Sidebar, TEXT_SMALL, claim_press};
 
 const GAP: f32 = 4.0;
 const MARGIN_X: f32 = 8.0;
@@ -72,7 +72,8 @@ fn tab_shell(
         .rounded(radius::LG)
         .text_size(TEXT_SMALL)
         .font_weight(FontWeight::SEMIBOLD)
-        .cursor_pointer();
+        .cursor_pointer()
+        .on_mouse_down(MouseButton::Left, claim_press);
     match chosen {
         Pose::On => tab.bg(ink.opacity(CHOSEN_INK)),
         Pose::Off => washed_on_hover(tab, palette),

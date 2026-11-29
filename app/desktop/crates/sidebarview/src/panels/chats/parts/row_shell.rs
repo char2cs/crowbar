@@ -1,10 +1,10 @@
 use gpui::{
-    Div, ElementId, FontWeight, Hsla, InteractiveElement, Stateful, Styled, div, px,
+    Div, ElementId, FontWeight, Hsla, InteractiveElement, MouseButton, Stateful, Styled, div, px,
     transparent_black,
 };
 use ui::{Palette, radius};
 
-use crate::sidebar::{INDENT_STEP, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y};
+use crate::sidebar::{INDENT_STEP, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, claim_press};
 
 const GAP: f32 = 6.0;
 const PADDING: f32 = 6.0;
@@ -43,6 +43,7 @@ pub(crate) fn row_shell(
         .border_color(transparent_black())
         .font_weight(FontWeight::MEDIUM)
         .text_color(palette.foreground())
+        .on_mouse_down(MouseButton::Left, claim_press)
 }
 
 pub(crate) fn selected_look(

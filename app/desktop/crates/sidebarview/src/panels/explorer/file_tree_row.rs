@@ -9,8 +9,9 @@ pub(crate) use tree_look::TreeLook;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    App, ClickEvent, Div, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    RenderOnce, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
+    App, ClickEvent, Div, ElementId, FontWeight, InteractiveElement, IntoElement, MouseButton,
+    ParentElement, RenderOnce, SharedString, Stateful, StatefulInteractiveElement, Styled, Window,
+    div, px,
 };
 use sidebar::{Command, CopyNote, Expansion, FileDrop, FileKind, GitStatus, Intent, MenuScope};
 use ui::{ContextMenu, Icon, IconName, Palette, Surface, Theme, radius};
@@ -31,7 +32,7 @@ pub(crate) use crate::panels::explorer::file_tree_row::tree_guides::tree_guides;
 use crate::panels::explorer::search::highlight;
 use crate::panels::washed_on_hover;
 use crate::sidebar::{ICON_MEDIUM, ICON_TINY, SPACE_SM, TEXT_BODY, TEXT_SMALL};
-use crate::sidebar::{RowAction, RowHandler};
+use crate::sidebar::{RowAction, RowHandler, claim_press};
 
 const BASE_PADDING: f32 = 6.0;
 const IGNORED_OPACITY: f32 = 0.5;
@@ -167,6 +168,7 @@ pub(crate) fn frame(
         .text_color(status_color(entry.status, palette))
         .opacity(faded(entry.status))
         .cursor_pointer()
+        .on_mouse_down(MouseButton::Left, claim_press)
 }
 
 fn select_then(

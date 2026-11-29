@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use gpui::TaskExt as _;
 use gpui::{
-    AnyElement, AppContext as _, Context, Div, Hsla, InteractiveElement, IntoElement,
+    AnyElement, AppContext as _, Context, Div, Hsla, InteractiveElement, IntoElement, MouseButton,
     ParentElement, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Command, HostKind, Mode, PathText, SpaceFacts, SpaceIcon};
@@ -25,6 +25,7 @@ use crate::panels::create_space::space_panel_parts::{field_row, heading, icon_ti
 use crate::panels::washed_on_hover;
 use crate::sidebar::SPACE_LG;
 use crate::sidebar::Sidebar;
+use crate::sidebar::claim_press;
 
 const HEAD_GAP: f32 = 10.0;
 const PANEL_GAP: f32 = 20.0;
@@ -238,7 +239,9 @@ fn folder_row(
         .unwrap_or_else(|| CHOOSE_FOLDER.to_owned());
     let row = field_row(IconName::FolderOpen, "Folder", palette).id("space-folder");
     washed_on_hover(row, palette)
+        .debug_selector(|| "space-folder".into())
         .cursor_pointer()
+        .on_mouse_down(MouseButton::Left, claim_press)
         .on_click(cx.listener(|this, _, window, cx| this.choose_space_folder(window, cx)))
         .child(
             div()

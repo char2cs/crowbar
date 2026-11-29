@@ -9,6 +9,7 @@ mod row_action;
 pub(crate) mod scale;
 mod separator;
 mod surfaces;
+pub(crate) mod window_grip;
 
 pub(crate) use clock::Clock;
 use clock::executor_clock;
@@ -21,13 +22,13 @@ pub(crate) use scale::{
     SPACE_LG, SPACE_MD, SPACE_SM, SPACE_XL, SPACE_XS, TEXT_BODY, TEXT_CAPTION, TEXT_LARGE,
     TEXT_SMALL, TRAFFIC_LIGHT_INSET,
 };
+use window_grip::WindowGrip;
+pub(crate) use window_grip::claim_press;
 
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{
-    AnyView, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Subscription, Window,
-};
+use gpui::{AnyView, App, Context, Entity, EventEmitter, FocusHandle, Subscription, Window};
 use sidebar::{Mode, OverviewGesture, Panel, Preferences, Resizing, RowId, SpaceSwipe, WorkAtRisk};
 use ui::ToastQueue;
 
@@ -53,6 +54,7 @@ pub struct Sidebar {
     pub(crate) content: AnyView,
     pub(crate) panel: Panel,
     pub(crate) resizing: Option<Resizing>,
+    pub(crate) grip: WindowGrip,
     pub(crate) mode: Mode,
     pub(crate) tree: sidebar::Tree,
     pub(crate) folds: Folds,
@@ -93,7 +95,6 @@ impl Sidebar {
         setup: (Preferences, &mut Context<'_, Self>),
     ) -> Self {
         let (preferences, cx) = setup;
-        let placement = Self::toast_placement(preferences.panel());
         let clock = executor_clock(cx.background_executor().clone());
         Self {
             data,
@@ -104,6 +105,7 @@ impl Sidebar {
             tree: preferences.tree(),
             folds: Folds::default(),
             resizing: None,
+            grip: WindowGrip::default(),
             inline: None,
             slide: SpaceSlide::default(),
             swipe: SpaceSwipe::default(),
@@ -122,7 +124,7 @@ impl Sidebar {
             overview: None,
             merge: MergeDraft::new(cx, Self::commit_changes),
             search: None,
-            toasts: cx.new(|_| ToastQueue::new(placement)),
+            toasts: Self::toast_column(preferences.panel(), cx),
             drag: DragState::default(),
             file_drag: FileDragState::default(),
             row_bounds: RowBounds::default(),

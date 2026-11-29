@@ -8,6 +8,7 @@ mod sidebar_menu;
 pub(crate) mod space_icon;
 pub(crate) mod space_slide;
 mod swipe_input;
+mod window_ground;
 
 pub(crate) use mark_view::{SPACE_TILE, mark_view, repo_mark_view};
 pub(crate) use overview::{BUTTON_GLYPH, host_icon};
@@ -59,6 +60,7 @@ impl Sidebar {
             .child(self.swipe_input(cx))
             .children(self.toast_layer(cx));
         let column = self.keyed_to_overview(column, cx);
+        let column = Self::window_ground(column, cx);
         ui::on_context_click(column, move |at, window, cx| ask(&at, window, cx)).into_any_element()
     }
 
