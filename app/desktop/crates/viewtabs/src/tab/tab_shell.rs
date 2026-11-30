@@ -367,22 +367,18 @@ mod tests {
             let (own, chrome) = (Surface::Window, Surface::Chrome);
             let palettes = (&theme.palette(own), &theme.palette(chrome));
             let (_, ink) = paint_of(look, 0.0, palettes);
-            (fills_within(window, area), ink)
+            (inks_within(window, area), ink)
         })
     }
 
-    fn fills_within(
+    fn inks_within(
         window: &Window,
         area: Bounds<Pixels>,
     ) -> Vec<Hsla> {
         let area = area.scale(window.scale_factor());
-        let quads = window.painted_quads().into_iter();
-        let within = quads.filter(|quad| {
-            area.contains(&quad.bounds.origin) && quad.bounds.size.width < area.size.width
-        });
-        within
-            .filter_map(|quad| quad.background.as_solid())
-            .collect()
+        let sprites = window.rendered_scene().monochrome_sprites.iter();
+        let within = sprites.filter(|sprite| area.contains(&sprite.bounds.origin));
+        within.map(|sprite| sprite.color).collect()
     }
 
     #[gpui::test]

@@ -1,6 +1,6 @@
 use gpui::{
-    AnimationExt, App, ElementId, Hsla, IntoElement, Pixels, RenderOnce, Styled, Transformation,
-    Window, percentage, svg,
+    AnimationExt, App, Bounds, Canvas, ElementId, Hsla, IntoElement, Pixels, RenderOnce, Styled,
+    TransformationMatrix, Window, canvas,
 };
 
 use crate::foundation::CubicBezier;
@@ -13,6 +13,9 @@ use crate::foundation::tokens::spacing;
 use crate::foundation::tokens::timing;
 
 const OPACITY: f32 = 0.8;
+const DEGREES: f32 = 360.0;
+const CENTRE: &str = "128 128";
+const CLOSE: &str = "</svg>";
 
 #[derive(IntoElement)]
 pub struct Spinner {
@@ -60,6 +63,52 @@ impl Spinner {
     }
 }
 
+fn degrees(delta: f32) -> f32 {
+    (delta * DEGREES).round() % DEGREES
+}
+
+fn turned(
+    artwork: &str,
+    degrees: f32,
+) -> Option<String> {
+    let (root, body) = artwork.split_once('>')?;
+    let (body, _) = body.rsplit_once(CLOSE)?;
+    Some(format!(
+        r#"{root}><g transform="rotate({degrees} {CENTRE})">{body}</g>{CLOSE}"#
+    ))
+}
+
+fn paint(
+    turn: (f32, Hsla),
+    bounds: Bounds<Pixels>,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let (degrees, color) = turn;
+    let artwork = std::str::from_utf8(IconName::CircleNotch.bytes());
+    let Some(frame) = artwork.ok().and_then(|artwork| turned(artwork, degrees)) else {
+        return;
+    };
+    let key = format!("spinner/{degrees}").into();
+    let upright = TransformationMatrix::unit();
+    let painted = window.paint_svg(bounds, key, Some(frame.as_bytes()), upright, color, cx);
+    if let Err(error) = painted {
+        tracing::warn!(%error, "a spinner could not be painted");
+    }
+}
+
+fn ring(
+    turn: (f32, Hsla),
+    size: Pixels,
+) -> Canvas<()> {
+    canvas(
+        |_, _, _| (),
+        move |bounds, (), window, cx| paint(turn, bounds, window, cx),
+    )
+    .size(size)
+    .flex_none()
+}
+
 impl RenderOnce for Spinner {
     fn render(
         self,
@@ -71,19 +120,12 @@ impl RenderOnce for Spinner {
             .muted_foreground()
             .opacity(OPACITY);
         let color = self.color.unwrap_or(muted);
-        let path = IconName::CircleNotch.path();
-        svg()
-            .path(path)
-            .size(self.size)
-            .flex_none()
-            .text_color(color)
-            .with_animation(
-                self.id,
-                Motion::essential_loop(timing::SPIN, CubicBezier::LINEAR),
-                |element, delta| {
-                    element.with_transformation(Transformation::rotate(percentage(delta)))
-                },
-            )
+        let size = self.size;
+        ring((0.0, color), size).with_animation(
+            self.id,
+            Motion::essential_loop(timing::SPIN, CubicBezier::LINEAR),
+            move |_, delta| ring((degrees(delta), color), size),
+        )
     }
 }
 
@@ -91,10 +133,108 @@ opaque_debug!(Spinner);
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, px};
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    use gpui::{
+        DevicePixels, MonochromeSprite, RenderImage, SvgSize, TestAppContext, TileId,
+        TransformationMatrix, VisualTestContext, px, size,
+    };
 
     use super::*;
-    use crate::test_support::probe::measure;
+    use crate::test_support::probe::{measure, open};
+
+    #[test]
+    fn a_turn_is_whole_degrees_and_comes_back_to_the_start() {
+        const CASES: [(f32, f32); 5] = [
+            (0.0, 0.0),
+            (0.25, 90.0),
+            (0.5001, 180.0),
+            (0.9999, 0.0),
+            (1.0, 0.0),
+        ];
+        for (delta, turn) in CASES {
+            assert_eq!(degrees(delta), turn, "{delta}");
+        }
+    }
+
+    type Point = (usize, usize);
+    type Gap = (f32, Point, Point);
+
+    const FRAME: usize = 64;
+
+    fn alpha_of(
+        drawn: &RenderImage,
+        (x, y): Point,
+    ) -> Option<u8> {
+        let at = (y * FRAME + x) * 4 + 3;
+        drawn.as_bytes(0)?.get(at).copied()
+    }
+
+    fn ring_at(
+        cx: &mut TestAppContext,
+        turn: f32,
+    ) -> Arc<RenderImage> {
+        let artwork = std::str::from_utf8(IconName::CircleNotch.bytes()).expect("utf8");
+        let svg = turned(artwork, turn).expect("turns");
+        let svg = svg.replace("currentColor", "white");
+        let frame = SvgSize::ExactSize(size(DevicePixels(64), DevicePixels(64)));
+        let drawn = cx.update(|cx| {
+            let renderer = cx.svg_renderer();
+            let parsed = renderer.parse_svg(svg.as_bytes()).expect("parses");
+            renderer.render_parsed(&parsed, frame)
+        });
+        drawn.expect("renders")
+    }
+
+    #[gpui::test]
+    fn the_ring_turns_clockwise_so_its_gap_leads(cx: &mut TestAppContext) {
+        const GAPS: [Gap; 4] = [
+            (0.0, (32, 8), (56, 32)),
+            (90.0, (56, 32), (32, 56)),
+            (180.0, (32, 56), (8, 32)),
+            (270.0, (8, 32), (32, 8)),
+        ];
+        for (turn, gap, ink) in GAPS {
+            let drawn = ring_at(cx, turn);
+            let seen = (alpha_of(&drawn, gap), alpha_of(&drawn, ink));
+            assert_eq!(seen, (Some(0), Some(255)), "at {turn}");
+        }
+    }
+
+    fn upright_tile(sprite: &MonochromeSprite) -> TileId {
+        let unit = TransformationMatrix::unit();
+        assert_eq!(sprite.transformation, unit, "never resampled at an angle");
+        assert_eq!(sprite.bounds.size.width.0, 16.0, "sixteen pixels");
+        let twice = size(DevicePixels(32), DevicePixels(32));
+        assert_eq!(sprite.tile.bounds.size, twice, "two to one");
+        sprite.tile.tile_id
+    }
+
+    fn redrawn(cx: &mut VisualTestContext) -> Vec<TileId> {
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx);
+            let sprites = window.rendered_scene().monochrome_sprites.iter();
+            sprites.map(upright_tile).collect()
+        })
+    }
+
+    #[gpui::test]
+    fn each_angle_is_rasterized_upright_at_twice_the_pixels_it_covers(cx: &mut TestAppContext) {
+        const AT: [u64; 4] = [0, 125, 125, 333];
+        let cx = open(cx, |_, _| Spinner::new("s"));
+        cx.simulate_scale_factor_change(1.0);
+        let mut seen = Vec::new();
+        for millis in AT {
+            cx.executor().advance_clock(Duration::from_millis(millis));
+            let drawn = redrawn(cx);
+            assert_eq!(drawn.len(), 1, "one ring at {millis}");
+            seen.extend(drawn);
+        }
+        assert_ne!(seen.first(), seen.get(1), "the ring turned");
+        assert_ne!(seen.get(2), seen.get(3), "and keeps turning");
+    }
 
     #[gpui::test]
     fn default_size_is_sixteen_pixels(cx: &mut TestAppContext) {

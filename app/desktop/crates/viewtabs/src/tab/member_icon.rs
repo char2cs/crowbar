@@ -1,9 +1,9 @@
 use gpui::{
     AnyElement, Div, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
-    Styled, StyledImage as _, div, img, px, rgb,
+    Styled, div, px, rgb,
 };
 use sidebar::Mark;
-use ui::{FlickerSpinner, Icon, IconName};
+use ui::{FlickerSpinner, Icon, IconName, Logo};
 
 use crate::tab::member_kind::MemberKind;
 use crate::tab::member_view::MemberView;
@@ -67,14 +67,9 @@ fn mark_tile(
                 .child(letter.to_string()),
         ),
         Mark::Emoji(text) => Some(tile.text_size(px(TILE_EMOJI)).child(text.clone())),
-        Mark::Image(path) => Some(
-            tile.child(
-                img(path.clone())
-                    .size(px(TILE))
-                    .rounded(px(TILE_CORNER))
-                    .object_fit(gpui::ObjectFit::Cover),
-            ),
-        ),
+        Mark::Image(path) => {
+            Some(tile.child(Logo::new(path).size(px(TILE)).rounded(px(TILE_CORNER))))
+        },
         Mark::Fallback => None,
     }
 }
@@ -88,9 +83,37 @@ fn gear(ink: Hsla) -> Div {
 
 #[cfg(test)]
 mod tests {
-    use gpui::black;
+    use gpui::{Context, DevicePixels, Render, TestAppContext, Window, black};
 
     use super::*;
+
+    struct Tiled(Mark);
+
+    impl Render for Tiled {
+        fn render(
+            &mut self,
+            _: &mut Window,
+            _: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            div().children(mark_tile(&self.0, black()))
+        }
+    }
+
+    #[gpui::test]
+    fn a_logo_is_rasterized_at_the_pixels_of_its_tile(cx: &mut TestAppContext) {
+        const LOGO: &str = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../gradient/assets/sand-bg.png"
+        );
+        let (_, cx) = cx.add_window_view(|_, _| Tiled(Mark::Image(LOGO.into())));
+        cx.simulate_scale_factor_change(1.0);
+        cx.run_until_parked();
+        let tiles: Vec<_> = cx.update(|window, _| {
+            let sprites = window.rendered_scene().polychrome_sprites.iter();
+            sprites.map(|sprite| sprite.tile.bounds.size).collect()
+        });
+        assert_eq!(tiles, [gpui::size(DevicePixels(16), DevicePixels(16))]);
+    }
 
     #[test]
     fn every_logo_but_the_fallback_has_a_tile() {

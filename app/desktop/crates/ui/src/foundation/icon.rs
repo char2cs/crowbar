@@ -1,14 +1,19 @@
+mod adapters;
 mod assets;
-mod glyph_images;
 mod icon_name;
+mod logo;
+mod logo_file;
 mod material_entry;
 mod material_icon;
 mod material_table;
 mod provider_glyph;
+mod raster_cache;
+mod rasterize;
 mod wordmark;
 
 pub use assets::assets;
 pub use icon_name::IconName;
+pub use logo::Logo;
 pub use material_icon::MaterialIcon;
 pub use material_table::MaterialTable;
 pub use provider_glyph::ProviderGlyph;

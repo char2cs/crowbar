@@ -1,9 +1,8 @@
-use gpui::StyledImage as _;
 use gpui::{
-    AnyElement, FontWeight, Hsla, IntoElement, ParentElement, Pixels, Styled, div, img, px, rgb,
+    AnyElement, FontWeight, Hsla, IntoElement, ParentElement, Pixels, Styled, div, px, rgb,
 };
 use sidebar::{AvatarTint, Mark};
-use ui::{Icon, IconName, Palette, radius};
+use ui::{Icon, IconName, Logo, Palette, radius};
 
 pub(crate) const SPACE_TILE: f32 = 18.0;
 const SPACE_TILE_CORNER: f32 = 5.0;
@@ -78,12 +77,7 @@ fn typed_mark(
             .child(text.clone())
             .into_any_element(),
         Mark::Image(path) => frame
-            .child(
-                img(path.clone())
-                    .size(size)
-                    .rounded(radius::MD)
-                    .object_fit(gpui::ObjectFit::Cover),
-            )
+            .child(Logo::new(path).size(size).rounded(radius::MD))
             .into_any_element(),
         Mark::Fallback => frame
             .child(
@@ -99,13 +93,13 @@ fn typed_mark(
 mod tests {
     use std::path::PathBuf;
 
-    use gpui::{TestAppContext, px};
+    use gpui::{DevicePixels, TestAppContext, px};
     use ui::{Surface, Theme};
 
     use super::*;
     use sidebar::AvatarTint;
 
-    use crate::test_support::measure;
+    use crate::test_support::{measure, mount};
 
     fn height_of(
         cx: &mut TestAppContext,
@@ -132,6 +126,25 @@ mod tests {
         for mark in marks {
             assert_eq!(height_of(cx, mark.clone()), 20.0, "{mark:?}");
         }
+    }
+
+    #[gpui::test]
+    fn a_logo_is_rasterized_at_the_pixels_of_its_box(cx: &mut TestAppContext) {
+        const LOGO: &str = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../gradient/assets/sand-bg.png"
+        );
+        let cx = mount(cx, |_, cx| {
+            let palette = &Theme::of(cx).palette(Surface::Chrome);
+            mark_view(&Mark::Image(PathBuf::from(LOGO)), px(20.0), palette)
+        });
+        cx.simulate_scale_factor_change(1.0);
+        cx.run_until_parked();
+        let tiles: Vec<_> = cx.update(|window, _| {
+            let sprites = window.rendered_scene().polychrome_sprites.iter();
+            sprites.map(|sprite| sprite.tile.bounds.size).collect()
+        });
+        assert_eq!(tiles, [gpui::size(DevicePixels(20), DevicePixels(20))]);
     }
 
     const ALL: [AvatarTint; 8] = [
