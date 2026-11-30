@@ -1,4 +1,4 @@
-use gpui::{App, AppContext as _, Context, Window};
+use gpui::{App, AppContext as _, Context, KeyDownEvent, Window};
 use sidebar::{HostId, SearchIndex};
 use ui::{Surface, TextInput, TextInputEvent, TextInputStyle};
 
@@ -96,10 +96,50 @@ impl Sidebar {
         match event {
             TextInputEvent::Changed(_) => {
                 self.refresh_hits(cx);
+                self.choose_first_hit();
                 cx.notify();
             },
+            TextInputEvent::Submitted => self.pick_chosen(cx),
             TextInputEvent::Cancelled => self.cancel_search(cx),
             _ => {},
+        }
+    }
+
+    fn choose_first_hit(&mut self) {
+        if let Some(overview) = self.overview.as_mut() {
+            overview.search.choose(0);
+        }
+    }
+
+    pub(in crate::column::overview) fn walk_hits(
+        &mut self,
+        event: &KeyDownEvent,
+        _: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(search) = self.overview.as_mut().map(|view| &mut view.search) else {
+            return;
+        };
+        if event.keystroke.modifiers.modified() {
+            return;
+        }
+        let at = match event.keystroke.key.as_str() {
+            "up" => search.chosen.saturating_sub(1),
+            "down" => search.chosen + 1,
+            _ => return,
+        };
+        search.choose(at);
+        cx.stop_propagation();
+        cx.notify();
+    }
+
+    fn pick_chosen(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let search = self.overview.as_ref().map(|view| &view.search);
+        if let Some(hit) = search.and_then(|search| search.chosen_hit().cloned()) {
+            self.pick_hit(&hit, cx);
         }
     }
 
