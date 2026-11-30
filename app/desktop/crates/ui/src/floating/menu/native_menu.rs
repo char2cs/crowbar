@@ -107,8 +107,8 @@ fn pressed(
     at: Point<Pixels>,
     (window, cx): (&mut Window, &mut App),
 ) {
+    cx.stop_propagation();
     if !opens_on_release(cx) {
-        cx.stop_propagation();
         open(at, window, cx);
     }
 }
@@ -251,6 +251,24 @@ mod tests {
     ) {
         answering(cx, None);
         assert_eq!(press_then_release(cx), heard_here());
+    }
+
+    #[gpui::test]
+    fn a_context_click_leaves_the_keyboard_where_it_was(cx: &mut TestAppContext) {
+        answering(cx, None);
+        let (view, field) = cx.update(|cx| (cx.focus_handle(), cx.focus_handle()));
+        let (around, inside) = (view.clone(), field.clone());
+        let cx = open(cx, move |_, _| {
+            let row = on_context_click(div().w(px(200.0)).h(px(50.0)), |_, _, _| {});
+            let search = div().track_focus(&inside).h(px(20.0));
+            div().track_focus(&around).child(search).child(row)
+        });
+        cx.update(|window, cx| window.focus(&field, cx));
+        cx.run_until_parked();
+        let at = point(px(30.0), px(40.0));
+        cx.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+        assert_eq!(cx.update(|window, cx| window.focused(cx)), Some(field));
     }
 
     #[gpui::test]
