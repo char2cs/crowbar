@@ -34,11 +34,11 @@ const LOAD_FOLDER: &str = "Load the folder";
 pub(crate) fn tree_path(
     chat: &str,
     directory: &str,
-) -> String {
+) -> daemonapi::Route {
     let dir = Some(directory)
         .filter(|name| !name.is_empty())
         .unwrap_or(ROOT_QUERY);
-    format!("/v0/chats/{chat}/files/tree?path={dir}")
+    daemonapi::Route::file_tree(chat, dir)
 }
 
 async fn list_into(
@@ -302,6 +302,15 @@ mod tests {
         }
         let phase = hub.read(crate::reads::files::phase);
         assert_eq!(phase, sidebar::FolderPhase::Listed);
+    }
+
+    #[tokio::test]
+    async fn a_folder_whose_name_needs_escaping_is_listed() {
+        let (hub, client, daemon) = rig();
+        let route = "/v0/chats/hc/files/tree?path=002%20-%20Daily/%26%23%C3%A9";
+        daemon.ok("GET", route, "[]");
+        let heard = failed(&hub, &client, "002 - Daily/&#é").await;
+        assert_eq!(heard, []);
     }
 
     const NOT_A_REPO: &str =

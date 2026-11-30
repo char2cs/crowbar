@@ -49,6 +49,14 @@ impl Route {
         Self::at(format!("{}/folders", Self::chats(project_id, repo)))
     }
 
+    pub fn file_tree(
+        chat: &str,
+        directory: &str,
+    ) -> Self {
+        let directory = encode(directory);
+        Self::at(format!("/v0/chats/{chat}/files/tree?path={directory}"))
+    }
+
     pub fn document_content(
         workspace: &str,
         path: &str,
