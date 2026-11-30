@@ -11,9 +11,12 @@ use raw_window_handle::{
     AppKitWindowHandle, HandleError, HasWindowHandle, RawWindowHandle, WindowHandle,
 };
 
+mod page_keys;
+
 use crate::error::Error;
 use crate::macos::appkit_parent::AppkitParent;
 use crate::macos::clip_shape::{CORNERS, ClipShape};
+use crate::macos::page_clip::page_keys::keep_from_holder;
 
 define_class!(
     // PLATFORM: macos a child view paints and takes the pointer as a rectangle unless its holder says otherwise.
@@ -69,6 +72,7 @@ impl PageClip {
         view.setWantsLayer(true);
         view.setClipsToBounds(true);
         parent.view().addSubview(&view);
+        keep_from_holder(parent.view());
         Ok(Self(view))
     }
 

@@ -17,8 +17,8 @@ mod appkit {
     use objc2::MainThreadMarker;
     use objc2::rc::Retained;
     use objc2_app_kit::{
-        NSAppearanceCustomization as _, NSApplication, NSEvent, NSEventMask, NSEventModifierFlags,
-        NSEventType, NSMenu, NSView, NSViewController, NSWindow,
+        NSAppearanceCustomization as _, NSApplication, NSButton, NSEvent, NSEventMask,
+        NSEventModifierFlags, NSEventType, NSMenu, NSTextView, NSView, NSViewController, NSWindow,
     };
     use objc2_core_graphics::{CGEvent, CGEventField, CGScrollEventUnit};
     use objc2_foundation::{NSDate, NSPoint, NSRect, NSSize, ns_string};
@@ -31,6 +31,7 @@ mod appkit {
     pub(crate) fn run() -> Result<(), String> {
         let main_thread =
             MainThreadMarker::new().ok_or("the AppKit cases must run on the main thread")?;
+        a_focused_page_keeps_plain_keys_from_the_view_holding_it(main_thread)?;
         finds_a_nested_view_of_an_open_window_and_presents_it(main_thread)?;
         a_view_no_open_window_shows_is_not_found(main_thread)?;
         frosting_puts_one_blur_view_under_the_window_s_content(main_thread)?;
@@ -45,6 +46,66 @@ mod appkit {
         a_swallowed_scroll_goes_no_further(main_thread)?;
         a_mouse_wheel_is_not_reported(main_thread)?;
         a_dropped_monitor_hears_nothing(main_thread)
+    }
+
+    fn holder_takes(
+        holder: &NSView,
+        button: &NSButton,
+        flags: NSEventModifierFlags,
+    ) -> Result<bool, String> {
+        button.setKeyEquivalentModifierMask(flags);
+        let characters = ns_string!("x");
+        let event = NSEvent::keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode(
+            NSEventType::KeyDown,
+            NSPoint::new(0.0, 0.0),
+            flags,
+            0.0,
+            0,
+            None,
+            characters,
+            characters,
+            false,
+            7,
+        )
+        .ok_or("no key event")?;
+        Ok(holder.performKeyEquivalent(&event))
+    }
+
+    fn a_focused_page_keeps_plain_keys_from_the_view_holding_it(
+        main_thread: MainThreadMarker
+    ) -> Result<(), String> {
+        let (window, holder, _clip) = clipped(main_thread)?;
+        let button = NSButton::new(main_thread);
+        button.setKeyEquivalent(ns_string!("x"));
+        holder.addSubview(&button);
+        let page = NSTextView::new(main_thread);
+        view_of_clip(&holder)?.addSubview(&page);
+        let plain = NSEventModifierFlags::empty();
+        let cases = [
+            ("a page's plain key", true, plain, false),
+            (
+                "a page's shifted key",
+                true,
+                NSEventModifierFlags::Shift,
+                false,
+            ),
+            ("a page's chord", true, NSEventModifierFlags::Command, true),
+            ("the holder's own key", false, plain, true),
+        ];
+        for (name, in_page, flags, want) in cases {
+            focus(&window, in_page.then_some(&page));
+            let kept = holder_takes(&holder, &button, flags)? == want;
+            kept.then_some(())
+                .ok_or_else(|| format!("{name}: the holder taking it should be {want}"))?;
+        }
+        Ok(())
+    }
+
+    fn focus(
+        window: &NSWindow,
+        page: Option<&Retained<NSTextView>>,
+    ) {
+        window.makeFirstResponder(page.map(|page| &*****page));
     }
 
     fn a_scroll_s_window_view_is_found_from_any_view_of_it(

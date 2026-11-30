@@ -33,14 +33,6 @@ impl Layer {
         washed || grained
     }
 
-    pub(super) fn paint_base(
-        &mut self,
-        bounds: Bounds<Pixels>,
-        window: &mut Window,
-    ) {
-        self.wash.paint_base(bounds, window);
-    }
-
     pub(super) fn paint_fill(
         &mut self,
         bounds: Bounds<Pixels>,

@@ -11,7 +11,7 @@ mod test_support;
 mod texture;
 mod tint;
 
-pub use backdrop::{Backing, Conditions, Fill, Raster, Scheme, SidebarSide, Strength, base_tint};
+pub use backdrop::{Backing, Conditions, Fill, Raster, Scheme, SidebarSide, Strength};
 pub use color_dot::{ColorDot, DotKind, DotSet, Point};
 pub use dot_color::dot_color;
 pub use gradient::fill;

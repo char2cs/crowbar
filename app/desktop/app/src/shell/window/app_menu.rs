@@ -2,19 +2,22 @@ use gpui::{App, KeyBinding, Menu, MenuItem, OsAction, SystemMenuType, WindowHand
 
 use crate::shell::shell_view::ShellView;
 
-actions!(crowbar_menu, [Quit, Cut, Copy, Paste]);
+actions!(crowbar_menu, [Quit, Cut, Copy, Paste, SelectAll]);
 
 const APP_MENU: &str = "Crowbar";
 const EDIT_MENU: &str = "Edit";
 const QUIT_CHORD: &str = "cmd-q";
+// PLATFORM: macos no element has this context; the bindings only hand the menu its shortcuts.
+const PAGE_EDIT: &str = "CrowbarPageEdit";
 
-// PLATFORM: macos only draws the menu bar; its Edit menu routes Cut, Copy and Paste to a web view.
+// PLATFORM: macos only draws the menu bar; its Edit menu routes editing shortcuts to a web view.
 pub(crate) fn install(
     cx: &mut App,
     window: WindowHandle<ShellView>,
 ) {
     cx.on_action(move |_: &Quit, cx| cx.defer(move |cx| quit_through(window, cx)));
     cx.bind_keys([KeyBinding::new(QUIT_CHORD, Quit, None)]);
+    cx.bind_keys(edit_bindings());
     cx.set_menus(menus());
 }
 
@@ -30,6 +33,16 @@ fn quit_through(
         tracing::warn!(%error, "no window to ask before quitting");
         cx.quit();
     }
+}
+
+fn edit_bindings() -> Vec<KeyBinding> {
+    let scope = Some(PAGE_EDIT);
+    vec![
+        KeyBinding::new("cmd-x", Cut, scope),
+        KeyBinding::new("cmd-c", Copy, scope),
+        KeyBinding::new("cmd-v", Paste, scope),
+        KeyBinding::new("cmd-a", SelectAll, scope),
+    ]
 }
 
 fn menus() -> Vec<Menu> {
@@ -50,6 +63,7 @@ fn menus() -> Vec<Menu> {
                 MenuItem::os_action("Cut", Cut, OsAction::Cut),
                 MenuItem::os_action("Copy", Copy, OsAction::Copy),
                 MenuItem::os_action("Paste", Paste, OsAction::Paste),
+                MenuItem::os_action("Select All", SelectAll, OsAction::SelectAll),
             ],
         },
     ]
@@ -65,6 +79,28 @@ mod tests {
         assert_eq!(names, vec!["Crowbar", "Edit"]);
     }
 
+    #[gpui::test]
+    fn every_edit_item_has_a_shortcut_scoped_away_from_gpui(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| cx.bind_keys(edit_bindings()));
+        let edit = menus().remove(1);
+        for item in &edit.items {
+            assert_eq!(cx.update(|cx| scoped_binding(item, cx)), Some(true));
+        }
+    }
+
+    fn scoped_binding(
+        item: &MenuItem,
+        cx: &App,
+    ) -> Option<bool> {
+        let MenuItem::Action { action, .. } = item else {
+            return None;
+        };
+        let keymap = cx.key_bindings();
+        let keymap = keymap.borrow();
+        let binding = keymap.bindings_for_action(action.as_ref()).next();
+        binding.map(|binding| binding.predicate().is_some())
+    }
+
     fn has_os_action(item: &MenuItem) -> bool {
         matches!(
             item,
@@ -76,9 +112,9 @@ mod tests {
     }
 
     #[test]
-    fn the_edit_menu_carries_the_clipboard_os_actions() {
+    fn the_edit_menu_carries_the_editing_os_actions() {
         let edit = menus().remove(1);
         let os_actions = edit.items.iter().filter(|item| has_os_action(item)).count();
-        assert_eq!(os_actions, 3);
+        assert_eq!(os_actions, 4);
     }
 }
