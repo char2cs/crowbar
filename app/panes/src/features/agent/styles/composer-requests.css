@@ -17,7 +17,7 @@
   right: 12px;
   left: 12px;
   height: 14px;
-  border: 1px solid color-mix(in oklch, var(--foreground) 20%, transparent);
+  border: 1px solid var(--border);
   border-bottom: 0;
   border-radius: 11px 11px 0 0;
   background: color-mix(in oklch, var(--foreground) 4%, var(--background));
@@ -35,8 +35,8 @@
   z-index: 1;
   padding: 16px 18px;
   border-radius: 22px;
-  border: 1px solid var(--input);
-  background: color-mix(in oklch, var(--foreground) 3%, var(--background));
+  border: 1px solid var(--border);
+  background: var(--background);
   box-shadow:
     0 1px 2px oklch(0 0 0 / 0.06),
     0 8px 28px -18px oklch(0 0 0 / 0.55),
@@ -257,7 +257,7 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: color-mix(in oklch, var(--foreground) 3%, var(--background));
+  background: var(--background);
 }
 .agent-chat .rq-arg {
   display: grid;
@@ -473,9 +473,13 @@
 .agent-chat .rq-answers > button {
   height: 30px;
   padding: 0 12px;
-  border-radius: var(--radius-md);
+  border-radius: 99px;
   font-size: 13px;
   font-weight: 500;
+}
+.agent-chat .rq-acts > button::before,
+.agent-chat .rq-answers > button::before {
+  border-radius: inherit;
 }
 .agent-chat .rq-acts .rq-field-error {
   margin: 0 4px 0 0;

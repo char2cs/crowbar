@@ -6,12 +6,12 @@ use gpui::{
 use ui::{Icon, Surface, Theme, Tooltip, TooltipSide};
 
 use crate::tabbar::tab::tab_end::TabEnd;
-use crate::tabbar::tab::tab_frame::{HEIGHT, group_of};
+use crate::tabbar::tab::tab_frame::group_of;
 use crate::tabbar::tab::tab_state::TabState;
 use crate::tabbar::tab_actions::TabAction;
 
-const CLOSE: f32 = 20.0;
-const CLOSE_INSET: f32 = 6.0;
+const CLOSE: f32 = 18.0;
+const CLOSE_INSET: f32 = 3.0;
 const HOVER_OPACITY: f32 = 0.6;
 
 #[derive(IntoElement)]
@@ -28,7 +28,7 @@ impl RenderOnce for CloseButton {
         _window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(cx).palette(Surface::Window);
         let (rest, ink) = (
             self.end.rest_opacity(self.state),
             self.end.ink(self.state, palette),
@@ -52,14 +52,16 @@ impl RenderOnce for CloseButton {
             })
             .child(
                 Icon::new(self.end.icon())
-                    .weight(self.end.weight())
                     .size(px(self.end.glyph()))
                     .color(ink),
             );
         div()
             .absolute()
             .right(px(CLOSE_INSET))
-            .top(px((HEIGHT - CLOSE) / 2.0))
+            .top_0()
+            .bottom_0()
+            .flex()
+            .items_center()
             .child(tipped(&id, self.end, button))
     }
 }
@@ -86,6 +88,7 @@ mod tests {
     use ui::{Motion, Theme};
 
     use super::*;
+    use crate::tabbar::tab::tab_frame::HEIGHT;
 
     struct Host {
         presses: Rc<Cell<u32>>,

@@ -1,22 +1,30 @@
 use gpui::{Hsla, Rgba};
 
-pub(crate) mod color;
-mod crowbar_chrome_light;
-mod crowbar_dark;
-mod crowbar_light;
-mod frosted_dark;
-mod frosted_light;
+use crate::foundation::theme::appearance::Appearance;
+use crate::foundation::theme::color_mix::mix;
 
-const INK_WASH: u32 = 0x1010_0ea6;
+pub(crate) mod color;
+mod dark;
+mod light;
 
 macro_rules! palette {
     ($($field:ident => $css:literal),* $(,)?) => {
         #[derive(Debug, Clone, Copy, PartialEq)]
         pub struct Palette {
-            $($field: Rgba,)*
+            $(pub(super) $field: Rgba,)*
         }
 
         impl Palette {
+            pub(super) fn toward(
+                self,
+                to: Self,
+                progress: f32,
+            ) -> Self {
+                Self {
+                    $($field: between(self.$field, to.$field, progress),)*
+                }
+            }
+
             $(
                 #[doc = concat!("The `", $css, "` token.")]
                 pub fn $field(&self) -> Hsla {
@@ -25,6 +33,17 @@ macro_rules! palette {
             )*
         }
     };
+}
+
+fn between(
+    from: Rgba,
+    to: Rgba,
+    progress: f32,
+) -> Rgba {
+    if from == to || progress >= 1.0 {
+        return to;
+    }
+    Rgba::from(mix(Hsla::from(from), Hsla::from(to), progress))
 }
 
 palette! {
@@ -60,7 +79,6 @@ palette! {
     control_highlight => "--control-highlight",
     elevated_highlight => "--elevated-highlight",
     pane_accent => "--pane-accent",
-    pane_border => "--pane-border",
     editor_selection => "--editor-selection",
     sidebar => "--sidebar",
     sidebar_foreground => "--sidebar-foreground",
@@ -69,6 +87,10 @@ palette! {
     sidebar_element_idle => "--sidebar-element-idle",
     sidebar_element_hover => "--sidebar-element-hover",
     sidebar_element_press => "--sidebar-element-press",
+    sidebar_tab_hover => "--sidebar-tab-hover",
+    sidebar_selected => "--sidebar-selected",
+    sidebar_selected_foreground => "--sidebar-selected-foreground",
+    sidebar_solid => "--sidebar-solid",
     sidebar_count_added => "--sidebar-count-added",
     sidebar_count_deleted => "--sidebar-count-deleted",
     sidebar_drop_line => "--sidebar-drop-line",
@@ -98,36 +120,23 @@ palette! {
 }
 
 impl Palette {
-    pub(crate) const CROWBAR_LIGHT: Self = crowbar_light::PALETTE;
-    pub(crate) const CROWBAR_DARK: Self = crowbar_dark::PALETTE;
-    pub(crate) const CROWBAR_CHROME_LIGHT: Self = crowbar_chrome_light::PALETTE;
-    pub(crate) const CROWBAR_CHROME_LIGHT_FLAT: Self = Self {
-        pane_chrome_bg: color::hex(0x1212_10ff),
-        chrome_bg: color::hex(0x1212_10ff),
-        ..crowbar_chrome_light::PALETTE
-    };
-    pub(crate) const FROSTED_LIGHT: Self = frosted_light::PALETTE;
-    pub(crate) const FROSTED_DARK: Self = frosted_dark::PALETTE;
-    pub(crate) const CROWBAR_LIGHT_SEE_THROUGH: Self = Self {
-        pane_chrome_bg: color::hex(0xfcfc_faf2),
-        chrome_bg: color::hex(INK_WASH),
-        ..crowbar_light::PALETTE
-    };
-    pub(crate) const CROWBAR_DARK_SEE_THROUGH: Self = Self {
-        pane_chrome_bg: color::hex(INK_WASH),
-        chrome_bg: color::hex(INK_WASH),
-        ..crowbar_dark::PALETTE
-    };
-    pub(crate) const FROSTED_LIGHT_SEE_THROUGH: Self = Self {
-        pane_chrome_bg: color::hex(0xfcfc_fae6),
-        chrome_bg: color::hex(0xfcfc_fa99),
-        ..frosted_light::PALETTE
-    };
-    pub(crate) const FROSTED_DARK_SEE_THROUGH: Self = Self {
-        pane_chrome_bg: color::hex(INK_WASH),
-        chrome_bg: color::hex(INK_WASH),
-        ..frosted_dark::PALETTE
-    };
+    #[must_use]
+    pub fn on_ground(
+        self,
+        ground: Hsla,
+    ) -> Self {
+        Self {
+            chrome_bg: ground.into(),
+            ..self
+        }
+    }
+
+    pub(crate) fn base(appearance: Appearance) -> Self {
+        match appearance {
+            Appearance::Light => light::PALETTE,
+            Appearance::Dark => dark::PALETTE,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -135,20 +144,29 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_ground_replaces_only_what_the_chrome_stands_on() {
+        let cases = [Appearance::Light, Appearance::Dark];
+        for appearance in cases {
+            let base = Palette::base(appearance);
+            let ground = base.sidebar_solid();
+            let grounded = base.on_ground(ground);
+            let read = Hsla::from(Rgba::from(ground));
+            assert_eq!(grounded.chrome_bg(), read, "{appearance:?}");
+            assert_eq!(grounded.background(), base.background(), "{appearance:?}");
+        }
+    }
+
+    #[test]
     fn light_and_dark_palettes_differ() {
         assert_ne!(
-            Palette::CROWBAR_LIGHT.background(),
-            Palette::CROWBAR_DARK.background()
-        );
-        assert_ne!(
-            Palette::FROSTED_LIGHT.background(),
-            Palette::FROSTED_DARK.background()
+            Palette::base(Appearance::Light).background(),
+            Palette::base(Appearance::Dark).background()
         );
     }
 
     #[test]
     fn text_is_darker_than_the_page_in_light_mode() {
-        let palette = Palette::CROWBAR_LIGHT;
+        let palette = Palette::base(Appearance::Light);
         assert!(palette.foreground().l < palette.background().l);
     }
 }

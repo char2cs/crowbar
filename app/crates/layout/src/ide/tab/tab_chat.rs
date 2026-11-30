@@ -5,15 +5,6 @@ use crate::layout::tab::Tab;
 use crate::tree::split_node::SplitNode;
 
 impl Tab {
-    pub(crate) fn is_chat(
-        &self,
-        pane: &PaneId,
-    ) -> bool {
-        self.panes
-            .get(pane)
-            .is_some_and(|instance| instance.type_id.is_chat())
-    }
-
     pub(crate) fn lifted(
         &self,
         pane: &PaneId,
@@ -23,7 +14,7 @@ impl Tab {
         };
         let group = tree
             .group_of(pane)
-            .filter(|group| group.chat() == Some(pane));
+            .filter(|group| self.is_top_level(pane) && group.top() == Some(pane));
         match group.cloned() {
             Some(group) => (tree.without_group_of(pane), SplitNode::Leaf(group)),
             None => (tree.without(pane), SplitNode::leaf(pane.clone())),
@@ -35,7 +26,7 @@ impl Tab {
         a: &PaneId,
         b: &PaneId,
     ) -> Result<()> {
-        match (self.is_chat(a), self.is_chat(b)) {
+        match (self.is_top_level(a), self.is_top_level(b)) {
             (true, false) => Err(Error::ChatIsNotATab(a.clone())),
             (false, true) => Err(Error::ChatIsNotATab(b.clone())),
             _ => Ok(()),

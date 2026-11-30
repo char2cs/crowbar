@@ -1,55 +1,96 @@
+mod clicks;
 mod drag_payload;
 mod editable_mark;
+mod glyph_box;
 
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    App, ClickEvent, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce,
-    SharedString, Stateful, StatefulInteractiveElement, Styled, WeakEntity, Window, div, px,
+    App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, SharedString,
+    Stateful, Styled, WeakEntity, Window,
 };
-use sidebar::{Expansion, Presence, Row, RowId};
-use ui::{FlickerSpinner, Icon, Palette, Pose, Surface};
+use sidebar::{Expansion, Presence, Row};
+use ui::{Palette, Pose, Surface};
 
-use crate::column::mark_view;
+use crate::panels::chats::folds::resting_share;
+use crate::panels::chats::kinds::tree_row::clicks::{open_on_click, pick_on_click, with_menu};
+use crate::panels::chats::kinds::tree_row::glyph_box::glyph_box;
 use crate::panels::chats::parts::ClusterSpec;
 use crate::panels::chats::parts::RowBounds;
-use crate::panels::chats::parts::RowGlyph;
+use crate::panels::chats::parts::RowGestures;
 use crate::panels::chats::parts::RowInput;
 use crate::panels::chats::parts::Trailing;
 use crate::panels::chats::parts::cluster;
 use crate::panels::chats::parts::label;
-use crate::panels::chats::parts::row_shell;
-use crate::panels::chats::parts::{hovered_by, row_hover};
+use crate::panels::chats::parts::row_spinner;
+use crate::panels::chats::parts::{hovered_by, row_hover, row_wash, wash_share};
 use crate::panels::chats::parts::{ringed, row_focus};
+use crate::panels::chats::parts::{row_shell, selected_look};
 use crate::panels::chats::reorder::GhostBuild;
 use crate::panels::chats::reorder::draggable;
 use crate::panels::chats::reorder::{RowDrag, tracked};
-use crate::sidebar::{RowAction, RowHandler, Sidebar};
-
-const GLYPH: f32 = 16.0;
-const HEADER_GLYPH: f32 = 20.0;
-const SPINNER: f32 = 14.0;
+use crate::sidebar::{RowHandler, Sidebar};
 
 #[derive(IntoElement)]
 pub(crate) struct TreeRow {
-    pub(crate) row: Row,
+    pub(crate) row: Rc<Row>,
     pub(crate) expansion: Expansion,
+    pub(crate) unfolded: f32,
     pub(crate) input: Option<RowInput>,
     pub(crate) handler: RowHandler,
     pub(crate) drag: RowDrag,
     pub(crate) bounds: RowBounds,
     pub(crate) width: f32,
     pub(crate) icon_editing: Option<WeakEntity<Sidebar>>,
+    pub(crate) gestures: RowGestures,
 }
 
 impl TreeRow {
+    pub(crate) fn picked(
+        (row, expansion): (Row, Expansion),
+        handler: RowHandler,
+        bounds: RowBounds,
+    ) -> Self {
+        Self {
+            row: Rc::new(row),
+            expansion,
+            unfolded: resting_share(expansion),
+            input: None,
+            handler,
+            drag: RowDrag::default(),
+            bounds,
+            width: 0.0,
+            icon_editing: None,
+            gestures: RowGestures::Pick,
+        }
+    }
+
     fn shows_buttons(
         &self,
         pose: Pose,
     ) -> bool {
         let kept = buttons_shown(self.input.as_ref().map(|input| input.trailing));
-        kept && self.drag.ghost.is_none() && pose == Pose::On
+        let own = self.gestures == RowGestures::Own;
+        own && kept && self.drag.ghost.is_none() && pose == Pose::On
+    }
+
+    fn with_gestures(
+        &self,
+        shell: Stateful<gpui::Div>,
+    ) -> Stateful<gpui::Div> {
+        if self.gestures == RowGestures::Pick {
+            return pick_on_click(shell, self.row.id.clone(), Rc::clone(&self.handler));
+        }
+        let live = self.input.is_none() && self.drag.ghost.is_none();
+        let shell = tracked(shell, &self.row.id, &self.bounds);
+        let payload = drag_payload::of(&self.row);
+        let ghost = ghost_of(Rc::clone(&self.row), self.expansion, self.width);
+        let handler = Rc::clone(&self.handler);
+        let shell = shell.when(live, move |d| draggable(d, payload, ghost, &handler));
+        let shell = with_menu(shell, &self.row.id, &self.handler);
+        let (id, handler) = (self.row.id.clone(), Rc::clone(&self.handler));
+        shell.when(live, move |d| open_on_click(d, id, handler))
     }
 }
 
@@ -60,53 +101,57 @@ impl RenderOnce for TreeRow {
         cx: &mut App,
     ) -> impl IntoElement {
         let theme = self.drag.theme(cx);
-        let palette = theme.palette(Surface::Chrome);
+        let chrome = theme.palette(Surface::Chrome);
+        let palette = &theme.palette(ink_surface(self.row.presence));
         let group = SharedString::from(format!("row-{}", self.row.id.as_str()));
-        let idle = palette.sidebar_element_idle();
         let spec = ClusterSpec {
             row: &self.row,
             group: group.clone(),
-            expansion: self.expansion,
+            unfolded: self.unfolded,
             palette,
             handler: Rc::clone(&self.handler),
         };
         let id = ElementId::from(group.clone());
         let focus = row_focus(&id, window, cx);
         let hover = row_hover(&id, window, cx);
-        let live = self.input.is_none() && self.drag.ghost.is_none();
         let buttons = self.shows_buttons(*hover.read(cx)).then(|| cluster(&spec));
+        let share = wash_share(&hover, window, cx);
         let shell = row_shell(id, self.row.depth, palette);
+        let shell = presented(shell, (self.row.presence, share), &chrome);
+        let editing = self.icon_editing.clone();
+        let glyph = glyph_box((&self.row, self.expansion), editing, palette);
+        let spinner = row_spinner(&self.row, palette);
         let rung = Pose::from(ui::Modality::rings(&focus, window, cx));
-        let shell = ringed(hovered_by(shell, &hover), &focus, palette, rung)
+        let shell = ringed(hovered_by(shell, &hover), &focus, &chrome, rung)
             .group(group)
-            .hover(move |style| style.bg(idle))
-            .when(self.row.presence == Presence::Open, move |d| d.bg(idle))
-            .child(self.glyph(palette))
+            .children(glyph)
             .child(label(
                 &self.row,
                 self.input.as_ref(),
                 (theme.mono_family(), palette),
             ))
+            .children(spinner)
             .children(buttons);
-        let shell = self.drag.style(shell, palette);
-        let shell = tracked(shell, &self.row.id, &self.bounds);
-        let payload = drag_payload::of(&self.row);
-        let ghost = ghost_of(self.row.clone(), self.expansion, self.width);
-        let handler = Rc::clone(&self.handler);
-        let shell = shell.when(live, move |d| draggable(d, payload, ghost, &handler));
-        let shell = with_menu(shell, &self.row.id, &self.handler);
-        let (id, handler) = (self.row.id.clone(), Rc::clone(&self.handler));
-        shell.when(live, move |d| open_on_click(d, id, handler))
+        let shell = self.drag.style(shell, &chrome);
+        self.with_gestures(shell)
     }
 }
 
-impl TreeRow {
-    fn glyph(
-        &self,
-        palette: &Palette,
-    ) -> gpui::AnyElement {
-        let editing = self.icon_editing.clone();
-        glyph_box((&self.row, self.expansion), editing, palette)
+fn presented(
+    shell: Stateful<gpui::Div>,
+    (presence, share): (Presence, f32),
+    palette: &Palette,
+) -> Stateful<gpui::Div> {
+    match presence {
+        Presence::Current => selected_look(shell, palette),
+        Presence::Absent => shell.bg(row_wash(palette).opacity(share)),
+    }
+}
+
+fn ink_surface(presence: Presence) -> Surface {
+    match presence {
+        Presence::Current => Surface::Window,
+        Presence::Absent => Surface::Chrome,
     }
 }
 
@@ -115,7 +160,7 @@ fn buttons_shown(input: Option<Trailing>) -> bool {
 }
 
 fn ghost_of(
-    row: Row,
+    row: Rc<Row>,
     expansion: Expansion,
     width: f32,
 ) -> GhostBuild {
@@ -123,100 +168,22 @@ fn ghost_of(
 }
 
 fn ghost_row(
-    row: &Row,
+    row: &Rc<Row>,
     expansion: Expansion,
     width: f32,
 ) -> TreeRow {
     TreeRow {
-        row: row.clone(),
+        row: Rc::clone(row),
         expansion,
+        unfolded: resting_share(expansion),
         input: None,
         handler: Rc::new(|_, _, _| {}),
         drag: RowDrag::lifted(width),
         bounds: RowBounds::default(),
         width,
         icon_editing: None,
+        gestures: RowGestures::Own,
     }
-}
-
-fn menu_action(
-    row: &RowId,
-    at: gpui::Point<gpui::Pixels>,
-) -> RowAction {
-    RowAction::Menu {
-        row: row.clone(),
-        at,
-    }
-}
-
-fn with_menu(
-    shell: Stateful<gpui::Div>,
-    row: &RowId,
-    handler: &RowHandler,
-) -> Stateful<gpui::Div> {
-    let (row, handler) = (row.clone(), Rc::clone(handler));
-    ui::on_context_click(shell, move |at, window, cx| {
-        handler(menu_action(&row, at), window, cx);
-    })
-}
-
-fn open_on_click(
-    shell: Stateful<gpui::Div>,
-    row: RowId,
-    handler: RowHandler,
-) -> Stateful<gpui::Div> {
-    shell.on_click(move |event: &ClickEvent, window, cx| {
-        let action = match event.click_count() {
-            0 | 1 => RowAction::Open(row.clone()),
-            _ => RowAction::Rename(row.clone()),
-        };
-        handler(action, window, cx);
-    })
-}
-
-fn glyph_box(
-    (row, expansion): (&Row, Expansion),
-    icon_editing: Option<WeakEntity<Sidebar>>,
-    palette: &Palette,
-) -> gpui::AnyElement {
-    let frame = div().flex().flex_none().items_center().justify_center();
-    match RowGlyph::of(row, expansion) {
-        RowGlyph::Spinner => frame
-            .size(px(GLYPH))
-            .child(
-                FlickerSpinner::new(SharedString::from(format!("spin-{}", row.id.as_str())))
-                    .size(px(SPINNER)),
-            )
-            .into_any_element(),
-        RowGlyph::Mark => frame
-            .size(px(HEADER_GLYPH))
-            .children(header_mark(row, icon_editing, palette))
-            .into_any_element(),
-        RowGlyph::Icon(name, weight, tone) => {
-            let icon = Icon::new(name).weight(weight).size(px(GLYPH));
-            let icon = match tone.color() {
-                Some(color) => icon.color(color),
-                None => icon,
-            };
-            frame.size(px(GLYPH)).child(icon).into_any_element()
-        },
-    }
-}
-
-fn header_mark(
-    row: &Row,
-    icon_editing: Option<WeakEntity<Sidebar>>,
-    palette: &Palette,
-) -> Option<gpui::AnyElement> {
-    let mark = mark_view(row.mark.as_ref()?, px(HEADER_GLYPH), palette);
-    let Some(sidebar) = icon_editing else {
-        return Some(mark);
-    };
-    Some(editable_mark::editable_mark(
-        row,
-        (mark, px(HEADER_GLYPH)),
-        sidebar,
-    ))
 }
 
 #[cfg(test)]
@@ -224,6 +191,10 @@ mod tests {
     use gpui::{Modifiers, MouseButton, TestAppContext, point, px};
 
     use super::*;
+    use sidebar::Activity;
+    use ui::Theme;
+
+    use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X};
 
     use crate::test_support::{chat, measure, mount, recording_handler};
 
@@ -240,9 +211,16 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_ghost_holds_the_row_it_was_lifted_from_rather_than_a_copy() {
+        let row = Rc::new(chat("Refactor"));
+        let _ghost = ghost_of(Rc::clone(&row), Expansion::Expanded, 180.0);
+        assert_eq!(Rc::strong_count(&row), 2);
+    }
+
     #[gpui::test]
     fn the_ghost_is_the_bare_row_without_the_list_margins(cx: &mut TestAppContext) {
-        let ghost = ghost_of(chat("Refactor"), Expansion::Expanded, 180.0);
+        let ghost = ghost_of(Rc::new(chat("Refactor")), Expansion::Expanded, 180.0);
         let bounds = measure(cx, move |_, cx| ghost(cx));
         assert_eq!(f32::from(bounds.size.height), 36.0);
     }
@@ -251,14 +229,16 @@ mod tests {
     fn the_ghost_under_the_pointer_takes_no_part_in_the_drag(cx: &mut TestAppContext) {
         let (handler, seen) = recording_handler();
         let cx = mount(cx, move |_, _| TreeRow {
-            row: chat("Refactor"),
+            row: Rc::new(chat("Refactor")),
             expansion: Expansion::Expanded,
+            unfolded: 1.0,
             input: None,
             drag: RowDrag::lifted(294.0),
             bounds: RowBounds::default(),
             width: 294.0,
             handler: Rc::clone(&handler),
             icon_editing: None,
+            gestures: RowGestures::Own,
         });
         let none = Modifiers::none();
         let start = point(px(40.0), px(18.0));
@@ -273,15 +253,127 @@ mod tests {
     fn a_row_is_the_spec_height_plus_its_vertical_margin(cx: &mut TestAppContext) {
         let (handler, _) = recording_handler();
         let bounds = measure(cx, move |_, _| TreeRow {
-            row: chat("Refactor"),
+            row: Rc::new(chat("Refactor")),
             expansion: Expansion::Expanded,
+            unfolded: 1.0,
             input: None,
             drag: RowDrag::default(),
             bounds: RowBounds::default(),
             width: 294.0,
             handler: Rc::clone(&handler),
             icon_editing: None,
+            gestures: RowGestures::Own,
         });
-        assert_eq!(f32::from(bounds.size.height), 38.0);
+        assert_eq!(f32::from(bounds.size.height), 40.0);
+    }
+
+    fn mounted(
+        cx: &mut TestAppContext,
+        row: Row,
+    ) -> &mut gpui::VisualTestContext {
+        let row = Rc::new(row);
+        let (handler, _) = recording_handler();
+        mount(cx, move |_, _| TreeRow {
+            row: Rc::clone(&row),
+            expansion: Expansion::Expanded,
+            unfolded: 1.0,
+            input: None,
+            drag: RowDrag::default(),
+            bounds: RowBounds::default(),
+            width: 294.0,
+            handler: Rc::clone(&handler),
+            icon_editing: None,
+            gestures: RowGestures::Own,
+        })
+    }
+
+    const INSIDE: f32 = 7.0;
+
+    fn working(mut row: Row) -> Row {
+        row.activity = Activity::Working;
+        row
+    }
+
+    fn drawn(
+        cx: &mut gpui::VisualTestContext,
+        selector: &'static str,
+    ) -> gpui::Bounds<gpui::Pixels> {
+        cx.debug_bounds(selector).unwrap_or_default()
+    }
+
+    #[gpui::test]
+    fn a_thread_row_has_no_glyph_and_its_title_takes_the_space(cx: &mut TestAppContext) {
+        let cx = mounted(cx, chat("Refactor"));
+        assert_eq!(cx.debug_bounds("row-glyph"), None);
+        let inset = ROW_MARGIN_X + INDENT_STEP + INSIDE;
+        assert_eq!(f32::from(drawn(cx, "row-label").left()), inset);
+    }
+
+    #[gpui::test]
+    fn a_working_rows_spinner_sits_at_the_right_end(cx: &mut TestAppContext) {
+        let cx = mounted(cx, working(chat("Refactor")));
+        let spinner = drawn(cx, "row-spinner");
+        assert_eq!(f32::from(spinner.right()), 294.0 - ROW_MARGIN_X - INSIDE);
+        assert!(spinner.left() >= drawn(cx, "row-label").right());
+    }
+
+    #[gpui::test]
+    fn on_hover_the_spinner_leads_the_buttons(cx: &mut TestAppContext) {
+        let cx = mounted(cx, working(chat("Refactor")));
+        cx.simulate_mouse_move(point(px(40.0), px(18.0)), None, Modifiers::none());
+        cx.run_until_parked();
+        let spinner = drawn(cx, "row-spinner");
+        let buttons = drawn(cx, "row-buttons");
+        assert!(buttons.size.width > px(0.0), "hovered");
+        assert_eq!(f32::from(buttons.left() - spinner.right()), 6.0);
+    }
+
+    #[gpui::test]
+    fn a_working_locked_row_keeps_its_glyph(cx: &mut TestAppContext) {
+        let mut row = working(Row::new("l", sidebar::RowKind::Branch, 0, "main"));
+        row.lock = sidebar::Lock::Locked;
+        let cx = mounted(cx, row);
+        assert!(cx.debug_bounds("row-glyph").is_some());
+        assert!(drawn(cx, "row-spinner").left() > drawn(cx, "row-label").left());
+    }
+
+    fn dressing(cx: &mut gpui::VisualTestContext) -> (bool, usize, usize) {
+        cx.update(|window, cx| {
+            let fill = Theme::of(cx).palette(Surface::Chrome).sidebar_selected();
+            let scene = window.rendered_scene();
+            let mut quads = scene.quads.iter();
+            let filled = quads.any(|quad| quad.background.as_solid() == Some(fill));
+            let edged = scene.quads.iter().filter(|quad| quad.border_color.a > 0.0);
+            (filled, edged.count(), scene.shadows.len())
+        })
+    }
+
+    fn assert_bare_fill(
+        cx: &mut TestAppContext,
+        mode: ui::ThemeMode,
+        presence: Presence,
+    ) {
+        let mut row = chat("Refactor");
+        row.presence = presence;
+        let cx = mounted(cx, row);
+        cx.update(|window, cx| {
+            Theme::of(cx).with_mode(mode).install(cx);
+            window.refresh();
+        });
+        cx.run_until_parked();
+        let filled = presence == Presence::Current;
+        assert_eq!(dressing(cx), (filled, 0, 0), "{mode:?} {presence:?}");
+    }
+
+    #[gpui::test]
+    fn the_current_row_is_a_bare_fill_without_outline_or_shadow(cx: &mut TestAppContext) {
+        for (mode, presence) in [
+            (ui::ThemeMode::Light, Presence::Absent),
+            (ui::ThemeMode::Light, Presence::Current),
+            (ui::ThemeMode::Dark, Presence::Absent),
+            (ui::ThemeMode::Dark, Presence::Current),
+        ] {
+            assert_bare_fill(cx, mode, presence);
+        }
     }
 }

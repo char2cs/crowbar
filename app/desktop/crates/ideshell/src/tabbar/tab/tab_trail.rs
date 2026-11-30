@@ -35,7 +35,7 @@ fn unsaved_dot(palette: &Palette) -> AnyElement {
         .flex_none()
         .size(px(DOT))
         .rounded_full()
-        .bg(palette.primary())
+        .bg(palette.pane_accent())
         .debug_selector(|| "strip-tab-dot".into())
         .into_any_element()
 }
@@ -49,7 +49,7 @@ mod tests {
     #[test]
     fn a_lock_follows_a_read_only_label_and_a_dot_an_unshown_unsaved_one() {
         let theme = Theme::default();
-        let palette = theme.palette(Surface::Window);
+        let palette = &theme.palette(Surface::Window);
         let file = TabLook::plain("main.rs");
         let cases = [
             ("a plain tab", file.clone(), TabState::Idle, 0),

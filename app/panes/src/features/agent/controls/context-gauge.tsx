@@ -1,5 +1,4 @@
 import { useCallback, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
 import type { AgentTelemetry } from '@/features/agent/api/agent-chat-reads'
 import { Dropdown } from '@/components/ui/dropdown'
 import { NativePlusMenuSheet } from '@/features/agent/composer/native-plus-menu'
@@ -23,17 +22,15 @@ export function AgentContextGauge({
   const used = telemetry?.context?.usedPercent
 
   const pct = used === undefined ? undefined : Math.max(0, Math.min(100, used))
-  const body = (
-    <>
-      <i
-        className="ctx-ring"
-        data-unknown={pct === undefined || undefined}
-        style={{ '--p': pct ?? 0 } as CSSProperties}
-      />
-      {pct !== undefined && <b>{Math.round(pct)}%</b>}
-      {(pct === undefined || !IS_MOBILE) && <span>context</span>}
-    </>
-  )
+  const body =
+    pct === undefined ? (
+      <span>context</span>
+    ) : (
+      <>
+        <span>{Math.round(pct)}%</span>
+        {!IS_MOBILE && <span className="word"> context</span>}
+      </>
+    )
   const shared = {
     className: 'ctx-pill',
     'data-testid': 'agent-context-gauge',
@@ -80,6 +77,7 @@ export function AgentContextGauge({
           anchorRef={anchorRef}
           anchorSide="top"
           anchorAlign="end"
+          className="chat-menu"
           items={[{ id: 'compact', label: 'Compact conversation', onClick: onCompact }]}
         />
       )}

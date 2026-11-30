@@ -9,12 +9,14 @@ use crate::backend::view::view_cutout::ViewCutout;
 use crate::backend::view::view_focus::ViewFocus;
 use crate::backend::view::view_layout::ViewLayout;
 use crate::backend::view::view_lifecycle::ViewLifecycle;
+use crate::backend::view::view_probe::ViewProbe;
 
 pub trait Platform:
     ViewLifecycle
     + ViewLayout
     + ViewCutout
     + PageControl
+    + ViewProbe
     + ViewFocus
     + ViewCapture
     + BrowsingData

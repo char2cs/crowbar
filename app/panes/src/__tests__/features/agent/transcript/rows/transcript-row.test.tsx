@@ -1,7 +1,8 @@
 import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { subagentSessionRows } from '@/__tests__/__fixtures__/ledger-rows'
-import { applyFeedFrame, chatStore, openFeed } from '@/features/agent/stores/chat-store'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import { TranscriptRow } from '@/features/agent/transcript/rows/transcript-row'
 import { noRowActions } from '@/__tests__/__fixtures__/row-actions'
 

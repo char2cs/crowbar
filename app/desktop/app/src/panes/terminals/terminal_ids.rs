@@ -16,12 +16,14 @@ pub(crate) const SESSION_KEY: &str = "sessionId";
 
 type Chats = BTreeMap<PaneId, Option<TerminalOwner>>;
 type Labels = BTreeMap<PaneId, String>;
+type Left = Vec<(PaneId, (TerminalOwner, String))>;
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct TerminalIds {
     panes: Rc<RefCell<Chats>>,
     labels: Rc<RefCell<Labels>>,
     sessions: Rc<RefCell<Labels>>,
+    left: Rc<RefCell<Left>>,
 }
 
 impl TerminalIds {
@@ -51,6 +53,7 @@ impl TerminalIds {
         layout: &Layout,
     ) {
         let terminals = terminals_in(layout);
+        self.note_left(&terminals);
         let chats = terminals
             .iter()
             .map(|(pane, instance)| (pane.clone(), TerminalOwner::of(&instance.params)));
@@ -64,6 +67,25 @@ impl TerminalIds {
         *self.panes.borrow_mut() = chats.collect();
         *self.labels.borrow_mut() = labels.collect();
         *self.sessions.borrow_mut() = sessions.collect();
+    }
+
+    pub(crate) fn take_left(&self) -> Left {
+        self.left.take()
+    }
+
+    fn note_left(
+        &self,
+        staying: &[(PaneId, &PaneInstance)],
+    ) {
+        let (sessions, owners) = (self.sessions.borrow(), self.panes.borrow());
+        let gone = sessions
+            .iter()
+            .filter(|(pane, _)| staying.iter().all(|(open, _)| open != *pane));
+        let left = gone.filter_map(|(pane, session)| {
+            let owner = owners.get(pane)?.clone()?;
+            Some((pane.clone(), (owner, session.clone())))
+        });
+        self.left.borrow_mut().extend(left);
     }
 
     pub(crate) fn name_into(
@@ -94,6 +116,15 @@ pub(crate) fn opened_state(
     let name = format!("{DEFAULT_LABEL} {number}");
     fields.insert(BUFFER_NAME_KEY.to_owned(), serde_json::Value::from(name));
     PaneState::new(serde_json::Value::Object(fields)).unwrap_or_else(|_| state.clone())
+}
+
+pub(crate) fn without_session(instance: &PaneInstance) -> Option<PaneState> {
+    if instance.type_id.as_str() != TERMINAL {
+        return None;
+    }
+    let mut fields = instance.state.as_value().as_object()?.clone();
+    fields.remove(SESSION_KEY)?;
+    PaneState::new(serde_json::Value::Object(fields)).ok()
 }
 
 fn name(
@@ -152,6 +183,7 @@ mod tests {
             space: layout::SpaceId::default(),
         };
         layout.apply(add).unwrap();
+        crate::test_support::host_chat(layout, tab, None);
     }
 
     fn open(
@@ -186,11 +218,9 @@ mod tests {
         let ids = TerminalIds::default();
         ids.follow(&layout);
         let (t1, t2) = (PaneId::new("t1").unwrap(), PaneId::new("t2").unwrap());
-        assert_eq!(
-            ids.owner_of(&t1),
-            Some(TerminalOwner::Chat("c1".to_owned())),
-            "with chat"
-        );
+        let owner = ids.owner_of(&t1);
+        let chat = owner.as_ref().map(TerminalOwner::chat);
+        assert_eq!(chat, Some("c1"), "with chat");
         assert_eq!(ids.owner_of(&t2), None, "without chat");
         assert!(ids.contains(&t2), "still a terminal");
         assert!(

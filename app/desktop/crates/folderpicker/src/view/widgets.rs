@@ -54,7 +54,7 @@ mod tests {
     #[test]
     fn only_a_chosen_row_gets_the_accent_background() {
         let theme = Theme::default();
-        let palette = theme.palette(Surface::Window);
+        let palette = &theme.palette(Surface::Window);
         let cases = [(Pose::On, true), (Pose::Off, false)];
         for (chosen, painted) in cases {
             let mut row = highlighted(div(), palette, chosen);

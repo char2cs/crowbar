@@ -128,9 +128,11 @@ mod tests {
     use ui::testing::{answer_menus, entry_labelled};
 
     use crate::layout_event::LayoutEvent;
-    use crate::test_support::{FakeSource, open_with, pane_id, stacked_layout};
+    use crate::test_support::{FakeSource, in_tab_bar, open_with, pane_id, stacked_layout};
     use ideshell::PathAction;
     use ideshell::TabLook;
+
+    const FIRST_TAB: f32 = 69.0;
 
     fn choose(
         cx: &mut TestAppContext,
@@ -139,9 +141,8 @@ mod tests {
     ) -> Vec<Command> {
         answer_menus(cx, move |entries| entry_labelled(entries, label));
         let harness = open_with(cx, layout, FakeSource::starting_at_first_tab());
-        let (view, cx, commands) = (harness.view, harness.cx, harness.commands);
-        let size = view.read_with(cx, |view, _| view.bounds.size);
-        let tab = point(size.width * 0.5 + px(74.0), px(20.0));
+        let (cx, commands) = (harness.cx, harness.commands);
+        let tab = in_tab_bar(cx, FIRST_TAB);
         cx.simulate_mouse_down(tab, MouseButton::Right, Modifiers::none());
         cx.simulate_mouse_up(tab, MouseButton::Right, Modifiers::none());
         cx.run_until_parked();
@@ -172,9 +173,8 @@ mod tests {
     ) -> Vec<LayoutEvent> {
         answer_menus(cx, move |entries| entry_labelled(entries, label));
         let harness = open_with(cx, &stacked_layout(), file_source());
-        let (view, cx, opened) = (harness.view, harness.cx, harness.opened);
-        let size = view.read_with(cx, |view, _| view.bounds.size);
-        let tab = point(size.width * 0.5 + px(74.0), px(20.0));
+        let (cx, opened) = (harness.cx, harness.opened);
+        let tab = in_tab_bar(cx, FIRST_TAB);
         cx.simulate_mouse_down(tab, MouseButton::Right, Modifiers::none());
         cx.simulate_mouse_up(tab, MouseButton::Right, Modifiers::none());
         cx.run_until_parked();
@@ -204,9 +204,8 @@ mod tests {
         let look = TabLook::plain("zsh").renamable();
         let source = FakeSource::starting_at_first_tab().looking(pane_id("b"), look);
         let harness = open_with(cx, &stacked_layout(), source);
-        let (view, cx, opened) = (harness.view, harness.cx, harness.opened);
-        let size = view.read_with(cx, |view, _| view.bounds.size);
-        let tab = point(size.width * 0.5 + px(74.0), px(20.0));
+        let (cx, opened) = (harness.cx, harness.opened);
+        let tab = in_tab_bar(cx, FIRST_TAB);
         cx.simulate_mouse_down(tab, MouseButton::Right, Modifiers::none());
         cx.simulate_mouse_up(tab, MouseButton::Right, Modifiers::none());
         cx.run_until_parked();
@@ -223,9 +222,8 @@ mod tests {
         let look = TabLook::plain("zsh").renamable().at_path("terminal://b");
         let source = FakeSource::starting_at_first_tab().looking(pane_id("b"), look);
         let harness = open_with(cx, &stacked_layout(), source);
-        let (view, cx) = (harness.view, harness.cx);
-        let size = view.read_with(cx, |view, _| view.bounds.size);
-        let tab = point(size.width * 0.5 + px(74.0), px(20.0));
+        let cx = harness.cx;
+        let tab = in_tab_bar(cx, FIRST_TAB);
         cx.simulate_mouse_down(tab, MouseButton::Right, Modifiers::none());
         cx.simulate_mouse_up(tab, MouseButton::Right, Modifiers::none());
         cx.run_until_parked();
@@ -259,9 +257,8 @@ mod tests {
     ) -> Opened {
         let popped = answer_menus(cx, |_| None);
         let harness = open_with(cx, &stacked_layout(), FakeSource::starting_at_first_tab());
-        let (view, cx) = (harness.view, harness.cx);
-        let size = view.read_with(cx, |view, _| view.bounds.size);
-        let at = point(size.width * 0.5 + px(press), px(20.0));
+        let cx = harness.cx;
+        let at = in_tab_bar(cx, press);
         cx.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
         cx.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
         cx.run_until_parked();
@@ -276,7 +273,7 @@ mod tests {
     fn the_menu_opens_four_pixels_under_the_tab_centre_whatever_part_was_pressed(
         cx: &mut TestAppContext
     ) {
-        let (near, far) = (opened_at(cx, 74.0), opened_at(cx, 89.0));
+        let (near, far) = (opened_at(cx, FIRST_TAB), opened_at(cx, FIRST_TAB + 15.0));
         assert_eq!(near.menu, far.menu, "the pointer does not place the menu");
         let centre = near.tab.origin.x + near.tab.size.width * 0.5;
         let expected = point(centre, near.tab.bottom() + px(4.0));

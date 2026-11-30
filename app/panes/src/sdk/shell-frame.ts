@@ -22,9 +22,9 @@ export type ShellFrame =
   | { kind: 'theme'; tokens: ThemeTokens }
   | { kind: 'breakpoints'; cleared: Breakpoint[] }
   | { kind: 'chat.zoom'; percent: number }
-  | { kind: 'group'; chatFills: boolean }
   | { kind: 'settings'; version: number; values: SettingValues }
   | { kind: 'hosts'; hosts: PairedHost[] }
+  | { kind: 'agents.changed' }
   | ({ kind: 'review.viewed' } & ReviewViewedFrame)
   | { kind: 'review.reveal'; path: string }
   | { kind: 'document.text'; text: string }

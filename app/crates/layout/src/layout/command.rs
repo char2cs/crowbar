@@ -1,3 +1,4 @@
+mod composer_commands;
 mod layout_execute;
 pub(crate) mod pane_commands;
 pub(super) mod tab_commands;
@@ -5,10 +6,12 @@ pub(super) mod tab_commands;
 use protocol::{PaneId, PaneState, Params};
 
 use crate::ide::presentation::editor_view::EditorView;
+use crate::layout::tab::Tab;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::space_id::SpaceId;
 use crate::tab_id::TabId;
 use crate::tree::branch::Branch;
+use crate::tree::edge::Edge;
 use crate::tree::geometry::rect::Rect;
 use crate::tree::placement::Placement;
 
@@ -22,12 +25,22 @@ pub enum Command {
     CloseTab {
         tab: TabId,
     },
+    RestoreTab {
+        tab: Box<Tab>,
+        index: usize,
+    },
     ActivateTab {
         tab: TabId,
     },
     MoveTab {
         tab: TabId,
         to_index: usize,
+    },
+    PinTab {
+        tab: TabId,
+    },
+    UnpinTab {
+        tab: TabId,
     },
     RenameTab {
         tab: TabId,
@@ -43,10 +56,9 @@ pub enum Command {
         onto: PaneId,
         index: Option<usize>,
     },
-    MoveToGroup {
+    ReorderPane {
         pane: PaneId,
-        onto: PaneId,
-        index: Option<usize>,
+        index: usize,
     },
     ClosePane {
         pane: PaneId,
@@ -64,9 +76,24 @@ pub enum Command {
         pane: PaneId,
         view: EditorView,
     },
+    PlaceIde {
+        pane: PaneId,
+        edge: Edge,
+        view: EditorView,
+    },
+    PeekIde {
+        pane: PaneId,
+        edge: Edge,
+    },
+    UnpeekIde {
+        pane: PaneId,
+    },
     ResizeChat {
         pane: PaneId,
         share: f32,
+    },
+    ShowIdeMenu {
+        pane: PaneId,
     },
     PreviewPane {
         pane: PaneId,
@@ -117,6 +144,17 @@ pub enum Command {
         pane: PaneId,
         params: Params,
     },
+    Compose {
+        space: SpaceId,
+        instance: PaneInstance,
+    },
+    Discard {
+        pane: PaneId,
+    },
+    OpenComposed {
+        pane: PaneId,
+        tab: TabId,
+    },
 }
 
 impl Command {
@@ -131,9 +169,13 @@ impl Command {
                 | Self::ResizeSplit { .. }
                 | Self::ResetSplit { .. }
                 | Self::ResizeChat { .. }
+                | Self::PeekIde { .. }
+                | Self::UnpeekIde { .. }
                 | Self::SetPaneState { .. }
                 | Self::SetPaneParams { .. }
                 | Self::AdoptSpace { .. }
+                | Self::Compose { .. }
+                | Self::Discard { .. }
         )
     }
 }
@@ -141,7 +183,6 @@ impl Command {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tree::edge::Edge;
 
     fn instance(pane: &PaneId) -> PaneInstance {
         PaneInstance {
@@ -152,7 +193,7 @@ mod tests {
         }
     }
 
-    fn tab_commands() -> [Command; 4] {
+    fn tab_commands() -> [Command; 8] {
         let tab = TabId(1);
         [
             Command::AddTab {
@@ -161,7 +202,17 @@ mod tests {
                 space: SpaceId::default(),
             },
             Command::CloseTab { tab },
+            Command::RestoreTab {
+                tab: Box::new(Tab::new(tab, String::new(), SpaceId::default())),
+                index: 0,
+            },
+            Command::OpenComposed {
+                pane: PaneId::new("a").unwrap(),
+                tab,
+            },
             Command::MoveTab { tab, to_index: 0 },
+            Command::PinTab { tab },
+            Command::UnpinTab { tab },
             Command::RenameTab {
                 tab,
                 title: String::new(),
@@ -219,19 +270,24 @@ mod tests {
                 onto: other.clone(),
                 index: None,
             },
-            Command::MoveToGroup {
+            Command::ReorderPane {
                 pane: pane.clone(),
-                onto: other.clone(),
-                index: None,
+                index: 0,
             },
             Command::SetEditorView {
                 pane: pane.clone(),
                 view: EditorView::Open,
             },
+            Command::ShowIdeMenu { pane: pane.clone() },
+            Command::PlaceIde {
+                pane: pane.clone(),
+                edge: Edge::Top,
+                view: EditorView::Open,
+            },
         ]
     }
 
-    fn view_only() -> [Command; 6] {
+    fn view_only() -> [Command; 8] {
         let pane = PaneId::new("a").unwrap();
         let tab = TabId(1);
         [
@@ -257,9 +313,14 @@ mod tests {
                 state: PaneState::default(),
             },
             Command::SetPaneParams {
-                pane,
+                pane: pane.clone(),
                 params: Params::default(),
             },
+            Command::Compose {
+                space: SpaceId::default(),
+                instance: instance(&pane),
+            },
+            Command::Discard { pane },
         ]
     }
 

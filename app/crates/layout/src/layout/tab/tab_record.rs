@@ -17,6 +17,8 @@ pub(crate) struct TabRecord {
     pub(crate) panes: BTreeMap<PaneId, PaneInstance>,
     pub(crate) tree: Option<SplitNode>,
     pub(crate) focused: Option<PaneId>,
+    #[serde(default)]
+    pub(crate) pinned: bool,
 }
 
 #[cfg(test)]

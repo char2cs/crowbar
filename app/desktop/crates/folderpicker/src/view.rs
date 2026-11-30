@@ -99,7 +99,7 @@ impl Render for View {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.ask_for_what_is_shown();
-        let palette = *Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(cx).palette(Surface::Window);
         let host = self.source.host_name();
         let me = cx.entity();
         let body = div()

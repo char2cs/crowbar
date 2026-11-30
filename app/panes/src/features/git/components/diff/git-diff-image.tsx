@@ -26,7 +26,7 @@ const ImageContainer = memo(({ label, labelColor, base64, alt, zoom }: ImageCont
       {label === 'Removed' ? <Minus /> : <Plus />}
       {label}
     </div>
-    <div className="flex flex-1 items-center justify-center overflow-auto bg-[length:16px_16px] bg-[repeating-conic-gradient(#1a1a1a_0%_25%,#252525_0%_50%)] p-4">
+    <div className="flex flex-1 items-center justify-center overflow-auto bg-[length:16px_16px] bg-[repeating-conic-gradient(var(--muted)_0%_25%,var(--card)_0%_50%)] p-4">
       {base64 ? (
         <img
           src={getImgSrc(base64)}
@@ -65,7 +65,7 @@ const ImageDiffViewer = memo(({ diff, fileName }: ImageDiffViewerProps) => {
           onClick={handleZoomOut}
           disabled={zoom <= MIN_ZOOM}
           variant="ghost"
-          className="text-muted-foreground disabled:opacity-50"
+          className="rounded-md text-muted-foreground disabled:opacity-50"
           tooltip="Zoom out"
           aria-label="Zoom out"
           compact
@@ -80,7 +80,7 @@ const ImageDiffViewer = memo(({ diff, fileName }: ImageDiffViewerProps) => {
           disabled={zoom >= MAX_ZOOM}
           variant="ghost"
           compact
-          className="text-muted-foreground disabled:opacity-50"
+          className="rounded-md text-muted-foreground disabled:opacity-50"
           tooltip="Zoom in"
           aria-label="Zoom in"
         >
@@ -95,7 +95,7 @@ const ImageDiffViewer = memo(({ diff, fileName }: ImageDiffViewerProps) => {
               <Plus />
               New Image
             </div>
-            <div className="flex flex-1 items-center justify-center overflow-auto bg-[length:16px_16px] bg-[repeating-conic-gradient(#1a1a1a_0%_25%,#252525_0%_50%)] p-4">
+            <div className="flex flex-1 items-center justify-center overflow-auto bg-[length:16px_16px] bg-[repeating-conic-gradient(var(--muted)_0%_25%,var(--card)_0%_50%)] p-4">
               <img
                 src={getImgSrc(diff.new_blob_base64)}
                 alt={fileName}
@@ -110,7 +110,7 @@ const ImageDiffViewer = memo(({ diff, fileName }: ImageDiffViewerProps) => {
               <Minus />
               Removed Image
             </div>
-            <div className="flex flex-1 items-center justify-center overflow-auto bg-[length:16px_16px] bg-[repeating-conic-gradient(#1a1a1a_0%_25%,#252525_0%_50%)] p-4">
+            <div className="flex flex-1 items-center justify-center overflow-auto bg-[length:16px_16px] bg-[repeating-conic-gradient(var(--muted)_0%_25%,var(--card)_0%_50%)] p-4">
               <img
                 src={getImgSrc(diff.old_blob_base64)}
                 alt={fileName}

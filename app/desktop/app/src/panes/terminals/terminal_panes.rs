@@ -2,15 +2,18 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use gpui::{App, AppContext as _, Entity, Focusable as _, Window};
+use layout::ScrollFacts;
 use protocol::PaneId;
 use ptysession::{Connection, Ends, TerminalSessions};
 use terminalview::TerminalView;
 
 use crate::panes::terminals::chat_hosts::ChatHosts;
+use crate::panes::terminals::pruned_session::PrunedSession;
 use crate::panes::terminals::terminal_ids::TerminalIds;
 use crate::panes::terminals::terminal_owner::TerminalOwner;
 use crate::shell::inbox::shell_request::ShellRequest;
 
+mod pruning;
 mod wiring;
 
 pub(crate) struct TerminalPanes {
@@ -20,6 +23,7 @@ pub(crate) struct TerminalPanes {
     views: RefCell<BTreeMap<PaneId, Entity<TerminalView>>>,
     settings: RefCell<terminalview::Settings>,
     requests: async_channel::Sender<ShellRequest>,
+    pruned: RefCell<Vec<PrunedSession>>,
 }
 
 impl TerminalPanes {
@@ -35,6 +39,7 @@ impl TerminalPanes {
             views: RefCell::default(),
             settings: RefCell::default(),
             requests,
+            pruned: RefCell::default(),
         }
     }
 
@@ -68,15 +73,28 @@ impl TerminalPanes {
         }
     }
 
+    pub(crate) fn scroll_facts(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) -> Option<ScrollFacts> {
+        let views = self.views.borrow();
+        Some(views.get(pane)?.read(cx).scroll_facts())
+    }
+
+    pub(crate) fn release(&self) {
+        self.end_unshown();
+        self.views
+            .borrow_mut()
+            .retain(|open, _| self.ids.contains(open));
+    }
+
     pub(crate) fn view(
         &self,
         pane: &PaneId,
         window: &mut Window,
         cx: &mut App,
     ) -> Option<Entity<TerminalView>> {
-        self.views
-            .borrow_mut()
-            .retain(|open, _| self.ids.contains(open));
         if !self.ids.contains(pane) {
             return None;
         }

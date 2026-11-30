@@ -2,29 +2,9 @@ use layout::{Command, Layout, PaneInstance, Placement, SpaceId, Tab, TabId};
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
 use crate::error::Result;
+use crate::panes::kinds::core_panes::{THREAD_ID, chat_params};
 use crate::panes::kinds::serials::Serials;
-
-pub(crate) fn open_commands(
-    layout: &Layout,
-    space: &str,
-    pane: (PaneTypeId, Params),
-    serials: &Serials,
-) -> Result<Vec<Command>> {
-    let (type_id, params) = pane;
-    if let Some(existing) = layout.find_pane(&type_id, &params) {
-        return Ok(focus_commands(layout, &existing.pane_id));
-    }
-    let instance = PaneInstance {
-        pane_id: PaneId::new(serials.next_pane())?,
-        type_id,
-        params,
-        state: PaneState::default(),
-    };
-    let Some(tab) = layout.showing(space) else {
-        return Ok(open_in_new_tab((serials.next_tab(), space), instance));
-    };
-    Ok(vec![open_pane(tab.id(), instance)])
-}
+use crate::panes::tracking::open_chats::composers_showing;
 
 pub(crate) fn open_view_commands(
     layout: &Layout,
@@ -36,6 +16,10 @@ pub(crate) fn open_view_commands(
     if let Some(existing) = layout.find_pane(&type_id, &params) {
         return Ok(focus_commands(layout, &existing.pane_id));
     }
+    let composed = promote_composer(layout, (&type_id, &params), serials)?;
+    if !composed.is_empty() {
+        return Ok(composed);
+    }
     let instance = PaneInstance {
         pane_id: PaneId::new(serials.next_pane())?,
         type_id,
@@ -43,6 +27,27 @@ pub(crate) fn open_view_commands(
         state: PaneState::default(),
     };
     Ok(open_in_new_tab((serials.next_tab(), space), instance))
+}
+
+pub(crate) fn promote_composer(
+    layout: &Layout,
+    (type_id, params): (&PaneTypeId, &Params),
+    serials: &Serials,
+) -> Result<Vec<Command>> {
+    let chat = params.get(THREAD_ID).filter(|_| type_id.is_chat());
+    let Some(chat) = chat else {
+        return Ok(Vec::new());
+    };
+    let holding = composers_showing(layout, &[chat.to_owned()]);
+    let Some(pane) = holding.into_iter().next() else {
+        return Ok(Vec::new());
+    };
+    let open = Command::OpenComposed {
+        pane: pane.clone(),
+        tab: serials.next_tab(),
+    };
+    let params = chat_params(chat)?;
+    Ok(vec![open, Command::SetPaneParams { pane, params }])
 }
 
 pub(crate) fn open_at(
@@ -64,22 +69,33 @@ pub(crate) fn open_at(
     })
 }
 
-pub(crate) fn open_in_tab(
-    tab: &Tab,
-    instance: PaneInstance,
-) -> Command {
-    open_pane(tab.id(), instance)
+pub(crate) fn move_to_new_tab(
+    (id, space): (TabId, SpaceId),
+    pane: PaneId,
+    title: String,
+) -> [Command; 2] {
+    let add = Command::AddTab { id, title, space };
+    let carry = Command::MovePaneToTab {
+        pane,
+        to: id,
+        placement: None,
+    };
+    [add, carry]
 }
 
-fn open_pane(
-    tab: TabId,
+pub(crate) fn into_chat(
+    layout: &Layout,
+    onto: &PaneId,
     instance: PaneInstance,
-) -> Command {
-    Command::OpenPane {
-        tab,
-        instance,
-        placement: None,
+) -> Vec<Command> {
+    if let Some(existing) = layout.find_pane(&instance.type_id, &instance.params) {
+        return focus_commands(layout, &existing.pane_id);
     }
+    vec![Command::OpenPaneInGroup {
+        instance,
+        onto: onto.clone(),
+        index: None,
+    }]
 }
 
 fn open_in_new_tab(
@@ -91,7 +107,12 @@ fn open_in_new_tab(
         title: String::new(),
         space: SpaceId::new(space),
     };
-    vec![add, open_pane(id, instance)]
+    let open = Command::OpenPane {
+        tab: id,
+        instance,
+        placement: None,
+    };
+    vec![add, open]
 }
 
 pub(crate) fn focus_commands(
@@ -134,7 +155,8 @@ mod tests {
         let mut layout = Layout::default();
         let serials = Serials::above(&layout);
         for name in threads {
-            let commands = open_commands(&layout, "", (chat(), thread(name)), &serials).unwrap();
+            let commands =
+                open_view_commands(&layout, "", (chat(), thread(name)), &serials).unwrap();
             apply(&mut layout, commands);
         }
         layout
@@ -146,24 +168,24 @@ mod tests {
 
     const CASES: &[Case] = &[
         (
-            "the first pane opens in a new tab",
+            "the first view opens in a new tab",
             &["a"],
             (1, 1, Some("p1")),
         ),
         (
-            "later panes open beside the focused one",
+            "every later view gets a tab of its own",
             &["a", "b"],
-            (1, 2, Some("p2")),
+            (2, 2, Some("p2")),
         ),
         (
-            "an open pane is focused instead of opened twice",
+            "an open view is revealed instead of opened twice",
             &["a", "b", "a"],
-            (1, 2, Some("p1")),
+            (2, 2, Some("p1")),
         ),
     ];
 
     #[test]
-    fn opening_a_pane_reuses_what_is_already_open() {
+    fn opening_a_view_reuses_what_is_already_open() {
         for (name, threads, (tabs, panes, focused)) in CASES {
             let layout = open_all(threads);
             let focus = layout.showing("").and_then(|tab| tab.focused().cloned());
@@ -177,12 +199,30 @@ mod tests {
                 focused.map(str::to_owned),
                 "{name}: focus"
             );
-            assert_eq!(
-                layout.showing("").map(Tab::id),
-                Some(TabId(1)),
-                "{name}: tab"
-            );
         }
+    }
+
+    fn terminal(pane: &str) -> PaneInstance {
+        PaneInstance {
+            pane_id: PaneId::new(pane).unwrap(),
+            type_id: PaneTypeId::new("core.terminal").unwrap(),
+            params: Params::default().with("terminalId", "t1").unwrap(),
+            state: PaneState::default(),
+        }
+    }
+
+    #[test]
+    fn a_pane_opened_into_a_chat_joins_its_group_once() {
+        let mut layout = open_all(&["a", "b"]);
+        let host = PaneId::new("p1").unwrap();
+        for pane in ["t", "again"] {
+            let commands = into_chat(&layout, &host, terminal(pane));
+            apply(&mut layout, commands);
+        }
+        assert_eq!(layout.pane_count(), 3, "opened once");
+        let joined = PaneId::new("t").unwrap();
+        let group = layout.tab_of(&joined).and_then(|tab| tab.group_of(&joined));
+        assert_eq!(group.and_then(layout::PaneGroup::chat), Some(&host));
     }
 
     fn dropped(
@@ -216,7 +256,8 @@ mod tests {
 
     #[test]
     fn a_chat_that_is_open_is_moved_by_a_drop_never_duplicated() {
-        let mut layout = open_all(&["a", "b"]);
+        let mut layout = open_all(&["a"]);
+        dropped(&mut layout, "b", ("p1", Edge::Left));
         dropped(&mut layout, "a", ("p2", Edge::Right));
         assert_eq!(layout.pane_count(), 2, "still two panes");
         let tab = layout.showing("").unwrap();

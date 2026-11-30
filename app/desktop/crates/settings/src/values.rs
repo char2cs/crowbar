@@ -1,6 +1,7 @@
 mod backend;
 mod change;
 mod choice;
+mod engine_host;
 mod error;
 mod follow;
 mod key;
@@ -13,6 +14,7 @@ mod write;
 pub use backend::Backend;
 pub use change::Change;
 pub use choice::Choice;
+pub use engine_host::EngineHost;
 pub use error::Error;
 pub use follow::{Follow, Listener};
 pub use key::Key;

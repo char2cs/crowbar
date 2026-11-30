@@ -11,9 +11,9 @@ use crate::backend::native::linux::gtk_state::GtkState;
 use crate::backend::native::linux::gtk_state::page_focus;
 use crate::backend::native::wry_builder::to_rect;
 use crate::error::Result;
-use crate::view::Bounds;
 use crate::view::Color;
 use crate::view::Id;
+use crate::view::Placement;
 use crate::view::Snapshot;
 use crate::view::Visibility;
 
@@ -67,14 +67,15 @@ fn answer(
 }
 
 impl GtkState {
-    pub(crate) fn set_bounds(
+    pub(crate) fn place(
         &self,
         id: Id,
-        bounds: Bounds,
+        placement: Placement,
     ) -> Result<()> {
         let live = self.live(id)?;
         let was = live.cut();
-        live.place.place(&live.view, to_rect(bounds))?;
+        live.place.place(&live.view, to_rect(placement.clip))?;
+        live.opacity.set(placement.opacity);
         self.recut(live, was)
     }
 

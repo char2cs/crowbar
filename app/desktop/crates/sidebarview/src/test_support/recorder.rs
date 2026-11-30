@@ -1,10 +1,10 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use sidebar::{
-    ActiveSpace, Changes, ChangesSource, Command, DemoShell, Error, FileAccess, FileRow,
-    FilesSource, Focus, FolderPhase, FolderSource, Host, HostChoice, HostId, MergeBox, MoveTarget,
-    PaneFocus, Project, ProjectId, ProjectTree, RowActions, RowId, RunningAgent, ScopeSync,
-    SpaceList,
+    ActiveSpace, Changes, ChangesSource, Command, CurrentChat, DemoShell, Error, FileAccess,
+    FileRow, FilesSource, Focus, FolderPhase, FolderSource, Host, HostChoice, HostId, HostSpaces,
+    Mark, MergeBox, MoveTarget, Notice, PaneFocus, Project, ProjectId, ProjectTree, Row,
+    RowActions, RowId, RunningAgent, ScopeSync, SearchSource, SearchSpace, SpaceList,
 };
 
 fn refusal(reason: &str) -> Error {
@@ -13,10 +13,22 @@ fn refusal(reason: &str) -> Error {
     }
 }
 
+type Filled = Vec<(ProjectId, Vec<Row>)>;
+
 pub(crate) struct Recorder {
     data: DemoShell,
     sent: RefCell<Vec<Command>>,
     refused: RefCell<Option<(Command, &'static str)>>,
+    searches: Cell<usize>,
+    trees: Cell<usize>,
+    lists: Cell<usize>,
+    revision: Cell<Option<u64>>,
+    host: RefCell<Option<HostId>>,
+    elsewhere: RefCell<Vec<SearchSpace>>,
+    filled: RefCell<Filled>,
+    noticed: RefCell<Vec<(ProjectId, Notice)>>,
+    lent: RefCell<Vec<Project>>,
+    loading: RefCell<Vec<HostId>>,
 }
 
 impl Recorder {
@@ -25,11 +37,96 @@ impl Recorder {
             data,
             sent: RefCell::new(Vec::new()),
             refused: RefCell::new(None),
+            searches: Cell::new(0),
+            trees: Cell::new(0),
+            lists: Cell::new(0),
+            revision: Cell::new(None),
+            host: RefCell::new(None),
+            elsewhere: RefCell::new(Vec::new()),
+            filled: RefCell::new(Vec::new()),
+            noticed: RefCell::new(Vec::new()),
+            lent: RefCell::new(Vec::new()),
+            loading: RefCell::new(Vec::new()),
         }
     }
 
     pub(crate) fn sent(&self) -> Vec<Command> {
         self.sent.borrow().clone()
+    }
+
+    pub(crate) fn searches(&self) -> usize {
+        self.searches.get()
+    }
+
+    pub(crate) fn trees_read(&self) -> usize {
+        self.trees.get()
+    }
+
+    pub(crate) fn projects_listed(&self) -> usize {
+        self.lists.get()
+    }
+
+    pub(crate) fn at_revision(
+        &self,
+        revision: u64,
+    ) {
+        self.revision.set(Some(revision));
+    }
+
+    pub(crate) fn show_host(
+        &self,
+        host: &str,
+    ) {
+        *self.host.borrow_mut() = Some(HostId::from(host));
+    }
+
+    pub(crate) fn also_search(
+        &self,
+        space: SearchSpace,
+    ) {
+        self.elsewhere.borrow_mut().push(space);
+    }
+
+    pub(crate) fn fill(
+        &self,
+        space: &str,
+        rows: Vec<Row>,
+    ) {
+        let space = ProjectId::from(space);
+        self.filled.borrow_mut().push((space, rows));
+    }
+
+    pub(crate) fn lend(
+        &self,
+        host: &str,
+        space: &str,
+    ) {
+        self.lent.borrow_mut().push(Project {
+            id: ProjectId::from(space),
+            name: space.to_owned(),
+            mark: Mark::Fallback,
+            host: HostId::from(host),
+        });
+    }
+
+    pub(crate) fn keep_loading(
+        &self,
+        host: &str,
+    ) {
+        self.loading.borrow_mut().push(HostId::from(host));
+    }
+
+    pub(crate) fn finish_loading(&self) {
+        self.loading.borrow_mut().clear();
+    }
+
+    pub(crate) fn notice(
+        &self,
+        space: &str,
+        notice: Notice,
+    ) {
+        let space = ProjectId::from(space);
+        self.noticed.borrow_mut().push((space, notice));
     }
 
     pub(crate) fn refuse(
@@ -55,13 +152,52 @@ impl sidebar::Sink for Recorder {
     }
 }
 
-impl SpaceList for Recorder {
-    fn sync(&self) -> ScopeSync {
-        self.data.sync()
+impl HostSpaces for Recorder {
+    fn sync_on(
+        &self,
+        host: &HostId,
+    ) -> ScopeSync {
+        if self.loading.borrow().contains(host) {
+            return ScopeSync::Pending;
+        }
+        self.data.sync_on(host)
     }
 
+    fn projects_on(
+        &self,
+        host: &HostId,
+    ) -> Vec<Project> {
+        let mut projects = self.data.projects_on(host);
+        let lent = self.lent.borrow();
+        projects.extend(lent.iter().filter(|project| &project.host == host).cloned());
+        projects
+    }
+}
+
+impl SpaceList for Recorder {
     fn projects(&self) -> Vec<Project> {
-        self.data.projects()
+        self.lists.set(self.lists.get() + 1);
+        let mut projects = self.data.projects();
+        let shown = self.shown_host();
+        let lent = self.lent.borrow();
+        let here = lent
+            .iter()
+            .filter(|space| Some(&space.host) == shown.as_ref());
+        projects.extend(here.cloned());
+        projects
+    }
+
+    fn revision(&self) -> Option<u64> {
+        self.revision.get()
+    }
+}
+
+impl SearchSource for Recorder {
+    fn search_spaces(&self) -> Vec<SearchSpace> {
+        self.searches.set(self.searches.get() + 1);
+        let mut spaces = self.data.search_spaces();
+        spaces.extend(self.elsewhere.borrow().iter().cloned());
+        spaces
     }
 }
 
@@ -71,7 +207,8 @@ impl HostChoice for Recorder {
     }
 
     fn shown_host(&self) -> Option<HostId> {
-        self.data.shown_host()
+        let shown = self.host.borrow().clone();
+        shown.or_else(|| self.data.shown_host())
     }
 }
 
@@ -84,7 +221,16 @@ impl ActiveSpace for Recorder {
         &self,
         project: &ProjectId,
     ) -> ProjectTree {
-        self.data.tree(project)
+        self.trees.set(self.trees.get() + 1);
+        let mut tree = self.data.tree(project);
+        let filled = self.filled.borrow();
+        if let Some((_, rows)) = filled.iter().find(|(space, _)| space == project) {
+            tree.rows.clone_from(rows);
+        }
+        let noticed = self.noticed.borrow();
+        let notice = noticed.iter().find(|(space, _)| space == project);
+        tree.notice = notice.map(|(_, notice)| notice.clone()).or(tree.notice);
+        tree
     }
 }
 
@@ -103,6 +249,8 @@ impl sidebar::Requests for Recorder {
         self.data.adding(folder)
     }
 }
+
+impl CurrentChat for Recorder {}
 
 impl PaneFocus for Recorder {
     fn focus(&self) -> Focus {
@@ -166,5 +314,9 @@ impl FileAccess for Recorder {}
 impl FolderSource for Recorder {
     fn folder_phase(&self) -> FolderPhase {
         self.data.folder_phase()
+    }
+
+    fn files_chat(&self) -> Option<String> {
+        self.data.files_chat()
     }
 }

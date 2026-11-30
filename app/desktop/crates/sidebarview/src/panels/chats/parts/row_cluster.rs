@@ -7,8 +7,8 @@ use gpui::{
     Div, ElementId, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString,
     Stateful, StatefulInteractiveElement, StyleRefinement, Styled, div, px,
 };
-use sidebar::{Expansion, Intent, Nesting, RowId};
-use ui::{Icon, IconName, IconWeight, radius};
+use sidebar::{Intent, Nesting, RowId};
+use ui::{Icon, IconName, radius};
 
 use crate::panels::chats::parts::row_cluster::cluster_spec::ClusterSpec;
 use crate::panels::chats::parts::row_cluster::menu_anchor::MenuAnchor;
@@ -27,6 +27,7 @@ pub(crate) fn cluster(spec: &ClusterSpec<'_>) -> Div {
         .map(|verb| verb_button(spec, verb));
     let fold = (spec.row.nesting == Nesting::Parent).then(|| fold_button(spec));
     div()
+        .debug_selector(|| "row-buttons".into())
         .flex()
         .flex_none()
         .items_center()
@@ -66,13 +67,12 @@ fn verb_button(
     spec: &ClusterSpec<'_>,
     verb: RowVerb,
 ) -> impl IntoElement {
-    let (name, weight) = verb.icon();
     let size = match verb {
         RowVerb::RepoMenu => px(MENU_ICON),
         _ => px(VERB_ICON),
     };
     let id = ElementId::from(SharedString::from(format!("verb-{}-{verb:?}", spec.group)));
-    let frame = button_frame(id, spec).child(Icon::new(name).weight(weight).size(size));
+    let frame = button_frame(id, spec).child(Icon::new(verb.icon()).size(size));
     match verb.intent(spec.row) {
         Some(intent) => frame.on_click(report(&spec.handler, RowAction::Intent(intent))),
         None => with_repo_menu(frame, spec),
@@ -111,19 +111,19 @@ fn repo_menu(
     }
 }
 
+fn caret_turn(unfolded: f32) -> f32 {
+    std::f32::consts::FRAC_PI_2 * unfolded
+}
+
 fn fold_button(spec: &ClusterSpec<'_>) -> impl IntoElement {
     let id = ElementId::from(SharedString::from(format!("fold-{}", spec.group)));
-    let turn = match spec.expansion {
-        Expansion::Expanded => std::f32::consts::FRAC_PI_2,
-        Expansion::Collapsed => 0.0,
-    };
     let action = RowAction::Intent(Intent::ToggleFold(spec.row.id.clone()));
     button_frame(id, spec)
         .child(
-            Icon::new(IconName::CaretRight)
-                .weight(IconWeight::Bold)
+            Icon::new(IconName::CaretRightBold)
                 .size(px(VERB_ICON))
-                .rotate(turn),
+                .color(spec.palette.muted_foreground())
+                .rotate(caret_turn(spec.unfolded)),
         )
         .on_click(report(&spec.handler, action))
 }
@@ -136,7 +136,7 @@ mod tests {
     use ui::{Surface, Theme};
 
     use super::*;
-    use sidebar::{Expansion, Row};
+    use sidebar::Row;
 
     use crate::panels::chats::parts::row_hover::{hovered_by, row_hover};
     use crate::panels::chats::parts::row_shell::row_shell;
@@ -146,15 +146,23 @@ mod tests {
 
     fn spec_of<'a>(
         row: &'a Row,
-        palette: &'static ui::Palette,
+        palette: &'a ui::Palette,
         handler: &RowHandler,
     ) -> ClusterSpec<'a> {
         ClusterSpec {
             row,
             group: SharedString::from("row"),
-            expansion: Expansion::Expanded,
+            unfolded: 1.0,
             palette,
             handler: Rc::clone(handler),
+        }
+    }
+
+    #[test]
+    fn the_caret_turns_with_the_unfolded_share() {
+        for (unfolded, degrees) in [(0.0, 0.0_f32), (0.5, 45.0), (1.0, 90.0)] {
+            let turn = caret_turn(unfolded).to_degrees();
+            assert!((turn - degrees).abs() < 1e-3, "{unfolded}: {turn}");
         }
     }
 
@@ -163,7 +171,7 @@ mod tests {
         let (handler, _) = recording_handler();
         let row = chat("Refactor");
         let cx = mount(cx, move |window, cx| {
-            let palette = Theme::of(cx).palette(Surface::Chrome);
+            let palette = &Theme::of(cx).palette(Surface::Chrome);
             let id = ElementId::from("row");
             let hover = row_hover(&id, window, cx);
             let shown = *hover.read(cx) == ui::Pose::On;

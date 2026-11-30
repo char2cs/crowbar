@@ -1,11 +1,21 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlateController, useEditorRef, type PlateEditor } from 'platejs/react'
 import * as promote from '@/components/layout/draft-promote'
+import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import * as drafts from '@/components/layout/draft-thread'
+import * as threads from '@/components/layout/thread-create'
+import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
+import { observeResizes, rect } from '@/__tests__/__fixtures__/transcript-layout'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { readDraft } from '@/features/agent/composer/lib/draft-persistence'
+import * as outbox from '@/features/agent/stores/chat-outbox'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import { useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
+import { useDraftPickStore } from '@/features/agent/composer/lib/draft-pick'
 import { chatValueToMarkdown } from '@/features/agent/composer/plate/chat-composer-serialization'
+import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
 
 const claude: AgentProvider = {
   id: 'claude',
@@ -22,17 +32,19 @@ const claude: AgentProvider = {
   hasTerminal: true,
   hotswap: false,
   terminalStartHere: true,
+  permissionLevels: ['guarded', 'trusted'],
 }
 
-vi.mock('@/utils/platform', () => ({ IS_MOBILE: true }))
-vi.mock('@/features/agent/hooks/use-pane-providers', () => ({ usePaneProviders: () => [claude] }))
-vi.mock('@/features/agent/chat/agent-empty-document', () => ({
-  AgentEmptyDocument: ({ controls, onSubmit }: { controls: ReactNode; onSubmit: () => void }) => (
-    <div>
-      {controls}
-      <button onClick={onSubmit}>Send</button>
-    </div>
-  ),
+const platform = vi.hoisted(() => ({ mobile: false }))
+const catalog = vi.hoisted(() => ({ providers: [] as unknown[] }))
+
+vi.mock('@/utils/platform', () => ({
+  get IS_MOBILE() {
+    return platform.mobile
+  },
+}))
+vi.mock('@/features/agent/hooks/use-pane-providers', () => ({
+  usePaneProviders: () => catalog.providers,
 }))
 
 const grabbed: { editor?: PlateEditor } = {}
@@ -41,55 +53,492 @@ function GrabEditor() {
   return null
 }
 const boxText = () => chatValueToMarkdown(grabbed.editor!.children as never).trim()
+const type = (text: string) => act(async () => grabbed.editor!.tf.insertText(text))
+const pressSend = () =>
+  act(async () => {
+    Object.defineProperty(box(), 'isContentEditable', { value: true, configurable: true })
+    fireEvent.keyDown(box(), { key: 'Enter', metaKey: true })
+  })
 
 const { DraftChatPane } = await import('@/features/agent/components/draft-chat-pane')
 
+interface Drawn {
+  isActive?: boolean
+  isVisible?: boolean
+  surface?: ComposerSurface
+  onDismiss?: () => void
+  onHeight?: (height: number) => void
+}
+
+function pane({
+  isActive = true,
+  isVisible = true,
+  surface = 'pane',
+  onDismiss,
+  onHeight,
+}: Drawn = {}) {
+  return (
+    <PlateController>
+      <DraftChatPane
+        paneId="p1"
+        chatId="draft-1"
+        wsId="w1"
+        hostId="local"
+        isActive={isActive}
+        isVisible={isVisible}
+        surface={surface}
+        belowOverlayHeader={false}
+        onDismiss={onDismiss}
+        onHeight={onHeight}
+      />
+      <GrabEditor />
+    </PlateController>
+  )
+}
+
+const box = () => screen.getByRole('textbox', { name: 'New thread' })
+const start = () => screen.getByRole('button', { name: 'Start thread' })
+const choose = (...files: File[]) =>
+  fireEvent.change(screen.getByLabelText('Attach files'), { target: { files } })
+const notes = () => new File(['x'], 'a.txt')
+
+function holdCreate() {
+  const draft = {
+    paneId: 'p1',
+    draftId: 'draft-1',
+    projectId: 'p1',
+    workspaceId: 'w1',
+    parentId: '',
+  }
+  vi.spyOn(drafts, 'draftOfPane').mockReturnValue(draft as never)
+  let finish = () => {}
+  const created = vi
+    .spyOn(threads, 'startThread')
+    .mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
+  const accept = (chatId: string) => act(async () => created.mock.calls[0]![0].onCreated?.(chatId))
+  return { created, accept, finish: () => act(async () => finish()) }
+}
+
+async function sendThenPark() {
+  const create = holdCreate()
+  const first = render(pane())
+  await type('fix the bug')
+  fireEvent.click(start())
+  first.unmount()
+  return create
+}
+
+beforeEach(() => {
+  platform.mobile = false
+  catalog.providers = [claude]
+  localStorage.clear()
+  useDraftFilesStore.setState({}, true)
+  useDraftPickStore.setState({}, true)
+  useDraftSendingStore.setState({}, true)
+  resetWindowPaneStoreForTests()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
+
 describe('DraftChatPane', () => {
+  it.each([
+    ['modal', 1],
+    ['pane', 0],
+  ] as const)(
+    'asks for the height its text needs only in the modal, here the %s',
+    (surface, asks) => {
+      const observed = observeResizes()
+      const onHeight = vi.fn()
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect as DOMRect)
+      render(pane({ surface, onHeight }))
+
+      act(() => observed.get(document.querySelector('.thread-sheet')!)!([], {} as ResizeObserver))
+
+      expect(onHeight).toHaveBeenCalledTimes(asks)
+      vi.unstubAllGlobals()
+    },
+  )
+
   it('draws the model chip inside the scope the chat pane styles it under', () => {
-    render(<DraftChatPane paneId="p1" wsId="w1" hostId="local" belowOverlayHeader={false} />)
+    render(pane())
     const chip = screen.getByRole('button', { name: /Agent:/ })
     expect(chip.closest('.agent-chat-pane')).not.toBeNull()
+    expect(screen.getByRole('group', { name: 'New thread' })).toContainElement(chip)
+  })
+
+  it('defaults to an enabled agent that is installed, not the first enabled one', () => {
+    const missing = { ...claude, id: 'missing', displayName: 'Missing', connected: false }
+    const off = { ...claude, id: 'off', displayName: 'Off', enabled: false }
+    catalog.providers = [missing, off, claude]
+
+    render(pane())
+
+    expect(screen.getByRole('button', { name: /Agent:/ })).toHaveAccessibleName(/Claude/)
+  })
+
+  it('offers to start only once something is typed, under no hint rows', async () => {
+    render(pane())
+    expect(screen.queryByRole('term')).not.toBeInTheDocument()
+    expect(start()).toBeDisabled()
+
+    await type('fix the bug')
+
+    expect(start()).toBeEnabled()
+  })
+
+  it('keeps what was typed across a remount of the same draft', async () => {
+    const first = render(pane())
+    await type('fix the bug')
+    first.unmount()
+
+    render(pane())
+
+    expect(boxText()).toBe('# fix the bug')
+  })
+
+  const paste = (text: string) =>
+    act(async () =>
+      grabbed.editor!.tf.insertData({
+        getData: (kind: string) => (kind === 'text/plain' ? text : ''),
+        types: ['text/plain'],
+        files: [],
+        items: [],
+      } as never),
+    )
+  const lines = async (broke: 'insertBreak' | 'insertSoftBreak') => {
+    await type('fix the bug')
+    await act(async () => grabbed.editor!.tf[broke]())
+    await type('details')
+  }
+
+  it.each([
+    ['one line as a heading', () => type('fix the bug'), '# fix the bug'],
+    ['Enter as a body paragraph', () => lines('insertBreak'), '# fix the bug\n\ndetails'],
+    [
+      'a line break inside the heading',
+      () => lines('insertSoftBreak'),
+      'fix the bug\ndetails\n=======',
+    ],
+    ['a pasted block as one heading', () => paste('one\ntwo\nthree'), 'one\ntwo\nthree\n====='],
+    ['pasted paragraphs under a heading', () => paste('one\n\ntwo'), '# one\n\ntwo'],
+    ['a pasted list under its first item', () => paste('- one\n- two'), '# one\n\n- two'],
+    ['a slash command as typed', () => type('/compact now'), '/compact now'],
+  ])('sends and stores %s', async (_, write, text) => {
+    const promoted = vi.spyOn(promote, 'promoteDraftThread').mockResolvedValue(true)
+    const view = render(pane())
+    await write()
+    view.unmount()
+    expect(readDraft('draft-1')).toBe(text)
+
+    render(pane())
+    await act(async () => fireEvent.click(start()))
+
+    expect(promoted.mock.calls[0]![1]).toMatchObject({ text })
+  })
+
+  it('dismisses on Escape only when nothing inside took the key', async () => {
+    const onDismiss = vi.fn()
+    render(pane({ surface: 'modal', onDismiss }))
+    fireEvent.keyDown(box(), { key: 'Escape' })
+    expect(onDismiss).toHaveBeenCalledOnce()
+
+    fireEvent.click(screen.getByRole('button', { name: /Agent:/ }))
+    fireEvent.keyDown(screen.getByPlaceholderText('Search models…'), { key: 'Escape' })
+
+    expect(onDismiss).toHaveBeenCalledOnce()
+  })
+
+  it('leaves the keyboard alone when mounted in another pane', () => {
+    render(pane({ isActive: false }))
+
+    expect(box()).not.toHaveFocus()
+  })
+
+  it('takes focus each time it becomes active', async () => {
+    const view = render(pane())
+    expect(box()).toHaveFocus()
+
+    await act(async () => view.rerender(pane({ isActive: false })))
+    act(() => grabbed.editor!.tf.blur())
+    expect(box()).not.toHaveFocus()
+    await act(async () => view.rerender(pane()))
+
+    expect(box()).toHaveFocus()
+  })
+
+  const morningThenAnyDraw = () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 25, 9))
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.999)
+    random.mockReturnValueOnce(0.5).mockReturnValueOnce(0)
+  }
+
+  it('keeps its greeting through typing and focus, and picks another once reopened', async () => {
+    morningThenAnyDraw()
+    const view = render(pane())
+    expect(await screen.findByText("Morning. What's first?")).toBeInTheDocument()
+
+    await type('x')
+    await act(async () => grabbed.editor!.tf.deleteBackward('character'))
+    await act(async () => view.rerender(pane({ isActive: false })))
+    await act(async () => view.rerender(pane()))
+    expect(await screen.findByText("Morning. What's first?")).toBeInTheDocument()
+
+    await act(async () => view.rerender(pane({ isActive: false, isVisible: false })))
+    await act(async () => view.rerender(pane()))
+    expect(await screen.findByText('Who hurt the build?')).toBeInTheDocument()
+  })
+
+  it('picks nothing for a composer mounted hidden until it is first shown', async () => {
+    morningThenAnyDraw()
+    const view = render(pane({ isActive: false, isVisible: false }))
+    expect(Math.random).not.toHaveBeenCalled()
+
+    await act(async () => view.rerender(pane()))
+
+    expect(await screen.findByText("Morning. What's first?")).toBeInTheDocument()
+  })
+
+  it.each([
+    ['leaves the phone keyboard down', true, false],
+    ['puts the desktop caret in the box', false, true],
+  ])('%s when it becomes active', async (_name, mobile, focused) => {
+    platform.mobile = mobile
+    const view = render(pane({ isActive: false }))
+    act(() => grabbed.editor!.tf.blur())
+    await act(async () => view.rerender(pane()))
+    expect(document.activeElement === box()).toBe(focused)
   })
 
   it('gives a refused create its prompt back, ahead of what was typed meanwhile', async () => {
-    vi.spyOn(drafts, 'draftOfPane').mockReturnValue({ draftId: 'd1' } as never)
     let refuse = () => {}
     vi.spyOn(promote, 'promoteDraftThread').mockImplementation(
-      () => new Promise<void>((resolve) => (refuse = resolve)),
+      () => new Promise<boolean>((resolve) => (refuse = () => resolve(false))),
     )
-    render(
-      <PlateController>
-        <DraftChatPane paneId="p1" wsId="w1" hostId="local" belowOverlayHeader={false} />
-        <GrabEditor />
-      </PlateController>,
-    )
-    await act(async () => grabbed.editor!.tf.insertText('fix the bug'))
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    render(pane())
+    await type('fix the bug')
+    fireEvent.click(start())
     expect(boxText()).toBe('')
 
-    await act(async () => grabbed.editor!.tf.insertText('and add a test'))
+    await type('and add a test')
     await act(async () => refuse())
 
     expect(boxText()).toBe('# fix the bug\n\n# and add a test')
   })
 
+  it('lists chosen files, removes one, and refuses one over 25 MB', () => {
+    render(pane())
+    const huge = new File(['x'], 'huge.bin')
+    Object.defineProperty(huge, 'size', { value: 25 * 1024 * 1024 + 1 })
+
+    choose(notes(), huge, new File(['x'], 'b.txt'))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('huge.bin is too large, the limit is 25 MB')
+    expect(screen.queryByRole('button', { name: 'Remove huge.bin' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove a.txt' }))
+    expect(screen.queryByText('a.txt')).not.toBeInTheDocument()
+    expect(screen.getByText('b.txt')).toBeInTheDocument()
+  })
+
+  it('opens the file picker from the Attach button', () => {
+    render(pane())
+    const opened = vi.spyOn(screen.getByLabelText('Attach files') as HTMLInputElement, 'click')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Attach' }))
+
+    expect(opened).toHaveBeenCalledOnce()
+  })
+
+  it('keeps chosen files across a remount and sends them with the prompt', async () => {
+    holdCreate()
+    const spy = vi.spyOn(promote, 'promoteDraftThread')
+    const first = render(pane())
+    const file = notes()
+    choose(file)
+    first.unmount()
+    render(pane())
+    await type('fix the bug')
+
+    fireEvent.click(start())
+
+    expect(spy.mock.calls[0]![1].files).toEqual([file])
+    expect(screen.getByText('a.txt')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove a.txt' }))
+    expect(screen.getByText('a.txt')).toBeInTheDocument()
+  })
+
   it('opens the new chat on its terminal from the strip, keeping the box as the chat’s draft', async () => {
-    const spy = vi.spyOn(promote, 'promoteDraftThread').mockResolvedValue()
-    spy.mockClear()
-    render(
-      <PlateController>
-        <DraftChatPane paneId="p1" wsId="w1" hostId="local" belowOverlayHeader={false} />
-        <GrabEditor />
-      </PlateController>,
-    )
-    await act(async () => grabbed.editor!.tf.insertText('fix the bug'))
+    platform.mobile = true
+    const spy = vi.spyOn(promote, 'promoteDraftThread').mockResolvedValue(true)
+    render(pane())
+    await type('fix the bug')
     expect(screen.getByRole('tab', { name: 'Chat' }).getAttribute('aria-selected')).toBe('true')
-    fireEvent.click(screen.getByRole('tab', { name: 'Terminal' }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: 'Terminal' }))
+    })
 
     expect(spy).toHaveBeenCalledOnce()
     const [paneId, prompt, typedSince] = spy.mock.calls[0]!
     expect(paneId).toBe('p1')
     expect(prompt).toMatchObject({ presentation: 'terminal', text: '' })
     expect(typedSince()).toContain('fix the bug')
+  })
+
+  it('cannot send the draft again from a pane remounted mid-send', async () => {
+    const create = holdCreate()
+    const promoted = vi.spyOn(promote, 'promoteDraftThread')
+    const first = render(pane())
+    await type('fix the bug')
+    await pressSend()
+    expect(create.created).toHaveBeenCalledOnce()
+    first.unmount()
+
+    render(pane())
+
+    expect(screen.getByRole('button', { name: 'Sending' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled()
+    await type('and again')
+    await pressSend()
+    expect(promoted).toHaveBeenCalledOnce()
+    expect(create.created).toHaveBeenCalledOnce()
+    expect(boxText()).toBe('# and again')
+
+    await create.finish()
+    expect(screen.getByRole('button', { name: 'Attach' })).toBeEnabled()
+  })
+
+  it('gives a create refused after a remount its prompt back, ahead of what was typed there', async () => {
+    const create = await sendThenPark()
+    render(pane())
+    await type('and add a test')
+
+    await create.finish()
+
+    expect(boxText()).toBe('# fix the bug\n\n# and add a test')
+  })
+
+  it('keeps the prompt of a create refused while parked for the next mount', async () => {
+    const create = await sendThenPark()
+
+    await create.finish()
+    render(pane())
+
+    expect(boxText()).toBe('# fix the bug')
+  })
+
+  it.each([
+    ['another chat', { draftId: 'c9' }],
+    ['nothing', null],
+  ])('keeps the prompt of a create refused once its pane holds %s', async (_, held) => {
+    const create = await sendThenPark()
+    vi.mocked(drafts.draftOfPane).mockReturnValue(held as never)
+
+    await create.finish()
+    render(pane())
+
+    expect(boxText()).toBe('# fix the bug')
+  })
+
+  const draftViews = () => {
+    const { panes, viewOrder, activeViewId } = windowPaneStore.getState()
+    const holding = Object.values(panes).filter((held) => held.chatId === 'draft-1')
+    return { holding, viewOrder, activeViewId }
+  }
+
+  it('gives a closed draft view back, unshown, when its prompt is refused', async () => {
+    windowPaneStore.getState().paneActions.setActiveProject('p1')
+    windowPaneStore.getState().paneActions.openChat('c-other')
+    const showing = windowPaneStore.getState().activeViewId
+    const create = await sendThenPark()
+    vi.mocked(drafts.draftOfPane).mockReturnValue(null)
+
+    await create.finish()
+
+    const { holding, activeViewId } = draftViews()
+    expect(holding).toHaveLength(1)
+    expect(holding[0]!.workspaceId).toBe('w1')
+    expect(activeViewId).toBe(showing)
+    expect(readDraft('draft-1')).toBe('# fix the bug')
+  })
+
+  it('leaves a still open draft view as it is when its prompt is refused', async () => {
+    seedChatPaneRecord(windowPaneStore, 'p1', 'draft-1', null)
+    const create = await sendThenPark()
+    const before = draftViews().viewOrder
+
+    await create.finish()
+
+    expect(draftViews().viewOrder).toEqual(before)
+  })
+
+  it('carries the words typed after a remount to the new chat', async () => {
+    seedChatPaneRecord(windowPaneStore, 'p1', 'draft-1', null)
+    vi.spyOn(outbox, 'sendPrompt').mockReturnValue({ ok: true })
+    const create = await sendThenPark()
+    render(pane())
+    await type('and add a test')
+
+    await create.accept('c1')
+
+    expect(readDraft('c1')).toBe('# and add a test')
+  })
+
+  it('offers no second start while the draft is sending, whatever is typed', async () => {
+    holdCreate()
+    render(pane())
+    await type('fix the bug')
+    fireEvent.click(start())
+
+    await type('and again')
+
+    expect(screen.queryByRole('button', { name: 'Start thread' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sending' })).toBeDisabled()
+  })
+
+  it('stays up on an Escape that ends a composition, and while it is sending', async () => {
+    holdCreate()
+    const onDismiss = vi.fn()
+    render(pane({ surface: 'modal', onDismiss }))
+    fireEvent.keyDown(box(), { key: 'Escape', isComposing: true })
+    expect(onDismiss).not.toHaveBeenCalled()
+    fireEvent.keyDown(box(), { key: 'Escape', keyCode: 229 })
+    expect(onDismiss, 'WebKit ends the composition first').not.toHaveBeenCalled()
+
+    await type('fix the bug')
+    fireEvent.click(start())
+    fireEvent.keyDown(box(), { key: 'Escape' })
+
+    expect(onDismiss).not.toHaveBeenCalled()
+  })
+
+  it('does not start on an Enter that ends a composition', async () => {
+    const { created } = holdCreate()
+    render(pane())
+    await type('fix the bug')
+
+    await act(async () => {
+      Object.defineProperty(box(), 'isContentEditable', { value: true, configurable: true })
+      fireEvent.keyDown(box(), { key: 'Enter', metaKey: true, keyCode: 229 })
+    })
+
+    expect(created).not.toHaveBeenCalled()
+  })
+
+  it('keeps the picked permission level across a remount and starts the thread with it', async () => {
+    holdCreate()
+    const promoted = vi.spyOn(promote, 'promoteDraftThread')
+    const chip = () => screen.getByTestId('chat-permission-level-chip')
+    const first = render(pane())
+    fireEvent.click(chip())
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /^Trusted/ }))
+    first.unmount()
+
+    render(pane())
+    expect(chip()).toHaveTextContent('Trusted')
+    await type('fix the bug')
+    fireEvent.click(start())
+
+    expect(promoted.mock.calls[0]![1]).toMatchObject({ permissionLevel: 'trusted' })
   })
 })

@@ -1,6 +1,7 @@
-import { renderHook } from '@testing-library/react'
+import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as Monaco from 'monaco-editor'
+import { editor as monacoEditor } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import { useSettingsStore } from '@/features/settings/store'
 
 vi.mock('monaco-editor/esm/vs/editor/editor.api.js', () => ({ editor: { setTheme: vi.fn() } }))
@@ -12,7 +13,10 @@ vi.mock('@/utils/platform', async (importOriginal) => ({
   },
 }))
 
-const { useEditorOptions } = await import('@/features/editor/hooks/use-editor-appearance')
+vi.mock('@/features/editor/monaco/define-theme', () => ({ defineMonacoTheme: () => 'themed' }))
+
+const { useEditorOptions, useEditorTheme } =
+  await import('@/features/editor/hooks/use-editor-appearance')
 
 const fakeEditor = () => {
   const updateOptions = vi.fn()
@@ -27,22 +31,30 @@ afterEach(() => {
 })
 
 describe('useEditorOptions', () => {
-  it('uses the settings font size', () => {
+  it.each([
+    { name: 'uses the settings font size', mobile: false, fontSize: 13 },
+    { name: 'never goes under 16px on the phone', mobile: true, fontSize: 16 },
+  ])('$name', ({ mobile, fontSize }) => {
+    platform.mobile = mobile
     useSettingsStore.setState((s) => {
       s.settings.fontSize = 13
     })
     const { editor, updateOptions } = fakeEditor()
     renderHook(() => useEditorOptions(editor, { readOnly: false, scrollable: true }))
-    expect(updateOptions).toHaveBeenCalledWith(expect.objectContaining({ fontSize: 13 }))
+    expect(updateOptions).toHaveBeenCalledWith(expect.objectContaining({ fontSize }))
   })
+})
 
-  it('never goes under 16px on the phone', () => {
-    platform.mobile = true
-    useSettingsStore.setState((s) => {
-      s.settings.fontSize = 13
-    })
-    const { editor, updateOptions } = fakeEditor()
-    renderHook(() => useEditorOptions(editor, { readOnly: false, scrollable: true }))
-    expect(updateOptions).toHaveBeenCalledWith(expect.objectContaining({ fontSize: 16 }))
+describe('useEditorTheme', () => {
+  it('redefines the theme when the shell hands the page new colours', async () => {
+    const { editor } = fakeEditor()
+    const { unmount } = renderHook(() => useEditorTheme(editor))
+    vi.mocked(monacoEditor.setTheme).mockClear()
+
+    document.documentElement.style.setProperty('--editor-selection', '#11223333')
+
+    await waitFor(() => expect(monacoEditor.setTheme).toHaveBeenCalledWith('themed'))
+    unmount()
+    document.documentElement.style.removeProperty('--editor-selection')
   })
 })

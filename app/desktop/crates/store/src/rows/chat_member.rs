@@ -1,4 +1,4 @@
-use sidebar::{Activity, Row, RowKind, Worktree};
+use sidebar::{Row, RowKind, Worktree};
 
 use crate::live::Entities;
 use crate::live::WorkspaceRecord;
@@ -22,9 +22,6 @@ pub(crate) fn of(
     row.lock = lock_of(ws);
     row.worktree = Worktree::Owned;
     row.workspace = Some(workspace_view::landed(ws));
-    if ws.working.is_on() {
-        row.activity = Activity::Working;
-    }
     Some(row)
 }
 
@@ -42,7 +39,7 @@ fn owned<'a>(
 mod tests {
     use daemonapi::Frame;
     use serde_json::json;
-    use sidebar::{Titling, WorkspaceStatus};
+    use sidebar::{Activity, Titling, WorkspaceStatus};
 
     use super::*;
     use crate::rows::look::UNTITLED_CHAT;
@@ -124,6 +121,10 @@ mod tests {
         }
         let owner = of(&store, "owner").unwrap();
         assert_eq!(owner.worktree, Worktree::Owned);
-        assert_eq!(owner.activity, Activity::Working, "its workspace works");
+        assert_eq!(
+            owner.activity,
+            Activity::Idle,
+            "its workspace works, it does not"
+        );
     }
 }

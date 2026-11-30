@@ -1,4 +1,4 @@
-mod appearance_settings;
+pub(crate) mod appearance_settings;
 mod change_unseen_event;
 mod editor_preferences;
 pub(crate) mod family_names;
@@ -7,5 +7,6 @@ mod keymap_settings;
 mod pane_settings;
 mod pane_settings_watch;
 mod readout;
-pub(crate) mod settings_modal;
+pub(crate) mod settings_source;
+pub(crate) mod settings_tab;
 mod terminal_preferences;

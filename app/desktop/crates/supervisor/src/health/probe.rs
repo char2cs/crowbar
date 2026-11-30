@@ -26,7 +26,7 @@ fn failed(error: &Error) -> Probe {
 pub(crate) async fn probe_with<D: Dial>(dial: &D) -> Probe {
     match check_health(dial).await {
         Err(error) => return failed(&error),
-        Ok(Health::Migrating { .. } | Health::Halted { .. }) => return Probe::Held,
+        Ok(Health::Migrating { .. } | Health::Halted(_)) => return Probe::Held,
         Ok(Health::Ready { .. }) => {},
     }
     match get(dial, "/v0/projects", PROBE_BODY_LIMIT).await {

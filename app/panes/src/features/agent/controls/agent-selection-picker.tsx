@@ -10,6 +10,7 @@ import {
 } from '@/features/agent/composer/permission-level-switcher'
 import { useModelPickerOpen } from '@/features/agent/controls/model-picker-open'
 import { CheckIcon, UpDownIcon } from '@/features/agent/shared/agent-icons'
+import { isImeKey } from '@/lib/is-ime-key'
 import { cn } from '@/lib/utils'
 import { hasNativeChrome } from '@/lib/native-chrome'
 import { IS_MOBILE } from '@/utils/platform'
@@ -350,6 +351,7 @@ export function AgentSelectionPicker({
 
   const onSearchKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
+      if (isImeKey(event.nativeEvent)) return
       if (event.key === 'Escape') {
         event.preventDefault()
         close()
@@ -384,13 +386,15 @@ export function AgentSelectionPicker({
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={() => setOpen(!isOpen)}
-        className="chip max-w-56"
+        className="chip model max-w-56"
         data-hot={hot || undefined}
       >
-        {provider && <ProviderIcon svg={provider.icon} className="size-[13px]" />}
-        <b className="font-semibold text-foreground">{modelLabel}</b>
-        {(model || effort) && <span className="truncate">{effortLabel(effortLabelText)}</span>}
-        <UpDownIcon size={12} className="opacity-55" />
+        {provider && <ProviderIcon svg={provider.icon} className="selection-icon size-[13px]" />}
+        <span className="truncate">
+          {modelLabel}
+          {(model || effort) && <span className="effort"> · {effortLabel(effortLabelText)}</span>}
+        </span>
+        <UpDownIcon size={12} className="shrink-0 opacity-55" />
       </button>
       {hasNativeChrome() ? (
         <NativeModelPicker
@@ -410,6 +414,7 @@ export function AgentSelectionPicker({
           anchorRef={anchorRef}
           anchorSide="top"
           anchorAlign="start"
+          className="chat-menu"
           style={{ width: MENU_WIDTH_PX }}
         >
           <div className="flex max-h-100 flex-col">

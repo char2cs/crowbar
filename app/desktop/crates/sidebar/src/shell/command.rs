@@ -14,6 +14,7 @@ pub use row_actions::RowActions;
 pub use sink::Sink;
 pub use stakes::Stakes;
 
+use crate::frame::DockSide;
 use crate::shell::chats::DropMode;
 use crate::shell::chats::RowId;
 use crate::shell::daemons::HostId;
@@ -26,8 +27,13 @@ use crate::shell::switcher::SpaceIcon;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     OpenSettings,
+    EditTheme,
+    ReopenClosedTab,
+    SetSidebarSide(DockSide),
     OpenHostSettings(HostId),
     SelectHost(HostId),
+    AddHost,
+    RetryHost(HostId),
     SelectProject(ProjectId),
     CreateSpace {
         name: String,
@@ -51,6 +57,7 @@ pub enum Command {
     NewThread(ProjectId),
     NewChat(ProjectId),
     NewTerminalThread(ProjectId),
+    ComposeThread(ProjectId),
     Thread(RowId),
     Fork {
         parent: RowId,

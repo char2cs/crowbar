@@ -7,10 +7,14 @@ mod message;
 mod scrolls;
 
 pub(crate) use changes::MergeDraft;
-pub use chats::{ChatGlyph, GlyphTone};
-pub(crate) use chats::{DragState, RowBounds, foot_menu, row_menu};
+pub(crate) use chats::{DragState, Folds, Listed, Listing, RowBounds, row_menu};
+pub(crate) use chats::{OperationRow, TreeRow, removing_element, skeleton_rows};
+pub(crate) use chats::{
+    RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell,
+    spinner_of, washed_on_hover,
+};
 pub(crate) use create_space::SpaceDraft;
-pub(crate) use edit::Field;
+pub(crate) use edit::{Field, Outcome};
 pub(crate) use explorer::FileDragState;
 pub use explorer::FileGlyph;
 pub(crate) use explorer::FileSearch;

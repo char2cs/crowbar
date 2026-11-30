@@ -47,7 +47,17 @@ impl Fixture {
         visible: &[&str],
         (focused, keyboard): (Option<&str>, Keyboard),
     ) -> Vec<HostEvent> {
-        self.layout = layout_of(panes, focused);
+        let layout = layout_of(panes, focused);
+        self.sync_layout(layout, visible, (focused, keyboard))
+    }
+
+    pub(crate) fn sync_layout(
+        &mut self,
+        layout: Layout,
+        visible: &[&str],
+        (focused, keyboard): (Option<&str>, Keyboard),
+    ) -> Vec<HostEvent> {
+        self.layout = layout;
         let snapshot = LayoutSnapshot {
             layout: &self.layout,
             parent: WINDOW,
@@ -75,6 +85,20 @@ impl Fixture {
         let snapshot = LayoutSnapshot::from_layout(&self.layout, WINDOW, visible)
             .with_focus(focus)
             .with_keyboard(Keyboard::Pane)
+            .with_overlays(overlays);
+        synced(&mut self.host, &snapshot)
+    }
+
+    pub(crate) fn sync_typing(
+        &mut self,
+        panes: &[PaneInstance],
+        focused: Option<&str>,
+        overlays: Overlays,
+    ) -> Vec<HostEvent> {
+        self.layout = layout_of(panes, focused);
+        let visible = vec![visible_pane("p1")];
+        let snapshot = LayoutSnapshot::from_layout(&self.layout, WINDOW, visible)
+            .with_focus(focused.map(|id| PaneId::new(id).unwrap()))
             .with_overlays(overlays);
         synced(&mut self.host, &snapshot)
     }
@@ -115,11 +139,7 @@ fn synced(
 }
 
 fn visible_pane(id: &str) -> VisiblePane {
-    VisiblePane {
-        pane: PaneId::new(id).unwrap(),
-        bounds: bounds(),
-        corners: rounded_top_left(),
-    }
+    VisiblePane::whole(PaneId::new(id).unwrap(), bounds(), rounded_top_left())
 }
 
 fn rounded_top_left() -> webview::Corners {
@@ -165,6 +185,9 @@ fn layout_of(
             space: layout::SpaceId::default(),
         })
         .unwrap();
+    if panes.first().is_some_and(|first| !first.type_id.is_chat()) {
+        open_pane(&mut layout, &instance("host-chat", PaneTypeId::CHAT));
+    }
     for instance in panes {
         open_pane(&mut layout, instance);
     }
@@ -195,7 +218,6 @@ pub(crate) fn fixture() -> Fixture {
     let config = Config {
         scheme: "crowbar".into(),
         host: HostId::new("local").unwrap(),
-        max_idle_slots: 1,
         page_handler: None,
     };
     let webviews = webview::Host::with_platform(Rc::<MockPlatform>::clone(&mock));
@@ -281,6 +303,25 @@ pub(crate) fn lifecycle_events(mock: &MockPlatform) -> Vec<Lifecycle> {
             _ => None,
         })
         .collect()
+}
+
+pub(crate) fn composing(instance: PaneInstance) -> Layout {
+    let mut layout = Layout::default();
+    layout
+        .apply(Command::Compose {
+            space: layout::SpaceId::default(),
+            instance,
+        })
+        .unwrap();
+    layout
+}
+
+pub(crate) fn last_lifecycle(mock: &MockPlatform) -> Option<(Lifecycle, Params)> {
+    let mut frames = frames_sent(mock).into_iter().rev();
+    frames.find_map(|frame| match frame {
+        ShellFrame::Lifecycle { event, params, .. } => Some((event, params)),
+        _ => None,
+    })
 }
 
 pub(crate) fn register(

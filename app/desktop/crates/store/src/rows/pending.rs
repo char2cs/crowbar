@@ -55,6 +55,7 @@ fn row(
     PendingRow {
         id: item.target.id.clone(),
         label: item.label.clone(),
+        project: op.project_id.clone(),
         scope: scope_of(store, op, &parent),
         parent,
         failure: failure(op, item),
@@ -118,7 +119,7 @@ mod tests {
         state: &str,
         item: &serde_json::Value,
     ) -> serde_json::Value {
-        json!({"id": "op", "kind": "chat.create", "state": state,
+        json!({"id": "op", "kind": "chat.create", "state": state, "projectId": "p",
            "subject": {"kind": "workspace", "id": "w"}, "items": [item]})
     }
 
@@ -130,6 +131,7 @@ mod tests {
         let rows = of(&store_with(op("running", &item("running"))));
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].id, "c");
+        assert_eq!(rows[0].project, "p");
         assert_eq!(rows[0].failure, None);
     }
 

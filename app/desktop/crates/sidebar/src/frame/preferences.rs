@@ -3,7 +3,6 @@ mod storage;
 #[cfg(test)]
 mod test_support;
 
-use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -26,8 +25,6 @@ pub struct Preferences {
     pub side: DockSide,
     pub mode: Mode,
     pub folded: Vec<String>,
-    pub host_filter: Option<String>,
-    pub last_project_by_host: BTreeMap<String, String>,
 }
 
 impl Default for Preferences {
@@ -39,8 +36,6 @@ impl Default for Preferences {
             side: panel.side(),
             mode: Mode::Chats,
             folded: Vec::new(),
-            host_filter: None,
-            last_project_by_host: BTreeMap::new(),
         }
     }
 }
@@ -101,8 +96,7 @@ impl Preferences {
     }
 
     #[must_use]
-    pub fn updated(
-        &self,
+    pub fn of(
         panel: Panel,
         mode: Mode,
         tree: &Tree,
@@ -113,7 +107,6 @@ impl Preferences {
             side: panel.side(),
             mode,
             folded: tree.folded().map(|id| id.as_str().to_owned()).collect(),
-            ..self.clone()
         }
     }
 }
@@ -174,10 +167,7 @@ mod tests {
         let mut panel = Panel::default();
         panel.commit(400.0);
         panel.dock_to(DockSide::Right);
-        let mut prefs = Preferences::default().updated(panel, Mode::Files, &tree);
-        prefs
-            .last_project_by_host
-            .insert("local".into(), "p1".into());
+        let prefs = Preferences::of(panel, Mode::Files, &tree);
         prefs.save_to(&file).expect("save");
         let loaded = Preferences::load_from(&file).expect("load");
         assert_eq!(loaded, prefs, "round trip");

@@ -7,14 +7,13 @@ use ui::{Dialog, DialogSize, Surface, TextInput, TextInputEvent};
 
 use crate::folder_text::{absolute, base_name};
 use crate::import_event::ImportEvent;
-use crate::kind::Kind;
+use crate::look::{FOLDER_PLACEHOLDER, NAME_PLACEHOLDER, TITLE};
 
 mod parts;
 
 pub type Adding = Rc<dyn Fn(&str) -> bool>;
 
 pub struct View {
-    kind: Kind,
     adding: Adding,
     folder: Entity<TextInput>,
     name: Entity<TextInput>,
@@ -26,10 +25,7 @@ impl std::fmt::Debug for View {
         &self,
         formatter: &mut std::fmt::Formatter<'_>,
     ) -> std::fmt::Result {
-        formatter
-            .debug_struct("View")
-            .field("kind", &self.kind)
-            .finish_non_exhaustive()
+        formatter.debug_struct("View").finish_non_exhaustive()
     }
 }
 
@@ -37,19 +33,18 @@ impl EventEmitter<ImportEvent> for View {}
 
 impl View {
     pub fn new(
-        (kind, adding): (Kind, Adding),
+        adding: Adding,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Self {
-        let folder = cx.new(|cx| TextInput::new(kind.folder_placeholder(), cx).on(Surface::Window));
-        let name = cx.new(|cx| TextInput::new(kind.name_placeholder(), cx).on(Surface::Window));
+        let folder = cx.new(|cx| TextInput::new(FOLDER_PLACEHOLDER, cx).on(Surface::Window));
+        let name = cx.new(|cx| TextInput::new(NAME_PLACEHOLDER, cx).on(Surface::Window));
         folder.update(cx, |field, cx| field.focus(window, cx));
         let inputs = [
             cx.subscribe(&folder, Self::on_input),
             cx.subscribe(&name, Self::on_input),
         ];
         Self {
-            kind,
             adding,
             folder,
             name,
@@ -63,8 +58,7 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) {
         self.folder.update(cx, |field, cx| field.set_text(path, cx));
-        let unnamed = self.name.read(cx).text().is_empty();
-        if unnamed && self.kind.names_from_browse() {
+        if self.name.read(cx).text().is_empty() {
             let base = base_name(path).to_owned();
             self.name.update(cx, |field, cx| field.set_text(&base, cx));
         }
@@ -129,7 +123,7 @@ impl Render for View {
     ) -> impl IntoElement {
         let me = cx.entity();
         Dialog::new("folder-import")
-            .title(self.kind.title())
+            .title(TITLE)
             .size(DialogSize::Md)
             .body(self.body(cx))
             .footer(self.footer(cx))
@@ -149,11 +143,11 @@ mod tests {
 
     pub(super) fn open<'a>(
         cx: &'a mut TestAppContext,
-        (kind, busy): (Kind, &'static str),
+        busy: &'static str,
     ) -> (Entity<View>, Heard, &'a mut VisualTestContext) {
         cx.update(|cx| ui::init(cx).unwrap());
         let adding: Adding = Rc::new(move |folder| folder == busy);
-        let (view, cx) = cx.add_window_view(|window, cx| View::new((kind, adding), window, cx));
+        let (view, cx) = cx.add_window_view(|window, cx| View::new(adding, window, cx));
         let heard = Heard::default();
         let sink = record(Rc::clone(&heard));
         cx.update(|_, cx| cx.subscribe(&view, sink).detach());
@@ -178,7 +172,7 @@ mod tests {
 
     #[gpui::test]
     fn only_an_absolute_folder_is_added_under_the_typed_name(cx: &mut TestAppContext) {
-        let (view, heard, cx) = open(cx, (Kind::Space, ""));
+        let (view, heard, cx) = open(cx, "");
         type_into(&view, ("code/x", "X"), cx);
         view.update(cx, View::submit);
         assert!(heard.borrow().is_empty(), "a relative path is refused");
@@ -193,7 +187,7 @@ mod tests {
 
     #[gpui::test]
     fn a_folder_being_added_is_not_asked_again_and_closes_once_added(cx: &mut TestAppContext) {
-        let (view, heard, cx) = open(cx, (Kind::Repo, "/srv/app"));
+        let (view, heard, cx) = open(cx, "/srv/app");
         type_into(&view, ("/srv/app", ""), cx);
         view.update(cx, View::submit);
         assert!(heard.borrow().is_empty(), "Adding… is disabled");
@@ -204,11 +198,10 @@ mod tests {
     }
 
     fn browsed_name(
-        kind: Kind,
         typed: &str,
         cx: &mut TestAppContext,
     ) -> String {
-        let (view, _, cx) = open(cx, (kind, ""));
+        let (view, _, cx) = open(cx, "");
         type_into(&view, ("", typed), cx);
         view.update(cx, |view, cx| view.set_folder("/srv/app/", cx));
         view.read_with(cx, |view, cx| view.name.read(cx).text().to_owned())
@@ -216,16 +209,11 @@ mod tests {
 
     #[gpui::test]
     fn a_browsed_folder_names_an_unnamed_repository(cx: &mut TestAppContext) {
-        assert_eq!(browsed_name(Kind::Repo, "", cx), "app");
+        assert_eq!(browsed_name("", cx), "app");
     }
 
     #[gpui::test]
     fn a_browsed_folder_keeps_a_typed_repository_name(cx: &mut TestAppContext) {
-        assert_eq!(browsed_name(Kind::Repo, "Mine", cx), "Mine");
-    }
-
-    #[gpui::test]
-    fn a_browsed_folder_never_names_a_space(cx: &mut TestAppContext) {
-        assert_eq!(browsed_name(Kind::Space, "", cx), "");
+        assert_eq!(browsed_name("Mine", cx), "Mine");
     }
 }

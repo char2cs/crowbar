@@ -17,7 +17,7 @@ impl SidebarCommands {
         &self,
         directory: &str,
     ) {
-        self.hub.edit(|state| {
+        self.hub.edit_view(|state| {
             let workspace = followed_workspace_id(state).to_owned();
             state
                 .panels

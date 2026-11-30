@@ -2,7 +2,7 @@ use gpui::{App, Context, Entity, InteractiveElement, ParentElement, Styled, div,
 use sidebar::Host;
 use ui::{DropdownMenu, Icon, IconName, MenuAction, MenuItem, Palette};
 
-use crate::column::host_icon;
+use crate::column::{BUTTON_GLYPH, host_icon};
 use crate::sidebar::Sidebar;
 
 const TRIGGER_GAP: f32 = 6.0;
@@ -45,7 +45,7 @@ pub(crate) fn daemon_picker(
         .min_w_0()
         .cursor_pointer()
         .text_color(palette.muted_foreground())
-        .child(host_icon(host, (palette, palette.muted())))
+        .child(host_icon(host, BUTTON_GLYPH, palette))
         .child(div().truncate().child(host.name.clone()))
         .child(
             Icon::new(IconName::CaretUpDown)
@@ -65,7 +65,7 @@ mod tests {
         let (_, sidebar, cx) = open(cx, DemoShell::rich());
         let hosts = sidebar.read_with(cx, |this, _| this.data.hosts());
         let shown = sidebar.update(cx, |_, cx| {
-            let palette = ui::Theme::of(cx).palette(ui::Surface::Chrome);
+            let palette = &ui::Theme::of(cx).palette(ui::Surface::Chrome);
             let chosen = daemon_picker((&hosts, 1), palette, cx).is_some();
             let missing = daemon_picker((&hosts, hosts.len()), palette, cx).is_some();
             (chosen, missing)

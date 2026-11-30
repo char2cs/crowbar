@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { attachFeed } from '@/features/agent/stores/chat-feed'
 import { useFeedHost } from '@/features/hosts/lib/host-resolve-cached'
 import { useChatStore } from '@/features/agent/stores/chat-store'
@@ -8,7 +8,8 @@ import {
   type TranscriptItem,
 } from '@/features/agent/stores/lib/transcript-items'
 import type { ItemMap } from '@/features/agent/stores/lib/item-map'
-import { displayRows, type DisplayRow } from '@/features/agent/transcript/lib/tool-runs'
+import { workRows } from '@/features/agent/transcript/lib/work-groups'
+import type { DisplayRow } from '@/features/agent/transcript/lib/display-row'
 
 const EMPTY_IDS: string[] = []
 
@@ -21,20 +22,53 @@ const feedOf = (feeds: Record<string, ChatFeed>, chatId: string | undefined) =>
   chatId ? feeds[chatId] : undefined
 
 const NO_ROWS: DisplayRow[] = []
-const drawn = new WeakMap<string[], DisplayRow[]>()
-const lastDrawn = new Map<string, DisplayRow[]>()
+
+const grouped = new WeakMap<
+  string[],
+  { grouping: number; openTurn: string | null; rows: DisplayRow[] }
+>()
+
+function groupedOnce(
+  order: string[],
+  { items, grouping }: ChatFeed,
+  openTurn: string | null,
+  prev: DisplayRow[],
+): DisplayRow[] {
+  const held = grouped.get(order)
+  if (held?.grouping === grouping && held.openTurn === openTurn) return held.rows
+  const rows = workRows(order, items, openTurn, prev)
+  grouped.set(order, { grouping, openTurn, rows })
+  return rows
+}
+
+function rowsMemo() {
+  let rows = NO_ROWS
+  return (order: string[], feed: ChatFeed, openTurn: string | null) =>
+    (rows = groupedOnce(order, feed, openTurn, rows))
+}
 
 export function useDisplayRows(chatId: string | undefined): DisplayRow[] {
+  const [rowsOf] = useState(rowsMemo)
   return useChatStore((s) => {
     const feed = feedOf(s.feeds, chatId)
     if (!feed) return NO_ROWS
-    let rows = drawn.get(feed.order)
-    if (!rows) {
-      rows = displayRows(feed.order, feed.items, lastDrawn.get(chatId!))
-      drawn.set(feed.order, rows)
-      lastDrawn.set(chatId!, rows)
-    }
-    return rows
+    const { order, liveTail, facts } = feed
+    const openTurn = facts.running && liveTail.length === 0 ? facts.running.turnId : null
+    return rowsOf(order, feed, openTurn)
+  })
+}
+
+export function useScopedRows(
+  chatId: string,
+  { scope, live }: { scope: string; live: boolean },
+): DisplayRow[] {
+  const [rowsOf] = useState(rowsMemo)
+  return useChatStore((s) => {
+    const feed = feedOf(s.feeds, chatId)
+    if (!feed) return NO_ROWS
+    const order = feed.scoped[scope] ?? EMPTY_IDS
+    const openTurn = live ? (feed.items.get(order.at(-1) ?? '')?.turnId ?? null) : null
+    return rowsOf(order, feed, openTurn)
   })
 }
 

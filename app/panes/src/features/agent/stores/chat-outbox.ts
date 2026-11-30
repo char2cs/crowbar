@@ -15,7 +15,8 @@ import {
   loadPromptStashes,
   savePromptStashes,
 } from '@/features/agent/composer/lib/prompt-stash-persistence'
-import { chatStore, setStopping, type ChatStoreState } from '@/features/agent/stores/chat-store'
+import { chatStore, type ChatStoreState } from '@/features/agent/stores/chat-store'
+import { clearStopping, markStopping } from '@/features/agent/stores/feed-folds'
 import { entityOf, entityStore, patchEntities } from '@/core/entities/entity-store'
 import { entityKey } from '@/core/stream/host-scope'
 import { forgetWithChat } from '@/features/agent/stores/chat-lifecycle'
@@ -278,7 +279,7 @@ export function retractNewest(wsId: string, chatId: string): Promise<string | nu
 }
 
 export function stopTurn(wsId: string, chatId: string): Promise<void> {
-  setStopping(chatId, true)
+  markStopping(chatId)
   const steered = steeredInto(chatId)
   if (steered.length === 0) return stop(wsId, chatId)
   return Promise.all(steered.map((p) => takeBack(wsId, chatId, p.requestId, p.text))).then(
@@ -293,7 +294,7 @@ const stop = (wsId: string, chatId: string) =>
   stopChat(wsId, chatId).then(
     () => undefined,
     (error: unknown) => {
-      setStopping(chatId, false)
+      clearStopping(chatId)
       report(error, { action: 'Couldn’t stop the turn' })
     },
   )

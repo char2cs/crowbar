@@ -1,10 +1,33 @@
-use gpui::{Pixels, Stateful, Styled, px};
+use gpui::{BoxShadow, Hsla, Pixels, hsla, point, px};
 
-use crate::foundation::Palette;
 use crate::foundation::tokens::opacity;
 use crate::foundation::tokens::radius;
 use crate::foundation::tokens::spacing;
+use crate::foundation::tokens::stroke;
 use crate::foundation::tokens::text_size;
+
+const DROP_OFFSET: Pixels = px(24.0);
+const DROP_BLUR: Pixels = px(70.0);
+const DROP_SPREAD: Pixels = px(-20.0);
+const DROP_ALPHA: f32 = 115.0 / 255.0;
+
+pub(super) fn sheet_shadow(ring: Hsla) -> Vec<BoxShadow> {
+    let drop = BoxShadow {
+        color: hsla(0.0, 0.0, 0.0, DROP_ALPHA),
+        offset: point(px(0.0), DROP_OFFSET),
+        blur_radius: DROP_BLUR,
+        spread_radius: DROP_SPREAD,
+        inset: false,
+    };
+    let line = BoxShadow {
+        color: ring,
+        offset: point(px(0.0), px(0.0)),
+        blur_radius: px(0.0),
+        spread_radius: stroke::HAIRLINE,
+        inset: false,
+    };
+    vec![drop, line]
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[non_exhaustive]
@@ -31,8 +54,7 @@ impl DialogStyle {
 
     pub fn corner(self) -> Pixels {
         match self {
-            Self::App => radius::XL,
-            Self::Plain => radius::XXL,
+            Self::App | Self::Plain => radius::PANE,
         }
     }
 
@@ -57,18 +79,6 @@ impl DialogStyle {
         }
     }
 
-    pub fn frame(
-        self,
-        frame: Stateful<gpui::Div>,
-        palette: &Palette,
-    ) -> Stateful<gpui::Div> {
-        let frame = frame.rounded(self.corner());
-        match self {
-            Self::App => frame,
-            Self::Plain => frame.border_1().border_color(palette.border()),
-        }
-    }
-
     pub fn body_padding(self) -> Pixels {
         match self {
             Self::App => spacing::STEP_4,
@@ -86,8 +96,8 @@ mod tests {
     #[test]
     fn each_style_has_the_metrics_of_its_react_component() {
         const CASES: &[Case] = &[
-            (DialogStyle::App, 14.0, 14.0, 14.0, 16.0),
-            (DialogStyle::Plain, 20.0, 20.0, 18.0, 0.0),
+            (DialogStyle::App, 14.0, 14.0, 16.0, 16.0),
+            (DialogStyle::Plain, 20.0, 20.0, 16.0, 0.0),
         ];
         for &(style, size, line, corner, body) in CASES {
             assert_eq!(f32::from(style.title_size()), size, "{style:?} size");
@@ -101,6 +111,24 @@ mod tests {
     fn only_the_plain_footer_is_washed_at_72_percent() {
         assert!((DialogStyle::App.footer_wash() - 0.5).abs() < f32::EPSILON);
         assert!((DialogStyle::Plain.footer_wash() - 0.72).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn the_sheet_drops_a_shadow_and_rings_itself_with_the_border_colour() {
+        let ring = hsla(0.5, 0.5, 0.5, 0.5);
+        let shadows = sheet_shadow(ring);
+        let drawn: Vec<(f32, f32, f32)> = shadows
+            .iter()
+            .map(|s| {
+                (
+                    s.offset.y.into(),
+                    s.blur_radius.into(),
+                    s.spread_radius.into(),
+                )
+            })
+            .collect();
+        assert_eq!(drawn, [(24.0, 70.0, -20.0), (0.0, 0.0, 1.0)]);
+        assert_eq!(shadows.last().map(|s| s.color), Some(ring));
     }
 
     #[test]

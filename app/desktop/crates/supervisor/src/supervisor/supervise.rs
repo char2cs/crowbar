@@ -5,6 +5,8 @@ use std::sync::Arc;
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
+use crate::health::HaltDetail;
+use crate::leftover::{self, HomeClaim};
 use crate::supervisor::daemon_event::DaemonEvent;
 use crate::supervisor::monitoring::Guard;
 use crate::supervisor::monitoring::Running;
@@ -62,6 +64,13 @@ async fn launch(
     supervision.bus.emit(launch_event(supervision.launches));
     supervision.launches = supervision.launches.saturating_add(1);
     supervision.note("===", "daemon spawned");
+    if supervision
+        .claim
+        .as_mut()
+        .is_some_and(HomeClaim::newly_held)
+    {
+        leftover::end(&supervision.config).await;
+    }
     match spawn_daemon(supervision) {
         Ok(child) => supervise_child(supervision, child, commands).await,
         Err(e) => Phase::Recover {
@@ -87,9 +96,9 @@ async fn after_startup(
 ) -> Phase {
     match startup {
         Startup::Ready(pid) => become_ready(supervision, child, pid, commands).await,
-        Startup::Halted { reason, message } => {
+        Startup::Halted(detail) => {
             stop_child(supervision, &mut child).await;
-            halt(supervision, reason, message)
+            halt(supervision, detail)
         },
         Startup::NeverHealthy => {
             crate::journal_sink::emit(&SuperviseEvent::Unserved);
@@ -105,12 +114,9 @@ async fn after_startup(
 
 fn halt(
     supervision: &Supervision,
-    reason: Option<String>,
-    message: String,
+    detail: HaltDetail,
 ) -> Phase {
-    supervision
-        .bus
-        .emit(DaemonEvent::Halted { reason, message });
+    supervision.bus.emit(DaemonEvent::Halted { detail });
     Phase::Idle
 }
 

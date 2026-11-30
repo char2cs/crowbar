@@ -1,11 +1,11 @@
 use gpui::{ClipboardItem, Context, Pixels, Point, Window};
-use layout::Command;
 use protocol::PaneId;
 use terminalview::Event;
 use ui::{MenuAction, MenuItem, ToastKind};
 
 use crate::panes::kinds::pane_spec::PaneSpec;
 use crate::panes::terminals::link_choice::LinkChoice;
+use crate::panes::tracking::focused_chat::chat_of_pane;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice_key::NoticeKey;
@@ -22,7 +22,9 @@ impl ShellView {
                 let items = self.link_rows(pane, &url);
                 Self::open_link_menu((items, position), window, cx);
             },
-            Event::OpenFile { path, line } => self.open_printed_file(pane, (&path, line), cx),
+            Event::OpenFile { path, line } => self.following_focus(cx, |this, cx| {
+                this.open_printed_file(pane, (&path, line), cx);
+            }),
             Event::Exited(_) => self.close_terminal(pane, cx),
             Event::FontSizeChanged(size) => self.store_terminal_font_size(size),
             _ => {},
@@ -103,11 +105,13 @@ impl ShellView {
         url: &str,
         cx: &mut Context<'_, Self>,
     ) {
+        let Some(chat) = chat_of_pane(self.state.layout(), pane) else {
+            tracing::info!("a link needs a chat to open its browser in");
+            return;
+        };
         let id = format!("b{}", self.state.serials().next_pane());
         let state = protocol::PaneState::new(serde_json::json!({ "url": url }));
-        let spec = PaneSpec::browser(&id).and_then(|spec| with_state(spec, state));
-        self.state
-            .apply(vec![Command::FocusPane { pane: pane.clone() }]);
+        let spec = PaneSpec::browser(&id, &chat).and_then(|spec| with_state(spec, state));
         self.open_spec(spec, cx);
     }
 }

@@ -42,6 +42,11 @@ describe('PaneClient', () => {
       { kind: 'pane.setState', state: { scroll: 4 } },
     ],
     [
+      'asks for a height',
+      (client: PaneClient) => client.setHeight(420),
+      { kind: 'pane.setHeight', height: 420 },
+    ],
+    [
       'reports unsaved work',
       (client: PaneClient) => client.markDirty(),
       { kind: 'pane.setDirty', dirty: true },
@@ -221,21 +226,20 @@ describe('PaneClient', () => {
     expect(heard.mock.calls).toEqual([[{ wordWrap: true }]])
   })
 
-  it('hears whether its chat fills its group', () => {
-    const client = new PaneClient(pane.channel, 'core.chat')
-    const heard = vi.fn()
-    client.onGroup(heard)
-    pane.deliver({ sdk: 1, kind: 'group', chatFills: true })
-    pane.deliver({ sdk: 1, kind: 'group', chatFills: false })
-    expect(heard.mock.calls).toEqual([[true], [false]])
-  })
-
   it('hears the window’s chat zoom', () => {
     const client = new PaneClient(pane.channel, 'core.chat')
     const heard = vi.fn()
     client.onChatZoom(heard)
     pane.deliver({ sdk: 1, kind: 'chat.zoom', percent: 120 })
     expect(heard.mock.calls).toEqual([[120]])
+  })
+
+  it('hears that the shell changed the agents', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const heard = vi.fn()
+    client.onAgentsChanged(heard)
+    pane.deliver({ sdk: 1, kind: 'agents.changed' })
+    expect(heard).toHaveBeenCalledOnce()
   })
 
   it('hears the hosts the shell paired', () => {

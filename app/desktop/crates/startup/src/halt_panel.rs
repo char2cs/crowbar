@@ -1,158 +1,214 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, FontWeight, InteractiveElement, IntoElement, ParentElement, RenderOnce, SharedString,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    App, BoxShadow, Div, FontWeight, Hsla, InteractiveElement as _, ParentElement as _, Pixels,
+    Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, point, px, rgb, rgba,
 };
-use ui::{
-    Badge, BadgeVariant, Button, ButtonSize, Icon, IconName, IconWeight, ScaledText, Surface,
-    Theme, radius,
-};
+use ui::{Appearance, StageAction, StagePanel, Surface, Theme};
 
 use crate::actions::Actions;
 use crate::command::Command;
-use crate::report::HaltReason;
+use crate::flip_board::{BoardRun, FlipBoard, failed_ink};
+use crate::report::{HaltReason, HaltReport, MigrationStep};
 
-const WIDTH: f32 = 480.0;
-const TINT: f32 = 0.1;
-const TINT_BORDER: f32 = 0.2;
-const GAP_SM: f32 = 8.0;
-const GAP_MD: f32 = 12.0;
-const CARD_PADDING: f32 = 20.0;
-const TITLE_ICON: f32 = 20.0;
-const DETAIL_MAX_HEIGHT: f32 = 160.0;
-const DETAIL_TEXT_SIZE: f32 = 12.0;
-const DETAIL_LINE_HEIGHT_RATIO: f32 = 1.5;
-const DETAIL_PADDING_X: f32 = 10.0;
-const DETAIL_PADDING_Y: f32 = 8.0;
+const TITLE: &str = "Crowbar could not start";
+const AFTERWARDS: &str = "Quit Crowbar, fix the cause, and open it again.";
+const WIDTH: Pixels = px(525.0);
+const CARD_TOP: Pixels = px(26.0);
+const CARD_PADDING: Pixels = px(14.0);
+const CARD_CORNER: Pixels = px(14.0);
+const CARD_GAP: Pixels = px(10.0);
+const CARD_TEXT: Pixels = px(13.0);
+const HEADER_GAP: Pixels = px(8.0);
+const SHADOW_INK: u32 = 0x0000_0059;
+const SHADOW_DROP: Pixels = px(10.0);
+const SHADOW_BLUR: Pixels = px(30.0);
+const SHADOW_SPREAD: Pixels = px(-18.0);
+const BADGE_SIDE: Pixels = px(8.0);
+const BADGE_ENDS: Pixels = px(2.0);
+const BADGE_FILL: u32 = 0xd034_2c1f;
+const BADGE_DARK_INK: u32 = 0x00ff_8a80;
+const BADGE_TEXT: Pixels = px(11.0);
+const BADGE_LINE: Pixels = px(16.0);
+const MESSAGE_SIDE: Pixels = px(12.0);
+const MESSAGE_ENDS: Pixels = px(10.0);
+const MESSAGE_MAX_HEIGHT: Pixels = px(150.0);
+const MESSAGE_CORNER: Pixels = px(10.0);
+const MESSAGE_TEXT: Pixels = px(11.5);
+const MESSAGE_LINE: Pixels = px(17.0);
+const BACKUP_LABEL: Pixels = px(12.0);
 
-#[derive(IntoElement)]
-pub(crate) struct HaltPanel {
-    reason: HaltReason,
-    message: SharedString,
-    actions: Rc<dyn Actions>,
+fn heading(
+    report: &HaltReport,
+    reached: Option<&MigrationStep>,
+) -> Option<String> {
+    let placed = reached.map(MigrationStep::label);
+    placed.or_else(|| report.step_name().map(str::to_owned))
 }
 
-impl HaltPanel {
-    pub(crate) fn new(
-        reason: &HaltReason,
-        message: impl Into<SharedString>,
-        actions: &Rc<dyn Actions>,
-    ) -> Self {
-        Self {
-            reason: reason.clone(),
-            message: message.into(),
-            actions: Rc::clone(actions),
-        }
+fn badge_ink(appearance: Appearance) -> Hsla {
+    if appearance == Appearance::Dark {
+        return rgb(BADGE_DARK_INK).into();
     }
+    failed_ink()
+}
 
-    fn title(theme: &Theme) -> impl IntoElement {
-        let destructive = theme.palette(Surface::Window).destructive();
+fn badge(
+    code: &str,
+    theme: &Theme,
+) -> Div {
+    div()
+        .flex_none()
+        .px(BADGE_SIDE)
+        .py(BADGE_ENDS)
+        .rounded_full()
+        .bg(rgba(BADGE_FILL))
+        .text_color(badge_ink(theme.appearance()))
+        .font_family(theme.mono_family())
+        .text_size(BADGE_TEXT)
+        .line_height(BADGE_LINE)
+        .debug_selector(|| "startup-code".into())
+        .child(code.to_owned())
+}
+
+fn header(
+    report: &HaltReport,
+    reached: Option<&MigrationStep>,
+    theme: &Theme,
+) -> Option<Div> {
+    let title = heading(report, reached);
+    let code = report.reason();
+    let shown = title.is_some() || code.is_some();
+    let title = div()
+        .flex_1()
+        .min_w_0()
+        .font_weight(FontWeight::BOLD)
+        .children(title);
+    shown.then(|| {
         div()
             .flex()
             .items_center()
-            .gap(px(GAP_SM))
-            .text_color(destructive)
-            .text_size(ScaledText::Lg.size(theme))
-            .font_weight(FontWeight::SEMIBOLD)
-            .child(
-                Icon::new(IconName::WarningCircle)
-                    .weight(IconWeight::Fill)
-                    .size(px(TITLE_ICON))
-                    .color(destructive),
-            )
-            .child("Crowbar could not start")
-    }
-
-    fn buttons(&self) -> impl IntoElement {
-        let commands = [Command::OpenLog, Command::Quit];
-        div()
-            .flex()
-            .justify_end()
-            .gap(px(GAP_SM))
-            .w_full()
-            .children(
-                commands
-                    .into_iter()
-                    .map(|command| command_button(command, Command::Quit, &self.actions)),
-            )
-    }
+            .justify_between()
+            .gap(HEADER_GAP)
+            .child(title)
+            .children(code.map(|code| badge(code, theme)))
+    })
 }
 
-fn command_button(
-    command: Command,
-    primary: Command,
-    actions: &Rc<dyn Actions>,
-) -> Button {
-    let actions = Rc::clone(actions);
-    Button::new(command.id(), command.label())
-        .icon(command.icon())
-        .size(ButtonSize::Md)
-        .variant(command.variant(primary))
-        .on_click(move |_, _, cx| actions.perform(command, cx))
-}
-
-fn detail_box(
-    id: &'static str,
-    text: SharedString,
-    cx: &App,
-) -> impl IntoElement + use<> {
-    let palette = Theme::of(cx).palette(Surface::Window);
+fn message_box(
+    message: &str,
+    theme: &Theme,
+) -> Stateful<Div> {
     div()
-        .id(id)
+        .id("startup-halt-message")
         .w_full()
-        .max_h(px(DETAIL_MAX_HEIGHT))
+        .max_h(MESSAGE_MAX_HEIGHT)
         .overflow_y_scroll()
-        .px(px(DETAIL_PADDING_X))
-        .py(px(DETAIL_PADDING_Y))
-        .rounded(radius::MD)
-        .border_1()
-        .border_color(palette.border())
-        .bg(palette.muted())
-        .font_family(Theme::of(cx).mono_family())
-        .text_size(px(DETAIL_TEXT_SIZE))
-        .line_height(px(DETAIL_TEXT_SIZE * DETAIL_LINE_HEIGHT_RATIO))
-        .text_color(palette.foreground())
-        .child(text)
+        .px(MESSAGE_SIDE)
+        .py(MESSAGE_ENDS)
+        .rounded(MESSAGE_CORNER)
+        .bg(theme.palette(Surface::Window).muted())
+        .font_family(theme.mono_family())
+        .text_size(MESSAGE_TEXT)
+        .line_height(MESSAGE_LINE)
+        .debug_selector(|| "startup-message".into())
+        .child(message.to_owned())
 }
 
-impl RenderOnce for HaltPanel {
-    fn render(
-        self,
-        _window: &mut Window,
-        cx: &mut App,
-    ) -> impl IntoElement {
-        let theme = *Theme::of(cx);
-        let palette = theme.palette(Surface::Window);
-        let destructive = palette.destructive();
-        let reason = self
-            .reason
-            .code()
-            .map(|code| Badge::new(code.to_owned()).variant(BadgeVariant::Destructive));
-        let hint = div()
-            .text_size(ScaledText::Xs.size(&theme))
-            .text_color(palette.muted_foreground())
-            .child("Quit Crowbar, fix the cause above, and open it again.");
-        div()
-            .flex()
-            .flex_col()
-            .items_start()
-            .gap(px(GAP_MD))
-            .w(px(WIDTH))
-            .p(px(CARD_PADDING))
-            .rounded(radius::XXL)
-            .border_1()
-            .border_color(destructive.opacity(TINT_BORDER))
-            .bg(destructive.opacity(TINT))
-            .text_size(ScaledText::Sm.size(&theme))
-            .text_color(palette.foreground())
-            .child(Self::title(&theme))
-            .children(reason)
-            .child(self.reason.explanation())
-            .child(detail_box("startup-halt-message", self.message.clone(), cx))
-            .child(hint)
-            .child(self.buttons())
-    }
+fn backup_row(
+    path: &str,
+    theme: &Theme,
+) -> Div {
+    let label = div()
+        .flex_none()
+        .text_size(BACKUP_LABEL)
+        .text_color(theme.palette(Surface::Window).muted_foreground())
+        .child("Backup");
+    let kept = div()
+        .flex_1()
+        .min_w_0()
+        .font_family(theme.mono_family())
+        .text_size(MESSAGE_TEXT)
+        .child(path.to_owned());
+    div()
+        .flex()
+        .items_baseline()
+        .gap(CARD_GAP)
+        .debug_selector(|| "startup-backup".into())
+        .child(label)
+        .child(kept)
+}
+
+fn card_shadow(ring: Hsla) -> Vec<BoxShadow> {
+    let drop = BoxShadow {
+        color: rgba(SHADOW_INK).into(),
+        offset: point(px(0.0), SHADOW_DROP),
+        blur_radius: SHADOW_BLUR,
+        spread_radius: SHADOW_SPREAD,
+        inset: false,
+    };
+    let edge = BoxShadow {
+        color: ring,
+        offset: point(px(0.0), px(0.0)),
+        blur_radius: px(0.0),
+        spread_radius: ui::stroke::HAIRLINE,
+        inset: false,
+    };
+    vec![drop, edge]
+}
+
+fn card(
+    report: &HaltReport,
+    reached: Option<&MigrationStep>,
+    theme: &Theme,
+) -> Div {
+    let palette = theme.palette(Surface::Window);
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .gap(CARD_GAP)
+        .mt(CARD_TOP)
+        .p(CARD_PADDING)
+        .rounded(CARD_CORNER)
+        .bg(palette.background())
+        .shadow(card_shadow(palette.border()))
+        .text_size(CARD_TEXT)
+        .debug_selector(|| "startup-why".into())
+        .children(header(report, reached, theme))
+        .child(message_box(report.message(), theme))
+        .children(report.backup().map(|path| backup_row(path, theme)))
+}
+
+fn performs(
+    command: Command,
+    actions: &Rc<dyn Actions>,
+) -> impl Fn(&mut Window, &mut App) + 'static {
+    let actions = Rc::clone(actions);
+    move |_, cx| actions.perform(command, cx)
+}
+
+pub(crate) fn halt_panel(
+    report: &HaltReport,
+    reached: Option<&MigrationStep>,
+    actions: &Rc<dyn Actions>,
+    cx: &App,
+) -> StagePanel {
+    let board = reached.map(|step| FlipBoard::new(step, BoardRun::Failed));
+    let body = div()
+        .flex()
+        .flex_col()
+        .items_center()
+        .w(WIDTH)
+        .children(board)
+        .child(card(report, reached, Theme::of(cx)));
+    let (log, quit) = (Command::OpenLog, Command::Quit);
+    StagePanel::new(TITLE)
+        .paragraph(HaltReason::from_code(report.reason()).explanation())
+        .paragraph(AFTERWARDS)
+        .body(body)
+        .action(StageAction::quiet(log.id(), log.label()).on_press(performs(log, actions)))
+        .action(StageAction::primary(quit.id(), quit.label()).on_press(performs(quit, actions)))
 }
 
 #[cfg(test)]
@@ -160,40 +216,41 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::test_support::{RecordingActions, measure};
+    use crate::test_support::measure;
 
-    fn panel(code: Option<&str>) -> HaltPanel {
-        let actions: Rc<dyn Actions> = Rc::new(RecordingActions::default());
-        HaltPanel::new(&HaltReason::from_code(code), "step 3 failed", &actions)
+    #[test]
+    fn the_card_is_headed_by_the_step_as_far_as_it_is_known() {
+        let step = MigrationStep::new(6, "chat-ledger", 2, 5);
+        let report = HaltReport::new("full");
+        let named = report.clone().at_step(6, "chat-ledger");
+        let placed = Some("Step 2 of 5: chat-ledger".to_owned());
+        assert_eq!(heading(&named, Some(&step)), placed);
+        assert_eq!(heading(&named, None), Some("chat-ledger".to_owned()));
+        assert_eq!(heading(&report, None), None);
     }
 
-    #[gpui::test]
-    fn the_card_has_a_fixed_width_and_a_known_code_adds_a_reason_badge(cx: &mut TestAppContext) {
-        let coded = measure(cx, |_, _| panel(Some("layout_newer")));
-        let uncoded = measure(cx, |_, _| panel(None));
-        assert_eq!(f32::from(coded.size.width), WIDTH);
-        assert!(coded.size.height > uncoded.size.height + px(10.0));
+    #[test]
+    fn the_badge_s_ink_lightens_on_a_dark_theme() {
+        assert_eq!(badge_ink(Appearance::Light), failed_ink());
+        assert_eq!(badge_ink(Appearance::Dark), rgb(BADGE_DARK_INK).into());
     }
 
-    fn measured_box(
+    fn height_of(
         cx: &mut TestAppContext,
-        text: String,
+        report: HaltReport,
     ) -> f32 {
-        let boxed = move |_: &mut Window, cx: &mut App| {
-            div()
-                .w(px(400.0))
-                .child(detail_box("box", text.clone().into(), cx))
+        let built = move |_: &mut Window, cx: &mut App| {
+            div().w(WIDTH).child(card(&report, None, Theme::of(cx)))
         };
-        f32::from(measure(cx, boxed).size.height)
+        f32::from(measure(cx, built).size.height)
     }
 
     #[gpui::test]
-    fn the_detail_box_hugs_a_short_message_and_stops_growing_at_its_maximum(
-        cx: &mut TestAppContext
-    ) {
-        let short = measured_box(cx, "step failed".to_owned());
-        let long = measured_box(cx, "line\n".repeat(80));
-        assert!(short < DETAIL_MAX_HEIGHT, "{short}");
-        assert_eq!(long, DETAIL_MAX_HEIGHT);
+    fn a_long_message_scrolls_instead_of_growing_the_card(cx: &mut TestAppContext) {
+        let long = height_of(cx, HaltReport::new("line\n".repeat(80)));
+        let longer = height_of(cx, HaltReport::new("line\n".repeat(160)));
+        let short = height_of(cx, HaltReport::new("line"));
+        assert!((long - longer).abs() < f32::EPSILON, "{long} {longer}");
+        assert!(short < long, "{short} {long}");
     }
 }

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { forgetEntities } from '@/core/entities/entity-store'
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
-import { chatStore, openFeed } from '@/features/agent/stores/chat-store'
+import { chatStore, expand } from '@/features/agent/stores/chat-store'
+import { openFeed } from '@/features/agent/stores/feed-folds'
 import { chatPaneIndex } from '@/features/panes/lib/view-selectors'
 import { viewChatIds } from '@/features/panes/lib/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -24,18 +25,20 @@ beforeEach(() => {
 afterEach(() => stop())
 
 describe('a chat the daemon deleted', () => {
-  it('takes its feed, its waiting prompts and its pane with it', () => {
+  it('takes its feed, its waiting prompts, its opened rows and its pane with it', () => {
     writeChat({ id: 'c1' })
     openFeed('c1')
     chatStore.setState({
       outbox: { c1: [{ requestId: 'r1', wsId: 'w', text: 'hi', steer: false, state: 'failed' }] },
     })
     actions().openChat('c1')
+    expand('c1', { 't:a': { open: true } })
 
     forgetEntities('chat', ['c1'])
 
     expect(chatStore.getState().feeds.c1).toBeUndefined()
     expect(chatStore.getState().outbox.c1).toBeUndefined()
+    expect(chatStore.getState().expanded.c1).toBeUndefined()
     expect(chatPaneIndex(panes()).has('c1')).toBe(false)
   })
 })

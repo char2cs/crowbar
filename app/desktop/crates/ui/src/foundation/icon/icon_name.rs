@@ -1,20 +1,34 @@
 macro_rules! icon_names {
-    ($($variant:ident => $stem:literal),* $(,)?) => {
+    ($($stem:literal { $($variant:ident: $weight:ident),+ }),* $(,)?) => {
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
         #[non_exhaustive]
         pub enum IconName {
-            $(
-                #[doc = concat!("Phosphor `", $stem, "`.")]
+            $($(
+                #[doc = concat!("Phosphor `", $stem, "`, ", stringify!($weight), ".")]
                 $variant,
-            )*
+            )+)*
         }
 
         impl IconName {
-            pub const ALL: &'static [IconName] = &[$(IconName::$variant),*];
+            pub const ALL: &'static [IconName] = &[$($(IconName::$variant,)+)*];
 
-            pub fn stem(self) -> &'static str {
+            pub fn path(self) -> &'static str {
                 match self {
-                    $(IconName::$variant => $stem,)*
+                    $($(IconName::$variant => {
+                        concat!("icons/", stringify!($weight), "/", $stem, ".svg")
+                    })+)*
+                }
+            }
+
+            pub(crate) fn bytes(self) -> &'static [u8] {
+                match self {
+                    $($(IconName::$variant => include_bytes!(concat!(
+                        "../../../assets/icons/",
+                        stringify!($weight),
+                        "/",
+                        $stem,
+                        ".svg"
+                    )),)+)*
                 }
             }
         }
@@ -22,92 +36,95 @@ macro_rules! icon_names {
 }
 
 icon_names! {
-    ChatsCircle => "chats-circle",
-    FolderOpen => "folder-open",
-    Folder => "folder",
-    GitBranch => "git-branch",
-    Gear => "gear",
-    Plus => "plus",
-    Books => "books",
-    Lock => "lock",
-    LockOpen => "lock-open",
-    GitFork => "git-fork",
-    GitMerge => "git-merge",
-    GitPullRequest => "git-pull-request",
-    Warning => "warning",
-    ArrowClockwise => "arrow-clockwise",
-    ArrowElbowDownRight => "arrow-elbow-down-right",
-    DotsThree => "dots-three",
-    LinkBreak => "link-break",
-    X => "x",
-    CaretRight => "caret-right",
-    CaretLeft => "caret-left",
-    CaretDown => "caret-down",
-    CaretUp => "caret-up",
-    CaretUpDown => "caret-up-down",
-    Check => "check",
-    PushPin => "push-pin",
-    WarningCircle => "warning-circle",
-    CheckCircle => "check-circle",
-    Info => "info",
-    CircleNotch => "circle-notch",
-    Code => "code",
-    SquareSplitHorizontal => "square-split-horizontal",
-    Copy => "copy",
-    ArrowCounterClockwise => "arrow-counter-clockwise",
-    ArrowUUpLeft => "arrow-u-up-left",
-    TerminalWindow => "terminal-window",
-    Terminal => "terminal",
-    Globe => "globe",
-    Trash => "trash",
-    MagnifyingGlass => "magnifying-glass",
-    TextAa => "text-aa",
-    TextT => "text-t",
-    BracketsCurly => "brackets-curly",
-    Skull => "skull",
-    Robot => "robot",
-    Pulse => "pulse",
-    Keyboard => "keyboard",
-    HardDrives => "hard-drives",
-    DeviceMobile => "device-mobile",
-    PaintBrush => "paint-brush",
-    CodeBlock => "code-block",
-    TreeStructure => "tree-structure",
-    DotsSixVertical => "dots-six-vertical",
-    ArrowsOutSimple => "arrows-out-simple",
-    FilePlus => "file-plus",
-    FolderPlus => "folder-plus",
-    CaretDoubleUp => "caret-double-up",
-    Image => "image",
-    Link => "link",
-    FileText => "file-text",
-    File => "file",
-    FolderSimplePlus => "folder-simple-plus",
-    FolderMinus => "folder-minus",
-    Scissors => "scissors",
-    CopySimple => "copy-simple",
-    Cloud => "cloud",
-    Desktop => "desktop",
-    Pencil => "pencil",
-    Upload => "upload",
-    Smiley => "smiley",
-    Star => "star",
-    Minus => "minus",
-    XCircle => "x-circle",
-    Funnel => "funnel",
-    Eye => "eye",
-    UploadSimple => "upload-simple",
-    PencilSimple => "pencil-simple",
-    SidebarToggle => "sidebar-toggle",
-    SidebarToggleRight => "sidebar-toggle-right",
-    Crosshair => "crosshair",
-    ArrowRight => "arrow-right",
-    ArrowLeft => "arrow-left",
-    ArrowUp => "arrow-up",
-    ArrowDown => "arrow-down",
-    TextAlignJustify => "text-align-justify",
-    Swap => "swap",
-    Checks => "checks",
+    "chats-circle" { ChatsCircle: regular, ChatsCircleFill: fill },
+    "folder-open" { FolderOpen: regular, FolderOpenFill: fill, FolderOpenDuotone: duotone },
+    "folder" { Folder: regular, FolderFill: fill, FolderDuotone: duotone },
+    "git-branch" { GitBranch: regular, GitBranchBold: bold, GitBranchFill: fill, GitBranchDuotone: duotone },
+    "gear" { Gear: regular, GearDuotone: duotone },
+    "plus" { Plus: regular, PlusBold: bold },
+    "books" { Books: regular, BooksDuotone: duotone },
+    "lock" { Lock: regular, LockFill: fill },
+    "lock-open" { LockOpen: regular },
+    "git-merge" { GitMerge: regular },
+    "git-pull-request" { GitPullRequest: regular, GitPullRequestDuotone: duotone },
+    "warning" { Warning: regular },
+    "arrow-clockwise" { ArrowClockwise: regular, ArrowClockwiseBold: bold },
+    "arrow-elbow-down-right" { ArrowElbowDownRight: regular, ArrowElbowDownRightBold: bold },
+    "dots-three" { DotsThree: regular, DotsThreeBold: bold },
+    "link-break" { LinkBreak: regular, LinkBreakBold: bold },
+    "x" { X: regular, XBold: bold },
+    "caret-right" { CaretRight: regular, CaretRightBold: bold },
+    "caret-left" { CaretLeft: regular },
+    "caret-down" { CaretDown: regular, CaretDownBold: bold },
+    "caret-up" { CaretUp: regular, CaretUpBold: bold },
+    "caret-up-down" { CaretUpDown: regular, CaretUpDownBold: bold },
+    "check" { Check: regular, CheckBold: bold },
+    "push-pin" { PushPin: regular, PushPinFill: fill },
+    "warning-circle" { WarningCircle: regular, WarningCircleFill: fill },
+    "check-circle" { CheckCircle: regular, CheckCircleFill: fill },
+    "info" { Info: regular, InfoFill: fill },
+    "circle-notch" { CircleNotch: regular, CircleNotchBold: bold },
+    "code" { Code: regular },
+    "square-split-horizontal" { SquareSplitHorizontal: regular },
+    "copy" { Copy: regular },
+    "arrow-counter-clockwise" { ArrowCounterClockwise: regular },
+    "arrow-u-up-left" { ArrowUUpLeft: regular, ArrowUUpLeftBold: bold },
+    "terminal-window" { TerminalWindow: regular, TerminalWindowDuotone: duotone },
+    "terminal" { Terminal: regular },
+    "globe" { Globe: regular, GlobeDuotone: duotone },
+    "trash" { Trash: regular },
+    "magnifying-glass" { MagnifyingGlass: regular },
+    "text-aa" { TextAa: regular },
+    "text-t" { TextT: regular },
+    "brackets-curly" { BracketsCurly: regular },
+    "skull" { Skull: regular },
+    "robot" { RobotDuotone: duotone },
+    "pulse" { PulseDuotone: duotone },
+    "keyboard" { Keyboard: regular, KeyboardDuotone: duotone },
+    "hard-drives" { HardDrives: regular, HardDrivesDuotone: duotone },
+    "device-mobile" { DeviceMobile: regular, DeviceMobileDuotone: duotone },
+    "paint-brush" { PaintBrush: regular, PaintBrushDuotone: duotone },
+    "code-block" { CodeBlockDuotone: duotone },
+    "tree-structure" { TreeStructureDuotone: duotone },
+    "dots-six-vertical" { DotsSixVertical: regular, DotsSixVerticalBold: bold },
+    "arrows-out-simple" { ArrowsOutSimple: regular, ArrowsOutSimpleBold: bold },
+    "file-plus" { FilePlus: regular },
+    "folder-plus" { FolderPlus: regular },
+    "caret-double-up" { CaretDoubleUp: regular },
+    "image" { Image: regular },
+    "link" { Link: regular },
+    "file-text" { FileText: regular },
+    "file" { File: regular },
+    "folder-simple-plus" { FolderSimplePlus: regular },
+    "folder-minus" { FolderMinus: regular },
+    "scissors" { Scissors: regular },
+    "copy-simple" { CopySimple: regular },
+    "cloud" { Cloud: regular, CloudFill: fill },
+    "desktop" { Desktop: regular, DesktopFill: fill },
+    "pencil" { Pencil: regular },
+    "upload" { Upload: regular },
+    "smiley" { Smiley: regular },
+    "star" { Star: regular },
+    "minus" { Minus: regular },
+    "x-circle" { XCircle: regular },
+    "crosshair" { Crosshair: regular },
+    "arrow-right" { ArrowRight: regular },
+    "arrow-left" { ArrowLeft: regular },
+    "arrow-up" { ArrowUp: regular },
+    "arrow-down" { ArrowDown: regular },
+    "text-align-justify" { TextAlignJustify: regular },
+    "swap" { Swap: regular },
+    "checks" { Checks: regular },
+    "funnel" { Funnel: regular },
+    "eye" { Eye: regular },
+    "upload-simple" { UploadSimple: regular },
+    "pencil-simple" { PencilSimple: regular },
+    "sidebar-toggle" { SidebarToggle: regular },
+    "sidebar-toggle-right" { SidebarToggleRight: regular },
+    "sun" { Sun: regular },
+    "moon" { MoonFill: fill },
+    "circle-half" { CircleHalfFill: fill },
+    "share-network" { ShareNetwork: regular },
 }
 
 #[cfg(test)]
@@ -117,18 +134,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn stems_are_unique_kebab_case() {
-        let stems: HashSet<_> = IconName::ALL.iter().map(|name| name.stem()).collect();
-        assert_eq!(stems.len(), IconName::ALL.len());
-        assert!(stems.iter().all(|stem| {
-            stem.chars()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+    fn paths_are_unique_kebab_case_files_in_a_weight_folder() {
+        let paths: HashSet<_> = IconName::ALL.iter().map(|name| name.path()).collect();
+        assert_eq!(paths.len(), IconName::ALL.len());
+        assert!(paths.iter().all(|path| {
+            path.chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "-/.".contains(c))
         }));
     }
 
     #[test]
-    fn all_lists_known_icons() {
-        assert!(IconName::ALL.contains(&IconName::Check));
-        assert_eq!(IconName::Check.stem(), "check");
+    fn each_variant_names_its_own_weight() {
+        const CASES: &[(IconName, &str)] = &[
+            (IconName::Gear, "icons/regular/gear.svg"),
+            (IconName::GearDuotone, "icons/duotone/gear.svg"),
+            (IconName::GitBranchFill, "icons/fill/git-branch.svg"),
+            (IconName::ArrowUUpLeftBold, "icons/bold/arrow-u-up-left.svg"),
+        ];
+        for &(name, path) in CASES {
+            assert_eq!(name.path(), path, "{name:?}");
+            assert!(name.bytes().starts_with(b"<svg"), "{name:?}");
+        }
     }
 }

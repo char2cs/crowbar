@@ -1537,6 +1537,7 @@ dependencies = [
  "folderpicker",
  "gpui-pre",
  "gpui-pre-platform",
+ "gradient",
  "ideshell",
  "image",
  "journal",
@@ -1550,6 +1551,7 @@ dependencies = [
  "protocol",
  "ptysession",
  "raw-window-handle",
+ "serde",
  "serde_json",
  "settings",
  "settingsview",
@@ -1560,6 +1562,7 @@ dependencies = [
  "supervisor",
  "terminal",
  "terminalview",
+ "themepicker",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -1928,6 +1931,7 @@ dependencies = [
  "gpui-kit",
  "gpui-pre",
  "gpui-pre-wgpu",
+ "layout",
  "lsp-types",
  "serde_json",
  "tracing",
@@ -3491,6 +3495,16 @@ name = "gpui-pre-ztracing-macro"
 version = "0.3.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f0de0aaa67d6974e0983f6d4ded918b73547db6cb82b61ac2de88576a45b0e81"
+
+[[package]]
+name = "gradient"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "granit-parser"
@@ -5680,6 +5694,7 @@ version = "0.1.0"
 dependencies = [
  "gpui-pre",
  "store",
+ "tracing",
  "ui",
 ]
 
@@ -6134,7 +6149,9 @@ dependencies = [
  "objc2-core-graphics",
  "objc2-foundation 0.3.2",
  "objc2-quartz-core 0.3.2",
+ "objc2-web-kit",
  "raw-window-handle",
+ "rustix",
  "tempfile",
  "thiserror 2.0.21",
  "tracing",
@@ -7894,6 +7911,7 @@ dependencies = [
  "chrono",
  "daemonapi",
  "futures-util",
+ "gradient",
  "ignore",
  "indexmap",
  "journal",
@@ -7989,6 +8007,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "journal",
+ "platform",
  "rustix",
  "serde_json",
  "supervisor",
@@ -8252,7 +8271,19 @@ version = "0.1.0"
 dependencies = [
  "async-channel",
  "gpui-pre",
+ "layout",
  "terminal",
+ "tracing",
+ "ui",
+]
+
+[[package]]
+name = "themepicker"
+version = "0.1.0"
+dependencies = [
+ "gpui-pre",
+ "gradient",
+ "image",
  "tracing",
  "ui",
 ]
@@ -9153,6 +9184,8 @@ dependencies = [
  "gpui-pre",
  "layout",
  "protocol",
+ "sidebar",
+ "tracing",
  "ui",
 ]
 

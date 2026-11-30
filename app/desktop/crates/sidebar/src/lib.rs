@@ -17,21 +17,23 @@ pub use frame::{
 };
 pub use shell::{
     ActiveSpace, Activity, AfterMerge, AvatarTint, ChangedFile, ChangedRow, Changes, ChangesSource,
-    ClipMode, Command, Sink,
+    ClipMode, Command, CurrentChat, Sink,
 };
 pub use shell::{
     DropMode, Expansion, FileAccess, FileDensity, FileKind, FileRow, FileTreeFlag, FileTreeView,
     FilesSource, Focus, FolderPhase, FolderSource, GitStatus, Host, HostChoice, HostId, HostKind,
-    HostState, HostTone, IconTarget, IconTheme, IndentGuides, Intent, Lock, Mark, MergeBox,
-    MergeFacts, MergeStrategy, MergeWork, MoveTarget, Nesting, NewEntry, Notice, Operation,
-    OperationPhase, PaneFocus, PathText, Presence, Project, ProjectId, ProjectTree, Question,
-    Reach, Requests, Row, RowActions, RowId, RowKind, RunningAgent, ScopeSync, Source, SpaceFacts,
-    SpaceIcon, SpaceList, Stakes, Titling, Workspace, WorkspaceStatus, Worktree,
+    HostSpaces, HostState, HostTone, IconTarget, IconTheme, IndentGuides, Intent, Lock, Mark,
+    MergeBox, MergeFacts, MergeStrategy, MergeWork, MoveTarget, Nesting, NewEntry, Notice,
+    Operation, OperationPhase, OverviewGesture, OverviewStance, OverviewStep, PaneFocus, PathText,
+    Presence, Project, ProjectId, ProjectTree, Question, Reach, Requests, Row, RowActions, RowId,
+    RowKind, RunningAgent, ScopeSync, SlideDirection, Source, SpaceFacts, SpaceIcon, SpaceList,
+    SpaceSwipe, Stakes, SwipeSample, SwipeStep, Titling, Workspace, WorkspaceStatus, Worktree,
 };
+pub use shell::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, SearchSpace};
 #[cfg(feature = "fixtures")]
 pub use test_support::DemoShell;
 pub use tree::{Confirmation, Deadline, RowTree};
 pub use tree::{
     DragArm, DropModes, EdgeScroll, Editing, FilesState, FolderTarget, Hold, MenuContext,
-    RemovalKind, RemovalTarget, RemovalTray, Removals, Tree, VisibleRow, WorkAtRisk,
+    RemovalKind, RemovalTarget, RemovalTray, Removals, Tree, TreeShape, VisibleRow, WorkAtRisk,
 };

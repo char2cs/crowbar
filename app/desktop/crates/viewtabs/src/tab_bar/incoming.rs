@@ -6,7 +6,7 @@ use ui::{DraggedRow, Motion};
 use crate::event::Event;
 use crate::gesture::IncomingDrop;
 use crate::gesture::TabDrop;
-use crate::pill::MemberView;
+use crate::tab::MemberView;
 use crate::tab_bar::TabBar;
 
 impl TabBar {
@@ -115,7 +115,8 @@ impl TabBar {
     ) -> Option<TabDrop> {
         let (x, spans) = (self.content_x(position), self.slot_spans());
         let ids: Vec<_> = self.tabs.iter().map(|tab| tab.id).collect();
-        TabDrop::at(x, &spans, &ids)
+        let drop = TabDrop::at(x, &spans, &ids)?;
+        Some(drop.no_earlier_than(self.pinned_count()))
     }
 
     fn member_of(
@@ -161,7 +162,7 @@ mod tests {
     use crate::event::Event;
     use crate::gesture::IncomingDrop;
     use crate::gesture::TabDrop;
-    use crate::test_support::{ROW_SOURCE_Y, open, open_under_row_source, view};
+    use crate::test_support::{ROW_SOURCE_Y, open, open_under_row_source, pinned, view};
 
     #[gpui::test]
     fn dropping_a_pane_on_a_tab_asks_to_merge_it(cx: &mut TestAppContext) {
@@ -194,10 +195,10 @@ mod tests {
     ) {
         let harness = open(cx, vec![view(1, &["a"]), view(2, &["b", "c"])], 1);
         let (bar, cx, events) = (harness.bar, harness.cx, harness.events);
-        cx.simulate_resize(gpui::size(gpui::px(616.0), gpui::px(400.0)));
+        cx.simulate_resize(gpui::size(gpui::px(611.0), gpui::px(400.0)));
         cx.run_until_parked();
         let subject = DragSubject::Pane(PaneId::new("c").expect("id"));
-        let over_tab_two = gpui::point(gpui::px(8.0 + 250.0), gpui::px(35.0));
+        let over_tab_two = gpui::point(gpui::px(-3.0 + 250.0), gpui::px(35.0));
         let frozen = std::time::Instant::now();
         bar.update(cx, |bar, cx| {
             bar.clock = std::rc::Rc::new(move || frozen);
@@ -222,33 +223,23 @@ mod tests {
         });
         let (tab, from) = settle.expect("the new tab settles");
         assert_eq!(tab, TabId(50), "the new tab");
-        assert_eq!(from, 152.0 - 202.0, "from the ghost");
-    }
-
-    #[gpui::test]
-    fn dropping_a_chat_between_tabs_creates_a_tab_with_a_fresh_id(cx: &mut TestAppContext) {
-        let harness = open(cx, vec![view(1, &["a"])], 1);
-        let (bar, cx, events) = (harness.bar, harness.cx, harness.events);
-        bar.update(cx, |bar, _| {
-            bar.incoming = Some(IncomingDrop::new(TabDrop::Reorder(0), 0.0));
-        });
-        let subject = DragSubject::Open(instance());
-        bar.update_in(cx, |bar, window, cx| bar.dropped(&subject, window, cx));
-        let seen = events.borrow();
-        let Event::Apply(commands) = &seen[0] else {
-            panic!("an apply event");
-        };
-        assert!(
-            matches!(commands[0], Command::AddTab { id: TabId(50), .. }),
-            "first free id: {commands:?}"
-        );
+        assert_eq!(from, 153.0 - 203.0, "from the ghost");
     }
 
     fn chat_row_dropped_at(
         x: f32,
         cx: &mut TestAppContext,
     ) -> Vec<Event> {
-        let harness = open_under_row_source(cx, vec![view(1, &["a"]), view(2, &["b"])], 1);
+        let tabs = vec![view(1, &["a"]), view(2, &["b"])];
+        chat_row_dropped_over(tabs, x, cx)
+    }
+
+    fn chat_row_dropped_over(
+        tabs: Vec<crate::tab::TabView>,
+        x: f32,
+        cx: &mut TestAppContext,
+    ) -> Vec<Event> {
+        let harness = open_under_row_source(cx, tabs, 1);
         let (cx, events) = (harness.cx, harness.events);
         let none = gpui::Modifiers::none();
         let (source, over) = (
@@ -269,7 +260,7 @@ mod tests {
             at: TabDrop::Merge(TabId(1)),
         };
         assert_eq!(
-            chat_row_dropped_at(8.0 + 120.0, cx),
+            chat_row_dropped_at(-3.0 + 120.0, cx),
             vec![expected],
             "joins tab one"
         );
@@ -282,18 +273,19 @@ mod tests {
             at: TabDrop::Reorder(1),
         };
         assert_eq!(
-            chat_row_dropped_at(8.0 + 240.0 + 20.0, cx),
+            chat_row_dropped_at(-3.0 + 240.0 + 20.0, cx),
             vec![expected],
             "before tab two"
         );
     }
 
-    fn instance() -> layout::PaneInstance {
-        layout::PaneInstance {
-            pane_id: PaneId::new("new").expect("id"),
-            type_id: protocol::PaneTypeId::new("core.chat").expect("type"),
-            params: protocol::Params::default(),
-            state: protocol::PaneState::default(),
-        }
+    #[gpui::test]
+    fn a_chat_row_dropped_ahead_of_a_pinned_tab_lands_after_the_pinned(cx: &mut TestAppContext) {
+        let tabs = vec![pinned(1, &["a"]), view(2, &["b"])];
+        let expected = Event::DropChat {
+            chat: "t9".into(),
+            at: TabDrop::Reorder(1),
+        };
+        assert_eq!(chat_row_dropped_over(tabs, 10.0, cx), vec![expected]);
     }
 }

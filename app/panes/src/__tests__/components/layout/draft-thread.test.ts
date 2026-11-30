@@ -1,13 +1,33 @@
-import { describe, expect, it, vi } from 'vitest'
+import { act, createElement, createRef } from 'react'
+import { render } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { readDraft, writeDraft } from '@/features/agent/composer/lib/draft-persistence'
+import { holdDraftFiles, useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
+import { pickForDraft, useDraftPickStore } from '@/features/agent/composer/lib/draft-pick'
+import {
+  ChatMarkdownEditor,
+  type ChatMarkdownEditorHandle,
+} from '@/features/agent/composer/plate/chat-markdown-editor'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { toastManager } from '@/lib/toast-manager'
 
-const { sendPrompt, setChatPermissionLevel } = vi.hoisted(() => ({
+const { sendPrompt, setChatPermissionLevel, uploadDraftFiles } = vi.hoisted(() => ({
   sendPrompt: vi.fn(),
   setChatPermissionLevel: vi.fn(),
+  uploadDraftFiles: vi.fn(),
 }))
 vi.mock('@/features/agent/stores/chat-outbox', () => ({ sendPrompt }))
 vi.mock('@/features/agent/api/agent-chat-commands', () => ({ setChatPermissionLevel }))
+vi.mock('@/features/agent/composer/lib/upload-draft-files', () => ({ uploadDraftFiles }))
 
-import { draftLanding, finishDraftThread, type DraftSpec } from '@/components/layout/draft-thread'
+import {
+  draftLanding,
+  finishDraftThread,
+  useDraftSendingStore,
+  type DraftSpec,
+} from '@/components/layout/draft-thread'
 
 const draft: DraftSpec = {
   paneId: 'p-gone',
@@ -17,31 +37,251 @@ const draft: DraftSpec = {
   parentId: '',
 }
 const prompt = { text: 'hello', provider: 'claude', model: '', effort: '' }
+const files = [new File(['x'], 'a.txt')]
+const held: DraftSpec = { ...draft, paneId: 'pane-1' }
+
+let calls: string[] = []
+
+beforeEach(() => {
+  calls = []
+  localStorage.clear()
+  resetWindowPaneStoreForTests()
+  useDraftFilesStore.setState({}, true)
+  useDraftSendingStore.setState({}, true)
+  vi.restoreAllMocks()
+  sendPrompt.mockReset().mockImplementation(() => {
+    calls.push('send')
+    return { ok: true }
+  })
+  setChatPermissionLevel.mockReset().mockImplementation(async () => void calls.push('level'))
+  uploadDraftFiles.mockReset().mockImplementation(async (_ws, _chat, chosen: File[]) => {
+    if (chosen.length === 0) return []
+    calls.push('upload')
+    return ['[a.txt](ref)']
+  })
+})
+
+function watchRetarget(): void {
+  seedChatPaneRecord(windowPaneStore, held.paneId, held.draftId, null)
+  const stop = windowPaneStore.subscribe((state) => {
+    if (state.panes[held.paneId]?.chatId !== 'c1') return
+    calls.push('retarget')
+    stop()
+  })
+}
 
 describe('finishDraftThread', () => {
-  it('sends the first prompt as it is when the draft staged no level', () => {
-    finishDraftThread(draft, 'c1', prompt, () => '')
+  it('sends the first prompt as it is when the draft staged no level', async () => {
+    await finishDraftThread(draft, 'c1', prompt, () => '')
     expect(setChatPermissionLevel).not.toHaveBeenCalled()
     expect(sendPrompt).toHaveBeenCalledWith('w1', 'c1', { ...prompt, steer: false })
   })
 
   it('writes the staged level to the new chat before the first prompt can start the agent', async () => {
-    sendPrompt.mockClear()
     let landed = () => {}
     setChatPermissionLevel.mockReturnValue(new Promise<void>((resolve) => (landed = resolve)))
-    finishDraftThread(draft, 'c1', { ...prompt, permissionLevel: 'trusted' }, () => '')
-    expect(setChatPermissionLevel).toHaveBeenCalledWith('w1', 'c1', 'trusted')
+    const finished = finishDraftThread(
+      draft,
+      'c1',
+      { ...prompt, permissionLevel: 'trusted' },
+      () => '',
+    )
+    await vi.waitFor(() =>
+      expect(setChatPermissionLevel).toHaveBeenCalledWith('w1', 'c1', 'trusted'),
+    )
     expect(sendPrompt).not.toHaveBeenCalled()
     landed()
-    await vi.waitFor(() =>
-      expect(sendPrompt).toHaveBeenCalledWith('w1', 'c1', { ...prompt, steer: false }),
+    await finished
+    expect(sendPrompt).toHaveBeenCalledWith('w1', 'c1', { ...prompt, steer: false })
+  })
+
+  it('moves the pane to the new chat even when the hand-over throws', async () => {
+    seedChatPaneRecord(windowPaneStore, held.paneId, held.draftId, null)
+    sendPrompt.mockImplementation(() => {
+      throw new Error('broken')
+    })
+
+    await expect(finishDraftThread(held, 'c1', prompt, () => '')).rejects.toThrow('broken')
+
+    expect(windowPaneStore.getState().panes[held.paneId]?.chatId).toBe('c1')
+    expect(useDraftSendingStore.getState().c1).toBe(false)
+    expect(readDraft('c1')).toBe('hello')
+  })
+
+  it('queues the prompt behind the permission write before leaving the draft', async () => {
+    watchRetarget()
+    await finishDraftThread(held, 'c1', { ...prompt, permissionLevel: 'trusted' }, () => '')
+    expect(calls).toEqual(['level', 'send', 'retarget'])
+  })
+
+  it('uploads to the new chat, sends the links with the prompt, then leaves the draft', async () => {
+    watchRetarget()
+    holdDraftFiles(held.draftId, files)
+    pickForDraft(held.draftId, { model: 'sonnet' })
+
+    await finishDraftThread(held, 'c1', { ...prompt, files }, () => 'and more')
+
+    expect(uploadDraftFiles).toHaveBeenCalledWith('w1', 'c1', files)
+    expect(sendPrompt).toHaveBeenCalledWith('w1', 'c1', {
+      ...prompt,
+      text: 'hello\n\n[a.txt](ref)',
+      steer: false,
+    })
+    expect(calls).toEqual(['upload', 'send', 'retarget'])
+    expect(readDraft('c1')).toBe('and more')
+    expect(useDraftFilesStore.getState()[held.draftId]).toEqual([])
+    expect(useDraftPickStore.getState()[held.draftId]).toBeUndefined()
+  })
+
+  it('keeps the words in storage while the upload is open, and clears them once accepted', async () => {
+    let uploaded = () => {}
+    uploadDraftFiles.mockImplementation(
+      () => new Promise<string[]>((resolve) => (uploaded = () => resolve(['[a.txt](ref)']))),
+    )
+
+    const finished = finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
+
+    expect(readDraft('c1')).toBe('hello')
+    uploaded()
+    await finished
+    expect(sendPrompt).toHaveBeenCalledOnce()
+    expect(readDraft('c1')).toBe('')
+  })
+
+  const holdUpload = () => {
+    let release = () => {}
+    uploadDraftFiles.mockImplementation(
+      () => new Promise<string[]>((resolve) => (release = () => resolve([]))),
+    )
+    return () => release()
+  }
+
+  it('locks the new chat’s composer for the hand-over, and unlocks it before leaving', async () => {
+    const release = holdUpload()
+    seedChatPaneRecord(windowPaneStore, held.paneId, held.draftId, null)
+    const lockedAtRetarget: unknown[] = []
+    const stop = windowPaneStore.subscribe((state) => {
+      if (state.panes[held.paneId]?.chatId !== 'c1') return
+      lockedAtRetarget.push(useDraftSendingStore.getState().c1)
+      stop()
+    })
+
+    const finished = finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
+
+    expect(useDraftSendingStore.getState().c1).toBe(true)
+    release()
+    await finished
+    expect(lockedAtRetarget).toEqual([false])
+  })
+
+  it('keeps text already in the new chat’s draft, behind the prompt until it is sent', async () => {
+    const release = holdUpload()
+    writeDraft('c1', 'typed first')
+
+    const finished = finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
+
+    expect(readDraft('c1')).toBe('hello\n\ntyped first')
+    release()
+    await finished
+    expect(readDraft('c1')).toBe('typed first')
+  })
+
+  it('clears a sent prompt from an open composer that writes it back differently', async () => {
+    const release = holdUpload()
+    const box = createRef<ChatMarkdownEditorHandle>()
+    render(
+      createElement(ChatMarkdownEditor, {
+        ref: box,
+        persistAs: 'c1',
+        placeholder: '',
+        ariaLabel: 'Message',
+        onShapeChange: () => {},
+        onKeyDown: () => {},
+      }),
+    )
+    const text = 'one\n\n\n\ntwo'
+
+    let finished = Promise.resolve()
+    act(() => void (finished = finishDraftThread(held, 'c1', { ...prompt, text, files }, () => '')))
+
+    expect(box.current!.getMarkdown()).toContain('two')
+    expect(box.current!.getMarkdown()).not.toBe(text)
+    await act(async () => {
+      release()
+      await finished
+    })
+    expect(box.current!.getMarkdown().trim()).toBe('')
+  })
+
+  const uploadFails = () => {
+    uploadDraftFiles.mockRejectedValue(new Error('refused'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  }
+  const tooLarge = () => {
+    sendPrompt.mockReturnValue({ ok: false, error: 'This prompt is too large to submit.' })
+  }
+  const terminal = { ...prompt, presentation: 'terminal' as const, text: '' }
+
+  it.each([
+    {
+      behaviour:
+        'keeps the words in the new chat’s composer and sends nothing when an upload fails',
+      arrange: uploadFails,
+      from: held,
+      first: prompt,
+      kept: 'hello\n\nand more',
+      toast: { title: 'Could not attach that file' },
+    },
+    {
+      behaviour: 'keeps the words even when the pane left the draft before the upload failed',
+      arrange: uploadFails,
+      from: draft,
+      first: prompt,
+      kept: 'hello',
+      toast: { title: 'Could not attach that file' },
+    },
+    {
+      behaviour: 'keeps a prompt the links made too large to send',
+      arrange: tooLarge,
+      from: held,
+      first: prompt,
+      kept: 'hello\n\n[a.txt](ref)\n\nand more',
+      toast: { description: 'This prompt is too large to submit.' },
+    },
+    {
+      behaviour: 'puts the links in the terminal chat’s draft',
+      arrange: () => {},
+      from: held,
+      first: terminal,
+      kept: 'and more\n\n[a.txt](ref)',
+      toast: null,
+    },
+  ])('$behaviour', async ({ arrange, from, first, kept, toast }) => {
+    watchRetarget()
+    arrange()
+    const added = vi.spyOn(toastManager, 'add')
+
+    await finishDraftThread(from, 'c1', { ...first, files }, () => 'and more')
+
+    expect(readDraft('c1')).toBe(kept)
+    expect(added.mock.calls.map(([shown]) => shown)).toEqual(
+      toast ? [expect.objectContaining(toast)] : [],
     )
   })
 
-  it('opens on the terminal without sending when the draft chose it', () => {
-    sendPrompt.mockClear()
+  it('sends nothing when an upload fails or the chat opens on its terminal', async () => {
+    uploadFails()
+    watchRetarget()
+    await finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
+    await finishDraftThread(draft, 'c2', { ...terminal, files }, () => '')
+
+    expect(sendPrompt).not.toHaveBeenCalled()
+    expect(calls).toEqual(['retarget'])
+  })
+
+  it('opens on the terminal without sending when the draft chose it', async () => {
     const terminal = { ...prompt, presentation: 'terminal' as const }
-    finishDraftThread(draft, 'c1', terminal, () => '')
+    await finishDraftThread(draft, 'c1', terminal, () => '')
     expect(sendPrompt).not.toHaveBeenCalled()
     expect(draftLanding(terminal).presentation).toBe('terminal')
     expect(draftLanding(prompt).presentation).toBe('chat')

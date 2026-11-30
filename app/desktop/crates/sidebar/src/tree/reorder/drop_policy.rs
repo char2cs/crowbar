@@ -19,10 +19,10 @@ impl DropModes {
         if blocked || is_inside(rows, subject, target) {
             return DropModes::NONE;
         }
-        let working = dragged.activity == Activity::Working;
-        if working && dragged.kind != RowKind::Chat {
+        if dragged.worktree_activity == Activity::Working {
             return DropModes::NONE;
         }
+        let working = dragged.activity == Activity::Working;
         let tree = RowTree::new(rows);
         match dragged.kind {
             RowKind::Chat if working => leaving(tree, (subject, target)),
@@ -174,10 +174,6 @@ mod tests {
         rows[2].activity = Activity::Working;
     }
 
-    fn working_folder(rows: &mut [Row]) {
-        rows[3].activity = Activity::Working;
-    }
-
     fn plain_branch(rows: &mut [Row]) {
         rows[1].worktree = Worktree::Shared;
     }
@@ -216,10 +212,34 @@ mod tests {
             DropModes::REORDER,
         ),
         (
-            "a working folder never moves",
-            working_folder,
-            (3, 1),
+            "a branch whose worktree is busy never moves",
+            |rows| rows[1].worktree_activity = Activity::Working,
+            (1, 3),
             DropModes::NONE,
+        ),
+        (
+            "a repository whose home checkout is busy never moves",
+            |rows| rows[0].worktree_activity = Activity::Working,
+            (0, 6),
+            DropModes::NONE,
+        ),
+        (
+            "a thread working in another worktree holds no branch back",
+            working_chat,
+            (1, 3),
+            DropModes::ALL,
+        ),
+        (
+            "nor its repository",
+            working_chat,
+            (0, 6),
+            DropModes::REORDER,
+        ),
+        (
+            "a folder holding a working thread still moves",
+            |rows| rows[4].activity = Activity::Working,
+            (3, 1),
+            DropModes::REORDER,
         ),
         ("repo over repo", untouched, (0, 6), DropModes::REORDER),
         ("repo over chat", untouched, (0, 5), DropModes::NONE),

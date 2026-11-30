@@ -1,12 +1,17 @@
 pub(crate) mod close_scope;
 mod group_edit;
+mod ide_edge;
+pub(crate) mod ide_spread;
+mod members;
 mod pins;
 pub(crate) mod strip_step;
 
 use protocol::PaneId;
 use serde::{Deserialize, Serialize};
 
+use crate::ide::pane_group::ide_spread::IdeSpread;
 use crate::layout::tab::pane_instance::PaneInstance;
+use crate::tree::edge::Edge;
 
 pub const DEFAULT_CHAT_SHARE: f32 = 0.45;
 
@@ -23,6 +28,12 @@ pub struct PaneGroup {
     pub(crate) preview: Option<PaneId>,
     #[serde(skip)]
     pub(crate) chat_share: Option<f32>,
+    #[serde(skip)]
+    pub(crate) spread: IdeSpread,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) ide_edge: Option<Edge>,
+    #[serde(skip)]
+    pub(crate) peeked: Option<Edge>,
 }
 
 impl PaneGroup {
@@ -39,6 +50,9 @@ impl PaneGroup {
             chat_selected: true,
             preview: None,
             chat_share: None,
+            spread: IdeSpread::Beside,
+            ide_edge: None,
+            peeked: None,
         }
     }
 
@@ -52,6 +66,9 @@ impl PaneGroup {
             chat_selected: false,
             preview: None,
             chat_share: None,
+            spread: IdeSpread::Beside,
+            ide_edge: None,
+            peeked: None,
         }
     }
 
@@ -72,7 +89,20 @@ impl PaneGroup {
 
     #[must_use]
     pub fn editor_open(&self) -> bool {
-        self.editor_open
+        self.editor_open || self.peeked.is_some()
+    }
+
+    #[must_use]
+    pub fn fills(&self) -> bool {
+        self.spread == IdeSpread::Cover
+    }
+
+    #[must_use]
+    pub fn tucks_away(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        !self.editor_open() && self.tabs.contains(pane)
     }
 
     #[must_use]
@@ -87,26 +117,6 @@ impl PaneGroup {
             .as_ref()
             .filter(|_| self.chat_selected || self.active.is_none());
         chat.or(self.active.as_ref())
-    }
-
-    #[must_use]
-    pub fn contains(
-        &self,
-        pane: &PaneId,
-    ) -> bool {
-        self.chat.as_ref() == Some(pane) || self.tabs.contains(pane)
-    }
-
-    pub(crate) fn members(&self) -> Vec<PaneId> {
-        self.chat.iter().chain(&self.tabs).cloned().collect()
-    }
-
-    pub(crate) fn len(&self) -> usize {
-        self.tabs.len()
-    }
-
-    pub(crate) fn is_empty(&self) -> bool {
-        self.chat.is_none() && self.tabs.is_empty()
     }
 }
 
@@ -142,12 +152,12 @@ mod tests {
 
     #[test]
     fn a_pane_that_is_not_a_chat_starts_a_chatless_group_as_its_tab() {
-        let terminal = instance("t", "core.terminal");
-        let group = PaneGroup::holding(&terminal);
+        let settings = instance("s", PaneTypeId::SETTINGS);
+        let group = PaneGroup::holding(&settings);
         assert_eq!(group.chat(), None, "no chat");
         assert_eq!(
             group.tabs(),
-            std::slice::from_ref(&terminal.pane_id),
+            std::slice::from_ref(&settings.pane_id),
             "the tab"
         );
         assert!(group.editor_open(), "its editor shows");

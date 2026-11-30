@@ -5,6 +5,34 @@ import { useChatHost } from '@/lib/host-resolve'
 
 type Read = { state: 'loading' } | { state: 'read'; text: string | null } | { state: 'failed' }
 
+const HELD_CHARS = 4_000_000
+const held = new Map<string, string | null>()
+let heldChars = 0
+
+const costOf = (source: string, text: string | null) => source.length + (text?.length ?? 0)
+
+function drop(source: string) {
+  const text = held.get(source)
+  if (text === undefined) return
+  held.delete(source)
+  heldChars -= costOf(source, text)
+}
+
+function hold(source: string, text: string | null) {
+  drop(source)
+  held.set(source, text)
+  heldChars += costOf(source, text)
+  for (const oldest of held.keys()) {
+    if (heldChars <= HELD_CHARS) return
+    drop(oldest)
+  }
+}
+
+function firstRead(source: string, key: string): Read & { key: string } {
+  const text = held.get(source)
+  return text === undefined ? { state: 'loading', key: '' } : { state: 'read', text, key }
+}
+
 function PayloadSide({
   chatId,
   label,
@@ -15,21 +43,26 @@ function PayloadSide({
   blobRef: string
 }) {
   const [attempt, setAttempt] = useState(0)
-  const [read, setRead] = useState<Read & { key: string }>({ state: 'loading', key: '' })
   const hostId = useChatHost(chatId)
-  const key = `${hostId}#${blobRef}#${attempt}`
+  const source = `${hostId}#${chatId}#${blobRef}`
+  const key = `${source}#${attempt}`
+  const [read, setRead] = useState(() => firstRead(source, key))
+  const settled = read.key === key
 
   useEffect(() => {
-    if (!hostId) return
+    if (!hostId || settled) return
     const controller = new AbortController()
     readBlob(hostId, chatId, blobRef, controller.signal).then(
-      (text) => setRead({ state: 'read', text, key }),
+      (text) => {
+        hold(source, text)
+        setRead({ state: 'read', text, key })
+      },
       () => {
         if (!controller.signal.aborted) setRead({ state: 'failed', key })
       },
     )
     return () => controller.abort()
-  }, [hostId, chatId, blobRef, key])
+  }, [hostId, chatId, blobRef, source, key, settled])
 
   const current: Read = read.key === key ? read : { state: 'loading' }
   return (

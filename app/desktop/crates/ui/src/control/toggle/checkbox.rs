@@ -8,7 +8,6 @@ use crate::control::toggle::handler::Handler;
 use crate::foundation::Appearance;
 use crate::foundation::Icon;
 use crate::foundation::IconName;
-use crate::foundation::IconWeight;
 use crate::foundation::Palette;
 use crate::foundation::Pose;
 use crate::foundation::Surface;
@@ -96,14 +95,13 @@ fn box_colors(
     appearance: Appearance,
 ) -> (Hsla, Hsla) {
     if checked == Pose::On {
-        return (palette.primary(), palette.primary());
+        return (palette.primary(), palette.pane_accent());
     }
     (fill_at_rest(palette, appearance), palette.input())
 }
 
 fn mark(palette: &Palette) -> Icon {
-    Icon::new(IconName::Check)
-        .weight(IconWeight::Bold)
+    Icon::new(IconName::CheckBold)
         .size(px(MARK))
         .color(palette.primary_foreground())
 }
@@ -123,7 +121,7 @@ impl RenderOnce for Checkbox {
         let focus = kept_focus(&self.id, window, cx);
         let rung = crate::Modality::rings(&focus, window, cx);
         let theme = *Theme::of(cx);
-        let palette = theme.palette(self.surface);
+        let palette = &theme.palette(self.surface);
         let (checked, enabled) = (self.checked, !self.disabled);
         let (fill, border) = box_colors(Pose::from(checked), palette, theme.appearance());
         div()
@@ -190,6 +188,17 @@ mod tests {
     #[gpui::test]
     fn click_requests_the_opposite_value(cx: &mut TestAppContext) {
         assert_eq!(clicked(cx, || Checkbox::new("c", false)), Some(true));
+    }
+
+    #[gpui::test]
+    fn a_checked_box_is_edged_in_the_accent_made_for_its_ground(cx: &mut TestAppContext) {
+        let cx = open(cx, |_, _| Checkbox::new("c", true));
+        let mark = Theme::default().palette(Surface::default()).pane_accent();
+        let edges = cx.update(|window, _| {
+            let quads = window.rendered_scene().quads.iter();
+            quads.map(|quad| quad.border_color).collect::<Vec<_>>()
+        });
+        assert!(edges.contains(&mark), "{edges:?}");
     }
 
     #[gpui::test]

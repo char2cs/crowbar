@@ -11,6 +11,7 @@ publish.workspace = true
 [dependencies]
 async-channel.workspace = true
 gpui.workspace = true
+layout.workspace = true
 terminal.workspace = true
 tracing.workspace = true
 ui.workspace = true

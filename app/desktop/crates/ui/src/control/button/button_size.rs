@@ -1,4 +1,4 @@
-use gpui::{Pixels, px};
+use gpui::{FontWeight, Pixels, px};
 
 use crate::foundation::ControlScale;
 use crate::foundation::tokens::radius;
@@ -6,6 +6,7 @@ use crate::foundation::tokens::spacing;
 use crate::foundation::tokens::text_size;
 
 const ICON_XL: Pixels = px(18.0);
+const SLIM_TEXT: Pixels = px(12.5);
 const BASE_ICON_GROWTH: f32 = 2.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -17,13 +18,14 @@ pub enum ButtonSize {
     Md,
     Lg,
     Xl,
+    Slim,
 }
 
 impl ButtonSize {
     pub fn height(self) -> Pixels {
         match self {
             Self::Xs => spacing::STEP_6,
-            Self::Sm => spacing::STEP_7,
+            Self::Sm | Self::Slim => spacing::STEP_7,
             Self::Md => spacing::STEP_8,
             Self::Lg => spacing::STEP_9,
             Self::Xl => spacing::STEP_10,
@@ -35,7 +37,7 @@ impl ButtonSize {
             Self::Xs => spacing::STEP_1_5,
             Self::Sm => spacing::STEP_2,
             Self::Md => spacing::STEP_2_5,
-            Self::Lg => spacing::STEP_3,
+            Self::Lg | Self::Slim => spacing::STEP_3,
             Self::Xl => spacing::STEP_3_5,
         }
     }
@@ -43,7 +45,7 @@ impl ButtonSize {
     pub fn gap(self) -> Pixels {
         match self {
             Self::Xs => spacing::STEP_1,
-            Self::Sm => spacing::STEP_1_5,
+            Self::Sm | Self::Slim => spacing::STEP_1_5,
             _ => spacing::STEP_2,
         }
     }
@@ -52,13 +54,14 @@ impl ButtonSize {
         match self {
             Self::Xs => text_size::XS,
             Self::Xl => text_size::BASE,
+            Self::Slim => SLIM_TEXT,
             _ => text_size::SM,
         }
     }
 
     pub fn icon(self) -> Pixels {
         match self {
-            Self::Xs => spacing::STEP_3_5,
+            Self::Xs | Self::Slim => spacing::STEP_3_5,
             Self::Xl => ICON_XL,
             _ => spacing::STEP_4,
         }
@@ -68,7 +71,7 @@ impl ButtonSize {
         self,
         scale: ControlScale,
     ) -> (Pixels, Pixels, Pixels) {
-        if scale == ControlScale::Sm {
+        if scale == ControlScale::Sm || self == Self::Slim {
             return (self.height(), self.text(), self.icon());
         }
         let text = match self {
@@ -85,15 +88,33 @@ impl ButtonSize {
 
     pub fn radius(self) -> Pixels {
         match self {
-            Self::Xs => radius::MD,
+            Self::Xs | Self::Slim => radius::MD,
             _ => radius::LG,
         }
+    }
+
+    pub(crate) fn weight(self) -> FontWeight {
+        if self == Self::Slim {
+            return FontWeight::NORMAL;
+        }
+        FontWeight::MEDIUM
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_slim_button_keeps_its_metrics_on_any_window() {
+        let metrics = (px(28.0), px(12.5), px(14.0));
+        for scale in [ControlScale::Sm, ControlScale::Base] {
+            assert_eq!(ButtonSize::Slim.sized(scale), metrics, "{scale:?}");
+        }
+        assert_eq!(ButtonSize::Slim.padding_x(), px(12.0));
+        assert_eq!(ButtonSize::Slim.radius(), px(8.0));
+        assert_eq!(ButtonSize::Slim.weight(), FontWeight::NORMAL);
+    }
 
     #[test]
     fn heights_match_the_spec() {

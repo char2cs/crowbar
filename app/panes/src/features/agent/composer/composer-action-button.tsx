@@ -7,6 +7,7 @@ interface ComposerActionButtonProps {
   working: boolean
   canStop: boolean
   sending: boolean
+  idleLabel?: string
   onSend: () => void
   onStop?: () => void
 }
@@ -16,6 +17,7 @@ export function ComposerActionButton({
   working,
   canStop,
   sending,
+  idleLabel = 'Send prompt',
   onSend,
   onStop,
 }: ComposerActionButtonProps) {
@@ -31,7 +33,7 @@ export function ComposerActionButton({
       ? 'Queue this message'
       : sendingVisual
         ? 'Sending'
-        : 'Send prompt'
+        : idleLabel
   const title = stopping
     ? 'Stop this turn — Esc'
     : queueing

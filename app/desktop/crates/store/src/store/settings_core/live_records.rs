@@ -16,21 +16,21 @@ const CLOUD: &str = "cloud";
 const DESKTOP: &str = "desktop";
 
 pub(crate) fn sessions(state: &State) -> Vec<Record> {
-    let mut chats: Vec<(&HostSlot, &ChatRecord)> = state
-        .hosts
-        .iter()
-        .flat_map(|slot| slot.store.chats.values().map(move |chat| (slot, chat)))
-        .filter(|(_, chat)| !chat.live_runner_id.is_empty())
+    let Some(slot) = state.engine_slot() else {
+        return Vec::new();
+    };
+    let mut chats: Vec<&ChatRecord> = slot
+        .store
+        .chats
+        .values()
+        .filter(|chat| !chat.live_runner_id.is_empty())
         .collect();
-    chats.sort_by(|(_, a), (_, b)| {
+    chats.sort_by(|a, b| {
         a.created_at
             .cmp(&b.created_at)
             .then_with(|| a.id.cmp(&b.id))
     });
-    chats
-        .into_iter()
-        .map(|(slot, chat)| session(slot, chat))
-        .collect()
+    chats.into_iter().map(|chat| session(slot, chat)).collect()
 }
 
 fn session(
@@ -155,7 +155,7 @@ fn link_tone(link: LinkState) -> Tone {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::state;
+    use crate::test_support::{box_daemon, box_slot, state};
 
     #[test]
     fn only_chats_with_a_running_agent_are_sessions_and_each_host_is_listed() {
@@ -166,6 +166,19 @@ mod tests {
             hosts(&state).iter().map(Record::id).collect::<Vec<_>>(),
             ["local"]
         );
+    }
+
+    #[test]
+    fn active_sessions_list_only_the_chosen_hosts_chats() {
+        let (mut state, _) = state();
+        state.add_host(box_slot(box_daemon()));
+        let cases = [(None, "bo"), (Some("box"), "bc")];
+        for (chosen, chat) in cases {
+            state.engine_host = chosen.map(str::to_owned);
+            let listed = sessions(&state);
+            let ids: Vec<&str> = listed.iter().map(Record::id).collect();
+            assert_eq!(ids, [chat], "{chosen:?}");
+        }
     }
 
     #[test]

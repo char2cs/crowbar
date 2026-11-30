@@ -10,6 +10,9 @@ pub(crate) enum MenuEntry {
         checked: Option<Check>,
     },
     Separator,
+    Unavailable {
+        label: String,
+    },
     Submenu {
         label: String,
         entries: Vec<MenuEntry>,

@@ -61,9 +61,9 @@ export class PaneClient {
   private readonly breakpoints = new Set<Listener<Breakpoint[]>>()
   private readonly chatZooms = new Set<Listener<number>>()
   private readonly saves = new Set<() => void>()
-  private readonly groups = new Set<Listener<boolean>>()
   private readonly shellSettings = new Set<Listener<SettingValues>>()
   private readonly pairedHosts = new Set<Listener<PairedHost[]>>()
+  private readonly agentChanges = new Set<() => void>()
   private readonly events = new Map<string, EventSubscription>()
   private readonly reviewViewed = new Set<Listener<ReviewViewedFrame>>()
   private readonly reviewReveals = new Set<Listener<string>>()
@@ -97,16 +97,16 @@ export class PaneClient {
     return this.listen(this.chatZooms, listener)
   }
 
-  onGroup(listener: Listener<boolean>): () => void {
-    return this.listen(this.groups, listener)
-  }
-
   onSettings(listener: Listener<SettingValues>): () => void {
     return this.listen(this.shellSettings, listener)
   }
 
   onHosts(listener: Listener<PairedHost[]>): () => void {
     return this.listen(this.pairedHosts, listener)
+  }
+
+  onAgentsChanged(listener: () => void): () => void {
+    return this.listen(this.agentChanges, listener)
   }
 
   onSave(listener: () => void): () => void {
@@ -159,6 +159,10 @@ export class PaneClient {
 
   setParams(params: PaneParams): void {
     this.send({ kind: 'pane.setParams', params })
+  }
+
+  setHeight(height: number): void {
+    this.send({ kind: 'pane.setHeight', height })
   }
 
   setState(state: unknown): void {
@@ -273,7 +277,6 @@ export class PaneClient {
     if (frame.kind === 'breakpoints')
       this.breakpoints.forEach((listener) => listener(frame.cleared))
     if (frame.kind === 'chat.zoom') this.chatZooms.forEach((listener) => listener(frame.percent))
-    if (frame.kind === 'group') this.groups.forEach((listener) => listener(frame.chatFills))
     if (frame.kind === 'review.viewed') {
       const { workspace, viewed } = frame
       this.reviewViewed.forEach((listener) => listener({ workspace, viewed }))
@@ -287,6 +290,7 @@ export class PaneClient {
       this.fileDrops.forEach((listener) => listener({ paths, x, y }))
     }
     if (frame.kind === 'hosts') this.pairedHosts.forEach((listener) => listener(frame.hosts))
+    if (frame.kind === 'agents.changed') this.agentChanges.forEach((listener) => listener())
     if (frame.kind === 'settings' && frame.version === SETTINGS_FRAME_VERSION) {
       this.shellSettings.forEach((listener) => listener(frame.values))
     }

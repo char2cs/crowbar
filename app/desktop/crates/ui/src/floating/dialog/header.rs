@@ -1,15 +1,14 @@
 use gpui::{
-    AnyElement, App, ElementId, FocusHandle, IntoElement, ParentElement, Pixels, RenderOnce,
-    SharedString, Styled, Window, div,
+    App, ElementId, FocusHandle, IntoElement, ParentElement, RenderOnce, SharedString, Styled,
+    Window, div,
 };
 
-use crate::control::TextInputStyle;
 use crate::floating::dialog::close_button::close_button;
 use crate::floating::dialog::dialog_style::DialogStyle;
-use crate::floating::dialog::header_flow::HeaderFlow;
 use crate::foundation::CloseHandler;
-use crate::foundation::ControlScale;
+use crate::foundation::Icon;
 use crate::foundation::IconName;
+use crate::foundation::Palette;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
 use crate::foundation::opaque_debug;
@@ -20,13 +19,8 @@ pub(crate) struct Header {
     id: ElementId,
     pub(crate) title: Option<SharedString>,
     pub(crate) icon: Option<IconName>,
-    pub(crate) actions: Option<AnyElement>,
-    pub(crate) heading: Option<AnyElement>,
-    pub(crate) flow: HeaderFlow,
-    pub(crate) controls: Pixels,
     on_close: Option<CloseHandler>,
     pub(crate) close_focus: Option<FocusHandle>,
-    pub(crate) ruled: bool,
     style: DialogStyle,
 }
 
@@ -36,13 +30,8 @@ impl Header {
             id,
             title: None,
             icon: None,
-            actions: None,
-            heading: None,
-            flow: HeaderFlow::default(),
-            controls: Pixels::ZERO,
             on_close: None,
             close_focus: None,
-            ruled: true,
             style: DialogStyle::default(),
         }
     }
@@ -63,14 +52,6 @@ impl Header {
         self
     }
 
-    pub(crate) fn actions(
-        mut self,
-        actions: Option<AnyElement>,
-    ) -> Self {
-        self.actions = actions;
-        self
-    }
-
     pub(crate) fn on_close(
         mut self,
         handler: Option<CloseHandler>,
@@ -87,28 +68,19 @@ impl Header {
         self
     }
 
-    pub(crate) fn unruled(mut self) -> Self {
-        self.ruled = false;
-        self
-    }
-
     pub(crate) fn is_empty(&self) -> bool {
-        self.title.is_none()
-            && self.icon.is_none()
-            && self.heading.is_none()
-            && self.actions.is_none()
+        self.title.is_none() && self.icon.is_none()
     }
 }
 
 impl RenderOnce for Header {
     fn render(
         mut self,
-        window: &mut Window,
+        _: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        self.controls = TextInputStyle::Compact.height() + ControlScale::of(window).growth();
         let theme = *Theme::of(cx);
-        let palette = theme.palette(Surface::Window);
+        let palette = &theme.palette(Surface::Window);
         let style = self.style;
         let (px_x, px_y) = style.header_padding();
         let title = self
@@ -123,7 +95,7 @@ impl RenderOnce for Header {
         let frame = div().flex().flex_none().px(px_x).py(px_y);
         match style {
             DialogStyle::Plain => corner_close(frame.children(title), close),
-            DialogStyle::App => self.app(frame, (title, close.into_any_element()), palette),
+            DialogStyle::App => ruled(frame, (title, self.icon), palette).child(trailing(close)),
         }
     }
 }
@@ -139,6 +111,31 @@ fn corner_close(
             .top(spacing::STEP_2)
             .child(close),
     )
+}
+
+fn ruled(
+    frame: gpui::Div,
+    (title, icon): (Option<gpui::Div>, Option<IconName>),
+    palette: &Palette,
+) -> gpui::Div {
+    let icon = icon.map(|icon| Icon::new(icon).color(palette.muted_foreground()));
+    let lead = div()
+        .flex()
+        .items_center()
+        .gap(spacing::STEP_2)
+        .min_w_0()
+        .children(icon)
+        .children(title);
+    frame
+        .border_b_1()
+        .border_color(palette.border())
+        .items_center()
+        .gap(spacing::STEP_2)
+        .child(lead)
+}
+
+fn trailing(close: crate::control::Button) -> gpui::Div {
+    div().flex_none().ml_auto().child(close)
 }
 
 fn title_text(

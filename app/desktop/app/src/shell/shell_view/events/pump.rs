@@ -2,12 +2,9 @@ use gpui::{Context, MouseMoveEvent, PlatformInput, Window, point, px};
 use panehost::IpcMessage;
 use protocol::PaneId;
 
-use crate::daemon::startup::startup_command;
-use crate::panes::content::holes::visible_panes;
 use crate::panes::content::single_precision::single_precision;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::settings::settings_modal;
 
 impl ShellView {
     pub(crate) fn spawn_tasks(
@@ -50,16 +47,17 @@ impl ShellView {
     ) {
         let mut outcome = self.state.handle_ipc(message);
         let page_took_focus = !outcome.focused.is_empty();
+        if page_took_focus {
+            ui::Cover::press_outside(window, cx);
+            window.focus(&self.focus, cx);
+        }
         let pointer = outcome.pointer.take();
         self.show_pane_toasts(std::mem::take(&mut outcome.toasts), cx);
         self.apply_outcome(outcome, cx);
         self.replay_pointer(pointer, window, cx);
-        if !page_took_focus {
-            return;
+        if page_took_focus {
+            self.state.apply_keyboard();
         }
-        ui::Cover::press_outside(window, cx);
-        window.focus(&self.focus, cx);
-        self.state.apply_keyboard();
     }
 
     fn replay_pointer(
@@ -89,12 +87,11 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) -> Option<gpui::Point<gpui::Pixels>> {
         let (_, area) = self.pane_area.placement?;
-        let (chrome, _) = self.chrome(cx);
-        let visible = visible_panes(self.state.showing(), area, (chrome, self.source.as_ref()));
+        let visible = self.shown_panes(area, cx);
         let origin = visible.iter().find(|shown| &shown.pane == pane)?;
         Some(point(
-            px(single_precision(origin.bounds.x + x)),
-            px(single_precision(origin.bounds.y + y)),
+            px(single_precision(origin.page.x + x)),
+            px(single_precision(origin.page.y + y)),
         ))
     }
 
@@ -127,29 +124,24 @@ impl ShellView {
     ) {
         match request {
             ShellRequest::Sidebar(command) => self.on_sidebar_command(&command, window, cx),
-            ShellRequest::Startup(command) => {
-                startup_command::perform(command, &self.link, cx);
-            },
+            ShellRequest::Startup(command) => self.on_startup_command(command, cx),
             ShellRequest::DataChanged => self.on_data_changed(cx),
             ShellRequest::Outcome(outcome) => self.on_data_outcome(outcome, window, cx),
-            ShellRequest::CloseSettings(back) => {
-                self.settings = None;
-                window.focus(back.as_ref().unwrap_or(&self.focus), cx);
-                cx.notify();
-            },
             ShellRequest::Closing(choice) => self.choose_closing(choice, window, cx),
             ShellRequest::ReloadDiscarding(pane) => {
                 self.source.native().editors().reload(&pane, cx);
             },
-            ShellRequest::SelectProject(slot) => self.select_project(slot),
+            ShellRequest::SelectProject(slot) => self.select_project(slot, cx),
             ShellRequest::ResumeClosing => self.resume_closing(window, cx),
+            ShellRequest::NameNextUntitled => self.name_next_untitled(window, cx),
+            ShellRequest::SaveAbandoned(pane) => self.on_save_abandoned(&pane, window, cx),
             ShellRequest::KeymapChanged => self.on_keymap_changed(window, cx),
             ShellRequest::AppearanceChanged => self.apply_appearance(cx),
             ShellRequest::PaneSettingsChanged => self.push_pane_settings(),
-            ShellRequest::NewTabChoice { pane, action } => {
-                self.choose_in_new_tab((&pane, action), window, cx);
+            ShellRequest::IdeMenuChoice { chat, action } => {
+                self.choose_in_ide_menu((&chat, action), window, cx);
             },
-            ShellRequest::Browse { pane, event } => self.browse(&pane, event, cx),
+            ShellRequest::Browse { pane, event } => self.browse(&pane, event, (window, cx)),
             ShellRequest::Agent(command) => self.run_agent(&command, cx),
             ShellRequest::Command(command) => self.run_shell_command(command, window, cx),
             ShellRequest::Terminal { pane, event } => self.on_terminal((&pane, event), window, cx),
@@ -169,28 +161,44 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        self.following_focus(cx, |this, cx| {
+            this.perform_sidebar_command(command, window, cx);
+        });
+    }
+
+    fn perform_sidebar_command(
+        &mut self,
+        command: &sidebar::Command,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
         use crate::shell::shell_view::sidebar::sidebar_action::{SidebarAction, action_for};
         match action_for(command) {
             Ok(SidebarAction::Open(type_id, params)) => {
                 self.open_from_sidebar((type_id, params), cx);
             },
             Ok(SidebarAction::OpenSettings) => self.show_settings(window, cx),
-            Ok(SidebarAction::OpenHosts) => {
-                let hosts = settings::PageId::from(settings_modal::HOSTS_PAGE);
-                self.show_settings_page(Some(hosts), window, cx);
+            Ok(SidebarAction::EditTheme) => self.toggle_theme_popover(window, cx),
+            Ok(SidebarAction::ReopenClosedTab) => self.reopen_closed_tab(cx),
+            Ok(SidebarAction::SetSidebarSide(side)) => self.set_sidebar_side(side, cx),
+            Ok(SidebarAction::OpenHosts) => self.show_hosts_page(window, cx),
+            Ok(SidebarAction::AddHost) => {
+                self.show_hosts_page(window, cx);
+                self.show_pairing(window, cx);
             },
             Ok(SidebarAction::OpenFile(path)) => self.open_workspace_file(&path, cx),
             Ok(SidebarAction::PreviewFile(path)) => self.preview_workspace_file(&path, cx),
             Ok(SidebarAction::OpenReview(path)) => self.open_review_at(&path, cx),
             Ok(SidebarAction::ImportRepo) => {
-                self.show_folder_import(folderimport::Kind::Repo, window, cx);
+                self.show_folder_import(window, cx);
             },
             Ok(SidebarAction::ChooseSpaceFolder(host)) => self.choose_space_folder(&host, cx),
             Ok(SidebarAction::ImportBranches(row)) => self.show_branch_import(&row, window, cx),
             Ok(SidebarAction::Reveal(path)) => self.reveal_workspace_path(&path),
             Ok(SidebarAction::SetFileTreeFlag { key, on }) => {
-                self.set_file_tree_flag((key, settings::Value::Bool(on)), cx);
+                self.write_setting((key, settings::Value::Bool(on)), cx);
             },
+            Ok(SidebarAction::NewThread(project)) => self.new_thread(&project, window, cx),
             Ok(SidebarAction::Unserved) => self.perform_file_action(command, window, cx),
             Err(error) => tracing::warn!(%error, "a sidebar command was invalid"),
         }
@@ -201,6 +209,7 @@ impl ShellView {
         (type_id, params): (protocol::PaneTypeId, protocol::Params),
         cx: &mut Context<'_, Self>,
     ) {
+        self.follow_opened((&type_id, &params), None);
         self.state.open_from_sidebar((type_id, params));
         self.refresh(cx);
     }
@@ -276,20 +285,6 @@ mod tests {
         view.windows.push(window.window_handle().window_id());
     }
 
-    #[gpui::test]
-    fn closing_settings_gives_the_keyboard_back_to_what_held_it(cx: &mut TestAppContext) {
-        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
-        let gear = opened.window.update(|_, cx| cx.focus_handle());
-        let back = Some(gear.clone());
-        let on_gear = opened
-            .shell
-            .update_in(&mut opened.window, |shell, window, cx| {
-                shell.handle(ShellRequest::CloseSettings(back), window, cx);
-                gear.is_focused(window)
-            });
-        assert!(on_gear, "the keyboard went back to the gear");
-    }
-
     fn feed(
         opened: &mut crate::shell::shell_view::tests::Opened,
         input: startup::Input,
@@ -302,7 +297,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_startup_view_takes_only_failures_and_the_window_hears_of_the_rest(
+    fn a_restart_or_a_wedge_is_a_toast_and_leaves_the_running_shell_uncovered(
         cx: &mut TestAppContext
     ) {
         let mut opened = crate::shell::shell_view::tests::open_shell(cx);
@@ -319,7 +314,25 @@ mod tests {
             let before = shown(&mut opened);
             feed(&mut opened, input.clone());
             assert_eq!(shown(&mut opened), before + 1, "{input:?} is a toast");
+            let covered = opened
+                .shell
+                .read_with(&opened.window, |shell, cx| shell.startup.read(cx).covers());
+            assert!(!covered, "{input:?}");
         }
+    }
+
+    #[gpui::test]
+    fn add_host_opens_the_hosts_page_with_the_pairing_dialog(cx: &mut TestAppContext) {
+        let mut opened = crate::shell::shell_view::tests::open_started_shell(cx);
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_sidebar_command(&sidebar::Command::AddHost, window, cx);
+        });
+        opened.window.run_until_parked();
+        let hosts = opened.window.debug_bounds("settings-page-hosts");
+        assert!(hosts.is_some(), "settings is on Hosts");
+        let pairing = shell.read_with(&opened.window, |shell, _| shell.pairing.is_some());
+        assert!(pairing, "the pairing dialog is up");
     }
 
     #[gpui::test]

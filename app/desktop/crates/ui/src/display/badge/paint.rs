@@ -146,7 +146,7 @@ mod tests {
 
     #[test]
     fn paints_follow_the_variant_and_appearance() {
-        let palette = Theme::default().palette(Surface::Window);
+        let palette = &Theme::default().palette(Surface::Window);
         for &(name, variant, appearance, check) in CASES {
             let paint = Paint::of(variant, palette, appearance);
             assert!(check(&paint, palette), "{name}");

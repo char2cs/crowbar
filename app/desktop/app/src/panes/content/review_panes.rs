@@ -57,6 +57,13 @@ mod tests {
             })
             .unwrap();
         let review = |chat: &str| PaneSpec::review(chat, None).unwrap();
+        let chat = PaneInstance {
+            pane_id: PaneId::new("ch").unwrap(),
+            type_id: chat_type().unwrap(),
+            params: chat_params("c1").unwrap(),
+            state: protocol::PaneState::default(),
+        };
+        open(&mut layout, chat);
         open(
             &mut layout,
             review("c1").instance(PaneId::new("r1").unwrap()),
@@ -65,13 +72,6 @@ mod tests {
             &mut layout,
             review("c2").instance(PaneId::new("r2").unwrap()),
         );
-        let chat = PaneInstance {
-            pane_id: PaneId::new("ch").unwrap(),
-            type_id: chat_type().unwrap(),
-            params: chat_params("c1").unwrap(),
-            state: protocol::PaneState::default(),
-        };
-        open(&mut layout, chat);
         let found = review_panes(&layout);
         let expected = [
             (PaneId::new("r1").unwrap(), "c1".to_owned()),

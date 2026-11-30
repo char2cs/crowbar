@@ -35,12 +35,15 @@ export function drawChatView(
     onSelectPresentation: () => {},
     ...overrides,
   }
-  return render(
+  const store = createWorkspaceStore('w1')
+  const tree = (next: Partial<ComponentProps<typeof AgentChatView>> = {}) => (
     <PlateController>
-      <WorkspaceStoreContext.Provider value={createWorkspaceStore('w1')}>
-        <AgentChatView {...props} />
+      <WorkspaceStoreContext.Provider value={store}>
+        <AgentChatView {...props} {...next} />
       </WorkspaceStoreContext.Provider>
       <GrabEditor />
-    </PlateController>,
+    </PlateController>
   )
+  const view = render(tree())
+  return { ...view, redraw: (next: Parameters<typeof tree>[0]) => view.rerender(tree(next)) }
 }

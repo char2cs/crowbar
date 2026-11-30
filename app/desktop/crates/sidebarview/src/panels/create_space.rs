@@ -9,8 +9,8 @@ use std::rc::Rc;
 
 use gpui::TaskExt as _;
 use gpui::{
-    AnyElement, AppContext as _, Context, Div, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    AnyElement, AppContext as _, Context, Div, Hsla, InteractiveElement, IntoElement, MouseButton,
+    ParentElement, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Command, HostKind, Mode, PathText, SpaceFacts, SpaceIcon};
 use ui::{
@@ -22,8 +22,10 @@ use crate::column::IconEditor;
 use crate::panels::create_space::daemon_picker::daemon_picker;
 use crate::panels::create_space::space_draft::create_command;
 use crate::panels::create_space::space_panel_parts::{field_row, heading, icon_tile, space_footer};
+use crate::panels::washed_on_hover;
 use crate::sidebar::SPACE_LG;
 use crate::sidebar::Sidebar;
+use crate::sidebar::claim_press;
 
 const HEAD_GAP: f32 = 10.0;
 const PANEL_GAP: f32 = 20.0;
@@ -43,6 +45,7 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        self.close_overview(cx);
         let name = cx.new(|cx| TextInput::new("Space Name", cx).on(Surface::Chrome));
         let sidebar = cx.weak_entity();
         let staged = Rc::new(move |icon: SpaceIcon, cx: &mut gpui::App| {
@@ -194,10 +197,11 @@ impl Sidebar {
 
     pub(crate) fn create_space_panel(
         &mut self,
+        ground: Hsla,
         cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
         let draft = self.space.as_ref()?;
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(cx).palette(Surface::Chrome).on_ground(ground);
         let hosts = self.data.hosts();
         let host = hosts.get(draft.host)?;
         let facts = SpaceFacts::of(host, &draft.folder);
@@ -233,11 +237,11 @@ fn folder_row(
     let label = Some(base)
         .filter(|base| !base.is_empty())
         .unwrap_or_else(|| CHOOSE_FOLDER.to_owned());
-    let hover = palette.sidebar_element_hover();
-    field_row(IconName::FolderOpen, "Folder", palette)
-        .id("space-folder")
+    let row = field_row(IconName::FolderOpen, "Folder", palette).id("space-folder");
+    washed_on_hover(row, palette)
+        .debug_selector(|| "space-folder".into())
         .cursor_pointer()
-        .hover(move |style| style.bg(hover))
+        .on_mouse_down(MouseButton::Left, claim_press)
         .on_click(cx.listener(|this, _, window, cx| this.choose_space_folder(window, cx)))
         .child(
             div()

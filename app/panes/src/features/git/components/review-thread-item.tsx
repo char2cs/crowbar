@@ -122,6 +122,7 @@ export function ReviewThreadItem({
 
   const resolveButton = thread.isResolved ? (
     <Button
+      pill
       size="sm"
       variant="ghost"
       className="shrink-0"
@@ -133,6 +134,7 @@ export function ReviewThreadItem({
     </Button>
   ) : (
     <Button
+      pill
       size="sm"
       className="shrink-0"
       variant={header ? 'outline' : 'default'}
@@ -151,7 +153,7 @@ export function ReviewThreadItem({
   return (
     <div
       className={cn(
-        'ui-font whitespace-normal my-1 rounded-lg border border-border',
+        'ui-font whitespace-normal my-1 rounded-xl border border-border',
         header ? 'w-full overflow-hidden bg-card' : 'max-w-xl bg-muted/20',
         thread.isResolved && 'opacity-60',
         isOutdated && outdatedExpanded && 'border-border/40',
@@ -244,12 +246,12 @@ export function ReviewThreadItem({
           <AlertDialogFooter>
             <AlertDialogClose
               render={
-                <Button variant="outline" size="sm">
+                <Button pill variant="outline" size="sm">
                   Cancel
                 </Button>
               }
             />
-            <Button variant="destructive" size="sm" onClick={() => void handleConfirmDelete()}>
+            <Button pill variant="destructive" size="sm" onClick={() => void handleConfirmDelete()}>
               Delete
             </Button>
           </AlertDialogFooter>

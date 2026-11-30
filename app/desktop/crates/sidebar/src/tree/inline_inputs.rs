@@ -41,6 +41,7 @@ impl Tree {
         parent: &RowId,
     ) {
         self.folded.remove(parent);
+        self.shape.change();
         self.editing = Editing::Drafting(parent.clone());
     }
 

@@ -1,13 +1,12 @@
 use gpui::SharedString;
 
 use crate::foundation::IconName;
-use crate::foundation::IconWeight;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TabItem {
     pub(crate) label: Option<SharedString>,
     pub(crate) icon: Option<IconName>,
-    pub(crate) selected_weight: IconWeight,
+    pub(crate) selected_icon: Option<IconName>,
     pub(crate) disabled: bool,
 }
 
@@ -16,16 +15,19 @@ impl TabItem {
         Self {
             label: Some(label.into()),
             icon: None,
-            selected_weight: IconWeight::Regular,
+            selected_icon: None,
             disabled: false,
         }
     }
 
-    pub fn icon(icon: IconName) -> Self {
+    pub fn icon(
+        icon: IconName,
+        selected: IconName,
+    ) -> Self {
         Self {
             label: None,
             icon: Some(icon),
-            selected_weight: IconWeight::Fill,
+            selected_icon: Some(selected),
             disabled: false,
         }
     }
@@ -36,6 +38,7 @@ impl TabItem {
         icon: IconName,
     ) -> Self {
         self.icon = Some(icon);
+        self.selected_icon = Some(icon);
         self
     }
 
@@ -59,54 +62,52 @@ impl TabItem {
 mod tests {
     use super::*;
 
-    type Expect = (Option<&'static str>, Option<IconName>, IconWeight, bool);
+    type Icons = (Option<IconName>, Option<IconName>);
+
+    type Expect = (Option<&'static str>, Icons, bool);
 
     type Case = (&'static str, fn() -> TabItem, Expect);
+
+    const CHECKS: Icons = (Some(IconName::Check), Some(IconName::Check));
+    const CHATS: Icons = (Some(IconName::ChatsCircle), Some(IconName::ChatsCircleFill));
+
+    fn chats() -> TabItem {
+        TabItem::icon(IconName::ChatsCircle, IconName::ChatsCircleFill)
+    }
 
     const CASES: &[Case] = &[
         (
             "text tabs have a label and no icon",
             || TabItem::text("Chat"),
-            (Some("Chat"), None, IconWeight::Regular, false),
+            (Some("Chat"), (None, None), false),
         ),
         (
-            "icon tabs fill when selected",
-            || TabItem::icon(IconName::Check),
-            (None, Some(IconName::Check), IconWeight::Fill, false),
+            "icon tabs change glyph when selected",
+            chats,
+            (None, CHATS, false),
         ),
         (
             "builders add an icon and disable",
             || TabItem::text("Chat").with_icon(IconName::Check).disabled(),
-            (
-                Some("Chat"),
-                Some(IconName::Check),
-                IconWeight::Regular,
-                true,
-            ),
+            (Some("Chat"), CHECKS, true),
         ),
         (
-            "a labelled icon tab keeps its fill weight",
-            || TabItem::icon(IconName::Check).with_label("Chats"),
-            (
-                Some("Chats"),
-                Some(IconName::Check),
-                IconWeight::Fill,
-                false,
-            ),
+            "a labelled icon tab keeps its selected glyph",
+            || chats().with_label("Chats"),
+            (Some("Chats"), CHATS, false),
         ),
     ];
 
     #[test]
     fn constructors_and_builders_set_their_fields() {
-        for &(name, build, (label, icon, weight, disabled)) in CASES {
+        for &(name, build, (label, icons, disabled)) in CASES {
             let tab = build();
             assert_eq!(
                 tab.label.as_ref().map(AsRef::as_ref),
                 label,
                 "{name}: label"
             );
-            assert_eq!(tab.icon, icon, "{name}: icon");
-            assert_eq!(tab.selected_weight, weight, "{name}: weight");
+            assert_eq!((tab.icon, tab.selected_icon), icons, "{name}: icons");
             assert_eq!(tab.disabled, disabled, "{name}: disabled");
         }
     }

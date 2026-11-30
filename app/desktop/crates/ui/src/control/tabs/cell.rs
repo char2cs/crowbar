@@ -7,7 +7,7 @@ use gpui::{
 use crate::control::tabs::tab_item::TabItem;
 use crate::control::tabs::tabs_style::TabsStyle;
 use crate::foundation::Icon;
-use crate::foundation::IconWeight;
+use crate::foundation::IconName;
 use crate::foundation::IndexHandler;
 use crate::foundation::Palette;
 use crate::foundation::Pose;
@@ -17,7 +17,6 @@ use crate::foundation::focus::modality::kept_focus::kept_focus;
 use crate::foundation::focus_ring;
 use crate::foundation::motion::hover;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::radius;
 use crate::foundation::tokens::spacing;
 use crate::foundation::tokens::text_size;
 
@@ -31,7 +30,7 @@ pub(crate) struct Cell {
     item: TabItem,
     index: usize,
     selected: Pose,
-    look: (TabsStyle, &'static Palette),
+    look: (TabsStyle, Palette),
     on_select: Option<IndexHandler>,
 }
 
@@ -39,14 +38,14 @@ impl Cell {
     pub(crate) fn new(
         id: ElementId,
         item: TabItem,
-        look: (TabsStyle, &'static Palette),
+        (style, palette): (TabsStyle, &Palette),
     ) -> Self {
         Self {
             id,
             item,
             index: 0,
             selected: Pose::Off,
-            look,
+            look: (style, *palette),
             on_select: None,
         }
     }
@@ -87,13 +86,13 @@ impl Cell {
             .gap(px(style.icon_gap()))
             .h(px(style.tab_height()))
             .px(spacing::STEP_2)
-            .rounded(radius::MD)
+            .rounded(style.tab_radius())
             .text_color(color)
             .text_size(text_size::SM)
             .font_weight(FontWeight::MEDIUM)
             .whitespace_nowrap();
         frame
-            .when(rung == Pose::On, |d| d.shadow(focus_ring(palette)))
+            .when(rung == Pose::On, |d| d.shadow(focus_ring(&palette)))
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
     }
 
@@ -105,17 +104,17 @@ impl Cell {
     ) -> Hsla {
         let (style, palette) = self.look;
         if self.selected == Pose::On {
-            return style.active_text(palette);
+            return style.active_text(&palette);
         }
-        let rest = style.rest_text(palette);
+        let rest = style.rest_text(&palette);
         hover::color(hover_state, rest..palette.muted_foreground(), window, cx)
     }
 
-    fn icon_weight(&self) -> IconWeight {
+    fn shown_icon(&self) -> Option<IconName> {
         if self.selected == Pose::On {
-            return self.item.selected_weight;
+            return self.item.selected_icon;
         }
-        IconWeight::Regular
+        self.item.icon
     }
 
     fn icon_size(&self) -> f32 {
@@ -129,11 +128,9 @@ impl Cell {
         &self,
         color: Hsla,
     ) -> Option<Icon> {
-        let weight = self.icon_weight();
         let size = self.icon_size();
-        self.item
-            .icon
-            .map(|icon| Icon::new(icon).weight(weight).color(color).size(px(size)))
+        self.shown_icon()
+            .map(|icon| Icon::new(icon).color(color).size(px(size)))
     }
 }
 
@@ -176,27 +173,23 @@ mod tests {
     use gpui::{Modifiers, TestAppContext, point, px};
 
     use super::*;
-    use crate::foundation::IconName;
     use crate::foundation::Surface;
     use crate::foundation::Theme;
     use crate::test_support::probe::{measure, open};
 
-    fn look() -> (TabsStyle, &'static Palette) {
-        (TabsStyle::Pill, Theme::default().palette(Surface::Window))
-    }
-
     fn cell() -> super::Cell {
+        let palette = Theme::default().palette(Surface::Window);
         super::Cell::new(
             ElementId::from("tab"),
-            TabItem::icon(IconName::Gear),
-            look(),
+            TabItem::icon(IconName::Gear, IconName::GearDuotone),
+            (TabsStyle::Pill, &palette),
         )
     }
 
     #[gpui::test]
     fn height_follows_the_style(cx: &mut TestAppContext) {
         let bounds = measure(cx, |_, _| cell());
-        assert!((f32::from(bounds.size.height) - 32.0).abs() < f32::EPSILON);
+        assert!((f32::from(bounds.size.height) - 30.0).abs() < f32::EPSILON);
     }
 
     #[gpui::test]

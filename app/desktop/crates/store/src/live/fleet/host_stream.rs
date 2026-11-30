@@ -1,11 +1,11 @@
 mod backoff;
 mod ended;
 mod file_change;
-mod files_hold;
-mod files_wire;
 mod host_stream_event;
 mod icon_ask;
 mod icon_fetch;
+mod scope_hold;
+mod scope_wire;
 mod step;
 mod terminal_offer;
 
@@ -13,14 +13,14 @@ use std::sync::Arc;
 
 use daemonapi::{Connection, Dial, Frame};
 use serde_json::json;
-use tokio::sync::mpsc;
+use tokio::sync::{Notify, mpsc};
 
 use crate::journal_sink::emit;
 use crate::live::OutcomeSink;
 use crate::live::fleet::host_stream::backoff::Backoff;
 use crate::live::fleet::host_stream::ended::Ended;
-use crate::live::fleet::host_stream::files_hold::FilesHold;
 use crate::live::fleet::host_stream::host_stream_event::HostStreamEvent;
+use crate::live::fleet::host_stream::scope_hold::ScopeHold;
 use crate::live::fleet::host_stream::step::{Step, next_step};
 use crate::live::fleet::host_stream::terminal_offer::read_terminal_support;
 use crate::live::fleet::stream_control::StreamControl;
@@ -37,6 +37,7 @@ pub(crate) struct HostStream {
     pub(crate) dial: Arc<dyn Dial>,
     pub(crate) client: daemonapi::Client,
     pub(crate) outcome: OutcomeSink,
+    pub(crate) redial: Arc<Notify>,
 }
 
 impl HostStream {
@@ -65,7 +66,10 @@ impl HostStream {
             state.lose_snapshot(&self.host);
             state.link(&self.host, LinkState::Down);
         });
-        tokio::time::sleep(backoff.wait()).await;
+        tokio::select! {
+            () = tokio::time::sleep(backoff.wait()) => {},
+            () = self.redial.notified() => backoff.reset(),
+        }
         ended
     }
 
@@ -120,7 +124,7 @@ impl HostStream {
     ) {
         match control {
             StreamControl::Resubscribe => self.subscribe(outgoing),
-            StreamControl::FollowFiles => FilesHold::sync_held(files, outgoing),
+            StreamControl::FollowScopes => ScopeHold::sync_held(files, outgoing),
         }
     }
 
@@ -169,7 +173,7 @@ impl HostStream {
             Frame::Error { problem } => emit(&HostStreamEvent::Refused { host, problem }),
             _ => {
                 self.apply(frame);
-                FilesHold::sync_held(files, outgoing);
+                ScopeHold::sync_held(files, outgoing);
             },
         }
     }
@@ -182,7 +186,7 @@ impl HostStream {
         self.set_link(LinkState::Live);
         self.apply(frame);
         self.subscribe(outgoing);
-        let held = files.insert(FilesHold::new(
+        let held = files.insert(ScopeHold::new(
             &self.hub,
             &self.host,
             Arc::clone(&self.outcome),
@@ -226,14 +230,13 @@ impl HostStream {
     }
 }
 
-type Wire<'a> = (&'a mpsc::UnboundedSender<String>, &'a mut Option<FilesHold>);
+type Wire<'a> = (&'a mpsc::UnboundedSender<String>, &'a mut Option<ScopeHold>);
 
 #[cfg(test)]
 mod tests {
     use std::collections::VecDeque;
     use std::sync::{Arc, Mutex};
-
-    use tokio::sync::Notify;
+    use std::time::Duration;
 
     use super::*;
     use daemonapi::Opening;
@@ -280,6 +283,7 @@ mod tests {
         hub: Arc<Hub>,
         changed: Arc<Notify>,
         controls: mpsc::UnboundedSender<StreamControl>,
+        redial: Arc<Notify>,
     }
 
     fn start(connections: Vec<Connection>) -> Rig {
@@ -310,18 +314,21 @@ mod tests {
             Arc::new(move || wake.notify_one()),
         );
         let (controls, inbox) = mpsc::unbounded_channel();
+        let redial = Arc::new(Notify::new());
         let stream = HostStream {
             hub: Arc::clone(&hub),
             host: "local".into(),
             dial,
             client,
             outcome: Arc::new(|_| {}),
+            redial: Arc::clone(&redial),
         };
         tokio::spawn(stream.run(inbox));
         Rig {
             hub,
             changed,
             controls,
+            redial,
         }
     }
 
@@ -393,7 +400,7 @@ mod tests {
         rig.until(old_replaced_by_new).await;
     }
 
-    const LISTING_DEADLINE: std::time::Duration = std::time::Duration::from_secs(5);
+    const LISTING_DEADLINE: Duration = Duration::from_secs(5);
     const CHAT: &str = r#"{"t":"entity","scope":"projects","kind":"chat","id":"c","v":1,"data":{"id":"c","projectId":"p","workspaceId":"w"}}"#;
 
     #[tokio::test(start_paused = true)]
@@ -411,6 +418,35 @@ mod tests {
         tokio::time::timeout(LISTING_DEADLINE, listed)
             .await
             .expect("the root is listed");
+    }
+
+    const FORGE: &str = r#"{"op":"sub","scope":"forge:w"}"#;
+
+    async fn until_asked(
+        peer: &mut Peer,
+        wanted: &str,
+    ) {
+        while peer.requests.recv().await.unwrap() != wanted {}
+    }
+
+    async fn forge_asked(peer: &mut Peer) {
+        peer.frames.send(READY.into()).await.unwrap();
+        peer.frames.send(CHAT.into()).await.unwrap();
+        peer.frames.send(SYNCED.into()).await.unwrap();
+        tokio::time::timeout(LISTING_DEADLINE, until_asked(peer, FORGE))
+            .await
+            .expect("the forge scope is asked for");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_reconnected_stream_holds_the_followed_chats_forge_scope_again() {
+        let (first, mut one) = pair();
+        let (second, mut two) = pair();
+        let rig = start(vec![first, second]);
+        rig.hub.edit(|state| state.panels.follow(Some("c".into())));
+        forge_asked(&mut one).await;
+        drop(one);
+        forge_asked(&mut two).await;
     }
 
     #[derive(Clone, Copy, Debug)]
@@ -488,5 +524,23 @@ mod tests {
         let seen = links_at(&dial, 3).await;
         let down = LinkState::Down;
         assert_eq!(seen, [LinkState::Connecting, down, down]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn redial_ends_the_backoff_wait_without_advancing_time() {
+        let dial = Arc::new(Unreachable::default());
+        let rig = start_dialling(Arc::clone(&dial) as Arc<dyn Dial>, FakeDaemon::shared());
+        dial.hub.set(Arc::clone(&rig.hub)).ok();
+        links_at(&dial, 2).await;
+        let pressed = tokio::time::Instant::now();
+        rig.redial.notify_waiters();
+        links_at(&dial, 3).await;
+        assert_eq!(pressed.elapsed(), Duration::ZERO);
+        links_at(&dial, 4).await;
+        assert_eq!(
+            pressed.elapsed(),
+            Duration::from_secs(1),
+            "the backoff starts over"
+        );
     }
 }

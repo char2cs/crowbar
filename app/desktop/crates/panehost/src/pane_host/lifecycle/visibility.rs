@@ -97,7 +97,11 @@ impl PaneHost {
         let Some(runtime) = self.panes.get(pane) else {
             return Ok(());
         };
-        match self.lifecycle_of(&runtime.type_id) {
+        let mut lifecycle = self.lifecycle_of(&runtime.type_id);
+        if held_off_screen(layout, pane) {
+            lifecycle = PaneLifecycle::KeepAlive;
+        }
+        match lifecycle {
             PaneLifecycle::KeepAlive => self.hide_in_place(pane, layout),
             PaneLifecycle::Parkable => {
                 let sent = self.send_lifecycle(pane, Lifecycle::Park, layout);
@@ -151,7 +155,8 @@ impl PaneHost {
         event: Lifecycle,
         layout: &Layout,
     ) -> Result<()> {
-        let Some(runtime) = self.panes.get(pane).filter(|runtime| runtime.is_mounted()) else {
+        let runtime = self.panes.get_mut(pane);
+        let Some(runtime) = runtime.filter(|runtime| runtime.is_mounted()) else {
             return Ok(());
         };
         let frame = runtime.lifecycle_frame(pane, event, layout.pane(pane));
@@ -185,14 +190,72 @@ impl PaneHost {
     }
 }
 
+fn held_off_screen(
+    layout: &Layout,
+    pane: &PaneId,
+) -> bool {
+    let group = layout.tab_of(pane).and_then(|tab| tab.group_of(pane));
+    let composing = layout.composers().any(|(_, held)| &held.pane_id == pane);
+    composing || group.is_some_and(|group| group.tucks_away(pane))
+}
+
 #[cfg(test)]
 mod tests {
+    use layout::Command;
+    use protocol::Params;
     use webview::{Bounds, Call, Visibility};
 
     use super::*;
+    use crate::pane_host::reconcile::Keyboard;
     use crate::pane_host::reconcile::{Covered, Overlays, PaneDisplay, PaneKinds};
     use crate::test_support::fixture::Fixture;
     use crate::test_support::*;
+    use layout::EditorView;
+
+    const SHOWN: (Option<&str>, Keyboard) = (Some("n"), Keyboard::Pane);
+    const AWAY: (Option<&str>, Keyboard) = (None, Keyboard::Pane);
+
+    fn composer_on_screen() -> (Fixture, Layout) {
+        let mut f = fixture();
+        let layout = composing(instance("n", "core.chat"));
+        f.sync_layout(layout.clone(), &["n"], SHOWN);
+        register(&mut f, "n", "core.chat");
+        (f, layout)
+    }
+
+    #[test]
+    fn a_composer_that_stops_being_visible_is_hidden_not_destroyed() {
+        let (mut f, layout) = composer_on_screen();
+        let events = f.sync_layout(layout, &[], AWAY);
+        assert!(events.is_empty(), "no state is discarded: {events:?}");
+        assert_eq!(
+            lifecycle_events(&f.mock),
+            [Lifecycle::Mount, Lifecycle::Activate, Lifecycle::Deactivate],
+            "neither parked nor destroyed"
+        );
+        let held = f.host.panes.get(&PaneId::new("n").unwrap());
+        assert!(
+            held.is_some_and(|pane| pane.slot.is_some()),
+            "its view kept"
+        );
+    }
+
+    #[test]
+    fn a_composer_shown_again_is_activated_with_its_current_params() {
+        let (mut f, mut layout) = composer_on_screen();
+        f.sync_layout(layout.clone(), &[], AWAY);
+        let params = Params::default().with("threadId", "draft-2").unwrap();
+        let renamed = Command::SetPaneParams {
+            pane: PaneId::new("n").unwrap(),
+            params: params.clone(),
+        };
+        layout.apply(renamed).unwrap();
+        f.sync_layout(layout, &["n"], SHOWN);
+        assert_eq!(last_lifecycle(&f.mock), Some((Lifecycle::Activate, params)));
+        let mounts = lifecycle_events(&f.mock);
+        let mounts = mounts.iter().filter(|event| **event == Lifecycle::Mount);
+        assert_eq!(mounts.count(), 1, "the same page");
+    }
 
     #[test]
     fn keep_alive_panes_are_hidden_not_parked() {
@@ -249,6 +312,8 @@ mod tests {
         let everything = Overlays {
             covered: Covered::Everything,
             cutout: None,
+            spared: None,
+            typing: false,
         };
         f.sync_under(&panes, &["c"], everything);
         assert_eq!(view_calls(&f, shown), ["cover", "focus_parent"], "covered");
@@ -379,6 +444,28 @@ mod tests {
             );
             assert_eq!(f.host.display(&pane.pane_id), display, "{type_id}");
         }
+    }
+
+    #[test]
+    fn a_hidden_ide_keeps_its_tab_s_page_until_it_is_shown_again() {
+        let mut f = fixture();
+        let panes = [instance("c", "core.chat"), instance("r", "ext.git.review")];
+        f.sync(&panes, &["c", "r"], Some("r"));
+        register(&mut f, "r", "ext.git.review");
+        let mut layout = f.layout.clone();
+        let chat = PaneId::new("c").unwrap();
+        let set = |view| Command::SetEditorView {
+            pane: chat.clone(),
+            view,
+        };
+        layout.apply(set(EditorView::Closed)).unwrap();
+        f.sync_layout(layout.clone(), &["c"], (Some("c"), Keyboard::Pane));
+        layout.apply(set(EditorView::Open)).unwrap();
+        f.sync_layout(layout, &["c", "r"], (Some("r"), Keyboard::Pane));
+        let events = lifecycle_events(&f.mock);
+        assert!(!events.contains(&Lifecycle::Park), "{events:?}");
+        let mounts = events.iter().filter(|event| **event == Lifecycle::Mount);
+        assert_eq!(mounts.count(), 1, "the same page");
     }
 
     const CASES: &[(&str, &str, Lifecycle)] = &[

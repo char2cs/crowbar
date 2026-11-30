@@ -26,6 +26,8 @@ pub enum Error {
     NotAChat(PaneId),
     #[error("pane {0} is a chat, not an editor tab")]
     ChatIsNotATab(PaneId),
+    #[error("pane {0} cannot stand outside a chat")]
+    NotTopLevel(PaneId),
     #[error("index {index} is out of range for {len} items")]
     IndexOutOfRange { index: usize, len: usize },
     #[error("the path does not address a split")]
@@ -36,8 +38,6 @@ pub enum Error {
     TooManyTabs { limit: usize },
     #[error("tab {tab:?} holds at most {limit} panes")]
     TooManyPanes { tab: TabId, limit: usize },
-    #[error("tab {0:?} already belongs to a space")]
-    Owned(TabId),
     #[error("cannot read the stored layout: {0}")]
     Unreadable(String),
     #[error("invalid layout: {0}")]

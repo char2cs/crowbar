@@ -1,12 +1,14 @@
 mod branch_import;
 mod chat_reads;
 mod dialogs;
+mod draft_reads;
 mod folder_browse;
 mod local_link;
 mod pairing;
 mod ports;
 mod projects;
 pub(crate) mod settings_core;
+mod space_themes;
 mod system_check;
 
 pub use branch_import::{Availability, BranchImport, BranchListing, ImportBranch, ImportPlan};
@@ -17,8 +19,10 @@ pub use pairing::offer::Offer;
 pub use pairing::offer_state::OfferState;
 pub use pairing::pairing_session::{PairingPending, PairingSession, PairingStage, PairingState};
 pub use ports::Ports;
+pub use projects::landing::Landing;
 pub use projects::projects_load::ProjectsLoad;
 pub use settings_core::{SettingsAdapter, SystemFonts};
+pub use space_themes::{StoredTheme, remember_space, save_space_theme, space_theme, stored_theme};
 pub use system_check::{SystemCheck, Tool, ToolReport};
 
 use std::sync::Arc;
@@ -32,10 +36,8 @@ use crate::live::Fleet;
 use crate::live::HostDesk;
 use crate::live::HostSpec;
 use crate::live::Hub;
-use crate::live::IconCache;
 use crate::live::SettingsSlot;
 use crate::live::State;
-use crate::live::ViewedFiles;
 use crate::live::panel_loader;
 use crate::live::{Dialled, relay_for, slot_for};
 use crate::sidebar_commands::SidebarCommands;
@@ -97,8 +99,7 @@ impl Store {
         let mut state = State::new(slots);
         let settings = SettingsSlot::default();
         state.settings = settings.clone();
-        state.icons = IconCache::in_dir(desk.notes.directory().join("space-icons"));
-        state.viewed = ViewedFiles::in_dir(&desk.notes.directory());
+        state.keep_files_beside(&desk.notes);
         let hub = Hub::new(state, signal);
         let fleet = Fleet::new(handle, &hub, (transport, Arc::clone(&outcome)));
         followed
@@ -129,11 +130,6 @@ impl Store {
         self.hub.read(crate::live::workspace_root::of)
     }
 
-    pub fn active_project(&self) -> Option<String> {
-        self.hub
-            .read(|state| crate::reads::active_project(state).map(|id| id.as_str().to_owned()))
-    }
-
     pub fn commands(&self) -> SidebarCommands {
         self.commands.clone()
     }
@@ -142,7 +138,11 @@ impl Store {
         !matches!(
             command,
             Command::OpenSettings
+                | Command::EditTheme
+                | Command::ReopenClosedTab
+                | Command::SetSidebarSide(_)
                 | Command::OpenHostSettings(_)
+                | Command::AddHost
                 | Command::OpenRow(_)
                 | Command::ImportRepo
                 | Command::ChooseSpaceFolder(_)
@@ -166,9 +166,9 @@ impl Store {
         chat: Option<&str>,
     ) {
         self.hub
-            .edit(|state| state.panels.follow(chat.map(str::to_owned)));
+            .edit_view(|state| state.panels.follow(chat.map(str::to_owned)));
         self.fleet
-            .steer(None, crate::live::StreamControl::FollowFiles);
+            .steer(None, crate::live::StreamControl::FollowScopes);
         panel_loader::followed_ask::ask(&self.hub, (&self.commands.handle, &self.commands.outcome));
     }
 
@@ -179,9 +179,9 @@ impl Store {
         if self.hub.read(|state| state.watched_chats == chats) {
             return;
         }
-        self.hub.edit(|state| state.watched_chats = chats);
+        self.hub.edit_view(|state| state.watched_chats = chats);
         self.fleet
-            .steer(None, crate::live::StreamControl::FollowFiles);
+            .steer(None, crate::live::StreamControl::FollowScopes);
     }
 }
 
@@ -198,7 +198,7 @@ mod tests {
 
     use protocol::DaemonTransport;
     use sidebar::{
-        ActiveSpace as _, Command, ProjectId, RowId, ScopeSync, Sink as _, SpaceList as _,
+        ActiveSpace as _, Command, HostId, HostSpaces as _, ProjectId, RowId, ScopeSync, Sink as _,
     };
     use tokio::sync::{Notify, mpsc};
 
@@ -341,7 +341,7 @@ mod tests {
         changed: &Notify,
     ) {
         let view = data.view();
-        while view.sync() != ScopeSync::Ready {
+        while view.sync_on(&HostId::from("local")) != ScopeSync::Ready {
             changed.notified().await;
         }
     }
@@ -359,7 +359,7 @@ mod tests {
         let mut rig = start();
         let view = rig.data.view();
         assert_eq!(
-            view.sync(),
+            view.sync_on(&HostId::from("local")),
             ScopeSync::Pending,
             "nothing has been heard yet"
         );
@@ -381,7 +381,7 @@ mod tests {
         until_opened(&rig.opened, &rig.changed).await;
         assert!(matches!(
             rig.opened.lock().unwrap()[0],
-            Outcome::OpenChat(_)
+            Outcome::OpenChat { .. }
         ));
         assert!(
             commands
@@ -393,6 +393,12 @@ mod tests {
 
     fn the_shells_own_commands_are_not_served_here() {
         assert!(!Store::serves(&Command::OpenSettings));
+        assert!(!Store::serves(&Command::ReopenClosedTab));
+        assert!(!Store::serves(&Command::AddHost));
+        assert!(Store::serves(&Command::RetryHost("box".into())));
+        assert!(!Store::serves(&Command::SetSidebarSide(
+            sidebar::DockSide::Right
+        )));
         assert!(!Store::serves(&Command::OpenRow(RowId::from("x"))));
         assert!(!Store::serves(&Command::SetFileTreeFlag {
             flag: sidebar::FileTreeFlag::Hidden,
@@ -446,6 +452,8 @@ mod tests {
         rig.data.focus_chat(Some("hc"));
         let held = Some(r#"{"op":"sub","scope":"files:hw"}"#.to_owned());
         assert_eq!(rig.next_request().await, held);
+        let forge = Some(r#"{"op":"sub","scope":"forge:hw"}"#.to_owned());
+        assert_eq!(rig.next_request().await, forge, "and its pull request");
         assert!(rig.until(|state| root_names(state) == ["a.txt"]).await);
         rig.daemon.ok("GET", ROOT, TWO_FILES);
         let status = r#"{"branch":"feature","files":[]}"#;
@@ -464,6 +472,8 @@ mod tests {
         rig.data.focus_chat(None);
         let released = Some(r#"{"op":"unsub","scope":"files:hw"}"#.to_owned());
         assert_eq!(rig.next_request().await, released);
+        let unforged = Some(r#"{"op":"unsub","scope":"forge:hw"}"#.to_owned());
+        assert_eq!(rig.next_request().await, unforged);
         rig.data.watch_chats(["bo".to_owned()].into());
         let watched = Some(r#"{"op":"sub","scope":"files:b"}"#.to_owned());
         assert_eq!(

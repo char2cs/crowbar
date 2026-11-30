@@ -134,6 +134,11 @@ describe('ExcalidrawTakeover', () => {
     expect(screen.getByTestId('excalidraw-takeover')).toBeInTheDocument()
   })
 
+  it('keeps its own swipes, so panning the canvas never moves the IDE shell', async () => {
+    await renderOpenTakeover()
+    expect(screen.getByTestId('excalidraw-takeover')).toHaveAttribute('data-swipe', 'keep')
+  })
+
   it('closes when the close button is clicked, without saving/uploading/inserting anything', async () => {
     const { onClose, onInsertMarkdown } = await renderOpenTakeover()
     fireEvent.click(screen.getByRole('button', { name: /close/i }))

@@ -8,12 +8,14 @@ use gpui::{
     Styled, Window, div, px, relative,
 };
 use sidebar::{Expansion, Hold, Intent, RemovalTray, Row, RowKind, Titling};
-use ui::{Icon, IconName, IconWeight, Palette, Surface, Theme, radius, spacing};
+use ui::{Icon, IconName, Palette, Surface, Theme, radius, spacing};
 
+use crate::column::repo_mark_view;
 use crate::panels::chats::parts::RowGlyph;
 use crate::panels::chats::parts::report;
 use crate::panels::chats::parts::row_shell;
-use crate::sidebar::{ICON_LARGE, ICON_SMALL, TEXT_BODY};
+use crate::panels::chats::parts::{hovered_by, row_hover, row_wash, wash_share};
+use crate::sidebar::{ICON_LARGE, ICON_SMALL, TEXT_BODY, TEXT_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
 
 const BAR_INSET: f32 = 8.0;
@@ -36,7 +38,7 @@ impl RenderOnce for RemovingRow {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let theme = Theme::of(cx);
+        let theme = *Theme::of(cx);
         let (mono, palette) = (theme.mono_family(), theme.palette(Surface::Chrome));
         let drain = self.hold.drain(self.now, RemovalTray::DRAIN);
         if drain > 0.0 {
@@ -45,20 +47,22 @@ impl RenderOnce for RemovingRow {
         let seconds = figure(
             self.hold.seconds_left(self.now).to_string(),
             theme.ui_family(),
-            palette,
+            &palette,
         );
         let keep = RowAction::Intent(Intent::Keep(self.row.id.clone()));
         let id = ElementId::from(SharedString::from(format!(
             "removing-{}",
             self.row.id.as_str()
         )));
-        row_shell(id, self.row.depth, palette)
-            .hover(move |style| style.bg(palette.sidebar_element_idle()))
-            .child(glyph(&self.row, palette))
+        let hover = row_hover(&id, window, cx);
+        let wash = row_wash(&palette).opacity(wash_share(&hover, window, cx));
+        let shell = row_shell(id, self.row.depth, &palette).bg(wash);
+        hovered_by(shell, &hover)
+            .children(glyph(&self.row, &palette))
             .child(title(&self.row, mono))
             .child(seconds)
-            .child(keep_button(palette).on_click(report(&self.handler, keep)))
-            .child(drain_bar(drain, palette))
+            .child(keep_button(&palette).on_click(report(&self.handler, keep)))
+            .child(drain_bar(drain, &palette))
     }
 }
 
@@ -71,8 +75,9 @@ fn title(
         .min_w_0()
         .truncate()
         .text_size(TEXT_BODY)
-        .font_weight(FontWeight::MEDIUM)
-        .when(row.kind == RowKind::Branch, |d| d.font_family(mono))
+        .when(row.kind == RowKind::Branch, |d| {
+            d.font_family(mono).text_size(TEXT_SMALL)
+        })
         .when(row.titling == Titling::Provisional, Styled::italic)
         .child(row.label.clone())
 }
@@ -98,19 +103,15 @@ fn drain_bar(
 fn glyph(
     row: &Row,
     palette: &Palette,
-) -> impl IntoElement {
-    let frame = div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .size(ICON_LARGE);
-    match RowGlyph::of(row, Expansion::Expanded) {
-        RowGlyph::Icon(name, weight, _) => {
-            frame.child(Icon::new(name).weight(weight).color(palette.foreground()))
-        },
-        RowGlyph::Spinner | RowGlyph::Mark => frame.child(Icon::new(IconName::ChatsCircle)),
-    }
+) -> Option<Div> {
+    let drawn = match RowGlyph::of(row, Expansion::Expanded)? {
+        RowGlyph::Icon(name) => Icon::new(name)
+            .color(palette.foreground())
+            .into_any_element(),
+        RowGlyph::Mark => repo_mark_view(row.mark.as_ref()?, palette),
+    };
+    let frame = div().flex().flex_none().items_center().justify_center();
+    Some(frame.size(ICON_LARGE).child(drawn))
 }
 
 fn figure(
@@ -133,15 +134,10 @@ fn figure(
         .child(text)
 }
 
-fn keep_button(palette: &'static Palette) -> Stateful<Div> {
-    let hovered = move |style: gpui::StyleRefinement| {
-        style
-            .bg(palette.sidebar_element_hover())
-            .text_color(palette.foreground())
-    };
-    let undo = Icon::new(IconName::ArrowUUpLeft)
-        .weight(IconWeight::Bold)
-        .size(ICON_SMALL);
+fn keep_button(palette: &Palette) -> Stateful<Div> {
+    let (fill, ink) = (palette.sidebar_element_hover(), palette.foreground());
+    let hovered = move |style: gpui::StyleRefinement| style.bg(fill).text_color(ink);
+    let undo = Icon::new(IconName::ArrowUUpLeftBold).size(ICON_SMALL);
     div()
         .id("keep")
         .flex()
@@ -185,7 +181,15 @@ mod tests {
             now,
             handler: Rc::clone(&handler),
         });
-        assert_eq!(f32::from(bounds.size.height), 38.0);
+        assert_eq!(f32::from(bounds.size.height), 40.0);
+    }
+
+    #[test]
+    fn a_held_thread_has_no_glyph_and_a_folder_keeps_it() {
+        let palette = Theme::default().palette(Surface::Chrome);
+        let folder = Row::new("f", RowKind::Folder, 1, "src");
+        assert!(glyph(&chat("x"), &palette).is_none());
+        assert!(glyph(&folder, &palette).is_some());
     }
 
     #[gpui::test]
@@ -194,7 +198,7 @@ mod tests {
         let cx = mount(cx, move |_, _| {
             div()
                 .flex()
-                .child(keep_button(palette).debug_selector(|| "keep".into()))
+                .child(keep_button(&palette).debug_selector(|| "keep".into()))
         });
         let bounds = cx.debug_bounds("keep").unwrap_or_default();
         assert_eq!(

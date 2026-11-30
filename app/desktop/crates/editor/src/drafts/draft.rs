@@ -6,6 +6,8 @@ pub struct Draft {
     pub uri: String,
     pub text: String,
     pub saved_text: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub detached: bool,
 }
 
 impl Draft {
@@ -31,6 +33,7 @@ mod tests {
             uri: "crowbar://host/%2Fa".to_owned(),
             text: text.to_owned(),
             saved_text: saved_text.to_owned(),
+            detached: false,
         }
     }
 

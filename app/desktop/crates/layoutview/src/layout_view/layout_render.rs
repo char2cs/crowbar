@@ -1,24 +1,21 @@
 use std::time::Instant;
 
 use gpui::{
-    AnyElement, App, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
+    AnyElement, App, Context, Div, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
     ParentElement, Render, Styled, Window, canvas, div, px,
 };
 use layout::{Axis, DragSubject, Sash as ModelSash};
 use protocol::PaneId;
-use ui::{DraggedRow, Motion, Portal, Sash, SashDrag, Surface, Theme, Wordmark};
+use ui::{Button, DraggedRow, Motion, Portal, Sash, SashDrag, Surface, Theme};
 
+use crate::empty_stage::EmptyStage;
 use crate::geometry::pane_frame::PaneFrame;
+use crate::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
 use crate::layout_view::drag::drop_preview::drop_preview;
 use crate::layout_view::hover_source::HoverSource;
 use crate::layout_view::pane::pane_cell::pane_box;
 use crate::layout_view::pane::pane_handle::PaneHandle;
-use ideshell::STRIP_HEIGHT;
-
-const LOGO_SHARE: f32 = 0.14;
-const LOGO_MIN_WIDTH: f32 = 96.0;
-const LOGO_MAX_WIDTH: f32 = 148.0;
 
 impl Render for LayoutView {
     fn render(
@@ -27,12 +24,17 @@ impl Render for LayoutView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let (now, motion) = (self.clock.now(), Motion::of(cx));
+        self.ide.step((now, motion));
         let busy = self.rings.is_running(now, motion)
             || self.handles.is_running(now, motion)
-            || self.drop.is_running(now, motion);
+            || self.reveals.is_running(now, motion)
+            || self.drop.is_running(now, motion)
+            || self.ide.is_running();
         if busy {
             window.request_animation_frame();
         }
+        self.announce_hole(window, cx);
+        self.announce_frame(window, cx);
         let view = cx.entity();
         div()
             .id("layout-view")
@@ -40,15 +42,15 @@ impl Render for LayoutView {
             .size_full()
             .child(
                 canvas(
-                    move |bounds, _, cx: &mut App| {
-                        view.update(cx, |this, cx| this.measured(bounds, cx));
+                    move |bounds, window, cx: &mut App| {
+                        view.update(cx, |this, cx| this.measured(bounds, window, cx));
                     },
                     |_, (), _, _| {},
                 )
                 .absolute()
                 .size_full(),
             )
-            .children(self.logo(cx))
+            .children(self.empty_stage(cx))
             .children(self.pane_cells(window, cx))
             .children(self.sashes(cx))
             .children(self.drop_layer(cx))
@@ -62,30 +64,62 @@ impl Render for LayoutView {
 }
 
 impl LayoutView {
-    pub(crate) fn shows_logo(&self) -> bool {
-        self.tab.is_none()
+    pub fn set_empty_stage(
+        &mut self,
+        empty: EmptyStage,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.empty = empty;
+        cx.notify();
     }
 
-    fn logo(
+    fn announce_hole(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let hole = self.handle_hole(cx);
+        if hole == self.announced_hole {
+            return;
+        }
+        self.announced_hole = hole;
+        cx.defer_in(window, |_, _, cx| cx.emit(LayoutEvent::Hovered));
+    }
+
+    fn announce_frame(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.ide.is_still() && self.ide.announced.is_none() {
+            return;
+        }
+        let holes = self.holes(self.local());
+        let changed = self.ide.announced.as_ref() != Some(&holes);
+        self.ide.announced = (!self.ide.is_still()).then_some(holes);
+        if changed {
+            cx.defer_in(window, |_, _, cx| cx.emit(LayoutEvent::Framed));
+        }
+    }
+
+    fn empty_stage(
         &self,
-        cx: &App,
+        cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
-        if !self.shows_logo() {
+        if self.tab.is_some() {
             return None;
         }
-        let smaller_side = f32::from(self.bounds.size.width.min(self.bounds.size.height));
-        let width = (smaller_side * LOGO_SHARE).clamp(LOGO_MIN_WIDTH, LOGO_MAX_WIDTH);
         let local = self.local();
         let frame = PaneFrame::new(local, local, self.chrome);
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let offered = self.empty == EmptyStage::NewThread;
+        let button = offered.then(|| new_thread_button(cx));
+        let palette = &Theme::of(cx).palette(Surface::Window);
         let stage = pane_box(&frame, local, palette)
-            .bg(palette.pane_background())
-            .pt(px(STRIP_HEIGHT))
             .flex()
             .items_center()
             .justify_center()
-            .child(Wordmark::new(px(width)))
-            .child(ui::window_drag_strip(STRIP_HEIGHT));
+            .children(button)
+            .debug_selector(|| "empty-stage".into());
         Some(stage.into_any_element())
     }
 
@@ -96,16 +130,19 @@ impl LayoutView {
         cx: &mut Context<'_, Self>,
     ) -> Option<PaneHandle> {
         let opacity = self.handles.opacity(pane, now, motion);
-        let crowded = self.tab.as_ref().is_some_and(|tab| tab.group_count() > 1);
-        if !crowded || opacity <= 0.0 {
+        let tab = self.tab.as_ref().filter(|tab| tab.group_count() > 1)?;
+        if opacity <= 0.0 {
             return None;
         }
+        let top = tab.group_of(pane)?.top()?;
+        let on_close = (!tab.is_pinned()).then(|| Self::close_action(top, cx));
         Some(PaneHandle {
-            pane: pane.clone(),
+            pane: top.clone(),
             source: std::rc::Rc::clone(&self.source),
             opacity,
-            on_detach: Self::detach_action(pane, cx),
-            on_close: Self::close_action(pane, cx),
+            reveal: self.reveals.opacity(pane, now, motion),
+            on_detach: Self::detach_action(top, cx),
+            on_close,
             on_hover: [
                 Self::leave_action((HoverSource::Handle, pane), cx),
                 Self::enter_action((HoverSource::Handle, pane), cx),
@@ -157,13 +194,21 @@ impl LayoutView {
         cx: &App,
     ) -> Option<AnyElement> {
         let rect = self.drop.preview(self.clock.now(), Motion::of(cx))?;
-        let accent = Theme::of(cx).palette(Surface::Window).secondary();
+        let accent = Theme::of(cx).palette(Surface::Window).pane_accent();
         let preview = Portal::here("drop-preview", move |_, _| {
             ui::Shaped::seen(drop_preview(rect, accent), ui::radius::LG)
         })
         .float(ui::Float::Drag);
         Some(div().absolute().inset_0().child(preview).into_any_element())
     }
+}
+
+fn new_thread_button(cx: &mut Context<'_, LayoutView>) -> Div {
+    let pressed = cx.listener(|_, _, _, cx| cx.emit(LayoutEvent::NewThread));
+    let button = Button::new("empty-new-thread", "New thread").on_click(pressed);
+    div()
+        .debug_selector(|| "empty-new-thread".into())
+        .child(button)
 }
 
 fn ui_axis(axis: Axis) -> ui::Axis {
@@ -175,9 +220,45 @@ fn ui_axis(axis: Axis) -> ui::Axis {
 
 #[cfg(test)]
 mod tests {
+    use gpui::{Modifiers, TestAppContext};
     use layout::Axis;
 
     use super::*;
+    use crate::test_support::{layout_of, open};
+
+    #[gpui::test]
+    fn an_empty_stage_draws_a_pane_and_a_button_only_when_offered(cx: &mut TestAppContext) {
+        let empty = open(cx, &layout::Layout::default());
+        let (view, opened, cx) = (empty.view, empty.opened, empty.cx);
+        cx.run_until_parked();
+        let pane = cx
+            .debug_bounds("empty-stage")
+            .expect("a pane to compose in");
+        let bounds = view.read_with(cx, |view, _| view.bounds);
+        assert!(pane.size.width > bounds.size.width / 2.0, "{pane:?}");
+        assert_eq!(cx.debug_bounds("empty-new-thread"), None, "bare");
+        view.update(cx, |view, cx| {
+            view.set_empty_stage(EmptyStage::NewThread, cx);
+        });
+        cx.run_until_parked();
+        let button = cx.debug_bounds("empty-new-thread").expect("a button");
+        cx.simulate_click(button.center(), Modifiers::none());
+        assert_eq!(*opened.borrow(), [LayoutEvent::NewThread]);
+        let populated = open(cx, &layout_of("a", &[]));
+        let cx = populated.cx;
+        cx.run_until_parked();
+        assert_eq!(cx.debug_bounds("empty-stage"), None, "a tab is open");
+    }
+
+    #[gpui::test]
+    fn the_pane_ends_where_the_content_ends_at_a_half_pixel_width(cx: &mut TestAppContext) {
+        let empty = open(cx, &layout::Layout::default());
+        let cx = empty.cx;
+        cx.simulate_resize(gpui::size(px(900.5), px(600.0)));
+        cx.run_until_parked();
+        let pane = cx.debug_bounds("empty-stage").expect("a pane");
+        assert_eq!(pane.right(), px(900.5));
+    }
 
     #[test]
     fn model_axes_map_to_the_matching_sash_axes() {

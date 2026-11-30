@@ -3,7 +3,9 @@ use std::time::Instant;
 use gpui::{Pixels, Point};
 use ui::{CubicBezier, Glide, Motion, timing};
 
+use crate::gesture::stance::Stance;
 use crate::gesture::strip_drag::StripDrag;
+use crate::strip_metrics::{BODY_TOP, JOINED_DEPTH};
 
 const SOURCE_IN_STRIP: f32 = 0.0;
 const SOURCE_OFF_STRIP: f32 = 0.4;
@@ -66,6 +68,31 @@ impl DragSession {
             return;
         }
         self.engine.moved(x);
+    }
+
+    pub(crate) fn stance(&self) -> Stance {
+        if self.out {
+            return Stance::Away;
+        }
+        Stance::Held
+    }
+
+    pub(crate) fn place(
+        &self,
+        (x, pointer_y): (f32, f32),
+    ) -> (f32, f32) {
+        if self.out {
+            return (self.engine.free_x(x), pointer_y - self.grab_y);
+        }
+        (self.engine.ghost_x(x), BODY_TOP)
+    }
+
+    pub(crate) fn ground(&self) -> f32 {
+        f32::from(u8::from(self.out))
+    }
+
+    pub(crate) fn depth(&self) -> Option<f32> {
+        (!self.out).then_some(JOINED_DEPTH)
     }
 
     pub(crate) fn source_opacity(&self) -> f32 {

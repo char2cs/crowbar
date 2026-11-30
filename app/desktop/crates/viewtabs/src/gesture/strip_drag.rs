@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use layout::{Command, TabId};
 
 use crate::span::Span;
@@ -11,6 +13,7 @@ pub(crate) struct StripDrag {
     dragged: usize,
     grab: f32,
     target: usize,
+    among: Range<usize>,
 }
 
 impl StripDrag {
@@ -24,11 +27,21 @@ impl StripDrag {
         let slot = spans.get(dragged)?;
         (tabs.len() == spans.len()).then_some(Self {
             grab: x - slot.x,
+            among: 0..spans.len(),
             tabs,
             spans,
             dragged,
             target: dragged,
         })
+    }
+
+    #[must_use]
+    pub(crate) fn among(
+        mut self,
+        among: Range<usize>,
+    ) -> Self {
+        self.among = among;
+        self
     }
 
     #[must_use]
@@ -49,13 +62,11 @@ impl StripDrag {
     }
 
     #[must_use]
-    pub(crate) fn eased_x(
+    pub(crate) fn free_x(
         &self,
         x: f32,
-        pull: f32,
     ) -> f32 {
-        let pinned = self.ghost_x(x);
-        pinned + (x - self.grab - pinned) * pull
+        x - self.grab
     }
 
     pub(crate) fn moved(
@@ -113,11 +124,11 @@ impl StripDrag {
             return false;
         };
         let reach = width / 2.0 + HYSTERESIS;
-        if ghost > home.x + reach && self.target + 1 < self.spans.len() {
+        if ghost > home.x + reach && self.target + 1 < self.among.end {
             self.target += 1;
             return true;
         }
-        if ghost < home.x - reach && self.target > 0 {
+        if ghost < home.x - reach && self.target > self.among.start {
             self.target -= 1;
             return true;
         }
@@ -301,13 +312,5 @@ mod tests {
             StripDrag::begin(tabs, spans[..1].to_vec(), 0, 0.0).is_none(),
             "length mismatch"
         );
-    }
-
-    #[test]
-    fn off_the_row_the_ghost_follows_the_pointer_past_the_strip_ends() {
-        let drag = drag(1, 130.0);
-        assert_eq!(drag.eased_x(-500.0, 0.0), 0.0, "pinned over the tabs");
-        assert_eq!(drag.eased_x(-500.0, 1.0), -530.0, "free past the margin");
-        assert_eq!(drag.eased_x(-500.0, 0.5), -265.0, "halfway eased");
     }
 }

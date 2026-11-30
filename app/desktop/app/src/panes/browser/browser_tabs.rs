@@ -68,17 +68,21 @@ pub(crate) fn chat_browser(
         .find(|pane| is_browser(tab, pane) && owner_chat(tab, pane).as_deref() == Some(chat))
 }
 
+pub(crate) fn saved_address<'a>(
+    layout: &'a Layout,
+    pane: &PaneId,
+) -> Option<&'a str> {
+    let state = layout.pane(pane)?.state.as_value();
+    state.get(URL)?.as_str()
+}
+
 pub(crate) fn address_of(
     layout: &Layout,
     pages: &BrowserPages,
     pane: &PaneId,
 ) -> String {
     let shown = pages.get(pane).map(|state| state.url().to_owned());
-    let saved = layout
-        .pane(pane)
-        .and_then(|instance| instance.state.as_value().get(URL))
-        .and_then(serde_json::Value::as_str)
-        .map(str::to_owned);
+    let saved = saved_address(layout, pane).map(str::to_owned);
     shown
         .filter(|url| !url.is_empty())
         .or(saved)
@@ -189,6 +193,7 @@ mod tests {
             (1, "b1", BROWSER, none().0, at("https://a.test/")),
             (2, "p2", "core.chat", thread("c2"), PaneState::default()),
             (2, "b2", BROWSER, thread("c2"), PaneState::default()),
+            (3, "p3", "core.chat", none().0, none().1),
             (3, "t1", "core.terminal", none().0, none().1),
             (3, "b3", BROWSER, none().0, none().1),
         ];
@@ -211,7 +216,7 @@ mod tests {
         let expected = [("b1", "c1"), ("b2", "c2")].map(|(a, b)| (a.to_owned(), b.to_owned()));
         assert_eq!(
             owners, expected,
-            "a browser in a tab with no chat belongs to nobody"
+            "a browser beside a chat with no thread yet belongs to nobody"
         );
         assert_eq!(all(&pages)[0].url, "https://a.test/", "the saved address");
         let first = PaneId::new("b1").unwrap();

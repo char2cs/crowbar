@@ -10,12 +10,6 @@ import type { ReactNode, Ref, RefObject } from 'react'
 import { ComposerActionButton } from '@/features/agent/composer/composer-action-button'
 import { IS_MOBILE } from '@/utils/platform'
 
-const GHOST_PROMPTS = [
-  ['GOAL', 'What is different when this is finished.'],
-  ['WHERE', 'Files, screens or branches involved. Type @ to point at one.'],
-  ['KEEP', 'What must not change, and how you will check the result.'],
-] as const
-
 function firstLineTop(headerClearancePx: number): number {
   return IS_MOBILE ? 30 + headerClearancePx + 38 : 48 + headerClearancePx + 40
 }
@@ -25,7 +19,12 @@ function lastLineTop(doc: HTMLElement, headerClearancePx = 0): number {
   const editable = doc.querySelector<HTMLElement>('[data-slate-editor]')
   const last = editable?.lastElementChild
   if (!last || !editable?.textContent) return firstLineTop(headerClearancePx)
-  return last.getBoundingClientRect().bottom - doc.getBoundingClientRect().top
+  const placeholder = editable.querySelector('[data-slate-placeholder]')
+  const bottom = Math.max(
+    last.getBoundingClientRect().bottom,
+    placeholder?.getBoundingClientRect().bottom ?? 0,
+  )
+  return bottom - doc.getBoundingClientRect().top
 }
 
 export interface AgentEmptyDocumentHandle {
@@ -41,6 +40,7 @@ export interface AgentEmptyDocumentProps {
   working?: boolean
   canStop?: boolean
   sending: boolean
+  locked?: boolean
   onStop?: () => void
   headerClearancePx?: number
   banner?: ReactNode
@@ -56,6 +56,7 @@ export function AgentEmptyDocument({
   working = false,
   canStop = false,
   sending,
+  locked = false,
   onStop,
   headerClearancePx = 0,
   banner,
@@ -93,16 +94,6 @@ export function AgentEmptyDocument({
 
   return (
     <div ref={handleRef} className="dochandle" data-touch={IS_MOBILE || undefined}>
-      {!hasText && (
-        <dl className="ghosts">
-          {GHOST_PROMPTS.map(([label, hint]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{hint}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
       <div className="inner">
         {banner ? (
           <div className="banner">{banner}</div>
@@ -112,10 +103,10 @@ export function AgentEmptyDocument({
             <span className="side">
               {attach}
               <ComposerActionButton
-                hasText={hasText}
+                hasText={hasText && !locked}
                 working={working}
                 canStop={canStop}
-                sending={sending}
+                sending={sending || locked}
                 onSend={onSubmit}
                 onStop={onStop}
               />

@@ -14,7 +14,7 @@ diffs-container {
 }
 
 [data-review-code-view-scroller] diffs-container {
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   box-shadow: 0 0 0 1px var(--border);
   overflow: clip;
 }

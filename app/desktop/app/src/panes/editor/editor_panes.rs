@@ -77,13 +77,13 @@ impl EditorPanes {
             .collect();
         let focused = layout.showing(space).and_then(Tab::focused);
         let mut panes = self.panes.borrow_mut();
-        let gone: Vec<EditorTarget> = panes
+        let gone: Vec<String> = panes
             .iter()
             .filter(|(pane, followed)| {
                 !open.get(*pane).is_some_and(|target| followed.shows(target))
             })
             .filter(|(_, followed)| followed.target.preview.is_none())
-            .map(|(_, followed)| followed.target.clone())
+            .filter_map(|(_, followed)| self.uri_at(followed))
             .collect();
         panes.retain(|pane, followed| open.get(pane).is_some_and(|target| followed.shows(target)));
         let fresh: Vec<(PaneId, EditorTarget)> = open
@@ -99,7 +99,7 @@ impl EditorPanes {
             panes.insert(pane, followed);
         }
         drop(panes);
-        self.forget_released(&gone);
+        self.forget_released(gone);
         self.read_waiting();
         self.sweep_drafts();
     }
@@ -132,6 +132,7 @@ impl EditorPanes {
         let Some(followed) = panes.get_mut(pane) else {
             return Landing::Quiet;
         };
+        followed.key = self.key_of(&followed.target);
         let landed = self.landed(&followed.target, read);
         if let Ok(landed) = &landed {
             landed.tell_dirty((pane, &self.requests));
@@ -234,21 +235,19 @@ mod tests {
             params: Params::default().with("threadId", chat).unwrap(),
             state: PaneState::new(state).unwrap(),
         };
-        let commands = [
-            Command::AddTab {
-                id: TabId(1),
-                title: String::new(),
-                space: layout::SpaceId::default(),
-            },
-            Command::OpenPane {
-                tab: TabId(1),
-                instance,
-                placement: None,
-            },
-        ];
-        for command in commands {
-            layout.apply(command).unwrap();
-        }
+        let add = Command::AddTab {
+            id: TabId(1),
+            title: String::new(),
+            space: layout::SpaceId::default(),
+        };
+        layout.apply(add).unwrap();
+        crate::test_support::host_chat(&mut layout, TabId(1), Some(chat));
+        let open = Command::OpenPane {
+            tab: TabId(1),
+            instance,
+            placement: None,
+        };
+        layout.apply(open).unwrap();
         layout
     }
 
@@ -268,6 +267,7 @@ mod tests {
             params: Params::default().with("threadId", chat).unwrap(),
             state: PaneState::new(state).unwrap(),
         };
+        crate::test_support::host_chat(&mut layout, TabId(1), Some(chat));
         let open = Command::OpenPane {
             tab: TabId(1),
             instance,
@@ -289,12 +289,17 @@ mod tests {
     ) -> (Rc<EditorPanes>, async_channel::Receiver<ShellRequest>) {
         let (requests, heard) = async_channel::unbounded();
         let source: Rc<dyn DocumentSource> = Rc::<FakeDocuments>::clone(documents);
+        let (listed, held) = (Rc::clone(documents), Rc::clone(documents));
         let workspaces: crate::panes::editor::chat_workspaces::ChatWorkspaces =
-            Rc::new(|chat| matches!(chat, "c1" | "c2").then(|| "w1".to_owned()));
+            Rc::new(move |chat| {
+                let known = matches!(chat, "c1" | "c2") && !listed.has_departed(chat);
+                known.then(|| "w1".to_owned())
+            });
         let servers = documents.servers().servers();
         let chats = ChatReads {
             locks,
             workspaces,
+            listed: Rc::new(move |workspace| held.lists_workspace(workspace)),
             servers,
         };
         let drafts = crate::test_support::memory_drafts(&documents.drafts());
@@ -427,6 +432,12 @@ mod tests {
         window.simulate_input("x");
         window.update(|_, cx| panes.keep_draft(&PaneId::new(PANE).unwrap(), cx));
         panes
+    }
+
+    pub(super) fn kept(documents: &FakeDocuments) -> bool {
+        let uri = editor::workspace_uri("w1", PATH);
+        let drafts = crate::test_support::memory_drafts(&documents.drafts());
+        drafts.get(&uri).is_some()
     }
 
     pub(super) fn shown_in<'cx>(

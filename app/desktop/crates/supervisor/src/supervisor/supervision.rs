@@ -22,6 +22,7 @@ pub(crate) use verdict::Verdict;
 use std::sync::Arc;
 
 use crate::config::Config;
+use crate::leftover::HomeClaim;
 use crate::supervisor::supervision::adapters::system_clock;
 use crate::supervisor::supervision::restart_budget::RestartBudget;
 
@@ -32,6 +33,7 @@ pub(crate) struct Supervision {
     pub(crate) budget: RestartBudget,
     pub(crate) clock: Clock,
     pub(crate) launches: u32,
+    pub(crate) claim: Option<HomeClaim>,
 }
 
 impl Supervision {
@@ -54,6 +56,7 @@ impl Supervision {
             budget,
             clock: system_clock(),
             launches: 0,
+            claim: None,
         }
     }
 

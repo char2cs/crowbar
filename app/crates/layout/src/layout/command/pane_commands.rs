@@ -53,33 +53,29 @@ pub(crate) fn close(
     pane: &PaneId,
 ) -> Result<Vec<PaneInstance>> {
     let index = layout.index_of_pane(pane)?;
+    let doomed = layout.closed_with(pane);
     let tab = layout
         .tabs
         .get_mut(index)
         .ok_or_else(|| Error::PaneNotFound(pane.clone()))?;
-    let instance = tab.take_pane(pane)?;
-    let chatless = instance.type_id.is_chat() && tab.chat_count() == 0;
-    let mut closed = vec![instance];
-    if chatless {
-        closed.extend(left_behind(tab)?);
-    }
+    let closed = doomed
+        .iter()
+        .rev()
+        .map(|member| tab.take_pane(member))
+        .collect::<Result<Vec<_>>>()?;
     if tab.is_empty() {
         layout.take_tab_at(index);
     }
     Ok(closed)
 }
 
-fn left_behind(tab: &mut Tab) -> Result<Vec<PaneInstance>> {
-    tab.pane_ids()
-        .iter()
-        .map(|pane| tab.take_pane(pane))
-        .collect()
-}
-
 pub(crate) fn focus(
     layout: &mut Layout,
     pane: &PaneId,
 ) -> Result<()> {
+    if layout.composers.get(pane).is_some() {
+        return Ok(());
+    }
     let tab = layout.tab_of_mut(pane)?;
     tab.focus(pane)?;
     let shown = tab.id();
@@ -108,12 +104,11 @@ pub(crate) fn set_content(
     command: Command,
 ) -> Result<()> {
     match command {
-        Command::SetPaneState { pane, state } => layout.tab_of_mut(&pane)?.set_state(&pane, state),
-        Command::SetPaneParams { pane, params } => {
-            layout.tab_of_mut(&pane)?.set_params(&pane, params)
-        },
-        _ => Ok(()),
+        Command::SetPaneState { pane, state } => layout.instance_mut(&pane)?.state = state,
+        Command::SetPaneParams { pane, params } => layout.instance_mut(&pane)?.params = params,
+        _ => {},
     }
+    Ok(())
 }
 
 pub(crate) fn move_to_tab(
@@ -127,7 +122,11 @@ pub(crate) fn move_to_tab(
     if from == destination {
         return Err(Error::SameTab(to));
     }
-    if layout.tabs.get(from).is_some_and(|tab| tab.is_chat(pane)) {
+    if layout
+        .tabs
+        .get(from)
+        .is_some_and(|tab| tab.is_top_level(pane))
+    {
         return move_group(layout, pane, (from, to), placement);
     }
     layout.tab_mut(to)?.check_open(pane, placement.as_ref())?;
@@ -193,10 +192,10 @@ pub(crate) fn detach(
         .tabs
         .get_mut(from)
         .ok_or_else(|| Error::PaneNotFound(pane.clone()))?;
-    if !source.is_chat(pane) {
+    if !source.is_top_level(pane) {
         return Err(Error::NotAChat(pane.clone()));
     }
-    if source.chat_count() < 2 {
+    if source.group_count() < 2 {
         return Err(Error::OnlyPane(pane.clone()));
     }
     let moved = source.take_group(pane)?;
@@ -235,6 +234,13 @@ mod tests {
         }
     }
 
+    fn bare_chat(name: &str) -> PaneInstance {
+        PaneInstance {
+            type_id: PaneTypeId::new("core.chat").unwrap(),
+            ..instance(name)
+        }
+    }
+
     fn chat(
         name: &str,
         chat_id: &str,
@@ -260,6 +266,17 @@ mod tests {
     ) -> Command {
         Command::OpenPane {
             tab: TabId(tab),
+            instance: bare_chat(name),
+            placement: None,
+        }
+    }
+
+    fn open_ide(
+        tab: u64,
+        name: &str,
+    ) -> Command {
+        Command::OpenPane {
+            tab: TabId(tab),
             instance: instance(name),
             placement: None,
         }
@@ -272,7 +289,7 @@ mod tests {
     ) -> Command {
         Command::OpenPane {
             tab: TabId(tab),
-            instance: instance(name),
+            instance: bare_chat(name),
             placement: Some(at(target, Edge::Right)),
         }
     }
@@ -363,7 +380,7 @@ mod tests {
         let mut layout = layout(vec![
             add(1),
             open_chat(1, "p1", "chat-7", None),
-            open(1, "t1"),
+            open_ide(1, "t1"),
             add(2),
             open(2, "t2"),
         ]);
@@ -408,7 +425,7 @@ mod tests {
         let mut layout = layout(vec![
             add(1),
             open_chat(1, "p1", "chat-7", None),
-            open(1, "t1"),
+            open_ide(1, "t1"),
         ]);
         let before_order = order(&layout, 1);
         layout
@@ -440,7 +457,7 @@ mod tests {
     #[test]
     fn panes_without_parameters_are_not_identified_with_each_other() {
         let layout = layout(vec![add(1), open(1, "t1"), open(1, "t2")]);
-        assert_eq!(layout.pane_count(), 2, "two terminals");
+        assert_eq!(layout.pane_count(), 2, "two chats");
     }
 
     #[test]
@@ -462,16 +479,8 @@ mod tests {
         let mut layout = layout(vec![
             add(1),
             open(1, "a"),
-            Command::OpenPane {
-                tab: TabId(1),
-                instance: instance("x"),
-                placement: Some(at("a", Edge::Right)),
-            },
-            Command::OpenPane {
-                tab: TabId(1),
-                instance: instance("b"),
-                placement: Some(at("a", Edge::Right)),
-            },
+            open_beside(1, "x", "a"),
+            open_beside(1, "b", "a"),
             Command::FocusPane { pane: id("x") },
         ]);
         assert_eq!(order(&layout, 1), ["a", "b", "x"], "[[a|b]|x]");
@@ -484,16 +493,17 @@ mod tests {
     }
 
     #[test]
-    fn closing_the_last_chat_of_a_tab_closes_the_editor_tabs_it_leaves_and_the_tab() {
+    fn closing_the_last_chat_of_a_tab_closes_its_editor_tabs_and_the_tab() {
         let mut layout = two_chats_one_with_a_tab();
         layout.apply(Command::ClosePane { pane: id("b") }).unwrap();
         assert_eq!(order(&layout, 1), ["a", "t1"], "another chat keeps the tab");
         let removed = layout
             .execute(Command::ClosePane { pane: id("a") })
             .unwrap();
-        let names: Vec<_> = removed.iter().map(|p| p.pane_id.to_string()).collect();
-        assert_eq!(names, ["a", "t1"], "the chat and the tab it left");
-        assert_eq!(tab_ids(&layout), [2], "the chatless tab is gone");
+        let mut names: Vec<_> = removed.iter().map(|p| p.pane_id.to_string()).collect();
+        names.sort();
+        assert_eq!(names, ["a", "t1"], "the chat and its tab are handed back");
+        assert_eq!(tab_ids(&layout), [2], "the emptied tab is gone");
     }
 
     #[test]
@@ -698,7 +708,7 @@ mod tests {
         layout(vec![
             add(1),
             open_chat(1, "a", "chat-a", None),
-            open(1, "t1"),
+            open_ide(1, "t1"),
             open_chat(1, "b", "chat-b", Some(at("a", Edge::Right))),
             add(2),
             open_chat(2, "c", "chat-c", None),

@@ -1,6 +1,5 @@
 use gpui::Pixels;
 
-pub const TIGHT: f32 = -0.025;
 pub const WIDER: f32 = 0.05;
 pub const WIDEST: f32 = 0.1;
 
@@ -16,10 +15,10 @@ pub fn at(
 mod tests {
     use gpui::px;
 
-    use super::{TIGHT, at};
+    use super::{WIDER, at};
 
     #[test]
     fn an_em_spacing_scales_with_the_text_size() {
-        assert_eq!(at(TIGHT, px(20.0)), px(-0.5));
+        assert_eq!(at(WIDER, px(20.0)), px(1.0));
     }
 }

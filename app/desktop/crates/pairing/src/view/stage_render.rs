@@ -51,7 +51,7 @@ impl Render for View {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let state = self.source.state();
-        let palette = *Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(cx).palette(Surface::Window);
         let me = cx.entity();
         let lead =
             stage_copy::lead(state.stage).map(|lead| stage_widgets::muted(&palette).child(lead));

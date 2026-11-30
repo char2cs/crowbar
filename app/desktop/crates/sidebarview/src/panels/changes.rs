@@ -144,7 +144,7 @@ impl Sidebar {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(cx).palette(Surface::Chrome);
         let changes = self.data.changes();
         if self.data.focus() != Focus::Repository {
             return panel_message("No repository open", cx);

@@ -1,49 +1,39 @@
-pub(super) mod chat_glyph;
+use ui::IconName;
 
-use ui::{IconName, IconWeight};
-
-use sidebar::{Activity, Expansion, Row, RowKind};
-
-use crate::panels::chats::parts::row_glyph::chat_glyph::{ChatGlyph, GlyphTone};
+use sidebar::{Expansion, Lock, Row, RowKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RowGlyph {
-    Spinner,
     Mark,
-    Icon(IconName, IconWeight, GlyphTone),
+    Icon(IconName),
 }
 
 impl RowGlyph {
     pub(crate) fn of(
         row: &Row,
         expansion: Expansion,
-    ) -> Self {
-        if row.activity == Activity::Working {
-            return Self::Spinner;
+    ) -> Option<Self> {
+        match row.kind {
+            RowKind::RepoHeader => Some(Self::Mark),
+            RowKind::Folder => Some(Self::folder(expansion)),
+            RowKind::Branch if row.lock == Lock::Locked => Some(Self::Icon(IconName::LockFill)),
+            RowKind::Branch | RowKind::Chat => None,
         }
-        if row.kind == RowKind::RepoHeader {
-            return Self::Mark;
-        }
-        if row.kind == RowKind::Folder {
-            return Self::folder(expansion);
-        }
-        let glyph = ChatGlyph::of(row);
-        Self::Icon(glyph.icon, glyph.weight, glyph.tone)
     }
 
     fn folder(expansion: Expansion) -> Self {
         let name = match expansion {
-            Expansion::Expanded => IconName::FolderOpen,
-            Expansion::Collapsed => IconName::Folder,
+            Expansion::Expanded => IconName::FolderOpenDuotone,
+            Expansion::Collapsed => IconName::FolderDuotone,
         };
-        Self::Icon(name, IconWeight::Duotone, GlyphTone::Plain)
+        Self::Icon(name)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sidebar::{Lock, Workspace, WorkspaceStatus, Worktree};
+    use sidebar::{Activity, Workspace, WorkspaceStatus, Worktree};
 
     fn working_repo() -> Row {
         let mut row = Row::new("r", RowKind::RepoHeader, 0, "demo");
@@ -83,55 +73,50 @@ mod tests {
         Row::new("c", RowKind::Chat, 1, "hi")
     }
 
-    type Case = (&'static str, fn() -> Row, Expansion, RowGlyph);
+    type Case = (&'static str, fn() -> Row, Expansion, Option<RowGlyph>);
 
     const CASES: &[Case] = &[
         (
-            "working beats everything",
+            "a working repository keeps its mark",
             working_repo,
             Expansion::Expanded,
-            RowGlyph::Spinner,
+            Some(RowGlyph::Mark),
         ),
         (
             "closed folder",
             folder,
             Expansion::Collapsed,
-            RowGlyph::Icon(IconName::Folder, IconWeight::Duotone, GlyphTone::Plain),
+            Some(RowGlyph::Icon(IconName::FolderDuotone)),
         ),
         (
             "open folder",
             folder,
             Expansion::Expanded,
-            RowGlyph::Icon(IconName::FolderOpen, IconWeight::Duotone, GlyphTone::Plain),
+            Some(RowGlyph::Icon(IconName::FolderOpenDuotone)),
         ),
         (
-            "locked without workspace",
+            "a locked branch keeps the lock",
             locked_branch,
             Expansion::Expanded,
-            RowGlyph::Icon(IconName::Lock, IconWeight::Fill, GlyphTone::Plain),
+            Some(RowGlyph::Icon(IconName::LockFill)),
         ),
         (
-            "owns a worktree",
+            "a thread with its own worktree has none",
             worktree_branch,
             Expansion::Expanded,
-            RowGlyph::Icon(IconName::GitBranch, IconWeight::Fill, GlyphTone::Plain),
+            None,
         ),
         (
-            "the workspace status wins",
+            "nor does one with a pull request",
             merged_branch,
             Expansion::Expanded,
-            RowGlyph::Icon(IconName::GitMerge, IconWeight::Fill, GlyphTone::Merged),
+            None,
         ),
-        (
-            "a plain chat shows the bubbles",
-            chat,
-            Expansion::Expanded,
-            RowGlyph::Icon(IconName::ChatsCircle, IconWeight::Regular, GlyphTone::Plain),
-        ),
+        ("nor does a chat", chat, Expansion::Expanded, None),
     ];
 
     #[test]
-    fn the_glyph_follows_activity_kind_status_lock_and_worktree() {
+    fn only_repositories_folders_and_locked_branches_have_a_glyph() {
         for (name, build, expansion, expected) in CASES {
             assert_eq!(RowGlyph::of(&build(), *expansion), *expected, "{name}");
         }

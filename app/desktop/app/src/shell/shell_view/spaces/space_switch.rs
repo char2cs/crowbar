@@ -1,17 +1,28 @@
 use gpui::Context;
 use layout::Tab;
 
+use crate::panes::ide::tab_scope::TabScope;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
+    pub(crate) fn separate_per_space(&mut self) -> bool {
+        self.tab_scope() == TabScope::Project && self.state.separate_spaces()
+    }
+
     pub(crate) fn show_active_space(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
+        self.follow_focused_space(cx);
+        self.apply_space_theme(cx);
+        let composer = self.seat_composer();
         let shown = self.state.showing().map(Tab::id);
-        if shown == self.layout.read(cx).shown_tab() {
+        if shown == self.layout.read(cx).shown_tab() && composer == self.pane_area.composer {
             self.push_tabs(cx);
             return;
+        }
+        if composer.is_some() && composer != self.pane_area.composer {
+            self.state.give_keyboard_to_pane();
         }
         self.refresh(cx);
     }
@@ -22,6 +33,7 @@ mod tests {
     use layout::TabId;
 
     use super::*;
+    use crate::shell::shell_view::test_support::list_tabs;
     use crate::shell::shell_view::tests::{Opened, SPACE, open_shell};
 
     fn shown(opened: &mut Opened) -> (Option<TabId>, bool) {
@@ -54,5 +66,57 @@ mod tests {
         );
         switch_to(&mut opened, SPACE);
         assert_eq!(shown(&mut opened), (first, true), "p1 again");
+    }
+
+    fn spaces_held(shell: &ShellView) -> Vec<String> {
+        let tabs = shell.state.layout().tabs().iter();
+        let mut spaces: Vec<String> = tabs.map(|tab| tab.space().to_owned()).collect();
+        spaces.sort();
+        spaces
+    }
+
+    fn open_beside(
+        opened: &mut Opened,
+        chat: &str,
+    ) {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            crate::test_support::open_chat_beside(&mut shell.state, chat);
+            shell.refresh(cx);
+        });
+    }
+
+    #[gpui::test]
+    fn a_mixed_tab_comes_apart_once_tabs_are_listed_per_space(cx: &mut gpui::TestAppContext) {
+        let cases = [("all", vec!["p1"]), ("project", vec!["p1", "p2"])];
+        for (scope, expected) in cases {
+            let mut opened = open_shell(&mut *cx);
+            opened.space.know(("t1", "p1"));
+            opened.space.know(("t2", "p2"));
+            list_tabs(&mut opened, "all");
+            open_beside(&mut opened, "t2");
+            list_tabs(&mut opened, scope);
+            opened
+                .shell
+                .update(&mut opened.window, ShellView::apply_appearance);
+            let held = opened
+                .shell
+                .read_with(&opened.window, |shell, _| spaces_held(shell));
+            assert_eq!(held, expected, "{scope}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_restored_mixed_tab_comes_apart_once_its_chats_are_known(cx: &mut gpui::TestAppContext) {
+        let mut opened = open_shell(cx);
+        open_beside(&mut opened, "t2");
+        opened.space.know(("t1", "p1"));
+        opened.space.know(("t2", "p2"));
+        opened
+            .shell
+            .update(&mut opened.window, ShellView::on_data_changed);
+        let held = opened
+            .shell
+            .read_with(&opened.window, |shell, _| spaces_held(shell));
+        assert_eq!(held, ["p1", "p2"]);
     }
 }

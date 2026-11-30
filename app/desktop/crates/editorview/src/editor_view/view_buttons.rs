@@ -32,7 +32,7 @@ impl EditorView {
     }
 
     fn find_button(cx: &mut Context<'_, Self>) -> AnyElement {
-        let palette = *Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(cx).palette(Surface::Window);
         let trigger = div()
             .id(FIND_BUTTON)
             .debug_selector(|| FIND_BUTTON.to_owned())

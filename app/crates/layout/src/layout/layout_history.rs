@@ -6,6 +6,7 @@ use crate::layout::arrangement::Arrangement;
 use crate::layout::command::Command;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::undo_step::UndoStep;
+use crate::space_id::SpaceId;
 
 mod adopt;
 mod withdraw;
@@ -52,12 +53,15 @@ impl LayoutHistory {
     ) -> Result<()> {
         let before = command.is_structural().then(|| self.current.arrangement());
         let adopted = match &command {
-            Command::AdoptSpace { tab, space } => Some((*tab, space.clone())),
+            Command::AdoptSpace { tab, space } => {
+                let held = self.current.tab(*tab);
+                held.map(|held| (*tab, SpaceId::new(held.space()), space.clone()))
+            },
             _ => None,
         };
         let removed = self.current.execute(command)?;
-        if let Some((tab, space)) = adopted {
-            self.carry_adoption((tab, &space));
+        if let Some((tab, from, to)) = adopted {
+            self.carry_adoption(tab, (&from, &to));
         }
         if let Some(before) = before {
             self.record(before, removed);
@@ -171,7 +175,7 @@ mod tests {
         Command::AddTab {
             id: TabId(tab),
             title: format!("t{tab}"),
-            space: crate::SpaceId::default(),
+            space: SpaceId::default(),
         }
     }
 
@@ -531,5 +535,23 @@ mod tests {
         let mut history = LayoutHistory::new(Layout::default());
         assert!(!history.undo() && !history.redo(), "empty");
         assert!(!history.can_undo() && !history.can_redo(), "flags");
+    }
+
+    #[test]
+    fn undo_and_redo_carry_a_pin_with_the_order_it_made() {
+        let mut history = history();
+        apply_all(
+            &mut history,
+            vec![add(2), Command::PinTab { tab: TabId(2) }],
+        );
+        let standing = |history: &LayoutHistory| {
+            let tabs = history.layout().tabs().iter();
+            tabs.map(|tab| (tab.id().0, tab.is_pinned()))
+                .collect::<Vec<_>>()
+        };
+        assert!(history.undo(), "undo");
+        assert_eq!(standing(&history), [(1, false), (2, false)]);
+        assert!(history.redo(), "redo");
+        assert_eq!(standing(&history), [(2, true), (1, false)]);
     }
 }

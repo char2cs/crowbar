@@ -1,7 +1,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use layout::Layout;
+use layout::{Layout, Tab};
 
 const PANE_PREFIX: char = 'p';
 const BROWSER_PREFIX: char = 'b';
@@ -14,23 +14,30 @@ pub(crate) struct Serials {
 
 impl Serials {
     pub(crate) fn above(layout: &Layout) -> Self {
-        let tab = layout
-            .tabs()
-            .iter()
-            .map(|tab| tab.id().0)
-            .max()
-            .unwrap_or(0);
-        let pane = layout
-            .tabs()
-            .iter()
-            .flat_map(layout::Tab::pane_ids)
-            .filter_map(|id| serial_of(id.as_str()))
-            .max()
-            .unwrap_or(0);
-        Self {
-            tab: Rc::new(Cell::new(tab)),
-            pane: Rc::new(Cell::new(pane)),
-        }
+        let serials = Self {
+            tab: Rc::default(),
+            pane: Rc::default(),
+        };
+        layout.tabs().iter().for_each(|tab| serials.keep_above(tab));
+        serials
+    }
+
+    pub(crate) fn past<'a>(
+        self,
+        closed: impl Iterator<Item = &'a Tab>,
+    ) -> Self {
+        closed.for_each(|tab| self.keep_above(tab));
+        self
+    }
+
+    fn keep_above(
+        &self,
+        tab: &Tab,
+    ) {
+        self.tab.set(self.tab.get().max(tab.id().0));
+        let panes = tab.pane_ids().into_iter();
+        let highest = panes.filter_map(|id| serial_of(id.as_str())).max();
+        self.pane.set(self.pane.get().max(highest.unwrap_or(0)));
     }
 
     pub(crate) fn next_tab(&self) -> layout::TabId {

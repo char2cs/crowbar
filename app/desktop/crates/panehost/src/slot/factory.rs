@@ -42,8 +42,8 @@ impl Factory {
     pub(crate) fn set_background(
         &self,
         color: Color,
-    ) {
-        self.background.set(Some(color));
+    ) -> bool {
+        self.background.replace(Some(color)) != Some(color)
     }
 
     pub(crate) fn clear_browsing_data(&self) -> webview::Result<()> {
@@ -65,12 +65,12 @@ impl Factory {
         let Request {
             parent,
             kind,
-            bounds,
+            placement,
         } = request;
         let id = Id(self.next.get());
         self.next.set(id.0 + 1);
         let owner = Owner::default();
-        let config = self.config_for(&kind, bounds, &owner);
+        let config = self.config_for(&kind, placement.clip, &owner);
         let handle = self.webviews.create_in(parent, config)?;
         Ok(Slot {
             id,
@@ -171,13 +171,13 @@ mod tests {
 
     use super::*;
     use crate::slot::inbox::IpcMessage;
+    use webview::Placement;
 
     fn factory(mock: &Rc<MockPlatform>) -> (Factory, async_channel::Receiver<IpcMessage>) {
         let (sink, inbox) = async_channel::unbounded();
         let config = Config {
             scheme: "crowbar".into(),
             host: HostId::new("local").unwrap(),
-            max_idle_slots: 1,
             page_handler: None,
         };
         let webviews = webview::Host::with_platform(Rc::<MockPlatform>::clone(mock));
@@ -200,7 +200,7 @@ mod tests {
         Request {
             parent: ParentWindow::X11(3),
             kind: webview::Kind::Core,
-            bounds: square(),
+            placement: Placement::whole(square()),
         }
     }
 

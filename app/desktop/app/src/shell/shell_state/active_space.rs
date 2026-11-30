@@ -1,6 +1,9 @@
 use std::rc::Rc;
 
-pub(crate) trait ActiveSpace {
+use crate::panes::ide::known_chats::KnownChats;
+use crate::shell::shell_state::thread_style::ThreadStyle;
+
+pub(crate) trait ActiveSpace: ThreadStyle + KnownChats {
     fn active(&self) -> String;
 
     fn of_chat(
@@ -16,7 +19,7 @@ pub(crate) trait ActiveSpace {
 
 impl ActiveSpace for store::Store {
     fn active(&self) -> String {
-        self.active_project().unwrap_or_default()
+        self.chosen_project().unwrap_or_default()
     }
 
     fn of_chat(

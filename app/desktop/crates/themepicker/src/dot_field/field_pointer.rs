@@ -1,0 +1,71 @@
+use gpui::{Context, MouseMoveEvent, Pixels, Point};
+
+use crate::dot_field::field_gesture::FieldGesture;
+use crate::theme_picker::ThemePicker;
+
+impl ThemePicker {
+    pub(super) fn press_field(&mut self) {
+        self.field.gesture = FieldGesture::Pressed;
+    }
+
+    pub(super) fn grab_primary(&mut self) {
+        self.field.gesture = FieldGesture::Dragging;
+    }
+
+    pub(super) fn let_go(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.field.gesture = FieldGesture::Idle;
+        self.commit(cx);
+    }
+
+    pub(super) fn release_field(
+        &mut self,
+        at: Point<Pixels>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if std::mem::take(&mut self.field.gesture) != FieldGesture::Pressed {
+            return self.commit(cx);
+        }
+        let spot = self.field.spot(at);
+        self.edit(|theme| theme.field_mut().place(spot), cx);
+    }
+
+    pub(super) fn drag_primary(
+        &mut self,
+        event: &MouseMoveEvent,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.field.gesture != FieldGesture::Dragging {
+            return;
+        }
+        let spot = self.field.spot(event.position);
+        self.edit(|theme| theme.field_mut().place(spot), cx);
+    }
+
+    pub(super) fn remove_primary(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.field.travel.lift_primary();
+        self.edit(|theme| theme.field_mut().remove_primary(), cx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{MouseButton, TestAppContext, point, px};
+
+    use crate::test_support::{dots, open};
+
+    #[gpui::test]
+    fn a_press_released_outside_the_field_is_forgotten(cx: &mut TestAppContext) {
+        let mut editor = open(cx, dots(1));
+        let (inside, outside) = (editor.in_field(60.0, 60.0), point(px(900.0), px(60.0)));
+        editor.press(inside, MouseButton::Left);
+        editor.release(outside, MouseButton::Left);
+        editor.release(inside, MouseButton::Left);
+        assert_eq!(editor.events(), [], "no click");
+    }
+}

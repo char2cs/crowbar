@@ -47,6 +47,18 @@ impl Store {
         })
     }
 
+    #[must_use]
+    pub fn chat_started(
+        &self,
+        chat: &str,
+    ) -> bool {
+        self.hub.read(|state| {
+            let mut chats = state.hosts.iter();
+            let record = chats.find_map(|slot| slot.store.chats.get(chat));
+            record.is_some_and(|record| record.working.is_on() || !record.title.is_empty())
+        })
+    }
+
     pub fn chat_root(
         &self,
         chat: &str,
@@ -133,6 +145,42 @@ mod tests {
             data.chat_row("gone").is_none(),
             "an unknown chat has no row"
         );
+    }
+
+    fn heard(
+        data: &crate::Store,
+        (version, fields): (u64, &str),
+    ) {
+        let frame = format!(
+            r#"{{"t":"entity","scope":"projects","kind":"chat","id":"c","v":{version},"data":{{"id":"c","projectId":"p",{fields}}}}}"#
+        );
+        let frame = Frame::decode(&frame).unwrap();
+        data.hub.edit(|state| state.apply("local", frame));
+    }
+
+    type Started = (&'static str, (u64, &'static str), bool);
+
+    const CASES: [Started; 4] = [
+        ("listed, nothing sent", (1, r#""title":"""#), false),
+        ("its first turn runs", (2, r#""working":true"#), true),
+        ("that turn left no title", (3, r#""working":false"#), false),
+        ("titled", (4, r#""title":"Fix the build""#), true),
+    ];
+
+    fn started_after(
+        data: &crate::Store,
+        frame: (u64, &str),
+    ) -> bool {
+        heard(data, frame);
+        data.chat_started("c")
+    }
+
+    #[tokio::test]
+    async fn a_chat_has_started_once_a_turn_runs_or_it_has_a_title() {
+        let data = local_store(1);
+        assert!(!data.chat_started("c"), "unknown");
+        let seen = CASES.map(|(name, frame, _)| (name, started_after(&data, frame)));
+        assert_eq!(seen, CASES.map(|(name, _, started)| (name, started)));
     }
 
     const PROJECT: &str = r#"{"t":"entity","scope":"projects","kind":"project","id":"p","v":1,"data":{"id":"p","name":"Remote"}}"#;

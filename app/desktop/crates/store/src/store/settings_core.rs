@@ -1,5 +1,6 @@
 mod agents;
 mod devices;
+mod engine_target;
 pub(crate) mod json_file;
 mod lists;
 mod live_records;
@@ -17,6 +18,7 @@ pub use settings_adapter::SettingsAdapter;
 pub use system_fonts::SystemFonts;
 
 use std::collections::BTreeMap;
+use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use settings::{Change, Error, Key, Snapshot, Value, Values};
@@ -54,13 +56,13 @@ pub(crate) struct SettingsCore {
     writer: SettingsWriter,
     pub(crate) values: Mutex<BTreeMap<String, Value>>,
     pub(crate) agents: Mutex<Loadable<Vec<Provider>>>,
+    pub(crate) agents_revision: AtomicU64,
     pub(crate) descriptors: Mutex<Loadable<Vec<DescriptorReport>>>,
     pub(crate) devices: Mutex<Loadable<Vec<Device>>>,
     outbox: Mutex<Vec<Change>>,
     pub(crate) hub: Arc<Hub>,
     pub(crate) handle: Handle,
-    pub(crate) local: daemonapi::Client,
-    signal: ChangeSignal,
+    pub(crate) signal: ChangeSignal,
     fonts: SystemFonts,
     pub(crate) outcome: OutcomeSink,
     pub(crate) roster: Arc<Roster>,
@@ -94,30 +96,34 @@ impl SettingsCore {
             writer,
             values: Mutex::new(values),
             agents: Mutex::new(Loadable::Loading),
+            agents_revision: AtomicU64::new(0),
             descriptors: Mutex::new(Loadable::Loading),
             devices: Mutex::new(Loadable::Loading),
             outbox: Mutex::new(Vec::new()),
             hub: wiring.hub,
             handle: wiring.handle,
-            local: wiring.local,
             signal: wiring.signal,
             fonts: wiring.fonts,
             outcome: wiring.outcome,
             roster,
         });
+        core.follow_engine_hosts();
         core.refresh();
         Ok(core)
     }
 
     pub(crate) fn refresh(self: &Arc<Self>) {
+        let Some(target) = self.engine_target() else {
+            return;
+        };
         let core = Arc::clone(self);
         self.handle.spawn(async move {
-            core.when_the_daemon_answers().await;
-            core.read_permission().await;
-            core.read_agents().await;
-            core.read_descriptors().await;
-            core.read_access().await;
-            core.read_devices().await;
+            core.when_the_daemon_answers(&target).await;
+            core.read_permission(&target).await;
+            core.read_agents(&target).await;
+            core.read_descriptors(&target).await;
+            core.read_access(&target).await;
+            core.read_devices(&target).await;
         });
     }
 
@@ -139,10 +145,13 @@ impl SettingsCore {
             values.set(Key::new(key.as_str()), value.clone());
         }
         let offered = CLEARS_BROWSING_DATA.then_some(CLEAR_BROWSING_DATA);
+        let (hosts, chosen) = self
+            .hub
+            .read(|state| (state.engine_hosts(), state.engine_id()));
         offered
             .into_iter()
             .fold(Snapshot::new(values), Snapshot::with_capability)
-            .with_choices("themes", font_choices::themes())
+            .with_engine_hosts(hosts, &chosen)
             .with_choices("fonts", font_choices::fonts(&self.fonts))
             .with_choices("monoFonts", font_choices::monospace(&self.fonts))
             .with_choices("terminalFonts", font_choices::monospace(&self.fonts))
@@ -162,14 +171,14 @@ impl SettingsCore {
     ) {
         let level = value.as_text().unwrap_or_default().to_owned();
         let announced = value.clone();
+        let target = self.engine_target();
         let previous = self.store(key, value);
-        if key.as_str() == PERMISSION {
-            return self.send_permission(previous, level);
+        match (key.as_str(), target) {
+            (PERMISSION, Some(target)) => self.send_permission(target, previous, level),
+            (settings::DEVICE_CONNECTIONS, Some(target)) => self.send_access(target, previous),
+            (PERMISSION | settings::DEVICE_CONNECTIONS, None) => {},
+            _ => self.push(Change::Setting(key.clone(), announced)),
         }
-        if key.as_str() == settings::DEVICE_CONNECTIONS {
-            return self.send_access(previous);
-        }
-        self.push(Change::Setting(key.clone(), announced));
     }
 
     fn store(
@@ -214,12 +223,12 @@ mod tests {
 
     const DEADLINE: std::time::Duration = std::time::Duration::from_secs(5);
 
-    fn set_themes_on_a_thread(core: &Arc<SettingsCore>) -> std::sync::mpsc::Receiver<()> {
+    fn set_modes_on_a_thread(core: &Arc<SettingsCore>) -> std::sync::mpsc::Receiver<()> {
         let core = Arc::clone(core);
         let (done, finished) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
-            core.set(&Key::new("theme"), Value::Text("dark".into()));
-            core.set(&Key::new("theme"), Value::Text("light".into()));
+            core.set(&Key::new("themeMode"), Value::Text("dark".into()));
+            core.set(&Key::new("themeMode"), Value::Text("light".into()));
             done.send(()).unwrap_or_default();
         });
         finished
@@ -231,12 +240,12 @@ mod tests {
         let rig = SettingsRig::open(&[LEVEL_GUARDED, AGENTS]);
         rig.agents_ready().await;
         rig.files.hold_writes();
-        let returned = set_themes_on_a_thread(&rig.core).recv_timeout(DEADLINE);
-        let read = rig.core.get(&Key::new("theme"));
+        let returned = set_modes_on_a_thread(&rig.core).recv_timeout(DEADLINE);
+        let read = rig.core.get(&Key::new("themeMode"));
         rig.files.release_writes();
         assert!(returned.is_ok(), "setting a value waited on the disk");
         assert_eq!(read, Some(Value::Text("light".into())));
-        assert!(rig.announced("theme", "light"));
+        assert!(rig.announced("themeMode", "light"));
         rig.core.flush();
         let saved = rig.files.text(std::path::Path::new(SETTINGS_PATH)).unwrap();
         assert!(

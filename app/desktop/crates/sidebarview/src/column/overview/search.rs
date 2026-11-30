@@ -1,0 +1,59 @@
+mod hit_row;
+mod search_field;
+mod searching;
+
+use std::rc::Rc;
+
+use gpui::{App, Entity, Subscription, UniformListScrollHandle};
+use sidebar::{HostId, SearchHit, SearchIndex};
+use ui::TextInput;
+
+#[derive(Debug, Default)]
+pub(super) struct Search {
+    query: Option<(Entity<TextInput>, Subscription)>,
+    index: Option<SearchIndex>,
+    indexed: Option<(u64, HostId)>,
+    hits: Option<Rc<[SearchHit]>>,
+    pub(super) scroll: UniformListScrollHandle,
+}
+
+impl Search {
+    pub(super) fn query(&self) -> Option<Entity<TextInput>> {
+        self.query.as_ref().map(|(query, _)| query.clone())
+    }
+
+    pub(super) fn hits(&self) -> Option<Rc<[SearchHit]>> {
+        self.hits.clone()
+    }
+
+    fn typed(
+        &self,
+        cx: &App,
+    ) -> Option<String> {
+        let (query, _) = self.query.as_ref()?;
+        Some(query.read(cx).text().trim().to_owned())
+    }
+
+    fn match_query(
+        &mut self,
+        query: &str,
+    ) {
+        let index = self.index.as_ref();
+        let found = || index.map_or_else(Vec::new, |index| index.matching(query));
+        self.hits = (!query.is_empty()).then(|| found().into());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_blank_query_shows_the_tree_and_any_other_one_shows_hits() {
+        let mut search = Search::default();
+        search.match_query("demo");
+        assert_eq!(search.hits().map(|hits| hits.len()), Some(0));
+        search.match_query("");
+        assert!(search.hits().is_none());
+    }
+}

@@ -6,7 +6,7 @@ use gpui::{
     StatefulInteractiveElement,
 };
 use sidebar::{DropSpot, FileKind, FileMove};
-use ui::DraggedRow;
+use ui::{DraggedFile, DraggedRow};
 
 use crate::panels::explorer::file_drag::file_ghost::file_ghost;
 use crate::panels::explorer::file_tree_entry::FileTreeEntry;
@@ -14,7 +14,7 @@ use crate::sidebar::{FileGesture, RowAction, RowHandler};
 
 pub(crate) fn file_draggable(
     row: Stateful<Div>,
-    entry: &FileTreeEntry,
+    (entry, chat): (&FileTreeEntry, Option<&str>),
     handler: &RowHandler,
 ) -> Stateful<Div> {
     let dragged = FileMove::new(&entry.path, entry.kind);
@@ -28,7 +28,7 @@ pub(crate) fn file_draggable(
         let press = FileGesture::Press(dragged.clone(), event.position);
         pressed(RowAction::File(press), window, cx);
     })
-    .on_drag(payload(entry), move |_, grabbed, window, cx| {
+    .on_drag(payload((entry, chat)), move |_, grabbed, window, cx| {
         file_ghost(name.clone(), grabbed, (window, cx))
     })
     .on_drag_move(move |event: &DragMoveEvent<DraggedRow>, window, cx| {
@@ -36,13 +36,15 @@ pub(crate) fn file_draggable(
     })
 }
 
-fn payload(entry: &FileTreeEntry) -> DraggedRow {
+fn payload((entry, chat): (&FileTreeEntry, Option<&str>)) -> DraggedRow {
     let path: Arc<str> = Arc::from(entry.path.as_str());
-    let opens = entry.kind == FileKind::File;
+    let opens = chat.filter(|_| entry.kind == FileKind::File);
+    let held = opens.map(|chat| (Arc::clone(&path), Arc::from(chat)));
+    let file = held.map(|(path, chat)| DraggedFile { path, chat });
     DraggedRow {
-        row: Arc::clone(&path),
+        row: path,
         chat: None,
-        file: opens.then_some(path),
+        file,
     }
 }
 
@@ -80,12 +82,18 @@ mod tests {
     }
 
     #[test]
-    fn only_a_file_row_carries_a_file_to_open() {
+    fn only_a_listed_file_row_carries_a_file_to_open_and_whose_it_is() {
         let folder = FileKind::Directory(Expansion::Collapsed);
-        let cases = [(FileKind::File, Some("a.rs")), (folder, None)];
-        for (kind, want) in cases {
-            let dragged = payload(&entry("a.rs", kind));
-            assert_eq!(dragged.file.as_deref(), want, "{kind:?}");
+        let cases = [
+            (FileKind::File, Some("c1"), Some(("a.rs", "c1"))),
+            (FileKind::File, None, None),
+            (folder, Some("c1"), None),
+        ];
+        for (kind, chat, want) in cases {
+            let dragged = payload((&entry("a.rs", kind), chat));
+            let file = dragged.file.as_ref();
+            let held = file.map(|file| (&*file.path, &*file.chat));
+            assert_eq!(held, want, "{kind:?} {chat:?}");
             assert_eq!(dragged.chat, None);
         }
     }
@@ -97,7 +105,8 @@ mod tests {
         let (handler, seen) = recording_handler();
         let cx = mount(cx, move |_, _| {
             let row = div().id("row").h(px(26.0)).w(px(200.0)).child("a.rs");
-            let row = file_draggable(row, &entry("a.rs", FileKind::File), &handler);
+            let file = entry("a.rs", FileKind::File);
+            let row = file_draggable(row, (&file, None), &handler);
             div().h(px(100.0)).child(row).into_any_element()
         });
         let (start, inside, below) = (

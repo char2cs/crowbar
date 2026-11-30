@@ -20,10 +20,17 @@ export function AgentChatPaneGate(props: AgentChatPaneProps) {
   if (isDraftChatId(props.chatId)) {
     return (
       <DraftChatPane
+        key={props.chatId}
         paneId={paneId}
+        chatId={props.chatId}
         wsId={wsId}
         hostId={hostId}
+        isActive={props.isActivePane}
+        isVisible={props.isVisible}
+        surface={props.draftSurface ?? 'pane'}
         belowOverlayHeader={props.belowOverlayHeader ?? false}
+        onDismiss={props.onDismissDraft}
+        onHeight={props.onDraftHeight}
       />
     )
   }

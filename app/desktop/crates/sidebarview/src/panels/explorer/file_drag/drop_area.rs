@@ -31,10 +31,10 @@ impl Sidebar {
             return area;
         }
         let palette = ui::Theme::of(cx).palette(ui::Surface::Chrome);
-        area.border_2()
+        area.border(ui::stroke::HAIRLINE)
             .border_dashed()
-            .border_color(palette.secondary())
-            .bg(palette.secondary().opacity(ROOT_WASH))
+            .border_color(palette.pane_accent())
+            .bg(palette.pane_accent().opacity(ROOT_WASH))
     }
 }
 
@@ -79,6 +79,10 @@ mod tests {
     #[gpui::test]
     fn a_row_released_away_from_every_row_moves_to_the_root(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
+        cx.update(|_, cx| {
+            let dark = ui::Theme::of(cx).with_mode(ui::ThemeMode::Dark);
+            dark.install(cx);
+        });
         sidebar.update(cx, |this, cx| this.set_mode(Mode::Files, cx));
         sidebar.update_in(cx, |this, window, cx| {
             this.tree.select_file(Some("src/main.rs".into()));
@@ -99,6 +103,12 @@ mod tests {
             this.file_drag.target().is_some_and(|t| t.is_root())
         });
         assert!(root, "the panel is the target");
+        let (mark, edged) = cx.update(|window, cx| {
+            let mark = ui::Theme::of(cx).palette(ui::Surface::Chrome).pane_accent();
+            let quads = window.rendered_scene().quads.iter();
+            (mark, quads.filter(|quad| quad.border_color == mark).count())
+        });
+        assert!(edged > 0, "the target is edged in {mark:?}");
         cx.simulate_mouse_up(below, MouseButton::Left, Modifiers::none());
         let moved = Command::MoveFile {
             path: "src/main.rs".into(),

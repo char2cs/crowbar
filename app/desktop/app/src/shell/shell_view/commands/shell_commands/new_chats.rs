@@ -1,4 +1,4 @@
-use gpui::Context;
+use gpui::{Context, Window};
 use sidebar::{ActiveSpace as _, PaneFocus as _, Sink as _};
 
 use super::ShellView;
@@ -13,10 +13,24 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if group_focus::editor_focused(self.state.layout(), &self.state.space()) {
-            return self.new_tab(cx);
+        if group_focus::ide_focused(self.state.layout(), &self.state.space()) {
+            return self.show_ide_menu(cx);
         }
         self.start_chat(sidebar::Command::NewChat);
+    }
+
+    pub(super) fn new_tab(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(project) = self.data.view().active_project() else {
+            return emit(&NewChatEvent::NeedsProject);
+        };
+        if self.data.drafts_new_threads() {
+            return self.new_thread(&project, window, cx);
+        }
+        self.new_terminal_thread(&project, window, cx);
     }
 
     pub(super) fn new_terminal_chat(&self) {
@@ -27,7 +41,7 @@ impl ShellView {
         self.start_chat(sidebar::Command::NewChat);
     }
 
-    fn start_chat(
+    pub(super) fn start_chat(
         &self,
         create: fn(sidebar::ProjectId) -> sidebar::Command,
     ) {

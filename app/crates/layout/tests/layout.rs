@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use layout::{
-    Branch, Command, Edge, Layout, LayoutHistory, PaneInstance, Placement, Rect, SpaceId, Tab,
-    TabId,
+    Branch, Command, Edge, EditorView, Error, Layout, LayoutHistory, PaneGroup, PaneInstance,
+    Placement, Rect, SidebarSide, SpaceId, Tab, TabId,
 };
 use proptest::prelude::*;
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
@@ -18,6 +18,13 @@ const SCREEN: Rect = Rect {
     height: 1000.0,
 };
 
+#[derive(Debug, Clone, Copy)]
+enum Kind {
+    Chat(u8),
+    Terminal,
+    Settings,
+}
+
 #[derive(Debug, Clone)]
 enum Step {
     AddTab(u8),
@@ -28,16 +35,16 @@ enum Step {
     Open {
         tab: u8,
         pane: u8,
-        chat: Option<u8>,
+        kind: Kind,
         placement: Option<(u8, Edge)>,
     },
     OpenInGroup {
         pane: u8,
-        chat: Option<u8>,
+        kind: Kind,
         onto: u8,
         index: Option<u8>,
     },
-    JoinGroup(u8, u8, Option<u8>),
+    Reorder(u8, u8),
     Close(u8),
     Focus(u8),
     MovePane(u8, u8, Edge),
@@ -47,6 +54,11 @@ enum Step {
     Resize(Vec<Branch>, f32),
     Reset(Vec<Branch>),
     SetState(u8, u8),
+    ShowIdeMenu(u8),
+    PlaceIde(u8, Edge, EditorView),
+    Compose(u8, Kind),
+    Discard(u8),
+    OpenComposed(u8, u8),
 }
 
 fn edge() -> impl Strategy<Value = Edge> {
@@ -58,8 +70,20 @@ fn edge() -> impl Strategy<Value = Edge> {
     ]
 }
 
+fn stored_view() -> impl Strategy<Value = EditorView> {
+    prop_oneof![Just(EditorView::Closed), Just(EditorView::Open)]
+}
+
 fn branch() -> impl Strategy<Value = Branch> {
     prop_oneof![Just(Branch::First), Just(Branch::Second)]
+}
+
+fn kind() -> impl Strategy<Value = Kind> {
+    prop_oneof![
+        3 => (0..CHATS).prop_map(Kind::Chat),
+        3 => Just(Kind::Terminal),
+        1 => Just(Kind::Settings),
+    ]
 }
 
 fn step() -> impl Strategy<Value = Step> {
@@ -71,12 +95,11 @@ fn step() -> impl Strategy<Value = Step> {
         1 => tab.clone().prop_map(Step::Activate),
         1 => (tab.clone(), 0..TABS).prop_map(|(t, i)| Step::MoveTab(t, i)),
         1 => tab.clone().prop_map(Step::Rename),
-        6 => (tab.clone(), pane.clone(), proptest::option::of(0..CHATS), proptest::option::of((0..PANES, edge())))
-            .prop_map(|(tab, pane, chat, placement)| Step::Open { tab, pane, chat, placement }),
-        5 => (pane.clone(), proptest::option::of(0..CHATS), 0..PANES, proptest::option::of(0..4_u8))
-            .prop_map(|(pane, chat, onto, index)| Step::OpenInGroup { pane, chat, onto, index }),
-        4 => (pane.clone(), 0..PANES, proptest::option::of(0..4_u8))
-            .prop_map(|(p, onto, index)| Step::JoinGroup(p, onto, index)),
+        6 => (tab.clone(), pane.clone(), kind(), proptest::option::of((0..PANES, edge())))
+            .prop_map(|(tab, pane, kind, placement)| Step::Open { tab, pane, kind, placement }),
+        5 => (pane.clone(), kind(), 0..PANES, proptest::option::of(0..4_u8))
+            .prop_map(|(pane, kind, onto, index)| Step::OpenInGroup { pane, kind, onto, index }),
+        4 => (pane.clone(), 0..4_u8).prop_map(|(p, index)| Step::Reorder(p, index)),
         3 => pane.clone().prop_map(Step::Close),
         1 => pane.clone().prop_map(Step::Focus),
         2 => (pane.clone(), 0..PANES, edge()).prop_map(|(p, t, e)| Step::MovePane(p, t, e)),
@@ -85,7 +108,12 @@ fn step() -> impl Strategy<Value = Step> {
         1 => (pane.clone(), 0..PANES).prop_map(|(a, b)| Step::Swap(a, b)),
         1 => (proptest::collection::vec(branch(), 0..3), -100.0_f32..2200.0).prop_map(|(p, e)| Step::Resize(p, e)),
         1 => proptest::collection::vec(branch(), 0..3).prop_map(Step::Reset),
-        1 => (pane, 0..8_u8).prop_map(|(p, s)| Step::SetState(p, s)),
+        1 => (pane.clone(), 0..8_u8).prop_map(|(p, s)| Step::SetState(p, s)),
+        2 => pane.clone().prop_map(Step::ShowIdeMenu),
+        2 => (pane.clone(), edge(), stored_view()).prop_map(|(p, e, v)| Step::PlaceIde(p, e, v)),
+        3 => (pane.clone(), kind()).prop_map(|(p, k)| Step::Compose(p, k)),
+        1 => pane.clone().prop_map(Step::Discard),
+        2 => (pane, tab).prop_map(|(p, t)| Step::OpenComposed(p, t)),
     ]
 }
 
@@ -116,14 +144,15 @@ fn placement((target, edge): (u8, Edge)) -> Fixture<Placement> {
 
 fn instance(
     pane: u8,
-    chat: Option<u8>,
+    kind: Kind,
 ) -> Fixture<PaneInstance> {
-    let (type_id, params) = match chat {
-        Some(chat) => (
-            "core.chat",
+    let (type_id, params) = match kind {
+        Kind::Chat(chat) => (
+            PaneTypeId::CHAT,
             Params::default().with("chatId", format!("c{chat}"))?,
         ),
-        None => ("core.terminal", Params::default()),
+        Kind::Terminal => ("core.terminal", Params::default()),
+        Kind::Settings => (PaneTypeId::SETTINGS, Params::default()),
     };
     Ok(PaneInstance {
         pane_id: pane_id(pane)?,
@@ -172,32 +201,47 @@ fn tab_command(step: &Step) -> Option<Command> {
     Some(command)
 }
 
+fn composer_command(step: &Step) -> Fixture<Option<Command>> {
+    let command = match step.clone() {
+        Step::Compose(pane, kind) => Command::Compose {
+            space: SpaceId::default(),
+            instance: instance(pane, kind)?,
+        },
+        Step::Discard(p) => Command::Discard { pane: pane_id(p)? },
+        Step::OpenComposed(p, t) => Command::OpenComposed {
+            pane: pane_id(p)?,
+            tab: tab_id(t),
+        },
+        _ => return Ok(None),
+    };
+    Ok(Some(command))
+}
+
 fn group_command(step: &Step) -> Fixture<Option<Command>> {
     let command = match step.clone() {
         Step::Open {
             tab,
             pane,
-            chat,
+            kind,
             placement: at,
         } => Command::OpenPane {
             tab: tab_id(tab),
-            instance: instance(pane, chat)?,
+            instance: instance(pane, kind)?,
             placement: at.map(placement).transpose()?,
         },
         Step::OpenInGroup {
             pane,
-            chat,
+            kind,
             onto,
             index,
         } => Command::OpenPaneInGroup {
-            instance: instance(pane, chat)?,
+            instance: instance(pane, kind)?,
             onto: pane_id(onto)?,
             index: index.map(usize::from),
         },
-        Step::JoinGroup(p, onto, index) => Command::MoveToGroup {
+        Step::Reorder(p, index) => Command::ReorderPane {
             pane: pane_id(p)?,
-            onto: pane_id(onto)?,
-            index: index.map(usize::from),
+            index: usize::from(index),
         },
         _ => return Ok(None),
     };
@@ -205,7 +249,8 @@ fn group_command(step: &Step) -> Fixture<Option<Command>> {
 }
 
 fn pane_command(step: &Step) -> Fixture<Command> {
-    match group_command(step)? {
+    let grouped = group_command(step)?;
+    match grouped.map_or_else(|| composer_command(step), |found| Ok(Some(found)))? {
         Some(command) => Ok(command),
         None => plain_pane_command(step),
     }
@@ -236,6 +281,12 @@ fn plain_pane_command(step: &Step) -> Fixture<Command> {
         Step::SetState(p, s) => Command::SetPaneState {
             pane: pane_id(p)?,
             state: PaneState::new(json!({ "s": s }))?,
+        },
+        Step::ShowIdeMenu(p) => Command::ShowIdeMenu { pane: pane_id(p)? },
+        Step::PlaceIde(p, edge, view) => Command::PlaceIde {
+            pane: pane_id(p)?,
+            edge,
+            view,
         },
         other => unreachable!("{other:?} is a tab step"),
     };
@@ -273,19 +324,21 @@ fn states(layout: &Layout) -> BTreeMap<PaneId, PaneState> {
         .collect()
 }
 
-fn closed_by(
+fn gone_with(
     before: &Layout,
     closed: &PaneId,
 ) -> BTreeSet<PaneId> {
-    let Some(tab) = before.tab_of(closed) else {
+    let tab = before.tab_of(closed);
+    let group = tab.and_then(|tab| tab.group_of(closed));
+    let Some(group) = group.filter(|group| group.top() == Some(closed)) else {
         return BTreeSet::from([closed.clone()]);
     };
-    let is_chat = |id: &PaneId| tab.pane(id).is_some_and(|p| p.type_id.is_chat());
-    let chats = tab.pane_ids().into_iter().filter(|id| is_chat(id)).count();
-    if is_chat(closed) && chats == 1 {
-        return tab.pane_ids().into_iter().collect();
-    }
-    BTreeSet::from([closed.clone()])
+    group
+        .chat()
+        .into_iter()
+        .chain(group.tabs())
+        .cloned()
+        .collect()
 }
 
 fn check_transition(
@@ -296,7 +349,7 @@ fn check_transition(
     let (was, now) = (panes(before), panes(after));
     match step {
         Step::Close(p) => {
-            let gone = closed_by(before, &pane_id(*p)?);
+            let gone = gone_with(before, &pane_id(*p)?);
             let expected: BTreeSet<_> = was.difference(&gone).cloned().collect();
             assert_eq!(now, expected, "{step:?}: exactly the closed panes are gone");
         },
@@ -307,7 +360,7 @@ fn check_transition(
             let expected: BTreeSet<_> = was.difference(&gone).cloned().collect();
             assert_eq!(now, expected, "{step:?}: exactly the tab's panes are gone");
         },
-        Step::Open { .. } | Step::OpenInGroup { .. } => {
+        Step::Open { .. } | Step::OpenInGroup { .. } | Step::OpenComposed(..) => {
             assert!(
                 was.is_subset(&now) && now.len() <= was.len() + 1,
                 "{step:?}: opens at most one pane and loses none"
@@ -358,13 +411,16 @@ fn check_focus(
     let shown = |pane: u8| {
         pane_id(pane).is_ok_and(|id| after.showing("").is_some_and(|t| t.focused() == Some(&id)))
     };
+    let composing = |p: u8| pane_id(p).is_ok_and(|id| after.tab_of(&id).is_none());
     match step {
-        Step::Focus(p)
-        | Step::Detach(p, _)
-        | Step::MoveToTab(p, _, _)
-        | Step::JoinGroup(p, _, _) => {
+        Step::Focus(p) if composing(*p) => {},
+        Step::Focus(p) | Step::Detach(p, _) | Step::MoveToTab(p, _, _) | Step::Reorder(p, _) => {
             assert!(shown(*p), "{step:?}: the pane is shown and focused");
         },
+        Step::ShowIdeMenu(p) => assert!(
+            menu_beside_its_focused_chat(after, *p),
+            "{step:?}: the menu shows beside its focused chat"
+        ),
         _ => {},
     }
     for tab in after.tabs() {
@@ -374,6 +430,26 @@ fn check_focus(
             "{step:?}: focus iff panes"
         );
     }
+}
+
+fn menu_beside_its_focused_chat(
+    layout: &Layout,
+    pane: u8,
+) -> bool {
+    let Ok(id) = pane_id(pane) else {
+        return false;
+    };
+    let tab = layout.showing("");
+    tab.and_then(|tab| tab.group_of(&id).map(|group| (tab, group)))
+        .is_some_and(|(tab, group)| tab.focused() == group.chat() && group.shows_ide_menu())
+}
+
+fn without_composers(layout: &Layout) -> Layout {
+    let mut saved = layout.clone();
+    for pane in layout.pane_ids().filter(|id| layout.tab_of(id).is_none()) {
+        saved.apply(Command::Discard { pane }).ok();
+    }
+    saved
 }
 
 fn run(steps: &[Step]) -> Fixture<Layout> {
@@ -401,7 +477,7 @@ proptest! {
         let layout = run(&steps).map_err(|error| failed(&*error))?;
         let json = serde_json::to_value(&layout).unwrap();
         let loaded: Layout = serde_json::from_value(json).unwrap();
-        prop_assert_eq!(loaded, layout, "a valid layout survives a round trip through its stored form");
+        prop_assert_eq!(loaded, without_composers(&layout), "a valid layout survives a round trip through its stored form");
     }
 
     #[test]
@@ -414,11 +490,11 @@ proptest! {
         while history.undo() {
             history.layout().validate().unwrap();
         }
-        prop_assert_eq!(history.layout(), &Layout::default());
+        prop_assert_eq!(without_composers(history.layout()), Layout::default());
         while history.redo() {
             history.layout().validate().unwrap();
         }
-        prop_assert_eq!(history.layout(), &last);
+        prop_assert_eq!(without_composers(history.layout()), without_composers(&last));
     }
 
     #[test]
@@ -430,14 +506,16 @@ proptest! {
         let mut history = LayoutHistory::default();
         let mut before_each = Vec::new();
         for step in &structural {
-            let before = history.layout().clone();
-            let applied = history.apply(command(step).map_err(|error| failed(&*error))?).is_ok();
-            let changed = history.layout() != &before;
-            before_each.extend((applied && changed).then_some(before));
+            let before = without_composers(history.layout());
+            let command = command(step).map_err(|error| failed(&*error))?;
+            let undoable = command.is_structural();
+            let applied = history.apply(command).is_ok();
+            let changed = without_composers(history.layout()) != before;
+            before_each.extend((undoable && applied && changed).then_some(before));
         }
         for before in before_each.iter().rev() {
             prop_assert!(history.undo());
-            prop_assert_eq!(history.layout(), before);
+            prop_assert_eq!(&without_composers(history.layout()), before);
         }
     }
 
@@ -496,7 +574,7 @@ fn state_sent_per_keystroke_never_grows_history_or_copies_the_layout() -> Fixtur
     let mut history = LayoutHistory::default();
     history.apply(command(&Step::AddTab(0))?)?;
     for pane in 0..4 {
-        history.apply(command(&open_step(pane))?)?;
+        history.apply(command(&opening(0, pane, Kind::Chat(pane)))?)?;
     }
     for keystroke in 0..2000_u32 {
         type_into_pane(&mut history, keystroke)?;
@@ -538,10 +616,18 @@ fn commands_naming_nothing_that_exists_are_refused_and_change_nothing() -> Fixtu
 }
 
 fn open_step(pane: u8) -> Step {
+    opening(0, pane, Kind::Terminal)
+}
+
+fn opening(
+    tab: u8,
+    pane: u8,
+    kind: Kind,
+) -> Step {
     Step::Open {
-        tab: 0,
+        tab,
         pane,
-        chat: None,
+        kind,
         placement: None,
     }
 }
@@ -561,12 +647,7 @@ fn open_in(
     tab: u8,
     pane: u8,
 ) -> Fixture<Command> {
-    command(&Step::Open {
-        tab,
-        pane,
-        chat: None,
-        placement: None,
-    })
+    command(&opening(tab, pane, Kind::Chat(pane)))
 }
 
 fn adopt(
@@ -699,5 +780,378 @@ fn a_space_with_tabs_and_none_remembered_shows_its_first_tab_in_strip_order() ->
         None,
         "a space with no tabs shows its stage"
     );
+    Ok(())
+}
+
+fn chat_with_an_ide_tab() -> Fixture<Layout> {
+    let mut layout = Layout::default();
+    let chat = opening(0, 1, Kind::Chat(1));
+    for step in [Step::AddTab(0), chat, open_step(2)] {
+        layout.apply(command(&step)?)?;
+    }
+    Ok(layout)
+}
+
+#[test]
+fn the_ide_menu_opens_in_the_chats_group_with_no_tab_selected() -> Fixture<()> {
+    let mut layout = chat_with_an_ide_tab()?;
+    layout.apply(Command::ShowIdeMenu { pane: pane_id(2)? })?;
+    let tab = layout.tab(tab_id(0)).ok_or("tab 0")?;
+    let group = tab.group_of(&pane_id(2)?).ok_or("the group of p2")?;
+    assert_eq!(group.active_tab(), None, "no IDE tab is selected");
+    assert!(group.shows_ide_menu(), "the menu shows");
+    assert!(group.editor_open(), "the IDE is open");
+    assert!(!group.chat_selected(), "a narrow pane shows the IDE");
+    assert_eq!(group.tabs(), [pane_id(2)?], "the IDE tab stays");
+    assert_eq!(tab.focused(), Some(&pane_id(1)?), "the chat holds focus");
+    layout.validate()?;
+    Ok(())
+}
+
+fn group_of_chat(layout: &Layout) -> Fixture<&PaneGroup> {
+    let tab = layout.tab(tab_id(0)).ok_or("tab 0")?;
+    Ok(tab.group_of(&pane_id(1)?).ok_or("the group of p1")?)
+}
+
+fn set_view(
+    layout: &mut Layout,
+    view: EditorView,
+) -> Fixture<()> {
+    let pane = pane_id(2)?;
+    Ok(layout.apply(Command::SetEditorView { pane, view })?)
+}
+
+#[test]
+fn showing_an_ide_tab_opens_the_ide() -> Fixture<()> {
+    let shows = [
+        (
+            "focusing a hidden tab",
+            Command::FocusPane { pane: pane_id(2)? },
+        ),
+        ("opening another tab", command(&open_step(3))?),
+    ];
+    for (name, show) in shows {
+        let mut layout = chat_with_an_ide_tab()?;
+        set_view(&mut layout, EditorView::Closed)?;
+        layout.apply(show)?;
+        let group = group_of_chat(&layout)?;
+        assert!(group.editor_open(), "{name}: the IDE opens");
+        assert!(!group.chat_selected(), "{name}: the IDE is selected");
+    }
+    Ok(())
+}
+
+#[test]
+fn closing_the_ide_returns_focus_to_the_chat() -> Fixture<()> {
+    let mut layout = chat_with_an_ide_tab()?;
+    set_view(&mut layout, EditorView::Closed)?;
+    let group = group_of_chat(&layout)?;
+    assert!(!group.editor_open(), "closed");
+    assert!(group.chat_selected(), "the chat is selected");
+    let focused = layout.tab(tab_id(0)).and_then(Tab::focused);
+    assert_eq!(focused, Some(&pane_id(1)?), "the chat holds focus");
+    layout.validate()?;
+    Ok(())
+}
+
+#[test]
+fn covering_the_chat_gives_the_ide_the_selection() -> Fixture<()> {
+    let mut layout = chat_with_an_ide_tab()?;
+    layout.apply(Command::FocusPane { pane: pane_id(1)? })?;
+    set_view(&mut layout, EditorView::Cover)?;
+    let group = group_of_chat(&layout)?;
+    assert_eq!(EditorView::of(group), EditorView::Cover);
+    assert!(!group.chat_selected(), "the IDE is selected");
+    let focused = layout.tab(tab_id(0)).and_then(Tab::focused);
+    assert_eq!(focused, Some(&pane_id(2)?), "its tab holds focus");
+    layout.validate()?;
+    Ok(())
+}
+
+#[test]
+fn a_placed_edge_survives_store_and_load() -> Fixture<()> {
+    let mut layout = chat_with_an_ide_tab()?;
+    let before = String::from_utf8(layout::store(&layout, &[])?)?;
+    assert!(!before.contains("ideEdge"), "unplaced: {before}");
+    layout.apply(Command::PlaceIde {
+        pane: pane_id(1)?,
+        edge: Edge::Top,
+        view: EditorView::Open,
+    })?;
+    let loaded = layout::load(&layout::store(&layout, &[])?)?;
+    let group = group_of_chat(loaded.layout())?;
+    let edge = group.ide_edge_in(SCREEN, SidebarSide::Left);
+    assert_eq!(edge, Edge::Top);
+    Ok(())
+}
+
+#[test]
+fn an_old_document_loads_with_no_edge() -> Fixture<()> {
+    let loaded = layout::load(V3_FIXTURE)?;
+    let tabs = loaded.layout().tabs();
+    let groups: Vec<&PaneGroup> = tabs
+        .iter()
+        .flat_map(|tab| tab.leaves(SCREEN))
+        .map(|(_, group)| group)
+        .collect();
+    assert!(!groups.is_empty(), "the old document has groups");
+    for group in groups {
+        let defaults =
+            [SidebarSide::Left, SidebarSide::Right].map(|side| group.ide_edge_in(SCREEN, side));
+        assert_eq!(defaults, [Edge::Right, Edge::Left], "{group:?}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_group_with_no_chat_has_no_ide_menu() -> Fixture<()> {
+    let mut layout = Layout::default();
+    for step in [Step::AddTab(0), opening(0, 2, Kind::Settings)] {
+        layout.apply(command(&step)?)?;
+    }
+    let before = layout.clone();
+    let refused = layout.apply(Command::ShowIdeMenu { pane: pane_id(2)? });
+    assert_eq!(refused, Err(Error::NotAChat(pane_id(2)?)));
+    assert_eq!(layout, before, "unchanged");
+    Ok(())
+}
+
+fn two_chats_with_ide_tabs() -> Fixture<Layout> {
+    let mut layout = chat_with_an_ide_tab()?;
+    let second = opening(0, 4, Kind::Chat(2));
+    layout.apply(command(&open_step(3))?)?;
+    layout.apply(command(&second)?)?;
+    layout.apply(command(&open_step(5))?)?;
+    Ok(layout)
+}
+
+fn ide_tabs(
+    layout: &Layout,
+    member: u8,
+) -> Fixture<Vec<PaneId>> {
+    let id = pane_id(member)?;
+    let tab = layout.tab(tab_id(0)).ok_or("tab 0")?;
+    Ok(tab.group_of(&id).ok_or("a group")?.tabs().to_vec())
+}
+
+fn reorder(
+    pane: u8,
+    index: usize,
+) -> Fixture<Command> {
+    Ok(Command::ReorderPane {
+        pane: pane_id(pane)?,
+        index,
+    })
+}
+
+#[test]
+fn reordering_moves_a_tab_within_its_own_group_only() -> Fixture<()> {
+    let mut layout = two_chats_with_ide_tabs()?;
+    layout.apply(reorder(3, 0)?)?;
+    assert_eq!(ide_tabs(&layout, 1)?, [pane_id(3)?, pane_id(2)?]);
+    assert_eq!(ide_tabs(&layout, 4)?, [pane_id(5)?], "the other group");
+    let focused = layout.tab(tab_id(0)).and_then(Tab::focused);
+    assert_eq!(focused, Some(&pane_id(3)?), "the moved tab is shown");
+    layout.validate()?;
+    let refused = [
+        (reorder(1, 0)?, Error::ChatIsNotATab(pane_id(1)?)),
+        (reorder(5, 1)?, Error::IndexOutOfRange { index: 1, len: 0 }),
+        (reorder(7, 0)?, Error::PaneNotFound(pane_id(7)?)),
+    ];
+    for (command, error) in refused {
+        let before = layout.clone();
+        assert_eq!(layout.apply(command), Err(error));
+        assert_eq!(layout, before, "unchanged");
+    }
+    Ok(())
+}
+
+fn placed(
+    pane: u8,
+    kind: Kind,
+    beside: u8,
+) -> Step {
+    Step::Open {
+        tab: 0,
+        pane,
+        kind,
+        placement: Some((beside, Edge::Right)),
+    }
+}
+
+fn standing() -> Fixture<Layout> {
+    let mut layout = chat_with_an_ide_tab()?;
+    for step in [
+        placed(3, Kind::Settings, 1),
+        Step::AddTab(1),
+        opening(1, 4, Kind::Chat(2)),
+        Step::AddTab(2),
+    ] {
+        layout.apply(command(&step)?)?;
+    }
+    Ok(layout)
+}
+
+fn order(
+    layout: &Layout,
+    tab: u8,
+) -> Vec<PaneId> {
+    layout.tab(tab_id(tab)).map_or_else(Vec::new, Tab::pane_ids)
+}
+
+fn ids(panes: &[u8]) -> Fixture<Vec<PaneId>> {
+    panes.iter().map(|pane| pane_id(*pane)).collect()
+}
+
+fn standalone_attempts() -> Fixture<[(&'static str, Command); 5]> {
+    Ok([
+        (
+            "a terminal alone in a new tab",
+            command(&opening(2, 5, Kind::Terminal))?,
+        ),
+        (
+            "a terminal placed beside a chat",
+            command(&placed(5, Kind::Terminal, 1))?,
+        ),
+        (
+            "a terminal joining a Settings pane",
+            command(&open_step(5))?,
+        ),
+        (
+            "moving an IDE tab",
+            Command::MovePane {
+                pane: pane_id(2)?,
+                placement: placement((3, Edge::Right))?,
+            },
+        ),
+        (
+            "moving an IDE tab to another tab",
+            Command::MovePaneToTab {
+                pane: pane_id(2)?,
+                to: tab_id(1),
+                placement: Some(placement((4, Edge::Right))?),
+            },
+        ),
+    ])
+}
+
+#[test]
+fn only_chats_and_settings_stand_at_the_top_level() -> Fixture<()> {
+    for (name, refused) in standalone_attempts()? {
+        let mut layout = standing()?;
+        let before = layout.clone();
+        let result = layout.apply(refused);
+        assert!(
+            matches!(result, Err(Error::NotTopLevel(_))),
+            "{name}: {result:?}"
+        );
+        assert_eq!(layout, before, "{name}: unchanged");
+    }
+    Ok(())
+}
+
+#[test]
+fn closing_a_chat_takes_its_ide_tabs_with_it() -> Fixture<()> {
+    let mut layout = standing()?;
+    layout.apply(Command::ClosePane { pane: pane_id(1)? })?;
+    assert_eq!(order(&layout, 0), ids(&[3])?, "Settings stays");
+    layout.validate()?;
+    Ok(())
+}
+
+#[test]
+fn closed_by_names_everything_a_close_removes() -> Fixture<()> {
+    let cases = [
+        (Command::ClosePane { pane: pane_id(1)? }, ids(&[1, 2])?),
+        (Command::ClosePane { pane: pane_id(2)? }, ids(&[2])?),
+        (
+            Command::ClosePanes {
+                panes: ids(&[2, 1])?,
+            },
+            ids(&[2, 1])?,
+        ),
+        (Command::CloseTab { tab: tab_id(0) }, ids(&[1, 2, 3])?),
+        (Command::FocusPane { pane: pane_id(1)? }, ids(&[])?),
+        (Command::ClosePane { pane: pane_id(7)? }, ids(&[])?),
+    ];
+    for (closing, expected) in cases {
+        let mut layout = standing()?;
+        assert_eq!(layout.closed_by(&closing), expected, "{closing:?}");
+        let was = panes(&layout);
+        let left: BTreeSet<PaneId> = was
+            .iter()
+            .filter(|pane| !expected.contains(pane))
+            .cloned()
+            .collect();
+        layout.apply(closing).ok();
+        assert_eq!(panes(&layout), left, "the close removes exactly those");
+    }
+    Ok(())
+}
+
+fn move_settings(to: u8) -> Fixture<Command> {
+    Ok(Command::MovePaneToTab {
+        pane: pane_id(3)?,
+        to: tab_id(to),
+        placement: None,
+    })
+}
+
+#[test]
+fn settings_moves_detaches_and_closes_like_a_chat() -> Fixture<()> {
+    let mut layout = standing()?;
+    layout.apply(Command::MovePane {
+        pane: pane_id(3)?,
+        placement: placement((1, Edge::Left))?,
+    })?;
+    assert_eq!(order(&layout, 0), ids(&[3, 1, 2])?, "moved");
+    layout.apply(Command::SwapPanes {
+        a: pane_id(3)?,
+        b: pane_id(1)?,
+    })?;
+    assert_eq!(order(&layout, 0), ids(&[1, 2, 3])?, "swapped as groups");
+    layout.apply(move_settings(1)?)?;
+    assert_eq!(order(&layout, 1), ids(&[4, 3])?, "moved to a tab");
+    let detach = Command::DetachPane {
+        pane: pane_id(3)?,
+        new_tab: tab_id(3),
+        title: "Settings".into(),
+    };
+    layout.apply(detach.clone())?;
+    assert_eq!(order(&layout, 3), ids(&[3])?, "detached");
+    let alone = layout.apply(Command::DetachPane {
+        pane: pane_id(3)?,
+        new_tab: tab_id(4),
+        title: "Again".into(),
+    });
+    assert_eq!(alone, Err(Error::OnlyPane(pane_id(3)?)), "already alone");
+    layout.apply(Command::ClosePane { pane: pane_id(3)? })?;
+    assert!(layout.tab(tab_id(3)).is_none(), "closed with its tab");
+    layout.validate()?;
+    Ok(())
+}
+
+const V3_FIXTURE: &[u8] = include_bytes!("fixtures/layout-v3.json");
+
+#[test]
+fn a_saved_standalone_pane_is_dropped_on_load() -> Fixture<()> {
+    let restored = layout::load(V3_FIXTURE)?;
+    let layout = restored.layout();
+    assert!(layout.pane(&PaneId::new("pane-4")?).is_none(), "terminal");
+    assert!(layout.pane(&PaneId::new("pane-1")?).is_some(), "chat");
+    assert!(layout.pane(&PaneId::new("pane-2")?).is_some(), "its tab");
+    layout.validate()?;
+    Ok(())
+}
+
+#[test]
+fn a_tab_emptied_by_the_drop_takes_its_shown_entry_with_it() -> Fixture<()> {
+    let mut document: serde_json::Value = serde_json::from_slice(V3_FIXTURE)?;
+    document["active"] = json!(3);
+    let (layout, dropped) = layout::load(&serde_json::to_vec(&document)?)?.into_parts();
+    assert!(dropped.iter().any(|pane| pane.pane_id.as_str() == "pane-7"));
+    assert!(layout.tab(TabId(3)).is_none(), "the browser tab is gone");
+    assert_eq!(serde_json::to_value(&layout)?["shown"], json!({}));
+    layout.validate()?;
     Ok(())
 }

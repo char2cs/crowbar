@@ -7,11 +7,16 @@ use crate::shell::switcher::ProjectId;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Intent {
+    HideSidebar,
     StartRename(RowId),
     StartBranching(RowId),
     StartDraft(RowId),
     RequestRemoval(RowId),
     RequestProjectRemoval(ProjectId),
+    RenameSpace(ProjectId),
+    ChangeSpaceIcon(ProjectId),
+    ImportRepoInto(ProjectId),
+    NewFolderIn(ProjectId),
     Keep(RowId),
     ToggleFold(RowId),
     StartCreateSpace,

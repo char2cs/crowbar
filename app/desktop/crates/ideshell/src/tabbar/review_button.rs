@@ -2,7 +2,6 @@ use ui::IconName;
 
 use crate::tabbar::tab_actions::TabAction;
 use crate::toprow::row_button::RowButton;
-use crate::toprow::row_ink::RowInk;
 
 pub(crate) fn review_button(
     name: &str,
@@ -12,7 +11,6 @@ pub(crate) fn review_button(
         id: format!("review-{name}").into(),
         icon: IconName::GitPullRequest,
         tip: "Review this branch".into(),
-        ink: RowInk::Muted,
         on_click: on_review,
     }
 }

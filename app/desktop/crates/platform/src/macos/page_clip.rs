@@ -67,6 +67,7 @@ impl PageClip {
         let view: Retained<ClipView> =
             unsafe { msg_send![super(this), initWithFrame: CGRect::ZERO] };
         view.setWantsLayer(true);
+        view.setClipsToBounds(true);
         parent.view().addSubview(&view);
         Ok(Self(view))
     }
@@ -89,6 +90,13 @@ impl PageClip {
             self.0.setFrame(frame);
             self.mask();
         }
+    }
+
+    pub fn set_opacity(
+        &self,
+        opacity: f32,
+    ) {
+        self.0.setAlphaValue(f64::from(opacity));
     }
 
     pub fn set_shape(

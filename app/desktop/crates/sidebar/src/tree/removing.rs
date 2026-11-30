@@ -20,6 +20,7 @@ impl Tree {
         row: &Row,
         now: Instant,
     ) {
+        self.shape.change();
         if self.removals.request(row, now) && self.editing.row() == Some(&row.id) {
             self.editing = Editing::Nothing;
         }
@@ -38,6 +39,7 @@ impl Tree {
         row: &RowId,
         at_risk: Vec<WorkAtRisk>,
     ) {
+        self.shape.change();
         self.removals.ask_to_discard(row, at_risk);
     }
 
@@ -45,14 +47,17 @@ impl Tree {
         &mut self,
         row: &RowId,
     ) {
+        self.shape.change();
         self.removals.keep(row);
     }
 
     pub fn cancel_removal(&mut self) {
+        self.shape.change();
         self.removals.cancel();
     }
 
     pub fn accept_removal(&mut self) -> Option<Confirmation> {
+        self.shape.change();
         self.removals.accept()
     }
 
@@ -60,6 +65,7 @@ impl Tree {
         &mut self,
         now: Instant,
     ) -> Vec<RowId> {
+        self.shape.change();
         self.removals.take_due(now)
     }
 }

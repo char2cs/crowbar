@@ -1,28 +1,35 @@
-mod foot_menu;
+mod folds;
 mod kinds;
+mod listing;
 mod parts;
 mod reorder;
 mod row_menu;
 mod tree_rows;
 
-pub(crate) use foot_menu::foot_menu;
-pub use parts::{ChatGlyph, GlyphTone};
-pub(crate) use parts::{RowBounds, RowInput, Trailing, input_view, ringed, row_focus};
+pub(crate) use folds::Folds;
+pub(crate) use kinds::skeleton_rows::skeleton_rows;
+pub(crate) use kinds::{OperationRow, TreeRow};
+pub(crate) use listing::{Listed, Listing};
+pub(crate) use parts::{
+    RowBounds, RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell,
+    spinner_of, washed_on_hover,
+};
 pub(crate) use reorder::DragState;
 pub(crate) use reorder::{GhostBuild, RowGhost};
 pub(crate) use row_menu::row_menu;
+pub(crate) use tree_rows::removing_element;
 
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, Context, DragMoveEvent, InteractiveElement, IntoElement, ParentElement,
+    AnyElement, Context, Div, DragMoveEvent, InteractiveElement, IntoElement, ParentElement,
     SharedString, Styled, Window, div, px,
 };
-use sidebar::{EdgeScroll, HostTone, Notice, Project, ProjectTree, Row, ScopeSync};
-use ui::{DraggedRow, Motion, ScrollArea};
+use sidebar::{EdgeScroll, HostId, HostTone, Notice, Project, ProjectTree, ScopeSync};
+use ui::{DraggedRow, ScrollArea};
 
+use crate::column::overview::Shares;
 use crate::panels::chats::kinds::notice_row::NoticeRow;
-use crate::panels::chats::kinds::skeleton_rows::skeleton_rows;
 use crate::panels::chats::kinds::tree_foot::TreeFoot;
 use crate::sidebar::SPACE_MD;
 use crate::sidebar::Sidebar;
@@ -30,8 +37,15 @@ use crate::sidebar::{RowAction, RowHandler};
 
 const SKELETON_MARGIN: f32 = 24.0;
 
-fn count_as_f32(count: usize) -> f32 {
-    f32::from(u16::try_from(count).unwrap_or(u16::MAX))
+fn departing(content: AnyElement) -> AnyElement {
+    div()
+        .id("space-departing")
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_h_0()
+        .child(content)
+        .into_any_element()
 }
 
 fn notice_view(
@@ -55,112 +69,172 @@ impl Sidebar {
         })
     }
 
-    pub(crate) fn chats_panel(
+    pub(crate) fn chats_view(
         &mut self,
         width: f32,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        if self.waits_for_spaces() {
-            return skeleton_rows(width - SKELETON_MARGIN).into_any_element();
+        if self.waits_for_spaces(self.data.shown_host().as_ref()) {
+            let skeleton = skeleton_rows(width - SKELETON_MARGIN).into_any_element();
+            return self.under_modes(skeleton, width, cx);
         }
-        let projects = self.data.projects();
-        let trees: Vec<ProjectTree> = projects
-            .iter()
-            .map(|project| self.data.tree(&project.id))
+        let listed = self.listed();
+        self.keep_moving(window, cx);
+        let panes: Vec<AnyElement> = self
+            .shown_spaces(cx)
+            .into_iter()
+            .filter_map(|(id, share)| {
+                let space = listed.iter().find(|(project, _)| project.id == id)?;
+                Some(self.space_pane(space, (width, share), (window, cx)))
+            })
             .collect();
-        let rows: Vec<Row> = trees.iter().flat_map(|tree| tree.rows.clone()).collect();
-        self.tree.reconcile(&rows);
-        self.scroll_edge(window);
-        let offset = self.carousel_offset((&projects, width), window, cx);
-        let panels: Vec<AnyElement> = projects
-            .iter()
-            .zip(trees)
-            .map(|(project, tree)| self.space_panel((project, tree), width, cx))
-            .collect();
-        let strip = div()
-            .flex()
-            .h_full()
-            .w(px(width * count_as_f32(projects.len().max(1))))
-            .ml(px(-offset))
-            .children(panels);
         div()
-            .size_full()
+            .relative()
+            .flex_1()
+            .min_h_0()
             .overflow_hidden()
-            .child(strip)
+            .children(panes)
             .into_any_element()
     }
 
-    fn waits_for_spaces(&self) -> bool {
-        if self.data.sync() == ScopeSync::Ready {
-            return false;
-        }
-        let shown = self.data.shown_host();
-        let hosts = self.data.hosts();
-        let host = hosts.iter().find(|host| Some(&host.id) == shown.as_ref());
-        !host.is_some_and(|host| host.state.tone() == HostTone::Offline)
-    }
-
-    fn carousel_offset(
+    pub(crate) fn keep_moving(
         &mut self,
-        (projects, width): (&[Project], f32),
         window: &mut Window,
         cx: &mut Context<'_, Self>,
-    ) -> f32 {
-        let active = self.data.active_project();
-        let index = projects
-            .iter()
-            .position(|project| Some(&project.id) == active.as_ref());
-        let (now, motion) = (self.clock.now(), Motion::of(cx));
-        self.carousel
-            .go_to(count_as_f32(index.unwrap_or(0)), now, motion);
-        if self.carousel.is_running(now, motion) || self.tree.removals().tray().is_counting() {
+    ) {
+        self.scroll_edge(window);
+        let at = self.frame_time(cx);
+        if self.folds.is_moving(at) || self.tree.removals().tray().is_counting() {
             window.request_animation_frame();
         }
-        self.carousel.value(now, motion) * width
     }
 
-    fn space_panel(
+    fn space_pane(
         &mut self,
-        (project, tree): (&Project, ProjectTree),
-        width: f32,
-        cx: &mut Context<'_, Self>,
+        space: &(Project, ProjectTree),
+        size: (f32, f32),
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> AnyElement {
-        let handler = Self::row_handler(cx);
-        let notice = tree
-            .notice
-            .clone()
-            .map(|notice| notice_view(notice, project, &handler));
-        let foot = TreeFoot {
-            project: project.id.clone(),
-            handler: Rc::clone(&handler),
-        };
-        let me = cx.weak_entity();
-        let rows = self.tree_rows(&tree, (&handler, width, &me));
-        let list = div()
+        let (project, _) = space;
+        let (width, share) = size;
+        let panel = self.space_panel(space, width, (window, cx));
+        let mut content = self.under_modes(panel, width, cx);
+        if self.data.active_project().as_ref() != Some(&project.id) {
+            content = departing(content);
+        }
+        let selector = format!("space-pane-{}", project.id.as_str());
+        div()
+            .debug_selector(move || selector)
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .left(px(share * width))
+            .w(px(width))
             .flex()
             .flex_col()
-            .pb(SPACE_MD)
-            .children(notice)
-            .children(rows)
-            .child(foot);
+            .child(content)
+            .into_any_element()
+    }
+
+    pub(crate) fn waits_for_spaces(
+        &self,
+        host: Option<&HostId>,
+    ) -> bool {
+        let Some(wanted) = host else {
+            return true;
+        };
+        if self.data.sync_on(wanted) == ScopeSync::Ready {
+            return false;
+        }
+        let hosts = self.data.hosts();
+        let host = hosts.iter().find(|host| &host.id == wanted);
+        host.is_none_or(|host| matches!(host.state.tone(), HostTone::Online | HostTone::Unsettled))
+    }
+
+    pub(crate) fn space_panel(
+        &mut self,
+        space: &(Project, ProjectTree),
+        width: f32,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
+    ) -> AnyElement {
+        let (project, _) = space;
+        let handler = Self::row_handler(cx);
+        let list = self.space_rows(space, width, (window, cx));
         let handle = self.scrolls.of_space(&project.id);
-        let edge_handler = Rc::clone(&handler);
         let id = SharedString::from(format!("space-scroll-{}", project.id.as_str()));
         let lock = self.drag.lifted.is_some().then(wheel_lock);
         div()
             .relative()
-            .flex_none()
             .w(px(width))
             .h_full()
             .on_drag_move(move |event: &DragMoveEvent<DraggedRow>, window, cx| {
                 let (top, bottom) = (event.bounds.top(), event.bounds.bottom());
                 let pull = EdgeScroll::between((top.into(), bottom.into()))
                     .pull(event.event.position.y.into());
-                edge_handler(RowAction::Edge(pull), window, cx);
+                handler(RowAction::Edge(pull), window, cx);
             })
             .child(ScrollArea::new(id, &handle, list))
             .children(lock)
+            .into_any_element()
+    }
+
+    fn space_rows(
+        &mut self,
+        space: &(Project, ProjectTree),
+        width: f32,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
+    ) -> Div {
+        let (project, tree) = space;
+        let shares = self.overview_shares();
+        let indent = shares.map_or(0.0, Shares::indent);
+        let head = shares.map(|shares| self.current_head(project, shares, (window, cx)));
+        let handler = Self::row_handler(cx);
+        let notice = tree
+            .notice
+            .clone()
+            .map(|notice| notice_view(notice, project, &handler));
+        let rows = self.tree_rows(tree, width - indent, cx);
+        let own = div()
+            .flex()
+            .flex_col()
+            .pl(px(indent))
+            .children(notice)
+            .children(rows);
+        let foot = TreeFoot {
+            project: project.id.clone(),
+            handler,
+            share: shares.map_or(1.0, Shares::foot_share),
+        };
+        let tail = shares.map(|_| self.tail_view(cx));
+        div()
+            .flex()
+            .flex_col()
+            .relative()
+            .top(px(self.overview_dip(cx)))
+            .pb(SPACE_MD)
+            .children(head)
+            .child(own)
+            .child(foot)
+            .children(tail)
+    }
+
+    fn current_head(
+        &mut self,
+        project: &Project,
+        shares: Shares,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
+    ) -> AnyElement {
+        let head = self.space_head(project, window, cx);
+        div()
+            .debug_selector(|| "overview-head".into())
+            .flex()
+            .flex_col()
+            .flex_none()
+            .h(px(shares.head_height()))
+            .overflow_hidden()
+            .opacity(shares.view_alpha())
+            .child(head)
             .into_any_element()
     }
 }

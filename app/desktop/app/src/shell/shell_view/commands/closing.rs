@@ -1,19 +1,21 @@
-use gpui::{Context, Window};
+use gpui::Context;
 use layout::Command;
-use protocol::{PaneId, ShellFrame};
+use protocol::PaneId;
 
-use crate::panes::editor::document_request::DocumentRequest;
 use crate::panes::ide::tab_looks::tab_look;
 use crate::panes::tracking::close_guard::dirty_among;
 use crate::panes::tracking::titles::Titles;
-use crate::shell::dialogs::unsaved::close_choice::CloseChoice;
-use crate::shell::dialogs::unsaved::close_step::CloseStep;
+use crate::shell::dialogs::unsaved::close_request::CloseRequest;
 use crate::shell::dialogs::unsaved::closing::Closing;
 use crate::shell::dialogs::unsaved::pending_close::PendingClose;
 use crate::shell::dialogs::unsaved::unsaved_dialog;
-use crate::shell::inbox::request_queue::send;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
+
+mod answering;
+mod saving;
+#[cfg(test)]
+mod test_support;
 
 pub(crate) fn names_of(
     panes: &[PaneId],
@@ -39,29 +41,94 @@ impl ShellView {
         commands: Vec<Command>,
         cx: &mut Context<'_, Self>,
     ) {
-        let flags = self.state.dirty();
-        let dirty = dirty_among(self.state.layout(), &commands, &flags);
-        if dirty.is_empty() {
-            self.state.apply(commands);
+        self.guard(Closing::Panes(commands).into(), cx);
+    }
+
+    pub(crate) fn guard(
+        &mut self,
+        request: CloseRequest,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.unsaved_in(&request.closing).is_empty() {
+            self.state.apply(request.closing.commands().to_vec());
             self.refresh(cx);
             return;
         }
-        self.ask_before_closing(PendingClose::new(Closing::Panes(commands), dirty), cx);
+        self.enqueue(request, cx);
     }
 
     pub(crate) fn allow_window_close(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) -> bool {
-        let dirty = self.state.dirty().all();
-        if dirty.is_empty() {
+        if self.unsaved_in(&Closing::Window).is_empty() {
             self.state.close_web_views();
             return true;
         }
-        if self.pending_close.is_none() {
-            self.ask_before_closing(PendingClose::new(Closing::Window, dirty), cx);
-        }
+        self.enqueue(Closing::Window.into(), cx);
         false
+    }
+
+    pub(crate) fn request_quit(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.unsaved_in(&Closing::Quit).is_empty() {
+            return (self.ports.quit)(cx);
+        }
+        self.enqueue(Closing::Quit.into(), cx);
+    }
+
+    fn unsaved_in(
+        &self,
+        closing: &Closing,
+    ) -> Vec<PaneId> {
+        let flags = self.state.dirty();
+        match closing {
+            Closing::Window | Closing::Quit => flags.all(),
+            _ => dirty_among(self.state.layout(), closing.commands(), &flags),
+        }
+    }
+
+    fn enqueue(
+        &mut self,
+        request: CloseRequest,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if !matches!(request.closing, Closing::Departed(_)) {
+            self.give_up_on_pages(cx);
+        }
+        if let Some(asked) = self.closes.add(request) {
+            self.state
+                .bring_into_view(asked.closing.commands(), &asked.gone);
+            return self.refresh(cx);
+        }
+        self.ask_first(cx);
+    }
+
+    fn ask_first(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if let Some(saved) = self.ask_next(cx) {
+            tracing::warn!(?saved, "a close with unsaved work was found already saved");
+        }
+    }
+
+    fn ask_next(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) -> Option<Closing> {
+        let request = self.closes.next()?;
+        let dirty = self.unsaved_in(&request.closing);
+        if dirty.is_empty() {
+            return Some(request.closing);
+        }
+        self.state
+            .bring_into_view(request.closing.commands(), &request.gone);
+        self.refresh(cx);
+        self.ask_before_closing(PendingClose::new(request.closing, dirty), cx);
+        None
     }
 
     fn ask_before_closing(
@@ -70,84 +137,11 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let names = names_of(pending.dirty(), (self.state.layout(), &self.state.titles()));
-        self.pending_close = Some(pending);
+        self.closes.hold(pending);
         cx.notify();
         let request = unsaved_dialog::native_request(&names);
         let choice = |pressed| Some(ShellRequest::Closing(unsaved_dialog::choice_of(pressed)));
         self.ask_natively(request, choice);
-    }
-
-    pub(crate) fn choose_closing(
-        &mut self,
-        choice: CloseChoice,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some(pending) = self.pending_close.take() else {
-            return cx.notify();
-        };
-        if choice == CloseChoice::Save {
-            self.request_saves(pending.dirty());
-        }
-        let step = pending.choose(choice, &self.state.dirty());
-        self.advance(step, window, cx);
-    }
-
-    pub(crate) fn resume_closing(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some(pending) = self.pending_close.take() else {
-            return;
-        };
-        let step = pending.settle(&self.state.dirty());
-        self.advance(step, window, cx);
-    }
-
-    fn advance(
-        &mut self,
-        step: CloseStep<PendingClose>,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        match step {
-            CloseStep::Run(Closing::Panes(commands)) => {
-                self.state.apply(commands);
-                self.refresh(cx);
-            },
-            CloseStep::Run(Closing::Window) => {
-                self.state.close_web_views();
-                window.remove_window();
-            },
-            CloseStep::Wait(pending) => self.pending_close = Some(pending),
-            CloseStep::Stop => {},
-        }
-        cx.notify();
-    }
-
-    pub(crate) fn request_saves(
-        &self,
-        panes: &[PaneId],
-    ) {
-        for pane in panes {
-            self.request_save(pane);
-        }
-    }
-
-    fn request_save(
-        &self,
-        pane: &PaneId,
-    ) {
-        if self.source.native().editors().contains(pane) {
-            return send(
-                &self.requests,
-                ShellRequest::Document(DocumentRequest::Save { pane: pane.clone() }),
-            );
-        }
-        if let Err(error) = self.state.host().send(pane, &ShellFrame::Save) {
-            tracing::warn!(%error, %pane, "asking a pane to save failed");
-        }
     }
 }
 
@@ -155,31 +149,14 @@ impl ShellView {
 mod tests {
     use protocol::PaneTitle;
 
+    use super::test_support::{FILE, alerts_asked, answer, open, unsaved_file, untitled_typed};
     use super::*;
+    use crate::panes::kinds::pane_spec::PaneSpec;
+    use crate::shell::dialogs::unsaved::close_choice::CloseChoice;
+    use crate::shell::shell_view::tests::{Opened, open_shell, open_started_shell};
+    use crate::shell::window::app_menu;
 
-    fn saves_asked(mock: &webview::MockPlatform) -> usize {
-        let asks = |call: &&webview::Call| matches!(call, webview::Call::Eval { script, .. } if script.contains("pane.save"));
-        mock.calls().iter().filter(asks).count()
-    }
-
-    #[gpui::test]
-    fn ctrl_shift_s_asks_every_unsaved_pane_to_save(cx: &mut gpui::TestAppContext) {
-        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
-        let pane = opened.pane.clone();
-        opened
-            .shell
-            .update(&mut opened.window, |shell, _| shell.state.mark_dirty(pane));
-        let before = saves_asked(&opened.mock);
-        opened
-            .window
-            .simulate_keystrokes(&crate::shell::shell_view::test_support::keys_of(
-                keymap::ShellCommand::SaveAll,
-            ));
-        opened.window.run_until_parked();
-        assert_eq!(saves_asked(&opened.mock) - before, 1, "the dirty chat page");
-    }
-
-    fn web_views(opened: &mut crate::shell::shell_view::tests::Opened) -> usize {
+    fn web_views(opened: &mut Opened) -> usize {
         opened.shell.update(&mut opened.window, |shell, _| {
             shell.state.host().web_view_count()
         })
@@ -187,7 +164,7 @@ mod tests {
 
     #[gpui::test]
     fn a_window_allowed_to_close_has_destroyed_its_web_views(cx: &mut gpui::TestAppContext) {
-        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
+        let mut opened = open_shell(cx);
         assert!(web_views(&mut opened) > 0, "the chat page");
         let allowed = opened
             .shell
@@ -204,16 +181,196 @@ mod tests {
     fn a_pane_is_named_as_its_tab_is_and_by_its_id_when_it_has_no_tab() {
         let mut layout = layout::Layout::default();
         let serials = crate::panes::kinds::serials::Serials::above(&layout);
-        let file =
-            crate::panes::kinds::pane_spec::PaneSpec::editor("c1", "src/pricing.ts").unwrap();
-        for command in file.open_commands((&layout, ""), &serials).unwrap() {
+        let params = crate::panes::kinds::core_panes::chat_params("c1").unwrap();
+        let chat = (
+            crate::panes::kinds::core_panes::chat_type().unwrap(),
+            params,
+        );
+        let opened = crate::panes::kinds::pane_opener::open_view_commands;
+        for command in opened(&layout, "", chat, &serials).unwrap() {
             layout.apply(command).unwrap();
         }
-        let editor = layout.tabs()[0].pane_ids()[0].clone();
+        let file = PaneSpec::editor("c1", "src/pricing.ts").unwrap();
+        for command in file.open_in_chat(&layout, &serials).unwrap() {
+            layout.apply(command).unwrap();
+        }
+        let editor = layout.tabs()[0].pane_ids()[1].clone();
         let titles = Titles::default();
         let (titled, gone) = (PaneId::new("p7").unwrap(), PaneId::new("p8").unwrap());
         titles.set(titled.clone(), PaneTitle::new("a.rs").unwrap());
         let names = names_of(&[editor, titled, gone], (&layout, &titles));
         assert_eq!(names, ["pricing.ts", "a.rs", "p8"]);
+    }
+
+    #[gpui::test]
+    fn closing_a_chat_with_an_unsaved_file_in_its_ide_asks_first(cx: &mut gpui::TestAppContext) {
+        let mut opened = open_shell(cx);
+        let chat = opened.pane.clone();
+        let file = unsaved_file(&mut opened, ("t1", FILE));
+        let close = Command::ClosePane { pane: chat.clone() };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![close], cx);
+        });
+        let asking = opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.closes.current().is_some());
+        assert!(asking, "the dialog is open");
+        let kept = [&chat, &file].map(|pane| open(&opened, pane));
+        assert_eq!(kept, [true, true], "both panes still there");
+    }
+
+    fn close_then_lose(
+        opened: &mut Opened,
+        (pane, chat): (&PaneId, &str),
+    ) {
+        let close = Command::ClosePane { pane: pane.clone() };
+        let gone = [chat.to_owned()];
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![close], cx);
+            shell.close_departed((&gone, &[]), cx);
+        });
+    }
+
+    #[gpui::test]
+    fn a_second_question_waits_and_each_answer_closes_only_what_it_was_asked_about(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let mut opened = open_started_shell(cx);
+        let first = unsaved_file(&mut opened, ("t1", FILE));
+        opened.shell.update(&mut opened.window, |shell, _| {
+            crate::test_support::open_chat_beside(&mut shell.state, "t2");
+        });
+        let second = unsaved_file(&mut opened, ("t2", "src/b.rs"));
+        let before = alerts_asked(&opened);
+        close_then_lose(&mut opened, (&first, "t2"));
+        assert_eq!(alerts_asked(&opened) - before, 1, "one question at a time");
+        answer(&mut opened, CloseChoice::Discard);
+        let left = [&first, &second].map(|pane| open(&opened, pane));
+        assert_eq!(left, [false, true], "only what was asked about");
+        assert_eq!(alerts_asked(&opened) - before, 2, "then the next");
+        answer(&mut opened, CloseChoice::Discard);
+        assert!(!open(&opened, &second), "its own answer closes it");
+    }
+
+    #[gpui::test]
+    fn a_waiting_question_with_nothing_unsaved_left_runs_without_asking(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let mut opened = open_started_shell(cx);
+        let chat = opened.pane.clone();
+        let file = unsaved_file(&mut opened, ("t1", FILE));
+        let before = alerts_asked(&opened);
+        close_then_lose(&mut opened, (&file, "t1"));
+        answer(&mut opened, CloseChoice::Discard);
+        assert_eq!(
+            alerts_asked(&opened) - before,
+            1,
+            "nothing left to ask about"
+        );
+        assert!(!open(&opened, &chat), "the departed chat still closed");
+    }
+
+    type QuitCase = (Option<&'static str>, Option<CloseChoice>, [usize; 3]);
+
+    const QUITS: [QuitCase; 3] = [
+        (None, None, [0, 1, 1]),
+        (Some("t1"), Some(CloseChoice::Cancel), [1, 0, 0]),
+        (Some("t1"), Some(CloseChoice::Discard), [1, 0, 1]),
+    ];
+
+    fn quit_with(
+        (unsaved, choice): (Option<&str>, Option<CloseChoice>),
+        cx: &mut gpui::TestAppContext,
+    ) -> [usize; 3] {
+        let mut opened = open_started_shell(cx);
+        unsaved.map(|chat| unsaved_file(&mut opened, (chat, FILE)));
+        let before = alerts_asked(&opened);
+        opened
+            .shell
+            .update(&mut opened.window, ShellView::request_quit);
+        let (asked, at_once) = (alerts_asked(&opened) - before, opened.quits.get());
+        if let Some(choice) = choice {
+            answer(&mut opened, choice);
+        }
+        [asked, at_once, opened.quits.get()]
+    }
+
+    #[gpui::test]
+    fn quitting_asks_what_closing_the_window_asks_and_quits_only_once_it_resolves(
+        cx: &mut gpui::TestAppContext
+    ) {
+        for (unsaved, choice, expected) in QUITS {
+            let seen = quit_with((unsaved, choice), cx);
+            assert_eq!(seen, expected, "asked, quit at once, quit: {choice:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn cmd_q_asks_about_unsaved_work_before_it_quits(cx: &mut gpui::TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        let window = opened.window.update(|window, _| window.window_handle());
+        let window = window.downcast::<ShellView>().expect("the shell window");
+        opened.window.update(|_, cx| app_menu::install(cx, window));
+        untitled_typed(&mut opened);
+        let before = alerts_asked(&opened);
+        opened.window.simulate_keystrokes("cmd-q");
+        opened.window.run_until_parked();
+        assert_eq!(alerts_asked(&opened) - before, 1, "asked first");
+        assert_eq!(opened.quits.get(), 0, "the dialog was cancelled");
+    }
+
+    #[gpui::test]
+    fn a_quit_waits_behind_the_question_already_asked(cx: &mut gpui::TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        let file = unsaved_file(&mut opened, ("t1", FILE));
+        let before = alerts_asked(&opened);
+        let close = Command::ClosePane { pane: file.clone() };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![close], cx);
+            shell.request_quit(cx);
+        });
+        assert_eq!(alerts_asked(&opened) - before, 1, "the first only");
+        answer(&mut opened, CloseChoice::Discard);
+        assert_eq!(
+            opened.quits.get(),
+            1,
+            "nothing unsaved is left to ask about"
+        );
+    }
+
+    fn space_of(
+        opened: &mut Opened,
+        pane: &PaneId,
+    ) -> Option<String> {
+        opened.shell.update(&mut opened.window, |shell, _| {
+            let tab = shell.state.layout().tab_of(pane);
+            tab.map(|tab| tab.space().to_owned())
+        })
+    }
+
+    fn guard_departed(
+        shell: &mut ShellView,
+        (close, gone): (Command, Vec<String>),
+        cx: &mut Context<'_, ShellView>,
+    ) {
+        let closing = Closing::Departed(vec![close]);
+        shell.guard(CloseRequest { closing, gone }, cx);
+    }
+
+    #[gpui::test]
+    fn a_repeated_close_still_takes_its_tabs_out_of_the_spaces_it_left(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let mut opened = open_started_shell(cx);
+        unsaved_file(&mut opened, ("t1", FILE));
+        let chat = opened.pane.clone();
+        let close = Command::ClosePane { pane: chat.clone() };
+        let left = space_of(&mut opened, &chat).expect("the chat has a tab");
+        opened.space.select("p2");
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            guard_departed(shell, (close.clone(), Vec::new()), cx);
+            guard_departed(shell, (close, vec![left]), cx);
+        });
+        assert_eq!(space_of(&mut opened, &chat).as_deref(), Some("p2"));
     }
 }

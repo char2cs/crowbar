@@ -1,9 +1,10 @@
-use layout::{Placement, TabId};
-use protocol::{PaneTypeId, Params};
+use layout::Command;
+use protocol::{PaneId, PaneTypeId, Params};
 
 use super::preview::keeping;
-use crate::panes::kinds::core_panes::{THREAD_ID, chat_params, chat_type};
-use crate::panes::kinds::pane_opener::{open_at, open_view_commands};
+use crate::panes::content::settings_panes::{settings_of, settings_type};
+use crate::panes::kinds::core_panes::THREAD_ID;
+use crate::panes::kinds::pane_opener::{focus_commands, open_view_commands};
 use crate::panes::kinds::pane_spec::PaneSpec;
 use crate::shell::shell_state::ShellState;
 
@@ -16,11 +17,24 @@ impl ShellState {
         self.open_with((type_id, params), Self::apply);
     }
 
+    pub(crate) fn open_settings(&mut self) -> Option<PaneId> {
+        let space = self.space.active();
+        let layout = self.history.layout();
+        match settings_of(layout, &space) {
+            Some(pane) => self.apply(focus_commands(layout, &pane)),
+            None => match settings_type() {
+                Ok(type_id) => self.open_view(type_id, Params::default()),
+                Err(error) => tracing::warn!(%error, "could not open settings"),
+            },
+        }
+        settings_of(self.history.layout(), &space)
+    }
+
     pub(crate) fn open_from_sidebar(
         &mut self,
         view: (PaneTypeId, Params),
     ) {
-        let apply: fn(&mut Self, Vec<layout::Command>) =
+        let apply: fn(&mut Self, Vec<Command>) =
             match self.history.layout().find_pane(&view.0, &view.1) {
                 Some(_) => Self::apply_from_strip,
                 None => Self::apply,
@@ -28,38 +42,30 @@ impl ShellState {
         self.open_with(view, apply);
     }
 
-    fn space_of(
+    pub(super) fn space_of(
         &self,
         params: &Params,
     ) -> String {
-        let chat = params.get(THREAD_ID);
-        let own = chat.and_then(|chat| self.space.of_chat(chat));
+        let own = self.space_of_chat(params);
         own.unwrap_or_else(|| self.space.active())
+    }
+
+    pub(crate) fn space_of_chat(
+        &self,
+        params: &Params,
+    ) -> Option<String> {
+        self.space.of_chat(params.get(THREAD_ID)?)
     }
 
     fn open_with(
         &mut self,
         view: (PaneTypeId, Params),
-        apply: fn(&mut Self, Vec<layout::Command>),
+        apply: fn(&mut Self, Vec<Command>),
     ) {
         let space = self.space_of(&view.1);
         match open_view_commands(self.history.layout(), &space, view, &self.serials) {
             Ok(commands) => apply(self, commands),
             Err(error) => tracing::warn!(%error, "could not open the view"),
-        }
-    }
-
-    pub(crate) fn open_chat_at(
-        &mut self,
-        chat: &str,
-        (tab, placement): (TabId, Placement),
-    ) {
-        let opened = chat_type()
-            .and_then(|type_id| Ok((type_id, chat_params(chat)?)))
-            .and_then(|pane| open_at(pane, (tab, placement), &self.serials));
-        match opened {
-            Ok(command) => self.apply(vec![command]),
-            Err(error) => tracing::warn!(%error, "could not open the dropped chat"),
         }
     }
 
@@ -72,19 +78,12 @@ impl ShellState {
             Err(error) => tracing::warn!(%error, "could not open the pane"),
         }
     }
-
-    pub(crate) fn reopen_closed(&mut self) -> bool {
-        let Some(spec) = self.closed.take_last() else {
-            return false;
-        };
-        self.open_spec(spec);
-        true
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::panes::kinds::core_panes::{chat_params, chat_type};
     use crate::test_support::{open_chat, resync, shell_rig, synced_chat};
     use layout::Tab;
     use protocol::{PaneFrame, encode};
@@ -92,33 +91,41 @@ mod tests {
 
     use panehost::IpcMessage;
 
+    fn terminal_titles(rig: &crate::test_support::ShellRig) -> Vec<Option<String>> {
+        let panes = rig.shell.layout().tabs()[0].pane_ids();
+        let titles = panes
+            .iter()
+            .skip(1)
+            .map(|pane| rig.shell.titles().get(pane));
+        titles.map(|title| title.map(|t| t.to_string())).collect()
+    }
+
     #[test]
     fn a_terminal_opened_from_a_folder_is_titled_by_it() {
         let cases = [("/work/src", "src"), ("/work/api", "api")];
         for (folder, expected) in cases {
             let mut rig = shell_rig();
-            let spec = PaneSpec::terminal("t1", None, Some(folder)).unwrap();
+            open_chat(&mut rig.shell, "c1");
+            let spec = PaneSpec::terminal("t1", "c1", Some(folder)).unwrap();
             rig.shell.open_spec(spec);
-            let pane = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
-            let title = rig.shell.titles().get(&pane).map(|t| t.to_string());
-            assert_eq!(title.as_deref(), Some(expected), "{folder}");
+            assert_eq!(
+                terminal_titles(&rig),
+                [Some(expected.to_owned())],
+                "{folder}"
+            );
         }
     }
 
     #[test]
     fn a_terminal_opened_without_a_folder_is_numbered_after_the_open_terminals() {
         let mut rig = shell_rig();
+        open_chat(&mut rig.shell, "c1");
         for id in ["t1", "t2"] {
             rig.shell
-                .open_spec(PaneSpec::terminal(id, None, None).unwrap());
+                .open_spec(PaneSpec::terminal(id, "c1", None).unwrap());
         }
-        let titles: Vec<_> = rig.shell.layout().tabs()[0]
-            .pane_ids()
-            .iter()
-            .map(|pane| rig.shell.titles().get(pane).map(|t| t.to_string()))
-            .collect();
         let expected = ["Terminal 1", "Terminal 2"].map(|name| Some(name.to_owned()));
-        assert_eq!(titles, expected);
+        assert_eq!(terminal_titles(&rig), expected);
     }
 
     #[test]
@@ -143,64 +150,12 @@ mod tests {
     }
 
     #[test]
-    fn a_chat_dropped_on_a_pane_opens_beside_it_and_an_open_one_moves() {
-        let mut rig = shell_rig();
-        open_chat(&mut rig.shell, "t1");
-        open_chat(&mut rig.shell, "t2");
-        let first = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
-        let tab = rig.shell.layout().tabs()[0].id();
-        let placement = Placement {
-            target: first,
-            edge: layout::Edge::Left,
-        };
-        rig.shell.open_chat_at("t3", (tab, placement.clone()));
-        assert_eq!(rig.shell.layout().pane_count(), 3, "t3 opened");
-        rig.shell.open_chat_at("t2", (tab, placement));
-        assert_eq!(rig.shell.layout().pane_count(), 3, "t2 moved, not copied");
-    }
-
-    #[test]
-    fn a_closed_file_tab_comes_back_once_and_a_closed_chat_never_does() {
-        let mut rig = shell_rig();
-        assert!(!rig.shell.reopen_closed(), "nothing closed yet");
-        open_chat(&mut rig.shell, "t1");
-        let chat = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
-        rig.shell
-            .open_spec(PaneSpec::editor("t1", "src/a.ts").unwrap());
-        let file = rig.shell.layout().tabs()[0].pane_ids()[1].clone();
-        rig.shell
-            .apply(vec![layout::Command::ClosePane { pane: file }]);
-        rig.shell
-            .apply(vec![layout::Command::ClosePane { pane: chat }]);
-        assert!(rig.shell.reopen_closed(), "the file is reopened");
-        assert!(!rig.shell.reopen_closed(), "only once, and not the chat");
-        assert_eq!(rig.shell.layout().pane_count(), 1, "the file is back alone");
-    }
-
-    #[test]
-    fn a_draft_opens_as_a_tab_of_the_active_space() {
-        let mut rig = shell_rig();
-        rig.space.select("p1");
-        let draft = store::DraftThread {
-            id: "draft-u1".into(),
-            project: "p1".into(),
-            repo: String::new(),
-            workspace: "w".into(),
-            parent: String::new(),
-        };
-        let params = crate::panes::kinds::core_panes::draft_params(&draft).unwrap();
-        rig.shell.open_view(chat_type().unwrap(), params);
-        let spaces: Vec<&str> = rig.shell.layout().tabs().iter().map(Tab::space).collect();
-        assert_eq!(spaces, ["p1"], "the draft's tab is the active space's");
-    }
-
-    #[test]
     fn a_sidebar_row_hands_the_keyboard_to_a_chat_it_opens_but_not_to_one_already_open() {
         let cases = [("t2", true), ("t1", false)];
         for (chat, page_keys) in cases {
             let mut rig = shell_rig();
             synced_chat(&mut rig);
-            rig.shell.keep_keyboard_in_shell();
+            rig.shell.keyboard.press();
             let row = (chat_type().unwrap(), chat_params(chat).unwrap());
             rig.shell.open_from_sidebar(row);
             resync(&mut rig);
@@ -212,7 +167,7 @@ mod tests {
 
     fn page_took_keys(
         rig: &mut crate::test_support::ShellRig,
-        pane: protocol::PaneId,
+        pane: PaneId,
     ) -> bool {
         let register = PaneFrame::Register {
             type_id: chat_type().unwrap(),

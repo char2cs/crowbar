@@ -2,5 +2,5 @@
 pub enum Presence {
     #[default]
     Absent,
-    Open,
+    Current,
 }

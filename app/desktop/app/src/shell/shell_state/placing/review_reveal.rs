@@ -62,8 +62,9 @@ mod tests {
     #[test]
     fn a_review_that_has_not_mounted_keeps_the_reveal_for_its_mount() {
         let mut rig = shell_rig();
+        crate::test_support::open_chat(&mut rig.shell, "c1");
         rig.shell.open_spec(PaneSpec::review("c1", None).unwrap());
-        let pane = rig.shell.showing().unwrap().pane_ids()[0].clone();
+        let pane = rig.shell.showing().unwrap().pane_ids()[1].clone();
         rig.shell.reveal_in_review(&pane, "src/a.ts");
         let saved = rig
             .shell

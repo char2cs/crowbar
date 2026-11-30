@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LedgerRow, ToolCallBody } from '@/features/agent/api/chat-rows'
-import { applyFeedFrame, chatStore, openFeed } from '@/features/agent/stores/chat-store'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import { TranscriptRow } from '@/features/agent/transcript/rows/transcript-row'
 
 import { ledger } from '@/__tests__/__fixtures__/ledger-rows'
@@ -20,10 +21,27 @@ const draw = (id: string) =>
 const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type: 'row', row }))
 const status = () => document.querySelector('[data-status]')?.getAttribute('data-status')
 
-beforeEach(() => chatStore.setState({ feeds: {} }))
+beforeEach(() => chatStore.setState({ feeds: {}, expanded: {} }))
 afterEach(() => vi.restoreAllMocks())
 
 describe('ToolRow', () => {
+  it('stays open when the row is drawn again somewhere else', () => {
+    const l = ledger()
+    seed([
+      l.start('turn-1'),
+      l.row(
+        'tool_call',
+        { toolId: 'tool-1', phase: 'post', kind: 'execute', target: 'ls', output: 'a.ts' },
+        { turnId: 'turn-1' },
+      ),
+    ])
+    const first = draw('t:tool-1')
+    fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
+    first.unmount()
+    draw('t:tool-1')
+    expect(screen.getByTestId('agent-tool-short-output')).toHaveTextContent('a.ts')
+  })
+
   it('reads as running, then as done, with no output or duration on the line', () => {
     const l = ledger()
     seed([
@@ -388,7 +406,7 @@ describe('ToolRow', () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockImplementation(async (input) =>
-        String(input).includes(encodeURIComponent('sha256:in'))
+        String(input).includes(encodeURIComponent('sha256:in-ls'))
           ? new Response('{"command":"ls"}')
           : new Response('gone', { status: 404 }),
       )
@@ -400,8 +418,8 @@ describe('ToolRow', () => {
           toolId: 'tool-1',
           phase: 'post',
           name: 'Bash',
-          inputRef: 'sha256:in',
-          resultRef: 'sha256:out',
+          inputRef: 'sha256:in-ls',
+          resultRef: 'sha256:out-ls',
         },
         { turnId: 'turn-1' },
       ),
@@ -411,7 +429,7 @@ describe('ToolRow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
     expect(await screen.findByText('command: ls')).toBeInTheDocument()
     expect(await screen.findByText('No longer available')).toBeInTheDocument()
-    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('/v0/chats/chat-1/blobs/sha256%3Ain')
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('/v0/chats/chat-1/blobs/sha256%3Ain-ls')
   })
 
   it('shows a result’s output as its own lines, without escapes or terminal colour codes', async () => {
@@ -421,12 +439,17 @@ describe('ToolRow', () => {
       file: { lines: 2, text: 'a\n  b' },
     }
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
-      String(input).includes(encodeURIComponent('sha256:out'))
+      String(input).includes(encodeURIComponent('sha256:out-colour'))
         ? new Response(JSON.stringify(result))
         : new Response(JSON.stringify('Exit code 3\n\u001b[1;32mgreen\u001b[0m')),
     )
     const l = ledger()
-    const call = { toolId: 'tool-1', name: 'Bash', inputRef: 'sha256:in', resultRef: 'sha256:out' }
+    const call = {
+      toolId: 'tool-1',
+      name: 'Bash',
+      inputRef: 'sha256:in-colour',
+      resultRef: 'sha256:out-colour',
+    }
     seed([l.row('tool_call', { ...call, phase: 'post' }, { turnId: 'turn-1' })])
     draw('t:tool-1')
     fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
@@ -438,12 +461,12 @@ describe('ToolRow', () => {
 
   it('adds the Result side when its ref lands while the panel is open', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
-      String(input).includes(encodeURIComponent('sha256:out'))
+      String(input).includes(encodeURIComponent('sha256:out-late'))
         ? new Response('done')
         : new Response('{"command":"ls"}'),
     )
     const l = ledger()
-    const call = { toolId: 'tool-1', name: 'Bash', kind: 'execute', inputRef: 'sha256:in' }
+    const call = { toolId: 'tool-1', name: 'Bash', kind: 'execute', inputRef: 'sha256:in-late' }
     seed([l.start('turn-1'), l.row('tool_call', { ...call, phase: 'pre' }, { turnId: 'turn-1' })])
     draw('t:tool-1')
     fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
@@ -456,7 +479,7 @@ describe('ToolRow', () => {
           type: 'row',
           row: l.row(
             'tool_call',
-            { ...call, phase: 'post', resultRef: 'sha256:out' },
+            { ...call, phase: 'post', resultRef: 'sha256:out-late' },
             { turnId: 'turn-1' },
           ),
         }),
@@ -464,6 +487,24 @@ describe('ToolRow', () => {
 
     expect(screen.getByText('Result')).toBeInTheDocument()
     expect(await screen.findByText('done')).toBeInTheDocument()
+  })
+
+  it('draws a payload it has already read as soon as the row is drawn again', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response('seen before'))
+    const l = ledger()
+    const call = { toolId: 'tool-1', phase: 'post' as const, inputRef: 'sha256:again' }
+    seed([l.row('tool_call', { ...call, name: 'Bash' }, { turnId: 'turn-1' })])
+    const first = draw('t:tool-1')
+    fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
+    await screen.findByText('seen before')
+    first.unmount()
+
+    draw('t:tool-1')
+
+    expect(screen.getByText('seen before')).toBeInTheDocument()
+    expect(fetchSpy).toHaveBeenCalledOnce()
   })
 
   it('offers a retry, not "No longer available", when a read fails for another reason', async () => {
@@ -475,7 +516,7 @@ describe('ToolRow', () => {
     seed([
       l.row(
         'tool_call',
-        { toolId: 'tool-1', phase: 'post', name: 'Bash', inputRef: 'sha256:in' },
+        { toolId: 'tool-1', phase: 'post', name: 'Bash', inputRef: 'sha256:in-retry' },
         { turnId: 'turn-1' },
       ),
     ])

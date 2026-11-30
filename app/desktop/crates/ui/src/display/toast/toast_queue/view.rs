@@ -64,7 +64,8 @@ fn card(
         .full_width()
         .on_close(close_handler(cx.entity(), id))
         .when(entry.leaving, Toast::leaving);
-    let start = cx.listener(move |queue, event: &MouseDownEvent, _, _| {
+    let start = cx.listener(move |queue, event: &MouseDownEvent, window, _| {
+        window.prevent_default();
         queue.begin_swipe(id, event.position);
     });
     let end = cx.listener(|queue, _: &MouseUpEvent, _, _| queue.swipe = None);

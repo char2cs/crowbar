@@ -4,42 +4,52 @@ use crate::shell::git::ChangesSource;
 use crate::shell::listing::FileAccess;
 use crate::shell::listing::FilesSource;
 use crate::shell::listing::FolderSource;
+use crate::shell::search::SearchSource;
 use crate::shell::switcher::ActiveSpace;
+use crate::shell::switcher::CurrentChat;
+use crate::shell::switcher::HostSpaces;
 use crate::shell::switcher::PaneFocus;
 use crate::shell::switcher::Requests;
 use crate::shell::switcher::SpaceList;
 
 pub trait Source:
     SpaceList
+    + HostSpaces
     + HostChoice
     + ActiveSpace
     + Requests
     + PaneFocus
+    + CurrentChat
     + RowActions
     + FilesSource
     + FolderSource
     + FileAccess
     + ChangesSource
+    + SearchSource
 {
 }
 
 impl<T> Source for T where
     T: SpaceList
+        + HostSpaces
         + HostChoice
         + ActiveSpace
         + Requests
         + PaneFocus
+        + CurrentChat
         + RowActions
         + FilesSource
         + FolderSource
         + FileAccess
         + ChangesSource
+        + SearchSource
 {
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::shell::HostId;
     use crate::shell::switcher::ScopeSync;
     use crate::test_support::DemoShell;
 
@@ -52,7 +62,8 @@ mod tests {
 
     #[test]
     fn a_loading_source_reports_pending_and_a_ready_one_ready() {
-        assert_eq!(DemoShell::loading().sync(), ScopeSync::Pending);
-        assert_eq!(DemoShell::reference().sync(), ScopeSync::Ready);
+        let local = HostId::from("local");
+        assert_eq!(DemoShell::loading().sync_on(&local), ScopeSync::Pending);
+        assert_eq!(DemoShell::reference().sync_on(&local), ScopeSync::Ready);
     }
 }

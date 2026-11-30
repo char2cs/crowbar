@@ -1,6 +1,8 @@
 mod change_signal;
 pub(crate) mod chat_project;
+mod engine_choice;
 mod hub;
+mod kept_files;
 mod local_rows;
 pub(crate) mod workspace_root;
 
@@ -17,13 +19,15 @@ use crate::live::held::LinkState;
 use crate::live::held::PanelState;
 use crate::live::held::PendingRow;
 use crate::live::held::SettingsSlot;
+use crate::live::held::SpaceChoices;
 use crate::live::held::ViewedFiles;
 
 #[derive(Debug)]
 pub(crate) struct State {
     pub(crate) hosts: Vec<HostSlot>,
-    pub(crate) selected_host: Option<String>,
-    pub(crate) active_project: Option<String>,
+    pub(crate) engine_host: Option<String>,
+    pub(crate) spaces: SpaceChoices,
+    pub(crate) visiting: Option<String>,
     pub(crate) local_rows: Vec<PendingRow>,
     pub(crate) panels: PanelState,
     pub(crate) unrevoked: BTreeMap<String, String>,
@@ -40,8 +44,9 @@ impl State {
     pub(crate) fn new(hosts: Vec<HostSlot>) -> Self {
         Self {
             hosts,
-            selected_host: None,
-            active_project: None,
+            engine_host: None,
+            spaces: SpaceChoices::default(),
+            visiting: None,
             local_rows: Vec::new(),
             panels: PanelState::default(),
             unrevoked: BTreeMap::new(),
@@ -66,15 +71,6 @@ impl State {
         &mut self,
         id: &str,
     ) {
-        let owned_project = self
-            .active_project
-            .as_deref()
-            .and_then(|project| {
-                self.hosts
-                    .iter()
-                    .find(|slot| slot.store.projects.get(project).is_some())
-            })
-            .is_some_and(|slot| slot.spec.id == id);
         if let Some(slot) = self.host_mut(id) {
             let (chats, projects) = slot.store.depart_all();
             self.left.chats.extend(chats);
@@ -82,12 +78,7 @@ impl State {
         }
         self.hosts.retain(|slot| slot.spec.id != id);
         self.unrevoked.remove(id);
-        if self.selected_host.as_deref() == Some(id) {
-            self.selected_host = None;
-        }
-        if owned_project {
-            self.active_project = None;
-        }
+        self.spaces.forget(id);
     }
 
     pub(crate) fn client_of_chat(

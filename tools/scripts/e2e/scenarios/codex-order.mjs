@@ -1,5 +1,5 @@
 import { createWorkspaceChat, hook } from '../lib/fixture.mjs'
-import { openChat } from '../lib/ui.mjs'
+import { openChat, untilShown } from '../lib/ui.mjs'
 import { assert } from '../lib/wait.mjs'
 
 // A provider that records its message only when the turn closes streams text
@@ -44,13 +44,15 @@ export default {
       tool_name: 'Bash',
       tool_input: { command: 'ORDER-CHECK' },
     })
-    await d.until('the tool row', () => document.body.textContent.includes('ORDER-CHECK'))
+    await untilShown(d, 'the tool row', 'ORDER-CHECK')
     await hook(daemon, fx, chat, 'message_delta', {
       ...base,
       index: 1,
       delta: 'AFTER-TOOL',
     })
     await d.until('the grown text', () => document.body.textContent.includes('AFTER-TOOL'))
+
+    await untilShown(d, 'the tool call after the text grew', 'ORDER-CHECK')
 
     const rows = await d.eval(order)
     assert(rows.message >= 0 && rows.tool >= 0, `both rows rendered (${JSON.stringify(rows)})`)

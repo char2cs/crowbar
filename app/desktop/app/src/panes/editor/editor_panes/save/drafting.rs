@@ -22,25 +22,33 @@ impl EditorPanes {
         let Some(draft) = draft else {
             return;
         };
-        if let Err(error) = self.drafts.borrow_mut().keep(draft) {
+        if let Err(error) = self.write_draft(draft) {
             tracing::warn!(%error, %pane, "an unsaved draft was not written");
         }
     }
 
-    fn draft_of(
+    pub(crate) fn write_draft(
+        &self,
+        draft: Draft,
+    ) -> std::io::Result<()> {
+        self.drafts.borrow_mut().keep(draft)
+    }
+
+    pub(crate) fn draft_of(
         &self,
         followed: &Followed,
         cx: &App,
     ) -> Option<Draft> {
         let document = followed.document(cx)?;
         let document = document.read(cx);
-        let uri = self.uri_of(&followed.target)?;
+        let uri = self.uri_at(followed)?;
         let text = document.text(cx);
         let saved_text = document.saved_text();
         (text != saved_text).then_some(Draft {
             uri,
             text,
             saved_text,
+            detached: false,
         })
     }
 
@@ -48,22 +56,17 @@ impl EditorPanes {
         &self,
         pane: &PaneId,
     ) {
-        let target = self
-            .panes
-            .borrow()
-            .get(pane)
-            .map(|followed| followed.target.clone());
-        if let Some(target) = target {
-            self.forget_drafts(&[target]);
-        }
+        let panes = self.panes.borrow();
+        let uri = panes.get(pane).and_then(|followed| self.uri_at(followed));
+        self.forget_drafts(uri);
     }
 
-    pub(crate) fn forget_drafts(
+    fn forget_drafts(
         &self,
-        targets: &[EditorTarget],
+        uris: impl IntoIterator<Item = String>,
     ) {
         let mut drafts = self.drafts.borrow_mut();
-        let uris = targets.iter().filter_map(|target| self.uri_of(target));
+        let uris = uris.into_iter();
         let failed = uris.filter_map(|uri| drafts.discard(&uri).err().map(|error| (uri, error)));
         for (uri, error) in failed.collect::<Vec<_>>() {
             tracing::warn!(%error, %uri, "a discarded draft stayed on disk");
@@ -88,18 +91,14 @@ impl EditorPanes {
 
     pub(crate) fn forget_released(
         &self,
-        gone: &[EditorTarget],
+        gone: Vec<String>,
     ) {
         let held = self.held_uris();
-        let released: Vec<EditorTarget> = gone
-            .iter()
-            .filter(|target| self.uri_of(target).is_none_or(|uri| !held.contains(&uri)))
-            .cloned()
-            .collect();
-        for uri in released.iter().filter_map(|target| self.uri_of(target)) {
-            self.source_shown.forget(&uri);
+        let released: Vec<String> = gone.into_iter().filter(|uri| !held.contains(uri)).collect();
+        for uri in &released {
+            self.source_shown.forget(uri);
         }
-        self.forget_drafts(&released);
+        self.forget_drafts(released);
     }
 
     fn held_uris(&self) -> BTreeSet<String> {
@@ -107,7 +106,7 @@ impl EditorPanes {
             .borrow()
             .values()
             .filter(|followed| followed.target.preview.is_none())
-            .filter_map(|followed| self.uri_of(&followed.target))
+            .filter_map(|followed| self.uri_at(followed))
             .collect()
     }
 
@@ -120,7 +119,7 @@ impl EditorPanes {
         let draft = self.drafts.borrow().get(&uri).cloned();
         let draft = draft.filter(|draft| draft.unsaved(disk));
         if draft.is_none() {
-            self.forget_drafts(std::slice::from_ref(target));
+            self.forget_drafts([uri]);
         }
         draft
     }
@@ -144,18 +143,6 @@ impl EditorPanes {
             tracing::warn!(%error, "the drafts of tabs not restored stayed on disk");
         }
     }
-
-    pub(crate) fn uri_of(
-        &self,
-        target: &EditorTarget,
-    ) -> Option<String> {
-        let file = target.file.as_ref()?;
-        if file.is_host() {
-            return Some(editor::host_uri(file.as_str()));
-        }
-        let workspace = (self.chats.workspaces)(&target.chat)?;
-        Some(editor::workspace_uri(&workspace, file.as_str()))
-    }
 }
 
 #[cfg(test)]
@@ -169,10 +156,10 @@ mod tests {
     use super::*;
     use crate::panes::editor::editor_panes::Landing;
     use crate::panes::editor::editor_panes::tests::{
-        Opened, PANE, PATH, TEXT, landed, layout_in, opened, panes_over, shown_in, two_panes_on,
-        typed_and_kept,
+        Opened, PANE, PATH, TEXT, kept, landed, layout_in, opened, panes_over, shown_in,
+        two_panes_on, typed_and_kept,
     };
-    use crate::test_support::{FakeDocuments, memory_drafts};
+    use crate::test_support::FakeDocuments;
 
     type Ending<'a> = dyn Fn(&EditorPanes) + 'a;
 
@@ -194,11 +181,6 @@ mod tests {
             let Opened { view, window, .. } = opened(&documents, cx);
             assert_eq!(window.read(|cx| view.read(cx).text(cx)), TEXT, "{end}");
         }
-    }
-
-    fn kept(documents: &FakeDocuments) -> bool {
-        let uri = editor::workspace_uri("w1", PATH);
-        memory_drafts(&documents.drafts()).get(&uri).is_some()
     }
 
     #[gpui::test]

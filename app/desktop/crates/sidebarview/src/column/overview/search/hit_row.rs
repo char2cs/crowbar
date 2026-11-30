@@ -1,0 +1,345 @@
+use std::ops::Range;
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, App, Context, Div, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement,
+    ParentElement, StatefulInteractiveElement, Styled, UniformListScrollHandle, div, px,
+    uniform_list,
+};
+use sidebar::{Activity, HitKind, SearchHit};
+use ui::{Icon, IconName, Palette, Surface, Theme};
+
+use crate::column::mark_view::{SPACE_TILE, mark_view};
+use crate::column::overview::host_note::note;
+use crate::panels::{row_shell, spinner_of, washed_on_hover};
+use crate::sidebar::{ICON_SMALL, Sidebar};
+
+const NAME_SIZE: f32 = 13.0;
+const SUB_SIZE: f32 = 10.5;
+const SUB_LINE: f32 = 13.0;
+const KIND_BOX: f32 = 14.0;
+const NO_MATCHES: &str = "No matches.";
+
+fn kind_icon(kind: HitKind) -> Option<IconName> {
+    match kind {
+        HitKind::Repository => Some(IconName::Folder),
+        HitKind::Locked => Some(IconName::GitBranch),
+        HitKind::Thread | HitKind::Branch => None,
+    }
+}
+
+fn kind_box(
+    icon: IconName,
+    palette: &Palette,
+) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .justify_center()
+        .w(px(KIND_BOX))
+        .child(
+            Icon::new(icon)
+                .size(ICON_SMALL)
+                .color(palette.muted_foreground()),
+        )
+}
+
+fn mark_box(
+    hit: &SearchHit,
+    palette: &Palette,
+) -> Div {
+    let selector = format!("space-hit-mark-{}", hit.row.as_str());
+    div()
+        .debug_selector(move || selector)
+        .flex_none()
+        .child(mark_view(&hit.mark, px(SPACE_TILE), palette))
+}
+
+fn column() -> Div {
+    div().flex().flex_col().flex_1().min_w_0().overflow_hidden()
+}
+
+fn two_lines(
+    (name, sub): (String, String),
+    (mono, ink): (&'static str, Hsla),
+) -> Div {
+    let name = div()
+        .truncate()
+        .text_size(px(NAME_SIZE))
+        .font_weight(FontWeight::MEDIUM)
+        .child(name);
+    let sub = (!sub.is_empty()).then(|| sub_line(sub, (mono, ink)));
+    column().child(name).children(sub)
+}
+
+fn sub_line(
+    text: String,
+    (mono, ink): (&'static str, Hsla),
+) -> Div {
+    div()
+        .truncate()
+        .font_family(mono)
+        .text_size(px(SUB_SIZE))
+        .line_height(px(SUB_LINE))
+        .font_weight(FontWeight::NORMAL)
+        .text_color(ink)
+        .child(text)
+}
+
+fn no_matches(cx: &App) -> AnyElement {
+    let muted = Theme::of(cx).palette(Surface::Chrome).muted_foreground();
+    note(NO_MATCHES, muted)
+        .debug_selector(|| "overview-no-matches".into())
+        .into_any_element()
+}
+
+impl Sidebar {
+    pub(crate) fn hit_list(
+        hits: Rc<[SearchHit]>,
+        scroll: &UniformListScrollHandle,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        if hits.is_empty() {
+            return no_matches(cx);
+        }
+        let count = hits.len();
+        let rows = cx.processor(move |_, range: Range<usize>, _, cx| {
+            let shown = range.filter_map(|at| Some((at, hits.get(at)?)));
+            shown.map(|hit| Self::hit_row(hit, cx)).collect::<Vec<_>>()
+        });
+        uniform_list("space-hits", count, rows)
+            .track_scroll(scroll)
+            .flex_1()
+            .min_h_0()
+            .into_any_element()
+    }
+
+    fn hit_row(
+        (at, hit): (usize, &SearchHit),
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        let theme = *Theme::of(cx);
+        let palette = &theme.palette(Surface::Chrome);
+        let icon = kind_icon(hit.kind);
+        let mark = icon.map(|_| mark_box(hit, palette));
+        let title = (hit.title.clone(), hit.detail.clone());
+        let selector = format!("space-hit-{}", hit.row.as_str());
+        let picked = hit.clone();
+        let working = hit.activity == Activity::Working;
+        let spinner = working.then(|| spinner_of(&hit.row, palette));
+        let shell = row_shell(ElementId::from(("space-hit", at)), 0, palette);
+        let row = washed_on_hover(shell, palette)
+            .debug_selector(move || selector)
+            .flex_none()
+            .cursor_pointer()
+            .children(mark)
+            .child(two_lines(
+                title,
+                (theme.mono_family(), palette.muted_foreground()),
+            ))
+            .children(spinner)
+            .children(icon.map(|icon| kind_box(icon, palette)))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                let space = (picked.host.clone(), picked.project.clone());
+                let target = Some(picked.target.clone());
+                this.pick_row(space, (picked.row.clone(), target), cx);
+            }));
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .child(row)
+            .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{ScrollDelta, ScrollEvent};
+    use sidebar::{HitKind, HostId, SearchSource as _, SearchSpace};
+    use ui::IconName;
+
+    const MANY: usize = 500;
+
+    use super::kind_icon;
+    use crate::sidebar::ROW_MARGIN_X;
+    use crate::test_support::prelude::*;
+    use crate::test_support::press;
+
+    fn still(cx: &mut gpui::VisualTestContext) {
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+    }
+
+    fn on_another_host() -> SearchSpace {
+        let data = DemoShell::rich();
+        let mut space = data.search_spaces().remove(0);
+        let devbox = HostId::from("devbox");
+        let hosts = sidebar::HostChoice::hosts(&data);
+        space.host = hosts
+            .into_iter()
+            .find(|host| host.id == devbox)
+            .expect("devbox");
+        space.project.id = ProjectId::from("far");
+        space.project.host = devbox;
+        space.rows.retain(|row| row.id == RowId::from("chat"));
+        space.rows[0].id = RowId::from("far-thread");
+        space.rows[0].label = "faraway".into();
+        space
+    }
+
+    #[test]
+    fn only_repositories_and_locked_branches_have_an_icon() {
+        let cases = [
+            (HitKind::Repository, Some(IconName::Folder)),
+            (HitKind::Locked, Some(IconName::GitBranch)),
+            (HitKind::Thread, None),
+            (HitKind::Branch, None),
+        ];
+        for (kind, icon) in cases {
+            assert_eq!(kind_icon(kind), icon, "{kind:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_thread_hit_has_no_mark_and_a_repository_keeps_its_own(cx: &mut TestAppContext) {
+        let (recorder, _, cx) = open(cx, DemoShell::rich());
+        recorder.also_search(on_another_host());
+        still(cx);
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input("faraway");
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("space-hit-far-thread").is_some());
+        assert_eq!(cx.debug_bounds("space-hit-mark-far-thread"), None);
+        press(cx, "space-button");
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input("demo");
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("space-hit-mark-demo").is_some());
+    }
+
+    #[gpui::test]
+    fn picking_a_thread_on_another_host_selects_it_in_order(cx: &mut TestAppContext) {
+        let (recorder, _, cx) = open(cx, DemoShell::rich());
+        recorder.also_search(on_another_host());
+        still(cx);
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input("faraway");
+        cx.run_until_parked();
+        press(cx, "space-hit-far-thread");
+        let wanted = vec![
+            Command::SelectHost(HostId::from("devbox")),
+            Command::SelectProject(ProjectId::from("far")),
+            Command::OpenRow(RowId::from("far-thread")),
+        ];
+        assert_eq!(recorder.sent(), wanted);
+        assert!(cx.debug_bounds("space-search").is_none());
+    }
+
+    #[gpui::test]
+    fn a_refused_host_leaves_the_rest_unsent(cx: &mut TestAppContext) {
+        let (recorder, _, cx) = open(cx, DemoShell::rich());
+        recorder.also_search(on_another_host());
+        let devbox = Command::SelectHost(HostId::from("devbox"));
+        recorder.refuse(devbox.clone(), "devbox is down");
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input("faraway");
+        cx.run_until_parked();
+        press(cx, "space-hit-far-thread");
+        assert_eq!(recorder.sent(), vec![devbox]);
+    }
+
+    fn hundreds_of_threads() -> SearchSpace {
+        let mut space = DemoShell::rich().search_spaces().remove(0);
+        let template = space.rows.iter().find(|row| row.id == RowId::from("chat"));
+        let template = template.expect("a chat row").clone();
+        space.rows = (0..MANY)
+            .map(|at| {
+                let mut row = template.clone();
+                row.id = RowId::from(format!("many-{at}").as_str());
+                row.depth = 0;
+                row.label = format!("needle {at}");
+                row
+            })
+            .collect();
+        space
+    }
+
+    #[gpui::test]
+    fn only_the_hits_in_view_are_built(cx: &mut TestAppContext) {
+        let (recorder, _, cx) = open(cx, DemoShell::rich());
+        recorder.also_search(hundreds_of_threads());
+        still(cx);
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input("needle");
+        cx.run_until_parked();
+        let first = cx.debug_bounds("space-hit-many-0").expect("the first hit");
+        let second = cx.debug_bounds("space-hit-many-1").expect("the second");
+        assert_eq!(second.top() - first.top(), px(40.0), "a row is 40px");
+        let list = cx.debug_bounds("sidebar-header").expect("the column");
+        let inset = px(ROW_MARGIN_X);
+        assert_eq!(first.left() - list.left(), inset, "inset as every row");
+        assert_eq!(list.right() - first.right(), inset);
+        assert!(cx.debug_bounds("space-hit-many-499").is_none());
+        cx.simulate_event(ScrollEvent {
+            position: first.center(),
+            delta: ScrollDelta::Pixels(point(px(0.0), px(-100_000.0))),
+            ..ScrollEvent::default()
+        });
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("space-hit-many-499").is_some(), "scrolled");
+    }
+
+    #[gpui::test]
+    fn a_working_thread_hit_spins_at_the_right(cx: &mut TestAppContext) {
+        let (recorder, _, cx) = open(cx, DemoShell::rich());
+        let mut space = on_another_host();
+        space.rows[0].activity = sidebar::Activity::Working;
+        recorder.also_search(space);
+        still(cx);
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input("faraway");
+        cx.run_until_parked();
+        let row = cx.debug_bounds("space-hit-far-thread").expect("the hit");
+        let spinner = cx.debug_bounds("row-spinner").expect("spinning");
+        assert_eq!(row.right() - spinner.right(), px(7.0));
+    }
+
+    #[gpui::test]
+    fn picking_a_repository_only_selects_its_space(cx: &mut TestAppContext) {
+        let (recorder, _, cx) = open(cx, DemoShell::rich());
+        still(cx);
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input("demo");
+        cx.run_until_parked();
+        press(cx, "space-hit-demo");
+        let picked = Command::SelectProject(ProjectId::from("inv"));
+        assert_eq!(recorder.sent(), vec![picked]);
+        assert!(cx.debug_bounds("space-search").is_none());
+    }
+
+    #[gpui::test]
+    fn picking_a_locked_branch_unfolds_to_it_and_opens_nothing(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        sidebar.update(cx, |this, cx| {
+            this.toggle_fold(&RowId::from("demo"), cx);
+            this.toggle_fold(&RowId::from("main"), cx);
+        });
+        still(cx);
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input("main");
+        cx.run_until_parked();
+        press(cx, "space-hit-main");
+        let picked = Command::SelectProject(ProjectId::from("inv"));
+        assert_eq!(recorder.sent(), vec![picked]);
+        let folded = sidebar.read_with(cx, |this, _| this.tree.folded().count());
+        assert_eq!(folded, 0);
+    }
+}

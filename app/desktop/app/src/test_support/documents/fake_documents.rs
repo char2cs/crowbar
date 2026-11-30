@@ -1,5 +1,5 @@
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::rc::Rc;
 
 use protocol::DocumentPath;
@@ -13,9 +13,12 @@ type Answer = Result<String, u16>;
 #[derive(Default)]
 pub(crate) struct FakeDocuments {
     chats: RefCell<Vec<String>>,
+    departed: RefCell<Vec<String>>,
+    removed: RefCell<Vec<String>>,
     files: RefCell<BTreeMap<String, Answer>>,
     reads: RefCell<Vec<String>>,
     writes: RefCell<Vec<(String, String)>>,
+    held: RefCell<Option<VecDeque<FileDone<()>>>>,
     drafts: crate::test_support::MemoryDraftFile,
     servers: crate::test_support::FakeServers,
 }
@@ -26,6 +29,34 @@ impl FakeDocuments {
         chat: &str,
     ) {
         self.chats.borrow_mut().push(chat.to_owned());
+    }
+
+    pub(crate) fn depart(
+        &self,
+        chat: &str,
+    ) {
+        self.departed.borrow_mut().push(chat.to_owned());
+    }
+
+    pub(crate) fn has_departed(
+        &self,
+        chat: &str,
+    ) -> bool {
+        self.departed.borrow().iter().any(|gone| gone == chat)
+    }
+
+    pub(crate) fn remove_workspace(
+        &self,
+        workspace: &str,
+    ) {
+        self.removed.borrow_mut().push(workspace.to_owned());
+    }
+
+    pub(crate) fn lists_workspace(
+        &self,
+        workspace: &str,
+    ) -> bool {
+        !self.removed.borrow().iter().any(|gone| gone == workspace)
     }
 
     pub(crate) fn holding(
@@ -52,6 +83,22 @@ impl FakeDocuments {
 
     pub(crate) fn writes(&self) -> Vec<(String, String)> {
         self.writes.borrow().clone()
+    }
+
+    pub(crate) fn hold_writes(&self) {
+        self.held.borrow_mut().get_or_insert_default();
+    }
+
+    pub(crate) fn finish_write(
+        &self,
+        status: Result<(), u16>,
+    ) {
+        let done = self
+            .held
+            .borrow_mut()
+            .as_mut()
+            .and_then(VecDeque::pop_front);
+        done.expect("a write is held")(status.map_err(refused));
     }
 
     pub(crate) fn drafts(&self) -> crate::test_support::MemoryDraftFile {
@@ -95,7 +142,10 @@ impl DocumentSource for FakeDocuments {
             .borrow_mut()
             .push((path.clone(), text.to_owned()));
         self.files.borrow_mut().insert(path, Ok(text.to_owned()));
-        done(Ok(()));
+        match self.held.borrow_mut().as_mut() {
+            Some(held) => held.push_back(done),
+            None => done(Ok(())),
+        }
         Ok(())
     }
 }
@@ -114,6 +164,7 @@ pub(crate) fn idle_editors() -> EditorPanes {
     let chats = crate::panes::editor::editor_panes::ChatReads {
         locks: Rc::new(|_| false),
         workspaces: Rc::new(|_| None),
+        listed: Rc::new(|_| false),
         servers: crate::test_support::FakeServers::default().servers(),
     };
     let drafts =

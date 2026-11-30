@@ -124,7 +124,7 @@ describe('imageMarkdown', () => {
   })
 
   it('handles alt text with brackets', () => {
-    expect(imageMarkdown('[alt]', 'image.png')).toBe('![[alt]](image.png)')
+    expect(imageMarkdown('[alt]', 'image.png')).toBe('![\\[alt\\]](image.png)')
   })
 
   it('handles alt text with parentheses', () => {
@@ -164,7 +164,7 @@ describe('markdownForUpload for a non-image file', () => {
   })
 
   it('handles filename with brackets', () => {
-    expect(fileLink('[file].txt', 'path/to/file.txt')).toBe('[[file].txt](path/to/file.txt)')
+    expect(fileLink('[file].txt', 'path/to/file.txt')).toBe('[\\[file\\].txt](path/to/file.txt)')
   })
 
   it('handles filename with parentheses', () => {
@@ -176,6 +176,20 @@ describe('markdownForUpload for a non-image file', () => {
       '[file.pdf](path/to/file.pdf?download=true)',
     )
   })
+
+  it.each(['__init__.py', '*draft*.md', 'a].txt', '[b.txt', 'x`y`.log', '~~c~~.csv'])(
+    'labels the link %s exactly, after the composer rewrites it too',
+    (filename) => {
+      type Node = { type?: string; url?: string; text?: string; children?: Node[] }
+      const text = (node: Node): string => node.text ?? node.children!.map(text).join('')
+      const typed = chatMarkdownToValue(fileLink(filename, 'chats/c1/attachments/x'))
+      const [block] = chatMarkdownToValue(chatValueToMarkdown(typed)) as Node[]
+      const link = block.children!.find((node) => node.type === 'a')!
+
+      expect(link.url).toBe('chats/c1/attachments/x')
+      expect(text(link)).toBe(filename)
+    },
+  )
 
   it('handles empty filename', () => {
     expect(fileLink('', 'path/to/file.txt')).toBe('[](path/to/file.txt)')

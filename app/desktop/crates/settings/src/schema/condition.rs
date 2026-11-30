@@ -6,6 +6,7 @@ use crate::values::Value;
 pub(crate) enum Condition {
     Equals(Key, Value),
     Capability(String),
+    Known(Key),
 }
 
 impl Condition {
@@ -20,6 +21,10 @@ impl Condition {
         Self::Capability(name.into())
     }
 
+    pub(crate) fn known(key: impl Into<Key>) -> Self {
+        Self::Known(key.into())
+    }
+
     pub(crate) fn holds(
         &self,
         scope: &Scope<'_>,
@@ -27,6 +32,7 @@ impl Condition {
         match self {
             Self::Equals(key, value) => scope.lookup(key) == Some(value),
             Self::Capability(name) => scope.capabilities.contains(name),
+            Self::Known(key) => scope.values.get(key).is_some(),
         }
     }
 }
@@ -68,5 +74,7 @@ mod tests {
             !holds(&Condition::capability("hosts.add")),
             "absent capability"
         );
+        assert!(holds(&Condition::known("engine")), "stored value");
+        assert!(!holds(&Condition::known("zoom")), "only a default");
     }
 }

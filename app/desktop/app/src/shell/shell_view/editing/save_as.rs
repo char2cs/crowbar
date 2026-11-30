@@ -7,6 +7,8 @@ use crate::panes::editor::saved_file::SavedFile;
 use crate::panes::ide::tab_looks::UNTITLED;
 use crate::shell::dialogs::name_event::NameEvent;
 use crate::shell::dialogs::name_prompt::{NamePrompt, SAVE_AS};
+use crate::shell::inbox::request_queue::send;
+use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
@@ -19,7 +21,7 @@ impl ShellView {
         if self.source.native().editors().untitled_chat(pane).is_some() {
             return self.ask_save_as(pane, window, cx);
         }
-        self.source.native().editors().save(pane, cx);
+        self.source.native().editors().save(pane, window, cx);
     }
 
     fn ask_save_as(
@@ -28,8 +30,13 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.name_prompt.is_some() {
-            return;
+        if self.covered(cx) {
+            return self.abandon_save(pane);
+        }
+        match self.name_prompt.as_ref().map(|(asked, _)| asked == pane) {
+            Some(true) => return,
+            Some(false) => return self.abandon_save(pane),
+            None => {},
         }
         let prompt = cx.new(|cx| NamePrompt::new((UNTITLED, SAVE_AS), window, cx));
         self.subscriptions.push(
@@ -53,10 +60,10 @@ impl ShellView {
         self.source.native().focus(&pane, window, cx);
         cx.notify();
         let NameEvent::Confirmed(target) = event else {
-            return;
+            return self.abandon_save(&pane);
         };
         if target.is_empty() {
-            return;
+            return self.abandon_save(&pane);
         }
         self.save_untitled_as(&pane, target, cx);
     }
@@ -68,7 +75,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let Some(chat) = self.source.native().editors().untitled_chat(pane) else {
-            return;
+            return self.abandon_save(pane);
         };
         let path = match DocumentPath::new(target) {
             Ok(path) => path,
@@ -80,7 +87,8 @@ impl ShellView {
             .any(|holder| self.state.dirty().contains(holder))
         {
             let said = ToastContent::new(ToastKind::Error, held_by(&path));
-            return self.show_keyed(&format!("save:{pane}"), (said, ToastLifetime::Auto), cx);
+            self.show_keyed(&format!("save:{pane}"), (said, ToastLifetime::Auto), cx);
+            return self.abandon_save(pane);
         }
         self.source.native().editors().save_as(pane, &path, cx);
     }
@@ -90,33 +98,64 @@ impl ShellView {
         (pane, saved): (&PaneId, &SavedFile),
         cx: &mut Context<'_, Self>,
     ) {
-        let editors = self.source.native().editors();
-        let Some(chat) = editors.untitled_chat(pane) else {
-            return;
+        let Some(chat) = self.source.native().editors().untitled_chat(pane) else {
+            send(&self.requests, ShellRequest::ResumeClosing);
+            return self.abandon_save(pane);
         };
         let target = (chat.as_str(), &saved.path);
         let holder = self.state.file_pane(target);
-        let shown = match holder {
-            None => self.state.replace_untitled(pane, target),
-            Some(_) => None,
+        let held = holder.as_ref().map(|holder| SaveAsPanes {
+            holder,
+            untitled: pane,
+        });
+        let left_unsaved = match held {
+            None => self.rebind_untitled((pane, saved), target, cx),
+            Some(both) => self.adopt_into(both, saved, cx),
         };
-        if let Some(shown) = shown {
-            editors.rebind((pane, shown), saved, cx);
+        self.refresh(cx);
+        if left_unsaved {
+            self.abandon_save(pane);
         }
-        let Some(holder) = holder else {
-            return self.refresh(cx);
+        self.request_next_save_as();
+        send(&self.requests, ShellRequest::ResumeClosing);
+    }
+
+    fn rebind_untitled(
+        &mut self,
+        (untitled, saved): (&PaneId, &SavedFile),
+        target: (&str, &DocumentPath),
+        cx: &mut Context<'_, Self>,
+    ) -> bool {
+        let Some(shown) = self.state.replace_untitled(untitled, target) else {
+            return true;
         };
-        let untitled = pane;
-        let both = SaveAsPanes {
-            holder: &holder,
-            untitled,
+        let editors = self.source.native().editors();
+        editors.rebind((untitled, shown.clone()), saved, cx);
+        let typed_since = editors.is_dirty(&shown, cx);
+        if typed_since {
+            self.state.mark_dirty(shown);
+        }
+        typed_since
+    }
+
+    fn adopt_into(
+        &mut self,
+        both: SaveAsPanes<'_>,
+        saved: &SavedFile,
+        cx: &mut Context<'_, Self>,
+    ) -> bool {
+        let SaveAsPanes { holder, untitled } = both;
+        let editors = self.source.native().editors();
+        let Some(chat) = editors.untitled_chat(untitled) else {
+            return true;
         };
         let adoption = editors.adopt((both, saved), cx);
-        self.disk_taken(&holder, adoption.took(), cx);
-        if let Adoption::Replaces(_) = adoption {
-            self.state.replace_untitled(pane, target);
-        }
-        self.refresh(cx);
+        self.disk_taken(holder, adoption.took(), cx);
+        let Adoption::Replaces(_) = adoption else {
+            return true;
+        };
+        self.state.replace_untitled(untitled, (&chat, &saved.path));
+        self.source.native().editors().is_dirty(holder, cx)
     }
 }
 

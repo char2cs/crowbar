@@ -14,7 +14,6 @@ pub(crate) struct Parts {
     pub(crate) file: JsonFile,
     pub(crate) hub: Arc<Hub>,
     pub(crate) handle: Handle,
-    pub(crate) local: daemonapi::Client,
     pub(crate) signal: ChangeSignal,
     pub(crate) fonts: SystemFonts,
     pub(crate) outcome: OutcomeSink,

@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use crate::records::fake_backend::FakeBackend;
+use crate::values::Change;
 use crate::values::Error;
 use crate::values::Key;
 use crate::values::Read;
@@ -50,6 +51,18 @@ impl Write for FakeBackend {
         id: &str,
     ) -> Result<(), Error> {
         self.state.borrow_mut().invoked.push(id.to_owned());
+        Ok(())
+    }
+
+    fn choose_engine_host(
+        &self,
+        id: &str,
+    ) -> Result<(), Error> {
+        if self.state.borrow().refusing {
+            return Err(Error::Unavailable(REFUSAL_REASON.to_owned()));
+        }
+        id.clone_into(&mut self.state.borrow_mut().snapshot.engine_host);
+        self.notify(&Change::EngineHost);
         Ok(())
     }
 }

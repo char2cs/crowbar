@@ -14,6 +14,7 @@ pub enum LayoutEvent {
     },
     OpenFile {
         path: String,
+        chat: String,
         onto: PaneId,
     },
     StageChat {
@@ -39,13 +40,12 @@ pub enum LayoutEvent {
         pane: PaneId,
     },
     Hovered,
+    Framed,
     Announce(String),
-    NewTab {
-        onto: PaneId,
-    },
     ReviewBranch {
         onto: PaneId,
     },
+    NewThread,
 }
 
 impl LayoutEvent {

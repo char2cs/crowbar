@@ -64,6 +64,17 @@ impl Keymap {
             .filter(|command| command.runs_alongside())
     }
 
+    #[must_use]
+    pub fn chord_of(
+        &self,
+        command: ShellCommand,
+    ) -> Option<&str> {
+        self.bound
+            .iter()
+            .find(|(_, bound)| **bound == command)
+            .map(|(chord, _)| chord.as_str())
+    }
+
     fn bound_to(
         &self,
         stroke: &Keystroke,
@@ -162,6 +173,18 @@ mod tests {
     }
 
     #[test]
+    fn a_command_names_its_bound_chord() {
+        const CASES: &[(ShellCommand, Option<&str>)] = &[
+            (ShellCommand::NewTerminal, Some("mod+j")),
+            (ShellCommand::NewBrowser, None),
+        ];
+        let keymap = Keymap::defaults();
+        for &(command, chord) in CASES {
+            assert_eq!(keymap.chord_of(command), chord, "{command:?}");
+        }
+    }
+
+    #[test]
     fn forwarded_bindings_cover_the_bound_shell_commands_and_the_project_slots() {
         let keymap = Keymap::with_overrides([("tabs.new", "")]);
         let bindings = keymap.forwarded(&[]);
@@ -170,9 +193,12 @@ mod tests {
         assert!(commands.contains(&"agent.zoomIn"));
         assert!(!commands.contains(&"tabs.new"));
         assert!(commands.contains(&"navigation.selectProject.1"));
-        assert!(!commands.contains(&"files.search"), "no surface shows");
-        let live = keymap.forwarded(&[ContextualCommand::SearchFiles]);
-        let search = live.iter().find(|b| b.command().as_str() == "files.search");
+        assert!(
+            !commands.contains(&"search.open"),
+            "a modal covers the shell"
+        );
+        let live = keymap.forwarded(&[ContextualCommand::Search]);
+        let search = live.iter().find(|b| b.command().as_str() == "search.open");
         assert_eq!(
             search.map(KeyBinding::precedence),
             Some(protocol::Precedence::Page),

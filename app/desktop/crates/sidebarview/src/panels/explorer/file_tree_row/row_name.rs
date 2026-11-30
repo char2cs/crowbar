@@ -68,7 +68,7 @@ mod tests {
             counts: None,
         };
         let cx = mount(cx, move |_, cx| {
-            let palette = Theme::of(cx).palette(Surface::Chrome);
+            let palette = &Theme::of(cx).palette(Surface::Chrome);
             shown_name((&entry, None), matched.as_ref(), ("mono", palette))
         });
         cx.debug_bounds("file-name").is_some()

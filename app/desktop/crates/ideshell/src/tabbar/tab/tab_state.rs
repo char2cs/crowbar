@@ -15,7 +15,7 @@ impl TabState {
         palette: &Palette,
     ) -> Hsla {
         match self {
-            Self::Active => palette.sidebar_element_hover(),
+            Self::Active => palette.accent(),
             Self::Idle => transparent_black(),
         }
     }
@@ -46,13 +46,9 @@ mod tests {
 
     #[test]
     fn only_the_active_tab_is_filled_and_shows_its_close_button_at_rest() {
-        let palette = Theme::default().palette(Surface::Window);
+        let palette = &Theme::default().palette(Surface::Window);
         let cases = [
-            (
-                TabState::Active,
-                palette.sidebar_element_hover(),
-                CLOSE_OPACITY,
-            ),
+            (TabState::Active, palette.accent(), CLOSE_OPACITY),
             (TabState::Idle, transparent_black(), 0.0),
         ];
         for (state, fill, rest) in cases {
@@ -66,7 +62,7 @@ mod tests {
 
     #[test]
     fn the_active_tab_reads_in_the_foreground_and_the_others_muted() {
-        let palette = Theme::default().palette(Surface::Window);
+        let palette = &Theme::default().palette(Surface::Window);
         assert_eq!(
             TabState::Active.ink(palette),
             palette.foreground(),

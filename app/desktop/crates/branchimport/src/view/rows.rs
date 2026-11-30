@@ -131,7 +131,7 @@ mod tests {
         let rows = vec![branch("a", Availability::Importable)];
         let listing = BranchListing::Ready(rows.clone());
         let (view, cx) = open(cx, listing, &Imported::default());
-        let palette = cx.update(|_, cx| *Theme::of(cx).palette(Surface::Window));
+        let palette = cx.update(|_, cx| Theme::of(cx).palette(Surface::Window));
         let found = view.update(cx, |view, cx| {
             let inside = view.row_if(&rows, (0, &palette), cx).is_some();
             let outside = view.row_if(&rows, (1, &palette), cx).is_none();

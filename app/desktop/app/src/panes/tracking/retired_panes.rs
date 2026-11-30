@@ -1,0 +1,114 @@
+use layout::{Command, Layout, PaneInstance, Tab};
+use protocol::PaneId;
+
+use crate::panes::kinds::core_panes::{CONSOLE, TERMINAL, THREAD_ID};
+
+const NEW_TAB_PAGE: &str = "core.newtab";
+
+pub(crate) fn without_retired(mut layout: Layout) -> (Layout, Vec<PaneInstance>) {
+    let panes: Vec<PaneId> = layout
+        .tabs()
+        .iter()
+        .flat_map(Tab::pane_ids)
+        .filter(|pane| is_retired(&layout, pane))
+        .collect();
+    if panes.is_empty() {
+        return (layout, Vec::new());
+    }
+    let retired = panes.iter().filter_map(|pane| layout.pane(pane).cloned());
+    let retired: Vec<PaneInstance> = retired.collect();
+    if let Err(error) = layout.apply(Command::ClosePanes { panes }) {
+        tracing::warn!(%error, "could not drop the saved panes that no longer exist");
+        return (layout, Vec::new());
+    }
+    (layout, retired)
+}
+
+fn is_retired(
+    layout: &Layout,
+    pane: &PaneId,
+) -> bool {
+    layout.pane(pane).is_some_and(|found| {
+        let kind = found.type_id.as_str();
+        let ownerless = found.params.get(THREAD_ID).is_none();
+        kind == NEW_TAB_PAGE || ((kind == TERMINAL || kind == CONSOLE) && ownerless)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+    use std::rc::Rc;
+    use std::sync::Arc;
+
+    use layout::{Command, Layout, PaneInstance, Tab, TabId};
+    use protocol::{PaneId, PaneState, PaneTypeId, Params};
+
+    use crate::shell::shell_state::ShellState;
+    use crate::test_support::{FakeSpace, LAYOUT_PATH, MemoryFiles, mock_host};
+
+    fn open((name, kind, key): (&str, &str, &str)) -> Command {
+        let instance = PaneInstance {
+            pane_id: PaneId::new(name).unwrap(),
+            type_id: PaneTypeId::new(kind).unwrap(),
+            params: Params::default().with(key, name).unwrap(),
+            state: PaneState::default(),
+        };
+        Command::OpenPane {
+            tab: TabId(1),
+            instance,
+            placement: None,
+        }
+    }
+
+    fn saved(panes: &[(&str, &str, &str)]) -> Arc<MemoryFiles> {
+        let mut layout = Layout::default();
+        let add = Command::AddTab {
+            id: TabId(1),
+            title: String::new(),
+            space: layout::SpaceId::default(),
+        };
+        layout.apply(add).unwrap();
+        for pane in panes {
+            layout.apply(open(*pane)).unwrap();
+        }
+        let files = Arc::new(MemoryFiles::default());
+        let stored = String::from_utf8(layout::store(&layout, &[]).unwrap()).unwrap();
+        files.seed(Path::new(LAYOUT_PATH), &stored);
+        files
+    }
+
+    fn loaded(panes: &[(&str, &str, &str)]) -> (Vec<String>, Vec<String>) {
+        let files = saved(panes);
+        let host = mock_host(&Rc::new(webview::MockPlatform::default()));
+        let space = Rc::new(FakeSpace::default());
+        let shell = ShellState::new(host, files.store(), space).unwrap();
+        let panes = shell.layout().tabs().iter().flat_map(Tab::pane_ids);
+        let retired = shell.dropped().iter();
+        let retired = retired.map(|pane| pane.pane_id.to_string());
+        (
+            panes.map(|pane| pane.to_string()).collect(),
+            retired.collect(),
+        )
+    }
+
+    #[test]
+    fn a_saved_new_tab_page_or_a_terminal_or_console_with_no_chat_is_closed_on_load() {
+        let cases = [
+            ("n1", "core.newtab", "threadId"),
+            ("h1", "core.terminal", "projectId"),
+            ("k1", "core.console", "unowned"),
+        ];
+        for retired in cases {
+            let kept = [
+                ("c1", "core.chat", "threadId"),
+                ("t1", "core.terminal", "threadId"),
+                ("k2", "core.console", "threadId"),
+            ];
+            let panes = [kept[0], retired, kept[1], kept[2]];
+            let (open, closed) = loaded(&panes);
+            assert_eq!(open, ["c1", "t1", "k2"], "{retired:?}");
+            assert_eq!(closed, [retired.0], "{retired:?}");
+        }
+    }
+}

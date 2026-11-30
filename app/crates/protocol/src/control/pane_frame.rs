@@ -49,6 +49,10 @@ pub enum PaneFrame {
     SetDirty {
         dirty: bool,
     },
+    #[serde(rename = "pane.setHeight")]
+    SetHeight {
+        height: u32,
+    },
     Request {
         id: RequestId,
         method: MethodName,
@@ -125,6 +129,7 @@ mod tests {
             r#"{"kind":"document.showSource"}"#,
             r#"{"kind":"document.save"}"#,
             r#"{"kind":"pane.setParams","params":{"threadId":"c1"}}"#,
+            r#"{"kind":"pane.setHeight","height":420}"#,
         ];
         for text in cases {
             let frame: PaneFrame = serde_json::from_str(text).unwrap();

@@ -5,8 +5,12 @@ use sidebar::{RowId, WorkAtRisk};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
-    OpenChat(String),
+    OpenChat {
+        chat: String,
+        project: String,
+    },
     OpenDraft(crate::live::DraftThread),
+    ComposeChat(crate::live::DraftThread),
     PickDescriptor,
     PairHost,
     AddDevice,

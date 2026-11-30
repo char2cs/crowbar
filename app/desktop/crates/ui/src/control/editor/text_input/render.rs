@@ -1,19 +1,21 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Context, CursorStyle, InteractiveElement, IntoElement, MouseButton, ParentElement, Render,
-    Styled, Window, div, px,
+    Context, CursorStyle, FontWeight, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    Render, Styled, Window, div, px,
 };
 
 use crate::control::editor::field::chrome;
 use crate::control::editor::text_input::TextInput;
 use crate::control::editor::text_input::line_element::LineElement;
 use crate::control::editor::text_input_style::TextInputStyle;
+use crate::floating::claim_typing;
 use crate::foundation::ControlScale;
 use crate::foundation::Icon;
 use crate::foundation::IconName;
 use crate::foundation::Theme;
 use crate::foundation::tokens::opacity;
 use crate::foundation::tokens::shadow;
+use crate::foundation::tokens::text_size;
 
 const ICON_SIZE: f32 = 14.0;
 const ICON_INSET: f32 = 8.0;
@@ -25,8 +27,11 @@ impl Render for TextInput {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        if self.focus_handle.is_focused(window) {
+            claim_typing(cx.entity_id(), window, cx);
+        }
         let theme = *Theme::of(cx);
-        let palette = theme.palette(self.surface);
+        let palette = &theme.palette(self.surface);
         let frame = chrome(
             palette,
             theme.appearance(),
@@ -52,9 +57,9 @@ impl Render for TextInput {
             .bg(fill)
             .text_color(palette.foreground())
             .text_size(text)
-            .line_height(self.style.line_height())
+            .line_height(text_size::LINE_HEIGHT)
             .font_family(self.style.family(theme))
-            .when(self.style.bare(), |d| d.font_weight(self.style.weight()))
+            .when(self.style.bare(), |d| d.font_weight(FontWeight::MEDIUM))
             .shadow(shadows)
             .children(self.leading.map(|icon| leading(icon, palette)))
             .child(LineElement::new(cx.entity(), palette))

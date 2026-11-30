@@ -1,10 +1,10 @@
 use protocol::{PaneState, Params};
 use serde_json::json;
 
-use super::{PaneSpec, THREAD_ID};
+use super::PaneSpec;
 use crate::error::Result;
 use crate::panes::editor::editor_panes::EditorTarget;
-use crate::panes::kinds::core_panes::EDITOR;
+use crate::panes::kinds::core_panes::{EDITOR, THREAD_ID};
 
 const FNV_OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0100_0000_01b3;

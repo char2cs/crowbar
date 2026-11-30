@@ -5,15 +5,16 @@ use crate::layout_view::drag::grip_ghost::GripGhost;
 use crate::layout_view::pane::handle_button::{HandleAction, HandleButton};
 use crate::layout_view::pane::hover_route::route;
 use gpui::{
-    App, CursorStyle, ElementId, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
+    App, CursorStyle, Div, ElementId, Hsla, InteractiveElement, IntoElement, MouseButton,
+    ParentElement, RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use layout::DragSubject;
 use protocol::PaneId;
-use ui::{Icon, IconName, IconWeight, Surface, Theme, Tooltip, shadow};
+use ui::{Icon, IconName, Surface, Theme, Tooltip, shadow};
 
 const WIDTH: f32 = 69.0;
 const HEIGHT: f32 = 21.0;
+const NUB: f32 = 5.0;
 const BUTTON: f32 = 12.0;
 const GAP: f32 = 9.0;
 const SIDE_PADDING: f32 = 7.5;
@@ -29,14 +30,15 @@ pub(crate) struct PaneHandle {
     pub(crate) pane: PaneId,
     pub(crate) source: Rc<dyn PaneSource>,
     pub(crate) opacity: f32,
+    pub(crate) reveal: f32,
     pub(crate) on_detach: HandleAction,
-    pub(crate) on_close: HandleAction,
+    pub(crate) on_close: Option<HandleAction>,
     pub(crate) on_hover: [HandleAction; 2],
 }
 
 impl PaneHandle {
-    pub(crate) const fn size() -> (f32, f32) {
-        (WIDTH, HEIGHT)
+    pub(crate) fn size(reveal: f32) -> (f32, f32) {
+        (WIDTH, NUB + (HEIGHT - NUB) * reveal)
     }
 }
 
@@ -49,32 +51,46 @@ impl RenderOnce for PaneHandle {
         let palette = Theme::of(cx).palette(Surface::Window);
         let ink = palette.primary_foreground();
         let name = self.pane.as_str().to_owned();
-        let grip = grip(self.pane, self.source, ink);
         let [leave, enter] = self.on_hover;
+        let buttons = row()
+            .child(Tooltip::new(
+                element_id(&name, "tip-grip"),
+                "Drag this chat",
+                grip(self.pane, self.source, ink),
+            ))
+            .child(detach_button(&name, ink, self.on_detach))
+            .children(self.on_close.map(|action| close_button(&name, ink, action)));
         div()
             .id(element_id(&name, "handle"))
             .debug_selector(|| "pane-handle".into())
             .on_hover(move |hovered, window, cx| {
                 route([&leave, &enter], usize::from(*hovered), window, cx);
             })
-            .flex()
-            .items_start()
-            .gap(px(GAP))
-            .px(px(SIDE_PADDING))
-            .pt(px(TOP_PADDING))
-            .pb(px(BOTTOM_PADDING))
+            .relative()
+            .size_full()
+            .overflow_hidden()
             .rounded_b(px(BOTTOM_RADIUS))
             .bg(palette.primary())
             .shadow(shadow::handle())
             .opacity(self.opacity)
-            .child(Tooltip::new(
-                element_id(&name, "tip-grip"),
-                "Drag this chat",
-                grip,
-            ))
-            .child(detach_button(&name, ink, self.on_detach))
-            .child(close_button(&name, ink, self.on_close))
+            .child(buttons)
     }
+}
+
+fn row() -> Div {
+    div()
+        .absolute()
+        .bottom_0()
+        .left_0()
+        .w(px(WIDTH))
+        .h(px(HEIGHT))
+        .flex()
+        .items_start()
+        .justify_center()
+        .gap(px(GAP))
+        .px(px(SIDE_PADDING))
+        .pt(px(TOP_PADDING))
+        .pb(px(BOTTOM_PADDING))
 }
 
 fn detach_button(
@@ -130,8 +146,7 @@ fn grip(
             GripGhost::lift((pane.clone(), Rc::clone(&source)), held, cx)
         })
         .child(
-            Icon::new(IconName::DotsSixVertical)
-                .weight(IconWeight::Bold)
+            Icon::new(IconName::DotsSixVerticalBold)
                 .size(px(GRIP))
                 .rotate(std::f32::consts::FRAC_PI_2)
                 .color(ink),
@@ -166,12 +181,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_handle_is_sixty_nine_by_twenty_one() {
-        assert_eq!(
-            PaneHandle::size(),
-            (69.0, 21.0),
-            "three 12px buttons, two 9px gaps, padding"
-        );
+    fn the_handle_opens_from_a_nub_to_sixty_nine_by_twenty_one() {
+        let cases = [(0.0, 5.0), (0.5, 13.0), (1.0, 21.0)];
+        for (reveal, height) in cases {
+            assert_eq!(PaneHandle::size(reveal), (69.0, height), "{reveal}");
+        }
     }
 
     #[test]

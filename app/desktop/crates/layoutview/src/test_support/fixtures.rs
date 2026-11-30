@@ -1,5 +1,12 @@
-use layout::{Command, Layout, PaneInstance, Placement, TabId};
+use layout::{Command, Layout, PaneGroup, PaneInstance, Placement, Presentation, Rect, Tab, TabId};
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
+
+use crate::geometry::chrome_context::ChromeContext;
+use crate::geometry::pane_frame::PaneFrame;
+use crate::host::pane_hole::PaneHole;
+use crate::host::pane_source::PaneSource;
+use crate::layout_view::swipe::laid_group::LaidGroup;
+use crate::layoutview::holes_in;
 
 pub(crate) fn pane_id(name: &str) -> PaneId {
     PaneId::new(name).expect("test pane ids are valid")
@@ -19,6 +26,28 @@ pub(crate) fn editor(name: &str) -> PaneInstance {
         type_id: PaneTypeId::new("core.terminal").expect("valid type"),
         ..chat(name)
     }
+}
+
+pub(crate) fn settings_layout() -> Layout {
+    let mut layout = layout_of("a", &[]);
+    let settings = PaneInstance {
+        type_id: PaneTypeId::new("core.settings").expect("valid type"),
+        ..chat("s")
+    };
+    let open = Command::OpenPane {
+        tab: TabId(2),
+        instance: settings,
+        placement: None,
+    };
+    let tab = Command::AddTab {
+        id: TabId(2),
+        title: "Settings".into(),
+        space: layout::SpaceId::default(),
+    };
+    for command in [tab, open] {
+        layout.apply(command).expect("settings opened");
+    }
+    layout
 }
 
 pub(crate) fn layout_of(
@@ -78,60 +107,45 @@ pub(crate) fn open_tab(
 }
 
 pub(crate) fn stacked_layout() -> Layout {
-    let mut layout = layout_of("a", &[]);
-    let placement = Placement {
-        target: pane_id("a"),
-        edge: layout::Edge::Right,
-    };
-    let beside = Command::OpenPane {
-        tab: TabId(1),
-        instance: editor("b"),
-        placement: Some(placement),
-    };
-    layout.apply(beside).expect("b beside a");
-    layout
-        .apply(Command::OpenPaneInGroup {
-            instance: editor("c"),
-            onto: pane_id("b"),
-            index: None,
-        })
-        .expect("stack c with b");
+    let mut layout = layout_of("a", &[("host", "a", layout::Edge::Right)]);
+    for name in ["b", "c"] {
+        stack_onto(&mut layout, "host", name);
+    }
     layout
 }
 
-fn stack_onto_a(
+fn stack_onto(
     layout: &mut Layout,
+    chat: &str,
     name: &str,
 ) {
     let open = Command::OpenPaneInGroup {
         instance: editor(name),
-        onto: pane_id("a"),
+        onto: pane_id(chat),
         index: None,
     };
     layout.apply(open).expect("stack");
 }
 
 pub(crate) fn strip_layout(shown: &str) -> Layout {
-    let mut layout = Layout::default();
-    layout
-        .apply(Command::AddTab {
-            id: TabId(1),
-            title: "Tab".into(),
-            space: layout::SpaceId::default(),
-        })
-        .expect("add tab");
-    let first = Command::OpenPane {
-        tab: TabId(1),
-        instance: editor("a"),
-        placement: None,
-    };
-    layout.apply(first).expect("open a");
-    for name in ["b", "c"] {
-        stack_onto_a(&mut layout, name);
+    let mut layout = layout_of("host", &[]);
+    for name in ["a", "b", "c"] {
+        stack_onto(&mut layout, "host", name);
     }
     let focus = Command::FocusPane {
         pane: pane_id(shown),
     };
     layout.apply(focus).expect("focus");
     layout
+}
+
+pub(crate) fn resting_holes(
+    tab: &Tab,
+    (content, chrome): (Rect, ChromeContext),
+    source: &dyn PaneSource,
+) -> Vec<PaneHole> {
+    let resting = |group: &PaneGroup, frame: &PaneFrame| {
+        LaidGroup::resting(Presentation::of(group, frame.local(), chrome.side))
+    };
+    holes_in(tab, (content, chrome), (source, &resting))
 }

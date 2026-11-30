@@ -13,7 +13,7 @@ impl fmt::Display for NewChatEvent<'_> {
         f: &mut fmt::Formatter<'_>,
     ) -> fmt::Result {
         match self {
-            Self::NeedsProject => write!(f, "a new chat needs a project to be selected first"),
+            Self::NeedsProject => write!(f, "a new chat needs a space to be selected first"),
             Self::Refused { error } => write!(f, "the new chat was refused error={error}"),
         }
     }
@@ -55,7 +55,7 @@ mod tests {
                 NewChatEvent::NeedsProject,
                 "new_chat_needs_project",
                 Level::Info,
-                "a new chat needs a project to be selected first",
+                "a new chat needs a space to be selected first",
             ),
             (
                 NewChatEvent::Refused { error: &refused },

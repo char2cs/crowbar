@@ -1,25 +1,114 @@
 use protocol::PaneId;
 
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::ide::command::pin_commands::group_of;
+use crate::ide::pane_group::ide_spread::IdeSpread;
 use crate::ide::presentation::editor_view::EditorView;
 use crate::layout::Layout;
+use crate::layout::command::{Command, pane_commands};
+use crate::tree::edge::Edge;
 
-pub(crate) fn set_editor_view(
+pub(crate) fn execute(
+    layout: &mut Layout,
+    command: Command,
+) -> Result<()> {
+    match command {
+        Command::SetEditorView { pane, view } => set_editor_view(layout, &pane, view),
+        Command::PlaceIde { pane, edge, view } => place_ide(layout, &pane, (edge, view)),
+        Command::PeekIde { pane, edge } => peek_ide(layout, &pane, Some(edge)),
+        Command::UnpeekIde { pane } => peek_ide(layout, &pane, None),
+        Command::ResizeChat { pane, share } => resize_chat(layout, &pane, share),
+        Command::ShowIdeMenu { pane } => show_ide_menu(layout, &pane),
+        _ => Ok(()),
+    }
+}
+
+fn set_editor_view(
     layout: &mut Layout,
     pane: &PaneId,
     view: EditorView,
 ) -> Result<()> {
-    group_of(layout, pane)?.editor_open = view == EditorView::Open;
+    peek_ide(layout, pane, None)?;
+    match view {
+        EditorView::Closed => close_ide(layout, pane),
+        EditorView::Open => open_ide(layout, pane, IdeSpread::Beside),
+        EditorView::Cover => cover_chat(layout, pane),
+    }
+}
+
+fn place_ide(
+    layout: &mut Layout,
+    pane: &PaneId,
+    (edge, view): (Edge, EditorView),
+) -> Result<()> {
+    group_of(layout, pane)?.ide_edge = Some(edge);
+    set_editor_view(layout, pane, view)
+}
+
+fn peek_ide(
+    layout: &mut Layout,
+    pane: &PaneId,
+    edge: Option<Edge>,
+) -> Result<()> {
+    group_of(layout, pane)?.peeked = edge;
     Ok(())
 }
 
-pub(crate) fn resize_chat(
+fn close_ide(
+    layout: &mut Layout,
+    pane: &PaneId,
+) -> Result<()> {
+    let chat = chat_of(layout, pane)?;
+    group_of(layout, pane)?.editor_open = false;
+    pane_commands::focus(layout, &chat)
+}
+
+fn open_ide(
+    layout: &mut Layout,
+    pane: &PaneId,
+    spread: IdeSpread,
+) -> Result<()> {
+    let group = group_of(layout, pane)?;
+    group.editor_open = true;
+    group.spread = spread;
+    Ok(())
+}
+
+fn cover_chat(
+    layout: &mut Layout,
+    pane: &PaneId,
+) -> Result<()> {
+    open_ide(layout, pane, IdeSpread::Cover)?;
+    let Some(tab) = group_of(layout, pane)?.active.clone() else {
+        return show_ide_menu(layout, pane);
+    };
+    pane_commands::focus(layout, &tab)
+}
+
+fn chat_of(
+    layout: &mut Layout,
+    pane: &PaneId,
+) -> Result<PaneId> {
+    let chat = group_of(layout, pane)?.chat.clone();
+    chat.ok_or_else(|| Error::NotAChat(pane.clone()))
+}
+
+fn resize_chat(
     layout: &mut Layout,
     pane: &PaneId,
     share: f32,
 ) -> Result<()> {
     group_of(layout, pane)?.chat_share = Some(share);
+    Ok(())
+}
+
+fn show_ide_menu(
+    layout: &mut Layout,
+    pane: &PaneId,
+) -> Result<()> {
+    let chat = chat_of(layout, pane)?;
+    pane_commands::focus(layout, &chat)?;
+    group_of(layout, &chat)?.show_ide_menu();
     Ok(())
 }
 
@@ -31,8 +120,9 @@ mod tests {
     use crate::ide::presentation::sidebar_side::SidebarSide;
     use crate::layout::command::Command;
     use crate::tab_id::TabId;
-    use crate::test_support::layout_fixtures::{add, chat, layout, open};
+    use crate::test_support::layout_fixtures::{add, chat, instance, layout, open};
     use crate::test_support::tab_fixtures::id;
+    use crate::tree::edge::Edge;
     use crate::tree::geometry::rect::Rect;
 
     const AREA: Rect = Rect {
@@ -76,6 +166,19 @@ mod tests {
     }
 
     #[test]
+    fn closing_the_editor_on_the_ide_menu_leaves_only_the_chat_showing() {
+        let open_tab = open(1, instance("b"));
+        let mut layout = layout(vec![add(1), open(1, chat("a", "c1")), open_tab]);
+        let pane = id("a");
+        layout.apply(Command::ShowIdeMenu { pane }).unwrap();
+        layout.apply(set(EditorView::Closed)).unwrap();
+        let group = layout.tab(TabId(1)).unwrap().group_of(&id("a")).unwrap();
+        let shown = Presentation::of(group, AREA, SidebarSide::Left);
+        assert!(shown.chat.is_some(), "the chat shows");
+        assert_eq!(shown.editor, None, "no blank editor stays behind");
+    }
+
+    #[test]
     fn a_resized_chat_takes_that_share_of_its_group_beside_the_editor() {
         let mut layout = layout(vec![add(1), open(1, chat("a", "c1"))]);
         layout.apply(set(EditorView::Open)).unwrap();
@@ -88,6 +191,41 @@ mod tests {
         let shown = Presentation::of(group, AREA, SidebarSide::Left);
         let chat = shown.chat.expect("the chat shows");
         assert!((chat.width - 716.4).abs() < 0.1, "{}", chat.width);
+    }
+
+    #[test]
+    fn placing_the_ide_keeps_its_edge_and_sets_its_view_in_one_step() {
+        let cases = [EditorView::Open, EditorView::Cover, EditorView::Closed];
+        for view in cases {
+            assert_eq!(placed(view), (Edge::Top, view), "{view:?}");
+        }
+    }
+
+    fn placed(view: EditorView) -> (Edge, EditorView) {
+        let mut layout = layout(vec![add(1), open(1, chat("a", "c1"))]);
+        let pane = id("a");
+        let edge = Edge::Top;
+        let command = Command::PlaceIde { pane, edge, view };
+        layout.apply(command).unwrap();
+        let group = layout.tab(TabId(1)).unwrap().group_of(&id("a")).unwrap();
+        let edge = group.ide_edge_in(AREA, SidebarSide::Left);
+        (edge, EditorView::of(group))
+    }
+
+    #[test]
+    fn a_peeked_ide_shows_and_unpeeking_leaves_the_hidden_one_as_it_was() {
+        let mut layout = layout(vec![add(1), open(1, chat("a", "c1"))]);
+        layout.apply(set(EditorView::Cover)).unwrap();
+        layout.apply(set(EditorView::Closed)).unwrap();
+        let hidden = layout.clone();
+        let (pane, edge) = (id("a"), Edge::Top);
+        layout.apply(Command::PeekIde { pane, edge }).unwrap();
+        let group = layout.tab(TabId(1)).unwrap().group_of(&id("a")).unwrap();
+        let shown = Presentation::of(group, AREA, SidebarSide::Left);
+        assert!(shown.editor.is_some(), "on screen while peeked");
+        assert_eq!(group.ide_edge_in(AREA, SidebarSide::Left), Edge::Top);
+        layout.apply(Command::UnpeekIde { pane: id("a") }).unwrap();
+        assert_eq!(layout, hidden);
     }
 
     #[test]

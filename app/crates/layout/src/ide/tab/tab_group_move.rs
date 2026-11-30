@@ -10,19 +10,12 @@ use crate::tree::split_node::SplitNode;
 pub(crate) type MovedGroup = (PaneGroup, Vec<PaneInstance>);
 
 impl Tab {
-    pub(crate) fn chat_count(&self) -> usize {
-        self.panes
-            .values()
-            .filter(|instance| instance.type_id.is_chat())
-            .count()
-    }
-
     pub(crate) fn group_members(
         &self,
         chat: &PaneId,
     ) -> Result<Vec<PaneId>> {
         self.require(chat)?;
-        if !self.is_chat(chat) {
+        if !self.is_top_level(chat) {
             return Err(Error::NotAChat(chat.clone()));
         }
         Ok(self

@@ -3,10 +3,13 @@ use std::collections::HashMap;
 use gpui::{App, AppContext as _, Entity, Global, Subscription, Window, WindowId};
 
 use crate::floating::portal::cover::Cover;
+use crate::floating::portal::cover::escape;
+
+type Watches = [Subscription; 2];
 
 #[derive(Default)]
 struct Covers {
-    windows: HashMap<WindowId, (Entity<Cover>, Subscription)>,
+    windows: HashMap<WindowId, (Entity<Cover>, Watches)>,
 }
 
 impl Global for Covers {}
@@ -26,7 +29,8 @@ pub(super) fn of(
     let closed = cx.on_window_closed(move |cx, closed| {
         cx.default_global::<Covers>().windows.remove(&closed);
     });
-    let entry = (cover.clone(), closed);
+    let escaped = escape::dismisses(cover.downgrade(), id, cx);
+    let entry = (cover.clone(), [closed, escaped]);
     cx.default_global::<Covers>().windows.insert(id, entry);
     cover
 }

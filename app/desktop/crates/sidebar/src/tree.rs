@@ -6,6 +6,7 @@ mod inline_inputs;
 mod menu_context;
 mod removing;
 mod reorder;
+mod tree_shape;
 mod visible_row;
 
 pub use deletion::{
@@ -15,9 +16,10 @@ pub use editing::Editing;
 pub use files_state::FilesState;
 pub use menu_context::MenuContext;
 pub use reorder::{DragArm, DropModes, EdgeScroll, FolderTarget, RowTree};
+pub use tree_shape::TreeShape;
 pub use visible_row::VisibleRow;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 use crate::shell::Expansion;
 use crate::shell::Nesting;
@@ -30,6 +32,7 @@ pub struct Tree {
     pub(crate) editing: Editing,
     pub(crate) files: FilesState,
     pub(crate) removals: Removals,
+    pub(crate) shape: TreeShape,
 }
 
 impl Tree {
@@ -48,9 +51,18 @@ impl Tree {
         &mut self,
         row: &RowId,
     ) {
+        self.shape.change();
         if !self.folded.remove(row) {
             self.folded.insert(row.clone());
         }
+    }
+
+    pub fn unfold(
+        &mut self,
+        rows: &[RowId],
+    ) {
+        self.shape.change();
+        self.folded.retain(|folded| !rows.contains(folded));
     }
 
     pub fn reconcile(
@@ -60,16 +72,25 @@ impl Tree {
         let exists = |id: &RowId| rows.iter().any(|row| &row.id == id);
         self.removals.release_gone(exists);
         self.folded.retain(exists);
+        self.shape.change();
     }
 
     pub fn visible(
         &self,
         rows: &[Row],
     ) -> Vec<VisibleRow> {
+        self.visible_holding(rows, &HashSet::new())
+    }
+
+    pub fn visible_holding(
+        &self,
+        rows: &[Row],
+        held: &HashSet<RowId>,
+    ) -> Vec<VisibleRow> {
         let mut hidden_below: Option<u8> = None;
         rows.iter()
             .enumerate()
-            .filter(|(_, row)| !self.is_hidden(row, &mut hidden_below))
+            .filter(|(_, row)| !self.is_hidden(row, held, &mut hidden_below))
             .filter(|(_, row)| !self.is_dropped(row))
             .map(|(index, row)| self.entry(index, row))
             .collect()
@@ -78,13 +99,14 @@ impl Tree {
     fn is_hidden(
         &self,
         row: &Row,
+        held: &HashSet<RowId>,
         hidden_below: &mut Option<u8>,
     ) -> bool {
         if hidden_below.is_some_and(|depth| row.depth > depth) {
             return true;
         }
-        let hides_children =
-            self.removals.tray().get(&row.id).is_some() || self.folded.contains(&row.id);
+        let folded = self.folded.contains(&row.id) && !held.contains(&row.id);
+        let hides_children = folded || self.removals.tray().get(&row.id).is_some();
         *hidden_below = hides_children.then_some(row.depth);
         false
     }
@@ -99,7 +121,7 @@ impl Tree {
         })
     }
 
-    fn expansion_of(
+    pub fn expansion_of(
         &self,
         row: &Row,
     ) -> Expansion {
@@ -180,6 +202,33 @@ mod tests {
             let state = toggled(toggles);
             assert_eq!(indices(&state, &rows), *expected, "{name}");
         }
+    }
+
+    type HeldCase = (&'static [&'static str], &'static [usize]);
+
+    #[test]
+    fn a_held_row_keeps_its_descendants_listed_while_folded() {
+        let rows = rows();
+        let state = toggled(&["main", "repo"]);
+        let cases: [HeldCase; 3] = [
+            (&[], &[0]),
+            (&["repo"], &[0, 1, 3]),
+            (&["repo", "main"], &[0, 1, 2, 3]),
+        ];
+        for (held, expected) in cases {
+            let held = held.iter().map(|id| RowId::from(*id)).collect();
+            let shown = state.visible_holding(&rows, &held);
+            let indices: Vec<usize> = shown.iter().map(|row| row.index).collect();
+            assert_eq!(indices, expected, "{held:?}");
+            assert_eq!(shown[0].expansion, Expansion::Collapsed, "still folded");
+        }
+    }
+
+    #[test]
+    fn unfolding_rows_leaves_the_other_folds() {
+        let mut state = toggled(&["main", "repo"]);
+        state.unfold(&[RowId::from("main"), RowId::from("absent")]);
+        assert_eq!(state.folded, toggled(&["repo"]).folded);
     }
 
     #[test]

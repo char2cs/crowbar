@@ -8,6 +8,7 @@ use crate::state::document::Document;
 use crate::state::navigation::Navigation;
 use crate::state::visibility::Visibility;
 use crate::values::Choice;
+use crate::values::EngineHost;
 use crate::values::Snapshot;
 use chord::Primary;
 
@@ -30,6 +31,8 @@ pub struct State {
     document: Document,
     capabilities: BTreeSet<String>,
     choices: BTreeMap<String, Vec<Choice>>,
+    engine_hosts: Vec<EngineHost>,
+    engine_chosen: String,
     navigation: Navigation,
     query: String,
     visibility: Visibility,
@@ -50,6 +53,8 @@ impl State {
             document,
             capabilities: snapshot.capabilities,
             choices: snapshot.choices,
+            engine_hosts: snapshot.engine_hosts,
+            engine_chosen: snapshot.engine_host,
             navigation: Navigation::new(page.cloned().unwrap_or_else(|| PageId::new(""))),
             query: String::new(),
             visibility: Visibility::default(),

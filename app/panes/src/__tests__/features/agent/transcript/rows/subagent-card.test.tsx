@@ -1,9 +1,17 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LedgerRow } from '@/features/agent/api/chat-rows'
-import { applyFeedFrame, chatStore, openFeed } from '@/features/agent/stores/chat-store'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
+import { workedSeconds } from '@/features/agent/transcript/lib/work-groups'
 import { SubagentCard } from '@/features/agent/transcript/rows/subagent-card'
 import { ledger, subagentSessionRows } from '@/__tests__/__fixtures__/ledger-rows'
+
+vi.mock('@/features/agent/transcript/lib/work-groups', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/features/agent/transcript/lib/work-groups')>()
+  return { ...actual, workedSeconds: vi.fn(actual.workedSeconds) }
+})
 
 function seed(chatId: string, rows: LedgerRow[]) {
   openFeed(chatId)
@@ -13,7 +21,7 @@ function seed(chatId: string, rows: LedgerRow[]) {
 
 const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type: 'row', row }))
 
-beforeEach(() => chatStore.setState({ feeds: {} }))
+beforeEach(() => chatStore.setState({ feeds: {}, expanded: {} }))
 
 describe('SubagentCard', () => {
   it('symptom 8: a subagent card shows its child tool rows and its result', () => {
@@ -25,6 +33,7 @@ describe('SubagentCard', () => {
     expect(card).toHaveAttribute('data-status', 'done')
     expect(card).toHaveTextContent('Read a.txt and echo')
     fireEvent.click(within(card).getByText('Read a.txt and echo'))
+    fireEvent.click(within(card).getByRole('button', { name: /Worked for .*2 steps/ }))
     const tools = within(card).getAllByTestId('agent-activity-tool')
     expect(tools.map((tool) => tool.getAttribute('aria-label'))).toEqual([
       'Read a.txt',
@@ -33,6 +42,80 @@ describe('SubagentCard', () => {
     expect(within(card).getByTestId('agent-subagent-result')).toHaveTextContent(
       'a.txt contains "alpha" (one line)',
     )
+  })
+
+  const scoutRunning = () => {
+    const l = ledger()
+    const turn = { turnId: 'turn-1', scope: 'sub-1' }
+    const spawn = { toolId: 'c', phase: 'pre' as const, name: 'Agent', title: 'Scout' }
+    seed('chat-1', [
+      l.start('turn-1'),
+      l.row('tool_call', { ...spawn, kind: 'subagent' }, { turnId: 'turn-1' }),
+      l.row('subagent', { phase: 'bound', spawnToolId: 'c' }, turn),
+      l.row('tool_call', { toolId: 'a', phase: 'post', name: 'Read', kind: 'read' }, turn),
+    ])
+    render(<SubagentCard chatId="chat-1" id="s:c" />)
+    fireEvent.click(screen.getByRole('button', { name: /Scout/ }))
+    const group = within(screen.getByTestId('agent-work-group')).getAllByRole('button')[0]!
+    return { group, stop: () => push(l.row('subagent', { phase: 'stop' }, turn)) }
+  }
+
+  it('shows a running subagent’s calls open, and folds that same block once it is done', () => {
+    const { group, stop } = scoutRunning()
+    expect(group).toHaveAttribute('aria-expanded', 'true')
+    expect(group).toHaveTextContent('Working· 1 step')
+    const call = screen.getByTestId('agent-activity-tool')
+
+    stop()
+
+    expect(group).toBeInTheDocument()
+    expect(group).toHaveAttribute('aria-expanded', 'false')
+    expect(group).toHaveTextContent('Worked for')
+    expect(screen.getByTestId('agent-activity-tool')).toBe(call)
+  })
+
+  it('keeps a running block closed once it is closed by hand', () => {
+    const { group, stop } = scoutRunning()
+
+    fireEvent.click(group)
+    expect(group).toHaveAttribute('aria-expanded', 'false')
+    stop()
+    expect(group).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('keeps a block open past the finish once it is reopened by hand', () => {
+    const { group, stop } = scoutRunning()
+
+    fireEvent.click(group)
+    fireEvent.click(group)
+    stop()
+    expect(group).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it.each([
+    ['a call of the parent turn', { turnId: 'turn-1' }],
+    ['a later call of its own', { turnId: 'turn-1', scope: 'sub-1' }],
+  ])('leaves a folded group alone when %s lands', (_, where) => {
+    const l = ledger()
+    const turn = { turnId: 'turn-1', scope: 'sub-1' }
+    const spawn = { toolId: 'c', phase: 'pre' as const, name: 'Agent', title: 'Scout' }
+    const read = (toolId: string, phase: 'post' | 'fail', extra: typeof where) =>
+      l.row('tool_call', { toolId, phase, name: 'Read', kind: 'read' }, extra)
+    seed('chat-1', [
+      l.start('turn-1'),
+      l.row('tool_call', { ...spawn, kind: 'subagent' }, { turnId: 'turn-1' }),
+      l.row('subagent', { phase: 'bound', spawnToolId: 'c' }, turn),
+      read('a', 'post', turn),
+      read('b', 'fail', turn),
+    ])
+    render(<SubagentCard chatId="chat-1" id="s:c" />)
+    fireEvent.click(screen.getByRole('button', { name: /Scout/ }))
+    expect(screen.getByTestId('agent-work-group')).toHaveTextContent('1 step')
+    vi.mocked(workedSeconds).mockClear()
+
+    push(read('z', 'post', where))
+
+    expect(workedSeconds).not.toHaveBeenCalled()
   })
 
   it('toggles from anywhere on its header, one button named by the subagent', () => {

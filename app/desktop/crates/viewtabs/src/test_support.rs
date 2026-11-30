@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gpui::{
@@ -12,8 +12,8 @@ use protocol::PaneId;
 use ui::{DragGhost, DraggedRow, Motion, Theme};
 
 use crate::event::Event;
-use crate::pill::MemberView;
-use crate::pill::TabView;
+use crate::tab::MemberView;
+use crate::tab::TabView;
 use crate::tab_bar::TabBar;
 
 pub(crate) struct Harness<'a> {
@@ -33,14 +33,31 @@ pub(crate) fn view(
             label: (*name).to_owned().into(),
             provisional: false,
             working: false,
-            kind: crate::pill::MemberKind::Chat,
-            glyph: None,
+            kind: crate::tab::MemberKind::Chat,
+            mark: None,
+            focus: crate::tab::MemberFocus::Focused,
         })
         .collect();
     TabView {
         id: TabId(id),
         members,
+        pinned: false,
     }
+}
+
+pub(crate) fn pinned(
+    id: u64,
+    panes: &[&str],
+) -> TabView {
+    TabView {
+        pinned: true,
+        ..view(id, panes)
+    }
+}
+
+fn bar_counting() -> TabBar {
+    let next = Cell::new(50);
+    TabBar::new(move || TabId(next.replace(next.get() + 1)))
 }
 
 fn record_events(
@@ -64,7 +81,7 @@ pub(crate) fn open(
         cx.set_global(Theme::default());
         cx.set_global(Motion::default());
     });
-    let (bar, cx) = cx.add_window_view(|_, _| TabBar::new(TabId(50)));
+    let (bar, cx) = cx.add_window_view(|_, _| bar_counting());
     let events = Rc::new(RefCell::new(Vec::new()));
     let sink = Rc::clone(&events);
     cx.update(|_, cx| record_events(&bar, sink, cx));
@@ -88,7 +105,7 @@ pub(crate) fn open_floating(
         cx.set_global(Motion::default());
         ui::testing::open_float_windows(cx);
     });
-    let window = cx.add_window(|_, _| TabBar::new(TabId(50)));
+    let window = cx.add_window(|_, _| bar_counting());
     let bar = window.entity(cx).expect("the strip");
     let owner: gpui::AnyWindowHandle = window.into();
     let mut window = VisualTestContext::from_window(owner, cx);
@@ -141,13 +158,57 @@ pub(crate) fn open_under_row_source(
         cx.set_global(Motion::default());
     });
     let (host, cx) = cx.add_window_view(|_, cx| RowSource {
-        bar: cx.new(|_| TabBar::new(TabId(50))),
+        bar: cx.new(|_| bar_counting()),
     });
     let bar = host.read_with(cx, |host, _| host.bar.clone());
     let events = Rc::new(RefCell::new(Vec::new()));
     let sink = Rc::clone(&events);
     cx.update(|_, cx| record_events(&bar, sink, cx));
     bar.update(cx, |bar, cx| bar.set_tabs(tabs, Some(TabId(active)), cx));
+    cx.run_until_parked();
+    Harness { bar, cx, events }
+}
+
+#[cfg(target_os = "macos")]
+struct Pushed {
+    bar: Entity<TabBar>,
+    by: f32,
+}
+
+#[cfg(target_os = "macos")]
+impl Render for Pushed {
+    fn render(
+        &mut self,
+        _: &mut Window,
+        _: &mut Context<'_, Self>,
+    ) -> impl IntoElement {
+        div()
+            .relative()
+            .left(px(self.by))
+            .size_full()
+            .child(self.bar.clone())
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn open_pushed(
+    cx: &mut TestAppContext,
+    tabs: Vec<TabView>,
+    by: f32,
+) -> Harness<'_> {
+    cx.update(|cx| {
+        ui::init(cx).expect("ui init");
+        cx.set_global(Theme::default());
+        cx.set_global(Motion::default());
+    });
+    let (host, cx) = cx.add_window_view(|_, cx| Pushed {
+        bar: cx.new(|_| bar_counting()),
+        by,
+    });
+    let bar = host.read_with(cx, |host, _| host.bar.clone());
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let active = tabs.last().map(|tab| tab.id);
+    bar.update(cx, |bar, cx| bar.set_tabs(tabs, active, cx));
     cx.run_until_parked();
     Harness { bar, cx, events }
 }

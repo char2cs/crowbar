@@ -66,7 +66,7 @@ mod tests {
             "browserSearchEngine" => Some(Value::from("custom")),
             "hiddenFilePatterns" => Some(Value::List(vec!["*.log".to_owned()])),
             "fontSize" => Some(Value::Number(f64::NAN)),
-            "theme" => Some(Value::from("frosted")),
+            "themeMode" => Some(Value::from("dark")),
             _ => None,
         }
     }
@@ -123,7 +123,7 @@ mod tests {
         for (name, expected) in [
             ("wordWrap", Some(())),
             ("browserZoom", Some(())),
-            ("theme", None),
+            ("themeMode", None),
             ("sidebarPosition", None),
         ] {
             assert_eq!(follows(&Key::new(name)).then_some(()), expected, "{name}");

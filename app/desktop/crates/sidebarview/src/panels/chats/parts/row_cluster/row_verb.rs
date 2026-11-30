@@ -1,4 +1,4 @@
-use ui::{IconName, IconWeight};
+use ui::IconName;
 
 use sidebar::{Command, Intent, Lock, Question, Row, RowKind, WorkspaceStatus, Worktree};
 
@@ -36,14 +36,14 @@ impl RowVerb {
             .collect()
     }
 
-    pub(crate) fn icon(self) -> (IconName, IconWeight) {
+    pub(crate) fn icon(self) -> IconName {
         match self {
-            Self::Detach => (IconName::LinkBreak, IconWeight::Bold),
-            Self::Retry => (IconName::ArrowClockwise, IconWeight::Bold),
-            Self::RepoMenu => (IconName::DotsThree, IconWeight::Bold),
-            Self::Remove => (IconName::X, IconWeight::Bold),
-            Self::Thread => (IconName::ArrowElbowDownRight, IconWeight::Bold),
-            Self::Fork | Self::MakeBranch => (IconName::GitBranch, IconWeight::Bold),
+            Self::Detach => IconName::LinkBreakBold,
+            Self::Retry => IconName::ArrowClockwiseBold,
+            Self::RepoMenu => IconName::DotsThreeBold,
+            Self::Remove => IconName::XBold,
+            Self::Thread => IconName::ArrowElbowDownRightBold,
+            Self::Fork | Self::MakeBranch => IconName::GitBranchBold,
         }
     }
 
@@ -100,11 +100,9 @@ fn fork_and_branch(row: &Row) -> Vec<RowVerb> {
         RowKind::Branch | RowKind::RepoHeader => true,
         RowKind::Chat => false,
     };
-    let can_branch =
-        row.kind == RowKind::Chat && row.worktree == Worktree::Shared && row.pending_move.is_none();
     [
         forks.then_some(RowVerb::Fork),
-        can_branch.then_some(RowVerb::MakeBranch),
+        row.can_branch().then_some(RowVerb::MakeBranch),
     ]
     .into_iter()
     .flatten()

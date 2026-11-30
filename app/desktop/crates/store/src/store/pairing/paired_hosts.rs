@@ -38,7 +38,7 @@ mod tests {
         assert_eq!(data.paired_hosts(), vec![remote]);
     }
 
-    const PROJECT: &str = r#"{"t":"entity","scope":"projects","kind":"project","id":"p","v":1,"data":{"id":"p","name":"Remote"}}"#;
+    const PROJECT: &str = r#"{"t":"entity","scope":"projects","kind":"project","id":"p","v":1,"data":{"id":"p","name":"p"}}"#;
 
     #[tokio::test]
     async fn a_project_is_on_the_host_that_holds_it() {

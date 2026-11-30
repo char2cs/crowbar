@@ -61,13 +61,10 @@ impl ShellView {
         window: &Window,
         cx: &App,
     ) -> Vec<ContextualCommand> {
-        let sidebar = self.sidebar.read(cx);
+        let drawer = self.sidebar.read(cx).is_drawer_open(window);
         [
-            (
-                ContextualCommand::DismissDrawer,
-                sidebar.is_drawer_open(window),
-            ),
-            (ContextualCommand::SearchFiles, sidebar.shows_files(window)),
+            (ContextualCommand::DismissDrawer, drawer),
+            (ContextualCommand::Search, !self.modal_open(cx)),
         ]
         .into_iter()
         .filter_map(|(command, live)| live.then_some(command))
@@ -89,7 +86,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if !self.live_contextual(window, cx).contains(&command) {
+        if self.gated(cx) || !self.live_contextual(window, cx).contains(&command) {
             return;
         }
         match command {
@@ -97,11 +94,9 @@ impl ShellView {
                 self.sidebar
                     .update(cx, sidebarview::Sidebar::dismiss_drawer);
             },
-            ContextualCommand::SearchFiles => {
+            ContextualCommand::Search => {
                 self.sidebar
-                    .update(cx, |sidebar, cx| sidebar.search_files(window, cx));
-                self.state.keep_keyboard_in_shell();
-                self.sync(cx);
+                    .update(cx, |sidebar, cx| sidebar.search(window, cx));
             },
         }
     }
@@ -128,7 +123,7 @@ impl ShellView {
     ) {
         self.reload_keymap();
         self.forward_bindings(window, cx);
-        cx.notify();
+        self.refresh(cx);
     }
 }
 
@@ -137,9 +132,13 @@ mod tests {
     use std::collections::BTreeMap;
 
     use chord::{Keystroke, Modifier};
+    use gpui::TestAppContext;
     use keymap::ShellCommand;
+    use settings::Write as _;
 
     use super::*;
+    use crate::shell::shell_view::test_support::with_terminal;
+    use crate::shell::shell_view::tests::Opened;
 
     fn press(chord_key: &str) -> Keystroke {
         Keystroke {
@@ -181,6 +180,57 @@ mod tests {
                 "{key}"
             );
         }
+    }
+
+    #[gpui::test]
+    fn an_open_ide_menu_redraws_its_hints_when_a_chord_is_unbound(cx: &mut TestAppContext) {
+        let (mut opened, _) = with_terminal(cx);
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, _, cx| shell.show_ide_menu(cx));
+        opened.window.run_until_parked();
+        let hint = |opened: &mut Opened| {
+            let hint = opened.window.debug_bounds("ide-menu-hint-Terminal");
+            hint.is_some()
+        };
+        assert!(hint(&mut opened), "the default chord is hinted");
+        let unbound = BTreeMap::from([("tabs.newTerminal".to_owned(), String::new())]);
+        shell.update_in(&mut opened.window, |shell, _, _| {
+            let backend = shell.settings_backend().expect("settings");
+            let key = Key::new(KEYBINDING_OVERRIDES);
+            backend.set(&key, Value::Map(unbound)).expect("stored");
+        });
+        opened.window.run_until_parked();
+        assert!(!hint(&mut opened), "an unbound command draws none");
+    }
+
+    fn search_is_live(opened: &mut Opened) -> bool {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            let live = shell.live_contextual(window, cx);
+            live.contains(&ContextualCommand::Search)
+        })
+    }
+
+    fn lift_the_halted_startup(
+        shell: &mut ShellView,
+        cx: &mut Context<'_, ShellView>,
+    ) {
+        let gate = &shell.startup;
+        gate.update(cx, |gate, cx| gate.apply(startup::Input::Restarted, cx));
+    }
+
+    #[gpui::test]
+    fn search_is_live_until_a_modal_covers_the_shell(cx: &mut TestAppContext) {
+        let (mut opened, terminal) = with_terminal(cx);
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, _, cx| {
+            lift_the_halted_startup(shell, cx);
+        });
+        assert!(search_is_live(&mut opened), "no files tree has to show");
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.ask_rename((&terminal, "shell"), window, cx);
+        });
+        assert!(!search_is_live(&mut opened), "a prompt covers the shell");
     }
 
     #[test]

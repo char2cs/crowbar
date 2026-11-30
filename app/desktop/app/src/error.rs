@@ -7,7 +7,7 @@ pub(crate) enum Error {
     #[error("writing {0}: {1}")]
     Write(PathBuf, #[source] std::io::Error),
     #[error("{0} is not a valid layout document: {1}")]
-    Parse(PathBuf, #[source] serde_json::Error),
+    Parse(PathBuf, #[source] layout::Error),
     #[error("the pane pages are missing: {0} does not exist (set CROWBAR_PANES_DIR)")]
     PanesMissing(PathBuf),
     #[error("starting the layout writer: {0}")]

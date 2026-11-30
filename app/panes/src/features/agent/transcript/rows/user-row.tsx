@@ -34,7 +34,7 @@ function refusedWords(reason: string) {
 
 function usePromptState(chatId: string, id: string, item?: UserItem): PromptState {
   const requestId = item ? item.requestId : id.slice(2)
-  const sending = useChatStore((s) =>
+  const unsent = useChatStore((s) =>
     item ? undefined : s.outbox[chatId]?.find((entry) => entry.requestId === requestId),
   )
   const fact = useChatStore((s) =>
@@ -43,7 +43,7 @@ function usePromptState(chatId: string, id: string, item?: UserItem): PromptStat
   const retried = useChatStore((s) =>
     item ? !!s.outbox[chatId]?.some((entry) => entry.retryOf === requestId) : false,
   )
-  if (sending?.state === 'sending') return { text: sending.text, state: 'sending' }
+  if (unsent) return { text: unsent.text, state: 'sending' }
   if (fact?.state === 'pending') return { text: item?.text, state: 'pending' }
   if (fact?.state === 'settled' && fact.builtin) return { text: item?.text, builtin: true }
   if (fact?.state !== 'refused') return { text: item?.text }
@@ -166,7 +166,6 @@ function UserRowBody({
   if (text === undefined) return null
   const slash = state ? undefined : slashCommand(text)
   if (slash) return <SlashRow id={id} command={slash.command} args={slash.args} builtin={builtin} />
-  const multi = text.length > 60 || text.includes('\n')
   const bad = state === 'refused'
   return (
     <article
@@ -178,13 +177,7 @@ function UserRowBody({
       data-first-turn={firstTurn ? 'true' : undefined}
     >
       {state ? (
-        <div
-          className={
-            firstTurn
-              ? 'frozen firstq'
-              : cn('queued', multi && 'multi', bad && 'bad', !bad && 'sent')
-          }
-        >
+        <div className={firstTurn ? 'frozen firstq' : cn('queued', bad ? 'bad' : 'sent')}>
           <MarkdownMessageStatic variant="chat" className={firstTurn ? undefined : 'txt'}>
             {text}
           </MarkdownMessageStatic>
@@ -198,7 +191,7 @@ function UserRowBody({
           />
         </div>
       ) : (
-        <div className={cn(firstTurn ? 'frozen' : 'bubble', !firstTurn && multi && 'multi')}>
+        <div className={firstTurn ? 'frozen' : 'bubble'}>
           <MessageBoundary text={text}>
             <MarkdownMessageStatic diagrams variant="chat" className="break-words">
               {text}

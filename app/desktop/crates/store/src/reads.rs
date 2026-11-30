@@ -1,44 +1,35 @@
 pub(crate) mod branch_review;
 pub(crate) mod chat_glyph;
+mod chat_mark;
 mod file_rows;
 pub(crate) mod files;
+mod listing;
 mod merge;
 mod merge_inputs;
 pub(crate) mod read_only;
+pub(crate) mod search_rows;
+mod selection;
 pub(crate) mod space_icons;
 
+pub(crate) use selection::{active_project, chosen_project, host_of, shown, visited};
+
 pub(crate) use files::followed_workspace;
+pub(crate) use listing::{host_of_slot, project_of, sorted_projects};
 pub(crate) use merge::{merge_box, strategy_wire};
 
 use sidebar::{
-    Changes, FileRow, Focus, HostId, MoveTarget, Notice, Project, ProjectId, ProjectTree, Reach,
-    RowKind, ScopeSync,
+    Changes, FileRow, Focus, MoveTarget, Notice, Project, ProjectId, ProjectTree, Reach, RowKind,
+    ScopeSync,
 };
 
-use crate::live::HostSlot;
-use crate::live::LinkState;
-use crate::live::State;
+use crate::live::{HostSlot, LinkState, State};
 use crate::rows::{pending as pending_rows, project as project_rows};
 
-pub(crate) fn shown(state: &State) -> Option<&HostSlot> {
-    let selected = state.selected_host.as_deref();
-    selected
-        .and_then(|id| state.hosts.iter().find(|slot| slot.spec.id == id))
-        .or_else(|| state.hosts.first())
-}
-
-pub(crate) fn host_of<'a>(
-    state: &'a State,
-    project: &str,
-) -> Option<&'a HostSlot> {
-    state
-        .hosts
-        .iter()
-        .find(|slot| slot.store.projects.get(project).is_some())
-}
-
-pub(crate) fn sync(state: &State) -> ScopeSync {
-    if shown(state).is_some_and(|slot| slot.store.synced()) {
+pub(crate) fn sync_on(
+    state: &State,
+    host: &str,
+) -> ScopeSync {
+    if slot_of(state, host).is_some_and(|slot| slot.store.synced()) {
         return ScopeSync::Ready;
     }
     ScopeSync::Pending
@@ -52,31 +43,31 @@ fn reach_of(slot: &HostSlot) -> Reach {
 }
 
 pub(crate) fn projects(state: &State) -> Vec<Project> {
-    let Some(slot) = shown(state) else {
-        return Vec::new();
-    };
-    let mut records: Vec<_> = slot.store.projects.values().collect();
-    records.sort_by(|a, b| (a.order, &a.id).cmp(&(b.order, &b.id)));
-    records
-        .into_iter()
-        .map(|record| Project {
-            id: ProjectId::from(record.id.as_str()),
-            name: record.name.clone(),
-            mark: space_icons::mark(state, record),
-            host: HostId::from(slot.spec.id.as_str()),
-        })
-        .collect()
+    shown(state).map_or_else(Vec::new, |slot| listed_on(state, slot))
 }
 
-pub(crate) fn active_project(state: &State) -> Option<ProjectId> {
-    let listed = projects(state);
-    let wanted = state.active_project.as_deref();
-    let chosen = listed
-        .iter()
-        .find(|project| Some(project.id.as_str()) == wanted);
-    chosen
-        .or_else(|| listed.first())
-        .map(|project| project.id.clone())
+pub(crate) fn projects_on(
+    state: &State,
+    host: &str,
+) -> Vec<Project> {
+    slot_of(state, host).map_or_else(Vec::new, |slot| listed_on(state, slot))
+}
+
+fn slot_of<'a>(
+    state: &'a State,
+    host: &str,
+) -> Option<&'a HostSlot> {
+    state.hosts.iter().find(|slot| slot.spec.id == host)
+}
+
+fn listed_on(
+    state: &State,
+    slot: &HostSlot,
+) -> Vec<Project> {
+    sorted_projects(&slot.store)
+        .into_iter()
+        .map(|record| project_of(state, slot, record))
+        .collect()
 }
 
 pub(crate) fn tree(
@@ -185,7 +176,7 @@ mod tests {
     type Check = fn(&mut State);
 
     fn synced_host_lists_spaces(state: &mut State) {
-        assert_eq!(sync(state), ScopeSync::Ready);
+        assert_eq!(sync_on(state, "local"), ScopeSync::Ready);
         assert_eq!(projects(state).len(), 1);
         assert_eq!(active_project(state), Some(ProjectId::from("p")));
     }
@@ -213,7 +204,7 @@ mod tests {
 
     fn an_unsynced_store_is_pending(state: &mut State) {
         state.hosts[0].store = Entities::default();
-        assert_eq!(sync(state), ScopeSync::Pending);
+        assert_eq!(sync_on(state, "local"), ScopeSync::Pending);
         assert_eq!(projects(state).len(), 0);
     }
 
@@ -239,7 +230,22 @@ mod tests {
         );
     }
 
-    const CASES: [Check; 7] = [
+    fn a_home_thread_being_made_shows_only_in_its_own_space(state: &mut State) {
+        let other = r#"{"t":"entity","scope":"projects","kind":"project","id":"z","v":9,"data":{"id":"z","name":"Z","order":1}}"#;
+        state.apply("local", daemonapi::Frame::decode(other).unwrap());
+        let own = ProjectId::from("p");
+        let plan =
+            crate::plan::create::home_thread(state, &own, "n", crate::live::Surface::Default);
+        state.add_local(plan.unwrap().pending.unwrap());
+        let listed = ["p", "z"].map(|space| {
+            let rows = tree(state, &ProjectId::from(space)).rows;
+            rows.iter().any(|row| row.id == RowId::from("n"))
+        });
+        assert_eq!(listed, [true, false]);
+    }
+
+    const CASES: [Check; 8] = [
+        a_home_thread_being_made_shows_only_in_its_own_space,
         synced_host_lists_spaces,
         tree_reach_follows_the_stream,
         a_chat_decides_focus,

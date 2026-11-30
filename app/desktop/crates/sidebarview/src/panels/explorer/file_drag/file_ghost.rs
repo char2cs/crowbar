@@ -1,4 +1,5 @@
 use std::rc::Rc;
+use ui::stroke;
 
 use gpui::{
     AnyElement, App, AppContext as _, BoxShadow, Entity, InteractiveElement, IntoElement,
@@ -14,7 +15,6 @@ const OPACITY: f32 = 0.95;
 const SHADOW_DROP: Pixels = px(4.0);
 const SHADOW_BLUR: Pixels = px(12.0);
 const SHADOW_ALPHA: f32 = 0.15;
-const BORDER: Pixels = px(1.0);
 
 pub(crate) fn file_ghost(
     name: SharedString,
@@ -42,7 +42,7 @@ fn card_width(
     let shaped = window
         .text_system()
         .shape_line(name.clone(), TEXT_SMALL, &[run], None);
-    shaped.width + (SPACE_LG + BORDER) * 2.0
+    shaped.width + (SPACE_LG + stroke::HAIRLINE) * 2.0
 }
 
 fn card(

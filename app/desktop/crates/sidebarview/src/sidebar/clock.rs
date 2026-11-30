@@ -1,6 +1,7 @@
-pub(crate) mod adapters;
-
+use std::rc::Rc;
 use std::time::Instant;
+
+use gpui::BackgroundExecutor;
 
 pub(crate) trait Clock {
     fn now(&self) -> Instant;
@@ -12,10 +13,13 @@ impl<F: Fn() -> Instant> Clock for F {
     }
 }
 
+pub(super) fn executor_clock(executor: BackgroundExecutor) -> Rc<dyn Clock> {
+    Rc::new(move || executor.now())
+}
+
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
-    use std::rc::Rc;
     use std::time::Duration;
 
     use super::*;

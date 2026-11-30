@@ -2,12 +2,12 @@ pub(super) mod row_input;
 pub(super) mod trailing;
 
 use gpui::prelude::FluentBuilder;
-use gpui::{Div, FontWeight, ParentElement, Styled, div, px};
+use gpui::{Div, FontWeight, InteractiveElement, ParentElement, Styled, div, px};
 use sidebar::{Row, RowKind, Titling};
 use ui::Palette;
 
 use crate::panels::chats::parts::row_label::row_input::RowInput;
-use crate::sidebar::SPACE_XS;
+use crate::sidebar::{SPACE_XS, TEXT_SMALL};
 
 const TITLE_SIZE: f32 = 13.0;
 const SUBLABEL_SIZE: f32 = 10.5;
@@ -22,6 +22,7 @@ pub(crate) fn label(
     (mono, palette): (&'static str, &Palette),
 ) -> Div {
     let column = div()
+        .debug_selector(|| "row-label".into())
         .flex()
         .flex_col()
         .flex_1()
@@ -61,6 +62,7 @@ fn error_line(
     div()
         .truncate()
         .font_family(mono)
+        .font_weight(FontWeight::NORMAL)
         .text_size(px(SUBLABEL_SIZE))
         .line_height(px(SUBLABEL_LINE))
         .text_color(palette.destructive())
@@ -82,7 +84,7 @@ fn title(
     let monospaced =
         row.kind == RowKind::RepoHeader || (row.kind == RowKind::Branch && !row.is_two_line());
     if monospaced {
-        return title.font_family(mono);
+        return title.font_family(mono).text_size(TEXT_SMALL);
     }
     title
 }
@@ -107,6 +109,7 @@ fn sublabel(
         .gap(SPACE_XS)
         .truncate()
         .font_family(mono)
+        .font_weight(FontWeight::NORMAL)
         .text_size(px(SUBLABEL_SIZE))
         .line_height(px(SUBLABEL_LINE))
         .relative()
@@ -135,7 +138,7 @@ mod tests {
         row: Row,
     ) -> f32 {
         let bounds = measure(cx, move |_, cx| {
-            let palette = Theme::of(cx).palette(Surface::Chrome);
+            let palette = &Theme::of(cx).palette(Surface::Chrome);
             label(&row, None, (Theme::of(cx).mono_family(), palette))
         });
         f32::from(bounds.size.height)

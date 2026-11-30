@@ -1,4 +1,4 @@
-use layout::{Command, Presentation, Rect, SidebarSide, ViewMode};
+use layout::{Command, Edge, Presentation, Rect, ViewMode};
 use protocol::PaneId;
 
 const WITH_POINTER: f32 = 1.0;
@@ -18,15 +18,18 @@ impl ChatSashGrab {
     pub(crate) fn begin(
         chat: PaneId,
         laid: (&Presentation, Rect),
-        side: SidebarSide,
+        edge: Edge,
         pointer: (f32, f32),
     ) -> Option<Self> {
         let (shown, area) = laid;
         let at = shown.chat?;
-        let (extent, sign) = match (shown.mode, side) {
-            (ViewMode::Stacked, _) => (at.height, WITH_POINTER),
-            (_, SidebarSide::Right) => (at.width, AGAINST_POINTER),
-            _ => (at.width, WITH_POINTER),
+        let extent = match shown.mode {
+            ViewMode::Stacked => at.height,
+            _ => at.width,
+        };
+        let sign = match edge {
+            Edge::Left | Edge::Top => AGAINST_POINTER,
+            Edge::Right | Edge::Bottom => WITH_POINTER,
         };
         Some(Self {
             chat,
@@ -63,34 +66,53 @@ fn along(
 
 #[cfg(test)]
 mod tests {
+    use layout::SidebarSide;
+
     use super::*;
     use crate::test_support::{layout_of, open_tab, pane_id};
 
     #[test]
-    fn a_chat_docked_past_its_sash_grows_as_the_pointer_moves_back() {
-        let mut layout = layout_of("a", &[]);
-        open_tab(&mut layout, "t1");
-        let group = layout
-            .showing("")
-            .and_then(|tab| tab.group_of(&pane_id("a")))
-            .expect("group");
+    fn a_chat_grows_as_the_pointer_moves_toward_the_ide_whichever_edge_holds_it() {
         let area = Rect {
             x: 0.0,
             y: 0.0,
             width: 1006.0,
-            height: 800.0,
+            height: 806.0,
         };
-        let share = |side: SidebarSide, moved: f32| {
-            let shown = Presentation::of(group, area, side);
-            let grab = ChatSashGrab::begin(pane_id("a"), (&shown, area), side, (500.0, 0.0));
-            match grab.expect("grab").resize((500.0 + moved, 0.0)) {
-                Command::ResizeChat { share, .. } => share,
-                other => panic!("expected a chat resize, got {other:?}"),
-            }
+        let cases = [
+            (Edge::Right, (100.0, 0.0), 0.55),
+            (Edge::Left, (-100.0, 0.0), 0.55),
+            (Edge::Bottom, (0.0, 80.0), 0.55),
+            (Edge::Top, (0.0, -80.0), 0.55),
+        ];
+        for (edge, moved, expected) in cases {
+            let share = dragged(edge, area, moved);
+            assert!((share - expected).abs() < 1e-3, "{edge:?}: {share}");
+        }
+    }
+
+    fn dragged(
+        edge: Edge,
+        area: Rect,
+        (x, y): (f32, f32),
+    ) -> f32 {
+        let mut layout = layout_of("a", &[]);
+        open_tab(&mut layout, "t1");
+        let placed = Command::PlaceIde {
+            pane: pane_id("a"),
+            edge,
+            view: layout::EditorView::Open,
         };
-        let left = share(SidebarSide::Left, 100.0);
-        let right = share(SidebarSide::Right, -100.0);
-        assert!((left - 0.55).abs() < 1e-3, "{left}");
-        assert!((right - 0.55).abs() < 1e-3, "{right}");
+        layout.apply(placed).expect("placed");
+        let group = layout
+            .showing("")
+            .and_then(|tab| tab.group_of(&pane_id("a")))
+            .expect("group");
+        let shown = Presentation::of(group, area, SidebarSide::Left);
+        let grab = ChatSashGrab::begin(pane_id("a"), (&shown, area), edge, (500.0, 500.0));
+        match grab.expect("grab").resize((500.0 + x, 500.0 + y)) {
+            Command::ResizeChat { share, .. } => share,
+            other => panic!("expected a chat resize, got {other:?}"),
+        }
     }
 }

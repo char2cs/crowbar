@@ -3,11 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import type { Value } from 'platejs'
 import { delta, ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledger-rows'
 import * as commands from '@/features/agent/api/agent-chat-commands'
+import { useDraftSendingStore } from '@/components/layout/draft-thread'
+import { writeDraft } from '@/features/agent/composer/lib/draft-persistence'
 import * as reads from '@/features/agent/api/agent-chat-reads'
 import * as serialization from '@/features/agent/composer/plate/chat-composer-serialization'
 import * as transcriptModule from '@/features/agent/transcript/agent-transcript'
 import { loadPromptStashes } from '@/features/agent/composer/lib/prompt-stash-persistence'
-import { applyFeedFrame, chatStore, failFeed } from '@/features/agent/stores/chat-store'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { applyFeedFrame, failFeed } from '@/features/agent/stores/feed-folds'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { slashCatalog } from '@/__tests__/__fixtures__/agent-chat'
 import { drawChatView as draw, grabbed } from '@/__tests__/__fixtures__/agent-chat-view'
@@ -71,6 +74,25 @@ const transcriptReads = () =>
   fetchSpy.mock.calls.filter(([url]) => /\/(messages|activity)\b/.test(String(url)))
 
 describe('AgentChatView', () => {
+  it('locks its composer while a new thread is handing its first prompt over', async () => {
+    seedFeed('c-handover', spokenIn('c-handover'))
+    writeDraft('c-handover', 'held words')
+    useDraftSendingStore.setState({ 'c-handover': true })
+    const submit = submitted()
+    draw('c-handover')
+
+    const locked = document.querySelector<HTMLElement>('[aria-label="Message the agent"]')!
+    expect(locked).toHaveAttribute('contenteditable', 'false')
+    Object.defineProperty(locked, 'isContentEditable', { value: true, configurable: true })
+    fireEvent.keyDown(locked, { key: 'Enter' })
+    expect(submit).not.toHaveBeenCalled()
+
+    act(() => useDraftSendingStore.setState({ 'c-handover': false }))
+    expect(box()).toHaveAttribute('contenteditable', 'true')
+    await press('Enter')
+    expect(submit).toHaveBeenCalledOnce()
+  })
+
   it('symptom 4: renders rows for a chat no workspace lists', async () => {
     seedFeed('c-unlisted', spokenIn('c-unlisted', 'an answer from the record'))
     draw('c-unlisted')
@@ -145,7 +167,7 @@ describe('AgentChatView', () => {
     expect(stop).toHaveBeenCalledWith('w1', 'c1')
     const stopped = { status: 'interrupted', reason: 'stopped' } as const
     act(() => seedFeed('c1', [l.row('turn_ended', stopped, { turnId: 'turn-2' })]))
-    expect(screen.queryByText('Stopping…')).toBeNull()
+    await waitFor(() => expect(screen.queryByText('Stopping…')).toBeNull())
     expect(screen.getByText('Interrupted · you stopped this turn')).toBeInTheDocument()
     act(() => void applyFeedFrame('c1', { type: 'row', row: l.start('turn-3') }))
     expect(screen.getByTestId('agent-activity-strip')).toBeInTheDocument()
@@ -369,6 +391,18 @@ describe('AgentChatView Esc', () => {
   })
 })
 
+describe('AgentChatView composer focus', () => {
+  it.each([
+    ['takes the keyboard in the focused pane', true],
+    ['leaves the keyboard alone in another pane', false],
+  ])('%s', (_name, isActivePane) => {
+    seedFeed('c1', spokenIn('c1'))
+    draw('c1', { isActivePane })
+
+    expect(document.activeElement === box()).toBe(isActivePane)
+  })
+})
+
 describe('AgentChatView type-to-focus', () => {
   const keys = (...pressed: string[]) => {
     act(() => (document.activeElement as HTMLElement | null)?.blur())
@@ -383,6 +417,31 @@ describe('AgentChatView type-to-focus', () => {
     fireEvent.keyDown(window, { key: 'k', metaKey: true })
     keys('h', 'e', 'l', 'l')
     await waitFor(() => expect(markdown()).toBe('hell'))
+  })
+})
+
+describe('AgentChatView empty document', () => {
+  it('greets with no hint rows, and picks another greeting only once reopened', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 25, 9))
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.999)
+    random.mockReturnValueOnce(0.5).mockReturnValueOnce(0)
+    seedFeed('c1', [])
+    const view = draw('c1')
+    expect(await screen.findByText("Morning. What's first?")).toBeInTheDocument()
+    expect(screen.queryByText('Describe the change…')).not.toBeInTheDocument()
+    for (const label of ['GOAL', 'WHERE', 'KEEP']) {
+      expect(screen.queryByText(label)).not.toBeInTheDocument()
+    }
+
+    await type('x', DOCUMENT)
+    await act(async () => grabbed.editor!.tf.deleteBackward('character'))
+    await act(async () => view.redraw({ isActivePane: false }))
+    expect(await screen.findByText("Morning. What's first?")).toBeInTheDocument()
+
+    await act(async () => view.redraw({ visible: false }))
+    await act(async () => view.redraw({}))
+    expect(await screen.findByText('Who hurt the build?')).toBeInTheDocument()
   })
 })
 

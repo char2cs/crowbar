@@ -44,7 +44,6 @@ pub(crate) fn open<E: IntoElement>(
         cx.set_global(Theme::default());
         cx.set_global(Motion::default());
         Modality::install(cx);
-        cx.bind_keys(crate::floating::popover_bindings());
         cx.bind_keys(crate::floating::dialog_bindings());
         cx.bind_keys(crate::control::text_input_bindings());
     });
@@ -61,6 +60,13 @@ pub(crate) fn open_floating<E: IntoElement>(
     cx.update(crate::testing::open_float_windows);
     let window = open(cx, build).update(|window, _| window.window_handle());
     VisualTestContext::from_window(window, cx)
+}
+
+pub(crate) fn inks(cx: &mut VisualTestContext) -> Vec<gpui::Hsla> {
+    cx.update(|window, _| {
+        let sprites = window.rendered_scene().monochrome_sprites.iter();
+        sprites.map(|sprite| sprite.color).collect()
+    })
 }
 
 pub(crate) fn settle(cx: &mut VisualTestContext) {

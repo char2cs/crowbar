@@ -7,7 +7,7 @@ pub enum Notice {
 impl Notice {
     pub fn text(&self) -> String {
         match self {
-            Self::Project => "Couldn't load this project's chats".into(),
+            Self::Project => "Couldn't load this space's chats".into(),
             Self::Repo(name) => format!("Couldn't load chats in {name}"),
         }
     }
@@ -21,8 +21,8 @@ mod tests {
     fn the_text_names_the_repository() {
         assert_eq!(
             Notice::Project.text(),
-            "Couldn't load this project's chats",
-            "project"
+            "Couldn't load this space's chats",
+            "space"
         );
         assert_eq!(
             Notice::Repo("demo".into()).text(),

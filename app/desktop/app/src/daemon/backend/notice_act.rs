@@ -5,7 +5,6 @@ pub(crate) enum NoticeAct {
     Keep,
     Settle,
     Dismiss,
-    Show(ToastContent, ToastLifetime),
     Renew(ToastContent, ToastLifetime),
     WarnLater,
 }

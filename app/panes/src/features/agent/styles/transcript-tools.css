@@ -184,7 +184,14 @@
     0 0 / 200% 100%;
   background-clip: text;
   color: transparent;
-  animation: tool-verb-shimmer 1.6s linear infinite;
+  animation: tool-verb-shimmer 1.6s steps(24) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-chat .tool-call-verb[data-live] {
+    background: none;
+    color: inherit;
+    animation: none;
+  }
 }
 @keyframes tool-verb-shimmer {
   to {
@@ -286,10 +293,6 @@
 .agent-chat .mcp-server[data-hue='5'] {
   --mcp-hue: var(--chart-5);
 }
-.agent-chat .tool-run-members {
-  margin: 2px 0 4px 18px;
-}
-
 .agent-chat-pane[data-touch] .agent-chat :is(.reasoning-toggle, button.subagent-head) {
   position: relative;
 }

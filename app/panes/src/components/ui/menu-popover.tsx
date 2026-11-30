@@ -76,9 +76,9 @@ export function MenuPopover({
       onMouseDown={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}
       onWheelCapture={containScrollChain}
-      initial={animated ? { opacity: 0, scale: 0.98, y: side === 'top' ? 4 : -4 } : false}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={animated ? { opacity: 0, scale: 0.98, y: side === 'top' ? 4 : -4 } : { opacity: 1 }}
+      initial={animated ? { opacity: 0, y: side === 'top' ? 4 : -4 } : false}
+      animate={{ opacity: 1, y: 0 }}
+      exit={animated ? { opacity: 0, y: side === 'top' ? 4 : -4 } : { opacity: 1 }}
       transition={animated ? { duration: 0.12, ease: 'easeOut' } : { duration: 0 }}
       className={cn(dropdownRootVariants(), className)}
       style={{ transformOrigin: TRANSFORM_ORIGIN[`${side}-${align}`], ...style }}

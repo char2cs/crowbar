@@ -1,0 +1,121 @@
+use sidebar::SearchSpace;
+
+use super::{host_of, host_of_slot, project_of, sorted_projects};
+use crate::live::{HostSlot, PendingRow, State};
+use crate::rows::{pending as pending_rows, project as project_rows};
+
+pub(crate) fn of(state: &State) -> Vec<SearchSpace> {
+    state
+        .hosts
+        .iter()
+        .flat_map(|slot| host_spaces(state, slot))
+        .collect()
+}
+
+fn host_spaces(
+    state: &State,
+    slot: &HostSlot,
+) -> Vec<SearchSpace> {
+    let host = host_of_slot(slot);
+    sorted_projects(&slot.store)
+        .into_iter()
+        .map(|record| SearchSpace {
+            host: host.clone(),
+            project: project_of(state, slot, record),
+            rows: project_rows::of(
+                &slot.store,
+                &record.id,
+                &pending_for(state, slot, &record.id),
+                &state.icons,
+            ),
+        })
+        .collect()
+}
+
+fn pending_for(
+    state: &State,
+    slot: &HostSlot,
+    project: &str,
+) -> Vec<PendingRow> {
+    let mut pending = pending_rows::of(&slot.store);
+    if host_of(state, project).is_some_and(|owner| owner.spec.id == slot.spec.id) {
+        pending.extend(state.local_rows.iter().cloned());
+    }
+    pending
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::live::{HostSlot, HostSpec};
+    use crate::test_support::{state, store_of};
+
+    type Listed = (&'static str, &'static str, &'static [&'static str]);
+    type Seen<'a> = (&'a str, &'a str, Vec<&'a str>);
+
+    const CASES: [Listed; 4] = [
+        (
+            "This computer",
+            "Demo",
+            &["Hello", "crowbar", "Stuff", "Idea", "Thread", "New thread"],
+        ),
+        ("box", "Copy of Demo", &["crowbar"]),
+        ("box", "Second", &["Remote talk"]),
+        ("box", "Third", &[]),
+    ];
+
+    fn paired() -> State {
+        let (mut state, _) = state();
+        let spec = HostSpec {
+            id: "box".into(),
+            name: "box".into(),
+            endpoint: Some("box:3737".into()),
+        };
+        let mut remote = HostSlot::new(spec, state.hosts[0].client.clone());
+        remote.store = store_of(&[
+            (
+                "project",
+                "p",
+                r#"{"id":"p","name":"Copy of Demo","order":0}"#,
+            ),
+            ("project", "q", r#"{"id":"q","name":"Second","order":1}"#),
+            ("project", "s", r#"{"id":"s","name":"Third","order":2}"#),
+            (
+                "repo",
+                "r",
+                r#"{"id":"r","projectId":"p","name":"crowbar"}"#,
+            ),
+            (
+                "chat",
+                "far",
+                r#"{"id":"far","projectId":"q","repoId":"","title":"Remote talk"}"#,
+            ),
+        ]);
+        state.add_host(remote);
+        state.add_local(PendingRow {
+            id: "new".into(),
+            label: "New thread".into(),
+            project: "p".into(),
+            scope: "r".into(),
+            parent: String::new(),
+            failure: None,
+            operation: None,
+        });
+        state
+    }
+
+    #[test]
+    fn every_space_of_every_host_has_its_rows_and_only_its_owner_the_pending_ones() {
+        let spaces = of(&paired());
+        let listed: Vec<Seen<'_>> = spaces
+            .iter()
+            .map(|space| {
+                let labels = space.rows.iter().map(|row| row.label.as_str());
+                let (host, project) = (&space.host.name, &space.project.name);
+                (host.as_str(), project.as_str(), labels.collect())
+            })
+            .collect();
+        let expected = CASES.map(|(host, project, rows)| (host, project, rows.to_vec()));
+        assert_eq!(listed, expected);
+    }
+}

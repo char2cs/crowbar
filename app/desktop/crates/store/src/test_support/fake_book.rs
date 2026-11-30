@@ -84,6 +84,14 @@ pub(crate) fn desk() -> crate::live::HostDesk {
     }
 }
 
+pub(crate) fn desk_on(files: &std::sync::Arc<super::FakeFiles>) -> crate::live::HostDesk {
+    let files = std::sync::Arc::<super::FakeFiles>::clone(files);
+    let notes = crate::live::HostNotes::open_on("/state/notes.json".into(), files).unwrap();
+    let mut kept = desk();
+    kept.notes = std::sync::Arc::new(notes);
+    kept
+}
+
 pub(crate) fn fleet_and_desk(
     hub: &std::sync::Arc<crate::live::Hub>
 ) -> (std::sync::Arc<crate::live::Fleet>, crate::live::HostDesk) {

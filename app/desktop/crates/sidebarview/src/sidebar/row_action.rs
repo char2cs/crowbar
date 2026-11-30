@@ -9,24 +9,14 @@ pub(crate) use file_gesture::FileGesture;
 use std::rc::Rc;
 
 use gpui::{App, Pixels, Point, Window};
-use sidebar::{CopyNote, Intent, ProjectId, RowId};
+use sidebar::{CopyNote, Intent, RowId};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum RowAction {
     Open(RowId),
     Rename(RowId),
-    Menu {
-        row: RowId,
-        at: Point<Pixels>,
-    },
-    RepoMenu {
-        row: RowId,
-        at: Point<Pixels>,
-    },
-    FootMenu {
-        project: ProjectId,
-        at: Point<Pixels>,
-    },
+    Menu { row: RowId, at: Point<Pixels> },
+    RepoMenu { row: RowId, at: Point<Pixels> },
     Intent(Intent),
     Copied(String, CopyNote),
     Press(DragPress),

@@ -1,35 +1,42 @@
+mod edge_merge;
 mod held;
 mod incoming;
+mod merge_ease;
 mod pointer;
 mod preview;
 mod render;
-mod sidebar_glyph;
 mod sidebar_state;
+mod slot;
+mod standing;
+mod strip_geometry;
+mod tab_fades;
 
 pub use sidebar_state::SidebarState;
 
+use std::ops::Range;
 use std::rc::Rc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use gpui::{
     Bounds, Context, EventEmitter, InteractiveElement, IntoElement, MouseButton, Pixels,
-    ScrollHandle, Styled, div, px,
+    ScrollHandle, Styled, div,
 };
 use layout::TabId;
+use ui::{CubicBezier, timing};
 
 use crate::event::Event;
 use crate::gesture::{DragSession, HeldGap, IncomingDrop, NewTab, Press, Settle};
-use crate::pill::TabView;
-use crate::span::Span;
-use crate::strip_metrics::{ROW_HEIGHT, ROW_PADDING, slots};
+use crate::tab::TabView;
+use crate::tab_bar::merge_ease::MergeEase;
+use crate::tab_bar::tab_fades::TabFades;
 
-const NO_ROW: f32 = 0.0;
+const HOVER_FADE: Duration = timing::SLOW;
 
 pub struct TabBar {
     pub(crate) tabs: Vec<TabView>,
     pub(crate) active: Option<TabId>,
     pub(crate) sidebar: SidebarState,
-    pub(crate) next_tab: u64,
+    pub(crate) mint: Box<dyn Fn() -> TabId>,
     pub(crate) row: Bounds<Pixels>,
     pub(crate) scroll: ScrollHandle,
     pub(crate) press: Option<Press>,
@@ -37,6 +44,11 @@ pub struct TabBar {
     pub(crate) incoming: Option<IncomingDrop>,
     pub(crate) gap: Option<HeldGap>,
     pub(crate) settle: Option<Settle>,
+    pub(crate) hovered: Option<TabId>,
+    pub(crate) fills: TabFades,
+    pub(crate) separators: TabFades,
+    pub(crate) merge: Option<MergeEase>,
+    pub(crate) reveal: Option<usize>,
     pub(crate) clock: Rc<dyn Fn() -> Instant>,
 }
 
@@ -61,12 +73,16 @@ impl TabBar {
         !self.tabs.is_empty()
     }
 
-    pub fn new(first_free_tab: TabId) -> Self {
+    pub fn listed(&self) -> impl Iterator<Item = TabId> + '_ {
+        self.tabs.iter().map(|tab| tab.id)
+    }
+
+    pub fn new(mint: impl Fn() -> TabId + 'static) -> Self {
         Self {
             tabs: Vec::new(),
             active: None,
             sidebar: SidebarState::default(),
-            next_tab: first_free_tab.0,
+            mint: Box::new(mint),
             row: Bounds::default(),
             scroll: ScrollHandle::new(),
             press: None,
@@ -74,6 +90,11 @@ impl TabBar {
             incoming: None,
             gap: None,
             settle: None,
+            hovered: None,
+            fills: TabFades::new(HOVER_FADE, CubicBezier::EASE),
+            separators: TabFades::new(HOVER_FADE, CubicBezier::EASE),
+            merge: None,
+            reveal: None,
             clock: Rc::new(Instant::now),
         }
     }
@@ -89,11 +110,21 @@ impl TabBar {
         }
         let changed = self.active != active;
         if let (true, Some(index)) = (changed, active.and_then(|id| position(&tabs, id))) {
-            self.scroll.scroll_to_item(index);
+            self.reveal = Some(index);
         }
+        self.forget_closed(&tabs);
         self.tabs = tabs;
         self.active = active;
         cx.notify();
+    }
+
+    fn forget_closed(
+        &mut self,
+        next: &[TabView],
+    ) {
+        let ids: Vec<TabId> = next.iter().map(|tab| tab.id).collect();
+        self.fills.retain(&ids);
+        self.separators.retain(&ids);
     }
 
     pub fn set_sidebar(
@@ -105,30 +136,27 @@ impl TabBar {
         cx.notify();
     }
 
+    pub(crate) fn pinned_count(&self) -> usize {
+        self.tabs.iter().filter(|tab| tab.pinned).count()
+    }
+
+    pub(crate) fn reorder_range(
+        &self,
+        index: usize,
+    ) -> Range<usize> {
+        let pinned = self.pinned_count();
+        if index < pinned {
+            return 0..pinned;
+        }
+        pinned..self.tabs.len()
+    }
+
     pub(crate) fn allocate_tab(
-        &mut self,
+        &self,
         title: String,
     ) -> NewTab {
-        let id = TabId(self.next_tab);
-        self.next_tab += 1;
+        let id = (self.mint)();
         NewTab { id, title }
-    }
-
-    pub(crate) fn strip_left(&self) -> Pixels {
-        let leading_toggle = match self.sidebar {
-            SidebarState::ClosedLeft => self.sidebar.toggle_width(),
-            SidebarState::Open | SidebarState::OpenRight | SidebarState::ClosedRight => 0.0,
-        };
-        self.row.origin.x + px(ROW_PADDING + self.sidebar.leading_inset() + leading_toggle)
-    }
-
-    pub(crate) fn strip_width(&self) -> f32 {
-        let taken = self.sidebar.leading_inset() + self.sidebar.toggle_width();
-        (f32::from(self.row.size.width) - 2.0 * ROW_PADDING - taken).max(0.0)
-    }
-
-    pub(crate) fn slot_spans(&self) -> Vec<Span> {
-        slots(self.tabs.len(), self.strip_width())
     }
 }
 
@@ -149,33 +177,27 @@ pub(crate) fn window_grip() -> impl IntoElement {
         .on_mouse_down(MouseButton::Left, ui::drag_window)
 }
 
-pub(crate) fn row_height(tabs: &[TabView]) -> f32 {
-    if tabs.is_empty() {
-        return NO_ROW;
-    }
-    ROW_HEIGHT
-}
-
 #[cfg(test)]
 mod tests {
-    use crate::strip_metrics::TRAFFIC_LIGHT_INSET;
     use std::cell::Cell;
     use std::rc::Rc;
 
     use gpui::TestAppContext;
     use layout::TabId;
 
-    use super::*;
     use crate::test_support::{open, view};
 
-    #[test]
-    fn the_strip_takes_no_room_until_a_view_exists() {
-        assert_eq!(row_height(&[]), NO_ROW, "no view");
-        assert_eq!(row_height(&[view(1, &["a"])]), ROW_HEIGHT, "one view");
+    #[gpui::test]
+    fn the_strip_keeps_its_row_with_no_tabs(cx: &mut TestAppContext) {
+        let harness = open(cx, Vec::new(), 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        bar.read_with(cx, |bar, _| {
+            assert_eq!(f32::from(bar.row.size.height), 44.0);
+        });
     }
 
     #[gpui::test]
-    fn tabs_created_by_a_drop_get_ids_counting_up_from_the_first_free_one(cx: &mut TestAppContext) {
+    fn a_tab_made_by_a_drop_takes_its_id_from_the_owner_of_tab_ids(cx: &mut TestAppContext) {
         let harness = open(cx, vec![view(1, &["a"])], 1);
         let (bar, cx) = (harness.bar, harness.cx);
         let ids = bar.update(cx, |bar, _| {
@@ -183,7 +205,32 @@ mod tests {
             let second = bar.allocate_tab("Two".into());
             (first.id, second.id)
         });
-        assert_eq!(ids, (TabId(50), TabId(51)), "50 then 51");
+        assert_eq!(ids, (TabId(50), TabId(51)), "as the owner hands them out");
+    }
+
+    #[gpui::test]
+    fn a_new_tab_is_there_in_full_as_soon_as_it_is_listed(cx: &mut TestAppContext) {
+        let harness = open(cx, vec![view(1, &["a"])], 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        let frozen = std::time::Instant::now();
+        bar.update(cx, |bar, cx| {
+            bar.clock = Rc::new(move || frozen);
+            let tabs = vec![view(1, &["a"]), view(2, &["b"])];
+            bar.set_tabs(tabs, Some(TabId(2)), cx);
+        });
+        cx.run_until_parked();
+        let fills = cx.update(|window, _| path_fills(window));
+        let pane = cx.update(|_, cx| ui::Theme::of(cx).palette(ui::Surface::Window));
+        let full = gpui::Background::from(pane.pane_chrome_bg());
+        assert_eq!(fills, [full], "the new tab wears the pane's fill");
+    }
+
+    fn path_fills(window: &gpui::Window) -> Vec<gpui::Background> {
+        let (mut paints, mut curves, mut tiles) = (Vec::new(), Vec::new(), Vec::new());
+        for path in &window.rendered_scene().paths {
+            path.append_to(&mut paints, &mut curves, &mut tiles);
+        }
+        paints.iter().map(|paint| paint.color).collect()
     }
 
     #[gpui::test]
@@ -201,45 +248,5 @@ mod tests {
             bar.set_tabs(vec![view(1, &["b"])], Some(TabId(1)), cx);
         });
         assert_eq!(notified.get(), 1, "a changed member");
-    }
-
-    #[gpui::test]
-    fn the_strip_starts_after_the_padding_and_the_collapsed_toggle(cx: &mut TestAppContext) {
-        let harness = open(cx, vec![view(1, &["a"])], 1);
-        let (bar, cx) = (harness.bar, harness.cx);
-        bar.read_with(cx, |bar, _| {
-            let (left, width) = (f32::from(bar.row.origin.x), f32::from(bar.row.size.width));
-            assert_eq!(f32::from(bar.strip_left()), left + 8.0, "8px padding");
-            assert_eq!(bar.strip_width(), width - 16.0, "padding on both sides");
-        });
-        bar.update(cx, |bar, cx| bar.set_sidebar(SidebarState::ClosedLeft, cx));
-        cx.run_until_parked();
-        bar.read_with(cx, |bar, _| {
-            let (left, width) = (f32::from(bar.row.origin.x), f32::from(bar.row.size.width));
-            assert_eq!(
-                f32::from(bar.strip_left()),
-                left + 8.0 + 34.0 + TRAFFIC_LIGHT_INSET,
-                "after the traffic lights, the 28px toggle and 6px gap"
-            );
-            assert_eq!(
-                bar.strip_width(),
-                width - 16.0 - 34.0 - TRAFFIC_LIGHT_INSET,
-                "inset, toggle and gap come off the width"
-            );
-        });
-    }
-
-    #[gpui::test]
-    fn a_sidebar_on_the_right_leaves_the_strip_under_the_traffic_lights(cx: &mut TestAppContext) {
-        let harness = open(cx, vec![view(1, &["a"])], 1);
-        let (bar, cx) = (harness.bar, harness.cx);
-        bar.update(cx, |bar, cx| bar.set_sidebar(SidebarState::ClosedRight, cx));
-        cx.run_until_parked();
-        bar.read_with(cx, |bar, _| {
-            let (left, width) = (f32::from(bar.row.origin.x), f32::from(bar.row.size.width));
-            let start = left + 8.0 + TRAFFIC_LIGHT_INSET;
-            assert_eq!(f32::from(bar.strip_left()), start, "past the lights");
-            assert_eq!(bar.strip_width(), width - 16.0 - 34.0 - TRAFFIC_LIGHT_INSET);
-        });
     }
 }

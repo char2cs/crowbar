@@ -1,14 +1,14 @@
 use crate::error::Result;
-use crate::view::Bounds;
 use crate::view::Color;
 use crate::view::Id;
+use crate::view::Placement;
 use crate::view::Visibility;
 
 pub trait ViewLayout {
-    fn set_bounds(
+    fn place(
         &self,
         id: Id,
-        bounds: Bounds,
+        placement: Placement,
     ) -> Result<()>;
 
     fn set_visibility(

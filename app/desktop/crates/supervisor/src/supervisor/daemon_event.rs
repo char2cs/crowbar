@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::health::MigrationProgress;
+use crate::health::{HaltDetail, MigrationProgress};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
@@ -20,8 +20,7 @@ pub enum DaemonEvent {
         reason: String,
     },
     Halted {
-        reason: Option<String>,
-        message: String,
+        detail: HaltDetail,
     },
     GaveUp {
         report: String,

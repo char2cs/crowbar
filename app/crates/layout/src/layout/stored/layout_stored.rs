@@ -1,12 +1,11 @@
-use std::borrow::Cow;
-
 use protocol::{PaneId, PaneTypeId, Params};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
 use crate::error::{Error, Result};
 use crate::layout::stored::layout_document::LayoutDocument;
-use crate::layout::stored::schema::{SCHEMA_VERSION, current};
+use crate::layout::stored::restored::Restored;
+use crate::layout::stored::schema::current;
 use crate::layout::tab::Tab;
 use crate::layout::{Layout, MAX_TABS};
 use crate::space_id::SpaceId;
@@ -20,7 +19,8 @@ impl Layout {
         for tab in &self.tabs {
             tab.validate()?;
         }
-        let mut panes: Vec<PaneId> = self.tabs.iter().flat_map(Tab::pane_ids).collect();
+        self.check_standing()?;
+        let mut panes: Vec<PaneId> = self.pane_ids().collect();
         if has_duplicates(&mut panes) {
             return Err(Error::Invalid("a pane appears twice"));
         }
@@ -62,35 +62,38 @@ impl Serialize for Layout {
         &self,
         serializer: S,
     ) -> std::result::Result<S::Ok, S::Error> {
-        LayoutDocument {
-            version: SCHEMA_VERSION,
-            tabs: Cow::Borrowed(&self.tabs),
-            shown: Cow::Borrowed(&self.shown),
-        }
-        .serialize(serializer)
+        LayoutDocument::of(self, &[]).serialize(serializer)
     }
 }
 
 impl<'de> Deserialize<'de> for Layout {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
         let stored = Value::deserialize(deserializer)?;
-        Self::from_stored(stored).map_err(serde::de::Error::custom)
+        let restored = Self::from_stored(stored).map_err(serde::de::Error::custom)?;
+        Ok(restored.layout)
     }
 }
 
 impl Layout {
-    pub(crate) fn from_stored(stored: Value) -> Result<Self> {
+    pub(crate) fn from_stored(stored: Value) -> Result<Restored> {
         let Some(stored) = current(stored)? else {
-            return Ok(Self::default());
+            return Ok(Restored::nothing_of_another_version());
         };
         let document: LayoutDocument<'static> = serde_json::from_value(stored)
             .map_err(|source| Error::Unreadable(source.to_string()))?;
-        let layout = Self {
+        let mut layout = Self {
             tabs: document.tabs.into_owned(),
             shown: document.shown.into_owned(),
+            ..Self::default()
         };
+        let dropped = layout.drop_out_of_standing()?;
         layout.validate()?;
-        Ok(layout)
+        Ok(Restored {
+            layout,
+            dropped,
+            closed: document.closed.into_owned(),
+            another_version: false,
+        })
     }
 }
 
@@ -99,10 +102,13 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::layout::command::Command;
+    use crate::layout::stored::schema::SCHEMA_VERSION;
     use crate::layout::tab::tab_shape::TabShape;
     use crate::test_support::layout_fixtures::{chat, sample};
     use crate::test_support::tab_fixtures::id;
     use crate::tree::split_node::SplitNode;
+    use protocol::PaneId;
 
     #[test]
     fn validate_names_broken_invariants() {
@@ -116,6 +122,7 @@ mod tests {
                 space: SpaceId::default(),
                 tree: Some(SplitNode::leaf(id("d"))),
                 focused: Some(id("d")),
+                pinned: false,
             },
             [(id("d"), chat("d", "c1"))].into_iter().collect(),
         );
@@ -184,6 +191,20 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_pinned_tab_is_stored_as_pinned_and_one_stored_without_the_mark_is_not() {
+        let mut layout = sample();
+        let unmarked = serde_json::to_value(&layout).unwrap();
+        assert!(unmarked["tabs"][0].get("pinned").is_none(), "left out");
+        let loaded: Layout = serde_json::from_value(unmarked).unwrap();
+        assert!(!loaded.tabs()[0].is_pinned(), "unpinned");
+        layout.apply(Command::PinTab { tab: TabId(2) }).unwrap();
+        let value = serde_json::to_value(&layout).unwrap();
+        assert_eq!(value["tabs"][0]["pinned"], json!(true), "stored");
+        let back: Layout = serde_json::from_value(value).unwrap();
+        assert_eq!(back, layout, "round trip");
+    }
+
     const V3_FIXTURE: &[u8] = include_bytes!("../../../tests/fixtures/layout-v3.json");
 
     fn assert_kept(
@@ -204,13 +225,21 @@ mod tests {
     #[test]
     fn a_v3_layout_loads_with_its_tabs_unowned_and_shown_in_no_space() {
         let stored: Value = serde_json::from_slice(V3_FIXTURE).unwrap();
-        let layout = crate::layout::stored::model::load(V3_FIXTURE).unwrap();
+        let restored = crate::layout::stored::model::load(V3_FIXTURE).unwrap();
+        let (layout, dropped) = restored.into_parts();
+        let gone: Vec<&PaneId> = dropped.iter().map(|pane| &pane.pane_id).collect();
+        assert_eq!(gone, [&id("pane-4"), &id("pane-7")], "told which");
         let ids: Vec<u64> = layout.tabs().iter().map(|tab| tab.id().0).collect();
-        assert_eq!(ids, [1, 2, 3], "every tab kept, in order");
-        let records = stored["tabs"].as_array().unwrap();
-        for (tab, record) in layout.tabs().iter().zip(records) {
-            assert_kept(tab, record);
-        }
+        assert_eq!(ids, [1, 2], "a tab of nothing but a browser is dropped");
+        assert_kept(&layout.tabs()[1], &stored["tabs"][1]);
+        let first = &layout.tabs()[0];
+        assert_eq!(
+            first.pane_ids(),
+            [id("pane-1"), id("pane-2"), id("pane-3")],
+            "without its lone terminal"
+        );
+        let heir = id("pane-3");
+        assert_eq!(first.focused(), Some(&heir), "focus moves over");
         let shown = layout.showing("").map(Tab::id);
         assert_eq!(shown, Some(TabId(2)), "the old active tab");
         assert!(layout.showing("p1").is_none(), "no project shows it");

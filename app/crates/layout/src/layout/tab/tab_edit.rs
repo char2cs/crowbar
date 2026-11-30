@@ -1,7 +1,8 @@
-use protocol::{PaneId, PaneState, Params};
+use protocol::PaneId;
 
 use crate::error::{Error, Result};
 use crate::ide::pane_group::PaneGroup;
+use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::tab::{MAX_PANES_PER_TAB, Tab};
 use crate::tree::branch::Branch;
 use crate::tree::geometry::rect::Rect;
@@ -40,7 +41,7 @@ impl Tab {
         self.require(a)?;
         self.require(b)?;
         self.check_swappable(a, b)?;
-        let chats = self.is_chat(a);
+        let chats = self.is_top_level(a);
         let Some(tree) = self.tree.as_mut() else {
             return Ok(());
         };
@@ -65,30 +66,13 @@ impl Tab {
         Ok(())
     }
 
-    pub(crate) fn set_state(
+    pub(crate) fn pane_mut(
         &mut self,
         pane: &PaneId,
-        state: PaneState,
-    ) -> Result<()> {
-        let instance = self
-            .panes
+    ) -> Result<&mut PaneInstance> {
+        self.panes
             .get_mut(pane)
-            .ok_or_else(|| Error::PaneNotFound(pane.clone()))?;
-        instance.state = state;
-        Ok(())
-    }
-
-    pub(crate) fn set_params(
-        &mut self,
-        pane: &PaneId,
-        params: Params,
-    ) -> Result<()> {
-        let instance = self
-            .panes
-            .get_mut(pane)
-            .ok_or_else(|| Error::PaneNotFound(pane.clone()))?;
-        instance.params = params;
-        Ok(())
+            .ok_or_else(|| Error::PaneNotFound(pane.clone()))
     }
 
     pub(crate) fn resize(
@@ -201,6 +185,7 @@ fn keep_pin(
 
 #[cfg(test)]
 mod tests {
+    use protocol::PaneState;
     use serde_json::json;
 
     use super::*;
@@ -407,10 +392,10 @@ mod tests {
     fn state_updates_stay_with_the_pane() {
         let mut tab = tab_with(&["a"]);
         let state = PaneState::new(json!({"scroll": 4})).unwrap();
-        tab.set_state(&id("a"), state.clone()).unwrap();
+        tab.pane_mut(&id("a")).unwrap().state = state.clone();
         assert_eq!(tab.pane(&id("a")).map(|p| &p.state), Some(&state), "stored");
         assert_eq!(
-            tab.set_state(&id("q"), state),
+            tab.pane_mut(&id("q")).map(drop),
             Err(Error::PaneNotFound(id("q"))),
             "unknown"
         );

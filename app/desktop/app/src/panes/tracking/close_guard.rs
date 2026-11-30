@@ -5,20 +5,6 @@ use protocol::PaneId;
 
 use crate::panes::tracking::dirty_panes::DirtyPanes;
 
-pub(crate) fn closing_panes(
-    layout: &Layout,
-    command: &Command,
-) -> Vec<PaneId> {
-    match command {
-        Command::ClosePane { pane } => vec![pane.clone()],
-        Command::ClosePanes { panes } => panes.clone(),
-        Command::CloseTab { tab } => layout
-            .tab(*tab)
-            .map_or_else(Vec::new, layout::Tab::pane_ids),
-        _ => Vec::new(),
-    }
-}
-
 pub(crate) fn dirty_among(
     layout: &Layout,
     commands: &[Command],
@@ -26,10 +12,33 @@ pub(crate) fn dirty_among(
 ) -> Vec<PaneId> {
     let dirty: BTreeSet<PaneId> = commands
         .iter()
-        .flat_map(|command| closing_panes(layout, command))
+        .flat_map(|command| layout.closed_by(command))
         .filter(|pane| flags.contains(pane))
         .collect();
     dirty.into_iter().collect()
+}
+
+pub(crate) fn losing_nothing(
+    layout: &Layout,
+    commands: Vec<Command>,
+    (unsaved, rescued): (&[PaneId], &BTreeSet<PaneId>),
+) -> Vec<Command> {
+    let kept_text = |pane: &PaneId| rescued.contains(pane) || !unsaved.contains(pane);
+    let closes = commands.into_iter();
+    closes
+        .filter(|command| layout.closed_by(command).iter().all(kept_text))
+        .collect()
+}
+
+pub(crate) fn split_unsaved(
+    layout: &Layout,
+    commands: Vec<Command>,
+    flags: &DirtyPanes,
+) -> (Vec<Command>, Vec<Command>) {
+    commands.into_iter().partition(|command| {
+        let one = std::slice::from_ref(command);
+        dirty_among(layout, one, flags).is_empty()
+    })
 }
 
 #[cfg(test)]
@@ -128,6 +137,28 @@ mod tests {
                 .map(ToString::to_string)
                 .collect();
             assert_eq!(named, case.expected, "{}", case.name);
+        }
+    }
+
+    type Rescued = (&'static [&'static str], &'static [&'static str]);
+
+    const RESCUED: [Rescued; 3] = [
+        (&["a", "c"], &["a", "b"]),
+        (&[], &["b"]),
+        (&["a"], &["a", "b"]),
+    ];
+
+    #[test]
+    fn only_closes_over_rescued_or_saved_panes_are_left() {
+        let layout = layout_with(&["a", "b", "c"]);
+        let id = |pane: &&str| PaneId::new(*pane).unwrap();
+        let unsaved: Vec<PaneId> = ["a", "c"].iter().map(id).collect();
+        for (rescued, closed) in RESCUED {
+            let rescued: BTreeSet<PaneId> = rescued.iter().map(id).collect();
+            let commands = vec![close("a"), close("b")];
+            let left = losing_nothing(&layout, commands, (&unsaved, &rescued));
+            let expected: Vec<Command> = closed.iter().map(|pane| close(pane)).collect();
+            assert_eq!(left, expected, "{rescued:?}");
         }
     }
 

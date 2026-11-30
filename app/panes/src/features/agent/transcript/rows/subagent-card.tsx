@@ -1,22 +1,18 @@
-import { memo, useMemo, useState } from 'react'
+import { memo, useState } from 'react'
 import { CaretRightIcon, CheckIcon, CircleDashedIcon, StopIcon, XIcon } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
 import { formatClock, useTextClock } from '@/features/agent/activity/lib/text-clock'
-import { useChatItem, useChatItems } from '@/features/agent/hooks/use-chat-feed'
+import { useChatItem, useScopedRows } from '@/features/agent/hooks/use-chat-feed'
 import { useSubagentAction } from '@/features/agent/hooks/use-subagent-action'
 import { SubagentIcon } from '@/features/agent/shared/agent-icons'
-import { useChatStore } from '@/features/agent/stores/chat-store'
-import { ItemMap } from '@/features/agent/stores/lib/item-map'
 import type { SubagentItem } from '@/features/agent/stores/lib/transcript-items'
-import { displayRows } from '@/features/agent/transcript/lib/tool-runs'
+import type { DisplayRow } from '@/features/agent/transcript/lib/display-row'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
 import { TextRow } from '@/features/agent/transcript/rows/text-row'
 import { AskRow, ToolRow } from '@/features/agent/transcript/rows/tool-row'
 import { ShowFull } from '@/features/agent/transcript/rows/show-full'
-import { ToolRunRow } from '@/features/agent/transcript/rows/tool-run-row'
-
-const NO_IDS: string[] = []
+import { WorkGroupRow } from '@/features/agent/transcript/rows/work-group-row'
 
 const OUTCOMES: Partial<
   Record<SubagentItem['status'], { kind: string; text: string; Glyph: Icon }>
@@ -43,38 +39,42 @@ function took(card: SubagentItem): string {
   return ms > 0 ? formatClock(Math.round(ms / 1000)) : ''
 }
 
-function Work({ chatId, scope }: { chatId: string; scope: string }) {
-  const ids = useChatStore((s) => s.feeds[chatId]?.scoped[scope] ?? NO_IDS)
-  const items = useChatItems(chatId)
-  const rows = useMemo(() => displayRows(ids, items ?? ItemMap.empty), [ids, items])
+function Entry({ chatId, row }: { chatId: string; row: DisplayRow }) {
+  const item = useChatItem(chatId, row.id)
+  const { id, members, earlier, until } = row
+  if (members) {
+    return (
+      <WorkGroupRow
+        chatId={chatId}
+        id={id}
+        members={members}
+        earlier={earlier}
+        until={until}
+        live={row.open}
+      />
+    )
+  }
+  switch (item?.kind) {
+    case 'tool':
+      return <ToolRow chatId={chatId} item={item} />
+    case 'text':
+      return <TextRow chatId={chatId} item={item} firstReply={false} turnbar={false} />
+    case 'ask':
+      return <AskRow item={item} />
+    case 'subagent':
+      return <SubagentCard chatId={chatId} id={id} />
+    default:
+      return null
+  }
+}
+
+function Work({ chatId, scope, live }: { chatId: string; scope: string; live: boolean }) {
+  const rows = useScopedRows(chatId, { scope, live })
   return (
     <div className="subagent-work">
-      {rows.map((row) => {
-        if (row.members) {
-          return <ToolRunRow key={row.id} chatId={chatId} id={row.id} members={row.members} />
-        }
-        const item = items?.get(row.id)
-        switch (item?.kind) {
-          case 'tool':
-            return <ToolRow key={row.id} chatId={chatId} item={item} />
-          case 'text':
-            return (
-              <TextRow
-                key={row.id}
-                chatId={chatId}
-                item={item}
-                firstReply={false}
-                turnbar={false}
-              />
-            )
-          case 'ask':
-            return <AskRow key={row.id} item={item} />
-          case 'subagent':
-            return <SubagentCard key={row.id} chatId={chatId} id={row.id} />
-          default:
-            return null
-        }
-      })}
+      {rows.map((row) => (
+        <Entry key={row.id} chatId={chatId} row={row} />
+      ))}
     </div>
   )
 }
@@ -82,8 +82,8 @@ function Work({ chatId, scope }: { chatId: string; scope: string }) {
 function SubagentCardBody({ chatId, id }: { chatId: string; id: string }) {
   const card = useChatItem<SubagentItem>(chatId, id)
   const [open, setOpen] = useState(false)
-  const action = useSubagentAction(chatId, card?.scope)
   const live = card?.status === 'starting' || card?.status === 'running'
+  const action = useSubagentAction(chatId, live ? card?.scope : undefined)
   const clockRef = useTextClock(live ? card?.startedAt : undefined, formatClock)
   if (card?.kind !== 'subagent') return null
   const usage = live ? '' : spent(card)
@@ -143,7 +143,7 @@ function SubagentCardBody({ chatId, id }: { chatId: string; id: string }) {
           </p>
         )}
         {live && card.parentWaiting && <p className="subagent-waiting">Parent waiting…</p>}
-        {open && card.scope && <Work chatId={chatId} scope={card.scope} />}
+        {open && card.scope && <Work chatId={chatId} scope={card.scope} live={live} />}
         {open && card.result && (
           <div className="subagent-result" data-testid="agent-subagent-result">
             <MarkdownMessageStatic variant="chat">{card.result}</MarkdownMessageStatic>

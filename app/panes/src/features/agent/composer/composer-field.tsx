@@ -12,6 +12,8 @@ interface ComposerFieldProps {
   chatId: string
   placement: 'document' | 'dock'
   placeholder: string
+  locked?: boolean
+  autoFocus?: boolean
   expanded: boolean
   controls?: string
   onShapeChange: (shape: ComposerShape, edited: boolean) => void
@@ -32,6 +34,8 @@ export function ComposerField({
   chatId,
   placement,
   placeholder,
+  locked,
+  autoFocus,
   expanded,
   controls,
   onShapeChange,
@@ -49,9 +53,10 @@ export function ComposerField({
       document={document}
       placeholder={placeholder}
       ariaLabel={document ? 'Describe the change' : 'Message the agent'}
+      locked={locked}
       expanded={expanded}
       controls={controls}
-      autoFocus
+      autoFocus={autoFocus}
       onShapeChange={onShapeChange}
       onKeyDown={onKeyDown}
       onHeightChange={onHeightChange}

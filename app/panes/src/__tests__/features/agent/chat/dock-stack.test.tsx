@@ -33,6 +33,11 @@ describe('DockStack', () => {
     expect(ref.current).toBe(container.firstElementChild)
   })
 
+  it.each([true, false])('marks its root as a swipe handle (blank: %s)', (blank) => {
+    const { container } = render(<DockStack blank={blank} dockRef={null} pill={<i />} />)
+    expect(container.firstElementChild).toHaveAttribute('data-swipe', 'handle')
+  })
+
   it('keeps the pill node when the first send moves the blank chat down', () => {
     const { rerender } = render(<DockStack blank dockRef={null} pill={<i data-testid="pill" />} />)
     const before = screen.getByTestId('pill')

@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use browser::{PageUrl, SearchEngine, resolve_address};
 use browseragent::{AgentCommand, run_peer};
-use gpui::Context;
+use gpui::{Context, Window};
+use layout::Command;
 use panehost::BrowseAction;
 use protocol::PaneId;
 
@@ -50,12 +51,21 @@ impl ShellView {
         &mut self,
         pane: &PaneId,
         event: browserbar::Event,
-        cx: &mut Context<'_, Self>,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) {
-        if event == browserbar::Event::TogglePick {
-            self.toggle_pick(pane, cx);
-            return;
+        match event {
+            browserbar::Event::Leave => self.type_in_page(pane, window, cx),
+            browserbar::Event::TogglePick => self.toggle_pick(pane, cx),
+            event => self.drive_page(pane, event, (window, cx)),
         }
+    }
+
+    fn drive_page(
+        &mut self,
+        pane: &PaneId,
+        event: browserbar::Event,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
+    ) {
         let engine = self.search_engine();
         let Some(action) = action_for(event, &engine) else {
             return;
@@ -63,6 +73,21 @@ impl ShellView {
         if let Err(error) = self.state.browse(pane, &action) {
             tracing::warn!(%error, "the browser pane could not be driven");
         }
+        if matches!(action, BrowseAction::Go(_)) {
+            return self.type_in_page(pane, window, cx);
+        }
+        self.refresh(cx);
+    }
+
+    fn type_in_page(
+        &mut self,
+        pane: &PaneId,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        window.focus(&self.focus, cx);
+        let pane = pane.clone();
+        self.state.apply(vec![Command::FocusPane { pane }]);
         self.refresh(cx);
     }
 

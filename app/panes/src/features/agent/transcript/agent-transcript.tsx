@@ -34,9 +34,10 @@ import {
   type TranscriptScrollPosition,
 } from '@/features/agent/hooks/use-transcript-anchor'
 import { useOlderTurns } from '@/features/agent/hooks/use-older-turns'
+import { useWorkHandover } from '@/features/agent/hooks/use-work-handover'
 import { TerminalIcon } from '@/features/agent/shared/agent-icons'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
+import { openingPrompt, type OutboxItem } from '@/features/agent/stores/lib/outbox'
 import type {
   ChatFeed,
   TranscriptItem,
@@ -215,10 +216,12 @@ const asUser = (item: OutboxItem): UserItem => ({
 export function AgentTranscript(props: AgentTranscriptProps) {
   const { chatId } = props
   const display = useDisplayRows(chatId)
+  const handover = useWorkHandover(display)
   const liveTail = useLiveTail(chatId)
   const refusal = useFeedError(chatId)
   const items = useChatItems(chatId)
   const outbox = useChatStore((s) => s.outbox[chatId] ?? NO_OUTBOX)
+  const opening = useChatStore((s) => openingPrompt(s.outbox[chatId], s.feeds[chatId])?.requestId)
   const [pinnedId, setPinnedId] = useState<string | null>(null)
   const pinnedState = useChatStore((s) =>
     pinnedId ? s.feeds[chatId]?.facts.prompts[pinnedId.slice(2)]?.state : undefined,
@@ -250,15 +253,16 @@ export function AgentTranscript(props: AgentTranscriptProps) {
   const unsent = useMemo(() => {
     const byId = new Map<string, UserItem>()
     for (const item of outbox) {
-      if (item.state !== 'sending') continue
+      const onItsWay = item.state === 'sending' || item.requestId === opening
+      if (!onItsWay) continue
       const id = `p:${item.requestId}`
       if (!items?.has(id)) byId.set(id, asUser(item))
     }
     return byId
-  }, [outbox, items])
-  const order = useMemo(() => display.map((row) => row.id), [display])
-  const runs = useMemo(
-    () => new Map(display.flatMap((row) => (row.members ? [[row.id, row.members]] : []))),
+  }, [outbox, items, opening])
+  const order = useMemo(() => display.flatMap((row) => (row.open ? [] : [row.id])), [display])
+  const groups = useMemo(
+    () => new Map(display.flatMap((row) => (row.members ? [[row.id, row]] : []))),
     [display],
   )
   const rows = useMemo(() => {
@@ -387,7 +391,7 @@ export function AgentTranscript(props: AgentTranscriptProps) {
         {props.status === 'error' && empty && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center text-sm">
             <p>{refusal || 'Couldn’t reach this chat. Crowbar keeps trying.'}</p>
-            <Button size="sm" variant="ghost" onClick={props.onOpenTerminal}>
+            <Button pill size="sm" variant="ghost" onClick={props.onOpenTerminal}>
               <TerminalIcon /> Terminal
             </Button>
           </div>
@@ -421,7 +425,8 @@ export function AgentTranscript(props: AgentTranscriptProps) {
                     providers={props.providers}
                     place={places.get(id)}
                     actions={props.promptActions}
-                    members={runs.get(id)}
+                    group={groups.get(id)}
+                    onHandedOver={id === handover.id ? handover.settle : undefined}
                   />
                   {firstTurn && <FirstTurnDivider />}
                 </div>

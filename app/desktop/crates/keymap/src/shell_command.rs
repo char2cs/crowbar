@@ -29,4 +29,5 @@ pub enum ShellCommand {
     ZoomChatOut,
     ZoomChatReset,
     SaveAll,
+    DismissNewThread,
 }

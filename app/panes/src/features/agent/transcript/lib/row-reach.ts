@@ -1,7 +1,7 @@
 import type { Range } from '@tanstack/react-virtual'
 import type { TranscriptItem } from '@/features/agent/stores/lib/transcript-items'
 
-export const ROW_GAP = 18
+export const ROW_GAP = 12
 
 function textHeight(text: string, column: number): number {
   const perLine = Math.floor(column / 7.5)
@@ -12,16 +12,16 @@ function textHeight(text: string, column: number): number {
     fenced = fenced !== fence
     if (fence) height += 12
     else if (fenced) height += 19
-    else height += line ? Math.ceil(line.length / perLine) * 23 : 14
+    else height += line ? Math.ceil(line.length / perLine) * 24 : 14
   }
   return height
 }
 
-export function estimateRowHeight(id: string, item: TranscriptItem | undefined, box = 768): number {
+export function estimateRowHeight(id: string, item: TranscriptItem | undefined, box = 764): number {
   if (id.startsWith('g:') || item?.kind === 'tool') return 30
-  const column = Math.min(box, 768) - 44
-  if (item?.kind === 'user') return 35 + textHeight(item.text, column * 0.8)
-  if (item?.kind === 'text') return 26 + textHeight(item.text, column)
+  const column = Math.min(box, 764) - 44
+  if (item?.kind === 'user') return 28 + textHeight(item.text, column * 0.8)
+  if (item?.kind === 'text') return 20 + textHeight(item.text, column)
   return 96
 }
 

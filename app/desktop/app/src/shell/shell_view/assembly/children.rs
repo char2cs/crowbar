@@ -4,7 +4,7 @@ use std::sync::Arc;
 use gpui::{AppContext as _, Context, Entity, Window};
 use layoutview::LayoutView;
 use ptysession::TerminalSessions;
-use sidebar::{FilesSource as _, Preferences};
+use sidebar::Preferences;
 use sidebarview::Sidebar;
 use viewtabs::TabBar;
 
@@ -16,9 +16,12 @@ use super::sidebar_wiring::SidebarWiring;
 use crate::daemon::backend::ProjectsFailed;
 use crate::daemon::daemon_link::DaemonLink;
 use crate::panes::browser::browser_bars::BrowserBars;
+use crate::panes::content::ide_menu::ide_menu_panes::IdeMenuPanes;
 use crate::panes::content::native_panes::NativePanes;
-use crate::panes::content::new_tab::new_tab_panes;
+use crate::panes::content::settings_panes::SettingsPanes;
 use crate::panes::content::shell_pane_source::ShellPaneSource;
+use crate::panes::content::shell_pane_source::chat_name::names_of;
+use crate::panes::content::shell_pane_source::file_icon::icons_of;
 use crate::panes::editor::document_source;
 use crate::panes::editor::editor_panes;
 use crate::panes::editor::pane_language_server;
@@ -29,6 +32,10 @@ use crate::shell::inbox::sidebar_requests::SidebarRequests;
 use crate::shell::inbox::startup_requests::StartupRequests;
 use crate::shell::shell_view::assembly::shell_parts;
 use crate::shell::shell_view::assembly::workspace::Workspace;
+use crate::shell::shell_view::settings::settings_source::{
+    open_settings_backend, settings_builder,
+};
+use crate::shell::window::backdrop::Backdrop;
 
 fn terminal_sessions(link: &DaemonLink) -> TerminalSessions {
     let (transport, host) = (link.transport(), link.local_host());
@@ -37,26 +44,17 @@ fn terminal_sessions(link: &DaemonLink) -> TerminalSessions {
 }
 
 pub(crate) fn build_panes<V: 'static>(
-    wiring: &PaneWiring<'_>,
+    (wiring, clock): (PaneWiring<'_>, Rc<dyn layoutview::Clock>),
     cx: &mut Context<'_, V>,
 ) -> Panes {
     let PaneWiring {
         state,
-        link,
         data,
         requests,
-        drafts,
+        ..
     } = wiring;
-    let bars = BrowserBars::new(state.browsers(), (*requests).clone());
-    let terminals = TerminalPanes::new(
-        state.terminals(),
-        (terminal_sessions(link), ChatHosts::of(data)),
-        (*requests).clone(),
-    );
-    let new_tab = new_tab_panes::NewTabPanes::new((*requests).clone());
-    let editors = editors_of((data, drafts), requests);
-    let panes = NativePanes::new(terminals, new_tab, editors);
-    let source = ShellPaneSource::new(state.titles(), state.serials(), bars, panes);
+    let bars = BrowserBars::new(state.browsers(), requests.clone());
+    let source = ShellPaneSource::new(state.titles(), state.serials(), bars, native_of(wiring));
     let (reviews, locks) = (Rc::clone(data), Rc::clone(data));
     let source = source
         .marking(state.dirty())
@@ -65,11 +63,12 @@ pub(crate) fn build_panes<V: 'static>(
         .reviewing(Rc::new(move |chat| reviews.chat_reviews_branch(chat)))
         .locking(Rc::new(move |chat| locks.chat_read_only(chat)))
         .iconing(icons_of(data));
-    let first_tab = state.serials().next_tab();
-    let tabs = cx.new(|_| TabBar::new(first_tab));
+    let serials = state.serials();
+    let tabs = cx.new(|_| TabBar::new(move || serials.next_tab()));
+    let source = source.following_strip(&tabs);
     let source = Rc::new(source.previewing(previews_of(&tabs)));
     let view_source = Rc::clone(&source);
-    let layout = cx.new(|_| LayoutView::new(view_source));
+    let layout = cx.new(|_| LayoutView::with_clock(view_source, clock));
     let workspace = workspace_of((&tabs, &layout), data, cx);
     Panes {
         layout,
@@ -77,6 +76,32 @@ pub(crate) fn build_panes<V: 'static>(
         workspace,
         source,
     }
+}
+
+fn native_of(wiring: PaneWiring<'_>) -> NativePanes {
+    let PaneWiring {
+        state,
+        data,
+        requests,
+        drafts,
+        documents,
+        terminals,
+        settings,
+    } = wiring;
+    let terminals = TerminalPanes::new(
+        state.terminals(),
+        (terminals, ChatHosts::of(data)),
+        requests.clone(),
+    );
+    let ide_menus = IdeMenuPanes::new(requests.clone());
+    let editors = editors_of((data, documents), drafts, requests);
+    editors.spare_drafts(state.dropped());
+    if state.layout_unread() {
+        editors.spare_every_draft();
+    }
+    terminals.end_once_hosted(state.dropped());
+    let settings = SettingsPanes::new(settings_builder(settings));
+    NativePanes::new(terminals, ide_menus, editors, settings)
 }
 
 fn workspace_of<V: 'static>(
@@ -97,33 +122,23 @@ fn previews_of(tabs: &Entity<TabBar>) -> crate::panes::content::shell_pane_sourc
 }
 
 fn editors_of(
-    (data, drafts): (&Rc<store::Store>, &std::path::Path),
+    (data, documents): (&Rc<store::Store>, document_source::SharedSource),
+    drafts: Box<dyn editor::DraftFile>,
     requests: &async_channel::Sender<ShellRequest>,
 ) -> editor_panes::EditorPanes {
-    let documents: Rc<dyn document_source::DocumentSource> = Rc::new(data.documents());
-    let (locks, workspaces) = (Rc::clone(data), Rc::clone(data));
+    let (locks, workspaces, listed) = (Rc::clone(data), Rc::clone(data), Rc::clone(data));
     let servers = data.language_servers();
     let chats = editor_panes::ChatReads {
         locks: Rc::new(move |chat| locks.chat_read_only(chat)),
         workspaces: Rc::new(move |chat| workspaces.chat_workspace(chat)),
+        listed: Rc::new(move |workspace| listed.lists_workspace(workspace)),
         servers: pane_language_server::PaneLanguageServer::per_chat(servers),
     };
-    let file = editor::DiskDraftFile::at(drafts.to_path_buf());
-    let (drafts, unread) = editor::Drafts::open(Box::new(file));
+    let (drafts, unread) = editor::Drafts::open(drafts);
     if let Some(error) = unread {
         tracing::warn!(%error, "the unsaved drafts of the last run could not be read");
     }
     editor_panes::EditorPanes::new(documents, chats, drafts, requests.clone())
-}
-
-fn icons_of(data: &Rc<store::Store>) -> crate::panes::content::shell_pane_source::FileIcons {
-    let view = data.view();
-    Rc::new(move || view.file_tree_view().icons)
-}
-
-fn names_of(data: &Rc<store::Store>) -> crate::panes::content::shell_pane_source::ChatNames {
-    let data = Rc::clone(data);
-    Rc::new(move |chat| data.chat_row(chat).map(|row| row.label))
 }
 
 fn glyphs_of(data: &Rc<store::Store>) -> crate::panes::content::shell_pane_source::ChatGlyphs {
@@ -166,27 +181,35 @@ fn preferences_or_default(loaded: Result<Preferences, sidebar::Error>) -> Prefer
     })
 }
 
+fn panes_for<V: 'static>(
+    parts: &shell_parts::ShellParts,
+    (requests, settings): (
+        &async_channel::Sender<ShellRequest>,
+        Option<store::SettingsAdapter>,
+    ),
+    cx: &mut Context<'_, V>,
+) -> Panes {
+    let wiring = PaneWiring {
+        state: &parts.state,
+        data: &parts.data,
+        requests,
+        drafts: (parts.ports.drafts)(),
+        documents: (parts.ports.documents)(&parts.data),
+        terminals: terminal_sessions(&parts.link),
+        settings,
+    };
+    build_panes((wiring, Rc::clone(&parts.ports.layout_clock)), cx)
+}
+
 pub(crate) fn build_children<V: 'static>(
     parts: &shell_parts::ShellParts,
     requests: &async_channel::Sender<ShellRequest>,
     window: &Window,
     cx: &mut Context<'_, V>,
 ) -> Built {
-    let link = &*parts.link;
     let data = Rc::clone(&parts.data);
-    let drafts = parts
-        .preferences_path
-        .with_file_name(editor_panes::DRAFTS_FILE);
-    let panes = build_panes(
-        &PaneWiring {
-            state: &parts.state,
-            link,
-            data: &data,
-            requests,
-            drafts: &drafts,
-        },
-        cx,
-    );
+    let settings = open_settings_backend(parts, requests, cx);
+    let panes = panes_for(parts, (requests, settings.clone()), cx);
     let sidebar = build_sidebar(
         &SidebarWiring {
             requests,
@@ -196,17 +219,18 @@ pub(crate) fn build_children<V: 'static>(
         },
         cx,
     );
-    let startup = build_startup(requests, cx);
     Built {
         data,
         data_queued: Arc::clone(&parts.data_queued),
+        settings_backend: settings,
         layout: panes.layout,
+        backdrop: cx.new(|_| Backdrop::default()),
         tabs: panes.tabs,
         workspace: panes.workspace,
         source: panes.source,
         notices: sidebar.read(cx).toast_queue(),
         sidebar,
-        startup,
+        startup: build_startup(requests, cx),
         pane_area: PaneArea::unplaced(window, cx),
         subscriptions: Vec::new(),
     }
@@ -214,7 +238,108 @@ pub(crate) fn build_children<V: 'static>(
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
+    use gpui::TestAppContext;
+
     use super::*;
+    use crate::shell::shell_state::ShellState;
+    use crate::test_support::{
+        FakeSpace, LAYOUT_PATH, MemoryDraftFile, MemoryFiles, memory_drafts, mock_host,
+        telling_sessions,
+    };
+
+    const URI: &str = "file:///workspace/w1/a.rs";
+    const LONE_EDITOR: &str = r#"{"version":4,"shown":{"":1},"tabs":[{"id":1,"title":"","space":"","panes":{"e1":{"paneId":"e1","type":"core.editor","params":{"threadId":"c1"},"state":{"path":"a.rs"}}},"tree":{"node":"leaf","chat":null,"tabs":["e1"],"active":"e1","pinned":0,"editorOpen":true,"chatSelected":false},"focused":"e1"}]}"#;
+    const LONE_TERMINAL: &str = r#"{"version":4,"shown":{"":1},"tabs":[{"id":1,"title":"","space":"","panes":{"t1":{"paneId":"t1","type":"core.terminal","params":{"threadId":"c1"},"state":{"sessionId":"s1"}}},"tree":{"node":"leaf","chat":null,"tabs":["t1"],"active":"t1","pinned":0,"editorOpen":true,"chatSelected":false},"focused":"t1"}]}"#;
+
+    fn started_on(saved: Option<&str>) -> ShellState {
+        let files = Arc::new(MemoryFiles::default());
+        if let Some(saved) = saved {
+            files.seed(Path::new(LAYOUT_PATH), saved);
+        }
+        let host = mock_host(&Rc::new(webview::MockPlatform::default()));
+        ShellState::new(host, files.store(), Rc::new(FakeSpace::default())).unwrap()
+    }
+
+    fn drafts_with_one_kept() -> MemoryDraftFile {
+        let file = MemoryDraftFile::default();
+        let draft = editor::Draft {
+            uri: URI.to_owned(),
+            text: "typed".to_owned(),
+            saved_text: String::new(),
+            detached: false,
+        };
+        memory_drafts(&file).keep(draft).unwrap();
+        file
+    }
+
+    fn started(
+        saved: Option<&str>,
+        cx: &mut TestAppContext,
+    ) -> (bool, Vec<String>) {
+        let state = started_on(saved);
+        let drafts = drafts_with_one_kept();
+        let link = crate::test_support::link_without_daemon();
+        let (requests, _queue) = async_channel::unbounded();
+        let (data, _) =
+            crate::shell::inbox::data_signal::start_data(&link, &link.handle(), &requests);
+        data.list_projects(&["p1"]);
+        data.list_chat(("p1", "c1"), "a chat");
+        let (heard, ended) = async_channel::unbounded();
+        let (terminals, runtime) = telling_sessions(heard);
+        let wiring = PaneWiring {
+            state: &state,
+            data: &data,
+            requests: &requests,
+            drafts: Box::new(drafts.clone()),
+            documents: Rc::new(data.documents()),
+            terminals,
+            settings: None,
+        };
+        cx.update(|cx| ui::init(cx).unwrap());
+        let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
+        let clock: Rc<dyn layoutview::Clock> = Rc::new(std::time::Instant::now);
+        let panes = window.update(|_, cx| cx.new(|cx| build_panes((wiring, clock), cx)));
+        window.update(|_, cx| {
+            let source = Rc::clone(&panes.read(cx).source);
+            source
+                .native()
+                .follow((state.layout(), ""), &keymap::Keymap::defaults());
+            source.native().data_changed(cx);
+        });
+        let kept = memory_drafts(&drafts).get(URI).is_some();
+        runtime.block_on(runtime.spawn(async {})).unwrap();
+        (kept, std::iter::from_fn(|| ended.try_recv().ok()).collect())
+    }
+
+    type Start = (
+        &'static str,
+        Option<&'static str>,
+        bool,
+        &'static [&'static str],
+    );
+
+    const STARTS: [Start; 4] = [
+        ("nothing saved", None, false, &[]),
+        ("an editor dropped on load", Some(LONE_EDITOR), true, &[]),
+        ("a layout that was not read", Some("{ not json"), true, &[]),
+        (
+            "a terminal dropped on load",
+            Some(LONE_TERMINAL),
+            false,
+            &["DELETE /v0/chats/c1/terminals/s1"],
+        ),
+    ];
+
+    #[gpui::test]
+    fn what_a_start_dropped_keeps_its_drafts_and_ends_its_terminals(cx: &mut TestAppContext) {
+        for (name, saved, kept, ended) in STARTS {
+            let (draft_kept, sessions_ended) = started(saved, cx);
+            assert_eq!(draft_kept, kept, "{name}: the draft");
+            assert_eq!(sessions_ended, ended, "{name}: the sessions");
+        }
+    }
 
     #[test]
     fn unreadable_preferences_fall_back_to_the_defaults() {

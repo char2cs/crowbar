@@ -5,6 +5,7 @@ use std::time::Duration;
 use gpui::{AppContext as _, AsyncApp, Context, WeakEntity};
 use settings::{Key, Read as _};
 use sidebar::{HostChoice as _, HostKind, PaneFocus as _};
+use sidebarview::ReadoutRoom;
 
 use crate::panes::kinds::core_panes::TERMINAL;
 use crate::shell::shell_view::ShellView;
@@ -62,10 +63,12 @@ impl ShellView {
             .and_then(|value| value.as_bool())
             .unwrap_or(false);
         if !shown {
+            self.keep_readout_room(ReadoutRoom::Unused, cx);
             self.readout = readout_state::ReadoutState::new(Arc::clone(&self.ports.clock));
             cx.notify();
             return;
         }
+        self.keep_readout_room(ReadoutRoom::Reserved, cx);
         if self.readout.view.is_some() {
             return;
         }
@@ -74,6 +77,15 @@ impl ShellView {
             keep_sampling(this, cx.clone()).await;
         }));
         self.sample_readout(cx);
+    }
+
+    fn keep_readout_room(
+        &self,
+        room: ReadoutRoom,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.sidebar
+            .update(cx, |sidebar, cx| sidebar.set_readout_room(room, cx));
     }
 
     fn sample_readout(
@@ -128,7 +140,38 @@ impl ShellView {
 
 #[cfg(test)]
 mod tests {
+    use gpui::TestAppContext;
+    use settings::{Value, Write as _};
+
     use super::*;
+    use crate::shell::shell_view::tests::{Opened, open_shell};
+
+    fn store_readout(
+        opened: &mut Opened,
+        value: Value,
+    ) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, _, _| {
+            let backend = shell.settings_backend().expect("settings");
+            let key = Key::new(BUILD_READOUT);
+            backend.set(&key, value).expect("stored");
+        });
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn the_build_readout_sits_in_the_room_the_sidebar_keeps_for_it(cx: &mut TestAppContext) {
+        let mut opened = open_shell(cx);
+        for shown in [true, false] {
+            store_readout(&mut opened, Value::Bool(shown));
+            let room = opened.window.debug_bounds("sidebar-readout-room");
+            let mut floating = ui::testing::newest_window(&mut opened.window);
+            let readout = floating.debug_bounds("build-readout");
+            let extent = |bounds: gpui::Bounds<gpui::Pixels>| (bounds.top(), bounds.bottom());
+            assert_eq!(room.is_some(), shown, "room");
+            assert_eq!(readout.map(extent), room.map(extent), "shown: {shown}");
+        }
+    }
 
     #[test]
     fn a_debug_build_is_marked_dev_and_a_release_build_shows_its_version_alone() {

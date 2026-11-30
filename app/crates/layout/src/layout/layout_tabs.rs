@@ -26,7 +26,7 @@ impl Layout {
             .arrangement
             .pane_ids()
             .iter()
-            .all(|id| self.pane(id).is_some() || step.parked.contains_key(id));
+            .all(|id| self.tab_of(id).is_some() || step.parked.contains_key(id));
         if !restorable {
             return Err(step);
         }
@@ -41,6 +41,8 @@ impl Layout {
             .into_iter()
             .map(|shape| Tab::from_shape(shape, &mut pool))
             .collect();
+        let restored: Vec<PaneId> = self.tabs.iter().flat_map(Tab::pane_ids).collect();
+        self.composers.forget(&restored);
         self.shown.retain(|space, _| !changed.contains(space));
         self.shown.extend(
             shown
@@ -52,6 +54,10 @@ impl Layout {
             parked: pool,
             spaces: changed,
         })
+    }
+
+    pub(crate) fn keep_pinned_first(&mut self) {
+        self.tabs.sort_by_key(|tab| !tab.pinned);
     }
 
     pub(crate) fn show(
@@ -100,6 +106,17 @@ impl Layout {
             .iter_mut()
             .find(|tab| tab.id() == id)
             .ok_or(Error::TabNotFound(id))
+    }
+
+    pub(crate) fn instance_mut(
+        &mut self,
+        pane: &PaneId,
+    ) -> Result<&mut PaneInstance> {
+        if self.composers.get(pane).is_none() {
+            return self.tab_of_mut(pane)?.pane_mut(pane);
+        }
+        let composer = self.composers.get_mut(pane);
+        composer.ok_or_else(|| Error::PaneNotFound(pane.clone()))
     }
 
     pub(crate) fn tab_of_mut(

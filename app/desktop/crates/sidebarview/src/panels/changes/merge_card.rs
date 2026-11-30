@@ -25,7 +25,7 @@ impl Sidebar {
     ) -> Option<AnyElement> {
         let merge = self.data.merge_box()?;
         let facts = MergeFacts::of(&merge);
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(cx).palette(Surface::Chrome);
         let header = div()
             .flex()
             .items_center()

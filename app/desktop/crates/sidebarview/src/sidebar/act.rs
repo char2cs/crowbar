@@ -7,7 +7,6 @@ use sidebar::{
 };
 use ui::ToastLifetime;
 
-use crate::panels::foot_menu;
 use crate::panels::row_menu;
 use crate::sidebar::Sidebar;
 use crate::sidebar::act::refusal::refusal_toast;
@@ -25,9 +24,6 @@ impl Sidebar {
             RowAction::Rename(row) => self.apply(Intent::StartRename(row), window, cx),
             RowAction::Menu { row, at } | RowAction::RepoMenu { row, at } => {
                 self.open_row_menu((&row, at), window, cx);
-            },
-            RowAction::FootMenu { project, at } => {
-                Self::pop_menu((foot_menu(&project), at), window, cx);
             },
             RowAction::Intent(intent) => self.apply(intent, window, cx),
             RowAction::Copied(path, note) => self.flash_copied((path, note), cx),
@@ -59,6 +55,7 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) {
         match intent {
+            Intent::HideSidebar => self.hide(window, cx),
             Intent::StartRename(id) => self.start_rename(&id, window, cx),
             Intent::StartBranching(id) => self.start_branching(&id, window, cx),
             Intent::StartDraft(id) => self.start_draft(&id, window, cx),
@@ -67,11 +64,12 @@ impl Sidebar {
                 self.request_project_removal(project, window, cx);
             },
             Intent::Keep(id) => self.tree.keep(&id),
-            Intent::ToggleFold(id) => {
-                self.tree.toggle_fold(&id);
-                self.changed(cx);
-            },
+            Intent::ToggleFold(id) => self.toggle_fold(&id, cx),
             Intent::StartCreateSpace => self.start_create_space(window, cx),
+            Intent::RenameSpace(project) => self.rename_space(project, window, cx),
+            Intent::ChangeSpaceIcon(project) => self.change_space_icon(project, window, cx),
+            Intent::ImportRepoInto(into) => self.import_repo_into(into, window, cx),
+            Intent::NewFolderIn(project) => self.new_folder_in(project, window, cx),
             Intent::StartFileRename(path) => self.start_file_rename(path, window, cx),
             Intent::StartFileCreate { dir, entry } => {
                 self.start_file_create((dir, entry), window, cx);
@@ -80,9 +78,8 @@ impl Sidebar {
                 Self::ask_file_delete(FileDialog::Delete { path, is_dir }, window, cx);
             },
             Intent::ShowProperties(path) => {
-                let properties = FileProperties::of(&path);
-                self.tree
-                    .show_file_dialog(FileDialog::Properties(properties));
+                let dialog = FileDialog::Properties(FileProperties::of(&path));
+                self.tree.show_file_dialog(dialog);
             },
             Intent::StageFile { path, mode } => self.stage_file(path, mode),
             Intent::PasteFiles { dir } => self.paste_files(&dir, cx),
@@ -121,7 +118,7 @@ impl Sidebar {
         command: Command,
         cx: &mut Context<'_, Self>,
     ) -> bool {
-        let Err(error) = self.sink.dispatch(command) else {
+        let Err(error) = self.dispatch(command, cx) else {
             cx.notify();
             return true;
         };
@@ -164,14 +161,8 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let name = self
-            .data
-            .projects()
-            .into_iter()
-            .find(|candidate| candidate.id == project)
-            .map(|found| found.name);
-        if let Some(name) = name {
-            self.tree.request_project_removal(project, &name);
+        if let Some(found) = self.viewed_space(&project) {
+            self.tree.request_project_removal(project, &found.name);
         }
         self.ask_confirmation(window, cx);
     }

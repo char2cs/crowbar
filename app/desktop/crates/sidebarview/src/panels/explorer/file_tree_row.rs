@@ -9,11 +9,12 @@ pub(crate) use tree_look::TreeLook;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    App, ClickEvent, Div, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    RenderOnce, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
+    App, ClickEvent, Div, ElementId, FontWeight, InteractiveElement, IntoElement, MouseButton,
+    ParentElement, RenderOnce, SharedString, Stateful, StatefulInteractiveElement, Styled, Window,
+    div, px,
 };
 use sidebar::{Command, CopyNote, Expansion, FileDrop, FileKind, GitStatus, Intent, MenuScope};
-use ui::{ContextMenu, Icon, IconName, IconWeight, Palette, Surface, Theme, radius};
+use ui::{ContextMenu, Icon, IconName, Palette, Surface, Theme, radius};
 
 use crate::panels::chats::RowInput;
 use crate::panels::chats::{ringed, row_focus};
@@ -29,8 +30,9 @@ pub(crate) use crate::panels::explorer::file_tree_row::glyph::{glyph, pictured};
 use crate::panels::explorer::file_tree_row::row_name::shown_name;
 pub(crate) use crate::panels::explorer::file_tree_row::tree_guides::tree_guides;
 use crate::panels::explorer::search::highlight;
+use crate::panels::washed_on_hover;
 use crate::sidebar::{ICON_MEDIUM, ICON_TINY, SPACE_SM, TEXT_BODY, TEXT_SMALL};
-use crate::sidebar::{RowAction, RowHandler};
+use crate::sidebar::{RowAction, RowHandler, claim_press};
 
 const BASE_PADDING: f32 = 6.0;
 const IGNORED_OPACITY: f32 = 0.5;
@@ -66,6 +68,8 @@ impl FileTreeRow {
         let row = row.when(matched.is_some() && !self.selected, |row| {
             row.bg(palette.accent().opacity(MATCH_TINT))
         });
+        let resting = !self.selected && self.target.is_none();
+        let row = row.when(resting, |row| washed_on_hover(row, palette));
         row.when(self.target.is_some(), |row| {
             row.bg(palette.sidebar_drop_nest())
                 .border_color(palette.sidebar_drop_nest_edge())
@@ -82,7 +86,7 @@ impl RenderOnce for FileTreeRow {
         cx: &mut App,
     ) -> impl IntoElement {
         let mono = Theme::of(cx).mono_family();
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(cx).palette(Surface::Chrome);
         let entry = self.entry.clone();
         let id = ElementId::from(SharedString::from(format!("file-{}", entry.path)));
         let matched = matched_range(&entry.name, &self.look);
@@ -114,7 +118,8 @@ impl RenderOnce for FileTreeRow {
         if self.input.is_some() {
             return row.into_any_element();
         }
-        let row = file_draggable(row, &entry, &self.handler);
+        let listed = (&entry, self.scope.chat.as_deref());
+        let row = file_draggable(row, listed, &self.handler);
         let menu = file_menu(&entry, &self.scope, &self.handler);
         ContextMenu::new(menu_id(&entry), row, menu).into_any_element()
     }
@@ -163,7 +168,7 @@ pub(crate) fn frame(
         .text_color(status_color(entry.status, palette))
         .opacity(faded(entry.status))
         .cursor_pointer()
-        .hover(move |style| style.bg(palette.sidebar_element_idle()))
+        .on_mouse_down(MouseButton::Left, claim_press)
 }
 
 fn select_then(
@@ -215,8 +220,7 @@ fn chevron(
         FileKind::Directory(Expansion::Expanded) => std::f32::consts::FRAC_PI_2,
         FileKind::Directory(Expansion::Collapsed) | FileKind::File => 0.0,
     };
-    let caret = Icon::new(IconName::CaretRight)
-        .weight(IconWeight::Bold)
+    let caret = Icon::new(IconName::CaretRightBold)
         .size(ICON_TINY)
         .rotate(turn);
     let frame = div()
@@ -236,6 +240,7 @@ fn chevron(
 mod tests {
     use super::*;
     use crate::test_support::prelude::*;
+    use gpui::point;
     use sidebar::{Expansion, FileKind, GitStatus};
 
     use crate::test_support::{measure, mount};
@@ -314,5 +319,40 @@ mod tests {
             command(&entry(FileKind::File, "a.rs"), 2),
             Command::OpenFile("a.rs".into())
         );
+    }
+
+    fn hovered_fill(
+        cx: &mut TestAppContext,
+        selection: ui::Pose,
+    ) -> Option<gpui::Hsla> {
+        let cx = mount(cx, move |_, _| FileTreeRow {
+            entry: entry(FileKind::File, "main.rs"),
+            neighbours: (0, 0),
+            input: None,
+            selected: selection == ui::Pose::On,
+            cut: false,
+            note: None,
+            target: None,
+            look: TreeLook::default(),
+            scope: std::rc::Rc::default(),
+            handler: std::rc::Rc::new(|_, _, _| {}),
+        });
+        let over = point(px(20.0), px(10.0));
+        cx.simulate_mouse_move(over, None, gpui::Modifiers::none());
+        cx.run_until_parked();
+        cx.update(|window, _| {
+            let quads = window.painted_quads().into_iter();
+            let mut fills = quads.filter_map(|quad| quad.background.as_solid());
+            fills.rfind(|fill| fill.a > 0.0)
+        })
+    }
+
+    #[gpui::test]
+    fn hover_washes_a_resting_row_and_leaves_a_selected_one_its_fill(cx: &mut TestAppContext) {
+        let resting = hovered_fill(&mut *cx, ui::Pose::Off);
+        let selected = hovered_fill(&mut *cx, ui::Pose::On);
+        let palette = cx.update(|cx| Theme::of(cx).palette(Surface::Chrome));
+        assert_eq!(resting, Some(palette.foreground().opacity(0.08)));
+        assert_eq!(selected, Some(palette.sidebar_element_idle()));
     }
 }

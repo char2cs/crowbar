@@ -1,6 +1,7 @@
 pub(crate) mod covering;
 mod covers;
 mod entry;
+mod escape;
 pub(crate) mod opening;
 pub(crate) mod painting;
 
@@ -38,6 +39,10 @@ impl Cover {
         self.open.values().any(|entry| entry.float == Float::Drag)
     }
 
+    pub fn typing(&self) -> bool {
+        self.open.values().any(|entry| entry.float == Float::Typing)
+    }
+
     pub fn cards(&self) -> Vec<Bounds<Pixels>> {
         self.open
             .values()
@@ -51,6 +56,7 @@ impl Cover {
         cx: &mut App,
     ) {
         let cover = Self::of(window, cx);
+        cover.update(cx, Self::stop_typing);
         let aways: Vec<Away> = cover
             .read(cx)
             .open
@@ -58,6 +64,24 @@ impl Cover {
             .filter_map(|entry| entry.away.clone())
             .collect();
         window.defer(cx, move |window, cx| run(&aways, window, cx));
+    }
+
+    fn topmost_away(&self) -> Option<Away> {
+        self.open
+            .values()
+            .rev()
+            .find_map(|entry| entry.away.clone())
+    }
+
+    fn stop_typing(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let before = self.open.len();
+        self.open.retain(|_, entry| entry.float != Float::Typing);
+        if self.open.len() != before {
+            cx.notify();
+        }
     }
 
     pub(crate) fn open(
@@ -75,7 +99,9 @@ impl Cover {
         entry.float = float;
         entry.away = away;
         if known != Some(float) {
-            cx.notify();
+            // PLATFORM: GPUI drops a notify raised while the window draws, as `open` is.
+            let cover = cx.entity_id();
+            cx.defer(move |cx| cx.notify(cover));
         }
     }
 
@@ -88,7 +114,7 @@ impl Cover {
         let Some(entry) = self
             .open
             .get_mut(&slot)
-            .filter(|entry| entry.cards != cards)
+            .filter(|entry| entry.float != Float::Drag && entry.cards != cards)
         else {
             return;
         };
@@ -122,7 +148,7 @@ mod tests {
     use std::cell::Cell;
     use std::rc::Rc;
 
-    use gpui::{ParentElement as _, TestAppContext, div, px};
+    use gpui::{ParentElement as _, Styled as _, TestAppContext, div, px};
 
     use super::*;
     use crate::Portal;
@@ -182,5 +208,54 @@ mod tests {
         window.update(|window, _| window.refresh());
         settle(window);
         assert_eq!(notified.get(), 0, "a redraw of the same popover");
+    }
+
+    #[gpui::test]
+    fn a_modal_that_paints_no_card_still_tells_those_watching(cx: &mut TestAppContext) {
+        let shown = Rc::new(Cell::new(false));
+        let showing = Rc::clone(&shown);
+        let window = open(cx, move |_, _| {
+            let modal = || Portal::here("modal", |_, _| floated()).float(Float::Modal);
+            let drawn_before = popover(Float::Popover);
+            div()
+                .child(drawn_before)
+                .children(showing.get().then(modal))
+        });
+        let cover = cover_of(window);
+        let heard = Rc::new(Cell::new(false));
+        let hear = Rc::clone(&heard);
+        let note = move |cover: Entity<Cover>, cx: &mut App| hear.set(cover.read(cx).whole());
+        let _watch = window.update(|_, cx| cx.observe(&cover, note));
+        shown.set(true);
+        window.update(|window, _| window.refresh());
+        settle(window);
+        assert!(heard.get(), "told the window is covered");
+    }
+
+    #[gpui::test]
+    fn a_drag_s_card_moving_tells_those_watching_nothing(cx: &mut TestAppContext) {
+        let at = Rc::new(Cell::new(0.0));
+        let placed = Rc::clone(&at);
+        let window = open(cx, move |_, _| {
+            let left = placed.get();
+            let card = move || crate::Shaped::seen(floated(), px(0.0));
+            let ghost = Portal::lifted("ghost", move |_, _| div().pl(px(left)).child(card()));
+            div().child(ghost)
+        });
+        let cover = cover_of(window);
+        let notified = Rc::new(Cell::new(0));
+        let count = Rc::clone(&notified);
+        let bump = move |_, _: &mut App| count.set(count.get() + 1);
+        let _watch = window.update(|_, cx| cx.observe(&cover, bump));
+        for left in [10.0, 20.0, 30.0] {
+            at.set(left);
+            window.update(|window, _| window.refresh());
+            settle(window);
+        }
+        assert_eq!(
+            notified.get(),
+            0,
+            "a drag covers the whole window wherever it is"
+        );
     }
 }

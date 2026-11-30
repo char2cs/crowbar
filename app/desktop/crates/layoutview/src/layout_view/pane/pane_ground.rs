@@ -1,19 +1,9 @@
-use gpui::{Div, Hsla, Styled as _, div, px};
+use gpui::{
+    AnyElement, Div, Hsla, InteractiveElement as _, ParentElement as _, Styled as _, div, px,
+};
 use layout::Rect;
 
 use crate::geometry::corners::Corners;
-use crate::geometry::pane_frame::PaneFrame;
-
-pub(crate) fn grounds(
-    parts: [Option<Rect>; 2],
-    frame: &PaneFrame,
-) -> Vec<(Rect, Corners)> {
-    parts
-        .into_iter()
-        .flatten()
-        .map(|part| (part, frame.inner_corners(within(part, frame.hole))))
-        .collect()
-}
 
 pub(crate) fn ground(
     (part, corners): (Rect, Corners),
@@ -32,7 +22,7 @@ pub(crate) fn ground(
         .bg(fill)
 }
 
-fn within(
+pub(crate) fn within(
     part: Rect,
     hole: Rect,
 ) -> Rect {
@@ -43,48 +33,41 @@ fn within(
     }
 }
 
+pub(crate) fn placed(
+    at: Rect,
+    part: &str,
+    content: AnyElement,
+) -> Div {
+    let selector = format!("pane-part-{part}");
+    div()
+        .debug_selector(move || selector)
+        .absolute()
+        .left(px(at.x))
+        .top(px(at.y))
+        .w(px(at.width))
+        .h(px(at.height))
+        .child(content)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::geometry::chrome_context::ChromeContext;
 
     #[test]
-    fn a_tab_bar_rounds_the_pane_s_top_corners_and_the_editor_under_it_the_bottom_ones() {
-        let slot = Rect {
+    fn a_part_of_a_pane_is_placed_from_the_pane_s_origin() {
+        let hole = Rect {
             x: 100.0,
             y: 50.0,
             width: 200.0,
             height: 200.0,
         };
-        let content = Rect {
-            x: 0.0,
-            y: 0.0,
-            width: 800.0,
-            height: 600.0,
-        };
-        let frame = PaneFrame::new(slot, content, ChromeContext::default());
-        let bar = Rect {
-            x: 0.0,
-            y: 0.0,
-            width: frame.hole.width,
-            height: 42.0,
-        };
-        let editor = Rect {
+        let part = Rect {
+            x: 8.0,
             y: 42.0,
-            height: frame.hole.height - 42.0,
-            ..bar
+            width: 10.0,
+            height: 10.0,
         };
-        let drawn = grounds([Some(bar), Some(editor)], &frame);
-        let top = Corners {
-            top_left: 9.0,
-            top_right: 9.0,
-            ..Corners::default()
-        };
-        let bottom = Corners {
-            bottom_left: 9.0,
-            bottom_right: 9.0,
-            ..Corners::default()
-        };
-        assert_eq!(drawn, [(bar, top), (editor, bottom)]);
+        let placed = within(part, hole);
+        assert_eq!((placed.x, placed.y, placed.width), (108.0, 92.0, 10.0));
     }
 }

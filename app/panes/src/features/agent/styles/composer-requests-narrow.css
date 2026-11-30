@@ -1,0 +1,29 @@
+@container chat (max-width: 460px) {
+  .agent-chat-pane:not([data-touch]) .agent-chat .rq-head {
+    flex-wrap: wrap;
+  }
+  .agent-chat-pane:not([data-touch]) .agent-chat .rq-titles {
+    flex: 1 1 8em;
+    overflow-wrap: anywhere;
+  }
+  .agent-chat-pane:not([data-touch]) .agent-chat .rq-acts {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .agent-chat-pane:not([data-touch]) .agent-chat :is(.rq-acts, .rq-answers) > button {
+    max-width: 100%;
+    height: auto;
+    min-height: 30px;
+    white-space: normal;
+  }
+}
+@container chat (max-width: 320px) {
+  .agent-chat-pane:not([data-touch]) .agent-chat .rq-box {
+    padding: 12px;
+    border-radius: 18px;
+    overflow-wrap: anywhere;
+  }
+  .agent-chat-pane:not([data-touch]) .agent-chat :is(.rq-dots, .choice-key) {
+    display: none;
+  }
+}

@@ -71,6 +71,22 @@
   align-items: center;
   gap: 2px;
 }
+.agent-chat .dochandle:not([data-touch]) .side:first-child,
+.agent-chat .dochandle:not([data-touch]) .selpos {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.agent-chat .dochandle:not([data-touch]) .side:last-child {
+  flex: none;
+}
+.agent-chat .dochandle:not([data-touch]) .chip {
+  flex: none;
+  white-space: nowrap;
+}
+.agent-chat .dochandle:not([data-touch]) .chip.model {
+  flex: 0 1 auto;
+  min-width: 0;
+}
 .agent-chat .dochandle .grp {
   position: relative;
   display: flex;
@@ -80,8 +96,8 @@
   height: 42px;
   padding: 0 5px;
   border-radius: 9999px;
-  border: 1px solid var(--input);
-  background: color-mix(in oklch, var(--foreground) 3%, var(--background));
+  border: 1px solid var(--border);
+  background: var(--background);
   box-shadow:
     0 1px 2px oklch(0 0 0 / 0.06),
     0 8px 28px -18px oklch(0 0 0 / 0.55),
@@ -99,34 +115,6 @@
   pointer-events: auto;
 }
 
-.agent-chat .dochandle .ghosts {
-  --pad: max(22px, calc((100% - 720px) / 2));
-  margin: 0;
-  padding: 11.5px calc(var(--pad) + var(--inset, 18px)) 25.5px;
-  color: var(--muted-foreground);
-  pointer-events: none;
-}
-.agent-chat .dochandle .ghosts > div {
-  display: flex;
-  align-items: baseline;
-  padding: 4.5px 0;
-}
-.agent-chat .dochandle .ghosts dt {
-  flex: none;
-  width: 76px;
-  font-family: var(--editor-font-family, ui-monospace, monospace);
-  font-size: 11.5px;
-  line-height: 20px;
-  letter-spacing: 0.02em;
-  opacity: 0.62;
-}
-.agent-chat .dochandle .ghosts dd {
-  margin: 0;
-  font-size: 14px;
-  line-height: 20px;
-  opacity: 0.62;
-}
-
 .agent-chat .dochandle[data-touch] .grp {
   height: calc(var(--touch-line) + 2 * var(--touch-pad-y) + 2px);
   padding: 0 8px 0 4px;
@@ -139,12 +127,6 @@
 }
 .agent-chat .dochandle[data-touch] .inner {
   --pad: 12px;
-}
-.agent-chat .dochandle[data-touch] .ghosts {
-  --pad: 29px;
-  --inset: 0px;
-  padding-top: 14px;
-  padding-bottom: 26px;
 }
 .agent-chat .doc:has(+ .dochandle[data-touch]) {
   --pad: 29px;
@@ -167,12 +149,43 @@
 .agent-chat .doc:has(+ .dochandle[data-touch]) [data-slate-placeholder] {
   opacity: 0.42 !important;
 }
-.agent-chat .dochandle[data-touch] .ghosts > div {
-  flex-direction: column;
-  padding: 0;
-  margin-top: 10px;
+@container chat (max-width: 460px) {
+  .agent-chat .dochandle:not([data-touch]) .effort {
+    display: none;
+  }
 }
-.agent-chat .dochandle[data-touch] .ghosts dd {
-  font-size: 15.5px;
-  line-height: 21px;
+@container chat (max-width: 320px) {
+  .agent-chat .dochandle:not([data-touch]) .mode {
+    display: none;
+  }
+  .agent-chat .dochandle:not([data-touch]) .inner {
+    --pad: 10px;
+  }
+  .agent-chat .doc:has(+ .dochandle:not([data-touch])) {
+    --pad: 10px;
+    --inset: 10px;
+    overflow-wrap: anywhere;
+  }
+}
+@container chat (max-width: 220px) {
+  .agent-chat .dochandle:not([data-touch]) .inner {
+    --pad: 6px;
+  }
+  .agent-chat .dochandle:not([data-touch]) .grp {
+    padding: 0 2px;
+  }
+  .agent-chat .dochandle:not([data-touch]) .chip {
+    gap: 3px;
+    padding: 0 4px;
+  }
+  .agent-chat .dochandle:not([data-touch]) .chip > svg:last-child,
+  .agent-chat .dochandle:not([data-touch]) .chip.model:has(.selection-icon) .truncate {
+    display: none;
+  }
+  .agent-chat
+    .doc:has(+ .dochandle:not([data-touch]))
+    :is([data-slate-node='element']:has([data-slate-placeholder]), .blk > h1:first-child) {
+    font-size: 24px;
+    line-height: 30px;
+  }
 }

@@ -43,17 +43,17 @@ mod tests {
         harness: &crate::test_support::Harness,
         cx: &mut gpui::VisualTestContext,
     ) -> Option<String> {
-        inspect(harness, cx, |modal| {
-            modal.state.page().map(|page| page.id().to_string())
+        inspect(harness, cx, |view| {
+            view.state.page().map(|page| page.id().to_string())
         })
     }
 
     #[gpui::test]
-    fn deliver_and_send_both_reach_the_modal(cx: &mut TestAppContext) {
+    fn deliver_and_send_both_reach_the_view(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx, "appearance");
-        let owner = harness.modal.clone();
+        let owner = harness.view.clone();
         let sink = Sink::new(move |intent, window, cx| {
-            owner.update(cx, |modal, cx| modal.run(intent, window, cx));
+            owner.update(cx, |view, cx| view.run(intent, window, cx));
         });
         cx.update(|window, cx| sink.deliver(Intent::Select("git".into()), (window, cx)));
         assert_eq!(selected(&harness, cx), Some("git".to_owned()));

@@ -24,6 +24,7 @@ function key(init: Partial<KeyboardEvent<HTMLDivElement>>) {
     metaKey: false,
     ctrlKey: false,
     altKey: false,
+    nativeEvent: { isComposing: false },
     preventDefault: vi.fn(),
     stopPropagation: vi.fn(),
     ...init,
@@ -46,6 +47,30 @@ describe('handleComposerKey', () => {
     expect(event.preventDefault).toHaveBeenCalled()
     expect(t.recall).toHaveBeenCalledWith('run the tests')
   })
+
+  it.each(['Enter', 'Escape', 'ArrowUp', 'Tab'])(
+    'leaves %s to the input method when it ends a composition',
+    (pressed) => {
+      const t = { ...targets(() => undefined), canStop: true }
+      t.history = { ...t.history, recallOlder: vi.fn(() => 'older') }
+      t.slash = { ...t.slash, highlighted: { insertText: '/compact ' } } as never
+      const nativeEvent = { isComposing: false, keyCode: 229 }
+      const event = key({ key: pressed, nativeEvent } as never)
+
+      handleComposerKey(
+        t,
+        event,
+        () => 'draft',
+        { atStart: true, atEnd: true },
+        { empty: false, slashQuery: null, mentionQuery: null },
+      )
+
+      expect(event.preventDefault).not.toHaveBeenCalled()
+      for (const acted of [t.send, t.stop, t.recall, t.selectSlashItem]) {
+        expect(acted).not.toHaveBeenCalled()
+      }
+    },
+  )
 
   describe('Enter in the blank chat document (enterSends off)', () => {
     const enter = (init: Partial<KeyboardEvent<HTMLDivElement>> = {}) =>

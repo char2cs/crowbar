@@ -5,7 +5,6 @@ use webview::PageHandler;
 pub struct Config {
     pub scheme: String,
     pub host: HostId,
-    pub max_idle_slots: usize,
     pub page_handler: Option<PageHandler>,
 }
 
@@ -17,7 +16,6 @@ impl std::fmt::Debug for Config {
         f.debug_struct("Config")
             .field("scheme", &self.scheme)
             .field("host", &self.host)
-            .field("max_idle_slots", &self.max_idle_slots)
             .field("page_handler", &self.page_handler.is_some())
             .finish()
     }
@@ -33,7 +31,6 @@ mod tests {
         Config {
             scheme: "crowbar".into(),
             host: HostId::new("local").unwrap(),
-            max_idle_slots: 2,
             page_handler,
         }
     }

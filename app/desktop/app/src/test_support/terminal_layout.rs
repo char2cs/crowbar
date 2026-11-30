@@ -2,6 +2,7 @@ use layout::{Command, Layout, PaneInstance, TabId};
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
 use crate::panes::kinds::core_panes::TERMINAL;
+use crate::test_support::host_chat;
 
 pub(crate) fn terminal_layout(chat: Option<&str>) -> Layout {
     let mut layout = Layout::default();
@@ -12,6 +13,7 @@ pub(crate) fn terminal_layout(chat: Option<&str>) -> Layout {
         space: layout::SpaceId::default(),
     };
     layout.apply(add).unwrap();
+    host_chat(&mut layout, tab, chat);
     let params = chat.map_or_else(Params::default, |chat| {
         Params::default().with("threadId", chat).unwrap()
     });

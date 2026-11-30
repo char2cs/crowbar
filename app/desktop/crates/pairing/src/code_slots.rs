@@ -10,7 +10,6 @@ const SLOT: Pixels = px(32.0);
 const SLOT_GAP: Pixels = px(8.0);
 const SLOT_TEXT: Pixels = px(14.0);
 const RULE: (Pixels, Pixels) = (px(12.0), px(2.0));
-const RING_WIDTH: Pixels = px(3.0);
 const RING_ALPHA: f32 = 0.24;
 const SPLIT_AT: usize = 3;
 
@@ -25,7 +24,7 @@ impl RenderOnce for CodeSlots {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = *Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(cx).palette(Surface::Window);
         let field = self.input.read(cx);
         let chars: Vec<char> = field.text().chars().collect();
         let focused = field.focus_handle(cx).is_focused(window);
@@ -61,7 +60,7 @@ fn ringed(
         color: palette.ring().opacity(RING_ALPHA),
         offset: point(px(0.0), px(0.0)),
         blur_radius: px(0.0),
-        spread_radius: RING_WIDTH,
+        spread_radius: ui::stroke::FIELD_RING,
         inset: false,
     };
     slot.border_color(palette.ring()).shadow(vec![ring])

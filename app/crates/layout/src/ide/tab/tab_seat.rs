@@ -6,7 +6,7 @@ use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::tab::{MAX_PANES_PER_TAB, Tab};
 
 impl Tab {
-    pub(crate) fn check_open_in_group(
+    fn check_open_in_group(
         &self,
         id: &PaneId,
         onto: (&PaneId, Option<usize>),
@@ -44,41 +44,14 @@ impl Tab {
         Ok(())
     }
 
-    pub(crate) fn join_group(
+    pub(crate) fn reorder(
         &mut self,
         pane: &PaneId,
-        onto: (&PaneId, Option<usize>),
+        index: usize,
     ) -> Result<()> {
-        self.require(pane)?;
-        self.require(onto.0)?;
-        let same = self
-            .group_of(pane)
-            .is_some_and(|group| group.contains(onto.0));
-        if same {
-            return self.reorder(pane, onto.1);
+        if self.is_top_level(pane) {
+            return Err(Error::ChatIsNotATab(pane.clone()));
         }
-        let destination = self
-            .group_of(onto.0)
-            .ok_or_else(|| Error::PaneNotFound(onto.0.clone()))?;
-        PaneGroup::check_index(onto.1, destination.len())?;
-        let mut rest = self
-            .tree
-            .clone()
-            .and_then(|tree| tree.without(pane))
-            .ok_or_else(|| Error::PaneNotFound(onto.0.clone()))?;
-        rest.group_of_mut(onto.0)
-            .ok_or_else(|| Error::PaneNotFound(onto.0.clone()))?
-            .insert(pane.clone(), onto.1)?;
-        self.tree = Some(rest);
-        self.focused = Some(pane.clone());
-        Ok(())
-    }
-
-    fn reorder(
-        &mut self,
-        pane: &PaneId,
-        index: Option<usize>,
-    ) -> Result<()> {
         let group = self
             .tree
             .as_mut()
@@ -125,13 +98,13 @@ mod tests {
     }
 
     #[test]
-    fn joining_a_group_of_the_same_tab_refuses_a_bad_index_without_changes() {
+    fn reordering_to_a_bad_index_is_refused_without_changes() {
         let mut tab = two_groups();
         let before = tab.clone();
-        let refused = tab.join_group(&id("c"), (&id("a"), Some(5)));
+        let refused = tab.reorder(&id("a"), 5);
         assert_eq!(
             refused,
-            Err(Error::IndexOutOfRange { index: 5, len: 2 }),
+            Err(Error::IndexOutOfRange { index: 5, len: 1 }),
             "index"
         );
         assert_eq!(tab, before, "unchanged");

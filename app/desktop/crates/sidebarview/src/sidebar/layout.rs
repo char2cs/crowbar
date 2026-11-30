@@ -1,21 +1,18 @@
+mod floating;
 pub(super) mod geometry;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Context, Div, Entity, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
+    Context, Div, Entity, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
     ParentElement, Render, Stateful, StyleRefinement, Styled, Window, div, px,
 };
-use sidebar::{DockSide, Visibility};
-use ui::{HoverFill, Motion, Portal, Surface, Theme};
+use sidebar::DockSide;
+use ui::{DraggedRow, HoverFill, Motion, Portal, Surface, Theme};
 
 use crate::sidebar::Sidebar;
 use crate::sidebar::layout::geometry::Geometry;
-use crate::sidebar::scale::{HANDLE_HIT, PEEK_INSET};
+use crate::sidebar::scale::HANDLE_HIT;
 
-const FRAME_SHADOW: f32 = 0.2;
-
-const SCRIM_ALPHA: f32 = 0.3;
-const DRAWER_SHADOW: f32 = 0.1;
 // PLATFORM: Chrome spreads develop's 1px line over two pixels at half alpha; GPUI snaps quads.
 const HOVER_LINE_ALPHA: f32 = 0.3;
 const LINE_SPAN: f32 = 2.0;
@@ -26,42 +23,43 @@ impl Render for Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        self.follow_space(cx);
+        self.step_overview(window, cx);
         let container = Self::container_width(window);
         let geometry = Geometry::new(container, self.live_width(container), self.panel);
+        let ground = Theme::of(cx).palette(Surface::Chrome).chrome_bg();
         let column = geometry
             .is_docked()
-            .then(|| self.body(geometry.width, window, cx));
-        let content = div().flex_1().min_w_0().h_full().child(
-            self.content
-                .clone()
-                .cached(StyleRefinement::default().size_full()),
-        );
+            .then(|| self.body((geometry.width, ground), window, cx));
+        let content = self.content_box();
         let side_column = div().h_full().flex_none().children(column);
         let handle = self.handle(&geometry, window, cx);
         let row = div()
             .flex()
             .size_full()
-            .bg(palette.chrome_bg())
             .when(self.drag.lifted.is_some(), Styled::cursor_grabbing)
             .on_mouse_move(cx.listener(Self::track_pointer))
-            .on_mouse_up(
-                MouseButton::Left,
-                cx.listener(|this, _, _, cx| this.release_pointer(cx)),
-            );
+            .on_drag_move::<DraggedRow>(cx.listener(Self::leave_tree));
         let row = match geometry.side {
             DockSide::Left => row.child(side_column).child(handle).child(content),
             DockSide::Right => row.child(content).child(handle).child(side_column),
         };
-        if self.peek.is_moving(Motion::of(cx)) {
+        let slides = self.wants_slide_frame(cx);
+        if slides || self.peek.is_moving(Motion::of(cx)) {
             window.request_animation_frame();
         }
         let sidebar = cx.entity();
         let float = self.float_kind(&geometry);
+        let docked = geometry.is_docked().then_some(geometry.side);
         let layers = self
             .floats(&geometry, cx)
             .then(|| floating_layers(sidebar, geometry).float(float));
-        row.child(Self::exit_listener(cx)).children(layers)
+        let row = row
+            .child(Self::exit_listener(cx))
+            .child(Self::release_listener(cx))
+            .child(Self::grip_listener(cx))
+            .children(layers);
+        self.beside_rail(row, docked, cx)
     }
 }
 
@@ -75,6 +73,24 @@ fn floating_layers(
 }
 
 impl Sidebar {
+    fn beside_rail(
+        &self,
+        row: Div,
+        docked: Option<DockSide>,
+        cx: &mut Context<'_, Self>,
+    ) -> Div {
+        let shift = docked.map_or(0.0, |side| self.shell_shift(side));
+        let rail = docked.and_then(|side| self.rail(side, cx));
+        let row = row.relative().left(px(shift));
+        div().relative().size_full().child(row).children(rail)
+    }
+
+    fn content_box(&self) -> Div {
+        let filling = StyleRefinement::default().size_full();
+        let content = self.content.clone().cached(filling);
+        div().flex_1().min_w_0().h_full().child(content)
+    }
+
     fn float_kind(
         &self,
         geometry: &Geometry,
@@ -133,6 +149,7 @@ impl Sidebar {
         let hit = div()
             .track_focus(&self.handle_focus)
             .on_key_down(cx.listener(Self::press_separator))
+            .capture_any_mouse_down(|_, window, _| window.prevent_default())
             .on_mouse_down(MouseButton::Left, cx.listener(Self::press_handle))
             .absolute()
             .top_0()
@@ -163,112 +180,6 @@ impl Sidebar {
             return;
         }
         self.begin_resize(event.position.x, window, cx);
-    }
-
-    fn floating(
-        &mut self,
-        geometry: &Geometry,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) -> Option<AnyElement> {
-        let motion = Motion::of(cx);
-        if !geometry.is_drawer() && !self.peek.is_shown(motion) {
-            return None;
-        }
-        let layer = div().absolute().size_full();
-        if geometry.is_drawer() {
-            let drawer = self.drawer(geometry, window, cx);
-            return Some(
-                layer
-                    .occlude()
-                    .child(Self::scrim(cx))
-                    .child(ui::Shaped::solid(drawer, px(0.0)))
-                    .into_any_element(),
-            );
-        }
-        let width = self
-            .panel
-            .preferred()
-            .min(geometry.container - 2.0 * PEEK_INSET);
-        let slide = self.peek.position(motion);
-        let card = ui::Shaped::solid(
-            self.card((geometry.side, width, slide), window, cx),
-            ui::radius::XL,
-        );
-        let area = self.peek_area(card, window, cx);
-        Some(layer.child(area).into_any_element())
-    }
-
-    fn drawer(
-        &mut self,
-        geometry: &Geometry,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) -> Div {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
-        let width = self.panel.preferred().min(geometry.container);
-        div()
-            .absolute()
-            .top_0()
-            .bottom_0()
-            .w(px(width))
-            .bg(palette.background())
-            .shadow(ui::shadow::xl(DRAWER_SHADOW))
-            .debug_selector(|| "sidebar-drawer".into())
-            .when(geometry.side == DockSide::Left, Styled::left_0)
-            .when(geometry.side == DockSide::Right, Styled::right_0)
-            .occlude()
-            .child(self.body(width, window, cx))
-    }
-
-    fn card(
-        &mut self,
-        placement: (DockSide, f32, f32),
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) -> Div {
-        let (side, width, slide) = placement;
-        let palette = Theme::of(cx).palette(Surface::Chrome);
-        let inset = PEEK_INSET - (width + PEEK_INSET) * (1.0 - slide);
-        div()
-            .absolute()
-            .top(px(PEEK_INSET))
-            .bottom(px(PEEK_INSET))
-            .w(px(width))
-            .rounded(ui::radius::XL)
-            .overflow_hidden()
-            .border_1()
-            .border_color(palette.border())
-            .bg(palette.popover())
-            .shadow(ui::shadow::lg(FRAME_SHADOW))
-            .when(side == DockSide::Left, |d| d.left(px(inset)))
-            .when(side == DockSide::Right, |d| d.right(px(inset)))
-            .child(div().absolute().inset_0().bg(palette.muted()))
-            .child(self.body(width, window, cx))
-    }
-
-    fn scrim(cx: &mut Context<'_, Self>) -> Stateful<Div> {
-        div()
-            .id("sidebar-scrim")
-            .absolute()
-            .size_full()
-            .bg(gpui::hsla(0.0, 0.0, 0.0, SCRIM_ALPHA))
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, _, _, cx| this.dismiss_floating(cx)),
-            )
-    }
-
-    fn dismiss_floating(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.peek.slide_to(0.0, Motion::of(cx));
-        if self.panel.visibility() == Visibility::Open {
-            self.panel.toggle();
-            self.changed(cx);
-        }
-        cx.notify();
     }
 }
 

@@ -1,12 +1,12 @@
 use gpui::{Div, InteractiveElement, Styled, div, px};
 use sidebar::IndentGuides;
 use ui::Palette;
+use ui::stroke;
 
 use crate::panels::explorer::file_tree_row::TreeLook;
 
 const BASE_INDENT: f32 = 6.0;
 const ICON_OFFSET: f32 = 7.0;
-const ROW_BORDER: f32 = 1.0;
 const END_INSET: f32 = 4.0;
 const GUIDE_WIDTH: f32 = 1.0;
 const GUIDE_ALPHA: f32 = 0.18 * 0.9;
@@ -22,13 +22,14 @@ pub(crate) fn tree_guides(
     let color = palette.muted_foreground().opacity(GUIDE_ALPHA);
     (0..depth)
         .map(|level| {
-            let left = BASE_INDENT + f32::from(level) * look.indent + ICON_OFFSET - ROW_BORDER;
+            let left = BASE_INDENT + f32::from(level) * look.indent + ICON_OFFSET
+                - f32::from(stroke::HAIRLINE);
             div()
                 .debug_selector(move || format!("tree-guide-{level}"))
                 .absolute()
                 .left(px(left))
-                .top(px(inset(above, level) - ROW_BORDER))
-                .bottom(px(inset(below, level) - ROW_BORDER))
+                .top(px(inset(above, level) - f32::from(stroke::HAIRLINE)))
+                .bottom(px(inset(below, level) - f32::from(stroke::HAIRLINE)))
                 .w(px(GUIDE_WIDTH))
                 .bg(color)
         })

@@ -7,8 +7,10 @@ export interface UploadLimit {
   label: string
 }
 
+export const fileNameOf = (path: string): string => path.split(/[\\/]/).pop() || 'file'
+
 export async function readDesktopFile(path: string, limit: UploadLimit): Promise<File> {
-  const name = path.split(/[\\/]/).pop() || 'file'
+  const name = fileNameOf(path)
   const tooLarge = () => new UserFacingError(`${name} is larger than the ${limit.label} limit`)
   const unreadable = (cause?: unknown) =>
     new UserFacingError(`could not read ${name} to send it to the remote host`, { cause })

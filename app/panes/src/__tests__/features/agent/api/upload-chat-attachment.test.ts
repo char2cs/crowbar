@@ -64,7 +64,7 @@ describe('uploadChatAttachment', () => {
 
     expect(result).toEqual({
       ref: 'chats/c1/attachments/x-photo.png',
-      filename: 'x-photo.png',
+      filename: 'photo.png',
       size: 5,
       contentType: 'image/png',
     })
@@ -154,7 +154,7 @@ describe('uploadChatAttachment', () => {
 
     expect(result).toEqual({
       ref: 'chats/c1/attachments/x-dropped.png',
-      filename: 'x-dropped.png',
+      filename: 'dropped.png',
       size: 9,
       contentType: 'image/png',
     })

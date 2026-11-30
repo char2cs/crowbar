@@ -5,36 +5,19 @@ use gpui::{
 use sidebar::{AvatarTint, Mark};
 use ui::{Icon, IconName, Palette, radius};
 
+pub(crate) const SPACE_TILE: f32 = 18.0;
+const SPACE_TILE_CORNER: f32 = 5.0;
 const SMALL_BOX: f32 = 16.0;
 const LARGE_BOX: f32 = 20.0;
 const SMALL_TYPE: (f32, f32, f32) = (10.0, 16.0, 14.0);
 const LARGE_TYPE: (f32, f32, f32) = (11.0, 18.0, 16.0);
 const HEADLINE_TYPE: (f32, f32, f32) = (13.0, 20.0, 24.0);
 
-const ROSE: u32 = 0x00be_123c;
-const AMBER: u32 = 0x00b4_5309;
-const EMERALD: u32 = 0x0004_785f;
-const CYAN: u32 = 0x000e_7490;
-const INDIGO: u32 = 0x0043_38ca;
-const VIOLET: u32 = 0x006d_28d9;
-const SLATE: u32 = 0x0031_4158;
-const PINK: u32 = 0x00be_185d;
-
 pub(crate) fn avatar_color(tint: AvatarTint) -> Hsla {
-    let hex = match tint {
-        AvatarTint::Rose => ROSE,
-        AvatarTint::Amber => AMBER,
-        AvatarTint::Emerald => EMERALD,
-        AvatarTint::Cyan => CYAN,
-        AvatarTint::Indigo => INDIGO,
-        AvatarTint::Violet => VIOLET,
-        AvatarTint::Slate => SLATE,
-        AvatarTint::Pink => PINK,
-    };
-    rgb(hex).into()
+    rgb(tint.rgb()).into()
 }
 
-fn type_sizes(size: Pixels) -> (f32, f32, f32) {
+fn type_sizes(size: Pixels) -> TypeSizes {
     let side = f32::from(size);
     if side <= SMALL_BOX {
         return SMALL_TYPE;
@@ -45,21 +28,45 @@ fn type_sizes(size: Pixels) -> (f32, f32, f32) {
     HEADLINE_TYPE
 }
 
+fn letter_corner(size: Pixels) -> Pixels {
+    if size == px(SPACE_TILE) {
+        return px(SPACE_TILE_CORNER);
+    }
+    radius::SM
+}
+
+type TypeSizes = (f32, f32, f32);
+
 pub(crate) fn mark_view(
     mark: &Mark,
     size: Pixels,
     palette: &Palette,
 ) -> AnyElement {
+    typed_mark(mark, (size, type_sizes(size)), palette)
+}
+
+pub(crate) fn repo_mark_view(
+    mark: &Mark,
+    palette: &Palette,
+) -> AnyElement {
+    typed_mark(mark, (px(SPACE_TILE), SMALL_TYPE), palette)
+}
+
+fn typed_mark(
+    mark: &Mark,
+    (size, types): (Pixels, TypeSizes),
+    palette: &Palette,
+) -> AnyElement {
+    let (letter_size, emoji_size, glyph_size) = types;
     let frame = div()
         .flex()
         .flex_none()
         .items_center()
         .justify_center()
         .size(size);
-    let (letter_size, emoji_size, glyph_size) = type_sizes(size);
     match mark {
         Mark::Letter { letter, tint } => frame
-            .rounded(radius::SM)
+            .rounded(letter_corner(size))
             .bg(avatar_color(*tint))
             .text_size(px(letter_size))
             .font_weight(FontWeight::BOLD)
@@ -105,7 +112,7 @@ mod tests {
         mark: Mark,
     ) -> f32 {
         let bounds = measure(cx, move |_, cx| {
-            let palette = Theme::of(cx).palette(Surface::Chrome);
+            let palette = &Theme::of(cx).palette(Surface::Chrome);
             mark_view(&mark, px(20.0), palette)
         });
         f32::from(bounds.size.height)
@@ -154,26 +161,17 @@ mod tests {
     }
 
     #[test]
+    fn a_space_tile_has_tighter_corners_than_the_other_marks() {
+        assert_eq!(letter_corner(px(SPACE_TILE)), px(5.0));
+        assert_eq!(letter_corner(px(20.0)), radius::SM);
+    }
+
+    #[test]
     fn every_tint_is_opaque() {
         for tint in ALL {
             assert!(
                 (avatar_color(tint).a - 1.0).abs() < f32::EPSILON,
                 "{tint:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn every_tint_is_distinct() {
-        let pairs = ALL
-            .iter()
-            .enumerate()
-            .flat_map(|(index, tint)| ALL.iter().skip(index + 1).map(move |other| (tint, other)));
-        for (tint, other) in pairs {
-            assert_ne!(
-                avatar_color(*tint),
-                avatar_color(*other),
-                "{tint:?} vs {other:?}"
             );
         }
     }

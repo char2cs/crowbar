@@ -1,6 +1,5 @@
 use sidebar::{
     Command, Intent, Lock, MenuContext, MoveTarget, Question, Row, RowKind, WorkspaceStatus,
-    Worktree,
 };
 
 use crate::overlays::MenuEntry;
@@ -118,10 +117,9 @@ fn kill_entries(
 }
 
 fn make_branch_entry(row: &Row) -> Option<MenuEntry> {
-    let applies =
-        row.kind == RowKind::Chat && row.worktree == Worktree::Shared && row.pending_move.is_none();
     let intent = Intent::StartBranching(row.id.clone());
-    applies.then(|| MenuEntry::action("Make a branch", intent))
+    row.can_branch()
+        .then(|| MenuEntry::action("Make a branch", intent))
 }
 
 #[cfg(test)]
@@ -133,7 +131,9 @@ mod tests {
         entries
             .iter()
             .map(|entry| match entry {
-                MenuEntry::Action { label, .. } | MenuEntry::Submenu { label, .. } => label.clone(),
+                MenuEntry::Action { label, .. }
+                | MenuEntry::Submenu { label, .. }
+                | MenuEntry::Unavailable { label } => label.clone(),
                 MenuEntry::Separator => "---".into(),
             })
             .collect()

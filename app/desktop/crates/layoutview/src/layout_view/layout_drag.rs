@@ -1,6 +1,5 @@
 use gpui::{Context, DragMoveEvent, MouseUpEvent, Pixels, Point, Window};
 use layout::{DragSubject, TabId};
-use protocol::PaneId;
 use ui::DraggedRow;
 
 use crate::layout_view::LayoutView;
@@ -77,16 +76,10 @@ impl LayoutView {
             return;
         }
         let slots = DropTarget::slots_for(subject, tab, self.local());
-        let joinable: Vec<PaneId> = slots
-            .iter()
-            .map(|slot| slot.pane.clone())
-            .filter(|pane| self.joins_strip(subject, pane))
-            .collect();
         let hit = DropHit {
             subject,
             point: self.local_point(position),
             slots: &slots,
-            joinable: &joinable,
             now: self.clock.now(),
         };
         self.drop.over(hit, cx);
@@ -163,15 +156,12 @@ impl LayoutView {
 }
 
 fn row_subject(row: &DraggedRow) -> Option<DragSubject> {
-    let chat = row
-        .chat
-        .as_deref()
-        .map(|chat| DragSubject::Chat(chat.to_owned()));
-    chat.or_else(|| {
-        row.file
-            .as_deref()
-            .map(|path| DragSubject::File(path.to_owned()))
-    })
+    if let Some(chat) = row.chat.as_deref() {
+        return Some(DragSubject::Chat(chat.to_owned()));
+    }
+    let file = row.file.as_ref()?;
+    let (path, chat) = (file.path.to_string(), file.chat.to_string());
+    Some(DragSubject::File { path, chat })
 }
 
 #[cfg(test)]

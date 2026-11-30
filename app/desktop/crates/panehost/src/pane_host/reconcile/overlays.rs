@@ -1,3 +1,4 @@
+use protocol::PaneId;
 use webview::Bounds;
 
 use crate::pane_host::reconcile::covered::{Covered, meet};
@@ -6,9 +7,18 @@ use crate::pane_host::reconcile::covered::{Covered, meet};
 pub struct Overlays {
     pub covered: Covered,
     pub cutout: Option<Bounds>,
+    pub spared: Option<PaneId>,
+    pub typing: bool,
 }
 
 impl Overlays {
+    pub(crate) fn spares(
+        &self,
+        pane: Option<&PaneId>,
+    ) -> bool {
+        pane.is_some() && self.spared.as_ref() == pane
+    }
+
     pub(crate) fn cut_for(
         &self,
         pane: &Bounds,
@@ -28,7 +38,10 @@ impl Overlays {
 
 #[cfg(test)]
 mod tests {
+    use webview::{Call, Visibility};
+
     use super::*;
+    use crate::test_support::{fixture, instance, register};
 
     const PANE: Bounds = Bounds {
         x: 100.0,
@@ -54,6 +67,41 @@ mod tests {
             cutout: Some(rect(at, (69.0, 21.0))),
             ..Overlays::default()
         }
+    }
+
+    #[test]
+    fn the_spared_pane_stays_visible_and_keeps_the_keys_while_all_else_is_covered() {
+        let mut f = fixture();
+        let panes = [instance("d", "core.chat"), instance("c", "core.chat")];
+        f.sync(&panes, &["d", "c"], Some("d"));
+        register(&mut f, "d", "core.chat");
+        register(&mut f, "c", "core.chat");
+        let before = f.mock.calls().len();
+        let spared = Overlays {
+            covered: Covered::Everything,
+            cutout: None,
+            spared: Some(PaneId::new("d").unwrap()),
+            typing: false,
+        };
+        f.sync_under(&panes, &["d", "c"], spared);
+        let calls = f.mock.calls();
+        let after = &calls[before..];
+        let covered = after.iter().filter(|call| covers(call)).count();
+        assert_eq!(covered, 1, "only the other pane: {after:?}");
+        let handed = after
+            .iter()
+            .any(|call| matches!(call, Call::FocusParent { .. }));
+        assert!(!handed, "the spared page keeps the keys: {after:?}");
+    }
+
+    fn covers(call: &Call) -> bool {
+        matches!(
+            call,
+            Call::SetVisibility {
+                visibility: Visibility::Covered,
+                ..
+            }
+        )
     }
 
     #[test]

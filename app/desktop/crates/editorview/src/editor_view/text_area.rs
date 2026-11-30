@@ -1,13 +1,24 @@
 mod preedit_dropping;
+pub(super) mod presented_scroll;
 mod whitespace_marks;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{App, Div, InteractiveElement as _, ParentElement as _, Styled as _, div, px};
+use layout::ScrollFacts;
 
 use super::{EditorView, TEXT};
 use crate::Settings;
 
 impl EditorView {
+    #[must_use]
+    pub fn scroll_facts(
+        &self,
+        cx: &App,
+    ) -> ScrollFacts {
+        let width = self.state.read(cx).input_bounds().size.width;
+        self.scrolled.facts(width)
+    }
+
     pub(super) fn text_area(
         &self,
         cx: &App,

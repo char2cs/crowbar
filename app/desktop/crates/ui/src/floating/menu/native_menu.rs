@@ -107,6 +107,7 @@ fn pressed(
     at: Point<Pixels>,
     (window, cx): (&mut Window, &mut App),
 ) {
+    cx.stop_propagation();
     if !opens_on_release(cx) {
         open(at, window, cx);
     }
@@ -118,6 +119,7 @@ fn released(
     (window, cx): (&mut Window, &mut App),
 ) {
     if opens_on_release(cx) {
+        cx.stop_propagation();
         open(at, window, cx);
     }
 }
@@ -128,7 +130,7 @@ fn opens_on_release(cx: &App) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Modifiers, MouseButton, TestAppContext, div, point, px};
+    use gpui::{Modifiers, MouseButton, ParentElement, TestAppContext, div, point, px};
 
     use super::*;
     use crate::floating::menu::ContextMenu;
@@ -249,6 +251,53 @@ mod tests {
     ) {
         answering(cx, None);
         assert_eq!(press_then_release(cx), heard_here());
+    }
+
+    #[gpui::test]
+    fn a_context_click_leaves_the_keyboard_where_it_was(cx: &mut TestAppContext) {
+        answering(cx, None);
+        let (view, field) = cx.update(|cx| (cx.focus_handle(), cx.focus_handle()));
+        let (around, inside) = (view.clone(), field.clone());
+        let cx = open(cx, move |_, _| {
+            let row = on_context_click(div().w(px(200.0)).h(px(50.0)), |_, _, _| {});
+            let search = div().track_focus(&inside).h(px(20.0));
+            div().track_focus(&around).child(search).child(row)
+        });
+        cx.update(|window, cx| window.focus(&field, cx));
+        cx.run_until_parked();
+        let at = point(px(30.0), px(40.0));
+        cx.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+        assert_eq!(cx.update(|window, cx| window.focused(cx)), Some(field));
+    }
+
+    #[gpui::test]
+    fn the_innermost_context_click_wins(cx: &mut TestAppContext) {
+        assert_eq!(heard_when_nested(&mut *cx), (1, 0), "no native menus");
+        answering(&mut *cx, None);
+        assert_eq!(heard_when_nested(cx), (1, 0), "native menus");
+    }
+
+    fn heard_when_nested(cx: &mut TestAppContext) -> (u32, u32) {
+        let heard = Rc::new(Cell::new((0, 0)));
+        let count = Rc::clone(&heard);
+        let cx = open(cx, move |_, _| nested(&count));
+        let at = point(px(30.0), px(20.0));
+        cx.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+        heard.get()
+    }
+
+    fn nested(heard: &Rc<Cell<(u32, u32)>>) -> impl IntoElement + use<> {
+        let (inner, outer) = (Rc::clone(heard), Rc::clone(heard));
+        let child = div().w(px(100.0)).h(px(50.0));
+        let child = on_context_click(child, move |_, _, _| {
+            inner.set((inner.get().0 + 1, inner.get().1));
+        });
+        let parent = div().w(px(200.0)).h(px(100.0)).child(child);
+        on_context_click(parent, move |_, _, _| {
+            outer.set((outer.get().0, outer.get().1 + 1));
+        })
     }
 
     // PLATFORM: linux GTK opens on the release, macos on the press.

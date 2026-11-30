@@ -35,6 +35,8 @@ import { isMultiline } from '@/features/agent/composer/lib/handle-geometry'
 import { IS_MOBILE } from '@/utils/platform'
 import { useAttachmentUpload } from '@/features/agent/composer/lib/use-attachment-upload'
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
+import { report } from '@/lib/errors/report'
+import { UserFacingError } from '@/lib/errors/user-facing-error'
 import type { AskItem } from '@/features/agent/stores/lib/transcript-items'
 import {
   clearExcalidrawEditRequest,
@@ -52,12 +54,15 @@ interface AgentComposerProps {
   working: boolean
   compacting: boolean
   sending: boolean
+  locked?: boolean
   submitUnavailable: boolean
   terminalWait?: AgentTerminalWait
   feedError?: string
   canStop: boolean
 
   placement: 'document' | 'dock'
+  focused: boolean
+  greeting: string
   editorRef: RefObject<ChatMarkdownEditorHandle | null>
   slashOpen: boolean
   onShapeChange: (shape: ComposerShape, edited: boolean) => void
@@ -77,12 +82,19 @@ interface AgentComposerProps {
   takeoverContainer?: HTMLElement | null
 }
 
+const LOCKED_DROP = 'This message is still being sent. Drop the file again in a moment.'
+
+function refuseLockedDrop() {
+  report(new UserFacingError(LOCKED_DROP), { action: 'Could not attach that file' })
+}
+
 export function AgentComposer(props: AgentComposerProps) {
   const [modal, setModal] = useState<'excalidraw' | 'attach-file' | null>(null)
   const [excalidrawInitialScene, setExcalidrawInitialScene] = useState<
     ParsedExcalidrawScene | undefined
   >(undefined)
-  const { editorRef } = props
+  const { editorRef, focused, locked = false } = props
+  const [focusedAtMount] = useState(focused)
   const pillRef = useRef<HTMLDivElement>(null)
   const docRef = useRef<HTMLDivElement>(null)
   const [dropTarget, setDropTarget] = useState(false)
@@ -131,18 +143,22 @@ export function AgentComposer(props: AgentComposerProps) {
   const handleTauriDrop = useCallback(
     (paths: string[]) => {
       setDropTarget(false)
+      if (locked) return refuseLockedDrop()
       for (const path of paths) void uploadAndInsert({ path })
     },
-    [uploadAndInsert],
+    [locked, uploadAndInsert],
   )
 
   useTauriFileDrop(pillRef, handleTauriDrop)
 
-  const handlePillDragOver = useCallback((e: DragEvent) => {
-    if (!e.dataTransfer.types.includes('Files')) return
-    e.preventDefault()
-    setDropTarget(true)
-  }, [])
+  const handlePillDragOver = useCallback(
+    (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      setDropTarget(!locked)
+    },
+    [locked],
+  )
 
   const handlePillDragLeave = useCallback((e: DragEvent) => {
     const related = e.relatedTarget as HTMLElement | null
@@ -154,9 +170,10 @@ export function AgentComposer(props: AgentComposerProps) {
       setDropTarget(false)
       if (!e.dataTransfer.types.includes('Files')) return
       e.preventDefault()
+      if (locked) return refuseLockedDrop()
       for (const file of Array.from(e.dataTransfer.files)) void uploadAndInsert({ file })
     },
-    [uploadAndInsert],
+    [locked, uploadAndInsert],
   )
 
   const attachFiles = (files: File[]) => {
@@ -187,16 +204,24 @@ export function AgentComposer(props: AgentComposerProps) {
   const document = props.placement === 'document'
   const input = document || acceptsTyping(state)
 
+  const focusedLate = focused && !focusedAtMount
+  useEffect(() => {
+    const untouched = !IS_MOBILE && !navigator.userActivation?.hasBeenActive
+    if (focusedLate && untouched) editorRef.current?.focus()
+  }, [focusedLate, editorRef])
+
   const wasInput = useRef(input)
   useEffect(() => {
     const returned = input && !wasInput.current
     wasInput.current = input
     const active = window.document.activeElement
-    if (returned && (!active || active === window.document.body)) editorRef.current?.focus()
-  }, [input, editorRef])
+    const free = !active || active === window.document.body
+    const reclaims = returned && focused
+    if (reclaims && free) editorRef.current?.focus()
+  }, [input, focused, editorRef])
 
   const placeholder = document
-    ? 'Describe the change…'
+    ? props.greeting
     : props.working || props.sending
       ? 'Queue a follow-up…'
       : IS_MOBILE
@@ -252,48 +277,53 @@ export function AgentComposer(props: AgentComposerProps) {
         onDragLeave={handlePillDragLeave}
         onDrop={handlePillDrop}
       >
-        {!document && props.compacting && <CompactionRain width={IS_MOBILE ? 330 : 720} />}
-        <div ref={docRef} className={document ? 'doc' : undefined}>
-          <ComposerField
-            ref={editorRef}
-            wsId={props.wsId}
-            chatId={props.chatId}
-            placement={props.placement}
-            placeholder={placeholder}
-            expanded={props.slashOpen}
-            controls={props.slashOpen ? 'agent-skill-picker' : undefined}
-            onShapeChange={handleShape}
-            onKeyDown={props.onKeyDown}
-            onHeightChange={setFieldHeight}
-          />
+        <div className="contents" inert={locked}>
+          {!document && props.compacting && <CompactionRain width={IS_MOBILE ? 330 : 720} />}
+          <div ref={docRef} className={document ? 'doc' : undefined}>
+            <ComposerField
+              ref={editorRef}
+              wsId={props.wsId}
+              chatId={props.chatId}
+              placement={props.placement}
+              autoFocus={focusedAtMount}
+              placeholder={placeholder}
+              locked={locked}
+              expanded={props.slashOpen}
+              controls={props.slashOpen ? 'agent-skill-picker' : undefined}
+              onShapeChange={handleShape}
+              onKeyDown={props.onKeyDown}
+              onHeightChange={setFieldHeight}
+            />
+          </div>
+          {document ? (
+            <AgentEmptyDocument
+              ref={props.documentRef}
+              docRef={docRef}
+              hasText={!empty}
+              controls={props.controls}
+              attach={plusButton}
+              working={props.working}
+              canStop={props.canStop}
+              sending={props.sending}
+              locked={locked}
+              onSubmit={props.onSend}
+              onStop={props.onStop}
+              headerClearancePx={props.headerClearancePx}
+              banner={props.banner}
+            />
+          ) : (
+            <ComposerHandle
+              fieldHeight={fieldHeight}
+              hasText={!empty && !locked}
+              working={props.working}
+              canStop={props.canStop}
+              sending={props.sending || locked}
+              onSend={props.onSend}
+              onStop={props.onStop}
+              attach={plusButton}
+            />
+          )}
         </div>
-        {document ? (
-          <AgentEmptyDocument
-            ref={props.documentRef}
-            docRef={docRef}
-            hasText={!empty}
-            controls={props.controls}
-            attach={plusButton}
-            working={props.working}
-            canStop={props.canStop}
-            sending={props.sending}
-            onSubmit={props.onSend}
-            onStop={props.onStop}
-            headerClearancePx={props.headerClearancePx}
-            banner={props.banner}
-          />
-        ) : (
-          <ComposerHandle
-            fieldHeight={fieldHeight}
-            hasText={!empty}
-            working={props.working}
-            canStop={props.canStop}
-            sending={props.sending}
-            onSend={props.onSend}
-            onStop={props.onStop}
-            attach={plusButton}
-          />
-        )}
       </div>
       {modal === 'attach-file' && (
         <AttachFileModal

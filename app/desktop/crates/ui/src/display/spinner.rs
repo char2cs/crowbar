@@ -4,9 +4,7 @@ use gpui::{
 };
 
 use crate::foundation::CubicBezier;
-use crate::foundation::Icon;
 use crate::foundation::IconName;
-use crate::foundation::IconWeight;
 use crate::foundation::Motion;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
@@ -73,7 +71,7 @@ impl RenderOnce for Spinner {
             .muted_foreground()
             .opacity(OPACITY);
         let color = self.color.unwrap_or(muted);
-        let path = Icon::path(IconName::CircleNotch, IconWeight::Regular).unwrap_or("");
+        let path = IconName::CircleNotch.path();
         svg()
             .path(path)
             .size(self.size)

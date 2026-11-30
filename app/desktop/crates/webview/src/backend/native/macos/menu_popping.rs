@@ -1,8 +1,9 @@
 use std::cell::Cell;
 
 use objc2::MainThreadMarker;
-use platform::{AppkitParent, ContextMenu, MenuRow};
+use platform::{AppkitParent, ContextMenu, Frost, MenuRow};
 
+use crate::backend::desktop::color_scheme::ColorScheme;
 use crate::backend::desktop::menu_popping::{ChosenEntry, MenuPopping};
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
 use crate::error::{Error, Result};
@@ -23,8 +24,9 @@ impl MenuPopping for AppkitPlatform {
         };
         let main_thread = self.main_thread;
         let asked = Cell::new(Some((request, answer)));
+        let tone = self.widget_scheme.get().map(tone_of);
         platform::on_next_turn(main_thread, move || {
-            pop_up(asked.take(), address, main_thread);
+            pop_up(asked.take(), (address, tone), main_thread);
         });
         Ok(())
     }
@@ -32,7 +34,7 @@ impl MenuPopping for AppkitPlatform {
 
 fn pop_up(
     asked: Option<(MenuRequest, ChosenEntry)>,
-    address: usize,
+    (address, tone): (usize, Option<Frost>),
     main_thread: MainThreadMarker,
 ) {
     let Some((request, answer)) = asked else {
@@ -41,7 +43,17 @@ fn pop_up(
     let rows: Vec<MenuRow> = request.entries.iter().map(row).collect();
     let shown = AppkitParent::find(address, main_thread);
     let menu = ContextMenu::new(&rows, main_thread);
+    if let Some(tone) = tone {
+        menu.wear(tone);
+    }
     answer(shown.and_then(|view| menu.show(&view, (request.x, request.y))));
+}
+
+fn tone_of(scheme: ColorScheme) -> Frost {
+    match scheme {
+        ColorScheme::Light => Frost::Light,
+        ColorScheme::Dark => Frost::Dark,
+    }
 }
 
 fn row(entry: &MenuEntry) -> MenuRow {
@@ -71,6 +83,17 @@ fn row(entry: &MenuEntry) -> MenuRow {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_menu_is_dressed_in_the_widget_scheme() {
+        let cases = [
+            (ColorScheme::Light, Frost::Light),
+            (ColorScheme::Dark, Frost::Dark),
+        ];
+        for (scheme, tone) in cases {
+            assert_eq!(tone_of(scheme), tone, "{scheme:?}");
+        }
+    }
 
     #[test]
     fn a_submenu_s_entries_become_its_rows() {

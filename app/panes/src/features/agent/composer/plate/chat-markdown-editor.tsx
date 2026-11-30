@@ -23,7 +23,11 @@ import {
 import { createChatPastePlugin } from '@/features/agent/composer/plate/chat-paste-plugin'
 import { cn } from '@/lib/utils'
 import { IS_MOBILE } from '@/utils/platform'
-import { forgetDraft, loadDraft, saveDraft } from '@/features/agent/composer/lib/draft-persistence'
+import {
+  keepDraft,
+  openDraftBox,
+  storedDraft,
+} from '@/features/agent/composer/lib/draft-persistence'
 
 export interface CaretEdges {
   atStart: boolean
@@ -44,6 +48,20 @@ export interface ChatMarkdownEditorHandle {
   focus(): void
   clear(): void
 }
+
+const ignore = () => {}
+const LOCKED_WRITES = {
+  insertAttachmentMarkdown: ignore,
+  insertPendingImage: ignore,
+  settlePendingImage: ignore,
+  setMarkdown: ignore,
+  appendMarkdown: ignore,
+  completeMention: ignore,
+  insertTrigger: ignore,
+  startCommand: ignore,
+  completeCommand: ignore,
+  clear: ignore,
+} satisfies Partial<ChatMarkdownEditorHandle>
 
 export interface ComposerShape {
   empty: boolean
@@ -75,8 +93,8 @@ function shapeOf(editor: PlateEditor): ComposerShape {
   }
 }
 
-function loadMarkdown(editor: PlateEditor, markdown: string) {
-  editor.tf.replaceNodes(chatMarkdownToValue(markdown), { at: [], children: true })
+function loadValue(editor: PlateEditor, value: Value) {
+  editor.tf.replaceNodes(value, { at: [], children: true })
   editor.history.undos = []
   editor.history.redos = []
   const end = editor.api.end([])
@@ -97,6 +115,7 @@ export interface ChatMarkdownEditorProps {
   ) => void
   onHeightChange?: (height: number) => void
   autoFocus?: boolean
+  locked?: boolean
   expanded?: boolean
   controls?: string
   className?: string
@@ -115,6 +134,7 @@ export function ChatMarkdownEditor({
   onKeyDown,
   onHeightChange,
   autoFocus,
+  locked = false,
   expanded,
   controls,
   className,
@@ -232,18 +252,24 @@ export function ChatMarkdownEditor({
     (edited = true) => shapeHandlerRef.current(shapeOf(editor), edited),
     [editor],
   )
+  const keepRewrite = useCallback(() => {
+    if (persistAs && editor.operations.some((op) => op.type !== 'set_selection')) {
+      keepDraft(persistAs, editor.children as Value)
+    }
+  }, [editor, persistAs])
   const handleChange = useCallback(() => {
     const ops = editor.operations
     if (ops.length > 0 && ops.every((op) => op.type === 'set_selection')) return
+    keepRewrite()
     report(editor.children !== loadedRef.current)
-  }, [editor, report])
+  }, [editor, keepRewrite, report])
   const focusAndReport = useCallback(() => {
     editor.tf.focus()
     report()
   }, [editor, report])
   const load = useCallback(
     (markdown: string) => {
-      loadMarkdown(editor, markdown)
+      loadValue(editor, chatMarkdownToValue(markdown))
       loadedRef.current = editor.children as Value
       editor.tf.focus()
       report(false)
@@ -251,9 +277,8 @@ export function ChatMarkdownEditor({
     [editor, report],
   )
 
-  useImperativeHandle(
-    ref,
-    () => ({
+  useImperativeHandle(ref, () => {
+    const handle: ChatMarkdownEditorHandle = {
       insertAttachmentMarkdown: (markdown: string) => {
         insertAttachmentMarkdownInto(editor, markdown)
         focusAndReport()
@@ -305,29 +330,26 @@ export function ChatMarkdownEditor({
         focusAndReport()
       },
       focus: () => editor.tf.focus(),
-      clear: () => {
-        if (persistAs) forgetDraft(persistAs)
-        load('')
-      },
-    }),
-    [editor, focusAndReport, load, report, persistAs],
-  )
+      clear: () => load(''),
+    }
+    return locked ? { ...handle, ...LOCKED_WRITES } : handle
+  }, [editor, focusAndReport, load, locked, report])
 
   useEffect(() => {
     if (!persistAs) return
-    const saved = loadDraft(persistAs)
+    const saved = storedDraft(persistAs)
     if (saved && shapeOf(editor).empty) {
-      loadMarkdown(editor, saved)
+      loadValue(editor, saved)
       loadedRef.current = editor.children as Value
       report(false)
     }
-    const save = () => saveDraft(persistAs, chatValueToMarkdown(editor.children as Value))
-    window.addEventListener('pagehide', save)
+    const read = () => chatValueToMarkdown(editor.children as Value)
+    const close = openDraftBox(persistAs, { read, write: load })
     return () => {
-      window.removeEventListener('pagehide', save)
-      save()
+      close()
+      keepRewrite()
     }
-  }, [editor, persistAs, report])
+  }, [editor, keepRewrite, load, persistAs, report])
 
   const heightObserverRef = useRef<ResizeObserver | null>(null)
   const reportHeightFrom = useCallback(
@@ -349,7 +371,7 @@ export function ChatMarkdownEditor({
   )
 
   return (
-    <Plate editor={editor} onChange={handleChange}>
+    <Plate editor={editor} onChange={handleChange} readOnly={locked}>
       <PlateContent
         ref={reportHeightFrom}
         autoFocus={autoFocus && !IS_MOBILE}

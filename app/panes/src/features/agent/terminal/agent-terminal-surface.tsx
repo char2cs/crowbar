@@ -78,6 +78,13 @@ export function AgentTerminalSurface({
   const headerSlot = useChatHeaderSlotElement()
   const controls = (
     <>
+      <ProviderSwitchDropdown
+        providers={providers}
+        currentProviderId={activeProviderId}
+        onSwitch={onSwitchProvider}
+        disabled={switchDisabled}
+        compact={Boolean(headerSlot)}
+      />
       {presentation === 'terminal' && provider?.hasTerminal !== false && (
         <ViewSwitch
           presentation={presentation}
@@ -86,13 +93,6 @@ export function AgentTerminalSurface({
           onSelect={onSelectPresentation}
         />
       )}
-      <ProviderSwitchDropdown
-        providers={providers}
-        currentProviderId={activeProviderId}
-        onSwitch={onSwitchProvider}
-        disabled={switchDisabled}
-        compact={Boolean(headerSlot)}
-      />
     </>
   )
   return (
@@ -162,6 +162,7 @@ export function AgentTerminalSurface({
             </p>
           )}
           <Button
+            pill
             type="button"
             variant="secondary"
             size="sm"

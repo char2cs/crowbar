@@ -10,6 +10,7 @@ use crate::identity::pane_origin::PaneOrigin;
 use crate::string_id::check_text;
 
 mod chat;
+mod settings;
 
 fn malformed() -> Error {
     Error::malformed(

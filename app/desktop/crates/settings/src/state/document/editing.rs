@@ -23,6 +23,9 @@ impl State {
         row: &Row,
         index: usize,
     ) -> Option<Effect> {
+        if !self.row_enabled(row) {
+            return None;
+        }
         let choice = self.choices(row).into_iter().nth(index)?;
         Some(self.write(&row.key, Value::Text(choice.value)))
     }

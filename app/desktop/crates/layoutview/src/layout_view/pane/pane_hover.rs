@@ -29,6 +29,15 @@ impl PaneHover {
     pub(crate) fn pane(&self) -> Option<&PaneId> {
         self.over.last().map(|(_, pane)| pane)
     }
+
+    pub(crate) fn on_handle(&self) -> Option<&PaneId> {
+        self.over
+            .iter()
+            .rev()
+            .find(|(source, _)| *source != HoverSource::Cell)
+            .filter(|(source, _)| *source == HoverSource::Handle)
+            .map(|(_, pane)| pane)
+    }
 }
 
 #[cfg(test)]
@@ -99,6 +108,46 @@ mod tests {
             }
         }
         hover
+    }
+
+    const ON_HANDLE: &[Case] = &[
+        (
+            "the cell reporting after the handle changes nothing",
+            &[
+                Step::Enter(HoverSource::Handle, "a"),
+                Step::Enter(HoverSource::Cell, "a"),
+            ],
+            Some("a"),
+        ),
+        (
+            "the cell alone is not the handle",
+            &[Step::Enter(HoverSource::Cell, "a")],
+            None,
+        ),
+        (
+            "leaving the handle",
+            &[
+                Step::Enter(HoverSource::Handle, "a"),
+                Step::Leave(HoverSource::Handle, "a"),
+            ],
+            None,
+        ),
+        (
+            "a page entered after the handle that never said it left",
+            &[
+                Step::Enter(HoverSource::Handle, "a"),
+                Step::Enter(HoverSource::Page, "a"),
+            ],
+            None,
+        ),
+    ];
+
+    #[test]
+    fn the_pointer_is_on_the_handle_until_it_leaves_or_a_page_speaks() {
+        for (name, steps, expected) in ON_HANDLE {
+            let hover = applied(steps);
+            assert_eq!(hover.on_handle(), expected.map(pane_id).as_ref(), "{name}");
+        }
     }
 
     #[test]

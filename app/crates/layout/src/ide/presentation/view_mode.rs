@@ -2,5 +2,5 @@
 pub enum ViewMode {
     SideBySide,
     Stacked,
-    Tabs,
+    Cover,
 }

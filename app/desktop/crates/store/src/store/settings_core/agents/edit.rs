@@ -1,20 +1,25 @@
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 use daemonapi::{Call, Switch};
 use settings::{Change, Error, RecordCommand};
 
 use crate::live::Outcome;
 use crate::live::Provider;
+use crate::live::State;
 use crate::store::settings_core::agents::{
     records as agent_records,
     records::{ENABLED, TOOLS},
 };
+use crate::store::settings_core::engine_target::EngineTarget;
 use crate::store::settings_core::loadable::Loadable;
 use crate::store::settings_core::{AGENTS, SettingsCore, locked};
 
 const PROVIDERS_PATH: &str = "/v0/settings/chat/providers";
 const SAVE_FAILED: &str = "Could not save providers";
 const UNREACHED: &str = "Crowbar could not reach the daemon \u{2014} try again.";
+
+type Edited = (EngineTarget, serde_json::Value, Vec<Provider>);
 
 fn change_agent(
     all: &mut Vec<Provider>,
@@ -69,6 +74,23 @@ impl SettingsCore {
         record: &str,
         command: RecordCommand,
     ) -> Result<(), Error> {
+        let (target, body, before) = self
+            .hub
+            .read(|state| self.change_agents(state, record, command))?;
+        let core = Arc::clone(self);
+        self.handle
+            .spawn(async move { core.put_agents(&target, body, before).await });
+        Ok(())
+    }
+
+    fn change_agents(
+        &self,
+        state: &State,
+        record: &str,
+        command: RecordCommand,
+    ) -> Result<Edited, Error> {
+        let target = EngineTarget::of(state)
+            .ok_or_else(|| Error::Unavailable("that host is gone".to_owned()))?;
         let mut agents = locked(&self.agents);
         let Loadable::Ready(all) = &mut *agents else {
             return Err(Error::Unavailable("the agents are not loaded".to_owned()));
@@ -79,38 +101,40 @@ impl SettingsCore {
             .position(|provider| provider.id == record)
             .ok_or_else(|| Error::Unavailable(format!("{record} is not an agent of this host")))?;
         change_agent(all, at, command)?;
-        let body = agent_records::preferences(all);
-        drop(agents);
-        self.send_agents(body, before);
-        Ok(())
-    }
-
-    fn send_agents(
-        self: &Arc<Self>,
-        body: serde_json::Value,
-        before: Vec<Provider>,
-    ) {
-        let core = Arc::clone(self);
-        self.handle
-            .spawn(async move { core.put_agents(body, before).await });
+        Ok((target, agent_records::preferences(all), before))
     }
 
     async fn put_agents(
         &self,
+        target: &EngineTarget,
         body: serde_json::Value,
         before: Vec<Provider>,
     ) {
-        let saved = self
-            .local
+        let saved = target
+            .client
             .fetch::<Vec<Provider>>(Call::put(PROVIDERS_PATH).json(body))
             .await;
+        if saved.is_ok() {
+            self.agents_saved();
+        }
         let next = saved.unwrap_or_else(|error| self.save_refused(&error, before));
-        *locked(&self.agents) = Loadable::Ready(next);
-        self.push(Change::Records(AGENTS.to_owned()));
+        let kept = self.keep(target, || *locked(&self.agents) = Loadable::Ready(next));
+        if kept.is_some() {
+            self.push(Change::Records(AGENTS.to_owned()));
+        }
     }
 }
 
 impl SettingsCore {
+    pub(crate) fn agents_saved(&self) {
+        self.agents_revision.fetch_add(1, Ordering::SeqCst);
+        (self.signal)();
+    }
+
+    pub(crate) fn agents_revision(&self) -> u64 {
+        self.agents_revision.load(Ordering::SeqCst)
+    }
+
     fn save_refused(
         &self,
         error: &daemonapi::Error,
@@ -130,6 +154,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::store::settings_core::agents::descriptors;
     use crate::test_support::{AGENTS, AGENTS_PUT, SettingsRig, agents_ready};
     use settings::Change;
 
@@ -142,8 +167,10 @@ mod tests {
 
     #[tokio::test]
     async fn agent_flags_and_order_are_put_as_the_whole_preference_list() {
-        let rig = SettingsRig::open(&[AGENTS, AGENTS_PUT]);
+        let upload = ("POST", descriptors::PATH, r#"{"id":"mine","findings":[]}"#);
+        let rig = SettingsRig::open(&[AGENTS, AGENTS_PUT, upload]);
         rig.agents_ready().await;
+        assert_eq!(rig.core.agents_revision(), 0, "reading changes nothing");
         let disable = RecordCommand::SetFlag {
             flag: "enabled".into(),
             on: false,
@@ -153,6 +180,9 @@ mod tests {
             .apply("agents", "codex", RecordCommand::Move { to: 0 })
             .unwrap();
         rig.changes_until(two_agent_updates).await;
+        assert_eq!(rig.core.agents_revision(), 2, "one per save");
+        rig.core.upload_descriptor(b"id: mine\n".to_vec());
+        rig.until(|core| core.agents_revision() == 3).await;
         let puts: Vec<_> = rig
             .daemon
             .seen()
@@ -199,5 +229,6 @@ mod tests {
             reason: "Crowbar could not reach the daemon \u{2014} try again.".into(),
         };
         assert_eq!(*rig.told.lock().unwrap(), [refused]);
+        assert_eq!(rig.core.agents_revision(), 0, "nothing was saved");
     }
 }

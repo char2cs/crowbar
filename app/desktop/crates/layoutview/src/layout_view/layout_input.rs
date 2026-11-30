@@ -1,5 +1,5 @@
 use gpui::{Context, DragMoveEvent, MouseDownEvent, Pixels, Point, Window};
-use layout::{Command, Presentation, Rect, Sash};
+use layout::{Command, PaneGroup, Presentation, Rect, Sash};
 use protocol::PaneId;
 use ui::SashDrag;
 
@@ -39,7 +39,10 @@ impl LayoutView {
         event: &MouseDownEvent,
     ) {
         let pointer = self.local_point(event.position);
-        let grab = ChatSashGrab::begin(chat.clone(), (shown, area), self.chrome.side, pointer);
+        let group = self.tab.as_ref().and_then(|tab| tab.group_of(chat));
+        let edge = group.map(|group| group.ide_edge_in(area, self.chrome.side));
+        let grab =
+            edge.and_then(|edge| ChatSashGrab::begin(chat.clone(), (shown, area), edge, pointer));
         self.sash = grab.map(HeldSash::Chat);
     }
 
@@ -61,9 +64,9 @@ impl LayoutView {
         (source, pane): (HoverSource, &PaneId),
         cx: &mut Context<'_, Self>,
     ) {
-        let before = self.handle_hole();
         self.hover.entered(source, pane);
-        self.hover_changed(before, cx);
+        self.sync_fades(cx);
+        cx.notify();
     }
 
     pub(crate) fn pointer_left(
@@ -71,20 +74,8 @@ impl LayoutView {
         (source, pane): (HoverSource, &PaneId),
         cx: &mut Context<'_, Self>,
     ) {
-        let before = self.handle_hole();
         self.hover.left(source, pane);
-        self.hover_changed(before, cx);
-    }
-
-    fn hover_changed(
-        &mut self,
-        before: Option<Rect>,
-        cx: &mut Context<'_, Self>,
-    ) {
         self.sync_fades(cx);
-        if self.handle_hole() != before {
-            cx.emit(LayoutEvent::Hovered);
-        }
         cx.notify();
     }
 
@@ -93,13 +84,14 @@ impl LayoutView {
         pane: &PaneId,
         cx: &mut Context<'_, Self>,
     ) {
-        let focused = self.tab.as_ref().and_then(|tab| tab.focused());
-        if focused == Some(pane) {
+        let Some(tab) = &self.tab else {
+            return;
+        };
+        if tab.focused() == Some(pane) {
             return;
         }
-        cx.emit(LayoutEvent::Apply(Command::FocusPane {
-            pane: pane.clone(),
-        }));
+        let command = focusing(tab.group_of(pane), pane.clone());
+        cx.emit(LayoutEvent::Apply(command));
     }
 
     pub(crate) fn detach(
@@ -113,23 +105,6 @@ impl LayoutView {
             new_tab,
             title,
         }));
-    }
-    pub(crate) fn close_group(
-        &mut self,
-        pane: &PaneId,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let members = self
-            .tab
-            .as_ref()
-            .and_then(|tab| tab.group_of(pane))
-            .map(|group| group.tabs().to_vec());
-        match members {
-            Some(panes) if panes.len() > 1 => {
-                cx.emit(LayoutEvent::Apply(Command::ClosePanes { panes }));
-            },
-            _ => Self::close(pane, cx),
-        }
     }
 
     pub(crate) fn close(
@@ -150,15 +125,95 @@ impl LayoutView {
     }
 }
 
+fn focusing(
+    group: Option<&PaneGroup>,
+    pane: PaneId,
+) -> Command {
+    if group.is_some_and(|group| group.shows_ide_menu() && !group.chat_selected()) {
+        return Command::ShowIdeMenu { pane };
+    }
+    Command::FocusPane { pane }
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, px};
-    use layout::Edge;
+    use layout::{Command, Edge};
 
     use crate::layout_event::LayoutEvent;
 
+    use crate::layout_view::LayoutView;
     use crate::layout_view::hover_source::HoverSource;
-    use crate::test_support::{layout_of, open, pane_id};
+    use crate::layout_view::pane::pane_handle::PaneHandle;
+    use crate::test_support::{Harness, layout_of, open, open_tab, pane_id};
+
+    fn chat_showing_its_second_ide_tab() -> layout::Layout {
+        let mut layout = layout_of("a", &[("b", "a", Edge::Right)]);
+        let focus = Command::FocusPane { pane: pane_id("a") };
+        layout.apply(focus).expect("a is focused");
+        open_tab(&mut layout, "t1");
+        open_tab(&mut layout, "t2");
+        layout
+    }
+
+    fn handle_over(
+        harness: &mut Harness<'_>,
+        shown: &str,
+    ) -> PaneHandle {
+        let (view, shown) = (harness.view.clone(), pane_id(shown));
+        view.update(harness.cx, |view: &mut LayoutView, cx| {
+            view.pointer_entered((HoverSource::Cell, &shown), cx);
+        });
+        harness
+            .clock
+            .set(harness.clock.get() + std::time::Duration::from_secs(1));
+        view.update(harness.cx, |view, cx| {
+            let at = (view.clock.now(), ui::Motion::of(cx));
+            view.handle_for(&shown, at, cx).expect("a handle")
+        })
+    }
+
+    #[gpui::test]
+    fn the_handle_closes_the_chat_not_just_its_ide_tabs(cx: &mut TestAppContext) {
+        let mut harness = open(cx, &chat_showing_its_second_ide_tab());
+        let handle = handle_over(&mut harness, "t2");
+        let close = handle.on_close.expect("a close button");
+        harness.cx.update(|window, cx| close(window, cx));
+        assert_eq!(
+            harness.commands.borrow().as_slice(),
+            &[Command::ClosePane { pane: pane_id("a") }],
+            "the chat, which takes its IDE with it"
+        );
+    }
+
+    #[gpui::test]
+    fn the_handle_of_a_pinned_tab_offers_no_close(cx: &mut TestAppContext) {
+        let mut layout = chat_showing_its_second_ide_tab();
+        let tab = layout.tabs()[0].id();
+        layout.apply(Command::PinTab { tab }).expect("pinned");
+        let mut harness = open(cx, &layout);
+        let handle = handle_over(&mut harness, "t2");
+        assert!(handle.on_close.is_none());
+    }
+
+    #[gpui::test]
+    fn the_handle_detaches_the_chat_while_an_ide_tab_is_shown(cx: &mut TestAppContext) {
+        let mut harness = open(cx, &chat_showing_its_second_ide_tab());
+        let handle = handle_over(&mut harness, "t2");
+        harness
+            .cx
+            .update(|window, cx| (handle.on_detach)(window, cx));
+        assert_eq!(handle.pane, pane_id("a"), "the chat is what drags");
+        assert_eq!(
+            harness.commands.borrow().as_slice(),
+            &[Command::DetachPane {
+                pane: pane_id("a"),
+                new_tab: layout::TabId(100),
+                title: "Detached".into()
+            }],
+            "the chat detaches"
+        );
+    }
 
     #[gpui::test]
     fn hovering_a_pane_of_a_split_marks_it_hovered_until_the_pointer_leaves(
@@ -182,6 +237,30 @@ mod tests {
     }
 
     #[gpui::test]
+    fn pressing_an_unfocused_ide_menu_focuses_its_chat_and_keeps_the_menu(cx: &mut TestAppContext) {
+        let mut layout = layout_of("a", &[("b", "a", Edge::Right)]);
+        for command in [
+            Command::ShowIdeMenu { pane: pane_id("a") },
+            Command::FocusPane { pane: pane_id("b") },
+        ] {
+            layout
+                .apply(command)
+                .expect("a shows its menu, b is focused");
+        }
+        let harness = open(cx, &layout);
+        let (view, cx, commands) = (harness.view, harness.cx, harness.commands);
+        view.update(cx, |view, cx| view.pane_pressed(&pane_id("a"), cx));
+        cx.run_until_parked();
+        for command in commands.take() {
+            layout.apply(command).expect("the press applies");
+        }
+        let tab = layout.showing("").expect("tab");
+        let group = tab.group_of(&pane_id("a")).expect("the group of a");
+        assert_eq!(tab.focused(), Some(&pane_id("a")), "focused");
+        assert!(!group.chat_selected(), "a narrow pane still shows the menu");
+    }
+
+    #[gpui::test]
     fn leaving_a_pane_that_is_not_the_hovered_one_changes_nothing(cx: &mut TestAppContext) {
         let layout = layout_of("a", &[("b", "a", Edge::Right)]);
         let harness = open(cx, &layout);
@@ -195,6 +274,94 @@ mod tests {
         view.read_with(cx, |view, _| {
             assert_eq!(view.hover.pane(), Some(&pane_id("a")), "still a");
         });
+    }
+
+    fn later(harness: &mut Harness<'_>) {
+        harness
+            .clock
+            .set(harness.clock.get() + std::time::Duration::from_secs(1));
+        harness.view.update(harness.cx, |_, cx| cx.notify());
+        harness.cx.run_until_parked();
+    }
+
+    fn handle_after_moving_to(
+        harness: &mut Harness<'_>,
+        (x, y): (f32, f32),
+    ) -> gpui::Bounds<gpui::Pixels> {
+        let at = gpui::point(px(x), px(y));
+        harness
+            .cx
+            .simulate_mouse_move(at, None, gpui::Modifiers::none());
+        later(harness);
+        harness.cx.debug_bounds("pane-handle").expect("a handle")
+    }
+
+    #[gpui::test]
+    fn the_handle_rests_as_a_nub_above_every_control_and_opens_under_the_pointer(
+        cx: &mut TestAppContext
+    ) {
+        let mut harness = open(cx, &layout_of("a", &[("b", "a", Edge::Right)]));
+        let nub = handle_after_moving_to(&mut harness, (100.0, 200.0));
+        assert!(
+            nub.size.height <= px(5.0),
+            "clear of a tab 6px down: {nub:?}"
+        );
+        let close = gpui::point(nub.right() - px(13.0), nub.top() + px(11.0));
+        harness.cx.simulate_click(close, gpui::Modifiers::none());
+        let closed = Command::ClosePane { pane: pane_id("a") };
+        assert!(
+            !harness.commands.borrow().contains(&closed),
+            "nothing under the nub is a close button"
+        );
+        let x = f32::from(nub.center().x);
+        let full = handle_after_moving_to(&mut harness, (x, 2.0));
+        assert_eq!(full.size.height, px(21.0), "the whole handle");
+        assert_eq!(full.origin, nub.origin, "hanging from the same edge");
+        harness.cx.simulate_click(close, gpui::Modifiers::none());
+        assert!(harness.commands.borrow().contains(&closed), "now it closes");
+        let rested = handle_after_moving_to(&mut harness, (100.0, 200.0));
+        assert_eq!(rested.size, nub.size, "a nub again");
+    }
+
+    type Heights = std::rc::Rc<std::cell::RefCell<Vec<Option<f32>>>>;
+
+    fn holes_told(
+        view: &gpui::Entity<LayoutView>,
+        cx: &mut gpui::App,
+    ) -> (Heights, gpui::Subscription) {
+        let told = Heights::default();
+        let seen = std::rc::Rc::clone(&told);
+        let record =
+            move |view: gpui::Entity<LayoutView>, event: &LayoutEvent, cx: &mut gpui::App| {
+                let hole = view.read(cx).handle_hole(cx).map(|hole| hole.height);
+                let moved = (*event == LayoutEvent::Hovered).then_some(hole);
+                seen.borrow_mut().extend(moved);
+            };
+        (told, cx.subscribe(view, record))
+    }
+
+    #[gpui::test]
+    fn the_handle_slides_out_and_the_hole_follows_it(cx: &mut TestAppContext) {
+        let mut harness = open(cx, &layout_of("a", &[("b", "a", Edge::Right)]));
+        let nub = handle_after_moving_to(&mut harness, (100.0, 200.0));
+        let view = harness.view.clone();
+        let (told, _telling) = harness.cx.update(|_, cx| holes_told(&view, cx));
+        let at = gpui::point(nub.center().x, px(2.0));
+        harness
+            .cx
+            .simulate_mouse_move(at, None, gpui::Modifiers::none());
+        for millis in [40, 200] {
+            let step = std::time::Duration::from_millis(millis);
+            harness.clock.set(harness.clock.get() + step);
+            view.update(harness.cx, |_, cx| cx.notify());
+            harness.cx.run_until_parked();
+        }
+        let told = told.borrow();
+        let [Some(part), Some(whole)] = told[..] else {
+            panic!("a partial hole, then the whole one: {told:?}");
+        };
+        assert!(part > 5.0 && part < 21.0, "partway: {part}");
+        assert_eq!(whole, 21.0, "all of it");
     }
 
     #[gpui::test]
@@ -221,14 +388,14 @@ mod tests {
         window.run_until_parked();
         let drawn = window.debug_bounds("pane-handle").expect("in the window");
         let hole = view
-            .read_with(window, |view, _| view.handle_hole())
+            .read_with(window, LayoutView::handle_hole)
             .expect("a hole while hovered");
         assert_eq!(
             (drawn.origin.x, drawn.origin.y, drawn.size.width),
             (px(hole.x), px(hole.y), px(hole.width)),
             "the hole is where the handle is drawn"
         );
-        assert_eq!(hovered.get(), 1, "the shell is told the hole moved to a");
+        assert!(hovered.get() > 0, "the shell is told the hole moved to a");
         let told = hovered.get();
         view.update(window, |view, cx| {
             view.pointer_left((HoverSource::Cell, &pane_id("a")), cx);

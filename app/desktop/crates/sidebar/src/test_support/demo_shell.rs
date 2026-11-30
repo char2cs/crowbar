@@ -2,11 +2,12 @@ use std::cell::RefCell;
 
 use crate::error::Error;
 use crate::shell::{
-    ActiveSpace, Activity, AvatarTint, ChangedFile, Changes, ChangesSource, Command, Expansion,
-    FileAccess, FileKind, FileRow, FilesSource, Focus, FolderPhase, FolderSource, GitStatus, Host,
-    HostChoice, HostId, HostKind, HostState, IconTarget, Lock, Mark, MergeBox, MoveTarget, Nesting,
-    PaneFocus, Project, ProjectId, ProjectTree, Requests, Row, RowActions, RowId, RowKind,
-    ScopeSync, Sink, SpaceList, Titling, Workspace, WorkspaceStatus, Worktree,
+    ActiveSpace, Activity, AvatarTint, ChangedFile, Changes, ChangesSource, Command, CurrentChat,
+    Expansion, FileAccess, FileKind, FileRow, FilesSource, Focus, FolderPhase, FolderSource,
+    GitStatus, Host, HostChoice, HostId, HostKind, HostSpaces, HostState, IconTarget, Lock, Mark,
+    MergeBox, MoveTarget, Nesting, PaneFocus, Project, ProjectId, ProjectTree, Requests, Row,
+    RowActions, RowId, RowKind, ScopeSync, Sink, SpaceList, Titling, Workspace, WorkspaceStatus,
+    Worktree,
 };
 
 const RICH_COUNTS: (usize, usize) = (3, 2);
@@ -23,6 +24,7 @@ pub struct DemoShell {
     spaces: usize,
     hosts: usize,
     shown: HostId,
+    remote: HostState,
     sync: ScopeSync,
     focus: Focus,
     refused: Vec<Command>,
@@ -40,6 +42,13 @@ impl DemoShell {
 
     pub fn rich() -> Self {
         Self::with_rows(rich_rows(), RICH_COUNTS)
+    }
+
+    pub fn alone() -> Self {
+        Self {
+            spaces: 1,
+            ..Self::rich()
+        }
     }
 
     pub fn empty() -> Self {
@@ -68,6 +77,13 @@ impl DemoShell {
         }
     }
 
+    pub fn on_unpaired_host() -> Self {
+        Self {
+            remote: HostState::NeedsRepair,
+            ..Self::on_down_host()
+        }
+    }
+
     fn with_rows(
         rows: Vec<Row>,
         (spaces, hosts): (usize, usize),
@@ -78,6 +94,7 @@ impl DemoShell {
             spaces,
             hosts,
             shown: HostId::from("local"),
+            remote: HostState::Down,
             sync: ScopeSync::Ready,
             focus: Focus::Repository,
             refused: Vec::new(),
@@ -95,6 +112,15 @@ impl DemoShell {
         focus: Focus,
     ) -> Self {
         self.focus = focus;
+        self
+    }
+
+    #[must_use]
+    pub fn with_remote(
+        mut self,
+        state: HostState,
+    ) -> Self {
+        self.remote = state;
         self
     }
 
@@ -273,11 +299,26 @@ fn rich_rows() -> Vec<Row> {
     rows
 }
 
-impl SpaceList for DemoShell {
-    fn sync(&self) -> ScopeSync {
+impl HostSpaces for DemoShell {
+    fn sync_on(
+        &self,
+        _: &HostId,
+    ) -> ScopeSync {
         self.sync
     }
 
+    fn projects_on(
+        &self,
+        host: &HostId,
+    ) -> Vec<Project> {
+        if host != &self.shown {
+            return Vec::new();
+        }
+        self.projects()
+    }
+}
+
+impl SpaceList for DemoShell {
     fn projects(&self) -> Vec<Project> {
         let names = [
             ("inv", Mark::Fallback),
@@ -319,7 +360,7 @@ impl HostChoice for DemoShell {
             id: HostId::from("devbox"),
             name: "devbox".into(),
             kind: HostKind::Remote,
-            state: HostState::Down,
+            state: self.remote,
             endpoint: Some("devbox.internal:7421".into()),
         };
         vec![local, remote]
@@ -346,6 +387,8 @@ impl ActiveSpace for DemoShell {
         tree
     }
 }
+
+impl CurrentChat for DemoShell {}
 
 impl PaneFocus for DemoShell {
     fn focus(&self) -> Focus {
@@ -448,6 +491,10 @@ impl FileAccess for DemoShell {}
 impl FolderSource for DemoShell {
     fn folder_phase(&self) -> FolderPhase {
         FolderPhase::Listed
+    }
+
+    fn files_chat(&self) -> Option<String> {
+        None
     }
 }
 

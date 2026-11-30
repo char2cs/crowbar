@@ -7,7 +7,7 @@ use gpui::{
     size,
 };
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use ui::{Icon, IconName, IconWeight};
+use ui::{Icon, IconName};
 use x11rb::protocol::xproto::{ConnectionExt as _, ImageFormat as XImageFormat};
 
 const WINDOW_PIXELS: u16 = 200;
@@ -34,11 +34,7 @@ impl Render for IconProbe {
             .size_full()
             .bg(black())
             .text_color(rgb(self.colour))
-            .child(
-                Icon::new(IconName::Folder)
-                    .weight(IconWeight::Fill)
-                    .size(px(ICON_SIDE)),
-            )
+            .child(Icon::new(IconName::FolderFill).size(px(ICON_SIDE)))
     }
 }
 

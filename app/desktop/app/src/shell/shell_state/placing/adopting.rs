@@ -1,5 +1,6 @@
 use layout::{Command, SpaceId, Tab};
 
+use crate::panes::content::settings_panes::{is_settings, settings_of};
 use crate::panes::kinds::core_panes::THREAD_ID;
 use crate::shell::shell_state::ShellState;
 
@@ -14,16 +15,6 @@ impl ShellState {
         self.run(adoptions);
     }
 
-    pub(crate) fn closing_spaces(
-        &self,
-        spaces: &[String],
-    ) -> Vec<Command> {
-        let gone = |tab: &&Tab| spaces.iter().any(|space| space == tab.space());
-        let tabs = self.history.layout().tabs().iter().filter(gone);
-        tabs.map(|tab| Command::CloseTab { tab: tab.id() })
-            .collect()
-    }
-
     fn adoption(
         &self,
         tab: &Tab,
@@ -34,12 +25,28 @@ impl ShellState {
             .filter_map(|pane| tab.pane(pane)?.params.get(THREAD_ID))
             .collect();
         let known = chats.iter().find_map(|chat| self.space.of_chat(chat));
-        let chatless = chats.is_empty().then(|| self.space.active());
-        let space = known.or(chatless).filter(|space| !space.is_empty())?;
+        let unsaved = tab.pane_ids().iter().any(|pane| self.dirty.contains(pane));
+        let ownerless = chats.is_empty() || unsaved;
+        let active = ownerless.then(|| self.space.active());
+        let space = known.or(active).filter(|space| !space.is_empty())?;
+        if self.doubles_settings(tab, &space) {
+            return Some(Command::CloseTab { tab: tab.id() });
+        }
         Some(Command::AdoptSpace {
             tab: tab.id(),
             space: SpaceId::new(space),
         })
+    }
+
+    fn doubles_settings(
+        &self,
+        tab: &Tab,
+        space: &str,
+    ) -> bool {
+        let layout = self.history.layout();
+        let panes = tab.pane_ids();
+        let only_settings = panes.iter().all(|pane| is_settings(layout, pane));
+        only_settings && settings_of(layout, space).is_some()
     }
 }
 
@@ -77,7 +84,7 @@ mod tests {
     fn v3() -> String {
         let tabs = [
             stored_tab((1, "a"), ("core.chat", json!({"threadId": "c2"}))),
-            stored_tab((2, "b"), ("core.terminal", json!({"terminalId": "t1"}))),
+            stored_tab((2, "b"), ("core.settings", json!({}))),
             stored_tab((3, "c"), ("core.chat", json!({"threadId": "unknown"}))),
         ];
         json!({"version": 3, "active": 1, "tabs": tabs}).to_string()
@@ -112,14 +119,19 @@ mod tests {
     }
 
     #[test]
-    fn a_deleted_space_closes_every_tab_of_its_own_and_no_other() {
-        let mut rig = crate::test_support::shell_rig();
-        rig.space.select("p1");
-        crate::test_support::open_chat(&mut rig.shell, "t1");
-        rig.space.select("p2");
-        crate::test_support::open_chat(&mut rig.shell, "t2");
-        let closing = rig.shell.closing_spaces(&["p2".to_owned()]);
-        rig.shell.apply(closing);
-        assert_eq!(spaces(&rig.shell), ["p1"], "p2's tab closed, p1's stays");
+    fn unsaved_work_left_by_the_last_space_is_adopted_once_a_space_appears() {
+        let files = Arc::new(MemoryFiles::default());
+        files.seed(Path::new(LAYOUT_PATH), &v3());
+        let space = Rc::new(FakeSpace::default());
+        let port = Rc::<FakeSpace>::clone(&space);
+        let mock = Rc::new(MockPlatform::default());
+        let mut shell = ShellState::new(mock_host(&mock), files.store(), port).unwrap();
+        let unsaved = shell.layout().tabs()[2].pane_ids()[0].clone();
+        shell.mark_dirty(unsaved);
+        shell.adopt_unowned();
+        assert_eq!(spaces(&shell), ["", "", ""], "no space to take it yet");
+        space.select("p9");
+        shell.adopt_unowned();
+        assert_eq!(spaces(&shell), ["", "p9", "p9"], "the unsaved one too");
     }
 }

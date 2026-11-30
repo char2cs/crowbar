@@ -3,10 +3,11 @@ import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 import { useChatItem } from '@/features/agent/hooks/use-chat-feed'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import type { FailureActions, NoticeActions } from '@/features/agent/transcript/lib/marker-failure'
+import type { DisplayRow } from '@/features/agent/transcript/lib/display-row'
 import { MarkerRow } from '@/features/agent/transcript/rows/marker-row'
 import { TextRow } from '@/features/agent/transcript/rows/text-row'
 import { AskRow, ToolRow } from '@/features/agent/transcript/rows/tool-row'
-import { ToolRunRow } from '@/features/agent/transcript/rows/tool-run-row'
+import { WorkGroupRow } from '@/features/agent/transcript/rows/work-group-row'
 import { PlanRow } from '@/features/agent/transcript/rows/plan-row'
 import { ReasoningRow } from '@/features/agent/transcript/rows/reasoning-row'
 import { SubagentCard } from '@/features/agent/transcript/rows/subagent-card'
@@ -34,20 +35,34 @@ function TranscriptRowBody({
   providers,
   place,
   actions,
-  members,
+  group,
+  onHandedOver,
 }: {
   chatId: string
   id: string
   providers: AgentProvider[]
   place?: RowPlace
   actions: RowActions
-  members?: string[]
+  group?: DisplayRow
+  onHandedOver?: () => void
 }) {
   const item = useChatItem(chatId, id)
   const provider = useTurnFact(chatId, item?.turnId, 'providers')
   const effort = useTurnFact(chatId, item?.turnId, 'efforts')
   const model = useTurnFact(chatId, item?.turnId, 'models')
-  if (members) return <ToolRunRow chatId={chatId} id={id} members={members} />
+  if (group?.members) {
+    const { members, earlier, until } = group
+    return (
+      <WorkGroupRow
+        chatId={chatId}
+        id={id}
+        members={members}
+        earlier={earlier}
+        until={until}
+        onHandedOver={onHandedOver}
+      />
+    )
+  }
   switch (item?.kind) {
     case undefined:
     case 'user':

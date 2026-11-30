@@ -2,6 +2,7 @@ mod browser;
 mod context;
 mod desktop;
 mod lifecycle;
+mod probe;
 mod reconcile;
 mod refusals;
 
@@ -20,7 +21,7 @@ use protocol::{
 };
 
 use crate::catalog::{PaneKind, PaneRegistry};
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::reconcile::failures::Failures;
@@ -54,6 +55,7 @@ pub struct PaneHost {
     pub(crate) chat_zoom: Option<u16>,
     pub(crate) settings: Option<SettingValues>,
     pub(crate) paired_hosts: Option<Vec<protocol::PairedHost>>,
+    pub(crate) agents_revision: u64,
     pub(crate) focused: Option<PaneId>,
     pub(crate) keyboard: Keyboard,
     pub(crate) inbox: async_channel::Receiver<IpcMessage>,
@@ -92,7 +94,7 @@ impl PaneHost {
         let gate = Arc::new(Gate::new(sink));
         Self {
             registry: PaneRegistry::default(),
-            pool: Pool::new(config.max_idle_slots),
+            pool: Pool::default(),
             factory: Factory::new(webviews, config.clone(), Arc::clone(&gate)),
             origins,
             menus,
@@ -104,6 +106,7 @@ impl PaneHost {
             chat_zoom: None,
             settings: None,
             paired_hosts: None,
+            agents_revision: 0,
             focused: None,
             keyboard: Keyboard::default(),
             inbox,
@@ -174,12 +177,13 @@ impl PaneHost {
         }
         self.focused.clone_from(&snapshot.focused);
         let keyboard = match snapshot.overlays.covered {
+            _ if snapshot.overlays.typing => Keyboard::Shell,
             Covered::Nothing => snapshot.keyboard,
+            _ if snapshot.overlays.spares(snapshot.focused.as_ref()) => snapshot.keyboard,
             Covered::Everything | Covered::Areas(_) => Keyboard::Shell,
         };
         let held_by = std::mem::replace(&mut self.keyboard, keyboard);
         failures.note(self.route_activation(snapshot.layout));
-        failures.note(self.send_groups(snapshot.layout));
         failures.note(self.settle_keyboard(held_by));
         SyncReport {
             events,
@@ -235,12 +239,7 @@ impl PaneHost {
         pane: &PaneId,
         frame: &ShellFrame,
     ) -> Result<()> {
-        let slot = self
-            .panes
-            .get(pane)
-            .and_then(|runtime| runtime.slot)
-            .and_then(|id| self.pool.get(id))
-            .ok_or_else(|| Error::NotShown(pane.clone()))?;
+        let slot = self.slot_of(pane)?;
         Ok(slot.handle.post_message(&encode(frame)?)?)
     }
 }
@@ -334,34 +333,6 @@ mod tests {
         let f = fixture();
         assert!(f.host.clear_browsing_data().is_ok(), "accepted");
         assert_eq!(f.mock.calls(), [Call::ClearBrowsingData]);
-    }
-
-    fn a_parkable_pane_gives_its_web_view_to_the_next_pane() {
-        let mut f = fixture();
-        let panes = [instance("a", "core.chat"), instance("b", "core.chat")];
-        f.sync(&panes, &["a"], Some("a"));
-        register(&mut f, "a", "core.chat");
-        f.sync(&panes, &["b"], Some("b"));
-        assert_eq!(
-            f.host.web_view_count(),
-            1,
-            "the slot is reused, not duplicated"
-        );
-        let creates = f
-            .mock
-            .calls()
-            .iter()
-            .filter(|c| matches!(c, Call::Create { .. }))
-            .count();
-        assert_eq!(creates, 1, "one native web view for two tabs");
-        assert!(
-        f.mock.calls().iter().any(|c| matches!(c, Call::Navigate { url, .. } if url.starts_with("crowbar://local/panes/core/x/index.html?g="))),
-        "navigated into the existing view"
-    );
-        assert!(
-            lifecycle_events(&f.mock).contains(&Lifecycle::Park),
-            "a was parked"
-        );
     }
 
     fn a_parked_pane_is_restored_from_its_state() {
@@ -534,7 +505,6 @@ mod tests {
         register_mounts_with_params_and_state_then_activates_the_focused_pane,
         focus_moves_activation_between_panes,
         clearing_browsing_data_is_forwarded_to_the_web_view_engine,
-        a_parkable_pane_gives_its_web_view_to_the_next_pane,
         a_parked_pane_is_restored_from_its_state,
         releasing_a_pane_revokes_its_relay_tokens,
         destroy_on_hide_drops_state_and_remounts_empty,

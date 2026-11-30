@@ -24,7 +24,11 @@ export function DockStack({
   alert,
 }: DockStackProps) {
   return (
-    <div ref={blank ? undefined : dockRef} className={blank ? 'docframe' : 'dock'}>
+    <div
+      ref={blank ? undefined : dockRef}
+      className={blank ? 'docframe' : 'dock'}
+      data-swipe="handle"
+    >
       {notes}
       {pickers}
       {topTray}

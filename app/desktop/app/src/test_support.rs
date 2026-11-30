@@ -1,6 +1,8 @@
 mod daemon;
 mod documents;
 mod fake_space;
+mod host_chat;
+mod idle_settings;
 mod idle_terminals;
 mod mock_host;
 mod native;
@@ -16,13 +18,20 @@ pub(crate) use documents::fake_documents::{FakeDocuments, idle_editors};
 pub(crate) use documents::fake_servers::FakeServers;
 pub(crate) use documents::memory_drafts::{MemoryDraftFile, memory_drafts};
 pub(crate) use fake_space::FakeSpace;
-pub(crate) use idle_terminals::{heard_terminals, idle_terminals, idle_terminals_into};
+pub(crate) use host_chat::host_chat;
+pub(crate) use idle_settings::idle_settings;
+pub(crate) use idle_terminals::{
+    heard_terminals, hosted_terminals, idle_terminals, idle_terminals_into, telling_sessions,
+};
 pub(crate) use mock_host::mock_host;
 pub(crate) use native::file_choices::answer_choices_with;
 pub(crate) use native::keys_bound::keys_bound_to;
 pub(crate) use native::native_menus::answer_menus_with;
+pub(crate) use native::recording_haptics::RecordingHaptics;
 pub(crate) use settled::settled;
-pub(crate) use shell_rig::{ShellRig, open_chat, resync, shell_rig, sync_shown, synced_chat};
+pub(crate) use shell_rig::{
+    ShellRig, open_chat, open_chat_beside, resync, shell_rig, sync_shown, synced_chat,
+};
 pub(crate) use storage::fixed_clock::FixedClock;
 pub(crate) use storage::memory_files::{LAYOUT_PATH, MemoryFiles};
 pub(crate) use storage::memory_preferences::MemoryPreferences;

@@ -11,6 +11,7 @@ import {
   parseForm,
   type FormValues,
 } from '@/features/agent/composer/lib/ask-form'
+import { isImeKey } from '@/lib/is-ime-key'
 
 type CardState = {
   choiceId: string
@@ -134,7 +135,7 @@ export function useChoiceCard({
   }
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target === event.currentTarget) return pickByKey(event.nativeEvent, true)
-    if (!active || busy || !fields || card.unsupportedHere || event.nativeEvent.isComposing) return
+    if (!active || busy || !fields || card.unsupportedHere || isImeKey(event.nativeEvent)) return
     if (event.key === 'Escape') {
       event.preventDefault()
       void send(['decline'])

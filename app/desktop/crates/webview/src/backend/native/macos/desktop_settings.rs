@@ -3,6 +3,7 @@ use std::time::Duration;
 use crate::backend::desktop::caret_blink::{CaretBlink, CaretReport};
 use crate::backend::desktop::color_scheme::ColorScheme;
 use crate::backend::desktop::desktop_settings::DesktopSettings;
+use crate::backend::desktop::motion_report::MotionReport;
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
 use crate::error::Result;
 
@@ -22,11 +23,19 @@ impl DesktopSettings for AppkitPlatform {
         Ok(())
     }
 
-    // PLATFORM: macos AppKit menus and alerts follow NSApp's effective appearance; not set yet.
+    fn follow_motion(
+        &self,
+        report: MotionReport,
+    ) -> Result<()> {
+        platform::follow_motion(move |preference| report(preference));
+        Ok(())
+    }
+
     fn draw_widgets_in(
         &self,
-        _scheme: ColorScheme,
+        scheme: ColorScheme,
     ) -> Result<()> {
+        self.widget_scheme.set(Some(scheme));
         Ok(())
     }
 }

@@ -12,6 +12,7 @@ import {
 import { KEYS } from 'platejs'
 import { useComposedRef, useEditorId, useEventEditorValue, usePluginOption } from 'platejs/react'
 
+import { usePageHasKeyboard } from '@/hooks/use-page-has-keyboard'
 import { cn } from '@/lib/utils'
 
 import { Toolbar } from './toolbar'
@@ -27,11 +28,12 @@ export function FloatingToolbar({
   const editorId = useEditorId()
   const focusedEditorId = useEventEditorValue('focus')
   const isFloatingLinkOpen = !!usePluginOption({ key: KEYS.link }, 'mode')
+  const pageHasKeyboard = usePageHasKeyboard()
 
   const floatingToolbarState = useFloatingToolbarState({
     editorId,
     focusedEditorId,
-    hideToolbar: isFloatingLinkOpen,
+    hideToolbar: isFloatingLinkOpen || !pageHasKeyboard,
     ...state,
     floatingOptions: {
       middleware: [

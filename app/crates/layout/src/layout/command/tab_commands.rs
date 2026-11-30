@@ -1,12 +1,12 @@
 use std::collections::BTreeMap;
 
 use crate::error::{Error, Result};
+use crate::layout::command::Command;
 use crate::layout::tab::Tab;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::layout::{Layout, MAX_TABS};
 use crate::space_id::SpaceId;
 use crate::tab_id::TabId;
-use crate::tree::branch::Branch;
 
 pub(crate) fn add(
     layout: &mut Layout,
@@ -34,6 +34,28 @@ pub(crate) fn close(
     Ok(removed.take_instances().into_values().collect())
 }
 
+pub(crate) fn restore(
+    layout: &mut Layout,
+    tab: Tab,
+    index: usize,
+) -> Result<()> {
+    if layout.tab(tab.id()).is_some() {
+        return Err(Error::DuplicateTab(tab.id()));
+    }
+    if layout.tabs.len() >= MAX_TABS {
+        return Err(Error::TooManyTabs { limit: MAX_TABS });
+    }
+    let mut held = tab.pane_ids().into_iter();
+    if let Some(pane) = held.find(|pane| layout.pane(pane).is_some()) {
+        return Err(Error::DuplicatePane(pane));
+    }
+    tab.validate()?;
+    let id = tab.id();
+    layout.tabs.insert(index.min(layout.tabs.len()), tab);
+    layout.show(id);
+    Ok(())
+}
+
 pub(crate) fn activate(
     layout: &mut Layout,
     id: TabId,
@@ -49,23 +71,21 @@ pub(crate) fn adopt(
     space: SpaceId,
 ) -> Result<()> {
     let tab = layout.tab_mut(id)?;
-    if !tab.space.is_unowned() {
-        return Err(Error::Owned(id));
-    }
-    tab.space = space.clone();
-    adopt_shown(&mut layout.shown, (id, space));
+    let from = std::mem::replace(&mut tab.space, space.clone());
+    adopt_shown(&mut layout.shown, id, (&from, space));
     Ok(())
 }
 
 pub(crate) fn adopt_shown(
     shown: &mut BTreeMap<SpaceId, TabId>,
-    (id, space): (TabId, SpaceId),
+    id: TabId,
+    (from, to): (&SpaceId, SpaceId),
 ) {
-    if shown.get("") != Some(&id) {
+    if shown.get(from) != Some(&id) {
         return;
     }
-    shown.remove("");
-    shown.entry(space).or_insert(id);
+    shown.remove(from);
+    shown.entry(to).or_insert(id);
 }
 
 pub(crate) fn move_to(
@@ -86,6 +106,18 @@ pub(crate) fn move_to(
     Ok(())
 }
 
+pub(crate) fn repin(
+    layout: &mut Layout,
+    command: &Command,
+) -> Result<()> {
+    match *command {
+        Command::PinTab { tab } => layout.tab_mut(tab)?.pinned = true,
+        Command::UnpinTab { tab } => layout.tab_mut(tab)?.pinned = false,
+        _ => {},
+    }
+    Ok(())
+}
+
 pub(crate) fn rename(
     layout: &mut Layout,
     id: TabId,
@@ -95,12 +127,20 @@ pub(crate) fn rename(
     Ok(())
 }
 
-pub(crate) fn equalize(
+pub(crate) fn size(
     layout: &mut Layout,
-    id: TabId,
-    path: &[Branch],
+    command: Command,
 ) -> Result<()> {
-    layout.tab_mut(id)?.equalize(path)
+    match command {
+        Command::ResizeSplit {
+            tab,
+            path,
+            bounds,
+            first_extent,
+        } => layout.tab_mut(tab)?.resize(&path, bounds, first_extent),
+        Command::ResetSplit { tab, path } => layout.tab_mut(tab)?.equalize(&path),
+        _ => Ok(()),
+    }
 }
 
 #[cfg(test)]
@@ -290,6 +330,114 @@ mod tests {
             .unwrap();
         let ids: Vec<u64> = layout.tabs().iter().map(|t| t.id().0).collect();
         assert_eq!(ids, [3, 1, 2], "moved to front");
+    }
+
+    fn order(layout: &Layout) -> Vec<(u64, bool)> {
+        let tabs = layout.tabs().iter();
+        tabs.map(|tab| (tab.id().0, tab.is_pinned())).collect()
+    }
+
+    fn pin(tab: u64) -> Command {
+        Command::PinTab { tab: TabId(tab) }
+    }
+
+    #[test]
+    fn a_pinned_tab_joins_the_end_of_the_pinned_and_unpinned_leads_the_rest() {
+        let mut layout = layout(vec![add(1), add(2), add(3), add(4), pin(3), pin(2)]);
+        let both = [(3, true), (2, true), (1, false), (4, false)];
+        assert_eq!(order(&layout), both, "pinned in the order they were");
+        layout.apply(Command::UnpinTab { tab: TabId(3) }).unwrap();
+        let one = [(2, true), (3, false), (1, false), (4, false)];
+        assert_eq!(order(&layout), one, "first of the unpinned");
+        assert_eq!(
+            layout.apply(pin(9)),
+            Err(Error::TabNotFound(TabId(9))),
+            "missing"
+        );
+    }
+
+    #[test]
+    fn a_tab_moves_only_among_the_tabs_pinned_as_it_is() {
+        let moved = |tab: u64, to_index: usize| Command::MoveTab {
+            tab: TabId(tab),
+            to_index,
+        };
+        let cases = [
+            ("pinned among pinned", moved(2, 0), [2, 1, 3, 4]),
+            ("pinned past the rest", moved(1, 3), [2, 1, 3, 4]),
+            ("unpinned among unpinned", moved(4, 2), [1, 2, 4, 3]),
+            ("unpinned ahead of the pinned", moved(4, 0), [1, 2, 4, 3]),
+        ];
+        for (name, command, expected) in cases {
+            let mut layout = layout(vec![add(1), add(2), add(3), add(4), pin(1), pin(2)]);
+            layout.apply(command).unwrap();
+            let ids: Vec<u64> = layout.tabs().iter().map(|t| t.id().0).collect();
+            assert_eq!(ids, expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_pane_leaving_a_pinned_tab_makes_an_unpinned_one_after_the_pinned() {
+        let mut layout = layout(vec![
+            add(1),
+            open(1, "a"),
+            open(1, "b"),
+            add(2),
+            pin(1),
+            pin(2),
+        ]);
+        layout
+            .apply(Command::DetachPane {
+                pane: protocol::PaneId::new("b").unwrap(),
+                new_tab: TabId(3),
+                title: String::new(),
+            })
+            .unwrap();
+        assert_eq!(order(&layout), [(1, true), (2, true), (3, false)]);
+    }
+
+    fn restore(
+        tab: &Tab,
+        index: usize,
+    ) -> Command {
+        Command::RestoreTab {
+            tab: Box::new(tab.clone()),
+            index,
+        }
+    }
+
+    #[test]
+    fn a_closed_tab_is_restored_where_it_was_as_it_was_and_shown() {
+        let commands = vec![add(1), add(2), open(2, "a"), open(2, "b"), add(3), pin(2)];
+        let mut layout = layout(commands);
+        let before = layout.tabs().to_vec();
+        layout.apply(Command::CloseTab { tab: TabId(2) }).unwrap();
+        layout.apply(restore(&before[0], 0)).unwrap();
+        assert_eq!(layout.tabs(), before, "pin, split and place");
+        assert_eq!(active(&layout), Some(TabId(2)), "shown");
+        layout.validate().unwrap();
+        layout.apply(Command::CloseTab { tab: TabId(3) }).unwrap();
+        layout.apply(restore(&before[2], 99)).unwrap();
+        assert_eq!(layout.tabs(), before, "past the end is last");
+    }
+
+    #[test]
+    fn restoring_over_an_open_tab_or_pane_is_refused() {
+        let closed = layout(vec![add(1), open(1, "a")]).tabs()[0].clone();
+        let cases = [
+            ("the tab", vec![add(1)], Error::DuplicateTab(TabId(1))),
+            (
+                "its pane",
+                vec![add(2), open(2, "a")],
+                Error::DuplicatePane(protocol::PaneId::new("a").unwrap()),
+            ),
+        ];
+        for (name, commands, error) in cases {
+            let mut layout = layout(commands);
+            let before = layout.clone();
+            assert_eq!(layout.apply(restore(&closed, 0)), Err(error), "{name}");
+            assert_eq!(layout, before, "{name}: unchanged");
+        }
     }
 
     #[test]

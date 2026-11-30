@@ -9,10 +9,12 @@ impl ShellState {
         pane: &PaneId,
         action: &BrowseAction,
     ) -> panehost::Result<()> {
-        if let BrowseAction::Go(url) = action
-            && !self.host.has_view(pane)
-        {
+        if let BrowseAction::Go(url) = action {
             self.save_address(pane.clone(), url.as_str());
+        }
+        let opens_with_its_view =
+            matches!(action, BrowseAction::Go(_)) && !self.host.has_view(pane);
+        if opens_with_its_view {
             return Ok(());
         }
         self.host.browse(pane, action)
@@ -21,15 +23,21 @@ impl ShellState {
 
 #[cfg(test)]
 mod tests {
-    use browser::PageUrl;
+    use std::rc::Rc;
+
+    use browser::{PageUpdate, PageUrl};
+    use panehost::IpcMessage;
     use protocol::{PaneTypeId, Params};
+    use webview::{Call, MockPlatform};
 
     use super::*;
     use crate::panes::kinds::core_panes::BROWSER;
-    use crate::test_support::shell_rig;
+    use crate::test_support::{FakeSpace, ShellRig, mock_host, shell_rig};
 
-    #[test]
-    fn going_somewhere_from_a_browser_with_no_page_saves_the_address_its_view_opens_at() {
+    const FIRST: &str = "https://first.test/";
+    const SECOND: &str = "https://second.test/";
+
+    fn rig_with_browser() -> (ShellRig, PaneId) {
         let mut rig = shell_rig();
         let browser = protocol::PaneOpen {
             type_id: PaneTypeId::new(BROWSER).unwrap(),
@@ -37,18 +45,110 @@ mod tests {
             file: None,
             mode: protocol::OpenMode::Kept,
         };
-        let nobody = PaneId::new("nobody").unwrap();
-        let opened = rig.shell.requested_open(&nobody, browser);
+        crate::test_support::open_chat(&mut rig.shell, "c1");
+        let chat = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
+        let opened = rig.shell.requested_open(&chat, browser);
         rig.shell.apply(opened);
-        let pane = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
-        let page = PageUrl::parse("https://example.com/").unwrap();
-        let went = rig.shell.browse(&pane, &BrowseAction::Go(page));
-        let saved = rig
-            .shell
-            .layout()
-            .pane(&pane)
-            .and_then(|instance| instance.state.as_value().get("url").cloned());
-        assert!(went.is_ok(), "{went:?}");
-        assert_eq!(saved, Some(serde_json::json!("https://example.com/")));
+        let pane = rig.shell.layout().tabs()[0].pane_ids()[1].clone();
+        (rig, pane)
+    }
+
+    fn go(
+        shell: &mut ShellState,
+        pane: &PaneId,
+        url: &str,
+    ) {
+        let page = PageUrl::parse(url).unwrap();
+        shell.browse(pane, &BrowseAction::Go(page)).unwrap();
+    }
+
+    fn show(
+        shell: &mut ShellState,
+        pane: &PaneId,
+    ) {
+        let bounds = webview::Bounds {
+            x: 0.0,
+            y: 0.0,
+            width: 400.0,
+            height: 300.0,
+        };
+        let shown = panehost::VisiblePane::whole(pane.clone(), bounds, webview::Corners::default());
+        shell.sync(
+            webview::ParentWindow::X11(9),
+            (vec![shown], &()),
+            panehost::Overlays::default(),
+        );
+    }
+
+    fn report(
+        shell: &mut ShellState,
+        pane: &PaneId,
+        update: &PageUpdate,
+    ) {
+        let (pane, text) = (pane.clone(), update.encode());
+        shell.handle_ipc(IpcMessage { pane, text });
+    }
+
+    fn loading(url: &str) -> PageUpdate {
+        PageUpdate::Loading { url: url.into() }
+    }
+
+    fn loaded(url: &str) -> PageUpdate {
+        PageUpdate::Loaded { url: url.into() }
+    }
+
+    fn opened_after_restart(
+        rig: ShellRig,
+        pane: &PaneId,
+    ) -> Vec<String> {
+        let ShellRig { shell, files, .. } = rig;
+        drop(shell);
+        let mock = Rc::new(MockPlatform::default());
+        let space = Rc::new(FakeSpace::default());
+        let mut again = ShellState::new(mock_host(&mock), files.store(), space).unwrap();
+        show(&mut again, pane);
+        let calls = mock.calls().into_iter();
+        let navigated = calls.filter_map(|call| match call {
+            Call::Navigate { url, .. } => Some(url),
+            _ => None,
+        });
+        navigated.collect()
+    }
+
+    #[test]
+    fn going_somewhere_from_a_browser_with_no_page_saves_the_address_its_view_opens_at() {
+        let (mut rig, pane) = rig_with_browser();
+        go(&mut rig.shell, &pane, FIRST);
+        assert_eq!(rig.shell.page_address(&pane), FIRST);
+        assert_eq!(opened_after_restart(rig, &pane), [FIRST]);
+    }
+
+    type Then = fn(&mut ShellState, &PaneId);
+
+    const LAST_SENT_TO: &[(&str, Then)] = &[
+        ("an address that never loaded", |shell, pane| {
+            go(shell, pane, SECOND);
+        }),
+        ("a followed link that has only committed", |shell, pane| {
+            report(shell, pane, &loading(SECOND));
+        }),
+        ("a new view reporting its blank page late", |shell, pane| {
+            go(shell, pane, SECOND);
+            report(shell, pane, &loading("about:blank"));
+            report(shell, pane, &loaded("about:blank"));
+        }),
+    ];
+
+    #[test]
+    fn after_a_restart_a_browser_loads_the_address_it_was_last_sent_to() {
+        for (name, then) in LAST_SENT_TO {
+            let (mut rig, pane) = rig_with_browser();
+            go(&mut rig.shell, &pane, FIRST);
+            show(&mut rig.shell, &pane);
+            report(&mut rig.shell, &pane, &loading(FIRST));
+            report(&mut rig.shell, &pane, &loaded(FIRST));
+            then(&mut rig.shell, &pane);
+            assert_eq!(opened_after_restart(rig, &pane), [SECOND], "{name}");
+        }
     }
 }

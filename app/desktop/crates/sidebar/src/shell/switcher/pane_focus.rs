@@ -1,3 +1,4 @@
+pub(super) mod current_chat;
 pub(super) mod focus;
 pub(super) mod running_agent;
 

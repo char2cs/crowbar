@@ -148,6 +148,21 @@ describe('starting a thread on a real workspace', () => {
     expect(createChat).toHaveBeenCalledExactlyOnceWith(ANY, ANY, 'ws-a', 'claude', 'ws-a', 'chat')
   })
 
+  it('passes over an enabled provider that is not installed', async () => {
+    seedRepos([repo({ workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0 }] })])
+    useAgentProvidersStore.setState({
+      status: 'ready',
+      providers: [
+        { id: 'missing', enabled: true, connected: false },
+        { id: 'claude', enabled: true, connected: true },
+      ] as never,
+    })
+
+    await createThread('ws-a', vi.fn())
+
+    expect(createChat).toHaveBeenCalledExactlyOnceWith(ANY, ANY, 'ws-a', 'claude', 'ws-a', 'chat')
+  })
+
   it('presets the new chat onto Terminal when asked for one', async () => {
     seedRepos([repo({ workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0 }] })])
     useAgentProvidersStore.setState({

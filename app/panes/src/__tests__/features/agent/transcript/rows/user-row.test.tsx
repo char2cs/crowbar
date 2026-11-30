@@ -4,7 +4,8 @@ import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
 import * as commands from '@/features/agent/api/agent-chat-commands'
 import * as feeds from '@/features/agent/stores/chat-feed'
 import { retryPrompt, sendPrompt } from '@/features/agent/stores/chat-outbox'
-import { applyFeedFrame, chatStore } from '@/features/agent/stores/chat-store'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { applyFeedFrame } from '@/features/agent/stores/feed-folds'
 import { AgentTranscript } from '@/features/agent/transcript/agent-transcript'
 import { ApiError } from '@/lib/errors/api-error'
 import * as errors from '@/lib/errors/report'
@@ -59,6 +60,19 @@ describe('UserRow', () => {
 
     expect(screen.getByText('right away')).toBeInTheDocument()
     expect(rowOf(queuedId())).toHaveAttribute('data-state', 'sending')
+  })
+
+  it.each([
+    ['a typed first line', '# fix the bug\n\ndetails', 'fix the bug'],
+    ['a line break inside it', 'fix the bug\nnow\n=======\n\ndetails', /fix the bug\s*now/],
+  ])('renders the first turn with %s as a title', (_, text, name) => {
+    const l = ledger('c1')
+    seedFeed('c1', [l.prompt('r0', text), l.start('turn-0', 'r0')])
+    draw()
+
+    const title = screen.getByRole('heading', { level: 1, name })
+    expect(title.closest('[data-first-turn]')).not.toBeNull()
+    expect(screen.getByText('details').closest('h1')).toBeNull()
   })
 
   it('keeps the same row element from sending to settled; a queued prompt has no row', async () => {

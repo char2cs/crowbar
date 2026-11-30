@@ -1,4 +1,5 @@
 use objc2::MainThreadMarker;
+use objc2::rc::Retained;
 use objc2_app_kit::{NSAppearance, NSAppearanceCustomization as _};
 use objc2_foundation::NSString;
 use window_vibrancy::{NSVisualEffectMaterial, NSVisualEffectState, apply_vibrancy};
@@ -23,6 +24,10 @@ impl Frost {
             Self::Dark => "NSAppearanceNameDarkAqua",
         }
     }
+
+    pub(crate) fn named(self) -> Option<Retained<NSAppearance>> {
+        NSAppearance::appearanceNamed(&NSString::from_str(self.appearance()))
+    }
 }
 
 pub fn frost_window(
@@ -45,8 +50,7 @@ pub fn frost_window(
         .view()
         .viewWithTag(BLUR_VIEW_TAG)
         .ok_or(Error::Frost("the blur view is missing"))?;
-    let name = NSString::from_str(frost.appearance());
-    blur.setAppearance(NSAppearance::appearanceNamed(&name).as_deref());
+    blur.setAppearance(frost.named().as_deref());
     Ok(())
 }
 

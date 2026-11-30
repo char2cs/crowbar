@@ -11,5 +11,6 @@ pub enum Event {
     DragOut { tab: TabId, position: Point<Pixels> },
     DropOut { tab: TabId, position: Point<Pixels> },
     DragCancel,
+    Menu { tab: TabId, at: Point<Pixels> },
     DropChat { chat: String, at: TabDrop },
 }

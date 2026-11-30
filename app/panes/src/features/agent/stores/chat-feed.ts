@@ -8,10 +8,10 @@ import {
 } from '@/core/stream/stream'
 import type { Frame } from '@/core/stream/frames'
 import type { FeedDelta, FeedFrame, LedgerRow } from '@/features/agent/api/chat-rows'
+import { chatStore } from '@/features/agent/stores/chat-store'
 import {
   applyFeedBatch,
   applyFeedFrame,
-  chatStore,
   dropFeed,
   failFeed,
   fillRow,
@@ -20,8 +20,8 @@ import {
   prependRows,
   refoldFeed,
   showStoredFeed,
-  type LiveFrame,
-} from '@/features/agent/stores/chat-store'
+} from '@/features/agent/stores/feed-folds'
+import type { LiveFrame } from '@/features/agent/stores/lib/live-frame'
 import { PAGE_BYTES, openRows } from '@/features/agent/lib/feed-window'
 import { readOlderRows, readRow } from '@/features/agent/api/chat-rows-reads'
 import { report } from '@/lib/errors/report'

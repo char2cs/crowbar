@@ -47,7 +47,7 @@ impl Mode {
         self,
         focus: Focus,
     ) -> bool {
-        self != Self::Changes || self.is_available(focus)
+        self != Self::Changes || focus != Focus::Workspace
     }
 }
 
@@ -85,11 +85,16 @@ mod tests {
     }
 
     #[test]
-    fn only_changes_is_hidden_when_unavailable() {
-        assert!(!Mode::Changes.is_listed(Focus::Workspace), "changes hidden");
-        assert!(
-            Mode::Files.is_listed(Focus::Nothing),
-            "files stays listed, disabled"
-        );
+    fn only_changes_is_hidden_and_only_for_a_workspace_without_a_repository() {
+        let cases = [
+            (Mode::Changes, Focus::Nothing, (true, false)),
+            (Mode::Changes, Focus::Workspace, (false, false)),
+            (Mode::Changes, Focus::Repository, (true, true)),
+            (Mode::Files, Focus::Nothing, (true, false)),
+        ];
+        for (mode, focus, expected) in cases {
+            let found = (mode.is_listed(focus), mode.is_available(focus));
+            assert_eq!(found, expected, "{mode:?} with {focus:?}");
+        }
     }
 }

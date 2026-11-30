@@ -52,6 +52,7 @@ mod tests {
     use crate::layout::Layout;
     use crate::layout::command::Command;
     use crate::layout::layout_history::LayoutHistory;
+    use crate::tab_id::TabId;
     use crate::test_support::layout_fixtures::{add, chat, instance, layout, open, stacked};
     use crate::test_support::tab_fixtures::id;
 
@@ -102,7 +103,8 @@ mod tests {
 
     #[test]
     fn keeping_a_pane_ends_every_preview_in_every_tab() {
-        let two_tabs = applied(stacked(&["a", "b"]), vec![add(2), open(2, instance("x"))]);
+        let second = vec![add(2), open(2, chat("y", "c9")), open(2, instance("x"))];
+        let two_tabs = applied(stacked(&["a", "b"]), second);
         let layout = applied(two_tabs, vec![preview("b"), preview("x"), keep("a")]);
         assert_eq!(preview_in(&layout, "b"), None, "tab 1");
         assert_eq!(preview_in(&layout, "x"), None, "tab 2");
@@ -118,12 +120,17 @@ mod tests {
         closed.validate().unwrap();
         let elsewhere = applied(
             stacked(&["a", "b", "c"]),
-            vec![preview("b"), add(2), open(2, instance("x"))],
+            vec![
+                preview("b"),
+                add(2),
+                open(2, chat("y", "c9")),
+                open(2, instance("x")),
+            ],
         );
-        let moved = Command::MoveToGroup {
+        let moved = Command::MovePaneToTab {
             pane: id("b"),
-            onto: id("x"),
-            index: None,
+            to: TabId(2),
+            placement: None,
         };
         let moved = applied(elsewhere, vec![moved]);
         assert_eq!(preview_in(&moved, "a"), None, "left behind");
@@ -149,8 +156,12 @@ mod tests {
         let mut history = LayoutHistory::new(stacked(&["a", "b"]));
         history.apply(preview("b")).unwrap();
         assert!(!history.can_undo(), "no undo step");
-        let bytes = crate::layout::stored::model::store(history.layout()).unwrap();
+        let bytes = crate::layout::stored::model::store(history.layout(), &[]).unwrap();
         let loaded = crate::layout::stored::model::load(&bytes).unwrap();
-        assert_eq!(preview_in(&loaded, "b").as_deref(), Some("b"), "stored");
+        assert_eq!(
+            preview_in(loaded.layout(), "b").as_deref(),
+            Some("b"),
+            "stored"
+        );
     }
 }

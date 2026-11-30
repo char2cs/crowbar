@@ -45,7 +45,7 @@ mod tests {
         let seen: Rc<RefCell<Vec<FocusHandle>>> = Rc::default();
         let sink = Rc::clone(&seen);
         let cx = mount(cx, move |window, cx| {
-            let palette = Theme::of(cx).palette(Surface::Chrome);
+            let palette = &Theme::of(cx).palette(Surface::Chrome);
             let id = ElementId::from("row");
             let focus = row_focus(&id, window, cx);
             sink.borrow_mut().push(focus.clone());
@@ -85,7 +85,7 @@ mod tests {
         let focus = cx.update(|cx| cx.focus_handle());
         let held = focus.clone();
         let cx = mount(cx, move |window, cx| {
-            let palette = Theme::of(cx).palette(Surface::Chrome);
+            let palette = &Theme::of(cx).palette(Surface::Chrome);
             let rung = Pose::from(ui::Modality::rings(&held, window, cx));
             ringed(
                 row_shell("row".into(), 0, palette).child("label"),

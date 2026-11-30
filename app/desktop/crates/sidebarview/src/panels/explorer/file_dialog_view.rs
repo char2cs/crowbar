@@ -66,7 +66,7 @@ impl Sidebar {
         let FileDialog::Properties(properties) = dialog else {
             return None;
         };
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(cx).palette(Surface::Window);
         let sidebar = cx.entity();
         let frame = Dialog::new("file-dialog")
             .title(dialog.title())

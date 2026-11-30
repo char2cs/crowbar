@@ -1,6 +1,6 @@
 use crate::foundation::theme::Theme;
 use crate::foundation::theme::appearance::Appearance;
-use crate::foundation::theme::theme_id::ThemeId;
+use crate::foundation::theme::space_tint::SpaceTint;
 use crate::foundation::theme::theme_mode::ThemeMode;
 use crate::foundation::theme::vibrancy::Vibrancy;
 
@@ -10,11 +10,35 @@ const MAX_UI_FONT_SIZE: f32 = 24.0;
 
 impl Theme {
     #[must_use]
-    pub fn with_id(
+    pub fn with_tint(
         self,
-        id: ThemeId,
+        tint: SpaceTint,
     ) -> Self {
-        Self { id, ..self }
+        Self {
+            tint: Some(tint),
+            crossfade: None,
+            ..self
+        }
+    }
+
+    #[must_use]
+    pub fn crossfading_from(
+        self,
+        tint: SpaceTint,
+        progress: f32,
+    ) -> Self {
+        Self {
+            crossfade: Some((tint, progress)),
+            ..self
+        }
+    }
+
+    #[must_use]
+    pub fn settled(self) -> Self {
+        Self {
+            crossfade: None,
+            ..self
+        }
     }
 
     #[must_use]

@@ -151,12 +151,6 @@ html[data-row-dragging] * {
   cursor: grabbing !important;
 }
 
-@keyframes flicker-strip {
-  to {
-    transform: translateX(-100%);
-  }
-}
-
 @layer utilities {
   .scrollbar-hidden {
     scrollbar-width: none;

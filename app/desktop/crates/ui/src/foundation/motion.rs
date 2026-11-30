@@ -1,19 +1,24 @@
 pub(crate) mod adapters;
 mod cubic_bezier;
+mod easing;
 mod glide;
 pub(crate) mod hover;
 mod hover_fill;
 mod keyframes;
 mod pose;
 mod position;
+mod spring;
 mod toggle_state;
 mod tween;
 
 pub use cubic_bezier::CubicBezier;
+pub use easing::Easing;
 pub use glide::Glide;
 pub use hover_fill::HoverFill;
 pub(crate) use keyframes::Keyframes;
 pub use pose::Pose;
+pub use spring::spring_tuning::SpringTuning;
+pub use spring::{SPRING, Spring};
 pub(crate) use toggle_state::ToggleState;
 pub(crate) use tween::Tween;
 
@@ -56,15 +61,17 @@ impl Motion {
     pub fn animation(
         self,
         duration: Duration,
-        curve: CubicBezier,
+        curve: impl Into<Easing>,
     ) -> Animation {
+        let curve = curve.into();
         Animation::new(self.duration(duration)).with_easing(move |t| curve.ease(t))
     }
 
     pub fn essential_loop(
         duration: Duration,
-        curve: CubicBezier,
+        curve: impl Into<Easing>,
     ) -> Animation {
+        let curve = curve.into();
         Animation::new(duration)
             .repeat()
             .with_easing(move |t| curve.ease(t))

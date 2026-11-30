@@ -8,7 +8,7 @@
   z-index: 0;
   overflow: hidden;
   border: 1px solid var(--border);
-  background: color-mix(in oklch, var(--foreground) 3%, var(--background));
+  background: var(--background);
 }
 .agent-chat .dock:has(.pill[data-touch]) :is(.tray-top, .tray-bottom) {
   --tray-tuck: 27px;

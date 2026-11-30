@@ -62,9 +62,6 @@ pub enum ShellFrame {
     ChatZoom {
         percent: u16,
     },
-    Group {
-        chat_fills: bool,
-    },
     Settings {
         version: u32,
         values: SettingValues,
@@ -72,6 +69,8 @@ pub enum ShellFrame {
     Hosts {
         hosts: Vec<PairedHost>,
     },
+    #[serde(rename = "agents.changed")]
+    AgentsChanged,
     #[serde(rename = "review.viewed")]
     ReviewViewed {
         workspace: String,
@@ -104,6 +103,7 @@ mod tests {
             r#"{"kind":"review.reveal","path":"src/a.ts"}"#,
             r#"{"kind":"breakpoints","cleared":["sm","md"]}"#,
             r#"{"kind":"chat.zoom","percent":120}"#,
+            r#"{"kind":"agents.changed"}"#,
             r#"{"kind":"hosts","hosts":[{"id":"h1","name":"rigremote","endpoint":"127.0.0.1:4747"}]}"#,
             r#"{"kind":"document.text","text":"Title\n"}"#,
             r#"{"kind":"files.dropped","paths":["/tmp/a b.rs"],"x":12.5,"y":40.0}"#,

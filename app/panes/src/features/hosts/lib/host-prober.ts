@@ -1,5 +1,6 @@
 import { hostsRegistered } from '@/features/hosts/lib/host-registration'
 import { probeHost } from '@/features/hosts/lib/host-probe'
+import type { ProbeScope } from '@/features/hosts/lib/probe-scope'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import {
   destroyHostRuntime,
@@ -7,78 +8,119 @@ import {
   getOrCreateHostRuntime,
   subscribeHostStatus,
 } from '@/features/hosts/stores/host-runtime-registry'
+import type { HostStatus } from '@/features/hosts/types'
 
 const HOST_PROBE_INTERVAL_MS = 15_000
 
 const DOWN_FIRST_RETRY_MS = 1_000
 
-export function startHostProber(): () => void {
-  const loops = new Map<string, () => void>()
-  const follow = () => {
-    const configured = new Set(useHostConfigStore.getState().hosts.map((host) => host.id))
-    for (const [hostId, stop] of loops) {
-      if (configured.has(hostId)) continue
-      stop()
-      loops.delete(hostId)
-      destroyHostRuntime(hostId)
-    }
-    for (const hostId of configured) {
-      if (!loops.has(hostId)) loops.set(hostId, probeLoop(hostId))
-    }
-  }
-  follow()
-  const stopFollowing = useHostConfigStore.subscribe(follow)
+const DOWN: HostStatus = 'down'
+
+const EVERY_HOST: ProbeScope = { wants: () => true, follow: () => () => {} }
+
+const statusOf = (hostId: string) => getHostRuntime(hostId)?.getState().status
+
+export function startHostProber(scope: ProbeScope = EVERY_HOST): () => void {
+  const probes = new HostProbes(scope)
+  probes.follow()
+  const stopFollowing = [useHostConfigStore.subscribe(probes.follow), scope.follow(probes.follow)]
   return () => {
-    stopFollowing()
-    for (const stop of loops.values()) stop()
-    loops.clear()
+    for (const stop of stopFollowing) stop()
+    probes.stop()
   }
 }
 
-function probeLoop(hostId: string): () => void {
-  let stopped = false
-  let registered = false
-  let probing = false
-  let timer: ReturnType<typeof setTimeout> | undefined
-  let downRetry = DOWN_FIRST_RETRY_MS
-  const next = (delay: number) => {
-    clearTimeout(timer)
-    timer = setTimeout(() => void tick(), delay)
+class HostProbes {
+  private readonly loops = new Map<string, ProbeLoop>()
+  private readonly probed = new Set<string>()
+
+  constructor(private readonly scope: ProbeScope) {}
+
+  readonly follow = () => {
+    const configured = new Set(useHostConfigStore.getState().hosts.map((host) => host.id))
+    for (const hostId of this.probed) if (!configured.has(hostId)) this.forget(hostId)
+    for (const hostId of configured) this.match(hostId)
   }
-  const retryDown = () => {
-    next(downRetry)
-    downRetry = Math.min(downRetry * 2, HOST_PROBE_INTERVAL_MS)
+
+  stop() {
+    for (const hostId of this.loops.keys()) this.drop(hostId)
   }
-  const tick = async () => {
-    probing = true
-    const runtime = getOrCreateHostRuntime(hostId).getState()
+
+  private match(hostId: string) {
+    if (!this.scope.wants(hostId)) return this.drop(hostId)
+    if (this.loops.has(hostId)) return
+    this.probed.add(hostId)
+    this.loops.set(hostId, new ProbeLoop(hostId))
+  }
+
+  private drop(hostId: string) {
+    this.loops.get(hostId)?.stop()
+    this.loops.delete(hostId)
+  }
+
+  private forget(hostId: string) {
+    this.drop(hostId)
+    this.probed.delete(hostId)
+    destroyHostRuntime(hostId)
+  }
+}
+
+class ProbeLoop {
+  private stopped = false
+  private registered = false
+  private probing = false
+  private timer: ReturnType<typeof setTimeout> | undefined
+  private downRetry = DOWN_FIRST_RETRY_MS
+  private last: HostStatus | undefined
+  private readonly stopWatching: () => void
+
+  constructor(private readonly hostId: string) {
+    this.last = statusOf(hostId)
+    this.stopWatching = subscribeHostStatus(hostId, () => this.noticeStatus())
+    void hostsRegistered().then(() => this.begin())
+  }
+
+  stop() {
+    this.stopped = true
+    this.stopWatching()
+    clearTimeout(this.timer)
+  }
+
+  private begin() {
+    if (this.stopped) return
+    this.registered = true
+    void this.tick()
+  }
+
+  private next(delay: number) {
+    clearTimeout(this.timer)
+    this.timer = setTimeout(() => void this.tick(), delay)
+  }
+
+  private retryDown() {
+    this.next(this.downRetry)
+    this.downRetry = Math.min(this.downRetry * 2, HOST_PROBE_INTERVAL_MS)
+  }
+
+  private async tick() {
+    this.probing = true
+    const runtime = getOrCreateHostRuntime(this.hostId).getState()
     if (runtime.status === 'unknown') runtime.setStatus('probing')
-    const probe = await probeHost(hostId)
-    if (stopped) return
-    getOrCreateHostRuntime(hostId).getState().setStatus(probe.status)
-    probing = false
-    if (probe.status === 'down') {
-      retryDown()
-      return
-    }
-    downRetry = DOWN_FIRST_RETRY_MS
-    next(HOST_PROBE_INTERVAL_MS)
+    const probe = await probeHost(this.hostId)
+    if (this.stopped) return
+    getOrCreateHostRuntime(this.hostId).getState().setStatus(probe.status)
+    if (this.stopped) return
+    this.probing = false
+    if (probe.status === DOWN) return this.retryDown()
+    this.downRetry = DOWN_FIRST_RETRY_MS
+    this.next(HOST_PROBE_INTERVAL_MS)
   }
-  let last = getHostRuntime(hostId)?.getState().status
-  const stopWatching = subscribeHostStatus(hostId, () => {
-    const status = getHostRuntime(hostId)?.getState().status
-    const wentDown = status === 'down' && last !== 'down'
-    last = status
-    if (wentDown && registered && !probing && !stopped) retryDown()
-  })
-  void hostsRegistered().then(() => {
-    if (stopped) return
-    registered = true
-    void tick()
-  })
-  return () => {
-    stopped = true
-    stopWatching()
-    clearTimeout(timer)
+
+  private noticeStatus() {
+    const status = statusOf(this.hostId)
+    const wentDown = status === DOWN && this.last !== DOWN
+    this.last = status
+    const idle = this.registered && !this.probing && !this.stopped
+    if (wentDown && idle) this.retryDown()
   }
 }

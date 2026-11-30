@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
+import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import { DndScope } from '@/features/agent/chat/dnd-scope'
 import { resolveChatProjectId } from '@/features/panes/lib/chat-project'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -29,6 +30,7 @@ import { ChatViewSwitch } from '@/features/agent/controls/chat-view-switch'
 import { SelectionCluster } from '@/features/agent/controls/selection-cluster'
 import { AgentTranscript } from '@/features/agent/transcript/agent-transcript'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/agent-empty-document'
+import { useNewThreadGreeting } from '@/features/agent/hooks/use-new-thread-greeting'
 import { handleComposerKey } from '@/features/agent/chat/lib/composer-keys'
 import { useChatSend } from '@/features/agent/chat/use-chat-send'
 import { ChatDock } from '@/features/agent/chat/chat-dock'
@@ -127,11 +129,13 @@ export function AgentChatView({
       ? feedError || 'Couldn’t reach this chat. Crowbar keeps trying.'
       : undefined
   const { working, compacting } = facts
+  const handingOver = useDraftSendingStore((s) => s[chatId] ?? false)
   const telemetry = useChatTelemetry(chatId)
   const [initialScrollPosition] = useState(() => getScrollPosition(chatId))
   const dock = useDock()
   const [chatSurfaceEl, setChatSurfaceEl] = useState<HTMLElement | null>(null)
   const emptyDocRef = useRef<AgentEmptyDocumentHandle>(null)
+  const greeting = useNewThreadGreeting({ isVisible: visible })
   const confirmedModel = useConfirmedModel(`${chatId}:${providerId}`, live, launchModel)
 
   useChatOpenMark(facts.status !== undefined && facts.status !== 'connecting')
@@ -393,7 +397,9 @@ export function AgentChatView({
               note={note}
               error={composer.error}
               composer={{
+                greeting,
                 editorRef: composer.editorRef,
+                focused: isActivePane,
                 asks: facts.asks,
                 providerLabel,
                 live: canSend,
@@ -401,6 +407,7 @@ export function AgentChatView({
                 working,
                 compacting,
                 sending: prompts.sending,
+                locked: handingOver,
                 submitUnavailable: prompts.unsupported,
                 terminalWait,
                 feedError: unfollowed,

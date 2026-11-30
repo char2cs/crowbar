@@ -1,4 +1,5 @@
 use std::cell::Cell;
+use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement, SharedString, Styled as _, Window, div,
@@ -20,6 +21,8 @@ pub(crate) struct FakeSource {
     looks: Vec<(PaneId, TabLook)>,
     reviewing: Vec<PaneId>,
     previews: Vec<PaneId>,
+    pub(crate) previewed: Rc<Cell<usize>>,
+    joined: (f32, f32),
 }
 
 const FIRST_TAB: u64 = 100;
@@ -36,6 +39,8 @@ impl FakeSource {
             looks: Vec::new(),
             reviewing: Vec::new(),
             previews: Vec::new(),
+            previewed: Rc::default(),
+            joined: (0.0, 0.0),
         }
     }
 
@@ -44,6 +49,14 @@ impl FakeSource {
         pane: PaneId,
     ) -> Self {
         self.native.push(pane);
+        self
+    }
+
+    pub(crate) fn joined(
+        mut self,
+        corners: (f32, f32),
+    ) -> Self {
+        self.joined = corners;
         self
     }
 
@@ -110,6 +123,13 @@ impl PaneContent for FakeSource {
 }
 
 impl PaneChrome for FakeSource {
+    fn joined_corners(
+        &self,
+        _cx: &App,
+    ) -> (f32, f32) {
+        self.joined
+    }
+
     fn chrome_height(
         &self,
         pane: &PaneId,
@@ -150,6 +170,7 @@ impl PaneDetach for FakeSource {
         pane: &PaneId,
         _cx: &App,
     ) -> Option<AnyElement> {
+        self.previewed.set(self.previewed.get() + 1);
         let face = div()
             .debug_selector(|| PREVIEW.into())
             .w(px(PREVIEW_WIDTH))

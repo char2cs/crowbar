@@ -44,7 +44,7 @@ impl ViewButton {
             radius,
             event,
         } = self;
-        let palette = *Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(cx).palette(Surface::Window);
         let trigger = div()
             .id(id)
             .debug_selector(|| id.to_owned())

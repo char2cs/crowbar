@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
-import { chatStore, failFeed, openFeed } from '@/features/agent/stores/chat-store'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { failFeed, openFeed } from '@/features/agent/stores/feed-folds'
 import { drawTranscript as draw } from '@/__tests__/__fixtures__/agent-transcript'
 
 beforeEach(() => {

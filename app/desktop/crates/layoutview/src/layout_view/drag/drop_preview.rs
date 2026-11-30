@@ -1,7 +1,7 @@
 use gpui::{Hsla, InteractiveElement, ParentElement, Styled, div, px};
 use layout::Rect;
+use ui::stroke;
 
-const PREVIEW_BORDER: f32 = 2.0;
 const PREVIEW_FILL: f32 = 0.14;
 const PREVIEW_RING: f32 = 0.25;
 
@@ -24,14 +24,14 @@ fn tinted(accent: Hsla) -> gpui::Div {
         .absolute()
         .size_full()
         .rounded(ui::radius::LG)
-        .border(px(PREVIEW_BORDER))
+        .border(stroke::HAIRLINE)
         .border_color(accent)
         .bg(accent.opacity(PREVIEW_FILL))
         .shadow(vec![gpui::BoxShadow {
             color: accent.opacity(PREVIEW_RING),
             offset: gpui::point(px(0.0), px(0.0)),
             blur_radius: px(0.0),
-            spread_radius: px(1.0),
+            spread_radius: stroke::HAIRLINE,
             inset: false,
         }])
 }
@@ -62,6 +62,14 @@ mod tests {
                 .size_full()
                 .child(drop_preview(RECT, red()))
         }
+    }
+
+    #[test]
+    fn the_preview_is_outlined_with_a_hairline() {
+        let mut preview = tinted(red());
+        let widths = preview.style().border_widths.clone();
+        let hairline = Some(px(1.0).into());
+        assert_eq!((widths.top, widths.left), (hairline, hairline));
     }
 
     #[gpui::test]

@@ -27,13 +27,13 @@ impl EditorPanes {
         cx: &App,
     ) {
         let panes = self.panes.borrow();
-        let Some(followed) = panes.get(pane) else {
-            return;
+        let shown = panes
+            .get(pane)
+            .and_then(|followed| Some((followed, followed.view()?.read(cx).text(cx))));
+        let Some((followed, text)) = shown else {
+            let nothing = "this pane holds nothing to save";
+            return send(&self.requests, save_failed(pane.clone(), &nothing));
         };
-        let Some(view) = followed.view() else {
-            return;
-        };
-        let text = view.read(cx).text(cx);
         let saved = SavedFile {
             path: path.clone(),
             text: text.clone(),
@@ -59,6 +59,7 @@ impl EditorPanes {
         followed.target.file = Some(saved.path.clone());
         saved.path.as_str().clone_into(&mut followed.target.label);
         followed.target.arrival = Arrival::Restored;
+        followed.key = self.key_of(&followed.target);
         followed.told = followed
             .view()
             .map(|view| listen(view, (&file_pane, &self.requests), cx));
@@ -310,21 +311,19 @@ mod tests {
                 .unwrap(),
             state: protocol::PaneState::new(json!({"untitled": true})).unwrap(),
         };
-        let commands = [
-            layout::Command::AddTab {
-                id: layout::TabId(2),
-                title: String::new(),
-                space: layout::SpaceId::default(),
-            },
-            layout::Command::OpenPane {
-                tab: layout::TabId(2),
-                instance,
-                placement: None,
-            },
-        ];
-        for command in commands {
-            layout.apply(command).unwrap();
-        }
+        let add = layout::Command::AddTab {
+            id: layout::TabId(2),
+            title: String::new(),
+            space: layout::SpaceId::default(),
+        };
+        layout.apply(add).unwrap();
+        crate::test_support::host_chat(&mut layout, layout::TabId(2), Some("c2"));
+        let open = layout::Command::OpenPane {
+            tab: layout::TabId(2),
+            instance,
+            placement: None,
+        };
+        layout.apply(open).unwrap();
         layout
     }
 

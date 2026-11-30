@@ -1,39 +1,101 @@
+.agent-chat .leaving-slot {
+  display: block;
+  flex: none;
+  overflow: hidden;
+}
+.agent-chat .stream > .leaving-slot {
+  margin-top: calc(-1 * var(--stream-gap));
+}
+.agent-chat .stream > .leaving-slot > .activity {
+  margin-top: var(--stream-gap);
+}
 .agent-chat .activity {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 4px 0;
-  font-size: 14px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border);
   color: var(--muted-foreground);
-  margin-top: -14px;
 }
-.agent-chat .activity .hd {
+.agent-chat .activity .live-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.agent-chat .activity .live-toggle:disabled {
+  cursor: default;
+}
+.agent-chat .activity .live-toggle:enabled:hover {
+  color: var(--foreground);
+}
+.agent-chat .activity .live-lines {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+.agent-chat .activity :is(.hd, .live) {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.agent-chat .activity .hd > span {
-  display: flex;
   min-width: 0;
 }
-.agent-chat .activity .hd .dim {
-  flex: none;
-  white-space: pre;
-  font-family: var(--editor-font-family, ui-monospace, monospace);
-  font-size: 11.5px;
+.agent-chat .activity .hd {
+  height: 24px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
-.agent-chat .activity .verb {
+.agent-chat .activity .live {
+  height: 21px;
+  font-size: 12px;
+}
+.agent-chat .activity .live > svg {
+  flex: none;
+}
+.agent-chat .activity :is(.verb, .live code) {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--foreground);
 }
-.agent-chat .activity .dim {
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
+.agent-chat .activity .verb {
+  flex: 0 1 auto;
+  background: linear-gradient(
+      90deg,
+      var(--muted-foreground) 35%,
+      var(--foreground) 50%,
+      var(--muted-foreground) 65%
+    )
+    0 0 / 200% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: chat-shimmer 1.6s steps(24) infinite;
+}
+@keyframes chat-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-chat .activity .verb {
+    background: none;
+    color: inherit;
+    animation: none;
+  }
+}
+.agent-chat .activity .live code {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
 }
 .agent-chat .activity .reasoning-subtitle {
   margin: 0;

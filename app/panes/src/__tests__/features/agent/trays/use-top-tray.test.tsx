@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { LedgerRow } from '@/features/agent/api/chat-rows'
-import { applyFeedFrame, chatStore, openFeed } from '@/features/agent/stores/chat-store'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
 import { useTopTray } from '@/features/agent/trays/use-top-tray'
 import { ledger } from '@/__tests__/__fixtures__/ledger-rows'
@@ -52,6 +53,18 @@ describe('useTopTray', () => {
     )
     expect(result.current.queued.map((i) => i.requestId)).toEqual(['q'])
     expect(result.current.failed?.requestId).toBe('f')
+  })
+
+  it('leaves the opening prompt of a chat not yet followed to the transcript', () => {
+    chatStore.setState({
+      feeds: {},
+      outbox: { 'chat-1': [item('a', 'queued'), item('b', 'queued')] },
+    })
+    openFeed('chat-1')
+
+    const { result } = renderHook(() => useTopTray('chat-1', undefined))
+
+    expect(result.current.queued.map((i) => i.requestId)).toEqual(['b'])
   })
 
   it('holds the decided asks since the last message until the next one is typed or sent', () => {

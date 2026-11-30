@@ -10,7 +10,7 @@ use crate::gesture::DragSession;
 use crate::gesture::Press;
 use crate::gesture::Settle;
 use crate::gesture::StripDrag;
-use crate::strip_metrics;
+use crate::strip_metrics::BODY_TOP;
 use crate::tab_bar::TabBar;
 
 pub(crate) fn follow_pointer(
@@ -102,11 +102,16 @@ impl TabBar {
         let (now, motion) = ((self.clock)(), Motion::of(cx));
         let x = self.content_x(position);
         let crossing = self.crossing(position);
-        if let Some(drag) = &mut self.drag {
-            drag.aim(x);
-            drag.follow(position, now, motion);
+        let moves = crossing.is_some() || self.moves_the_held_tab(position);
+        let Some(drag) = &mut self.drag else {
+            return;
+        };
+        let target = drag.engine.target();
+        drag.aim(x);
+        drag.follow(position, now, motion);
+        if moves || drag.engine.target() != target {
+            cx.notify();
         }
-        cx.notify();
         if let Some(crossing) = crossing {
             cx.emit(crossing);
         }
@@ -116,7 +121,7 @@ impl TabBar {
         &mut self,
         position: Point<Pixels>,
     ) -> Option<Event> {
-        let outside = !self.row.contains(&position);
+        let outside = self.detaches(position);
         let drag = self.drag.as_mut()?;
         let tab = drag.engine.tab()?;
         if outside {
@@ -168,12 +173,14 @@ impl TabBar {
         let ids = self.tabs.iter().map(|tab| tab.id).collect();
         let spans = self.slot_spans();
         let x = self.content_x(press.origin);
+        let among = self.reorder_range(press.index);
         let Some(engine) = StripDrag::begin(ids, spans, press.index, x) else {
             return;
         };
-        let grab_y =
-            f32::from(press.origin.y - self.row.origin.y) - strip_metrics::SCROLLER_PADDING;
+        let engine = engine.among(among);
+        let grab_y = f32::from(press.origin.y - self.row.origin.y) - BODY_TOP;
         self.drag = Some(DragSession::new(engine, position, grab_y, self.tabs.len()));
+        self.drag_to(position, cx);
         cx.notify();
     }
 
@@ -185,12 +192,11 @@ impl TabBar {
         let Some(tab) = drag.engine.tab() else {
             return;
         };
-        let x = self.content_x(drag.pointer);
         let slot = self
             .slot_spans()
             .get(drag.engine.target())
             .map_or(0.0, |span| span.x);
-        let from = drag.engine.ghost_x(x) - slot;
+        let from = self.held_x(drag) - slot;
         self.settle = Some(Settle::new(tab, from, (self.clock)(), Motion::of(cx)));
     }
 }
@@ -209,9 +215,9 @@ mod tests {
     use layout::{Command, TabId};
 
     use crate::event::Event;
-    use crate::test_support::{open, view};
+    use crate::test_support::{Harness, open, pinned, view};
 
-    fn tabs() -> Vec<crate::pill::TabView> {
+    fn tabs() -> Vec<crate::tab::TabView> {
         vec![view(1, &["a"]), view(2, &["b"]), view(3, &["c"])]
     }
 
@@ -229,7 +235,7 @@ mod tests {
     fn clicking_a_tab_activates_it(cx: &mut TestAppContext) {
         let harness = open(cx, tabs(), 1);
         let (cx, events) = (harness.cx, harness.events);
-        cx.simulate_click(point(px(8.0 + 240.0 + 120.0), px(21.0)), Modifiers::none());
+        cx.simulate_click(point(px(-3.0 + 240.0 + 120.0), px(21.0)), Modifiers::none());
         assert_eq!(
             applied(&events.borrow()),
             vec![vec![Command::ActivateTab { tab: TabId(2) }]],
@@ -242,10 +248,10 @@ mod tests {
         let harness = open(cx, tabs(), 1);
         let (cx, events) = (harness.cx, harness.events);
         let at = |x: f32| point(px(x), px(21.0));
-        cx.simulate_mouse_down(at(8.0 + 100.0), MouseButton::Left, Modifiers::none());
-        cx.simulate_mouse_move(at(8.0 + 160.0), MouseButton::Left, Modifiers::none());
-        cx.simulate_mouse_move(at(8.0 + 330.0), MouseButton::Left, Modifiers::none());
-        cx.simulate_mouse_up(at(8.0 + 330.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_down(at(-3.0 + 100.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(at(-3.0 + 160.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(at(-3.0 + 330.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(at(-3.0 + 330.0), MouseButton::Left, Modifiers::none());
         assert_eq!(
             applied(&events.borrow()),
             vec![vec![Command::MoveTab {
@@ -270,8 +276,8 @@ mod tests {
         let (cx, events) = (harness.cx, harness.events);
         let none = Modifiers::none();
         let below = point(px(400.0), px(300.0));
-        cx.simulate_mouse_down(point(px(350.0), px(21.0)), MouseButton::Left, none);
-        cx.simulate_mouse_move(point(px(370.0), px(21.0)), MouseButton::Left, none);
+        cx.simulate_mouse_down(point(px(370.0), px(21.0)), MouseButton::Left, none);
+        cx.simulate_mouse_move(point(px(390.0), px(21.0)), MouseButton::Left, none);
         cx.simulate_mouse_move(below, MouseButton::Left, none);
         cx.simulate_mouse_up(below, MouseButton::Left, none);
         let tab = TabId(2);
@@ -294,8 +300,8 @@ mod tests {
         let harness = open(cx, tabs(), 1);
         let (bar, cx) = (harness.bar, harness.cx);
         let none = Modifiers::none();
-        cx.simulate_mouse_down(point(px(108.0), px(21.0)), MouseButton::Left, none);
-        cx.simulate_mouse_move(point(px(130.0), px(21.0)), MouseButton::Left, none);
+        cx.simulate_mouse_down(point(px(128.0), px(21.0)), MouseButton::Left, none);
+        cx.simulate_mouse_move(point(px(150.0), px(21.0)), MouseButton::Left, none);
         cx.simulate_mouse_move(point(px(600.0), px(300.0)), MouseButton::Left, none);
         let source = bar.read_with(cx, |bar, _| {
             let drag = bar.drag.as_ref()?;
@@ -314,8 +320,8 @@ mod tests {
         let (cx, events) = (harness.cx, harness.events);
         let none = Modifiers::none();
         let below = point(px(400.0), px(300.0));
-        cx.simulate_mouse_down(point(px(350.0), px(21.0)), MouseButton::Left, none);
-        cx.simulate_mouse_move(point(px(370.0), px(21.0)), MouseButton::Left, none);
+        cx.simulate_mouse_down(point(px(370.0), px(21.0)), MouseButton::Left, none);
+        cx.simulate_mouse_move(point(px(390.0), px(21.0)), MouseButton::Left, none);
         cx.simulate_mouse_move(below, MouseButton::Left, none);
         cx.simulate_mouse_move(point(px(370.0), px(21.0)), MouseButton::Left, none);
         cx.simulate_mouse_move(point(px(372.0), px(21.0)), MouseButton::Left, none);
@@ -330,17 +336,174 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_held_tab_comes_off_15px_beyond_the_row_and_seats_again_within_it(cx: &mut TestAppContext) {
+        let cases = [
+            ("below", (370.0, 58.0), (370.0, 59.0)),
+            ("above", (370.0, -14.0), (370.0, -15.0)),
+            ("before its start", (-14.0, 21.0), (-15.0, 21.0)),
+        ];
+        for (name, near, far) in cases {
+            comes_off_and_seats(&mut cx.new_app(), (name, near, far));
+        }
+    }
+
+    type Edge = (&'static str, (f32, f32), (f32, f32));
+
+    fn comes_off_and_seats(
+        cx: &mut TestAppContext,
+        (name, near, far): Edge,
+    ) {
+        let Harness { cx, events, .. } = open(cx, tabs(), 1);
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        let none = Modifiers::none();
+        let grab = point(px(370.0), px(21.0));
+        let slot = cx.debug_bounds("tab-slot-1").expect("slot");
+        let held_by = grab - slot.origin - point(px(3.0), px(8.0));
+        let [near, far] = [near, far].map(|(x, y)| point(px(x), px(y)));
+        cx.simulate_mouse_down(grab, MouseButton::Left, none);
+        cx.simulate_mouse_move(point(px(390.0), px(21.0)), MouseButton::Left, none);
+        cx.simulate_mouse_move(near, MouseButton::Left, none);
+        let seated = cx.debug_bounds("tab-ghost").expect("held").origin.y;
+        assert_eq!(left_the_strip(&events.borrow()), Vec::new(), "{name} near");
+        assert_eq!(seated, px(8.0), "{name}: on the row");
+        cx.simulate_mouse_move(far, MouseButton::Left, none);
+        let floating = cx.debug_bounds("tab-ghost").expect("carried").origin;
+        assert_eq!(floating, far - held_by, "{name}: free under the hand");
+        cx.simulate_mouse_move(near, MouseButton::Left, none);
+        let back = cx.debug_bounds("tab-ghost").expect("seated").origin.y;
+        assert_eq!(back, px(8.0), "{name}: seated again");
+        let tab = TabId(2);
+        let out = Event::DragOut { tab, position: far };
+        let expected = vec![out, Event::DragCancel];
+        assert_eq!(left_the_strip(&events.borrow()), expected, "{name}");
+    }
+
+    #[gpui::test]
+    fn a_tab_let_go_just_below_the_row_is_still_reordered(cx: &mut TestAppContext) {
+        let harness = open(cx, tabs(), 1);
+        let (cx, events) = (harness.cx, harness.events);
+        let none = Modifiers::none();
+        let below = point(px(330.0), px(55.0));
+        cx.simulate_mouse_down(point(px(97.0), px(21.0)), MouseButton::Left, none);
+        cx.simulate_mouse_move(point(px(157.0), px(21.0)), MouseButton::Left, none);
+        cx.simulate_mouse_move(below, MouseButton::Left, none);
+        cx.simulate_mouse_up(below, MouseButton::Left, none);
+        let command = Command::MoveTab {
+            tab: TabId(1),
+            to_index: 1,
+        };
+        assert_eq!(events.borrow().as_slice(), &[Event::Apply(vec![command])]);
+    }
+
+    #[gpui::test]
+    fn a_move_that_leaves_the_held_tab_where_it_is_redraws_nothing(cx: &mut TestAppContext) {
+        let harness = open(cx, tabs(), 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        let none = Modifiers::none();
+        let at = |x: f32, y: f32| point(px(x), px(y));
+        cx.simulate_mouse_down(at(370.0, 21.0), MouseButton::Left, none);
+        cx.simulate_mouse_move(at(390.0, 21.0), MouseButton::Left, none);
+        cx.run_until_parked();
+        let told = std::rc::Rc::new(std::cell::Cell::new(0));
+        let count = std::rc::Rc::clone(&told);
+        let _watch = cx.update(|_, cx| cx.observe(&bar, move |_, _| count.set(count.get() + 1)));
+        for y in [24.0, 40.0, 5.0, 21.0] {
+            cx.simulate_mouse_move(at(390.0, y), MouseButton::Left, none);
+        }
+        assert_eq!(told.get(), 0, "only up and down");
+        cx.simulate_mouse_move(at(400.0, 21.0), MouseButton::Left, none);
+        assert_eq!(told.get(), 1, "along the row");
+    }
+
+    #[gpui::test]
+    fn a_move_up_or_down_after_the_strip_scrolled_still_makes_room(cx: &mut TestAppContext) {
+        let many = (1..=12).map(|id| view(id, &["a"])).collect();
+        let harness = open(cx, many, 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        cx.simulate_resize(gpui::size(px(600.0), px(400.0)));
+        cx.run_until_parked();
+        let none = Modifiers::none();
+        let at = |x: f32, y: f32| point(px(x), px(y));
+        cx.simulate_mouse_down(at(7.0, 21.0), MouseButton::Left, none);
+        cx.simulate_mouse_move(at(280.0, 21.0), MouseButton::Left, none);
+        bar.update(cx, |bar, cx| {
+            bar.scroll.set_offset(at(-20.0, 0.0));
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let told = std::rc::Rc::new(std::cell::Cell::new(0));
+        let count = std::rc::Rc::clone(&told);
+        let _watch = cx.update(|_, cx| cx.observe(&bar, move |_, _| count.set(count.get() + 1)));
+        cx.simulate_mouse_move(at(280.0, 25.0), MouseButton::Left, none);
+        assert!(told.get() > 0, "the target moved with the scroll");
+    }
+
+    #[gpui::test]
     fn releasing_a_drag_where_it_started_writes_nothing(cx: &mut TestAppContext) {
         let harness = open(cx, tabs(), 1);
         let (cx, events) = (harness.cx, harness.events);
         let at = |x: f32| point(px(x), px(21.0));
-        cx.simulate_mouse_down(at(108.0), MouseButton::Left, Modifiers::none());
-        cx.simulate_mouse_move(at(130.0), MouseButton::Left, Modifiers::none());
-        cx.simulate_mouse_move(at(108.0), MouseButton::Left, Modifiers::none());
-        cx.simulate_mouse_up(at(108.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_down(at(128.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(at(150.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(at(128.0), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(at(128.0), MouseButton::Left, Modifiers::none());
         assert!(
             applied(&events.borrow()).is_empty(),
             "no command for a no-op drop"
         );
+    }
+
+    fn dragged(
+        cx: &mut TestAppContext,
+        (from, to): (f32, f32),
+    ) -> Vec<Vec<Command>> {
+        let tabs = vec![
+            pinned(1, &["a"]),
+            pinned(2, &["b"]),
+            view(3, &["c"]),
+            view(4, &["d"]),
+        ];
+        let harness = open(cx, tabs, 1);
+        let (cx, events) = (harness.cx, harness.events);
+        let at = |x: f32| point(px(x), px(21.0));
+        let none = Modifiers::none();
+        cx.simulate_mouse_down(at(from), MouseButton::Left, none);
+        cx.simulate_mouse_move(at(from + 20.0), MouseButton::Left, none);
+        cx.simulate_mouse_move(at(to), MouseButton::Left, none);
+        cx.simulate_mouse_up(at(to), MouseButton::Left, none);
+        let events = events.borrow();
+        applied(&events)
+    }
+
+    fn moved(
+        tab: u64,
+        to_index: usize,
+    ) -> Vec<Vec<Command>> {
+        let tab = TabId(tab);
+        vec![vec![Command::MoveTab { tab, to_index }]]
+    }
+
+    #[gpui::test]
+    fn a_drag_reorders_a_tab_only_among_the_tabs_pinned_as_it_is(cx: &mut TestAppContext) {
+        let slot = |index: f32| -3.0 + index * 240.0 + 100.0;
+        let cases = [
+            (
+                "pinned past the unpinned",
+                (slot(0.0), slot(3.0)),
+                moved(1, 1),
+            ),
+            ("the last pinned", (slot(1.0), slot(3.0)), Vec::new()),
+            (
+                "unpinned past the pinned",
+                (slot(3.0), slot(0.0)),
+                moved(4, 2),
+            ),
+            ("the first unpinned", (slot(2.0), slot(0.0)), Vec::new()),
+        ];
+        for (name, path, expected) in cases {
+            assert_eq!(dragged(&mut cx.new_app(), path), expected, "{name}");
+        }
     }
 }

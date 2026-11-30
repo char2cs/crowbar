@@ -13,13 +13,21 @@ pub(crate) fn of(
     surface_for(state.settings.get(CHAT_BY_DEFAULT), command)
 }
 
+pub(crate) fn drafts_new_threads(state: &State) -> bool {
+    chat_first(state.settings.get(CHAT_BY_DEFAULT))
+}
+
+fn chat_first(stored: Option<Value>) -> bool {
+    stored.and_then(|value| value.as_bool()).unwrap_or(true)
+}
+
 fn surface_for(
     stored: Option<Value>,
     command: &Command,
 ) -> Surface {
-    let chat_first = stored.and_then(|value| value.as_bool()).unwrap_or(true);
+    let chat_first = chat_first(stored);
     match command {
-        Command::NewTerminalThread(_) => Surface::Terminal,
+        Command::NewTerminalThread(_) | Command::ComposeThread(_) => Surface::Terminal,
         Command::NewThread(_) | Command::NewChat(_) | Command::Thread(_) if !chat_first => {
             Surface::Terminal
         },
@@ -38,6 +46,7 @@ mod tests {
         let new = Command::NewThread(ProjectId::from("p"));
         let thread = Command::Thread(RowId::from("r"));
         let terminal_thread = Command::NewTerminalThread(ProjectId::from("p"));
+        let composed = Command::ComposeThread(ProjectId::from("p"));
         let fork = Command::Fork {
             parent: RowId::from("r"),
             name: "f".into(),
@@ -50,7 +59,8 @@ mod tests {
             (terminal_first.clone(), &new, Surface::Terminal),
             (terminal_first.clone(), &thread, Surface::Terminal),
             (terminal_first.clone(), &fork, Surface::Default),
-            (chat_first, &terminal_thread, Surface::Terminal),
+            (chat_first.clone(), &terminal_thread, Surface::Terminal),
+            (chat_first, &composed, Surface::Terminal),
             (terminal_first, &Command::OpenSettings, Surface::Default),
         ];
         for (stored, command, expected) in cases {

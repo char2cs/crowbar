@@ -1,28 +1,38 @@
 use gpui::{AnyElement, App, IntoElement as _, Window, div};
+use keymap::Keymap;
 use protocol::PaneId;
 
-use crate::panes::content::new_tab::new_tab_panes::NewTabPanes;
+use crate::panes::content::ide_menu::ide_menu_panes::IdeMenuPanes;
+use crate::panes::content::settings_panes::SettingsPanes;
 use crate::panes::editor::editor_panes::EditorPanes;
 use crate::panes::terminals::terminal_panes::TerminalPanes;
-use crate::panes::tracking::titles::Titles;
+
+mod native_scroll;
 
 pub(crate) struct NativePanes {
     terminals: TerminalPanes,
-    new_tabs: NewTabPanes,
+    ide_menus: IdeMenuPanes,
     editors: EditorPanes,
+    settings: SettingsPanes,
 }
 
 impl NativePanes {
     pub(crate) fn new(
         terminals: TerminalPanes,
-        new_tabs: NewTabPanes,
+        ide_menus: IdeMenuPanes,
         editors: EditorPanes,
+        settings: SettingsPanes,
     ) -> Self {
         Self {
             terminals,
-            new_tabs,
+            ide_menus,
             editors,
+            settings,
         }
+    }
+
+    pub(crate) fn settings(&self) -> &SettingsPanes {
+        &self.settings
     }
 
     pub(crate) fn editors(&self) -> &EditorPanes {
@@ -32,10 +42,20 @@ impl NativePanes {
     pub(crate) fn follow(
         &self,
         (layout, space): (&layout::Layout, &str),
-        titles: &Titles,
+        keymap: &Keymap,
     ) {
-        self.new_tabs.follow(layout, titles);
+        self.terminals.release();
+        self.ide_menus.follow(layout, keymap);
         self.editors.follow(layout, space);
+        self.settings.follow(layout, space);
+    }
+
+    pub(crate) fn data_changed(
+        &self,
+        cx: &mut App,
+    ) {
+        self.editors.data_changed(cx);
+        self.terminals.data_changed();
     }
 
     pub(crate) fn apply_terminal_settings(
@@ -54,22 +74,22 @@ impl NativePanes {
     ) {
         self.terminals.focus(pane, window, cx);
         self.editors.focus(pane, window, cx);
+        self.settings.focus(pane, window, cx);
     }
 
     pub(crate) fn is_native(
         &self,
         pane: &PaneId,
     ) -> bool {
-        self.terminals.is_terminal(pane) || self.new_tabs.contains(pane) || self.editors.draws(pane)
+        self.terminals.is_terminal(pane) || self.editors.draws(pane) || self.settings.contains(pane)
     }
 
     pub(crate) fn empty_editor(
         &self,
         chat: &PaneId,
-        cx: &mut App,
     ) -> AnyElement {
-        match self.new_tabs.empty_editor(chat, cx) {
-            Some(page) => page.into_any_element(),
+        match self.ide_menus.empty_editor(chat) {
+            Some(menu) => menu.into_any_element(),
             None => div().into_any_element(),
         }
     }
@@ -80,11 +100,11 @@ impl NativePanes {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        if let Some(page) = self.new_tabs.view(pane, cx) {
-            return page.into_any_element();
-        }
         if let Some(editor) = self.editors.content(pane, window, cx) {
             return editor;
+        }
+        if let Some(view) = self.settings.view(pane, window, cx) {
+            return view.into_any_element();
         }
         match self.terminals.view(pane, window, cx) {
             Some(view) => view.into_any_element(),
@@ -122,9 +142,36 @@ mod tests {
     fn native() -> NativePanes {
         NativePanes::new(
             idle_terminals(TerminalIds::default()),
-            NewTabPanes::new(async_channel::unbounded().0),
+            IdeMenuPanes::new(async_channel::unbounded().0),
             crate::test_support::idle_editors(),
+            crate::test_support::idle_settings(),
         )
+    }
+
+    #[gpui::test]
+    fn following_a_layout_without_a_terminal_drops_its_view(cx: &mut gpui::TestAppContext) {
+        cx.executor().allow_parking();
+        cx.update(|cx| ui::init(cx).unwrap());
+        let ids = TerminalIds::default();
+        ids.follow(&crate::test_support::terminal_layout(Some("c1")));
+        let native = NativePanes::new(
+            idle_terminals(ids.clone()),
+            IdeMenuPanes::new(async_channel::unbounded().0),
+            crate::test_support::idle_editors(),
+            crate::test_support::idle_settings(),
+        );
+        let (_root, cx) = cx.add_window_view(|_, _| gpui::Empty);
+        let pane = PaneId::new("t1").unwrap();
+        let view = cx.update(|window, cx| native.terminals.view(&pane, window, cx));
+        let view = view.expect("a terminal").downgrade();
+        let gone = layout::Layout::default();
+        ids.follow(&gone);
+        native.follow((&gone, ""), &Keymap::defaults());
+        cx.run_until_parked();
+        assert!(
+            view.upgrade().is_none(),
+            "released without being asked again"
+        );
     }
 
     #[test]

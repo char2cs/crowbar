@@ -2,7 +2,8 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { LedgerRow } from '@/features/agent/api/chat-rows'
 import { useComposerFacts, useWorkingLineFacts } from '@/features/agent/chat/use-composer-facts'
-import { applyFeedFrame, chatStore, openFeed } from '@/features/agent/stores/chat-store'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import { delta, ledger } from '@/__tests__/__fixtures__/ledger-rows'
 
 const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type: 'row', row }))
@@ -88,7 +89,7 @@ describe('useComposerFacts', () => {
       l.row('subagent', { phase: 'start', type: 'explore' }, { turnId: 'turn-1', scope: 'sub-1' }),
     )
     expect(result.current.activeTodo).toBe('Survey docs')
-    expect(result.current.toolLabel).toBe('Running npm test')
+    expect(result.current.activeTool?.id).toBe('t:x')
     expect(result.current.agents).toBe(1)
     push(
       l.row(
@@ -97,7 +98,7 @@ describe('useComposerFacts', () => {
         { turnId: 'turn-1' },
       ),
     )
-    expect(result.current.toolLabel).toBeUndefined()
+    expect(result.current.activeTool).toBeUndefined()
   })
 
   it('reads a reply streaming ahead of its rows as streaming', () => {

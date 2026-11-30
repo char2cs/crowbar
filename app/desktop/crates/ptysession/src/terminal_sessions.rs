@@ -6,6 +6,7 @@ use std::sync::Arc;
 use async_channel::Sender;
 use protocol::{DaemonTransport, HostId, PaneOrigin, RelayScope};
 use tokio::runtime::Handle;
+use tokio::task::JoinHandle;
 use tokio::time::timeout;
 
 use crate::connection::Connection;
@@ -89,6 +90,27 @@ impl TerminalSessions {
             origin: origin.to_owned(),
             dial,
             ready: Readiness::immediate(),
+        }
+    }
+
+    pub fn end(
+        &self,
+        base: SessionPaths,
+        session: String,
+    ) -> JoinHandle<()> {
+        let sessions = self.clone();
+        self.runtime
+            .spawn(async move { sessions.stop(&base, &session).await })
+    }
+
+    async fn stop(
+        &self,
+        base: &SessionPaths,
+        session: &str,
+    ) {
+        self.ready.wait().await;
+        if let Err(error) = self.rest.kill(base, session).await {
+            emit(&TerminalSessionEvent::Failed { error: &error });
         }
     }
 
@@ -283,6 +305,16 @@ mod tests {
         let refused = close_the_view(&daemon_refusing_kills()).await;
         let stop_failed = Report::StopFailed(KILL_REFUSED.into());
         assert_eq!(refused, [bound(), stop_failed]);
+    }
+
+    #[tokio::test]
+    async fn ending_a_session_nothing_shows_kills_it_without_attaching() {
+        let daemon = daemon();
+        let base = SessionPaths::chat("c1").unwrap();
+        let sessions = sessions(&daemon, refusing_dial());
+        sessions.end(base, "s1".into()).await.unwrap();
+        let seen = daemon.seen.lock().unwrap().clone();
+        assert_eq!(seen, ["DELETE /v0/chats/c1/terminals/s1"]);
     }
 
     async fn failed_start(

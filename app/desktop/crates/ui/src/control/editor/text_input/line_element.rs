@@ -26,15 +26,18 @@ pub(crate) const PLACEHOLDER_OPACITY: f32 = 0.72;
 
 pub(crate) struct LineElement<S: LineSurface> {
     input: Entity<S>,
-    palette: &'static Palette,
+    palette: Palette,
 }
 
 impl<S: LineSurface> LineElement<S> {
     pub(crate) fn new(
         input: Entity<S>,
-        palette: &'static Palette,
+        palette: &Palette,
     ) -> Self {
-        Self { input, palette }
+        Self {
+            input,
+            palette: *palette,
+        }
     }
 
     fn aligned(
@@ -46,7 +49,7 @@ impl<S: LineSurface> LineElement<S> {
         if !self.input.read(cx).centered() {
             return bounds;
         }
-        let spare = (bounds.size.width - line.width()).max(px(0.0));
+        let spare = (bounds.size.width - line.width() - px(CARET_WIDTH)).max(px(0.0));
         Bounds::new(
             point(bounds.left() + spare / 2.0, bounds.top()),
             size(bounds.size.width - spare, bounds.size.height),
@@ -101,14 +104,12 @@ impl<S: LineSurface> LineElement<S> {
             strikethrough: None,
         };
         let marked = input.marked_range().filter(|_| !empty);
-        let marked_free = marked.is_none();
         let runs = runs_for(shown.len(), marked, &base);
         let font_size = style.font_size.to_pixels(window.rem_size());
-        let em = input.tracking() * f32::from(u8::from(marked_free));
         let line = window
             .text_system()
             .shape_line(shown, font_size, &runs, None);
-        TrackedLine::of(line, crate::foundation::tracking::at(em, font_size), color)
+        TrackedLine::of(line, Pixels::ZERO, color)
     }
 }
 

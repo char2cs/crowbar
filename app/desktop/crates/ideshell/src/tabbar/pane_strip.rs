@@ -1,6 +1,6 @@
 use gpui::{
-    App, Entity, InteractiveElement, IntoElement, ParentElement, RenderOnce, SharedString,
-    StatefulInteractiveElement, Styled, Window, canvas, div, px,
+    App, Entity, InteractiveElement, IntoElement, ParentElement, RenderOnce, ScrollHandle,
+    SharedString, StatefulInteractiveElement, Styled, Window, canvas, div, px,
 };
 use protocol::PaneId;
 use ui::{IconName, MenuAction, MenuItem, Palette, Placement, Surface, Theme};
@@ -11,19 +11,14 @@ use crate::tabbar::overflow_entry::OverflowEntry;
 use crate::tabbar::review_button::review_button;
 use crate::tabbar::strip_state::StripState;
 use crate::tabbar::strip_state::input_mode::InputMode;
-use crate::tabbar::tab::chat_tab::ChatTab;
 use crate::tabbar::tab::strip_tab::StripTab;
 use crate::tabbar::tab::tab_state::TabState;
 use crate::tabbar::tab_actions::{StripKeys, TabAction, TabMove};
-use crate::toprow::row_button::RowButton;
-use crate::toprow::row_ink::RowInk;
-use crate::toprow::split_toggle::SplitToggle;
+use crate::toprow::row_button::{RowButton, SIZE as BUTTON_SIZE};
 
 pub const STRIP_HEIGHT: f32 = 42.0;
-const PAD_X: f32 = 8.0;
-const PAD_Y: f32 = 4.0;
-const GAP: f32 = 6.0;
-const MORE_SIZE: f32 = 24.0;
+const PAD_X: f32 = 6.0;
+const GAP: f32 = 3.0;
 const MORE_GLYPH: f32 = 14.0;
 
 type Shown = (PaneId, usize);
@@ -31,10 +26,11 @@ type Shown = (PaneId, usize);
 #[derive(IntoElement)]
 pub struct PaneStrip {
     pub key: PaneId,
-    pub toggle: SplitToggle,
-    pub chat_tab: Option<ChatTab>,
+    pub scroll: ScrollHandle,
+    pub split: TabAction,
+    pub close: TabAction,
     pub tabs: Vec<StripTab>,
-    pub shown: usize,
+    pub shown: Option<usize>,
     pub reorder: TabMove,
     pub add: TabAction,
     pub keys: StripKeys,
@@ -48,10 +44,11 @@ impl RenderOnce for PaneStrip {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(cx).palette(Surface::Window);
         let name = self.key.as_str();
         let state = window.use_keyed_state(id_of(name, "state"), cx, |_, cx| StripState::new(cx));
         let shown = shown_of(&self);
+        state.update(cx, |state, _| state.scroll = self.scroll);
         let (focus, scroll, overflowing) = {
             let held = state.read(cx);
             (held.focus.clone(), held.scroll.clone(), held.overflowing)
@@ -60,14 +57,14 @@ impl RenderOnce for PaneStrip {
         let keys = self.keys;
         let (measuring, typing, pressing) = (state.clone(), state.clone(), state.clone());
         let landing = strip_pointer::probe(state.clone(), self.reorder);
+        let spacer = self.tabs.is_empty().then(|| div().flex_1());
         let tabs = (!self.tabs.is_empty()).then(|| {
             scroller(name, &scroll)
-                .children(self.chat_tab)
                 .children(CarriedTab::seated(ringing(self.tabs, mode), &state, cx))
                 .child(add_button(name, self.add))
         });
         let more = overflowing.then(|| more_tabs(name, self.overflow, palette));
-        row(name)
+        row(name, palette)
             .track_focus(&focus)
             .on_key_down(move |event, window, cx| {
                 StripState::use_mode(&typing, InputMode::Keyboard, cx);
@@ -77,23 +74,29 @@ impl RenderOnce for PaneStrip {
                 StripState::use_mode(&pressing, InputMode::Pointer, cx);
                 window.focus(&focus, cx);
             })
-            .child(self.toggle)
             .children(tabs)
+            .children(spacer)
             .child(probe(&scroll, (measuring, shown)))
             .child(landing)
             .children(more)
             .children(self.review.map(|review| review_button(name, review)))
+            .children(shell_buttons(name, (self.split, self.close)))
     }
 }
 
-fn row(name: &str) -> gpui::Stateful<gpui::Div> {
+fn row(
+    name: &str,
+    palette: &Palette,
+) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id_of(name, "row"))
+        .debug_selector(|| "pane-strip-row".into())
         .flex()
         .items_center()
         .gap(px(GAP))
         .px(px(PAD_X))
-        .py(px(PAD_Y))
+        .border_b_1()
+        .border_color(palette.border())
         .w_full()
         .h(px(STRIP_HEIGHT))
         .overflow_hidden()
@@ -113,7 +116,7 @@ fn ringing(
 
 fn scroller(
     name: &str,
-    scroll: &gpui::ScrollHandle,
+    scroll: &ScrollHandle,
 ) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id_of(name, "tabs"))
@@ -126,9 +129,9 @@ fn scroller(
         .track_scroll(scroll)
 }
 fn shown_of(strip: &PaneStrip) -> Option<Shown> {
-    let tab = strip.tabs.get(strip.shown)?;
-    let item = strip.shown + usize::from(strip.chat_tab.is_some());
-    Some((tab.pane.clone(), item))
+    let shown = strip.shown?;
+    let tab = strip.tabs.get(shown)?;
+    Some((tab.pane.clone(), shown))
 }
 
 fn id_of(
@@ -138,7 +141,7 @@ fn id_of(
     SharedString::from(format!("pane-strip-{part}-{name}")).into()
 }
 fn probe(
-    scroll: &gpui::ScrollHandle,
+    scroll: &ScrollHandle,
     (state, shown): (Entity<StripState>, Option<Shown>),
 ) -> impl IntoElement {
     let scroll = scroll.clone();
@@ -152,7 +155,7 @@ fn probe(
 
 fn remeasure(
     state: &Entity<StripState>,
-    (scroll, shown): (&gpui::ScrollHandle, Option<&Shown>),
+    (scroll, shown): (&ScrollHandle, Option<&Shown>),
     cx: &mut App,
 ) {
     let (spill, width) = (scroll.max_offset().x, scroll.bounds().size.width);
@@ -175,10 +178,29 @@ fn add_button(
     RowButton {
         id: format!("add-{name}").into(),
         icon: IconName::Plus,
-        tip: "New tab".into(),
-        ink: RowInk::Muted,
+        tip: "New IDE tab".into(),
         on_click: on_add,
     }
+}
+
+fn shell_buttons(
+    name: &str,
+    (split, close): (TabAction, TabAction),
+) -> [RowButton; 2] {
+    [
+        RowButton {
+            id: format!("split-{name}").into(),
+            icon: IconName::SquareSplitHorizontal,
+            tip: "Split with chat".into(),
+            on_click: split,
+        },
+        RowButton {
+            id: format!("close-ide-{name}").into(),
+            icon: IconName::X,
+            tip: "Close IDE shell".into(),
+            on_click: close,
+        },
+    ]
 }
 
 fn more_tabs(
@@ -188,13 +210,13 @@ fn more_tabs(
 ) -> impl IntoElement {
     let rows: Vec<MenuItem> = entries.into_iter().map(row_of).collect();
     let trigger = div()
-        .size(px(MORE_SIZE))
+        .size(px(BUTTON_SIZE))
         .flex()
         .items_center()
         .justify_center()
-        .rounded(ui::radius::SM)
+        .rounded(ui::radius::MD)
         .text_color(palette.muted_foreground())
-        .hover(|trigger| trigger.bg(palette.sidebar_element_hover()))
+        .hover(|trigger| trigger.bg(palette.accent()))
         .debug_selector(|| "strip-more".into())
         .child(ui::Icon::new(IconName::CaretDown).size(px(MORE_GLYPH)));
     div().flex_none().child(
@@ -226,16 +248,7 @@ mod tests {
     use super::*;
     use crate::tabbar::look::tab_look::TabLook;
     use crate::tabbar::tab::tab_end::TabEnd;
-    use crate::tabbar::tab::tab_frame::HEIGHT as TAB_HEIGHT;
     use crate::tabbar::tab_actions::{TabActions, TabMove};
-
-    #[test]
-    fn the_strip_row_holds_a_tab_with_its_padding() {
-        assert!(
-            std::hint::black_box(STRIP_HEIGHT) >= TAB_HEIGHT + 2.0 * PAD_Y,
-            "row too short"
-        );
-    }
 
     fn loose_tab(name: &str) -> StripTab {
         let nothing: TabAction = Rc::new(|_, _| {});
@@ -261,17 +274,6 @@ mod tests {
             label: name.to_owned().into(),
             state: TabState::Idle,
             select: Rc::new(|_, _| {}),
-        }
-    }
-
-    fn chat_tab(select: &TabAction) -> ChatTab {
-        ChatTab {
-            pane: PaneId::new("c").expect("valid"),
-            label: "Chat".into(),
-            icon: IconName::ChatsCircle,
-            artwork: None,
-            state: TabState::Idle,
-            select: Rc::clone(select),
         }
     }
 
@@ -304,7 +306,7 @@ mod tests {
     fn strip_of(
         tabs: usize,
         shown: usize,
-        moves: &Moves,
+        (scroll, moves): (&ScrollHandle, &Moves),
     ) -> PaneStrip {
         let nothing: TabAction = Rc::new(|_, _| {});
         let moved = Rc::clone(moves);
@@ -312,20 +314,16 @@ mod tests {
             moved.borrow_mut().push((pane.as_str().to_owned(), index));
         });
         let names: Vec<String> = (0..tabs).map(|index| format!("t{index}")).collect();
-        let toggle = SplitToggle {
-            key: "t0".into(),
-            view: layout::EditorView::Open,
-            on_toggle: Rc::clone(&nothing),
-        };
         PaneStrip {
             key: PaneId::new("t0").expect("valid"),
-            toggle,
-            chat_tab: (tabs > 0).then(|| chat_tab(&nothing)),
+            scroll: scroll.clone(),
+            split: Rc::clone(&nothing),
+            close: Rc::clone(&nothing),
             tabs: names
                 .iter()
                 .map(|name| chosen(loose_tab(name), moves))
                 .collect(),
-            shown,
+            shown: Some(shown),
             reorder,
             add: nothing,
             keys: Rc::new(|_, _, _| {}),
@@ -339,6 +337,7 @@ mod tests {
         shown: usize,
         width: f32,
         moves: Moves,
+        scroll: ScrollHandle,
     }
 
     impl Render for Narrow {
@@ -347,9 +346,10 @@ mod tests {
             _: &mut Window,
             _: &mut Context<'_, Self>,
         ) -> impl IntoElement {
+            let held = (&self.scroll, &self.moves);
             div()
                 .w(px(self.width))
-                .child(strip_of(self.tabs, self.shown, &self.moves))
+                .child(strip_of(self.tabs, self.shown, held))
         }
     }
 
@@ -383,6 +383,7 @@ mod tests {
             shown,
             width,
             moves,
+            scroll: ScrollHandle::new(),
         });
         cx.run_until_parked();
         cx
@@ -529,7 +530,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_shown_tab_is_scrolled_fully_into_view_past_the_chat_tab(cx: &mut TestAppContext) {
+    fn the_shown_tab_is_scrolled_fully_into_view(cx: &mut TestAppContext) {
         let width = 400.0;
         let cx = opened_showing(cx, (4, 3, width));
         let shown = cx.debug_bounds("strip-tab-frame-t3").unwrap_or_default();
@@ -542,31 +543,44 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_bar_with_no_tab_holds_only_the_split_toggle_and_the_review_shortcut(
-        cx: &mut TestAppContext
-    ) {
+    fn a_bar_with_no_tab_holds_only_the_review_shortcut_split_and_close(cx: &mut TestAppContext) {
         let cx = opened(cx, (0, 800.0));
-        assert!(
-            cx.debug_bounds("row-button-split-t0").is_some(),
-            "the toggle"
-        );
         assert!(cx.debug_bounds("row-button-add-t0").is_none(), "no +");
-        assert!(cx.debug_bounds("chat-tab-c").is_none(), "no chat tab");
-        assert!(
-            cx.debug_bounds("row-button-review-t0").is_some(),
-            "the review shortcut still ends the row"
-        );
+        let parts = [
+            "row-button-review-t0",
+            "row-button-split-t0",
+            "row-button-close-ide-t0",
+        ];
+        let order = parts.map(|part| cx.debug_bounds(part).map(|bounds| bounds.right()));
+        assert!(order.iter().all(Option::is_some), "{order:?}");
+        assert!(order.is_sorted(), "{order:?}");
+        assert!(order[0] > Some(px(700.0)), "they end the row: {order:?}");
     }
 
     #[gpui::test]
-    fn the_toggle_leads_then_the_chat_tab_then_the_tabs_then_the_plus(cx: &mut TestAppContext) {
+    fn the_strip_ends_with_split_and_close(cx: &mut TestAppContext) {
+        let cx = opened(cx, (2, 800.0));
+        let mut of = |part| cx.debug_bounds(part).unwrap_or_default();
+        let row = of("pane-strip-row");
+        let last = of("strip-tab-frame-t1");
+        let add = of("row-button-add-t0");
+        let split = of("row-button-split-t0");
+        let close = of("row-button-close-ide-t0");
+        assert!(add.left() >= last.right(), "+ after the last tab: {add:?}");
+        assert!(split.right() <= close.left(), "split before close");
+        assert_eq!(close.right(), row.right() - px(6.0), "close ends the row");
+        assert_eq!(last.size.height, px(30.0), "tab height");
+    }
+
+    #[gpui::test]
+    fn the_tabs_lead_then_the_plus_then_review_split_and_close(cx: &mut TestAppContext) {
         let cx = opened(cx, (2, 800.0));
         let parts = [
-            "row-button-split-t0",
-            "chat-tab-c",
             "strip-tab-frame-t0",
             "row-button-add-t0",
             "row-button-review-t0",
+            "row-button-split-t0",
+            "row-button-close-ide-t0",
         ];
         let order = parts.map(|part| cx.debug_bounds(part).map(|bounds| bounds.left()));
         assert!(order.iter().all(Option::is_some), "{order:?}");

@@ -1,4 +1,4 @@
-use gpui::{AnyElement, AnyView, App, Window};
+use gpui::{AnyElement, App, Window};
 use protocol::PaneId;
 
 use crate::panes::browser::browser_bars::BrowserBars;
@@ -9,8 +9,9 @@ use crate::panes::tracking::dirty_panes::DirtyPanes;
 use crate::panes::tracking::titles::Titles;
 
 mod branch_review;
-mod chat_name;
-mod file_icon;
+pub(crate) mod chat_name;
+pub(crate) mod file_icon;
+pub(crate) mod pane_chrome;
 mod pane_detach;
 mod read_only;
 
@@ -33,6 +34,7 @@ pub(crate) struct ShellPaneSource {
     locks: ChatLocks,
     icons: (FileIcons, std::rc::Rc<ui::MaterialTable>),
     previews: PanePreviews,
+    joined: pane_chrome::JoinedCorners,
 }
 
 impl ShellPaneSource {
@@ -57,6 +59,7 @@ impl ShellPaneSource {
                 std::rc::Rc::default(),
             ),
             previews: std::rc::Rc::new(|_, _| None),
+            joined: std::rc::Rc::new(|_| (0.0, 0.0)),
         }
     }
 
@@ -106,27 +109,9 @@ impl layoutview::PaneContent for ShellPaneSource {
         &self,
         chat: &PaneId,
         _window: &mut Window,
-        cx: &mut App,
+        _cx: &mut App,
     ) -> AnyElement {
-        self.native.empty_editor(chat, cx)
-    }
-}
-
-impl layoutview::PaneChrome for ShellPaneSource {
-    fn chrome_height(
-        &self,
-        pane: &PaneId,
-    ) -> f32 {
-        self.bars.height(pane)
-    }
-
-    fn chrome(
-        &self,
-        pane: &PaneId,
-        _window: &mut Window,
-        cx: &mut App,
-    ) -> Option<AnyView> {
-        self.bars.view(pane, cx)
+        self.native.empty_editor(chat)
     }
 }
 
@@ -157,7 +142,7 @@ impl ideshell::TabLooks for ShellPaneSource {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::panes::content::new_tab::new_tab_panes::NewTabPanes;
+    use crate::panes::content::ide_menu::ide_menu_panes::IdeMenuPanes;
     use crate::panes::terminals::terminal_ids::TerminalIds;
     use crate::test_support::idle_terminals;
 
@@ -220,8 +205,9 @@ mod tests {
             no_bars(),
             NativePanes::new(
                 idle_terminals(TerminalIds::default()),
-                NewTabPanes::new(async_channel::unbounded().0),
+                IdeMenuPanes::new(async_channel::unbounded().0),
                 crate::test_support::idle_editors(),
+                crate::test_support::idle_settings(),
             ),
         )
         .drawing(std::rc::Rc::new(|chat| {
@@ -257,8 +243,9 @@ mod tests {
             no_bars(),
             NativePanes::new(
                 idle_terminals(TerminalIds::default()),
-                NewTabPanes::new(async_channel::unbounded().0),
+                IdeMenuPanes::new(async_channel::unbounded().0),
                 crate::test_support::idle_editors(),
+                crate::test_support::idle_settings(),
             ),
         )
         .marking(dirty.clone());

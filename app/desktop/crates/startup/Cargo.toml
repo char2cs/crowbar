@@ -1,6 +1,6 @@
 [package]
 name = "startup"
-description = "The halt gate of the Crowbar shell: what replaces the window once the daemon halts."
+description = "The startup gate of the Crowbar shell: what covers the window until the daemon is ready."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

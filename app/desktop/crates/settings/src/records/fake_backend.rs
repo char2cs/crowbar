@@ -69,6 +69,14 @@ impl FakeBackend {
         self.notify(&Change::Setting(key.clone(), value));
     }
 
+    pub fn withdraw(
+        &self,
+        key: &Key,
+    ) {
+        self.state.borrow_mut().snapshot.values.remove(key);
+        self.notify(&Change::Cleared(key.clone()));
+    }
+
     pub(crate) fn notify(
         &self,
         change: &Change,

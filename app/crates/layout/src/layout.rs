@@ -1,5 +1,7 @@
 mod arrangement;
 pub(crate) mod command;
+mod composers;
+mod layout_composers;
 pub(crate) mod layout_history;
 mod layout_tabs;
 pub(crate) mod stored;
@@ -12,6 +14,7 @@ use protocol::{PaneId, PaneTypeId, Params};
 
 use crate::error::Result;
 use crate::layout::command::Command;
+use crate::layout::composers::Composers;
 use crate::layout::tab::Tab;
 use crate::layout::tab::pane_instance::PaneInstance;
 use crate::space_id::SpaceId;
@@ -23,6 +26,7 @@ pub const MAX_TABS: usize = 256;
 pub struct Layout {
     pub(crate) tabs: Vec<Tab>,
     pub(crate) shown: BTreeMap<SpaceId, TabId>,
+    pub(crate) composers: Composers,
 }
 
 impl Layout {
@@ -61,7 +65,8 @@ impl Layout {
         &self,
         id: &PaneId,
     ) -> Option<&PaneInstance> {
-        self.tab_of(id).and_then(|tab| tab.pane(id))
+        let tabbed = self.tab_of(id).and_then(|tab| tab.pane(id));
+        tabbed.or_else(|| self.composers.get(id))
     }
 
     #[must_use]

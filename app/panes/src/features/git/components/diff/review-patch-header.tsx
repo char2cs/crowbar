@@ -18,6 +18,7 @@ export function FileThreadCount({
     <Button
       variant="ghost"
       size="xs"
+      className="rounded-full"
       aria-label={count === 1 ? '1 comment' : `${count} comments`}
       onClick={() => onReveal(path)}
     >
@@ -63,7 +64,7 @@ export function PatchStateNotice({
     return (
       <span className="flex items-center gap-2 ui-text-xs text-muted-foreground">
         Could not load this diff
-        <Button variant="ghost" compact onClick={() => onRetry(path)}>
+        <Button variant="ghost" compact className="rounded-full" onClick={() => onRetry(path)}>
           Retry
         </Button>
       </span>
@@ -72,7 +73,7 @@ export function PatchStateNotice({
   return (
     <span className="flex items-center gap-2 ui-text-xs text-muted-foreground">
       Diff truncated
-      <Button variant="ghost" compact onClick={() => onExpand(path)}>
+      <Button variant="ghost" compact className="rounded-full" onClick={() => onExpand(path)}>
         Show all
       </Button>
     </span>

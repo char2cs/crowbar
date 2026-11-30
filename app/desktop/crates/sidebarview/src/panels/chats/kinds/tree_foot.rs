@@ -1,163 +1,72 @@
-use std::rc::Rc;
-
 use gpui::{
-    App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, SharedString,
-    Stateful, StatefulInteractiveElement, Styled, Window, div, px,
+    App, InteractiveElement, IntoElement, ParentElement, RenderOnce, StatefulInteractiveElement,
+    Styled, Window, div, px,
 };
 use sidebar::{Command, Intent, ProjectId};
-use ui::{Icon, IconName, IconWeight, Palette, Surface, Theme, radius};
+use ui::{Icon, IconName, Surface, Theme};
 
-use crate::panels::chats::parts::{MenuAnchor, report};
-use crate::sidebar::{ICON_LARGE, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, SPACE_SM, TEXT_BODY};
+use crate::panels::chats::parts::{hovered_by, report, row_hover, row_shell, row_wash, wash_share};
+use crate::sidebar::{ICON_LARGE, ROW_PITCH, TEXT_BODY};
 use crate::sidebar::{RowAction, RowHandler};
 
-const DIVIDER_MARGIN_X: f32 = 12.0;
-const DIVIDER_MARGIN_Y: f32 = 4.0;
-const DIVIDER_ALPHA: f32 = 0.15;
-const ICON_ALPHA: f32 = 0.83;
-const LABEL_NUDGE: f32 = 1.5;
+const LABEL_NUDGE: f32 = 1.0;
+const PREFIX: &str = "foot-new-thread-";
 
 #[derive(IntoElement)]
 pub(crate) struct TreeFoot {
     pub(crate) project: ProjectId,
     pub(crate) handler: RowHandler,
+    pub(crate) share: f32,
 }
 
 impl RenderOnce for TreeFoot {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
         let palette = Theme::of(cx).palette(Surface::Chrome);
-        let divider = div()
-            .mx(px(DIVIDER_MARGIN_X))
-            .my(px(DIVIDER_MARGIN_Y))
-            .h(px(1.0))
-            .bg(palette.foreground().opacity(DIVIDER_ALPHA));
-        div()
-            .child(divider)
-            .child(self.new_thread(palette))
-            .child(self.more(palette))
-    }
-}
-
-impl TreeFoot {
-    fn new_thread(
-        &self,
-        palette: &'static Palette,
-    ) -> Stateful<Div> {
-        let id = format!("foot-new-thread-{}", self.project.as_str());
-        let action = RowAction::Intent(Intent::Send(Command::NewThread(self.project.clone())));
-        foot_row(id, palette)
-            .child(foot_icon(IconName::Plus, IconWeight::Regular, palette))
-            .child(foot_label("New thread"))
-            .on_click(report(&self.handler, action))
-    }
-
-    fn more(
-        &self,
-        palette: &'static Palette,
-    ) -> Stateful<Div> {
-        let id = format!("foot-more-{}", self.project.as_str());
-        let (project, handler) = (self.project.clone(), Rc::clone(&self.handler));
-        let anchor = MenuAnchor::default();
-        foot_row(id, palette)
+        let selector = format!("{PREFIX}{}", self.project.as_str());
+        let id = gpui::ElementId::Name(selector.clone().into());
+        let hover = row_hover(&id, window, cx);
+        let wash = row_wash(&palette).opacity(wash_share(&hover, window, cx));
+        let shell = row_shell(id, 0, &palette).flex_none().bg(wash);
+        let action = RowAction::Intent(Intent::Send(Command::NewThread(self.project)));
+        let label = div()
             .relative()
-            .debug_selector(|| "foot-more".into())
-            .child(anchor.probe())
-            .child(foot_icon(IconName::DotsThree, IconWeight::Bold, palette))
-            .child(foot_label("More…"))
-            .on_click(move |_, window, cx| {
-                handler(foot_menu_action(&project, anchor.below()), window, cx);
-            })
+            .top(px(LABEL_NUDGE))
+            .text_size(TEXT_BODY)
+            .child("New thread");
+        let slot = format!("foot-slot-{}", selector.trim_start_matches(PREFIX));
+        let row = hovered_by(shell, &hover)
+            .debug_selector(move || selector)
+            .cursor_pointer()
+            .child(Icon::new(IconName::Plus).size(ICON_LARGE))
+            .child(label)
+            .on_click(report(&self.handler, action));
+        div()
+            .debug_selector(move || slot)
+            .flex()
+            .flex_col()
+            .flex_none()
+            .h(px(ROW_PITCH * self.share))
+            .overflow_hidden()
+            .opacity(self.share)
+            .child(row)
     }
-}
-
-fn foot_menu_action(
-    project: &ProjectId,
-    at: gpui::Point<gpui::Pixels>,
-) -> RowAction {
-    RowAction::FootMenu {
-        project: project.clone(),
-        at,
-    }
-}
-
-fn foot_row(
-    id: String,
-    palette: &'static Palette,
-) -> Stateful<Div> {
-    div()
-        .id(ElementId::from(SharedString::from(id)))
-        .flex()
-        .items_center()
-        .gap(SPACE_SM)
-        .h(px(ROW_HEIGHT))
-        .mx(px(ROW_MARGIN_X))
-        .mt(px(ROW_MARGIN_Y))
-        .px(SPACE_SM)
-        .rounded(radius::LG)
-        .border_1()
-        .border_color(gpui::transparent_black())
-        .text_size(TEXT_BODY)
-        .font_weight(gpui::FontWeight::MEDIUM)
-        .text_color(palette.muted_foreground())
-        .cursor_pointer()
-        .hover(move |style| style.bg(palette.sidebar_element_idle()))
-}
-
-fn foot_icon(
-    name: IconName,
-    weight: IconWeight,
-    palette: &Palette,
-) -> Icon {
-    Icon::new(name)
-        .weight(weight)
-        .size(ICON_LARGE)
-        .color(palette.muted_foreground().opacity(ICON_ALPHA))
-}
-
-fn foot_label(text: &'static str) -> Div {
-    div().relative().top(px(LABEL_NUDGE)).child(text)
 }
 
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
 
-    use gpui::{Context, Render, TestAppContext, point, px};
+    use gpui::{Context, Entity, Render, TestAppContext, VisualTestContext, px};
+    use sidebar::DockSide;
 
     use super::*;
-    use crate::test_support::{measure, recording_handler};
-
-    #[gpui::test]
-    fn the_foot_stacks_two_rows_under_a_divider(cx: &mut TestAppContext) {
-        let (handler, _) = recording_handler();
-        let bounds = measure(cx, move |_, _| TreeFoot {
-            project: ProjectId::from("inv"),
-            handler: Rc::clone(&handler),
-        });
-        let rows = 2.0 * (ROW_HEIGHT + ROW_MARGIN_Y);
-        assert!(
-            f32::from(bounds.size.height) > rows,
-            "the divider adds height"
-        );
-    }
-
-    #[gpui::test]
-    fn the_foot_rows_stay_inside_their_column(cx: &mut TestAppContext) {
-        let (handler, _) = recording_handler();
-        cx.update(|cx| ui::init(cx).expect("ui installs"));
-        let (_, cx) = cx.add_window_view(|_, _| Foot { handler });
-        cx.simulate_resize(gpui::size(px(300.0), px(200.0)));
-        cx.run_until_parked();
-        let more = cx.debug_bounds("foot-more").unwrap_or_default();
-        assert_eq!(
-            (more.left(), more.right()),
-            (px(ROW_MARGIN_X), px(300.0 - ROW_MARGIN_X))
-        );
-    }
+    use crate::sidebar::{ROW_MARGIN_X, Sidebar};
+    use crate::test_support::prelude::*;
+    use crate::test_support::{press, recording_handler};
 
     struct Foot {
         handler: RowHandler,
@@ -169,43 +78,104 @@ mod tests {
             _: &mut Window,
             _: &mut Context<'_, Self>,
         ) -> impl IntoElement {
-            TreeFoot {
+            let foot = TreeFoot {
                 project: ProjectId::from("inv"),
                 handler: Rc::clone(&self.handler),
-            }
+                share: 1.0,
+            };
+            div().flex().flex_col().child(foot)
+        }
+    }
+
+    fn foot_in_a_300px_column(cx: &mut TestAppContext) -> &mut VisualTestContext {
+        let (handler, _) = recording_handler();
+        cx.update(|cx| ui::init(cx).expect("ui installs"));
+        let (_, cx) = cx.add_window_view(|_, _| Foot { handler });
+        cx.simulate_resize(gpui::size(px(300.0), px(200.0)));
+        cx.run_until_parked();
+        cx
+    }
+
+    type Case = (&'static str, &'static [&'static str], Option<&'static str>);
+
+    const CASES: &[Case] = &[
+        ("a thread in a folder", &[], Some("child")),
+        ("a folder", &["child"], Some("folder")),
+        ("a thread", &["folder", "child"], Some("working")),
+        (
+            "a repository alone",
+            &["main", "chat", "working", "folder", "child"],
+            Some("demo"),
+        ),
+        (
+            "an empty space",
+            &["demo", "main", "chat", "working", "folder", "child"],
+            None,
+        ),
+    ];
+
+    fn edges(
+        sidebar: &Entity<Sidebar>,
+        cx: &mut VisualTestContext,
+        row: &str,
+    ) -> (f32, f32) {
+        let bounds = sidebar.read_with(cx, |this, _| this.row_bounds.of(&RowId::from(row)));
+        let bounds = bounds.unwrap_or_default();
+        (f32::from(bounds.top()), f32::from(bounds.bottom()))
+    }
+
+    fn foot_top(cx: &mut VisualTestContext) -> f32 {
+        let foot = cx.debug_bounds("foot-new-thread-inv").unwrap_or_default();
+        f32::from(foot.top())
+    }
+
+    fn assert_spaced(
+        cx: &mut TestAppContext,
+        side: DockSide,
+        case: Case,
+    ) {
+        let (name, gone, last) = case;
+        let (_, sidebar, cx) = open(cx, DemoShell::rich());
+        sidebar.update(cx, |this, cx| this.dock_to(side, cx));
+        cx.run_until_parked();
+        let ordinary = edges(&sidebar, cx, "chat").0 - edges(&sidebar, cx, "main").1;
+        let first = edges(&sidebar, cx, "demo").0;
+        for row in gone {
+            let removal = Command::CommitRemoval(RowId::from(*row));
+            sidebar.update(cx, |this, cx| this.send(removal, cx));
+        }
+        cx.run_until_parked();
+        let wanted = last.map_or(first, |row| edges(&sidebar, cx, row).1 + ordinary);
+        assert_eq!(foot_top(cx), wanted, "after {name}, docked {side:?}");
+    }
+
+    #[gpui::test]
+    fn new_thread_is_spaced_like_any_other_row(cx: &mut TestAppContext) {
+        let sides = [DockSide::Left, DockSide::Right];
+        for (side, case) in sides
+            .into_iter()
+            .flat_map(|side| CASES.iter().map(move |case| (side, *case)))
+        {
+            assert_spaced(cx, side, case);
         }
     }
 
     #[gpui::test]
-    fn clicking_new_thread_asks_for_a_thread_in_the_project(cx: &mut TestAppContext) {
-        let (handler, seen) = recording_handler();
-        cx.update(|cx| ui::init(cx).expect("ui installs"));
-        let (_, cx) = cx.add_window_view(|_, _| Foot { handler });
-        cx.simulate_click(
-            point(px(60.0), px(DIVIDER_MARGIN_Y + ROW_HEIGHT / 2.0 + 4.0)),
-            gpui::Modifiers::none(),
+    fn the_foot_is_only_new_thread(cx: &mut TestAppContext) {
+        let cx = foot_in_a_300px_column(cx);
+        assert!(cx.debug_bounds("foot-more").is_none());
+        let row = cx.debug_bounds("foot-new-thread-inv").unwrap_or_default();
+        assert_eq!(
+            (row.left(), row.right()),
+            (px(ROW_MARGIN_X), px(300.0 - ROW_MARGIN_X))
         );
-        let expected = RowAction::Intent(Intent::Send(Command::NewThread(ProjectId::from("inv"))));
-        assert_eq!(seen.borrow().first(), Some(&expected));
     }
 
     #[gpui::test]
-    fn more_opens_its_menu_under_the_left_edge_of_the_row_wherever_it_is_clicked(
-        cx: &mut TestAppContext
-    ) {
-        let (handler, seen) = recording_handler();
-        cx.update(|cx| ui::init(cx).expect("ui installs"));
-        let (_, cx) = cx.add_window_view(|_, _| Foot { handler });
-        let more_y = DIVIDER_MARGIN_Y + 2.0 * (ROW_MARGIN_Y + ROW_HEIGHT) - ROW_HEIGHT / 2.0;
-        cx.simulate_click(point(px(150.0), px(more_y)), gpui::Modifiers::none());
-        let Some(RowAction::FootMenu { at, .. }) = seen.borrow().first().cloned() else {
-            panic!("More… asked for no menu: {:?}", seen.borrow());
-        };
-        let more = cx.debug_bounds("foot-more").unwrap_or_default();
-        let (dx, dy) = (at.x - more.left(), at.y - (more.bottom() + px(4.0)));
-        assert!(
-            dx.abs() <= px(1.0) && dy.abs() <= px(1.0),
-            "{at:?} under {more:?}"
-        );
+    fn new_thread_sends_the_command_for_its_space(cx: &mut TestAppContext) {
+        let (recorder, _, cx) = open(cx, DemoShell::reference());
+        press(cx, "foot-new-thread-inv");
+        let wanted = Command::NewThread(ProjectId::from("inv"));
+        assert_eq!(recorder.sent(), vec![wanted]);
     }
 }

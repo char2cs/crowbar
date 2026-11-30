@@ -2,8 +2,10 @@ mod api;
 mod event;
 mod input;
 mod paint;
+mod scroll_facts;
 mod search;
 mod session;
+mod theming;
 
 pub use event::Event;
 
@@ -18,7 +20,6 @@ use gpui::{
 use terminal::{
     ClickTracker, ClientMessage, CursorCell, DaemonFrame, Link, ScrollAccumulator, Terminal,
 };
-use ui::Theme;
 
 use crate::daemon;
 use crate::daemon::take_batch;
@@ -140,20 +141,6 @@ impl TerminalView {
             feed_frames(frames, view, cx).await;
         });
         self.tasks.push(task);
-    }
-
-    fn watch_theme(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let subscription = cx.observe_global::<Theme>(|view, cx| {
-            let config = terminal_config(&view.settings, cx);
-            view.terminal.reconfigure(config);
-            view.cache.clear();
-            view.push_theme(cx);
-            cx.notify();
-        });
-        self.subscriptions.push(subscription);
     }
 
     fn on_drop(

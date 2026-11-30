@@ -2,6 +2,7 @@
 #[non_exhaustive]
 pub enum Event {
     Go(String),
+    Leave,
     Back,
     Forward,
     Reload,

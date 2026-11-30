@@ -10,6 +10,9 @@ pub enum Error {
     },
     #[error("a page clip is made on the main thread only")]
     Clip,
+    #[cfg(target_os = "macos")]
+    #[error("AppKit watches scrolling from the main thread only")]
+    Monitor,
     #[error("cannot blur behind the window: {0}")]
     Frost(&'static str),
     #[cfg(target_os = "macos")]

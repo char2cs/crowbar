@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { startHostProber } from '@/features/hosts/lib/host-prober'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { destroyHostRuntime, getHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
+import {
+  destroyHostRuntime,
+  getHostRuntime,
+  subscribeHostStatuses,
+} from '@/features/hosts/stores/host-runtime-registry'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
 
 const INTERVAL = 15_000
@@ -25,6 +29,21 @@ function parked(): { answer: () => Promise<Response>; release: () => void } {
     release = resolve
   })
   return { answer: () => gate.then(healthy), release }
+}
+
+class HandScope {
+  moved = () => {}
+  constructor(private readonly wanted: Set<string>) {}
+  wants = (hostId: string) => this.wanted.has(hostId)
+  follow = (onChange: () => void) => {
+    this.moved = onChange
+    return () => {}
+  }
+}
+
+const timed = (probedAt: number[], answer: (nth: number) => Promise<Response>) => () => {
+  probedAt.push(Date.now())
+  return answer(probedAt.length - 1)
 }
 
 beforeEach(() => {
@@ -61,6 +80,43 @@ describe('startHostProber', () => {
 
     await vi.advanceTimersByTimeAsync(INTERVAL)
     expect([probesOf('h1'), probesOf('h2')]).toEqual([2, 2])
+  })
+
+  it('probes only the hosts its scope wants, and follows the scope', async () => {
+    pairRemoteHost('h1')
+    pairRemoteHost('h2')
+    answers = { h1: healthy, h2: healthy }
+    const wanted = new Set(['h1'])
+    const scope = new HandScope(wanted)
+
+    stop = startHostProber(scope)
+    await vi.waitFor(() => expect(statusOf('h1')).toBe('up'))
+    expect(probesOf('h2')).toBe(0)
+
+    wanted.delete('h1')
+    wanted.add('h2')
+    scope.moved()
+    await vi.waitFor(() => expect(statusOf('h2')).toBe('up'))
+    await vi.advanceTimersByTimeAsync(INTERVAL)
+    expect([probesOf('h1'), probesOf('h2')]).toEqual([1, 2])
+    expect(statusOf('h1')).toBe('up')
+
+    useHostConfigStore.setState({ hosts: [] })
+    expect(getHostRuntime('h1')).toBeUndefined()
+  })
+
+  it('drops a host its own answer makes unwanted without probing it again', async () => {
+    pairRemoteHost('h1')
+    answers = { h1: healthy }
+
+    stop = startHostProber({
+      wants: (hostId) => statusOf(hostId) !== 'up',
+      follow: subscribeHostStatuses,
+    })
+    await vi.waitFor(() => expect(statusOf('h1')).toBe('up'))
+    await vi.advanceTimersByTimeAsync(INTERVAL * 3)
+
+    expect(probesOf('h1')).toBe(1)
   })
 
   it('never overlaps two probes of one host', async () => {
@@ -153,42 +209,31 @@ describe('startHostProber', () => {
     expect(probesOf('h1')).toBe(3)
   })
 
-  it('backs a host that stays down off to the normal interval', async () => {
+  it.each([
+    {
+      behaviour: 'backs a host that stays down off to the normal interval',
+      sequence: [],
+      span: 50_000,
+      expected: [1_000, 2_000, 4_000, 8_000, INTERVAL, INTERVAL],
+    },
+    {
+      behaviour: 'restarts the backoff when a host that was down comes back',
+      sequence: [unreachable, unreachable, healthy],
+      span: 20_000,
+      expected: [1_000, 2_000, INTERVAL, 1_000],
+    },
+  ])('$behaviour', async ({ sequence, span, expected }) => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     const probedAt: number[] = []
     pairRemoteHost('h1')
-    answers = {
-      h1: () => {
-        probedAt.push(Date.now())
-        return unreachable()
-      },
-    }
+    answers = { h1: timed(probedAt, (nth) => (sequence[nth] ?? unreachable)()) }
     stop = startHostProber()
 
-    await vi.advanceTimersByTimeAsync(50_000)
+    await vi.advanceTimersByTimeAsync(span)
 
     const gaps = probedAt.slice(1).map((at, i) => at - probedAt[i])
-    expect(gaps).toEqual([1_000, 2_000, 4_000, 8_000, INTERVAL, INTERVAL])
+    expect(gaps).toEqual(expected)
     expect(statusOf('h1')).toBe('down')
-  })
-
-  it('restarts the backoff when a host that was down comes back', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-    const probedAt: number[] = []
-    const sequence = [unreachable, unreachable, healthy, unreachable]
-    pairRemoteHost('h1')
-    answers = {
-      h1: () => {
-        probedAt.push(Date.now())
-        return (sequence[probedAt.length - 1] ?? unreachable)()
-      },
-    }
-    stop = startHostProber()
-
-    await vi.advanceTimersByTimeAsync(20_000)
-
-    const gaps = probedAt.slice(1).map((at, i) => at - probedAt[i])
-    expect(gaps).toEqual([1_000, 2_000, INTERVAL, 1_000])
   })
 
   it('never overlaps two probes when a stream finds the host down mid-probe', async () => {
@@ -233,12 +278,9 @@ describe('startHostProber', () => {
   })
 
   it('sends no probe before the saved hosts are registered with the desktop proxy', async () => {
-    let registered!: () => void
+    const registration = parked()
     ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {
-      invoke: () =>
-        new Promise<void>((resolve) => {
-          registered = resolve
-        }),
+      invoke: registration.answer,
     }
     vi.resetModules()
     const config = await import('@/features/hosts/stores/host-config-store')
@@ -252,7 +294,7 @@ describe('startHostProber', () => {
     await vi.advanceTimersByTimeAsync(INTERVAL)
     expect(fetchMock).not.toHaveBeenCalled()
 
-    registered()
+    registration.release()
     await vi.waitFor(() => expect(probesOf('h1')).toBe(1))
   })
 })

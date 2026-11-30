@@ -51,10 +51,10 @@ fn evictable(
     flags: &DirtyPanes,
 ) -> bool {
     let pane = &instance.pane_id;
-    let pinned = layout
-        .tab_of(pane)
-        .and_then(|tab| tab.group_of(pane))
-        .is_some_and(|group| group.is_pinned(pane));
+    let pinned = layout.tab_of(pane).is_some_and(|tab| {
+        let held = tab.group_of(pane);
+        tab.is_pinned() || held.is_some_and(|group| group.is_pinned(pane))
+    });
     let protected = instance.type_id.as_str() == TERMINAL || pinned;
     !protected && !flags.contains(pane) && !visible(layout, pane)
 }
@@ -259,6 +259,20 @@ mod tests {
             ["e2"],
             "the pinned e1 stays, the next hidden one goes"
         );
+    }
+
+    #[test]
+    fn nothing_of_a_pinned_view_tab_is_evicted() {
+        let mut layout = layout_of(&[
+            ("c", CHAT, "t"),
+            ("e1", EDITOR, "t"),
+            ("e2", EDITOR, "t"),
+            ("e3", EDITOR, "t"),
+        ]);
+        layout.apply(Command::PinTab { tab: TabId(1) }).unwrap();
+        let incoming = [open("e4", EDITOR, "t")];
+        let gone = evictions(&layout, &incoming, 3, &DirtyPanes::default());
+        assert!(gone.is_empty(), "nothing is evicted: {gone:?}");
     }
 
     #[test]

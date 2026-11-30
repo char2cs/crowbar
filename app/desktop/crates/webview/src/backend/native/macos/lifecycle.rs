@@ -1,16 +1,17 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use platform::{AppkitParent, PageClip};
-use wry::{WebViewBuilder, WebViewBuilderExtDarwin};
+use objc2::rc::Retained;
+use platform::{AppkitParent, HistoryRefusal, PageClip};
+use wry::{WebView, WebViewBuilder, WebViewBuilderExtDarwin, WebViewExtMacOS as _};
 
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
 use crate::backend::native::macos::data_store::{BROWSER_STORE, store_identifier};
-use crate::backend::native::macos::page::{Page, filling, frame_of};
+use crate::backend::native::macos::page::{Page, frame_of, inside};
 use crate::backend::native::wry_builder::{common_attributes, register_scheme, to_rect};
 use crate::backend::view::view_lifecycle::ViewLifecycle;
 use crate::error::{Error, Result};
-use crate::view::{Config, Id, Kind, ParentWindow};
+use crate::view::{Config, Id, Kind, ParentWindow, Placement};
 
 fn appkit_address(parent: ParentWindow) -> Result<usize> {
     let ParentWindow::AppKit(address) = parent else {
@@ -42,6 +43,20 @@ fn builder_for<'a>(
     }
 }
 
+fn refusal_for(
+    kind: &Kind,
+    view: &WebView,
+) -> Result<Option<Retained<HistoryRefusal>>> {
+    if *kind == Kind::Browser {
+        return Ok(None);
+    }
+    HistoryRefusal::on(&view.webview())
+        .map(Some)
+        .ok_or(Error::UnsupportedParent(
+            "the page has no navigation delegate",
+        ))
+}
+
 impl ViewLifecycle for AppkitPlatform {
     fn create(
         &self,
@@ -61,9 +76,10 @@ impl ViewLifecycle for AppkitPlatform {
         let clip = PageClip::within(&view)?;
         clip.set_frame(frame_of(config.bounds));
         let web_view = common_attributes(builder, &id_text, &config)
-            .with_bounds(to_rect(filling(config.bounds)))
+            .with_bounds(to_rect(inside(Placement::whole(config.bounds))))
             .build_as_child(&clip)?;
-        let page = Page::new(web_view, clip);
+        let refusal = refusal_for(&config.kind, &web_view)?;
+        let page = Page::new(web_view, clip, refusal);
         self.views.borrow_mut().insert(id, Rc::new(page));
         self.kinds.borrow_mut().insert(id, config.kind);
         self.last_parent.set(Some(address));

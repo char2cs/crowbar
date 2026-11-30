@@ -1,13 +1,14 @@
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    App, ClickEvent, Div, ElementId, FocusHandle, FontWeight, Hsla, InteractiveElement,
-    IntoElement, MouseButton, ParentElement, Pixels, RenderOnce, SharedString,
-    StatefulInteractiveElement, Styled, Window, div, hsla,
+    App, ClickEvent, Div, ElementId, FocusHandle, Hsla, InteractiveElement, IntoElement,
+    MouseButton, ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement,
+    Styled, Window, div, hsla,
 };
 
 use crate::control::button::click_handler::ClickHandler;
 use crate::control::button::colors::Colors;
 use crate::control::button::fill::Fill;
+use crate::control::button::shape::Shape;
 use crate::display::Spinner;
 use crate::foundation::ControlScale;
 use crate::foundation::Icon;
@@ -35,6 +36,7 @@ pub struct Button {
     disabled: bool,
     loading: bool,
     fill: Fill,
+    shape: Shape,
     focus: Option<FocusHandle>,
     on_click: Option<ClickHandler>,
 }
@@ -45,6 +47,7 @@ mod button_variant;
 mod click_handler;
 mod colors;
 mod fill;
+mod shape;
 
 pub use button_size::ButtonSize;
 pub use button_variant::ButtonVariant;
@@ -69,6 +72,7 @@ impl Button {
         label: Option<SharedString>,
         icon: Option<IconName>,
     ) -> Self {
+        let shape = label.as_ref().map_or(Shape::Sized, |_| Shape::Pill);
         Self {
             id,
             label,
@@ -80,6 +84,7 @@ impl Button {
             disabled: false,
             loading: false,
             fill: Fill::Content,
+            shape,
             focus: None,
             on_click: None,
         }
@@ -131,13 +136,13 @@ impl Button {
             .justify_center()
             .gap(size.gap())
             .h(height)
-            .rounded(size.radius())
+            .rounded(self.shape.radius(size))
             .border_1()
             .border_color(colors.border)
             .bg(background)
             .text_color(colors.foreground)
             .text_size(text)
-            .font_weight(FontWeight::MEDIUM)
+            .font_weight(size.weight())
             .line_height(text_size::LINE_HEIGHT)
             .whitespace_nowrap()
             .shadow(colors.shadow.clone());
@@ -173,7 +178,7 @@ impl RenderOnce for Button {
         cx: &mut App,
     ) -> impl IntoElement {
         let theme = *Theme::of(cx);
-        let palette = theme.palette(self.surface);
+        let palette = &theme.palette(self.surface);
         let colors = Colors::resolve(self.variant, palette, theme.appearance());
         let (ring, enabled) = (focus_ring(palette), self.enabled());
         let hover = hover::track(&self.id, Pose::Off, window, cx);

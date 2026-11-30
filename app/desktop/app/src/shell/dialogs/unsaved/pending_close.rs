@@ -9,6 +9,7 @@ use crate::shell::dialogs::unsaved::closing::Closing;
 pub(crate) struct PendingClose {
     closing: Closing,
     dirty: Vec<PaneId>,
+    discarded: Vec<PaneId>,
     saving: bool,
 }
 
@@ -20,6 +21,7 @@ impl PendingClose {
         Self {
             closing,
             dirty,
+            discarded: Vec::new(),
             saving: false,
         }
     }
@@ -28,18 +30,47 @@ impl PendingClose {
         &self.dirty
     }
 
+    pub(crate) fn closing(&self) -> &Closing {
+        &self.closing
+    }
+
+    pub(crate) const fn is_saving(&self) -> bool {
+        self.saving
+    }
+
+    pub(crate) fn abandon(
+        self,
+        pane: &PaneId,
+    ) -> CloseStep<Self> {
+        let awaited = self.saving && self.dirty.contains(pane);
+        if !awaited {
+            return CloseStep::Wait(self);
+        }
+        self.cancelled()
+    }
+
     pub(crate) fn choose(
         mut self,
         choice: CloseChoice,
         flags: &DirtyPanes,
     ) -> CloseStep<Self> {
         match choice {
-            CloseChoice::Cancel => CloseStep::Stop,
-            CloseChoice::Discard => CloseStep::Run(self.closing),
+            CloseChoice::Cancel => self.cancelled(),
+            CloseChoice::Discard => {
+                self.discarded.append(&mut self.dirty);
+                self.finish(flags)
+            },
             CloseChoice::Save => {
                 self.saving = true;
                 self.settle(flags)
             },
+        }
+    }
+
+    fn cancelled(self) -> CloseStep<Self> {
+        match self.closing {
+            Closing::Departed(commands) => CloseStep::Run(Closing::Rescue(commands), Vec::new()),
+            _ => CloseStep::Stop,
         }
     }
 
@@ -49,9 +80,28 @@ impl PendingClose {
     ) -> CloseStep<Self> {
         let unsaved = self.dirty.iter().any(|pane| flags.contains(pane));
         if self.saving && !unsaved {
-            return CloseStep::Run(self.closing);
+            return self.finish(flags);
         }
         CloseStep::Wait(self)
+    }
+
+    fn finish(
+        self,
+        flags: &DirtyPanes,
+    ) -> CloseStep<Self> {
+        if !matches!(self.closing, Closing::Window | Closing::Quit) {
+            return CloseStep::Run(self.closing, Vec::new());
+        }
+        let mut unasked = flags.all();
+        unasked.retain(|pane| !self.discarded.contains(pane));
+        if unasked.is_empty() {
+            return CloseStep::Run(self.closing, self.discarded);
+        }
+        CloseStep::Ask(Self {
+            dirty: unasked,
+            saving: false,
+            ..self
+        })
     }
 }
 
@@ -75,13 +125,15 @@ mod tests {
     enum Outcome {
         Closed,
         Waiting,
+        Asked,
         Dropped,
     }
 
     fn outcome(step: &CloseStep<PendingClose>) -> Outcome {
         match step {
-            CloseStep::Run(_) => Outcome::Closed,
+            CloseStep::Run(..) => Outcome::Closed,
             CloseStep::Wait(_) => Outcome::Waiting,
+            CloseStep::Ask(_) => Outcome::Asked,
             CloseStep::Stop => Outcome::Dropped,
         }
     }
@@ -134,6 +186,81 @@ mod tests {
         for case in CASES {
             assert_eq!(outcome(&answered(&case)), case.expected, "{}", case.name);
         }
+    }
+
+    #[test]
+    fn only_a_window_or_app_close_names_the_drafts_its_discard_drops() {
+        let tab = Closing::Panes(vec![Command::CloseTab { tab: TabId(1) }]);
+        let cases = [
+            (Closing::Window, vec![pane("a")]),
+            (Closing::Quit, vec![pane("a")]),
+            (tab, Vec::new()),
+        ];
+        for (closing, dropped) in cases {
+            let pending = PendingClose::new(closing.clone(), vec![pane("a")]);
+            let step = pending.choose(CloseChoice::Discard, &DirtyPanes::default());
+            assert_eq!(step, CloseStep::Run(closing, dropped));
+        }
+    }
+
+    fn answered_twice(closing: Closing) -> [Outcome; 2] {
+        let flags = DirtyPanes::default();
+        flags.mark(pane("a"));
+        let question = PendingClose::new(closing, vec![pane("a")]);
+        flags.mark(pane("b"));
+        let step = question.choose(CloseChoice::Discard, &flags);
+        let first = outcome(&step);
+        let CloseStep::Ask(again) = step else {
+            return [first, Outcome::Dropped];
+        };
+        assert_eq!(again.dirty(), [pane("b")], "only what was not asked");
+        let second = outcome(&again.choose(CloseChoice::Discard, &flags));
+        [first, second]
+    }
+
+    #[test]
+    fn only_a_window_or_app_close_asks_again_about_work_it_never_listed() {
+        let tab = Closing::Panes(vec![Command::CloseTab { tab: TabId(1) }]);
+        let cases = [
+            (Closing::Window, [Outcome::Asked, Outcome::Closed]),
+            (Closing::Quit, [Outcome::Asked, Outcome::Closed]),
+            (tab, [Outcome::Closed, Outcome::Dropped]),
+        ];
+        for (closing, expected) in cases {
+            assert_eq!(answered_twice(closing.clone()), expected, "{closing:?}");
+        }
+    }
+
+    #[test]
+    fn cancelling_over_departed_chats_still_closes_but_rescues_the_unsaved_text() {
+        let commands = vec![Command::CloseTab { tab: TabId(1) }];
+        let departed = Closing::Departed(commands.clone());
+        let pending = PendingClose::new(departed, vec![pane("a")]);
+        let step = pending.choose(CloseChoice::Cancel, &DirtyPanes::default());
+        let rescue = Closing::Rescue(commands);
+        assert_eq!(step, CloseStep::Run(rescue, Vec::new()));
+    }
+
+    fn saving_after(choice: CloseChoice) -> PendingClose {
+        let flags = DirtyPanes::default();
+        let CloseStep::Wait(saving) = asked(&flags).choose(choice, &flags) else {
+            panic!("a dirty pane must be saved first");
+        };
+        saving
+    }
+
+    #[test]
+    fn only_an_awaited_save_that_fails_gives_the_close_up() {
+        let cases = [("a", Outcome::Dropped), ("b", Outcome::Waiting)];
+        for (failed, expected) in cases {
+            let saving = saving_after(CloseChoice::Save);
+            assert!(saving.is_saving(), "{failed}");
+            let step = saving.abandon(&pane(failed));
+            assert_eq!(outcome(&step), expected, "{failed}");
+        }
+        let unanswered = asked(&DirtyPanes::default());
+        let step = unanswered.abandon(&pane("a"));
+        assert_eq!(outcome(&step), Outcome::Waiting, "the dialog is still up");
     }
 
     #[test]

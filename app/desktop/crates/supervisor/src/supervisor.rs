@@ -10,6 +10,7 @@ mod supervisor_event;
 
 pub use daemon_event::DaemonEvent;
 
+use std::path::Path;
 use std::sync::Arc;
 
 use tokio::sync::{broadcast, mpsc, oneshot, watch};
@@ -17,6 +18,7 @@ use tokio::task::JoinHandle;
 
 use crate::config::Config;
 use crate::error::Error;
+use crate::leftover::{self, HomeClaim};
 use crate::supervisor::supervise::supervise;
 use crate::supervisor::supervision::Bus;
 use crate::supervisor::supervision::Command;
@@ -29,7 +31,7 @@ const COMMAND_QUEUE: usize = 8;
 pub struct Supervisor {
     commands: mpsc::Sender<Command>,
     bus: Arc<Bus>,
-    task: Option<JoinHandle<()>>,
+    task: JoinHandle<()>,
 }
 
 fn stopped(why: impl std::fmt::Display) -> Error {
@@ -40,14 +42,33 @@ fn stopped(why: impl std::fmt::Display) -> Error {
 impl Supervisor {
     #[must_use]
     pub fn start(config: Config) -> Self {
+        Self::supervising(config, None)
+    }
+
+    pub async fn take_over(
+        config: Config,
+        claim: &Path,
+    ) -> Self {
+        let mut claim = HomeClaim::at(claim);
+        if claim.hold() {
+            leftover::end(&config).await;
+        }
+        Self::supervising(config, Some(claim))
+    }
+
+    fn supervising(
+        config: Config,
+        claim: Option<HomeClaim>,
+    ) -> Self {
         let bus = Arc::new(Bus::default());
         let (commands, receiver) = mpsc::channel(COMMAND_QUEUE);
-        let supervision = Supervision::new(config, Arc::clone(&bus));
+        let mut supervision = Supervision::new(config, Arc::clone(&bus));
+        supervision.claim = claim;
         let task = tokio::spawn(supervise(supervision, receiver));
         Self {
             commands,
             bus,
-            task: Some(task),
+            task,
         }
     }
 
@@ -76,9 +97,9 @@ impl Supervisor {
         }
     }
 
-    pub async fn stop(mut self) {
+    pub async fn stop(&self) {
         self.ask_to_stop().await;
-        self.join_task().await;
+        self.commands.closed().await;
     }
 
     async fn ask_to_stop(&self) {
@@ -87,29 +108,13 @@ impl Supervisor {
             crate::journal_sink::emit(&SupervisorEvent::StopUnconfirmed);
         }
     }
-
-    async fn join_task(&mut self) {
-        if let Some(Err(error)) = self.finished().await {
-            crate::journal_sink::emit(&SupervisorEvent::TaskFailed { error: &error });
-        }
-    }
-
-    async fn finished(&mut self) -> Option<Result<(), tokio::task::JoinError>> {
-        match self.task.take() {
-            Some(task) => Some(task.await),
-            None => None,
-        }
-    }
 }
 
 impl Drop for Supervisor {
     fn drop(&mut self) {
-        let Some(task) = self.task.take() else {
-            return;
-        };
         let (done, _unwanted) = oneshot::channel();
         if self.commands.try_send(Command::Stop(done)).is_err() {
-            task.abort();
+            self.task.abort();
         }
     }
 }

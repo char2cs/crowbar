@@ -1,9 +1,9 @@
+use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use protocol::{DaemonTransport, HostId};
-use supervisor::Supervisor;
-use tokio::runtime::Runtime;
+use tokio::runtime::{Handle, Runtime};
 use tokio::sync::watch;
 use transport::{
     CachedTokenStore, ExactOrigins, HostRegistry, OsKeychain, Relay, RelayConfig, ShellTransport,
@@ -39,6 +39,7 @@ pub(crate) struct DaemonLink {
     phases: async_channel::Receiver<startup::Input>,
     sender: async_channel::Sender<startup::Input>,
     host: HostId,
+    terminations: async_channel::Receiver<()>,
 }
 
 impl std::fmt::Debug for DaemonLink {
@@ -47,18 +48,22 @@ impl std::fmt::Debug for DaemonLink {
         f: &mut std::fmt::Formatter<'_>,
     ) -> std::fmt::Result {
         f.debug_struct("DaemonLink")
-            .field("supervised", &self.supervisor().is_some())
+            .field("supervised", &self.state.supervisor().is_some())
             .finish_non_exhaustive()
     }
 }
 
 impl DaemonLink {
-    pub(crate) fn start(options: &AppOptions) -> Result<Self> {
+    pub(crate) fn start(
+        options: &AppOptions,
+        listen: impl FnOnce(&Handle) -> io::Result<async_channel::Receiver<()>>,
+    ) -> Result<Self> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .enable_all()
             .build()
             .map_err(|e| Error::Daemon(e.to_string()))?;
+        let terminations = listen(runtime.handle()).map_err(|e| Error::Daemon(e.to_string()))?;
         let (sender, phases) = async_channel::unbounded();
         let (state, locator) = linked();
         let state = Arc::new(state);
@@ -77,6 +82,7 @@ impl DaemonLink {
             phases,
             sender,
             host: HostId::new(LOCAL_HOST).map_err(|e| Error::Daemon(e.to_string()))?,
+            terminations,
         })
     }
 
@@ -88,7 +94,11 @@ impl DaemonLink {
         self.host.clone()
     }
 
-    pub(crate) fn handle(&self) -> tokio::runtime::Handle {
+    pub(crate) fn terminations(&self) -> async_channel::Receiver<()> {
+        self.terminations.clone()
+    }
+
+    pub(crate) fn handle(&self) -> Handle {
         self.runtime.handle().clone()
     }
 
@@ -106,10 +116,6 @@ impl DaemonLink {
 
     pub(crate) fn log(&self) -> Option<PathBuf> {
         self.state.log()
-    }
-
-    fn supervisor(&self) -> Option<Arc<Supervisor>> {
-        self.state.supervisor()
     }
 }
 
@@ -154,26 +160,33 @@ async fn build_transport(
     )
     .await
     .map_err(|e| Error::Daemon(e.to_string()))?;
-    let shell = ShellTransport::new(
-        tokio::runtime::Handle::current(),
-        transport,
-        Arc::new(relay),
-    );
+    let shell = ShellTransport::new(Handle::current(), transport, Arc::new(relay));
     Ok((Arc::new(shell), daemon, registry, tokens))
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::test_support::link_without_daemon;
+    use super::*;
+    use crate::test_support::{link_without_daemon, options_without_a_daemon};
 
     #[test]
     fn a_link_without_a_daemon_reports_the_halt_and_has_nothing_to_shut_down() {
         let link = link_without_daemon();
         let phase = link.phases().recv_blocking().unwrap();
-        assert!(matches!(phase, startup::Input::Halted { .. }), "{phase:?}");
+        assert!(matches!(phase, startup::Input::Halted(_)), "{phase:?}");
         assert!(link.log().is_none(), "nothing to open");
         link.shutdown();
         link.shutdown();
-        assert!(link.supervisor().is_none(), "nothing left to stop");
+        assert!(link.state.supervisor().is_none(), "nothing left to stop");
+    }
+
+    #[test]
+    fn a_termination_heard_while_the_link_starts_is_kept_for_the_app() {
+        let (ask, asked) = async_channel::bounded(1);
+        let link = DaemonLink::start(&options_without_a_daemon(), |_| {
+            ask.try_send(()).unwrap();
+            Ok(asked)
+        });
+        assert_eq!(link.unwrap().terminations().try_recv(), Ok(()));
     }
 }

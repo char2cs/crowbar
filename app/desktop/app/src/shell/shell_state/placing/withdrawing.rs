@@ -1,7 +1,7 @@
-use panehost::Keyboard;
 use protocol::PaneId;
 
 use crate::shell::shell_state::ShellState;
+use crate::shell::shell_state::persistence::layout_snapshot::LayoutSnapshot;
 
 impl ShellState {
     pub(crate) fn withdraw_open(
@@ -12,7 +12,7 @@ impl ShellState {
             tracing::warn!(%error, "the layout refused to take back an open");
             return;
         }
-        self.keyboard = Keyboard::Pane;
+        self.keyboard.give_to_pane();
         self.settle();
     }
 
@@ -23,7 +23,14 @@ impl ShellState {
         self.browsers.follow(self.history.layout());
         self.terminals.follow(self.history.layout());
         self.terminals.name_into(&self.titles);
-        self.writer.submit(self.history.layout().clone());
+        self.save();
+    }
+
+    pub(crate) fn save(&self) {
+        self.writer.submit(LayoutSnapshot {
+            layout: self.history.layout().clone(),
+            closed: self.closed.items.clone(),
+        });
     }
 }
 

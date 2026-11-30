@@ -1,9 +1,9 @@
 use gpui::{Pixels, px};
 
 use crate::foundation::tokens::radius;
+use crate::foundation::tokens::stroke;
 use crate::foundation::tokens::text_size;
 
-const BORDER: f32 = 1.0;
 const DEFAULT_MIN: f32 = 70.0;
 const SMALL_MIN: f32 = 66.0;
 const LARGE_MIN: f32 = 74.0;
@@ -29,8 +29,8 @@ pub enum TextAreaSize {
 
 impl TextAreaSize {
     pub fn min_height(self) -> Pixels {
-        px(BORDER * 2.0
-            + match self {
+        stroke::HAIRLINE * 2.0
+            + px(match self {
                 Self::Small => SMALL_MIN,
                 Self::Default => DEFAULT_MIN,
                 Self::Large => LARGE_MIN,
@@ -77,7 +77,7 @@ impl TextAreaSize {
     }
 
     pub(crate) fn frame_height(self) -> Pixels {
-        self.down() * 2.0 + px(BORDER * 2.0)
+        self.down() * 2.0 + stroke::HAIRLINE * 2.0
     }
 }
 

@@ -54,6 +54,7 @@ mod tests {
                 space: layout::SpaceId::default(),
             })
             .unwrap();
+        crate::test_support::host_chat(&mut layout, tab, None);
         let instance = PaneInstance {
             pane_id: pane(name),
             type_id: PaneTypeId::new("core.browser").unwrap(),

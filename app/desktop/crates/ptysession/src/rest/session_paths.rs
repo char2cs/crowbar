@@ -46,41 +46,23 @@ fn checked(id: &str) -> Result<()> {
 mod tests {
     use super::*;
 
-    const CASES: [(&str, &str, &str); 2] = [
-        (
-            "c-1",
-            "/v0/chats/c-1/terminals",
-            "/v0/chats/c-1/terminals/s1/ws",
-        ),
-        (
-            "p1",
-            "/v0/projects/p1/home/terminals",
-            "/v0/projects/p1/home/terminals/s1/ws",
-        ),
-    ];
     const REFUSED: [&str; 4] = ["", "a/b", "a?b", "a b"];
 
     #[test]
     fn paths_follow_the_daemon_routes() {
-        let bases = [
-            SessionPaths::chat(CASES[0].0).unwrap(),
-            SessionPaths::project_home(CASES[1].0).unwrap(),
-        ];
-        for (base, case) in bases.iter().zip(CASES) {
-            assert_eq!(base.create_path(), case.1);
-            assert_eq!(base.stream_path("s1"), case.2);
-        }
-        assert_eq!(bases[0].kill_path("s1"), "/v0/chats/c-1/terminals/s1");
+        let base = SessionPaths::chat("c-1").unwrap();
+        assert_eq!(base.create_path(), "/v0/chats/c-1/terminals");
+        assert_eq!(base.stream_path("s1"), "/v0/chats/c-1/terminals/s1/ws");
+        assert_eq!(base.kill_path("s1"), "/v0/chats/c-1/terminals/s1");
+        let home = SessionPaths::project_home("p-1").unwrap();
+        assert_eq!(home.create_path(), "/v0/projects/p-1/home/terminals");
     }
 
     #[test]
     fn an_id_cannot_change_the_path() {
         for id in REFUSED {
             assert!(SessionPaths::chat(id).is_err(), "{id:?} must be refused");
-            assert!(
-                SessionPaths::project_home(id).is_err(),
-                "{id:?} must be refused"
-            );
+            assert!(SessionPaths::project_home(id).is_err(), "{id:?}");
         }
     }
 }

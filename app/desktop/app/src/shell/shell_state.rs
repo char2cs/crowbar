@@ -1,26 +1,25 @@
-use std::path::Path;
 use std::rc::Rc;
 
-use layout::{Command, LayoutHistory};
+use layout::{Command, LayoutHistory, PaneInstance};
 use std::sync::Arc;
 
 use browseragent::Replies;
-use panehost::{Keyboard, PaneHost};
+use panehost::PaneHost;
 
 use crate::error::{Error, Result};
 use crate::panes::browser::browser_ids::BrowserIds;
 use crate::panes::browser::browser_pages::BrowserPages;
-use crate::panes::ide::closed_panes::ClosedPanes;
+use crate::panes::ide::closed_history::ClosedHistory;
 use crate::panes::ide::tab_cap;
 use crate::panes::kinds::serials::Serials;
 use crate::panes::terminals::terminal_ids::TerminalIds;
 use crate::panes::tracking::dirty_panes::DirtyPanes;
-use crate::panes::tracking::draft_views;
 use crate::panes::tracking::titles::Titles;
 use crate::shell::shell_state::active_space::ActiveSpace;
+use crate::shell::shell_state::host::keyboard_owner::KeyboardOwner;
 use crate::shell::shell_state::persistence::layout_store::LayoutStore;
 use crate::shell::shell_state::persistence::layout_writer::LayoutWriter;
-use crate::shell::shell_state::persistence::loaded_layout::LoadedLayout;
+use crate::shell::shell_state::persistence::loaded_layout::{LoadedLayout, notice_for};
 
 mod accessors;
 pub(crate) mod active_space;
@@ -31,12 +30,17 @@ pub(crate) mod host;
 pub(crate) mod persistence;
 mod placing;
 mod renaming;
+pub(crate) mod reopening;
+mod separating;
+pub(crate) mod thread_style;
 
 pub(crate) struct ShellState {
     history: LayoutHistory,
     space: Rc<dyn ActiveSpace>,
     writer: LayoutWriter,
     notice: Option<String>,
+    dropped: Vec<PaneInstance>,
+    unread: bool,
     host: PaneHost,
     titles: Titles,
     dirty: DirtyPanes,
@@ -45,8 +49,8 @@ pub(crate) struct ShellState {
     browsers: BrowserIds,
     terminals: TerminalIds,
     serials: Serials,
-    closed: ClosedPanes,
-    keyboard: Keyboard,
+    closed: ClosedHistory,
+    pub(crate) keyboard: KeyboardOwner,
     pages: BrowserPages,
     replies: Arc<Replies>,
     pending_loads: agent::pending_loads::PendingLoads,
@@ -72,22 +76,27 @@ impl ShellState {
     ) -> Result<Self> {
         let LoadedLayout {
             layout,
+            dropped,
             quarantined,
-        } = store.load_or_quarantine()?;
-        let layout = draft_views::without_drafts(layout);
+            unread,
+            closed,
+        } = store.load_or_quarantine()?.tidied();
         let browsers = BrowserIds::default();
         browsers.follow(&layout);
         let terminals = TerminalIds::default();
         terminals.follow(&layout);
         let titles = Titles::default();
         terminals.name_into(&titles);
-        let serials = Serials::above(&layout);
+        let closed = ClosedHistory::restored(closed);
+        let serials = Serials::above(&layout).past(closed.tabs());
         let writer = LayoutWriter::start(store).map_err(Error::LayoutWriter)?;
         Ok(Self {
             history: LayoutHistory::new(layout),
             space,
             writer,
             notice: quarantined.map(|path| notice_for(&path)),
+            dropped,
+            unread,
             host,
             titles,
             dirty: DirtyPanes::default(),
@@ -96,13 +105,17 @@ impl ShellState {
             browsers,
             terminals,
             serials,
-            closed: ClosedPanes::default(),
-            keyboard: Keyboard::default(),
+            closed,
+            keyboard: KeyboardOwner::default(),
             pages: BrowserPages::default(),
             replies: Arc::default(),
             pending_loads: agent::pending_loads::PendingLoads::default(),
             tabs_out: tokio::sync::watch::channel(Vec::new()).0,
         })
+    }
+
+    pub(crate) fn layout_unread(&self) -> bool {
+        self.unread
     }
 
     pub(crate) fn set_open_limit(
@@ -142,7 +155,7 @@ impl ShellState {
         if commands.is_empty() {
             return;
         }
-        self.keyboard = Keyboard::Pane;
+        self.keyboard.give_to_pane();
         self.run(commands);
     }
 
@@ -151,11 +164,7 @@ impl ShellState {
         commands: Vec<Command>,
     ) {
         self.run(commands);
-        self.keyboard = Keyboard::Shell;
-    }
-
-    pub(crate) fn keep_keyboard_in_shell(&mut self) {
-        self.keyboard = Keyboard::Shell;
+        self.keyboard.keep_in_shell();
     }
 
     // PLATFORM: linux GTK ends the process on its next request to a web view whose parent window is gone.
@@ -165,7 +174,7 @@ impl ShellState {
         }
     }
 
-    fn run(
+    pub(crate) fn run(
         &mut self,
         commands: Vec<Command>,
     ) {
@@ -184,7 +193,7 @@ impl ShellState {
         &mut self,
         command: Command,
     ) -> bool {
-        let closing = ClosedPanes::closing(self.history.layout(), &command);
+        let closing = ClosedHistory::closing(self.history.layout(), &command);
         let result = self.history.apply(command);
         if let Err(error) = &result {
             tracing::warn!(%error, "the layout refused a command");
@@ -195,13 +204,6 @@ impl ShellState {
         }
         applied
     }
-}
-
-fn notice_for(path: &Path) -> String {
-    format!(
-        "The saved layout could not be read. It was kept as {} and Crowbar started fresh.",
-        path.display()
-    )
 }
 
 #[cfg(test)]
@@ -276,11 +278,7 @@ mod tests {
             width: 400.0,
             height: 300.0,
         };
-        let shown = panehost::VisiblePane {
-            pane: pane.clone(),
-            bounds,
-            corners: webview::Corners::default(),
-        };
+        let shown = panehost::VisiblePane::whole(pane.clone(), bounds, webview::Corners::default());
         rig.shell.sync(
             webview::ParentWindow::X11(9),
             (vec![shown], &()),
@@ -330,15 +328,15 @@ mod tests {
             Via::Strip => shell.apply_from_strip(focus),
             Via::ShellPress => {
                 shell.apply(focus);
-                shell.keep_keyboard_in_shell();
+                shell.keyboard.press();
             },
             Via::ShellPressThenNothing => {
                 shell.apply(focus);
-                shell.keep_keyboard_in_shell();
+                shell.keyboard.press();
                 shell.apply(Vec::new());
             },
             Via::SidebarRow => {
-                shell.keep_keyboard_in_shell();
+                shell.keyboard.press();
                 let row = (chat_type().unwrap(), chat_params("t1").unwrap());
                 shell.open_from_sidebar(row);
             },
@@ -359,9 +357,11 @@ mod tests {
     }
 
     #[test]
-    fn the_layout_survives_a_restart() {
+    fn the_layout_and_its_pins_survive_a_restart() {
         let mut rig = shell_rig();
         open_chat(&mut rig.shell, "t1");
+        let tab = rig.shell.layout().tabs()[0].id();
+        rig.shell.apply(vec![Command::PinTab { tab }]);
         let expected = rig.shell.layout().clone();
         let ShellRig {
             shell, mock, files, ..
@@ -374,5 +374,6 @@ mod tests {
         )
         .unwrap();
         assert_eq!(again.layout(), &expected, "same layout after loading");
+        assert!(again.layout().tabs()[0].is_pinned(), "still pinned");
     }
 }

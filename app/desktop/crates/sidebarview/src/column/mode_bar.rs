@@ -1,4 +1,7 @@
-use gpui::{AnyElement, App, Context, Entity, IntoElement, ParentElement, Styled, Window, div};
+use gpui::{
+    AnyElement, App, Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled,
+    Window, div,
+};
 use sidebar::{Focus, Mode};
 use ui::{IconName, Surface, TabItem, Tabs};
 
@@ -11,16 +14,16 @@ fn item(
     labels: LabelVisibility,
     (shown, focus): (Mode, Focus),
 ) -> TabItem {
-    let (icon, label) = match mode {
-        Mode::Chats => (IconName::ChatsCircle, "Chats"),
-        Mode::Files => (IconName::FolderOpen, "Files"),
-        Mode::Changes => (IconName::GitBranch, "Changes"),
+    let (icon, selected, label) = match mode {
+        Mode::Chats => (IconName::ChatsCircle, IconName::ChatsCircleFill, "Chats"),
+        Mode::Files => (IconName::FolderOpen, IconName::FolderOpenFill, "Files"),
+        Mode::Changes => (IconName::GitBranch, IconName::GitBranchFill, "Changes"),
     };
     let tab = match (labels, mode == shown) {
         (LabelVisibility::All, _) | (LabelVisibility::ActiveOnly, true) => {
-            TabItem::icon(icon).with_label(label)
+            TabItem::icon(icon, selected).with_label(label)
         },
-        (LabelVisibility::ActiveOnly | LabelVisibility::Hidden, _) => TabItem::icon(icon),
+        (LabelVisibility::ActiveOnly | LabelVisibility::Hidden, _) => TabItem::icon(icon, selected),
     };
     if mode.is_available(focus) {
         return tab;
@@ -82,13 +85,19 @@ impl Sidebar {
         let tabs = Tabs::new("sidebar-modes", items, selected)
             .on(Surface::Chrome)
             .on_select(selector(sidebar, listed));
+        let track = div()
+            .flex_1()
+            .min_w_0()
+            .debug_selector(|| "mode-track".into())
+            .child(tabs);
         div()
+            .debug_selector(|| "mode-bar".into())
             .flex()
             .flex_none()
             .items_center()
             .px(SPACE_MD)
             .py(SPACE_SM)
-            .child(tabs)
+            .child(track)
             .into_any_element()
     }
 }
@@ -141,6 +150,18 @@ mod tests {
             !lit(cx),
             "develop drops the highlight once the tree loses focus"
         );
+    }
+
+    #[gpui::test]
+    fn the_mode_track_is_34px_with_6_by_8_margins(cx: &mut TestAppContext) {
+        let (_, _, cx) = open(cx, DemoShell::reference());
+        let bar = cx.debug_bounds("mode-bar").expect("the bar");
+        let track = cx.debug_bounds("mode-track").expect("the track");
+        assert_eq!(f32::from(track.size.height), 34.0);
+        let margins = (track.top() - bar.top(), bar.bottom() - track.bottom());
+        assert_eq!(margins, (px(6.0), px(6.0)));
+        let sides = (track.left() - bar.left(), bar.right() - track.right());
+        assert_eq!(sides, (px(8.0), px(8.0)));
     }
 
     #[test]

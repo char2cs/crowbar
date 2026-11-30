@@ -1,16 +1,48 @@
+import type { Value } from 'platejs'
+import {
+  chatMarkdownToValue,
+  chatValueToMarkdown,
+} from '@/features/agent/composer/plate/chat-composer-serialization'
+import { blankParagraph } from '@/features/agent/composer/plate/chat-composer-structure'
 import { readLocal, removeLocal, writeLocal } from '@/lib/local-storage'
 
-const draftKey = (chatId: string) => `crowbar:agent-draft:v1:${encodeURIComponent(chatId)}`
-
-export function loadDraft(chatId: string): string {
-  return readLocal(draftKey(chatId)) ?? ''
+interface DraftBox {
+  read: () => string
+  write: (markdown: string) => void
 }
 
-export function saveDraft(chatId: string, markdown: string): void {
-  if (markdown.trim()) writeLocal(draftKey(chatId), markdown)
-  else forgetDraft(chatId)
+const openBoxes = new Map<string, DraftBox>()
+
+const draftKey = (chatId: string) => `crowbar:agent-draft:v2:${encodeURIComponent(chatId)}`
+
+export function storedDraft(chatId: string): Value | null {
+  const stored = readLocal(draftKey(chatId))
+  return stored ? (JSON.parse(stored) as Value) : null
 }
 
-export function forgetDraft(chatId: string): void {
-  removeLocal(draftKey(chatId))
+export function keepDraft(chatId: string, value: Value): void {
+  if (value.every(blankParagraph)) removeLocal(draftKey(chatId))
+  else writeLocal(draftKey(chatId), JSON.stringify(value))
+}
+
+function storedMarkdown(chatId: string): string {
+  const value = storedDraft(chatId)
+  return value ? chatValueToMarkdown(value) : ''
+}
+
+export function openDraftBox(chatId: string, box: DraftBox): () => void {
+  openBoxes.set(chatId, box)
+  return () => {
+    if (openBoxes.get(chatId) === box) openBoxes.delete(chatId)
+  }
+}
+
+export function readDraft(chatId: string): string {
+  return openBoxes.get(chatId)?.read() ?? storedMarkdown(chatId)
+}
+
+export function writeDraft(chatId: string, markdown: string): void {
+  const box = openBoxes.get(chatId)
+  if (box) return box.write(markdown)
+  keepDraft(chatId, chatMarkdownToValue(markdown))
 }

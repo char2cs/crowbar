@@ -5,4 +5,5 @@ pub(crate) mod draft_views;
 pub(crate) mod focused_chat;
 pub(crate) mod group_focus;
 pub(crate) mod open_chats;
+pub(crate) mod retired_panes;
 pub(crate) mod titles;

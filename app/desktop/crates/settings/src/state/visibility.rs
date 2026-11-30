@@ -164,13 +164,13 @@ mod tests {
                 "Chat By Default",
                 "Open a chat on Chat rather than Terminal",
             )])
-            .block(Heading::new("Agents", "The coding CLIs."))
+            .block(Heading::new("The coding CLIs."))
             .block(Section::new("Agents").row(Row::new(
                 "permission",
                 "Default permission level",
                 Control::switch(),
             )))
-            .block(Heading::new("Agents list", "Drag to reorder."))
+            .block(Heading::new("Drag to reorder."))
             .block(
                 Section::new("Chat").row(
                     Row::new("chatDefault", "Chat By Default", Control::switch())

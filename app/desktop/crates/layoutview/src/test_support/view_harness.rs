@@ -32,7 +32,7 @@ fn record_events(
 ) {
     cx.subscribe(view, move |_, event: &LayoutEvent, _| match event {
         LayoutEvent::Apply(command) => commands.borrow_mut().push(command.clone()),
-        LayoutEvent::Hovered => {},
+        LayoutEvent::Hovered | LayoutEvent::Framed => {},
         other => opened.borrow_mut().push(other.clone()),
     })
     .detach();
@@ -52,10 +52,14 @@ pub(crate) fn chat_row() -> DraggedRow {
 }
 
 pub(crate) fn file_row(path: &str) -> DraggedRow {
+    let file = ui::DraggedFile {
+        path: path.into(),
+        chat: "t9".into(),
+    };
     DraggedRow {
         row: path.into(),
         chat: None,
-        file: Some(path.into()),
+        file: Some(file),
     }
 }
 
@@ -204,4 +208,12 @@ pub(crate) fn strip_of(
 ) -> Option<PaneStrip> {
     let group = view.tab.as_ref()?.group_of(pane)?;
     view.strip_for(group, cx)
+}
+
+pub(crate) fn in_tab_bar(
+    cx: &mut VisualTestContext,
+    x: f32,
+) -> gpui::Point<gpui::Pixels> {
+    let bar = cx.debug_bounds("pane-part-tab-bar").expect("a tab bar");
+    bar.origin + gpui::point(px(x), px(20.0))
 }

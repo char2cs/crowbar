@@ -2,6 +2,7 @@ use panehost::{Multiplicity, PaneKind, PaneLifecycle, PaneRegistry, PaneType};
 use protocol::{PaneTypeId, Params};
 
 use crate::error::Result;
+use crate::panes::content::settings_panes::SETTINGS;
 use crate::panes::kinds::core_type::CoreType;
 
 pub(crate) const CHAT: &str = PaneTypeId::CHAT;
@@ -9,8 +10,8 @@ pub(crate) const EDITOR: &str = "core.editor";
 pub(crate) const REVIEW: &str = "core.review";
 pub(crate) const CONSOLE: &str = "core.console";
 pub(crate) const TERMINAL: &str = "core.terminal";
-pub(crate) const NEW_TAB: &str = "core.newtab";
 pub(crate) const THREAD_ID: &str = "threadId";
+pub(crate) const AWAITING: &str = "awaiting";
 pub(crate) const BROWSER: &str = browser::BROWSER_PANE_TYPE;
 
 pub(crate) fn chat_type() -> Result<PaneTypeId> {
@@ -27,6 +28,21 @@ pub(crate) fn draft_params(draft: &store::DraftThread) -> Result<Params> {
         .with("projectId", &draft.project)?;
     let params = with_set(params, ("repoId", &draft.repo))?;
     with_set(params, ("parentId", &draft.parent))
+}
+
+pub(crate) fn awaiting_first_message(params: Params) -> Result<Params> {
+    Ok(params.with(AWAITING, "first-message")?)
+}
+
+pub(crate) fn draft_of(params: &Params) -> Option<store::DraftThread> {
+    let read = |key| params.get(key).unwrap_or_default().to_owned();
+    Some(store::DraftThread {
+        id: params.get(THREAD_ID)?.to_owned(),
+        project: read("projectId"),
+        repo: read("repoId"),
+        workspace: read("workspaceId"),
+        parent: read("parentId"),
+    })
 }
 
 fn with_set(
@@ -73,20 +89,20 @@ const TYPES: [CoreType; 6] = [
         multiplicity: Multiplicity::Many,
     },
     CoreType {
-        id: NEW_TAB,
-        title: "New Tab",
-        entry: "",
-        kind: PaneKind::Native,
-        lifecycle: PaneLifecycle::KeepAlive,
-        multiplicity: Multiplicity::Many,
-    },
-    CoreType {
         id: BROWSER,
         title: "Browser",
         entry: "",
         kind: PaneKind::Web,
         lifecycle: PaneLifecycle::KeepAlive,
         multiplicity: Multiplicity::Many,
+    },
+    CoreType {
+        id: SETTINGS,
+        title: "Settings",
+        entry: "",
+        kind: PaneKind::Native,
+        lifecycle: PaneLifecycle::Parkable,
+        multiplicity: Multiplicity::PerParams,
     },
 ];
 
@@ -144,6 +160,7 @@ mod tests {
             [Some("draft-u1"), Some("p"), Some("r"), Some("w")]
         );
         assert_eq!(read("parentId"), None, "the home has no parent row");
+        assert_eq!(draft_of(&params), Some(draft), "read back whole");
     }
 
     fn registered() -> PaneRegistry {
@@ -158,8 +175,8 @@ mod tests {
         (REVIEW, true),
         (CONSOLE, true),
         (TERMINAL, false),
-        (NEW_TAB, false),
         (BROWSER, false),
+        (SETTINGS, false),
     ];
 
     #[test]

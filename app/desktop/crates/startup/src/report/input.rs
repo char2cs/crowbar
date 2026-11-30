@@ -1,3 +1,4 @@
+use crate::report::halt_report::HaltReport;
 use crate::report::migration_step::MigrationStep;
 use crate::report::outage::Outage;
 
@@ -6,13 +7,8 @@ use crate::report::outage::Outage;
 pub enum Input {
     Starting,
     Restarted,
-    Migrating {
-        step: Option<MigrationStep>,
-    },
+    Migrating { step: Option<MigrationStep> },
     Ready,
-    Halted {
-        reason: Option<String>,
-        message: String,
-    },
+    Halted(HaltReport),
     Unavailable(Outage),
 }

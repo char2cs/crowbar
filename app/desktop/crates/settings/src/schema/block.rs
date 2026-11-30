@@ -8,6 +8,7 @@ pub use section::Section;
 
 use crate::keys::ShortcutGroup;
 use crate::schema::button_spec::ButtonSpec;
+use crate::schema::empty_notice::EmptyNotice;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Block {
@@ -16,6 +17,7 @@ pub enum Block {
     Shortcuts(ShortcutGroup),
     List(ListBlock),
     Button(ButtonSpec),
+    Empty(EmptyNotice),
 }
 
 impl From<Section> for Block {
@@ -48,6 +50,12 @@ impl From<ButtonSpec> for Block {
     }
 }
 
+impl From<EmptyNotice> for Block {
+    fn from(notice: EmptyNotice) -> Self {
+        Self::Empty(notice)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,10 +64,7 @@ mod tests {
     #[test]
     fn every_piece_converts_into_its_variant() {
         assert!(matches!(Block::from(Section::new("S")), Block::Section(_)));
-        assert!(matches!(
-            Block::from(Heading::new("H", "d")),
-            Block::Heading(_)
-        ));
+        assert!(matches!(Block::from(Heading::new("d")), Block::Heading(_)));
     }
 
     #[test]
@@ -75,6 +80,10 @@ mod tests {
         assert!(matches!(
             Block::from(ButtonSpec::new("Go", Action::backend("go"))),
             Block::Button(_)
+        ));
+        assert!(matches!(
+            Block::from(EmptyNotice::new("books", "None")),
+            Block::Empty(_)
         ));
     }
 }

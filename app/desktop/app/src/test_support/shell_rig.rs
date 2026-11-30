@@ -1,6 +1,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
+use layout::{Edge, Placement};
 use panehost::VisiblePane;
 use protocol::PaneId;
 use webview::{Bounds, MockPlatform, ParentWindow};
@@ -45,6 +46,21 @@ pub(crate) fn open_chat(
     shell.apply(opened);
 }
 
+pub(crate) fn open_chat_beside(
+    shell: &mut ShellState,
+    thread: &str,
+) {
+    let Some(tab) = shell.layout().tabs().first() else {
+        return open_chat(shell, thread);
+    };
+    let placement = Placement {
+        target: tab.pane_ids()[0].clone(),
+        edge: Edge::Right,
+    };
+    let tab = tab.id();
+    shell.open_chat_at(thread, (tab, placement));
+}
+
 fn window_area() -> Bounds {
     Bounds {
         x: 294.0,
@@ -58,11 +74,7 @@ fn square(
     pane: PaneId,
     bounds: Bounds,
 ) -> VisiblePane {
-    VisiblePane {
-        pane,
-        bounds,
-        corners: webview::Corners::default(),
-    }
+    VisiblePane::whole(pane, bounds, webview::Corners::default())
 }
 
 fn visible(shell: &ShellState) -> Vec<VisiblePane> {

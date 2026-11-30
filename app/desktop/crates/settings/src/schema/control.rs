@@ -28,6 +28,9 @@ pub enum Control {
         placeholder: Option<String>,
         hint: Option<String>,
     },
+    Segmented {
+        source: ChoiceSource,
+    },
     Number {
         range: NumberRange,
         width: ControlWidth,
@@ -61,6 +64,12 @@ impl Control {
         width: ControlWidth,
     ) -> Self {
         Self::select_from(ChoiceSource::fixed(options), width)
+    }
+
+    pub(crate) fn segmented(options: &[(&str, &str)]) -> Self {
+        Self::Segmented {
+            source: ChoiceSource::fixed(options),
+        }
     }
 
     pub(crate) fn provided_select(
@@ -153,7 +162,7 @@ mod tests {
 
     #[test]
     fn modifiers_apply_only_to_their_control() {
-        let select = Control::provided_select("themes", ControlWidth::Wide)
+        let select = Control::provided_select("fonts", ControlWidth::Wide)
             .placeholder("Select font...")
             .hint("Install a Nerd Font");
         assert!(matches!(

@@ -1,14 +1,7 @@
 import { render } from '@testing-library/react'
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
 import { buildFlickerStrip } from '@/components/ui/flicker-strip'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const read = (relativeToSrc: string) =>
-  readFileSync(resolve(HERE, '..', '..', '..', relativeToSrc), 'utf-8')
 
 const ASSETS = import.meta.glob('/src/components/ui/spinners/*.svg', {
   eager: true,
@@ -94,21 +87,24 @@ describe('FlickerSpinner', () => {
     expect(knownOuterHtml.has(rendered)).toBe(true)
   })
 
-  describe('the @keyframes it depends on', () => {
-    const css = read('index.css')
+  // PLATFORM: WebKit drops steps() from an implicit start frame at the next colour change.
+  it('ships the keyframes it plays, with both ends stated', () => {
+    const { container } = render(<FlickerSpinner />)
+    const strip = container.querySelector<HTMLElement>('[style*="flicker-strip"]')!
+    const played = [...document.styleSheets]
+      .flatMap((sheet) => [...sheet.cssRules])
+      .filter((rule): rule is CSSKeyframesRule => 'name' in rule)
+      .find((rule) => strip.style.animation.split(' ').includes(rule.name))
 
-    it('is declared in index.css under the name the component composes', () => {
-      expect(css).toContain('@keyframes flicker-strip')
-      expect(read('components/ui/flicker-spinner.tsx')).toContain('`flicker-strip ${')
-    })
-
-    it('is declared unlayered, where Tailwind cannot tree-shake it', () => {
-      const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
-      const at = withoutComments.indexOf('@keyframes flicker-strip')
-      expect(at).toBeGreaterThan(-1)
-      const before = withoutComments.slice(0, at)
-      const depth = (before.match(/{/g) ?? []).length - (before.match(/}/g) ?? []).length
-      expect(depth, '@keyframes flicker-strip must not be nested in a block').toBe(0)
-    })
+    expect(played, 'the strip animation must name real keyframes').toBeTruthy()
+    expect(
+      [...played!.cssRules].map((frame) => {
+        const { keyText, style } = frame as CSSKeyframeRule
+        return [keyText, style.transform]
+      }),
+    ).toEqual([
+      ['0%', 'translateX(0)'],
+      ['100%', 'translateX(-100%)'],
+    ])
   })
 })

@@ -2,7 +2,8 @@ import { Profiler, type ComponentProps, type ReactNode } from 'react'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
-import { applyFeedFrame, chatStore, openFeed } from '@/features/agent/stores/chat-store'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed-folds'
 import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
 import {
   layOut,
@@ -36,7 +37,7 @@ const originalRect = HTMLElement.prototype.getBoundingClientRect
 let restoreRows = () => {}
 
 beforeEach(() => {
-  chatStore.setState({ feeds: {}, outbox: {} })
+  chatStore.setState({ feeds: {}, outbox: {}, expanded: {} })
   toolRenders.clear()
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
     return { ...rect, toJSON: () => rect } as DOMRect
@@ -73,7 +74,7 @@ describe('AgentTranscript', () => {
       l.prompt('r1', 'look'),
       l.start('turn-1', 'r1'),
       l.tool('turn-1', 'tool-1', 'pre'),
-      l.tool('turn-1', 'tool-1', 'post'),
+      l.tool('turn-1', 'tool-1', 'fail'),
     ])
     draw({ working: true })
     expect(toolRenders.get('t:tool-1')).toBe(1)
@@ -85,6 +86,92 @@ describe('AgentTranscript', () => {
 
     expect(screen.getByText('Found it.')).toBeInTheDocument()
     expect(toolRenders.get('t:tool-1')).toBe(1)
+  })
+
+  it('draws no row for the open work of a running turn, and a group once words follow', () => {
+    const l = ledger()
+    seedFeed('chat-1', [
+      l.prompt('r1', 'look'),
+      l.start('turn-1', 'r1'),
+      l.tool('turn-1', 'c1', 'pre'),
+      l.tool('turn-1', 'c1', 'post'),
+    ])
+    draw({ working: true })
+    act(() => seedFeed('chat-1', [l.tool('turn-1', 'c2', 'post')]))
+    expect(screen.queryByTestId('agent-work-group')).toBeNull()
+    expect(screen.queryByTestId('tool-row')).toBeNull()
+
+    act(
+      () =>
+        void applyFeedFrame('chat-1', {
+          type: 'row',
+          row: l.text('turn-1', 'm1', 0, 'Done.'),
+        }),
+    )
+    expect(screen.getByTestId('agent-work-group')).toHaveTextContent('2 steps')
+  })
+
+  it('keeps a call that asks for permission on screen while its turn runs', () => {
+    const l = ledger()
+    const ask = { askId: 'q1', event: 'permission', kind: 'tool_permission', toolId: 'c1' }
+    const options = [{ id: 'ok', kind: 'allow' }]
+    seedFeed('chat-1', [
+      l.prompt('r1', 'fetch'),
+      l.start('turn-1', 'r1'),
+      l.tool('turn-1', 'c1', 'pre'),
+    ])
+    draw({ working: true })
+    expect(screen.queryByTestId('tool-row')).toBeNull()
+
+    act(() =>
+      seedFeed('chat-1', [
+        l.row('ask', { ...ask, answerable: true, options }, { turnId: 'turn-1' }),
+      ]),
+    )
+    expect(screen.getByTestId('tool-row')).toHaveAttribute('data-row-id', 't:c1')
+  })
+
+  it('keeps an opened fold open when the turn’s thought lands above its calls', () => {
+    const l = ledger()
+    seedFeed('chat-1', [
+      l.prompt('r1', 'look'),
+      l.start('turn-1', 'r1'),
+      l.tool('turn-1', 'tool-1', 'post'),
+      l.tool('turn-1', 'tool-2', 'fail'),
+    ])
+    draw({ working: true })
+    fireEvent.click(screen.getByRole('button', { name: /Worked for .*1 step/ }))
+    const thought = l.row('reasoning', { messageId: 'm1', text: 'Hm' }, { turnId: 'turn-1' })
+
+    act(() => seedFeed('chat-1', [thought, l.end('turn-1')]))
+
+    const fold = screen.getByRole('button', { name: /Worked for .*2 steps/ })
+    expect(fold).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('takes a call out of its group once it waits on approval, with no new row', () => {
+    const l = ledger()
+    seedFeed('chat-1', [
+      l.prompt('r1', 'fetch'),
+      l.start('turn-1', 'r1'),
+      l.tool('turn-1', 'tool-1', 'pre'),
+      l.tool('turn-1', 'tool-2', 'pre'),
+    ])
+    draw({ working: true })
+    expect(screen.queryByTestId('agent-work-group')).toBeNull()
+    const order = chatStore.getState().feeds['chat-1']!.order
+    const ask = { askId: 'q1', event: 'permission', kind: 'tool_permission', toolId: 'tool-2' }
+    const options = [{ id: 'ok', kind: 'allow' }]
+
+    act(() =>
+      seedFeed('chat-1', [
+        l.row('ask', { ...ask, answerable: true, options }, { turnId: 'turn-1' }),
+      ]),
+    )
+
+    expect(chatStore.getState().feeds['chat-1']!.order).toBe(order)
+    expect(screen.getByTestId('agent-work-group')).toHaveTextContent('1 step')
+    expect(screen.getByTestId('tool-row')).toHaveAttribute('data-row-id', 't:tool-2')
   })
 
   it('folds 5000 replayed rows into one order without re-rendering per row', () => {
@@ -234,6 +321,19 @@ describe('AgentTranscript', () => {
     act(() => chatStore.setState({ outbox: { 'chat-1': [unsent('queued'), unsent('failed')] } }))
     expect(document.querySelector('[data-row-id="p:x-queued"]')).toBeNull()
     expect(document.querySelector('[data-row-id="p:x-failed"]')).toBeNull()
+  })
+
+  it('shows the first prompt of a new chat as its turn before the chat can be followed', () => {
+    openFeed('chat-1')
+    const first = { ...outboxItem('r1'), state: 'queued' as const }
+    const second = { ...outboxItem('r2'), state: 'queued' as const }
+    act(() => chatStore.setState({ outbox: { 'chat-1': [first, second] } }))
+
+    draw({ status: 'connecting' })
+
+    expect(screen.getByText('prompt r1')).toBeInTheDocument()
+    expect(screen.queryByText('prompt r2')).not.toBeInTheDocument()
+    expect(screen.queryByText('Loading messages…')).not.toBeInTheDocument()
   })
 
   it('releases the pin of a prompt taken back before its row landed', () => {
@@ -394,7 +494,7 @@ describe('AgentTranscript', () => {
 
     act(() => seedFeed('chat-1', [l.end('turn-2')]))
     redraw({ dockHeight: 92, working: false })
-    expect(stream.style.minHeight).toBe(`${1600 + 18 + 92 + 32}px`)
+    expect(stream.style.minHeight).toBe(`${1600 + 12 + 92 + 32}px`)
     expect(stream.dataset.pin).toBe('released')
   })
 
@@ -423,7 +523,7 @@ describe('AgentTranscript', () => {
       fireEvent.scroll(list)
     })
     expect(stream.dataset.pin).toBe('released')
-    expect(stream.style.minHeight).toBe(`${1600 + 18 + 92 + 32}px`)
+    expect(stream.style.minHeight).toBe(`${1600 + 12 + 92 + 32}px`)
   })
 
   it("lands the opening's correction of estimated row heights", () => {

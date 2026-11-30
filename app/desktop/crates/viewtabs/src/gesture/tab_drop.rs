@@ -1,8 +1,8 @@
 use layout::{Command, DragSubject, TabId};
 
 use crate::gesture::new_tab::NewTab;
-use crate::pill::TabView;
 use crate::span::Span;
+use crate::tab::TabView;
 
 const EDGE: f32 = 0.25;
 
@@ -33,6 +33,17 @@ impl TabDrop {
     }
 
     #[must_use]
+    pub(crate) fn no_earlier_than(
+        self,
+        first: usize,
+    ) -> Self {
+        match self {
+            Self::Reorder(index) => Self::Reorder(index.max(first)),
+            Self::Merge(_) => self,
+        }
+    }
+
+    #[must_use]
     pub(crate) fn commands(
         &self,
         subject: &DragSubject,
@@ -41,12 +52,10 @@ impl TabDrop {
     ) -> Vec<Command> {
         match (subject, self) {
             (DragSubject::Pane(pane), Self::Merge(to)) => vec![move_into(pane, *to)],
-            (DragSubject::Open(instance), Self::Merge(tab)) => vec![open_in(instance, *tab)],
             (DragSubject::Pane(pane), Self::Reorder(index)) => detach(pane, *index, new_tab, tabs),
-            (DragSubject::Open(instance), Self::Reorder(index)) => {
-                open_in_new_tab(instance, *index, new_tab, tabs.len())
+            (DragSubject::Tab(_) | DragSubject::Chat(_) | DragSubject::File { .. }, _) => {
+                Vec::new()
             },
-            (DragSubject::Tab(_) | DragSubject::Chat(_) | DragSubject::File(_), _) => Vec::new(),
         }
     }
 }
@@ -67,34 +76,6 @@ fn move_tab(
     to_index: usize,
 ) -> Command {
     Command::MoveTab { tab, to_index }
-}
-
-fn open_in(
-    instance: &layout::PaneInstance,
-    tab: TabId,
-) -> Command {
-    Command::OpenPane {
-        tab,
-        instance: instance.clone(),
-        placement: None,
-    }
-}
-
-fn open_in_new_tab(
-    instance: &layout::PaneInstance,
-    index: usize,
-    new_tab: NewTab,
-    tab_count: usize,
-) -> Vec<Command> {
-    vec![
-        Command::AddTab {
-            id: new_tab.id,
-            title: new_tab.title,
-            space: layout::SpaceId::default(),
-        },
-        open_in(instance, new_tab.id),
-        move_tab(new_tab.id, index.min(tab_count)),
-    ]
 }
 
 fn detach(
@@ -128,11 +109,11 @@ fn detach(
 
 #[cfg(test)]
 mod tests {
-    use layout::{Command, DragSubject, PaneInstance, TabId};
-    use protocol::{PaneId, PaneState, PaneTypeId, Params};
+    use layout::{Command, DragSubject, TabId};
+    use protocol::PaneId;
 
     use super::*;
-    use crate::pill::MemberView;
+    use crate::tab::MemberView;
 
     fn spans() -> Vec<Span> {
         (0..3u16)
@@ -162,27 +143,20 @@ mod tests {
                 label: (*name).to_owned().into(),
                 provisional: false,
                 working: false,
-                kind: crate::pill::MemberKind::Chat,
-                glyph: None,
+                kind: crate::tab::MemberKind::Chat,
+                mark: None,
+                focus: crate::tab::MemberFocus::Focused,
             })
             .collect();
         TabView {
             id: TabId(id),
             members,
+            pinned: false,
         }
     }
 
     fn tabs() -> Vec<TabView> {
         vec![view(1, &["a"]), view(2, &["b", "c"]), view(3, &["d"])]
-    }
-
-    fn instance() -> PaneInstance {
-        PaneInstance {
-            pane_id: pane("new"),
-            type_id: PaneTypeId::new("core.chat").expect("type"),
-            params: Params::default(),
-            state: PaneState::default(),
-        }
     }
 
     fn fresh() -> NewTab {
@@ -215,18 +189,6 @@ mod tests {
             drop: TabDrop::Merge(TabId(1)),
             subject: || DragSubject::Pane(pane("c")),
             expected: || vec![move_into(&pane("c"), TabId(1))],
-        },
-        Case {
-            name: "a chat dropped on a tab opens beside the focused pane",
-            drop: TabDrop::Merge(TabId(3)),
-            subject: || DragSubject::Open(instance()),
-            expected: || vec![open_in(&instance(), TabId(3))],
-        },
-        Case {
-            name: "a chat dropped between tabs gets a tab of its own at that index",
-            drop: TabDrop::Reorder(1),
-            subject: || DragSubject::Open(instance()),
-            expected: || open_in_new_tab(&instance(), 1, fresh(), 3),
         },
         Case {
             name: "a pane of a split dropped between tabs detaches and moves",

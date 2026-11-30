@@ -1,8 +1,10 @@
-use gpui::{AnyElement, App, Context, Entity, IntoElement, ParentElement, Styled, div};
+use gpui::{
+    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement, Styled, div, px,
+};
 use sidebar::{DockSide, Panel, Visibility};
 use ui::{Portal, ToastContent, ToastLifetime, ToastPlacement, ToastQueue, ToastSide};
 
-use crate::sidebar::Sidebar;
+use crate::sidebar::{FOOT_HEIGHT, READOUT_HEIGHT, ReadoutRoom, Sidebar};
 
 impl Sidebar {
     pub fn toast(
@@ -29,6 +31,14 @@ impl Sidebar {
         self.toasts.update(cx, |queue, cx| queue.clear(key, cx));
     }
 
+    pub(crate) fn toast_column(
+        panel: Panel,
+        cx: &mut Context<'_, Self>,
+    ) -> Entity<ToastQueue> {
+        let placement = Self::toast_placement(panel);
+        cx.new(|_| ToastQueue::new(placement))
+    }
+
     pub fn toast_queue(&self) -> Entity<ToastQueue> {
         self.toasts.clone()
     }
@@ -43,7 +53,20 @@ impl Sidebar {
         }
         let toasts = self.toasts.clone();
         let layer = Portal::here("sidebar-toasts", move |_, _| toasts.clone());
-        Some(div().absolute().inset_0().child(layer).into_any_element())
+        let above_foot = div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .right_0()
+            .bottom(px(self.foot_height()));
+        Some(above_foot.child(layer).into_any_element())
+    }
+
+    fn foot_height(&self) -> f32 {
+        match self.readout_room {
+            ReadoutRoom::Reserved => FOOT_HEIGHT + READOUT_HEIGHT,
+            ReadoutRoom::Unused => FOOT_HEIGHT,
+        }
     }
 
     pub fn toast_side(side: DockSide) -> ToastSide {
@@ -113,6 +136,26 @@ mod tests {
         cx.executor().advance_clock(FADE);
         cx.run_until_parked();
         assert_eq!(shown(&sidebar, cx), 0);
+    }
+
+    #[gpui::test]
+    fn a_docked_toast_sits_above_the_footer_and_the_readout_room(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::reference());
+        sidebar.update(cx, |this, cx| {
+            this.toast(info("Saved"), (None, ToastLifetime::Pinned), cx);
+        });
+        let cases = [
+            (ReadoutRoom::Unused, "sidebar-footer"),
+            (ReadoutRoom::Reserved, "sidebar-readout-room"),
+        ];
+        for (room, below) in cases {
+            sidebar.update(cx, |this, cx| this.set_readout_room(room, cx));
+            cx.run_until_parked();
+            let toast = cx.debug_bounds("ui-toast").unwrap_or_default();
+            let floor = cx.debug_bounds(below).unwrap_or_default().top();
+            assert!(toast.size.height > px(0.0), "{room:?}: drawn");
+            assert_eq!(toast.bottom(), floor - px(8.0), "{room:?}");
+        }
     }
 
     #[gpui::test]

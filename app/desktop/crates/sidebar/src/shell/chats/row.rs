@@ -22,6 +22,7 @@ pub struct Row {
     pub lock: Lock,
     pub presence: Presence,
     pub worktree: Worktree,
+    pub worktree_activity: Activity,
     pub workspace: Option<Workspace>,
     pub mark: Option<Mark>,
     pub pending_move: Option<String>,
@@ -46,6 +47,7 @@ impl Row {
             lock: Lock::Unlocked,
             presence: Presence::Absent,
             worktree: Worktree::Shared,
+            worktree_activity: Activity::Idle,
             workspace: None,
             mark: None,
             pending_move: None,
@@ -61,6 +63,11 @@ impl Row {
                 .workspace
                 .as_ref()
                 .is_some_and(|workspace| workspace.branch != self.label)
+    }
+
+    pub fn can_branch(&self) -> bool {
+        let thread = self.kind == RowKind::Chat && self.worktree == Worktree::Shared;
+        thread && self.pending_move.is_none()
     }
 
     pub fn is_container(&self) -> bool {

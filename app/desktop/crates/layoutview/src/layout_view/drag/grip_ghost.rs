@@ -40,23 +40,30 @@ impl Render for GripGhost {
     fn render(
         &mut self,
         _window: &mut Window,
-        cx: &mut Context<'_, Self>,
+        _cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        if self.source.preview(&self.pane, cx).is_none() {
-            return self.pill.clone().into_any_element();
-        }
         let (pane, source, held) = (self.pane.clone(), Rc::clone(&self.source), self.held);
+        let pill = self.pill.clone();
         let build = move |_: &mut Window, cx: &mut App| {
-            ui::Shaped::seen(centred(source.preview(&pane, cx), held), ui::radius::LG)
+            let face = source.preview(&pane, cx);
+            face.map_or_else(
+                || pill.clone().into_any_element(),
+                |face| previewed(face, held),
+            )
         };
-        Portal::lifted(GHOST, build)
-            .priority(layer::TOOLTIP)
-            .into_any_element()
+        Portal::lifted(GHOST, build).priority(layer::TOOLTIP)
     }
 }
 
+fn previewed(
+    face: AnyElement,
+    held: Point<Pixels>,
+) -> AnyElement {
+    ui::Shaped::seen(centred(face, held), ui::radius::LG).into_any_element()
+}
+
 fn centred(
-    face: Option<AnyElement>,
+    face: AnyElement,
     held: Point<Pixels>,
 ) -> gpui::Div {
     let centre = div()
@@ -64,7 +71,7 @@ fn centred(
         .flex()
         .items_center()
         .justify_center()
-        .child(div().flex_none().children(face));
+        .child(div().flex_none().child(face));
     div().relative().left(held.x).top(held.y).child(centre)
 }
 
@@ -90,6 +97,7 @@ mod tests {
         let (view, window) = (floating.view.clone(), &mut floating.window);
         view.update(window, |view, cx| {
             view.pointer_entered((HoverSource::Cell, &pane_id("a")), cx);
+            view.pointer_entered((HoverSource::Handle, &pane_id("a")), cx);
         });
         floating
             .clock
@@ -139,5 +147,23 @@ mod tests {
             "the pill"
         );
         assert_eq!(floating.window.debug_bounds(PREVIEW), None, "no preview");
+    }
+
+    #[gpui::test]
+    fn each_move_builds_the_preview_once_and_draws_it_under_the_pointer(cx: &mut TestAppContext) {
+        let source = FakeSource::starting_at_first_tab().previewing(pane_id("a"));
+        let built = std::rc::Rc::clone(&source.previewed);
+        let mut floating = handle_shown(source, cx);
+        drag_grip(&mut floating, point(px(300.0), px(200.0)));
+        let half = point(px(PREVIEW_WIDTH / 2.0), px(PREVIEW_HEIGHT / 2.0));
+        for step in [1.0, 2.0, 3.0] {
+            let pointer = point(px(300.0 + 20.0 * step), px(200.0 + 10.0 * step));
+            let before = built.get();
+            let window = &mut floating.window;
+            window.simulate_mouse_move(pointer, MouseButton::Left, Modifiers::none());
+            assert_eq!(built.get() - before, 1, "one frame, one build");
+            let preview = window.debug_bounds(PREVIEW).expect("lifted");
+            assert_eq!(preview.origin, pointer - half, "no frame behind");
+        }
     }
 }

@@ -20,10 +20,11 @@ pub(crate) use files_context::neighbours;
 pub(crate) use search::FileSearch;
 
 use std::rc::Rc;
+use ui::stroke;
 
 use gpui::{
-    AnyElement, App, ClickEvent, Context, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    AnyElement, App, ClickEvent, Context, Hsla, InteractiveElement, IntoElement, ParentElement,
+    Pixels, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{
     ClipMode, Expansion, FileKind, FolderPhase, GitStatus, Lock, MenuScope, ShellAnswers,
@@ -35,7 +36,7 @@ use crate::panels::chats::Trailing;
 use crate::panels::explorer::file_menu::file_menu;
 use crate::panels::explorer::file_tree_row::FileTreeRow;
 use crate::panels::explorer::files_context::FilesContext;
-use crate::panels::explorer::sticky_ancestors::top_row;
+use crate::panels::explorer::sticky_ancestors::{BeneathStack, top_row};
 use crate::panels::message::panel_message;
 use crate::sidebar::SPACE_XS;
 use crate::sidebar::Sidebar;
@@ -71,6 +72,7 @@ impl Sidebar {
         }
         MenuScope {
             root: self.data.workspace_root(),
+            chat: self.data.files_chat(),
             lock,
             local: self.data.files_are_local(),
             can_generate_image: self.data.can_generate_image(),
@@ -102,6 +104,7 @@ impl Sidebar {
 
     pub(crate) fn files_panel(
         &mut self,
+        ground: Hsla,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
@@ -117,7 +120,8 @@ impl Sidebar {
         let root_menu = file_menu(&root_entry(), &context.scope, &context.handler);
         let strip = Self::root_strip(root_menu, cx);
         let rows = context.rows(files);
-        let stack = self.sticky_stack(&context, &rows, cx);
+        let stack = self.sticky_stack(&context, &rows, (ground, cx));
+        let covered = stack.as_ref().map_or(Pixels::ZERO, |(_, height)| *height);
         let list = div()
             .flex()
             .flex_col()
@@ -125,7 +129,9 @@ impl Sidebar {
             .py(SPACE_XS)
             .children(rows)
             .child(strip);
+        let list = BeneathStack::new(list, &self.scrolls.files, covered);
         let scroll = ScrollArea::new("files-scroll", &self.scrolls.files, list);
+        let stack = stack.map(|(stack, _)| stack);
         let body = div().relative().size_full().child(scroll).children(stack);
         let body = self.file_drop_area(body, cx);
         self.scroll_files_edge(window);
@@ -157,8 +163,8 @@ impl Sidebar {
         &self,
         context: &FilesContext,
         rows: &[FileTreeRow],
-        cx: &App,
-    ) -> Option<gpui::Div> {
+        (ground, cx): (Hsla, &App),
+    ) -> Option<(gpui::Div, Pixels)> {
         let scrolled = -f32::from(self.scrolls.files.offset().y) - f32::from(SPACE_XS);
         let top = top_row(scrolled, (context.look.height, rows.len()));
         let stuck = context.stuck(rows, top);
@@ -173,13 +179,13 @@ impl Sidebar {
             .right_0()
             .debug_selector(|| "sticky-ancestors".into());
         let rule = palette.border().opacity(STACK_RULE_ALPHA);
-        Some(
-            stack
-                .bg(palette.background())
-                .border_b_1()
-                .border_color(rule)
-                .children(stuck),
-        )
+        let height = px(context.look.height) * stuck.len() + stroke::HAIRLINE;
+        let stack = stack
+            .bg(ground)
+            .border_b(stroke::HAIRLINE)
+            .border_color(rule)
+            .children(stuck);
+        Some((stack, height))
     }
 
     fn root_strip(
@@ -218,7 +224,7 @@ impl Sidebar {
         body: AnyElement,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        div()
+        let panel = div()
             .id("files-panel")
             .flex()
             .flex_col()
@@ -227,8 +233,8 @@ impl Sidebar {
             .on_key_down(cx.listener(Self::files_key))
             .on_drop(file_drop::on_drop(&Self::row_handler(cx), String::new()))
             .children(self.file_search_box(cx))
-            .child(div().flex_1().min_h_0().child(body))
-            .into_any_element()
+            .child(div().flex_1().min_h_0().child(body));
+        Self::window_ground(panel, cx).into_any_element()
     }
 }
 
@@ -400,5 +406,64 @@ mod tests {
             this.tree.files().selected().map(str::to_owned)
         });
         assert_eq!(selected, None);
+    }
+
+    const SHORT_WINDOW: f32 = 200.0;
+    const PART_WAY_DOWN: f32 = 45.0;
+    const DEVICE_PIXEL: f32 = 1.5;
+
+    fn of_row(
+        painted: gpui::Bounds<gpui::ScaledPixels>,
+        (row, scale): (gpui::Bounds<gpui::Pixels>, f32),
+    ) -> bool {
+        let near = |a: f32, b: gpui::Pixels| (a - f32::from(b) * scale).abs() < DEVICE_PIXEL;
+        near(painted.origin.x.0, row.left())
+            && near(painted.origin.y.0, row.top())
+            && near(painted.size.height.0, row.size.height)
+    }
+
+    fn painted_tops(
+        row: gpui::Bounds<gpui::Pixels>,
+        cx: &mut gpui::VisualTestContext,
+    ) -> Vec<f32> {
+        cx.update(|window, _| {
+            let scale = window.scale_factor();
+            let quads = window.painted_quads().into_iter();
+            let fills = quads.filter(|quad| of_row(quad.bounds, (row, scale)));
+            let shown = fills.map(|quad| quad.bounds.intersect(&quad.content_mask.bounds));
+            shown.map(|shown| shown.origin.y.0 / scale).collect()
+        })
+    }
+
+    #[gpui::test]
+    fn a_scrolled_row_is_not_painted_beneath_the_pinned_folders(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::rich());
+        sidebar.update(cx, |this, cx| this.set_mode(Mode::Files, cx));
+        cx.simulate_resize(gpui::size(px(1200.0), px(SHORT_WINDOW)));
+        cx.run_until_parked();
+        sidebar.update_in(cx, |this, window, cx| {
+            let third = this.visible_files().swap_remove(2).path;
+            this.tree.select_file(Some(third));
+            window.focus(&this.files_focus, cx);
+            let offset = point(px(0.0), px(-PART_WAY_DOWN));
+            this.scrolls.files.set_offset(offset);
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let stack = cx
+            .debug_bounds("sticky-ancestors")
+            .expect("a pinned folder");
+        let row = cx.debug_bounds("file-selected").expect("the selected row");
+        assert!(
+            row.top() < stack.bottom() && stack.bottom() < row.bottom(),
+            "the row straddles the stack's edge: {row:?} {stack:?}"
+        );
+        let tops = painted_tops(row, cx).into_iter();
+        let first = tops.fold(f32::INFINITY, f32::min);
+        assert!(
+            (first - f32::from(stack.bottom())).abs() < DEVICE_PIXEL,
+            "painted from {first}, stack ends at {:?}",
+            stack.bottom()
+        );
     }
 }

@@ -5,8 +5,8 @@ use crate::foundation::Palette;
 use crate::foundation::Pose;
 use crate::foundation::tokens::opacity;
 use crate::foundation::tokens::shadow;
+use crate::foundation::tokens::stroke;
 
-const RING_WIDTH: f32 = 3.0;
 const RING_ALPHA: f32 = 0.24;
 
 #[derive(Debug, Clone)]
@@ -51,7 +51,7 @@ fn focused(
         color: palette.ring().opacity(RING_ALPHA),
         offset: point(px(0.0), px(0.0)),
         blur_radius: px(0.0),
-        spread_radius: px(RING_WIDTH),
+        spread_radius: stroke::FIELD_RING,
         inset: false,
     });
     Chrome {
@@ -69,7 +69,7 @@ mod tests {
 
     #[test]
     fn focus_adds_the_ring_and_recolours_the_border() {
-        let palette = Theme::default().palette(Surface::Window);
+        let palette = &Theme::default().palette(Surface::Window);
         let idle = chrome(palette, Appearance::Light, Pose::Off);
         let focused = chrome(palette, Appearance::Light, Pose::On);
         assert_eq!(idle.border, palette.input());
@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn dark_mode_fills_with_a_translucent_input_colour() {
-        let palette = Theme::default().palette(Surface::Window);
+        let palette = &Theme::default().palette(Surface::Window);
         assert_eq!(
             chrome(palette, Appearance::Light, Pose::Off).fill,
             palette.background()

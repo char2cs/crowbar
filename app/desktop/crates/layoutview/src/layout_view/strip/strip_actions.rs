@@ -45,8 +45,8 @@ impl LayoutView {
         onto: &PaneId,
         cx: &mut Context<'_, Self>,
     ) -> TabAction {
-        let (view, onto) = (cx.entity(), onto.clone());
-        let add = LayoutEvent::NewTab { onto };
+        let (view, pane) = (cx.entity(), onto.clone());
+        let add = LayoutEvent::Apply(Command::ShowIdeMenu { pane });
         Rc::new(move |_, cx| tell(&view, add.clone(), cx))
     }
 
@@ -87,10 +87,9 @@ fn reordering(
     pane: &PaneId,
     index: usize,
 ) -> Command {
-    Command::MoveToGroup {
+    Command::ReorderPane {
         pane: pane.clone(),
-        onto: pane.clone(),
-        index: Some(index),
+        index,
     }
 }
 
@@ -113,16 +112,16 @@ mod tests {
     use ideshell::TabState;
 
     #[gpui::test]
-    fn the_plus_button_asks_for_a_new_tab_in_the_group_of_the_shown_tab(cx: &mut TestAppContext) {
+    fn the_plus_button_opens_the_ide_menu(cx: &mut TestAppContext) {
         let harness = open_with(cx, &stacked_layout(), FakeSource::starting_at_first_tab());
-        let (view, cx, opened) = (harness.view, harness.cx, harness.opened);
+        let (view, cx, commands) = (harness.view, harness.cx, harness.commands);
         let strip = view
             .update(cx, |view, cx| strip_of(view, &pane_id("b"), cx))
             .expect("strip");
         cx.update(|window, cx| (strip.add)(window, cx));
         assert_eq!(
-            opened.borrow().as_slice(),
-            &[LayoutEvent::NewTab { onto: pane_id("c") }],
+            commands.borrow().as_slice(),
+            &[Command::ShowIdeMenu { pane: pane_id("c") }],
             "the shown tab is c"
         );
     }

@@ -6,6 +6,7 @@ import type {
   ComposerShape,
 } from '@/features/agent/composer/plate/chat-markdown-editor'
 import { isSendKey } from '@/features/agent/chat/lib/send-key'
+import { isImeKey } from '@/lib/is-ime-key'
 
 interface ComposerKeyTargets {
   slash: {
@@ -37,6 +38,7 @@ export function handleComposerKey(
   caret: CaretEdges,
   shape: ComposerShape,
 ) {
+  if (isImeKey(event.nativeEvent)) return
   const { slash } = targets
   if (matchesPromptStashShortcut(event)) {
     event.preventDefault()

@@ -17,11 +17,7 @@ fn parked(pane: &PaneId) -> VisiblePane {
         width: PARKED_WIDTH,
         height: PARKED_HEIGHT,
     };
-    VisiblePane {
-        pane: pane.clone(),
-        bounds,
-        corners: Corners::default(),
-    }
+    VisiblePane::whole(pane.clone(), bounds, Corners::default())
 }
 
 impl PaneHost {

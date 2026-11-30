@@ -18,6 +18,7 @@ use crate::store::settings_core::{SettingsAdapter, SettingsCore};
 use crate::store::system_check::SystemCheck;
 
 const NO_LOCAL_HOST: &str = "no local host is followed";
+const NO_ENGINE_HOST: &str = "the chosen host is not followed";
 
 impl Store {
     pub fn branch_import(
@@ -54,15 +55,10 @@ impl Store {
         signal: ChangeSignal,
         fonts: SystemFonts,
     ) -> Result<SettingsAdapter> {
-        let local = self
-            .hub
-            .read(State::local_client)
-            .ok_or_else(|| Error::Stream(NO_LOCAL_HOST.to_owned()))?;
         let core = SettingsCore::open(Parts {
             file: JsonFile::new(file, Arc::clone(&self.commands.files)),
             hub: Arc::clone(&self.hub),
             handle: self.commands.handle.clone(),
-            local,
             signal,
             fonts,
             outcome: Arc::clone(&self.commands.outcome),
@@ -93,19 +89,15 @@ impl Store {
         &self,
         signal: ChangeSignal,
     ) -> Result<Arc<DeviceOffer>> {
-        let local = self
+        let chosen = self
             .hub
-            .read(State::local_client)
-            .ok_or_else(|| Error::Stream(NO_LOCAL_HOST.to_owned()))?;
+            .read(State::engine_client)
+            .ok_or_else(|| Error::Stream(NO_ENGINE_HOST.to_owned()))?;
         Ok(DeviceOffer::start(
-            local,
+            chosen,
             self.commands.handle.clone(),
             signal,
         ))
-    }
-
-    pub fn has_local_host(&self) -> bool {
-        self.hub.read(|state| state.local_client().is_some())
     }
 
     pub fn pairing(
@@ -140,7 +132,6 @@ mod tests {
             vec![spec],
             wiring,
         );
-        assert!(data.has_local_host());
         assert_eq!(data.folder_choice(), FolderChoice::Native);
         assert!(data.system_check(quiet()).is_ok());
         assert!(data.pairing(quiet()).state().error.is_none());

@@ -40,6 +40,7 @@ import {
   type TranscriptItem,
   type TurnFacts,
 } from '@/features/agent/stores/lib/transcript-items'
+import { regroups } from '@/features/agent/transcript/lib/work-groups'
 
 const emptyFacts: TurnFacts = {
   running: null,
@@ -70,6 +71,7 @@ export function emptyFeed(): ChatFeed {
     seq: 0,
     from: 0,
     order: [],
+    grouping: 0,
     liveTail: [],
     items: ItemMap.empty,
     live: {},
@@ -96,10 +98,12 @@ export class FeedFold {
   private readonly ownedFacts = new Set<FactRecord>()
   private seq: number
   private from: number
+  private grouping: number
 
   constructor(private readonly base: ChatFeed) {
     this.seq = base.seq
     this.from = base.from
+    this.grouping = base.grouping
   }
 
   startAt(from: number) {
@@ -120,6 +124,7 @@ export class FeedFold {
   }
 
   put(item: TranscriptItem) {
+    if (regroups(this.item(item.id), item)) this.grouping++
     this.items ??= this.base.items.edit()
     this.items.set(item)
   }
@@ -238,6 +243,7 @@ export class FeedFold {
       from: this.from,
       items: this.items?.finish() ?? this.base.items,
       order: this.order ?? this.base.order,
+      grouping: this.grouping,
       liveTail: this.liveTail ?? this.base.liveTail,
       scoped: this.scoped ?? this.base.scoped,
       unsettled: this.open ?? this.base.unsettled,

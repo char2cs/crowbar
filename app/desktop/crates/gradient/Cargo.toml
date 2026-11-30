@@ -1,0 +1,20 @@
+[package]
+name = "gradient"
+description = "Zen Browser's theme colour maths, space theme model, window fills and textures for the Crowbar shell. No GPUI."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MPL-2.0"
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+image = { workspace = true, features = ["png"] }
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

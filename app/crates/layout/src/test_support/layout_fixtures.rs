@@ -73,36 +73,18 @@ pub(crate) fn sample() -> Layout {
         open(1, chat("a", "c1")),
         open(1, instance("b")),
         add(2),
-        open(2, instance("c")),
+        open(2, chat("c", "c2")),
     ])
 }
 
 pub(crate) fn stacked(names: &[&str]) -> Layout {
-    let mut layout = Layout::default();
-    layout
-        .apply(Command::AddTab {
-            id: TabId(1),
-            title: "t".into(),
-            space: crate::SpaceId::default(),
-        })
-        .unwrap();
-    layout.apply(open(1, instance(names[0]))).unwrap();
-    names[1..]
-        .iter()
-        .map(|name| stacked_in(name, names[0]))
-        .for_each(|command| layout.apply(command).unwrap());
-    layout
-}
-
-fn stacked_in(
-    name: &str,
-    onto: &str,
-) -> Command {
-    Command::OpenPaneInGroup {
+    let mut commands = vec![add(1), open(1, chat("chat", "stack"))];
+    commands.extend(names.iter().map(|name| Command::OpenPaneInGroup {
         instance: instance(name),
-        onto: id(onto),
+        onto: id("chat"),
         index: None,
-    }
+    }));
+    layout(commands)
 }
 
 pub(crate) fn strip(layout: &Layout) -> String {

@@ -1,11 +1,14 @@
-use gpui::{Context, Window};
+use std::rc::Rc;
+
+use gpui::{App, Context, Window};
 use layout::Command;
 
+use crate::shell::shell_state::reopening::Reopened;
 use crate::shell::shell_view::ShellView;
 
 mod files;
 use crate::panes::kinds::pane_spec::PaneSpec;
-use crate::panes::tracking::focused_chat::focused_chat;
+use crate::panes::tracking::focused_chat::{chat_of_pane, focused_chat_pane};
 use crate::panes::tracking::group_focus;
 
 impl ShellView {
@@ -13,7 +16,36 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.state.reopen_closed() {
+        match self.state.reopen_closed() {
+            Reopened::Nothing => {},
+            Reopened::File => self.refresh(cx),
+            Reopened::View(tab) => {
+                self.separate_per_space();
+                self.refresh(cx);
+                self.show_space_reached(tab);
+            },
+        }
+    }
+
+    pub(crate) fn answer_sidebar_menu(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let shell = cx.weak_entity();
+        let reopenable = move |cx: &App| {
+            let asked = shell.read_with(cx, |this, _| this.state.reopenable());
+            asked.unwrap_or(false)
+        };
+        self.sidebar.update(cx, |sidebar, _| {
+            sidebar.ask_reopenable(Rc::new(reopenable));
+        });
+    }
+
+    pub(crate) fn reopen_closed_file(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.state.reopen_closed_file() {
             self.refresh(cx);
         }
     }
@@ -23,10 +55,11 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        let Some(chat) = self.chat_for("a terminal") else {
+            return;
+        };
         let id = format!("t{}", self.state.serials().next_pane());
-        let chat = focused_chat(self.state.layout(), &self.state.space());
-        let spec = terminal_spec(&id, chat.as_deref(), self.data.active_project());
-        self.open_spec(spec, cx);
+        self.open_spec(PaneSpec::terminal(&id, &chat, None), cx);
         let opened = self.state.showing().and_then(layout::Tab::focused).cloned();
         if let Some(pane) = opened {
             self.source.native().focus(&pane, window, cx);
@@ -37,9 +70,12 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
+        let Some(chat) = self.chat_for("a browser") else {
+            return;
+        };
         let id = format!("b{}", self.state.serials().next_pane());
         let state = self.homepage_state();
-        let spec = PaneSpec::browser(&id).map(|spec| PaneSpec { state, ..spec });
+        let spec = PaneSpec::browser(&id, &chat).map(|spec| PaneSpec { state, ..spec });
         self.open_spec(spec, cx);
     }
 
@@ -69,17 +105,28 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let toggle = self.state.showing().and_then(group_focus::editor_toggle);
-        if let Some(command) = toggle {
-            self.apply_guarded(vec![command], cx);
+        let view = self.layout.read(cx);
+        let toggle = self
+            .state
+            .showing()
+            .and_then(|tab| group_focus::editor_toggle(tab, |pane| view.ide_shown(pane)));
+        let Some(command) = toggle else {
+            return;
+        };
+        if matches!(command, Command::FocusPane { .. }) {
+            return self.following_focus(cx, |this, cx| this.apply_guarded(vec![command], cx));
         }
+        self.apply_guarded(vec![command], cx);
     }
 
     pub(crate) fn toggle_console(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let spec = match PaneSpec::console() {
+        let Some(chat) = self.chat_for("the console") else {
+            return;
+        };
+        let spec = match PaneSpec::console(&chat) {
             Ok(spec) => spec,
             Err(error) => return tracing::warn!(%error, "the console could not be described"),
         };
@@ -96,7 +143,9 @@ impl ShellView {
         &self,
         what: &str,
     ) -> Option<String> {
-        let chat = focused_chat(self.state.layout(), &self.state.space());
+        let layout = self.state.layout();
+        let host = focused_chat_pane(layout, &self.state.space());
+        let chat = host.and_then(|pane| chat_of_pane(layout, &pane));
         if chat.is_none() {
             tracing::info!("{what} needs a chat to be focused first");
         }
@@ -118,25 +167,20 @@ impl ShellView {
     }
 }
 
-fn terminal_spec(
-    id: &str,
-    chat: Option<&str>,
-    project: Option<String>,
-) -> crate::error::Result<PaneSpec> {
-    match (chat, project) {
-        (None, Some(project)) => PaneSpec::home_terminal(id, &project),
-        (chat, _) => PaneSpec::terminal(id, chat, None),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use keymap::ShellCommand;
+    use layout::{Command, EditorView, Layout, PaneGroup};
+    use protocol::PaneId;
 
-    use super::*;
-    use crate::panes::kinds::core_panes::{CHAT, TERMINAL, chat_params, chat_type};
-    use crate::shell::shell_view::test_support::{keys_of, panes_of};
-    use crate::shell::shell_view::tests::open_shell;
+    use crate::panes::kinds::core_panes::{
+        BROWSER, CHAT, CONSOLE, TERMINAL, chat_params, chat_type,
+    };
+    use crate::panes::kinds::pane_spec::PaneSpec;
+    use crate::shell::shell_view::test_support::{keys_of, panes_of, with_terminal};
+    use crate::shell::shell_view::tests::{Opened, open_shell};
+    use crate::test_support::answer_choices_with;
 
     #[gpui::test]
     fn a_chat_opened_from_the_sidebar_opens_its_chat_pane(cx: &mut TestAppContext) {
@@ -166,7 +210,7 @@ mod tests {
     #[gpui::test]
     fn ctrl_j_beside_a_chat_splits_the_chat_s_tab_with_its_terminal(cx: &mut TestAppContext) {
         let mut opened = open_shell(cx);
-        let tabs = |opened: &crate::shell::shell_view::tests::Opened| {
+        let tabs = |opened: &Opened| {
             opened
                 .shell
                 .read_with(&opened.window, |shell, _| shell.state.layout().tabs().len())
@@ -174,7 +218,7 @@ mod tests {
         let before = tabs(&opened);
         opened
             .window
-            .simulate_keystrokes(&keys_of(keymap::ShellCommand::NewTerminal));
+            .simulate_keystrokes(&keys_of(ShellCommand::NewTerminal));
         opened.window.run_until_parked();
         assert_eq!(tabs(&opened), before, "no tab of its own");
         opened.shell.read_with(&opened.window, |shell, _| {
@@ -187,41 +231,199 @@ mod tests {
         });
     }
 
-    struct Case {
-        name: &'static str,
-        chat: Option<&'static str>,
-        project: Option<&'static str>,
-        param: (&'static str, Option<&'static str>),
+    fn run(
+        opened: &mut Opened,
+        command: ShellCommand,
+    ) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.run_shell_command(command, window, cx);
+        });
+        opened.window.run_until_parked();
     }
 
-    const CASES: &[Case] = &[
-        Case {
-            name: "no chat but a project opens the project's home terminal",
-            chat: None,
-            project: Some("p1"),
-            param: ("projectId", Some("p1")),
-        },
-        Case {
-            name: "a focused chat owns its terminal",
-            chat: Some("c1"),
-            project: Some("p1"),
-            param: ("threadId", Some("c1")),
-        },
-        Case {
-            name: "neither chat nor project opens a bare terminal",
-            chat: None,
-            project: None,
-            param: ("threadId", None),
-        },
+    fn layout_of(opened: &Opened) -> Layout {
+        let read = |shell: &super::ShellView, _: &gpui::App| shell.state.layout().clone();
+        opened.shell.read_with(&opened.window, read)
+    }
+
+    fn close_the_chat(opened: &mut Opened) {
+        let pane = opened.pane.clone();
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![Command::ClosePane { pane }], cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    const NEEDS_A_CHAT: [ShellCommand; 6] = [
+        ShellCommand::NewTerminal,
+        ShellCommand::NewBrowser,
+        ShellCommand::NewFile,
+        ShellCommand::OpenFile,
+        ShellCommand::OpenReview,
+        ShellCommand::ToggleConsole,
     ];
 
-    #[test]
-    fn a_new_terminal_belongs_to_the_focused_chat_or_else_the_project() {
-        for case in CASES {
-            let project = case.project.map(str::to_owned);
-            let spec = terminal_spec("t1", case.chat, project).unwrap();
-            let (key, expected) = case.param;
-            assert_eq!(spec.params.get(key), expected, "{}", case.name);
+    #[gpui::test]
+    fn with_no_chat_focused_pane_commands_open_nothing(cx: &mut TestAppContext) {
+        let asked = answer_choices_with(cx, &["/a/one.md"]);
+        let mut opened = open_shell(cx);
+        close_the_chat(&mut opened);
+        let before = layout_of(&opened);
+        for command in NEEDS_A_CHAT {
+            run(&mut opened, command);
+            assert_eq!(layout_of(&opened), before, "{command:?}");
         }
+        assert!(asked.borrow().is_empty(), "no file prompt");
+    }
+
+    fn chat_holding(
+        layout: &Layout,
+        pane: &PaneId,
+    ) -> Option<PaneId> {
+        let group = layout.tab_of(pane)?.group_of(pane);
+        group.and_then(PaneGroup::chat).cloned()
+    }
+
+    #[gpui::test]
+    fn a_new_terminal_and_browser_join_the_focused_chats_ide(cx: &mut TestAppContext) {
+        let cases = [
+            (ShellCommand::NewTerminal, TERMINAL),
+            (ShellCommand::NewBrowser, BROWSER),
+        ];
+        let mut opened = open_shell(cx);
+        for (command, kind) in cases {
+            run(&mut opened, command);
+            let layout = layout_of(&opened);
+            let pane = opened
+                .shell
+                .read_with(&opened.window, |shell, _| panes_of(shell, kind).remove(0));
+            assert_eq!(
+                chat_holding(&layout, &pane),
+                Some(opened.pane.clone()),
+                "{kind}"
+            );
+            let thread = layout.pane(&pane).unwrap().params.get("threadId");
+            assert_eq!(thread, Some("t1"), "{kind}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_sidebar_menu_reopens_the_closed_tab(cx: &mut TestAppContext) {
+        let mut opened = open_shell(cx);
+        let shell = opened.shell.clone();
+        let editor = || PaneSpec::editor("t1", "src/a.ts");
+        let spec = editor().expect("an editor");
+        let held = |opened: &Opened| {
+            let found = layout_of(opened);
+            let pane = found.find_pane(&spec.type_id, &spec.params);
+            pane.map(|pane| pane.pane_id.clone())
+        };
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.open_spec(editor(), cx);
+        });
+        let pane = held(&opened).expect("opened");
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![Command::ClosePane { pane }], cx);
+        });
+        assert_eq!(held(&opened), None, "closed");
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_sidebar_command(&sidebar::Command::ReopenClosedTab, window, cx);
+        });
+        assert!(held(&opened).is_some(), "reopened");
+    }
+
+    #[gpui::test]
+    fn toggling_the_console_twice_closes_it(cx: &mut TestAppContext) {
+        let mut opened = open_shell(cx);
+        let consoles = |opened: &Opened| {
+            let count = |shell: &super::ShellView, _: &gpui::App| panes_of(shell, CONSOLE).len();
+            opened.shell.read_with(&opened.window, count)
+        };
+        for expected in [1, 0, 1] {
+            run(&mut opened, ShellCommand::ToggleConsole);
+            assert_eq!(consoles(&opened), expected);
+        }
+    }
+
+    #[gpui::test]
+    fn toggling_the_ide_shows_it_when_the_chat_covers_it_instead_of_closing(
+        cx: &mut TestAppContext
+    ) {
+        let (mut opened, terminal) = with_terminal(cx);
+        let chat = opened.pane.clone();
+        let cover = Command::SetEditorView {
+            pane: terminal.clone(),
+            view: EditorView::Cover,
+        };
+        let back = Command::FocusPane { pane: chat.clone() };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![cover], cx);
+            shell.apply_guarded(vec![back], cx);
+        });
+        opened.window.run_until_parked();
+        let ide = |opened: &Opened| {
+            let layout = layout_of(opened);
+            let group = layout.tab_of(&chat).and_then(|tab| tab.group_of(&chat));
+            let group = group.expect("the chat's group");
+            (group.editor_open(), group.chat_selected())
+        };
+        assert_eq!(ide(&opened), (true, true), "the chat covers the IDE");
+        run(&mut opened, ShellCommand::ToggleEditor);
+        assert_eq!(ide(&opened), (true, false), "shown, not closed");
+        run(&mut opened, ShellCommand::ToggleEditor);
+        assert_eq!(ide(&opened), (false, true), "on screen, so closed");
+    }
+
+    #[gpui::test]
+    fn the_ide_comes_back_with_its_tabs_their_order_the_selected_one_and_its_fill(
+        cx: &mut TestAppContext
+    ) {
+        let (mut opened, terminal) = with_terminal(cx);
+        run(&mut opened, ShellCommand::NewBrowser);
+        let cover = Command::SetEditorView {
+            pane: terminal.clone(),
+            view: EditorView::Cover,
+        };
+        let select = Command::FocusPane {
+            pane: terminal.clone(),
+        };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![cover, select], cx);
+        });
+        opened.window.run_until_parked();
+        let ide = |opened: &Opened| {
+            let layout = layout_of(opened);
+            let group = layout
+                .tab_of(&terminal)
+                .and_then(|tab| tab.group_of(&terminal));
+            let group = group.expect("the chat's group");
+            let tabs = (group.tabs().to_vec(), group.active_tab().cloned());
+            (tabs, EditorView::of(group))
+        };
+        let before = ide(&opened);
+        assert_eq!(before.0.0.len(), 2, "a terminal and a browser");
+        run(&mut opened, ShellCommand::ToggleEditor);
+        assert_eq!(ide(&opened).1, EditorView::Closed);
+        run(&mut opened, ShellCommand::ToggleEditor);
+        assert_eq!(ide(&opened), before);
+    }
+
+    #[gpui::test]
+    fn closing_while_the_chat_covers_the_ide_leaves_its_hidden_tab(cx: &mut TestAppContext) {
+        let (mut opened, terminal) = with_terminal(cx);
+        let chat = opened.pane.clone();
+        let cover = Command::SetEditorView {
+            pane: terminal.clone(),
+            view: EditorView::Cover,
+        };
+        let back = Command::FocusPane { pane: chat };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![cover], cx);
+            shell.apply_guarded(vec![back], cx);
+        });
+        opened.window.run_until_parked();
+        run(&mut opened, ShellCommand::CloseTab);
+        assert!(layout_of(&opened).pane(&terminal).is_some());
     }
 }

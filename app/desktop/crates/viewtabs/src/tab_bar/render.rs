@@ -1,28 +1,38 @@
-use std::rc::Rc;
+mod lights_clip;
+
 use std::time::Instant;
 
-use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, Context, InteractiveElement, IntoElement, MouseButton, ParentElement, Render,
-    StatefulInteractiveElement, Styled, Window, canvas, div, px,
+    AnyElement, App, Bounds, Context, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    Pixels, Point, Render, StatefulInteractiveElement, Styled, Window, canvas, div, px,
 };
-use layout::{Command, DragSubject, TabId};
-use ui::{DraggedRow, Motion, Surface, Theme};
+use layout::{DragSubject, TabId};
+use ui::{DraggedRow, IconButton, IconName, Motion, Surface, Theme};
 
 use crate::event::Event;
-use crate::gesture::{DragSession, TabDrop};
-use crate::pill::ShellLook;
-use crate::pill::{CloseAction, TabShell};
+use crate::gesture::TabDrop;
 use crate::strip_metrics::{
-    ROW_GAP, ROW_HEIGHT, ROW_PADDING, SCROLLER_PADDING, SHELL_MARGIN, TAB_HEIGHT, TOGGLE_SIZE,
+    BODY_HEIGHT, BODY_TOP, FLARE_BLEED, LEAD_TOGGLE_GAP, LIGHTS_CLIP, ROW_HEIGHT, TABS_TAIL,
+    TRAIL_TOGGLE_GAP,
 };
 use crate::tab_bar::TabBar;
 use crate::tab_bar::pointer::follow_pointer;
-use crate::tab_bar::sidebar_glyph::SidebarGlyph;
+use crate::tab_bar::render::lights_clip::LightsClip;
 use crate::tab_bar::sidebar_state::SidebarState;
-use crate::tab_bar::{row_height, window_grip};
+use crate::tab_bar::window_grip;
 
 const DROP_LINE_INSET: f32 = 4.0;
+const DROP_LINE_WIDTH: f32 = 2.0;
+
+pub(crate) fn menu_action(
+    tab: TabId,
+    cx: &Context<'_, TabBar>,
+) -> impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static {
+    let view = cx.entity();
+    move |at, _, cx| {
+        view.update(cx, |_, cx| cx.emit(Event::Menu { tab, at }));
+    }
+}
 
 impl Render for TabBar {
     fn render(
@@ -31,28 +41,32 @@ impl Render for TabBar {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let (now, motion) = ((self.clock)(), Motion::of(cx));
+        self.aim_fades((now, motion));
+        self.scroll_strip();
+        self.follow_merge((now, motion));
         if self.is_animating(now, motion) {
             window.request_animation_frame();
         }
-        self.scroll_for_drag();
         let view = cx.entity();
         let pointer = view.clone();
         div()
             .id("tab-bar")
             .relative()
             .w_full()
-            .h(px(row_height(&self.tabs)))
+            .h(px(ROW_HEIGHT))
             .overflow_hidden()
             .child(
                 canvas(
-                    move |bounds, _, cx: &mut App| view.update(cx, |this, _| this.row = bounds),
+                    move |bounds, window, cx: &mut App| {
+                        view.update(cx, |this, cx| this.measured(bounds, window, cx));
+                    },
                     move |_, (), window, cx| follow_pointer(&pointer, window, cx),
                 )
                 .absolute()
                 .size_full(),
             )
-            .child(self.row(now, motion, cx))
-            .children(self.ghost())
+            .child(self.row((now, motion), window.scale_factor(), cx))
+            .children(self.ghost((now, motion)))
             .children(self.drop_line(now, motion, cx))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::released))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::released))
@@ -66,24 +80,57 @@ impl Render for TabBar {
 impl TabBar {
     fn row(
         &self,
-        now: Instant,
-        motion: Motion,
+        at: (Instant, Motion),
+        scale: f32,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        let (left, right) = self.sidebar.padding();
+        let beside = || div().flex().flex_none().items_center();
+        let lead = (self.sidebar == SidebarState::ClosedLeft).then(|| {
+            beside()
+                .mr(px(LEAD_TOGGLE_GAP))
+                .child(Self::toggle(SidebarState::ClosedLeft, cx))
+        });
+        let trail = (self.sidebar == SidebarState::ClosedRight).then(|| {
+            beside()
+                .ml(px(TRAIL_TOGGLE_GAP))
+                .child(Self::toggle(SidebarState::ClosedRight, cx))
+        });
         div()
             .flex()
-            .items_center()
-            .gap(px(ROW_GAP))
             .size_full()
-            .px(px(ROW_PADDING))
-            .pl(px(ROW_PADDING + self.sidebar.leading_inset()))
-            .when(self.sidebar == SidebarState::ClosedLeft, |row| {
-                row.child(Self::toggle(SidebarState::ClosedLeft, cx))
-            })
-            .child(self.scroller(now, motion, cx))
-            .when(self.sidebar == SidebarState::ClosedRight, |row| {
-                row.child(Self::toggle(SidebarState::ClosedRight, cx))
-            })
+            .pl(px(left.max(0.0)))
+            .pr(px(right.max(0.0)))
+            .children(lead)
+            .child(self.clear_of_lights(self.scroller(at, scale, cx)))
+            .children(trail)
+            .child(window_grip())
+    }
+
+    fn clear_of_lights(
+        &self,
+        tabs: impl IntoElement,
+    ) -> AnyElement {
+        match self.sidebar {
+            SidebarState::OpenRight => LightsClip::new(px(LIGHTS_CLIP), tabs).into_any_element(),
+            SidebarState::Open | SidebarState::ClosedLeft | SidebarState::ClosedRight => {
+                tabs.into_any_element()
+            },
+        }
+    }
+
+    fn measured(
+        &mut self,
+        row: Bounds<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let was = (self.row.size.width, self.scroll.offset());
+        self.row = row;
+        self.reveal_active();
+        if was != (row.size.width, self.scroll.offset()) {
+            cx.defer_in(window, |_, _, cx| cx.notify());
+        }
     }
 
     fn is_animating(
@@ -91,9 +138,14 @@ impl TabBar {
         now: Instant,
         motion: Motion,
     ) -> bool {
-        self.drag
-            .as_ref()
-            .is_some_and(|drag| drag.is_sliding(now, motion))
+        self.fading((now, motion))
+            || self
+                .merge
+                .is_some_and(|merge| merge.is_running((now, motion)))
+            || self
+                .drag
+                .as_ref()
+                .is_some_and(|drag| drag.is_sliding(now, motion))
             || self
                 .settle
                 .as_ref()
@@ -110,8 +162,8 @@ impl TabBar {
 
     fn scroller(
         &self,
-        now: Instant,
-        motion: Motion,
+        (now, motion): (Instant, Motion),
+        scale: f32,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let spans = self.slot_spans();
@@ -122,127 +174,35 @@ impl TabBar {
             .zip(spans)
             .map(|((index, tab), span)| {
                 let dx = self.shift(index, tab.id, (now, motion));
-                self.slot(index, (span.width, dx), cx)
+                self.slot(index, (span.on_device_pixels(scale), dx), cx)
             })
             .collect();
         div()
             .id("tab-scroller")
             .flex()
-            .flex_1()
             .min_w_0()
-            .items_center()
-            .py(px(SCROLLER_PADDING))
-            .my(px(-SCROLLER_PADDING))
+            .h_full()
+            .ml(px(self.sidebar.padding().0.min(0.0) - FLARE_BLEED))
+            .mr(px(self.sidebar.padding().1.min(0.0) - TABS_TAIL))
+            .px(px(FLARE_BLEED))
             .overflow_x_scroll()
             .track_scroll(&self.scroll)
             .children(slots)
-            .child(window_grip())
-    }
-
-    fn shift(
-        &self,
-        index: usize,
-        tab: TabId,
-        (now, motion): (Instant, Motion),
-    ) -> f32 {
-        if let Some(drag) = &self.drag {
-            return drag.slide(index, now, motion);
-        }
-        if let Some(gap) = &self.gap {
-            return gap.slide(index, now, motion);
-        }
-        self.settle
-            .as_ref()
-            .filter(|settle| settle.tab == tab)
-            .map_or(0.0, |settle| settle.offset(now, motion))
-    }
-
-    fn slot(
-        &self,
-        index: usize,
-        (width, dx): (f32, f32),
-        cx: &mut Context<'_, Self>,
-    ) -> AnyElement {
-        let Some(tab) = self.tabs.get(index) else {
-            return div().into_any_element();
-        };
-        let look = self.look_of(index);
-        let source = self
-            .drag
-            .as_ref()
-            .filter(|drag| drag.engine.tab() == Some(tab.id))
-            .map(DragSession::source_opacity);
-        div()
-            .id(("slot", index))
-            .relative()
-            .left(px(dx))
-            .flex_none()
-            .w(px(width))
-            .px(px(SHELL_MARGIN))
-            .when_some(source, Styled::opacity)
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |this, event, _, cx| this.pressed(index, event, cx)),
-            )
-            .child(TabShell {
-                id: ("tab", index).into(),
-                members: tab.members.clone(),
-                look,
-                width: width - 2.0 * SHELL_MARGIN,
-                on_close: Some(Self::close_action(tab.id, cx)),
-            })
-            .into_any_element()
-    }
-
-    fn close_action(
-        tab: TabId,
-        cx: &mut Context<'_, Self>,
-    ) -> CloseAction {
-        let view = cx.entity();
-        let close = vec![Command::CloseTab { tab }];
-        Rc::new(move |_, cx| {
-            view.update(cx, |_, cx| cx.emit(Event::Apply(close.clone())));
-        })
-    }
-
-    fn look_of(
-        &self,
-        index: usize,
-    ) -> ShellLook {
-        let Some(tab) = self.tabs.get(index) else {
-            return ShellLook::Idle;
-        };
-        let merging = matches!(self.incoming.as_ref().map(|i| i.drop), Some(TabDrop::Merge(id)) if id == tab.id);
-        if merging {
-            return ShellLook::MergeTarget;
-        }
-        if self.active == Some(tab.id) {
-            return ShellLook::Active;
-        }
-        ShellLook::Idle
     }
 
     fn toggle(
         side: SidebarState,
         cx: &mut Context<'_, Self>,
-    ) -> impl IntoElement {
-        let palette = *Theme::of(cx).palette(Surface::Chrome);
-        let button = div()
-            .id("sidebar-toggle")
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .size(px(TOGGLE_SIZE))
-            .rounded(ui::radius::SM)
-            .cursor(gpui::CursorStyle::PointingHand)
-            .hover(move |style| style.bg(palette.sidebar_element_hover()))
+    ) -> IconButton {
+        let icon = match side {
+            SidebarState::ClosedRight => IconName::SidebarToggleRight,
+            SidebarState::Open | SidebarState::OpenRight | SidebarState::ClosedLeft => {
+                IconName::SidebarToggle
+            },
+        };
+        IconButton::new("sidebar-toggle", icon)
+            .tooltip("Show Sidebar")
             .on_click(cx.listener(|_, _, _, cx| cx.emit(Event::ToggleSidebar)))
-            .child(SidebarGlyph {
-                color: palette.muted_foreground(),
-                mirrored: side == SidebarState::ClosedRight,
-            });
-        ui::Tooltip::new("sidebar-toggle-tip", "Show Sidebar", button)
     }
 
     fn drop_line(
@@ -259,28 +219,33 @@ impl TabBar {
         let x = incoming.line_x(now, motion)
             + f32::from(self.scroll.offset().x)
             + f32::from(self.strip_left() - self.row.origin.x);
+        let last = f32::from(self.row.size.width) - DROP_LINE_WIDTH;
+        let left = (x - DROP_LINE_WIDTH / 2.0).min(last).max(0.0);
         Some(
             div()
+                .debug_selector(|| "tab-drop-line".into())
                 .absolute()
-                .left(px(x - 1.0))
-                .top(px((ROW_HEIGHT - TAB_HEIGHT) / 2.0 + DROP_LINE_INSET))
-                .w(px(2.0))
-                .h(px(TAB_HEIGHT - 2.0 * DROP_LINE_INSET))
+                .left(px(left))
+                .top(px(BODY_TOP + DROP_LINE_INSET))
+                .w(px(DROP_LINE_WIDTH))
+                .h(px(BODY_HEIGHT - 2.0 * DROP_LINE_INSET))
                 .rounded_full()
                 .bg(palette.sidebar_drop_line())
                 .into_any_element(),
         )
     }
 
+    fn scroll_strip(&mut self) {
+        self.reveal_active();
+        self.scroll_for_drag();
+        self.keep_scroll_in_range();
+    }
+
     fn scroll_for_drag(&self) {
         let Some(drag) = &self.drag else {
             return;
         };
-        let strip = crate::span::Span {
-            x: f32::from(self.strip_left()),
-            width: self.strip_width(),
-        };
-        let step = crate::strip_metrics::edge_scroll_step(f32::from(drag.pointer.x), strip);
+        let step = self.edge_step(drag.pointer);
         if step != 0.0 {
             let mut offset = self.scroll.offset();
             offset.x -= px(step);
@@ -294,41 +259,24 @@ mod tests {
     use gpui::TestAppContext;
     use layout::TabId;
 
-    use crate::gesture::TabDrop;
-    use crate::pill::ShellLook;
+    use crate::event::Event;
+    use crate::tab_bar::sidebar_state::SidebarState;
+    #[cfg(target_os = "macos")]
+    use crate::test_support::open_pushed;
     use crate::test_support::{open, view};
 
     #[gpui::test]
-    fn right_clicking_a_view_tab_opens_no_menu(cx: &mut TestAppContext) {
-        let popped = ui::testing::answer_menus(cx, |_| None);
+    fn right_clicking_a_view_tab_asks_for_its_menu_and_nothing_else(cx: &mut TestAppContext) {
         let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 1);
-        let cx = harness.cx;
-        cx.simulate_mouse_down(
-            gpui::point(gpui::px(100.0), gpui::px(21.0)),
-            gpui::MouseButton::Right,
-            gpui::Modifiers::none(),
-        );
+        let (bar, cx, events) = (harness.bar, harness.cx, harness.events);
+        let at = gpui::point(gpui::px(-3.0 + 240.0 + 100.0), gpui::px(21.0));
+        let none = gpui::Modifiers::none();
+        cx.simulate_mouse_down(at, gpui::MouseButton::Right, none);
+        cx.simulate_mouse_up(at, gpui::MouseButton::Right, none);
         cx.run_until_parked();
-        assert!(popped.borrow().is_empty(), "develop offers no tab menu");
-    }
-
-    #[gpui::test]
-    fn the_active_tab_is_raised_and_a_merge_target_is_marked(cx: &mut TestAppContext) {
-        let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 2);
-        let (bar, cx) = (harness.bar, harness.cx);
-        bar.read_with(cx, |bar, _| {
-            assert_eq!(bar.look_of(1), ShellLook::Active, "active");
-            assert_eq!(bar.look_of(0), ShellLook::Idle, "idle");
-        });
-        bar.update(cx, |bar, _| {
-            bar.incoming = Some(crate::gesture::IncomingDrop::new(
-                TabDrop::Merge(TabId(1)),
-                0.0,
-            ));
-        });
-        bar.read_with(cx, |bar, _| {
-            assert_eq!(bar.look_of(0), ShellLook::MergeTarget, "merge target");
-        });
+        let asked = Event::Menu { tab: TabId(2), at };
+        assert_eq!(events.borrow().as_slice(), &[asked]);
+        assert!(bar.read_with(cx, |bar, _| bar.press.is_none()), "no press");
     }
 
     #[gpui::test]
@@ -337,11 +285,11 @@ mod tests {
     ) {
         let harness = open(cx, vec![view(1, &["a"]), view(2, &["b", "c"])], 1);
         let (bar, cx) = (harness.bar, harness.cx);
-        cx.simulate_resize(gpui::size(gpui::px(616.0), gpui::px(400.0)));
+        cx.simulate_resize(gpui::size(gpui::px(611.0), gpui::px(400.0)));
         cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
         cx.run_until_parked();
         let subject = layout::DragSubject::Pane(protocol::PaneId::new("c").expect("id"));
-        let over_tab_two = gpui::point(gpui::px(8.0 + 250.0), gpui::px(21.0));
+        let over_tab_two = gpui::point(gpui::px(-3.0 + 250.0), gpui::px(21.0));
         bar.update(cx, |bar, cx| {
             bar.hover_at((over_tab_two, Some(&subject)), cx);
         });
@@ -359,5 +307,94 @@ mod tests {
             [bar.shift(0, TabId(1), at), bar.shift(1, TabId(2), at)]
         });
         assert_eq!(shifts, [0.0, 0.0], "the gap closes off the strip");
+    }
+
+    #[gpui::test]
+    fn the_drop_line_shows_whole_at_either_flush_end_of_the_strip(cx: &mut TestAppContext) {
+        let filled = crate::strip_metrics::LIGHTS_PADDING + 477.0;
+        let cases = [
+            (SidebarState::Open, 900.0, 2.0),
+            (SidebarState::OpenRight, filled, filled - 3.0),
+        ];
+        for (state, width, x) in cases {
+            let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 1);
+            let (bar, cx) = (harness.bar, harness.cx);
+            cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
+            cx.simulate_resize(gpui::size(gpui::px(width), gpui::px(400.0)));
+            bar.update(cx, |bar, cx| bar.set_sidebar(state, cx));
+            cx.run_until_parked();
+            let at = gpui::point(gpui::px(x), gpui::px(21.0));
+            bar.update(cx, |bar, cx| bar.hover_at((at, None), cx));
+            cx.run_until_parked();
+            let line = cx.debug_bounds("tab-drop-line").expect("a drop line");
+            let (left, right) = (f32::from(line.left()), f32::from(line.right()));
+            assert!(left >= 0.0 && right <= width, "{state:?}: {left}..{right}");
+            assert_eq!(right - left, 2.0, "{state:?}");
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[gpui::test]
+    fn a_right_docked_strip_pushed_aside_takes_no_press_under_the_traffic_lights(
+        cx: &mut TestAppContext
+    ) {
+        let cases = [(40.0, false), (150.0, true)];
+        for (x, pressed) in cases {
+            let harness = open_pushed(&mut *cx, vec![view(1, &["a"]), view(2, &["b"])], -110.0);
+            let (bar, cx) = (harness.bar, harness.cx);
+            bar.update(cx, |bar, cx| bar.set_sidebar(SidebarState::OpenRight, cx));
+            cx.run_until_parked();
+            let at = gpui::point(gpui::px(x), gpui::px(21.0));
+            cx.simulate_mouse_down(at, gpui::MouseButton::Left, gpui::Modifiers::none());
+            let taken = bar.read_with(cx, |bar, _| bar.press.is_some());
+            assert_eq!(taken, pressed, "at {x}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_show_sidebar_button_follows_the_last_tab(cx: &mut TestAppContext) {
+        let harness = open(cx, vec![view(1, &["a"])], 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        let cases = [
+            (SidebarState::ClosedLeft, -14.0 - 28.0),
+            (SidebarState::ClosedRight, 240.0 + 12.0),
+        ];
+        for (state, from_slot) in cases {
+            bar.update(cx, |bar, cx| bar.set_sidebar(state, cx));
+            cx.run_until_parked();
+            let slot = cx.debug_bounds("tab-slot-0").expect("slot");
+            let toggle = cx.debug_bounds("sidebar-toggle").expect("toggle");
+            assert_eq!(
+                toggle.left() - slot.left(),
+                gpui::px(from_slot),
+                "{state:?}"
+            );
+        }
+    }
+
+    fn icon_widths_within(
+        window: &gpui::Window,
+        area: gpui::Bounds<gpui::Pixels>,
+    ) -> Vec<f32> {
+        let scale = window.scale_factor();
+        let logical = |value: gpui::ScaledPixels| gpui::px(value.as_f32() / scale);
+        let sprites = window.rendered_scene().monochrome_sprites.iter();
+        let placed = sprites.map(|sprite| sprite.bounds);
+        let at = |x, y| gpui::point(logical(x), logical(y));
+        let inside = placed.filter(|bounds| area.contains(&at(bounds.origin.x, bounds.origin.y)));
+        let widths = inside.map(|bounds| f32::from(logical(bounds.size.width)));
+        widths.collect()
+    }
+
+    #[gpui::test]
+    fn the_show_sidebar_button_draws_the_footer_s_icon_at_its_size(cx: &mut TestAppContext) {
+        let harness = open(cx, vec![view(1, &["a"])], 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        bar.update(cx, |bar, cx| bar.set_sidebar(SidebarState::ClosedLeft, cx));
+        cx.run_until_parked();
+        let toggle = cx.debug_bounds("sidebar-toggle").expect("toggle");
+        let drawn = cx.update(|window, _| icon_widths_within(window, toggle));
+        assert_eq!(drawn, [16.0], "{toggle:?}");
+        assert_eq!(toggle.size, gpui::size(gpui::px(28.0), gpui::px(28.0)));
     }
 }

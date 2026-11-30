@@ -18,13 +18,23 @@
   z-index: 1;
   flex: none;
   width: 100%;
-  max-width: 768px;
+  max-width: 764px;
   margin: 0 auto;
-  padding: 0 24px 8px;
+  padding: 0 22px 8px;
   pointer-events: none;
 }
 .agent-chat .dock > * {
   pointer-events: auto;
+}
+@container chat (max-width: 460px) {
+  .agent-chat .dock {
+    padding-inline: 10px;
+  }
+}
+@container chat (max-width: 220px) {
+  .agent-chat .dock {
+    padding-inline: 4px;
+  }
 }
 .agent-chat-pane[data-touch] .agent-chat .dock {
   padding-inline: 12px;

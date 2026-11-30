@@ -41,7 +41,7 @@ impl BrowserBar {
                 .on(Surface::Window)
                 .style(TextInputStyle::Compact)
         });
-        let subscription = cx.subscribe(&input, |_, input, event, cx| submitted(&input, event, cx));
+        let subscription = cx.subscribe(&input, |_, input, event, cx| heard(&input, event, cx));
         Self {
             input,
             picking: false,
@@ -82,14 +82,18 @@ impl BrowserBar {
     }
 }
 
-fn submitted(
+fn heard(
     input: &Entity<TextInput>,
     event: &TextInputEvent,
     cx: &mut Context<'_, BrowserBar>,
 ) {
-    if matches!(event, TextInputEvent::Submitted) {
-        let typed = input.read(cx).text().to_owned();
-        cx.emit(Event::Go(typed));
+    match event {
+        TextInputEvent::Submitted => {
+            let typed = input.read(cx).text().to_owned();
+            cx.emit(Event::Go(typed));
+        },
+        TextInputEvent::Cancelled => cx.emit(Event::Leave),
+        _ => {},
     }
 }
 

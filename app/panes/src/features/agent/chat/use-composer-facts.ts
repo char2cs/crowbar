@@ -8,8 +8,8 @@ import {
   userItemId,
   type AskItem,
   type ChatFeed,
+  type ToolItem,
 } from '@/features/agent/stores/lib/transcript-items'
-import { liveLabel } from '@/features/agent/transcript/lib/tool-label'
 import type { WorkingLineProps } from '@/features/agent/activity/working-line'
 
 export interface ComposerFacts {
@@ -26,7 +26,7 @@ const lastOf = (feed: ChatFeed | undefined) => feed?.items.get(feed.order.at(-1)
 
 const TOOL_LOOKBACK = 50
 
-function runningTool(order: string[], items: ItemMap, turn: string) {
+function runningTool(order: string[], items: ItemMap, turn: string): ToolItem | undefined {
   for (let i = order.length - 1; i >= Math.max(0, order.length - TOOL_LOOKBACK); i--) {
     const item = items.get(order[i]!)
     if (item?.kind === 'user') continue
@@ -37,7 +37,7 @@ function runningTool(order: string[], items: ItemMap, turn: string) {
       item.family !== 'meta' &&
       item.family !== 'plan'
     ) {
-      return liveLabel(item)
+      return item
     }
   }
   return undefined
@@ -103,7 +103,7 @@ export function useWorkingLineFacts(chatId: string): WorkingLineProps {
     const last = lastOf(feedOf(s))
     return last?.kind === 'text' && !last.settled
   })
-  const toolLabel = useChatStore((s) => {
+  const activeTool = useChatStore((s) => {
     const feed = feedOf(s)
     const turn = feed?.facts.running?.turnId
     return feed && turn ? runningTool(feed.order, feed.items, turn) : undefined
@@ -120,7 +120,7 @@ export function useWorkingLineFacts(chatId: string): WorkingLineProps {
     compacting,
     asking,
     activeTodo,
-    toolLabel,
+    activeTool,
     agents,
     reasoning,
     streaming: liveTail > 0 || textStreaming,

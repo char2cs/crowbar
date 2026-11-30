@@ -9,7 +9,6 @@ repository.workspace = true
 publish.workspace = true
 
 [features]
-# Store::lose_projects_snapshot, for the shell's tests of the projects landing.
 fake = []
 
 [dependencies]
@@ -19,6 +18,7 @@ daemonapi.workspace = true
 base64 = "0.22"
 chrono.workspace = true
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+gradient.workspace = true
 ignore = { version = "0.4", default-features = false }
 indexmap = "2"
 protocol.workspace = true

@@ -1,0 +1,36 @@
+use settings::{Error, RecordBackend, RecordCommand, Records};
+
+use crate::store::settings_core::settings_adapter::SettingsAdapter;
+
+impl RecordBackend for SettingsAdapter {
+    fn records(
+        &self,
+        source: &str,
+    ) -> Records {
+        self.core.records(source)
+    }
+
+    fn apply(
+        &self,
+        source: &str,
+        record: &str,
+        command: RecordCommand,
+    ) -> Result<(), Error> {
+        self.core.apply(source, record, command)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::SettingsRig;
+
+    #[tokio::test]
+    async fn the_adapter_serves_the_cores_lists_and_commands() {
+        let rig = SettingsRig::open(&[]);
+        let adapter = SettingsAdapter::new(std::sync::Arc::clone(&rig.core));
+        assert!(matches!(adapter.records("hosts"), Records::Ready(list) if list.len() == 1));
+        let refreshed = adapter.apply("hosts", "local", RecordCommand::Refresh);
+        assert!(refreshed.is_ok());
+    }
+}

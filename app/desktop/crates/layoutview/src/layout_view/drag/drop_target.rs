@@ -1,4 +1,4 @@
-use layout::{Command, DragSubject, Edge, PaneSlot, Placement, Rect, Tab};
+use layout::{Command, DragSubject, Edge, PaneGroup, PaneSlot, Placement, Rect, Tab};
 use protocol::PaneId;
 
 use crate::layout_view::drag::pane_zone::PaneZone;
@@ -9,7 +9,6 @@ const PREVIEW_INSET: f32 = 4.0;
 pub struct DropTarget {
     pub pane: PaneId,
     pub zone: PaneZone,
-    pub joins: bool,
 }
 
 impl DropTarget {
@@ -18,20 +17,15 @@ impl DropTarget {
         subject: &DragSubject,
         point: (f32, f32),
         slots: &[PaneSlot],
-        joinable: &[PaneId],
     ) -> Option<Self> {
         let slot = slots.iter().find(|slot| contains(slot.rect, point))?;
-        if own_pane(subject, &slot.pane) {
-            return None;
-        }
         let zone = match subject {
-            DragSubject::File(_) => PaneZone::Center,
+            DragSubject::File { .. } => PaneZone::Center,
             _ => PaneZone::at(point, slot.rect),
         };
         Some(Self {
             pane: slot.pane.clone(),
             zone,
-            joins: zone == PaneZone::Center && joinable.contains(&slot.pane),
         })
     }
 
@@ -42,19 +36,10 @@ impl DropTarget {
         bounds: Rect,
     ) -> Vec<PaneSlot> {
         let mut slots = tab.layout(bounds);
-        let DragSubject::Pane(dragged) = subject else {
-            return slots;
-        };
-        let Some(group) = tab.group_of(dragged) else {
-            return slots;
-        };
-        let Some(other) = group.tabs().iter().find(|member| *member != dragged) else {
-            return slots;
-        };
-        let shown = group.shown();
-        for slot in slots.iter_mut().filter(|slot| Some(&slot.pane) == shown) {
-            slot.pane = other.clone();
-        }
+        slots.retain(|slot| {
+            let group = tab.group_of(&slot.pane);
+            group.is_some_and(|group| takes(group, subject))
+        });
         slots
     }
 
@@ -101,9 +86,6 @@ impl DropTarget {
         subject: &DragSubject,
         tab: &Tab,
     ) -> Option<Command> {
-        if let Some(joined) = self.join_command(subject) {
-            return Some(joined);
-        }
         let placement = self.placement();
         match subject {
             DragSubject::Pane(pane) if tab.pane(pane).is_some() => Some(Command::MovePane {
@@ -115,27 +97,8 @@ impl DropTarget {
                 to: tab.id(),
                 placement: Some(placement),
             }),
-            DragSubject::Open(instance) => Some(Command::OpenPane {
-                tab: tab.id(),
-                instance: instance.clone(),
-                placement: Some(placement),
-            }),
-            DragSubject::Chat(_) | DragSubject::Tab(_) | DragSubject::File(_) => None,
+            DragSubject::Chat(_) | DragSubject::Tab(_) | DragSubject::File { .. } => None,
         }
-    }
-
-    fn join_command(
-        &self,
-        subject: &DragSubject,
-    ) -> Option<Command> {
-        let DragSubject::Pane(pane) = subject else {
-            return None;
-        };
-        self.joins.then(|| Command::MoveToGroup {
-            pane: pane.clone(),
-            onto: self.pane.clone(),
-            index: None,
-        })
     }
 
     #[must_use]
@@ -152,11 +115,15 @@ impl DropTarget {
     }
 }
 
-fn own_pane(
+fn takes(
+    group: &PaneGroup,
     subject: &DragSubject,
-    pane: &PaneId,
 ) -> bool {
-    matches!(subject, DragSubject::Pane(dragged) if dragged == pane)
+    match subject {
+        DragSubject::Pane(dragged) => !group.contains(dragged),
+        DragSubject::File { .. } => group.chat().is_some(),
+        DragSubject::Chat(_) | DragSubject::Tab(_) => true,
+    }
 }
 
 fn contains(
@@ -171,7 +138,13 @@ mod tests {
     use layout::{Command, DragSubject, Edge, Placement, Rect, TabId};
 
     use super::*;
-    use crate::test_support::{chat, layout_of, pane_id, stacked_layout};
+    use crate::test_support::{editor, layout_of, open_tab, pane_id};
+    use protocol::PaneTypeId;
+
+    fn a_file() -> DragSubject {
+        let (path, chat) = ("src/a.rs".into(), "t1".into());
+        DragSubject::File { path, chat }
+    }
 
     const CONTENT: Rect = Rect {
         x: 0.0,
@@ -188,28 +161,15 @@ mod tests {
     fn a_point_over_the_left_edge_of_pane_b_targets_b_on_its_left() {
         let layout = two_panes();
         let slots = layout.showing("").expect("tab").layout(CONTENT);
-        let subject = DragSubject::Open(chat("c"));
-        let target = DropTarget::resolve(&subject, (410.0, 200.0), &slots, &[]).expect("target");
+        let subject = DragSubject::Pane(pane_id("c"));
+        let target = DropTarget::resolve(&subject, (410.0, 200.0), &slots).expect("target");
         assert_eq!(
             target,
             DropTarget {
                 pane: pane_id("b"),
                 zone: PaneZone::Left,
-                joins: false,
             },
             "b left"
-        );
-    }
-
-    #[test]
-    fn a_pane_dropped_on_itself_has_no_target() {
-        let layout = two_panes();
-        let slots = layout.showing("").expect("tab").layout(CONTENT);
-        let subject = DragSubject::Pane(pane_id("a"));
-        assert_eq!(
-            DropTarget::resolve(&subject, (100.0, 200.0), &slots, &[]),
-            None,
-            "self drop"
         );
     }
 
@@ -218,11 +178,10 @@ mod tests {
         let layout = two_panes();
         let slots = layout.showing("").expect("tab").layout(CONTENT);
         let subject = DragSubject::Tab(TabId(2));
-        let target = DropTarget::resolve(&subject, (100.0, 200.0), &slots, &[]);
+        let target = DropTarget::resolve(&subject, (100.0, 200.0), &slots);
         let expected = DropTarget {
             pane: pane_id("a"),
             zone: PaneZone::Center,
-            joins: false,
         };
         assert_eq!(target, Some(expected), "the centre of a adds on its right");
     }
@@ -232,13 +191,12 @@ mod tests {
         let layout = two_panes();
         let slots = layout.showing("").expect("tab").layout(CONTENT);
         let subject = DragSubject::Chat("t1".into());
-        let target = DropTarget::resolve(&subject, (600.0, 200.0), &slots, &[]).expect("target");
+        let target = DropTarget::resolve(&subject, (600.0, 200.0), &slots).expect("target");
         assert_eq!(
             target,
             DropTarget {
                 pane: pane_id("b"),
                 zone: PaneZone::Center,
-                joins: false,
             },
             "the centre of b adds beside it, to the right"
         );
@@ -248,12 +206,11 @@ mod tests {
     fn a_file_targets_the_whole_pane_under_it_even_at_its_edge() {
         let layout = two_panes();
         let slots = layout.showing("").expect("tab").layout(CONTENT);
-        let subject = DragSubject::File("src/a.rs".into());
-        let target = DropTarget::resolve(&subject, (410.0, 200.0), &slots, &[]);
+        let subject = a_file();
+        let target = DropTarget::resolve(&subject, (410.0, 200.0), &slots);
         let expected = DropTarget {
             pane: pane_id("b"),
             zone: PaneZone::Center,
-            joins: false,
         };
         assert_eq!(target, Some(expected), "b's left edge still opens in b");
     }
@@ -262,9 +219,9 @@ mod tests {
     fn a_point_over_the_sash_hits_nothing() {
         let layout = two_panes();
         let slots = layout.showing("").expect("tab").layout(CONTENT);
-        let subject = DragSubject::Open(chat("c"));
+        let subject = DragSubject::Pane(pane_id("c"));
         assert_eq!(
-            DropTarget::resolve(&subject, (403.0, 200.0), &slots, &[]),
+            DropTarget::resolve(&subject, (403.0, 200.0), &slots),
             None,
             "sash gap"
         );
@@ -281,7 +238,6 @@ mod tests {
         let target = DropTarget {
             pane: pane_id("a"),
             zone: PaneZone::Center,
-            joins: false,
         };
         let expected = Rect {
             x: 4.0,
@@ -322,34 +278,7 @@ mod tests {
         DropTarget {
             pane: pane_id("a"),
             zone,
-            joins: false,
         }
-    }
-
-    #[test]
-    fn dropping_a_chat_from_the_sidebar_opens_it_beside_the_target() {
-        let layout = two_panes();
-        let tab = layout.showing("").expect("tab");
-        let target = DropTarget {
-            pane: pane_id("b"),
-            zone: PaneZone::Bottom,
-            joins: false,
-        };
-        let command = target
-            .command(&DragSubject::Open(chat("c")), tab)
-            .expect("command");
-        let placement = Some(Placement {
-            target: pane_id("b"),
-            edge: Edge::Bottom,
-        });
-        assert_eq!(
-            command,
-            Command::OpenPane {
-                tab: tab.id(),
-                instance: chat("c"),
-                placement
-            }
-        );
     }
 
     #[test]
@@ -379,7 +308,6 @@ mod tests {
         let target = DropTarget {
             pane: pane_id("b"),
             zone: PaneZone::Top,
-            joins: false,
         };
         let command = target
             .command(&DragSubject::Pane(pane_id("a")), tab)
@@ -404,7 +332,6 @@ mod tests {
         let target = DropTarget {
             pane: pane_id("b"),
             zone: PaneZone::Right,
-            joins: false,
         };
         let command = target
             .command(&DragSubject::Pane(pane_id("zzz")), tab)
@@ -424,96 +351,85 @@ mod tests {
     }
 
     #[test]
-    fn the_commands_apply_to_the_model_and_yield_three_panes() {
+    fn the_command_of_a_pane_drop_applies_to_the_model() {
         let mut layout = two_panes();
         let tab = layout.showing("").expect("tab").clone();
-        let target = DropTarget {
-            pane: pane_id("b"),
-            zone: PaneZone::Bottom,
-            joins: false,
-        };
+        let target = target_on(PaneZone::Bottom);
         let command = target
-            .command(&DragSubject::Open(chat("c")), &tab)
+            .command(&DragSubject::Pane(pane_id("b")), &tab)
             .expect("command");
         layout.apply(command).expect("applies");
-        assert_eq!(layout.pane_count(), 3, "three panes after the drop");
+        let slots = layout.showing("").expect("tab").layout(CONTENT);
+        assert_eq!(slots.len(), 2, "both panes after the drop");
     }
 
-    #[test]
-    fn a_tab_dragged_out_of_its_own_strip_can_be_dropped_on_that_groups_edge() {
-        let layout = stacked_layout();
-        let tab = layout.showing("").expect("tab");
-        let subject = DragSubject::Pane(pane_id("c"));
-        let slots = DropTarget::slots_for(&subject, tab, CONTENT);
-        let target = DropTarget::resolve(&subject, (410.0, 200.0), &slots, &[]).expect("target");
-        assert_eq!(
-            (target.pane.clone(), target.edge()),
-            (pane_id("b"), Edge::Left),
-            "other member"
-        );
-        let command = target.command(&subject, tab).expect("command");
+    fn chat_with_an_ide_tab_beside_a_chat() -> layout::Layout {
+        let mut layout = two_panes();
+        layout.apply(focus_on("a")).expect("a is focused");
+        open_tab(&mut layout, "t1");
         layout
-            .clone()
-            .apply(command)
-            .expect("moves c out beside a stack of b");
+    }
+
+    fn focus_on(name: &str) -> Command {
+        Command::FocusPane {
+            pane: pane_id(name),
+        }
+    }
+
+    fn dropped_at(
+        layout: &layout::Layout,
+        subject: &DragSubject,
+        x: f32,
+    ) -> Option<PaneId> {
+        let tab = layout.showing("").expect("tab");
+        let slots = DropTarget::slots_for(subject, tab, CONTENT);
+        DropTarget::resolve(subject, (x, 200.0), &slots).map(|target| target.pane)
     }
 
     #[test]
-    fn a_pane_alone_in_its_group_still_has_no_target_on_itself() {
-        let layout = stacked_layout();
-        let tab = layout.showing("").expect("tab");
-        let subject = DragSubject::Pane(pane_id("a"));
-        let slots = DropTarget::slots_for(&subject, tab, CONTENT);
-        assert_eq!(
-            DropTarget::resolve(&subject, (100.0, 200.0), &slots, &[]),
-            None,
-            "own lone group"
-        );
+    fn a_dragged_chat_has_no_drop_slot_in_its_own_group() {
+        let cases = [
+            ("its IDE tab shown, over its group", "t1", 100.0, None),
+            ("its IDE tab shown, over the other", "t1", 600.0, Some("b")),
+            ("the chat shown, over its group", "a", 100.0, None),
+            ("the chat shown, over the other", "a", 600.0, Some("b")),
+        ];
+        for (name, shown, x, expected) in cases {
+            let mut layout = chat_with_an_ide_tab_beside_a_chat();
+            layout.apply(focus_on(shown)).expect("shown");
+            let subject = DragSubject::Pane(pane_id("a"));
+            let found = dropped_at(&layout, &subject, x);
+            assert_eq!(found, expected.map(pane_id), "{name}");
+        }
     }
 
     #[test]
-    fn the_centre_of_a_group_that_takes_the_pane_joins_its_strip_and_previews_all_of_it() {
-        let layout = stacked_layout();
-        let tab = layout.showing("").expect("tab");
-        let subject = DragSubject::Pane(pane_id("a"));
-        let slots = tab.layout(CONTENT);
-        let target =
-            DropTarget::resolve(&subject, (600.0, 200.0), &slots, &[pane_id("c")]).expect("target");
-        assert!(target.joins, "joins");
-        let command = target.command(&subject, tab).expect("command");
-        assert_eq!(
-            command,
-            Command::MoveToGroup {
-                pane: pane_id("a"),
-                onto: pane_id("c"),
-                index: None
-            },
-            "centre drop"
-        );
-        let pane = Rect {
-            x: 0.0,
-            y: 0.0,
-            width: 108.0,
-            height: 108.0,
+    fn a_file_drops_only_onto_a_group_with_a_chat() {
+        let cases = [
+            ("a group with a chat", 100.0, Some("a")),
+            ("a group without one", 600.0, None),
+        ];
+        for (name, x, expected) in cases {
+            let subject = a_file();
+            let found = dropped_at(&chat_beside_settings(), &subject, x);
+            assert_eq!(found, expected.map(pane_id), "{name}");
+        }
+    }
+
+    fn chat_beside_settings() -> layout::Layout {
+        let mut layout = layout_of("a", &[]);
+        let mut instance = editor("s");
+        instance.type_id = PaneTypeId::new(PaneTypeId::SETTINGS).expect("valid type");
+        let beside = Placement {
+            target: pane_id("a"),
+            edge: Edge::Right,
         };
-        assert_eq!(target.preview(pane).width, 100.0, "whole pane inset");
-    }
-
-    #[test]
-    fn an_edge_drop_never_joins_even_when_the_pane_could() {
-        let layout = stacked_layout();
-        let tab = layout.showing("").expect("tab");
-        let subject = DragSubject::Pane(pane_id("a"));
-        let slots = tab.layout(CONTENT);
-        let target =
-            DropTarget::resolve(&subject, (410.0, 200.0), &slots, &[pane_id("c")]).expect("target");
-        assert!(!target.joins, "edge");
-        assert!(
-            matches!(
-                target.command(&subject, tab),
-                Some(Command::MovePane { .. })
-            ),
-            "edge moves"
-        );
+        let open = Command::OpenPane {
+            tab: TabId(1),
+            instance,
+            placement: Some(beside),
+        };
+        layout.apply(open).expect("Settings beside a");
+        layout
     }
 }

@@ -159,7 +159,7 @@ mod tests {
     use crate::foundation::ThemeMode;
     use crate::test_support::contrast_ratio;
 
-    fn palette(mode: ThemeMode) -> (&'static Palette, Appearance) {
+    fn palette(mode: ThemeMode) -> (Palette, Appearance) {
         let theme = Theme::default().with_mode(mode);
         (theme.palette(Surface::Window), theme.appearance())
     }
@@ -176,7 +176,7 @@ mod tests {
             .flat_map(|mode| CASES.map(|variant| (mode, variant)));
         for (mode, variant) in pairs {
             let (palette, appearance) = palette(mode);
-            let colors = Colors::resolve(variant, palette, appearance);
+            let colors = Colors::resolve(variant, &palette, appearance);
             let ratio = contrast_ratio(colors.foreground, colors.background);
             assert!(ratio >= 4.5, "{variant:?} {mode:?}: {ratio:.2}");
         }
@@ -185,7 +185,7 @@ mod tests {
     #[test]
     fn hover_of_filled_variants_is_ninety_percent() {
         let (palette, appearance) = palette(ThemeMode::Light);
-        let colors = Colors::resolve(ButtonVariant::Primary, palette, appearance);
+        let colors = Colors::resolve(ButtonVariant::Primary, &palette, appearance);
         assert!((colors.hover_background.a - 0.9).abs() < 1e-6);
         assert_eq!(colors.shadow.len(), 1);
     }
@@ -199,13 +199,13 @@ mod tests {
         ];
         let (palette, appearance) = palette(ThemeMode::Light);
         for &(variant, alpha) in CASES {
-            let colors = Colors::resolve(variant, palette, appearance);
+            let colors = Colors::resolve(variant, &palette, appearance);
             assert!(
                 (colors.pressed_background.a - alpha).abs() < 1e-6,
                 "{variant:?}"
             );
         }
-        let outline = Colors::resolve(ButtonVariant::Outline, palette, appearance);
+        let outline = Colors::resolve(ButtonVariant::Outline, &palette, appearance);
         assert_eq!(outline.pressed_background, outline.hover_background);
     }
 
@@ -218,7 +218,7 @@ mod tests {
             (ButtonVariant::Row, palette.muted_foreground()),
         ];
         for (variant, ink) in cases {
-            let colors = Colors::resolve(variant, palette, appearance);
+            let colors = Colors::resolve(variant, &palette, appearance);
             assert_eq!(colors.background.a, 0.0, "{variant:?}");
             assert_eq!(colors.hover_background, palette.accent(), "{variant:?}");
             assert_eq!(colors.foreground, ink, "{variant:?}");
@@ -228,7 +228,7 @@ mod tests {
     #[test]
     fn a_faint_ghost_inks_muted_at_sixty_percent_and_turns_destructive_under_the_pointer() {
         let (palette, appearance) = palette(ThemeMode::Dark);
-        let faint = Colors::resolve(ButtonVariant::Faint, palette, appearance);
+        let faint = Colors::resolve(ButtonVariant::Faint, &palette, appearance);
         let inks = (faint.foreground, faint.hover_foreground);
         let want = (
             palette.muted_foreground().opacity(0.6),

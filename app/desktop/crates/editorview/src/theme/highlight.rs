@@ -85,7 +85,7 @@ mod tests {
             .into_iter()
             .flat_map(|mode| CASES.map(|case| (mode, case)))
         {
-            let palette = Theme::default().with_mode(mode).palette(Surface::Window);
+            let palette = &Theme::default().with_mode(mode).palette(Surface::Window);
             let painted = highlight_style(palette).unwrap().syntax.style(capture);
             assert_eq!(
                 painted.and_then(|style| style.color),
@@ -141,7 +141,7 @@ mod tests {
             .with_mode(ThemeMode::Dark)
             .palette(Surface::Window);
         let text = "# checkout\n\nTitle\n=====\n";
-        let styles = markdown_styles(text, palette);
+        let styles = markdown_styles(text, &palette);
         let cases = [
             ("the marker", 0, Some(palette.syntax_keyword())),
             ("the heading text", 2, Some(palette.syntax_keyword())),
@@ -159,7 +159,7 @@ mod tests {
             .with_mode(ThemeMode::Dark)
             .palette(Surface::Window);
         let text = "**bold** and *it*\n";
-        let styles = markdown_styles(text, palette);
+        let styles = markdown_styles(text, &palette);
         let bold = style_at(&styles, 3);
         let italic = style_at(&styles, 15);
         assert_eq!(
@@ -188,7 +188,7 @@ mod tests {
             .into_iter()
             .flat_map(|mode| cases.map(|case| (mode, case)))
         {
-            let palette = Theme::default().with_mode(mode).palette(Surface::Window);
+            let palette = &Theme::default().with_mode(mode).palette(Surface::Window);
             let styles = styles_of(source, palette);
             let color = style_at(&styles, offset).color;
             assert_eq!(

@@ -4,4 +4,5 @@ pub enum Float {
     Popover,
     Passive,
     Drag,
+    Typing,
 }

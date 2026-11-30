@@ -20,7 +20,7 @@ pub(crate) enum PlanError {
     NoWorkspaceOpen,
     #[error("no workspace is open to change files in")]
     NoWorkspaceToChange,
-    #[error("a project home has no worktree to fork")]
+    #[error("a space home has no worktree to fork")]
     HomeHasNoWorktree,
     #[error("this folder has no name")]
     FolderHasNoName,

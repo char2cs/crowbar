@@ -118,7 +118,7 @@ describe('AgentSelectionPicker', () => {
     expect(label()).toBe('Model')
     cleanup()
     draw({ ...blank, effort: 'low' })
-    expect(label()).toBe('ModelLow')
+    expect(label()).toBe('Model · Low')
   })
 
   it('groups models under their own provider section, one section per offered provider', () => {
@@ -176,6 +176,20 @@ describe('AgentSelectionPicker', () => {
     expect(screen.getByRole('menuitem', { name: 'haiku' })).toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: 'sonnet' })).not.toBeInTheDocument()
     expect(screen.queryByText('Codex')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['while composing', { isComposing: true }],
+    ['that ends a composition in WebKit', { keyCode: 229 }],
+  ])('leaves the Enter %s to the input method', (_, ime) => {
+    const onSelectionChange = vi.fn()
+    draw({ onSelectionChange })
+    openMenu()
+    const search = screen.getByPlaceholderText(/Search models/)
+    fireEvent.keyDown(search, { key: 'Enter', ...ime })
+    expect(onSelectionChange).not.toHaveBeenCalled()
+    fireEvent.keyDown(search, { key: 'Enter' })
+    expect(onSelectionChange).toHaveBeenCalledOnce()
   })
 
   it('renders the effort slider for the CURRENT model, not the whole provider', () => {

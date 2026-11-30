@@ -26,6 +26,10 @@ pub enum HostEvent {
     StateDiscarded {
         pane: PaneId,
     },
+    HeightWanted {
+        pane: PaneId,
+        height: u32,
+    },
     OpenRequested {
         from: PaneId,
         open: PaneOpen,

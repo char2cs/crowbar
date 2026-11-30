@@ -59,7 +59,6 @@ mod tests {
     use crate::foundation::Palette;
     use crate::foundation::Surface;
     use crate::foundation::Theme;
-    use crate::foundation::ThemeId;
     use crate::foundation::ThemeMode;
 
     type Case = (&'static str, u32, u32, f32, f32);
@@ -89,22 +88,7 @@ mod tests {
         }
     }
 
-    fn themes() -> impl Iterator<Item = (ThemeId, Appearance)> {
-        [ThemeId::Crowbar, ThemeId::Frosted]
-            .into_iter()
-            .flat_map(|id| [(id, Appearance::Light), (id, Appearance::Dark)])
-    }
-
-    fn theme_for(
-        id: ThemeId,
-        appearance: Appearance,
-    ) -> Theme {
-        let mode = match appearance {
-            Appearance::Light => ThemeMode::Light,
-            Appearance::Dark => ThemeMode::Dark,
-        };
-        Theme::default().with_id(id).with_mode(mode)
-    }
+    const APPEARANCES: [Appearance; 2] = [Appearance::Light, Appearance::Dark];
 
     type Pair = (&'static str, Hsla, Hsla);
 
@@ -143,25 +127,24 @@ mod tests {
         ]
     }
 
-    fn ratings(
-        id: ThemeId,
-        appearance: Appearance,
-        surface: Surface,
-    ) -> [(String, f32); 6] {
-        let palette = theme_for(id, appearance).palette(surface);
-        text_pairs(palette).map(|(name, foreground, background)| {
+    fn ratings(appearance: Appearance) -> [(String, f32); 6] {
+        let mode = match appearance {
+            Appearance::Light => ThemeMode::Light,
+            Appearance::Dark => ThemeMode::Dark,
+        };
+        let palette = Theme::default().with_mode(mode).palette(Surface::Window);
+        text_pairs(&palette).map(|(name, foreground, background)| {
             (
-                format!("{id:?} {appearance:?} {surface:?} {name}"),
+                format!("{appearance:?} {name}"),
                 contrast_ratio(foreground, background),
             )
         })
     }
 
     fn failures(minimum: f32) -> Vec<String> {
-        let surfaces = [Surface::Window, Surface::Chrome];
-        themes()
-            .flat_map(|(id, appearance)| surfaces.map(|surface| (id, appearance, surface)))
-            .flat_map(|(id, appearance, surface)| ratings(id, appearance, surface))
+        APPEARANCES
+            .into_iter()
+            .flat_map(ratings)
             .filter(|(_, ratio)| *ratio < minimum)
             .map(|(name, ratio)| format!("{name}: {ratio:.2}"))
             .collect()

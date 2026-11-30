@@ -9,7 +9,6 @@ use gpui::{
 use crate::floating::menu::menu_item::MenuAction;
 use crate::floating::menu::menu_item::MenuItem;
 use crate::floating::menu::trigger::dropdown_menu::DropdownMenu;
-use crate::foundation::Appearance;
 use crate::foundation::ControlScale;
 use crate::foundation::Icon;
 use crate::foundation::IconName;
@@ -19,12 +18,8 @@ use crate::foundation::Pose;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::opacity;
-use crate::foundation::tokens::radius;
-use crate::foundation::tokens::shadow;
 use crate::foundation::tokens::spacing;
 
-const DEFAULT_WIDTH: f32 = 144.0;
 const STANDARD_HEIGHT: f32 = 32.0;
 const COMPACT_HEIGHT: f32 = 28.0;
 const CARET_OPACITY: f32 = 0.8;
@@ -38,13 +33,18 @@ pub struct Select {
     placeholder: SharedString,
     width: Pixels,
     fills: bool,
+    shrinks: bool,
     height: Pixels,
+    look: SelectLook,
     surface: Surface,
     on_change: Option<IndexHandler>,
 }
 
 mod ring;
+mod select_look;
 mod style;
+
+use select_look::SelectLook;
 
 impl Select {
     pub fn new(
@@ -57,9 +57,11 @@ impl Select {
             options,
             selected,
             placeholder: SharedString::default(),
-            width: px(DEFAULT_WIDTH),
+            width: SelectLook::default().min_width(),
             fills: false,
+            shrinks: false,
             height: px(STANDARD_HEIGHT),
+            look: SelectLook::default(),
             surface: Surface::default(),
             on_change: None,
         }
@@ -91,11 +93,8 @@ impl Select {
         breakpoint: ControlScale,
         focus: (&FocusHandle, Pose),
     ) -> gpui::Stateful<gpui::Div> {
-        let palette = theme.palette(self.surface);
-        let fill = match theme.appearance() {
-            Appearance::Light => palette.background(),
-            Appearance::Dark => palette.input().opacity(opacity::DARK_INPUT),
-        };
+        let palette = &theme.palette(self.surface);
+        let look = self.look;
         let (label, color) = self.shown(palette);
         let trigger = div()
             .id((self.id.clone(), "trigger"))
@@ -105,27 +104,22 @@ impl Select {
             .gap(spacing::STEP_2)
             .when(self.fills, Styled::w_full)
             .when(!self.fills, |trigger| trigger.w(self.width))
-            .min_w(px(DEFAULT_WIDTH))
-            .min_h(self.height + breakpoint.growth())
-            .px(spacing::STEP_2_5)
-            .rounded(radius::LG)
+            .min_w(look.min_width())
+            .when(self.shrinks, |trigger| trigger.min_w_0().max_w_full())
+            .min_h(look.height(self.height, breakpoint))
+            .px(look.padding())
+            .rounded(look.radius())
             .border_1()
             .border_color(palette.input())
-            .bg(fill)
-            .text_size(breakpoint.text())
+            .bg(look.fill(theme.appearance(), palette))
+            .text_size(look.text(breakpoint))
             .font_family(theme.ui_family())
             .font_weight(FontWeight::NORMAL)
             .text_color(color)
             .cursor_pointer()
-            .shadow(shadow::xs(opacity::PERCENT_5))
-            .child(
-                div()
-                    .flex_1()
-                    .overflow_hidden()
-                    .whitespace_nowrap()
-                    .child(label),
-            )
-            .child(caret(breakpoint, palette));
+            .shadow(look.shadow())
+            .child(div().flex_1().min_w_0().truncate().child(label))
+            .child(caret(look.icon(breakpoint), palette));
         ring::focusable(trigger, focus, palette.ring())
     }
 
@@ -178,11 +172,11 @@ fn forward(
 }
 
 fn caret(
-    breakpoint: ControlScale,
+    size: Pixels,
     palette: &Palette,
 ) -> Icon {
     Icon::new(IconName::CaretUpDown)
-        .size(breakpoint.icon())
+        .size(size)
         .color(palette.foreground().opacity(CARET_OPACITY))
 }
 

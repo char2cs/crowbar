@@ -4,14 +4,6 @@ use crate::store::settings_core::system_fonts::SystemFonts;
 
 const BUNDLED_UI: [&str; 3] = ["CalSansUI", "Geist Variable", "Instrument Serif"];
 const BUNDLED_MONO: [&str; 1] = ["Geist Mono Variable"];
-const THEMES: [(&str, &str); 2] = [("crowbar", "Crowbar"), ("frosted", "Frosted")];
-
-pub(crate) fn themes() -> Vec<Choice> {
-    THEMES
-        .into_iter()
-        .map(|(value, label)| Choice::new(value, label))
-        .collect()
-}
 
 pub(crate) fn fonts(system: &SystemFonts) -> Vec<Choice> {
     listed(BUNDLED_UI.iter().chain(&BUNDLED_MONO), &system.all)
@@ -63,6 +55,5 @@ mod tests {
             ]
         );
         assert_eq!(monospace(&system).len(), 2);
-        assert_eq!(themes().len(), 2);
     }
 }

@@ -140,12 +140,19 @@ function NoticeRow({
           )}
         </div>
         {action && (
-          <Button size="sm" variant="outline" className="notice-action" onClick={action.onClick}>
+          <Button
+            pill
+            size="sm"
+            variant="outline"
+            className="notice-action"
+            onClick={action.onClick}
+          >
             {action.label}
           </Button>
         )}
         {records && records.length > 0 && (
           <Button
+            pill
             size="sm"
             variant="outline"
             className="notice-action"

@@ -5,17 +5,19 @@ mod layout_drag;
 mod layout_input;
 mod layout_render;
 mod leaf_cell;
-mod pane;
+pub(crate) mod pane;
 mod strip;
+pub(crate) mod swipe;
 
 use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{App, Bounds, Context, EventEmitter, Pixels};
+use gpui::{App, Bounds, Context, EventEmitter, Pixels, Window};
 use layout::{Rect, Tab, TabId};
 use protocol::PaneId;
 use ui::Motion;
 
+use crate::empty_stage::EmptyStage;
 use crate::geometry::chrome_context::ChromeContext;
 use crate::geometry::pane_frame::PaneFrame;
 use crate::host::pane_source::PaneSource;
@@ -27,9 +29,12 @@ use crate::layout_view::hover_source::HoverSource;
 use crate::layout_view::pane::pane_cell::handle_rect;
 use crate::layout_view::pane::pane_fades::PaneFades;
 use crate::layout_view::pane::pane_hover::PaneHover;
+use crate::layout_view::strip::strip_scrolls::StripScrolls;
+use crate::layout_view::swipe::ide_stages::IdeStages;
 
 pub struct LayoutView {
     pub(crate) tab: Option<Tab>,
+    pub(crate) empty: EmptyStage,
     pub(crate) chrome: ChromeContext,
     pub(crate) source: Rc<dyn PaneSource>,
     pub(crate) bounds: Bounds<Pixels>,
@@ -38,6 +43,10 @@ pub struct LayoutView {
     pub(crate) drop: DropHover,
     pub(crate) rings: PaneFades,
     pub(crate) handles: PaneFades,
+    pub(crate) reveals: PaneFades,
+    pub(crate) announced_hole: Option<Rect>,
+    pub(crate) ide: IdeStages,
+    pub(crate) strips: StripScrolls,
     pub(crate) clock: Rc<dyn Clock>,
 }
 
@@ -67,6 +76,7 @@ impl LayoutView {
     ) -> Self {
         Self {
             tab: None,
+            empty: EmptyStage::default(),
             chrome: ChromeContext::default(),
             source,
             bounds: Bounds::default(),
@@ -75,6 +85,10 @@ impl LayoutView {
             drop: DropHover::default(),
             rings: PaneFades::default(),
             handles: PaneFades::default(),
+            reveals: PaneFades::default(),
+            announced_hole: None,
+            ide: IdeStages::default(),
+            strips: StripScrolls::default(),
             clock,
         }
     }
@@ -84,10 +98,14 @@ impl LayoutView {
         tab: Option<Tab>,
         cx: &mut Context<'_, Self>,
     ) {
-        self.tab = tab;
+        let before = std::mem::replace(&mut self.tab, tab);
+        self.follow_ide(before.as_ref(), cx);
+        self.ide.announced = (!self.ide.is_still()).then(|| self.holes(self.local()));
         let panes = self.tab.as_ref().map_or_else(Vec::new, Tab::pane_ids);
+        self.strips.retain(&panes);
         self.rings.retain(&panes);
         self.handles.retain(&panes);
+        self.reveals.retain(&panes);
         self.sync_fades(cx);
         cx.notify();
     }
@@ -115,18 +133,19 @@ impl LayoutView {
     }
 
     #[must_use]
-    pub fn handle_hole(&self) -> Option<Rect> {
+    pub fn handle_hole(
+        &self,
+        cx: &App,
+    ) -> Option<Rect> {
         let tab = self.tab.as_ref().filter(|tab| tab.group_count() > 1)?;
         let pane = self.hover.pane()?;
         let (rect, _) = tab
             .leaves(self.local())
             .into_iter()
             .find(|(_, group)| group.shown() == Some(pane))?;
-        Some(handle_rect(&PaneFrame::new(
-            rect,
-            self.local(),
-            self.chrome,
-        )))
+        let frame = PaneFrame::new(rect, self.local(), self.chrome);
+        let reveal = self.reveals.opacity(pane, self.clock.now(), Motion::of(cx));
+        Some(handle_rect(&frame, reveal))
     }
 
     pub fn page_left(
@@ -149,11 +168,12 @@ impl LayoutView {
     pub(crate) fn measured(
         &mut self,
         bounds: Bounds<Pixels>,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         if self.bounds != bounds {
             self.bounds = bounds;
-            cx.notify();
+            cx.defer_in(window, |_, _, cx| cx.notify());
         }
     }
 
@@ -165,15 +185,11 @@ impl LayoutView {
         let multiple = self.tab.as_ref().is_some_and(|tab| tab.group_count() > 1);
         let focused = self.tab.as_ref().and_then(|tab| tab.focused().cloned());
         let ring = focused.filter(|_| multiple);
-        if let Some(pane) = &ring {
-            self.rings.show(pane, now, motion);
-        }
-        self.rings.hide_all_but(ring.as_ref(), now, motion);
+        self.rings.show_only(ring.as_ref(), now, motion);
         let handle = self.hover.pane().cloned().filter(|_| multiple);
-        if let Some(pane) = &handle {
-            self.handles.show(pane, now, motion);
-        }
-        self.handles.hide_all_but(handle.as_ref(), now, motion);
+        self.handles.show_only(handle.as_ref(), now, motion);
+        let opened = self.hover.on_handle().cloned().filter(|_| multiple);
+        self.reveals.show_only(opened.as_ref(), now, motion);
     }
 }
 
@@ -185,7 +201,8 @@ mod tests {
     use layout::{Command, DragSubject, Edge};
 
     use crate::test_support::{
-        chat_row, file_row, layout_of, open, open_under_row_source, pane_id,
+        FakeSource, chat_row, file_row, layout_of, open, open_under_row_source, pane_id,
+        resting_holes,
     };
 
     fn side_by_side() -> layout::Layout {
@@ -225,23 +242,6 @@ mod tests {
     }
 
     #[gpui::test]
-    fn without_a_tab_the_view_shows_the_logo_and_with_one_it_does_not(cx: &mut TestAppContext) {
-        let empty = open(cx, &layout::Layout::default());
-        let (view, cx) = (empty.view, empty.cx);
-        view.read_with(cx, |view, _| assert!(view.shows_logo(), "no tab"));
-        let populated = open(cx, &side_by_side());
-        let (view, cx) = (populated.view, populated.cx);
-        view.read_with(cx, |view, _| assert!(!view.shows_logo(), "a tab is open"));
-    }
-
-    #[gpui::test]
-    fn the_empty_stage_can_move_the_window_as_there_is_no_tab_strip(cx: &mut TestAppContext) {
-        let empty = open(cx, &layout::Layout::default());
-        empty.cx.run_until_parked();
-        assert!(empty.cx.debug_bounds("window-grip").is_some());
-    }
-
-    #[gpui::test]
     fn the_view_measures_itself_and_lays_the_panes_out_in_its_bounds(cx: &mut TestAppContext) {
         let layout = side_by_side();
         let harness = open(cx, &layout);
@@ -252,6 +252,29 @@ mod tests {
             let slots = view.tab.as_ref().expect("tab").layout(view.local());
             assert_eq!(slots.len(), 2, "two slots");
         });
+    }
+
+    fn widest_painted(cx: &mut gpui::VisualTestContext) -> f32 {
+        let widths: Vec<f32> = cx.update(|window, _| {
+            let scale = window.scale_factor();
+            let quads = window.painted_quads().into_iter();
+            quads.map(|quad| quad.bounds.size.width.0 / scale).collect()
+        });
+        widths.into_iter().fold(0.0, f32::max)
+    }
+
+    #[gpui::test]
+    fn a_resize_redraws_the_panes_in_the_new_bounds_unprompted(cx: &mut TestAppContext) {
+        let layout = layout_of("a", &[]);
+        let harness = open(cx, &layout);
+        let cx = harness.cx;
+        cx.run_until_parked();
+        for width in [500.0, 900.0] {
+            cx.simulate_resize(gpui::size(px(width), px(400.0)));
+            cx.run_until_parked();
+            let widest = widest_painted(cx);
+            assert!((widest - width).abs() < 20.0, "{widest} in {width}");
+        }
     }
 
     #[gpui::test]
@@ -309,7 +332,7 @@ mod tests {
         let (content, chrome) = view.read_with(cx, |view, _| (view.local(), view.chrome));
         let chat = |layout: &layout::Layout| {
             let tab = layout.showing("").expect("tab");
-            crate::pane_holes(tab, content, chrome)[0].rect
+            resting_holes(tab, (content, chrome), &FakeSource::starting_at_first_tab())[0].rect
         };
         let before = chat(&layout);
         let on_sash = before.x + before.width + 3.0;
@@ -387,6 +410,7 @@ mod tests {
         }
         let expected = LayoutEvent::OpenFile {
             path: "src/a.rs".into(),
+            chat: "t9".into(),
             onto: pane_id("b"),
         };
         assert_eq!(*opened.borrow(), [expected.clone(), expected]);

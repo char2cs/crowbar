@@ -68,6 +68,12 @@ export function nextToSend(
   return blocking ? undefined : head
 }
 
+export function openingPrompt(items: OutboxItem[] | undefined, feed: ChatFeed | undefined) {
+  const unopened = !feed || (feed.status === 'connecting' && feed.order.length === 0)
+  const head = items?.[0]
+  return unopened && head?.state === 'queued' ? head : undefined
+}
+
 function mark(items: OutboxItem[], requestId: string, change: Partial<OutboxItem>) {
   const at = items.findIndex((item) => item.requestId === requestId)
   if (at < 0) return items

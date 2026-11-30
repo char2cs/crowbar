@@ -19,6 +19,20 @@ export async function openChat(driver, chatId) {
   )
 }
 
+export function untilShown(driver, description, needle) {
+  return driver.until(
+    description,
+    (text) => {
+      const closed = ['agent-work-group', 'agent-activity-strip']
+        .map((id) => `[data-testid="${id}"] > button[aria-expanded="false"]`)
+        .join(', ')
+      for (const toggle of document.querySelectorAll(closed)) toggle.click()
+      return document.body.textContent.includes(text)
+    },
+    needle,
+  )
+}
+
 /** Brings a chat's view forward by clicking its Recents row. */
 export function focusRecent(driver, chatId) {
   return driver.eval((id) => {

@@ -20,7 +20,19 @@ impl PaneGroup {
         if self.tabs.contains(pane) {
             self.active = Some(pane.clone());
             self.chat_selected = false;
+            self.editor_open = true;
         }
+    }
+
+    #[must_use]
+    pub fn shows_ide_menu(&self) -> bool {
+        self.chat.is_some() && self.editor_open && self.active.is_none()
+    }
+
+    pub(crate) fn show_ide_menu(&mut self) {
+        self.editor_open = true;
+        self.active = None;
+        self.chat_selected = false;
     }
 
     pub(crate) fn check_index(
@@ -40,12 +52,10 @@ impl PaneGroup {
         index: Option<usize>,
     ) -> Result<()> {
         let at = Self::check_index(index, self.tabs.len())?.max(self.pinned);
-        if self.tabs.is_empty() {
-            self.editor_open = true;
-        }
         self.tabs.insert(at, pane.clone());
         self.active = Some(pane);
         self.chat_selected = false;
+        self.editor_open = true;
         Ok(())
     }
 
@@ -55,6 +65,7 @@ impl PaneGroup {
     ) {
         if self.chat.as_ref() == Some(pane) {
             self.chat = None;
+            self.active = self.active.take().or_else(|| self.tabs.last().cloned());
             return;
         }
         let Some(position) = self.tabs.iter().position(|member| member == pane) else {
@@ -82,10 +93,10 @@ impl PaneGroup {
     pub(crate) fn reorder(
         &mut self,
         pane: &PaneId,
-        index: Option<usize>,
+        index: usize,
     ) -> Result<()> {
         let others = self.tabs.len().saturating_sub(1);
-        let at = Self::check_index(index, others)?;
+        let at = Self::check_index(Some(index), others)?;
         let at = at.clamp(*self.reach(pane).start(), *self.reach(pane).end());
         self.tabs.retain(|member| member != pane);
         self.tabs.insert(at, pane.clone());
@@ -121,7 +132,7 @@ impl PaneGroup {
         sorted.dedup();
         let active_ok = match &self.active {
             Some(active) => self.tabs.contains(active),
-            None => self.tabs.is_empty(),
+            None => self.chat.is_some() || self.tabs.is_empty(),
         };
         let chat_apart = self
             .chat
@@ -225,10 +236,10 @@ mod tests {
     #[test]
     fn reordering_counts_positions_among_the_other_members() {
         let cases = [
-            ("to the front", "c", Some(0), ["c", "a", "b"]),
-            ("to the end", "a", None, ["b", "c", "a"]),
-            ("between", "a", Some(1), ["b", "a", "c"]),
-            ("stays", "b", Some(1), ["a", "b", "c"]),
+            ("to the front", "c", 0, ["c", "a", "b"]),
+            ("to the end", "a", 2, ["b", "c", "a"]),
+            ("between", "a", 1, ["b", "a", "c"]),
+            ("stays", "b", 1, ["a", "b", "c"]),
         ];
         for (name, moved, index, expected) in cases {
             let mut stack = group(&["a", "b", "c"], "a");
@@ -238,7 +249,7 @@ mod tests {
         }
         let mut stack = group(&["a", "b", "c"], "a");
         assert_eq!(
-            stack.reorder(&id("a"), Some(3)),
+            stack.reorder(&id("a"), 3),
             Err(Error::IndexOutOfRange { index: 3, len: 2 }),
             "past the others"
         );

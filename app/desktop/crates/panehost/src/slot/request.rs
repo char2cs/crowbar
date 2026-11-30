@@ -1,4 +1,4 @@
-use webview::{Bounds, ParentWindow};
+use webview::{ParentWindow, Placement};
 
 pub(crate) const BLANK_URL: &str = "about:blank";
 
@@ -6,5 +6,5 @@ pub(crate) const BLANK_URL: &str = "about:blank";
 pub(crate) struct Request {
     pub(crate) parent: ParentWindow,
     pub(crate) kind: webview::Kind,
-    pub(crate) bounds: Bounds,
+    pub(crate) placement: Placement,
 }

@@ -17,6 +17,7 @@ journal = { path = "crates/journal" }
 browser = { path = "crates/browser" }
 browseragent = { path = "crates/browseragent" }
 chord = { path = "desktop/crates/chord" }
+gradient = { path = "desktop/crates/gradient" }
 daemonapi = { path = "desktop/crates/daemonapi" }
 protocol = { path = "crates/protocol" }
 layout = { path = "crates/layout" }
@@ -49,6 +50,7 @@ terminalview = { path = "desktop/crates/terminalview" }
 ptysession = { path = "desktop/crates/ptysession" }
 editor = { path = "desktop/crates/editor" }
 editorview = { path = "desktop/crates/editorview" }
+themepicker = { path = "desktop/crates/themepicker" }
 
 async-channel = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
@@ -142,6 +144,9 @@ await_holding_refcell_ref = "deny"
 
 
 [profile.dev.package."*"]
+opt-level = 3
+
+[profile.dev.package.gradient]
 opt-level = 3
 
 [profile.release]

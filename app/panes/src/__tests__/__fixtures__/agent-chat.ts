@@ -40,7 +40,7 @@ export function chatSnapshot(chat: Partial<ChatEntity> & { id: string }): ChatEn
 
 export function resetChatStore(): void {
   for (const chatId of Object.keys(chatStore.getState().outbox)) forgetOutbox(chatId)
-  chatStore.setState({ feeds: {}, outbox: {}, presentations: {} })
+  chatStore.setState({ feeds: {}, outbox: {}, presentations: {}, expanded: {} })
   entityStore.setState((s) => ({ byKind: { ...s.byKind, chat: {}, telemetry: {} } }))
 }
 

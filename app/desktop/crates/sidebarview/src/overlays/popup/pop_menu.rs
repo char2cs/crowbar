@@ -1,4 +1,4 @@
-use gpui::{Context, Pixels, Point, Window};
+use gpui::{Context, Pixels, Point, TaskExt as _, Window};
 use sidebar::Intent;
 use ui::{MenuEdge, NativeEntry, NativeMenu, NativeRequest};
 
@@ -25,12 +25,24 @@ impl Sidebar {
         };
         let chosen = native.popup(request, window, cx);
         cx.spawn_in(window, async move |this, cx| {
-            let intent = intent_at(&entries, &chosen.await?)?;
-            cx.update(|window, cx| this.update(cx, |this, cx| this.apply(intent, window, cx)))
+            let picked = chosen.await;
+            let intent = picked.and_then(|path| intent_at(&entries, &path));
+            cx.update(|window, cx| this.update(cx, |this, cx| this.menu_closed(intent, window, cx)))
                 .flatten()
-                .ok()
         })
-        .detach();
+        .detach_and_log_err(cx);
+    }
+
+    fn menu_closed(
+        &mut self,
+        intent: Option<Intent>,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.release_space_menu(cx);
+        if let Some(intent) = intent {
+            self.apply(intent, window, cx);
+        }
     }
 }
 
@@ -50,6 +62,11 @@ fn native_entry(entry: &MenuEntry) -> NativeEntry {
             enabled: true,
             entries: native_entries(entries),
         },
+        MenuEntry::Unavailable { label } => NativeEntry::Item {
+            label: label.clone().into(),
+            enabled: false,
+            checked: false,
+        },
         MenuEntry::Separator => NativeEntry::Separator,
     }
 }
@@ -62,7 +79,7 @@ fn intent_at(
     match entries.get(*first)? {
         MenuEntry::Action { intent, .. } => rest.is_empty().then(|| intent.clone()),
         MenuEntry::Submenu { entries, .. } => intent_at(entries, rest),
-        MenuEntry::Separator => None,
+        MenuEntry::Separator | MenuEntry::Unavailable { .. } => None,
     }
 }
 
@@ -91,6 +108,18 @@ mod tests {
         for path in [vec![], vec![1], vec![2], vec![7], vec![0, 0]] {
             assert_eq!(intent_at(&entries(), &path), None, "{path:?}");
         }
+    }
+
+    #[test]
+    fn an_unavailable_entry_is_drawn_disabled_and_sends_nothing() {
+        let label = "Reopen".to_owned();
+        let entries = [MenuEntry::Unavailable { label }];
+        let drawn = native_entries(&entries);
+        assert!(matches!(
+            drawn.as_slice(),
+            [NativeEntry::Item { enabled: false, .. }]
+        ));
+        assert_eq!(intent_at(&entries, &[0]), None);
     }
 
     #[gpui::test]

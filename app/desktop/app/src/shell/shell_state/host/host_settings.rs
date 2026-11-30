@@ -20,6 +20,7 @@ impl ShellState {
         &mut self,
         theme: ui::Theme,
     ) {
+        let theme = theme.settled();
         let tokens = match pane_theme::tokens_of(theme) {
             Ok(tokens) => tokens,
             Err(error) => return emit(&ThemeEvent::Undescribed { error: &error }),

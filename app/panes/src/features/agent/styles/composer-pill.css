@@ -1,20 +1,29 @@
 .agent-chat .pill {
   --pill-line: 20px;
   --pill-pad-y: 10px;
-  --pill-pad-x: 18px;
+  --pill-pad-x: 17px;
   --pill-h: calc(var(--pill-line) + 2 * var(--pill-pad-y) + 2px);
   position: relative;
   z-index: 1;
-  border-radius: 9999px;
-  border: 1px solid var(--input);
-  background: color-mix(in oklch, var(--foreground) 3%, var(--background));
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--background);
   box-shadow:
-    0 1px 2px oklch(0 0 0 / 0.06),
-    0 8px 28px -18px oklch(0 0 0 / 0.55),
-    inset 0 1px color-mix(in oklch, var(--foreground) 6%, transparent);
+    0 1px 2px #0000000f,
+    0 8px 28px -18px #0000008c;
   padding: var(--pill-pad-y) var(--pill-pad-x);
   transition: box-shadow 0.18s ease;
   isolation: isolate;
+}
+@container chat (max-width: 320px) {
+  .agent-chat .pill {
+    padding-left: 12px;
+  }
+}
+@container chat (max-width: 220px) {
+  .agent-chat .pill:not([data-touch]) {
+    padding-left: 10px;
+  }
 }
 .agent-chat .pill.multi {
   border-radius: 18px;
@@ -61,13 +70,18 @@
   overflow-y: auto;
   scrollbar-gutter: stable;
   max-height: 50vh;
-  padding: 0 57px 0 0;
+  padding: 0 56px 0 0;
   white-space: pre-wrap;
   overflow-wrap: break-word;
   caret-color: var(--foreground);
 }
 .agent-chat .pill .field::placeholder {
   color: var(--muted-foreground);
+}
+.agent-chat .pill .field [data-slate-placeholder] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .agent-chat [data-slate-placeholder] {
   color: var(--muted-foreground);
@@ -88,11 +102,11 @@
   margin-top: 0.35em;
 }
 
-.agent-chat .doc [data-slate-node='element'] {
+.agent-chat :is(.doc, .thread-doc) [data-slate-node='element'] {
   margin: 0 0 0.9em;
   padding: 0;
 }
-.agent-chat .doc [data-slate-node='element']:last-child {
+.agent-chat :is(.doc, .thread-doc) [data-slate-node='element']:last-child {
   margin-bottom: 0;
 }
 .agent-chat .doc h1 {
@@ -121,21 +135,21 @@
 .agent-chat .doc [data-slate-node='element']:first-child {
   margin-top: 0;
 }
-.agent-chat .doc ul,
-.agent-chat .doc ol {
+.agent-chat :is(.doc, .thread-doc) ul,
+.agent-chat :is(.doc, .thread-doc) ol {
   margin: 0 0 0.9em;
   padding-left: 1.5em;
 }
-.agent-chat .doc ul {
+.agent-chat :is(.doc, .thread-doc) ul {
   list-style: disc;
 }
-.agent-chat .doc ol {
+.agent-chat :is(.doc, .thread-doc) ol {
   list-style: decimal;
 }
-.agent-chat .doc li {
+.agent-chat :is(.doc, .thread-doc) li {
   margin: 0 0 0.3em;
 }
-.agent-chat .doc blockquote {
+.agent-chat :is(.doc, .thread-doc) blockquote {
   border-left: 2px solid color-mix(in oklch, var(--foreground) 22%, transparent);
   padding-left: 0.9em;
   color: var(--muted-foreground);
@@ -160,7 +174,7 @@
   top: 10px;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   height: 20px;
 }
 .agent-chat .handle .sep {
@@ -183,21 +197,17 @@
   margin-left: 5px;
   box-shadow: 0 1px 2px color-mix(in oklch, var(--primary) 30%, transparent);
   transition:
-    transform 0.12s ease,
-    background-color 0.12s ease,
-    border-color 0.12s ease;
+    background 0.15s,
+    border-color 0.15s;
 }
 .agent-chat .send svg:not([class*='size-']) {
   width: 16px;
   height: 16px;
   stroke-width: 1.9;
 }
-.agent-chat .send:active {
-  transform: scale(0.94);
-}
 .agent-chat .send.off {
-  border-color: var(--input);
-  background: var(--muted);
+  border-color: transparent;
+  background: var(--accent);
   color: var(--muted-foreground);
   box-shadow: none;
   cursor: default;
@@ -236,7 +246,7 @@
 
 .agent-chat .pill.multi .field {
   padding-right: 39px;
-  width: calc(100% - 18px);
+  width: calc(100% - 19px);
 }
 
 .agent-chat {
@@ -278,18 +288,21 @@
   height: var(--touch-line);
   gap: var(--touch-gap);
 }
-.agent-chat :is(.pill, .dochandle)[data-touch] :is(.send, .plusbtn) {
+.agent-chat :is(.pill, .dochandle, .thread-bar)[data-touch] :is(.send, .plusbtn) {
   width: var(--touch-circle);
   height: var(--touch-circle);
 }
-.agent-chat :is(.pill, .dochandle)[data-touch] :is(.send, .plusbtn) {
+.agent-chat :is(.pill, .dochandle, .thread-bar)[data-touch] :is(.send, .plusbtn) {
   position: relative;
 }
-.agent-chat :is(.pill, .dochandle)[data-touch] :is(.send, .plusbtn) svg:not([class*='size-']) {
+.agent-chat
+  :is(.pill, .dochandle, .thread-bar)[data-touch]
+  :is(.send, .plusbtn)
+  svg:not([class*='size-']) {
   width: 18px;
   height: 18px;
 }
-.agent-chat :is(.pill, .dochandle)[data-touch] .send.queue svg:not([class*='size-']) {
+.agent-chat :is(.pill, .dochandle, .thread-bar)[data-touch] .send.queue svg:not([class*='size-']) {
   width: 19px;
   height: 19px;
 }
@@ -307,7 +320,7 @@
   right: 0;
   bottom: calc(100% + 14px);
 }
-.agent-chat :is(.pill, .dochandle)[data-touch] :is(.send, .plusbtn)::after {
+.agent-chat :is(.pill, .dochandle, .thread-bar)[data-touch] :is(.send, .plusbtn)::after {
   content: '';
   position: absolute;
   inset: -6px;

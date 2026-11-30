@@ -92,7 +92,7 @@ mod tests {
         let file = file_on(&Arc::default());
         assert!(file.load().unwrap().is_empty());
         let values = BTreeMap::from([
-            ("theme".to_owned(), Value::Text("dark".into())),
+            ("themeMode".to_owned(), Value::Text("dark".into())),
             ("tabSize".to_owned(), Value::Number(4.0)),
         ]);
         file.save(&values).unwrap();

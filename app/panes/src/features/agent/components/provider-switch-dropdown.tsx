@@ -51,7 +51,7 @@ export function ProviderSwitchDropdown({
         onClick={() => setIsOpen((open) => !open)}
         className={dropdownTriggerClassName(
           compact
-            ? 'h-7 w-fit max-w-40 shrink-0 justify-between px-1.5 text-foreground'
+            ? 'provider-switch h-7 w-fit max-w-40 shrink-0 justify-between px-1.5 text-foreground'
             : `-mr-[9px] h-7 ${SWITCHER_WIDTH_CLASS} shrink-0 justify-between text-foreground`,
           'ghost',
         )}

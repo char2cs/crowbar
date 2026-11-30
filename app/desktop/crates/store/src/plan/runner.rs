@@ -144,9 +144,10 @@ async fn finish(
 ) {
     match plan.after.clone() {
         After::Nothing => {},
-        After::OpenChat(id) => outcome(Outcome::OpenChat(id)),
+        After::OpenChat { chat, project } => outcome(Outcome::OpenChat { chat, project }),
         After::OpenDraft(draft) => outcome(Outcome::OpenDraft(draft)),
-        After::SelectProject(id) => hub.edit(|state| state.active_project = Some(id)),
+        After::ComposeChat(draft) => outcome(Outcome::ComposeChat(draft)),
+        After::SelectProject(id) => hub.edit(|state| state.spaces.choose(&plan.host, &id)),
         After::ReloadChanges => changes_reload::reload(hub).await,
         After::NameFolder => named_folder(answer)
             .into_iter()
@@ -206,9 +207,10 @@ mod tests {
     use super::*;
     use daemonapi::Call;
 
-    use crate::live::PendingRow;
+    use crate::live::{DraftThread, PendingRow};
     use crate::plan::after::After;
-    use crate::test_support::state;
+    use crate::plan::planner::plan;
+    use crate::test_support::{FakeFiles, state};
 
     type Heard = Arc<Mutex<Vec<Outcome>>>;
 
@@ -223,6 +225,7 @@ mod tests {
         PendingRow {
             id: id.into(),
             label: "New thread".into(),
+            project: "p".into(),
             scope: String::new(),
             parent: String::new(),
             failure: None,
@@ -242,7 +245,7 @@ mod tests {
             ],
         )
         .showing(pending("n"))
-        .then(After::OpenChat("n".into()))
+        .then(After::open_chat("n", "p"))
         .with_provider();
         let (outcome, seen) = sink();
         run(&hub, plan, &outcome).await;
@@ -252,7 +255,8 @@ mod tests {
             .find(|call| call.method == "POST")
             .unwrap();
         assert_eq!(posted.body.unwrap()["provider"], "claude");
-        assert_eq!(*seen.lock().unwrap(), [Outcome::OpenChat("n".into())]);
+        let (chat, project) = ("n".into(), "p".into());
+        assert_eq!(*seen.lock().unwrap(), [Outcome::OpenChat { chat, project }]);
         assert!(hub.read(|state| state.hosts[0].terminal_threads));
         assert_eq!(hub.read(|state| state.local_rows.len()), 1);
     }
@@ -362,7 +366,8 @@ mod tests {
             .then(After::SelectProject("q".into()));
         run(&hub, plan, &sink().0).await;
         assert_eq!(
-            hub.read(|state| state.active_project.clone()).as_deref(),
+            hub.read(|state| state.spaces.on("local").map(str::to_owned))
+                .as_deref(),
             Some("q")
         );
     }
@@ -446,9 +451,38 @@ mod tests {
         assert_eq!(*seen.lock().unwrap(), [refused, taken]);
     }
 
+    async fn compose_thread_creates_a_home_thread_on_its_terminal_and_answers_compose_chat() {
+        let (state, daemon) = state();
+        let able = r#"[{"id":"claude","enabled":true,"connected":true,"hasTerminal":true,"terminalStartHere":true}]"#;
+        daemon.ok("GET", "/v0/settings/chat/providers", able);
+        daemon.ok("POST", "/v0/projects/p/home/chats", "{}");
+        let compose = sidebar::Command::ComposeThread("p".into());
+        let plan = plan((&state, &FakeFiles::default()), &compose).unwrap();
+        let (outcome, seen) = sink();
+        run(&Hub::new(state, Arc::new(|| {})), plan, &outcome).await;
+        let calls = daemon.seen();
+        let posted = calls.iter().find(|call| call.method == "POST").unwrap();
+        let body = posted.body.as_ref().unwrap();
+        let sent = ["surface", "workspaceId", "parentId"].map(|key| &body[key]);
+        assert_eq!(sent, ["terminal", "hw", ""]);
+        let created = DraftThread {
+            id: body["id"].as_str().unwrap().to_owned(),
+            project: "p".into(),
+            repo: String::new(),
+            workspace: "hw".into(),
+            parent: String::new(),
+        };
+        assert_eq!(*seen.lock().unwrap(), [Outcome::ComposeChat(created)]);
+    }
+
     type Case = fn() -> std::pin::Pin<Box<dyn Future<Output = ()>>>;
 
-    const CASES: [Case; 10] = [
+    const CASES: [Case; 11] = [
+        || {
+            Box::pin(
+                compose_thread_creates_a_home_thread_on_its_terminal_and_answers_compose_chat(),
+            )
+        },
         || Box::pin(a_branch_name_closes_its_input_when_taken_and_keeps_it_over_a_refusal()),
         || Box::pin(a_create_picks_an_agent_sends_its_call_and_opens_the_chat()),
         || {

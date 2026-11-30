@@ -12,17 +12,18 @@ mod view;
 pub use alert::{AlertButton, AlertRequest, AlertRole};
 pub use backend::{
     AlertAsking, BrowsingData, CaretBlink, CaretReport, ChosenButton, ChosenEntry, ChosenFiles,
-    ColorScheme, DesktopSettings, FileChoosing, HostConfig, MenuPopping, PageControl, Platform,
-    ViewCapture, ViewCutout, ViewFocus, ViewLayout, ViewLifecycle,
+    ColorScheme, DesktopSettings, FileChoosing, HostConfig, MenuPopping, MotionReport, PageControl,
+    Platform, ViewCapture, ViewCutout, ViewFocus, ViewLayout, ViewLifecycle, ViewProbe,
 };
 pub use chooser::{ChoiceKind, FileChoice, FileFilter};
 pub use error::{Error, Result};
 pub use host::{Desktop, Handle, Host};
 pub use menu::{MenuEdge, MenuEntry, MenuRequest};
+pub use platform::MotionPreference;
 pub use scheme::{ProtocolHandler, ProtocolRequest, ProtocolResponder, ProtocolResponse};
 pub use view::{
     Bounds, Color, Config, Corners, Id, IpcHandler, Kind, PageEvent, PageHandler, ParentWindow,
-    Snapshot, Visibility,
+    Placement, Snapshot, Visibility,
 };
 
 #[cfg(feature = "mock")]

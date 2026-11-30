@@ -56,8 +56,23 @@ impl Drafts {
         if self.kept.get(&draft.uri) == Some(&draft) {
             return Ok(());
         }
-        self.kept.insert(draft.uri.clone(), draft);
-        self.write()
+        let uri = draft.uri.clone();
+        let before = self.kept.insert(uri.clone(), draft);
+        let written = self.write();
+        if written.is_err() {
+            self.put_back((uri, before));
+        }
+        written
+    }
+
+    fn put_back(
+        &mut self,
+        (uri, before): (String, Option<Draft>),
+    ) {
+        match before {
+            Some(before) => self.kept.insert(uri, before),
+            None => self.kept.remove(&uri),
+        };
     }
 
     pub fn keep_only(
@@ -65,10 +80,20 @@ impl Drafts {
         held: &std::collections::BTreeSet<String>,
     ) -> std::io::Result<()> {
         let before = self.kept.len();
-        self.kept.retain(|uri, _| held.contains(uri));
+        self.kept
+            .retain(|uri, draft| draft.detached || held.contains(uri));
         if self.kept.len() == before {
             return Ok(());
         }
+        self.write()
+    }
+
+    pub fn detach_all(&mut self) -> std::io::Result<()> {
+        if self.kept.values().all(|draft| draft.detached) {
+            return Ok(());
+        }
+        let held = self.kept.values_mut();
+        held.for_each(|draft| draft.detached = true);
         self.write()
     }
 
@@ -99,12 +124,30 @@ fn read_all(file: &dyn DraftFile) -> std::io::Result<Vec<Draft>> {
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
+    use std::collections::BTreeSet;
     use std::rc::Rc;
 
     use super::*;
 
     #[derive(Default, Clone)]
     struct MemoryFile(Rc<RefCell<Option<String>>>);
+
+    #[derive(Default, Clone)]
+    struct FullDisk(Rc<std::cell::Cell<bool>>);
+
+    impl DraftFile for FullDisk {
+        fn read(&self) -> std::io::Result<Option<String>> {
+            Ok(None)
+        }
+
+        fn write(
+            &self,
+            _: &str,
+        ) -> std::io::Result<()> {
+            let refused = self.0.get().then(|| std::io::ErrorKind::StorageFull.into());
+            refused.map_or(Ok(()), Err)
+        }
+    }
 
     impl DraftFile for MemoryFile {
         fn read(&self) -> std::io::Result<Option<String>> {
@@ -128,6 +171,7 @@ mod tests {
             uri: uri.to_owned(),
             text: text.to_owned(),
             saved_text: "saved".to_owned(),
+            detached: false,
         }
     }
 
@@ -150,11 +194,54 @@ mod tests {
         assert_eq!(swept.get("c"), None, "no tab holds it");
     }
 
+    type Anew = (&'static str, fn(&mut Drafts));
+
+    const ANEW_CASES: [Anew; 2] = [
+        ("kept anew", |drafts| {
+            drafts.keep(draft("a", "typed")).unwrap();
+        }),
+        ("discarded", |drafts| {
+            drafts.discard("a").unwrap();
+        }),
+    ];
+
+    #[test]
+    fn a_detached_draft_outlives_every_sweep_until_it_is_kept_anew_or_discarded() {
+        for (name, anew) in ANEW_CASES {
+            let file = MemoryFile::default();
+            let (mut drafts, _) = Drafts::open(Box::new(file.clone()));
+            drafts.keep(draft("a", "one")).unwrap();
+            drafts.detach_all().unwrap();
+            let (mut restarted, _) = Drafts::open(Box::new(file));
+            restarted.keep_only(&BTreeSet::new()).unwrap();
+            assert!(restarted.get("a").is_some(), "{name}: spared");
+            anew(&mut restarted);
+            restarted.keep_only(&BTreeSet::new()).unwrap();
+            assert_eq!(restarted.get("a"), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_draft_that_was_not_written_is_not_held_and_is_written_when_kept_again() {
+        let file = FullDisk::default();
+        let (mut drafts, _) = Drafts::open(Box::new(file.clone()));
+        drafts.keep(draft("a", "one")).unwrap();
+        file.0.set(true);
+        assert!(drafts.keep(draft("a", "two")).is_err(), "refused");
+        assert!(drafts.keep(draft("b", "new")).is_err(), "refused");
+        assert_eq!(drafts.get("a"), Some(&draft("a", "one")), "as on disk");
+        assert_eq!(drafts.get("b"), None, "not on disk");
+        assert!(drafts.keep(draft("a", "two")).is_err(), "tried again");
+    }
+
     #[test]
     fn an_unreadable_file_starts_empty_and_says_why() {
         let file = MemoryFile(Rc::new(RefCell::new(Some("not json".to_owned()))));
-        let (drafts, error) = Drafts::open(Box::new(file));
+        let (mut drafts, error) = Drafts::open(Box::new(file.clone()));
         assert!(error.is_some());
         assert_eq!(drafts.get("a"), None);
+        drafts.detach_all().unwrap();
+        let left = file.0.borrow().clone();
+        assert_eq!(left.as_deref(), Some("not json"), "nothing to detach");
     }
 }

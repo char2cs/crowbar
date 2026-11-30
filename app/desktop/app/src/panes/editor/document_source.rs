@@ -8,6 +8,8 @@ use crate::shell::inbox::shell_request::ShellRequest;
 
 const NOT_FOUND: u16 = 404;
 
+pub(crate) type SharedSource = std::rc::Rc<dyn DocumentSource>;
+
 pub(crate) trait DocumentSource {
     fn read(
         &self,

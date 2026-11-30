@@ -1,7 +1,10 @@
 use serde_json::Value;
 
+use crate::health::halted_step::HaltedStep;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MigrationProgress {
+    number: u32,
     step: String,
     index: u32,
     total: u32,
@@ -9,23 +12,24 @@ pub struct MigrationProgress {
 
 impl MigrationProgress {
     pub(crate) fn parse(detail: &Value) -> Option<Self> {
-        let number = |value: Option<&Value>| {
-            value
+        let count = |name: &str| {
+            detail
+                .get(name)
                 .and_then(Value::as_u64)
                 .and_then(|n| u32::try_from(n).ok())
         };
-        let step = detail.get("step").filter(|step| step.is_object())?;
-        let index = number(detail.get("index"))?;
-        let total = number(detail.get("total"))?;
-        let name = match step.get("name").and_then(Value::as_str) {
-            Some(name) if !name.is_empty() => name.to_owned(),
-            _ => format!("step {}", number(step.get("number")).unwrap_or(index)),
-        };
+        let step = detail.get("step").and_then(HaltedStep::parse)?;
         Some(Self {
-            step: name,
-            index,
-            total,
+            number: step.number(),
+            step: step.name().to_owned(),
+            index: count("index")?,
+            total: count("total")?,
         })
+    }
+
+    #[must_use]
+    pub fn number(&self) -> u32 {
+        self.number
     }
 
     #[must_use]
@@ -62,6 +66,7 @@ mod tests {
         let body: Value = serde_json::from_str(FIXTURE).unwrap();
         let progress = MigrationProgress::parse(detail(&body)).unwrap();
         assert_eq!(progress.step(), "workspace-paths-table");
+        assert_eq!(progress.number(), 2);
         assert_eq!((progress.index(), progress.total()), (1, 5));
     }
 
@@ -80,9 +85,10 @@ mod tests {
             json!({}),
             json!({"phase": "pre-open"}),
             json!({"step": "x", "index": 1, "total": 2}),
-            json!({"step": {"name": "a"}, "index": "1", "total": 2}),
-            json!({"step": {"name": "a"}, "index": 1}),
-            json!({"step": {"name": "a"}, "index": -1, "total": 2}),
+            json!({"step": {"number": 1, "name": "a"}, "index": "1", "total": 2}),
+            json!({"step": {"number": 1, "name": "a"}, "index": 1}),
+            json!({"step": {"number": 1, "name": "a"}, "index": -1, "total": 2}),
+            json!({"step": {"name": "a"}, "index": 1, "total": 2}),
         ];
         for case in cases {
             assert_eq!(MigrationProgress::parse(&case), None, "{case}");

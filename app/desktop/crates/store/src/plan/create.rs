@@ -33,10 +33,10 @@ pub(crate) fn home_thread(
     let home = default_workspace(&slot.store, (project.as_str(), "")).ok_or(PlanError::NoHome)?;
     let body = chat_body(id, (&home.id, ""), surface);
     let path = daemonapi::Route::chats(project.as_str(), "");
-    let row = pending(id, NEW_THREAD, ("", ""));
+    let row = pending(id, (project.as_str(), "", ""));
     Ok(Plan::of(&slot.spec.id, vec![Call::post(path).json(body)])
         .showing(row)
-        .then(After::OpenChat(id.to_owned()))
+        .then(After::open_chat(id, project.as_str()))
         .with_provider())
 }
 
@@ -51,10 +51,10 @@ pub(crate) fn thread(
     let body = chat_body(id, (&workspace, &parent), Surface::Default);
     let path = daemonapi::Route::chats(&target.project, &target.repo);
     let host = host_id(state, &target)?;
-    let pending = pending(id, NEW_THREAD, (&target.repo, &parent));
+    let pending = pending(id, (&target.project, &target.repo, &parent));
     Ok(Plan::of(&host, vec![Call::post(path).json(body)])
         .showing(pending)
-        .then(After::OpenChat(id.to_owned()))
+        .then(After::open_chat(id, &target.project))
         .with_provider())
 }
 
@@ -85,10 +85,13 @@ pub(crate) fn fork(
         .unwrap_or(NEW_WORKSPACE);
     let call = Call::post(daemonapi::Route::chats(&target.project, &target.repo)).json(body);
     let host = host_id(state, &target)?;
-    let row = pending(id, label, (&target.repo, &owner));
+    let row = PendingRow {
+        label: label.to_owned(),
+        ..pending(id, (&target.project, &target.repo, &owner))
+    };
     Ok(Plan::of(&host, vec![call])
         .showing(row)
-        .then(After::OpenChat(id.to_owned()))
+        .then(After::open_chat(id, &target.project))
         .with_provider())
 }
 
@@ -192,12 +195,12 @@ fn with_field(
 
 fn pending(
     id: &str,
-    label: &str,
-    (scope, parent): (&str, &str),
+    (project, scope, parent): (&str, &str, &str),
 ) -> PendingRow {
     PendingRow {
         id: id.to_owned(),
-        label: label.to_owned(),
+        label: NEW_THREAD.to_owned(),
+        project: project.to_owned(),
         scope: scope.to_owned(),
         parent: parent.to_owned(),
         failure: None,

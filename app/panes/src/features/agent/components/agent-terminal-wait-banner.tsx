@@ -38,11 +38,11 @@ export function AgentTerminalWaitBanner({
       </p>
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
         {answers?.map((answer) => (
-          <Button key={answer.id} size="xs" onClick={() => onAnswer?.(answer.id)}>
+          <Button pill key={answer.id} size="xs" onClick={() => onAnswer?.(answer.id)}>
             {answer.label}
           </Button>
         ))}
-        <Button size="xs" variant="secondary" onClick={onOpenTerminal}>
+        <Button pill size="xs" variant="secondary" onClick={onOpenTerminal}>
           <TerminalIcon /> Open Terminal
         </Button>
       </div>
@@ -64,10 +64,10 @@ export function AgentReturnToChatNotice({ onReturn, onDismiss }: AgentReturnToCh
     >
       <span>The agent is no longer waiting on you here.</span>
       <div className="flex items-center gap-1">
-        <Button size="xs" variant="ghost" onClick={onReturn}>
+        <Button pill size="xs" variant="ghost" onClick={onReturn}>
           Return to Chat
         </Button>
-        <Button size="xs" variant="ghost" onClick={onDismiss}>
+        <Button pill size="xs" variant="ghost" onClick={onDismiss}>
           Dismiss
         </Button>
       </div>

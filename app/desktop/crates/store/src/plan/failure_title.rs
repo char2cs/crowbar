@@ -22,11 +22,12 @@ pub(crate) fn failure_title(
         Command::NewThread(_)
         | Command::NewChat(_)
         | Command::NewTerminalThread(_)
+        | Command::ComposeThread(_)
         | Command::Thread(_) => "New thread failed".to_owned(),
         Command::Dismiss(_) => "Dismiss".to_owned(),
         Command::MoveTo { .. } | Command::Drop { .. } => "Move".to_owned(),
         Command::CancelMove(_) => "Cancel move".to_owned(),
-        Command::RenameProject { .. } => "Failed to rename project".to_owned(),
+        Command::RenameProject { .. } => "Failed to rename space".to_owned(),
         _ => return None,
     };
     Some(title)
@@ -69,7 +70,7 @@ mod tests {
                     project: ProjectId::from("p"),
                     name: "x".into(),
                 },
-                Some("Failed to rename project"),
+                Some("Failed to rename space"),
             ),
             (
                 Command::Lock(RowId::from("b")),
@@ -78,6 +79,10 @@ mod tests {
             (Command::CreateFolder(None), Some("Failed to create folder")),
             (
                 Command::NewThread(ProjectId::from("p")),
+                Some("New thread failed"),
+            ),
+            (
+                Command::ComposeThread(ProjectId::from("p")),
                 Some("New thread failed"),
             ),
             (Command::CancelMove(RowId::from("b")), Some("Cancel move")),

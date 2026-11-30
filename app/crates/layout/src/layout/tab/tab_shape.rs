@@ -11,4 +11,5 @@ pub(crate) struct TabShape {
     pub(crate) space: SpaceId,
     pub(crate) tree: Option<SplitNode>,
     pub(crate) focused: Option<PaneId>,
+    pub(crate) pinned: bool,
 }

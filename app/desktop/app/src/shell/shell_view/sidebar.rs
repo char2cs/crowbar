@@ -1,8 +1,8 @@
 mod file_actions;
 mod file_reply;
-mod file_tree_flag;
+pub(crate) mod file_tree_flag;
 mod focus_follow;
-mod folder_import;
+pub(super) mod folder_import;
 mod open_all;
 mod remote_folder;
 pub(crate) mod sidebar_action;

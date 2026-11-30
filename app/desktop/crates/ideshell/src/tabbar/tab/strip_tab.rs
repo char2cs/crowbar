@@ -22,8 +22,8 @@ use crate::tabbar::tab::tab_trail::after_label;
 use crate::tabbar::tab_actions::{TabAction, TabActions};
 
 const MAX_WIDTH: f32 = 200.0;
-const PAD_LEFT: f32 = 10.0;
-const PAD_RIGHT: f32 = 32.0;
+const PAD_LEFT: f32 = 9.0;
+const PAD_RIGHT: f32 = 24.0;
 const GAP: f32 = 6.0;
 const LABEL_SIZE: f32 = 13.0;
 const READ_ONLY_TIP: &str = "Read-only: this branch is locked";
@@ -56,7 +56,7 @@ impl StripTab {
         carry: impl FnOnce(Stateful<Div>) -> Stateful<Div>,
     ) -> Div {
         let theme = *Theme::of(cx);
-        let palette = theme.palette(Surface::Window);
+        let palette = &theme.palette(Surface::Window);
         let name = self.pane.as_str().to_owned();
         let TabActions {
             select,
@@ -100,9 +100,9 @@ fn framed(
     marks: Marks,
     theme: &Theme,
 ) -> Stateful<Div> {
-    let palette = theme.palette(Surface::Window);
+    let palette = &theme.palette(Surface::Window);
     frame(name, state, palette)
-        .when(marks.unsaved, |tab| tab.border_color(palette.primary()))
+        .when(marks.unsaved, |tab| tab.border_color(palette.pane_accent()))
         .when(marks.ringed, |tab| tab.shadow(ui::focus_ring(palette)))
         .font_family(theme.ui_family())
 }
@@ -167,7 +167,7 @@ fn frame(
     palette: &Palette,
 ) -> Stateful<Div> {
     let (fill, ink) = (state.fill(palette), state.ink(palette));
-    let (hover_fill, hover_ink) = (palette.sidebar_element_hover(), palette.foreground());
+    let (hover_fill, hover_ink) = (palette.accent(), palette.foreground());
     div()
         .id(ElementId::from(SharedString::from(format!("strip-{name}"))))
         .group(group_of(name))
@@ -180,7 +180,7 @@ fn frame(
         .max_w(px(MAX_WIDTH))
         .pl(px(PAD_LEFT))
         .pr(px(PAD_RIGHT))
-        .rounded(ui::radius::SM)
+        .rounded(ui::radius::MD)
         .border_1()
         .border_color(gpui::transparent_black())
         .bg(fill)

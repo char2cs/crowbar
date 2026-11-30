@@ -1,3 +1,4 @@
+use gpui::Context;
 use store::Tool;
 
 use super::View;
@@ -12,7 +13,7 @@ impl View {
         &self,
         tool: Tool,
     ) -> CheckStatus {
-        let report = self.source.as_ref().and_then(|source| source.report(tool));
+        let report = self.source.report(tool);
         CheckStatus::of(tool, report.as_ref())
     }
 
@@ -25,11 +26,20 @@ impl View {
             .iter()
             .all(|tool| self.status_of(*tool) != CheckStatus::Checking)
     }
+
+    pub(super) fn recheck(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.source.rerun();
+        cx.notify();
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
+    use std::time::Duration;
 
     use gpui::TestAppContext;
     use store::ToolReport;
@@ -37,7 +47,7 @@ mod tests {
     use super::*;
     use crate::screen::Screen;
     use crate::test_support::FakeCheck;
-    use crate::view::tests::{open, screen_of};
+    use crate::view::tests::{open, press, screen_of, wait};
 
     #[gpui::test]
     fn continue_waits_for_git_and_a_missing_git_offers_another_check(cx: &mut TestAppContext) {
@@ -51,7 +61,7 @@ mod tests {
         view.update(cx, View::changed);
         cx.run_until_parked();
         view.update(cx, View::advance);
-        view.update(cx, View::recheck);
+        press(cx, "oobe-recheck");
         assert_eq!(screen_of(&view, cx), Screen::SystemCheck, "git is missing");
         assert!(check.reruns() > 0, "Check again asks the daemon again");
         check.answer(
@@ -64,6 +74,7 @@ mod tests {
         view.update(cx, View::changed);
         cx.run_until_parked();
         view.update(cx, View::advance);
+        wait(cx, Duration::from_secs(1));
         assert_eq!(screen_of(&view, cx), Screen::AddSpace);
     }
 }

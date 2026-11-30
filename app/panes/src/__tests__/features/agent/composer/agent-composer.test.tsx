@@ -67,6 +67,8 @@ function draw(overrides: Partial<AgentComposerProps> = {}, { dnd = false } = {})
     submitUnavailable: false,
     canStop: false,
     placement: 'dock',
+    focused: true,
+    greeting: 'What needs doing?',
     editorRef,
     slashOpen: false,
     onShapeChange: vi.fn(),
@@ -106,6 +108,30 @@ describe('AgentComposer', () => {
     const { container } = draw({ sending: true })
 
     expect(container.querySelector('[data-flicker-spinner]')).toBeInTheDocument()
+  })
+
+  it('takes no typing, no send and no inserted text while locked', async () => {
+    const view = draw()
+    await view.load('held words')
+
+    view.rerenderWith({ locked: true })
+
+    expect(view.pill().querySelector('[data-slate-editor]')).toHaveAttribute(
+      'contenteditable',
+      'false',
+    )
+    expect(screen.getByRole('button', { name: 'Sending', hidden: true })).toBeDisabled()
+    expect(view.pill().querySelector('[data-slate-editor]')?.closest('[inert]')).not.toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Sending', hidden: true }).closest('[inert]'),
+    ).not.toBeNull()
+    await view.load('something else')
+    expect(view.markdown()).toBe('held words')
+
+    view.rerenderWith({ locked: false })
+    expect(screen.getByRole('button', { name: 'Send prompt' })).toBeEnabled()
+    await view.load('something else')
+    expect(view.markdown()).toBe('something else')
   })
 
   it('enables send from the editor shape, and sends on a click', async () => {
@@ -416,6 +442,27 @@ describe('AgentComposer drag-and-drop', () => {
     await waitFor(() => expect(markdown()).toContain('[c.txt](chats/c1/attachments/z-c.txt)'))
   })
 
+  it.each([
+    ['dropped on the page', (target: Element) => drop(target, [new File(['x'], 'b.pdf')])],
+    ['reported by the host', () => tauriHook.mock.calls.at(-1)?.[1](['/Users/me/c.txt'])],
+  ])('refuses a file %s while locked, and says so', async (_, give) => {
+    const { pill } = draw({ locked: true })
+    const dataTransfer = { types: ['Files'], dropEffect: 'copy' }
+
+    fireEvent.dragOver(pill(), { dataTransfer })
+    await act(async () => give(pill()))
+
+    expect(pill()).not.toHaveClass('drop-target')
+    expect(upload).not.toHaveBeenCalled()
+    expect(pill().closest('[inert]'), 'a drop can still land on it').toBeNull()
+    expect(dataTransfer.dropEffect, 'a refused effect fires no drop').toBe('copy')
+    reports.expectReported(
+      toastError,
+      'Could not attach that file',
+      'This message is still being sent. Drop the file again in a moment.',
+    )
+  })
+
   it('passes the same onDrop identity to useTauriFileDrop across a re-render', () => {
     const { rerenderWith } = draw()
     const first = tauriHook.mock.calls.at(-1)?.[1]
@@ -479,5 +526,47 @@ describe('AgentComposer drag-and-drop', () => {
     draw({ terminalWait: { kind: 'workspace_trust' }, sending: true, canStop: true, onStop })
     fireEvent.click(screen.getByRole('button', { name: 'Stop this turn' }))
     expect(onStop).toHaveBeenCalled()
+  })
+})
+
+describe('AgentComposer — focus', () => {
+  const box = () => screen.getByRole('textbox', { name: 'Message the agent' })
+  const pageActivation = (value: { hasBeenActive: boolean }) =>
+    Object.defineProperty(navigator, 'userActivation', { value, configurable: true })
+  const settled = () => act(() => vi.runAllTimersAsync())
+
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => {
+    vi.useRealTimers()
+    Reflect.deleteProperty(navigator, 'userActivation')
+  })
+
+  it.each([
+    ['takes it when its pane gains focus after the composer is drawn', false, true],
+    ['leaves a press that focused the pane where it landed', true, false],
+  ])('%s', async (_name, hasBeenActive, taken) => {
+    pageActivation({ hasBeenActive })
+    const { rerenderWith } = draw({ focused: false })
+    await settled()
+    expect(box()).not.toHaveFocus()
+
+    rerenderWith({ focused: true })
+    await settled()
+
+    expect(document.activeElement === box()).toBe(taken)
+  })
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])('takes typing back from an answered wait, focused %s', async (focused, taken) => {
+    const { rerenderWith } = draw({ focused, terminalWait: { kind: 'workspace_trust' } })
+    act(() => (document.activeElement as HTMLElement).blur())
+    await settled()
+
+    rerenderWith({ terminalWait: undefined })
+    await settled()
+
+    expect(document.activeElement === box()).toBe(taken)
   })
 })

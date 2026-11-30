@@ -1,15 +1,14 @@
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use folderimport::{ImportEvent, Kind};
+use folderimport::ImportEvent;
 use folderpicker::PickerEvent;
 use gpui::{AppContext as _, Context, Entity, Window};
-use sidebar::{Command, Requests as _, Sink as _};
+use sidebar::Requests as _;
 use store::FolderChoice;
 
 use crate::shell::inbox::data_signal;
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::events::first_run::landing;
 use crate::shell::window::notice_key::NoticeKey;
 
 pub(crate) const IMPORT_FOLDER: ui::FileChoice = ui::FileChoice {
@@ -21,7 +20,6 @@ pub(crate) const IMPORT_FOLDER: ui::FileChoice = ui::FileChoice {
 impl ShellView {
     pub(crate) fn show_folder_import(
         &mut self,
-        kind: Kind,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
@@ -30,9 +28,9 @@ impl ShellView {
         }
         let view = self.data.view();
         let adding: folderimport::Adding = Rc::new(move |folder| view.adding(folder));
-        let dialog = cx.new(|cx| folderimport::View::new((kind, adding), window, cx));
-        let subscription = cx.subscribe_in(&dialog, window, move |this, _, event, window, cx| {
-            this.on_folder_import((kind, event), window, cx);
+        let dialog = cx.new(|cx| folderimport::View::new(adding, window, cx));
+        let subscription = cx.subscribe_in(&dialog, window, |this, _, event, window, cx| {
+            this.on_folder_import(event, window, cx);
         });
         self.subscriptions.push(subscription);
         self.folder_import = Some(dialog);
@@ -41,7 +39,7 @@ impl ShellView {
 
     fn on_folder_import(
         &mut self,
-        (kind, event): (Kind, &ImportEvent),
+        event: &ImportEvent,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
@@ -50,18 +48,17 @@ impl ShellView {
                 self.folder_import = None;
                 cx.notify();
             },
-            ImportEvent::Browse => self.browse_import_folder(kind, window, cx),
-            ImportEvent::Add { folder, name } => self.add_folder(kind, (folder, name), cx),
+            ImportEvent::Browse => self.browse_import_folder(window, cx),
+            ImportEvent::Add { folder, name } => self.add_repository((folder, name), cx),
         }
     }
 
     fn browse_import_folder(
         &mut self,
-        kind: Kind,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if kind == Kind::Repo && self.data.folder_choice() == FolderChoice::OnHost {
+        if self.data.folder_choice() == FolderChoice::OnHost {
             self.show_remote_folders(cx);
             return;
         }
@@ -84,43 +81,26 @@ impl ShellView {
         }
     }
 
-    fn add_folder(
+    fn add_repository(
         &mut self,
-        kind: Kind,
         (folder, name): (&str, &str),
         cx: &mut Context<'_, Self>,
     ) {
-        let sent = match kind {
-            Kind::Repo => self.data.commands().import_repo((folder, name)),
-            Kind::Space => self.create_local_space((folder, name)),
-        };
-        if let Err(error) = sent {
-            tracing::warn!(%error, "the folder was not added");
-            self.show_notice(
-                NoticeKey::Command,
-                (ui::ToastKind::Error, error.to_string()),
-                cx,
-            );
-        }
+        let sent = self.data.commands().import_repo((folder, name));
+        self.report_unadded(sent, cx);
     }
 
-    fn create_local_space(
-        &self,
-        (folder, name): (&str, &str),
-    ) -> Result<(), sidebar::Error> {
-        let Some(host) = self.local_host_id() else {
-            return Ok(());
+    pub(crate) fn report_unadded(
+        &mut self,
+        sent: Result<(), sidebar::Error>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Err(error) = sent else {
+            return;
         };
-        let name = Some(name.to_owned())
-            .filter(|name| !name.is_empty())
-            .or_else(|| landing::space_name(folder))
-            .unwrap_or_else(|| folder.to_owned());
-        let command = Command::CreateSpace {
-            name,
-            folder: folder.to_owned(),
-            host,
-        };
-        self.data.commands().dispatch(command)
+        tracing::warn!(%error, "the folder was not added");
+        let notice = (ui::ToastKind::Error, error.to_string());
+        self.show_notice(NoticeKey::Command, notice, cx);
     }
 
     pub(crate) fn folder_added(
@@ -171,7 +151,7 @@ impl ShellView {
     }
 }
 
-fn first_path(paths: &[PathBuf]) -> Option<String> {
+pub(crate) fn first_path(paths: &[PathBuf]) -> Option<String> {
     paths
         .first()
         .map(|path| path.to_string_lossy().into_owned())
@@ -180,6 +160,7 @@ fn first_path(paths: &[PathBuf]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use sidebar::Command;
 
     use super::*;
     use crate::shell::shell_view::tests::open_shell;
@@ -225,7 +206,7 @@ mod tests {
         opened
             .shell
             .update_in(&mut opened.window, |shell, window, cx| {
-                shell.show_folder_import(Kind::Space, window, cx);
+                shell.show_folder_import(window, cx);
                 shell.import_folder_chosen("/srv/app", cx);
                 shell.folder_added("/srv/app", cx);
             });

@@ -1,21 +1,23 @@
 mod row_bounds;
 mod row_cluster;
 mod row_focus;
+mod row_gestures;
 mod row_glyph;
 mod row_hover;
 mod row_label;
 mod row_shell;
+mod row_spinner;
 
 pub(crate) use row_bounds::RowBounds;
 pub(crate) use row_cluster::cluster;
 pub(crate) use row_cluster::cluster_spec::ClusterSpec;
-pub(crate) use row_cluster::menu_anchor::MenuAnchor;
 pub(crate) use row_cluster::row_report::report;
 pub(crate) use row_focus::{ringed, row_focus};
+pub(crate) use row_gestures::RowGestures;
 pub(crate) use row_glyph::RowGlyph;
-pub use row_glyph::chat_glyph::{ChatGlyph, GlyphTone};
-pub(crate) use row_hover::{hovered_by, row_hover};
+pub(crate) use row_hover::{hovered_by, row_hover, wash_share};
 pub(crate) use row_label::row_input::RowInput;
 pub(crate) use row_label::trailing::Trailing;
 pub(crate) use row_label::{input_view, label};
-pub(crate) use row_shell::row_shell;
+pub(crate) use row_shell::{row_shell, row_wash, selected_look, washed_on_hover};
+pub(crate) use row_spinner::{row_spinner, spinner_of};

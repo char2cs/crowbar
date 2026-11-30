@@ -40,7 +40,7 @@ pub(crate) fn placed(
     anchor.child(portal).into_any_element()
 }
 
-pub(crate) fn click_away(
+pub fn click_away(
     id: impl Into<ElementId>,
     on_press: impl Fn(&mut Window, &mut App) + 'static,
 ) -> AnyElement {

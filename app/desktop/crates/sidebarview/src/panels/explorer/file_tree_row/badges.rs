@@ -104,7 +104,7 @@ mod tests {
     #[test]
     fn a_modified_file_is_not_drawn_in_the_foreground_colour() {
         let theme = Theme::default();
-        let palette = theme.palette(Surface::Chrome);
+        let palette = &theme.palette(Surface::Chrome);
         let modified = status_color(GitStatus::Modified, palette);
         assert_ne!(modified, status_color(GitStatus::Clean, palette));
     }

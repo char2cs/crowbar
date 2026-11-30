@@ -1,4 +1,5 @@
 use protocol::{PaneTypeId, Params};
+use sidebar::DockSide;
 
 use crate::error::Result;
 use crate::panes::kinds::core_panes::{chat_params, chat_type};
@@ -7,7 +8,11 @@ use crate::panes::kinds::core_panes::{chat_params, chat_type};
 pub(crate) enum SidebarAction {
     Open(PaneTypeId, Params),
     OpenSettings,
+    EditTheme,
+    ReopenClosedTab,
+    SetSidebarSide(DockSide),
     OpenHosts,
+    AddHost,
     OpenFile(String),
     PreviewFile(String),
     OpenReview(String),
@@ -16,6 +21,7 @@ pub(crate) enum SidebarAction {
     ImportBranches(String),
     Reveal(String),
     SetFileTreeFlag { key: &'static str, on: bool },
+    NewThread(sidebar::ProjectId),
     Unserved,
 }
 
@@ -26,7 +32,11 @@ pub(crate) fn action_for(command: &sidebar::Command) -> Result<SidebarAction> {
             chat_params(row.as_str())?,
         )),
         sidebar::Command::OpenSettings => Ok(SidebarAction::OpenSettings),
+        sidebar::Command::EditTheme => Ok(SidebarAction::EditTheme),
+        sidebar::Command::ReopenClosedTab => Ok(SidebarAction::ReopenClosedTab),
+        sidebar::Command::SetSidebarSide(side) => Ok(SidebarAction::SetSidebarSide(*side)),
         sidebar::Command::OpenHostSettings(_) => Ok(SidebarAction::OpenHosts),
+        sidebar::Command::AddHost => Ok(SidebarAction::AddHost),
         sidebar::Command::OpenFile(path) => Ok(SidebarAction::OpenFile(path.clone())),
         sidebar::Command::PreviewFile(path) => Ok(SidebarAction::PreviewFile(path.clone())),
         sidebar::Command::OpenReview { path } => Ok(SidebarAction::OpenReview(path.clone())),
@@ -42,6 +52,7 @@ pub(crate) fn action_for(command: &sidebar::Command) -> Result<SidebarAction> {
             key: flag.setting_key(),
             on: *on,
         }),
+        sidebar::Command::NewThread(project) => Ok(SidebarAction::NewThread(project.clone())),
         _ => Ok(SidebarAction::Unserved),
     }
 }
@@ -58,6 +69,12 @@ mod tests {
         (Command::OpenReview { path }, action)
     }
 
+    fn thread_case() -> (Command, SidebarAction) {
+        let project = || sidebar::ProjectId::from("p");
+        let command = Command::NewThread(project());
+        (command, SidebarAction::NewThread(project()))
+    }
+
     fn file_cases() -> [(Command, SidebarAction); 2] {
         let path = || String::from("src/a.rs");
         [
@@ -69,13 +86,27 @@ mod tests {
         ]
     }
 
+    fn menu_cases() -> [(Command, SidebarAction); 5] {
+        let right = DockSide::Right;
+        [
+            (Command::OpenSettings, SidebarAction::OpenSettings),
+            (Command::EditTheme, SidebarAction::EditTheme),
+            (Command::AddHost, SidebarAction::AddHost),
+            (Command::ReopenClosedTab, SidebarAction::ReopenClosedTab),
+            (
+                Command::SetSidebarSide(right),
+                SidebarAction::SetSidebarSide(right),
+            ),
+        ]
+    }
+
     fn cases() -> Vec<(Command, SidebarAction)> {
         vec![
             (
                 Command::OpenRow(RowId::from("t1")),
                 SidebarAction::Open(chat_type().unwrap(), chat_params("t1").unwrap()),
             ),
-            (Command::OpenSettings, SidebarAction::OpenSettings),
+            thread_case(),
             review_case(),
             (
                 Command::OpenHostSettings(sidebar::HostId::from("box")),
@@ -110,7 +141,8 @@ mod tests {
 
     #[test]
     fn sidebar_commands_become_the_actions_the_shell_carries_out() {
-        for (command, expected) in cases().into_iter().chain(file_cases()) {
+        let others = file_cases().into_iter().chain(menu_cases());
+        for (command, expected) in cases().into_iter().chain(others) {
             assert_eq!(action_for(&command).unwrap(), expected, "{command:?}");
         }
     }

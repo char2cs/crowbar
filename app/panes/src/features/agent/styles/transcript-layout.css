@@ -13,8 +13,8 @@
   display: flex;
   flex-direction: column;
   overflow-anchor: none;
-  padding-top: calc(20px + var(--agent-transcript-header-clearance, 0px));
-  scroll-padding-top: calc(20px + var(--agent-transcript-header-clearance, 0px));
+  padding-top: calc(8px + var(--agent-transcript-header-clearance, 0px));
+  scroll-padding-top: calc(8px + var(--agent-transcript-header-clearance, 0px));
   opacity: 1;
   transition: opacity 320ms cubic-bezier(0, 0, 0.2, 1);
   scroll-padding-bottom: calc(var(--agent-dock-h, 92px) + var(--agent-dock-room, 32px));
@@ -49,9 +49,9 @@
 }
 .agent-chat .center {
   width: 100%;
-  max-width: 768px;
+  max-width: 764px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 22px;
 }
 .agent-chat-pane[data-touch] .agent-chat .center {
   padding: 0 20px;
@@ -68,7 +68,7 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  --stream-gap: 18px;
+  --stream-gap: 12px;
   gap: var(--stream-gap);
 }
 .agent-chat .stream[data-pin='released'] {
@@ -100,18 +100,13 @@
 
 .agent-chat .bubble {
   min-width: 0;
-  max-width: 88%;
+  max-width: 84%;
   font-size: 14px;
-  border-radius: 9999px;
-  background: var(--muted);
-  padding: 9px 18px;
-  line-height: 1.6;
+  border-radius: 19px;
+  padding: 8px 16px;
+  line-height: 1.7;
   white-space: pre-wrap;
   overflow-wrap: break-word;
-}
-.agent-chat .bubble.multi {
-  border-radius: 18px;
-  padding: 10px 16px;
 }
 .agent-chat .queued {
   display: flex;
@@ -119,26 +114,28 @@
   align-items: flex-end;
   align-self: flex-end;
   min-width: 0;
-  max-width: 88%;
+  max-width: 84%;
 }
 .agent-chat .queued .txt {
   display: block;
   max-width: 100%;
   font-size: 14px;
-  border-radius: 9999px;
+  border-radius: 19px;
   border: 1px dashed var(--input);
   background: color-mix(in oklch, var(--muted) 50%, transparent);
-  padding: 9px 18px;
-  line-height: 1.6;
+  padding: 8px 16px;
+  line-height: 1.7;
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
+.agent-chat .bubble,
 .agent-chat .queued.sent .txt {
-  border-style: solid;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  transition: background 0.25s;
 }
-.agent-chat .queued.multi .txt {
-  border-radius: 18px;
-  padding: 10px 16px;
+.agent-chat .queued.sent .txt {
+  border: 0;
 }
 .agent-chat .queued.bad .txt {
   --pattern-fg: color-mix(in oklch, var(--foreground) 6%, transparent);
@@ -152,6 +149,15 @@
     transparent 50%
   );
   background-size: 6px 6px;
+}
+@container chat (max-width: 460px) {
+  .agent-chat .center {
+    padding: 0 14px;
+  }
+  .agent-chat .bubble,
+  .agent-chat .queued {
+    max-width: 92%;
+  }
 }
 .agent-chat .queued .acts {
   display: flex;

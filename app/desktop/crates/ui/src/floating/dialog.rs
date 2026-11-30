@@ -6,6 +6,7 @@ use gpui::{
 };
 
 use crate::floating::dialog::actions::{CONTEXT, CloseDialog, FocusNext, FocusPrevious};
+use crate::floating::dialog::dialog_style::sheet_shadow;
 use crate::floating::dialog::focus::Focus;
 use crate::floating::dialog::header::Header;
 use crate::floating::dialog::veil::fade;
@@ -15,8 +16,6 @@ use crate::foundation::Palette;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
 use crate::foundation::opaque_debug;
-use crate::foundation::tokens::opacity;
-use crate::foundation::tokens::shadow;
 use crate::foundation::tokens::spacing;
 
 const VIEWPORT_PADDING: f32 = 16.0;
@@ -29,29 +28,23 @@ pub struct Dialog {
     header: Header,
     size: DialogSize,
     style: DialogStyle,
-    extent: Option<DialogExtent>,
     body: Option<AnyElement>,
     footer: Option<AnyElement>,
     on_close: Option<CloseHandler>,
 }
 
 mod actions;
-mod app_header;
 mod close_button;
-mod dialog_extent;
 mod dialog_size;
 mod dialog_style;
 mod focus;
 mod header;
-mod header_flow;
 mod heading;
 mod veil;
 
 pub(crate) use actions::bindings;
-pub use dialog_extent::DialogExtent;
 pub use dialog_size::DialogSize;
 pub use dialog_style::DialogStyle;
-pub use header_flow::HeaderFlow;
 
 impl Dialog {
     pub fn new(id: impl Into<ElementId>) -> Self {
@@ -61,30 +54,10 @@ impl Dialog {
             id,
             size: DialogSize::default(),
             style: DialogStyle::default(),
-            extent: None,
             body: None,
             footer: None,
             on_close: None,
         }
-    }
-
-    #[must_use]
-    pub fn flush(
-        mut self,
-        extent: DialogExtent,
-    ) -> Self {
-        self.extent = Some(extent);
-        self.header = self.header.unruled();
-        self
-    }
-
-    #[must_use]
-    pub fn header_actions(
-        mut self,
-        actions: impl IntoElement,
-    ) -> Self {
-        self.header = self.header.actions(Some(actions.into_any_element()));
-        self
     }
 
     #[must_use]
@@ -121,33 +94,26 @@ impl Dialog {
         theme: Theme,
         viewport: gpui::Size<gpui::Pixels>,
     ) -> Stateful<Div> {
-        let palette = theme.palette(Surface::Window);
+        let palette = &theme.palette(Surface::Window);
         let (header, style) = ((!self.header.is_empty()).then_some(self.header), self.style);
         let footer = footer_bar(self.footer, (palette, style));
-        let padding = self.extent.map_or(self.style.body_padding(), |_| px(0.0));
+        let padding = self.style.body_padding();
         let frame = div()
             .id((self.id, "popup"))
             .debug_selector(|| "ui-dialog".into())
             .occlude()
             .flex()
-            .flex_col();
-        let frame = match self.extent {
-            Some(extent) => {
-                let fixed = extent.size(viewport);
-                frame.w(fixed.width).h(fixed.height)
-            },
-            None => frame
-                .w(self.size.max_width())
-                .max_w_full()
-                .max_h(viewport.height - px(2.0 * VIEWPORT_PADDING)),
-        };
-        self.style
-            .frame(frame, palette)
+            .flex_col()
+            .w(self.size.max_width())
+            .max_w_full()
+            .max_h(viewport.height - px(2.0 * VIEWPORT_PADDING));
+        frame
+            .rounded(style.corner())
             .overflow_hidden()
             .bg(palette.popover())
             .text_color(palette.foreground())
             .font_family(theme.ui_family())
-            .shadow(shadow::lg(opacity::PERCENT_5))
+            .shadow(sheet_shadow(palette.border()))
             .children(header)
             .children(
                 self.body
@@ -172,6 +138,8 @@ fn footer_bar(
         .py(px_y)
         .border_t_1()
         .border_color(palette.border())
+        .rounded_bl(style.corner())
+        .rounded_br(style.corner())
         .bg(palette.muted().opacity(style.footer_wash()))
         .child(footer);
     Some(bar)
@@ -299,19 +267,17 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_flush_dialog_fills_its_extent_with_no_body_padding(cx: &mut TestAppContext) {
-        let cx = open(cx, |_, _| {
-            Dialog::new("d")
-                .title("Title")
-                .flush(DialogExtent::new(0.5, 0.5, px(300.0), px(200.0)))
-                .body(div().size_full().debug_selector(|| "body".into()))
-        });
-        let popup = cx.debug_bounds("body").unwrap_or_default();
-        assert_eq!(
-            f32::from(popup.size.width),
-            300.0,
-            "the body spans the popup width: no padding"
-        );
+    fn the_footer_wash_stays_inside_the_rounded_corners(_: &mut TestAppContext) {
+        let theme = Theme::default();
+        let palette = theme.palette(Surface::Window);
+        for style in [DialogStyle::App, DialogStyle::Plain] {
+            let footer = Some(div().into_any_element());
+            let mut bar = footer_bar(footer, (&palette, style)).unwrap();
+            let radii = &bar.style().corner_radii;
+            let want = Some(style.corner().into());
+            let bottom = (radii.bottom_left, radii.bottom_right);
+            assert_eq!(bottom, (want, want), "{style:?}");
+        }
     }
 
     #[gpui::test]
@@ -410,6 +376,29 @@ mod tests {
         assert_eq!(*log.borrow(), vec!["cancel", "delete", "cancel"]);
         press(&mut top, "shift-tab shift-tab enter");
         assert_eq!(*log.borrow(), vec!["cancel", "delete", "cancel", "delete"]);
+    }
+
+    #[gpui::test]
+    fn escape_closes_the_dialog_after_its_focused_field_is_gone(cx: &mut TestAppContext) {
+        let field = cx.update(|cx| cx.focus_handle());
+        let (shown, closed) = (Rc::new(Cell::new(true)), Rc::new(Cell::new(0)));
+        let (inner, showing, count) = (field.clone(), Rc::clone(&shown), Rc::clone(&closed));
+        let cx = open(cx, move |_, _| {
+            let field = div().size(px(20.0)).track_focus(&inner);
+            let count = Rc::clone(&count);
+            Dialog::new("d")
+                .title("Pair")
+                .body(div().children(showing.get().then_some(field)))
+                .on_close(move |_, _| count.set(count.get() + 1))
+        });
+        cx.run_until_parked();
+        cx.update(|window, cx| window.focus(&field, cx));
+        cx.run_until_parked();
+        shown.set(false);
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        cx.simulate_keystrokes("escape");
+        assert_eq!(closed.get(), 1);
     }
 
     fn counting_dialog(
