@@ -35,7 +35,7 @@ impl LaidGroup {
         leaving: Option<Rect>,
     ) -> Self {
         let (tab_bar, editor) = frame.card_rows();
-        let chat = group.chat().map(|_| frame.chat);
+        let chat = group.chat().map(|_| frame.chat_page());
         let clip = frame.chat_shown.uncovered_by(frame.card);
         let clip = leaving.map_or(clip, |gone| clip.uncovered_by(gone));
         let shown = Presentation {

@@ -284,6 +284,11 @@ mod tests {
             .map(|(id, at)| (*id, at.clip.width.to_bits()))
             .collect();
         let views: BTreeSet<_> = sizes.iter().map(|(id, ..)| *id).collect();
+        let spots: BTreeSet<_> = placed
+            .iter()
+            .map(|(id, at)| (*id, at.page.x.to_bits()))
+            .collect();
+        assert!(spots.len() > views.len(), "the page follows: {spots:?}");
         assert_eq!(sizes.len(), views.len(), "one size each: {sizes:?}");
         assert!(clips.len() > views.len(), "the clip follows: {clips:?}");
     }

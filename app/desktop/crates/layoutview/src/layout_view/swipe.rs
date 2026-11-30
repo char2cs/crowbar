@@ -575,6 +575,53 @@ mod tests {
         assert_eq!(sizes.len(), 1, "{sizes:?}");
     }
 
+    fn centre(rect: Rect) -> f32 {
+        rect.x + rect.width / 2.0
+    }
+
+    fn centred_chat_after_a_frame(stage: &mut Stage<'_>) -> u32 {
+        stage.after(FRAME);
+        let chat = stage.hole("a").expect("a chat");
+        let drift = centre(chat.rect) - centre(chat.clip);
+        assert!(drift.abs() <= 1.0, "{drift} off {chat:?}");
+        let drawn = stage.left_of("pane-part-a").expect("drawn");
+        assert!((drawn - chat.rect.x).abs() <= 1.0, "{drawn}: {chat:?}");
+        chat.rect.x.to_bits()
+    }
+
+    #[gpui::test]
+    fn a_gliding_chat_moves_with_the_card_and_stays_centred_in_what_shows(cx: &mut TestAppContext) {
+        let cases = [
+            (EditorView::Closed, EditorView::Open),
+            (EditorView::Open, EditorView::Closed),
+        ];
+        for (from, to) in cases {
+            let mut stage = stage(cx, from);
+            stage.apply(to);
+            let seen: BTreeSet<u32> = (0..4)
+                .map(|_| centred_chat_after_a_frame(&mut stage))
+                .collect();
+            assert_eq!(seen.len(), 4, "{to:?}: it moves every frame");
+        }
+    }
+
+    #[gpui::test]
+    fn a_ringed_chat_keeps_one_size_while_it_moves(cx: &mut TestAppContext) {
+        let mut layout = layout_of("a", &[("b", "a", Edge::Bottom)]);
+        let open = Command::OpenPaneInGroup {
+            instance: crate::test_support::editor("t1"),
+            onto: pane_id("a"),
+            index: None,
+        };
+        layout.apply(open).expect("a tab");
+        set_view(&mut layout, EditorView::Closed);
+        let mut stage = staged(cx, layout, FakeSource::starting_at_first_tab());
+        let resting = stage.hole("a").expect("a chat").rect;
+        let sizes = sizes_while_moving(&mut stage, EditorView::Open, "a");
+        let whole = (resting.width.to_bits(), resting.height.to_bits());
+        assert_eq!(sizes, BTreeSet::from([whole]));
+    }
+
     #[gpui::test]
     fn a_pane_beside_the_moving_one_keeps_its_hole(cx: &mut TestAppContext) {
         let mut layout = layout_of("a", &[("b", "a", Edge::Right)]);
