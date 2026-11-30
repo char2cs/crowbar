@@ -80,7 +80,7 @@ impl Sidebar {
             return self.under_modes(skeleton, width, cx);
         }
         let listed = self.listed();
-        self.keep_moving(window, cx);
+        self.keep_moving(window);
         let panes: Vec<AnyElement> = self
             .shown_spaces(cx)
             .into_iter()
@@ -101,11 +101,9 @@ impl Sidebar {
     pub(crate) fn keep_moving(
         &mut self,
         window: &mut Window,
-        cx: &mut Context<'_, Self>,
     ) {
         self.scroll_edge(window);
-        let at = self.frame_time(cx);
-        if self.folds.is_moving(at) || self.tree.removals().tray().is_counting() {
+        if self.tree.removals().tray().is_counting() {
             window.request_animation_frame();
         }
     }
@@ -194,7 +192,7 @@ impl Sidebar {
             .notice
             .clone()
             .map(|notice| notice_view(notice, project, &handler));
-        let rows = self.tree_rows(tree, width - indent, cx);
+        let rows = self.tree_rows(tree, width - indent, (window, cx));
         let own = div()
             .flex()
             .flex_col()

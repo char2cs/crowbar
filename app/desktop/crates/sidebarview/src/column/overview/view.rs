@@ -129,7 +129,7 @@ impl Sidebar {
         if self.browsed_host().is_some() {
             return self.lone_tail(cx);
         }
-        self.keep_moving(window, cx);
+        self.keep_moving(window);
         let active = self.data.active_project();
         let listed = self.listed();
         let current = listed

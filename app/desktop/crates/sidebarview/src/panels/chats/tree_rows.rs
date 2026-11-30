@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{AnyElement, Context, IntoElement, WeakEntity};
+use gpui::{AnyElement, Context, IntoElement, WeakEntity, Window};
 use sidebar::{
     Command, Editing, Expansion, Hold, Nesting, Presence, ProjectTree, Row, RowId, RowKind,
     SpaceIcon, VisibleRow, Worktree,
@@ -53,12 +53,12 @@ impl Sidebar {
         &mut self,
         tree: &ProjectTree,
         width: f32,
-        cx: &mut Context<'_, Self>,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> Vec<AnyElement> {
         let handler = Self::row_handler(cx);
         let me = cx.weak_entity();
         let (now, motion) = (self.clock.now(), Motion::of(cx));
-        let shares = self.fold_shares(&tree.rows, (now, motion));
+        let shares = self.fold_shares(&tree.rows, (now, motion), (window, cx));
         let held = self.folds.closing(now, motion);
         let current = self.data.current_chat();
         let rows: Vec<(Row, VisibleRow)> = self
@@ -101,14 +101,20 @@ impl Sidebar {
         &mut self,
         rows: &[Row],
         at: (Instant, Motion),
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> HashMap<RowId, f32> {
-        rows.iter()
+        let shares = rows
+            .iter()
             .filter(|row| row.nesting == Nesting::Parent)
             .map(|row| {
                 let expansion = self.tree.expansion_of(row);
                 (row.id.clone(), self.folds.share(&row.id, expansion, at))
             })
-            .collect()
+            .collect();
+        if self.folds.is_moving(at) {
+            cx.on_next_frame(window, |_, _, cx| cx.notify());
+        }
+        shares
     }
 
     fn draft_slot(
@@ -252,10 +258,11 @@ mod tests {
         sidebar: &gpui::Entity<Sidebar>,
         cx: &mut gpui::VisualTestContext,
     ) -> (usize, usize) {
-        sidebar.update_in(cx, |this, _, cx| {
+        sidebar.update_in(cx, |this, window, cx| {
             let project = this.data.active_project().expect("an active space");
             let tree = this.data.tree(&project);
-            (this.tree_rows(&tree, 294.0, cx).len(), tree.rows.len())
+            let drawn = this.tree_rows(&tree, 294.0, (window, cx));
+            (drawn.len(), tree.rows.len())
         })
     }
 
@@ -316,6 +323,25 @@ mod tests {
         assert_eq!(clip_height(&sidebar, cx), None, "flat again");
         let lost = unfolded - foot_top(&sidebar, cx);
         assert!((lost - rows * 40.0).abs() < 1.0, "a row is 40px: {lost}");
+    }
+
+    #[gpui::test]
+    fn a_fold_toggle_asks_for_its_own_next_frame(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::reference());
+        let start = Instant::now();
+        let time = Rc::new(Cell::new(start));
+        let read = Rc::clone(&time);
+        sidebar.update(cx, |this, _| this.clock = Rc::new(move || read.get()));
+        assert_eq!(clip_height(&sidebar, cx), None, "flat at rest");
+        let rows = f32::from(rows_below(&sidebar, cx, "demo"));
+        sidebar.update(cx, |this, cx| this.toggle_fold(&RowId::from("demo"), cx));
+        cx.run_until_parked();
+        time.set(start + Duration::from_millis(90));
+        cx.update(Window::simulate_next_frame);
+        cx.run_until_parked();
+        let clip = cx.debug_bounds("fold-clip").expect("a clip while moving");
+        let halfway = f32::from(clip.size.height);
+        assert!((halfway - rows * 40.0 * 0.5).abs() < 1.0, "{halfway}");
     }
 
     #[gpui::test]
