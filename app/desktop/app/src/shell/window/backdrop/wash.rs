@@ -2,11 +2,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{Bounds, Corners, Pixels, RenderImage, Size, Window, point, size};
-use gradient::{Backing, Conditions, Fill, Raster, SpaceTheme, base_tint};
+use gradient::{Conditions, Fill, Raster, SpaceTheme};
 
 use crate::shell::window::backdrop::pixels::{color_of, image_of, single_of};
 
-type Shown = (Option<gradient::Rgba>, Rc<Fill>);
 type Source = (Rc<Fill>, Size<Pixels>);
 type Shape = (Rc<Fill>, u32);
 
@@ -14,7 +13,7 @@ const ROWS_PER_SHAPE: u32 = 8;
 
 #[derive(Default)]
 pub(super) struct Wash {
-    shown: Option<Shown>,
+    shown: Option<Rc<Fill>>,
     pub(super) raster: Option<(Shape, Arc<RenderImage>)>,
 }
 
@@ -24,26 +23,13 @@ impl Wash {
         theme: &SpaceTheme,
         conditions: Conditions,
     ) -> bool {
-        let see_through = conditions.backing() == Backing::Translucent;
-        let base = see_through.then(|| base_tint(conditions.scheme()));
         let fill = gradient::fill(theme, conditions);
-        let kept = self.shown.as_ref().filter(|(_, kept)| **kept == fill);
-        let fill = kept.map_or_else(|| Rc::new(fill), |(_, kept)| Rc::clone(kept));
-        let shown = Some((base, fill));
+        let kept = self.shown.as_ref().filter(|kept| ***kept == fill);
+        let fill = kept.map_or_else(|| Rc::new(fill), Rc::clone);
+        let shown = Some(fill);
         let changed = shown != self.shown;
         self.shown = shown;
         changed
-    }
-
-    pub(super) fn paint_base(
-        &self,
-        bounds: Bounds<Pixels>,
-        window: &mut Window,
-    ) {
-        let base = self.shown.as_ref().and_then(|(base, _)| *base);
-        if let Some(base) = base {
-            window.paint_quad(gpui::fill(bounds, color_of(base)));
-        }
     }
 
     pub(super) fn paint_fill(
@@ -51,7 +37,7 @@ impl Wash {
         bounds: Bounds<Pixels>,
         window: &mut Window,
     ) {
-        let Some((_, fill)) = self.shown.clone() else {
+        let Some(fill) = self.shown.clone() else {
             return;
         };
         if let Fill::Solid(color) = *fill {
@@ -123,7 +109,7 @@ fn grown(
 #[cfg(test)]
 mod tests {
     use gpui::px;
-    use gradient::Scheme;
+    use gradient::{Backing, Scheme};
 
     use super::*;
 

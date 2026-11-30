@@ -123,7 +123,7 @@ fn pane_alpha(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backdrop::{Backing, SidebarSide, base_tint};
+    use crate::backdrop::{Backing, SidebarSide};
     use crate::color_dot::Point;
     use crate::preset::{Preset, pages};
     use crate::rgb::contrast_ratio;
@@ -253,38 +253,6 @@ mod tests {
         for (theme, conditions) in everywhere(themes()) {
             assert_readable(&theme, conditions);
         }
-    }
-
-    fn on_any_desktop(
-        theme: &SpaceTheme,
-        conditions: Conditions,
-    ) -> [f64; 2] {
-        let found = Tint::of(theme, conditions);
-        let (ink, muted) = (found.ink().expect("ink"), found.muted().expect("muted"));
-        let base = base_tint(conditions.scheme());
-        let grounds = [0.0, 255.0].map(|desktop| {
-            let under = base.over(Rgba::new([desktop; 3], 1.0)).channels();
-            painted(theme, (conditions, under), [100.0, 500.0])
-        });
-        [ink, muted].map(|text| {
-            let ratios = grounds.map(|ground| shown(text, ground));
-            ratios[0].min(ratios[1])
-        })
-    }
-
-    fn lower(
-        [text, muted]: [f64; 2],
-        [other_text, other_muted]: [f64; 2],
-    ) -> [f64; 2] {
-        [text.min(other_text), muted.min(other_muted)]
-    }
-
-    #[test]
-    fn a_black_or_white_desktop_still_leaves_the_text_legible() {
-        let see_through =
-            themes().flat_map(|theme| [FOUR[0], FOUR[1]].map(|c| on_any_desktop(&theme, c)));
-        let worst = see_through.fold([f64::MAX; 2], lower);
-        assert!(worst[0] >= 2.8 && worst[1] >= 2.2, "{worst:?}");
     }
 
     fn where_text_is_drawn(

@@ -131,7 +131,6 @@ impl Render for Backdrop {
     ) -> impl IntoElement {
         let layers = self.layers(window, cx);
         let entity = cx.entity();
-        let base = sheet(entity.clone(), (Self::front, Layer::paint_base));
         let fills = layers.iter().map(|&(select, weight, _)| {
             faded(weight, sheet(entity.clone(), (select, Layer::paint_fill)))
         });
@@ -145,7 +144,6 @@ impl Render for Backdrop {
         div()
             .absolute()
             .inset_0()
-            .child(base)
             .children(fills.collect::<Vec<_>>())
             .children(grains.collect::<Vec<_>>())
     }
@@ -183,7 +181,7 @@ mod tests {
 
     const DEFAULTS: &[(Conditions, Quads)] = &[
         (OPAQUE, &[[233.0, 233.0, 233.0, 255.0]]),
-        (SEE_THROUGH, &[[236.0, 236.0, 234.0, 184.0]]),
+        (SEE_THROUGH, &[]),
     ];
 
     fn opened(cx: &mut TestAppContext) -> (Entity<Backdrop>, &mut VisualTestContext) {
