@@ -33,6 +33,8 @@ type CanonicalEvent struct {
 
 	Shells []ShellEvent
 
+	Tasks *TaskReport
+
 	Raw map[string]any
 }
 

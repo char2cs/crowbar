@@ -333,6 +333,24 @@ func TestParse_ToolEventCarriesTheMappedPatchHunks(t *testing.T) {
 	}, ev.Tool.Patch)
 }
 
+func TestParse_TellsAReportOfNothingRunningFromNoReport(t *testing.T) {
+	d := descriptor(map[string]map[string]string{spec.HookTurnStop: {"session_id": "sid"}})
+	event := d.Events[spec.HookTurnStop]
+	event.RunningTasks = &spec.RunningTasksSpec{Items: "tasks", ID: "id"}
+	d.Events[spec.HookTurnStop] = event
+
+	for payload, want := range map[string]*models.TaskReport{
+		`{"tasks":[{"id":"a"},{"kind":"nameless"},{"id":"b"}]}`: {Running: []string{"a", "b"}},
+		`{"tasks":[]}`: {Running: []string{}},
+		`{}`:           nil,
+	} {
+		ev, err := parse(d, spec.HookTurnStop, []byte(payload))
+
+		require.NoError(t, err)
+		assert.Equal(t, want, ev.Tasks, payload)
+	}
+}
+
 func TestParse_ToolTargetTakesTheFirstMappedPathThatHasAValue(t *testing.T) {
 	d := &spec.Descriptor{ID: "probe", Events: map[string]spec.EventSpec{
 		spec.HookToolPre: {

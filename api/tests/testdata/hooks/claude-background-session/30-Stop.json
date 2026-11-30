@@ -1,0 +1,15 @@
+{
+ "session_id": "ed1580ba-ae00-4ad7-a1ce-8691ffe748a4",
+ "transcript_path": "/h/.claude/projects/-ws/ed1580ba-ae00-4ad7-a1ce-8691ffe748a4.jsonl",
+ "cwd": "/ws",
+ "prompt_id": "04ffd672-d3f8-43bf-8412-f94138991cae",
+ "permission_mode": "default",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "Stop",
+ "stop_hook_active": false,
+ "last_assistant_message": "OK",
+ "background_tasks": [],
+ "session_crons": []
+}

@@ -27,6 +27,7 @@ type (
 	SubagentUsage  = models.SubagentUsage
 	PlanStepEvent  = models.PlanStepEvent
 	ShellEvent     = models.ShellEvent
+	TaskReport     = models.TaskReport
 	InterruptEvent = models.InterruptEvent
 	ChoicePrompt   = models.ChoicePrompt
 	PromptQuestion = models.PromptQuestion

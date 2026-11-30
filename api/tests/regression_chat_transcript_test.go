@@ -29,7 +29,12 @@ const (
 
 func (c turnChat) replayRange(t *testing.T, from, to int) {
 	t.Helper()
-	entries, err := os.ReadDir(subagentSessionDir)
+	c.replaySession(t, subagentSessionDir, recordedSubagentSession, from, to)
+}
+
+func (c turnChat) replaySession(t *testing.T, source, recorded string, from, to int) {
+	t.Helper()
+	entries, err := os.ReadDir(source)
 	require.NoError(t, err)
 	dir := t.TempDir()
 	for _, e := range entries {
@@ -37,13 +42,13 @@ func (c turnChat) replayRange(t *testing.T, from, to int) {
 		if err != nil || n < from || n >= to {
 			continue
 		}
-		raw, err := os.ReadFile(filepath.Join(subagentSessionDir, e.Name()))
+		raw, err := os.ReadFile(filepath.Join(source, e.Name()))
 		require.NoError(t, err)
 		require.NoError(t, os.WriteFile(filepath.Join(dir, e.Name()), raw, 0o600))
 	}
 	session := argAfter(c.launch.Argv, "--session-id")
 	responses, skipped := c.launch.ReplayHooks(t, c.h.url+repoBase(c.imported), "claude", dir, //nolint:bodyclose // PostHook closes each body and returns a buffered copy
-		kit.ClaudeHookRoutes, map[string]string{recordedSubagentSession: session})
+		kit.ClaudeHookRoutes, map[string]string{recorded: session})
 	require.Empty(t, skipped)
 	for _, resp := range responses {
 		require.Less(t, resp.StatusCode, http.StatusInternalServerError, resp.Request.URL.Path)

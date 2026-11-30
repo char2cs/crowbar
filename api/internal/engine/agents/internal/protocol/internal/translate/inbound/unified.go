@@ -33,6 +33,26 @@ func unifiedHunks(diff string) []models.PatchHunk {
 	return out
 }
 
+func buildTaskReport(
+	tasks *spec.RunningTasksSpec,
+	decoded map[string]any,
+) *models.TaskReport {
+	if tasks == nil {
+		return nil
+	}
+	rows := mapping.Objects(decoded, mapping.Paths(tasks.Items))
+	if rows == nil {
+		return nil
+	}
+	running := make([]string, 0, len(rows))
+	for _, row := range rows {
+		if id := mapping.String(row, mapping.Paths(tasks.ID)); id != "" {
+			running = append(running, id)
+		}
+	}
+	return &models.TaskReport{Running: running}
+}
+
 func buildPatch(patch *spec.PatchSpec, decoded map[string]any) []models.PatchHunk {
 	if patch == nil {
 		return nil

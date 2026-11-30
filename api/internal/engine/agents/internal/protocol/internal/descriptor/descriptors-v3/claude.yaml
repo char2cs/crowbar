@@ -85,6 +85,7 @@ events:
       message:    last_assistant_message
       effort:     effort.level
       turn_id:    prompt_id
+    running_tasks: { items: background_tasks, id: id }
     fixtures: [Stop.json]
 
   turn_failed:
@@ -218,6 +219,7 @@ events:
     required: [session_id, scope_id]
     in: SubagentStop
     map: { session_id: session_id, scope_id: agent_id, agent_type: agent_type, result: last_assistant_message }
+    running_tasks: { items: background_tasks, id: id }
     fixtures: [SubagentStop.json]
     # The recorded stop is a background agent's, which carries no last message.
     unverified_fields: [result]

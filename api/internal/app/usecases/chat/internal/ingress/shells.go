@@ -2,6 +2,7 @@ package ingress
 
 import (
 	"cmp"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	engineagents "github.com/char2cs/crowbar/api/internal/engine/agents"
@@ -9,12 +10,9 @@ import (
 
 func toolShellRows(st ledger.State, ev engineagents.CanonicalEvent, scope, turnID string) ([]ledger.Row, error) {
 	tool := ev.Tool
-	if scope != "" {
-		return nil, nil
-	}
 	if id := tool.SpawnsShell; id != "" && tool.Kind == ledger.ToolKindExecute {
 		if _, seen := st.ShellOf(id); !seen {
-			row, err := ledger.NewRow(ledger.KindShell, turnID, "", ledger.ShellBody{
+			row, err := ledger.NewRow(ledger.KindShell, turnID, scope, ledger.ShellBody{
 				Phase: ledger.ShellStart, ShellID: id, Kind: shellKind(tool.ShellKind),
 				Command: tool.Target, Label: tool.Title, Cwd: tool.Cwd, Ref: tool.ShellRef,
 				Persistent: tool.ShellPersistent, TimeoutMS: tool.ShellTimeoutMS,
@@ -117,10 +115,31 @@ func noteShell(st ledger.State, shell engineagents.ShellEvent) ([]ledger.Row, er
 	if !ok || !known.Live() || line == "" {
 		return nil, nil
 	}
-	row, err := ledger.NewRow(ledger.KindShell, known.TurnID, "", ledger.ShellBody{
+	row, err := ledger.NewRow(ledger.KindShell, known.TurnID, known.Scope, ledger.ShellBody{
 		Phase: ledger.ShellNote, ShellID: shell.ID, Tail: line,
 	})
 	return []ledger.Row{row}, err
+}
+
+func unreportedShellRows(
+	st ledger.State,
+	report *engineagents.TaskReport,
+) ([]ledger.Row, error) {
+	if report == nil {
+		return nil, nil
+	}
+	var rows []ledger.Row
+	for _, id := range st.LiveShells() {
+		if shell, _ := st.ShellOf(id); shell.Scope == "" || slices.Contains(report.Running, id) {
+			continue
+		}
+		ended, err := endShell(st, id, ledger.ShellEnding{Status: ledger.ShellFinished})
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, ended...)
+	}
+	return rows, nil
 }
 
 func endShell(st ledger.State, id string, end ledger.ShellEnding) ([]ledger.Row, error) {
@@ -128,7 +147,7 @@ func endShell(st ledger.State, id string, end ledger.ShellEnding) ([]ledger.Row,
 	if !ok || !shell.Live() {
 		return nil, nil
 	}
-	row, err := ledger.NewRow(ledger.KindShell, shell.TurnID, "", ledger.ShellBody{
+	row, err := ledger.NewRow(ledger.KindShell, shell.TurnID, shell.Scope, ledger.ShellBody{
 		Phase: ledger.ShellEnd, ShellID: id, Status: end.Status, ExitCode: end.ExitCode, Tail: end.Tail, Summary: end.Summary,
 	})
 	return []ledger.Row{row}, err

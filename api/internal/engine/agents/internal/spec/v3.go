@@ -133,6 +133,7 @@ type EventSpec struct {
 	Locations       *LocationsSpec              `yaml:"locations"`
 	DiffFiles       *DiffFilesSpec              `yaml:"diff_files"`
 	Patch           *PatchSpec                  `yaml:"patch"`
+	RunningTasks    *RunningTasksSpec           `yaml:"running_tasks"`
 
 	Fresh  []CallStep `yaml:"fresh"`
 	Resume []CallStep `yaml:"resume"`
@@ -178,6 +179,11 @@ type PatchSpec struct {
 	OldStart string `yaml:"old_start"`
 	NewStart string `yaml:"new_start"`
 	Lines    string `yaml:"lines"`
+}
+
+type RunningTasksSpec struct {
+	Items string `yaml:"items"`
+	ID    string `yaml:"id"`
 }
 
 type RateLimitSpec struct {

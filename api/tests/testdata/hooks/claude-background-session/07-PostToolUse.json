@@ -1,0 +1,31 @@
+{
+ "session_id": "ed1580ba-ae00-4ad7-a1ce-8691ffe748a4",
+ "transcript_path": "/h/.claude/projects/-ws/ed1580ba-ae00-4ad7-a1ce-8691ffe748a4.jsonl",
+ "cwd": "/ws",
+ "prompt_id": "2f8bff02-486a-4039-9a76-af8977ec10a9",
+ "permission_mode": "default",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PostToolUse",
+ "tool_name": "Agent",
+ "tool_input": {
+  "description": "Sub background watch task",
+  "prompt": "Run the Bash tool with command \"sleep 12; echo sub-done\" and run_in_background true. Then use the Monitor tool with command \"sleep 4; echo sub-hello; sleep 6\", description \"sub watch\", persistent false, timeout_ms 60000. Then reply WAITING and end. When notified later, reply OK.",
+  "subagent_type": "general-purpose",
+  "run_in_background": true
+ },
+ "tool_response": {
+  "isAsync": true,
+  "status": "async_launched",
+  "agentId": "a8aabb81fcb908b60",
+  "description": "Sub background watch task",
+  "resolvedModel": "claude-haiku-5-5",
+  "prompt": "Run the Bash tool with command \"sleep 12; echo sub-done\" and run_in_background true. Then use the Monitor tool with command \"sleep 4; echo sub-hello; sleep 6\", description \"sub watch\", persistent false, timeout_ms 60000. Then reply WAITING and end. When notified later, reply OK.",
+  "outputFile": "/tmp/tasks/a8aabb81fcb908b60.output",
+  "canReadOutputFile": true,
+  "canContinueAgent": true
+ },
+ "tool_use_id": "toolu_01T7cqD7iDQFz1n7X4K2kNKJ",
+ "duration_ms": 18
+}

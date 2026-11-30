@@ -62,13 +62,51 @@ func TestMap_ACallThatIsNoCommandStartsNoShell(t *testing.T) {
 	assert.Equal(t, []ledger.Kind{ledger.KindToolCall}, kinds(rows))
 }
 
-func TestMap_ASubagentsBackgroundCommandIsNotTheMainAgents(t *testing.T) {
+func delegatedCall(id, shell string) engineagents.CanonicalEvent {
+	ev := backgroundCall(id, shell)
+	ev.Subagent = &engineagents.SubagentEvent{ID: "A"}
+	return ev
+}
+
+func stopReporting(running ...string) engineagents.CanonicalEvent {
+	return engineagents.CanonicalEvent{
+		Kind: engineagents.HookTurnStop, Tasks: &engineagents.TaskReport{Running: running},
+	}
+}
+
+func TestMap_ASubagentsBackgroundCommandRunsAsItsOwn(t *testing.T) {
 	c := liveChatRows(t)
 	c.typed("delegate")
-	ev := backgroundCall("call-1", "sh-1")
-	ev.Subagent = &engineagents.SubagentEvent{ID: "A"}
 
-	rows, _ := c.mapped(ev, hooksSource())
+	rows, _ := c.mapped(delegatedCall("call-1", "sh-1"), hooksSource())
+
+	require.Len(t, shellRowsOf(t, rows), 1)
+	shell, ok := c.st.ShellOf("sh-1")
+	require.True(t, ok)
+	assert.Equal(t, "A", shell.Scope)
+	assert.True(t, shell.Live())
+}
+
+func TestMap_AReportOfWhatStillRunsEndsOnlyASubagentsMissingShell(t *testing.T) {
+	c := liveChatRows(t)
+	c.typed("delegate")
+	c.mapped(backgroundCall("call-1", "main"), hooksSource())
+	c.mapped(delegatedCall("call-2", "kept"), hooksSource())
+	c.mapped(delegatedCall("call-3", "gone"), hooksSource())
+
+	rows, _ := c.mapped(stopReporting("kept", "agent-9"), hooksSource())
+
+	assert.Equal(t, []ledger.ShellBody{{Phase: ledger.ShellEnd, ShellID: "gone", Status: ledger.ShellFinished}},
+		shellRowsOf(t, rows))
+	assert.Equal(t, []string{"kept", "main"}, c.st.LiveShells())
+}
+
+func TestMap_AnEventThatReportsNothingEndsNoShell(t *testing.T) {
+	c := liveChatRows(t)
+	c.typed("delegate")
+	c.mapped(delegatedCall("call-1", "sh-1"), hooksSource())
+
+	rows, _ := c.mapped(engineagents.CanonicalEvent{Kind: engineagents.HookTurnStop}, hooksSource())
 
 	assert.Empty(t, shellRowsOf(t, rows))
 }

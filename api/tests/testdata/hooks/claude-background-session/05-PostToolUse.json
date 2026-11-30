@@ -1,0 +1,24 @@
+{
+ "session_id": "ed1580ba-ae00-4ad7-a1ce-8691ffe748a4",
+ "transcript_path": "/h/.claude/projects/-ws/ed1580ba-ae00-4ad7-a1ce-8691ffe748a4.jsonl",
+ "cwd": "/ws",
+ "prompt_id": "2f8bff02-486a-4039-9a76-af8977ec10a9",
+ "permission_mode": "default",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PostToolUse",
+ "tool_name": "Monitor",
+ "tool_input": {
+  "description": "main watch",
+  "timeout_ms": 60000,
+  "command": "sleep 3; echo hello; sleep 20"
+ },
+ "tool_response": {
+  "taskId": "bdyiuti64",
+  "timeoutMs": 60000,
+  "persistent": false
+ },
+ "tool_use_id": "toolu_01TiMDGC3t5MNkVzuMczDxos",
+ "duration_ms": 4
+}

@@ -128,6 +128,10 @@ func openTurns(st ledger.State) []string {
 	for _, p := range st.PendingPrompts() {
 		ids = append(ids, p.TurnID)
 	}
+	for _, id := range st.LiveShells() {
+		shell, _ := st.ShellOf(id)
+		ids = append(ids, shell.TurnID)
+	}
 	return ids
 }
 

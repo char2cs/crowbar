@@ -50,6 +50,11 @@ func Map(st ledger.State, ev engineagents.CanonicalEvent, src Source, refs BlobR
 		return nil, Effects{}, nil
 	}
 	rows, fx, err := m(st, ev, src, refs)
+	if err != nil {
+		return rows, fx, err
+	}
+	dropped, err := unreportedShellRows(st, ev.Tasks)
+	rows = append(rows, dropped...)
 	if err != nil || !endsText(ev.Kind) {
 		return rows, fx, err
 	}

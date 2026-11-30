@@ -86,6 +86,12 @@ func (d *Descriptor) EventPatch(canonical string) *PatchSpec {
 	return d.Events[canonical].Patch
 }
 
+func (d *Descriptor) EventRunningTasks(
+	canonical string,
+) *RunningTasksSpec {
+	return d.Events[canonical].RunningTasks
+}
+
 func (d *Descriptor) DeclaredEvents() []string {
 	var out []string
 	for name, e := range d.Events {

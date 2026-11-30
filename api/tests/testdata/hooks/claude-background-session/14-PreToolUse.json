@@ -1,0 +1,20 @@
+{
+ "session_id": "ed1580ba-ae00-4ad7-a1ce-8691ffe748a4",
+ "transcript_path": "/h/.claude/projects/-ws/ed1580ba-ae00-4ad7-a1ce-8691ffe748a4.jsonl",
+ "cwd": "/ws",
+ "prompt_id": "88c1b659-834b-49d8-bd03-8619aad91d0d",
+ "permission_mode": "default",
+ "agent_id": "a8aabb81fcb908b60",
+ "agent_type": "general-purpose",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PreToolUse",
+ "tool_name": "Monitor",
+ "tool_input": {
+  "description": "sub watch",
+  "timeout_ms": 60000,
+  "command": "sleep 4; echo sub-hello; sleep 6"
+ },
+ "tool_use_id": "toolu_012dbXfHEQBfctvZ8KFDqDqK"
+}

@@ -28,6 +28,22 @@ describe('background shells', () => {
     expect(feed.order).toEqual([])
   })
 
+  it('lists a shell a subagent started beside the main agent’s own', () => {
+    const l = ledger()
+    const delegated = (phase: 'start' | 'note', extra: Record<string, string>) =>
+      l.row('shell', { phase, shellId: 'sh-sub', ...extra }, { turnId: 'turn-1', scope: 'agent-1' })
+    const feed = applyRows(emptyFeed(), [
+      l.start('turn-1'),
+      delegated('start', { command: 'tail -f app.log' }),
+      delegated('note', { tail: 'ready' }),
+    ])
+
+    expect(shellsOf(feed)).toMatchObject([
+      { shellId: 'sh-sub', command: 'tail -f app.log', status: 'running', tail: 'ready' },
+    ])
+    expect(feed.order).toEqual([])
+  })
+
   it('outlives the turn that started it', () => {
     const l = ledger()
     const feed = applyRows(emptyFeed(), [l.start('turn-1'), start(l), l.end('turn-1')])

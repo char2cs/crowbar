@@ -1,0 +1,29 @@
+{
+ "session_id": "ed1580ba-ae00-4ad7-a1ce-8691ffe748a4",
+ "transcript_path": "/h/.claude/projects/-ws/ed1580ba-ae00-4ad7-a1ce-8691ffe748a4.jsonl",
+ "cwd": "/ws",
+ "prompt_id": "2f8bff02-486a-4039-9a76-af8977ec10a9",
+ "permission_mode": "default",
+ "agent_id": "a8aabb81fcb908b60",
+ "agent_type": "general-purpose",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PostToolUse",
+ "tool_name": "Bash",
+ "tool_input": {
+  "command": "sleep 12; echo sub-done",
+  "description": "Sleep 12 seconds then echo sub-done",
+  "run_in_background": true
+ },
+ "tool_response": {
+  "stdout": "",
+  "stderr": "",
+  "interrupted": false,
+  "isImage": false,
+  "noOutputExpected": false,
+  "backgroundTaskId": "bw99m9sxn"
+ },
+ "tool_use_id": "toolu_01LL3CG7RxdhsrKNokT9dEFR",
+ "duration_ms": 5
+}

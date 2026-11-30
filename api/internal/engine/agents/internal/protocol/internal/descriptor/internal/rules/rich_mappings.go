@@ -44,7 +44,21 @@ func checkRichEvent(id, name string, event spec.EventSpec, kinds, statuses map[s
 	if err := checkDiffFiles(id, name, event.DiffFiles); err != nil {
 		return err
 	}
+	if err := checkRunningTasks(id, name, event.RunningTasks); err != nil {
+		return err
+	}
 	return checkPatch(id, name, event.Patch)
+}
+
+func checkRunningTasks(
+	id string,
+	name string,
+	tasks *spec.RunningTasksSpec,
+) error {
+	if tasks == nil || tasks.Items != "" && tasks.ID != "" {
+		return nil
+	}
+	return invalid(id, "events[%s].running_tasks: items and id are required", name)
 }
 
 func checkPatch(id, name string, p *spec.PatchSpec) error {
