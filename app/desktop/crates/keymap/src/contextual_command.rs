@@ -1,5 +1,5 @@
 use chord::Keystroke;
-use protocol::{CommandId, KeyBinding, KeyChord, Precedence};
+use protocol::{CommandId, KeyBinding, KeyChord};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ContextualCommand {
@@ -24,7 +24,7 @@ impl ContextualCommand {
     pub fn binding(self) -> Option<KeyBinding> {
         let keys = KeyChord::new(self.chord()).ok()?;
         let id = CommandId::new(self.id()).ok()?;
-        Some(KeyBinding::new(keys, id).with_precedence(Precedence::Page))
+        Some(KeyBinding::new(keys, id))
     }
 
     fn id(self) -> &'static str {
@@ -55,7 +55,7 @@ mod tests {
     use crate::test_support::stroke;
 
     #[test]
-    fn each_command_answers_its_fixed_chord_and_is_forwarded_page_first() {
+    fn each_command_answers_its_fixed_chord_and_is_forwarded() {
         let cases = [
             (ContextualCommand::DismissDrawer, "escape"),
             (ContextualCommand::Search, "mod+f"),
@@ -66,7 +66,6 @@ mod tests {
                 Some(command)
             );
             let binding = command.binding().unwrap();
-            assert_eq!(binding.precedence(), Precedence::Page, "{command:?}");
             assert_eq!(
                 ContextualCommand::parse(binding.command().as_str()),
                 Some(command),

@@ -322,7 +322,6 @@ impl Render for ShellView {
             .size_full()
             .text_color(Theme::of(cx).ink())
             .track_focus(&self.focus)
-            .capture_key_down(cx.listener(Self::on_key_alongside))
             .on_key_down(cx.listener(Self::on_key_down))
             .capture_any_mouse_down(cx.listener(Self::on_shell_pressed))
             .relative()

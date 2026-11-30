@@ -9,8 +9,8 @@ mod shell_frame;
 
 pub use call::{ErrorCode, EventName, MethodName, RequestId, RpcError, RpcOutcome, RpcResponse};
 pub use config::{
-    KeyBinding, KeyChord, PANE_SETTING_KEYS, Precedence, SETTINGS_FRAME_VERSION, SettingKey,
-    SettingValues, ThemeTokens,
+    KeyBinding, KeyChord, PANE_SETTING_KEYS, SETTINGS_FRAME_VERSION, SettingKey, SettingValues,
+    ThemeTokens,
 };
 pub(crate) use envelope::Envelope;
 pub use lifecycle::Lifecycle;

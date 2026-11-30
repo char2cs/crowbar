@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook } from '@testing-library/react'
-import { useSaveKeyboard } from '@/features/keymaps/hooks/use-save-keyboard'
+import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
+import { useSaveAllKeyboard, useSaveKeyboard } from '@/features/keymaps/hooks/use-save-keyboard'
 
 const { handleSave, handleSaveAll } = vi.hoisted(() => ({
   handleSave: vi.fn().mockResolvedValue(undefined),
@@ -39,8 +40,31 @@ describe('useSaveKeyboard', () => {
     expect(event.defaultPrevented).toBe(true)
   })
 
-  it('calls handleSaveAll and prevents default on mod+shift+s', () => {
+  it('leaves mod+shift+s to whoever owns saving everything', () => {
     renderHook(() => useSaveKeyboard())
+
+    const event = dispatchKeydown({ key: 'S', ctrlKey: true, shiftKey: true })
+
+    expect(handleSave).not.toHaveBeenCalled()
+    expect(handleSaveAll).not.toHaveBeenCalled()
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('leaves a save chord the focused content already handled', () => {
+    renderHook(() => {
+      useSaveKeyboard()
+      useSaveAllKeyboard()
+    })
+
+    pressHandledByContent({ key: 's', ctrlKey: true })
+    pressHandledByContent({ key: 'S', ctrlKey: true, shiftKey: true })
+
+    expect(handleSave).not.toHaveBeenCalled()
+    expect(handleSaveAll).not.toHaveBeenCalled()
+  })
+
+  it('calls handleSaveAll and prevents default on mod+shift+s', () => {
+    renderHook(() => useSaveAllKeyboard())
 
     const event = dispatchKeydown({ key: 'S', ctrlKey: true, shiftKey: true })
 

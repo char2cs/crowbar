@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook } from '@testing-library/react'
+import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 import { useSidebarTabKeyboard } from '@/features/keymaps/hooks/use-sidebar-tab-keyboard'
 import {
   useFocusedWorkspaceContextStore,
@@ -72,6 +73,12 @@ describe('useSidebarTabKeyboard', () => {
     expect(files.defaultPrevented).toBe(false)
     dispatchKeydown({ key: '1', ctrlKey: true })
     expect(setActiveTab).toHaveBeenCalledWith('chats')
+  })
+
+  it('leaves a chord the focused content already handled', () => {
+    renderHook(() => useSidebarTabKeyboard())
+    pressHandledByContent({ key: '2', ctrlKey: true })
+    expect(setActiveTab).not.toHaveBeenCalled()
   })
 
   it('does not fire on plain number key', () => {

@@ -1,4 +1,3 @@
-mod chat_zoom;
 mod closing;
 mod direction;
 mod focus_neighbour;

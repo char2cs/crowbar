@@ -20,6 +20,7 @@ import {
   switchToTerminalFn,
   toastErrorFn,
 } from '@/__tests__/__fixtures__/agent-chat-pane'
+import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 
 vi.mock(
   '@/utils/platform',
@@ -59,6 +60,17 @@ describe('AgentChatPane provider switch', () => {
 
       expect(switchProviderFn).toHaveBeenCalledTimes(1)
       expect(switchProviderFn.mock.calls[0]?.slice(0, 3)).toEqual(['w-shown', 'c2', 'provider-a'])
+    })
+
+    it('leaves the chord with focused content that handled it', async () => {
+      const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
+      await renderPane(store, openChatPane(store, 'c1', 'r1'))
+
+      await act(async () => {
+        pressHandledByContent({ key: 'k', metaKey: true, shiftKey: true })
+      })
+
+      expect(switchProviderFn).not.toHaveBeenCalled()
     })
 
     it('is ignored by a hidden chat', async () => {

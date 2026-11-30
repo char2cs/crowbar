@@ -51,17 +51,7 @@ impl Keymap {
         &self,
         stroke: &Keystroke,
     ) -> Option<ShellCommand> {
-        self.bound_to(stroke)
-            .filter(|command| !command.runs_alongside())
-    }
-
-    #[must_use]
-    pub fn alongside(
-        &self,
-        stroke: &Keystroke,
-    ) -> Option<ShellCommand> {
-        self.bound_to(stroke)
-            .filter(|command| command.runs_alongside())
+        self.bound.get(&stroke.chord()?).copied()
     }
 
     #[must_use]
@@ -73,13 +63,6 @@ impl Keymap {
             .iter()
             .find(|(_, bound)| **bound == command)
             .map(|(chord, _)| chord.as_str())
-    }
-
-    fn bound_to(
-        &self,
-        stroke: &Keystroke,
-    ) -> Option<ShellCommand> {
-        self.bound.get(&stroke.chord()?).copied()
     }
 
     #[must_use]
@@ -125,28 +108,23 @@ mod tests {
     type Override = (&'static str, &'static str);
 
     #[test]
-    fn defaults_resolve_typed_chords_and_chat_zoom_runs_alongside() {
-        const CASES: &[(&str, Runs, Runs)] = &[
-            ("mod+t", Some(ShellCommand::NewTab), None),
-            ("mod+shift+t", Some(ShellCommand::ReopenClosedTab), None),
-            ("mod+w", Some(ShellCommand::CloseTab), None),
-            ("mod+=", None, Some(ShellCommand::ZoomChatIn)),
-            ("mod+-", None, Some(ShellCommand::ZoomChatOut)),
-            ("mod+0", None, Some(ShellCommand::ZoomChatReset)),
-            ("mod+/", Some(ShellCommand::ToggleEditor), None),
-            ("mod+shift+p", None, None),
-            ("mod+,", None, None),
-            ("mod+s", None, None),
-            ("t", None, None),
+    fn defaults_resolve_typed_chords() {
+        const CASES: &[(&str, Runs)] = &[
+            ("mod+t", Some(ShellCommand::NewTab)),
+            ("mod+shift+t", Some(ShellCommand::ReopenClosedTab)),
+            ("mod+w", Some(ShellCommand::CloseTab)),
+            ("mod+=", Some(ShellCommand::ZoomChatIn)),
+            ("mod+-", Some(ShellCommand::ZoomChatOut)),
+            ("mod+0", Some(ShellCommand::ZoomChatReset)),
+            ("mod+/", Some(ShellCommand::ToggleEditor)),
+            ("mod+shift+p", None),
+            ("mod+,", None),
+            ("mod+s", None),
+            ("t", None),
         ];
         let keymap = Keymap::defaults();
-        for &(chord, instead, beside) in CASES {
-            let pressed = stroke(chord);
-            assert_eq!(
-                (keymap.resolve(&pressed), keymap.alongside(&pressed)),
-                (instead, beside),
-                "{chord}"
-            );
+        for &(chord, runs) in CASES {
+            assert_eq!(keymap.resolve(&stroke(chord)), runs, "{chord}");
         }
     }
 
@@ -213,11 +191,9 @@ mod tests {
             "a modal covers the shell"
         );
         let live = keymap.forwarded(&[ContextualCommand::Search]);
-        let search = live.iter().find(|b| b.command().as_str() == "search.open");
-        assert_eq!(
-            search.map(KeyBinding::precedence),
-            Some(protocol::Precedence::Page),
-            "a showing surface forwards its chord page-first"
+        assert!(
+            live.iter().any(|b| b.command().as_str() == "search.open"),
+            "a showing surface forwards its chord"
         );
         assert!(bindings.iter().all(|b| !b.keys().as_str().contains(' ')));
     }

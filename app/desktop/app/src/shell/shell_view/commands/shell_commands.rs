@@ -398,6 +398,34 @@ mod tests {
         assert_eq!(ide_open_after(&mut opened, (&keys, &terminal)), kept);
     }
 
+    fn chat_zoom_after(
+        opened: &mut Opened,
+        keys: &str,
+    ) -> u16 {
+        opened.window.simulate_keystrokes(keys);
+        opened.window.run_until_parked();
+        opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.state.host().chat_zoom())
+    }
+
+    #[gpui::test]
+    fn the_chats_zoom_only_when_the_focused_content_leaves_the_chord(cx: &mut TestAppContext) {
+        let zoom_in = keys_of(ShellCommand::ZoomChatIn);
+        let (mut opened, _) = with_terminal(cx);
+        assert_eq!(
+            chat_zoom_after(&mut opened, &zoom_in),
+            100,
+            "the terminal's"
+        );
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.focus.focus(window, cx);
+        });
+        opened.window.run_until_parked();
+        assert_eq!(chat_zoom_after(&mut opened, &zoom_in), 110, "left over");
+    }
+
     #[test]
     fn a_digit_key_typing_a_symbol_under_shift_still_selects_its_project() {
         let typed = gpui::Keystroke::parse_with_os("secondary-@", native_os()).unwrap();

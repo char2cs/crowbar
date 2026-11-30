@@ -99,13 +99,6 @@ impl ShellCommand {
         self.entry().id
     }
 
-    pub(crate) fn runs_alongside(self) -> bool {
-        matches!(
-            self,
-            Self::ZoomChatIn | Self::ZoomChatOut | Self::ZoomChatReset
-        )
-    }
-
     #[must_use]
     pub fn default_chord(self) -> &'static str {
         self.entry().chord

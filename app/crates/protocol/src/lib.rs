@@ -8,9 +8,9 @@ mod string_id;
 pub use control::{
     Breakpoint, DisplayText, DocumentPath, ErrorCode, EventName, ExtensionStatus, ExternalUrl,
     FsPath, KeyBinding, KeyChord, Lifecycle, MethodName, OpenMode, PANE_SETTING_KEYS, PairedHost,
-    PaneFrame, PaneOpen, PaneState, PaneTitle, PaneToast, Params, Precedence, RequestId, RpcError,
-    RpcOutcome, RpcResponse, SDK_VERSION, SETTINGS_FRAME_VERSION, SdkVersion, SettingKey,
-    SettingValues, ShellFrame, StatusKind, ThemeTokens, ToastTone, ViewedFile,
+    PaneFrame, PaneOpen, PaneState, PaneTitle, PaneToast, Params, RequestId, RpcError, RpcOutcome,
+    RpcResponse, SDK_VERSION, SETTINGS_FRAME_VERSION, SdkVersion, SettingKey, SettingValues,
+    ShellFrame, StatusKind, ThemeTokens, ToastTone, ViewedFile,
 };
 pub use error::{Error, Result};
 pub use identity::{

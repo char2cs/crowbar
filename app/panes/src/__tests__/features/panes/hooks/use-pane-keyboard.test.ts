@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
+import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 
 vi.mock('@/utils/platform', async () => {
   const actual = await vi.importActual<typeof import('@/utils/platform')>('@/utils/platform')
@@ -219,6 +220,13 @@ describe('usePaneKeyboard — Cmd+W closes the active tab', () => {
     renderHook(() => usePaneKeyboard())
     pressCmdW()
     expect(setPendingClose).toHaveBeenCalledWith({ bufferId: 'buf-1', paneId: ROOT_PANE_ID })
+    expect(closeBuffer).not.toHaveBeenCalled()
+    expect(removeEditorTabFromPane).not.toHaveBeenCalled()
+  })
+
+  it('leaves mod+w to focused content that handled it', () => {
+    renderHook(() => usePaneKeyboard())
+    pressHandledByContent({ key: 'w', metaKey: true })
     expect(closeBuffer).not.toHaveBeenCalled()
     expect(removeEditorTabFromPane).not.toHaveBeenCalled()
   })

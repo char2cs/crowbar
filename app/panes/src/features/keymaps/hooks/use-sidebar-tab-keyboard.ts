@@ -17,7 +17,7 @@ export function useSidebarTabKeyboard(): void {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat) return
+      if (e.defaultPrevented || e.repeat) return
       for (const [commandId, tab] of SIDEBAR_TAB_COMMANDS) {
         const chord = chordMap[commandId]
         if (chord && eventMatchesChord(e, chord)) {
