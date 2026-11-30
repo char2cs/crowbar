@@ -66,6 +66,25 @@ func settled(t *testing.T, rows []ledger.Row) []ledger.PromptSettled {
 	return out
 }
 
+func TestPrompt_RunsTheCommandItWasSentAs(t *testing.T) {
+	cases := map[string]struct {
+		prompt ledger.Prompt
+		runs   bool
+	}{
+		"the command":            {ledger.Prompt{Text: "/shrink"}, true},
+		"with arguments":         {ledger.Prompt{Text: " /shrink keep the tests"}, true},
+		"arguments on new lines": {ledger.Prompt{Text: "/shrink\nkeep the tests"}, true},
+		"what was dispatched":    {ledger.Prompt{Text: "shrink", Dispatch: "/shrink"}, true},
+		"an escaped dispatch":    {ledger.Prompt{Text: "/shrink", Dispatch: "\\/shrink"}, false},
+		"a longer command":       {ledger.Prompt{Text: "/shrinkwrap"}, false},
+		"words about it":         {ledger.Prompt{Text: "why did /shrink run?"}, false},
+	}
+	for name, c := range cases {
+		assert.Equal(t, c.runs, c.prompt.Runs("/shrink"), name)
+	}
+	assert.False(t, ledger.Prompt{Text: "hello"}.Runs(""), "no command declared, nothing runs it")
+}
+
 func TestSettle_SettlesOnlyThePendingPromptsItSelects(t *testing.T) {
 	st := carriedPrompts(t)
 	first := func(p ledger.Prompt) bool { return p.RequestID == "r1" || p.RequestID == "r3" }

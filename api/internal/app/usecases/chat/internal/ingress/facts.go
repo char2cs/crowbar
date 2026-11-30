@@ -230,7 +230,7 @@ func mapCompaction(st ledger.State, ev engineagents.CanonicalEvent, src Source) 
 	}
 	var rows []ledger.Row
 	switch {
-	case ev.Kind == engineagents.HookCompactPre && !open:
+	case ev.Kind == engineagents.HookCompactPre && !open && startsOn(st, src.RunnerID):
 		marker := ledger.Marker{Kind: ledger.MarkerCompactionStarted, Detail: detail}
 		if src.Manual && detail == "" {
 			marker.Detail = "manual"
@@ -252,9 +252,8 @@ func mapCompaction(st ledger.State, ev engineagents.CanonicalEvent, src Source) 
 		}
 		rows = append(rows, row)
 	}
-	if !src.CompactsByPrompt {
-		return rows, nil
-	}
-	settled, err := ledger.SettleCarried(st, src.RunnerID, true, ledger.ReasonProviderBuiltin)
+	settled, err := ledger.Settle(st, func(p ledger.Prompt) bool {
+		return p.RunnerID == src.RunnerID && p.Delivery != ledger.DeliverySteer && p.Runs(src.CompactCommand)
+	}, true, ledger.ReasonProviderBuiltin)
 	return append(rows, settled...), err
 }

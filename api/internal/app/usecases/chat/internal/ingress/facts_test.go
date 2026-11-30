@@ -385,18 +385,32 @@ func TestMap_ACompactionIsMarkedOnce(t *testing.T) {
 	assert.Empty(t, none, "an end of nothing open repeats one recorded")
 }
 
-func TestMap_ACompactionAskedByPromptSpendsIt(t *testing.T) {
+func TestMap_ACompactionSpendsOnlyThePromptThatAskedForIt(t *testing.T) {
 	c := liveChatRows(t)
-	c.commit(crowbarPrompt(t, "req-1", "/compact", ledger.DeliveryRestart))
+	c.commit(
+		crowbarPrompt(t, "asked", "/shrink", ledger.DeliveryRestart),
+		crowbarPrompt(t, "steered", "also check the tests", ledger.DeliverySteer),
+		crowbarPrompt(t, "queued", "hello", ledger.DeliveryRestart),
+		crowbarPrompt(t, "parked", "/shrink", ledger.DeliverySteer),
+	)
 	s := hooksSource()
-	s.CompactsByPrompt = true
+	s.CompactCommand = "/shrink"
 
 	rows, _ := c.mapped(engineagents.CanonicalEvent{Kind: engineagents.HookCompactPre}, s)
 
 	require.Equal(t, []ledger.Kind{ledger.KindMarker, ledger.KindPromptSettled}, kinds(rows))
-	settled := bodyOf[ledger.PromptSettled](t, rows[1])
-	assert.True(t, settled.Consumed)
-	assert.Equal(t, ledger.ReasonProviderBuiltin, settled.Reason)
+	assert.Equal(t, ledger.PromptSettled{RequestID: "asked", Consumed: true, Reason: ledger.ReasonProviderBuiltin},
+		bodyOf[ledger.PromptSettled](t, rows[1]))
+}
+
+func TestMap_ARunnerThatIsNotLiveOpensNoCompaction(t *testing.T) {
+	c := liveChatRows(t)
+	s := hooksSource()
+	s.RunnerID = "run-0"
+
+	rows, _ := c.mapped(engineagents.CanonicalEvent{Kind: engineagents.HookCompactPre}, s)
+
+	assert.Empty(t, rows)
 }
 
 func recordedRows(t *testing.T, name string) []ledger.Row {

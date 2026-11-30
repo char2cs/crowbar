@@ -102,3 +102,42 @@ func TestState_ACompactionIsOpenUntilItEnds(t *testing.T) {
 	_, turn = st.Compaction()
 	assert.Empty(t, turn)
 }
+
+func TestState_AnOpenCompactionEndsBeforeARowItCannotOutlive(t *testing.T) {
+	st := ledger.Fold("c1", sequenced(t, started(t, "r1"), compaction(t, ledger.MarkerCompactionStarted, "pt-1")))
+	scoped := row(t, ledger.KindTurnStarted, "T2", ledger.TurnStarted{ProviderTurnID: "pt-2"})
+	scoped.Scope = "agent-1"
+	cases := map[string]struct {
+		next ledger.Row
+		ends bool
+	}{
+		"its runner exits":       {exited(t, "r1", "stopped", 0), true},
+		"another runner exits":   {exited(t, "r0", "stopped", 0), false},
+		"a runner replaces it":   {started(t, "r2"), true},
+		"another turn starts":    {row(t, ledger.KindTurnStarted, "T2", ledger.TurnStarted{ProviderTurnID: "pt-2"}), true},
+		"an unnamed turn starts": {row(t, ledger.KindTurnStarted, "T2", ledger.TurnStarted{}), true},
+		"its own turn starts":    {row(t, ledger.KindTurnStarted, "T1", ledger.TurnStarted{ProviderTurnID: "pt-1"}), false},
+		"a subagent turn starts": {scoped, false},
+		"a marker":               {compaction(t, ledger.MarkerCompactionStarted, ""), false},
+	}
+	for name, c := range cases {
+		before, err := st.CompactionEndedBefore(c.next)
+		require.NoError(t, err)
+		assert.Equal(t, c.ends, len(before) == 1, name)
+	}
+}
+
+func TestEndCompaction_EndsOnlyAnOpenOne(t *testing.T) {
+	open := ledger.Fold("c1", sequenced(t, compaction(t, ledger.MarkerCompactionStarted, "")))
+
+	rows, err := ledger.EndCompaction(open)
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	body, err := ledger.DecodeBody[ledger.Marker](rows[0])
+	require.NoError(t, err)
+	assert.Equal(t, ledger.Marker{Kind: ledger.MarkerCompactionEnded}, body)
+
+	none, err := ledger.EndCompaction(ledger.State{})
+	require.NoError(t, err)
+	assert.Empty(t, none)
+}

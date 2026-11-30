@@ -15,7 +15,7 @@ type Source struct {
 	Steer               func(ledger.Prompt) ([]byte, bool)
 	Command             func(text string) bool
 	Answerable          bool
-	CompactsByPrompt    bool
+	CompactCommand      string
 	Manual              bool
 	Live                Unrecorded
 	EndsAtAction        bool

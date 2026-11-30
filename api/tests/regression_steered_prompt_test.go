@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/tests/kit"
 )
 
@@ -32,6 +33,12 @@ events:
   user_prompt:
     in: user_prompt
     map: { message: prompt }
+  compact_pre:
+    in: compact_pre
+    map: { session_id: session_id, trigger: trigger }
+  compact_start:
+    out: prompt
+    send: { text: "/shrink" }
   turn_stop:
     in: turn_stop
     map: { session_id: session_id, message: last_assistant_message }
@@ -170,6 +177,39 @@ func TestRegression_PromptSentMidTurnReachesTheRunningCLI(t *testing.T) {
 	assert.Equal(t, []string{
 		"user:first", "assistant:first done", "user:also check the tests", "assistant:tests checked",
 	}, order, "the steered message appears exactly once, between the reply it followed and the one it caused")
+}
+
+func TestRegression_AnAutoCompactionLeavesTheSteeredPromptToBeDelivered(t *testing.T) {
+	f := newSteerFixture(t)
+	f.hook(t, "session_start", `{"session_id":"sid-1"}`)
+	f.hook(t, "user_prompt", `{"prompt":"first"}`)
+	requestID := uuid.NewString()
+	f.submit(t, "also check the tests", requestID, http.StatusOK)
+
+	f.hook(t, "compact_pre", `{"session_id":"sid-1","trigger":"auto"}`)
+
+	assert.Equal(t, "pending", f.pendingState(t), "the compaction is not what the user sent")
+	reply := f.hook(t, "turn_stop", `{"session_id":"sid-1","last_assistant_message":"first done"}`)
+	assert.JSONEq(t, `{"decision":"block","reason":"STEERED: also check the tests"}`, reply)
+	assert.Empty(t, settledAs(t, chatRows(t, f.h, f.chatID), requestID), "it was delivered, never settled away")
+}
+
+func TestRegression_TheCompactionCommandIsSettledByItsOwnCompaction(t *testing.T) {
+	for _, command := range []string{"/shrink", "/shrink keep the tests"} {
+		t.Run(command, func(t *testing.T) {
+			f := newSteerFixture(t)
+			f.hook(t, "session_start", `{"session_id":"sid-1"}`)
+			requestID := uuid.NewString()
+			f.submit(t, command, requestID, http.StatusOK)
+			require.Eventually(t, f.launchedTimes(2), 10*time.Second, 5*time.Millisecond)
+			f.runnerID = f.liveRunner(t)
+
+			f.hook(t, "compact_pre", `{"session_id":"sid-1","trigger":"manual"}`)
+
+			assert.Equal(t, []ledger.PromptSettled{{RequestID: requestID, Consumed: true, Reason: ledger.ReasonProviderBuiltin}},
+				settledAs(t, chatRows(t, f.h, f.chatID), requestID))
+		})
+	}
 }
 
 func TestRegression_SteeredPromptIsRefusedWhenTheTurnFails(t *testing.T) {

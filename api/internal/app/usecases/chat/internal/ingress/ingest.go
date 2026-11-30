@@ -207,8 +207,7 @@ func (r *Recorder) prepare(
 		capability, ok = agent.AnswerCapability(ev.Kind)
 		src.Answerable = ok && len(raw) <= answerdesk.MaxPayloadBytes && !r.runners.ShowingNativeView(runner.ID)
 	case engineagents.HookCompactPre, engineagents.HookCompactPost:
-		wire, _, ok := agent.OutboundCall(compactStartEvent, nil)
-		src.CompactsByPrompt = ok && wire == "prompt"
+		src.CompactCommand = compactCommand(agent)
 		src.Manual = ev.Kind == engineagents.HookCompactPre && r.manual.consume(chat.ID)
 	case engineagents.HookTurnStop, engineagents.HookTurnFailed, engineagents.HookIdle:
 		src.Live = r.unrecorded(chat.ID, runner.ID)
@@ -217,6 +216,14 @@ func (r *Recorder) prepare(
 }
 
 const compactStartEvent = "compact_start"
+
+func compactCommand(agent engineagents.Agent) string {
+	wire, payload, ok := agent.OutboundCall(compactStartEvent, nil)
+	if !ok || wire != "prompt" {
+		return ""
+	}
+	return strings.TrimSpace(payload["text"])
+}
 
 func (r *Recorder) promptOf(
 	ctx context.Context, chat domain.Chat, runner engineagents.Runner, agent engineagents.Agent, text string,

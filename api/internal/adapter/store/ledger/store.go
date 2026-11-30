@@ -196,14 +196,28 @@ func (s *Store) stamp(chatID string, cur ledger.State, rows []ledger.Row) ([]led
 	next := cur.Clone()
 	stamped := make([]ledger.Row, 0, len(rows))
 	for _, r := range rows {
-		r.ChatID, r.Seq, r.At = chatID, next.Head()+1, fromMicros(s.clock().UnixMicro())
-		if err := ledger.Check(next, r); err != nil {
-			return nil, cur, fmt.Errorf("ledger: append to %s: %w", chatID, err)
+		ended, err := next.CompactionEndedBefore(r)
+		if err != nil {
+			return nil, cur, fmt.Errorf("ledger: append to %s: end the compaction: %w", chatID, err)
 		}
-		next.Apply(r)
-		stamped = append(stamped, r)
+		placed, err := s.place(chatID, &next, append(ended, r))
+		if err != nil {
+			return nil, cur, err
+		}
+		stamped = append(stamped, placed...)
 	}
 	return stamped, next, nil
+}
+
+func (s *Store) place(chatID string, next *ledger.State, rows []ledger.Row) ([]ledger.Row, error) {
+	for i := range rows {
+		rows[i].ChatID, rows[i].Seq, rows[i].At = chatID, next.Head()+1, fromMicros(s.clock().UnixMicro())
+		if err := ledger.Check(*next, rows[i]); err != nil {
+			return nil, fmt.Errorf("ledger: append to %s: %w", chatID, err)
+		}
+		next.Apply(rows[i])
+	}
+	return rows, nil
 }
 
 func (s *Store) commit(ctx context.Context, chatID string, rows []ledger.Row, next ledger.State) error {
