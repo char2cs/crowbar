@@ -14,6 +14,7 @@ use raw_window_handle::{
 use crate::error::Error;
 use crate::macos::appkit_parent::AppkitParent;
 use crate::macos::clip_shape::{CORNERS, ClipShape};
+use crate::macos::page_keys::keep_from_holder;
 
 define_class!(
     // PLATFORM: macos a child view paints and takes the pointer as a rectangle unless its holder says otherwise.
@@ -55,6 +56,15 @@ impl ClipView {
     }
 }
 
+#[expect(unsafe_code, reason = "reads each superview")]
+pub(crate) fn page_holds_keys(holder: &NSView) -> bool {
+    let responder = holder.window().and_then(|window| window.firstResponder());
+    let held = responder.and_then(|responder| responder.downcast::<NSView>().ok());
+    // SAFETY: superviews are read on the main thread, which owns the tree.
+    std::iter::successors(held, |view| unsafe { view.superview() })
+        .any(|view| view.downcast_ref::<ClipView>().is_some())
+}
+
 #[derive(Debug)]
 pub struct PageClip(Retained<ClipView>);
 
@@ -69,6 +79,7 @@ impl PageClip {
         view.setWantsLayer(true);
         view.setClipsToBounds(true);
         parent.view().addSubview(&view);
+        keep_from_holder(parent.view());
         Ok(Self(view))
     }
 

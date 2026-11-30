@@ -11,11 +11,11 @@ fn main() {}
 
 #[cfg(target_os = "macos")]
 mod appkit {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
-    use objc2::MainThreadMarker;
     use objc2::rc::Retained;
+    use objc2::{DefinedClass as _, MainThreadMarker, MainThreadOnly, define_class, msg_send};
     use objc2_app_kit::{
         NSAppearanceCustomization as _, NSApplication, NSEvent, NSEventMask, NSEventModifierFlags,
         NSEventType, NSMenu, NSView, NSViewController, NSWindow,
@@ -31,6 +31,7 @@ mod appkit {
     pub(crate) fn run() -> Result<(), String> {
         let main_thread =
             MainThreadMarker::new().ok_or("the AppKit cases must run on the main thread")?;
+        a_focused_page_keeps_all_but_chords_from_the_view_holding_it(main_thread)?;
         finds_a_nested_view_of_an_open_window_and_presents_it(main_thread)?;
         a_view_no_open_window_shows_is_not_found(main_thread)?;
         frosting_puts_one_blur_view_under_the_window_s_content(main_thread)?;
@@ -45,6 +46,171 @@ mod appkit {
         a_swallowed_scroll_goes_no_further(main_thread)?;
         a_mouse_wheel_is_not_reported(main_thread)?;
         a_dropped_monitor_hears_nothing(main_thread)
+    }
+
+    #[derive(Default)]
+    struct Taken {
+        equivalents: Cell<u32>,
+        presses: Cell<u32>,
+    }
+
+    define_class!(
+        #[unsafe(super(NSView))]
+        #[thread_kind = MainThreadOnly]
+        #[ivars = Taken]
+        struct Holder;
+
+        impl Holder {
+            #[unsafe(method(performKeyEquivalent:))]
+            fn equivalent(&self, _event: &NSEvent) -> bool {
+                self.ivars().equivalents.set(self.ivars().equivalents.get() + 1);
+                false
+            }
+
+            #[unsafe(method(keyDown:))]
+            fn press(&self, _event: &NSEvent) {
+                self.ivars().presses.set(self.ivars().presses.get() + 1);
+            }
+        }
+    );
+
+    define_class!(
+        #[unsafe(super(NSView))]
+        #[thread_kind = MainThreadOnly]
+        struct Typist;
+
+        impl Typist {
+            #[unsafe(method(acceptsFirstResponder))]
+            fn accepts(&self) -> bool {
+                true
+            }
+        }
+    );
+
+    fn key(flags: NSEventModifierFlags) -> Result<Retained<NSEvent>, String> {
+        let characters = ns_string!("x");
+        NSEvent::keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode(
+            NSEventType::KeyDown,
+            NSPoint::new(0.0, 0.0),
+            flags,
+            0.0,
+            0,
+            None,
+            characters,
+            characters,
+            false,
+            0,
+        )
+        .ok_or("no key event".into())
+    }
+
+    struct Held {
+        window: Retained<NSWindow>,
+        holder: Retained<Holder>,
+        page: Retained<Typist>,
+        _clip: PageClip,
+    }
+
+    #[expect(unsafe_code, reason = "calls NSView's initializer")]
+    fn holder_view(main_thread: MainThreadMarker) -> Retained<Holder> {
+        let holder = Holder::alloc(main_thread).set_ivars(Taken::default());
+        // SAFETY: `init` is NSView's initializer.
+        unsafe { msg_send![super(holder), init] }
+    }
+
+    #[expect(unsafe_code, reason = "calls NSView's initializer")]
+    fn typist_view(main_thread: MainThreadMarker) -> Retained<Typist> {
+        let page = Typist::alloc(main_thread);
+        // SAFETY: `init` is NSView's initializer.
+        unsafe { msg_send![page, init] }
+    }
+
+    fn held_page(main_thread: MainThreadMarker) -> Result<Held, String> {
+        let holder = holder_view(main_thread);
+        let controller = NSViewController::new(main_thread);
+        controller.setView(&holder);
+        let window = NSWindow::windowWithContentViewController(&controller);
+        let parent =
+            AppkitParent::find(Retained::as_ptr(&holder).addr(), main_thread).ok_or("no parent")?;
+        let clip = PageClip::within(&parent).map_err(|error| error.to_string())?;
+        let page = typist_view(main_thread);
+        view_of_clip(&holder)?.addSubview(&page);
+        Ok(Held {
+            window,
+            holder,
+            page,
+            _clip: clip,
+        })
+    }
+
+    #[expect(unsafe_code, reason = "calls NSView's key methods")]
+    fn offer(
+        holder: &NSView,
+        focused: &NSView,
+        event: &NSEvent,
+    ) {
+        // SAFETY: the selector takes the event; the view is live on the main thread.
+        let _: bool = unsafe { msg_send![holder, performKeyEquivalent: event] };
+        // SAFETY: as above.
+        let (): () = unsafe { msg_send![focused, keyDown: event] };
+    }
+
+    fn reached(
+        held: &Held,
+        focused: &NSView,
+        flags: NSEventModifierFlags,
+    ) -> Result<(u32, u32), String> {
+        let taken = held.holder.ivars();
+        taken.equivalents.set(0);
+        taken.presses.set(0);
+        held.window.makeFirstResponder(Some(focused));
+        offer(&held.holder, focused, &*key(flags)?);
+        Ok((taken.equivalents.get(), taken.presses.get()))
+    }
+
+    fn expect_reached(
+        held: &Held,
+        (name, focused, flags): (&str, &NSView, NSEventModifierFlags),
+        want: (u32, u32),
+    ) -> Result<(), String> {
+        let got = reached(held, focused, flags)?;
+        if got == want {
+            return Ok(());
+        }
+        Err(format!("{name} reached the holder {got:?}, not {want:?}"))
+    }
+
+    fn a_focused_page_keeps_all_but_chords_from_the_view_holding_it(
+        main_thread: MainThreadMarker
+    ) -> Result<(), String> {
+        let held = held_page(main_thread)?;
+        let arrow = NSEventModifierFlags::Function | NSEventModifierFlags::NumericPad;
+        let kept = [
+            ("an arrow", arrow),
+            ("a selecting arrow", arrow | NSEventModifierFlags::Shift),
+            ("a word arrow", arrow | NSEventModifierFlags::Option),
+            ("an unused plain key", NSEventModifierFlags::empty()),
+        ];
+        for (name, flags) in kept {
+            expect_reached(&held, (name, &held.page, flags), (0, 0))?;
+        }
+        let command = (
+            "a command chord",
+            &**held.page,
+            NSEventModifierFlags::Command,
+        );
+        expect_reached(&held, command, (1, 1))?;
+        let control = (
+            "a control chord",
+            &**held.page,
+            NSEventModifierFlags::Control,
+        );
+        expect_reached(&held, control, (1, 1))?;
+        expect_reached(
+            &held,
+            ("the holder's own arrow", &held.holder, arrow),
+            (1, 1),
+        )
     }
 
     fn a_scroll_s_window_view_is_found_from_any_view_of_it(

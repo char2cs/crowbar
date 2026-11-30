@@ -16,7 +16,11 @@ type Parents = HashMap<String, Option<String>>;
 pub(crate) fn build(items: &[Item]) -> Vec<Tree> {
     let by_id: HashMap<&str, &Item> = items.iter().map(|i| (i.id.as_str(), i)).collect();
     let mut parents = Parents::new();
-    for item in items {
+    // A workspace's rule walks its folder's ancestry, so every other parent is settled first.
+    let (workspaces, others): (Vec<&Item>, Vec<&Item>) = items
+        .iter()
+        .partition(|item| item.kind == ItemKind::Workspace);
+    for item in others.into_iter().chain(workspaces) {
         parents.insert(item.id.clone(), parent_of(item, &by_id, &parents));
     }
     let children = items.iter().fold(
@@ -234,7 +238,7 @@ mod tests {
         &'static [&'static str],
     );
 
-    const CASES: [Scenario; 7] = [
+    const CASES: [Scenario; 9] = [
         (
             "chats sit under their parent or their workspace",
             &[
@@ -261,6 +265,27 @@ mod tests {
             ],
             None,
             &["f[]", "a[b[]]"],
+        ),
+        (
+            "a folder inside a fork parent keeps the branch listed before it",
+            &[
+                spec("a", Workspace, ("", "")),
+                spec("b", Workspace, ("f", "a")),
+                spec("f", Folder, ("a", "")),
+            ],
+            None,
+            &["a[f[b[]]]"],
+        ),
+        (
+            "a folder under the owner chat of a fork parent keeps its branch",
+            &[
+                spec("a", Workspace, ("", "")),
+                spec("b", Workspace, ("f", "a")),
+                spec("f", Folder, ("owner", "")),
+                spec("owner", Chat, ("", "a")),
+            ],
+            Some(("a", "owner")),
+            &["a[f[b[]]]"],
         ),
         (
             "a cycle roots its members",
