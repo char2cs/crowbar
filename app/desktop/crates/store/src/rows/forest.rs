@@ -16,7 +16,6 @@ type Parents = HashMap<String, Option<String>>;
 pub(crate) fn build(items: &[Item]) -> Vec<Tree> {
     let by_id: HashMap<&str, &Item> = items.iter().map(|i| (i.id.as_str(), i)).collect();
     let mut parents = Parents::new();
-    // A workspace's rule walks its folder's ancestry, so every other parent is settled first.
     let (workspaces, others): (Vec<&Item>, Vec<&Item>) = items
         .iter()
         .partition(|item| item.kind == ItemKind::Workspace);

@@ -7,7 +7,7 @@ actions!(crowbar_menu, [Quit, Cut, Copy, Paste, SelectAll]);
 const APP_MENU: &str = "Crowbar";
 const EDIT_MENU: &str = "Edit";
 const QUIT_CHORD: &str = "cmd-q";
-// No element has this context: the bindings only hand the menu its shortcuts.
+// PLATFORM: macos no element has this context; the bindings only hand the menu its shortcuts.
 const PAGE_EDIT: &str = "CrowbarPageEdit";
 
 // PLATFORM: macos only draws the menu bar; its Edit menu routes editing shortcuts to a web view.
@@ -35,9 +35,9 @@ fn quit_through(
     }
 }
 
-fn edit_bindings() -> [KeyBinding; 4] {
+fn edit_bindings() -> Vec<KeyBinding> {
     let scope = Some(PAGE_EDIT);
-    [
+    vec![
         KeyBinding::new("cmd-x", Cut, scope),
         KeyBinding::new("cmd-c", Copy, scope),
         KeyBinding::new("cmd-v", Paste, scope),
@@ -83,18 +83,22 @@ mod tests {
     fn every_edit_item_has_a_shortcut_scoped_away_from_gpui(cx: &mut gpui::TestAppContext) {
         cx.update(|cx| cx.bind_keys(edit_bindings()));
         let edit = menus().remove(1);
-        cx.update(|cx| {
-            let keymap = cx.key_bindings();
-            let keymap = keymap.borrow();
-            for item in &edit.items {
-                let MenuItem::Action { name, action, .. } = item else {
-                    panic!("only actions");
-                };
-                let binding = keymap.bindings_for_action(action.as_ref()).next();
-                let scoped = binding.map(|binding| binding.predicate().is_some());
-                assert_eq!(scoped, Some(true), "{name}");
-            }
-        });
+        for item in &edit.items {
+            assert_eq!(cx.update(|cx| scoped_binding(item, cx)), Some(true));
+        }
+    }
+
+    fn scoped_binding(
+        item: &MenuItem,
+        cx: &App,
+    ) -> Option<bool> {
+        let MenuItem::Action { action, .. } = item else {
+            return None;
+        };
+        let keymap = cx.key_bindings();
+        let keymap = keymap.borrow();
+        let binding = keymap.bindings_for_action(action.as_ref()).next();
+        binding.map(|binding| binding.predicate().is_some())
     }
 
     fn has_os_action(item: &MenuItem) -> bool {

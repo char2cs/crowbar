@@ -8,7 +8,6 @@ mod menu_pick;
 mod menu_row;
 mod motion_watch;
 mod page_clip;
-mod page_keys;
 mod process_exit;
 mod scroll_monitor;
 
