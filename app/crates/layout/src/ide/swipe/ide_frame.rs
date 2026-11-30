@@ -1,5 +1,4 @@
 use crate::ide::presentation::{Presentation, TOP_ROW_HEIGHT, covering, cut_top};
-use crate::ide::swipe::kept_size::KeptSize;
 use crate::ide::swipe::track::ide_stop::IdeStop;
 use crate::tree::edge::Edge;
 use crate::tree::geometry::rect::Rect;
@@ -10,8 +9,7 @@ pub struct IdeFrame {
     pub chat: Rect,
     pub chat_shown: Rect,
     pub chat_opacity: f32,
-    page: KeptSize,
-    chat_size: KeptSize,
+    page: (f32, f32),
 }
 
 impl IdeFrame {
@@ -28,11 +26,8 @@ impl IdeFrame {
             IdeStop::Full => full(context, share),
             IdeStop::Closed(edge) => closed(edge, share),
         };
-        Self {
-            page: KeptSize::of(frame.card),
-            chat_size: KeptSize::of(frame.chat),
-            ..frame
-        }
+        let page = (frame.card.width, frame.card.height);
+        Self { page, ..frame }
     }
 
     #[must_use]
@@ -46,12 +41,12 @@ impl IdeFrame {
 
     #[must_use]
     pub fn page_card(&self) -> Rect {
-        self.page.cornered_in(self.card)
-    }
-
-    #[must_use]
-    pub fn chat_page(&self) -> Rect {
-        self.chat_size.centred_on(self.chat)
+        let (width, height) = self.page;
+        Rect {
+            width,
+            height,
+            ..self.card
+        }
     }
 
     #[must_use]
@@ -69,8 +64,7 @@ impl IdeFrame {
             chat,
             chat_shown: shown.uncovered_by(card),
             chat_opacity: opacity.clamp(0.0, 1.0),
-            page: self.page.larger(to.page),
-            chat_size: self.chat_size.larger(to.chat_size),
+            page: larger(self.page, to.page),
         }
     }
 
@@ -102,13 +96,16 @@ impl IdeFrame {
             chat,
             chat_shown: shown.uncovered_by(card),
             chat_opacity: opacity.clamp(0.0, 1.0),
-            page: self.page.larger(drawn.page),
-            chat_size: self
-                .chat_size
-                .larger(drawn.chat_size)
-                .larger(KeptSize::of(chat)),
+            page: larger(self.page, drawn.page),
         }
     }
+}
+
+fn larger(
+    a: (f32, f32),
+    b: (f32, f32),
+) -> (f32, f32) {
+    (a.0.max(b.0), a.1.max(b.1))
 }
 
 fn docked(
@@ -122,8 +119,7 @@ fn docked(
         chat,
         chat_shown: chat,
         chat_opacity: 1.0,
-        page: KeptSize::NONE,
-        chat_size: KeptSize::NONE,
+        page: (0.0, 0.0),
     }
 }
 
@@ -139,8 +135,7 @@ fn full(
         chat,
         chat_shown: before(chat, card, context),
         chat_opacity: 0.0,
-        page: KeptSize::NONE,
-        chat_size: KeptSize::NONE,
+        page: (0.0, 0.0),
     }
 }
 
@@ -156,8 +151,7 @@ fn closed(
         chat: area,
         chat_shown: area,
         chat_opacity: 1.0,
-        page: KeptSize::NONE,
-        chat_size: KeptSize::NONE,
+        page: (0.0, 0.0),
     }
 }
 
@@ -349,46 +343,29 @@ mod tests {
     }
 
     #[test]
-    fn a_moving_chat_keeps_the_larger_size_and_travels_with_its_room() {
+    fn a_moving_chat_is_the_room_between_its_two_ends() {
         for edge in [L, R, T, B] {
             let closed = IdeFrame::of(Closed(edge), edge, AREA, 0.5);
             let docked = IdeFrame::of(Dock(edge), edge, AREA, 0.5);
-            let ends = [closed.mix(&docked, 0.0), closed.mix(&docked, 1.0)];
-            assert_eq!(ends.map(|f| f.chat), [AREA, docked.chat], "{edge:?}");
-            assert_eq!(ends[0].chat_page(), AREA, "{edge:?}: no jump");
-            [0.3, 0.7, 1.0]
-                .map(|k| closed.mix(&docked, k))
-                .into_iter()
-                .for_each(|frame| assert_anchored(frame, edge));
+            let steps = [0.0, 0.3, 0.7, 1.0];
+            let seen = steps.map(|k| closed.mix(&docked, k).chat);
+            let rooms = steps.map(|k| AREA.mix(docked.chat, k));
+            assert_eq!(seen, rooms, "{edge:?}");
         }
-    }
-
-    fn assert_anchored(
-        frame: IdeFrame,
-        edge: Edge,
-    ) {
-        let (page, room) = (frame.chat_page(), frame.chat);
-        assert_eq!(
-            KeptSize::of(page),
-            KeptSize::of(AREA),
-            "{edge:?}: never resized"
-        );
-        let across = (page.x + page.width / 2.0) - (room.x + room.width / 2.0);
-        let down = page.y - room.y;
-        assert!(
-            across.abs() < 1e-3 && down.abs() < 1e-3,
-            "{edge:?}: {page:?} {room:?}"
-        );
     }
 
     #[test]
     fn a_spreading_card_lays_its_page_out_at_the_full_size_both_ways() {
         let docked = IdeFrame::of(Dock(R), R, AREA, 0.5);
         let full = IdeFrame::of(Full, R, AREA, 0.5);
-        let wanted = KeptSize::of(full.card_rows().1);
+        let wanted = size_of(full.card_rows().1);
         for moving in [docked.mix(&full, 0.2), full.mix(&docked, 0.8)] {
-            assert_eq!(KeptSize::of(moving.card_rows().1), wanted, "{moving:?}");
+            assert_eq!(size_of(moving.card_rows().1), wanted, "{moving:?}");
         }
+    }
+
+    fn size_of(rect: Rect) -> (f32, f32) {
+        (rect.width, rect.height)
     }
 
     #[test]

@@ -81,7 +81,6 @@ impl PaneFrame {
 
     pub(crate) fn within_ring(
         &self,
-        rect: Rect,
         width: f32,
     ) -> Rect {
         let ring = Insets {
@@ -90,7 +89,7 @@ impl PaneFrame {
             right: self.ring.right * width,
             bottom: self.ring.bottom * width,
         };
-        shrink(rect, ring)
+        shrink(self.outer, ring)
     }
 
     pub(crate) fn clear_of_ring(
@@ -98,7 +97,7 @@ impl PaneFrame {
         hole: PaneHole,
         width: f32,
     ) -> PaneHole {
-        let clip = hole.clip.overlap(self.within_ring(self.outer, width));
+        let clip = hole.clip.overlap(self.within_ring(width));
         let radius = inside_ring(hole.radius, (hole.clip, clip), width);
         PaneHole {
             clip,

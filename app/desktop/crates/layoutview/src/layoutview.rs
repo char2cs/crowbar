@@ -50,7 +50,8 @@ fn holes_of(
     laid: &LaidGroup,
     (frame, ring): (&PaneFrame, f32),
 ) -> Vec<(PaneHole, Option<Rect>)> {
-    let chat = chat_hole(group, laid, frame).map(|hole| chat_seat(hole, (frame, ring)));
+    let inner = Some(frame.within_ring(ring));
+    let chat = chat_hole(group, laid, frame).map(|hole| (hole, inner));
     let editor = editor_hole(group, laid, (frame, ring));
     chat.into_iter().chain(editor).collect()
 }
@@ -70,19 +71,6 @@ fn chat_hole(
         radius: frame.inner_corners(clip),
         opacity: laid.chat_opacity,
     })
-}
-
-fn chat_seat(
-    hole: PaneHole,
-    (frame, ring): (&PaneFrame, f32),
-) -> (PaneHole, Option<Rect>) {
-    let within = hole.rect.overlap(frame.hole);
-    let sticks_out = hole.rect.width - within.width > 0.5 || hole.rect.height - within.height > 0.5;
-    if !sticks_out {
-        return (hole, Some(frame.within_ring(frame.outer, ring)));
-    }
-    let rect = frame.within_ring(hole.rect, ring);
-    (PaneHole { rect, ..hole }, None)
 }
 
 fn editor_hole(
@@ -116,7 +104,7 @@ fn editor_page(
     (frame, ring): (&PaneFrame, f32),
 ) -> (Rect, Option<Rect>) {
     let Some(card) = card else {
-        return (at, Some(frame.within_ring(frame.outer, ring)));
+        return (at, Some(frame.within_ring(ring)));
     };
     if !frame.filled_by(card) {
         return (at, None);
