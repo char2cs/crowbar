@@ -11,7 +11,6 @@ export const TAB_OPEN_FILE = 'tabs.openFile'
 export const AGENT_NEW_CHAT = 'agent.newChat'
 export const AGENT_NEW_CHAT_TERMINAL = 'agent.newChatTerminal'
 export const AGENT_CYCLE_PROVIDER = 'agent.cycleProvider'
-export const AGENT_TOGGLE_VIEW_MODE = 'agent.toggleViewMode'
 export const TAB_REOPEN_CLOSED = 'tabs.reopenClosed'
 export const TAB_CLOSE = 'tabs.closeActive'
 export const BROWSER_TOGGLE_PICK = 'browser.togglePick'
@@ -98,13 +97,6 @@ export const COMMANDS: Command[] = [
     label: 'Open file…',
     category: 'Tabs',
     defaultChord: 'mod+o',
-    liveEditable: true,
-  },
-  {
-    id: AGENT_TOGGLE_VIEW_MODE,
-    label: 'Toggle chat / terminal view',
-    category: 'Chats',
-    defaultChord: 'mod+/',
     liveEditable: true,
   },
   {

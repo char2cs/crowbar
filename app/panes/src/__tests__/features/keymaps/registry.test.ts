@@ -8,7 +8,6 @@ import {
   TAB_OPEN_FILE,
   AGENT_NEW_CHAT,
   AGENT_CYCLE_PROVIDER,
-  AGENT_TOGGLE_VIEW_MODE,
   AGENT_ZOOM_IN,
   AGENT_ZOOM_OUT,
   AGENT_ZOOM_RESET,
@@ -38,15 +37,7 @@ describe('keymap registry — New Tab commands', () => {
     })
   })
 
-  it('binds Toggle chat/terminal view to mod+/, a chord macOS actually delivers', () => {
-    expect(getCommand(AGENT_TOGGLE_VIEW_MODE)?.defaultChord).toBe('mod+/')
-  })
-
-  it('files Toggle chat/terminal view under its own Chats category', () => {
-    expect(getCommand(AGENT_TOGGLE_VIEW_MODE)?.category).toBe('Chats')
-  })
-
-  it('leaves Cycle chat provider unbound by default now that mod+/ toggles the view instead', () => {
+  it('leaves Cycle chat provider unbound by default', () => {
     expect(getCommand(AGENT_CYCLE_PROVIDER)?.defaultChord).toBe('')
   })
 
@@ -72,7 +63,6 @@ describe('keymap registry — New Tab commands', () => {
       TAB_OPEN_FILE,
       AGENT_NEW_CHAT,
       AGENT_CYCLE_PROVIDER,
-      AGENT_TOGGLE_VIEW_MODE,
     ]) {
       expect(getCommand(id)?.liveEditable).toBe(true)
     }

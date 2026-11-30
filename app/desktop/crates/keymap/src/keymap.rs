@@ -133,6 +133,7 @@ mod tests {
             ("mod+=", None, Some(ShellCommand::ZoomChatIn)),
             ("mod+-", None, Some(ShellCommand::ZoomChatOut)),
             ("mod+0", None, Some(ShellCommand::ZoomChatReset)),
+            ("mod+/", Some(ShellCommand::ToggleEditor), None),
             ("mod+shift+p", None, None),
             ("mod+,", None, None),
             ("mod+s", None, None),
@@ -165,6 +166,17 @@ mod tests {
                 "mod+t",
                 Some(ShellCommand::NewChat),
             ),
+            (("panes.toggleEditor", "mod+shift+i"), "mod+/", None),
+            (
+                ("panes.toggleEditor", "mod+shift+i"),
+                "mod+shift+i",
+                Some(ShellCommand::ToggleEditor),
+            ),
+            (
+                ("agent.toggleViewMode", "mod+/"),
+                "mod+/",
+                Some(ShellCommand::ToggleEditor),
+            ),
         ];
         for &(chosen, typed, expected) in CASES {
             let keymap = Keymap::with_overrides([chosen]);
@@ -191,6 +203,9 @@ mod tests {
         let commands: Vec<&str> = bindings.iter().map(|b| b.command().as_str()).collect();
         assert!(commands.contains(&"tabs.closeActive"));
         assert!(commands.contains(&"agent.zoomIn"));
+        assert!(bindings.iter().any(|binding| {
+            (binding.keys().as_str(), binding.command().as_str()) == ("mod+/", "panes.toggleEditor")
+        }));
         assert!(!commands.contains(&"tabs.new"));
         assert!(commands.contains(&"navigation.selectProject.1"));
         assert!(

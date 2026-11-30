@@ -43,6 +43,7 @@ const PANES: &[(&str, &str, &str)] = &[
     ),
     ("panes.navigateUp", "Focus pane up", "mod+alt+arrowup"),
     ("panes.navigateDown", "Focus pane down", "mod+alt+arrowdown"),
+    ("panes.toggleEditor", "Toggle IDE shell", "mod+/"),
 ];
 const TABS: &[(&str, &str, &str)] = &[
     ("tabs.new", "New thread", "mod+t"),
@@ -60,11 +61,6 @@ const TABS: &[(&str, &str, &str)] = &[
     ),
 ];
 const CHATS: &[(&str, &str, &str)] = &[
-    (
-        "agent.toggleViewMode",
-        "Toggle chat / terminal view",
-        "mod+/",
-    ),
     ("agent.cycleProvider", "Cycle chat provider", ""),
     ("agent.zoomIn", "Zoom chat in", "mod+="),
     ("agent.zoomOut", "Zoom chat out", "mod+-"),
@@ -210,6 +206,28 @@ mod tests {
             .map(Shortcut::command)
             .collect();
         assert_eq!(unbound, ["agent.cycleProvider"]);
+    }
+
+    #[test]
+    fn the_ide_toggle_is_a_panes_shortcut_and_the_view_switch_has_none() {
+        let page = page();
+        let held: Vec<(&str, &str)> = page
+            .shortcut_groups()
+            .flat_map(|group| {
+                group
+                    .shortcuts
+                    .iter()
+                    .map(move |shortcut| (group, shortcut))
+            })
+            .filter(|(_, shortcut)| {
+                shortcut
+                    .default
+                    .as_ref()
+                    .is_some_and(|chord| chord.as_str() == "mod+/")
+            })
+            .map(|(group, shortcut)| (group.title.as_str(), shortcut.command()))
+            .collect();
+        assert_eq!(held, [("Panes", "panes.toggleEditor")]);
     }
 
     #[test]

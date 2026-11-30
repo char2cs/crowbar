@@ -55,7 +55,7 @@ const TABLE: &[CommandEntry] = &[
         "panes.navigateDown",
         "mod+alt+arrowdown",
     ),
-    entry(ShellCommand::ToggleEditor, "panes.toggleEditor", ""),
+    entry(ShellCommand::ToggleEditor, "panes.toggleEditor", "mod+/"),
     entry(
         ShellCommand::ToggleSidebar,
         "navigation.toggleSidebar",
@@ -148,6 +148,7 @@ mod tests {
             (ShellCommand::ZoomChatOut, "mod+-"),
             (ShellCommand::ZoomChatReset, "mod+0"),
             (ShellCommand::SaveAll, "mod+shift+s"),
+            (ShellCommand::ToggleEditor, "mod+/"),
             (ShellCommand::DismissNewThread, ""),
         ];
         const NOT_SHELL: &[&str] = &["editor.save", "ext.git.openReview", ""];
