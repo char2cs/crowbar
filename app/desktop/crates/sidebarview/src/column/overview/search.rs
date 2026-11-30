@@ -4,7 +4,7 @@ mod searching;
 
 use std::rc::Rc;
 
-use gpui::{App, Entity, Subscription, UniformListScrollHandle};
+use gpui::{App, Entity, ScrollStrategy, Subscription, UniformListScrollHandle};
 use sidebar::{HostId, SearchHit, SearchIndex};
 use ui::TextInput;
 
@@ -14,6 +14,7 @@ pub(super) struct Search {
     index: Option<SearchIndex>,
     indexed: Option<(u64, HostId)>,
     hits: Option<Rc<[SearchHit]>>,
+    chosen: usize,
     pub(super) scroll: UniformListScrollHandle,
 }
 
@@ -24,6 +25,31 @@ impl Search {
 
     pub(super) fn hits(&self) -> Option<Rc<[SearchHit]>> {
         self.hits.clone()
+    }
+
+    pub(super) fn chosen(&self) -> usize {
+        self.chosen
+    }
+
+    fn chosen_hit(&self) -> Option<&SearchHit> {
+        self.hits.as_ref()?.get(self.chosen)
+    }
+
+    fn choose(
+        &mut self,
+        at: usize,
+    ) {
+        self.chosen = self.within_hits(at);
+        self.scroll
+            .scroll_to_item(self.chosen, ScrollStrategy::Nearest);
+    }
+
+    fn within_hits(
+        &self,
+        at: usize,
+    ) -> usize {
+        let count = self.hits.as_ref().map_or(0, |hits| hits.len());
+        at.min(count.saturating_sub(1))
     }
 
     fn typed(
@@ -41,6 +67,7 @@ impl Search {
         let index = self.index.as_ref();
         let found = || index.map_or_else(Vec::new, |index| index.matching(query));
         self.hits = (!query.is_empty()).then(|| found().into());
+        self.chosen = self.within_hits(self.chosen);
     }
 }
 

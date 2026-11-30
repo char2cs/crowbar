@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, Div, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement,
-    ParentElement, StatefulInteractiveElement, Styled, UniformListScrollHandle, div, px,
+    ParentElement, Stateful, StatefulInteractiveElement, Styled, UniformListScrollHandle, div, px,
     uniform_list,
 };
 use sidebar::{Activity, HitKind, SearchHit};
@@ -11,7 +11,7 @@ use ui::{Icon, IconName, Palette, Surface, Theme};
 
 use crate::column::mark_view::{SPACE_TILE, mark_view};
 use crate::column::overview::host_note::note;
-use crate::panels::{row_shell, spinner_of, washed_on_hover};
+use crate::panels::{row_shell, row_wash, spinner_of, washed_on_hover};
 use crate::sidebar::{ICON_SMALL, Sidebar};
 
 const NAME_SIZE: f32 = 13.0;
@@ -93,9 +93,20 @@ fn no_matches(cx: &App) -> AnyElement {
         .into_any_element()
 }
 
+fn marked(
+    shell: Stateful<Div>,
+    (at, chosen): (usize, usize),
+    palette: &Palette,
+) -> Stateful<Div> {
+    if at == chosen {
+        return shell.bg(row_wash(palette));
+    }
+    washed_on_hover(shell, palette)
+}
+
 impl Sidebar {
     pub(crate) fn hit_list(
-        hits: Rc<[SearchHit]>,
+        (hits, chosen): (Rc<[SearchHit]>, usize),
         scroll: &UniformListScrollHandle,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
@@ -105,7 +116,9 @@ impl Sidebar {
         let count = hits.len();
         let rows = cx.processor(move |_, range: Range<usize>, _, cx| {
             let shown = range.filter_map(|at| Some((at, hits.get(at)?)));
-            shown.map(|hit| Self::hit_row(hit, cx)).collect::<Vec<_>>()
+            shown
+                .map(|hit| Self::hit_row(hit, chosen, cx))
+                .collect::<Vec<_>>()
         });
         uniform_list("space-hits", count, rows)
             .track_scroll(scroll)
@@ -114,8 +127,19 @@ impl Sidebar {
             .into_any_element()
     }
 
+    pub(in crate::column::overview) fn pick_hit(
+        &mut self,
+        hit: &SearchHit,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let space = (hit.host.clone(), hit.project.clone());
+        let target = Some(hit.target.clone());
+        self.pick_row(space, (hit.row.clone(), target), cx);
+    }
+
     fn hit_row(
         (at, hit): (usize, &SearchHit),
+        chosen: usize,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let theme = *Theme::of(cx);
@@ -128,7 +152,8 @@ impl Sidebar {
         let working = hit.activity == Activity::Working;
         let spinner = working.then(|| spinner_of(&hit.row, palette));
         let shell = row_shell(ElementId::from(("space-hit", at)), 0, palette);
-        let row = washed_on_hover(shell, palette)
+        let shell = marked(shell, (at, chosen), palette);
+        let row = shell
             .debug_selector(move || selector)
             .flex_none()
             .cursor_pointer()
@@ -139,11 +164,7 @@ impl Sidebar {
             ))
             .children(spinner)
             .children(icon.map(|icon| kind_box(icon, palette)))
-            .on_click(cx.listener(move |this, _, _, cx| {
-                let space = (picked.host.clone(), picked.project.clone());
-                let target = Some(picked.target.clone());
-                this.pick_row(space, (picked.row.clone(), target), cx);
-            }));
+            .on_click(cx.listener(move |this, _, _, cx| this.pick_hit(&picked, cx)));
         div()
             .flex()
             .flex_col()
@@ -292,6 +313,58 @@ mod tests {
         });
         cx.run_until_parked();
         assert!(cx.debug_bounds("space-hit-many-499").is_some(), "scrolled");
+    }
+
+    #[gpui::test]
+    fn arrows_walk_the_hits_and_enter_picks_the_one_reached(cx: &mut TestAppContext) {
+        let cases = [
+            ("enter", "many-0"),
+            ("up enter", "many-0"),
+            ("down down up enter", "many-1"),
+        ];
+        let (recorder, _, cx) = open(cx, DemoShell::rich());
+        recorder.also_search(hundreds_of_threads());
+        still(cx);
+        for (keys, row) in cases {
+            press(cx, "space-button");
+            press(cx, "space-search");
+            cx.simulate_input("needle");
+            cx.simulate_keystrokes(keys);
+            cx.run_until_parked();
+            let wanted = Command::OpenRow(RowId::from(row));
+            assert_eq!(recorder.sent().last(), Some(&wanted), "{keys}");
+        }
+    }
+
+    #[gpui::test]
+    fn typing_on_goes_back_to_the_first_hit(cx: &mut TestAppContext) {
+        let (recorder, _, cx) = open(cx, DemoShell::rich());
+        recorder.also_search(hundreds_of_threads());
+        still(cx);
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input("needle");
+        cx.simulate_keystrokes("down down");
+        cx.simulate_input(" 4");
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        let wanted = Command::OpenRow(RowId::from("many-4"));
+        assert_eq!(recorder.sent().last(), Some(&wanted));
+    }
+
+    #[gpui::test]
+    fn walking_past_the_view_scrolls_the_hit_into_it(cx: &mut TestAppContext) {
+        let (recorder, _, cx) = open(cx, DemoShell::rich());
+        recorder.also_search(hundreds_of_threads());
+        still(cx);
+        press(cx, "space-button");
+        press(cx, "space-search");
+        cx.simulate_input("needle");
+        for _ in 0..60 {
+            cx.simulate_keystrokes("down");
+        }
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("space-hit-many-60").is_some());
     }
 
     #[gpui::test]

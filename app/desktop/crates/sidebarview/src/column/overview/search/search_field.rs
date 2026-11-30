@@ -43,6 +43,7 @@ impl Sidebar {
                 window.prevent_default();
                 focused.update(cx, |query, cx| query.focus(window, cx));
             })
+            .on_key_down(cx.listener(Self::walk_hits))
             .child(Icon::new(IconName::MagnifyingGlass).size(ICON_LARGE))
             .child(text)
             .children(clear)

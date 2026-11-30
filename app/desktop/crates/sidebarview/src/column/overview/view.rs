@@ -114,11 +114,14 @@ impl Sidebar {
     ) -> AnyElement {
         self.note_list(None);
         let view = self.overview.as_ref();
-        let found = view.and_then(|view| Some((view.search.hits()?, view.hits_scroll())));
-        if let Some((hits, scroll)) = found {
+        let found = view.and_then(|view| {
+            let shown = (view.search.hits()?, view.search.chosen());
+            Some((shown, view.hits_scroll()))
+        });
+        if let Some(((hits, chosen), scroll)) = found {
             let shown = (!hits.is_empty()).then(|| scroll.0.borrow().base_handle.clone());
             self.note_list(shown);
-            return Self::hit_list(hits, &scroll, cx);
+            return Self::hit_list((hits, chosen), &scroll, cx);
         }
         if self.waits_for_spaces(self.viewed_host().as_ref()) {
             return skeleton_rows(width - SKELETON_MARGIN).into_any_element();
