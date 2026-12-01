@@ -1,0 +1,10 @@
+{
+  "session_id": "43016d64-13e1-4f2c-9fe4-1a16624d8677",
+  "transcript_path": "/h/.claude/projects/-ws/43016d64-13e1-4f2c-9fe4-1a16624d8677.jsonl",
+  "cwd": "/ws",
+  "scratchpad_dir": "/ws/.scratchpad",
+  "prompt_id": "238b4449-6a63-4801-97be-f4b5812eeace",
+  "hook_event_name": "PreCompact",
+  "trigger": "manual",
+  "custom_instructions": null
+}

@@ -20,7 +20,7 @@ describe('useChatSend — withdraw', () => {
     const l = ledger('c1')
     seedFeed('c1', [l.prompt('r0', 'earlier'), l.start('t0', 'r0'), l.end('t0')])
     seedFeed('c1', [l.prompt('r1', 'never mind')])
-    return renderHook(() => useChatSend('w1', 'c1', false, () => {})).result
+    return renderHook(() => useChatSend('w1', 'c1', [], () => {})).result
   }
 
   it('takes back a prompt its provider does not have yet, and stops nothing', async () => {

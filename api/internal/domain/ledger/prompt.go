@@ -16,7 +16,6 @@ const (
 
 const (
 	DeliveryRestart = "restart"
-	DeliverySteer   = "steer"
 	DeliveryAPI     = "api"
 	DeliveryType    = "type"
 )
@@ -29,6 +28,7 @@ const (
 	ReasonDeliveryFailed  = "delivery_failed"
 	ReasonSessionLost     = "session_lost"
 	ReasonRetracted       = "retracted"
+	ReasonJoinedTurn      = "joined_turn"
 )
 
 type UserMessage struct {

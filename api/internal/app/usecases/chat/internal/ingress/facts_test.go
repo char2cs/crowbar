@@ -389,9 +389,8 @@ func TestMap_ACompactionSpendsOnlyThePromptThatAskedForIt(t *testing.T) {
 	c := liveChatRows(t)
 	c.commit(
 		crowbarPrompt(t, "asked", "/shrink", ledger.DeliveryRestart),
-		crowbarPrompt(t, "steered", "also check the tests", ledger.DeliverySteer),
+		crowbarPrompt(t, "typed", "also check the tests", ledger.DeliveryType),
 		crowbarPrompt(t, "queued", "hello", ledger.DeliveryRestart),
-		crowbarPrompt(t, "parked", "/shrink", ledger.DeliverySteer),
 	)
 	s := hooksSource()
 	s.CompactCommand = "/shrink"

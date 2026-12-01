@@ -31,18 +31,13 @@ export function applyUserMessage(fold: FeedFold, row: LedgerRow<'user_message'>)
     setPrompt(fold, retryOf, { state: 'retried', by: requestId })
   }
   const running = fold.facts.running
-  const steered = row.turnId && running?.turnId === row.turnId
+  const inRunningTurn = row.turnId && running?.turnId === row.turnId
   setPrompt(
     fold,
     requestId,
-    steered
+    inRunningTurn
       ? { state: 'delivered', turnId: row.turnId! }
-      : {
-          state: 'pending',
-          seq: row.seq,
-          ...(delivery === 'restart' && { launch: true }),
-          ...(delivery === 'steer' && { steer: true }),
-        },
+      : { state: 'pending', seq: row.seq, ...(delivery === 'restart' && { launch: true }) },
   )
 }
 

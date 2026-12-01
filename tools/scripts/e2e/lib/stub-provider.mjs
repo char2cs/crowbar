@@ -111,10 +111,6 @@ presentation:
     resume:
       - pass_arg: { positional: "--" }
       - pass_arg: { positional: "{message}" }
-    steer:
-      skip_prefixes: ["/"]
-      frame: "STEERED: {message}"
-      reply: '{"decision":"block","reason":{message_json}}'
 `
 }
 

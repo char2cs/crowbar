@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
-	"time"
 
 	"github.com/char2cs/crowbar/api/internal/app/usecases/chat/internal/shared/promptsigil"
 	engineterminal "github.com/char2cs/crowbar/api/internal/core/terminal"
@@ -86,12 +86,13 @@ func (rs *Runners) typeLocked(
 	if !composerReady(screens, in.live.TerminalSession, in.descriptor) {
 		return false, nil
 	}
-	var writes [][]byte
+	var write []byte
 	note, err := rs.recordPrompt(ctx, chatID, in.requestID, in.text, in.dispatch, ledger.DeliveryType, in.live.ID,
 		func(st ledger.State) error {
 			var ok bool
-			writes, ok = in.descriptor.PromptTypeWrites(st.MoveNote() + in.dispatch)
-			return requireTypeable(st, ok)
+			write, ok = in.descriptor.PromptTypeWrite(st.MoveNote() + in.dispatch)
+			typing, _ := in.descriptor.PromptType()
+			return requireTypeable(st, ok, typing.AcceptsDuring)
 		})
 	if errors.Is(err, errNotTypeable) {
 		return false, nil
@@ -102,36 +103,10 @@ func (rs *Runners) typeLocked(
 	if note != "" {
 		rs.agents.RecordInjection(in.live.ID, strings.TrimSpace(note))
 	}
-	if err := rs.typeWrites(park, in, writes); err != nil {
+	if err := rs.term.Write(park, in.live.TerminalSession, write); err != nil {
 		return true, rs.failPrompt(ctx, chatID, in.requestID, typeFailure(ctx, park, err))
 	}
 	return true, nil
-}
-
-func (rs *Runners) typeWrites(park context.Context, in typedPrompt, writes [][]byte) error {
-	typing, _ := in.descriptor.PromptType()
-	for i, w := range writes {
-		if i > 0 {
-			if err := rs.pause(park, typing.ChunkInterval); err != nil {
-				return err
-			}
-		}
-		if err := rs.term.Write(park, in.live.TerminalSession, w); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func pauseFor(ctx context.Context, d time.Duration) error {
-	t := time.NewTimer(d)
-	defer t.Stop()
-	select {
-	case <-t.C:
-		return nil
-	case <-ctx.Done():
-		return fmt.Errorf("pause: %w", ctx.Err())
-	}
 }
 
 func composerReady(screens engineterminal.ScreenStateReader, sessionID string, descriptor engineagents.Agent) bool {
@@ -142,10 +117,13 @@ func composerReady(screens engineterminal.ScreenStateReader, sessionID string, d
 		})
 }
 
-func requireTypeable(st ledger.State, typeable bool) error {
+func requireTypeable(st ledger.State, typeable bool, during []string) error {
 	_, running := st.RunningTurn()
+	compacting, _ := st.Compaction()
 	_, moving := st.PendingMove()
-	if !typeable || running || moving || len(st.PendingPrompts()) > 0 {
+	refused := running && !slices.Contains(during, engineagents.DuringTurn) ||
+		compacting && !slices.Contains(during, engineagents.DuringCompaction)
+	if !typeable || refused || moving || len(st.PendingPrompts()) > 0 {
 		return errNotTypeable
 	}
 	return nil

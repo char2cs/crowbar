@@ -75,10 +75,9 @@ type Agent interface {
 
 	PromptLeadingSigils() (chars []string, escape string)
 
-	PromptSteer(text string) (stdout string, ok bool)
 	PromptType() (typing PromptTyping, ok bool)
 	CanType(text string) bool
-	PromptTypeWrites(text string) (writes [][]byte, ok bool)
+	PromptTypeWrite(text string) (write []byte, ok bool)
 	ComposerEmpty(screen ComposerScreen) bool
 	ToolDenial(reason string) (stdout string, ok bool)
 	PromptIsCommand(text string) bool
@@ -168,7 +167,9 @@ func (a *agent) Capabilities() Capabilities {
 	if ps := a.spec.Presentation.PromptSubmit; ps != nil {
 		caps.PromptSubmit = true
 		caps.Delivery = ps.Strategy
-		caps.PromptSteer = ps.Steer != nil
+		if ps.Type != nil {
+			caps.PromptAcceptsDuring = slices.Clone(ps.Type.AcceptsDuring)
+		}
 	}
 	return caps
 }

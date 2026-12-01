@@ -14,10 +14,14 @@ func openProviderTurn(st ledger.State, providerTurnID string, src Source) ([]led
 		ProviderTurnID: providerTurnID, RunnerID: src.RunnerID, Provider: src.Provider,
 		SessionID: src.SessionID, Persists: src.Persists,
 	}
-	if _, known := st.ProviderTurn(providerTurnID); known {
-		if _, running := st.RunningTurn(); running || !awaitsWords(st, src) {
-			return nil, nil
-		}
+	_, known := st.ProviderTurn(providerTurnID)
+	_, running := st.RunningTurn()
+	switch {
+	case known && running:
+		return handOver(st, src)
+	case known && !awaitsWords(st, src):
+		return nil, nil
+	case known:
 		started.ProviderTurnID = ""
 	}
 	rows, err := ledger.EndTurn(st, ledger.TurnStatusDone, ledger.ReasonSuperseded)
@@ -54,13 +58,20 @@ func openRows(st ledger.State, started ledger.TurnStarted, src Source) ([]ledger
 
 func pendingFor(st ledger.State, src Source) (ledger.Prompt, bool) {
 	for _, p := range st.PendingPrompts() {
-		if p.Delivery == ledger.DeliverySteer || (src.Prompt.Text != "" && p.Text != src.Prompt.Text) ||
-			(p.RunnerID != "" && p.RunnerID != src.RunnerID) {
+		if (src.Prompt.Text != "" && p.Text != src.Prompt.Text) || (p.RunnerID != "" && p.RunnerID != src.RunnerID) {
 			continue
 		}
 		return p, true
 	}
 	return ledger.Prompt{}, false
+}
+
+func handOver(st ledger.State, src Source) ([]ledger.Row, error) {
+	if !awaitsWords(st, src) {
+		return nil, nil
+	}
+	p, _ := pendingFor(st, src)
+	return ledger.Settle(st, func(q ledger.Prompt) bool { return q.RequestID == p.RequestID }, true, ledger.ReasonJoinedTurn)
 }
 
 func awaitsWords(st ledger.State, src Source) bool {

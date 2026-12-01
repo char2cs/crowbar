@@ -6,6 +6,7 @@ import (
 	"context"
 	"net/http"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -188,4 +189,67 @@ func TestRegression_AResentTypedPromptIsTypedOnce(t *testing.T) {
 
 	assert.Equal(t, []string{"once only", "next"}, c.launch.AwaitSubmitted(t, 2))
 	assert.Len(t, c.fake.LaunchedRunners(t), 1)
+}
+
+func TestRegression_ALongPromptReachesTheCLIWholeAndIsDelivered(t *testing.T) {
+	c := newTypedChat(t, kit.Composer{PasteOnly: true})
+	text := strings.Repeat("a line of a long multi-line message, with words\n\n", 300) + "the end"
+	requestID := uuid.NewString()
+
+	c.send(t, text, requestID)
+
+	assert.Equal(t, []string{text}, c.launch.AwaitSubmitted(t, 1), "the CLI submitted every byte")
+	c.hook(t, "user_prompt", map[string]any{
+		"prompt": "\n\n<pasted_content id=\"e049\">\n" + text + "\n</pasted_content id=\"e049\">\n", "prompt_id": "P1",
+	})
+	assert.Empty(t, c.pending(t), "the CLI's receipt of the paste delivered it")
+	turn, running := chatState(t, c.h, c.chatID).RunningTurn()
+	require.True(t, running)
+	assert.Equal(t, requestID, turn.RequestID)
+}
+
+func TestRegression_APromptSentDuringATurnIsHandedToTheCLIAtOnce(t *testing.T) {
+	c := newTypedChat(t, kit.Composer{})
+	first := uuid.NewString()
+	c.send(t, "count to ten", first)
+	c.launch.AwaitSubmitted(t, 1)
+	c.hook(t, "user_prompt", map[string]any{"prompt": "count to ten", "prompt_id": "P1"})
+	second := uuid.NewString()
+
+	c.send(t, "then say hi", second)
+
+	assert.Equal(t, []string{"count to ten", "then say hi"}, c.launch.AwaitSubmitted(t, 2))
+	assert.Len(t, c.fake.LaunchedRunners(t), 1, "the running CLI took it")
+	c.hook(t, "user_prompt", map[string]any{"prompt": "then say hi", "prompt_id": "P1"})
+	st := chatState(t, c.h, c.chatID)
+	assert.Empty(t, st.PendingPrompts(), "the CLI's receipt hands it over")
+	p, ok := st.Receipt(second)
+	require.True(t, ok)
+	assert.Equal(t, ledger.PromptStatusSettled, p.Status)
+	assert.True(t, p.Consumed)
+	turn, running := st.RunningTurn()
+	require.True(t, running, "the running turn goes on")
+	assert.Equal(t, first, turn.RequestID)
+
+	c.hook(t, "turn_stop", map[string]any{"last_assistant_message": "1 to 10. hi", "prompt_id": "P1"})
+
+	_, running = chatState(t, c.h, c.chatID).RunningTurn()
+	assert.False(t, running)
+}
+
+func TestRegression_APromptSentDuringACompactionIsHandedToTheCLIAtOnce(t *testing.T) {
+	c := newTypedChat(t, kit.Composer{})
+	c.hook(t, "compact_pre", map[string]any{"trigger": "manual", "prompt_id": "P0"})
+	open, _ := chatState(t, c.h, c.chatID).Compaction()
+	require.True(t, open, "precondition: the chat is compacting")
+	requestID := uuid.NewString()
+
+	c.send(t, "say hi", requestID)
+
+	assert.Equal(t, []string{"say hi"}, c.launch.AwaitSubmitted(t, 1))
+	c.hook(t, "compact_post", map[string]any{"trigger": "manual", "prompt_id": "P0"})
+	c.hook(t, "user_prompt", map[string]any{"prompt": "say hi", "prompt_id": "P2"})
+	turn, running := chatState(t, c.h, c.chatID).RunningTurn()
+	require.True(t, running)
+	assert.Equal(t, requestID, turn.RequestID)
 }

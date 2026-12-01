@@ -13,7 +13,7 @@ const item = (requestId: string, state: OutboxItem['state']): OutboxItem => ({
   wsId: 'ws',
   text: requestId,
   state,
-  steer: false,
+  acceptsDuring: [],
 })
 
 beforeEach(() => {

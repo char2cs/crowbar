@@ -20,6 +20,7 @@ type Composer struct {
 	Ghost     string
 	Busy      bool
 	CaretHome bool
+	PasteOnly bool
 }
 
 func composerEnv(c *Composer) [][2]string {
@@ -41,6 +42,9 @@ func composerEnv(c *Composer) [][2]string {
 	}
 	if c.CaretHome {
 		env = append(env, [2]string{"FAKECLI_COMPOSER_CARET_HOME", "1"})
+	}
+	if c.PasteOnly {
+		env = append(env, [2]string{"FAKECLI_COMPOSER_PASTE_ONLY", "1"})
 	}
 	return env
 }

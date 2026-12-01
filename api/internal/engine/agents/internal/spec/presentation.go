@@ -4,7 +4,12 @@ const (
 	DeliveryRestartTUI = "restart_tui"
 )
 
-const InputKeys = "keys"
+const InputPaste = "paste"
+
+const (
+	DuringTurn       = "turn"
+	DuringCompaction = "compaction"
+)
 
 const (
 	CatalogAdapterJSONTextSection      = "json_text_section"
@@ -43,18 +48,16 @@ type PromptSubmitSpec struct {
 	Fresh         InjectSteps        `yaml:"fresh"`
 	Resume        InjectSteps        `yaml:"resume"`
 	LeadingSigils *LeadingSigilsSpec `yaml:"leading_sigils"`
-	Steer         *SteerSpec         `yaml:"steer"`
 	Type          *PromptTypeSpec    `yaml:"type"`
 }
 
 type PromptTypeSpec struct {
-	Input           string             `yaml:"input"`
-	Submit          string             `yaml:"submit"`
-	ChunkBytes      int                `yaml:"chunk_bytes"`
-	ChunkIntervalMS int                `yaml:"chunk_interval_ms"`
-	SkipPrefixes    []string           `yaml:"skip_prefixes"`
-	SkipSuffixes    []string           `yaml:"skip_suffixes"`
-	Composer        PromptComposerSpec `yaml:"composer"`
+	Input         string             `yaml:"input"`
+	Submit        string             `yaml:"submit"`
+	AcceptsDuring []string           `yaml:"accepts_during"`
+	SkipPrefixes  []string           `yaml:"skip_prefixes"`
+	SkipSuffixes  []string           `yaml:"skip_suffixes"`
+	Composer      PromptComposerSpec `yaml:"composer"`
 }
 
 type PromptComposerSpec struct {
@@ -63,12 +66,6 @@ type PromptComposerSpec struct {
 }
 
 const GhostFaint = "faint"
-
-type SteerSpec struct {
-	SkipPrefixes []string `yaml:"skip_prefixes"`
-	Frame        string   `yaml:"frame"`
-	Reply        string   `yaml:"reply"`
-}
 
 type LeadingSigilsSpec struct {
 	Chars  []string `yaml:"chars"`

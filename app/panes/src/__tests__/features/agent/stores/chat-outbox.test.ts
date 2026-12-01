@@ -48,7 +48,7 @@ afterEach(() => {
 })
 
 const outbox = () => chatStore.getState().outbox.c1 ?? []
-const send = (text: string, steer = false) => sendPrompt('w1', 'c1', { text, steer })
+const send = (text: string) => sendPrompt('w1', 'c1', { text, acceptsDuring: [] })
 const sentId = (call = 0) => String(submit.mock.calls[call]?.[3])
 const flush = () => act(async () => {})
 
@@ -59,12 +59,12 @@ function busy() {
 }
 
 describe('chat outbox', () => {
-  it('takes a prompt steered into the turn back before Stop, and sends it after', async () => {
+  it('stops the turn without taking back a prompt the CLI already holds', async () => {
     seedFeed('c1', [busy().prompt('r1', 'then this')])
-    retract.mockResolvedValue({ state: 'retracted', text: 'then this' })
     await stopTurn('w1', 'c1')
-    expect(retract).toHaveBeenCalledBefore(stop)
-    expect(outbox().map((item) => [item.text, item.steer])).toEqual([['then this', false]])
+    expect(stop).toHaveBeenCalledTimes(1)
+    expect(retract).not.toHaveBeenCalled()
+    expect(outbox()).toEqual([])
   })
 
   it('symptom 5: Esc on a queued prompt restores it without a request', async () => {
@@ -303,7 +303,7 @@ describe('chat outbox', () => {
     expect(reported).toHaveBeenCalledTimes(1)
     expect(outbox()[0]?.error).toMatch(/session was lost/i)
     expect(stashed()).toEqual(['two'])
-    retryPrompt('w1', 'c1', outbox()[0]?.requestId ?? '', false)
+    retryPrompt('w1', 'c1', outbox()[0]?.requestId ?? '', [])
     await flush()
     expect(stashed()).toEqual([])
   })
@@ -372,7 +372,7 @@ describe('chat outbox', () => {
   it('commits a staged pick only once the daemon took the prompt', async () => {
     seedFeed('c1', [])
     writeChat({ id: 'c1', model: 'old', effort: 'low' })
-    sendPrompt('w1', 'c1', { text: 'go', steer: false, model: 'big', effort: '' })
+    sendPrompt('w1', 'c1', { text: 'go', acceptsDuring: [], model: 'big', effort: '' })
     expect(submit.mock.calls[0]?.slice(4, 7)).toEqual(['', 'big', ''])
     await flush()
     expect(readSelect((s) => selectAgentChat(s, 'c1'))).toMatchObject({ model: 'big', effort: '' })
@@ -382,7 +382,7 @@ describe('chat outbox', () => {
     const l = ledger('c1')
     seedFeed('c1', [l.prompt('r1', 'again'), l.settle('r1', false, 'not_acknowledged')])
 
-    retryPrompt('w1', 'c1', 'r1', false)
+    retryPrompt('w1', 'c1', 'r1', [])
 
     expect(submit).toHaveBeenCalledTimes(1)
     expect(submit.mock.calls[0]?.[2]).toBe('again')
@@ -397,8 +397,8 @@ describe('chat outbox', () => {
     const busyTurn = deferred<typeof accepted>()
     submit.mockReturnValue(busyTurn.promise)
 
-    retryPrompt('w1', 'c1', 'r1', false)
-    retryPrompt('w1', 'c1', 'r1', false)
+    retryPrompt('w1', 'c1', 'r1', [])
+    retryPrompt('w1', 'c1', 'r1', [])
 
     expect(submit).toHaveBeenCalledTimes(1)
     expect(outbox()).toHaveLength(1)

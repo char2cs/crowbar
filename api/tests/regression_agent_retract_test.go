@@ -161,24 +161,17 @@ func TestRegression_Symptom5_RetractingASettledPromptIs409(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, status, "nothing was sent under an unknown id")
 }
 
-func TestRegression_Symptom5_ALateAckAfterRetractIsRecordedAsAProviderTurn(t *testing.T) {
-	c := newTurnChat(t, newHarness(t))
-	c.startTurn(t, c.launch, "A")
+func TestRegression_Symptom5_APromptHandedToTheRunningCLIIsNotRetracted(t *testing.T) {
+	c := newTypedChat(t, kit.Composer{})
+	c.hook(t, "user_prompt", map[string]any{"prompt": "go", "prompt_id": "A"})
 	r1 := uuid.NewString()
-	require.Equal(t, http.StatusOK, postPrompt(t, c.h, c.imported, c.chatID, "late text", r1), "steered into turn A")
-	require.Equal(t, retractAnswer{State: "retracted", Text: "late text"}, c.retract(t, r1))
+	c.send(t, "late text", r1)
+	c.launch.AwaitSubmitted(t, 1)
 
-	c.hook(t, c.launch, "turn_stop", map[string]any{"prompt_id": "A", "last_assistant_message": ""})
-	c.hook(t, c.launch, "user_prompt", map[string]any{"prompt": "late text", "prompt_id": "B"})
+	status, _ := answerOf(t, c.h, repoBase(c.imported)+"/chats/"+c.chatID+"/prompts/"+r1+"/retract", nil)
 
-	assert.True(t, c.working(t), "the provider's own turn runs")
-	rows := c.feedRows(t)
-	late := rowsOf(t, rows, ledger.KindUserMessage, func(b ledger.UserMessage) bool { return b.Text == "late text" })
-	require.Len(t, late, 2, "r1's row, then the provider's")
-	assert.Equal(t, ledger.OriginCrowbar, late[0].Origin)
-	assert.Equal(t, ledger.OriginProvider, late[1].Origin)
-	assert.Empty(t, late[1].RequestID, "the late ack is not r1")
-	assert.Equal(t, []ledger.PromptSettled{{RequestID: r1, Reason: ledger.ReasonRetracted}}, settledAs(t, rows, r1),
-		"r1 stays retracted")
-	assert.Equal(t, ledger.KindTurnStarted, rows[len(rows)-1].Row.Kind, "the provider's prompt opened its turn")
+	assert.Equal(t, http.StatusConflict, status, "the CLI already holds it")
+	c.hook(t, "user_prompt", map[string]any{"prompt": "late text", "prompt_id": "A"})
+	assert.Equal(t, []ledger.PromptSettled{{RequestID: r1, Consumed: true, Reason: ledger.ReasonJoinedTurn}},
+		settledAs(t, chatRows(t, c.h, c.chatID), r1))
 }

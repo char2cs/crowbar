@@ -1,7 +1,5 @@
 package models
 
-import "time"
-
 type SpawnPlan struct {
 	Executable string
 	Argv       []string
@@ -22,7 +20,7 @@ type Capabilities struct {
 
 	Delivery string
 
-	PromptSteer bool
+	PromptAcceptsDuring []string
 
 	SlashCatalog bool
 
@@ -60,8 +58,7 @@ func (c Capabilities) Declares(kind string) bool {
 type PromptTyping struct {
 	Input             string
 	Submit            string
-	ChunkBytes        int
-	ChunkInterval     time.Duration
+	AcceptsDuring     []string
 	ComposerRowPrefix string
 	ComposerGhost     string
 	SkipPrefixes      []string

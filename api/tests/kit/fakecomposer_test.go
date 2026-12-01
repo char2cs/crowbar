@@ -176,6 +176,17 @@ func TestFakeComposer_MultiLinePasteIsOneMessage(t *testing.T) {
 	require.Equal(t, []string{"line one\nline two\n\nline four"}, p.launch.AwaitSubmitted(t, 1))
 }
 
+func TestFakeComposer_APasteOnlyComposerTakesPastesAndDropsTypedKeys(t *testing.T) {
+	p := startComposer(t, Composer{PasteOnly: true})
+	p.awaitCursor(len("> "))
+
+	p.write("typed")
+	p.write("\r")
+	p.write(pasteOpen + "pasted" + pasteClose + "\r")
+
+	require.Equal(t, []string{"", "pasted"}, p.launch.AwaitSubmitted(t, 2))
+}
+
 func TestFakeComposer_TypedTextIsADraftThatMovesTheCursorPastThePrefix(t *testing.T) {
 	p := startComposer(t, Composer{Prefix: "❯ "})
 	p.awaitCursor(uniseg.StringWidth("❯ "))

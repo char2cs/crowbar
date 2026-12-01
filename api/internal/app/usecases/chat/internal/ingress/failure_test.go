@@ -34,17 +34,6 @@ func TestMap_AFailureKeepsItsReasonAndItsReply(t *testing.T) {
 	assert.Equal(t, ledger.TurnFailed{Reason: ledger.ReasonTurnFailed, Detail: "boom"}, bodyOf[ledger.TurnFailed](t, rows[0]))
 }
 
-func TestMap_AFailureSettlesTheSteerItsTurnCarried(t *testing.T) {
-	c := liveChatRows(t)
-	c.typed("go")
-	c.commit(crowbarPrompt(t, "req-1", "and also", ledger.DeliverySteer))
-
-	rows, _ := c.mapped(engineagents.CanonicalEvent{Kind: engineagents.HookTurnFailed}, hooksSource())
-
-	require.Equal(t, []ledger.Kind{ledger.KindTurnFailed, ledger.KindPromptSettled}, kinds(rows))
-	assert.Equal(t, ledger.ReasonTurnFailed, bodyOf[ledger.PromptSettled](t, rows[1]).Reason)
-}
-
 func TestMap_AFailureWithNothingRunningSettlesTheCarriedPrompts(t *testing.T) {
 	c := liveChatRows(t)
 	c.commit(crowbarPrompt(t, "req-2", "hello", ledger.DeliveryRestart))
@@ -65,10 +54,9 @@ func TestNoticeRows_FailTheRunningTurnOrTheCarriedPrompts(t *testing.T) {
 
 	c := liveChatRows(t)
 	turnID := c.typed("go")
-	c.commit(crowbarPrompt(t, "req-1", "and also", ledger.DeliverySteer))
 	rows, err := noticeRows(c.st, "run-1", notice, Unrecorded{Answers: []liveText{{TurnID: turnID, ID: "a1", Text: "partial"}}})
 	require.NoError(t, err)
-	assert.Equal(t, []ledger.Kind{ledger.KindAssistantText, ledger.KindTurnFailed, ledger.KindPromptSettled}, kinds(rows))
+	assert.Equal(t, []ledger.Kind{ledger.KindAssistantText, ledger.KindTurnFailed}, kinds(rows))
 
 	rows, err = noticeRows(c.st, "run-2", notice, Unrecorded{})
 	require.NoError(t, err)

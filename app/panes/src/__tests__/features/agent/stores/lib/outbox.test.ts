@@ -23,7 +23,7 @@ const item = (requestId: string, extra: Partial<OutboxItem> = {}): OutboxItem =>
   wsId: 'w1',
   text: `text of ${requestId}`,
   state: 'queued',
-  steer: false,
+  acceptsDuring: [],
   ...extra,
 })
 
@@ -56,31 +56,41 @@ describe('nextToSend', () => {
   it('holds the head while a reply streams ahead of its rows', () => {
     const streaming = { ...emptyFeed(), liveTail: ['m:turn-1:m1'] }
     expect(nextToSend([item('a')], streaming, false)).toBeUndefined()
-    expect(nextToSend([item('a', { steer: true })], streaming, false)?.requestId).toBe('a')
+    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], streaming, false)?.requestId).toBe(
+      'a',
+    )
   })
 
-  it('steers a steerable prompt at once while a turn runs', () => {
-    expect(nextToSend([item('a', { steer: true })], running(), false)?.requestId).toBe('a')
+  it('hands a prompt over at once while a turn runs, to a CLI that takes one then', () => {
+    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], running(), false)?.requestId).toBe(
+      'a',
+    )
   })
 
-  it('queues a steerable prompt behind prompts already steered, never behind another delivery', () => {
+  it('hands a prompt over at once while the chat compacts, to a CLI that takes one then', () => {
     const l = ledger()
-    const steered = applyRows(emptyFeed(), [
+    const compacting = applyRows(emptyFeed(), [l.row('marker', { kind: 'compaction_started' })])
+    const during = item('a', { acceptsDuring: ['compaction'] })
+    expect(nextToSend([during], compacting, false)?.requestId).toBe('a')
+    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], compacting, false)).toBeUndefined()
+  })
+
+  it('sends one prompt at a time: the next waits for the CLI to receive the last', () => {
+    const l = ledger()
+    const handed = applyRows(emptyFeed(), [
       l.prompt('r0', 'earlier'),
       l.start('turn-1', 'r0'),
-      l.steer('s1', 'then this', 'turn-s1'),
+      l.sentInto('s1', 'then this', 'turn-s1'),
     ])
-    expect(nextToSend([item('a', { steer: true })], steered, false)?.requestId).toBe('a')
-    expect(nextToSend([item('a')], steered, false)).toBeUndefined()
-
-    const typed = applyRows(emptyFeed(), [ledger().delivered('t1', 'typed', 'type')])
-    expect(nextToSend([item('a', { steer: true })], typed, false)).toBeUndefined()
+    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], handed, false)).toBeUndefined()
+    const taken = applyRows(handed, [l.settle('s1', true, 'joined_turn')])
+    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], taken, false)?.requestId).toBe('a')
   })
 
-  it('never steers into the turn Stop was pressed on: the prompt is the next turn', () => {
+  it('never hands a prompt to the turn Stop was pressed on: the prompt is the next turn', () => {
     const feed = running()
     const stopping = { ...feed, facts: { ...feed.facts, stopping: 'turn-1' } }
-    expect(nextToSend([item('a', { steer: true })], stopping, false)).toBeUndefined()
+    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], stopping, false)).toBeUndefined()
   })
 
   it('never sends a prompt Esc is taking back', () => {

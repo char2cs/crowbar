@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -60,12 +59,6 @@ func (rs *Runners) submitPromptLocked(
 	live, descriptor, worktree, err := rs.promptTarget(ctx, chat)
 	if err != nil {
 		return domain.AgentPromptSubmission{}, err
-	}
-
-	if submission, handled, steerErr := rs.submitPromptSteered(
-		ctx, chat, clientRequestID, live, descriptor, text,
-	); handled {
-		return submission, steerErr
 	}
 
 	if submission, handled, typeErr := rs.submitPromptTyped(
@@ -139,7 +132,7 @@ func (rs *Runners) replayPriorPrompt(
 	if err != nil {
 		return domain.AgentPromptSubmission{}, true, fmt.Errorf("agent: submit prompt: %w", err)
 	}
-	prior, replay, err := priorPrompt(st, requestID, text, true)
+	prior, replay, err := priorPrompt(st, requestID, text)
 	if err != nil || !replay {
 		return domain.AgentPromptSubmission{}, err != nil, err
 	}
@@ -164,21 +157,17 @@ func (rs *Runners) settleOrphanedPrompts(ctx context.Context, chatID string) (le
 	return st, nil
 }
 
-func priorPrompt(st ledger.State, requestID, text string, queues bool) (ledger.Prompt, bool, error) {
+func priorPrompt(st ledger.State, requestID, text string) (ledger.Prompt, bool, error) {
 	p, ok := st.Receipt(requestID)
 	switch {
 	case ok && (p.Text != text || p.Status == ledger.PromptStatusSettled):
 		return p, false, ErrPromptRequestIDConflict
 	case ok:
 		return p, true, nil
-	case len(st.PendingPrompts()) > 0 && (!queues || !onlySteered(st.PendingPrompts())):
+	case len(st.PendingPrompts()) > 0:
 		return p, false, ErrPromptBusy
 	}
 	return p, false, nil
-}
-
-func onlySteered(pending []ledger.Prompt) bool {
-	return !slices.ContainsFunc(pending, func(p ledger.Prompt) bool { return p.Delivery != ledger.DeliverySteer })
 }
 
 func (rs *Runners) recordPrompt(
@@ -193,7 +182,7 @@ func (rs *Runners) recordPrompt(
 		if err := requireNoReadyMove(st); err != nil {
 			return nil, err
 		}
-		if _, replay, err := priorPrompt(st, requestID, text, delivery == ledger.DeliverySteer); err != nil || replay {
+		if _, replay, err := priorPrompt(st, requestID, text); err != nil || replay {
 			if err == nil {
 				err = ErrPromptRequestIDConflict
 			}

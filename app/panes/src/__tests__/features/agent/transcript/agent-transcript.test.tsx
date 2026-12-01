@@ -64,7 +64,7 @@ const outboxItem = (requestId: string): OutboxItem => ({
   wsId: 'ws-1',
   text: `prompt ${requestId}`,
   state: 'sending',
-  steer: false,
+  acceptsDuring: [],
 })
 
 describe('AgentTranscript', () => {

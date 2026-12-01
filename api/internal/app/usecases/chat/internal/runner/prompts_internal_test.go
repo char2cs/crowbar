@@ -194,7 +194,7 @@ func TestSpawnFailure_ALostSessionIsSessionLost(t *testing.T) {
 	assert.ErrorIs(t, spawnFailure(t.Context(), errors.New("fork failed")), ErrPromptOutcomeUnknown)
 }
 
-func TestRegression_SubmitPrompt_PromptsSentWhileATurnRunsQueueBehindEachOther(t *testing.T) {
+func TestRegression_SubmitPrompt_PromptsSentWhileATurnRunsAreHandedOverOneAtATime(t *testing.T) {
 	f := newTypedFixture(t, &typingTerm{screen: emptyComposer(t)})
 	running, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{RunnerID: f.live.ID})
 	require.NoError(t, err)
@@ -203,14 +203,14 @@ func TestRegression_SubmitPrompt_PromptsSentWhileATurnRunsQueueBehindEachOther(t
 
 	_, err = f.h.rs.SubmitPrompt(t.Context(), f.h.chatID, "first", first)
 	require.NoError(t, err)
-	_, err = f.h.rs.SubmitPrompt(t.Context(), f.h.chatID, "second", second)
-	require.NoError(t, err)
-	_, err = f.h.rs.SubmitPrompt(t.Context(), f.h.chatID, "/compact", command)
+	_, secondErr := f.h.rs.SubmitPrompt(t.Context(), f.h.chatID, "second", second)
+	_, commandErr := f.h.rs.SubmitPrompt(t.Context(), f.h.chatID, "/compact", command)
 
-	require.ErrorIs(t, err, ErrPromptBusy, "a command cannot queue behind them")
+	require.ErrorIs(t, secondErr, ErrPromptBusy, "the next waits for the CLI's receipt of the first")
+	require.ErrorIs(t, commandErr, ErrPromptBusy, "a command cannot go in mid-turn")
 	pending := chatState(t, f.h.rs.ledger).PendingPrompts()
-	require.Len(t, pending, 2)
-	assert.Equal(t, []string{first, second}, []string{pending[0].RequestID, pending[1].RequestID})
-	assert.Equal(t, ledger.DeliverySteer, pending[1].Delivery)
-	assert.Empty(t, f.term.written(), "queued behind the turn, nothing typed into it")
+	require.Len(t, pending, 1)
+	assert.Equal(t, first, pending[0].RequestID)
+	assert.Equal(t, ledger.DeliveryType, pending[0].Delivery)
+	assert.Equal(t, "first", f.pasted(t), "pasted into the running CLI")
 }

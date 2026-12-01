@@ -58,8 +58,8 @@ export function ledger(chatId = 'chat-1', from = 1) {
       row('ask_resolved', { askId, resolution: 'answered', optionIds }),
     delivered: (requestId: string, text: string, delivery: 'api' | 'restart' | 'type') =>
       row('user_message', { requestId, text, origin: 'crowbar', delivery }),
-    steer: (requestId: string, text: string, turnId: string) =>
-      row('user_message', { requestId, text, origin: 'crowbar', delivery: 'steer' }, { turnId }),
+    sentInto: (requestId: string, text: string, turnId: string) =>
+      row('user_message', { requestId, text, origin: 'crowbar', delivery: 'type' }, { turnId }),
   }
 }
 

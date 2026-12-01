@@ -88,7 +88,7 @@ export interface RowBodies {
     requestId?: string
     text: string
     origin: 'crowbar' | 'provider' | 'harness' | 'note'
-    delivery?: 'restart' | 'steer' | 'api' | 'type'
+    delivery?: 'restart' | 'api' | 'type'
     runnerId?: string
     retryOf?: string
   }

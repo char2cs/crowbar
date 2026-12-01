@@ -23,7 +23,7 @@ func mapFailure(st ledger.State, ev engineagents.CanonicalEvent, src Source) ([]
 			reply = ev.Message
 		}
 	}
-	failed, closes, fresh, err := ledger.FailTurnOf(st, src.RunnerID, ev.TurnID, fail)
+	failed, _, fresh, err := ledger.FailTurnOf(st, src.RunnerID, ev.TurnID, fail)
 	if err != nil {
 		return nil, Effects{}, err
 	}
@@ -40,15 +40,7 @@ func mapFailure(st ledger.State, ev engineagents.CanonicalEvent, src Source) ([]
 	if err != nil {
 		return nil, Effects{}, err
 	}
-	rows = append(rows, compacted...)
-	if closes {
-		settled, err := settleSteer(st, src.RunnerID, ledger.ReasonTurnFailed)
-		if err != nil {
-			return nil, Effects{}, err
-		}
-		rows = append(rows, settled...)
-	}
-	return rows, Effects{Ended: failed.TurnID}, nil
+	return append(rows, compacted...), Effects{Ended: failed.TurnID}, nil
 }
 
 func noticeRows(st ledger.State, runnerID string, notice engineagents.TerminalNotice, live Unrecorded) ([]ledger.Row, error) {
@@ -72,6 +64,5 @@ func noticeRows(st ledger.State, runnerID string, notice engineagents.TerminalNo
 	if err != nil {
 		return nil, err
 	}
-	settled, err := settleSteer(st, runnerID, ledger.ReasonTurnFailed)
-	return append(append(rows, failed), settled...), err
+	return append(rows, failed), nil
 }

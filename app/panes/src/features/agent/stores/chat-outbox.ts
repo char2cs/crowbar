@@ -16,6 +16,7 @@ import {
   savePromptStashes,
 } from '@/features/agent/composer/lib/prompt-stash-persistence'
 import { chatStore, type ChatStoreState } from '@/features/agent/stores/chat-store'
+import type { PromptMoment } from '@/features/agent/api/agent-providers-api'
 import { clearStopping, markStopping } from '@/features/agent/stores/feed-folds'
 import { entityOf, entityStore, patchEntities } from '@/core/entities/entity-store'
 import { entityKey } from '@/core/stream/host-scope'
@@ -38,7 +39,7 @@ import {
 
 export interface PromptInput {
   text: string
-  steer: boolean
+  acceptsDuring: readonly PromptMoment[]
   provider?: string
   model?: string
   effort?: string
@@ -280,40 +281,21 @@ export function retractNewest(wsId: string, chatId: string): Promise<string | nu
 
 export function stopTurn(wsId: string, chatId: string): Promise<void> {
   markStopping(chatId)
-  const steered = steeredInto(chatId)
-  if (steered.length === 0) return stop(wsId, chatId)
-  return Promise.all(steered.map((p) => takeBack(wsId, chatId, p.requestId, p.text))).then(
-    async (taken) => {
-      await stop(wsId, chatId)
-      for (const text of taken) if (text !== null) sendPrompt(wsId, chatId, { text, steer: false })
-    },
-  )
-}
-
-const stop = (wsId: string, chatId: string) =>
-  stopChat(wsId, chatId).then(
+  return stopChat(wsId, chatId).then(
     () => undefined,
     (error: unknown) => {
       clearStopping(chatId)
       report(error, { action: 'Couldn’t stop the turn' })
     },
   )
-
-function steeredInto(chatId: string): { requestId: string; text: string }[] {
-  const feed = chatStore.getState().feeds[chatId]
-  if (!feed?.facts.running) return []
-  const held: { requestId: string; text: string }[] = []
-  for (const id of feed.order) {
-    const item = feed.items.get(id)
-    if (item?.kind !== 'user' || !item.requestId) continue
-    if (feed.facts.prompts[item.requestId]?.state === 'pending') {
-      held.push({ requestId: item.requestId, text: item.text })
-    }
-  }
-  return held
 }
 
-export function retryPrompt(wsId: string, chatId: string, requestId: string, steer: boolean) {
+export function retryPrompt(
+  wsId: string,
+  chatId: string,
+  requestId: string,
+  acceptsDuring: readonly PromptMoment[],
+) {
   const freshId = mintRequestId()
   const feed = chatStore.getState().feeds[chatId]
   const row = feed?.items.get(`p:${requestId}`)
@@ -321,7 +303,13 @@ export function retryPrompt(wsId: string, chatId: string, requestId: string, ste
   update(chatId, (items) => {
     const retried = retryFailed(items, requestId, freshId)
     if (retried !== items || row?.kind !== 'user' || !feed) return retried
-    const fresh: OutboxItem = { requestId: freshId, wsId, text: row.text, state: 'queued', steer }
+    const fresh: OutboxItem = {
+      requestId: freshId,
+      wsId,
+      text: row.text,
+      state: 'queued',
+      acceptsDuring,
+    }
     return retryRow(items, feed.facts, row, fresh)
   })
   drain(chatId)

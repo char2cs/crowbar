@@ -31,6 +31,7 @@ type composer struct {
 	ghost       string
 	busy        bool
 	caretHome   bool
+	pasteOnly   bool
 	draft       string
 	inPaste     bool
 	unprocessed string
@@ -48,6 +49,7 @@ func composerFromEnv(out io.Writer, dir, seg string) *composer {
 		ghost:     os.Getenv("FAKECLI_COMPOSER_GHOST"),
 		busy:      os.Getenv("FAKECLI_COMPOSER_BUSY") != "",
 		caretHome: os.Getenv("FAKECLI_COMPOSER_CARET_HOME") != "",
+		pasteOnly: os.Getenv("FAKECLI_COMPOSER_PASTE_ONLY") != "",
 		draft:     os.Getenv("FAKECLI_COMPOSER_DRAFT"),
 	}
 }
@@ -153,6 +155,9 @@ func (c *composer) stepTyped() (bool, error) {
 	}
 	typed := c.unprocessed[:1]
 	c.unprocessed = c.unprocessed[1:]
+	if c.pasteOnly {
+		return true, nil
+	}
 	c.take(typed)
 	if c.busy {
 		return true, nil

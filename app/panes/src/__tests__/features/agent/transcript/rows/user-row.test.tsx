@@ -56,7 +56,7 @@ describe('UserRow', () => {
     seedFeed('c1', [])
     draw()
 
-    act(() => void sendPrompt('w1', 'c1', { text: 'right away', steer: false }))
+    act(() => void sendPrompt('w1', 'c1', { text: 'right away', acceptsDuring: [] }))
 
     expect(screen.getByText('right away')).toBeInTheDocument()
     expect(rowOf(queuedId())).toHaveAttribute('data-state', 'sending')
@@ -79,7 +79,7 @@ describe('UserRow', () => {
     const l = ledger('c1')
     seedFeed('c1', [l.prompt('r0', 'earlier'), l.start('turn-0', 'r0')])
     draw()
-    act(() => void sendPrompt('w1', 'c1', { text: 'next please', steer: false }))
+    act(() => void sendPrompt('w1', 'c1', { text: 'next please', acceptsDuring: [] }))
     const requestId = queuedId()
     expect(chatStore.getState().outbox.c1?.[0]?.state).toBe('queued')
     expect(rowOf(requestId)).toBeNull()
@@ -103,7 +103,7 @@ describe('UserRow', () => {
     seedFeed('c1', [])
     submit.mockRejectedValueOnce(new ApiError('model is unknown: invalid argument', 400))
     draw()
-    act(() => void sendPrompt('w1', 'c1', { text: 'try me', steer: false }))
+    act(() => void sendPrompt('w1', 'c1', { text: 'try me', acceptsDuring: [] }))
     const requestId = queuedId()
     await act(async () => {})
 
@@ -162,7 +162,7 @@ describe('UserRow', () => {
     draw()
     expect(screen.getByLabelText('Retry prompt')).toBeInTheDocument()
 
-    act(() => retryPrompt('w1', 'c1', 'r1', false))
+    act(() => retryPrompt('w1', 'c1', 'r1', []))
 
     expect(rowOf('r1')).not.toBeNull()
     expect(screen.queryByLabelText('Retry prompt')).not.toBeInTheDocument()
@@ -173,7 +173,7 @@ describe('UserRow', () => {
     seedFeed('c1', [l.prompt('r1', 'hello?'), l.settle('r1', false, 'not_acknowledged')])
     draw()
 
-    await act(async () => retryPrompt('w1', 'c1', 'r1', false))
+    await act(async () => retryPrompt('w1', 'c1', 'r1', []))
     const retryId = submit.mock.calls[0]![3]
     expect(submit.mock.calls[0]![7]).toBe('r1')
     act(() => applyFeedFrame('c1', { type: 'row', row: l.prompt(retryId, 'hello?', 'r1') }))

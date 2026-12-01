@@ -15,7 +15,7 @@ const failed = (patch: Partial<OutboxItem> = {}): OutboxItem => ({
   wsId: 'ws-1',
   text: 'ship it',
   state: 'failed',
-  steer: true,
+  acceptsDuring: ['turn'],
   ...patch,
 })
 
@@ -41,7 +41,7 @@ describe('SendFailureTray', () => {
     expect(screen.getByTestId('agent-send-failure')).toHaveTextContent('Your message was not sent')
     expect(screen.queryByText(/ECONNRESET/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-    expect(retryPrompt).toHaveBeenCalledWith('ws-1', 'chat-1', 'r1', true)
+    expect(retryPrompt).toHaveBeenCalledWith('ws-1', 'chat-1', 'r1', ['turn'])
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
     expect(discardPrompt).toHaveBeenCalledWith('chat-1', 'r1')
   })

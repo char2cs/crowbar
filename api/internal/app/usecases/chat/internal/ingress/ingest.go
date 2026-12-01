@@ -1,7 +1,6 @@
 package ingress
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -189,10 +188,6 @@ func (r *Recorder) prepare(
 	ctx context.Context, chat domain.Chat, runner engineagents.Runner, agent engineagents.Agent,
 	ev engineagents.CanonicalEvent, raw []byte, src *Source,
 ) engineagents.AnswerCapability {
-	src.Steer = func(p ledger.Prompt) ([]byte, bool) {
-		stdout, ok := agent.PromptSteer(cmp.Or(p.Dispatch, p.Text))
-		return []byte(stdout), ok && src.Channel == engineagents.ChannelHooks
-	}
 	src.Command = agent.PromptIsCommand
 	src.EndsAtAction = agent.AnswerEndsAtAction()
 	if endsText(ev.Kind) && src.EndsAtAction {

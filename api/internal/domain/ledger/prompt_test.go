@@ -12,14 +12,14 @@ import (
 func TestReceipt_CarriesWhatTheUserMessageRecorded(t *testing.T) {
 	msg := row(t, ledger.KindUserMessage, "T1", ledger.UserMessage{
 		RequestID: "r1", Text: "hello", Origin: ledger.OriginCrowbar,
-		Delivery: ledger.DeliverySteer, RunnerID: "run-1", Dispatch: "hello, escaped",
+		Delivery: ledger.DeliveryType, RunnerID: "run-1", Dispatch: "hello, escaped",
 	})
 	st := ledger.Fold("c1", sequenced(t, msg))
 
 	got, ok := st.Receipt("r1")
 	require.True(t, ok)
 	assert.Equal(t, ledger.Prompt{
-		RequestID: "r1", TurnID: "T1", Text: "hello", Dispatch: "hello, escaped", Delivery: "steer", RunnerID: "run-1",
+		RequestID: "r1", TurnID: "T1", Text: "hello", Dispatch: "hello, escaped", Delivery: "type", RunnerID: "run-1",
 		Status: ledger.PromptStatusPending, At: msg.At,
 	}, got)
 }
@@ -116,14 +116,13 @@ func TestSettleOvertaken_SettlesOnlyTheTypedPromptsThatRunnerCarries(t *testing.
 	st := ledger.Fold("c1", sequenced(t,
 		msg("typed", "run-1", ledger.DeliveryType),
 		msg("restart", "run-1", ledger.DeliveryRestart),
-		msg("steer", "run-1", ledger.DeliverySteer),
 		msg("elsewhere", "run-2", ledger.DeliveryType),
 	))
 
 	rows, err := ledger.SettleOvertaken(st, "run-1")
 	require.NoError(t, err)
 	assert.Equal(t, []ledger.PromptSettled{{RequestID: "typed", Reason: "not_acknowledged"}}, settled(t, rows),
-		"a launch or a steer is not handed to the composer the other prompt came through")
+		"a launch is not handed to the composer the other prompt came through")
 }
 
 func TestSettleOrphaned_SettlesPromptsWhoseCarrierIsNotLive(t *testing.T) {

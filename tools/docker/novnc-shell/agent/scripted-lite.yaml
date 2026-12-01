@@ -314,10 +314,6 @@ presentation:
     resume:
       - pass_arg: { positional: "--" }
       - pass_arg: { positional: "{message}" }
-    steer:
-      skip_prefixes: ["/", "!", "#"]
-      frame: "Message from the user, typed while you were working:\n\n{message}"
-      reply: '{"decision":"block","reason":{message_json}}'
 model:
   available: [scripted-small, scripted-large]
   strategy: restart_tui

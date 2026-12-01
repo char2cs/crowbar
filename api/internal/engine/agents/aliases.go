@@ -73,6 +73,11 @@ const (
 )
 
 const (
+	DuringTurn       = spec.DuringTurn
+	DuringCompaction = spec.DuringCompaction
+)
+
+const (
 	HookSessionStart    = spec.HookSessionStart
 	HookUserPrompt      = spec.HookUserPrompt
 	HookTurnStop        = spec.HookTurnStop

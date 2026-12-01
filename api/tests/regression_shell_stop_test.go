@@ -36,11 +36,11 @@ const shellStopEvent = `  shell_stop:
     send: { text: "End background task {shell_id} now." }
 `
 
-func newShellStopFixture(t *testing.T, declaresStop bool) steerFixture {
+func newShellStopFixture(t *testing.T, declaresStop bool) restartFixture {
 	t.Helper()
 	h := newHarness(t)
-	f := steerFixture{h: h, provider: "shellstopstub", launches: filepath.Join(t.TempDir(), "launches")}
-	yaml := fmt.Sprintf(steerStubDescriptorYAML, f.provider, f.launches, kit.FakeCLIPath(t))
+	f := restartFixture{h: h, provider: "shellstopstub", launches: filepath.Join(t.TempDir(), "launches")}
+	yaml := fmt.Sprintf(restartStubDescriptorYAML, f.provider, f.launches, kit.FakeCLIPath(t))
 	extra := shellStopToolEvents
 	if declaresStop {
 		extra += shellStopEvent
@@ -55,33 +55,37 @@ func newShellStopFixture(t *testing.T, declaresStop bool) steerFixture {
 	return f
 }
 
-func (f steerFixture) stopPath(shellID string) string {
+func (f restartFixture) stopPath(shellID string) string {
 	return repoBase(f.imported) + "/chats/" + f.chatID + "/shells/" + shellID + "/stop"
 }
 
-func (f steerFixture) shell(t *testing.T, id string) ledger.Shell {
-	t.Helper()
-	shell, ok := chatState(t, f.h, f.chatID).ShellOf(id)
-	require.True(t, ok)
-	return shell
-}
-
 func TestRegression_StoppingAShellAsksTheAgentAndWaitsForItsEnd(t *testing.T) {
-	f := newShellStopFixture(t, true)
+	c := newTypedChat(t, kit.Composer{})
+	c.hook(t, "user_prompt", map[string]any{"prompt": "serve it", "prompt_id": "P1"})
+	c.hook(t, "tool_post", map[string]any{
+		"tool_use_id": "c1", "tool_name": "Bash", "tool_input": map[string]any{"command": "npm run dev"},
+		"tool_response": map[string]any{"backgroundTaskId": "sh-1"}, "prompt_id": "P1",
+	})
+	stop := repoBase(c.imported) + "/chats/" + c.chatID + "/shells/sh-1/stop"
+	shell := func() ledger.Shell {
+		sh, ok := chatState(t, c.h, c.chatID).ShellOf("sh-1")
+		require.True(t, ok)
+		return sh
+	}
 
-	f.h.post(f.stopPath("sh-1"), nil, http.StatusAccepted, nil)
+	c.h.post(stop, nil, http.StatusAccepted, nil)
 
-	shell := f.shell(t, "sh-1")
-	assert.True(t, shell.Live(), "the shell is not closed until the agent really ends it")
-	assert.True(t, shell.Stopping)
-	f.h.post(f.stopPath("sh-1"), nil, http.StatusAccepted, nil)
-	reply := f.hook(t, "turn_stop", `{"session_id":"sid-1","last_assistant_message":"ok"}`)
-	assert.JSONEq(t, `{"decision":"block","reason":"STEERED: End background task sh-1 now."}`, reply)
-	assert.Equal(t, 1, strings.Count(fmt.Sprint(readRecordedMessages(t, f.h, f.imported, f.chatID)), "End background task"),
-		"a second ask sends nothing more")
+	assert.True(t, shell().Live(), "the shell is not closed until the agent really ends it")
+	assert.True(t, shell().Stopping)
+	c.h.post(stop, nil, http.StatusAccepted, nil)
+	assert.Equal(t, []string{"Stop the background task sh-1 now."}, c.launch.AwaitSubmitted(t, 1),
+		"the running CLI is asked mid-turn")
+	assert.Len(t, c.pending(t), 1, "a second ask sends nothing more")
 
-	f.hook(t, "tool_post", `{"session_id":"sid-1","tool_use_id":"c2","tool_name":"Halt","stop":"sh-1"}`)
-	assert.Equal(t, ledger.ShellStopped, f.shell(t, "sh-1").Status)
+	c.hook(t, "tool_post", map[string]any{
+		"tool_use_id": "c2", "tool_name": "TaskStop", "tool_input": map[string]any{"task_id": "sh-1"}, "prompt_id": "P1",
+	})
+	assert.Equal(t, ledger.ShellStopped, shell().Status)
 }
 
 func TestRegression_StoppingAShellThatIsNotRunningIsRefused(t *testing.T) {

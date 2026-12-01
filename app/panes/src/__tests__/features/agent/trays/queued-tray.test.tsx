@@ -9,7 +9,7 @@ const item = (requestId: string, text: string): OutboxItem => ({
   wsId: 'ws-1',
   text,
   state: 'queued',
-  steer: false,
+  acceptsDuring: [],
 })
 
 const hold = (items: OutboxItem[]) => chatStore.setState({ outbox: { 'chat-1': items } })

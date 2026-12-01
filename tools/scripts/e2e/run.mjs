@@ -13,7 +13,6 @@ import subagent from './scenarios/subagent.mjs'
 import codexOrder from './scenarios/codex-order.mjs'
 import workingLine from './scenarios/working-line.mjs'
 import permissionFrame from './scenarios/permission-frame.mjs'
-import steer from './scenarios/steer.mjs'
 import workspaceSwitch from './scenarios/workspace-switch.mjs'
 import sidebarBand from './scenarios/sidebar-band.mjs'
 import menuRename from './scenarios/menu-rename.mjs'
@@ -26,7 +25,6 @@ const SCENARIOS = [
   codexOrder,
   workingLine,
   permissionFrame,
-  steer,
   workspaceSwitch,
   sidebarBand,
   menuRename,

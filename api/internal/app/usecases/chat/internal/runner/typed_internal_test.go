@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/rivo/uniseg"
@@ -74,7 +73,6 @@ func newTypedFixture(t *testing.T, term seamTerm) typedFixture {
 	t.Helper()
 	h := newSpawnHarness(t, "")
 	h.rs.term = term
-	h.rs.pause = func(context.Context, time.Duration) error { return nil }
 	h.rs.home = func() (string, error) { return h.home, nil }
 	h.rs.chats = stubChatsForSpawn{chat: domain.Chat{ID: h.chatID, WorkspaceID: "ws-1", ProviderID: "claude"}}
 	h.rs.conversations = reviveConversations{provider: "claude"}
@@ -134,20 +132,15 @@ func (f typedFixture) subagentOutlivingTurn(t *testing.T) {
 	require.True(t, st.Busy() && !running, "precondition: only a subagent runs")
 }
 
-func (f typedFixture) typedText() string {
-	var b strings.Builder
-	writes := f.term.written()
-	for _, w := range writes[:len(writes)-1] {
-		b.WriteString(w.data)
-	}
-	return b.String()
-}
-
-func (f typedFixture) liveDescriptor(t *testing.T) engineagents.Agent {
+func (f typedFixture) pasted(t *testing.T) string {
 	t.Helper()
-	d, err := f.h.rs.agents.Get(t.Context(), f.h.home, "claude")
-	require.NoError(t, err)
-	return d
+	writes := f.term.written()
+	require.Len(t, writes, 1, "one write carries the paste and its submit")
+	text, ok := strings.CutPrefix(writes[0].data, "\x1b[200~")
+	require.True(t, ok, "a bracketed paste")
+	text, ok = strings.CutSuffix(text, "\x1b[201~\r")
+	require.True(t, ok, "closed, then submitted")
+	return text
 }
 
 func TestSubmitPrompt_AnIdleCLIWithAnEmptyComposerIsTypedInto(t *testing.T) {
@@ -169,9 +162,8 @@ func TestSubmitPrompt_AnIdleCLIWithAnEmptyComposerIsTypedInto(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, domain.AgentPromptSubmission{RunnerID: f.live.ID, TerminalSessionID: f.live.TerminalSession}, got)
 			assert.Equal(t, []termWrite{
-				{sessionID: f.live.TerminalSession, data: "rename the helper"},
-				{sessionID: f.live.TerminalSession, data: "\r"},
-			}, f.term.written(), "the words, then the submit key as a write of its own")
+				{sessionID: f.live.TerminalSession, data: "\x1b[200~rename the helper\x1b[201~\r"},
+			}, f.term.written(), "the words pasted, then the submit key, in one write")
 			p := promptReceipt(t, f.h.rs.ledger, requestID)
 			assert.Equal(t, ledger.DeliveryType, p.Delivery)
 			assert.Equal(t, f.live.ID, p.RunnerID)
@@ -182,30 +174,59 @@ func TestSubmitPrompt_AnIdleCLIWithAnEmptyComposerIsTypedInto(t *testing.T) {
 	}
 }
 
-func TestSubmitPrompt_ALongMultiLineMessageIsTypedInPacedChunks(t *testing.T) {
+func TestSubmitPrompt_ALongMultiLineMessageIsPastedWhole(t *testing.T) {
 	f := newTypedFixture(t, &typingTerm{screen: emptyComposer(t)})
-	typing, ok := f.liveDescriptor(t).PromptType()
-	require.True(t, ok)
-	var pauses []time.Duration
-	f.h.rs.pause = func(_ context.Context, d time.Duration) error { pauses = append(pauses, d); return nil }
-	text := strings.Repeat("> a quoted line that goes on for a while, with words\n\nanother paragraph here.\n\n", 7)
-	require.Greater(t, len(text), 500)
+	text := strings.Repeat("> a quoted line that goes on for a while, with words\n\nanother paragraph here.\n\n", 500)
+	require.Greater(t, len(text), 32*1024)
 
 	_, err := f.h.rs.SubmitPrompt(t.Context(), f.h.chatID, text, uuid.NewString())
 
 	require.NoError(t, err)
-	writes := f.term.written()
-	require.Greater(t, len(writes), 2)
-	for _, w := range writes[:len(writes)-1] {
-		assert.LessOrEqual(t, len(w.data), typing.ChunkBytes)
-		assert.NotContains(t, w.data, "\x1b")
+	assert.Equal(t, text, f.pasted(t), "every byte pasted at once")
+}
+
+func TestSubmitPrompt_APromptDuringATurnOrACompactionIsTypedIntoTheCLIThatTakesIt(t *testing.T) {
+	for name, setup := range map[string]func(*testing.T, typedFixture){
+		"a turn is running": func(t *testing.T, f typedFixture) {
+			t.Helper()
+			f.appendRows(t, turnStarted(t, f.live.ID))
+		},
+		"a compaction is running": func(t *testing.T, f typedFixture) {
+			t.Helper()
+			marker, err := ledger.NewRow(ledger.KindMarker, "", "",
+				ledger.Marker{Kind: ledger.MarkerCompactionStarted, ProviderTurnID: "pt-0"})
+			require.NoError(t, err)
+			f.appendRows(t, marker)
+		},
+		"a compaction inside a running turn": func(t *testing.T, f typedFixture) {
+			t.Helper()
+			marker, err := ledger.NewRow(ledger.KindMarker, "T-1", "", ledger.Marker{Kind: ledger.MarkerCompactionStarted})
+			require.NoError(t, err)
+			f.appendRows(t, turnStarted(t, f.live.ID), marker)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newTypedFixture(t, &typingTerm{screen: emptyComposer(t)})
+			setup(t, f)
+			requestID := uuid.NewString()
+
+			_, err := f.h.rs.SubmitPrompt(t.Context(), f.h.chatID, "and the tests", requestID)
+
+			require.NoError(t, err)
+			assert.Equal(t, "and the tests", f.pasted(t))
+			p := promptReceipt(t, f.h.rs.ledger, requestID)
+			assert.Equal(t, ledger.DeliveryType, p.Delivery)
+			assert.Equal(t, ledger.PromptStatusPending, p.Status, "the CLI's hook is its receipt")
+			assert.Equal(t, 1, f.term.callCount(), "no CLI is launched")
+		})
 	}
-	assert.Equal(t, text, f.typedText(), "every byte typed, nothing wrapped")
-	assert.Equal(t, typing.Submit, writes[len(writes)-1].data)
-	require.Len(t, pauses, len(writes)-1, "a pause between every pair of writes")
-	for _, d := range pauses {
-		assert.Equal(t, typing.ChunkInterval, d)
-	}
+}
+
+func turnStarted(t *testing.T, runnerID string) ledger.Row {
+	t.Helper()
+	row, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{RunnerID: runnerID})
+	require.NoError(t, err)
+	return row
 }
 
 func TestSubmitPrompt_ACLIThatCannotBeTypedIntoIsNotTyped(t *testing.T) {
@@ -215,11 +236,9 @@ func TestSubmitPrompt_ACLIThatCannotBeTypedIntoIsNotTyped(t *testing.T) {
 		delivery string
 		wantErr  error
 	}{
-		"a turn is running": {text: "and the tests", delivery: ledger.DeliverySteer, setup: func(t *testing.T, f typedFixture) {
+		"a turn is running and the message is a command": {text: "/compact", wantErr: ErrPromptBusy, setup: func(t *testing.T, f typedFixture) {
 			t.Helper()
-			row, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{RunnerID: f.live.ID})
-			require.NoError(t, err)
-			f.appendRows(t, row)
+			f.appendRows(t, turnStarted(t, f.live.ID))
 		}},
 		"another prompt is pending": {text: "next", wantErr: ErrPromptBusy, setup: func(t *testing.T, f typedFixture) {
 			t.Helper()
@@ -371,8 +390,7 @@ func TestSubmitPrompt_AResendIsNeverTypedTwice(t *testing.T) {
 	_, err = f.h.rs.SubmitPrompt(t.Context(), f.h.chatID, "hello", requestID)
 	require.NoError(t, err)
 
-	assert.Equal(t, "hello", f.typedText(), "typed once, with its submit key")
-	assert.Len(t, f.term.written(), 2)
+	assert.Equal(t, "hello", f.pasted(t), "typed once, with its submit key")
 }
 
 func TestSubmitPrompt_ATypedAttachmentIsGuardedAndMaterialised(t *testing.T) {
@@ -386,8 +404,7 @@ func TestSubmitPrompt_ATypedAttachmentIsGuardedAndMaterialised(t *testing.T) {
 	_, err = f.h.rs.SubmitPrompt(t.Context(), f.h.chatID, text, uuid.NewString())
 
 	require.NoError(t, err)
-	require.Len(t, f.term.written(), 2)
-	assert.Equal(t, " ![shot]("+stored+") what is this", f.typedText())
+	assert.Equal(t, " ![shot]("+stored+") what is this", f.pasted(t))
 }
 
 func TestSubmitPromptTyped_ARunnerOverAnAPIConnectionOrAttachedViewIsNotTyped(t *testing.T) {
