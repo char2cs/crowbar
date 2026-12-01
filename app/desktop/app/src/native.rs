@@ -1,7 +1,7 @@
 mod alert;
 #[cfg(target_os = "linux")]
 mod file_chooser;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) mod float;
 mod menu;
 

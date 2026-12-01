@@ -1,11 +1,10 @@
 mod appkit_parent;
 mod clip_shape;
 mod context_menu;
+mod float_placer;
 mod frost;
 mod haptic;
 mod history_refusal;
-mod menu_pick;
-mod menu_row;
 mod motion_watch;
 mod page_clip;
 mod process_exit;
@@ -13,11 +12,11 @@ mod scroll_monitor;
 
 pub use appkit_parent::{AppkitParent, on_next_turn};
 pub use clip_shape::ClipShape;
-pub use context_menu::ContextMenu;
+pub use context_menu::{ContextMenu, MenuRow};
+pub use float_placer::FloatPlacer;
 pub use frost::{Frost, frost_window};
 pub use haptic::alignment_tick;
 pub use history_refusal::HistoryRefusal;
-pub use menu_row::MenuRow;
 pub use motion_watch::follow_motion;
 pub use page_clip::PageClip;
 pub use page_clip::page_pixels::PagePixels;

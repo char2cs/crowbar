@@ -8,9 +8,7 @@ use objc2_app_kit::{NSEvent, NSEventMask, NSEventModifierFlags, NSEventPhase, NS
 
 use crate::error::Error;
 use crate::macos::appkit_parent::AppkitParent;
-use crate::scroll_phase::ScrollPhase;
-use crate::scroll_sample::ScrollSample;
-use crate::scroll_verdict::ScrollVerdict;
+use crate::scroll::{ScrollPhase, ScrollSample, ScrollVerdict};
 
 #[derive(Debug)]
 pub struct ScrollMonitor(Retained<AnyObject>);

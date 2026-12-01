@@ -149,7 +149,7 @@ mod tests {
     use x11rb::protocol::xproto::{CreateWindowAux, WindowClass};
 
     use super::*;
-    use crate::linux::float::Card;
+    use crate::card::Card;
 
     fn child(
         connection: &RustConnection,

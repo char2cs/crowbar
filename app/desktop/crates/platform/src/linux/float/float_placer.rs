@@ -9,8 +9,8 @@ use x11rb::protocol::xproto::{
 };
 use x11rb::rust_connection::RustConnection;
 
+use crate::card::Card;
 use crate::error::Error;
-use crate::linux::float::card::Card;
 use crate::linux::float::region::rectangles;
 
 #[derive(Debug)]

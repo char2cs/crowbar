@@ -1,4 +1,4 @@
-use crate::linux::float::Card;
+use crate::card::Card;
 use crate::linux::page_shape::rounded::Rounded;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

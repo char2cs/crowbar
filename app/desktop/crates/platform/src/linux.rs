@@ -9,7 +9,7 @@ mod x11_session;
 mod xdnd_proxy;
 mod xlib_parent;
 
-pub use float::{Card, FloatPlacer};
+pub use float::FloatPlacer;
 pub use focus_change::FocusChange;
 pub use input_focus::InputFocus;
 pub use keyboard::{KeyMap, UsKey};

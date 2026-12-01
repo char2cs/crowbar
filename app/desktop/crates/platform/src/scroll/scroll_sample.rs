@@ -1,4 +1,4 @@
-use crate::scroll_phase::ScrollPhase;
+use crate::scroll::ScrollPhase;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ScrollSample {

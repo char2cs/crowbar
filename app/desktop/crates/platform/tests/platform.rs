@@ -1,4 +1,7 @@
 #[cfg(target_os = "macos")]
+#[path = "support/float_panel.rs"]
+mod float_panel;
+#[cfg(target_os = "macos")]
 #[path = "support/page_keys.rs"]
 mod page_keys;
 
@@ -36,6 +39,9 @@ mod appkit {
         let main_thread =
             MainThreadMarker::new().ok_or("the AppKit cases must run on the main thread")?;
         crate::page_keys::a_focused_page_is_asked_before_the_view_holding_it(main_thread)?;
+        crate::float_panel::a_float_panel_rides_its_owner_and_takes_the_pointer_only_on_its_cards(
+            main_thread,
+        )?;
         finds_a_nested_view_of_an_open_window_and_presents_it(main_thread)?;
         a_view_no_open_window_shows_is_not_found(main_thread)?;
         frosting_puts_one_blur_view_under_the_window_s_content(main_thread)?;
@@ -121,7 +127,7 @@ mod appkit {
         .ok_or("no end marker".into())
     }
 
-    fn delivered(
+    pub(crate) fn delivered(
         main_thread: MainThreadMarker,
         events: &[Retained<NSEvent>],
     ) -> Result<(), String> {
