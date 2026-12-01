@@ -92,7 +92,7 @@ func (rs *Runners) typeLocked(
 			var ok bool
 			write, ok = in.descriptor.PromptTypeWrite(st.MoveNote() + in.dispatch)
 			typing, _ := in.descriptor.PromptType()
-			return requireTypeable(st, ok, typing.AcceptsDuring)
+			return requireTypeable(st, in.live.ID, ok, typing.AcceptsDuring)
 		})
 	if errors.Is(err, errNotTypeable) {
 		return false, nil
@@ -117,13 +117,16 @@ func composerReady(screens engineterminal.ScreenStateReader, sessionID string, d
 		})
 }
 
-func requireTypeable(st ledger.State, typeable bool, during []string) error {
+func requireTypeable(st ledger.State, carrier string, typeable bool, during []string) error {
 	_, running := st.RunningTurn()
 	compacting, _ := st.Compaction()
 	_, moving := st.PendingMove()
 	refused := running && !slices.Contains(during, engineagents.DuringTurn) ||
 		compacting && !slices.Contains(during, engineagents.DuringCompaction)
-	if !typeable || refused || moving || len(st.PendingPrompts()) > 0 {
+	elsewhere := slices.ContainsFunc(st.PendingPrompts(), func(p ledger.Prompt) bool {
+		return p.Delivery != ledger.DeliveryType || p.RunnerID != carrier
+	})
+	if !typeable || refused || moving || elsewhere {
 		return errNotTypeable
 	}
 	return nil

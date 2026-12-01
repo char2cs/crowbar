@@ -1,6 +1,10 @@
 package ingress
 
 import (
+	"slices"
+	"strings"
+	"unicode"
+
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
@@ -38,10 +42,14 @@ func openRows(st ledger.State, started ledger.TurnStarted, src Source) ([]ledger
 	case "":
 		return bareTurn(started)
 	case ledger.OriginProvider:
-		if p, ok := pendingFor(st, src); ok {
-			started.RequestID = p.RequestID
-			row, err := ledger.NewRow(ledger.KindTurnStarted, p.TurnID, "", started)
-			return []ledger.Row{row}, err
+		if taken := receivedFor(st, src); len(taken) > 0 {
+			started.RequestID = taken[0].RequestID
+			row, err := ledger.NewRow(ledger.KindTurnStarted, taken[0].TurnID, "", started)
+			if err != nil {
+				return nil, err
+			}
+			joined, err := settleJoined(st, taken[1:])
+			return append([]ledger.Row{row}, joined...), err
 		}
 		if wordless {
 			return bareTurn(started)
@@ -66,20 +74,49 @@ func pendingFor(st ledger.State, src Source) (ledger.Prompt, bool) {
 	return ledger.Prompt{}, false
 }
 
+func receivedFor(st ledger.State, src Source) []ledger.Prompt {
+	if p, ok := pendingFor(st, src); ok {
+		return []ledger.Prompt{p}
+	}
+	rest := strings.TrimSpace(src.Prompt.Text)
+	var run []ledger.Prompt
+	for _, p := range st.PendingPrompts() {
+		if p.RunnerID != src.RunnerID || p.Delivery != ledger.DeliveryType {
+			continue
+		}
+		text := strings.TrimSpace(p.Text)
+		if rest == "" || text == "" || !strings.HasPrefix(rest, text) {
+			break
+		}
+		run = append(run, p)
+		if rest = strings.TrimLeftFunc(rest[len(text):], unicode.IsSpace); rest == "" {
+			return run
+		}
+	}
+	return nil
+}
+
+func settleJoined(st ledger.State, taken []ledger.Prompt) ([]ledger.Row, error) {
+	if len(taken) == 0 {
+		return nil, nil
+	}
+	return ledger.Settle(st, func(q ledger.Prompt) bool {
+		return slices.ContainsFunc(taken, func(p ledger.Prompt) bool { return p.RequestID == q.RequestID })
+	}, true, ledger.ReasonJoinedTurn)
+}
+
 func handOver(st ledger.State, src Source) ([]ledger.Row, error) {
 	if !awaitsWords(st, src) {
 		return nil, nil
 	}
-	p, _ := pendingFor(st, src)
-	return ledger.Settle(st, func(q ledger.Prompt) bool { return q.RequestID == p.RequestID }, true, ledger.ReasonJoinedTurn)
+	return settleJoined(st, receivedFor(st, src))
 }
 
 func awaitsWords(st ledger.State, src Source) bool {
 	if src.Prompt.Origin != ledger.OriginProvider || src.Prompt.Text == "" {
 		return false
 	}
-	_, ok := pendingFor(st, src)
-	return ok
+	return len(receivedFor(st, src)) > 0
 }
 
 func providerPromptTurn(started ledger.TurnStarted, src Source) ([]ledger.Row, error) {

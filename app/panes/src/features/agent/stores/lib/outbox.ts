@@ -62,8 +62,9 @@ export function nextToSend(
   const busy = facts.running || feed.liveTail.length > 0
   const stopping = facts.stopping !== null && facts.stopping === facts.running?.turnId
   if (busy && (!head.acceptsDuring.includes('turn') || stopping)) return undefined
+  const typed = head.acceptsDuring.length > 0
   const blocking = Object.values(facts.prompts).some((fact) => fact.state === 'pending')
-  return blocking ? undefined : head
+  return blocking && !typed ? undefined : head
 }
 
 export function openingPrompt(items: OutboxItem[] | undefined, feed: ChatFeed | undefined) {

@@ -305,3 +305,89 @@ func TestRegression_AQueuedPromptTheCLIRunsUnannouncedIsItsOwnWorkingTurn(t *tes
 	assert.False(t, running, "a late answer of the ended turn opens nothing")
 	assert.Equal(t, map[string][]string{first.ID: {"M1"}, second.ID: {"M2"}}, c.answers(t), "each answer is its own turn's")
 }
+
+func (c typedChat) settledAs(t *testing.T, requestID, reason string) {
+	t.Helper()
+	p, ok := chatState(t, c.h, c.chatID).Receipt(requestID)
+	require.True(t, ok)
+	assert.Equal(t, ledger.PromptStatusSettled, p.Status)
+	assert.Equal(t, reason, p.Reason)
+}
+
+func TestRegression_EveryPromptSentDuringATurnIsHandedToTheCLIAtOnce(t *testing.T) {
+	c := newTypedChat(t, kit.Composer{})
+	c.send(t, "count to ten", uuid.NewString())
+	c.launch.AwaitSubmitted(t, 1)
+	c.hook(t, "user_prompt", map[string]any{"prompt": "count to ten", "prompt_id": "P1"})
+	mango, kiwi := uuid.NewString(), uuid.NewString()
+
+	c.send(t, "then say MANGO", mango)
+	c.send(t, "then say KIWI", kiwi)
+
+	assert.Equal(t, []string{"count to ten", "then say MANGO", "then say KIWI"}, c.launch.AwaitSubmitted(t, 3))
+	require.Len(t, c.pending(t), 2, "each waits for its own receipt")
+	c.hook(t, "user_prompt", map[string]any{"prompt": "then say MANGO", "prompt_id": "P1"})
+	c.hook(t, "user_prompt", map[string]any{"prompt": "then say KIWI", "prompt_id": "P1"})
+	assert.Empty(t, c.pending(t))
+	c.settledAs(t, mango, ledger.ReasonJoinedTurn)
+	c.settledAs(t, kiwi, ledger.ReasonJoinedTurn)
+}
+
+func TestRegression_EveryPromptSentDuringACompactionIsHandedOverAndOpensItsOwnTurn(t *testing.T) {
+	c := newTypedChat(t, kit.Composer{})
+	c.hook(t, "compact_pre", map[string]any{"trigger": "manual", "prompt_id": "P0"})
+	pear, plum := uuid.NewString(), uuid.NewString()
+
+	c.send(t, "say PEAR", pear)
+	c.send(t, "say PLUM", plum)
+
+	assert.Equal(t, []string{"say PEAR", "say PLUM"}, c.launch.AwaitSubmitted(t, 2))
+	c.hook(t, "compact_post", map[string]any{"trigger": "manual", "prompt_id": "P0"})
+	c.hook(t, "user_prompt", map[string]any{"prompt": "say PEAR", "prompt_id": "P2"})
+	turn, running := chatState(t, c.h, c.chatID).RunningTurn()
+	require.True(t, running)
+	assert.Equal(t, pear, turn.RequestID)
+	c.hook(t, "turn_stop", map[string]any{"last_assistant_message": "PEAR", "prompt_id": "P2"})
+	c.hook(t, "user_prompt", map[string]any{"prompt": "say PLUM", "prompt_id": "P3"})
+	turn, running = chatState(t, c.h, c.chatID).RunningTurn()
+	require.True(t, running)
+	assert.Equal(t, plum, turn.RequestID)
+	assert.Empty(t, c.pending(t))
+}
+
+func TestRegression_ACommandWaitsWhileATypedPromptIsWithTheCLI(t *testing.T) {
+	c := newTypedChat(t, kit.Composer{})
+	c.send(t, "say hi", uuid.NewString())
+	c.launch.AwaitSubmitted(t, 1)
+
+	status := postPrompt(t, c.h, c.imported, c.chatID, "/cost", uuid.NewString())
+
+	assert.Equal(t, http.StatusConflict, status, "a command waits for the prompt the CLI holds")
+	assert.Equal(t, []string{c.launch.RunnerID}, c.fake.LaunchedRunners(t), "the CLI is not relaunched")
+}
+
+func TestRegression_PromptsTheCLIJoinsIntoOneReceiptAreEachDeliveredOnce(t *testing.T) {
+	c := newTypedChat(t, kit.Composer{})
+	c.hook(t, "compact_pre", map[string]any{"trigger": "manual", "prompt_id": "P0"})
+	cherry, melon := uuid.NewString(), uuid.NewString()
+	c.send(t, "Say CHERRY.", cherry)
+	c.send(t, "Then say MELON.", melon)
+	c.launch.AwaitSubmitted(t, 2)
+	c.hook(t, "compact_post", map[string]any{"trigger": "manual", "prompt_id": "P0"})
+
+	c.hook(t, "user_prompt", map[string]any{"prompt": "Say CHERRY.Then say MELON.", "prompt_id": "P2"})
+
+	st := chatState(t, c.h, c.chatID)
+	assert.Empty(t, st.PendingPrompts())
+	turn, running := st.RunningTurn()
+	require.True(t, running)
+	assert.Equal(t, cherry, turn.RequestID)
+	c.settledAs(t, melon, ledger.ReasonJoinedTurn)
+	for _, r := range ledgerRows(t, c.h, c.chatID) {
+		if r.Kind == ledger.KindUserMessage {
+			body, err := ledger.DecodeBody[ledger.UserMessage](r)
+			require.NoError(t, err)
+			assert.Equal(t, ledger.OriginCrowbar, body.Origin, "the words are recorded once, as sent")
+		}
+	}
+}

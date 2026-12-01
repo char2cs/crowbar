@@ -70,6 +70,9 @@ func (rs *Runners) submitPromptLocked(
 	if err := rs.requirePromptIdle(ctx, chatID, live.ID); err != nil {
 		return domain.AgentPromptSubmission{}, err
 	}
+	if err := rs.requireNoPendingPrompt(ctx, chatID); err != nil {
+		return domain.AgentPromptSubmission{}, err
+	}
 
 	if submission, handled, pushErr := rs.submitPromptOverAPI(
 		ctx, chat, clientRequestID, live, descriptor, worktree, text,
@@ -164,8 +167,6 @@ func priorPrompt(st ledger.State, requestID, text string) (ledger.Prompt, bool, 
 		return p, false, ErrPromptRequestIDConflict
 	case ok:
 		return p, true, nil
-	case len(st.PendingPrompts()) > 0:
-		return p, false, ErrPromptBusy
 	}
 	return p, false, nil
 }
@@ -187,6 +188,9 @@ func (rs *Runners) recordPrompt(
 				err = ErrPromptRequestIDConflict
 			}
 			return nil, err
+		}
+		if delivery != ledger.DeliveryType && len(st.PendingPrompts()) > 0 {
+			return nil, ErrPromptBusy
 		}
 		note = st.MoveNote()
 		if dispatch == text {

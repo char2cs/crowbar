@@ -75,16 +75,15 @@ describe('nextToSend', () => {
     expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], compacting, false)).toBeUndefined()
   })
 
-  it('sends one prompt at a time: the next waits for the CLI to receive the last', () => {
+  it('hands the next prompt over while the CLI holds the last, to a CLI that takes them', () => {
     const l = ledger()
     const handed = applyRows(emptyFeed(), [
       l.prompt('r0', 'earlier'),
       l.start('turn-1', 'r0'),
       l.sentInto('s1', 'then this', 'turn-s1'),
     ])
-    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], handed, false)).toBeUndefined()
-    const taken = applyRows(handed, [l.settle('s1', true, 'joined_turn')])
-    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], taken, false)?.requestId).toBe('a')
+    expect(nextToSend([item('a', { acceptsDuring: ['turn'] })], handed, false)?.requestId).toBe('a')
+    expect(nextToSend([item('a')], handed, false)).toBeUndefined()
   })
 
   it('never hands a prompt to the turn Stop was pressed on: the prompt is the next turn', () => {
