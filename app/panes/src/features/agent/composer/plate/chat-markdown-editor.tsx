@@ -20,7 +20,10 @@ import {
   chatMarkdownToValue,
   chatValueToMarkdown,
 } from '@/features/agent/composer/plate/chat-composer-serialization'
-import { createChatPastePlugin } from '@/features/agent/composer/plate/chat-paste-plugin'
+import {
+  chatUploadSink,
+  createChatPastePlugin,
+} from '@/features/agent/composer/plate/chat-paste-plugin'
 import { cn } from '@/lib/utils'
 import { IS_MOBILE } from '@/utils/platform'
 import {
@@ -104,6 +107,7 @@ function loadValue(editor: PlateEditor, value: Value) {
 export interface ChatMarkdownEditorProps {
   wsId?: string
   chatId?: string
+  onAttachFiles?: (files: File[]) => void
   placeholder: string
   ariaLabel: string
   onShapeChange: (shape: ComposerShape, edited: boolean) => void
@@ -128,6 +132,7 @@ export interface ChatMarkdownEditorProps {
 export function ChatMarkdownEditor({
   wsId,
   chatId,
+  onAttachFiles,
   placeholder,
   ariaLabel,
   onShapeChange,
@@ -214,8 +219,14 @@ export function ChatMarkdownEditor({
     [],
   )
 
+  const attachHandlerRef = useRef(onAttachFiles)
+  attachHandlerRef.current = onAttachFiles
   const pastePlugin = useMemo(
-    () => (wsId && chatId ? createChatPastePlugin({ wsId, chatId }) : undefined),
+    () => {
+      if (wsId && chatId) return createChatPastePlugin(chatUploadSink(wsId, chatId))
+      if (!onAttachFiles) return undefined
+      return createChatPastePlugin((_, files) => attachHandlerRef.current?.(files))
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount value only, deliberately not re-derived
     [],
   )
