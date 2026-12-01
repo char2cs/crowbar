@@ -102,18 +102,11 @@ fn notice(
 }
 
 pub(crate) fn focus(state: &State) -> Focus {
-    let Some(chat) = state.panels.chat.as_deref() else {
-        return Focus::Nothing;
-    };
-    let record = state
-        .hosts
-        .iter()
-        .find_map(|slot| slot.store.chats.get(chat));
-    match record {
-        None => Focus::Nothing,
-        Some(chat) if chat.repo_id.is_empty() => Focus::Workspace,
-        Some(_) => Focus::Repository,
-    }
+    state
+        .panels
+        .chat
+        .as_deref()
+        .map_or(Focus::Nothing, |chat| files::focus_of(state, chat))
 }
 
 pub(crate) fn move_targets(

@@ -14,6 +14,8 @@ pub(crate) use document_body::DocumentBody;
 pub(crate) use file_target::FileTarget;
 pub(crate) use reload_target::ReloadTarget;
 
+use sidebar::Focus;
+
 use crate::journal_sink::emit;
 use crate::live::held::FileEntry;
 use crate::live::held::OpenThreads;
@@ -102,6 +104,9 @@ pub(crate) async fn load_changes(
     client: &daemonapi::Client,
     chat: &str,
 ) {
+    if hub.read(|state| crate::reads::files::focus_of(state, chat)) != Focus::Repository {
+        return;
+    }
     let answer = client
         .read::<GitStatusBody>(format!("/v0/chats/{chat}/git/status"))
         .await
@@ -219,19 +224,20 @@ mod tests {
     #[tokio::test]
     async fn the_panels_fill_from_the_daemon_and_ignore_other_chats_and_refusals() {
         let (hub, client, daemon) = rig();
-        load_directory(&hub, &client, ("hc", "")).await;
-        load_changes(&hub, &client, "hc").await;
+        hub.edit_view(|state| state.panels.follow(Some("bo".into())));
+        load_directory(&hub, &client, ("bo", "")).await;
+        load_changes(&hub, &client, "bo").await;
         assert!(
             hub.read(|state| state.panels.listings.is_empty()),
             "a refused read changes nothing"
         );
-        daemon.ok("GET", "/v0/chats/hc/files/tree?path=.", TREE);
-        daemon.ok("GET", "/v0/chats/hc/git/status", STATUS);
-        daemon.ok("GET", "/v0/chats/hc/git/diff?staged=false", DIFF);
-        daemon.ok("GET", "/v0/chats/hc/git/diff?staged=true", "[]");
+        daemon.ok("GET", "/v0/chats/bo/files/tree?path=.", TREE);
+        daemon.ok("GET", "/v0/chats/bo/git/status", STATUS);
+        daemon.ok("GET", "/v0/chats/bo/git/diff?staged=false", DIFF);
+        daemon.ok("GET", "/v0/chats/bo/git/diff?staged=true", "[]");
         load_directory(&hub, &client, ("other", "")).await;
-        load_directory(&hub, &client, ("hc", "")).await;
-        load_changes(&hub, &client, "hc").await;
+        load_directory(&hub, &client, ("bo", "")).await;
+        load_changes(&hub, &client, "bo").await;
         let listed = hub.read(|state| state.panels.listings.len());
         let branch = hub.read(|state| state.panels.changes.branch.clone());
         let status = hub.read(|state| state.panels.statuses.get("a.txt").copied());
@@ -240,8 +246,8 @@ mod tests {
             (listed, branch.as_str(), status, lines),
             (1, "main", Some(GitStatus::Untracked), Some((3, 1)))
         );
-        daemon.answer(("GET", "/v0/chats/hc/git/status"), 500, NOT_A_REPO);
-        load_changes(&hub, &client, "hc").await;
+        daemon.answer(("GET", "/v0/chats/bo/git/status"), 500, NOT_A_REPO);
+        load_changes(&hub, &client, "bo").await;
         let changes = hub.read(crate::reads::changes);
         let colours = hub.read(|state| state.panels.statuses.len());
         assert_eq!(
@@ -249,6 +255,14 @@ mod tests {
             (Some("git: status: not a git repository: /gone"), 0, 0),
             "a status git cannot read leaves its error and no files"
         );
+    }
+
+    #[tokio::test]
+    async fn a_chat_without_a_repository_never_asks_git() {
+        let (hub, client, daemon) = rig();
+        load_changes(&hub, &client, "hc").await;
+        let asked: Vec<String> = daemon.seen().into_iter().map(|call| call.path).collect();
+        assert_eq!(asked, Vec::<String>::new());
     }
 
     type Heard = Arc<std::sync::Mutex<Vec<Outcome>>>;
@@ -330,13 +344,14 @@ mod tests {
     #[tokio::test]
     async fn the_changed_list_is_the_branch_summary_and_the_tree_colours_stay_the_working_trees() {
         let (hub, client, daemon) = rig();
-        daemon.ok("GET", "/v0/chats/hc/git/status", STATUS);
-        daemon.ok("GET", "/v0/chats/hc/git/diff?staged=false", DIFF);
-        daemon.ok("GET", "/v0/chats/hc/git/diff?staged=true", "[]");
-        daemon.ok("GET", "/v0/chats/hc/review/files", SUMMARY);
-        let threads = hub.read(|state| threads_path(state, "hc"));
+        hub.edit_view(|state| state.panels.follow(Some("bo".into())));
+        daemon.ok("GET", "/v0/chats/bo/git/status", STATUS);
+        daemon.ok("GET", "/v0/chats/bo/git/diff?staged=false", DIFF);
+        daemon.ok("GET", "/v0/chats/bo/git/diff?staged=true", "[]");
+        daemon.ok("GET", "/v0/chats/bo/review/files", SUMMARY);
+        let threads = hub.read(|state| threads_path(state, "bo"));
         daemon.ok("GET", &threads.unwrap_or_default(), THREADS);
-        load_changes(&hub, &client, "hc").await;
+        load_changes(&hub, &client, "bo").await;
         let listed = hub.read(changed_files);
         assert_eq!(
             listed,

@@ -14,7 +14,6 @@ import (
 
 	agentchat "github.com/char2cs/crowbar/api/internal/app/repositories/chat"
 	repoattachments "github.com/char2cs/crowbar/api/internal/app/repositories/chat/attachments"
-	"github.com/char2cs/crowbar/api/internal/app/usecases/branchreview"
 	agentusecase "github.com/char2cs/crowbar/api/internal/app/usecases/chat"
 	"github.com/char2cs/crowbar/api/internal/app/usecases/project"
 	"github.com/char2cs/crowbar/api/internal/app/usecases/workspace"
@@ -111,7 +110,7 @@ func TestCodeOf_EverySentinelKeepsItsStatus(t *testing.T) {
 		{agentusecase.ErrNoForkParent, http.StatusConflict},
 		{agentusecase.ErrNoRepoToBranch, http.StatusConflict},
 		{agentusecase.ErrTreeWorkspaceUnprovisioned, http.StatusConflict},
-		{branchreview.ErrWorkspaceUnprovisioned, http.StatusConflict},
+		{domain.ErrNoRepository, http.StatusConflict},
 		{agentusecase.ErrTreeCycle, http.StatusConflict},
 		{agentusecase.ErrTreeCrossWorkspace, http.StatusConflict},
 		{agentusecase.ErrTreeCrossContext, http.StatusConflict},

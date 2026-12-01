@@ -282,7 +282,11 @@ func (u *gitUsecase) repoPath(
 	if err != nil {
 		return "", fmt.Errorf("git: load workspace: %w", err)
 	}
-	return ws.WorktreePath, nil
+	dir, err := ws.RepositoryDir()
+	if err != nil {
+		return "", fmt.Errorf("git: workspace %s: %w", wsID, err)
+	}
+	return dir, nil
 }
 
 func (u *gitUsecase) writePath(
@@ -296,7 +300,11 @@ func (u *gitUsecase) writePath(
 	if ws.Status == domain.WorkspaceStatusLocked {
 		return "", fmt.Errorf("git: mutate: workspace locked: %w", problem.ErrLocked)
 	}
-	return ws.WorktreePath, nil
+	dir, err := ws.RepositoryDir()
+	if err != nil {
+		return "", fmt.Errorf("git: mutate: workspace %s: %w", wsID, err)
+	}
+	return dir, nil
 }
 
 func (u *gitUsecase) Status(

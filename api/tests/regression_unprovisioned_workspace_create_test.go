@@ -16,7 +16,7 @@ func heldBranchPlaceholder(
 	h *harness,
 	f importFixture,
 	branch string,
-) string {
+) (string, string) {
 	t.Helper()
 	f.pushBranchToOrigin(t, branch, "main", "REMOTE\n")
 	runGit(t, f.repoPath, "fetch", "origin", branch+":"+branch)
@@ -28,12 +28,25 @@ func heldBranchPlaceholder(
 	created := feed.awaitNewChat(hasWorkspace)
 	wsID, _ := created["workspaceId"].(string)
 	require.NotEmpty(t, wsID, "a branch held elsewhere must still produce a row")
+	chatID, _ := created["id"].(string)
 
 	h.Quiesce()
 	ws, err := h.app.Repositories.Workspace.Get(t.Context(), wsID)
 	require.NoError(t, err)
 	require.Empty(t, ws.WorktreePath, "precondition: a held branch must arrive as a placeholder")
-	return wsID
+	return wsID, chatID
+}
+
+func TestRegression_PlaceholderChatGitStatus(t *testing.T) {
+	h := newHarness(t)
+	_, chatID := heldBranchPlaceholder(t, h, newImportFixture(t, h), "feature/held-git")
+	require.NotEmpty(t, chatID)
+
+	chatGit := "/v0/chats/" + chatID + "/git"
+	msg := h.mutationError(http.MethodGet, chatGit+"/status", nil, http.StatusConflict)
+	assert.Contains(t, msg, "no worktree yet")
+	h.mutationError(http.MethodPost, chatGit+"/stage",
+		map[string]any{"paths": []string{"README.md"}}, http.StatusConflict)
 }
 
 func TestRegression_CreateOnUnprovisionedWorkspace_IsRefused(t *testing.T) {
@@ -41,7 +54,7 @@ func TestRegression_CreateOnUnprovisionedWorkspace_IsRefused(t *testing.T) {
 	writePromoteStubProviderDescriptor(t, h)
 	f := newImportFixture(t, h)
 
-	wsID := heldBranchPlaceholder(t, h, f, "feature/held-placeholder")
+	wsID, _ := heldBranchPlaceholder(t, h, f, "feature/held-placeholder")
 
 	status, chatID, errMsg := postChat(t, h, f.repoBase(),
 		map[string]any{"provider": "promotestub", "workspaceId": wsID})

@@ -304,14 +304,14 @@ mod tests {
         );
     }
 
-    fn status_asked(daemon: &FakeDaemon) -> bool {
-        let seen = daemon.seen();
-        seen.iter()
-            .any(|call| call.path == "/v0/chats/hc/git/status")
-    }
-
-    async fn until_status_asked(daemon: &FakeDaemon) {
-        while !status_asked(daemon) {
+    async fn until_folder_listed(
+        commands: &SidebarCommands,
+        folder: &str,
+    ) {
+        while commands
+            .hub
+            .read(|state| !state.panels.listings.contains_key(folder))
+        {
             tokio::task::yield_now().await;
         }
     }
@@ -492,7 +492,7 @@ mod tests {
             .hub
             .edit(|state| state.panels.follow(Some("hc".into())));
         panel_loader::followed_ask::ask(&commands.hub, (&commands.handle, &commands.outcome));
-        until_status_asked(&daemon).await;
+        until_folder_listed(&commands, "src").await;
         let rows = commands.hub.read(crate::reads::files);
         let paths: Vec<&str> = rows.iter().map(|row| row.path.as_str()).collect();
         assert_eq!(
