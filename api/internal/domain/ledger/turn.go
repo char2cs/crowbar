@@ -196,7 +196,7 @@ func (s State) turnOf(runnerID, providerTurnID string) (id string, running, clos
 	return uuid.NewString(), false, false
 }
 
-func Stop(st State, diff string) ([]Row, error) {
+func Stop(st State, diff, interrupted string) ([]Row, error) {
 	rows, err := Stopping(st)
 	if err != nil {
 		return nil, err
@@ -210,7 +210,9 @@ func Stop(st State, diff string) ([]Row, error) {
 		}
 		rows = append(rows, ended)
 	}
-	settled, err := Settle(st, func(Prompt) bool { return true }, false, ReasonStopped)
+	settled, err := Settle(st, func(p Prompt) bool {
+		return interrupted == "" || p.Delivery != DeliveryType || p.RunnerID != interrupted
+	}, false, ReasonStopped)
 	return append(rows, settled...), err
 }
 

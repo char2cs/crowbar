@@ -366,6 +366,40 @@ func TestRegression_ACommandWaitsWhileATypedPromptIsWithTheCLI(t *testing.T) {
 	assert.Equal(t, []string{c.launch.RunnerID}, c.fake.LaunchedRunners(t), "the CLI is not relaunched")
 }
 
+func TestRegression_AStopInterruptsTheCLIAndItsQueueKeepsThePromptItHolds(t *testing.T) {
+	c := newTypedChat(t, kit.Composer{})
+	c.send(t, "count to 600", uuid.NewString())
+	c.launch.AwaitSubmitted(t, 1)
+	c.hook(t, "user_prompt", map[string]any{"prompt": "count to 600", "prompt_id": "P1"})
+	lemon := uuid.NewString()
+	c.send(t, "then say LEMON", lemon)
+	c.launch.AwaitSubmitted(t, 2)
+
+	require.NoError(t, c.h.raw(http.MethodPost, repoBase(c.imported)+"/chats/"+c.chatID+"/stop", nil, http.StatusNoContent).Body.Close())
+
+	c.launch.AwaitInterrupted(t, 1)
+	assert.Equal(t, c.launch.RunnerID, getAgentChat(t, c.h, repoBase(c.imported), c.chatID).LiveRunnerID,
+		"the CLI is interrupted, not ended")
+	_, running := chatState(t, c.h, c.chatID).RunningTurn()
+	assert.False(t, running)
+	require.Len(t, c.pending(t), 1, "the CLI's own queue decides whether it runs")
+
+	c.hook(t, "user_prompt", map[string]any{"prompt": "then say LEMON", "prompt_id": "P1"})
+	c.hook(t, "message_delta", map[string]any{
+		"prompt_id": "P2", "turn_id": "T2", "message_id": "M2",
+		"index": 0, "final": true, "delta": "LEMON",
+	})
+	turn, running := chatState(t, c.h, c.chatID).RunningTurn()
+	require.True(t, running, "the CLI runs it")
+	assert.Equal(t, lemon, turn.RequestID)
+	c.hook(t, "turn_stop", map[string]any{"last_assistant_message": "LEMON", "prompt_id": "P2"})
+
+	_, running = chatState(t, c.h, c.chatID).RunningTurn()
+	assert.False(t, running)
+	assert.Empty(t, c.pending(t))
+	assert.Equal(t, []string{"M2"}, c.answers(t)[turn.ID])
+}
+
 func TestRegression_PromptsTheCLIJoinsIntoOneReceiptAreEachDeliveredOnce(t *testing.T) {
 	c := newTypedChat(t, kit.Composer{})
 	c.hook(t, "compact_pre", map[string]any{"trigger": "manual", "prompt_id": "P0"})

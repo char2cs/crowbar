@@ -75,7 +75,7 @@ func TestAgent_ClaudeDeclaresTypedDeliveryWithItsNoBreakSpacePrefix(t *testing.T
 
 	require.True(t, ok)
 	assert.Equal(t, agents.PromptTyping{
-		Input: "paste", Submit: "\r", AcceptsDuring: []string{"turn", "compaction"}, ComposerRowPrefix: "❯ ", ComposerGhost: "faint", SkipPrefixes: []string{"/", "!"}, SkipSuffixes: []string{"\\"},
+		Input: "paste", Submit: "\r", Interrupt: "\x1b", AcceptsDuring: []string{"turn", "compaction"}, ComposerRowPrefix: "❯ ", ComposerGhost: "faint", SkipPrefixes: []string{"/", "!"}, SkipSuffixes: []string{"\\"},
 	}, typing)
 	assert.Equal(t, []byte{0xe2, 0x9d, 0xaf, 0xc2, 0xa0}, []byte(typing.ComposerRowPrefix))
 }

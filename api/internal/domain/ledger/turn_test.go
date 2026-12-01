@@ -320,7 +320,7 @@ func TestStop_InterruptsTheTurnAndSettlesEveryPendingPrompt(t *testing.T) {
 		row(t, ledger.KindTurnStarted, "T1", ledger.TurnStarted{RequestID: "r1", RunnerID: "run-1"}),
 		crowbarPrompt(t, "r2", "b", "T2"),
 	))
-	rows, err := ledger.Stop(st, "+x")
+	rows, err := ledger.Stop(st, "+x", "")
 	require.NoError(t, err)
 	require.Len(t, rows, 2)
 	ended, err := ledger.DecodeBody[ledger.TurnEnded](rows[0])
@@ -329,9 +329,30 @@ func TestStop_InterruptsTheTurnAndSettlesEveryPendingPrompt(t *testing.T) {
 		"the stop keeps the turn's diff so far")
 	assert.Equal(t, []ledger.PromptSettled{{RequestID: "r2", Reason: "stopped"}}, settled(t, rows[1:]))
 
-	rows, err = ledger.Stop(ledger.Fold("c1", nil), "")
+	rows, err = ledger.Stop(ledger.Fold("c1", nil), "", "")
 	require.NoError(t, err)
 	assert.Empty(t, rows, "an idle chat has nothing to stop")
+}
+
+func TestStop_KeepsThePromptsTheInterruptedCLIHolds(t *testing.T) {
+	typed := func(requestID, carrier string) ledger.Row {
+		return row(t, ledger.KindUserMessage, "T-"+requestID, ledger.UserMessage{
+			RequestID: requestID, Text: requestID, Origin: ledger.OriginCrowbar, Delivery: ledger.DeliveryType, RunnerID: carrier,
+		})
+	}
+	st := ledger.Fold("c1", sequenced(t,
+		started(t, "run-1"),
+		row(t, ledger.KindTurnStarted, "T1", ledger.TurnStarted{RunnerID: "run-1"}),
+		typed("held", "run-1"),
+		typed("elsewhere", "run-0"),
+		crowbarPrompt(t, "relaunch", "c", "T3"),
+	))
+
+	rows, err := ledger.Stop(st, "", "run-1")
+
+	require.NoError(t, err)
+	assert.Equal(t, []ledger.PromptSettled{{RequestID: "elsewhere", Reason: "stopped"}, {RequestID: "relaunch", Reason: "stopped"}},
+		settled(t, rows[1:]), "the interrupted CLI's own queue decides what it runs")
 }
 
 func TestLeave_AndExitCloseTheTurnOnce(t *testing.T) {

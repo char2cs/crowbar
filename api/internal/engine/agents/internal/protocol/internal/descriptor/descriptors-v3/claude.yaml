@@ -462,6 +462,7 @@ presentation:
       input: paste
       accepts_during: [turn, compaction]
       submit: "\r"
+      interrupt: "\e"
       skip_prefixes: ["/", "!"]
       # Enter after a trailing backslash is a line continuation, not a submit (measured 2.1.327).
       skip_suffixes: ["\\"]

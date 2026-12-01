@@ -58,6 +58,7 @@ func (c Capabilities) Declares(kind string) bool {
 type PromptTyping struct {
 	Input             string
 	Submit            string
+	Interrupt         string
 	AcceptsDuring     []string
 	ComposerRowPrefix string
 	ComposerGhost     string

@@ -17,6 +17,7 @@ func (a *agent) PromptType() (PromptTyping, bool) {
 	return PromptTyping{
 		Input:             ps.Type.Input,
 		Submit:            ps.Type.Submit,
+		Interrupt:         ps.Type.Interrupt,
 		AcceptsDuring:     slices.Clone(ps.Type.AcceptsDuring),
 		ComposerRowPrefix: ps.Type.Composer.RowPrefix,
 		ComposerGhost:     ps.Type.Composer.Ghost,
