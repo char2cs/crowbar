@@ -97,3 +97,19 @@ func bareTurn(started ledger.TurnStarted) ([]ledger.Row, error) {
 	row, err := ledger.NewRow(ledger.KindTurnStarted, uuid.NewString(), "", started)
 	return []ledger.Row{row}, err
 }
+
+func unannouncedTurn(st ledger.State, providerTurnID string, src Source) ([]ledger.Row, error) {
+	if !src.OpensTurn || !src.Held || providerTurnID == "" || !startsOn(st, src.RunnerID) {
+		return nil, nil
+	}
+	_, known := st.ProviderTurn(providerTurnID)
+	_, compactingIn := st.Compaction()
+	_, running := st.RunningTurn()
+	if known || running || compactingIn == providerTurnID {
+		return nil, nil
+	}
+	return bareTurn(ledger.TurnStarted{
+		ProviderTurnID: providerTurnID, RunnerID: src.RunnerID, Provider: src.Provider,
+		SessionID: src.SessionID, Persists: src.Persists,
+	})
+}

@@ -85,6 +85,7 @@ events:
   turn_stop:
     required: [session_id]
     in: Stop
+    opens_turn: true
     map:
       session_id: session_id
       message:    last_assistant_message
@@ -107,9 +108,10 @@ events:
 
   message_delta:
     in: MessageDisplay
+    opens_turn: true
     map:
       session_id: session_id
-      turn_id:    turn_id
+      turn_id:    prompt_id
       message_id: message_id
       index:      index
       final:      final
@@ -123,8 +125,10 @@ events:
       SubagentHandback: meta, AskUserQuestion: ask }
     required: [session_id, tool_id, tool_name]
     in: PreToolUse
+    opens_turn: true
     map:
       session_id:  session_id
+      turn_id:     prompt_id
       scope_id:    agent_id
       tool_id:     tool_use_id
       tool_name:   tool_name
@@ -153,6 +157,7 @@ events:
     in: PostToolUse
     map:
       session_id:  session_id
+      turn_id:     prompt_id
       scope_id:    agent_id
       tool_id:     tool_use_id
       tool_name:   tool_name
@@ -198,6 +203,7 @@ events:
     in: PostToolUseFailure
     map:
       session_id:  session_id
+      turn_id:     prompt_id
       scope_id:    agent_id
       tool_id:     tool_use_id
       tool_name:   tool_name

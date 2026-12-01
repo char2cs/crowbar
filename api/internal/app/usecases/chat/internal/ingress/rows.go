@@ -18,6 +18,7 @@ type Source struct {
 	Manual              bool
 	Live                Unrecorded
 	EndsAtAction        bool
+	OpensTurn           bool
 }
 
 type Prompt struct {
@@ -48,6 +49,22 @@ func Map(st ledger.State, ev engineagents.CanonicalEvent, src Source, refs BlobR
 	if !ok {
 		return nil, Effects{}, nil
 	}
+	opened, err := unannouncedTurn(st, ev.TurnID, src)
+	if err != nil {
+		return nil, Effects{}, err
+	}
+	if len(opened) == 0 {
+		return mapWith(m, st, ev, src, refs)
+	}
+	st = st.Clone()
+	for _, r := range opened {
+		st.Apply(r)
+	}
+	rows, fx, err := mapWith(m, st, ev, src, refs)
+	return append(opened, rows...), fx, err
+}
+
+func mapWith(m mapFunc, st ledger.State, ev engineagents.CanonicalEvent, src Source, refs BlobRefs) ([]ledger.Row, Effects, error) {
 	rows, fx, err := m(st, ev, src, refs)
 	if err != nil {
 		return rows, fx, err

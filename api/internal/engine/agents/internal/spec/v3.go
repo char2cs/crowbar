@@ -105,6 +105,8 @@ type EventSpec struct {
 
 	EndsAtAction bool `yaml:"ends_at_action"`
 
+	OpensTurn bool `yaml:"opens_turn"`
+
 	Map FieldMap `yaml:"map"`
 
 	Required []string `yaml:"required"`

@@ -121,6 +121,8 @@ type Agent interface {
 
 	AnswerEndsAtAction() bool
 
+	OpensTurn(canonical string) bool
+
 	SurfaceChannel(surface string) string
 
 	TelemetryChannel() string
@@ -322,6 +324,10 @@ func (a *agent) TransportFor(canonical string) string {
 
 func (a *agent) EventSurfaces(canonical string) []string {
 	return a.spec.EventSurfaces(canonical)
+}
+
+func (a *agent) OpensTurn(canonical string) bool {
+	return a.spec.Events[canonical].OpensTurn
 }
 
 func (a *agent) AnswerEndsAtAction() bool {

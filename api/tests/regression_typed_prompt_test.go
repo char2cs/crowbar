@@ -6,6 +6,7 @@ import (
 	"context"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -252,4 +253,55 @@ func TestRegression_APromptSentDuringACompactionIsHandedToTheCLIAtOnce(t *testin
 	turn, running := chatState(t, c.h, c.chatID).RunningTurn()
 	require.True(t, running)
 	assert.Equal(t, requestID, turn.RequestID)
+}
+
+func (c typedChat) answers(t *testing.T) map[string][]string {
+	t.Helper()
+	out := map[string][]string{}
+	for _, r := range ledgerRows(t, c.h, c.chatID) {
+		if r.Kind != ledger.KindAssistantText {
+			continue
+		}
+		body, err := ledger.DecodeBody[ledger.AssistantText](r)
+		require.NoError(t, err)
+		if !slices.Contains(out[r.TurnID], body.MessageID) {
+			out[r.TurnID] = append(out[r.TurnID], body.MessageID)
+		}
+	}
+	return out
+}
+
+func TestRegression_AQueuedPromptTheCLIRunsUnannouncedIsItsOwnWorkingTurn(t *testing.T) {
+	c := newTypedChat(t, kit.Composer{})
+	c.send(t, "count to three", uuid.NewString())
+	c.launch.AwaitSubmitted(t, 1)
+	c.hook(t, "user_prompt", map[string]any{"prompt": "count to three", "prompt_id": "P1"})
+	first, _ := chatState(t, c.h, c.chatID).RunningTurn()
+	c.send(t, "then say MANGO", uuid.NewString())
+	c.launch.AwaitSubmitted(t, 2)
+	c.hook(t, "user_prompt", map[string]any{"prompt": "then say MANGO", "prompt_id": "P1"})
+	c.hook(t, "message_delta", map[string]any{
+		"prompt_id": "P1", "turn_id": "T1", "message_id": "M1",
+		"index": 0, "final": true, "delta": "1, 2, 3",
+	})
+	c.hook(t, "turn_stop", map[string]any{"last_assistant_message": "1, 2, 3", "prompt_id": "P1"})
+
+	c.hook(t, "message_delta", map[string]any{
+		"prompt_id": "P2", "turn_id": "T2", "message_id": "M2",
+		"index": 0, "final": true, "delta": "MANGO",
+	})
+
+	second, running := chatState(t, c.h, c.chatID).RunningTurn()
+	require.True(t, running, "the chat works while the CLI answers")
+	assert.NotEqual(t, first.ID, second.ID)
+
+	c.hook(t, "turn_stop", map[string]any{"last_assistant_message": "MANGO", "prompt_id": "P2"})
+	c.hook(t, "message_delta", map[string]any{
+		"prompt_id": "P2", "turn_id": "T2", "message_id": "M2",
+		"index": 0, "final": true, "delta": "MANGO",
+	})
+
+	_, running = chatState(t, c.h, c.chatID).RunningTurn()
+	assert.False(t, running, "a late answer of the ended turn opens nothing")
+	assert.Equal(t, map[string][]string{first.ID: {"M1"}, second.ID: {"M2"}}, c.answers(t), "each answer is its own turn's")
 }

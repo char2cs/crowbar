@@ -190,6 +190,7 @@ func (r *Recorder) prepare(
 ) engineagents.AnswerCapability {
 	src.Command = agent.PromptIsCommand
 	src.EndsAtAction = agent.AnswerEndsAtAction()
+	src.OpensTurn = agent.OpensTurn(ev.Kind)
 	if endsText(ev.Kind) && src.EndsAtAction {
 		src.Live.Answers = r.live.unrecorded(chat.ID, runner.ID, "", KindAnswer)
 	}
@@ -264,7 +265,7 @@ func (r *Recorder) commit(
 		return err
 	}
 	var err error
-	if ev.Kind == engineagents.HookUserPrompt || ev.Kind == engineagents.HookTurnStop || ev.Kind == engineagents.HookSubagentResult {
+	if src.OpensTurn || ev.Kind == engineagents.HookUserPrompt || ev.Kind == engineagents.HookTurnStop || ev.Kind == engineagents.HookSubagentResult {
 		err = r.held(runnerID, &src, do)
 	} else {
 		err = do()
