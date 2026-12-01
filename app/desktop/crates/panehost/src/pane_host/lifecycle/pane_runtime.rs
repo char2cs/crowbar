@@ -1,9 +1,12 @@
 use layout::PaneInstance;
 use protocol::{Lifecycle, PaneId, PaneState, PaneTypeId, Params, ShellFrame};
+use webview::Bounds;
 
 use crate::catalog::PaneKind;
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::stage::Stage;
+use crate::pane_host::picture::freeze::Freeze;
+use crate::pane_host::reconcile::VisiblePane;
 use crate::slot::Id;
 
 #[derive(Debug)]
@@ -13,7 +16,9 @@ pub(crate) struct PaneRuntime {
     pub(crate) phase: PanePhase,
     pub(crate) slot: Option<Id>,
     pub(crate) stage: Stage,
-    pub(crate) covered: bool,
+    pub(crate) freeze: Freeze,
+    pub(crate) shown_at: Option<VisiblePane>,
+    pub(crate) hole: Option<Bounds>,
     pub(crate) discard_state: bool,
     pub(crate) violations: u32,
     pub(crate) page_params: Option<Params>,
@@ -27,7 +32,9 @@ impl PaneRuntime {
             phase: PanePhase::Parked,
             slot: None,
             stage: Stage::Hidden,
-            covered: false,
+            freeze: Freeze::Live,
+            shown_at: None,
+            hole: None,
             discard_state: false,
             violations: 0,
             page_params: None,
@@ -80,6 +87,8 @@ impl PaneRuntime {
         self.stage = Stage::Hidden;
         self.phase = PanePhase::Parked;
         self.page_params = None;
+        self.freeze = Freeze::Live;
+        self.shown_at = None;
     }
 }
 

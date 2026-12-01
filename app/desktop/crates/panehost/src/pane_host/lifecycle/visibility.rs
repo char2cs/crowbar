@@ -9,6 +9,7 @@ use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::stage::Stage;
+use crate::pane_host::picture::freeze::Freeze;
 use crate::pane_host::reconcile::Failures;
 use crate::pane_host::reconcile::LayoutSnapshot;
 use crate::slot::HostEvent;
@@ -132,6 +133,7 @@ impl PaneHost {
             return Ok(());
         };
         runtime.stage = Stage::Hidden;
+        runtime.freeze = Freeze::Live;
         match runtime.slot.and_then(|id| self.pool.get(id)) {
             Some(slot) => Ok(slot.handle.set_visibility(Visibility::Hidden)?),
             None => Ok(()),
@@ -181,7 +183,7 @@ impl PaneHost {
         };
         let failed = matches!(runtime.phase, PanePhase::Failed(_));
         let seen = runtime.is_visible() && !failed;
-        let visibility = match (seen, runtime.covered) {
+        let visibility = match (seen, runtime.freeze.covers()) {
             (false, _) => Visibility::Hidden,
             (true, true) => Visibility::Covered,
             (true, false) => Visibility::Shown,
@@ -316,7 +318,12 @@ mod tests {
             typing: false,
         };
         f.sync_under(&panes, &["c"], everything);
-        assert_eq!(view_calls(&f, shown), ["cover", "focus_parent"], "covered");
+        f.freeze_covered();
+        assert_eq!(
+            view_calls(&f, shown),
+            ["show", "focus_parent", "show", "cover"],
+            "covered once its picture is drawn"
+        );
         let covered = f.mock.calls().len();
         f.sync(&panes, &["c"], Some("c"));
         assert_eq!(view_calls(&f, covered), ["show", "focus"], "uncovered");

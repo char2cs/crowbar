@@ -84,6 +84,7 @@ mod tests {
             typing: false,
         };
         f.sync_under(&panes, &["d", "c"], spared);
+        f.freeze_covered();
         let calls = f.mock.calls();
         let after = &calls[before..];
         let covered = after.iter().filter(|call| covers(call)).count();

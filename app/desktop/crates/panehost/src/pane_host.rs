@@ -2,11 +2,13 @@ mod browser;
 mod context;
 mod desktop;
 mod lifecycle;
+mod picture;
 mod probe;
 mod reconcile;
 mod refusals;
 
 pub use browser::BrowseAction;
+pub use picture::{FrozenPage, PageNotice, Ticket};
 pub use reconcile::{
     Covered, Keyboard, LayoutSnapshot, Overlays, PaneDisplay, PaneKinds, SyncReport, VisiblePane,
 };
@@ -24,6 +26,7 @@ use crate::catalog::{PaneKind, PaneRegistry};
 use crate::error::Result;
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
+use crate::pane_host::picture::pictures::Pictures;
 use crate::pane_host::reconcile::failures::Failures;
 use crate::scheme::OriginTable;
 use crate::scheme::PaneMenus;
@@ -60,6 +63,7 @@ pub struct PaneHost {
     pub(crate) keyboard: Keyboard,
     pub(crate) inbox: async_channel::Receiver<IpcMessage>,
     pub(crate) gate: Arc<Gate>,
+    pub(crate) pictures: Pictures,
     pub(crate) config: Config,
 }
 
@@ -111,6 +115,7 @@ impl PaneHost {
             keyboard: Keyboard::default(),
             inbox,
             gate,
+            pictures: Pictures::default(),
             config,
         }
     }

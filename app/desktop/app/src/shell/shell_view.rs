@@ -288,6 +288,7 @@ impl ShellView {
         let outcome = self
             .state
             .sync(parent, (visible, self.source.native()), overlays);
+        self.show_frozen(cx);
         self.apply_outcome(outcome, cx);
     }
 }
@@ -327,6 +328,7 @@ impl Render for ShellView {
             .relative()
             .child(self.backdrop.clone())
             .child(ui::hear())
+            .children(gated.then(|| self.pane_area.frozen.clone()))
             .children(sidebar)
             .children(self.theme_popover_layer(cx))
             .children(self.floating(cx))
@@ -658,45 +660,17 @@ mod tests {
         assert_eq!(kept, ::sidebar::Visibility::Closed);
     }
 
-    fn views_set(
-        mock: &webview::MockPlatform,
-        wanted: webview::Visibility,
-    ) -> usize {
-        let set = |call: &&webview::Call| matches!(call, webview::Call::SetVisibility { visibility, .. } if *visibility == wanted);
-        mock.calls().iter().filter(set).count()
-    }
-
-    #[gpui::test]
-    fn a_prompt_is_drawn_in_the_window_and_covers_the_web_views_until_it_closes(
-        cx: &mut TestAppContext
-    ) {
-        let mut opened = open_started_shell(cx);
-        let [covered, shown] = [webview::Visibility::Covered, webview::Visibility::Shown]
-            .map(|visibility| views_set(&opened.mock, visibility));
-        let pane = opened.pane.clone();
-        opened
-            .shell
-            .update_in(&mut opened.window, |shell, window, cx| {
-                shell.ask_rename((&pane, "Chat"), window, cx);
-            });
+    pub(super) fn pictured(opened: &mut Opened) {
+        let shot = || webview::Snapshot::new((1, 1), vec![0, 0, 0, 255]);
+        for view in opened.mock.live_views() {
+            opened.mock.answer_capture(view, shot()).unwrap_or_default();
+        }
         opened.window.run_until_parked();
-        assert!(
-            opened.window.debug_bounds("ui-dialog").is_some(),
-            "drawn in the window"
-        );
-        assert_eq!(
-            views_set(&opened.mock, webview::Visibility::Covered),
-            covered + 1,
-            "the chat is covered under it"
-        );
-        opened.window.simulate_keystrokes("escape");
+        opened.window.update(|window, cx| {
+            window.draw(cx).clear(cx);
+            window.simulate_next_frame(cx);
+        });
         opened.window.run_until_parked();
-        assert_eq!(opened.window.debug_bounds("ui-dialog"), None, "closed");
-        assert_eq!(
-            views_set(&opened.mock, webview::Visibility::Shown),
-            shown + 1,
-            "the chat shows again"
-        );
     }
 
     pub(super) fn page_focuses(mock: &webview::MockPlatform) -> usize {

@@ -8,16 +8,19 @@ use layoutview::LayoutView;
 use viewtabs::TabBar;
 
 use crate::daemon::backend::ProjectsFailed;
+use crate::panes::frozen::frozen_layer::FrozenLayer;
 use crate::shell::shell_view::assembly::workspace_event::WorkspaceEvent;
 
 const LANDING_PADDING: f32 = 24.0;
 const STAGE_SELECTOR: &str = "workspace-stage";
 
 pub(crate) type ProjectsFailing = Rc<dyn Fn() -> bool>;
+pub(crate) type StageViews = (Entity<TabBar>, Entity<LayoutView>, Entity<FrozenLayer>);
 
 pub(crate) struct Workspace {
     tabs: Entity<TabBar>,
     layout: Entity<LayoutView>,
+    frozen: Entity<FrozenLayer>,
     area: Option<Bounds<Pixels>>,
     landing: Entity<ProjectsFailed>,
     failing: ProjectsFailing,
@@ -27,13 +30,15 @@ impl EventEmitter<WorkspaceEvent> for Workspace {}
 
 impl Workspace {
     pub(crate) fn new(
-        (tabs, layout): (Entity<TabBar>, Entity<LayoutView>),
+        views: StageViews,
         landing: Entity<ProjectsFailed>,
         failing: ProjectsFailing,
     ) -> Self {
+        let (tabs, layout, frozen) = views;
         Self {
             tabs,
             layout,
+            frozen,
             area: None,
             landing,
             failing,
@@ -60,17 +65,20 @@ impl Workspace {
             .relative()
             .flex_1()
             .debug_selector(|| STAGE_SELECTOR.into());
-        stage.child(self.layout.clone()).child(
-            canvas(
-                move |bounds, _, cx| {
-                    this.update(cx, |workspace, cx| workspace.measured(bounds, cx));
-                },
-                |_, (), _, _| {},
+        stage
+            .child(self.layout.clone())
+            .child(self.frozen.clone())
+            .child(
+                canvas(
+                    move |bounds, _, cx| {
+                        this.update(cx, |workspace, cx| workspace.measured(bounds, cx));
+                    },
+                    |_, (), _, _| {},
+                )
+                .absolute()
+                .inset_0()
+                .size_full(),
             )
-            .absolute()
-            .inset_0()
-            .size_full(),
-        )
     }
 
     fn landing(
@@ -165,7 +173,8 @@ mod tests {
             let layout = cx.new(|_| LayoutView::new(source()));
             let tabs = cx.new(|_| TabBar::new(|| TabId(1)));
             let landing = cx.new(|_| ProjectsFailed::new(Rc::new(|| {})));
-            Workspace::new((tabs, layout), landing, Rc::new(|| false))
+            let frozen = cx.new(|_| FrozenLayer::default());
+            Workspace::new((tabs, layout, frozen), landing, Rc::new(|| false))
         });
         let areas = Rc::new(RefCell::new(Vec::new()));
         let sink = Rc::clone(&areas);
@@ -194,7 +203,8 @@ mod tests {
             let layout = cx.new(|_| LayoutView::new(source()));
             let tabs = cx.new(|_| TabBar::new(|| TabId(1)));
             let landing = cx.new(|_| ProjectsFailed::new(Rc::new(|| {})));
-            Workspace::new((tabs, layout), landing, Rc::new(|| true))
+            let frozen = cx.new(|_| FrozenLayer::default());
+            Workspace::new((tabs, layout, frozen), landing, Rc::new(|| true))
         });
         cx.run_until_parked();
         assert_eq!(cx.debug_bounds(STAGE_SELECTOR), None);

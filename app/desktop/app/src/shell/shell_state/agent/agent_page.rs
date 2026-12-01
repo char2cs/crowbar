@@ -1,7 +1,9 @@
-use browser::{PageState, PageUrl};
+use std::sync::Arc;
+
+use browser::{AgentAnswer, PageState, PageUrl};
 use panehost::BrowseAction;
 use protocol::PaneId;
-use webview::ParentWindow;
+use webview::{ParentWindow, Snapshot};
 
 use super::agent_call::AgentCall;
 use super::agent_ops::{done, failed};
@@ -13,6 +15,16 @@ use crate::shell::shell_state::agent::view_life::ViewLife;
 
 const NO_PAGE: &str = "this tab has no page yet; use browser_navigate first";
 const NOT_READABLE: &str = "the page could not be read back as a picture";
+
+fn shot_answer(shot: Option<&Snapshot>) -> AgentAnswer {
+    let Some(shot) = shot else {
+        return AgentAnswer::Failed(NOT_READABLE.into());
+    };
+    match png_of(shot) {
+        Ok(png) => AgentAnswer::Done(png),
+        Err(error) => AgentAnswer::Failed(format!("{NOT_READABLE}: {error:#}")),
+    }
+}
 
 impl ShellState {
     pub(crate) fn agent_in_page(
@@ -56,7 +68,7 @@ impl ShellState {
                     Err(error) => failed(error.to_string()),
                 };
             },
-            PageStep::Shot => return self.agent_shot(pane),
+            PageStep::Shot => return self.agent_shot(call, pane),
             PageStep::Script(js) => self.host.browse(pane, &BrowseAction::Script(js)),
             PageStep::Refused(why) => return failed(why),
         };
@@ -68,14 +80,15 @@ impl ShellState {
 
     fn agent_shot(
         &self,
+        call: &AgentCall<'_>,
         pane: &PaneId,
     ) -> AgentProgress {
-        match self.host.capture_browser(pane) {
-            Ok(Some(snapshot)) => match png_of(&snapshot) {
-                Ok(shot) => done(shot),
-                Err(error) => failed(format!("{NOT_READABLE}: {error:#}")),
-            },
-            Ok(None) => failed(NOT_READABLE),
+        let (replies, id) = (Arc::clone(&self.replies), call.command.id.clone());
+        let answer = move |shot: Option<Snapshot>| {
+            replies.complete(&id, shot_answer(shot.as_ref()));
+        };
+        match self.host.capture_browser(pane, answer) {
+            Ok(()) => AgentProgress::Waiting,
             Err(error) => failed(error.to_string()),
         }
     }
@@ -230,12 +243,27 @@ mod tests {
         assert_eq!(answer, AgentAnswer::Failed(NO_PAGE.into()));
     }
 
-    #[test]
-    fn a_picture_the_view_cannot_give_is_a_failure_that_says_so() {
+    fn shot_of(drawn: Option<Snapshot>) -> AgentAnswer {
         let (mut rig, tab) = rig_with_a_page();
         let wait = rig.shell.replies.register("2", None);
         rig.shell
             .run_agent(&command("2", &tab, AgentOp::Screenshot), WINDOW);
-        assert_eq!(settled(wait), AgentAnswer::Failed(NOT_READABLE.into()));
+        assert!(rig.shell.replies.is_waiting("2"), "the view answers later");
+        let view = rig.mock.live_views()[0];
+        rig.mock.answer_capture(view, drawn).unwrap();
+        settled(wait)
+    }
+
+    #[test]
+    fn a_picture_is_answered_when_the_view_draws_it_and_one_it_cannot_draw_says_so() {
+        let drawn = Snapshot::new((1, 1), vec![10, 20, 30, 255]);
+        let AgentAnswer::Done(png) = shot_of(drawn) else {
+            panic!("no picture");
+        };
+        assert_eq!(
+            (png["width"].clone(), png["height"].clone()),
+            (json!(1), json!(1))
+        );
+        assert_eq!(shot_of(None), AgentAnswer::Failed(NOT_READABLE.into()));
     }
 }

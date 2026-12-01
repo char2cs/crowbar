@@ -69,6 +69,9 @@ pub enum Error {
         source: x11rb::errors::ReplyError,
     },
     #[cfg(target_os = "linux")]
+    #[error("cannot wait for the X server to apply a web view's shape: {0}")]
+    Settle(#[source] x11rb::errors::ReplyError),
+    #[cfg(target_os = "linux")]
     #[error("the window is not an X window")]
     ForeignWindow,
     #[cfg(target_os = "linux")]

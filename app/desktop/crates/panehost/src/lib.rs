@@ -12,8 +12,8 @@ pub use catalog::{
 };
 pub use error::{Error, Result};
 pub use pane_host::{
-    BrowseAction, Covered, Keyboard, LayoutSnapshot, Overlays, PaneDisplay, PaneHost, PaneKinds,
-    SyncReport, VisiblePane,
+    BrowseAction, Covered, FrozenPage, Keyboard, LayoutSnapshot, Overlays, PageNotice, PaneDisplay,
+    PaneHost, PaneKinds, SyncReport, Ticket, VisiblePane,
 };
 pub use protocol::PaneOrigin;
 pub use scheme::{Assignment, MenuAsk, OriginTable, PaneMenus, PaneProtocol, PaneTables};

@@ -1,39 +1,10 @@
-use std::sync::mpsc;
-use std::time::Duration;
-
 use crate::backend::native::linux::gtk_platform::GtkPlatform;
 use crate::backend::view::page_control::PageControl;
-use crate::backend::view::view_capture::ViewCapture;
+use crate::backend::view::view_capture::{Captured, Revealed, ViewCapture};
 use crate::backend::view::view_cutout::ViewCutout;
 use crate::error::Result;
 use crate::view::Id;
-use crate::view::Snapshot;
 use crate::view::{Bounds, Corners};
-
-const SNAPSHOT_PATIENCE: Duration = Duration::from_millis(400);
-
-type SnapshotAnswer = mpsc::Receiver<Result<Option<Snapshot>>>;
-
-fn settle_snapshot(
-    posted: Result<()>,
-    reply: Option<Result<Option<Snapshot>>>,
-) -> Result<Option<Snapshot>> {
-    posted?;
-    reply.unwrap_or_else(|| {
-        tracing::debug!("a web view did not answer a snapshot in time");
-        Ok(None)
-    })
-}
-
-impl GtkPlatform {
-    fn ask_snapshot(
-        &self,
-        id: Id,
-    ) -> (Result<()>, SnapshotAnswer) {
-        let (reply, answer) = mpsc::channel();
-        (self.post(move |state| state.snapshot(id, reply)), answer)
-    }
-}
 
 impl PageControl for GtkPlatform {
     fn eval(
@@ -74,12 +45,20 @@ impl ViewCutout for GtkPlatform {
 }
 
 impl ViewCapture for GtkPlatform {
-    fn snapshot(
+    fn capture(
         &self,
         id: Id,
-    ) -> Result<Option<Snapshot>> {
-        let (posted, answer) = self.ask_snapshot(id);
-        settle_snapshot(posted, answer.recv_timeout(SNAPSHOT_PATIENCE).ok())
+        done: Captured,
+    ) -> Result<()> {
+        self.post(move |state| state.capture(id, done))
+    }
+
+    fn reveal(
+        &self,
+        id: Id,
+        done: Revealed,
+    ) -> Result<()> {
+        self.post_logged("reveal", move |state| state.reveal(id, done))
     }
 }
 
@@ -89,21 +68,18 @@ mod tests {
     use crate::error::Error;
 
     #[test]
-    fn a_snapshot_settles_to_the_reply_or_to_nothing_when_nobody_answered() {
-        assert!(
-            matches!(settle_snapshot(Ok(()), None), Ok(None)),
-            "silent view"
-        );
-        assert!(
-            matches!(
-                settle_snapshot(Err(Error::HostStopped), None),
-                Err(Error::HostStopped)
-            ),
-            "stopped backend"
-        );
-        assert!(
-            matches!(settle_snapshot(Ok(()), Some(Ok(None))), Ok(None)),
-            "answered"
-        );
+    fn a_picture_and_a_reveal_are_queued_for_the_gtk_thread_and_refused_once_it_stopped() {
+        let (jobs, inbox) = async_channel::unbounded();
+        let platform = GtkPlatform {
+            jobs,
+            stopped: None,
+        };
+        let id = Id(4);
+        assert!(platform.capture(id, Box::new(drop)).is_ok(), "capture");
+        assert!(platform.reveal(id, Box::new(|| {})).is_ok(), "reveal");
+        assert_eq!(inbox.len(), 2, "both wait for the GTK thread");
+        drop(inbox);
+        let refused = platform.capture(id, Box::new(drop));
+        assert!(matches!(refused, Err(Error::HostStopped)), "{refused:?}");
     }
 }

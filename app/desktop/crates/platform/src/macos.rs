@@ -20,5 +20,7 @@ pub use history_refusal::HistoryRefusal;
 pub use menu_row::MenuRow;
 pub use motion_watch::follow_motion;
 pub use page_clip::PageClip;
+pub use page_clip::page_pixels::PagePixels;
+pub use page_clip::picture_answer::PictureTaken;
 pub use process_exit::ProcessExit;
 pub use scroll_monitor::ScrollMonitor;

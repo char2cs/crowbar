@@ -79,6 +79,15 @@ impl PageShape {
             .map_err(|source| Error::Cutout { window, source })
     }
 
+    pub fn settle(&self) -> Result<(), Error> {
+        self.connection
+            .get_input_focus()
+            .map_err(ReplyError::from)
+            .and_then(x11rb::cookie::Cookie::reply)
+            .map(drop)
+            .map_err(Error::Settle)
+    }
+
     fn cut_kind(
         &self,
         window: u32,
@@ -223,10 +232,6 @@ mod tests {
         [owner, holder, child(connection, holder)]
     }
 
-    fn settled(shape: &PageShape) {
-        shape.connection.get_input_focus().unwrap().reply().unwrap();
-    }
-
     fn rounds_the_bottom_corners(
         shape: &PageShape,
         cut: (u32, u32),
@@ -242,7 +247,7 @@ mod tests {
             round: Some(round),
         };
         shape.cut(cut, Some(trimmed)).unwrap();
-        settled(shape);
+        shape.settle().unwrap();
         let rounded = input(connection, holder);
         let ends = (rounded.first(), rounded.last());
         assert_eq!(ends, (Some(&(0, 0, 200, 94)), Some(&(6, 99, 188, 1))));
@@ -267,16 +272,16 @@ mod tests {
             round: None,
         };
         shape.cut((page, owner), Some(holed)).unwrap();
-        settled(&shape);
+        shape.settle().unwrap();
         let cut = input(&connection, holder);
         assert!(!cut.contains(&(0, 0, 200, 100)), "{cut:?}");
         assert!(cut.contains(&(0, 20, 200, 80)), "below the hole: {cut:?}");
         rounds_the_bottom_corners(&shape, (page, owner), (&connection, holder));
         shape.cut((page, owner), Some(PageCut::Everything)).unwrap();
-        settled(&shape);
+        shape.settle().unwrap();
         assert_eq!(input(&connection, holder), [], "all cut away");
         shape.cut((page, owner), None).unwrap();
-        settled(&shape);
+        shape.settle().unwrap();
         assert_eq!(
             input(&connection, holder),
             [(0, 0, 200, 100)],

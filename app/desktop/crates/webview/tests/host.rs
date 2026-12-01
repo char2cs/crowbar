@@ -2,6 +2,8 @@
 
 #[path = "support/keyboard_owner.rs"]
 mod keyboard_owner;
+#[path = "support/picture.rs"]
+mod picture;
 #[path = "support/pixels.rs"]
 mod pixels;
 #[path = "support/placement.rs"]
@@ -478,6 +480,7 @@ fn native_views_on_x11() -> TestResult {
         data_dir: None,
     })?;
     placement::a_spare_page_paints_over_the_page_it_replaces(&connection, &host, parent)?;
+    picture::a_page_is_pictured_whole_and_revealed_again(&connection, &host, parent)?;
     script_dialog::a_dialog_shows_over_its_page_and_answers_it(
         &connection,
         &screen,

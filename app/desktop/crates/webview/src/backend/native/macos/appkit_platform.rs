@@ -11,7 +11,6 @@ use crate::backend::native::macos::page::{Page, frame_of, inside};
 use crate::backend::native::wry_builder::to_rect;
 use crate::backend::platform::Platform;
 use crate::backend::view::page_control::PageControl;
-use crate::backend::view::view_capture::ViewCapture;
 use crate::backend::view::view_cutout::ViewCutout;
 use crate::backend::view::view_focus::ViewFocus;
 use crate::backend::view::view_layout::ViewLayout;
@@ -123,8 +122,6 @@ impl ViewProbe for AppkitPlatform {
 }
 
 impl Platform for AppkitPlatform {}
-
-impl ViewCapture for AppkitPlatform {}
 
 impl ViewCutout for AppkitPlatform {
     fn set_cutout(

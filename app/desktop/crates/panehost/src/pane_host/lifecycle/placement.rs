@@ -87,13 +87,15 @@ impl PaneHost {
         };
         runtime.reveal();
         let spared = overlays.spares(Some(&visible.pane));
-        runtime.covered = !spared && overlays.covered.hides(&visible.bounds);
         let cut = overlays.cut_for(&visible.bounds).filter(|_| !spared);
+        runtime.shown_at = Some(visible.clone());
+        runtime.hole = cut;
         if let Some(slot) = runtime.slot.and_then(|slot| self.pool.get(slot)) {
             slot.handle.set_cutout(cut)?;
             slot.handle.set_corners(visible.corners)?;
         }
-        self.refresh_native_visibility(&visible.pane)
+        let followed = self.follow_cover(visible, overlays);
+        self.refresh_native_visibility(&visible.pane).and(followed)
     }
 
     fn page_url(

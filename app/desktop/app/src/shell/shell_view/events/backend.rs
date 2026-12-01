@@ -148,7 +148,7 @@ mod tests {
         composer, listed, register, view_of, visibility_of,
     };
     use crate::shell::shell_view::tests::{
-        Opened, SPACE, open_shell, open_shell_unsettled, open_started_shell,
+        Opened, SPACE, open_shell, open_shell_unsettled, open_started_shell, pictured,
     };
 
     fn shown(opened: &mut Opened) -> usize {
@@ -197,6 +197,7 @@ mod tests {
         let viewport = opened.window.update(|window, _| window.viewport_size());
         let dim = opened.window.debug_bounds("daemon-crash-dim").expect("dim");
         assert_eq!(dim.size, viewport, "the whole window is dimmed");
+        pictured(&mut opened);
         assert_eq!(covered_views(&opened), before + 1, "the chat is covered");
     }
 
@@ -238,6 +239,7 @@ mod tests {
         let (mut opened, composing) = with_modal(cx);
         let looping = BackendStatus::CrashLoop("The backend exited 4 times.".into());
         crash(&mut opened, &looping);
+        pictured(&mut opened);
         assert_eq!(
             visibility(&mut opened, &composing),
             Some(Visibility::Covered)
@@ -254,6 +256,7 @@ mod tests {
             shell.startup.update(cx, |gate, cx| gate.apply(halted, cx));
         });
         opened.window.run_until_parked();
+        pictured(&mut opened);
         assert_eq!(
             visibility(&mut opened, &composing),
             Some(Visibility::Covered)

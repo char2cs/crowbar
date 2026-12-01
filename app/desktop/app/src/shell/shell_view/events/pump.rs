@@ -6,6 +6,8 @@ use crate::panes::content::single_precision::single_precision;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
 
+mod page_pictures;
+
 impl ShellView {
     pub(crate) fn spawn_tasks(
         &self,
@@ -17,6 +19,7 @@ impl ShellView {
         let menus = self.state.host().menu_asks();
         let phases = self.link.phases();
         let saves = self.state.save_reports();
+        let notices = self.state.host().notices();
         cx.spawn_in(window, async move |this, cx| {
             drain(inbox, this, cx, Self::on_ipc).await;
         })
@@ -31,6 +34,10 @@ impl ShellView {
         .detach();
         cx.spawn_in(window, async move |this, cx| {
             drain(saves, this, cx, Self::on_save_report).await;
+        })
+        .detach();
+        cx.spawn_in(window, async move |this, cx| {
+            drain(notices, this, cx, Self::on_page_notice).await;
         })
         .detach();
         cx.spawn_in(window, async move |this, cx| {

@@ -12,6 +12,9 @@ use raw_window_handle::{
 };
 
 mod page_keys;
+pub(crate) mod page_picture;
+pub(crate) mod page_pixels;
+pub(crate) mod picture_answer;
 
 use crate::error::Error;
 use crate::macos::appkit_parent::AppkitParent;
