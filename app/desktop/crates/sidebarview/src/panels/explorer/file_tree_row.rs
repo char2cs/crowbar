@@ -18,8 +18,7 @@ use ui::{ContextMenu, Icon, IconName, Palette, Surface, Theme, radius};
 
 use crate::panels::chats::RowInput;
 use crate::panels::chats::{ringed, row_focus};
-use crate::panels::explorer::file_drag::file_draggable;
-use crate::panels::explorer::file_drop;
+use crate::panels::explorer::file_drag::{drop_directory, file_draggable, on_drop};
 use crate::panels::explorer::file_menu::file_menu;
 use crate::panels::explorer::file_tree_entry::FileTreeEntry;
 use crate::panels::explorer::file_tree_row::badges::{
@@ -110,10 +109,7 @@ impl RenderOnce for FileTreeRow {
             .child(labelled(name, letter))
             .children(trailing_counts(&entry, (mono, &self.look), palette))
             .children(self.note.map(copy_note))
-            .on_drop(file_drop::on_drop(
-                &self.handler,
-                file_drop::drop_directory(&entry),
-            ))
+            .on_drop(on_drop(&self.handler, drop_directory(&entry)))
             .on_click(select_then(&self.handler, entry.clone()));
         let slot = slot_of(&entry.path);
         if self.input.is_some() {

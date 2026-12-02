@@ -1,34 +1,26 @@
+mod frame;
+mod pass;
+
+pub(crate) use frame::Frame;
+
 use std::collections::HashSet;
 use std::ops::Range;
 use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, WeakEntity, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use sidebar::{
-    Command, Editing, Expansion, Nesting, Presence, Row, RowId, RowKind, SpaceIcon, VisibleRow,
-    Worktree,
+    Command, Editing, Expansion, Nesting, Presence, Row, RowKind, SpaceIcon, VisibleRow, Worktree,
 };
-use ui::Motion;
 
 use crate::panels::chats::folds::{FoldLine, GLIDE_ROWS, nest, resting_share};
-use crate::panels::chats::glide_regions::{Region, widen};
-use crate::panels::chats::kinds::{OperationRow, TreeRow};
+use crate::panels::chats::kinds::{OperationRow, TreeRow, removing_element};
 use crate::panels::chats::parts::{RowGestures, RowInput, Trailing};
+use crate::panels::chats::region::widen;
 use crate::panels::chats::reorder::RowDrag;
 use crate::panels::chats::shown_cache::{Line, ShownRows};
-use crate::panels::chats::tree_rows::removing_element;
 use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X, ROW_PITCH, RowHandler, Sidebar};
-
-type Time = (Instant, Motion);
-type Layout<'a> = (&'a RowHandler, f32, &'a WeakEntity<Sidebar>);
-
-pub(super) struct Frame {
-    pub(super) shown: Rc<ShownRows>,
-    pub(super) regions: Vec<Region>,
-    pub(super) time: Time,
-    pub(super) width: f32,
-    pub(super) current: Option<RowId>,
-}
+use pass::{Layout, Pass};
 
 fn pitched(element: AnyElement) -> AnyElement {
     div()
@@ -55,12 +47,6 @@ fn glides(
     held.count() <= GLIDE_ROWS
 }
 
-struct Pass<'a> {
-    frame: &'a Frame,
-    layout: Layout<'a>,
-    seen: HashSet<RowId>,
-}
-
 impl Sidebar {
     pub(super) fn window_lines(
         &mut self,
@@ -80,7 +66,7 @@ impl Sidebar {
         let lines: Vec<FoldLine> = range
             .filter_map(|line| self.line_at(&mut pass, line))
             .collect();
-        self.folds.keep_seen(&pass.seen, frame.time);
+        self.lists.folds.keep_seen(&pass.seen, frame.time);
         nest(lines)
     }
 
@@ -116,7 +102,8 @@ impl Sidebar {
         pass.seen.insert(row.id.clone());
         let expansion = self.tree.expansion_of(row);
         Some(
-            self.folds
+            self.lists
+                .folds
                 .share(&row.id, (expansion, position), pass.frame.time),
         )
     }
@@ -128,7 +115,7 @@ impl Sidebar {
     ) -> FoldLine {
         let time = pass.frame.time;
         let unfolded = share.unwrap_or_else(|| resting_share(visible.expansion));
-        let fold = self.folds.moves(&row.id, time).then_some(unfolded);
+        let fold = self.lists.folds.moves(&row.id, time).then_some(unfolded);
         FoldLine {
             depth: row.depth,
             fold,
@@ -252,5 +239,33 @@ impl Sidebar {
             }
             .into_any_element(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tree(
+        parent_depth: u8,
+        descendants: usize,
+    ) -> Vec<Row> {
+        let parent = Row::new("parent", RowKind::Folder, parent_depth, "parent");
+        let kids = (0..descendants).map(|n| Row::new(format!("kid{n}"), RowKind::Chat, 2, "kid"));
+        let sibling = Row::new("sibling", RowKind::Chat, parent_depth, "sibling");
+        std::iter::once(parent)
+            .chain(kids)
+            .chain(std::iter::once(sibling))
+            .collect()
+    }
+
+    #[test]
+    fn only_a_parent_with_few_enough_rows_below_it_glides() {
+        let cases = [(GLIDE_ROWS, true), (GLIDE_ROWS + 1, false), (0, true)];
+        for (descendants, glides_open) in cases {
+            let rows = tree(1, descendants);
+            assert_eq!(glides(&rows, 0), glides_open, "{descendants} rows below");
+        }
+        assert!(!glides(&tree(1, 3), 99), "a row that is not there");
     }
 }

@@ -2,6 +2,7 @@ use crate::shell::command::RowActions;
 use crate::shell::daemons::HostChoice;
 use crate::shell::git::ChangesSource;
 use crate::shell::listing::FileAccess;
+use crate::shell::listing::FileTreeViewSource;
 use crate::shell::listing::FilesSource;
 use crate::shell::listing::FolderSource;
 use crate::shell::search::SearchSource;
@@ -22,6 +23,7 @@ pub trait Source:
     + CurrentChat
     + RowActions
     + FilesSource
+    + FileTreeViewSource
     + FolderSource
     + FileAccess
     + ChangesSource
@@ -39,6 +41,8 @@ impl<T> Source for T where
         + CurrentChat
         + RowActions
         + FilesSource
+        + FileTreeViewSource
+        + FileTreeViewSource
         + FolderSource
         + FileAccess
         + ChangesSource

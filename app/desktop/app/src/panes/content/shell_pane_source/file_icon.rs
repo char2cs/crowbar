@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use ideshell::TabLook;
 use layout::PaneInstance;
-use sidebar::{FileKind, FilesSource as _};
+use sidebar::{FileKind, FileTreeViewSource as _};
 use sidebarview::FileGlyph;
 
 use super::{FileIcons, ShellPaneSource};

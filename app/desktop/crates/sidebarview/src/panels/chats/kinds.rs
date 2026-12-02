@@ -6,5 +6,5 @@ pub(crate) mod tree_foot;
 mod tree_row;
 
 pub(crate) use operation_row::OperationRow;
-pub(crate) use removing_row::RemovingRow;
+pub(crate) use removing_row::removing_element;
 pub(crate) use tree_row::TreeRow;

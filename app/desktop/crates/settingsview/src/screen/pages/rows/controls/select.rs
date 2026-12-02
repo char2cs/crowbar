@@ -1,13 +1,12 @@
-use std::sync::Arc;
-
-use gpui::{InteractiveElement as _, IntoElement, ParentElement, SharedString, Styled, div, px};
-use settings::{Choice, Control, Row};
-use ui::{Icon, IconName, OptionList, Select, Tooltip};
+use gpui::{InteractiveElement as _, IntoElement, ParentElement, Styled, div, px};
+use settings::{Control, Row};
+use ui::{Icon, IconName, Select, Tooltip};
 
 use crate::frame::Frame;
 use crate::frame::element_id;
 use crate::frame::spacing;
 use crate::intent::Intent;
+use crate::screen::pages::rows::controls::choice_labels::ChoiceLabels;
 
 const INFO_ICON: f32 = 16.0;
 
@@ -47,23 +46,6 @@ pub(crate) fn select_control(
         .gap(spacing::COMFORTABLE)
         .child(div().flex_1().min_w_0().child(select))
         .children(hint.as_ref().map(|text| info_icon(row, text)))
-}
-
-struct ChoiceLabels(Arc<[Choice]>);
-
-impl OptionList for ChoiceLabels {
-    fn count(&self) -> usize {
-        self.0.len()
-    }
-
-    fn label(
-        &self,
-        index: usize,
-    ) -> Option<SharedString> {
-        self.0
-            .get(index)
-            .map(|choice| SharedString::from(choice.label().to_owned()))
-    }
 }
 
 fn info_icon(

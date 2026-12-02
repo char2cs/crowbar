@@ -1,4 +1,5 @@
 mod button;
+mod choice_labels;
 mod field;
 mod number;
 mod segmented;

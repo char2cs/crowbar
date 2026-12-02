@@ -6,4 +6,5 @@ pub(crate) mod path_action;
 pub(crate) mod review_button;
 pub(crate) mod strip_state;
 pub(crate) mod tab;
+pub(crate) mod tab_action;
 pub(crate) mod tab_actions;

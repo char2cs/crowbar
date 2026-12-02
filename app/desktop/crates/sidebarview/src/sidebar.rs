@@ -35,27 +35,18 @@ use ui::ToastQueue;
 use crate::column::overview::Overview;
 use crate::column::space_slide::SpaceSlide;
 use crate::overlays::Peek;
-use crate::panels::ChangeList;
 use crate::panels::DragState;
 use crate::panels::Field;
 use crate::panels::FileDragState;
-use crate::panels::FileList;
 use crate::panels::FileSearch;
-use crate::panels::Folds;
+use crate::panels::HeldLists;
 use crate::panels::Listing;
 use crate::panels::MergeDraft;
 use crate::panels::RowBounds;
 use crate::panels::Scrolls;
-use crate::panels::ShownCache;
 use crate::panels::SpaceDraft;
 
 type Reopenable = Rc<dyn Fn(&App) -> bool>;
-
-#[derive(Default)]
-pub(crate) struct HeldLists {
-    pub(crate) changes: Option<Rc<ChangeList>>,
-    pub(crate) files: Option<Rc<FileList>>,
-}
 
 pub struct Sidebar {
     pub(crate) data: Rc<dyn sidebar::Source>,
@@ -66,8 +57,6 @@ pub struct Sidebar {
     pub(crate) grip: WindowGrip,
     pub(crate) mode: Mode,
     pub(crate) tree: sidebar::Tree,
-    pub(crate) folds: Folds,
-    pub(crate) shown: ShownCache,
     pub(crate) inline: Option<Field>,
     pub(crate) slide: SpaceSlide,
     pub(crate) swipe: SpaceSwipe,
@@ -114,8 +103,6 @@ impl Sidebar {
             panel: preferences.panel(),
             mode: preferences.mode,
             tree: preferences.tree(),
-            folds: Folds::default(),
-            shown: ShownCache::default(),
             resizing: None,
             grip: WindowGrip::default(),
             inline: None,

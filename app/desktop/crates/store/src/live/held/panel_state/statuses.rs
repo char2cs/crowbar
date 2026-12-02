@@ -92,48 +92,130 @@ mod tests {
             .collect()
     }
 
+    enum Read {
+        Beneath(&'static str),
+        Covering(&'static str),
+        Get(&'static str),
+    }
+
+    type Reports = &'static [(&'static str, GitStatus)];
+    type Case = (&'static str, Reports, Read, Option<GitStatus>);
+
+    const TABLE: &[Case] = &[
+        (
+            "a directory reads the highest report beneath it at any depth",
+            &[
+                ("a/b/c.rs", GitStatus::Added),
+                ("a/d.rs", GitStatus::Deleted),
+                ("a/b/e.rs", GitStatus::Modified),
+            ],
+            Read::Beneath("a"),
+            Some(GitStatus::Deleted),
+        ),
+        (
+            "a nested directory reads only its own subtree",
+            &[
+                ("a/b/c.rs", GitStatus::Added),
+                ("a/d.rs", GitStatus::Deleted),
+                ("a/b/e.rs", GitStatus::Modified),
+            ],
+            Read::Beneath("a/b"),
+            Some(GitStatus::Modified),
+        ),
+        (
+            "a file has nothing beneath it",
+            &[("a/b/c.rs", GitStatus::Added)],
+            Read::Beneath("a/b/c.rs"),
+            None,
+        ),
+        (
+            "a sibling sharing a name prefix is not beneath",
+            &[("a/b/c.rs", GitStatus::Added)],
+            Read::Beneath("ab"),
+            None,
+        ),
+        (
+            "of equal rank the last report tops a directory",
+            &[("a/x", GitStatus::Clean), ("a/y", GitStatus::Ignored)],
+            Read::Beneath("a"),
+            Some(GitStatus::Ignored),
+        ),
+        (
+            "the first reported ancestor covers a deep path",
+            &[
+                ("a/b", GitStatus::Added),
+                ("a", GitStatus::Untracked),
+                ("a/b/c", GitStatus::Deleted),
+            ],
+            Read::Covering("a/b/c/d"),
+            Some(GitStatus::Added),
+        ),
+        (
+            "a shallower ancestor covers a sibling path",
+            &[
+                ("a/b", GitStatus::Added),
+                ("a", GitStatus::Untracked),
+                ("a/b/c", GitStatus::Deleted),
+            ],
+            Read::Covering("a/z"),
+            Some(GitStatus::Untracked),
+        ),
+        (
+            "a reported path is not its own cover",
+            &[("a", GitStatus::Untracked)],
+            Read::Covering("a"),
+            None,
+        ),
+        (
+            "a name prefix is not an ancestor",
+            &[("a", GitStatus::Untracked)],
+            Read::Covering("ab/c"),
+            None,
+        ),
+        (
+            "a path reported twice keeps its last status",
+            &[
+                ("a", GitStatus::Added),
+                ("b", GitStatus::Deleted),
+                ("a", GitStatus::Modified),
+            ],
+            Read::Get("a"),
+            Some(GitStatus::Modified),
+        ),
+        (
+            "a path reported once keeps its status",
+            &[("a", GitStatus::Added), ("b", GitStatus::Deleted)],
+            Read::Get("b"),
+            Some(GitStatus::Deleted),
+        ),
+        (
+            "an unreported path has no status",
+            &[("a", GitStatus::Added)],
+            Read::Get("c"),
+            None,
+        ),
+    ];
+
     #[test]
-    fn a_directory_reads_the_highest_report_beneath_it_at_any_depth() {
-        let statuses = reported(&[
-            ("a/b/c.rs", GitStatus::Added),
-            ("a/d.rs", GitStatus::Deleted),
-            ("a/b/e.rs", GitStatus::Modified),
-        ]);
-        assert_eq!(statuses.highest_beneath("a"), Some(GitStatus::Deleted));
-        assert_eq!(statuses.highest_beneath("a/b"), Some(GitStatus::Modified));
-        assert_eq!(statuses.highest_beneath("a/b/c.rs"), None);
-        assert_eq!(statuses.highest_beneath("ab"), None);
+    fn statuses_read_as_reported() {
+        for (name, reports, read, expected) in TABLE {
+            let statuses = reported(reports);
+            let actual = match read {
+                Read::Beneath(path) => statuses.highest_beneath(path),
+                Read::Covering(path) => statuses.covering(path),
+                Read::Get(path) => statuses.get(path),
+            };
+            assert_eq!(actual, *expected, "{name}");
+        }
     }
 
     #[test]
-    fn of_equal_rank_the_last_report_tops_a_directory() {
-        let statuses = reported(&[("a/x", GitStatus::Clean), ("a/y", GitStatus::Ignored)]);
-        assert_eq!(statuses.highest_beneath("a"), Some(GitStatus::Ignored));
-    }
-
-    #[test]
-    fn the_first_reported_ancestor_covers_a_path() {
-        let statuses = reported(&[
-            ("a/b", GitStatus::Added),
-            ("a", GitStatus::Untracked),
-            ("a/b/c", GitStatus::Deleted),
-        ]);
-        assert_eq!(statuses.covering("a/b/c/d"), Some(GitStatus::Added));
-        assert_eq!(statuses.covering("a/z"), Some(GitStatus::Untracked));
-        assert_eq!(statuses.covering("a"), None);
-        assert_eq!(statuses.covering("ab/c"), None);
-    }
-
-    #[test]
-    fn a_path_reported_twice_keeps_its_first_place_and_its_last_status() {
+    fn a_path_reported_twice_keeps_its_first_place() {
         let statuses = reported(&[
             ("a", GitStatus::Added),
             ("b", GitStatus::Deleted),
             ("a", GitStatus::Modified),
         ]);
-        assert_eq!(statuses.get("a"), Some(GitStatus::Modified));
-        assert_eq!(statuses.get("b"), Some(GitStatus::Deleted));
-        assert_eq!(statuses.get("c"), None);
         assert!(statuses.paths().iter().eq(["a", "b"]));
     }
 }

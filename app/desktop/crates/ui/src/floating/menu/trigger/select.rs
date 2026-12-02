@@ -230,6 +230,14 @@ mod tests {
         read: Rc<Cell<usize>>,
     }
 
+    impl Counted {
+        fn reading(read: &Rc<Cell<usize>>) -> Self {
+            Self {
+                read: Rc::clone(read),
+            }
+        }
+    }
+
     impl OptionList for Counted {
         fn count(&self) -> usize {
             FAMILIES
@@ -272,10 +280,7 @@ mod tests {
         let (counted, frames) = (Rc::clone(&read), Rc::clone(&drawn));
         let cx = open(cx, move |_, _| {
             frames.set(frames.get() + 1);
-            let options = Counted {
-                read: Rc::clone(&counted),
-            };
-            Select::listed("s", options, Some(7))
+            Select::listed("s", Counted::reading(&counted), Some(7))
         });
         cx.update(|window, _| window.refresh());
         cx.run_until_parked();
@@ -291,13 +296,9 @@ mod tests {
         let picked = Rc::new(Cell::new(None));
         let heard = Rc::clone(&picked);
         let cx = open(cx, move |_, _| {
-            let options = Counted {
-                read: Rc::clone(&counted),
-            };
             let heard = Rc::clone(&heard);
-            Select::listed("s", options, Some(7)).on_change(move |index, _, _| {
-                heard.set(Some(index));
-            })
+            Select::listed("s", Counted::reading(&counted), Some(7))
+                .on_change(move |index, _, _| heard.set(Some(index)))
         });
         read.set(0);
         cx.simulate_click(point(px(10.0), px(10.0)), Modifiers::none());

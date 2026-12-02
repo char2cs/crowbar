@@ -3,20 +3,15 @@ use gpui::{
     AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
 };
-use sidebar::{AfterMerge, Command, MergeBox, MergeFacts, MergeStrategy, Uncommitted};
-use ui::{
-    Button, ButtonSize, ButtonVariant, Checkbox, Icon, IconName, Palette, Select, Surface, Theme,
-    radius,
-};
+use sidebar::{Command, MergeBox, MergeFacts, Uncommitted};
+use ui::{Button, ButtonSize, ButtonVariant, Icon, IconName, Palette, Surface, Theme, radius};
 
-use crate::panels::changes::merge_draft::after_merge;
-use crate::panels::changes::merge_lines::{LINE_HEIGHT, note, path_row, row_pitch};
+use crate::panels::changes::merge_lines::{note, path_row, row_pitch};
 use crate::panels::{Extents, VirtualRows};
 use crate::sidebar::Sidebar;
-use crate::sidebar::{ICON_LARGE, SPACE_LG, SPACE_MD, SPACE_SM, SPACE_XS, TEXT_BODY, TEXT_SMALL};
+use crate::sidebar::{ICON_LARGE, SPACE_LG, SPACE_MD, SPACE_SM, SPACE_XS, TEXT_BODY};
 
 const LIST_MAX_HEIGHT: f32 = 160.0;
-const DELETE_LABEL: &str = "Delete this branch and its chats after merging";
 
 impl Sidebar {
     pub(crate) fn merge_card(
@@ -145,40 +140,12 @@ impl Sidebar {
         })
     }
 
-    fn merge_now(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let after = self.merge.after;
-        self.send(Command::Merge { after }, cx);
-    }
-
     pub(crate) fn toggle_path(
         &mut self,
         path: &str,
         cx: &mut Context<'_, Self>,
     ) {
         self.merge.toggle(path);
-        cx.notify();
-    }
-
-    fn choose_strategy(
-        &mut self,
-        index: usize,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some(strategy) = MergeStrategy::ALL.get(index) else {
-            return;
-        };
-        self.send(Command::SetMergeStrategy(*strategy), cx);
-    }
-
-    fn set_after(
-        &mut self,
-        after: AfterMerge,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.merge.after = after;
         cx.notify();
     }
 
@@ -201,66 +168,6 @@ impl Sidebar {
             .message
             .update(cx, |field, cx| field.set_text("", cx));
         self.merge.skipped.clear();
-    }
-
-    fn strategy_select(
-        current: MergeStrategy,
-        cx: &mut Context<'_, Self>,
-    ) -> Select {
-        let labels = MergeStrategy::ALL
-            .iter()
-            .map(|s| s.label().into())
-            .collect();
-        let at = MergeStrategy::ALL.iter().position(|s| *s == current);
-        let sidebar = cx.entity();
-        Select::new("merge-strategy", labels, at)
-            .on(Surface::Chrome)
-            .compact()
-            .fill()
-            .on_change(move |index, _, cx| {
-                sidebar.update(cx, |this, cx| this.choose_strategy(index, cx));
-            })
-    }
-
-    fn merge_button(
-        facts: MergeFacts<'_>,
-        cx: &mut Context<'_, Self>,
-    ) -> Button {
-        let button = Button::new("merge-confirm", facts.confirm_label())
-            .size(ButtonSize::Sm)
-            .on_click(cx.listener(|this, _, _, cx| this.merge_now(cx)));
-        if !facts.can_merge() {
-            return button.disabled();
-        }
-        button
-    }
-
-    fn delete_option(
-        &self,
-        cx: &mut Context<'_, Self>,
-    ) -> Div {
-        let checked = self.merge.after == AfterMerge::DeleteBranch;
-        let sidebar = cx.entity();
-        let checkbox = Checkbox::new("merge-delete", checked)
-            .on(Surface::Chrome)
-            .on_change(move |value, _, cx| {
-                sidebar.update(cx, |this, cx| this.set_after(after_merge(value), cx));
-            });
-        div()
-            .flex()
-            .items_start()
-            .gap(SPACE_MD)
-            .text_size(TEXT_SMALL)
-            .line_height(px(LINE_HEIGHT))
-            .child(checkbox)
-            .child(div().flex_1().min_w_0().child(DELETE_LABEL))
-    }
-
-    fn stop_button(cx: &mut Context<'_, Self>) -> Button {
-        Button::new("merge-stop", "Stop and merge")
-            .size(ButtonSize::Sm)
-            .variant(ButtonVariant::Outline)
-            .on_click(cx.listener(|this, _, _, cx| this.send(Command::StopAndMerge, cx)))
     }
 }
 

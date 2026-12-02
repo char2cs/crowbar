@@ -1,3 +1,4 @@
+mod fold;
 mod fold_line;
 
 pub(crate) use fold_line::{FoldLine, nest};
@@ -5,6 +6,7 @@ pub(crate) use fold_line::{FoldLine, nest};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
+use fold::Fold;
 use sidebar::{Expansion, RowId};
 use ui::{CubicBezier, Glide, Motion};
 
@@ -17,12 +19,6 @@ pub(crate) fn resting_share(expansion: Expansion) -> f32 {
         Expansion::Expanded => 1.0,
         Expansion::Collapsed => 0.0,
     }
-}
-
-#[derive(Debug)]
-struct Fold {
-    glide: Glide,
-    at: usize,
 }
 
 #[derive(Debug, Default)]
@@ -173,7 +169,7 @@ mod tests {
         let (_, sidebar, cx) = open(cx, DemoShell::rich());
         let folder = RowId::from("folder");
         let remembered = |cx: &mut gpui::VisualTestContext| {
-            sidebar.read_with(cx, |this, _| this.folds.rows.contains_key(&folder))
+            sidebar.read_with(cx, |this, _| this.lists.folds.rows.contains_key(&folder))
         };
         assert!(remembered(cx), "a drawn parent");
         sidebar.update(cx, |this, cx| {

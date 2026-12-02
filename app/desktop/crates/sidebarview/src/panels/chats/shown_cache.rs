@@ -1,94 +1,19 @@
+mod draft;
+mod line;
+mod shown_key;
+mod shown_rows;
+
+pub(crate) use line::Line;
+pub(crate) use shown_rows::ShownRows;
+
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use sidebar::{Editing, ProjectId, Row, RowId, Shown, TreeShape};
+use sidebar::{Editing, ProjectId, Row, RowId, Shown};
 
-use crate::panels::chats::Listed;
 use crate::sidebar::Sidebar;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Draft {
-    pub(crate) slot: usize,
-    pub(crate) owner: usize,
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Line {
-    Row(usize),
-    Draft,
-}
-
-struct ShownKey {
-    listed: Listed,
-    shape: TreeShape,
-    held: HashSet<RowId>,
-    draft: Option<RowId>,
-}
-
-impl ShownKey {
-    fn matches(
-        &self,
-        other: &Self,
-    ) -> bool {
-        Rc::ptr_eq(&self.listed, &other.listed)
-            && self.shape == other.shape
-            && self.held == other.held
-            && self.draft == other.draft
-    }
-}
-
-pub(crate) struct ShownRows {
-    key: ShownKey,
-    pub(crate) space: usize,
-    pub(crate) shown: Shown,
-    pub(crate) draft: Option<Draft>,
-}
-
-impl ShownRows {
-    pub(crate) fn rows(&self) -> &[Row] {
-        let space = self.key.listed.get(self.space);
-        space.map_or(&[], |(_, tree)| tree.rows.as_slice())
-    }
-
-    pub(crate) fn lines(&self) -> usize {
-        self.shown.len() + usize::from(self.draft.is_some())
-    }
-
-    pub(crate) fn at(
-        &self,
-        line: usize,
-    ) -> Option<Line> {
-        if line >= self.lines() {
-            return None;
-        }
-        let Some(slot) = self.draft.as_ref().map(|draft| draft.slot) else {
-            return Some(Line::Row(line));
-        };
-        match line.cmp(&slot) {
-            std::cmp::Ordering::Less => Some(Line::Row(line)),
-            std::cmp::Ordering::Equal => Some(Line::Draft),
-            std::cmp::Ordering::Greater => Some(Line::Row(line - 1)),
-        }
-    }
-
-    pub(crate) fn line_of(
-        &self,
-        position: usize,
-    ) -> usize {
-        let before = self
-            .draft
-            .as_ref()
-            .is_some_and(|draft| draft.slot <= position);
-        position + usize::from(before)
-    }
-
-    pub(crate) fn row_at(
-        &self,
-        position: usize,
-    ) -> Option<&Row> {
-        self.rows().get(self.shown.index(position)?)
-    }
-}
+use draft::Draft;
+use shown_key::ShownKey;
 
 #[derive(Default)]
 pub(crate) struct ShownCache(HashMap<ProjectId, Rc<ShownRows>>);
@@ -110,6 +35,7 @@ impl Sidebar {
             draft: self.draft_owner(),
         };
         if let Some(kept) = self
+            .lists
             .shown
             .0
             .get(project)
@@ -117,23 +43,35 @@ impl Sidebar {
         {
             return Some(Rc::clone(kept));
         }
+        let built = Rc::new(self.build_rows(key, space)?);
+        self.lists
+            .shown
+            .0
+            .retain(|_, kept| Rc::ptr_eq(&kept.key.listed, &built.key.listed));
+        self.lists
+            .shown
+            .0
+            .insert(project.clone(), Rc::clone(&built));
+        Some(built)
+    }
+
+    fn build_rows(
+        &self,
+        key: ShownKey,
+        space: usize,
+    ) -> Option<ShownRows> {
         let rows = &key.listed.get(space)?.1.rows;
         let shown = self.tree.shown(rows, &key.held);
         let draft = key
             .draft
             .as_ref()
             .and_then(|owner| draft_slot(rows, &shown, owner));
-        let built = Rc::new(ShownRows {
+        Some(ShownRows {
             key,
             space,
             shown,
             draft,
-        });
-        self.shown
-            .0
-            .retain(|_, kept| Rc::ptr_eq(&kept.key.listed, &built.key.listed));
-        self.shown.0.insert(project.clone(), Rc::clone(&built));
-        Some(built)
+        })
     }
 
     fn draft_owner(&self) -> Option<RowId> {
@@ -159,4 +97,59 @@ fn draft_slot(
     };
     let slot = (first..shown.len()).find(past).unwrap_or(shown.len());
     Some(Draft { slot, owner: index })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::prelude::*;
+
+    fn shown_now(
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+    ) -> Rc<ShownRows> {
+        sidebar.update(cx, |this, _| {
+            let project = this.data.active_project().expect("an active space");
+            this.shown_rows(&project, HashSet::new()).expect("its rows")
+        })
+    }
+
+    fn drawn(
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+    ) -> (usize, usize) {
+        let shown = shown_now(sidebar, cx);
+        (shown.shown.len(), shown.rows().len())
+    }
+
+    #[gpui::test]
+    fn a_redraw_filters_the_tree_only_after_a_shape_change(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::rich());
+        let first = shown_now(&sidebar, cx);
+        for _ in 0..3 {
+            sidebar.update(cx, |_, cx| cx.notify());
+            cx.run_until_parked();
+        }
+        assert!(Rc::ptr_eq(&first, &shown_now(&sidebar, cx)), "a redraw");
+        sidebar.update(cx, |this, _| this.tree.toggle_fold(&RowId::from("demo")));
+        let folded = shown_now(&sidebar, cx);
+        assert!(!Rc::ptr_eq(&first, &folded), "a fold");
+        assert!(folded.shown.len() < first.shown.len());
+        assert!(Rc::ptr_eq(&folded, &shown_now(&sidebar, cx)), "and again");
+    }
+
+    #[gpui::test]
+    fn every_visible_row_is_drawn(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::rich());
+        let (shown, listed) = drawn(&sidebar, cx);
+        assert!(shown > 0 && shown <= listed);
+    }
+
+    #[gpui::test]
+    fn folding_a_parent_draws_fewer_rows(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::rich());
+        let (before, _) = drawn(&sidebar, cx);
+        sidebar.update(cx, |this, _| this.tree.toggle_fold(&RowId::from("demo")));
+        assert!(drawn(&sidebar, cx).0 < before);
+    }
 }

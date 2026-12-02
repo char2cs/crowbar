@@ -51,12 +51,10 @@ fn add_holders<'a>(
     holders: &mut HashSet<&'a str>,
     path: &'a str,
 ) {
-    for (at, _) in path.rmatch_indices('/') {
-        let holder = path.get(..at).unwrap_or_default();
-        if !holders.insert(holder) {
-            return;
-        }
-    }
+    path.rmatch_indices('/')
+        .map(|(at, _)| path.get(..at).unwrap_or_default())
+        .take_while(|holder| holders.insert(*holder))
+        .for_each(drop);
 }
 
 fn kept_rows(

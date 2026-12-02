@@ -71,7 +71,11 @@ impl StripDrag {
         &self,
         order: &[usize],
     ) -> Vec<Pixels> {
-        let (Some(first), gap) = (self.slots.first(), self.gap()) else {
+        let gap = match self.slots.as_slice() {
+            [first, second, ..] => second.left() - first.right(),
+            _ => Pixels::ZERO,
+        };
+        let Some(first) = self.slots.first() else {
             return Vec::new();
         };
         let advance = |index: usize| {
@@ -89,13 +93,6 @@ impl StripDrag {
             .collect();
         placed.sort_by_key(|(index, _)| *index);
         placed.into_iter().map(|(_, left)| left).collect()
-    }
-
-    fn gap(&self) -> Pixels {
-        match self.slots.as_slice() {
-            [first, second, ..] => second.left() - first.right(),
-            _ => Pixels::ZERO,
-        }
     }
 
     pub(crate) fn slides(&self) -> Vec<(usize, Pixels)> {

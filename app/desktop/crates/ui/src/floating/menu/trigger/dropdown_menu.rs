@@ -108,6 +108,14 @@ mod tests {
         vec![MenuItem::Action(MenuAction::new("Row", |_, _| {}))]
     }
 
+    fn counting(built: &Rc<Cell<usize>>) -> impl Fn(&App) -> Rc<[MenuItem]> + 'static {
+        let built = Rc::clone(built);
+        move |_| {
+            built.set(built.get() + 1);
+            one_row().into()
+        }
+    }
+
     fn build(chosen: &Rc<Cell<usize>>) -> impl Fn(&mut Window, &mut App) -> DropdownMenu + 'static {
         let chosen = Rc::clone(chosen);
         move |_, _| {
@@ -141,11 +149,7 @@ mod tests {
         let built = Rc::new(Cell::new(0));
         let counted = Rc::clone(&built);
         let cx = open(cx, move |_, _| {
-            let counted = Rc::clone(&counted);
-            DropdownMenu::lazy("lazy", Button::new("trigger", "Open"), move |_| {
-                counted.set(counted.get() + 1);
-                one_row().into()
-            })
+            DropdownMenu::lazy("lazy", Button::new("trigger", "Open"), counting(&counted))
         });
         cx.update(|window, _| window.refresh());
         cx.run_until_parked();

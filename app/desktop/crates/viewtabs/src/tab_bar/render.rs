@@ -1,21 +1,19 @@
 mod lights_clip;
+mod scroller;
 
-use std::ops::Range;
 use std::time::Instant;
 
 use gpui::{
     AnyElement, App, Bounds, Context, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    Pixels, Point, Render, StatefulInteractiveElement, Styled, Window, canvas, div, px,
+    Pixels, Point, Render, Styled, Window, canvas, div, px,
 };
 use layout::{DragSubject, TabId};
 use ui::{DraggedRow, IconButton, IconName, Motion, Surface, Theme};
 
 use crate::event::Event;
 use crate::gesture::TabDrop;
-use crate::span::Span;
 use crate::strip_metrics::{
-    BODY_HEIGHT, BODY_TOP, FLARE_BLEED, LEAD_TOGGLE_GAP, LIGHTS_CLIP, ROW_HEIGHT, TABS_TAIL,
-    TRAIL_TOGGLE_GAP,
+    BODY_HEIGHT, BODY_TOP, LEAD_TOGGLE_GAP, LIGHTS_CLIP, ROW_HEIGHT, TRAIL_TOGGLE_GAP,
 };
 use crate::tab_bar::TabBar;
 use crate::tab_bar::pointer::follow_pointer;
@@ -162,42 +160,6 @@ impl TabBar {
                 .is_some_and(|gap| gap.is_sliding(now, motion))
     }
 
-    fn scroller(
-        &self,
-        (now, motion): (Instant, Motion),
-        scale: f32,
-        cx: &mut Context<'_, Self>,
-    ) -> impl IntoElement {
-        let spans = self.slot_spans();
-        let built = self.built_slots(&spans);
-        let (lead, tail) = unbuilt_widths(&spans, &built, scale);
-        let slots: Vec<AnyElement> = self
-            .tabs
-            .iter()
-            .enumerate()
-            .zip(&spans)
-            .skip(built.start)
-            .take(built.len())
-            .map(|((index, tab), span)| {
-                let dx = self.shift(index, tab.id, (now, motion));
-                self.slot(index, (span.on_device_pixels(scale), dx), cx)
-            })
-            .collect();
-        div()
-            .id("tab-scroller")
-            .flex()
-            .min_w_0()
-            .h_full()
-            .ml(px(self.sidebar.padding().0.min(0.0) - FLARE_BLEED))
-            .mr(px(self.sidebar.padding().1.min(0.0) - TABS_TAIL))
-            .px(px(FLARE_BLEED))
-            .overflow_x_scroll()
-            .track_scroll(&self.scroll)
-            .children(spacer(lead))
-            .children(slots)
-            .children(spacer(tail))
-    }
-
     fn toggle(
         side: SidebarState,
         cx: &mut Context<'_, Self>,
@@ -260,29 +222,6 @@ impl TabBar {
             self.scroll.set_offset(offset);
         }
     }
-}
-
-fn unbuilt_widths(
-    spans: &[Span],
-    built: &Range<usize>,
-    scale: f32,
-) -> (f32, f32) {
-    let snapped = |index: usize| spans.get(index).map(|span| span.on_device_pixels(scale));
-    let Some(last) = built.len().checked_sub(1).map(|len| built.start + len) else {
-        return (0.0, 0.0);
-    };
-    let (Some(first), Some(last), Some(end)) = (
-        snapped(built.start),
-        snapped(last),
-        spans.len().checked_sub(1).and_then(snapped),
-    ) else {
-        return (0.0, 0.0);
-    };
-    (first.x, end.end() - last.end())
-}
-
-fn spacer(width: f32) -> Option<gpui::Div> {
-    (width > 0.0).then(|| div().flex_none().w(px(width)).h_full())
 }
 
 #[cfg(test)]

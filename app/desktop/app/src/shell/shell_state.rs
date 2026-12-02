@@ -90,12 +90,11 @@ impl ShellState {
         terminals.name_into(&titles);
         let closed = ClosedHistory::restored(closed);
         let serials = Serials::above(&layout).past(closed.tabs());
-        let writer = LayoutWriter::start(store).map_err(Error::LayoutWriter)?;
         Ok(Self {
             history: LayoutHistory::new(layout),
             layout_revision: 0,
             space,
-            writer,
+            writer: LayoutWriter::start(store).map_err(Error::LayoutWriter)?,
             notice: quarantined.map(|path| notice_for(&path)),
             dropped,
             unread,

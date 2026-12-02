@@ -19,7 +19,8 @@ use crate::tabbar::tab::tab_frame::{HEIGHT, group_of};
 use crate::tabbar::tab::tab_glyph::tab_glyph;
 use crate::tabbar::tab::tab_state::TabState;
 use crate::tabbar::tab::tab_trail::after_label;
-use crate::tabbar::tab_actions::{TabAction, TabActions, TabMenu};
+use crate::tabbar::tab_action::TabAction;
+use crate::tabbar::tab_actions::{TabActions, TabMenu};
 
 const MAX_WIDTH: f32 = 200.0;
 const PAD_LEFT: f32 = 9.0;

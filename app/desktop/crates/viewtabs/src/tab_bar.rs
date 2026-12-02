@@ -1,8 +1,8 @@
 mod built_slots;
+mod easing;
 mod edge_merge;
 mod held;
 mod incoming;
-mod merge_ease;
 mod pointer;
 mod preview;
 mod render;
@@ -10,7 +10,6 @@ mod sidebar_state;
 mod slot;
 mod standing;
 mod strip_geometry;
-mod tab_fades;
 
 pub use sidebar_state::SidebarState;
 
@@ -28,8 +27,8 @@ use ui::{CubicBezier, timing};
 use crate::event::Event;
 use crate::gesture::{DragSession, HeldGap, IncomingDrop, NewTab, Press, Settle};
 use crate::tab::TabView;
-use crate::tab_bar::merge_ease::MergeEase;
-use crate::tab_bar::tab_fades::TabFades;
+use crate::tab_bar::easing::merge_ease::MergeEase;
+use crate::tab_bar::easing::tab_fades::TabFades;
 
 const HOVER_FADE: Duration = timing::SLOW;
 

@@ -1,27 +1,20 @@
-use std::time::Instant;
-
 use gpui::{AnyElement, Context, IntoElement, Window};
-use sidebar::{Hold, ProjectId, Row};
+use sidebar::ProjectId;
 use ui::Motion;
 
-use crate::panels::chats::glide_regions::{self, Region};
-use crate::panels::chats::kinds::RemovingRow;
+use crate::panels::chats::region::{self, Region};
 use crate::panels::chats::window_lines::Frame;
 use crate::panels::{Extents, VirtualRows};
-use crate::sidebar::{ROW_PITCH, RowHandler, Sidebar};
+use crate::sidebar::{ROW_PITCH, Sidebar};
 
-pub(crate) fn removing_element(
-    (row, hold): (Row, Hold),
-    now: Instant,
-    handler: RowHandler,
-) -> AnyElement {
-    RemovingRow {
-        row,
-        hold,
-        now,
-        handler,
+fn trimmed(
+    extents: Extents,
+    by: f32,
+) -> Extents {
+    if by <= 0.0 {
+        return extents;
     }
-    .into_any_element()
+    extents.trimmed(by)
 }
 
 impl Sidebar {
@@ -33,14 +26,16 @@ impl Sidebar {
     ) -> Option<AnyElement> {
         let time = (self.clock.now(), Motion::of(cx));
         let tree = &self.tree;
-        self.folds
+        self.lists
+            .folds
             .retarget(|row| tree.expansion_of_parent(row), time);
-        if self.folds.is_moving(time) {
+        if self.lists.folds.is_moving(time) {
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
-        let held = self.folds.closing(time.0, time.1);
+        let held = self.lists.folds.closing(time.0, time.1);
         let shown = self.shown_rows(project, held)?;
         let mut regions: Vec<Region> = self
+            .lists
             .folds
             .running(time)
             .filter_map(|running| Region::of(&shown, running))
@@ -50,12 +45,7 @@ impl Sidebar {
             pitch: ROW_PITCH,
             count: shown.lines(),
         };
-        let trim = glide_regions::trim(&regions);
-        let extents = if trim > 0.0 {
-            extents.trimmed(trim)
-        } else {
-            extents
-        };
+        let extents = trimmed(extents, region::trim(&regions));
         let frame = Frame {
             shown,
             regions,
@@ -71,24 +61,14 @@ impl Sidebar {
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
-    use std::collections::HashSet;
     use std::rc::Rc;
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
-    use sidebar::{Nesting, RowKind};
+    use sidebar::{Nesting, Row, RowKind};
 
     use super::*;
     use crate::panels::Outcome;
-    use crate::panels::chats::shown_cache::ShownRows;
     use crate::test_support::prelude::*;
-
-    fn drawn(
-        sidebar: &gpui::Entity<Sidebar>,
-        cx: &mut gpui::VisualTestContext,
-    ) -> (usize, usize) {
-        let shown = shown_now(sidebar, cx);
-        (shown.shown.len(), shown.rows().len())
-    }
 
     fn clip_height(
         sidebar: &gpui::Entity<Sidebar>,
@@ -384,39 +364,6 @@ mod tests {
         assert_eq!(recorder.sent(), vec![renamed]);
     }
 
-    fn shown_now(
-        sidebar: &gpui::Entity<Sidebar>,
-        cx: &mut gpui::VisualTestContext,
-    ) -> Rc<ShownRows> {
-        sidebar.update(cx, |this, _| {
-            let project = this.data.active_project().expect("an active space");
-            this.shown_rows(&project, HashSet::new()).expect("its rows")
-        })
-    }
-
-    #[gpui::test]
-    fn a_redraw_filters_the_tree_only_after_a_shape_change(cx: &mut TestAppContext) {
-        let (_, sidebar, cx) = open(cx, DemoShell::rich());
-        let first = shown_now(&sidebar, cx);
-        for _ in 0..3 {
-            sidebar.update(cx, |_, cx| cx.notify());
-            cx.run_until_parked();
-        }
-        assert!(Rc::ptr_eq(&first, &shown_now(&sidebar, cx)), "a redraw");
-        sidebar.update(cx, |this, _| this.tree.toggle_fold(&RowId::from("demo")));
-        let folded = shown_now(&sidebar, cx);
-        assert!(!Rc::ptr_eq(&first, &folded), "a fold");
-        assert!(folded.shown.len() < first.shown.len());
-        assert!(Rc::ptr_eq(&folded, &shown_now(&sidebar, cx)), "and again");
-    }
-
-    #[gpui::test]
-    fn every_visible_row_is_drawn(cx: &mut TestAppContext) {
-        let (_, sidebar, cx) = open(cx, DemoShell::rich());
-        let (shown, listed) = drawn(&sidebar, cx);
-        assert!(shown > 0 && shown <= listed);
-    }
-
     #[gpui::test]
     fn a_fork_input_takes_the_final_slot_under_its_parent(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = open(cx, DemoShell::rich());
@@ -431,13 +378,5 @@ mod tests {
             tops[1] > tops[0],
             "the input follows the parent's last child, as develop's: {tops:?}"
         );
-    }
-
-    #[gpui::test]
-    fn folding_a_parent_draws_fewer_rows(cx: &mut TestAppContext) {
-        let (_, sidebar, cx) = open(cx, DemoShell::rich());
-        let (before, _) = drawn(&sidebar, cx);
-        sidebar.update(cx, |this, _| this.tree.toggle_fold(&RowId::from("demo")));
-        assert!(drawn(&sidebar, cx).0 < before);
     }
 }

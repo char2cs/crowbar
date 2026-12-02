@@ -2,9 +2,10 @@ use std::cell::{Cell, RefCell};
 
 use sidebar::{
     ActiveSpace, Changes, ChangesSource, Command, CurrentChat, DemoShell, Error, FileAccess,
-    FileRow, FilesSource, Focus, FolderPhase, FolderSource, Host, HostChoice, HostId, HostSpaces,
-    Mark, MergeBox, MoveTarget, Notice, PaneFocus, Project, ProjectId, ProjectTree, Row,
-    RowActions, RowId, RunningAgent, ScopeSync, SearchSource, SearchSpace, SpaceList,
+    FileRow, FileTreeViewSource, FilesSource, Focus, FolderPhase, FolderSource, Host, HostChoice,
+    HostId, HostSpaces, Mark, MergeBox, MoveTarget, Notice, PaneFocus, Project, ProjectId,
+    ProjectTree, Row, RowActions, RowId, RunningAgent, ScopeSync, SearchSource, SearchSpace,
+    SpaceList,
 };
 
 fn refusal(reason: &str) -> Error {
@@ -328,11 +329,9 @@ impl FilesSource for Recorder {
     fn files_stamp(&self) -> Option<u64> {
         self.files_stamp.get()
     }
-
-    fn workspace_root(&self) -> Option<String> {
-        self.data.workspace_root()
-    }
 }
+
+impl FileTreeViewSource for Recorder {}
 
 impl ChangesSource for Recorder {
     fn changes(&self) -> Changes {
@@ -358,6 +357,10 @@ impl FolderSource for Recorder {
 
     fn files_chat(&self) -> Option<String> {
         self.data.files_chat()
+    }
+
+    fn workspace_root(&self) -> Option<String> {
+        self.data.workspace_root()
     }
 }
 

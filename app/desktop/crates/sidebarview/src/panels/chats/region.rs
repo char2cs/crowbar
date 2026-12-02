@@ -83,12 +83,12 @@ fn lost(
     regions: &mut Peekable<Iter<'_, Region>>,
     until: usize,
 ) -> f32 {
-    let mut total = 0.0;
-    while let Some(region) = regions.next_if(|region| region.first < until) {
-        let inner = lost(regions, region.end);
-        total += region.natural() * (1.0 - region.share) + region.share * inner;
-    }
-    total
+    let Some(region) = regions.next_if(|region| region.first < until) else {
+        return 0.0;
+    };
+    let inner = lost(regions, region.end);
+    let here = region.natural() * (1.0 - region.share) + region.share * inner;
+    here + lost(regions, until)
 }
 
 pub(crate) fn widen(
@@ -116,39 +116,49 @@ mod tests {
     }
 
     #[test]
-    fn a_region_loses_the_share_it_has_not_yet_closed() {
-        let regions = [region(3, 8, 0.25)];
-        assert_eq!(trim(&regions), 4.0 * ROW_PITCH * 0.75);
-        assert_eq!(trim(&[]), 0.0, "nothing moves");
-    }
-
-    #[test]
-    fn a_region_inside_another_is_scaled_by_it_and_a_later_one_adds() {
-        let regions = [region(0, 7, 0.5), region(2, 5, 0.5), region(10, 12, 0.0)];
-        let inner = 2.0 * ROW_PITCH * 0.5;
-        let outer = 6.0 * ROW_PITCH * 0.5 + 0.5 * inner;
-        let later = ROW_PITCH;
-        assert_eq!(trim(&regions), outer + later);
+    fn trimming_counts_what_each_region_has_not_yet_closed() {
+        let cases = [
+            (vec![region(3, 8, 0.25)], 4.0 * ROW_PITCH * 0.75),
+            (vec![], 0.0),
+            (
+                vec![region(0, 7, 0.5), region(2, 5, 0.5), region(10, 12, 0.0)],
+                6.0 * ROW_PITCH * 0.5 + 0.5 * (2.0 * ROW_PITCH * 0.5) + ROW_PITCH,
+            ),
+        ];
+        for (regions, lost) in cases {
+            assert_eq!(trim(&regions), lost, "{regions:?}");
+        }
     }
 
     #[test]
     fn the_window_grows_to_hold_a_region_it_touches_and_the_rows_that_rise() {
         let regions = [region(8, 12, 0.5), region(40, 44, 0.5)];
-        assert_eq!(
-            widen(10..20, &regions, 100),
-            8..26,
-            "touching, then room for 6 lines"
-        );
-        assert_eq!(
-            widen(20..30, &regions[..1], 100),
-            20..33,
-            "above the window: only room"
-        );
-        assert_eq!(widen(0..30, &[], 100), 0..30, "no glides, no change");
-        assert_eq!(
-            widen(95..100, &regions[1..], 100),
-            95..100,
-            "never past the rows"
-        );
+        let cases = [
+            (10..20, &regions[..], 8..26),
+            (20..30, &regions[..1], 20..33),
+            (0..30, &regions[..0], 0..30),
+            (95..100, &regions[1..], 95..100),
+        ];
+        for (window, among, grown) in cases {
+            assert_eq!(widen(window.clone(), among, 100), grown, "{window:?}");
+        }
+    }
+
+    #[test]
+    fn a_region_reaches_a_window_it_overlaps_without_covering() {
+        let glide = region(8, 12, 0.5);
+        let cases = [
+            (10..20, Some(8..20)),
+            (0..10, Some(0..12)),
+            (8..12, None),
+            (0..30, None),
+            (20..30, None),
+            (0..8, None),
+        ];
+        for (window, reached) in cases {
+            assert_eq!(glide.reaching(&window), reached, "{window:?}");
+        }
+        assert_eq!(glide.lines(), 3);
+        assert_eq!(glide.natural(), 3.0 * ROW_PITCH);
     }
 }

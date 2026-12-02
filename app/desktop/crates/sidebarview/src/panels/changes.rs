@@ -1,6 +1,8 @@
+mod change_key;
 mod change_list;
 mod changed_tree_row;
 mod merge_card;
+mod merge_controls;
 mod merge_draft;
 mod merge_lines;
 mod viewed_box;

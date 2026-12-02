@@ -21,14 +21,14 @@ pub use shell::{
 };
 pub use shell::{
     DropMode, Expansion, FileAccess, FileDensity, FileKind, FileRow, FileTreeFlag, FileTreeView,
-    FilesSource, Focus, FolderPhase, FolderSource, GitStatus, Host, HostChoice, HostId, HostKind,
-    HostSpaces, HostState, HostTone, IconTarget, IconTheme, IndentGuides, Intent, Lock, Mark,
-    MergeBox, MergeFacts, MergeStrategy, MergeWork, MoveTarget, Nesting, NewEntry, Notice,
-    Operation, OperationPhase, OverviewGesture, OverviewStance, OverviewStep, PaneFocus, PathText,
-    Presence, Project, ProjectId, ProjectTree, Question, Reach, Requests, Row, RowActions, RowId,
-    RowKind, RunningAgent, ScopeSync, SlideDirection, Source, SpaceFacts, SpaceIcon, SpaceList,
-    SpaceSwipe, Stakes, SwipeSample, SwipeStep, Titling, Uncommitted, Workspace, WorkspaceStatus,
-    Worktree,
+    FileTreeViewSource, FilesSource, Focus, FolderPhase, FolderSource, GitStatus, Host, HostChoice,
+    HostId, HostKind, HostSpaces, HostState, HostTone, IconTarget, IconTheme, IndentGuides, Intent,
+    Lock, Mark, MergeBox, MergeFacts, MergeStrategy, MergeWork, MoveTarget, Nesting, NewEntry,
+    Notice, Operation, OperationPhase, OverviewGesture, OverviewStance, OverviewStep, PaneFocus,
+    PathText, Presence, Project, ProjectId, ProjectTree, Question, Reach, Requests, Row,
+    RowActions, RowId, RowKind, RunningAgent, ScopeSync, SlideDirection, Source, SpaceFacts,
+    SpaceIcon, SpaceList, SpaceSwipe, Stakes, SwipeSample, SwipeStep, Titling, Uncommitted,
+    Workspace, WorkspaceStatus, Worktree,
 };
 pub use shell::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, SearchSpace};
 #[cfg(feature = "fixtures")]

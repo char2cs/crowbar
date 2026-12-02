@@ -1,27 +1,14 @@
+mod listed_space;
+
 use std::rc::Rc;
 
 use gpui::App;
-use sidebar::{Command, Error, HostId, Project, ProjectTree, Row, ScopeSync};
+use sidebar::{Command, Error, HostId, Project, ProjectTree, ScopeSync};
 
 use crate::sidebar::Sidebar;
+use listed_space::ListedSpace;
 
 pub(crate) type Listed = Rc<[(Project, ProjectTree)]>;
-
-pub(crate) struct ListedSpace {
-    listed: Listed,
-    at: usize,
-}
-
-impl ListedSpace {
-    pub(crate) fn rows(&self) -> &[Row] {
-        let space = self.listed.get(self.at);
-        space.map_or(&[], |(_, tree)| tree.rows.as_slice())
-    }
-
-    pub(crate) fn tree(&self) -> Option<&ProjectTree> {
-        self.listed.get(self.at).map(|(_, tree)| tree)
-    }
-}
 
 #[derive(Debug)]
 pub(crate) enum Listing {
@@ -132,7 +119,7 @@ mod tests {
     use crate::test_support::Recorder;
     use crate::test_support::prelude::*;
     use gpui::{Entity, VisualTestContext};
-    use sidebar::{Nesting, RowKind};
+    use sidebar::{Nesting, Row, RowKind};
 
     fn lend_a_folder_on_devbox(recorder: &Recorder) {
         let mut repo = Row::new("box-repo", RowKind::RepoHeader, 0, "box");

@@ -1,5 +1,6 @@
 use sidebar::{
-    Changes, ChangesSource, FileAccess, FileRow, FilesSource, FolderPhase, FolderSource,
+    Changes, ChangesSource, FileAccess, FileRow, FileTreeViewSource, FilesSource, FolderPhase,
+    FolderSource,
 };
 
 use crate::sidebar_view::SidebarView;
@@ -10,16 +11,14 @@ impl FilesSource for SidebarView {
         self.hub.read(reads::files)
     }
 
-    fn workspace_root(&self) -> Option<String> {
-        self.hub.read(files_reads::root)
-    }
-
-    fn file_tree_view(&self) -> sidebar::FileTreeView {
-        crate::sidebar_view::file_tree::view_of(|key| self.settings.get(key))
-    }
-
     fn files_stamp(&self) -> Option<u64> {
         Some(self.hub.read(files_reads::panel_stamp))
+    }
+}
+
+impl FileTreeViewSource for SidebarView {
+    fn file_tree_view(&self) -> sidebar::FileTreeView {
+        crate::sidebar_view::file_tree::view_of(|key| self.settings.get(key))
     }
 }
 
@@ -30,6 +29,10 @@ impl FolderSource for SidebarView {
 
     fn files_chat(&self) -> Option<String> {
         self.hub.read(|state| state.panels.chat.clone())
+    }
+
+    fn workspace_root(&self) -> Option<String> {
+        self.hub.read(files_reads::root)
     }
 }
 
@@ -66,16 +69,6 @@ mod tests {
     use crate::live::SettingsSlot;
     use crate::live::WorkspaceRecord;
     use crate::test_support::state;
-
-    #[test]
-    fn with_no_workspace_open_the_panels_are_empty() {
-        let (state, _) = state();
-        let view = SidebarView::new(Hub::new(state, Arc::new(|| {})), SettingsSlot::default());
-        assert_eq!(view.files().len(), 0);
-        assert_eq!(view.folder_phase(), FolderPhase::NoFolder);
-        assert_eq!(view.workspace_root(), None);
-        assert_eq!(view.changes().files.len(), 0);
-    }
 
     fn followed(chat: &str) -> (SidebarView, Arc<Hub>) {
         let (state, _) = state();
@@ -117,31 +110,29 @@ mod tests {
             revision,
             "edit_view never moves the revision"
         );
-    }
-
-    #[test]
-    fn the_stamps_move_when_the_followed_chats_workspace_arrives_without_a_panel_edit() {
-        let (mut state, _) = state();
-        state.hosts[0].store.workspaces.remove("hw");
-        let hub = Hub::new(state, Arc::new(|| {}));
-        let view = SidebarView::new(Arc::clone(&hub), SettingsSlot::default());
-        hub.edit_view(|state| state.panels.follow(Some("hc".into())));
+        hub.edit(|state| state.hosts[0].store.workspaces.remove("hw"));
         let before = stamps(&view);
         let workspace: WorkspaceRecord =
             serde_json::from_value(serde_json::json!({"id": "hw", "localPath": "/w"})).unwrap();
         hub.edit(|state| state.hosts[0].store.workspaces.put("hw", 99, workspace));
         let after = stamps(&view);
-        assert_ne!(after.0, before.0);
-        assert_ne!(after.1, before.1);
+        assert_ne!(after.0, before.0, "files after the workspace arrives");
+        assert_ne!(after.1, before.1, "changes after the workspace arrives");
     }
 
     #[test]
-    fn the_folder_loads_from_its_ask_until_its_root_is_listed() {
-        let (mut state, _) = state();
-        state.panels.follow(Some("hc".into()));
-        state.panels.ask();
+    fn the_folder_follows_the_hub_from_no_workspace_to_listed() {
+        let (state, _) = state();
         let hub = Hub::new(state, Arc::new(|| {}));
         let view = SidebarView::new(Arc::clone(&hub), SettingsSlot::default());
+        assert_eq!(view.files().len(), 0);
+        assert_eq!(view.folder_phase(), FolderPhase::NoFolder);
+        assert_eq!(view.workspace_root(), None);
+        assert_eq!(view.changes().files.len(), 0);
+        hub.edit(|state| {
+            state.panels.follow(Some("hc".into()));
+            state.panels.ask();
+        });
         assert_eq!(view.files_chat().as_deref(), Some("hc"));
         assert_eq!(view.folder_phase(), FolderPhase::Loading);
         hub.edit(|state| state.panels.list("hc", "", Vec::new()));

@@ -222,17 +222,17 @@ mod tests {
     }
 
     fn reference_status(
-        (path, directory): (&str, bool),
+        row: &FileRow,
         statuses: &IndexMap<String, GitStatus>,
         panel: &PanelState,
     ) -> GitStatus {
+        let path = row.path.as_str();
         if let Some(status) = statuses.get(path) {
             return *status;
         }
-        let kind = if directory {
-            daemonapi::EntryKind::Folder
-        } else {
-            daemonapi::EntryKind::File
+        let (directory, kind) = match row.kind {
+            FileKind::Directory(_) => (true, daemonapi::EntryKind::Folder),
+            FileKind::File => (false, daemonapi::EntryKind::File),
         };
         if panel.ignores.ignores(path, kind) {
             return GitStatus::Ignored;
@@ -345,8 +345,7 @@ mod tests {
         let rows = of(&panel, W);
         assert!(rows.len() >= DIRECTORIES * (PER_DIRECTORY + 1));
         for row in &rows {
-            let directory = matches!(row.kind, FileKind::Directory(_));
-            let expected = reference_status((&row.path, directory), &statuses, &panel);
+            let expected = reference_status(row, &statuses, &panel);
             assert_eq!(row.status, expected, "{}", row.path);
         }
         let shown = SPREAD

@@ -72,9 +72,16 @@ mod tests {
 
     #[test]
     fn a_path_is_found_without_walking_the_list() {
-        let list = listed(&["a.rs", "b.rs"]);
-        assert!(list.contains("b.rs") && !list.contains("c.rs"));
-        assert!(!list.is_empty() && Uncommitted::default().is_empty());
+        let cases = [
+            (&["a.rs", "b.rs"][..], "b.rs", true, false),
+            (&["a.rs", "b.rs"][..], "c.rs", false, false),
+            (&[][..], "a.rs", false, true),
+        ];
+        for (paths, probe, found, empty) in cases {
+            let list = listed(paths);
+            assert_eq!(list.contains(probe), found, "{probe} in {paths:?}");
+            assert_eq!(list.is_empty(), empty, "{paths:?}");
+        }
     }
 
     #[test]

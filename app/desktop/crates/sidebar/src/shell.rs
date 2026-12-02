@@ -19,8 +19,8 @@ pub use git::{
     MergeStrategy, MergeWork, Uncommitted,
 };
 pub use listing::{
-    FileAccess, FileDensity, FileKind, FileRow, FileTreeFlag, FileTreeView, FilesSource,
-    FolderPhase, FolderSource, GitStatus, IconTheme, IndentGuides, PathText,
+    FileAccess, FileDensity, FileKind, FileRow, FileTreeFlag, FileTreeView, FileTreeViewSource,
+    FilesSource, FolderPhase, FolderSource, GitStatus, IconTheme, IndentGuides, PathText,
 };
 pub use search::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, SearchSpace};
 pub use source::Source;

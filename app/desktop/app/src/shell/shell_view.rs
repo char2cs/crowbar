@@ -29,7 +29,6 @@ mod terminals;
 #[cfg(test)]
 mod test_support;
 
-use crate::shell::shell_view::assembly::fonts::Fonts;
 use crate::shell::shell_view::assembly::pane_area::PaneArea;
 use crate::shell::shell_view::assembly::watches::Watches;
 use crate::shell::shell_view::events::first_run::first_run_state::FirstRunState;
@@ -54,7 +53,7 @@ use crate::shell::dialogs::name_prompt;
 use crate::shell::dialogs::new_thread_modal::NewThreadModal;
 use crate::shell::dialogs::unsaved::close_queue::CloseQueue;
 use crate::shell::shell_view::assembly::children::build_children;
-use crate::shell::shell_view::assembly::tab_strip::TabInputs;
+use crate::shell::shell_view::assembly::tab_inputs::TabInputs;
 use crate::shell::window::backdrop::Backdrop;
 use crate::shell::window::chrome;
 use crate::shell::window::readout::readout_state;
@@ -86,7 +85,6 @@ pub(crate) struct ShellView {
     focus: FocusHandle,
     keymap: Keymap,
     watches: Watches,
-    fonts: Fonts,
     requests: async_channel::Sender<ShellRequest>,
     data: Rc<store::Store>,
     data_queued: Arc<AtomicBool>,
@@ -154,7 +152,6 @@ impl ShellView {
             focus,
             keymap: Keymap::defaults(),
             watches: Watches::default(),
-            fonts: Fonts::default(),
             requests,
             data: built.data,
             data_queued: built.data_queued,

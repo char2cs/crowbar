@@ -7,11 +7,9 @@ use crate::tree::Tree;
 use crate::tree::VisibleRow;
 use crate::tree::deletion::Deadline;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Lines {
-    Every(usize),
-    Some(Vec<u32>),
-}
+mod lines;
+
+use lines::Lines;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shown(Lines);
@@ -19,10 +17,7 @@ pub struct Shown(Lines);
 impl Shown {
     #[must_use]
     pub fn len(&self) -> usize {
-        match &self.0 {
-            Lines::Every(count) => *count,
-            Lines::Some(indices) => indices.len(),
-        }
+        self.0.len()
     }
 
     #[must_use]
@@ -35,12 +30,7 @@ impl Shown {
         &self,
         at: usize,
     ) -> Option<usize> {
-        match &self.0 {
-            Lines::Every(count) => (at < *count).then_some(at),
-            Lines::Some(indices) => indices
-                .get(at)
-                .map(|index| usize::try_from(*index).unwrap_or(usize::MAX)),
-        }
+        self.0.index(at)
     }
 
     #[must_use]
@@ -48,13 +38,7 @@ impl Shown {
         &self,
         index: usize,
     ) -> Option<usize> {
-        match &self.0 {
-            Lines::Every(count) => (index < *count).then_some(index),
-            Lines::Some(indices) => {
-                let index = u32::try_from(index).ok()?;
-                indices.binary_search(&index).ok()
-            },
-        }
+        self.0.position(index)
     }
 
     #[must_use]
@@ -143,14 +127,26 @@ mod tests {
         entries.map(|entry| entry.index).collect()
     }
 
+    fn folded(ids: &[&str]) -> Tree {
+        let mut tree = Tree::default();
+        for id in ids {
+            tree.toggle_fold(&RowId::from(*id));
+        }
+        tree
+    }
+
     #[test]
-    fn nothing_hidden_lists_every_row_without_naming_them() {
-        let rows = rows(5);
-        let shown = Tree::default().shown(&rows, &HashSet::new());
-        assert_eq!(shown, Shown(Lines::Every(6)));
-        assert_eq!(shown.index(5), Some(5));
-        assert_eq!(shown.index(6), None, "past the rows");
-        assert_eq!(shown.position(5), Some(5));
+    fn what_a_fold_and_a_held_fold_leave_is_listed_by_the_shown_lines() {
+        let cases = [
+            (5, &[][..], &[][..], Lines::Every(6)),
+            (2, &["repo"][..], &[][..], Lines::Some(vec![0])),
+            (2, &["repo"][..], &["repo"][..], Lines::Some(vec![0, 1, 2])),
+        ];
+        for (chats, folds, held, expected) in cases {
+            let rows = rows(chats);
+            let held: HashSet<RowId> = held.iter().map(|id| RowId::from(*id)).collect();
+            assert_eq!(folded(folds).shown(&rows, &held), Shown(expected));
+        }
     }
 
     #[test]
@@ -166,15 +162,5 @@ mod tests {
         let entry = shown.entry(&tree, &rows, 0).expect("the folded repo");
         assert_eq!(entry.expansion, crate::shell::Expansion::Collapsed);
         assert_eq!(shown.entry(&tree, &rows, 2), None, "past the lines");
-    }
-
-    #[test]
-    fn a_held_fold_keeps_its_rows_for_the_glide() {
-        let rows = rows(2);
-        let mut tree = Tree::default();
-        tree.toggle_fold(&RowId::from("repo"));
-        let held = HashSet::from([RowId::from("repo")]);
-        assert_eq!(tree.shown(&rows, &held).len(), 3);
-        assert_eq!(tree.shown(&rows, &HashSet::new()).len(), 1);
     }
 }

@@ -1,7 +1,6 @@
 mod copy_flash;
 mod file_dialog_view;
 mod file_drag;
-mod file_drop;
 mod file_list;
 mod file_menu;
 mod file_paste;
@@ -9,7 +8,6 @@ mod file_tree_entry;
 mod file_tree_row;
 mod files_context;
 mod files_panel;
-mod menu_lines;
 mod search;
 mod sticky_ancestors;
 
@@ -98,7 +96,7 @@ impl Sidebar {
             .size_full()
             .track_focus(&self.files_focus)
             .on_key_down(cx.listener(Self::files_key))
-            .on_drop(file_drop::on_drop(&Self::row_handler(cx), String::new()))
+            .on_drop(file_drag::on_drop(&Self::row_handler(cx), String::new()))
             .children(self.file_search_box(cx))
             .child(div().flex_1().min_h_0().child(body));
         Self::window_ground(panel, cx).into_any_element()

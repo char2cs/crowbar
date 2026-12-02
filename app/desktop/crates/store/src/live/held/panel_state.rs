@@ -152,65 +152,101 @@ mod tests {
         panel
     }
 
-    #[test]
-    fn every_mutation_of_what_the_panels_show_moves_the_version() {
-        let mutations: [Mutation; 9] = [
+    const TABLE: &[(&str, Mutation, bool)] = &[
+        (
+            "following another chat",
             |panel| panel.follow(Some("b".into())),
-            |panel| drop(panel.ask()),
-            |panel| panel.list("b", "", Vec::new()),
-            |panel| panel.learn_ignore("b", "", "target/"),
-            |panel| panel.change("b", (Changes::default(), Vec::new())),
-            |panel| panel.fail("b", "unreadable".into()),
-            |panel| panel.staged_and_threads("b", (HashSet::new(), OpenThreads::default())),
+            true,
+        ),
+        ("asking", |panel| drop(panel.ask()), true),
+        (
+            "listing the followed chat",
+            |panel| panel.list("a", "", Vec::new()),
+            true,
+        ),
+        (
+            "learning an ignore of the followed chat",
+            |panel| panel.learn_ignore("a", "", "target/"),
+            true,
+        ),
+        (
+            "changes of the followed chat",
+            |panel| panel.change("a", (Changes::default(), Vec::new())),
+            true,
+        ),
+        (
+            "failing the followed chat",
+            |panel| panel.fail("a", "unreadable".into()),
+            true,
+        ),
+        (
+            "staged and threads of the followed chat",
+            |panel| panel.staged_and_threads("a", (HashSet::new(), OpenThreads::default())),
+            true,
+        ),
+        (
+            "clearing an expansion",
             |panel| panel.expansions.of_mut("w").clear(),
+            true,
+        ),
+        (
+            "toggling an expansion",
             |panel| {
                 panel.expansions.toggle("w", "src");
             },
-        ];
-        let mut panel = following("a");
-        for (nth, mutation) in mutations.iter().enumerate() {
+            true,
+        ),
+        (
+            "following the same chat",
+            |panel| panel.follow(Some("a".into())),
+            false,
+        ),
+        (
+            "listing a chat that is not followed",
+            |panel| panel.list("elsewhere", "", Vec::new()),
+            false,
+        ),
+        (
+            "learning an ignore of a chat that is not followed",
+            |panel| panel.learn_ignore("elsewhere", "", "target/"),
+            false,
+        ),
+        (
+            "changes of a chat that is not followed",
+            |panel| panel.change("elsewhere", (Changes::default(), Vec::new())),
+            false,
+        ),
+        (
+            "failing a chat that is not followed",
+            |panel| panel.fail("elsewhere", "unreadable".into()),
+            false,
+        ),
+        (
+            "staged and threads of a chat that is not followed",
+            |panel| panel.staged_and_threads("elsewhere", (HashSet::new(), OpenThreads::default())),
+            false,
+        ),
+    ];
+
+    #[test]
+    fn the_version_moves_for_what_the_panels_show_and_stands_for_the_rest() {
+        for (name, mutation, moves) in TABLE {
+            let mut panel = following("a");
             let before = panel.version();
             mutation(&mut panel);
-            assert_ne!(panel.version(), before, "mutation {nth}");
+            assert_eq!(panel.version() != before, *moves, "{name}");
         }
     }
 
     #[test]
-    fn a_report_for_a_chat_that_is_not_followed_leaves_the_version() {
-        let mutations: [Mutation; 5] = [
-            |panel| panel.follow(Some("a".into())),
-            |panel| panel.list("elsewhere", "", Vec::new()),
-            |panel| panel.learn_ignore("elsewhere", "", "target/"),
-            |panel| panel.change("elsewhere", (Changes::default(), Vec::new())),
-            |panel| panel.fail("elsewhere", "unreadable".into()),
-        ];
-        let mut panel = following("a");
-        let before = panel.version();
-        for mutation in &mutations {
-            mutation(&mut panel);
-        }
-        panel.staged_and_threads("elsewhere", (HashSet::new(), OpenThreads::default()));
-        assert_eq!(panel.version(), before);
-    }
-
-    #[test]
-    fn following_another_chat_keeps_the_version_climbing_over_the_kept_expansions() {
+    fn following_another_chat_forgets_the_listings_and_keeps_the_expansions() {
         let mut panel = following("a");
         panel.expansions.toggle("w", "src");
-        let before = panel.version();
-        panel.follow(Some("b".into()));
-        assert!(panel.version() > before);
-        assert!(panel.expansions.contains("w", "src"));
-    }
-
-    #[test]
-    fn following_another_chat_forgets_the_listings_but_the_same_one_keeps_them() {
-        let mut panel = PanelState::default();
-        panel.follow(Some("a".into()));
         panel.listings.insert(String::new(), Vec::new());
         panel.follow(Some("a".into()));
         assert_eq!(panel.listings.len(), 1);
         panel.follow(Some("b".into()));
         assert!(panel.listings.is_empty());
+        assert!(panel.expansions.contains("w", "src"));
     }
 }

@@ -200,12 +200,12 @@ mod tests {
         cx: &mut TestAppContext
     ) {
         let mut layout = stacked_layout();
-        for name in (0..30).map(|tab| format!("t{tab}")) {
-            let open = Command::OpenPaneInGroup {
-                instance: editor(&name),
-                onto: pane_id("host"),
-                index: None,
-            };
+        let opens = (0..30).map(|tab| Command::OpenPaneInGroup {
+            instance: editor(&format!("t{tab}")),
+            onto: pane_id("host"),
+            index: None,
+        });
+        for open in opens {
             layout.apply(open).expect("another tab");
         }
         let source = FakeSource::starting_at_first_tab();

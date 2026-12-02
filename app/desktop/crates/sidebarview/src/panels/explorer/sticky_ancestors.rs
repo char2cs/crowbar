@@ -2,43 +2,32 @@ mod beneath_stack;
 
 pub(crate) use beneath_stack::BeneathStack;
 
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "a scroll offset in rows is non-negative and far below usize"
-)]
-fn rows_past(
-    scrolled: f32,
-    row_height: f32,
-) -> usize {
-    (scrolled / row_height).max(0.0) as usize
-}
+use crate::panels::Extents;
 
 pub(crate) fn top_row(
     scrolled: f32,
     (row_height, count): (f32, usize),
 ) -> usize {
-    rows_past(scrolled, row_height).min(count.saturating_sub(1))
+    Extents::Uniform {
+        pitch: row_height,
+        count,
+    }
+    .row_at(scrolled)
 }
 
 pub(crate) fn sticky_ancestors(
     depths: &[u8],
     top: usize,
 ) -> Vec<usize> {
-    let Some(&depth) = depths.get(top) else {
-        return Vec::new();
+    let enclosing = |at: usize| {
+        let wanted = depths.get(at).copied()?;
+        depths
+            .get(..at)?
+            .iter()
+            .rposition(|&candidate| candidate < wanted)
     };
-    let mut pinned = Vec::new();
-    let (mut wanted, mut above) = (depth, top);
-    while let Some(at) = depths
-        .get(..above)
-        .and_then(|rows| rows.iter().rposition(|&candidate| candidate < wanted))
-    {
-        pinned.push(at);
-        (wanted, above) = (depths.get(at).copied().unwrap_or(0), at);
-    }
-    pinned.reverse();
-    pinned
+    let chain: Vec<usize> = std::iter::successors(enclosing(top), |&at| enclosing(at)).collect();
+    chain.into_iter().rev().collect()
 }
 
 #[cfg(test)]

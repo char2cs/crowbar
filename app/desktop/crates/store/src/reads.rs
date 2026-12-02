@@ -14,12 +14,13 @@ pub(crate) mod space_icons;
 pub(crate) use selection::{active_project, chosen_project, host_of, shown, visited};
 
 pub(crate) use files::followed_workspace;
-pub(crate) use listing::{host_of_slot, project_of, sorted_projects};
+pub(crate) use listing::{
+    host_of_slot, project_of, projects, projects_among, projects_on, sorted_projects,
+};
 pub(crate) use merge::{merge_box, strategy_wire};
 
 use sidebar::{
-    Changes, FileRow, Focus, MoveTarget, Notice, Project, ProjectId, ProjectTree, Reach, RowKind,
-    ScopeSync,
+    Changes, FileRow, Focus, MoveTarget, Notice, ProjectId, ProjectTree, Reach, RowKind, ScopeSync,
 };
 
 use crate::live::{HostSlot, LinkState, State};
@@ -42,49 +43,11 @@ fn reach_of(slot: &HostSlot) -> Reach {
     Reach::Reachable
 }
 
-pub(crate) fn projects(state: &State) -> Vec<Project> {
-    shown(state).map_or_else(Vec::new, |slot| listed_on(state, slot))
-}
-
-pub(crate) fn projects_among(
-    state: &State,
-    leading: usize,
-    named: &[ProjectId],
-) -> Vec<Project> {
-    let Some(slot) = shown(state) else {
-        return Vec::new();
-    };
-    let listed = sorted_projects(&slot.store).into_iter().enumerate();
-    listed
-        .filter(|(at, record)| {
-            *at < leading || named.iter().any(|id| id.as_str() == record.id.as_str())
-        })
-        .map(|(_, record)| project_of(state, slot, record))
-        .collect()
-}
-
-pub(crate) fn projects_on(
-    state: &State,
-    host: &str,
-) -> Vec<Project> {
-    slot_of(state, host).map_or_else(Vec::new, |slot| listed_on(state, slot))
-}
-
 fn slot_of<'a>(
     state: &'a State,
     host: &str,
 ) -> Option<&'a HostSlot> {
     state.hosts.iter().find(|slot| slot.spec.id == host)
-}
-
-fn listed_on(
-    state: &State,
-    slot: &HostSlot,
-) -> Vec<Project> {
-    sorted_projects(&slot.store)
-        .into_iter()
-        .map(|record| project_of(state, slot, record))
-        .collect()
 }
 
 pub(crate) fn tree(

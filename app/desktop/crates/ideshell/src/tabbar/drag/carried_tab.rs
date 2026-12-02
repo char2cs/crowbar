@@ -15,7 +15,7 @@ use crate::tabbar::drag::tab_drag::TabDrag;
 use crate::tabbar::drag::tab_ghost::TabGhost;
 use crate::tabbar::strip_state::StripState;
 use crate::tabbar::tab::strip_tab::StripTab;
-use crate::tabbar::tab_actions::TabAction;
+use crate::tabbar::tab_action::TabAction;
 
 const LIFTED_OPACITY: f32 = 0.4;
 const SLIDE: Duration = Duration::from_millis(250);
@@ -154,7 +154,8 @@ mod tests {
     use protocol::PaneId;
 
     use super::*;
-    use crate::tabbar::tab_actions::{TabAction, TabActions};
+    use crate::tabbar::tab_action::TabAction;
+    use crate::tabbar::tab_actions::TabActions;
 
     const WIDE_PILL: f32 = 160.0;
     use crate::tabbar::look::tab_look::TabLook;

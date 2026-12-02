@@ -1,8 +1,8 @@
 mod folds;
-mod glide_regions;
 mod kinds;
 mod listing;
 mod parts;
+mod region;
 mod reorder;
 mod row_menu;
 mod shown_cache;
@@ -11,7 +11,7 @@ mod window_lines;
 
 pub(crate) use folds::Folds;
 pub(crate) use kinds::skeleton_rows::skeleton_rows;
-pub(crate) use kinds::{OperationRow, TreeRow};
+pub(crate) use kinds::{OperationRow, TreeRow, removing_element};
 pub(crate) use listing::{Listed, Listing};
 pub(crate) use parts::{
     RowBounds, RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell,
@@ -21,7 +21,6 @@ pub(crate) use reorder::DragState;
 pub(crate) use reorder::{GhostBuild, RowGhost};
 pub(crate) use row_menu::row_menu;
 pub(crate) use shown_cache::ShownCache;
-pub(crate) use tree_rows::removing_element;
 
 use std::rc::Rc;
 

@@ -95,8 +95,8 @@ impl RowActions for SidebarView {
 #[cfg(test)]
 mod tests {
     use sidebar::{
-        Changes, ChangesSource as _, FilesSource as _, HostId, HostSpaces as _, ScopeSync,
-        SpaceList as _,
+        Changes, ChangesSource as _, FileTreeViewSource as _, FilesSource as _, HostId,
+        HostSpaces as _, ScopeSync, SpaceList as _,
     };
 
     use super::*;

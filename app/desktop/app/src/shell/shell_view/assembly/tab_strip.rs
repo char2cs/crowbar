@@ -9,18 +9,11 @@ use crate::panes::ide::tab_scope::TabScope;
 use crate::panes::kinds::chat_label::LOADING_CHAT;
 use crate::panes::tracking::group_focus;
 use crate::shell::shell_view::ShellView;
+use crate::shell::shell_view::assembly::tab_inputs::TabInputs;
 
 pub(crate) const TAB_LIST_SCOPE: &str = "tabListScope";
 const SETTINGS_LABEL: &str = "Settings";
 const THREAD_ID: &str = "threadId";
-
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) struct TabInputs {
-    layout: u64,
-    chats: u64,
-    space: String,
-    scope: TabScope,
-}
 
 impl ShellView {
     pub(crate) fn push_tabs(
@@ -285,12 +278,15 @@ mod tests {
             [layout::TabId(900)],
             "nothing changed, so nothing was rebuilt"
         );
+        let space = opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.state.space());
+        let tab = layout::Command::AddTab {
+            id: layout::TabId(901),
+            title: "t".into(),
+            space: layout::SpaceId::new(space),
+        };
         opened.shell.update(&mut opened.window, |shell, cx| {
-            let tab = layout::Command::AddTab {
-                id: layout::TabId(901),
-                title: "t".into(),
-                space: layout::SpaceId::new(shell.state.space()),
-            };
             shell.state.apply(vec![tab]);
             shell.push_tabs(cx);
         });

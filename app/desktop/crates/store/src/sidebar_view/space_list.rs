@@ -74,7 +74,7 @@ mod tests {
     }
 
     #[test]
-    fn a_host_lists_its_spaces_whether_or_not_it_is_shown() {
+    fn a_shown_host_that_is_down_lists_no_space_while_the_other_host_still_lists_its_own() {
         let (mut state, _) = state();
         state.add_host(down_remote(state.hosts[0].client.clone()));
         let shown = reads::projects(&state);
@@ -87,6 +87,7 @@ mod tests {
         let both = (synced("local"), synced("box"));
         assert_eq!(both, (ScopeSync::Ready, ScopeSync::Pending));
         assert_eq!(view.projects(), Vec::new());
+        assert_eq!(view.shown_host(), Some(HostId::from("box")));
     }
 
     fn project_frame(at: usize) -> Frame {
@@ -118,15 +119,5 @@ mod tests {
         let ids: Vec<&ProjectId> = asked.iter().map(|project| &project.id).collect();
         assert_eq!(ids, [&all[0].id, &all[1].id, &all[2].id, &far]);
         assert_eq!(view.projects_among(all.len(), &[]), all);
-    }
-
-    #[test]
-    fn a_chosen_host_that_is_down_is_shown_though_it_lists_no_space() {
-        let (mut state, _) = state();
-        state.add_host(down_remote(state.hosts[0].client.clone()));
-        state.spaces.show_host("box");
-        let view = SidebarView::new(Hub::new(state, Arc::new(|| {})), SettingsSlot::default());
-        let shown = (view.shown_host(), view.projects().len());
-        assert_eq!(shown, (Some(HostId::from("box")), 0));
     }
 }

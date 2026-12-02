@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 pub(super) const OVERSCAN: usize = 2;
 const DROP_REACH: f32 = 76.0;
+const WORD: f32 = 65_536.0;
 
 #[derive(Debug, Clone)]
 pub(crate) enum Extents {
@@ -52,6 +53,16 @@ impl Extents {
         first..(end + OVERSCAN).clamp(first, lines)
     }
 
+    pub(crate) fn row_at(
+        &self,
+        offset: f32,
+    ) -> usize {
+        let last = self.count().saturating_sub(1);
+        self.tops_where(|at| at <= offset)
+            .saturating_sub(1)
+            .min(last)
+    }
+
     pub(crate) fn trimmed(
         self,
         by: f32,
@@ -80,25 +91,32 @@ fn first_failing(
     len: usize,
     holds: impl Fn(usize) -> bool,
 ) -> usize {
-    let (mut low, mut high) = (0, len);
-    while low < high {
-        let mid = low + (high - low) / 2;
-        let held = holds(mid);
-        low = if held { mid + 1 } else { low };
-        high = if held { high } else { mid };
-    }
-    low
+    narrowed(0, len, &holds)
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "scroll offsets are f32 pixels, so an index past 2^24 is already beyond their resolution"
-)]
+fn narrowed(
+    low: usize,
+    high: usize,
+    holds: &impl Fn(usize) -> bool,
+) -> usize {
+    if low >= high {
+        return low;
+    }
+    let mid = low + (high - low) / 2;
+    if holds(mid) {
+        return narrowed(mid + 1, high, holds);
+    }
+    narrowed(low, mid, holds)
+}
+
 fn at_pitch(
     index: usize,
     pitch: f32,
 ) -> f32 {
-    index as f32 * pitch
+    let word = |part: usize| f32::from(u16::try_from(part).unwrap_or(u16::MAX));
+    let high = word(index >> u16::BITS);
+    let low = word(index & usize::from(u16::MAX));
+    (high * WORD + low) * pitch
 }
 
 #[cfg(test)]

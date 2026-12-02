@@ -136,7 +136,7 @@ impl ShellView {
             (mode.as_ref(), size.as_ref()),
             (ui.as_ref(), heading.as_ref(), mono.as_ref()),
         );
-        let theme = themed(*Theme::of(cx), (stored, &mut self.fonts.families));
+        let theme = themed(*Theme::of(cx), (stored, &mut self.theme_memory.families));
         theme.install(cx);
         let terminal = terminal_settings(|key| backend.get(&Key::new(key)));
         self.source.native().apply_terminal_settings(terminal, cx);

@@ -13,6 +13,7 @@ use crate::values::EngineHost;
 use crate::values::Snapshot;
 use chord::Primary;
 
+mod choices;
 mod document;
 mod effect;
 mod navigation;

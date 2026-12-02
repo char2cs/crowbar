@@ -3,11 +3,11 @@ use std::cell::RefCell;
 use crate::error::Error;
 use crate::shell::{
     ActiveSpace, Activity, AvatarTint, ChangedFile, Changes, ChangesSource, Command, CurrentChat,
-    Expansion, FileAccess, FileKind, FileRow, FilesSource, Focus, FolderPhase, FolderSource,
-    GitStatus, Host, HostChoice, HostId, HostKind, HostSpaces, HostState, IconTarget, Lock, Mark,
-    MergeBox, MoveTarget, Nesting, PaneFocus, Project, ProjectId, ProjectTree, Requests, Row,
-    RowActions, RowId, RowKind, ScopeSync, Sink, SpaceList, Titling, Workspace, WorkspaceStatus,
-    Worktree,
+    Expansion, FileAccess, FileKind, FileRow, FileTreeViewSource, FilesSource, Focus, FolderPhase,
+    FolderSource, GitStatus, Host, HostChoice, HostId, HostKind, HostSpaces, HostState, IconTarget,
+    Lock, Mark, MergeBox, MoveTarget, Nesting, PaneFocus, Project, ProjectId, ProjectTree,
+    Requests, Row, RowActions, RowId, RowKind, ScopeSync, Sink, SpaceList, Titling, Workspace,
+    WorkspaceStatus, Worktree,
 };
 use crate::test_support::demo_changes;
 
@@ -490,10 +490,19 @@ impl FilesSource for DemoShell {
             ),
         ]
     }
+}
 
-    fn workspace_root(&self) -> Option<String> {
-        Some("/work/demo".to_owned())
-    }
+impl FileTreeViewSource for DemoShell {}
+
+fn added_lib() -> Vec<ChangedFile> {
+    let file = ChangedFile {
+        path: "src/lib.rs".into(),
+        status: GitStatus::Added,
+        added: 1,
+        deleted: 0,
+        ..ChangedFile::default()
+    };
+    vec![file]
 }
 
 impl ChangesSource for DemoShell {
@@ -502,26 +511,11 @@ impl ChangesSource for DemoShell {
     }
 
     fn changes(&self) -> Changes {
-        if let Some(files) = &self.changed {
-            return Changes {
-                branch: "inv-rb".into(),
-                parent: Some(MAIN.into()),
-                files: files.clone(),
-                error: self.git_error.clone(),
-                ..Changes::default()
-            };
-        }
-        let file = ChangedFile {
-            path: "src/lib.rs".into(),
-            status: GitStatus::Added,
-            added: 1,
-            deleted: 0,
-            ..ChangedFile::default()
-        };
+        let files = self.changed.clone().unwrap_or_else(added_lib);
         Changes {
             branch: "inv-rb".into(),
             parent: Some(MAIN.into()),
-            files: vec![file],
+            files,
             error: self.git_error.clone(),
             ..Changes::default()
         }
@@ -537,6 +531,10 @@ impl FolderSource for DemoShell {
 
     fn files_chat(&self) -> Option<String> {
         None
+    }
+
+    fn workspace_root(&self) -> Option<String> {
+        Some("/work/demo".to_owned())
     }
 }
 

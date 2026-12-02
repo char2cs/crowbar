@@ -246,10 +246,9 @@ mod tests {
         let read = recorder.trees_read();
         sidebar.update(cx, |this, cx| {
             this.press_row(press("chat"));
-            for step in 0..5_u8 {
-                let at = (20.0, 12.0 + f32::from(step));
-                this.drag_over(&over("chat", "folder", at), cx);
-            }
+            let steps =
+                (0..5_u8).map(|step| over("chat", "folder", (20.0, 12.0 + f32::from(step))));
+            steps.for_each(|point| this.drag_over(&point, cx));
             assert!(this.drag.hint.is_some(), "the drag is over a row");
         });
         assert_eq!(recorder.trees_read(), read, "the cached rows are read");

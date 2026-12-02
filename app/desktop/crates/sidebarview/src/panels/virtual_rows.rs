@@ -4,7 +4,7 @@ use std::ops::Range;
 
 use gpui::{
     AnyElement, App, AvailableSpace, Bounds, Element, ElementId, GlobalElementId,
-    InspectorElementId, LayoutId, Pixels, ScrollHandle, Style, Window, point, px, relative, size,
+    InspectorElementId, LayoutId, Pixels, Style, Window, point, px, relative, size,
 };
 
 pub(crate) use extents::Extents;
@@ -98,29 +98,6 @@ impl Element for VirtualRows {
     }
 }
 
-#[cfg_attr(not(test), expect(dead_code, reason = "the list panels use it"))]
-pub(crate) fn reveal(
-    handle: &ScrollHandle,
-    extents: &Extents,
-    index: usize,
-    covered: Pixels,
-) {
-    let view = f32::from(handle.bounds().size.height);
-    let scrolled = -f32::from(handle.offset().y);
-    let covered = f32::from(covered);
-    let (top, bottom) = (extents.top_of(index), extents.top_of(index + 1));
-    let target = if top < scrolled + covered {
-        top - covered
-    } else if bottom > scrolled + view {
-        bottom - view
-    } else {
-        return;
-    };
-    let furthest = (extents.height() - view).max(0.0);
-    let offset = handle.offset();
-    handle.set_offset(point(offset.x, px(-target.clamp(0.0, furthest))));
-}
-
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
@@ -141,7 +118,6 @@ mod tests {
 
     type Built = Rc<RefCell<Range<usize>>>;
     type Heights = Rc<dyn Fn(usize) -> f32>;
-    type Reveal = (&'static str, f32, f32, usize, f32);
 
     fn row(
         index: usize,
@@ -233,9 +209,15 @@ mod tests {
         assert_eq!(top(cx, "row-60003") - view, px(3.0 * PITCH));
     }
 
+    fn tall(at: usize) -> f32 {
+        if at.is_multiple_of(2) {
+            return 30.0;
+        }
+        50.0
+    }
+
     #[gpui::test]
     fn built_rows_stack_by_measured_height_and_the_extent_follows(cx: &mut TestAppContext) {
-        let tall = |at: usize| if at.is_multiple_of(2) { 30.0 } else { 50.0 };
         let tops = (0..=20).scan(0.0, |sum, at| {
             let top = *sum;
             *sum += tall(at);
@@ -259,38 +241,5 @@ mod tests {
         let first = top(cx, "row-0");
         assert_eq!(top(cx, "row-1") - first, px(25.0));
         assert_eq!(top(cx, "row-4") - first, px(100.0));
-    }
-
-    #[gpui::test]
-    fn reveal_moves_the_view_the_least_that_shows_the_row(cx: &mut TestAppContext) {
-        const CASES: &[Reveal] = &[
-            (
-                "below the view: bottom to the bottom edge",
-                0.0,
-                0.0,
-                50,
-                1640.0,
-            ),
-            (
-                "above the view: top to the top edge",
-                4000.0,
-                0.0,
-                20,
-                800.0,
-            ),
-            ("inside the view: nothing moves", 800.0, 0.0, 22, 800.0),
-            ("under the stack: top just below it", 800.0, 60.0, 20, 740.0),
-            ("under the stack, row zero: clamped", 0.0, 60.0, 0, 0.0),
-            ("the very last row: clamped", 0.0, 0.0, 999, 39_600.0),
-            ("beyond the rows: the end", 0.0, 0.0, 5000, 39_600.0),
-        ];
-        let handle = ScrollHandle::new();
-        let (extents, heights) = uniform(1000);
-        let (_, _) = scroller(cx, &handle, (extents.clone(), heights));
-        for (what, scrolled, covered, index, wanted) in CASES {
-            handle.set_offset(point(px(0.0), px(-scrolled)));
-            reveal(&handle, &extents, *index, px(*covered));
-            assert_eq!(handle.offset().y, px(-wanted), "{what}");
-        }
     }
 }

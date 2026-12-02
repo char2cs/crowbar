@@ -13,4 +13,5 @@ pub use tabbar::path_action::PathAction;
 pub use tabbar::tab::strip_tab::StripTab;
 pub use tabbar::tab::tab_end::TabEnd;
 pub use tabbar::tab::tab_state::TabState;
-pub use tabbar::tab_actions::{StripKeys, TabAction, TabActions, TabMenu, TabMove, TabOverflow};
+pub use tabbar::tab_action::TabAction;
+pub use tabbar::tab_actions::{StripKeys, TabActions, TabMenu, TabMove, TabOverflow};

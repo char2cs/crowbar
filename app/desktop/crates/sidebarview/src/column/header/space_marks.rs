@@ -22,13 +22,10 @@ pub(super) fn capacity(
     tiles_in(width - spent)
 }
 
-fn tiles_in(mut room: f32) -> usize {
-    let mut tiles = 0;
-    while room >= SIZE {
-        room -= SIZE;
-        tiles += 1;
-    }
-    tiles
+fn tiles_in(room: f32) -> usize {
+    std::iter::successors(Some(room), |left| Some(left - SIZE))
+        .take_while(|left| *left >= SIZE)
+        .count()
 }
 
 impl Sidebar {
@@ -163,6 +160,15 @@ mod tests {
         cx.run_until_parked();
     }
 
+    fn on_first_row(
+        cx: &mut VisualTestContext,
+        name: &'static str,
+        room: Bounds<Pixels>,
+    ) -> bool {
+        cx.debug_bounds(name)
+            .is_some_and(|mark| mark.top() < room.bottom())
+    }
+
     fn whole_marks(cx: &mut VisualTestContext) -> usize {
         let room = bounds(cx, "space-marks");
         let mut shown = 0;
@@ -225,10 +231,7 @@ mod tests {
             let shown = MARKS[..3]
                 .iter()
                 .chain(&bulk_names())
-                .filter(|name| {
-                    cx.debug_bounds(name)
-                        .is_some_and(|mark| mark.top() < room.bottom())
-                })
+                .filter(|name| on_first_row(cx, name, room))
                 .count();
             assert_eq!(shown, row, "{width}: marks in the one visible row");
             let ceiling = tiles_in(f32::from(width));

@@ -13,7 +13,8 @@ use crate::tabbar::strip_state::StripState;
 use crate::tabbar::strip_state::input_mode::InputMode;
 use crate::tabbar::tab::strip_tab::StripTab;
 use crate::tabbar::tab::tab_state::TabState;
-use crate::tabbar::tab_actions::{StripKeys, TabAction, TabMove, TabOverflow};
+use crate::tabbar::tab_action::TabAction;
+use crate::tabbar::tab_actions::{StripKeys, TabMove, TabOverflow};
 use crate::toprow::row_button::{RowButton, SIZE as BUTTON_SIZE};
 
 pub const STRIP_HEIGHT: f32 = 42.0;
@@ -251,7 +252,7 @@ mod tests {
     use super::*;
     use crate::tabbar::look::tab_look::TabLook;
     use crate::tabbar::tab::tab_end::TabEnd;
-    use crate::tabbar::tab_actions::{TabActions, TabMenu, TabMove};
+    use crate::tabbar::tab_actions::{TabActions, TabMenu};
 
     fn loose_tab(name: &str) -> StripTab {
         let nothing: TabAction = Rc::new(|_, _| {});
@@ -306,40 +307,38 @@ mod tests {
         StripTab { actions, ..tab }
     }
 
-    fn strip_of(
-        tabs: usize,
-        shown: usize,
-        (scroll, moves, asked): (&ScrollHandle, &Moves, &Asked),
-    ) -> PaneStrip {
+    fn strip_of(held: &Narrow) -> PaneStrip {
         let nothing: TabAction = Rc::new(|_, _| {});
-        let moved = Rc::clone(moves);
+        let moved = Rc::clone(&held.moves);
         let reorder: TabMove = Rc::new(move |pane, index, _, _| {
             moved.borrow_mut().push((pane.as_str().to_owned(), index));
         });
-        let names: Vec<String> = (0..tabs).map(|index| format!("t{index}")).collect();
+        let names: Vec<String> = (0..held.tabs).map(|index| format!("t{index}")).collect();
         let listed = names.clone();
-        let (menus, entries) = (Rc::clone(&asked.menus), Rc::clone(&asked.entries));
+        let (menus, entries) = (Rc::clone(&held.asked.menus), Rc::clone(&held.asked.entries));
+        let tabs = names
+            .iter()
+            .map(|name| chosen(loose_tab(name), &held.moves))
+            .map(|tab| StripTab {
+                menu: asking(&menus),
+                ..tab
+            })
+            .collect();
+        let overflow: TabOverflow = Rc::new(move |_| {
+            entries.set(entries.get() + 1);
+            listed.iter().map(|name| entry_named(name)).collect()
+        });
         PaneStrip {
             key: PaneId::new("t0").expect("valid"),
-            scroll: scroll.clone(),
+            scroll: held.scroll.clone(),
             split: Rc::clone(&nothing),
             close: Rc::clone(&nothing),
-            tabs: names
-                .iter()
-                .map(|name| chosen(loose_tab(name), moves))
-                .map(|tab| StripTab {
-                    menu: asking(&menus),
-                    ..tab
-                })
-                .collect(),
-            shown: Some(shown),
+            tabs,
+            shown: Some(held.shown),
             reorder,
             add: nothing,
             keys: Rc::new(|_, _, _| {}),
-            overflow: Rc::new(move |_| {
-                entries.set(entries.get() + 1);
-                listed.iter().map(|name| entry_named(name)).collect()
-            }),
+            overflow,
             review: Some(Rc::new(|_, _| {})),
         }
     }
@@ -377,10 +376,7 @@ mod tests {
             _: &mut Window,
             _: &mut Context<'_, Self>,
         ) -> impl IntoElement {
-            let held = (&self.scroll, &self.moves, &self.asked);
-            div()
-                .w(px(self.width))
-                .child(strip_of(self.tabs, self.shown, held))
+            div().w(px(self.width)).child(strip_of(self))
         }
     }
 

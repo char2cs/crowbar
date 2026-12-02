@@ -2,27 +2,17 @@ use std::rc::Rc;
 
 use sidebar::{Editing, FileRow, FileTreeView};
 
+mod draft;
+mod list_key;
+mod slot;
+
+pub(crate) use list_key::ListKey;
+pub(crate) use slot::Slot;
+
+use draft::Draft;
+
 use crate::panels::explorer::search::matching;
 use crate::sidebar::Sidebar;
-
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct ListKey {
-    pub(crate) stamp: Option<u64>,
-    pub(crate) view: FileTreeView,
-    pub(crate) query: String,
-    pub(crate) draft: Option<String>,
-}
-
-#[derive(Debug, Clone, Copy)]
-struct Draft {
-    at: usize,
-    depth: u8,
-}
-
-pub(crate) enum Slot<'a> {
-    File(&'a FileRow),
-    Draft { dir: &'a str, depth: u8 },
-}
 
 #[derive(Debug)]
 pub(crate) struct FileList {
@@ -33,19 +23,14 @@ pub(crate) struct FileList {
     key: ListKey,
 }
 
-fn draft_slot(
-    rows: &[FileRow],
-    dir: &str,
-) -> Option<Draft> {
-    if dir.is_empty() {
-        return Some(Draft { at: 0, depth: 0 });
+fn collapsed(
+    view: &FileTreeView,
+    shown: Vec<FileRow>,
+) -> Vec<FileRow> {
+    if view.compact_folders {
+        return FileRow::compacted(&shown);
     }
-    let owner = rows.iter().position(|row| row.path == dir)?;
-    let depth = rows.get(owner)?.depth.saturating_add(1);
-    Some(Draft {
-        at: owner + 1,
-        depth,
-    })
+    shown
 }
 
 impl FileList {
@@ -55,12 +40,11 @@ impl FileList {
     ) -> Self {
         let listed = files.len();
         let shown = matching(key.view.visible(files), &key.query);
-        let rows = if key.view.compact_folders {
-            FileRow::compacted(&shown)
-        } else {
-            shown
-        };
-        let draft = key.draft.as_deref().and_then(|dir| draft_slot(&rows, dir));
+        let rows = collapsed(&key.view, shown);
+        let draft = key
+            .draft
+            .as_deref()
+            .and_then(|dir| Draft::beneath(&rows, dir));
         let mut depths: Vec<u8> = rows.iter().map(|row| row.depth).collect();
         if let Some(draft) = draft {
             depths.insert(draft.at, draft.depth);
@@ -82,6 +66,17 @@ impl FileList {
         self.depths.len()
     }
 
+    fn draft_slot(
+        &self,
+        draft: Draft,
+    ) -> Option<Slot<'_>> {
+        let dir = self.key.draft.as_deref()?;
+        Some(Slot::Draft {
+            dir,
+            depth: draft.depth,
+        })
+    }
+
     pub(crate) fn slot(
         &self,
         at: usize,
@@ -90,14 +85,11 @@ impl FileList {
             return self.rows.get(at).map(Slot::File);
         };
         if at == draft.at {
-            let dir = self.key.draft.as_deref()?;
-            return Some(Slot::Draft {
-                dir,
-                depth: draft.depth,
-            });
+            return self.draft_slot(draft);
         }
-        let nth = if at > draft.at { at - 1 } else { at };
-        self.rows.get(nth).map(Slot::File)
+        self.rows
+            .get(at - usize::from(at > draft.at))
+            .map(Slot::File)
     }
 }
 
@@ -175,12 +167,34 @@ mod tests {
         rows.map(|row| row.path.as_str()).collect()
     }
 
+    fn searched(
+        query: &str,
+        draft: Option<&str>,
+    ) -> FileList {
+        let key = key(|key| {
+            key.query = query.into();
+            key.draft = draft.map(Into::into);
+        });
+        FileList::of(files(), key)
+    }
+
+    type Case = (&'static str, Option<&'static str>, &'static [u8]);
+
     #[test]
-    fn the_list_keeps_what_the_query_and_the_view_show_with_one_depth_per_row() {
-        let list = FileList::of(files(), key(|key| key.query = "lib".into()));
-        assert_eq!(paths(&list), ["src", "src/lib.rs"]);
-        assert_eq!(&*list.depths, [0, 1]);
-        assert_eq!((list.listed, list.len()), (5, 2));
+    fn the_list_keeps_what_the_query_and_the_draft_show_with_one_depth_per_slot() {
+        let cases: [Case; 4] = [
+            ("lib", None, &[0, 1]),
+            ("", Some("src"), &[0, 1, 0, 1, 1, 1]),
+            ("", Some(""), &[0, 0, 1, 0, 1, 1]),
+            ("", Some("gone"), &[0, 1, 0, 1, 1]),
+        ];
+        for (query, draft, depths) in cases {
+            let list = searched(query, draft);
+            assert_eq!(&*list.depths, depths, "{query:?} {draft:?}");
+            assert_eq!((list.listed, list.len()), (5, depths.len()));
+        }
+        let found = searched("lib", None);
+        assert_eq!(paths(&found), ["src", "src/lib.rs"]);
     }
 
     #[test]
@@ -197,9 +211,8 @@ mod tests {
     }
 
     #[test]
-    fn a_new_entry_slot_sits_below_its_directory_one_level_down() {
+    fn a_new_entry_slot_sits_below_its_directory_and_the_root_one_comes_first() {
         let list = FileList::of(files(), key(|key| key.draft = Some("src".into())));
-        assert_eq!(&*list.depths, [0, 1, 0, 1, 1, 1]);
         let slots: Vec<String> = (0..list.len())
             .filter_map(|at| list.slot(at))
             .map(|slot| match slot {
@@ -219,14 +232,7 @@ mod tests {
             ]
         );
         assert!(list.slot(list.len()).is_none());
-    }
-
-    #[test]
-    fn a_new_entry_at_the_root_comes_first_and_one_for_a_missing_directory_is_dropped() {
         let root = FileList::of(files(), key(|key| key.draft = Some(String::new())));
-        assert_eq!(&*root.depths, [0, 0, 1, 0, 1, 1]);
         assert!(matches!(root.slot(0), Some(Slot::Draft { depth: 0, .. })));
-        let missing = FileList::of(files(), key(|key| key.draft = Some("gone".into())));
-        assert_eq!(missing.len(), 5);
     }
 }
