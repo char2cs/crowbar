@@ -133,7 +133,7 @@ mod tests {
         sidebar.update(cx, |this, cx| this.set_mode(Mode::Files, cx));
         cx.run_until_parked();
         sidebar.update_in(cx, |this, window, cx| {
-            let first = this.visible_files().remove(0).path;
+            let first = this.visible_files()[0].path.clone();
             this.apply(Intent::SelectFile(first), window, cx);
         });
         cx.run_until_parked();

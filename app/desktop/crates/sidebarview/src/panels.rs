@@ -18,6 +18,7 @@ pub(crate) use create_space::SpaceDraft;
 pub(crate) use edit::{Field, Outcome};
 pub(crate) use explorer::FileDragState;
 pub use explorer::FileGlyph;
+pub(crate) use explorer::FileList;
 pub(crate) use explorer::FileSearch;
 pub(crate) use scrolls::Scrolls;
 pub(crate) use virtual_rows::{Extents, VirtualRows};
