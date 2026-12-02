@@ -1,3 +1,5 @@
+use std::hash::{DefaultHasher, Hash, Hasher};
+
 use sidebar::{Command, Focus, FolderPhase};
 
 use crate::live::HostSlot;
@@ -18,6 +20,13 @@ pub(crate) fn followed_workspace(state: &State) -> Option<&WorkspaceRecord> {
     let slot = host_of_followed(state)?;
     let chat = slot.store.chats.get(state.panels.chat.as_deref()?)?;
     slot.store.workspaces.get(&chat.workspace_id)
+}
+
+pub(crate) fn panel_stamp(state: &State) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    state.panels.version().hash(&mut hasher);
+    followed_workspace_id(state).hash(&mut hasher);
+    hasher.finish()
 }
 
 pub(crate) fn followed_workspace_id(state: &State) -> &str {

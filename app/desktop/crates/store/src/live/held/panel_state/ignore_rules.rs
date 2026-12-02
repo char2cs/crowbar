@@ -9,7 +9,7 @@ pub(crate) struct IgnoreRules {
     sets: Vec<RuleSet>,
 }
 
-fn ancestors(path: &str) -> impl Iterator<Item = &str> {
+pub(super) fn ancestors(path: &str) -> impl Iterator<Item = &str> {
     path.match_indices('/').filter_map(|(at, _)| path.get(..at))
 }
 

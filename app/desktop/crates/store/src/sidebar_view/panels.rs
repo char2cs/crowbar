@@ -17,6 +17,10 @@ impl FilesSource for SidebarView {
     fn file_tree_view(&self) -> sidebar::FileTreeView {
         crate::sidebar_view::file_tree::view_of(|key| self.settings.get(key))
     }
+
+    fn files_stamp(&self) -> Option<u64> {
+        Some(self.hub.read(files_reads::panel_stamp))
+    }
 }
 
 impl FolderSource for SidebarView {
@@ -47,6 +51,10 @@ impl ChangesSource for SidebarView {
     fn merge_box(&self) -> Option<sidebar::MergeBox> {
         self.hub.read(reads::merge_box)
     }
+
+    fn changes_stamp(&self) -> Option<u64> {
+        Some(self.hub.read(files_reads::panel_stamp))
+    }
 }
 
 #[cfg(test)]
@@ -56,6 +64,7 @@ mod tests {
     use super::*;
     use crate::live::Hub;
     use crate::live::SettingsSlot;
+    use crate::live::WorkspaceRecord;
     use crate::test_support::state;
 
     #[test]
@@ -66,6 +75,64 @@ mod tests {
         assert_eq!(view.folder_phase(), FolderPhase::NoFolder);
         assert_eq!(view.workspace_root(), None);
         assert_eq!(view.changes().files.len(), 0);
+    }
+
+    fn followed(chat: &str) -> (SidebarView, Arc<Hub>) {
+        let (state, _) = state();
+        let hub = Hub::new(state, Arc::new(|| {}));
+        let view = SidebarView::new(Arc::clone(&hub), SettingsSlot::default());
+        hub.edit_view(|state| state.panels.follow(Some(chat.into())));
+        (view, hub)
+    }
+
+    fn stamps(view: &SidebarView) -> (Option<u64>, Option<u64>) {
+        (view.files_stamp(), view.changes_stamp())
+    }
+
+    #[test]
+    fn the_stamps_stand_still_for_reads_and_move_for_every_panel_edit_the_hub_revision_misses() {
+        let (view, hub) = followed("hc");
+        let revision = hub.revision();
+        let mut before = stamps(&view);
+        assert!(before.0.is_some() && before.1.is_some());
+        view.files();
+        view.changes();
+        assert_eq!(stamps(&view), before, "reading changes nothing");
+        let edits: [fn(&mut crate::live::State); 3] = [
+            |state| state.panels.list("hc", "", Vec::new()),
+            |state| {
+                state.panels.expansions.toggle("hw", "src");
+            },
+            |state| state.panels.learn_ignore("hc", "", "target/"),
+        ];
+        for (nth, edit) in edits.iter().enumerate() {
+            hub.edit_view(edit);
+            let after = stamps(&view);
+            assert_ne!(after.0, before.0, "files after edit {nth}");
+            assert_ne!(after.1, before.1, "changes after edit {nth}");
+            before = after;
+        }
+        assert_eq!(
+            hub.revision(),
+            revision,
+            "edit_view never moves the revision"
+        );
+    }
+
+    #[test]
+    fn the_stamps_move_when_the_followed_chats_workspace_arrives_without_a_panel_edit() {
+        let (mut state, _) = state();
+        state.hosts[0].store.workspaces.remove("hw");
+        let hub = Hub::new(state, Arc::new(|| {}));
+        let view = SidebarView::new(Arc::clone(&hub), SettingsSlot::default());
+        hub.edit_view(|state| state.panels.follow(Some("hc".into())));
+        let before = stamps(&view);
+        let workspace: WorkspaceRecord =
+            serde_json::from_value(serde_json::json!({"id": "hw", "localPath": "/w"})).unwrap();
+        hub.edit(|state| state.hosts[0].store.workspaces.put("hw", 99, workspace));
+        let after = stamps(&view);
+        assert_ne!(after.0, before.0);
+        assert_ne!(after.1, before.1);
     }
 
     #[test]

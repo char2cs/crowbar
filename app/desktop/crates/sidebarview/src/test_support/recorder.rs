@@ -21,6 +21,10 @@ pub(crate) struct Recorder {
     refused: RefCell<Option<(Command, &'static str)>>,
     searches: Cell<usize>,
     trees: Cell<usize>,
+    files_listed: Cell<usize>,
+    changes_listed: Cell<usize>,
+    files_stamp: Cell<Option<u64>>,
+    changes_stamp: Cell<Option<u64>>,
     lists: Cell<usize>,
     revision: Cell<Option<u64>>,
     host: RefCell<Option<HostId>>,
@@ -39,6 +43,10 @@ impl Recorder {
             refused: RefCell::new(None),
             searches: Cell::new(0),
             trees: Cell::new(0),
+            files_listed: Cell::new(0),
+            changes_listed: Cell::new(0),
+            files_stamp: Cell::new(None),
+            changes_stamp: Cell::new(None),
             lists: Cell::new(0),
             revision: Cell::new(None),
             host: RefCell::new(None),
@@ -60,6 +68,28 @@ impl Recorder {
 
     pub(crate) fn trees_read(&self) -> usize {
         self.trees.get()
+    }
+
+    pub(crate) fn files_read(&self) -> usize {
+        self.files_listed.get()
+    }
+
+    pub(crate) fn changes_read(&self) -> usize {
+        self.changes_listed.get()
+    }
+
+    pub(crate) fn at_files_stamp(
+        &self,
+        stamp: u64,
+    ) {
+        self.files_stamp.set(Some(stamp));
+    }
+
+    pub(crate) fn at_changes_stamp(
+        &self,
+        stamp: u64,
+    ) {
+        self.changes_stamp.set(Some(stamp));
     }
 
     pub(crate) fn projects_listed(&self) -> usize {
@@ -291,7 +321,12 @@ impl RowActions for Recorder {
 
 impl FilesSource for Recorder {
     fn files(&self) -> Vec<FileRow> {
+        self.files_listed.set(self.files_listed.get() + 1);
         self.data.files()
+    }
+
+    fn files_stamp(&self) -> Option<u64> {
+        self.files_stamp.get()
     }
 
     fn workspace_root(&self) -> Option<String> {
@@ -301,7 +336,12 @@ impl FilesSource for Recorder {
 
 impl ChangesSource for Recorder {
     fn changes(&self) -> Changes {
+        self.changes_listed.set(self.changes_listed.get() + 1);
         self.data.changes()
+    }
+
+    fn changes_stamp(&self) -> Option<u64> {
+        self.changes_stamp.get()
     }
 
     fn merge_box(&self) -> Option<MergeBox> {
@@ -318,5 +358,29 @@ impl FolderSource for Recorder {
 
     fn files_chat(&self) -> Option<String> {
         self.data.files_chat()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_files_and_the_changes_are_counted_per_read_and_stamped_as_told() {
+        let recorder = Recorder::new(DemoShell::reference());
+        assert_eq!(
+            (recorder.files_stamp(), recorder.changes_stamp()),
+            (None, None)
+        );
+        recorder.files();
+        recorder.files();
+        recorder.changes();
+        assert_eq!((recorder.files_read(), recorder.changes_read()), (2, 1));
+        recorder.at_files_stamp(7);
+        recorder.at_changes_stamp(9);
+        assert_eq!(
+            (recorder.files_stamp(), recorder.changes_stamp()),
+            (Some(7), Some(9))
+        );
     }
 }
