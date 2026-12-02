@@ -116,13 +116,13 @@ func awaitPositionalPromptTurn(
 	return found.user, found.assistant
 }
 
-func TestAgent_ReactPromptMidTurnSteersTheRunningCLI(t *testing.T) {
+func TestAgent_ReactPromptMidTurnIsHandedToTheRunningCLI(t *testing.T) {
 	requireCLI(t, "claude")
 	h := newHarness(t)
 	ctx := context.Background()
 
 	repoPath := kit.InitRepo(t)
-	_, _, wsID := h.importRepoAndWorkspace(t, "react-steer-claude", repoPath)
+	_, _, wsID := h.importRepoAndWorkspace(t, "react-midturn-claude", repoPath)
 	chatID, idleRunnerID, idleTermID, idleTap := spawnReady(t, h, wsID, "claude")
 	_, _ = awaitSessionBound(t, h, idleRunnerID, idleTermID, idleTap)
 
@@ -143,7 +143,7 @@ func TestAgent_ReactPromptMidTurnSteersTheRunningCLI(t *testing.T) {
 	require.Equal(t, first.TerminalSessionID, second.TerminalSessionID)
 
 	type turns struct{ firstDone, user, answer kit.Message }
-	got := awaitHook(t, h, "the steered message and its answer", func() (turns, bool) {
+	got := awaitHook(t, h, "the handed-over message and its answer", func() (turns, bool) {
 		var out turns
 		for _, m := range kit.Said(chatRows(t, h, chatID)) {
 			switch {
@@ -155,12 +155,12 @@ func TestAgent_ReactPromptMidTurnSteersTheRunningCLI(t *testing.T) {
 				out.answer = m
 			}
 		}
-		done := out.firstDone.Seq > 0 && out.user.Seq > out.firstDone.Seq &&
-			out.answer.Seq > out.user.Seq && !chatWorking(t, h, chatID)
+		done := out.user.Seq > 0 && out.firstDone.Seq > 0 && out.answer.Seq > out.firstDone.Seq &&
+			!chatWorking(t, h, chatID)
 		return out, done
 	})
 	require.NotZero(t, got.answer.Seq)
 	require.True(t, h.eng.Terminal.SessionLive(ctx, first.TerminalSessionID),
 		"the CLI must still be the process that took the first prompt")
-	requireCLIAlive(t, h, firstTap, first.TerminalSessionID, "claude", "after taking a steered prompt")
+	requireCLIAlive(t, h, firstTap, first.TerminalSessionID, "claude", "after taking a prompt mid-turn")
 }

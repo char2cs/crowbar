@@ -4,25 +4,16 @@ use crate::panes::kinds::serials::Serials;
 use crate::panes::terminals::terminal_ids::TerminalIds;
 use crate::panes::tracking::dirty_panes::DirtyPanes;
 use crate::panes::tracking::titles::Titles;
-use crate::shell::shell_state::persistence::save_report::SaveReport;
-use layout::{Layout, PaneInstance, Tab};
+use layout::{Layout, Tab};
 use panehost::PaneHost;
 
 impl ShellState {
-    pub(crate) fn take_notice(&mut self) -> Option<String> {
-        self.notice.take()
-    }
-
-    pub(crate) fn dropped(&self) -> &[PaneInstance] {
-        &self.dropped
-    }
-
-    pub(crate) fn save_reports(&self) -> async_channel::Receiver<SaveReport> {
-        self.writer.reports()
-    }
-
     pub(crate) fn layout(&self) -> &Layout {
         self.history.layout()
+    }
+
+    pub(crate) fn layout_revision(&self) -> u64 {
+        self.layout_revision
     }
 
     pub(crate) fn space(&self) -> String {
@@ -60,32 +51,9 @@ impl ShellState {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-    use std::rc::Rc;
-    use std::sync::Arc;
-
     use protocol::{PaneId, PaneTitle};
-    use webview::MockPlatform;
 
-    use super::*;
-    use crate::test_support::{LAYOUT_PATH, MemoryFiles, mock_host, shell_rig};
-
-    #[test]
-    fn a_corrupt_layout_file_starts_fresh_and_leaves_a_notice() {
-        let mock = Rc::new(MockPlatform::default());
-        let files = Arc::new(MemoryFiles::default());
-        files.seed(Path::new(LAYOUT_PATH), "garbage");
-        let mut shell = ShellState::new(
-            mock_host(&mock),
-            files.store(),
-            Rc::new(crate::test_support::FakeSpace::default()),
-        )
-        .unwrap();
-        assert_eq!(shell.layout().pane_count(), 0, "fresh layout");
-        let notice = shell.take_notice().unwrap();
-        assert!(notice.contains("layout.json.bad-"), "{notice}");
-        assert!(shell.take_notice().is_none(), "shown once");
-    }
+    use crate::test_support::shell_rig;
 
     #[test]
     fn every_handle_to_the_titles_sees_the_same_titles() {

@@ -37,7 +37,8 @@ func (rs *Runners) StopShell(ctx context.Context, chatID, shellID string) error 
 		if !known || !shell.Live() || shell.Stopping {
 			return nil, nil
 		}
-		row, err := ledger.NewRow(ledger.KindShell, shell.TurnID, "", ledger.ShellBody{Phase: ledger.ShellStopping, ShellID: shellID})
+		row, err := ledger.NewRow(ledger.KindShell, shell.TurnID, shell.Scope,
+			ledger.ShellBody{Phase: ledger.ShellStopping, ShellID: shellID})
 		return []ledger.Row{row}, err
 	})
 	if err != nil {

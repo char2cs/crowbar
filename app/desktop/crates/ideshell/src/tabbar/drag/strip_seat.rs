@@ -1,4 +1,4 @@
-use gpui::Entity;
+use gpui::{Entity, Pixels};
 use protocol::PaneId;
 
 use crate::tabbar::strip_state::StripState;
@@ -8,5 +8,6 @@ pub(crate) struct StripSeat {
     pub(crate) pane: PaneId,
     pub(crate) index: usize,
     pub(crate) tabs: usize,
+    pub(crate) slide: Option<(usize, Pixels)>,
     pub(crate) strip: Entity<StripState>,
 }

@@ -8,6 +8,7 @@ use gpui::{
 
 use crate::floating::menu::menu_item::MenuItem;
 use crate::floating::menu::native_menu::{self, NativeMenu};
+use crate::floating::menu::trigger::MenuBuilder;
 use crate::floating::placement::Placement;
 use crate::foundation::opaque_debug;
 
@@ -17,7 +18,7 @@ const OFFSET: f32 = 4.0;
 pub struct DropdownMenu {
     id: ElementId,
     trigger: gpui::AnyElement,
-    items: Rc<[MenuItem]>,
+    items: MenuBuilder,
     placement: Placement,
     trigger_focus: Option<FocusHandle>,
 }
@@ -28,10 +29,19 @@ impl DropdownMenu {
         trigger: impl IntoElement,
         items: impl Into<Rc<[MenuItem]>>,
     ) -> Self {
+        let items = items.into();
+        Self::lazy(id, trigger, move |_| Rc::clone(&items))
+    }
+
+    pub fn lazy(
+        id: impl Into<ElementId>,
+        trigger: impl IntoElement,
+        items: impl Fn(&App) -> Rc<[MenuItem]> + 'static,
+    ) -> Self {
         Self {
             id: id.into(),
             trigger: trigger.into_any_element(),
-            items: items.into(),
+            items: Rc::new(items),
             placement: Placement::default(),
             trigger_focus: None,
         }
@@ -74,7 +84,7 @@ impl RenderOnce for DropdownMenu {
             .child(probe)
             .on_click(move |_, window, cx| {
                 let at = placement.beside(laid_out.get(), px(OFFSET));
-                NativeMenu::open(&items, at, (window, cx));
+                NativeMenu::open(&items(cx), at, (window, cx));
             })
     }
 }
@@ -96,6 +106,14 @@ mod tests {
 
     fn one_row() -> Vec<MenuItem> {
         vec![MenuItem::Action(MenuAction::new("Row", |_, _| {}))]
+    }
+
+    fn counting(built: &Rc<Cell<usize>>) -> impl Fn(&App) -> Rc<[MenuItem]> + 'static {
+        let built = Rc::clone(built);
+        move |_| {
+            built.set(built.get() + 1);
+            one_row().into()
+        }
     }
 
     fn build(chosen: &Rc<Cell<usize>>) -> impl Fn(&mut Window, &mut App) -> DropdownMenu + 'static {
@@ -123,6 +141,23 @@ mod tests {
         let under = point(trigger.left(), trigger.bottom() + px(4.0));
         assert_eq!(opened_at, Some((under, MenuEdge::Start)));
         assert_eq!(chosen.get(), 1);
+    }
+
+    #[gpui::test]
+    fn a_lazy_dropdown_builds_its_items_when_opened_not_when_drawn(cx: &mut TestAppContext) {
+        let asked = answering(cx, None);
+        let built = Rc::new(Cell::new(0));
+        let counted = Rc::clone(&built);
+        let cx = open(cx, move |_, _| {
+            DropdownMenu::lazy("lazy", Button::new("trigger", "Open"), counting(&counted))
+        });
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        assert_eq!(built.get(), 0);
+        cx.simulate_click(point(px(10.0), px(10.0)), Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(built.get(), 1);
+        assert_eq!(asked.borrow().len(), 1);
     }
 
     #[gpui::test]

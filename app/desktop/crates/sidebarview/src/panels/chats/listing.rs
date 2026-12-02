@@ -1,9 +1,12 @@
+mod listed_space;
+
 use std::rc::Rc;
 
 use gpui::App;
-use sidebar::{Command, Error, HostId, Project, ProjectTree, Row};
+use sidebar::{Command, Error, HostId, Project, ProjectTree, ScopeSync};
 
 use crate::sidebar::Sidebar;
+use listed_space::ListedSpace;
 
 pub(crate) type Listed = Rc<[(Project, ProjectTree)]>;
 
@@ -28,13 +31,36 @@ impl Sidebar {
             return Rc::clone(spaces);
         }
         let spaces = self.read_spaces();
-        let rows = spaces.iter().flat_map(|(_, tree)| tree.rows.iter());
-        let rows: Vec<Row> = rows.cloned().collect();
-        self.tree.reconcile(&rows);
-        self.folds.forget_gone(&rows);
+        self.forget_gone(&spaces);
         self.listed
             .insert(host, Listing::Pruned(Rc::clone(&spaces)));
         spaces
+    }
+
+    fn forget_gone(
+        &mut self,
+        shown: &Listed,
+    ) {
+        let hosts: Vec<HostId> = self.data.hosts().into_iter().map(|host| host.id).collect();
+        if hosts
+            .iter()
+            .any(|host| self.data.sync_on(host) != ScopeSync::Ready)
+        {
+            return;
+        }
+        let here = self.data.shown_host();
+        let elsewhere = hosts.into_iter().filter(|host| Some(host) != here.as_ref());
+        let others: Vec<Listed> = elsewhere.map(|host| self.spaces_on(Some(host))).collect();
+        let all = std::iter::once(shown).chain(&others);
+        let rows = all.flat_map(|spaces| spaces.iter().flat_map(|(_, tree)| &tree.rows));
+        self.tree.reconcile(rows.map(|row| &row.id));
+    }
+
+    pub(crate) fn active_listed(&mut self) -> Option<ListedSpace> {
+        let project = self.data.active_project()?;
+        let listed = self.listed();
+        let at = listed.iter().position(|(space, _)| space.id == project)?;
+        Some(ListedSpace { listed, at })
     }
 
     pub(crate) fn read_spaces(&mut self) -> Listed {
@@ -90,8 +116,65 @@ impl Sidebar {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::Recorder;
     use crate::test_support::prelude::*;
-    use gpui::VisualTestContext;
+    use gpui::{Entity, VisualTestContext};
+    use sidebar::{Nesting, Row, RowKind};
+
+    fn lend_a_folder_on_devbox(recorder: &Recorder) {
+        let mut repo = Row::new("box-repo", RowKind::RepoHeader, 0, "box");
+        repo.nesting = Nesting::Parent;
+        recorder.lend("devbox", "box");
+        recorder.fill(
+            "box",
+            vec![repo, Row::new("box-thread", RowKind::Chat, 1, "Fix")],
+        );
+    }
+
+    fn list_host(
+        sidebar: &Entity<Sidebar>,
+        cx: &mut VisualTestContext,
+        host: &str,
+        recorder: &Recorder,
+    ) {
+        recorder.show_host(host);
+        sidebar.update(cx, |this, _| {
+            this.listed.clear();
+            this.listed();
+        });
+    }
+
+    #[gpui::test]
+    fn folds_on_another_host_survive_switching_away_and_back(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        lend_a_folder_on_devbox(&recorder);
+        list_host(&sidebar, cx, "devbox", &recorder);
+        sidebar.update(cx, |this, _| {
+            this.tree.toggle_fold(&RowId::from("box-repo"));
+            this.tree.toggle_fold(&RowId::from("gone"));
+        });
+        let saved =
+            |cx: &mut VisualTestContext| sidebar.read_with(cx, |this, _| this.preferences().folded);
+        list_host(&sidebar, cx, "local", &recorder);
+        assert_eq!(saved(cx), ["box-repo"], "only the vanished row is pruned");
+        list_host(&sidebar, cx, "devbox", &recorder);
+        assert_eq!(saved(cx), ["box-repo"], "still folded on return");
+    }
+
+    #[gpui::test]
+    fn nothing_is_pruned_while_a_host_has_not_loaded(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        recorder.keep_loading("devbox");
+        sidebar.update(cx, |this, _| this.tree.toggle_fold(&RowId::from("gone")));
+        list_host(&sidebar, cx, "local", &recorder);
+        let kept = |cx: &mut VisualTestContext| {
+            sidebar.read_with(cx, |this, _| this.tree.folded().count())
+        };
+        assert_eq!(kept(cx), 1, "its rows are not known yet");
+        recorder.finish_loading();
+        list_host(&sidebar, cx, "local", &recorder);
+        assert_eq!(kept(cx), 0, "known now");
+    }
 
     #[gpui::test]
     fn reading_the_spaces_leaves_the_folds_for_the_tree_to_prune(cx: &mut TestAppContext) {
@@ -137,9 +220,9 @@ mod tests {
             0,
             "a switch reads nothing"
         );
-        assert_eq!(reads_after(&mut *cx, "devbox", 1), first, "a host once");
+        assert_eq!(reads_after(&mut *cx, "devbox", 1), 0, "every host at once");
         assert_eq!(reads_after(&mut *cx, "local", 1), 0, "and not again");
         assert_eq!(reads_after(&mut *cx, "devbox", 1), 0, "either way");
-        assert_eq!(reads_after(&mut *cx, "devbox", 2), first, "new data is");
+        assert!(reads_after(&mut *cx, "devbox", 2) > 0, "new data is");
     }
 }

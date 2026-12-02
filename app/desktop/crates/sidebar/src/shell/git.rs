@@ -8,6 +8,7 @@ mod merge_box;
 mod merge_facts;
 mod merge_strategy;
 mod merge_work;
+mod uncommitted;
 
 pub use after_merge::AfterMerge;
 pub use changed_file::ChangedFile;
@@ -18,3 +19,4 @@ pub use merge_box::MergeBox;
 pub use merge_facts::MergeFacts;
 pub use merge_strategy::MergeStrategy;
 pub use merge_work::MergeWork;
+pub use uncommitted::Uncommitted;

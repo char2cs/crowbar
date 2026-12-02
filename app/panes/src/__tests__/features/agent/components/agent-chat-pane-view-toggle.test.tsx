@@ -1,15 +1,11 @@
-import { createElement } from 'react'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/errors/api-error'
-import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
-import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { setChatWorking, writeChat, setProviders } from '@/__tests__/__fixtures__/agent-chat'
 import { deferred } from '@/__tests__/__fixtures__/deferred'
 import {
-  PaneHost,
   dormantChat,
   liveChat,
   liveChatNoTerminal,
@@ -21,7 +17,6 @@ import {
   switchProviderFn,
   switchToNativeFn,
   switchToTerminalFn,
-  toastErrorFn,
   typeAndSend,
 } from '@/__tests__/__fixtures__/agent-chat-pane'
 
@@ -31,138 +26,47 @@ vi.mock(
 )
 
 describe('AgentChatPane view toggle', () => {
-  describe('toggle chat/terminal view chord', () => {
-    const pressToggle = async () => {
-      await act(async () => {
-        window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', metaKey: true }))
-      })
-    }
+  describe('the retired view chord', () => {
+    it.each([{ metaKey: true }, { ctrlKey: true }])(
+      'leaves the view alone on mod+/, which belongs to the shell (%o)',
+      async (modifier) => {
+        const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
+        await renderPane(store, openChatPane(store, 'c1', 'r1'))
 
-    it('flips a hotswap provider straight from Chat to Terminal', async () => {
-      const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
-      const paneId = openChatPane(store, 'c1', 'r1')
-      await renderPane(store, paneId)
-
-      expect(screen.getByRole('tab', { name: /^chat$/i })).toHaveAttribute('aria-selected', 'true')
-
-      await pressToggle()
-
-      expect(screen.getByRole('tab', { name: /^terminal$/i })).toHaveAttribute(
-        'aria-selected',
-        'true',
-      )
-    })
-
-    it('flips back from Terminal to Chat on a second press', async () => {
-      const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
-      const paneId = openChatPane(store, 'c1', 'r1')
-      await renderPane(store, paneId)
-
-      await pressToggle()
-      await pressToggle()
-
-      expect(screen.getByRole('tab', { name: /^chat$/i })).toHaveAttribute('aria-selected', 'true')
-    })
-
-    it('still fires when the focused child swallows the key (xterm stopPropagation)', async () => {
-      const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
-      const paneId = openChatPane(store, 'c1', 'r1')
-      await renderPane(store, paneId)
-
-      const swallow = (e: Event) => e.stopPropagation()
-      document.body.addEventListener('keydown', swallow)
-      try {
+        const event = new KeyboardEvent('keydown', { key: '/', cancelable: true, ...modifier })
         await act(async () => {
-          document.body.dispatchEvent(
-            new KeyboardEvent('keydown', {
-              key: '/',
-              metaKey: true,
-              bubbles: true,
-              cancelable: true,
-            }),
-          )
+          window.dispatchEvent(event)
         })
-      } finally {
-        document.body.removeEventListener('keydown', swallow)
-      }
 
-      expect(screen.getByRole('tab', { name: /^terminal$/i })).toHaveAttribute(
-        'aria-selected',
-        'true',
-      )
-    })
-
-    it('a HIDDEN WORKSPACE ignores the chord — only the ACTIVE workspace may switch', async () => {
-      switchToTerminalFn.mockResolvedValue('pty-attached')
-      const hidden = seedWorkspace(
-        [liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1', provider: 'provider-b' })],
-        'w-hidden',
-      )
-      setProviders([providers[0], { ...providers[1], hotswap: false }])
-      const hiddenPaneId = openChatPane(hidden, 'c1', 'r1', 'Chat', 'w-hidden')
-      const shown = seedWorkspace(
-        [liveChat({ id: 'c2', runnerId: 'r2', pty: 'pty2', provider: 'provider-b' })],
-        'w-shown',
-      )
-      setProviders([providers[0], { ...providers[1], hotswap: false }])
-      const shownPaneId = openChatPane(shown, 'c2', 'r2', 'Chat', 'w-shown')
-
-      await renderPane(hidden, hiddenPaneId)
-      await renderPane(shown, shownPaneId)
-      setActiveWorkspaceId('w-shown')
-
-      await pressToggle()
-
-      await vi.waitFor(() => expect(switchToTerminalFn).toHaveBeenCalledTimes(1))
-      expect(switchToTerminalFn).toHaveBeenCalledWith('w-shown', 'c2')
-    })
-
-    it('a terminal-BORN chat shows its own PTY without asking for an attach', async () => {
-      const store = seedWorkspace([
-        liveChat({
-          id: 'c1',
-          runnerId: 'r1',
-          pty: 'pty1',
-          provider: 'provider-b',
-          surface: 'terminal',
-        }),
-      ])
-      setProviders([providers[0], { ...providers[1], hotswap: false }])
-      const paneId = openChatPane(store, 'c1', 'r1')
-      await renderPane(store, paneId)
-
-      await pressToggle()
-
-      expect(switchToTerminalFn).not.toHaveBeenCalled()
-      expect(screen.getByRole('tab', { name: /^terminal$/i })).toHaveAttribute(
-        'aria-selected',
-        'true',
-      )
-      expect(screen.getByTestId('xterm')).toHaveAttribute('data-session-id', 'pty1')
-      expect(toastErrorFn).not.toHaveBeenCalled()
-    })
-
-    it('a HIDDEN chat ignores the chord — a background split must not switch', async () => {
-      switchToTerminalFn.mockResolvedValue('pty-attached')
-      const store = seedWorkspace([
-        liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1', provider: 'provider-b' }),
-      ])
-      setProviders([providers[0], { ...providers[1], hotswap: false }])
-      const paneId = openChatPane(store, 'c1', 'r1')
-      await act(async () => {
-        render(
-          createElement(
-            WorkspaceStoreContext.Provider,
-            { value: store },
-            createElement(PaneHost, { paneId, isVisible: false }),
-          ),
+        expect(screen.getByRole('tab', { name: /^chat$/i })).toHaveAttribute(
+          'aria-selected',
+          'true',
         )
-      })
+        expect(event.defaultPrevented).toBe(false)
+      },
+    )
+  })
 
-      await pressToggle()
+  it('shows a terminal-born chat its own PTY without asking for an attach', async () => {
+    const store = seedWorkspace([
+      liveChat({
+        id: 'c1',
+        runnerId: 'r1',
+        pty: 'pty1',
+        provider: 'provider-b',
+        surface: 'terminal',
+      }),
+    ])
+    setProviders([providers[0], { ...providers[1], hotswap: false }])
 
-      expect(switchToTerminalFn).not.toHaveBeenCalled()
-    })
+    await renderPane(store, openChatPane(store, 'c1', 'r1'))
+
+    expect(switchToTerminalFn).not.toHaveBeenCalled()
+    expect(screen.getByRole('tab', { name: /^terminal$/i })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(screen.getByTestId('xterm')).toHaveAttribute('data-session-id', 'pty1')
   })
 
   describe('React chat presentation', () => {

@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use crate::shell::Expansion;
 use crate::shell::git::changed_file::ChangedFile;
@@ -47,7 +48,7 @@ fn file_row(
 fn marks_under(
     node: &Folder<'_>,
     changes: &Changes,
-) -> (Vec<FileMark>, usize) {
+) -> (Arc<[FileMark]>, usize) {
     let files = node.all_files();
     let viewed = files.iter().filter(|file| is_viewed(changes, file)).count();
     let marks = files

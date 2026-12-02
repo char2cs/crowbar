@@ -1,4 +1,4 @@
-import { createPlatePlugin } from 'platejs/react'
+import { createPlatePlugin, type PlateEditor } from 'platejs/react'
 import { CodeBlockPlugin } from '@platejs/code-block/react'
 import { nanoid } from 'nanoid'
 import { shouldWrapAsTextAttachment } from '@/features/agent/composer/lib/paste-threshold'
@@ -16,10 +16,9 @@ import {
 } from '@/features/agent/composer/plate/chat-attachment-insert'
 import { report, UNREACHED } from '@/lib/errors/report'
 
-interface ChatPastePluginOptions {
-  wsId: string
-  chatId: string
-}
+type PastedKind = 'image' | 'file' | 'text'
+
+type PasteFileSink = (editor: PlateEditor, files: File[], kind: PastedKind) => void
 
 const ATTACHMENT_FENCE_LANG_PREFIXES = ['text-attachment:', 'excalidraw:']
 
@@ -29,7 +28,35 @@ function isRealCodeBlock(node: { type?: string; lang?: unknown }): boolean {
   return !ATTACHMENT_FENCE_LANG_PREFIXES.some((prefix) => lang.startsWith(prefix))
 }
 
-export function createChatPastePlugin({ wsId, chatId }: ChatPastePluginOptions) {
+export function chatUploadSink(wsId: string, chatId: string): PasteFileSink {
+  return (editor, files, kind) => {
+    const failed = (err: unknown) =>
+      report(err, { action: `Could not attach that ${kind}`, fallback: UNREACHED })
+    for (const file of files) {
+      if (kind === 'image') {
+        // react-doctor-disable-next-line no-create-object-url-without-revoke -- revoked in chat-attachment-insert.ts's settlePendingImageInto, called on both the .then and .catch below with this same objectUrl; the rule can't trace it across that async boundary.
+        const objectUrl = URL.createObjectURL(file)
+        insertPendingImageInto(editor, objectUrl, file.name)
+        void uploadChatAttachment(wsId, chatId, { file })
+          .then((result) => {
+            settlePendingImageInto(editor, objectUrl, imageMarkdown(result.filename, result.ref))
+          })
+          .catch((err) => {
+            settlePendingImageInto(editor, objectUrl, null)
+            failed(err)
+          })
+        continue
+      }
+      void uploadAttachmentMarkdown(wsId, chatId, { file })
+        .then((markdown) => {
+          insertAttachmentMarkdownInto(editor, markdown)
+        })
+        .catch(failed)
+    }
+  }
+}
+
+export function createChatPastePlugin(sink: PasteFileSink) {
   let shiftHeld = false
 
   return createPlatePlugin({
@@ -54,33 +81,14 @@ export function createChatPastePlugin({ wsId, chatId }: ChatPastePluginOptions) 
         if (imageItem) {
           event.preventDefault()
           const file = imageItem.getAsFile()
-          if (!file) return true
-          // react-doctor-disable-next-line no-create-object-url-without-revoke -- revoked in chat-attachment-insert.ts's settlePendingImageInto, called on both the .then and .catch below with this same objectUrl; the rule can't trace it across that async boundary.
-          const objectUrl = URL.createObjectURL(file)
-          insertPendingImageInto(editor, objectUrl, file.name)
-          void uploadChatAttachment(wsId, chatId, { file })
-            .then((result) => {
-              settlePendingImageInto(editor, objectUrl, imageMarkdown(result.filename, result.ref))
-            })
-            .catch((err) => {
-              settlePendingImageInto(editor, objectUrl, null)
-              report(err, { action: 'Could not attach that image', fallback: UNREACHED })
-            })
+          if (file) sink(editor, [file], 'image')
           return true
         }
 
         const otherFiles = Array.from(clipboard?.files ?? [])
         if (otherFiles.length > 0) {
           event.preventDefault()
-          for (const file of otherFiles) {
-            void uploadAttachmentMarkdown(wsId, chatId, { file })
-              .then((markdown) => {
-                insertAttachmentMarkdownInto(editor, markdown)
-              })
-              .catch((err) => {
-                report(err, { action: 'Could not attach that file', fallback: UNREACHED })
-              })
-          }
+          sink(editor, otherFiles, 'file')
           return true
         }
 
@@ -90,14 +98,7 @@ export function createChatPastePlugin({ wsId, chatId }: ChatPastePluginOptions) 
         event.preventDefault()
 
         if (exceedsInlineSizeCap(text)) {
-          const file = new File([text], 'pasted.txt', { type: 'text/plain' })
-          void uploadAttachmentMarkdown(wsId, chatId, { file })
-            .then((markdown) => {
-              insertAttachmentMarkdownInto(editor, markdown)
-            })
-            .catch((err) => {
-              report(err, { action: 'Could not attach that text', fallback: UNREACHED })
-            })
+          sink(editor, [new File([text], 'pasted.txt', { type: 'text/plain' })], 'text')
           return true
         }
 

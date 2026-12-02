@@ -129,15 +129,11 @@ impl Sidebar {
     }
 
     pub(crate) fn row(
-        &self,
+        &mut self,
         id: &RowId,
     ) -> Option<Row> {
-        let project = self.data.active_project()?;
-        self.data
-            .tree(&project)
-            .rows
-            .into_iter()
-            .find(|row| &row.id == id)
+        let space = self.active_listed()?;
+        space.rows().iter().find(|row| &row.id == id).cloned()
     }
 
     fn menu_context(
@@ -173,10 +169,12 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(project) = self.data.active_project() else {
+        let Some(space) = self.active_listed() else {
             return;
         };
-        let tree = self.data.tree(&project);
+        let Some(tree) = space.tree() else {
+            return;
+        };
         let Some(row) = tree.rows.iter().find(|row| &row.id == id) else {
             return;
         };

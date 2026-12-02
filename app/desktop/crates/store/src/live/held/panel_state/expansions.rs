@@ -3,9 +3,14 @@ use std::collections::{HashMap, HashSet};
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Expansions {
     open: HashMap<String, HashSet<String>>,
+    version: u64,
 }
 
 impl Expansions {
+    pub(super) fn version(&self) -> u64 {
+        self.version
+    }
+
     pub(crate) fn contains(
         &self,
         workspace: &str,
@@ -29,6 +34,7 @@ impl Expansions {
         &mut self,
         workspace: &str,
     ) -> &mut HashSet<String> {
+        self.version += 1;
         self.open.entry(workspace.to_owned()).or_default()
     }
 

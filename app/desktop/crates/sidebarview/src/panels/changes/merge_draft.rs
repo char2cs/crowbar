@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use gpui::{AppContext as _, Context, Entity, Subscription, px};
 use ui::{Pose, Surface, TextArea, TextAreaSize, TextInputEvent};
 
-use sidebar::AfterMerge;
+use sidebar::{AfterMerge, Uncommitted};
 
 const PLACEHOLDER: &str = "Describe the change…";
 const MESSAGE_MAX_HEIGHT: f32 = 160.0;
@@ -56,13 +56,25 @@ impl MergeDraft {
 
     pub(crate) fn paths(
         &self,
-        uncommitted: &[String],
+        uncommitted: &Uncommitted,
     ) -> Vec<String> {
         uncommitted
             .iter()
             .filter(|path| !self.skipped.contains(*path))
-            .cloned()
+            .map(str::to_owned)
             .collect()
+    }
+
+    pub(crate) fn ticked(
+        &self,
+        uncommitted: &Uncommitted,
+    ) -> usize {
+        let left_out = self
+            .skipped
+            .iter()
+            .filter(|path| uncommitted.contains(path))
+            .count();
+        uncommitted.len() - left_out
     }
 
     pub(crate) fn toggle(
@@ -89,12 +101,27 @@ mod tests {
     fn unticking_a_path_leaves_it_out_and_ticking_again_restores_it(cx: &mut gpui::TestAppContext) {
         use crate::test_support::prelude::*;
         let (_, sidebar, cx) = open(cx, DemoShell::reference());
-        let all = vec!["a.rs".to_owned(), "b.rs".to_owned()];
+        let all: sidebar::Uncommitted = ["a.rs", "b.rs"].map(str::to_owned).into_iter().collect();
         sidebar.update(cx, |this, _| {
             this.merge.toggle("a.rs");
             assert_eq!(this.merge.paths(&all), ["b.rs"]);
+            assert_eq!(this.merge.ticked(&all), 1);
             this.merge.toggle("a.rs");
-            assert_eq!(this.merge.paths(&all), all);
+            assert_eq!(this.merge.paths(&all), ["a.rs", "b.rs"]);
+            assert_eq!(this.merge.ticked(&all), 2);
+        });
+    }
+
+    #[gpui::test]
+    fn a_path_left_out_that_is_no_longer_uncommitted_does_not_count(cx: &mut gpui::TestAppContext) {
+        use crate::test_support::prelude::*;
+        let (_, sidebar, cx) = open(cx, DemoShell::reference());
+        let now: sidebar::Uncommitted = ["a.rs", "b.rs"].map(str::to_owned).into_iter().collect();
+        sidebar.update(cx, |this, _| {
+            this.merge.toggle("gone.rs");
+            this.merge.toggle("a.rs");
+            assert_eq!(this.merge.ticked(&now), 1);
+            assert_eq!(this.merge.paths(&now), ["b.rs"]);
         });
     }
 

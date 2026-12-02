@@ -17,7 +17,7 @@ pub(crate) fn snapshot_of_rows(
         .flat_map(|line| line.iter().take(row))
         .copied()
         .collect();
-    Snapshot::new(
+    Snapshot::premultiplied(
         (
             u32::try_from(layout.width).ok()?,
             u32::try_from(layout.height).ok()?,
@@ -30,14 +30,14 @@ pub(crate) fn snapshot_of_rows(
 mod tests {
     use super::*;
 
-    const PADDED: &[u8] = &[1, 2, 3, 4, 0, 0, 5, 6, 7, 8, 0, 0];
+    const PADDED: &[u8] = &[1, 2, 3, 255, 0, 0, 5, 6, 7, 255, 0, 0];
 
     #[test]
     fn padding_is_dropped_and_pixels_are_kept() {
         let layout = RowLayout::new(1, 2, 6);
         let snapshot = snapshot_of_rows(PADDED, layout).unwrap();
         assert_eq!((snapshot.width, snapshot.height), (1, 2));
-        assert_eq!(snapshot.bgra, [1, 2, 3, 4, 5, 6, 7, 8]);
+        assert_eq!(snapshot.bgra, [1, 2, 3, 255, 5, 6, 7, 255]);
     }
 
     #[test]

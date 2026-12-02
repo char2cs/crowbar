@@ -32,7 +32,7 @@ impl Sidebar {
         let picked = host.id.clone();
         tab_shell(id.into(), chosen, palette)
             .when(away, |tab| tab.opacity(OFFLINE))
-            .on_click(cx.listener(move |this, _, _, cx| this.browse(picked.clone(), cx)))
+            .on_click(cx.listener(move |this, _, _, cx| this.enter_host(picked.clone(), cx)))
             .child(host_icon(host, glyph, palette))
             .child(tab_name(host.name.clone().into()))
             .into_any_element()

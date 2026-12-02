@@ -6,6 +6,21 @@ use crate::display::flicker_spinner::markup::attr;
 const MILLIS_PER_SECOND: u64 = 1000;
 const FRACTION_DIGITS: usize = 3;
 
+pub(crate) type Layer = (f32, String);
+
+fn gather(
+    layers: &mut Vec<Layer>,
+    opacity: f32,
+    circle: &str,
+) {
+    let level = |(held, _): &&mut Layer| held.to_bits() == opacity.to_bits();
+    if let Some((_, circles)) = layers.iter_mut().find(level) {
+        circles.push_str(circle);
+        return;
+    }
+    layers.push((opacity, circle.to_owned()));
+}
+
 pub(crate) struct Sprite {
     width: f32,
     frames: u32,
@@ -34,12 +49,22 @@ impl Sprite {
         })
     }
 
-    pub(crate) fn width(&self) -> f32 {
-        self.width
-    }
-
-    pub(crate) fn dots(&self) -> &[Dot] {
-        &self.dots
+    pub(crate) fn layers(
+        &self,
+        frame: usize,
+    ) -> Vec<Layer> {
+        let mut layers = Vec::new();
+        for dot in &self.dots {
+            gather(&mut layers, dot.opacity(frame), &dot.circle());
+        }
+        let side = self.width;
+        let drawn = |(opacity, circles)| {
+            let svg = format!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {side} {side}">{circles}</svg>"#
+            );
+            (opacity, svg)
+        };
+        layers.into_iter().map(drawn).collect()
     }
 
     pub(crate) fn frame_at(
@@ -87,9 +112,14 @@ mod tests {
     #[test]
     fn a_sprite_reads_its_dots_frames_and_step() {
         let sprite = Sprite::parse(TWO_FRAMES).expect("parses");
-        assert_eq!(sprite.width(), 30.0);
-        assert_eq!(sprite.dots().len(), 2);
         assert_eq!(sprite.frame_at(Duration::ZERO).1, Duration::from_millis(90));
+        let layer = |opacity, cx| {
+            let svg = format!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><circle cx="{cx}" cy="3" r="2"/></svg>"#
+            );
+            (opacity, svg)
+        };
+        assert_eq!(sprite.layers(1), [layer(1.0, 3), layer(0.15, 9)]);
     }
 
     #[test]

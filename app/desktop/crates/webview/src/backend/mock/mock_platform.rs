@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use crate::backend::mock::call::Call;
 use crate::backend::platform::Platform;
+use crate::backend::view::view_capture::{Captured, Revealed};
 use crate::error::{Error, Result};
 use crate::view::Id;
 use crate::view::IpcHandler;
@@ -19,6 +20,8 @@ pub struct MockPlatform {
     pub(crate) picked: RefCell<Option<Vec<usize>>>,
     pub(crate) pressed: Cell<Option<usize>>,
     pub(crate) asked: RefCell<HashMap<Id, Reply>>,
+    pub(crate) captures: RefCell<HashMap<Id, Captured>>,
+    pub(crate) reveals: RefCell<HashMap<Id, Revealed>>,
 }
 
 impl std::fmt::Debug for MockPlatform {
@@ -183,6 +186,7 @@ mod tests {
 
     const CASES: &[(&str, Operation)] = &[
         ("eval", |mock, id| mock.eval(id, "1")),
+        ("navigate", |mock, id| mock.navigate(id, "x")),
         ("bounds", |mock, id| {
             mock.place(id, Placement::whole(rect(0.0, 0.0, 1.0, 1.0)))
         }),

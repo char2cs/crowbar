@@ -59,7 +59,10 @@ pub enum Call {
     FocusParent {
         id: Id,
     },
-    Snapshot {
+    Capture {
+        id: Id,
+    },
+    Reveal {
         id: Id,
     },
     Settle,

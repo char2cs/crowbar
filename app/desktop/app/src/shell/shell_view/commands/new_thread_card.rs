@@ -181,7 +181,7 @@ mod tests {
         OTHER, composer, empty_space, in_modal, listed, register, run, shown_and_focused,
         switch_to, tabs_of, tell_shell, view_of, visibility_of,
     };
-    use crate::shell::shell_view::tests::{Opened, PLACED, SPACE};
+    use crate::shell::shell_view::tests::{Opened, PLACED, SPACE, pictured};
     use crate::shell::window::pixels;
     use crate::test_support::open_chat_beside;
 
@@ -241,6 +241,7 @@ mod tests {
         assert_eq!(params.get("workspaceId"), Some("p1-home"));
         assert_eq!(shown_and_focused(&mut opened, &composing), (true, true));
         let chat = opened.pane.clone();
+        pictured(&mut opened);
         assert_eq!(visibility(&mut opened, &chat), Some(Visibility::Covered));
         let window = opened.window.update(|window, _| window.viewport_size());
         let card = pixels::to_bounds(card_bounds(window, "draft-1", 0));
@@ -279,6 +280,7 @@ mod tests {
             assert!(shell.pairing.is_some(), "pairing opened");
         });
         opened.window.run_until_parked();
+        pictured(&mut opened);
         assert_eq!(
             visibility(&mut opened, &composing),
             Some(Visibility::Covered)

@@ -215,7 +215,7 @@ func TestStopChat_RetiresWithoutWaitingForTheCLIToExit(t *testing.T) {
 		apiConns: newAPIConnRegistry(),
 		attached: newAttachRegistry(),
 		ws:       stubWorkspaceForInterrupt{crowbarHome: t.TempDir()},
-		agents:   stubAgentsForInterrupt{},
+		agents:   stubAgentsForInterrupt{agent: interruptTestAgent(t)},
 		chatLock: newTestLock(), parks: newParks(),
 		turns: noopTurns{},
 		term:  &quittingTerm{},

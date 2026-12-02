@@ -77,10 +77,11 @@ mod tests {
             label: "src".into(),
             depth: 0,
             expansion: Expansion::Expanded,
-            files: vec![
+            files: [
                 ("src/a.ts".into(), "A||1|0".into()),
                 ("src/b.ts".into(), "M||2|1".into()),
-            ],
+            ]
+            .into(),
             viewed,
         }
     }

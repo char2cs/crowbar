@@ -99,7 +99,7 @@ impl Sidebar {
         &self,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let viewed = self.viewed_host();
+        let viewed = self.data.shown_host();
         let view = self.overview.as_ref();
         let scroll = view.map_or_else(ScrollHandle::new, Overview::hosts_scroll);
         let hosts = self.data.hosts();
@@ -160,7 +160,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use gpui::{Bounds, Entity, Pixels, Point, Quad, ScaledPixels, VisualTestContext, size};
-    use sidebar::{DockSide, HostId, Row, RowKind, Visibility};
+    use sidebar::{DockSide, HostId, Visibility};
     use ui::Motion;
 
     use crate::sidebar::Sidebar;
@@ -260,15 +260,6 @@ mod tests {
         assert_eq!(bounds(cx, "sidebar-header").left(), px(110.0));
     }
 
-    fn browsed(cx: &mut TestAppContext) -> Opened<'_> {
-        let (recorder, sidebar, cx) = still(cx, DemoShell::rich());
-        recorder.lend("devbox", "far");
-        recorder.fill("far", vec![Row::new("far-thread", RowKind::Chat, 0, "Far")]);
-        press(cx, "space-button");
-        press(cx, "rail-host-devbox");
-        (recorder, sidebar, cx)
-    }
-
     fn filled_at(
         quad: &Quad,
         corner: Point<ScaledPixels>,
@@ -292,35 +283,27 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_rail_host_only_browses_its_spaces_and_is_highlighted(cx: &mut TestAppContext) {
-        let (recorder, _, cx) = browsed(cx);
-        assert_eq!(recorder.sent(), vec![], "nothing switched");
-        assert!(cx.debug_bounds("space-row-far").is_some());
-        assert!(cx.debug_bounds("tail-row-far-thread").is_some());
-        assert!(cx.debug_bounds("space-row-inv").is_none(), "only that host");
-        assert!(tinted(cx, "rail-host-devbox"));
-        assert!(!tinted(cx, "rail-host-local"));
-        press(cx, "rail-host-local");
-        assert!(cx.debug_bounds("space-row-inv").is_some(), "back home");
-        assert!(cx.debug_bounds("space-row-far").is_none());
+    fn a_rail_host_is_entered_and_the_overview_closes(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = still(cx, DemoShell::rich());
+        press(cx, "space-button");
+        press(cx, "rail-host-devbox");
+        assert_eq!(
+            recorder.sent(),
+            vec![Command::SelectHost(HostId::from("devbox"))]
+        );
+        assert!(!sidebar.read_with(cx, |this, _| this.is_overview_open()));
+        assert_eq!(cx.debug_bounds("overview-rail"), None);
     }
 
     #[gpui::test]
-    fn picking_in_a_browsed_host_switches_to_it(cx: &mut TestAppContext) {
-        let host = || Command::SelectHost(HostId::from("devbox"));
-        let space = || Command::SelectProject("far".into());
-        let cases = [
-            ("space-row-far", vec![host(), space()]),
-            (
-                "tail-row-far-thread",
-                vec![host(), space(), Command::OpenRow("far-thread".into())],
-            ),
-        ];
-        for (picked, wanted) in cases {
-            let (recorder, _, cx) = browsed(&mut *cx);
-            press(cx, picked);
-            assert_eq!(recorder.sent(), wanted, "{picked}");
-        }
+    fn the_shown_rail_host_closes_the_overview_without_selecting_it_again(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = still(cx, DemoShell::rich());
+        press(cx, "space-button");
+        assert!(tinted(cx, "rail-host-local"));
+        assert!(!tinted(cx, "rail-host-devbox"));
+        press(cx, "rail-host-local");
+        assert_eq!(recorder.sent(), vec![]);
+        assert!(!sidebar.read_with(cx, |this, _| this.is_overview_open()));
     }
 
     #[gpui::test]

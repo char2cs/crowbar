@@ -56,13 +56,13 @@ mod tests {
     #[tokio::test]
     async fn the_followed_chats_changes_are_read_again() {
         let (mut state, daemon) = state();
-        state.panels.follow(Some("hc".into()));
+        state.panels.follow(Some("bo".into()));
         let hub = hub_of(state);
         reload(&hub).await;
         assert_eq!(hub.read(|state| state.panels.changes.branch.clone()), "");
-        daemon.ok("GET", "/v0/chats/hc/git/status", STATUS);
-        daemon.ok("GET", "/v0/chats/hc/git/diff?staged=false", "[]");
-        daemon.ok("GET", "/v0/chats/hc/git/diff?staged=true", "[]");
+        daemon.ok("GET", "/v0/chats/bo/git/status", STATUS);
+        daemon.ok("GET", "/v0/chats/bo/git/diff?staged=false", "[]");
+        daemon.ok("GET", "/v0/chats/bo/git/diff?staged=true", "[]");
         reload(&hub).await;
         assert_eq!(
             hub.read(|state| state.panels.changes.branch.clone()),

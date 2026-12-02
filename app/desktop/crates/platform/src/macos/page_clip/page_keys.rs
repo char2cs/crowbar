@@ -3,7 +3,7 @@ use objc2::runtime::{AnyClass, Bool, Imp, Sel};
 use objc2::{msg_send, sel};
 use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSView};
 
-// PLATFORM: macos the holder types arrows and the like into a focused page as control characters, when asked first and when the page passes one back.
+// PLATFORM: macos the holder is asked for a key before the page it holds, and takes back only a chord, as a key equivalent: gpui drops a keyDown repeating one.
 pub(super) fn keep_from_holder(holder: &NSView) {
     // SAFETY: `class` returns the view's class, which lives for the process.
     #[expect(unsafe_code, reason = "asks a view its class")]
@@ -50,13 +50,6 @@ fn replace(
     }
 }
 
-fn belongs_to_the_page(
-    holder: &NSView,
-    event: &NSEvent,
-) -> bool {
-    !is_chord(event.modifierFlags()) && page_holds_keys(holder)
-}
-
 // PLATFORM: macos the holder draws itself, so a subview with the keyboard is a page.
 fn page_holds_keys(holder: &NSView) -> bool {
     let responder = holder.window().and_then(|window| window.firstResponder());
@@ -74,7 +67,7 @@ extern "C-unwind" fn perform_unless_page(
     _selector: Sel,
     event: &NSEvent,
 ) -> Bool {
-    if belongs_to_the_page(holder, event) {
+    if page_holds_keys(holder) {
         return Bool::NO;
     }
     // SAFETY: the kept method is the original, with the same signature.
@@ -87,9 +80,14 @@ extern "C-unwind" fn press_unless_page(
     _selector: Sel,
     event: &NSEvent,
 ) {
-    if !belongs_to_the_page(holder, event) {
+    if !page_holds_keys(holder) {
         // SAFETY: the kept method is the original, with the same signature.
         let (): () = unsafe { msg_send![holder, crowbarKeyDown: event] };
+        return;
+    }
+    if is_chord(event.modifierFlags()) {
+        // SAFETY: the kept method is the original, with the same signature.
+        let _: Bool = unsafe { msg_send![holder, crowbarPerformKeyEquivalent: event] };
     }
 }
 

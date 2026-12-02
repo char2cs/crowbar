@@ -25,13 +25,14 @@ use crate::panes::content::shell_pane_source::file_icon::icons_of;
 use crate::panes::editor::document_source;
 use crate::panes::editor::editor_panes;
 use crate::panes::editor::pane_language_server;
+use crate::panes::frozen::frozen_layer::FrozenLayer;
 use crate::panes::terminals::chat_hosts::ChatHosts;
 use crate::panes::terminals::terminal_panes::TerminalPanes;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::inbox::sidebar_requests::SidebarRequests;
 use crate::shell::inbox::startup_requests::StartupRequests;
 use crate::shell::shell_view::assembly::shell_parts;
-use crate::shell::shell_view::assembly::workspace::Workspace;
+use crate::shell::shell_view::assembly::workspace::{StageViews, Workspace};
 use crate::shell::shell_view::settings::settings_source::{
     open_settings_backend, settings_builder,
 };
@@ -69,9 +70,11 @@ pub(crate) fn build_panes<V: 'static>(
     let source = Rc::new(source.previewing(previews_of(&tabs)));
     let view_source = Rc::clone(&source);
     let layout = cx.new(|_| LayoutView::with_clock(view_source, clock));
-    let workspace = workspace_of((&tabs, &layout), data, cx);
+    let frozen = cx.new(|_| FrozenLayer::default());
+    let workspace = workspace_of((tabs.clone(), layout.clone(), frozen.clone()), data, cx);
     Panes {
         layout,
+        frozen,
         tabs,
         workspace,
         source,
@@ -105,14 +108,13 @@ fn native_of(wiring: PaneWiring<'_>) -> NativePanes {
 }
 
 fn workspace_of<V: 'static>(
-    (tabs, layout): (&Entity<TabBar>, &Entity<LayoutView>),
+    panes: StageViews,
     data: &Rc<store::Store>,
     cx: &mut Context<'_, V>,
 ) -> Entity<Workspace> {
     let (retrying, reading) = (Rc::clone(data), Rc::clone(data));
     let landing = cx.new(|_| ProjectsFailed::new(Rc::new(move || retrying.retry_projects())));
     let failing = Rc::new(move || reading.projects_load() == store::ProjectsLoad::Failed);
-    let panes = (tabs.clone(), layout.clone());
     cx.new(|_| Workspace::new(panes, landing, failing))
 }
 
@@ -231,7 +233,7 @@ pub(crate) fn build_children<V: 'static>(
         notices: sidebar.read(cx).toast_queue(),
         sidebar,
         startup: build_startup(requests, cx),
-        pane_area: PaneArea::unplaced(window, cx),
+        pane_area: PaneArea::unplaced(window, panes.frozen, cx),
         subscriptions: Vec::new(),
     }
 }

@@ -1,6 +1,6 @@
 use sidebar::{Host, HostId, HostKind, Project, ProjectId};
 
-use super::space_icons;
+use super::{shown, slot_of, space_icons};
 use crate::live::{Entities, HostSlot, ProjectRecord, State};
 
 pub(crate) fn sorted_projects(store: &Entities) -> Vec<&ProjectRecord> {
@@ -37,6 +37,44 @@ fn host_kind(slot: &HostSlot) -> HostKind {
         return HostKind::Remote;
     }
     HostKind::Local
+}
+
+pub(crate) fn projects(state: &State) -> Vec<Project> {
+    shown(state).map_or_else(Vec::new, |slot| listed_on(state, slot))
+}
+
+pub(crate) fn projects_among(
+    state: &State,
+    leading: usize,
+    named: &[ProjectId],
+) -> Vec<Project> {
+    let Some(slot) = shown(state) else {
+        return Vec::new();
+    };
+    let listed = sorted_projects(&slot.store).into_iter().enumerate();
+    listed
+        .filter(|(at, record)| {
+            *at < leading || named.iter().any(|id| id.as_str() == record.id.as_str())
+        })
+        .map(|(_, record)| project_of(state, slot, record))
+        .collect()
+}
+
+pub(crate) fn projects_on(
+    state: &State,
+    host: &str,
+) -> Vec<Project> {
+    slot_of(state, host).map_or_else(Vec::new, |slot| listed_on(state, slot))
+}
+
+fn listed_on(
+    state: &State,
+    slot: &HostSlot,
+) -> Vec<Project> {
+    sorted_projects(&slot.store)
+        .into_iter()
+        .map(|record| project_of(state, slot, record))
+        .collect()
 }
 
 #[cfg(test)]

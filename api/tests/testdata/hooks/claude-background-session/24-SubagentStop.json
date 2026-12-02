@@ -1,0 +1,40 @@
+{
+ "session_id": "ed1580ba-ae00-4ad7-a1ce-8691ffe748a4",
+ "transcript_path": "/h/.claude/projects/-ws/ed1580ba-ae00-4ad7-a1ce-8691ffe748a4.jsonl",
+ "cwd": "/ws",
+ "prompt_id": "4bfca66e-1d6a-44ee-a39d-813dbf5d1566",
+ "permission_mode": "default",
+ "agent_id": "a8aabb81fcb908b60",
+ "agent_type": "general-purpose",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "SubagentStop",
+ "stop_hook_active": false,
+ "agent_transcript_path": "/h/.claude/projects/-ws/ed1580ba-ae00-4ad7-a1ce-8691ffe748a4.jsonl",
+ "last_assistant_message": "The background sleep task (`bw99m9sxn`) finished with exit code 0. It was a test command with no real output, so nothing needs follow-up. I still don't have a task from you. What would you like me to do?",
+ "background_tasks": [
+  {
+   "id": "bh4xunxwz",
+   "type": "shell",
+   "status": "running",
+   "description": "Background sleep then echo main-done",
+   "command": "sleep 25; echo main-done"
+  },
+  {
+   "id": "bdyiuti64",
+   "type": "monitor",
+   "status": "running",
+   "description": "main watch",
+   "command": "sleep 3; echo hello; sleep 20"
+  },
+  {
+   "id": "a8aabb81fcb908b60",
+   "type": "subagent",
+   "status": "running",
+   "description": "Sub background watch task",
+   "agent_type": "general-purpose"
+  }
+ ],
+ "session_crons": []
+}

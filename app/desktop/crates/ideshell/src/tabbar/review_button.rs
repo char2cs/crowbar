@@ -1,6 +1,6 @@
 use ui::IconName;
 
-use crate::tabbar::tab_actions::TabAction;
+use crate::tabbar::tab_action::TabAction;
 use crate::toprow::row_button::RowButton;
 
 pub(crate) fn review_button(

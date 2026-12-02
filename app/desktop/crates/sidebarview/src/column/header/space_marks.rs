@@ -5,25 +5,42 @@ use gpui::{
 use sidebar::Project;
 use ui::{HoverFill, Palette, Surface, Theme, Tooltip, radius};
 
+use super::{GAP, PADDING};
 use crate::column::mark_view::{SPACE_TILE, mark_view};
 use crate::sidebar::Sidebar;
 
 const SIZE: f32 = 26.0;
 const MARGIN: f32 = 6.0;
 const IDLE_ALPHA: f32 = 0.8;
+const BUTTON_FLOOR: f32 = 2.0 * 8.0 + SPACE_TILE;
+
+pub(super) fn capacity(
+    width: f32,
+    lead: f32,
+) -> usize {
+    let spent = lead + PADDING + 2.0 * (GAP + MARGIN) + BUTTON_FLOOR;
+    tiles_in(width - spent)
+}
+
+fn tiles_in(room: f32) -> usize {
+    std::iter::successors(Some(room), |left| Some(left - SIZE))
+        .take_while(|left| *left >= SIZE)
+        .count()
+}
 
 impl Sidebar {
     pub(super) fn space_marks(
         &self,
         spaces: &[Project],
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
+        capacity: usize,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> Div {
         let palette = &Theme::of(cx).palette(Surface::Chrome);
         let active = self.data.active_project();
         let marks: Vec<AnyElement> = spaces
             .iter()
             .filter(|project| Some(&project.id) != active.as_ref())
+            .take(capacity)
             .map(|project| Self::space_mark(project, palette, (window, cx)))
             .collect();
         div()
@@ -86,6 +103,7 @@ mod tests {
     use sidebar::DockSide;
     use ui::Motion;
 
+    use super::tiles_in;
     use crate::sidebar::Sidebar;
     use crate::test_support::prelude::*;
     use crate::test_support::{Recorder, press};
@@ -142,11 +160,23 @@ mod tests {
         cx.run_until_parked();
     }
 
+    fn on_first_row(
+        cx: &mut VisualTestContext,
+        name: &'static str,
+        room: Bounds<Pixels>,
+    ) -> bool {
+        cx.debug_bounds(name)
+            .is_some_and(|mark| mark.top() < room.bottom())
+    }
+
     fn whole_marks(cx: &mut VisualTestContext) -> usize {
         let room = bounds(cx, "space-marks");
         let mut shown = 0;
-        for selector in MARKS {
-            shown += usize::from(shows_whole(bounds(cx, selector), room));
+        for mark in MARKS
+            .into_iter()
+            .filter_map(|selector| cx.debug_bounds(selector))
+        {
+            shown += usize::from(shows_whole(mark, room));
         }
         shown
     }
@@ -170,7 +200,42 @@ mod tests {
     ) {
         for width in NARROWEST..=WIDER {
             widen(sidebar, cx, width);
-            whole_marks(cx);
+            let room = bounds(cx, "space-marks");
+            let fits = tiles_in(f32::from(room.size.width));
+            assert_eq!(whole_marks(cx), fits.min(MARKS.len()), "{width}");
+        }
+    }
+
+    const BULK: usize = 500;
+
+    fn bulk_names() -> Vec<&'static str> {
+        (0..BULK)
+            .map(|at| &*Box::leak(format!("space-quick-bulk-{at}").into_boxed_str()))
+            .collect()
+    }
+
+    #[gpui::test]
+    fn a_crowded_header_builds_only_the_marks_that_fit_one_row(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        for at in 0..BULK {
+            recorder.lend("local", &format!("bulk-{at}"));
+        }
+        for width in [NARROWEST, 294, WIDEST] {
+            widen(&sidebar, cx, width);
+            let room = bounds(cx, "space-marks");
+            let built = bulk_names()
+                .into_iter()
+                .filter(|name| cx.debug_bounds(name).is_some())
+                .count();
+            let row = tiles_in(f32::from(room.size.width));
+            let shown = MARKS[..3]
+                .iter()
+                .chain(&bulk_names())
+                .filter(|name| on_first_row(cx, name, room))
+                .count();
+            assert_eq!(shown, row, "{width}: marks in the one visible row");
+            let ceiling = tiles_in(f32::from(width));
+            assert!(built <= ceiling, "{width}: {built} built, {row} fit");
         }
     }
 

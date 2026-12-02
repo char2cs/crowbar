@@ -109,3 +109,18 @@ func TestGitError_DetailIsGitsRefusalWithoutItsHints(t *testing.T) {
 	assert.NotContains(t, detail, "\n\n")
 	assert.Equal(t, strings.TrimSpace(detail), detail)
 }
+
+func TestGit_EmptyDirIsRefusedInsteadOfRunningInTheDaemonsCwd(t *testing.T) {
+	ctx := context.Background()
+	require.Equal(t, 0, exec.Git(ctx, ".", "rev-parse", "--show-toplevel").ExitCode,
+		"precondition: the test's own cwd is inside a repository")
+
+	for _, r := range []exec.Result{
+		exec.Git(ctx, "", "rev-parse", "--show-toplevel"),
+		exec.GitWithStdin(ctx, "", "", "rev-parse", "--show-toplevel"),
+	} {
+		assert.NotEqual(t, 0, r.ExitCode)
+		assert.Empty(t, r.Stdout)
+		require.ErrorContains(t, exec.RequireSuccess("rev-parse", r), "no working directory")
+	}
+}

@@ -1,7 +1,6 @@
 package ingress
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -189,12 +188,9 @@ func (r *Recorder) prepare(
 	ctx context.Context, chat domain.Chat, runner engineagents.Runner, agent engineagents.Agent,
 	ev engineagents.CanonicalEvent, raw []byte, src *Source,
 ) engineagents.AnswerCapability {
-	src.Steer = func(p ledger.Prompt) ([]byte, bool) {
-		stdout, ok := agent.PromptSteer(cmp.Or(p.Dispatch, p.Text))
-		return []byte(stdout), ok && src.Channel == engineagents.ChannelHooks
-	}
 	src.Command = agent.PromptIsCommand
 	src.EndsAtAction = agent.AnswerEndsAtAction()
+	src.OpensTurn = agent.OpensTurn(ev.Kind)
 	if endsText(ev.Kind) && src.EndsAtAction {
 		src.Live.Answers = r.live.unrecorded(chat.ID, runner.ID, "", KindAnswer)
 	}
@@ -207,8 +203,7 @@ func (r *Recorder) prepare(
 		capability, ok = agent.AnswerCapability(ev.Kind)
 		src.Answerable = ok && len(raw) <= answerdesk.MaxPayloadBytes && !r.runners.ShowingNativeView(runner.ID)
 	case engineagents.HookCompactPre, engineagents.HookCompactPost:
-		wire, _, ok := agent.OutboundCall(compactStartEvent, nil)
-		src.CompactsByPrompt = ok && wire == "prompt"
+		src.CompactCommand = compactCommand(agent)
 		src.Manual = ev.Kind == engineagents.HookCompactPre && r.manual.consume(chat.ID)
 	case engineagents.HookTurnStop, engineagents.HookTurnFailed, engineagents.HookIdle:
 		src.Live = r.unrecorded(chat.ID, runner.ID)
@@ -217,6 +212,14 @@ func (r *Recorder) prepare(
 }
 
 const compactStartEvent = "compact_start"
+
+func compactCommand(agent engineagents.Agent) string {
+	wire, payload, ok := agent.OutboundCall(compactStartEvent, nil)
+	if !ok || wire != "prompt" {
+		return ""
+	}
+	return strings.TrimSpace(payload["text"])
+}
 
 func (r *Recorder) promptOf(
 	ctx context.Context, chat domain.Chat, runner engineagents.Runner, agent engineagents.Agent, text string,
@@ -262,7 +265,7 @@ func (r *Recorder) commit(
 		return err
 	}
 	var err error
-	if ev.Kind == engineagents.HookUserPrompt || ev.Kind == engineagents.HookTurnStop || ev.Kind == engineagents.HookSubagentResult {
+	if src.OpensTurn || ev.Kind == engineagents.HookUserPrompt || ev.Kind == engineagents.HookTurnStop || ev.Kind == engineagents.HookSubagentResult {
 		err = r.held(runnerID, &src, do)
 	} else {
 		err = do()

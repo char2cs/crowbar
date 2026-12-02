@@ -1,5 +1,9 @@
-import { act, fireEvent, screen } from '@testing-library/react'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { createElement } from 'react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest'
+import { useKeymapStore } from '@/features/keymaps/stores/store'
+import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
+import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { ApiError } from '@/lib/errors/api-error'
 import { seedChats, writeChat, setProviders } from '@/__tests__/__fixtures__/agent-chat'
 import {
@@ -7,6 +11,7 @@ import {
   landOnTerminal,
   liveChat,
   liveChatNoTerminal,
+  PaneHost,
   openChatPane,
   providers,
   renderPane,
@@ -15,6 +20,7 @@ import {
   switchToTerminalFn,
   toastErrorFn,
 } from '@/__tests__/__fixtures__/agent-chat-pane'
+import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 
 vi.mock(
   '@/utils/platform',
@@ -22,6 +28,70 @@ vi.mock(
 )
 
 describe('AgentChatPane provider switch', () => {
+  describe('the cycle provider chord', () => {
+    beforeEach(() => {
+      useKeymapStore.getState().actions.setOverride('agent.cycleProvider', 'mod+shift+k')
+    })
+    afterEach(() => {
+      useKeymapStore.getState().actions.resetOverrides()
+    })
+
+    const pressCycle = async () => {
+      await act(async () => {
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'k', metaKey: true, shiftKey: true }),
+        )
+      })
+    }
+
+    it('switches only the chat of the active workspace', async () => {
+      const hidden = seedWorkspace(
+        [liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })],
+        'w-hidden',
+      )
+      const hiddenPaneId = openChatPane(hidden, 'c1', 'r1', 'Chat', 'w-hidden')
+      const shown = seedWorkspace([liveChat({ id: 'c2', runnerId: 'r2', pty: 'pty2' })], 'w-shown')
+      const shownPaneId = openChatPane(shown, 'c2', 'r2', 'Chat', 'w-shown')
+      await renderPane(hidden, hiddenPaneId)
+      await renderPane(shown, shownPaneId)
+      setActiveWorkspaceId('w-shown')
+
+      await pressCycle()
+
+      expect(switchProviderFn).toHaveBeenCalledTimes(1)
+      expect(switchProviderFn.mock.calls[0]?.slice(0, 3)).toEqual(['w-shown', 'c2', 'provider-a'])
+    })
+
+    it('leaves the chord with focused content that handled it', async () => {
+      const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
+      await renderPane(store, openChatPane(store, 'c1', 'r1'))
+
+      await act(async () => {
+        pressHandledByContent({ key: 'k', metaKey: true, shiftKey: true })
+      })
+
+      expect(switchProviderFn).not.toHaveBeenCalled()
+    })
+
+    it('is ignored by a hidden chat', async () => {
+      const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
+      const paneId = openChatPane(store, 'c1', 'r1')
+      await act(async () => {
+        render(
+          createElement(
+            WorkspaceStoreContext.Provider,
+            { value: store },
+            createElement(PaneHost, { paneId, isVisible: false }),
+          ),
+        )
+      })
+
+      await pressCycle()
+
+      expect(switchProviderFn).not.toHaveBeenCalled()
+    })
+  })
+
   describe('provider switch', () => {
     beforeEach(landOnTerminal)
 

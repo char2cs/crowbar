@@ -1,8 +1,6 @@
-use crate::schema::ChoiceSource;
 use crate::schema::Control;
 use crate::schema::Row;
 use crate::state::State;
-use crate::values::Choice;
 
 impl State {
     pub fn row_visible(
@@ -48,29 +46,6 @@ impl State {
         let unread = row.is_host_stored() && self.document.values().get(&row.key).is_none();
         let frozen = row.frozen.as_ref();
         !unread && frozen.is_none_or(|rule| !rule.holds(&self.scope()))
-    }
-
-    pub fn choices(
-        &self,
-        row: &Row,
-    ) -> Vec<Choice> {
-        let (Control::Select { source, .. } | Control::Segmented { source }) = &row.control else {
-            return Vec::new();
-        };
-        match source {
-            ChoiceSource::Fixed(choices) => choices.clone(),
-            ChoiceSource::Provided(name) => self.choices.get(name).cloned().unwrap_or_default(),
-        }
-    }
-
-    pub fn selected_index(
-        &self,
-        row: &Row,
-    ) -> Option<usize> {
-        let stored = self.document.value(&row.key)?.as_text()?;
-        self.choices(row)
-            .iter()
-            .position(|choice| choice.value == stored)
     }
 }
 

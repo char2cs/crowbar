@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
-	"time"
 
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	agentchat "github.com/char2cs/crowbar/api/internal/app/repositories/chat"
@@ -49,7 +48,6 @@ type Runners struct {
 	phases     *phases
 	snapshots  Snapshotter
 	background *backgroundWork
-	pause      func(ctx context.Context, d time.Duration) error
 }
 
 type Deps struct {
@@ -99,7 +97,6 @@ func New(d Deps) *Runners {
 		phases:         newPhases(),
 		snapshots:      d.Snapshots,
 		background:     newBackgroundWork(),
-		pause:          pauseFor,
 
 		conversations: d.Conversations,
 		providers:     d.Providers,

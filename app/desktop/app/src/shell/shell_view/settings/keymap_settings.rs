@@ -234,6 +234,15 @@ mod tests {
     }
 
     #[test]
+    fn an_override_left_over_for_a_retired_command_changes_nothing() {
+        let stored = Value::Map(BTreeMap::from([(
+            "agent.toggleViewMode".to_owned(),
+            "mod+/".to_owned(),
+        )]));
+        assert_eq!(keymap_for(Some(&stored), None), Keymap::defaults());
+    }
+
+    #[test]
     fn nothing_stored_or_a_wrong_shape_means_the_defaults() {
         for stored in [None, Some(Value::Text("x".to_owned()))] {
             assert_eq!(keymap_for(stored.as_ref(), None), Keymap::defaults());

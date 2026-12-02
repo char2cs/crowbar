@@ -128,23 +128,23 @@ describe('prompt delivery', () => {
     expect(shown(flushed)).toEqual(['p:r1', 'm:turn-1:m1', 'k:3'])
   })
 
-  it('delivers a prompt steered into the running turn by its own row', () => {
+  it('delivers a prompt recorded into the running turn by its own row', () => {
     const l = ledger()
     const feed = applyRows(emptyFeed(), [
       l.prompt('r1', 'a'),
       l.start('turn-1', 'r1'),
-      l.steer('r2', 'b', 'turn-1'),
+      l.sentInto('r2', 'b', 'turn-1'),
     ])
     expect(feed.facts.prompts.r2).toEqual({ state: 'delivered', turnId: 'turn-1' })
   })
 
   it('reads a prompt sent during a turn below what that turn still says, as it was delivered', () => {
     const l = ledger()
-    const steer = { requestId: 'r2', text: 'and?', origin: 'crowbar' as const }
+    const sent = { requestId: 'r2', text: 'and?', origin: 'crowbar' as const }
     const feed = applyRows(emptyFeed(), [
       l.prompt('r1', 'look at this'),
       l.start('turn-1', 'r1'),
-      l.row('user_message', { ...steer, delivery: 'steer' }, { turnId: 'turn-2' }),
+      l.row('user_message', { ...sent, delivery: 'type' }, { turnId: 'turn-2' }),
       l.tool('turn-1', 'read', 'pre'),
       l.tool('turn-1', 'read', 'post'),
       l.text('turn-1', 'm1', 0, 'You asked nothing yet.', true),
@@ -155,13 +155,13 @@ describe('prompt delivery', () => {
     expect(feed.order).toEqual(['p:r1', 't:read', 'm:turn-1:m1', 'p:r2', 'm:turn-2:m2'])
   })
 
-  it('keeps a steer parked on the turn end below that turn, and its reply under it', () => {
+  it('keeps a prompt sent mid-turn below that turn, and its reply under it', () => {
     const l = ledger()
     const waiting = applyRows(emptyFeed(), [
       l.prompt('r1', 'a'),
       l.start('turn-1', 'r1'),
       l.tool('turn-1', 'tool-1', 'pre'),
-      l.steer('r2', 'b', 'turn-2'),
+      l.sentInto('r2', 'b', 'turn-2'),
       l.tool('turn-1', 'tool-1', 'post'),
       l.tool('turn-1', 'tool-2', 'pre'),
       l.text('turn-1', 'm1', 0, 'DONE-A', true),
@@ -175,5 +175,20 @@ describe('prompt delivery', () => {
       l.text('turn-2', 'm2', 0, 'BANANA', true),
     ])
     expect(taken.order).toEqual([...parked, 'm:turn-2:m2'])
+  })
+
+  it('keeps a prompt the running turn took where it was sent, settled, with the turn going on', () => {
+    const l = ledger()
+    const feed = applyRows(emptyFeed(), [
+      l.prompt('r1', 'count to ten'),
+      l.start('turn-1', 'r1'),
+      l.text('turn-1', 'm1', 0, '1, 2, 3', true),
+      l.sentInto('r2', 'then say hi', 'turn-2'),
+      l.settle('r2', true, 'joined_turn'),
+      l.text('turn-1', 'm2', 0, 'hi', true),
+    ])
+    expect(feed.facts.prompts.r2).toEqual({ state: 'settled' })
+    expect(feed.facts.running?.turnId).toBe('turn-1')
+    expect(feed.order).toEqual(['p:r1', 'm:turn-1:m1', 'p:r2', 'm:turn-1:m2'])
   })
 })

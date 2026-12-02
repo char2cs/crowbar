@@ -64,7 +64,18 @@ impl StripDrag {
     }
 
     fn lefts(&self) -> Vec<Pixels> {
-        let (Some(first), gap) = (self.slots.first(), self.gap()) else {
+        self.lefts_in(&self.order(self.slots.len()))
+    }
+
+    fn lefts_in(
+        &self,
+        order: &[usize],
+    ) -> Vec<Pixels> {
+        let gap = match self.slots.as_slice() {
+            [first, second, ..] => second.left() - first.right(),
+            _ => Pixels::ZERO,
+        };
+        let Some(first) = self.slots.first() else {
             return Vec::new();
         };
         let advance = |index: usize| {
@@ -72,35 +83,35 @@ impl StripDrag {
                 .get(index)
                 .map_or(Pixels::ZERO, |slot| slot.size.width + gap)
         };
-        let mut placed: Vec<(usize, Pixels)> = self
-            .order(self.slots.len())
-            .into_iter()
+        let mut placed: Vec<(usize, Pixels)> = order
+            .iter()
             .scan(first.left(), |left, index| {
                 let at = *left;
-                *left += advance(index);
-                Some((index, at))
+                *left += advance(*index);
+                Some((*index, at))
             })
             .collect();
         placed.sort_by_key(|(index, _)| *index);
         placed.into_iter().map(|(_, left)| left).collect()
     }
 
-    fn gap(&self) -> Pixels {
-        match self.slots.as_slice() {
-            [first, second, ..] => second.left() - first.right(),
-            _ => Pixels::ZERO,
-        }
-    }
-
-    pub(crate) fn slide(
-        &self,
-        index: usize,
-    ) -> Option<(usize, Pixels)> {
+    pub(crate) fn slides(&self) -> Vec<(usize, Pixels)> {
         let order = self.order(self.slots.len());
-        let seat = order.iter().position(|shown| *shown == index)?;
-        let now = self.lefts().get(index).copied()?;
-        let origin = self.origins.get(index).copied()?;
-        Some((seat, origin - now))
+        let mut seated: Vec<(usize, usize)> = order
+            .iter()
+            .enumerate()
+            .map(|(seat, index)| (*index, seat))
+            .collect();
+        seated.sort_unstable();
+        let lefts = self.lefts_in(&order);
+        seated
+            .into_iter()
+            .take(self.slots.len())
+            .map(|(_, seat)| seat)
+            .zip(lefts)
+            .zip(&self.origins)
+            .map(|((seat, now), origin)| (seat, *origin - now))
+            .collect()
     }
 
     fn closest(
@@ -222,9 +233,8 @@ mod tests {
 
     #[test]
     fn a_shifted_tab_slides_from_the_slot_it_last_left_and_a_still_one_keeps_its_course() {
-        let slides =
-            |drag: &super::StripDrag| (0..3).map(|index| drag.slide(index)).collect::<Vec<_>>();
-        let seat = |at: usize, offset: f32| Some((at, gpui::px(offset)));
+        let slides = super::StripDrag::slides;
+        let seat = |at: usize, offset: f32| (at, gpui::px(offset));
         let past_one = dragged(0, &[6.0, 120.0]);
         assert_eq!(
             slides(&past_one),
@@ -237,6 +247,28 @@ mod tests {
             [seat(2, -100.0), seat(0, 100.0), seat(1, 100.0)],
             "the first passed tab still slides from where it stood"
         );
+    }
+
+    #[test]
+    fn a_long_strip_slides_every_passed_tab_one_slot_from_one_pass_over_it() {
+        let tabs: u16 = 64;
+        let slot = |index: u16| {
+            let origin = gpui::point(gpui::px(f32::from(index) * 103.0), gpui::px(0.0));
+            gpui::Bounds::new(origin, gpui::size(gpui::px(100.0), gpui::px(32.0)))
+        };
+        let pane = protocol::PaneId::new("a").expect("id");
+        let press = gpui::point(gpui::px(50.0), gpui::px(16.0));
+        let slots = (0..tabs).map(slot).collect();
+        let mut drag = super::StripDrag::new((pane, 0), press, slots);
+        drag.moved(gpui::point(press.x + gpui::px(6.0), press.y));
+        drag.moved(gpui::point(press.x + gpui::px(103.0 * 63.0), press.y));
+        let slides = drag.slides();
+        let seats: Vec<usize> = slides.iter().map(|(seat, _)| *seat).collect();
+        let last = usize::from(tabs - 1);
+        let expected: Vec<usize> = std::iter::once(last).chain(0..last).collect();
+        assert_eq!(seats, expected, "the first goes last, the rest step up");
+        let passed = slides.get(1).map(|(_, offset)| *offset);
+        assert_eq!(passed, Some(gpui::px(103.0)), "a passed tab slides a slot");
     }
 
     #[test]

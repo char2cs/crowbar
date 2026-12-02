@@ -89,3 +89,17 @@ func TestFold_ARunnersExitStopsItsLiveShellsAndNoOthers(t *testing.T) {
 	kept, _ := st.ShellOf("kept")
 	assert.True(t, kept.Live(), "another runner's shell stays")
 }
+
+func TestFold_AShellKeepsItsSubagentAndTheRunningOnesAreListed(t *testing.T) {
+	start := func(id, scope string) ledger.Row {
+		return scoped(t, ledger.KindShell, "T1", scope, ledger.ShellBody{Phase: ledger.ShellStart, ShellID: id})
+	}
+	st := ledger.Fold("c1", sequenced(t, turnStart(t, "T1"), start("b", "agent-1"), start("a", ""), start("done", ""),
+		shellRow(t, ledger.ShellBody{Phase: ledger.ShellEnd, ShellID: "done", Status: ledger.ShellFinished})))
+
+	assert.Equal(t, []string{"a", "b"}, st.LiveShells())
+	main, _ := st.ShellOf("a")
+	delegated, _ := st.ShellOf("b")
+	assert.Empty(t, main.Scope)
+	assert.Equal(t, "agent-1", delegated.Scope)
+}

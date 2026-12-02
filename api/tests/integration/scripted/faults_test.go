@@ -96,7 +96,6 @@ func TestScripted_HangThenStop(t *testing.T) {
 }
 
 func TestScripted_SlowHook(t *testing.T) {
-	steers := map[string]bool{"claude": true}
 	for _, provider := range providers {
 		t.Run(provider, func(t *testing.T) {
 			r := newRig(t)
@@ -105,11 +104,7 @@ func TestScripted_SlowHook(t *testing.T) {
 			require.NoError(t, r.send(chatID, "take your time"))
 			r.eventually(func() bool { return r.working(chatID) }, "the turn never opened")
 
-			if steers[provider] {
-				require.NoError(t, r.send(chatID, "are you done?"))
-			} else {
-				require.ErrorIs(t, r.send(chatID, "are you done?"), agentusecase.ErrPromptBusy)
-			}
+			require.ErrorIs(t, r.send(chatID, "are you done?"), agentusecase.ErrPromptBusy)
 
 			r.eventually(func() bool {
 				return slices.Contains(r.said(chatID), "assistant: slowly") && !r.working(chatID)

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, it, expect, vi } from 'vitest'
+import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 import { SidebarHeader, SidebarProvider, useSidebar } from '@/components/ui/sidebar'
 
 const realMatchMedia = window.matchMedia
@@ -31,6 +32,23 @@ describe('SidebarProvider', () => {
       </SidebarProvider>,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Hide sidebar' }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+})
+
+describe('SidebarProvider mod+b', () => {
+  it('toggles only when the focused content left the key alone', () => {
+    const onOpenChange = vi.fn()
+    render(
+      <SidebarProvider open onOpenChange={onOpenChange}>
+        <Toggle />
+      </SidebarProvider>,
+    )
+
+    pressHandledByContent({ key: 'b', metaKey: true })
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(window, { key: 'b', metaKey: true })
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 })

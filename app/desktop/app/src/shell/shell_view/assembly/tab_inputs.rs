@@ -1,0 +1,9 @@
+use crate::panes::ide::tab_scope::TabScope;
+
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct TabInputs {
+    pub(super) layout: u64,
+    pub(super) chats: u64,
+    pub(super) space: String,
+    pub(super) scope: TabScope,
+}

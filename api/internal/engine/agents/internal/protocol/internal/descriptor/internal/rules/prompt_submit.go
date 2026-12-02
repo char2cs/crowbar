@@ -1,10 +1,8 @@
 package rules
 
 import (
-	"encoding/json"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agents/internal/spec"
 )
@@ -36,9 +34,6 @@ func (r promptSubmit) Check(d *spec.Descriptor) error {
 	if err := r.checkLeadingSigils(d.ID, ps.LeadingSigils); err != nil {
 		return err
 	}
-	if err := checkSteer(d, ps.Steer); err != nil {
-		return err
-	}
 	return checkType(d.ID, ps.Type)
 }
 
@@ -46,14 +41,13 @@ func checkType(id string, typing *spec.PromptTypeSpec) error {
 	if typing == nil {
 		return nil
 	}
-	if typing.Input != spec.InputKeys {
+	if typing.Input != spec.InputPaste {
 		return invalid(id, "presentation.prompt_submit.type.input %q is not a known input mode", typing.Input)
 	}
-	if typing.ChunkBytes < utf8.UTFMax {
-		return invalid(id, "presentation.prompt_submit.type.chunk_bytes must be at least %d", utf8.UTFMax)
-	}
-	if typing.ChunkIntervalMS < 0 {
-		return invalid(id, "presentation.prompt_submit.type.chunk_interval_ms is negative")
+	for _, moment := range typing.AcceptsDuring {
+		if moment != spec.DuringTurn && moment != spec.DuringCompaction {
+			return invalid(id, "presentation.prompt_submit.type.accepts_during %q is not a known moment", moment)
+		}
 	}
 	if typing.Submit == "" {
 		return invalid(id, "presentation.prompt_submit.type.submit is required")
@@ -69,31 +63,6 @@ func checkType(id string, typing *spec.PromptTypeSpec) error {
 	}
 	if slices.Contains(typing.SkipSuffixes, "") {
 		return invalid(id, "presentation.prompt_submit.type.skip_suffixes holds an empty entry")
-	}
-	return nil
-}
-
-func checkSteer(d *spec.Descriptor, steer *spec.SteerSpec) error {
-	if steer == nil {
-		return nil
-	}
-	if _, declared := d.Events[spec.HookTurnStop]; !declared {
-		return invalid(d.ID, "presentation.prompt_submit.steer needs the %s event", spec.HookTurnStop)
-	}
-	if strings.Count(steer.Frame, "{message}") != 1 {
-		return invalid(d.ID, "presentation.prompt_submit.steer.frame must place {message} exactly once")
-	}
-	if strings.Count(steer.Reply, "{message_json}") != 1 {
-		return invalid(d.ID, "presentation.prompt_submit.steer.reply must place {message_json} exactly once")
-	}
-	var probe any
-	if err := json.Unmarshal([]byte(strings.Replace(steer.Reply, "{message_json}", `"x"`, 1)), &probe); err != nil {
-		return invalid(d.ID, "presentation.prompt_submit.steer.reply is not JSON once {message_json} is filled: %v", err)
-	}
-	for _, prefix := range steer.SkipPrefixes {
-		if prefix == "" {
-			return invalid(d.ID, "presentation.prompt_submit.steer.skip_prefixes holds an empty entry")
-		}
 	}
 	return nil
 }

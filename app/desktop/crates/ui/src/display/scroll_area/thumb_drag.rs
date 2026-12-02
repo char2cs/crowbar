@@ -10,12 +10,14 @@ use crate::display::scroll_area::thumb::Thumb;
 
 type Grab = (f32, f32);
 
+pub(crate) type Held = Rc<Cell<Option<Grab>>>;
+
 #[derive(Debug)]
 pub(crate) struct ThumbDrag {
     handle: ScrollHandle,
     view: f32,
     thumb: Bounds<Pixels>,
-    grab: Cell<Option<Grab>>,
+    grab: Held,
 }
 
 impl ThumbDrag {
@@ -23,12 +25,13 @@ impl ThumbDrag {
         handle: ScrollHandle,
         view: f32,
         thumb: Bounds<Pixels>,
+        grab: Held,
     ) -> Self {
         Self {
             handle,
             view,
             thumb,
-            grab: Cell::new(None),
+            grab,
         }
     }
 
@@ -97,6 +100,7 @@ mod tests {
             handle,
             100.0,
             Bounds::new(point(px(0.0), px(0.0)), size(px(6.0), px(20.0))),
+            Held::default(),
         );
         assert!(
             drag.target((10.0, 0.0), 10.0).abs() < f32::EPSILON,

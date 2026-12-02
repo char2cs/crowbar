@@ -1,4 +1,5 @@
 import type { ProblemCode } from '@/lib/errors/problem'
+import type { PromptMoment } from '@/features/agent/api/agent-providers-api'
 import type { ChatFeed, TurnFacts, UserItem } from '@/features/agent/stores/lib/transcript-items'
 
 export interface OutboxItem {
@@ -13,7 +14,7 @@ export interface OutboxItem {
   sameIdRetry?: boolean
   retractOnAck?: boolean
   retryOf?: string
-  steer: boolean
+  acceptsDuring: readonly PromptMoment[]
   provider?: string
   model?: string
   effort?: string
@@ -56,16 +57,14 @@ export function nextToSend(
 ): OutboxItem | undefined {
   const head = items.find((item) => !refusedOutright(item))
   const { facts } = feed
-  if (head?.state !== 'queued' || head.retractOnAck || facts.compacting || terminalWait) {
-    return undefined
-  }
+  if (head?.state !== 'queued' || head.retractOnAck || terminalWait) return undefined
+  if (facts.compacting && !head.acceptsDuring.includes('compaction')) return undefined
   const busy = facts.running || feed.liveTail.length > 0
   const stopping = facts.stopping !== null && facts.stopping === facts.running?.turnId
-  if (busy && (!head.steer || stopping)) return undefined
-  const blocking = Object.values(facts.prompts).some(
-    (fact) => fact.state === 'pending' && !(head.steer && fact.steer),
-  )
-  return blocking ? undefined : head
+  if (busy && (!head.acceptsDuring.includes('turn') || stopping)) return undefined
+  const typed = head.acceptsDuring.length > 0
+  const blocking = Object.values(facts.prompts).some((fact) => fact.state === 'pending')
+  return blocking && !typed ? undefined : head
 }
 
 export function openingPrompt(items: OutboxItem[] | undefined, feed: ChatFeed | undefined) {

@@ -39,7 +39,7 @@ use crate::panels::DragState;
 use crate::panels::Field;
 use crate::panels::FileDragState;
 use crate::panels::FileSearch;
-use crate::panels::Folds;
+use crate::panels::HeldLists;
 use crate::panels::Listing;
 use crate::panels::MergeDraft;
 use crate::panels::RowBounds;
@@ -57,7 +57,6 @@ pub struct Sidebar {
     pub(crate) grip: WindowGrip,
     pub(crate) mode: Mode,
     pub(crate) tree: sidebar::Tree,
-    pub(crate) folds: Folds,
     pub(crate) inline: Option<Field>,
     pub(crate) slide: SpaceSlide,
     pub(crate) swipe: SpaceSwipe,
@@ -80,6 +79,7 @@ pub struct Sidebar {
     pub(crate) drag: DragState,
     pub(crate) file_drag: FileDragState,
     pub(crate) row_bounds: RowBounds,
+    pub(crate) lists: HeldLists,
     pub(crate) active_file: Option<String>,
     pub(crate) copied: Option<(String, sidebar::CopyNote)>,
     pub(crate) reopenable: Reopenable,
@@ -103,7 +103,6 @@ impl Sidebar {
             panel: preferences.panel(),
             mode: preferences.mode,
             tree: preferences.tree(),
-            folds: Folds::default(),
             resizing: None,
             grip: WindowGrip::default(),
             inline: None,
@@ -128,6 +127,7 @@ impl Sidebar {
             drag: DragState::default(),
             file_drag: FileDragState::default(),
             row_bounds: RowBounds::default(),
+            lists: HeldLists::default(),
             active_file: None,
             copied: None,
             reopenable: Rc::new(|_| false),

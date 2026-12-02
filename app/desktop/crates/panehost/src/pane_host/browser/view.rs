@@ -58,8 +58,9 @@ impl PaneHost {
     pub fn capture_browser(
         &self,
         pane: &PaneId,
-    ) -> Result<Option<Snapshot>> {
-        Ok(self.browser_slot(pane)?.handle.snapshot()?)
+        done: impl FnOnce(Option<Snapshot>) + Send + 'static,
+    ) -> Result<()> {
+        Ok(self.browser_slot(pane)?.handle.capture(done)?)
     }
 }
 
@@ -143,13 +144,13 @@ mod tests {
             assert!(matches!(woken, Err(Error::NotShown(_))), "{pane}");
         }
         assert!(matches!(
-            f.host.capture_browser(&browser_id()),
+            f.host.capture_browser(&browser_id(), drop),
             Err(Error::NotShown(_))
         ));
     }
 
     #[test]
-    fn a_woken_view_is_asked_for_its_pixels_without_failing() {
+    fn a_woken_view_hands_its_pixels_to_the_asker_when_they_arrive() {
         let mut f = fixture();
         f.host
             .registry_mut()
@@ -159,10 +160,14 @@ mod tests {
         f.host
             .wake_browser(WINDOW, &browser_id(), &f.layout)
             .unwrap();
-        assert_eq!(
-            f.host.capture_browser(&browser_id()).unwrap(),
-            None,
-            "the mock shows nothing"
-        );
+        let (sink, shots) = std::sync::mpsc::channel();
+        let told = move |shot| sink.send(shot).unwrap_or_default();
+        f.host.capture_browser(&browser_id(), told).unwrap();
+        assert!(shots.try_recv().is_err(), "nothing until the view answers");
+        let shot = Snapshot::new((1, 1), vec![1, 2, 3, 255]);
+        f.mock
+            .answer_capture(f.mock.live_views()[0], shot.clone())
+            .unwrap();
+        assert_eq!(shots.try_recv().ok(), Some(shot));
     }
 }

@@ -18,7 +18,7 @@ import { deliveryPending as promptOnItsWay } from '@/features/agent/stores/lib/o
 import { switchProvider } from '@/features/agent/api/agent-chat-commands'
 import { useAnswerTerminalWait } from '@/features/agent/hooks/use-answer-terminal-wait'
 import { useEffectiveChordMap } from '@/features/keymaps/hooks/use-effective-keymap'
-import { AGENT_CYCLE_PROVIDER, AGENT_TOGGLE_VIEW_MODE } from '@/features/keymaps/registry'
+import { AGENT_CYCLE_PROVIDER } from '@/features/keymaps/registry'
 import { useZoomStore } from '@/features/window/stores/zoom-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { toastSpawnFailure } from '@/features/agent/lib/spawn-error'
@@ -233,9 +233,6 @@ export function AgentChatPaneBody({
     if (!next || next.id === activeProviderId) return
     void handleSwitch(next.id)
   })
-  useWindowChord(chords[AGENT_TOGGLE_VIEW_MODE], watched, wsId, () =>
-    escort.chooseSurface(presentation === 'terminal' ? 'chat' : 'terminal'),
-  )
 
   const blankSignpost = waitingBannerShown ? (
     <AgentTerminalWaitBanner

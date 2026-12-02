@@ -1,4 +1,6 @@
-use sidebar::{Command, FolderPhase};
+use std::hash::{DefaultHasher, Hash, Hasher};
+
+use sidebar::{Command, Focus, FolderPhase};
 
 use crate::live::HostSlot;
 use crate::live::State;
@@ -20,6 +22,13 @@ pub(crate) fn followed_workspace(state: &State) -> Option<&WorkspaceRecord> {
     slot.store.workspaces.get(&chat.workspace_id)
 }
 
+pub(crate) fn panel_stamp(state: &State) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    state.panels.version().hash(&mut hasher);
+    followed_workspace_id(state).hash(&mut hasher);
+    hasher.finish()
+}
+
 pub(crate) fn followed_workspace_id(state: &State) -> &str {
     followed_workspace(state).map_or("", |workspace| workspace.id.as_str())
 }
@@ -33,6 +42,21 @@ pub(crate) fn workspace_of_chat(
         .iter()
         .find_map(|slot| slot.store.chats.get(chat))
         .map(|record| record.workspace_id.clone())
+}
+
+pub(crate) fn focus_of(
+    state: &State,
+    chat: &str,
+) -> Focus {
+    let record = state
+        .hosts
+        .iter()
+        .find_map(|slot| slot.store.chats.get(chat));
+    match record {
+        None => Focus::Nothing,
+        Some(chat) if chat.repo_id.is_empty() => Focus::Workspace,
+        Some(_) => Focus::Repository,
+    }
 }
 
 pub(crate) fn root(state: &State) -> Option<String> {
@@ -82,6 +106,19 @@ mod tests {
         let upload = Command::UploadFile { path: "a".into() };
         assert_eq!((shown(&image), shown(&remove)), (false, false));
         assert!(shown(&upload));
+    }
+
+    #[test]
+    fn a_chat_is_a_repository_only_when_its_workspace_has_one() {
+        let (state, _) = state();
+        let cases = [
+            ("bo", Focus::Repository),
+            ("hc", Focus::Workspace),
+            ("unknown", Focus::Nothing),
+        ];
+        for (chat, expected) in cases {
+            assert_eq!(focus_of(&state, chat), expected, "{chat}");
+        }
     }
 
     #[test]

@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use gpui::{App, Entity, Modifiers, Subscription};
 use sidebar::{FileKind, FileRow};
 use ui::TextInput;
@@ -37,12 +39,41 @@ pub(crate) fn matching(
     if needle.is_empty() {
         return rows;
     }
-    let hits: Vec<String> = rows
+    let kept = kept_rows(&rows, &needle);
+    let kept = kept.into_iter();
+    rows.into_iter()
+        .zip(kept)
+        .filter_map(|(row, kept)| kept.then_some(row))
+        .collect()
+}
+
+fn add_holders<'a>(
+    holders: &mut HashSet<&'a str>,
+    path: &'a str,
+) {
+    path.rmatch_indices('/')
+        .map(|(at, _)| path.get(..at).unwrap_or_default())
+        .take_while(|holder| holders.insert(*holder))
+        .for_each(drop);
+}
+
+fn kept_rows(
+    rows: &[FileRow],
+    needle: &str,
+) -> Vec<bool> {
+    let hits: Vec<bool> = rows
         .iter()
-        .filter(|row| row.name.to_lowercase().contains(&needle))
-        .map(|row| row.path.clone())
+        .map(|row| row.name.to_lowercase().contains(needle))
         .collect();
-    rows.into_iter().filter(|row| keeps(row, &hits)).collect()
+    let mut holders: HashSet<&str> = HashSet::new();
+    let hit_rows = rows.iter().zip(&hits).filter(|(_, hit)| **hit);
+    for (row, _) in hit_rows {
+        add_holders(&mut holders, &row.path);
+    }
+    let is_directory = |row: &FileRow| matches!(row.kind, FileKind::Directory(_));
+    let rows = rows.iter().zip(hits);
+    rows.map(|(row, hit)| hit || (is_directory(row) && holders.contains(row.path.as_str())))
+        .collect()
 }
 
 pub(crate) fn highlight(
@@ -79,16 +110,6 @@ pub(crate) fn step_match(
         (Some(index), MatchDirection::Backward) => index - 1,
     };
     hits.get(next).map(|row| row.path.clone())
-}
-
-fn keeps(
-    row: &FileRow,
-    hits: &[String],
-) -> bool {
-    let inside = format!("{}/", row.path);
-    hits.iter().any(|hit| {
-        hit == &row.path || (matches!(row.kind, FileKind::Directory(_)) && hit.starts_with(&inside))
-    })
 }
 
 #[cfg(test)]
@@ -186,6 +207,23 @@ mod tests {
         for (query, expected) in CASES {
             assert_eq!(paths(matching(tree(), query)), expected, "query {query:?}");
         }
+    }
+
+    #[test]
+    fn a_hit_keeps_every_folder_above_it_and_no_folder_that_only_shares_a_prefix() {
+        let open = FileKind::Directory(Expansion::Expanded);
+        let rows = vec![
+            row("a", open),
+            row("a/b", open),
+            row("a/b/needle.rs", FileKind::File),
+            row("a/other.rs", FileKind::File),
+            row("a2", open),
+            row("a2/other.rs", FileKind::File),
+        ];
+        assert_eq!(
+            paths(matching(rows, "needle")),
+            ["a", "a/b", "a/b/needle.rs"]
+        );
     }
 
     #[test]

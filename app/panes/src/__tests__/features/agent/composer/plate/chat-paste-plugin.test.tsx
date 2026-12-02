@@ -4,7 +4,10 @@ import { createPlateEditor } from 'platejs/react'
 import type { PlateEditor } from 'platejs/react'
 import { CodeBlockPlugin } from '@platejs/code-block/react'
 import { DndScope } from '@/features/agent/chat/dnd-scope'
-import { createChatPastePlugin } from '@/features/agent/composer/plate/chat-paste-plugin'
+import {
+  chatUploadSink,
+  createChatPastePlugin,
+} from '@/features/agent/composer/plate/chat-paste-plugin'
 import { chatComposerPlugins } from '@/features/agent/composer/plate/chat-composer-plugins'
 import { createRef } from 'react'
 import {
@@ -77,7 +80,7 @@ type PastePluginHandlers = {
 }
 
 function pastePluginHandlers(wsId = 'w1', chatId = 'c1'): PastePluginHandlers {
-  createChatPastePlugin({ wsId, chatId })
+  createChatPastePlugin(chatUploadSink(wsId, chatId))
   const call = createPlatePluginSpy.mock.calls.find(
     ([config]) => (config as { key?: string }).key === 'agent-chat-paste',
   )
@@ -585,7 +588,7 @@ describe('createChatPastePlugin, registered through the real ChatMarkdownEditor'
     )
   })
 
-  it('does not intercept when wsId/chatId are missing, per the conditional in chat-markdown-editor.tsx', async () => {
+  it('does not intercept a paste it has nowhere to put', async () => {
     const { container } = renderWithDnd(
       <ChatMarkdownEditor
         placeholder="Message the agent…"

@@ -55,7 +55,7 @@ const TABLE: &[CommandEntry] = &[
         "panes.navigateDown",
         "mod+alt+arrowdown",
     ),
-    entry(ShellCommand::ToggleEditor, "panes.toggleEditor", ""),
+    entry(ShellCommand::ToggleEditor, "panes.toggleEditor", "mod+/"),
     entry(
         ShellCommand::ToggleSidebar,
         "navigation.toggleSidebar",
@@ -97,13 +97,6 @@ impl ShellCommand {
     #[must_use]
     pub fn id(self) -> &'static str {
         self.entry().id
-    }
-
-    pub(crate) fn runs_alongside(self) -> bool {
-        matches!(
-            self,
-            Self::ZoomChatIn | Self::ZoomChatOut | Self::ZoomChatReset
-        )
     }
 
     #[must_use]
@@ -148,6 +141,7 @@ mod tests {
             (ShellCommand::ZoomChatOut, "mod+-"),
             (ShellCommand::ZoomChatReset, "mod+0"),
             (ShellCommand::SaveAll, "mod+shift+s"),
+            (ShellCommand::ToggleEditor, "mod+/"),
             (ShellCommand::DismissNewThread, ""),
         ];
         const NOT_SHELL: &[&str] = &["editor.save", "ext.git.openReview", ""];

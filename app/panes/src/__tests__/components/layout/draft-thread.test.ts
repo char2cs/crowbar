@@ -74,7 +74,7 @@ describe('finishDraftThread', () => {
   it('sends the first prompt as it is when the draft staged no level', async () => {
     await finishDraftThread(draft, 'c1', prompt, () => '')
     expect(setChatPermissionLevel).not.toHaveBeenCalled()
-    expect(sendPrompt).toHaveBeenCalledWith('w1', 'c1', { ...prompt, steer: false })
+    expect(sendPrompt).toHaveBeenCalledWith('w1', 'c1', { ...prompt, acceptsDuring: [] })
   })
 
   it('writes the staged level to the new chat before the first prompt can start the agent', async () => {
@@ -92,7 +92,7 @@ describe('finishDraftThread', () => {
     expect(sendPrompt).not.toHaveBeenCalled()
     landed()
     await finished
-    expect(sendPrompt).toHaveBeenCalledWith('w1', 'c1', { ...prompt, steer: false })
+    expect(sendPrompt).toHaveBeenCalledWith('w1', 'c1', { ...prompt, acceptsDuring: [] })
   })
 
   it('moves the pane to the new chat even when the hand-over throws', async () => {
@@ -125,7 +125,7 @@ describe('finishDraftThread', () => {
     expect(sendPrompt).toHaveBeenCalledWith('w1', 'c1', {
       ...prompt,
       text: 'hello\n\n[a.txt](ref)',
-      steer: false,
+      acceptsDuring: [],
     })
     expect(calls).toEqual(['upload', 'send', 'retarget'])
     expect(readDraft('c1')).toBe('and more')

@@ -13,11 +13,11 @@ import (
 func withType(d *spec.Descriptor) *spec.Descriptor {
 	d = withPromptSubmit(d, spec.DeliveryRestartTUI)
 	d.Presentation.PromptSubmit.Type = &spec.PromptTypeSpec{
-		Input:        spec.InputKeys,
-		ChunkBytes:   64,
-		Submit:       "\r",
-		SkipPrefixes: []string{"!"},
-		Composer:     spec.PromptComposerSpec{RowPrefix: "❯ "},
+		Input:         spec.InputPaste,
+		Submit:        "\r",
+		AcceptsDuring: []string{spec.DuringTurn, spec.DuringCompaction},
+		SkipPrefixes:  []string{"!"},
+		Composer:      spec.PromptComposerSpec{RowPrefix: "❯ "},
 	}
 	return d
 }
@@ -46,8 +46,8 @@ func TestPromptSubmit_RejectsTheBrokenTypeShapes(t *testing.T) {
 	}{
 		{"unknown input", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.Input = "raw" }, "type.input"},
 		{"no input", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.Input = "" }, "type.input"},
-		{"a chunk too small for a rune", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.ChunkBytes = 3 }, "type.chunk_bytes"},
-		{"a negative interval", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.ChunkIntervalMS = -1 }, "type.chunk_interval_ms"},
+		{"typed keys", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.Input = "keys" }, "type.input"},
+		{"an unknown moment", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.AcceptsDuring = []string{"sleep"} }, "type.accepts_during"},
 		{"no submit key", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.Submit = "" }, "type.submit"},
 		{"no composer row prefix", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.Composer.RowPrefix = "" }, "type.composer.row_prefix"},
 		{"an unknown ghost", func(d *spec.Descriptor) { d.Presentation.PromptSubmit.Type.Composer.Ghost = "grey" }, "type.composer.ghost"},

@@ -1,4 +1,6 @@
-use sidebar::{MergeBox, MergeStrategy, MergeWork};
+use std::sync::Arc;
+
+use sidebar::{MergeBox, MergeStrategy, MergeWork, Uncommitted};
 
 use crate::live::State;
 use crate::live::WorkspaceRecord;
@@ -67,7 +69,7 @@ fn work_of(
 pub(crate) fn merge_box(state: &State) -> Option<MergeBox> {
     let workspace = followed_workspace(state).filter(|workspace| !workspace.is_default)?;
     let parent = parent_branch(state, workspace);
-    let uncommitted: Vec<String> = state.panels.statuses.keys().cloned().collect();
+    let uncommitted = Uncommitted::from(Arc::clone(state.panels.statuses.paths()));
     let inputs = MergeInputs {
         parent: parent.as_deref(),
         uncommitted: uncommitted.len(),
@@ -123,11 +125,43 @@ mod tests {
         };
         state.panels.change("hc", (working, Vec::new()));
         let ordered = merge_box(&state).expect("still followed").uncommitted;
-        assert_eq!(ordered, listed, "the commit form keeps git status order");
+        assert!(
+            ordered.iter().eq(listed),
+            "the commit form keeps git status order"
+        );
         state.panels.follow(Some("rdo".into()));
         assert!(
             merge_box(&state).is_none(),
             "a repo's default checkout has no merge card"
         );
+    }
+
+    fn changed(paths: impl IntoIterator<Item = String>) -> (Changes, Vec<ChangedFile>) {
+        let files = paths.into_iter().map(|path| ChangedFile {
+            path,
+            ..ChangedFile::default()
+        });
+        let working = Changes {
+            files: files.collect(),
+            ..Changes::default()
+        };
+        (working, Vec::new())
+    }
+
+    #[test]
+    fn the_uncommitted_list_is_built_once_per_change_however_often_the_box_is_read() {
+        let (mut state, _) = state();
+        state.panels.follow(Some("hc".into()));
+        state
+            .panels
+            .change("hc", changed((0..5_000).map(|at| format!("src/f{at}.rs"))));
+        let first = merge_box(&state).expect("followed").uncommitted;
+        let again = merge_box(&state).expect("followed").uncommitted;
+        let held = |list: &Uncommitted| list.get(0).map(str::as_ptr);
+        assert_eq!(first.len(), 5_000);
+        assert!(held(&first).is_some() && held(&first) == held(&again));
+        state.panels.change("hc", changed(["one.rs".to_owned()]));
+        let next = merge_box(&state).expect("followed").uncommitted;
+        assert_eq!(next.iter().collect::<Vec<_>>(), ["one.rs"]);
     }
 }

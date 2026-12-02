@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"maps"
 	"slices"
 	"strings"
 )
@@ -58,8 +59,8 @@ func ShellTail(out string) string {
 }
 
 type Shell struct {
-	Status, TurnID string
-	Stopping       bool
+	Status, TurnID, Scope string
+	Stopping              bool
 }
 
 func (s Shell) Live() bool { return s.Status == "" }
@@ -86,6 +87,12 @@ func (s State) ShellOf(id string) (Shell, bool) {
 	return sh, ok
 }
 
+func (s State) LiveShells() []string {
+	return slices.DeleteFunc(slices.Sorted(maps.Keys(s.shells)), func(id string) bool {
+		return !s.shells[id].Live()
+	})
+}
+
 func (s *State) applyShell(r Row) {
 	body, err := DecodeBody[ShellBody](r)
 	if err != nil {
@@ -97,7 +104,7 @@ func (s *State) applyShell(r Row) {
 		if s.shells == nil {
 			s.shells = map[string]Shell{}
 		}
-		s.shells[body.ShellID] = Shell{TurnID: r.TurnID}
+		s.shells[body.ShellID] = Shell{TurnID: r.TurnID, Scope: r.Scope}
 	case body.Phase == ShellStopping && seen && known.Live():
 		known.Stopping = true
 		s.shells[body.ShellID] = known

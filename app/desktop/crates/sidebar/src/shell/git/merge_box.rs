@@ -1,5 +1,6 @@
 use crate::shell::git::merge_strategy::MergeStrategy;
 use crate::shell::git::merge_work::MergeWork;
+use crate::shell::git::uncommitted::Uncommitted;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct MergeBox {
@@ -7,7 +8,7 @@ pub struct MergeBox {
     pub merged: bool,
     pub strategy: MergeStrategy,
     pub blocked: Option<String>,
-    pub uncommitted: Vec<String>,
+    pub uncommitted: Uncommitted,
     pub work: MergeWork,
     pub working: Option<String>,
     pub error: Option<String>,

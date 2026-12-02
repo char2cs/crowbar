@@ -2,9 +2,14 @@ use std::rc::Rc;
 
 use gpui::{App, Window};
 use protocol::PaneId;
+use ui::MenuItem;
 
-pub type TabAction = Rc<dyn Fn(&mut Window, &mut App)>;
+use crate::tabbar::overflow_entry::OverflowEntry;
+use crate::tabbar::tab_action::TabAction;
+
 pub type StripKeys = Rc<dyn Fn(&str, &mut Window, &mut App)>;
+pub type TabMenu = Rc<dyn Fn(&App) -> Rc<[MenuItem]>>;
+pub type TabOverflow = Rc<dyn Fn(&App) -> Vec<OverflowEntry>>;
 pub type TabMove = Rc<dyn Fn(&PaneId, usize, &mut Window, &mut App)>;
 
 pub struct TabActions {

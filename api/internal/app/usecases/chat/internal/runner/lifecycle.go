@@ -40,7 +40,22 @@ func (rs *Runners) ReconcileRunnersOnBoot(
 			errs = append(errs, err)
 		}
 	}
-	return errors.Join(append(errs, rs.reconcilePendingPromptsOnBoot(ctx))...)
+	errs = append(errs, rs.reconcilePendingPromptsOnBoot(ctx), rs.endCompactionsOnBoot(ctx))
+	return errors.Join(errs...)
+}
+
+func (rs *Runners) endCompactionsOnBoot(ctx context.Context) error {
+	chats, err := rs.ledger.CompactingChats(ctx)
+	if err != nil {
+		return fmt.Errorf("agent: boot reconcile compactions: %w", err)
+	}
+	var errs []error
+	for _, chatID := range chats {
+		if _, _, err := rs.ledger.Do(ctx, chatID, ledger.EndCompaction); err != nil {
+			errs = append(errs, fmt.Errorf("agent: boot reconcile compactions: %s: %w", chatID, err))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 func (rs *Runners) reconcileBootRunner(ctx context.Context, chatID string) error {

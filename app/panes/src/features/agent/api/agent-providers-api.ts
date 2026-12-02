@@ -5,6 +5,8 @@ import {
 import { apiFetch } from '@/lib/api/fetch'
 import { chatBase } from '@/features/agent/api/agent-chat-reads'
 
+export type PromptMoment = 'turn' | 'compaction'
+
 export interface AgentProvider {
   id: string
   displayName: string
@@ -19,7 +21,7 @@ export interface AgentProvider {
   shellStop?: boolean
   hasTerminal: boolean
   hotswap: boolean
-  promptSteer?: boolean
+  promptAcceptsDuring?: PromptMoment[]
   terminalStartHere: boolean
   signIn?: string
   models?: string[]

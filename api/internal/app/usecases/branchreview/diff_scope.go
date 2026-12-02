@@ -24,13 +24,14 @@ func (u *branchReviewUsecase) resolveScopeRef(
 			problem.ErrInvalidArgument,
 		)
 	}
-	if ws.Provisioning == domain.WorkspacePlaceholder {
-		return "", fmt.Errorf("branch review: %w (%s)", ErrWorkspaceUnprovisioned, ws.Branch)
+	dir, err := ws.RepositoryDir()
+	if err != nil {
+		return "", fmt.Errorf("branch review: %w", err)
 	}
 	if commit == "" {
 		return u.resolveDiffRef(ctx, ws)
 	}
-	return commitRange(ctx, u.git, ws.WorktreePath, commit), nil
+	return commitRange(ctx, u.git, dir, commit), nil
 }
 
 func commitRange(

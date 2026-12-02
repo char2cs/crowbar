@@ -9,6 +9,7 @@ use crate::panes::ide::tab_scope::TabScope;
 use crate::panes::kinds::chat_label::LOADING_CHAT;
 use crate::panes::tracking::group_focus;
 use crate::shell::shell_view::ShellView;
+use crate::shell::shell_view::assembly::tab_inputs::TabInputs;
 
 pub(crate) const TAB_LIST_SCOPE: &str = "tabListScope";
 const SETTINGS_LABEL: &str = "Settings";
@@ -21,6 +22,15 @@ impl ShellView {
     ) {
         let scope = self.tab_scope();
         let space = self.state.space();
+        let inputs = TabInputs {
+            layout: self.state.layout_revision(),
+            chats: self.data.revision(),
+            space: space.clone(),
+            scope,
+        };
+        if self.tab_inputs.as_ref() == Some(&inputs) {
+            return;
+        }
         let layout = self.state.layout();
         let chats = |chat: &str| (self.data.chat_row(chat), self.data.chat_mark(chat));
         let tabs: Vec<TabView> = layout
@@ -36,6 +46,7 @@ impl ShellView {
         let active = layout.showing(&space).map(Tab::id);
         self.tabs
             .update(cx, |bar, cx| bar.set_tabs(tabs, active, cx));
+        self.tab_inputs = Some(inputs);
     }
 
     pub(crate) fn tab_scope(&mut self) -> TabScope {
@@ -241,6 +252,47 @@ mod tests {
             (member.label.as_ref(), member.kind, member.provisional),
             ("Settings", MemberKind::Settings, false)
         );
+    }
+
+    fn listed(opened: &mut crate::shell::shell_view::tests::Opened) -> Vec<layout::TabId> {
+        opened.shell.read_with(&opened.window, |shell, cx| {
+            shell.tabs.read(cx).listed().collect()
+        })
+    }
+
+    #[gpui::test]
+    fn tabs_are_rebuilt_only_when_the_layout_changed(cx: &mut gpui::TestAppContext) {
+        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
+        let planted = TabView {
+            id: layout::TabId(900),
+            pinned: false,
+            members: Vec::new(),
+        };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            let bar = shell.tabs.clone();
+            bar.update(cx, |bar, cx| bar.set_tabs(vec![planted], None, cx));
+            shell.push_tabs(cx);
+        });
+        assert_eq!(
+            listed(&mut opened),
+            [layout::TabId(900)],
+            "nothing changed, so nothing was rebuilt"
+        );
+        let space = opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.state.space());
+        let tab = layout::Command::AddTab {
+            id: layout::TabId(901),
+            title: "t".into(),
+            space: layout::SpaceId::new(space),
+        };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.state.apply(vec![tab]);
+            shell.push_tabs(cx);
+        });
+        let shown = listed(&mut opened);
+        assert!(shown.contains(&layout::TabId(901)), "{shown:?}");
+        assert!(!shown.contains(&layout::TabId(900)), "{shown:?}");
     }
 
     #[gpui::test]

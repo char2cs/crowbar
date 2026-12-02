@@ -2,7 +2,9 @@ package ledger
 
 import (
 	"cmp"
+	"strings"
 	"time"
+	"unicode"
 )
 
 const (
@@ -14,7 +16,6 @@ const (
 
 const (
 	DeliveryRestart = "restart"
-	DeliverySteer   = "steer"
 	DeliveryAPI     = "api"
 	DeliveryType    = "type"
 )
@@ -27,6 +28,7 @@ const (
 	ReasonDeliveryFailed  = "delivery_failed"
 	ReasonSessionLost     = "session_lost"
 	ReasonRetracted       = "retracted"
+	ReasonJoinedTurn      = "joined_turn"
 )
 
 type UserMessage struct {
@@ -68,6 +70,11 @@ type Prompt struct {
 	Consumed                                              bool
 	Reason                                                string
 	At                                                    time.Time
+}
+
+func (p Prompt) Runs(command string) bool {
+	rest, found := strings.CutPrefix(strings.TrimSpace(cmp.Or(p.Dispatch, p.Text)), command)
+	return found && command != "" && (rest == "" || rest != strings.TrimLeftFunc(rest, unicode.IsSpace))
 }
 
 func Settle(st State, match func(Prompt) bool, consumed bool, reason string) ([]Row, error) {

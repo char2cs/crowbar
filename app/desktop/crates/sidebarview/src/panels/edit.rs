@@ -71,9 +71,8 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) {
         let collapsed = FileKind::Directory(Expansion::Collapsed);
-        if self
-            .data
-            .files()
+        let shown = self.visible_files();
+        if shown
             .iter()
             .any(|row| row.path == dir && row.kind == collapsed)
         {

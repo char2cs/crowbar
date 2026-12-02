@@ -21,9 +21,9 @@
 # SessionEnd) — session_start/user_prompt/turn_stop/tool_pre/tool_post/
 # session_end now carry `fixtures:` and are asserted by
 # TestV3Descriptors_ResolveAgainstRecordedTraffic. See testdata/fixtures/
-# claude/README.md for provenance and scrubbing. The other 12 events below
+# claude/README.md for provenance and scrubbing. The other 10 events below
 # (turn_failed, message_delta, tool_fail, subagent_pre/post, notification,
-# idle, compact_pre/post, permission, elicitation, compact_start) remain
+# idle, permission, elicitation, compact_start) remain
 # UNVERIFIED against real traffic — no fixture, none invented. idle's own
 # comment records the RECORDED evidence (this repo's event store, not a
 # captured payload) its mapping rests on.
@@ -74,17 +74,24 @@ events:
   user_prompt:
     required: [session_id, message]
     in: UserPromptSubmit
-    map: { session_id: session_id, message: prompt, scope_id: agent_id, turn_id: prompt_id }
-    fixtures: [UserPromptSubmit.json, UserPromptSubmit.Subagent.json, UserPromptSubmit.AgentMessage.json]
+    map:
+      session_id: session_id
+      message:    { first_present: [ { from: prompt, pattern: '(?s)^\s*<pasted_content id="[^"]*">\n(?P<v>.*)\n</pasted_content id="[^"]*">\s*$' }, prompt ] }
+      scope_id:   agent_id
+      turn_id:    prompt_id
+    fixtures: [UserPromptSubmit.json, UserPromptSubmit.Subagent.json, UserPromptSubmit.AgentMessage.json,
+               UserPromptSubmit.Pasted.json, UserPromptSubmit.PastedQueued.json]
 
   turn_stop:
     required: [session_id]
     in: Stop
+    opens_turn: true
     map:
       session_id: session_id
       message:    last_assistant_message
       effort:     effort.level
       turn_id:    prompt_id
+    running_tasks: { items: background_tasks, id: id }
     fixtures: [Stop.json]
 
   turn_failed:
@@ -101,9 +108,10 @@ events:
 
   message_delta:
     in: MessageDisplay
+    opens_turn: true
     map:
       session_id: session_id
-      turn_id:    turn_id
+      turn_id:    prompt_id
       message_id: message_id
       index:      index
       final:      final
@@ -117,8 +125,10 @@ events:
       SubagentHandback: meta, AskUserQuestion: ask }
     required: [session_id, tool_id, tool_name]
     in: PreToolUse
+    opens_turn: true
     map:
       session_id:  session_id
+      turn_id:     prompt_id
       scope_id:    agent_id
       tool_id:     tool_use_id
       tool_name:   tool_name
@@ -147,6 +157,7 @@ events:
     in: PostToolUse
     map:
       session_id:  session_id
+      turn_id:     prompt_id
       scope_id:    agent_id
       tool_id:     tool_use_id
       tool_name:   tool_name
@@ -192,6 +203,7 @@ events:
     in: PostToolUseFailure
     map:
       session_id:  session_id
+      turn_id:     prompt_id
       scope_id:    agent_id
       tool_id:     tool_use_id
       tool_name:   tool_name
@@ -218,6 +230,7 @@ events:
     required: [session_id, scope_id]
     in: SubagentStop
     map: { session_id: session_id, scope_id: agent_id, agent_type: agent_type, result: last_assistant_message }
+    running_tasks: { items: background_tasks, id: id }
     fixtures: [SubagentStop.json]
     # The recorded stop is a background agent's, which carries no last message.
     unverified_fields: [result]
@@ -281,15 +294,15 @@ events:
 
   compact_pre:
     required: [session_id]
-    unverified: true
     in: PreCompact
     map: { session_id: session_id, trigger: trigger }
+    fixtures: [PreCompact.json, PreCompact.Auto.json]
 
   compact_post:
     required: [session_id]
-    unverified: true
     in: PostCompact
     map: { session_id: session_id, trigger: trigger }
+    fixtures: [PostCompact.json, PostCompact.Auto.json]
 
   session_end:
     required: [session_id]
@@ -443,22 +456,13 @@ presentation:
     leading_sigils:
       chars: ["!"]
       escape: " "
-    # A message sent mid-turn rides the Stop hook's block reply, so the running
-    # CLI takes it without a restart. `/` and `!` are commands, never steered.
-    # The model reads a block reason as the hook's own notice: the frame names the
-    # words as the person's and sets them apart, or it answers it sees no message.
-    steer:
-      skip_prefixes: ["/", "!"]
-      frame: "Message from the user, typed while you were working (Crowbar hands it to you through this hook):\n\n{message}\n\nReply to it as their next message."
-      reply: '{"decision":"block","reason":{message_json}}'
-    # Idle prompts are typed as keys in small chunks (the TUI rewrites a bracketed
-    # paste), so `/` and `!` stay commands and restart. The prompt glyph is followed
-    # by a NO-BREAK space (U+00A0); a suggestion after the cursor is faint.
+    # The prompt glyph is followed by a NO-BREAK space (U+00A0); a suggestion after
+    # the cursor is faint. `/` and `!` are commands and restart.
     type:
-      input: keys
-      chunk_bytes: 256
-      chunk_interval_ms: 10
+      input: paste
+      accepts_during: [turn, compaction]
       submit: "\r"
+      interrupt: "\e"
       skip_prefixes: ["/", "!"]
       # Enter after a trailing backslash is a line continuation, not a submit (measured 2.1.327).
       skip_suffixes: ["\\"]

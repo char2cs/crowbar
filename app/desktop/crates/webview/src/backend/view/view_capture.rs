@@ -2,25 +2,19 @@ use crate::error::Result;
 use crate::view::Id;
 use crate::view::Snapshot;
 
+pub(crate) type Captured = Box<dyn FnOnce(Option<Snapshot>) + Send>;
+pub(crate) type Revealed = Box<dyn FnOnce() + Send>;
+
 pub trait ViewCapture {
-    fn snapshot(
+    fn capture(
         &self,
-        _id: Id,
-    ) -> Result<Option<Snapshot>> {
-        Ok(None)
-    }
-}
+        id: Id,
+        done: Captured,
+    ) -> Result<()>;
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    struct Blind;
-
-    impl ViewCapture for Blind {}
-
-    #[test]
-    fn a_backend_that_cannot_read_pixels_answers_none() {
-        assert!(matches!(Blind.snapshot(Id(1)), Ok(None)), "no pixels");
-    }
+    fn reveal(
+        &self,
+        id: Id,
+        done: Revealed,
+    ) -> Result<()>;
 }

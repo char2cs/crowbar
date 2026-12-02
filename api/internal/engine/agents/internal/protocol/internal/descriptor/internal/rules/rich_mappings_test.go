@@ -55,6 +55,7 @@ func TestRichMappings_AnEventMayOnlyMapOntoCrowbarsOwnVocabulary(t *testing.T) {
 			Items: "a", Path: "p", Diff: "d", Kind: "k", Whole: map[string]string{"new": spec.DiffAdded},
 		}}, ""},
 		{"hunks need every part", spec.EventSpec{Patch: &spec.PatchSpec{Items: "h"}}, "are required"},
+		{"running tasks need items and id", spec.EventSpec{RunningTasks: &spec.RunningTasksSpec{Items: "t"}}, "items and id are required"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			d := valid()

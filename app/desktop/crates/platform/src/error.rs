@@ -13,6 +13,9 @@ pub enum Error {
     #[cfg(target_os = "macos")]
     #[error("AppKit watches scrolling from the main thread only")]
     Monitor,
+    #[cfg(target_os = "macos")]
+    #[error("AppKit floats a window from the main thread only")]
+    FloatPanel,
     #[error("cannot blur behind the window: {0}")]
     Frost(&'static str),
     #[cfg(target_os = "macos")]
@@ -69,7 +72,9 @@ pub enum Error {
         source: x11rb::errors::ReplyError,
     },
     #[cfg(target_os = "linux")]
-    #[error("the window is not an X window")]
+    #[error("cannot wait for the X server to apply a web view's shape: {0}")]
+    Settle(#[source] x11rb::errors::ReplyError),
+    #[error("the window is not one this desktop can place")]
     ForeignWindow,
     #[cfg(target_os = "linux")]
     #[error("lost the X server that places float windows: {0}")]

@@ -51,8 +51,7 @@ func TestSnapshot_BusyFollowsTheTurnAndVersionsOnlyGrow(t *testing.T) {
 
 func TestSnapshot_StopEndsDormant(t *testing.T) {
 	f := newFixture(t)
-	chatID, runnerID := f.spawn(t, "claude")
-	prompt(t, f, runnerID, "claude", "think hard")
+	chatID, _ := f.spawn(t, "claude")
 
 	require.NoError(t, f.usecase.StopChat(f.ctx, chatID))
 	f.wait()

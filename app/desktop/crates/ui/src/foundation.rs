@@ -22,7 +22,9 @@ pub use file_chooser::{ChoiceKind, ChooseFiles, FileChoice, FileChooser, FileFil
 pub use focus::modality::Modality;
 pub use focus::modality::hearing::hear;
 pub use focus::window_activity::WindowActivity;
-pub use icon::{Icon, IconName, MaterialIcon, MaterialTable, ProviderGlyph, Wordmark, assets};
+pub use icon::{
+    Icon, IconName, Logo, MaterialIcon, MaterialTable, ProviderGlyph, Wordmark, assets,
+};
 pub(crate) use motion::Keyframes;
 pub use motion::{
     CubicBezier, Easing, Glide, HoverFill, Motion, Pose, SPRING, Spring, SpringTuning,

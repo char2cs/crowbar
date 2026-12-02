@@ -7,6 +7,7 @@ import {
   stopTurn,
   type PromptInput,
 } from '@/features/agent/stores/chat-outbox'
+import type { PromptMoment } from '@/features/agent/api/agent-providers-api'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import { deliveryPending, type OutboxItem } from '@/features/agent/stores/lib/outbox'
 import type { PromptActions } from '@/features/agent/transcript/rows/user-row'
@@ -16,20 +17,20 @@ const NO_ITEMS: OutboxItem[] = []
 export function useChatSend(
   wsId: string,
   chatId: string,
-  steer: boolean,
+  acceptsDuring: readonly PromptMoment[],
   onEdit: (text: string) => void,
 ) {
   const outbox = useChatStore((s) => s.outbox[chatId] ?? NO_ITEMS)
   const sending = useChatStore((s) => deliveryPending(s.outbox[chatId], s.feeds[chatId]?.facts))
   const actions = useMemo<PromptActions>(
     () => ({
-      retry: (requestId) => retryPrompt(wsId, chatId, requestId, steer),
+      retry: (requestId) => retryPrompt(wsId, chatId, requestId, acceptsDuring),
       edit: (requestId, text) => {
         discardPrompt(chatId, requestId)
         onEdit(text)
       },
     }),
-    [wsId, chatId, steer, onEdit],
+    [wsId, chatId, acceptsDuring, onEdit],
   )
   return {
     queued: outbox.length,
@@ -37,7 +38,8 @@ export function useChatSend(
     sending,
     unsupported: outbox.some((item) => item.code === 'prompt_submit_unsupported'),
     actions,
-    send: (input: Omit<PromptInput, 'steer'>) => sendPrompt(wsId, chatId, { ...input, steer }),
+    send: (input: Omit<PromptInput, 'acceptsDuring'>) =>
+      sendPrompt(wsId, chatId, { ...input, acceptsDuring }),
     retract: () => retractNewest(wsId, chatId),
     withdraw: async () => {
       const text = await (retractNewest(wsId, chatId) ?? null)

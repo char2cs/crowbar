@@ -20,6 +20,7 @@ type Composer struct {
 	Ghost     string
 	Busy      bool
 	CaretHome bool
+	PasteOnly bool
 }
 
 func composerEnv(c *Composer) [][2]string {
@@ -42,12 +43,20 @@ func composerEnv(c *Composer) [][2]string {
 	if c.CaretHome {
 		env = append(env, [2]string{"FAKECLI_COMPOSER_CARET_HOME", "1"})
 	}
+	if c.PasteOnly {
+		env = append(env, [2]string{"FAKECLI_COMPOSER_PASTE_ONLY", "1"})
+	}
 	return env
 }
 
 func (l Launch) Submitted(tb testing.TB) []string {
 	tb.Helper()
-	f, err := os.Open(filepath.Join(l.dir, l.RunnerID+".submitted"))
+	return l.lines(tb, ".submitted")
+}
+
+func (l Launch) lines(tb testing.TB, suffix string) []string {
+	tb.Helper()
+	f, err := os.Open(filepath.Clean(filepath.Join(l.dir, l.RunnerID+suffix)))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
@@ -73,4 +82,10 @@ func (l Launch) AwaitSubmitted(tb testing.TB, n int) []string {
 		return len(got) >= n
 	}, 10*time.Second, 10*time.Millisecond, "kit: fake composer for runner %s never took %d message(s)", l.RunnerID, n)
 	return got
+}
+
+func (l Launch) AwaitInterrupted(tb testing.TB, n int) {
+	tb.Helper()
+	require.Eventually(tb, func() bool { return len(l.lines(tb, ".interrupted")) >= n },
+		10*time.Second, 10*time.Millisecond, "kit: fake composer for runner %s was never interrupted %d time(s)", l.RunnerID, n)
 }

@@ -5,6 +5,7 @@ import * as promote from '@/components/layout/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import * as drafts from '@/components/layout/draft-thread'
 import * as threads from '@/components/layout/thread-create'
+import * as uploads from '@/features/agent/api/upload-chat-attachment'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
 import { observeResizes, rect } from '@/__tests__/__fixtures__/transcript-layout'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
@@ -101,6 +102,14 @@ const start = () => screen.getByRole('button', { name: 'Start thread' })
 const choose = (...files: File[]) =>
   fireEvent.change(screen.getByLabelText('Attach files'), { target: { files } })
 const notes = () => new File(['x'], 'a.txt')
+const pasteEvent = (image?: File, text = '') =>
+  act(async () => {
+    Object.defineProperty(box(), 'isContentEditable', { value: true, configurable: true })
+    const items = image ? [{ type: image.type, getAsFile: () => image }] : []
+    fireEvent.paste(box(), { clipboardData: { items, files: [], getData: () => text } })
+  })
+const png = () => new File(['x'], 'image.png', { type: 'image/png' })
+const listed = (name: string) => screen.queryAllByRole('button', { name: `Remove ${name}` })
 
 function holdCreate() {
   const draft = {
@@ -366,6 +375,47 @@ describe('DraftChatPane', () => {
     expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Remove a.txt' }))
     expect(screen.getByText('a.txt')).toBeInTheDocument()
+    await pasteEvent(png())
+    expect(listed('image.png')).toHaveLength(0)
+  })
+
+  it('holds each pasted image, then sends them without words once the thread exists', async () => {
+    const ref = 'chats/c1/attachments/image.png'
+    const upload = vi
+      .spyOn(uploads, 'uploadChatAttachment')
+      .mockResolvedValue({ ref, filename: 'image.png', size: 1, contentType: 'image/png' })
+    const sent = vi.spyOn(outbox, 'sendPrompt').mockReturnValue({ ok: true })
+    const create = holdCreate()
+    render(pane())
+    const images = [png(), png()]
+
+    for (const image of images) await pasteEvent(image)
+
+    expect(listed('image.png')).toHaveLength(2)
+    expect(upload).not.toHaveBeenCalled()
+    expect(start()).toBeEnabled()
+    await pressSend()
+    await create.accept('c1')
+
+    expect(upload.mock.calls.map((call) => call[2])).toEqual(images.map((file) => ({ file })))
+    const link = `![image.png](${ref})`
+    expect(sent.mock.calls[0]![2].text.trim()).toBe(`${link}\n\n${link}`)
+  })
+
+  it('holds a dropped file and a pasted text too large to sit inline', async () => {
+    render(pane())
+    const dataTransfer = { types: ['Files'], files: [notes()] }
+
+    expect(fireEvent.dragOver(box(), { dataTransfer })).toBe(false)
+    fireEvent.drop(box(), { dataTransfer })
+    await pasteEvent(undefined, 'x'.repeat(32 * 1024 + 1))
+
+    expect(listed('a.txt')).toHaveLength(1)
+    expect(listed('pasted.txt')).toHaveLength(1)
+    expect(boxText()).toBe('')
+    await pasteEvent(undefined, 'x'.repeat(500))
+    const handle = screen.getByRole('button', { name: 'Reorder this attachment' })
+    expect(handle).toHaveAccessibleDescription('Drag the handle to move this attachment.')
   })
 
   it('opens the new chat on its terminal from the strip, keeping the box as the chat’s draft', async () => {

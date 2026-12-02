@@ -3,7 +3,7 @@ use std::time::Instant;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    App, Div, ElementId, Font, FontFeatures, FontStyle, FontWeight, InteractiveElement,
+    AnyElement, App, Div, ElementId, Font, FontFeatures, FontStyle, FontWeight, InteractiveElement,
     IntoElement, ParentElement, RenderOnce, SharedString, Stateful, StatefulInteractiveElement,
     Styled, Window, div, px, relative,
 };
@@ -25,11 +25,25 @@ const FIGURE: f32 = 11.0;
 const TABULAR: &str = "tnum";
 
 #[derive(IntoElement)]
-pub(crate) struct RemovingRow {
-    pub(crate) row: Row,
-    pub(crate) hold: Hold,
-    pub(crate) now: Instant,
-    pub(crate) handler: RowHandler,
+struct RemovingRow {
+    row: Row,
+    hold: Hold,
+    now: Instant,
+    handler: RowHandler,
+}
+
+pub(crate) fn removing_element(
+    (row, hold): (Row, Hold),
+    now: Instant,
+    handler: RowHandler,
+) -> AnyElement {
+    RemovingRow {
+        row,
+        hold,
+        now,
+        handler,
+    }
+    .into_any_element()
 }
 
 impl RenderOnce for RemovingRow {

@@ -13,8 +13,8 @@ use crate::gesture::{DragSession, TabDrop};
 use crate::span::Span;
 use crate::strip_metrics::{BODY_INSET, BODY_TOP, JOINED_DEPTH, ROW_HEIGHT, body_width};
 use crate::tab::{CloseAction, ShellLook, TabShell, TabView};
+use crate::tab_bar::easing::tab_fades::separator_hidden;
 use crate::tab_bar::render::menu_action;
-use crate::tab_bar::tab_fades::separator_hidden;
 use crate::tab_bar::{TabBar, position};
 
 const SEPARATOR_LEFT: f32 = -1.0;

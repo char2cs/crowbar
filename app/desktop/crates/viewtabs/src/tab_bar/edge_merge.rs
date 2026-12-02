@@ -8,7 +8,7 @@ use crate::gesture::{DragSession, Stance};
 use crate::span::Span;
 use crate::strip_metrics::{BODY_INSET, as_float, body_width, slot_width};
 use crate::tab::{FLARE, ShellLook, TabView, joins_pane};
-use crate::tab_bar::merge_ease::MergeEase;
+use crate::tab_bar::easing::merge_ease::MergeEase;
 use crate::tab_bar::standing::Standing;
 use crate::tab_bar::{TabBar, position};
 

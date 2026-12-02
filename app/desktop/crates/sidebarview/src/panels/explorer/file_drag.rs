@@ -1,10 +1,12 @@
 mod drop_area;
 mod file_drag_state;
 mod file_draggable;
+mod file_drop;
 mod file_ghost;
 
 pub(crate) use file_drag_state::FileDragState;
 pub(crate) use file_draggable::file_draggable;
+pub(crate) use file_drop::{drop_directory, on_drop};
 
 use std::time::Duration;
 

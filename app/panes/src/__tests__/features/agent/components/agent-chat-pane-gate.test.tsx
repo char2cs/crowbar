@@ -2,6 +2,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { createElement, useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useKeymapStore } from '@/features/keymaps/stores/store'
 import {
   destroyHostRuntime,
   getOrCreateHostRuntime,
@@ -86,6 +87,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  useKeymapStore.getState().actions.resetOverrides()
   resetHostWorld()
   destroyHostRuntime('host-1')
   vi.unstubAllGlobals()
@@ -211,6 +213,7 @@ describe('AgentChatPaneGate on an install that has paired a remote host', () => 
   it('unmounts the whole pane when its host stops resolving and mounts it afresh on return', async () => {
     loadProjects(projectOn('p-remote', 'host-1'))
     recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
+    useKeymapStore.getState().actions.setOverride('agent.cycleProvider', 'mod+shift+k')
     const keydown = vi.spyOn(window, 'addEventListener')
     const keyup = vi.spyOn(window, 'removeEventListener')
     const liveKeydown = () =>

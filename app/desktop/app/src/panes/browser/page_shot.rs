@@ -9,7 +9,6 @@ use serde_json::{Value, json};
 use webview::Snapshot;
 
 const MAX_WIDTH: u32 = 1280;
-const OPAQUE: u32 = 255;
 const CHANNELS: usize = 4;
 const PNG: &str = "png";
 const WIDTH: &str = "width";
@@ -22,7 +21,7 @@ pub(crate) fn png_of(snapshot: &Snapshot) -> anyhow::Result<Value> {
         .0
         .iter()
         .copied()
-        .flat_map(straight_rgba)
+        .flat_map(|[blue, green, red, alpha]| [red, green, blue, alpha])
         .collect();
     let (width, height) = (snapshot.width, snapshot.height);
     let mut image = RgbaImage::from_raw(width, height, rgba).with_context(|| {
@@ -52,15 +51,6 @@ fn scaled_height(
 ) -> u32 {
     let scaled = u64::from(height) * u64::from(MAX_WIDTH) / u64::from(width);
     u32::try_from(scaled).unwrap_or(height).max(1)
-}
-
-fn straight_rgba([blue, green, red, alpha]: [u8; CHANNELS]) -> [u8; CHANNELS] {
-    let alpha_wide = u32::from(alpha);
-    let straight = |channel: u8| {
-        let lifted = (u32::from(channel) * OPAQUE).checked_div(alpha_wide);
-        u8::try_from(lifted.unwrap_or(0).min(OPAQUE)).unwrap_or(u8::MAX)
-    };
-    [straight(red), straight(green), straight(blue), alpha]
 }
 
 #[cfg(test)]
@@ -97,10 +87,10 @@ mod tests {
     }
 
     #[test]
-    fn a_translucent_pixel_is_unpremultiplied_and_a_wide_page_is_scaled_to_the_limit() {
+    fn a_translucent_pixel_keeps_its_straight_colour_and_a_wide_page_is_scaled_to_the_limit() {
         let half = Snapshot::new((1, 1), vec![50, 100, 150, 128]).unwrap();
         let pixel = decoded(&png_of(&half).unwrap()).get_pixel(0, 0).0;
-        assert_eq!(pixel, [255, 199, 99, 128]);
+        assert_eq!(pixel, [150, 100, 50, 128]);
         let wide = png_of(&solid(2560, 400)).unwrap();
         assert_eq!(
             (wide[WIDTH].clone(), wide[HEIGHT].clone()),

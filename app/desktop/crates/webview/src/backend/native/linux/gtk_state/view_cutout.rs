@@ -6,6 +6,7 @@ use platform::{Card, PageCut, Rounded};
 
 use crate::backend::native::linux::gtk_state::GtkState;
 use crate::backend::native::linux::gtk_state::live_view::LiveView;
+use crate::backend::view::view_capture::Revealed;
 use crate::error::Result;
 use crate::view::Bounds;
 use crate::view::Corners;
@@ -33,6 +34,17 @@ impl GtkState {
     ) -> Result<()> {
         let live = self.live(id)?;
         self.reshape(live, || live.corners.set(corners))
+    }
+
+    pub(crate) fn reveal(
+        &self,
+        id: Id,
+        done: Revealed,
+    ) -> Result<()> {
+        let shown = self.set_visibility(id, Visibility::Shown);
+        let settled = shown.and_then(|()| Ok(self.page_shape().settle()?));
+        done();
+        settled
     }
 
     fn reshape(

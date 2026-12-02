@@ -210,9 +210,11 @@ mod tests {
     use std::sync::Arc;
 
     use gpui::{Entity, TestAppContext};
+    use protocol::PaneId;
 
     use super::*;
-    use crate::shell::shell_view::test_support::{keys_of, run};
+    use crate::panes::kinds::core_panes::EDITOR;
+    use crate::shell::shell_view::test_support::{keys_of, panes_of, run, with_terminal};
     use crate::shell::shell_view::tests::{Opened, open_shell, open_started_shell};
 
     const MODE_CASES: [(ShellCommand, bool); 3] = [
@@ -342,6 +344,86 @@ mod tests {
             return gpui::OperatingSystem::Mac;
         }
         gpui::OperatingSystem::Linux
+    }
+
+    fn ide_open(
+        opened: &Opened,
+        tab_pane: &PaneId,
+    ) -> bool {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            let tab = shell.state.layout().tab_of(tab_pane);
+            let group = tab.and_then(|tab| tab.group_of(tab_pane));
+            group.is_some_and(layout::PaneGroup::editor_open)
+        })
+    }
+
+    fn ide_open_after(
+        opened: &mut Opened,
+        (keys, tab_pane): (&str, &PaneId),
+    ) -> bool {
+        opened.window.simulate_keystrokes(keys);
+        opened.window.run_until_parked();
+        ide_open(opened, tab_pane)
+    }
+
+    #[gpui::test]
+    fn the_ide_toggle_chord_closes_and_reopens_the_ide_from_a_focused_editor(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open_shell(cx);
+        opened
+            .window
+            .update(|_, cx| cx.set_global(ui::Motion::reduced()));
+        run(&mut opened, ShellCommand::NewFile);
+        let editor = opened
+            .shell
+            .read_with(&opened.window, |shell, _| panes_of(shell, EDITOR).remove(0));
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.source.native().focus(&editor, window, cx);
+        });
+        opened.window.run_until_parked();
+        let keys = keys_of(ShellCommand::ToggleEditor);
+        assert!(ide_open(&opened, &editor));
+        assert!(!ide_open_after(&mut opened, (&keys, &editor)), "closed");
+        assert!(ide_open_after(&mut opened, (&keys, &editor)), "reopened");
+    }
+
+    #[gpui::test]
+    fn a_terminal_passes_on_the_command_key_and_keeps_control_slash(cx: &mut TestAppContext) {
+        let (mut opened, terminal) = with_terminal(cx);
+        assert!(ide_open_after(&mut opened, ("ctrl-/", &terminal)), "typed");
+        let keys = keys_of(ShellCommand::ToggleEditor);
+        let kept = !PRIMARY_IS_COMMAND;
+        assert_eq!(ide_open_after(&mut opened, (&keys, &terminal)), kept);
+    }
+
+    fn chat_zoom_after(
+        opened: &mut Opened,
+        keys: &str,
+    ) -> u16 {
+        opened.window.simulate_keystrokes(keys);
+        opened.window.run_until_parked();
+        opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.state.host().chat_zoom())
+    }
+
+    #[gpui::test]
+    fn the_chats_zoom_only_when_the_focused_content_leaves_the_chord(cx: &mut TestAppContext) {
+        let zoom_in = keys_of(ShellCommand::ZoomChatIn);
+        let (mut opened, _) = with_terminal(cx);
+        assert_eq!(
+            chat_zoom_after(&mut opened, &zoom_in),
+            100,
+            "the terminal's"
+        );
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.focus.focus(window, cx);
+        });
+        opened.window.run_until_parked();
+        assert_eq!(chat_zoom_after(&mut opened, &zoom_in), 110, "left over");
     }
 
     #[test]

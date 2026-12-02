@@ -117,6 +117,23 @@ func TestMap_ARepeatedUserPromptOpensNoSecondTurn(t *testing.T) {
 	assert.Empty(t, rows)
 }
 
+func TestMap_ThePendingPromptsWordsInTheRunningTurnHandItOverToThatTurn(t *testing.T) {
+	c := liveChatRows(t)
+	running := c.typed("count to ten")
+	c.commit(crowbarPrompt(t, "req-2", "then say hi", ledger.DeliveryType))
+	s := hooksSource()
+	s.Prompt = Prompt{Text: "then say hi", Origin: ledger.OriginProvider}
+
+	rows, _ := c.mapped(engineagents.CanonicalEvent{Kind: engineagents.HookUserPrompt, TurnID: "pt-1"}, s)
+
+	require.Equal(t, []ledger.Kind{ledger.KindPromptSettled}, kinds(rows))
+	assert.Equal(t, ledger.PromptSettled{RequestID: "req-2", Consumed: true, Reason: ledger.ReasonJoinedTurn},
+		bodyOf[ledger.PromptSettled](t, rows[0]))
+	turn, ok := c.st.RunningTurn()
+	require.True(t, ok, "the running turn goes on")
+	assert.Equal(t, running, turn.ID)
+}
+
 func TestMap_APromptOpensNoTurnWhereNoneMayStart(t *testing.T) {
 	prompt := engineagents.CanonicalEvent{Kind: engineagents.HookUserPrompt}
 	unheld := hooksSource()
@@ -345,16 +362,14 @@ func TestMap_ACompactionTurnStopEndsTheCompactionNotTheTurn(t *testing.T) {
 	}
 }
 
-func TestMap_AnIdleEndsTheRunningTurnAndSettlesItsSteer(t *testing.T) {
+func TestMap_AnIdleEndsTheRunningTurn(t *testing.T) {
 	c := liveChatRows(t)
 	c.typed("go")
-	c.commit(crowbarPrompt(t, "req-1", "and also", ledger.DeliverySteer))
 
 	rows, _ := c.mapped(engineagents.CanonicalEvent{Kind: engineagents.HookIdle}, hooksSource())
 
-	require.Equal(t, []ledger.Kind{ledger.KindTurnEnded, ledger.KindPromptSettled}, kinds(rows))
+	require.Equal(t, []ledger.Kind{ledger.KindTurnEnded}, kinds(rows))
 	assert.Equal(t, ledger.ReasonProviderIdle, bodyOf[ledger.TurnEnded](t, rows[0]).Reason)
-	assert.Equal(t, ledger.ReasonDeliveryFailed, bodyOf[ledger.PromptSettled](t, rows[1]).Reason)
 }
 
 func TestMap_AnIdleThatEndsTheTurnKeepsWhatItSaid(t *testing.T) {

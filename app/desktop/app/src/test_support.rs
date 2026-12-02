@@ -30,7 +30,7 @@ pub(crate) use native::native_menus::answer_menus_with;
 pub(crate) use native::recording_haptics::RecordingHaptics;
 pub(crate) use settled::settled;
 pub(crate) use shell_rig::{
-    ShellRig, open_chat, open_chat_beside, resync, shell_rig, sync_shown, synced_chat,
+    ShellRig, covered_chat, open_chat, open_chat_beside, resync, shell_rig, sync_shown, synced_chat,
 };
 pub(crate) use storage::fixed_clock::FixedClock;
 pub(crate) use storage::memory_files::{LAYOUT_PATH, MemoryFiles};

@@ -112,6 +112,7 @@ mod tests {
 
     use crate::shell::shell_view::swipe::test_support::{HEADER, Trackpad, step_toward};
     use crate::shell::shell_view::test_support::run;
+    use crate::shell::window::pixels;
 
     fn claim_upward_from_the_header(pad: &mut Trackpad) {
         let header = pad.chat_header();
@@ -254,9 +255,24 @@ mod tests {
         assert!(matches!(pad.rest(), IdeStop::Closed(_)));
     }
 
+    fn place_where_drawn(pad: &mut Trackpad) {
+        let stage = pad.opened.window.debug_bounds("workspace-stage");
+        let area = pixels::to_bounds(stage.expect("a drawn stage"));
+        pad.opened
+            .shell
+            .update(&mut pad.opened.window, |shell, cx| {
+                shell.pane_area.placement = Some((webview::ParentWindow::X11(9), area));
+                cx.notify();
+            });
+        pad.opened.window.run_until_parked();
+    }
+
     #[gpui::test]
-    fn a_frame_under_the_fingers_only_moves_and_clips_the_web_views(cx: &mut TestAppContext) {
+    fn a_frame_under_the_fingers_resizes_the_chat_view_to_what_shows_and_repaints_nothing(
+        cx: &mut TestAppContext
+    ) {
         let mut pad = Trackpad::over_a_shell(cx);
+        place_where_drawn(&mut pad);
         let header = pad.chat_header();
         pad.touch(header);
         pad.answer(HEADER);
@@ -275,16 +291,15 @@ mod tests {
             _ => None,
         };
         let placed: Vec<_> = calls.iter().filter_map(placed).collect();
-        let sizes: BTreeSet<_> = placed
+        let views: BTreeSet<_> = placed.iter().map(|(id, _)| *id).collect();
+        assert_eq!(views.len(), 1, "the chat alone: {placed:?}");
+        for (_, at) in &placed {
+            assert_eq!(at.page, at.clip, "nothing of the page is only clipped");
+        }
+        let widths: BTreeSet<_> = placed
             .iter()
-            .map(|(id, at)| (*id, at.page.width.to_bits(), at.page.height.to_bits()))
+            .map(|(_, at)| at.page.width.to_bits())
             .collect();
-        let clips: BTreeSet<_> = placed
-            .iter()
-            .map(|(id, at)| (*id, at.clip.width.to_bits()))
-            .collect();
-        let views: BTreeSet<_> = sizes.iter().map(|(id, ..)| *id).collect();
-        assert_eq!(sizes.len(), views.len(), "one size each: {sizes:?}");
-        assert!(clips.len() > views.len(), "the clip follows: {clips:?}");
+        assert_eq!(widths.len(), 12, "a size for every frame: {placed:?}");
     }
 }

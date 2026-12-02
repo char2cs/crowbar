@@ -1,0 +1,9 @@
+{
+ "session_id": "ed1580ba-ae00-4ad7-a1ce-8691ffe748a4",
+ "transcript_path": "/h/.claude/projects/-ws/ed1580ba-ae00-4ad7-a1ce-8691ffe748a4.jsonl",
+ "cwd": "/ws",
+ "prompt_id": "7aff75ef-d97d-45b8-b03d-3ee04e7ce323",
+ "permission_mode": "default",
+ "hook_event_name": "UserPromptSubmit",
+ "prompt": "<task-notification>\n<task-id>bdyiuti64</task-id>\n<tool-use-id>toolu_01TiMDGC3t5MNkVzuMczDxos</tool-use-id>\n<output-file>/tmp/tasks/bdyiuti64.output</output-file>\n<status>completed</status>\n<summary>Monitor \"main watch\" stream ended</summary>\n</task-notification>"
+}

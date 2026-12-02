@@ -157,3 +157,10 @@ func TestGit_CancelledContextIsNotReportedAsTimeout(t *testing.T) {
 	require.NotEqual(t, 0, r.ExitCode)
 	assert.NotContains(t, r.Stderr, "timed out")
 }
+
+func TestGitStream_EmptyDirIsRefused(t *testing.T) {
+	r, wait, err := exec.GitStream(context.Background(), "", "rev-parse", "--show-toplevel")
+	require.ErrorContains(t, err, "no working directory")
+	assert.Nil(t, r)
+	assert.Nil(t, wait)
+}

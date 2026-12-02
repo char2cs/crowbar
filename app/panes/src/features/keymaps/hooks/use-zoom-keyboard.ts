@@ -9,7 +9,7 @@ export function useZoomKeyboard(): void {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat) return
+      if (e.defaultPrevented || e.repeat) return
       const matches = (commandId: string): boolean => {
         const chord = chordMap[commandId]
         return chord ? eventMatchesChord(e, chord) : false

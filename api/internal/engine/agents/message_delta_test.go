@@ -29,13 +29,25 @@ func TestAgent_ParseHookMapsAMessageDelta(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, ev.Delta)
-	assert.Equal(t, "0933df18", ev.Delta.TurnID)
+	assert.Equal(t, "d0918585", ev.Delta.TurnID, "the turn its prompt and its stop name")
+	assert.Equal(t, ev.TurnID, ev.Delta.TurnID)
 	assert.Equal(t, "7cca2d0c", ev.Delta.MessageID)
 	assert.Equal(t, 0, ev.Delta.Index)
 	assert.False(t, ev.Delta.Final)
 	assert.Equal(t,
 		"ALPHA\n\n1. Apples grow on deciduous trees in the rose family.\n",
 		ev.Delta.Text)
+}
+
+func TestAgent_OnlyTheEventsADescriptorNamesOpenATurn(t *testing.T) {
+	claude := get(t, "claude")
+
+	assert.True(t, claude.OpensTurn(agents.HookMessageDelta))
+	assert.True(t, claude.OpensTurn(agents.HookTurnStop))
+	assert.True(t, claude.OpensTurn(agents.HookToolPre))
+	assert.False(t, claude.OpensTurn(agents.HookToolPost))
+	assert.False(t, claude.OpensTurn(agents.HookUserPrompt))
+	assert.False(t, get(t, "codex").OpensTurn(agents.HookMessageDelta))
 }
 
 func TestAgent_ParseHookReadsTheFinalDelta(t *testing.T) {

@@ -21,13 +21,13 @@ pub use error::Error;
 pub use floating::{
     AlertButton, AlertRequest, AlertRole, AskAlert, ContextMenu, Cover, Dialog, DialogSize,
     DialogStyle, DragGhost, DropdownMenu, Float, FloatHost, FloatRegion, MenuAction, MenuEdge,
-    MenuItem, MenuPath, NativeAlert, NativeEntry, NativeMenu, NativeRequest, Placement, Popover,
-    PopoverHandle, PopupMenu, Portal, Select, Shaped, TabPreview, Tooltip, TooltipSide, click_away,
-    install_float_host, on_context_click,
+    MenuItem, MenuPath, NativeAlert, NativeEntry, NativeMenu, NativeRequest, OptionList, Placement,
+    Popover, PopoverHandle, PopupMenu, Portal, Select, Shaped, TabPreview, Tooltip, TooltipSide,
+    click_away, install_float_host, on_context_click,
 };
 pub use foundation::{
     Appearance, Breakpoint, CaretBlink, ChoiceKind, ChooseFiles, CubicBezier, Easing, FileChoice,
-    FileChooser, FileFilter, Glide, HoverFill, Icon, IconName, MaterialIcon, MaterialTable,
+    FileChooser, FileFilter, Glide, HoverFill, Icon, IconName, Logo, MaterialIcon, MaterialTable,
     Modality, Motion, Palette, Pose, ProviderGlyph, SPRING, ScaledText, SpaceTint, Spring,
     SpringTuning, Surface, Theme, ThemeMode, Vibrancy, WindowActivity, Wordmark, app_window_width,
     assets, focus_ring, hear,

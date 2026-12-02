@@ -3,8 +3,6 @@ package agents
 import (
 	"slices"
 	"strings"
-	"time"
-	"unicode/utf8"
 
 	"github.com/rivo/uniseg"
 
@@ -19,8 +17,8 @@ func (a *agent) PromptType() (PromptTyping, bool) {
 	return PromptTyping{
 		Input:             ps.Type.Input,
 		Submit:            ps.Type.Submit,
-		ChunkBytes:        ps.Type.ChunkBytes,
-		ChunkInterval:     time.Duration(ps.Type.ChunkIntervalMS) * time.Millisecond,
+		Interrupt:         ps.Type.Interrupt,
+		AcceptsDuring:     slices.Clone(ps.Type.AcceptsDuring),
 		ComposerRowPrefix: ps.Type.Composer.RowPrefix,
 		ComposerGhost:     ps.Type.Composer.Ghost,
 		SkipPrefixes:      slices.Clone(ps.Type.SkipPrefixes),
@@ -30,7 +28,7 @@ func (a *agent) PromptType() (PromptTyping, bool) {
 
 func (a *agent) CanType(text string) bool {
 	typing, ok := a.PromptType()
-	if !ok || typing.Input != spec.InputKeys || strings.ContainsFunc(text, isKeyControl) {
+	if !ok || typing.Input != spec.InputPaste || strings.ContainsFunc(text, isKeyControl) {
 		return false
 	}
 	if slices.ContainsFunc(typing.SkipSuffixes, func(suffix string) bool { return strings.HasSuffix(text, suffix) }) {
@@ -81,19 +79,22 @@ func restIsGhost(rest string, col int, faint []bool, ghostFaint bool) bool {
 
 func isKeyControl(r rune) bool { return r != '\n' && (r < 0x20 || (r >= 0x7f && r <= 0x9f)) }
 
-func (a *agent) PromptTypeWrites(text string) ([][]byte, bool) {
+const (
+	pasteStart = "\x1b[200~"
+	pasteEnd   = "\x1b[201~"
+)
+
+func (a *agent) PromptTypeWrite(text string) ([]byte, bool) {
 	if !a.CanType(text) {
 		return nil, false
 	}
 	typing, _ := a.PromptType()
-	var writes [][]byte
-	for rest := text; rest != ""; {
-		n := min(typing.ChunkBytes, len(rest))
-		for n > 1 && n < len(rest) && !utf8.RuneStart(rest[n]) {
-			n--
-		}
-		writes = append(writes, []byte(rest[:n]))
-		rest = rest[n:]
-	}
-	return append(writes, []byte(typing.Submit)), true
+	return []byte(pasteStart + text + pasteEnd + typing.Submit), true
+}
+
+func (a *agent) PromptIsCommand(text string) bool {
+	typing, ok := a.PromptType()
+	return ok && slices.ContainsFunc(typing.SkipPrefixes, func(prefix string) bool {
+		return strings.HasPrefix(text, prefix)
+	})
 }

@@ -7,6 +7,7 @@ use gpui::{
 
 use crate::floating::menu::menu_item::MenuItem;
 use crate::floating::menu::native_menu::{self, MenuEdge, NativeMenu};
+use crate::floating::menu::trigger::MenuBuilder;
 use crate::floating::placement::Placement;
 use crate::foundation::opaque_debug;
 
@@ -16,7 +17,7 @@ const OFFSET: f32 = 4.0;
 pub struct ContextMenu {
     id: ElementId,
     child: AnyElement,
-    items: Rc<[MenuItem]>,
+    items: MenuBuilder,
     placement: Option<Placement>,
     style: StyleRefinement,
 }
@@ -27,10 +28,19 @@ impl ContextMenu {
         child: impl IntoElement,
         items: impl Into<Rc<[MenuItem]>>,
     ) -> Self {
+        let items = items.into();
+        Self::lazy(id, child, move |_| Rc::clone(&items))
+    }
+
+    pub fn lazy(
+        id: impl Into<ElementId>,
+        child: impl IntoElement,
+        items: impl Fn(&App) -> Rc<[MenuItem]> + 'static,
+    ) -> Self {
         Self {
             id: id.into(),
             child: child.into_any_element(),
-            items: items.into(),
+            items: Rc::new(items),
             placement: None,
             style: StyleRefinement::default(),
         }
@@ -68,7 +78,7 @@ impl RenderOnce for ContextMenu {
             move |event, window, cx| {
                 let pointer = (event.position, MenuEdge::Start);
                 let at = placement.map_or(pointer, |side| side.beside(laid_out.get(), px(OFFSET)));
-                NativeMenu::open(&items, at, (window, cx));
+                NativeMenu::open(&items(cx), at, (window, cx));
             },
         )
     }

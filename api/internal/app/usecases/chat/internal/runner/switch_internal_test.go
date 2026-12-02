@@ -46,9 +46,9 @@ func TestDisplaceForSwitch_ARunningTurnIsRefusedNotWaitedFor(t *testing.T) {
 	assert.True(t, live, "the running CLI is not quit")
 }
 
-func TestDisplaceForSwitch_APromptSteeredAfterTheWaitsSendsTheSwitchRoundAgain(t *testing.T) {
+func TestDisplaceForSwitch_APromptSentAfterTheWaitsSendsTheSwitchRoundAgain(t *testing.T) {
 	rs := runnersForDisplace(t, true)
-	appendPrompt(t, rs.ledger, "steered", "r-1")
+	appendPrompt(t, rs.ledger, "sent", "r-1")
 
 	h := held(t, rs)
 	defer h.release()
@@ -56,7 +56,7 @@ func TestDisplaceForSwitch_APromptSteeredAfterTheWaitsSendsTheSwitchRoundAgain(t
 
 	require.NoError(t, err)
 	assert.True(t, retry)
-	assert.Equal(t, ledger.PromptStatusPending, promptReceipt(t, rs.ledger, "steered").Status,
+	assert.Equal(t, ledger.PromptStatusPending, promptReceipt(t, rs.ledger, "sent").Status,
 		"its live carrier still owes it")
 }
 

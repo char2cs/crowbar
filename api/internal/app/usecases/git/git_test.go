@@ -328,3 +328,36 @@ func TestGitUsecase_ReadOps_WorkspaceError(t *testing.T) {
 	_, err = uc.ConflictHunks(ctx, "w1", "f")
 	assert.Error(t, err)
 }
+
+func TestGitUsecase_WorkspaceWithoutRepository_NeverReachesGit(t *testing.T) {
+	for name, ws := range map[string]domain.Workspace{
+		"home": {
+			Kind: domain.WorkspaceKindHome, WorktreePath: "/home/project", Provisioning: domain.WorkspaceShared,
+		},
+		"placeholder": {Branch: "feature/held", Provisioning: domain.WorkspacePlaceholder},
+	} {
+		t.Run(name, func(t *testing.T) {
+			git, syncer, uc := newGitUsecase(t)
+			ctx := context.Background()
+			syncer.GetFn = func(_ context.Context, id string) (domain.Workspace, error) {
+				ws.ID = id
+				return ws, nil
+			}
+			var reached []string
+			git.StatusFn = func(_ context.Context, repoPath string) (gitdomain.GitStatus, error) {
+				reached = append(reached, repoPath)
+				return gitdomain.GitStatus{}, nil
+			}
+			git.StageFileFn = func(_ context.Context, repoPath, _ string) error {
+				reached = append(reached, repoPath)
+				return nil
+			}
+
+			_, err := uc.Status(ctx, "w1")
+			require.ErrorIs(t, err, domain.ErrNoRepository)
+			require.ErrorIs(t, uc.StageFile(ctx, "w1", "f", time.Now()), domain.ErrNoRepository)
+			assert.Empty(t, reached)
+			assert.False(t, syncer.Synced)
+		})
+	}
+}

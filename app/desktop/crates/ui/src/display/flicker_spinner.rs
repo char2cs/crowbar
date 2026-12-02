@@ -6,12 +6,12 @@ mod sprite;
 mod sprites;
 
 use gpui::{
-    App, Div, ElementId, Hsla, IntoElement, ParentElement, Pixels, RenderOnce, Styled, Window, div,
-    px,
+    App, Bounds, ElementId, Hsla, IntoElement, Pixels, RenderOnce, Styled, TransformationMatrix,
+    Window, canvas,
 };
 
-use crate::display::flicker_spinner::dot::Dot;
 use crate::display::flicker_spinner::playback::Playback;
+use crate::display::flicker_spinner::sprite::Layer;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
 use crate::foundation::opaque_debug;
@@ -54,18 +54,32 @@ impl FlickerSpinner {
     }
 }
 
-fn dot_view(
-    dot: &Dot,
-    frame: usize,
-    (scale, color): (f32, Hsla),
-) -> Div {
-    div()
-        .absolute()
-        .left(px(dot.left() * scale))
-        .top(px(dot.top() * scale))
-        .size(px(dot.diameter() * scale))
-        .rounded_full()
-        .bg(color.opacity(dot.opacity(frame)))
+fn paint_layer(
+    layer: &Layer,
+    placed: (Bounds<Pixels>, Hsla),
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let (opacity, dots) = layer;
+    let (bounds, color) = placed;
+    let upright = TransformationMatrix::unit();
+    let key = format!("flicker/{:x}", gpui::hash(dots)).into();
+    let data = Some(dots.as_bytes());
+    let ink = color.opacity(*opacity);
+    if let Err(error) = window.paint_svg(bounds, key, data, upright, ink, cx) {
+        tracing::warn!(%error, "a spinner could not be painted");
+    }
+}
+
+fn paint(
+    layers: &[Layer],
+    placed: (Bounds<Pixels>, Hsla),
+    window: &mut Window,
+    cx: &mut App,
+) {
+    for layer in layers {
+        paint_layer(layer, placed, window, cx);
+    }
 }
 
 impl RenderOnce for FlickerSpinner {
@@ -81,15 +95,16 @@ impl RenderOnce for FlickerSpinner {
         let color = self.color.unwrap_or(muted);
         let playback = window.use_keyed_state(self.id, cx, |_, cx| Playback::start(cx));
         let shown = playback.update(cx, Playback::frame);
-        let dots = shown.into_iter().flat_map(|(sprite, frame)| {
-            let scale = f32::from(self.size) / sprite.width();
-            sprite
-                .dots()
-                .iter()
-                .map(|dot| dot_view(dot, frame, (scale, color)))
-                .collect::<Vec<_>>()
-        });
-        div().relative().flex_none().size(self.size).children(dots)
+        let layers = shown.map(|(sprite, frame)| sprite.layers(frame));
+        canvas(
+            |_, _, _| (),
+            move |bounds, (), window, cx| {
+                let layers = layers.unwrap_or_default();
+                paint(&layers, (bounds, color), window, cx);
+            },
+        )
+        .size(self.size)
+        .flex_none()
     }
 }
 
@@ -101,10 +116,12 @@ mod tests {
     use std::rc::Rc;
     use std::time::Duration;
 
-    use gpui::{Context, Render, TestAppContext};
+    use gpui::{
+        Context, DevicePixels, ParentElement, Render, TestAppContext, VisualTestContext, div, px,
+    };
 
     use super::*;
-    use crate::test_support::probe::measure;
+    use crate::test_support::probe::{measure, open};
 
     const STEP: Duration = Duration::from_millis(90);
     const JUST_BEFORE: Duration = Duration::from_millis(1);
@@ -175,6 +192,40 @@ mod tests {
         let settled = draws.get();
         cx.executor().advance_clock(STEP * 10);
         assert_eq!(draws.get(), settled + 10, "one redraw per tick for both");
+    }
+
+    type Sizes = (gpui::Size<DevicePixels>, f32);
+
+    fn painted(cx: &mut VisualTestContext) -> (Vec<Sizes>, usize) {
+        cx.update(|window, _| {
+            let scene = window.rendered_scene();
+            let sprites = scene.monochrome_sprites.iter();
+            let sizes = sprites
+                .map(|sprite| (sprite.tile.bounds.size, sprite.bounds.size.width.0))
+                .collect();
+            (sizes, scene.quads.len())
+        })
+    }
+
+    #[gpui::test]
+    fn the_dots_are_masks_at_twice_the_pixels_they_cover(cx: &mut TestAppContext) {
+        const CASES: [(f32, f32, i32, f32); 4] = [
+            (12.0, 1.0, 24, 12.0),
+            (12.0, 2.0, 48, 24.0),
+            (16.0, 1.0, 32, 16.0),
+            (14.0, 1.5, 42, 21.0),
+        ];
+        for (side, scale, stored, covered) in CASES {
+            let cx = open(cx, move |_, _| FlickerSpinner::new("s").size(px(side)));
+            cx.simulate_scale_factor_change(scale);
+            cx.run_until_parked();
+            let (sizes, quads) = painted(cx);
+            let exact = gpui::size(DevicePixels(stored), DevicePixels(stored));
+            assert!(!sizes.is_empty(), "{side} at {scale}: dots are painted");
+            let aligned = sizes.iter().all(|seen| *seen == (exact, covered));
+            assert!(aligned, "{side} at {scale}: {sizes:?}");
+            assert_eq!(quads, 0, "no dot is a snapped quad");
+        }
     }
 
     #[gpui::test]

@@ -230,7 +230,7 @@ func TestHook_AnAskIsHeldOnItsAskID(t *testing.T) {
 func TestHook_DispatchRunsUnderTheChatsLock(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture()
-		f.turns.reply = []byte("steer")
+		f.turns.reply = []byte("reply")
 		acquired := make(chan struct{})
 		heldWhileDispatching := false
 		f.turns.during = func() {
@@ -249,7 +249,7 @@ func TestHook_DispatchRunsUnderTheChatsLock(t *testing.T) {
 		require.NoError(t, err)
 		assert.True(t, heldWhileDispatching, "nothing else holds the chat while a hook records")
 		<-acquired
-		assert.Equal(t, Reply{Body: []byte("steer")}, reply)
+		assert.Equal(t, Reply{Body: []byte("reply")}, reply)
 		assert.Empty(t, f.ledger.letters, "a placed hook is no dead letter")
 	})
 }

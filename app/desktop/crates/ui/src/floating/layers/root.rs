@@ -72,14 +72,22 @@ impl Root {
         window: &Window,
         cx: &mut App,
     ) -> Painted {
+        if cfg!(target_os = "linux") && !self.app_active(window, cx) {
+            return Painted::default();
+        }
+        Registry::painted(window.window_handle().window_id(), cx)
+    }
+
+    fn app_active(
+        &self,
+        window: &Window,
+        cx: &mut App,
+    ) -> bool {
         let owner = self.owner.read(cx).window();
         let owner_active = owner
             .update(cx, |_, window, cx| WindowActivity::of(window, cx))
             .unwrap_or_default();
-        if !owner_active && !WindowActivity::of(window, cx) {
-            return Painted::default();
-        }
-        Registry::painted(window.window_handle().window_id(), cx)
+        owner_active || WindowActivity::of(window, cx)
     }
 }
 
@@ -155,6 +163,26 @@ mod tests {
             (1, 1),
             "the toast stays seen and takes the pointer"
         );
+    }
+
+    #[gpui::test]
+    fn a_pop_up_window_empties_while_its_app_is_inactive_only_where_it_floats_above_other_apps(
+        cx: &mut TestAppContext
+    ) {
+        let mut owner = open_floating(cx, |_, _| {
+            Portal::here("p", |_, _| crate::Shaped::solid(floated(), gpui::px(4.0)))
+        });
+        let mut top = newest_window(&mut owner);
+        owner.deactivate_window();
+        top.deactivate_window();
+        settle(&mut owner);
+        let painted = top.update(|window, cx| {
+            let root = window.root::<super::Root>().flatten();
+            root.map(|root| root.update(cx, |root, cx| root.shape(window, cx)))
+        });
+        let cards = painted.map_or((0, 0), |p| (p.seen.len(), p.hit.len()));
+        let shown = usize::from(!cfg!(target_os = "linux"));
+        assert_eq!(cards, (shown, shown), "linux floats above other apps");
     }
 
     #[gpui::test]

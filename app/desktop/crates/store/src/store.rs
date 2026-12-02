@@ -428,9 +428,9 @@ mod tests {
 
     const ONE_FILE: &str = r#"[{"name":"a.txt","path":"a.txt","type":"file"}]"#;
     const TWO_FILES: &str = r#"[{"name":"a.txt","path":"a.txt","type":"file"},{"name":"b.txt","path":"b.txt","type":"file"}]"#;
-    const B_CREATED: &str = r#"{"t":"signal","scope":"files:hw","kind":"file_change","data":{"type":"created","path":"b.txt","wsId":"hw"}}"#;
-    const FILES_SYNCED: &str = r#"{"t":"synced","scope":"files:hw"}"#;
-    const ROOT: &str = "/v0/chats/hc/files/tree?path=.";
+    const B_CREATED: &str = r#"{"t":"signal","scope":"files:b","kind":"file_change","data":{"type":"created","path":"b.txt","wsId":"b"}}"#;
+    const FILES_SYNCED: &str = r#"{"t":"synced","scope":"files:b"}"#;
+    const ROOT: &str = "/v0/chats/t/files/tree?path=.";
 
     fn root_names(state: &State) -> Vec<String> {
         let root = state.panels.listings.get("").into_iter().flatten();
@@ -449,15 +449,15 @@ mod tests {
         let mut rig = start();
         rig.hear_the_space().await;
         rig.daemon.ok("GET", ROOT, ONE_FILE);
-        rig.data.focus_chat(Some("hc"));
-        let held = Some(r#"{"op":"sub","scope":"files:hw"}"#.to_owned());
+        rig.data.focus_chat(Some("t"));
+        let held = Some(r#"{"op":"sub","scope":"files:b"}"#.to_owned());
         assert_eq!(rig.next_request().await, held);
-        let forge = Some(r#"{"op":"sub","scope":"forge:hw"}"#.to_owned());
+        let forge = Some(r#"{"op":"sub","scope":"forge:b"}"#.to_owned());
         assert_eq!(rig.next_request().await, forge, "and its pull request");
         assert!(rig.until(|state| root_names(state) == ["a.txt"]).await);
         rig.daemon.ok("GET", ROOT, TWO_FILES);
         let status = r#"{"branch":"feature","files":[]}"#;
-        rig.daemon.ok("GET", "/v0/chats/hc/git/status", status);
+        rig.daemon.ok("GET", "/v0/chats/t/git/status", status);
         rig.send(B_CREATED).await;
         assert!(
             rig.until(b_listed_on_feature).await,
@@ -470,9 +470,9 @@ mod tests {
             "a snapshot re-lists the root"
         );
         rig.data.focus_chat(None);
-        let released = Some(r#"{"op":"unsub","scope":"files:hw"}"#.to_owned());
+        let released = Some(r#"{"op":"unsub","scope":"files:b"}"#.to_owned());
         assert_eq!(rig.next_request().await, released);
-        let unforged = Some(r#"{"op":"unsub","scope":"forge:hw"}"#.to_owned());
+        let unforged = Some(r#"{"op":"unsub","scope":"forge:b"}"#.to_owned());
         assert_eq!(rig.next_request().await, unforged);
         rig.data.watch_chats(["bo".to_owned()].into());
         let watched = Some(r#"{"op":"sub","scope":"files:b"}"#.to_owned());

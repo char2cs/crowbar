@@ -1,0 +1,9 @@
+{
+ "session_id": "ed1580ba-ae00-4ad7-a1ce-8691ffe748a4",
+ "transcript_path": "/h/.claude/projects/-ws/ed1580ba-ae00-4ad7-a1ce-8691ffe748a4.jsonl",
+ "cwd": "/ws",
+ "prompt_id": "3e1a44ef-db95-462b-967c-1af5d6a9a72e",
+ "permission_mode": "default",
+ "hook_event_name": "UserPromptSubmit",
+ "prompt": "<task-notification>\n<task-id>a8aabb81fcb908b60</task-id>\n<output-file>/tmp/tasks/a8aabb81fcb908b60.output</output-file>\n<status>completed</status>\n<summary>Agent \"Sub background watch task\" finished</summary>\n<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>\n<result>The background sleep task (`bw99m9sxn`) finished with exit code 0. It was a test command with no real output, so nothing needs follow-up. I still don't have a task from you. What would you like me to do?</result>\n<usage><subagent_tokens>19098</subagent_tokens><tool_uses>3</tool_uses><duration_ms>15771</duration_ms></usage>\n</task-notification>"
+}

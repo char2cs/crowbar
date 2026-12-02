@@ -1,23 +1,21 @@
 mod building;
-mod row_window;
 mod tail_key;
 mod tail_line;
 mod tail_row;
 
 pub(super) use tail_line::TailLine;
 
-use std::rc::Rc;
-
 use sidebar::{Project, ProjectId, ProjectTree};
 
 use crate::column::overview::tail::tail_key::TailKey;
+use crate::panels::Extents;
 
 #[derive(Debug)]
 pub(super) struct Tail {
     key: TailKey,
     order: Vec<usize>,
     lines: Vec<TailLine>,
-    tops: Rc<[f32]>,
+    extents: Extents,
 }
 
 impl Tail {
@@ -27,7 +25,7 @@ impl Tail {
         lines: Vec<TailLine>,
     ) -> Self {
         Self {
-            tops: tops_of(&lines).into(),
+            extents: Extents::Stacked(tops_of(&lines).into()),
             key,
             order,
             lines,
@@ -42,7 +40,7 @@ impl Tail {
     }
 
     pub(super) fn height(&self) -> f32 {
-        self.tops.last().copied().unwrap_or(0.0)
+        self.extents.height()
     }
 }
 

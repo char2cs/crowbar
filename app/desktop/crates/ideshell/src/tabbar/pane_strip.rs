@@ -13,7 +13,8 @@ use crate::tabbar::strip_state::StripState;
 use crate::tabbar::strip_state::input_mode::InputMode;
 use crate::tabbar::tab::strip_tab::StripTab;
 use crate::tabbar::tab::tab_state::TabState;
-use crate::tabbar::tab_actions::{StripKeys, TabAction, TabMove};
+use crate::tabbar::tab_action::TabAction;
+use crate::tabbar::tab_actions::{StripKeys, TabMove, TabOverflow};
 use crate::toprow::row_button::{RowButton, SIZE as BUTTON_SIZE};
 
 pub const STRIP_HEIGHT: f32 = 42.0;
@@ -34,7 +35,7 @@ pub struct PaneStrip {
     pub reorder: TabMove,
     pub add: TabAction,
     pub keys: StripKeys,
-    pub overflow: Vec<OverflowEntry>,
+    pub overflow: TabOverflow,
     pub review: Option<TabAction>,
 }
 
@@ -205,10 +206,9 @@ fn shell_buttons(
 
 fn more_tabs(
     name: &str,
-    entries: Vec<OverflowEntry>,
+    entries: TabOverflow,
     palette: &Palette,
 ) -> impl IntoElement {
-    let rows: Vec<MenuItem> = entries.into_iter().map(row_of).collect();
     let trigger = div()
         .size(px(BUTTON_SIZE))
         .flex()
@@ -220,7 +220,10 @@ fn more_tabs(
         .debug_selector(|| "strip-more".into())
         .child(ui::Icon::new(IconName::CaretDown).size(px(MORE_GLYPH)));
     div().flex_none().child(
-        ui::DropdownMenu::new(id_of(name, "more"), trigger, rows).placement(Placement::BelowEnd),
+        ui::DropdownMenu::lazy(id_of(name, "more"), trigger, move |cx| {
+            entries(cx).into_iter().map(row_of).collect()
+        })
+        .placement(Placement::BelowEnd),
     )
 }
 
@@ -237,6 +240,7 @@ ui::opaque_debug!(PaneStrip);
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
     use std::rc::Rc;
 
     use gpui::{
@@ -248,7 +252,7 @@ mod tests {
     use super::*;
     use crate::tabbar::look::tab_look::TabLook;
     use crate::tabbar::tab::tab_end::TabEnd;
-    use crate::tabbar::tab_actions::{TabActions, TabMove};
+    use crate::tabbar::tab_actions::{TabActions, TabMenu};
 
     fn loose_tab(name: &str) -> StripTab {
         let nothing: TabAction = Rc::new(|_, _| {});
@@ -263,7 +267,7 @@ mod tests {
             look: TabLook::plain(format!("A rather long tab title {name}")),
             state: TabState::Idle,
             end: TabEnd::Close,
-            menu: Rc::from(Vec::new()),
+            menu: Rc::new(|_| Rc::from(Vec::new())),
             actions,
             ringed: false,
         }
@@ -303,33 +307,58 @@ mod tests {
         StripTab { actions, ..tab }
     }
 
-    fn strip_of(
-        tabs: usize,
-        shown: usize,
-        (scroll, moves): (&ScrollHandle, &Moves),
-    ) -> PaneStrip {
+    fn strip_of(held: &Narrow) -> PaneStrip {
         let nothing: TabAction = Rc::new(|_, _| {});
-        let moved = Rc::clone(moves);
+        let moved = Rc::clone(&held.moves);
         let reorder: TabMove = Rc::new(move |pane, index, _, _| {
             moved.borrow_mut().push((pane.as_str().to_owned(), index));
         });
-        let names: Vec<String> = (0..tabs).map(|index| format!("t{index}")).collect();
+        let names: Vec<String> = (0..held.tabs).map(|index| format!("t{index}")).collect();
+        let listed = names.clone();
+        let (menus, entries) = (Rc::clone(&held.asked.menus), Rc::clone(&held.asked.entries));
+        let tabs = names
+            .iter()
+            .map(|name| chosen(loose_tab(name), &held.moves))
+            .map(|tab| StripTab {
+                menu: asking(&menus),
+                ..tab
+            })
+            .collect();
+        let overflow: TabOverflow = Rc::new(move |_| {
+            entries.set(entries.get() + 1);
+            listed.iter().map(|name| entry_named(name)).collect()
+        });
         PaneStrip {
             key: PaneId::new("t0").expect("valid"),
-            scroll: scroll.clone(),
+            scroll: held.scroll.clone(),
             split: Rc::clone(&nothing),
             close: Rc::clone(&nothing),
-            tabs: names
-                .iter()
-                .map(|name| chosen(loose_tab(name), moves))
-                .collect(),
-            shown: Some(shown),
+            tabs,
+            shown: Some(held.shown),
             reorder,
             add: nothing,
             keys: Rc::new(|_, _, _| {}),
-            overflow: names.iter().map(|name| entry_named(name)).collect(),
+            overflow,
             review: Some(Rc::new(|_, _| {})),
         }
+    }
+
+    #[derive(Default)]
+    struct Asked {
+        menus: Rc<Cell<usize>>,
+        entries: Rc<Cell<usize>>,
+    }
+
+    fn close_row() -> MenuItem {
+        MenuItem::Action(MenuAction::new("Close", |_, _| {}))
+    }
+
+    fn asking(menus: &Rc<Cell<usize>>) -> TabMenu {
+        let menus = Rc::clone(menus);
+        Rc::new(move |_| {
+            menus.set(menus.get() + 1);
+            Rc::from(vec![close_row()])
+        })
     }
 
     struct Narrow {
@@ -337,6 +366,7 @@ mod tests {
         shown: usize,
         width: f32,
         moves: Moves,
+        asked: Asked,
         scroll: ScrollHandle,
     }
 
@@ -346,10 +376,7 @@ mod tests {
             _: &mut Window,
             _: &mut Context<'_, Self>,
         ) -> impl IntoElement {
-            let held = (&self.scroll, &self.moves);
-            div()
-                .w(px(self.width))
-                .child(strip_of(self.tabs, self.shown, held))
+            div().w(px(self.width)).child(strip_of(self))
         }
     }
 
@@ -372,6 +399,14 @@ mod tests {
         shape: (usize, usize, f32),
         moves: Moves,
     ) -> &mut gpui::VisualTestContext {
+        opened_asking(cx, shape, (moves, Asked::default()))
+    }
+
+    fn opened_asking(
+        cx: &mut TestAppContext,
+        shape: (usize, usize, f32),
+        (moves, asked): (Moves, Asked),
+    ) -> &mut gpui::VisualTestContext {
         let (tabs, shown, width) = shape;
         cx.update(|cx| {
             ui::init(cx).expect("ui init");
@@ -383,6 +418,7 @@ mod tests {
             shown,
             width,
             moves,
+            asked,
             scroll: ScrollHandle::new(),
         });
         cx.run_until_parked();
@@ -509,6 +545,41 @@ mod tests {
     fn the_more_tabs_caret_appears_only_when_the_tabs_outgrow_the_row(cx: &mut TestAppContext) {
         let crowded = opened(cx, (12, 300.0)).debug_bounds("strip-more").is_some();
         assert!(crowded, "twelve tabs do not fit in 300 px");
+    }
+
+    #[gpui::test]
+    fn the_more_tabs_entries_are_asked_for_only_when_the_caret_opens_them(cx: &mut TestAppContext) {
+        ui::testing::answer_menus(cx, |_| None);
+        let asked = Asked::default();
+        let entries = Rc::clone(&asked.entries);
+        let shape = (12, 0, 400.0);
+        let cx = opened_asking(cx, shape, (Moves::default(), asked));
+        let caret = cx.debug_bounds("strip-more").unwrap_or_default();
+        let before = entries.get();
+        cx.simulate_click(caret.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!((before, entries.get()), (0, 1), "built on the click");
+    }
+
+    #[gpui::test]
+    fn a_tab_builds_its_menu_only_when_it_is_right_clicked(cx: &mut TestAppContext) {
+        ui::testing::answer_menus(cx, |_| None);
+        let asked = Asked::default();
+        let menus = Rc::clone(&asked.menus);
+        let cx = opened_asking(cx, (12, 0, 1200.0), (Moves::default(), asked));
+        let tab = cx
+            .debug_bounds("strip-tab-frame-t1")
+            .unwrap_or_default()
+            .center();
+        let before = menus.get();
+        cx.simulate_mouse_down(tab, gpui::MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(tab, gpui::MouseButton::Right, Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(
+            (before, menus.get()),
+            (0, 1),
+            "none of twelve until one is opened"
+        );
     }
 
     #[gpui::test]

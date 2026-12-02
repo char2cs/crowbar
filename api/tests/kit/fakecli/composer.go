@@ -27,10 +27,12 @@ const (
 type composer struct {
 	out         io.Writer
 	submitted   string
+	interrupted string
 	prefix      string
 	ghost       string
 	busy        bool
 	caretHome   bool
+	pasteOnly   bool
 	draft       string
 	inPaste     bool
 	unprocessed string
@@ -42,13 +44,15 @@ func composerFromEnv(out io.Writer, dir, seg string) *composer {
 		prefix = defaultPrefix
 	}
 	return &composer{
-		out:       out,
-		submitted: filepath.Join(dir, seg+".submitted"),
-		prefix:    prefix,
-		ghost:     os.Getenv("FAKECLI_COMPOSER_GHOST"),
-		busy:      os.Getenv("FAKECLI_COMPOSER_BUSY") != "",
-		caretHome: os.Getenv("FAKECLI_COMPOSER_CARET_HOME") != "",
-		draft:     os.Getenv("FAKECLI_COMPOSER_DRAFT"),
+		out:         out,
+		submitted:   filepath.Join(dir, seg+".submitted"),
+		interrupted: filepath.Join(dir, seg+".interrupted"),
+		prefix:      prefix,
+		ghost:       os.Getenv("FAKECLI_COMPOSER_GHOST"),
+		busy:        os.Getenv("FAKECLI_COMPOSER_BUSY") != "",
+		caretHome:   os.Getenv("FAKECLI_COMPOSER_CARET_HOME") != "",
+		pasteOnly:   os.Getenv("FAKECLI_COMPOSER_PASTE_ONLY") != "",
+		draft:       os.Getenv("FAKECLI_COMPOSER_DRAFT"),
 	}
 }
 
@@ -145,6 +149,9 @@ func (c *composer) stepTyped() (bool, error) {
 		c.unprocessed = c.unprocessed[len(pasteStart):]
 		c.inPaste = true
 		return true, nil
+	case c.unprocessed == "\x1b":
+		c.unprocessed = ""
+		return false, appendLine(c.interrupted, c.draft)
 	case strings.HasPrefix(pasteStart, c.unprocessed):
 		return false, nil
 	case c.unprocessed[0] == '\r':
@@ -153,6 +160,9 @@ func (c *composer) stepTyped() (bool, error) {
 	}
 	typed := c.unprocessed[:1]
 	c.unprocessed = c.unprocessed[1:]
+	if c.pasteOnly {
+		return true, nil
+	}
 	c.take(typed)
 	if c.busy {
 		return true, nil
@@ -171,20 +181,24 @@ func (c *composer) submit() error {
 	if c.busy {
 		return nil
 	}
-	line, err := json.Marshal(c.draft)
-	if err != nil {
-		return err
-	}
-	f, err := os.OpenFile(c.submitted, os.O_APPEND|os.O_CREATE|os.O_WRONLY|syscall.O_CLOEXEC, 0o600)
-	if err != nil {
-		return err
-	}
-	_, werr := f.Write(append(line, '\n'))
-	if err := errors.Join(werr, f.Close()); err != nil {
+	if err := appendLine(c.submitted, c.draft); err != nil {
 		return err
 	}
 	c.draft = ""
 	return c.paint()
+}
+
+func appendLine(path, text string) error {
+	line, err := json.Marshal(text)
+	if err != nil {
+		return err
+	}
+	f, err := os.OpenFile(filepath.Clean(path), os.O_APPEND|os.O_CREATE|os.O_WRONLY|syscall.O_CLOEXEC, 0o600)
+	if err != nil {
+		return err
+	}
+	_, werr := f.Write(append(line, '\n'))
+	return errors.Join(werr, f.Close())
 }
 
 func partialSuffix(s, marker string) int {

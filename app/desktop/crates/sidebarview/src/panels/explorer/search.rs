@@ -2,7 +2,9 @@ mod file_search;
 mod filter_button;
 mod match_direction;
 
-pub(crate) use file_search::{FileSearch, highlight, opens_search};
+pub(crate) use file_search::{FileSearch, highlight, matching, opens_search};
+
+use std::rc::Rc;
 
 use gpui::{
     AnyElement, AppContext as _, Context, InteractiveElement, IntoElement, ParentElement, Pixels,
@@ -12,7 +14,7 @@ use sidebar::FileRow;
 use ui::{IconName, Surface, TextInput, TextInputEvent, TextInputStyle};
 
 use crate::overlays::filter_menu;
-use crate::panels::explorer::search::file_search::{matching, step_match};
+use crate::panels::explorer::search::file_search::step_match;
 use crate::panels::explorer::search::filter_button::{ClickHandler, FilterButton};
 use crate::panels::explorer::search::match_direction::MatchDirection;
 use crate::sidebar::Sidebar;
@@ -83,17 +85,8 @@ impl Sidebar {
         cx.notify();
     }
 
-    pub(crate) fn visible_files(&self) -> Vec<FileRow> {
-        let view = self.data.file_tree_view();
-        let rows = view.visible(self.data.files());
-        let rows = match &self.search {
-            Some(search) => matching(rows, &search.query),
-            None => rows,
-        };
-        if view.compact_folders {
-            return FileRow::compacted(&rows);
-        }
-        rows
+    pub(crate) fn visible_files(&mut self) -> Rc<[FileRow]> {
+        Rc::clone(&self.file_list().rows)
     }
 
     fn search_key(
@@ -113,12 +106,12 @@ impl Sidebar {
         direction: MatchDirection,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(search) = self.search.as_ref() else {
+        let Some(query) = self.search.as_ref().map(|search| search.query.clone()) else {
             return;
         };
         let rows = self.visible_files();
         let selected = self.tree.files().selected();
-        let next = step_match(&rows, (&search.query, selected), direction);
+        let next = step_match(&rows, (&query, selected), direction);
         if let Some(path) = next {
             self.tree.select_file(Some(path));
             cx.notify();
@@ -171,10 +164,10 @@ mod tests {
         sidebar: &gpui::Entity<Sidebar>,
         cx: &mut gpui::VisualTestContext,
     ) -> Vec<String> {
-        sidebar.read_with(cx, |this, _| {
+        sidebar.update(cx, |this, _| {
             this.visible_files()
-                .into_iter()
-                .map(|row| row.name)
+                .iter()
+                .map(|row| row.name.clone())
                 .collect()
         })
     }

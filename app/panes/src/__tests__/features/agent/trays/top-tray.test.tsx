@@ -22,8 +22,8 @@ describe('TopTray', () => {
         void chatStore.setState({
           outbox: {
             'chat-1': [
-              { requestId: 'r0', wsId: 'ws', text: 'lost', state: 'failed', steer: false },
-              { requestId: 'r1', wsId: 'ws', text: 'later', state: 'queued', steer: false },
+              { requestId: 'r0', wsId: 'ws', text: 'lost', state: 'failed', acceptsDuring: [] },
+              { requestId: 'r1', wsId: 'ws', text: 'later', state: 'queued', acceptsDuring: [] },
             ],
           },
         }),
@@ -38,7 +38,9 @@ describe('TopTray', () => {
   it('shows a failed send alone', () => {
     chatStore.setState({
       outbox: {
-        'chat-1': [{ requestId: 'r0', wsId: 'ws', text: 'lost', state: 'failed', steer: false }],
+        'chat-1': [
+          { requestId: 'r0', wsId: 'ws', text: 'lost', state: 'failed', acceptsDuring: [] },
+        ],
       },
     })
     render(<TopTray chatId="chat-1" plan={undefined} {...rest} />)

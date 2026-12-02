@@ -141,14 +141,13 @@ func TestReplayPriorPrompt_ACarrierItCannotReadIsAnError(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoLiveRunner)
 }
 
-func TestReplayPriorPrompt_APromptWhoseCarrierIsStillLaunchingKeepsTheChatBusy(t *testing.T) {
+func TestRequireNoPendingPrompt_APromptWhoseCarrierIsStillLaunchingKeepsTheChatBusy(t *testing.T) {
 	h := newSpawnHarness(t, engineagents.SurfaceChat)
 	h.rs.live.launching.Store("runner-launching", true)
 	appendPrompt(t, h.rs.ledger, "req-1", "runner-launching")
 
-	_, done, err := h.rs.replayPriorPrompt(t.Context(), "chat-1", "req-2", "next")
+	err := h.rs.requireNoPendingPrompt(t.Context(), "chat-1")
 
-	assert.True(t, done)
 	require.ErrorIs(t, err, ErrPromptBusy)
 	assert.Equal(t, ledger.PromptStatusPending, promptReceipt(t, h.rs.ledger, "req-1").Status,
 		"the first prompt is still owed its delivery")
@@ -194,7 +193,7 @@ func TestSpawnFailure_ALostSessionIsSessionLost(t *testing.T) {
 	assert.ErrorIs(t, spawnFailure(t.Context(), errors.New("fork failed")), ErrPromptOutcomeUnknown)
 }
 
-func TestRegression_SubmitPrompt_PromptsSentWhileATurnRunsQueueBehindEachOther(t *testing.T) {
+func TestRegression_SubmitPrompt_EveryPromptSentWhileATurnRunsIsHandedOverAtOnce(t *testing.T) {
 	f := newTypedFixture(t, &typingTerm{screen: emptyComposer(t)})
 	running, err := ledger.NewRow(ledger.KindTurnStarted, "T-1", "", ledger.TurnStarted{RunnerID: f.live.ID})
 	require.NoError(t, err)
@@ -203,14 +202,15 @@ func TestRegression_SubmitPrompt_PromptsSentWhileATurnRunsQueueBehindEachOther(t
 
 	_, err = f.h.rs.SubmitPrompt(t.Context(), f.h.chatID, "first", first)
 	require.NoError(t, err)
-	_, err = f.h.rs.SubmitPrompt(t.Context(), f.h.chatID, "second", second)
-	require.NoError(t, err)
-	_, err = f.h.rs.SubmitPrompt(t.Context(), f.h.chatID, "/compact", command)
+	_, secondErr := f.h.rs.SubmitPrompt(t.Context(), f.h.chatID, "second", second)
+	_, commandErr := f.h.rs.SubmitPrompt(t.Context(), f.h.chatID, "/compact", command)
 
-	require.ErrorIs(t, err, ErrPromptBusy, "a command cannot queue behind them")
+	require.NoError(t, secondErr, "the CLI's harness decides when it runs")
+	require.ErrorIs(t, commandErr, ErrPromptBusy, "a command cannot go in mid-turn")
 	pending := chatState(t, f.h.rs.ledger).PendingPrompts()
 	require.Len(t, pending, 2)
 	assert.Equal(t, []string{first, second}, []string{pending[0].RequestID, pending[1].RequestID})
-	assert.Equal(t, ledger.DeliverySteer, pending[1].Delivery)
-	assert.Empty(t, f.term.written(), "queued behind the turn, nothing typed into it")
+	writes := f.term.written()
+	require.Len(t, writes, 2, "each is pasted into the running CLI")
+	assert.Contains(t, writes[1].data, "second")
 }

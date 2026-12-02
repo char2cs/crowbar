@@ -34,16 +34,9 @@ impl Dot {
         self.opacities.get(frame).copied().unwrap_or(0.0)
     }
 
-    pub(crate) fn left(&self) -> f32 {
-        self.x - self.radius
-    }
-
-    pub(crate) fn top(&self) -> f32 {
-        self.y - self.radius
-    }
-
-    pub(crate) fn diameter(&self) -> f32 {
-        self.radius * 2.0
+    pub(crate) fn circle(&self) -> String {
+        let Self { x, y, radius, .. } = self;
+        format!(r#"<circle cx="{x}" cy="{y}" r="{radius}"/>"#)
     }
 }
 
@@ -54,11 +47,11 @@ mod tests {
     const CIRCLE: &str = r#" cx="9" cy="3" r="2" fill-opacity="1"><animate attributeName="fill-opacity" values="1;0.15;0.5" dur="0.27s"/></circle>"#;
 
     #[test]
-    fn a_dot_reads_its_box_and_one_opacity_per_frame() {
+    fn a_dot_reads_its_circle_and_one_opacity_per_frame() {
         let dot = Dot::parse(CIRCLE).expect("parses");
-        assert_eq!((dot.left(), dot.top(), dot.diameter()), (7.0, 1.0, 4.0));
         assert_eq!(dot.frames(), 3);
-        assert_eq!(dot.opacity(1), 0.15);
-        assert_eq!(dot.opacity(9), 0.0, "past the timeline");
+        assert_eq!(dot.circle(), r#"<circle cx="9" cy="3" r="2"/>"#);
+        let seen = [0, 1, 9].map(|frame| dot.opacity(frame).to_string());
+        assert_eq!(seen, ["1", "0.15", "0"], "zero past the timeline");
     }
 }

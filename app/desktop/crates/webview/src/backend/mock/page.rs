@@ -1,10 +1,10 @@
 use crate::backend::mock::call::Call;
 use crate::backend::mock::mock_platform::MockPlatform;
 use crate::backend::view::page_control::PageControl;
-use crate::backend::view::view_capture::ViewCapture;
+use crate::backend::view::view_capture::{Captured, Revealed, ViewCapture};
 use crate::backend::view::view_cutout::ViewCutout;
 use crate::backend::view::view_probe::ViewProbe;
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::view::Id;
 use crate::view::Snapshot;
 use crate::view::{Bounds, Corners};
@@ -55,12 +55,47 @@ impl ViewProbe for MockPlatform {
 }
 
 impl ViewCapture for MockPlatform {
-    fn snapshot(
+    fn capture(
         &self,
         id: Id,
-    ) -> Result<Option<Snapshot>> {
-        self.record(Call::Snapshot { id });
-        Ok(None)
+        done: Captured,
+    ) -> Result<()> {
+        self.require_live(id)?;
+        self.record(Call::Capture { id });
+        self.captures.borrow_mut().insert(id, done);
+        Ok(())
+    }
+
+    fn reveal(
+        &self,
+        id: Id,
+        done: Revealed,
+    ) -> Result<()> {
+        self.require_live(id)?;
+        self.record(Call::Reveal { id });
+        self.reveals.borrow_mut().insert(id, done);
+        Ok(())
+    }
+}
+
+impl MockPlatform {
+    pub fn answer_capture(
+        &self,
+        id: Id,
+        snapshot: Option<Snapshot>,
+    ) -> Result<()> {
+        let done = self.captures.borrow_mut().remove(&id);
+        done.ok_or(Error::UnknownWebView(id))?(snapshot);
+        Ok(())
+    }
+
+    pub fn finish_reveal(
+        &self,
+        id: Id,
+    ) -> Result<()> {
+        let done = self.reveals.borrow_mut().remove(&id);
+        done.ok_or(Error::UnknownWebView(id))?();
+        Ok(())
     }
 }
 
@@ -91,7 +126,6 @@ mod tests {
     use std::sync::{Arc, mpsc};
 
     use super::*;
-    use crate::error::Error;
 
     #[test]
     fn a_question_is_recorded_and_the_test_answers_it_once() {
@@ -117,22 +151,25 @@ mod tests {
     }
 
     #[test]
-    fn scripts_and_navigation_need_a_live_view_and_snapshots_are_recorded() {
+    fn a_capture_and_a_reveal_wait_until_the_test_finishes_them() {
         let mock = MockPlatform::default();
-        let id = Id(3);
-        assert!(
-            matches!(mock.eval(id, "1"), Err(Error::UnknownWebView(_))),
-            "eval"
-        );
-        assert!(
-            matches!(mock.navigate(id, "x"), Err(Error::UnknownWebView(_))),
-            "navigate"
-        );
-        assert!(matches!(mock.snapshot(id), Ok(None)), "no pixels");
-        assert_eq!(
-            mock.calls(),
-            [Call::Snapshot { id }],
-            "only the snapshot was recorded"
-        );
+        let id = Id(2);
+        mock.live.borrow_mut().insert(id, Arc::new(|_| {}));
+        let (sink, heard) = mpsc::channel();
+        let shot = sink.clone();
+        mock.capture(
+            id,
+            Box::new(move |found| shot.send(found.is_some()).unwrap_or_default()),
+        )
+        .unwrap();
+        mock.reveal(id, Box::new(move || sink.send(true).unwrap_or_default()))
+            .unwrap();
+        assert!(heard.try_recv().is_err(), "both wait");
+        let pixels = Snapshot::new((1, 1), vec![0; 4]);
+        mock.answer_capture(id, pixels).unwrap();
+        mock.finish_reveal(id).unwrap();
+        assert_eq!(heard.try_iter().collect::<Vec<_>>(), [true, true]);
+        assert_eq!(mock.calls(), [Call::Capture { id }, Call::Reveal { id }]);
+        assert!(mock.answer_capture(id, None).is_err(), "answered once");
     }
 }

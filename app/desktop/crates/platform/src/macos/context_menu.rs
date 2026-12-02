@@ -5,10 +5,14 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSPoint, NSString};
 
+mod menu_pick;
+mod menu_row;
+
+pub use menu_row::MenuRow;
+
 use crate::macos::appkit_parent::AppkitParent;
+use crate::macos::context_menu::menu_pick::MenuPick;
 use crate::macos::frost::Frost;
-use crate::macos::menu_pick::MenuPick;
-use crate::macos::menu_row::MenuRow;
 
 #[derive(Debug)]
 pub struct ContextMenu {

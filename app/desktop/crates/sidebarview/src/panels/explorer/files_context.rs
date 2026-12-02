@@ -1,9 +1,12 @@
+use gpui::{AnyElement, IntoElement};
 use sidebar::{
     CopyNote, Editing, Expansion, FileDrop, FileKind, FileRow, GitStatus, MenuScope, NewEntry,
 };
+use std::ops::Range;
 use std::rc::Rc;
 
 use crate::panels::chats::RowInput;
+use crate::panels::explorer::file_list::{FileList, Slot};
 use crate::panels::explorer::file_tree_entry::FileTreeEntry;
 use crate::panels::explorer::file_tree_row::FileTreeRow;
 use crate::panels::explorer::file_tree_row::TreeLook;
@@ -22,10 +25,10 @@ pub(crate) struct FilesContext {
     pub(crate) look: TreeLook,
 }
 
-fn entry(row: FileRow) -> FileTreeEntry {
+fn entry(row: &FileRow) -> FileTreeEntry {
     FileTreeEntry {
-        path: row.path,
-        name: row.name,
+        path: row.path.clone(),
+        name: row.name.clone(),
         depth: row.depth,
         kind: row.kind,
         status: row.status,
@@ -83,20 +86,13 @@ impl FilesContext {
         }
     }
 
-    fn draft_in(
+    fn draft_at(
         &self,
         (dir, depth): (&str, u8),
     ) -> Option<FileTreeRow> {
-        let Editing::Creating {
-            dir: target,
-            entry: new,
-        } = &self.editing
-        else {
+        let Editing::Creating { entry: new, .. } = &self.editing else {
             return None;
         };
-        if target != dir {
-            return None;
-        }
         let kind = match new {
             NewEntry::File => FileKind::File,
             NewEntry::Folder => FileKind::Directory(Expansion::Collapsed),
@@ -112,43 +108,51 @@ impl FilesContext {
         Some(self.row(draft, self.input.clone()))
     }
 
+    fn row_at(
+        &self,
+        list: &FileList,
+        at: usize,
+    ) -> Option<FileTreeRow> {
+        let mut row = match list.slot(at)? {
+            Slot::File(file) => self.row(entry(file), self.rename_input(&file.path)),
+            Slot::Draft { dir, depth } => self.draft_at((dir, depth))?,
+        };
+        row.neighbours = neighbours(&list.depths, at);
+        Some(row)
+    }
+
+    pub(crate) fn window(
+        &self,
+        list: &FileList,
+        range: Range<usize>,
+    ) -> Vec<AnyElement> {
+        let rows = range.filter_map(|at| self.row_at(list, at));
+        rows.map(IntoElement::into_any_element).collect()
+    }
+
     pub(crate) fn stuck(
         &self,
-        rows: &[FileTreeRow],
+        list: &FileList,
         top: usize,
     ) -> Vec<FileTreeRow> {
-        let depths: Vec<u8> = rows.iter().map(|row| row.entry.depth).collect();
-        let pinned = sticky_ancestors(&depths, top).into_iter();
-        let entries = pinned.filter_map(|at| rows.get(at).map(|row| row.entry.clone()));
+        let pinned = sticky_ancestors(&list.depths, top).into_iter();
+        let files = pinned.filter_map(|at| match list.slot(at)? {
+            Slot::File(file) => Some(entry(file)),
+            Slot::Draft { .. } => None,
+        });
         let row = |entry| FileTreeRow {
             selected: false,
             ..self.row(entry, None)
         };
-        entries.map(row).collect()
-    }
-
-    pub(crate) fn rows(
-        &self,
-        files: Vec<FileRow>,
-    ) -> Vec<FileTreeRow> {
-        let mut rows: Vec<FileTreeRow> = self.draft_in(("", 0)).into_iter().collect();
-        for file in files {
-            let (path, below) = (file.path.clone(), file.depth.saturating_add(1));
-            let input = self.rename_input(&path);
-            rows.push(self.row(entry(file), input));
-            rows.extend(self.draft_in((&path, below)));
-        }
-        let depths: Vec<u8> = rows.iter().map(|row| row.entry.depth).collect();
-        for (at, row) in rows.iter_mut().enumerate() {
-            row.neighbours = neighbours(&depths, at);
-        }
-        rows
+        files.map(row).collect()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::panels::explorer::file_list::ListKey;
+    use sidebar::FileTreeView;
 
     fn file(
         path: &str,
@@ -162,6 +166,29 @@ mod tests {
             kind,
             status: GitStatus::Clean,
         }
+    }
+
+    fn listed(editing: &Editing) -> FileList {
+        let draft = match editing {
+            Editing::Creating { dir, .. } => Some(dir.clone()),
+            _ => None,
+        };
+        let key = ListKey {
+            stamp: Some(1),
+            view: FileTreeView::default(),
+            query: String::new(),
+            draft,
+        };
+        FileList::of(files(), key)
+    }
+
+    fn built(
+        context: &FilesContext,
+        list: &FileList,
+    ) -> Vec<FileTreeRow> {
+        (0..list.len())
+            .filter_map(|at| context.row_at(list, at))
+            .collect()
     }
 
     fn context(editing: Editing) -> FilesContext {
@@ -184,14 +211,14 @@ mod tests {
             selected: Some("src".into()),
             ..context(Editing::default())
         };
-        let rows = selecting.rows(files());
-        let pinned = selecting.stuck(&rows, 1);
+        let list = listed(&Editing::default());
+        let pinned = selecting.stuck(&list, 1);
         let drawn: Vec<(&str, bool)> = pinned
             .iter()
             .map(|row| (row.entry.path.as_str(), row.selected))
             .collect();
         assert_eq!(drawn, [("src", false)]);
-        assert!(selecting.stuck(&rows, 0).is_empty());
+        assert!(selecting.stuck(&list, 0).is_empty());
     }
 
     #[test]
@@ -200,7 +227,7 @@ mod tests {
             cut: vec!["src/a.rs".into()],
             ..context(Editing::default())
         };
-        let rows = staged.rows(files());
+        let rows = built(&staged, &listed(&Editing::default()));
         let cut: Vec<(&str, bool)> = rows
             .iter()
             .map(|row| (row.entry.path.as_str(), row.cut))
@@ -244,7 +271,8 @@ mod tests {
             ),
         ];
         for (name, editing, want) in cases {
-            let rows = context(editing).rows(files());
+            let list = listed(&editing);
+            let rows = built(&context(editing), &list);
             assert_eq!(paths(&rows), want, "{name}");
         }
     }
@@ -255,7 +283,8 @@ mod tests {
             dir: "src".into(),
             entry: NewEntry::File,
         };
-        let rows = context(creating).rows(files());
+        let list = listed(&creating);
+        let rows = built(&context(creating), &list);
         let placed: Vec<_> = rows
             .iter()
             .map(|row| (row.entry.depth, row.neighbours))

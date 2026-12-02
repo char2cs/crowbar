@@ -21,17 +21,27 @@
     if (event.shiftKey) parts.push('shift');
     if (event.altKey) parts.push('alt');
     const digit = /^Digit([0-9])$/.exec(event.code);
-    parts.push(digit ? digit[1] : event.key.toLowerCase());
+    const letter = !/^[ -~]$/.test(event.key) && /^Key([A-Z])$/.exec(event.code);
+    const named = digit || letter;
+    parts.push((named ? named[1] : event.key).toLowerCase());
     return parts.join('+');
   };
-  window.addEventListener('keydown', (event) => {
+  const forward = (event) => {
+    if (event.defaultPrevented) return;
     const pressed = chord(event);
     const hit = bindings.find((binding) => binding.keys === pressed);
     if (!hit) return;
-    if (hit.precedence === 'page' && event.defaultPrevented) return;
     event.preventDefault();
     crowbar.post(JSON.stringify({ sdk: 1, kind: 'command.run', command: hit.command }));
-  });
+  };
+  window.addEventListener(
+    'keydown',
+    () => {
+      window.removeEventListener('keydown', forward);
+      window.addEventListener('keydown', forward);
+    },
+    true,
+  );
   let hovered = false;
   const hover = (value) => {
     if (hovered === value) return;

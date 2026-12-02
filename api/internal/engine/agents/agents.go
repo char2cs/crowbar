@@ -75,10 +75,9 @@ type Agent interface {
 
 	PromptLeadingSigils() (chars []string, escape string)
 
-	PromptSteer(text string) (stdout string, ok bool)
 	PromptType() (typing PromptTyping, ok bool)
 	CanType(text string) bool
-	PromptTypeWrites(text string) (writes [][]byte, ok bool)
+	PromptTypeWrite(text string) (write []byte, ok bool)
 	ComposerEmpty(screen ComposerScreen) bool
 	ToolDenial(reason string) (stdout string, ok bool)
 	PromptIsCommand(text string) bool
@@ -121,6 +120,8 @@ type Agent interface {
 	EventSurfaces(canonical string) []string
 
 	AnswerEndsAtAction() bool
+
+	OpensTurn(canonical string) bool
 
 	SurfaceChannel(surface string) string
 
@@ -168,7 +169,9 @@ func (a *agent) Capabilities() Capabilities {
 	if ps := a.spec.Presentation.PromptSubmit; ps != nil {
 		caps.PromptSubmit = true
 		caps.Delivery = ps.Strategy
-		caps.PromptSteer = ps.Steer != nil
+		if ps.Type != nil {
+			caps.PromptAcceptsDuring = slices.Clone(ps.Type.AcceptsDuring)
+		}
 	}
 	return caps
 }
@@ -321,6 +324,10 @@ func (a *agent) TransportFor(canonical string) string {
 
 func (a *agent) EventSurfaces(canonical string) []string {
 	return a.spec.EventSurfaces(canonical)
+}
+
+func (a *agent) OpensTurn(canonical string) bool {
+	return a.spec.Events[canonical].OpensTurn
 }
 
 func (a *agent) AnswerEndsAtAction() bool {

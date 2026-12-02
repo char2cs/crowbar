@@ -35,6 +35,9 @@ impl ShellView {
             cx.subscribe_in(&built.layout, window, |this, _, event, window, cx| {
                 this.on_layout(event, window, cx);
             }),
+            cx.subscribe(&built.pane_area.frozen, |this, _, painted, cx| {
+                this.on_page_painted(painted, cx);
+            }),
             cx.subscribe(
                 &built.sidebar,
                 |this, source, event: &sidebarview::Event, cx| {

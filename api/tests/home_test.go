@@ -177,3 +177,24 @@ func TestRegression_HomeFilesRenameContract(t *testing.T) {
 		map[string]string{"oldPath": "RENAMED.md", "newPath": "AGAIN.md"}, http.StatusBadRequest).
 		Body.Close()
 }
+
+func TestRegression_HomeChatGitStatus(t *testing.T) {
+	h := newHarness(t)
+	writeLiveStubProviderDescriptor(t, h)
+	imported := importProject(t, h)
+
+	var created struct {
+		ID string `json:"id"`
+	}
+	h.post("/v0/projects/"+imported.projectID+"/home/chats",
+		map[string]string{"provider": "livestub"}, http.StatusCreated, &created)
+	require.NotEmpty(t, created.ID)
+	h.Quiesce()
+
+	chatGit := "/v0/chats/" + created.ID + "/git"
+	msg := h.mutationError(http.MethodGet, chatGit+"/status", nil, http.StatusConflict)
+	assert.Contains(t, msg, "no git repository")
+	h.mutationError(http.MethodPost, chatGit+"/stage",
+		map[string]any{"paths": []string{"README.md"}}, http.StatusConflict)
+	h.mutationError(http.MethodGet, "/v0/chats/"+created.ID+"/review/files", nil, http.StatusConflict)
+}

@@ -1,0 +1,9 @@
+{
+ "session_id": "ed1580ba-ae00-4ad7-a1ce-8691ffe748a4",
+ "transcript_path": "/h/.claude/projects/-ws/ed1580ba-ae00-4ad7-a1ce-8691ffe748a4.jsonl",
+ "cwd": "/ws",
+ "prompt_id": "2f8bff02-486a-4039-9a76-af8977ec10a9",
+ "permission_mode": "default",
+ "hook_event_name": "UserPromptSubmit",
+ "prompt": "Do exactly these steps and nothing else. 1) Run the Bash tool with command \"sleep 25; echo main-done\" and run_in_background true. 2) Use the Monitor tool with command \"sleep 3; echo hello; sleep 20\" , description \"main watch\", persistent false, timeout_ms 60000. 3) Launch one general-purpose subagent with the Agent tool, run_in_background true, with this prompt: \"Run the Bash tool with command \\\"sleep 12; echo sub-done\\\" and run_in_background true. Then use the Monitor tool with command \\\"sleep 4; echo sub-hello; sleep 6\\\", description \\\"sub watch\\\", persistent false, timeout_ms 60000. Then reply WAITING and end. When notified later, reply OK.\" 4) Then reply DONE. For any later notification reply OK."
+}

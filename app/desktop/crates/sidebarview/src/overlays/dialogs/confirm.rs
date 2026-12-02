@@ -123,7 +123,7 @@ mod tests {
     }
 
     fn shown(
-        sidebar: &Sidebar,
+        sidebar: &mut Sidebar,
         row: &RowId,
     ) -> bool {
         let held = sidebar.tree.removals().tray().get(row).is_some();
@@ -148,7 +148,7 @@ mod tests {
             let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
             asked_to_discard(&sidebar, cx);
             assert_eq!(recorder.sent(), sent, "{pressed:?}: sent");
-            let shown = sidebar.read_with(cx, |this, _| shown(this, &chat));
+            let shown = sidebar.update(cx, |this, _| shown(this, &chat));
             assert_eq!(shown, back, "{pressed:?}: the row is back only when kept");
         }
     }

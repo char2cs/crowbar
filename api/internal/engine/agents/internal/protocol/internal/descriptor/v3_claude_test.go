@@ -2,6 +2,7 @@ package descriptor_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -232,5 +233,25 @@ func TestClaudeDescriptor_ATurnFailureCarriesItsNeutralKind(t *testing.T) {
 		}
 		expectEq(t, stopped+" kind", ev.Failure.Kind, want)
 		expectEq(t, stopped+" reason", ev.Failure.Reason, stopped)
+	}
+}
+
+func TestClaudeDescriptor_APastedPromptIsTheTextThatWasPasted(t *testing.T) {
+	d := loadDescriptor(t, "claude")
+	lines := []string{"Reply with only the word OK. Ignore the filler below."}
+	for i := range 120 {
+		lines = append(lines, fmt.Sprintf("filler line %03d: the quick brown fox jumps over the lazy dog again", i))
+	}
+	want := strings.Join(append(lines, "END-MARKER-7731"), "\n")
+	for _, file := range []string{"UserPromptSubmit.Pasted.json", "UserPromptSubmit.PastedQueued.json"} {
+		raw, err := os.ReadFile(fixtureRoot + "/claude/" + file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ev, err := inbound.Parse(d, spec.HookUserPrompt, raw, spec.ChannelHooks)
+		if err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		expectEq(t, file+" message", ev.Message, want)
 	}
 }

@@ -121,6 +121,21 @@ impl Fixture {
         synced(&mut self.host, &snapshot)
     }
 
+    pub(crate) fn freeze_covered(&mut self) {
+        for view in self.mock.live_views() {
+            let shot = webview::Snapshot::new((1, 1), vec![0, 0, 0, 255]);
+            let answered = self.mock.answer_capture(view, shot).is_ok();
+            assert!(answered || !self.mock.calls().is_empty());
+        }
+        let notices = std::iter::from_fn(|| self.host.notices().try_recv().ok());
+        for notice in notices.collect::<Vec<_>>() {
+            self.host.take_notice(notice).unwrap();
+        }
+        for page in self.host.frozen_pages() {
+            self.host.painted(&page.at.pane, page.ticket).unwrap();
+        }
+    }
+
     pub(crate) fn ipc(
         &mut self,
         message: IpcMessage,

@@ -1,6 +1,6 @@
 use x11rb::protocol::xproto::Rectangle;
 
-use crate::linux::float::card::Card;
+use crate::card::Card;
 
 pub(crate) fn rectangles(cards: &[Card]) -> Vec<Rectangle> {
     cards.iter().flat_map(card_rows).collect()

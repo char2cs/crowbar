@@ -4,9 +4,6 @@ use gpui::{AssetSource, SharedString};
 
 use crate::foundation::icon::icon_name::IconName;
 
-pub(crate) const WORDMARK_PATH: &str = "brand/crowbar-wordmark.svg";
-const WORDMARK: &[u8] = include_bytes!("../../../assets/brand/crowbar-wordmark.svg");
-
 const KIT: &[(&str, &str)] = &[
     ("icons/case-sensitive.svg", "icons/regular/text-aa.svg"),
     ("icons/replace.svg", "icons/regular/swap.svg"),
@@ -31,9 +28,6 @@ impl AssetSource for Assets {
         &self,
         path: &str,
     ) -> gpui::Result<Option<Cow<'static, [u8]>>> {
-        if path == WORDMARK_PATH {
-            return Ok(Some(Cow::Borrowed(WORDMARK)));
-        }
         let path = KIT
             .iter()
             .find(|(asked, _)| *asked == path)
@@ -96,7 +90,6 @@ mod tests {
             ("icons/regular/scissors.svg", true),
             ("icons/regular/copy-simple.svg", true),
             ("icons/regular/nope.svg", false),
-            ("brand/crowbar-wordmark.svg", true),
         ];
         for &(path, embedded) in CASES {
             let found = assets().load(path).expect("load");

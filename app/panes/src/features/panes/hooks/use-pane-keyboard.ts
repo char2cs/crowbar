@@ -46,6 +46,7 @@ export function usePaneKeyboard() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return
       const matches = (commandId: string): boolean => {
         const chord = chordMap[commandId]
         return chord ? eventMatchesChord(e, chord) : false

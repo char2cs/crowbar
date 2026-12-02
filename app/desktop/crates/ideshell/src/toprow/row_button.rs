@@ -4,7 +4,7 @@ use gpui::{
 };
 use ui::{HoverFill, Icon, IconName, Surface, Theme, Tooltip, TooltipSide, radius};
 
-use crate::tabbar::tab_actions::TabAction;
+use crate::tabbar::tab_action::TabAction;
 
 pub(crate) const SIZE: f32 = 28.0;
 const GLYPH: f32 = 16.0;

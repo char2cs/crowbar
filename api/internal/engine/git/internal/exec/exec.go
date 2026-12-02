@@ -24,6 +24,11 @@ var (
 
 const GitOpTimeout = 60 * time.Second
 
+const (
+	noDirMessage  = "no working directory given"
+	fatalExitCode = 128
+)
+
 const waitDelay = 3 * time.Second
 
 func gitEnv() []string {
@@ -102,6 +107,9 @@ func run(
 	hasStdin bool,
 	args ...string,
 ) Result {
+	if dir == "" {
+		return Result{Stderr: noDirMessage, ExitCode: fatalExitCode}
+	}
 	if !perf.Enabled() {
 		return runInner(ctx, dir, stdin, hasStdin, args...)
 	}

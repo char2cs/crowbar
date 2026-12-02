@@ -7,7 +7,6 @@ import {
 } from '@/features/agent/stores/lib/transcript-items'
 
 export function applyShell(fold: FeedFold, row: LedgerRow<'shell'>) {
-  if (row.scope) return
   const { phase, shellId } = row.body
   const id = shellItemId(shellId)
   const known = fold.item<ShellItem>(id)

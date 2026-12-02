@@ -11,7 +11,7 @@ import { toastSpawnFailure } from '@/features/agent/lib/spawn-error'
 import { declaredModel } from '@/features/agent/lib/staged-selection'
 import type { RowActions } from '@/features/agent/transcript/rows/transcript-row'
 import type { AgentTerminalAnswer } from '@/features/agent/api/agent-chat-reads'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import type { AgentProvider, PromptMoment } from '@/features/agent/api/agent-providers-api'
 import { acceptsTyping, resolveComposerState } from '@/features/agent/composer/lib/composer-state'
 import {
   ComposerSlashPicker,
@@ -54,6 +54,8 @@ import type { ChatPresentation } from '@/features/settings/lib/chat-presentation
 
 import '@/features/agent/styles/agent-chat.css'
 import { chatPromptToSend } from '@/features/agent/composer/plate/chat-prompt-send'
+
+const NO_MOMENTS: readonly PromptMoment[] = []
 
 export interface AgentChatViewProps {
   wsId: string
@@ -159,9 +161,10 @@ export function AgentChatView({
     },
     [load, setError, resetHistory],
   )
-  const steer = providers.find((candidate) => candidate.id === providerId)?.promptSteer === true
+  const acceptsDuring =
+    providers.find((candidate) => candidate.id === providerId)?.promptAcceptsDuring ?? NO_MOMENTS
   const place = useChatPlace(chatId, wsId)
-  const prompts = useChatSend(wsId, chatId, steer, editPrompt)
+  const prompts = useChatSend(wsId, chatId, acceptsDuring, editPrompt)
 
   const nothingYet = facts.empty && prompts.queued === 0
   const blank = nothingYet && facts.status === 'live'

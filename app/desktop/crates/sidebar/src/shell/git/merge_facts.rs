@@ -113,7 +113,7 @@ mod tests {
 
     fn uncommitted() -> MergeBox {
         MergeBox {
-            uncommitted: vec!["a.rs".into()],
+            uncommitted: ["a.rs".to_owned()].into_iter().collect(),
             ..open()
         }
     }

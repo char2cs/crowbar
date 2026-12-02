@@ -227,7 +227,7 @@ mod tests {
             label: "src".into(),
             depth: 0,
             expansion: Expansion::Expanded,
-            files: Vec::new(),
+            files: std::sync::Arc::default(),
             viewed: 0,
         };
         assert_eq!(intent(&folder), Intent::ToggleChangedFold("src".into()));

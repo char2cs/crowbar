@@ -12,13 +12,13 @@ type Source struct {
 	Scope               string
 	Prompt              Prompt
 	Held                bool
-	Steer               func(ledger.Prompt) ([]byte, bool)
 	Command             func(text string) bool
 	Answerable          bool
-	CompactsByPrompt    bool
+	CompactCommand      string
 	Manual              bool
 	Live                Unrecorded
 	EndsAtAction        bool
+	OpensTurn           bool
 }
 
 type Prompt struct {
@@ -49,7 +49,28 @@ func Map(st ledger.State, ev engineagents.CanonicalEvent, src Source, refs BlobR
 	if !ok {
 		return nil, Effects{}, nil
 	}
+	opened, err := unannouncedTurn(st, ev.TurnID, src)
+	if err != nil {
+		return nil, Effects{}, err
+	}
+	if len(opened) == 0 {
+		return mapWith(m, st, ev, src, refs)
+	}
+	st = st.Clone()
+	for _, r := range opened {
+		st.Apply(r)
+	}
+	rows, fx, err := mapWith(m, st, ev, src, refs)
+	return append(opened, rows...), fx, err
+}
+
+func mapWith(m mapFunc, st ledger.State, ev engineagents.CanonicalEvent, src Source, refs BlobRefs) ([]ledger.Row, Effects, error) {
 	rows, fx, err := m(st, ev, src, refs)
+	if err != nil {
+		return rows, fx, err
+	}
+	dropped, err := unreportedShellRows(st, ev.Tasks)
+	rows = append(rows, dropped...)
 	if err != nil || !endsText(ev.Kind) {
 		return rows, fx, err
 	}
@@ -220,7 +241,7 @@ func mapStop(st ledger.State, ev engineagents.CanonicalEvent, src Source) ([]led
 		Status: string(stopStatus(ev.TurnStatus)), Effort: ev.Effort,
 		Diff: lastText(src.Live.Diff, ""), ProviderTurnID: ev.TurnID,
 	}
-	turnID, ended, closes, err := ledger.EndTurnOf(st, src.RunnerID, ev.TurnID, end)
+	turnID, ended, _, err := ledger.EndTurnOf(st, src.RunnerID, ev.TurnID, end)
 	if err != nil {
 		return nil, Effects{}, err
 	}
@@ -233,14 +254,7 @@ func mapStop(st ledger.State, ev engineagents.CanonicalEvent, src Source) ([]led
 	if err != nil {
 		return nil, Effects{}, err
 	}
-	rows = append(rows, compacted...)
-	fx := Effects{Ended: turnID}
-	if !closes {
-		return rows, fx, nil
-	}
-	steered, reply, err := steerRows(st, src)
-	fx.Reply = reply
-	return append(rows, steered...), fx, err
+	return append(rows, compacted...), Effects{Ended: turnID}, nil
 }
 
 func lastText(texts []liveText, turnID string) string {
@@ -280,14 +294,13 @@ func mapIdle(st ledger.State, src Source) ([]ledger.Row, Effects, error) {
 		if err != nil {
 			return nil, Effects{}, err
 		}
-		settled, err := settleSteer(st, src.RunnerID, ledger.ReasonDeliveryFailed)
-		return append(append(closing, rows...), settled...), Effects{Ended: turnID}, err
+		return append(closing, rows...), Effects{Ended: turnID}, nil
 	}
 	if _, running := st.RunningTurn(); running || src.Channel == engineagents.ChannelAPI {
 		return nil, Effects{}, nil
 	}
 	settled, err := ledger.SettleUntaken(st, func(p ledger.Prompt) bool {
-		return p.RunnerID == src.RunnerID && p.Delivery != ledger.DeliverySteer
+		return p.RunnerID == src.RunnerID
 	}, src.Command)
 	return settled, Effects{}, err
 }

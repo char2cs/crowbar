@@ -304,14 +304,14 @@ mod tests {
         );
     }
 
-    fn status_asked(daemon: &FakeDaemon) -> bool {
-        let seen = daemon.seen();
-        seen.iter()
-            .any(|call| call.path == "/v0/chats/hc/git/status")
-    }
-
-    async fn until_status_asked(daemon: &FakeDaemon) {
-        while !status_asked(daemon) {
+    async fn until_folder_listed(
+        commands: &SidebarCommands,
+        folder: &str,
+    ) {
+        while commands
+            .hub
+            .read(|state| !state.panels.listings.contains_key(folder))
+        {
             tokio::task::yield_now().await;
         }
     }
@@ -416,6 +416,24 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_selected_host_offers_its_own_space_to_compose_in_and_one_without_space_offers_none()
+    {
+        let data = paired_store("box");
+        list(&data, &["a"]);
+        list_on(&data, "box", &["y"]);
+        let home = r#"{"t":"entity","scope":"projects","kind":"workspace","id":"yw","v":1,"data":{"id":"yw","projectId":"y"}}"#;
+        let frame = Frame::decode(home).unwrap();
+        data.hub.edit(|state| state.apply("box", frame));
+        view(&data, "box");
+        let active = data.active_project().expect("the box's space");
+        let draft = data.home_draft(&ProjectId::from(active.as_str()));
+        assert_eq!(draft.map(|draft| draft.workspace), Some("yw".into()));
+        let empty = paired_store("far");
+        view(&empty, "far");
+        assert_eq!(empty.active_project(), None);
+    }
+
+    #[tokio::test]
     async fn the_chosen_space_comes_back_after_a_relaunch_once_it_is_listed() {
         let files = Arc::default();
         let data = local_store_on(&files);
@@ -492,7 +510,7 @@ mod tests {
             .hub
             .edit(|state| state.panels.follow(Some("hc".into())));
         panel_loader::followed_ask::ask(&commands.hub, (&commands.handle, &commands.outcome));
-        until_status_asked(&daemon).await;
+        until_folder_listed(&commands, "src").await;
         let rows = commands.hub.read(crate::reads::files);
         let paths: Vec<&str> = rows.iter().map(|row| row.path.as_str()).collect();
         assert_eq!(

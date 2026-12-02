@@ -41,9 +41,6 @@
   flex: 0 1 auto;
   min-width: 0;
 }
-.agent-chat .underbar:not([data-touch]) .selection-icon {
-  display: none;
-}
 @container chat (max-width: 460px) {
   .agent-chat .underbar :is(.word, .effort) {
     display: none;

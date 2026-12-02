@@ -1464,7 +1464,7 @@ func TestReconcileRunnersOnBoot_WorkspacelessChatDoesNotBreakTheSweep(t *testing
 	require.NoError(t, err)
 }
 
-func TestStopChat_TerminatesTheCLI_LeavesChatDormantAndResumable(t *testing.T) {
+func TestStopChat_TerminatesAnIdleCLI_LeavesChatDormantAndResumable(t *testing.T) {
 	f := newFixture(t)
 
 	chatID, runnerID := f.spawn(t, "claude")
@@ -1473,9 +1473,9 @@ func TestStopChat_TerminatesTheCLI_LeavesChatDormantAndResumable(t *testing.T) {
 
 	f.announce(t, runnerID, "sid-claude-native")
 	turn(t, f, runnerID, "claude", "claude said something")
-
 	prompt(t, f, runnerID, "claude", "and one more thing")
-	require.True(t, f.busy(t, chatID), "precondition: the chat is mid-turn")
+	turn(t, f, runnerID, "claude", "done")
+	require.False(t, f.busy(t, chatID), "precondition: no turn is running")
 
 	require.NoError(t, f.usecase.StopChat(f.ctx, chatID))
 	f.wait()
@@ -1486,7 +1486,6 @@ func TestStopChat_TerminatesTheCLI_LeavesChatDormantAndResumable(t *testing.T) {
 	require.ErrorIs(t, err, agentusecase.ErrNoLiveRunner, "after close the chat has no live runner")
 
 	assert.NotEmpty(t, f.chat(t, chatID).ID)
-	assert.False(t, f.busy(t, chatID), "closing mid-turn must clear the spinner, not leave it spinning forever")
 
 	assert.Equal(t, "sid-claude-native", f.conversation(t, chatID, "claude").SessionID,
 		"a close must keep the conversation it can be resumed into")
@@ -1510,7 +1509,7 @@ func TestStopChat_TerminatesTheCLI_LeavesChatDormantAndResumable(t *testing.T) {
 		"revive must resume the CLI's OWN conversation, not start a blank one")
 }
 
-func TestStopChat_AbortsInFlightTurn_DoesNotWait(t *testing.T) {
+func TestStopChat_InterruptsAnInFlightTurnInTheCLI_DoesNotWait(t *testing.T) {
 	f := newFixture(t)
 
 	chatID, runnerID := f.spawn(t, "claude")
@@ -1521,7 +1520,10 @@ func TestStopChat_AbortsInFlightTurn_DoesNotWait(t *testing.T) {
 	require.NoError(t, f.usecase.StopChat(f.ctx, chatID))
 	f.wait()
 
-	assert.Contains(t, f.term.terminateRequestIDs(), oldTerm, "the mid-turn CLI is terminated — the abort is intended")
+	require.Eventually(t, func() bool { return slices.Contains(f.term.writes(), oldTerm+":\x1b") },
+		5*time.Second, 10*time.Millisecond, "the CLI is interrupted with its own key")
+	assert.NotContains(t, f.term.terminateRequestIDs(), oldTerm, "the CLI and its queue live on")
+	assert.True(t, f.isLive(runnerID))
 	assert.False(t, f.busy(t, chatID), "the aborted turn's spinner is cleared at once")
 }
 

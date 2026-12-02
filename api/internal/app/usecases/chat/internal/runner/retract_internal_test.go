@@ -130,23 +130,6 @@ func TestRetract_ARestartDeliveredPromptTerminatesTheRunnerItStarted(t *testing.
 	assert.Equal(t, domain.AgentExitRetracted, retiredAs(t, rs))
 }
 
-func TestRetract_ASteerDeliveredPromptLeavesTheRunnerRunning(t *testing.T) {
-	rs, term := retracting(t)
-	appendRow(t, rs, ledger.KindTurnStarted, "T-0", ledger.TurnStarted{RunnerID: "runner-1"})
-	sent(t, rs, ledger.DeliverySteer)
-
-	got, err := rs.Retract(t.Context(), "chat-1", "r1")
-
-	require.NoError(t, err)
-	assert.Equal(t, RetractResult{State: RetractRetracted, Text: "rename it"}, got)
-	assert.Empty(t, term.signalled(), "the CLI the prompt was steered into keeps running its turn")
-	turn, running := chatState(t, rs.ledger).RunningTurn()
-	assert.True(t, running)
-	assert.Equal(t, "T-0", turn.ID, "the turn r1 was steered into is not the retract's to end")
-	v, _ := rs.live.view("chat-1")
-	assert.False(t, v.exiting)
-}
-
 func TestRetract_ARunningTurnEndsInterruptedBeforeTheProviderIsSignalled(t *testing.T) {
 	rs, term := retracting(t)
 	sent(t, rs, ledger.DeliveryRestart)

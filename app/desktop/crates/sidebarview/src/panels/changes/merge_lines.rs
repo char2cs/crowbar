@@ -1,31 +1,40 @@
-use gpui::{Div, Entity, ParentElement, SharedString, Styled, div, px};
+use std::collections::BTreeSet;
+
+use gpui::{Div, Entity, InteractiveElement, ParentElement, SharedString, Styled, div, px};
 use ui::{Checkbox, Surface};
 
 use crate::sidebar::Sidebar;
-use crate::sidebar::{SPACE_MD, TEXT_SMALL};
+use crate::sidebar::{SPACE_MD, SPACE_XS, TEXT_SMALL};
 
-const LINE_HEIGHT: f32 = 16.0;
+pub(crate) const LINE_HEIGHT: f32 = 16.0;
+
+pub(crate) fn row_pitch() -> f32 {
+    LINE_HEIGHT + f32::from(SPACE_XS)
+}
 
 pub(crate) fn path_row(
     path: &str,
-    ticked: &[String],
+    skipped: &BTreeSet<String>,
     sidebar: &Entity<Sidebar>,
 ) -> Div {
     let (target, owner) = (path.to_owned(), sidebar.clone());
     let id = SharedString::from(format!("merge-path-{path}"));
-    let checkbox = Checkbox::new(id, ticked.iter().any(|candidate| candidate == path))
+    let checkbox = Checkbox::new(id, !skipped.contains(path))
         .on(Surface::Chrome)
         .on_change(move |_, _, cx| {
             owner.update(cx, |this, cx| this.toggle_path(&target, cx));
         });
-    div()
+    let line = div()
         .flex()
         .items_center()
+        .h(px(LINE_HEIGHT))
         .gap(SPACE_MD)
         .text_size(TEXT_SMALL)
         .line_height(px(LINE_HEIGHT))
+        .debug_selector(|| format!("merge-path-{path}"))
         .child(checkbox)
-        .child(div().truncate().child(path.to_owned()))
+        .child(div().truncate().child(path.to_owned()));
+    div().w_full().h(px(row_pitch())).child(line)
 }
 
 pub(crate) fn note(

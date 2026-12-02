@@ -1,9 +1,11 @@
 package domain
 
 import (
+	"fmt"
 	"time"
 
 	gitdomain "github.com/char2cs/crowbar/api/internal/domain/git"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 type WorkspaceKind string
@@ -37,6 +39,19 @@ type Workspace struct {
 	LockOverride   *bool                   `json:"lockOverride,omitempty"`
 	CreatedBranch  bool                    `json:"createdBranch,omitempty"`
 	Provisioning   WorkspaceProvisioning   `json:"provisioning,omitempty"`
+}
+
+var ErrNoRepository = problem.New(problem.Conflict, "this workspace has no git repository")
+
+func (w Workspace) RepositoryDir() (string, error) {
+	switch {
+	case w.Kind == WorkspaceKindHome:
+		return "", ErrNoRepository
+	case w.Provisioning == WorkspacePlaceholder || w.WorktreePath == "":
+		return "", fmt.Errorf("%w: branch %s has no worktree yet", ErrNoRepository, w.Branch)
+	default:
+		return w.WorktreePath, nil
+	}
 }
 
 func (w Workspace) RendersAsBranch() bool {

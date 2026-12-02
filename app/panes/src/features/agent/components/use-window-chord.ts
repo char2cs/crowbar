@@ -12,13 +12,12 @@ export function useWindowChord(
   useEffect(() => {
     if (!enabled || !chord) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!eventMatchesChord(event, chord)) return
+      if (event.defaultPrevented || !eventMatchesChord(event, chord)) return
       if (getActiveWorkspaceId() !== wsId) return
       event.preventDefault()
-      event.stopPropagation()
       fire()
     }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
   }, [enabled, chord, wsId])
 }

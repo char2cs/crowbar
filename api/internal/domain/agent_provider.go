@@ -15,8 +15,9 @@ type AgentProvider struct {
 	ShellStop bool
 
 	Hotswap     bool
-	PromptSteer bool
 	HasTerminal bool
+
+	PromptAcceptsDuring []string
 
 	TerminalStartHere bool
 

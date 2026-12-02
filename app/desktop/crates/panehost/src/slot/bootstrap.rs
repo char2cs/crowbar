@@ -68,8 +68,8 @@ addEventListener('blur', () => window.ipc.postMessage('blurred'));
   { keys: 'mod+b', command: 'navigation.toggleSidebar' },
   { keys: 'mod+t', command: 'tabs.new' },
   { keys: 'mod+j', command: 'tabs.newTerminal' },
-  { keys: 'mod+f', command: 'search.open', precedence: 'page' },
-  { keys: 'escape', command: 'sidebar.dismissDrawer', precedence: 'page' },
+  { keys: 'mod+f', command: 'search.open' },
+  { keys: 'escape', command: 'sidebar.dismissDrawer' },
 ] }))";
     #[cfg(target_os = "linux")]
     const PRESSES: &str = "
@@ -150,16 +150,12 @@ window.ipc.postMessage('pressed');";
         );
         assert!(ran("tabs.new"), "the shell missed a free chord: {heard:?}");
         assert!(
-            ran("tabs.newTerminal"),
-            "a shell-first chord yielded to a prevented key: {heard:?}"
-        );
-        assert!(
-            !ran("search.open"),
-            "a page-first chord ran over a prevented key: {heard:?}"
+            !ran("tabs.newTerminal") && !ran("search.open"),
+            "the shell ran over a prevented key: {heard:?}"
         );
         assert!(
             ran("sidebar.dismissDrawer"),
-            "a page-first chord the page left alone did not run: {heard:?}"
+            "a key the page left alone did not run: {heard:?}"
         );
     }
 

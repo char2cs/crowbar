@@ -1,0 +1,30 @@
+{
+ "session_id": "ed1580ba-ae00-4ad7-a1ce-8691ffe748a4",
+ "transcript_path": "/h/.claude/projects/-ws/ed1580ba-ae00-4ad7-a1ce-8691ffe748a4.jsonl",
+ "cwd": "/ws",
+ "prompt_id": "3e1a44ef-db95-462b-967c-1af5d6a9a72e",
+ "permission_mode": "default",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "Stop",
+ "stop_hook_active": false,
+ "last_assistant_message": "OK",
+ "background_tasks": [
+  {
+   "id": "bh4xunxwz",
+   "type": "shell",
+   "status": "running",
+   "description": "Background sleep then echo main-done",
+   "command": "sleep 25; echo main-done"
+  },
+  {
+   "id": "bdyiuti64",
+   "type": "monitor",
+   "status": "running",
+   "description": "main watch",
+   "command": "sleep 3; echo hello; sleep 20"
+  }
+ ],
+ "session_crons": []
+}

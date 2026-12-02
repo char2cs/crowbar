@@ -29,7 +29,6 @@ mod terminals;
 #[cfg(test)]
 mod test_support;
 
-use crate::shell::shell_view::assembly::fonts::Fonts;
 use crate::shell::shell_view::assembly::pane_area::PaneArea;
 use crate::shell::shell_view::assembly::watches::Watches;
 use crate::shell::shell_view::events::first_run::first_run_state::FirstRunState;
@@ -54,6 +53,7 @@ use crate::shell::dialogs::name_prompt;
 use crate::shell::dialogs::new_thread_modal::NewThreadModal;
 use crate::shell::dialogs::unsaved::close_queue::CloseQueue;
 use crate::shell::shell_view::assembly::children::build_children;
+use crate::shell::shell_view::assembly::tab_inputs::TabInputs;
 use crate::shell::window::backdrop::Backdrop;
 use crate::shell::window::chrome;
 use crate::shell::window::readout::readout_state;
@@ -64,6 +64,7 @@ pub(crate) struct ShellView {
     preferences_path: PathBuf,
     sidebar: Entity<Sidebar>,
     tabs: Entity<TabBar>,
+    tab_inputs: Option<TabInputs>,
     layout: Entity<LayoutView>,
     backdrop: Entity<Backdrop>,
     startup: Entity<startup::View>,
@@ -84,7 +85,6 @@ pub(crate) struct ShellView {
     focus: FocusHandle,
     keymap: Keymap,
     watches: Watches,
-    fonts: Fonts,
     requests: async_channel::Sender<ShellRequest>,
     data: Rc<store::Store>,
     data_queued: Arc<AtomicBool>,
@@ -131,6 +131,7 @@ impl ShellView {
             preferences_path: parts.preferences_path,
             sidebar: built.sidebar,
             tabs: built.tabs,
+            tab_inputs: None,
             layout: built.layout,
             backdrop: built.backdrop,
             source: built.source,
@@ -151,7 +152,6 @@ impl ShellView {
             focus,
             keymap: Keymap::defaults(),
             watches: Watches::default(),
-            fonts: Fonts::default(),
             requests,
             data: built.data,
             data_queued: built.data_queued,
@@ -288,6 +288,7 @@ impl ShellView {
         let outcome = self
             .state
             .sync(parent, (visible, self.source.native()), overlays);
+        self.show_frozen(cx);
         self.apply_outcome(outcome, cx);
     }
 }
@@ -322,12 +323,12 @@ impl Render for ShellView {
             .size_full()
             .text_color(Theme::of(cx).ink())
             .track_focus(&self.focus)
-            .capture_key_down(cx.listener(Self::on_key_alongside))
             .on_key_down(cx.listener(Self::on_key_down))
             .capture_any_mouse_down(cx.listener(Self::on_shell_pressed))
             .relative()
             .child(self.backdrop.clone())
             .child(ui::hear())
+            .children(gated.then(|| self.pane_area.frozen.clone()))
             .children(sidebar)
             .children(self.theme_popover_layer(cx))
             .children(self.floating(cx))
@@ -659,45 +660,17 @@ mod tests {
         assert_eq!(kept, ::sidebar::Visibility::Closed);
     }
 
-    fn views_set(
-        mock: &webview::MockPlatform,
-        wanted: webview::Visibility,
-    ) -> usize {
-        let set = |call: &&webview::Call| matches!(call, webview::Call::SetVisibility { visibility, .. } if *visibility == wanted);
-        mock.calls().iter().filter(set).count()
-    }
-
-    #[gpui::test]
-    fn a_prompt_is_drawn_in_the_window_and_covers_the_web_views_until_it_closes(
-        cx: &mut TestAppContext
-    ) {
-        let mut opened = open_started_shell(cx);
-        let [covered, shown] = [webview::Visibility::Covered, webview::Visibility::Shown]
-            .map(|visibility| views_set(&opened.mock, visibility));
-        let pane = opened.pane.clone();
-        opened
-            .shell
-            .update_in(&mut opened.window, |shell, window, cx| {
-                shell.ask_rename((&pane, "Chat"), window, cx);
-            });
+    pub(super) fn pictured(opened: &mut Opened) {
+        let shot = || webview::Snapshot::new((1, 1), vec![0, 0, 0, 255]);
+        for view in opened.mock.live_views() {
+            opened.mock.answer_capture(view, shot()).unwrap_or_default();
+        }
         opened.window.run_until_parked();
-        assert!(
-            opened.window.debug_bounds("ui-dialog").is_some(),
-            "drawn in the window"
-        );
-        assert_eq!(
-            views_set(&opened.mock, webview::Visibility::Covered),
-            covered + 1,
-            "the chat is covered under it"
-        );
-        opened.window.simulate_keystrokes("escape");
+        opened.window.update(|window, cx| {
+            window.draw(cx).clear(cx);
+            window.simulate_next_frame(cx);
+        });
         opened.window.run_until_parked();
-        assert_eq!(opened.window.debug_bounds("ui-dialog"), None, "closed");
-        assert_eq!(
-            views_set(&opened.mock, webview::Visibility::Shown),
-            shown + 1,
-            "the chat shows again"
-        );
     }
 
     pub(super) fn page_focuses(mock: &webview::MockPlatform) -> usize {

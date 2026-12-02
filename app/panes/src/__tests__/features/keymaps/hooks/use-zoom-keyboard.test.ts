@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook } from '@testing-library/react'
+import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 import { useZoomKeyboard } from '@/features/keymaps/hooks/use-zoom-keyboard'
 
 vi.mock('@/utils/platform', async (importOriginal) => ({
@@ -73,6 +74,12 @@ describe('useZoomKeyboard', () => {
     expect(zoomIn).not.toHaveBeenCalled()
     expect(zoomOut).not.toHaveBeenCalled()
     expect(resetZoom).not.toHaveBeenCalled()
+  })
+
+  it('leaves a chord the focused content already handled', () => {
+    renderHook(() => useZoomKeyboard())
+    pressHandledByContent({ key: '=', ctrlKey: true })
+    expect(zoomIn).not.toHaveBeenCalled()
   })
 
   it('removes the listener on unmount', () => {

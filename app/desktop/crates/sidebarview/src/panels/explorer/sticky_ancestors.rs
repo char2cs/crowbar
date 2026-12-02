@@ -2,35 +2,32 @@ mod beneath_stack;
 
 pub(crate) use beneath_stack::BeneathStack;
 
+use crate::panels::Extents;
+
 pub(crate) fn top_row(
     scrolled: f32,
     (row_height, count): (f32, usize),
 ) -> usize {
-    let bottoms = std::iter::successors(Some(row_height), |bottom| Some(bottom + row_height));
-    let past = bottoms.take(count).position(|bottom| bottom > scrolled);
-    past.unwrap_or(count.saturating_sub(1))
+    Extents::Uniform {
+        pitch: row_height,
+        count,
+    }
+    .row_at(scrolled)
 }
 
 pub(crate) fn sticky_ancestors(
     depths: &[u8],
     top: usize,
 ) -> Vec<usize> {
-    let (Some(&depth), Some(above)) = (depths.get(top), depths.get(..top)) else {
-        return Vec::new();
+    let enclosing = |at: usize| {
+        let wanted = depths.get(at).copied()?;
+        depths
+            .get(..at)?
+            .iter()
+            .rposition(|&candidate| candidate < wanted)
     };
-    let mut wanted = depth;
-    let innermost_first: Vec<usize> = above
-        .iter()
-        .enumerate()
-        .rev()
-        .filter(|&(_, &candidate)| {
-            let encloses = candidate < wanted;
-            wanted = wanted.min(candidate);
-            encloses
-        })
-        .map(|(at, _)| at)
-        .collect();
-    innermost_first.into_iter().rev().collect()
+    let chain: Vec<usize> = std::iter::successors(enclosing(top), |&at| enclosing(at)).collect();
+    chain.into_iter().rev().collect()
 }
 
 #[cfg(test)]

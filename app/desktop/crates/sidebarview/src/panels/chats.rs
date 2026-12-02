@@ -2,13 +2,16 @@ mod folds;
 mod kinds;
 mod listing;
 mod parts;
+mod region;
 mod reorder;
 mod row_menu;
+mod shown_cache;
 mod tree_rows;
+mod window_lines;
 
 pub(crate) use folds::Folds;
 pub(crate) use kinds::skeleton_rows::skeleton_rows;
-pub(crate) use kinds::{OperationRow, TreeRow};
+pub(crate) use kinds::{OperationRow, TreeRow, removing_element};
 pub(crate) use listing::{Listed, Listing};
 pub(crate) use parts::{
     RowBounds, RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell,
@@ -17,7 +20,7 @@ pub(crate) use parts::{
 pub(crate) use reorder::DragState;
 pub(crate) use reorder::{GhostBuild, RowGhost};
 pub(crate) use row_menu::row_menu;
-pub(crate) use tree_rows::removing_element;
+pub(crate) use shown_cache::ShownCache;
 
 use std::rc::Rc;
 
@@ -80,7 +83,7 @@ impl Sidebar {
             return self.under_modes(skeleton, width, cx);
         }
         let listed = self.listed();
-        self.keep_moving(window, cx);
+        self.keep_moving(window);
         let panes: Vec<AnyElement> = self
             .shown_spaces(cx)
             .into_iter()
@@ -101,11 +104,9 @@ impl Sidebar {
     pub(crate) fn keep_moving(
         &mut self,
         window: &mut Window,
-        cx: &mut Context<'_, Self>,
     ) {
         self.scroll_edge(window);
-        let at = self.frame_time(cx);
-        if self.folds.is_moving(at) || self.tree.removals().tray().is_counting() {
+        if self.tree.removals().tray().is_counting() {
             window.request_animation_frame();
         }
     }
@@ -194,7 +195,7 @@ impl Sidebar {
             .notice
             .clone()
             .map(|notice| notice_view(notice, project, &handler));
-        let rows = self.tree_rows(tree, width - indent, cx);
+        let rows = self.tree_rows(&project.id, width - indent, (window, cx));
         let own = div()
             .flex()
             .flex_col()

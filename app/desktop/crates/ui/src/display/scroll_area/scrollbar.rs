@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use gpui::{
     App, BorderStyle, Bounds, Corners, Element, ElementId, GlobalElementId, Hsla,
     InspectorElementId, LayoutId, PaintQuad, Pixels, ScrollHandle, Style, Window, point, px, quad,
@@ -5,7 +7,7 @@ use gpui::{
 };
 
 use crate::display::scroll_area::thumb::Thumb;
-use crate::display::scroll_area::thumb_drag::ThumbDrag;
+use crate::display::scroll_area::thumb_drag::{Held, ThumbDrag};
 use crate::foundation::tokens::radius;
 
 const WIDTH: f32 = 6.0;
@@ -74,7 +76,7 @@ impl Element for Scrollbar {
 
     fn paint(
         &mut self,
-        _: Option<&GlobalElementId>,
+        id: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
         (): &mut Self::RequestLayoutState,
@@ -82,11 +84,16 @@ impl Element for Scrollbar {
         window: &mut Window,
         _: &mut App,
     ) {
-        let Some(thumb) = *prepaint else {
+        let (Some(id), Some(thumb)) = (id, *prepaint) else {
             return;
         };
         window.paint_quad(thumb_quad(thumb, self.color));
-        ThumbDrag::new(self.handle.clone(), f32::from(bounds.size.height), thumb).install(window);
+        let grab = window.with_element_state(id, |held: Option<Held>, _| {
+            let held = held.unwrap_or_default();
+            (Rc::clone(&held), held)
+        });
+        let view = f32::from(bounds.size.height);
+        ThumbDrag::new(self.handle.clone(), view, thumb, grab).install(window);
     }
 }
 

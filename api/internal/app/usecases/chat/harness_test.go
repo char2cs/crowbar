@@ -66,6 +66,7 @@ type fakeCommander struct {
 	exited          map[string]bool
 	duringForkCall  func(commandCall)
 	duringTerminate func(sessionID string)
+	typed           []string
 }
 
 func (f *fakeCommander) CreateCommand(
@@ -107,7 +108,22 @@ func (f *fakeCommander) CreateCommand(
 	return id, nil
 }
 
-func (f *fakeCommander) Write(_ context.Context, _ string, _ []byte) error { return nil }
+func (f *fakeCommander) Write(_ context.Context, sessionID string, data []byte) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.typed = append(f.typed, sessionID+":"+string(data))
+	return nil
+}
+
+func (f *fakeCommander) ScreenState(string) (engineterminal.ScreenState, error) {
+	return engineterminal.ScreenState{BracketedPaste: true}, nil
+}
+
+func (f *fakeCommander) writes() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string{}, f.typed...)
+}
 
 func (f *fakeCommander) TerminateGraceful(
 	_ context.Context,

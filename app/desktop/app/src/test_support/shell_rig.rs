@@ -93,6 +93,25 @@ pub(crate) fn synced_chat(rig: &mut ShellRig) -> PaneId {
     rig.shell.showing().unwrap().pane_ids()[0].clone()
 }
 
+pub(crate) fn covered_chat(rig: &mut ShellRig) -> PaneId {
+    let chat = synced_chat(rig);
+    let visible = visible(&rig.shell);
+    let everything = panehost::Overlays {
+        covered: panehost::Covered::Everything,
+        ..panehost::Overlays::default()
+    };
+    rig.shell
+        .sync(ParentWindow::X11(9), (visible, &()), everything);
+    let shot = webview::Snapshot::new((2, 1), vec![10, 20, 30, 255, 0, 0, 0, 0]);
+    let view = rig.mock.live_views()[0];
+    rig.mock.answer_capture(view, shot).unwrap();
+    let notices = rig.shell.host().notices();
+    while let Ok(notice) = notices.try_recv() {
+        rig.shell.hear_page(notice);
+    }
+    chat
+}
+
 pub(crate) fn resync(rig: &mut ShellRig) {
     sync_shown(&mut rig.shell);
 }

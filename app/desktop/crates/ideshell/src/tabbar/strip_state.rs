@@ -5,7 +5,7 @@ use protocol::PaneId;
 
 use crate::tabbar::drag::strip_drag::StripDrag;
 use crate::tabbar::strip_state::input_mode::InputMode;
-use crate::tabbar::tab_actions::TabAction;
+use crate::tabbar::tab_action::TabAction;
 
 const OVERFLOW_SLACK: f32 = 1.0;
 const ADD_BUTTON_AFTER_TABS: usize = 1;

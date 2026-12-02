@@ -22,7 +22,8 @@ mod appkit {
     use objc2_foundation::{NSComparisonResult, NSDate, NSPoint, NSRunLoop, NSSize, NSString};
     use webview::{
         Bounds, Config, Handle, Host, HostConfig, Kind, PageEvent, PageHandler, ParentWindow,
-        ProtocolHandler, ProtocolRequest, ProtocolResponder, ProtocolResponse, Visibility,
+        ProtocolHandler, ProtocolRequest, ProtocolResponder, ProtocolResponse, Snapshot,
+        Visibility,
     };
 
     const PATIENCE: f64 = 20.0;
@@ -174,6 +175,57 @@ mod appkit {
         Ok(())
     }
 
+    const RED_CORNER: &str = "document.documentElement.style.background = 'transparent';
+document.body.innerHTML = '<div style=\"position:fixed;left:0;top:0;width:100px;height:100px;background:#f00\"></div>';
+'drawn'";
+    const BYTES_PER_PIXEL: usize = 4;
+
+    fn pixel(
+        shot: &Snapshot,
+        (x, y): (f64, f64),
+        scale: f64,
+    ) -> Option<[u8; BYTES_PER_PIXEL]> {
+        let across = usize::try_from(shot.width).ok()?;
+        let at = |point: f64| format!("{:.0}", point * scale).parse::<usize>().ok();
+        let start = (at(y)? * across + at(x)?) * BYTES_PER_PIXEL;
+        shot.bgra
+            .get(start..start + BYTES_PER_PIXEL)?
+            .try_into()
+            .ok()
+    }
+
+    fn a_see_through_page_is_pictured_whole_with_its_clear_ground(
+        host: &Host,
+        window: &NSWindow,
+    ) -> Result<(), String> {
+        let app = show(host, window, (Kind::Core, APP_PAGE))?;
+        ask(&app, RED_CORNER)?;
+        let (sink, shots) = mpsc::channel();
+        app.view
+            .capture(move |shot| sink.send(shot).unwrap_or_default())
+            .map_err(|error| error.to_string())?;
+        let shot = until(|| shots.try_recv().ok())?.ok_or("no picture was drawn")?;
+        let scale = window.backingScaleFactor();
+        let side = format!("{:.0}", SIDE * scale);
+        if (shot.width.to_string(), shot.height.to_string()) != (side.clone(), side) {
+            return Err(format!(
+                "pictured at {}x{} for scale {scale}",
+                shot.width, shot.height
+            ));
+        }
+        let red = pixel(&shot, (10.0, 10.0), scale).ok_or("no corner pixel")?;
+        let clear = pixel(&shot, (200.0, 200.0), scale).ok_or("no ground pixel")?;
+        let [blue, green, red_channel, alpha] = red;
+        let pure_red = alpha == u8::MAX && red_channel > 200 && green < 60 && blue < 60;
+        if !pure_red {
+            return Err(format!("the corner reads {red:?}"));
+        }
+        if clear[3] != 0 {
+            return Err(format!("the ground reads {clear:?}"));
+        }
+        Ok(())
+    }
+
     fn hidden_window(main_thread: MainThreadMarker) -> Retained<NSWindow> {
         NSApplication::sharedApplication(main_thread)
             .setActivationPolicy(NSApplicationActivationPolicy::Prohibited);
@@ -256,6 +308,7 @@ mod appkit {
             data_dir: None,
         })
         .map_err(|error| error.to_string())?;
+        a_see_through_page_is_pictured_whole_with_its_clear_ground(&host, &window)?;
         backspace_still_deletes_in_a_field(&host, &window)?;
         an_app_page_stays_while_a_browser_page_goes_back(&host, &window)
     }

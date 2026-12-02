@@ -96,10 +96,16 @@ fn wheel_step(_: &ScrollHandle) -> impl IntoElement {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{ParentElement, ScrollHandle, Styled, TestAppContext, div, px};
+    use gpui::{
+        Modifiers, MouseButton, ParentElement, ScrollHandle, Styled, TestAppContext, div, point, px,
+    };
 
     use super::*;
-    use crate::test_support::probe::measure;
+    use crate::test_support::probe::{measure, open};
+
+    const VIEW: f32 = 400.0;
+    const CONTENT: f32 = 12_000.0;
+    const THUMB_TRAVEL: f32 = VIEW - 8.0 - 24.0;
 
     #[gpui::test]
     fn viewport_keeps_its_size_and_content_scrolls(cx: &mut TestAppContext) {
@@ -120,5 +126,29 @@ mod tests {
             f32::from(handle.max_offset().y) > 400.0,
             "content is taller than the viewport"
         );
+    }
+
+    #[gpui::test]
+    fn a_thumb_drag_follows_the_pointer_through_every_frame(cx: &mut TestAppContext) {
+        let handle = ScrollHandle::new();
+        let probe = handle.clone();
+        let cx = open(cx, move |_, _| {
+            let tall = div().h(px(CONTENT)).w(px(100.0));
+            div()
+                .h(px(VIEW))
+                .w(px(100.0))
+                .child(ScrollArea::new("sa", &probe, tall))
+        });
+        let area = cx.debug_bounds("probe").expect("the area");
+        let grip = point(area.left() + px(93.0), area.top() + px(10.0));
+        cx.simulate_mouse_move(grip, None, Modifiers::none());
+        cx.simulate_mouse_down(grip, MouseButton::Left, Modifiers::none());
+        for pulled in [25.0, 50.0, 100.0] {
+            let at = grip + point(px(0.0), px(pulled));
+            cx.simulate_mouse_move(at, Some(MouseButton::Left), Modifiers::none());
+            let want = pulled / THUMB_TRAVEL * (CONTENT - VIEW);
+            let got = -f32::from(handle.offset().y);
+            assert!((got - want).abs() < 1.0, "pulled {pulled}: {got} vs {want}");
+        }
     }
 }

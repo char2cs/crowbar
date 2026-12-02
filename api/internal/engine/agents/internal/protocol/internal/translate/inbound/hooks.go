@@ -91,6 +91,7 @@ func Parse(d *spec.Descriptor, canonical string, raw []byte, channel spec.Channe
 		locations: d.EventLocations(canonical), diffFiles: d.EventDiffFiles(canonical), patch: d.EventPatch(canonical),
 	}
 	ev := build(canonical, fields, d.EventSteps(canonical), d.EventStatusMap(canonical), tool, decoded)
+	ev.Tasks = buildTaskReport(d.EventRunningTasks(canonical), decoded)
 	if ev.Choice != nil && ev.Choice.Kind == models.ChoiceToolPermission {
 		ev.Choice.Options = append(ev.Choice.Options, suggestionOptions(fields, d.EventSuggestions(canonical, decoded))...)
 		markReasons(ev.Choice.Options, d, canonical)

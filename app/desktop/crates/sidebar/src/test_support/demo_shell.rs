@@ -3,12 +3,13 @@ use std::cell::RefCell;
 use crate::error::Error;
 use crate::shell::{
     ActiveSpace, Activity, AvatarTint, ChangedFile, Changes, ChangesSource, Command, CurrentChat,
-    Expansion, FileAccess, FileKind, FileRow, FilesSource, Focus, FolderPhase, FolderSource,
-    GitStatus, Host, HostChoice, HostId, HostKind, HostSpaces, HostState, IconTarget, Lock, Mark,
-    MergeBox, MoveTarget, Nesting, PaneFocus, Project, ProjectId, ProjectTree, Requests, Row,
-    RowActions, RowId, RowKind, ScopeSync, Sink, SpaceList, Titling, Workspace, WorkspaceStatus,
-    Worktree,
+    Expansion, FileAccess, FileKind, FileRow, FileTreeViewSource, FilesSource, Focus, FolderPhase,
+    FolderSource, GitStatus, Host, HostChoice, HostId, HostKind, HostSpaces, HostState, IconTarget,
+    Lock, Mark, MergeBox, MoveTarget, Nesting, PaneFocus, Project, ProjectId, ProjectTree,
+    Requests, Row, RowActions, RowId, RowKind, ScopeSync, Sink, SpaceList, Titling, Workspace,
+    WorkspaceStatus, Worktree,
 };
+use crate::test_support::demo_changes;
 
 const RICH_COUNTS: (usize, usize) = (3, 2);
 const MAIN: &str = "main";
@@ -33,6 +34,8 @@ pub struct DemoShell {
     git_error: Option<String>,
     busy_icons: Vec<IconTarget>,
     adding: Vec<String>,
+    files: Option<Vec<FileRow>>,
+    changed: Option<Vec<ChangedFile>>,
 }
 
 impl DemoShell {
@@ -77,6 +80,13 @@ impl DemoShell {
         }
     }
 
+    pub fn on_empty_host() -> Self {
+        Self {
+            spaces: 0,
+            ..Self::on_down_host()
+        }
+    }
+
     pub fn on_unpaired_host() -> Self {
         Self {
             remote: HostState::NeedsRepair,
@@ -103,6 +113,8 @@ impl DemoShell {
             git_error: None,
             busy_icons: Vec::new(),
             adding: Vec::new(),
+            files: None,
+            changed: None,
         }
     }
 
@@ -166,6 +178,24 @@ impl DemoShell {
         target: IconTarget,
     ) -> Self {
         self.busy_icons.push(target);
+        self
+    }
+
+    #[must_use]
+    pub fn with_files(
+        mut self,
+        files: Vec<FileRow>,
+    ) -> Self {
+        self.files = Some(files);
+        self
+    }
+
+    #[must_use]
+    pub fn with_changed_files(
+        mut self,
+        count: usize,
+    ) -> Self {
+        self.changed = Some(demo_changes::files(count));
         self
     }
 
@@ -425,6 +455,9 @@ impl RowActions for DemoShell {
 
 impl FilesSource for DemoShell {
     fn files(&self) -> Vec<FileRow> {
+        if let Some(files) = &self.files {
+            return files.clone();
+        }
         let file = |path: &str, name: &str, depth, kind, status| FileRow {
             path: path.to_owned(),
             name: name.to_owned(),
@@ -457,10 +490,19 @@ impl FilesSource for DemoShell {
             ),
         ]
     }
+}
 
-    fn workspace_root(&self) -> Option<String> {
-        Some("/work/demo".to_owned())
-    }
+impl FileTreeViewSource for DemoShell {}
+
+fn added_lib() -> Vec<ChangedFile> {
+    let file = ChangedFile {
+        path: "src/lib.rs".into(),
+        status: GitStatus::Added,
+        added: 1,
+        deleted: 0,
+        ..ChangedFile::default()
+    };
+    vec![file]
 }
 
 impl ChangesSource for DemoShell {
@@ -469,17 +511,11 @@ impl ChangesSource for DemoShell {
     }
 
     fn changes(&self) -> Changes {
-        let file = ChangedFile {
-            path: "src/lib.rs".into(),
-            status: GitStatus::Added,
-            added: 1,
-            deleted: 0,
-            ..ChangedFile::default()
-        };
+        let files = self.changed.clone().unwrap_or_else(added_lib);
         Changes {
             branch: "inv-rb".into(),
             parent: Some(MAIN.into()),
-            files: vec![file],
+            files,
             error: self.git_error.clone(),
             ..Changes::default()
         }
@@ -495,6 +531,10 @@ impl FolderSource for DemoShell {
 
     fn files_chat(&self) -> Option<String> {
         None
+    }
+
+    fn workspace_root(&self) -> Option<String> {
+        Some("/work/demo".to_owned())
     }
 }
 

@@ -1,6 +1,5 @@
-use std::sync::mpsc;
-
 use gtk::gdk;
+use gtk::glib;
 use gtk::glib::Cast as _;
 use gtk::prelude::{GtkWindowExt as _, WidgetExt as _};
 use webkit2gtk::{SettingsExt as _, SnapshotOptions, SnapshotRegion, WebViewExt as _};
@@ -10,6 +9,7 @@ use crate::backend::native::linux::capture::snapshot_of;
 use crate::backend::native::linux::gtk_state::GtkState;
 use crate::backend::native::linux::gtk_state::page_focus;
 use crate::backend::native::wry_builder::to_rect;
+use crate::backend::view::view_capture::Captured;
 use crate::error::Result;
 use crate::view::Color;
 use crate::view::Id;
@@ -57,13 +57,11 @@ fn grab_unless_within(view: &gtk::Widget) {
     view.grab_focus();
 }
 
-fn answer(
-    reply: &mpsc::Sender<Result<Option<Snapshot>>>,
-    result: Result<Option<Snapshot>>,
-) {
-    if reply.send(result).is_err() {
-        tracing::debug!("a snapshot arrived after its caller gave up");
-    }
+fn picture_of(surface: std::result::Result<gtk::cairo::Surface, glib::Error>) -> Option<Snapshot> {
+    surface
+        .inspect_err(|error| tracing::debug!(%error, "WebKit drew no picture of the page"))
+        .ok()
+        .and_then(snapshot_of)
 }
 
 impl GtkState {
@@ -144,34 +142,43 @@ impl GtkState {
         Ok(())
     }
 
-    pub(crate) fn snapshot(
+    pub(crate) fn capture(
         &self,
         id: Id,
-        reply: mpsc::Sender<Result<Option<Snapshot>>>,
+        done: Captured,
     ) {
         let page = match self.live(id) {
             Ok(live) => live.view.webview(),
-            Err(error) => return answer(&reply, Err(error)),
+            Err(error) => {
+                tracing::debug!(%error, "a web view went before its picture was taken");
+                return done(None);
+            },
         };
         page.snapshot(
             SnapshotRegion::Visible,
             SnapshotOptions::NONE,
             None::<&gtk::gio::Cancellable>,
-            move |surface| answer(&reply, Ok(surface.ok().and_then(snapshot_of))),
+            move |surface| done(picture_of(surface)),
         );
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use gtk::cairo::{Format, ImageSurface};
+
     use super::*;
 
     #[test]
-    fn an_answer_reaches_a_waiting_caller_and_a_late_one_is_dropped() {
-        let (reply, answers) = mpsc::channel();
-        answer(&reply, Ok(None));
-        assert!(matches!(answers.try_recv(), Ok(Ok(None))), "delivered");
-        drop(answers);
-        answer(&reply, Ok(None));
+    fn a_picture_is_read_from_the_surface_webkit_drew_and_none_when_it_drew_none() {
+        let drawn = ImageSurface::create(Format::ARgb32, 2, 1).map(|surface| (*surface).clone());
+        let refused = glib::Error::new(glib::FileError::Failed, "no page");
+        let read = picture_of(Ok(drawn.unwrap()));
+        assert_eq!(
+            read.map(|shot| (shot.width, shot.height)),
+            Some((2, 1)),
+            "drawn"
+        );
+        assert_eq!(picture_of(Err(refused)), None, "refused");
     }
 }

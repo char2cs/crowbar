@@ -21,6 +21,9 @@ func GitStream(
 	dir string,
 	args ...string,
 ) (io.ReadCloser, func() error, error) {
+	if dir == "" {
+		return nil, nil, fmt.Errorf("git %s: %s", subcommandName(args), noDirMessage)
+	}
 	s, err := startStream(ctx, gitBin(), dir, args)
 	if err != nil && recoverGit() {
 		s, err = startStream(ctx, gitBin(), dir, args)

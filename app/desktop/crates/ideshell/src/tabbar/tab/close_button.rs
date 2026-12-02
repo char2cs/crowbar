@@ -8,7 +8,7 @@ use ui::{Icon, Surface, Theme, Tooltip, TooltipSide};
 use crate::tabbar::tab::tab_end::TabEnd;
 use crate::tabbar::tab::tab_frame::group_of;
 use crate::tabbar::tab::tab_state::TabState;
-use crate::tabbar::tab_actions::TabAction;
+use crate::tabbar::tab_action::TabAction;
 
 const CLOSE: f32 = 18.0;
 const CLOSE_INSET: f32 = 3.0;

@@ -540,18 +540,6 @@ mod tests {
                 EditorView::Open,
                 "t1",
             ),
-            (
-                "a chat giving way",
-                EditorView::Closed,
-                EditorView::Open,
-                "a",
-            ),
-            (
-                "a chat taking room back",
-                EditorView::Open,
-                EditorView::Closed,
-                "a",
-            ),
         ];
         for (name, from, to, pane) in cases {
             let mut stage = stage(cx, from);
@@ -573,6 +561,123 @@ mod tests {
         }
         sizes.dedup();
         assert_eq!(sizes.len(), 1, "{sizes:?}");
+    }
+
+    fn sides(rect: Rect) -> [f32; 4] {
+        [rect.x, rect.y, rect.width, rect.height]
+    }
+
+    fn apart(
+        a: Rect,
+        b: Rect,
+    ) -> f32 {
+        let gaps = sides(a).into_iter().zip(sides(b));
+        gaps.map(|(a, b)| (a - b).abs()).fold(0.0, f32::max)
+    }
+
+    fn chat_room(stage: &mut Stage<'_>) -> Rect {
+        let chat = stage.hole("a").expect("a chat");
+        assert!(
+            apart(chat.rect, chat.clip) <= 0.5,
+            "all of it shows: {chat:?}"
+        );
+        let drawn = stage.left_of("pane-part-a").expect("drawn");
+        assert!((drawn - chat.rect.x).abs() <= 1.5, "{drawn}: {chat:?}");
+        chat.rect
+    }
+
+    fn rooms_to_rest(stage: &mut Stage<'_>) -> Vec<Rect> {
+        (0..FRAMES_TO_REST)
+            .map(|_| {
+                stage.after(FRAME);
+                chat_room(stage)
+            })
+            .collect()
+    }
+
+    fn assert_resizes_into_place(
+        rooms: &[Rect],
+        case: &str,
+    ) {
+        let seen: BTreeSet<[u32; 4]> = rooms
+            .iter()
+            .map(|room| sides(*room).map(f32::to_bits))
+            .collect();
+        assert!(seen.len() > 4, "{case}: every frame its own: {seen:?}");
+        let jumps = rooms.windows(2).rev().take(FRAMES_TO_REST / 4);
+        for pair in jumps {
+            assert!(apart(pair[0], pair[1]) <= 1.5, "{case}: {pair:?}");
+        }
+    }
+
+    fn place_ide(
+        stage: &mut Stage<'_>,
+        (edge, view): (Edge, EditorView),
+    ) {
+        let place = Command::PlaceIde {
+            pane: pane_id("a"),
+            edge,
+            view,
+        };
+        stage.layout.apply(place).expect("placed");
+        stage.show();
+    }
+
+    #[gpui::test]
+    fn a_gliding_chat_page_is_its_room_in_every_frame_at_every_dock(cx: &mut TestAppContext) {
+        use EditorView::{Closed, Open};
+        let edges = [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom];
+        let cases = edges.map(|edge| [(edge, Closed, Open), (edge, Open, Closed)]);
+        for (edge, from, to) in cases.concat() {
+            let mut stage = stage(cx, Closed);
+            stage.cx.simulate_resize(gpui::size(px(1600.0), px(1400.0)));
+            place_ide(&mut stage, (edge, from));
+            stage.rest();
+            place_ide(&mut stage, (edge, to));
+            let rooms = rooms_to_rest(&mut stage);
+            assert_resizes_into_place(&rooms, &format!("{edge:?} {to:?}"));
+        }
+    }
+
+    #[gpui::test]
+    fn a_held_and_a_caught_chat_page_are_their_room_too(cx: &mut TestAppContext) {
+        let mut stage = stage(cx, EditorView::Closed);
+        let mut swipe = stage.swipe(Edge::Left, 40.0);
+        stage.hold(&swipe);
+        stage.apply(EditorView::Open);
+        let mut widths = BTreeSet::new();
+        for _ in 0..6 {
+            swipe.advance(20.0, 1.05);
+            stage.hold(&swipe);
+            widths.insert(chat_room(&mut stage).width.to_bits());
+        }
+        assert_eq!(widths.len(), 6, "under the fingers");
+        stage.release(3.0);
+        stage.after(FRAME * 2);
+        let moving = chat_room(&mut stage);
+        let drawn = stage.caught().expect("a card in flight");
+        let again = stage.swipe(Edge::Left, 20.0).catching(drawn);
+        stage.hold(&again);
+        assert!(apart(chat_room(&mut stage), moving) <= 1.5, "no jump");
+        stage.release(0.0);
+        let rooms = rooms_to_rest(&mut stage);
+        assert_resizes_into_place(&rooms, "released again");
+    }
+
+    #[gpui::test]
+    fn a_ringed_chat_page_resizes_into_place(cx: &mut TestAppContext) {
+        let mut layout = layout_of("a", &[("b", "a", Edge::Bottom)]);
+        let open = Command::OpenPaneInGroup {
+            instance: crate::test_support::editor("t1"),
+            onto: pane_id("a"),
+            index: None,
+        };
+        layout.apply(open).expect("a tab");
+        set_view(&mut layout, EditorView::Closed);
+        let mut stage = staged(cx, layout, FakeSource::starting_at_first_tab());
+        stage.apply(EditorView::Open);
+        let rooms = rooms_to_rest(&mut stage);
+        assert_resizes_into_place(&rooms, "in a split");
     }
 
     #[gpui::test]
@@ -676,7 +781,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_held_drag_lays_the_chat_and_the_page_out_once(cx: &mut TestAppContext) {
+    fn a_held_drag_lays_the_page_out_once(cx: &mut TestAppContext) {
         let mut stage = stage(cx, EditorView::Closed);
         let mut swipe = stage.swipe(Edge::Left, 40.0);
         stage.hold(&swipe);
@@ -685,8 +790,8 @@ mod tests {
         for _ in 0..10 {
             swipe.advance(20.0, 1.05);
             stage.hold(&swipe);
-            let [chat, page] = ["a", "t1"].map(|name| stage.hole(name).expect(name).rect);
-            sizes.insert([chat.width, chat.height, page.width, page.height].map(f32::to_bits));
+            let page = stage.hole("t1").expect("a page").rect;
+            sizes.insert([page.width, page.height].map(f32::to_bits));
         }
         assert_eq!(sizes.len(), 1, "{sizes:?}");
     }

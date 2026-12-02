@@ -56,7 +56,7 @@ impl IdeFrame {
         k: f32,
     ) -> Self {
         let card = self.card.mix(to.card, k);
-        let chat = self.chat.hull(to.chat);
+        let chat = self.chat.mix(to.chat, k).overlap(self.chat.hull(to.chat));
         let shown = self.chat_shown.mix(to.chat_shown, k).overlap(chat);
         let opacity = self.chat_opacity + (to.chat_opacity - self.chat_opacity) * k;
         Self {
@@ -88,7 +88,7 @@ impl IdeFrame {
             height: base.height + (drawn.height - since.height) * weight,
         };
         let card = moved(self.card, drawn.card, since.card);
-        let chat = self.chat.hull(drawn.chat).overlap(area);
+        let chat = moved(self.chat, drawn.chat, since.chat).overlap(area);
         let shown = moved(self.chat_shown, drawn.chat_shown, since.chat_shown).overlap(chat);
         let opacity = self.chat_opacity + (drawn.chat_opacity - since.chat_opacity) * weight;
         Self {
@@ -343,12 +343,14 @@ mod tests {
     }
 
     #[test]
-    fn a_moving_chat_keeps_the_larger_room_from_end_to_end() {
+    fn a_moving_chat_is_the_room_between_its_two_ends() {
         for edge in [L, R, T, B] {
             let closed = IdeFrame::of(Closed(edge), edge, AREA, 0.5);
             let docked = IdeFrame::of(Dock(edge), edge, AREA, 0.5);
-            let seen = [0.0, 0.3, 0.7, 1.0].map(|k| closed.mix(&docked, k).chat);
-            assert_eq!(seen, [AREA; 4], "{edge:?}");
+            let steps = [0.0, 0.3, 0.7, 1.0];
+            let seen = steps.map(|k| closed.mix(&docked, k).chat);
+            let rooms = steps.map(|k| AREA.mix(docked.chat, k));
+            assert_eq!(seen, rooms, "{edge:?}");
         }
     }
 

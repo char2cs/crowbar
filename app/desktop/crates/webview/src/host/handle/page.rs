@@ -25,8 +25,18 @@ impl Handle {
         self.platform.navigate(self.id, url)
     }
 
-    pub fn snapshot(&self) -> Result<Option<Snapshot>> {
-        self.platform.snapshot(self.id)
+    pub fn capture(
+        &self,
+        done: impl FnOnce(Option<Snapshot>) + Send + 'static,
+    ) -> Result<()> {
+        self.platform.capture(self.id, Box::new(done))
+    }
+
+    pub fn reveal(
+        &self,
+        done: impl FnOnce() + Send + 'static,
+    ) -> Result<()> {
+        self.platform.reveal(self.id, Box::new(done))
     }
 
     pub fn post_message(

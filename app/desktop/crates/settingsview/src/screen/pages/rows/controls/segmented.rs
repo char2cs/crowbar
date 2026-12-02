@@ -18,16 +18,12 @@ pub(super) fn segmented_control(
     theme: &Theme,
 ) -> impl IntoElement {
     let selected = frame.state.selected_index(row);
-    let segments = frame
-        .state
-        .choices(row)
-        .into_iter()
-        .enumerate()
-        .map(|(index, choice)| {
-            let name = format!("segment-{}-{}", row.key().as_str(), choice.label());
-            let choose = frame.sink.send(Intent::Choose(row.clone(), index));
-            Segment::new(name, choice.label(), choose).posed(Pose::from(selected == Some(index)))
-        });
+    let choices = frame.state.choices(row);
+    let segments = choices.iter().enumerate().map(|(index, choice)| {
+        let name = format!("segment-{}-{}", row.key().as_str(), choice.label());
+        let choose = frame.sink.send(Intent::Choose(row.clone(), index));
+        Segment::new(name, choice.label(), choose).posed(Pose::from(selected == Some(index)))
+    });
     div()
         .flex()
         .flex_wrap()

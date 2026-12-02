@@ -1,4 +1,4 @@
-mod browsing;
+mod entering;
 mod gesture;
 mod host_note;
 mod opening;
@@ -19,7 +19,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{Entity, FocusHandle, ScrollHandle, UniformListScrollHandle};
-use sidebar::{HostId, ProjectId};
+use sidebar::ProjectId;
 use ui::{CubicBezier, Glide, PopoverHandle, SPRING, Spring, SpringTuning, TextInput};
 
 use crate::column::overview::opening::borrowed::Borrowed;
@@ -53,7 +53,6 @@ pub(crate) struct Overview {
     list: Option<ScrollHandle>,
     hosts: ScrollHandle,
     tail: Option<Rc<Tail>>,
-    browsed: Option<HostId>,
     heading: Heading,
     opener: Opener,
     dip: Glide,
@@ -78,7 +77,6 @@ impl Overview {
             list: None,
             hosts: ScrollHandle::new(),
             tail: None,
-            browsed: None,
             heading,
             opener,
             dip: Glide::resting(0.0, DIP_RETURN, SPRING),

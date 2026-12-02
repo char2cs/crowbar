@@ -45,7 +45,7 @@ export function SendFailureTray({
           {!final && (
             <Button
               size="sm"
-              onClick={() => retryPrompt(item.wsId, chatId, item.requestId, item.steer)}
+              onClick={() => retryPrompt(item.wsId, chatId, item.requestId, item.acceptsDuring)}
             >
               Retry
             </Button>

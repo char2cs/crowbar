@@ -4,6 +4,7 @@ import {
   type ChangeEvent,
   type CSSProperties,
   type Dispatch,
+  type DragEvent,
   type KeyboardEvent,
   type RefObject,
   type SetStateAction,
@@ -12,6 +13,7 @@ import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
 import { promoteDraftThread } from '@/components/layout/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import { Button } from '@/components/ui/button'
+import { DndScope } from '@/features/agent/chat/dnd-scope'
 import { isSendKey } from '@/features/agent/chat/lib/send-key'
 import { useNewThreadGreeting } from '@/features/agent/hooks/use-new-thread-greeting'
 import { ComposerActionButton } from '@/features/agent/composer/composer-action-button'
@@ -73,9 +75,11 @@ function useDraftAttachments(
   const files = useDraftFilesStore((s) => s[chatId]) ?? NO_FILES
 
   const attach = (chosen: File[]) => {
+    if (sending) return
+    const held = useDraftFilesStore.getState()[chatId] ?? NO_FILES
     const oversize = chosen.find((file) => file.size > LIMIT_BYTES)
     setError(oversize ? `${oversize.name} is too large, the limit is ${LIMIT_MB} MB` : '')
-    holdDraftFiles(chatId, [...files, ...chosen.filter((file) => file.size <= LIMIT_BYTES)])
+    holdDraftFiles(chatId, [...held, ...chosen.filter((file) => file.size <= LIMIT_BYTES)])
   }
 
   const detach = (index: number) => {
@@ -105,7 +109,7 @@ function useDraftPromotion(
 
   const send = (raw: string) => {
     const prompt = raw.trim()
-    if (!prompt || sending) return
+    if ((!prompt && files.length === 0) || sending) return
     const refused = refusal(prompt)
     setError(refused ?? '')
     if (refused) return
@@ -131,6 +135,12 @@ function dismissOnEscape(event: KeyboardEvent, onDismiss: (() => void) | undefin
   if (!isImeKey(event.nativeEvent)) onDismiss?.()
 }
 
+function takeDroppedFiles(event: DragEvent, take?: (files: File[]) => void) {
+  if (!event.dataTransfer.types.includes('Files')) return
+  event.preventDefault()
+  take?.(Array.from(event.dataTransfer.files))
+}
+
 export function DraftChatPane(props: DraftChatPaneProps) {
   const editorRef = useRef<ChatMarkdownEditorHandle>(null)
   const [hasText, setHasText] = useState(false)
@@ -147,6 +157,8 @@ export function DraftChatPane(props: DraftChatPaneProps) {
       data-entrance={entrance || undefined}
       style={props.belowOverlayHeader ? BELOW_OVERLAY_HEADER : undefined}
       onKeyDown={(event) => dismissOnEscape(event, draft.sending ? undefined : props.onDismiss)}
+      onDragOver={(event) => takeDroppedFiles(event)}
+      onDrop={(event) => takeDroppedFiles(event, draft.attach)}
     >
       <div role="group" aria-label="New thread" className="thread-card">
         <DraftDocument
@@ -198,17 +210,20 @@ function DraftDocument({
   return (
     <div className="thread-doc">
       <div ref={sheetRef} className="thread-sheet">
-        <ChatMarkdownEditor
-          ref={editorRef}
-          placeholder={greeting}
-          ariaLabel="New thread"
-          persistAs={chatId}
-          autoFocus={focused}
-          document
-          onShapeChange={(shape) => onHasText(!shape.empty)}
-          onKeyDown={handleKeyDown}
-          className="blk"
-        />
+        <DndScope>
+          <ChatMarkdownEditor
+            ref={editorRef}
+            placeholder={greeting}
+            ariaLabel="New thread"
+            persistAs={chatId}
+            onAttachFiles={draft.attach}
+            autoFocus={focused}
+            document
+            onShapeChange={(shape) => onHasText(!shape.empty)}
+            onKeyDown={handleKeyDown}
+            className="blk"
+          />
+        </DndScope>
         <DraftAttachments files={draft.files} onRemove={draft.detach} />
       </div>
     </div>
@@ -246,7 +261,7 @@ function DraftBar({
         <AttachButton disabled={draft.sending} onChoose={draft.attach} />
         <ComposerActionButton
           idleLabel="Start thread"
-          hasText={hasText && !draft.sending}
+          hasText={(hasText || draft.files.length > 0) && !draft.sending}
           working={false}
           canStop={false}
           sending={draft.sending}

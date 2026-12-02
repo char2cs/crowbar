@@ -9,12 +9,13 @@ use std::time::Duration;
 
 use ui::{CubicBezier, Motion, TabPreview};
 
+use crate::tabbar::drag::strip_drag::StripDrag;
 use crate::tabbar::drag::strip_seat::StripSeat;
 use crate::tabbar::drag::tab_drag::TabDrag;
 use crate::tabbar::drag::tab_ghost::TabGhost;
 use crate::tabbar::strip_state::StripState;
 use crate::tabbar::tab::strip_tab::StripTab;
-use crate::tabbar::tab_actions::TabAction;
+use crate::tabbar::tab_action::TabAction;
 
 const LIFTED_OPACITY: f32 = 0.4;
 const SLIDE: Duration = Duration::from_millis(250);
@@ -32,28 +33,30 @@ impl CarriedTab {
         cx: &App,
     ) -> Vec<Self> {
         let count = tabs.len();
-        let order = strip
-            .read(cx)
-            .drag
-            .as_ref()
-            .map_or_else(|| (0..count).collect(), |drag| drag.order(count));
+        let drag = strip.read(cx).drag.as_ref();
+        let order = drag.map_or_else(|| (0..count).collect(), |drag| drag.order(count));
+        let slides = drag
+            .filter(|drag| drag.armed())
+            .map_or_default(StripDrag::slides);
         let mut unseated: Vec<Option<StripTab>> = tabs.into_iter().map(Some).collect();
         order
             .into_iter()
             .filter_map(|index| Some((index, unseated.get_mut(index)?.take()?)))
-            .map(|(index, tab)| Self::at(tab, (index, count), strip))
+            .map(|(index, tab)| Self::at(tab, (index, count), slides.get(index).copied(), strip))
             .collect()
     }
 
     fn at(
         tab: StripTab,
         place: (usize, usize),
+        slide: Option<(usize, Pixels)>,
         strip: &Entity<StripState>,
     ) -> Self {
         let seat = StripSeat {
             pane: tab.pane.clone(),
             index: place.0,
             tabs: place.1,
+            slide,
             strip: strip.clone(),
         };
         Self { tab, seat }
@@ -69,9 +72,7 @@ impl RenderOnce for CarriedTab {
         let Self { tab, seat } = self;
         let drag = seat.strip.read(cx).drag.as_ref();
         let lifted = drag.is_some_and(|drag| drag.lifts(seat.index));
-        let slide = drag
-            .filter(|drag| drag.armed())
-            .and_then(|drag| drag.slide(seat.index));
+        let slide = seat.slide;
         let key = SharedString::from(format!("strip-slide-{}", seat.pane.as_str()));
         let picked = (tab.look.drag_preview(), Rc::clone(&tab.actions.select));
         let element = tab
@@ -153,7 +154,8 @@ mod tests {
     use protocol::PaneId;
 
     use super::*;
-    use crate::tabbar::tab_actions::{TabAction, TabActions};
+    use crate::tabbar::tab_action::TabAction;
+    use crate::tabbar::tab_actions::TabActions;
 
     const WIDE_PILL: f32 = 160.0;
     use crate::tabbar::look::tab_look::TabLook;
@@ -174,7 +176,7 @@ mod tests {
             look: TabLook::plain(name.to_owned()),
             state: TabState::Idle,
             end: TabEnd::Close,
-            menu: Rc::from(Vec::new()),
+            menu: Rc::new(|_| Rc::from(Vec::new())),
             actions,
             ringed: false,
         }
@@ -182,7 +184,7 @@ mod tests {
 
     fn seated_order(
         cx: &mut TestAppContext,
-        drag: Option<crate::tabbar::drag::strip_drag::StripDrag>,
+        drag: Option<StripDrag>,
     ) -> Vec<String> {
         let strip = cx.update(|cx| cx.new(StripState::new));
         strip.update(cx, |state, _| state.drag = drag);

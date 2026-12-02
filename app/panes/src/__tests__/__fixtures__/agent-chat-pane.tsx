@@ -22,11 +22,6 @@ export const toastErrorFn = vi.fn()
 export const switchToTerminalFn = vi.fn()
 export const switchToNativeFn = vi.fn()
 
-import * as useEffectiveKeymapMod from '@/features/keymaps/hooks/use-effective-keymap'
-vi.spyOn(useEffectiveKeymapMod, 'useEffectiveChordMap').mockImplementation(() => ({
-  'agent.toggleViewMode': 'mod+/',
-}))
-
 import * as readsApi from '@/features/agent/api/agent-chat-reads'
 vi.spyOn(readsApi, 'getSlashCatalog').mockImplementation(slashCatalogFn)
 import * as commandsApi from '@/features/agent/api/agent-chat-commands'
