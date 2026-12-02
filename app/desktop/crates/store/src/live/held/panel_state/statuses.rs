@@ -1,6 +1,7 @@
 use std::collections::HashMap;
+use std::sync::Arc;
 
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 
 use sidebar::GitStatus;
 
@@ -8,7 +9,8 @@ use crate::live::held::panel_state::ignore_rules::ancestors;
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Statuses {
-    reported: IndexMap<String, GitStatus>,
+    paths: Arc<IndexSet<String>>,
+    marks: Vec<GitStatus>,
     beneath: HashMap<String, GitStatus>,
 }
 
@@ -29,8 +31,9 @@ fn raise(
 impl FromIterator<(String, GitStatus)> for Statuses {
     fn from_iter<Reports: IntoIterator<Item = (String, GitStatus)>>(reports: Reports) -> Self {
         let reported: IndexMap<String, GitStatus> = reports.into_iter().collect();
+        let (paths, marks): (IndexSet<String>, Vec<GitStatus>) = reported.into_iter().unzip();
         let mut beneath = HashMap::new();
-        let parents = reported.iter().flat_map(|(path, status)| {
+        let parents = paths.iter().zip(&marks).flat_map(|(path, status)| {
             ancestors(path)
                 .filter(|parent| !parent.is_empty())
                 .map(move |parent| (parent, *status))
@@ -38,7 +41,11 @@ impl FromIterator<(String, GitStatus)> for Statuses {
         for (parent, status) in parents {
             raise(&mut beneath, parent, status);
         }
-        Self { reported, beneath }
+        Self {
+            paths: Arc::new(paths),
+            marks,
+            beneath,
+        }
     }
 }
 
@@ -47,7 +54,8 @@ impl Statuses {
         &self,
         path: &str,
     ) -> Option<GitStatus> {
-        self.reported.get(path).copied()
+        let at = self.paths.get_index_of(path)?;
+        self.marks.get(at).copied()
     }
 
     pub(crate) fn highest_beneath(
@@ -63,13 +71,13 @@ impl Statuses {
     ) -> Option<GitStatus> {
         ancestors(path)
             .filter(|parent| !parent.is_empty())
-            .filter_map(|parent| self.reported.get_full(parent))
-            .min_by_key(|(order, _, _)| *order)
-            .map(|(_, _, status)| *status)
+            .filter_map(|parent| self.paths.get_index_of(parent))
+            .min()
+            .and_then(|order| self.marks.get(order).copied())
     }
 
-    pub(crate) fn paths(&self) -> impl Iterator<Item = &String> {
-        self.reported.keys()
+    pub(crate) fn paths(&self) -> &Arc<IndexSet<String>> {
+        &self.paths
     }
 }
 
@@ -114,5 +122,18 @@ mod tests {
         assert_eq!(statuses.covering("a/z"), Some(GitStatus::Untracked));
         assert_eq!(statuses.covering("a"), None);
         assert_eq!(statuses.covering("ab/c"), None);
+    }
+
+    #[test]
+    fn a_path_reported_twice_keeps_its_first_place_and_its_last_status() {
+        let statuses = reported(&[
+            ("a", GitStatus::Added),
+            ("b", GitStatus::Deleted),
+            ("a", GitStatus::Modified),
+        ]);
+        assert_eq!(statuses.get("a"), Some(GitStatus::Modified));
+        assert_eq!(statuses.get("b"), Some(GitStatus::Deleted));
+        assert_eq!(statuses.get("c"), None);
+        assert!(statuses.paths().iter().eq(["a", "b"]));
     }
 }

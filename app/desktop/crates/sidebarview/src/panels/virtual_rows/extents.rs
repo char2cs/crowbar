@@ -5,7 +5,6 @@ pub(super) const OVERSCAN: usize = 2;
 const DROP_REACH: f32 = 76.0;
 
 #[derive(Debug, Clone)]
-#[cfg_attr(not(test), expect(dead_code, reason = "the list panels use it"))]
 pub(crate) enum Extents {
     Uniform { pitch: f32, count: usize },
     Stacked(Rc<[f32]>),
@@ -53,7 +52,6 @@ impl Extents {
         first..(end + OVERSCAN).clamp(first, lines)
     }
 
-    #[cfg_attr(not(test), expect(dead_code, reason = "the list panels use it"))]
     pub(crate) fn trimmed(
         self,
         by: f32,

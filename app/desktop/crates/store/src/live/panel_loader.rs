@@ -249,7 +249,7 @@ mod tests {
         daemon.answer(("GET", "/v0/chats/bo/git/status"), 500, NOT_A_REPO);
         load_changes(&hub, &client, "bo").await;
         let changes = hub.read(crate::reads::changes);
-        let colours = hub.read(|state| state.panels.statuses.paths().count());
+        let colours = hub.read(|state| state.panels.statuses.paths().len());
         assert_eq!(
             (changes.error.as_deref(), changes.files.len(), colours),
             (Some("git: status: not a git repository: /gone"), 0, 0),
@@ -365,7 +365,7 @@ mod tests {
         let commit = hub.read(|state| crate::reads::merge_box(state).map(|card| card.uncommitted));
         assert_eq!(
             commit,
-            Some(vec!["a.txt".to_owned()]),
+            Some(["a.txt".to_owned()].into_iter().collect()),
             "the commit form lists the working tree"
         );
         let per_file = hub.read(|state| crate::reads::changes(state).threads);
