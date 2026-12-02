@@ -9,6 +9,7 @@ use crate::shell::{
     RowActions, RowId, RowKind, ScopeSync, Sink, SpaceList, Titling, Workspace, WorkspaceStatus,
     Worktree,
 };
+use crate::test_support::demo_changes;
 
 const RICH_COUNTS: (usize, usize) = (3, 2);
 const MAIN: &str = "main";
@@ -33,6 +34,8 @@ pub struct DemoShell {
     git_error: Option<String>,
     busy_icons: Vec<IconTarget>,
     adding: Vec<String>,
+    files: Option<Vec<FileRow>>,
+    changed: Option<Vec<ChangedFile>>,
 }
 
 impl DemoShell {
@@ -110,6 +113,8 @@ impl DemoShell {
             git_error: None,
             busy_icons: Vec::new(),
             adding: Vec::new(),
+            files: None,
+            changed: None,
         }
     }
 
@@ -173,6 +178,24 @@ impl DemoShell {
         target: IconTarget,
     ) -> Self {
         self.busy_icons.push(target);
+        self
+    }
+
+    #[must_use]
+    pub fn with_files(
+        mut self,
+        files: Vec<FileRow>,
+    ) -> Self {
+        self.files = Some(files);
+        self
+    }
+
+    #[must_use]
+    pub fn with_changed_files(
+        mut self,
+        count: usize,
+    ) -> Self {
+        self.changed = Some(demo_changes::files(count));
         self
     }
 
@@ -432,6 +455,9 @@ impl RowActions for DemoShell {
 
 impl FilesSource for DemoShell {
     fn files(&self) -> Vec<FileRow> {
+        if let Some(files) = &self.files {
+            return files.clone();
+        }
         let file = |path: &str, name: &str, depth, kind, status| FileRow {
             path: path.to_owned(),
             name: name.to_owned(),
@@ -476,6 +502,15 @@ impl ChangesSource for DemoShell {
     }
 
     fn changes(&self) -> Changes {
+        if let Some(files) = &self.changed {
+            return Changes {
+                branch: "inv-rb".into(),
+                parent: Some(MAIN.into()),
+                files: files.clone(),
+                error: self.git_error.clone(),
+                ..Changes::default()
+            };
+        }
         let file = ChangedFile {
             path: "src/lib.rs".into(),
             status: GitStatus::Added,

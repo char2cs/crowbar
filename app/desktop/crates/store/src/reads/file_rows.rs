@@ -77,34 +77,30 @@ fn status_of(
     entry: &FileEntry,
     panel: &PanelState,
 ) -> GitStatus {
-    let (path, directory) = (entry.path.as_str(), entry.is_directory());
-    let statuses = &panel.statuses;
+    let (path, statuses) = (entry.path.as_str(), &panel.statuses);
     if let Some(status) = statuses.get(path) {
-        return *status;
+        return status;
     }
     if panel.ignores.ignores(path, entry.entry_kind()) {
         return GitStatus::Ignored;
     }
-    let inside = |changed: &str| directory && changed.starts_with(&format!("{path}/"));
-    let highest = statuses
-        .iter()
-        .filter(|(changed, _)| inside(changed))
-        .map(|(_, status)| *status)
-        .max_by_key(|status| status.priority());
-    if let Some(status) = highest {
+    if entry.is_directory()
+        && let Some(status) = statuses.highest_beneath(path)
+    {
         return status;
     }
-    statuses
-        .iter()
-        .find(|(changed, _)| path.starts_with(&format!("{changed}/")))
-        .map_or(GitStatus::Clean, |(_, status)| *status)
+    statuses.covering(path).unwrap_or(GitStatus::Clean)
 }
 
 #[cfg(test)]
 mod tests {
+    use indexmap::IndexMap;
+    use sidebar::{ChangedFile, Changes};
+
     use super::*;
 
     const W: &str = "w";
+    const CHAT: &str = "c";
 
     fn entry(
         name: &str,
@@ -118,8 +114,28 @@ mod tests {
         }
     }
 
+    fn report(
+        panel: &mut PanelState,
+        reported: &[(&str, GitStatus)],
+    ) {
+        let files = reported
+            .iter()
+            .map(|(path, status)| ChangedFile {
+                path: (*path).into(),
+                status: *status,
+                ..ChangedFile::default()
+            })
+            .collect();
+        let working = Changes {
+            files,
+            ..Changes::default()
+        };
+        panel.change(CHAT, (working, Vec::new()));
+    }
+
     fn panel() -> PanelState {
         let mut panel = PanelState::default();
+        panel.follow(Some(CHAT.into()));
         panel.listings.insert(
             String::new(),
             vec![
@@ -130,8 +146,13 @@ mod tests {
         panel
             .listings
             .insert("src".into(), vec![entry("m.rs", "src/m.rs", "file")]);
-        panel.statuses.insert("a.txt".into(), GitStatus::Untracked);
-        panel.statuses.insert("src".into(), GitStatus::Untracked);
+        report(
+            &mut panel,
+            &[
+                ("a.txt", GitStatus::Untracked),
+                ("src", GitStatus::Untracked),
+            ],
+        );
         panel
     }
 
@@ -153,10 +174,7 @@ mod tests {
     fn reporting(reported: &[(&str, GitStatus)]) -> PanelState {
         let mut panel = panel();
         panel.expansions.toggle(W, "src");
-        panel.statuses.clear();
-        for (path, status) in reported {
-            panel.statuses.insert((*path).into(), *status);
-        }
+        report(&mut panel, reported);
         panel
     }
 
@@ -193,8 +211,7 @@ mod tests {
     fn a_path_the_gitignore_hides_reads_as_ignored_unless_git_reports_it() {
         let mut panel = panel();
         panel.expansions.toggle(W, "src");
-        panel.statuses.clear();
-        panel.statuses.insert("a.txt".into(), GitStatus::Untracked);
+        report(&mut panel, &[("a.txt", GitStatus::Untracked)]);
         panel.ignores.learn("", "src/\na.txt");
         let rows = of(&panel, W);
         let statuses: Vec<_> = rows.iter().map(|row| row.status).collect();
@@ -202,5 +219,140 @@ mod tests {
             statuses,
             [GitStatus::Ignored, GitStatus::Ignored, GitStatus::Untracked]
         );
+    }
+
+    fn reference_status(
+        (path, directory): (&str, bool),
+        statuses: &IndexMap<String, GitStatus>,
+        panel: &PanelState,
+    ) -> GitStatus {
+        if let Some(status) = statuses.get(path) {
+            return *status;
+        }
+        let kind = if directory {
+            daemonapi::EntryKind::Folder
+        } else {
+            daemonapi::EntryKind::File
+        };
+        if panel.ignores.ignores(path, kind) {
+            return GitStatus::Ignored;
+        }
+        let inside = |changed: &str| directory && changed.starts_with(&format!("{path}/"));
+        let highest = statuses
+            .iter()
+            .filter(|(changed, _)| inside(changed))
+            .map(|(_, status)| *status)
+            .max_by_key(|status| status.priority());
+        if let Some(status) = highest {
+            return status;
+        }
+        statuses
+            .iter()
+            .find(|(changed, _)| path.starts_with(&format!("{changed}/")))
+            .map_or(GitStatus::Clean, |(_, status)| *status)
+    }
+
+    const DIRECTORIES: usize = 40;
+    const PER_DIRECTORY: usize = 49;
+    const REPORTS: usize = 2_000;
+    const SPREAD: [GitStatus; 8] = [
+        GitStatus::Untracked,
+        GitStatus::Added,
+        GitStatus::Renamed,
+        GitStatus::Modified,
+        GitStatus::StagedModified,
+        GitStatus::Deleted,
+        GitStatus::Clean,
+        GitStatus::Ignored,
+    ];
+
+    type Reports = Vec<(String, GitStatus)>;
+
+    fn files_in(
+        directory: &str,
+        prefix: &str,
+    ) -> Vec<FileEntry> {
+        (0..PER_DIRECTORY)
+            .map(|file| {
+                let name = format!("{prefix}{file:02}");
+                entry(&name, &format!("{directory}/{name}"), "file")
+            })
+            .collect()
+    }
+
+    fn crowd(panel: &mut PanelState) {
+        let directories: Vec<_> = (0..DIRECTORIES).map(|nth| format!("d{nth:02}")).collect();
+        let tops = directories
+            .iter()
+            .map(|path| entry(path, path, "directory"))
+            .collect();
+        panel.listings.insert(String::new(), tops);
+        for directory in &directories {
+            panel.expansions.toggle(W, directory);
+            panel
+                .listings
+                .insert(directory.clone(), files_in(directory, "f"));
+        }
+        let first = &directories[0];
+        let nested = format!("{first}/sub");
+        if let Some(inside) = panel.listings.get_mut(first) {
+            inside.push(entry("sub", &nested, "directory"));
+        }
+        panel
+            .listings
+            .insert(nested.clone(), files_in(&nested, "g"));
+        panel.expansions.toggle(W, &nested);
+        panel.ignores.learn("", "d07/\nd11/f0*\n*.keep");
+    }
+
+    fn crowded_reports() -> Reports {
+        let mut reported: Reports = (0..REPORTS)
+            .map(|nth| {
+                let (directory, file) = (nth * 7 % DIRECTORIES, nth * 13 % (PER_DIRECTORY + 3));
+                let path = match nth % 9 {
+                    0 => format!("d{directory:02}"),
+                    1 => format!("d{directory:02}/sub"),
+                    2 => format!("d{directory:02}/gone{nth}"),
+                    _ => format!("d{directory:02}/f{file:02}"),
+                };
+                (path, SPREAD[nth * 5 % SPREAD.len()])
+            })
+            .collect();
+        reported.sort_by(|left, right| left.0.cmp(&right.0));
+        reported.dedup_by(|later, earlier| later.0 == earlier.0);
+        let third = reported.len() / 3;
+        reported.rotate_left(third);
+        reported
+    }
+
+    fn crowded() -> (PanelState, Reports) {
+        let mut panel = PanelState::default();
+        panel.follow(Some(CHAT.into()));
+        crowd(&mut panel);
+        let reported = crowded_reports();
+        let borrowed: Vec<_> = reported
+            .iter()
+            .map(|(path, status)| (path.as_str(), *status))
+            .collect();
+        report(&mut panel, &borrowed);
+        (panel, reported)
+    }
+
+    #[test]
+    fn two_thousand_reports_over_two_thousand_entries_read_as_the_scan_over_every_report() {
+        let (panel, reported) = crowded();
+        let statuses: IndexMap<String, GitStatus> = reported.into_iter().collect();
+        let rows = of(&panel, W);
+        assert!(rows.len() >= DIRECTORIES * (PER_DIRECTORY + 1));
+        for row in &rows {
+            let directory = matches!(row.kind, FileKind::Directory(_));
+            let expected = reference_status((&row.path, directory), &statuses, &panel);
+            assert_eq!(row.status, expected, "{}", row.path);
+        }
+        let shown = SPREAD
+            .iter()
+            .filter(|status| rows.iter().any(|row| row.status == **status))
+            .count();
+        assert!(shown >= 6, "the fixture must exercise the roll-ups");
     }
 }

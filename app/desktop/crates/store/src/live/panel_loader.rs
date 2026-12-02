@@ -240,7 +240,7 @@ mod tests {
         load_changes(&hub, &client, "bo").await;
         let listed = hub.read(|state| state.panels.listings.len());
         let branch = hub.read(|state| state.panels.changes.branch.clone());
-        let status = hub.read(|state| state.panels.statuses.get("a.txt").copied());
+        let status = hub.read(|state| state.panels.statuses.get("a.txt"));
         let lines = hub.read(first_file_counts);
         assert_eq!(
             (listed, branch.as_str(), status, lines),
@@ -249,7 +249,7 @@ mod tests {
         daemon.answer(("GET", "/v0/chats/bo/git/status"), 500, NOT_A_REPO);
         load_changes(&hub, &client, "bo").await;
         let changes = hub.read(crate::reads::changes);
-        let colours = hub.read(|state| state.panels.statuses.len());
+        let colours = hub.read(|state| state.panels.statuses.paths().count());
         assert_eq!(
             (changes.error.as_deref(), changes.files.len(), colours),
             (Some("git: status: not a git repository: /gone"), 0, 0),
@@ -360,7 +360,7 @@ mod tests {
                 ("src/pricing.test.ts".to_owned(), GitStatus::Added, 18, 0),
             ]
         );
-        let colour = hub.read(|state| state.panels.statuses.get("a.txt").copied());
+        let colour = hub.read(|state| state.panels.statuses.get("a.txt"));
         assert_eq!(colour, Some(GitStatus::Untracked));
         let commit = hub.read(|state| crate::reads::merge_box(state).map(|card| card.uncommitted));
         assert_eq!(
