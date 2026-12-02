@@ -7664,6 +7664,7 @@ name = "sidebar"
 version = "0.1.0"
 dependencies = [
  "atomicfile",
+ "indexmap",
  "serde",
  "serde_json",
  "sidebar",

@@ -16,7 +16,7 @@ pub use command::{ClipMode, Command, Intent, NewEntry, Question, RowActions, Sin
 pub use daemons::{Host, HostChoice, HostId, HostKind, HostState, HostTone};
 pub use git::{
     AfterMerge, ChangedFile, ChangedRow, Changes, ChangesSource, MergeBox, MergeFacts,
-    MergeStrategy, MergeWork,
+    MergeStrategy, MergeWork, Uncommitted,
 };
 pub use listing::{
     FileAccess, FileDensity, FileKind, FileRow, FileTreeFlag, FileTreeView, FilesSource,

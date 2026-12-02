@@ -52,7 +52,6 @@ impl Extents {
         first..(end + OVERSCAN).clamp(first, lines)
     }
 
-    #[cfg_attr(not(test), expect(dead_code, reason = "the list panels use it"))]
     pub(crate) fn trimmed(
         self,
         by: f32,

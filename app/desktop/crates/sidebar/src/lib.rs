@@ -27,7 +27,8 @@ pub use shell::{
     Operation, OperationPhase, OverviewGesture, OverviewStance, OverviewStep, PaneFocus, PathText,
     Presence, Project, ProjectId, ProjectTree, Question, Reach, Requests, Row, RowActions, RowId,
     RowKind, RunningAgent, ScopeSync, SlideDirection, Source, SpaceFacts, SpaceIcon, SpaceList,
-    SpaceSwipe, Stakes, SwipeSample, SwipeStep, Titling, Workspace, WorkspaceStatus, Worktree,
+    SpaceSwipe, Stakes, SwipeSample, SwipeStep, Titling, Uncommitted, Workspace, WorkspaceStatus,
+    Worktree,
 };
 pub use shell::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, SearchSpace};
 #[cfg(feature = "fixtures")]

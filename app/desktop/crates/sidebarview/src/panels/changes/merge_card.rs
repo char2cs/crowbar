@@ -3,19 +3,19 @@ use gpui::{
     AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
 };
-use sidebar::{AfterMerge, Command, MergeBox, MergeFacts, MergeStrategy};
+use sidebar::{AfterMerge, Command, MergeBox, MergeFacts, MergeStrategy, Uncommitted};
 use ui::{
     Button, ButtonSize, ButtonVariant, Checkbox, Icon, IconName, Palette, Select, Surface, Theme,
     radius,
 };
 
 use crate::panels::changes::merge_draft::after_merge;
-use crate::panels::changes::merge_lines::{note, path_row};
+use crate::panels::changes::merge_lines::{LINE_HEIGHT, note, path_row, row_pitch};
+use crate::panels::{Extents, VirtualRows};
 use crate::sidebar::Sidebar;
 use crate::sidebar::{ICON_LARGE, SPACE_LG, SPACE_MD, SPACE_SM, SPACE_XS, TEXT_BODY, TEXT_SMALL};
 
 const LIST_MAX_HEIGHT: f32 = 160.0;
-const LINE_HEIGHT: f32 = 16.0;
 const DELETE_LABEL: &str = "Delete this branch and its chats after merging";
 
 impl Sidebar {
@@ -103,26 +103,19 @@ impl Sidebar {
         (merge, facts): (&MergeBox, MergeFacts<'_>),
         cx: &mut Context<'_, Self>,
     ) -> Div {
-        let uncommitted = &merge.uncommitted;
-        let paths = self.merge.paths(uncommitted);
-        let sidebar = cx.entity();
-        let rows = uncommitted
-            .iter()
-            .map(|path| path_row(path, &paths, &sidebar));
+        let ticked = self.merge.ticked(&merge.uncommitted);
         let list = div()
             .id("merge-paths")
-            .flex()
-            .flex_col()
-            .gap(SPACE_XS)
             .max_h(px(LIST_MAX_HEIGHT))
             .overflow_y_scroll()
-            .children(rows);
-        let commit = Button::new("merge-commit", facts.commit_label(paths.len()))
+            .debug_selector(|| "merge-paths".into())
+            .child(Self::path_rows(&merge.uncommitted, cx));
+        let commit = Button::new("merge-commit", facts.commit_label(ticked))
             .size(ButtonSize::Sm)
             .variant(ButtonVariant::Secondary)
             .on_click(cx.listener(|this, _, _, cx| this.commit_changes(cx)));
         let drafted = !self.merge.message.read(cx).text().trim().is_empty();
-        let ready = drafted && facts.can_commit(paths.len());
+        let ready = drafted && facts.can_commit(ticked);
         let commit = commit.when(!ready, Button::disabled);
         div()
             .flex()
@@ -131,6 +124,25 @@ impl Sidebar {
             .child(list)
             .child(self.merge.message.clone())
             .child(commit)
+    }
+
+    fn path_rows(
+        uncommitted: &Uncommitted,
+        cx: &mut Context<'_, Self>,
+    ) -> VirtualRows {
+        let gap = f32::from(SPACE_XS);
+        let extents = Extents::Uniform {
+            pitch: row_pitch(),
+            count: uncommitted.len(),
+        };
+        let (uncommitted, owner) = (uncommitted.clone(), cx.entity());
+        VirtualRows::new(extents.trimmed(gap), move |range, _, cx| {
+            let skipped = &owner.read(cx).merge.skipped;
+            range
+                .filter_map(|at| uncommitted.get(at))
+                .map(|path| path_row(path, skipped, &owner).into_any_element())
+                .collect()
+        })
     }
 
     fn merge_now(
@@ -178,10 +190,12 @@ impl Sidebar {
             return;
         };
         let message = self.merge.message.read(cx).text().trim().to_owned();
-        let paths = self.merge.paths(&merge.uncommitted);
-        if message.is_empty() || !MergeFacts::of(&merge).can_commit(paths.len()) {
+        if message.is_empty()
+            || !MergeFacts::of(&merge).can_commit(self.merge.ticked(&merge.uncommitted))
+        {
             return;
         }
+        let paths = self.merge.paths(&merge.uncommitted);
         self.send(Command::CommitChanges { message, paths }, cx);
         self.merge
             .message
@@ -260,7 +274,7 @@ mod tests {
     fn open_box() -> MergeBox {
         MergeBox {
             parent: Some("main".into()),
-            uncommitted: vec!["a.rs".into(), "b.rs".into()],
+            uncommitted: ["a.rs", "b.rs"].map(str::to_owned).into_iter().collect(),
             ..MergeBox::default()
         }
     }
@@ -321,6 +335,106 @@ mod tests {
             this.commit_changes(cx);
         });
         assert_eq!(recorder.sent(), Vec::<Command>::new());
+    }
+
+    const MANY: usize = 20_000;
+    const PITCH: f32 = 20.0;
+
+    fn path_at(index: usize) -> String {
+        format!("src/f{index:05}.rs")
+    }
+
+    fn many_uncommitted() -> MergeBox {
+        MergeBox {
+            parent: Some("main".into()),
+            uncommitted: (0..MANY).map(path_at).collect(),
+            ..MergeBox::default()
+        }
+    }
+
+    fn row_at(
+        cx: &mut gpui::VisualTestContext,
+        index: usize,
+    ) -> Option<gpui::Bounds<gpui::Pixels>> {
+        let selector = format!("merge-path-{}", path_at(index));
+        cx.debug_bounds(Box::leak(selector.into_boxed_str()))
+    }
+
+    fn scroll_the_paths(
+        cx: &mut gpui::VisualTestContext,
+        rows: u16,
+    ) {
+        let list = cx.debug_bounds("merge-paths").expect("the list");
+        cx.simulate_event(gpui::ScrollEvent {
+            position: list.center(),
+            delta: gpui::ScrollDelta::Pixels(point(px(0.0), px(-f32::from(rows) * PITCH))),
+            ..gpui::ScrollEvent::default()
+        });
+        cx.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn with_twenty_thousand_uncommitted_files_only_the_rows_in_view_are_built(
+        cx: &mut TestAppContext
+    ) {
+        let data = DemoShell::reference().with_merge_box(many_uncommitted());
+        let (_, sidebar, cx) = open(cx, data);
+        sidebar.update(cx, |this, cx| this.set_mode(Mode::Changes, cx));
+        cx.run_until_parked();
+        let first = row_at(cx, 0).expect("the first path");
+        let second = row_at(cx, 1).expect("the second path");
+        assert_eq!(
+            second.top() - first.top(),
+            px(PITCH),
+            "a path is 20px apart"
+        );
+        assert!(row_at(cx, 30).is_none(), "a path far below the view");
+        assert!(row_at(cx, MANY - 1).is_none(), "the last path");
+        scroll_the_paths(cx, 20_000);
+        let last = row_at(cx, MANY - 1).expect("the last path after scrolling to it");
+        let list = cx.debug_bounds("merge-paths").expect("the list");
+        assert!(
+            last.bottom() <= list.bottom(),
+            "the last path ends the list"
+        );
+        assert!(row_at(cx, 0).is_none(), "the first path scrolled away");
+    }
+
+    #[gpui::test]
+    fn a_short_list_is_as_tall_as_its_paths_with_a_gap_between_them(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::reference().with_merge_box(open_box()));
+        sidebar.update(cx, |this, cx| this.set_mode(Mode::Changes, cx));
+        cx.run_until_parked();
+        let list = cx.debug_bounds("merge-paths").expect("the list");
+        assert_eq!(list.size.height, px(2.0 * 16.0 + 4.0));
+    }
+
+    #[gpui::test]
+    fn a_path_far_down_the_list_unticks_after_scrolling_to_it(cx: &mut TestAppContext) {
+        let data = DemoShell::reference().with_merge_box(many_uncommitted());
+        let (recorder, sidebar, cx) = open(cx, data);
+        sidebar.update(cx, |this, cx| this.set_mode(Mode::Changes, cx));
+        cx.run_until_parked();
+        scroll_the_paths(cx, 12_000);
+        let target = path_at(12_000);
+        let row = row_at(cx, 12_000).expect("the path scrolled to");
+        cx.simulate_click(
+            point(row.left() + px(8.0), row.center().y),
+            gpui::Modifiers::none(),
+        );
+        sidebar.update(cx, |this, cx| {
+            assert!(this.merge.skipped.contains(&target));
+            this.merge
+                .message
+                .update(cx, |field, cx| field.set_text("fix", cx));
+            this.commit_changes(cx);
+        });
+        let sent = recorder.sent();
+        let [Command::CommitChanges { paths, .. }] = sent.as_slice() else {
+            panic!("one commit, got {sent:?}");
+        };
+        assert_eq!(paths.len(), MANY - 1);
+        assert!(!paths.contains(&target));
     }
 
     #[gpui::test]
