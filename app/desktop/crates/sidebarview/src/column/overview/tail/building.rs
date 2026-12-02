@@ -5,9 +5,9 @@ use std::rc::Rc;
 use gpui::{AnyElement, Context, IntoElement};
 use sidebar::ProjectTree;
 
-use crate::column::overview::tail::row_window::RowWindow;
 use crate::column::overview::tail::tail_key::TailKey;
 use crate::column::overview::tail::{Tail, TailLine, others_after};
+use crate::panels::VirtualRows;
 use crate::sidebar::Sidebar;
 
 impl Sidebar {
@@ -62,13 +62,13 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let tail = self.tail();
-        let tops = Rc::clone(&tail.tops);
+        let extents = tail.extents.clone();
         let build = cx.processor(move |this, range: Range<usize>, window, cx| {
             range
                 .filter_map(|at| this.tail_line((&tail, at), window, cx))
                 .collect()
         });
-        RowWindow::new(tops, build).into_any_element()
+        VirtualRows::new(extents, build).into_any_element()
     }
 }
 

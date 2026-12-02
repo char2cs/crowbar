@@ -5,6 +5,7 @@ mod edit;
 mod explorer;
 mod message;
 mod scrolls;
+mod virtual_rows;
 
 pub(crate) use changes::MergeDraft;
 pub(crate) use chats::{DragState, Folds, Listed, Listing, RowBounds, row_menu};
@@ -19,3 +20,4 @@ pub(crate) use explorer::FileDragState;
 pub use explorer::FileGlyph;
 pub(crate) use explorer::FileSearch;
 pub(crate) use scrolls::Scrolls;
+pub(crate) use virtual_rows::{Extents, VirtualRows};
