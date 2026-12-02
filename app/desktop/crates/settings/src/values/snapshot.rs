@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use crate::values::Values;
 use crate::values::choice::Choice;
@@ -8,7 +9,7 @@ use crate::values::engine_host::EngineHost;
 pub struct Snapshot {
     pub(crate) values: Values,
     pub(crate) capabilities: BTreeSet<String>,
-    pub(crate) choices: BTreeMap<String, Vec<Choice>>,
+    pub(crate) choices: BTreeMap<String, Arc<[Choice]>>,
     pub(crate) engine_hosts: Vec<EngineHost>,
     pub(crate) engine_host: String,
 }
@@ -36,7 +37,7 @@ impl Snapshot {
         provider: &str,
         choices: Vec<Choice>,
     ) -> Self {
-        self.choices.insert(provider.to_owned(), choices);
+        self.choices.insert(provider.to_owned(), choices.into());
         self
     }
 
@@ -63,7 +64,10 @@ mod tests {
             .with_capability("browser.clearData")
             .with_choices("fonts", vec![Choice::new("CalSansUI", "CalSansUI")]);
         assert!(snapshot.capabilities.contains("browser.clearData"));
-        assert_eq!(snapshot.choices.get("fonts").map(Vec::len), Some(1));
+        assert_eq!(
+            snapshot.choices.get("fonts").map(|list| list.len()),
+            Some(1)
+        );
         assert!(snapshot.values.get(&"a".into()).is_some());
     }
 }

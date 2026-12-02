@@ -3,7 +3,7 @@ use gpui::{
     AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, MouseButton,
     ParentElement, StatefulInteractiveElement, Styled, div, px,
 };
-use sidebar::{Mark, Project};
+use sidebar::{Mark, Project, ProjectId};
 use ui::{Palette, Surface, Theme};
 
 use crate::column::header::sliding_faces::SlidingFaces;
@@ -23,12 +23,12 @@ impl Sidebar {
     pub(super) fn space_button(
         &self,
         spaces: &[Project],
+        shown: Vec<(ProjectId, f32)>,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let palette = &Theme::of(cx).palette(Surface::Chrome);
         let named = |id| spaces.iter().find(|space| space.id == id).cloned();
-        let mut shown: Vec<(Option<Project>, f32)> = self
-            .shown_spaces(cx)
+        let mut shown: Vec<(Option<Project>, f32)> = shown
             .into_iter()
             .map(|(id, share)| (named(id), share))
             .collect();

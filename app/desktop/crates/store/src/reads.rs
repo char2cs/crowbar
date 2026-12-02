@@ -46,6 +46,23 @@ pub(crate) fn projects(state: &State) -> Vec<Project> {
     shown(state).map_or_else(Vec::new, |slot| listed_on(state, slot))
 }
 
+pub(crate) fn projects_among(
+    state: &State,
+    leading: usize,
+    named: &[ProjectId],
+) -> Vec<Project> {
+    let Some(slot) = shown(state) else {
+        return Vec::new();
+    };
+    let listed = sorted_projects(&slot.store).into_iter().enumerate();
+    listed
+        .filter(|(at, record)| {
+            *at < leading || named.iter().any(|id| id.as_str() == record.id.as_str())
+        })
+        .map(|(_, record)| project_of(state, slot, record))
+        .collect()
+}
+
 pub(crate) fn projects_on(
     state: &State,
     host: &str,

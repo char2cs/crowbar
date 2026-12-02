@@ -28,7 +28,7 @@ const PLACEHOLDER_OPACITY: f32 = 0.72;
 #[derive(IntoElement)]
 pub struct Select {
     id: ElementId,
-    options: Vec<SharedString>,
+    options: Rc<dyn OptionList>,
     selected: Option<usize>,
     placeholder: SharedString,
     width: Pixels,
@@ -40,10 +40,12 @@ pub struct Select {
     on_change: Option<IndexHandler>,
 }
 
+mod option_list;
 mod ring;
 mod select_look;
 mod style;
 
+pub use option_list::OptionList;
 use select_look::SelectLook;
 
 impl Select {
@@ -52,9 +54,17 @@ impl Select {
         options: Vec<SharedString>,
         selected: Option<usize>,
     ) -> Self {
+        Self::listed(id, options, selected)
+    }
+
+    pub fn listed(
+        id: impl Into<ElementId>,
+        options: impl OptionList + 'static,
+        selected: Option<usize>,
+    ) -> Self {
         Self {
             id: id.into(),
-            options,
+            options: Rc::new(options),
             selected,
             placeholder: SharedString::default(),
             width: SelectLook::default().min_width(),
@@ -127,8 +137,8 @@ impl Select {
         &self,
         palette: &Palette,
     ) -> (SharedString, Hsla) {
-        match self.selected.and_then(|index| self.options.get(index)) {
-            Some(label) => (label.clone(), palette.foreground()),
+        match self.selected.and_then(|index| self.options.label(index)) {
+            Some(label) => (label, palette.foreground()),
             None => (
                 self.placeholder.clone(),
                 palette.muted_foreground().opacity(PLACEHOLDER_OPACITY),
@@ -136,28 +146,32 @@ impl Select {
         }
     }
 
-    fn marked(
-        &self,
-        index: usize,
-        action: MenuAction,
-    ) -> MenuAction {
-        if self.selected == Some(index) {
-            return action.checked();
+    fn items(&self) -> impl Fn() -> Vec<MenuItem> + 'static {
+        let options = Rc::clone(&self.options);
+        let (selected, handler) = (self.selected, self.on_change.clone());
+        move || {
+            let labels =
+                (0..options.count()).filter_map(|index| Some((index, options.label(index)?)));
+            labels
+                .map(|(index, label)| item(index, label, selected, handler.clone()))
+                .collect()
         }
-        action
     }
+}
 
-    fn item(
-        &self,
-        index: usize,
-        option: &SharedString,
-    ) -> MenuItem {
-        let handler = self.on_change.clone();
-        let action = MenuAction::new(option.clone(), move |window, cx| {
-            forward(handler.as_ref(), index, window, cx);
-        });
-        MenuItem::Action(self.marked(index, action))
+fn item(
+    index: usize,
+    label: SharedString,
+    selected: Option<usize>,
+    handler: Option<IndexHandler>,
+) -> MenuItem {
+    let action = MenuAction::new(label, move |window, cx| {
+        forward(handler.as_ref(), index, window, cx);
+    });
+    if selected == Some(index) {
+        return MenuItem::Action(action.checked());
     }
+    MenuItem::Action(action)
 }
 
 fn forward(
@@ -193,13 +207,8 @@ impl RenderOnce for Select {
         let focus = focus.read(cx).clone();
         let rung = Pose::from(crate::Modality::rings(&focus, window, cx));
         let trigger = self.trigger(*Theme::of(cx), breakpoint, (&focus, rung));
-        let items: Vec<MenuItem> = self
-            .options
-            .iter()
-            .enumerate()
-            .map(|(index, option)| self.item(index, option))
-            .collect();
-        DropdownMenu::new(self.id, trigger, items).trigger_focus(focus)
+        let items = self.items();
+        DropdownMenu::lazy(self.id, trigger, items).trigger_focus(focus)
     }
 }
 
@@ -207,10 +216,33 @@ opaque_debug!(Select);
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use std::cell::Cell;
+
+    use gpui::{Modifiers, TestAppContext, point};
 
     use super::*;
-    use crate::test_support::probe::measure;
+    use crate::test_support::menus::answering;
+    use crate::test_support::probe::{measure, open};
+
+    const FAMILIES: usize = 800;
+
+    struct Counted {
+        read: Rc<Cell<usize>>,
+    }
+
+    impl OptionList for Counted {
+        fn count(&self) -> usize {
+            FAMILIES
+        }
+
+        fn label(
+            &self,
+            index: usize,
+        ) -> Option<SharedString> {
+            self.read.set(self.read.get() + 1);
+            Some(format!("Family {index}").into())
+        }
+    }
 
     fn options() -> Vec<SharedString> {
         vec!["System".into(), "Light".into(), "Dark".into()]
@@ -232,5 +264,57 @@ mod tests {
             Select::new("s", options(), Some(0)).width(px(112.0))
         });
         assert_eq!(f32::from(bounds.size.width), 144.0);
+    }
+
+    #[gpui::test]
+    fn a_closed_select_reads_only_its_selected_label(cx: &mut TestAppContext) {
+        let (read, drawn) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
+        let (counted, frames) = (Rc::clone(&read), Rc::clone(&drawn));
+        let cx = open(cx, move |_, _| {
+            frames.set(frames.get() + 1);
+            let options = Counted {
+                read: Rc::clone(&counted),
+            };
+            Select::listed("s", options, Some(7))
+        });
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        assert!(drawn.get() >= 2, "drawn again");
+        assert_eq!(read.get(), drawn.get(), "one label per frame");
+    }
+
+    #[gpui::test]
+    fn opening_a_select_lists_every_option_once_and_marks_the_selected(cx: &mut TestAppContext) {
+        let read = Rc::new(Cell::new(0));
+        let counted = Rc::clone(&read);
+        let asked = answering(cx, Some(vec![3]));
+        let picked = Rc::new(Cell::new(None));
+        let heard = Rc::clone(&picked);
+        let cx = open(cx, move |_, _| {
+            let options = Counted {
+                read: Rc::clone(&counted),
+            };
+            let heard = Rc::clone(&heard);
+            Select::listed("s", options, Some(7)).on_change(move |index, _, _| {
+                heard.set(Some(index));
+            })
+        });
+        read.set(0);
+        cx.simulate_click(point(px(10.0), px(10.0)), Modifiers::none());
+        cx.run_until_parked();
+        let entries = asked
+            .borrow()
+            .first()
+            .map(|request| request.entries.clone());
+        let entries = entries.unwrap_or_default();
+        assert_eq!(entries.len(), FAMILIES);
+        let marked: Vec<usize> = entries
+            .iter()
+            .enumerate()
+            .filter(|(_, entry)| matches!(entry, crate::NativeEntry::Item { checked: true, .. }))
+            .map(|(at, _)| at)
+            .collect();
+        assert_eq!(marked, vec![7]);
+        assert_eq!(picked.get(), Some(3));
     }
 }

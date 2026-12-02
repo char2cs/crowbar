@@ -1,9 +1,11 @@
+use std::sync::Arc;
+
 use crate::values::Choice;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ChoiceSource {
-    Fixed(Vec<Choice>),
+    Fixed(Arc<[Choice]>),
     Provided(String),
 }
 
@@ -31,10 +33,10 @@ mod tests {
         let source = ChoiceSource::fixed(&[("left", "Left"), ("right", "Right")]);
         assert_eq!(
             source,
-            ChoiceSource::Fixed(vec![
+            ChoiceSource::Fixed(Arc::from([
                 Choice::new("left", "Left"),
                 Choice::new("right", "Right")
-            ])
+            ]))
         );
         assert_eq!(
             ChoiceSource::provided("fonts"),
