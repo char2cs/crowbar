@@ -38,6 +38,7 @@ use crate::overlays::Peek;
 use crate::panels::DragState;
 use crate::panels::Field;
 use crate::panels::FileDragState;
+use crate::panels::FileList;
 use crate::panels::FileSearch;
 use crate::panels::Folds;
 use crate::panels::Listing;
@@ -80,6 +81,7 @@ pub struct Sidebar {
     pub(crate) drag: DragState,
     pub(crate) file_drag: FileDragState,
     pub(crate) row_bounds: RowBounds,
+    pub(crate) files_list: Option<Rc<FileList>>,
     pub(crate) active_file: Option<String>,
     pub(crate) copied: Option<(String, sidebar::CopyNote)>,
     pub(crate) reopenable: Reopenable,
@@ -128,6 +130,7 @@ impl Sidebar {
             drag: DragState::default(),
             file_drag: FileDragState::default(),
             row_bounds: RowBounds::default(),
+            files_list: None,
             active_file: None,
             copied: None,
             reopenable: Rc::new(|_| false),

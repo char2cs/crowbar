@@ -115,14 +115,24 @@ impl RenderOnce for FileTreeRow {
                 file_drop::drop_directory(&entry),
             ))
             .on_click(select_then(&self.handler, entry.clone()));
+        let slot = slot_of(&entry.path);
         if self.input.is_some() {
-            return row.into_any_element();
+            return slot.child(row);
         }
         let listed = (&entry, self.scope.chat.as_deref());
         let row = file_draggable(row, listed, &self.handler);
         let menu = file_menu(&entry, &self.scope, &self.handler);
-        ContextMenu::new(menu_id(&entry), row, menu).into_any_element()
+        slot.h(px(self.look.height))
+            .child(ContextMenu::new(menu_id(&entry), row, menu))
     }
+}
+
+fn slot_of(path: &str) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .debug_selector(|| format!("file-row-{path}"))
 }
 
 fn trailing_counts(
