@@ -13,7 +13,7 @@ use crate::sidebar::Sidebar;
 impl Sidebar {
     pub(in crate::column::overview) fn tail(&mut self) -> Rc<Tail> {
         let key = TailKey {
-            spaces: self.viewed_spaces(),
+            spaces: self.listed(),
             active: self.data.active_project(),
             shape: self.tree.shape(),
         };

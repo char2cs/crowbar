@@ -77,6 +77,13 @@ impl DemoShell {
         }
     }
 
+    pub fn on_empty_host() -> Self {
+        Self {
+            spaces: 0,
+            ..Self::on_down_host()
+        }
+    }
+
     pub fn on_unpaired_host() -> Self {
         Self {
             remote: HostState::NeedsRepair,

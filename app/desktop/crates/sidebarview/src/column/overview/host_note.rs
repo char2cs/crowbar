@@ -66,7 +66,7 @@ impl Sidebar {
         &self,
         spaces: usize,
     ) -> Vec<TailLine> {
-        let shown = self.viewed_host();
+        let shown = self.data.shown_host();
         let mut hosts = self.data.hosts().into_iter();
         let Some(host) = hosts.find(|host| Some(&host.id) == shown.as_ref()) else {
             return Vec::new();
@@ -154,15 +154,14 @@ mod tests {
     }
 
     #[gpui::test]
-    fn browsing_a_host_not_heard_from_never_calls_it_empty(cx: &mut TestAppContext) {
+    fn a_shown_host_not_heard_from_never_calls_it_empty(cx: &mut TestAppContext) {
         let cases = [(HostState::Up, true), (HostState::Down, false)];
         for (state, waits) in cases {
-            let data = DemoShell::rich().with_remote(state);
+            let data = DemoShell::on_empty_host().with_remote(state);
             let (recorder, sidebar, cx) = open(&mut *cx, data);
             cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
             recorder.keep_loading("devbox");
             press(cx, "space-button");
-            press(cx, "rail-host-devbox");
             let skeleton = cx.debug_bounds("sidebar-skeleton").is_some();
             let note = cx.debug_bounds("overview-host-note").is_some();
             assert_eq!((skeleton, note), (waits, !waits), "{state:?}");

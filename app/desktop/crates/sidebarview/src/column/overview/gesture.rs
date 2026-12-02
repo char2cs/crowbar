@@ -894,7 +894,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn browsing_another_host_fades_its_spaces_in(cx: &mut TestAppContext) {
+    fn the_list_fades_in(cx: &mut TestAppContext) {
         let mut fingers = Fingers::on(cx, DemoShell::rich());
         fingers
             .sidebar
@@ -906,7 +906,7 @@ mod tests {
         };
         assert_eq!(faded(&mut fingers), 1.0);
         fingers.sidebar.update(fingers.cx, |this, cx| {
-            this.browse(sidebar::HostId::from("devbox"), cx);
+            this.fade_in(cx);
         });
         assert_eq!(faded(&mut fingers), 0.0);
         fingers.frames(3);

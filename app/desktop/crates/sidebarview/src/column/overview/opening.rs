@@ -123,12 +123,9 @@ impl Sidebar {
         let Some(overview) = self.overview.as_mut() else {
             return;
         };
-        let browsed = overview.browsed.take().is_some();
         let searched = overview.search.hits().is_some();
         if searched {
             self.clear_query(cx);
-        }
-        if browsed || searched {
             self.fade_in(cx);
         }
     }
