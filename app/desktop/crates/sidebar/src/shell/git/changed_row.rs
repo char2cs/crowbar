@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use crate::shell::Expansion;
 use crate::shell::git::changed_file::ChangedFile;
 
@@ -8,7 +10,7 @@ pub enum ChangedRow {
         label: String,
         depth: u8,
         expansion: Expansion,
-        files: Vec<(String, String)>,
+        files: Arc<[(String, String)]>,
         viewed: usize,
     },
     File {
@@ -40,7 +42,7 @@ mod tests {
             label: "src".into(),
             depth: 1,
             expansion: Expansion::Expanded,
-            files: Vec::new(),
+            files: Arc::default(),
             viewed: 0,
         };
         let file = ChangedRow::File {

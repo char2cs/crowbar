@@ -35,6 +35,7 @@ use ui::ToastQueue;
 use crate::column::overview::Overview;
 use crate::column::space_slide::SpaceSlide;
 use crate::overlays::Peek;
+use crate::panels::ChangeList;
 use crate::panels::DragState;
 use crate::panels::Field;
 use crate::panels::FileDragState;
@@ -75,6 +76,7 @@ pub struct Sidebar {
     pub(crate) space: Option<SpaceDraft>,
     pub(crate) overview: Option<Overview>,
     pub(crate) merge: MergeDraft,
+    pub(crate) change_list: Option<Rc<ChangeList>>,
     pub(crate) search: Option<FileSearch>,
     pub(crate) toasts: Entity<ToastQueue>,
     pub(crate) drag: DragState,
@@ -123,6 +125,7 @@ impl Sidebar {
             space: None,
             overview: None,
             merge: MergeDraft::new(cx, Self::commit_changes),
+            change_list: None,
             search: None,
             toasts: Self::toast_column(preferences.panel(), cx),
             drag: DragState::default(),

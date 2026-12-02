@@ -7,7 +7,7 @@ mod message;
 mod scrolls;
 mod virtual_rows;
 
-pub(crate) use changes::MergeDraft;
+pub(crate) use changes::{ChangeList, MergeDraft};
 pub(crate) use chats::{DragState, Folds, Listed, Listing, RowBounds, row_menu};
 pub(crate) use chats::{OperationRow, TreeRow, removing_element, skeleton_rows};
 pub(crate) use chats::{
