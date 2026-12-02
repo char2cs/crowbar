@@ -57,7 +57,8 @@ impl Sidebar {
         let versions = self.data.changes_stamp().zip(self.data.revision());
         let folds = self.tree.files().changed_folds();
         let held = self
-            .change_list
+            .lists
+            .changes
             .as_ref()
             .filter(|held| versions.is_some_and(|versions| held.is_for(versions, folds)));
         if let Some(held) = held {
@@ -69,7 +70,7 @@ impl Sidebar {
             folds: folds.clone(),
         });
         let list = Rc::new(ChangeList::of(self.data.changes(), key, folds));
-        self.change_list = Some(Rc::clone(&list));
+        self.lists.changes = Some(Rc::clone(&list));
         list
     }
 }

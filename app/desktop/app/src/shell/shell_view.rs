@@ -54,6 +54,7 @@ use crate::shell::dialogs::name_prompt;
 use crate::shell::dialogs::new_thread_modal::NewThreadModal;
 use crate::shell::dialogs::unsaved::close_queue::CloseQueue;
 use crate::shell::shell_view::assembly::children::build_children;
+use crate::shell::shell_view::assembly::tab_strip::TabInputs;
 use crate::shell::window::backdrop::Backdrop;
 use crate::shell::window::chrome;
 use crate::shell::window::readout::readout_state;
@@ -64,6 +65,7 @@ pub(crate) struct ShellView {
     preferences_path: PathBuf,
     sidebar: Entity<Sidebar>,
     tabs: Entity<TabBar>,
+    tab_inputs: Option<TabInputs>,
     layout: Entity<LayoutView>,
     backdrop: Entity<Backdrop>,
     startup: Entity<startup::View>,
@@ -131,6 +133,7 @@ impl ShellView {
             preferences_path: parts.preferences_path,
             sidebar: built.sidebar,
             tabs: built.tabs,
+            tab_inputs: None,
             layout: built.layout,
             backdrop: built.backdrop,
             source: built.source,

@@ -146,10 +146,10 @@ impl Select {
         }
     }
 
-    fn items(&self) -> impl Fn() -> Vec<MenuItem> + 'static {
+    fn items(&self) -> impl Fn(&App) -> Rc<[MenuItem]> + 'static {
         let options = Rc::clone(&self.options);
         let (selected, handler) = (self.selected, self.on_change.clone());
-        move || {
+        move |_| {
             let labels =
                 (0..options.count()).filter_map(|index| Some((index, options.label(index)?)));
             labels

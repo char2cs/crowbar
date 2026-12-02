@@ -118,12 +118,12 @@ impl Sidebar {
 
     pub(crate) fn file_list(&mut self) -> Rc<FileList> {
         let key = self.list_key();
-        let held = self.files_list.as_ref();
+        let held = self.lists.files.as_ref();
         if let Some(list) = held.filter(|list| key.stamp.is_some() && list.key == key) {
             return Rc::clone(list);
         }
         let list = Rc::new(FileList::of(self.data.files(), key));
-        self.files_list = Some(Rc::clone(&list));
+        self.lists.files = Some(Rc::clone(&list));
         list
     }
 }

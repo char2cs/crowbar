@@ -51,6 +51,12 @@ use crate::panels::SpaceDraft;
 
 type Reopenable = Rc<dyn Fn(&App) -> bool>;
 
+#[derive(Default)]
+pub(crate) struct HeldLists {
+    pub(crate) changes: Option<Rc<ChangeList>>,
+    pub(crate) files: Option<Rc<FileList>>,
+}
+
 pub struct Sidebar {
     pub(crate) data: Rc<dyn sidebar::Source>,
     pub(crate) sink: Rc<dyn sidebar::Sink>,
@@ -79,13 +85,12 @@ pub struct Sidebar {
     pub(crate) space: Option<SpaceDraft>,
     pub(crate) overview: Option<Overview>,
     pub(crate) merge: MergeDraft,
-    pub(crate) change_list: Option<Rc<ChangeList>>,
     pub(crate) search: Option<FileSearch>,
     pub(crate) toasts: Entity<ToastQueue>,
     pub(crate) drag: DragState,
     pub(crate) file_drag: FileDragState,
     pub(crate) row_bounds: RowBounds,
-    pub(crate) files_list: Option<Rc<FileList>>,
+    pub(crate) lists: HeldLists,
     pub(crate) active_file: Option<String>,
     pub(crate) copied: Option<(String, sidebar::CopyNote)>,
     pub(crate) reopenable: Reopenable,
@@ -130,13 +135,12 @@ impl Sidebar {
             space: None,
             overview: None,
             merge: MergeDraft::new(cx, Self::commit_changes),
-            change_list: None,
             search: None,
             toasts: Self::toast_column(preferences.panel(), cx),
             drag: DragState::default(),
             file_drag: FileDragState::default(),
             row_bounds: RowBounds::default(),
-            files_list: None,
+            lists: HeldLists::default(),
             active_file: None,
             copied: None,
             reopenable: Rc::new(|_| false),

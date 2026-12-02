@@ -264,10 +264,10 @@ mod tests {
     #[gpui::test]
     fn a_redraw_keeps_the_very_list_it_drew_until_the_view_changes(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = files_listed(cx, 50);
-        let held = sidebar.read_with(cx, |this, _| this.files_list.clone());
+        let held = sidebar.read_with(cx, |this, _| this.lists.files.clone());
         sidebar.update(cx, |_, cx| cx.notify());
         cx.run_until_parked();
-        let again = sidebar.read_with(cx, |this, _| this.files_list.clone());
+        let again = sidebar.read_with(cx, |this, _| this.lists.files.clone());
         let same = held
             .zip(again)
             .is_some_and(|(held, again)| Rc::ptr_eq(&held, &again));

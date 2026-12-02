@@ -25,6 +25,10 @@ impl ShellState {
         self.history.layout()
     }
 
+    pub(crate) fn layout_revision(&self) -> u64 {
+        self.layout_revision
+    }
+
     pub(crate) fn space(&self) -> String {
         self.space.active()
     }

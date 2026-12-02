@@ -109,6 +109,11 @@ impl Store {
             .read(|state| crate::live::workspace_root::host_id_of(state, chat))
     }
 
+    #[must_use]
+    pub fn revision(&self) -> u64 {
+        self.hub.revision()
+    }
+
     pub fn chat_row(
         &self,
         chat: &str,
@@ -141,6 +146,7 @@ mod tests {
         assert_eq!(data.chat_workspace("gone"), None);
         let row = data.chat_row("c").unwrap();
         assert_eq!(row.activity, sidebar::Activity::Working, "its turn runs");
+        assert_eq!(data.revision(), 1, "the frame is the first edit");
         assert!(
             data.chat_row("gone").is_none(),
             "an unknown chat has no row"

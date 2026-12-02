@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use gpui::Context;
+use gpui::{Context, Entity};
 use layout::PaneGroup;
 use protocol::PaneId;
 
@@ -26,6 +26,7 @@ impl LayoutView {
             .map(|pane| self.strip_tab(group, pane, cx))
             .collect();
         let key = group.top()?.clone();
+        let overflow = Self::overflow_of(&key, cx);
         Some(PaneStrip {
             scroll: self.strips.of(&key),
             key,
@@ -39,7 +40,7 @@ impl LayoutView {
             reorder: Self::reorder_action(cx),
             add: Self::add_action(anchor, cx),
             keys: self.keys_action(group, cx),
-            overflow: self.overflow_of(group, cx),
+            overflow,
             review: self.review_action((group, anchor), cx),
         })
     }
@@ -56,7 +57,7 @@ impl LayoutView {
             look,
             state: state_in(group, pane),
             end: end_of(group, pane),
-            menu: self.tab_menu(group, pane, cx),
+            menu: Self::tab_menu(pane, cx),
             actions: Self::actions_of(group, pane, cx),
             ringed: false,
         }
@@ -92,7 +93,14 @@ impl LayoutView {
         pane: &PaneId,
         cx: &mut Context<'_, Self>,
     ) -> TabAction {
-        let (view, pane) = (cx.entity(), pane.clone());
+        Self::select_in(&cx.entity(), pane)
+    }
+
+    pub(crate) fn select_in(
+        view: &Entity<Self>,
+        pane: &PaneId,
+    ) -> TabAction {
+        let (view, pane) = (view.clone(), pane.clone());
         Rc::new(move |_, cx| view.update(cx, |_, cx| Self::emit_focus(&pane, cx)))
     }
 
@@ -185,6 +193,31 @@ mod tests {
             ["a", "b", "c"].map(|pane| strip_of(view, &pane_id(pane), cx).map(|s| s.tabs.len()))
         });
         assert_eq!(counts, [Some(0), Some(2), Some(2)], "strips of a, b, c");
+    }
+
+    #[gpui::test]
+    fn building_a_strip_reads_each_tab_look_once_however_many_tabs_it_holds(
+        cx: &mut TestAppContext
+    ) {
+        let mut layout = stacked_layout();
+        for name in (0..30).map(|tab| format!("t{tab}")) {
+            let open = Command::OpenPaneInGroup {
+                instance: editor(&name),
+                onto: pane_id("host"),
+                index: None,
+            };
+            layout.apply(open).expect("another tab");
+        }
+        let source = FakeSource::starting_at_first_tab();
+        let looked = Rc::clone(&source.looked);
+        let harness = open_with(cx, &layout, source);
+        let (view, cx) = (harness.view, harness.cx);
+        looked.set(0);
+        let tabs = view.update(cx, |view, cx| {
+            strip_of(view, &pane_id("b"), cx).map(|strip| strip.tabs.len())
+        });
+        assert_eq!(tabs, Some(32), "b, c and thirty more");
+        assert_eq!(looked.get(), 32, "one look per tab, none for menus");
     }
 
     #[gpui::test]

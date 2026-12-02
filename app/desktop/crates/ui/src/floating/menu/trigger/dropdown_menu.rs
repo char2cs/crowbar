@@ -8,30 +8,17 @@ use gpui::{
 
 use crate::floating::menu::menu_item::MenuItem;
 use crate::floating::menu::native_menu::{self, NativeMenu};
+use crate::floating::menu::trigger::MenuBuilder;
 use crate::floating::placement::Placement;
 use crate::foundation::opaque_debug;
 
 const OFFSET: f32 = 4.0;
 
-enum Items {
-    Ready(Rc<[MenuItem]>),
-    Lazy(Rc<dyn Fn() -> Vec<MenuItem>>),
-}
-
-impl Items {
-    fn resolve(&self) -> Rc<[MenuItem]> {
-        match self {
-            Self::Ready(items) => Rc::clone(items),
-            Self::Lazy(build) => build().into(),
-        }
-    }
-}
-
 #[derive(IntoElement)]
 pub struct DropdownMenu {
     id: ElementId,
     trigger: gpui::AnyElement,
-    items: Items,
+    items: MenuBuilder,
     placement: Placement,
     trigger_focus: Option<FocusHandle>,
 }
@@ -42,24 +29,19 @@ impl DropdownMenu {
         trigger: impl IntoElement,
         items: impl Into<Rc<[MenuItem]>>,
     ) -> Self {
-        Self {
-            id: id.into(),
-            trigger: trigger.into_any_element(),
-            items: Items::Ready(items.into()),
-            placement: Placement::default(),
-            trigger_focus: None,
-        }
+        let items = items.into();
+        Self::lazy(id, trigger, move |_| Rc::clone(&items))
     }
 
     pub fn lazy(
         id: impl Into<ElementId>,
         trigger: impl IntoElement,
-        items: impl Fn() -> Vec<MenuItem> + 'static,
+        items: impl Fn(&App) -> Rc<[MenuItem]> + 'static,
     ) -> Self {
         Self {
             id: id.into(),
             trigger: trigger.into_any_element(),
-            items: Items::Lazy(Rc::new(items)),
+            items: Rc::new(items),
             placement: Placement::default(),
             trigger_focus: None,
         }
@@ -102,7 +84,7 @@ impl RenderOnce for DropdownMenu {
             .child(probe)
             .on_click(move |_, window, cx| {
                 let at = placement.beside(laid_out.get(), px(OFFSET));
-                NativeMenu::open(&items.resolve(), at, (window, cx));
+                NativeMenu::open(&items(cx), at, (window, cx));
             })
     }
 }
@@ -160,9 +142,9 @@ mod tests {
         let counted = Rc::clone(&built);
         let cx = open(cx, move |_, _| {
             let counted = Rc::clone(&counted);
-            DropdownMenu::lazy("lazy", Button::new("trigger", "Open"), move || {
+            DropdownMenu::lazy("lazy", Button::new("trigger", "Open"), move |_| {
                 counted.set(counted.get() + 1);
-                one_row()
+                one_row().into()
             })
         });
         cx.update(|window, _| window.refresh());

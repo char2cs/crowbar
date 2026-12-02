@@ -69,7 +69,7 @@ impl TabBar {
         self.settle = Some(Settle::new(tab, from, (self.clock)(), Motion::of(cx)));
     }
 
-    fn visible_span(&self) -> Span {
+    pub(crate) fn visible_span(&self) -> Span {
         Span {
             x: -f32::from(self.scroll.offset().x),
             width: self.strip_width(),
