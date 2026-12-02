@@ -7,6 +7,22 @@ use crate::sidebar::Sidebar;
 
 pub(crate) type Listed = Rc<[(Project, ProjectTree)]>;
 
+pub(crate) struct ListedSpace {
+    listed: Listed,
+    at: usize,
+}
+
+impl ListedSpace {
+    pub(crate) fn rows(&self) -> &[Row] {
+        let space = self.listed.get(self.at);
+        space.map_or(&[], |(_, tree)| tree.rows.as_slice())
+    }
+
+    pub(crate) fn tree(&self) -> Option<&ProjectTree> {
+        self.listed.get(self.at).map(|(_, tree)| tree)
+    }
+}
+
 #[derive(Debug)]
 pub(crate) enum Listing {
     Read(Listed),
@@ -19,12 +35,6 @@ impl Listing {
             Self::Read(spaces) | Self::Pruned(spaces) => Rc::clone(spaces),
         }
     }
-}
-
-fn rows_of(spaces: &Listed) -> impl Iterator<Item = Row> + '_ {
-    spaces
-        .iter()
-        .flat_map(|(_, tree)| tree.rows.iter().cloned())
 }
 
 impl Sidebar {
@@ -52,12 +62,18 @@ impl Sidebar {
             return;
         }
         let here = self.data.shown_host();
-        let mut rows: Vec<Row> = rows_of(shown).collect();
-        for host in hosts.into_iter().filter(|host| Some(host) != here.as_ref()) {
-            rows.extend(rows_of(&self.spaces_on(Some(host))));
-        }
-        self.tree.reconcile(&rows);
-        self.folds.forget_gone(&rows);
+        let elsewhere = hosts.into_iter().filter(|host| Some(host) != here.as_ref());
+        let others: Vec<Listed> = elsewhere.map(|host| self.spaces_on(Some(host))).collect();
+        let all = std::iter::once(shown).chain(&others);
+        let rows = all.flat_map(|spaces| spaces.iter().flat_map(|(_, tree)| &tree.rows));
+        self.tree.reconcile(rows.map(|row| &row.id));
+    }
+
+    pub(crate) fn active_listed(&mut self) -> Option<ListedSpace> {
+        let project = self.data.active_project()?;
+        let listed = self.listed();
+        let at = listed.iter().position(|(space, _)| space.id == project)?;
+        Some(ListedSpace { listed, at })
     }
 
     pub(crate) fn read_spaces(&mut self) -> Listed {

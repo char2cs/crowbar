@@ -8,7 +8,7 @@ mod scrolls;
 mod virtual_rows;
 
 pub(crate) use changes::{ChangeList, MergeDraft};
-pub(crate) use chats::{DragState, Folds, Listed, Listing, RowBounds, row_menu};
+pub(crate) use chats::{DragState, Folds, Listed, Listing, RowBounds, ShownCache, row_menu};
 pub(crate) use chats::{OperationRow, TreeRow, removing_element, skeleton_rows};
 pub(crate) use chats::{
     RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell, row_wash,

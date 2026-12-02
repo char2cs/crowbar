@@ -179,9 +179,9 @@ impl Sidebar {
         if !self.tree_holds(point.at) {
             return None;
         }
-        let project = self.data.active_project()?;
+        let space = self.active_listed()?;
         let folded = |row: &RowId| self.tree.folded().any(|id| id == row);
-        DropHint::resolve(&self.data.tree(&project).rows, point, folded)
+        DropHint::resolve(space.rows(), point, folded)
     }
 }
 
@@ -238,6 +238,21 @@ mod tests {
             mode: DropMode::Into,
         };
         assert_eq!(recorder.sent(), vec![want]);
+    }
+
+    #[gpui::test]
+    fn a_drag_over_reads_no_tree(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        let read = recorder.trees_read();
+        sidebar.update(cx, |this, cx| {
+            this.press_row(press("chat"));
+            for step in 0..5_u8 {
+                let at = (20.0, 12.0 + f32::from(step));
+                this.drag_over(&over("chat", "folder", at), cx);
+            }
+            assert!(this.drag.hint.is_some(), "the drag is over a row");
+        });
+        assert_eq!(recorder.trees_read(), read, "the cached rows are read");
     }
 
     #[gpui::test]

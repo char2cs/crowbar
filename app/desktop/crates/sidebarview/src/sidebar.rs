@@ -45,6 +45,7 @@ use crate::panels::Listing;
 use crate::panels::MergeDraft;
 use crate::panels::RowBounds;
 use crate::panels::Scrolls;
+use crate::panels::ShownCache;
 use crate::panels::SpaceDraft;
 
 type Reopenable = Rc<dyn Fn(&App) -> bool>;
@@ -59,6 +60,7 @@ pub struct Sidebar {
     pub(crate) mode: Mode,
     pub(crate) tree: sidebar::Tree,
     pub(crate) folds: Folds,
+    pub(crate) shown: ShownCache,
     pub(crate) inline: Option<Field>,
     pub(crate) slide: SpaceSlide,
     pub(crate) swipe: SpaceSwipe,
@@ -106,6 +108,7 @@ impl Sidebar {
             mode: preferences.mode,
             tree: preferences.tree(),
             folds: Folds::default(),
+            shown: ShownCache::default(),
             resizing: None,
             grip: WindowGrip::default(),
             inline: None,

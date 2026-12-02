@@ -1,10 +1,13 @@
 mod folds;
+mod glide_regions;
 mod kinds;
 mod listing;
 mod parts;
 mod reorder;
 mod row_menu;
+mod shown_cache;
 mod tree_rows;
+mod window_lines;
 
 pub(crate) use folds::Folds;
 pub(crate) use kinds::skeleton_rows::skeleton_rows;
@@ -17,6 +20,7 @@ pub(crate) use parts::{
 pub(crate) use reorder::DragState;
 pub(crate) use reorder::{GhostBuild, RowGhost};
 pub(crate) use row_menu::row_menu;
+pub(crate) use shown_cache::ShownCache;
 pub(crate) use tree_rows::removing_element;
 
 use std::rc::Rc;
@@ -192,7 +196,7 @@ impl Sidebar {
             .notice
             .clone()
             .map(|notice| notice_view(notice, project, &handler));
-        let rows = self.tree_rows(tree, width - indent, (window, cx));
+        let rows = self.tree_rows(&project.id, width - indent, (window, cx));
         let own = div()
             .flex()
             .flex_col()
