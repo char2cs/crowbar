@@ -103,6 +103,11 @@ impl RemovalTray {
         self.holds.retain(|hold| exists(&hold.row));
     }
 
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.holds.is_empty()
+    }
+
     pub fn is_counting(&self) -> bool {
         self.holds
             .iter()

@@ -18,17 +18,16 @@ impl Sidebar {
     }
 
     fn refused_label(
-        &self,
+        &mut self,
         subject: &RowId,
         target: &RowId,
     ) -> Option<String> {
-        let project = self.data.active_project()?;
-        let tree = self.data.tree(&project);
-        let index = |id: &RowId| tree.rows.iter().position(|row| &row.id == id);
+        let space = self.active_listed()?;
+        let rows = space.rows();
+        let index = |id: &RowId| rows.iter().position(|row| &row.id == id);
         let (dragged, over) = (index(subject)?, index(target)?);
-        let refused =
-            dragged != over && DropModes::allowed(&tree.rows, dragged, over) == DropModes::NONE;
-        let label = Some(tree.rows.get(dragged)?.label.clone()).filter(|label| !label.is_empty());
+        let refused = dragged != over && DropModes::allowed(rows, dragged, over) == DropModes::NONE;
+        let label = Some(rows.get(dragged)?.label.clone()).filter(|label| !label.is_empty());
         refused.then(|| label.unwrap_or_else(|| "this row".to_owned()))
     }
 }

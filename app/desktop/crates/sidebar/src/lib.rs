@@ -35,5 +35,6 @@ pub use test_support::DemoShell;
 pub use tree::{Confirmation, Deadline, RowTree};
 pub use tree::{
     DragArm, DropModes, EdgeScroll, Editing, FilesState, FolderTarget, Hold, MenuContext,
-    RemovalKind, RemovalTarget, RemovalTray, Removals, Tree, TreeShape, VisibleRow, WorkAtRisk,
+    RemovalKind, RemovalTarget, RemovalTray, Removals, Shown, Tree, TreeShape, VisibleRow,
+    WorkAtRisk,
 };

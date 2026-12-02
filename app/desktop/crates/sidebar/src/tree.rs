@@ -6,6 +6,7 @@ mod inline_inputs;
 mod menu_context;
 mod removing;
 mod reorder;
+mod shown;
 mod tree_shape;
 mod visible_row;
 
@@ -16,6 +17,7 @@ pub use editing::Editing;
 pub use files_state::FilesState;
 pub use menu_context::MenuContext;
 pub use reorder::{DragArm, DropModes, EdgeScroll, FolderTarget, RowTree};
+pub use shown::Shown;
 pub use tree_shape::TreeShape;
 pub use visible_row::VisibleRow;
 
@@ -65,14 +67,19 @@ impl Tree {
         self.folded.retain(|folded| !rows.contains(folded));
     }
 
-    pub fn reconcile(
+    pub fn reconcile<'a>(
         &mut self,
-        rows: &[Row],
+        rows: impl IntoIterator<Item = &'a RowId>,
     ) {
-        let exists = |id: &RowId| rows.iter().any(|row| &row.id == id);
-        self.removals.release_gone(exists);
-        self.folded.retain(exists);
         self.shape.change();
+        if self.folded.is_empty() && self.removals.tray().is_empty() {
+            return;
+        }
+        let tray = self.removals.tray();
+        let wanted = |id: &RowId| self.folded.contains(id) || tray.get(id).is_some();
+        let found: HashSet<&RowId> = rows.into_iter().filter(|id| wanted(id)).collect();
+        self.removals.release_gone(|id| found.contains(id));
+        self.folded.retain(|id| found.contains(id));
     }
 
     pub fn visible(
@@ -87,45 +94,26 @@ impl Tree {
         rows: &[Row],
         held: &HashSet<RowId>,
     ) -> Vec<VisibleRow> {
-        let mut hidden_below: Option<u8> = None;
-        rows.iter()
-            .enumerate()
-            .filter(|(_, row)| !self.is_hidden(row, held, &mut hidden_below))
-            .filter(|(_, row)| !self.is_dropped(row))
-            .map(|(index, row)| self.entry(index, row))
-            .collect()
-    }
-
-    fn is_hidden(
-        &self,
-        row: &Row,
-        held: &HashSet<RowId>,
-        hidden_below: &mut Option<u8>,
-    ) -> bool {
-        if hidden_below.is_some_and(|depth| row.depth > depth) {
-            return true;
-        }
-        let folded = self.folded.contains(&row.id) && !held.contains(&row.id);
-        let hides_children = folded || self.removals.tray().get(&row.id).is_some();
-        *hidden_below = hides_children.then_some(row.depth);
-        false
-    }
-
-    fn is_dropped(
-        &self,
-        row: &Row,
-    ) -> bool {
-        let hold = self.removals.tray().get(&row.id);
-        hold.is_some_and(|hold| {
-            hold.deadline == Deadline::Committed || hold.kind.needs_confirmation()
-        })
+        let shown = self.shown(rows, held);
+        let entries = (0..shown.len()).filter_map(|at| shown.entry(self, rows, at));
+        entries.collect()
     }
 
     pub fn expansion_of(
         &self,
         row: &Row,
     ) -> Expansion {
-        if row.nesting == Nesting::Parent && self.folded.contains(&row.id) {
+        if row.nesting == Nesting::Parent {
+            return self.expansion_of_parent(&row.id);
+        }
+        Expansion::Expanded
+    }
+
+    pub fn expansion_of_parent(
+        &self,
+        row: &RowId,
+    ) -> Expansion {
+        if self.folded.contains(row) {
             return Expansion::Collapsed;
         }
         Expansion::Expanded
@@ -225,6 +213,18 @@ mod tests {
     }
 
     #[test]
+    fn reconciling_forgets_the_folds_of_rows_that_are_gone() {
+        let rows = rows();
+        let mut state = toggled(&["main", "gone"]);
+        state.reconcile(rows.iter().map(|row| &row.id));
+        assert_eq!(state.folded, toggled(&["main"]).folded);
+        let before = state.shape();
+        state.reconcile([]);
+        assert_ne!(state.shape(), before, "the shape moves with the read");
+        assert_eq!(state.folded().count(), 0, "nothing listed, nothing folded");
+    }
+
+    #[test]
     fn unfolding_rows_leaves_the_other_folds() {
         let mut state = toggled(&["main", "repo"]);
         state.unfold(&[RowId::from("main"), RowId::from("absent")]);
@@ -289,7 +289,7 @@ mod tests {
             vec![0, 1, 2],
             "committed row hidden"
         );
-        state.reconcile(&rows[..3]);
+        state.reconcile(rows[..3].iter().map(|row| &row.id));
         assert!(
             state.removals.tray().get(&rows[3].id).is_none(),
             "tombstone releases the hold"

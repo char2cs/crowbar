@@ -31,7 +31,7 @@ mod tests {
         let changes: [Change; 10] = [
             |tree, row| tree.toggle_fold(&row.id),
             |tree, row| tree.unfold(std::slice::from_ref(&row.id)),
-            |tree, _| tree.reconcile(&[]),
+            |tree, _| tree.reconcile([]),
             |tree, row| tree.start_draft(&row.id),
             |tree, row| tree.request_removal(row, Instant::now()),
             |tree, row| tree.ask_to_discard(&row.id, Vec::new()),

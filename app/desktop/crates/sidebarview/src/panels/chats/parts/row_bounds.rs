@@ -20,6 +20,10 @@ impl RowBounds {
         self.0.borrow_mut().insert(row.clone(), bounds);
     }
 
+    pub(crate) fn reset(&self) {
+        self.0.borrow_mut().clear();
+    }
+
     pub(crate) fn of(
         &self,
         row: &RowId,
@@ -45,5 +49,11 @@ mod tests {
         bounds.record(&row, first);
         shared.record(&row, second);
         assert_eq!(bounds.of(&row), Some(second));
+        shared.reset();
+        assert_eq!(
+            bounds.of(&row),
+            None,
+            "a new frame starts with no row laid out"
+        );
     }
 }
