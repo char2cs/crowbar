@@ -129,7 +129,7 @@ mod tests {
         else {
             return None;
         };
-        Some((choices.as_slice(), default))
+        Some((choices, default))
     }
 
     fn fixed_select_defaults_are_among_the_options() {

@@ -26,8 +26,8 @@ impl State {
         if !self.row_enabled(row) {
             return None;
         }
-        let choice = self.choices(row).into_iter().nth(index)?;
-        Some(self.write(&row.key, Value::Text(choice.value)))
+        let value = self.choices(row).get(index)?.value.clone();
+        Some(self.write(&row.key, Value::Text(value)))
     }
 
     pub fn edit(

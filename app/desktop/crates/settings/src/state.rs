@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use crate::keys::ChordCapture;
 use crate::schema::PageId;
@@ -30,7 +31,7 @@ pub struct State {
     schema: Schema,
     document: Document,
     capabilities: BTreeSet<String>,
-    choices: BTreeMap<String, Vec<Choice>>,
+    choices: BTreeMap<String, Arc<[Choice]>>,
     engine_hosts: Vec<EngineHost>,
     engine_chosen: String,
     navigation: Navigation,

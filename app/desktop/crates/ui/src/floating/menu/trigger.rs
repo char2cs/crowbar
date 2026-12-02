@@ -4,4 +4,4 @@ mod select;
 
 pub use context_menu::ContextMenu;
 pub use dropdown_menu::DropdownMenu;
-pub use select::Select;
+pub use select::{OptionList, Select};

@@ -16,7 +16,7 @@ pub use drag_ghost::DragGhost;
 pub use layers::{FloatHost, FloatRegion, Shaped, install_float_host};
 pub use menu::{
     ContextMenu, DropdownMenu, MenuAction, MenuEdge, MenuItem, MenuPath, NativeEntry, NativeMenu,
-    NativeRequest, PopupMenu, Select, on_context_click,
+    NativeRequest, OptionList, PopupMenu, Select, on_context_click,
 };
 pub use native_alert::{AlertButton, AlertRequest, AlertRole, AskAlert, NativeAlert};
 pub use placement::Placement;
