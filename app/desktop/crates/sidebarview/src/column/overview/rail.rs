@@ -264,6 +264,7 @@ mod tests {
         let (recorder, sidebar, cx) = still(cx, DemoShell::rich());
         recorder.lend("devbox", "far");
         recorder.fill("far", vec![Row::new("far-thread", RowKind::Chat, 0, "Far")]);
+        sidebar.update(cx, Sidebar::data_changed);
         press(cx, "space-button");
         press(cx, "rail-host-devbox");
         (recorder, sidebar, cx)

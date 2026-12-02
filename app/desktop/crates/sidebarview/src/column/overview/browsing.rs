@@ -69,6 +69,7 @@ mod tests {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
         cx.update(|_, cx| cx.set_global(Motion::reduced()));
         recorder.lend("devbox", "far");
+        sidebar.update(cx, Sidebar::data_changed);
         let host_of_far = |this: &mut Sidebar| {
             let found = this.viewed_space(&ProjectId::from("far"));
             found.map(|project| project.host)
