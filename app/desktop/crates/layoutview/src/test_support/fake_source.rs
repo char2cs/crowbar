@@ -22,6 +22,7 @@ pub(crate) struct FakeSource {
     reviewing: Vec<PaneId>,
     previews: Vec<PaneId>,
     pub(crate) previewed: Rc<Cell<usize>>,
+    pub(crate) looked: Rc<Cell<usize>>,
     joined: (f32, f32),
 }
 
@@ -40,6 +41,7 @@ impl FakeSource {
             reviewing: Vec::new(),
             previews: Vec::new(),
             previewed: Rc::default(),
+            looked: Rc::default(),
             joined: (0.0, 0.0),
         }
     }
@@ -146,6 +148,7 @@ impl TabLooks for FakeSource {
         &self,
         instance: &PaneInstance,
     ) -> TabLook {
+        self.looked.set(self.looked.get() + 1);
         let known = self
             .looks
             .iter()

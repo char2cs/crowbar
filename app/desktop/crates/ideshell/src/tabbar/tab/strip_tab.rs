@@ -7,7 +7,7 @@ use gpui::{
 use protocol::PaneId;
 use std::rc::Rc;
 
-use ui::{ContextMenu, MenuItem, Palette, Placement, Surface, Theme, Tooltip, TooltipSide};
+use ui::{ContextMenu, Palette, Placement, Surface, Theme, Tooltip, TooltipSide};
 
 use crate::tabbar::look::tab_access::TabAccess;
 use crate::tabbar::look::tab_keep::TabKeep;
@@ -19,7 +19,7 @@ use crate::tabbar::tab::tab_frame::{HEIGHT, group_of};
 use crate::tabbar::tab::tab_glyph::tab_glyph;
 use crate::tabbar::tab::tab_state::TabState;
 use crate::tabbar::tab::tab_trail::after_label;
-use crate::tabbar::tab_actions::{TabAction, TabActions};
+use crate::tabbar::tab_actions::{TabAction, TabActions, TabMenu};
 
 const MAX_WIDTH: f32 = 200.0;
 const PAD_LEFT: f32 = 9.0;
@@ -34,7 +34,7 @@ pub struct StripTab {
     pub look: TabLook,
     pub state: TabState,
     pub end: TabEnd,
-    pub menu: Rc<[MenuItem]>,
+    pub menu: TabMenu,
     pub actions: TabActions,
     pub ringed: bool,
 }
@@ -146,10 +146,10 @@ fn tooltip_text(look: &TabLook) -> SharedString {
 fn with_menu(
     name: &str,
     (tip, tab): (SharedString, impl IntoElement),
-    menu: Rc<[MenuItem]>,
+    menu: TabMenu,
 ) -> ContextMenu {
     let tipped = Tooltip::new(tip_id(name), tip, tab).side(TooltipSide::Bottom);
-    ContextMenu::new(group_of(name), tipped, menu).placement(Placement::BelowCentre)
+    ContextMenu::lazy(group_of(name), tipped, move |cx| menu(cx)).placement(Placement::BelowCentre)
 }
 
 fn label_of(look: &TabLook) -> Div {
@@ -213,7 +213,7 @@ mod tests {
             look: TabLook::plain("File"),
             state: TabState::Idle,
             end: TabEnd::Close,
-            menu: Rc::from(Vec::new()),
+            menu: Rc::new(|_| Rc::from(Vec::new())),
             actions,
             ringed: false,
         }

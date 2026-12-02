@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use gpui::{Context, SharedString};
+use gpui::{Context, Entity, SharedString};
 use layout::{CloseScope, Command, PaneGroup};
 use protocol::PaneId;
 use ui::{MenuAction, MenuItem};
@@ -9,26 +9,36 @@ use crate::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
 use ideshell::PathAction;
 use ideshell::TabLook;
+use ideshell::TabMenu;
 
 impl LayoutView {
     pub(crate) fn tab_menu(
-        &self,
-        group: &PaneGroup,
         pane: &PaneId,
         cx: &mut Context<'_, Self>,
+    ) -> TabMenu {
+        let (view, pane) = (cx.entity(), pane.clone());
+        Rc::new(move |cx| view.read(cx).menu_of(&pane, &view))
+    }
+
+    fn menu_of(
+        &self,
+        pane: &PaneId,
+        view: &Entity<Self>,
     ) -> Rc<[MenuItem]> {
-        let view = cx.entity();
+        let Some(group) = self.tab.as_ref().and_then(|tab| tab.group_of(pane)) else {
+            return Rc::from(Vec::new());
+        };
         let closing = |label: &'static str, scope: CloseScope| {
             let panes = group.closable(pane, scope);
-            close_item(label, panes, &view)
+            close_item(label, panes, view)
         };
         let look = self.look_of(pane);
-        let mut items = vec![MenuItem::Action(pin_action(group, pane, &view))];
-        items.extend(rename_row(pane, &look, &view));
+        let mut items = vec![MenuItem::Action(pin_action(group, pane, view))];
+        items.extend(rename_row(pane, &look, view));
         items.push(MenuItem::Separator);
-        items.extend(path_rows((pane, look.path.as_deref()), &view));
+        items.extend(path_rows((pane, look.path.as_deref()), view));
         items.extend([
-            MenuItem::Action(single_close(pane, &view)),
+            MenuItem::Action(single_close(pane, view)),
             MenuItem::Action(closing("Close Others", CloseScope::Others)),
             MenuItem::Action(closing("Close to Right", CloseScope::ToRight)),
             MenuItem::Action(closing("Close All", CloseScope::All)),
@@ -40,7 +50,7 @@ impl LayoutView {
 fn pin_action(
     group: &PaneGroup,
     pane: &PaneId,
-    view: &gpui::Entity<LayoutView>,
+    view: &Entity<LayoutView>,
 ) -> MenuAction {
     if group.is_pinned(pane) {
         let command = Command::UnpinPane { pane: pane.clone() };
@@ -53,7 +63,7 @@ fn pin_action(
 fn rename_row(
     pane: &PaneId,
     look: &TabLook,
-    view: &gpui::Entity<LayoutView>,
+    view: &Entity<LayoutView>,
 ) -> Option<MenuItem> {
     let event = LayoutEvent::RenameTab {
         pane: pane.clone(),
@@ -65,7 +75,7 @@ fn rename_row(
 
 fn path_rows(
     (pane, path): (&PaneId, Option<&str>),
-    view: &gpui::Entity<LayoutView>,
+    view: &Entity<LayoutView>,
 ) -> Vec<MenuItem> {
     let Some(path) = path else {
         return Vec::new();
@@ -87,7 +97,7 @@ fn path_rows(
 
 fn single_close(
     pane: &PaneId,
-    view: &gpui::Entity<LayoutView>,
+    view: &Entity<LayoutView>,
 ) -> MenuAction {
     let command = Command::ClosePane { pane: pane.clone() };
     applying("Close", command, view)
@@ -96,7 +106,7 @@ fn single_close(
 fn close_item(
     label: &'static str,
     panes: Vec<PaneId>,
-    view: &gpui::Entity<LayoutView>,
+    view: &Entity<LayoutView>,
 ) -> MenuAction {
     applying(label, Command::ClosePanes { panes }, view)
 }
@@ -104,7 +114,7 @@ fn close_item(
 fn applying(
     label: impl Into<SharedString>,
     command: Command,
-    view: &gpui::Entity<LayoutView>,
+    view: &Entity<LayoutView>,
 ) -> MenuAction {
     emitting(label, LayoutEvent::Apply(command), view)
 }
@@ -112,7 +122,7 @@ fn applying(
 fn emitting(
     label: impl Into<SharedString>,
     event: LayoutEvent,
-    view: &gpui::Entity<LayoutView>,
+    view: &Entity<LayoutView>,
 ) -> MenuAction {
     let view = view.clone();
     MenuAction::new(label, move |_, cx| {

@@ -9,7 +9,7 @@ use crate::layout_view::LayoutView;
 use crate::layout_view::strip::strip_input::state_in;
 use crate::layout_view::strip::strip_keyboard::StripKeyboard;
 use ideshell::OverflowEntry;
-use ideshell::{StripKeys, TabAction, TabMove};
+use ideshell::{StripKeys, TabAction, TabMove, TabOverflow};
 
 impl LayoutView {
     pub(crate) fn unpin_action(
@@ -67,17 +67,28 @@ impl LayoutView {
     }
 
     pub(crate) fn overflow_of(
-        &self,
-        group: &PaneGroup,
+        key: &PaneId,
         cx: &mut Context<'_, Self>,
+    ) -> TabOverflow {
+        let (view, key) = (cx.entity(), key.clone());
+        Rc::new(move |cx| view.read(cx).overflow_entries(&key, &view))
+    }
+
+    fn overflow_entries(
+        &self,
+        key: &PaneId,
+        view: &Entity<Self>,
     ) -> Vec<OverflowEntry> {
+        let Some(group) = self.tab.as_ref().and_then(|tab| tab.group_of(key)) else {
+            return Vec::new();
+        };
         group
             .tabs()
             .iter()
             .map(|pane| OverflowEntry {
                 label: self.look_of(pane).label,
                 state: state_in(group, pane),
-                select: Self::select_action(pane, cx),
+                select: Self::select_in(view, pane),
             })
             .collect()
     }
@@ -195,10 +206,10 @@ mod tests {
     fn the_more_tabs_menu_lists_every_tab_and_marks_the_shown_one(cx: &mut TestAppContext) {
         let harness = open_with(cx, &stacked_layout(), FakeSource::starting_at_first_tab());
         let (view, cx) = (harness.view, harness.cx);
-        let entries = view.update(cx, |view, cx| {
-            let strip = strip_of(view, &pane_id("b"), cx).expect("strip");
-            strip.overflow
-        });
+        let strip = view
+            .update(cx, |view, cx| strip_of(view, &pane_id("b"), cx))
+            .expect("strip");
+        let entries = cx.update(|_, cx| (strip.overflow)(cx));
         let states: Vec<_> = entries.iter().map(|entry| entry.state).collect();
         assert_eq!(
             states,
