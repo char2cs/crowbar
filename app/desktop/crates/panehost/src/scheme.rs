@@ -1,4 +1,5 @@
 mod access;
+mod dropped;
 mod menu;
 mod origin_table;
 mod pane_protocol;
@@ -6,6 +7,7 @@ mod pane_tables;
 mod route;
 mod status;
 
+pub(crate) use dropped::dropped_files::DroppedFiles;
 pub use menu::menu_ask::MenuAsk;
 pub use menu::pane_menus::PaneMenus;
 pub use origin_table::OriginTable;

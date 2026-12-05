@@ -28,20 +28,11 @@ use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::picture::pictures::Pictures;
 use crate::pane_host::reconcile::failures::Failures;
-use crate::scheme::OriginTable;
-use crate::scheme::PaneMenus;
-use crate::scheme::PaneTables;
-use crate::slot::Config;
-use crate::slot::Factory;
-use crate::slot::Gate;
-use crate::slot::HostEvent;
-use crate::slot::IpcMessage;
-use crate::slot::IpcNotice;
-use crate::slot::Pool;
-use crate::slot::browser_event;
-use crate::slot::focus_report;
-use crate::slot::parse_hover;
-use crate::slot::pointer_report;
+use crate::scheme::{DroppedFiles, OriginTable, PaneMenus, PaneTables};
+use crate::slot::{
+    Config, Factory, Gate, HostEvent, IpcMessage, IpcNotice, Pool, browser_event, focus_report,
+    parse_hover, pointer_report,
+};
 
 pub struct PaneHost {
     pub(crate) registry: PaneRegistry,
@@ -49,6 +40,7 @@ pub struct PaneHost {
     pub(crate) pool: Pool,
     pub(crate) origins: OriginTable,
     pub(crate) menus: PaneMenus,
+    pub(crate) dropped: DroppedFiles,
     pub(crate) transport: Arc<dyn DaemonTransport>,
     pub(crate) panes: BTreeMap<PaneId, PaneRuntime>,
     pub(crate) keybindings: Vec<KeyBinding>,
@@ -92,7 +84,11 @@ impl PaneHost {
         tables: PaneTables,
         transport: Arc<dyn DaemonTransport>,
     ) -> Self {
-        let PaneTables { origins, menus } = tables;
+        let PaneTables {
+            origins,
+            menus,
+            dropped,
+        } = tables;
         let (sink, inbox) = async_channel::unbounded();
         let gate = Arc::new(Gate::new(sink));
         Self {
@@ -101,6 +97,7 @@ impl PaneHost {
             factory: Factory::new(webviews, config.clone(), Arc::clone(&gate)),
             origins,
             menus,
+            dropped,
             transport,
             panes: BTreeMap::new(),
             keybindings: Vec::new(),

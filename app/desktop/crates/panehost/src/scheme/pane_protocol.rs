@@ -12,7 +12,9 @@ use crate::catalog::PaneBundles;
 use crate::scheme::access::authorized::Authorized;
 use crate::scheme::access::cross_host;
 use crate::scheme::access::page_caller::PageCaller;
-use crate::scheme::access::policy::allows;
+use crate::scheme::access::policy::{allows, asks_with_json};
+use crate::scheme::dropped::dropped_files::DroppedFiles;
+use crate::scheme::dropped::dropped_route;
 use crate::scheme::menu::menu_route;
 use crate::scheme::menu::pane_menus::PaneMenus;
 use crate::scheme::origin_table::OriginTable;
@@ -28,6 +30,7 @@ pub struct PaneProtocol {
     bundles: PaneBundles,
     origins: OriginTable,
     menus: PaneMenus,
+    dropped: DroppedFiles,
 }
 
 impl std::fmt::Debug for PaneProtocol {
@@ -55,6 +58,7 @@ impl PaneProtocol {
             bundles,
             origins: tables.origins,
             menus: tables.menus,
+            dropped: tables.dropped,
         }
     }
 
@@ -81,6 +85,7 @@ impl PaneProtocol {
             },
             Route::Relay { host } => self.relay(RelayScope::new(host, pane, origin), respond),
             Route::Menu => menu_route::ask(&self.menus, (pane, request), respond),
+            Route::DroppedFile => dropped_route::read(&self.dropped, (pane, request), respond),
             Route::Daemon {
                 host,
                 path_and_query,
@@ -119,7 +124,7 @@ impl PaneProtocol {
                 forwarded,
                 Box::new(move |result| respond(daemon_response(result))),
             ),
-            None => respond(error_response(status::BAD_REQUEST, "malformed request")),
+            None => respond(status::error(status::BAD_REQUEST, "malformed request")),
         }
     }
 }
@@ -132,18 +137,18 @@ impl ProtocolHandler for PaneProtocol {
     ) {
         let caller = cross_host::caller_of(&request);
         if caller == PageCaller::Stranger {
-            return respond(error_response(status::FORBIDDEN, "origin not allowed"));
+            return respond(status::error(status::FORBIDDEN, "origin not allowed"));
         }
         let respond: ProtocolResponder =
             Box::new(move |answer| respond(cross_host::readable_by(caller, answer)));
         let Some(Assignment { pane, origin }) = self.origins.get(request.web_view) else {
-            return respond(error_response(status::FORBIDDEN, "unknown web view"));
+            return respond(status::error(status::FORBIDDEN, "unknown web view"));
         };
         let Some(route) = parse(&self.scheme, &request.uri) else {
-            return respond(error_response(status::BAD_REQUEST, "malformed crowbar url"));
+            return respond(status::error(status::BAD_REQUEST, "malformed crowbar url"));
         };
-        if !allows(&origin, &route) || !menu_route::may_ask(&request, &route) {
-            return respond(error_response(
+        if !allows(&origin, &route) || !asks_with_json(&request, &route) {
+            return respond(status::error(
                 status::FORBIDDEN,
                 "not allowed for this pane",
             ));
@@ -187,7 +192,7 @@ fn relay_response(endpoint: Result<RelayEndpoint, TransportError>) -> ProtocolRe
             headers: vec![(CONTENT_TYPE.into(), "application/json".into())],
             body,
         },
-        Err(message) => error_response(status::BAD_GATEWAY, &message),
+        Err(message) => status::error(status::BAD_GATEWAY, &message),
     }
 }
 
@@ -201,7 +206,7 @@ fn bundle_response(asset: Option<crate::catalog::BundleAsset>) -> ProtocolRespon
             ],
             body: asset.bytes,
         },
-        None => error_response(status::NOT_FOUND, "not found"),
+        None => status::error(status::NOT_FOUND, "not found"),
     }
 }
 
@@ -212,24 +217,10 @@ fn daemon_response(result: Result<DaemonResponse, TransportError>) -> ProtocolRe
             headers: response.headers().to_vec(),
             body: response.into_body(),
         },
-        Err(TransportError::UnknownHost(_)) => error_response(status::NOT_FOUND, "unknown host"),
-        Err(TransportError::Denied(reason)) => error_response(status::FORBIDDEN, reason),
-        Err(TransportError::Timeout) => error_response(status::GATEWAY_TIMEOUT, "daemon timed out"),
-        Err(other) => error_response(status::BAD_GATEWAY, &other.to_string()),
-    }
-}
-
-fn error_response(
-    status: u16,
-    message: &str,
-) -> ProtocolResponse {
-    let body = serde_json::json!({ "error": message })
-        .to_string()
-        .into_bytes();
-    ProtocolResponse {
-        status,
-        headers: vec![(CONTENT_TYPE.into(), "application/json".into())],
-        body,
+        Err(TransportError::UnknownHost(_)) => status::error(status::NOT_FOUND, "unknown host"),
+        Err(TransportError::Denied(reason)) => status::error(status::FORBIDDEN, reason),
+        Err(TransportError::Timeout) => status::error(status::GATEWAY_TIMEOUT, "daemon timed out"),
+        Err(other) => status::error(status::BAD_GATEWAY, &other.to_string()),
     }
 }
 
@@ -327,7 +318,7 @@ mod tests {
             },
             PaneTables {
                 origins,
-                menus: PaneMenus::default(),
+                ..PaneTables::default()
             },
         );
         Fixture {

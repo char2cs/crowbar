@@ -1,6 +1,9 @@
 use protocol::PaneOrigin;
+use webview::ProtocolRequest;
 
 use crate::scheme::route::Route;
+
+const ASK_TYPE: &str = "application/json";
 
 pub(crate) fn allows(
     origin: &PaneOrigin,
@@ -8,14 +11,30 @@ pub(crate) fn allows(
 ) -> bool {
     match (origin, route) {
         (_, Route::Relay { .. })
-        | (PaneOrigin::Core, Route::CoreBundle { .. } | Route::Daemon { .. } | Route::Menu) => true,
+        | (
+            PaneOrigin::Core,
+            Route::CoreBundle { .. } | Route::Daemon { .. } | Route::Menu | Route::DroppedFile,
+        ) => true,
         (PaneOrigin::Extension(own), Route::ExtensionBundle { extension, .. }) => own == extension,
         (PaneOrigin::Extension(own), Route::Daemon { path_and_query, .. }) => {
             is_plain(path_and_query) && path_and_query.starts_with(&format!("/v0/ext/{own}/"))
         },
         (PaneOrigin::Core, Route::ExtensionBundle { .. })
-        | (PaneOrigin::Extension(_), Route::CoreBundle { .. } | Route::Menu) => false,
+        | (PaneOrigin::Extension(_), Route::CoreBundle { .. } | Route::Menu | Route::DroppedFile) => {
+            false
+        },
     }
+}
+
+pub(crate) fn asks_with_json(
+    request: &ProtocolRequest,
+    route: &Route,
+) -> bool {
+    !matches!(route, Route::Menu | Route::DroppedFile)
+        || request
+            .headers
+            .iter()
+            .any(|(key, value)| key.eq_ignore_ascii_case("content-type") && value == ASK_TYPE)
 }
 
 const TRAVERSAL_MARKERS: [&str; 5] = ["..", "%2e", "%2f", "%5c", "\\"];
