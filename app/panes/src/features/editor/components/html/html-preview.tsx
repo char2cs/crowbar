@@ -49,7 +49,6 @@ export function HtmlPreviewView({ doc, content }: { doc: DocumentRef | null; con
     <div ref={containerRef} className="html-preview h-full w-full bg-white">
       <iframe
         title="HTML Preview"
-        aria-label="HTML Preview"
         srcDoc={iframeContent}
         className="h-full w-full border-none"
         sandbox={doc?.authority === 'host' ? HOST_SANDBOX : WORKSPACE_SANDBOX}

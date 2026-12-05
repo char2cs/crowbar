@@ -115,7 +115,7 @@ const SWALLOWED_FAILURE_RULES = [
 const NATIVE_TOOLTIP_RULES = [
   {
     selector:
-      "JSXOpeningElement:matches([name.type='JSXIdentifier'][name.name=/^([a-z]|Button$|Toggle$|Switch$|Tab$|SidebarFileRow$|.*Trigger$)/], [name.type='JSXMemberExpression']) > JSXAttribute[name.name='title']",
+      "JSXOpeningElement:matches([name.type='JSXIdentifier'][name.name!='iframe'][name.name=/^([a-z]|Button$|Toggle$|Switch$|Tab$|SidebarFileRow$|.*Trigger$)/], [name.type='JSXMemberExpression']) > JSXAttribute[name.name='title']",
     message:
       'A title attribute paints the OS tooltip: use <Tooltip> (@/components/ui/tooltip) for an icon-only control, or drop it when the text is already visible.',
   },
