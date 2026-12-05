@@ -105,9 +105,22 @@
 }
 
 .agent-chat :is(.bubble, .queued.sent) .agent-prose {
+  --bubble-rule: color-mix(in oklch, var(--primary-foreground) 45%, transparent);
   color: var(--primary-foreground);
 }
-.agent-chat :is(.bubble, .queued.sent) .agent-prose :is(strong, blockquote, pre span),
+.agent-chat
+  :is(.bubble, .queued.sent)
+  .agent-prose
+  :is(blockquote, hr, table, tr, th, td, [data-slot='checkbox']) {
+  border-color: var(--bubble-rule);
+}
+.agent-chat
+  :is(.bubble, .queued.sent)
+  .agent-prose
+  :is(hr, [data-slot='checkbox'], [data-slot='checkbox-indicator']) {
+  background: transparent;
+}
+.agent-chat :is(.bubble, .queued.sent) .agent-prose :is(strong, blockquote, li, pre span),
 .agent-chat :is(.bubble, .queued.sent) .agent-prose [class*='slate-listStyleType-']::marker {
   color: inherit;
 }
