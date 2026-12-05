@@ -8,7 +8,6 @@ use protocol::PaneId;
 use serde_json::{Value, json};
 
 use crate::panes::browser::browser_tabs::{address_of, browser_tabs};
-use crate::panes::kinds::pane_opener::into_chat;
 use crate::panes::kinds::pane_spec::PaneSpec;
 use crate::panes::tracking::focused_chat::chat_pane;
 use crate::shell::shell_state::ShellState;
@@ -51,7 +50,10 @@ impl ShellState {
             .with_context(|| format!("chat {chat} is not open to hold the browser"))?;
         let opened = PaneId::new(&id).with_context(|| format!("{id} is not a pane id"))?;
         let instance = spec.instance(opened.clone());
-        self.apply(into_chat(self.history.layout(), &host, instance));
+        self.run(vec![Command::OpenPaneBehind {
+            instance,
+            onto: host,
+        }]);
         self.history
             .layout()
             .pane(&opened)
@@ -152,6 +154,46 @@ mod tests {
         let browser = rig.shell.open_agent_browser("c1", None).unwrap();
         let group = rig.shell.layout().tabs()[0].group_of(&browser);
         assert_eq!(group.and_then(layout::PaneGroup::chat), Some(&first));
+    }
+
+    fn what_the_user_sees(shell: &ShellState) -> (Option<layout::TabId>, Vec<Option<PaneId>>) {
+        let shown = shell.showing().map(layout::Tab::id);
+        let tabs = shell.layout().tabs().iter();
+        let per_tab = tabs.flat_map(|tab| {
+            let focused = tab.focused().cloned();
+            let group = focused.as_ref().and_then(|pane| tab.group_of(pane));
+            [
+                focused.clone(),
+                group.and_then(layout::PaneGroup::shown).cloned(),
+            ]
+        });
+        (shown, per_tab.collect())
+    }
+
+    #[test]
+    fn an_agent_browser_opens_behind_what_the_user_is_looking_at_and_typing_in() {
+        type Arrange = fn(&mut ShellState);
+        let cases: [(&str, Arrange); 2] = [
+            ("its chat in another tab", |shell| {
+                open_chat(shell, "c1");
+                open_chat(shell, "c2");
+            }),
+            ("its chat in view", |shell| open_chat(shell, "c1")),
+        ];
+        for (name, arrange) in cases {
+            let mut rig = shell_rig();
+            arrange(&mut rig.shell);
+            rig.shell.keyboard.press();
+            let before = what_the_user_sees(&rig.shell);
+            let browser = rig.shell.open_agent_browser("c1", None).unwrap();
+            assert!(
+                rig.shell.layout().pane(&browser).is_some(),
+                "{name}: opened"
+            );
+            assert_eq!(what_the_user_sees(&rig.shell), before, "{name}: unmoved");
+            let keys = rig.shell.keyboard.held();
+            assert_eq!(keys, panehost::Keyboard::Shell, "{name}: keys stay");
+        }
     }
 
     #[test]

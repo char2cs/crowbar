@@ -2,6 +2,9 @@
 #[path = "support/float_panel.rs"]
 mod float_panel;
 #[cfg(target_os = "macos")]
+#[path = "support/page_drags.rs"]
+mod page_drags;
+#[cfg(target_os = "macos")]
 #[path = "support/page_keys.rs"]
 mod page_keys;
 
@@ -39,6 +42,8 @@ mod appkit {
         let main_thread =
             MainThreadMarker::new().ok_or("the AppKit cases must run on the main thread")?;
         crate::page_keys::a_focused_page_is_asked_before_the_view_holding_it(main_thread)?;
+        crate::page_drags::a_hidden_page_takes_no_file_drag(main_thread)?;
+        crate::page_drags::a_drop_is_read_at_its_point_on_the_page(main_thread)?;
         crate::float_panel::a_float_panel_rides_its_owner_and_takes_the_pointer_only_on_its_cards(
             main_thread,
         )?;

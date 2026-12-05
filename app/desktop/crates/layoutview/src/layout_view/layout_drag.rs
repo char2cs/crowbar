@@ -1,10 +1,11 @@
-use gpui::{Context, DragMoveEvent, MouseUpEvent, Pixels, Point, Window};
+use gpui::{Context, DragMoveEvent, ExternalPaths, MouseUpEvent, Pixels, Point, Window};
 use layout::{DragSubject, TabId};
 use ui::DraggedRow;
 
+use crate::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
 use crate::layout_view::drag::drop_hit::DropHit;
-use crate::layout_view::drag::drop_target::DropTarget;
+use crate::layout_view::drag::drop_target::{DropTarget, contains};
 
 impl LayoutView {
     pub(crate) fn drag_over(
@@ -123,6 +124,36 @@ impl LayoutView {
         if let Some(event) = event {
             cx.emit(event);
         }
+    }
+
+    pub(crate) fn paths_dropped(
+        &mut self,
+        dropped: &ExternalPaths,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let point = self.local_point(window.mouse_position());
+        let onto = self.native_pane_at(point);
+        if let Some(onto) = onto {
+            let paths = dropped.paths().to_vec();
+            cx.emit(LayoutEvent::OpenHostFiles { paths, onto });
+        }
+    }
+
+    fn native_pane_at(
+        &self,
+        point: (f32, f32),
+    ) -> Option<protocol::PaneId> {
+        let (local, tab) = (self.local(), self.tab.as_ref()?);
+        let over = |rect: layout::Rect| contains(rect, point);
+        let chat = |pane| tab.group_of(pane).and_then(|group| group.chat()) == Some(pane);
+        let holes = self.holes(local);
+        if holes.iter().any(|hole| over(hole.rect) && chat(&hole.pane)) {
+            return None;
+        }
+        let slots = tab.layout(local);
+        let slot = slots.into_iter().find(|slot| over(slot.rect))?;
+        Some(slot.pane)
     }
 
     pub(crate) fn row_released(
@@ -319,5 +350,67 @@ mod tests {
         cx.simulate_mouse_move(centre, left, none);
         cx.simulate_mouse_up(centre, left, none);
         assert!(opened.borrow().is_empty(), "a file needs a pane to open in");
+    }
+
+    fn desktop_drop(
+        cx: &mut gpui::VisualTestContext,
+        position: gpui::Point<gpui::Pixels>,
+    ) -> Vec<std::path::PathBuf> {
+        let files = vec![std::path::PathBuf::from("/Users/me/notes.md")];
+        let paths = gpui::ExternalPaths(files.iter().cloned().collect());
+        cx.simulate_event(gpui::FileDropEvent::Entered { position, paths });
+        cx.simulate_event(gpui::FileDropEvent::Submit { position });
+        files
+    }
+
+    #[gpui::test]
+    fn files_dropped_from_the_desktop_on_an_ide_pane_or_its_strip_open_in_that_group(
+        cx: &mut TestAppContext
+    ) {
+        let ide = ["b", "c"].map(crate::test_support::pane_id);
+        let native = crate::test_support::FakeSource::starting_at_first_tab()
+            .native(ide[0].clone())
+            .native(ide[1].clone());
+        let pageless = crate::test_support::FakeSource::starting_at_first_tab();
+        for source in [native, pageless] {
+            let layout = crate::test_support::stacked_layout();
+            let harness = crate::test_support::open_with(cx, &layout, source);
+            let (cx, opened) = (harness.cx, harness.opened);
+            let strip = crate::test_support::in_tab_bar(cx, 69.0);
+            let body = strip + point(px(0.0), px(120.0));
+            let mut expected = Vec::new();
+            for spot in [strip, body] {
+                let paths = desktop_drop(cx, spot);
+                let onto = ide[1].clone();
+                expected.push(crate::LayoutEvent::OpenHostFiles { paths, onto });
+            }
+            assert_eq!(opened.borrow().clone(), expected);
+        }
+    }
+
+    #[gpui::test]
+    fn files_dropped_on_an_open_ide_with_no_tab_open_in_that_group(cx: &mut TestAppContext) {
+        let mut layout = layout_of("a", &[]);
+        let pane = crate::test_support::pane_id("a");
+        let view = layout::EditorView::Open;
+        let open_ide = layout::Command::SetEditorView { pane, view };
+        layout.apply(open_ide).expect("open the ide");
+        let harness = open(cx, &layout);
+        let (cx, opened) = (harness.cx, harness.opened);
+        let empty = cx.debug_bounds("pane-part-empty-a").expect("empty ide");
+        let paths = desktop_drop(cx, empty.center());
+        let onto = crate::test_support::pane_id("a");
+        let expected = [crate::LayoutEvent::OpenHostFiles { paths, onto }];
+        assert_eq!(opened.borrow().clone(), expected);
+    }
+
+    #[gpui::test]
+    fn files_dropped_from_the_desktop_over_a_chat_are_left_to_the_chat(cx: &mut TestAppContext) {
+        let layout = layout_of("a", &[("b", "a", Edge::Right)]);
+        let harness = open(cx, &layout);
+        let (view, cx, opened) = (harness.view, harness.cx, harness.opened);
+        let size = view.read_with(cx, |view, _| view.bounds.size);
+        desktop_drop(cx, point(size.width / 4.0, size.height / 2.0));
+        assert!(opened.borrow().is_empty(), "{:?}", opened.borrow());
     }
 }

@@ -1,3 +1,5 @@
+pub(crate) mod strip_host;
+
 use gpui::{Bounds, point, px, size};
 use protocol::PaneId;
 

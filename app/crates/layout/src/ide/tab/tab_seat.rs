@@ -32,14 +32,36 @@ impl Tab {
         onto: (&PaneId, Option<usize>),
     ) -> Result<()> {
         let id = instance.pane_id.clone();
+        self.join_group(instance, onto, |group, pane| group.insert(pane, onto.1))?;
+        self.focused = Some(id);
+        Ok(())
+    }
+
+    pub(crate) fn open_in_group_behind(
+        &mut self,
+        instance: PaneInstance,
+        onto: &PaneId,
+    ) -> Result<()> {
+        self.join_group(instance, (onto, None), |group, pane| {
+            group.insert_behind(pane);
+            Ok(())
+        })
+    }
+
+    fn join_group(
+        &mut self,
+        instance: PaneInstance,
+        onto: (&PaneId, Option<usize>),
+        seat: impl FnOnce(&mut PaneGroup, PaneId) -> Result<()>,
+    ) -> Result<()> {
+        let id = instance.pane_id.clone();
         self.check_open_in_group(&id, onto)?;
         let group = self
             .tree
             .as_mut()
             .and_then(|tree| tree.group_of_mut(onto.0))
             .ok_or_else(|| Error::PaneNotFound(onto.0.clone()))?;
-        group.insert(id.clone(), onto.1)?;
-        self.focused = Some(id.clone());
+        seat(group, id.clone())?;
         self.panes.insert(id, instance);
         Ok(())
     }

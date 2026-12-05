@@ -150,6 +150,7 @@ impl ShellView {
                 placement,
             } => self.drop_chat(chat, (*tab, placement), cx),
             LayoutEvent::OpenFile { path, chat, onto } => self.drop_file((path, chat, onto), cx),
+            LayoutEvent::OpenHostFiles { paths, onto } => self.drop_host_files((paths, onto)),
             LayoutEvent::StageChat { chat } => {
                 self.open_chat(core_panes::chat_params(chat), None, cx);
             },

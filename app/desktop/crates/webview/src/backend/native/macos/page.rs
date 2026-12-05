@@ -4,7 +4,7 @@ use objc2::rc::Retained;
 use platform::{ClipShape, HistoryRefusal, PageClip};
 use wry::WebView;
 
-use crate::view::{Bounds, Corners, Placement};
+use crate::view::{Bounds, Corners, Placement, Visibility};
 
 const SIDES: usize = 4;
 
@@ -28,6 +28,16 @@ impl Page {
             _refusal: refusal,
             corners: Cell::default(),
             hole: Cell::default(),
+        }
+    }
+
+    pub(crate) fn hold(
+        &self,
+        visibility: Visibility,
+    ) {
+        match visibility {
+            Visibility::Shown => self.clip.show(),
+            Visibility::Hidden | Visibility::Covered => self.clip.hide(),
         }
     }
 

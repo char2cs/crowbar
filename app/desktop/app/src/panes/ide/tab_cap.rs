@@ -17,9 +17,9 @@ pub(crate) fn limit(setting: Option<f64>) -> usize {
 
 fn opened(command: &Command) -> Option<&PaneInstance> {
     match command {
-        Command::OpenPane { instance, .. } | Command::OpenPaneInGroup { instance, .. } => {
-            Some(instance)
-        },
+        Command::OpenPane { instance, .. }
+        | Command::OpenPaneInGroup { instance, .. }
+        | Command::OpenPaneBehind { instance, .. } => Some(instance),
         _ => None,
     }
 }

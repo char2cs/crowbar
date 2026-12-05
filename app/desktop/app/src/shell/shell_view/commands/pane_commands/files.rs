@@ -114,6 +114,21 @@ impl ShellView {
         }
     }
 
+    pub(in crate::shell::shell_view) fn drop_host_files(
+        &mut self,
+        (paths, onto): (&[PathBuf], &protocol::PaneId),
+    ) {
+        let Some(chat) = self.chat_dropped_on(onto) else {
+            return;
+        };
+        for path in paths.iter().filter(|path| !path.is_dir()) {
+            match PaneSpec::host_file(&chat, &path.to_string_lossy()) {
+                Ok(spec) => self.state.open_spec_onto((spec, onto)),
+                Err(error) => tracing::warn!(%error, "the dropped file could not be described"),
+            }
+        }
+    }
+
     fn chat_dropped_on(
         &self,
         onto: &protocol::PaneId,
@@ -241,6 +256,23 @@ mod tests {
     type Dropped = (&'static str, &'static [&'static str], usize);
 
     const DROPS: [Dropped; 3] = [("t1", &["t1"], 0), ("t3", &["t3"], 0), ("t2", &[], 1)];
+
+    #[gpui::test]
+    fn files_dropped_from_the_desktop_open_in_the_pane_they_landed_on_but_folders_do_not(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open_shell(cx);
+        let shell = opened.shell.clone();
+        let chats = shell.update_in(&mut opened.window, |shell, window, cx| {
+            open_chat_beside(&mut shell.state, "t2");
+            shell.refresh(cx);
+            let onto = panes_showing(shell.state.layout(), &["t2".to_owned()]).remove(0);
+            let paths = vec![PathBuf::from("/Users/me/notes.md"), std::env::temp_dir()];
+            shell.on_layout(&LayoutEvent::OpenHostFiles { paths, onto }, window, cx);
+            editor_chats(shell)
+        });
+        assert_eq!(chats, ["t2"], "one editor, in t2's group");
+    }
 
     #[gpui::test]
     fn a_dropped_file_opens_only_in_a_pane_of_the_workspace_that_listed_it(

@@ -2,37 +2,91 @@ use protocol::PaneId;
 
 use crate::error::{Error, Result};
 use crate::layout::Layout;
+use crate::layout::command::Command;
 use crate::layout::command::pane_commands;
+use crate::layout::tab::Tab;
 use crate::layout::tab::pane_instance::PaneInstance;
 
 type Seat<'a> = (&'a PaneId, Option<usize>);
 
-pub(crate) fn open(
+pub(crate) fn execute(
+    layout: &mut Layout,
+    command: Command,
+) -> Result<()> {
+    match command {
+        Command::OpenPaneInGroup {
+            instance,
+            onto,
+            index,
+        } => open(layout, instance, (&onto, index)),
+        Command::OpenPaneBehind { instance, onto } => open_behind(layout, instance, &onto),
+        Command::ReorderPane { pane, index } => reorder(layout, &pane, index),
+        _ => Ok(()),
+    }
+}
+
+fn open(
     layout: &mut Layout,
     instance: PaneInstance,
     onto: Seat<'_>,
 ) -> Result<()> {
-    if layout.pane(&instance.pane_id).is_some() {
-        return Err(Error::DuplicatePane(instance.pane_id));
-    }
-    if instance.type_id.is_chat() {
-        return Err(Error::ChatIsNotATab(instance.pane_id));
-    }
-    let home = layout.index_of_pane(onto.0)?;
-    if let Some(open_already) = layout.find_pane(&instance.type_id, &instance.params) {
-        let existing = open_already.pane_id.clone();
-        return pane_commands::focus(layout, &existing);
-    }
-    let tab = layout
-        .tabs
-        .get_mut(home)
-        .ok_or_else(|| Error::PaneNotFound(onto.0.clone()))?;
-    tab.open_in_group(instance, onto)?;
+    let home = match home_of(layout, &instance, onto.0)? {
+        Home::Held(existing) => return pane_commands::focus(layout, &existing),
+        Home::Tab(home) => home,
+    };
+    tab_at(layout, home, onto.0)?.open_in_group(instance, onto)?;
     layout.show_at(home);
     Ok(())
 }
 
-pub(crate) fn reorder(
+fn open_behind(
+    layout: &mut Layout,
+    instance: PaneInstance,
+    onto: &PaneId,
+) -> Result<()> {
+    match home_of(layout, &instance, onto)? {
+        Home::Held(_) => Ok(()),
+        Home::Tab(home) => tab_at(layout, home, onto)?.open_in_group_behind(instance, onto),
+    }
+}
+
+enum Home {
+    Held(PaneId),
+    Tab(usize),
+}
+
+fn home_of(
+    layout: &Layout,
+    instance: &PaneInstance,
+    onto: &PaneId,
+) -> Result<Home> {
+    if layout.pane(&instance.pane_id).is_some() {
+        return Err(Error::DuplicatePane(instance.pane_id.clone()));
+    }
+    if instance.type_id.is_chat() {
+        return Err(Error::ChatIsNotATab(instance.pane_id.clone()));
+    }
+    let home = layout.index_of_pane(onto)?;
+    Ok(
+        match layout.find_pane(&instance.type_id, &instance.params) {
+            Some(open_already) => Home::Held(open_already.pane_id.clone()),
+            None => Home::Tab(home),
+        },
+    )
+}
+
+fn tab_at<'a>(
+    layout: &'a mut Layout,
+    home: usize,
+    onto: &PaneId,
+) -> Result<&'a mut Tab> {
+    layout
+        .tabs
+        .get_mut(home)
+        .ok_or_else(|| Error::PaneNotFound(onto.clone()))
+}
+
+fn reorder(
     layout: &mut Layout,
     pane: &PaneId,
     index: usize,
@@ -370,6 +424,39 @@ mod tests {
         stack(&mut layout, "n", "z");
         assert_eq!(strips(&layout, 3), ["z n*"], "joined");
         assert_eq!(shown_tab(&layout), Some(TabId(3)), "tab shown");
+    }
+
+    #[test]
+    fn a_pane_opened_behind_joins_the_end_of_its_strip_and_moves_nothing_into_view() {
+        let cases = [("a", 1, "a b c* n"), ("d", 1, "d* n"), ("z", 3, "z* n")];
+        for (onto, tab, strip) in cases {
+            let mut layout = fixture();
+            let behind = Command::OpenPaneBehind {
+                instance: pane("n"),
+                onto: id(onto),
+            };
+            apply(&mut layout, behind);
+            let all = strips(&layout, tab);
+            let joined = all.iter().find(|written| written.contains('n'));
+            assert_eq!(joined.map(String::as_str), Some(strip), "{onto}");
+            assert_eq!(focused(&layout), "c", "{onto}: focus kept");
+            assert_eq!(shown_tab(&layout), Some(TabId(1)), "{onto}: tab kept");
+        }
+    }
+
+    #[test]
+    fn a_pane_already_open_is_left_where_it_is_when_opened_behind() {
+        let mut layout = fixture();
+        let before = layout.clone();
+        let again = Command::OpenPaneBehind {
+            instance: PaneInstance {
+                pane_id: id("again"),
+                ..pane("x")
+            },
+            onto: id("a"),
+        };
+        apply(&mut layout, again);
+        assert_eq!(layout, before);
     }
 
     struct Reopened {

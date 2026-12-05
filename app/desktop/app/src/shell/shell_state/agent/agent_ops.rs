@@ -1,5 +1,6 @@
 use browser::{AgentAnswer, PageUrl};
 use browseragent::{AgentCommand, AgentOp, Arming, Delivery};
+use layout::Command;
 use panehost::BrowseAction;
 use protocol::PaneId;
 use serde_json::{Value, json};
@@ -124,7 +125,7 @@ impl ShellState {
     ) -> AgentProgress {
         match &call.command.op {
             AgentOp::Close => {
-                self.close_pane(pane.clone());
+                self.run(vec![Command::ClosePane { pane: pane.clone() }]);
                 done(Value::from("closed"))
             },
             AgentOp::Navigate { url } => {

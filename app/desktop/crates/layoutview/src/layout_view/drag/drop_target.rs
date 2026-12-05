@@ -126,7 +126,7 @@ fn takes(
     }
 }
 
-fn contains(
+pub(crate) fn contains(
     rect: Rect,
     (x, y): (f32, f32),
 ) -> bool {

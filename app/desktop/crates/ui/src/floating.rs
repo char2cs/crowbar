@@ -7,7 +7,6 @@ mod placement;
 mod popover;
 mod popup;
 mod portal;
-mod tab_preview;
 mod tooltip;
 
 pub(crate) use dialog::bindings as dialog_bindings;
@@ -24,6 +23,5 @@ pub use popover::{Popover, PopoverHandle};
 pub use popup::click_away;
 pub(crate) use portal::claim_typing;
 pub use portal::{Cover, Float, Portal};
-pub use tab_preview::TabPreview;
 pub use tooltip::Tooltip;
 pub use tooltip::tooltip_side::TooltipSide;

@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use gpui::Context;
 use keymap::ShellCommand;
 use layout::Command;
@@ -95,6 +97,7 @@ impl ShellView {
             viewed,
             documents,
             heights,
+            dropped,
             ..
         } = outcome;
         self.serve_mounted(&mounted, (documents, viewed), cx);
@@ -105,6 +108,7 @@ impl ShellView {
         self.follow_pages((focused, opens), cx);
         self.fit_new_thread(&heights, cx);
         self.serve_page_commands(commands, cx);
+        self.open_dropped(dropped, cx);
         if dirty_changed {
             send(&self.requests, ShellRequest::ResumeClosing);
         }
@@ -114,6 +118,20 @@ impl ShellView {
         }
         self.state.publish_tabs();
         self.run_deferred_agents(&loaded, cx);
+    }
+
+    fn open_dropped(
+        &mut self,
+        dropped: Vec<(PaneId, Vec<PathBuf>)>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if dropped.is_empty() {
+            return;
+        }
+        for (onto, paths) in dropped {
+            self.drop_host_files((&paths, &onto));
+        }
+        self.refresh(cx);
     }
 
     fn run_deferred_agents(
@@ -180,11 +198,11 @@ mod tests {
     use protocol::{DocumentPath, OpenMode, PaneFrame, PaneOpen, PaneTypeId, Params, encode};
 
     use super::*;
-    use crate::panes::kinds::core_panes::{EDITOR, REVIEW};
+    use crate::panes::kinds::core_panes::{BROWSER, EDITOR, REVIEW};
     use crate::panes::kinds::pane_spec::PaneSpec;
     use crate::shell::shell_view::test_support::panes_of;
     use crate::shell::shell_view::tests::{Opened, PLACED, open_started_shell};
-    use crate::test_support::open_chat_beside;
+    use crate::test_support::{open_chat_beside, sync_shown};
 
     fn shows(call: &webview::Call) -> bool {
         let webview::Call::SetVisibility { visibility, .. } = call else {
@@ -270,6 +288,36 @@ mod tests {
         for (name, file, mode) in cases {
             assert!(pages_shown_by_an_open(cx, (file, mode)) > 0, "{name}");
         }
+    }
+
+    #[gpui::test]
+    fn a_file_dropped_on_a_browser_page_opens_in_the_browser_s_group(cx: &mut TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        let chat = opened.pane.clone();
+        let text = r#"{"sdk":1,"kind":"shell.files-dropped","paths":["/a/notes.md"],"x":1,"y":2}"#;
+        opened
+            .shell
+            .update_in(&mut opened.window, |shell, window, cx| {
+                let spec = PaneSpec::agent_browser("b1", "t1", Some("https://a.test/")).unwrap();
+                shell.state.open_spec_onto((spec, &chat));
+                sync_shown(&mut shell.state);
+                let pane = panes_of(shell, BROWSER).remove(0);
+                let message = panehost::IpcMessage {
+                    pane,
+                    text: text.into(),
+                };
+                shell.on_ipc(message, window, cx);
+            });
+        opened.window.run_until_parked();
+        let held_by = opened.shell.read_with(&opened.window, |shell, _| {
+            let editors = panes_of(shell, EDITOR);
+            let groups = editors.iter().filter_map(|editor| {
+                let group = shell.state.showing()?.group_of(editor)?;
+                group.chat().cloned()
+            });
+            groups.collect::<Vec<_>>()
+        });
+        assert_eq!(held_by, [chat], "one editor, in the browser's group");
     }
 
     #[gpui::test]

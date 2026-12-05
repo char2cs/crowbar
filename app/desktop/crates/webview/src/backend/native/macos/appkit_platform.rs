@@ -79,7 +79,9 @@ impl ViewLayout for AppkitPlatform {
         visibility: Visibility,
     ) -> Result<()> {
         let page = self.page(id)?;
-        Ok(page.view.set_visible(visibility == Visibility::Shown)?)
+        let shown = visibility == Visibility::Shown;
+        page.hold(visibility);
+        Ok(page.view.set_visible(shown)?)
     }
 
     fn set_background(

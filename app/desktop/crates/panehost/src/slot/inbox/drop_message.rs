@@ -73,7 +73,9 @@ pub(crate) fn drop_frame(message: &IpcMessage) -> Option<ShellFrame> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{fixture, frames_sent, instance};
+    use crate::catalog::PaneLifecycle;
+    use crate::slot::HostEvent;
+    use crate::test_support::{browser_at, fixture, frames_sent, instance, pane_type};
 
     fn dropped_on(pane: &str) -> IpcMessage {
         let paths = [PathBuf::from("/tmp/a b.rs"), PathBuf::from("/tmp/c.rs")];
@@ -126,6 +128,27 @@ mod tests {
                     y: 2.0,
                 })
             )
+        );
+    }
+
+    #[test]
+    fn a_drop_on_a_browser_page_goes_to_the_shell_and_never_to_the_site() {
+        let mut f = fixture();
+        f.host
+            .registry_mut()
+            .register(pane_type("core.browser", PaneLifecycle::KeepAlive))
+            .unwrap();
+        f.sync(&[browser_at("b1", "https://a.test/")], &["b1"], Some("b1"));
+        let events = f.ipc(dropped_on("b1"));
+        let sent = frames_sent(&f.mock)
+            .into_iter()
+            .filter(|frame| matches!(frame, ShellFrame::FilesDropped { .. }))
+            .count();
+        let paths = vec![PathBuf::from("/tmp/a b.rs"), PathBuf::from("/tmp/c.rs")];
+        let pane = PaneId::new("b1").unwrap();
+        assert_eq!(
+            (events, sent),
+            (vec![HostEvent::FilesDropped { pane, paths }], 0)
         );
     }
 

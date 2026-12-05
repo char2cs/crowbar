@@ -1,5 +1,5 @@
 use gpui::{
-    App, AppContext as _, Bounds, Entity, EntityId, Pixels, WindowBackgroundAppearance,
+    App, AppContext as _, Bounds, DisplayId, Entity, EntityId, Pixels, WindowBackgroundAppearance,
     WindowBounds, WindowDecorations, WindowKind, WindowOptions,
 };
 
@@ -27,12 +27,15 @@ fn open(
     if this.float().is_some() || this.shown().next().is_none() {
         return;
     }
-    let bounds = this
+    let (bounds, display) = this
         .window()
-        .update(cx, |_, window, _| window.bounds())
+        .update(cx, |_, window, cx| {
+            let display = window.display(cx).map(|display| display.id());
+            (window.bounds(), display)
+        })
         .unwrap_or_default();
     let held = owner.clone();
-    let built = cx.open_window(options(bounds), move |window, cx| {
+    let built = cx.open_window(options(bounds, display), move |window, cx| {
         cx.new(|cx| Root::new(held, window, cx))
     });
     match built {
@@ -41,9 +44,13 @@ fn open(
     }
 }
 
-fn options(bounds: Bounds<Pixels>) -> WindowOptions {
+fn options(
+    bounds: Bounds<Pixels>,
+    display_id: Option<DisplayId>,
+) -> WindowOptions {
     WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
+        display_id,
         titlebar: None,
         focus: false,
         show: true,

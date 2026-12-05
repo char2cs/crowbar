@@ -80,13 +80,10 @@ impl Layout {
                 instance,
                 placement,
             } => pane_commands::open(self, tab, instance, placement).map(none_removed),
-            Command::OpenPaneInGroup {
-                instance,
-                onto,
-                index,
-            } => group_commands::open(self, instance, (&onto, index)).map(none_removed),
-            Command::ReorderPane { pane, index } => {
-                group_commands::reorder(self, &pane, index).map(none_removed)
+            grouping @ (Command::OpenPaneInGroup { .. }
+            | Command::OpenPaneBehind { .. }
+            | Command::ReorderPane { .. }) => {
+                group_commands::execute(self, grouping).map(none_removed)
             },
             Command::ClosePane { pane } => pane_commands::close(self, &pane),
             Command::ClosePanes { panes } => close_panes::close_many(self, &panes),

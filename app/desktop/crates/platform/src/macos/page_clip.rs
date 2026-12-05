@@ -11,6 +11,7 @@ use raw_window_handle::{
     AppKitWindowHandle, HandleError, HasWindowHandle, RawWindowHandle, WindowHandle,
 };
 
+mod drop_points;
 mod page_keys;
 pub(crate) mod page_picture;
 pub(crate) mod page_pixels;
@@ -20,6 +21,7 @@ use crate::error::Error;
 use crate::macos::appkit_parent::AppkitParent;
 use crate::macos::clip_shape::{CORNERS, ClipShape};
 use crate::macos::page_clip::page_keys::keep_from_holder;
+pub use drop_points::DropPoints;
 
 define_class!(
     // PLATFORM: macos a child view paints and takes the pointer as a rectangle unless its holder says otherwise.
@@ -97,6 +99,19 @@ impl PageClip {
             self.0.setFrame(frame);
             self.mask();
         }
+    }
+
+    pub fn drop_points(&self) -> DropPoints {
+        DropPoints::of(self)
+    }
+
+    pub fn show(&self) {
+        self.0.setHidden(false);
+    }
+
+    // PLATFORM: macos a hidden WKWebView still takes file drags; only a hidden holder stops it.
+    pub fn hide(&self) {
+        self.0.setHidden(true);
     }
 
     pub fn set_opacity(

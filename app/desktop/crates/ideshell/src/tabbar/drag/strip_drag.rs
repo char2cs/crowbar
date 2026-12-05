@@ -8,6 +8,7 @@ pub(crate) struct StripDrag {
     pane: PaneId,
     from: usize,
     press: Point<Pixels>,
+    pointer: Point<Pixels>,
     armed: bool,
     target: usize,
     slots: Vec<Bounds<Pixels>>,
@@ -25,6 +26,7 @@ impl StripDrag {
             pane,
             from,
             press,
+            pointer: press,
             armed: false,
             target: from,
             slots,
@@ -36,12 +38,19 @@ impl StripDrag {
         &mut self,
         pointer: Point<Pixels>,
     ) -> bool {
-        let before = (self.armed, self.target);
+        let seen = |drag: &Self| (drag.armed, drag.target, drag.armed.then_some(drag.pointer));
+        let before = seen(self);
+        self.pointer = pointer;
         self.armed |= (pointer - self.press).magnitude() >= f64::from(ACTIVATION);
         if self.armed {
             self.retarget(self.closest(pointer.x - self.press.x));
         }
-        before != (self.armed, self.target)
+        before != seen(self)
+    }
+
+    pub(crate) fn held(&self) -> Option<(usize, Point<Pixels>)> {
+        let slot = self.slots.get(self.from).filter(|_| self.armed)?;
+        Some((self.from, slot.origin + (self.pointer - self.press)))
     }
 
     fn retarget(
@@ -51,9 +60,9 @@ impl StripDrag {
         if target == self.target {
             return;
         }
-        let before = self.lefts();
+        let before = self.lefts_in(&self.order(self.slots.len()));
         self.target = target;
-        let after = self.lefts();
+        let after = self.lefts_in(&self.order(self.slots.len()));
         let moved = before
             .into_iter()
             .zip(after)
@@ -61,10 +70,6 @@ impl StripDrag {
         for (origin, was) in self.origins.iter_mut().zip(moved) {
             *origin = was.unwrap_or(*origin);
         }
-    }
-
-    fn lefts(&self) -> Vec<Pixels> {
-        self.lefts_in(&self.order(self.slots.len()))
     }
 
     fn lefts_in(
@@ -279,6 +284,23 @@ mod tests {
             [resting.lifts(0), lifted.lifts(0), lifted.lifts(1)],
             [false, true, false],
             "faded once lifted, and only itself"
+        );
+    }
+
+    #[test]
+    fn a_lifted_tab_is_held_where_it_was_grabbed_and_each_move_of_it_is_seen() {
+        let pressed = dragged(0, &[4.0]);
+        assert_eq!(pressed.held(), None, "not lifted yet");
+        let mut lifted = dragged(0, &[8.0]);
+        let at = |x: f32| gpui::point(gpui::px(x), gpui::px(0.0));
+        assert_eq!(lifted.held(), Some((0, at(8.0))), "the slot, moved 8 px");
+        let pointer = gpui::point(gpui::px(70.0), gpui::px(16.0));
+        assert!(lifted.moved(pointer), "a move carries the lifted tab");
+        assert!(!lifted.moved(pointer), "a still pointer moves nothing");
+        assert_eq!(
+            lifted.held(),
+            Some((0, at(20.0))),
+            "still under the pointer"
         );
     }
 }

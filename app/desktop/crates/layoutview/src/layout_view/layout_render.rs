@@ -1,8 +1,8 @@
 use std::time::Instant;
 
 use gpui::{
-    AnyElement, App, Context, Div, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
-    ParentElement, Render, Styled, Window, canvas, div, px,
+    AnyElement, App, Context, Div, ExternalPaths, InteractiveElement, IntoElement, MouseButton,
+    MouseDownEvent, ParentElement, Render, Styled, Window, canvas, div, px,
 };
 use layout::{Axis, DragSubject, Sash as ModelSash};
 use protocol::PaneId;
@@ -58,6 +58,7 @@ impl Render for LayoutView {
             .on_drag_move::<DraggedRow>(cx.listener(Self::row_over))
             .on_drag_move::<SashDrag>(cx.listener(Self::sash_moved))
             .on_drop::<DragSubject>(cx.listener(Self::dropped))
+            .on_drop::<ExternalPaths>(cx.listener(Self::paths_dropped))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::row_released))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::released))
     }

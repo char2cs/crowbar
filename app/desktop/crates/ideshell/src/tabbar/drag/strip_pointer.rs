@@ -41,7 +41,7 @@ fn follow(
     cx: &mut App,
 ) {
     let (pointer, phase) = moved;
-    if phase != DispatchPhase::Capture {
+    if phase != DispatchPhase::Capture || abandoned(state, cx) {
         return;
     }
     let changed = state.update(cx, |state, _| state.dragged(pointer));
@@ -60,16 +60,16 @@ fn land(
     cx: &mut App,
 ) {
     let (pointer, phase) = release;
-    if phase != DispatchPhase::Capture {
+    let (state, reorder) = landing;
+    if phase != DispatchPhase::Capture || abandoned(state, cx) {
         return;
     }
-    let (state, reorder) = landing;
     if state.read(cx).drag.is_none() {
         return;
     }
     let (landed, chosen) = state.update(cx, |state, cx| {
         cx.notify();
-        (state.land(pointer), state.chosen.take())
+        state.land(pointer)
     });
     if let Some(choose) = chosen {
         choose(window, cx);
@@ -77,6 +77,23 @@ fn land(
     if let Some((pane, index)) = landed {
         reorder(&pane, index, window, cx);
     }
+}
+
+// The strip's own gesture never sets gpui's drag, so one in flight (a file from
+// the desktop, a pane) owns the pointer and a press the strip still holds is over.
+fn abandoned(
+    state: &Entity<StripState>,
+    cx: &mut App,
+) -> bool {
+    if !cx.has_active_drag() {
+        return false;
+    }
+    state.update(cx, |state, cx| {
+        if state.abandon() {
+            cx.notify();
+        }
+    });
+    true
 }
 
 #[cfg(test)]

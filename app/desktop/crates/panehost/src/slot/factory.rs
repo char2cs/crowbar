@@ -106,7 +106,11 @@ impl Factory {
             initialization_script: None,
             on_ipc: pick_handler(owner.clone(), self.gate.sink()),
             on_page: Some(press_handler(
-                Some(page_handler(owner.clone(), self.gate.sink())),
+                Some(drop_handler(
+                    Some(page_handler(owner.clone(), self.gate.sink())),
+                    owner.clone(),
+                    self.gate.sink(),
+                )),
                 owner.clone(),
                 self.gate.sink(),
             )),
@@ -252,6 +256,35 @@ mod tests {
             created_backgrounds(&mock),
             vec![Some(SURFACE), None],
             "pane, browser"
+        );
+    }
+
+    #[test]
+    fn a_file_dropped_on_a_browser_page_is_taken_from_the_site_and_reported_for_its_pane() {
+        let mock = Rc::new(MockPlatform::default());
+        let (factory, inbox) = factory(&mock);
+        let owner = Owner::default();
+        owner.assign(PaneId::new("b1").unwrap());
+        let config = factory.browser_config(square(), &owner);
+        let dropped = webview::PageEvent::FilesDropped {
+            paths: vec!["/tmp/a.rs".into()],
+            x: 1.0,
+            y: 2.0,
+        };
+        let taken = config.on_page.is_some_and(|on_page| on_page(dropped));
+        let reported = inbox.try_recv().ok();
+        let frame = reported.as_ref().and_then(crate::slot::drop_frame);
+        assert_eq!(
+            (taken, reported.map(|message| message.pane), frame),
+            (
+                true,
+                Some(PaneId::new("b1").unwrap()),
+                Some(protocol::ShellFrame::FilesDropped {
+                    paths: vec!["/tmp/a.rs".into()],
+                    x: 1.0,
+                    y: 2.0,
+                })
+            )
         );
     }
 

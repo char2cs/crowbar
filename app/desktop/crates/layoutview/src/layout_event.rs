@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use layout::{Command, Placement, TabId};
 use protocol::PaneId;
 
@@ -15,6 +17,10 @@ pub enum LayoutEvent {
     OpenFile {
         path: String,
         chat: String,
+        onto: PaneId,
+    },
+    OpenHostFiles {
+        paths: Vec<PathBuf>,
         onto: PaneId,
     },
     StageChat {

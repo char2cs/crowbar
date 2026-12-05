@@ -1,5 +1,5 @@
 use gpui::SharedString;
-use ui::{IconName, TabPreview};
+use ui::IconName;
 
 use crate::tabbar::look::tab_access::TabAccess;
 use crate::tabbar::look::tab_keep::TabKeep;
@@ -70,15 +70,6 @@ impl TabLook {
     pub fn unsaved(mut self) -> Self {
         self.dirty = true;
         self
-    }
-
-    #[must_use]
-    pub fn drag_preview(&self) -> TabPreview {
-        let preview = TabPreview::new(self.label.clone());
-        if !self.dirty {
-            return preview;
-        }
-        preview.unsaved()
     }
 }
 
