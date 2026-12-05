@@ -5,7 +5,7 @@ import type { PaneToast } from './pane-toast'
 
 export type PaneFrame =
   | { kind: 'pane.register'; typeId: string; sdkVersion: string }
-  | ({ kind: 'pane.open'; typeId: string; params: PaneParams } & Partial<OpenTarget>)
+  | ({ kind: 'pane.open'; typeId: string; params: PaneParams; url?: string } & Partial<OpenTarget>)
   | { kind: 'pane.setTitle'; title: string }
   | { kind: 'pane.setParams'; params: PaneParams }
   | { kind: 'pane.setState'; state: unknown }

@@ -262,6 +262,7 @@ mod tests {
             type_id: PaneTypeId::new(EDITOR).unwrap(),
             params: Params::default(),
             file: Some(DocumentPath::new(file).unwrap()),
+            url: None,
             mode,
         });
         let message = panehost::IpcMessage {

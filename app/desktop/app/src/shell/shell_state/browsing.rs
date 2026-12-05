@@ -43,6 +43,7 @@ mod tests {
             type_id: PaneTypeId::new(BROWSER).unwrap(),
             params: Params::default(),
             file: None,
+            url: None,
             mode: protocol::OpenMode::Kept,
         };
         crate::test_support::open_chat(&mut rig.shell, "c1");

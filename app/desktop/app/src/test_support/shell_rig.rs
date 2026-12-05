@@ -58,6 +58,7 @@ pub(crate) fn open_chat(
         type_id: chat_type().unwrap(),
         params: chat_params(thread).unwrap(),
         file: None,
+        url: None,
         mode: protocol::OpenMode::Kept,
     };
     let opened = shell.requested_open(&nobody, chat);

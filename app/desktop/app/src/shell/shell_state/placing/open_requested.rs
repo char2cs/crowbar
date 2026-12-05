@@ -1,9 +1,10 @@
+use browser::PageUrl;
 use layout::Command;
-use protocol::{DocumentPath, OpenMode, PaneId, PaneOpen, PaneState};
+use protocol::{DocumentPath, ExternalUrl, OpenMode, PaneId, PaneOpen, PaneState};
 
 use super::preview::{keeping, previewing};
 use crate::error::Result;
-use crate::panes::kinds::core_panes::{EDITOR, THREAD_ID};
+use crate::panes::kinds::core_panes::{BROWSER, EDITOR, THREAD_ID};
 use crate::panes::kinds::pane_opener::open_view_commands;
 use crate::panes::kinds::pane_spec::PaneSpec;
 use crate::panes::tracking::focused_chat::chat_of_pane;
@@ -40,14 +41,28 @@ impl ShellState {
             tracing::warn!(%from, "a pane with no chat asked to open a pane");
             return Ok(Vec::new());
         };
-        match open.file.filter(|_| open.type_id.as_str() == EDITOR) {
-            Some(file) => self.document_commands(&chat, &file),
-            None => self.spec_commands(PaneSpec {
-                type_id: open.type_id,
-                params: open.params.with(THREAD_ID, chat)?,
-                state: PaneState::default(),
-            }),
+        let kind = open.type_id.as_str();
+        if let Some(file) = open.file.as_ref().filter(|_| kind == EDITOR) {
+            return self.document_commands(&chat, file);
         }
+        if let Some(url) = open.url.as_ref().filter(|_| kind == BROWSER) {
+            return self.page_commands(&chat, url);
+        }
+        self.spec_commands(PaneSpec {
+            type_id: open.type_id,
+            params: open.params.with(THREAD_ID, chat)?,
+            state: PaneState::default(),
+        })
+    }
+
+    fn page_commands(
+        &self,
+        chat: &str,
+        url: &ExternalUrl,
+    ) -> Result<Vec<Command>> {
+        let page = PageUrl::parse(url.as_str())?;
+        let id = self.serials.next_browser();
+        self.spec_commands(PaneSpec::agent_browser(&id, chat, Some(page.as_str()))?)
     }
 
     fn document_commands(
@@ -90,6 +105,7 @@ mod tests {
             type_id: PaneTypeId::new(kind).unwrap(),
             params: Params::default(),
             file: file.map(|path| DocumentPath::new(path).unwrap()),
+            url: None,
             mode,
         }
     }
@@ -191,6 +207,48 @@ mod tests {
             let commands = rig.shell.requested_open(&nobody, open);
             assert!(commands.is_empty(), "{kind}: {commands:?}");
         }
+    }
+
+    fn browsers_after_the_chat_opens(url: &str) -> Vec<(Option<String>, serde_json::Value)> {
+        let mut rig = shell_rig();
+        open_chat(&mut rig.shell, "t1");
+        resync(&mut rig);
+        let chat = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
+        let open = PaneOpen {
+            url: Some(ExternalUrl::new(url).unwrap()),
+            ..page_open((BROWSER, None), OpenMode::Kept)
+        };
+        let text = encode(&PaneFrame::Open(open)).unwrap();
+        let outcome = rig.shell.handle_ipc(IpcMessage {
+            pane: chat.clone(),
+            text,
+        });
+        rig.shell.apply(outcome.opens);
+        let tab = &rig.shell.layout().tabs()[0];
+        let group = tab.group_of(&chat).unwrap().tabs().to_vec();
+        let browsers = group
+            .iter()
+            .filter_map(|pane| rig.shell.layout().pane(pane));
+        browsers
+            .filter(|instance| instance.type_id.as_str() == BROWSER)
+            .map(|instance| {
+                let chat = instance.params.get(THREAD_ID).map(str::to_owned);
+                (chat, instance.state.as_value()["url"].clone())
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_page_opens_a_web_link_in_a_browser_tab_of_its_chat() {
+        assert_eq!(
+            browsers_after_the_chat_opens("https://example.com/docs"),
+            [(Some("t1".to_owned()), "https://example.com/docs".into())]
+        );
+        assert_eq!(
+            browsers_after_the_chat_opens("mailto:a@b.c"),
+            [],
+            "a browser loads no mail link"
+        );
     }
 
     #[test]

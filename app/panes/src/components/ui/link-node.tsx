@@ -7,7 +7,11 @@ import { getLinkAttributes } from '@platejs/link'
 import { PlateElement } from 'platejs/react'
 
 import { cn } from '@/lib/utils'
-import { handleMarkdownAnchorClick, useLinkWorkspace } from '@/lib/markdown-link'
+import {
+  handleMarkdownAnchorClick,
+  handleMarkdownAnchorContextMenu,
+  useLinkWorkspace,
+} from '@/lib/markdown-link'
 import { inlineSuggestionVariants } from '@/lib/suggestion'
 
 interface FileLink {
@@ -35,6 +39,9 @@ export function LinkElement({
         ...linkAttributes,
         onClick: (e) => {
           handleMarkdownAnchorClick(e, linkAttributes.href, linkWorkspace, fileLink?.open)
+        },
+        onContextMenu: (e) => {
+          handleMarkdownAnchorContextMenu(e, linkAttributes.href, linkWorkspace, fileLink?.open)
         },
         onMouseOver: (e) => {
           e.stopPropagation()

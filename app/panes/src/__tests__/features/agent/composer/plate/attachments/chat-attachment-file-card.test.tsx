@@ -414,15 +414,35 @@ describe('chat links', () => {
     expect(openExternalUrl).not.toHaveBeenCalled()
   })
 
-  it('opens a web link in the default browser on click and on cmd+click, never in the IDE', () => {
-    for (const init of [{}, CMD]) {
-      cleanup()
-      const anchor = anchorOf('[it](https://example.com/docs)')
-      expect(fireEvent.click(anchor, init)).toBe(false)
-    }
-    expect(openExternalUrl).toHaveBeenCalledTimes(2)
-    expect(openExternalUrl).toHaveBeenCalledWith('https://example.com/docs')
+  it('opens a web link in a Crowbar browser tab on click, in the default browser on cmd+click, and pops the shell menu on right click', async () => {
+    const post = vi.fn()
+    Object.assign(window, {
+      crowbar: { post, onmessage: null },
+      __CROWBAR__: { api: 'crowbar://local', host: 'local' },
+    })
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ path: null })))
+    const anchor = anchorOf('[it](https://example.com/docs)')
+
+    expect(fireEvent.click(anchor)).toBe(false)
+    expect(fireEvent.click(anchor, CMD)).toBe(false)
+    expect(fireEvent.contextMenu(anchor)).toBe(false)
+
+    const frames = post.mock.calls.map(([text]) => JSON.parse(text as string) as unknown)
+    expect(frames).toEqual([
+      expect.objectContaining({
+        kind: 'pane.open',
+        typeId: 'core.browser',
+        url: 'https://example.com/docs',
+      }),
+    ])
+    expect(openExternalUrl).toHaveBeenCalledExactlyOnceWith('https://example.com/docs')
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
     expect(opened).not.toHaveBeenCalled()
+    fetchMock.mockRestore()
+    delete (window as { crowbar?: unknown }).crowbar
+    delete (window as { __CROWBAR__?: unknown }).__CROWBAR__
   })
 
   it('refuses a path outside a workspace on another host instead of opening this computer’s file', () => {
