@@ -4,7 +4,7 @@ use serde_json::json;
 use crate::slot::inbox::host_event::HostEvent;
 use crate::slot::inbox::ipc_message::IpcMessage;
 
-const POINTER_KIND: &str = "shell.pointer";
+pub(crate) const POINTER_KIND: &str = "shell.pointer";
 
 pub(crate) fn pointer_message(
     pane: PaneId,

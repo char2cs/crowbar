@@ -7,4 +7,9 @@ pub(crate) trait ByteSource: Debug + Send + Sync {
         &self,
         path: &Path,
     ) -> io::Result<Vec<u8>>;
+
+    fn is_folder(
+        &self,
+        path: &Path,
+    ) -> bool;
 }

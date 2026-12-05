@@ -16,6 +16,7 @@ import type {
 } from '@/features/keymaps/types'
 import { getCommand } from '@/features/keymaps/registry'
 import { Button } from '@/components/ui/button'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/utils/cn'
 import Section from '../settings-section'
 import { SettingSelect } from '@/features/settings/components/setting-select'
@@ -60,12 +61,14 @@ function RebindControl({
   return (
     <div className="flex items-center gap-2">
       {hasConflict && (
-        <span
-          className="text-destructive flex items-center gap-1"
-          title={`Also bound to: ${conflictLabels}`}
-        >
-          <Warning size={14} weight="duotone" />
-        </span>
+        <WithTooltip
+          content={`Also bound to: ${conflictLabels}`}
+          trigger={
+            <span className="text-destructive flex items-center gap-1">
+              <Warning size={14} weight="duotone" />
+            </span>
+          }
+        />
       )}
       <Button
         type="button"

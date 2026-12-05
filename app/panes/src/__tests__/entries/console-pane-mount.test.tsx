@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { useConsoleStore } from '@/features/console/stores/console-store'
 import type { LifecycleMessage } from '@/sdk/lifecycle-message'
 import { lifecycleDriver } from '../__fixtures__/lifecycle-client'
@@ -11,13 +11,19 @@ vi.mock('@/features/console/lib/controller', () => ({
     return { dispose: () => void (stream.closed += 1) }
   },
 }))
-vi.mock('@/entries/console-pane', () => ({ ConsolePane: () => null }))
+const view = vi.hoisted(() => ({ broken: false }))
+vi.mock('@/entries/console-pane', () => ({
+  ConsolePane: () => {
+    if (view.broken) throw new Error('console view failed')
+    return <p>the log</p>
+  },
+}))
 
 const { ConsolePaneMount } = await import('@/entries/console-pane-mount')
 
-function startedMount() {
+function startedMount(container = document.createElement('div')) {
   const { client, deliver } = lifecycleDriver()
-  new ConsolePaneMount(document.createElement('div'), client).start()
+  new ConsolePaneMount(container, client).start()
   return (event: LifecycleMessage['event']) =>
     deliver({ paneId: 'p1', event, params: {}, state: null })
 }
@@ -37,5 +43,29 @@ describe('ConsolePaneMount', () => {
     send('destroy')
     expect(useConsoleStore.getState().open).toBe(false)
     expect(stream.closed).toBe(1)
+  })
+
+  it('a console whose view throws shows its own fallback and comes back on retry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => {
+      vi.restoreAllMocks()
+    })
+    view.broken = true
+    const container = document.createElement('div')
+    const send = startedMount(container)
+    send('mount')
+
+    const retry = await vi.waitFor(() => {
+      const button = [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Try again',
+      )
+      if (!button) throw new Error('no fallback yet')
+      return button
+    })
+    view.broken = false
+    retry.click()
+
+    await vi.waitFor(() => expect(container.textContent).toContain('the log'))
+    send('destroy')
   })
 })

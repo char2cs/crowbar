@@ -1,9 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import '@/styles/selection.css'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PaneChannel } from '@/sdk/pane-channel'
 import { getOwningChatId } from '@/lib/workspace-scope'
 import { toastManager } from '@/lib/toast-manager'
 import { openPreview } from '@/features/editor/documents/open-preview'
 import { workspaceRef } from '@/lib/api/documents'
+import { handleMarkdownAnchorContextMenu } from '@/components/ui/link-menu'
 import { SETTINGS_FRAME_VERSION } from '@/sdk/sdk-limits'
 import { putEntities, resetEntities, workspaceDTO } from '@/__tests__/__fixtures__/sidebar-entities'
 
@@ -125,4 +127,120 @@ describe('bootPane', () => {
       expect(dark()).toBe(shown === 'dark')
     },
   )
+})
+
+const bootWith = (html: string) => {
+  shell.channel = { post: () => undefined, onmessage: null }
+  document.body.innerHTML = `<div id="root">${html}</div>`
+  bootPane('core.chat')
+}
+const byId = (id: string) => document.getElementById(id)!
+
+describe('text selection in a booted pane', () => {
+  it.each([
+    { name: 'chrome', html: '<div id="t">Run</div>', select: 'none' },
+    { name: 'a button label', html: '<button><span id="t">Send</span></button>', select: 'none' },
+    { name: 'opted-in content', html: '<div id="t" data-selectable>x</div>', select: 'text' },
+    {
+      name: 'deep inside opted-in content',
+      html: '<div data-selectable><p><code id="t">x</code></p></div>',
+      select: 'text',
+    },
+    { name: 'an input', html: '<input id="t" />', select: 'text' },
+    { name: 'a textarea', html: '<textarea id="t"></textarea>', select: 'text' },
+    { name: 'a rich editor', html: '<div id="t" contenteditable="true">hi</div>', select: 'text' },
+    {
+      name: 'text inside a rich editor',
+      html: '<div contenteditable="true"><p><b id="t">hi</b></p></div>',
+      select: 'text',
+    },
+    {
+      name: 'a non-editable island',
+      html: '<div id="t" contenteditable="false">locked</div>',
+      select: 'none',
+    },
+  ])('$name is selectable: $select', ({ html, select }) => {
+    bootWith(html)
+
+    expect(getComputedStyle(byId('t')).getPropertyValue('user-select')).toBe(select)
+  })
+})
+
+describe('the stock browser context menu in a booted pane', () => {
+  const rightClick = (target: Element) => {
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    target.dispatchEvent(event)
+    return event
+  }
+  const doc = document as { elementFromPoint: Document['elementFromPoint'] | undefined }
+  let underPointer: () => Element | null = () => null
+
+  beforeEach(() => {
+    underPointer = () => null
+    doc.elementFromPoint = () => underPointer()
+  })
+
+  afterEach(() => {
+    delete doc.elementFromPoint
+    window.getSelection()?.removeAllRanges()
+    delete (window as unknown as Record<string, unknown>).__CROWBAR__
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    { name: 'plain chrome', html: '<div><span id="t">Reply</span></div>', stock: false },
+    { name: 'an input', html: '<input id="t" />', stock: true },
+    { name: 'a textarea', html: '<textarea id="t"></textarea>', stock: true },
+    {
+      name: 'text inside a rich editor',
+      html: '<div contenteditable="true"><p><span id="t">draft</span></p></div>',
+      stock: true,
+    },
+    {
+      name: 'a non-editable island',
+      html: '<div contenteditable="false"><span id="t">card</span></div>',
+      stock: false,
+    },
+  ])('is shown on $name: $stock', ({ html, stock }) => {
+    bootWith(html)
+
+    expect(rightClick(byId('t')).defaultPrevented).toBe(!stock)
+  })
+
+  it('keeps Copy and Paste where a surface moved its text field under the pointer', () => {
+    bootWith('<div><textarea id="field"></textarea><div id="t">$ ls</div></div>')
+    byId('t').addEventListener('contextmenu', () => {
+      underPointer = () => byId('field')
+    })
+
+    expect(rightClick(byId('t')).defaultPrevented).toBe(false)
+  })
+
+  it('stays available for Copy on selected selectable text, and only there', () => {
+    bootWith('<p data-selectable><span id="t">picked</span></p><p id="other">elsewhere</p>')
+    const range = document.createRange()
+    range.selectNodeContents(byId('t'))
+    window.getSelection()!.addRange(range)
+
+    expect(rightClick(byId('t')).defaultPrevented).toBe(false)
+    expect(rightClick(byId('other')).defaultPrevented).toBe(true)
+  })
+
+  it('leaves a surface that shows its own Crowbar menu to that menu', async () => {
+    bootWith('<a id="t" href="https://example.com/docs">docs</a>')
+    ;(window as unknown as Record<string, unknown>).__CROWBAR__ = {
+      api: 'crowbar://local',
+      host: 'local',
+    }
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ path: null })))
+    const link = byId('t')
+    link.addEventListener('contextmenu', (e) =>
+      handleMarkdownAnchorContextMenu(e, link.getAttribute('href'), null),
+    )
+
+    expect(rightClick(link).defaultPrevented).toBe(true)
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+  })
 })

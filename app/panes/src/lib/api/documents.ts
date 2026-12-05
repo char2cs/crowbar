@@ -1,6 +1,6 @@
 import { apiFetch } from '@/lib/api/fetch'
 import { problemOf, type Problem, type ProblemCode } from '@/lib/errors/problem'
-import { report } from '@/lib/errors/report'
+import { reportBackground } from '@/lib/errors/report'
 import {
   decodeFileContent,
   type FileContentPayload,
@@ -68,7 +68,8 @@ export async function readDocumentFromDisk(
   try {
     return (await readDocument(target)).text
   } catch (err) {
-    if (!absent.includes(problemOf(err).code)) report(err, { action: 'Read the file from disk' })
+    if (!absent.includes(problemOf(err).code))
+      reportBackground(err, { action: 'Read the file from disk' })
     return null
   }
 }

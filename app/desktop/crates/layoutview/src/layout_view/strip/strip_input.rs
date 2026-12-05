@@ -41,7 +41,6 @@ impl LayoutView {
             add: Self::add_action(anchor, cx),
             keys: self.keys_action(group, cx),
             overflow,
-            review: self.review_action((group, anchor), cx),
         })
     }
 

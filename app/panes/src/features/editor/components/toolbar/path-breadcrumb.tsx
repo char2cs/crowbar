@@ -33,7 +33,6 @@ export function PathBreadcrumb({
   return (
     <div
       className={cn('flex min-w-0 items-center gap-0.5 overflow-x-auto scrollbar-none', className)}
-      title={fullPath}
     >
       <span className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground">
         <FileExplorerIcon

@@ -190,6 +190,7 @@ export const XtermTerminal: React.FC<XtermTerminalProps> = ({
           ref={attachContainer}
           id={`terminal-${sessionId}`}
           data-terminal-drop-target
+          data-selectable
           data-terminal-session-id={sessionId}
           className="xterm-container flex h-full min-h-0 flex-1 text-foreground"
           onMouseDown={focusTerminal}

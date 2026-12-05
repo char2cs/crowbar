@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
 import {
   CREATE_ROW_PLACEHOLDER,
@@ -76,16 +77,16 @@ export function OperationSidebarRow({ row, depth }: { row: SidebarRowType; depth
 
         {isFailed && operation && (
           <>
-            <span className="pointer-events-auto shrink-0 text-xs text-destructive" title={reason}>
-              failed
-            </span>
+            <span className="pointer-events-auto shrink-0 text-xs text-destructive">failed</span>
             {reason && (
-              <span
-                className="pointer-events-auto min-w-0 max-w-[50%] truncate text-xs text-muted-foreground"
-                title={reason}
-              >
-                {reason}
-              </span>
+              <WithTooltip
+                content={reason}
+                trigger={
+                  <span className="pointer-events-auto min-w-0 max-w-[50%] truncate text-xs text-muted-foreground">
+                    {reason}
+                  </span>
+                }
+              />
             )}
             <button
               type="button"

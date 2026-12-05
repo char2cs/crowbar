@@ -130,7 +130,7 @@ function NoticeRow({
   return (
     <article className="row" data-row-id={item.id} data-role="notice">
       <div className="marker-notice" role="status" data-testid="agent-marker-notice">
-        <div className="tx">
+        <div className="tx" data-selectable>
           <b>{text || 'The agent warned of a problem'}</b>
           {rest && (
             <>
@@ -163,7 +163,7 @@ function NoticeRow({
           </Button>
         )}
         {shown && records && (
-          <ul className="marker-notice-records" data-testid="agent-marker-records">
+          <ul className="marker-notice-records" data-testid="agent-marker-records" data-selectable>
             {records.map((record) => (
               <li key={record}>{record}</li>
             ))}

@@ -1,5 +1,7 @@
 import { GitBranch, GitFork, GitMerge, GitPullRequest, Lock, Warning } from '@phosphor-icons/react'
+import type { ReactElement } from 'react'
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type { WorkspaceStatus } from '@/core/entities/repo-types'
 
@@ -23,30 +25,30 @@ export function WorkspaceBranchIcon({
   if (working) return <WorkspaceAgentSpinner invertedGround={invertedGround} />
 
   if (isPlaceholder) {
-    return (
+    return tipped(
       <Warning
         role="img"
         aria-label="Branch needs provisioning"
-        alt={reason}
         className={cn(size, 'shrink-0 text-amber-500')}
         weight="fill"
-      />
+      />,
+      reason,
     )
   }
 
   switch (status) {
     case 'locked':
-      return (
+      return tipped(
         <Lock
           aria-hidden="true"
-          alt={reason}
           className={cn(
             size,
             'shrink-0 text-foreground',
             invertedGround && 'text-foreground-inverse',
           )}
           weight="fill"
-        />
+        />,
+        reason,
       )
     case 'new':
       return (
@@ -93,6 +95,10 @@ export function WorkspaceBranchIcon({
       return _exhaustive
     }
   }
+}
+
+function tipped(icon: ReactElement, reason?: string) {
+  return reason ? <WithTooltip trigger={icon} content={reason} /> : icon
 }
 
 function WorkspaceAgentSpinner({ invertedGround }: { invertedGround?: boolean } = {}) {

@@ -1,7 +1,7 @@
 import { daemonChanges, noteDaemonChange } from '@/lib/transport/daemon-changes'
 import { ApiError } from '@/lib/errors/api-error'
 import { UNREACHED } from '@/lib/errors/report'
-import { UserFacingError } from '@/lib/errors/user-facing-error'
+import { UnreachableError } from '@/lib/errors/user-facing-error'
 import { reportDaemonRefusal } from '@/lib/ws/connection-store'
 import { isTauri } from '@/lib/crowbar-bridge'
 import { inShell } from '@/lib/ws/in-shell'
@@ -111,7 +111,7 @@ const ANSWER_LOST =
 
 function transportFailure(err: unknown, read: boolean): unknown {
   if (!(err instanceof TypeError)) return err
-  return new UserFacingError(read ? UNREACHED : ANSWER_LOST, { cause: err })
+  return new UnreachableError(read ? UNREACHED : ANSWER_LOST, { cause: err })
 }
 
 interface EnvelopeBody {

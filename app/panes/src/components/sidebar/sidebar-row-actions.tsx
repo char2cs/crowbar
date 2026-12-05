@@ -7,6 +7,7 @@ import {
   X,
 } from '@phosphor-icons/react'
 import { DISCLOSURE_GLYPH_PATH } from '@/components/layout/workspace-row-base'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { useDetachModalStore } from '@/features/window/stores/detach-modal-store'
 import { retryProvision } from '@/lib/api/workspace'
@@ -46,53 +47,61 @@ export function SidebarRowActions({
   return (
     <>
       {verbs.has('detach') && (
-        <button
-          type="button"
-          data-control="detach"
-          className={subActionClass}
-          aria-label={`Detach ${row.branchName || row.label}`}
-          title={row.placeholderReason}
-          onClick={(e) => {
-            e.stopPropagation()
-            e.currentTarget.blur()
-            openDetach({
-              wsId: row.workspaceId ?? '',
-              branch: row.branchName || row.label,
-              heldByPath: row.heldByPath ?? '',
-            })
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <LinkBreak aria-hidden="true" className="size-3" weight="bold" />
-        </button>
+        <WithTooltip
+          content={`Detach ${row.branchName || row.label}`}
+          trigger={
+            <button
+              type="button"
+              data-control="detach"
+              className={subActionClass}
+              aria-label={`Detach ${row.branchName || row.label}`}
+              onClick={(e) => {
+                e.stopPropagation()
+                e.currentTarget.blur()
+                openDetach({
+                  wsId: row.workspaceId ?? '',
+                  branch: row.branchName || row.label,
+                  heldByPath: row.heldByPath ?? '',
+                })
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <LinkBreak aria-hidden="true" className="size-3" weight="bold" />
+            </button>
+          }
+        />
       )}
 
       {verbs.has('retry') && (
-        <button
-          type="button"
-          data-control="retry-provision"
-          className={subActionClass}
-          aria-label={`Retry ${row.branchName || row.label}`}
-          title={row.placeholderReason}
-          onClick={(e) => {
-            e.stopPropagation()
-            e.currentTarget.blur()
-            const wsId = row.workspaceId
-            if (!wsId) return
-            runOperation(
-              {
-                kind: 'workspace.retry_provision',
-                subject: { kind: 'workspace', id: wsId },
-                projectId: '',
-                label: `Retry ${row.branchName || row.label}`,
-              },
-              (opId) => retryProvision(wsId, opId),
-            )
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <ArrowClockwise aria-hidden="true" className="size-3" weight="bold" />
-        </button>
+        <WithTooltip
+          content={`Retry ${row.branchName || row.label}`}
+          trigger={
+            <button
+              type="button"
+              data-control="retry-provision"
+              className={subActionClass}
+              aria-label={`Retry ${row.branchName || row.label}`}
+              onClick={(e) => {
+                e.stopPropagation()
+                e.currentTarget.blur()
+                const wsId = row.workspaceId
+                if (!wsId) return
+                runOperation(
+                  {
+                    kind: 'workspace.retry_provision',
+                    subject: { kind: 'workspace', id: wsId },
+                    projectId: '',
+                    label: `Retry ${row.branchName || row.label}`,
+                  },
+                  (opId) => retryProvision(wsId, opId),
+                )
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <ArrowClockwise aria-hidden="true" className="size-3" weight="bold" />
+            </button>
+          }
+        />
       )}
 
       {showRepoMenu && (
@@ -107,21 +116,25 @@ export function SidebarRowActions({
       )}
 
       {onTrash && verbs.has('remove') && (
-        <button
-          type="button"
-          data-control="remove"
-          className={subActionClass}
-          aria-label={removeLabel(row)}
-          title={removeLabel(row)}
-          onClick={(e) => {
-            e.stopPropagation()
-            e.currentTarget.blur()
-            onTrash(row.id)
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <X aria-hidden="true" className="size-3" weight="bold" />
-        </button>
+        <WithTooltip
+          content={removeLabel(row)}
+          trigger={
+            <button
+              type="button"
+              data-control="remove"
+              className={subActionClass}
+              aria-label={removeLabel(row)}
+              onClick={(e) => {
+                e.stopPropagation()
+                e.currentTarget.blur()
+                onTrash(row.id)
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <X aria-hidden="true" className="size-3" weight="bold" />
+            </button>
+          }
+        />
       )}
 
       {onCreate && verbs.has('new-thread') && (
@@ -159,21 +172,25 @@ export function SidebarRowActions({
       )}
 
       {verbs.has('branch-out') && (
-        <button
-          type="button"
-          data-control="branch-out"
-          className={subActionClass}
-          aria-label="Make this thread a branch"
-          title="Make this thread a branch"
-          onClick={(e) => {
-            e.stopPropagation()
-            e.currentTarget.blur()
-            treeUiStore.getState().startBranching(row.id)
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <GitBranch aria-hidden="true" className="size-3" weight="bold" />
-        </button>
+        <WithTooltip
+          content={'Make this thread a branch'}
+          trigger={
+            <button
+              type="button"
+              data-control="branch-out"
+              className={subActionClass}
+              aria-label="Make this thread a branch"
+              onClick={(e) => {
+                e.stopPropagation()
+                e.currentTarget.blur()
+                treeUiStore.getState().startBranching(row.id)
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <GitBranch aria-hidden="true" className="size-3" weight="bold" />
+            </button>
+          }
+        />
       )}
 
       {onClose && (

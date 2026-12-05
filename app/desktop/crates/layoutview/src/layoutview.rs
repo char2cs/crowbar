@@ -1,6 +1,7 @@
 use layout::{PaneGroup, Rect, Tab};
 use ui::stroke;
 
+use crate::geometry::beside_edges::beside_edges;
 use crate::geometry::chrome_context::ChromeContext;
 use crate::geometry::corners::Corners;
 use crate::geometry::pane_frame::PaneFrame;
@@ -68,7 +69,7 @@ fn chat_hole(
         pane,
         rect,
         clip,
-        radius: frame.inner_corners(clip),
+        radius: frame.inner_corners(beside_edges(clip, frame.hole)),
         opacity: laid.chat_opacity,
     })
 }

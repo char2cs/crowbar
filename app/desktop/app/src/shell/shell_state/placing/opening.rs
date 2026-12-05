@@ -62,6 +62,9 @@ impl ShellState {
         view: (PaneTypeId, Params),
         apply: fn(&mut Self, Vec<Command>),
     ) {
+        if self.reopen_chat((&view.0, &view.1)) {
+            return;
+        }
         let space = self.space_of(&view.1);
         match open_view_commands(self.history.layout(), &space, view, &self.serials) {
             Ok(commands) => apply(self, commands),

@@ -3,6 +3,7 @@ import { LOCAL_HOST } from '@/features/hosts/types'
 import { toast } from '@/features/window/stores/toast-store'
 import { openExternalUrl } from '@/lib/external-open'
 import { resolvedHostOf } from '@/lib/host-resolve'
+import { postShellFrame } from '@/sdk/post-shell-frame'
 
 const LOOPBACK_HOSTNAME =
   /^(?:localhost|.+\.localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1?\]|\[::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}\])\.?$/i
@@ -33,4 +34,21 @@ export function refuseRemoteLoopback(link: string, wsId: string | null): boolean
 export async function openWorkspaceLink(link: string, wsId: string | null): Promise<void> {
   if (refuseRemoteLoopback(link, wsId)) return
   await openExternalUrl(webUrl(link))
+}
+
+const WEB_LINK = /^(?:https?:)?\/\//i
+
+export function isWebLink(link: string): boolean {
+  return WEB_LINK.test(link)
+}
+
+export async function openWorkspaceLinkInBrowserTab(
+  link: string,
+  wsId: string | null,
+): Promise<void> {
+  if (!isWebLink(link)) return openWorkspaceLink(link, wsId)
+  if (refuseRemoteLoopback(link, wsId)) return
+  const url = webUrl(link)
+  if (postShellFrame({ kind: 'pane.open', typeId: 'core.browser', params: {}, url })) return
+  await openExternalUrl(url)
 }

@@ -19,16 +19,18 @@ use crate::pane_host::Overlays;
 use crate::pane_host::PaneHost;
 use crate::pane_host::PaneKinds;
 use crate::pane_host::VisiblePane;
+use crate::scheme::{DroppedFiles, PaneTables};
 use crate::slot::Config;
 use crate::slot::HostEvent;
 use crate::slot::IpcMessage;
-use crate::test_support::Revocations;
+use crate::test_support::{MemoryDisk, Revocations};
 
 pub(crate) struct Fixture {
     pub(crate) host: PaneHost,
     pub(crate) mock: Rc<MockPlatform>,
     pub(crate) layout: Layout,
     pub(crate) revoked: Arc<Revocations>,
+    pub(crate) disk: Arc<MemoryDisk>,
 }
 
 impl Fixture {
@@ -238,12 +240,12 @@ pub(crate) fn fixture() -> Fixture {
     let webviews = webview::Host::with_platform(Rc::<MockPlatform>::clone(&mock));
     let revoked = Arc::<Revocations>::default();
     let transport: Arc<dyn protocol::DaemonTransport> = Arc::<Revocations>::clone(&revoked);
-    let mut host = PaneHost::new(
-        config,
-        webviews,
-        crate::scheme::PaneTables::default(),
-        transport,
-    );
+    let disk = Arc::<MemoryDisk>::default();
+    let tables = PaneTables {
+        dropped: DroppedFiles::new(Arc::<MemoryDisk>::clone(&disk)),
+        ..PaneTables::default()
+    };
+    let mut host = PaneHost::new(config, webviews, tables, transport);
     host.registry_mut()
         .register(pane_type("core.chat", PaneLifecycle::Parkable))
         .unwrap();
@@ -261,6 +263,7 @@ pub(crate) fn fixture() -> Fixture {
         mock,
         layout: Layout::default(),
         revoked,
+        disk,
     }
 }
 

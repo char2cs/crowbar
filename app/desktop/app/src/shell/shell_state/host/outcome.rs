@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use protocol::{CommandId, PaneId};
 
 use crate::panes::content::pane_toast_change::PaneToastChange;
@@ -22,4 +24,5 @@ pub(crate) struct Outcome {
     pub(crate) viewed: Vec<(PaneId, review_panes::ViewedChanges)>,
     pub(crate) heights: Vec<(PaneId, u32)>,
     pub(crate) toasts: Vec<PaneToastChange>,
+    pub(crate) dropped: Vec<(PaneId, Vec<PathBuf>)>,
 }

@@ -3,7 +3,7 @@ import type { PermissionLevel } from '@/features/agent/api/agent-providers-api'
 import { setChatPermissionLevel } from '@/features/agent/api/agent-chat-commands'
 import { report, UNREACHED } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
-import { holdDraftFiles } from '@/features/agent/composer/lib/draft-files'
+import { holdDraftFiles, type DraftFile } from '@/features/agent/composer/lib/draft-files'
 import { forgetDraftPick } from '@/features/agent/composer/lib/draft-pick'
 import { readDraft, writeDraft } from '@/features/agent/composer/lib/draft-persistence'
 import { uploadDraftFiles } from '@/features/agent/composer/lib/upload-draft-files'
@@ -26,7 +26,7 @@ export interface DraftPrompt {
   effort: string
   permissionLevel?: PermissionLevel | ''
   presentation?: LandingChatPresentation
-  files?: File[]
+  files?: DraftFile[]
 }
 
 type FirstMessage = Omit<DraftPrompt, 'permissionLevel' | 'files'>
@@ -105,7 +105,11 @@ function paragraphs(parts: string[]): string {
   return parts.filter(Boolean).join('\n\n')
 }
 
-function uploadOrReport(wsId: string, chatId: string, files: File[]): Promise<string[] | null> {
+function uploadOrReport(
+  wsId: string,
+  chatId: string,
+  files: DraftFile[],
+): Promise<string[] | null> {
   return uploadDraftFiles(wsId, chatId, files).catch((err: unknown) => {
     report(err, { action: 'Could not attach that file', fallback: UNREACHED })
     return null

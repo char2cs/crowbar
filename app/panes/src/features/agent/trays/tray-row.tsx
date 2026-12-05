@@ -1,5 +1,6 @@
 import { XIcon } from '@phosphor-icons/react'
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { formatClock, useTextClock } from '@/features/agent/activity/lib/text-clock'
 import type { TrayRow } from '@/features/agent/trays/lib/tray-rows'
 
@@ -15,25 +16,32 @@ export function TrayRowView({ row, onStop }: { row: TrayRow; onStop?: (shellId: 
   const stop = running && !row.stopping && shellId && onStop ? () => onStop(shellId) : undefined
   const ranFor = ranSeconds(row)
   const clockRef = useTextClock(row.startedAt, formatClock)
+  const lines = (
+    <span className="tray-lines">
+      <i className="tray-who">{row.label}</i>
+      <i className="tray-what">{row.detail}</i>
+    </span>
+  )
   return (
-    <li data-kind={row.kind} data-status={row.status} title={row.hint}>
+    <li data-kind={row.kind} data-status={row.status}>
       {running ? <FlickerSpinner className="size-4 text-primary" /> : <i className="tray-gap" />}
-      <span className="tray-lines">
-        <i className="tray-who">{row.label}</i>
-        <i className="tray-what">{row.detail}</i>
-      </span>
+      {row.hint ? <WithTooltip trigger={lines} content={row.hint} /> : lines}
       {!running && ranFor > 0 && <i className="tray-clock">{formatClock(ranFor)}</i>}
       {running && <i className="tray-clock" data-testid="agent-tray-clock" ref={clockRef} />}
       {stop && (
-        <button
-          type="button"
-          className="tray-stop"
-          aria-label={`End this ${noun}`}
-          title={`End this ${noun}`}
-          onClick={stop}
-        >
-          <XIcon size={12} />
-        </button>
+        <WithTooltip
+          content={`End this ${noun}`}
+          trigger={
+            <button
+              type="button"
+              className="tray-stop"
+              aria-label={`End this ${noun}`}
+              onClick={stop}
+            >
+              <XIcon size={12} />
+            </button>
+          }
+        />
       )}
     </li>
   )

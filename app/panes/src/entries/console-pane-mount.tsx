@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { ErrorBoundary } from '@/components/error-boundary'
 import { createConsoleController, type ConsoleController } from '@/features/console/lib/controller'
 import { useConsoleStore } from '@/features/console/stores/console-store'
 import { openTransport } from '@/features/hosts/lib/open-transport'
@@ -40,7 +41,9 @@ export class ConsolePaneMount {
     this.root.render(
       <StrictMode>
         <FontStyleInjector />
-        <ConsolePane />
+        <ErrorBoundary>
+          <ConsolePane />
+        </ErrorBoundary>
       </StrictMode>,
     )
   }

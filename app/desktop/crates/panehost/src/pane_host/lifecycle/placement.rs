@@ -33,6 +33,7 @@ impl PaneHost {
         let handed = self.hand_back_keys(pane, slot);
         self.revoke_relay(view);
         self.origins.remove(view);
+        self.dropped.revoke(pane);
         self.pool.remove(slot_id);
         handed
     }

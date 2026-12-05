@@ -11,11 +11,6 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
 
-vi.mock('@/lib/crowbar-bridge', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/crowbar-bridge')>()),
-  convertFileSrc: (path: string) => `asset://localhost/${encodeURIComponent(path)}`,
-}))
-
 beforeEach(() => {
   recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
 })
@@ -324,18 +319,106 @@ describe('uploadChatAttachment on a remote host', () => {
   })
 })
 
-describe('uploadChatAttachment from a disk path', () => {
-  const UPLOADED = { data: { ref: 'r', fileName: 'pic.png', size: 6, contentType: 'image/png' } }
+const UPLOADED = { data: { ref: 'r', fileName: 'pic.png', size: 6, contentType: 'image/png' } }
+const win = window as unknown as Record<string, unknown>
+
+function seedRemoteChat() {
+  resetHostWorld()
+  pairRemoteHost('host-1')
+  recordWorkspaceScope({ projectId: 'p-local', repoId: 'r1', wsId: 'ws-local' })
+  loadProjects(projectOn('p1', 'host-1'), projectOn('p-local', 'local'))
+}
+
+describe('uploadChatAttachment from a path dropped on a shell pane', () => {
+  const SHELL_READ = 'crowbar://local/__crowbar/dropped-file'
 
   beforeEach(() => {
-    ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
-    resetHostWorld()
-    pairRemoteHost('host-1')
-    recordWorkspaceScope({ projectId: 'p-local', repoId: 'r1', wsId: 'ws-local' })
-    loadProjects(projectOn('p1', 'host-1'), projectOn('p-local', 'local'))
+    win.crowbar = { post: vi.fn(), onmessage: null }
+    win.__CROWBAR__ = { api: 'crowbar://local', host: 'local' }
+    seedRemoteChat()
   })
   afterEach(() => {
-    delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
+    delete win.crowbar
+    delete win.__CROWBAR__
+    resetHostWorld()
+    vi.unstubAllGlobals()
+  })
+
+  function stubShell(read: Response) {
+    const uploads: [string, RequestInit][] = []
+    const reads: RequestInit[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (url === SHELL_READ) {
+          reads.push(init ?? {})
+          return Promise.resolve(read)
+        }
+        uploads.push([url, init ?? {}])
+        return Promise.resolve(jsonResponse(UPLOADED))
+      }),
+    )
+    return { uploads, reads }
+  }
+
+  it('sends a remote chat the bytes the shell reads for it, never the local path', async () => {
+    const bytes = Object.assign(new Response(null), { blob: async () => new Blob(['pixels']) })
+    const { uploads, reads } = stubShell(bytes)
+
+    await uploadChatAttachment('ws1', 'c1', { path: '/Users/me/pics/pic.png' }, 'x')
+
+    expect(reads).toHaveLength(1)
+    expect(reads[0].method).toBe('POST')
+    expect(reads[0].headers).toEqual({ 'content-type': 'application/json' })
+    expect(JSON.parse(reads[0].body as string)).toEqual({
+      path: '/Users/me/pics/pic.png',
+      limit: 25 * 1024 * 1024,
+    })
+    expect(uploads).toHaveLength(1)
+    const [url, init] = uploads[0]
+    expect(url).toBe('crowbar://host-1/v0/projects/p1/repos/r1/chats/c1/attachments')
+    const fields = parseMultipart(init.body, init.headers)
+    expect(fields.get('file')).toEqual({ value: 'pixels', filename: 'pic.png' })
+    expect(new TextDecoder().decode(init.body as Uint8Array)).not.toContain('/Users/me')
+  })
+
+  it('refuses an oversized file the shell would not read, sending nothing', async () => {
+    const { uploads } = stubShell(new Response(null, { status: 413 }))
+
+    await expect(
+      uploadChatAttachment('ws1', 'c1', { path: '/Users/me/big.mov' }, 'x'),
+    ).rejects.toThrow(/big\.mov.*25 MB/)
+    expect(uploads).toEqual([])
+  })
+
+  it('sends nothing when the shell refuses to read the path', async () => {
+    const { uploads } = stubShell(new Response(null, { status: 403 }))
+
+    await expect(
+      uploadChatAttachment('ws1', 'c1', { path: '/Volumes/usb/pic.png' }, 'x'),
+    ).rejects.toThrow(/could not read pic\.png/)
+    expect(uploads).toEqual([])
+  })
+
+  it('keeps handing a local chat the path, whatever hosts are paired', async () => {
+    const { uploads, reads } = stubShell(new Response('unused'))
+
+    await uploadChatAttachment('ws-local', 'c1', { path: '/tmp/dropped.png' }, 'x')
+
+    expect(reads).toEqual([])
+    const [url, init] = uploads[0]
+    expect(url).toBe('crowbar://local/v0/projects/p-local/repos/r1/chats/c1/attachments')
+    expect(JSON.parse(init.body as string)).toEqual({ path: '/tmp/dropped.png', id: 'x' })
+  })
+})
+
+describe('uploadChatAttachment from a path picked on the phone', () => {
+  beforeEach(() => {
+    win.__TAURI_INTERNALS__ = {}
+    seedRemoteChat()
+  })
+  afterEach(() => {
+    delete win.__TAURI_INTERNALS__
     resetHostWorld()
     vi.unstubAllGlobals()
   })
@@ -369,40 +452,7 @@ describe('uploadChatAttachment from a disk path', () => {
       blob: vi.fn(async () => new Blob([bytes], { type: 'image/png' })),
     })
 
-  it('sends a remote chat the file’s bytes as multipart and never its local path', async () => {
-    const uploads = stubFetch(assetResponse('pixels'))
-
-    await uploadChatAttachment('ws1', 'c1', { path: '/Users/me/pics/pic.png' }, 'x')
-
-    expect(uploads).toHaveLength(1)
-    const [url, init] = uploads[0]
-    expect(url).toBe('crowbar://host-1/v0/projects/p1/repos/r1/chats/c1/attachments')
-    expect(init.body).toBeInstanceOf(Uint8Array)
-    const fields = parseMultipart(init.body, init.headers)
-    expect(fields.get('file')).toEqual({ value: 'pixels', filename: 'pic.png' })
-    expect(new TextDecoder().decode(init.body as Uint8Array)).not.toContain('/Users/me')
-  })
-
-  it('sends nothing when the file cannot be read for a remote chat', async () => {
-    const uploads = stubFetch(new Response('forbidden', { status: 403 }))
-
-    await expect(
-      uploadChatAttachment('ws1', 'c1', { path: '/Volumes/usb/pic.png' }, 'x'),
-    ).rejects.toThrow(/pic\.png/)
-    expect(uploads).toEqual([])
-  })
-
-  it('keeps handing a local chat the path, whatever hosts are paired', async () => {
-    const uploads = stubFetch(new Response('unused'))
-
-    await uploadChatAttachment('ws-local', 'c1', { path: '/tmp/dropped.png' }, 'x')
-
-    const [url, init] = uploads[0]
-    expect(url).toBe('/v0/projects/p-local/repos/r1/chats/c1/attachments')
-    expect(JSON.parse(init.body as string)).toEqual({ path: '/tmp/dropped.png', id: 'x' })
-  })
-
-  it('refuses an oversized file for a remote chat on its HEAD, never fetching its bytes', async () => {
+  it('refuses an oversized file on its HEAD, never fetching its bytes', async () => {
     const answer = assetResponse('x', { 'content-length': String(25 * 1024 * 1024 + 1) })
     const uploads = stubFetch(answer)
 

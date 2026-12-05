@@ -33,6 +33,7 @@ const WINDOW_MARGIN: f32 = 8.0;
 const SIDE_OFFSET: f32 = 6.0;
 const SLIDE: f32 = 4.0;
 const BORDER_OPACITY: f32 = 0.7;
+const MAX_WIDTH: f32 = 320.0;
 
 #[derive(IntoElement)]
 pub struct Tooltip {
@@ -110,11 +111,11 @@ fn card(
         .text_color(palette.foreground())
         .text_size(ScaledText::Sm.size(&theme))
         .font_family(theme.ui_family())
-        .whitespace_nowrap()
+        .max_w(px(MAX_WIDTH))
         .shadow(shadow::lg(opacity::PERCENT_10))
         .opacity(opacity)
         .debug_selector(|| "tooltip-card".into())
-        .child(text)
+        .child(div().min_w_0().child(text))
         .children(shortcut.map(Kbd::new));
     let card = crate::Shaped::seen(card, radius::LG);
     div().w_full().flex().justify_center().child(
@@ -282,6 +283,37 @@ mod tests {
             card.origin.y >= trigger.bottom(),
             "below the trigger: {card:?}"
         );
+    }
+
+    fn resting_card(
+        cx: &mut TestAppContext,
+        text: &'static str,
+    ) -> gpui::Bounds<Pixels> {
+        let cx = open(cx, move |_, _| {
+            div().size(px(1200.0)).child(Tooltip::new(
+                "t",
+                text,
+                Button::icon_only("b", IconName::Gear),
+            ))
+        });
+        cx.update(|_, cx| cx.set_global(Motion::reduced()));
+        for at in [10.0, 11.0] {
+            cx.simulate_mouse_move(point(px(at), px(at)), None, gpui::Modifiers::none());
+            cx.run_until_parked();
+        }
+        cx.debug_bounds("tooltip-card").unwrap_or_default()
+    }
+
+    #[gpui::test]
+    fn a_long_title_wraps_inside_the_card_s_widest_size(cx: &mut TestAppContext) {
+        let short = resting_card(cx, "Settings");
+        let long = resting_card(
+            cx,
+            "Boletos DDA: investigación del impacto en producción - Grid, a page title far longer than any tooltip should be",
+        );
+        assert!(f32::from(long.size.width) <= MAX_WIDTH, "{long:?}");
+        assert!(long.size.height > short.size.height, "wrapped: {long:?}");
+        assert!(short.size.width < long.size.width, "{short:?}");
     }
 
     #[gpui::test]

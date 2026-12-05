@@ -103,21 +103,29 @@ describe('buffer ownership (invariant C2)', () => {
     await vi.waitFor(() => expect(killed()).toEqual(['pty-1']))
   })
 
-  it('a failed terminal stop reports why', async () => {
+  it('a terminal stop that fails is logged and one that finds it exited is quiet; neither toasts', async () => {
     const toastAdd = vi.spyOn(toastManager, 'add')
-    onTestFinished(() => toastAdd.mockRestore())
-    terminalKill.mockRejectedValueOnce(new ApiError('session gone', 500))
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => {
+      vi.restoreAllMocks()
+    })
+    const failure = new ApiError('pty refused the signal', 500)
+    terminalKill
+      .mockRejectedValueOnce(new ApiError('terminal not found', 404))
+      .mockRejectedValueOnce(failure)
     const { paneActions } = store.getState()
     paneActions.openChat('chat-a')
-    openTerminal(store, 'pty-2')
-
+    openTerminal(store, 'pty-exited')
+    paneActions.closeView(store.getState().activeViewId!)
+    paneActions.openChat('chat-b')
+    openTerminal(store, 'pty-stuck')
     paneActions.closeView(store.getState().activeViewId!)
 
     await vi.waitFor(() =>
-      expect(toastAdd).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Stop the closed terminal', description: 'session gone' }),
-      ),
+      expect(logged).toHaveBeenCalledWith('Stop the closed terminal:', failure),
     )
+    expect(logged).toHaveBeenCalledTimes(1)
+    expect(toastAdd).not.toHaveBeenCalled()
   })
 
   it('closing the last pane of a view releases its editor tabs into the reopen history', () => {

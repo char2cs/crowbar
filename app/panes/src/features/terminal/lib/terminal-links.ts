@@ -1,8 +1,6 @@
 import type { IBuffer, IBufferCell, IBufferLine, IDisposable, ILink, Terminal } from '@xterm/xterm'
 import { revealInEditor } from '@/features/editor/lib/reveal'
-import { LOCAL_HOST } from '@/features/hosts/types'
-import { workspaceRef, type DocumentTarget } from '@/lib/api/documents'
-import { resolvedHostOf } from '@/lib/host-resolve'
+import { documentForPath } from '@/features/editor/documents/document-for-path'
 import { workspaceRootPath } from '@/lib/workspace/resolve-root-path'
 import { toast } from '@/features/window/stores/toast-store'
 import { IS_MAC } from '@/utils/platform'
@@ -240,19 +238,6 @@ export function registerTerminalLinks(
   }
 }
 
-function relativeTo(absolutePath: string, root: string | undefined): string | null {
-  if (!root) return null
-  const prefix = root.endsWith('/') ? root : `${root}/`
-  return absolutePath.startsWith(prefix) ? absolutePath.slice(prefix.length) || null : null
-}
-
-function documentFor(absolutePath: string, workspaceId: string | undefined): DocumentTarget | null {
-  if (!workspaceId) return { absolutePath }
-  const rel = relativeTo(absolutePath, workspaceRootPath(workspaceId))
-  if (rel) return workspaceRef(workspaceId, rel)
-  return resolvedHostOf({ wsId: workspaceId }) === LOCAL_HOST.id ? { absolutePath } : null
-}
-
 export function terminalLinksFor(
   getSessionId: () => string,
   getView: () => Partial<TerminalView>,
@@ -265,7 +250,7 @@ export function terminalLinksFor(
       return workspaceId ? workspaceRootPath(workspaceId) : undefined
     },
     openFile: (absolutePath, line) => {
-      const doc = documentFor(absolutePath, getView().workspaceId)
+      const doc = documentForPath(absolutePath, getView().workspaceId)
       if (!doc) {
         toast.error('Cannot open file', `${absolutePath} is outside the current workspace.`)
         return

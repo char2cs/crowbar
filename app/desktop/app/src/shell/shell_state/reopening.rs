@@ -1,5 +1,5 @@
 use layout::{Command, SpaceId, Tab, TabId};
-use protocol::PaneId;
+use protocol::{PaneId, PaneTypeId, Params};
 
 use crate::panes::ide::closed_item::ClosedItem;
 use crate::panes::ide::closed_tab::ClosedTab;
@@ -32,6 +32,25 @@ impl ShellState {
             },
             Some(ClosedItem::View(closed)) => Reopened::View(self.restore(closed)),
         }
+    }
+
+    pub(super) fn reopen_chat(
+        &mut self,
+        (type_id, params): (&PaneTypeId, &Params),
+    ) -> bool {
+        let Some(chat) = params.get(THREAD_ID).filter(|_| type_id.is_chat()) else {
+            return false;
+        };
+        let (layout, active) = (self.history.layout(), self.space.active());
+        let known = (self.space.as_ref() as &dyn KnownChats, active.as_str());
+        let newest = self.closed.take_newest(|item| match item {
+            ClosedItem::View(closed) => {
+                let kept = closed.restorable(layout, known);
+                kept.filter(|kept| kept.chats().iter().any(|held| held == chat))
+            },
+            ClosedItem::File(_) => None,
+        });
+        newest.map(|closed| self.restore(closed)).is_some()
     }
 
     pub(crate) fn reopen_closed_file(&mut self) -> bool {
@@ -111,7 +130,7 @@ mod tests {
     use super::*;
     use crate::panes::kinds::core_panes::{TERMINAL, chat_params, chat_type};
     use crate::panes::kinds::pane_spec::PaneSpec;
-    use crate::test_support::{ShellRig, open_chat, open_chat_beside, shell_rig};
+    use crate::test_support::{ShellRig, open_chat, open_chat_beside, restarted, shell_rig};
 
     fn held(
         rig: &ShellRig,
@@ -321,25 +340,6 @@ mod tests {
         assert_eq!(rig.shell.terminals().saved_session(&pane), None);
     }
 
-    fn restarted(rig: ShellRig) -> ShellRig {
-        let ShellRig {
-            shell,
-            mock,
-            files,
-            space,
-        } = rig;
-        drop(shell);
-        let host = crate::test_support::mock_host(&mock);
-        let port = std::rc::Rc::<crate::test_support::FakeSpace>::clone(&space);
-        let shell = ShellState::new(host, files.store(), port).unwrap();
-        ShellRig {
-            shell,
-            mock,
-            files,
-            space,
-        }
-    }
-
     #[test]
     fn closed_tabs_and_files_come_back_newest_first_after_a_restart() {
         let mut rig = shell_rig();
@@ -423,5 +423,65 @@ mod tests {
         assert_eq!(state(&shell_pane), Some(fresh));
         let address = serde_json::json!({ "url": "http://a.test/" });
         assert_eq!(state(&page), Some(address));
+    }
+
+    fn with_files(
+        rig: &mut ShellRig,
+        thread: &str,
+        files: &[&str],
+    ) {
+        for file in files {
+            let spec = PaneSpec::editor(thread, file).unwrap();
+            rig.shell.open_spec(spec);
+        }
+    }
+
+    fn open_row(
+        rig: &mut ShellRig,
+        thread: &str,
+    ) {
+        let row = (chat_type().unwrap(), chat_params(thread).unwrap());
+        rig.shell.open_from_sidebar(row);
+    }
+
+    fn middle_tab_with_files() -> ShellRig {
+        let mut rig = shell_rig();
+        for thread in ["t1", "t2", "t3"] {
+            open_chat(&mut rig.shell, thread);
+        }
+        with_files(&mut rig, "t2", &["src/a.ts", "src/b.ts"]);
+        let a = held(&rig, &PaneSpec::editor("t2", "src/a.ts").unwrap()).unwrap();
+        rig.shell.apply(vec![Command::FocusPane { pane: a }]);
+        rig
+    }
+
+    #[test]
+    fn opening_a_closed_chat_again_brings_back_its_tab_where_it_stood() {
+        type Between = fn(ShellRig) -> ShellRig;
+        let cases: [(&str, Between); 2] = [("at once", |rig| rig), ("after a restart", restarted)];
+        for (name, between) in cases {
+            let mut rig = middle_tab_with_files();
+            let before = rig.shell.layout().tabs().to_vec();
+            close_tab_of(&mut rig, "t2");
+            let mut rig = between(rig);
+            open_row(&mut rig, "t2");
+            assert_eq!(rig.shell.layout().tabs(), before, "{name}");
+            assert!(!rig.shell.reopenable(), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_chat_closed_twice_comes_back_as_it_was_last_closed() {
+        let mut rig = shell_rig();
+        open_chat(&mut rig.shell, "t1");
+        with_files(&mut rig, "t1", &["src/a.ts"]);
+        close_tab_of(&mut rig, "t1");
+        open_chat(&mut rig.shell, "t1");
+        with_files(&mut rig, "t1", &["src/b.ts"]);
+        let before = rig.shell.layout().tabs().to_vec();
+        close_tab_of(&mut rig, "t1");
+        assert_eq!(rig.shell.closed.tabs().count(), 1, "one per chat");
+        open_row(&mut rig, "t1");
+        assert_eq!(rig.shell.layout().tabs(), before);
     }
 }

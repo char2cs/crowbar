@@ -24,6 +24,8 @@ pub(crate) enum Error {
     Host(#[from] panehost::Error),
     #[error("a protocol value was invalid: {0}")]
     Protocol(#[from] protocol::Error),
+    #[error("a browser cannot load that address: {0}")]
+    Page(#[from] browser::Error),
 }
 
 pub(crate) type Result<T> = std::result::Result<T, Error>;

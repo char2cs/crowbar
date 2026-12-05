@@ -23,6 +23,7 @@ import type {
 import { ComposerPlusButton } from '@/features/agent/composer/composer-plus-button'
 import {
   acceptsTyping,
+  OFFLINE_SEND_REASON,
   resolveComposerState,
   type ComposerState,
 } from '@/features/agent/composer/lib/composer-state'
@@ -79,7 +80,7 @@ interface AgentComposerProps {
   banner?: ReactNode
   headerClearancePx?: number
   documentRef?: Ref<AgentEmptyDocumentHandle>
-  takeoverContainer?: HTMLElement | null
+  surface?: HTMLElement | null
 }
 
 const LOCKED_DROP = 'This message is still being sent. Drop the file again in a moment.'
@@ -95,9 +96,7 @@ export function AgentComposer(props: AgentComposerProps) {
   >(undefined)
   const { editorRef, focused, locked = false } = props
   const [focusedAtMount] = useState(focused)
-  const pillRef = useRef<HTMLDivElement>(null)
   const docRef = useRef<HTMLDivElement>(null)
-  const [dropTarget, setDropTarget] = useState(false)
   const [fieldHeight, setFieldHeight] = useState(20)
   const [empty, setEmpty] = useState(true)
   const { onShapeChange } = props
@@ -142,32 +141,21 @@ export function AgentComposer(props: AgentComposerProps) {
 
   const handleTauriDrop = useCallback(
     (paths: string[]) => {
-      setDropTarget(false)
       if (locked) return refuseLockedDrop()
       for (const path of paths) void uploadAndInsert({ path })
     },
     [locked, uploadAndInsert],
   )
 
-  useTauriFileDrop(pillRef, handleTauriDrop)
+  const surface = props.surface ?? null
+  const dropTarget = useTauriFileDrop({ current: surface }, handleTauriDrop) && !locked
 
-  const handlePillDragOver = useCallback(
-    (e: DragEvent) => {
-      if (!e.dataTransfer.types.includes('Files')) return
-      e.preventDefault()
-      setDropTarget(!locked)
-    },
-    [locked],
-  )
-
-  const handlePillDragLeave = useCallback((e: DragEvent) => {
-    const related = e.relatedTarget as HTMLElement | null
-    if (!related || !e.currentTarget.contains(related)) setDropTarget(false)
+  const handlePillDragOver = useCallback((e: DragEvent) => {
+    if (e.dataTransfer.types.includes('Files')) e.preventDefault()
   }, [])
 
   const handlePillDrop = useCallback(
     (e: DragEvent) => {
-      setDropTarget(false)
       if (!e.dataTransfer.types.includes('Files')) return
       e.preventDefault()
       if (locked) return refuseLockedDrop()
@@ -203,6 +191,7 @@ export function AgentComposer(props: AgentComposerProps) {
   })
   const document = props.placement === 'document'
   const input = document || acceptsTyping(state)
+  const sendBlockedReason = state.kind === 'offline' ? OFFLINE_SEND_REASON : undefined
 
   const focusedLate = focused && !focusedAtMount
   useEffect(() => {
@@ -263,18 +252,15 @@ export function AgentComposer(props: AgentComposerProps) {
         />
       )}
       <div
-        ref={pillRef}
         hidden={!input}
         data-testid={document ? 'agent-empty-document' : undefined}
         className={cn(
           document ? 'docwrap' : 'pill',
           !document && isMultiline(fieldHeight) && 'multi',
-          dropTarget && 'drop-target',
         )}
         data-touch={IS_MOBILE || undefined}
         onKeyDown={handlePillKeyDown}
         onDragOver={handlePillDragOver}
-        onDragLeave={handlePillDragLeave}
         onDrop={handlePillDrop}
       >
         <div className="contents" inert={locked}>
@@ -306,6 +292,7 @@ export function AgentComposer(props: AgentComposerProps) {
               canStop={props.canStop}
               sending={props.sending}
               locked={locked}
+              sendBlockedReason={sendBlockedReason}
               onSubmit={props.onSend}
               onStop={props.onStop}
               headerClearancePx={props.headerClearancePx}
@@ -318,6 +305,7 @@ export function AgentComposer(props: AgentComposerProps) {
               working={props.working}
               canStop={props.canStop}
               sending={props.sending || locked}
+              sendBlockedReason={sendBlockedReason}
               onSend={props.onSend}
               onStop={props.onStop}
               attach={plusButton}
@@ -334,9 +322,10 @@ export function AgentComposer(props: AgentComposerProps) {
           onInsertMarkdown={insertAttachmentMarkdown}
         />
       )}
-      {takeover && props.takeoverContainer
-        ? createPortal(takeover, props.takeoverContainer)
-        : takeover}
+      {takeover && surface ? createPortal(takeover, surface) : takeover}
+      {dropTarget &&
+        surface &&
+        createPortal(<div className="drop-outline" data-drop-outline aria-hidden />, surface)}
     </>
   )
 }

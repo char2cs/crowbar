@@ -12,7 +12,7 @@ import { documentRefOf, documentUri } from '@/features/editor/documents/document
 import { clearDraft } from '@/features/editor/documents/draft-store'
 import { getEditorHost } from '@/features/editor/host/editor-host'
 import { useMarkdownViewStore } from '@/features/editor/markdown/plate/markdown-view-store'
-import { report } from '@/lib/errors/report'
+import { reportBackground } from '@/lib/errors/report'
 import { browserApi } from '@/lib/browser-bridge'
 import { unregisterWebview } from '@/features/browser/lib/webview-registry'
 
@@ -61,7 +61,7 @@ export function disposeBuffers(released: readonly PaneContent[]): void {
     if (buf.type === 'terminal') {
       const { sessionId, workspaceId } = buf as TerminalContent
       void stopTerminal(sessionId, workspaceId).catch((err: unknown) =>
-        report(err, { action: 'Stop the closed terminal' }),
+        reportBackground(err, { action: 'Stop the closed terminal' }),
       )
     }
     releaseDocumentOf(buf)
@@ -69,14 +69,16 @@ export function disposeBuffers(released: readonly PaneContent[]): void {
     if (webview) {
       void webview
         .then(() => browserApi.close(buf.id))
-        .catch((err: unknown) => report(err, { action: 'Close the browser tab' }))
+        .catch((err: unknown) => reportBackground(err, { action: 'Close the browser tab' }))
     }
     if (isEditorContent(buf) && buf.path) {
       clearDraft(documentUri(documentRefOf(buf)))
       const { path: filePath, workspaceId } = buf
       void import('@/features/git/stores/git-blame-store')
         .then(({ clearBlame }) => clearBlame(workspaceId, filePath))
-        .catch((err: unknown) => report(err, { action: 'Clear blame for the closed file' }))
+        .catch((err: unknown) =>
+          reportBackground(err, { action: 'Clear blame for the closed file' }),
+        )
     }
     useMarkdownViewStore.getState().clearView(buf.id)
   }

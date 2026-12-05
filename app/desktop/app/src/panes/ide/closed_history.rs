@@ -38,14 +38,19 @@ impl ClosedHistory {
             .map(|instance| ClosedItem::File(PaneSpec::of(instance)));
         let tabs = layout.tabs().iter().enumerate().rev();
         let emptied = tabs.filter(|(_, tab)| empties(&closed, tab));
-        files.chain(emptied.map(view_of)).collect()
+        let owned = emptied.map(|(at, tab)| (at, tab.clone()));
+        let views = owned.map(|(at, tab)| ClosedItem::View(ClosedTab { tab, at }));
+        files.chain(views).collect()
     }
 
     pub(crate) fn remember(
         &mut self,
         closed: Vec<ClosedItem>,
     ) {
-        self.items.extend(closed);
+        for item in closed {
+            self.forget_superseded_by(&item);
+            self.items.push(item);
+        }
         self.keep_newest(|item| matches!(item, ClosedItem::File(_)));
         self.keep_newest(|item| matches!(item, ClosedItem::View(_)));
     }
@@ -84,6 +89,17 @@ impl ClosedHistory {
         self.items.retain(|item| !item.is_chatless_in(spaces));
     }
 
+    fn forget_superseded_by(
+        &mut self,
+        item: &ClosedItem,
+    ) {
+        let ClosedItem::View(newer) = item else {
+            return;
+        };
+        self.items
+            .retain(|older| !matches!(older, ClosedItem::View(older) if newer.supersedes(older)));
+    }
+
     fn keep_newest(
         &mut self,
         kind: fn(&ClosedItem) -> bool,
@@ -96,11 +112,6 @@ impl ClosedHistory {
             !dropped
         });
     }
-}
-
-fn view_of((at, tab): (usize, &Tab)) -> ClosedItem {
-    let tab = tab.clone();
-    ClosedItem::View(ClosedTab { tab, at })
 }
 
 fn empties(
@@ -158,11 +169,11 @@ mod tests {
         layout
     }
 
-    fn chat() -> PaneInstance {
+    fn chat(thread: &str) -> PaneInstance {
         PaneInstance {
             pane_id: PaneId::new("chat").unwrap(),
             type_id: chat_type().unwrap(),
-            params: chat_params("c1").unwrap(),
+            params: chat_params(thread).unwrap(),
             state: protocol::PaneState::default(),
         }
     }
@@ -177,7 +188,7 @@ mod tests {
             ),
         );
         layout_of(vec![
-            chat(),
+            chat("c1"),
             file("a"),
             untitled.instance(PaneId::new("u").unwrap()),
             preview.unwrap().instance(PaneId::new("p").unwrap()),
@@ -251,7 +262,7 @@ mod tests {
     }
 
     fn closed_files() -> Vec<ClosedItem> {
-        let layout = layout_of(vec![chat(), file("a"), file("b")]);
+        let layout = layout_of(vec![chat("c1"), file("a"), file("b")]);
         let both = ClosedHistory::closing(&layout, &Command::CloseTab { tab: TabId(1) });
         both.into_iter()
             .filter(|item| matches!(item, ClosedItem::File(_)))
@@ -274,8 +285,8 @@ mod tests {
         assert_eq!(closed.take_newest(file_path).as_deref(), Some("src/b.ts"));
         assert!(closed.take_newest(file_path).is_some(), "then the other");
         assert!(closed.take_newest(file_path).is_none(), "then nothing");
-        let layout = mixed();
-        for _ in 0..=REMEMBERED {
+        for thread in 0..=REMEMBERED {
+            let layout = layout_of(vec![chat(&format!("c{thread}")), file("a")]);
             let close = Command::CloseTab { tab: TabId(1) };
             closed.remember(ClosedHistory::closing(&layout, &close));
         }

@@ -1,5 +1,15 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/lib/external-open', () => ({ openExternalUrl: vi.fn(async () => {}) }))
+
+import type { Repo } from '@/core/entities/repo-types'
+import { installPreviewOpener } from '@/features/editor/documents/open-preview'
+import { workspaceRef, type DocumentRef } from '@/lib/api/documents'
+import { openExternalUrl } from '@/lib/external-open'
+import { IS_MAC } from '@/utils/platform'
+import { toast } from '@/features/window/stores/toast-store'
+import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
 import { DndScope } from '@/features/agent/chat/dnd-scope'
 import { MarkdownMessage } from '@/features/agent/transcript/plate/markdown-message'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/markdown-message-static'
@@ -333,5 +343,129 @@ describe('chat attachment file card on a remote host', () => {
       'href',
       '/v0/projects/p1/repos/r1/chats/c1/attachments/report.pdf',
     )
+  })
+})
+
+describe('chat links', () => {
+  const opened = vi.fn(async (_doc: DocumentRef) => {})
+  const CMD = IS_MAC ? { metaKey: true } : { ctrlKey: true }
+
+  beforeEach(() => {
+    opened.mockClear()
+    vi.mocked(openExternalUrl).mockClear()
+    installPreviewOpener(opened)
+    seedRepos([
+      {
+        id: 'r1',
+        defaultWorkspaceId: 'ws1',
+        localPath: '/disk/repo',
+        workspaces: [{ id: 'ws1', branch: 'ws1', localPath: '/disk/ws1' }],
+      } as unknown as Repo,
+    ])
+    loadProjects(remoteProject('p1', 'local'))
+  })
+
+  const anchorOf = (markdown: string, interactive = false) => {
+    const message = interactive ? (
+      <MarkdownMessage>{markdown}</MarkdownMessage>
+    ) : (
+      <MarkdownMessageStatic>{markdown}</MarkdownMessageStatic>
+    )
+    render(
+      <DndScope>
+        <ChatMarkdownAssetProvider wsId="ws1" chatId="c1">
+          {message}
+        </ChatMarkdownAssetProvider>
+      </DndScope>,
+    )
+    return screen.getByText('it').closest('a')!
+  }
+
+  it.each([
+    ['a workspace path', 'src/a.ts', workspaceRef('ws1', 'src/a.ts')],
+    ['a dotted path with a line anchor', './src/a.ts#L12', workspaceRef('ws1', 'src/a.ts')],
+    [
+      'an absolute path inside the workspace',
+      '/disk/ws1/src/a.ts',
+      workspaceRef('ws1', 'src/a.ts'),
+    ],
+    [
+      'a file URL inside the workspace',
+      'file:///disk/ws1/src/a%20b.ts',
+      workspaceRef('ws1', 'src/a b.ts'),
+    ],
+    [
+      'an absolute path outside the workspace',
+      '/etc/hosts',
+      { authority: 'host', path: '/etc/hosts' },
+    ],
+  ])('opens %s in the IDE on click and on cmd+click, never navigating the chat', (_, href, doc) => {
+    for (const [init, interactive] of [
+      [{}, false],
+      [CMD, false],
+      [{}, true],
+    ] as const) {
+      cleanup()
+      opened.mockClear()
+      const anchor = anchorOf(`[it](${href})`, interactive)
+      expect(fireEvent.click(anchor, init)).toBe(false)
+      expect(opened).toHaveBeenCalledExactlyOnceWith(doc)
+    }
+    expect(openExternalUrl).not.toHaveBeenCalled()
+  })
+
+  it('opens a web link in a Crowbar browser tab on click, in the default browser on cmd+click, and pops the shell menu on right click', async () => {
+    const post = vi.fn()
+    Object.assign(window, {
+      crowbar: { post, onmessage: null },
+      __CROWBAR__: { api: 'crowbar://local', host: 'local' },
+    })
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ path: null })))
+    const anchor = anchorOf('[it](https://example.com/docs)')
+
+    expect(fireEvent.click(anchor)).toBe(false)
+    expect(fireEvent.click(anchor, CMD)).toBe(false)
+    expect(fireEvent.contextMenu(anchor)).toBe(false)
+
+    const frames = post.mock.calls.map(([text]) => JSON.parse(text as string) as unknown)
+    expect(frames).toEqual([
+      expect.objectContaining({
+        kind: 'pane.open',
+        typeId: 'core.browser',
+        url: 'https://example.com/docs',
+      }),
+    ])
+    expect(openExternalUrl).toHaveBeenCalledExactlyOnceWith('https://example.com/docs')
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+    expect(opened).not.toHaveBeenCalled()
+    fetchMock.mockRestore()
+    delete (window as { crowbar?: unknown }).crowbar
+    delete (window as { __CROWBAR__?: unknown }).__CROWBAR__
+  })
+
+  it('refuses a path outside a workspace on another host instead of opening this computer’s file', () => {
+    const error = vi.spyOn(toast, 'error').mockReturnValue('')
+    resetHostWorld()
+    pairRemoteHost('host-1')
+    loadProjects(remoteProject('p1', 'host-1'))
+    expect(fireEvent.click(anchorOf('[it](/etc/hosts)'))).toBe(false)
+    expect(opened).not.toHaveBeenCalled()
+    expect(error).toHaveBeenCalledOnce()
+    error.mockRestore()
+  })
+
+  it('gives a script link no href and opens nothing', () => {
+    const anchor = anchorOf('[it](javascript:alert(1))')
+    expect(anchor).not.toHaveAttribute('href')
+    fireEvent.click(anchor)
+    expect(opened).not.toHaveBeenCalled()
+  })
+
+  it('opens nothing for an in-page anchor, and still does not navigate', () => {
+    expect(fireEvent.click(anchorOf('[it](#usage)'))).toBe(false)
+    expect(opened).not.toHaveBeenCalled()
+    expect(openExternalUrl).not.toHaveBeenCalled()
   })
 })

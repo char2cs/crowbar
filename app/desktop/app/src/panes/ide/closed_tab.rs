@@ -46,6 +46,23 @@ impl ClosedTab {
         })
     }
 
+    pub(crate) fn chats(&self) -> Vec<String> {
+        let panes = self.tab.pane_ids().into_iter();
+        let thread = |pane: PaneId| {
+            let held = self.tab.pane(&pane).filter(|held| held.type_id.is_chat())?;
+            held.params.get(THREAD_ID).map(str::to_owned)
+        };
+        panes.filter_map(thread).collect()
+    }
+
+    pub(crate) fn supersedes(
+        &self,
+        older: &Self,
+    ) -> bool {
+        let (newer, older) = (self.chats(), older.chats());
+        !older.is_empty() && older.iter().all(|chat| newer.contains(chat))
+    }
+
     fn may_return(
         &self,
         held: &PaneInstance,

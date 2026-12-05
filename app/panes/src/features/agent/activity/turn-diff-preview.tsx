@@ -34,7 +34,11 @@ export function TurnDiffPreview({ diff, turnId, target }: TurnDiffPreviewProps) 
     )
   }
   if (items.length === 0) {
-    return <pre className="turn-diff-raw">{diff}</pre>
+    return (
+      <pre className="turn-diff-raw" data-selectable>
+        {diff}
+      </pre>
+    )
   }
 
   return (

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { fireEvent, render } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { SidebarRowActions } from '@/components/sidebar/sidebar-row-actions'
 import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
@@ -103,8 +103,16 @@ describe('a branch row whose worktree is held by somebody else', () => {
   })
 })
 
+function hoverGlyph(container: HTMLElement) {
+  const glyph = container.querySelector('[data-base-ui-tooltip-trigger]') as Element
+  fireEvent.pointerEnter(glyph)
+  fireEvent.mouseEnter(glyph)
+  fireEvent.mouseMove(glyph)
+  fireEvent.pointerMove(glyph)
+}
+
 describe('the glyph on a row with no worktree', () => {
-  it('says why, not just that', () => {
+  it('says why, not just that', async () => {
     const { container } = render(
       <SidebarRow
         row={{ ...heldRow, needsProvisioning: true }}
@@ -114,15 +122,22 @@ describe('the glyph on a row with no worktree', () => {
       />,
     )
     const warning = container.querySelector('svg[aria-label="Branch needs provisioning"]')
-    expect(warning?.querySelector('title')?.textContent).toContain(HELD_AT)
+    expect(warning).toBe(container.querySelector('[data-base-ui-tooltip-trigger]'))
+    hoverGlyph(container)
+    const tip = await screen.findByText(new RegExp(HELD_AT), {
+      selector: '[data-slot="tooltip-content"]',
+    })
+    expect(tip).toBeTruthy()
   })
 
-  it('titles the Lock it draws for the repo’s own checkout', () => {
+  it('explains the Lock it draws for the repo’s own checkout', async () => {
     const { container } = render(
       <SidebarRow row={heldRow} depth={0} onOpen={vi.fn()} onCreate={vi.fn()} />,
     )
     expect(container.querySelector('svg[aria-label="Branch needs provisioning"]')).toBeNull()
-    const titles = Array.from(container.querySelectorAll('svg title')).map((t) => t.textContent)
-    expect(titles.some((t) => t?.includes(HELD_AT))).toBe(true)
+    hoverGlyph(container)
+    expect(
+      await screen.findByText(new RegExp(HELD_AT), { selector: '[data-slot="tooltip-content"]' }),
+    ).toBeTruthy()
   })
 })

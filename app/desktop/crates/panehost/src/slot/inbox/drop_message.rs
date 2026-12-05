@@ -5,32 +5,40 @@ use protocol::{PaneId, ShellFrame};
 use serde_json::{Value, json};
 use webview::{PageEvent, PageHandler};
 
+use crate::scheme::DroppedFiles;
 use crate::slot::inbox::ipc_message::IpcMessage;
 use crate::slot::owner::Owner;
 
-const DROP_KIND: &str = "shell.files-dropped";
+pub(crate) const DROP_KIND: &str = "shell.files-dropped";
+
+type Sink = async_channel::Sender<IpcMessage>;
 
 pub(crate) fn drop_handler(
     inner: Option<PageHandler>,
     owner: Owner,
-    sink: async_channel::Sender<IpcMessage>,
+    to: (Sink, Option<DroppedFiles>),
 ) -> PageHandler {
-    Arc::new(move |event| on_page(inner.as_ref(), &owner, &sink, event))
+    Arc::new(move |event| match event {
+        PageEvent::FilesDropped { paths, x, y } => take_drop(&owner, &to, &paths, (x, y)),
+        other => inner.as_ref().is_none_or(|handler| handler(other)),
+    })
 }
 
-fn on_page(
-    inner: Option<&PageHandler>,
+fn take_drop(
     owner: &Owner,
-    sink: &async_channel::Sender<IpcMessage>,
-    event: PageEvent,
+    to: &(Sink, Option<DroppedFiles>),
+    paths: &[PathBuf],
+    at: (f64, f64),
 ) -> bool {
-    let PageEvent::FilesDropped { paths, x, y } = event else {
-        return inner.is_none_or(|handler| handler(event));
-    };
+    let (sink, grants) = to;
     let Some(pane) = owner.current() else {
         return true;
     };
-    if sink.try_send(drop_message(pane, &paths, (x, y))).is_err() {
+    let message = drop_message(pane, paths, at);
+    if let Some(grants) = grants {
+        grants.grant(&message.pane, paths);
+    }
+    if sink.try_send(message).is_err() {
         tracing::debug!("pane host inbox is full or closed; dropping a file drop");
     }
     true
@@ -73,7 +81,9 @@ pub(crate) fn drop_frame(message: &IpcMessage) -> Option<ShellFrame> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{fixture, frames_sent, instance};
+    use crate::catalog::PaneLifecycle;
+    use crate::slot::HostEvent;
+    use crate::test_support::{browser_at, fixture, frames_sent, instance, pane_type};
 
     fn dropped_on(pane: &str) -> IpcMessage {
         let paths = [PathBuf::from("/tmp/a b.rs"), PathBuf::from("/tmp/c.rs")];
@@ -108,7 +118,7 @@ mod tests {
         owner.assign(PaneId::new("p1").unwrap());
         let (sink, inbox) = async_channel::unbounded();
         let inner: PageHandler = Arc::new(|event| event != PageEvent::Title("veto".into()));
-        let handler = drop_handler(Some(inner), owner, sink);
+        let handler = drop_handler(Some(inner), owner, (sink, None));
         let dropped = PageEvent::FilesDropped {
             paths: vec![PathBuf::from("/tmp/a.rs")],
             x: 1.0,
@@ -126,6 +136,27 @@ mod tests {
                     y: 2.0,
                 })
             )
+        );
+    }
+
+    #[test]
+    fn a_drop_on_a_browser_page_goes_to_the_shell_and_never_to_the_site() {
+        let mut f = fixture();
+        f.host
+            .registry_mut()
+            .register(pane_type("core.browser", PaneLifecycle::KeepAlive))
+            .unwrap();
+        f.sync(&[browser_at("b1", "https://a.test/")], &["b1"], Some("b1"));
+        let events = f.ipc(dropped_on("b1"));
+        let sent = frames_sent(&f.mock)
+            .into_iter()
+            .filter(|frame| matches!(frame, ShellFrame::FilesDropped { .. }))
+            .count();
+        let paths = vec![PathBuf::from("/tmp/a b.rs"), PathBuf::from("/tmp/c.rs")];
+        let pane = PaneId::new("b1").unwrap();
+        assert_eq!(
+            (events, sent),
+            (vec![HostEvent::FilesDropped { pane, paths }], 0)
         );
     }
 

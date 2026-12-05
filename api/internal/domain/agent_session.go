@@ -12,4 +12,5 @@ const (
 	AgentExitRetracted         = "retracted"
 	AgentExitMoved             = "moved"
 	AgentExitRebound           = "rebound"
+	AgentExitUnviewed          = "unviewed"
 )

@@ -129,6 +129,13 @@
   background: var(--background);
   color: var(--foreground);
 }
+.agent-chat
+  :is(.bubble, .queued.sent)
+  .agent-prose
+  :is(.chat-attachment-block, .chat-diagram-block) {
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
 
 .agent-chat .harness code {
   display: block;

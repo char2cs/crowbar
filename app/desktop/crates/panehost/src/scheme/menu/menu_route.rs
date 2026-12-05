@@ -5,22 +5,9 @@ use crate::scheme::menu::menu_ask::MenuAsk;
 use crate::scheme::menu::menu_body::MenuBody;
 use crate::scheme::menu::page_entry::PageEntry;
 use crate::scheme::menu::pane_menus::PaneMenus;
-use crate::scheme::route::Route;
 use crate::scheme::status;
 
 const ASK_METHOD: &str = "POST";
-const ASK_TYPE: &str = "application/json";
-
-pub(crate) fn may_ask(
-    request: &ProtocolRequest,
-    route: &Route,
-) -> bool {
-    *route != Route::Menu
-        || request
-            .headers
-            .iter()
-            .any(|(key, value)| key.eq_ignore_ascii_case("content-type") && value == ASK_TYPE)
-}
 
 pub(crate) fn ask(
     menus: &PaneMenus,
@@ -95,6 +82,7 @@ mod tests {
         let tables = PaneTables {
             origins,
             menus: menus.clone(),
+            ..PaneTables::default()
         };
         let protocol = PaneProtocol::new("crowbar", transport, bundles, tables);
         Fixture {

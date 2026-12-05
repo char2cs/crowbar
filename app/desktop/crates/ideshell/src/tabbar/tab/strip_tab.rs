@@ -1,32 +1,24 @@
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, ClickEvent, CursorStyle, Div, ElementId, FontWeight, InteractiveElement, IntoElement,
-    MouseButton, MouseDownEvent, ParentElement, RenderOnce, SharedString, Stateful,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    App, ClickEvent, CursorStyle, Div, ElementId, InteractiveElement, IntoElement, MouseButton,
+    MouseDownEvent, ParentElement, RenderOnce, SharedString, Stateful, StatefulInteractiveElement,
+    Styled, Window, div,
 };
 use protocol::PaneId;
 use std::rc::Rc;
 
-use ui::{ContextMenu, Palette, Placement, Surface, Theme, Tooltip, TooltipSide};
+use ui::{ContextMenu, Placement, Surface, Theme, Tooltip, TooltipSide};
 
 use crate::tabbar::look::tab_access::TabAccess;
-use crate::tabbar::look::tab_keep::TabKeep;
 use crate::tabbar::look::tab_look::TabLook;
 use crate::tabbar::tab::close_button::CloseButton;
 use crate::tabbar::tab::marks::Marks;
 use crate::tabbar::tab::tab_end::TabEnd;
-use crate::tabbar::tab::tab_frame::{HEIGHT, group_of};
-use crate::tabbar::tab::tab_glyph::tab_glyph;
+use crate::tabbar::tab::tab_face::TabFace;
+use crate::tabbar::tab::tab_frame::group_of;
 use crate::tabbar::tab::tab_state::TabState;
-use crate::tabbar::tab::tab_trail::after_label;
 use crate::tabbar::tab_action::TabAction;
 use crate::tabbar::tab_actions::{TabActions, TabMenu};
 
-const MAX_WIDTH: f32 = 200.0;
-const PAD_LEFT: f32 = 9.0;
-const PAD_RIGHT: f32 = 24.0;
-const GAP: f32 = 6.0;
-const LABEL_SIZE: f32 = 13.0;
 const READ_ONLY_TIP: &str = "Read-only: this branch is locked";
 
 #[derive(IntoElement)]
@@ -51,6 +43,19 @@ impl RenderOnce for StripTab {
 }
 
 impl StripTab {
+    pub(crate) fn face(&self) -> TabFace {
+        let marks = Marks {
+            unsaved: self.look.dirty && self.state == TabState::Active,
+            ringed: self.ringed,
+        };
+        TabFace {
+            look: self.look.clone(),
+            state: self.state,
+            end: self.end,
+            marks,
+        }
+    }
+
     pub(crate) fn element(
         self,
         cx: &App,
@@ -58,54 +63,33 @@ impl StripTab {
     ) -> Div {
         let theme = *Theme::of(cx);
         let palette = &theme.palette(Surface::Window);
+        let (hover_fill, hover_ink) = (palette.accent(), palette.foreground());
         let name = self.pane.as_str().to_owned();
+        let face = self.face();
         let TabActions {
             select,
             close,
             remove,
             keep,
         } = self.actions;
-        let dirty = self.look.dirty;
-        let marks = Marks {
-            unsaved: dirty && self.state == TabState::Active,
-            ringed: self.ringed,
+        let end = CloseButton {
+            name: name.clone(),
+            state: self.state,
+            end: self.end,
+            action: close,
         };
-        let tab = framed(&name, self.state, marks, &theme)
+        let tab = face
+            .frame(&name, end, &theme)
+            .cursor(CursorStyle::PointingHand)
+            .hover(move |tab| tab.bg(hover_fill).text_color(hover_ink))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(choose(select, keep))
             .on_mouse_down(MouseButton::Middle, press(remove));
-        let tab = carry(tab)
-            .child(tab_glyph(
-                self.look.icon,
-                self.look.artwork.clone(),
-                palette.muted_foreground(),
-            ))
-            .child(label_of(&self.look))
-            .children(after_label(&self.look, self.state, palette))
-            .child(CloseButton {
-                name: name.clone(),
-                state: self.state,
-                end: self.end,
-                action: close,
-            });
-        let tip = tooltip_text(&self.look);
+        let tip = tooltip_text(&face.look);
         div()
             .flex_none()
-            .child(with_menu(&name, (tip, tab), self.menu))
+            .child(with_menu(&name, (tip, carry(tab)), self.menu))
     }
-}
-
-fn framed(
-    name: &str,
-    state: TabState,
-    marks: Marks,
-    theme: &Theme,
-) -> Stateful<Div> {
-    let palette = &theme.palette(Surface::Window);
-    frame(name, state, palette)
-        .when(marks.unsaved, |tab| tab.border_color(palette.pane_accent()))
-        .when(marks.ringed, |tab| tab.shadow(ui::focus_ring(palette)))
-        .font_family(theme.ui_family())
 }
 
 fn press(action: TabAction) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) {
@@ -124,11 +108,6 @@ fn choose(
         action(window, cx);
         let _kept = (event.click_count() >= 2).then(|| keep(window, cx));
     }
-}
-
-fn frame_selector(name: &str) -> impl FnOnce() -> String + use<> {
-    let name = name.to_owned();
-    move || format!("strip-tab-frame-{name}")
 }
 
 fn tip_id(name: &str) -> ElementId {
@@ -153,46 +132,6 @@ fn with_menu(
     ContextMenu::lazy(group_of(name), tipped, move |cx| menu(cx)).placement(Placement::BelowCentre)
 }
 
-fn label_of(look: &TabLook) -> Div {
-    div()
-        .min_w_0()
-        .overflow_hidden()
-        .text_ellipsis()
-        .when(look.keep == TabKeep::Preview, Styled::italic)
-        .child(look.label.clone())
-}
-
-fn frame(
-    name: &str,
-    state: TabState,
-    palette: &Palette,
-) -> Stateful<Div> {
-    let (fill, ink) = (state.fill(palette), state.ink(palette));
-    let (hover_fill, hover_ink) = (palette.accent(), palette.foreground());
-    div()
-        .id(ElementId::from(SharedString::from(format!("strip-{name}"))))
-        .group(group_of(name))
-        .debug_selector(frame_selector(name))
-        .relative()
-        .flex()
-        .items_center()
-        .gap(px(GAP))
-        .h(px(HEIGHT))
-        .max_w(px(MAX_WIDTH))
-        .pl(px(PAD_LEFT))
-        .pr(px(PAD_RIGHT))
-        .rounded(ui::radius::MD)
-        .border_1()
-        .border_color(gpui::transparent_black())
-        .bg(fill)
-        .text_color(ink)
-        .text_size(px(LABEL_SIZE))
-        .font_weight(FontWeight::MEDIUM)
-        .whitespace_nowrap()
-        .cursor(CursorStyle::PointingHand)
-        .hover(move |tab| tab.bg(hover_fill).text_color(hover_ink))
-}
-
 ui::opaque_debug!(StripTab);
 
 #[cfg(test)]
@@ -207,6 +146,7 @@ mod tests {
     use ui::{Motion, Theme};
 
     use super::*;
+    use crate::tabbar::tab::tab_frame::HEIGHT;
 
     fn tab_with(actions: TabActions) -> StripTab {
         StripTab {

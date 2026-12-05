@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { treeUiStore } from '@/features/workspace/tree/tree-ui-store'
 import {
   ROW_BASE,
@@ -61,30 +62,34 @@ export function RemovingSidebarRow({
         >
           {removal.deadlineAt === null ? 0 : secondsLeft(removal.deadlineAt, Date.now())}
         </span>
-        <button
-          type="button"
-          className={cn(ROW_SUB_ACTION, metrics && 'items-center justify-center')}
-          style={rowHitStyle(metrics)}
-          aria-label={`Keep ${row.label}`}
-          title="Keep"
-          onClick={(e) => {
-            e.stopPropagation()
-            treeUiStore.getState().cancel(removal.entryId)
-          }}
-        >
-          <svg
-            aria-hidden="true"
-            className="size-3"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M6 3L2.5 6.5 6 10M2.5 6.5H10a3.5 3.5 0 0 1 0 7H7" />
-          </svg>
-        </button>
+        <WithTooltip
+          content="Keep"
+          trigger={
+            <button
+              type="button"
+              className={cn(ROW_SUB_ACTION, metrics && 'items-center justify-center')}
+              style={rowHitStyle(metrics)}
+              aria-label={`Keep ${row.label}`}
+              onClick={(e) => {
+                e.stopPropagation()
+                treeUiStore.getState().cancel(removal.entryId)
+              }}
+            >
+              <svg
+                aria-hidden="true"
+                className="size-3"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M6 3L2.5 6.5 6 10M2.5 6.5H10a3.5 3.5 0 0 1 0 7H7" />
+              </svg>
+            </button>
+          }
+        />
         <span
           data-removal-drain=""
           data-essential-motion=""

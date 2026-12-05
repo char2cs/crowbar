@@ -153,8 +153,9 @@ describe('LspClient document sync', () => {
     expect(opened).toHaveBeenCalledWith('w2', 'a.ts')
   })
 
-  it('a failed file sync reports why', async () => {
+  it('a failed file sync is logged, never toasted: the edit itself went through', async () => {
     const toastAdd = vi.spyOn(toastManager, 'add')
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     const client = new LspClient()
     apiFetch.mockRejectedValueOnce(new Error('lsp: didOpen: server exited'))
     await client.documentOpen('w1', 'a.ts', () => 'x', 'typescript')
@@ -163,13 +164,11 @@ describe('LspClient document sync', () => {
     apiFetch.mockRejectedValueOnce(new Error('lsp: didClose: server exited'))
     await client.documentClose('w1', 'a.ts')
 
-    const titles = toastAdd.mock.calls.map(([toast]) => toast.title)
-    expect(titles).toEqual([
-      'Sync the file with its language server',
-      'Sync the file with its language server',
-      'Sync the file with its language server',
-    ])
+    const actions = logged.mock.calls.map(([action]) => action as string)
+    expect(actions).toEqual(Array(3).fill('Sync the file with its language server:'))
+    expect(toastAdd).not.toHaveBeenCalled()
     toastAdd.mockRestore()
+    logged.mockRestore()
   })
 })
 

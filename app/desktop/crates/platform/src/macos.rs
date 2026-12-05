@@ -18,8 +18,10 @@ pub use frost::{Frost, frost_window};
 pub use haptic::alignment_tick;
 pub use history_refusal::HistoryRefusal;
 pub use motion_watch::follow_motion;
-pub use page_clip::PageClip;
 pub use page_clip::page_pixels::PagePixels;
 pub use page_clip::picture_answer::PictureTaken;
+pub use page_clip::{DropPoints, PageClip};
+#[cfg(feature = "appkit-probe")]
+pub use page_clip::{file_drag_target, web_page};
 pub use process_exit::ProcessExit;
 pub use scroll_monitor::ScrollMonitor;

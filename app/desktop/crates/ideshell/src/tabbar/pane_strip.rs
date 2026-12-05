@@ -7,8 +7,8 @@ use ui::{IconName, MenuAction, MenuItem, Palette, Placement, Surface, Theme};
 
 use crate::tabbar::drag::carried_tab::CarriedTab;
 use crate::tabbar::drag::strip_pointer;
+use crate::tabbar::drag::tab_ghost::TabGhost;
 use crate::tabbar::overflow_entry::OverflowEntry;
-use crate::tabbar::review_button::review_button;
 use crate::tabbar::strip_state::StripState;
 use crate::tabbar::strip_state::input_mode::InputMode;
 use crate::tabbar::tab::strip_tab::StripTab;
@@ -36,7 +36,6 @@ pub struct PaneStrip {
     pub add: TabAction,
     pub keys: StripKeys,
     pub overflow: TabOverflow,
-    pub review: Option<TabAction>,
 }
 
 impl RenderOnce for PaneStrip {
@@ -57,14 +56,14 @@ impl RenderOnce for PaneStrip {
         let mode = StripState::shown_mode(&state, &focus, (window, cx));
         let keys = self.keys;
         let (measuring, typing, pressing) = (state.clone(), state.clone(), state.clone());
-        let landing = strip_pointer::probe(state.clone(), self.reorder);
         let spacer = self.tabs.is_empty().then(|| div().flex_1());
-        let tabs = (!self.tabs.is_empty()).then(|| {
+        let tabs = ringing(self.tabs, mode);
+        let ghost = TabGhost::lifted(&tabs, &state, cx);
+        let tabs = (!tabs.is_empty()).then(|| {
             scroller(name, &scroll)
-                .children(CarriedTab::seated(ringing(self.tabs, mode), &state, cx))
+                .children(CarriedTab::seated(tabs, &state, cx))
                 .child(add_button(name, self.add))
         });
-        let more = overflowing.then(|| more_tabs(name, self.overflow, palette));
         row(name, palette)
             .track_focus(&focus)
             .on_key_down(move |event, window, cx| {
@@ -76,11 +75,11 @@ impl RenderOnce for PaneStrip {
                 window.focus(&focus, cx);
             })
             .children(tabs)
+            .children(ghost)
             .children(spacer)
             .child(probe(&scroll, (measuring, shown)))
-            .child(landing)
-            .children(more)
-            .children(self.review.map(|review| review_button(name, review)))
+            .child(strip_pointer::probe(state.clone(), self.reorder))
+            .children(overflowing.then(|| more_tabs(name, self.overflow, palette)))
             .children(shell_buttons(name, (self.split, self.close)))
     }
 }
@@ -240,306 +239,11 @@ ui::opaque_debug!(PaneStrip);
 
 #[cfg(test)]
 mod tests {
-    use std::cell::Cell;
     use std::rc::Rc;
 
-    use gpui::{
-        Context, IntoElement, Modifiers, ParentElement, Render, Styled, TestAppContext, Window,
-        div, px,
-    };
-    use ui::{Motion, Theme};
+    use gpui::{Modifiers, TestAppContext, px};
 
-    use super::*;
-    use crate::tabbar::look::tab_look::TabLook;
-    use crate::tabbar::tab::tab_end::TabEnd;
-    use crate::tabbar::tab_actions::{TabActions, TabMenu};
-
-    fn loose_tab(name: &str) -> StripTab {
-        let nothing: TabAction = Rc::new(|_, _| {});
-        let actions = TabActions {
-            select: Rc::clone(&nothing),
-            close: Rc::clone(&nothing),
-            remove: nothing,
-            keep: None,
-        };
-        StripTab {
-            pane: PaneId::new(name).expect("valid"),
-            look: TabLook::plain(format!("A rather long tab title {name}")),
-            state: TabState::Idle,
-            end: TabEnd::Close,
-            menu: Rc::new(|_| Rc::from(Vec::new())),
-            actions,
-            ringed: false,
-        }
-    }
-
-    fn entry_named(name: &str) -> OverflowEntry {
-        OverflowEntry {
-            label: name.to_owned().into(),
-            state: TabState::Idle,
-            select: Rc::new(|_, _| {}),
-        }
-    }
-
-    type Moves = Rc<std::cell::RefCell<Vec<(String, usize)>>>;
-
-    const CHOSEN: usize = usize::MAX;
-
-    fn chosen(
-        tab: StripTab,
-        moves: &Moves,
-    ) -> StripTab {
-        let (moves, name) = (Rc::clone(moves), tab.pane.as_str().to_owned());
-        let select: TabAction =
-            Rc::new(move |_, _| moves.borrow_mut().push((name.clone(), CHOSEN)));
-        let TabActions {
-            close,
-            remove,
-            keep,
-            ..
-        } = tab.actions;
-        let actions = TabActions {
-            select,
-            close,
-            remove,
-            keep,
-        };
-        StripTab { actions, ..tab }
-    }
-
-    fn strip_of(held: &Narrow) -> PaneStrip {
-        let nothing: TabAction = Rc::new(|_, _| {});
-        let moved = Rc::clone(&held.moves);
-        let reorder: TabMove = Rc::new(move |pane, index, _, _| {
-            moved.borrow_mut().push((pane.as_str().to_owned(), index));
-        });
-        let names: Vec<String> = (0..held.tabs).map(|index| format!("t{index}")).collect();
-        let listed = names.clone();
-        let (menus, entries) = (Rc::clone(&held.asked.menus), Rc::clone(&held.asked.entries));
-        let tabs = names
-            .iter()
-            .map(|name| chosen(loose_tab(name), &held.moves))
-            .map(|tab| StripTab {
-                menu: asking(&menus),
-                ..tab
-            })
-            .collect();
-        let overflow: TabOverflow = Rc::new(move |_| {
-            entries.set(entries.get() + 1);
-            listed.iter().map(|name| entry_named(name)).collect()
-        });
-        PaneStrip {
-            key: PaneId::new("t0").expect("valid"),
-            scroll: held.scroll.clone(),
-            split: Rc::clone(&nothing),
-            close: Rc::clone(&nothing),
-            tabs,
-            shown: Some(held.shown),
-            reorder,
-            add: nothing,
-            keys: Rc::new(|_, _, _| {}),
-            overflow,
-            review: Some(Rc::new(|_, _| {})),
-        }
-    }
-
-    #[derive(Default)]
-    struct Asked {
-        menus: Rc<Cell<usize>>,
-        entries: Rc<Cell<usize>>,
-    }
-
-    fn close_row() -> MenuItem {
-        MenuItem::Action(MenuAction::new("Close", |_, _| {}))
-    }
-
-    fn asking(menus: &Rc<Cell<usize>>) -> TabMenu {
-        let menus = Rc::clone(menus);
-        Rc::new(move |_| {
-            menus.set(menus.get() + 1);
-            Rc::from(vec![close_row()])
-        })
-    }
-
-    struct Narrow {
-        tabs: usize,
-        shown: usize,
-        width: f32,
-        moves: Moves,
-        asked: Asked,
-        scroll: ScrollHandle,
-    }
-
-    impl Render for Narrow {
-        fn render(
-            &mut self,
-            _: &mut Window,
-            _: &mut Context<'_, Self>,
-        ) -> impl IntoElement {
-            div().w(px(self.width)).child(strip_of(self))
-        }
-    }
-
-    fn opened(
-        cx: &mut TestAppContext,
-        (tabs, width): (usize, f32),
-    ) -> &mut gpui::VisualTestContext {
-        opened_showing(cx, (tabs, 0, width))
-    }
-
-    fn opened_showing(
-        cx: &mut TestAppContext,
-        shape: (usize, usize, f32),
-    ) -> &mut gpui::VisualTestContext {
-        opened_with(cx, shape, Moves::default())
-    }
-
-    fn opened_with(
-        cx: &mut TestAppContext,
-        shape: (usize, usize, f32),
-        moves: Moves,
-    ) -> &mut gpui::VisualTestContext {
-        opened_asking(cx, shape, (moves, Asked::default()))
-    }
-
-    fn opened_asking(
-        cx: &mut TestAppContext,
-        shape: (usize, usize, f32),
-        (moves, asked): (Moves, Asked),
-    ) -> &mut gpui::VisualTestContext {
-        let (tabs, shown, width) = shape;
-        cx.update(|cx| {
-            ui::init(cx).expect("ui init");
-            cx.set_global(Theme::default());
-            cx.set_global(Motion::default());
-        });
-        let (_, cx) = cx.add_window_view(move |_, _| Narrow {
-            tabs,
-            shown,
-            width,
-            moves,
-            asked,
-            scroll: ScrollHandle::new(),
-        });
-        cx.run_until_parked();
-        cx
-    }
-
-    fn dragging(
-        cx: &mut TestAppContext,
-        steps: &[f32],
-    ) -> Vec<(String, usize)> {
-        let moves = Moves::default();
-        let cx = opened_with(cx, (3, 0, 1200.0), Rc::clone(&moves));
-        let start = cx
-            .debug_bounds("strip-tab-frame-t0")
-            .unwrap_or_default()
-            .center();
-        let left = gpui::MouseButton::Left;
-        let at = |step: f32| gpui::point(start.x + px(step), start.y);
-        cx.simulate_mouse_down(start, left, Modifiers::none());
-        for step in steps {
-            cx.simulate_mouse_move(at(*step), Some(left), Modifiers::none());
-        }
-        let end = steps.last().copied().unwrap_or_default();
-        cx.simulate_mouse_up(at(end), left, Modifiers::none());
-        moves.take()
-    }
-
-    type Case = (&'static str, &'static [f32], Vec<(String, usize)>);
-
-    #[gpui::test]
-    fn a_tab_dragged_along_its_bar_is_chosen_then_lands_on_the_closest_slot(
-        cx: &mut TestAppContext
-    ) {
-        let past_both = vec![("t0".to_owned(), CHOSEN), ("t0".to_owned(), 2)];
-        let cases: [Case; 4] = [
-            ("past t1 and t2", &[210.0, 420.0], past_both.clone()),
-            (
-                "one fast move over t1, never hovering it",
-                &[3.0, 420.0],
-                past_both.clone(),
-            ),
-            ("a single jump past both", &[420.0], past_both),
-            (
-                "less than six pixels is a click: chosen on release",
-                &[2.0, 4.0],
-                vec![("t0".to_owned(), CHOSEN)],
-            ),
-        ];
-        for (name, steps, expected) in cases {
-            assert_eq!(dragging(cx, steps), expected, "{name}");
-        }
-    }
-
-    fn left_of(
-        cx: &mut gpui::VisualTestContext,
-        frame: &'static str,
-    ) -> f32 {
-        cx.update(|window, _| window.refresh());
-        cx.run_until_parked();
-        f32::from(cx.debug_bounds(frame).unwrap_or_default().left())
-    }
-
-    #[gpui::test]
-    fn a_passed_neighbour_slides_into_the_freed_slot_over_a_quarter_second(
-        cx: &mut TestAppContext
-    ) {
-        let cx = opened_with(cx, (3, 0, 1200.0), Moves::default());
-        let (first, second) = (
-            left_of(cx, "strip-tab-frame-t0"),
-            left_of(cx, "strip-tab-frame-t1"),
-        );
-        let lifted = cx.debug_bounds("strip-tab-frame-t0").unwrap_or_default();
-        let left = gpui::MouseButton::Left;
-        let at = |x: f32| gpui::point(lifted.center().x + px(x), lifted.center().y);
-        cx.simulate_mouse_down(at(0.0), left, Modifiers::none());
-        cx.simulate_mouse_move(at(10.0), Some(left), Modifiers::none());
-        cx.simulate_mouse_move(at(second - first + 2.0), Some(left), Modifiers::none());
-        let mut seen = vec![left_of(cx, "strip-tab-frame-t1")];
-        for step in [125, 125] {
-            cx.executor()
-                .advance_clock(std::time::Duration::from_millis(step));
-            seen.push(left_of(cx, "strip-tab-frame-t1"));
-        }
-        cx.simulate_mouse_up(at(second - first + 2.0), left, Modifiers::none());
-        let (start, mid, end) = (seen[0], seen[1], seen[2]);
-        assert!(
-            (start - second).abs() < 1.0,
-            "starts where it was: {seen:?}"
-        );
-        assert!(
-            first < mid && mid < second,
-            "on its way at 125 ms: {seen:?}"
-        );
-        assert!(
-            (end - first).abs() < 1.0,
-            "in the freed slot at 250 ms: {seen:?}"
-        );
-    }
-
-    #[gpui::test]
-    fn a_lifted_tab_s_preview_takes_the_tab_s_width(cx: &mut TestAppContext) {
-        let cx = opened_with(cx, (1, 0, 1200.0), Moves::default());
-        let tab = cx.debug_bounds("strip-tab-frame-t0").unwrap_or_default();
-        let left = gpui::MouseButton::Left;
-        cx.simulate_mouse_down(tab.center(), left, Modifiers::none());
-        let held = gpui::point(tab.center().x + px(40.0), tab.center().y + px(80.0));
-        let nudge = gpui::point(tab.center().x + px(10.0), tab.center().y);
-        cx.simulate_mouse_move(nudge, Some(left), Modifiers::none());
-        cx.simulate_mouse_move(held, Some(left), Modifiers::none());
-        cx.run_until_parked();
-        let ghost = cx.debug_bounds("drag-ghost").unwrap_or_default();
-        cx.simulate_mouse_up(held, left, Modifiers::none());
-        assert_eq!(
-            ghost.size.width, tab.size.width,
-            "develop's overlay copies its source's width"
-        );
-        assert!(
-            ghost.size.height < tab.size.height,
-            "and keeps the preview's own height"
-        );
-    }
+    use crate::test_support::strip_host::{Asked, Moves, opened, opened_asking, opened_showing};
 
     #[gpui::test]
     fn the_more_tabs_caret_appears_only_when_the_tabs_outgrow_the_row(cx: &mut TestAppContext) {
@@ -614,14 +318,10 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_bar_with_no_tab_holds_only_the_review_shortcut_split_and_close(cx: &mut TestAppContext) {
+    fn a_bar_with_no_tab_holds_only_split_and_close(cx: &mut TestAppContext) {
         let cx = opened(cx, (0, 800.0));
         assert!(cx.debug_bounds("row-button-add-t0").is_none(), "no +");
-        let parts = [
-            "row-button-review-t0",
-            "row-button-split-t0",
-            "row-button-close-ide-t0",
-        ];
+        let parts = ["row-button-split-t0", "row-button-close-ide-t0"];
         let order = parts.map(|part| cx.debug_bounds(part).map(|bounds| bounds.right()));
         assert!(order.iter().all(Option::is_some), "{order:?}");
         assert!(order.is_sorted(), "{order:?}");
@@ -644,12 +344,11 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_tabs_lead_then_the_plus_then_review_split_and_close(cx: &mut TestAppContext) {
+    fn the_tabs_lead_then_the_plus_then_split_and_close(cx: &mut TestAppContext) {
         let cx = opened(cx, (2, 800.0));
         let parts = [
             "strip-tab-frame-t0",
             "row-button-add-t0",
-            "row-button-review-t0",
             "row-button-split-t0",
             "row-button-close-ide-t0",
         ];

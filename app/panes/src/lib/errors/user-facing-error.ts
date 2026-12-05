@@ -4,3 +4,10 @@ export class UserFacingError extends Error {
     this.name = 'UserFacingError'
   }
 }
+
+export class UnreachableError extends UserFacingError {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options)
+    this.name = 'UnreachableError'
+  }
+}

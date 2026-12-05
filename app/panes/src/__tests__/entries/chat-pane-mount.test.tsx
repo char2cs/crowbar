@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { LifecycleMessage } from '@/sdk/lifecycle-message'
 import type { PaneClient } from '@/sdk/pane-client'
 import { chatSession } from '@/entries/chat-session'
@@ -7,10 +7,17 @@ import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { getWorkspaceScope } from '@/lib/workspace-scope'
 
+const broken = vi.hoisted(() => ({ chatId: '' }))
+
 vi.mock('@/entries/chat-pane-host', async () => {
   const { useStore } = await import('zustand')
   const { chatSession: session } = await import('@/entries/chat-session')
-  return { ChatPaneHost: () => <>{useStore(session, (s) => s.chatId)}</> }
+  function ChatPaneHost() {
+    const chatId = useStore(session, (s) => s.chatId)
+    if (chatId === broken.chatId) throw new Error('chat view failed')
+    return <>{chatId}</>
+  }
+  return { ChatPaneHost }
 })
 
 const { ChatPaneMount } = await import('@/entries/chat-pane-mount')
@@ -124,5 +131,27 @@ describe('ChatPaneMount', () => {
     windowPaneStore.getState().paneActions.retargetPane(ROOT_PANE_ID, 'c9', null)
     expect(chatSession.getState().chatId).toBe('c9')
     expect(setParams.mock.calls).toEqual([[{ threadId: 'c9' }]])
+  })
+
+  it('a chat whose view throws shows its own fallback and comes back on retry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => {
+      vi.restoreAllMocks()
+    })
+    broken.chatId = 'c-broken'
+    const send = startedMount()
+    send('mount', { threadId: 'c-broken' })
+
+    const retry = await vi.waitFor(() => {
+      const button = [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Try again',
+      )
+      if (!button) throw new Error('no fallback yet')
+      return button
+    })
+    broken.chatId = ''
+    retry.click()
+
+    await vi.waitFor(() => expect(container.textContent).toBe('c-broken'))
   })
 })

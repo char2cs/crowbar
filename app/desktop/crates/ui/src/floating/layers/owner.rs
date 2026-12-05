@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use gpui::{AnyWindowHandle, Context, EntityId, Subscription, Window};
 use raw_window_handle::RawWindowHandle;
 
-use crate::floating::layers::registry::{Registry, raw_handle};
+use crate::floating::layers::registry::{Registry, covered, raw_handle};
 use crate::floating::portal::layer::Layer;
 
 pub(crate) struct Owner {
@@ -83,12 +83,9 @@ impl Owner {
         else {
             return;
         };
-        let raw = float
-            .update(cx, |_, window, _| raw_handle(window))
-            .ok()
-            .flatten();
-        if let Some(raw) = raw {
-            host.cover(raw, owner);
+        let moved = float.update(cx, |_, window, cx| covered(&*host, owner, window, cx));
+        if let Err(error) = moved {
+            tracing::debug!(%error, "the pop-up window closed before its owner moved");
         }
     }
 }

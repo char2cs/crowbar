@@ -170,18 +170,22 @@ describe('useWorkspaceGit', () => {
       expect(reloadStatusAndLog).toHaveBeenCalledTimes(2)
     })
 
-    it('a failed push-driven reload reports why', async () => {
+    it('a failed push-driven reload is logged, never toasted: nobody asked for it', async () => {
       const { reloadStatusAndLog } = await ready()
       const toastAdd = vi.spyOn(toastManager, 'add')
-      onTestFinished(() => toastAdd.mockRestore())
-      reloadStatusAndLog.mockRejectedValueOnce(new ApiError('git status failed', 500))
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+      onTestFinished(() => {
+        toastAdd.mockRestore()
+        logged.mockRestore()
+      })
+      const failure = new ApiError('git status failed', 500)
+      reloadStatusAndLog.mockRejectedValueOnce(failure)
 
       onGitFrame()({ ...status, ahead: 1 })
       await vi.advanceTimersByTimeAsync(500)
 
-      expect(toastAdd).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Refresh git status', description: 'git status failed' }),
-      )
+      expect(logged).toHaveBeenCalledWith('Refresh git status:', failure)
+      expect(toastAdd).not.toHaveBeenCalled()
     })
 
     it('tells open diff views to refetch after the push-driven reload', async () => {

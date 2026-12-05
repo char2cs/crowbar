@@ -1,4 +1,5 @@
 import { XIcon } from '@phosphor-icons/react'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { PencilIcon } from '@/features/agent/shared/agent-icons'
 import { discardPrompt } from '@/features/agent/stores/chat-outbox'
 import type { OutboxItem } from '@/features/agent/stores/lib/outbox'
@@ -25,27 +26,35 @@ export function QueuedTray({
           <li key={item.requestId}>
             {items.length === 1 && <span className="tray-label">Queued</span>}
             <span className="tray-text">{item.text}</span>
-            <button
-              type="button"
-              className="tray-remove"
-              aria-label="Edit queued message"
-              title="Edit"
-              onClick={() => {
-                discardPrompt(chatId, item.requestId)
-                onEdit(item.text)
-              }}
-            >
-              <PencilIcon size={14} />
-            </button>
-            <button
-              type="button"
-              className="tray-remove"
-              aria-label="Remove queued message"
-              title="Remove"
-              onClick={() => discardPrompt(chatId, item.requestId)}
-            >
-              <XIcon size={13} />
-            </button>
+            <WithTooltip
+              content="Edit"
+              trigger={
+                <button
+                  type="button"
+                  className="tray-remove"
+                  aria-label="Edit queued message"
+                  onClick={() => {
+                    discardPrompt(chatId, item.requestId)
+                    onEdit(item.text)
+                  }}
+                >
+                  <PencilIcon size={14} />
+                </button>
+              }
+            />
+            <WithTooltip
+              content="Remove"
+              trigger={
+                <button
+                  type="button"
+                  className="tray-remove"
+                  aria-label="Remove queued message"
+                  onClick={() => discardPrompt(chatId, item.requestId)}
+                >
+                  <XIcon size={13} />
+                </button>
+              }
+            />
           </li>
         ))}
       </ul>

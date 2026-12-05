@@ -97,6 +97,7 @@ export function ConsoleLog({ entries, expandedId, onToggle, open }: ConsoleLogPr
       onPointerDown={onPointerDown}
       tabIndex={0}
       data-slot="console-log"
+      data-selectable
       role="log"
       aria-live="off"
       aria-label="Daemon log"

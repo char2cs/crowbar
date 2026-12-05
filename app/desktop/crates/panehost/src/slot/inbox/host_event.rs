@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use browser::PageUpdate;
 use protocol::{
     CommandId, DisplayText, ExternalUrl, FsPath, PaneId, PaneOpen, PaneState, PaneTitle, PaneToast,
@@ -95,5 +97,9 @@ pub enum HostEvent {
     BrowserPage {
         pane: PaneId,
         update: PageUpdate,
+    },
+    FilesDropped {
+        pane: PaneId,
+        paths: Vec<PathBuf>,
     },
 }

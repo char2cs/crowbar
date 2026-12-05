@@ -1,10 +1,12 @@
 import { CaretRight } from '@phosphor-icons/react'
+import type { ReactElement } from 'react'
 import type React from 'react'
 import { memo, useEffect, useRef } from 'react'
 import type { FileTreeGitStatusDecoration } from '@/features/file-explorer/lib/file-tree-git-status'
 import { useFileClipboardStore } from '@/features/file-explorer/stores/file-explorer-clipboard-store'
 import type { FileEntry } from '@/features/file-system/types/app'
 import { Input } from '@/components/ui/input'
+import { WithTooltip } from '@/components/ui/tooltip'
 import {
   SIDEBAR_FILE_ROW_BASE_INDENT,
   SIDEBAR_FILE_ROW_ICON_SIZE,
@@ -204,7 +206,6 @@ function FileExplorerTreeItemComponent({
       data-is-dir={file.isDir}
       data-path={file.path}
       data-depth={depth}
-      title={file.isSymlink && file.symlinkTarget ? `Symlink to: ${file.symlinkTarget}` : undefined}
       selected={isActive}
       dropTarget={dragOverPath === file.path}
       className={cn(
@@ -214,7 +215,8 @@ function FileExplorerTreeItemComponent({
         isSearchMatch && 'file-tree-search-match',
       )}
       leading={<DirectoryChevron isDir={file.isDir ?? false} isExpanded={isExpanded} />}
-      icon={
+      icon={symlinked(
+        file,
         <FileExplorerIcon
           fileName={file.name}
           isDir={file.isDir ?? false}
@@ -222,12 +224,22 @@ function FileExplorerTreeItemComponent({
           isSymlink={file.isSymlink}
           className="shrink-0 text-muted-foreground"
           size={SIDEBAR_FILE_ROW_ICON_SIZE}
-        />
-      }
+        />,
+      )}
       label={renderHighlightedLabel(displayName ?? file.name, searchQuery)}
       labelClassName={gitStatusDecoration?.colorClassName}
       badge={gitStatusDecoration && <GitStatusLetter decoration={gitStatusDecoration} />}
       trailing={feedback && <FileFeedback feedback={feedback} />}
+    />
+  )
+}
+
+function symlinked(file: FileEntry, icon: ReactElement) {
+  if (!file.isSymlink || !file.symlinkTarget) return icon
+  return (
+    <WithTooltip
+      content={`Symlink to: ${file.symlinkTarget}`}
+      trigger={<span className="inline-flex">{icon}</span>}
     />
   )
 }

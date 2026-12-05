@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { CloudIcon, DesktopIcon } from '@phosphor-icons/react'
 import { hostDotLabel, hostTone, type HostTone } from '@/features/hosts/lib/host-tone'
 import { LOCAL_HOST, type HostDotState } from '@/features/hosts/types'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/utils/cn'
 
 const DOT_FILL: Record<HostTone, string> = {
@@ -29,17 +30,19 @@ export function HostStatusDot({
 }) {
   const tone = hostTone(state)
   const words = hostDotLabel(state)
+  const dot = (
+    <span
+      data-testid={`host-status-${hostId}`}
+      data-host-state={state}
+      data-host-tone={tone}
+      {...(labelled ? { role: 'img', 'aria-label': words } : { 'aria-hidden': true })}
+      className={cn('absolute -right-px -bottom-px size-1.25 rounded-full', DOT_FILL[tone])}
+    />
+  )
   return (
     <span className="relative inline-flex shrink-0">
       <span className={cn('flex', CUT_AROUND_DOT)}>{children}</span>
-      <span
-        data-testid={`host-status-${hostId}`}
-        data-host-state={state}
-        data-host-tone={tone}
-        {...(labelled ? { role: 'img', 'aria-label': words } : { 'aria-hidden': true })}
-        title={labelled && showTitle ? words : undefined}
-        className={cn('absolute -right-px -bottom-px size-1.25 rounded-full', DOT_FILL[tone])}
-      />
+      {labelled && showTitle ? <WithTooltip trigger={dot} content={words} /> : dot}
     </span>
   )
 }

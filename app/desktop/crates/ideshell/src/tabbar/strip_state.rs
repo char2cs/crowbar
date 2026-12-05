@@ -7,6 +7,8 @@ use crate::tabbar::drag::strip_drag::StripDrag;
 use crate::tabbar::strip_state::input_mode::InputMode;
 use crate::tabbar::tab_action::TabAction;
 
+type Landed = (Option<(PaneId, usize)>, Option<TabAction>);
+
 const OVERFLOW_SLACK: f32 = 1.0;
 const ADD_BUTTON_AFTER_TABS: usize = 1;
 
@@ -16,7 +18,6 @@ pub(crate) struct StripState {
     pub(crate) overflowing: bool,
     pub(crate) followed: Option<(PaneId, Pixels)>,
     pub(crate) mode: InputMode,
-    pub(crate) pressed: Point<Pixels>,
     pub(crate) drag: Option<StripDrag>,
     pub(crate) chosen: Option<TabAction>,
 }
@@ -60,7 +61,6 @@ impl StripState {
             overflowing: false,
             followed: None,
             mode: InputMode::default(),
-            pressed: Point::default(),
             drag: None,
             chosen: None,
         }
@@ -68,24 +68,16 @@ impl StripState {
 
     pub(crate) fn begin(
         &mut self,
-        tab: (PaneId, usize),
-        tabs: usize,
+        (tab, tabs): ((PaneId, usize), usize),
+        press: Point<Pixels>,
+        chosen: TabAction,
     ) {
         let lead = self.first_tab(tabs);
         let slots = (lead..lead + tabs)
             .filter_map(|child| self.scroll.bounds_for_item(child))
             .collect();
-        self.drag = Some(StripDrag::new(tab, self.pressed, slots));
-    }
-
-    pub(crate) fn tab_width(
-        &self,
-        (index, tabs): (usize, usize),
-    ) -> Option<Pixels> {
-        let child = self.first_tab(tabs) + index;
-        self.scroll
-            .bounds_for_item(child)
-            .map(|bounds| bounds.size.width)
+        self.drag = Some(StripDrag::new(tab, press, slots));
+        self.chosen = Some(chosen);
     }
 
     fn first_tab(
@@ -112,11 +104,20 @@ impl StripState {
     pub(crate) fn land(
         &mut self,
         pointer: Point<Pixels>,
-    ) -> Option<(PaneId, usize)> {
-        let mut drag = self.drag.take()?;
+    ) -> Landed {
+        let chosen = self.chosen.take();
+        let Some(mut drag) = self.drag.take() else {
+            return (None, None);
+        };
         drag.moved(pointer);
-        drag.landing()
+        (drag.landing(), chosen.filter(|_| drag.armed()))
     }
+
+    pub(crate) fn abandon(&mut self) -> bool {
+        self.chosen = None;
+        self.drag.take().is_some()
+    }
+
     pub(crate) fn follow(
         &mut self,
         pane: &PaneId,

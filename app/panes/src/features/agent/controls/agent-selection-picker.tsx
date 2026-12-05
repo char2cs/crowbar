@@ -17,6 +17,7 @@ import { IS_MOBILE } from '@/utils/platform'
 import { effortLevelsFor, resolveEffort } from './agent-selection-efforts'
 import { fuzzyScore } from './agent-selection-search'
 import { NativeModelPicker } from './native-model-picker'
+import { WithTooltip } from '@/components/ui/tooltip'
 
 const MENU_WIDTH_PX = 280
 
@@ -376,26 +377,34 @@ export function AgentSelectionPicker({
 
   return (
     <>
-      <button
-        ref={anchorRef}
-        type="button"
-        disabled={disabled}
-        data-testid="agent-selection-picker"
-        title={`${provider?.displayName ?? 'Agent'} — provider, model and effort.`}
-        aria-label={`Agent: ${provider?.displayName ?? 'none'}, model ${modelLabel}, effort ${effortLabelText}`}
-        aria-haspopup="menu"
-        aria-expanded={isOpen}
-        onClick={() => setOpen(!isOpen)}
-        className="chip model max-w-56"
-        data-hot={hot || undefined}
-      >
-        {provider && <ProviderIcon svg={provider.icon} className="selection-icon size-[13px]" />}
-        <span className="truncate">
-          {modelLabel}
-          {(model || effort) && <span className="effort"> · {effortLabel(effortLabelText)}</span>}
-        </span>
-        <UpDownIcon size={12} className="shrink-0 opacity-55" />
-      </button>
+      <WithTooltip
+        content={`${provider?.displayName ?? 'Agent'} — provider, model and effort.`}
+        trigger={
+          <button
+            ref={anchorRef}
+            type="button"
+            disabled={disabled}
+            data-testid="agent-selection-picker"
+            aria-label={`Agent: ${provider?.displayName ?? 'none'}, model ${modelLabel}, effort ${effortLabelText}`}
+            aria-haspopup="menu"
+            aria-expanded={isOpen}
+            onClick={() => setOpen(!isOpen)}
+            className="chip model max-w-56"
+            data-hot={hot || undefined}
+          >
+            {provider && (
+              <ProviderIcon svg={provider.icon} className="selection-icon size-[13px]" />
+            )}
+            <span className="truncate">
+              {modelLabel}
+              {(model || effort) && (
+                <span className="effort"> · {effortLabel(effortLabelText)}</span>
+              )}
+            </span>
+            <UpDownIcon size={12} className="shrink-0 opacity-55" />
+          </button>
+        }
+      />
       {hasNativeChrome() ? (
         <NativeModelPicker
           open={isOpen}

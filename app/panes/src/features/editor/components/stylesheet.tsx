@@ -12,16 +12,6 @@ export function EditorStylesheet() {
           display: none;
         }
 
-        /* Disable selection on breadcrumbs */
-        .breadcrumb,
-        .breadcrumb-container,
-        .breadcrumb-item,
-        .breadcrumb-separator {
-          user-select: none;
-          -webkit-user-select: none;
-          -moz-user-select: none;
-        }
-
         /* Remove focus rings on all inputs in find bar */
         input[type="text"]:focus {
           outline: none !important;
@@ -48,19 +38,6 @@ export function EditorStylesheet() {
 
         .find-bar button {
           border-radius: 0 !important;
-        }
-
-        body.selection-scope-active * {
-          user-select: none !important;
-          -webkit-user-select: none !important;
-          -moz-user-select: none !important;
-        }
-
-        body.selection-scope-active [data-selection-scope-active="true"],
-        body.selection-scope-active [data-selection-scope-active="true"] * {
-          user-select: text !important;
-          -webkit-user-select: text !important;
-          -moz-user-select: text !important;
         }
       `}
     </style>

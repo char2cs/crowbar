@@ -131,7 +131,6 @@ const TabBarItem = memo(function TabBarItem({
             {isDirtyEditor && !isActive && (
               <div
                 className="size-2 shrink-0 rounded-full bg-primary"
-                title="Unsaved changes"
                 role="img"
                 aria-label="Unsaved changes"
               />

@@ -130,23 +130,22 @@ describe('createFileTreeHandlers', () => {
 })
 
 describe('refreshDirectory', () => {
-  it('a failed re-list reports why and keeps the tree', async () => {
-    const list = vi
-      .spyOn(fileTreeApi, 'fetchFileTree')
-      .mockRejectedValueOnce(new ApiError('daemon unreachable', 500))
-    onTestFinished(() => list.mockRestore())
+  it('a failed re-list is logged, never toasted, and keeps the tree', async () => {
+    const failure = new ApiError('daemon unreachable', 500)
+    const list = vi.spyOn(fileTreeApi, 'fetchFileTree').mockRejectedValueOnce(failure)
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => {
+      list.mockRestore()
+      logged.mockRestore()
+    })
     const store = createWorkspaceStore('ws-refresh')
     const files = [{ name: 'a.ts', path: 'a.ts', isDir: false }]
     store.getState().fileTreeActions.setFiles(files)
 
     await refreshDirectory('ws-refresh', store)
 
-    expect(toastAdd).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'Refresh the file tree',
-        description: 'daemon unreachable',
-      }),
-    )
+    expect(logged).toHaveBeenCalledWith('Refresh the file tree:', failure)
+    expect(toastAdd).not.toHaveBeenCalled()
     expect(store.getState().files).toEqual(files)
   })
 

@@ -1,6 +1,7 @@
 mod browser;
 mod context;
 mod desktop;
+mod ipc;
 mod lifecycle;
 mod picture;
 mod probe;
@@ -16,10 +17,8 @@ pub use reconcile::{
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use layout::Layout;
 use protocol::{
-    DaemonTransport, KeyBinding, PaneId, SettingValues, ShellFrame, ThemeTokens, decode_pane_frame,
-    encode,
+    DaemonTransport, KeyBinding, PaneId, SettingValues, ShellFrame, ThemeTokens, encode,
 };
 
 use crate::catalog::{PaneKind, PaneRegistry};
@@ -28,21 +27,8 @@ use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::picture::pictures::Pictures;
 use crate::pane_host::reconcile::failures::Failures;
-use crate::scheme::OriginTable;
-use crate::scheme::PaneMenus;
-use crate::scheme::PaneTables;
-use crate::slot::Config;
-use crate::slot::Factory;
-use crate::slot::Gate;
-use crate::slot::HostEvent;
-use crate::slot::IpcMessage;
-use crate::slot::IpcNotice;
-use crate::slot::Pool;
-use crate::slot::browser_event;
-use crate::slot::drop_frame;
-use crate::slot::focus_report;
-use crate::slot::parse_hover;
-use crate::slot::pointer_report;
+use crate::scheme::{DroppedFiles, OriginTable, PaneMenus, PaneTables};
+use crate::slot::{Config, Factory, Gate, IpcMessage, Pool};
 
 pub struct PaneHost {
     pub(crate) registry: PaneRegistry,
@@ -50,6 +36,7 @@ pub struct PaneHost {
     pub(crate) pool: Pool,
     pub(crate) origins: OriginTable,
     pub(crate) menus: PaneMenus,
+    pub(crate) dropped: DroppedFiles,
     pub(crate) transport: Arc<dyn DaemonTransport>,
     pub(crate) panes: BTreeMap<PaneId, PaneRuntime>,
     pub(crate) keybindings: Vec<KeyBinding>,
@@ -78,13 +65,6 @@ impl std::fmt::Debug for PaneHost {
     }
 }
 
-fn hover_report(message: &IpcMessage) -> Option<HostEvent> {
-    parse_hover(&message.text).map(|hovered| HostEvent::HoverChanged {
-        pane: message.pane.clone(),
-        hovered,
-    })
-}
-
 impl PaneHost {
     #[must_use]
     pub fn new(
@@ -93,15 +73,20 @@ impl PaneHost {
         tables: PaneTables,
         transport: Arc<dyn DaemonTransport>,
     ) -> Self {
-        let PaneTables { origins, menus } = tables;
+        let PaneTables {
+            origins,
+            menus,
+            dropped,
+        } = tables;
         let (sink, inbox) = async_channel::unbounded();
         let gate = Arc::new(Gate::new(sink));
         Self {
             registry: PaneRegistry::default(),
             pool: Pool::default(),
-            factory: Factory::new(webviews, config.clone(), Arc::clone(&gate)),
+            factory: Factory::new(webviews, config.clone(), Arc::clone(&gate), dropped.clone()),
             origins,
             menus,
+            dropped,
             transport,
             panes: BTreeMap::new(),
             keybindings: Vec::new(),
@@ -196,49 +181,6 @@ impl PaneHost {
         }
     }
 
-    pub fn handle_ipc(
-        &mut self,
-        message: IpcMessage,
-        layout: &Layout,
-    ) -> Result<Vec<HostEvent>> {
-        let live = self
-            .panes
-            .get(&message.pane)
-            .is_some_and(|runtime| runtime.slot.is_some());
-        if !live {
-            return Ok(Vec::new());
-        }
-        let type_id = self
-            .panes
-            .get(&message.pane)
-            .map(|runtime| &runtime.type_id);
-        if let Some(event) = focus_report(&message) {
-            return Ok(vec![event]);
-        }
-        if let Some(events) = type_id.and_then(|type_id| browser_event(&message, type_id)) {
-            return Ok(events);
-        }
-        if let Some(frame) = drop_frame(&message) {
-            self.send(&message.pane, &frame)?;
-            return Ok(Vec::new());
-        }
-        let report = hover_report(&message).or_else(|| pointer_report(&message));
-        if let Some(event) = report {
-            return Ok(vec![event]);
-        }
-        if let Some(notice) = IpcNotice::parse(&message.text) {
-            return self.report_notice(&message.pane, notice);
-        }
-        let frame = match decode_pane_frame(&message.text) {
-            Ok(frame) => frame,
-            Err(error) => return self.refuse(&message.pane, format!("invalid message: {error}")),
-        };
-        if let Some(runtime) = self.panes.get_mut(&message.pane) {
-            runtime.violations = 0;
-        }
-        self.on_frame(message.pane, frame, layout)
-    }
-
     pub fn send(
         &self,
         pane: &PaneId,
@@ -259,6 +201,7 @@ mod tests {
     use crate::catalog::PaneLifecycle;
     use crate::error::Error;
     use crate::pane_host::browser::BrowseAction;
+    use crate::slot::HostEvent;
     use crate::test_support::*;
 
     fn is_mount(frame: &ShellFrame) -> bool {
@@ -459,21 +402,6 @@ mod tests {
         assert!(f.host.origins.get(*id).is_none(), "{calls:?}");
     }
 
-    fn a_press_on_a_browser_page_focuses_its_pane() {
-        let mut f = fixture();
-        f.host
-            .registry_mut()
-            .register(pane_type("core.browser", PaneLifecycle::Parkable))
-            .unwrap();
-        f.sync(&[browser_at("b1", "https://example.com/")], &["b1"], None);
-        let pane = PaneId::new("b1").unwrap();
-        let press = IpcMessage {
-            pane: pane.clone(),
-            text: r#"{"sdk":1,"kind":"shell.focus"}"#.into(),
-        };
-        assert_eq!(f.ipc(press), [HostEvent::PageFocused { pane }]);
-    }
-
     fn only_a_browser_pane_with_a_web_view_can_be_browsed() {
         let mut f = fixture();
         f.host
@@ -517,7 +445,6 @@ mod tests {
         removing_a_pane_from_the_layout_destroys_it_and_frees_its_view,
         send_to_a_pane_without_a_web_view_is_a_typed_error,
         a_browser_pane_gets_no_origin_so_the_relay_never_authorises_it,
-        a_press_on_a_browser_page_focuses_its_pane,
         only_a_browser_pane_with_a_web_view_can_be_browsed,
     ];
 

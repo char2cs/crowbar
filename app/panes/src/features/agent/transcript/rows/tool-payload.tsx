@@ -80,7 +80,7 @@ function PayloadSide({
       ) : current.text === null ? (
         <p className="payload-status">No longer available</p>
       ) : (
-        <pre>
+        <pre data-selectable>
           <code>{payloadText(current.text)}</code>
         </pre>
       )}

@@ -1,19 +1,29 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import type { Value } from 'platejs'
 import { delta, ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledger-rows'
 import * as commands from '@/features/agent/api/agent-chat-commands'
+import * as uploadApi from '@/features/agent/api/upload-chat-attachment'
+import { deliverShellFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import { writeDraft } from '@/features/agent/composer/lib/draft-persistence'
 import * as reads from '@/features/agent/api/agent-chat-reads'
 import * as serialization from '@/features/agent/composer/plate/chat-composer-serialization'
 import * as transcriptModule from '@/features/agent/transcript/agent-transcript'
-import { loadPromptStashes } from '@/features/agent/composer/lib/prompt-stash-persistence'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, failFeed } from '@/features/agent/stores/feed-folds'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { slashCatalog } from '@/__tests__/__fixtures__/agent-chat'
-import { drawChatView as draw, grabbed } from '@/__tests__/__fixtures__/agent-chat-view'
+import {
+  box,
+  COMPOSER,
+  drawChatView as draw,
+  focusBox,
+  grabbed,
+  markdown,
+  press,
+  submitted,
+  type,
+} from '@/__tests__/__fixtures__/agent-chat-view'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
 vi.mock('@/utils/platform', async (importOriginal) => ({
@@ -45,28 +55,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const COMPOSER = /message the agent/i
 const DOCUMENT = /describe the change/i
-const box = (name = COMPOSER) => screen.getByRole('textbox', { name })
-async function focusBox(name = COMPOSER) {
-  const el = box(name)
-  Object.defineProperty(el, 'isContentEditable', { value: true, configurable: true })
-  await act(async () => el.focus())
-  return el
-}
-async function type(text: string, name = COMPOSER) {
-  await focusBox(name)
-  await act(async () => grabbed.editor!.tf.insertText(text))
-}
-async function press(key: string, name = COMPOSER, modifiers: { metaKey?: boolean } = {}) {
-  fireEvent.keyDown(await focusBox(name), { key, ...modifiers })
-}
-const markdown = () => serialization.chatValueToMarkdown(grabbed.editor!.children as Value)
-
-const submitted = () =>
-  vi
-    .spyOn(commands, 'submitAgentPrompt')
-    .mockResolvedValue({ runnerId: 'r1', terminalSessionId: 'pty1' })
 
 const plainSend = (text: string) => [text, expect.any(String), '', '', '', undefined]
 
@@ -272,6 +261,22 @@ describe('AgentChatView one composer', () => {
     expect(serialize).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the draft typable while offline, warns above it, and refuses only the send', async () => {
+    const submit = submitted()
+    seedFeed('c1', spokenIn('c1'))
+    draw('c1', { canSend: false, offline: true })
+    expect(screen.getByTestId('agent-offline-notice')).toHaveTextContent(/offline/i)
+    await type('written on the train')
+
+    expect(grabbed.editor!.children).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Send prompt' })).toBeDisabled()
+    await press('Enter')
+
+    expect(submit).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent(/offline/i)
+    expect(markdown()).toBe('written on the train')
+  })
+
   it('symptom 5: the first prompt is typed into the one composer, which stays mounted in the dock', async () => {
     const submit = submitted()
     seedFeed('c1', [])
@@ -290,53 +295,33 @@ describe('AgentChatView one composer', () => {
     expect(box()).toBe(editable)
     expect(markdown()).toBe('')
   })
+
+  it('attaches a host file dropped on the transcript, outlining the whole chat while it hovers', async () => {
+    const upload = vi.spyOn(uploadApi, 'uploadChatAttachment').mockResolvedValue({
+      ref: 'chats/c1/attachments/z-c.txt',
+      filename: 'c.txt',
+      size: 1,
+      contentType: 'text/plain',
+    })
+    seedFeed('c1', spokenIn('c1', 'an answer above the composer'))
+    draw('c1')
+    const surface = screen.getByRole('region', { name: 'Agent chat' })
+    const outlined = () => surface.querySelector('[data-drop-outline]') !== null
+
+    fireEvent.dragOver(screen.getByText('an answer above the composer'), {
+      dataTransfer: { types: ['Files'] },
+    })
+    const hovering = outlined()
+    let taken = false
+    act(() => void (taken = deliverShellFileDrop({ x: 10, y: 10 }, ['/Users/me/c.txt'])))
+
+    expect([hovering, taken, outlined()]).toEqual([true, true, false])
+    expect(upload).toHaveBeenCalledWith('w1', 'c1', { path: '/Users/me/c.txt' })
+    await waitFor(() => expect(markdown()).toContain('[c.txt](chats/c1/attachments/z-c.txt)'))
+  })
 })
 
 describe('AgentChatView Esc', () => {
-  const heldRetract = () => {
-    let answer: (value: { state: 'retracted'; text: string }) => void = () => {}
-    vi.spyOn(commands, 'retractPrompt').mockReturnValue(new Promise((r) => (answer = r)) as never)
-    return (value: { state: 'retracted'; text: string }) => answer(value)
-  }
-
-  it('symptom 5: Stop before the turn begins puts the retracted text back', async () => {
-    const submit = submitted()
-    const retract = vi
-      .spyOn(commands, 'retractPrompt')
-      .mockResolvedValue({ state: 'retracted', text: 'never mind' })
-    const l = ledger('c1', 4)
-    seedFeed('c1', spokenIn('c1'))
-    draw('c1', { live: false })
-
-    await type('never mind')
-    await press('Enter')
-    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
-    const requestId = String(submit.mock.calls[0]?.[3])
-    act(() => seedFeed('c1', [l.prompt(requestId, 'never mind')]))
-    expect(markdown()).toBe('')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Stop this turn' }))
-
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', requestId)
-    await waitFor(() => expect(markdown()).toBe('never mind'))
-  })
-
-  it('puts the taken-back text after what was typed while the retract was out', async () => {
-    const answer = heldRetract()
-    const l = ledger('c1', 4)
-    seedFeed('c1', [...spokenIn('c1'), l.prompt('r1', 'take back')])
-    draw('c1')
-
-    await press('Escape')
-    await type('new thought')
-    const caret = { path: [0, 0], offset: 4 }
-    act(() => grabbed.editor!.tf.select(caret))
-    await act(async () => answer({ state: 'retracted', text: 'take back' }))
-
-    expect(markdown()).toBe('new thought\n\ntake back')
-    expect(grabbed.editor!.selection).toEqual({ anchor: caret, focus: caret })
-  })
-
   it('abandons a history walk on an edit that came with no key', async () => {
     const l = ledger('c1', 4)
     seedFeed('c1', [...spokenIn('c1'), l.prompt('r1', 'first'), l.prompt('r2', 'second')])
@@ -355,19 +340,6 @@ describe('AgentChatView Esc', () => {
     await press('ArrowDown')
 
     expect(markdown()).toBe('second plus')
-  })
-
-  it('keeps taken-back text as a stash when the composer closed before the answer', async () => {
-    const answer = heldRetract()
-    const l = ledger('c1', 4)
-    seedFeed('c1', [...spokenIn('c1'), l.prompt('r1', 'keep me')])
-    const view = draw('c1')
-
-    await press('Escape')
-    view.unmount()
-    await act(async () => answer({ state: 'retracted', text: 'keep me' }))
-
-    expect(loadPromptStashes('w1', 'c1').map((stash) => stash.markdown)).toEqual(['keep me'])
   })
 
   it('shows the terminal-wait banner only from the chat terminalWait', async () => {

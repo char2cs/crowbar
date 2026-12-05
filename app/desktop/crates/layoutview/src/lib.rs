@@ -12,7 +12,6 @@ pub use geometry::corners::Corners;
 pub use geometry::insets::Insets;
 pub use geometry::pane_frame::PaneFrame;
 pub use geometry::sidebar_edge::SidebarEdge;
-pub use host::branch_review::BranchReview;
 pub use host::pane_chrome::PaneChrome;
 pub use host::pane_content::PaneContent;
 pub use host::pane_detach::PaneDetach;

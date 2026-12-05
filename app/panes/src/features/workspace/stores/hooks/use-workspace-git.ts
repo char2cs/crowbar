@@ -7,7 +7,7 @@ import {
   onGitStatusChanged,
 } from '@/features/git/stores/git-refresh'
 import { holdScope, onSignal } from '@/core/stream/stream'
-import { report } from '@/lib/errors/report'
+import { reportBackground } from '@/lib/errors/report'
 import { useResolvedHost } from '@/lib/host-resolve'
 import { useWorkspaceStore } from '../workspace-context'
 
@@ -49,7 +49,7 @@ export function useWorkspaceGit(
           .then(() => {
             if (!cancelled) markGitStatusChanged(wsId)
           })
-          .catch((err: unknown) => report(err, { action: 'Refresh git status' }))
+          .catch((err: unknown) => reportBackground(err, { action: 'Refresh git status' }))
       }, GIT_REFRESH_DEBOUNCE_MS)
     }
     let lastFrame: unknown = store.getState().gitStatus

@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { MotionConfig } from 'framer-motion'
+import { ErrorBoundary } from '@/components/error-boundary'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-service'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
@@ -62,7 +63,9 @@ export class ChatPaneMount {
         <MotionConfig reducedMotion="user">
           <TooltipProvider>
             <PrimitiveDialogProvider>
-              <ChatPaneHost client={this.client} />
+              <ErrorBoundary>
+                <ChatPaneHost client={this.client} />
+              </ErrorBoundary>
             </PrimitiveDialogProvider>
           </TooltipProvider>
         </MotionConfig>

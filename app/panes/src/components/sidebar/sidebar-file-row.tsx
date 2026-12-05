@@ -52,7 +52,6 @@ export function TreeGuides({
             data-is-dir={target?.isDir}
             data-path={target?.path}
             data-active={target?.isActive ? 'true' : undefined}
-            title={target?.name}
             style={{
               left: `calc(${baseIndent + level * indentSize}px + var(--file-tree-guide-icon-offset, 7px))`,
               top: previousDepth <= level ? '4px' : '0',

@@ -1,7 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { RefObject } from 'react'
 import { isTauri } from '@/lib/crowbar-bridge'
-import { shellChannel } from '@/sdk/shell-channel'
 
 interface TauriDropPosition {
   x: number
@@ -52,12 +51,65 @@ function hitsWhere(inside: (el: HTMLElement) => boolean): Hit[] {
   return hits
 }
 
+function consumerOf(target: Node): RegisteredConsumer | undefined {
+  return pickBySpecificity(hitsWhere((el) => el.contains(target)))
+}
+
 function resolveConsumer(position: TauriDropPosition): RegisteredConsumer | undefined {
   if (typeof document.elementFromPoint === 'function') {
     const elAtPoint = document.elementFromPoint(position.x, position.y)
-    return elAtPoint ? pickBySpecificity(hitsWhere((el) => el.contains(elAtPoint))) : undefined
+    return elAtPoint ? consumerOf(elAtPoint) : undefined
   }
   return pickBySpecificity(hitsWhere((el) => pointInRect(position, el.getBoundingClientRect())))
+}
+
+let hovered: HTMLElement | null = null
+const hoverListeners = new Set<() => void>()
+
+function setHovered(el: HTMLElement | null): void {
+  if (el === hovered) return
+  hovered = el
+  for (const listener of hoverListeners) listener()
+}
+
+function subscribeHover(listener: () => void): () => void {
+  hoverListeners.add(listener)
+  return () => hoverListeners.delete(listener)
+}
+
+function carriesFiles(event: DragEvent): boolean {
+  return Array.from(event.dataTransfer?.types ?? []).includes('Files')
+}
+
+function trackDragOver(event: DragEvent): void {
+  if (!carriesFiles(event) || !(event.target instanceof Node)) return
+  setHovered(consumerOf(event.target)?.containerRef.current ?? null)
+}
+
+function trackDragLeave(event: DragEvent): void {
+  if (!event.relatedTarget) setHovered(null)
+}
+
+function endDrag(): void {
+  setHovered(null)
+}
+
+let dragWatch: AbortController | undefined
+
+function watchDrags(): void {
+  dragWatch = new AbortController()
+  const options = { capture: true, signal: dragWatch.signal }
+  document.addEventListener('dragover', trackDragOver, options)
+  document.addEventListener('dragleave', trackDragLeave, options)
+  document.addEventListener('dragend', endDrag, options)
+  document.addEventListener('drop', endDrag, options)
+}
+
+function dispatchDrop(position: TauriDropPosition, paths: string[]): boolean {
+  const consumer = pickBySpecificity(hitsWhere((el) => el === hovered)) ?? resolveConsumer(position)
+  setHovered(null)
+  consumer?.onDrop(paths)
+  return consumer !== undefined
 }
 
 let sharedUnlisten: (() => void) | undefined
@@ -71,7 +123,7 @@ function ensureSharedSubscription(): void {
     const { getCurrentWebview } = await import('@tauri-apps/api/webview')
     const stop = await getCurrentWebview().onDragDropEvent((event) => {
       if (event.payload.type !== 'drop') return
-      resolveConsumer(event.payload.position)?.onDrop(event.payload.paths)
+      dispatchDrop(event.payload.position, event.payload.paths)
     })
     if (myGeneration !== generation) {
       stop()
@@ -82,13 +134,13 @@ function ensureSharedSubscription(): void {
 }
 
 export function deliverShellFileDrop(position: TauriDropPosition, paths: string[]): boolean {
-  const consumer = resolveConsumer(position)
-  consumer?.onDrop(paths)
-  return consumer !== undefined
+  return dispatchDrop(position, paths)
 }
 
 function releaseSharedSubscriptionIfIdle(): void {
   if (consumers.size > 0) return
+  dragWatch?.abort()
+  setHovered(null)
   generation += 1
   sharedSubscribePromise = undefined
   if (sharedUnlisten) {
@@ -100,17 +152,33 @@ function releaseSharedSubscriptionIfIdle(): void {
 export function useTauriFileDrop(
   containerRef: RefObject<HTMLElement | null>,
   onDrop: (paths: string[]) => void,
-): void {
+): boolean {
+  const latest = useRef({ containerRef, onDrop })
   useEffect(() => {
-    const tauri = isTauri()
-    if (!tauri && !shellChannel()) return
-    const self: RegisteredConsumer = { containerRef, onDrop }
+    latest.current = { containerRef, onDrop }
+  })
+
+  useEffect(() => {
+    const self: RegisteredConsumer = {
+      containerRef: {
+        get current() {
+          return latest.current.containerRef.current
+        },
+      },
+      onDrop: (paths) => latest.current.onDrop(paths),
+    }
+    if (consumers.size === 0) watchDrags()
     consumers.add(self)
-    if (tauri) ensureSharedSubscription()
+    if (isTauri()) ensureSharedSubscription()
 
     return () => {
       consumers.delete(self)
       releaseSharedSubscriptionIfIdle()
     }
-  }, [containerRef, onDrop])
+  }, [])
+
+  return useSyncExternalStore(
+    subscribeHover,
+    () => hovered !== null && hovered === containerRef.current,
+  )
 }

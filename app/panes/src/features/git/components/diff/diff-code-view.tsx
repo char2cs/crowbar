@@ -16,5 +16,9 @@ export function DiffCodeView<Annotation = undefined>({
   useThemeVersion()
   const themeType = isDarkMode() ? ('dark' as const) : ('light' as const)
   const themed = useMemo(() => ({ ...options, themeType }), [options, themeType])
-  return <CodeView<Annotation> key={viewKey} ref={ref} options={themed} {...props} />
+  return (
+    <div className="contents" data-selectable>
+      <CodeView<Annotation> key={viewKey} ref={ref} options={themed} {...props} />
+    </div>
+  )
 }

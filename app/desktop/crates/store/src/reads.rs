@@ -1,4 +1,3 @@
-pub(crate) mod branch_review;
 pub(crate) mod chat_glyph;
 mod chat_mark;
 mod file_rows;

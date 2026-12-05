@@ -7,11 +7,21 @@ import { getLinkAttributes } from '@platejs/link'
 import { PlateElement } from 'platejs/react'
 
 import { cn } from '@/lib/utils'
+import { handleMarkdownAnchorContextMenu } from '@/components/ui/link-menu'
 import { handleMarkdownAnchorClick, useLinkWorkspace } from '@/lib/markdown-link'
 import { inlineSuggestionVariants } from '@/lib/suggestion'
 
-export function LinkElement(props: PlateElementProps<TLinkElement>) {
-  const linkAttributes = getLinkAttributes(props.editor, props.element)
+interface FileLink {
+  href: string | undefined
+  open: (href: string) => void
+}
+
+export function LinkElement({
+  fileLink,
+  ...props
+}: PlateElementProps<TLinkElement> & { fileLink?: FileLink }) {
+  const sanitized = getLinkAttributes(props.editor, props.element)
+  const linkAttributes = { ...sanitized, href: sanitized.href ?? fileLink?.href }
   const linkWorkspace = useLinkWorkspace()
   return (
     <PlateElement
@@ -25,7 +35,10 @@ export function LinkElement(props: PlateElementProps<TLinkElement>) {
         ...props.attributes,
         ...linkAttributes,
         onClick: (e) => {
-          handleMarkdownAnchorClick(e, linkAttributes.href, linkWorkspace)
+          handleMarkdownAnchorClick(e, linkAttributes.href, linkWorkspace, fileLink?.open)
+        },
+        onContextMenu: (e) => {
+          handleMarkdownAnchorContextMenu(e, linkAttributes.href, linkWorkspace, fileLink?.open)
         },
         onMouseOver: (e) => {
           e.stopPropagation()

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/external-open', () => ({
   openExternalUrl: vi.fn(async () => {}),
@@ -17,7 +17,7 @@ import {
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
 function fakeClick() {
-  return { preventDefault: vi.fn(), stopPropagation: vi.fn() }
+  return { preventDefault: vi.fn(), stopPropagation: vi.fn(), metaKey: false, ctrlKey: false }
 }
 
 describe('external link classification', () => {
@@ -67,6 +67,14 @@ describe('handleMarkdownAnchorClick', () => {
     expect(openExternalUrl).not.toHaveBeenCalled()
   })
 
+  it('hands a non-external link to the file opener, and a web link never', () => {
+    const openFile = vi.fn()
+    handleMarkdownAnchorClick(fakeClick(), 'src/a.ts', null, openFile)
+    handleMarkdownAnchorClick(fakeClick(), 'https://example.com', null, openFile)
+
+    expect(openFile).toHaveBeenCalledExactlyOnceWith('src/a.ts')
+  })
+
   it('does nothing when there is no href', () => {
     const e = fakeClick()
     handleMarkdownAnchorClick(e, null, null)
@@ -90,6 +98,78 @@ describe('handleMarkdownAnchorClick', () => {
     expect(openExternalUrl).not.toHaveBeenCalled()
     expect(info.mock.calls[0][0]).toMatch(/^This link is on Build box, not this computer/)
     info.mockRestore()
+    resetHostWorld()
+  })
+})
+
+describe('a link in a pane of the Crowbar shell', () => {
+  const win = window as unknown as Record<string, unknown>
+  const post = vi.fn()
+  const frames = () => post.mock.calls.map(([text]) => JSON.parse(text as string) as unknown)
+  const browserTab = (url: string) =>
+    expect.objectContaining({ kind: 'pane.open', typeId: 'core.browser', params: {}, url })
+  const click = (keys: { metaKey?: boolean; ctrlKey?: boolean } = {}) => ({
+    ...fakeClick(),
+    ...keys,
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    post.mockClear()
+    win.crowbar = { post, onmessage: null }
+    win.__CROWBAR__ = { api: 'crowbar://local', host: 'local' }
+  })
+
+  afterEach(() => {
+    delete win.crowbar
+    delete win.__CROWBAR__
+    vi.restoreAllMocks()
+  })
+
+  it('opens a web link in a Crowbar browser tab on a plain click', () => {
+    handleMarkdownAnchorClick(click(), 'https://example.com/docs', null)
+    handleMarkdownAnchorClick(click(), '//cdn.example.com/a.png', null)
+
+    expect(frames()).toEqual([
+      browserTab('https://example.com/docs'),
+      browserTab('https://cdn.example.com/a.png'),
+    ])
+    expect(openExternalUrl).not.toHaveBeenCalled()
+  })
+
+  it.each([{ metaKey: true }, { ctrlKey: true }])(
+    'opens a web link in the default browser on %o click',
+    (keys) => {
+      handleMarkdownAnchorClick(click(keys), 'https://example.com/docs', null)
+
+      expect(openExternalUrl).toHaveBeenCalledExactlyOnceWith('https://example.com/docs')
+      expect(frames()).toEqual([])
+    },
+  )
+
+  it.each(['mailto:someone@example.com', 'tel:+15551234567'])(
+    'hands %s to the system on a plain click',
+    (href) => {
+      handleMarkdownAnchorClick(click(), href, null)
+
+      expect(openExternalUrl).toHaveBeenCalledExactlyOnceWith(href)
+      expect(frames()).toEqual([])
+    },
+  )
+
+  it('opens no browser tab for a loopback link from a workspace on another host', () => {
+    resetHostWorld()
+    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
+    const info = vi.spyOn(toast, 'info').mockReturnValue('')
+    pairRemoteHost('h1', 'Build box')
+    loadProjects(projectOn('p', 'h1'))
+    recordWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'w-remote' })
+
+    handleMarkdownAnchorClick(click(), 'http://localhost:3000/', 'w-remote')
+
+    expect(frames()).toEqual([])
+    expect(openExternalUrl).not.toHaveBeenCalled()
+    expect(info.mock.calls[0][0]).toMatch(/^This link is on Build box, not this computer/)
     resetHostWorld()
   })
 })

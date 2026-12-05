@@ -190,6 +190,7 @@ func (u *Usecase) buildComponents(d Deps, sh shared) {
 		}
 	})
 	d.Ledger.Subscribe(func(chatID string, rows []ledger.Row, _ ledger.State) { u.feeds.rows(chatID, rows) })
+	d.Ledger.Subscribe(func(chatID string, _ []ledger.Row, st ledger.State) { u.runners.LedgerChanged(chatID, st) })
 }
 
 type runnerTurns struct {

@@ -17,7 +17,11 @@ function MessageError({ text, retry }: { text: string; retry: () => void }) {
       <button type="button" className="message-error-action" onClick={retry}>
         Try again
       </button>
-      {plain && <p className="message-error-text">{text}</p>}
+      {plain && (
+        <p className="message-error-text" data-selectable>
+          {text}
+        </p>
+      )}
     </div>
   )
 }

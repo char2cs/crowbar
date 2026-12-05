@@ -1,10 +1,16 @@
 import { createContext, useContext } from 'react'
-import { openWorkspaceLink } from '@/lib/workspace-link'
+import { openWorkspaceLink, openWorkspaceLinkInBrowserTab } from '@/lib/workspace-link'
 
 const EXTERNAL_SCHEME = /^(?:https?|mailto|tel):/i
 
-function isExternalUrl(url: string): boolean {
+export function isExternalUrl(url: string): boolean {
   return url.startsWith('//') || EXTERNAL_SCHEME.test(url)
+}
+
+export function reportLinkFailure(opening: Promise<void>): void {
+  opening.catch((error: unknown) => {
+    console.error('Failed to open link:', error)
+  })
 }
 
 export const LinkWorkspaceContext = createContext<string | null>(null)
@@ -14,16 +20,18 @@ export function useLinkWorkspace(): string | null {
 }
 
 export function handleMarkdownAnchorClick(
-  event: Pick<Event, 'preventDefault' | 'stopPropagation'>,
+  event: Pick<MouseEvent, 'preventDefault' | 'stopPropagation' | 'metaKey' | 'ctrlKey'>,
   href: string | null | undefined,
   wsId: string | null,
+  openFile?: (href: string) => void,
 ): void {
   if (!href) return
   event.preventDefault()
   event.stopPropagation()
-  if (isExternalUrl(href)) {
-    openWorkspaceLink(href, wsId).catch((error: unknown) => {
-      console.error('Failed to open link:', error)
-    })
+  if (!isExternalUrl(href)) {
+    openFile?.(href)
+    return
   }
+  const open = event.metaKey || event.ctrlKey ? openWorkspaceLink : openWorkspaceLinkInBrowserTab
+  reportLinkFailure(open(href, wsId))
 }

@@ -42,6 +42,7 @@ export default defineConfig({
     },
     globals: true,
     setupFiles: ['./src/__tests__/setup.ts'],
+    css: { include: [/\/styles\/selection\.css$/] },
     env: { VITE_API_URL: '' },
     alias: {
       '@tauri-apps/api/core': path.resolve(

@@ -44,6 +44,7 @@ function OfferBody({ offer }: { offer: PairingOffer }) {
       <Field label="Pairing code">
         <div
           aria-label={`Pairing code ${offer.code}`}
+          data-selectable
           className={`${VALUE_BOX} text-center text-2xl tracking-widest`}
         >
           {groupCode(offer.code)}
@@ -59,14 +60,16 @@ function OfferBody({ offer }: { offer: PairingOffer }) {
           </p>
         ) : (
           offer.addresses.map((address) => (
-            <div key={address} className={VALUE_BOX}>
+            <div key={address} className={VALUE_BOX} data-selectable>
               {address}
             </div>
           ))
         )}
       </Field>
       <Field label="Fingerprint">
-        <div className={VALUE_BOX}>{offer.serverFingerprint}</div>
+        <div className={VALUE_BOX} data-selectable>
+          {offer.serverFingerprint}
+        </div>
       </Field>
     </div>
   )

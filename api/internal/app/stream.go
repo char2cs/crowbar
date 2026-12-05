@@ -63,6 +63,8 @@ func newStream(
 		Forge:     ucs.ProviderSync,
 		Now:       time.Now,
 	})
+	byKind := set.ByKind()
+	byKind[domainstream.KindChat] = []stream.Resource{chatViewers{ucs.AgentRunner}}
 	late.hub = stream.New(uuid.NewString(), map[domainstream.ScopeKind]stream.Source{
 		domainstream.KindProjects: stream.NewProjectsSource(ops, sidebar, encode),
 		domainstream.KindChat:     stream.Following(stream.NewChatSource(ucs.AgentChat, chatTelemetry{ucs.AgentTurn}, encode)),
@@ -72,11 +74,22 @@ func newStream(
 		domainstream.KindLsp:      stream.Unordered(stream.NewLspSource(engines.LSP)),
 		domainstream.KindDoc:      stream.NewDocSource(admitHostDocument(ucs)),
 		domainstream.KindForge:    stream.Quiet{},
-	}, set.ByKind(), encode)
+	}, byKind, encode)
 	engines.LSP.OnDiagnostics(func(ev lspdomain.DiagnosticsEvent) {
 		late.hub.Signal(domainstream.Scope{Kind: domainstream.KindLsp, Key: ev.WsID}, domainstream.SignalDiagnostics, ev)
 	})
 	return set
+}
+
+type chatViewers struct{ chats agentusecase.RunnerUsecase }
+
+func (v chatViewers) Start(chatID string) error {
+	v.chats.Viewed(chatID)
+	return nil
+}
+
+func (v chatViewers) Stop(chatID string) {
+	v.chats.Unviewed(context.Background(), chatID)
 }
 
 type chatTelemetry struct{ turns agentusecase.TurnUsecase }

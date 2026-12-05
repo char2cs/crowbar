@@ -112,6 +112,15 @@ const SWALLOWED_FAILURE_RULES = [
   },
 ]
 
+const NATIVE_TOOLTIP_RULES = [
+  {
+    selector:
+      "JSXOpeningElement:matches([name.type='JSXIdentifier'][name.name!='iframe'][name.name=/^([a-z]|Button$|Toggle$|Switch$|Tab$|SidebarFileRow$|.*Trigger$)/], [name.type='JSXMemberExpression']) > JSXAttribute[name.name='title']",
+    message:
+      'A title attribute paints the OS tooltip: use <Tooltip> (@/components/ui/tooltip) for an icon-only control, or drop it when the text is already visible.',
+  },
+]
+
 const TAURI_IMPORTS = {
   group: ['@tauri-apps/*'],
   message: 'Import Tauri APIs through the bridge modules in src/lib/.',
@@ -176,6 +185,7 @@ export default tseslint.config(
         'error',
         ...SWALLOWED_FAILURE_RULES,
         ...WINDOW_WIDTH_RULES,
+        ...NATIVE_TOOLTIP_RULES,
         ...ENTITY_API_SELECTORS.map((selector) => ({ selector, message: ENTITY_API_PATH_MESSAGE })),
       ],
     },
@@ -188,6 +198,7 @@ export default tseslint.config(
         'error',
         ...SWALLOWED_FAILURE_RULES,
         ...WINDOW_WIDTH_RULES,
+        ...NATIVE_TOOLTIP_RULES,
         ...ENTITY_API_SELECTORS.map((selector) => ({ selector, message: ENTITY_API_PATH_MESSAGE })),
         ...PROVIDER_VOCABULARY_RULES,
       ],
@@ -196,7 +207,12 @@ export default tseslint.config(
   {
     files: ['src/lib/host-path.ts', 'src/lib/project-url.ts', 'src/lib/workspace-scope-url.ts'],
     rules: {
-      'no-restricted-syntax': ['error', ...SWALLOWED_FAILURE_RULES, ...WINDOW_WIDTH_RULES],
+      'no-restricted-syntax': [
+        'error',
+        ...SWALLOWED_FAILURE_RULES,
+        ...WINDOW_WIDTH_RULES,
+        ...NATIVE_TOOLTIP_RULES,
+      ],
     },
   },
   {

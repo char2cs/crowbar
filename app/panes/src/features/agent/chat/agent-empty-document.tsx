@@ -41,6 +41,7 @@ export interface AgentEmptyDocumentProps {
   canStop?: boolean
   sending: boolean
   locked?: boolean
+  sendBlockedReason?: string
   onStop?: () => void
   headerClearancePx?: number
   banner?: ReactNode
@@ -57,6 +58,7 @@ export function AgentEmptyDocument({
   canStop = false,
   sending,
   locked = false,
+  sendBlockedReason,
   onStop,
   headerClearancePx = 0,
   banner,
@@ -107,6 +109,7 @@ export function AgentEmptyDocument({
                 working={working}
                 canStop={canStop}
                 sending={sending || locked}
+                sendBlockedReason={sendBlockedReason}
                 onSend={onSubmit}
                 onStop={onStop}
               />

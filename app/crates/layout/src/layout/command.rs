@@ -56,6 +56,10 @@ pub enum Command {
         onto: PaneId,
         index: Option<usize>,
     },
+    OpenPaneBehind {
+        instance: PaneInstance,
+        onto: PaneId,
+    },
     ReorderPane {
         pane: PaneId,
         index: usize,
@@ -269,6 +273,10 @@ mod tests {
                 instance: instance(pane),
                 onto: other.clone(),
                 index: None,
+            },
+            Command::OpenPaneBehind {
+                instance: instance(pane),
+                onto: other.clone(),
             },
             Command::ReorderPane {
                 pane: pane.clone(),

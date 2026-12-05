@@ -31,6 +31,24 @@ pub(crate) fn shell_rig() -> ShellRig {
     }
 }
 
+pub(crate) fn restarted(rig: ShellRig) -> ShellRig {
+    let ShellRig {
+        shell,
+        mock,
+        files,
+        space,
+    } = rig;
+    drop(shell);
+    let port = Rc::<FakeSpace>::clone(&space);
+    let shell = ShellState::new(mock_host(&mock), files.store(), port).unwrap();
+    ShellRig {
+        shell,
+        mock,
+        files,
+        space,
+    }
+}
+
 pub(crate) fn open_chat(
     shell: &mut ShellState,
     thread: &str,
@@ -40,6 +58,7 @@ pub(crate) fn open_chat(
         type_id: chat_type().unwrap(),
         params: chat_params(thread).unwrap(),
         file: None,
+        url: None,
         mode: protocol::OpenMode::Kept,
     };
     let opened = shell.requested_open(&nobody, chat);

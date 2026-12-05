@@ -25,9 +25,7 @@ export function ComposerSignpost({
   return (
     <div className="pill halted" role="status" data-touch={IS_MOBILE || undefined}>
       {reason === 'reviving' && <FlickerSpinner className="size-4 text-foreground" />}
-      <span className="msg" title={message}>
-        {message}
-      </span>
+      <span className="msg">{message}</span>
       {reason === 'terminal_wait' &&
         answers?.map((answer) => (
           <Button pill key={answer.id} size="xs" onClick={() => onAnswer?.(answer.id)}>

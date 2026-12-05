@@ -46,4 +46,9 @@ describe('TopTray', () => {
     render(<TopTray chatId="chat-1" plan={undefined} {...rest} />)
     expect(screen.getByTestId('agent-top-tray')).toHaveTextContent('Your message was not sent')
   })
+
+  it('warns that the host is offline, even with nothing else to say', () => {
+    render(<TopTray chatId="chat-1" plan={undefined} offline {...rest} />)
+    expect(screen.getByTestId('agent-top-tray')).toHaveTextContent(/offline/i)
+  })
 })

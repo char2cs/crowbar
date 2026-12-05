@@ -13,6 +13,7 @@ pub(crate) enum Route {
         host: HostId,
     },
     Menu,
+    DroppedFile,
     Daemon {
         host: HostId,
         path_and_query: String,
@@ -23,6 +24,7 @@ const PANES_PREFIX: &str = "/panes/";
 const FONTS_PREFIX: &str = "/fonts/";
 const RELAY_PATH: &str = "/__crowbar/relay";
 const MENU_PATH: &str = "/__crowbar/menu";
+const DROPPED_FILE_PATH: &str = "/__crowbar/dropped-file";
 
 fn core_bundle(path: &str) -> Route {
     Route::CoreBundle {
@@ -45,6 +47,9 @@ pub(crate) fn parse(
     }
     if path_and_query == MENU_PATH {
         return Some(Route::Menu);
+    }
+    if path_and_query == DROPPED_FILE_PATH {
+        return Some(Route::DroppedFile);
     }
     if path_and_query.starts_with(FONTS_PREFIX) {
         return Some(core_bundle(path_and_query.trim_start_matches('/')));

@@ -1,11 +1,16 @@
 import { nanoid } from 'nanoid'
-import { convertFileSrc } from '@/lib/crowbar-bridge'
+import { convertFileSrc, isTauri } from '@/lib/crowbar-bridge'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
+import { shellConfig } from '@/sdk/shell-config'
 
 export interface UploadLimit {
   bytes: number
   label: string
 }
+
+type Read = Response | 'too-large'
+
+const DROPPED_FILE_PATH = '/__crowbar/dropped-file'
 
 export const fileNameOf = (path: string): string => path.split(/[\\/]/).pop() || 'file'
 
@@ -14,16 +19,32 @@ export async function readDesktopFile(path: string, limit: UploadLimit): Promise
   const tooLarge = () => new UserFacingError(`${name} is larger than the ${limit.label} limit`)
   const unreadable = (cause?: unknown) =>
     new UserFacingError(`could not read ${name} to send it to the remote host`, { cause })
-  const src = convertFileSrc(path)
-  const size = await sizeOf(src)
-  if (size !== null && size > limit.bytes) throw tooLarge()
-  const res = await fetch(src).catch((err: unknown) => {
+  const read = await (isTauri() ? readAsset : readDropped)(path, limit).catch((err: unknown) => {
     throw unreadable(err)
   })
-  if (!res.ok) throw unreadable()
-  const blob = await res.blob()
+  if (read === 'too-large') throw tooLarge()
+  if (!read.ok) throw unreadable()
+  const blob = await read.blob()
   if (blob.size > limit.bytes) throw tooLarge()
   return new File([blob], name, { type: blob.type })
+}
+
+async function readDropped(path: string, limit: UploadLimit): Promise<Read> {
+  const config = shellConfig()
+  if (!config) throw new Error('this page is not hosted by the shell')
+  const res = await fetch(`${config.api}${DROPPED_FILE_PATH}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ path, limit: limit.bytes }),
+  })
+  return res.status === 413 ? 'too-large' : res
+}
+
+async function readAsset(path: string, limit: UploadLimit): Promise<Read> {
+  const src = convertFileSrc(path)
+  const size = await sizeOf(src)
+  if (size !== null && size > limit.bytes) return 'too-large'
+  return fetch(src)
 }
 
 async function sizeOf(src: string): Promise<number | null> {

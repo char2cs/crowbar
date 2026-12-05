@@ -59,6 +59,13 @@ impl PaneGroup {
         Ok(())
     }
 
+    pub(crate) fn insert_behind(
+        &mut self,
+        pane: PaneId,
+    ) {
+        self.tabs.push(pane);
+    }
+
     pub(crate) fn take(
         &mut self,
         pane: &PaneId,

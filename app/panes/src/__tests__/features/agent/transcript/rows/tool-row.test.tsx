@@ -42,7 +42,7 @@ describe('ToolRow', () => {
     expect(screen.getByTestId('agent-tool-short-output')).toHaveTextContent('a.ts')
   })
 
-  it('reads as running, then as done, with no output or duration on the line', () => {
+  it('reads as running, then as done, with the duration in a tooltip and not on the line', async () => {
     const l = ledger()
     seed([
       l.start('turn-1'),
@@ -70,10 +70,15 @@ describe('ToolRow', () => {
     expect(status()).toBe('ok')
     expect(screen.getByText('Ran')).toBeInTheDocument()
     expect(screen.queryByText('1.5s')).toBeNull()
-    expect(screen.getByTestId('agent-tool-label').closest('[title]')).toHaveAttribute(
-      'title',
-      '1.5s',
-    )
+    const summary = screen.getByTestId('agent-tool-label').parentElement as HTMLElement
+    expect(summary).not.toHaveAttribute('title')
+    fireEvent.pointerEnter(summary)
+    fireEvent.mouseEnter(summary)
+    fireEvent.mouseMove(summary)
+    fireEvent.pointerMove(summary)
+    expect(
+      await screen.findByText('1.5s', { selector: '[data-slot="tooltip-content"]' }),
+    ).toBeInTheDocument()
   })
 
   it('gives running a spinner, ok a check, and each failure its own outcome', () => {
@@ -128,7 +133,7 @@ describe('ToolRow', () => {
     expect(container.querySelector('[data-flicker-spinner]')).toBeNull()
   })
 
-  it('says a path outside the workspace whole, the tooltip with its line', () => {
+  it('says a path outside the workspace whole, with its line, and paints no native tooltip', () => {
     const l = ledger()
     seed([
       l.row(
@@ -143,7 +148,8 @@ describe('ToolRow', () => {
       ),
     ])
     draw('t:tool-1')
-    expect(screen.getByText('/a/b/c/d/e.ts L4')).toHaveAttribute('title', '/a/b/c/d/e.ts:4')
+    expect(screen.getByText('/a/b/c/d/e.ts L4')).not.toHaveAttribute('title')
+    expect(document.querySelector('[title]')).toBeNull()
   })
 
   it('reads Result unavailable for a tool its turn abandoned', () => {
@@ -203,6 +209,21 @@ describe('ToolRow', () => {
     expect(screen.queryByTestId('agent-tool-short-output')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
     expect(screen.getByTestId('agent-tool-short-output').textContent).toBe('one\ntwo')
+  })
+
+  it('lets the reader select a call’s output but not the row chrome', () => {
+    const l = ledger()
+    const call = { toolId: 'tool-1', name: 'Bash', kind: 'execute', target: 'ls' }
+    seed([l.row('tool_call', { ...call, phase: 'post', output: 'one' }, { turnId: 'turn-1' })])
+    draw('t:tool-1')
+    fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
+    expect(
+      screen.getByTestId('agent-tool-short-output').closest('[data-selectable]'),
+    ).not.toBeNull()
+    expect(screen.getByTestId('agent-tool-label').closest('[data-selectable]')).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Show tool details' }).closest('[data-selectable]'),
+    ).toBeNull()
   })
 
   it('keeps a failed tool’s error behind its chevron, the pill saying Failed', () => {
@@ -400,133 +421,6 @@ describe('ToolRow', () => {
     expect(chatStore.getState().feeds['chat-1']?.items.get('t:tool-2')).toMatchObject({
       status: 'abandoned',
     })
-  })
-
-  it('reads its request and result by blob ref only once opened', async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation(async (input) =>
-        String(input).includes(encodeURIComponent('sha256:in-ls'))
-          ? new Response('{"command":"ls"}')
-          : new Response('gone', { status: 404 }),
-      )
-    const l = ledger()
-    seed([
-      l.row(
-        'tool_call',
-        {
-          toolId: 'tool-1',
-          phase: 'post',
-          name: 'Bash',
-          inputRef: 'sha256:in-ls',
-          resultRef: 'sha256:out-ls',
-        },
-        { turnId: 'turn-1' },
-      ),
-    ])
-    draw('t:tool-1')
-    expect(fetchSpy).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
-    expect(await screen.findByText('command: ls')).toBeInTheDocument()
-    expect(await screen.findByText('No longer available')).toBeInTheDocument()
-    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('/v0/chats/chat-1/blobs/sha256%3Ain-ls')
-  })
-
-  it('shows a result’s output as its own lines, without escapes or terminal colour codes', async () => {
-    const result = {
-      stdout: '\u001b[31mred\u001b[0m\n2',
-      stderr: '',
-      file: { lines: 2, text: 'a\n  b' },
-    }
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
-      String(input).includes(encodeURIComponent('sha256:out-colour'))
-        ? new Response(JSON.stringify(result))
-        : new Response(JSON.stringify('Exit code 3\n\u001b[1;32mgreen\u001b[0m')),
-    )
-    const l = ledger()
-    const call = {
-      toolId: 'tool-1',
-      name: 'Bash',
-      inputRef: 'sha256:in-colour',
-      resultRef: 'sha256:out-colour',
-    }
-    seed([l.row('tool_call', { ...call, phase: 'post' }, { turnId: 'turn-1' })])
-    draw('t:tool-1')
-    fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
-    expect((await screen.findByText(/Exit code 3/)).textContent).toBe('Exit code 3\ngreen')
-    expect((await screen.findByText(/stdout/)).textContent).toBe(
-      'stdout: |\n  red\n  2\nstderr: ""\nfile:\n  lines: 2\n  text: |\n    a\n      b',
-    )
-  })
-
-  it('adds the Result side when its ref lands while the panel is open', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
-      String(input).includes(encodeURIComponent('sha256:out-late'))
-        ? new Response('done')
-        : new Response('{"command":"ls"}'),
-    )
-    const l = ledger()
-    const call = { toolId: 'tool-1', name: 'Bash', kind: 'execute', inputRef: 'sha256:in-late' }
-    seed([l.start('turn-1'), l.row('tool_call', { ...call, phase: 'pre' }, { turnId: 'turn-1' })])
-    draw('t:tool-1')
-    fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
-    expect(await screen.findByText('command: ls')).toBeInTheDocument()
-    expect(screen.queryByText('Result')).toBeNull()
-
-    act(
-      () =>
-        void applyFeedFrame('chat-1', {
-          type: 'row',
-          row: l.row(
-            'tool_call',
-            { ...call, phase: 'post', resultRef: 'sha256:out-late' },
-            { turnId: 'turn-1' },
-          ),
-        }),
-    )
-
-    expect(screen.getByText('Result')).toBeInTheDocument()
-    expect(await screen.findByText('done')).toBeInTheDocument()
-  })
-
-  it('draws a payload it has already read as soon as the row is drawn again', async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation(async () => new Response('seen before'))
-    const l = ledger()
-    const call = { toolId: 'tool-1', phase: 'post' as const, inputRef: 'sha256:again' }
-    seed([l.row('tool_call', { ...call, name: 'Bash' }, { turnId: 'turn-1' })])
-    const first = draw('t:tool-1')
-    fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
-    await screen.findByText('seen before')
-    first.unmount()
-
-    draw('t:tool-1')
-
-    expect(screen.getByText('seen before')).toBeInTheDocument()
-    expect(fetchSpy).toHaveBeenCalledOnce()
-  })
-
-  it('offers a retry, not "No longer available", when a read fails for another reason', async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(new Response('', { status: 503 }))
-      .mockResolvedValueOnce(new Response('second time'))
-    const l = ledger()
-    seed([
-      l.row(
-        'tool_call',
-        { toolId: 'tool-1', phase: 'post', name: 'Bash', inputRef: 'sha256:in-retry' },
-        { turnId: 'turn-1' },
-      ),
-    ])
-    draw('t:tool-1')
-    fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
-
-    expect(await screen.findByText('second time')).toBeInTheDocument()
-    expect(screen.queryByText('No longer available')).toBeNull()
-    expect(fetchSpy).toHaveBeenCalledTimes(2)
   })
 })
 

@@ -9,7 +9,7 @@ import {
 } from '@/features/workspace/lib/external-buffer-sync'
 import { workspaceRef } from '@/lib/api/documents'
 import { holdScope, onSignal, watchScope } from '@/core/stream/stream'
-import { report } from '@/lib/errors/report'
+import { report, reportBackground } from '@/lib/errors/report'
 import { useResolvedHost } from '@/lib/host-resolve'
 import { useWorkspaceStore } from '../workspace-context'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
@@ -34,7 +34,7 @@ function isStructuralChange(type: string | undefined): boolean {
 
 function reconcileDocuments(wsId: string): void {
   void reconcileWorkspaceDocuments(wsId).catch((err: unknown) =>
-    report(err, { action: 'Check open files against disk' }),
+    reportBackground(err, { action: 'Check open files against disk' }),
   )
 }
 
@@ -63,7 +63,7 @@ export function useWorkspaceFileTree(wsId: string, active: boolean, chatScopeRea
       },
       refused: (problem) => {
         store.getState().fileTreeActions.setFileTreeStatus('failed')
-        report(new UserFacingError(problem?.message ?? `${scope} was refused`), {
+        reportBackground(new UserFacingError(problem?.message ?? `${scope} was refused`), {
           action: 'Follow the file tree',
         })
       },

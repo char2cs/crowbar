@@ -1,15 +1,16 @@
 import { Button } from '@/components/ui/button'
+import type { DraftFile } from '@/features/agent/composer/lib/draft-files'
 import { CloseIcon } from '@/features/agent/shared/agent-icons'
 
-const keys = new WeakMap<File, string>()
+const keys = new WeakMap<DraftFile, string>()
 
-function keyOf(file: File): string {
+function keyOf(file: DraftFile): string {
   const key = keys.get(file) ?? crypto.randomUUID()
   keys.set(file, key)
   return key
 }
 
-export function DraftAttachments(props: { files: File[]; onRemove: (index: number) => void }) {
+export function DraftAttachments(props: { files: DraftFile[]; onRemove: (index: number) => void }) {
   if (props.files.length === 0) return null
   return (
     <ul className="thread-files">
@@ -21,7 +22,7 @@ export function DraftAttachments(props: { files: File[]; onRemove: (index: numbe
             size="icon-xs"
             className="rounded-full"
             aria-label={`Remove ${file.name}`}
-            title={`Remove ${file.name}`}
+            tooltip={`Remove ${file.name}`}
             onClick={() => props.onRemove(index)}
           >
             <CloseIcon />

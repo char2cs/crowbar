@@ -35,7 +35,6 @@ export function FileExplorerStickyAncestors({
             data-is-dir={ancestor.file.isDir}
             data-path={ancestor.file.path}
             data-depth={ancestor.depth}
-            title={ancestor.file.path}
             depth={ancestor.depth}
             indentSize={indentSize}
             baseIndent={SIDEBAR_FILE_ROW_BASE_INDENT + containerInset}

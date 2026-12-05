@@ -13,6 +13,11 @@ describe('MarkdownMessageStatic', () => {
     expect(screen.getByText('Here is what I found.')).toBeInTheDocument()
   })
 
+  it('lets the reader select the answer text', () => {
+    render(<MarkdownMessageStatic>Here is what I found.</MarkdownMessageStatic>)
+    expect(screen.getByText('Here is what I found.').closest('[data-selectable]')).not.toBeNull()
+  })
+
   it('keeps a table an agent answered with', () => {
     render(<MarkdownMessageStatic>{'| a | b |\n| --- | --- |\n| 1 | 2 |'}</MarkdownMessageStatic>)
     expect(screen.getByText('1').closest('td')).not.toBeNull()

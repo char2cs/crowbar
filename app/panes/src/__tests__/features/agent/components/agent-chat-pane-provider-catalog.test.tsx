@@ -84,6 +84,7 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/remote-host'
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
+import { streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'
 
 const providers: AgentProvider[] = [
   {
@@ -300,6 +301,10 @@ describe('a pane on a remote host', () => {
     listGlobalProvidersFn.mockReturnValue(new Promise<AgentProvider[]>((r) => (answer = r)))
 
     await renderPane(store, openChatPane('c9', 'w-remote'))
+    await settle()
+    expect(listGlobalProvidersFn).not.toHaveBeenCalled()
+
+    await act(async () => streamDaemonFor('host-1').deliver({ t: 'synced', scope: 'projects' }))
     await settle()
 
     expect(listGlobalProvidersFn).toHaveBeenCalledExactlyOnceWith('host-1')

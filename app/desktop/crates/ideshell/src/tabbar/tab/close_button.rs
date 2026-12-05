@@ -1,9 +1,9 @@
 use chord::Primary;
 use gpui::{
-    App, CursorStyle, ElementId, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    App, CursorStyle, Div, ElementId, InteractiveElement, IntoElement, MouseButton, ParentElement,
     RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
-use ui::{Icon, Surface, Theme, Tooltip, TooltipSide};
+use ui::{Icon, Palette, Surface, Theme, Tooltip, TooltipSide};
 
 use crate::tabbar::tab::tab_end::TabEnd;
 use crate::tabbar::tab::tab_frame::group_of;
@@ -29,41 +29,57 @@ impl RenderOnce for CloseButton {
         cx: &mut App,
     ) -> impl IntoElement {
         let palette = &Theme::of(cx).palette(Surface::Window);
-        let (rest, ink) = (
-            self.end.rest_opacity(self.state),
-            self.end.ink(self.state, palette),
-        );
         let on_close = self.action;
         let id = format!("strip-close-{}", self.name);
-        let button = div()
+        let button = mark(self.state, self.end, palette)
             .id(ElementId::from(SharedString::from(id.clone())))
-            .size(px(CLOSE))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(ui::radius::MD)
             .cursor(CursorStyle::PointingHand)
-            .opacity(rest)
             .group_hover(group_of(&self.name), |button| button.opacity(HOVER_OPACITY))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(move |_, window, cx| {
                 cx.stop_propagation();
                 on_close(window, cx);
-            })
-            .child(
-                Icon::new(self.end.icon())
-                    .size(px(self.end.glyph()))
-                    .color(ink),
-            );
-        div()
-            .absolute()
-            .right(px(CLOSE_INSET))
-            .top_0()
-            .bottom_0()
-            .flex()
-            .items_center()
-            .child(tipped(&id, self.end, button))
+            });
+        slot(tipped(&id, self.end, button))
     }
+}
+
+pub(crate) fn resting_end(
+    state: TabState,
+    end: TabEnd,
+    palette: &Palette,
+) -> Div {
+    slot(mark(state, end, palette))
+}
+
+fn mark(
+    state: TabState,
+    end: TabEnd,
+    palette: &Palette,
+) -> Div {
+    div()
+        .size(px(CLOSE))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(ui::radius::MD)
+        .opacity(end.rest_opacity(state))
+        .child(
+            Icon::new(end.icon())
+                .size(px(end.glyph()))
+                .color(end.ink(state, palette)),
+        )
+}
+
+fn slot(button: impl IntoElement) -> Div {
+    div()
+        .absolute()
+        .right(px(CLOSE_INSET))
+        .top_0()
+        .bottom_0()
+        .flex()
+        .items_center()
+        .child(button)
 }
 
 fn tipped(

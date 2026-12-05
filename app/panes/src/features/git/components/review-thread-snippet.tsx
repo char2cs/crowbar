@@ -65,7 +65,7 @@ export function ReviewThreadSnippet({ wsId, thread }: { wsId: string; thread: Re
   }
   if (snippet.patch === null) return null
   return (
-    <div className="border-b border-border" data-testid="review-thread-snippet">
+    <div className="border-b border-border" data-testid="review-thread-snippet" data-selectable>
       <PatchDiff patch={snippet.patch} options={options} selectedLines={selected} />
     </div>
   )

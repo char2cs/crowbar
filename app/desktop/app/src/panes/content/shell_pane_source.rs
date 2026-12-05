@@ -8,7 +8,6 @@ use crate::panes::kinds::serials::Serials;
 use crate::panes::tracking::dirty_panes::DirtyPanes;
 use crate::panes::tracking::titles::Titles;
 
-mod branch_review;
 pub(crate) mod chat_name;
 pub(crate) mod file_icon;
 pub(crate) mod pane_chrome;
@@ -17,7 +16,6 @@ mod read_only;
 
 pub(crate) type ChatGlyphs = std::rc::Rc<dyn Fn(&str) -> Option<String>>;
 pub(crate) type ChatNames = std::rc::Rc<dyn Fn(&str) -> Option<String>>;
-pub(crate) type ChatReviews = std::rc::Rc<dyn Fn(&str) -> bool>;
 pub(crate) use crate::panes::editor::chat_locks::ChatLocks;
 pub(crate) type FileIcons = std::rc::Rc<dyn Fn() -> sidebar::IconTheme>;
 pub(crate) type PanePreviews = std::rc::Rc<dyn Fn(&PaneId, &App) -> Option<AnyElement>>;
@@ -30,7 +28,6 @@ pub(crate) struct ShellPaneSource {
     dirty: DirtyPanes,
     glyphs: ChatGlyphs,
     names: ChatNames,
-    reviews: ChatReviews,
     locks: ChatLocks,
     icons: (FileIcons, std::rc::Rc<ui::MaterialTable>),
     previews: PanePreviews,
@@ -52,7 +49,6 @@ impl ShellPaneSource {
             dirty: DirtyPanes::default(),
             glyphs: std::rc::Rc::new(|_| None),
             names: std::rc::Rc::new(|_| None),
-            reviews: std::rc::Rc::new(|_| false),
             locks: std::rc::Rc::new(|_| false),
             icons: (
                 std::rc::Rc::new(sidebar::IconTheme::default),

@@ -1,4 +1,4 @@
-import { report } from '@/lib/errors/report'
+import { reportBackground } from '@/lib/errors/report'
 import { wsManager } from '@/core/stream/ws-manager'
 import { qualify } from '@/lib/host-path'
 import { decodeFrame, FrameError, type Frame } from '@/core/stream/frames'
@@ -159,7 +159,7 @@ export class HostStream {
 
   private dropScope(scope: string, why: unknown, problem?: Problem): void {
     const told = [...(this.watches.get(scope) ?? [])].filter((w) => w.refused)
-    if (told.length === 0) report(why, { action: `Stream ${scope}` })
+    if (told.length === 0) reportBackground(why, { action: `Stream ${scope}` })
     this.current.delete(scope)
     if (this.holds.delete(scope) && this.ready) this.send({ op: 'unsub', scope })
     for (const w of told) w.refused?.(problem)
@@ -177,7 +177,7 @@ export class HostStream {
   private onFrame(f: Frame): void {
     if (f.t === 'ready') return this.onReady(f.epoch)
     if (f.t === 'error') {
-      return report(new UserFacingError(f.problem.message), { action: 'Stream' })
+      return reportBackground(new UserFacingError(f.problem.message), { action: 'Stream' })
     }
     if (!this.holds.has(f.scope)) return
     this.handler(f.scope)?.frame(this.hostId, f)
@@ -197,7 +197,7 @@ export class HostStream {
   }
 
   private askAgain(scope: string, err: unknown): void {
-    report(err, { action: `Stream ${scope}` })
+    reportBackground(err, { action: `Stream ${scope}` })
     if (this.awaiting.has(scope)) this.snapshotFailed(scope)
     if ((this.failures.get(scope) ?? 0) < 2) this.resubscribe(scope)
   }
@@ -211,7 +211,7 @@ export class HostStream {
       const scope = err instanceof FrameError ? err.scope : undefined
       if (scope === PROJECTS && this.holds.has(scope)) this.askAgain(scope, err)
       else if (scope && this.holds.has(scope)) this.dropScope(scope, err)
-      else if (!scope) report(err, { action: 'Stream' })
+      else if (!scope) reportBackground(err, { action: 'Stream' })
       return
     }
     this.onFrame(f)

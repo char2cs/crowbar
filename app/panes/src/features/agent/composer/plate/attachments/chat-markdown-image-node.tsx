@@ -35,7 +35,6 @@ function ZoomableChatImage({ src, alt }: { src: string; alt: string }) {
       <button
         type="button"
         onClick={lightbox.show}
-        title="Click to expand"
         className="group/zoom relative inline-block cursor-zoom-in rounded"
       >
         <img

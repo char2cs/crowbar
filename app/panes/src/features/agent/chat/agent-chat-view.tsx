@@ -12,7 +12,11 @@ import { declaredModel } from '@/features/agent/lib/staged-selection'
 import type { RowActions } from '@/features/agent/transcript/rows/transcript-row'
 import type { AgentTerminalAnswer } from '@/features/agent/api/agent-chat-reads'
 import type { AgentProvider, PromptMoment } from '@/features/agent/api/agent-providers-api'
-import { acceptsTyping, resolveComposerState } from '@/features/agent/composer/lib/composer-state'
+import {
+  acceptsTyping,
+  OFFLINE_SEND_REASON,
+  resolveComposerState,
+} from '@/features/agent/composer/lib/composer-state'
 import {
   ComposerSlashPicker,
   type PickerItem,
@@ -216,6 +220,7 @@ export function AgentChatView({
 
   const enqueueDraft = (text?: string) => {
     if (agentNote) return composer.setError(agentNote)
+    if (offline) return composer.setError(OFFLINE_SEND_REASON)
     const stagedProvider = effectiveProviderId === providerId ? '' : effectiveProviderId
     const result = prompts.send({
       text: chatPromptToSend(text ?? composer.read()),
@@ -421,7 +426,7 @@ export function AgentChatView({
                 onSend: () => enqueueDraft(),
                 onStop: handleStop,
                 onOpenTerminal,
-                takeoverContainer: chatSurfaceEl,
+                surface: chatSurfaceEl,
                 controls: (
                   <>
                     <SelectionCluster {...selection} model={shownModel} />

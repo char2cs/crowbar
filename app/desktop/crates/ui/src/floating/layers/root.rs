@@ -7,7 +7,7 @@ use raw_window_handle::RawWindowHandle;
 use crate::WindowActivity;
 use crate::floating::layers::owner::Owner;
 use crate::floating::layers::painted::Painted;
-use crate::floating::layers::registry::{Registry, raw_handle};
+use crate::floating::layers::registry::{Registry, covered, raw_handle};
 use crate::floating::portal::layer::Layer;
 use crate::foundation::{Theme, opaque_debug};
 
@@ -34,7 +34,7 @@ impl Root {
         let raw = raw_handle(window);
         let below = owner.read(cx).raw();
         if let (Some(host), Some(raw), Some(below)) = (Registry::host(cx), raw, below) {
-            host.cover(raw, below);
+            covered(&*host, below, window, cx);
             host.shape(raw, &[], &[]);
         }
         Self {

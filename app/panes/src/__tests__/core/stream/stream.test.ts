@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as reporting from '@/lib/errors/report'
+import { toastManager } from '@/lib/toast-manager'
 import { entityStore } from '@/core/entities/entity-store'
 import {
   holding,
@@ -83,6 +83,11 @@ beforeAll(() => {
   startStream()
 })
 
+const failures = () => ({
+  toasts: vi.spyOn(toastManager, 'add'),
+  logged: vi.spyOn(console, 'error').mockImplementation(() => {}),
+})
+
 const sentBesidesProjects = () =>
   socket.sent.filter((m) => (m as { scope?: string }).scope !== 'projects')
 
@@ -159,8 +164,8 @@ describe('the one stream', () => {
     expect(socket.sent).toEqual([{ op: 'sub', scope: 'chat:a' }])
   })
 
-  it('a closed refused frame reports its problem once and drops the scope', () => {
-    const report = vi.spyOn(reporting, 'report').mockImplementation(() => {})
+  it('a closed refused frame no watch tells is logged once, never toasted, and drops the scope', () => {
+    const { toasts, logged } = failures()
     const release = hold('chat:a')
     socket.deliver({
       t: 'closed',
@@ -168,8 +173,9 @@ describe('the one stream', () => {
       reason: 'refused',
       problem: { code: 'not_found', message: 'no such chat' },
     })
-    expect(report).toHaveBeenCalledTimes(1)
-    expect((report.mock.calls[0][0] as Error).message).toBe('no such chat')
+    expect(toasts).not.toHaveBeenCalled()
+    expect(logged).toHaveBeenCalledTimes(1)
+    expect((logged.mock.calls[0][1] as Error).message).toBe('no such chat')
 
     socket.sent.length = 0
     reconnect()
@@ -177,23 +183,25 @@ describe('the one stream', () => {
     expect(sentBesidesProjects()).toEqual([])
   })
 
-  it('an undecodable frame is reported once and its scope dropped', () => {
-    const report = vi.spyOn(reporting, 'report').mockImplementation(() => {})
+  it('an undecodable frame is logged once, never toasted, and its scope dropped', () => {
+    const { toasts, logged } = failures()
     hold('chat:a')
     socket.deliver({ t: 'synced', scope: 'chat:a', surprise: true })
     socket.deliver({ t: 'synced', scope: 'chat:a', surprise: true })
-    expect(report).toHaveBeenCalledTimes(1)
+    expect(logged).toHaveBeenCalledTimes(1)
+    expect(toasts).not.toHaveBeenCalled()
 
     socket.sent.length = 0
     reconnect()
     expect(sentBesidesProjects()).toEqual([])
   })
 
-  it('an undecodable projects frame is reported and the projects asked for again, never let go', () => {
-    const report = vi.spyOn(reporting, 'report').mockImplementation(() => {})
+  it('an undecodable projects frame is logged and the projects asked for again, never let go', () => {
+    const { toasts, logged } = failures()
     socket.deliver({ t: 'synced', scope: 'projects' })
     socket.deliver({ t: 'synced', scope: 'projects', surprise: true })
-    expect(report).toHaveBeenCalledTimes(1)
+    expect(logged).toHaveBeenCalledTimes(1)
+    expect(toasts).not.toHaveBeenCalled()
     expect(socket.sent).toEqual([
       { op: 'unsub', scope: 'projects' },
       { op: 'sub', scope: 'projects' },
@@ -217,14 +225,15 @@ describe('the one stream', () => {
     expect(failed).toHaveBeenLastCalledWith(1)
   })
 
-  it('an error frame is reported and drops no scope', () => {
-    const report = vi.spyOn(reporting, 'report').mockImplementation(() => {})
+  it('an error frame is logged, never toasted, and drops no scope', () => {
+    const { toasts, logged } = failures()
     hold('chat:a')
     socket.deliver({
       t: 'error',
       problem: { code: 'invalid_argument', message: 'stream: unknown op' },
     })
-    expect(report).toHaveBeenCalledTimes(1)
+    expect(logged).toHaveBeenCalledTimes(1)
+    expect(toasts).not.toHaveBeenCalled()
 
     socket.sent.length = 0
     reconnect()
@@ -320,7 +329,7 @@ describe('the one stream', () => {
   })
 
   it('a refusal a scope watch hears is its to tell, not reported, and the scope is let go', () => {
-    const report = vi.spyOn(reporting, 'report').mockImplementation(() => {})
+    const { toasts, logged } = failures()
     const refused = vi.fn()
     cleanups.push(watchScope(L, 'doc:/tmp/a', { refused }))
     hold('doc:/tmp/a')
@@ -329,7 +338,8 @@ describe('the one stream', () => {
     socket.deliver({ t: 'closed', scope: 'doc:/tmp/a', reason: 'refused', problem })
 
     expect(refused).toHaveBeenCalledWith(problem)
-    expect(report).not.toHaveBeenCalled()
+    expect(toasts).not.toHaveBeenCalled()
+    expect(logged).not.toHaveBeenCalled()
     expect(holding(L, 'doc:/tmp/a')).toBe(false)
   })
 
@@ -353,7 +363,7 @@ describe('the one stream', () => {
   })
 
   it('a scope let go or refused is not synced to the next watch on it', () => {
-    vi.spyOn(reporting, 'report').mockImplementation(() => {})
+    failures()
     const release = hold('doc:/tmp/b')
     socket.deliver({ t: 'synced', scope: 'doc:/tmp/b' })
     release()

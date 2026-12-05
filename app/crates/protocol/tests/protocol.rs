@@ -1,8 +1,8 @@
 use protocol::{
-    CommandId, DisplayText, DocumentPath, EventName, ExtensionId, ExtensionStatus, KeyBinding,
-    KeyChord, Lifecycle, MethodName, OpenMode, PaneFrame, PaneId, PaneOpen, PaneState, PaneTitle,
-    PaneTypeId, Params, RequestId, SDK_VERSION, SETTINGS_FRAME_VERSION, SdkVersion, SettingKey,
-    SettingValues, ShellFrame, SpaceId, StatusKind, ThemeTokens, decode_pane_frame,
+    CommandId, DisplayText, DocumentPath, EventName, ExtensionId, ExtensionStatus, ExternalUrl,
+    KeyBinding, KeyChord, Lifecycle, MethodName, OpenMode, PaneFrame, PaneId, PaneOpen, PaneState,
+    PaneTitle, PaneTypeId, Params, RequestId, SDK_VERSION, SETTINGS_FRAME_VERSION, SdkVersion,
+    SettingKey, SettingValues, ShellFrame, SpaceId, StatusKind, ThemeTokens, decode_pane_frame,
     decode_shell_frame, encode,
 };
 use serde_json::json;
@@ -35,6 +35,7 @@ fn every_pane_frame_round_trips() {
             type_id,
             params: Params::default().with("threadId", "t").unwrap(),
             file: Some(DocumentPath::new("src/a.ts").unwrap()),
+            url: None,
             mode: OpenMode::Preview,
         }),
         PaneFrame::SetTitle {
@@ -193,6 +194,24 @@ fn a_pane_cannot_claim_an_identity() {
     );
 }
 
+#[test]
+fn a_pane_open_names_the_page_a_browser_opens_at() {
+    let text = r#"{"sdk":1,"kind":"pane.open","typeId":"core.browser","params":{},"url":"https://example.com/docs"}"#;
+    let expected = PaneFrame::Open(PaneOpen {
+        type_id: PaneTypeId::new("core.browser").unwrap(),
+        params: Params::default(),
+        file: None,
+        url: Some(ExternalUrl::new("https://example.com/docs").unwrap()),
+        mode: OpenMode::Kept,
+    });
+    assert_eq!(decode_pane_frame(text).unwrap(), expected);
+    let script = text.replace("https://example.com/docs", "javascript:alert(1)");
+    assert!(
+        decode_pane_frame(&script).is_err(),
+        "no script runs as a page"
+    );
+}
+
 fn editor_open(
     file: Option<&str>,
     mode: OpenMode,
@@ -201,6 +220,7 @@ fn editor_open(
         type_id: PaneTypeId::new("core.editor")?,
         params: Params::default(),
         file: file.map(DocumentPath::new).transpose()?,
+        url: None,
         mode,
     }))
 }

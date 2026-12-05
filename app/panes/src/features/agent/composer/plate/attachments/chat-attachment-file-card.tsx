@@ -19,6 +19,7 @@ import {
   fetchChatAttachmentMetadata,
   parseChatAttachmentRef,
 } from './chat-asset-resolver'
+import { chatFileHref, openChatFileLink } from './chat-file-link'
 import { ATTACHMENT_BOX_CLASS } from './attachment-box'
 
 const UNITS = ['KB', 'MB', 'GB', 'TB']
@@ -116,21 +117,41 @@ function ChatAttachmentFileCard(props: FileCardProps) {
   )
 }
 
-function useCardTarget(element: TLinkElement) {
+function useChatWorkspace(): string | null {
   const asset = useMarkdownAsset()
+  return asset && 'wsId' in asset ? asset.wsId : null
+}
+
+function cardTarget(element: TLinkElement, wsId: string | null) {
   const parsed = parseChatAttachmentRef(element.url)
-  if (!parsed || !asset || !('wsId' in asset)) return null
-  return { wsId: asset.wsId, attachmentRef: element.url, filename: parsed.filename }
+  if (!parsed || wsId === null) return null
+  return { wsId, attachmentRef: element.url, filename: parsed.filename }
+}
+
+function ChatFileLink({
+  wsId,
+  ...props
+}: PlateElementProps<TLinkElement> & { wsId: string | null }) {
+  const fileLink =
+    wsId === null
+      ? undefined
+      : {
+          href: chatFileHref(props.element.url),
+          open: (href: string) => openChatFileLink(href, wsId),
+        }
+  return <LinkElement {...props} fileLink={fileLink} />
 }
 
 export function ChatLinkElement(props: PlateElementProps<TLinkElement>) {
-  const card = useCardTarget(props.element)
-  if (!card) return <LinkElement {...props} />
+  const wsId = useChatWorkspace()
+  const card = cardTarget(props.element, wsId)
+  if (!card) return <ChatFileLink {...props} wsId={wsId} />
   return <ChatAttachmentFileCard {...props} {...card} />
 }
 
 export function ChatLinkElementStatic(props: PlateElementProps<TLinkElement>) {
-  const card = useCardTarget(props.element)
-  if (!card) return <LinkElement {...props} />
+  const wsId = useChatWorkspace()
+  const card = cardTarget(props.element, wsId)
+  if (!card) return <ChatFileLink {...props} wsId={wsId} />
   return <FileCardAnchor {...props} {...card} />
 }

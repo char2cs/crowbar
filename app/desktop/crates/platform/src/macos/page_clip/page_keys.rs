@@ -3,6 +3,15 @@ use objc2::runtime::{AnyClass, Bool, Imp, Sel};
 use objc2::{msg_send, sel};
 use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSView};
 
+#[expect(unsafe_code, reason = "reads the superview")]
+pub(super) fn hand_keys_up(view: &NSView) {
+    // SAFETY: the superview is read on the main thread, which owns the tree.
+    let parent = unsafe { view.superview() };
+    if let Some(window) = view.window() {
+        window.makeFirstResponder(parent.as_deref().map(|view| &**view));
+    }
+}
+
 // PLATFORM: macos the holder is asked for a key before the page it holds, and takes back only a chord, as a key equivalent: gpui drops a keyDown repeating one.
 pub(super) fn keep_from_holder(holder: &NSView) {
     // SAFETY: `class` returns the view's class, which lives for the process.

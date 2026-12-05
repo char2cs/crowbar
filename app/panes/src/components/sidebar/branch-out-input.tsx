@@ -42,7 +42,6 @@ export function BranchOutInput({ row }: { row: SidebarRow }) {
           role="alert"
           className={cn(ROW_SUBLABEL, 'text-destructive')}
           style={rowSubStyle(metrics)}
-          title={error}
         >
           {error}
         </span>

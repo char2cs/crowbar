@@ -120,7 +120,6 @@ export function ChatOrigin({
     return (
       <span
         data-testid="review-message-chat-deleted"
-        title="The chat this came from has been deleted"
         className="min-w-0 truncate text-xs text-muted-foreground/60 italic"
       >
         Deleted chat
@@ -131,7 +130,6 @@ export function ChatOrigin({
     <button
       type="button"
       data-testid="review-message-chat-link"
-      title={`Open ${title}`}
       onClick={() =>
         windowPaneStore.getState().paneActions.openChat(chatId, {
           projectId: resolveChatProjectId(chatId, wsId) ?? undefined,

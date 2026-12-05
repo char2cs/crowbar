@@ -53,5 +53,18 @@ export function bootPane(typeId: string): BootedPane {
   installPreviewOpener(async (doc) =>
     client.open('core.editor', {}, { file: doc.path, mode: 'preview' }),
   )
+  document.addEventListener('contextmenu', suppressStockMenu)
   return { client, container }
+}
+
+const EDITABLE = 'input, textarea, [contenteditable]:not([contenteditable="false"])'
+
+function suppressStockMenu(event: MouseEvent): void {
+  if (event.defaultPrevented || !(event.target instanceof Element)) return
+  const hit = document.elementFromPoint(event.clientX, event.clientY)
+  if (event.target.closest(EDITABLE) || hit?.closest(EDITABLE)) return
+  const selection = window.getSelection()
+  if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(event.target))
+    return
+  event.preventDefault()
 }

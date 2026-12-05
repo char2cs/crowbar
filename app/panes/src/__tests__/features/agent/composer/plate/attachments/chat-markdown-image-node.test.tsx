@@ -85,7 +85,7 @@ describe('chat attachment images', () => {
       )
       expect(screen.getAllByAltText('a photo')).toHaveLength(1)
 
-      fireEvent.click(screen.getByTitle('Click to expand'))
+      fireEvent.click(screen.getByRole('button', { name: 'a photo' }))
 
       expect(screen.getAllByAltText('a photo')).toHaveLength(2)
     })
@@ -95,7 +95,7 @@ describe('chat attachment images', () => {
         <MarkdownMessage>{'![a photo](https://example.com/photo.png)'}</MarkdownMessage>,
       )
 
-      fireEvent.click(screen.getByTitle('Click to expand'))
+      fireEvent.click(screen.getByRole('button', { name: 'a photo' }))
 
       expect(screen.getAllByAltText('a photo')).toHaveLength(2)
     })
@@ -106,7 +106,7 @@ describe('chat attachment images', () => {
           {'![a photo](https://example.com/photo.png)'}
         </MarkdownMessageStatic>,
       )
-      fireEvent.click(screen.getByTitle('Click to expand'))
+      fireEvent.click(screen.getByRole('button', { name: 'a photo' }))
       expect(screen.getAllByAltText('a photo')).toHaveLength(2)
 
       fireEvent.click(screen.getByRole('button', { name: 'Close' }))
@@ -119,7 +119,7 @@ describe('chat attachment images', () => {
       const md = `\`\`\`excalidraw:AbC123xy\n${scene}\n\`\`\`\n\n![diagram](chats/c1/attachments/diagram.png)`
       renderWithDnd(<MarkdownMessage>{md}</MarkdownMessage>)
 
-      expect(screen.queryByTitle('Click to expand')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'diagram' })).toBeNull()
     })
   })
 })

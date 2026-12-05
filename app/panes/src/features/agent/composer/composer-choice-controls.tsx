@@ -116,7 +116,7 @@ export function ChoiceButtons({
             variant={role === 'primary' ? 'default' : 'outline'}
             className={role === 'primary' ? undefined : 'bg-background'}
             disabled={busy}
-            title={option.description || undefined}
+            tooltip={option.description || undefined}
             onClick={() => onPick(option)}
           >
             {labelOf(option)}

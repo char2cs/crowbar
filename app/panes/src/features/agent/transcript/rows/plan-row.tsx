@@ -18,7 +18,7 @@ function PlanRowBody({ item }: { item: PlanSnapshotItem }) {
           <CaretRightIcon size={12} />
         </button>
         {open && (
-          <ol className="plan">
+          <ol className="plan" data-selectable>
             {item.items.map((step, i) => (
               // react-doctor-disable-next-line no-array-index-as-key -- a replaced plan's steps carry no id; the text is part of the key
               <li key={step.id ?? `${i}-${step.text}`} data-status={step.status}>

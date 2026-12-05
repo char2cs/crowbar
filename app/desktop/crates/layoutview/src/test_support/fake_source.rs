@@ -8,7 +8,6 @@ use gpui::{
 use layout::{PaneInstance, TabId};
 use protocol::PaneId;
 
-use crate::host::branch_review::BranchReview;
 use crate::host::pane_chrome::PaneChrome;
 use crate::host::pane_content::PaneContent;
 use crate::host::pane_detach::PaneDetach;
@@ -19,7 +18,6 @@ pub(crate) struct FakeSource {
     native: Vec<PaneId>,
     chrome: Vec<(PaneId, f32)>,
     looks: Vec<(PaneId, TabLook)>,
-    reviewing: Vec<PaneId>,
     previews: Vec<PaneId>,
     pub(crate) previewed: Rc<Cell<usize>>,
     pub(crate) looked: Rc<Cell<usize>>,
@@ -38,7 +36,6 @@ impl FakeSource {
             native: Vec::new(),
             chrome: Vec::new(),
             looks: Vec::new(),
-            reviewing: Vec::new(),
             previews: Vec::new(),
             previewed: Rc::default(),
             looked: Rc::default(),
@@ -86,23 +83,6 @@ impl FakeSource {
     ) -> Self {
         self.previews.push(pane);
         self
-    }
-
-    pub(crate) fn reviewing(
-        mut self,
-        chat: PaneId,
-    ) -> Self {
-        self.reviewing.push(chat);
-        self
-    }
-}
-
-impl BranchReview for FakeSource {
-    fn reviews_branch(
-        &self,
-        chat: &PaneInstance,
-    ) -> bool {
-        self.reviewing.contains(&chat.pane_id)
     }
 }
 

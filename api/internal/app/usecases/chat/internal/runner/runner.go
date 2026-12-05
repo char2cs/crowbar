@@ -48,6 +48,7 @@ type Runners struct {
 	phases     *phases
 	snapshots  Snapshotter
 	background *backgroundWork
+	unviewed   *unviewedChats
 }
 
 type Deps struct {
@@ -97,6 +98,7 @@ func New(d Deps) *Runners {
 		phases:         newPhases(),
 		snapshots:      d.Snapshots,
 		background:     newBackgroundWork(),
+		unviewed:       newUnviewedChats(),
 
 		conversations: d.Conversations,
 		providers:     d.Providers,

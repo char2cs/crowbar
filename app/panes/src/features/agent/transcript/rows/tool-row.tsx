@@ -9,6 +9,7 @@ import {
 } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { FlickerSpinner } from '@/components/ui/flicker-spinner'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { TurnDiffPreview } from '@/features/agent/activity/turn-diff-preview'
 import { useLiveText } from '@/features/agent/hooks/use-chat-feed'
 import { describeResolvedChoice } from '@/features/agent/composer/lib/ask-labels'
@@ -85,11 +86,7 @@ function Label({ item, waiting }: { item: ToolItem; waiting: boolean }) {
       <span className="tool-call-verb" data-live={live}>
         {verb}
       </span>
-      {subject && (
-        <span className="tool-call-subject" title={subject.full}>
-          {subject.display}
-        </span>
-      )}
+      {subject && <span className="tool-call-subject">{subject.display}</span>}
     </span>
   )
 }
@@ -117,7 +114,7 @@ function ToolRowBody({ chatId, item }: { chatId: string; item: ToolItem }) {
     [awaiting],
   )
   const summary = (
-    <span className="tool-call-summary" title={cost || undefined}>
+    <span className="tool-call-summary">
       <StatusGlyph status={status} outcome={outcome} />
       <span className="kind" data-tool-kind={body.kind}>
         <Icon size={12} />
@@ -140,6 +137,7 @@ function ToolRowBody({ chatId, item }: { chatId: string; item: ToolItem }) {
       )}
     </span>
   )
+  const costed = cost ? <WithTooltip trigger={summary} content={cost} /> : summary
   return (
     <article
       className="row activity-tool-row"
@@ -153,7 +151,7 @@ function ToolRowBody({ chatId, item }: { chatId: string; item: ToolItem }) {
         <ul className="tools">
           <li data-status={awaiting ? 'awaiting_approval' : status} ref={reveal}>
             <div className="tool-row">
-              {summary}
+              {costed}
               {expandable && (
                 <button
                   type="button"
@@ -175,7 +173,11 @@ function ToolRowBody({ chatId, item }: { chatId: string; item: ToolItem }) {
               <ShowFull chatId={chatId} id={item.id} fullSeq={item.fullSeq} what="diff" />
             )}
             {open && (body.output || body.error) && (
-              <pre className="tool-call-output" data-testid="agent-tool-short-output">
+              <pre
+                className="tool-call-output"
+                data-testid="agent-tool-short-output"
+                data-selectable
+              >
                 {plain(body.output || body.error || '')}
               </pre>
             )}

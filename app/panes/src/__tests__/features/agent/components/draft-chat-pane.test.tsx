@@ -6,35 +6,23 @@ import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import * as drafts from '@/components/layout/draft-thread'
 import * as threads from '@/components/layout/thread-create'
 import * as uploads from '@/features/agent/api/upload-chat-attachment'
+import { deliverShellFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
 import { observeResizes, rect } from '@/__tests__/__fixtures__/transcript-layout'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
 import { readDraft } from '@/features/agent/composer/lib/draft-persistence'
 import * as outbox from '@/features/agent/stores/chat-outbox'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
+import { provider } from '@/__tests__/__fixtures__/agent-chat'
 import { useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
 import { useDraftPickStore } from '@/features/agent/composer/lib/draft-pick'
 import { chatValueToMarkdown } from '@/features/agent/composer/plate/chat-composer-serialization'
 import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
 
-const claude: AgentProvider = {
-  id: 'claude',
-  displayName: 'Claude',
-  icon: '<svg></svg>',
-  connected: true,
-  enabled: true,
-  mcpEnabled: true,
-  modelSelect: true,
-  effortSelect: true,
-  models: ['sonnet'],
-  efforts: { sonnet: ['low', 'high'] },
-  compaction: false,
-  hasTerminal: true,
-  hotswap: false,
-  terminalStartHere: true,
-  permissionLevels: ['guarded', 'trusted'],
-}
+const agent = provider('agent-a', 'Agent A', {
+  ...{ modelSelect: true, effortSelect: true, hotswap: false, terminalStartHere: true },
+  ...{ models: ['m1'], efforts: { m1: ['low', 'high'] }, permissionLevels: ['guarded', 'trusted'] },
+})
 
 const platform = vi.hoisted(() => ({ mobile: false }))
 const catalog = vi.hoisted(() => ({ providers: [] as unknown[] }))
@@ -139,7 +127,7 @@ async function sendThenPark() {
 
 beforeEach(() => {
   platform.mobile = false
-  catalog.providers = [claude]
+  catalog.providers = [agent]
   localStorage.clear()
   useDraftFilesStore.setState({}, true)
   useDraftPickStore.setState({}, true)
@@ -176,13 +164,13 @@ describe('DraftChatPane', () => {
   })
 
   it('defaults to an enabled agent that is installed, not the first enabled one', () => {
-    const missing = { ...claude, id: 'missing', displayName: 'Missing', connected: false }
-    const off = { ...claude, id: 'off', displayName: 'Off', enabled: false }
-    catalog.providers = [missing, off, claude]
+    const missing = { ...agent, id: 'missing', displayName: 'Missing', connected: false }
+    const off = { ...agent, id: 'off', displayName: 'Off', enabled: false }
+    catalog.providers = [missing, off, agent]
 
     render(pane())
 
-    expect(screen.getByRole('button', { name: /Agent:/ })).toHaveAccessibleName(/Claude/)
+    expect(screen.getByRole('button', { name: /Agent:/ })).toHaveAccessibleName(/Agent A/)
   })
 
   it('offers to start only once something is typed, under no hint rows', async () => {
@@ -379,7 +367,7 @@ describe('DraftChatPane', () => {
     expect(listed('image.png')).toHaveLength(0)
   })
 
-  it('holds each pasted image, then sends them without words once the thread exists', async () => {
+  it('holds pasted images and a shell-dropped path, then sends them once the thread exists', async () => {
     const ref = 'chats/c1/attachments/image.png'
     const upload = vi
       .spyOn(uploads, 'uploadChatAttachment')
@@ -390,16 +378,20 @@ describe('DraftChatPane', () => {
     const images = [png(), png()]
 
     for (const image of images) await pasteEvent(image)
+    fireEvent.dragOver(box(), { dataTransfer: { types: ['Files'], files: [] } })
+    deliverShellFileDrop({ x: 0, y: 0 }, ['/Users/me/b.txt'])
 
     expect(listed('image.png')).toHaveLength(2)
+    expect(await screen.findByRole('button', { name: 'Remove b.txt' })).toBeInTheDocument()
     expect(upload).not.toHaveBeenCalled()
     expect(start()).toBeEnabled()
     await pressSend()
     await create.accept('c1')
 
-    expect(upload.mock.calls.map((call) => call[2])).toEqual(images.map((file) => ({ file })))
+    const held = [...images.map((file) => ({ file })), { path: '/Users/me/b.txt' }]
+    expect(upload.mock.calls.map((call) => call[2])).toEqual(held)
     const link = `![image.png](${ref})`
-    expect(sent.mock.calls[0]![2].text.trim()).toBe(`${link}\n\n${link}`)
+    expect(sent.mock.calls[0]![2].text.trim()).toBe(`${link}\n\n${link}\n\n${link}`)
   })
 
   it('holds a dropped file and a pasted text too large to sit inline', async () => {

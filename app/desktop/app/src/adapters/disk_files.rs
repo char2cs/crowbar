@@ -39,6 +39,13 @@ impl ByteSource for DiskFiles {
     ) -> io::Result<Vec<u8>> {
         std::fs::read(path)
     }
+
+    fn is_folder(
+        &self,
+        path: &Path,
+    ) -> bool {
+        path.is_dir()
+    }
 }
 
 #[cfg(test)]
@@ -59,6 +66,11 @@ mod tests {
         );
         let missing = files.read(Path::new("/nonexistent-crowbar/layout.json"));
         assert_eq!(missing.unwrap_err().kind(), ErrorKind::NotFound);
+        assert!(
+            files.is_folder(Path::new(env!("CARGO_MANIFEST_DIR"))),
+            "folder"
+        );
+        assert!(!files.is_folder(Path::new(MANIFEST)), "a file is no folder");
     }
 
     #[test]

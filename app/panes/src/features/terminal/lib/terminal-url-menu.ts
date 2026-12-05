@@ -1,8 +1,8 @@
 import type { ContextMenuItem } from '@/components/ui/context-menu'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { toast } from '@/features/window/stores/toast-store'
-import { isDesktopApp, showNativeContextMenu } from '@/lib/crowbar-bridge'
-import { openWorkspaceLink, refuseRemoteLoopback } from '@/lib/workspace-link'
+import { copyItem, defaultBrowserItem } from '@/components/ui/link-menu'
+import { hasNativeMenu, showNativeMenu } from '@/components/ui/native-menu'
+import { refuseRemoteLoopback } from '@/lib/workspace-link'
 
 export interface TerminalView {
   workspaceId: string
@@ -15,21 +15,13 @@ export async function showTerminalUrlMenu(
   view: TerminalView,
 ): Promise<void> {
   const { workspaceId, paneId } = view
-  const openInDefaultBrowser = () => {
-    openWorkspaceLink(url, workspaceId).catch((error: unknown) => {
-      console.error('Failed to open link:', error)
-    })
-  }
-  if (!isDesktopApp()) {
-    openInDefaultBrowser()
+  const inDefaultBrowser = defaultBrowserItem(url, workspaceId)
+  if (!hasNativeMenu()) {
+    inDefaultBrowser.onClick()
     return
   }
   const items: ContextMenuItem[] = [
-    {
-      id: 'open-default-browser',
-      label: 'Open in Default Browser',
-      onClick: openInDefaultBrowser,
-    },
+    inDefaultBrowser,
     {
       id: 'open-crowbar-browser',
       label: 'Open in Crowbar Browser',
@@ -41,16 +33,10 @@ export async function showTerminalUrlMenu(
           .bufferActions.openContent({ type: 'browser', url, workspaceId }, { paneId })
       },
     },
-    {
-      id: 'copy-link',
-      label: 'Copy Link',
-      onClick: () => {
-        navigator.clipboard.writeText(url).catch(() => toast.error('Could not copy link', url))
-      },
-    },
+    copyItem('copy-link', 'Copy Link', url),
   ]
   try {
-    await showNativeContextMenu(items, position)
+    await showNativeMenu(items, position)
   } catch (error) {
     console.error('Failed to show link menu:', error)
   }

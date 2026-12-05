@@ -98,4 +98,13 @@ impl ByteSource for MemoryFiles {
     ) -> Result<Vec<u8>> {
         self.read(path).map(String::into_bytes)
     }
+
+    fn is_folder(
+        &self,
+        path: &Path,
+    ) -> bool {
+        self.lock()
+            .keys()
+            .any(|held| held != path && held.starts_with(path))
+    }
 }

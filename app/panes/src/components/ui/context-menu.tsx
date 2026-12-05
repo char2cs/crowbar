@@ -5,9 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
 
 import { cn } from '@/lib/utils'
-import { isDesktopApp, showNativeContextMenu } from '@/lib/crowbar-bridge'
-import { canAskShellMenu, popShellMenu } from '@/sdk/shell-menu'
-import type { ShellMenuEntry } from '@/sdk/shell-menu-entry'
+import { hasNativeMenu, showNativeMenu } from '@/components/ui/native-menu'
 
 export interface ContextMenuItem {
   id: string
@@ -180,40 +178,6 @@ export function useContextMenu<T = unknown>() {
   }, [])
 
   return { ...state, open, openAt, close }
-}
-
-function hasNativeMenu(): boolean {
-  return canAskShellMenu() || isDesktopApp()
-}
-
-async function showNativeMenu(
-  items: ContextMenuItem[],
-  position: { x: number; y: number },
-  isCancelled: () => boolean,
-): Promise<void> {
-  if (!canAskShellMenu()) return showNativeContextMenu(items, position, isCancelled)
-  await Promise.resolve()
-  if (isCancelled()) return
-  const path = await popShellMenu(toShellEntries(items), position)
-  if (!isCancelled()) itemAt(items, path)?.onClick()
-}
-
-function toShellEntries(items: ContextMenuItem[]): ShellMenuEntry[] {
-  return items.map((item): ShellMenuEntry => {
-    if (item.separator) return { kind: 'separator' }
-    const enabled = !item.disabled
-    if (item.items && item.items.length > 0) {
-      return { kind: 'submenu', label: item.label, enabled, entries: toShellEntries(item.items) }
-    }
-    return { kind: 'item', label: item.label, enabled }
-  })
-}
-
-function itemAt(items: ContextMenuItem[], path: number[] | null): ContextMenuItem | undefined {
-  const [first, ...rest] = path ?? []
-  const item = first === undefined ? undefined : items[first]
-  if (!item || rest.length === 0) return item?.items?.length ? undefined : item
-  return item.items ? itemAt(item.items, rest) : undefined
 }
 
 function ContextMenuHost({

@@ -11,7 +11,7 @@ use crate::backend::native::macos::page::{Page, frame_of, inside};
 use crate::backend::native::wry_builder::{common_attributes, register_scheme, to_rect};
 use crate::backend::view::view_lifecycle::ViewLifecycle;
 use crate::error::{Error, Result};
-use crate::view::{Config, Id, Kind, ParentWindow, Placement};
+use crate::view::{Config, Id, Kind, PageEvent, PageHandler, ParentWindow, Placement};
 
 fn appkit_address(parent: ParentWindow) -> Result<usize> {
     let ParentWindow::AppKit(address) = parent else {
@@ -41,6 +41,24 @@ fn builder_for<'a>(
         // PLATFORM: macos has no custom scheme here, so a browser page cannot reach the pane protocol; the fixed identifier gives it a data store apart from core and every extension.
         Kind::Browser => WebViewBuilder::new().with_data_store_identifier(BROWSER_STORE),
     }
+}
+
+fn at_page_points(
+    on_page: PageHandler,
+    page_point: impl Fn((f64, f64)) -> (f64, f64) + Send + Sync + 'static,
+) -> PageHandler {
+    Arc::new(move |event| on_page(on_the_page(event, &page_point)))
+}
+
+fn on_the_page(
+    event: PageEvent,
+    page_point: &impl Fn((f64, f64)) -> (f64, f64),
+) -> PageEvent {
+    let PageEvent::FilesDropped { paths, x, y } = event else {
+        return event;
+    };
+    let (x, y) = page_point((x, y));
+    PageEvent::FilesDropped { paths, x, y }
 }
 
 fn refusal_for(
@@ -75,11 +93,19 @@ impl ViewLifecycle for AppkitPlatform {
         };
         let clip = PageClip::within(&view)?;
         clip.set_frame(frame_of(config.bounds));
+        let points = clip.drop_points();
+        let config = Config {
+            on_page: config
+                .on_page
+                .map(|on_page| at_page_points(on_page, move |at| points.page_point(at))),
+            ..config
+        };
         let web_view = common_attributes(builder, &id_text, &config)
             .with_bounds(to_rect(inside(Placement::whole(config.bounds))))
             .build_as_child(&clip)?;
         let refusal = refusal_for(&config.kind, &web_view)?;
         let page = Page::new(web_view, clip, refusal);
+        page.hold(config.visibility);
         self.views.borrow_mut().insert(id, Rc::new(page));
         self.kinds.borrow_mut().insert(id, config.kind);
         self.last_parent.set(Some(address));
@@ -105,11 +131,36 @@ mod tests {
 
     #[test]
     fn the_shell_s_own_pages_are_see_through_and_a_browser_page_is_not() {
-        assert!(see_through(&Kind::Core), "pane pages sit on the pane box");
-        assert!(
-            !see_through(&Kind::Browser),
-            "a site expects its own ground"
-        );
+        let cases = [
+            (Kind::Core, true, "pane pages sit on the pane box"),
+            (Kind::Browser, false, "a site expects its own ground"),
+        ];
+        for (kind, want, why) in cases {
+            assert_eq!(see_through(&kind), want, "{why}");
+        }
+    }
+
+    #[test]
+    fn a_drop_is_handed_on_at_its_point_on_the_page_and_other_events_as_they_are() {
+        let heard = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let kept = Arc::clone(&heard);
+        let on_page: PageHandler =
+            Arc::new(move |event| kept.lock().map(|mut heard| heard.push(event)).is_ok());
+        let handler = at_page_points(on_page, |(x, y)| (x - 40.0, y + 30.0));
+        let paths = vec![std::path::PathBuf::from("/tmp/a.rs")];
+        let (x, y) = (50.0, -10.0);
+        handler(PageEvent::FilesDropped {
+            paths: paths.clone(),
+            x,
+            y,
+        });
+        handler(PageEvent::Title("t".into()));
+        let (x, y) = (10.0, 20.0);
+        let want = vec![
+            PageEvent::FilesDropped { paths, x, y },
+            PageEvent::Title("t".into()),
+        ];
+        assert_eq!(*heard.lock().unwrap(), want);
     }
 
     #[test]

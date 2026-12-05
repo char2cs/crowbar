@@ -9,7 +9,7 @@ use crate::slot::inbox::ipc_message::IpcMessage;
 use crate::slot::inbox::pointer_message::pointer_message;
 use crate::slot::owner::Owner;
 
-const FOCUS_KIND: &str = "shell.focus";
+pub(crate) const FOCUS_KIND: &str = "shell.focus";
 
 pub(crate) fn press_handler(
     inner: Option<PageHandler>,
