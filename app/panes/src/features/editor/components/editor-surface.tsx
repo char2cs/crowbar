@@ -247,6 +247,7 @@ export function EditorSurface({
           ref={overlayContainerRef}
           className={`editor-container relative min-h-0 flex-1 overflow-hidden ${className || ''}`}
           data-zoom-level={zoomLevel}
+          data-selectable
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           <div className="absolute inset-0 bg-transparent">

@@ -10,6 +10,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
   display: flex;
   flex-direction: column;
   overflow-anchor: none;
@@ -69,6 +70,7 @@
   flex-direction: column;
   flex-shrink: 0;
   --stream-gap: 12px;
+  --turnbar-room: 8px;
   gap: var(--stream-gap);
 }
 .agent-chat .stream[data-pin='released'] {
@@ -205,6 +207,11 @@
   position: relative;
   width: 100%;
   padding: 4px 0;
+}
+@media (hover: hover) {
+  .agent-chat .assistant:has(> .turnbar) {
+    margin-bottom: var(--turnbar-room);
+  }
 }
 
 .agent-chat .slash-row {

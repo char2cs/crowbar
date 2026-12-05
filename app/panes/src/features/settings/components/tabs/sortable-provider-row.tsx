@@ -3,6 +3,7 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { ProviderIcon } from '@/components/ui/provider-icon'
 import { Switch } from '@/components/ui/switch'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/utils/cn'
 import { IS_MOBILE } from '@/utils/platform'
@@ -53,15 +54,21 @@ export function SortableProviderRow({
       </Label>
 
       <span className={PROVIDER_COLUMN_CELL}>
-        <span
-          data-testid={`provider-connected-${provider.id}`}
-          data-connected={provider.connected ? 'true' : 'false'}
-          aria-label={connectedLabel}
-          title={connectedLabel}
-          className={cn(
-            'size-2 shrink-0 rounded-full',
-            provider.connected ? 'bg-success' : 'border border-muted-foreground/50 bg-transparent',
-          )}
+        <WithTooltip
+          content={connectedLabel}
+          trigger={
+            <span
+              data-testid={`provider-connected-${provider.id}`}
+              data-connected={provider.connected ? 'true' : 'false'}
+              aria-label={connectedLabel}
+              className={cn(
+                'size-2 shrink-0 rounded-full',
+                provider.connected
+                  ? 'bg-success'
+                  : 'border border-muted-foreground/50 bg-transparent',
+              )}
+            />
+          }
         />
       </span>
 
@@ -69,7 +76,6 @@ export function SortableProviderRow({
         <Switch
           data-testid={`provider-tools-toggle-${provider.id}`}
           aria-label={`Let ${provider.displayName} use Crowbar's tools`}
-          title={`Let ${provider.displayName} use Crowbar's tools`}
           checked={provider.mcpEnabled}
           onChange={(checked) => onToggleTools(provider.id, checked)}
           size="sm"
@@ -80,7 +86,6 @@ export function SortableProviderRow({
         <Switch
           data-testid={`provider-toggle-${provider.id}`}
           aria-label={`Enable ${provider.displayName}`}
-          title={`Offer ${provider.displayName} when starting a chat`}
           checked={provider.enabled}
           onChange={(checked) => onToggle(provider.id, checked)}
           size="sm"

@@ -4,6 +4,7 @@
 @import './styles/theme-fonts.css';
 @import './styles/theme-vars.css';
 @import './styles/theme.css';
+@import './styles/selection.css' layer(base);
 @import './styles/crowbar.css';
 @import './styles/mobile.css';
 @import './styles/wavy-rule.css';
@@ -141,7 +142,8 @@ html[data-pane-resizing] .agent-chat .dissolve-layer {
   -webkit-mask-image: none !important;
 }
 
-html[data-row-dragging] {
+html[data-row-dragging],
+html[data-row-dragging] * {
   -webkit-user-select: none;
   user-select: none;
 }

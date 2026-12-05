@@ -20,16 +20,21 @@ const inputRules = [
 ]
 
 const TRAILING_PUNCTUATION = /[.,:;!?*_~'"]$/
+const allowedSchemes = ['http', 'https', 'mailto', 'tel', 'file']
 const linksAsTyped = (text: string) => !TRAILING_PUNCTUATION.test(text) && isUrl(text)
 
 export const ChatLinkKit = [
   LinkPlugin.configure({
     inputRules,
-    options: { isUrl: linksAsTyped },
+    options: { allowedSchemes, isUrl: linksAsTyped },
     render: { node: ChatLinkElement, afterEditable: () => <LinkFloatingToolbar /> },
   }),
 ]
 
 export const ChatLinkKitStatic = [
-  LinkPlugin.configure({ inputRules, render: { node: ChatLinkElementStatic } }),
+  LinkPlugin.configure({
+    inputRules,
+    options: { allowedSchemes },
+    render: { node: ChatLinkElementStatic },
+  }),
 ]

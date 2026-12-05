@@ -19,7 +19,11 @@ import { useNewThreadGreeting } from '@/features/agent/hooks/use-new-thread-gree
 import { ComposerActionButton } from '@/features/agent/composer/composer-action-button'
 import { DraftAttachments } from '@/features/agent/composer/draft-attachments'
 import { LIMIT_MB } from '@/features/agent/composer/lib/attach-staged'
-import { holdDraftFiles, useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
+import {
+  holdDraftFiles,
+  useDraftFilesStore,
+  type DraftFile,
+} from '@/features/agent/composer/lib/draft-files'
 import {
   NO_PICK,
   pickForDraft,
@@ -44,6 +48,8 @@ import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
 import { PlusIcon } from '@/features/agent/shared/agent-icons'
 import { refusal } from '@/features/agent/stores/lib/outbox'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/chrome-metrics'
+import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
+import { fileNameOf } from '@/lib/desktop-file-upload'
 import { isImeKey } from '@/lib/is-ime-key'
 
 interface DraftChatPaneProps {
@@ -63,10 +69,12 @@ const BELOW_OVERLAY_HEADER = {
   '--agent-header-clearance': `${CHROME_ROW_HEIGHT_PX + 8}px`,
 } as CSSProperties
 
-const NO_FILES: File[] = []
+const NO_FILES: DraftFile[] = []
 const LIMIT_BYTES = LIMIT_MB * 1024 * 1024
 
 type EditorRef = RefObject<ChatMarkdownEditorHandle | null>
+
+const tooLarge = (file: DraftFile) => file instanceof File && file.size > LIMIT_BYTES
 
 function useDraftAttachments(
   { chatId, sending }: { chatId: string; sending: boolean },
@@ -74,12 +82,12 @@ function useDraftAttachments(
 ) {
   const files = useDraftFilesStore((s) => s[chatId]) ?? NO_FILES
 
-  const attach = (chosen: File[]) => {
+  const attach = (chosen: DraftFile[]) => {
     if (sending) return
     const held = useDraftFilesStore.getState()[chatId] ?? NO_FILES
-    const oversize = chosen.find((file) => file.size > LIMIT_BYTES)
+    const oversize = chosen.find(tooLarge)
     setError(oversize ? `${oversize.name} is too large, the limit is ${LIMIT_MB} MB` : '')
-    holdDraftFiles(chatId, [...held, ...chosen.filter((file) => file.size <= LIMIT_BYTES)])
+    holdDraftFiles(chatId, [...held, ...chosen.filter((file) => !tooLarge(file))])
   }
 
   const detach = (index: number) => {
@@ -88,7 +96,10 @@ function useDraftAttachments(
     holdDraftFiles(chatId, kept)
   }
 
-  return { files, attach, detach }
+  const attachPaths = (paths: string[]) =>
+    attach(paths.map((path) => ({ path, name: fileNameOf(path) })))
+
+  return { files, attach, attachPaths, detach }
 }
 
 function useDraftPromotion(
@@ -143,14 +154,17 @@ function takeDroppedFiles(event: DragEvent, take?: (files: File[]) => void) {
 
 export function DraftChatPane(props: DraftChatPaneProps) {
   const editorRef = useRef<ChatMarkdownEditorHandle>(null)
+  const surfaceRef = useRef<HTMLElement>(null)
   const [hasText, setHasText] = useState(false)
   const [entrance] = useState(props.surface === 'welcome')
   const pick = useDraftPickStore((s) => s[props.chatId]) ?? NO_PICK
   const draft = useDraftPromotion(props, editorRef, pick)
   const greeting = useNewThreadGreeting(props)
+  useTauriFileDrop(surfaceRef, draft.attachPaths)
 
   return (
     <section
+      ref={surfaceRef}
       className="agent-chat agent-chat-pane chat new-thread"
       aria-label="Agent chat"
       data-surface={props.surface}
@@ -291,7 +305,7 @@ function AttachButton({
         size="icon-xs"
         className="plusbtn rounded-full"
         aria-label="Attach"
-        title="Attach"
+        tooltip="Attach"
         disabled={disabled}
         onClick={() => inputRef.current?.click()}
       >

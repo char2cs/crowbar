@@ -149,7 +149,9 @@ export function DevicesSettings() {
               role="alert"
               className="ui-font ui-text-sm flex items-center gap-2 px-1 py-2 text-destructive"
             >
-              <span className="min-w-0 flex-1">{view.load.why}</span>
+              <span className="min-w-0 flex-1" data-selectable>
+                {view.load.why}
+              </span>
               <Button type="button" variant="outline" size="sm" onClick={view.retry}>
                 Try again
               </Button>
@@ -188,7 +190,10 @@ export function DevicesSettings() {
 
               {access.enabled && (
                 <SettingRow label="Listening on">
-                  <span className="font-mono ui-text-sm break-all text-muted-foreground">
+                  <span
+                    className="font-mono ui-text-sm break-all text-muted-foreground"
+                    data-selectable
+                  >
                     {access.reachable.length > 0 ? access.reachable.join(', ') : access.address}
                   </span>
                 </SettingRow>

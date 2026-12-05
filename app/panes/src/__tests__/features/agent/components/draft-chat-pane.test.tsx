@@ -6,6 +6,7 @@ import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import * as drafts from '@/components/layout/draft-thread'
 import * as threads from '@/components/layout/thread-create'
 import * as uploads from '@/features/agent/api/upload-chat-attachment'
+import { deliverShellFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
 import { observeResizes, rect } from '@/__tests__/__fixtures__/transcript-layout'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
@@ -379,7 +380,7 @@ describe('DraftChatPane', () => {
     expect(listed('image.png')).toHaveLength(0)
   })
 
-  it('holds each pasted image, then sends them without words once the thread exists', async () => {
+  it('holds pasted images and a shell-dropped path, then sends them once the thread exists', async () => {
     const ref = 'chats/c1/attachments/image.png'
     const upload = vi
       .spyOn(uploads, 'uploadChatAttachment')
@@ -390,16 +391,20 @@ describe('DraftChatPane', () => {
     const images = [png(), png()]
 
     for (const image of images) await pasteEvent(image)
+    fireEvent.dragOver(box(), { dataTransfer: { types: ['Files'], files: [] } })
+    deliverShellFileDrop({ x: 0, y: 0 }, ['/Users/me/b.txt'])
 
     expect(listed('image.png')).toHaveLength(2)
+    expect(await screen.findByRole('button', { name: 'Remove b.txt' })).toBeInTheDocument()
     expect(upload).not.toHaveBeenCalled()
     expect(start()).toBeEnabled()
     await pressSend()
     await create.accept('c1')
 
-    expect(upload.mock.calls.map((call) => call[2])).toEqual(images.map((file) => ({ file })))
+    const held = [...images.map((file) => ({ file })), { path: '/Users/me/b.txt' }]
+    expect(upload.mock.calls.map((call) => call[2])).toEqual(held)
     const link = `![image.png](${ref})`
-    expect(sent.mock.calls[0]![2].text.trim()).toBe(`${link}\n\n${link}`)
+    expect(sent.mock.calls[0]![2].text.trim()).toBe(`${link}\n\n${link}\n\n${link}`)
   })
 
   it('holds a dropped file and a pasted text too large to sit inline', async () => {

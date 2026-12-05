@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef, useState, type ReactElement } from 'react'
 import type { AgentTelemetry } from '@/features/agent/api/agent-chat-reads'
 import { Dropdown } from '@/components/ui/dropdown'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { NativePlusMenuSheet } from '@/features/agent/composer/native-plus-menu'
 import { hasNativeChrome } from '@/lib/native-chrome'
 import { IS_MOBILE } from '@/utils/platform'
@@ -35,22 +36,26 @@ export function AgentContextGauge({
     className: 'ctx-pill',
     'data-testid': 'agent-context-gauge',
     'data-level': compacting || (pct !== undefined && pct >= WARN_AT) ? 'warn' : undefined,
-    title: contextTitle(telemetry, !!onCompact),
   }
-  if (!onCompact) return <span {...shared}>{body}</span>
+  const tip = contextTitle(telemetry, !!onCompact)
+  const tipped = (trigger: ReactElement) =>
+    tip ? <WithTooltip trigger={trigger} content={tip} /> : trigger
+  if (!onCompact) return tipped(<span {...shared}>{body}</span>)
 
   return (
     <>
-      <button
-        ref={anchorRef}
-        type="button"
-        {...shared}
-        aria-haspopup={pct === undefined ? undefined : 'menu'}
-        aria-expanded={pct === undefined ? undefined : open}
-        onClick={() => (pct === undefined ? onCompact() : setOpen((was) => !was))}
-      >
-        {body}
-      </button>
+      {tipped(
+        <button
+          ref={anchorRef}
+          type="button"
+          {...shared}
+          aria-haspopup={pct === undefined ? undefined : 'menu'}
+          aria-expanded={pct === undefined ? undefined : open}
+          onClick={() => (pct === undefined ? onCompact() : setOpen((was) => !was))}
+        >
+          {body}
+        </button>,
+      )}
       {hasNativeChrome() ? (
         <NativePlusMenuSheet
           open={open}

@@ -56,7 +56,11 @@ function MachineRow({ item, name }: { item: UserItem; name: string }) {
   const big = item.text.length > 160 || item.text.split('\n').length > 3
   return (
     <article className="row" data-row-id={item.id} data-role={harness ? 'harness' : 'notice'}>
-      <div className={harness ? 'harness' : 'notice'} role={harness ? undefined : 'alert'}>
+      <div
+        className={harness ? 'harness' : 'notice'}
+        role={harness ? undefined : 'alert'}
+        data-selectable
+      >
         {harness && (
           <p className="meta" data-testid="message-harness-label">
             Sent to the agent by {name} — not by you
@@ -181,7 +185,11 @@ function UserRowBody({
           <MarkdownMessageStatic variant="chat" className={firstTurn ? undefined : 'txt'}>
             {text}
           </MarkdownMessageStatic>
-          {error && <span className="err">{error}</span>}
+          {error && (
+            <span className="err" data-selectable>
+              {error}
+            </span>
+          )}
           <PromptActs
             requestId={id.slice(2)}
             text={text}

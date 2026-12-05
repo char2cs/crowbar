@@ -3,12 +3,14 @@ import type { AskItem } from '@/features/agent/stores/lib/transcript-items'
 
 export type ComposerState =
   | { kind: 'input' }
+  | { kind: 'offline' }
   | { kind: 'choices'; asks: AskItem[] }
   | { kind: 'compacting' }
   | { kind: 'signpost'; reason: SignpostReason; message: string }
 
-export type SignpostReason =
-  'dormant' | 'unsupported' | 'terminal_wait' | 'reviving' | 'unfollowed' | 'offline'
+export type SignpostReason = 'dormant' | 'unsupported' | 'terminal_wait' | 'reviving' | 'unfollowed'
+
+export const OFFLINE_SEND_REASON = 'You are offline. Your draft is kept; reconnect to send it.'
 
 export type ComposerRevival = { state: 'reviving'; message: string }
 
@@ -31,7 +33,7 @@ function describeTerminalWait(wait: AgentTerminalWait): string {
 export function resolveComposerState(inputs: ComposerInputs): ComposerState {
   const { live, submitUnavailable, terminalWait, compacting, asks } = inputs
 
-  if (inputs.offline) return { kind: 'signpost', reason: 'offline', message: 'Offline — read-only' }
+  if (inputs.offline) return { kind: 'offline' }
   if (inputs.feedError) return { kind: 'signpost', reason: 'unfollowed', message: inputs.feedError }
   if (!live) return { kind: 'signpost', reason: 'dormant', message: 'Loading this chat…' }
   if (submitUnavailable) {
@@ -56,5 +58,5 @@ export function resolveComposerState(inputs: ComposerInputs): ComposerState {
 }
 
 export function acceptsTyping(state: ComposerState): boolean {
-  return state.kind === 'input' || state.kind === 'compacting'
+  return state.kind === 'input' || state.kind === 'compacting' || state.kind === 'offline'
 }

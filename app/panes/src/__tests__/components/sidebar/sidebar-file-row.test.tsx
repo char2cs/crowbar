@@ -69,7 +69,6 @@ describe('SidebarFileRow', () => {
     const guides = container.querySelectorAll('.file-tree-guide')
     expect(guides).toHaveLength(2)
     expect(guides[0].getAttribute('data-file-path')).toBe('/r/src')
-    expect(guides[0].getAttribute('title')).toBe('src')
     expect(guides[1].getAttribute('data-file-path')).toBeNull()
   })
 

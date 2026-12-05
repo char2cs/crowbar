@@ -12,6 +12,7 @@ import { toast } from '@/features/window/stores/toast-store'
 import { toastHostFailure } from '@/features/hosts/lib/host-failure-notice'
 import { useChatHost } from '@/lib/host-resolve'
 import { Dropdown } from '@/components/ui/dropdown'
+import { WithTooltip } from '@/components/ui/tooltip'
 
 function useInheritedLevel(hostId: string | null, inherits: boolean): PermissionLevel | null {
   const [known, setKnown] = useState<{ hostId: string; level: PermissionLevel } | null>(null)
@@ -92,21 +93,25 @@ export function PermissionLevelChip({ target }: { target: PermissionTarget }) {
 
   return (
     <>
-      <button
-        ref={anchorRef}
-        type="button"
-        className="chip"
-        data-testid="chat-permission-level-chip"
-        title="What the agent may do without asking"
-        aria-label={`Permission level for this chat: ${current?.label ?? 'not set'}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((was) => !was)}
-      >
-        <LockSimpleIcon size={12} />
-        <span className="mode">{current?.label ?? 'Permission'}</span>
-        <UpDownIcon size={12} className="opacity-55" />
-      </button>
+      <WithTooltip
+        content="What the agent may do without asking"
+        trigger={
+          <button
+            ref={anchorRef}
+            type="button"
+            className="chip"
+            data-testid="chat-permission-level-chip"
+            aria-label={`Permission level for this chat: ${current?.label ?? 'not set'}`}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            onClick={() => setOpen((was) => !was)}
+          >
+            <LockSimpleIcon size={12} />
+            <span className="mode">{current?.label ?? 'Permission'}</span>
+            <UpDownIcon size={12} className="opacity-55" />
+          </button>
+        }
+      />
       <Dropdown
         isOpen={open}
         onClose={close}

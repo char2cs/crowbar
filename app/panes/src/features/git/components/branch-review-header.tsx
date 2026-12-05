@@ -1,4 +1,5 @@
 import { ArrowRight } from '@phosphor-icons/react'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 interface BranchReviewHeaderProps {
@@ -10,24 +11,26 @@ interface BranchReviewHeaderProps {
 
 function BranchPill({ name, keep }: { name: string; keep?: boolean }) {
   return (
-    <span
-      className={cn(
-        'ui-text-sm min-w-0 truncate rounded-md bg-muted px-2 py-0.5 font-mono text-foreground',
-        keep && 'max-w-[50%] shrink-0',
-      )}
-      title={name}
-    >
-      {name}
-    </span>
+    <WithTooltip
+      content={name}
+      trigger={
+        <span
+          className={cn(
+            'ui-text-sm min-w-0 truncate rounded-md bg-muted px-2 py-0.5 font-mono text-foreground',
+            keep && 'max-w-[50%] shrink-0',
+          )}
+        >
+          {name}
+        </span>
+      }
+    />
   )
 }
 
 export function BranchReviewHeader({ title, branch, baseBranch, stats }: BranchReviewHeaderProps) {
   return (
     <div className="flex shrink-0 flex-col gap-2 pt-6 pb-4">
-      <h1 className="min-w-0 truncate font-heading text-2xl" title={title}>
-        {title}
-      </h1>
+      <h1 className="min-w-0 truncate font-heading text-2xl">{title}</h1>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
         {branch && (
           <div className="flex min-w-0 max-w-full items-center gap-2">

@@ -41,12 +41,12 @@ describe('resolveComposerState', () => {
     expect(state).toMatchObject({ kind: 'signpost', reason: 'dormant' })
   })
 
-  it('is a read-only signpost while the host is unreachable, over everything else', () => {
+  it('is offline, still taking drafts, while the host is unreachable, over everything else', () => {
     const state = resolveComposerState(
-      inputs({ offline: true, feedError: 'did not line up', asks: [askItem()] }),
+      inputs({ live: false, offline: true, feedError: 'did not line up', asks: [askItem()] }),
     )
-    expect(state).toEqual({ kind: 'signpost', reason: 'offline', message: 'Offline — read-only' })
-    expect(acceptsTyping(state)).toBe(false)
+    expect(state).toEqual({ kind: 'offline' })
+    expect(acceptsTyping(state)).toBe(true)
   })
 
   it('is a signpost for a provider that cannot take a typed prompt', () => {
@@ -91,6 +91,7 @@ describe('acceptsTyping', () => {
   it('accepts typing while compacting', () => {
     expect(acceptsTyping({ kind: 'compacting' })).toBe(true)
     expect(acceptsTyping({ kind: 'input' })).toBe(true)
+    expect(acceptsTyping({ kind: 'offline' })).toBe(true)
   })
 
   it('refuses typing for everything that is not an input', () => {

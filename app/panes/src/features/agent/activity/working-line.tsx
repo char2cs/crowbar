@@ -87,7 +87,7 @@ function LiveLine({ tool, text }: { tool?: ToolItem; text?: string }) {
     <span className="live">
       <Icon size={ICON_PX} />
       <Heading>{text ?? label?.verb ?? <RotatingVerb />}</Heading>
-      {label?.subject && <code title={label.subject.full}>{label.subject.display}</code>}
+      {label?.subject && <code>{label.subject.display}</code>}
     </span>
   )
 }

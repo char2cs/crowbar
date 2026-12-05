@@ -97,10 +97,12 @@ function AnchoredToasts({
                         <Toast.Title
                           className="min-w-0 break-words font-medium"
                           data-slot="toast-title"
+                          data-selectable
                         />
                         <Toast.Description
                           className="min-w-0 break-words text-muted-foreground"
                           data-slot="toast-description"
+                          data-selectable
                         />
                       </div>
                     </div>

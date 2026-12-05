@@ -13,7 +13,7 @@ import type { WorkspaceStore } from '@/features/workspace/stores/workspace-store
 import type { AppFile } from '@/features/file-system/types/app'
 import { revealItemInFinder } from '@/lib/crowbar-bridge'
 import { workspaceRootPath } from '@/lib/workspace/resolve-root-path'
-import { report } from '@/lib/errors/report'
+import { report, reportBackground } from '@/lib/errors/report'
 import { isNotFoundError } from '@/lib/errors/api-error'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
 import { joinPath } from '@/utils/path-helpers'
@@ -66,7 +66,7 @@ export async function refreshDirectory(
     fresh = await fetchFileTree(wsId, path || undefined)
   } catch (err) {
     if (path && isNotFoundError(err)) useFileTreeStore.getState().collapsePath(wsId, path)
-    else report(err, { action: 'Refresh the file tree' })
+    else reportBackground(err, { action: 'Refresh the file tree' })
     return
   }
   const { files, fileTreeActions } = store.getState()

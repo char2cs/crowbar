@@ -54,6 +54,7 @@ export function MarkdownMessageStatic({
         value={value}
         style={variant === 'chat' ? CHAT_PROSE_STYLE : undefined}
         className={cn('agent-prose', className)}
+        data-selectable
       />
     </StreamingFenceContext.Provider>
   )

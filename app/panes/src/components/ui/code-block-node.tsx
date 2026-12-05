@@ -250,7 +250,7 @@ export function CodeBlockElement({ showLanguageLabel = true, ...props }: CodeBlo
               variant="ghost"
               className="size-6 text-xs"
               onClick={() => formatCodeBlock(editor, { element })}
-              title="Format code"
+              tooltip="Format code"
             >
               <BracketsCurlyIcon className="!size-3.5 text-muted-foreground" />
             </Button>

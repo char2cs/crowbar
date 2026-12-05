@@ -228,7 +228,7 @@ export function SettingRow({
       role="presentation"
       data-setting-layout={IS_MOBILE ? layout : undefined}
       className={cn(
-        'flex justify-between select-none',
+        'flex justify-between',
         IS_MOBILE
           ? cn(
               'px-4 py-3',
@@ -280,7 +280,7 @@ export function SettingRow({
       <div
         ref={controlRef}
         className={cn(
-          'ui-font ui-text-sm select-auto [--app-ui-badge-height:1.5rem] [--app-ui-button-compact-height:1.5rem] [--app-ui-button-compact-min-width:1.5rem] [--app-ui-button-height:1.5rem] [--app-ui-button-min-width:1.5rem] [--app-ui-control-font-size:var(--ui-text-sm)]',
+          'ui-font ui-text-sm [--app-ui-badge-height:1.5rem] [--app-ui-button-compact-height:1.5rem] [--app-ui-button-compact-min-width:1.5rem] [--app-ui-button-height:1.5rem] [--app-ui-button-min-width:1.5rem] [--app-ui-control-font-size:var(--ui-text-sm)]',
           IS_MOBILE && layout === 'inline'
             ? 'flex max-w-[55%] min-w-0 shrink-0 justify-end [&_[data-slot=number-input]]:w-36 [&_[data-slot=select-trigger]]:w-40 [&_[data-slot=select-trigger]]:max-w-full'
             : 'shrink-0 max-[640px]:w-full max-[640px]:shrink max-[640px]:[&>input]:w-full max-[640px]:[&>textarea]:w-full max-[640px]:[&_[data-slot=select-trigger]]:w-full',

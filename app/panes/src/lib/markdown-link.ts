@@ -17,13 +17,16 @@ export function handleMarkdownAnchorClick(
   event: Pick<Event, 'preventDefault' | 'stopPropagation'>,
   href: string | null | undefined,
   wsId: string | null,
+  openFile?: (href: string) => void,
 ): void {
   if (!href) return
   event.preventDefault()
   event.stopPropagation()
-  if (isExternalUrl(href)) {
-    openWorkspaceLink(href, wsId).catch((error: unknown) => {
-      console.error('Failed to open link:', error)
-    })
+  if (!isExternalUrl(href)) {
+    openFile?.(href)
+    return
   }
+  openWorkspaceLink(href, wsId).catch((error: unknown) => {
+    console.error('Failed to open link:', error)
+  })
 }

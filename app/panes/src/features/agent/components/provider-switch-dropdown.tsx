@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { CaretUpDown } from '@phosphor-icons/react'
 import { Dropdown } from '@/components/ui/dropdown'
 import { dropdownTriggerClassName } from '@/components/ui/dropdown-styles'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { ProviderIcon } from '@/components/ui/provider-icon'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 
@@ -41,27 +42,37 @@ export function ProviderSwitchDropdown({
     style: { width: SWITCHER_WIDTH_PX },
   }
 
+  const trigger = (
+    <button
+      ref={anchorRef}
+      type="button"
+      disabled={disabled}
+      onClick={() => setIsOpen((open) => !open)}
+      className={dropdownTriggerClassName(
+        compact
+          ? 'provider-switch h-7 w-fit max-w-40 shrink-0 justify-between px-1.5 text-foreground'
+          : `-mr-[9px] h-7 ${SWITCHER_WIDTH_CLASS} shrink-0 justify-between text-foreground`,
+        'ghost',
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-1.5">
+        {current && <ProviderIcon svg={current.icon} />}
+        <span className="truncate">{current?.displayName ?? 'Provider'}</span>
+      </span>
+      <CaretUpDown size={12} className="shrink-0 text-muted-foreground" />
+    </button>
+  )
+
   return (
     <>
-      <button
-        ref={anchorRef}
-        type="button"
-        disabled={disabled}
-        title={disabled ? 'Wait for prompt delivery before switching providers' : undefined}
-        onClick={() => setIsOpen((open) => !open)}
-        className={dropdownTriggerClassName(
-          compact
-            ? 'provider-switch h-7 w-fit max-w-40 shrink-0 justify-between px-1.5 text-foreground'
-            : `-mr-[9px] h-7 ${SWITCHER_WIDTH_CLASS} shrink-0 justify-between text-foreground`,
-          'ghost',
-        )}
-      >
-        <span className="flex min-w-0 items-center gap-1.5">
-          {current && <ProviderIcon svg={current.icon} />}
-          <span className="truncate">{current?.displayName ?? 'Provider'}</span>
-        </span>
-        <CaretUpDown size={12} className="shrink-0 text-muted-foreground" />
-      </button>
+      {disabled ? (
+        <WithTooltip
+          content="Wait for prompt delivery before switching providers"
+          trigger={<span className="inline-flex *:pointer-events-none">{trigger}</span>}
+        />
+      ) : (
+        trigger
+      )}
       {!disabled && others.length > 0 ? (
         <Dropdown
           {...menuProps}

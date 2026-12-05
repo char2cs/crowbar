@@ -8,10 +8,10 @@
   overflow-x: hidden;
   overflow-y: auto;
 }
-.agent-chat .docwrap.drop-target::after {
-  content: '';
+.agent-chat > .drop-outline {
   position: absolute;
   inset: 12px;
+  z-index: 3;
   border-radius: 18px;
   border: 1px dashed color-mix(in oklch, var(--ring) 60%, transparent);
   background: color-mix(in oklch, var(--ring) 4%, transparent);

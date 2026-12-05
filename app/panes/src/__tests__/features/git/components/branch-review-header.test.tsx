@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { BranchReviewHeader } from '@/features/git/components/branch-review-header'
 
 describe('BranchReviewHeader', () => {
-  it('carries the full title, branch and base in title attributes and keeps the counts', () => {
+  it('names the branch and base in a tooltip, paints no native tooltip, and keeps the counts', async () => {
     const title = 'T'.repeat(120)
     const branch = 'feature/' + 'long-branch-name-'.repeat(6)
     const base = 'release/' + 'long-base-name-'.repeat(5)
@@ -16,9 +16,14 @@ describe('BranchReviewHeader', () => {
       />,
     )
 
-    expect(screen.getByRole('heading').getAttribute('title')).toBe(title)
-    expect(screen.getByText(branch).getAttribute('title')).toBe(branch)
-    expect(screen.getByText(base).getAttribute('title')).toBe(base)
+    expect(document.querySelector('[title]')).toBeNull()
+    const pill = screen.getByText(branch)
+    fireEvent.pointerEnter(pill)
+    fireEvent.mouseEnter(pill)
+    fireEvent.focus(pill)
+    expect(
+      await screen.findByText(branch, { selector: '[data-slot="tooltip-content"]' }),
+    ).toBeDefined()
     expect(screen.getByText('3 files')).toBeDefined()
     expect(screen.getByText('+10')).toBeDefined()
     expect(screen.getByText('-4')).toBeDefined()

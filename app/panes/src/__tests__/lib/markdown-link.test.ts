@@ -67,6 +67,14 @@ describe('handleMarkdownAnchorClick', () => {
     expect(openExternalUrl).not.toHaveBeenCalled()
   })
 
+  it('hands a non-external link to the file opener, and a web link never', () => {
+    const openFile = vi.fn()
+    handleMarkdownAnchorClick(fakeClick(), 'src/a.ts', null, openFile)
+    handleMarkdownAnchorClick(fakeClick(), 'https://example.com', null, openFile)
+
+    expect(openFile).toHaveBeenCalledExactlyOnceWith('src/a.ts')
+  })
+
   it('does nothing when there is no href', () => {
     const e = fakeClick()
     handleMarkdownAnchorClick(e, null, null)

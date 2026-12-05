@@ -182,6 +182,7 @@ function AddHostForm({ pending, onPendingChange, onCancel, onPaired }: AddHostFo
               tabIndex={-1}
               aria-labelledby={`${promptId} ${fingerprintId}`}
               className="break-all rounded-lg border bg-muted/50 px-3 py-2 font-mono text-[12px]"
+              data-selectable
             >
               {fingerprint}
             </div>

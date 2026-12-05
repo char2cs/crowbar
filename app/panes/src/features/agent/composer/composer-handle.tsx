@@ -8,6 +8,7 @@ interface ComposerHandleProps {
   working: boolean
   canStop: boolean
   sending: boolean
+  sendBlockedReason?: string
   onSend: () => void
   onStop: () => void
   attach: ReactNode
@@ -19,6 +20,7 @@ export function ComposerHandle({
   working,
   canStop,
   sending,
+  sendBlockedReason,
   onSend,
   onStop,
   attach,
@@ -31,6 +33,7 @@ export function ComposerHandle({
         working={working}
         canStop={canStop}
         sending={sending}
+        sendBlockedReason={sendBlockedReason}
         onSend={onSend}
         onStop={onStop}
       />

@@ -1,6 +1,7 @@
 import { memo, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { useLiveText } from '@/features/agent/hooks/use-chat-feed'
 import { turnTimestampLabel, turnTimeTitle } from '@/features/agent/lib/turn-time'
 import { CopyIcon } from '@/features/agent/shared/agent-icons'
@@ -85,9 +86,14 @@ function TextRowBody({
             >
               <CopyIcon size={12} className="size-3" />
             </Button>
-            <time className="turn-time" dateTime={item.at} title={turnTimeTitle(item.at)}>
-              {turnTimestampLabel(item.at)}
-            </time>
+            <WithTooltip
+              content={turnTimeTitle(item.at)}
+              trigger={
+                <time className="turn-time" dateTime={item.at}>
+                  {turnTimestampLabel(item.at)}
+                </time>
+              }
+            />
           </div>
         )}
       </div>

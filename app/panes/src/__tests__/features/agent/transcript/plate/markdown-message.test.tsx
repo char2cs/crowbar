@@ -18,6 +18,11 @@ describe('MarkdownMessage', () => {
     expect(screen.getByText('Here is what I found.')).toBeInTheDocument()
   })
 
+  it('lets the reader select the streamed answer text', () => {
+    render(<MarkdownMessage>Here is what I found.</MarkdownMessage>)
+    expect(screen.getByText('Here is what I found.').closest('[data-selectable]')).not.toBeNull()
+  })
+
   it('keeps a table an agent answered with', () => {
     render(<MarkdownMessage>{'| a | b |\n| --- | --- |\n| 1 | 2 |'}</MarkdownMessage>)
     expect(screen.getByText('1').closest('td')).not.toBeNull()

@@ -1,12 +1,12 @@
 import { apiFetch } from '@/lib/api/fetch'
 import { holdScope, onSignal, watchScope } from '@/core/stream/stream'
-import { report } from '@/lib/errors/report'
+import { reportBackground } from '@/lib/errors/report'
 import { hostIdForWorkspace, isHostResolved, subscribeHostResolution } from '@/lib/host-resolve'
 import { isHomeWorkspace, lspBaseForWorkspace } from '@/lib/workspace-scope-url'
 import { getOwningChatId } from '@/lib/workspace-scope'
 
 const reportSync = (err: unknown) =>
-  report(err, { action: 'Sync the file with its language server' })
+  reportBackground(err, { action: 'Sync the file with its language server' })
 
 export interface LspServerStatus {
   languageId?: string

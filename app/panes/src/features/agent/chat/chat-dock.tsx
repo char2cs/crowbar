@@ -55,6 +55,7 @@ export function ChatDock({
             providers={providers}
             actions={failureActions}
             onEdit={onEditPrompt}
+            offline={composer.offline}
           />
         )
       }

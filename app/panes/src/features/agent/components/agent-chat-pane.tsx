@@ -277,7 +277,7 @@ export function AgentChatPaneBody({
           'agent-chat-pane',
           'mx-auto flex min-h-0 w-full flex-1 flex-col',
           splitting || presentation === 'chat' ? 'max-w-none' : 'max-w-4xl',
-          splitting || presentation !== 'chat' ? 'px-4 pt-4' : 'pl-4 data-touch:pl-0',
+          splitting || presentation !== 'chat' ? 'px-4 pt-4' : undefined,
         )}
       >
         <div

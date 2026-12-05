@@ -42,7 +42,7 @@ describe('ToolRow', () => {
     expect(screen.getByTestId('agent-tool-short-output')).toHaveTextContent('a.ts')
   })
 
-  it('reads as running, then as done, with no output or duration on the line', () => {
+  it('reads as running, then as done, with the duration in a tooltip and not on the line', async () => {
     const l = ledger()
     seed([
       l.start('turn-1'),
@@ -70,10 +70,15 @@ describe('ToolRow', () => {
     expect(status()).toBe('ok')
     expect(screen.getByText('Ran')).toBeInTheDocument()
     expect(screen.queryByText('1.5s')).toBeNull()
-    expect(screen.getByTestId('agent-tool-label').closest('[title]')).toHaveAttribute(
-      'title',
-      '1.5s',
-    )
+    const summary = screen.getByTestId('agent-tool-label').parentElement as HTMLElement
+    expect(summary).not.toHaveAttribute('title')
+    fireEvent.pointerEnter(summary)
+    fireEvent.mouseEnter(summary)
+    fireEvent.mouseMove(summary)
+    fireEvent.pointerMove(summary)
+    expect(
+      await screen.findByText('1.5s', { selector: '[data-slot="tooltip-content"]' }),
+    ).toBeInTheDocument()
   })
 
   it('gives running a spinner, ok a check, and each failure its own outcome', () => {
@@ -128,7 +133,7 @@ describe('ToolRow', () => {
     expect(container.querySelector('[data-flicker-spinner]')).toBeNull()
   })
 
-  it('says a path outside the workspace whole, the tooltip with its line', () => {
+  it('says a path outside the workspace whole, with its line, and paints no native tooltip', () => {
     const l = ledger()
     seed([
       l.row(
@@ -143,7 +148,8 @@ describe('ToolRow', () => {
       ),
     ])
     draw('t:tool-1')
-    expect(screen.getByText('/a/b/c/d/e.ts L4')).toHaveAttribute('title', '/a/b/c/d/e.ts:4')
+    expect(screen.getByText('/a/b/c/d/e.ts L4')).not.toHaveAttribute('title')
+    expect(document.querySelector('[title]')).toBeNull()
   })
 
   it('reads Result unavailable for a tool its turn abandoned', () => {
@@ -203,6 +209,21 @@ describe('ToolRow', () => {
     expect(screen.queryByTestId('agent-tool-short-output')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
     expect(screen.getByTestId('agent-tool-short-output').textContent).toBe('one\ntwo')
+  })
+
+  it('lets the reader select a call’s output but not the row chrome', () => {
+    const l = ledger()
+    const call = { toolId: 'tool-1', name: 'Bash', kind: 'execute', target: 'ls' }
+    seed([l.row('tool_call', { ...call, phase: 'post', output: 'one' }, { turnId: 'turn-1' })])
+    draw('t:tool-1')
+    fireEvent.click(screen.getByRole('button', { name: 'Show tool details' }))
+    expect(
+      screen.getByTestId('agent-tool-short-output').closest('[data-selectable]'),
+    ).not.toBeNull()
+    expect(screen.getByTestId('agent-tool-label').closest('[data-selectable]')).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Show tool details' }).closest('[data-selectable]'),
+    ).toBeNull()
   })
 
   it('keeps a failed tool’s error behind its chevron, the pill saying Failed', () => {

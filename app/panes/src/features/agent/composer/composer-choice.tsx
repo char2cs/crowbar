@@ -186,7 +186,7 @@ export function ComposerChoice({
           </span>
         )}
         {card.error && !terminalOnly && (
-          <p className="rq-error" role="alert" data-testid="agent-choice-error">
+          <p className="rq-error" role="alert" data-testid="agent-choice-error" data-selectable>
             {card.error}
           </p>
         )}

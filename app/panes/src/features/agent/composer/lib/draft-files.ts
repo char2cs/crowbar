@@ -1,7 +1,14 @@
 import { create } from 'zustand'
 
-export const useDraftFilesStore = create<Record<string, File[] | undefined>>()(() => ({}))
+interface DroppedPath {
+  path: string
+  name: string
+}
 
-export function holdDraftFiles(draftId: string, files: File[]): void {
+export type DraftFile = File | DroppedPath
+
+export const useDraftFilesStore = create<Record<string, DraftFile[] | undefined>>()(() => ({}))
+
+export function holdDraftFiles(draftId: string, files: DraftFile[]): void {
   useDraftFilesStore.setState({ [draftId]: files })
 }

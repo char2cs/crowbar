@@ -96,7 +96,7 @@ describe('AgentContextGauge', () => {
     expect(screen.getByTestId('agent-context-gauge')).toHaveAttribute('data-level', 'warn')
   })
 
-  it('carries the tokens, the limit windows and the cost in its title', () => {
+  it('shows the tokens, the limit windows and the cost in its tooltip', async () => {
     render(
       <AgentContextGauge
         telemetry={telemetry({
@@ -106,10 +106,17 @@ describe('AgentContextGauge', () => {
         })}
       />,
     )
-    const title = screen.getByTestId('agent-context-gauge').getAttribute('title') ?? ''
-    expect(title).toContain('40,000 of 200,000 tokens')
-    expect(title).toContain('5-hour: 12%')
-    expect(title).toContain('$0.4213')
+    const pill = screen.getByTestId('agent-context-gauge')
+    expect(pill).not.toHaveAttribute('title')
+    fireEvent.pointerEnter(pill)
+    fireEvent.mouseEnter(pill)
+    fireEvent.mouseMove(pill)
+    fireEvent.pointerMove(pill)
+    const tip = await screen.findByText(/40,000 of 200,000 tokens/, {
+      selector: '[data-slot="tooltip-content"]',
+    })
+    expect(tip.textContent).toContain('5-hour: 12%')
+    expect(tip.textContent).toContain('$0.4213')
   })
 
   describe('compaction', () => {

@@ -149,6 +149,7 @@ export function RichMarkdownEditor({
           <div
             ref={scrollRef}
             className="crowbar-markdown-editor flex h-full flex-col overflow-y-auto"
+            data-selectable
           >
             {frontmatterText && <MarkdownFrontmatterBanner frontmatter={frontmatterText} />}
             <PlateContent className="outline-none" placeholder="Write…" readOnly={readOnly} />

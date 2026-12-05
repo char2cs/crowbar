@@ -5,7 +5,7 @@ vi.mock('@/features/hosts/lib/local-daemon', () => ({ hasLocalDaemon: () => inst
 
 import { apiFetch } from '@/lib/api/fetch'
 import { ApiError } from '@/lib/errors/api-error'
-import { UNREACHED, userWords } from '@/lib/errors/report'
+import { reportBackground, UNREACHED, userWords } from '@/lib/errors/report'
 import { noteDaemonChange } from '@/lib/transport/daemon-changes'
 import { useConnectionStore } from '@/lib/ws/connection-store'
 import { useDaemonHaltStore } from '@/features/window/stores/daemon-halt-store'
@@ -118,6 +118,17 @@ describe('apiFetch transient-transport retry', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3)
     expect(userWords(err)).toBe(UNREACHED)
     expect((err as Error).cause).toBeInstanceOf(TypeError)
+  })
+
+  it('a background read that never reached the daemon is offline, not a bug to log', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Load failed')))
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const err: unknown = await apiFetch('/v0/projects', undefined, fastRetry(1)).catch((e) => e)
+    reportBackground(err, { action: 'Refresh git status' })
+
+    expect(logged).not.toHaveBeenCalled()
+    logged.mockRestore()
   })
 
   it('passes a cancelled request through as the abort it is', async () => {

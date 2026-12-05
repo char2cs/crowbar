@@ -64,6 +64,7 @@ export function MarkdownMessage({ children, settled = false, className }: Markdo
           tabIndex={-1}
           style={CHAT_PROSE_STYLE}
           className={cn('agent-prose', className)}
+          data-selectable
         />
       </Plate>
     </StreamingFenceContext.Provider>

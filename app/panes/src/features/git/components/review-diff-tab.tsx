@@ -4,6 +4,7 @@ import { Columns, FileDashed, MagnifyingGlass, Rows } from '@phosphor-icons/reac
 import { LoadingSpinner } from '@/components/ui/loading-spinner'
 import { Button } from '@/components/ui/button'
 import { Toggle, ToggleGroup } from '@/components/ui/toggle-group'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { useWorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { useReviewFilesSummary } from '@/features/git/hooks/use-review-files-summary'
 import { useReviewOutline } from '@/features/git/hooks/use-review-outline'
@@ -123,12 +124,22 @@ export function ReviewDiffTab({
         }}
         aria-label="Diff layout"
       >
-        <Toggle value="split" aria-label="Side-by-side diff" title="Side-by-side">
-          <Columns />
-        </Toggle>
-        <Toggle value="unified" aria-label="Inline diff" title="Inline">
-          <Rows />
-        </Toggle>
+        <WithTooltip
+          content="Side-by-side"
+          trigger={
+            <Toggle value="split" aria-label="Side-by-side diff">
+              <Columns />
+            </Toggle>
+          }
+        />
+        <WithTooltip
+          content="Inline"
+          trigger={
+            <Toggle value="unified" aria-label="Inline diff">
+              <Rows />
+            </Toggle>
+          }
+        />
       </ToggleGroup>
       <Button
         variant="ghost"
@@ -137,7 +148,7 @@ export function ReviewDiffTab({
         onClick={() => setSearchOpen((v) => !v)}
         aria-label="Find in diff"
         aria-pressed={searchOpen}
-        title="Find in diff"
+        tooltip="Find in diff"
       >
         <MagnifyingGlass />
       </Button>

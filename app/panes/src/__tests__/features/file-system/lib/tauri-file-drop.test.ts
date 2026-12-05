@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, fireEvent, renderHook, waitFor } from '@testing-library/react'
 import { deliverShellFileDrop, useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 
 function rect(left: number, top: number, right: number, bottom: number): DOMRect {
@@ -388,6 +388,146 @@ describe('deliverShellFileDrop', () => {
       [true, false],
       [[['/a/b.png']]],
       [],
+    ])
+  })
+})
+
+describe('useTauriFileDrop — the drag in flight', () => {
+  interface ShellWindow {
+    crowbar?: { post: (text: string) => void; onmessage: null }
+  }
+
+  beforeEach(() => {
+    onDragDropEvent.mockReset()
+    isTauriMock.mockReset()
+    isTauriMock.mockReturnValue(false)
+    ;(window as ShellWindow).crowbar = { post: () => {}, onmessage: null }
+  })
+
+  afterEach(() => {
+    delete (window as ShellWindow).crowbar
+    document.body.replaceChildren()
+  })
+
+  const FILES = { dataTransfer: { types: ['Files'] } }
+
+  function mounted(parent: HTMLElement = document.body) {
+    const el = document.createElement('div')
+    parent.appendChild(el)
+    const onDrop = vi.fn()
+    const hook = renderHook(() => useTauriFileDrop({ current: el }, onDrop))
+    return { el, onDrop, hook }
+  }
+
+  it('marks only the innermost consumer under a dragged file as the drop target', () => {
+    const surface = mounted()
+    const pill = mounted(surface.el)
+    const inPill = document.createElement('span')
+    pill.el.appendChild(inPill)
+
+    fireEvent.dragOver(inPill, FILES)
+
+    expect([surface.hook.result.current, pill.hook.result.current]).toEqual([false, true])
+  })
+
+  it('moves the drop target to the surface when the file leaves the inner consumer', () => {
+    const surface = mounted()
+    const pill = mounted(surface.el)
+    const beside = document.createElement('span')
+    surface.el.appendChild(beside)
+
+    fireEvent.dragOver(pill.el, FILES)
+    fireEvent.dragOver(beside, FILES)
+
+    expect([surface.hook.result.current, pill.hook.result.current]).toEqual([true, false])
+  })
+
+  it('ignores a drag that carries no files', () => {
+    const surface = mounted()
+
+    fireEvent.dragOver(surface.el, { dataTransfer: { types: ['text/plain'] } })
+
+    expect(surface.hook.result.current).toBe(false)
+  })
+
+  it('clears the drop target when the drag leaves the page, ends or is dropped in the page', () => {
+    const surface = mounted()
+    const clearings = [
+      () => fireEvent.dragLeave(surface.el, { relatedTarget: null }),
+      () => fireEvent.dragEnd(surface.el),
+      () => fireEvent.drop(surface.el, FILES),
+    ]
+    const after = clearings.map((clear) => {
+      fireEvent.dragOver(surface.el, FILES)
+      const during = surface.hook.result.current
+      clear()
+      return [during, surface.hook.result.current]
+    })
+
+    expect(after).toEqual([
+      [true, false],
+      [true, false],
+      [true, false],
+    ])
+  })
+
+  it('keeps the drop target while the drag moves between elements inside it', () => {
+    const surface = mounted()
+    const inner = document.createElement('span')
+    surface.el.appendChild(inner)
+
+    fireEvent.dragOver(surface.el, FILES)
+    fireEvent(surface.el, new MouseEvent('dragleave', { bubbles: true, relatedTarget: inner }))
+
+    expect(surface.hook.result.current).toBe(true)
+  })
+
+  it('clears the drop target when the shell takes the drop, whoever receives it', () => {
+    const surface = mounted()
+    const other = mounted()
+    fireEvent.dragOver(surface.el, FILES)
+
+    act(() => {
+      deliverShellFileDrop({ x: 900, y: 900 }, ['/a.png'])
+    })
+
+    expect([surface.hook.result.current, other.hook.result.current]).toEqual([false, false])
+  })
+
+  it('hands the drop to the consumer the drag was over, wherever the shell says it landed', () => {
+    const surface = mounted()
+    const pill = mounted(surface.el)
+    fireEvent.dragOver(surface.el, FILES)
+
+    const taken = deliverShellFileDrop({ x: 900, y: 900 }, ['/a.png'])
+
+    expect([taken, surface.onDrop.mock.calls, pill.onDrop.mock.calls]).toEqual([
+      true,
+      [[['/a.png']]],
+      [],
+    ])
+  })
+
+  it('does not hand a second drop to a drag that already ended', () => {
+    const surface = mounted()
+    fireEvent.dragOver(surface.el, FILES)
+    fireEvent.dragEnd(surface.el)
+
+    const taken = deliverShellFileDrop({ x: 900, y: 900 }, ['/a.png'])
+
+    expect([taken, surface.onDrop.mock.calls]).toEqual([false, []])
+  })
+
+  it('forgets the drop target of a consumer that unmounts mid-drag', () => {
+    const surface = mounted()
+    const other = mounted()
+    fireEvent.dragOver(surface.el, FILES)
+
+    surface.hook.unmount()
+
+    expect([other.hook.result.current, deliverShellFileDrop({ x: 900, y: 900 }, ['/a'])]).toEqual([
+      false,
+      false,
     ])
   })
 })

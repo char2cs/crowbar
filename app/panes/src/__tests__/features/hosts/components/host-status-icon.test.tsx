@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { HostStatusDot, HostStatusIcon } from '@/features/hosts/components/host-status-icon'
 
 describe('HostStatusIcon', () => {
@@ -11,13 +11,19 @@ describe('HostStatusIcon', () => {
     ['needs-repair', 'needs-attention', 'Needs pairing again'],
     ['unknown', 'unsettled', 'Status unknown'],
     ['probing', 'unsettled', 'Checking…'],
-  ] as const)('a host that is %s gets an %s dot labelled %j', (state, tone, words) => {
+  ] as const)('a host that is %s gets an %s dot labelled %j', async (state, tone, words) => {
     render(<HostStatusIcon hostId="h1" state={state} />)
     const dot = screen.getByRole('img', { name: words })
 
     expect(dot).toHaveAttribute('data-host-state', state)
     expect(dot).toHaveAttribute('data-host-tone', tone)
-    expect(dot).toHaveAttribute('title', words)
+    expect(dot).not.toHaveAttribute('title')
+    fireEvent.pointerEnter(dot)
+    fireEvent.mouseEnter(dot)
+    fireEvent.focus(dot)
+    expect(
+      await screen.findByText(words, { selector: '[data-slot="tooltip-content"]' }),
+    ).toBeInTheDocument()
   })
 
   it('draws this machine for the local host and a cloud for a paired one', () => {
@@ -34,10 +40,17 @@ describe('HostStatusIcon', () => {
     expect(screen.getAllByRole('img')).toEqual([screen.getByTestId('host-status-h1')])
   })
 
-  it('can leave its dot without a native tooltip, still named in words', () => {
+  it('can leave its dot without a tooltip, still named in words', () => {
+    vi.useFakeTimers()
     render(<HostStatusIcon hostId="h1" state="down" showTitle={false} />)
+    const dot = screen.getByRole('img', { name: 'Offline' })
 
-    expect(screen.getByRole('img', { name: 'Offline' })).not.toHaveAttribute('title')
+    fireEvent.pointerEnter(dot)
+    fireEvent.mouseEnter(dot)
+    act(() => void vi.advanceTimersByTime(1000))
+
+    expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull()
+    vi.useRealTimers()
   })
 })
 

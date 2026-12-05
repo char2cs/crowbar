@@ -23,7 +23,7 @@ const ALL_EDGES: Edge[] = ['top', 'right', 'bottom', 'left']
 const OUTLINE =
   'M0.25 1C0.25 0.59 0.59 0.25 1 0.25H14C14.41 0.25 14.75 0.59 14.75 1V14C14.75 14.41 14.41 14.75 14 14.75H1C0.59 14.75 0.25 14.41 0.25 14V1ZM1.75 1.75V13.25H13.25V1.75H1.75Z'
 
-function BorderIcon({ title, edges, ...props }: TableIconProps & { edges: Edge[]; title: string }) {
+function BorderIcon({ edges, ...props }: TableIconProps & { edges: Edge[] }) {
   const dots = GRID.flatMap((x) =>
     GRID.filter(
       (y) => (FRAME.has(x) || FRAME.has(y)) && !edges.some((edge) => ON_EDGE[edge](x, y)),
@@ -36,10 +36,10 @@ function BorderIcon({ title, edges, ...props }: TableIconProps & { edges: Edge[]
       height="15"
       viewBox="0 0 15 15"
       width="15"
+      aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
       {...props}
     >
-      <title>{title}</title>
       {bars.map((d) => (
         <path key={d} clipRule="evenodd" d={d} fill="currentColor" fillRule="evenodd" />
       ))}
@@ -50,21 +50,13 @@ function BorderIcon({ title, edges, ...props }: TableIconProps & { edges: Edge[]
   )
 }
 
-export const BorderAllIcon = (props: TableIconProps) => (
-  <BorderIcon title="Border All" edges={ALL_EDGES} {...props} />
-)
+export const BorderAllIcon = (props: TableIconProps) => <BorderIcon edges={ALL_EDGES} {...props} />
 export const BorderBottomIcon = (props: TableIconProps) => (
-  <BorderIcon title="Border Bottom" edges={['bottom']} {...props} />
+  <BorderIcon edges={['bottom']} {...props} />
 )
-export const BorderLeftIcon = (props: TableIconProps) => (
-  <BorderIcon title="Border Left" edges={['left']} {...props} />
-)
-export const BorderNoneIcon = (props: TableIconProps) => (
-  <BorderIcon title="Border None" edges={[]} {...props} />
-)
+export const BorderLeftIcon = (props: TableIconProps) => <BorderIcon edges={['left']} {...props} />
+export const BorderNoneIcon = (props: TableIconProps) => <BorderIcon edges={[]} {...props} />
 export const BorderRightIcon = (props: TableIconProps) => (
-  <BorderIcon title="Border Right" edges={['right']} {...props} />
+  <BorderIcon edges={['right']} {...props} />
 )
-export const BorderTopIcon = (props: TableIconProps) => (
-  <BorderIcon title="Border Top" edges={['top']} {...props} />
-)
+export const BorderTopIcon = (props: TableIconProps) => <BorderIcon edges={['top']} {...props} />

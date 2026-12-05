@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import type { Value } from 'platejs'
 import { delta, ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledger-rows'
 import * as commands from '@/features/agent/api/agent-chat-commands'
+import * as uploadApi from '@/features/agent/api/upload-chat-attachment'
+import { deliverShellFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import { writeDraft } from '@/features/agent/composer/lib/draft-persistence'
 import * as reads from '@/features/agent/api/agent-chat-reads'
@@ -272,6 +274,22 @@ describe('AgentChatView one composer', () => {
     expect(serialize).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the draft typable while offline, warns above it, and refuses only the send', async () => {
+    const submit = submitted()
+    seedFeed('c1', spokenIn('c1'))
+    draw('c1', { canSend: false, offline: true })
+    expect(screen.getByTestId('agent-offline-notice')).toHaveTextContent(/offline/i)
+    await type('written on the train')
+
+    expect(grabbed.editor!.children).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Send prompt' })).toBeDisabled()
+    await press('Enter')
+
+    expect(submit).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent(/offline/i)
+    expect(markdown()).toBe('written on the train')
+  })
+
   it('symptom 5: the first prompt is typed into the one composer, which stays mounted in the dock', async () => {
     const submit = submitted()
     seedFeed('c1', [])
@@ -289,6 +307,30 @@ describe('AgentChatView one composer', () => {
     expect(screen.getAllByRole('textbox')).toEqual([box()])
     expect(box()).toBe(editable)
     expect(markdown()).toBe('')
+  })
+
+  it('attaches a host file dropped on the transcript, outlining the whole chat while it hovers', async () => {
+    const upload = vi.spyOn(uploadApi, 'uploadChatAttachment').mockResolvedValue({
+      ref: 'chats/c1/attachments/z-c.txt',
+      filename: 'c.txt',
+      size: 1,
+      contentType: 'text/plain',
+    })
+    seedFeed('c1', spokenIn('c1', 'an answer above the composer'))
+    draw('c1')
+    const surface = screen.getByRole('region', { name: 'Agent chat' })
+    const outlined = () => surface.querySelector('[data-drop-outline]') !== null
+
+    fireEvent.dragOver(screen.getByText('an answer above the composer'), {
+      dataTransfer: { types: ['Files'] },
+    })
+    const hovering = outlined()
+    let taken = false
+    act(() => void (taken = deliverShellFileDrop({ x: 10, y: 10 }, ['/Users/me/c.txt'])))
+
+    expect([hovering, taken, outlined()]).toEqual([true, true, false])
+    expect(upload).toHaveBeenCalledWith('w1', 'c1', { path: '/Users/me/c.txt' })
+    await waitFor(() => expect(markdown()).toContain('[c.txt](chats/c1/attachments/z-c.txt)'))
   })
 })
 

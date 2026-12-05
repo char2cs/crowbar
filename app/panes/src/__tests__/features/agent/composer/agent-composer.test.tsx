@@ -43,7 +43,7 @@ beforeEach(() => {
   localStorage.clear()
   latestExcalidrawInitialScene = undefined
   upload = vi.spyOn(uploadApi, 'uploadChatAttachment')
-  tauriHook = vi.spyOn(tauriDrop, 'useTauriFileDrop').mockImplementation(() => {})
+  tauriHook = vi.spyOn(tauriDrop, 'useTauriFileDrop').mockReturnValue(false)
   toastError = reports.watchToasts()
 })
 
@@ -159,10 +159,10 @@ describe('AgentComposer', () => {
     expect(screen.getByRole('button', { name: 'Send prompt' })).toBeEnabled()
   })
 
-  it('portals the takeover into takeoverContainer when one is given, not inline under the composer', async () => {
+  it('portals the takeover into the chat surface when one is given, not inline under the composer', async () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
-    const { container: composerRoot } = draw({ takeoverContainer: container })
+    const { container: composerRoot } = draw({ surface: container })
 
     await openPlus(/new drawing/i)
     await waitFor(() =>
@@ -309,38 +309,40 @@ describe('AgentComposer drag-and-drop', () => {
   const drop = (target: Element, files: File[]) =>
     fireEvent.drop(target, { dataTransfer: { types: ['Files'], files } })
 
-  it('shows a drag-over state while a file is dragged over the pill', () => {
-    const { pill } = draw()
+  const outlined = (surface: HTMLElement) => surface.querySelector('[data-drop-outline]') !== null
 
-    fireEvent.dragOver(pill(), { dataTransfer: { types: ['Files'] } })
-    expect(pill()).toHaveClass('drop-target')
+  it.each([
+    [false, true],
+    [true, false],
+  ])('outlines the whole chat surface while a file is over it, locked %s', (locked, shown) => {
+    tauriHook.mockReturnValue(true)
+    const surface = document.createElement('section')
+    draw({ surface, locked })
 
-    fireEvent.dragLeave(pill())
-    expect(pill()).not.toHaveClass('drop-target')
+    expect(outlined(surface)).toBe(shown)
   })
 
-  it('ignores a drag and a drop that carry no files', () => {
+  it('takes a host drop anywhere on the chat surface, not only on the composer', async () => {
+    upload.mockResolvedValue(uploaded('chats/c1/attachments/z-c.txt', 'c.txt', 'text/plain'))
+    const surface = document.createElement('section')
+    draw({ surface })
+
+    const registered = tauriHook.mock.calls.at(-1)?.[0].current
+    await act(async () => tauriHook.mock.calls.at(-1)?.[1](['/Users/me/c.txt']))
+
+    expect(registered).toBe(surface)
+    expect(upload).toHaveBeenCalledWith('w1', 'c1', { path: '/Users/me/c.txt' })
+  })
+
+  it('ignores a drop that carries no files', () => {
     const { pill } = draw()
 
-    fireEvent.dragOver(pill(), { dataTransfer: { types: ['text/plain'] } })
     fireEvent.drop(pill(), { dataTransfer: { types: ['text/plain'], files: [] } })
 
-    expect(pill()).not.toHaveClass('drop-target')
     expect(upload).not.toHaveBeenCalled()
   })
 
-  it('keeps the drag-over state when drag-leave lands on a still-contained child', () => {
-    const { pill } = draw()
-    fireEvent.dragOver(pill(), { dataTransfer: { types: ['Files'] } })
-
-    const leave = new Event('dragleave', { bubbles: true, cancelable: false })
-    Object.defineProperty(leave, 'relatedTarget', { value: pill(), configurable: true })
-    fireEvent(pill(), leave)
-
-    expect(pill()).toHaveClass('drop-target')
-  })
-
-  it('uploads a dropped image and inserts image markdown, clearing the drag-over state', async () => {
+  it('uploads a dropped image and inserts image markdown', async () => {
     upload.mockResolvedValue(uploaded('chats/c1/attachments/x-a.png', 'a.png', 'image/png'))
     const { pill, markdown } = draw({}, { dnd: true })
     const file = new File(['bytes'], 'a.png', { type: 'image/png' })
@@ -348,7 +350,6 @@ describe('AgentComposer drag-and-drop', () => {
     fireEvent.dragOver(pill(), { dataTransfer: { types: ['Files'] } })
     drop(pill(), [file])
 
-    expect(pill()).not.toHaveClass('drop-target')
     await waitFor(() => expect(upload).toHaveBeenCalledWith('w1', 'c1', { file }))
     await waitFor(() => expect(markdown()).toContain('![a.png](chats/c1/attachments/x-a.png)'))
   })
@@ -429,15 +430,13 @@ describe('AgentComposer drag-and-drop', () => {
     expect(markdown()).not.toContain('![b.pdf]')
   })
 
-  it('uploads each Tauri-reported host path and clears the drag-over state', async () => {
+  it('uploads each Tauri-reported host path', async () => {
     upload.mockResolvedValue(uploaded('chats/c1/attachments/z-c.txt', 'c.txt', 'text/plain'))
-    const { pill, markdown } = draw()
-    fireEvent.dragOver(pill(), { dataTransfer: { types: ['Files'] } })
+    const { markdown } = draw()
 
     const onDrop = tauriHook.mock.calls.at(-1)?.[1]
     await act(async () => onDrop?.(['/Users/me/c.txt']))
 
-    expect(pill()).not.toHaveClass('drop-target')
     expect(upload).toHaveBeenCalledWith('w1', 'c1', { path: '/Users/me/c.txt' })
     await waitFor(() => expect(markdown()).toContain('[c.txt](chats/c1/attachments/z-c.txt)'))
   })
@@ -452,7 +451,6 @@ describe('AgentComposer drag-and-drop', () => {
     fireEvent.dragOver(pill(), { dataTransfer })
     await act(async () => give(pill()))
 
-    expect(pill()).not.toHaveClass('drop-target')
     expect(upload).not.toHaveBeenCalled()
     expect(pill().closest('[inert]'), 'a drop can still land on it').toBeNull()
     expect(dataTransfer.dropEffect, 'a refused effect fires no drop').toBe('copy')

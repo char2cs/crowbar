@@ -159,6 +159,7 @@ export function DialogDescription({
   return (
     <DialogPrimitive.Description
       className={cn('text-muted-foreground text-sm', className)}
+      data-selectable
       data-slot="dialog-description"
       {...props}
     />

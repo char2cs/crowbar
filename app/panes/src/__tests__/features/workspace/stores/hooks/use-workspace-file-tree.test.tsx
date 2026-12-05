@@ -104,19 +104,20 @@ describe('useWorkspaceFileTree', () => {
     )
   })
 
-  it('a failed check of open files against disk reports why', async () => {
+  it('a failed check of open files against disk is logged, never toasted', async () => {
     const toastAdd = vi.spyOn(toastManager, 'add')
-    onTestFinished(() => toastAdd.mockRestore())
-    reconcileBuffers.mockRejectedValueOnce(new ApiError('read failed', 500))
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => {
+      toastAdd.mockRestore()
+      logged.mockRestore()
+    })
+    const failure = new ApiError('read failed', 500)
+    reconcileBuffers.mockRejectedValueOnce(failure)
     setup()
     await waitFor(() =>
-      expect(toastAdd).toHaveBeenCalledWith(
-        expect.objectContaining({
-          title: 'Check open files against disk',
-          description: 'read failed',
-        }),
-      ),
+      expect(logged).toHaveBeenCalledWith('Check open files against disk:', failure),
     )
+    expect(toastAdd).not.toHaveBeenCalled()
   })
 
   it('re-lists after the first read when the snapshot lands during it', async () => {
@@ -147,9 +148,13 @@ describe('useWorkspaceFileTree', () => {
     expect(store.getState().files).toEqual(rootTree)
   })
 
-  it('a refused files: scope fails the tree and says why', async () => {
+  it('a refused files: scope fails the tree in place, with no toast over it', async () => {
     const toastAdd = vi.spyOn(toastManager, 'add')
-    onTestFinished(() => toastAdd.mockRestore())
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => {
+      toastAdd.mockRestore()
+      logged.mockRestore()
+    })
     fetchFileTree.mockReturnValueOnce(new Promise<AppFile[]>(() => {}))
     streamDaemon.answer = ({ op, scope }) =>
       op === 'sub'
@@ -164,9 +169,8 @@ describe('useWorkspaceFileTree', () => {
         : []
     const { store } = setup()
     await waitFor(() => expect(store.getState().fileTreeStatus).toBe('failed'))
-    expect(toastAdd).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Follow the file tree', description: 'no workspace' }),
-    )
+    expect(toastAdd).not.toHaveBeenCalled()
+    expect(logged).toHaveBeenCalledTimes(1)
   })
 
   it('re-lists the parent directory on a structural change only', async () => {

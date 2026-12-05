@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
 
 vi.mock('@/lib/api/fetch', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/fetch')>()),
@@ -76,16 +76,15 @@ describe('readDocumentFromDisk', () => {
     expect(toastAdd).not.toHaveBeenCalled()
   })
 
-  it('a failed disk read reports why', async () => {
-    fetchMock.mockRejectedValueOnce(new ApiError('permission denied', 403))
+  it('a failed disk read is logged, never toasted', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => logged.mockRestore())
+    const failure = new ApiError('permission denied', 403)
+    fetchMock.mockRejectedValueOnce(failure)
 
     expect(await readDocumentFromDisk(workspaceRef('w1', 'src/a.ts'))).toBeNull()
-    expect(toastAdd).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'Read the file from disk',
-        description: 'permission denied',
-      }),
-    )
+    expect(logged).toHaveBeenCalledWith('Read the file from disk:', failure)
+    expect(toastAdd).not.toHaveBeenCalled()
   })
 })
 
@@ -101,13 +100,11 @@ describe('readDocumentFromDisk for a peek', () => {
     expect(await readDocumentFromDisk(sdkFile, PREVIEW_ABSENT)).toBeNull()
     expect(toastAdd).not.toHaveBeenCalled()
 
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => logged.mockRestore())
     expect(await readDocumentFromDisk(sdkFile, PREVIEW_ABSENT)).toBeNull()
-    expect(toastAdd).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'Read the file from disk',
-        description: 'daemon unreachable',
-      }),
-    )
+    expect(logged).toHaveBeenCalledTimes(1)
+    expect(toastAdd).not.toHaveBeenCalled()
   })
 })
 

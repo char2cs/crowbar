@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import type { ReactNode } from 'react'
 import type { LifecycleMessage } from '@/sdk/lifecycle-message'
 import { lifecycleDriver } from '../__fixtures__/lifecycle-client'
 import { bufferSession } from '@/entries/buffer-session'
@@ -7,9 +8,9 @@ import { getUiFontScale } from '@/features/settings/lib/ui-font-size'
 
 import { BufferPaneMount } from '@/entries/buffer-pane-mount'
 
-function startedMount() {
+function startedMount(host: ReactNode = null, container = document.createElement('div')) {
   const { client, deliver } = lifecycleDriver()
-  new BufferPaneMount(document.createElement('div'), client, null).start()
+  new BufferPaneMount(container, client, host).start()
   return (
     event: LifecycleMessage['event'],
     params: Record<string, string> = {},
@@ -58,5 +59,33 @@ describe('BufferPaneMount', () => {
   it('refuses a mount without a threadId', () => {
     const send = startedMount()
     expect(() => send('mount')).toThrow(/threadId/)
+  })
+
+  it('a pane whose view throws shows its own fallback and comes back on retry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => {
+      vi.restoreAllMocks()
+    })
+    const broken = { now: true }
+    function View() {
+      if (broken.now) throw new Error('view failed')
+      return <p>the buffer</p>
+    }
+    const container = document.createElement('div')
+    const send = startedMount(<View />, container)
+    send('mount', { threadId: 't1' })
+
+    const retry = await vi.waitFor(() => {
+      const button = [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Try again',
+      )
+      if (!button) throw new Error('no fallback yet')
+      return button
+    })
+    broken.now = false
+    retry.click()
+
+    await vi.waitFor(() => expect(container.textContent).toContain('the buffer'))
+    send('destroy')
   })
 })

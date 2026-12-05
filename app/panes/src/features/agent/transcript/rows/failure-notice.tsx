@@ -23,7 +23,7 @@ export function FailureNotice({
       data-tone={tone}
       data-testid="agent-failure-notice"
     >
-      <div className="failure-notice-text">
+      <div className="failure-notice-text" data-selectable>
         <p className="failure-notice-headline" data-testid={headlineTestId}>
           {headline}
         </p>

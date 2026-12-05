@@ -1,6 +1,7 @@
 import { StrictMode, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MotionConfig } from 'framer-motion'
+import { ErrorBoundary } from '@/components/error-boundary'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-service'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
@@ -42,7 +43,9 @@ export class BufferPaneMount {
         <FontStyleInjector />
         <MotionConfig reducedMotion="user">
           <TooltipProvider>
-            <PrimitiveDialogProvider>{this.host}</PrimitiveDialogProvider>
+            <PrimitiveDialogProvider>
+              <ErrorBoundary>{this.host}</ErrorBoundary>
+            </PrimitiveDialogProvider>
           </TooltipProvider>
         </MotionConfig>
       </StrictMode>,

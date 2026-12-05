@@ -6,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { WithTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 interface TabOverflowMenuProps {
@@ -38,13 +39,17 @@ export function TabOverflowMenu({ scrollRef, tabs, activeId, onSelect }: TabOver
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label="More tabs"
-        title="More tabs"
-        className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-sidebar-element-hover focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <CaretDownIcon className="size-3.5" />
-      </DropdownMenuTrigger>
+      <WithTooltip
+        content="More tabs"
+        trigger={
+          <DropdownMenuTrigger
+            aria-label="More tabs"
+            className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-sidebar-element-hover focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <CaretDownIcon className="size-3.5" />
+          </DropdownMenuTrigger>
+        }
+      />
       <DropdownMenuContent align="end" className="w-auto max-w-80">
         {tabs.map((tab) => (
           <DropdownMenuItem
