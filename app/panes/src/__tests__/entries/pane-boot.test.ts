@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PaneChannel } from '@/sdk/pane-channel'
 import { getOwningChatId } from '@/lib/workspace-scope'
 import { toastManager } from '@/lib/toast-manager'
 import { openPreview } from '@/features/editor/documents/open-preview'
 import { workspaceRef } from '@/lib/api/documents'
+import { handleMarkdownAnchorContextMenu } from '@/lib/markdown-link'
 import { SETTINGS_FRAME_VERSION } from '@/sdk/sdk-limits'
 import { putEntities, resetEntities, workspaceDTO } from '@/__tests__/__fixtures__/sidebar-entities'
 
@@ -125,4 +126,89 @@ describe('bootPane', () => {
       expect(dark()).toBe(shown === 'dark')
     },
   )
+})
+
+describe('the stock browser context menu in a booted pane', () => {
+  const bootWith = (html: string) => {
+    shell.channel = { post: () => undefined, onmessage: null }
+    document.body.innerHTML = `<div id="root">${html}</div>`
+    bootPane('core.chat')
+  }
+  const rightClick = (target: Element) => {
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    target.dispatchEvent(event)
+    return event
+  }
+  const byId = (id: string) => document.getElementById(id)!
+  const doc = document as { elementFromPoint: Document['elementFromPoint'] | undefined }
+  let underPointer: () => Element | null = () => null
+
+  beforeEach(() => {
+    underPointer = () => null
+    doc.elementFromPoint = () => underPointer()
+  })
+
+  afterEach(() => {
+    delete doc.elementFromPoint
+    window.getSelection()?.removeAllRanges()
+    delete (window as unknown as Record<string, unknown>).__CROWBAR__
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    { name: 'plain chrome', html: '<div><span id="t">Reply</span></div>', stock: false },
+    { name: 'an input', html: '<input id="t" />', stock: true },
+    { name: 'a textarea', html: '<textarea id="t"></textarea>', stock: true },
+    {
+      name: 'text inside a rich editor',
+      html: '<div contenteditable="true"><p><span id="t">draft</span></p></div>',
+      stock: true,
+    },
+    {
+      name: 'a non-editable island',
+      html: '<div contenteditable="false"><span id="t">card</span></div>',
+      stock: false,
+    },
+  ])('is shown on $name: $stock', ({ html, stock }) => {
+    bootWith(html)
+
+    expect(rightClick(byId('t')).defaultPrevented).toBe(!stock)
+  })
+
+  it('keeps Copy and Paste where a surface moved its text field under the pointer', () => {
+    bootWith('<div><textarea id="field"></textarea><div id="t">$ ls</div></div>')
+    byId('t').addEventListener('contextmenu', () => {
+      underPointer = () => byId('field')
+    })
+
+    expect(rightClick(byId('t')).defaultPrevented).toBe(false)
+  })
+
+  it('stays available for Copy on selected selectable text, and only there', () => {
+    bootWith('<p data-selectable><span id="t">picked</span></p><p id="other">elsewhere</p>')
+    const range = document.createRange()
+    range.selectNodeContents(byId('t'))
+    window.getSelection()!.addRange(range)
+
+    expect(rightClick(byId('t')).defaultPrevented).toBe(false)
+    expect(rightClick(byId('other')).defaultPrevented).toBe(true)
+  })
+
+  it('leaves a surface that shows its own Crowbar menu to that menu', async () => {
+    bootWith('<a id="t" href="https://example.com/docs">docs</a>')
+    ;(window as unknown as Record<string, unknown>).__CROWBAR__ = {
+      api: 'crowbar://local',
+      host: 'local',
+    }
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ path: null })))
+    const link = byId('t')
+    link.addEventListener('contextmenu', (e) =>
+      handleMarkdownAnchorContextMenu(e, link.getAttribute('href'), null),
+    )
+
+    expect(rightClick(link).defaultPrevented).toBe(true)
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+  })
 })
