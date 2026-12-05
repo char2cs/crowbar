@@ -1,5 +1,7 @@
+import { render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createPlateEditor } from 'platejs/react'
+import { createPlateEditor, Plate, PlateContent } from 'platejs/react'
+import { createStaticEditor, PlateStatic } from 'platejs/static'
 
 import {
   chatComposerPlugins,
@@ -44,5 +46,30 @@ describe('chatComposerPlugins', () => {
     expect(editor.api.node([0])?.[0]).toMatchObject(line('a'))
     expect(editor.api.node([3])).toBeUndefined()
     expect(editor.api.node([0, 4])).toBeUndefined()
+  })
+
+  it.each([
+    [
+      'live',
+      (value: ReturnType<typeof line>[]) => {
+        const editor = createPlateEditor({ plugins: chatComposerPlugins, value })
+        return (
+          <Plate editor={editor}>
+            <PlateContent />
+          </Plate>
+        )
+      },
+    ],
+    [
+      'settled',
+      (value: ReturnType<typeof line>[]) => (
+        <PlateStatic editor={createStaticEditor({ plugins: chatComposerPluginsStatic, value })} />
+      ),
+    ],
+  ])('shows a %s message with typographic ligatures over the same text', (_mode, view) => {
+    const { container } = render(view([line('go -> there... now')]))
+    const marked = [...container.querySelectorAll('[data-typographic-ligature]')]
+    expect(marked.map((el) => el.textContent)).toEqual(['->', '...'])
+    expect(container.textContent).toContain('go -> there... now')
   })
 })

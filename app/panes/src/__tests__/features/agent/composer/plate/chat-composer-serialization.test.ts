@@ -20,6 +20,13 @@ describe('the chat composer codec', () => {
     expect(typed('> quoted')).toBe('> quoted')
   })
 
+  it.each([
+    ['a -> b <- c <-> d => e <=> f --> g ==> h |-> i'],
+    ['x != y >= z <= w +- u... (c) (tm)'],
+  ])('sends %s exactly as typed', (md) => {
+    expect(typed(md)).toBe(md)
+  })
+
   it('never encodes trailing whitespace into the prompt', () => {
     expect(typed('what were we talking about? ')).toBe('what were we talking about?')
     expect(typed('name this chat please. ')).toBe('name this chat please.')
