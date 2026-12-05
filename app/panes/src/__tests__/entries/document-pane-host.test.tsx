@@ -36,6 +36,6 @@ describe('DocumentPaneHost', () => {
 
   it('renders an HTML preview in its sandboxed frame', () => {
     shown({ path: 'site/index.html', preview: 'html' }, '<h1>Hi</h1>')
-    expect(screen.getByLabelText('HTML Preview').getAttribute('sandbox')).toContain('allow-scripts')
+    expect(screen.getByTitle('HTML Preview').getAttribute('sandbox')).toContain('allow-scripts')
   })
 })
