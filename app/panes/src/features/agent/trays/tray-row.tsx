@@ -4,9 +4,12 @@ import { WithTooltip } from '@/components/ui/tooltip'
 import { formatClock, useTextClock } from '@/features/agent/activity/lib/text-clock'
 import type { TrayRow } from '@/features/agent/trays/lib/tray-rows'
 
+const MS_PER_SECOND = 1000
+const STOP_ICON_PX = 12
+
 function ranSeconds({ startedAt, endedAt }: TrayRow): number {
   const span = endedAt ? Date.parse(endedAt) - Date.parse(startedAt) : Number.NaN
-  return Number.isNaN(span) ? 0 : Math.round(span / 1000)
+  return Number.isNaN(span) ? 0 : Math.round(span / MS_PER_SECOND)
 }
 
 export function TrayRowView({ row, onStop }: { row: TrayRow; onStop?: (shellId: string) => void }) {
@@ -24,7 +27,7 @@ export function TrayRowView({ row, onStop }: { row: TrayRow; onStop?: (shellId: 
   )
   return (
     <li data-kind={row.kind} data-status={row.status}>
-      {running ? <FlickerSpinner className="size-4 text-primary" /> : <i className="tray-gap" />}
+      {running ? <FlickerSpinner className="size-4" /> : <i className="tray-gap" />}
       {row.hint ? <WithTooltip trigger={lines} content={row.hint} /> : lines}
       {!running && ranFor > 0 && <i className="tray-clock">{formatClock(ranFor)}</i>}
       {running && <i className="tray-clock" data-testid="agent-tray-clock" ref={clockRef} />}
@@ -38,7 +41,7 @@ export function TrayRowView({ row, onStop }: { row: TrayRow; onStop?: (shellId: 
               aria-label={`End this ${noun}`}
               onClick={stop}
             >
-              <XIcon size={12} />
+              <XIcon size={STOP_ICON_PX} />
             </button>
           }
         />

@@ -5,6 +5,8 @@ import { IS_MOBILE } from '@/utils/platform'
 import type { AgentTerminalAnswer } from '@/features/agent/api/agent-chat-reads'
 import type { SignpostReason } from '@/features/agent/composer/lib/composer-state'
 
+const STOP_ICON_PX = 12
+
 interface ComposerSignpostProps {
   reason: SignpostReason
   message: string
@@ -24,7 +26,7 @@ export function ComposerSignpost({
 }: ComposerSignpostProps) {
   return (
     <div className="pill halted" role="status" data-touch={IS_MOBILE || undefined}>
-      {reason === 'reviving' && <FlickerSpinner className="size-4 text-foreground" />}
+      {reason === 'reviving' && <FlickerSpinner className="size-4" />}
       <span className="msg">{message}</span>
       {reason === 'terminal_wait' &&
         answers?.map((answer) => (
@@ -39,7 +41,7 @@ export function ComposerSignpost({
       )}
       {onStop && (
         <Button pill size="xs" variant="secondary" aria-label="Stop this turn" onClick={onStop}>
-          <StopIcon size={12} /> Stop
+          <StopIcon size={STOP_ICON_PX} /> Stop
         </Button>
       )}
     </div>
