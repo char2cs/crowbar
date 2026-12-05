@@ -37,6 +37,7 @@ function draw(overrides: Partial<AgentComposerProps> = {}) {
     load: (text: string) => act(async () => editorRef.current?.setMarkdown(text)),
     rerenderWith: (more: Partial<AgentComposerProps>) =>
       result.rerender(<AgentComposer {...props} {...more} />),
+    unmount: result.unmount,
   }
 }
 
@@ -48,9 +49,16 @@ describe('the chat pane keyboard target', () => {
     Object.defineProperty(navigator, 'userActivation', { value, configurable: true })
   const settled = () => act(() => vi.runAllTimersAsync())
 
-  beforeEach(() => void vi.useFakeTimers())
+  const pageHoldsKeys = () => vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  const shellHoldsKeys = () => vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    pageHoldsKeys()
+  })
   afterEach(() => {
     vi.useRealTimers()
+    vi.restoreAllMocks()
     Reflect.deleteProperty(navigator, 'userActivation')
   })
 
@@ -84,6 +92,51 @@ describe('the chat pane keyboard target', () => {
     await settled()
 
     expect(box()).toHaveFocus()
+  })
+
+  it('waits while the shell holds the keys, and takes them when the shell hands them over', async () => {
+    const view = draw({ focused: false })
+    await view.load('draft')
+    await settled()
+    nothingFocused()
+    shellHoldsKeys()
+
+    view.rerenderWith({ focused: true })
+    await settled()
+    expect(box()).not.toHaveFocus()
+
+    pageHoldsKeys()
+    act(() => void window.dispatchEvent(new FocusEvent('focus')))
+
+    expect(box()).toHaveFocus()
+  })
+
+  it('takes the keyboard after the draft it restores as it mounts', async () => {
+    const before = draw({ focused: false })
+    await before.load('kept draft')
+    await settled()
+    before.unmount()
+    let atFocus: [string | null | undefined, number] | null = null
+    const takeCaret = () => {
+      const caret = document.getSelection()!
+      atFocus = [caret.anchorNode?.textContent, caret.anchorOffset]
+    }
+    document.addEventListener('focusin', takeCaret, { once: true })
+
+    draw({ focused: true })
+    await settled()
+
+    expect(box()).toHaveFocus()
+    expect(atFocus).toEqual(['kept draft', 10])
+  })
+
+  it('takes nothing when the keys come back to a page whose pane is not focused', async () => {
+    draw({ focused: false })
+    nothingFocused()
+
+    act(() => void window.dispatchEvent(new FocusEvent('focus')))
+
+    expect(box()).not.toHaveFocus()
   })
 
   it('leaves a field that already holds the keyboard alone', async () => {

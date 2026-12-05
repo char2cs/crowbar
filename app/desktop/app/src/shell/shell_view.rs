@@ -4,8 +4,8 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 use gpui::{
-    App, Context, Div, Entity, FocusHandle, InteractiveElement, IntoElement, ParentElement, Render,
-    Styled, Subscription, Window, div,
+    App, Context, Div, Entity, FocusHandle, InteractiveElement, IntoElement, MouseButton,
+    ParentElement, Render, Styled, Subscription, Window, div,
 };
 use keymap::Keymap;
 use layoutview::{ChromeContext, LayoutView};
@@ -325,6 +325,8 @@ impl Render for ShellView {
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key_down))
             .capture_any_mouse_down(cx.listener(Self::on_shell_pressed))
+            .on_mouse_up(MouseButton::Left, cx.listener(Self::on_shell_released))
+            .on_mouse_up(MouseButton::Right, cx.listener(Self::on_shell_released))
             .relative()
             .child(self.backdrop.clone())
             .child(ui::hear())
@@ -855,7 +857,7 @@ mod tests {
         let mut opened = open_started_shell(cx);
         let window = &mut opened.window;
         let slot = window.debug_bounds("tab-slot-0").expect("slot").center();
-        let (none, left) = (gpui::Modifiers::none(), gpui::MouseButton::Left);
+        let (none, left) = (gpui::Modifiers::none(), MouseButton::Left);
         let off = |x: f32, y: f32| slot + gpui::point(gpui::px(x), gpui::px(y));
         window.simulate_mouse_down(slot, left, none);
         window.run_until_parked();
@@ -874,7 +876,7 @@ mod tests {
         let mut opened = open_started_shell(cx);
         let window = &mut opened.window;
         let slot = window.debug_bounds("tab-slot-0").expect("slot").center();
-        let (none, left) = (gpui::Modifiers::none(), gpui::MouseButton::Left);
+        let (none, left) = (gpui::Modifiers::none(), MouseButton::Left);
         let to = |x: f32| gpui::point(gpui::px(x), gpui::px(300.0));
         window.simulate_mouse_down(slot, left, none);
         window.simulate_mouse_move(slot + gpui::point(gpui::px(8.0), gpui::px(0.0)), left, none);

@@ -45,6 +45,7 @@ beforeEach(() => {
   upload = vi.spyOn(uploadApi, 'uploadChatAttachment')
   tauriHook = vi.spyOn(tauriDrop, 'useTauriFileDrop').mockReturnValue(false)
   toastError = reports.watchToasts()
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
 })
 
 afterEach(() => vi.restoreAllMocks())

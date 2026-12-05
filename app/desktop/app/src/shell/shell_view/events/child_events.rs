@@ -4,6 +4,7 @@ use gpui::{Context, Entity, Subscription, Window};
 use keymap::ShellCommand;
 use layout::Command;
 use layoutview::{LayoutEvent, LayoutView};
+use protocol::PaneId;
 use sidebarview::Sidebar;
 use ui::ToastKind;
 
@@ -11,11 +12,14 @@ use crate::panes::kinds::core_panes;
 use crate::panes::tracking::close_guard::split_unsaved;
 use crate::shell::dialogs::unsaved::close_request::CloseRequest;
 use crate::shell::dialogs::unsaved::closing::Closing;
+use crate::shell::shell_state::ShellState;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::assembly::built::Built;
 use crate::shell::shell_view::assembly::workspace_event::WorkspaceEvent;
 use crate::shell::window::notice_key::NoticeKey;
 use crate::shell::window::pixels;
+
+type Handing = fn(&mut ShellState, Vec<Command>);
 
 const WINDOW_CANNOT_HOST: &str = "This window cannot show panes: it is not an X11 window. Restart Crowbar under X11 or XWayland.";
 
@@ -117,6 +121,19 @@ impl ShellView {
         }
     }
 
+    fn focus_tab(
+        &mut self,
+        (pane, hand): (&PaneId, Handing),
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        hand(
+            &mut self.state,
+            vec![Command::FocusPane { pane: pane.clone() }],
+        );
+        self.source.native().focus(pane, window, cx);
+    }
+
     pub(crate) fn perform_layout(
         &mut self,
         event: &LayoutEvent,
@@ -126,9 +143,10 @@ impl ShellView {
         match event {
             LayoutEvent::Apply(one) => return self.apply_from_strip(slice::from_ref(one), cx),
             LayoutEvent::StripFocus { pane } => {
-                let focus = Command::FocusPane { pane: pane.clone() };
-                self.state.apply_from_strip(vec![focus]);
-                self.source.native().focus(pane, window, cx);
+                self.focus_tab((pane, ShellState::apply_from_strip), window, cx);
+            },
+            LayoutEvent::TabSelected { pane } => {
+                self.focus_tab((pane, ShellState::apply), window, cx);
             },
             LayoutEvent::Announce(text) => {
                 return self.show_notice(NoticeKey::Command, (ToastKind::Info, text.clone()), cx);
@@ -285,7 +303,7 @@ mod tests {
         assert!(!reopenable);
     }
 
-    fn with_an_unsaved_file_and_a_second_chat(opened: &mut Opened) -> [protocol::PaneId; 3] {
+    fn with_an_unsaved_file_and_a_second_chat(opened: &mut Opened) -> [PaneId; 3] {
         let chat = opened.pane.clone();
         opened.shell.update(&mut opened.window, |shell, cx| {
             let spec = PaneSpec::editor("t1", "src/a.rs").unwrap();
@@ -301,7 +319,7 @@ mod tests {
 
     fn still_open(
         opened: &Opened,
-        panes: &[protocol::PaneId; 3],
+        panes: &[PaneId; 3],
     ) -> [bool; 3] {
         let layout = opened
             .shell
@@ -351,7 +369,7 @@ mod tests {
 
     fn composer_in(space: &str) -> Command {
         let instance = layout::PaneInstance {
-            pane_id: protocol::PaneId::new("composing").unwrap(),
+            pane_id: PaneId::new("composing").unwrap(),
             type_id: core_panes::chat_type().unwrap(),
             params: core_panes::chat_params("t4").unwrap(),
             state: protocol::PaneState::default(),
@@ -362,7 +380,7 @@ mod tests {
         }
     }
 
-    fn with_an_unsaved_file_in_another_space(opened: &mut Opened) -> protocol::PaneId {
+    fn with_an_unsaved_file_in_another_space(opened: &mut Opened) -> PaneId {
         opened.space.know(("t3", "p2"));
         let space = std::rc::Rc::clone(&opened.space);
         opened.shell.update(&mut opened.window, |shell, cx| {
@@ -390,7 +408,7 @@ mod tests {
 
     fn seen_by(
         shell: &ShellView,
-        file: &protocol::PaneId,
+        file: &PaneId,
     ) -> Seen {
         let layout = shell.state.layout();
         let tab = layout.tab_of(file);
@@ -402,7 +420,7 @@ mod tests {
 
     fn asking_about(
         opened: &Opened,
-        file: &protocol::PaneId,
+        file: &PaneId,
     ) -> Seen {
         let shell = &opened.shell;
         shell.read_with(&opened.window, |shell, _| seen_by(shell, file))
@@ -456,7 +474,7 @@ mod tests {
         UnsavedElsewhere,
     }
 
-    fn unsaved_file_of_t1(shell: &mut ShellView) -> protocol::PaneId {
+    fn unsaved_file_of_t1(shell: &mut ShellView) -> PaneId {
         let spec = PaneSpec::editor("t1", "src/a.rs").unwrap();
         shell.state.open_spec(spec.clone());
         let file = shell.state.document_pane(&spec).unwrap();

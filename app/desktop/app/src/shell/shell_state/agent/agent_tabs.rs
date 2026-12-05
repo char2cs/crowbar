@@ -184,6 +184,7 @@ mod tests {
             let mut rig = shell_rig();
             arrange(&mut rig.shell);
             rig.shell.keyboard.press();
+            rig.shell.keyboard.release();
             let before = what_the_user_sees(&rig.shell);
             let browser = rig.shell.open_agent_browser("c1", None).unwrap();
             assert!(

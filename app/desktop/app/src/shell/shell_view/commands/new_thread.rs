@@ -199,6 +199,7 @@ mod tests {
         switch_to(opened, SPACE);
         opened.shell.update(&mut opened.window, |shell, cx| {
             shell.state.keyboard.press();
+            shell.state.keyboard.release();
             shell.refresh(cx);
         });
         switch_to(opened, OTHER);
@@ -223,6 +224,7 @@ mod tests {
         let shell = opened.shell.clone();
         shell.update(&mut opened.window, |shell, cx| {
             shell.state.keyboard.press();
+            shell.state.keyboard.release();
             shell.refresh(cx);
         });
         assert!(!shown_and_focused(&mut opened, &pane).1, "the shell's");

@@ -45,6 +45,7 @@ beforeEach(() => {
   }
   fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'))
   vi.spyOn(reads, 'getSlashCatalog').mockResolvedValue(slashCatalog())
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
 })
 
 afterEach(() => {

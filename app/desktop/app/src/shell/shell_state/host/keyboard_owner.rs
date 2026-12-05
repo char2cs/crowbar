@@ -3,7 +3,7 @@ use panehost::Keyboard;
 #[derive(Debug, Default)]
 pub(crate) struct KeyboardOwner {
     held: Keyboard,
-    pressed_off: Keyboard,
+    pressing: bool,
     lent: Keyboard,
 }
 
@@ -14,18 +14,30 @@ impl KeyboardOwner {
 
     pub(crate) fn give_to_pane(&mut self) {
         self.held = Keyboard::Pane;
+        self.pressing = false;
     }
 
     pub(crate) fn keep_in_shell(&mut self) {
         self.held = Keyboard::Shell;
+        self.pressing = false;
     }
 
     pub(crate) fn press(&mut self) {
-        self.pressed_off = std::mem::replace(&mut self.held, Keyboard::Shell);
+        self.pressing = true;
+    }
+
+    pub(crate) fn is_pressed(&self) -> bool {
+        self.pressing
+    }
+
+    pub(crate) fn release(&mut self) {
+        if std::mem::take(&mut self.pressing) {
+            self.held = Keyboard::Shell;
+        }
     }
 
     pub(crate) fn undo_press(&mut self) {
-        self.held = self.pressed_off;
+        self.pressing = false;
     }
 
     pub(crate) fn lend(&mut self) {
@@ -56,10 +68,30 @@ mod tests {
             "lent from the shell stays there",
             &[
                 KeyboardOwner::press,
+                KeyboardOwner::release,
                 KeyboardOwner::lend,
                 KeyboardOwner::take_back,
             ],
             Keyboard::Shell,
+        ),
+        (
+            "a press held down takes nothing yet",
+            &[KeyboardOwner::press],
+            Keyboard::Pane,
+        ),
+        (
+            "a released press takes it",
+            &[KeyboardOwner::press, KeyboardOwner::release],
+            Keyboard::Shell,
+        ),
+        (
+            "a press that selects a pane never takes it",
+            &[
+                KeyboardOwner::press,
+                KeyboardOwner::give_to_pane,
+                KeyboardOwner::release,
+            ],
+            Keyboard::Pane,
         ),
         (
             "a press that only summons is undone",

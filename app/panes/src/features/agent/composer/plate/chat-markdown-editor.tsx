@@ -98,6 +98,15 @@ function shapeOf(editor: PlateEditor): ComposerShape {
   }
 }
 
+function focusEnd(editor: PlateEditor) {
+  const end = editor.api.end([])
+  editor.tf.select(end)
+  const box = editor.api.toDOMNode(editor)
+  const caret = end && editor.api.toDOMRange({ anchor: end, focus: end })
+  if (caret) box?.ownerDocument.getSelection()?.collapse(caret.startContainer, caret.startOffset)
+  box?.focus({ preventScroll: true })
+}
+
 function loadValue(editor: PlateEditor, value: Value) {
   editor.tf.replaceNodes(value, { at: [], children: true })
   editor.history.undos = []
@@ -252,6 +261,7 @@ export function ChatMarkdownEditor({
           keyPlugin,
           dropGuardPlugin,
         ],
+    value: () => (persistAs && storedDraft(persistAs)) || [],
     autoSelect: 'end',
     navigationFeedback: false,
     nodeId: true,
@@ -276,10 +286,7 @@ export function ChatMarkdownEditor({
     keepRewrite()
     report(editor.children !== loadedRef.current)
   }, [editor, keepRewrite, report])
-  const focusAtEnd = useCallback(() => {
-    editor.tf.select(editor.api.end([]))
-    editor.api.toDOMNode(editor)?.focus({ preventScroll: true })
-  }, [editor])
+  const focusAtEnd = useCallback(() => focusEnd(editor), [editor])
   const focusAndReport = useCallback(() => {
     editor.tf.focus()
     report()
@@ -359,9 +366,7 @@ export function ChatMarkdownEditor({
 
   useEffect(() => {
     if (!persistAs) return
-    const saved = storedDraft(persistAs)
-    if (saved && shapeOf(editor).empty) {
-      loadValue(editor, saved)
+    if (!shapeOf(editor).empty) {
       loadedRef.current = editor.children as Value
       report(false)
     }

@@ -1,4 +1,4 @@
-use gpui::{App, Context, MouseDownEvent, Window};
+use gpui::{App, Context, MouseDownEvent, MouseUpEvent, Window};
 
 use crate::shell::shell_view::ShellView;
 
@@ -7,9 +7,28 @@ impl ShellView {
         &mut self,
         _: &MouseDownEvent,
         _: &mut Window,
-        cx: &mut Context<'_, Self>,
+        _: &mut Context<'_, Self>,
     ) {
         self.state.keyboard.press();
+    }
+
+    pub(crate) fn on_shell_released(
+        &mut self,
+        _: &MouseUpEvent,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.state.keyboard.is_pressed() {
+            cx.defer_in(window, Self::settle_press);
+        }
+    }
+
+    fn settle_press(
+        &mut self,
+        _: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.state.keyboard.release();
         self.sync(cx);
     }
 
@@ -466,5 +485,64 @@ mod tests {
             shell.focus.is_focused(window)
         });
         assert!(!on_shell, "the terminal took the keyboard from the strip");
+    }
+
+    fn focus_parents(opened: &Opened) -> usize {
+        let calls = opened.mock.calls();
+        let handed = |call: &&webview::Call| matches!(call, webview::Call::FocusParent { .. });
+        calls.iter().filter(handed).count()
+    }
+
+    fn laid_out(
+        opened: &mut Opened,
+        event: &LayoutEvent,
+    ) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_layout(event, window, cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn a_press_on_the_shell_takes_the_keyboard_when_released_and_never_when_it_selects_a_pane(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = with_a_page_typing(cx);
+        let at = centre(&mut opened, "sidebar-footer");
+        let before = focus_parents(&opened);
+        opened
+            .window
+            .simulate_mouse_down(at, gpui::MouseButton::Left, gpui::Modifiers::none());
+        opened.window.run_until_parked();
+        assert!(page_holds_keys(&mut opened), "held down");
+        let pane = opened.pane.clone();
+        laid_out(&mut opened, &LayoutEvent::TabSelected { pane });
+        opened
+            .window
+            .simulate_mouse_up(at, gpui::MouseButton::Left, gpui::Modifiers::none());
+        opened.window.run_until_parked();
+        assert!(page_holds_keys(&mut opened), "selected");
+        assert_eq!(focus_parents(&opened), before, "never taken from the page");
+        click_on(&mut opened, "sidebar-footer");
+        assert!(!page_holds_keys(&mut opened), "a plain press takes it");
+    }
+
+    #[gpui::test]
+    fn pressing_a_chat_s_tab_hands_its_page_the_keyboard_and_walking_the_strip_keeps_it(
+        cx: &mut TestAppContext
+    ) {
+        type Selection = fn(protocol::PaneId) -> LayoutEvent;
+        let cases: [(&str, Selection, bool); 2] = [
+            ("pressed", |pane| LayoutEvent::TabSelected { pane }, true),
+            ("walked", |pane| LayoutEvent::StripFocus { pane }, false),
+        ];
+        for (name, event, page_keys) in cases {
+            let mut opened = with_a_page_typing(cx);
+            click_on(&mut opened, "sidebar-footer");
+            let pane = opened.pane.clone();
+            laid_out(&mut opened, &event(pane));
+            assert_eq!(page_holds_keys(&mut opened), page_keys, "{name}");
+        }
     }
 }

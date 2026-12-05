@@ -34,6 +34,9 @@ pub enum LayoutEvent {
     StripFocus {
         pane: PaneId,
     },
+    TabSelected {
+        pane: PaneId,
+    },
     TabPath {
         action: PathAction,
         path: String,

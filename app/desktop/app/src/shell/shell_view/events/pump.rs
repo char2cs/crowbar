@@ -217,7 +217,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         self.follow_opened((&type_id, &params), None);
-        self.state.open_from_sidebar((type_id, params));
+        self.state.open_view(type_id, params);
         self.refresh(cx);
     }
 }

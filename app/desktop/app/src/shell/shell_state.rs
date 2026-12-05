@@ -309,9 +309,9 @@ mod tests {
             1,
         ),
         (
-            "a sidebar row opening its chat keeps them on the sidebar",
+            "a sidebar row showing an open chat gives them to the chat",
             Via::SidebarRow,
-            1,
+            0,
         ),
         (
             "any other command gives them to the page",
@@ -331,16 +331,18 @@ mod tests {
             Via::ShellPress => {
                 shell.apply(focus);
                 shell.keyboard.press();
+                shell.keyboard.release();
             },
             Via::ShellPressThenNothing => {
                 shell.apply(focus);
                 shell.keyboard.press();
+                shell.keyboard.release();
                 shell.apply(Vec::new());
             },
             Via::SidebarRow => {
                 shell.keyboard.press();
                 let row = (chat_type().unwrap(), chat_params("t1").unwrap());
-                shell.open_from_sidebar(row);
+                shell.open_view(row.0, row.1);
             },
             Via::Elsewhere => shell.apply(focus),
         }

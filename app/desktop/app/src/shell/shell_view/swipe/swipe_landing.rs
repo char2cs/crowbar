@@ -232,6 +232,7 @@ mod tests {
             .shell
             .update(&mut pad.opened.window, |shell, cx| {
                 shell.state.keyboard.press();
+                shell.state.keyboard.release();
                 shell.sync(cx);
             });
         let before = page_focuses(&pad.opened.mock);

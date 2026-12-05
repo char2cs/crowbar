@@ -36,11 +36,15 @@ export function useKeyboardTarget(target: RefObject<ChatMarkdownEditorHandle | n
     event.preventDefault()
     editor.typeIn(event.key)
   })
+  const takeKeys = useEffectEvent(() => {
+    if (document.hasFocus() && restsOnNothing()) target?.current?.focus()
+  })
   useEffect(() => {
     if (!target || IS_MOBILE) return
-    if (restsOnNothing()) target.current?.focus()
-    const listener = (event: KeyboardEvent) => onKey(event)
-    window.addEventListener('keydown', listener)
-    return () => window.removeEventListener('keydown', listener)
+    takeKeys()
+    const listening = new AbortController()
+    window.addEventListener('keydown', (event) => onKey(event), { signal: listening.signal })
+    window.addEventListener('focus', () => takeKeys(), { signal: listening.signal })
+    return () => listening.abort()
   }, [target])
 }

@@ -387,6 +387,7 @@ mod tests {
         let shell = opened.shell.clone();
         shell.update(&mut opened.window, |shell, cx| {
             shell.state.keyboard.press();
+            shell.state.keyboard.release();
             shell.refresh(cx);
         });
         run(&mut opened, ShellCommand::NewTab);

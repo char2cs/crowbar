@@ -1,4 +1,3 @@
-use layout::Command;
 use protocol::{PaneId, PaneTypeId, Params};
 
 use super::preview::keeping;
@@ -14,7 +13,15 @@ impl ShellState {
         type_id: PaneTypeId,
         params: Params,
     ) {
-        self.open_with((type_id, params), Self::apply);
+        let view = (type_id, params);
+        if self.reopen_chat((&view.0, &view.1)) {
+            return;
+        }
+        let space = self.space_of(&view.1);
+        match open_view_commands(self.history.layout(), &space, view, &self.serials) {
+            Ok(commands) => self.apply(commands),
+            Err(error) => tracing::warn!(%error, "could not open the view"),
+        }
     }
 
     pub(crate) fn open_settings(&mut self) -> Option<PaneId> {
@@ -30,18 +37,6 @@ impl ShellState {
         settings_of(self.history.layout(), &space)
     }
 
-    pub(crate) fn open_from_sidebar(
-        &mut self,
-        view: (PaneTypeId, Params),
-    ) {
-        let apply: fn(&mut Self, Vec<Command>) =
-            match self.history.layout().find_pane(&view.0, &view.1) {
-                Some(_) => Self::apply_from_strip,
-                None => Self::apply,
-            };
-        self.open_with(view, apply);
-    }
-
     pub(super) fn space_of(
         &self,
         params: &Params,
@@ -55,21 +50,6 @@ impl ShellState {
         params: &Params,
     ) -> Option<String> {
         self.space.of_chat(params.get(THREAD_ID)?)
-    }
-
-    fn open_with(
-        &mut self,
-        view: (PaneTypeId, Params),
-        apply: fn(&mut Self, Vec<Command>),
-    ) {
-        if self.reopen_chat((&view.0, &view.1)) {
-            return;
-        }
-        let space = self.space_of(&view.1);
-        match open_view_commands(self.history.layout(), &space, view, &self.serials) {
-            Ok(commands) => apply(self, commands),
-            Err(error) => tracing::warn!(%error, "could not open the view"),
-        }
     }
 
     pub(crate) fn open_spec(
@@ -153,14 +133,14 @@ mod tests {
     }
 
     #[test]
-    fn a_sidebar_row_hands_the_keyboard_to_a_chat_it_opens_but_not_to_one_already_open() {
-        let cases = [("t2", true), ("t1", false)];
+    fn a_sidebar_row_hands_the_keyboard_to_the_chat_it_shows_whether_open_or_not() {
+        let cases = [("t2", true), ("t1", true)];
         for (chat, page_keys) in cases {
             let mut rig = shell_rig();
             synced_chat(&mut rig);
             rig.shell.keyboard.press();
             let row = (chat_type().unwrap(), chat_params(chat).unwrap());
-            rig.shell.open_from_sidebar(row);
+            rig.shell.open_view(row.0, row.1);
             resync(&mut rig);
             let pane = rig.shell.showing().and_then(Tab::focused).cloned().unwrap();
             let took = page_took_keys(&mut rig, pane);

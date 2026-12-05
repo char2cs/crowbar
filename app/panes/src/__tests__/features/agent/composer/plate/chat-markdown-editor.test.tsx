@@ -221,6 +221,24 @@ describe('ChatMarkdownEditor imperative handle', () => {
     expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(), false)
   })
 
+  it('takes focus with the caret already after the draft, so the first key lands at its end', async () => {
+    const { ref, editable } = await renderEditor(vi.fn())
+    await act(async () => ref.current?.setMarkdown('hello'))
+    act(() => (document.activeElement as HTMLElement | null)?.blur())
+    document.getSelection()!.removeAllRanges()
+
+    let atFocus: [string | null | undefined, number] | null = null
+    const takeCaret = () => {
+      const caret = document.getSelection()!
+      atFocus = [caret.anchorNode?.textContent, caret.anchorOffset]
+    }
+    editable()?.addEventListener('focus', takeCaret, { once: true })
+    ref.current?.focus()
+
+    expect(atFocus).toEqual(['hello', 5])
+    expect(editable()).toHaveFocus()
+  })
+
   it('empties the box through clear, with nothing left to undo', async () => {
     const onShapeChange = vi.fn()
     const { ref } = await renderEditor(onShapeChange)
