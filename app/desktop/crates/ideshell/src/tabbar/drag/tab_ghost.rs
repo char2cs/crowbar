@@ -136,11 +136,7 @@ mod tests {
                 (TabState::Active, TabEnd::Close),
             ),
         ];
-        cx.update(|cx| {
-            ui::init(cx).expect("ui init");
-            cx.set_global(Theme::default());
-            cx.set_global(Motion::default());
-        });
+        themed(cx);
         for (name, look, shape) in cases {
             let (_, window) = cx.add_window_view(move |_, _| Pair { look, shape });
             window.run_until_parked();
@@ -156,6 +152,14 @@ mod tests {
             let ground = Theme::default().palette(Surface::Window).background();
             assert_eq!(backing, Some((ground, ui::radius::MD)), "{name}: opaque");
         }
+    }
+
+    fn themed(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            ui::init(cx).expect("ui init");
+            cx.set_global(Theme::default());
+            cx.set_global(Motion::default());
+        });
     }
 
     fn backing(

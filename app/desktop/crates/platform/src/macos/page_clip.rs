@@ -6,11 +6,11 @@ use objc2::rc::Retained;
 use objc2::{DefinedClass as _, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::NSView;
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
-use objc2_quartz_core::{CAShapeLayer, kCAFillRuleEvenOdd};
 use raw_window_handle::{
     AppKitWindowHandle, HandleError, HasWindowHandle, RawWindowHandle, WindowHandle,
 };
 
+mod clip_mask;
 mod drop_points;
 mod page_keys;
 pub(crate) mod page_picture;
@@ -20,8 +20,10 @@ pub(crate) mod picture_answer;
 use crate::error::Error;
 use crate::macos::appkit_parent::AppkitParent;
 use crate::macos::clip_shape::{CORNERS, ClipShape};
-use crate::macos::page_clip::page_keys::keep_from_holder;
+use crate::macos::page_clip::page_keys::{hand_keys_up, keep_from_holder};
 pub use drop_points::DropPoints;
+#[cfg(feature = "appkit-probe")]
+pub use drop_points::{file_drag_target, web_page};
 
 define_class!(
     // PLATFORM: macos a child view paints and takes the pointer as a rectangle unless its holder says otherwise.
@@ -101,15 +103,14 @@ impl PageClip {
         }
     }
 
-    pub fn drop_points(&self) -> DropPoints {
-        DropPoints::of(self)
+    pub fn hand_keys_to_parent(&self) {
+        hand_keys_up(&self.0);
     }
 
     pub fn show(&self) {
         self.0.setHidden(false);
     }
 
-    // PLATFORM: macos a hidden WKWebView still takes file drags; only a hidden holder stops it.
     pub fn hide(&self) {
         self.0.setHidden(true);
     }
@@ -119,46 +120,6 @@ impl PageClip {
         opacity: f32,
     ) {
         self.0.setAlphaValue(f64::from(opacity));
-    }
-
-    pub fn set_shape(
-        &self,
-        shape: ClipShape,
-    ) {
-        if self.0.ivars().replace(shape) != shape {
-            self.mask();
-        }
-    }
-
-    #[expect(unsafe_code, reason = "reads the superview")]
-    pub fn hand_keys_to_parent(&self) {
-        // SAFETY: the superview is read on the main thread, which owns the tree.
-        let parent = unsafe { self.0.superview() };
-        if let Some(window) = self.0.window() {
-            window.makeFirstResponder(parent.as_deref().map(|view| &**view));
-        }
-    }
-
-    #[expect(
-        unsafe_code,
-        reason = "sets a layer mask and reads QuartzCore's fill rule"
-    )]
-    fn mask(&self) {
-        let Some(layer) = self.0.layer() else {
-            return;
-        };
-        let shape = self.0.ivars().get();
-        // PLATFORM: macos a mask costs an offscreen pass, so a plain rectangle wears none.
-        let mask = (shape != ClipShape::default()).then(|| {
-            let size = self.0.frame().size;
-            let mask = CAShapeLayer::new();
-            // SAFETY: the fill rule is a constant string QuartzCore owns.
-            mask.setFillRule(unsafe { kCAFillRuleEvenOdd });
-            mask.setPath(Some(&shape.outline(size)));
-            mask
-        });
-        // SAFETY: the mask is a new layer with no superlayer.
-        unsafe { layer.setMask(mask.as_deref().map(|mask| &**mask)) };
     }
 }
 

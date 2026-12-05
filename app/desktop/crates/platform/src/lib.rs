@@ -24,6 +24,8 @@ pub use macos::{
     PageClip, PagePixels, PictureTaken, ProcessExit, ScrollMonitor, alignment_tick, follow_motion,
     frost_window, on_next_turn,
 };
+#[cfg(all(target_os = "macos", feature = "appkit-probe"))]
+pub use macos::{file_drag_target, web_page};
 pub use motion_preference::MotionPreference;
 pub use platform::{follow_link, open_external, open_path, reveal_in_file_manager};
 pub use scroll::{ScrollPhase, ScrollSample, ScrollVerdict};

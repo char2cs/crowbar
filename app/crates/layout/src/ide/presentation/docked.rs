@@ -17,8 +17,6 @@ impl Presentation {
     }
 }
 
-// The sash reads as part of the chat's glass, so a chat beside its card
-// leaves the same gap on its far side and its page centres between the two.
 fn centred(
     chat: Rect,
     edge: Edge,

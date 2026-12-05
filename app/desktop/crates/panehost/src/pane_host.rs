@@ -1,6 +1,7 @@
 mod browser;
 mod context;
 mod desktop;
+mod ipc;
 mod lifecycle;
 mod picture;
 mod probe;
@@ -16,10 +17,8 @@ pub use reconcile::{
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use layout::Layout;
 use protocol::{
-    DaemonTransport, KeyBinding, PaneId, SettingValues, ShellFrame, ThemeTokens, decode_pane_frame,
-    encode,
+    DaemonTransport, KeyBinding, PaneId, SettingValues, ShellFrame, ThemeTokens, encode,
 };
 
 use crate::catalog::{PaneKind, PaneRegistry};
@@ -29,10 +28,7 @@ use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::picture::pictures::Pictures;
 use crate::pane_host::reconcile::failures::Failures;
 use crate::scheme::{DroppedFiles, OriginTable, PaneMenus, PaneTables};
-use crate::slot::{
-    Config, Factory, Gate, HostEvent, IpcMessage, IpcNotice, Pool, browser_event, focus_report,
-    parse_hover, pointer_report,
-};
+use crate::slot::{Config, Factory, Gate, IpcMessage, Pool};
 
 pub struct PaneHost {
     pub(crate) registry: PaneRegistry,
@@ -67,13 +63,6 @@ impl std::fmt::Debug for PaneHost {
             .field("panes", &self.panes.len())
             .finish_non_exhaustive()
     }
-}
-
-fn hover_report(message: &IpcMessage) -> Option<HostEvent> {
-    parse_hover(&message.text).map(|hovered| HostEvent::HoverChanged {
-        pane: message.pane.clone(),
-        hovered,
-    })
 }
 
 impl PaneHost {
@@ -192,48 +181,6 @@ impl PaneHost {
         }
     }
 
-    pub fn handle_ipc(
-        &mut self,
-        message: IpcMessage,
-        layout: &Layout,
-    ) -> Result<Vec<HostEvent>> {
-        let live = self
-            .panes
-            .get(&message.pane)
-            .is_some_and(|runtime| runtime.slot.is_some());
-        if !live {
-            return Ok(Vec::new());
-        }
-        let type_id = self
-            .panes
-            .get(&message.pane)
-            .map(|runtime| &runtime.type_id);
-        if let Some(event) = focus_report(&message) {
-            return Ok(vec![event]);
-        }
-        if let Some(dropped) = self.hand_drop(&message) {
-            return dropped;
-        }
-        if let Some(events) = type_id.and_then(|type_id| browser_event(&message, type_id)) {
-            return Ok(events);
-        }
-        let report = hover_report(&message).or_else(|| pointer_report(&message));
-        if let Some(event) = report {
-            return Ok(vec![event]);
-        }
-        if let Some(notice) = IpcNotice::parse(&message.text) {
-            return self.report_notice(&message.pane, notice);
-        }
-        let frame = match decode_pane_frame(&message.text) {
-            Ok(frame) => frame,
-            Err(error) => return self.refuse(&message.pane, format!("invalid message: {error}")),
-        };
-        if let Some(runtime) = self.panes.get_mut(&message.pane) {
-            runtime.violations = 0;
-        }
-        self.on_frame(message.pane, frame, layout)
-    }
-
     pub fn send(
         &self,
         pane: &PaneId,
@@ -254,6 +201,7 @@ mod tests {
     use crate::catalog::PaneLifecycle;
     use crate::error::Error;
     use crate::pane_host::browser::BrowseAction;
+    use crate::slot::HostEvent;
     use crate::test_support::*;
 
     fn is_mount(frame: &ShellFrame) -> bool {
@@ -454,21 +402,6 @@ mod tests {
         assert!(f.host.origins.get(*id).is_none(), "{calls:?}");
     }
 
-    fn a_press_on_a_browser_page_focuses_its_pane() {
-        let mut f = fixture();
-        f.host
-            .registry_mut()
-            .register(pane_type("core.browser", PaneLifecycle::Parkable))
-            .unwrap();
-        f.sync(&[browser_at("b1", "https://example.com/")], &["b1"], None);
-        let pane = PaneId::new("b1").unwrap();
-        let press = IpcMessage {
-            pane: pane.clone(),
-            text: r#"{"sdk":1,"kind":"shell.focus"}"#.into(),
-        };
-        assert_eq!(f.ipc(press), [HostEvent::PageFocused { pane }]);
-    }
-
     fn only_a_browser_pane_with_a_web_view_can_be_browsed() {
         let mut f = fixture();
         f.host
@@ -512,7 +445,6 @@ mod tests {
         removing_a_pane_from_the_layout_destroys_it_and_frees_its_view,
         send_to_a_pane_without_a_web_view_is_a_typed_error,
         a_browser_pane_gets_no_origin_so_the_relay_never_authorises_it,
-        a_press_on_a_browser_page_focuses_its_pane,
         only_a_browser_pane_with_a_web_view_can_be_browsed,
     ];
 

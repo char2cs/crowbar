@@ -1,6 +1,7 @@
 use protocol::PaneId;
 
 use crate::error::{Error, Result};
+use crate::ide::command::home::Home;
 use crate::layout::Layout;
 use crate::layout::command::Command;
 use crate::layout::command::pane_commands;
@@ -30,7 +31,7 @@ fn open(
     instance: PaneInstance,
     onto: Seat<'_>,
 ) -> Result<()> {
-    let home = match home_of(layout, &instance, onto.0)? {
+    let home = match Home::of(layout, &instance, onto.0)? {
         Home::Held(existing) => return pane_commands::focus(layout, &existing),
         Home::Tab(home) => home,
     };
@@ -44,35 +45,10 @@ fn open_behind(
     instance: PaneInstance,
     onto: &PaneId,
 ) -> Result<()> {
-    match home_of(layout, &instance, onto)? {
+    match Home::of(layout, &instance, onto)? {
         Home::Held(_) => Ok(()),
         Home::Tab(home) => tab_at(layout, home, onto)?.open_in_group_behind(instance, onto),
     }
-}
-
-enum Home {
-    Held(PaneId),
-    Tab(usize),
-}
-
-fn home_of(
-    layout: &Layout,
-    instance: &PaneInstance,
-    onto: &PaneId,
-) -> Result<Home> {
-    if layout.pane(&instance.pane_id).is_some() {
-        return Err(Error::DuplicatePane(instance.pane_id.clone()));
-    }
-    if instance.type_id.is_chat() {
-        return Err(Error::ChatIsNotATab(instance.pane_id.clone()));
-    }
-    let home = layout.index_of_pane(onto)?;
-    Ok(
-        match layout.find_pane(&instance.type_id, &instance.params) {
-            Some(open_already) => Home::Held(open_already.pane_id.clone()),
-            None => Home::Tab(home),
-        },
-    )
 }
 
 fn tab_at<'a>(
@@ -103,119 +79,18 @@ fn reorder(
 
 #[cfg(test)]
 mod tests {
-    use crate::layout::tab::Tab;
-    use protocol::{PaneState, PaneTypeId, Params};
+    use protocol::Params;
 
     use super::*;
-    use crate::layout::command::Command;
     use crate::layout::layout_history::LayoutHistory;
     use crate::tab_id::TabId;
-    use crate::tree::edge::Edge;
-    use crate::tree::geometry::rect::Rect;
-    use crate::tree::placement::Placement;
-
-    const SCREEN: Rect = Rect {
-        x: 0.0,
-        y: 0.0,
-        width: 3000.0,
-        height: 1000.0,
+    use crate::test_support::group_fixtures::{
+        SCREEN, add_tab, apply, chat, fixture, focus, focused, open_cmd, open_in, refuses,
+        reorder_cmd, shown_tab, split, stack, strips,
     };
-
-    fn id(name: &str) -> PaneId {
-        PaneId::new(name).unwrap()
-    }
-
-    fn pane(name: &str) -> PaneInstance {
-        PaneInstance {
-            pane_id: id(name),
-            type_id: PaneTypeId::new("core.terminal").unwrap(),
-            params: Params::default().with("terminalId", name).unwrap(),
-            state: PaneState::default(),
-        }
-    }
-
-    fn apply(
-        layout: &mut Layout,
-        command: Command,
-    ) {
-        layout.apply(command).unwrap();
-        layout.validate().unwrap();
-    }
-
-    fn open_cmd(
-        instance: PaneInstance,
-        seat: (&str, Option<usize>),
-    ) -> Command {
-        Command::OpenPaneInGroup {
-            instance,
-            onto: id(seat.0),
-            index: seat.1,
-        }
-    }
-
-    fn reorder_cmd(
-        moved: &str,
-        index: usize,
-    ) -> Command {
-        Command::ReorderPane {
-            pane: id(moved),
-            index,
-        }
-    }
-
-    fn at(
-        target: &str,
-        edge: Edge,
-    ) -> Placement {
-        Placement {
-            target: id(target),
-            edge,
-        }
-    }
-
-    fn open_in(
-        layout: &mut Layout,
-        new: &str,
-        seat: (&str, Option<usize>),
-    ) {
-        apply(layout, open_cmd(pane(new), seat));
-    }
-
-    fn stack(
-        layout: &mut Layout,
-        new: &str,
-        onto: &str,
-    ) {
-        open_in(layout, new, (onto, None));
-    }
-
-    fn split(
-        layout: &mut Layout,
-        tab: u64,
-        new: &str,
-    ) {
-        let placement = layout
-            .tab(TabId(tab))
-            .and_then(Tab::focused)
-            .map(|target| Placement {
-                target: target.clone(),
-                edge: Edge::Right,
-            });
-        let command = Command::OpenPane {
-            tab: TabId(tab),
-            instance: chat(new),
-            placement,
-        };
-        apply(layout, command);
-    }
-
-    fn chat(name: &str) -> PaneInstance {
-        PaneInstance {
-            type_id: PaneTypeId::new(PaneTypeId::CHAT).unwrap(),
-            params: Params::default().with("chatId", name).unwrap(),
-            ..pane(name)
-        }
-    }
+    use crate::test_support::tab_fixtures::{at, editor as pane, id};
+    use crate::tree::edge::Edge;
+    use crate::tree::placement::Placement;
 
     #[test]
     fn a_chat_never_becomes_an_editor_tab() {
@@ -239,118 +114,6 @@ mod tests {
             "reordered as a tab"
         );
         assert_eq!(layout, before, "unchanged");
-    }
-
-    fn add_tab(
-        layout: &mut Layout,
-        tab: u64,
-    ) {
-        let command = Command::AddTab {
-            id: TabId(tab),
-            title: format!("tab {tab}"),
-            space: crate::SpaceId::default(),
-        };
-        apply(layout, command);
-    }
-
-    fn focus(
-        layout: &mut Layout,
-        name: &str,
-    ) {
-        apply(layout, Command::FocusPane { pane: id(name) });
-    }
-
-    fn close(
-        layout: &mut Layout,
-        name: &str,
-    ) {
-        apply(layout, Command::ClosePane { pane: id(name) });
-    }
-
-    fn refuses(
-        command: Command,
-        error: &Error,
-        name: &str,
-    ) {
-        let mut layout = fixture();
-        let before = layout.clone();
-        assert_eq!(layout.apply(command).as_ref(), Err(error), "{name}");
-        assert_eq!(layout, before, "{name}: unchanged");
-    }
-
-    type Seeded = (u64, &'static str, &'static [&'static str]);
-
-    const GROUPS: [Seeded; 5] = [
-        (1, "A", &["a", "b", "c"]),
-        (1, "D", &["d"]),
-        (1, "E", &["e", "f"]),
-        (2, "X", &["x", "y"]),
-        (3, "Z", &["z"]),
-    ];
-
-    fn fixture() -> Layout {
-        let mut layout = Layout::default();
-        for tab in 1..=3 {
-            add_tab(&mut layout, tab);
-        }
-        for group in GROUPS {
-            seed(&mut layout, group);
-        }
-        focus(&mut layout, "c");
-        layout
-            .apply(Command::ActivateTab { tab: TabId(1) })
-            .unwrap();
-        layout
-    }
-
-    fn seed(
-        layout: &mut Layout,
-        (tab, chat, tabs): Seeded,
-    ) {
-        split(layout, tab, chat);
-        for new in tabs {
-            stack(layout, new, chat);
-        }
-    }
-
-    fn marked(
-        name: &PaneId,
-        active: &PaneId,
-    ) -> String {
-        if name == active {
-            return format!("{name}*");
-        }
-        name.to_string()
-    }
-
-    fn written(
-        names: &[PaneId],
-        active: &PaneId,
-    ) -> String {
-        let marked: Vec<String> = names.iter().map(|name| marked(name, active)).collect();
-        marked.join(" ")
-    }
-
-    fn strips(
-        layout: &Layout,
-        tab: u64,
-    ) -> Vec<String> {
-        let tab = layout.tab(TabId(tab)).unwrap();
-        tab.leaves(SCREEN)
-            .iter()
-            .filter_map(|(_, group)| Some(written(group.tabs(), group.shown()?)))
-            .collect()
-    }
-
-    fn focused(layout: &Layout) -> String {
-        layout
-            .showing("")
-            .and_then(|tab| tab.focused().map(ToString::to_string))
-            .unwrap_or_default()
-    }
-
-    fn shown_tab(layout: &Layout) -> Option<TabId> {
-        layout.showing("").map(Tab::id)
     }
 
     #[test]
@@ -426,85 +189,26 @@ mod tests {
         assert_eq!(shown_tab(&layout), Some(TabId(3)), "tab shown");
     }
 
+    fn opened_behind(onto: &str) -> Layout {
+        let mut layout = fixture();
+        let behind = Command::OpenPaneBehind {
+            instance: pane("n"),
+            onto: id(onto),
+        };
+        apply(&mut layout, behind);
+        layout
+    }
+
     #[test]
     fn a_pane_opened_behind_joins_the_end_of_its_strip_and_moves_nothing_into_view() {
         let cases = [("a", 1, "a b c* n"), ("d", 1, "d* n"), ("z", 3, "z* n")];
         for (onto, tab, strip) in cases {
-            let mut layout = fixture();
-            let behind = Command::OpenPaneBehind {
-                instance: pane("n"),
-                onto: id(onto),
-            };
-            apply(&mut layout, behind);
+            let layout = opened_behind(onto);
             let all = strips(&layout, tab);
             let joined = all.iter().find(|written| written.contains('n'));
             assert_eq!(joined.map(String::as_str), Some(strip), "{onto}");
             assert_eq!(focused(&layout), "c", "{onto}: focus kept");
             assert_eq!(shown_tab(&layout), Some(TabId(1)), "{onto}: tab kept");
-        }
-    }
-
-    #[test]
-    fn a_pane_already_open_is_left_where_it_is_when_opened_behind() {
-        let mut layout = fixture();
-        let before = layout.clone();
-        let again = Command::OpenPaneBehind {
-            instance: PaneInstance {
-                pane_id: id("again"),
-                ..pane("x")
-            },
-            onto: id("a"),
-        };
-        apply(&mut layout, again);
-        assert_eq!(layout, before);
-    }
-
-    struct Reopened {
-        name: &'static str,
-        existing: &'static str,
-        onto: &'static str,
-        tab: u64,
-        strip: &'static str,
-    }
-
-    const REOPENED: &[Reopened] = &[
-        Reopened {
-            name: "in the same strip",
-            existing: "a",
-            onto: "b",
-            tab: 1,
-            strip: "a* b c",
-        },
-        Reopened {
-            name: "in another group",
-            existing: "d",
-            onto: "a",
-            tab: 1,
-            strip: "d*",
-        },
-        Reopened {
-            name: "in another tab",
-            existing: "z",
-            onto: "a",
-            tab: 3,
-            strip: "z*",
-        },
-    ];
-
-    #[test]
-    fn a_pane_that_is_open_somewhere_is_focused_where_it_is() {
-        for case in REOPENED {
-            let mut layout = fixture();
-            let mut copy = pane(case.existing);
-            copy.pane_id = id("copy");
-            apply(&mut layout, open_cmd(copy, (case.onto, None)));
-            assert_eq!(layout.pane_count(), 14, "{}: nothing new", case.name);
-            assert!(layout.pane(&id("copy")).is_none(), "{}: dropped", case.name);
-            let all = strips(&layout, case.tab);
-            let strip = all.iter().find(|strip| strip.contains(case.existing));
-            assert_eq!(strip.map(String::as_str), Some(case.strip), "{}", case.name);
-            assert_eq!(shown_tab(&layout), Some(TabId(case.tab)), "{}", case.name);
-            assert_eq!(focused(&layout), case.existing, "{}: focus", case.name);
         }
     }
 
@@ -583,107 +287,6 @@ mod tests {
         assert_eq!(layout, before, "unchanged");
     }
 
-    struct Closing {
-        name: &'static str,
-        shown: &'static str,
-        closed: &'static str,
-        strip: &'static str,
-        focus: &'static str,
-    }
-
-    const CLOSING: &[Closing] = &[
-        Closing {
-            name: "active first",
-            shown: "a",
-            closed: "a",
-            strip: "b* c",
-            focus: "b",
-        },
-        Closing {
-            name: "active middle",
-            shown: "b",
-            closed: "b",
-            strip: "a c*",
-            focus: "c",
-        },
-        Closing {
-            name: "active last",
-            shown: "c",
-            closed: "c",
-            strip: "a b*",
-            focus: "b",
-        },
-        Closing {
-            name: "hidden member",
-            shown: "c",
-            closed: "a",
-            strip: "b c*",
-            focus: "c",
-        },
-        Closing {
-            name: "hidden member while another is shown",
-            shown: "a",
-            closed: "c",
-            strip: "a* b",
-            focus: "a",
-        },
-        Closing {
-            name: "the chat of a group",
-            shown: "d",
-            closed: "D",
-            strip: "e f*",
-            focus: "f",
-        },
-        Closing {
-            name: "shown in an unfocused group",
-            shown: "c",
-            closed: "f",
-            strip: "e*",
-            focus: "c",
-        },
-        Closing {
-            name: "hidden in an unfocused group",
-            shown: "c",
-            closed: "e",
-            strip: "f*",
-            focus: "c",
-        },
-    ];
-
-    #[test]
-    fn closing_a_member_shows_its_neighbour_and_hands_over_focus() {
-        for case in CLOSING {
-            let mut layout = fixture();
-            focus(&mut layout, case.shown);
-            close(&mut layout, case.closed);
-            let all = strips(&layout, 1);
-            let listed = all.join(" | ");
-            assert!(
-                all.iter().any(|group| group == case.strip),
-                "{}: {listed}",
-                case.name
-            );
-            assert_eq!(focused(&layout), case.focus, "{}: {listed}", case.name);
-        }
-    }
-
-    #[test]
-    fn closing_the_chat_of_a_group_gives_its_space_to_the_neighbour() {
-        let mut layout = fixture();
-        focus(&mut layout, "d");
-        close(&mut layout, "D");
-        assert_eq!(strips(&layout, 1), ["a b c*", "e f*"], "strips");
-    }
-
-    #[test]
-    fn closing_the_last_pane_of_a_tab_closes_the_tab_and_shows_the_next() {
-        let mut layout = fixture();
-        focus(&mut layout, "z");
-        close(&mut layout, "Z");
-        assert!(layout.tab(TabId(3)).is_none(), "tab gone");
-        assert_eq!(shown_tab(&layout), Some(TabId(2)), "next tab");
-    }
-
     #[test]
     fn focusing_a_hidden_member_shows_it_and_leaves_other_groups_alone() {
         let mut layout = fixture();
@@ -754,88 +357,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_chat_cannot_be_dropped_on_its_own_edge() {
-        let command = Command::MovePane {
-            pane: id("D"),
-            placement: at("D", Edge::Left),
-        };
-        refuses(command, &Error::SamePane(id("D")), "own edge");
-    }
-
-    #[test]
-    fn swapping_exchanges_places_across_groups_and_keeps_the_focused_pane_shown() {
-        let mut layout = fixture();
-        apply(
-            &mut layout,
-            Command::SwapPanes {
-                a: id("c"),
-                b: id("f"),
-            },
-        );
-        assert_eq!(strips(&layout, 1), ["a b f*", "d*", "e c*"], "places");
-        assert_eq!(focused(&layout), "c", "focus follows the pane");
-    }
-
-    #[test]
-    fn swapping_across_groups_leaves_the_same_panes_pinned() {
-        let mut layout = fixture();
-        apply(&mut layout, Command::PinPane { pane: id("a") });
-        let swap = Command::SwapPanes {
-            a: id("a"),
-            b: id("f"),
-        };
-        apply(&mut layout, swap);
-        let tab = layout.tab(TabId(1)).unwrap();
-        let pinned = |name: &str| {
-            let pane = id(name);
-            tab.group_of(&pane)
-                .is_some_and(|group| group.is_pinned(&pane))
-        };
-        let seen: Vec<bool> = ["a", "b", "c", "e", "f"].map(pinned).into();
-        assert_eq!(seen, [true, false, false, false, false], "only a is pinned");
-    }
-
-    #[test]
-    fn swapping_inside_a_strip_reorders_it() {
-        let mut layout = fixture();
-        apply(
-            &mut layout,
-            Command::SwapPanes {
-                a: id("a"),
-                b: id("c"),
-            },
-        );
-        assert_eq!(strips(&layout, 1), ["c* b a", "d*", "e f*"], "strip");
-        assert_eq!(focused(&layout), "c", "focus");
-    }
-
-    #[test]
-    fn an_editor_tab_cannot_be_detached_without_its_chat() {
-        let mut layout = fixture();
-        let before = layout.clone();
-        let command = Command::DetachPane {
-            pane: id("b"),
-            new_tab: TabId(9),
-            title: "b".into(),
-        };
-        assert_eq!(layout.apply(command), Err(Error::NotAChat(id("b"))));
-        assert_eq!(layout, before, "unchanged");
-    }
-
-    #[test]
-    fn a_tab_moved_to_another_tab_joins_the_focused_group_there() {
-        let mut layout = fixture();
-        let command = Command::MovePaneToTab {
-            pane: id("b"),
-            to: TabId(3),
-            placement: None,
-        };
-        apply(&mut layout, command);
-        assert_eq!(strips(&layout, 1), ["a c*", "d*", "e f*"], "source");
-        assert_eq!(strips(&layout, 3), ["z b*"], "destination");
-    }
-
     fn undoable() -> Vec<Command> {
         let below_a = Placement {
             target: id("A"),
@@ -876,65 +397,5 @@ mod tests {
         let mut history = LayoutHistory::new(fixture());
         history.apply(reorder_cmd("c", 2)).unwrap();
         assert!(!history.can_undo(), "nothing to undo");
-    }
-
-    #[test]
-    fn stacked_layouts_survive_the_stored_form() {
-        let layout = fixture();
-        let bytes = crate::layout::stored::model::store(&layout, &[]).unwrap();
-        assert_eq!(
-            crate::layout::stored::model::load(&bytes).unwrap().layout(),
-            &layout,
-            "round trip"
-        );
-    }
-
-    fn stored_group(
-        panes: &serde_json::Value,
-        active: &str,
-        focused: &str,
-    ) -> String {
-        let terminal = |name: &str| serde_json::json!({"paneId": name, "type": "core.terminal", "params": {"id": name}, "state": null});
-        let chat =
-            serde_json::json!({"paneId": "c", "type": "core.chat", "params": {}, "state": null});
-        let tree = serde_json::json!({"node": "leaf", "chat": "c", "tabs": panes, "active": active,
-            "pinned": 0, "editorOpen": true, "chatSelected": false});
-        let tab = serde_json::json!({"id": 1, "title": "t", "space": "", "tree": tree,
-            "focused": focused, "panes": {"a": terminal("a"), "b": terminal("b"), "c": chat}});
-        serde_json::json!({"version": crate::SCHEMA_VERSION, "shown": {"": 1}, "tabs": [tab]})
-            .to_string()
-    }
-
-    #[test]
-    fn a_stored_group_that_breaks_an_invariant_is_refused() {
-        let two = serde_json::json!(["a", "b"]);
-        let cases = [
-            ("fine", stored_group(&two, "a", "a"), true),
-            (
-                "empty group",
-                stored_group(&serde_json::json!([]), "a", "a"),
-                false,
-            ),
-            ("shows a stranger", stored_group(&two, "zz", "a"), false),
-            (
-                "repeats a pane",
-                stored_group(&serde_json::json!(["a", "a", "b"]), "a", "a"),
-                false,
-            ),
-            (
-                "misses a pane",
-                stored_group(&serde_json::json!(["a"]), "a", "a"),
-                false,
-            ),
-            (
-                "focus on a hidden member",
-                stored_group(&two, "a", "b"),
-                false,
-            ),
-        ];
-        for (name, document, loads) in cases {
-            let loaded = crate::layout::stored::model::load(document.as_bytes());
-            assert_eq!(loaded.is_ok(), loads, "{name}: {loaded:?}");
-        }
     }
 }

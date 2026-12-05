@@ -291,33 +291,46 @@ mod tests {
         }
     }
 
+    fn drop_on_a_browser(
+        shell: &mut ShellView,
+        chat: &PaneId,
+        window: &mut gpui::Window,
+        cx: &mut Context<'_, ShellView>,
+    ) {
+        let text = r#"{"sdk":1,"kind":"shell.files-dropped","paths":["/a/notes.md"],"x":1,"y":2}"#;
+        let spec = PaneSpec::agent_browser("b1", "t1", Some("https://a.test/")).unwrap();
+        shell.state.open_spec_onto((spec, chat));
+        sync_shown(&mut shell.state);
+        let pane = panes_of(shell, BROWSER).remove(0);
+        let message = panehost::IpcMessage {
+            pane,
+            text: text.into(),
+        };
+        shell.on_ipc(message, window, cx);
+    }
+
+    fn editor_groups(shell: &ShellView) -> Vec<PaneId> {
+        let editors = panes_of(shell, EDITOR);
+        let groups = editors.iter().filter_map(|editor| {
+            let group = shell.state.showing()?.group_of(editor)?;
+            group.chat().cloned()
+        });
+        groups.collect()
+    }
+
     #[gpui::test]
     fn a_file_dropped_on_a_browser_page_opens_in_the_browser_s_group(cx: &mut TestAppContext) {
         let mut opened = open_started_shell(cx);
         let chat = opened.pane.clone();
-        let text = r#"{"sdk":1,"kind":"shell.files-dropped","paths":["/a/notes.md"],"x":1,"y":2}"#;
         opened
             .shell
             .update_in(&mut opened.window, |shell, window, cx| {
-                let spec = PaneSpec::agent_browser("b1", "t1", Some("https://a.test/")).unwrap();
-                shell.state.open_spec_onto((spec, &chat));
-                sync_shown(&mut shell.state);
-                let pane = panes_of(shell, BROWSER).remove(0);
-                let message = panehost::IpcMessage {
-                    pane,
-                    text: text.into(),
-                };
-                shell.on_ipc(message, window, cx);
+                drop_on_a_browser(shell, &chat, window, cx);
             });
         opened.window.run_until_parked();
-        let held_by = opened.shell.read_with(&opened.window, |shell, _| {
-            let editors = panes_of(shell, EDITOR);
-            let groups = editors.iter().filter_map(|editor| {
-                let group = shell.state.showing()?.group_of(editor)?;
-                group.chat().cloned()
-            });
-            groups.collect::<Vec<_>>()
-        });
+        let held_by = opened
+            .shell
+            .read_with(&opened.window, |shell, _| editor_groups(shell));
         assert_eq!(held_by, [chat], "one editor, in the browser's group");
     }
 

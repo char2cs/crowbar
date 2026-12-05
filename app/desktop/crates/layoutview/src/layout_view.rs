@@ -1,5 +1,6 @@
 pub(crate) mod clock;
 pub(crate) mod drag;
+mod file_drop;
 mod hover_source;
 mod layout_drag;
 mod layout_input;

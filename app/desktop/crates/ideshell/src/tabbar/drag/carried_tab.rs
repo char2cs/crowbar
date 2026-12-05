@@ -232,15 +232,21 @@ mod tests {
         }
     }
 
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    enum Mouse {
+        Up,
+        Down,
+    }
+
     fn desktop_drop_over(
         cx: &mut TestAppContext,
-        (pressed, onto): (bool, &'static str),
+        (mouse, onto): (Mouse, &'static str),
     ) -> Vec<(String, usize)> {
         let moves = Moves::default();
         let cx = opened_with(cx, (3, 0, 1200.0), Rc::clone(&moves));
         let mut centre = |frame| cx.debug_bounds(frame).unwrap_or_default().center();
         let (first, last) = (centre("strip-tab-frame-t0"), centre(onto));
-        if pressed {
+        if mouse == Mouse::Down {
             cx.simulate_mouse_down(first, MouseButton::Left, Modifiers::none());
         }
         let paths = gpui::ExternalPaths(vec!["/Users/me/folder".into()].into());
@@ -258,7 +264,13 @@ mod tests {
     #[gpui::test]
     fn a_desktop_drop_over_the_strip_neither_chooses_nor_moves_a_tab(cx: &mut TestAppContext) {
         let (far, own) = ("strip-tab-frame-t2", "strip-tab-frame-t0");
-        for case in [(false, far), (false, own), (true, far), (true, own)] {
+        let cases = [
+            (Mouse::Up, far),
+            (Mouse::Up, own),
+            (Mouse::Down, far),
+            (Mouse::Down, own),
+        ];
+        for case in cases {
             let moved = desktop_drop_over(cx, case);
             assert_eq!(moved, [], "pressed on t0 and dropped onto: {case:?}");
         }

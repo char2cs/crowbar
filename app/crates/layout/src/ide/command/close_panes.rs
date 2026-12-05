@@ -93,6 +93,9 @@ mod tests {
     use super::*;
     use crate::layout::layout_history::LayoutHistory;
     use crate::tab_id::TabId;
+    use crate::test_support::group_fixtures::{
+        close as close_one, fixture, focus, focused as focused_name, shown_tab, strips,
+    };
     use crate::test_support::layout_fixtures::{chat, stacked, strip};
     use crate::test_support::tab_fixtures::id;
     use crate::tree::edge::Edge;
@@ -205,5 +208,106 @@ mod tests {
         assert!(history.undo(), "one step");
         assert_eq!(strip(history.layout()), "a b c d", "restored in order");
         assert!(!history.undo(), "nothing more to undo");
+    }
+
+    struct Closing {
+        name: &'static str,
+        shown: &'static str,
+        closed: &'static str,
+        strip: &'static str,
+        focus: &'static str,
+    }
+
+    const CLOSING: &[Closing] = &[
+        Closing {
+            name: "active first",
+            shown: "a",
+            closed: "a",
+            strip: "b* c",
+            focus: "b",
+        },
+        Closing {
+            name: "active middle",
+            shown: "b",
+            closed: "b",
+            strip: "a c*",
+            focus: "c",
+        },
+        Closing {
+            name: "active last",
+            shown: "c",
+            closed: "c",
+            strip: "a b*",
+            focus: "b",
+        },
+        Closing {
+            name: "hidden member",
+            shown: "c",
+            closed: "a",
+            strip: "b c*",
+            focus: "c",
+        },
+        Closing {
+            name: "hidden member while another is shown",
+            shown: "a",
+            closed: "c",
+            strip: "a* b",
+            focus: "a",
+        },
+        Closing {
+            name: "the chat of a group",
+            shown: "d",
+            closed: "D",
+            strip: "e f*",
+            focus: "f",
+        },
+        Closing {
+            name: "shown in an unfocused group",
+            shown: "c",
+            closed: "f",
+            strip: "e*",
+            focus: "c",
+        },
+        Closing {
+            name: "hidden in an unfocused group",
+            shown: "c",
+            closed: "e",
+            strip: "f*",
+            focus: "c",
+        },
+    ];
+
+    #[test]
+    fn closing_a_member_shows_its_neighbour_and_hands_over_focus() {
+        for case in CLOSING {
+            let mut layout = fixture();
+            focus(&mut layout, case.shown);
+            close_one(&mut layout, case.closed);
+            let all = strips(&layout, 1);
+            let listed = all.join(" | ");
+            assert!(
+                all.iter().any(|group| group == case.strip),
+                "{}: {listed}",
+                case.name
+            );
+            assert_eq!(focused_name(&layout), case.focus, "{}: {listed}", case.name);
+        }
+    }
+
+    #[test]
+    fn closing_the_chat_of_a_group_gives_its_space_to_the_neighbour() {
+        let mut layout = fixture();
+        focus(&mut layout, "d");
+        close_one(&mut layout, "D");
+        assert_eq!(strips(&layout, 1), ["a b c*", "e f*"], "strips");
+    }
+
+    #[test]
+    fn closing_the_last_pane_of_a_tab_closes_the_tab_and_shows_the_next() {
+        let mut layout = fixture();
+        focus(&mut layout, "z");
+        close_one(&mut layout, "Z");
+        assert!(layout.tab(TabId(3)).is_none(), "tab gone");
+        assert_eq!(shown_tab(&layout), Some(TabId(2)), "next tab");
     }
 }

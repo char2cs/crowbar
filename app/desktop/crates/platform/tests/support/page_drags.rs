@@ -1,9 +1,7 @@
-use objc2::rc::Retained;
-use objc2::{MainThreadMarker, msg_send};
+use objc2::MainThreadMarker;
 use objc2_app_kit::NSView;
-use objc2_foundation::{NSArray, NSPoint, NSRect, NSSet, NSSize, NSString};
-use objc2_web_kit::WKWebView;
-use platform::PageClip;
+use objc2_foundation::{NSArray, NSPoint, NSRect, NSSize, NSString};
+use platform::{PageClip, file_drag_target, web_page};
 
 use crate::appkit::{clipped, view_of_clip};
 
@@ -27,7 +25,7 @@ pub(crate) fn a_hidden_page_takes_no_file_drag(
     ];
     for (name, set, want) in cases {
         set(&clip);
-        let found = drag_target(&content, NSPoint::new(20.0, 150.0));
+        let found = file_drag_target(&content, NSPoint::new(20.0, 150.0), FILES);
         let taken = found
             .as_ref()
             .is_some_and(|found| std::ptr::eq(&raw const **found, want));
@@ -51,27 +49,4 @@ pub(crate) fn a_drop_is_read_at_its_point_on_the_page(
     (read == (10.0, 20.0))
         .then_some(())
         .ok_or_else(|| format!("a drop at (10, 20) on the page reads as {read:?}"))
-}
-
-#[expect(
-    unsafe_code,
-    reason = "makes a WebKit page with its default configuration"
-)]
-fn web_page(
-    main_thread: MainThreadMarker,
-    frame: NSRect,
-) -> Retained<WKWebView> {
-    // SAFETY: `initWithFrame:` is a WKWebView initializer and takes a rectangle.
-    unsafe { msg_send![main_thread.alloc::<WKWebView>(), initWithFrame: frame] }
-}
-
-#[expect(unsafe_code, reason = "asks AppKit which view a file drag would go to")]
-fn drag_target(
-    content: &NSView,
-    mut at: NSPoint,
-) -> Option<Retained<NSView>> {
-    let types = NSSet::from_retained_slice(&[NSString::from_str(FILES)]);
-    let at: *mut NSPoint = &raw mut at;
-    // SAFETY: the drag hit test reads a point and a set of types and returns a view or nil.
-    unsafe { msg_send![content, _hitTest: at, dragTypes: &*types] }
 }

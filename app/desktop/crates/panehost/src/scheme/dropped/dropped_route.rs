@@ -1,17 +1,11 @@
-use std::path::PathBuf;
-
 use protocol::PaneId;
-use serde::Deserialize;
 use webview::{ProtocolRequest, ProtocolResponder, ProtocolResponse};
 
-use crate::scheme::dropped::dropped_files::{DroppedFiles, Refusal};
+use crate::scheme::dropped::dropped_files::DroppedFiles;
+use crate::scheme::dropped::read_answer::ReadAnswer;
+use crate::scheme::dropped::read_body::ReadBody;
+use crate::scheme::dropped::refusal::Refusal;
 use crate::scheme::status;
-
-#[derive(Debug, Deserialize)]
-struct ReadBody {
-    path: PathBuf,
-    limit: u64,
-}
 
 pub(crate) fn read(
     files: &DroppedFiles,
@@ -22,31 +16,12 @@ pub(crate) fn read(
         return respond(status::error(status::BAD_REQUEST, "malformed read"));
     };
     let files = files.clone();
-    let mut reply = Answer(Some(respond));
+    let mut reply = ReadAnswer(Some(respond));
     let spawned = std::thread::Builder::new()
         .name("crowbar-dropped-file".into())
         .spawn(move || reply.send(answer(files.read(&pane, &path, limit))));
     if let Err(error) = spawned {
         tracing::error!(%error, "could not start reading a dropped file");
-    }
-}
-
-struct Answer(Option<ProtocolResponder>);
-
-impl Answer {
-    fn send(
-        &mut self,
-        response: ProtocolResponse,
-    ) {
-        if let Some(respond) = self.0.take() {
-            respond(response);
-        }
-    }
-}
-
-impl Drop for Answer {
-    fn drop(&mut self) {
-        self.send(status::error(status::INTERNAL_ERROR, "the read never ran"));
     }
 }
 
@@ -59,7 +34,10 @@ fn answer(read: Result<Vec<u8>, Refusal>) -> ProtocolResponse {
         },
         Err(Refusal::NotGranted) => status::error(status::FORBIDDEN, "not a file dropped here"),
         Err(Refusal::NotAFile) => status::error(status::BAD_REQUEST, "not a file"),
-        Err(Refusal::Unreadable) => status::error(status::NOT_FOUND, "unreadable"),
+        Err(Refusal::Unreadable(error)) => {
+            tracing::debug!(%error, "a dropped file could not be read");
+            status::error(status::NOT_FOUND, "unreadable")
+        },
         Err(Refusal::TooLarge) => status::error(status::PAYLOAD_TOO_LARGE, "over the limit"),
     }
 }
@@ -74,7 +52,7 @@ mod tests {
     use super::*;
     use crate::catalog::{ExtensionBundles, PaneBundles};
     use crate::scheme::{OriginTable, PaneMenus, PaneProtocol, PaneTables};
-    use crate::test_support::{Revocations, blank_config};
+    use crate::test_support::{MemoryDisk, Revocations, blank_config};
 
     const URI: &str = "crowbar://local/__crowbar/dropped-file";
     const JSON: &str = "application/json";
@@ -82,6 +60,7 @@ mod tests {
     struct Fixture {
         protocol: PaneProtocol,
         files: DroppedFiles,
+        disk: Arc<MemoryDisk>,
         views: Vec<webview::Id>,
     }
 
@@ -98,7 +77,8 @@ mod tests {
         origins.set(views[1], PaneId::new("p2").unwrap(), PaneOrigin::Core);
         let git = PaneOrigin::Extension(ExtensionId::new("git").unwrap());
         origins.set(views[2], PaneId::new("p1").unwrap(), git);
-        let files = DroppedFiles::default();
+        let disk = Arc::new(MemoryDisk::default());
+        let files = DroppedFiles::new(Arc::<MemoryDisk>::clone(&disk));
         let bundles = PaneBundles {
             core: Arc::new(crate::catalog::DirBundle::new("/nonexistent")),
             extensions: ExtensionBundles::default(),
@@ -113,6 +93,7 @@ mod tests {
         Fixture {
             protocol,
             files,
+            disk,
             views,
         }
     }
@@ -140,9 +121,7 @@ mod tests {
     #[test]
     fn a_core_pane_reads_the_bytes_of_a_file_dropped_on_it() {
         let f = fixture();
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("pic.png");
-        std::fs::write(&path, b"pixels").unwrap();
+        let path = f.disk.file("/drop/pic.png", b"pixels");
         let name = path.display().to_string();
         f.files
             .grant(&PaneId::new("p1").unwrap(), std::slice::from_ref(&path));
@@ -162,14 +141,5 @@ mod tests {
         for (caller, asked, status, why) in refused {
             assert_eq!(ask(&f, caller, asked).status, status, "{why}");
         }
-    }
-
-    #[test]
-    fn a_read_that_never_runs_still_answers() {
-        let (sender, receiver) = mpsc::channel();
-        drop(Answer(Some(Box::new(move |response| {
-            sender.send(response).unwrap();
-        }))));
-        assert_eq!(receiver.recv().unwrap().status, status::INTERNAL_ERROR);
     }
 }

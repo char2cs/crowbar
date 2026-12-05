@@ -38,7 +38,9 @@ impl ClosedHistory {
             .map(|instance| ClosedItem::File(PaneSpec::of(instance)));
         let tabs = layout.tabs().iter().enumerate().rev();
         let emptied = tabs.filter(|(_, tab)| empties(&closed, tab));
-        files.chain(emptied.map(view_of)).collect()
+        let owned = emptied.map(|(at, tab)| (at, tab.clone()));
+        let views = owned.map(|(at, tab)| ClosedItem::View(ClosedTab { tab, at }));
+        files.chain(views).collect()
     }
 
     pub(crate) fn remember(
@@ -110,11 +112,6 @@ impl ClosedHistory {
             !dropped
         });
     }
-}
-
-fn view_of((at, tab): (usize, &Tab)) -> ClosedItem {
-    let tab = tab.clone();
-    ClosedItem::View(ClosedTab { tab, at })
 }
 
 fn empties(

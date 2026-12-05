@@ -1,3 +1,4 @@
+pub(crate) mod beside_edges;
 pub(crate) mod chrome_context;
 pub(crate) mod corners;
 mod edge_contact;

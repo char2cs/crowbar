@@ -3,8 +3,7 @@ use std::collections::BTreeMap;
 use gpui::{AnyWindowHandle, Context, EntityId, Subscription, Window};
 use raw_window_handle::RawWindowHandle;
 
-use crate::floating::layers::registry::{Registry, raw_handle};
-use crate::floating::layers::root::covered;
+use crate::floating::layers::registry::{Registry, covered, raw_handle};
 use crate::floating::portal::layer::Layer;
 
 pub(crate) struct Owner {

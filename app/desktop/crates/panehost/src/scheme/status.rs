@@ -22,3 +22,23 @@ pub(crate) fn error(
         body,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_error_answers_its_status_with_the_message_as_json() {
+        let response = error(FORBIDDEN, "not a file dropped here");
+        let body: serde_json::Value = serde_json::from_slice(&response.body).unwrap();
+        assert_eq!(
+            (response.status, response.headers, body),
+            (
+                FORBIDDEN,
+                vec![("content-type".into(), "application/json".into())],
+                serde_json::json!({ "error": "not a file dropped here" })
+            ),
+            "status, json content type, message"
+        );
+    }
+}

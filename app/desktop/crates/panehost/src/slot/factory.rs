@@ -180,9 +180,17 @@ mod tests {
     use super::*;
     use crate::scheme::DroppedFiles;
     use crate::slot::inbox::IpcMessage;
+    use crate::test_support::MemoryDisk;
     use webview::Placement;
 
     fn factory(mock: &Rc<MockPlatform>) -> (Factory, async_channel::Receiver<IpcMessage>) {
+        factory_on(mock, &Arc::default())
+    }
+
+    fn factory_on(
+        mock: &Rc<MockPlatform>,
+        disk: &Arc<MemoryDisk>,
+    ) -> (Factory, async_channel::Receiver<IpcMessage>) {
         let (sink, inbox) = async_channel::unbounded();
         let config = Config {
             scheme: "crowbar".into(),
@@ -190,13 +198,9 @@ mod tests {
             page_handler: None,
         };
         let webviews = webview::Host::with_platform(Rc::<MockPlatform>::clone(mock));
+        let dropped = DroppedFiles::new(Arc::<MemoryDisk>::clone(disk));
         (
-            Factory::new(
-                webviews,
-                config,
-                Arc::new(Gate::new(sink)),
-                DroppedFiles::default(),
-            ),
+            Factory::new(webviews, config, Arc::new(Gate::new(sink)), dropped),
             inbox,
         )
     }
@@ -301,10 +305,9 @@ mod tests {
     #[test]
     fn only_a_native_drop_on_a_pane_page_grants_that_pane_the_file() {
         let mock = Rc::new(MockPlatform::default());
-        let (factory, inbox) = factory(&mock);
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("pic.png");
-        std::fs::write(&path, b"pixels").unwrap();
+        let disk = Arc::<MemoryDisk>::default();
+        let (factory, inbox) = factory_on(&mock, &disk);
+        let path = disk.file("/drop/pic.png", b"pixels");
         let slot = factory.create(request()).unwrap();
         let generation = slot.owner.assign(PaneId::new("p1").unwrap());
         let readable = || {

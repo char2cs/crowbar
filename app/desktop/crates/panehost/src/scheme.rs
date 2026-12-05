@@ -1,5 +1,6 @@
 mod access;
-mod dropped;
+pub(crate) mod dropped;
+mod forwarding;
 mod menu;
 mod origin_table;
 mod pane_protocol;

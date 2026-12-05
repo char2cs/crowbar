@@ -121,7 +121,8 @@ impl ShellView {
         let Some(chat) = self.chat_dropped_on(onto) else {
             return;
         };
-        for path in paths.iter().filter(|path| !path.is_dir()) {
+        let files = &self.ports.bytes;
+        for path in paths.iter().filter(|path| !files.is_folder(path)) {
             match PaneSpec::host_file(&chat, &path.to_string_lossy()) {
                 Ok(spec) => self.state.open_spec_onto((spec, onto)),
                 Err(error) => tracing::warn!(%error, "the dropped file could not be described"),
@@ -196,6 +197,9 @@ fn dropped_file(
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+    use std::sync::Arc;
+
     use gpui::TestAppContext;
     use layoutview::LayoutEvent;
 
@@ -263,11 +267,17 @@ mod tests {
     ) {
         let mut opened = open_shell(cx);
         let shell = opened.shell.clone();
+        let files = crate::test_support::MemoryFiles::default();
+        files.seed(Path::new("/Users/me/folder/a.md"), "");
         let chats = shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.ports.bytes = Arc::new(files);
             open_chat_beside(&mut shell.state, "t2");
             shell.refresh(cx);
             let onto = panes_showing(shell.state.layout(), &["t2".to_owned()]).remove(0);
-            let paths = vec![PathBuf::from("/Users/me/notes.md"), std::env::temp_dir()];
+            let paths = vec![
+                PathBuf::from("/Users/me/notes.md"),
+                PathBuf::from("/Users/me/folder"),
+            ];
             shell.on_layout(&LayoutEvent::OpenHostFiles { paths, onto }, window, cx);
             editor_chats(shell)
         });

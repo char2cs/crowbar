@@ -39,10 +39,8 @@ mod tests {
 
     #[test]
     fn a_file_dropped_on_a_page_stays_readable_only_until_the_page_goes_away() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("pic.png");
-        std::fs::write(&path, b"pixels").unwrap();
         let mut f = fixture();
+        let path = f.disk.file("/drop/pic.png", b"pixels");
         f.sync(&[instance("p1", "core.chat")], &["p1"], Some("p1"));
         let (files, pane) = (f.host.dropped.clone(), PaneId::new("p1").unwrap());
         files.grant(&pane, std::slice::from_ref(&path));

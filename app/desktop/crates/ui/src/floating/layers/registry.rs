@@ -28,6 +28,18 @@ pub(crate) fn raw_handle(window: &Window) -> Option<RawWindowHandle> {
         .map(|handle| handle.as_raw())
 }
 
+pub(crate) fn covered(
+    host: &dyn FloatHost,
+    owner: RawWindowHandle,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    if let Some(float) = raw_handle(window) {
+        host.cover(float, owner);
+    }
+    window.bounds_changed(cx);
+}
+
 impl Registry {
     pub(crate) fn host(cx: &App) -> Option<Rc<dyn FloatHost>> {
         cx.try_global::<Self>()?.host.clone()
@@ -77,12 +89,28 @@ impl Registry {
 mod tests {
     use gpui::TestAppContext;
 
-    use super::{RawWindowHandle, raw_handle};
+    use super::{RawWindowHandle, covered, raw_handle};
 
     #[gpui::test]
     fn a_test_window_has_no_handle_so_no_host_touches_it(cx: &mut TestAppContext) {
         let window = cx.add_empty_window();
         let raw = window.update(|window, _| raw_handle(window));
         assert_eq!(raw, None::<RawWindowHandle>);
+    }
+
+    #[gpui::test]
+    fn a_covered_pop_up_window_paints_at_its_platform_window_s_scale(cx: &mut TestAppContext) {
+        let window = cx.add_empty_window();
+        let platform = window.update(|window, _| window.scale_factor());
+        let painted = window.update(|window, cx| {
+            window.set_scale_factor(platform / 2.0);
+            let owner = raw_window_handle::AppKitWindowHandle::new(std::ptr::NonNull::dangling());
+            covered(&(), owner.into(), window, cx);
+            window.scale_factor()
+        });
+        assert_eq!(
+            painted, platform,
+            "not the scale of the display it was born on"
+        );
     }
 }

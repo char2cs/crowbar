@@ -8,6 +8,9 @@ license-file.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[features]
+appkit-probe = ["objc2-foundation/NSSet"]
+
 [dependencies]
 raw-window-handle.workspace = true
 rustix = { version = "1", features = ["event", "process"] }
@@ -46,3 +49,4 @@ workspace = true
 name = "platform"
 path = "tests/platform.rs"
 harness = false
+required-features = ["appkit-probe"]

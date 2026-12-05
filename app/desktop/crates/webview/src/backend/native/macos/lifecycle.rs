@@ -47,15 +47,18 @@ fn at_page_points(
     on_page: PageHandler,
     page_point: impl Fn((f64, f64)) -> (f64, f64) + Send + Sync + 'static,
 ) -> PageHandler {
-    Arc::new(move |event| {
-        on_page(match event {
-            PageEvent::FilesDropped { paths, x, y } => {
-                let (x, y) = page_point((x, y));
-                PageEvent::FilesDropped { paths, x, y }
-            },
-            other => other,
-        })
-    })
+    Arc::new(move |event| on_page(on_the_page(event, &page_point)))
+}
+
+fn on_the_page(
+    event: PageEvent,
+    page_point: &impl Fn((f64, f64)) -> (f64, f64),
+) -> PageEvent {
+    let PageEvent::FilesDropped { paths, x, y } = event else {
+        return event;
+    };
+    let (x, y) = page_point((x, y));
+    PageEvent::FilesDropped { paths, x, y }
 }
 
 fn refusal_for(
@@ -128,11 +131,13 @@ mod tests {
 
     #[test]
     fn the_shell_s_own_pages_are_see_through_and_a_browser_page_is_not() {
-        assert!(see_through(&Kind::Core), "pane pages sit on the pane box");
-        assert!(
-            !see_through(&Kind::Browser),
-            "a site expects its own ground"
-        );
+        let cases = [
+            (Kind::Core, true, "pane pages sit on the pane box"),
+            (Kind::Browser, false, "a site expects its own ground"),
+        ];
+        for (kind, want, why) in cases {
+            assert_eq!(see_through(&kind), want, "{why}");
+        }
     }
 
     #[test]

@@ -5,10 +5,9 @@ use gpui::{
 use raw_window_handle::RawWindowHandle;
 
 use crate::WindowActivity;
-use crate::floating::layers::float_host::FloatHost;
 use crate::floating::layers::owner::Owner;
 use crate::floating::layers::painted::Painted;
-use crate::floating::layers::registry::{Registry, raw_handle};
+use crate::floating::layers::registry::{Registry, covered, raw_handle};
 use crate::floating::portal::layer::Layer;
 use crate::foundation::{Theme, opaque_debug};
 
@@ -118,21 +117,6 @@ impl Render for Root {
 
 opaque_debug!(Root);
 
-// The host moves the native frame inside an App update, where gpui drops the
-// platform's resize and scale callbacks; without this a pop-up born on another
-// display keeps that display's scale and paints magnified.
-pub(crate) fn covered(
-    host: &dyn FloatHost,
-    owner: RawWindowHandle,
-    window: &mut Window,
-    cx: &mut App,
-) {
-    if let Some(float) = raw_handle(window) {
-        host.cover(float, owner);
-    }
-    window.bounds_changed(cx);
-}
-
 fn painted(
     this: &WeakEntity<Root>,
     window: &mut Window,
@@ -199,22 +183,6 @@ mod tests {
         let cards = painted.map_or((0, 0), |p| (p.seen.len(), p.hit.len()));
         let shown = usize::from(!cfg!(target_os = "linux"));
         assert_eq!(cards, (shown, shown), "linux floats above other apps");
-    }
-
-    #[gpui::test]
-    fn a_covered_pop_up_window_paints_at_its_platform_window_s_scale(cx: &mut TestAppContext) {
-        let window = cx.add_empty_window();
-        let platform = window.update(|window, _| window.scale_factor());
-        let painted = window.update(|window, cx| {
-            window.set_scale_factor(platform / 2.0);
-            let owner = raw_window_handle::AppKitWindowHandle::new(std::ptr::NonNull::dangling());
-            super::covered(&(), owner.into(), window, cx);
-            window.scale_factor()
-        });
-        assert_eq!(
-            painted, platform,
-            "not the scale of the display it was born on"
-        );
     }
 
     #[gpui::test]

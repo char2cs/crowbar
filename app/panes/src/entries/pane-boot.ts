@@ -59,8 +59,6 @@ export function bootPane(typeId: string): BootedPane {
 
 const EDITABLE = 'input, textarea, [contenteditable]:not([contenteditable="false"])'
 
-// Bubble phase, so a surface's own menu prevents first; elementFromPoint finds a field
-// a surface moved under the pointer (the terminal's).
 function suppressStockMenu(event: MouseEvent): void {
   if (event.defaultPrevented || !(event.target instanceof Element)) return
   const hit = document.elementFromPoint(event.clientX, event.clientY)

@@ -122,6 +122,12 @@ impl PaneGroup {
 
 #[cfg(test)]
 mod tests {
+    use crate::error::Error;
+    use crate::layout::command::Command;
+    use crate::tab_id::TabId;
+    use crate::test_support::group_fixtures::{apply, fixture, focused, refuses, strips};
+    use crate::test_support::tab_fixtures::{at, id};
+    use crate::tree::edge::Edge;
     use protocol::{PaneState, PaneTypeId, Params};
 
     use super::*;
@@ -161,5 +167,147 @@ mod tests {
             "the tab"
         );
         assert!(group.editor_open(), "its editor shows");
+    }
+
+    #[test]
+    fn a_chat_cannot_be_dropped_on_its_own_edge() {
+        let command = Command::MovePane {
+            pane: id("D"),
+            placement: at("D", Edge::Left),
+        };
+        refuses(command, &Error::SamePane(id("D")), "own edge");
+    }
+
+    #[test]
+    fn swapping_exchanges_places_across_groups_and_keeps_the_focused_pane_shown() {
+        let mut layout = fixture();
+        apply(
+            &mut layout,
+            Command::SwapPanes {
+                a: id("c"),
+                b: id("f"),
+            },
+        );
+        assert_eq!(strips(&layout, 1), ["a b f*", "d*", "e c*"], "places");
+        assert_eq!(focused(&layout), "c", "focus follows the pane");
+    }
+
+    #[test]
+    fn swapping_across_groups_leaves_the_same_panes_pinned() {
+        let mut layout = fixture();
+        apply(&mut layout, Command::PinPane { pane: id("a") });
+        let swap = Command::SwapPanes {
+            a: id("a"),
+            b: id("f"),
+        };
+        apply(&mut layout, swap);
+        let tab = layout.tab(TabId(1)).unwrap();
+        let pinned = |name: &str| {
+            let pane = id(name);
+            tab.group_of(&pane)
+                .is_some_and(|group| group.is_pinned(&pane))
+        };
+        let seen: Vec<bool> = ["a", "b", "c", "e", "f"].map(pinned).into();
+        assert_eq!(seen, [true, false, false, false, false], "only a is pinned");
+    }
+
+    #[test]
+    fn swapping_inside_a_strip_reorders_it() {
+        let mut layout = fixture();
+        apply(
+            &mut layout,
+            Command::SwapPanes {
+                a: id("a"),
+                b: id("c"),
+            },
+        );
+        assert_eq!(strips(&layout, 1), ["c* b a", "d*", "e f*"], "strip");
+        assert_eq!(focused(&layout), "c", "focus");
+    }
+
+    #[test]
+    fn an_editor_tab_cannot_be_detached_without_its_chat() {
+        let mut layout = fixture();
+        let before = layout.clone();
+        let command = Command::DetachPane {
+            pane: id("b"),
+            new_tab: TabId(9),
+            title: "b".into(),
+        };
+        assert_eq!(layout.apply(command), Err(Error::NotAChat(id("b"))));
+        assert_eq!(layout, before, "unchanged");
+    }
+
+    #[test]
+    fn a_tab_moved_to_another_tab_joins_the_focused_group_there() {
+        let mut layout = fixture();
+        let command = Command::MovePaneToTab {
+            pane: id("b"),
+            to: TabId(3),
+            placement: None,
+        };
+        apply(&mut layout, command);
+        assert_eq!(strips(&layout, 1), ["a c*", "d*", "e f*"], "source");
+        assert_eq!(strips(&layout, 3), ["z b*"], "destination");
+    }
+
+    #[test]
+    fn stacked_layouts_survive_the_stored_form() {
+        let layout = fixture();
+        let bytes = crate::layout::stored::model::store(&layout, &[]).unwrap();
+        assert_eq!(
+            crate::layout::stored::model::load(&bytes).unwrap().layout(),
+            &layout,
+            "round trip"
+        );
+    }
+
+    fn stored_group(
+        panes: &serde_json::Value,
+        active: &str,
+        focused: &str,
+    ) -> String {
+        let terminal = |name: &str| serde_json::json!({"paneId": name, "type": "core.terminal", "params": {"id": name}, "state": null});
+        let chat =
+            serde_json::json!({"paneId": "c", "type": "core.chat", "params": {}, "state": null});
+        let tree = serde_json::json!({"node": "leaf", "chat": "c", "tabs": panes, "active": active,
+            "pinned": 0, "editorOpen": true, "chatSelected": false});
+        let tab = serde_json::json!({"id": 1, "title": "t", "space": "", "tree": tree,
+            "focused": focused, "panes": {"a": terminal("a"), "b": terminal("b"), "c": chat}});
+        serde_json::json!({"version": crate::SCHEMA_VERSION, "shown": {"": 1}, "tabs": [tab]})
+            .to_string()
+    }
+
+    #[test]
+    fn a_stored_group_that_breaks_an_invariant_is_refused() {
+        let two = serde_json::json!(["a", "b"]);
+        let cases = [
+            ("fine", stored_group(&two, "a", "a"), true),
+            (
+                "empty group",
+                stored_group(&serde_json::json!([]), "a", "a"),
+                false,
+            ),
+            ("shows a stranger", stored_group(&two, "zz", "a"), false),
+            (
+                "repeats a pane",
+                stored_group(&serde_json::json!(["a", "a", "b"]), "a", "a"),
+                false,
+            ),
+            (
+                "misses a pane",
+                stored_group(&serde_json::json!(["a"]), "a", "a"),
+                false,
+            ),
+            (
+                "focus on a hidden member",
+                stored_group(&two, "a", "b"),
+                false,
+            ),
+        ];
+        for (name, document, loads) in cases {
+            let loaded = crate::layout::stored::model::load(document.as_bytes());
+            assert_eq!(loaded.is_ok(), loads, "{name}: {loaded:?}");
+        }
     }
 }

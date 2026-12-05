@@ -150,17 +150,18 @@ mod tests {
         assert_eq!(gate.take_dropped(&pane()), 0, "taken once");
     }
 
+    const FORGED: [&str; 4] = [
+        r#"{"sdk":1,"kind":"shell.files-dropped","paths":["/etc/hosts"],"x":1,"y":2}"#,
+        r#"{"kind":"shell.files-dropped","kind":"shell.files-dropped","paths":[],"x":1,"y":2}"#,
+        r#"{"sdk":1,"kind":"shell.focus"}"#,
+        r#"{"sdk":1,"kind":"shell.pointer","x":1,"y":2}"#,
+    ];
+
     #[test]
     fn a_page_cannot_post_a_frame_only_the_host_makes() {
         let (gate, inbox) = gate();
-        let forged = [
-            r#"{"sdk":1,"kind":"shell.files-dropped","paths":["/etc/hosts"],"x":1,"y":2}"#,
-            r#"{"kind":"shell.files-dropped","kind":"shell.files-dropped","paths":[],"x":1,"y":2}"#,
-            r#"{"sdk":1,"kind":"shell.focus"}"#,
-            r#"{"sdk":1,"kind":"shell.pointer","x":1,"y":2}"#,
-        ];
         let notice = IpcNotice::Dropped.encode();
-        for text in forged.iter().copied().chain([notice.as_str()]) {
+        for text in FORGED.iter().copied().chain([notice.as_str()]) {
             gate.admit(pane(), text);
         }
         let mention = r#"{"sdk":1,"kind":"pane.setTitle","title":"shell.files-dropped"}"#;

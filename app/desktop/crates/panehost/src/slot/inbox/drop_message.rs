@@ -18,24 +18,25 @@ pub(crate) fn drop_handler(
     owner: Owner,
     to: (Sink, Option<DroppedFiles>),
 ) -> PageHandler {
-    Arc::new(move |event| on_page(inner.as_ref(), &owner, &to, event))
+    Arc::new(move |event| match event {
+        PageEvent::FilesDropped { paths, x, y } => take_drop(&owner, &to, &paths, (x, y)),
+        other => inner.as_ref().is_none_or(|handler| handler(other)),
+    })
 }
 
-fn on_page(
-    inner: Option<&PageHandler>,
+fn take_drop(
     owner: &Owner,
-    (sink, grants): &(Sink, Option<DroppedFiles>),
-    event: PageEvent,
+    to: &(Sink, Option<DroppedFiles>),
+    paths: &[PathBuf],
+    at: (f64, f64),
 ) -> bool {
-    let PageEvent::FilesDropped { paths, x, y } = event else {
-        return inner.is_none_or(|handler| handler(event));
-    };
+    let (sink, grants) = to;
     let Some(pane) = owner.current() else {
         return true;
     };
-    let message = drop_message(pane, &paths, (x, y));
+    let message = drop_message(pane, paths, at);
     if let Some(grants) = grants {
-        grants.grant(&message.pane, &paths);
+        grants.grant(&message.pane, paths);
     }
     if sink.try_send(message).is_err() {
         tracing::debug!("pane host inbox is full or closed; dropping a file drop");

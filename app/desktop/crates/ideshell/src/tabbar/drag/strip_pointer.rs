@@ -1,6 +1,6 @@
 use gpui::{
-    App, DispatchPhase, Entity, IntoElement, MouseMoveEvent, MouseUpEvent, Pixels, Point, Styled,
-    Window, canvas,
+    App, Context, DispatchPhase, Entity, IntoElement, MouseMoveEvent, MouseUpEvent, Pixels, Point,
+    Styled, Window, canvas,
 };
 
 use crate::tabbar::strip_state::StripState;
@@ -79,8 +79,6 @@ fn land(
     }
 }
 
-// The strip's own gesture never sets gpui's drag, so one in flight (a file from
-// the desktop, a pane) owns the pointer and a press the strip still holds is over.
 fn abandoned(
     state: &Entity<StripState>,
     cx: &mut App,
@@ -88,12 +86,17 @@ fn abandoned(
     if !cx.has_active_drag() {
         return false;
     }
-    state.update(cx, |state, cx| {
-        if state.abandon() {
-            cx.notify();
-        }
-    });
+    state.update(cx, abandon_held);
     true
+}
+
+fn abandon_held(
+    state: &mut StripState,
+    cx: &mut Context<'_, StripState>,
+) {
+    if state.abandon() {
+        cx.notify();
+    }
 }
 
 #[cfg(test)]
