@@ -14,6 +14,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func TestRegression_AgentStopKeepsChatDormantAndResumable(t *testing.T) {
@@ -120,6 +122,43 @@ func TestRegression_APromptSentDuringAStopRunsAsTheNextTurn(t *testing.T) {
 	next := getAgentChat(t, c.h, repoBase(c.imported), c.chatID).LiveRunnerID
 	require.NotEqual(t, c.launch.RunnerID, next, "the prompt launched the chat's next CLI")
 	c.fake.AwaitLaunch(t, next)
+}
+
+func TestRegression_AnIdleAgentEndsWhenItsLastViewerLeaves(t *testing.T) {
+	c := newTurnChat(t, newHarness(t))
+	viewer := dialStream(t, c.h)
+	viewer.Hold(t, "chat:"+c.chatID)
+	c.startTurn(t, c.launch, "A")
+	c.hook(t, c.launch, "turn_stop", map[string]any{"prompt_id": "A", "last_assistant_message": "done"})
+	c.feed.awaitTurnEnd(c.chatID)
+	require.Equal(t, c.launch.RunnerID, getAgentChat(t, c.h, repoBase(c.imported), c.chatID).LiveRunnerID,
+		"precondition: a watched agent outlives its turn")
+
+	require.NoError(t, viewer.conn.Close())
+	c.feed.awaitRunnerGone(c.chatID, c.launch.RunnerID)
+	assert.Equal(t, "unviewed", exitReason(t, c.h, c.imported, c.chatID))
+
+	next := promptLaunch(t, c.h, c.imported, c.fake, c.chatID, "again", "")
+	assert.Equal(t, argAfter(c.launch.Argv, "--session-id"), argAfter(next.Argv, "--resume"),
+		"reopening the chat resumes the conversation the idle agent left")
+}
+
+func TestRegression_AWorkingAgentOutlivesItsLastViewerUntilItsTurnEnds(t *testing.T) {
+	c := newTurnChat(t, newHarness(t))
+	viewer := dialStream(t, c.h)
+	scope := "chat:" + c.chatID
+	viewer.Hold(t, scope)
+	c.startTurn(t, c.launch, "A")
+
+	viewer.Unsub(t, scope)
+	viewer.Hold(t, "projects")
+	require.True(t, c.working(t), "the agent keeps working with nobody watching")
+
+	c.hook(t, c.launch, "turn_stop", map[string]any{"prompt_id": "A", "last_assistant_message": "done"})
+	c.feed.awaitRunnerGone(c.chatID, c.launch.RunnerID)
+	turn, _ := chatState(t, c.h, c.chatID).LastTurn()
+	assert.Equal(t, ledger.TurnStatusDone, turn.Status, "the turn ran to completion before the agent was ended")
+	assert.Equal(t, "unviewed", exitReason(t, c.h, c.imported, c.chatID))
 }
 
 func postAsync(t *testing.T, url string, body any, wrote chan struct{}) <-chan int {

@@ -64,6 +64,10 @@ type RunnerUsecase interface {
 
 	TelemetryOnChatSurface(ctx context.Context, chatID string) bool
 
+	Viewed(chatID string)
+
+	Unviewed(ctx context.Context, chatID string)
+
 	ShutdownAPIConnections()
 
 	LiveRunnerForChat(
@@ -229,6 +233,14 @@ func (u *Usecase) AttachedTerminalSession(runnerID string) (string, bool) {
 
 func (u *Usecase) TelemetryOnChatSurface(ctx context.Context, chatID string) bool {
 	return u.runners.TelemetryOnChatSurface(ctx, chatID)
+}
+
+func (u *Usecase) Viewed(chatID string) {
+	u.runners.Viewed(chatID)
+}
+
+func (u *Usecase) Unviewed(ctx context.Context, chatID string) {
+	u.runners.Unviewed(ctx, chatID)
 }
 
 func (u *Usecase) ShutdownAPIConnections() {
