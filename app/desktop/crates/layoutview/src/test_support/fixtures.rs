@@ -12,7 +12,7 @@ pub(crate) fn pane_id(name: &str) -> PaneId {
     PaneId::new(name).expect("test pane ids are valid")
 }
 
-pub(crate) fn chat(name: &str) -> PaneInstance {
+fn chat(name: &str) -> PaneInstance {
     PaneInstance {
         pane_id: pane_id(name),
         type_id: PaneTypeId::new("core.chat").expect("valid type"),

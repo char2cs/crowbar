@@ -11,14 +11,6 @@ impl Store {
             .read(|state| crate::reads::chat_glyph::of(state, chat))
     }
 
-    pub fn chat_reviews_branch(
-        &self,
-        chat: &str,
-    ) -> bool {
-        self.hub
-            .read(|state| crate::reads::branch_review::of(state, chat))
-    }
-
     pub fn chat_read_only(
         &self,
         chat: &str,

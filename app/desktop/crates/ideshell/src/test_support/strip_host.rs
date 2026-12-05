@@ -109,7 +109,6 @@ fn strip_of(held: &Narrow) -> PaneStrip {
         add: nothing,
         keys: Rc::new(|_, _, _| {}),
         overflow,
-        review: Some(Rc::new(|_, _| {})),
     }
 }
 

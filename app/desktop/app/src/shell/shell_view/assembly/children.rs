@@ -56,12 +56,11 @@ pub(crate) fn build_panes<V: 'static>(
     } = wiring;
     let bars = BrowserBars::new(state.browsers(), requests.clone());
     let source = ShellPaneSource::new(state.titles(), state.serials(), bars, native_of(wiring));
-    let (reviews, locks) = (Rc::clone(data), Rc::clone(data));
+    let locks = Rc::clone(data);
     let source = source
         .marking(state.dirty())
         .drawing(glyphs_of(data))
         .naming(names_of(data))
-        .reviewing(Rc::new(move |chat| reviews.chat_reviews_branch(chat)))
         .locking(Rc::new(move |chat| locks.chat_read_only(chat)))
         .iconing(icons_of(data));
     let serials = state.serials();

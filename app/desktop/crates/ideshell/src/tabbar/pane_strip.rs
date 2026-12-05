@@ -9,7 +9,6 @@ use crate::tabbar::drag::carried_tab::CarriedTab;
 use crate::tabbar::drag::strip_pointer;
 use crate::tabbar::drag::tab_ghost::TabGhost;
 use crate::tabbar::overflow_entry::OverflowEntry;
-use crate::tabbar::review_button::review_button;
 use crate::tabbar::strip_state::StripState;
 use crate::tabbar::strip_state::input_mode::InputMode;
 use crate::tabbar::tab::strip_tab::StripTab;
@@ -37,7 +36,6 @@ pub struct PaneStrip {
     pub add: TabAction,
     pub keys: StripKeys,
     pub overflow: TabOverflow,
-    pub review: Option<TabAction>,
 }
 
 impl RenderOnce for PaneStrip {
@@ -82,7 +80,6 @@ impl RenderOnce for PaneStrip {
             .child(probe(&scroll, (measuring, shown)))
             .child(strip_pointer::probe(state.clone(), self.reorder))
             .children(overflowing.then(|| more_tabs(name, self.overflow, palette)))
-            .children(self.review.map(|review| review_button(name, review)))
             .children(shell_buttons(name, (self.split, self.close)))
     }
 }
@@ -321,14 +318,10 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_bar_with_no_tab_holds_only_the_review_shortcut_split_and_close(cx: &mut TestAppContext) {
+    fn a_bar_with_no_tab_holds_only_split_and_close(cx: &mut TestAppContext) {
         let cx = opened(cx, (0, 800.0));
         assert!(cx.debug_bounds("row-button-add-t0").is_none(), "no +");
-        let parts = [
-            "row-button-review-t0",
-            "row-button-split-t0",
-            "row-button-close-ide-t0",
-        ];
+        let parts = ["row-button-split-t0", "row-button-close-ide-t0"];
         let order = parts.map(|part| cx.debug_bounds(part).map(|bounds| bounds.right()));
         assert!(order.iter().all(Option::is_some), "{order:?}");
         assert!(order.is_sorted(), "{order:?}");
@@ -351,12 +344,11 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_tabs_lead_then_the_plus_then_review_split_and_close(cx: &mut TestAppContext) {
+    fn the_tabs_lead_then_the_plus_then_split_and_close(cx: &mut TestAppContext) {
         let cx = opened(cx, (2, 800.0));
         let parts = [
             "strip-tab-frame-t0",
             "row-button-add-t0",
-            "row-button-review-t0",
             "row-button-split-t0",
             "row-button-close-ide-t0",
         ];

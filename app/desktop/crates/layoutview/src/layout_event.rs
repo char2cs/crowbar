@@ -48,9 +48,6 @@ pub enum LayoutEvent {
     Hovered,
     Framed,
     Announce(String),
-    ReviewBranch {
-        onto: PaneId,
-    },
     NewThread,
 }
 

@@ -159,7 +159,6 @@ impl ShellView {
                 onto,
                 placement,
             } => self.drop_view(*tab, (*onto, placement), cx),
-            LayoutEvent::ReviewBranch { onto } => return self.review_in(onto, cx),
             LayoutEvent::ReloadTab { pane } => return self.reload_tab(pane, cx),
             LayoutEvent::RenameTab { pane, current } => {
                 return self.ask_rename((pane, current), window, cx);

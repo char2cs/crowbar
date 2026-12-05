@@ -1,12 +1,11 @@
-use crate::host::branch_review::BranchReview;
 use crate::host::pane_chrome::PaneChrome;
 use crate::host::pane_content::PaneContent;
 use crate::host::pane_detach::PaneDetach;
 use ideshell::TabLooks;
 
-pub trait PaneSource: PaneContent + PaneChrome + TabLooks + PaneDetach + BranchReview {}
+pub trait PaneSource: PaneContent + PaneChrome + TabLooks + PaneDetach {}
 
-impl<T: PaneContent + PaneChrome + TabLooks + PaneDetach + BranchReview> PaneSource for T {}
+impl<T: PaneContent + PaneChrome + TabLooks + PaneDetach> PaneSource for T {}
 
 #[cfg(test)]
 mod tests {

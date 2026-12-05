@@ -6,7 +6,7 @@ mod view_harness;
 
 pub(crate) use fake_source::{FakeSource, PREVIEW, PREVIEW_HEIGHT, PREVIEW_WIDTH};
 pub(crate) use fixtures::{
-    chat, editor, layout_of, open_tab, pane_id, resting_holes, settings_layout, stacked_layout,
+    editor, layout_of, open_tab, pane_id, resting_holes, settings_layout, stacked_layout,
     strip_layout,
 };
 pub(crate) use view_harness::{
