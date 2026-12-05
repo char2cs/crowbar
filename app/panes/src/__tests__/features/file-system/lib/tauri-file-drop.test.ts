@@ -37,6 +37,24 @@ function containerRefWithRect(r: DOMRect): RefObject<HTMLElement | null> {
   return { current: el }
 }
 
+type Drop = (position: { x: number; y: number }, paths: string[]) => void
+
+function captureTauriDrops(): () => Promise<DragDropCallback> {
+  let captured: DragDropCallback | undefined
+  onDragDropEvent.mockImplementation(async (cb: DragDropCallback) => {
+    captured = cb
+    return stop
+  })
+  return async () => {
+    await waitFor(() => expect(captured).toBeDefined())
+    return captured!
+  }
+}
+
+function dropVia(callback: DragDropCallback): Drop {
+  return (position, paths) => callback({ payload: { type: 'drop', position, paths } })
+}
+
 describe('useTauriFileDrop', () => {
   beforeEach(() => {
     onDragDropEvent.mockReset()
@@ -45,103 +63,39 @@ describe('useTauriFileDrop', () => {
     isTauriMock.mockReturnValue(true)
   })
 
-  it('calls onDrop with the paths for a drop inside the container rect', async () => {
-    let capturedCallback: DragDropCallback | undefined
-    onDragDropEvent.mockImplementation(async (cb: DragDropCallback) => {
-      capturedCallback = cb
-      return stop
-    })
-    const containerRef = containerRefWithRect(rect(0, 0, 100, 100))
+  async function mountOver(containerRef: RefObject<HTMLElement | null>) {
+    const subscribed = captureTauriDrops()
     const onDrop = vi.fn()
-
     renderHook(() => useTauriFileDrop(containerRef, onDrop))
+    return { onDrop, callback: await subscribed() }
+  }
 
-    await waitFor(() => expect(capturedCallback).toBeDefined())
-    capturedCallback!({
-      payload: { type: 'drop', position: { x: 50, y: 50 }, paths: ['/a/b.png'] },
-    })
-
-    expect(onDrop).toHaveBeenCalledWith(['/a/b.png'])
-  })
-
-  it('counts a drop on the container edge as inside it', async () => {
-    let capturedCallback: DragDropCallback | undefined
-    onDragDropEvent.mockImplementation(async (cb: DragDropCallback) => {
-      capturedCallback = cb
-      return stop
-    })
-    const onDrop = vi.fn()
-
-    renderHook(() => useTauriFileDrop(containerRefWithRect(rect(0, 0, 100, 100)), onDrop))
-
-    await waitFor(() => expect(capturedCallback).toBeDefined())
-    capturedCallback!({ payload: { type: 'drop', position: { x: 100, y: 0 }, paths: ['/edge'] } })
-
-    expect(onDrop).toHaveBeenCalledWith(['/edge'])
-  })
-
-  it('does not call onDrop for a drop outside the container rect', async () => {
-    let capturedCallback: DragDropCallback | undefined
-    onDragDropEvent.mockImplementation(async (cb: DragDropCallback) => {
-      capturedCallback = cb
-      return stop
-    })
-    const containerRef = containerRefWithRect(rect(0, 0, 100, 100))
-    const onDrop = vi.fn()
-
-    renderHook(() => useTauriFileDrop(containerRef, onDrop))
-
-    await waitFor(() => expect(capturedCallback).toBeDefined())
-    capturedCallback!({
-      payload: { type: 'drop', position: { x: 500, y: 500 }, paths: ['/a/b.png'] },
-    })
-
-    expect(onDrop).not.toHaveBeenCalled()
+  it.each([
+    ['inside the container rect', { x: 50, y: 50 }, [[['/p']]]],
+    ['on the container edge', { x: 100, y: 0 }, [[['/p']]]],
+    ['outside the container rect', { x: 500, y: 500 }, []],
+  ])('hands a drop %s to onDrop only when it lands on it', async (_name, position, calls) => {
+    const { onDrop, callback } = await mountOver(containerRefWithRect(rect(0, 0, 100, 100)))
+    dropVia(callback)(position, ['/p'])
+    expect(onDrop.mock.calls).toEqual(calls)
   })
 
   it('ignores a non-drop payload type (e.g. over/cancel)', async () => {
-    let capturedCallback: DragDropCallback | undefined
-    onDragDropEvent.mockImplementation(async (cb: DragDropCallback) => {
-      capturedCallback = cb
-      return stop
-    })
-    const containerRef = containerRefWithRect(rect(0, 0, 100, 100))
-    const onDrop = vi.fn()
-
-    renderHook(() => useTauriFileDrop(containerRef, onDrop))
-
-    await waitFor(() => expect(capturedCallback).toBeDefined())
-    capturedCallback!({ payload: { type: 'over', position: { x: 50, y: 50 } } })
-    capturedCallback!({ payload: { type: 'cancel' } })
-
+    const { onDrop, callback } = await mountOver(containerRefWithRect(rect(0, 0, 100, 100)))
+    callback({ payload: { type: 'over', position: { x: 50, y: 50 } } })
+    callback({ payload: { type: 'cancel' } })
     expect(onDrop).not.toHaveBeenCalled()
   })
 
   it('does not call onDrop when the container ref has gone null', async () => {
-    let capturedCallback: DragDropCallback | undefined
-    onDragDropEvent.mockImplementation(async (cb: DragDropCallback) => {
-      capturedCallback = cb
-      return stop
-    })
-    const containerRef: RefObject<HTMLElement | null> = { current: null }
-    const onDrop = vi.fn()
-
-    renderHook(() => useTauriFileDrop(containerRef, onDrop))
-
-    await waitFor(() => expect(capturedCallback).toBeDefined())
-    capturedCallback!({
-      payload: { type: 'drop', position: { x: 50, y: 50 }, paths: ['/a/b.png'] },
-    })
-
+    const { onDrop, callback } = await mountOver({ current: null })
+    dropVia(callback)({ x: 50, y: 50 }, ['/a/b.png'])
     expect(onDrop).not.toHaveBeenCalled()
   })
 
   it('never subscribes when not running under Tauri', async () => {
     isTauriMock.mockReturnValue(false)
-    const containerRef = containerRefWithRect(rect(0, 0, 100, 100))
-
-    renderHook(() => useTauriFileDrop(containerRef, vi.fn()))
-
+    renderHook(() => useTauriFileDrop(containerRefWithRect(rect(0, 0, 100, 100)), vi.fn()))
     await Promise.resolve()
     expect(onDragDropEvent).not.toHaveBeenCalled()
   })
@@ -191,208 +145,99 @@ describe('useTauriFileDrop — cross-consumer arbitration', () => {
     return el
   }
 
-  async function mountTwo(
-    outerOnDrop: (paths: string[]) => void,
-    innerOnDrop: (paths: string[]) => void,
-    outerEl: HTMLElement,
-    innerEl: HTMLElement,
-  ): Promise<DragDropCallback[]> {
-    const callbacks: DragDropCallback[] = []
-    onDragDropEvent.mockImplementation(async (cb: DragDropCallback) => {
-      callbacks.push(cb)
-      return stop
-    })
-    renderHook(() => useTauriFileDrop({ current: outerEl }, outerOnDrop))
-    renderHook(() => useTauriFileDrop({ current: innerEl }, innerOnDrop))
-    await waitFor(() => expect(callbacks.length).toBe(1))
-    return callbacks
+  async function mountTwo(first: HTMLElement, second: HTMLElement) {
+    const subscribed = captureTauriDrops()
+    const handlers = [vi.fn(), vi.fn()] as const
+    renderHook(() => useTauriFileDrop({ current: first }, handlers[0]))
+    renderHook(() => useTauriFileDrop({ current: second }, handlers[1]))
+    return { handlers, drop: dropVia(await subscribed()) }
   }
 
-  it('a drop on the composer pill (nested in the pane) only reaches the composer, not the pane', async () => {
-    const paneEl = mockElement(rect(0, 0, 400, 400))
-    const pillEl = mockElement(rect(20, 320, 380, 360))
-    paneEl.appendChild(pillEl)
+  function paneWithPill() {
+    const pane = mockElement(rect(0, 0, 400, 400))
+    const pill = mockElement(rect(20, 320, 380, 360))
+    pane.appendChild(pill)
+    return { pane, pill }
+  }
 
-    const paneDrop = vi.fn()
-    const pillDrop = vi.fn()
-    const callbacks = await mountTwo(paneDrop, pillDrop, paneEl, pillEl)
+  it.each([
+    ['the pane registers first', false],
+    ['the pill registers first', true],
+  ])(
+    'a drop on the composer pill nested in the pane only reaches the pill when %s',
+    async (_n, pillFirst) => {
+      const { pane, pill } = paneWithPill()
+      const order = pillFirst ? [pill, pane] : [pane, pill]
+      const { handlers, drop } = await mountTwo(order[0]!, order[1]!)
+      const [pillDrop, paneDrop] = pillFirst ? handlers : [handlers[1], handlers[0]]
 
-    for (const cb of callbacks) {
-      cb({ payload: { type: 'drop', position: { x: 100, y: 340 }, paths: ['/a/file.pdf'] } })
-    }
+      drop({ x: 100, y: 340 }, ['/a/file.pdf'])
 
-    expect(pillDrop).toHaveBeenCalledWith(['/a/file.pdf'])
-    expect(paneDrop).not.toHaveBeenCalled()
-  })
-
-  it('picks the nested consumer whichever registers first', async () => {
-    const paneEl = mockElement(rect(0, 0, 400, 400))
-    const pillEl = mockElement(rect(20, 320, 380, 360))
-    paneEl.appendChild(pillEl)
-
-    const paneDrop = vi.fn()
-    const pillDrop = vi.fn()
-    const callbacks = await mountTwo(pillDrop, paneDrop, pillEl, paneEl)
-
-    for (const cb of callbacks) {
-      cb({ payload: { type: 'drop', position: { x: 100, y: 340 }, paths: ['/a/file.pdf'] } })
-    }
-
-    expect(pillDrop).toHaveBeenCalledWith(['/a/file.pdf'])
-    expect(paneDrop).not.toHaveBeenCalled()
-  })
+      expect([pillDrop.mock.calls, paneDrop.mock.calls]).toEqual([[[['/a/file.pdf']]], []])
+    },
+  )
 
   it('hands a drop on one container registered twice to exactly one handler', async () => {
     const el = mockElement(rect(0, 0, 400, 400))
-    const first = vi.fn()
-    const second = vi.fn()
-    const callbacks = await mountTwo(first, second, el, el)
-
-    for (const cb of callbacks) {
-      cb({ payload: { type: 'drop', position: { x: 10, y: 10 }, paths: ['/a/file.pdf'] } })
-    }
-
-    expect(first.mock.calls.length + second.mock.calls.length).toBe(1)
+    const { handlers, drop } = await mountTwo(el, el)
+    drop({ x: 10, y: 10 }, ['/a/file.pdf'])
+    expect(handlers[0].mock.calls.length + handlers[1].mock.calls.length).toBe(1)
   })
 
   it('still opens on the pane when the drop lands outside the nested composer pill', async () => {
-    const paneEl = mockElement(rect(0, 0, 400, 400))
-    const pillEl = mockElement(rect(20, 320, 380, 360))
-    paneEl.appendChild(pillEl)
-
-    const paneDrop = vi.fn()
-    const pillDrop = vi.fn()
-    const callbacks = await mountTwo(paneDrop, pillDrop, paneEl, pillEl)
-
-    for (const cb of callbacks) {
-      cb({ payload: { type: 'drop', position: { x: 100, y: 50 }, paths: ['/a/file.pdf'] } })
-    }
-
-    expect(paneDrop).toHaveBeenCalledWith(['/a/file.pdf'])
-    expect(pillDrop).not.toHaveBeenCalled()
+    const { pane, pill } = paneWithPill()
+    const { handlers, drop } = await mountTwo(pane, pill)
+    drop({ x: 100, y: 50 }, ['/a/file.pdf'])
+    expect([handlers[0].mock.calls, handlers[1].mock.calls]).toEqual([[[['/a/file.pdf']]], []])
   })
 
-  it('dispatches to the smaller of two unrelated (non-nested) overlapping consumers, e.g. a portal-rendered modal over the pane', async () => {
-    const paneEl = mockElement(rect(0, 0, 400, 400))
-    const modalEl = mockElement(rect(150, 150, 250, 250))
+  it.each([
+    ['the larger registers first', false],
+    ['the smaller registers first', true],
+  ])(
+    'dispatches to the smaller of two unrelated overlapping consumers (a portal modal over the pane) when %s',
+    async (_n, modalFirst) => {
+      const pane = mockElement(rect(0, 0, 400, 400))
+      const modal = mockElement(rect(150, 150, 250, 250))
+      const { handlers, drop } = await mountTwo(
+        ...((modalFirst ? [modal, pane] : [pane, modal]) as [HTMLElement, HTMLElement]),
+      )
+      const [modalDrop, paneDrop] = modalFirst ? handlers : [handlers[1], handlers[0]]
 
-    const paneDrop = vi.fn()
-    const modalDrop = vi.fn()
-    const callbacks = await mountTwo(paneDrop, modalDrop, paneEl, modalEl)
+      drop({ x: 200, y: 200 }, ['/b/img.png'])
 
-    for (const cb of callbacks) {
-      cb({ payload: { type: 'drop', position: { x: 200, y: 200 }, paths: ['/b/img.png'] } })
-    }
-
-    expect(modalDrop).toHaveBeenCalledWith(['/b/img.png'])
-    expect(paneDrop).not.toHaveBeenCalled()
-  })
-
-  it('keeps the smaller unrelated consumer when the larger registers after it', async () => {
-    const modalEl = mockElement(rect(150, 150, 250, 250))
-    const paneEl = mockElement(rect(0, 0, 400, 400))
-
-    const modalDrop = vi.fn()
-    const paneDrop = vi.fn()
-    const callbacks = await mountTwo(modalDrop, paneDrop, modalEl, paneEl)
-
-    for (const cb of callbacks) {
-      cb({ payload: { type: 'drop', position: { x: 200, y: 200 }, paths: ['/b/img.png'] } })
-    }
-
-    expect(modalDrop).toHaveBeenCalledWith(['/b/img.png'])
-    expect(paneDrop).not.toHaveBeenCalled()
-  })
+      expect([modalDrop.mock.calls, paneDrop.mock.calls]).toEqual([[[['/b/img.png']]], []])
+    },
+  )
 
   it('prefers document.elementFromPoint over rect geometry when it is available', async () => {
-    const sameRect = rect(0, 0, 300, 300)
-    const hiddenEl = mockElement(sameRect)
-    const visibleEl = mockElement(sameRect)
+    const hidden = mockElement(rect(0, 0, 300, 300))
+    const visible = mockElement(rect(0, 0, 300, 300))
+    document.elementFromPoint = vi.fn(() => visible)
+    const { handlers, drop } = await mountTwo(hidden, visible)
 
-    document.elementFromPoint = vi.fn(() => visibleEl)
+    drop({ x: 150, y: 150 }, ['/c/note.txt'])
 
-    const hiddenDrop = vi.fn()
-    const visibleDrop = vi.fn()
-    const callbacks = await mountTwo(hiddenDrop, visibleDrop, hiddenEl, visibleEl)
-
-    for (const cb of callbacks) {
-      cb({ payload: { type: 'drop', position: { x: 150, y: 150 }, paths: ['/c/note.txt'] } })
-    }
-
-    expect(visibleDrop).toHaveBeenCalledWith(['/c/note.txt'])
-    expect(hiddenDrop).not.toHaveBeenCalled()
+    expect([handlers[0].mock.calls, handlers[1].mock.calls]).toEqual([[], [[['/c/note.txt']]]])
   })
 
-  it('dispatches to nobody when elementFromPoint resolves outside every registered consumer', async () => {
-    const paneEl = mockElement(rect(0, 0, 400, 400))
-    const otherEl = mockElement(rect(0, 0, 400, 400))
-    const unrelatedEl = document.createElement('div')
+  it.each([
+    ['resolves outside every registered consumer', document.createElement('div')],
+    ['itself returns null (a point outside any rendered element)', null],
+  ])('dispatches to nobody when elementFromPoint %s', async (_n, atPoint) => {
+    document.elementFromPoint = vi.fn(() => atPoint)
+    const { handlers, drop } = await mountTwo(
+      mockElement(rect(0, 0, 400, 400)),
+      mockElement(rect(0, 0, 400, 400)),
+    )
 
-    document.elementFromPoint = vi.fn(() => unrelatedEl)
+    drop({ x: 150, y: 150 }, ['/d/z.txt'])
 
-    const paneDrop = vi.fn()
-    const otherDrop = vi.fn()
-    const callbacks = await mountTwo(paneDrop, otherDrop, paneEl, otherEl)
-
-    for (const cb of callbacks) {
-      cb({ payload: { type: 'drop', position: { x: 150, y: 150 }, paths: ['/d/z.txt'] } })
-    }
-
-    expect(paneDrop).not.toHaveBeenCalled()
-    expect(otherDrop).not.toHaveBeenCalled()
-  })
-
-  it('dispatches to nobody when elementFromPoint itself returns null (a point outside any rendered element)', async () => {
-    const paneEl = mockElement(rect(0, 0, 400, 400))
-    const otherEl = mockElement(rect(0, 0, 400, 400))
-
-    document.elementFromPoint = vi.fn(() => null)
-
-    const paneDrop = vi.fn()
-    const otherDrop = vi.fn()
-    const callbacks = await mountTwo(paneDrop, otherDrop, paneEl, otherEl)
-
-    for (const cb of callbacks) {
-      cb({ payload: { type: 'drop', position: { x: 150, y: 150 }, paths: ['/e/z.txt'] } })
-    }
-
-    expect(paneDrop).not.toHaveBeenCalled()
-    expect(otherDrop).not.toHaveBeenCalled()
+    expect([handlers[0].mock.calls, handlers[1].mock.calls]).toEqual([[], []])
   })
 })
 
-describe('deliverShellFileDrop', () => {
-  interface ShellWindow {
-    crowbar?: { post: (text: string) => void; onmessage: null }
-  }
-
-  beforeEach(() => {
-    onDragDropEvent.mockReset()
-    isTauriMock.mockReset()
-    isTauriMock.mockReturnValue(false)
-    ;(window as ShellWindow).crowbar = { post: () => {}, onmessage: null }
-  })
-
-  afterEach(() => {
-    delete (window as ShellWindow).crowbar
-  })
-
-  it('hands a drop the shell gave the page to the consumer under it, without Tauri', () => {
-    const onDrop = vi.fn()
-    renderHook(() => useTauriFileDrop(containerRefWithRect(rect(0, 0, 100, 100)), onDrop))
-    const taken = [
-      deliverShellFileDrop({ x: 50, y: 50 }, ['/a/b.png']),
-      deliverShellFileDrop({ x: 500, y: 500 }, ['/far']),
-    ]
-    expect([taken, onDrop.mock.calls, onDragDropEvent.mock.calls]).toEqual([
-      [true, false],
-      [[['/a/b.png']]],
-      [],
-    ])
-  })
-})
-
-describe('useTauriFileDrop — the drag in flight', () => {
+describe('useTauriFileDrop — shell drops and the drag in flight', () => {
   interface ShellWindow {
     crowbar?: { post: (text: string) => void; onmessage: null }
   }
@@ -418,6 +263,20 @@ describe('useTauriFileDrop — the drag in flight', () => {
     const hook = renderHook(() => useTauriFileDrop({ current: el }, onDrop))
     return { el, onDrop, hook }
   }
+
+  it('hands a drop the shell gave the page to the consumer under it, without Tauri', () => {
+    const onDrop = vi.fn()
+    renderHook(() => useTauriFileDrop(containerRefWithRect(rect(0, 0, 100, 100)), onDrop))
+    const taken = [
+      deliverShellFileDrop({ x: 50, y: 50 }, ['/a/b.png']),
+      deliverShellFileDrop({ x: 500, y: 500 }, ['/far']),
+    ]
+    expect([taken, onDrop.mock.calls, onDragDropEvent.mock.calls]).toEqual([
+      [true, false],
+      [[['/a/b.png']]],
+      [],
+    ])
+  })
 
   it('marks only the innermost consumer under a dragged file as the drop target', () => {
     const surface = mounted()

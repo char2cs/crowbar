@@ -1,6 +1,10 @@
 import type { ComponentProps } from 'react'
-import { render } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { vi } from 'vitest'
+import type { Value } from 'platejs'
 import { PlateController, useEditorRef, type PlateEditor } from 'platejs/react'
+import * as commands from '@/features/agent/api/agent-chat-commands'
+import * as serialization from '@/features/agent/composer/plate/chat-composer-serialization'
 import { AgentChatView } from '@/features/agent/chat/agent-chat-view'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
@@ -47,3 +51,25 @@ export function drawChatView(
   const view = render(tree())
   return { ...view, redraw: (next: Parameters<typeof tree>[0]) => view.rerender(tree(next)) }
 }
+
+export const COMPOSER = /message the agent/i
+export const box = (name = COMPOSER) => screen.getByRole('textbox', { name })
+export async function focusBox(name = COMPOSER) {
+  const el = box(name)
+  Object.defineProperty(el, 'isContentEditable', { value: true, configurable: true })
+  await act(async () => el.focus())
+  return el
+}
+export async function type(text: string, name = COMPOSER) {
+  await focusBox(name)
+  await act(async () => grabbed.editor!.tf.insertText(text))
+}
+export async function press(key: string, name = COMPOSER, modifiers: { metaKey?: boolean } = {}) {
+  fireEvent.keyDown(await focusBox(name), { key, ...modifiers })
+}
+export const markdown = () => serialization.chatValueToMarkdown(grabbed.editor!.children as Value)
+
+export const submitted = () =>
+  vi
+    .spyOn(commands, 'submitAgentPrompt')
+    .mockResolvedValue({ runnerId: 'r1', terminalSessionId: 'pty1' })

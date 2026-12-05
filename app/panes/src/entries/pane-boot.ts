@@ -59,9 +59,8 @@ export function bootPane(typeId: string): BootedPane {
 
 const EDITABLE = 'input, textarea, [contenteditable]:not([contenteditable="false"])'
 
-// Bubble phase: surfaces with their own Crowbar menu prevent first and win. The stock menu
-// stays only for native edit actions (also on a field a surface moved under the pointer,
-// as the terminal does) or Copy for the current selection.
+// Bubble phase, so a surface's own menu prevents first; elementFromPoint finds a field
+// a surface moved under the pointer (the terminal's).
 function suppressStockMenu(event: MouseEvent): void {
   if (event.defaultPrevented || !(event.target instanceof Element)) return
   const hit = document.elementFromPoint(event.clientX, event.clientY)

@@ -1,12 +1,7 @@
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-
-const selectionCss = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), '../../styles/selection.css'),
-  'utf8',
-)
+import '@/styles/selection.css'
+import { render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { FailureNotice } from '@/features/agent/transcript/rows/failure-notice'
 
 function selectable(el: Element) {
   return getComputedStyle(el).getPropertyValue('user-select')
@@ -18,12 +13,6 @@ function mount(html: string) {
 }
 
 describe('selection policy', () => {
-  beforeAll(() => {
-    const style = document.createElement('style')
-    style.textContent = selectionCss
-    document.head.append(style)
-  })
-
   afterEach(() => {
     document.body.innerHTML = ''
   })
@@ -58,5 +47,19 @@ describe('selection policy', () => {
     }
     expect(selectable(el('shell'))).toBe('none')
     expect(selectable(el('island'))).toBe('none')
+  })
+
+  it('lets a rendered notice select its text but not its actions', () => {
+    render(
+      <FailureNotice
+        tone="danger"
+        headline="Agent failed"
+        hint="Check the logs"
+        actions={<button type="button">Retry</button>}
+      />,
+    )
+    expect(selectable(screen.getByText('Agent failed'))).toBe('text')
+    expect(selectable(screen.getByText('Check the logs'))).toBe('text')
+    expect(selectable(screen.getByRole('button', { name: 'Retry' }))).toBe('none')
   })
 })
