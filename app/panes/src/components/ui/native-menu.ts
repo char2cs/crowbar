@@ -19,15 +19,15 @@ export async function showNativeMenu(
   if (!isCancelled()) itemAt(items, path)?.onClick()
 }
 
+function toShellEntry(item: ContextMenuItem): ShellMenuEntry {
+  if (item.separator) return { kind: 'separator' }
+  const enabled = !item.disabled
+  if (!item.items?.length) return { kind: 'item', label: item.label, enabled }
+  return { kind: 'submenu', label: item.label, enabled, entries: toShellEntries(item.items) }
+}
+
 function toShellEntries(items: ContextMenuItem[]): ShellMenuEntry[] {
-  return items.map((item): ShellMenuEntry => {
-    if (item.separator) return { kind: 'separator' }
-    const enabled = !item.disabled
-    if (item.items && item.items.length > 0) {
-      return { kind: 'submenu', label: item.label, enabled, entries: toShellEntries(item.items) }
-    }
-    return { kind: 'item', label: item.label, enabled }
-  })
+  return items.map(toShellEntry)
 }
 
 function itemAt(items: ContextMenuItem[], path: number[] | null): ContextMenuItem | undefined {

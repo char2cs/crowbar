@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
 
 import { cn } from '@/lib/utils'
-import { hasNativeMenu, showNativeMenu } from '@/lib/native-menu'
+import { hasNativeMenu, showNativeMenu } from '@/components/ui/native-menu'
 
 export interface ContextMenuItem {
   id: string

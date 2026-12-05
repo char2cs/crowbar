@@ -7,11 +7,8 @@ import { getLinkAttributes } from '@platejs/link'
 import { PlateElement } from 'platejs/react'
 
 import { cn } from '@/lib/utils'
-import {
-  handleMarkdownAnchorClick,
-  handleMarkdownAnchorContextMenu,
-  useLinkWorkspace,
-} from '@/lib/markdown-link'
+import { handleMarkdownAnchorContextMenu } from '@/components/ui/link-menu'
+import { handleMarkdownAnchorClick, useLinkWorkspace } from '@/lib/markdown-link'
 import { inlineSuggestionVariants } from '@/lib/suggestion'
 
 interface FileLink {

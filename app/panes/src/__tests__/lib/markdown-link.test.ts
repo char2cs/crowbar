@@ -5,7 +5,7 @@ vi.mock('@/lib/external-open', () => ({
 }))
 
 import { openExternalUrl } from '@/lib/external-open'
-import { handleMarkdownAnchorClick, handleMarkdownAnchorContextMenu } from '@/lib/markdown-link'
+import { handleMarkdownAnchorClick } from '@/lib/markdown-link'
 import { toast } from '@/features/window/stores/toast-store'
 import { recordWorkspaceScope } from '@/lib/workspace-scope'
 import {
@@ -112,7 +112,6 @@ describe('a link in a pane of the Crowbar shell', () => {
     ...fakeClick(),
     ...keys,
   })
-  const rightClick = () => ({ ...fakeClick(), clientX: 12, clientY: 34 })
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -172,82 +171,5 @@ describe('a link in a pane of the Crowbar shell', () => {
     expect(openExternalUrl).not.toHaveBeenCalled()
     expect(info.mock.calls[0][0]).toMatch(/^This link is on Build box, not this computer/)
     resetHostWorld()
-  })
-
-  function choosing(path: number[] | null) {
-    return vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ path })))
-  }
-
-  const askedLabels = (fetchMock: ReturnType<typeof choosing>) => {
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    const body = JSON.parse(init.body as string) as {
-      entries: Array<{ label: string }>
-      x: number
-      y: number
-    }
-    return { labels: body.entries.map((entry) => entry.label), at: [body.x, body.y] }
-  }
-
-  it('pops the shell menu for a web link instead of the stock one', async () => {
-    const fetchMock = choosing(null)
-    const e = rightClick()
-
-    handleMarkdownAnchorContextMenu(e, 'https://example.com/docs', null)
-
-    expect(e.preventDefault).toHaveBeenCalledOnce()
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
-    expect(askedLabels(fetchMock)).toEqual({
-      labels: ['Open Link', 'Open in Default Browser', 'Copy Link'],
-      at: [12, 34],
-    })
-  })
-
-  it.each([
-    [0, () => expect(frames()).toEqual([browserTab('https://example.com/docs')])],
-    [1, () => expect(openExternalUrl).toHaveBeenCalledExactlyOnceWith('https://example.com/docs')],
-  ])('runs web link menu row %i', async (row, check) => {
-    choosing([row])
-    handleMarkdownAnchorContextMenu(rightClick(), 'https://example.com/docs', null)
-    await vi.waitFor(check)
-  })
-
-  it('copies a web link from its menu', async () => {
-    const writeText = vi.fn(() => Promise.resolve())
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    choosing([2])
-
-    handleMarkdownAnchorContextMenu(rightClick(), 'https://example.com/docs', null)
-
-    await vi.waitFor(() =>
-      expect(writeText).toHaveBeenCalledExactlyOnceWith('https://example.com/docs'),
-    )
-  })
-
-  it('offers to open or copy a file link, through its file opener', async () => {
-    const writeText = vi.fn(() => Promise.resolve())
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    const openFile = vi.fn()
-    const fetchMock = choosing([0])
-
-    handleMarkdownAnchorContextMenu(rightClick(), 'file:///disk/a%20b.ts', null, openFile)
-    await vi.waitFor(() =>
-      expect(openFile).toHaveBeenCalledExactlyOnceWith('file:///disk/a%20b.ts'),
-    )
-    expect(askedLabels(fetchMock).labels).toEqual(['Open File', 'Copy Path'])
-
-    choosing([1])
-    handleMarkdownAnchorContextMenu(rightClick(), 'file:///disk/a%20b.ts', null, openFile)
-    await vi.waitFor(() => expect(writeText).toHaveBeenCalledExactlyOnceWith('/disk/a b.ts'))
-  })
-
-  it('leaves the menu alone for a link it cannot act on', () => {
-    const fetchMock = choosing(null)
-    const e = rightClick()
-
-    handleMarkdownAnchorContextMenu(e, 'src/a.ts', null)
-    handleMarkdownAnchorContextMenu(e, null, null)
-
-    expect(e.preventDefault).not.toHaveBeenCalled()
-    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

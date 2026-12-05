@@ -1,7 +1,7 @@
 import type { ContextMenuItem } from '@/components/ui/context-menu'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { copyItem, defaultBrowserItem } from '@/lib/link-menu-items'
-import { hasNativeMenu, showNativeMenu } from '@/lib/native-menu'
+import { copyItem, defaultBrowserItem } from '@/components/ui/link-menu'
+import { hasNativeMenu, showNativeMenu } from '@/components/ui/native-menu'
 import { refuseRemoteLoopback } from '@/lib/workspace-link'
 
 export interface TerminalView {

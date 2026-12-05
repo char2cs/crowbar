@@ -55,32 +55,39 @@ describe('usePromptTakeBack in the chat view', () => {
     await waitFor(() => expect(markdown()).toBe('never mind'))
   })
 
-  it('puts the taken-back text after what was typed while the retract was out', async () => {
+  const caret = { path: [0, 0], offset: 4 }
+
+  it.each([
+    {
+      name: 'after what was typed while the retract was out',
+      text: 'take back',
+      meanwhile: async () => {
+        await type('new thought')
+        act(() => grabbed.editor!.tf.select(caret))
+      },
+      landed: () => {
+        expect(markdown()).toBe('new thought\n\ntake back')
+        expect(grabbed.editor!.selection).toEqual({ anchor: caret, focus: caret })
+      },
+    },
+    {
+      name: 'in a stash when the composer closed before the answer',
+      text: 'keep me',
+      meanwhile: async (view: ReturnType<typeof draw>) => view.unmount(),
+      landed: () => {
+        expect(loadPromptStashes('w1', 'c1').map((stash) => stash.markdown)).toEqual(['keep me'])
+      },
+    },
+  ])('puts the taken-back text $name', async ({ text, meanwhile, landed }) => {
     const answer = heldRetract()
     const l = ledger('c1', 4)
-    seedFeed('c1', [...spokenIn('c1'), l.prompt('r1', 'take back')])
-    draw('c1')
-
-    await press('Escape')
-    await type('new thought')
-    const caret = { path: [0, 0], offset: 4 }
-    act(() => grabbed.editor!.tf.select(caret))
-    await act(async () => answer({ state: 'retracted', text: 'take back' }))
-
-    expect(markdown()).toBe('new thought\n\ntake back')
-    expect(grabbed.editor!.selection).toEqual({ anchor: caret, focus: caret })
-  })
-
-  it('keeps taken-back text as a stash when the composer closed before the answer', async () => {
-    const answer = heldRetract()
-    const l = ledger('c1', 4)
-    seedFeed('c1', [...spokenIn('c1'), l.prompt('r1', 'keep me')])
+    seedFeed('c1', [...spokenIn('c1'), l.prompt('r1', text)])
     const view = draw('c1')
 
     await press('Escape')
-    view.unmount()
-    await act(async () => answer({ state: 'retracted', text: 'keep me' }))
+    await meanwhile(view)
+    await act(async () => answer({ state: 'retracted', text }))
 
-    expect(loadPromptStashes('w1', 'c1').map((stash) => stash.markdown)).toEqual(['keep me'])
+    landed()
   })
 })

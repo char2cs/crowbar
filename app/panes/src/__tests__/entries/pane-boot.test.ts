@@ -1,10 +1,11 @@
+import '@/styles/selection.css'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PaneChannel } from '@/sdk/pane-channel'
 import { getOwningChatId } from '@/lib/workspace-scope'
 import { toastManager } from '@/lib/toast-manager'
 import { openPreview } from '@/features/editor/documents/open-preview'
 import { workspaceRef } from '@/lib/api/documents'
-import { handleMarkdownAnchorContextMenu } from '@/lib/markdown-link'
+import { handleMarkdownAnchorContextMenu } from '@/components/ui/link-menu'
 import { SETTINGS_FRAME_VERSION } from '@/sdk/sdk-limits'
 import { putEntities, resetEntities, workspaceDTO } from '@/__tests__/__fixtures__/sidebar-entities'
 
@@ -128,18 +129,49 @@ describe('bootPane', () => {
   )
 })
 
+const bootWith = (html: string) => {
+  shell.channel = { post: () => undefined, onmessage: null }
+  document.body.innerHTML = `<div id="root">${html}</div>`
+  bootPane('core.chat')
+}
+const byId = (id: string) => document.getElementById(id)!
+
+describe('text selection in a booted pane', () => {
+  it.each([
+    { name: 'chrome', html: '<div id="t">Run</div>', select: 'none' },
+    { name: 'a button label', html: '<button><span id="t">Send</span></button>', select: 'none' },
+    { name: 'opted-in content', html: '<div id="t" data-selectable>x</div>', select: 'text' },
+    {
+      name: 'deep inside opted-in content',
+      html: '<div data-selectable><p><code id="t">x</code></p></div>',
+      select: 'text',
+    },
+    { name: 'an input', html: '<input id="t" />', select: 'text' },
+    { name: 'a textarea', html: '<textarea id="t"></textarea>', select: 'text' },
+    { name: 'a rich editor', html: '<div id="t" contenteditable="true">hi</div>', select: 'text' },
+    {
+      name: 'text inside a rich editor',
+      html: '<div contenteditable="true"><p><b id="t">hi</b></p></div>',
+      select: 'text',
+    },
+    {
+      name: 'a non-editable island',
+      html: '<div id="t" contenteditable="false">locked</div>',
+      select: 'none',
+    },
+  ])('$name is selectable: $select', ({ html, select }) => {
+    bootWith(html)
+
+    expect(getComputedStyle(byId('t')).getPropertyValue('user-select')).toBe(select)
+  })
+})
+
 describe('the stock browser context menu in a booted pane', () => {
-  const bootWith = (html: string) => {
-    shell.channel = { post: () => undefined, onmessage: null }
-    document.body.innerHTML = `<div id="root">${html}</div>`
-    bootPane('core.chat')
-  }
   const rightClick = (target: Element) => {
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
     target.dispatchEvent(event)
     return event
   }
-  const byId = (id: string) => document.getElementById(id)!
   const doc = document as { elementFromPoint: Document['elementFromPoint'] | undefined }
   let underPointer: () => Element | null = () => null
 
