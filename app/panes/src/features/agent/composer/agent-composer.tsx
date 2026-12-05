@@ -36,6 +36,7 @@ import { isMultiline } from '@/features/agent/composer/lib/handle-geometry'
 import { IS_MOBILE } from '@/utils/platform'
 import { useAttachmentUpload } from '@/features/agent/composer/lib/use-attachment-upload'
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
+import { useKeyboardTarget } from '@/features/agent/composer/use-keyboard-target'
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import type { AskItem } from '@/features/agent/stores/lib/transcript-items'
@@ -83,6 +84,12 @@ interface AgentComposerProps {
   surface?: HTMLElement | null
 }
 
+const EXCALIDRAW = 'excalidraw'
+const ATTACH_FILE = 'attach-file'
+type ComposerModal = typeof EXCALIDRAW | typeof ATTACH_FILE
+const SINGLE_LINE_FIELD_PX = 20
+const RAIN_WIDTH_PX = IS_MOBILE ? 330 : 720
+
 const LOCKED_DROP = 'This message is still being sent. Drop the file again in a moment.'
 
 function refuseLockedDrop() {
@@ -90,14 +97,13 @@ function refuseLockedDrop() {
 }
 
 export function AgentComposer(props: AgentComposerProps) {
-  const [modal, setModal] = useState<'excalidraw' | 'attach-file' | null>(null)
+  const [modal, setModal] = useState<ComposerModal | null>(null)
   const [excalidrawInitialScene, setExcalidrawInitialScene] = useState<
     ParsedExcalidrawScene | undefined
   >(undefined)
   const { editorRef, focused, locked = false } = props
-  const [focusedAtMount] = useState(focused)
   const docRef = useRef<HTMLDivElement>(null)
-  const [fieldHeight, setFieldHeight] = useState(20)
+  const [fieldHeight, setFieldHeight] = useState(SINGLE_LINE_FIELD_PX)
   const [empty, setEmpty] = useState(true)
   const { onShapeChange } = props
   const handleShape = useCallback(
@@ -127,7 +133,7 @@ export function AgentComposer(props: AgentComposerProps) {
     if (!pendingExcalidrawEdit) return
     setExcalidrawInitialScene(pendingExcalidrawEdit)
     // react-doctor-disable-next-line no-adjust-state-on-prop-change -- accepted: not a derived copy of pendingExcalidrawEdit, an external-store event handler. Both setState calls run in the same batched effect invocation, so the modal never paints with a stale/absent scene; clearExcalidrawEditRequest is itself a side effect that can't happen during render.
-    setModal('excalidraw')
+    setModal(EXCALIDRAW)
     clearExcalidrawEditRequest(props.chatId)
   }, [pendingExcalidrawEdit, props.chatId])
 
@@ -171,13 +177,13 @@ export function AgentComposer(props: AgentComposerProps) {
   const handlePillKeyDown = (e: KeyboardEvent) => {
     if (!isAttachShortcut(e)) return
     e.preventDefault()
-    setModal('attach-file')
+    setModal(ATTACH_FILE)
   }
 
   const openExcalidraw = () => {
     const saved = loadExcalidrawDesign(props.wsId, props.chatId)
     setExcalidrawInitialScene((saved ? parseExcalidrawScene(saved) : null) ?? undefined)
-    setModal('excalidraw')
+    setModal(EXCALIDRAW)
   }
 
   const state = resolveComposerState({
@@ -193,21 +199,7 @@ export function AgentComposer(props: AgentComposerProps) {
   const input = document || acceptsTyping(state)
   const sendBlockedReason = state.kind === 'offline' ? OFFLINE_SEND_REASON : undefined
 
-  const focusedLate = focused && !focusedAtMount
-  useEffect(() => {
-    const untouched = !IS_MOBILE && !navigator.userActivation?.hasBeenActive
-    if (focusedLate && untouched) editorRef.current?.focus()
-  }, [focusedLate, editorRef])
-
-  const wasInput = useRef(input)
-  useEffect(() => {
-    const returned = input && !wasInput.current
-    wasInput.current = input
-    const active = window.document.activeElement
-    const free = !active || active === window.document.body
-    const reclaims = returned && focused
-    if (reclaims && free) editorRef.current?.focus()
-  }, [input, focused, editorRef])
+  useKeyboardTarget(focused && input ? editorRef : null)
 
   const placeholder = document
     ? props.greeting
@@ -220,14 +212,14 @@ export function AgentComposer(props: AgentComposerProps) {
   const plusButton = (
     <ComposerPlusButton
       onOpenExcalidraw={openExcalidraw}
-      onOpenAttachFile={() => setModal('attach-file')}
+      onOpenAttachFile={() => setModal(ATTACH_FILE)}
       onFiles={attachFiles}
       onMentionFile={() => editorRef.current?.insertTrigger('@')}
       onStartCommand={() => editorRef.current?.startCommand()}
     />
   )
 
-  const takeover = modal === 'excalidraw' && (
+  const takeover = modal === EXCALIDRAW && (
     <ExcalidrawTakeover
       wsId={props.wsId}
       chatId={props.chatId}
@@ -264,14 +256,13 @@ export function AgentComposer(props: AgentComposerProps) {
         onDrop={handlePillDrop}
       >
         <div className="contents" inert={locked}>
-          {!document && props.compacting && <CompactionRain width={IS_MOBILE ? 330 : 720} />}
+          {!document && props.compacting && <CompactionRain width={RAIN_WIDTH_PX} />}
           <div ref={docRef} className={document ? 'doc' : undefined}>
             <ComposerField
               ref={editorRef}
               wsId={props.wsId}
               chatId={props.chatId}
               placement={props.placement}
-              autoFocus={focusedAtMount}
               placeholder={placeholder}
               locked={locked}
               expanded={props.slashOpen}
@@ -313,7 +304,7 @@ export function AgentComposer(props: AgentComposerProps) {
           )}
         </div>
       </div>
-      {modal === 'attach-file' && (
+      {modal === ATTACH_FILE && (
         <AttachFileModal
           wsId={props.wsId}
           chatId={props.chatId}

@@ -1,0 +1,46 @@
+import { useEffect, useEffectEvent, type RefObject } from 'react'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/chat-markdown-editor'
+import { IS_MOBILE } from '@/utils/platform'
+
+const TAKES_KEYS =
+  'input, textarea, select, button, a[href], [role], [contenteditable="true"], [contenteditable="true"] *'
+
+function holdsKeys(active: Element | null): boolean {
+  return !!active && active !== document.body && active.matches(TAKES_KEYS)
+}
+
+function restsOnNothing(): boolean {
+  const active = document.activeElement
+  const unfocused = !active || active === document.body
+  const selecting = document.getSelection()?.isCollapsed === false
+  return unfocused && !selecting
+}
+
+function isPaste(event: KeyboardEvent): boolean {
+  const mod = event.metaKey || event.ctrlKey
+  return mod && !event.altKey && event.key.toLowerCase() === 'v'
+}
+
+function isTyping(event: KeyboardEvent): boolean {
+  const chord = event.metaKey || event.ctrlKey || event.altKey
+  return !chord && !event.isComposing && event.key.length === 1
+}
+
+export function useKeyboardTarget(target: RefObject<ChatMarkdownEditorHandle | null> | null) {
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    const editor = target?.current
+    const keyIsTaken = event.defaultPrevented || holdsKeys(document.activeElement)
+    if (!editor || keyIsTaken) return
+    if (isPaste(event)) return editor.focus()
+    if (!isTyping(event)) return
+    event.preventDefault()
+    editor.typeIn(event.key)
+  })
+  useEffect(() => {
+    if (!target || IS_MOBILE) return
+    if (restsOnNothing()) target.current?.focus()
+    const listener = (event: KeyboardEvent) => onKey(event)
+    window.addEventListener('keydown', listener)
+    return () => window.removeEventListener('keydown', listener)
+  }, [target])
+}
