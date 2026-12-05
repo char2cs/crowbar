@@ -189,8 +189,9 @@ mod tests {
         layout.apply(command).unwrap();
         let group = layout.tab(TabId(1)).unwrap().group_of(&id("a")).unwrap();
         let shown = Presentation::of(group, AREA, SidebarSide::Left);
-        let chat = shown.chat.expect("the chat shows");
-        assert!((chat.width - 716.4).abs() < 0.1, "{}", chat.width);
+        let sash = shown.sash.expect("the chat shows beside the editor");
+        let room = sash.x - AREA.x;
+        assert!((room - 716.4).abs() < 0.1, "{room}");
     }
 
     #[test]

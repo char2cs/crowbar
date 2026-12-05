@@ -22,11 +22,8 @@ impl ChatSashGrab {
         pointer: (f32, f32),
     ) -> Option<Self> {
         let (shown, area) = laid;
-        let at = shown.chat?;
-        let extent = match shown.mode {
-            ViewMode::Stacked => at.height,
-            _ => at.width,
-        };
+        shown.chat?;
+        let extent = room_before(shown.sash?, area, edge);
         let sign = match edge {
             Edge::Left | Edge::Top => AGAINST_POINTER,
             Edge::Right | Edge::Bottom => WITH_POINTER,
@@ -51,6 +48,19 @@ impl ChatSashGrab {
             pane: self.chat.clone(),
             share: Presentation::chat_share_for(self.mode, self.area, wanted),
         }
+    }
+}
+
+fn room_before(
+    sash: Rect,
+    area: Rect,
+    edge: Edge,
+) -> f32 {
+    match edge {
+        Edge::Right => sash.x - area.x,
+        Edge::Left => area.x + area.width - sash.x - sash.width,
+        Edge::Bottom => sash.y - area.y,
+        Edge::Top => area.y + area.height - sash.y - sash.height,
     }
 }
 

@@ -1,4 +1,4 @@
-use layout::{PaneGroup, Rect, Tab};
+use layout::{PaneGroup, Rect, SASH_THICKNESS, Tab};
 use ui::stroke;
 
 use crate::geometry::chrome_context::ChromeContext;
@@ -68,9 +68,34 @@ fn chat_hole(
         pane,
         rect,
         clip,
-        radius: frame.inner_corners(clip),
+        radius: frame.inner_corners(beside_edges(clip, frame.hole)),
         opacity: laid.chat_opacity,
     })
+}
+
+// A chat centred beside its card stands a sash off the pane's edge; its page
+// keeps that edge's corner, which still falls inside the pane's rounding.
+fn beside_edges(
+    clip: Rect,
+    hole: Rect,
+) -> Rect {
+    let within = |gap: f32| (0.0..=SASH_THICKNESS).contains(&gap);
+    let (end, hole_end) = (clip.x + clip.width, hole.x + hole.width);
+    let x = if within(clip.x - hole.x) {
+        hole.x
+    } else {
+        clip.x
+    };
+    let right = if within(hole_end - end) {
+        hole_end
+    } else {
+        end
+    };
+    Rect {
+        x,
+        width: right - x,
+        ..clip
+    }
 }
 
 fn editor_hole(

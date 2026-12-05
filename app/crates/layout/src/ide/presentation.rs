@@ -276,7 +276,7 @@ mod tests {
             size: (1206.0, 800.0),
             side: SidebarSide::Left,
             expected: Presentation {
-                chat: Some(at((0.0, 0.0), (600.0, 800.0))),
+                chat: Some(at((6.0, 0.0), (594.0, 800.0))),
                 sash: Some(at((600.0, 0.0), (6.0, 800.0))),
                 card: Some(at((606.0, 8.0), (592.0, 784.0))),
                 tab_bar: Some(at((606.0, 8.0), (592.0, TOP_ROW_HEIGHT))),
@@ -294,7 +294,7 @@ mod tests {
                 tab_bar: Some(at((8.0, 8.0), (592.0, TOP_ROW_HEIGHT))),
                 editor: Some(at((8.0, 50.0), (592.0, 742.0))),
                 sash: Some(at((600.0, 0.0), (6.0, 800.0))),
-                chat: Some(at((606.0, 0.0), (600.0, 800.0))),
+                chat: Some(at((606.0, 0.0), (594.0, 800.0))),
                 ..NOTHING
             },
         },
