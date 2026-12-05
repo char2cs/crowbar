@@ -107,6 +107,13 @@
   border: 1px solid var(--border);
   padding: 2px 9px;
   background: var(--background);
+  min-width: 0;
+}
+.agent-chat .divider .tag > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .agent-chat .agent-prose .chat-fresh-text {

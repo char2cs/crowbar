@@ -72,18 +72,15 @@
   font-style: italic;
 }
 .agent-chat .agent-prose blockquote {
-  border-left: 2px solid var(--divider);
   padding-left: 12px;
   color: var(--muted-foreground);
   margin: 8px 0;
 }
 .agent-chat .agent-prose hr {
-  border: none;
-  border-top: 1px solid var(--divider);
   margin: 12px 0;
 }
 .agent-chat .agent-prose a {
-  color: var(--md-link, var(--primary));
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 2px;
 }

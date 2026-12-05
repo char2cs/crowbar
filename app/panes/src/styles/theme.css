@@ -39,6 +39,7 @@
   --warning-foreground: #634609;
   --border: #dddcd6;
   --divider: oklch(0 0 0 / 18%);
+  --link: var(--primary);
   --input: var(--border);
   --ring: var(--color-neutral-400);
   --chart-1: var(--color-orange-600);
@@ -185,6 +186,7 @@
   --warning-foreground: #372c17;
   --border: #333330;
   --divider: oklch(1 0 0 / 18%);
+  --link: color-mix(in oklab, var(--primary) 55%, var(--foreground));
   --app-scrollbar-thumb: oklch(1 0 0 / 35%);
   --app-scrollbar-thumb-hover: oklch(1 0 0 / 50%);
   --input: var(--border);

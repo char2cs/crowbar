@@ -9,11 +9,6 @@
   --md-wash-strong: color-mix(in oklch, var(--foreground) 8%, transparent);
   --md-rule: color-mix(in oklch, var(--foreground) 12%, transparent);
   --md-quote-bar: color-mix(in oklch, var(--foreground) 22%, transparent);
-  --md-link: var(--primary);
-}
-
-.dark .crowbar-markdown-editor {
-  --md-link: color-mix(in oklab, var(--primary) 55%, var(--foreground));
 }
 
 .crowbar-markdown-editor [data-slate-editor] {
@@ -91,16 +86,16 @@
 }
 
 .crowbar-markdown-editor .slate-a {
-  color: var(--md-link);
+  color: var(--link);
   font-weight: 500;
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
-  text-decoration-color: color-mix(in oklch, var(--md-link) 40%, transparent);
+  text-decoration-color: color-mix(in oklch, var(--link) 40%, transparent);
   text-underline-offset: 0.2em;
 }
 
 .crowbar-markdown-editor .slate-a:hover {
-  text-decoration-color: var(--md-link);
+  text-decoration-color: var(--link);
 }
 
 .crowbar-markdown-editor .slate-p[class*='slate-listStyleType-'],
@@ -199,10 +194,7 @@
 }
 
 .crowbar-markdown-editor .slate-hr hr {
-  height: 1px;
-  border-radius: 0;
-  background: var(--md-rule);
-  background-clip: border-box;
+  border-top-color: var(--md-rule);
 }
 
 .crowbar-markdown-editor .slate-equation {

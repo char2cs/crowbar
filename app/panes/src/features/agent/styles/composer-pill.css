@@ -148,7 +148,6 @@
   margin: 0 0 0.3em;
 }
 .agent-chat :is(.doc, .thread-doc) blockquote {
-  border-left: 2px solid color-mix(in oklch, var(--foreground) 22%, transparent);
   padding-left: 0.9em;
   color: var(--muted-foreground);
   margin: 0 0 0.3em;
@@ -161,7 +160,7 @@
   background: var(--muted);
 }
 .agent-chat .field a {
-  color: var(--primary);
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
