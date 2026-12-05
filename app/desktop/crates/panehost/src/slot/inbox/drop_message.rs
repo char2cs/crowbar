@@ -5,23 +5,26 @@ use protocol::{PaneId, ShellFrame};
 use serde_json::{Value, json};
 use webview::{PageEvent, PageHandler};
 
+use crate::scheme::DroppedFiles;
 use crate::slot::inbox::ipc_message::IpcMessage;
 use crate::slot::owner::Owner;
 
-const DROP_KIND: &str = "shell.files-dropped";
+pub(crate) const DROP_KIND: &str = "shell.files-dropped";
+
+type Sink = async_channel::Sender<IpcMessage>;
 
 pub(crate) fn drop_handler(
     inner: Option<PageHandler>,
     owner: Owner,
-    sink: async_channel::Sender<IpcMessage>,
+    to: (Sink, Option<DroppedFiles>),
 ) -> PageHandler {
-    Arc::new(move |event| on_page(inner.as_ref(), &owner, &sink, event))
+    Arc::new(move |event| on_page(inner.as_ref(), &owner, &to, event))
 }
 
 fn on_page(
     inner: Option<&PageHandler>,
     owner: &Owner,
-    sink: &async_channel::Sender<IpcMessage>,
+    (sink, grants): &(Sink, Option<DroppedFiles>),
     event: PageEvent,
 ) -> bool {
     let PageEvent::FilesDropped { paths, x, y } = event else {
@@ -30,7 +33,11 @@ fn on_page(
     let Some(pane) = owner.current() else {
         return true;
     };
-    if sink.try_send(drop_message(pane, &paths, (x, y))).is_err() {
+    let message = drop_message(pane, &paths, (x, y));
+    if let Some(grants) = grants {
+        grants.grant(&message.pane, &paths);
+    }
+    if sink.try_send(message).is_err() {
         tracing::debug!("pane host inbox is full or closed; dropping a file drop");
     }
     true
@@ -110,7 +117,7 @@ mod tests {
         owner.assign(PaneId::new("p1").unwrap());
         let (sink, inbox) = async_channel::unbounded();
         let inner: PageHandler = Arc::new(|event| event != PageEvent::Title("veto".into()));
-        let handler = drop_handler(Some(inner), owner, sink);
+        let handler = drop_handler(Some(inner), owner, (sink, None));
         let dropped = PageEvent::FilesDropped {
             paths: vec![PathBuf::from("/tmp/a.rs")],
             x: 1.0,

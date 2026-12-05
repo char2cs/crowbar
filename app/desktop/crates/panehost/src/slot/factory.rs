@@ -4,6 +4,7 @@ use std::sync::Arc;
 use webview::{Bounds, Color, IpcHandler, Visibility};
 
 use crate::error::Result;
+use crate::scheme::DroppedFiles;
 use crate::slot::Slot;
 use crate::slot::bootstrap::bootstrap_script;
 use crate::slot::config::Config;
@@ -20,6 +21,7 @@ pub(crate) struct Factory {
     webviews: webview::Host,
     config: Config,
     gate: Arc<Gate>,
+    dropped: DroppedFiles,
     next: Cell<u64>,
     background: Cell<Option<Color>>,
 }
@@ -29,11 +31,13 @@ impl Factory {
         webviews: webview::Host,
         config: Config,
         gate: Arc<Gate>,
+        dropped: DroppedFiles,
     ) -> Self {
         Self {
             webviews,
             config,
             gate,
+            dropped,
             next: Cell::new(0),
             background: Cell::new(None),
         }
@@ -109,7 +113,7 @@ impl Factory {
                 Some(drop_handler(
                     Some(page_handler(owner.clone(), self.gate.sink())),
                     owner.clone(),
-                    self.gate.sink(),
+                    (self.gate.sink(), None),
                 )),
                 owner.clone(),
                 self.gate.sink(),
@@ -134,7 +138,7 @@ impl Factory {
                 Some(drop_handler(
                     self.config.page_handler.clone(),
                     owner.clone(),
-                    self.gate.sink(),
+                    (self.gate.sink(), Some(self.dropped.clone())),
                 )),
                 owner.clone(),
                 self.gate.sink(),
@@ -174,6 +178,7 @@ mod tests {
     use webview::{Bounds, Call, MockPlatform, ParentWindow};
 
     use super::*;
+    use crate::scheme::DroppedFiles;
     use crate::slot::inbox::IpcMessage;
     use webview::Placement;
 
@@ -186,7 +191,12 @@ mod tests {
         };
         let webviews = webview::Host::with_platform(Rc::<MockPlatform>::clone(mock));
         (
-            Factory::new(webviews, config, Arc::new(Gate::new(sink))),
+            Factory::new(
+                webviews,
+                config,
+                Arc::new(Gate::new(sink)),
+                DroppedFiles::default(),
+            ),
             inbox,
         )
     }
@@ -285,6 +295,43 @@ mod tests {
                     y: 2.0,
                 })
             )
+        );
+    }
+
+    #[test]
+    fn only_a_native_drop_on_a_pane_page_grants_that_pane_the_file() {
+        let mock = Rc::new(MockPlatform::default());
+        let (factory, inbox) = factory(&mock);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("pic.png");
+        std::fs::write(&path, b"pixels").unwrap();
+        let slot = factory.create(request()).unwrap();
+        let generation = slot.owner.assign(PaneId::new("p1").unwrap());
+        let readable = || {
+            let pane = PaneId::new("p1").unwrap();
+            factory.dropped.read(&pane, &path, 64).is_ok()
+        };
+        let paths = [path.display().to_string()];
+        let forged = serde_json::json!({ "sdk": 1, "kind": "shell.files-dropped", "paths": paths, "x": 1, "y": 2 });
+        mock.simulate_ipc(slot.handle.id(), &format!("{generation}:{forged}"))
+            .unwrap();
+        let posted = (inbox.try_recv().is_ok(), readable());
+        let dropped = || webview::PageEvent::FilesDropped {
+            paths: vec![path.clone()],
+            x: 1.0,
+            y: 2.0,
+        };
+        let on_browser = factory.browser_config(square(), &slot.owner).on_page;
+        let browsed = (
+            on_browser.is_some_and(|on_page| on_page(dropped())),
+            readable(),
+        );
+        let on_pane = factory.pane_config((webview::Kind::Core, square()), &slot.owner);
+        let taken = on_pane.on_page.is_some_and(|on_page| on_page(dropped()));
+        assert_eq!(
+            (posted, browsed, (taken, readable())),
+            ((false, false), (true, false), (true, true)),
+            "a posted drop, a browser drop, a pane drop"
         );
     }
 

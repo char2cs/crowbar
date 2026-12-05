@@ -94,7 +94,7 @@ impl PaneHost {
         Self {
             registry: PaneRegistry::default(),
             pool: Pool::default(),
-            factory: Factory::new(webviews, config.clone(), Arc::clone(&gate)),
+            factory: Factory::new(webviews, config.clone(), Arc::clone(&gate), dropped.clone()),
             origins,
             menus,
             dropped,

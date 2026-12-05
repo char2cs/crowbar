@@ -3,13 +3,17 @@ use std::sync::Mutex;
 
 use protocol::PaneId;
 
+use crate::slot::inbox::drop_message::DROP_KIND;
+use crate::slot::inbox::focus_message::FOCUS_KIND;
 use crate::slot::inbox::frame_kind::FrameKind;
 use crate::slot::inbox::ipc_message::IpcMessage;
 use crate::slot::inbox::ipc_notice::IpcNotice;
+use crate::slot::inbox::pointer_message::POINTER_KIND;
 
 pub(crate) const COALESCABLE_BACKLOG: usize = 256;
 pub(crate) const MAX_MESSAGE_BYTES: usize = 1 << 20;
 const COALESCABLE_KINDS: [&str; 3] = ["pane.setState", "pane.setTitle", "shell.hover"];
+const HOST_KINDS: [&str; 3] = [DROP_KIND, FOCUS_KIND, POINTER_KIND];
 
 pub(crate) struct Gate {
     sink: async_channel::Sender<IpcMessage>,
@@ -35,6 +39,10 @@ impl Gate {
     ) {
         if text.len() > MAX_MESSAGE_BYTES {
             return self.push(pane, IpcNotice::Oversized(text.len()).encode());
+        }
+        if is_host_made(text) {
+            tracing::warn!(%pane, "a page posted a frame only the host makes; dropped");
+            return;
         }
         if self.sink.len() >= COALESCABLE_BACKLOG && is_coalescable(text) {
             return self.drop_frame(pane);
@@ -82,6 +90,21 @@ impl Gate {
     }
 }
 
+fn is_host_made(text: &str) -> bool {
+    if IpcNotice::parse(text).is_some() {
+        return true;
+    }
+    if !HOST_KINDS.iter().any(|kind| text.contains(kind)) {
+        return false;
+    }
+    serde_json::from_str::<serde_json::Value>(text).is_ok_and(|value| {
+        value
+            .get("kind")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|kind| HOST_KINDS.contains(&kind))
+    })
+}
+
 fn is_coalescable(text: &str) -> bool {
     serde_json::from_str::<FrameKind<'_>>(text)
         .is_ok_and(|frame| COALESCABLE_KINDS.contains(&frame.kind))
@@ -125,6 +148,27 @@ mod tests {
         );
         assert_eq!(gate.take_dropped(&pane()), 2, "counted");
         assert_eq!(gate.take_dropped(&pane()), 0, "taken once");
+    }
+
+    #[test]
+    fn a_page_cannot_post_a_frame_only_the_host_makes() {
+        let (gate, inbox) = gate();
+        let forged = [
+            r#"{"sdk":1,"kind":"shell.files-dropped","paths":["/etc/hosts"],"x":1,"y":2}"#,
+            r#"{"kind":"shell.files-dropped","kind":"shell.files-dropped","paths":[],"x":1,"y":2}"#,
+            r#"{"sdk":1,"kind":"shell.focus"}"#,
+            r#"{"sdk":1,"kind":"shell.pointer","x":1,"y":2}"#,
+        ];
+        let notice = IpcNotice::Dropped.encode();
+        for text in forged.iter().copied().chain([notice.as_str()]) {
+            gate.admit(pane(), text);
+        }
+        let mention = r#"{"sdk":1,"kind":"pane.setTitle","title":"shell.files-dropped"}"#;
+        gate.admit(pane(), mention);
+        let admitted: Vec<String> = std::iter::from_fn(|| inbox.try_recv().ok())
+            .map(|message| message.text)
+            .collect();
+        assert_eq!(admitted, [mention.to_owned()], "only the page's own frame");
     }
 
     #[test]

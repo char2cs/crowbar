@@ -22,11 +22,31 @@ pub(crate) fn read(
         return respond(status::error(status::BAD_REQUEST, "malformed read"));
     };
     let files = files.clone();
+    let mut reply = Answer(Some(respond));
     let spawned = std::thread::Builder::new()
         .name("crowbar-dropped-file".into())
-        .spawn(move || respond(answer(files.read(&pane, &path, limit))));
+        .spawn(move || reply.send(answer(files.read(&pane, &path, limit))));
     if let Err(error) = spawned {
         tracing::error!(%error, "could not start reading a dropped file");
+    }
+}
+
+struct Answer(Option<ProtocolResponder>);
+
+impl Answer {
+    fn send(
+        &mut self,
+        response: ProtocolResponse,
+    ) {
+        if let Some(respond) = self.0.take() {
+            respond(response);
+        }
+    }
+}
+
+impl Drop for Answer {
+    fn drop(&mut self) {
+        self.send(status::error(status::INTERNAL_ERROR, "the read never ran"));
     }
 }
 
@@ -125,7 +145,7 @@ mod tests {
         std::fs::write(&path, b"pixels").unwrap();
         let name = path.display().to_string();
         f.files
-            .grant(&PaneId::new("p1").unwrap(), std::slice::from_ref(&name));
+            .grant(&PaneId::new("p1").unwrap(), std::slice::from_ref(&path));
         let body = serde_json::json!({ "path": name, "limit": 6 });
         let read = ask(&f, (f.views[0], JSON), &body);
         assert_eq!((read.status, read.body), (200, b"pixels".to_vec()), "read");
@@ -142,5 +162,14 @@ mod tests {
         for (caller, asked, status, why) in refused {
             assert_eq!(ask(&f, caller, asked).status, status, "{why}");
         }
+    }
+
+    #[test]
+    fn a_read_that_never_runs_still_answers() {
+        let (sender, receiver) = mpsc::channel();
+        drop(Answer(Some(Box::new(move |response| {
+            sender.send(response).unwrap();
+        }))));
+        assert_eq!(receiver.recv().unwrap().status, status::INTERNAL_ERROR);
     }
 }

@@ -1,12 +1,20 @@
-use std::collections::{HashMap, HashSet};
-use std::fs::File;
+use std::collections::HashMap;
+use std::fs::{File, Metadata};
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use protocol::PaneId;
 
-type Grants = HashMap<PaneId, HashSet<PathBuf>>;
+pub(crate) const MAX_READ_BYTES: u64 = 25 * 1024 * 1024;
+
+type Grants = HashMap<PaneId, HashMap<PathBuf, Follow>>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Follow {
+    Link,
+    Never,
+}
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct DroppedFiles {
@@ -25,11 +33,11 @@ impl DroppedFiles {
     pub(crate) fn grant(
         &self,
         pane: &PaneId,
-        paths: &[String],
+        paths: &[PathBuf],
     ) {
+        let follows = paths.iter().map(|path| (path.clone(), follow(path)));
         let mut grants = self.lock();
-        let granted = grants.entry(pane.clone()).or_default();
-        granted.extend(paths.iter().map(PathBuf::from));
+        grants.entry(pane.clone()).or_default().extend(follows);
     }
 
     pub(crate) fn revoke(
@@ -45,11 +53,15 @@ impl DroppedFiles {
         path: &Path,
         limit: u64,
     ) -> Result<Vec<u8>, Refusal> {
-        if !is_plain(path) || !self.is_granted(pane, path) {
+        let Some(follow) = self.granted(pane, path).filter(|_| is_plain(path)) else {
             return Err(Refusal::NotGranted);
-        }
+        };
         let file = File::open(path).map_err(|_| Refusal::Unreadable)?;
         let meta = file.metadata().map_err(|_| Refusal::Unreadable)?;
+        if follow == Follow::Never && !still_at(path, &meta) {
+            return Err(Refusal::NotGranted);
+        }
+        let limit = limit.min(MAX_READ_BYTES);
         if !meta.is_file() {
             return Err(Refusal::NotAFile);
         }
@@ -66,19 +78,42 @@ impl DroppedFiles {
         Ok(bytes)
     }
 
-    fn is_granted(
+    fn granted(
         &self,
         pane: &PaneId,
         path: &Path,
-    ) -> bool {
-        self.lock()
-            .get(pane)
-            .is_some_and(|granted| granted.contains(path))
+    ) -> Option<Follow> {
+        self.lock().get(pane)?.get(path).copied()
     }
 
     fn lock(&self) -> MutexGuard<'_, Grants> {
         self.grants.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+fn follow(path: &Path) -> Follow {
+    let link = std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_symlink());
+    if link { Follow::Link } else { Follow::Never }
+}
+
+// The opened file must still be what sits at the path, so a dropped file
+// swapped for a link after the drop is never followed to another file.
+#[cfg(unix)]
+fn still_at(
+    path: &Path,
+    opened: &Metadata,
+) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::symlink_metadata(path)
+        .is_ok_and(|now| (now.dev(), now.ino()) == (opened.dev(), opened.ino()))
+}
+
+#[cfg(not(unix))]
+fn still_at(
+    _: &Path,
+    _: &Metadata,
+) -> bool {
+    true
 }
 
 fn is_plain(path: &Path) -> bool {
@@ -98,8 +133,8 @@ mod tests {
 
     fn granted(paths: &[&Path]) -> DroppedFiles {
         let files = DroppedFiles::default();
-        let names: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
-        files.grant(&pane("p1"), &names);
+        let paths: Vec<PathBuf> = paths.iter().map(|path| path.to_path_buf()).collect();
+        files.grant(&pane("p1"), &paths);
         files
     }
 
@@ -152,5 +187,45 @@ mod tests {
         for (path, limit, refusal, why) in cases {
             assert_eq!(files.read(&pane("p1"), &path, limit), Err(refusal), "{why}");
         }
+    }
+
+    #[test]
+    fn no_caller_limit_lets_the_host_read_more_than_its_own_maximum() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("huge.bin");
+        let file = File::create(&path).unwrap();
+        file.set_len(MAX_READ_BYTES + 1).unwrap();
+        let files = granted(&[&path]);
+        assert_eq!(
+            files.read(&pane("p1"), &path, u64::MAX),
+            Err(Refusal::TooLarge)
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_dropped_file_swapped_for_a_link_after_the_drop_is_not_followed() {
+        use std::os::unix::fs::symlink;
+        let dir = tempfile::tempdir().unwrap();
+        let (kept, secret) = (dir.path().join("kept.txt"), dir.path().join("secret.txt"));
+        let alias = dir.path().join("alias.txt");
+        std::fs::write(&kept, b"kept").unwrap();
+        std::fs::write(&secret, b"secret").unwrap();
+        symlink(&kept, &alias).unwrap();
+        let files = granted(&[&kept, &alias]);
+        std::fs::remove_file(&kept).unwrap();
+        symlink(&secret, &kept).unwrap();
+        assert_eq!(
+            files.read(&pane("p1"), &kept, 64),
+            Err(Refusal::NotGranted),
+            "swapped"
+        );
+        std::fs::remove_file(&kept).unwrap();
+        std::fs::write(&kept, b"again").unwrap();
+        assert_eq!(
+            files.read(&pane("p1"), &alias, 64),
+            Ok(b"again".to_vec()),
+            "a dropped link is followed"
+        );
     }
 }
