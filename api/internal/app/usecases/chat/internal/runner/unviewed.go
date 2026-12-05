@@ -40,7 +40,7 @@ func (rs *Runners) Viewed(chatID string) {
 
 func (rs *Runners) Unviewed(ctx context.Context, chatID string) {
 	rs.unviewed.set(chatID, true)
-	rs.endUnviewed(ctx, chatID)
+	rs.background.run(ctx, func(ctx context.Context) { rs.endUnviewed(ctx, chatID) })
 }
 
 func (rs *Runners) LedgerChanged(chatID string, st ledger.State) {
