@@ -35,16 +35,9 @@
   gap: 5px;
   height: 26px;
   padding: 0 9px;
-  border: 0;
   border-radius: 99px;
-  background: var(--muted);
   font-size: 12px;
   font-weight: 400;
-}
-@media (hover: hover) {
-  .chat-header .chip:hover {
-    background: var(--accent);
-  }
 }
 .chat-header .chip svg {
   margin: 0;
@@ -58,8 +51,7 @@
 
 .chat-header .viewswitch [data-slot='segmented-control'] {
   gap: 1px;
-  padding: 2px;
-  background: var(--muted);
+  padding: 1px;
 }
 .chat-header .viewswitch [role='tab'] {
   width: 28px;

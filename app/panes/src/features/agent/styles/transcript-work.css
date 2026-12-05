@@ -1,6 +1,6 @@
 .agent-chat .work-group {
   padding-bottom: 5px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--divider);
 }
 .agent-chat .work-group-toggle {
   display: flex;
