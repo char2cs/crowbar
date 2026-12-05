@@ -685,39 +685,6 @@ mod tests {
         height: 700.0,
     };
 
-    #[gpui::test]
-    fn a_pointer_move_over_a_page_moves_the_window_pointer_over_the_same_spot(
-        cx: &mut TestAppContext
-    ) {
-        let mut opened = open_shell(cx);
-        opened.window.run_until_parked();
-        let pane = opened.pane.clone();
-        let text = r#"{"sdk":1,"kind":"shell.pointer","x":3.5,"y":120.0}"#.to_owned();
-        let message = panehost::IpcMessage { pane, text };
-        let shell = opened.shell.clone();
-        opened
-            .window
-            .update(|window, cx| tell_placed(&shell, message, window, cx));
-        let position = opened.window.update(|window, _| window.mouse_position());
-        assert_eq!(
-            position,
-            gpui::point(gpui::px(303.5), gpui::px(160.0)),
-            "page point plus the page's origin"
-        );
-    }
-
-    fn tell_placed(
-        shell: &Entity<ShellView>,
-        message: panehost::IpcMessage,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        shell.update(cx, |shell, cx| {
-            shell.pane_area.placement = Some((webview::ParentWindow::X11(9), PLACED));
-            shell.on_ipc(message, window, cx);
-        });
-    }
-
     pub(super) fn register_chat(opened: &mut Opened) {
         let register = protocol::PaneFrame::Register {
             type_id: crate::panes::kinds::core_panes::chat_type()

@@ -22,7 +22,7 @@ use crate::pane_host::VisiblePane;
 use crate::scheme::{DroppedFiles, PaneTables};
 use crate::slot::Config;
 use crate::slot::HostEvent;
-use crate::slot::IpcMessage;
+use crate::slot::{Inbound, IpcMessage};
 use crate::test_support::{MemoryDisk, Revocations};
 
 pub(crate) struct Fixture {
@@ -140,9 +140,53 @@ impl Fixture {
 
     pub(crate) fn ipc(
         &mut self,
-        message: IpcMessage,
+        message: impl Into<Inbound>,
     ) -> Vec<HostEvent> {
         self.host.handle_ipc(message, &self.layout).unwrap()
+    }
+
+    pub(crate) fn view_of(
+        &self,
+        pane: &str,
+    ) -> webview::Id {
+        let pane = PaneId::new(pane).unwrap();
+        let slot = self.host.panes.get(&pane).and_then(|runtime| runtime.slot);
+        let slot = slot
+            .and_then(|id| self.host.pool.get(id))
+            .expect("a live page");
+        slot.handle.id()
+    }
+
+    pub(crate) fn post(
+        &mut self,
+        pane: &str,
+        frame: &str,
+    ) -> Vec<HostEvent> {
+        let view = self.view_of(pane);
+        let loaded = self
+            .mock
+            .calls()
+            .into_iter()
+            .rev()
+            .find_map(|call| match call {
+                Call::Navigate { id, url } if id == view => Some(url),
+                _ => None,
+            });
+        let url = loaded.expect("the page was loaded");
+        let (_, generation) = url.rsplit_once("g=").expect("a page generation");
+        self.mock
+            .simulate_ipc(view, &format!("{generation}:{frame}"))
+            .unwrap();
+        self.delivered()
+    }
+
+    pub(crate) fn delivered(&mut self) -> Vec<HostEvent> {
+        let inbox = self.host.inbox();
+        let messages: Vec<_> = std::iter::from_fn(|| inbox.try_recv().ok()).collect();
+        messages
+            .into_iter()
+            .flat_map(|message| self.ipc(message))
+            .collect()
     }
 }
 

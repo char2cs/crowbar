@@ -6,7 +6,6 @@ use protocol::{
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::slot::HostEvent;
-use crate::slot::IpcNotice;
 use crate::slot::MAX_MESSAGE_BYTES;
 
 const MAX_CONSECUTIVE_VIOLATIONS: u32 = 8;
@@ -54,22 +53,31 @@ impl PaneHost {
         Ok(Vec::new())
     }
 
-    pub(crate) fn report_notice(
+    pub(crate) fn report_oversized(
         &mut self,
         pane: &PaneId,
-        notice: IpcNotice,
+        bytes: usize,
     ) -> Result<Vec<HostEvent>> {
-        let message = match notice {
-            IpcNotice::Oversized(bytes) => {
-                format!("a frame of {bytes} bytes was refused; the limit is {MAX_MESSAGE_BYTES}")
-            },
-            IpcNotice::Dropped => {
-                let count = self.gate.take_dropped(pane);
-                format!(
-                    "{count} state, title or hover frames were dropped while the shell was busy"
-                )
-            },
-        };
+        let message =
+            format!("a frame of {bytes} bytes was refused; the limit is {MAX_MESSAGE_BYTES}");
+        self.report_undelivered(pane, message)
+    }
+
+    pub(crate) fn report_coalesced(
+        &mut self,
+        pane: &PaneId,
+    ) -> Result<Vec<HostEvent>> {
+        let count = self.gate.take_dropped(pane);
+        let message =
+            format!("{count} state, title or hover frames were dropped while the shell was busy");
+        self.report_undelivered(pane, message)
+    }
+
+    fn report_undelivered(
+        &mut self,
+        pane: &PaneId,
+        message: String,
+    ) -> Result<Vec<HostEvent>> {
         tracing::warn!(%pane, %message, "a pane frame was not delivered");
         self.refuse(pane, message)
     }
@@ -81,7 +89,6 @@ mod tests {
 
     use super::*;
     use crate::pane_host::reconcile::PaneDisplay;
-    use crate::slot::IpcMessage;
     use crate::slot::inbox::gate::COALESCABLE_BACKLOG;
     use crate::test_support::{Fixture, fixture, frames_sent, instance, register};
 
@@ -94,12 +101,10 @@ mod tests {
 
     fn post(
         f: &mut Fixture,
-        text: String,
+        text: &str,
     ) -> Vec<HostEvent> {
-        f.ipc(IpcMessage {
-            pane: PaneId::new("p1").unwrap(),
-            text,
-        })
+        f.host.gate.admit(PaneId::new("p1").unwrap(), text);
+        f.delivered()
     }
 
     fn errors(f: &Fixture) -> Vec<String> {
@@ -132,14 +137,11 @@ mod tests {
                     "x".repeat(70_000)
                 ),
             ),
-            (
-                "an oversized frame",
-                IpcNotice::Oversized(MAX_MESSAGE_BYTES + 1).encode(),
-            ),
+            ("an oversized frame", "x".repeat(MAX_MESSAGE_BYTES + 1)),
         ];
         for (name, text) in cases {
             let mut f = started();
-            assert!(post(&mut f, text).is_empty(), "{name}: no events");
+            assert!(post(&mut f, &text).is_empty(), "{name}: no events");
             assert_eq!(errors(&f).len(), 1, "{name}: the pane is told");
             assert_eq!(
                 f.host.display(&PaneId::new("p1").unwrap()),
@@ -147,7 +149,7 @@ mod tests {
                 "{name}: the pane stays"
             );
             let title = json(r#"{"sdk":1,"kind":"pane.setTitle","title":"ok"}"#);
-            assert_eq!(post(&mut f, title).len(), 1, "{name}: still served");
+            assert_eq!(post(&mut f, &title).len(), 1, "{name}: still served");
         }
     }
 
@@ -156,18 +158,18 @@ mod tests {
         let mut f = started();
         let good = json(r#"{"sdk":1,"kind":"pane.setTitle","title":"ok"}"#);
         for _ in 0..MAX_CONSECUTIVE_VIOLATIONS - 1 {
-            post(&mut f, "junk".into());
+            post(&mut f, "junk");
         }
-        post(&mut f, good);
+        post(&mut f, &good);
         for _ in 0..MAX_CONSECUTIVE_VIOLATIONS - 1 {
-            post(&mut f, "junk".into());
+            post(&mut f, "junk");
         }
         assert_eq!(
             f.host.display(&PaneId::new("p1").unwrap()),
             PaneDisplay::Web,
             "reset by the good frame"
         );
-        post(&mut f, "junk".into());
+        post(&mut f, "junk");
         assert!(
             matches!(
                 f.host.display(&PaneId::new("p1").unwrap()),
@@ -182,7 +184,7 @@ mod tests {
         let mut f = started();
         post(
             &mut f,
-            json(r#"{"sdk":1,"kind":"request","id":4,"method":"git.status","params":null}"#),
+            &json(r#"{"sdk":1,"kind":"request","id":4,"method":"git.status","params":null}"#),
         );
         let answered = frames_sent(&f.mock).into_iter().any(|frame| {
             matches!(
@@ -195,11 +197,11 @@ mod tests {
         assert!(answered, "the promise rejects");
         post(
             &mut f,
-            json(r#"{"sdk":1,"kind":"subscribe","id":5,"event":"git.changed"}"#),
+            &json(r#"{"sdk":1,"kind":"subscribe","id":5,"event":"git.changed"}"#),
         );
         assert_eq!(errors(&f).len(), 1, "the subscription is refused out loud");
         assert!(
-            post(&mut f, json(r#"{"sdk":1,"kind":"unsubscribe","id":5}"#)).is_empty(),
+            post(&mut f, &json(r#"{"sdk":1,"kind":"unsubscribe","id":5}"#)).is_empty(),
             "leaving is always fine"
         );
     }
@@ -212,10 +214,7 @@ mod tests {
         for _ in 0..COALESCABLE_BACKLOG + 3 {
             f.host.gate.admit(pane.clone(), &title);
         }
-        let inbox = f.host.inbox();
-        while let Ok(message) = inbox.try_recv() {
-            f.ipc(message);
-        }
+        f.delivered();
         let told = errors(&f);
         assert!(told.iter().any(|m| m.starts_with("3 state")), "{told:?}");
     }

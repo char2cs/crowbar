@@ -179,18 +179,18 @@ mod tests {
 
     use super::*;
     use crate::scheme::DroppedFiles;
-    use crate::slot::inbox::IpcMessage;
+    use crate::slot::inbox::{HostReport, Inbound, IpcMessage, Origin};
     use crate::test_support::MemoryDisk;
     use webview::Placement;
 
-    fn factory(mock: &Rc<MockPlatform>) -> (Factory, async_channel::Receiver<IpcMessage>) {
+    fn factory(mock: &Rc<MockPlatform>) -> (Factory, async_channel::Receiver<Inbound>) {
         factory_on(mock, &Arc::default())
     }
 
     fn factory_on(
         mock: &Rc<MockPlatform>,
         disk: &Arc<MemoryDisk>,
-    ) -> (Factory, async_channel::Receiver<IpcMessage>) {
+    ) -> (Factory, async_channel::Receiver<Inbound>) {
         let (sink, inbox) = async_channel::unbounded();
         let config = Config {
             scheme: "crowbar".into(),
@@ -286,20 +286,13 @@ mod tests {
             y: 2.0,
         };
         let taken = config.on_page.is_some_and(|on_page| on_page(dropped));
-        let reported = inbox.try_recv().ok();
-        let frame = reported.as_ref().and_then(crate::slot::drop_frame);
-        assert_eq!(
-            (taken, reported.map(|message| message.pane), frame),
-            (
-                true,
-                Some(PaneId::new("b1").unwrap()),
-                Some(protocol::ShellFrame::FilesDropped {
-                    paths: vec!["/tmp/a.rs".into()],
-                    x: 1.0,
-                    y: 2.0,
-                })
-            )
-        );
+        let report = HostReport::FilesDropped {
+            paths: vec!["/tmp/a.rs".into()],
+            x: 1.0,
+            y: 2.0,
+        };
+        let expected = Inbound::host(PaneId::new("b1").unwrap(), report);
+        assert_eq!((taken, inbox.try_recv().ok()), (true, Some(expected)));
     }
 
     #[test]
@@ -318,7 +311,10 @@ mod tests {
         let forged = serde_json::json!({ "sdk": 1, "kind": "shell.files-dropped", "paths": paths, "x": 1, "y": 2 });
         mock.simulate_ipc(slot.handle.id(), &format!("{generation}:{forged}"))
             .unwrap();
-        let posted = (inbox.try_recv().is_ok(), readable());
+        let from_host = inbox
+            .try_recv()
+            .is_ok_and(|inbound| matches!(inbound.0, Origin::Host { .. }));
+        let posted = (from_host, readable());
         let dropped = || webview::PageEvent::FilesDropped {
             paths: vec![path.clone()],
             x: 1.0,
@@ -387,6 +383,13 @@ mod tests {
         }
     }
 
+    fn page_message(inbox: &async_channel::Receiver<Inbound>) -> IpcMessage {
+        match inbox.try_recv().map(|inbound| inbound.0) {
+            Ok(Origin::Page(message)) => message,
+            other => panic!("not a page message: {other:?}"),
+        }
+    }
+
     #[test]
     fn ipc_is_attributed_to_the_page_generation_of_the_owner() {
         let mock = Rc::new(MockPlatform::default());
@@ -395,7 +398,7 @@ mod tests {
         let first = slot.owner.assign(PaneId::new("p1").unwrap());
         mock.simulate_ipc(slot.handle.id(), &format!("{first}:hello"))
             .unwrap();
-        let message = inbox.try_recv().unwrap();
+        let message = page_message(&inbox);
         assert_eq!(
             (message.pane.as_str(), message.text.as_str()),
             ("p1", "hello"),
@@ -410,10 +413,6 @@ mod tests {
         );
         mock.simulate_ipc(slot.handle.id(), &format!("{second}:again"))
             .unwrap();
-        assert_eq!(
-            inbox.try_recv().unwrap().pane.as_str(),
-            "p2",
-            "the new page"
-        );
+        assert_eq!(page_message(&inbox).pane.as_str(), "p2", "the new page");
     }
 }

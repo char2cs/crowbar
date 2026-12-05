@@ -12,10 +12,9 @@ pub use config::Config;
 pub(crate) use factory::Factory;
 pub(crate) use id::Id;
 pub(crate) use inbox::{
-    Gate, IpcNotice, MAX_MESSAGE_BYTES, browser_event, drop_frame, first_url, focus_report,
-    is_browser, parse_hover, pointer_report,
+    Gate, HostReport, MAX_MESSAGE_BYTES, Origin, first_url, is_browser, is_focus_frame, parse_hover,
 };
-pub use inbox::{HostEvent, IpcMessage};
+pub use inbox::{HostEvent, Inbound, IpcMessage};
 pub(crate) use pool::Pool;
 pub(crate) use request::{BLANK_URL, Request};
 

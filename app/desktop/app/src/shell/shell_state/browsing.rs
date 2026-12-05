@@ -25,10 +25,9 @@ impl ShellState {
 mod tests {
     use std::rc::Rc;
 
-    use browser::{PageUpdate, PageUrl};
-    use panehost::IpcMessage;
+    use browser::PageUrl;
     use protocol::{PaneTypeId, Params};
-    use webview::{Call, MockPlatform};
+    use webview::{Call, MockPlatform, PageEvent};
 
     use super::*;
     use crate::panes::kinds::core_panes::BROWSER;
@@ -82,20 +81,24 @@ mod tests {
     }
 
     fn report(
-        shell: &mut ShellState,
-        pane: &PaneId,
-        update: &PageUpdate,
+        rig: &mut ShellRig,
+        event: PageEvent,
     ) {
-        let (pane, text) = (pane.clone(), update.encode());
-        shell.handle_ipc(IpcMessage { pane, text });
-    }
-
-    fn loading(url: &str) -> PageUpdate {
-        PageUpdate::Loading { url: url.into() }
-    }
-
-    fn loaded(url: &str) -> PageUpdate {
-        PageUpdate::Loaded { url: url.into() }
+        let views = rig.mock.calls().into_iter();
+        let mut browsers = views.filter_map(|call| match call {
+            Call::Create {
+                id,
+                kind: webview::Kind::Browser,
+                ..
+            } => Some(id),
+            _ => None,
+        });
+        let view = browsers.next().expect("a browser view");
+        rig.mock.simulate_page(view, event).unwrap();
+        let inbox = rig.shell.host().inbox();
+        while let Ok(inbound) = inbox.try_recv() {
+            rig.shell.handle_ipc(inbound);
+        }
     }
 
     fn opened_after_restart(
@@ -124,19 +127,19 @@ mod tests {
         assert_eq!(opened_after_restart(rig, &pane), [FIRST]);
     }
 
-    type Then = fn(&mut ShellState, &PaneId);
+    type Then = fn(&mut ShellRig, &PaneId);
 
     const LAST_SENT_TO: &[(&str, Then)] = &[
-        ("an address that never loaded", |shell, pane| {
-            go(shell, pane, SECOND);
+        ("an address that never loaded", |rig, pane| {
+            go(&mut rig.shell, pane, SECOND);
         }),
-        ("a followed link that has only committed", |shell, pane| {
-            report(shell, pane, &loading(SECOND));
+        ("a followed link that has only committed", |rig, _| {
+            report(rig, PageEvent::Loading(SECOND.into()));
         }),
-        ("a new view reporting its blank page late", |shell, pane| {
-            go(shell, pane, SECOND);
-            report(shell, pane, &loading("about:blank"));
-            report(shell, pane, &loaded("about:blank"));
+        ("a new view reporting its blank page late", |rig, pane| {
+            go(&mut rig.shell, pane, SECOND);
+            report(rig, PageEvent::Loading("about:blank".into()));
+            report(rig, PageEvent::Loaded("about:blank".into()));
         }),
     ];
 
@@ -146,9 +149,9 @@ mod tests {
             let (mut rig, pane) = rig_with_browser();
             go(&mut rig.shell, &pane, FIRST);
             show(&mut rig.shell, &pane);
-            report(&mut rig.shell, &pane, &loading(FIRST));
-            report(&mut rig.shell, &pane, &loaded(FIRST));
-            then(&mut rig.shell, &pane);
+            report(&mut rig, PageEvent::Loading(FIRST.into()));
+            report(&mut rig, PageEvent::Loaded(FIRST.into()));
+            then(&mut rig, &pane);
             assert_eq!(opened_after_restart(rig, &pane), [SECOND], "{name}");
         }
     }

@@ -198,7 +198,7 @@ mod tests {
     use protocol::{DocumentPath, OpenMode, PaneFrame, PaneOpen, PaneTypeId, Params, encode};
 
     use super::*;
-    use crate::panes::kinds::core_panes::{BROWSER, EDITOR, REVIEW};
+    use crate::panes::kinds::core_panes::{EDITOR, REVIEW};
     use crate::panes::kinds::pane_spec::PaneSpec;
     use crate::shell::shell_view::test_support::panes_of;
     use crate::shell::shell_view::tests::{Opened, PLACED, open_started_shell};
@@ -291,22 +291,33 @@ mod tests {
         }
     }
 
-    fn drop_on_a_browser(
+    fn open_a_browser(
         shell: &mut ShellView,
         chat: &PaneId,
-        window: &mut gpui::Window,
-        cx: &mut Context<'_, ShellView>,
     ) {
-        let text = r#"{"sdk":1,"kind":"shell.files-dropped","paths":["/a/notes.md"],"x":1,"y":2}"#;
         let spec = PaneSpec::agent_browser("b1", "t1", Some("https://a.test/")).unwrap();
         shell.state.open_spec_onto((spec, chat));
         sync_shown(&mut shell.state);
-        let pane = panes_of(shell, BROWSER).remove(0);
-        let message = panehost::IpcMessage {
-            pane,
-            text: text.into(),
+    }
+
+    fn drop_on_the_browser(opened: &mut Opened) {
+        let views = opened.mock.calls().into_iter();
+        let mut browsers = views.filter_map(|call| match call {
+            webview::Call::Create {
+                id,
+                kind: webview::Kind::Browser,
+                ..
+            } => Some(id),
+            _ => None,
+        });
+        let view = browsers.next().expect("the browser's view");
+        let dropped = webview::PageEvent::FilesDropped {
+            paths: vec!["/a/notes.md".into()],
+            x: 1.0,
+            y: 2.0,
         };
-        shell.on_ipc(message, window, cx);
+        opened.mock.simulate_page(view, dropped).unwrap();
+        opened.window.run_until_parked();
     }
 
     fn editor_groups(shell: &ShellView) -> Vec<PaneId> {
@@ -322,12 +333,10 @@ mod tests {
     fn a_file_dropped_on_a_browser_page_opens_in_the_browser_s_group(cx: &mut TestAppContext) {
         let mut opened = open_started_shell(cx);
         let chat = opened.pane.clone();
-        opened
-            .shell
-            .update_in(&mut opened.window, |shell, window, cx| {
-                drop_on_a_browser(shell, &chat, window, cx);
-            });
-        opened.window.run_until_parked();
+        opened.shell.update(&mut opened.window, |shell, _| {
+            open_a_browser(shell, &chat);
+        });
+        drop_on_the_browser(&mut opened);
         let held_by = opened
             .shell
             .read_with(&opened.window, |shell, _| editor_groups(shell));

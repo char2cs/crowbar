@@ -36,6 +36,9 @@ impl ViewLifecycle for MockPlatform {
             background: config.background,
         });
         self.live.borrow_mut().insert(id, config.on_ipc);
+        if let Some(on_page) = config.on_page {
+            self.pages.borrow_mut().insert(id, on_page);
+        }
         Ok(())
     }
 
@@ -47,6 +50,7 @@ impl ViewLifecycle for MockPlatform {
             .borrow_mut()
             .remove(&id)
             .ok_or(Error::UnknownWebView(id))?;
+        self.pages.borrow_mut().remove(&id);
         self.record(Call::Destroy { id });
         Ok(())
     }

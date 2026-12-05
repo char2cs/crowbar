@@ -1,5 +1,5 @@
 use gpui::{Context, MouseMoveEvent, PlatformInput, Window, point, px};
-use panehost::IpcMessage;
+use panehost::Inbound;
 use protocol::PaneId;
 
 use crate::panes::content::single_precision::single_precision;
@@ -21,7 +21,7 @@ impl ShellView {
         let saves = self.state.save_reports();
         let notices = self.state.host().notices();
         cx.spawn_in(window, async move |this, cx| {
-            drain(inbox, this, cx, Self::on_ipc).await;
+            drain(inbox, this, cx, Self::on_ipc::<Inbound>).await;
         })
         .detach();
         cx.spawn_in(window, async move |this, cx| {
@@ -46,9 +46,9 @@ impl ShellView {
         .detach();
     }
 
-    pub(crate) fn on_ipc(
+    pub(crate) fn on_ipc<M: Into<Inbound>>(
         &mut self,
-        message: IpcMessage,
+        message: M,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
@@ -252,6 +252,10 @@ mod tests {
     use gpui::{AppContext as _, IntoElement, Render, TestAppContext};
 
     use super::*;
+    use crate::shell::shell_view::test_support::{listed, shown_and_focused, view_of};
+    use crate::shell::shell_view::tests::{
+        Opened, SPACE, open_started_shell, own_keyboard_by_page,
+    };
 
     #[derive(Default)]
     struct Collector {
@@ -293,7 +297,7 @@ mod tests {
     }
 
     fn feed(
-        opened: &mut crate::shell::shell_view::tests::Opened,
+        opened: &mut Opened,
         input: startup::Input,
     ) {
         opened
@@ -308,7 +312,7 @@ mod tests {
         cx: &mut TestAppContext
     ) {
         let mut opened = crate::shell::shell_view::tests::open_shell(cx);
-        let shown = |opened: &mut crate::shell::shell_view::tests::Opened| {
+        let shown = |opened: &mut Opened| {
             opened.window.run_until_parked();
             opened
                 .shell
@@ -330,7 +334,7 @@ mod tests {
 
     #[gpui::test]
     fn add_host_opens_the_hosts_page_with_the_pairing_dialog(cx: &mut TestAppContext) {
-        let mut opened = crate::shell::shell_view::tests::open_started_shell(cx);
+        let mut opened = open_started_shell(cx);
         let shell = opened.shell.clone();
         shell.update_in(&mut opened.window, |shell, window, cx| {
             shell.on_sidebar_command(&sidebar::Command::AddHost, window, cx);
@@ -359,6 +363,94 @@ mod tests {
         task.await;
         let seen = view.read_with(cx, |view, _| view.seen.clone());
         assert_eq!(seen, [3, 1, 2]);
+    }
+
+    fn two_chats_side_by_side(cx: &mut TestAppContext) -> (Opened, Vec<PaneId>) {
+        let mut opened = listed(cx);
+        let panes = opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.data.list_chat((SPACE, "t1"), "t1");
+            shell.data.list_chat((SPACE, "t2"), "t2");
+            shell.data.sync_projects();
+            crate::test_support::open_chat(&mut shell.state, "t1");
+            crate::test_support::open_chat_beside(&mut shell.state, "t2");
+            shell.refresh(cx);
+            shell.state.showing().map(layout::Tab::pane_ids)
+        });
+        opened.window.run_until_parked();
+        (opened, panes.expect("a tab"))
+    }
+
+    fn focus_through_the_layout(
+        opened: &mut Opened,
+        pane: &PaneId,
+    ) {
+        let pane = pane.clone();
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_guarded(vec![layout::Command::FocusPane { pane }], cx);
+        });
+        own_keyboard_by_page(opened);
+    }
+
+    fn post_from_the_page(
+        opened: &mut Opened,
+        (pane, frame): (&PaneId, &str),
+    ) {
+        let view = view_of(opened, pane);
+        let loads = opened.mock.calls().into_iter().rev();
+        let mut urls = loads.filter_map(|call| match call {
+            webview::Call::Navigate { id, url } if id == view => Some(url),
+            _ => None,
+        });
+        let url = urls.next().expect("the page was loaded");
+        let (_, generation) = url.rsplit_once("g=").expect("a page generation");
+        let posted = format!("{generation}:{frame}");
+        opened.mock.simulate_ipc(view, &posted).unwrap();
+        opened.window.run_until_parked();
+    }
+
+    fn holder(opened: &mut Opened) -> (Option<PaneId>, Vec<PaneId>) {
+        let tab = opened.shell.read_with(&opened.window, |shell, _| {
+            shell.state.showing().cloned().expect("a tab")
+        });
+        let keyed = tab.pane_ids().into_iter();
+        let keyed = keyed.filter(|pane| shown_and_focused(opened, pane).1);
+        (tab.focused().cloned(), keyed.collect())
+    }
+
+    #[gpui::test]
+    fn a_press_into_the_left_of_two_chats_moves_focus_and_the_keyboard_from_the_right(
+        cx: &mut TestAppContext
+    ) {
+        let (mut opened, panes) = two_chats_side_by_side(cx);
+        let [left, right] = [panes[0].clone(), panes[1].clone()];
+        focus_through_the_layout(&mut opened, &right);
+        let before = holder(&mut opened);
+        post_from_the_page(&mut opened, (&left, r#"{"sdk":1,"kind":"shell.focus"}"#));
+        assert_eq!(
+            (before, holder(&mut opened)),
+            (
+                (Some(right.clone()), vec![right]),
+                (Some(left.clone()), vec![left])
+            )
+        );
+    }
+
+    #[gpui::test]
+    fn a_pointer_move_over_a_page_moves_the_window_pointer_over_the_same_spot(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open_started_shell(cx);
+        let pane = opened.pane.clone();
+        let view = view_of(&mut opened, &pane);
+        let moved = webview::PageEvent::PointerMoved { x: 3.5, y: 120.0 };
+        opened.mock.simulate_page(view, moved).unwrap();
+        opened.window.run_until_parked();
+        let position = opened.window.update(|window, _| window.mouse_position());
+        assert_eq!(
+            position,
+            point(px(303.5), px(160.0)),
+            "page point plus origin"
+        );
     }
 
     fn open_reader(
