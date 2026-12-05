@@ -28,6 +28,7 @@ import { resetEntities, seedRepos } from '@/__tests__/__fixtures__/sidebar-entit
 import { useWorkspaceScopeStore } from '@/lib/workspace-scope-store'
 
 const { BUFFER_CONTENT, THROW_SENTINEL } = vi.hoisted(() => {
+  InputEvent.prototype.getTargetRanges = () => []
   const THROW_SENTINEL = '__THROW_ON_DESERIALIZE__'
   return {
     THROW_SENTINEL,
@@ -122,6 +123,15 @@ describe('MarkdownEditorPane', () => {
     render(<MarkdownEditorPane paneId="p1" bufferId="b1" />)
     expect(await screen.findByText('Hello')).toBeInTheDocument()
     expect(screen.getByText('bold')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['spellcheck', 'false'],
+    ['autocorrect', 'off'],
+  ])('opts the editor out of smart substitution with %s=%s', async (attribute, value) => {
+    render(<MarkdownEditorPane paneId="p1" bufferId="b1" />)
+    const textbox = (await screen.findByText('Hello')).closest('[contenteditable]')
+    expect(textbox).toHaveAttribute(attribute, value)
   })
 
   it('is read-only on a locked workspace', async () => {

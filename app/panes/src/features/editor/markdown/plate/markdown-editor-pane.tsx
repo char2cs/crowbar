@@ -152,7 +152,13 @@ export function RichMarkdownEditor({
             data-selectable
           >
             {frontmatterText && <MarkdownFrontmatterBanner frontmatter={frontmatterText} />}
-            <PlateContent className="outline-none" placeholder="Write…" readOnly={readOnly} />
+            <PlateContent
+              className="outline-none"
+              placeholder="Write…"
+              readOnly={readOnly}
+              spellCheck={false}
+              autoCorrect="off"
+            />
           </div>
         </Plate>
       </LinkWorkspaceContext>

@@ -34,6 +34,8 @@ import { TypographicLigaturePlugin } from '@/components/editor/plugins/typograph
 import { shikiLowlight } from '@/components/editor/plugins/shiki-lowlight'
 import { CodeSyntaxLeaf } from '@/components/ui/code-block-node'
 import { CodeSyntaxLeafStatic } from '@/components/ui/code-syntax-leaf-static'
+import { CodeLeafStatic } from '@/components/ui/code-leaf-static'
+import { CodePlugin } from '@platejs/basic-nodes/react'
 import {
   CommentCodeLineElement,
   CommentTableCellElement,
@@ -105,6 +107,7 @@ const STATIC_NODE_OVERRIDES: Record<string, (typeof chatComposerPlugins)[number]
   [CalloutPlugin.key]: CalloutKitStatic[0],
   [CodeBlockPlugin.key]: ChatCodeBlockPluginStatic,
   [CodeSyntaxPlugin.key]: CodeSyntaxPlugin.withComponent(CodeSyntaxLeafStatic),
+  [CodePlugin.key]: CodePlugin.withComponent(CodeLeafStatic),
   [ParagraphPlugin.key]: ParagraphPlugin.withComponent(ParagraphElement),
   [MarkdownImageKit[0].key]: MarkdownImageKit[0].configure({
     node: { component: ChatMarkdownImageElementStatic },

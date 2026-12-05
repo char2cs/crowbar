@@ -48,6 +48,7 @@ export interface ChatMarkdownEditorHandle {
   insertTrigger(trigger: '@'): void
   startCommand(): void
   completeCommand(text: string): void
+  typeIn(text: string): void
   focus(): void
   clear(): void
 }
@@ -63,6 +64,7 @@ const LOCKED_WRITES = {
   insertTrigger: ignore,
   startCommand: ignore,
   completeCommand: ignore,
+  typeIn: ignore,
   clear: ignore,
 } satisfies Partial<ChatMarkdownEditorHandle>
 
@@ -274,6 +276,10 @@ export function ChatMarkdownEditor({
     keepRewrite()
     report(editor.children !== loadedRef.current)
   }, [editor, keepRewrite, report])
+  const focusAtEnd = useCallback(() => {
+    editor.tf.select(editor.api.end([]))
+    editor.api.toDOMNode(editor)?.focus({ preventScroll: true })
+  }, [editor])
   const focusAndReport = useCallback(() => {
     editor.tf.focus()
     report()
@@ -340,11 +346,16 @@ export function ChatMarkdownEditor({
         editor.tf.insertText(text)
         focusAndReport()
       },
-      focus: () => editor.tf.focus(),
+      typeIn: (text: string) => {
+        focusAtEnd()
+        editor.tf.insertText(text)
+        report()
+      },
+      focus: focusAtEnd,
       clear: () => load(''),
     }
     return locked ? { ...handle, ...LOCKED_WRITES } : handle
-  }, [editor, focusAndReport, load, locked, report])
+  }, [editor, focusAndReport, focusAtEnd, load, locked, report])
 
   useEffect(() => {
     if (!persistAs) return
@@ -387,6 +398,8 @@ export function ChatMarkdownEditor({
         ref={reportHeightFrom}
         autoFocus={autoFocus && !IS_MOBILE}
         placeholder={placeholder}
+        spellCheck={false}
+        autoCorrect="off"
         aria-label={ariaLabel}
         aria-expanded={expanded}
         aria-controls={controls}

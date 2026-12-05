@@ -7,7 +7,9 @@ import sys
 import uharfbuzz as hb
 from fontTools import subset
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.recordingPen import DecomposingRecordingPen
+from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
@@ -15,23 +17,27 @@ from fontTools.varLib import instancer
 FAMILY = "Crowbar Ligatures"
 POSTSCRIPT_NAME = "CrowbarLigatures-Regular"
 
+ARROW_BEARING = 0.08
+RELATION_BEARING = 0.06
+SIGN_BEARING = 0.05
+
 LIGATURES = [
-    ("(tm)", "™"),
-    ("<=>", "⇔"),
-    ("<->", "↔"),
-    ("-->", "⟶"),
-    ("==>", "⟹"),
-    ("|->", "↦"),
-    ("(c)", "©"),
-    ("...", "…"),
-    ("->", "→"),
-    ("<-", "←"),
-    ("=>", "⇒"),
-    ("!=", "≠"),
-    (">=", "≥"),
-    ("<=", "≤"),
-    ("~=", "≈"),
-    ("+-", "±"),
+    ("(tm)", "™", SIGN_BEARING),
+    ("<=>", "⇔", ARROW_BEARING),
+    ("<->", "↔", ARROW_BEARING),
+    ("-->", "⟶", ARROW_BEARING),
+    ("==>", "⟹", ARROW_BEARING),
+    ("|->", "↦", ARROW_BEARING),
+    ("(c)", "©", SIGN_BEARING),
+    ("...", "…", RELATION_BEARING),
+    ("->", "→", ARROW_BEARING),
+    ("<-", "←", ARROW_BEARING),
+    ("=>", "⇒", ARROW_BEARING),
+    ("!=", "≠", RELATION_BEARING),
+    (">=", "≥", RELATION_BEARING),
+    ("<=", "≤", RELATION_BEARING),
+    ("~=", "≈", RELATION_BEARING),
+    ("+-", "±", RELATION_BEARING),
 ]
 
 PRECEDENCE_CASES = [
@@ -74,13 +80,13 @@ def parse_args():
 
 
 def required_codepoints():
-    inputs = {ord(ch) for source, _ in LIGATURES for ch in source}
-    outputs = {ord(target) for _, target in LIGATURES if target not in TEXT_ONLY}
+    inputs = {ord(ch) for source, _, _ in LIGATURES for ch in source}
+    outputs = {ord(target) for _, target, _ in LIGATURES if target not in TEXT_ONLY}
     return sorted(inputs | outputs)
 
 
 def subset_math(path):
-    font = TTFont(path)
+    font = TTFont(path, recalcTimestamp=False)
     options = subset.Options()
     options.layout_features = []
     options.drop_tables += ["MATH", "GSUB", "GPOS", "GDEF"]
@@ -103,25 +109,46 @@ def text_glyph(path, codepoint, upm):
     glyph_set[name].draw(recording)
     pen = TTGlyphPen(None)
     recording.replay(pen)
-    return pen.glyph(), font["hmtx"][name][0]
+    return pen.glyph()
 
 
-def add_glyph(font, codepoint, glyph, advance):
+def add_glyph(font, codepoint, glyph):
     name = f"uni{codepoint:04X}"
     font.setGlyphOrder(font.getGlyphOrder() + [name])
     font["glyf"][name] = glyph
-    glyph.recalcBounds(font["glyf"])
-    font["hmtx"][name] = (advance, getattr(glyph, "xMin", 0))
+    font["hmtx"][name] = (0, 0)
     for table in font["cmap"].tables:
         if table.isUnicode():
             table.cmap[codepoint] = name
+
+
+def centre_ink(font, name, bearing):
+    glyph_set = font.getGlyphSet()
+    recording = DecomposingRecordingPen(glyph_set)
+    glyph_set[name].draw(recording)
+    bounds = BoundsPen(None)
+    recording.replay(bounds)
+    x_min, _, x_max, _ = bounds.bounds
+    pen = TTGlyphPen(None)
+    recording.replay(TransformPen(pen, (1, 0, 0, 1, bearing - x_min, 0)))
+    glyph = pen.glyph()
+    glyph.recalcBounds(font["glyf"])
+    font["glyf"][name] = glyph
+    font["hmtx"][name] = (x_max - x_min + 2 * bearing, bearing)
+
+
+def set_side_bearings(font):
+    cmap = font.getBestCmap()
+    upm = font["head"].unitsPerEm
+    for _, target, bearing in LIGATURES:
+        centre_ink(font, cmap[ord(target)], round(bearing * upm))
 
 
 def feature_source(font):
     cmap = font.getBestCmap()
     rules = "\n".join(
         f"    sub {' '.join(cmap[ord(ch)] for ch in source)} by {cmap[ord(target)]};"
-        for source, target in LIGATURES
+        for source, target, _ in LIGATURES
     )
     return (
         "languagesystem DFLT dflt;\nlanguagesystem latn dflt;\n"
@@ -168,8 +195,8 @@ def rename(font, text_path):
 
 def expected_glyphs(font, text):
     cmap = font.getBestCmap()
-    pattern = re.compile("|".join(re.escape(source) for source, _ in LIGATURES))
-    targets = dict(LIGATURES)
+    pattern = re.compile("|".join(re.escape(source) for source, _, _ in LIGATURES))
+    targets = {source: target for source, target, _ in LIGATURES}
     glyphs = []
     position = 0
     for match in pattern.finditer(text):
@@ -191,7 +218,7 @@ def shaped_glyphs(data, font, text, features):
 
 
 def verify(data, font):
-    sources = [source for source, _ in LIGATURES] + PRECEDENCE_CASES
+    sources = [source for source, _, _ in LIGATURES] + PRECEDENCE_CASES
     feature_sets = [("default", {}), ("liga only", {"calt": False}), ("calt only", {"liga": False})]
     failures = 0
     for text in sources:
@@ -205,11 +232,36 @@ def verify(data, font):
     return failures
 
 
+def verify_metrics(data, font):
+    hb_font = hb.Font(hb.Face(data))
+    upm = font["head"].unitsPerEm
+    failures = 0
+    for source, target, bearing in LIGATURES:
+        buffer = hb.Buffer()
+        buffer.add_str(source)
+        buffer.guess_segment_properties()
+        hb.shape(hb_font, buffer, {})
+        advance = buffer.glyph_positions[0].x_advance
+        extents = hb_font.get_glyph_extents(buffer.glyph_infos[0].codepoint)
+        left = extents.x_bearing
+        right = advance - extents.x_bearing - extents.width
+        line = (
+            f"{source!r:7} {target} advance {advance / upm:.3f}em "
+            f"ink [{left / upm:.3f}, {(left + extents.width) / upm:.3f}] "
+            f"bearings {left / upm:.3f}/{right / upm:.3f}"
+        )
+        if len(buffer.glyph_infos) != 1 or left != right or left != round(bearing * upm):
+            failures += 1
+            line = f"FAIL {line}"
+        print(line)
+    return failures
+
+
 def main():
     args = parse_args()
     font = subset_math(args.math)
-    glyph, advance = text_glyph(args.text, 0x2122, font["head"].unitsPerEm)
-    add_glyph(font, 0x2122, glyph, advance)
+    add_glyph(font, 0x2122, text_glyph(args.text, 0x2122, font["head"].unitsPerEm))
+    set_side_bearings(font)
     addOpenTypeFeaturesFromString(font, feature_source(font))
     copy_vertical_metrics(font, args.metrics)
     rename(font, args.text)
@@ -222,7 +274,7 @@ def main():
     shaped.flavor = None
     plain = io.BytesIO()
     shaped.save(plain)
-    if verify(plain.getvalue(), font):
+    if verify(plain.getvalue(), font) + verify_metrics(plain.getvalue(), font):
         sys.exit("shaping verification failed; nothing written")
     with open(args.out, "wb") as out:
         out.write(data)

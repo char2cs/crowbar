@@ -64,6 +64,8 @@ export function MarkdownCommentEditor({
         <PlateContent
           autoFocus={autoFocus}
           placeholder={placeholder}
+          spellCheck={false}
+          autoCorrect="off"
           onKeyDown={handleKeyDown}
           style={{ minHeight: COMPOSER_MIN_HEIGHT_PX }}
           className={cn(MARKDOWN_PROSE_CLASS, 'outline-none')}
