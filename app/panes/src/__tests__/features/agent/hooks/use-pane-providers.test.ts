@@ -15,7 +15,9 @@ import { usePaneProviders } from '@/features/agent/hooks/use-pane-providers'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import type { AgentProvider } from '@/features/agent/api/agent-providers-api'
 import { LOCAL_HOST } from '@/features/hosts/types'
+import { ApiError } from '@/lib/errors/api-error'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { reconnectStream } from '@/__tests__/__fixtures__/stream-daemon'
 
 const claude: AgentProvider = {
   id: 'claude',
@@ -47,6 +49,22 @@ describe('usePaneProviders', () => {
   it('loads the local list for a local pane before any workspace host resolves', async () => {
     pairRemoteHost()
     const { result } = renderHook(() => usePaneProviders(LOCAL_HOST.id))
+    await waitFor(() => expect(result.current).toEqual([claude]))
+  })
+
+  it('reads the catalog again once the daemon it could not reach is back', async () => {
+    listGlobalProvidersFn
+      .mockReset()
+      .mockRejectedValueOnce(
+        new ApiError('the daemon is not running yet', 503, 'daemon_unavailable'),
+      )
+      .mockResolvedValue([claude])
+    const { result } = renderHook(() => usePaneProviders(LOCAL_HOST.id))
+    await waitFor(() => expect(useAgentProvidersStore.getState().status).toBe('failed'))
+    expect(result.current).toEqual([])
+
+    reconnectStream()
+
     await waitFor(() => expect(result.current).toEqual([claude]))
   })
 })
