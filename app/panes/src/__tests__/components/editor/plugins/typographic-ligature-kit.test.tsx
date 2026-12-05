@@ -9,6 +9,9 @@ afterEach(cleanup)
 const ligatures = (root: HTMLElement) =>
   [...root.querySelectorAll('[data-typographic-ligature]')].map((el) => el.textContent)
 
+const joiners = (root: HTMLElement) =>
+  [...root.querySelectorAll('[data-typographic-joiner]')].map((el) => el.textContent)
+
 const drawStatic = (markdown: string) =>
   render(<MarkdownMessageStatic>{markdown}</MarkdownMessageStatic>).container
 
@@ -58,6 +61,17 @@ describe.each([
     ['(cm) (t) --', []],
   ])('takes the longest sequence first in %s', (text, expected) => {
     expect(ligatures(draw(`x ${text} y`))).toEqual(expected)
+  })
+
+  it.each([
+    ['m |-> n', [' ']],
+    ['a -> b <- c', [' ', ' ']],
+    ['x->y', []],
+    ['wait.... done', []],
+  ])('binds the space before each sequence in %s to it', (text, expected) => {
+    const root = draw(text)
+    expect(joiners(root)).toEqual(expected)
+    expect(root.textContent).toContain(text)
   })
 
   it.each([

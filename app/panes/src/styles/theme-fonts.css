@@ -49,4 +49,10 @@
     'liga' 1,
     'calt' 1;
   letter-spacing: 0;
+  word-break: keep-all;
+  text-wrap-mode: nowrap;
+}
+
+.typographic-joiner {
+  text-wrap-mode: nowrap;
 }

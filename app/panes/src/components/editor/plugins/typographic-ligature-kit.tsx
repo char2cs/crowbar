@@ -59,11 +59,18 @@ function insideVerbatim(editor: SlateEditor, path: Path) {
   return false
 }
 
-function ligatureRange(path: Path, start: number, end: number) {
+const PIECES = {
+  glyph: { className: 'typographic-ligature', marker: 'data-typographic-ligature' },
+  joiner: { className: 'typographic-joiner', marker: 'data-typographic-joiner' },
+}
+
+type Piece = keyof typeof PIECES
+
+function pieceRange(path: Path, start: number, end: number, piece: Piece) {
   const range = {
     anchor: { path, offset: start },
     focus: { path, offset: end },
-    [TYPOGRAPHIC_LIGATURE]: true,
+    [TYPOGRAPHIC_LIGATURE]: piece,
   }
   return range as DecoratedRange
 }
@@ -80,15 +87,20 @@ function typographicDecorations(
   const isReserved = (start: number, end: number) =>
     reserved.some((token) => start < token.end && token.start < end)
   return [...node.text.matchAll(SEQUENCE_PATTERN)].flatMap((match) => {
-    const end = match.index + match[0].length
-    return isReserved(match.index, end) ? [] : [ligatureRange(path, match.index, end)]
+    const start = match.index
+    const end = start + match[0].length
+    if (isReserved(start, end)) return []
+    const glyph = pieceRange(path, start, end, 'glyph')
+    const joinsSpace = node.text[start - 1] === ' ' && !isReserved(start - 1, start)
+    return joinsSpace ? [pieceRange(path, start - 1, start, 'joiner'), glyph] : [glyph]
   })
 }
 
 function TypographicLigatureLeaf(props: PlateLeafProps) {
+  const { className, marker } = PIECES[props.leaf[TYPOGRAPHIC_LIGATURE] as Piece]
   return (
     <PlateLeaf {...props}>
-      <span className="typographic-ligature" data-typographic-ligature="">
+      <span className={className} {...{ [marker]: '' }}>
         {props.children}
       </span>
     </PlateLeaf>
