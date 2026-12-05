@@ -349,7 +349,7 @@ mod appkit {
         let window = NSWindow::windowWithContentViewController(&controller);
         let parent = AppkitParent::find(Retained::as_ptr(&content).addr(), main_thread)
             .ok_or("the content view was not found")?;
-        let clip = PageClip::within(&parent).map_err(|error| error.to_string())?;
+        let clip = PageClip::within(&parent, None).map_err(|error| error.to_string())?;
         clip.set_frame([0.0, 0.0, 200.0, 100.0]);
         clip.set_shape(ClipShape {
             corners: [9.0, 0.0, 0.0, 9.0],

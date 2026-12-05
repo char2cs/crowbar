@@ -11,7 +11,7 @@ impl PageClip {
         &self,
         shape: ClipShape,
     ) {
-        if self.0.ivars().replace(shape) != shape {
+        if self.0.ivars().shape.replace(shape) != shape {
             self.mask();
         }
     }
@@ -21,7 +21,7 @@ impl PageClip {
         let Some(layer) = self.0.layer() else {
             return;
         };
-        let mask = mask_of(self.0.ivars().get(), self.0.frame().size);
+        let mask = mask_of(self.0.ivars().shape.get(), self.0.frame().size);
         // SAFETY: the mask is a new layer with no superlayer.
         unsafe { layer.setMask(mask.as_deref().map(|mask| &**mask)) };
     }

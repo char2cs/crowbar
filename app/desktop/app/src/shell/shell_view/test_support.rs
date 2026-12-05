@@ -213,7 +213,7 @@ pub(super) fn visibility_of(
     }
 }
 
-fn keys_after(
+pub(super) fn keys_after(
     held: Option<webview::Id>,
     call: &Call,
 ) -> Option<webview::Id> {

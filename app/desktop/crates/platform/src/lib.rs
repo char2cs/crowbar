@@ -21,8 +21,8 @@ pub use linux::{
 #[cfg(target_os = "macos")]
 pub use macos::{
     AppkitParent, ClipShape, ContextMenu, DropPoints, FloatPlacer, Frost, HistoryRefusal, MenuRow,
-    PageClip, PagePixels, PictureTaken, ProcessExit, ScrollMonitor, alignment_tick, follow_motion,
-    frost_window, on_next_turn,
+    OnPress, PageClip, PagePixels, PictureTaken, ProcessExit, ScrollMonitor, alignment_tick,
+    follow_motion, frost_window, on_next_turn,
 };
 #[cfg(all(target_os = "macos", feature = "appkit-probe"))]
 pub use macos::{file_drag_target, web_page};

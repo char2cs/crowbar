@@ -2,7 +2,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use objc2::rc::Retained;
-use platform::{AppkitParent, HistoryRefusal, PageClip};
+use platform::{AppkitParent, HistoryRefusal, OnPress, PageClip};
 use wry::{WebView, WebViewBuilder, WebViewBuilderExtDarwin, WebViewExtMacOS as _};
 
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
@@ -61,6 +61,12 @@ fn on_the_page(
     PageEvent::FilesDropped { paths, x, y }
 }
 
+fn reporting_presses(on_page: PageHandler) -> OnPress {
+    OnPress::new(move || {
+        on_page(PageEvent::Pressed);
+    })
+}
+
 fn refusal_for(
     kind: &Kind,
     view: &WebView,
@@ -91,7 +97,7 @@ impl ViewLifecycle for AppkitPlatform {
             Some(color) => builder.with_background_color(color.rgba()),
             None => builder,
         };
-        let clip = PageClip::within(&view)?;
+        let clip = PageClip::within(&view, config.on_page.clone().map(reporting_presses))?;
         clip.set_frame(frame_of(config.bounds));
         let points = clip.drop_points();
         let config = Config {
@@ -161,6 +167,16 @@ mod tests {
             PageEvent::Title("t".into()),
         ];
         assert_eq!(*heard.lock().unwrap(), want);
+    }
+
+    #[test]
+    fn a_press_into_the_clip_reaches_the_page_handler_as_a_press() {
+        let heard = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let kept = Arc::clone(&heard);
+        let on_page: PageHandler =
+            Arc::new(move |event| kept.lock().map(|mut heard| heard.push(event)).is_ok());
+        reporting_presses(on_page).press();
+        assert_eq!(*heard.lock().unwrap(), [PageEvent::Pressed]);
     }
 
     #[test]
