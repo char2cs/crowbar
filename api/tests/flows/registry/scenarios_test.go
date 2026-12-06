@@ -1,0 +1,48 @@
+package registry_test
+
+import (
+	"testing"
+	"testing/fstest"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/registry"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+)
+
+func TestLoadScenarios(t *testing.T) {
+	tests := []struct {
+		name    string
+		files   fstest.MapFS
+		wantIDs []scenario.ID
+		wantErr error
+	}{
+		{name: "empty tree", files: fstest.MapFS{}},
+		{name: "two areas", files: scenarioFS("UF-THR-03", "UF-GIT-05"), wantIDs: []scenario.ID{"UF-GIT-05", "UF-THR-03"}},
+		{
+			name:    "file in the wrong area",
+			files:   fstest.MapFS{"GIT/UF-THR-03.yaml": &fstest.MapFile{Data: []byte(scenarioSource("UF-THR-03", "api", "steady"))}},
+			wantErr: scenario.ErrPathMismatch,
+		},
+		{
+			name:    "invalid scenario",
+			files:   fstest.MapFS{"THR/UF-THR-03.yaml": &fstest.MapFile{Data: []byte("id: UF-THR-03\n")}},
+			wantErr: scenario.ErrEmptySection,
+		},
+		{name: "other files are ignored", files: fstest.MapFS{"THR/notes.txt": &fstest.MapFile{Data: []byte("x")}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			loaded, err := registry.LoadScenarios(tc.files)
+			require.ErrorIs(t, err, tc.wantErr)
+			require.ElementsMatch(t, tc.wantIDs, idsOf(loaded))
+		})
+	}
+}
+
+func idsOf(loaded registry.Scenarios) (ids []scenario.ID) {
+	for id := range loaded {
+		ids = append(ids, id)
+	}
+	return ids
+}
