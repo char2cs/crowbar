@@ -33,7 +33,9 @@ func wellNamed(name string) bool {
 
 func plural(name string) bool {
 	singularEndingInS := []string{"news", "status", "alias", "bus", "process", "class", "address", "access", "progress", "canvas", "focus", "corpus", "bonus", "radius", "analysis"}
-	if len(name) <= shortNameLength || slices.Contains(singularEndingInS, name) {
+	namedByDesign := []string{"paths"}
+	exempt := slices.Contains(singularEndingInS, name) || slices.Contains(namedByDesign, name)
+	if len(name) <= shortNameLength || exempt {
 		return false
 	}
 	return strings.HasSuffix(name, pluralSuffix)
