@@ -4,7 +4,7 @@ import "testing"
 
 func TestFoundationRules(t *testing.T) {
 	assertPairs(t, []pair{
-		{name: "domain imports domain sibling", from: "internal/domain/space", to: "internal/domain/folder", want: "domain imports nothing internal"},
+		{name: "domain imports domain sibling", from: "internal/domain/event", to: "internal/domain/problem"},
 		{name: "domain imports core", from: "internal/domain/space", to: "internal/core/paths", want: "domain imports nothing internal"},
 		{name: "core imports domain", from: "internal/core/paths", to: "internal/domain/space"},
 		{name: "core imports core", from: "internal/core/paths", to: "internal/core/config", want: "core imports domain only"},
