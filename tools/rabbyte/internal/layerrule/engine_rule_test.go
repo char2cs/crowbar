@@ -20,6 +20,15 @@ func TestEngineRules(t *testing.T) {
 		{name: "port imports core", from: "internal/engine/agent/port", to: "internal/core/paths", want: "leaves"},
 		{name: "model imports domain", from: "internal/engine/agent/internal/model", to: "internal/domain/space"},
 		{name: "model imports engine", from: "internal/engine/agent/internal/model", to: "internal/engine/agent/port", want: "leaves"},
+		{name: "port imports own model", from: "internal/engine/agent/port", to: "internal/engine/agent/internal/model"},
+		{name: "port imports another engine model", from: "internal/engine/agent/port", to: "internal/engine/extension/internal/model", want: "leaves"},
+		{name: "port imports a stage", from: "internal/engine/agent/port", to: "internal/engine/agent/internal/thread", want: "leaves"},
+		{name: "workbench sub-engines are separate engines", from: "internal/engine/workbench/file", to: "internal/engine/workbench/search", want: "never imports another engine"},
+		{name: "workbench sub-engine stage imports another sub-engine", from: "internal/engine/workbench/file/internal/tree", to: "internal/engine/workbench/search", want: "never imports another engine"},
+		{name: "workbench sub-engine stage imports a sibling stage", from: "internal/engine/workbench/file/internal/tree", to: "internal/engine/workbench/file/internal/content"},
+		{name: "workbench sub-engine stage imports its root", from: "internal/engine/workbench/file/internal/tree", to: "internal/engine/workbench/file", want: "never imports its own root"},
+		{name: "workbench root imports its sub-engine", from: "internal/engine/workbench", to: "internal/engine/workbench/file"},
+		{name: "sub-engine imports the workbench root", from: "internal/engine/workbench/file", to: "internal/engine/workbench", want: "never imports another engine"},
 		{name: "engine container imports roots", from: "internal/engine", to: "internal/engine/agent"},
 	})
 }

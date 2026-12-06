@@ -7,15 +7,16 @@ import (
 )
 
 const (
-	internalDir    = "internal"
-	internalPrefix = internalDir + "/"
-	stageMarker    = "/" + internalDir + "/"
-	portDir        = "port"
-	appDir         = "app"
-	commandDir     = "cmd"
-	separator      = "/"
-	modelStage     = stageMarker + "model"
-	minEngineDepth = 2
+	internalDir     = "internal"
+	internalPrefix  = internalDir + "/"
+	stageMarker     = "/" + internalDir + "/"
+	portDir         = "port"
+	appDir          = "app"
+	commandDir      = "cmd"
+	separator       = "/"
+	modelStage      = stageMarker + "model"
+	minEngineDepth  = 2
+	workbenchEngine = "workbench"
 )
 
 type Place struct {
@@ -92,7 +93,15 @@ func (place Place) engineName() string {
 	if place.Layer != LayerEngine || len(segments) < minEngineDepth {
 		return ""
 	}
+	hasSubEngine := len(segments) > minEngineDepth && !isStageDir(segments[2])
+	if segments[1] == workbenchEngine && hasSubEngine {
+		return segments[1] + separator + segments[2]
+	}
 	return segments[1]
+}
+
+func isStageDir(name string) bool {
+	return name == internalDir || name == portDir
 }
 
 func (place Place) isLeaf() bool {
@@ -116,4 +125,13 @@ func (place Place) owner() string {
 
 func (place Place) contains(other Place) bool {
 	return place.Layer == other.Layer && strings.HasPrefix(other.Path, place.Path+separator)
+}
+
+func (place Place) parents(other Place) bool {
+	return strings.HasPrefix(other.engineName(), place.engineName()+separator)
+}
+
+func (place Place) readsOwnModel(other Place) bool {
+	isPort := place.Layer == LayerEngine && path.Base(place.Path) == portDir
+	return isPort && other.Path == path.Dir(place.Path)+modelStage
 }

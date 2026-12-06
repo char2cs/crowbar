@@ -14,6 +14,8 @@ func TestComment(t *testing.T) {
 		Body("doc comment on exported symbol", "// A is one.\nvar A = 1\n", At(1)),
 		Body("nolint is a comment", "//nolint:gosec // reason\nvar a = 1\n", At(1)),
 		Body("go directives are allowed", "//go:generate echo\n//go:embed x\n//go:build linux\nvar a = 1\n"),
+		Body("directive without separator is a comment", "//go:builder x\n//go:generated\nvar a = 1\n", At(1), At(2)),
+		Body("bare directive is allowed", "//go:build\nvar a = 1\n"),
 		Body("linkname is a comment", "//go:linkname a b\nvar a = 1\n", At(1)),
 		Body("no comments", "var a = 1\n"),
 	})

@@ -1,6 +1,7 @@
 package goimport_test
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -34,12 +35,21 @@ func TestScan(t *testing.T) {
 	}
 }
 
+func brokenRoot(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "broken.go"), []byte("package broken\n\nimport (\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
 func TestScanErrors(t *testing.T) {
 	tests := []struct {
 		name string
 		root string
 	}{
-		{name: "unparsable file", root: filepath.Join("testdata", "broken")},
+		{name: "unparsable file", root: brokenRoot(t)},
 		{name: "missing root", root: filepath.Join("testdata", "absent")},
 	}
 	for _, test := range tests {

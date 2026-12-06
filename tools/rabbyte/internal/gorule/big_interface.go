@@ -3,6 +3,8 @@ package gorule
 import (
 	"fmt"
 	"go/ast"
+	"maps"
+	"slices"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/source"
@@ -14,12 +16,38 @@ const (
 	bigInterfaceMessage = "%s declares %d methods; interfaces stay at 3 or fewer"
 )
 
-func BigInterface(file *source.File) (findings []finding.Finding) {
+func BigInterface(pkg *source.Package) (findings []finding.Finding) {
+	contracts := packageInterfaces(pkg)
+	for _, file := range pkg.Files {
+		findings = append(findings, oversizedIn(file, contracts)...)
+	}
+	return findings
+}
+
+func packageInterfaces(pkg *source.Package) (contracts map[string]*ast.InterfaceType) {
+	contracts = make(map[string]*ast.InterfaceType)
+	for _, file := range pkg.Files {
+		maps.Copy(contracts, fileInterfaces(file))
+	}
+	return contracts
+}
+
+func fileInterfaces(file *source.File) (contracts map[string]*ast.InterfaceType) {
+	contracts = make(map[string]*ast.InterfaceType)
 	for _, spec := range TypeSpecs(file.AST) {
-		contract, ok := spec.Type.(*ast.InterfaceType)
-		if ok {
-			findings = append(findings, oversized(file, spec, contract)...)
+		if contract, ok := spec.Type.(*ast.InterfaceType); ok {
+			contracts[spec.Name.Name] = contract
 		}
+	}
+	return contracts
+}
+
+func oversizedIn(
+	file *source.File,
+	contracts map[string]*ast.InterfaceType,
+) (findings []finding.Finding) {
+	for _, spec := range TypeSpecs(file.AST) {
+		findings = append(findings, oversized(file, spec, contracts)...)
 	}
 	return findings
 }
@@ -27,9 +55,13 @@ func BigInterface(file *source.File) (findings []finding.Finding) {
 func oversized(
 	file *source.File,
 	spec *ast.TypeSpec,
-	contract *ast.InterfaceType,
+	contracts map[string]*ast.InterfaceType,
 ) []finding.Finding {
-	count := methodCount(contract)
+	contract, ok := spec.Type.(*ast.InterfaceType)
+	if !ok {
+		return nil
+	}
+	count := methodCount(contract, contracts, []string{spec.Name.Name})
 	if count <= maxInterfaceMethods {
 		return nil
 	}
@@ -37,11 +69,29 @@ func oversized(
 	return []finding.Finding{file.Finding(spec.Pos(), bigInterfaceRule, message)}
 }
 
-func methodCount(contract *ast.InterfaceType) (count int) {
+func methodCount(
+	contract *ast.InterfaceType,
+	contracts map[string]*ast.InterfaceType,
+	visiting []string,
+) (count int) {
 	for _, field := range contract.Methods.List {
-		if _, ok := field.Type.(*ast.FuncType); ok {
-			count++
-		}
+		count += fieldCount(field, contracts, visiting)
 	}
 	return count
+}
+
+func fieldCount(
+	field *ast.Field,
+	contracts map[string]*ast.InterfaceType,
+	visiting []string,
+) int {
+	if _, ok := field.Type.(*ast.FuncType); ok {
+		return 1
+	}
+	name := TypeName(field.Type)
+	embedded, local := contracts[name]
+	if !local || slices.Contains(visiting, name) {
+		return 0
+	}
+	return methodCount(embedded, contracts, append(visiting, name))
 }

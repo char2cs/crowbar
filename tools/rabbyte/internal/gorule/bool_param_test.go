@@ -19,6 +19,11 @@ func TestBoolParam(t *testing.T) {
 		Body("bool map key", "func f(a map[bool]string) {}\n", At(1)),
 		Body("func taking bool", "func f(a func(bool)) {}\n", At(1)),
 		Body("func returning bool", "func f(a func() bool) {}\n"),
+		Body("pointer to bool", "func f(a *bool) {}\n", At(1)),
+		Body("channel of bool", "func f(a chan bool) {}\n", At(1)),
+		Body("receive channel of bool", "func f(a <-chan bool) {}\n", At(1)),
+		Body("interface method param", "type A interface {\n\tRun(on bool)\n}\n", At(2)),
+		Body("interface method result is fine", "type A interface {\n\tOn() bool\n}\n"),
 		Body("non bool params", "func f(a int, b string) {}\n"),
 	})
 }

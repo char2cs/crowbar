@@ -2,7 +2,6 @@ package layerrule
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
@@ -27,8 +26,7 @@ func Run(roots []string) (
 		}
 		findings = append(findings, found...)
 	}
-	slices.SortFunc(findings, finding.Compare)
-	return findings, nil
+	return finding.Unique(findings), nil
 }
 
 func Violation(
@@ -90,6 +88,7 @@ func rules() []rule {
 		onlyLayers(LayerCore, coreReason, LayerDomain),
 		onlyLayers(LayerAdapter, adapterReason, LayerDomain, LayerCore),
 		engineRule,
+		agentStageRule,
 		restrict(LayerRepository, repositoryReason, repositoryAllows),
 		restrict(LayerFlow, flowReason, flowAllows),
 		restrict(LayerUsecase, usecaseReason, usecaseAllows),

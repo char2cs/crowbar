@@ -85,10 +85,16 @@ func (state *scriptState) symbol(current byte) {
 		return
 	case current == '>' && state.prevByte == '=':
 		current = arrowMarker
+	case isStep(current) && state.prevByte == current && state.cursor.Behind() == current:
+		current = valueMarker
 	}
 	state.prevByte = current
 	state.prevWord = ""
 	state.cursor.Step()
+}
+
+func isStep(char byte) bool {
+	return char == '+' || char == '-'
 }
 
 func (state *scriptState) closeBrace() {

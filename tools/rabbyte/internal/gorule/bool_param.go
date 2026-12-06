@@ -16,16 +16,26 @@ const (
 
 func BoolParam(file *source.File) (findings []finding.Finding) {
 	for _, function := range Functions(file.AST) {
-		findings = append(findings, boolParams(file, function)...)
+		findings = append(findings, boolParams(file, function.Type)...)
+	}
+	for _, method := range interfaceMethods(file.AST) {
+		findings = append(findings, boolParams(file, method)...)
 	}
 	return findings
 }
 
+func interfaceMethods(tree *ast.File) (methods []*ast.FuncType) {
+	for _, contract := range Collect[*ast.InterfaceType](tree) {
+		methods = append(methods, methodTypes(contract)...)
+	}
+	return methods
+}
+
 func boolParams(
 	file *source.File,
-	function Function,
+	signature *ast.FuncType,
 ) (findings []finding.Finding) {
-	for _, paramType := range ParamTypes(function.Type.Params) {
+	for _, paramType := range ParamTypes(signature.Params) {
 		if carriesBool(paramType) {
 			findings = append(findings, file.Finding(paramType.Pos(), boolParamRule, boolParamMessage))
 		}
@@ -37,6 +47,10 @@ func carriesBool(expr ast.Expr) bool {
 	switch typed := expr.(type) {
 	case *ast.Ident:
 		return typed.Name == boolTypeName
+	case *ast.StarExpr:
+		return carriesBool(typed.X)
+	case *ast.ChanType:
+		return carriesBool(typed.Value)
 	case *ast.Ellipsis:
 		return carriesBool(typed.Elt)
 	case *ast.ArrayType:
@@ -47,4 +61,13 @@ func carriesBool(expr ast.Expr) bool {
 		return slices.ContainsFunc(ParamTypes(typed.Params), carriesBool)
 	}
 	return false
+}
+
+func methodTypes(contract *ast.InterfaceType) (methods []*ast.FuncType) {
+	for _, field := range contract.Methods.List {
+		if method, ok := field.Type.(*ast.FuncType); ok {
+			methods = append(methods, method)
+		}
+	}
+	return methods
 }

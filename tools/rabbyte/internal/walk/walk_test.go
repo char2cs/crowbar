@@ -107,6 +107,46 @@ func TestFilesSeveralRoots(t *testing.T) {
 	}
 }
 
+func TestGoFiles(t *testing.T) {
+	tests := []struct {
+		name  string
+		files []string
+		want  []string
+	}{
+		{
+			name:  "keeps vendor target dist and testdata packages",
+			files: []string{"vendor/a.go", "target/a.go", "dist/a.go", "testdata/a.go", "src/a.go", "src/a.rs"},
+			want:  []string{"dist/a.go", "src/a.go", "target/a.go", "testdata/a.go", "vendor/a.go"},
+		},
+		{
+			name:  "skips hidden and node_modules",
+			files: []string{"node_modules/a.go", ".hidden/a.go", "src/a.go"},
+			want:  []string{"src/a.go"},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			assertGoWalk(t, test.files, test.want)
+		})
+	}
+}
+
+func assertGoWalk(
+	t *testing.T,
+	files []string,
+	want []string,
+) {
+	t.Helper()
+	root := writeTree(t, files)
+	got, err := walk.GoFiles([]string{root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rels := relative(t, root, got); !slices.Equal(rels, want) {
+		t.Errorf("got %v want %v", rels, want)
+	}
+}
+
 func TestFilesMissingRoot(t *testing.T) {
 	_, err := walk.Files([]string{filepath.Join(t.TempDir(), "absent")}, acceptAll)
 	if err == nil {

@@ -56,12 +56,24 @@ func TestRunTreeFlags(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, "internal", "engine", "other"), 0o750); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/m\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	source := filepath.Join(root, "internal", "engine", "other", "a.go")
 	if err := os.WriteFile(source, []byte("package other\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	assertRun(t, []string{"tree", root}, 1, "is not in the RFC tree")
 	assertRun(t, []string{"tree", "--complete", root}, 1, "does not exist")
+}
+
+func TestRunRootWithoutModule(t *testing.T) {
+	root := t.TempDir()
+	for _, name := range []string{"tree", "layers", "nogit"} {
+		t.Run(name, func(t *testing.T) {
+			assertRun(t, []string{name, root}, 2, "go.mod")
+		})
+	}
 }
 
 func TestRunUsageErrors(t *testing.T) {

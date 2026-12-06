@@ -4,13 +4,13 @@ import (
 	_ "example.com/api/internal/engine/git"
 )
 
-type Record struct {
+type Thread struct {
 	Branch string
 	name   string
 }
 
 func Rebase() {}
 
-func Use(record Record) string {
+func Use(record Thread) string {
 	return record.Branch + "branch" + record.name
 }

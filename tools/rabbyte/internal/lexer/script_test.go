@@ -28,6 +28,8 @@ func TestScript(t *testing.T) {
 		{Name: "regex with slash in class", Src: "const a = /[/]\\//g // yes\n", Want: []int{1}},
 		{Name: "regex after return", Src: "function f() { return /\\/\\// }\n"},
 		{Name: "regex argument", Src: "f(/\\/\\//)\n"},
+		{Name: "division after increment", Src: "const a = i++ / 2 // yes\n", Want: []int{1}},
+		{Name: "division after decrement", Src: "const a = i-- / 2 // yes\n", Want: []int{1}},
 		{Name: "division is not a regex", Src: "const a = b / c // yes\n", Want: []int{1}},
 		{Name: "division after paren", Src: "const a = (b) / 2 // yes\n", Want: []int{1}},
 		{Name: "division after object literal", Src: "const a = { a: 1 } / 2 // real\n", Want: []int{1}},

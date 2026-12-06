@@ -3,6 +3,7 @@ package finding
 import (
 	"cmp"
 	"fmt"
+	"slices"
 )
 
 type Finding struct {
@@ -24,5 +25,11 @@ func Compare(
 		cmp.Compare(left.Path, right.Path),
 		cmp.Compare(left.Line, right.Line),
 		cmp.Compare(left.Rule, right.Rule),
+		cmp.Compare(left.Message, right.Message),
 	)
+}
+
+func Unique(findings []Finding) []Finding {
+	slices.SortFunc(findings, Compare)
+	return slices.Compact(findings)
 }
