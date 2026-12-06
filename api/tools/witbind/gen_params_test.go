@@ -1,0 +1,32 @@
+package witbind
+
+import "testing"
+
+type genParamsCase struct {
+	name  string
+	index int
+	count int
+	flat  int
+}
+
+func (tc genParamsCase) check(t *testing.T) {
+	contract := loadFixture(t, map[string]string{"pkg/a.wit": genFixtureHead + genFuncsWit})
+	iface, _ := contract.Interface("a:b/i@1.0.0")
+	types := genParamTypes(genFuncsOf(iface)[tc.index])
+	flat := genFlatTotal(newGenLayout(), types)
+	if len(types) != tc.count || flat != tc.flat {
+		t.Fatalf("types = %d, flat = %d", len(types), flat)
+	}
+}
+
+func TestGenParamTypesAndFlatTotal(t *testing.T) {
+	cases := []genParamsCase{
+		{name: "free without params", index: 0, count: 0, flat: 0},
+		{name: "constructor", index: 1, count: 1, flat: 2},
+		{name: "static", index: 2, count: 0, flat: 0},
+		{name: "method with implicit self", index: 3, count: 2, flat: 3},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.check)
+	}
+}
