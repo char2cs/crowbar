@@ -41,8 +41,9 @@ func syntaxes() []syntax {
 			siblingOnly:  true,
 		},
 		{
-			accept: walk.Suffix(".rs"),
-			keys:   []string{"#[path=", "include!(", "include_str!(", "include_bytes!(", "read_to_string(", "fs::read(", "File::open(", "Path::new(", "PathBuf::from(", "join("},
+			accept:       walk.Suffix(".rs"),
+			keys:         []string{"#[path=", "include!(", "include_str!(", "include_bytes!(", "read_to_string(", "fs::read(", "File::open(", "Path::new(", "PathBuf::from(", "join("},
+			relativeOnly: true,
 		},
 		{
 			accept:       walk.Suffix(".ts", ".tsx", ".mts", ".cts"),
