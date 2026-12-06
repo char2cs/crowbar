@@ -1,6 +1,5 @@
 use std::io::{self, BufRead, BufReader, Write};
-use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::Path;
+use std::os::unix::net::UnixStream;
 use std::sync::mpsc;
 use std::thread;
 
@@ -12,31 +11,7 @@ use crate::automation::reply::Reply;
 
 const CLOSED: &str = "the shell is closing";
 
-pub(crate) fn listen(
-    path: &Path,
-    jobs: async_channel::Sender<Job>,
-) -> io::Result<()> {
-    match std::fs::remove_file(path) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
-        _ => {},
-    }
-    let listener = UnixListener::bind(path)?;
-    thread::Builder::new()
-        .name("driver-accept".into())
-        .spawn(move || accept(&listener, &jobs))?;
-    Ok(())
-}
-
-fn accept(
-    listener: &UnixListener,
-    jobs: &async_channel::Sender<Job>,
-) {
-    for stream in listener.incoming().flatten() {
-        start_client(stream, jobs.clone());
-    }
-}
-
-fn start_client(
+pub(crate) fn serve_client(
     stream: UnixStream,
     jobs: async_channel::Sender<Job>,
 ) {
@@ -152,19 +127,6 @@ mod tests {
             drop(sender);
             assert_eq!(driver.join().unwrap(), requests, "{input:?}");
         }
-    }
-
-    #[test]
-    fn listening_again_on_a_used_path_succeeds() {
-        let dir = std::env::temp_dir().join(format!("crowbar-socket-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("driver.sock");
-        let (sender, _receiver) = async_channel::unbounded();
-        for attempt in 0..2 {
-            listen(&path, sender.clone()).unwrap_or_else(|error| panic!("{attempt}: {error}"));
-            assert!(UnixStream::connect(&path).is_ok(), "{attempt}");
-        }
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
