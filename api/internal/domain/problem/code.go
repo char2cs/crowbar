@@ -98,17 +98,19 @@ func (c Code) Status() int {
 	}
 }
 
-var categories = []Code{
-	InvalidArgument, Unauthorized, Forbidden, NotFound, Conflict, TooLarge, Unprocessable,
-	FailedDependency, BadGateway, Unavailable, Timeout,
+func categories() []Code {
+	return []Code{
+		InvalidArgument, Unauthorized, Forbidden, NotFound, Conflict, TooLarge, Unprocessable,
+		FailedDependency, BadGateway, Unavailable, Timeout,
+	}
 }
 
 func (c Code) isCategory() bool {
-	return c == Locked || c == Internal || slices.Contains(categories, c)
+	return c == Locked || c == Internal || slices.Contains(categories(), c)
 }
 
 func CategoryFor(status int) Code {
-	for _, c := range categories {
+	for _, c := range categories() {
 		if c.Status() == status {
 			return c
 		}
@@ -116,22 +118,29 @@ func CategoryFor(status int) Code {
 	return Internal
 }
 
-var rank = map[int]int{
-	http.StatusNotFound:              0,
-	http.StatusBadRequest:            1,
-	http.StatusRequestEntityTooLarge: 2,
-	http.StatusForbidden:             3,
-	http.StatusFailedDependency:      4,
-	http.StatusUnprocessableEntity:   5,
-	http.StatusGatewayTimeout:        6,
-	http.StatusBadGateway:            7,
-	http.StatusServiceUnavailable:    8,
-	http.StatusConflict:              9,
-}
-
 func (c Code) rank() int {
-	if r, ok := rank[c.Status()]; ok {
-		return r
+	switch c.Status() {
+	case http.StatusNotFound:
+		return 0
+	case http.StatusBadRequest:
+		return 1
+	case http.StatusRequestEntityTooLarge:
+		return 2
+	case http.StatusForbidden:
+		return 3
+	case http.StatusFailedDependency:
+		return 4
+	case http.StatusUnprocessableEntity:
+		return 5
+	case http.StatusGatewayTimeout:
+		return 6
+	case http.StatusBadGateway:
+		return 7
+	case http.StatusServiceUnavailable:
+		return 8
+	case http.StatusConflict:
+		return 9
+	default:
+		return 10
 	}
-	return len(rank)
 }
