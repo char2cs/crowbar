@@ -1,0 +1,145 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+)
+
+const (
+	defaultSleepMS    = 1000
+	defaultSlowExitMS = 4000
+	holdNotice        = "[holding: this turn runs until it is stopped]"
+)
+
+func (t *turn) sleep(
+	ctx context.Context,
+	step script.Step,
+	_ Scope,
+) error {
+	t.pause(ctx, orDefault(actionOf[script.Sleep](step).MS, defaultSleepMS))
+	return nil
+}
+
+func (t *turn) hang(
+	ctx context.Context,
+	_ script.Step,
+	_ Scope,
+) error {
+	return t.hold(ctx)
+}
+
+func (t *turn) hold(
+	ctx context.Context,
+) error {
+	t.screen().Line(holdNotice)
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func (t *turn) repeat(
+	ctx context.Context,
+	step script.Step,
+	scope Scope,
+) error {
+	action := actionOf[script.Repeat](step)
+	for range orDefault(action.Times, 1) {
+		if err := t.play(ctx, action.Steps, scope); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (t *turn) slowExit(
+	_ context.Context,
+	step script.Step,
+	_ Scope,
+) error {
+	t.session.exitDelayMS = orDefault(actionOf[script.Sleep](step).MS, defaultSlowExitMS)
+	return nil
+}
+
+func (t *turn) loseSession(
+	_ context.Context,
+	_ script.Step,
+	_ Scope,
+) error {
+	return t.session.config.Home.Refuse(t.session.config.ID)
+}
+
+func (t *turn) exit(
+	_ context.Context,
+	step script.Step,
+	_ Scope,
+) error {
+	code := actionOf[script.Exit](step).ExitCode()
+	t.screen().Line(fmt.Sprintf("[exiting with %d]", code))
+	return ExitError{Code: code}
+}
+
+func (t *turn) stopStep(
+	ctx context.Context,
+	step script.Step,
+	_ Scope,
+) error {
+	reply := t.lastText
+	if message := actionOf[script.Stop](step).Message; message != nil {
+		reply = *message
+	}
+	t.stop(ctx, reply)
+	return nil
+}
+
+func (t *turn) stop(
+	ctx context.Context,
+	reply string,
+) {
+	answer := t.emit(ctx, eventStop, "", t.wire().Stop(reply, t.session.background.Running()))
+	t.ended = true
+	if answer.BlocksStop() && answer.Reason != "" {
+		t.session.queue(answer.Reason)
+	}
+}
+
+func (t *turn) fail(
+	ctx context.Context,
+	step script.Step,
+	_ Scope,
+) error {
+	action := actionOf[script.Fail](step)
+	failure := action.Kind
+	if failure == "" {
+		failure = action.Reason
+	}
+	t.emit(ctx, eventStopFailure, "", t.wire().StopFailure(failure, action.Detail, action.Message))
+	t.screen().Line("[turn failed: " + action.Reason + "]")
+	t.ended = true
+	return nil
+}
+
+func (t *turn) garbage(
+	ctx context.Context,
+	step script.Step,
+	_ Scope,
+) error {
+	action := actionOf[script.Garbage](step)
+	t.session.config.Emitter.EmitRoute(ctx, action.Event, []byte(action.Raw))
+	return nil
+}
+
+func (t *turn) post(
+	ctx context.Context,
+	step script.Step,
+	_ Scope,
+) error {
+	action := actionOf[script.Post](step)
+	body, err := json.Marshal(Payload{keySessionID: t.wire().SessionID}.With(action.Body))
+	if err != nil {
+		return fmt.Errorf("post %s: %w", action.Event, err)
+	}
+	t.session.config.Emitter.EmitRoute(ctx, action.Event, body)
+	return nil
+}
