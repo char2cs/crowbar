@@ -16,11 +16,15 @@ impl DrivenClock {
         by: Duration,
     ) {
         let millis = u64::try_from(by.as_millis()).unwrap_or(u64::MAX);
-        self.advanced_millis
-            .try_update(Ordering::SeqCst, Ordering::SeqCst, |held| {
-                Some(held.saturating_add(millis))
-            })
-            .unwrap_or_default();
+        let mut held = self.advanced_millis.load(Ordering::SeqCst);
+        while let Err(seen) = self.advanced_millis.compare_exchange_weak(
+            held,
+            held.saturating_add(millis),
+            Ordering::SeqCst,
+            Ordering::SeqCst,
+        ) {
+            held = seen;
+        }
     }
 
     fn advanced(&self) -> Duration {

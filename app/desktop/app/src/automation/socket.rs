@@ -16,6 +16,10 @@ pub(crate) fn listen(
     path: &Path,
     jobs: async_channel::Sender<Job>,
 ) -> io::Result<()> {
+    match std::fs::remove_file(path) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+        _ => {},
+    }
     let listener = UnixListener::bind(path)?;
     thread::Builder::new()
         .name("driver-accept".into())
@@ -148,6 +152,19 @@ mod tests {
             drop(sender);
             assert_eq!(driver.join().unwrap(), requests, "{input:?}");
         }
+    }
+
+    #[test]
+    fn listening_again_on_a_used_path_succeeds() {
+        let dir = std::env::temp_dir().join(format!("crowbar-socket-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("driver.sock");
+        let (sender, _receiver) = async_channel::unbounded();
+        for attempt in 0..2 {
+            listen(&path, sender.clone()).unwrap_or_else(|error| panic!("{attempt}: {error}"));
+            assert!(UnixStream::connect(&path).is_ok(), "{attempt}");
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
