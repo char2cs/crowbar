@@ -1571,6 +1571,7 @@ dependencies = [
  "viewtabs",
  "webview",
  "windowstate",
+ "x11rb",
 ]
 
 [[package]]
