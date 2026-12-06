@@ -1,0 +1,30 @@
+package codex_test
+
+import (
+	"context"
+	"io"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+)
+
+func TestServeEndsWhenInputCloses(t *testing.T) {
+	r := start(t, "steps: [{do: hang}]\n")
+	r.begin()
+	require.NoError(t, r.finish())
+}
+
+func TestServeEndsWhenContextIsCanceled(t *testing.T) {
+	plan, err := script.Parse([]byte("steps: [{do: hang}]\n"))
+	require.NoError(t, err)
+	server, err := codex.New(plan, codex.SystemPacer, codex.Sequence("id"), codex.NewMemorySessions())
+	require.NoError(t, err)
+	reader, writer := io.Pipe()
+	t.Cleanup(func() { _ = writer.Close() })
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	require.ErrorIs(t, server.Serve(ctx, reader, io.Discard), context.Canceled)
+}
