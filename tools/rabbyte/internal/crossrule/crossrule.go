@@ -35,12 +35,19 @@ func syntaxes() []syntax {
 			keys:   []string{"path="},
 		},
 		{
-			accept: walk.Suffix(".rs"),
-			keys:   []string{"#[path=", "include!(", "include_str!(", "include_bytes!("},
+			accept:       walk.Suffix(".go"),
+			anyValue:     true,
+			relativeOnly: true,
+			siblingOnly:  true,
+		},
+		{
+			accept:       walk.Suffix(".rs"),
+			keys:         []string{"#[path=", "include!(", "include_str!(", "include_bytes!(", "read_to_string(", "fs::read(", "File::open(", "Path::new(", "PathBuf::from(", "join("},
+			relativeOnly: true,
 		},
 		{
 			accept:       walk.Suffix(".ts", ".tsx", ".mts", ".cts"),
-			keys:         []string{"from", "import", "import(", "require("},
+			keys:         []string{"from", "import", "import(", "require(", "readFileSync(", "readFile(", "readdirSync(", "readdir(", "existsSync(", "statSync(", "createReadStream(", "new URL(", "join(", "resolve(", "join(__dirname,", "resolve(__dirname,", "join(import.meta.dirname,", "resolve(import.meta.dirname,", "join(process.cwd(),", "resolve(process.cwd(),"},
 			relativeOnly: true,
 		},
 		{
@@ -73,7 +80,14 @@ func Run(roots []string) (
 		findings = append(findings, found...)
 	}
 	slices.SortFunc(findings, finding.Compare)
-	return findings, nil
+	return slices.CompactFunc(findings, sameFinding), nil
+}
+
+func sameFinding(
+	left finding.Finding,
+	right finding.Finding,
+) bool {
+	return finding.Compare(left, right) == 0 && left.Message == right.Message
 }
 
 func inspectRepository(root string) (
@@ -81,6 +95,7 @@ func inspectRepository(root string) (
 	err error,
 ) {
 	present := presentFolders(root)
+	findings = rootWorkspace(root)
 	modules := make(map[string][]string, len(present))
 	for _, dir := range present {
 		modules[dir], err = modulesIn(dir)
@@ -154,7 +169,11 @@ func inspectFolder(
 	if err != nil {
 		return nil, err
 	}
-	findings = append(imports, replaces...)
+	workspaces, err := inspectWorkspaces(dir)
+	if err != nil {
+		return nil, err
+	}
+	findings = append(append(imports, replaces...), workspaces...)
 	for _, language := range syntaxes() {
 		found, err := inspectSyntax(dir, language)
 		if err != nil {
@@ -284,11 +303,37 @@ func inspectLine(
 	language syntax,
 ) (findings []finding.Finding) {
 	for _, value := range referencedPaths(line, language) {
-		if folderpath.Escapes(dir, filepath.Dir(file), value) {
+		if reaches(dir, file, value, language) {
 			findings = append(findings, report(file, number, pathMessage, value))
 		}
 	}
 	return findings
+}
+
+func reaches(
+	dir string,
+	file string,
+	value string,
+	language syntax,
+) bool {
+	base := filepath.Dir(file)
+	if !folderpath.Escapes(dir, base, value) {
+		return false
+	}
+	return !language.siblingOnly || entersSibling(dir, base, value)
+}
+
+func entersSibling(
+	dir string,
+	base string,
+	value string,
+) bool {
+	relative, err := filepath.Rel(filepath.Dir(dir), filepath.Join(base, value))
+	if err != nil {
+		return false
+	}
+	top, _, _ := strings.Cut(filepath.ToSlash(relative), moduleSeparator)
+	return top != filepath.Base(dir) && slices.Contains(folders(), top)
 }
 
 func referencedPaths(
