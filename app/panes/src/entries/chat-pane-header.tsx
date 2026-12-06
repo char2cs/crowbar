@@ -44,7 +44,7 @@ export function ChatPaneHeader({ chatId, wsId, onOpenReview, onToggleIde }: Chat
       <ChatHeaderSlot />
       {wsId && onToggleIde && (
         <Button
-          variant="ghost"
+          variant="outline"
           className="chip"
           aria-label="Open IDE shell"
           tooltip="Open IDE shell"
@@ -113,7 +113,7 @@ function ReviewChip({
   if (unchanged && !pullRequest) return null
   return (
     <Button
-      variant="ghost"
+      variant="outline"
       className="chip review"
       aria-label="Review changes"
       tooltip="Review changes"

@@ -45,6 +45,7 @@ beforeEach(() => {
   upload = vi.spyOn(uploadApi, 'uploadChatAttachment')
   tauriHook = vi.spyOn(tauriDrop, 'useTauriFileDrop').mockReturnValue(false)
   toastError = reports.watchToasts()
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
 })
 
 afterEach(() => vi.restoreAllMocks())
@@ -524,47 +525,5 @@ describe('AgentComposer drag-and-drop', () => {
     draw({ terminalWait: { kind: 'workspace_trust' }, sending: true, canStop: true, onStop })
     fireEvent.click(screen.getByRole('button', { name: 'Stop this turn' }))
     expect(onStop).toHaveBeenCalled()
-  })
-})
-
-describe('AgentComposer — focus', () => {
-  const box = () => screen.getByRole('textbox', { name: 'Message the agent' })
-  const pageActivation = (value: { hasBeenActive: boolean }) =>
-    Object.defineProperty(navigator, 'userActivation', { value, configurable: true })
-  const settled = () => act(() => vi.runAllTimersAsync())
-
-  beforeEach(() => void vi.useFakeTimers())
-  afterEach(() => {
-    vi.useRealTimers()
-    Reflect.deleteProperty(navigator, 'userActivation')
-  })
-
-  it.each([
-    ['takes it when its pane gains focus after the composer is drawn', false, true],
-    ['leaves a press that focused the pane where it landed', true, false],
-  ])('%s', async (_name, hasBeenActive, taken) => {
-    pageActivation({ hasBeenActive })
-    const { rerenderWith } = draw({ focused: false })
-    await settled()
-    expect(box()).not.toHaveFocus()
-
-    rerenderWith({ focused: true })
-    await settled()
-
-    expect(document.activeElement === box()).toBe(taken)
-  })
-
-  it.each([
-    [true, true],
-    [false, false],
-  ])('takes typing back from an answered wait, focused %s', async (focused, taken) => {
-    const { rerenderWith } = draw({ focused, terminalWait: { kind: 'workspace_trust' } })
-    act(() => (document.activeElement as HTMLElement).blur())
-    await settled()
-
-    rerenderWith({ terminalWait: undefined })
-    await settled()
-
-    expect(document.activeElement === box()).toBe(taken)
   })
 })

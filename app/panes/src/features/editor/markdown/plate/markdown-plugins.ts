@@ -15,6 +15,7 @@ import { ListKit } from '@/components/editor/plugins/list-kit'
 import { MathKit } from '@/components/editor/plugins/math-kit'
 import { SlashKit } from '@/components/editor/plugins/slash-kit'
 import { TableKit } from '@/components/editor/plugins/table-kit'
+import { TypographicLigaturePlugin } from '@/components/editor/plugins/typographic-ligature-kit'
 import { HtmlKit } from './html-node'
 import { calloutMarkdownRules } from './markdown-callout-rules'
 import { htmlMarkdownRules } from './markdown-html-rules'
@@ -40,6 +41,7 @@ export const markdownPlugins = [
   ...BlockMenuKit,
   ...FloatingToolbarKit,
   ...BlockPlaceholderKit,
+  TypographicLigaturePlugin,
   MarkdownPlugin.configure({
     options: {
       remarkPlugins: [remarkGfmCompactTables, remarkMath],

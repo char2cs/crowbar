@@ -441,7 +441,7 @@ mod tests {
         thread: &str,
     ) {
         let row = (chat_type().unwrap(), chat_params(thread).unwrap());
-        rig.shell.open_from_sidebar(row);
+        rig.shell.open_view(row.0, row.1);
     }
 
     fn middle_tab_with_files() -> ShellRig {

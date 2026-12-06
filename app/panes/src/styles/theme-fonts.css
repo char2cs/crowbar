@@ -33,3 +33,26 @@
   font-style: normal;
   font-display: swap;
 }
+
+@font-face {
+  font-family: 'Crowbar Ligatures';
+  src: url('/fonts/CrowbarLigatures.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+.typographic-ligature {
+  font-family: 'Crowbar Ligatures', var(--font-sans);
+  font-variant-ligatures: common-ligatures contextual;
+  font-feature-settings:
+    'liga' 1,
+    'calt' 1;
+  letter-spacing: 0;
+  word-break: keep-all;
+  text-wrap-mode: nowrap;
+}
+
+.typographic-joiner {
+  text-wrap-mode: nowrap;
+}

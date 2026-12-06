@@ -11,7 +11,6 @@ import * as serialization from '@/features/agent/composer/plate/chat-composer-se
 import * as transcriptModule from '@/features/agent/transcript/agent-transcript'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, failFeed } from '@/features/agent/stores/feed-folds'
-import { setActiveWorkspaceId } from '@/features/workspace/stores/workspace-store-registry'
 import { slashCatalog } from '@/__tests__/__fixtures__/agent-chat'
 import {
   box,
@@ -46,6 +45,7 @@ beforeEach(() => {
   }
   fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'))
   vi.spyOn(reads, 'getSlashCatalog').mockResolvedValue(slashCatalog())
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
 })
 
 afterEach(() => {
@@ -375,20 +375,23 @@ describe('AgentChatView composer focus', () => {
   })
 })
 
-describe('AgentChatView type-to-focus', () => {
-  const keys = (...pressed: string[]) => {
-    act(() => (document.activeElement as HTMLElement | null)?.blur())
-    for (const key of pressed) fireEvent.keyDown(window, { key })
-  }
-
-  it('ignores a modifier-held key and leaves the buffer for the plain keys after it', async () => {
-    setActiveWorkspaceId('w1')
+describe('AgentChatView typing with nothing focused', () => {
+  it('lands a plain key in the composer and hands it the keyboard, leaving a chord with the shell', async () => {
     seedFeed('c1', spokenIn('c1'))
     draw('c1')
-    keys()
-    fireEvent.keyDown(window, { key: 'k', metaKey: true })
-    keys('h', 'e', 'l', 'l')
-    await waitFor(() => expect(markdown()).toBe('hell'))
+    act(() => (document.activeElement as HTMLElement | null)?.blur())
+    fireEvent.keyDown(document.body, { key: 'k', metaKey: true })
+    fireEvent.keyDown(document.body, { key: 'h' })
+    await waitFor(() => expect(markdown()).toBe('h'))
+    expect(box()).toHaveFocus()
+  })
+
+  it('takes no keys while the chat is behind its terminal', () => {
+    seedFeed('c1', spokenIn('c1'))
+    draw('c1', { active: false })
+    act(() => (document.activeElement as HTMLElement | null)?.blur())
+    fireEvent.keyDown(document.body, { key: 'h' })
+    expect(markdown()).toBe('')
   })
 })
 

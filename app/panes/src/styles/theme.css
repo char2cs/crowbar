@@ -4,6 +4,7 @@
   --radius: 0.625rem;
   --background: #fcfcfa;
   --pane-background: #fcfcfa;
+  color-scheme: light;
   --foreground: #1b1b19;
   --background-inverse: #1c1c1a;
   --foreground-inverse: #f2f0ea;
@@ -37,6 +38,8 @@
   --warning: #d9a441;
   --warning-foreground: #634609;
   --border: #dddcd6;
+  --divider: oklch(0 0 0 / 18%);
+  --link: var(--primary);
   --input: var(--border);
   --ring: var(--color-neutral-400);
   --chart-1: var(--color-orange-600);
@@ -92,9 +95,9 @@
   --ui-text-lg: calc(1rem * var(--app-ui-scale));
   --ui-text-xl: calc(1.25rem * var(--app-ui-scale));
   --app-scrollbar-size: 11px;
-  --app-scrollbar-thumb: oklch(0.55 0 0 / 42%);
+  --app-scrollbar-thumb: oklch(0 0 0 / 35%);
   --app-scrollbar-thumb-border: 3px solid transparent;
-  --app-scrollbar-thumb-hover: oklch(0.55 0 0 / 58%);
+  --app-scrollbar-thumb-hover: oklch(0 0 0 / 50%);
   --app-scrollbar-track: transparent;
   --app-scrollbar-radius: 999px;
 
@@ -151,6 +154,7 @@
 .dark {
   --background: #1c1c1a;
   --pane-background: #1c1c1a;
+  color-scheme: dark;
   --foreground: #f2f0ea;
   --background-inverse: #fcfcfa;
   --foreground-inverse: #1b1b19;
@@ -181,6 +185,10 @@
   --warning: #e9c97f;
   --warning-foreground: #372c17;
   --border: #333330;
+  --divider: oklch(1 0 0 / 18%);
+  --link: color-mix(in oklab, var(--primary) 55%, var(--foreground));
+  --app-scrollbar-thumb: oklch(1 0 0 / 35%);
+  --app-scrollbar-thumb-hover: oklch(1 0 0 / 50%);
   --input: var(--border);
   --ring: var(--color-neutral-500);
   --chart-1: var(--color-blue-700);

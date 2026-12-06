@@ -4,8 +4,8 @@ use browser::{BROWSER_PANE_TYPE, PageUpdate, PageUrl};
 use protocol::{PaneState, PaneTypeId};
 use webview::{IpcHandler, PageEvent, PageHandler};
 
-use crate::slot::inbox::host_event::HostEvent;
-use crate::slot::inbox::ipc_message::IpcMessage;
+use crate::slot::inbox::host_report::HostReport;
+use crate::slot::inbox::inbound::Inbound;
 use crate::slot::owner::Owner;
 use crate::slot::request::BLANK_URL;
 
@@ -25,76 +25,58 @@ pub(crate) fn first_url(state: Option<&PaneState>) -> String {
 
 pub(crate) fn page_handler(
     owner: Owner,
-    sink: async_channel::Sender<IpcMessage>,
+    sink: async_channel::Sender<Inbound>,
 ) -> PageHandler {
     Arc::new(move |event| on_page(&owner, &sink, event))
 }
 
 pub(crate) fn pick_handler(
     owner: Owner,
-    sink: async_channel::Sender<IpcMessage>,
+    sink: async_channel::Sender<Inbound>,
 ) -> IpcHandler {
     Arc::new(move |text| forward_pick(&owner, &sink, &text))
 }
 
 fn forward_pick(
     owner: &Owner,
-    sink: &async_channel::Sender<IpcMessage>,
+    sink: &async_channel::Sender<Inbound>,
     text: &str,
 ) {
     if let Some(update) = PageUpdate::from_page_message(text) {
-        send_update(owner, sink, &update);
+        send_update(owner, sink, update);
     }
 }
 
 fn send_update(
     owner: &Owner,
-    sink: &async_channel::Sender<IpcMessage>,
-    update: &PageUpdate,
+    sink: &async_channel::Sender<Inbound>,
+    update: PageUpdate,
 ) {
     let Some(pane) = owner.current() else {
         return;
     };
-    let message = IpcMessage {
-        pane,
-        text: update.encode(),
-    };
-    if sink.try_send(message).is_err() {
+    if sink
+        .try_send(Inbound::host(pane, HostReport::Browser(update)))
+        .is_err()
+    {
         tracing::debug!("pane host inbox is full or closed; dropping a page update");
     }
 }
 
 fn on_page(
     owner: &Owner,
-    sink: &async_channel::Sender<IpcMessage>,
+    sink: &async_channel::Sender<Inbound>,
     event: PageEvent,
 ) -> bool {
     let update = match event {
         PageEvent::Navigating(url) => return PageUrl::is_loadable(&url),
-        PageEvent::Loading(url) => PageUpdate::Loading { url },
-        PageEvent::Loaded(url) => PageUpdate::Loaded { url },
+        PageEvent::Loading(url) if PageUrl::is_loadable(&url) => PageUpdate::Loading { url },
+        PageEvent::Loaded(url) if PageUrl::is_loadable(&url) => PageUpdate::Loaded { url },
         PageEvent::Title(title) => PageUpdate::title(&title),
         _ => return true,
     };
-    send_update(owner, sink, &update);
+    send_update(owner, sink, update);
     true
-}
-
-pub(crate) fn browser_event(
-    message: &IpcMessage,
-    type_id: &PaneTypeId,
-) -> Option<Vec<HostEvent>> {
-    if !is_browser(type_id) {
-        return None;
-    }
-    let events = PageUpdate::decode(&message.text)
-        .map(|update| HostEvent::BrowserPage {
-            pane: message.pane.clone(),
-            update,
-        })
-        .into_iter()
-        .collect();
-    Some(events)
 }
 
 #[cfg(test)]
@@ -102,6 +84,13 @@ mod tests {
     use protocol::PaneId;
 
     use super::*;
+
+    fn update_of(
+        pane: &str,
+        update: PageUpdate,
+    ) -> Inbound {
+        Inbound::host(PaneId::new(pane).unwrap(), HostReport::Browser(update))
+    }
 
     #[test]
     fn a_browser_pane_loads_only_what_a_browser_may_load() {
@@ -126,11 +115,11 @@ mod tests {
         assert!(inbox.try_recv().is_err(), "nobody owns the view yet");
         owner.assign(PaneId::new("p1").unwrap());
         assert!(handler(PageEvent::Title("hi".into())));
-        let message = inbox.try_recv().unwrap();
-        assert_eq!(message.pane.as_str(), "p1");
+        assert!(handler(PageEvent::Loaded("file:///etc/passwd".into())));
         assert_eq!(
-            PageUpdate::decode(&message.text),
-            Some(PageUpdate::title("hi"))
+            std::iter::from_fn(|| inbox.try_recv().ok()).collect::<Vec<_>>(),
+            [update_of("p1", PageUpdate::title("hi"))],
+            "the title, and no page the browser may not load"
         );
         for url in [
             "file:///etc/passwd",
@@ -152,17 +141,9 @@ mod tests {
         handler(r#"{"sdk":1,"kind":"command.run","command":"x"}"#.into());
         assert!(inbox.try_recv().is_err(), "foreign posts are dropped");
         handler(r#"{"crowbarPick":{"result":null}}"#.into());
-        let message = inbox.try_recv().unwrap();
-        assert_eq!(message.pane.as_str(), "p1");
         assert_eq!(
-            PageUpdate::decode(&message.text),
-            Some(PageUpdate::PickEnded)
+            inbox.try_recv().ok(),
+            Some(update_of("p1", PageUpdate::PickEnded))
         );
-    }
-
-    #[test]
-    fn text_from_a_page_is_never_a_page_update_unless_it_is_one() {
-        let frame = r#"{"sdk":1,"kind":"command.run","command":"x"}"#;
-        assert_eq!(PageUpdate::decode(frame), None);
     }
 }

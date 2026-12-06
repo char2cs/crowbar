@@ -115,7 +115,7 @@ impl LayoutView {
         pane: &PaneId,
         cx: &mut Context<'_, Self>,
     ) {
-        cx.emit(LayoutEvent::StripFocus { pane: pane.clone() });
+        cx.emit(LayoutEvent::TabSelected { pane: pane.clone() });
     }
 
     pub(crate) fn look_of(
@@ -259,8 +259,8 @@ mod tests {
         assert_eq!(commands.borrow().as_slice(), &expected, "close, reorder");
         assert_eq!(
             opened.borrow().as_slice(),
-            &[LayoutEvent::StripFocus { pane: pane_id("b") }],
-            "select keeps the keyboard in the strip"
+            &[LayoutEvent::TabSelected { pane: pane_id("b") }],
+            "select hands the tab the keyboard"
         );
     }
 
@@ -293,8 +293,8 @@ mod tests {
         cx.simulate_mouse_up(tab, MouseButton::Left, Modifiers::none());
         assert_eq!(
             opened.borrow().as_slice(),
-            &[LayoutEvent::StripFocus { pane: pane_id("b") }],
-            "the strip focuses the tab and keeps the keyboard"
+            &[LayoutEvent::TabSelected { pane: pane_id("b") }],
+            "the press selects the tab"
         );
         assert!(
             commands.borrow().is_empty(),

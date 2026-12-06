@@ -3,6 +3,9 @@
   --pill-pad-y: 10px;
   --pill-pad-x: 17px;
   --pill-h: calc(var(--pill-line) + 2 * var(--pill-pad-y) + 2px);
+  --pill-circle: 30px;
+  --pill-inset: calc(var(--pill-pad-y) - (var(--pill-circle) - var(--pill-line)) / 2);
+  --pill-stack-gap: 4px;
   position: relative;
   z-index: 1;
   border-radius: 99px;
@@ -30,15 +33,16 @@
 }
 .agent-chat .pill.multi:not([data-touch]) {
   padding-block: 12px;
+  min-height: calc(2 * var(--pill-circle) + var(--pill-stack-gap) + 2 * var(--pill-inset) + 2px);
 }
 .agent-chat .pill.multi:not([data-touch]) .handle {
   top: auto;
-  right: 6px;
-  bottom: 11px;
+  bottom: var(--pill-inset);
+  height: var(--pill-circle);
   transform: none !important;
 }
 .agent-chat .pill.multi:not([data-touch]) .plusbtn {
-  bottom: calc(100% + 9px);
+  bottom: calc(100% + var(--pill-stack-gap));
 }
 .agent-chat .pill:focus-within {
   border-color: color-mix(in oklch, var(--ring) 60%, transparent);
@@ -144,7 +148,6 @@
   margin: 0 0 0.3em;
 }
 .agent-chat :is(.doc, .thread-doc) blockquote {
-  border-left: 2px solid color-mix(in oklch, var(--foreground) 22%, transparent);
   padding-left: 0.9em;
   color: var(--muted-foreground);
   margin: 0 0 0.3em;
@@ -157,14 +160,14 @@
   background: var(--muted);
 }
 .agent-chat .field a {
-  color: var(--primary);
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .agent-chat .handle {
   position: absolute;
-  right: 5px;
+  right: var(--pill-inset);
   top: 10px;
   display: flex;
   align-items: center;

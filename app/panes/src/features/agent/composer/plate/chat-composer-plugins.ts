@@ -30,9 +30,12 @@ import { htmlMarkdownRules } from '@/features/editor/markdown/plate/markdown-htm
 import { underlineMarkdownRules } from '@/features/editor/markdown/plate/markdown-underline-rules'
 import { ChatFreshTextPlugin } from '@/features/agent/transcript/plate/chat-fresh-text-plugin'
 import { ChatMissingPathPlugin } from '@/features/agent/transcript/plate/chat-missing-path-plugin'
+import { TypographicLigaturePlugin } from '@/components/editor/plugins/typographic-ligature-kit'
 import { shikiLowlight } from '@/components/editor/plugins/shiki-lowlight'
 import { CodeSyntaxLeaf } from '@/components/ui/code-block-node'
 import { CodeSyntaxLeafStatic } from '@/components/ui/code-syntax-leaf-static'
+import { CodeLeafStatic } from '@/components/ui/code-leaf-static'
+import { CodePlugin } from '@platejs/basic-nodes/react'
 import {
   CommentCodeLineElement,
   CommentTableCellElement,
@@ -89,6 +92,7 @@ export const chatComposerPlugins = [
   ...MarkFloatingToolbarKit,
   ChatFreshTextPlugin,
   ChatMissingPathPlugin,
+  TypographicLigaturePlugin,
   MarkdownPlugin.configure({
     options: {
       remarkPlugins: [remarkGfm],
@@ -103,19 +107,15 @@ const STATIC_NODE_OVERRIDES: Record<string, (typeof chatComposerPlugins)[number]
   [CalloutPlugin.key]: CalloutKitStatic[0],
   [CodeBlockPlugin.key]: ChatCodeBlockPluginStatic,
   [CodeSyntaxPlugin.key]: CodeSyntaxPlugin.withComponent(CodeSyntaxLeafStatic),
+  [CodePlugin.key]: CodePlugin.withComponent(CodeLeafStatic),
   [ParagraphPlugin.key]: ParagraphPlugin.withComponent(ParagraphElement),
   [MarkdownImageKit[0].key]: MarkdownImageKit[0].configure({
     node: { component: ChatMarkdownImageElementStatic },
   }),
 }
 
-const STATIC_EXCLUDED_KEYS = new Set(MarkFloatingToolbarKit.map((plugin) => plugin.key))
+const STATIC_EXCLUDED_KEYS: readonly string[] = MarkFloatingToolbarKit.map((plugin) => plugin.key)
 
-export const chatComposerPluginsStatic = chatComposerPlugins.reduce<typeof chatComposerPlugins>(
-  (plugins, plugin) => {
-    if (!STATIC_EXCLUDED_KEYS.has(plugin.key))
-      plugins.push(STATIC_NODE_OVERRIDES[plugin.key] ?? plugin)
-    return plugins
-  },
-  [],
+export const chatComposerPluginsStatic = chatComposerPlugins.flatMap((plugin) =>
+  STATIC_EXCLUDED_KEYS.includes(plugin.key) ? [] : [STATIC_NODE_OVERRIDES[plugin.key] ?? plugin],
 )

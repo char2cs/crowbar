@@ -48,7 +48,9 @@ export interface ChatMarkdownEditorHandle {
   insertTrigger(trigger: '@'): void
   startCommand(): void
   completeCommand(text: string): void
+  typeIn(text: string): void
   focus(): void
+  holdsFocus(): boolean
   clear(): void
 }
 
@@ -63,6 +65,7 @@ const LOCKED_WRITES = {
   insertTrigger: ignore,
   startCommand: ignore,
   completeCommand: ignore,
+  typeIn: ignore,
   clear: ignore,
 } satisfies Partial<ChatMarkdownEditorHandle>
 
@@ -94,6 +97,15 @@ function shapeOf(editor: PlateEditor): ComposerShape {
     slashQuery: line.startsWith('/') ? line.slice(1) : null,
     mentionQuery: mentionBefore(editor),
   }
+}
+
+function focusEnd(editor: PlateEditor) {
+  const end = editor.api.end([])
+  editor.tf.select(end)
+  const box = editor.api.toDOMNode(editor)
+  const caret = end && editor.api.toDOMRange({ anchor: end, focus: end })
+  if (caret) box?.ownerDocument.getSelection()?.collapse(caret.startContainer, caret.startOffset)
+  box?.focus({ preventScroll: true })
 }
 
 function loadValue(editor: PlateEditor, value: Value) {
@@ -250,6 +262,7 @@ export function ChatMarkdownEditor({
           keyPlugin,
           dropGuardPlugin,
         ],
+    value: () => (persistAs && storedDraft(persistAs)) || [],
     autoSelect: 'end',
     navigationFeedback: false,
     nodeId: true,
@@ -274,6 +287,7 @@ export function ChatMarkdownEditor({
     keepRewrite()
     report(editor.children !== loadedRef.current)
   }, [editor, keepRewrite, report])
+  const focusAtEnd = useCallback(() => focusEnd(editor), [editor])
   const focusAndReport = useCallback(() => {
     editor.tf.focus()
     report()
@@ -340,17 +354,21 @@ export function ChatMarkdownEditor({
         editor.tf.insertText(text)
         focusAndReport()
       },
-      focus: () => editor.tf.focus(),
+      typeIn: (text: string) => {
+        focusAtEnd()
+        editor.tf.insertText(text)
+        report()
+      },
+      focus: focusAtEnd,
+      holdsFocus: () => editor.api.isFocused(),
       clear: () => load(''),
     }
     return locked ? { ...handle, ...LOCKED_WRITES } : handle
-  }, [editor, focusAndReport, load, locked, report])
+  }, [editor, focusAndReport, focusAtEnd, load, locked, report])
 
   useEffect(() => {
     if (!persistAs) return
-    const saved = storedDraft(persistAs)
-    if (saved && shapeOf(editor).empty) {
-      loadValue(editor, saved)
+    if (!shapeOf(editor).empty) {
       loadedRef.current = editor.children as Value
       report(false)
     }
@@ -387,6 +405,8 @@ export function ChatMarkdownEditor({
         ref={reportHeightFrom}
         autoFocus={autoFocus && !IS_MOBILE}
         placeholder={placeholder}
+        spellCheck={false}
+        autoCorrect="off"
         aria-label={ariaLabel}
         aria-expanded={expanded}
         aria-controls={controls}

@@ -1,4 +1,5 @@
 import { ChatCircleIcon, ColumnsIcon, TerminalWindowIcon } from '@phosphor-icons/react'
+import type { Icon } from '@phosphor-icons/react'
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { Tabs } from '@/components/ui/tabs'
@@ -11,7 +12,33 @@ interface ViewSwitchProps {
   onSelect: (next: ChatPresentation) => void
 }
 
+interface Face {
+  value: ChatPresentation
+  label: string
+  Glyph: Icon
+  handsOver: boolean
+}
+
 const SEGMENT = 'h-7 w-10 rounded-full px-0 sm:h-7'
+const GLYPH_PX = 18
+const TERMINAL: ChatPresentation = 'terminal'
+
+const FACES: Face[] = [
+  { value: 'chat', label: 'Chat', Glyph: ChatCircleIcon, handsOver: true },
+  { value: TERMINAL, label: 'Terminal', Glyph: TerminalWindowIcon, handsOver: true },
+  { value: 'split', label: 'Split', Glyph: ColumnsIcon, handsOver: false },
+]
+
+function FaceTab({ face, disabled }: { face: Face; disabled: boolean }) {
+  return (
+    <SegmentedControlItem
+      render={<TabsPrimitive.Tab value={face.value} aria-label={face.label} disabled={disabled} />}
+      className={SEGMENT}
+    >
+      <face.Glyph size={GLYPH_PX} />
+    </SegmentedControlItem>
+  )
+}
 
 export function ViewSwitch({
   presentation,
@@ -19,8 +46,11 @@ export function ViewSwitch({
   handoverBlocked,
   onSelect,
 }: ViewSwitchProps) {
-  const blocked = (face: ChatPresentation) =>
-    Boolean(handoverBlocked) && (face === 'terminal') !== (presentation === 'terminal')
+  const blocked = (face: Face) =>
+    Boolean(handoverBlocked) &&
+    face.handsOver &&
+    (face.value === TERMINAL) !== (presentation === TERMINAL)
+  const faces = FACES.filter((face) => splitEnabled || face.value !== 'split')
   return (
     <Tabs
       value={presentation}
@@ -28,35 +58,12 @@ export function ViewSwitch({
       className="viewswitch gap-0"
     >
       <SegmentedControl
-        className="rounded-full"
+        className="rounded-full border border-input"
         render={<TabsPrimitive.List aria-label="View" activateOnFocus />}
       >
-        <SegmentedControlItem
-          render={<TabsPrimitive.Tab value="chat" aria-label="Chat" disabled={blocked('chat')} />}
-          className={SEGMENT}
-        >
-          <ChatCircleIcon size={18} />
-        </SegmentedControlItem>
-        <SegmentedControlItem
-          render={
-            <TabsPrimitive.Tab
-              value="terminal"
-              aria-label="Terminal"
-              disabled={blocked('terminal')}
-            />
-          }
-          className={SEGMENT}
-        >
-          <TerminalWindowIcon size={18} />
-        </SegmentedControlItem>
-        {splitEnabled && (
-          <SegmentedControlItem
-            render={<TabsPrimitive.Tab value="split" aria-label="Split" />}
-            className={SEGMENT}
-          >
-            <ColumnsIcon size={18} />
-          </SegmentedControlItem>
-        )}
+        {faces.map((face) => (
+          <FaceTab key={face.value} face={face} disabled={blocked(face)} />
+        ))}
       </SegmentedControl>
     </Tabs>
   )

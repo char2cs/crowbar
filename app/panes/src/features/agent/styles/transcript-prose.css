@@ -72,18 +72,15 @@
   font-style: italic;
 }
 .agent-chat .agent-prose blockquote {
-  border-left: 2px solid var(--border);
   padding-left: 12px;
   color: var(--muted-foreground);
   margin: 8px 0;
 }
 .agent-chat .agent-prose hr {
-  border: none;
-  border-top: 1px solid var(--border);
   margin: 12px 0;
 }
 .agent-chat .agent-prose a {
-  color: var(--md-link, var(--primary));
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -95,7 +92,7 @@
 }
 .agent-chat .agent-prose th,
 .agent-chat .agent-prose td {
-  border: 1px solid var(--border);
+  border: 1px solid var(--divider);
   padding: 5px 8px;
   text-align: left;
 }
@@ -105,9 +102,25 @@
 }
 
 .agent-chat :is(.bubble, .queued.sent) .agent-prose {
+  --bubble-rule: color-mix(in oklch, var(--primary-foreground) 45%, transparent);
   color: var(--primary-foreground);
 }
-.agent-chat :is(.bubble, .queued.sent) .agent-prose :is(strong, blockquote, pre span),
+.agent-chat
+  :is(.bubble, .queued.sent)
+  .agent-prose
+  :is(blockquote, hr, table, tr, th, td, [data-slot='checkbox']) {
+  border-color: var(--bubble-rule);
+}
+.agent-chat
+  :is(.bubble, .queued.sent)
+  .agent-prose
+  :is(hr, [data-slot='checkbox'], [data-slot='checkbox-indicator']) {
+  background: transparent;
+}
+.agent-chat :is(.bubble, .queued) .agent-prose hr {
+  min-width: 12em;
+}
+.agent-chat :is(.bubble, .queued.sent) .agent-prose :is(strong, blockquote, li, pre span),
 .agent-chat :is(.bubble, .queued.sent) .agent-prose [class*='slate-listStyleType-']::marker {
   color: inherit;
 }

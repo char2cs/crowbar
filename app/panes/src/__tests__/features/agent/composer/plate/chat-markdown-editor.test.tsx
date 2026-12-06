@@ -14,6 +14,10 @@ import {
 import { chatComposerPlugins } from '@/features/agent/composer/plate/chat-composer-plugins'
 import * as serialization from '@/features/agent/composer/plate/chat-composer-serialization'
 
+vi.hoisted(() => {
+  InputEvent.prototype.getTargetRanges = () => []
+})
+
 const createPlatePluginSpy = vi.hoisted(() => vi.fn())
 
 vi.mock('platejs/react', async (importOriginal) => {
@@ -63,6 +67,16 @@ describe('ChatMarkdownEditor — autoFocus', () => {
     platform.mobile = true
     const { getByRole } = drawEditor({ autoFocus: true })
     expect(getByRole('textbox', { name: 'Message the agent' })).not.toHaveFocus()
+  })
+})
+
+describe('ChatMarkdownEditor — platform text substitution', () => {
+  it.each([
+    ['spellcheck', 'false'],
+    ['autocorrect', 'off'],
+  ])('opts the composer out of smart substitution with %s=%s', (attribute, value) => {
+    const textbox = drawEditor().getByRole('textbox', { name: 'Message the agent' })
+    expect(textbox).toHaveAttribute(attribute, value)
   })
 })
 
@@ -119,11 +133,12 @@ function keyEvent(
 }
 
 const grabbed: { editor?: PlateEditor } = {}
-const shape = (empty: boolean, slashQuery: string | null = null) => ({
-  empty,
+const typedShape = (slashQuery: string | null = null) => ({
+  empty: false,
   slashQuery,
   mentionQuery: null,
 })
+const EMPTY_SHAPE = { empty: true, slashQuery: null, mentionQuery: null }
 
 function GrabEditor() {
   grabbed.editor = useEditorRef()
@@ -170,7 +185,7 @@ describe('ChatMarkdownEditor imperative handle', () => {
     act(() => ref.current?.insertAttachmentMarkdown('```text-attachment:abc123\nhello world\n```'))
 
     expect(ref.current?.getMarkdown()).toContain('text-attachment:abc123')
-    expect(onShapeChange).toHaveBeenLastCalledWith(shape(false), true)
+    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(), true)
   })
 
   it('settles a pending image to its real ref, an image alone being something to send', async () => {
@@ -178,7 +193,7 @@ describe('ChatMarkdownEditor imperative handle', () => {
     const { ref } = await renderEditor(onShapeChange)
     act(() => ref.current?.insertPendingImage('blob:local-preview', 'photo.png'))
     expect(ref.current?.getMarkdown()).toContain('blob:local-preview')
-    expect(onShapeChange).toHaveBeenLastCalledWith(shape(false), true)
+    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(), true)
 
     act(() =>
       ref.current?.settlePendingImage(
@@ -203,7 +218,25 @@ describe('ChatMarkdownEditor imperative handle', () => {
     expect(editable()).toBe(before)
     expect(editable()).toHaveTextContent('never mindsecond thought')
     expect(ref.current?.getMarkdown()).toBe('**never mind**\n\nsecond thought')
-    expect(onShapeChange).toHaveBeenLastCalledWith(shape(false), false)
+    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(), false)
+  })
+
+  it('takes focus with the caret already after the draft, so the first key lands at its end', async () => {
+    const { ref, editable } = await renderEditor(vi.fn())
+    await act(async () => ref.current?.setMarkdown('hello'))
+    act(() => (document.activeElement as HTMLElement | null)?.blur())
+    document.getSelection()!.removeAllRanges()
+
+    let atFocus: [string | null | undefined, number] | null = null
+    const takeCaret = () => {
+      const caret = document.getSelection()!
+      atFocus = [caret.anchorNode?.textContent, caret.anchorOffset]
+    }
+    editable()?.addEventListener('focus', takeCaret, { once: true })
+    ref.current?.focus()
+
+    expect(atFocus).toEqual(['hello', 5])
+    expect(editable()).toHaveFocus()
   })
 
   it('empties the box through clear, with nothing left to undo', async () => {
@@ -215,7 +248,7 @@ describe('ChatMarkdownEditor imperative handle', () => {
     act(() => grabbed.editor!.undo())
 
     expect(ref.current?.getMarkdown()).toBe('')
-    expect(onShapeChange).toHaveBeenLastCalledWith(shape(true), false)
+    expect(onShapeChange).toHaveBeenLastCalledWith(EMPTY_SHAPE, false)
   })
 })
 
@@ -226,14 +259,14 @@ describe('ChatMarkdownEditor shape and commits', () => {
     const { type } = await renderEditor(onShapeChange)
 
     await type('/')
-    expect(onShapeChange).toHaveBeenLastCalledWith(shape(false, ''), true)
+    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(''), true)
     await type('Rev')
-    expect(onShapeChange).toHaveBeenLastCalledWith(shape(false, 'Rev'), true)
+    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape('Rev'), true)
     await act(async () => {
       const editor = grabbed.editor!
       editor.tf.delete({ at: { anchor: editor.api.start([])!, focus: editor.api.end([])! } })
     })
-    expect(onShapeChange).toHaveBeenLastCalledWith(shape(true), true)
+    expect(onShapeChange).toHaveBeenLastCalledWith(EMPTY_SHAPE, true)
     expect(serialize).not.toHaveBeenCalled()
   })
 
@@ -243,7 +276,7 @@ describe('ChatMarkdownEditor shape and commits', () => {
 
     await type('hi')
 
-    expect(onShapeChange).toHaveBeenLastCalledWith(shape(false), true)
+    expect(onShapeChange).toHaveBeenLastCalledWith(typedShape(), true)
     expect(counter.commits).toBe(1)
   })
 
@@ -318,7 +351,7 @@ describe('ChatMarkdownEditor key handling', () => {
     const [passedEvent, readMarkdown, caret, passedShape] = onKeyDown.mock.calls[0]!
     expect(passedEvent).toBe(event)
     expect(caret).toEqual({ atStart: false, atEnd: true })
-    expect(passedShape).toEqual(shape(false))
+    expect(passedShape).toEqual(typedShape())
     expect(readMarkdown()).toBe('hi')
   })
 

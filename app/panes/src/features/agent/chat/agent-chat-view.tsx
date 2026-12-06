@@ -12,11 +12,7 @@ import { declaredModel } from '@/features/agent/lib/staged-selection'
 import type { RowActions } from '@/features/agent/transcript/rows/transcript-row'
 import type { AgentTerminalAnswer } from '@/features/agent/api/agent-chat-reads'
 import type { AgentProvider, PromptMoment } from '@/features/agent/api/agent-providers-api'
-import {
-  acceptsTyping,
-  OFFLINE_SEND_REASON,
-  resolveComposerState,
-} from '@/features/agent/composer/lib/composer-state'
+import { OFFLINE_SEND_REASON } from '@/features/agent/composer/lib/composer-state'
 import {
   ComposerSlashPicker,
   type PickerItem,
@@ -46,7 +42,6 @@ import { useComposerDraft } from '@/features/agent/chat/use-composer-draft'
 import { ChatWorkingLine } from '@/features/agent/chat/chat-working-line'
 import { promptTexts, useComposerFacts } from '@/features/agent/chat/use-composer-facts'
 import { useDock } from '@/features/agent/chat/use-dock'
-import { useTypeToFocus } from '@/features/agent/chat/use-type-to-focus'
 import { useChatFeed, useFeedError } from '@/features/agent/hooks/use-chat-feed'
 import { useChatTelemetry } from '@/features/agent/hooks/use-chat-entity'
 import {
@@ -280,23 +275,6 @@ export function AgentChatView({
       shape,
     )
 
-  const composerState = () =>
-    resolveComposerState({
-      live: canSend,
-      offline,
-      submitUnavailable: prompts.unsupported,
-      terminalWait,
-      compacting,
-      asks: facts.asks,
-      feedError: unfollowed,
-    })
-  useTypeToFocus({
-    wsId,
-    watched: active && visible && isActivePane,
-    canType: () => acceptsTyping(composerState()),
-    onText: (text) => load(composer.read() + text),
-  })
-
   const permissionTarget = { wsId, chatId, levels: provider?.permissionLevels }
   const selection = {
     provider: effectiveProvider,
@@ -407,7 +385,7 @@ export function AgentChatView({
               composer={{
                 greeting,
                 editorRef: composer.editorRef,
-                focused: isActivePane,
+                focused: active && visible && isActivePane,
                 asks: facts.asks,
                 providerLabel,
                 live: canSend,

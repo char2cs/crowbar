@@ -28,7 +28,7 @@ use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::picture::pictures::Pictures;
 use crate::pane_host::reconcile::failures::Failures;
 use crate::scheme::{DroppedFiles, OriginTable, PaneMenus, PaneTables};
-use crate::slot::{Config, Factory, Gate, IpcMessage, Pool};
+use crate::slot::{Config, Factory, Gate, Inbound, Pool};
 
 pub struct PaneHost {
     pub(crate) registry: PaneRegistry,
@@ -48,7 +48,7 @@ pub struct PaneHost {
     pub(crate) agents_revision: u64,
     pub(crate) focused: Option<PaneId>,
     pub(crate) keyboard: Keyboard,
-    pub(crate) inbox: async_channel::Receiver<IpcMessage>,
+    pub(crate) inbox: async_channel::Receiver<Inbound>,
     pub(crate) gate: Arc<Gate>,
     pub(crate) pictures: Pictures,
     pub(crate) config: Config,
@@ -115,7 +115,7 @@ impl PaneHost {
     }
 
     #[must_use]
-    pub fn inbox(&self) -> async_channel::Receiver<IpcMessage> {
+    pub fn inbox(&self) -> async_channel::Receiver<Inbound> {
         self.inbox.clone()
     }
 

@@ -17,4 +17,4 @@ pub use pane_host::{
 };
 pub use protocol::PaneOrigin;
 pub use scheme::{Assignment, MenuAsk, OriginTable, PaneMenus, PaneProtocol, PaneTables};
-pub use slot::{Config, HostEvent, IpcMessage};
+pub use slot::{Config, HostEvent, Inbound, IpcMessage};

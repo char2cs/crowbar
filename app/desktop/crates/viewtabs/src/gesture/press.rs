@@ -5,6 +5,7 @@ const THRESHOLD: f32 = 8.0;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Press {
     pub(crate) index: usize,
+    pub(crate) member: Option<usize>,
     pub(crate) origin: Point<Pixels>,
 }
 
@@ -29,6 +30,7 @@ mod tests {
     fn a_press_becomes_a_drag_after_more_than_eight_pixels() {
         let press = Press {
             index: 0,
+            member: None,
             origin: point(px(100.0), px(20.0)),
         };
         assert!(

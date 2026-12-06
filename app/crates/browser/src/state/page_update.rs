@@ -1,6 +1,3 @@
-use serde::{Deserialize, Serialize};
-
-use crate::address::PageUrl;
 use crate::selection::PickReport;
 use crate::state::agent_answer::AgentAnswer;
 
@@ -8,8 +5,7 @@ const MAX_TITLE_CHARS: usize = 200;
 const MAX_FAILURE_CHARS: usize = 200;
 const MAX_REPLY_BYTES: usize = 8 << 20;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "page", rename_all = "snake_case")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum PageUpdate {
     Loading { url: String },
@@ -29,25 +25,6 @@ impl PageUpdate {
         }
     }
 
-    #[must_use]
-    pub fn encode(&self) -> String {
-        serde_json::to_string(self).unwrap_or_default()
-    }
-
-    #[must_use]
-    pub fn decode(text: &str) -> Option<Self> {
-        let update: Self = serde_json::from_str(text).ok()?;
-        match &update {
-            Self::Loading { url } | Self::Loaded { url } => {
-                PageUrl::is_loadable(url).then_some(update)
-            },
-            Self::Title { .. }
-            | Self::Picked { .. }
-            | Self::PickEnded
-            | Self::PickFailed { .. }
-            | Self::AgentReply { .. } => Some(update),
-        }
-    }
     #[must_use]
     pub fn from_page_message(text: &str) -> Option<Self> {
         let message: serde_json::Value = serde_json::from_str(text).ok()?;
@@ -101,35 +78,6 @@ fn pick_update(body: &serde_json::Value) -> Option<PageUpdate> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn an_update_survives_the_trip() {
-        let cases = [
-            PageUpdate::Loading {
-                url: "https://a.test/".into(),
-            },
-            PageUpdate::Loaded {
-                url: "about:blank".into(),
-            },
-            PageUpdate::title("Hello"),
-        ];
-        for update in cases {
-            assert_eq!(PageUpdate::decode(&update.encode()), Some(update));
-        }
-    }
-
-    #[test]
-    fn foreign_text_and_unloadable_addresses_are_dropped() {
-        let cases = [
-            r#"{"sdk":1,"kind":"command.run","command":"x/y"}"#,
-            r#"{"page":"loaded","url":"file:///etc/passwd"}"#,
-            r#"{"page":"loading","url":"crowbar://core/x"}"#,
-            "not json",
-        ];
-        for text in cases {
-            assert_eq!(PageUpdate::decode(text), None, "{text}");
-        }
-    }
 
     fn kind_of(text: &str) -> &'static str {
         match PageUpdate::from_page_message(text) {

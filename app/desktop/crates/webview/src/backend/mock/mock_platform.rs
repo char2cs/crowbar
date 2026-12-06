@@ -8,6 +8,7 @@ use crate::backend::view::view_capture::{Captured, Revealed};
 use crate::error::{Error, Result};
 use crate::view::Id;
 use crate::view::IpcHandler;
+use crate::view::{PageEvent, PageHandler};
 
 type Reply = Box<dyn Fn(String) + Send>;
 
@@ -15,6 +16,7 @@ type Reply = Box<dyn Fn(String) + Send>;
 pub struct MockPlatform {
     pub(crate) calls: RefCell<Vec<Call>>,
     pub(crate) live: RefCell<HashMap<Id, IpcHandler>>,
+    pub(crate) pages: RefCell<HashMap<Id, PageHandler>>,
     pub(crate) fail_next_create: Cell<bool>,
     pub(crate) chosen: RefCell<Vec<PathBuf>>,
     pub(crate) picked: RefCell<Option<Vec<usize>>>,
@@ -86,6 +88,20 @@ impl MockPlatform {
             .ok_or(Error::UnknownWebView(id))?;
         handler(text.to_owned());
         Ok(())
+    }
+
+    pub fn simulate_page(
+        &self,
+        id: Id,
+        event: PageEvent,
+    ) -> Result<bool> {
+        let handler = self
+            .pages
+            .borrow()
+            .get(&id)
+            .cloned()
+            .ok_or(Error::UnknownWebView(id))?;
+        Ok(handler(event))
     }
 
     pub fn answer(
@@ -192,6 +208,9 @@ mod tests {
         }),
         ("destroy", |mock, id| mock.destroy(id)),
         ("ipc", |mock, id| mock.simulate_ipc(id, "x")),
+        ("page", |mock, id| {
+            mock.simulate_page(id, PageEvent::Pressed).map(drop)
+        }),
     ];
 
     #[test]
@@ -225,6 +244,22 @@ mod tests {
             ["hello"],
             "only view 1 saw its message"
         );
+    }
+
+    #[test]
+    fn a_page_event_reaches_the_page_handler_of_its_view_until_the_view_is_gone() {
+        let mock = MockPlatform::default();
+        let mut with_page = config(Arc::new(|_| {}));
+        with_page.on_page = Some(Arc::new(|event| event == PageEvent::Pressed));
+        mock.create(Id(1), ParentWindow::X11(1), with_page).unwrap();
+        let answers = (
+            mock.simulate_page(Id(1), PageEvent::Pressed).unwrap(),
+            mock.simulate_page(Id(1), PageEvent::Title("t".into()))
+                .unwrap(),
+        );
+        mock.destroy(Id(1)).unwrap();
+        let gone = mock.simulate_page(Id(1), PageEvent::Pressed).is_err();
+        assert_eq!((answers, gone), ((true, false), true));
     }
 
     #[test]

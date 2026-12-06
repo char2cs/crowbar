@@ -12,7 +12,7 @@ use crate::event::Event;
 use crate::gesture::{DragSession, TabDrop};
 use crate::span::Span;
 use crate::strip_metrics::{BODY_INSET, BODY_TOP, JOINED_DEPTH, ROW_HEIGHT, body_width};
-use crate::tab::{CloseAction, ShellLook, TabShell, TabView};
+use crate::tab::{CloseAction, MemberPress, ShellLook, TabShell, TabView};
 use crate::tab_bar::easing::tab_fades::separator_hidden;
 use crate::tab_bar::render::menu_action;
 use crate::tab_bar::{TabBar, position};
@@ -59,7 +59,7 @@ impl TabBar {
             .on_hover(Self::hover_action(id, cx))
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(move |this, event, _, cx| this.pressed(index, event, cx)),
+                cx.listener(move |this, event, _, cx| this.pressed((index, None), event, cx)),
             )
             .child(clipped(shown, width, [separator, body]))
             .into_any_element()
@@ -72,6 +72,11 @@ impl TabBar {
         cx: &mut Context<'_, Self>,
     ) -> TabShell {
         let at = ((self.clock)(), Motion::of(cx));
+        let bar = cx.entity();
+        let on_member_press: MemberPress = Rc::new(move |member, event, cx| {
+            bar.update(cx, |bar, cx| bar.pressed((index, Some(member)), event, cx));
+            cx.stop_propagation();
+        });
         TabShell {
             id: ("tab", tab.id.0).into(),
             members: tab.members.clone(),
@@ -82,6 +87,7 @@ impl TabBar {
             depth: Some(JOINED_DEPTH),
             lift: 0.0,
             on_close: (!tab.pinned).then(|| Self::close_action(tab.id, cx)),
+            on_member_press: Some(on_member_press),
             pinned: tab.pinned,
         }
     }

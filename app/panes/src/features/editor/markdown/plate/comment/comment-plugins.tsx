@@ -16,6 +16,7 @@ import { CalloutKit } from '@/components/editor/plugins/callout-kit'
 import { LinkKit } from '@/components/editor/plugins/link-kit'
 import { ListKit } from '@/components/editor/plugins/list-kit'
 import { MarkFloatingToolbarKit } from '@/components/editor/plugins/mark-floating-toolbar-kit'
+import { TypographicLigaturePlugin } from '@/components/editor/plugins/typographic-ligature-kit'
 
 import { calloutMarkdownRules } from '../markdown-callout-rules'
 import { htmlMarkdownRules } from '../markdown-html-rules'
@@ -48,6 +49,7 @@ export const commentPlugins = [
   }),
   CodeLinePlugin.withComponent(CommentCodeLineElement),
   ...MarkFloatingToolbarKit,
+  TypographicLigaturePlugin,
   MarkdownPlugin.configure({
     options: {
       remarkPlugins: [remarkGfm],

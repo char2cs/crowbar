@@ -47,7 +47,7 @@
 .agent-chat .activity-turn-diff {
   width: 100%;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  border: 1px solid var(--divider);
   border-radius: var(--radius-lg);
 }
 
@@ -55,7 +55,7 @@
   min-width: 0;
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  border: 1px solid var(--divider);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--muted) 22%, transparent);
   color: var(--muted-foreground);

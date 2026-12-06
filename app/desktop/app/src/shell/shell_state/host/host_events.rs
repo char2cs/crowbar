@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use browser::PageUrl;
-use panehost::{HostEvent, IpcMessage, LayoutSnapshot, Overlays, PaneKinds, VisiblePane};
+use panehost::{HostEvent, Inbound, LayoutSnapshot, Overlays, PaneKinds, VisiblePane};
 use protocol::PaneId;
 use webview::ParentWindow;
 
@@ -44,7 +44,7 @@ impl ShellState {
 
     pub(crate) fn handle_ipc(
         &mut self,
-        message: IpcMessage,
+        message: impl Into<Inbound>,
     ) -> Outcome {
         match self.host.handle_ipc(message, self.history.layout()) {
             Ok(events) => self.react(events),
@@ -216,6 +216,7 @@ fn log_failure<E: std::fmt::Display>(served: Result<(), E>) {
 
 #[cfg(test)]
 mod tests {
+    use panehost::IpcMessage;
     use protocol::{PaneFrame, PaneState, PaneTitle, encode};
     use serde_json::json;
     use webview::Call;
@@ -247,11 +248,16 @@ mod tests {
     fn a_pointer_move_over_a_page_is_reported_with_the_pane_and_point() {
         let mut rig = shell_rig();
         let pane = synced_chat(&mut rig);
-        let text = r#"{"sdk":1,"kind":"shell.pointer","x":3.5,"y":120.0}"#.to_owned();
-        let outcome = rig.shell.handle_ipc(IpcMessage {
-            pane: pane.clone(),
-            text,
+        let views = rig.mock.calls().into_iter();
+        let mut created = views.filter_map(|call| match call {
+            Call::Create { id, .. } => Some(id),
+            _ => None,
         });
+        let view = created.next().expect("the chat's view");
+        let moved = webview::PageEvent::PointerMoved { x: 3.5, y: 120.0 };
+        rig.mock.simulate_page(view, moved).unwrap();
+        let inbound = rig.shell.host().inbox().try_recv().unwrap();
+        let outcome = rig.shell.handle_ipc(inbound);
         assert_eq!(outcome.pointer, Some((pane, 3.5, 120.0)), "the latest move");
     }
 

@@ -11,25 +11,30 @@ use raw_window_handle::{
 };
 
 mod clip_mask;
+mod clip_state;
 mod drop_points;
+mod on_press;
 mod page_keys;
 pub(crate) mod page_picture;
 pub(crate) mod page_pixels;
+mod page_press;
 pub(crate) mod picture_answer;
 
 use crate::error::Error;
 use crate::macos::appkit_parent::AppkitParent;
-use crate::macos::clip_shape::{CORNERS, ClipShape};
+use crate::macos::clip_shape::CORNERS;
+use crate::macos::page_clip::clip_state::ClipState;
 use crate::macos::page_clip::page_keys::{hand_keys_up, keep_from_holder};
 pub use drop_points::DropPoints;
 #[cfg(feature = "appkit-probe")]
 pub use drop_points::{file_drag_target, web_page};
+pub use on_press::OnPress;
 
 define_class!(
     // PLATFORM: macos a child view paints and takes the pointer as a rectangle unless its holder says otherwise.
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
-    #[ivars = Cell<ClipShape>]
+    #[ivars = ClipState]
     #[derive(Debug)]
     struct ClipView;
 
@@ -55,13 +60,18 @@ impl ClipView {
         // SAFETY: the superview is read on the main thread, which owns the tree.
         let above = unsafe { self.superview() };
         let local = self.convertPoint_fromView(point, above.as_deref());
-        if self.ivars().get().cuts(local) {
+        if self.ivars().shape.get().cuts(local) {
             return None;
         }
         // SAFETY: `hitTest:` of the superclass takes a point and returns a view or nil.
         let hit: Option<Retained<NSView>> = unsafe { msg_send![super(self), hitTest: point] };
         let own: &NSView = self;
-        hit.filter(|view| !std::ptr::eq(Retained::as_ptr(view), std::ptr::from_ref(own)))
+        let page =
+            hit.filter(|view| !std::ptr::eq(Retained::as_ptr(view), std::ptr::from_ref(own)));
+        if page.is_some() {
+            self.report_a_press();
+        }
+        page
     }
 }
 
@@ -70,9 +80,16 @@ pub struct PageClip(Retained<ClipView>);
 
 impl PageClip {
     #[expect(unsafe_code, reason = "calls NSView's designated initializer")]
-    pub fn within(parent: &AppkitParent) -> Result<Self, Error> {
+    pub fn within(
+        parent: &AppkitParent,
+        on_press: Option<OnPress>,
+    ) -> Result<Self, Error> {
         let main_thread = objc2::MainThreadMarker::new().ok_or(Error::Clip)?;
-        let this = ClipView::alloc(main_thread).set_ivars(Cell::default());
+        let state = ClipState {
+            shape: Cell::default(),
+            on_press,
+        };
+        let this = ClipView::alloc(main_thread).set_ivars(state);
         // SAFETY: `initWithFrame:` is NSView's designated initializer and takes a rectangle.
         let view: Retained<ClipView> =
             unsafe { msg_send![super(this), initWithFrame: CGRect::ZERO] };

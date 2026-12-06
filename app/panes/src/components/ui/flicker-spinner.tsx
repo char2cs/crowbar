@@ -11,6 +11,8 @@ const SPINNERS = Object.values(
 const KEYFRAMES =
   '@keyframes flicker-strip{from{transform:translateX(0)}to{transform:translateX(-100%)}}'
 
+const INK = { color: 'var(--foreground)' }
+
 const strips = new Map<number, ReturnType<typeof buildFlickerStrip>>()
 function stripFor(index: number): ReturnType<typeof buildFlickerStrip> {
   if (!strips.has(index)) strips.set(index, buildFlickerStrip(SPINNERS[index] ?? ''))
@@ -20,7 +22,7 @@ function stripFor(index: number): ReturnType<typeof buildFlickerStrip> {
 export function FlickerSpinner({
   className,
   ...props
-}: React.ComponentProps<'span'>): React.ReactElement {
+}: Omit<React.ComponentProps<'span'>, 'style'>): React.ReactElement {
   const [index] = useState(() => Math.floor(Math.random() * SPINNERS.length))
   const strip = stripFor(index)
   const boxRef = useRef<HTMLSpanElement>(null)
@@ -50,6 +52,7 @@ export function FlickerSpinner({
         'relative inline-flex size-4 shrink-0 items-center justify-center overflow-hidden',
         className,
       )}
+      style={INK}
       {...props}
     >
       <style href="flicker-strip" precedence="default">

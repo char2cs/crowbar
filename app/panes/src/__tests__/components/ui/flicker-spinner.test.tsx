@@ -62,6 +62,14 @@ describe('FlickerSpinner', () => {
     expect(getByRole('status').className).toContain('size-3.5')
   })
 
+  it.each(['size-4', 'size-4 text-primary', 'size-3 text-muted-foreground'])(
+    'paints in its surface foreground when its caller asks for %s',
+    (className) => {
+      const { getByRole } = render(<FlickerSpinner className={className} />)
+      expect(getByRole('status').style.color).toBe('var(--foreground)')
+    },
+  )
+
   it('has an accessible loading label', () => {
     const { getByRole } = render(<FlickerSpinner />)
     expect(getByRole('status')).toHaveAttribute('aria-label', 'Loading')

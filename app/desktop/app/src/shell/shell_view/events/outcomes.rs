@@ -198,10 +198,12 @@ mod tests {
     use protocol::{DocumentPath, OpenMode, PaneFrame, PaneOpen, PaneTypeId, Params, encode};
 
     use super::*;
-    use crate::panes::kinds::core_panes::{BROWSER, EDITOR, REVIEW};
+    use crate::panes::kinds::core_panes::{EDITOR, REVIEW};
     use crate::panes::kinds::pane_spec::PaneSpec;
-    use crate::shell::shell_view::test_support::panes_of;
-    use crate::shell::shell_view::tests::{Opened, PLACED, open_started_shell};
+    use crate::shell::shell_view::test_support::{keys_after, panes_of};
+    use crate::shell::shell_view::tests::{
+        Opened, PLACED, open_started_shell, own_keyboard_by_page,
+    };
     use crate::test_support::{open_chat_beside, sync_shown};
 
     fn shows(call: &webview::Call) -> bool {
@@ -291,22 +293,39 @@ mod tests {
         }
     }
 
-    fn drop_on_a_browser(
+    fn open_a_browser(
         shell: &mut ShellView,
         chat: &PaneId,
-        window: &mut gpui::Window,
-        cx: &mut Context<'_, ShellView>,
     ) {
-        let text = r#"{"sdk":1,"kind":"shell.files-dropped","paths":["/a/notes.md"],"x":1,"y":2}"#;
         let spec = PaneSpec::agent_browser("b1", "t1", Some("https://a.test/")).unwrap();
         shell.state.open_spec_onto((spec, chat));
         sync_shown(&mut shell.state);
-        let pane = panes_of(shell, BROWSER).remove(0);
-        let message = panehost::IpcMessage {
-            pane,
-            text: text.into(),
+    }
+
+    fn browser_view(opened: &Opened) -> webview::Id {
+        let views = opened.mock.calls().into_iter();
+        let mut browsers = views.filter_map(|call| match call {
+            webview::Call::Create {
+                id,
+                kind: webview::Kind::Browser,
+                ..
+            } => Some(id),
+            _ => None,
+        });
+        browsers.next().expect("the browser's view")
+    }
+
+    fn drop_on_the_browser(opened: &mut Opened) {
+        let dropped = webview::PageEvent::FilesDropped {
+            paths: vec!["/a/notes.md".into()],
+            x: 1.0,
+            y: 2.0,
         };
-        shell.on_ipc(message, window, cx);
+        opened
+            .mock
+            .simulate_page(browser_view(opened), dropped)
+            .unwrap();
+        opened.window.run_until_parked();
     }
 
     fn editor_groups(shell: &ShellView) -> Vec<PaneId> {
@@ -322,16 +341,47 @@ mod tests {
     fn a_file_dropped_on_a_browser_page_opens_in_the_browser_s_group(cx: &mut TestAppContext) {
         let mut opened = open_started_shell(cx);
         let chat = opened.pane.clone();
-        opened
-            .shell
-            .update_in(&mut opened.window, |shell, window, cx| {
-                drop_on_a_browser(shell, &chat, window, cx);
-            });
-        opened.window.run_until_parked();
+        opened.shell.update(&mut opened.window, |shell, _| {
+            open_a_browser(shell, &chat);
+        });
+        drop_on_the_browser(&mut opened);
         let held_by = opened
             .shell
             .read_with(&opened.window, |shell, _| editor_groups(shell));
         assert_eq!(held_by, [chat], "one editor, in the browser's group");
+    }
+
+    fn focus_and_keys(opened: &mut Opened) -> (Option<PaneId>, Option<webview::Id>) {
+        let focused = opened.shell.read_with(&opened.window, |shell, _| {
+            shell.state.showing().and_then(|tab| tab.focused().cloned())
+        });
+        (focused, opened.mock.calls().iter().fold(None, keys_after))
+    }
+
+    #[gpui::test]
+    fn a_native_press_into_a_browser_page_moves_focus_and_the_keyboard_from_its_chat(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open_started_shell(cx);
+        let chat = opened.pane.clone();
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            open_a_browser(shell, &chat);
+            let focus = Command::FocusPane { pane: chat.clone() };
+            shell.apply_guarded(vec![focus], cx);
+        });
+        own_keyboard_by_page(&mut opened);
+        let site = browser_view(&opened);
+        let browser = opened.shell.read_with(&opened.window, |shell, _| {
+            let panes = shell.state.showing().map(layout::Tab::pane_ids);
+            panes.into_iter().flatten().find(|pane| *pane != chat)
+        });
+        let before = focus_and_keys(&mut opened);
+        let pressed = webview::PageEvent::Pressed;
+        opened.mock.simulate_page(site, pressed).unwrap();
+        opened.window.run_until_parked();
+        assert_eq!(before.0, Some(chat), "the chat had focus");
+        assert_ne!(before.1, Some(site), "the site had no keys");
+        assert_eq!(focus_and_keys(&mut opened), (browser, Some(site)));
     }
 
     #[gpui::test]

@@ -3,32 +3,29 @@ use std::sync::Mutex;
 
 use protocol::PaneId;
 
-use crate::slot::inbox::drop_message::DROP_KIND;
-use crate::slot::inbox::focus_message::FOCUS_KIND;
 use crate::slot::inbox::frame_kind::FrameKind;
+use crate::slot::inbox::host_report::HostReport;
+use crate::slot::inbox::inbound::Inbound;
 use crate::slot::inbox::ipc_message::IpcMessage;
-use crate::slot::inbox::ipc_notice::IpcNotice;
-use crate::slot::inbox::pointer_message::POINTER_KIND;
 
 pub(crate) const COALESCABLE_BACKLOG: usize = 256;
 pub(crate) const MAX_MESSAGE_BYTES: usize = 1 << 20;
 const COALESCABLE_KINDS: [&str; 3] = ["pane.setState", "pane.setTitle", "shell.hover"];
-const HOST_KINDS: [&str; 3] = [DROP_KIND, FOCUS_KIND, POINTER_KIND];
 
 pub(crate) struct Gate {
-    sink: async_channel::Sender<IpcMessage>,
+    sink: async_channel::Sender<Inbound>,
     dropped: Mutex<BTreeMap<PaneId, u64>>,
 }
 
 impl Gate {
-    pub(crate) fn new(sink: async_channel::Sender<IpcMessage>) -> Self {
+    pub(crate) fn new(sink: async_channel::Sender<Inbound>) -> Self {
         Self {
             sink,
             dropped: Mutex::default(),
         }
     }
 
-    pub(crate) fn sink(&self) -> async_channel::Sender<IpcMessage> {
+    pub(crate) fn sink(&self) -> async_channel::Sender<Inbound> {
         self.sink.clone()
     }
 
@@ -38,16 +35,13 @@ impl Gate {
         text: &str,
     ) {
         if text.len() > MAX_MESSAGE_BYTES {
-            return self.push(pane, IpcNotice::Oversized(text.len()).encode());
-        }
-        if is_host_made(text) {
-            tracing::warn!(%pane, "a page posted a frame only the host makes; dropped");
-            return;
+            return self.push(Inbound::host(pane, HostReport::Oversized(text.len())));
         }
         if self.sink.len() >= COALESCABLE_BACKLOG && is_coalescable(text) {
             return self.drop_frame(pane);
         }
-        self.push(pane, text.to_owned());
+        let text = text.to_owned();
+        self.push(IpcMessage { pane, text }.into());
     }
 
     pub(crate) fn take_dropped(
@@ -75,34 +69,18 @@ impl Gate {
             *count == 1
         };
         if first {
-            self.push(pane, IpcNotice::Dropped.encode());
+            self.push(Inbound::host(pane, HostReport::Coalesced));
         }
     }
 
     fn push(
         &self,
-        pane: PaneId,
-        text: String,
+        inbound: Inbound,
     ) {
-        if self.sink.try_send(IpcMessage { pane, text }).is_err() {
+        if self.sink.try_send(inbound).is_err() {
             tracing::warn!("the pane host inbox is closed; a pane message was lost");
         }
     }
-}
-
-fn is_host_made(text: &str) -> bool {
-    if IpcNotice::parse(text).is_some() {
-        return true;
-    }
-    if !HOST_KINDS.iter().any(|kind| text.contains(kind)) {
-        return false;
-    }
-    serde_json::from_str::<serde_json::Value>(text).is_ok_and(|value| {
-        value
-            .get("kind")
-            .and_then(serde_json::Value::as_str)
-            .is_some_and(|kind| HOST_KINDS.contains(&kind))
-    })
 }
 
 fn is_coalescable(text: &str) -> bool {
@@ -114,13 +92,22 @@ fn is_coalescable(text: &str) -> bool {
 mod tests {
     use super::*;
 
-    fn gate() -> (Gate, async_channel::Receiver<IpcMessage>) {
+    fn gate() -> (Gate, async_channel::Receiver<Inbound>) {
         let (sink, inbox) = async_channel::unbounded();
         (Gate::new(sink), inbox)
     }
 
     fn pane() -> PaneId {
         PaneId::new("p1").unwrap()
+    }
+
+    fn page(text: &str) -> Inbound {
+        let text = text.to_owned();
+        IpcMessage { pane: pane(), text }.into()
+    }
+
+    fn refused(report: HostReport) -> Inbound {
+        Inbound::host(pane(), report)
     }
 
     const REGISTER: &str =
@@ -137,39 +124,34 @@ mod tests {
         gate.admit(pane(), TITLE);
         gate.admit(pane(), TITLE);
         gate.admit(pane(), REGISTER);
-        let queued: Vec<String> = std::iter::from_fn(|| inbox.try_recv().ok())
+        let queued: Vec<Inbound> = std::iter::from_fn(|| inbox.try_recv().ok())
             .skip(COALESCABLE_BACKLOG)
-            .map(|message| message.text)
             .collect();
         assert_eq!(
             queued,
-            [IpcNotice::Dropped.encode(), REGISTER.to_owned()],
+            [refused(HostReport::Coalesced), page(REGISTER)],
             "one notice for the burst, then the register"
         );
         assert_eq!(gate.take_dropped(&pane()), 2, "counted");
         assert_eq!(gate.take_dropped(&pane()), 0, "taken once");
     }
 
-    const FORGED: [&str; 4] = [
+    const SHELL_CASES: [&str; 5] = [
         r#"{"sdk":1,"kind":"shell.files-dropped","paths":["/etc/hosts"],"x":1,"y":2}"#,
         r#"{"kind":"shell.files-dropped","kind":"shell.files-dropped","paths":[],"x":1,"y":2}"#,
         r#"{"sdk":1,"kind":"shell.focus"}"#,
         r#"{"sdk":1,"kind":"shell.pointer","x":1,"y":2}"#,
+        "\u{1}dropped",
     ];
 
     #[test]
-    fn a_page_cannot_post_a_frame_only_the_host_makes() {
+    fn whatever_a_page_posts_arrives_as_that_page_and_never_as_the_host() {
         let (gate, inbox) = gate();
-        let notice = IpcNotice::Dropped.encode();
-        for text in FORGED.iter().copied().chain([notice.as_str()]) {
+        for text in SHELL_CASES {
             gate.admit(pane(), text);
         }
-        let mention = r#"{"sdk":1,"kind":"pane.setTitle","title":"shell.files-dropped"}"#;
-        gate.admit(pane(), mention);
-        let admitted: Vec<String> = std::iter::from_fn(|| inbox.try_recv().ok())
-            .map(|message| message.text)
-            .collect();
-        assert_eq!(admitted, [mention.to_owned()], "only the page's own frame");
+        let admitted: Vec<Inbound> = std::iter::from_fn(|| inbox.try_recv().ok()).collect();
+        assert_eq!(admitted, SHELL_CASES.map(page));
     }
 
     #[test]
@@ -177,8 +159,8 @@ mod tests {
         let (gate, inbox) = gate();
         gate.admit(pane(), &"x".repeat(MAX_MESSAGE_BYTES + 1));
         assert_eq!(
-            inbox.try_recv().unwrap().text,
-            IpcNotice::Oversized(MAX_MESSAGE_BYTES + 1).encode(),
+            inbox.try_recv().ok(),
+            Some(refused(HostReport::Oversized(MAX_MESSAGE_BYTES + 1))),
             "notice"
         );
     }

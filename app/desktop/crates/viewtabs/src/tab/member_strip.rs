@@ -1,10 +1,11 @@
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
-    Styled, div, px,
+    AnyElement, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, MouseButton,
+    ParentElement, Styled, div, px,
 };
 use ui::text_size;
 
+use crate::tab::MemberPress;
 use crate::tab::faded_label::FadedLabel;
 use crate::tab::member_focus::MemberFocus;
 use crate::tab::member_icon::member_icon;
@@ -20,20 +21,41 @@ const DIMMED_ALPHA: f32 = 0.5;
 pub(crate) fn member_strip(
     id: ElementId,
     members: Vec<MemberView>,
-    paint: StripPaint,
+    (paint, on_press): (StripPaint, Option<MemberPress>),
 ) -> impl Iterator<Item = AnyElement> {
     members
         .into_iter()
         .enumerate()
         .flat_map(move |(index, member)| {
             let spinner = ElementId::from((id.clone(), format!("spin{index}")));
-            let icon = member_icon(spinner, &member, paint);
-            let dimmed = dims(paint.look, member.focus);
-            let row =
-                member_row(icon, &member, paint.ink).when(dimmed, |row| row.opacity(DIMMED_ALPHA));
+            let row = member_element(&member, spinner, paint);
+            let row = pressable(row, index, on_press.clone());
             let before = (index > 0).then(|| divider(paint.ink).into_any_element());
             before.into_iter().chain([row.into_any_element()])
         })
+}
+
+fn member_element(
+    member: &MemberView,
+    spinner: ElementId,
+    paint: StripPaint,
+) -> gpui::Div {
+    let icon = member_icon(spinner, member, paint);
+    let dimmed = dims(paint.look, member.focus);
+    member_row(icon, member, paint.ink).when(dimmed, |row| row.opacity(DIMMED_ALPHA))
+}
+
+fn pressable(
+    row: gpui::Div,
+    index: usize,
+    on_press: Option<MemberPress>,
+) -> gpui::Div {
+    let Some(press) = on_press else {
+        return row;
+    };
+    row.on_mouse_down(MouseButton::Left, move |event, _, cx| {
+        press(index, event, cx);
+    })
 }
 
 fn dims(
@@ -48,7 +70,9 @@ fn member_row(
     member: &MemberView,
     ink: Hsla,
 ) -> gpui::Div {
+    let pane = member.pane.clone();
     div()
+        .debug_selector(move || format!("tab-member-{pane}"))
         .flex()
         .flex_1()
         .min_w_0()

@@ -35,6 +35,8 @@ const PIN_OPACITY: f32 = 0.6;
 
 pub(crate) type CloseAction = Rc<dyn Fn(&mut Window, &mut App)>;
 
+pub(crate) type MemberPress = Rc<dyn Fn(usize, &gpui::MouseDownEvent, &mut App)>;
+
 type CloseInk = (Hsla, Hsla);
 
 fn close_of(

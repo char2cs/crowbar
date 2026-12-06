@@ -46,3 +46,35 @@ describe('the draft marks a slash command and a file reference as chips', () => 
     expect(chips(root, 'ref')).toEqual([])
   })
 })
+
+const ligatures = (root: HTMLElement) =>
+  [...root.querySelectorAll('[data-typographic-ligature]')].map((el) => el.textContent)
+
+describe('the draft shows typographic ligatures without changing what is sent', () => {
+  it.each([
+    ['a -> b <=> c', ['->', '<=>']],
+    ['wait... then go --> there', ['...', '-->']],
+  ])('marks the sequences in %s and sends the text as typed', async (md, expected) => {
+    const ref = createRef<ChatMarkdownEditorHandle>()
+    const { container } = render(
+      <ChatMarkdownEditor
+        ref={ref}
+        placeholder=""
+        ariaLabel="Message the agent"
+        onShapeChange={vi.fn()}
+        onKeyDown={vi.fn()}
+      />,
+    )
+    await act(async () => ref.current?.setMarkdown(md))
+    expect(ligatures(container)).toEqual(expected)
+    expect(container.textContent).toContain(md)
+    expect(ref.current?.getMarkdown().trim()).toBe(md)
+  })
+
+  it.each([
+    ['a file reference', 'see @notes/plan... -> next', ['->']],
+    ['a slash command', 'run /fix-> and then != stop', ['!=']],
+  ])('marks nothing inside %s', async (_label, md, expected) => {
+    expect(ligatures(await draw(md))).toEqual(expected)
+  })
+})

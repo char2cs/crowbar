@@ -17,8 +17,6 @@ use crate::foundation::Theme;
 use crate::foundation::opaque_debug;
 use crate::foundation::tokens::spacing;
 
-const OPACITY: f32 = 0.8;
-
 #[derive(IntoElement)]
 pub struct FlickerSpinner {
     id: ElementId,
@@ -88,11 +86,8 @@ impl RenderOnce for FlickerSpinner {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let muted = Theme::of(cx)
-            .palette(Surface::default())
-            .muted_foreground()
-            .opacity(OPACITY);
-        let color = self.color.unwrap_or(muted);
+        let foreground = Theme::of(cx).palette(Surface::default()).foreground();
+        let color = self.color.unwrap_or(foreground);
         let playback = window.use_keyed_state(self.id, cx, |_, cx| Playback::start(cx));
         let shown = playback.update(cx, Playback::frame);
         let layers = shown.map(|(sprite, frame)| sprite.layers(frame));
@@ -226,6 +221,24 @@ mod tests {
             assert!(aligned, "{side} at {scale}: {sizes:?}");
             assert_eq!(quads, 0, "no dot is a snapped quad");
         }
+    }
+
+    #[gpui::test]
+    fn an_uncoloured_spinner_lights_its_dots_in_the_surface_foreground(cx: &mut TestAppContext) {
+        let cx = open(cx, |_, _| FlickerSpinner::new("s"));
+        cx.run_until_parked();
+        let (inks, foreground) = cx.update(|window, cx| {
+            let scene = window.rendered_scene();
+            let inks: Vec<Hsla> = scene.monochrome_sprites.iter().map(|s| s.color).collect();
+            (inks, Theme::of(cx).palette(Surface::default()).foreground())
+        });
+        let hue = |colour: &Hsla| (colour.h, colour.s, colour.l);
+        assert!(!inks.is_empty(), "dots are painted");
+        assert!(
+            inks.iter().all(|ink| hue(ink) == hue(&foreground)),
+            "{inks:?}"
+        );
+        assert!(inks.iter().all(|ink| ink.a <= foreground.a), "{inks:?}");
     }
 
     #[gpui::test]

@@ -45,7 +45,12 @@ export function TextareaComposerEditor({
     completeCommand: (text: string) =>
       write(`${text}${typed().includes('\n') ? typed().slice(typed().indexOf('\n')) : ''}`, true),
     appendMarkdown: (text: string) => (typed() ? write(`${typed()}\n\n${text}`, true) : load(text)),
+    typeIn: (text: string) => {
+      box.current?.focus()
+      append(text)
+    },
     focus: () => box.current?.focus(),
+    holdsFocus: () => document.activeElement === box.current,
     clear: () => load(''),
   }))
   return createElement('textarea', {
