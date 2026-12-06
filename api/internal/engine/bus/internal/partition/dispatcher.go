@@ -11,7 +11,7 @@ type Dispatcher[E any] struct {
 	handler Handler[E]
 	sink    Sink[E]
 	clock   Clock
-	lanes   *lanes[E]
+	queues  *queues[E]
 }
 
 func NewDispatcher[E any](
@@ -23,7 +23,7 @@ func NewDispatcher[E any](
 		handler: handler,
 		sink:    sink,
 		clock:   clock,
-		lanes:   newLanes[E](),
+		queues:  newQueues[E](),
 	}
 }
 
@@ -31,7 +31,7 @@ func (d *Dispatcher[E]) Submit(
 	key Key,
 	event E,
 ) {
-	d.lanes.add(key, event)
+	d.queues.add(key, event)
 }
 
 func (d *Dispatcher[E]) Run(
@@ -52,7 +52,7 @@ func (d *Dispatcher[E]) startNext(
 	ctx context.Context,
 	group *errgroup.Group,
 ) bool {
-	key, ok := d.lanes.nextStart()
+	key, ok := d.queues.nextStart()
 	if !ok {
 		return false
 	}
@@ -66,7 +66,7 @@ func (d *Dispatcher[E]) awaitWork(
 	select {
 	case <-ctx.Done():
 		return false
-	case <-d.lanes.ready:
+	case <-d.queues.ready:
 		return true
 	}
 }
@@ -86,7 +86,7 @@ func (d *Dispatcher[E]) drain(
 	key Key,
 ) error {
 	for {
-		event, ok := d.lanes.take(key)
+		event, ok := d.queues.take(key)
 		if !ok {
 			return nil
 		}

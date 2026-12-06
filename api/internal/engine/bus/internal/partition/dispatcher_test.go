@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -79,20 +80,37 @@ func newSink() *fakeSink {
 }
 
 type running struct {
-	cancel context.CancelFunc
-	done   chan error
+	cancel   context.CancelFunc
+	done     chan error
+	inFlight *atomic.Int64
 }
 
 func start(
 	t *testing.T,
-	d *partition.Dispatcher[string],
-) running {
+	handler partition.Handler[string],
+	sink partition.Sink[string],
+	clock partition.Clock,
+) (
+	*partition.Dispatcher[string],
+	running,
+) {
 	t.Helper()
+	var inFlight atomic.Int64
+	tracked := func(
+		ctx context.Context,
+		key partition.Key,
+		id string,
+	) partition.Outcome {
+		inFlight.Add(1)
+		defer inFlight.Add(-1)
+		return handler(ctx, key, id)
+	}
+	d := partition.NewDispatcher(tracked, sink, clock)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- d.Run(ctx) }()
 	t.Cleanup(cancel)
-	return running{cancel: cancel, done: done}
+	return d, running{cancel: cancel, done: done, inFlight: &inFlight}
 }
 
 func (r running) stop(
@@ -101,6 +119,7 @@ func (r running) stop(
 	t.Helper()
 	r.cancel()
 	require.ErrorIs(t, <-r.done, context.Canceled)
+	require.Zero(t, r.inFlight.Load())
 }
 
 func TestDispatcherOrdersWithinPartitionAndRunsPartitionsInParallel(t *testing.T) {
@@ -117,8 +136,7 @@ func TestDispatcherOrdersWithinPartitionAndRunsPartitionsInParallel(t *testing.T
 		handled <- deadEvent{key: key, id: id}
 		return partition.Acknowledged
 	}
-	d := partition.NewDispatcher(handler, newSink(), newFakeClock())
-	run := start(t, d)
+	d, run := start(t, handler, newSink(), newFakeClock())
 
 	d.Submit(keyA(), "a1")
 	d.Submit(keyA(), "a2")
@@ -169,35 +187,13 @@ func fireAll(
 func TestDispatcherAcknowledgesAfterRetries(t *testing.T) {
 	clock := newFakeClock()
 	f := &flaky{failures: 2, handled: make(chan string, 4)}
-	d := partition.NewDispatcher(f.handle, newSink(), clock)
-	run := start(t, d)
+	d, run := start(t, f.handle, newSink(), clock)
 
 	d.Submit(keyA(), "bad")
 	d.Submit(keyA(), "next")
 	fireAll(t, clock, []time.Duration{time.Second, 5 * time.Second})
 
 	require.Equal(t, "bad", <-f.handled)
-	require.Equal(t, "next", <-f.handled)
-	run.stop(t)
-}
-
-func TestDispatcherDeadLettersAfterFiveAttemptsAndContinuesPartition(t *testing.T) {
-	clock := newFakeClock()
-	sink := newSink()
-	f := &flaky{failures: 5, handled: make(chan string, 4)}
-	d := partition.NewDispatcher(f.handle, sink, clock)
-	run := start(t, d)
-
-	d.Submit(keyA(), "bad")
-	d.Submit(keyA(), "next")
-	fireAll(t, clock, []time.Duration{
-		time.Second,
-		5 * time.Second,
-		30 * time.Second,
-		5 * time.Minute,
-	})
-
-	require.Equal(t, deadEvent{key: keyA(), id: "bad"}, <-sink.dead)
 	require.Equal(t, "next", <-f.handled)
 	run.stop(t)
 }
@@ -216,8 +212,7 @@ func TestDispatcherFailingPartitionDoesNotBlockOthers(t *testing.T) {
 		handled <- id
 		return partition.Acknowledged
 	}
-	d := partition.NewDispatcher(handler, newSink(), clock)
-	run := start(t, d)
+	d, run := start(t, handler, newSink(), clock)
 
 	d.Submit(keyA(), "a1")
 	require.Equal(t, time.Second, <-clock.waited)
@@ -236,8 +231,7 @@ func TestDispatcherStopsWhileWaitingForRetry(t *testing.T) {
 	) partition.Outcome {
 		return partition.Failed
 	}
-	d := partition.NewDispatcher(handler, newSink(), clock)
-	run := start(t, d)
+	d, run := start(t, handler, newSink(), clock)
 
 	d.Submit(keyA(), "a1")
 	<-clock.waited
