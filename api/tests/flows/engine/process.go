@@ -1,0 +1,160 @@
+package engine
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"syscall"
+)
+
+const (
+	serveCommand = "serve"
+	hostFlag     = "--host"
+	hostUnix     = "unix://"
+	logOpenFlags = os.O_CREATE | os.O_WRONLY | os.O_APPEND
+)
+
+var (
+	ErrExitedEarly = errors.New("engine: exited before it was ready")
+	ErrStopTimeout = errors.New("engine: did not exit after SIGTERM in time")
+)
+
+type Process struct {
+	spec    Spec
+	cmd     *exec.Cmd
+	log     *os.File
+	address string
+	exited  chan struct{}
+	waitErr error
+}
+
+func Start(
+	ctx context.Context,
+	spec Spec,
+) (
+	process *Process,
+	err error,
+) {
+	log, err := os.OpenFile(spec.Home.LogPath(), logOpenFlags, fileMode)
+	if err != nil {
+		return nil, fmt.Errorf("start engine: open log: %w", err)
+	}
+	ready := NewReadyWriter()
+	process = &Process{spec: spec, log: log, exited: make(chan struct{})}
+	process.cmd = serveCommandFor(spec, io.MultiWriter(log, ready), log)
+	if err = process.cmd.Start(); err != nil {
+		return nil, errors.Join(fmt.Errorf("start engine: %w", err), log.Close())
+	}
+	go process.reap()
+	if err = process.awaitReady(ctx, ready); err != nil {
+		return nil, errors.Join(err, process.kill())
+	}
+	return process, nil
+}
+
+func serveCommandFor(
+	spec Spec,
+	stdout io.Writer,
+	stderr io.Writer,
+) *exec.Cmd {
+	return &exec.Cmd{
+		Path:        spec.Binary.Path,
+		Args:        []string{spec.Binary.Path, serveCommand, hostFlag, hostUnix},
+		Dir:         spec.Home.Root,
+		Env:         spec.Home.Env(spec.Env),
+		Stdout:      stdout,
+		Stderr:      stderr,
+		SysProcAttr: &syscall.SysProcAttr{Setpgid: true},
+		WaitDelay:   pipeDrain,
+	}
+}
+
+func (p *Process) Address() string {
+	return p.address
+}
+
+func (p *Process) PID() int {
+	return p.cmd.Process.Pid
+}
+
+func (p *Process) WaitHealthy(
+	ctx context.Context,
+) error {
+	health, err := NewHealth(p.address, p.spec.Version, p.spec.Timeouts.Poll)
+	if err != nil {
+		return fmt.Errorf("wait healthy: %w", err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, p.spec.Timeouts.Health)
+	defer cancel()
+	return health.Wait(ctx)
+}
+
+func (p *Process) Stop(
+	ctx context.Context,
+) error {
+	stopErr := p.terminate(ctx)
+	members, err := GroupMembers(ctx, p.PID())
+	if err != nil || len(members) == 0 {
+		return errors.Join(stopErr, err)
+	}
+	return errors.Join(stopErr, &LeftoverError{Members: members}, KillGroup(p.PID()))
+}
+
+func (p *Process) Preserve(
+	artifacts Artifacts,
+) error {
+	return artifacts.KeepFile(logFileName, p.spec.Home.LogPath())
+}
+
+func (p *Process) terminate(
+	ctx context.Context,
+) error {
+	if err := p.cmd.Process.Signal(syscall.SIGTERM); err != nil && !errors.Is(err, os.ErrProcessDone) {
+		return fmt.Errorf("stop engine: SIGTERM: %w", err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, p.spec.Timeouts.Stop)
+	defer cancel()
+	select {
+	case <-p.exited:
+		return p.exitError()
+	case <-ctx.Done():
+		return errors.Join(fmt.Errorf("stop engine: %w", ErrStopTimeout), p.kill())
+	}
+}
+
+func (p *Process) exitError() error {
+	if p.waitErr == nil {
+		return nil
+	}
+	return fmt.Errorf("stop engine: exit: %w", p.waitErr)
+}
+
+func (p *Process) awaitReady(
+	ctx context.Context,
+	ready *ReadyWriter,
+) error {
+	ctx, cancel := context.WithTimeout(ctx, p.spec.Timeouts.Ready)
+	defer cancel()
+	select {
+	case p.address = <-ready.Address():
+		return nil
+	case <-p.exited:
+		return errors.Join(fmt.Errorf("start engine: %w", ErrExitedEarly), p.waitErr)
+	case <-ctx.Done():
+		return fmt.Errorf("start engine: wait ready: %w", ctx.Err())
+	}
+}
+
+func (p *Process) kill() error {
+	err := KillGroup(p.PID())
+	<-p.exited
+	return err
+}
+
+func (p *Process) reap() {
+	p.waitErr = errors.Join(p.cmd.Wait(), p.log.Close())
+	close(p.exited)
+}

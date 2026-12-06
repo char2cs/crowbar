@@ -1,0 +1,136 @@
+package engine_test
+
+import (
+	"context"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+)
+
+const (
+	healthOK       = `{"data":{"status":"ok"}}`
+	healthStarting = `{"data":{"status":"migrating"}}`
+	healthHalted   = `{"data":{"status":"halted","detail":{"message":"ledger newer"}}}`
+	healthBare     = `{"data":{"status":"halted"}}`
+)
+
+func serveHealth(
+	t *testing.T,
+	path string,
+	bodies ...string,
+) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "h")
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, os.RemoveAll(dir)) })
+	socket := filepath.Join(dir, "s")
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", socket)
+	require.NoError(t, err)
+	var served atomic.Int32
+	mux := http.NewServeMux()
+	mux.HandleFunc(path, func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) {
+		index := min(int(served.Add(1))-1, len(bodies)-1)
+		_, _ = w.Write([]byte(bodies[index]))
+	})
+	server := &http.Server{Handler: mux, ReadHeaderTimeout: time.Second}
+	go func() { _ = server.Serve(listener) }()
+	t.Cleanup(func() { require.NoError(t, server.Close()) })
+	return "unix://" + socket
+}
+
+func waitHealth(
+	t *testing.T,
+	address string,
+	version engine.APIVersion,
+) error {
+	t.Helper()
+	health, err := engine.NewHealth(address, version, time.Millisecond)
+	require.NoError(t, err)
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer cancel()
+	return health.Wait(ctx)
+}
+
+func requireOutcome(
+	t *testing.T,
+	err error,
+	wantErr error,
+	reason string,
+) {
+	t.Helper()
+	require.ErrorIs(t, err, wantErr)
+	if reason != "" {
+		require.ErrorContains(t, err, reason)
+	}
+}
+
+func TestHealthWait(t *testing.T) {
+	tests := []struct {
+		name       string
+		version    engine.APIVersion
+		path       string
+		bodies     []string
+		wantErr    error
+		wantReason string
+	}{
+		{name: "v0 ok at once", version: engine.V0, path: "/v0/health", bodies: []string{healthOK}},
+		{
+			name: "v1 waits through migrating", version: engine.V1, path: "/v1/health",
+			bodies: []string{healthStarting, healthStarting, healthOK},
+		},
+		{
+			name: "halted fails at once", version: engine.V0, path: "/v0/health",
+			bodies: []string{healthHalted}, wantErr: engine.ErrHalted, wantReason: "ledger newer",
+		},
+		{
+			name: "halted without detail", version: engine.V0, path: "/v0/health",
+			bodies: []string{healthBare}, wantErr: engine.ErrHalted, wantReason: "no reason given",
+		},
+		{
+			name: "wrong version never healthy", version: engine.V1, path: "/v0/health",
+			bodies: []string{healthOK}, wantErr: context.DeadlineExceeded,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := waitHealth(t, serveHealth(t, tc.path, tc.bodies...), tc.version)
+			requireOutcome(t, err, tc.wantErr, tc.wantReason)
+		})
+	}
+}
+
+func TestNewHealthRejects(t *testing.T) {
+	tests := []struct {
+		name    string
+		address string
+		poll    time.Duration
+		wantErr error
+	}{
+		{name: "tcp", address: "tcp://127.0.0.1:3737", poll: time.Millisecond, wantErr: engine.ErrNotUnixAddress},
+		{name: "empty socket", address: "unix://", poll: time.Millisecond, wantErr: engine.ErrNotUnixAddress},
+		{name: "empty address", poll: time.Millisecond, wantErr: engine.ErrNotUnixAddress},
+		{name: "zero poll", address: "unix:///s", wantErr: engine.ErrNoPoll},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := engine.NewHealth(tc.address, engine.V0, tc.poll)
+			require.ErrorIs(t, err, tc.wantErr)
+		})
+	}
+}
+
+func TestHealthWaitNoServer(t *testing.T) {
+	err := waitHealth(t, "unix://"+filepath.Join(t.TempDir(), "none"), engine.V0)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+}

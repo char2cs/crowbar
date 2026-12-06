@@ -1,0 +1,52 @@
+package engine_test
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+)
+
+func TestNewHome(t *testing.T) {
+	parent := t.TempDir()
+	home, err := engine.NewHome(parent)
+	require.NoError(t, err)
+	require.Equal(t, filepath.Join(parent, "home"), home.Root)
+	require.DirExists(t, home.Root)
+	require.DirExists(t, home.Logs)
+	require.Equal(t, filepath.Join(home.Logs, "engine.log"), home.LogPath())
+}
+
+func TestNewHomeUnderFile(t *testing.T) {
+	blocker := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
+	_, err := engine.NewHome(blocker)
+	require.Error(t, err)
+}
+
+func TestHomeEnv(t *testing.T) {
+	t.Setenv("PATH", "/bin")
+	tests := []struct {
+		name  string
+		extra map[string]string
+		want  []string
+	}{
+		{
+			name: "fresh home only",
+			want: []string{"CROWBAR_HOME=/h", "HOME=/h", "PATH=/bin"},
+		},
+		{
+			name:  "extra overrides and sorts",
+			extra: map[string]string{"PATH": "/x:/bin", "A": "1"},
+			want:  []string{"A=1", "CROWBAR_HOME=/h", "HOME=/h", "PATH=/x:/bin"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, engine.Home{Root: "/h"}.Env(tc.extra))
+		})
+	}
+}

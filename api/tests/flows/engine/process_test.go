@@ -1,0 +1,213 @@
+package engine_test
+
+import (
+	"context"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+)
+
+const fakeModeEnv = "FLOWS_FAKE_MODE"
+
+func TestMain(m *testing.M) {
+	if mode := os.Getenv(fakeModeEnv); mode != "" {
+		runFake(mode)
+		syscall.Exit(0)
+	}
+	os.Exit(m.Run())
+}
+
+func runFake(mode string) {
+	block := make(chan os.Signal, 1)
+	signal.Notify(block, syscall.SIGTERM, syscall.SIGUSR2)
+	switch mode {
+	case "crash":
+		fmt.Fprintln(os.Stderr, "boom")
+		syscall.Exit(3)
+	case "sleeper":
+		signal.Reset(syscall.SIGTERM)
+		<-block
+		return
+	case "silent":
+		<-block
+		return
+	}
+	body := `{"data":{"status":"ok"}}`
+	if mode == "halted" {
+		body = `{"data":{"status":"halted","detail":{"message":"ledger newer"}}}`
+	}
+	if mode == "deaf" {
+		signal.Ignore(syscall.SIGTERM)
+	}
+	if mode == "orphan" {
+		child := exec.CommandContext(context.Background(), os.Args[0])
+		child.Env = []string{fakeModeEnv + "=sleeper"}
+		if err := child.Start(); err != nil {
+			syscall.Exit(4)
+		}
+	}
+	dir, err := os.MkdirTemp("", "f")
+	if err != nil {
+		syscall.Exit(5)
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	socket := filepath.Join(dir, "s")
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", socket)
+	if err != nil {
+		syscall.Exit(6)
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/v0/health", func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) {
+		_, _ = w.Write([]byte(body))
+	})
+	server := &http.Server{Handler: mux, ReadHeaderTimeout: time.Second}
+	go func() { _ = server.Serve(listener) }()
+	fmt.Println("starting")
+	fmt.Printf("crowbar: ready address=unix://%s\n", socket)
+	for sig := range block {
+		if sig == syscall.SIGTERM && mode != "deaf" {
+			_ = server.Close()
+			return
+		}
+	}
+}
+
+func startFake(
+	t *testing.T,
+	mode string,
+	timeouts engine.Timeouts,
+) (
+	*engine.Process,
+	engine.Home,
+	error,
+) {
+	t.Helper()
+	home, err := engine.NewHome(t.TempDir())
+	require.NoError(t, err)
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	process, err := engine.Start(context.Background(), engine.Spec{
+		Binary:   engine.Binary{Path: exe},
+		Home:     home,
+		Env:      map[string]string{fakeModeEnv: mode},
+		Version:  engine.V0,
+		Timeouts: timeouts,
+	})
+	return process, home, err
+}
+
+func quick() (
+	timeouts engine.Timeouts,
+) {
+	return engine.Timeouts{Ready: time.Second, Health: time.Second, Stop: time.Second, Poll: time.Millisecond}
+}
+
+func TestProcessLifecycle(t *testing.T) {
+	process, home, err := startFake(t, "serve", quick())
+	require.NoError(t, err)
+	require.True(t, strings.HasPrefix(process.Address(), "unix://"))
+	require.NoError(t, process.WaitHealthy(context.Background()))
+
+	pgid, err := syscall.Getpgid(process.PID())
+	require.NoError(t, err)
+	require.Equal(t, process.PID(), pgid)
+
+	require.NoError(t, process.Stop(context.Background()))
+
+	artifacts := engine.Artifacts{Dir: t.TempDir()}
+	require.NoError(t, process.Preserve(artifacts))
+	kept, err := os.ReadFile(filepath.Join(artifacts.Dir, "engine.log"))
+	require.NoError(t, err)
+	logged, err := os.ReadFile(home.LogPath())
+	require.NoError(t, err)
+	require.Equal(t, string(logged), string(kept))
+	require.Contains(t, string(kept), "starting")
+}
+
+func TestProcessStartFailures(t *testing.T) {
+	short := quick()
+	short.Ready = 100 * time.Millisecond
+	tests := []struct {
+		name    string
+		mode    string
+		timeout engine.Timeouts
+		wantErr error
+	}{
+		{name: "crash before ready", mode: "crash", timeout: quick(), wantErr: engine.ErrExitedEarly},
+		{name: "never ready", mode: "silent", timeout: short, wantErr: context.DeadlineExceeded},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			process, _, err := startFake(t, tc.mode, tc.timeout)
+			require.ErrorIs(t, err, tc.wantErr)
+			require.Nil(t, process)
+		})
+	}
+}
+
+func TestProcessStartMissingBinary(t *testing.T) {
+	home, err := engine.NewHome(t.TempDir())
+	require.NoError(t, err)
+	_, err = engine.Start(context.Background(), engine.Spec{
+		Binary:   engine.Binary{Path: filepath.Join(t.TempDir(), "none")},
+		Home:     home,
+		Timeouts: quick(),
+	})
+	require.ErrorIs(t, err, os.ErrNotExist)
+}
+
+func TestProcessWaitHealthyHalted(t *testing.T) {
+	process, _, err := startFake(t, "halted", quick())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = process.Stop(context.Background()) })
+
+	err = process.WaitHealthy(context.Background())
+
+	require.ErrorIs(t, err, engine.ErrHalted)
+	require.ErrorContains(t, err, "ledger newer")
+}
+
+func TestProcessStopReportsLeftovers(t *testing.T) {
+	process, _, err := startFake(t, "orphan", quick())
+	require.NoError(t, err)
+	pgid := process.PID()
+	t.Cleanup(func() { _ = engine.KillGroup(pgid) })
+
+	err = process.Stop(context.Background())
+
+	require.ErrorIs(t, err, engine.ErrLeftoverProcesses)
+	members, listErr := engine.GroupMembers(context.Background(), pgid)
+	require.NoError(t, listErr)
+	require.Empty(t, members)
+}
+
+func TestProcessStopTimeout(t *testing.T) {
+	timeouts := quick()
+	timeouts.Stop = 100 * time.Millisecond
+	process, _, err := startFake(t, "deaf", timeouts)
+	require.NoError(t, err)
+	pgid := process.PID()
+	t.Cleanup(func() { _ = engine.KillGroup(pgid) })
+
+	err = process.Stop(context.Background())
+
+	require.ErrorIs(t, err, engine.ErrStopTimeout)
+	members, listErr := engine.GroupMembers(context.Background(), pgid)
+	require.NoError(t, listErr)
+	require.Empty(t, members)
+}

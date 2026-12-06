@@ -1,0 +1,64 @@
+package engine
+
+import (
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+)
+
+const (
+	dirMode     = 0o700
+	homeDirName = "home"
+	logsDirName = "logs"
+	envHome     = "HOME"
+	envCrowbar  = "CROWBAR_HOME"
+	envPath     = "PATH"
+	envPairFmt  = "%s=%s"
+	logFileName = "engine.log"
+)
+
+type Home struct {
+	Root string
+	Logs string
+}
+
+func NewHome(
+	parent string,
+) (
+	home Home,
+	err error,
+) {
+	home = Home{
+		Root: filepath.Join(parent, homeDirName),
+		Logs: filepath.Join(parent, logsDirName),
+	}
+	for _, dir := range []string{home.Root, home.Logs} {
+		if err = os.MkdirAll(dir, dirMode); err != nil {
+			return Home{}, fmt.Errorf("new home: create %s: %w", dir, err)
+		}
+	}
+	return home, nil
+}
+
+func (h Home) LogPath() string {
+	return filepath.Join(h.Logs, logFileName)
+}
+
+func (h Home) Env(
+	extra map[string]string,
+) (
+	env []string,
+) {
+	pairs := map[string]string{
+		envHome:    h.Root,
+		envCrowbar: h.Root,
+		envPath:    os.Getenv(envPath),
+	}
+	maps.Copy(pairs, extra)
+	for _, key := range slices.Sorted(maps.Keys(pairs)) {
+		env = append(env, fmt.Sprintf(envPairFmt, key, pairs[key]))
+	}
+	return env
+}

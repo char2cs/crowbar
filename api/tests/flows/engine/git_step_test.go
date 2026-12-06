@@ -1,0 +1,30 @@
+package engine_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+)
+
+func TestBuildRepoHistory(t *testing.T) {
+	repo, err := engine.BuildRepo(context.Background(), t.TempDir(), engine.RepoSpec{Commits: 2, Origin: true})
+	require.NoError(t, err)
+
+	require.Equal(t, "2", gitOutput(t, repo.Path, "rev-list", "--count", "HEAD"))
+	require.Equal(t, "commit 2", gitOutput(t, repo.Path, "log", "-1", "--format=%s"))
+	require.Equal(t, "main", gitOutput(t, repo.Path, "rev-parse", "--abbrev-ref", "HEAD"))
+	require.Empty(t, gitOutput(t, repo.Path, "status", "--porcelain"))
+}
+
+func TestBuildRepoOrigin(t *testing.T) {
+	repo, err := engine.BuildRepo(context.Background(), t.TempDir(), engine.RepoSpec{Commits: 2, Origin: true})
+	require.NoError(t, err)
+
+	require.Equal(t, "2", gitOutput(t, repo.Origin, "rev-list", "--count", "main"))
+	require.Equal(t, "true", gitOutput(t, repo.Origin, "rev-parse", "--is-bare-repository"))
+	require.Equal(t, "origin/main", gitOutput(t, repo.Path, "rev-parse", "--abbrev-ref", "@{upstream}"))
+	require.Equal(t, gitOutput(t, repo.Path, "rev-parse", "HEAD"), gitOutput(t, repo.Origin, "rev-parse", "main"))
+}
