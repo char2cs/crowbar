@@ -1,4 +1,4 @@
-package sqlite
+package eventstore
 
 import (
 	"context"
@@ -14,15 +14,10 @@ import (
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 )
 
-type snapshotEntry struct {
-	AggregateID string `gorm:"primaryKey;column:aggregate_id"`
-	Version     int64  `gorm:"not null;column:version"`
-	Data        []byte `gorm:"not null;column:data"`
-}
-
-func (snapshotEntry) TableName() string {
-	return "snapshots"
-}
+const (
+	snapshotBusyPragma = "PRAGMA busy_timeout=5000"
+	snapshotWALPragma  = "PRAGMA journal_mode=WAL"
+)
 
 type snapshotStore struct {
 	db *gorm.DB
@@ -30,8 +25,11 @@ type snapshotStore struct {
 
 func NewSnapshotStore(
 	path string,
-) (models.SnapshotStore, error) {
-	if err := storesqlite.OwnerOnly(path); err != nil {
+) (
+	store models.SnapshotStore,
+	err error,
+) {
+	if err = storesqlite.OwnerOnly(path); err != nil {
 		return nil, fmt.Errorf("snapshotstore: %w", err)
 	}
 	db, err := gorm.Open(sqlite.Open(storesqlite.DSN(path)), &gorm.Config{
@@ -40,25 +38,30 @@ func NewSnapshotStore(
 	if err != nil {
 		return nil, fmt.Errorf("snapshotstore: open: %w", err)
 	}
+	if err = configureSnapshotDB(db); err != nil {
+		return nil, err
+	}
+	return &snapshotStore{db: db}, nil
+}
 
+func configureSnapshotDB(
+	db *gorm.DB,
+) error {
 	sqlDB, err := db.DB()
 	if err != nil {
-		return nil, fmt.Errorf("snapshotstore: db: %w", err)
+		return fmt.Errorf("snapshotstore: db: %w", err)
 	}
-	sqlDB.SetMaxOpenConns(1)
-
-	if err := db.Exec("PRAGMA journal_mode=WAL").Error; err != nil {
-		return nil, fmt.Errorf("snapshotstore: journal_mode: %w", err)
+	sqlDB.SetMaxOpenConns(singleConnection)
+	if err := db.Exec(snapshotWALPragma).Error; err != nil {
+		return fmt.Errorf("snapshotstore: journal_mode: %w", err)
 	}
-	if err := db.Exec("PRAGMA busy_timeout=5000").Error; err != nil {
-		return nil, fmt.Errorf("snapshotstore: busy_timeout: %w", err)
+	if err := db.Exec(snapshotBusyPragma).Error; err != nil {
+		return fmt.Errorf("snapshotstore: busy_timeout: %w", err)
 	}
-
 	if err := db.AutoMigrate(&snapshotEntry{}); err != nil {
-		return nil, fmt.Errorf("snapshotstore: migrate: %w", err)
+		return fmt.Errorf("snapshotstore: migrate: %w", err)
 	}
-
-	return &snapshotStore{db: db}, nil
+	return nil
 }
 
 func (s *snapshotStore) Put(
@@ -87,9 +90,13 @@ func (s *snapshotStore) Put(
 func (s *snapshotStore) Get(
 	ctx context.Context,
 	aggregateID string,
-) ([]byte, bool, error) {
+) (
+	data []byte,
+	found bool,
+	err error,
+) {
 	var entry snapshotEntry
-	err := s.db.WithContext(ctx).
+	err = s.db.WithContext(ctx).
 		Where("aggregate_id = ?", aggregateID).
 		First(&entry).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {

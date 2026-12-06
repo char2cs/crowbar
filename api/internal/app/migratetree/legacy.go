@@ -16,7 +16,7 @@ import (
 	asynxstore "github.com/char2cs/asynx/store"
 	gormdb "gorm.io/gorm"
 
-	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore/sqlite"
+	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	agentchat "github.com/char2cs/crowbar/api/internal/app/repositories/chat"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"

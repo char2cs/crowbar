@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/asynx"
 	"github.com/stretchr/testify/require"
 
-	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore/sqlite"
+	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	repotree "github.com/char2cs/crowbar/api/internal/app/repositories/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
