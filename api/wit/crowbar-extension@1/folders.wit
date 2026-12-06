@@ -1,3 +1,5 @@
+package crowbar:extension@1.0.0;
+
 interface folders {
   use types.{folder-spec, folder, folder-key, error};
   upsert: func(spec: folder-spec, expected-rev: option<u64>) -> result<folder, error>;

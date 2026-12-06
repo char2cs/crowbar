@@ -1,3 +1,5 @@
+package crowbar:extension@1.0.0;
+
 interface net {
   use types.{error};
   record request  { method: string, url: string, headers: list<tuple<string, string>>, body: option<list<u8>>, timeout-ms: option<u32> }

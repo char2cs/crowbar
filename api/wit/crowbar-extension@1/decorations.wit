@@ -1,3 +1,5 @@
+package crowbar:extension@1.0.0;
+
 interface decorations {
   use types.{target, decoration, error};
   get:   func(target: target, surface: string) -> list<decoration>;

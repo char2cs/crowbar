@@ -1,3 +1,5 @@
+package crowbar:extension@1.0.0;
+
 interface operations {
   use types.{folder-key, json, error};
   variant outcome { succeeded(option<string>), failed(string) }

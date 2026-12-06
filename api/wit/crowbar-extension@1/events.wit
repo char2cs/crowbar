@@ -1,3 +1,5 @@
+package crowbar:extension@1.0.0;
+
 interface events {
   use types.{json, error};
   emit: func(name: string, payload: json) -> result<_, error>;

@@ -1,3 +1,5 @@
+package crowbar:extension@1.0.0;
+
 interface storage {
   use types.{error};
   record entry { value: list<u8>, revision: u64 }

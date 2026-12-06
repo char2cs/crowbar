@@ -1,3 +1,5 @@
+package crowbar:extension@1.0.0;
+
 interface threads {
   use types.{thread-spec, thread-info, folder-key, json, error};
   create: func(spec: thread-spec) -> result<string, error>;
