@@ -1,1 +1,0 @@
-let x = try! foo()

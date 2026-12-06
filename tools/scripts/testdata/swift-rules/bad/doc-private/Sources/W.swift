@@ -1,2 +1,0 @@
-/// Not public.
-struct W {}
