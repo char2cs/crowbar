@@ -1,0 +1,19 @@
+{
+  "name": "@crowbar/pane-sdk",
+  "version": "1.0.0",
+  "description": "Page SDK for Crowbar extension bundles",
+  "license": "AGPL-3.0-only OR LicenseRef-Commercial",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ]
+}
