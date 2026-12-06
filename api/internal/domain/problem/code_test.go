@@ -44,6 +44,7 @@ func TestCode_StatusTable(t *testing.T) {
 		problem.HostDocumentRequiresLocalTransport: http.StatusForbidden,
 		problem.DaemonStateDocument:                http.StatusForbidden,
 
+		problem.WorkAtRisk:          http.StatusConflict,
 		problem.IDConflict:          http.StatusConflict,
 		problem.OperationIDConflict: http.StatusConflict,
 		problem.OperationRunning:    http.StatusConflict,
@@ -51,6 +52,8 @@ func TestCode_StatusTable(t *testing.T) {
 		problem.TreeCycle:          http.StatusConflict,
 		problem.TreeNotAContainer:  http.StatusConflict,
 		problem.TreeCrossContext:   http.StatusConflict,
+		problem.TreeCrossWorkspace: http.StatusConflict,
+		problem.TreeForkChain:      http.StatusConflict,
 		problem.TreeSubtreeWorking: http.StatusConflict,
 
 		problem.WatchLimit: http.StatusInsufficientStorage,
