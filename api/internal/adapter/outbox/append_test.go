@@ -12,7 +12,7 @@ import (
 
 	"github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/eventstore/sqlite"
+	"github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 )
 
@@ -56,7 +56,7 @@ func TestAppend_RollsBackWithTheCallersTransaction(t *testing.T) {
 
 func TestAppend_WritesThroughAnAsynxTransaction(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "agents.db")
-	events, err := sqlite.NewEventStore(path)
+	events, err := eventstore.NewEventStore(path)
 	require.NoError(t, err)
 	if closer, ok := events.(io.Closer); ok {
 		t.Cleanup(func() { _ = closer.Close() })
