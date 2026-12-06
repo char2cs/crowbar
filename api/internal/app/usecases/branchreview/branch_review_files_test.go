@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store"
 	"github.com/char2cs/crowbar/api/internal/app/usecases/mocks"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	gitdomain "github.com/char2cs/crowbar/api/internal/domain/git"
@@ -410,4 +411,15 @@ func TestBranchReview_GetFiles_InternalGitError_IsNotNotFound(t *testing.T) {
 	_, err := uc.GetFiles(ctx, "ws1", "")
 	require.Error(t, err)
 	assert.NotErrorIs(t, err, problem.ErrNotFound)
+}
+
+type errRepoTx struct{ *errRepoStore }
+
+func (errRepoTx) Native() any { return nil }
+
+func (s *errRepoStore) Atomically(
+	ctx context.Context,
+	fn func(tx store.Tx[domain.Repository, string]) error,
+) error {
+	return fn(errRepoTx{s})
 }

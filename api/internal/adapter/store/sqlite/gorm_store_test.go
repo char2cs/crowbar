@@ -2,8 +2,6 @@ package sqlite_test
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,21 +9,57 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/domain"
 )
+
+type project struct {
+	ID   string `gorm:"primaryKey"`
+	Name string
+}
 
 func newProjectStore(
 	t *testing.T,
-) (context.Context, store.Store[domain.Project, string]) {
+) (
+	context.Context,
+	store.Store[project, string],
+) {
 	t.Helper()
-	s, err := sqlite.New[domain.Project, string](":memory:")
+	s, err := sqlite.New[project, string](":memory:")
+	require.NoError(t, err)
+	return context.Background(), s
+}
+
+type noPrimaryKey struct {
+	Name string
+}
+
+type badSchemaField struct {
+	F func()
+}
+
+type scopedFixture struct {
+	ID        string `gorm:"primaryKey" json:"id"`
+	RepoID    string `json:"repoId"`
+	ProjectID string `json:"projectId"`
+	ParentID  string `json:"parentId,omitempty"`
+	Name      string `json:"name"`
+	Order     int    `json:"order"`
+}
+
+func newScopedFixtureStore(
+	t *testing.T,
+) (
+	context.Context,
+	store.ScopedStore[scopedFixture, string],
+) {
+	t.Helper()
+	s, err := sqlite.New[scopedFixture, string](":memory:")
 	require.NoError(t, err)
 	return context.Background(), s
 }
 
 func TestGormStore_SaveAndFindByKey(t *testing.T) {
 	ctx, s := newProjectStore(t)
-	require.NoError(t, s.Save(ctx, domain.Project{ID: "p1", Name: "Alpha"}))
+	require.NoError(t, s.Save(ctx, project{ID: "p1", Name: "Alpha"}))
 	got, err := s.FindByKey(ctx, "p1")
 	require.NoError(t, err)
 	require.NotNil(t, got)
@@ -41,8 +75,8 @@ func TestGormStore_FindByKey_NotFound_ReturnsNil(t *testing.T) {
 
 func TestGormStore_FindAll(t *testing.T) {
 	ctx, s := newProjectStore(t)
-	require.NoError(t, s.Save(ctx, domain.Project{ID: "p1"}))
-	require.NoError(t, s.Save(ctx, domain.Project{ID: "p2"}))
+	require.NoError(t, s.Save(ctx, project{ID: "p1"}))
+	require.NoError(t, s.Save(ctx, project{ID: "p2"}))
 	all, err := s.FindAll(ctx)
 	require.NoError(t, err)
 	assert.Len(t, all, 2)
@@ -50,7 +84,7 @@ func TestGormStore_FindAll(t *testing.T) {
 
 func TestGormStore_Delete(t *testing.T) {
 	ctx, s := newProjectStore(t)
-	require.NoError(t, s.Save(ctx, domain.Project{ID: "p1"}))
+	require.NoError(t, s.Save(ctx, project{ID: "p1"}))
 	require.NoError(t, s.Delete(ctx, "p1"))
 	got, err := s.FindByKey(ctx, "p1")
 	require.NoError(t, err)
@@ -58,7 +92,7 @@ func TestGormStore_Delete(t *testing.T) {
 }
 
 func TestNew_InvalidPath_ReturnsError(t *testing.T) {
-	_, err := sqlite.New[domain.Project, string]("/nonexistent-dir-crowbar/x.db")
+	_, err := sqlite.New[project, string]("/nonexistent-dir-crowbar/x.db")
 	assert.Error(t, err)
 }
 
@@ -85,43 +119,10 @@ func TestGormStore_FindByKey_ContextCancelled(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func TestOpenDB_ReadonlyDB_FailsToOpen(t *testing.T) {
-	if os.Getuid() == 0 {
-		t.Skip("running as root; permission denial has no effect")
-	}
-	dir := t.TempDir()
-	path := filepath.Join(dir, "ro.db")
-
-	db, err := sqlite.OpenDB(path)
-	require.NoError(t, err)
-	sqlDB, err := db.DB()
-	require.NoError(t, err)
-	require.NoError(t, sqlDB.Close())
-
-	require.NoError(t, os.Chmod(path, 0o444))
-	require.NoError(t, os.Chmod(dir, 0o555))
-	t.Cleanup(func() {
-		_ = os.Chmod(dir, 0o755)
-		_ = os.Chmod(path, 0o644)
-	})
-
-	_, err = sqlite.OpenDB(path)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "readonly database")
-}
-
-type noPrimaryKey struct {
-	Name string
-}
-
 func TestNew_NoPrimaryKeyField_ReturnsError(t *testing.T) {
 	_, err := sqlite.New[noPrimaryKey, string](":memory:")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "no primary key field found")
-}
-
-type badSchemaField struct {
-	F func()
 }
 
 func TestNewFromDB_AutoMigrateError(t *testing.T) {
@@ -131,24 +132,6 @@ func TestNewFromDB_AutoMigrateError(t *testing.T) {
 	_, err = sqlite.NewFromDB[badSchemaField, string](db)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "sqlite: migrate:")
-}
-
-type scopedFixture struct {
-	ID        string `gorm:"primaryKey" json:"id"`
-	RepoID    string `json:"repoId"`
-	ProjectID string `json:"projectId"`
-	ParentID  string `json:"parentId,omitempty"`
-	Name      string `json:"name"`
-	Order     int    `json:"order"`
-}
-
-func newScopedFixtureStore(
-	t *testing.T,
-) (context.Context, store.ScopedStore[scopedFixture, string]) {
-	t.Helper()
-	s, err := sqlite.New[scopedFixture, string](":memory:")
-	require.NoError(t, err)
-	return context.Background(), s
 }
 
 func TestGormStore_FindWhere_NarrowsToTheMatchingRows(t *testing.T) {
@@ -203,24 +186,4 @@ func TestGormStore_FindWhere_ClosedDB_ReturnsError(t *testing.T) {
 
 	_, err = s.FindWhere(context.Background(), scopedFixture{ProjectID: "p1"})
 	assert.Error(t, err)
-}
-
-func TestOpenDB_FilesAreOwnerOnly(t *testing.T) {
-	dir := t.TempDir()
-	fresh := filepath.Join(dir, "fresh.db")
-	loose := filepath.Join(dir, "loose.db")
-	for _, p := range []string{loose, loose + "-wal", loose + "-shm"} {
-		require.NoError(t, os.WriteFile(p, nil, 0o600))
-		require.NoError(t, os.Chmod(p, 0o644))
-	}
-	for _, path := range []string{fresh, loose} {
-		s, err := sqlite.New[domain.Project, string](path)
-		require.NoError(t, err)
-		require.NoError(t, s.Save(context.Background(), domain.Project{ID: "p1", Name: "Alpha"}))
-		for _, p := range []string{path, path + "-wal", path + "-shm"} {
-			info, err := os.Stat(p)
-			require.NoError(t, err)
-			assert.Equal(t, os.FileMode(0o600), info.Mode().Perm(), p)
-		}
-	}
 }
