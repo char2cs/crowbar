@@ -1,0 +1,16 @@
+package layerrule_test
+
+import "testing"
+
+func TestFoundationRules(t *testing.T) {
+	assertPairs(t, []pair{
+		{name: "domain imports domain sibling", from: "internal/domain/space", to: "internal/domain/folder", want: "domain imports nothing internal"},
+		{name: "domain imports core", from: "internal/domain/space", to: "internal/core/paths", want: "domain imports nothing internal"},
+		{name: "core imports domain", from: "internal/core/paths", to: "internal/domain/space"},
+		{name: "core imports core", from: "internal/core/paths", to: "internal/core/config", want: "core imports domain only"},
+		{name: "core imports engine", from: "internal/core/paths", to: "internal/engine/bus", want: "core imports domain only"},
+		{name: "adapter imports domain", from: "internal/adapter/migration", to: "internal/domain/space"},
+		{name: "adapter imports core", from: "internal/adapter/migration", to: "internal/core/paths"},
+		{name: "adapter imports engine", from: "internal/adapter/migration", to: "internal/engine/bus", want: "adapter imports domain and core only"},
+	})
+}

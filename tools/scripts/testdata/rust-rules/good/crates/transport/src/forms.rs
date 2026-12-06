@@ -2,22 +2,17 @@ pub(crate) fn sum_pairs<T: Into<u32>>(
     (first, second): (u32, u32),
     extra: T,
 ) -> u32 {
-    // SPEC: legal/NOTICE.md#third-party-notices a tuple pattern counts as two parameters
-    // PLATFORM: macos needs this sum on the main thread
     first + second + extra.into()
 }
 
-/// Joins the names of the given items.
 pub fn join_names(items: &[&str]) -> Vec<String> {
     items.iter().map(|item| item.to_uppercase()).collect()
 }
 
-/// Tells whether the name is empty.
 pub fn is_blank(name: &str) -> bool {
     name.is_empty()
 }
 
-/// Counts the items the predicate accepts.
 pub fn count_where(
     items: &[u32],
     keep: impl Fn(u32) -> bool,

@@ -1,5 +1,3 @@
-# Structure rules shared by Rust, Swift and TypeScript (manifest rules 1-6, 11, 12, 30, 32, 33).
-# vars: file, lang (rust|swift|ts), mode (src|test)
 function report(line, tag, msg) { if (generated) return; printf "%s:%d: [%s] %s\n", file, line, tag, msg; bad = 1 }
 function strip(s) {
   if (lang == "rust") gsub(/r#+"[^\n]*"#+/, "\"\"", s)

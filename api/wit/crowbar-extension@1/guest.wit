@@ -1,0 +1,11 @@
+interface guest {
+  use types.{context, slot-item, action-result, tool-outcome, json, error};
+  activate:   func(ctx: context) -> result<_, string>;
+  deactivate: func();
+  migrate:    func(from-version: u32) -> result<_, string>;
+  on-event:   func(id: string, name: string, payload: json, ctx: context) -> result<_, error>;
+  slot:       func(surface: string, ctxs: list<context>) -> list<list<slot-item>>;
+  action:     func(id: string, ctx: context, values: json) -> result<action-result, error>;
+  mcp-call:   func(name: string, args: json, ctx: context) -> result<tool-outcome, error>;
+  serve:      func(iface: string, function: string, args: json, ctx: context) -> result<json, error>;
+}

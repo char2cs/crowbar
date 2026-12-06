@@ -1,0 +1,122 @@
+interface types {
+  type json = string;
+  type folder-key = string;
+  variant origin { user, agent(string), event(string), page(string) }
+  enum delete-consent { keep-work-at-risk, discard-work-at-risk }
+  record context {
+    host-id: string, space-id: string, space-root: string,
+    folder-id: option<string>,
+    folder-key: option<folder-key>,
+    thread-id: option<string>,
+    origin: origin,
+    caller: option<string>,
+    deadline-ms: u64,
+    trace-id: string,
+    idempotency-key: option<string>,
+    params: list<tuple<string, string>>,
+    pending-thread-id: option<string>,
+    retry-state: option<json>,
+    consent: option<delete-consent>,
+    owned-folder: option<folder-key>,
+    cwd: option<string>,
+    retry-of: option<folder-key>,
+  }
+  variant denial {
+    refused(string),
+    needs-approval(string),
+  }
+  variant error {
+    denied(denial), unavailable(string), invalid(string), not-found(string),
+    conflict(u64), timeout, cancelled, failed(string), full,
+  }
+  enum font { heading, mono, text }
+  enum tone { neutral, muted, positive, negative, warning, accent }
+  enum title-from { thread, label }
+  record style {
+    icon: string,
+    font: font, label: string, subtext: option<string>,
+    title-from: title-from,
+    view: option<string>,
+  }
+  variant folder-state { ready, busy(string), failed(string) }
+  record folder-spec {
+    space-id: string, key: folder-key,
+    parent: option<folder-key>,
+    path: option<string>,
+    style: style, state: folder-state,
+    for-thread: option<string>,
+  }
+  record folder {
+    spec: folder-spec, id: string, rev: u64, detached: bool,
+  }
+  record space-info { id: string, name: string, root: string }
+  record segment { text: string, tone: tone, mono: bool }
+  record subtitle { segments: list<segment>, priority: s32 }
+  record badge {
+    icon: option<string>, text: option<string>,
+    tone: tone, tooltip: option<string>,
+    lead: bool,
+    compact: bool,
+  }
+  record chip { icon: option<string>, segments: list<segment>, tooltip: option<string>, action: option<string> }
+  record notice {
+    text: string, tone: tone, action: option<string>,
+    turn-id: option<string>,
+    params: list<tuple<string, string>>,
+  }
+  variant decoration {
+    subtitle(subtitle), badge(badge), chip(chip), notice(notice),
+    actions(list<action-state>),
+  }
+  record action-state {
+    id: string, enabled: bool, checked: option<bool>, label: option<string>, tooltip: option<string>,
+    params: list<tuple<string, string>>,
+  }
+  variant target {
+    folder(string), thread(string), space(string),
+    file(tuple<string, string>),
+    panel(string),
+  }
+  record choice { value: string, label: string, icon: option<string>, enabled: bool }
+  variant options-source {
+    fixed(list<choice>),
+    from-action(string),
+  }
+  variant field-kind { text, toggle(bool), select(options-source), multiselect(options-source) }
+  record field {
+    id: string, label: string, kind: field-kind, required: bool,
+    default: option<string>,
+    placeholder: option<string>, pattern: option<string>,
+    show-if: option<tuple<string, string>>,
+  }
+  record footer { fields: list<field>, submit: string  }
+  variant slot-item { footer(footer) }
+  enum constrained-op { move, file-write }
+  enum effect { deny, run }
+  record constraint {
+    on: constrained-op, effect: effect, reason: string,
+    then: option<string>,
+  }
+  record new-thread-open { parent: folder-key, mode: string  }
+  variant follow-up {
+    open-ide-tab(tuple<string, list<tuple<string, string>>>),
+    open-thread(string), enter-folder(string), reveal-folder(string), show-panel(string),
+    open-new-thread(new-thread-open),
+    attach(tuple<string, string>),
+  }
+  record action-result { value: json, then: option<follow-up> }
+  record tool-result { text: string, images: list<tuple<string, list<u8>>>, is-error: bool }
+  variant tool-outcome { done(tool-result), pending(string) }
+  enum thread-state { pending, ready, running, failed }
+  enum turn-status { running, done, failed, cancelled }
+  record turn-info { id: string, status: turn-status, text: option<string> }
+  record thread-info {
+    id: string, space-id: string, folder-id: option<string>, title: string, provider: string,
+    state: thread-state, last-turn: option<turn-info>,
+    pending-move: option<folder-key>,
+    move-failed: option<string>,
+  }
+  record thread-spec {
+    space-id: string, folder: folder-key, prompt: option<string>, provider: option<string>,
+  }
+}

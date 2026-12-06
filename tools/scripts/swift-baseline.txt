@@ -1,1 +1,0 @@
-# Ratchet baseline for swift: path<TAB>rule<TAB>count. Counts only shrink; never add or raise an entry.

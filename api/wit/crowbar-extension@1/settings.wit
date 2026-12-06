@@ -1,0 +1,4 @@
+interface settings {
+  use types.{json};
+  get: func(key: string) -> option<json>;
+}
