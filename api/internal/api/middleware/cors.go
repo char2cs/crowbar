@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/char2cs/crowbar/api/internal/api/origin"
+	"github.com/char2cs/crowbar/api/internal/api/middleware/origin"
 )
 
 const defaultAllowHeaders = "Content-Type"
@@ -14,7 +14,7 @@ const exposeHeaders = "X-Crowbar-Diff-Truncated"
 
 func CORS() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if answerCORS(c.Writer, c.Request) {
+		if answerCORS(origin.Policy(origin.Allowed), c.Writer, c.Request) {
 			c.Abort()
 			return
 		}
@@ -25,8 +25,12 @@ func CORS() gin.HandlerFunc {
 func CORSHandler(
 	next http.Handler,
 ) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if answerCORS(w, r) {
+	policy := origin.Policy(origin.Allowed)
+	return http.HandlerFunc(func(
+		w http.ResponseWriter,
+		r *http.Request,
+	) {
+		if answerCORS(policy, w, r) {
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -34,6 +38,9 @@ func CORSHandler(
 }
 
 func answerCORS(
+	policy interface {
+		Allowed(origin string, requestHost string) bool
+	},
 	w http.ResponseWriter,
 	r *http.Request,
 ) bool {
@@ -42,7 +49,7 @@ func answerCORS(
 		return false
 	}
 
-	if !origin.Allowed(reqOrigin, r.Host) {
+	if !policy.Allowed(reqOrigin, r.Host) {
 		w.WriteHeader(http.StatusForbidden)
 		return true
 	}

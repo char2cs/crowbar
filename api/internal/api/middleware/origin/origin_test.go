@@ -1,6 +1,10 @@
 package origin
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
 
 func TestAllowed(t *testing.T) {
 	const reqHost = "127.0.0.1:3737"
@@ -26,9 +30,7 @@ func TestAllowed(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := Allowed(tc.origin, tc.host); got != tc.want {
-				t.Fatalf("Allowed(%q, %q) = %v, want %v", tc.origin, tc.host, got, tc.want)
-			}
+			assert.Equal(t, tc.want, Allowed(tc.origin, tc.host))
 		})
 	}
 }

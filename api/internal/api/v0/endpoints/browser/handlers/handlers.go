@@ -11,7 +11,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/char2cs/crowbar/api/internal/api/libs"
-	"github.com/char2cs/crowbar/api/internal/api/origin"
+	"github.com/char2cs/crowbar/api/internal/api/middleware/origin"
 	"github.com/char2cs/crowbar/api/internal/app/browserbridge"
 )
 
