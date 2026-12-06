@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store"
 	"github.com/char2cs/crowbar/api/internal/app/usecases/terminal"
 	"github.com/char2cs/crowbar/api/internal/app/usecases/worktree"
 	engineterminal "github.com/char2cs/crowbar/api/internal/core/terminal"
@@ -285,4 +286,15 @@ func TestSessionMetaStore_List_Empty(t *testing.T) {
 	rows, err := ms.List(ctx)
 	require.NoError(t, err)
 	assert.Empty(t, rows)
+}
+
+type fakeSessionTx struct{ *fakeSessionStore }
+
+func (fakeSessionTx) Native() any { return nil }
+
+func (s *fakeSessionStore) Atomically(
+	ctx context.Context,
+	fn func(tx store.Tx[domain.TerminalSession, string]) error,
+) error {
+	return fn(fakeSessionTx{s})
 }
