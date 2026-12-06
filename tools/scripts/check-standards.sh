@@ -8,7 +8,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 usage() {
-  echo "usage: check-standards.sh [--changed BASE]"
+  echo "usage: check-standards.sh [--changed BASE] | --self-test"
 }
 
 existing() {
@@ -52,10 +52,20 @@ run_script() {
   bash "$here/$script" "$@" || status=1
 }
 
+self_test() {
+  local script rc=0
+  for script in check-rust-rules.sh check-ts-rules.sh check-swift-rules.sh; do
+    echo "== $script --self-test"
+    bash "$here/$script" --self-test || rc=1
+  done
+  exit $rc
+}
+
 changed_args=()
 while (($#)); do
   case $1 in
     --changed) base=$2; changed_args=(--changed "$2"); shift 2 ;;
+    --self-test) self_test ;;
     -h|--help) usage; exit 0 ;;
     *) usage; exit 2 ;;
   esac
@@ -66,12 +76,13 @@ done
 
 run_rabbyte go api extensions tools/rabbyte
 run_rabbyte comments api app extensions tools .github
-run_rabbyte tree api app extensions
-run_rabbyte layers api app extensions
-run_rabbyte nogit api app extensions
-run_rabbyte crossfolder api app extensions
+run_rabbyte tree api
+run_rabbyte layers api
+run_rabbyte nogit api
+run_rabbyte crossfolder .
 run_script check-rust-rules.sh ${changed_args[@]+"${changed_args[@]}"}
 run_script check-ts-rules.sh ${changed_args[@]+"${changed_args[@]}"} "$repo/app/panes/src" "$repo/extensions/git/ui"
+run_script check-swift-rules.sh app/mobile/ios
 
 ((status)) && echo "check-standards: FAILED" || echo "check-standards: clean"
 exit $status

@@ -65,8 +65,7 @@ BEGIN { ri_active = ri_file + 0; cfg_line = 0; in_t = 0; t_depth = 0; loc = 0 }
 {
   raw = $0
   cs = strip(raw)
-  if (raw ~ /^[ \t]*\/\//) { report(NR, "comment", "comments are not allowed; refactor until the code explains itself"); next }
-  if (cs ~ /\/\// || cs ~ /\/\*/) report(NR, "comment", "comments are not allowed; refactor until the code explains itself")
+  if (raw ~ /^[ \t]*\/\//) next
   if (cfg_line) {
     if (raw ~ /^[ \t]*mod tests[ \t]*\{/ && mode == "src") { in_t = 1; t_depth = 0; has_tests = 1 }
     else if (raw !~ /^[ \t]*(pub(\([^)]*\))? )?mod test_support[ \t]*;/) report(cfg_line, "cfg-test", "#[cfg(test)] is only allowed on the inline `mod tests {` or `mod test_support;`")

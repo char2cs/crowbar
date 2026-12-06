@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Rejects Go test files named after coverage rather than behaviour
-# (*_coverage_test.go, *_extra_test.go, *_gaps_test.go). Existing offenders are
-# listed in tools/scripts/test-name-baseline.txt; the list may only shrink.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 

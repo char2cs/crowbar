@@ -56,7 +56,7 @@ declared_for_tests() {
 
 unsafe_home() {
   case "$1" in
-    */app/desktop/crates/platform/src/linux/*|*/app/desktop/crates/platform/src/macos/*) echo 1 ;;
+    */app/desktop/crates/platform/src/linux/*|*/app/desktop/crates/platform/src/macos/*|*/app/mobile/ios-plugin/src/ffi.rs) echo 1 ;;
     *) echo 0 ;;
   esac
 }
@@ -204,7 +204,7 @@ while (($#)); do
     *) roots+=("$1"); shift ;;
   esac
 done
-((${#roots[@]})) || roots=("$repo/app/crates" "$repo/app/desktop")
+((${#roots[@]})) || roots=("$repo/app/crates" "$repo/app/desktop" "$repo/app/mobile/src-tauri" "$repo/app/mobile/ios-plugin")
 [[ -n $base ]] && collect_changed "$base"
 trap '[[ -n $changed_list ]] && rm -f "$changed_list"' EXIT
 findings=$(mktemp)

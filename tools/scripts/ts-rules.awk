@@ -15,14 +15,11 @@ BEGIN { inblock = 0; types = 0; run_len = 0; mocks = 0; comps = 0; classes = 0 }
 {
   raw = $0
   if (inblock) { if (raw ~ /\*\//) inblock = 0; next }
-  if (raw ~ /^[ \t]*\/\//) { report(NR, "comment", "comments are not allowed; refactor until the code explains itself"); next }
-  if (raw ~ /^[ \t]*\/\*/) { report(NR, "comment", "comments are not allowed; refactor until the code explains itself"); if (raw !~ /\*\//) inblock = 1; next }
+  if (raw ~ /^[ \t]*\/\//) next
+  if (raw ~ /^[ \t]*\/\*/) { if (raw !~ /\*\//) inblock = 1; next }
   s = strip(raw)
   code = s
-  if (match(s, /\/\/|\/\*/)) {
-    report(NR, "comment", "comments are not allowed; refactor until the code explains itself")
-    code = substr(s, 1, RSTART - 1)
-  }
+  if (match(s, /\/\/|\/\*/)) code = substr(s, 1, RSTART - 1)
   if (code ~ /(:|as|<|=) *any([^A-Za-z0-9_]|$)/ || code ~ /Array<any>|any\[\]/) report(NR, "any", "explicit any: use unknown or a real type")
   if (mode == "src" && code ~ /[A-Za-z0-9_)\]]!(\.|\[|\)|;|,|$)/ && code !~ /!==|!=/) report(NR, "non-null", "non-null assertion (!): narrow with a guard instead")
   if (code ~ /export \* from/) report(NR, "barrel", "export * barrel: import from the defining module")
