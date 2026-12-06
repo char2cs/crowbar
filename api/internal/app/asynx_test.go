@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
-	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore/sqlite"
+	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	"github.com/char2cs/crowbar/api/internal/app/stream"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainstream "github.com/char2cs/crowbar/api/internal/domain/stream"

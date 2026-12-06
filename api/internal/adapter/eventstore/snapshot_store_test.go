@@ -1,6 +1,7 @@
-package sqlite
+package eventstore
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"path/filepath"
@@ -10,25 +11,35 @@ import (
 	"github.com/char2cs/asynx/store/storetest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func newTestSnapshotStore(t *testing.T) models.SnapshotStore {
-	t.Helper()
-	s, err := NewSnapshotStore(":memory:")
-	require.NoError(t, err)
-	return s
+const (
+	prodSnapshotBlobs = 4013
+	prodSnapshotBytes = 672
+)
+
+func newTestSnapshotStore(tb testing.TB) (store models.SnapshotStore) {
+	tb.Helper()
+	store, err := NewSnapshotStore(":memory:")
+	require.NoError(tb, err)
+	return store
 }
 
-func rowCount(t *testing.T, s models.SnapshotStore, aggregateID string) int64 {
-	t.Helper()
+func rowCount(
+	tb testing.TB,
+	s models.SnapshotStore,
+	aggregateID string,
+) (count int64) {
+	tb.Helper()
 	impl, ok := s.(*snapshotStore)
-	require.True(t, ok, "expected concrete *snapshotStore")
-	var n int64
-	require.NoError(t, impl.db.
+	require.True(tb, ok, "expected concrete *snapshotStore")
+	require.NoError(tb, impl.db.
 		Model(&snapshotEntry{}).
 		Where("aggregate_id = ?", aggregateID).
-		Count(&n).Error)
-	return n
+		Count(&count).Error)
+	return count
 }
 
 func TestSnapshotStore_Conformance(t *testing.T) {
@@ -46,27 +57,36 @@ func TestNewSnapshotStore_InvalidPath_ReturnsError(t *testing.T) {
 }
 
 func TestNewSnapshotStore_ReadonlyDB_FailsToOpen(t *testing.T) {
-	if os.Getuid() == 0 {
-		t.Skip("running as root; permission denial has no effect")
-	}
+	testutil.RequirePermissionEnforcement(t)
 	dir := t.TempDir()
 	path := filepath.Join(dir, "ro.sqlite")
 
 	s, err := NewSnapshotStore(path)
 	require.NoError(t, err)
-	type closer interface{ Close() error }
-	require.NoError(t, s.(closer).Close())
+	closer, ok := s.(interface{ Close() error })
+	require.True(t, ok)
+	require.NoError(t, closer.Close())
 
 	require.NoError(t, os.Chmod(path, 0o444))
 	require.NoError(t, os.Chmod(dir, 0o555))
 	t.Cleanup(func() {
-		_ = os.Chmod(dir, 0o755)
-		_ = os.Chmod(path, 0o644)
+		require.NoError(t, os.Chmod(dir, 0o755))
+		require.NoError(t, os.Chmod(path, 0o644))
 	})
 
 	_, err = NewSnapshotStore(path)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "readonly database")
+}
+
+func TestNewSnapshotStore_IsSynchronousNormal(t *testing.T) {
+	s, err := NewSnapshotStore(filepath.Join(t.TempDir(), "snapshots.db"))
+	require.NoError(t, err)
+	ss, ok := s.(*snapshotStore)
+	require.True(t, ok, "NewSnapshotStore returned %T", s)
+	var mode int
+	require.NoError(t, ss.db.Raw("PRAGMA synchronous").Scan(&mode).Error)
+	assert.Equal(t, synchronousNormal, mode)
 }
 
 func TestSnapshotStore_Put_ThenGet(t *testing.T) {
@@ -147,22 +167,13 @@ func TestSnapshotStore_Delete_Idempotent(t *testing.T) {
 	assert.NoError(t, s.Delete(context.Background(), "never-existed"))
 }
 
-func TestSnapshotStore_Put_ContextCancelled(t *testing.T) {
+func TestSnapshotStore_ContextCancelled_EveryOperationFails(t *testing.T) {
 	s := newTestSnapshotStore(t)
-	err := s.Put(cancelledCtx(), "agg-1", 1, []byte("v1"))
-	assert.Error(t, err)
-}
-
-func TestSnapshotStore_Get_ContextCancelled(t *testing.T) {
-	s := newTestSnapshotStore(t)
-	_, _, err := s.Get(cancelledCtx(), "agg-1")
-	assert.Error(t, err)
-}
-
-func TestSnapshotStore_Delete_ContextCancelled(t *testing.T) {
-	s := newTestSnapshotStore(t)
-	err := s.Delete(cancelledCtx(), "agg-1")
-	assert.Error(t, err)
+	_, _, getErr := s.Get(cancelledCtx(), "agg-1")
+	require.Error(t, getErr)
+	putErr := s.Put(cancelledCtx(), "agg-1", 1, []byte("v1"))
+	require.Error(t, putErr)
+	require.Error(t, s.Delete(cancelledCtx(), "agg-1"))
 }
 
 func TestSnapshotStore_Close_Success(t *testing.T) {
@@ -172,4 +183,34 @@ func TestSnapshotStore_Close_Success(t *testing.T) {
 	cl, ok := s.(closer)
 	require.True(t, ok, "expected snapshotStore to implement io.Closer")
 	assert.NoError(t, cl.Close())
+}
+
+func BenchmarkSnapshotRead_New_Get(b *testing.B) {
+	s, err := NewSnapshotStore(":memory:")
+	if err != nil {
+		b.Fatal(err)
+	}
+	ctx := context.Background()
+	id := "ws-heavy"
+	blob := bytes.Repeat([]byte("x"), prodSnapshotBytes)
+	for v := 1; v <= prodSnapshotBlobs; v++ {
+		if err := s.Put(ctx, id, int64(v), blob); err != nil {
+			b.Fatal(err)
+		}
+	}
+	if n := rowCount(b, s, id); n != 1 {
+		b.Fatalf("upsert must collapse to one row, got %d", n)
+	}
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_, found, err := s.Get(ctx, id)
+		if err != nil {
+			b.Fatal(err)
+		}
+		if !found {
+			b.Fatal("snapshot must be found")
+		}
+	}
 }
