@@ -1,0 +1,287 @@
+package crossrule
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/folderpath"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/goimport"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/gomod"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/quoted"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/walk"
+)
+
+const (
+	crossRule       = 16
+	goModFile       = "go.mod"
+	relativePrefix  = "."
+	moduleSeparator = "/"
+	moduleMessage   = "imports %s from another top-level folder"
+	pathMessage     = "reaches %s outside its top-level folder"
+)
+
+func folders() []string {
+	return []string{"api", "app", "extensions"}
+}
+
+func syntaxes() []syntax {
+	return []syntax{
+		{
+			suffixes: []string{"Cargo.toml"},
+			keys:     []string{"path="},
+		},
+		{
+			suffixes: []string{".rs"},
+			keys:     []string{"#[path="},
+		},
+		{
+			suffixes:     []string{".ts", ".tsx", ".mts", ".cts"},
+			keys:         []string{"from", "import", "import(", "require("},
+			relativeOnly: true,
+		},
+	}
+}
+
+func Run(roots []string) (
+	findings []finding.Finding,
+	err error,
+) {
+	for _, root := range roots {
+		found, err := inspectRepository(root)
+		if err != nil {
+			return nil, err
+		}
+		findings = append(findings, found...)
+	}
+	slices.SortFunc(findings, finding.Compare)
+	return findings, nil
+}
+
+func inspectRepository(root string) (
+	findings []finding.Finding,
+	err error,
+) {
+	present := presentFolders(root)
+	modules := make(map[string][]string, len(present))
+	for _, dir := range present {
+		modules[dir], err = modulesIn(dir)
+		if err != nil {
+			return nil, err
+		}
+	}
+	for _, dir := range present {
+		found, err := inspectFolder(dir, foreignModules(modules, dir))
+		if err != nil {
+			return nil, err
+		}
+		findings = append(findings, found...)
+	}
+	return findings, nil
+}
+
+func presentFolders(root string) (present []string) {
+	for _, name := range folders() {
+		dir := filepath.Join(root, name)
+		info, err := os.Stat(dir)
+		if err == nil && info.IsDir() {
+			present = append(present, dir)
+		}
+	}
+	return present
+}
+
+func modulesIn(dir string) (
+	modules []string,
+	err error,
+) {
+	files, err := walk.Files(dir, goModFile)
+	if err != nil {
+		return nil, err
+	}
+	for _, file := range files {
+		module, err := gomod.Module(filepath.Dir(file))
+		if err != nil {
+			return nil, fmt.Errorf("crossfolder: %w", err)
+		}
+		modules = append(modules, module)
+	}
+	return modules, nil
+}
+
+func foreignModules(
+	modules map[string][]string,
+	dir string,
+) (foreign []string) {
+	for other, found := range modules {
+		if other != dir {
+			foreign = append(foreign, found...)
+		}
+	}
+	return foreign
+}
+
+func inspectFolder(
+	dir string,
+	foreign []string,
+) (
+	findings []finding.Finding,
+	err error,
+) {
+	imports, err := inspectGo(dir, foreign)
+	if err != nil {
+		return nil, err
+	}
+	replaces, err := inspectReplaces(dir)
+	if err != nil {
+		return nil, err
+	}
+	findings = append(imports, replaces...)
+	for _, language := range syntaxes() {
+		found, err := inspectSyntax(dir, language)
+		if err != nil {
+			return nil, err
+		}
+		findings = append(findings, found...)
+	}
+	return findings, nil
+}
+
+func inspectGo(
+	dir string,
+	foreign []string,
+) (
+	findings []finding.Finding,
+	err error,
+) {
+	imports, err := goimport.Scan(dir)
+	if err != nil {
+		return nil, fmt.Errorf("crossfolder: %w", err)
+	}
+	for _, found := range imports {
+		findings = append(findings, goFindings(dir, foreign, found)...)
+	}
+	return findings, nil
+}
+
+func goFindings(
+	dir string,
+	foreign []string,
+	found goimport.Import,
+) (findings []finding.Finding) {
+	base := filepath.Join(dir, filepath.FromSlash(found.Dir))
+	if isForeign(found.Path, foreign) {
+		findings = append(findings, report(found.File, found.Line, moduleMessage, found.Path))
+	}
+	if strings.HasPrefix(found.Path, relativePrefix) && folderpath.Escapes(dir, base, found.Path) {
+		findings = append(findings, report(found.File, found.Line, pathMessage, found.Path))
+	}
+	return findings
+}
+
+func isForeign(
+	importPath string,
+	foreign []string,
+) bool {
+	return slices.ContainsFunc(foreign, func(module string) bool {
+		return importPath == module || strings.HasPrefix(importPath, module+moduleSeparator)
+	})
+}
+
+func inspectReplaces(dir string) (
+	findings []finding.Finding,
+	err error,
+) {
+	files, err := walk.Files(dir, goModFile)
+	if err != nil {
+		return nil, err
+	}
+	for _, file := range files {
+		replaces, err := gomod.LocalReplaces(filepath.Dir(file))
+		if err != nil {
+			return nil, fmt.Errorf("crossfolder: %w", err)
+		}
+		findings = append(findings, escapingReplaces(dir, file, replaces)...)
+	}
+	return findings, nil
+}
+
+func escapingReplaces(
+	dir string,
+	file string,
+	replaces []gomod.Local,
+) (findings []finding.Finding) {
+	for _, replace := range replaces {
+		if folderpath.Escapes(dir, filepath.Dir(file), replace.Path) {
+			findings = append(findings, report(file, replace.Line, pathMessage, replace.Path))
+		}
+	}
+	return findings
+}
+
+func inspectSyntax(
+	dir string,
+	language syntax,
+) (
+	findings []finding.Finding,
+	err error,
+) {
+	files, err := walk.Files(dir, language.suffixes...)
+	if err != nil {
+		return nil, err
+	}
+	for _, file := range files {
+		found, err := inspectText(dir, file, language)
+		if err != nil {
+			return nil, err
+		}
+		findings = append(findings, found...)
+	}
+	return findings, nil
+}
+
+func inspectText(
+	dir string,
+	file string,
+	language syntax,
+) (
+	findings []finding.Finding,
+	err error,
+) {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return nil, fmt.Errorf("crossfolder: read: %w", err)
+	}
+	for number, line := range strings.Split(string(data), "\n") {
+		findings = append(findings, inspectLine(dir, file, number+1, line, language)...)
+	}
+	return findings, nil
+}
+
+func inspectLine(
+	dir string,
+	file string,
+	number int,
+	line string,
+	language syntax,
+) (findings []finding.Finding) {
+	for _, value := range quoted.After(line, language.keys...) {
+		skipped := language.relativeOnly && !strings.HasPrefix(value, relativePrefix)
+		if !skipped && folderpath.Escapes(dir, filepath.Dir(file), value) {
+			findings = append(findings, report(file, number, pathMessage, value))
+		}
+	}
+	return findings
+}
+
+func report(
+	file string,
+	line int,
+	format string,
+	subject string,
+) finding.Finding {
+	return finding.Finding{Path: file, Line: line, Rule: crossRule, Message: fmt.Sprintf(format, subject)}
+}

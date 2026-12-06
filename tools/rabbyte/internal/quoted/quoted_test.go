@@ -1,0 +1,55 @@
+package quoted_test
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/quoted"
+)
+
+func assertAfter(
+	t *testing.T,
+	line string,
+	keys []string,
+	want []string,
+) {
+	t.Helper()
+	got := quoted.After(line, keys...)
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q want %q", got, want)
+	}
+}
+
+func TestAfter(t *testing.T) {
+	tsKeys := []string{"from", "import", "import(", "require("}
+	pathKeys := []string{"path="}
+	tests := []struct {
+		name string
+		line string
+		keys []string
+		want []string
+	}{
+		{name: "named import", line: `import { a } from "../x/y"`, keys: tsKeys, want: []string{"../x/y"}},
+		{name: "side effect import", line: `import '../x'`, keys: tsKeys, want: []string{"../x"}},
+		{name: "dynamic import", line: "const m = await import(`../x`)", keys: tsKeys, want: []string{"../x"}},
+		{name: "require", line: `const m = require("../x")`, keys: tsKeys, want: []string{"../x"}},
+		{name: "export from", line: `export * from '../x'`, keys: tsKeys, want: []string{"../x"}},
+		{name: "plain string is not an import", line: `const name = "../x"`, keys: tsKeys},
+		{name: "word ending in a key", line: `const reimport = "../x"; xfrom "../y"`, keys: tsKeys},
+		{name: "cargo inline table", line: `x = { path = "../crate", version = "1" }`, keys: pathKeys, want: []string{"../crate"}},
+		{name: "cargo without spaces", line: `x = {path="../crate"}`, keys: pathKeys, want: []string{"../crate"}},
+		{name: "rust path attribute", line: `#[path = "../mod.rs"]`, keys: pathKeys, want: []string{"../mod.rs"}},
+		{name: "rust assignment is not an attribute", line: `let path = "../mod.rs";`, keys: []string{"#[path="}},
+		{name: "rust attribute with attribute key", line: `#[path = "../mod.rs"]`, keys: []string{"#[path="}, want: []string{"../mod.rs"}},
+		{name: "key inside a longer name", line: `x = { subpath = "../crate" }`, keys: pathKeys},
+		{name: "two literals", line: `import a from "./a"; import b from "./b"`, keys: tsKeys, want: []string{"./a", "./b"}},
+		{name: "escaped quote", line: `import a from "./a\"b"`, keys: tsKeys, want: []string{`./a\"b`}},
+		{name: "unterminated literal", line: `import a from "./a`, keys: tsKeys},
+		{name: "empty line", line: "", keys: tsKeys},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			assertAfter(t, test.line, test.keys, test.want)
+		})
+	}
+}

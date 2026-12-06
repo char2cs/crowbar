@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"flag"
 	"fmt"
 	"io"
 
@@ -8,11 +9,17 @@ import (
 )
 
 const (
-	exitClean    = 0
-	exitFindings = 1
-	exitUsage    = 2
-	usage        = "usage: rabbyte <check> <roots...>"
-	minArgs      = 2
+	exitClean      = 0
+	exitFindings   = 1
+	exitUsage      = 2
+	usage          = "usage: rabbyte <check> [--complete] [--allow <file>] <roots...>"
+	minArgs        = 2
+	completeFlag   = "complete"
+	completeUsage  = "tree: also report directories of the RFC tree that do not exist"
+	allowFlag      = "allow"
+	allowUsage     = "nogit: file of permitted '<path> <identifier>' pairs"
+	flagSetName    = "rabbyte"
+	noAllowlistArg = ""
 )
 
 func Run(
@@ -23,7 +30,14 @@ func Run(
 	if len(args) < minArgs {
 		return fail(stderr, usage)
 	}
-	findings, err := check.Run(args[0], args[1:])
+	options, roots, err := parse(args[1:])
+	if err != nil {
+		return fail(stderr, err.Error())
+	}
+	if len(roots) == 0 {
+		return fail(stderr, usage)
+	}
+	findings, err := check.Run(args[0], options, roots)
 	if err != nil {
 		return fail(stderr, err.Error())
 	}
@@ -36,6 +50,21 @@ func Run(
 		return exitFindings
 	}
 	return exitClean
+}
+
+func parse(args []string) (
+	options check.Options,
+	roots []string,
+	err error,
+) {
+	flags := flag.NewFlagSet(flagSetName, flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	flags.BoolVar(&options.Complete, completeFlag, false, completeUsage)
+	flags.StringVar(&options.Allowlist, allowFlag, noAllowlistArg, allowUsage)
+	if err := flags.Parse(args); err != nil {
+		return check.Options{}, nil, fmt.Errorf("%s: %w", usage, err)
+	}
+	return options, flags.Args(), nil
 }
 
 func fail(

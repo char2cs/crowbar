@@ -1,0 +1,6 @@
+[package]
+name = "ui"
+
+[dependencies]
+shared = { path = "../shared" }
+foreign = { path = "../../../api/crate" }

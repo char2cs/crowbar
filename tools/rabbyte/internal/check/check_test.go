@@ -51,7 +51,7 @@ func writeFixture(
 
 func TestRunGolden(t *testing.T) {
 	dir := writeFixture(t, "bad.go", violations)
-	findings, err := check.Run("go", []string{dir})
+	findings, err := check.Run("go", check.Options{}, []string{dir})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,15 +70,120 @@ func TestRunGolden(t *testing.T) {
 }
 
 func TestRunUnknownCheck(t *testing.T) {
-	_, err := check.Run("rust", []string{"."})
+	_, err := check.Run("rust", check.Options{}, []string{"."})
 	if !errors.Is(err, check.ErrUnknownCheck) {
 		t.Errorf("err = %v, want ErrUnknownCheck", err)
 	}
 }
 
 func TestRunMissingRoot(t *testing.T) {
-	_, err := check.Run("go", []string{filepath.Join(t.TempDir(), "absent")})
+	_, err := check.Run("go", check.Options{}, []string{filepath.Join(t.TempDir(), "absent")})
 	if err == nil {
+		t.Error("expected error")
+	}
+}
+
+func writeTree(
+	t *testing.T,
+	files map[string]string,
+) string {
+	t.Helper()
+	root := t.TempDir()
+	for name, content := range files {
+		path := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
+}
+
+func TestRunDispatchesEveryCheck(t *testing.T) {
+	allow := writeTree(t, map[string]string{"allow.txt": "internal/x/x.go Rebase\n"})
+	tests := []struct {
+		name    string
+		check   string
+		options check.Options
+		files   map[string]string
+		want    int
+	}{
+		{
+			name:  "tree reports unexpected directories",
+			check: "tree",
+			files: map[string]string{"internal/engine/other/a.go": "package other\n"},
+			want:  1,
+		},
+		{
+			name:  "layers reports an upward import",
+			check: "layers",
+			files: map[string]string{
+				"go.mod":                      "module example.com/m\n",
+				"internal/domain/space/a.go":  "package space\n\nimport _ \"example.com/m/internal/core/paths\"\n",
+				"internal/core/paths/path.go": "package paths\n",
+			},
+			want: 1,
+		},
+		{
+			name:  "nogit reports a git identifier",
+			check: "nogit",
+			files: map[string]string{"internal/x/x.go": "package x\n\nfunc Rebase() {}\n"},
+			want:  1,
+		},
+		{
+			name:    "nogit honours the allowlist",
+			check:   "nogit",
+			options: check.Options{Allowlist: filepath.Join(allow, "allow.txt")},
+			files:   map[string]string{"internal/x/x.go": "package x\n\nfunc Rebase() {}\n"},
+		},
+		{
+			name:  "crossfolder reports an escaping import",
+			check: "crossfolder",
+			files: map[string]string{"app/a.ts": "import x from \"../api/x\";\n"},
+			want:  1,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			assertFindingCount(t, test.check, test.options, test.files, test.want)
+		})
+	}
+}
+
+func assertFindingCount(
+	t *testing.T,
+	name string,
+	options check.Options,
+	files map[string]string,
+	want int,
+) {
+	t.Helper()
+	findings, err := check.Run(name, options, []string{writeTree(t, files)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(findings) != want {
+		t.Errorf("findings = %d want %d: %v", len(findings), want, findings)
+	}
+}
+
+func TestRunTreeCompleteReportsMissingDirectories(t *testing.T) {
+	root := writeTree(t, map[string]string{"internal/engine/other/a.go": "package other\n"})
+	findings, err := check.Run("tree", check.Options{Complete: true}, []string{root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(findings) <= 1 {
+		t.Errorf("findings = %d want more than 1", len(findings))
+	}
+}
+
+func TestRunMissingAllowlist(t *testing.T) {
+	root := writeTree(t, map[string]string{"internal/x/x.go": "package x\n"})
+	options := check.Options{Allowlist: filepath.Join(root, "absent.txt")}
+	if _, err := check.Run("nogit", options, []string{root}); err == nil {
 		t.Error("expected error")
 	}
 }
