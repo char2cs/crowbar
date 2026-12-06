@@ -6,4 +6,5 @@ type syntax struct {
 	anyValue     bool
 	prefixes     []string
 	relativeOnly bool
+	siblingOnly  bool
 }
