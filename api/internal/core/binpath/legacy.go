@@ -2,12 +2,16 @@ package binpath
 
 const gitName = "git"
 
+var gitResolver = NewResolver()
+
 func Git() string {
-	return lookup(gitName)
+	return gitResolver.Program(gitName)
 }
 
-func InvalidateGit() {}
+func InvalidateGit() {
+	gitResolver.Invalidate(gitName)
+}
 
 func RecoverGit() bool {
-	return false
+	return gitResolver.Recover(gitName)
 }
