@@ -90,6 +90,9 @@ func serve(
 		slog.Error("daemon: halted", "component", "daemon", "reason", string(halt.Reason),
 			"message", halt.Message, "ledger", halt.Ledger, "backup", halt.Backup)
 	}
+	if err := announceReady(os.Stdout, container.Address()); err != nil {
+		slog.Warn("daemon: ready line not written", "component", "daemon", "err", err)
+	}
 	return container.Run(ctx)
 }
 
