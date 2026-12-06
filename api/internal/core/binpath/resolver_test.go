@@ -47,10 +47,10 @@ func TestResolveProgram(t *testing.T) {
 	}
 }
 
-func TestDeveloperDirs_HonoursTheDeveloperDirOverride(t *testing.T) {
+func TestCandidateDeveloperDirs_HonoursTheOverride(t *testing.T) {
 	t.Setenv("DEVELOPER_DIR", "/custom/developer/dir")
 
-	assert.Equal(t, "/custom/developer/dir", developerDirs()[0])
+	assert.Equal(t, "/custom/developer/dir", candidateDeveloperDirs()[0])
 }
 
 func TestResolver_ProgramResolvesOnce(t *testing.T) {

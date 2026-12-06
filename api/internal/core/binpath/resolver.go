@@ -8,11 +8,11 @@ import (
 )
 
 const (
-	darwinOS        = "darwin"
-	shimDir         = "/usr/bin"
-	xcodeSelectLink = "/var/db/xcode_select_link"
-	developerBinDir = "usr/bin"
-	developerDirCap = 4
+	darwinOS            = "darwin"
+	shimDir             = "/usr/bin"
+	developerSelectLink = "/var/db/xcode_select_link"
+	developerBinDir     = "usr/bin"
+	developerDirCap     = 4
 )
 
 type Resolver struct {
@@ -40,7 +40,7 @@ func (r *Resolver) Program(
 func lookup(
 	name string,
 ) string {
-	return resolveProgram(name, Resolve(name), runtime.GOOS, developerDirs())
+	return resolveProgram(name, Resolve(name), runtime.GOOS, candidateDeveloperDirs())
 }
 
 func (r *Resolver) Recover(
@@ -49,7 +49,7 @@ func (r *Resolver) Recover(
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	stale, ok := r.found[name]
-	if !ok || !vanished(stale) {
+	if !ok || !pathVanished(stale) {
 		return false
 	}
 	path := lookup(name)
@@ -65,7 +65,7 @@ func (r *Resolver) Invalidate(
 	delete(r.found, name)
 }
 
-func vanished(
+func pathVanished(
 	path string,
 ) bool {
 	return filepath.IsAbs(path) && !isExecutableFile(path)
@@ -100,12 +100,12 @@ func developerProgram(
 	return ""
 }
 
-func developerDirs() []string {
+func candidateDeveloperDirs() []string {
 	dirs := make([]string, 0, developerDirCap)
 	if dir := os.Getenv("DEVELOPER_DIR"); dir != "" {
 		dirs = append(dirs, dir)
 	}
-	if dir, err := os.Readlink(xcodeSelectLink); err == nil {
+	if dir, err := os.Readlink(developerSelectLink); err == nil {
 		dirs = append(dirs, dir)
 	}
 	return append(dirs,
