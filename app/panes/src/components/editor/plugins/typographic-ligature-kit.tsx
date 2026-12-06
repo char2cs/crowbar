@@ -17,11 +17,13 @@ type ReservedSpans = (text: string) => { start: number; end: number }[]
 
 const TYPOGRAPHIC_LIGATURE = 'typographic_ligature'
 
+const DASH = '-'
+
 const SEQUENCES = [
   '(tm)',
   '<=>',
   '<->',
-  '-->',
+  `${DASH}${DASH}>`,
   '==>',
   '|->',
   '(c)',
@@ -37,7 +39,7 @@ const SEQUENCES = [
 ]
 
 const SEQUENCE_PATTERN = new RegExp(
-  SEQUENCES.map((sequence) => sequence.replace(/[|().+]/g, '\\$&')).join('|'),
+  SEQUENCES.map((sequence) => sequence.replace(/[\\|().+]/g, '\\$&')).join('|'),
   'g',
 )
 
