@@ -9,6 +9,7 @@ const (
 	domainReason  = "domain imports nothing internal"
 	coreReason    = "core imports domain only"
 	adapterReason = "adapter imports domain and core only"
+	adapterBase   = "adapter/store"
 )
 
 func onlyLayers(
@@ -20,12 +21,24 @@ func onlyLayers(
 		from Place,
 		to Place,
 	) string {
-		permitted := slices.Contains(allowed, to.Layer) || importsAncestor(from, to)
+		permitted := slices.Contains(allowed, to.Layer) || importsAncestor(from, to) || importsAdapterBase(from, to)
 		if from.Layer != subject || permitted {
 			return ""
 		}
 		return reason
 	}
+}
+
+func importsAdapterBase(
+	from Place,
+	to Place,
+) bool {
+	fromAdapter := from.Layer == LayerAdapter && !isAdapterBase(from)
+	return fromAdapter && to.Layer == LayerAdapter && isAdapterBase(to)
+}
+
+func isAdapterBase(place Place) bool {
+	return place.Path == adapterBase || strings.HasPrefix(place.Path, adapterBase+"/")
 }
 
 func importsAncestor(

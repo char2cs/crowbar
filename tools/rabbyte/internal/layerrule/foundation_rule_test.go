@@ -12,7 +12,9 @@ func TestFoundationRules(t *testing.T) {
 		{name: "adapter imports domain", from: "internal/adapter/migration", to: "internal/domain/space"},
 		{name: "adapter imports core", from: "internal/adapter/migration", to: "internal/core/paths"},
 		{name: "adapter sub-package imports its parent", from: "internal/adapter/store/sqlite", to: "internal/adapter/store"},
-		{name: "adapter imports sibling", from: "internal/adapter/eventstore", to: "internal/adapter/store", want: "adapter imports domain and core only"},
+		{name: "adapter imports the store base", from: "internal/adapter/eventstore", to: "internal/adapter/store/sqlite"},
+		{name: "adapter imports sibling", from: "internal/adapter/eventstore", to: "internal/adapter/outbox", want: "adapter imports domain and core only"},
+		{name: "store base imports sibling", from: "internal/adapter/store/sqlite", to: "internal/adapter/eventstore", want: "adapter imports domain and core only"},
 		{name: "adapter imports engine", from: "internal/adapter/migration", to: "internal/engine/bus", want: "adapter imports domain and core only"},
 	})
 }
