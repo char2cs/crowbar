@@ -55,6 +55,7 @@ func TestDirectoriesNameTheRFCTree(t *testing.T) {
 		{name: "witbind", dir: "tools/witbind"},
 		{name: "flows suite", dir: "tests/flows"},
 		{name: "domain root", dir: "internal/domain"},
+		{name: "domain ledger value types", dir: "internal/domain/ledger"},
 		{name: "adapter ledger", dir: "internal/adapter/store/ledger"},
 		{name: "mcp results", dir: "internal/engine/mcp/internal/results"},
 		{name: "workbench stage", dir: "internal/engine/workbench/file/internal/watch"},
