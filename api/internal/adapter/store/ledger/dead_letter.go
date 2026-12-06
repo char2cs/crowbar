@@ -17,14 +17,11 @@ type DeadLetter struct {
 	Payload                                   []byte
 }
 
-func (s *Store) DeadLetter(ctx context.Context, d DeadLetter) error {
-	payload, truncated := d.Payload, false
-	if len(payload) > maxDeadLetterPayload {
-		payload, truncated = payload[:maxDeadLetterPayload], true
-	}
-	if payload == nil {
-		payload = []byte{}
-	}
+func (s *Store) DeadLetter(
+	ctx context.Context,
+	d DeadLetter,
+) error {
+	payload, truncated := boundedPayload(d.Payload)
 	err := s.db.WithContext(ctx).Exec(
 		`INSERT INTO ledger_dead_letters (at, chat_id, runner_id, provider, event, reason, payload, truncated)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -36,9 +33,14 @@ func (s *Store) DeadLetter(ctx context.Context, d DeadLetter) error {
 	return nil
 }
 
-func (s *Store) DeadLetterCount(ctx context.Context, reasons ...string) (int, error) {
-	var n int
-	err := s.db.WithContext(ctx).Raw(deadLetterCountSQL, reasons).Scan(&n).Error
+func (s *Store) DeadLetterCount(
+	ctx context.Context,
+	reasons ...string,
+) (
+	n int,
+	err error,
+) {
+	err = s.db.WithContext(ctx).Raw(deadLetterCountSQL, reasons).Scan(&n).Error
 	if err != nil {
 		return 0, fmt.Errorf("ledger: dead letter count: %w", err)
 	}
@@ -51,4 +53,17 @@ func (s *Store) purgeDeadLetters(ctx context.Context) error {
 		return fmt.Errorf("purge dead letters: %w", err)
 	}
 	return nil
+}
+
+func boundedPayload(payload []byte) (
+	bounded []byte,
+	truncated bool,
+) {
+	if len(payload) > maxDeadLetterPayload {
+		return payload[:maxDeadLetterPayload], true
+	}
+	if payload == nil {
+		return []byte{}, false
+	}
+	return payload, false
 }

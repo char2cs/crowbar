@@ -10,7 +10,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
-func relayBound(t *testing.T, cause, from string) ledger.Row {
+func relayBound(
+	t *testing.T,
+	cause,
+	from string,
+) ledger.Row {
 	t.Helper()
 	return mustRow(t, ledger.KindSessionBound, "", ledger.SessionBound{
 		Provider: "p", SessionID: "S", Cause: cause, From: from, RelayID: "R1",

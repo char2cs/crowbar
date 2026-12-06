@@ -1,6 +1,7 @@
 package ledger_test
 
 import (
+	"fmt"
 	"path/filepath"
 	"testing"
 	"time"
@@ -52,7 +53,7 @@ func TestStore_DeadLettersAreCountedByReasonAndForgottenWithTheirChat(t *testing
 
 func TestStore_DeadLettersOlderThanTheRetentionArePurgedAtOpen(t *testing.T) {
 	db := openDB(t, filepath.Join(t.TempDir(), ledgerstore.FileName))
-	now := fixedNow
+	now := fixedNow()
 	at := func() time.Time { return now }
 	s, err := ledgerstore.Open(t.Context(), db, at)
 	require.NoError(t, err)
@@ -64,7 +65,7 @@ func TestStore_DeadLettersOlderThanTheRetentionArePurgedAtOpen(t *testing.T) {
 	now = now.Add(ledgerstore.DeadLetterRetention / 2)
 	require.NoError(t, s.DeadLetter(t.Context(), ledgerstore.DeadLetter{Reason: "unknown_runner"}))
 
-	now = fixedNow.Add(ledgerstore.DeadLetterRetention + time.Second)
+	now = fixedNow().Add(ledgerstore.DeadLetterRetention + time.Second)
 	s, err = ledgerstore.Open(t.Context(), db, at)
 	require.NoError(t, err)
 
@@ -80,7 +81,7 @@ func TestStore_AFailedDeadLetterPurgeStillOpens(t *testing.T) {
 	require.NoError(t, s.DeadLetter(t.Context(), ledgerstore.DeadLetter{Reason: "unknown_runner"}))
 	require.NoError(t, db.Exec(`CREATE TRIGGER keep_letters BEFORE DELETE ON ledger_dead_letters
 		BEGIN SELECT RAISE(ABORT, 'kept'); END`).Error)
-	later := func() time.Time { return fixedNow.Add(ledgerstore.DeadLetterRetention + time.Second) }
+	later := func() time.Time { return fixedNow().Add(ledgerstore.DeadLetterRetention + time.Second) }
 
 	s, err = ledgerstore.Open(t.Context(), db, later)
 
@@ -88,4 +89,16 @@ func TestStore_AFailedDeadLetterPurgeStillOpens(t *testing.T) {
 	count, err := s.DeadLetterCount(t.Context(), "unknown_runner")
 	require.NoError(t, err)
 	assert.Equal(t, 1, count, "the purge did not run, and nothing else was lost")
+}
+
+func TestStore_DeadLetterCountReadsAnIndex(t *testing.T) {
+	db := openDB(t, ":memory:")
+	_, err := ledgerstore.Open(t.Context(), db, time.Now)
+	require.NoError(t, err)
+
+	var plan []struct{ Detail string }
+	require.NoError(t, db.Raw("EXPLAIN QUERY PLAN "+ledgerstore.DeadLetterCountSQL, []string{"a", "b"}).Scan(&plan).Error)
+
+	require.NotEmpty(t, plan)
+	assert.Contains(t, fmt.Sprint(plan), "COVERING INDEX")
 }

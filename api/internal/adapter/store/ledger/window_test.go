@@ -12,12 +12,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
-func ended(t *testing.T, requestID string) ledger.Row {
+func ended(
+	t *testing.T,
+	requestID string,
+) ledger.Row {
 	t.Helper()
 	return mustRow(t, ledger.KindTurnEnded, "T-"+requestID, ledger.TurnEnded{Status: "done"})
 }
 
-func turns(t *testing.T, s *ledgerstore.Store, n int) {
+func turns(
+	t *testing.T,
+	s *ledgerstore.Store,
+	n int,
+) {
 	t.Helper()
 	for i := 1; i <= n; i++ {
 		id := "r" + string(rune('0'+i))
@@ -56,7 +63,12 @@ func TestWindow_PullsInATurnStillOpenOrNamedInsideIt(t *testing.T) {
 	assert.Equal(t, int64(3), pulled)
 }
 
-func bulky(t *testing.T, s *ledgerstore.Store, n, size int) {
+func bulky(
+	t *testing.T,
+	s *ledgerstore.Store,
+	n,
+	size int,
+) {
 	t.Helper()
 	text := strings.Repeat("x", size)
 	for i := 1; i <= n; i++ {

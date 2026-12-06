@@ -2,6 +2,7 @@ package ledger
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"time"
@@ -9,17 +10,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
-type record struct {
-	ChatID string
-	Seq    int64
-	Kind   string
-	TurnID string
-	Scope  string
-	At     int64
-	Body   []byte
-}
-
-func (s *Store) Read(ctx context.Context, chatID string, afterSeq int64, limit int) (_ []ledger.Row, err error) {
+func (s *Store) Read(
+	ctx context.Context,
+	chatID string,
+	afterSeq int64,
+	limit int,
+) (
+	rows []ledger.Row,
+	err error,
+) {
 	if limit <= 0 {
 		limit = -1
 	}
@@ -35,26 +34,36 @@ func (s *Store) Read(ctx context.Context, chatID string, afterSeq int64, limit i
 			err = fmt.Errorf("ledger: read %s: close: %w", chatID, closeErr)
 		}
 	}()
-	rows := make([]ledger.Row, 0)
+	rows, err = scanRows(cur)
+	if err != nil {
+		return nil, fmt.Errorf("ledger: read %s: %w", chatID, err)
+	}
+	return rows, nil
+}
+
+func scanRows(cur *sql.Rows) (
+	rows []ledger.Row,
+	err error,
+) {
+	rows = make([]ledger.Row, 0)
 	for cur.Next() {
 		var r record
 		if err := cur.Scan(&r.ChatID, &r.Seq, &r.Kind, &r.TurnID, &r.Scope, &r.At, &r.Body); err != nil {
-			return nil, fmt.Errorf("ledger: read %s: %w: %w", chatID, ledger.ErrUnreadableRow, err)
+			return nil, fmt.Errorf("%w: %w", ledger.ErrUnreadableRow, err)
 		}
 		rows = append(rows, ledger.Row{
 			ChatID: r.ChatID, Seq: r.Seq, Kind: ledger.Kind(r.Kind), TurnID: r.TurnID,
 			Scope: r.Scope, At: fromMicros(r.At), Body: r.Body,
 		})
 	}
-	if err := cur.Err(); err != nil {
-		return nil, fmt.Errorf("ledger: read %s: %w", chatID, err)
-	}
-	return rows, nil
+	return rows, cur.Err()
 }
 
-func (s *Store) OpenChats(ctx context.Context) ([]string, error) {
-	var ids []string
-	err := s.db.WithContext(ctx).Raw(
+func (s *Store) OpenChats(ctx context.Context) (
+	ids []string,
+	err error,
+) {
+	err = s.db.WithContext(ctx).Raw(
 		`SELECT chat_id FROM chat_ledger_heads WHERE open = 1 ORDER BY chat_id`,
 	).Scan(&ids).Error
 	if err != nil {
@@ -63,7 +72,15 @@ func (s *Store) OpenChats(ctx context.Context) ([]string, error) {
 	return ids, nil
 }
 
-func (s *Store) SessionOwner(ctx context.Context, provider, sessionID string) (chatID string, ok bool, err error) {
+func (s *Store) SessionOwner(
+	ctx context.Context,
+	provider string,
+	sessionID string,
+) (
+	chatID string,
+	ok bool,
+	err error,
+) {
 	var owners []string
 	err = s.db.WithContext(ctx).Raw(
 		`SELECT chat_id FROM chat_ledger_sessions WHERE provider = ? AND session_id = ?`, provider, sessionID,
@@ -77,32 +94,48 @@ func (s *Store) SessionOwner(ctx context.Context, provider, sessionID string) (c
 	return owners[0], true, nil
 }
 
-func (s *Store) BlobRefs(ctx context.Context, chatID string) ([]string, error) {
+func (s *Store) BlobRefs(
+	ctx context.Context,
+	chatID string,
+) (
+	refs []string,
+	err error,
+) {
 	rows, err := s.Read(ctx, chatID, 0, 0)
 	if err != nil {
 		return nil, err
 	}
-	var refs []string
 	for _, r := range rows {
-		if r.Kind != ledger.KindToolCall {
-			continue
-		}
-		body, err := ledger.DecodeBody[ledger.ToolCall](r)
-		if err != nil {
-			continue
-		}
-		for _, ref := range []string{body.InputRef, body.ResultRef} {
-			if ref != "" {
-				refs = append(refs, ref)
-			}
-		}
+		refs = append(refs, toolCallRefs(r)...)
 	}
 	return refs, nil
 }
 
-func (s *Store) RefInUse(ctx context.Context, ref string) (bool, error) {
+func toolCallRefs(r ledger.Row) (refs []string) {
+	if r.Kind != ledger.KindToolCall {
+		return nil
+	}
+	body, err := ledger.DecodeBody[ledger.ToolCall](r)
+	if err != nil {
+		return nil
+	}
+	for _, ref := range []string{body.InputRef, body.ResultRef} {
+		if ref != "" {
+			refs = append(refs, ref)
+		}
+	}
+	return refs
+}
+
+func (s *Store) RefInUse(
+	ctx context.Context,
+	ref string,
+) (
+	inUse bool,
+	err error,
+) {
 	var n int64
-	err := s.db.WithContext(ctx).Raw(
+	err = s.db.WithContext(ctx).Raw(
 		`SELECT COUNT(*) FROM chat_ledger WHERE kind = ? AND instr(body, ?) > 0`,
 		string(ledger.KindToolCall), `"`+ref+`"`,
 	).Scan(&n).Error
@@ -112,16 +145,16 @@ func (s *Store) RefInUse(ctx context.Context, ref string) (bool, error) {
 	return n > 0, nil
 }
 
-func (s *Store) RefsInUse(ctx context.Context, refs []string) (inUse map[string]bool, err error) {
+func (s *Store) RefsInUse(
+	ctx context.Context,
+	refs []string,
+) (
+	inUse map[string]bool,
+	err error,
+) {
 	inUse = make(map[string]bool, len(refs))
 	if len(refs) == 0 {
 		return inUse, nil
-	}
-	want := make(map[string]bool, len(refs))
-	for _, ref := range refs {
-		if ref != "" {
-			want[ref] = true
-		}
 	}
 	cur, err := s.db.WithContext(ctx).Raw(
 		`SELECT body FROM chat_ledger WHERE kind = ?`, string(ledger.KindToolCall),
@@ -134,23 +167,13 @@ func (s *Store) RefsInUse(ctx context.Context, refs []string) (inUse map[string]
 			err = fmt.Errorf("ledger: refs in use: close: %w", closeErr)
 		}
 	}()
+	want := wanted(refs)
 	for cur.Next() {
 		if ctx.Err() != nil {
 			return inUse, fmt.Errorf("ledger: refs in use: %w", ctx.Err())
 		}
-		var body []byte
-		if err := cur.Scan(&body); err != nil {
-			continue
-		}
-		tc, err := ledger.DecodeBody[ledger.ToolCall](ledger.Row{Kind: ledger.KindToolCall, Body: body})
-		if err != nil {
-			continue
-		}
-		if want[tc.InputRef] {
-			inUse[tc.InputRef] = true
-		}
-		if want[tc.ResultRef] {
-			inUse[tc.ResultRef] = true
+		for _, ref := range usedRefs(cur, want) {
+			inUse[ref] = true
 		}
 	}
 	if err := cur.Err(); err != nil {
@@ -159,7 +182,45 @@ func (s *Store) RefsInUse(ctx context.Context, refs []string) (inUse map[string]
 	return inUse, nil
 }
 
-func (s *Store) RunnerStart(ctx context.Context, runnerID string) (string, ledger.RunnerStarted, bool, error) {
+func wanted(refs []string) (want map[string]struct{}) {
+	want = make(map[string]struct{}, len(refs))
+	for _, ref := range refs {
+		if ref != "" {
+			want[ref] = struct{}{}
+		}
+	}
+	return want
+}
+
+func usedRefs(
+	cur *sql.Rows,
+	want map[string]struct{},
+) (used []string) {
+	var body []byte
+	if err := cur.Scan(&body); err != nil {
+		return nil
+	}
+	tc, err := ledger.DecodeBody[ledger.ToolCall](ledger.Row{Kind: ledger.KindToolCall, Body: body})
+	if err != nil {
+		return nil
+	}
+	for _, ref := range []string{tc.InputRef, tc.ResultRef} {
+		if _, ok := want[ref]; ok {
+			used = append(used, ref)
+		}
+	}
+	return used
+}
+
+func (s *Store) RunnerStart(
+	ctx context.Context,
+	runnerID string,
+) (
+	chatID string,
+	started ledger.RunnerStarted,
+	ok bool,
+	err error,
+) {
 	needle, err := json.Marshal(runnerID)
 	if err != nil {
 		return "", ledger.RunnerStarted{}, false, fmt.Errorf("ledger: runner start %s: %w", runnerID, err)
