@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
-	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore/sqlite"
+	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	"github.com/char2cs/crowbar/api/internal/api/v0/dto"
 	"github.com/char2cs/crowbar/api/internal/app/repositories"
 	agentchat "github.com/char2cs/crowbar/api/internal/app/repositories/chat"

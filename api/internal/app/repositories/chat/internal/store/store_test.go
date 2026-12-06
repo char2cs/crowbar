@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 	gormdb "gorm.io/gorm"
 
-	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore/sqlite"
+	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	acCmds "github.com/char2cs/crowbar/api/internal/app/repositories/chat/internal/commands"
 	"github.com/char2cs/crowbar/api/internal/app/repositories/chat/internal/store"

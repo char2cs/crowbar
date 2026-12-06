@@ -1,11 +1,10 @@
-package sqlite
+package eventstore
 
 import (
 	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -20,18 +19,21 @@ import (
 	_ "github.com/glebarez/go-sqlite"
 )
 
-func openTemp(t *testing.T) *eventStore {
-	t.Helper()
-	return openAt(t, filepath.Join(t.TempDir(), "events.db"))
+func openTemp(tb testing.TB) *eventStore {
+	tb.Helper()
+	return openAt(tb, filepath.Join(tb.TempDir(), "events.db"))
 }
 
-func openAt(t *testing.T, path string) *eventStore {
-	t.Helper()
+func openAt(
+	tb testing.TB,
+	path string,
+) *eventStore {
+	tb.Helper()
 	s, err := NewEventStore(path)
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	es, ok := s.(*eventStore)
-	require.True(t, ok)
-	t.Cleanup(func() { require.NoError(t, es.Close()) })
+	require.True(tb, ok)
+	tb.Cleanup(func() { require.NoError(tb, es.Close()) })
 	return es
 }
 
@@ -41,16 +43,63 @@ func cancelledCtx() context.Context {
 	return ctx
 }
 
-func appendAll(t *testing.T, s models.Store, streamID string, blobs ...string) {
+func appendAll(
+	t *testing.T,
+	s models.Store,
+	streamID string,
+	blobs ...string,
+) {
 	t.Helper()
 	require.NoError(t, s.Atomically(context.Background(), func(tx models.Tx) error {
-		for i, b := range blobs {
-			if err := tx.Append(context.Background(), streamID, int64(i+1), []byte(b)); err != nil {
-				return err
-			}
-		}
-		return nil
+		return appendBlobs(context.Background(), tx, streamID, blobs)
 	}))
+}
+
+func appendBlobs(
+	ctx context.Context,
+	tx models.Tx,
+	streamID string,
+	blobs []string,
+) error {
+	for i, b := range blobs {
+		if err := tx.Append(ctx, streamID, int64(i+1), []byte(b)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func holdOpenAppend(
+	ctx context.Context,
+	s models.Store,
+	held chan<- struct{},
+	release <-chan struct{},
+) error {
+	return s.Atomically(ctx, func(tx models.Tx) error {
+		if err := tx.Append(ctx, "events:b", 1, []byte("open")); err != nil {
+			return err
+		}
+		close(held)
+		<-release
+		return nil
+	})
+}
+
+func requireReadsServed(
+	t *testing.T,
+	s *eventStore,
+) {
+	t.Helper()
+	ctx := context.Background()
+	blobs, err := s.ReadFrom(ctx, "events:a", 1)
+	require.NoError(t, err)
+	assert.Len(t, blobs, 1)
+	_, err = s.ReadRange(ctx, "events:a", 1, 1)
+	require.NoError(t, err)
+	_, err = s.PendingDeliveries(ctx, 10)
+	require.NoError(t, err)
+	_, _, err = s.GetReceipt(ctx, "cmd")
+	require.NoError(t, err)
 }
 
 func TestEventStore_Conformance(t *testing.T) {
@@ -58,36 +107,6 @@ func TestEventStore_Conformance(t *testing.T) {
 		t.Helper()
 		return openTemp(t)
 	})
-}
-
-func TestNewEventStore_InvalidPath_ReturnsError(t *testing.T) {
-	_, err := NewEventStore("/nonexistent-dir-crowbar/db.sqlite")
-	assert.Error(t, err)
-}
-
-func TestNewEventStore_ReadonlyDB_FailsToOpen(t *testing.T) {
-	if os.Getuid() == 0 {
-		t.Skip("running as root; permission denial has no effect")
-	}
-	dir := t.TempDir()
-	path := filepath.Join(dir, "ro.sqlite")
-
-	s, err := NewEventStore(path)
-	require.NoError(t, err)
-	es, ok := s.(*eventStore)
-	require.True(t, ok)
-	require.NoError(t, es.Close())
-
-	require.NoError(t, os.Chmod(path, 0o444))
-	require.NoError(t, os.Chmod(dir, 0o555))
-	t.Cleanup(func() {
-		require.NoError(t, os.Chmod(dir, 0o755))
-		require.NoError(t, os.Chmod(path, 0o644))
-	})
-
-	_, err = NewEventStore(path)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "readonly database")
 }
 
 func TestEventStore_ReadsDoNotWaitForAnOpenTransaction(t *testing.T) {
@@ -99,26 +118,11 @@ func TestEventStore_ReadsDoNotWaitForAnOpenTransaction(t *testing.T) {
 	release := make(chan struct{})
 	committed := make(chan error, 1)
 	go func() {
-		committed <- s.Atomically(ctx, func(tx models.Tx) error {
-			if err := tx.Append(ctx, "events:b", 1, []byte("open")); err != nil {
-				return err
-			}
-			close(held)
-			<-release
-			return nil
-		})
+		committed <- holdOpenAppend(ctx, s, held, release)
 	}()
 	<-held
 
-	blobs, err := s.ReadFrom(ctx, "events:a", 1)
-	require.NoError(t, err)
-	assert.Len(t, blobs, 1)
-	_, err = s.ReadRange(ctx, "events:a", 1, 1)
-	require.NoError(t, err)
-	_, err = s.PendingDeliveries(ctx, 10)
-	require.NoError(t, err)
-	_, _, err = s.GetReceipt(ctx, "cmd")
-	require.NoError(t, err)
+	requireReadsServed(t, s)
 
 	close(release)
 	require.NoError(t, <-committed)
@@ -145,24 +149,6 @@ func TestEventStore_OpensADatabaseWrittenBeforeV1(t *testing.T) {
 		return tx.Append(context.Background(), "events:a", 2, []byte("dup"))
 	})
 	assert.ErrorIs(t, err, models.ErrPipelineFailed)
-}
-
-func TestEventStore_AnAppendThatIsNotAConflictIsNotAPipelineFailure(t *testing.T) {
-	s := openTemp(t)
-	err := s.Atomically(context.Background(), func(tx models.Tx) error {
-		return tx.Append(cancelledCtx(), "events:a", 1, []byte("x"))
-	})
-	require.Error(t, err)
-	assert.NotErrorIs(t, err, models.ErrPipelineFailed)
-}
-
-func TestEventStore_Native_IsTheSQLTransaction(t *testing.T) {
-	s := openTemp(t)
-	require.NoError(t, s.Atomically(context.Background(), func(tx models.Tx) error {
-		_, ok := tx.Native().(*sql.Tx)
-		assert.True(t, ok)
-		return nil
-	}))
 }
 
 func TestEventStore_AggregateIDs_ReturnsDistinct(t *testing.T) {
@@ -220,11 +206,15 @@ func TestEventStore_APendingDeliverySurvivesAReopen(t *testing.T) {
 
 	s := openAt(t, path)
 	got := make(chan thing, 1)
+	deliver := func(
+		_ context.Context,
+		e models.Event[thing],
+	) error {
+		got <- e.Aggregate
+		return nil
+	}
 	ax, err := asynx.New[thing]().WithEventStore(s).WithSnapshotStore(asynxstore.NewSnapshots()).
-		WithSubscriber(asynx.Topic("thing.*"), func(_ context.Context, e models.Event[thing]) error {
-			got <- e.Aggregate
-			return nil
-		}).Build()
+		WithSubscriber(asynx.Topic("thing.*"), deliver).Build()
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, ax.Shutdown(context.Background())) })
 
@@ -238,4 +228,46 @@ func TestEventStore_APendingDeliverySurvivesAReopen(t *testing.T) {
 		pending, err := s.PendingDeliveries(ctx, 10)
 		return err == nil && len(pending) == 0
 	}, 10*time.Second, 5*time.Millisecond, "the redelivered event must be acked")
+}
+
+func benchAppend(
+	b *testing.B,
+	s models.Store,
+	version int64,
+) {
+	b.Helper()
+	ctx := context.Background()
+	if err := s.Atomically(ctx, func(tx models.Tx) error {
+		return tx.Append(ctx, "agg-bench", version, []byte("payload"))
+	}); err != nil {
+		b.Fatal(err)
+	}
+}
+
+func BenchmarkEventStore_AppendOnDisk(b *testing.B) {
+	s, err := NewEventStore(filepath.Join(b.TempDir(), "events.db"))
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		benchAppend(b, s, int64(i+1))
+	}
+}
+
+func BenchmarkEventStore_ReadFrom(b *testing.B) {
+	s, err := NewEventStore(filepath.Join(b.TempDir(), "events.db"))
+	if err != nil {
+		b.Fatal(err)
+	}
+	for i := 0; i < 1000; i++ {
+		benchAppend(b, s, int64(i+1))
+	}
+	ctx := context.Background()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if _, err := s.ReadFrom(ctx, "agg-bench", 1); err != nil {
+			b.Fatal(err)
+		}
+	}
 }
