@@ -1,3 +1,5 @@
+package crowbar:extension@1.0.0;
+
 interface spaces {
   use types.{space-info, error};
   get:   func(id: string) -> result<space-info, error>;

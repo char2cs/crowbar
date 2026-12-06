@@ -1,3 +1,5 @@
+package crowbar:extension@1.0.0;
+
 interface types {
   type json = string;
   type folder-key = string;

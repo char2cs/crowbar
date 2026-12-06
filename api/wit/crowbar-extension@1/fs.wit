@@ -1,3 +1,5 @@
+package crowbar:extension@1.0.0;
+
 interface fs {
   use types.{error};
   record entry { name: string, dir: bool, size: u64, modified-ms: u64 }

@@ -1,3 +1,5 @@
+package crowbar:extension@1.0.0;
+
 interface guest {
   use types.{context, slot-item, action-result, tool-outcome, json, error};
   activate:   func(ctx: context) -> result<_, string>;

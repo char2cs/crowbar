@@ -1,3 +1,5 @@
+package crowbar:extension@1.0.0;
+
 interface calls {
   use types.{json, tool-result, error};
   pending:  func(timeout-ms: u64, on-timeout: tool-result, topic: string) -> string;

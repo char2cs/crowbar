@@ -1,3 +1,5 @@
+package crowbar:extension@1.0.0;
+
 interface interop {
   use types.{json, error};
   record entry { iface: string, functions: list<string>, events: list<string>, provider: string, available: bool }
