@@ -1,0 +1,12 @@
+interface fs {
+  use types.{error};
+  record entry { name: string, dir: bool, size: u64, modified-ms: u64 }
+  enum depth { single, tree }
+  read:   func(path: string, offset: u64, len: u32) -> result<list<u8>, error>;
+  write:  func(path: string, data: list<u8>) -> result<_, error>;
+  %list:  func(path: string) -> result<list<entry>, error>;
+  stat:   func(path: string) -> result<entry, error>;
+  remove: func(path: string, depth: depth) -> result<_, error>;
+  rename: func(%from: string, to: string) -> result<_, error>;
+  mkdir:  func(path: string) -> result<_, error>;
+}

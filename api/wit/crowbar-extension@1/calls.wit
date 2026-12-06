@@ -1,0 +1,7 @@
+interface calls {
+  use types.{json, tool-result, error};
+  pending:  func(timeout-ms: u64, on-timeout: tool-result, topic: string) -> string;
+  complete: func(wait-id: string, value: tool-result) -> result<_, error>;
+  %list:    func(topic: string) -> list<string>;
+  fail:     func(wait-id: string, reason: string) -> result<_, error>;
+}

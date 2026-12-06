@@ -1,0 +1,16 @@
+interface process {
+  use types.{error};
+  record command {
+    template: string,
+    args: list<string>, cwd: string,
+    env: list<tuple<string, string>>,
+    stdin: option<list<u8>>, timeout-ms: option<u32>,
+  }
+  variant chunk { stdout(list<u8>), stderr(list<u8>) }
+  resource child {
+    read: func() -> result<option<chunk>, error>;
+    wait: func() -> result<s32, error>;
+    kill: func();
+  }
+  run: func(cmd: command) -> result<child, error>;
+}

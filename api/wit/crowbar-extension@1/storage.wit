@@ -1,0 +1,14 @@
+interface storage {
+  use types.{error};
+  record entry { value: list<u8>, revision: u64 }
+  variant op { set(tuple<string, list<u8>, option<u64>>), delete(tuple<string, option<u64>>) }
+  get:    func(key: string) -> result<option<entry>, error>;
+  set:    func(key: string, value: list<u8>, if-revision: option<u64>) -> result<u64, error>;
+  delete: func(key: string, if-revision: option<u64>) -> result<_, error>;
+  batch:  func(ops: list<op>) -> result<_, error>;
+  %list:  func(prefix: string) -> result<list<string>, error>;
+  blob-put: func(key: string, data: list<u8>) -> result<_, error>;
+  blob-get: func(key: string) -> result<option<list<u8>>, error>;
+  blob-delete: func(key: string) -> result<_, error>;
+  blob-list:   func(prefix: string) -> result<list<string>, error>;
+}

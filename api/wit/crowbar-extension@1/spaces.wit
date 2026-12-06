@@ -1,0 +1,5 @@
+interface spaces {
+  use types.{space-info, error};
+  get:   func(id: string) -> result<space-info, error>;
+  %list: func() -> list<space-info>;
+}

@@ -1,0 +1,9 @@
+package wasi:io@0.2.0;
+
+interface error {
+
+    resource error {
+
+        to-debug-string: func() -> string;
+    }
+}

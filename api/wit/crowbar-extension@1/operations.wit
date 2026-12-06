@@ -1,0 +1,13 @@
+interface operations {
+  use types.{folder-key, json, error};
+  variant outcome { succeeded(option<string>), failed(string) }
+  resource operation {
+    id:        func() -> string;
+    save-state: func(state: json);
+    progress:  func(percent: option<u8>, text: string);
+    cancelled: func() -> bool;
+    finish:    func(outcome: outcome) -> result<_, error>;
+  }
+  start: func(kind: string, label: string, folder: option<folder-key>, thread: option<string>)
+         -> result<operation, error>;
+}

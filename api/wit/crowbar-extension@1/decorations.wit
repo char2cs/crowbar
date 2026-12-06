@@ -1,0 +1,6 @@
+interface decorations {
+  use types.{target, decoration, error};
+  get:   func(target: target, surface: string) -> list<decoration>;
+  set:   func(target: target, surface: string, items: list<decoration>) -> result<_, error>;
+  clear: func(target: target, surface: string) -> result<_, error>;
+}
