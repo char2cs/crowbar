@@ -36,6 +36,7 @@ func packageRules() []PackageRule {
 	return []PackageRule{
 		Sentinel,
 		Constructor,
+		StatelessType,
 		PackageName,
 		BannedName,
 		Stutter,
@@ -58,6 +59,7 @@ func fileRules() []FileRule {
 		Context,
 		PanicCall,
 		BoolParam,
+		BigInterface,
 		FileSize,
 	}
 }

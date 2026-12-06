@@ -52,7 +52,13 @@ func TestRun(t *testing.T) {
 		"api/go.mod:5  rule 16  reaches ../extensions/git outside its top-level folder",
 		"app/crates/ui/Cargo.toml:6  rule 16  reaches ../../../api/crate outside its top-level folder",
 		"app/crates/ui/src/lib.rs:1  rule 16  reaches ../../../../api/mod.rs outside its top-level folder",
+		"app/crates/ui/src/lib.rs:13  rule 16  reaches ../../../../api/blob.bin outside its top-level folder",
+		"app/crates/ui/src/lib.rs:14  rule 16  reaches ../../../../api/gen.rs outside its top-level folder",
+		"app/panes/package.json:4  rule 16  reaches ../../api/pkg outside its top-level folder",
+		"app/panes/package.json:5  rule 16  reaches ../../../api/pkg outside its top-level folder",
 		"app/panes/src/a.tsx:1  rule 16  reaches ../../../api/x outside its top-level folder",
+		"app/panes/tsconfig.json:5  rule 16  reaches ../../api/web/* outside its top-level folder",
+		"app/panes/tsconfig.json:8  rule 16  reaches ../../extensions/git/ui outside its top-level folder",
 		"extensions/git/ui/index.ts:1  rule 16  reaches ../../../app/panes/src/sdk outside its top-level folder",
 		"extensions/git/ui/index.ts:4  rule 16  reaches ../../../api/x outside its top-level folder",
 	}

@@ -1,3 +1,0 @@
-struct W {
-  func go() {}
-}

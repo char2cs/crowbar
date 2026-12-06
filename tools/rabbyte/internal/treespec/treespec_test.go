@@ -53,6 +53,16 @@ func TestDirectoriesNameTheRFCTree(t *testing.T) {
 		{name: "repository stage", dir: "internal/app/repository/folder/internal/command"},
 		{name: "wit package", dir: "wit/crowbar-extension@1"},
 		{name: "witbind", dir: "tools/witbind"},
+		{name: "flows suite", dir: "tests/flows"},
+		{name: "domain root", dir: "internal/domain"},
+		{name: "adapter ledger", dir: "internal/adapter/store/ledger"},
+		{name: "mcp results", dir: "internal/engine/mcp/internal/results"},
+		{name: "workbench stage", dir: "internal/engine/workbench/file/internal/watch"},
+		{name: "workbench search stage", dir: "internal/engine/workbench/search/internal/replace"},
+		{name: "terminal stage kept from develop", dir: "internal/engine/workbench/terminal/internal/session"},
+		{name: "lsp stage kept from develop", dir: "internal/engine/workbench/lsp/internal/semtok"},
+		{name: "port of a sub-engine", dir: "internal/engine/extension/broker/port"},
+		{name: "model of the bus", dir: "internal/engine/bus/internal/model"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -68,6 +78,8 @@ func TestDirectoriesOmitWhatTheRFCDoesNotName(t *testing.T) {
 	}{
 		{name: "plural engine", dir: "internal/engine/agents"},
 		{name: "flat develop usecases", dir: "internal/app/usecases"},
+		{name: "descriptors are not a package", dir: "internal/engine/agent/descriptor/descriptors"},
+		{name: "workbench root", dir: "internal/engine/workbench"},
 		{name: "unnamed stage", dir: "internal/engine/agent/internal/extra"},
 	}
 	for _, test := range tests {
@@ -77,8 +89,8 @@ func TestDirectoriesOmitWhatTheRFCDoesNotName(t *testing.T) {
 	}
 }
 
-func TestExcludedAreNotListed(t *testing.T) {
-	for _, excluded := range treespec.Excluded() {
-		assertUnlisted(t, excluded)
+func TestExcludedIsTheFlowsSuite(t *testing.T) {
+	if got := treespec.Excluded(); !slices.Equal(got, []string{"tests/flows"}) {
+		t.Errorf("excluded = %v", got)
 	}
 }

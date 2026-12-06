@@ -34,7 +34,7 @@ func groupFindings(
 }
 
 func isDirective(text string) bool {
-	directives := []string{"//go:build", "//go:embed", "//go:generate", "//go:linkname"}
+	directives := []string{"//go:build", "//go:embed", "//go:generate"}
 	return slices.ContainsFunc(directives, func(directive string) bool {
 		return strings.HasPrefix(text, directive)
 	})

@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""Import-cycle and layer check (manifest rules 16, 17, 20). Usage: check-cycles.py rust CRATE_SRC_DIR... | ts WEB_ROOT [FILE...] | layer WEB_ROOT FILE...
-Rust: every module file of a crate (nested directories included), edges from `use` trees and `crate::`/`self::`/`super::` paths in non-test code; a `pub use` of a own child is structural and not an edge.
-TypeScript: files, edges from static imports resolved through the `@/` alias and relative paths;
-with FILE arguments only cycles that contain one of those files are reported."""
 import os, re, sys
 
 def tarjan(graph):
@@ -48,7 +44,6 @@ def split_top(text):
     return parts + [cur]
 
 def expand_use(tree):
-    """Expands a use tree (`a::{b, c::{d, e}}`) into a list of segment lists."""
     tree = tree.strip()
     i = tree.find("{")
     if i == -1:
@@ -64,7 +59,6 @@ def module_path(rel):
     return tuple(parts)
 
 def rust_edges(cur, text, mods):
-    """Returns the set of module paths that module `cur` depends on."""
     edges = set()
     def resolve(segs, is_use):
         segs = [s for i, s in enumerate(segs) if not (s == "self" and i > 0)]
@@ -114,12 +108,13 @@ def rust(src_dirs):
 
 def ts(root, only):
     graph, files = {}, []
-    for base, dirs, names in os.walk(os.path.join(root, "src")):
+    source_root = os.path.join(root, "src") if os.path.isdir(os.path.join(root, "src")) else root
+    for base, dirs, names in os.walk(source_root):
         dirs[:] = [d for d in dirs if d != "node_modules"]
         files += [os.path.join(base, n) for n in names if n.endswith((".ts", ".tsx")) and ".test." not in n and not n.endswith(".d.ts")]
     known = {os.path.normpath(f) for f in files}
     def resolve(frm, spec):
-        if spec.startswith("@/"): path = os.path.join(root, "src", spec[2:])
+        if spec.startswith("@/"): path = os.path.join(source_root, spec[2:])
         elif spec.startswith("."): path = os.path.join(os.path.dirname(frm), spec)
         else: return None
         path = os.path.normpath(path)
@@ -143,7 +138,6 @@ LAYER_UP = ("src/components/", "src/features/", "src/routes/")
 IMPORT_SPEC = re.compile(r"""(?:\bfrom|\bimport|\brequire)\s*\(?\s*(['"])([^'"\n]+)\1""")
 
 def ts_layer(root, files):
-    """Layer rule on resolved import targets: relative, alias, quoted either way, dynamic import()."""
     bad = 0
     for rel in files:
         text = open(os.path.join(root, rel), errors="replace").read()

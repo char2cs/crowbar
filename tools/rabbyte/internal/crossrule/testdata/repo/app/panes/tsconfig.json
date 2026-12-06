@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@lib/*": ["./lib/*"],
+      "@api/*": ["../../api/web/*"]
+    }
+  },
+  "references": [{ "path": "./tsconfig.node.json" }, { "path": "../../extensions/git/ui" }]
+}

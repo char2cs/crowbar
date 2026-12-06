@@ -16,6 +16,7 @@ import (
 
 const (
 	goCheck          = "go"
+	commentsCheck    = "comments"
 	treeCheck        = "tree"
 	layersCheck      = "layers"
 	noGitCheck       = "nogit"
@@ -50,6 +51,8 @@ func dispatch(
 	switch name {
 	case goCheck:
 		return runGo(roots)
+	case commentsCheck:
+		return runComments(roots)
 	case treeCheck:
 		return runTree(options, roots)
 	case layersCheck:

@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "inner": "file:./lib",
+    "foreign": "file:../../api/pkg",
+    "linked": "link:../../../api/pkg",
+    "registry": "^1.0.0"
+  }
+}

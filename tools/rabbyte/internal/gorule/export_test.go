@@ -2,6 +2,7 @@ package gorule_test
 
 import (
 	"fmt"
+	"maps"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -53,7 +54,8 @@ func parseFiles(
 	sources map[string]string,
 ) (files []*source.File) {
 	t.Helper()
-	for path, src := range sources {
+	for _, path := range slices.Sorted(maps.Keys(sources)) {
+		src := sources[path]
 		files = append(files, ParseSource(t, path, src))
 	}
 	return files

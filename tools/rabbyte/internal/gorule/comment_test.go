@@ -13,7 +13,8 @@ func TestComment(t *testing.T) {
 		Body("trailing comment", "var a = 1 // x\n", At(1)),
 		Body("doc comment on exported symbol", "// A is one.\nvar A = 1\n", At(1)),
 		Body("nolint is a comment", "//nolint:gosec // reason\nvar a = 1\n", At(1)),
-		Body("go directives are allowed", "//go:generate echo\n//go:embed x\n//go:linkname a b\n//go:build linux\nvar a = 1\n"),
+		Body("go directives are allowed", "//go:generate echo\n//go:embed x\n//go:build linux\nvar a = 1\n"),
+		Body("linkname is a comment", "//go:linkname a b\nvar a = 1\n", At(1)),
 		Body("no comments", "var a = 1\n"),
 	})
 }

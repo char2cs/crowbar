@@ -17,6 +17,21 @@ const (
 func After(
 	line string,
 	keys ...string,
+) []string {
+	return scan(line, func(before string) bool {
+		return endsWithKey(before, keys)
+	})
+}
+
+func All(line string) []string {
+	return scan(line, func(string) bool {
+		return true
+	})
+}
+
+func scan(
+	line string,
+	wanted func(before string) bool,
 ) (values []string) {
 	for start := 0; start < len(line); {
 		if !strings.ContainsRune(quoteChars, rune(line[start])) {
@@ -27,7 +42,7 @@ func After(
 		if end == notFound {
 			return values
 		}
-		if endsWithKey(line[:start], keys) {
+		if wanted(line[:start]) {
 			values = append(values, line[start+1:end])
 		}
 		start = end + 1

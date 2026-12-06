@@ -3,7 +3,7 @@ package gorule
 import (
 	"fmt"
 	"go/ast"
-	"maps"
+	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
@@ -24,18 +24,18 @@ func Constructor(pkg *source.Package) (findings []finding.Finding) {
 	return findings
 }
 
-func statelessStructs(pkg *source.Package) (names map[string]bool) {
-	names = make(map[string]bool)
+func statelessStructs(pkg *source.Package) (names []string) {
 	for _, file := range pkg.Files {
-		maps.Copy(names, structStates(file))
+		names = append(names, emptyStructNames(file)...)
 	}
 	return names
 }
 
-func structStates(file *source.File) (names map[string]bool) {
-	names = make(map[string]bool)
+func emptyStructNames(file *source.File) (names []string) {
 	for _, spec := range TypeSpecs(file.AST) {
-		names[spec.Name.Name] = isEmptyStruct(spec.Type)
+		if isEmptyStruct(spec.Type) {
+			names = append(names, spec.Name.Name)
+		}
 	}
 	return names
 }
@@ -47,7 +47,7 @@ func isEmptyStruct(expr ast.Expr) bool {
 
 func statelessConstructors(
 	file *source.File,
-	stateless map[string]bool,
+	stateless []string,
 ) (findings []finding.Finding) {
 	for _, function := range FuncDecls(file.AST) {
 		if returnsStateless(function, stateless) {
@@ -60,12 +60,12 @@ func statelessConstructors(
 
 func returnsStateless(
 	function *ast.FuncDecl,
-	stateless map[string]bool,
+	stateless []string,
 ) bool {
 	isConstructor := function.Recv == nil && strings.HasPrefix(function.Name.Name, constructorPrefix)
 	results := ParamTypes(function.Type.Results)
 	if !isConstructor || len(results) == 0 {
 		return false
 	}
-	return stateless[TypeName(results[0])]
+	return slices.Contains(stateless, TypeName(results[0]))
 }

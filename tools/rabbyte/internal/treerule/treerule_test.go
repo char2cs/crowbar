@@ -12,7 +12,7 @@ import (
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/treespec"
 )
 
-const existingSpecDirs = 9
+const existingSpecDirs = 10
 
 func fixture() string {
 	return filepath.Join("testdata", "api")
@@ -22,6 +22,7 @@ func unexpectedLines() []string {
 	return []string{
 		"testdata/api:1  rule 15  directory . is not in the RFC tree",
 		"internal/app/usecases:1  rule 15  directory internal/app/usecases is not in the RFC tree",
+		"internal/engine/agent/descriptor/descriptors:1  rule 15  directory internal/engine/agent/descriptor/descriptors is not in the RFC tree",
 		"internal/engine/agent/internal/extra:1  rule 15  directory internal/engine/agent/internal/extra is not in the RFC tree",
 		"internal/engine/git:1  rule 15  directory internal/engine/git is not in the RFC tree",
 	}

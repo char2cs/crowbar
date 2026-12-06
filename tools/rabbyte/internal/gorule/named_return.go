@@ -3,6 +3,7 @@ package gorule
 import (
 	"go/ast"
 	"go/token"
+	"slices"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/source"
@@ -63,23 +64,20 @@ func lastReturn(body *ast.BlockStmt) *ast.ReturnStmt {
 
 func returnsAny(
 	statement *ast.ReturnStmt,
-	names map[string]bool,
+	names []string,
 ) bool {
 	for _, result := range statement.Results {
 		ident, ok := result.(*ast.Ident)
-		if ok && names[ident.Name] {
+		if ok && slices.Contains(names, ident.Name) {
 			return true
 		}
 	}
 	return false
 }
 
-func zeroDeclared(body *ast.BlockStmt) (names map[string]bool) {
-	names = make(map[string]bool)
+func zeroDeclared(body *ast.BlockStmt) (names []string) {
 	for _, statement := range body.List {
-		for _, name := range declaredZeros(statement) {
-			names[name] = true
-		}
+		names = append(names, declaredZeros(statement)...)
 	}
 	return names
 }

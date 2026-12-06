@@ -1,2 +1,0 @@
-struct W {}
-struct V {}

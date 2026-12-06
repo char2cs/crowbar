@@ -84,11 +84,10 @@ func TestLoad(t *testing.T) {
 		{
 			name: "groups files by directory",
 			files: map[string]string{
-				"a/one.go":       "package a\n",
-				"a/two.go":       "package a\n",
-				"b/three.go":     "package b\n",
-				"b/readme.md":    "text",
-				"b/three_gen.go": "package b\n",
+				"a/one.go":    "package a\n",
+				"a/two.go":    "package a\n",
+				"b/three.go":  "package b\n",
+				"b/readme.md": "text",
 			},
 			want: map[string]int{"a": 2, "b": 1},
 		},

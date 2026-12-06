@@ -53,3 +53,32 @@ func TestAfter(t *testing.T) {
 		})
 	}
 }
+
+func assertAll(
+	t *testing.T,
+	line string,
+	want []string,
+) {
+	t.Helper()
+	if got := quoted.All(line); !slices.Equal(got, want) {
+		t.Errorf("got %q want %q", got, want)
+	}
+}
+
+func TestAll(t *testing.T) {
+	tests := []struct {
+		name string
+		line string
+		want []string
+	}{
+		{name: "json value", line: `"left": "file:../x",`, want: []string{"left", "file:../x"}},
+		{name: "array", line: `"@a/*": ["../a/*", './b/*']`, want: []string{"@a/*", "../a/*", "./b/*"}},
+		{name: "unterminated", line: `"a": "b`, want: []string{"a"}},
+		{name: "none", line: `{}`},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			assertAll(t, test.line, test.want)
+		})
+	}
+}

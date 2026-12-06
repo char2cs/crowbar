@@ -1,7 +1,9 @@
 package crossrule
 
 type syntax struct {
-	suffixes     []string
+	accept       func(path string) bool
 	keys         []string
+	anyValue     bool
+	prefixes     []string
 	relativeOnly bool
 }

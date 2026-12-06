@@ -75,7 +75,7 @@ func unexpected(root string) (
 	findings []finding.Finding,
 	err error,
 ) {
-	paths, err := walk.Files(root, goSuffix)
+	paths, err := walk.Files([]string{root}, walk.Suffix(goSuffix))
 	if err != nil {
 		return nil, err
 	}

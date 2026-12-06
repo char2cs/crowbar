@@ -31,19 +31,34 @@ func folders() []string {
 func syntaxes() []syntax {
 	return []syntax{
 		{
-			suffixes: []string{"Cargo.toml"},
-			keys:     []string{"path="},
+			accept: walk.Suffix("Cargo.toml"),
+			keys:   []string{"path="},
 		},
 		{
-			suffixes: []string{".rs"},
-			keys:     []string{"#[path="},
+			accept: walk.Suffix(".rs"),
+			keys:   []string{"#[path=", "include!(", "include_str!(", "include_bytes!("},
 		},
 		{
-			suffixes:     []string{".ts", ".tsx", ".mts", ".cts"},
+			accept:       walk.Suffix(".ts", ".tsx", ".mts", ".cts"),
 			keys:         []string{"from", "import", "import(", "require("},
 			relativeOnly: true,
 		},
+		{
+			accept:   walk.Suffix("package.json"),
+			anyValue: true,
+			prefixes: []string{"file:", "link:"},
+		},
+		{
+			accept:       isTSConfig,
+			anyValue:     true,
+			relativeOnly: true,
+		},
 	}
+}
+
+func isTSConfig(path string) bool {
+	base := filepath.Base(path)
+	return strings.HasPrefix(base, "tsconfig") && strings.HasSuffix(base, ".json")
 }
 
 func Run(roots []string) (
@@ -98,7 +113,7 @@ func modulesIn(dir string) (
 	modules []string,
 	err error,
 ) {
-	files, err := walk.Files(dir, goModFile)
+	files, err := walk.Files([]string{dir}, walk.Suffix(goModFile))
 	if err != nil {
 		return nil, err
 	}
@@ -195,7 +210,7 @@ func inspectReplaces(dir string) (
 	findings []finding.Finding,
 	err error,
 ) {
-	files, err := walk.Files(dir, goModFile)
+	files, err := walk.Files([]string{dir}, walk.Suffix(goModFile))
 	if err != nil {
 		return nil, err
 	}
@@ -229,7 +244,7 @@ func inspectSyntax(
 	findings []finding.Finding,
 	err error,
 ) {
-	files, err := walk.Files(dir, language.suffixes...)
+	files, err := walk.Files([]string{dir}, language.accept)
 	if err != nil {
 		return nil, err
 	}
@@ -268,13 +283,55 @@ func inspectLine(
 	line string,
 	language syntax,
 ) (findings []finding.Finding) {
-	for _, value := range quoted.After(line, language.keys...) {
-		skipped := language.relativeOnly && !strings.HasPrefix(value, relativePrefix)
-		if !skipped && folderpath.Escapes(dir, filepath.Dir(file), value) {
+	for _, value := range referencedPaths(line, language) {
+		if folderpath.Escapes(dir, filepath.Dir(file), value) {
 			findings = append(findings, report(file, number, pathMessage, value))
 		}
 	}
 	return findings
+}
+
+func referencedPaths(
+	line string,
+	language syntax,
+) (paths []string) {
+	for _, value := range literals(line, language) {
+		value, prefixed := stripPrefix(value, language.prefixes)
+		relative := strings.HasPrefix(value, relativePrefix)
+		relevant := relative || !language.relativeOnly
+		if prefixed && relevant {
+			paths = append(paths, value)
+		}
+	}
+	return paths
+}
+
+func literals(
+	line string,
+	language syntax,
+) []string {
+	if language.anyValue {
+		return quoted.All(line)
+	}
+	return quoted.After(line, language.keys...)
+}
+
+func stripPrefix(
+	value string,
+	prefixes []string,
+) (
+	rest string,
+	matched bool,
+) {
+	if len(prefixes) == 0 {
+		return value, true
+	}
+	for _, prefix := range prefixes {
+		if remainder, found := strings.CutPrefix(value, prefix); found {
+			return remainder, true
+		}
+	}
+	return value, false
 }
 
 func report(

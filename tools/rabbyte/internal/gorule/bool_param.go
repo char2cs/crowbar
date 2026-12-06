@@ -1,6 +1,9 @@
 package gorule
 
 import (
+	"go/ast"
+	"slices"
+
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/source"
 )
@@ -23,9 +26,25 @@ func boolParams(
 	function Function,
 ) (findings []finding.Finding) {
 	for _, paramType := range ParamTypes(function.Type.Params) {
-		if TypeName(paramType) == boolTypeName {
+		if carriesBool(paramType) {
 			findings = append(findings, file.Finding(paramType.Pos(), boolParamRule, boolParamMessage))
 		}
 	}
 	return findings
+}
+
+func carriesBool(expr ast.Expr) bool {
+	switch typed := expr.(type) {
+	case *ast.Ident:
+		return typed.Name == boolTypeName
+	case *ast.Ellipsis:
+		return carriesBool(typed.Elt)
+	case *ast.ArrayType:
+		return carriesBool(typed.Elt)
+	case *ast.MapType:
+		return carriesBool(typed.Key) || carriesBool(typed.Value)
+	case *ast.FuncType:
+		return slices.ContainsFunc(ParamTypes(typed.Params), carriesBool)
+	}
+	return false
 }

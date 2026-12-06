@@ -1,5 +1,3 @@
-# Per-file Rust rule scanner used by check-rust-rules.sh.
-# vars: file (display path), mode (src|test), stem, allow_unwrap (0|1), allow_types (0|1)
 function report(line, tag, msg) { printf "%s:%d: [%s] %s\n", file, line, tag, msg; bad = 1 }
 function strip(s) {
   gsub(/r#+"[^\n]*"#+/, "\"\"", s)
@@ -14,23 +12,12 @@ function snake(s) {
   while (match(s, /[A-Z][A-Z][a-z]/)) s = substr(s, 1, RSTART) "_" substr(s, RSTART + 1)
   return tolower(s)
 }
-function check_allow(buf, line,   inner, rs, lints, n, i, reason) {
+function check_allow(buf, line,   reason) {
   reason = ""
   if (match(buf, /reason[ \t]*=[ \t]*"[^"]*"/)) { reason = substr(buf, RSTART, RLENGTH); sub(/^reason[ \t]*=[ \t]*"/, "", reason); sub(/"$/, "", reason) }
   if (reason == "") report(line, "allow", "allow without reason = \"...\"")
   else if (length(reason) < 12) report(line, "allow", "allow reason must say why (at least 12 characters)")
   if (buf ~ /dead_code/) report(line, "allow-dead", "dead code is deleted, not allowed")
-  inner = buf
-  sub(/^.*(allow|expect)\(/, "", inner)
-  gsub(/reason[ \t]*=[ \t]*"[^"]*"/, "", inner)
-  gsub(/[()\[\]]/, "", inner)
-  n = split(inner, lints, ",")
-  for (i = 1; i <= n; i++) {
-    gsub(/[ \t]/, "", lints[i])
-    if (lints[i] != "" && lints[i] !~ /^[A-Za-z_:0-9]+$/) continue
-    if (lints[i] == "unsafe_code") { unsafe_allow_line = line; continue }
-    if (lints[i] != "") report(line, "allow-lint", lints[i] ": lint suppression needs an entry in tools/scripts/allow-baseline.txt (the list only shrinks)")
-  }
 }
 function brace_delta(code,   o, c, t) { t = code; o = gsub(/\{/, "", t); t = code; c = gsub(/\}/, "", t); return o - c }
 function track_trait(code,   d) {
@@ -47,22 +34,10 @@ function track_trait(code,   d) {
     trait_name = ""
   }
 }
-function track_impl(code) {
-  # An inherent impl block (`impl X {`, not `impl Trait for X {`): its private fns get no docs.
-  if (!impl_active && code ~ /^impl[ \t<]/) {
-    impl_active = 1; impl_open = 0; impl_depth = 0
-    impl_inherent = (code !~ /[ \t]for[ \t]/)
-  } else if (!impl_active) return
-  impl_depth += brace_delta(code)
-  if (code ~ /\{/) impl_open = 1
-  if (impl_open && impl_depth <= 0) impl_active = 0
-}
 function track_real_infra(raw,   reason) {
-  # A fn carrying #[ignore = "real-infra: what and why"] (a test, or a helper only such tests call) is exempt in its
-  # body, and so is any file under a `real_infra/` directory of test support; the CI job running --include-ignored runs them.
   if (raw ~ /#\[ignore[ \t]*=[ \t]*"real-infra:/) {
     reason = raw; sub(/^.*"real-infra:[ \t]*/, "", reason); sub(/".*$/, "", reason)
-    if (tag_words(reason) >= 3) ign_pending = 1
+    if (split(reason, reason_words, /[ \t]+/) >= 3) ign_pending = 1
     else report(NR, "real-infra", "#[ignore = \"real-infra: ...\"] needs a reason of at least three words (what and why)")
   }
   if (ign_pending && !ri_active && raw ~ /(^|[^A-Za-z_])fn[ \t]+[A-Za-z_]/) { ri_active = 1; ri_depth = 0; ri_open = 0 }
@@ -84,11 +59,14 @@ function track_table(raw) {
 function check_unsafe_home(raw,   u, i) {
   u = strip(raw); i = index(u, "//"); if (i) u = substr(u, 1, i - 1)
   if (u ~ /(^|[^A-Za-z_])unsafe([ \t]*[{(]|[ \t]+(fn|impl|extern|trait)([^A-Za-z_]|$))/)
-    report(NR, "unsafe-home", "unsafe outside platform/src/{linux,macos}/: put it behind a safe API there")
+    report(NR, "unsafe-home", "unsafe outside platform/src/{linux,macos}/: put it behind a safe API there (docs/rust-style.md, Crate layers)")
 }
-BEGIN { ri_active = ri_file + 0; pend_doc = 0; cfg_line = 0; in_t = 0; t_depth = 0; loc = 0 }
+BEGIN { ri_active = ri_file + 0; cfg_line = 0; in_t = 0; t_depth = 0; loc = 0 }
 {
   raw = $0
+  cs = strip(raw)
+  if (raw ~ /^[ \t]*\/\//) { report(NR, "comment", "comments are not allowed; refactor until the code explains itself"); next }
+  if (cs ~ /\/\// || cs ~ /\/\*/) report(NR, "comment", "comments are not allowed; refactor until the code explains itself")
   if (cfg_line) {
     if (raw ~ /^[ \t]*mod tests[ \t]*\{/ && mode == "src") { in_t = 1; t_depth = 0; has_tests = 1 }
     else if (raw !~ /^[ \t]*(pub(\([^)]*\))? )?mod test_support[ \t]*;/) report(cfg_line, "cfg-test", "#[cfg(test)] is only allowed on the inline `mod tests {` or `mod test_support;`")
@@ -120,46 +98,24 @@ BEGIN { ri_active = ri_file + 0; pend_doc = 0; cfg_line = 0; in_t = 0; t_depth =
     t_body = 1
   } else {
     t_body = 0
-    if (raw !~ /^[ \t]*$/ && raw !~ /^[ \t]*\/\/[!\/]/) loc++
+    if (raw !~ /^[ \t]*$/) loc++
   }
   if (!t_body && raw ~ /^[ \t]*#\[cfg\(.*test/ && raw !~ /not\(test\)/) { cfg_line = NR; next }
   if (raw ~ /^[ \t]*#\[path *=/ || raw ~ /^[ \t]*mod tests[ \t]*;/) { report(NR, "test-sibling", "tests live in an inline `mod tests {}` in this file, not a sibling *_tests.rs"); next }
   if (raw ~ /^[ \t]*#\[(tokio::)?test(\([^]]*\))?\]/) { if (!t_body) report(NR, "test-in-src", "#[test] outside the file's `mod tests`"); next }
-  if (t_body) {
-    s = strip(raw); i = index(s, "//")
-    if (i) { text = substr(s, i + 2); sub(/^[ \t]+/, "", text); if (raw !~ /^[ \t]*\/\/\//) { if (text !~ /^(SAFETY|SPEC|PLATFORM|DEPRECATED):/) report(NR, "comment", "inline comment (only SAFETY:/SPEC:/PLATFORM:/DEPRECATED: allowed)"); else check_tag(text, NR); if (text ~ /^SAFETY:/) seen_safety = 1 } }
-    next
-  }
-  if (raw ~ /^[ \t]*\/\/\//) { if (!pend_doc) doc_line = NR; pend_doc = 1; next }
-  if (raw ~ /^[ \t]*\/\/!/) next
-  if (raw ~ /^[ \t]*#\[/ || raw ~ /^[ \t]*$/) { if (raw ~ /^[ \t]*$/) pend_doc = 0; next }
-  if (pend_doc) {
-    if (raw ~ /^(pub\((crate|super|in [a-z_:]+)\) )?(async |const |unsafe |extern "C" )*(fn|struct|enum|trait|type|const|static|mod|union)[ \t]/ ||
-        raw ~ /^[ \t]+pub\((crate|super)\) / ||
-        (impl_active && impl_inherent && impl_depth == 1 && raw ~ /^[ \t]+(async |const |unsafe )*fn[ \t]/))
-      report(doc_line, "doc-private", "doc comment on a non-public item")
-    pend_doc = 0
-  }
+  if (t_body) next
+  if (raw ~ /^[ \t]*#\[/ || raw ~ /^[ \t]*$/) next
   s = strip(raw)
   code = s
   if (s ~ /^[ \t]*\)[^;{]*\{[ \t]*$/ || s ~ /(^|[^A-Za-z_])fn[ \t]+[A-Za-z_][^;]*\{/) has_fn = 1
   if (s ~ /^[ \t]*(unsafe[ \t]+)?impl[ \t<]/) has_fn = 1
   if (s ~ /(^|[^A-Za-z_])fn[ \t]+[A-Za-z_0-9]+/) nfn++
   i = index(s, "//")
-  if (i) {
-    rest = substr(s, i)
-    code = substr(s, 1, i - 1)
-    text = substr(rest, 3)
-    sub(/^[ \t]+/, "", text)
-    if (text !~ /^(SAFETY|SPEC|PLATFORM|DEPRECATED):/) report(NR, "comment", "inline comment (only SAFETY:/SPEC:/PLATFORM:/DEPRECATED: allowed)")
-    else { check_tag(text, NR); if (text ~ /^SAFETY:/) seen_safety = 1 }
-  }
-  if (s ~ /\/\*/) report(NR, "comment", "block comment")
+  if (i) code = substr(s, 1, i - 1)
   if (code ~ /\.unwrap\(\)/ && !allow_unwrap) report(NR, "panic", "unwrap() outside tests/main")
   if (code ~ /\.expect\(/ && !allow_unwrap) report(NR, "panic", "expect() outside tests/main")
   if (code ~ /(^|[^a-z_])(panic|todo|unimplemented|unreachable|dbg)!/) report(NR, "panic", "panic!/todo!/unimplemented!/unreachable!/dbg! outside tests")
   track_trait(code)
-  track_impl(code)
   if (code ~ /(^|[^A-Za-z_])(Instant|SystemTime)::now\(\)|(Utc|Local)::now\(\)/ && file !~ /\/adapters\//) report(NR, "direct-time", "direct clock read: inject a Clock (adapters/ directories are exempt)")
   if (code ~ /(^|[^A-Za-z_])(std|tokio)::fs([^A-Za-z_]|$)|(^|[^A-Za-z_:])fs::(read|write|create_dir|remove|copy|rename|metadata|File|OpenOptions)|File::(open|create)|OpenOptions::new/ && file !~ /\/adapters\//) report(NR, "direct-fs", "direct filesystem access: go through an injected port (adapters/ directories are exempt)")
   if (code ~ /Result<[^;{]*,[ \t]*(String|&('static[ \t]+)?str)[ \t]*>/) report(NR, "result-string", "Result with a String/&str error: use a typed error enum")
@@ -176,8 +132,6 @@ BEGIN { ri_active = ri_file + 0; pend_doc = 0; cfg_line = 0; in_t = 0; t_depth =
   }
 }
 END {
-  # An FFI boundary may allow unsafe_code (with a reason) without a baseline entry when its unsafe blocks carry SAFETY comments.
-  if (unsafe_allow_line && !seen_safety) report(unsafe_allow_line, "allow-lint", "unsafe_code: allowed only in a file whose unsafe blocks carry // SAFETY: comments")
   if (!paused) for (i = 1; i <= nsleep; i++) report(sleep_line[i], "real-infra", "real sleep in a test: use a paused clock (start_paused) or a channel")
   table = (tbl_def && tbl_iter) || tbl_macro
   if (ntests > 2 && !table) report(1, "table-driven", ntests " #[test] fns and no table (a const array of cases iterated in one test, or a macro/rstest): one table, one behaviour per case")

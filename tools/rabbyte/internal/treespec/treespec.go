@@ -1,9 +1,16 @@
 package treespec
 
+import "slices"
+
 func Directories() []string {
+	return slices.Concat(named(), leaves())
+}
+
+func named() []string {
 	return []string{
 		"cmd/crowbar",
 		"internal",
+		"internal/domain",
 		"internal/domain/space",
 		"internal/domain/folder",
 		"internal/domain/client",
@@ -30,8 +37,6 @@ func Directories() []string {
 		"internal/core/svgicon",
 		"internal/engine",
 		"internal/engine/agent",
-		"internal/engine/agent/port",
-		"internal/engine/agent/internal/model",
 		"internal/engine/agent/internal/thread",
 		"internal/engine/agent/internal/transcript",
 		"internal/engine/agent/internal/provider",
@@ -51,7 +56,6 @@ func Directories() []string {
 		"internal/engine/agent/descriptor/internal/rule",
 		"internal/engine/agent/descriptor/internal/conform",
 		"internal/engine/extension",
-		"internal/engine/extension/port",
 		"internal/engine/extension/internal/bundle",
 		"internal/engine/extension/internal/pool",
 		"internal/engine/extension/internal/containment",
@@ -77,10 +81,26 @@ func Directories() []string {
 		"internal/engine/extension/broker/internal/net",
 		"internal/engine/extension/broker/internal/secret",
 		"internal/engine/workbench/file",
+		"internal/engine/workbench/file/internal/content",
+		"internal/engine/workbench/file/internal/mutate",
+		"internal/engine/workbench/file/internal/tree",
+		"internal/engine/workbench/file/internal/watch",
 		"internal/engine/workbench/search",
+		"internal/engine/workbench/search/internal/walk",
+		"internal/engine/workbench/search/internal/match",
+		"internal/engine/workbench/search/internal/replace",
 		"internal/engine/workbench/terminal",
+		"internal/engine/workbench/terminal/internal/persistence",
+		"internal/engine/workbench/terminal/internal/profile",
+		"internal/engine/workbench/terminal/internal/session",
 		"internal/engine/workbench/browser",
 		"internal/engine/workbench/lsp",
+		"internal/engine/workbench/lsp/internal/convert",
+		"internal/engine/workbench/lsp/internal/manager",
+		"internal/engine/workbench/lsp/internal/protocol",
+		"internal/engine/workbench/lsp/internal/registry",
+		"internal/engine/workbench/lsp/internal/semtok",
+		"internal/engine/workbench/lsp/internal/server",
 		"internal/engine/mcp",
 		"internal/engine/mcp/internal/protocol",
 		"internal/engine/mcp/internal/results",
@@ -94,6 +114,12 @@ func Directories() []string {
 		"internal/engine/bus/internal/cursor",
 		"internal/engine/bus/internal/fanout",
 		"internal/adapter",
+		"internal/adapter/store",
+		"internal/adapter/store/ledger",
+		"internal/adapter/eventstore",
+		"internal/adapter/blob",
+		"internal/adapter/log",
+		"internal/adapter/outbox",
 		"internal/adapter/migration",
 		"internal/app",
 		"internal/app/model",
@@ -173,6 +199,7 @@ func Directories() []string {
 		"internal/api/hooklistener",
 		"internal/api/middleware",
 		"tests",
+		"tests/flows",
 		"tests/extkit",
 		"tools/witbind",
 		"wit/crowbar-extension@1",
@@ -181,7 +208,31 @@ func Directories() []string {
 
 func Excluded() []string {
 	return []string{
-		"tests/flows/scenarios",
-		"internal/engine/agent/descriptor/descriptors",
+		"tests/flows",
+	}
+}
+
+func leaves() (dirs []string) {
+	for _, root := range engineRoots() {
+		dirs = append(dirs, root+"/port", root+"/internal/model")
+	}
+	return dirs
+}
+
+func engineRoots() []string {
+	return []string{
+		"internal/engine/agent",
+		"internal/engine/agent/descriptor",
+		"internal/engine/extension",
+		"internal/engine/extension/registry",
+		"internal/engine/extension/runtime",
+		"internal/engine/extension/broker",
+		"internal/engine/workbench/file",
+		"internal/engine/workbench/search",
+		"internal/engine/workbench/terminal",
+		"internal/engine/workbench/browser",
+		"internal/engine/workbench/lsp",
+		"internal/engine/mcp",
+		"internal/engine/bus",
 	}
 }
