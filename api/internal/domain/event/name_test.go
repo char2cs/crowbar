@@ -1,0 +1,44 @@
+package event_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+)
+
+func TestName_SignalsAreExactlyTheCoalescedOnes(t *testing.T) {
+	cases := []struct {
+		name   event.Name
+		spelt  string
+		signal bool
+	}{
+		{event.SpaceOpened, "space.opened", false},
+		{event.SpaceClosed, "space.closed", false},
+		{event.FolderCreated, "folder.created", false},
+		{event.FolderChanged, "folder.changed", false},
+		{event.FolderDeleted, "folder.deleted", false},
+		{event.ThreadCreated, "thread.created", false},
+		{event.ThreadChanged, "thread.changed", false},
+		{event.ThreadMoved, "thread.moved", false},
+		{event.ThreadOpened, "thread.opened", false},
+		{event.ThreadDeleted, "thread.deleted", false},
+		{event.ThreadMoveDue, "thread.move-due", false},
+		{event.SettingChanged, "setting.changed", false},
+		{event.ExtensionChanged, "extension.changed", false},
+		{event.ExtensionActivated, "extension.activated", false},
+		{event.PermissionGranted, "permission.granted", false},
+		{event.OperationLapsed, "operation.lapsed", false},
+		{event.FsChanged, "fs.changed", true},
+		{event.DecorationsChanged, "decorations.changed", true},
+		{event.SlotChanged, "slot.changed", true},
+		{event.Timer, "timer", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.spelt, func(t *testing.T) {
+			assert.Equal(t, tc.spelt, tc.name.String())
+			assert.Equal(t, tc.signal, tc.name.IsSignal())
+		})
+	}
+}
