@@ -1,0 +1,136 @@
+package hermesfake
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"sync"
+
+	"github.com/gorilla/websocket"
+)
+
+var ErrConnClosed = errors.New("hermes: connection closed")
+
+type conn struct {
+	ws        *websocket.Conn
+	writeMu   sync.Mutex
+	pendingMu sync.Mutex
+	pending   map[string]chan frame
+	nextID    int
+	closed    chan struct{}
+	closeOnce sync.Once
+}
+
+func newConn(ws *websocket.Conn) *conn {
+	return &conn{ws: ws, pending: map[string]chan frame{}, closed: make(chan struct{})}
+}
+
+func (c *conn) write(f frame) error {
+	f.JSONRPC = jsonRPCVersion
+	c.writeMu.Lock()
+	defer c.writeMu.Unlock()
+	if err := c.ws.WriteJSON(f); err != nil {
+		return fmt.Errorf("write frame: %w", err)
+	}
+	return nil
+}
+
+func (c *conn) respond(
+	id json.RawMessage,
+	outcome reply,
+) error {
+	if outcome.fail != nil {
+		return c.write(frame{ID: id, Error: outcome.fail})
+	}
+	result, err := json.Marshal(outcome.result)
+	if err != nil {
+		return fmt.Errorf("encode result: %w", err)
+	}
+	return c.write(frame{ID: id, Result: result})
+}
+
+func (c *conn) notify(
+	method string,
+	params any,
+) error {
+	encoded, err := json.Marshal(params)
+	if err != nil {
+		return fmt.Errorf("encode %s: %w", method, err)
+	}
+	return c.write(frame{Method: method, Params: encoded})
+}
+
+func (c *conn) request(
+	ctx context.Context,
+	method string,
+	build func(id string) any,
+) error {
+	id, answers := c.register()
+	defer c.forget(id)
+	encoded, err := json.Marshal(build(id))
+	if err != nil {
+		return fmt.Errorf("encode %s: %w", method, err)
+	}
+	quoted, err := json.Marshal(id)
+	if err != nil {
+		return fmt.Errorf("encode id: %w", err)
+	}
+	if err = c.write(frame{ID: quoted, Method: method, Params: encoded}); err != nil {
+		return err
+	}
+	select {
+	case <-answers:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-c.closed:
+		return ErrConnClosed
+	}
+}
+
+func (c *conn) register() (
+	id string,
+	answers chan frame,
+) {
+	c.pendingMu.Lock()
+	defer c.pendingMu.Unlock()
+	c.nextID++
+	id = fmt.Sprintf("srv-%d", c.nextID)
+	answers = make(chan frame, 1)
+	c.pending[id] = answers
+	return id, answers
+}
+
+func (c *conn) forget(id string) {
+	c.pendingMu.Lock()
+	defer c.pendingMu.Unlock()
+	delete(c.pending, id)
+}
+
+func (c *conn) resolve(f frame) {
+	var id string
+	if json.Unmarshal(f.ID, &id) != nil {
+		return
+	}
+	c.pendingMu.Lock()
+	answers, waiting := c.pending[id]
+	c.pendingMu.Unlock()
+	if !waiting {
+		return
+	}
+	select {
+	case answers <- f:
+	default:
+	}
+}
+
+func (c *conn) close() {
+	c.closeOnce.Do(func() {
+		close(c.closed)
+		if err := c.ws.Close(); err != nil {
+			slog.Debug("hermes fake: close connection", "err", err)
+		}
+	})
+}
