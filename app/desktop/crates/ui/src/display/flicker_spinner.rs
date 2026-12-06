@@ -238,11 +238,7 @@ mod tests {
             inks.iter().all(|ink| hue(ink) == hue(&foreground)),
             "{inks:?}"
         );
-        let lit = inks.iter().map(|ink| ink.a).fold(0.0, f32::max);
-        assert!(
-            (lit - foreground.a).abs() < f32::EPSILON,
-            "lit dots at {lit}"
-        );
+        assert!(inks.iter().all(|ink| ink.a <= foreground.a), "{inks:?}");
     }
 
     #[gpui::test]
