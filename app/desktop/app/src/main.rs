@@ -1,5 +1,7 @@
 mod adapters;
 mod app_options;
+#[cfg(feature = "automation")]
+mod automation;
 mod daemon;
 mod error;
 mod native;
@@ -14,19 +16,24 @@ use std::sync::Arc;
 
 use diagnostics::LogPaths;
 use gpui::{App, AppContext as _, Entity, Window};
+use panehost::PaneHost;
 
 use crate::adapters::disk_files::DiskFiles;
 use crate::adapters::disk_preferences::DiskPreferences;
+#[cfg(not(feature = "automation"))]
 use crate::adapters::system_clock::SystemClock;
 use crate::adapters::system_haptics::SystemHaptics;
 use crate::adapters::termination_signals::termination_signals;
 use crate::app_options::AppOptions;
+#[cfg(feature = "automation")]
+use crate::automation::DrivenClock;
 use crate::daemon::daemon_link::DaemonLink;
 use crate::panes::editor::editor_panes::DRAFTS_FILE;
 use crate::panes::kinds::desktop_reports::DesktopReports;
 use crate::panes::kinds::host_builder::build_host;
 use crate::shell::inbox::data_signal;
 use crate::shell::ports::Ports;
+use crate::shell::ports::clock::Clock as _;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_state::active_space;
 use crate::shell::shell_state::persistence::layout_store::LayoutStore;
@@ -70,6 +77,29 @@ fn follow_quit(
     quitting::quit_when_asked(cx, terminations, |cx| cx.quit());
 }
 
+#[cfg(feature = "automation")]
+type RunClock = DrivenClock;
+#[cfg(not(feature = "automation"))]
+type RunClock = SystemClock;
+
+#[cfg(feature = "automation")]
+fn start_driver(
+    cx: &mut App,
+    options: &AppOptions,
+    clock: Arc<DrivenClock>,
+) {
+    let Some(window) = cx.windows().into_iter().next() else {
+        return quit_after(cx, &"no window to drive", "could not start the driver");
+    };
+    let socket = automation::socket_path(
+        &options.state_dir(),
+        std::env::var("CROWBAR_DRIVER_SOCKET").ok(),
+    );
+    if let Err(error) = automation::install(cx, (window, clock), &socket) {
+        quit_after(cx, &error, "could not open the driver socket");
+    }
+}
+
 fn start(
     cx: &mut App,
     (options, parts): (&AppOptions, ShellParts),
@@ -90,7 +120,6 @@ fn start(
     let memory = WindowMemory::new(&options.state_dir().join("window.json"));
     let window_options = memory.options(cx);
     let opened = cx.open_window(window_options, |window, cx| {
-        // PLATFORM: linux X11 windows take WM_CLASS only from set_app_id; wayland reads the options.
         window.set_app_id(shell::window::window_memory::APP_ID);
         #[cfg(target_os = "linux")]
         adapters::window_activity::follow(window, cx);
@@ -108,21 +137,51 @@ fn start(
     cx.activate(true);
 }
 
-fn system_ports(preferences_path: PathBuf) -> Ports {
+fn layout_clock(clock: &Arc<RunClock>) -> Rc<dyn layoutview::Clock> {
+    let clock = Arc::clone(clock);
+    Rc::new(move || clock.instant())
+}
+
+fn system_ports(
+    preferences_path: PathBuf,
+    clock: Arc<RunClock>,
+) -> Ports {
     let drafts = preferences_path.with_file_name(DRAFTS_FILE);
     let preferences = DiskPreferences {
         path: preferences_path,
     };
     Ports {
-        clock: Arc::new(SystemClock::default()),
+        layout_clock: layout_clock(&clock),
+        clock,
         bytes: Arc::new(DiskFiles::default()),
         preferences: Arc::new(preferences),
         haptics: Rc::new(SystemHaptics::default()),
         quit: Rc::new(App::quit),
         drafts: Rc::new(move || Box::new(editor::DiskDraftFile::at(drafts.clone()))),
         documents: Rc::new(|data| Rc::new(data.documents())),
-        layout_clock: Rc::new(std::time::Instant::now),
     }
+}
+
+fn shell_parts(
+    options: &AppOptions,
+    (link, host): (Rc<DaemonLink>, PaneHost),
+    clock: Arc<RunClock>,
+) -> anyhow::Result<ShellParts> {
+    let store = LayoutStore::on_disk(options.state_dir().join("layout.json"));
+    let (requests, queue) = async_channel::unbounded();
+    let (data, data_queued) = data_signal::start_data(&link, &link.handle(), &requests);
+    let state = ShellState::new(host, store, active_space::of_store(&data))?;
+    let preferences_path = options.state_dir().join("sidebar.json");
+    Ok(ShellParts {
+        state,
+        link,
+        ports: system_ports(preferences_path.clone(), clock),
+        preferences_path,
+        data,
+        data_queued,
+        requests,
+        queue,
+    })
 }
 
 fn main() -> anyhow::Result<()> {
@@ -137,28 +196,17 @@ fn main() -> anyhow::Result<()> {
     let (caret, caret_changes) = desktop_follower::channel();
     let (motion, motion_changes) = desktop_follower::channel();
     let reports = DesktopReports { caret, motion };
+    let clock = Arc::new(RunClock::default());
     let host = build_host(&options, (link.transport(), reports), Path::is_file)?;
-    let store = LayoutStore::on_disk(options.state_dir().join("layout.json"));
-    let (requests, queue) = async_channel::unbounded();
-    let (data, data_queued) = data_signal::start_data(&link, &link.handle(), &requests);
-    let state = ShellState::new(host, store, active_space::of_store(&data))?;
-    let preferences_path = options.state_dir().join("sidebar.json");
-    let parts = ShellParts {
-        state,
-        link,
-        ports: system_ports(preferences_path.clone()),
-        preferences_path,
-        data,
-        data_queued,
-        requests,
-        queue,
-    };
+    let parts = shell_parts(&options, (link, host), Arc::clone(&clock))?;
     gpui_platform::application()
         .with_assets(ui::assets())
         .run(move |cx: &mut App| {
             desktop_follower::follow(caret_changes, desktop_follower::ui_blink, cx);
             desktop_follower::follow(motion_changes, desktop_follower::ui_motion, cx);
             start(cx, (&options, parts));
+            #[cfg(feature = "automation")]
+            start_driver(cx, &options, clock);
         });
     Ok(())
 }

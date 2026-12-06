@@ -1,5 +1,7 @@
 pub(crate) mod disk_files;
 pub(crate) mod disk_preferences;
+#[cfg(feature = "automation")]
+pub(crate) mod driver_socket;
 #[cfg(target_os = "linux")]
 pub(crate) mod drop_relay;
 #[cfg(target_os = "linux")]
