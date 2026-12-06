@@ -8,6 +8,7 @@ import (
 const (
 	makefileName   = "Makefile"
 	dockerfileName = "Dockerfile"
+	goModName      = "go.mod"
 )
 
 func For(path string) (
@@ -28,6 +29,8 @@ func byName(base string) (
 	switch {
 	case base == makefileName:
 		return Shell, true
+	case base == goModName:
+		return GoMod, true
 	case base == dockerfileName || strings.HasPrefix(base, dockerfileName+".") || strings.HasSuffix(base, "."+dockerfileName):
 		return Dockerfile, true
 	}
@@ -53,6 +56,10 @@ func byExtension(extension string) (
 		return Swift, true
 	case ".html", ".htm":
 		return HTML, true
+	case ".astro":
+		return Astro, true
+	case ".c", ".h", ".m", ".mm":
+		return C, true
 	case ".sql":
 		return SQL, true
 	case ".css":

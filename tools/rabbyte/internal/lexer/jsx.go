@@ -1,9 +1,13 @@
 package lexer
 
+import "strings"
+
 const (
-	closingTag    = "</"
-	lineComment   = "//"
-	fragmentStart = '>'
+	closingTag     = "</"
+	lineComment    = "//"
+	fragmentStart  = '>'
+	extendsKeyword = "extends"
+	blankBytes     = " \t\n"
 )
 
 func (state *scriptState) startsElement() bool {
@@ -11,7 +15,60 @@ func (state *scriptState) startsElement() bool {
 		return false
 	}
 	next := state.cursor.Ahead(1)
-	return next == fragmentStart || next >= 'A' && next <= 'Z' || next >= 'a' && next <= 'z'
+	startsTag := next == fragmentStart || next >= 'A' && next <= 'Z' || next >= 'a' && next <= 'z'
+	return startsTag && !state.startsTypeParameters()
+}
+
+func (state *scriptState) startsTypeParameters() bool {
+	offset := 1
+	for isIdentByte(state.cursor.Ahead(offset)) {
+		offset++
+	}
+	offset = state.skipBlanks(offset)
+	if state.cursor.Ahead(offset) == ',' {
+		return true
+	}
+	return state.hasConstraint(offset) && state.closesBeforeParen(offset)
+}
+
+func (state *scriptState) hasConstraint(offset int) bool {
+	for index := range len(extendsKeyword) {
+		if state.cursor.Ahead(offset+index) != extendsKeyword[index] {
+			return false
+		}
+	}
+	return !isIdentByte(state.cursor.Ahead(offset + len(extendsKeyword)))
+}
+
+func (state *scriptState) closesBeforeParen(offset int) bool {
+	depth := 1
+	for ; depth > 0 && state.cursor.Ahead(offset) != 0; offset++ {
+		switch state.cursor.Ahead(offset) {
+		case '<':
+			depth++
+		case '>':
+			depth -= state.closingDelta(offset)
+		}
+	}
+	return state.cursor.Ahead(state.skipBlanks(offset)) == '('
+}
+
+func (state *scriptState) closingDelta(offset int) int {
+	if state.cursor.Ahead(offset-1) == '=' {
+		return 0
+	}
+	return 1
+}
+
+func (state *scriptState) skipBlanks(offset int) int {
+	for strings.IndexByte(blankBytes, state.cursor.Ahead(offset)) >= 0 {
+		offset++
+	}
+	return offset
+}
+
+func isIdentByte(char byte) bool {
+	return isLetter(char) || char >= '0' && char <= '9' || char == '_' || char == '$'
 }
 
 func (state *scriptState) element() {

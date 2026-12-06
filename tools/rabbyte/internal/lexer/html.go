@@ -22,6 +22,13 @@ func HTML(src []byte) []int {
 	return state.lines
 }
 
+func (state *htmlState) expression() {
+	state.cursor.Step()
+	inner := &scriptState{cursor: state.cursor, jsx: true}
+	inner.embedded()
+	state.lines = append(state.lines, inner.lines...)
+}
+
 func (state *htmlState) token() {
 	switch {
 	case state.cursor.HasPrefix(htmlOpen):
@@ -29,6 +36,8 @@ func (state *htmlState) token() {
 		state.cursor.SkipPast(htmlClose)
 	case state.cursor.Byte() == '<' && isLetter(state.cursor.Ahead(1)):
 		state.tag()
+	case state.expressions && state.cursor.Byte() == '{':
+		state.expression()
 	default:
 		state.cursor.Step()
 	}
@@ -55,6 +64,10 @@ func (state *htmlState) tag() {
 func (state *htmlState) attributes() {
 	for !state.cursor.Done() {
 		current := state.cursor.Byte()
+		if state.expressions && current == '{' {
+			state.expression()
+			continue
+		}
 		state.cursor.Step()
 		switch current {
 		case '>':

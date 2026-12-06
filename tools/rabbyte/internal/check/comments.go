@@ -3,7 +3,6 @@ package check
 import (
 	"fmt"
 	"os"
-	"slices"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule"
@@ -35,8 +34,7 @@ func runComments(roots []string) (
 		return nil, err
 	}
 	findings = append(findings, others...)
-	slices.SortFunc(findings, finding.Compare)
-	return findings, nil
+	return finding.Unique(findings), nil
 }
 
 func otherComments(roots []string) (

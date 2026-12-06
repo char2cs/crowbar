@@ -18,18 +18,27 @@ func After(
 	line string,
 	keys ...string,
 ) []string {
-	return scan(line, func(before string) bool {
+	return Continued("", line, keys...)
+}
+
+func Continued(
+	lead string,
+	line string,
+	keys ...string,
+) []string {
+	return scan(lead, line, func(before string) bool {
 		return endsWithKey(before, keys)
 	})
 }
 
 func All(line string) []string {
-	return scan(line, func(string) bool {
+	return scan("", line, func(string) bool {
 		return true
 	})
 }
 
 func scan(
+	lead string,
 	line string,
 	wanted func(before string) bool,
 ) (values []string) {
@@ -42,12 +51,22 @@ func scan(
 		if end == notFound {
 			return values
 		}
-		if wanted(line[:start]) {
+		if wanted(contextBefore(lead, line[:start])) {
 			values = append(values, line[start+1:end])
 		}
 		start = end + 1
 	}
 	return values
+}
+
+func contextBefore(
+	lead string,
+	before string,
+) string {
+	if strings.TrimSpace(before) == "" {
+		return lead + " " + before
+	}
+	return before
 }
 
 func closing(

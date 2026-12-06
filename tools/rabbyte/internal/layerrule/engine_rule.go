@@ -27,7 +27,8 @@ func leafRule(
 	from Place,
 	to Place,
 ) string {
-	if from.isLeaf() && to.Layer != LayerDomain {
+	leavesDomain := to.Layer != LayerDomain && !from.readsOwnModel(to)
+	if from.isLeaf() && leavesDomain {
 		return leafReason
 	}
 	return ""
@@ -40,7 +41,8 @@ func engineRule(
 	if from.Layer != LayerEngine || from.engineName() == noEngineName {
 		return ""
 	}
-	if to.Layer == LayerEngine && to.engineName() != from.engineName() {
+	otherEngine := to.engineName() != from.engineName() && !from.parents(to)
+	if to.Layer == LayerEngine && otherEngine {
 		return siblingReason
 	}
 	if !slices.Contains([]Layer{LayerDomain, LayerCore, LayerEngine}, to.Layer) {

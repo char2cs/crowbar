@@ -32,6 +32,7 @@ func TestForSupported(t *testing.T) {
 	paths := []string{
 		"a/b.rs", "a/b.ts", "a/b.tsx", "a/b.mjs", "a/b.css", "a/b.wit", "a/b.yml", "a/b.yaml",
 		"a/b.toml", "a/b.sh", "a/b.jsx", "a/b.py", "a/b.awk", "a/b.swift", "a/b.html", "a/b.htm", "a/b.sql", "a/Makefile", "a/rules.mk", "a/Dockerfile", "a/Dockerfile.dev", "a/app.Dockerfile",
+		"a/b.astro", "a/b.c", "a/b.h", "a/b.m", "a/b.mm", "a/go.mod",
 	}
 	for _, path := range paths {
 		t.Run(path, func(t *testing.T) {

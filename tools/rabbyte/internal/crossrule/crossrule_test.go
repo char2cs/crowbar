@@ -73,6 +73,89 @@ func TestRun(t *testing.T) {
 	}
 }
 
+func TestRunSyntaxes(t *testing.T) {
+	tests := []struct {
+		name  string
+		files map[string]string
+		want  []string
+	}{
+		{
+			name:  "javascript sources",
+			files: map[string]string{"app/a.js": "import x from \"../../api/x\";\n", "app/b.mjs": "const y = require(\"../../api/y\");\n", "app/c.cjs": "const z = require(\"../../api/z\");\n", "app/d.jsx": "import w from \"../../api/w\";\n"},
+			want: []string{
+				"app/a.js:1  rule 16  reaches ../../api/x outside its top-level folder",
+				"app/b.mjs:1  rule 16  reaches ../../api/y outside its top-level folder",
+				"app/c.cjs:1  rule 16  reaches ../../api/z outside its top-level folder",
+				"app/d.jsx:1  rule 16  reaches ../../api/w outside its top-level folder",
+			},
+		},
+		{
+			name:  "url resolved against the module",
+			files: map[string]string{"app/a.ts": "const u = new URL(\"../../api/u\", import.meta.url);\n"},
+			want:  []string{"app/a.ts:1  rule 16  reaches ../../api/u outside its top-level folder"},
+		},
+		{
+			name:  "url split over lines",
+			files: map[string]string{"app/a.ts": "const u = new URL(\n  \"../../api/u\",\n  import.meta.url,\n);\nconst v = [\n  \"../../api/v\",\n];\n"},
+			want:  []string{"app/a.ts:2  rule 16  reaches ../../api/u outside its top-level folder"},
+		},
+		{
+			name:  "url inside the folder",
+			files: map[string]string{"app/a.ts": "const u = new URL(\"./a.json\", import.meta.url);\n"},
+		},
+		{
+			name:  "cargo workspace members",
+			files: map[string]string{"app/Cargo.toml": "[workspace]\nmembers = [\n  \"crates/ui\",\n  \"../../api/crate\",\n]\n", "app/crates/ui/Cargo.toml": "[package]\nname = \"ui\"\n"},
+			want:  []string{"app/Cargo.toml:4  rule 16  reaches ../../api/crate outside its top-level folder"},
+		},
+		{
+			name: "manifest dir concatenation",
+			files: map[string]string{
+				"app/crates/ui/Cargo.toml": "[package]\nname = \"ui\"\n",
+				"app/crates/ui/src/lib.rs": "const A: &[u8] = include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/../../../api/blob\"));\nconst B: &[u8] = include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/../shared/blob\"));\nconst C: &str = include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/data.json\"));\n",
+			},
+			want: []string{"app/crates/ui/src/lib.rs:1  rule 16  reaches ../../../api/blob outside its top-level folder"},
+		},
+		{
+			name: "manifest dir join",
+			files: map[string]string{
+				"app/Cargo.toml": "[package]\nname = \"ui\"\n",
+				"app/src/lib.rs": "fn f() { let _ = Path::new(env!(\"CARGO_MANIFEST_DIR\")).join(\"../api/x\"); }\n",
+			},
+			want: []string{"app/src/lib.rs:1  rule 16  reaches ../api/x outside its top-level folder"},
+		},
+		{
+			name:  "workspace and portal specs",
+			files: map[string]string{"app/package.json": "{\n  \"dependencies\": {\n    \"a\": \"workspace:../../api/a\",\n    \"b\": \"portal:../../api/b\",\n    \"c\": \"workspace:*\",\n    \"d\": \"portal:./local\"\n  }\n}\n"},
+			want: []string{
+				"app/package.json:3  rule 16  reaches ../../api/a outside its top-level folder",
+				"app/package.json:4  rule 16  reaches ../../api/b outside its top-level folder",
+			},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			assertSyntaxFindings(t, test.files, test.want)
+		})
+	}
+}
+
+func assertSyntaxFindings(
+	t *testing.T,
+	files map[string]string,
+	want []string,
+) {
+	t.Helper()
+	root := writeTree(t, files)
+	findings, err := crossrule.Run([]string{root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := findingtest.Lines(findings, root); !slices.Equal(got, want) {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
 func TestRunWithoutFolders(t *testing.T) {
 	findings, err := crossrule.Run([]string{t.TempDir()})
 	if err != nil {

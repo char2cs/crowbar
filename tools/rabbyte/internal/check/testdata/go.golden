@@ -6,7 +6,6 @@ bad.go:7  rule 8  one type per file; move B to its own file
 bad.go:9  rule 24  package-level var counter is mutable state; only errors.New and fmt.Errorf sentinels are allowed
 bad.go:11  rule 24  no init(); wire dependencies explicitly
 bad.go:13  rule 1  parameters and results must sit one per line, with ( on the func line and ) on its own line
-bad.go:13  rule 1  parameters and results must sit one per line, with ( on the func line and ) on its own line
 bad.go:13  rule 25  context.Context must be the first parameter
 bad.go:13  rule 33  no boolean flag parameters; split into two functions
 bad.go:14  rule 5  condition has 3 operands; extract a named boolean

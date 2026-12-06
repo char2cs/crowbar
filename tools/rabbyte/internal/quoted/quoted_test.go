@@ -82,3 +82,37 @@ func TestAll(t *testing.T) {
 		})
 	}
 }
+
+func TestContinued(t *testing.T) {
+	keys := []string{"new URL(", "path="}
+	tests := []struct {
+		name string
+		lead string
+		line string
+		want []string
+	}{
+		{name: "literal opening the next line", lead: "const u = new URL(", line: `  "../x",`, want: []string{"../x"}},
+		{name: "lead without a key", lead: "const u = f(", line: `  "../x",`},
+		{name: "literal after code ignores the lead", lead: "const u = new URL(", line: `  g("../x")`},
+		{name: "no lead", line: `  "../x",`},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			assertContinued(t, test.lead, test.line, keys, test.want)
+		})
+	}
+}
+
+func assertContinued(
+	t *testing.T,
+	lead string,
+	line string,
+	keys []string,
+	want []string,
+) {
+	t.Helper()
+	got := quoted.Continued(lead, line, keys...)
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q want %q", got, want)
+	}
+}

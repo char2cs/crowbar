@@ -20,6 +20,8 @@ const (
 	goModFile       = "go.mod"
 	relativePrefix  = "."
 	moduleSeparator = "/"
+	manifestFile    = "Cargo.toml"
+	manifestDirKey  = `env!("CARGO_MANIFEST_DIR")`
 	moduleMessage   = "imports %s from another top-level folder"
 	pathMessage     = "reaches %s outside its top-level folder"
 )
@@ -31,8 +33,13 @@ func folders() []string {
 func syntaxes() []syntax {
 	return []syntax{
 		{
-			accept: walk.Suffix("Cargo.toml"),
+			accept: walk.Suffix(manifestFile),
 			keys:   []string{"path="},
+		},
+		{
+			accept:       walk.Suffix(manifestFile),
+			anyValue:     true,
+			relativeOnly: true,
 		},
 		{
 			accept:       walk.Suffix(".go"),
@@ -46,14 +53,21 @@ func syntaxes() []syntax {
 			relativeOnly: true,
 		},
 		{
-			accept:       walk.Suffix(".ts", ".tsx", ".mts", ".cts"),
+			accept:        walk.Suffix(".rs"),
+			keys:          []string{manifestDirKey + ",", manifestDirKey + ").join("},
+			prefixes:      []string{"/", ""},
+			relativeOnly:  true,
+			crateRelative: true,
+		},
+		{
+			accept:       walk.Suffix(".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"),
 			keys:         []string{"from", "import", "import(", "require(", "readFileSync(", "readFile(", "readdirSync(", "readdir(", "existsSync(", "statSync(", "createReadStream(", "new URL(", "join(", "resolve(", "join(__dirname,", "resolve(__dirname,", "join(import.meta.dirname,", "resolve(import.meta.dirname,", "join(process.cwd(),", "resolve(process.cwd(),"},
 			relativeOnly: true,
 		},
 		{
 			accept:   walk.Suffix("package.json"),
 			anyValue: true,
-			prefixes: []string{"file:", "link:"},
+			prefixes: []string{"file:", "link:", "workspace:", "portal:"},
 		},
 		{
 			accept:       isTSConfig,
@@ -79,15 +93,7 @@ func Run(roots []string) (
 		}
 		findings = append(findings, found...)
 	}
-	slices.SortFunc(findings, finding.Compare)
-	return slices.CompactFunc(findings, sameFinding), nil
-}
-
-func sameFinding(
-	left finding.Finding,
-	right finding.Finding,
-) bool {
-	return finding.Compare(left, right) == 0 && left.Message == right.Message
+	return finding.Unique(findings), nil
 }
 
 func inspectRepository(root string) (
@@ -289,8 +295,10 @@ func inspectText(
 	if err != nil {
 		return nil, fmt.Errorf("crossfolder: read: %w", err)
 	}
+	lead := ""
 	for number, line := range strings.Split(string(data), "\n") {
-		findings = append(findings, inspectLine(dir, file, number+1, line, language)...)
+		findings = append(findings, inspectLine(dir, file, number+1, lead, line, language)...)
+		lead = line
 	}
 	return findings, nil
 }
@@ -299,10 +307,11 @@ func inspectLine(
 	dir string,
 	file string,
 	number int,
+	lead string,
 	line string,
 	language syntax,
 ) (findings []finding.Finding) {
-	for _, value := range referencedPaths(line, language) {
+	for _, value := range referencedPaths(lead, line, language) {
 		if reaches(dir, file, value, language) {
 			findings = append(findings, report(file, number, pathMessage, value))
 		}
@@ -317,10 +326,27 @@ func reaches(
 	language syntax,
 ) bool {
 	base := filepath.Dir(file)
+	if language.crateRelative {
+		base = crateRoot(dir, base)
+	}
 	if !folderpath.Escapes(dir, base, value) {
 		return false
 	}
 	return !language.siblingOnly || entersSibling(dir, base, value)
+}
+
+func crateRoot(
+	dir string,
+	start string,
+) string {
+	for current := start; ; current = filepath.Dir(current) {
+		if _, err := os.Stat(filepath.Join(current, manifestFile)); err == nil {
+			return current
+		}
+		if current == dir || current == filepath.Dir(current) {
+			return start
+		}
+	}
 }
 
 func entersSibling(
@@ -337,10 +363,11 @@ func entersSibling(
 }
 
 func referencedPaths(
+	lead string,
 	line string,
 	language syntax,
 ) (paths []string) {
-	for _, value := range literals(line, language) {
+	for _, value := range literals(lead, line, language) {
 		value, prefixed := stripPrefix(value, language.prefixes)
 		relative := strings.HasPrefix(value, relativePrefix)
 		relevant := relative || !language.relativeOnly
@@ -352,13 +379,14 @@ func referencedPaths(
 }
 
 func literals(
+	lead string,
 	line string,
 	language syntax,
 ) []string {
 	if language.anyValue {
 		return quoted.All(line)
 	}
-	return quoted.After(line, language.keys...)
+	return quoted.Continued(lead, line, language.keys...)
 }
 
 func stripPrefix(

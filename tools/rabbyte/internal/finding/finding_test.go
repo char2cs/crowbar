@@ -61,3 +61,47 @@ func TestCompare(t *testing.T) {
 		})
 	}
 }
+
+func TestUnique(t *testing.T) {
+	tests := []struct {
+		name string
+		in   []finding.Finding
+		want []finding.Finding
+	}{
+		{
+			name: "drops identical findings and orders the rest",
+			in: []finding.Finding{
+				{Path: "b.go", Line: 1, Rule: 1, Message: "x"},
+				{Path: "a.go", Line: 1, Rule: 1, Message: "y"},
+				{Path: "b.go", Line: 1, Rule: 1, Message: "x"},
+				{Path: "a.go", Line: 1, Rule: 1, Message: "x"},
+			},
+			want: []finding.Finding{
+				{Path: "a.go", Line: 1, Rule: 1, Message: "x"},
+				{Path: "a.go", Line: 1, Rule: 1, Message: "y"},
+				{Path: "b.go", Line: 1, Rule: 1, Message: "x"},
+			},
+		},
+		{
+			name: "empty stays empty",
+			in:   nil,
+			want: nil,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			assertUnique(t, test.in, test.want)
+		})
+	}
+}
+
+func assertUnique(
+	t *testing.T,
+	in []finding.Finding,
+	want []finding.Finding,
+) {
+	t.Helper()
+	if got := finding.Unique(in); !slices.Equal(got, want) {
+		t.Errorf("got %v want %v", got, want)
+	}
+}

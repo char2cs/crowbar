@@ -1,8 +1,6 @@
 package gorule
 
 import (
-	"slices"
-
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/source"
 )
@@ -11,8 +9,7 @@ func Run(packages []*source.Package) (findings []finding.Finding) {
 	for _, pkg := range packages {
 		findings = append(findings, inspect(pkg)...)
 	}
-	slices.SortFunc(findings, finding.Compare)
-	return findings
+	return finding.Unique(findings)
 }
 
 func inspect(pkg *source.Package) (findings []finding.Finding) {
@@ -42,6 +39,7 @@ func packageRules() []PackageRule {
 		Stutter,
 		MissingTest,
 		OrphanTest,
+		BigInterface,
 	}
 }
 
@@ -59,7 +57,6 @@ func fileRules() []FileRule {
 		Context,
 		PanicCall,
 		BoolParam,
-		BigInterface,
 		FileSize,
 	}
 }

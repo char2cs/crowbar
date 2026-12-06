@@ -12,7 +12,6 @@ import (
 )
 
 const (
-	goSuffix   = ".go"
 	testSuffix = "_test.go"
 )
 
@@ -20,7 +19,7 @@ func Scan(root string) (
 	imports []Import,
 	err error,
 ) {
-	paths, err := walk.Files([]string{root}, walk.Suffix(goSuffix))
+	paths, err := walk.GoFiles([]string{root})
 	if err != nil {
 		return nil, err
 	}

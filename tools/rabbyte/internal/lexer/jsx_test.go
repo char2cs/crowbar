@@ -21,6 +21,12 @@ func TestJSX(t *testing.T) {
 		{Name: "return element", Src: "function f() { return <p>don't</p> }\n// yes\n", Want: []int{2}},
 		{Name: "comparison is not an element", Src: "const a = b < c // yes\n", Want: []int{1}},
 		{Name: "generic call is not an element", Src: "const a = useState<string>('x') // yes\n", Want: []int{1}},
+		{Name: "generic arrow with trailing comma", Src: "const f = <T,>(x: T) => x // yes\n", Want: []int{1}},
+		{Name: "generic arrow with several parameters", Src: "const f = <T, U>(x: T) => x // yes\n", Want: []int{1}},
+		{Name: "generic arrow with constraint", Src: "const f = <T extends X>(x: T) => x // yes\n", Want: []int{1}},
+		{Name: "generic arrow with nested constraint", Src: "const f = <T extends Array<string>>(x: T) => x // yes\n", Want: []int{1}},
+		{Name: "generic arrow with function constraint", Src: "const f = <T extends () => void>(x: T) => x // yes\n", Want: []int{1}},
+		{Name: "element with extends attribute is an element", Src: "const a = <p extends=\"x\">it's</p>\n// yes\n", Want: []int{2}},
 		{Name: "template inside expression container", Src: "const a = <p>{`//x`}</p>\n"},
 	})
 }

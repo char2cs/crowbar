@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"go/ast"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/gomod"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/source"
 )
 
@@ -34,8 +34,7 @@ func Run(
 		}
 		findings = append(findings, found...)
 	}
-	slices.SortFunc(findings, finding.Compare)
-	return findings, nil
+	return finding.Unique(findings), nil
 }
 
 func inspectRoot(
@@ -45,6 +44,9 @@ func inspectRoot(
 	findings []finding.Finding,
 	err error,
 ) {
+	if _, err := gomod.Module(root); err != nil {
+		return nil, fmt.Errorf("nogit: %w", err)
+	}
 	packages, err := source.Load([]string{filepath.Join(root, internalDir)})
 	if err != nil {
 		return nil, fmt.Errorf("nogit: %w", err)

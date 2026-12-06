@@ -14,7 +14,7 @@ func Load(roots []string) (
 	packages []*Package,
 	err error,
 ) {
-	paths, err := walk.Files(roots, walk.Suffix(goSuffix))
+	paths, err := walk.GoFiles(roots)
 	if err != nil {
 		return nil, err
 	}

@@ -10,13 +10,13 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/gomod"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/treespec"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/walk"
 )
 
 const (
 	treeRule          = 15
-	goSuffix          = ".go"
 	firstLine         = 1
 	unexpectedMessage = "directory %s is not in the RFC tree"
 	missingMessage    = "RFC tree directory %s does not exist"
@@ -50,8 +50,7 @@ func run(
 		}
 		findings = append(findings, found...)
 	}
-	slices.SortFunc(findings, finding.Compare)
-	return findings, nil
+	return finding.Unique(findings), nil
 }
 
 func scanRoot(
@@ -61,6 +60,9 @@ func scanRoot(
 	findings []finding.Finding,
 	err error,
 ) {
+	if _, err := gomod.Module(root); err != nil {
+		return nil, fmt.Errorf("tree: %w", err)
+	}
 	for _, each := range scans {
 		found, err := each(root)
 		if err != nil {
@@ -75,7 +77,7 @@ func unexpected(root string) (
 	findings []finding.Finding,
 	err error,
 ) {
-	paths, err := walk.Files([]string{root}, walk.Suffix(goSuffix))
+	paths, err := walk.GoFiles([]string{root})
 	if err != nil {
 		return nil, err
 	}

@@ -113,7 +113,7 @@ func TestRunDispatchesEveryCheck(t *testing.T) {
 		{
 			name:  "tree reports unexpected directories",
 			check: "tree",
-			files: map[string]string{"internal/engine/other/a.go": "package other\n"},
+			files: map[string]string{"go.mod": "module example.com/m\n", "internal/engine/other/a.go": "package other\n"},
 			want:  1,
 		},
 		{
@@ -129,14 +129,14 @@ func TestRunDispatchesEveryCheck(t *testing.T) {
 		{
 			name:  "nogit reports a git identifier",
 			check: "nogit",
-			files: map[string]string{"internal/x/x.go": "package x\n\nfunc Rebase() {}\n"},
+			files: map[string]string{"go.mod": "module example.com/m\n", "internal/x/x.go": "package x\n\nfunc Rebase() {}\n"},
 			want:  1,
 		},
 		{
 			name:    "nogit honours the allowlist",
 			check:   "nogit",
 			options: check.Options{Allowlist: filepath.Join(allow, "allow.txt")},
-			files:   map[string]string{"internal/x/x.go": "package x\n\nfunc Rebase() {}\n"},
+			files:   map[string]string{"go.mod": "module example.com/m\n", "internal/x/x.go": "package x\n\nfunc Rebase() {}\n"},
 		},
 		{
 			name:  "crossfolder reports an escaping import",
@@ -170,7 +170,7 @@ func assertFindingCount(
 }
 
 func TestRunTreeCompleteReportsMissingDirectories(t *testing.T) {
-	root := writeTree(t, map[string]string{"internal/engine/other/a.go": "package other\n"})
+	root := writeTree(t, map[string]string{"go.mod": "module example.com/m\n", "internal/engine/other/a.go": "package other\n"})
 	findings, err := check.Run("tree", check.Options{Complete: true}, []string{root})
 	if err != nil {
 		t.Fatal(err)
@@ -181,9 +181,28 @@ func TestRunTreeCompleteReportsMissingDirectories(t *testing.T) {
 }
 
 func TestRunMissingAllowlist(t *testing.T) {
-	root := writeTree(t, map[string]string{"internal/x/x.go": "package x\n"})
+	root := writeTree(t, map[string]string{"go.mod": "module example.com/m\n", "internal/x/x.go": "package x\n"})
 	options := check.Options{Allowlist: filepath.Join(root, "absent.txt")}
 	if _, err := check.Run("nogit", options, []string{root}); err == nil {
 		t.Error("expected error")
+	}
+}
+
+func assertRequiresModule(
+	t *testing.T,
+	name string,
+) {
+	t.Helper()
+	root := writeTree(t, map[string]string{"internal/x/x.go": "package x\n"})
+	if _, err := check.Run(name, check.Options{}, []string{root}); err == nil {
+		t.Error("expected error")
+	}
+}
+
+func TestRunRequiresModule(t *testing.T) {
+	for _, name := range []string{"tree", "layers", "nogit"} {
+		t.Run(name, func(t *testing.T) {
+			assertRequiresModule(t, name)
+		})
 	}
 }

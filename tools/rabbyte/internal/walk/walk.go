@@ -13,6 +13,8 @@ const (
 	lockSuffix     = ".lock"
 	lockYAMLSuffix = "-lock.yaml"
 	workflowsDir   = ".github"
+	goSuffix       = ".go"
+	modulesDir     = "node_modules"
 )
 
 func Files(
@@ -22,8 +24,26 @@ func Files(
 	paths []string,
 	err error,
 ) {
+	return walkRoots(roots, accept, isPruned)
+}
+
+func GoFiles(roots []string) (
+	paths []string,
+	err error,
+) {
+	return walkRoots(roots, Suffix(goSuffix), isGoPruned)
+}
+
+func walkRoots(
+	roots []string,
+	accept func(path string) bool,
+	pruned func(name string) bool,
+) (
+	paths []string,
+	err error,
+) {
 	for _, root := range roots {
-		err = filepath.WalkDir(root, collector(root, accept, &paths))
+		err = filepath.WalkDir(root, collector(root, accept, pruned, &paths))
 		if err != nil {
 			return nil, fmt.Errorf("walk %s: %w", root, err)
 		}
@@ -43,6 +63,7 @@ func Suffix(suffixes ...string) func(path string) bool {
 func collector(
 	root string,
 	accept func(path string) bool,
+	pruned func(name string) bool,
 	paths *[]string,
 ) fs.WalkDirFunc {
 	return func(
@@ -54,7 +75,7 @@ func collector(
 			return err
 		}
 		if entry.IsDir() {
-			return visit(root, path, entry)
+			return visit(root, path, entry, pruned)
 		}
 		if accept(path) && !isLockfile(entry.Name()) {
 			*paths = append(*paths, path)
@@ -67,8 +88,9 @@ func visit(
 	root string,
 	path string,
 	entry fs.DirEntry,
+	pruned func(name string) bool,
 ) error {
-	if path != root && isPruned(entry.Name()) {
+	if path != root && pruned(entry.Name()) {
 		return fs.SkipDir
 	}
 	return nil
@@ -76,12 +98,16 @@ func visit(
 
 func isPruned(name string) bool {
 	skipped := slices.Contains(skippedNames(), name)
+	return skipped || isGoPruned(name)
+}
+
+func isGoPruned(name string) bool {
 	hidden := strings.HasPrefix(name, hiddenPrefix) && name != workflowsDir
-	return skipped || hidden
+	return hidden || name == modulesDir
 }
 
 func skippedNames() []string {
-	return []string{"vendor", "testdata", "node_modules", "target", "dist"}
+	return []string{"vendor", "testdata", "target", "dist"}
 }
 
 func isLockfile(name string) bool {
