@@ -15,7 +15,7 @@ func (l *Log) Read(
 ) {
 	facts, err := l.facts.ReadFrom(ctx, query.Source, query.After, query.Limit)
 	if errors.Is(err, ErrBehindRetention) {
-		return l.resync(ctx, query.Source)
+		return l.resync(ctx, query.Source, query.After)
 	}
 	if err != nil {
 		return Batch{}, fmt.Errorf("log: read: %s: %w", query.Source, err)
@@ -33,6 +33,7 @@ func (l *Log) Read(
 func (l *Log) resync(
 	ctx context.Context,
 	source string,
+	after int64,
 ) (
 	batch Batch,
 	err error,
@@ -41,7 +42,7 @@ func (l *Log) resync(
 	if err != nil {
 		return Batch{}, fmt.Errorf("log: resync: %s: spaces: %w", source, err)
 	}
-	head, err := l.facts.Head(ctx, source)
+	head, err := l.head(ctx, source, after)
 	if err != nil {
 		return Batch{}, fmt.Errorf("log: resync: %s: head: %w", source, err)
 	}

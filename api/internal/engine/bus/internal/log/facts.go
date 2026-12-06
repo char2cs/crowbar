@@ -21,11 +21,4 @@ type Facts interface {
 		facts []Fact,
 		err error,
 	)
-	Head(
-		ctx context.Context,
-		source string,
-	) (
-		seq int64,
-		err error,
-	)
 }

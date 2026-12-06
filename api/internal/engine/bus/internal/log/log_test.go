@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
-	"sync"
 	"testing"
 	"time"
 
@@ -29,17 +28,12 @@ func epoch() time.Time {
 
 type store struct {
 	log *adapterlog.Log
-	mu  sync.Mutex
-	top map[string]int64
 }
 
 func (s *store) Append(
 	ctx context.Context,
 	fact log.Fact,
 ) error {
-	s.mu.Lock()
-	s.top[fact.Source] = max(s.top[fact.Source], fact.Seq)
-	s.mu.Unlock()
 	return s.log.Append(ctx, adapterlog.Fact(fact))
 }
 
@@ -63,18 +57,6 @@ func (s *store) ReadFrom(
 		facts = append(facts, log.Fact(row))
 	}
 	return facts, nil
-}
-
-func (s *store) Head(
-	_ context.Context,
-	source string,
-) (
-	seq int64,
-	err error,
-) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.top[source], nil
 }
 
 func (s *store) Retain(
@@ -122,16 +104,6 @@ func (f failing) ReadFrom(
 	return nil, f.err
 }
 
-func (f failing) Head(
-	context.Context,
-	string,
-) (
-	int64,
-	error,
-) {
-	return 0, f.err
-}
-
 func (f failing) Retain(
 	context.Context,
 	time.Time,
@@ -153,7 +125,7 @@ func openStore(
 	})
 	inner, err := adapterlog.New(db)
 	require.NoError(t, err)
-	return &store{log: inner, top: map[string]int64{}}
+	return &store{log: inner}
 }
 
 func newLog(
@@ -161,7 +133,16 @@ func newLog(
 	open []string,
 ) *log.Log {
 	t.Helper()
-	s := openStore(t, filepath.Join(t.TempDir(), "bus.db"))
+	return newLogAt(t, filepath.Join(t.TempDir(), "bus.db"), open)
+}
+
+func newLogAt(
+	t *testing.T,
+	path string,
+	open []string,
+) *log.Log {
+	t.Helper()
+	s := openStore(t, path)
 	return log.New(s, s, spaces{ids: open})
 }
 

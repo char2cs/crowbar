@@ -102,8 +102,8 @@ func TestReadWrapsFailures(t *testing.T) {
 		log  *log.Log
 	}{
 		{name: "read", log: log.New(failing{err: errBoom}, failing{}, spaces{})},
-		{name: "spaces", log: log.New(behindRetention{}, failing{}, spaces{err: errBoom})},
-		{name: "head", log: log.New(behindRetention{head: errBoom}, failing{}, spaces{})},
+		{name: "spaces", log: log.New(behindRetention{floor: 5}, failing{}, spaces{err: errBoom})},
+		{name: "head", log: log.New(behindRetention{floor: 5, head: errBoom}, failing{}, spaces{})},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -115,27 +115,21 @@ func TestReadWrapsFailures(t *testing.T) {
 
 type behindRetention struct {
 	failing
-	head error
+	floor int64
+	head  error
 }
 
 func (b behindRetention) ReadFrom(
-	context.Context,
-	string,
-	int64,
-	int,
+	_ context.Context,
+	_ string,
+	after int64,
+	_ int,
 ) (
 	[]log.Fact,
 	error,
 ) {
-	return nil, log.ErrBehindRetention
-}
-
-func (b behindRetention) Head(
-	context.Context,
-	string,
-) (
-	int64,
-	error,
-) {
-	return 0, b.head
+	if after < b.floor {
+		return nil, log.ErrBehindRetention
+	}
+	return nil, b.head
 }
