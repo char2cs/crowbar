@@ -17,8 +17,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/shellenv"
 )
 
-func newRootCmd() *cobra.Command {
-	root := &cobra.Command{
+func newRootCmd() (
+	root *cobra.Command,
+) {
+	root = &cobra.Command{
 		Use:   "crowbar",
 		Short: "Crowbar — self-improving agentic development platform",
 	}
@@ -26,13 +28,18 @@ func newRootCmd() *cobra.Command {
 	return root
 }
 
-func newServeCmd() *cobra.Command {
+func newServeCmd() (
+	cmd *cobra.Command,
+) {
 	var host string
-	cmd := &cobra.Command{
+	cmd = &cobra.Command{
 		Use:          "serve",
 		Short:        "Start the Crowbar daemon",
 		SilenceUsage: true,
-		RunE: func(_ *cobra.Command, _ []string) error {
+		RunE: func(
+			_ *cobra.Command,
+			_ []string,
+		) error {
 			return runServe(host)
 		},
 	}
@@ -47,7 +54,10 @@ func newVersionCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
 		Short: "Print version",
-		Run: func(_ *cobra.Command, _ []string) {
+		Run: func(
+			_ *cobra.Command,
+			_ []string,
+		) {
 			fmt.Println("crowbar " + metadata.GetVersion())
 		},
 	}
@@ -82,7 +92,8 @@ func serve(
 	if err != nil {
 		return fmt.Errorf("failed to start: %w", err)
 	}
-	defer container.Close() //nolint:contextcheck // teardown runs after ctx is cancelled; it must not inherit that cancellation
+	teardown := container.Close
+	defer teardown()
 
 	slog.Info("daemon: listening", "component", "daemon", "version", metadata.GetVersion(),
 		"host", host, "address", container.Address(), "pid", os.Getpid(), "home", container.Home())
@@ -90,18 +101,24 @@ func serve(
 		slog.Error("daemon: halted", "component", "daemon", "reason", string(halt.Reason),
 			"message", halt.Message, "ledger", halt.Ledger, "backup", halt.Backup)
 	}
+	if err := announceReady(os.Stdout, container.Address()); err != nil {
+		slog.Warn("daemon: ready line not written", "component", "daemon", "err", err)
+	}
 	return container.Run(ctx)
 }
 
-func embeddedStaticFS() (fs.FS, error) {
-	if _, err := embeddedWeb.Open("."); err != nil {
+func embeddedStaticFS() (
+	staticFS fs.FS,
+	err error,
+) {
+	if _, err = embeddedWeb.Open("."); err != nil {
 		return nil, nil
 	}
-	sub, err := fs.Sub(embeddedWeb, "web/dist")
+	staticFS, err = fs.Sub(embeddedWeb, "web/dist")
 	if err != nil {
 		return nil, fmt.Errorf("embedded web assets: %w", err)
 	}
-	return sub, nil
+	return staticFS, nil
 }
 
 func main() {
