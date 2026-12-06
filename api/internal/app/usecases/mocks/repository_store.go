@@ -3,6 +3,7 @@ package mocks
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
@@ -95,4 +96,15 @@ func (s *RepositoryStore) FindWhere(
 		rows = append(rows, r)
 	}
 	return rows, nil
+}
+
+type RepositoryStoreTx struct{ *RepositoryStore }
+
+func (RepositoryStoreTx) Native() any { return nil }
+
+func (s *RepositoryStore) Atomically(
+	ctx context.Context,
+	fn func(tx store.Tx[domain.Repository, string]) error,
+) error {
+	return fn(RepositoryStoreTx{s})
 }

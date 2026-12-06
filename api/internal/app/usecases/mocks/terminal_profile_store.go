@@ -3,6 +3,7 @@ package mocks
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store"
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
@@ -60,4 +61,15 @@ func (s *TerminalProfileStore) FindAll(
 		return nil, s.FindAllErr
 	}
 	return s.Saved, nil
+}
+
+type TerminalProfileStoreTx struct{ *TerminalProfileStore }
+
+func (TerminalProfileStoreTx) Native() any { return nil }
+
+func (s *TerminalProfileStore) Atomically(
+	ctx context.Context,
+	fn func(tx store.Tx[domain.TerminalProfile, string]) error,
+) error {
+	return fn(TerminalProfileStoreTx{s})
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store"
 	"github.com/char2cs/crowbar/api/internal/api/v0/dto"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	domainstream "github.com/char2cs/crowbar/api/internal/domain/stream"
@@ -160,4 +161,15 @@ func TestRepoEntities_ALaterPublishWaitsOutOneStillReading(t *testing.T) {
 		names = append(names, row.Name)
 	}
 	assert.Equal(t, "new", names[1])
+}
+
+type heldTx[T any] struct{ *heldStore[T] }
+
+func (heldTx[T]) Native() any { return nil }
+
+func (s *heldStore[T]) Atomically(
+	ctx context.Context,
+	fn func(tx store.Tx[T, string]) error,
+) error {
+	return fn(heldTx[T]{s})
 }

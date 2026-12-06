@@ -3,6 +3,7 @@ package mocks
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store"
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
@@ -58,4 +59,15 @@ func (s *ProjectStore) FindAll(
 		return nil, s.FindAllErr
 	}
 	return s.Saved, nil
+}
+
+type ProjectStoreTx struct{ *ProjectStore }
+
+func (ProjectStoreTx) Native() any { return nil }
+
+func (s *ProjectStore) Atomically(
+	ctx context.Context,
+	fn func(tx store.Tx[domain.Project, string]) error,
+) error {
+	return fn(ProjectStoreTx{s})
 }
