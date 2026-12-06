@@ -1,6 +1,9 @@
 package layerrule
 
-import "slices"
+import (
+	"slices"
+	"strings"
+)
 
 const (
 	domainReason  = "domain imports nothing internal"
@@ -17,9 +20,18 @@ func onlyLayers(
 		from Place,
 		to Place,
 	) string {
-		if from.Layer != subject || slices.Contains(allowed, to.Layer) {
+		permitted := slices.Contains(allowed, to.Layer) || importsAncestor(from, to)
+		if from.Layer != subject || permitted {
 			return ""
 		}
 		return reason
 	}
+}
+
+func importsAncestor(
+	from Place,
+	to Place,
+) bool {
+	sameLayer := from.Layer == to.Layer
+	return sameLayer && strings.HasPrefix(from.Path, to.Path+"/")
 }
