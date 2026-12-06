@@ -160,7 +160,9 @@ PY
 run_dir() {
   local root=${1%/}
   scan_root "$root"
-  scan_module_count "$root"
+  scan_module_count "$root" | while IFS= read -r line; do
+    has_changes_under "$scope_prefix${line%%:*}/" && echo "$line"
+  done
   if has_changes_under "$scope_prefix"; then
     scan_cargo "$root"
     scan_layers "$root"
