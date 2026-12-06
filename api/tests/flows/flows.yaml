@@ -1,0 +1,529 @@
+flows:
+  - id: UF-ONB-01
+    area: ONB
+    destination: "Engine"
+  - id: UF-ONB-02
+    area: ONB
+    destination: "git ext"
+  - id: UF-ONB-03
+    area: ONB
+    destination: "shell"
+  - id: UF-ONB-04
+    area: ONB
+    destination: "Engine"
+  - id: UF-ONB-05
+    area: ONB
+    destination: "shell"
+  - id: UF-ONB-06
+    area: ONB
+    destination: "Engine"
+  - id: UF-ONB-07
+    area: ONB
+    destination: "Engine"
+  - id: UF-ONB-08
+    area: ONB
+    destination: "Engine"
+  - id: UF-ONB-09
+    area: ONB
+    destination: "Engine"
+  - id: UF-SPC-01
+    area: SPC
+    destination: "Engine"
+  - id: UF-SPC-02
+    area: SPC
+    destination: "shell"
+  - id: UF-SPC-03
+    area: SPC
+    destination: "Engine"
+  - id: UF-SPC-04
+    area: SPC
+    destination: "Engine"
+  - id: UF-SPC-05
+    area: SPC
+    destination: "Engine"
+  - id: UF-SPC-06
+    area: SPC
+    destination: "shell"
+  - id: UF-SPC-07
+    area: SPC
+    destination: "shell"
+  - id: UF-TRE-01
+    area: TRE
+    destination: "git ext"
+  - id: UF-TRE-02
+    area: TRE
+    destination: "Engine"
+  - id: UF-TRE-03
+    area: TRE
+    destination: "git ext"
+  - id: UF-TRE-04
+    area: TRE
+    destination: "Engine"
+  - id: UF-TRE-05
+    area: TRE
+    destination: "Engine"
+  - id: UF-TRE-06
+    area: TRE
+    destination: "Engine"
+  - id: UF-TRE-07
+    area: TRE
+    destination: "Engine"
+  - id: UF-TRE-08
+    area: TRE
+    destination: "git ext"
+  - id: UF-TRE-09
+    area: TRE
+    destination: "shell"
+  - id: UF-TRE-10
+    area: TRE
+    destination: "shell"
+  - id: UF-TRE-11
+    area: TRE
+    destination: "Engine"
+  - id: UF-TRE-12
+    area: TRE
+    destination: "Engine"
+  - id: UF-TRE-13
+    area: TRE
+    destination: "git ext"
+  - id: UF-THR-01
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-02
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-03
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-04
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-05
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-06
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-07
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-08
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-09
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-10
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-11
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-12
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-13
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-14
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-15
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-16
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-17
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-18
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-19
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-20
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-21
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-22
+    area: THR
+    destination: "shell"
+  - id: UF-THR-23
+    area: THR
+    destination: "shell"
+  - id: UF-THR-24
+    area: THR
+    destination: "retired"
+    retired: "retired (maintainer): row entry removed; agents keep crw_git/branch_out (TOL-04)"
+  - id: UF-THR-25
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-26
+    area: THR
+    destination: "retired"
+    retired: "retired (maintainer): the new-thread modal replaces it"
+  - id: UF-THR-27
+    area: THR
+    destination: "retired"
+    retired: "retired (maintainer): verb removed; the new-thread modal's new branch footer replaces it (EXT-06)"
+  - id: UF-PRV-01
+    area: PRV
+    destination: "Engine"
+  - id: UF-PRV-02
+    area: PRV
+    destination: "Engine"
+  - id: UF-PRV-03
+    area: PRV
+    destination: "Engine"
+  - id: UF-PRV-04
+    area: PRV
+    destination: "Engine"
+  - id: UF-PRV-05
+    area: PRV
+    destination: "Engine"
+  - id: UF-PRV-06
+    area: PRV
+    destination: "Engine"
+  - id: UF-PRV-07
+    area: PRV
+    destination: "Engine"
+  - id: UF-PRV-08
+    area: PRV
+    destination: "Engine"
+  - id: UF-PRV-09
+    area: PRV
+    destination: "Engine"
+  - id: UF-PRV-10
+    area: PRV
+    destination: "Engine"
+  - id: UF-PRV-11
+    area: PRV
+    destination: "Engine"
+  - id: UF-PRV-12
+    area: PRV
+    destination: "Engine"
+  - id: UF-PRV-13
+    area: PRV
+    destination: "Engine"
+  - id: UF-CMP-01
+    area: CMP
+    destination: "Engine"
+  - id: UF-CMP-02
+    area: CMP
+    destination: "Engine"
+  - id: UF-CMP-03
+    area: CMP
+    destination: "shell"
+  - id: UF-CMP-04
+    area: CMP
+    destination: "Engine"
+  - id: UF-CMP-05
+    area: CMP
+    destination: "Engine"
+  - id: UF-CMP-06
+    area: CMP
+    destination: "Engine"
+  - id: UF-CMP-07
+    area: CMP
+    destination: "Engine"
+  - id: UF-CMP-08
+    area: CMP
+    destination: "cut"
+    retired: "cut"
+  - id: UF-CMP-09
+    area: CMP
+    destination: "Engine"
+  - id: UF-TOL-01
+    area: TOL
+    destination: "Engine"
+  - id: UF-TOL-02
+    area: TOL
+    destination: "Engine"
+  - id: UF-TOL-03
+    area: TOL
+    destination: "git ext"
+  - id: UF-TOL-04
+    area: TOL
+    destination: "git ext"
+  - id: UF-TOL-05
+    area: TOL
+    destination: "Engine"
+  - id: UF-TOL-06
+    area: TOL
+    destination: "git ext"
+  - id: UF-TOL-07
+    area: TOL
+    destination: "Engine"
+  - id: UF-TOL-08
+    area: TOL
+    destination: "Engine"
+  - id: UF-TOL-09
+    area: TOL
+    destination: "Engine"
+  - id: UF-GIT-02
+    area: GIT
+    destination: "git ext"
+  - id: UF-GIT-03
+    area: GIT
+    destination: "git ext"
+  - id: UF-GIT-04
+    area: GIT
+    destination: "dead"
+    retired: "dead on develop (E/git/routes.go:32,34,35, no caller in app/, tools/ or the CLI at dffd60a57) — removed (Git 4.11b)"
+  - id: UF-GIT-05
+    area: GIT
+    destination: "git ext"
+  - id: UF-GIT-06
+    area: GIT
+    destination: "dead"
+    retired: "dead on develop (E/git/routes.go:37-39, no caller in app/, tools/ or the CLI at dffd60a57) — removed (Git 4.11b)"
+  - id: UF-GIT-07
+    area: GIT
+    destination: "dead"
+    retired: "dead on develop (E/git/routes.go:26,40-43, E/worktree/routes.go:33, no reachable caller in app/, tools/ or the CLI at dffd60a57) — removed; the shell's branch PATCH (store/src/plan/edit.rs:42-47) is only for locked rows, which never start a rename (row_menu.rs:12, sidebar/src/tree/inline_inputs.rs:19-21). A new branch is the new-thread modal's New branch, renaming is set_branch_name, deleting is Discard's Also delete branch (Git 4.4, 4.10)"
+  - id: UF-GIT-08
+    area: GIT
+    destination: "dead"
+    retired: "dead on develop (E/git/routes.go:27,44-47, no caller in app/, tools/ or the CLI at dffd60a57) — removed (Git 4.11b)"
+  - id: UF-GIT-09
+    area: GIT
+    destination: "dead"
+    retired: "dead on develop (E/git/routes.go:48, no caller in app/, tools/ or the CLI at dffd60a57) — removed (Git 4.11b)"
+  - id: UF-GIT-10
+    area: GIT
+    destination: "git ext"
+  - id: UF-GIT-11
+    area: GIT
+    destination: "dead"
+    retired: "dead on develop (E/worktree/routes.go:30, no caller in app/, tools/ or the CLI at dffd60a57) — removed (Git 4.11b)"
+  - id: UF-GIT-12
+    area: GIT
+    destination: "dead"
+    retired: "dead on develop (E/git/routes.go:28-29,51-53, no caller in app/, tools/ or the CLI at dffd60a57) — removed (Git 4.11b)"
+  - id: UF-GIT-13
+    area: GIT
+    destination: "git ext"
+  - id: UF-GIT-14
+    area: GIT
+    destination: "git ext"
+  - id: UF-GIT-15
+    area: GIT
+    destination: "git ext"
+  - id: UF-GIT-16
+    area: GIT
+    destination: "dead"
+    retired: "dead on develop (E/worktree/routes.go:27, no caller in app/, tools/ or the CLI at dffd60a57) — removed (Git 4.11b)"
+  - id: UF-GIT-17
+    area: GIT
+    destination: "git ext"
+  - id: UF-GIT-18
+    area: GIT
+    destination: "git ext"
+  - id: UF-GIT-19
+    area: GIT
+    destination: "git ext"
+  - id: UF-GIT-20
+    area: GIT
+    destination: "git ext"
+  - id: UF-GIT-21
+    area: GIT
+    destination: "Engine"
+  - id: UF-REV-01
+    area: REV
+    destination: "git ext"
+  - id: UF-REV-02
+    area: REV
+    destination: "git ext"
+  - id: UF-REV-03
+    area: REV
+    destination: "git ext"
+  - id: UF-REV-04
+    area: REV
+    destination: "git ext"
+  - id: UF-REV-05
+    area: REV
+    destination: "git ext"
+  - id: UF-REV-06
+    area: REV
+    destination: "git ext"
+  - id: UF-REV-07
+    area: REV
+    destination: "git ext"
+  - id: UF-WRK-01
+    area: WRK
+    destination: "Engine"
+  - id: UF-WRK-02
+    area: WRK
+    destination: "Engine"
+  - id: UF-WRK-03
+    area: WRK
+    destination: "Engine"
+  - id: UF-WRK-04
+    area: WRK
+    destination: "Engine"
+  - id: UF-WRK-05
+    area: WRK
+    destination: "shell"
+  - id: UF-WRK-06
+    area: WRK
+    destination: "Engine"
+  - id: UF-WRK-07
+    area: WRK
+    destination: "Engine"
+  - id: UF-WRK-08
+    area: WRK
+    destination: "Engine"
+  - id: UF-WRK-09
+    area: WRK
+    destination: "Engine"
+  - id: UF-WRK-10
+    area: WRK
+    destination: "Engine"
+  - id: UF-WRK-11
+    area: WRK
+    destination: "shell"
+  - id: UF-WRK-12
+    area: WRK
+    destination: "Engine"
+  - id: UF-WRK-13
+    area: WRK
+    destination: "shell"
+  - id: UF-WRK-14
+    area: WRK
+    destination: "Engine"
+  - id: UF-WRK-15
+    area: WRK
+    destination: "Engine"
+  - id: UF-WRK-16
+    area: WRK
+    destination: "shell"
+  - id: UF-WRK-17
+    area: WRK
+    destination: "Engine"
+  - id: UF-WRK-18
+    area: WRK
+    destination: "Engine"
+  - id: UF-WRK-19
+    area: WRK
+    destination: "shell"
+  - id: UF-SET-01
+    area: SET
+    destination: "shell"
+  - id: UF-SET-02
+    area: SET
+    destination: "Engine"
+  - id: UF-SET-03
+    area: SET
+    destination: "shell"
+  - id: UF-SET-04
+    area: SET
+    destination: "shell"
+  - id: UF-SET-06
+    area: SET
+    destination: "git ext"
+  - id: UF-SET-07
+    area: SET
+    destination: "Engine"
+  - id: UF-HST-01
+    area: HST
+    destination: "Engine"
+  - id: UF-HST-02
+    area: HST
+    destination: "shell"
+  - id: UF-HST-03
+    area: HST
+    destination: "Engine"
+  - id: UF-HST-04
+    area: HST
+    destination: "Engine"
+  - id: UF-HST-05
+    area: HST
+    destination: "Engine"
+  - id: UF-LIF-01
+    area: LIF
+    destination: "shell"
+  - id: UF-LIF-02
+    area: LIF
+    destination: "shell"
+  - id: UF-LIF-03
+    area: LIF
+    destination: "shell"
+  - id: UF-LIF-04
+    area: LIF
+    destination: "shell"
+  - id: UF-LIF-05
+    area: LIF
+    destination: "Engine"
+  - id: UF-LIF-06
+    area: LIF
+    destination: "Engine"
+  - id: UF-LIF-07
+    area: LIF
+    destination: "Engine"
+  - id: UF-LIF-08
+    area: LIF
+    destination: "Engine"
+  - id: UF-NTF-01
+    area: NTF
+    destination: "shell"
+  - id: UF-NTF-02
+    area: NTF
+    destination: "Engine"
+  - id: UF-WIN-01
+    area: WIN
+    destination: "shell"
+  - id: UF-WIN-02
+    area: WIN
+    destination: "shell"
+  - id: UF-WIN-03
+    area: WIN
+    destination: "shell"
+  - id: UF-WIN-04
+    area: WIN
+    destination: "shell"
+  - id: UF-WIN-05
+    area: WIN
+    destination: "shell"
+  - id: UF-CLI-01
+    area: CLI
+    destination: "Engine"
+  - id: UF-CLI-02
+    area: CLI
+    destination: "Engine"
+  - id: UF-CLI-03
+    area: CLI
+    destination: "Engine"
+  - id: UF-CLI-04
+    area: CLI
+    destination: "Engine"
+  - id: UF-EXT-01
+    area: EXT
+    destination: "Engine"
+  - id: UF-EXT-02
+    area: EXT
+    destination: "Engine"
+  - id: UF-EXT-03
+    area: EXT
+    destination: "Engine"
+  - id: UF-EXT-04
+    area: EXT
+    destination: "Engine"
+  - id: UF-EXT-05
+    area: EXT
+    destination: "Engine"
+  - id: UF-EXT-06
+    area: EXT
+    destination: "git ext"
+  - id: UF-EXT-07
+    area: EXT
+    destination: "Engine"
+  - id: UF-EXT-08
+    area: EXT
+    destination: "Engine"
+  - id: UF-EXT-09
+    area: EXT
+    destination: "Engine"
