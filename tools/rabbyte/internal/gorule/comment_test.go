@@ -1,0 +1,19 @@
+package gorule_test
+
+import (
+	"testing"
+
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule"
+)
+
+func TestComment(t *testing.T) {
+	RunFileCases(t, gorule.Comment, []Case{
+		Body("line comment", "// hi\nvar a = 1\n", At(1)),
+		Body("block comment", "/* x */\nvar a = 1\n", At(1)),
+		Body("trailing comment", "var a = 1 // x\n", At(1)),
+		Body("doc comment on exported symbol", "// A is one.\nvar A = 1\n", At(1)),
+		Body("nolint is a comment", "//nolint:gosec // reason\nvar a = 1\n", At(1)),
+		Body("go directives are allowed", "//go:generate echo\n//go:embed x\n//go:linkname a b\n//go:build linux\nvar a = 1\n"),
+		Body("no comments", "var a = 1\n"),
+	})
+}
