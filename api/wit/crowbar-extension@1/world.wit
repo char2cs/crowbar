@@ -1,0 +1,7 @@
+world extension {
+  import spaces; import folders; import decorations; import constraints; import threads;
+  import storage; import settings; import events; import calls;
+  import operations; import process; import fs; import net; import secret; import interop; import log; import migration;
+  import wasi:clocks/wall-clock@0.2.0; import wasi:random/random@0.2.0;
+  export guest;
+}

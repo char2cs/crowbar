@@ -1,0 +1,7 @@
+interface interop {
+  use types.{json, error};
+  record entry { iface: string, functions: list<string>, events: list<string>, provider: string, available: bool }
+  call:      func(iface: string, function: string, args: json) -> result<json, error>;
+  available: func(iface: string) -> bool;
+  catalogue: func() -> list<entry>;
+}

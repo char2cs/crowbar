@@ -1,0 +1,9 @@
+interface folders {
+  use types.{folder-spec, folder, folder-key, error};
+  upsert: func(spec: folder-spec, expected-rev: option<u64>) -> result<folder, error>;
+  remove: func(space-id: string, key: folder-key) -> result<_, error>;
+  %list:  func(space-id: string) -> result<list<folder>, error>;
+  allocate-path: func(space-id: string, hint: string) -> result<string, error>;
+  put-icon: func(image: list<u8>) -> result<string, error>;
+  set-ignore-patterns: func(space-id: string, key: folder-key, patterns: list<string>) -> result<_, error>;
+}

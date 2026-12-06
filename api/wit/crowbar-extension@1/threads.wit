@@ -1,0 +1,9 @@
+interface threads {
+  use types.{thread-spec, thread-info, folder-key, json, error};
+  create: func(spec: thread-spec) -> result<string, error>;
+  %list:  func(folder: folder-key) -> result<list<thread-info>, error>;
+  move:   func(id: string, folder: folder-key, prepare: option<string>, prepare-values: option<json>) -> result<_, error>;
+  get:    func(id: string) -> result<thread-info, error>;
+  post:   func(id: string, text: string) -> result<_, error>;
+  delete: func(id: string) -> result<_, error>;
+}

@@ -1,0 +1,6 @@
+interface log {
+  use types.{tone};
+  enum level { debug, info, warn, error }
+  write:  func(level: level, msg: string);
+  status: func(lines: list<tuple<tone, string>>);
+}

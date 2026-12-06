@@ -1,0 +1,4 @@
+interface migration {
+  use types.{error};
+  handoff: func() -> result<list<tuple<string, list<u8>>>, error>;
+}
