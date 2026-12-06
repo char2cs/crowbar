@@ -139,6 +139,7 @@ fn carried(
         depth: None,
         lift: 0.0,
         on_close: None,
+        on_member_press: None,
         pinned: false,
     }
 }

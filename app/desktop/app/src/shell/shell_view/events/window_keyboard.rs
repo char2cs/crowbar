@@ -25,9 +25,12 @@ impl ShellView {
 
     fn settle_press(
         &mut self,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        if self.focus.is_focused(window) {
+            return self.state.keyboard.undo_press();
+        }
         self.state.keyboard.release();
         self.sync(cx);
     }
@@ -411,11 +414,19 @@ mod tests {
         assert!(shown_and_focused(&mut opened, &browser).1, "escape");
     }
 
+    fn own_keyboard_by_shell(opened: &mut Opened) {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.state.keyboard.keep_in_shell();
+            shell.sync(cx);
+        });
+        opened.window.run_until_parked();
+    }
+
     #[gpui::test]
     fn closing_leaves_a_keyboard_the_shell_already_had_in_the_shell(cx: &mut TestAppContext) {
         let mut opened = with_a_page_typing(cx);
-        click_on(&mut opened, "sidebar-footer");
-        assert!(!page_holds_keys(&mut opened), "a press took it");
+        own_keyboard_by_shell(&mut opened);
+        assert!(!page_holds_keys(&mut opened), "the shell holds it");
         summon(&mut opened, Summon::Pull);
         opened.window.simulate_keystrokes("escape");
         opened.window.run_until_parked();
@@ -505,7 +516,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_press_on_the_shell_takes_the_keyboard_when_released_and_never_when_it_selects_a_pane(
+    fn a_press_on_blank_shell_space_or_one_that_selects_a_pane_never_takes_the_keyboard(
         cx: &mut TestAppContext
     ) {
         let mut opened = with_a_page_typing(cx);
@@ -525,7 +536,8 @@ mod tests {
         assert!(page_holds_keys(&mut opened), "selected");
         assert_eq!(focus_parents(&opened), before, "never taken from the page");
         click_on(&mut opened, "sidebar-footer");
-        assert!(!page_holds_keys(&mut opened), "a plain press takes it");
+        assert!(page_holds_keys(&mut opened), "a blank press leaves it");
+        assert_eq!(focus_parents(&opened), before, "never taken by blank space");
     }
 
     #[gpui::test]
@@ -539,7 +551,7 @@ mod tests {
         ];
         for (name, event, page_keys) in cases {
             let mut opened = with_a_page_typing(cx);
-            click_on(&mut opened, "sidebar-footer");
+            own_keyboard_by_shell(&mut opened);
             let pane = opened.pane.clone();
             laid_out(&mut opened, &event(pane));
             assert_eq!(page_holds_keys(&mut opened), page_keys, "{name}");

@@ -12,7 +12,7 @@ use crate::tab::member_view::MemberView;
 use crate::tab::shell_look::ShellLook;
 use crate::tab::strip_paint::StripPaint;
 use crate::tab::tab_form::TabForm;
-use crate::tab::{CloseAction, close_of};
+use crate::tab::{CloseAction, MemberPress, close_of};
 
 const PADDING_LEFT: f32 = 10.0;
 const PADDING_RIGHT: f32 = 28.0;
@@ -29,6 +29,7 @@ pub(crate) struct TabShell {
     pub(crate) depth: Option<f32>,
     pub(crate) lift: f32,
     pub(crate) on_close: Option<CloseAction>,
+    pub(crate) on_member_press: Option<MemberPress>,
     pub(crate) pinned: bool,
 }
 
@@ -67,7 +68,7 @@ impl RenderOnce for TabShell {
             ink,
             on_tint: own.primary_foreground(),
         };
-        let members = member_strip(self.id.clone(), self.members, paint);
+        let members = member_strip(self.id.clone(), self.members, (paint, self.on_member_press));
         let ground = (chrome.sidebar_solid(), self.lift);
         let body = body(self.id, self.width)
             .when(joined.is_none(), |body| body.bg(fill))
@@ -200,6 +201,7 @@ mod tests {
                 depth: Some(36.0),
                 lift: 0.0,
                 on_close: Some(idle_close()),
+                on_member_press: None,
                 pinned: false,
             })
         }

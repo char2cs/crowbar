@@ -50,6 +50,7 @@ export interface ChatMarkdownEditorHandle {
   completeCommand(text: string): void
   typeIn(text: string): void
   focus(): void
+  holdsFocus(): boolean
   clear(): void
 }
 
@@ -359,6 +360,7 @@ export function ChatMarkdownEditor({
         report()
       },
       focus: focusAtEnd,
+      holdsFocus: () => editor.api.isFocused(),
       clear: () => load(''),
     }
     return locked ? { ...handle, ...LOCKED_WRITES } : handle

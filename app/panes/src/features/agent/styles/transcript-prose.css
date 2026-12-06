@@ -117,6 +117,9 @@
   :is(hr, [data-slot='checkbox'], [data-slot='checkbox-indicator']) {
   background: transparent;
 }
+.agent-chat :is(.bubble, .queued) .agent-prose hr {
+  min-width: 12em;
+}
 .agent-chat :is(.bubble, .queued.sent) .agent-prose :is(strong, blockquote, li, pre span),
 .agent-chat :is(.bubble, .queued.sent) .agent-prose [class*='slate-listStyleType-']::marker {
   color: inherit;

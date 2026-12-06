@@ -111,6 +111,72 @@ describe('the chat pane keyboard target', () => {
     expect(box()).toHaveFocus()
   })
 
+  const caretOffset = () => document.getSelection()!.anchorOffset
+  const caretAt = (offset: number) => {
+    const text = box().querySelector('[data-slate-string]')!.firstChild!
+    act(() => void document.getSelection()!.collapse(text, offset))
+  }
+  const keysComeBack = () => {
+    pageHoldsKeys()
+    act(() => void window.dispatchEvent(new FocusEvent('focus')))
+  }
+
+  it('puts the caret at the end of the draft when the shell hands back keys its composer kept', async () => {
+    const view = draw()
+    await view.load('draft')
+    await settled()
+    caretAt(2)
+    shellHoldsKeys()
+
+    keysComeBack()
+
+    expect(box()).toHaveFocus()
+    expect(caretOffset()).toBe(5)
+  })
+
+  it('keeps the caret a press placed while the shell held the keys', async () => {
+    const view = draw()
+    await view.load('draft')
+    await settled()
+    shellHoldsKeys()
+    fireEvent.pointerDown(box())
+    caretAt(2)
+
+    keysComeBack()
+
+    expect(caretOffset()).toBe(2)
+  })
+
+  it('gives the composer the keys back after a click on blank transcript space', async () => {
+    const view = draw()
+    await view.load('draft')
+    await settled()
+    const transcript = document.body.appendChild(document.createElement('p'))
+    nothingFocused()
+    let caretAtFocus = -1
+    document.addEventListener('focusin', () => (caretAtFocus = caretOffset()), { once: true })
+
+    fireEvent.click(transcript)
+
+    expect(box()).toHaveFocus()
+    expect(caretAtFocus).toBe(5)
+    transcript.remove()
+  })
+
+  it('leaves a selection made by a click in the transcript copyable', async () => {
+    draw()
+    const words = document.body.appendChild(document.createElement('p'))
+    words.textContent = 'copy these words'
+    nothingFocused()
+    document.getSelection()!.selectAllChildren(words)
+
+    fireEvent.click(words)
+
+    expect(box()).not.toHaveFocus()
+    expect(document.getSelection()!.toString()).toBe('copy these words')
+    words.remove()
+  })
+
   it('takes the keyboard after the draft it restores as it mounts', async () => {
     const before = draw({ focused: false })
     await before.load('kept draft')

@@ -50,6 +50,7 @@ export function TextareaComposerEditor({
       append(text)
     },
     focus: () => box.current?.focus(),
+    holdsFocus: () => document.activeElement === box.current,
     clear: () => load(''),
   }))
   return createElement('textarea', {

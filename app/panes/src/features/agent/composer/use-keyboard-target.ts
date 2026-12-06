@@ -26,6 +26,20 @@ function isTyping(event: KeyboardEvent): boolean {
   return !chord && !event.isComposing && event.key.length === 1
 }
 
+function watchHandOffs(signal: AbortSignal, afterPress: () => void, handedOver: () => void) {
+  let pressedAway = false
+  const pressed = () => (pressedAway ||= !document.hasFocus())
+  const forget = () => (pressedAway = false)
+  const focused = () => {
+    const arrive = pressedAway ? afterPress : handedOver
+    forget()
+    arrive()
+  }
+  window.addEventListener('pointerdown', pressed, { signal, capture: true })
+  window.addEventListener('blur', forget, { signal })
+  window.addEventListener('focus', focused, { signal })
+}
+
 export function useKeyboardTarget(target: RefObject<ChatMarkdownEditorHandle | null> | null) {
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     const editor = target?.current
@@ -39,12 +53,22 @@ export function useKeyboardTarget(target: RefObject<ChatMarkdownEditorHandle | n
   const takeKeys = useEffectEvent(() => {
     if (document.hasFocus() && restsOnNothing()) target?.current?.focus()
   })
+  const takeHandedKeys = useEffectEvent(() => {
+    const editor = target?.current
+    if (editor?.holdsFocus() && document.hasFocus()) return editor.focus()
+    takeKeys()
+  })
   useEffect(() => {
     if (!target || IS_MOBILE) return
     takeKeys()
     const listening = new AbortController()
     window.addEventListener('keydown', (event) => onKey(event), { signal: listening.signal })
-    window.addEventListener('focus', () => takeKeys(), { signal: listening.signal })
+    window.addEventListener('click', () => takeKeys(), { signal: listening.signal })
+    watchHandOffs(
+      listening.signal,
+      () => takeKeys(),
+      () => takeHandedKeys(),
+    )
     return () => listening.abort()
   }, [target])
 }

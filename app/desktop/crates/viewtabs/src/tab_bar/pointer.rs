@@ -33,7 +33,7 @@ pub(crate) fn follow_pointer(
 impl TabBar {
     pub(crate) fn pressed(
         &mut self,
-        index: usize,
+        (index, member): (usize, Option<usize>),
         event: &MouseDownEvent,
         cx: &mut Context<'_, Self>,
     ) {
@@ -42,6 +42,7 @@ impl TabBar {
         }
         self.press = Some(Press {
             index,
+            member,
             origin: event.position,
         });
         cx.notify();
@@ -136,11 +137,19 @@ impl TabBar {
         press: Option<Press>,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(tab) = press.and_then(|press| self.tabs.get(press.index)) else {
+        let Some((tab, member)) =
+            press.and_then(|press| Some((self.tabs.get(press.index)?, press.member)))
+        else {
             return;
         };
-        let command = Command::ActivateTab { tab: tab.id };
-        cx.emit(Event::Apply(vec![command]));
+        let activate = Command::ActivateTab { tab: tab.id };
+        let focus = member
+            .filter(|_| tab.members.len() > 1)
+            .and_then(|member| tab.members.get(member))
+            .map(|member| Command::FocusPane {
+                pane: member.pane.clone(),
+            });
+        cx.emit(Event::Apply([activate].into_iter().chain(focus).collect()));
     }
 
     pub(crate) fn content_x(
@@ -241,6 +250,20 @@ mod tests {
             vec![vec![Command::ActivateTab { tab: TabId(2) }]],
             "tab two"
         );
+    }
+
+    #[gpui::test]
+    fn clicking_a_member_of_a_joined_tab_focuses_that_member(cx: &mut TestAppContext) {
+        let harness = open(cx, vec![view(1, &["a", "b"]), view(2, &["c"])], 2);
+        let (cx, events) = (harness.cx, harness.events);
+        let member = cx.debug_bounds("tab-member-b").expect("member b");
+        cx.simulate_click(member.center(), Modifiers::none());
+        let pane = protocol::PaneId::new("b").expect("id");
+        let expected = vec![
+            Command::ActivateTab { tab: TabId(1) },
+            Command::FocusPane { pane },
+        ];
+        assert_eq!(applied(&events.borrow()), vec![expected]);
     }
 
     #[gpui::test]
