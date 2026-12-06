@@ -12,7 +12,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
-func numbered(chatID string, start time.Time, rows ...ledger.Row) []ledger.Row {
+func numbered(
+	chatID string,
+	start time.Time,
+	rows ...ledger.Row,
+) []ledger.Row {
 	for i := range rows {
 		rows[i].ChatID, rows[i].Seq, rows[i].At = chatID, int64(i+1), start.Add(time.Duration(i)*time.Second)
 	}
@@ -23,7 +27,13 @@ func TestStore_ImportKeepsSeqAndAtAndRefusesANonEmptyChat(t *testing.T) {
 	s := newStore(t)
 	ctx := context.Background()
 	var published int
-	s.Subscribe(func(string, []ledger.Row, ledger.State) { published++ })
+	s.Subscribe(func(
+		string,
+		[]ledger.Row,
+		ledger.State,
+	) {
+		published++
+	})
 	then := time.Date(2025, 3, 4, 5, 6, 7, 891011000, time.UTC)
 	rows := numbered("c1", then, boundS(t, "p"), prompt(t, "r1", "hi"), started(t, "r1"))
 
@@ -74,6 +84,19 @@ func TestStore_ImportRefusesRowsItCannotKeepAsGiven(t *testing.T) {
 	require.NoError(t, s.Import(ctx, "c1", nil), "nothing to import is no error")
 }
 
+func importedStore(
+	t *testing.T,
+	order []string,
+	chats map[string][]ledger.Row,
+) *ledgerstore.Store {
+	t.Helper()
+	s := newStore(t)
+	for _, chatID := range order {
+		require.NoError(t, s.Import(t.Context(), chatID, chats[chatID]), chatID)
+	}
+	return s
+}
+
 func TestStore_ImportOfAMovedSessionReplaysInAnyChatOrder(t *testing.T) {
 	then := time.Date(2025, 3, 4, 5, 6, 7, 0, time.UTC)
 	chats := map[string][]ledger.Row{
@@ -84,11 +107,8 @@ func TestStore_ImportOfAMovedSessionReplaysInAnyChatOrder(t *testing.T) {
 	}
 	for name, order := range map[string][]string{"taker first": {"c2", "c1", "c4", "c3"}, "giver first": {"c1", "c2", "c3", "c4"}} {
 		t.Run(name, func(t *testing.T) {
-			s := newStore(t)
+			s := importedStore(t, order, chats)
 			ctx := context.Background()
-			for _, chatID := range order {
-				require.NoError(t, s.Import(ctx, chatID, chats[chatID]), chatID)
-			}
 			owner, _, err := s.SessionOwner(ctx, "p", "S")
 			require.NoError(t, err)
 			assert.Equal(t, "c1", owner, "moved to c2 and back")

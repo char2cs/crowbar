@@ -9,7 +9,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
-func (s *Store) RelayOwner(ctx context.Context, relayID string) (chatID string, ok bool, err error) {
+func (s *Store) RelayOwner(
+	ctx context.Context,
+	relayID string,
+) (
+	chatID string,
+	ok bool,
+	err error,
+) {
 	var owners []string
 	err = s.db.WithContext(ctx).Raw(
 		`SELECT chat_id FROM chat_ledger_relays WHERE relay_id = ?`, relayID,
@@ -23,7 +30,11 @@ func (s *Store) RelayOwner(ctx context.Context, relayID string) (chatID string, 
 	return owners[0], true, nil
 }
 
-func indexRelay(tx *gorm.DB, chatID string, body ledger.SessionBound) error {
+func indexRelay(
+	tx *gorm.DB,
+	chatID string,
+	body ledger.SessionBound,
+) error {
 	if body.RelayID == "" {
 		return nil
 	}

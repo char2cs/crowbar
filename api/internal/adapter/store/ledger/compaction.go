@@ -7,9 +7,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
-func (s *Store) CompactingChats(ctx context.Context) ([]string, error) {
-	var ids []string
-	err := s.db.WithContext(ctx).Raw(
+func (s *Store) CompactingChats(ctx context.Context) (
+	ids []string,
+	err error,
+) {
+	err = s.db.WithContext(ctx).Raw(
 		`SELECT chat_id FROM (
 			SELECT chat_id, body, MAX(seq) FROM chat_ledger
 			WHERE kind = ? AND instr(body, '"kind":"compaction_') > 0 GROUP BY chat_id)

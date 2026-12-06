@@ -10,7 +10,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
-func compactionRow(t *testing.T, kind string) ledger.Row {
+func compactionRow(
+	t *testing.T,
+	kind string,
+) ledger.Row {
 	t.Helper()
 	return mustRow(t, ledger.KindMarker, "", ledger.Marker{Kind: kind})
 }

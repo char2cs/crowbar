@@ -18,11 +18,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
-var fixedNow = time.Date(2026, 10, 18, 9, 30, 0, 123456000, time.UTC)
+func fixedNow() time.Time {
+	return time.Date(2026, 10, 18, 9, 30, 0, 123456000, time.UTC)
+}
 
-func clock() time.Time { return fixedNow }
+func clock() time.Time { return fixedNow() }
 
-func openDB(t *testing.T, path string) *gorm.DB {
+func openDB(
+	t *testing.T,
+	path string,
+) *gorm.DB {
 	t.Helper()
 	db, err := storesqlite.OpenDB(path)
 	require.NoError(t, err)
@@ -30,7 +35,10 @@ func openDB(t *testing.T, path string) *gorm.DB {
 	return db
 }
 
-func closeDB(t *testing.T, db *gorm.DB) {
+func closeDB(
+	t *testing.T,
+	db *gorm.DB,
+) {
 	t.Helper()
 	sqlDB, err := db.DB()
 	require.NoError(t, err)
@@ -44,34 +52,48 @@ func newStore(t *testing.T) *ledgerstore.Store {
 	return s
 }
 
-func mustRow[B any](t *testing.T, kind ledger.Kind, turnID string, body B) ledger.Row {
+func mustRow[B any](
+	t *testing.T,
+	kind ledger.Kind,
+	turnID string,
+	body B,
+) ledger.Row {
 	t.Helper()
 	r, err := ledger.NewRow(kind, turnID, "", body)
 	require.NoError(t, err)
 	return r
 }
 
-func prompt(t *testing.T, requestID, text string) ledger.Row {
+func prompt(
+	t *testing.T,
+	requestID,
+	text string,
+) ledger.Row {
 	t.Helper()
 	return mustRow(t, ledger.KindUserMessage, "T-"+requestID, ledger.UserMessage{
 		RequestID: requestID, Text: text, Origin: ledger.OriginCrowbar, Delivery: ledger.DeliveryRestart,
 	})
 }
 
-func settle(t *testing.T, requestID string) ledger.Row {
+func settle(
+	t *testing.T,
+	requestID string,
+) ledger.Row {
 	t.Helper()
 	return mustRow(t, ledger.KindPromptSettled, "", ledger.PromptSettled{
 		RequestID: requestID, Reason: ledger.ReasonRunnerExited,
 	})
 }
 
-func started(t *testing.T, requestID string) ledger.Row {
+func started(
+	t *testing.T,
+	requestID string,
+) ledger.Row {
 	t.Helper()
 	return mustRow(t, ledger.KindTurnStarted, "T-"+requestID, ledger.TurnStarted{RequestID: requestID})
 }
 
-func seqs(rows []ledger.Row) []int64 {
-	out := make([]int64, 0, len(rows))
+func seqs(rows []ledger.Row) (out []int64) {
 	for _, r := range rows {
 		out = append(out, r.Seq)
 	}
@@ -88,7 +110,7 @@ func TestStore_AppendAssignsContiguousSeqsFromOne(t *testing.T) {
 	assert.Equal(t, int64(3), st.Head())
 	for _, r := range rows {
 		assert.Equal(t, "c1", r.ChatID)
-		assert.True(t, fixedNow.Equal(r.At), "At is the store clock's")
+		assert.True(t, fixedNow().Equal(r.At), "At is the store clock's")
 	}
 
 	other, _, err := s.Append(ctx, "c2", prompt(t, "r9", "z"))
@@ -98,7 +120,7 @@ func TestStore_AppendAssignsContiguousSeqsFromOne(t *testing.T) {
 	read, err := s.Read(ctx, "c1", 0, 0)
 	require.NoError(t, err)
 	require.Len(t, read, 3)
-	assert.True(t, fixedNow.Equal(read[0].At), "At round-trips through the table")
+	assert.True(t, fixedNow().Equal(read[0].At), "At round-trips through the table")
 	assert.JSONEq(t, string(rows[0].Body), string(read[0].Body))
 }
 
@@ -107,7 +129,11 @@ func TestStore_ConcurrentAppendsGetContiguousSeqsPublishedInOrder(t *testing.T) 
 	ctx := context.Background()
 	var mu sync.Mutex
 	var recorded []int64
-	s.Subscribe(func(chatID string, rows []ledger.Row, _ ledger.State) {
+	s.Subscribe(func(
+		chatID string,
+		rows []ledger.Row,
+		_ ledger.State,
+	) {
 		mu.Lock()
 		defer mu.Unlock()
 		recorded = append(recorded, seqs(rows)...)
@@ -144,6 +170,21 @@ func TestStore_ConcurrentAppendsGetContiguousSeqsPublishedInOrder(t *testing.T) 
 	assert.Len(t, read, 50)
 }
 
+func proposeIfIdle(r ledger.Row) func(ledger.State) (
+	[]ledger.Row,
+	error,
+) {
+	return func(st ledger.State) (
+		[]ledger.Row,
+		error,
+	) {
+		if len(st.PendingPrompts()) > 0 {
+			return nil, nil
+		}
+		return []ledger.Row{r}, nil
+	}
+}
+
 func TestStore_DoSeesTheStateItDecidesAgainst(t *testing.T) {
 	s := newStore(t)
 	ctx := context.Background()
@@ -159,12 +200,7 @@ func TestStore_DoSeesTheStateItDecidesAgainst(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			rows, _, err := s.Do(ctx, "c1", func(st ledger.State) ([]ledger.Row, error) {
-				if len(st.PendingPrompts()) > 0 {
-					return nil, nil
-				}
-				return []ledger.Row{r}, nil
-			})
+			rows, _, err := s.Do(ctx, "c1", proposeIfIdle(r))
 			results <- outcome{rows, err}
 		}()
 	}
@@ -187,16 +223,32 @@ func TestStore_DoWithNoRowsCommitsNothingAndPublishesNothing(t *testing.T) {
 	s := newStore(t)
 	ctx := context.Background()
 	published := 0
-	s.Subscribe(func(string, []ledger.Row, ledger.State) { published++ })
+	s.Subscribe(func(
+		string,
+		[]ledger.Row,
+		ledger.State,
+	) {
+		published++
+	})
 
-	rows, st, err := s.Do(ctx, "c1", func(ledger.State) ([]ledger.Row, error) { return nil, nil })
+	rows, st, err := s.Do(ctx, "c1", func(ledger.State) (
+		[]ledger.Row,
+		error,
+	) {
+		return nil, nil
+	})
 	require.NoError(t, err)
 	assert.Empty(t, rows)
 	assert.Equal(t, int64(0), st.Head())
 	assert.Zero(t, published)
 
 	refused := errors.New("refused")
-	_, _, err = s.Do(ctx, "c1", func(ledger.State) ([]ledger.Row, error) { return nil, refused })
+	_, _, err = s.Do(ctx, "c1", func(ledger.State) (
+		[]ledger.Row,
+		error,
+	) {
+		return nil, refused
+	})
 	require.ErrorIs(t, err, refused)
 	assert.Zero(t, published)
 }
@@ -205,7 +257,11 @@ func TestStore_SubscriberRunsAfterCommit(t *testing.T) {
 	s := newStore(t)
 	ctx := context.Background()
 	readBack := make(chan []ledger.Row, 1)
-	s.Subscribe(func(chatID string, _ []ledger.Row, st ledger.State) {
+	s.Subscribe(func(
+		chatID string,
+		_ []ledger.Row,
+		st ledger.State,
+	) {
 		rows, err := s.Read(ctx, chatID, 0, 0)
 		require.NoError(t, err)
 		assert.Equal(t, int64(2), st.Head())
@@ -247,12 +303,11 @@ func TestStore_StateSurvivesReopenWithManyRows(t *testing.T) {
 	batch := make([]ledger.Row, 0, 100)
 	for i := range 2500 {
 		id := fmt.Sprintf("r%d", i)
-		batch = append(batch, prompt(t, id, "text "+id))
+		next := settle
 		if i%3 == 0 {
-			batch = append(batch, started(t, id))
-		} else {
-			batch = append(batch, settle(t, id))
+			next = started
 		}
+		batch = append(batch, prompt(t, id, "text "+id), next(t, id))
 		if len(batch) >= 100 {
 			_, _, err = s.Append(ctx, "c1", batch...)
 			require.NoError(t, err)
@@ -308,143 +363,6 @@ func TestStore_ForgetErasesAChat(t *testing.T) {
 	assert.Equal(t, []int64{1}, seqs(again), "a forgotten chat starts over from seq 1")
 }
 
-func boundS(t *testing.T, provider string) ledger.Row {
-	t.Helper()
-	return mustRow(t, ledger.KindSessionBound, "", ledger.SessionBound{
-		Provider: provider, SessionID: "S", Cause: ledger.CauseAnnounced,
-	})
-}
-
-func TestStore_ConcurrentClaimsOfOneSessionHaveOneWinner(t *testing.T) {
-	s := newStore(t)
-	ctx := context.Background()
-	errs := make([]error, 8)
-	var all sync.WaitGroup
-	for i := range errs {
-		all.Go(func() { _, _, errs[i] = s.Append(ctx, fmt.Sprintf("c%d", i), boundS(t, "p")) })
-	}
-	all.Wait()
-
-	var winners []string
-	for i, err := range errs {
-		if err == nil {
-			winners = append(winners, fmt.Sprintf("c%d", i))
-			continue
-		}
-		require.ErrorIs(t, err, ledgerstore.ErrSessionClaimed)
-	}
-	require.Len(t, winners, 1)
-	owner, _, err := s.SessionOwner(ctx, "p", "S")
-	require.NoError(t, err)
-	assert.Equal(t, winners[0], owner)
-}
-
-func TestStore_ASessionCanBeBoundToOneChatOnly(t *testing.T) {
-	s := newStore(t)
-	ctx := context.Background()
-	_, _, err := s.Append(ctx, "c1", boundS(t, "p"))
-	require.NoError(t, err)
-	_, _, err = s.Append(ctx, "c2", prompt(t, "r1", "a"))
-	require.NoError(t, err)
-
-	_, st, err := s.Append(ctx, "c2", boundS(t, "p"), settle(t, "r1"))
-	require.ErrorIs(t, err, ledgerstore.ErrSessionClaimed)
-	assert.Equal(t, int64(1), st.Head(), "the whole Do is refused")
-	_, _, err = s.Append(ctx, "c1", boundS(t, "p"))
-	require.NoError(t, err, "rebinding a chat's own session is no claim")
-	_, _, err = s.Append(ctx, "c2", boundS(t, "q"))
-	require.NoError(t, err, "a session is owned per provider")
-
-	owner, ok, err := s.SessionOwner(ctx, "p", "S")
-	require.NoError(t, err)
-	assert.True(t, ok)
-	assert.Equal(t, "c1", owner)
-
-	require.NoError(t, s.Forget(ctx, "c1"))
-	_, ok, err = s.SessionOwner(ctx, "p", "S")
-	require.NoError(t, err)
-	assert.False(t, ok, "a forgotten chat owns nothing")
-}
-
-func movedS(t *testing.T, provider, from string) ledger.Row {
-	t.Helper()
-	return mustRow(t, ledger.KindSessionBound, "", ledger.SessionBound{
-		Provider: provider, SessionID: "S", Cause: ledger.CauseMoved, From: from,
-	})
-}
-
-func gaveUpS(t *testing.T, provider, to string) ledger.Row {
-	t.Helper()
-	return mustRow(t, ledger.KindSessionLost, "", ledger.SessionLost{
-		Provider: provider, SessionID: "S", Reason: ledger.ReasonMovedAway, MovedTo: to,
-	})
-}
-
-func TestStore_AMovedSessionIsOwnedByTheChatThatTookIt(t *testing.T) {
-	cases := map[string][]struct {
-		chatID string
-		row    ledger.Row
-	}{
-		"given up first":       {{"c1", gaveUpS(t, "p", "c2")}, {"c2", movedS(t, "p", "c1")}},
-		"taken without a loss": {{"c2", movedS(t, "p", "c1")}},
-	}
-	for name, steps := range cases {
-		t.Run(name, func(t *testing.T) {
-			s := newStore(t)
-			ctx := context.Background()
-			_, _, err := s.Append(ctx, "c1", boundS(t, "p"))
-			require.NoError(t, err)
-			for _, step := range steps {
-				_, _, err := s.Append(ctx, step.chatID, step.row)
-				require.NoError(t, err)
-			}
-			owner, _, err := s.SessionOwner(ctx, "p", "S")
-			require.NoError(t, err)
-			assert.Equal(t, "c2", owner)
-			_, _, err = s.Append(ctx, "c3", movedS(t, "p", "c1"))
-			require.ErrorIs(t, err, ledgerstore.ErrSessionClaimed, "a move from a chat that no longer holds it takes nothing")
-			_, _, err = s.Append(ctx, "c1", boundS(t, "p"))
-			require.ErrorIs(t, err, ledgerstore.ErrSessionClaimed, "the chat that gave it up cannot bind it back")
-		})
-	}
-}
-
-func fired(ch <-chan struct{}) bool {
-	select {
-	case <-ch:
-		return true
-	default:
-		return false
-	}
-}
-
-func TestStore_WatchIsWokenByTheNextCommitToThatChatOnly(t *testing.T) {
-	s := newStore(t)
-	ctx := context.Background()
-	_, _, err := s.Append(ctx, "c1", prompt(t, "r1", "a"))
-	require.NoError(t, err)
-
-	st, changed, err := s.Watch(ctx, "c1")
-	require.NoError(t, err)
-	assert.Len(t, st.PendingPrompts(), 1)
-	_, _, err = s.Append(ctx, "c2", prompt(t, "r2", "b"))
-	require.NoError(t, err)
-	_, _, err = s.Do(ctx, "c1", func(ledger.State) ([]ledger.Row, error) { return nil, nil })
-	require.NoError(t, err)
-	assert.False(t, fired(changed), "another chat's commit, or a decision with no rows, changes nothing")
-
-	_, _, err = s.Append(ctx, "c1", started(t, "r1"))
-	require.NoError(t, err)
-	assert.True(t, fired(changed))
-	st, again, err := s.Watch(ctx, "c1")
-	require.NoError(t, err)
-	assert.Empty(t, st.PendingPrompts())
-	assert.False(t, fired(again), "each commit arms a fresh signal")
-
-	require.NoError(t, s.Forget(ctx, "c1"))
-	assert.True(t, fired(again), "a forgotten chat wakes its watchers")
-}
-
 func TestStore_ReportsAClosedDatabase(t *testing.T) {
 	db, err := storesqlite.OpenDB(filepath.Join(t.TempDir(), ledgerstore.FileName))
 	require.NoError(t, err)
@@ -477,7 +395,12 @@ func TestStore_ReportsAClosedDatabase(t *testing.T) {
 	require.Error(t, err)
 	require.Error(t, s.View(ctx, "cold", func(ledger.State) error { return nil }))
 	require.Error(t, s.Import(ctx, "cold", nil))
-	_, _, err = s.Do(ctx, "cold", func(ledger.State) ([]ledger.Row, error) { return nil, nil })
+	_, _, err = s.Do(ctx, "cold", func(ledger.State) (
+		[]ledger.Row,
+		error,
+	) {
+		return nil, nil
+	})
 	require.Error(t, err)
 	st, err := s.State(ctx, "warm")
 	require.NoError(t, err, "a failed write leaves the cached state as it was")
@@ -490,4 +413,27 @@ func TestStore_ReportsAClosedDatabase(t *testing.T) {
 func TestStore_ViewReportsItsFunctionsError(t *testing.T) {
 	boom := errors.New("boom")
 	assert.ErrorIs(t, newStore(t).View(context.Background(), "c1", func(ledger.State) error { return boom }), boom)
+}
+
+func TestStore_ViewHoldsTheChatsWriter(t *testing.T) {
+	s := newStore(t)
+
+	require.NoError(t, s.View(t.Context(), "c1", func(ledger.State) error {
+		assert.False(t, s.WriterIdle("c1"), "a commit waits for the view")
+		return nil
+	}))
+	assert.True(t, s.WriterIdle("c1"), "the view gave the writer back")
+}
+
+func TestStore_AnImportLeavesNoStateHeld(t *testing.T) {
+	s := newStore(t)
+	r := mustRow(t, ledger.KindUserMessage, "T1", ledger.UserMessage{Text: "hi", Origin: ledger.OriginProvider})
+	r.ChatID, r.Seq, r.At = "c1", 1, time.Date(2025, 3, 4, 5, 6, 7, 0, time.UTC)
+
+	require.NoError(t, s.Import(t.Context(), "c1", []ledger.Row{r}))
+
+	assert.False(t, s.HoldsState("c1"), "the import's fold is not kept")
+	st, err := s.State(t.Context(), "c1")
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), st.Head(), "the next touch folds the imported rows")
 }

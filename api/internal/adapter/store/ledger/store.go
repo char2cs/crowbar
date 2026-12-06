@@ -2,7 +2,6 @@ package ledger
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -16,10 +15,6 @@ import (
 
 const FileName = "chat_ledger.db"
 
-var ErrSessionClaimed = errors.New("ledger: session is bound to another chat")
-
-type Subscriber func(chatID string, rows []ledger.Row, st ledger.State)
-
 type Store struct {
 	db    *gorm.DB
 	clock func() time.Time
@@ -29,19 +24,20 @@ type Store struct {
 	subs    []Subscriber
 }
 
-type chatWriter struct {
-	mu      sync.Mutex
-	state   *ledger.State
-	changed chan struct{}
-}
-
-func Open(ctx context.Context, db *gorm.DB, clock func() time.Time) (*Store, error) {
-	for _, ddl := range schema {
+func Open(
+	ctx context.Context,
+	db *gorm.DB,
+	clock func() time.Time,
+) (
+	s *Store,
+	err error,
+) {
+	for _, ddl := range schema() {
 		if err := db.Exec(ddl).Error; err != nil {
 			return nil, fmt.Errorf("ledger: open: create schema: %w", err)
 		}
 	}
-	s := &Store{db: db, clock: clock, writers: map[string]*chatWriter{}}
+	s = &Store{db: db, clock: clock, writers: map[string]*chatWriter{}}
 	if err := s.purgeDeadLetters(ctx); err != nil {
 		slog.WarnContext(ctx, "ledger: open: purge dead letters (best-effort, the next open retries)", "err", err)
 	}
@@ -58,7 +54,11 @@ func (s *Store) Do(
 	ctx context.Context,
 	chatID string,
 	decide func(ledger.State) ([]ledger.Row, error),
-) ([]ledger.Row, ledger.State, error) {
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
 	w := s.writer(chatID)
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -85,11 +85,30 @@ func (s *Store) Do(
 	return stamped, next.Clone(), nil
 }
 
-func (s *Store) Append(ctx context.Context, chatID string, rows ...ledger.Row) ([]ledger.Row, ledger.State, error) {
-	return s.Do(ctx, chatID, func(ledger.State) ([]ledger.Row, error) { return rows, nil })
+func (s *Store) Append(
+	ctx context.Context,
+	chatID string,
+	rows ...ledger.Row,
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	return s.Do(ctx, chatID, func(ledger.State) (
+		[]ledger.Row,
+		error,
+	) {
+		return rows, nil
+	})
 }
 
-func (s *Store) State(ctx context.Context, chatID string) (ledger.State, error) {
+func (s *Store) State(
+	ctx context.Context,
+	chatID string,
+) (
+	ledger.State,
+	error,
+) {
 	w := s.writer(chatID)
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -100,7 +119,11 @@ func (s *Store) State(ctx context.Context, chatID string) (ledger.State, error) 
 	return cur.Clone(), nil
 }
 
-func (s *Store) View(ctx context.Context, chatID string, fn func(ledger.State) error) error {
+func (s *Store) View(
+	ctx context.Context,
+	chatID string,
+	fn func(ledger.State) error,
+) error {
 	w := s.writer(chatID)
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -111,7 +134,14 @@ func (s *Store) View(ctx context.Context, chatID string, fn func(ledger.State) e
 	return fn(cur.Clone())
 }
 
-func (s *Store) Watch(ctx context.Context, chatID string) (ledger.State, <-chan struct{}, error) {
+func (s *Store) Watch(
+	ctx context.Context,
+	chatID string,
+) (
+	ledger.State,
+	<-chan struct{},
+	error,
+) {
 	w := s.writer(chatID)
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -125,27 +155,15 @@ func (s *Store) Watch(ctx context.Context, chatID string) (ledger.State, <-chan 
 	return cur.Clone(), w.changed, nil
 }
 
-func (s *Store) Forget(ctx context.Context, chatID string) error {
+func (s *Store) Forget(
+	ctx context.Context,
+	chatID string,
+) error {
 	w := s.writer(chatID)
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`DELETE FROM chat_ledger WHERE chat_id = ?`, chatID).Error; err != nil {
-			return fmt.Errorf("rows: %w", err)
-		}
-		if err := tx.Exec(`DELETE FROM chat_ledger_heads WHERE chat_id = ?`, chatID).Error; err != nil {
-			return fmt.Errorf("head: %w", err)
-		}
-		if err := tx.Exec(`DELETE FROM chat_ledger_sessions WHERE chat_id = ?`, chatID).Error; err != nil {
-			return fmt.Errorf("sessions: %w", err)
-		}
-		if err := tx.Exec(`DELETE FROM chat_ledger_relays WHERE chat_id = ?`, chatID).Error; err != nil {
-			return fmt.Errorf("relays: %w", err)
-		}
-		if err := tx.Exec(`DELETE FROM ledger_dead_letters WHERE chat_id = ?`, chatID).Error; err != nil {
-			return fmt.Errorf("dead letters: %w", err)
-		}
-		return nil
+		return deleteChat(tx, chatID)
 	})
 	if err != nil {
 		return fmt.Errorf("ledger: forget %s: %w", chatID, err)
@@ -155,11 +173,16 @@ func (s *Store) Forget(ctx context.Context, chatID string) error {
 	return nil
 }
 
-func (w *chatWriter) wake() {
-	if w.changed != nil {
-		close(w.changed)
-		w.changed = nil
+func deleteChat(
+	tx *gorm.DB,
+	chatID string,
+) error {
+	for _, statement := range forgetStatements() {
+		if err := tx.Exec(statement, chatID).Error; err != nil {
+			return fmt.Errorf("%s: %w", statement, err)
+		}
 	}
+	return nil
 }
 
 func (s *Store) writer(chatID string) *chatWriter {
@@ -179,7 +202,14 @@ func (s *Store) subscribers() []Subscriber {
 	return slices.Clone(s.subs)
 }
 
-func (s *Store) load(ctx context.Context, chatID string, w *chatWriter) (ledger.State, error) {
+func (s *Store) load(
+	ctx context.Context,
+	chatID string,
+	w *chatWriter,
+) (
+	ledger.State,
+	error,
+) {
 	if w.state != nil {
 		return *w.state, nil
 	}
@@ -192,9 +222,17 @@ func (s *Store) load(ctx context.Context, chatID string, w *chatWriter) (ledger.
 	return st, nil
 }
 
-func (s *Store) stamp(chatID string, cur ledger.State, rows []ledger.Row) ([]ledger.Row, ledger.State, error) {
-	next := cur.Clone()
-	stamped := make([]ledger.Row, 0, len(rows))
+func (s *Store) stamp(
+	chatID string,
+	cur ledger.State,
+	rows []ledger.Row,
+) (
+	stamped []ledger.Row,
+	next ledger.State,
+	err error,
+) {
+	next = cur.Clone()
+	stamped = make([]ledger.Row, 0, len(rows))
 	for _, r := range rows {
 		ended, err := next.CompactionEndedBefore(r)
 		if err != nil {
@@ -209,7 +247,14 @@ func (s *Store) stamp(chatID string, cur ledger.State, rows []ledger.Row) ([]led
 	return stamped, next, nil
 }
 
-func (s *Store) place(chatID string, next *ledger.State, rows []ledger.Row) ([]ledger.Row, error) {
+func (s *Store) place(
+	chatID string,
+	next *ledger.State,
+	rows []ledger.Row,
+) (
+	[]ledger.Row,
+	error,
+) {
 	for i := range rows {
 		rows[i].ChatID, rows[i].Seq, rows[i].At = chatID, next.Head()+1, fromMicros(s.clock().UnixMicro())
 		if err := ledger.Check(*next, rows[i]); err != nil {
@@ -220,32 +265,18 @@ func (s *Store) place(chatID string, next *ledger.State, rows []ledger.Row) ([]l
 	return rows, nil
 }
 
-func (s *Store) commit(ctx context.Context, chatID string, rows []ledger.Row, next ledger.State) error {
-	open := 0
-	if next.HasOpenWork() {
-		open = 1
-	}
-	movedAway := movedAway(rows)
+func (s *Store) commit(
+	ctx context.Context,
+	chatID string,
+	rows []ledger.Row,
+	next ledger.State,
+) error {
+	moved := movedAway(rows)
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		for _, r := range rows {
-			if err := tx.Exec(
-				`INSERT INTO chat_ledger (chat_id, seq, kind, turn_id, scope, at, body) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-				r.ChatID, r.Seq, string(r.Kind), r.TurnID, r.Scope, r.At.UnixMicro(), []byte(r.Body),
-			).Error; err != nil {
-				return fmt.Errorf("row %d: %w", r.Seq, err)
-			}
-			if err := indexSession(tx, chatID, r, movedAway); err != nil {
-				return fmt.Errorf("row %d: %w", r.Seq, err)
-			}
+		if err := insertRows(tx, chatID, rows, moved); err != nil {
+			return err
 		}
-		if err := tx.Exec(
-			`INSERT INTO chat_ledger_heads (chat_id, last_seq, open) VALUES (?, ?, ?)
-			 ON CONFLICT(chat_id) DO UPDATE SET last_seq = excluded.last_seq, open = excluded.open`,
-			chatID, next.Head(), open,
-		).Error; err != nil {
-			return fmt.Errorf("head: %w", err)
-		}
-		return nil
+		return saveHead(tx, chatID, next)
 	})
 	if err != nil {
 		return fmt.Errorf("ledger: append to %s: %w", chatID, err)
@@ -253,73 +284,78 @@ func (s *Store) commit(ctx context.Context, chatID string, rows []ledger.Row, ne
 	return nil
 }
 
-type sessionKey struct{ provider, sessionID string }
-
-func movedAway(rows []ledger.Row) map[sessionKey]bool {
-	out := map[sessionKey]bool{}
+func insertRows(
+	tx *gorm.DB,
+	chatID string,
+	rows []ledger.Row,
+	moved map[sessionKey]struct{},
+) error {
 	for _, r := range rows {
-		if body, err := ledger.DecodeBody[ledger.SessionLost](r); err == nil && r.Kind == ledger.KindSessionLost && body.MovedTo != "" {
-			out[sessionKey{body.Provider, body.SessionID}] = true
+		if err := tx.Exec(
+			`INSERT INTO chat_ledger (chat_id, seq, kind, turn_id, scope, at, body) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			r.ChatID, r.Seq, string(r.Kind), r.TurnID, r.Scope, r.At.UnixMicro(), []byte(r.Body),
+		).Error; err != nil {
+			return fmt.Errorf("row %d: %w", r.Seq, err)
 		}
-	}
-	return out
-}
-
-func indexSession(tx *gorm.DB, chatID string, r ledger.Row, movedAway map[sessionKey]bool) error {
-	if r.Kind == ledger.KindSessionLost {
-		body, err := ledger.DecodeBody[ledger.SessionLost](r)
-		if err != nil || body.MovedTo == "" {
-			return err
+		if err := indexSession(tx, chatID, r, moved); err != nil {
+			return fmt.Errorf("row %d: %w", r.Seq, err)
 		}
-		return passSession(tx, sessionKey{body.Provider, body.SessionID}, chatID, body.MovedTo)
-	}
-	if r.Kind != ledger.KindSessionBound {
-		return nil
-	}
-	body, err := ledger.DecodeBody[ledger.SessionBound](r)
-	if err != nil {
-		return err
-	}
-	key := sessionKey{body.Provider, body.SessionID}
-	if body.Cause != ledger.CauseMoved && movedAway[key] {
-		return nil
-	}
-	if body.Cause == ledger.CauseMoved {
-		if err := passSession(tx, key, body.From, chatID); err != nil {
-			return err
-		}
-	}
-	if err := claimSession(tx, chatID, key); err != nil {
-		return err
-	}
-	return indexRelay(tx, chatID, body)
-}
-
-func passSession(tx *gorm.DB, key sessionKey, from, to string) error {
-	err := tx.Exec(`UPDATE chat_ledger_sessions SET chat_id = ? WHERE provider = ? AND session_id = ? AND chat_id = ?`,
-		to, key.provider, key.sessionID, from).Error
-	if err != nil {
-		return fmt.Errorf("session index: pass on: %w", err)
 	}
 	return nil
 }
 
-func claimSession(tx *gorm.DB, chatID string, key sessionKey) error {
-	claim := tx.Exec(`INSERT INTO chat_ledger_sessions (provider, session_id, chat_id) VALUES (?, ?, ?)
-		ON CONFLICT(provider, session_id) DO NOTHING`, key.provider, key.sessionID, chatID)
-	if claim.Error != nil {
-		return fmt.Errorf("session index: %w", claim.Error)
+func saveHead(
+	tx *gorm.DB,
+	chatID string,
+	next ledger.State,
+) error {
+	open := 0
+	if next.HasOpenWork() {
+		open = 1
 	}
-	if claim.RowsAffected == 1 {
-		return nil
-	}
-	var owners []string
-	if err := tx.Raw(`SELECT chat_id FROM chat_ledger_sessions WHERE provider = ? AND session_id = ?`,
-		key.provider, key.sessionID).Scan(&owners).Error; err != nil {
-		return fmt.Errorf("session owner: %w", err)
-	}
-	if len(owners) != 1 || owners[0] != chatID {
-		return fmt.Errorf("%s %s: %w", key.provider, key.sessionID, ErrSessionClaimed)
+	err := tx.Exec(
+		`INSERT INTO chat_ledger_heads (chat_id, last_seq, open) VALUES (?, ?, ?)
+		 ON CONFLICT(chat_id) DO UPDATE SET last_seq = excluded.last_seq, open = excluded.open`,
+		chatID, next.Head(), open,
+	).Error
+	if err != nil {
+		return fmt.Errorf("head: %w", err)
 	}
 	return nil
+}
+
+func forgetStatements() []string {
+	return []string{
+		`DELETE FROM chat_ledger WHERE chat_id = ?`,
+		`DELETE FROM chat_ledger_heads WHERE chat_id = ?`,
+		`DELETE FROM chat_ledger_sessions WHERE chat_id = ?`,
+		`DELETE FROM chat_ledger_relays WHERE chat_id = ?`,
+		`DELETE FROM ledger_dead_letters WHERE chat_id = ?`,
+	}
+}
+
+func schema() []string {
+	return []string{
+		`CREATE TABLE IF NOT EXISTS chat_ledger (
+		chat_id TEXT NOT NULL, seq INTEGER NOT NULL, kind TEXT NOT NULL,
+		turn_id TEXT NOT NULL DEFAULT '', scope TEXT NOT NULL DEFAULT '',
+		at INTEGER NOT NULL,
+		body BLOB NOT NULL,
+		PRIMARY KEY (chat_id, seq)) WITHOUT ROWID`,
+		`CREATE INDEX IF NOT EXISTS chat_ledger_by_turn ON chat_ledger (chat_id, turn_id, seq)`,
+		`CREATE TABLE IF NOT EXISTS chat_ledger_heads (
+		chat_id TEXT PRIMARY KEY, last_seq INTEGER NOT NULL, open INTEGER NOT NULL)`,
+		`CREATE TABLE IF NOT EXISTS chat_ledger_sessions (
+		provider TEXT NOT NULL, session_id TEXT NOT NULL, chat_id TEXT NOT NULL,
+		PRIMARY KEY (provider, session_id)) WITHOUT ROWID`,
+		`CREATE TABLE IF NOT EXISTS chat_ledger_relays (
+		relay_id TEXT PRIMARY KEY, chat_id TEXT NOT NULL) WITHOUT ROWID`,
+		`CREATE INDEX IF NOT EXISTS chat_ledger_relays_by_chat ON chat_ledger_relays (chat_id)`,
+		`CREATE TABLE IF NOT EXISTS ledger_dead_letters (
+		id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, chat_id TEXT NOT NULL DEFAULT '',
+		runner_id TEXT NOT NULL, provider TEXT NOT NULL, event TEXT NOT NULL, reason TEXT NOT NULL,
+		payload BLOB NOT NULL, truncated INTEGER NOT NULL)`,
+		`CREATE INDEX IF NOT EXISTS ledger_dead_letters_by_reason ON ledger_dead_letters (reason)`,
+		`CREATE INDEX IF NOT EXISTS ledger_dead_letters_by_at ON ledger_dead_letters (at)`,
+	}
 }

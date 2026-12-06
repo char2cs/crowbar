@@ -39,7 +39,11 @@ func TestRead_PagesAfterASeq(t *testing.T) {
 func TestRead_ABlobRefIsInUseWhileAToolCallCarriesIt(t *testing.T) {
 	s := newStore(t)
 	ctx := context.Background()
-	call := func(chatID, input, result string) {
+	call := func(
+		chatID,
+		input,
+		result string,
+	) {
 		r, err := ledger.NewRow(ledger.KindToolCall, "T1", "", ledger.ToolCall{
 			ToolID: "tool-1", Phase: ledger.ToolPost, InputRef: input, ResultRef: result,
 		})
@@ -66,7 +70,11 @@ func TestRead_ABlobRefIsInUseWhileAToolCallCarriesIt(t *testing.T) {
 func TestRead_RefsInUseChecksABatchInOnePass(t *testing.T) {
 	s := newStore(t)
 	ctx := context.Background()
-	call := func(chatID, input, result string) {
+	call := func(
+		chatID,
+		input,
+		result string,
+	) {
 		r, err := ledger.NewRow(ledger.KindToolCall, "T1", "", ledger.ToolCall{
 			ToolID: "tool-1", Phase: ledger.ToolPost, InputRef: input, ResultRef: result,
 		})
