@@ -1,0 +1,58 @@
+package codex_test
+
+import (
+	"context"
+	"io"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+)
+
+func TestWireSpeaksJSONRPC2(t *testing.T) {
+	r := start(t, "steps: [{do: garbage, event: weird}]\n")
+	r.begin()
+	messages := r.turn("go")
+	for _, received := range messages {
+		if received.Raw == "" {
+			require.Equal(t, "2.0", received.JSONRPC, received.Method)
+		}
+	}
+	require.Contains(t, trace(messages), "weird")
+}
+
+func TestWireDeliversRawLinesVerbatim(t *testing.T) {
+	r := start(t, "steps: [{do: garbage, event: tool_post, raw: '{oops'}]\n")
+	r.begin()
+	messages := r.turn("go")
+	var raws []string
+	for _, received := range messages {
+		if received.Raw != "" {
+			raws = append(raws, received.Raw)
+		}
+	}
+	require.Equal(t, []string{"{oops"}, raws)
+}
+
+type brokenWriter struct{}
+
+func (brokenWriter) Write(
+	_ []byte,
+) (
+	n int,
+	err error,
+) {
+	return 0, io.ErrClosedPipe
+}
+
+func TestWireWriteFailureEndsTheServer(t *testing.T) {
+	plan, err := script.Parse([]byte("steps: [{do: hang}]\n"))
+	require.NoError(t, err)
+	server, err := codex.New(plan, codex.SystemPacer, codex.Sequence("id"), codex.NewMemorySessions())
+	require.NoError(t, err)
+	input := strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"initialize"}` + "\n")
+	require.ErrorIs(t, server.Serve(context.Background(), input, brokenWriter{}), io.ErrClosedPipe)
+}
