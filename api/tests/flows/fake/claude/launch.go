@@ -1,0 +1,74 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+)
+
+var ErrNoConversation = errors.New("no conversation found")
+
+type Launch struct {
+	Session *Session
+	Input   *Input
+	Resumed bool
+	Prompt  string
+}
+
+func OpenLaunch(
+	env Environment,
+	invocation Invocation,
+	screen *Screen,
+) (
+	launch Launch,
+	err error,
+) {
+	selected, err := script.FromEnv(env.Lookup)
+	if err != nil {
+		return Launch{}, err
+	}
+	scriptPath, _ := env.Lookup(script.EnvScript)
+	home, err := OpenHome(env.Lookup, scriptPath)
+	if err != nil {
+		return Launch{}, err
+	}
+	hooks, err := LoadHooks(invocation.Settings)
+	if err != nil {
+		return Launch{}, err
+	}
+	servers, err := LoadMCPConfig(invocation.MCPConfig)
+	if err != nil {
+		return Launch{}, err
+	}
+	if invocation.Resume != "" && !home.Resumable(env.Cwd, invocation.Resume) {
+		return Launch{}, fmt.Errorf("%w: %s", ErrNoConversation, invocation.Resume)
+	}
+	input := NewInput(env.Stdin)
+	session := NewSession(SessionConfig{
+		ID:      sessionID(invocation),
+		Cwd:     env.Cwd,
+		Home:    home,
+		Script:  selected,
+		Emitter: NewEmitter(hooks, screen),
+		Screen:  screen,
+		Sleeper: env.Sleeper,
+		Input:   input,
+		MCP:     NewMCPClient(servers),
+	})
+	return Launch{Session: session, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt}, nil
+}
+
+func sessionID(
+	invocation Invocation,
+) string {
+	if invocation.Resume != "" {
+		return invocation.Resume
+	}
+	if invocation.SessionID != "" {
+		return invocation.SessionID
+	}
+	return uuid.NewString()
+}
