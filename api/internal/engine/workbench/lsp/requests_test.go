@@ -44,6 +44,8 @@ type fakeServer struct {
 	notCalls    []call
 	diagFn      func(domlsp.DiagnosticsEvent)
 	closedN     int
+	replayN     int
+	replayErr   error
 	byMethod    map[string]json.RawMessage
 	errByMethod map[string]error
 	semTok      semtok.Support
@@ -127,6 +129,21 @@ func (f *fakeServer) OnDiagnostics(
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.diagFn = fn
+}
+
+func (f *fakeServer) Replay(
+	_ context.Context,
+) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.replayN++
+	return f.replayErr
+}
+
+func (f *fakeServer) replayCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.replayN
 }
 
 func (f *fakeServer) OnExit(
