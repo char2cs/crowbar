@@ -42,13 +42,33 @@ func TestDropThread_RefusesAWorkingThread(t *testing.T) {
 	assert.Equal(t, problem.TreeSubtreeWorking, problem.CodeOf(err))
 }
 
-func TestDropThread_TakesTheSubThreadsWithIt(t *testing.T) {
-	ax := newAsynx(t)
-	tree := withThread(t, fixture(t, testSpace), "t-sub", folder.Placement{Folder: "u-a", ParentThread: "t-a"})
-	seed(t, ax, tree)
+func TestDropThread_LiftsTheSubThreadsToTheDroppedParent(t *testing.T) {
+	cases := []struct {
+		name string
+		drop domain.ThreadID
+		want map[domain.ThreadID]folder.Placement
+	}{
+		{"top level thread", "t-a", map[domain.ThreadID]folder.Placement{
+			"t-sub":  {Folder: "u-a", Order: 2},
+			"t-sub2": {Folder: "u-a", ParentThread: "t-sub"},
+		}},
+		{"sub thread", "t-sub", map[domain.ThreadID]folder.Placement{
+			"t-a":    {Folder: "u-a", Order: 2},
+			"t-sub2": {Folder: "u-a", ParentThread: "t-a"},
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ax := newAsynx(t)
+			tree := withThread(t, fixture(t, testSpace), "t-sub", folder.Placement{Folder: "u-a", ParentThread: "t-a"})
+			tree = withThread(t, tree, "t-sub2", folder.Placement{Folder: "u-a", ParentThread: "t-sub"})
+			seed(t, ax, tree)
 
-	dropped, err := send(t, ax, command.DropThread(testSpace, "t-a", workingSet{}))
+			dropped, err := send(t, ax, command.DropThread(testSpace, tc.drop, workingSet{}))
 
-	require.NoError(t, err)
-	assert.Empty(t, dropped.Placements())
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, dropped.Placements())
+			gapFree(t, dropped)
+		})
+	}
 }
