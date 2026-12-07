@@ -1,0 +1,8 @@
+id: UF-LIF-01
+surfaces: [shell, api]
+variants: []
+when:
+  - fault: {kind: kill9, on: ready}
+  - fault: {kind: restart}
+then:
+  - get: {action: health.get, expect: {status: 200}}
