@@ -255,6 +255,20 @@ func TestFlows(t *testing.T) {
 	require.NoError(t, err)
 	jobs, err := flow.Plan(os.DirFS("."), time.Now(), config)
 	require.NoError(t, err)
+	failed := runLive(t, binary, config, jobs, nil)
+	for _, outcome := range failed {
+		t.Errorf("%s %s: %v", outcome.Job.Case.ID, outcome.Job.Case.Name(), outcome.Err)
+	}
+}
+
+func runLive(
+	t *testing.T,
+	binary engine.Binary,
+	config variant.Settings,
+	jobs []variant.Job,
+	extra []variant.Outcome,
+) []variant.Outcome {
+	t.Helper()
 	fixtures, err := filepath.Abs("fixtures")
 	require.NoError(t, err)
 	tables, err := binding.Load(os.DirFS("binding"))
@@ -281,11 +295,9 @@ func TestFlows(t *testing.T) {
 	outcomes := variant.NewRunner(config.Workers, variant.NewPlayer(config.Version, live)).Run(ctx, jobs)
 	platform, err := variant.PlatformOf(runtime.GOOS)
 	require.NoError(t, err)
-	failed, err := conclude(t, config.JUnit, platform, outcomes)
+	failed, err := conclude(t, config.JUnit, platform, append(outcomes, extra...))
 	require.NoError(t, err)
-	for _, outcome := range failed {
-		t.Errorf("%s %s: %v", outcome.Job.Case.ID, outcome.Job.Case.Name(), outcome.Err)
-	}
+	return failed
 }
 
 func conclude(

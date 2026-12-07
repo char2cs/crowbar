@@ -1,0 +1,15 @@
+settings.chat.descriptor.add: {method: POST, path: "/v0/settings/chat/descriptors"}
+settings.chat.descriptors: {method: GET, path: "/v0/settings/chat/descriptors"}
+settings.chat.model-manifest-fetch.get: {method: GET, path: "/v0/settings/chat/model-manifest-fetch"}
+settings.chat.model-manifest-fetch.set: {method: PUT, path: "/v0/settings/chat/model-manifest-fetch"}
+settings.chat.permission-level.get: {method: GET, path: "/v0/settings/chat/permission-level"}
+settings.chat.permission-level.set: {method: PUT, path: "/v0/settings/chat/permission-level"}
+settings.chat.providers.get: {method: GET, path: "/v0/settings/chat/providers"}
+settings.chat.providers.set: {method: PUT, path: "/v0/settings/chat/providers"}
+settings.terminal.profile.create: {method: POST, path: "/v0/settings/terminal/profiles"}
+settings.terminal.profile.delete: {method: DELETE, path: "/v0/settings/terminal/profiles/{id}"}
+settings.terminal.profile.get: {method: GET, path: "/v0/settings/terminal/profiles/{id}"}
+settings.terminal.profile.list: {method: GET, path: "/v0/settings/terminal/profiles"}
+settings.terminal.profile.set: {method: PUT, path: "/v0/settings/terminal/profiles/{id}"}
+settings.terminal.theme.get: {method: GET, path: "/v0/settings/terminal/theme"}
+settings.terminal.theme.set: {method: PUT, path: "/v0/settings/terminal/theme"}

@@ -1,0 +1,5 @@
+health.get: {method: GET, path: "/v0/health"}
+operation.delete: {method: DELETE, path: "/v0/operations/{id}"}
+perf.get: {method: GET, path: "/v0/system/perf"}
+perf.post: {method: POST, path: "/v0/system/perf"}
+stream.open: {method: GET, path: "/v0/stream"}
