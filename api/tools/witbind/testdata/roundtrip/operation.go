@@ -1,0 +1,73 @@
+//go:build roundtrip
+
+package roundtrip
+
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
+)
+
+type operation struct {
+	owner *Operations
+	id    string
+}
+
+func (p *operation) Id(
+	_ context.Context,
+) (
+	string,
+	error,
+) {
+	return p.id, nil
+}
+
+func (p *operation) SaveState(
+	_ context.Context,
+	state string,
+) error {
+	p.owner.v.matches("operations.save-state", state, `{"s":1}`)
+	return nil
+}
+
+func (p *operation) Progress(
+	_ context.Context,
+	percent *uint8,
+	text string,
+) error {
+	if percent == nil {
+		p.owner.v.matches("operations.progress-unknown", text, "unknown")
+		return nil
+	}
+	p.owner.v.matches("operations.progress", []any{*percent, text}, []any{uint8(50), "half"})
+	return nil
+}
+
+func (p *operation) Cancelled(
+	_ context.Context,
+) (
+	bool,
+	error,
+) {
+	return true, nil
+}
+
+func (p *operation) Finish(
+	_ context.Context,
+	outcome bindings.OperationsOutcome,
+) (
+	bindings.Result[bindings.Unit, bindings.Error],
+	error,
+) {
+	p.owner.mu.Lock()
+	p.owner.finished = append(p.owner.finished, outcome)
+	p.owner.mu.Unlock()
+	return unit()
+}
+
+func (p *operation) Drop(_ context.Context) error {
+	p.owner.mu.Lock()
+	p.owner.drops++
+	p.owner.mu.Unlock()
+	return nil
+}
