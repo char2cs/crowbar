@@ -27,22 +27,7 @@ type TreeWatcher struct {
 	loopDone chan struct{}
 }
 
-func NewViewerTree(
-	key string,
-	root string,
-	skip Matcher,
-	dispatcher Dispatcher,
-) *TreeWatcher {
-	return &TreeWatcher{
-		key:        key,
-		root:       root,
-		skip:       skip,
-		dispatcher: dispatcher,
-		loopDone:   make(chan struct{}),
-	}
-}
-
-func NewOwnerTree(
+func NewTree(
 	key string,
 	root string,
 	ignoreGlobs []string,
@@ -57,9 +42,14 @@ func NewOwnerTree(
 			return nil, fmt.Errorf("watch: ignore glob %q: %w", glob, doublestar.ErrBadPattern)
 		}
 	}
-	w = NewViewerTree(key, root, skip, dispatcher)
-	w.globs = ignoreGlobs
-	return w, nil
+	return &TreeWatcher{
+		key:        key,
+		root:       root,
+		globs:      ignoreGlobs,
+		skip:       skip,
+		dispatcher: dispatcher,
+		loopDone:   make(chan struct{}),
+	}, nil
 }
 
 func (w *TreeWatcher) Start(
