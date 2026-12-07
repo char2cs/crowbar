@@ -1,0 +1,32 @@
+id: UF-THR-04
+surfaces: [api]
+variants: [steady, engine-kill9-tool.started]
+given:
+  - space: main
+  - provider: claude-long
+when:
+  - post:
+      action: home.thread.create
+      args: {id: 7a110000-0000-4000-8000-000000000004, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        id: 7a110000-0000-4000-8000-000000000004
+        text: count to ten
+        clientRequestId: 7a110000-0000-4000-8000-a00000000004
+      expect: {status: 200}
+  - wait-for: {event: tool.started, deadline: 30s}
+  - post:
+      action: home.thread.prompt
+      args:
+        id: 7a110000-0000-4000-8000-000000000004
+        text: then say hi
+        clientRequestId: 7a110000-0000-4000-8000-b00000000004
+      expect: {status: 200}
+  - wait-for: {event: turn.finished, deadline: 60s}
+then:
+  - get:
+      action: home.thread.get
+      args: {id: 7a110000-0000-4000-8000-000000000004}
+      expect: {id: 7a110000-0000-4000-8000-000000000004}

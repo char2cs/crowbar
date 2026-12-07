@@ -1,0 +1,11 @@
+id: UF-THR-02
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - key: mod+alt+n
+  - wait-for: {event: entity, deadline: 30s}
+then:
+  - stream: entity
