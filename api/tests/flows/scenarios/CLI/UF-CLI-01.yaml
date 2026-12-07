@@ -1,0 +1,7 @@
+id: UF-CLI-01
+surfaces: [cli]
+variants: [steady]
+when:
+  - cli: {args: [paths], exit: 0, stdout: '"socket"'}
+then:
+  - cli: {args: [pair], exit: 0, stdout: "Fingerprint"}
