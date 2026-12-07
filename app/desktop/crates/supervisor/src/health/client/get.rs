@@ -2,7 +2,7 @@ use http_body_util::{BodyExt, Empty, LengthLimitError, Limited};
 use hyper::body::Bytes;
 use hyper::client::conn::http1;
 use hyper::header::HOST;
-use hyper::{Method, Request};
+use hyper::{Method, Request, StatusCode};
 use hyper_util::rt::TokioIo;
 use tokio_util::task::AbortOnDropHandle;
 
@@ -57,6 +57,9 @@ pub(crate) async fn get<D: Dial>(
         .await
         .map_err(|e| failed(target, e))?;
     let status = response.status();
+    if status == StatusCode::UPGRADE_REQUIRED {
+        return Err(Error::UpdateRequired);
+    }
     status
         .is_success()
         .then_some(())
@@ -81,8 +84,8 @@ mod tests {
     #[tokio::test]
     async fn a_successful_answer_is_returned_whole() {
         let daemon = FakeDaemon::answering(|_, target| (200, format!("echo {target}")));
-        let body = get(&daemon, "/v0/health", 1024).await.unwrap();
-        assert_eq!(body, b"echo /v0/health");
+        let body = get(&daemon, "/v1/health", 1024).await.unwrap();
+        assert_eq!(body, b"echo /v1/health");
         assert_eq!(daemon.dialled(), 1, "one dial per request");
     }
 
@@ -98,19 +101,23 @@ mod tests {
     }
 
     fn refused_status(error: &Error) -> bool {
-        matches!(error, Error::Status { status: 503, target } if target == "/v0/projects")
+        matches!(error, Error::Status { status: 503, target } if target == "/v1/spaces")
+    }
+
+    fn update_required(error: &Error) -> bool {
+        matches!(error, Error::UpdateRequired)
     }
 
     fn too_large(error: &Error) -> bool {
         matches!(error, Error::BodyTooLarge { limit: 10, .. })
     }
 
-    fn failure_cases() -> [Case; 4] {
+    fn failure_cases() -> [Case; 5] {
         [
             (
                 "status that is not success",
                 FakeDaemon::answering(|_, _| (503, "{}".into())),
-                "/v0/projects",
+                "/v1/spaces",
                 1024,
                 refused_status,
             ),
@@ -125,14 +132,21 @@ mod tests {
                 "dial keeps the os error that caused it",
                 FakeDaemon::answering(|_, _| (200, String::new()))
                     .refusing(|_| Some(std::io::Error::from(ErrorKind::ConnectionRefused))),
-                "/v0/health",
+                "/v1/health",
                 10,
                 refused,
             ),
             (
+                "an older daemon answers 426 and asks for an update",
+                FakeDaemon::answering(|_, _| (426, "{}".into())),
+                "/v1/health",
+                1024,
+                update_required,
+            ),
+            (
                 "hang up without answering is an exchange error, not a local failure",
                 FakeDaemon::answering(|_, _| (0, String::new())),
-                "/v0/health",
+                "/v1/health",
                 10,
                 hung_up,
             ),

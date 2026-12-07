@@ -38,8 +38,8 @@ mod tests {
             Arc::<FakeDaemon>::clone(&daemon),
             HostId::new("local").unwrap(),
         );
-        daemon.ok("GET", "/v0/route", body);
-        client.read::<Vec<String>>("/v0/route").await.is_ok()
+        daemon.ok("GET", "/v1/route", body);
+        client.read::<Vec<String>>("/v1/route").await.is_ok()
     }
 
     #[tokio::test]

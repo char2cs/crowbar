@@ -1,6 +1,6 @@
 use std::path::Path;
 
-pub(crate) const REQUEST: &str = "GET /v0/health ";
+pub(crate) const REQUEST: &str = "GET /v1/health ";
 
 const OK: &str = r#"{"success":true,"data":{"status":"ok","pid":PID}}"#;
 const MIGRATING: &str = r#"{"success":true,"data":{"status":"migrating"}}"#;

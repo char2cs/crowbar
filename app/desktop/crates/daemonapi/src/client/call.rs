@@ -106,12 +106,12 @@ mod tests {
 
     #[test]
     fn verbs_set_the_method_and_builders_add_body_and_headers() {
-        let call = Call::delete("/v0/x")
+        let call = Call::delete("/v1/x")
             .json(json!({"a": 1}))
             .idempotent("k")
             .discarding_work();
         assert_eq!(call.method, "DELETE");
-        assert_eq!(call.path, "/v0/x");
+        assert_eq!(call.path, "/v1/x");
         assert_eq!(call.body, Some(json!({"a": 1})));
         assert_eq!(call.headers.len(), 2);
         for (call, method) in [
