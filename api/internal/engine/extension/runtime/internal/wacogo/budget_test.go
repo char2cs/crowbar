@@ -1,0 +1,257 @@
+package wacogo
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+)
+
+type manualTimer struct {
+	clock  *manualClock
+	due    time.Time
+	fire   func()
+	active bool
+}
+
+func (timer *manualTimer) Stop() (wasActive bool) {
+	wasActive = timer.active
+	timer.active = false
+	return wasActive
+}
+
+func (timer *manualTimer) Reset(delay time.Duration) (wasActive bool) {
+	wasActive = timer.active
+	timer.active = true
+	timer.due = timer.clock.now.Add(delay)
+	return wasActive
+}
+
+type manualClock struct {
+	now    time.Time
+	timers []*manualTimer
+}
+
+func newManualClock() (clock *manualClock) {
+	return &manualClock{now: time.Unix(0, 0)}
+}
+
+func (clock *manualClock) Now() (now time.Time) {
+	return clock.now
+}
+
+func (clock *manualClock) AfterFunc(
+	delay time.Duration,
+	fire func(),
+) (
+	timer BudgetTimer,
+) {
+	created := &manualTimer{clock: clock, due: clock.now.Add(delay), fire: fire, active: true}
+	clock.timers = append(clock.timers, created)
+	return created
+}
+
+func (clock *manualClock) next(target time.Time) (timer *manualTimer) {
+	for _, candidate := range clock.timers {
+		due := candidate.active && !candidate.due.After(target)
+		earlier := timer == nil || candidate.due.Before(timer.due)
+		if due && earlier {
+			timer = candidate
+		}
+	}
+	return timer
+}
+
+func (clock *manualClock) Advance(elapsed time.Duration) {
+	target := clock.now.Add(elapsed)
+	for timer := clock.next(target); timer != nil; timer = clock.next(target) {
+		clock.now = timer.due
+		timer.active = false
+		timer.fire()
+	}
+	clock.now = target
+}
+
+var errGuest = errors.New("guest trapped")
+
+type budgetStep struct {
+	advance time.Duration
+	enter   string
+	leave   bool
+}
+
+func playBudget(
+	ctx context.Context,
+	clock *manualClock,
+	budget *Budget,
+	steps []budgetStep,
+) (
+	err error,
+) {
+	var resumes []func()
+	for _, step := range steps {
+		clock.Advance(step.advance)
+		if step.enter != "" {
+			resumes = append(resumes, budget.Suspend(step.enter))
+		}
+		if step.leave {
+			resumes[len(resumes)-1]()
+			resumes = resumes[:len(resumes)-1]
+		}
+	}
+	return ctx.Err()
+}
+
+func awaitStop(
+	ctx context.Context,
+	err error,
+) (
+	stopped error,
+) {
+	if err == nil {
+		return nil
+	}
+	<-ctx.Done()
+	return errGuest
+}
+
+func TestBudgetRun(t *testing.T) {
+	tests := []struct {
+		name    string
+		limits  BudgetLimits
+		steps   []budgetStep
+		wantErr error
+	}{
+		{
+			name:   "within budget",
+			limits: BudgetLimits{CPU: time.Second, Wall: time.Minute},
+			steps:  []budgetStep{{advance: 900 * time.Millisecond}},
+		},
+		{
+			name:    "infinite loop stopped at the cpu budget",
+			limits:  BudgetLimits{CPU: time.Second, Wall: time.Minute},
+			steps:   []budgetStep{{advance: time.Hour}},
+			wantErr: ErrCpuBudget,
+		},
+		{
+			name:   "blocked time is not charged",
+			limits: BudgetLimits{CPU: time.Second, Wall: time.Hour},
+			steps: []budgetStep{
+				{advance: 600 * time.Millisecond, enter: importProcessRead},
+				{advance: 5 * time.Second, leave: true},
+				{advance: 300 * time.Millisecond},
+			},
+		},
+		{
+			name:   "charged time after a blocking import still runs out",
+			limits: BudgetLimits{CPU: time.Second, Wall: time.Hour},
+			steps: []budgetStep{
+				{advance: 600 * time.Millisecond, enter: importNetFetch},
+				{advance: 5 * time.Second, leave: true},
+				{advance: 500 * time.Millisecond},
+			},
+			wantErr: ErrCpuBudget,
+		},
+		{
+			name:   "non blocking import is charged",
+			limits: BudgetLimits{CPU: time.Second, Wall: time.Hour},
+			steps: []budgetStep{
+				{enter: "storage.get"},
+				{advance: 2 * time.Second, leave: true},
+			},
+			wantErr: ErrCpuBudget,
+		},
+		{
+			name:   "nested blocking imports resume once",
+			limits: BudgetLimits{CPU: time.Second, Wall: time.Hour},
+			steps: []budgetStep{
+				{enter: importProcessWait},
+				{enter: importProcessRead},
+				{advance: 5 * time.Second, leave: true},
+				{advance: 5 * time.Second, leave: true},
+			},
+		},
+		{
+			name:    "wall clock stops a blocked call",
+			limits:  BudgetLimits{CPU: time.Second, Wall: time.Minute},
+			steps:   []budgetStep{{enter: importProcessWait}, {advance: time.Minute}},
+			wantErr: ErrWallClock,
+		},
+		{
+			name:   "zero cpu limit has no cpu budget",
+			limits: BudgetLimits{Wall: time.Hour},
+			steps:  []budgetStep{{advance: 30 * time.Minute}},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			verifyRun(t, test.limits, test.steps, test.wantErr)
+		})
+	}
+}
+
+func verifyRun(
+	t *testing.T,
+	limits BudgetLimits,
+	steps []budgetStep,
+	wantErr error,
+) {
+	t.Helper()
+	clock := newManualClock()
+	budget := NewBudget(clock)
+	err := budget.Run(
+		t.Context(),
+		limits,
+		func(ctx context.Context) error {
+			return awaitStop(ctx, playBudget(ctx, clock, budget, steps))
+		},
+	)
+	if wantErr == nil {
+		require.NoError(t, err)
+		return
+	}
+	require.ErrorIs(t, err, wantErr)
+}
+
+func TestBudgetRunKeepsGuestError(t *testing.T) {
+	budget := NewBudget(newManualClock())
+	err := budget.Run(
+		t.Context(),
+		BudgetLimits{CPU: time.Second},
+		func(context.Context) error { return errGuest },
+	)
+	require.ErrorIs(t, err, errGuest)
+	require.NotErrorIs(t, err, ErrCpuBudget)
+}
+
+func TestBudgetRunReusable(t *testing.T) {
+	clock := newManualClock()
+	budget := NewBudget(clock)
+	limits := BudgetLimits{CPU: time.Second}
+	err := budget.Run(
+		t.Context(),
+		limits,
+		func(ctx context.Context) error {
+			clock.Advance(time.Hour)
+			<-ctx.Done()
+			return ctx.Err()
+		},
+	)
+	require.ErrorIs(t, err, ErrCpuBudget)
+	err = budget.Run(
+		t.Context(),
+		limits,
+		func(ctx context.Context) error {
+			clock.Advance(500 * time.Millisecond)
+			return ctx.Err()
+		},
+	)
+	require.NoError(t, err)
+}
+
+func TestBudgetSuspendOutsideRun(t *testing.T) {
+	budget := NewBudget(newManualClock())
+	require.NotPanics(t, func() { budget.Suspend(importNetFetch)() })
+}
