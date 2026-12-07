@@ -1,0 +1,92 @@
+//go:build testhooks
+
+package main
+
+import (
+	"context"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func unixClient(
+	socket string,
+) *http.Client {
+	return &http.Client{Transport: &http.Transport{
+		DialContext: func(
+			ctx context.Context,
+			_ string,
+			_ string,
+		) (
+			net.Conn,
+			error,
+		) {
+			return (&net.Dialer{}).DialContext(ctx, "unix", socket)
+		},
+	}}
+}
+
+func send(
+	t *testing.T,
+	client *http.Client,
+	method string,
+	path string,
+	body string,
+) int {
+	t.Helper()
+	request, err := http.NewRequestWithContext(t.Context(), method, "http://crowbar.local"+path, strings.NewReader(body))
+	require.NoError(t, err)
+	response, err := client.Do(request)
+	require.NoError(t, err)
+	require.NoError(t, response.Body.Close())
+	return response.StatusCode
+}
+
+func TestInterpose_ForwardsUntilAFaultIsArmed(
+	t *testing.T,
+) {
+	socket := filepath.Join(t.TempDir(), "e.sock")
+	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", socket)
+	require.NoError(t, err)
+	upstream := httptest.NewUnstartedServer(http.HandlerFunc(func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	upstream.Listener = listener
+	upstream.Start()
+	t.Cleanup(upstream.Close)
+
+	announced, err := interpose("unix://" + socket)
+	require.NoError(t, err)
+	client := unixClient(strings.TrimPrefix(announced, "unix://"))
+
+	steps := []struct {
+		name   string
+		method string
+		path   string
+		body   string
+		want   int
+	}{
+		{name: "forwarded", method: http.MethodGet, path: "/v0/projects", want: http.StatusOK},
+		{name: "armed", method: http.MethodPost, path: "/testhooks/fault", body: `{"op":"GET /v0/projects/{id}","status":503,"times":2}`, want: http.StatusNoContent},
+		{name: "other route unaffected", method: http.MethodPost, path: "/v0/projects", want: http.StatusOK},
+		{name: "first failure", method: http.MethodGet, path: "/v0/projects/p1", want: http.StatusServiceUnavailable},
+		{name: "second failure", method: http.MethodGet, path: "/v0/projects/p2", want: http.StatusServiceUnavailable},
+		{name: "recovered", method: http.MethodGet, path: "/v0/projects/p3", want: http.StatusOK},
+		{name: "refused arm", method: http.MethodPost, path: "/testhooks/fault", body: `{"op":"nonsense","status":503,"times":1}`, want: http.StatusBadRequest},
+		{name: "arm needs post", method: http.MethodGet, path: "/testhooks/fault", want: http.StatusBadRequest},
+	}
+	for _, step := range steps {
+		t.Run(step.name, func(t *testing.T) {
+			assert.Equal(t, step.want, send(t, client, step.method, step.path, step.body))
+		})
+	}
+}

@@ -1,6 +1,6 @@
 id: UF-THR-03
 surfaces: [api]
-variants: [steady, engine-kill9-tool.started, provider-hang]
+variants: [steady, engine-kill9-prompt, provider-hang]
 given:
   - space: main
   - repo: {commits: 2, origin: true}
@@ -10,7 +10,8 @@ when:
       action: home.thread.create
       args: {id: 7a110000-0000-4000-8000-000000000003, provider: claude}
       expect: {status: 201}
-  - post:
+  - id: prompt
+    post:
       action: home.thread.prompt
       args:
         id: 7a110000-0000-4000-8000-000000000003

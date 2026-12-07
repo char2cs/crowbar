@@ -78,3 +78,21 @@ func TestPlaceFailures(t *testing.T) {
 		})
 	}
 }
+
+func TestPlaceSeveralSpacesAndRepos(t *testing.T) {
+	fixtures := fixturesWithSpace(t)
+	require.NoError(t, os.MkdirAll(filepath.Join(fixtures, "spaces", "other"), 0o700))
+	workdir := t.TempDir()
+	declared := []scenario.Fixture{
+		{Space: "main"},
+		{Space: "other"},
+		{Repo: &scenario.RepoFixture{Name: "one", Commits: 1}},
+		{Repo: &scenario.RepoFixture{Name: "two", Commits: 2, Origin: true}},
+	}
+	placement, err := variant.Place(context.Background(), fixtures, workdir, declared)
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{"main": filepath.Join(workdir, "spaces", "main"), "other": filepath.Join(workdir, "spaces", "other")}, placement.Spaces)
+	require.Equal(t, map[string]string{"one": filepath.Join(workdir, "repos", "one", "repo"), "two": filepath.Join(workdir, "repos", "two", "repo")}, placement.Repos)
+	require.Equal(t, placement.Spaces["main"], placement.Root())
+	require.Equal(t, placement.Repos["one"], placement.Repo)
+}

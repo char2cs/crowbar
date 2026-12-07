@@ -93,6 +93,16 @@ func TestKill9InjectOnABootedEngine(t *testing.T) {
 	}
 }
 
+func TestKill9InjectWithoutAnEventKillsAtOnce(t *testing.T) {
+	rig := newKillRig(nil, nil, sigkillExit(t))
+	require.NoError(t, rig.host.Boot(context.Background()))
+
+	err := fault.NewKill9(rig.host, rig.source, rig.kill, killWait).Inject(context.Background(), "")
+
+	require.NoError(t, err)
+	require.Equal(t, []string{"healthy", "kill 41", "stop"}, rig.journal)
+}
+
 func TestKill9InjectBeforeBoot(t *testing.T) {
 	rig := newKillRig(nil, nil, nil)
 

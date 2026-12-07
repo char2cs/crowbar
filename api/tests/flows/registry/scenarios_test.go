@@ -29,6 +29,7 @@ func TestLoadScenarios(t *testing.T) {
 			files:   fstest.MapFS{"THR/UF-THR-03.yaml": &fstest.MapFile{Data: []byte("id: UF-THR-03\n")}},
 			wantErr: scenario.ErrEmptySection,
 		},
+		{name: "testdata holds fixtures, never scenarios", files: fstest.MapFS{"testdata/mcp/in.yaml": &fstest.MapFile{Data: []byte("not: a scenario")}}},
 		{name: "other files are ignored", files: fstest.MapFS{"THR/notes.txt": &fstest.MapFile{Data: []byte("x")}}},
 	}
 	for _, tc := range tests {

@@ -69,6 +69,9 @@ func (l Live) assemble(
 	if err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
+	if placement.Host, err = l.mainHostFlag(ctx, job.Scenario.Given); err != nil {
+		return Session{}, fmt.Errorf("assemble: %w", err)
+	}
 	if job.Case.Variant == scenario.VariantProviderHang {
 		placement.Provider = providerScript(l.config.Fixtures, string(script.KindHang))
 	}
@@ -78,7 +81,11 @@ func (l Live) assemble(
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
 	stack.Add(stopper(host))
-	return l.connect(ctx, job, host, home, placement, stack)
+	session, err = l.connect(ctx, job, host, home, placement, stack)
+	if err != nil {
+		return Session{}, err
+	}
+	return l.populate(ctx, job, session, placement, stack)
 }
 
 func (l Live) connect(
@@ -127,7 +134,7 @@ func (l Live) connect(
 		Resolver:   l.config.Resolver,
 		Link:       link,
 		Commands:   cli,
-		Faults:     fault.NewInjector(fault.NewKill9(host, watch, fault.KillGroup, kill9Wait), fault.NewRestart(host), dropHandler(drop)),
+		Faults:     fault.NewInjector(fault.NewKill9(host, watch, fault.KillGroup, kill9Wait), fault.NewRestart(host), dropHandler(drop), fault.NewEngineError(locateEngine(host))),
 		Health:     hostHealth{host: host},
 		Shell:      shell,
 		Extensions: Extensions{Toggler: control, Crasher: control, Reinstaller: control},
@@ -186,6 +193,7 @@ func (l Live) specFor(
 		Env:      env,
 		Version:  l.config.Version,
 		Timeouts: l.config.Timeouts,
+		Host:     placement.Host,
 	}
 }
 

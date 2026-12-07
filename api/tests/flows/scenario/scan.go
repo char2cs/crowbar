@@ -11,6 +11,8 @@ import (
 
 const (
 	keyGiven       = "given"
+	keyWhen        = "when"
+	keyCapture     = "capture"
 	keyThen        = "then"
 	keyStore       = "store"
 	keyDatabase    = "db"

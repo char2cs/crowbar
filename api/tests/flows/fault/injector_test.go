@@ -2,6 +2,7 @@ package fault_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -23,6 +24,18 @@ func (h recordingHandler) Inject(
 	return nil
 }
 
+type recordingArmer struct {
+	calls *[]string
+}
+
+func (a recordingArmer) Arm(
+	_ context.Context,
+	fault scenario.Fault,
+) error {
+	*a.calls = append(*a.calls, fmt.Sprintf("engine-error:%s:%d:%d", fault.Op, fault.Status, fault.Times))
+	return nil
+}
+
 func newRecordingInjector(
 	calls *[]string,
 ) fault.Injector {
@@ -30,6 +43,7 @@ func newRecordingInjector(
 		recordingHandler{name: "kill9", calls: calls},
 		recordingHandler{name: "restart", calls: calls},
 		recordingHandler{name: "net-drop", calls: calls},
+		recordingArmer{calls: calls},
 	)
 }
 
@@ -43,6 +57,8 @@ func TestInjectorInject(t *testing.T) {
 		{name: "kill9", fault: scenario.Fault{Kind: scenario.FaultKill9, On: "tool.started"}, wantCalls: []string{"kill9:tool.started"}},
 		{name: "restart", fault: scenario.Fault{Kind: scenario.FaultRestart}, wantCalls: []string{"restart:"}},
 		{name: "net-drop", fault: scenario.Fault{Kind: scenario.FaultNetDrop}, wantCalls: []string{"net-drop:"}},
+		{name: "engine-error", fault: scenario.Fault{Kind: scenario.FaultEngineError, Op: "POST /v0/projects", Status: 503, Times: 2}, wantCalls: []string{"engine-error:POST /v0/projects:503:2"}},
+		{name: "engine-error that is incomplete", fault: scenario.Fault{Kind: scenario.FaultEngineError}, wantErr: scenario.ErrBadFaultFields, wantCalls: []string{}},
 		{name: "unknown kind", fault: scenario.Fault{Kind: "meteor"}, wantErr: scenario.ErrUnknownFault, wantCalls: []string{}},
 	}
 	for _, tc := range cases {
@@ -59,10 +75,14 @@ func TestInjectorInject(t *testing.T) {
 
 func TestInjectorWithoutAHandler(t *testing.T) {
 	calls := []string{}
-	injector := fault.NewInjector(recordingHandler{name: "kill9", calls: &calls}, nil, nil)
+	injector := fault.NewInjector(recordingHandler{name: "kill9", calls: &calls}, nil, nil, nil)
 
 	err := injector.Inject(context.Background(), scenario.Fault{Kind: scenario.FaultNetDrop})
 
 	require.ErrorIs(t, err, fault.ErrNoHandler)
 	require.Empty(t, calls)
+
+	err = injector.Inject(context.Background(), scenario.Fault{Kind: scenario.FaultEngineError, Op: "GET /x", Status: 500, Times: 1})
+
+	require.ErrorIs(t, err, fault.ErrNoHandler)
 }

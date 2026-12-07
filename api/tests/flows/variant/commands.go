@@ -7,5 +7,5 @@ import (
 )
 
 type Commands interface {
-	Run(ctx context.Context, args ...string) (client.CLIResult, error)
+	Run(ctx context.Context, stdin string, args ...string) (client.CLIResult, error)
 }

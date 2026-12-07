@@ -1,0 +1,75 @@
+//go:build testhooks
+
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"strings"
+	"time"
+)
+
+const (
+	unixScheme     = "unix://"
+	upstreamScheme = "http"
+	hooksSuffix    = ".hooks"
+	upstreamHost   = "crowbar.local"
+	unixNetwork    = "unix"
+	flushNow       = -1
+	headerTimeout  = 30 * time.Second
+)
+
+func interpose(
+	address string,
+) (
+	announced string,
+	err error,
+) {
+	socket, isUnix := strings.CutPrefix(address, unixScheme)
+	if !isUnix {
+		return address, nil
+	}
+	front := socket + hooksSuffix
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), unixNetwork, front)
+	if err != nil {
+		return "", fmt.Errorf("interpose: listen %s: %w", front, err)
+	}
+	server := &http.Server{Handler: new(faults).wrap(forwardTo(socket)), ReadHeaderTimeout: headerTimeout}
+	go serveHooks(server, listener)
+	return unixScheme + front, nil
+}
+
+func forwardTo(
+	socket string,
+) http.Handler {
+	proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: upstreamScheme, Host: upstreamHost})
+	proxy.FlushInterval = flushNow
+	proxy.Transport = &http.Transport{
+		DialContext: func(
+			ctx context.Context,
+			_ string,
+			_ string,
+		) (
+			net.Conn,
+			error,
+		) {
+			return (&net.Dialer{}).DialContext(ctx, unixNetwork, socket)
+		},
+	}
+	return proxy
+}
+
+func serveHooks(
+	server *http.Server,
+	listener net.Listener,
+) {
+	if err := server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
+		slog.Error("testhooks: fault proxy stopped", "err", err)
+	}
+}
