@@ -2,7 +2,7 @@ package semtok
 
 const unstyledType = 26
 
-func tokenTypes() []string {
+func TokenTypes() []string {
 	return []string{
 		"namespace", "type", "class", "enum", "interface", "struct", "typeParameter",
 		"parameter", "variable", "property", "enumMember", "event", "function",
@@ -11,7 +11,7 @@ func tokenTypes() []string {
 	}
 }
 
-func tokenModifiers() []string {
+func TokenModifiers() []string {
 	return []string{
 		"readonly", "declaration", "definition", "static", "deprecated", "abstract",
 		"async", "modification", "documentation", "defaultLibrary",
@@ -69,7 +69,7 @@ func typeTable(
 func typeIndexes() (indexes map[string]uint32) {
 	indexes = make(map[string]uint32)
 	var next uint32
-	for _, name := range tokenTypes() {
+	for _, name := range TokenTypes() {
 		indexes[name] = next
 		next++
 	}
@@ -94,7 +94,7 @@ func modifierTable(
 func modifierBits() (bits map[string]uint32) {
 	bits = make(map[string]uint32)
 	bit := uint32(1)
-	for _, name := range tokenModifiers() {
+	for _, name := range TokenModifiers() {
 		bits[name] = bit
 		bit <<= 1
 	}
