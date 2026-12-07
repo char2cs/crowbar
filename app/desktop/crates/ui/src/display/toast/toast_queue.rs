@@ -74,6 +74,15 @@ impl ToastQueue {
         id
     }
 
+    #[cfg(feature = "automation")]
+    pub fn shown(&self) -> Vec<(&'static str, String)> {
+        self.entries
+            .iter()
+            .filter(|entry| !entry.leaving)
+            .map(|entry| (entry.kind.name(), entry.message.to_string()))
+            .collect()
+    }
+
     pub fn clear(
         &mut self,
         key: &str,
@@ -377,5 +386,24 @@ mod tests {
             queue.entries.iter().map(|e| e.id).collect::<Vec<_>>()
         });
         assert_eq!(order, [second, first]);
+    }
+
+    #[cfg(feature = "automation")]
+    #[gpui::test]
+    fn shown_lists_the_toasts_still_on_screen_newest_first_with_their_kind(
+        cx: &mut TestAppContext
+    ) {
+        let queue = queue(cx);
+        let gone = push(&queue, ToastLifetime::Pinned, cx);
+        queue.update(cx, |queue, cx| {
+            queue.push(
+                ToastContent::new(ToastKind::Error, "down"),
+                ToastLifetime::Pinned,
+                cx,
+            );
+            queue.dismiss(gone, cx);
+        });
+        let shown = queue.read_with(cx, |queue, _| queue.shown());
+        assert_eq!(shown, [("error", "down".to_owned())]);
     }
 }

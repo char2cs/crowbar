@@ -23,7 +23,11 @@ func TestStateListsItsPartsAsElements(t *testing.T) {
 				Spaces: []shell.SpaceEntry{{ID: "s1", Name: "Crowbar", Active: true}, {ID: "s2", Name: "Docs"}},
 				Tree:   []shell.TreeEntry{{ID: "c1", Label: "Fix", Depth: 1, State: []string{"selected", "busy"}}},
 				Tabs:   []shell.TabEntry{{ID: "7", Title: "Chat", Active: true}},
-				Modal:  &shell.ModalEntry{Name: "new-thread"},
+				Toasts: []shell.ToastEntry{{Text: "Saved", Kind: "success"}, {Text: "Down", Kind: "error"}},
+				Modal: &shell.ModalEntry{
+					Name:   "folder-import",
+					Fields: []shell.FieldEntry{{Name: "folder", Value: "/work"}, {Name: "name", Value: ""}},
+				},
 			},
 			want: []variant.Element{
 				{ID: "screen", Text: "workbench", States: []string{}},
@@ -32,7 +36,11 @@ func TestStateListsItsPartsAsElements(t *testing.T) {
 				{ID: "space:s2", Text: "Docs", States: []string{}},
 				{ID: "tree:c1", Text: "Fix", States: []string{"selected", "busy"}},
 				{ID: "tab:7", Text: "Chat", States: []string{"selected"}},
-				{ID: "modal", Text: "new-thread", States: []string{}},
+				{ID: "toast:0", Text: "Saved", States: []string{"success"}},
+				{ID: "toast:1", Text: "Down", States: []string{"error"}},
+				{ID: "modal", Text: "folder-import", States: []string{}},
+				{ID: "modal-field:folder", Text: "/work", States: []string{}},
+				{ID: "modal-field:name", Text: "", States: []string{}},
 			},
 		},
 		{

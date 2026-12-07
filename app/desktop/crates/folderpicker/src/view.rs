@@ -72,6 +72,15 @@ impl Requests for Arc<FolderBrowse> {
 }
 
 impl View {
+    #[cfg(feature = "automation")]
+    pub fn field_values(&self) -> Vec<(&'static str, String)> {
+        let path = self
+            .selected
+            .as_ref()
+            .map_or("", |entry| entry.path.as_str());
+        vec![("selected", path.to_owned())]
+    }
+
     pub fn new(browse: Arc<FolderBrowse>) -> Self {
         Self::over(Rc::new(browse))
     }

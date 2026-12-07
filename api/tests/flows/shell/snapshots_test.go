@@ -42,11 +42,16 @@ func TestSnapshotsDecodeTheDriversState(t *testing.T) {
 		{
 			name: "state",
 			reply: `{"id":1,"status":"snapshot","screen":"spaces-failed","theme":"light",
-				"spaces":[{"id":"s1","name":"Crowbar","active":true}],"tree":[],"tabs":[],"modal":null}`,
+				"spaces":[{"id":"s1","name":"Crowbar","active":true}],"tree":[],"tabs":[],
+				"toasts":[{"text":"Down","kind":"error"}],
+				"modal":{"name":"name-prompt","fields":[{"name":"name","value":"logs"}]}}`,
 			want: []variant.Element{
 				{ID: "screen", Text: "spaces-failed", States: []string{}},
 				{ID: "theme", Text: "light", States: []string{}},
 				{ID: "space:s1", Text: "Crowbar", States: []string{"selected"}},
+				{ID: "toast:0", Text: "Down", States: []string{"error"}},
+				{ID: "modal", Text: "name-prompt", States: []string{}},
+				{ID: "modal-field:name", Text: "logs", States: []string{}},
 			},
 		},
 		{name: "refused", err: errDriver, wantErr: true},

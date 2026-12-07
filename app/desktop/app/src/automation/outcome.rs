@@ -13,7 +13,7 @@ pub(crate) enum Outcome {
     #[serde(rename = "value")]
     Value { value: String },
     #[serde(rename = "snapshot")]
-    Snapshot(Snapshot),
+    Snapshot(Box<Snapshot>),
     #[serde(rename = "screenshot")]
     Screenshot { png_base64: String },
     #[serde(rename = "error")]

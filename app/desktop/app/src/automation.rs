@@ -22,7 +22,7 @@ use gpui::{AnyWindowHandle, App};
 use crate::adapters::driver_socket;
 pub(crate) use crate::automation::driven_clock::DrivenClock;
 use crate::automation::driver::Driver;
-pub(crate) use crate::automation::snapshot::{Cover, Sources};
+pub(crate) use crate::automation::snapshot::{Cover, Modal, Sources};
 
 const SOCKET_FILE: &str = "driver.sock";
 

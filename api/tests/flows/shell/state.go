@@ -6,5 +6,6 @@ type State struct {
 	Tree   []TreeEntry  `json:"tree"`
 	Tabs   []TabEntry   `json:"tabs"`
 	Theme  string       `json:"theme"`
+	Toasts []ToastEntry `json:"toasts"`
 	Modal  *ModalEntry  `json:"modal"`
 }

@@ -1,6 +1,8 @@
 package shell
 
 import (
+	"strconv"
+
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -12,6 +14,8 @@ const (
 	prefixSpace = "space:"
 	prefixTree  = "tree:"
 	prefixTab   = "tab:"
+	prefixToast = "toast:"
+	prefixField = "modal-field:"
 )
 
 func (s State) Listing() (elements []variant.Element) {
@@ -25,8 +29,14 @@ func (s State) Listing() (elements []variant.Element) {
 	for _, tab := range s.Tabs {
 		elements = append(elements, element(prefixTab+tab.ID, tab.Title, selectedTab(tab)))
 	}
+	for index, toast := range s.Toasts {
+		elements = append(elements, element(prefixToast+strconv.Itoa(index), toast.Text, []string{toast.Kind}))
+	}
 	if s.Modal != nil {
 		elements = append(elements, element(idModal, s.Modal.Name, nil))
+		for _, field := range s.Modal.Fields {
+			elements = append(elements, element(prefixField+field.Name, field.Value, nil))
+		}
 	}
 	return elements
 }

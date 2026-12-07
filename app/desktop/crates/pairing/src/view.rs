@@ -40,6 +40,18 @@ impl std::fmt::Debug for View {
 impl EventEmitter<Event> for View {}
 
 impl View {
+    #[cfg(feature = "automation")]
+    pub fn field_values(
+        &self,
+        cx: &gpui::App,
+    ) -> Vec<(&'static str, String)> {
+        vec![
+            ("name", self.name.read(cx).text().to_owned()),
+            ("address", self.address.read(cx).text().to_owned()),
+            ("code", self.code.read(cx).text().to_owned()),
+        ]
+    }
+
     pub fn new(
         session: Arc<PairingSession>,
         window: &mut Window,
