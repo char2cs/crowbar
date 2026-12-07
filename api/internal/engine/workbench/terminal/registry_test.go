@@ -93,3 +93,57 @@ func TestEngine_ScreenState(t *testing.T) {
 	}, awaitTimeout, pollInterval)
 	assert.True(t, engine.SessionLive(context.Background(), id))
 }
+
+func threadFixture(
+	t *testing.T,
+) (
+	r *rig,
+	owned []string,
+	kept []string,
+) {
+	t.Helper()
+	r = newRig(t)
+	other := terminal.Owner{SpaceID: spaceFixtureID, ThreadID: "thread-2"}
+	owned = []string{
+		readyShell(t, r, threadOwner(), t.TempDir()),
+		readyShell(t, r, threadOwner(), t.TempDir()),
+	}
+	touch(t, r, owned[0])
+	kept = []string{
+		readyShell(t, r, other, t.TempDir()),
+		readyShell(t, r, spaceOwner(), t.TempDir()),
+	}
+	return r, owned, kept
+}
+
+func TestEngine_KillForThreadEndsItsSessionsAndPersistedState(t *testing.T) {
+	r, owned, kept := threadFixture(t)
+
+	r.engine.KillForThread(context.Background(), threadOwner().ThreadID)
+
+	assert.Empty(t, r.engine.ListSessionsForThread(threadOwner().ThreadID))
+	assert.False(t, r.hasScrollback(threadOwner(), owned[0]))
+	assert.Nil(t, r.row(t, owned[0]))
+	assert.ElementsMatch(t, kept, r.engine.ListSessions())
+}
+
+func TestEngine_KillForThreadSparesEveryoneElse(t *testing.T) {
+	tests := []struct {
+		name     string
+		threadID string
+	}{
+		{name: "an unrelated thread id", threadID: "thread-9"},
+		{name: "a Space id", threadID: spaceFixtureID},
+		{name: "an empty id"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r, owned, kept := threadFixture(t)
+
+			r.engine.KillForThread(context.Background(), tt.threadID)
+
+			assert.ElementsMatch(t, append(owned, kept...), r.engine.ListSessions())
+			assert.True(t, r.hasScrollback(threadOwner(), owned[0]))
+		})
+	}
+}

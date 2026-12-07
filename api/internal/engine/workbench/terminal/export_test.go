@@ -6,6 +6,7 @@ import (
 	"errors"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -15,14 +16,18 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/core/paths"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
 const (
-	awaitTimeout   = 20 * time.Second
-	frameBacklog   = 1024
-	spaceFixtureID = "space-1"
-	pollInterval   = 10 * time.Millisecond
+	awaitTimeout    = 20 * time.Second
+	frameBacklog    = 1024
+	spaceFixtureID  = "space-1"
+	pollInterval    = 10 * time.Millisecond
+	shellPrompt     = "<<CRWB-RDY>>"
+	foregroundToken = "FG-ON"
+	foregroundLine  = "( printf '%s\\n' FG-ON; exec sleep 9999 )\n"
 )
 
 type receivedFrame struct {
@@ -141,15 +146,186 @@ func (c *fakeConn) sendAll(
 	}
 }
 
+type fakeClock struct {
+	mu  sync.Mutex
+	now time.Time
+}
+
+func (c *fakeClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(time.Nanosecond)
+	return c.now
+}
+
+func (c *fakeClock) advance(
+	d time.Duration,
+) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(d)
+}
+
+type rig struct {
+	engine *terminal.Engine
+	rows   *memRows[terminal.StoreSession]
+	home   string
+	ticks  chan time.Time
+	clock  *fakeClock
+	start  time.Time
+}
+
+func newRigOn(
+	tb testing.TB,
+	home string,
+	rows *memRows[terminal.StoreSession],
+	limits terminal.Limits,
+) *rig {
+	tb.Helper()
+	profiles := terminal.NewStoreProfiles(newMemRows(profileKey))
+	themes := terminal.NewStoreThemes(newMemRows(themeKey))
+	start := time.Date(2026, time.December, 7, 9, 0, 0, 0, time.UTC)
+	clock := &fakeClock{now: start}
+	ticks := make(chan time.Time)
+	engine := terminal.New(profiles, profiles, themes, terminal.Options{
+		Sessions: terminal.NewStoreSessions(rows, clock.Now),
+		Home:     home,
+		Clock:    clock.Now,
+		Ticks:    ticks,
+		Limits:   limits,
+	})
+	tb.Cleanup(engine.Shutdown)
+	return &rig{engine: engine, rows: rows, home: home, ticks: ticks, clock: clock, start: start}
+}
+
+func newRigLimited(
+	tb testing.TB,
+	limits terminal.Limits,
+) *rig {
+	tb.Helper()
+	return newRigOn(tb, tb.TempDir(), newMemRows(sessionKey), limits)
+}
+
+func newRig(
+	tb testing.TB,
+) *rig {
+	tb.Helper()
+	return newRigLimited(tb, terminal.DefaultLimits())
+}
+
 func newEngine(
 	tb testing.TB,
 ) *terminal.Engine {
 	tb.Helper()
-	profiles := terminal.NewStoreProfiles(newMemRows(profileKey))
-	themes := terminal.NewStoreThemes(newMemRows(themeKey))
-	engine := terminal.New(profiles, profiles, themes)
-	tb.Cleanup(engine.Shutdown)
-	return engine
+	return newRig(tb).engine
+}
+
+func (r *rig) maintain() {
+	r.ticks <- r.clock.Now()
+	r.ticks <- r.clock.Now()
+}
+
+func (r *rig) row(
+	t *testing.T,
+	id string,
+) *terminal.StoreSession {
+	t.Helper()
+	row, err := r.rows.FindByKey(context.Background(), id)
+	require.NoError(t, err)
+	return row
+}
+
+func (r *rig) scrollbackPath(
+	owner terminal.Owner,
+	id string,
+) string {
+	dir := paths.SpaceTerminalsDir(r.home, owner.SpaceID)
+	if owner.ThreadID != "" {
+		dir = paths.TerminalDir(r.home, owner.ThreadID)
+	}
+	return filepath.Join(dir, id+".buf")
+}
+
+func (r *rig) hasScrollback(
+	owner terminal.Owner,
+	id string,
+) bool {
+	_, err := os.Stat(r.scrollbackPath(owner, id))
+	return err == nil
+}
+
+func pinShell(
+	t *testing.T,
+) {
+	t.Helper()
+	t.Setenv("SHELL", "/bin/sh")
+	t.Setenv("PS1", shellPrompt)
+	t.Setenv("ENV", "")
+	t.Setenv("BASH_ENV", "")
+}
+
+func screenOf(
+	engine *terminal.Engine,
+	id string,
+) string {
+	state, err := engine.ScreenState(id)
+	if err != nil {
+		return ""
+	}
+	return state.Text
+}
+
+func awaitScreen(
+	t *testing.T,
+	engine *terminal.Engine,
+	id string,
+	want string,
+) {
+	t.Helper()
+	require.Eventually(t, func() bool {
+		return strings.Contains(screenOf(engine, id), want)
+	}, awaitTimeout, pollInterval)
+}
+
+func readyShell(
+	t *testing.T,
+	r *rig,
+	owner terminal.Owner,
+	cwd string,
+) string {
+	t.Helper()
+	pinShell(t)
+	id, err := r.engine.Create(context.Background(), owner, cwd, "")
+	require.NoError(t, err)
+	awaitScreen(t, r.engine, id, shellPrompt)
+	return id
+}
+
+func runningShell(
+	t *testing.T,
+	r *rig,
+	owner terminal.Owner,
+) string {
+	t.Helper()
+	id := readyShell(t, r, owner, t.TempDir())
+	require.NoError(t, r.engine.Write(context.Background(), id, []byte(foregroundLine)))
+	awaitScreen(t, r.engine, id, foregroundToken)
+	return id
+}
+
+func touch(
+	t *testing.T,
+	r *rig,
+	id string,
+) {
+	t.Helper()
+	r.clock.advance(time.Minute)
+	conn := newFakeConn()
+	attached := make(chan error, 1)
+	go func() { attached <- r.engine.Attach(context.Background(), id, conn, conn) }()
+	conn.awaitOutput(t, shellPrompt)
+	require.NoError(t, conn.Close())
+	require.NoError(t, <-attached)
 }
 
 type exitReport struct {
@@ -275,5 +451,7 @@ func (m *memRows[T]) Atomically(
 }
 
 func (m *memRows[T]) fail() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.failed = errStoreDown
 }
