@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -14,43 +13,49 @@ import (
 type Host struct {
 	build      FileProcFactory
 	dispatcher Dispatcher
-
-	mu      sync.Mutex
-	watches map[string]*hostWatch
-	closed  bool
+	owner      *owner[map[string]*hostWatch]
 }
 
 func NewHost(
+	root context.Context,
 	dispatcher Dispatcher,
 	build FileProcFactory,
 ) *Host {
 	return &Host{
 		build:      build,
 		dispatcher: dispatcher,
-		watches:    make(map[string]*hostWatch),
+		owner:      newOwner(root, "workbench.file.watch.host", make(map[string]*hostWatch), stopAll),
 	}
 }
 
 func (m *Host) Watch(
-	ctx context.Context,
 	path string,
 ) error {
-	hw := &hostWatch{}
-	hw.current.Store(true)
-	hw.proc = m.build(path, m.emitter(ctx, path, hw))
-	previous, err := m.register(path, hw)
+	var startErr error
+	err := m.owner.submit(func(
+		ctx context.Context,
+		watches map[string]*hostWatch,
+	) {
+		hw := &hostWatch{}
+		hw.current.Store(true)
+		hw.proc = m.build(path, m.emitter(ctx, path, hw))
+		if previous, ok := watches[path]; ok {
+			previous.stop()
+		}
+		watches[path] = hw
+		startErr = hw.proc.Start(ctx)
+		if startErr != nil {
+			hw.current.Store(false)
+			delete(watches, path)
+		}
+	})
 	if err != nil {
 		return err
 	}
-	if previous != nil {
-		previous.stop()
-	}
-	startErr := hw.proc.Start(ctx)
 	if startErr == nil {
 		return nil
 	}
-	slog.WarnContext(ctx, "watch: host document", "path", path, "err", startErr)
-	m.forget(path, hw)
+	slog.Warn("watch: host document", "path", path, "err", startErr)
 	if errors.Is(startErr, ErrWatchLimit) {
 		return &problem.Error{Code: problem.WatchLimit, Message: "watch: host document", Err: startErr}
 	}
@@ -60,53 +65,22 @@ func (m *Host) Watch(
 func (m *Host) Unwatch(
 	path string,
 ) {
-	m.mu.Lock()
-	hw, ok := m.watches[path]
-	delete(m.watches, path)
-	m.mu.Unlock()
-	if ok {
-		hw.stop()
+	err := m.owner.submit(func(
+		_ context.Context,
+		watches map[string]*hostWatch,
+	) {
+		if hw, ok := watches[path]; ok {
+			delete(watches, path)
+			hw.stop()
+		}
+	})
+	if err != nil {
+		slog.Debug("watch: unwatch dropped", "path", path, "err", err)
 	}
 }
 
 func (m *Host) Close() {
-	m.mu.Lock()
-	m.closed = true
-	watches := m.watches
-	m.watches = make(map[string]*hostWatch)
-	m.mu.Unlock()
-	for _, hw := range watches {
-		hw.stop()
-	}
-}
-
-func (m *Host) register(
-	path string,
-	hw *hostWatch,
-) (
-	previous *hostWatch,
-	err error,
-) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.closed {
-		return nil, ErrClosed
-	}
-	previous = m.watches[path]
-	m.watches[path] = hw
-	return previous, nil
-}
-
-func (m *Host) forget(
-	path string,
-	hw *hostWatch,
-) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.watches[path] == hw {
-		delete(m.watches, path)
-	}
-	hw.current.Store(false)
+	m.owner.close()
 }
 
 func (m *Host) emitter(
@@ -123,5 +97,13 @@ func (m *Host) emitter(
 			Authority: domain.DocumentAuthorityHost,
 			Path:      path,
 		})
+	}
+}
+
+func stopAll(
+	watches map[string]*hostWatch,
+) {
+	for _, hw := range watches {
+		hw.stop()
 	}
 }

@@ -13,15 +13,10 @@ import (
 
 const lingerDuration = 10 * time.Second
 
-var ErrClosed = errors.New("watch: registry closed")
-
 type Registry struct {
 	build    ProcFactory
 	newTimer TimerFactory
-	commands chan command
-	stopping chan struct{}
-	done     chan struct{}
-	cancel   context.CancelFunc
+	owner    *owner[map[string]*handle]
 	live     sync.WaitGroup
 }
 
@@ -32,41 +27,35 @@ func NewRegistry(
 ) (
 	r *Registry,
 ) {
-	loopCtx, cancel := context.WithCancel(ctx)
-	r = &Registry{
-		build:    build,
-		newTimer: newTimer,
-		commands: make(chan command),
-		stopping: make(chan struct{}),
-		done:     make(chan struct{}),
-		cancel:   cancel,
-	}
-	go r.loop(loopCtx)
+	r = &Registry{build: build, newTimer: newTimer}
+	r.owner = newOwner(ctx, "workbench.file.watch.registry", make(map[string]*handle), r.shutdown)
 	return r
 }
 
-func (r *Registry) Watch(
+func (r *Registry) WatchOwned(
 	path string,
 	key string,
 	ignoreGlobs []string,
 	ignorePatterns []string,
 ) error {
-	spec := Spec{
+	return r.watch(Spec{
 		Key:            key,
 		Root:           path,
 		IgnoreGlobs:    ignoreGlobs,
 		IgnorePatterns: ignorePatterns,
-		Owner:          ignoreGlobs != nil,
-	}
-	proc, err := r.build(spec)
-	if err != nil {
-		return fmt.Errorf("watch: build %s: %w", key, err)
-	}
-	return r.submit(func(
-		ctx context.Context,
-		handles map[string]*handle,
-	) {
-		r.apply(ctx, handles, spec, proc)
+		Owner:          true,
+	})
+}
+
+func (r *Registry) WatchViewer(
+	path string,
+	key string,
+	ignorePatterns []string,
+) error {
+	return r.watch(Spec{
+		Key:            key,
+		Root:           path,
+		IgnorePatterns: ignorePatterns,
 	})
 }
 
@@ -82,31 +71,27 @@ func (r *Registry) Unwatch(
 }
 
 func (r *Registry) Close() {
-	r.cancel()
-	<-r.done
+	r.owner.close()
 }
 
-func (r *Registry) loop(
-	ctx context.Context,
-) {
-	defer close(r.done)
-	defer safego.Recover("workbench.file.watch.registry")
-	handles := make(map[string]*handle)
-	defer r.shutdown(handles)
-	for {
-		select {
-		case cmd := <-r.commands:
-			cmd(ctx, handles)
-		case <-ctx.Done():
-			return
-		}
+func (r *Registry) watch(
+	spec Spec,
+) error {
+	proc, err := r.build(spec)
+	if err != nil {
+		return fmt.Errorf("watch: build %s: %w", spec.Key, err)
 	}
+	return r.owner.submit(func(
+		ctx context.Context,
+		handles map[string]*handle,
+	) {
+		r.apply(ctx, handles, spec, proc)
+	})
 }
 
 func (r *Registry) shutdown(
 	handles map[string]*handle,
 ) {
-	close(r.stopping)
 	for _, h := range handles {
 		h.stopTimer()
 		h.halt()
@@ -114,34 +99,10 @@ func (r *Registry) shutdown(
 	r.live.Wait()
 }
 
-func (r *Registry) submit(
-	cmd command,
-) error {
-	finished := make(chan struct{})
-	run := func(
-		ctx context.Context,
-		handles map[string]*handle,
-	) {
-		defer close(finished)
-		cmd(ctx, handles)
-	}
-	select {
-	case r.commands <- run:
-	case <-r.stopping:
-		return ErrClosed
-	}
-	select {
-	case <-finished:
-		return nil
-	case <-r.done:
-		return ErrClosed
-	}
-}
-
 func (r *Registry) post(
-	cmd command,
+	cmd func(context.Context, map[string]*handle),
 ) {
-	if err := r.submit(cmd); err != nil {
+	if err := r.owner.submit(cmd); err != nil {
 		slog.Debug("watch: command dropped", "err", err)
 	}
 }

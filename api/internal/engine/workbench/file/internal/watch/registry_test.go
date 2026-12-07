@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -13,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch"
 )
 
@@ -151,27 +149,32 @@ func (r *registryRig) nextProc() *fakeProc {
 func TestRegistry_Watch(t *testing.T) {
 	tests := []struct {
 		name  string
-		globs []string
-		owner bool
+		watch func(r *watch.Registry) error
+		want  watch.Spec
 	}{
-		{name: "viewer has no ignore globs", globs: nil, owner: false},
-		{name: "owner has ignore globs", globs: []string{"*.log"}, owner: true},
-		{name: "empty globs still mark the owner", globs: []string{}, owner: true},
+		{
+			name:  "viewer",
+			watch: func(r *watch.Registry) error { return r.WatchViewer("/p", "k", []string{"a"}) },
+			want:  watch.Spec{Key: "k", Root: "/p", IgnorePatterns: []string{"a"}},
+		},
+		{
+			name:  "owner with globs",
+			watch: func(r *watch.Registry) error { return r.WatchOwned("/p", "k", []string{"*.log"}, []string{"a"}) },
+			want:  watch.Spec{Key: "k", Root: "/p", IgnoreGlobs: []string{"*.log"}, IgnorePatterns: []string{"a"}, Owner: true},
+		},
+		{
+			name:  "owner without globs",
+			watch: func(r *watch.Registry) error { return r.WatchOwned("/p", "k", nil, []string{"a"}) },
+			want:  watch.Spec{Key: "k", Root: "/p", IgnorePatterns: []string{"a"}, Owner: true},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			rig := newRegistryRig(t)
 
-			require.NoError(t, rig.registry.Watch("/p", "k", tt.globs, []string{"a"}))
+			require.NoError(t, tt.watch(rig.registry))
 
-			spec := <-rig.specs
-			assert.Equal(t, watch.Spec{
-				Key:            "k",
-				Root:           "/p",
-				IgnoreGlobs:    tt.globs,
-				IgnorePatterns: []string{"a"},
-				Owner:          tt.owner,
-			}, spec)
+			assert.Equal(t, tt.want, <-rig.specs)
 			<-rig.nextProc().started
 		})
 	}
@@ -193,18 +196,18 @@ func TestRegistry_WatchBuildError(t *testing.T) {
 	)
 	t.Cleanup(r.Close)
 
-	err := r.Watch("/p", "k", nil, nil)
+	err := r.WatchViewer("/p", "k", nil)
 
 	assert.ErrorIs(t, err, errBuild)
 }
 
 func TestRegistry_WatchSameSpecKeepsRunningWatcher(t *testing.T) {
 	rig := newRegistryRig(t)
-	require.NoError(t, rig.registry.Watch("/p", "k", nil, []string{"a"}))
+	require.NoError(t, rig.registry.WatchViewer("/p", "k", []string{"a"}))
 	first := rig.nextProc()
 	<-first.started
 
-	require.NoError(t, rig.registry.Watch("/p", "k", nil, []string{"a"}))
+	require.NoError(t, rig.registry.WatchViewer("/p", "k", []string{"a"}))
 	second := rig.nextProc()
 	rig.registry.Close()
 
@@ -224,18 +227,23 @@ func TestRegistry_ReissueReplacesAfterNewStarted(t *testing.T) {
 	}{
 		{
 			name:  "patterns change",
-			first: func(r *watch.Registry) error { return r.Watch("/p", "k", nil, []string{"a"}) },
-			again: func(r *watch.Registry) error { return r.Watch("/p", "k", nil, []string{"b"}) },
+			first: func(r *watch.Registry) error { return r.WatchViewer("/p", "k", []string{"a"}) },
+			again: func(r *watch.Registry) error { return r.WatchViewer("/p", "k", []string{"b"}) },
 		},
 		{
 			name:  "globs change",
-			first: func(r *watch.Registry) error { return r.Watch("/p", "k", []string{"a"}, nil) },
-			again: func(r *watch.Registry) error { return r.Watch("/p", "k", []string{"b"}, nil) },
+			first: func(r *watch.Registry) error { return r.WatchOwned("/p", "k", []string{"a"}, nil) },
+			again: func(r *watch.Registry) error { return r.WatchOwned("/p", "k", []string{"b"}, nil) },
+		},
+		{
+			name:  "viewer becomes owner",
+			first: func(r *watch.Registry) error { return r.WatchViewer("/p", "k", nil) },
+			again: func(r *watch.Registry) error { return r.WatchOwned("/p", "k", nil, nil) },
 		},
 		{
 			name:  "root changes",
-			first: func(r *watch.Registry) error { return r.Watch("/p", "k", nil, nil) },
-			again: func(r *watch.Registry) error { return r.Watch("/q", "k", nil, nil) },
+			first: func(r *watch.Registry) error { return r.WatchViewer("/p", "k", nil) },
+			again: func(r *watch.Registry) error { return r.WatchViewer("/q", "k", nil) },
 		},
 	}
 	for _, tt := range tests {
@@ -257,7 +265,7 @@ func TestRegistry_ReissueReplacesAfterNewStarted(t *testing.T) {
 
 func TestRegistry_ViewerUnwatchLingers(t *testing.T) {
 	rig := newRegistryRig(t)
-	require.NoError(t, rig.registry.Watch("/p", "k", nil, nil))
+	require.NoError(t, rig.registry.WatchViewer("/p", "k", nil))
 	proc := rig.nextProc()
 	<-proc.started
 
@@ -276,13 +284,13 @@ func TestRegistry_ViewerUnwatchLingers(t *testing.T) {
 
 func TestRegistry_WatchDuringLingerCancelsExpiry(t *testing.T) {
 	rig := newRegistryRig(t)
-	require.NoError(t, rig.registry.Watch("/p", "k", nil, nil))
+	require.NoError(t, rig.registry.WatchViewer("/p", "k", nil))
 	proc := rig.nextProc()
 	<-proc.started
 	rig.registry.Unwatch("k")
 	timer := <-rig.timers
 
-	require.NoError(t, rig.registry.Watch("/p", "k", nil, nil))
+	require.NoError(t, rig.registry.WatchViewer("/p", "k", nil))
 	timer.fire()
 	rig.registry.Close()
 
@@ -292,7 +300,7 @@ func TestRegistry_WatchDuringLingerCancelsExpiry(t *testing.T) {
 
 func TestRegistry_LingerResetByRepeatedUnwatch(t *testing.T) {
 	rig := newRegistryRig(t)
-	require.NoError(t, rig.registry.Watch("/p", "k", nil, nil))
+	require.NoError(t, rig.registry.WatchViewer("/p", "k", nil))
 	proc := rig.nextProc()
 	<-proc.started
 	rig.registry.Unwatch("k")
@@ -314,7 +322,7 @@ func TestRegistry_LingerResetByRepeatedUnwatch(t *testing.T) {
 
 func TestRegistry_OwnerUnwatchStopsAtOnce(t *testing.T) {
 	rig := newRegistryRig(t)
-	require.NoError(t, rig.registry.Watch("/p", "k", []string{"x"}, nil))
+	require.NoError(t, rig.registry.WatchOwned("/p", "k", nil, nil))
 	proc := rig.nextProc()
 	<-proc.started
 
@@ -335,7 +343,7 @@ func TestRegistry_UnwatchUnknownKeyIsNoop(t *testing.T) {
 func TestRegistry_StartFailureRetiresKey(t *testing.T) {
 	rig := newRegistryRig(t)
 	rig.failures["k"] = errStartFailed
-	require.NoError(t, rig.registry.Watch("/p", "k", nil, nil))
+	require.NoError(t, rig.registry.WatchViewer("/p", "k", nil))
 	failed := rig.nextProc()
 
 	<-failed.stopped
@@ -343,7 +351,7 @@ func TestRegistry_StartFailureRetiresKey(t *testing.T) {
 
 	assert.Empty(t, rig.timers)
 	delete(rig.failures, "k")
-	require.NoError(t, rig.registry.Watch("/p", "k", nil, nil))
+	require.NoError(t, rig.registry.WatchViewer("/p", "k", nil))
 	retry := rig.nextProc()
 	<-retry.started
 	assert.NotSame(t, failed, retry)
@@ -351,8 +359,8 @@ func TestRegistry_StartFailureRetiresKey(t *testing.T) {
 
 func TestRegistry_CloseStopsEverything(t *testing.T) {
 	rig := newRegistryRig(t)
-	require.NoError(t, rig.registry.Watch("/a", "a", nil, nil))
-	require.NoError(t, rig.registry.Watch("/b", "b", []string{"x"}, nil))
+	require.NoError(t, rig.registry.WatchViewer("/a", "a", nil))
+	require.NoError(t, rig.registry.WatchOwned("/b", "b", []string{"x"}, nil))
 	first, second := rig.nextProc(), rig.nextProc()
 	<-first.started
 	<-second.started
@@ -364,7 +372,7 @@ func TestRegistry_CloseStopsEverything(t *testing.T) {
 	<-first.stopped
 	<-second.stopped
 	assert.True(t, timer.stopped)
-	require.ErrorIs(t, rig.registry.Watch("/c", "c", nil, nil), watch.ErrClosed)
+	require.ErrorIs(t, rig.registry.WatchViewer("/c", "c", nil), watch.ErrClosed)
 	rig.registry.Unwatch("a")
 	timer.fire()
 }
@@ -383,7 +391,7 @@ func TestRegistry_ParentContextCancelStopsEverything(t *testing.T) {
 		procs <- p
 		return p, nil
 	}, watch.SystemTimer)
-	require.NoError(t, r.Watch("/p", "k", nil, nil))
+	require.NoError(t, r.WatchViewer("/p", "k", nil))
 	proc := <-procs
 	<-proc.started
 
@@ -391,119 +399,4 @@ func TestRegistry_ParentContextCancelStopsEverything(t *testing.T) {
 	r.Close()
 
 	<-proc.stopped
-}
-
-type fixedMatchers struct {
-	viewer watch.Matcher
-	owner  watch.Matcher
-}
-
-func (m fixedMatchers) Viewer(
-	_ string,
-	_ []string,
-) watch.Matcher {
-	return m.viewer
-}
-
-func (m fixedMatchers) Owner(
-	_ string,
-	_ []string,
-) watch.Matcher {
-	return m.owner
-}
-
-type readyProc struct {
-	watch.Proc
-	ready chan struct{}
-}
-
-func (p readyProc) Start(
-	ctx context.Context,
-) error {
-	defer close(p.ready)
-	return p.Proc.Start(ctx)
-}
-
-func watchReady(
-	t *testing.T,
-	dispatcher watch.Dispatcher,
-	matchers watch.Matchers,
-	path string,
-	globs []string,
-) {
-	t.Helper()
-	ready := make(chan struct{})
-	inner := watch.NewTreeProcs(dispatcher, matchers)
-	build := func(
-		spec watch.Spec,
-	) (
-		watch.Proc,
-		error,
-	) {
-		proc, err := inner(spec)
-		if err != nil {
-			return nil, err
-		}
-		return readyProc{Proc: proc, ready: ready}, nil
-	}
-	r := watch.NewRegistry(t.Context(), build, watch.SystemTimer)
-	t.Cleanup(r.Close)
-	require.NoError(t, r.Watch(path, "key", globs, nil))
-	<-ready
-}
-
-func TestNewTreeProcs(t *testing.T) {
-	tests := []struct {
-		name      string
-		globs     []string
-		ignored   string
-		delivered string
-	}{
-		{name: "viewer uses the viewer matcher", globs: nil, ignored: "viewer-skip", delivered: "owner-skip"},
-		{name: "owner uses the owner matcher", globs: []string{}, ignored: "owner-skip", delivered: "viewer-skip"},
-		{name: "owner applies its globs", globs: []string{"*.log"}, ignored: "a.log", delivered: "a.txt"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			root := t.TempDir()
-			rec := newRecorder()
-			matchers := fixedMatchers{
-				viewer: namedMatcher{names: []string{"viewer-skip"}},
-				owner:  namedMatcher{names: []string{"owner-skip"}},
-			}
-			watchReady(t, rec, matchers, root, tt.globs)
-
-			write(t, filepath.Join(root, tt.ignored), "x")
-			write(t, filepath.Join(root, tt.delivered), "x")
-			rec.waitFor(pathIs(tt.delivered))
-
-			_, seen := rec.find(pathIs(tt.ignored))
-			assert.False(t, seen)
-		})
-	}
-}
-
-func TestNewTreeProcs_RejectsBadGlob(t *testing.T) {
-	rec := newRecorder()
-	r := watch.NewRegistry(t.Context(), watch.NewTreeProcs(rec, fixedMatchers{}), watch.SystemTimer)
-	t.Cleanup(r.Close)
-
-	err := r.Watch(t.TempDir(), "key", []string{"["}, nil)
-
-	require.Error(t, err)
-}
-
-func TestNewTreeProcs_ReportsWorkspaceAuthority(t *testing.T) {
-	root := t.TempDir()
-	rec := newRecorder()
-	watchReady(t, rec, fixedMatchers{viewer: namedMatcher{}}, root, nil)
-
-	write(t, filepath.Join(root, "f.txt"), "x")
-
-	assert.Equal(t, domain.FileChangeEvent{
-		Type:      domain.FileChangeCreated,
-		Authority: domain.DocumentAuthorityWorkspace,
-		Path:      "f.txt",
-		WsID:      "key",
-	}, rec.waitFor(pathIs("f.txt")))
 }

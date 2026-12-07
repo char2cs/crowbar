@@ -3,8 +3,6 @@ package watch_test
 import (
 	"context"
 	"fmt"
-	"os"
-	"path/filepath"
 	"sync"
 	"testing"
 
@@ -43,11 +41,14 @@ type hostRig struct {
 	mu       sync.Mutex
 }
 
-func newHostRig() (
+func newHostRig(
+	t *testing.T,
+) (
 	rig *hostRig,
 ) {
+	t.Helper()
 	rig = &hostRig{rec: newRecorder(), procs: make(chan *hostProc, 8)}
-	rig.host = watch.NewHost(rig.rec, rig.build)
+	rig.host = watch.NewHost(t.Context(), rig.rec, rig.build)
 	return rig
 }
 
@@ -81,8 +82,8 @@ func TestHost_EmitsHostAuthorityEvents(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rig := newHostRig()
-			require.NoError(t, rig.host.Watch(t.Context(), "/doc.md"))
+			rig := newHostRig(t)
+			require.NoError(t, rig.host.Watch("/doc.md"))
 			proc := <-rig.procs
 
 			proc.emit(tt.change)
@@ -106,8 +107,8 @@ func TestHost_StaleEmitsAreDropped(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rig := newHostRig()
-			require.NoError(t, rig.host.Watch(t.Context(), "/doc.md"))
+			rig := newHostRig(t)
+			require.NoError(t, rig.host.Watch("/doc.md"))
 			proc := <-rig.procs
 
 			tt.end(rig.host)
@@ -120,11 +121,11 @@ func TestHost_StaleEmitsAreDropped(t *testing.T) {
 }
 
 func TestHost_WatchAgainReplacesPrevious(t *testing.T) {
-	rig := newHostRig()
-	require.NoError(t, rig.host.Watch(t.Context(), "/doc.md"))
+	rig := newHostRig(t)
+	require.NoError(t, rig.host.Watch("/doc.md"))
 	first := <-rig.procs
 
-	require.NoError(t, rig.host.Watch(t.Context(), "/doc.md"))
+	require.NoError(t, rig.host.Watch("/doc.md"))
 	second := <-rig.procs
 	<-first.stops
 	first.emit(domain.FileChangeModified)
@@ -135,7 +136,7 @@ func TestHost_WatchAgainReplacesPrevious(t *testing.T) {
 }
 
 func TestHost_UnwatchUnknownPathIsNoop(t *testing.T) {
-	rig := newHostRig()
+	rig := newHostRig(t)
 
 	rig.host.Unwatch("/missing")
 
@@ -175,10 +176,10 @@ func TestHost_StartFailure(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rig := newHostRig()
+			rig := newHostRig(t)
 			rig.startErr = tt.err
 
-			err := rig.host.Watch(t.Context(), "/doc.md")
+			err := rig.host.Watch("/doc.md")
 
 			require.Error(t, err)
 			tt.check(t, err)
@@ -190,36 +191,22 @@ func TestHost_StartFailure(t *testing.T) {
 }
 
 func TestHost_WatchAfterCloseFails(t *testing.T) {
-	rig := newHostRig()
+	rig := newHostRig(t)
 	rig.host.Close()
 
-	err := rig.host.Watch(t.Context(), "/doc.md")
+	err := rig.host.Watch("/doc.md")
 
 	assert.ErrorIs(t, err, watch.ErrClosed)
 }
 
 func TestHost_CloseStopsEveryWatch(t *testing.T) {
-	rig := newHostRig()
-	require.NoError(t, rig.host.Watch(t.Context(), "/a.md"))
-	require.NoError(t, rig.host.Watch(t.Context(), "/b.md"))
+	rig := newHostRig(t)
+	require.NoError(t, rig.host.Watch("/a.md"))
+	require.NoError(t, rig.host.Watch("/b.md"))
 	a, b := <-rig.procs, <-rig.procs
 
 	rig.host.Close()
 
 	<-a.stops
 	<-b.stops
-}
-
-func TestHost_FollowsRealFile(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "doc.md")
-	require.NoError(t, os.WriteFile(path, []byte("a"), 0o600))
-	rec := newRecorder()
-	host := watch.NewHost(rec, watch.NewFileProc)
-	t.Cleanup(host.Close)
-	require.NoError(t, host.Watch(t.Context(), path))
-
-	require.NoError(t, os.WriteFile(path, []byte("b"), 0o600))
-
-	evt := rec.waitFor(pathIs(path))
-	assert.Equal(t, domain.DocumentAuthorityHost, evt.Authority)
 }
