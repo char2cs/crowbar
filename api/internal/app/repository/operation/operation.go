@@ -15,17 +15,22 @@ func New(
 	db *gorm.DB,
 	clock Clock,
 ) (
-	repo *Repository,
+	reader Reader,
+	starter Starter,
+	progressor Progressor,
+	settler Settler,
+	dismisser Dismisser,
 	err error,
 ) {
 	rows, err := store.New(ctx, db)
 	if err != nil {
-		return nil, err
+		return nil, nil, nil, nil, nil, err
 	}
-	return &Repository{rows: rows, clock: clock}, nil
+	repo := &operations{rows: rows, clock: clock}
+	return repo, repo, repo, repo, repo, nil
 }
 
-func (r *Repository) Get(
+func (r *operations) Get(
 	ctx context.Context,
 	id string,
 ) (
@@ -35,7 +40,7 @@ func (r *Repository) Get(
 	return r.rows.ByID(ctx, id)
 }
 
-func (r *Repository) Snapshot(
+func (r *operations) Snapshot(
 	ctx context.Context,
 ) (
 	[]domainoperation.Operation,
@@ -44,7 +49,7 @@ func (r *Repository) Snapshot(
 	return r.rows.All(ctx)
 }
 
-func (r *Repository) Start(
+func (r *operations) Start(
 	ctx context.Context,
 	spec Spec,
 ) (
@@ -54,7 +59,7 @@ func (r *Repository) Start(
 	return command.Start(ctx, r.rows, r.clock, spec)
 }
 
-func (r *Repository) Record(
+func (r *operations) Record(
 	ctx context.Context,
 	spec Spec,
 	cause error,
@@ -65,7 +70,7 @@ func (r *Repository) Record(
 	return command.Record(ctx, r.rows, r.clock, spec, cause)
 }
 
-func (r *Repository) Progress(
+func (r *operations) Progress(
 	ctx context.Context,
 	id string,
 	item domainoperation.Item,
@@ -76,7 +81,7 @@ func (r *Repository) Progress(
 	return command.Progress(ctx, r.rows, r.clock, id, item)
 }
 
-func (r *Repository) Finish(
+func (r *operations) Finish(
 	ctx context.Context,
 	id string,
 ) (
@@ -86,7 +91,7 @@ func (r *Repository) Finish(
 	return command.Finish(ctx, r.rows, r.clock, id)
 }
 
-func (r *Repository) Fail(
+func (r *operations) Fail(
 	ctx context.Context,
 	id string,
 	cause error,
@@ -97,7 +102,7 @@ func (r *Repository) Fail(
 	return command.Fail(ctx, r.rows, r.clock, id, cause)
 }
 
-func (r *Repository) Cancel(
+func (r *operations) Cancel(
 	ctx context.Context,
 	id string,
 ) (
@@ -107,7 +112,7 @@ func (r *Repository) Cancel(
 	return command.Cancel(ctx, r.rows, r.clock, id)
 }
 
-func (r *Repository) Dismiss(
+func (r *operations) Dismiss(
 	ctx context.Context,
 	id string,
 ) (
@@ -117,7 +122,7 @@ func (r *Repository) Dismiss(
 	return command.Dismiss(ctx, r.rows, r.clock, id)
 }
 
-func (r *Repository) DismissFailed(
+func (r *operations) DismissFailed(
 	ctx context.Context,
 	kind domainoperation.Kind,
 	subject Subject,

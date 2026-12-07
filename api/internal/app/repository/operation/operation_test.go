@@ -40,17 +40,30 @@ type emitted struct {
 	Space  string `json:"space"`
 }
 
+type repository struct {
+	operation.Reader
+	operation.Starter
+	operation.Progressor
+	operation.Settler
+	operation.Dismisser
+}
+
 func newRepo(
 	t *testing.T,
 ) (
-	repo *operation.Repository,
+	repo *repository,
 	db *gorm.DB,
 ) {
 	t.Helper()
 	db, err := sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
 	at := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
-	repo, err = operation.New(context.Background(), db, stepClock{at: &at})
+	repo = &repository{}
+	repo.Reader, repo.Starter, repo.Progressor, repo.Settler, repo.Dismisser, err = operation.New(
+		context.Background(),
+		db,
+		stepClock{at: &at},
+	)
 	require.NoError(t, err)
 	return repo, db
 }
@@ -89,7 +102,7 @@ func facts(
 
 type Ending func(
 	ctx context.Context,
-	repo *operation.Repository,
+	repo *repository,
 ) (
 	domainoperation.Operation,
 	error,
@@ -97,7 +110,7 @@ type Ending func(
 
 func finishing(
 	ctx context.Context,
-	repo *operation.Repository,
+	repo *repository,
 ) (
 	domainoperation.Operation,
 	error,
@@ -107,7 +120,7 @@ func finishing(
 
 func failing(
 	ctx context.Context,
-	repo *operation.Repository,
+	repo *repository,
 ) (
 	domainoperation.Operation,
 	error,
@@ -117,7 +130,7 @@ func failing(
 
 func cancelling(
 	ctx context.Context,
-	repo *operation.Repository,
+	repo *repository,
 ) (
 	domainoperation.Operation,
 	error,
