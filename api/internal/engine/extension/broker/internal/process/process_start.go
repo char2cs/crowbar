@@ -1,0 +1,101 @@
+package process
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os/exec"
+	"path/filepath"
+	"syscall"
+	"time"
+)
+
+func (r *Runner) launch(
+	ctx context.Context,
+	spec Spec,
+	dir string,
+	timeout time.Duration,
+) (
+	proc *Process,
+	err error,
+) {
+	out, err := newOutput(r.log, r.limits.ChildBuffer, r.limits.CallOutput)
+	if err != nil {
+		return nil, err
+	}
+	cmd, err := r.start(spec, dir, out)
+	if err != nil {
+		out.discard()
+		return nil, err
+	}
+	out.handOver()
+	base, cancel := context.WithCancelCause(ctx)
+	runCtx, cancelTimeout := context.WithTimeoutCause(base, timeout, context.DeadlineExceeded)
+	proc = newProcess(r, spec, cmd, out, func(cause error) {
+		cancel(cause)
+		cancelTimeout()
+	})
+	out.run()
+	r.track(proc)
+	go proc.reap()
+	go proc.watch(runCtx)
+	return proc, nil
+}
+
+func (r *Runner) start(
+	spec Spec,
+	dir string,
+	out *output,
+) (
+	cmd *exec.Cmd,
+	err error,
+) {
+	cmd, err = r.begin(r.programs.Program(spec.Program), spec, dir, out)
+	if notFound(err) && r.programs.Recover(spec.Program) {
+		cmd, err = r.begin(r.programs.Program(spec.Program), spec, dir, out)
+	}
+	if notFound(err) {
+		return nil, fmt.Errorf("process: start %q: %w", spec.Program, ErrProgramNotFound)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("process: start %q: %w", spec.Program, err)
+	}
+	return cmd, nil
+}
+
+func (r *Runner) begin(
+	path string,
+	spec Spec,
+	dir string,
+	out *output,
+) (
+	cmd *exec.Cmd,
+	err error,
+) {
+	if !filepath.IsAbs(path) {
+		return nil, fs.ErrNotExist
+	}
+	cmd = &exec.Cmd{
+		Path:        path,
+		Args:        append([]string{path}, spec.Args...),
+		Dir:         dir,
+		Env:         environment(r.env, spec.Env, filepath.Dir(path)),
+		Stdout:      out.writers[Stdout],
+		Stderr:      out.writers[Stderr],
+		SysProcAttr: &syscall.SysProcAttr{Setsid: true},
+	}
+	if len(spec.Stdin) > 0 {
+		cmd.Stdin = bytes.NewReader(spec.Stdin)
+	}
+	return cmd, cmd.Start()
+}
+
+func notFound(
+	err error,
+) (
+	missing bool,
+) {
+	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, exec.ErrNotFound)
+}
