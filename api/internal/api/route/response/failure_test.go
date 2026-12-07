@@ -76,6 +76,15 @@ func TestFail_MapsEveryCodeToItsStatus(t *testing.T) {
 	}
 }
 
+func TestFail_UnauthorizedRanksAsInternal(t *testing.T) {
+	ctx, rec := newContext(t)
+
+	response.Fail(ctx, problem.New(problem.Unauthorized, "message"))
+
+	assert.Equal(t, http.StatusInternalServerError, rec.Code)
+	assert.JSONEq(t, `{"success":false,"error":"message","code":"internal"}`, rec.Body.String())
+}
+
 func TestFail_WrappedSentinel(t *testing.T) {
 	ctx, rec := newContext(t)
 
