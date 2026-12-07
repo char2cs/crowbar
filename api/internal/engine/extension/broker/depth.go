@@ -5,7 +5,6 @@ import "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal
 type Depth = model.Depth
 
 const (
-	DepthSingle   = model.DepthSingle
-	DepthTree     = model.DepthTree
-	MaxReadLength = model.MaxReadLength
+	DepthSingle = model.DepthSingle
+	DepthTree   = model.DepthTree
 )
