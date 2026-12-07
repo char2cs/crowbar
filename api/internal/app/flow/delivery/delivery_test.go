@@ -32,6 +32,7 @@ type fakeFiles struct {
 	watches   []watchCall
 	unwatches []string
 	err       error
+	failPaths map[string]error
 }
 
 func (f *fakeFiles) Watch(
@@ -41,7 +42,19 @@ func (f *fakeFiles) Watch(
 	ignorePatterns []string,
 ) error {
 	f.watches = append(f.watches, watchCall{path: path, key: key, globs: ignoreGlobs, patterns: ignorePatterns})
+	if err, failing := f.failPaths[path]; failing {
+		return err
+	}
 	return f.err
+}
+
+func (f *fakeFiles) watchedPaths() (
+	paths []string,
+) {
+	for _, call := range f.watches {
+		paths = append(paths, call.path)
+	}
+	return paths
 }
 
 func (f *fakeFiles) Unwatch(
@@ -229,6 +242,44 @@ func TestDeliveryStart_Failures(t *testing.T) {
 			err := r.flow.Start(t.Context())
 
 			require.ErrorIs(t, err, boom)
+		})
+	}
+}
+
+func TestDeliveryStart_OneBootWatchFails(t *testing.T) {
+	boom := errors.New("missing folder")
+	tests := []struct {
+		name      string
+		folders   []domainfolder.Folder
+		wantWatch []string
+	}{
+		{
+			name: "the failing folder first",
+			folders: []domainfolder.Folder{
+				owned(t, "gone", gitOwner, "/work/gone"),
+				owned(t, "repo", gitOwner, "/work/repo"),
+			},
+			wantWatch: []string{"/work/gone", "/work/repo"},
+		},
+		{
+			name: "the failing folder last",
+			folders: []domainfolder.Folder{
+				owned(t, "repo", gitOwner, "/work/repo"),
+				owned(t, "gone", gitOwner, "/work/gone"),
+			},
+			wantWatch: []string{"/work/repo", "/work/gone"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t, fakeOwners{gitOwner: nil}, tc.folders...)
+			r.files.failPaths = map[string]error{"/work/gone": boom}
+
+			err := r.flow.Start(t.Context())
+
+			require.ErrorIs(t, err, boom)
+			assert.NotNil(t, r.bus.handler)
+			assert.ElementsMatch(t, tc.wantWatch, r.files.watchedPaths())
 		})
 	}
 }

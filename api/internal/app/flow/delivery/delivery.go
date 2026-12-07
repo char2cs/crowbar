@@ -42,13 +42,10 @@ func New(
 func (d *Delivery) Start(
 	ctx context.Context,
 ) error {
-	if err := d.syncAll(ctx, everyFolder); err != nil {
-		return err
-	}
 	if err := d.bus.Subscribe(ctx, subscriber, map[string]int64{}, d.handle); err != nil {
 		return fmt.Errorf("delivery: subscribe: %w", err)
 	}
-	return nil
+	return d.syncAll(ctx, everyFolder)
 }
 
 func (d *Delivery) handle(
