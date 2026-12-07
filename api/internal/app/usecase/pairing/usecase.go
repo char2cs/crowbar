@@ -1,0 +1,96 @@
+package pairing
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+
+	repoclient "github.com/char2cs/crowbar/api/internal/app/repository/client"
+	domainclient "github.com/char2cs/crowbar/api/internal/domain/client"
+)
+
+type usecase struct {
+	reader ClientReader
+	writer ClientWriter
+	slot   codeSlot
+}
+
+func (u *usecase) Mint(
+	now time.Time,
+) (
+	code string,
+	err error,
+) {
+	code, err = newCode()
+	if err != nil {
+		return "", err
+	}
+	u.slot.issue(code, now.Add(CodeTTL))
+	return code, nil
+}
+
+func (u *usecase) Redeem(
+	ctx context.Context,
+	code string,
+	name string,
+	now time.Time,
+) (
+	token string,
+	c domainclient.Client,
+	err error,
+) {
+	claimedCode, claimedExpiry, err := u.slot.claim(code, now)
+	if err != nil {
+		return "", domainclient.Client{}, err
+	}
+
+	token, err = newToken()
+	if err != nil {
+		u.slot.restore(claimedCode, claimedExpiry)
+		return "", domainclient.Client{}, err
+	}
+
+	c = domainclient.Client{
+		ID:        uuid.NewString(),
+		TokenHash: HashToken(token),
+		Name:      name,
+		PairedAt:  now,
+		LastSeen:  now,
+	}
+	if err = u.writer.Save(ctx, c); err != nil {
+		u.slot.restore(claimedCode, claimedExpiry)
+		return "", domainclient.Client{}, fmt.Errorf("pairing: persist client: %w", err)
+	}
+	return token, c, nil
+}
+
+func (u *usecase) List(
+	ctx context.Context,
+) (
+	clients []domainclient.Client,
+	err error,
+) {
+	clients, err = u.reader.List(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("pairing: list clients: %w", err)
+	}
+	return clients, nil
+}
+
+func (u *usecase) Revoke(
+	ctx context.Context,
+	id string,
+	at time.Time,
+) error {
+	err := u.writer.Revoke(ctx, id, at)
+	if errors.Is(err, repoclient.ErrNotFound) {
+		return ErrClientNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("pairing: revoke client: %w", err)
+	}
+	return nil
+}
