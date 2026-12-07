@@ -1,0 +1,18 @@
+id: UF-TRE-11
+surfaces: [api, pane]
+variants: [steady, engine-kill9-repo]
+given:
+  - space: main
+  - repo: {commits: 2}
+when:
+  - post:
+      action: repo.update
+      args: {projectId: main, repoId: repo, order: 0}
+  - wait-for: {event: repo, deadline: 30s}
+  - post:
+      action: home.thread.placement
+      args: {projectId: main, id: thread-1, parentId: "", order: 0}
+  - wait-for: {event: repo, deadline: 30s}
+then:
+  - stream: repo
+  - pane.query: {label: sidebar, expect: repo}

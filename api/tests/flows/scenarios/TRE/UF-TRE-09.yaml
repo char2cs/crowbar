@@ -1,0 +1,11 @@
+id: UF-TRE-09
+surfaces: [shell, pane]
+variants: [steady, shell-restart]
+given:
+  - space: main
+  - repo: {commits: 2}
+when:
+  - key: mod+f
+  - type: feature
+then:
+  - pane.query: {label: sidebar-search, expect: feature}

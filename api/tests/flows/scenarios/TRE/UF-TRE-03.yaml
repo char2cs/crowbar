@@ -1,0 +1,27 @@
+id: UF-TRE-03
+surfaces: [api, pane]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-chat]
+given:
+  - space: main
+  - repo: {commits: 2, origin: true}
+when:
+  - pane.eval: {label: sidebar, script: "rowMenu('repo', 'Import branches')"}
+  - get:
+      action: repo.branches
+      args: {projectId: main, repoId: repo}
+  - get:
+      action: repo.pull-requests
+      args: {projectId: main, repoId: repo}
+  - post:
+      action: repo.thread.import-batch
+      args:
+        projectId: main
+        repoId: repo
+        branches:
+          - {name: feature/a, chatId: 00000000-0000-4000-8000-000000000001}
+  - wait-for: {event: chat, deadline: 30s}
+then:
+  - get:
+      action: thread.get
+      args: {projectId: main, repoId: repo, id: 00000000-0000-4000-8000-000000000001}
+  - pane.query: {label: sidebar, expect: feature/a}

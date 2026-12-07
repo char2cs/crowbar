@@ -1,0 +1,18 @@
+id: UF-TRE-12
+surfaces: [api, pane]
+variants: [steady, engine-kill9-chat]
+given:
+  - space: main
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: main}
+  - wait-for: {event: chat, deadline: 30s}
+then:
+  - get:
+      action: home.thread.list
+      args: {projectId: main}
+  - get:
+      action: home.get
+      args: {projectId: main}
+  - pane.query: {label: sidebar, expect: Recents}

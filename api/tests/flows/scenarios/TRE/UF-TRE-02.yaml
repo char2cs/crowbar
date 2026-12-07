@@ -1,0 +1,19 @@
+id: UF-TRE-02
+surfaces: [api, pane]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-repo]
+given:
+  - space: main
+  - repo: {commits: 2}
+when:
+  - pane.eval: {label: sidebar, script: "rowMenu('repo', 'Delete Repo')"}
+  - pane.eval: {label: modal, script: "confirm('Delete repository')"}
+  - post:
+      action: repo.delete
+      args: {projectId: main, repoId: repo}
+  - wait-for: {event: repo, deadline: 30s}
+then:
+  - get:
+      action: repo.get
+      args: {projectId: main, repoId: repo}
+      expect: {status: 404}
+  - pane.query: {label: sidebar, expect: main}

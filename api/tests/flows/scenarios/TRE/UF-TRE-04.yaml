@@ -1,0 +1,24 @@
+id: UF-TRE-04
+surfaces: [api, shell, pane]
+variants: [steady, engine-kill9-folder]
+given:
+  - space: main
+  - repo: {commits: 2}
+when:
+  - pane.eval: {label: sidebar, script: "rowMenu('repo', 'New folder')"}
+  - post:
+      action: repo.folder.create
+      args: {projectId: main, repoId: repo, name: New folder}
+  - wait-for: {event: folder, deadline: 30s}
+  - post:
+      action: home.folder.create
+      args: {projectId: main, name: New folder}
+  - key: enter
+then:
+  - get:
+      action: repo.folder.list
+      args: {projectId: main, repoId: repo}
+  - get:
+      action: home.folder.list
+      args: {projectId: main}
+  - pane.query: {label: sidebar, expect: New folder}

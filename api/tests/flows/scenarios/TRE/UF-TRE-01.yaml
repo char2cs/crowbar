@@ -1,0 +1,19 @@
+id: UF-TRE-01
+surfaces: [api, shell, pane]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-repo]
+given:
+  - space: main
+  - repo: {commits: 2}
+when:
+  - key: mod+shift+o
+  - type: repo
+  - key: enter
+  - post:
+      action: repo.import
+      args: {projectId: main, name: repo, path: repo}
+  - wait-for: {event: repo, deadline: 30s}
+then:
+  - get:
+      action: repo.list
+      args: {projectId: main}
+  - pane.query: {label: sidebar, expect: repo}

@@ -1,0 +1,11 @@
+id: UF-TRE-10
+surfaces: [shell, pane]
+variants: [steady, shell-restart]
+given:
+  - space: main
+when:
+  - key: mod+b
+  - pane.query: {label: sidebar, expect: collapsed}
+  - key: mod+b
+then:
+  - pane.query: {label: sidebar, expect: expanded}
