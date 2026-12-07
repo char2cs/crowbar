@@ -1,0 +1,20 @@
+id: UF-HST-03
+surfaces: [api]
+variants: [steady, net-drop]
+given:
+  - space: remote-host
+when:
+  - wait-for:
+      event: ready
+      deadline: 30s
+  - fault:
+      kind: net-drop
+      on: host
+  - wait-for:
+      event: ready
+      deadline: 30s
+then:
+  - get:
+      action: health.get
+  - get:
+      action: client.list

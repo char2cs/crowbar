@@ -1,0 +1,15 @@
+id: UF-HST-02
+surfaces: [api]
+variants: [steady, net-drop]
+given:
+  - space: remote-host
+when:
+  - wait-for:
+      event: ready
+      deadline: 30s
+  - get:
+      action: space.list
+then:
+  - get:
+      action: space.list
+  - stream: synced

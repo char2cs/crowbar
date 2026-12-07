@@ -1,0 +1,22 @@
+id: UF-HST-01
+surfaces: [api, cli]
+variants: [steady, net-drop, engine-kill9-synced]
+given:
+  - space: remote-host
+when:
+  - get:
+      action: access.get
+  - cli:
+      args: [pair]
+      exit: 0
+      stdout: Fingerprint
+  - post:
+      action: pair.code
+  - wait-for:
+      event: ready
+      deadline: 30s
+then:
+  - get:
+      action: client.list
+  - get:
+      action: health.get
