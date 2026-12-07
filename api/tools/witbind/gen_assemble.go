@@ -20,5 +20,5 @@ func genAssemble(
 	if err != nil {
 		return file, fmt.Errorf(genFormatFail, name, err)
 	}
-	return GenFile{Name: name, Content: formatted}, nil
+	return newGenFile(name, formatted), nil
 }

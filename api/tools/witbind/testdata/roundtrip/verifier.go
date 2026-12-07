@@ -1,3 +1,5 @@
+//go:build roundtrip
+
 package roundtrip
 
 import (

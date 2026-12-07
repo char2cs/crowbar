@@ -1,3 +1,5 @@
+//go:build roundtrip
+
 package roundtrip
 
 import "github.com/char2cs/crowbar/api/tools/witbind/testdata/roundtrip/bindings"
