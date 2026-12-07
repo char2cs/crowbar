@@ -237,7 +237,7 @@ func (r *liveRig) config() variant.Config {
 		Artifacts: engine.Artifacts{Dir: r.artifact},
 		Resolver:  binding.New(tables()),
 		Start:     r.start,
-		Launch:    variant.Unavailable,
+		Launch:    noLauncher,
 	}
 }
 
@@ -476,6 +476,18 @@ func TestLiveUnavailableVolumeSkipsTheCase(t *testing.T) {
 	require.ErrorIs(t, err, variant.ErrSkipped)
 	require.Empty(t, rig.leftovers())
 	require.Empty(t, rig.engines)
+}
+
+func noLauncher(
+	context.Context,
+	string,
+	engine.Home,
+) (
+	variant.Shell,
+	func(context.Context) error,
+	error,
+) {
+	return variant.Shell{}, nil, errors.Join(variant.ErrSkipped, variant.ErrNoShell)
 }
 
 type shellRecorder struct {
