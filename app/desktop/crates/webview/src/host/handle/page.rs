@@ -18,6 +18,14 @@ impl Handle {
         self.platform.ask(self.id, script, Box::new(reply))
     }
 
+    pub fn query(
+        &self,
+        label: &str,
+        reply: impl Fn(String) + Send + 'static,
+    ) -> Result<()> {
+        self.ask(&query_script(label), reply)
+    }
+
     pub fn navigate(
         &self,
         url: &str,
@@ -52,6 +60,13 @@ fn receive_script(text: &str) -> String {
     format!("window.{RECEIVER}&&window.{RECEIVER}({literal})")
 }
 
+fn query_script(label: &str) -> String {
+    let literal = serde_json::to_string(label).unwrap_or_else(|_| String::from("\"\""));
+    format!(
+        "(()=>{{const label={literal};return JSON.stringify([...document.querySelectorAll('[aria-label]')].filter(e=>e.getAttribute('aria-label')===label).map(e=>({{role:e.getAttribute('role')||e.tagName.toLowerCase(),name:label,text:(e.textContent||'').trim(),disabled:e.matches(':disabled')||e.getAttribute('aria-disabled')==='true'}})))}})()"
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use crate::backend::Call;
@@ -78,6 +93,25 @@ mod tests {
             .unwrap();
         mock.answer(view.id(), "2").unwrap();
         assert_eq!(answers.try_recv().as_deref(), Ok("2"));
+    }
+
+    #[test]
+    fn a_query_asks_the_page_for_the_elements_with_the_label() {
+        let (mock, view) = handle();
+        view.query("Send \"now\"", |_| {}).unwrap();
+        let script = mock.calls().into_iter().find_map(|call| match call {
+            Call::Ask { script, .. } => Some(script),
+            _ => None,
+        });
+        let script = script.unwrap();
+        assert!(
+            script.contains(r#"const label="Send \"now\"";"#),
+            "{script}"
+        );
+        assert!(
+            script.contains("getAttribute('aria-label')===label"),
+            "{script}"
+        );
     }
 
     #[test]
