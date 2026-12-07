@@ -1,0 +1,44 @@
+package model
+
+import (
+	"cmp"
+	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
+)
+
+type SettingView struct {
+	Key   string `json:"key"`
+	Space string `json:"space,omitempty"`
+	Value string `json:"value"`
+}
+
+func SettingViewOf(
+	source setting.Value,
+) SettingView {
+	return SettingView{
+		Key:   source.Key.String(),
+		Space: source.Space,
+		Value: source.Raw,
+	}
+}
+
+func SettingViewsOf(
+	sources []setting.Value,
+) (
+	views []SettingView,
+) {
+	views = make([]SettingView, 0, len(sources))
+	for _, source := range sources {
+		views = append(views, SettingViewOf(source))
+	}
+	slices.SortFunc(views, compareSettingViews)
+	return views
+}
+
+func compareSettingViews(
+	a SettingView,
+	b SettingView,
+) int {
+	return cmp.Or(cmp.Compare(a.Key, b.Key), cmp.Compare(a.Space, b.Space))
+}
