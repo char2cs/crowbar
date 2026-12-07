@@ -20,6 +20,7 @@ type Runner struct {
 	log      *slog.Logger
 	slots    *processSlots
 	redactor processRedactor
+	records  *recordStore
 	liveMu   sync.Mutex
 	live     map[*Process]struct{}
 }
@@ -28,12 +29,17 @@ func New(
 	programs processPrograms,
 	env []string,
 	limits Limits,
+	runDir string,
 	log *slog.Logger,
 ) (
 	runner *Runner,
 	err error,
 ) {
 	redactor, err := newRedactor()
+	if err != nil {
+		return nil, err
+	}
+	records, err := newRecordStore(runDir)
 	if err != nil {
 		return nil, err
 	}
@@ -44,6 +50,7 @@ func New(
 		log:      log,
 		slots:    newSlots(limits.PerOwner, limits.Total),
 		redactor: redactor,
+		records:  records,
 		live:     make(map[*Process]struct{}),
 	}, nil
 }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"os/exec"
 	"path/filepath"
 	"syscall"
@@ -27,6 +28,12 @@ func (r *Runner) launch(
 	}
 	cmd, err := r.start(spec, dir, out)
 	if err != nil {
+		out.discard()
+		return nil, err
+	}
+	err = r.records.add(cmd.Process.Pid)
+	if err != nil {
+		r.abort(cmd)
 		out.discard()
 		return nil, err
 	}
@@ -98,4 +105,15 @@ func notFound(
 	missing bool,
 ) {
 	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, exec.ErrNotFound)
+}
+
+func (r *Runner) abort(
+	cmd *exec.Cmd,
+) {
+	r.signal(cmd.Process.Pid, syscall.SIGKILL)
+	err := cmd.Wait()
+	var exit *exec.ExitError
+	if err != nil && !errors.As(err, &exit) {
+		r.log.Warn("process: wait", slog.Any("err", err))
+	}
 }
