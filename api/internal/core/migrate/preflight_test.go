@@ -66,38 +66,6 @@ func TestRun_PlanErrorHalts(t *testing.T) {
 	assert.Equal(t, h.Run, records[1].Run)
 }
 
-func TestRun_PreflightGit(t *testing.T) {
-	needsGit := planned(newStep(2, "b", PostOpen, 0, 0), Plan{NeedsGit: true, RewritesState: true})
-	b := newBench(t, newStep(1, "a", PreOpen, 0, 0), needsGit)
-	testutil.WriteFile(t, b.home, "state/view.db", "rows")
-	var order []int
-
-	t.Run("without git", func(t *testing.T) {
-		b.haveGit = func() bool { return false }
-		s := b.begin()
-
-		err := s.RunPreOpen(context.Background(), tracing(&order, 1, 2))
-
-		h := halted(t, err)
-		assert.Equal(t, HaltPreflight, h.Reason)
-		assert.Contains(t, h.Message, "git")
-		require.NotNil(t, h.Step)
-		assert.Equal(t, 2, h.Step.Number, "the step that needs git")
-		assert.Empty(t, order)
-		assert.NoDirExists(t, filepath.Join(b.home.MigrateDir(), backupsDirName))
-		assert.Equal(t, []string{kindRunStart, kindRunEnd}, b.kinds())
-		require.NoError(t, s.Close())
-	})
-
-	t.Run("with git", func(t *testing.T) {
-		b.haveGit = func() bool { return true }
-
-		require.NoError(t, b.begin().RunPreOpen(context.Background(), tracing(&order, 1)))
-
-		assert.Equal(t, []int{1}, order)
-	})
-}
-
 func TestRun_BacksUpStateBeforeTheFirstStepWhenAPlanRewritesIt(t *testing.T) {
 	ctx := context.Background()
 	b := newBench(t,
@@ -144,7 +112,7 @@ func TestRun_NoBackupWhenNoPlanRewritesStateOrStateIsEmpty(t *testing.T) {
 		plan  Plan
 		state string
 	}{
-		{name: "no plan rewrites state", plan: Plan{NeedsGit: true}, state: "rows"},
+		{name: "no plan rewrites state", plan: Plan{}, state: "rows"},
 		{name: "state is empty", plan: Plan{RewritesState: true}},
 	}
 	for _, tc := range tests {
@@ -353,40 +321,6 @@ func TestInspect_APreflightFailureIsTheHaltTheBootGives(t *testing.T) {
 				b.free = func(string) (uint64, error) { return 0, errors.New("statfs: no such device") }
 			},
 			reason: HaltPreflight, message: "statfs: no such device",
-		},
-		{
-			name:    "git missing",
-			plan:    planning(Plan{NeedsGit: true}),
-			arrange: func(b *bench) { b.haveGit = func() bool { return false } },
-			reason:  HaltPreflight, message: "git is required",
-		},
-		{
-			name: "git missing on a retry that keeps an earlier backup",
-			plan: planning(Plan{NeedsGit: true, RewritesState: true}),
-			arrange: func(b *bench) {
-				testutil.WriteFile(b.tb, b.home, "state/a.db", "rows")
-				s := b.begin()
-				boom := Impls{1: impl(func(*Checkpoints) (Counts, error) { return nil, errors.New("boom") })}
-				assert.Equal(b.tb, HaltStepFailed, halted(b.tb, s.RunPreOpen(context.Background(), boom)).Reason)
-				require.NoError(b.tb, s.Close())
-				b.haveGit = func() bool { return false }
-			},
-			reason: HaltPreflight, message: "git is required", hasBackup: true,
-		},
-		{
-			name: "git missing after a finished dangling run whose backup is on disk",
-			plan: planning(Plan{NeedsGit: true}),
-			arrange: func(b *bench) {
-				backup := filepath.Join(b.home.MigrateDir(), backupsDirName, "r1", "state")
-				testutil.WriteFile(b.tb, b.home, "migrate/backups/r1/state/a.db", "old")
-				b.seedLedger(
-					record{Kind: kindRunStart, At: minute(0), Run: "r1", From: intPtr(0), Pending: []int{1}},
-					record{Kind: kindBackup, At: minute(1), Run: "r1", Path: backup, Bytes: 3},
-					record{Kind: kindStepDone, At: minute(2), Run: "r1", Step: 1, Name: "a", Outcome: outcomeApplied},
-				)
-				b.haveGit = func() bool { return false }
-			},
-			reason: HaltPreflight, message: "git is required",
 		},
 	}
 	for _, tc := range tests {

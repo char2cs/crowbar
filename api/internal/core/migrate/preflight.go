@@ -69,9 +69,6 @@ func checkPending(
 	if err != nil {
 		return checked{}, err
 	}
-	if i := slices.IndexFunc(plans, func(p Plan) bool { return p.NeedsGit }); i >= 0 && !opts.HaveGit() {
-		return checked{}, &fault{HaltPreflight, pending[i], errors.New("git is required but was not found on PATH")}
-	}
 	backup, err := dueBackup(env.Home, view, opts.FreeBytes, pending, plans)
 	if err != nil {
 		return checked{}, err

@@ -5,12 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os/exec"
 	"slices"
 	"sync/atomic"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
@@ -18,7 +16,6 @@ type Options struct {
 	Version   string
 	Clock     func() time.Time
 	FreeBytes FreeBytesFunc
-	HaveGit   func() bool
 	Log       *slog.Logger
 	Explain   func(error) (string, bool)
 }
@@ -29,9 +26,6 @@ func (o Options) withDefaults() Options {
 	}
 	if o.FreeBytes == nil {
 		o.FreeBytes = freeBytes
-	}
-	if o.HaveGit == nil {
-		o.HaveGit = gitOnPath
 	}
 	if o.Log == nil {
 		o.Log = slog.Default()
@@ -47,11 +41,6 @@ func (o Options) plain(err error) error {
 		return errors.New(words)
 	}
 	return err
-}
-
-func gitOnPath() bool {
-	_, err := exec.LookPath(binpath.Resolve("git"))
-	return err == nil
 }
 
 type Progress struct {
