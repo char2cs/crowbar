@@ -128,7 +128,7 @@ async fn revoke(redeemed: &mut Redeemed) -> Result<(), Error> {
     };
     let request = Request::builder()
         .method(Method::DELETE)
-        .uri(format!("/v0/clients/{}", redeemed.client_id))
+        .uri(format!("/v1/clients/{}", redeemed.client_id))
         .header(header::AUTHORIZATION, bearer(redeemed.credential.token())?)
         .body(Vec::new())
         .map_err(|e| exchange_failed(Error::bad_request(e)))?;
@@ -157,7 +157,7 @@ async fn redeem(
     let body = serde_json::json!({ "code": request.code, "name": request.name }).to_string();
     let http_request = Request::builder()
         .method(Method::POST)
-        .uri("/v0/pair")
+        .uri("/v1/pair")
         .header(header::CONTENT_TYPE, "application/json")
         .body(body.into_bytes())
         .map_err(|e| exchange_failed(Error::bad_request(e)))?;

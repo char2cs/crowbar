@@ -193,7 +193,7 @@ mod tests {
     async fn a_request_outside_the_origins_scope_is_answered_403_without_a_daemon() {
         let (shell, _) = shell();
         let acme = PaneOrigin::Extension(ExtensionId::new("acme").unwrap());
-        let answer = answer_of(&shell, request("/v0/projects", acme)).await;
+        let answer = answer_of(&shell, request("/v1/projects", acme)).await;
         assert_eq!(answer.status(), 403);
     }
 

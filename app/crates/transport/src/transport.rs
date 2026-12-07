@@ -206,17 +206,17 @@ mod tests {
     fn cases() -> [Case; 4] {
         let extension = PaneOrigin::Extension(protocol::ExtensionId::new("acme").unwrap());
         [
-            (extension, "crowbar://localhost/v0/projects", 403, None),
+            (extension, "crowbar://localhost/v1/projects", 403, None),
             (
                 PaneOrigin::Core,
                 "crowbar://localhost/debug/pprof",
                 403,
                 None,
             ),
-            (PaneOrigin::Core, "crowbar://Host_1/v0/x", 400, None),
+            (PaneOrigin::Core, "crowbar://Host_1/v1/x", 400, None),
             (
                 PaneOrigin::Core,
-                "crowbar://host-9/v0/x",
+                "crowbar://host-9/v1/x",
                 502,
                 Some(crate::response::UNKNOWN_HOST),
             ),
@@ -315,15 +315,15 @@ mod tests {
     #[test]
     fn an_authority_that_holds_more_than_a_host_is_refused() {
         const CASES: [&str; 3] = [
-            "crowbar://user@host-1/v0/x",
-            "crowbar://localhost@host-2/v0/x",
-            "crowbar://host-1:99/v0/x",
+            "crowbar://user@host-1/v1/x",
+            "crowbar://localhost@host-2/v1/x",
+            "crowbar://host-1:99/v1/x",
         ];
         for uri in CASES {
             let uri: http::Uri = uri.parse().unwrap();
             assert!(target_of(&uri).is_err(), "{uri}");
         }
-        let local: http::Uri = "crowbar://localhost/v0/x".parse().unwrap();
+        let local: http::Uri = "crowbar://localhost/v1/x".parse().unwrap();
         assert_eq!(target_of(&local).unwrap(), Target::Local);
     }
 }

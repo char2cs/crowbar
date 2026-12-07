@@ -192,7 +192,7 @@ mod tests {
         );
         tokio::spawn(reply_once(server, reply.into_bytes()));
         let request = Request::builder()
-            .uri("crowbar://localhost/v0/x?a=1")
+            .uri("crowbar://localhost/v1/x?a=1")
             .body(Vec::new())
             .unwrap();
 
@@ -221,7 +221,7 @@ mod tests {
     async fn the_daemon_sees_a_constant_host_and_none_of_the_panes_hop_by_hop_or_credential_headers()
      {
         let mut request = Request::builder()
-            .uri("crowbar://localhost/v0/x")
+            .uri("crowbar://localhost/v1/x")
             .header("x-pane", "p1")
             .header("host", "evil.example")
             .header("origin", "crowbar://pane-page")
@@ -267,7 +267,7 @@ mod tests {
         let (client, server) = tokio::io::duplex(4096);
         let reply = b"HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\nkeep-alive: timeout=5\r\nx-kept: 1\r\nconnection: close\r\n\r\n2\r\nok\r\n0\r\n\r\n";
         tokio::spawn(reply_once(server, reply.to_vec()));
-        let request = Request::builder().uri("/v0/x").body(Vec::new()).unwrap();
+        let request = Request::builder().uri("/v1/x").body(Vec::new()).unwrap();
         let answer = exchange(Box::new(client), request, 1024).await.unwrap();
         assert_eq!(answer.body(), b"ok");
         assert_eq!(answer.headers().get("x-kept").unwrap(), "1");
