@@ -103,6 +103,48 @@ impl ShellView {
         self.state.host()
     }
 
+    #[cfg(feature = "automation")]
+    pub(crate) fn automation_sources(
+        &self,
+        cx: &App,
+    ) -> crate::automation::Sources<'_> {
+        crate::automation::Sources {
+            state: &self.state,
+            data: &self.data,
+            sidebar: &self.sidebar,
+            cover: self.automation_cover(cx),
+            modal: self.open_modal_name(),
+        }
+    }
+
+    #[cfg(feature = "automation")]
+    fn automation_cover(
+        &self,
+        cx: &App,
+    ) -> Option<crate::automation::Cover> {
+        use crate::automation::Cover;
+        if self.startup.read(cx).covers() {
+            return Some(Cover::Startup);
+        }
+        self.first_run.is_up().then_some(Cover::Onboarding)
+    }
+
+    #[cfg(feature = "automation")]
+    fn open_modal_name(&self) -> Option<&'static str> {
+        let open = [
+            (self.new_thread.is_some(), "new-thread"),
+            (self.branch_import.is_some(), "branch-import"),
+            (self.remote_folders.is_some(), "remote-folders"),
+            (self.folder_import.is_some(), "folder-import"),
+            (self.file_prompt.is_some(), "file-prompt"),
+            (self.name_prompt.is_some(), "name-prompt"),
+            (self.pairing.is_some(), "pairing"),
+            (self.device_offer.is_some(), "device-offer"),
+        ];
+        open.into_iter()
+            .find_map(|(shown, name)| shown.then_some(name))
+    }
+
     pub(crate) fn new(
         parts: ShellParts,
         window: &mut Window,

@@ -13,6 +13,7 @@ use crate::automation::outcome::Outcome;
 use crate::automation::pane;
 use crate::automation::request::Request;
 use crate::automation::screenshot;
+use crate::automation::snapshot;
 use crate::shell::shell_view::ShellView;
 
 const NOT_THE_SHELL: &str = "the driven window is not the shell";
@@ -81,6 +82,12 @@ impl Driver {
                 self.clock.advance(Duration::from_millis(millis));
                 cx.refresh_windows();
                 finish(reply, Outcome::Done);
+            },
+            Request::Snapshot => {
+                let taken = self
+                    .window
+                    .update(cx, |root, _, cx| snapshot::of_root(&root, cx));
+                finish(reply, taken.unwrap_or_else(Outcome::failed));
             },
             Request::Screenshot => finish(reply, self.screenshot(cx)),
             Request::Quit => {
@@ -358,6 +365,28 @@ mod tests {
         cx.run_until_parked();
         assert_eq!(answer.try_recv().unwrap(), Outcome::Done, "answered");
         assert_eq!(rig.heard.borrow().len(), 1, "pressed");
+    }
+
+    #[gpui::test]
+    fn a_snapshot_of_a_window_that_is_not_the_shell_is_an_error_outcome(cx: &mut TestAppContext) {
+        let rig = rig(cx);
+        let outcome = run(cx, &rig, Request::Snapshot);
+        assert!(matches!(outcome, Outcome::Failed { .. }), "{outcome:?}");
+    }
+
+    #[gpui::test]
+    fn a_snapshot_of_the_shell_names_the_screen_the_lost_spaces_leave(cx: &mut TestAppContext) {
+        let opened = crate::shell::shell_view::tests::open_shell(cx);
+        let window = cx.update(|cx| cx.windows()[0]);
+        let driver = Driver::new(window, Arc::new(DrivenClock::default()));
+        let (reply, answer) = std::sync::mpsc::channel();
+        cx.update(|cx| driver.execute(Request::Snapshot, &reply, cx));
+        let text = serde_json::to_value(answer.try_recv().unwrap()).unwrap();
+        assert_eq!(text["status"], "snapshot");
+        assert_eq!(text["screen"], "spaces-failed");
+        assert_eq!(text["theme"], "light");
+        assert!(text["spaces"].is_array() && text["tree"].is_array() && text["tabs"].is_array());
+        drop(opened);
     }
 
     #[gpui::test]

@@ -2,7 +2,6 @@ package shell
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
@@ -30,8 +29,5 @@ func (s Snapshots) Snapshot(
 	if err != nil {
 		return nil, fmt.Errorf("snapshot: %w", err)
 	}
-	if err = json.Unmarshal(reply.Elements, &elements); err != nil {
-		return nil, fmt.Errorf("snapshot: decode: %w", err)
-	}
-	return elements, nil
+	return reply.Listing(), nil
 }
