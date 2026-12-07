@@ -1,6 +1,8 @@
 package fs
 
 import (
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/fs/internal/content"
 	"github.com/char2cs/crowbar/api/internal/engine/fs/internal/mutate"
@@ -63,6 +65,15 @@ type Engine interface {
 		repoPath string,
 		filePath string,
 	) error
+
+	NewWatcher(
+		ctx context.Context,
+		wsID string,
+		repoPath string,
+		base string,
+		git watch.GitStatusProvider,
+		dispatcher watch.Dispatcher,
+	) *watch.Watcher
 
 	NewFileWatcher(
 		path string,
@@ -151,6 +162,17 @@ func (e *fsEngine) Delete(
 	filePath string,
 ) error {
 	return mutate.Delete(repoPath, filePath)
+}
+
+func (e *fsEngine) NewWatcher(
+	_ context.Context,
+	wsID string,
+	repoPath string,
+	base string,
+	git watch.GitStatusProvider,
+	dispatcher watch.Dispatcher,
+) *watch.Watcher {
+	return watch.NewWatcher(wsID, repoPath, base, git, dispatcher)
 }
 
 func (e *fsEngine) NewFileWatcher(

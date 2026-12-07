@@ -66,9 +66,35 @@ func TestFsnotifyBackend_SkippedDirsAreNeverWatched(t *testing.T) {
 	assert.NotContains(t, watched, filepath.Join(dir, "dist"), "a skipped directory created later must not be watched")
 	assert.Contains(t, watched, filepath.Join(dir, "lib", "x"), "a new directory is watched at every depth")
 }
+
+func TestFsnotifyBackend_WatchesResolvedGitDirsAndRefTrees(t *testing.T) {
+	worktree, commonDir := newLinkedWorktree(t)
+	git(t, worktree, "update-ref", "refs/bisect/bad", "HEAD")
+	w := NewWatcher("ws-refs", worktree, "", &minimalGit{}, &recordingDispatcher{})
+	gitDir := w.gitDir()
+	be := newTestBackend(t, w.spec())
+
+	watched := watchList(t, be)
+	assert.Contains(t, watched, gitDir, "HEAD is replaced by rename, so its directory is watched")
+	assert.Contains(t, watched, filepath.Join(gitDir, "refs"), "the private ref dir")
+	assert.Contains(t, watched, filepath.Join(commonDir, "refs"), "the shared ref tree")
+	assert.Contains(t, watched, filepath.Join(commonDir, "refs", "heads"), "shared branch refs")
+	assert.NotContains(t, watched, filepath.Join(worktree, ".git"), "the gitlink file")
+
+	feat := filepath.Join(commonDir, "refs", "heads", "feat")
+	rebase := filepath.Join(gitDir, "rebase-merge")
+	require.NoError(t, os.MkdirAll(feat, 0o700))
+	require.NoError(t, os.MkdirAll(rebase, 0o700))
+	be.created(t.Context(), feat)
+	be.created(t.Context(), rebase)
+
+	watched = watchList(t, be)
+	assert.Contains(t, watched, feat, "a new ref directory (branch feat/x) is followed")
+	assert.NotContains(t, watched, rebase, "git-internal directories outside the ref trees are not")
+}
+
 func TestFsnotifyBackend_WalkStopsAtTheNextDirectoryOnceCancelled(t *testing.T) {
 	dir := t.TempDir()
-
 	for _, sub := range []string{"a", "b", "c"} {
 		require.NoError(t, os.MkdirAll(filepath.Join(dir, sub), 0o700))
 	}

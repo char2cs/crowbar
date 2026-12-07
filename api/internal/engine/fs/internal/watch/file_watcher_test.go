@@ -169,15 +169,3 @@ func TestFileWatcher_SiblingChurnHoldsDescriptorsAndEmitsNothing(t *testing.T) {
 	assert.Equal(t, domain.FileChangeModified, nextChange(t, changes), "the first change reported is a.md's own")
 	assert.Equal(t, before, openDescriptors(t))
 }
-
-func openDescriptors(
-	t *testing.T,
-) int {
-	t.Helper()
-	f, err := os.Open("/dev/fd")
-	require.NoError(t, err)
-	defer func() { _ = f.Close() }()
-	names, err := f.Readdirnames(-1)
-	require.NoError(t, err)
-	return len(names)
-}

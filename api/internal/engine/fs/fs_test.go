@@ -162,6 +162,12 @@ func TestDelete_MissingFile_IsIdempotent(t *testing.T) {
 	require.NoError(t, fs.New().Delete(t.TempDir(), "ghost.txt"))
 }
 
+func TestNewWatcher_ReturnsNonNil(t *testing.T) {
+	dir := initDir(t)
+	w := fs.New().NewWatcher(t.Context(), "ws-1", dir, "", nil, nil)
+	require.NotNil(t, w)
+}
+
 func TestNewFileWatcher_ReportsAChangeToTheFile(t *testing.T) {
 	dir := initDir(t)
 	changes := make(chan domain.FileChangeType, 8)
