@@ -11,16 +11,25 @@ const (
 	sessionsPath = "/terminals"
 	sessionPath  = "/terminals/:sessionId"
 	socketPath   = "/terminals/:sessionId/ws"
+	themePath    = "/theme"
+	profilesPath = "/profiles"
+	profilePath  = "/profiles/:id"
 )
 
 func Register(
 	threads *gin.RouterGroup,
 	spaces *gin.RouterGroup,
+	host *gin.RouterGroup,
 	launcher terminalaccess.Launcher,
 	roster terminalaccess.Roster,
 	reaper terminalaccess.Reaper,
 	attachment terminalaccess.Attachment,
+	theme terminalaccess.Theme,
+	profiles terminalaccess.Profiles,
 ) {
+	host.GET(themePath, getTheme(theme))
+	host.GET(profilesPath, listProfiles(profiles))
+	host.GET(profilePath, getProfile(profiles))
 	mountScope(threads, threadScope(launcher, roster), reaper, attachment)
 	mountScope(spaces, spaceScope(launcher, roster), reaper, attachment)
 }

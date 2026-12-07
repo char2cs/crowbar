@@ -14,6 +14,7 @@ import (
 
 	terminalroute "github.com/char2cs/crowbar/api/internal/api/route/capability/terminal"
 	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
@@ -30,6 +31,9 @@ type fakeAccess struct {
 	owner     string
 	profileID string
 	killedID  string
+	theme     model.TerminalThemeView
+	profiles  []model.TerminalProfileView
+	readErr   error
 }
 
 func (f *fakeAccess) CreateForThread(
@@ -91,13 +95,57 @@ func (f *fakeAccess) Attach(
 	return f.attachErr
 }
 
+func (f *fakeAccess) Get(
+	_ context.Context,
+) (
+	model.TerminalThemeView,
+	error,
+) {
+	return f.theme, f.readErr
+}
+
+func (f *fakeAccess) Set(
+	_ context.Context,
+	_ workbench.Theme,
+) error {
+	return nil
+}
+
+func (f *fakeAccess) List(
+	_ context.Context,
+) (
+	[]model.TerminalProfileView,
+	error,
+) {
+	return f.profiles, f.readErr
+}
+
+func (f *fakeAccess) Profile(
+	_ context.Context,
+	id string,
+) (
+	model.TerminalProfileView,
+	error,
+) {
+	if f.readErr != nil {
+		return model.TerminalProfileView{}, f.readErr
+	}
+	for _, p := range f.profiles {
+		if p.ID == id {
+			return p, nil
+		}
+	}
+	return model.TerminalProfileView{}, workbench.ErrProfileNotFound
+}
+
 func newRouter(f *fakeAccess) *gin.Engine {
 	engine := gin.New()
 	v1 := engine.Group("/v1")
 	terminalroute.Register(
 		v1.Group("/threads/:id"),
 		v1.Group("/spaces/:id"),
-		f, f, f, f,
+		v1.Group("/terminal"),
+		f, f, f, f, f, f,
 	)
 	return engine
 }
@@ -149,5 +197,18 @@ func TestRegisterMountsSocketsUnderBothScopes(t *testing.T) {
 			rec := do(newRouter(&fakeAccess{}), http.MethodGet, tc.path, "")
 			require.Equal(t, http.StatusNotFound, rec.Code)
 		})
+	}
+}
+
+func requireResponse(
+	t *testing.T,
+	rec *httptest.ResponseRecorder,
+	status int,
+	wantBody string,
+) {
+	t.Helper()
+	require.Equal(t, status, rec.Code, rec.Body.String())
+	if wantBody != "" {
+		require.JSONEq(t, wantBody, rec.Body.String())
 	}
 }
