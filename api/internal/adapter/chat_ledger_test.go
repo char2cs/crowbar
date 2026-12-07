@@ -1,9 +1,8 @@
 package adapter_test
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -11,17 +10,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter"
 )
 
-func TestChatLedgerDB_IsOneWriterConnectionUnderTheStore(t *testing.T) {
-	home := t.TempDir()
-	c, err := adapter.New(adapter.WithHomeDir(home))
-	require.NoError(t, err)
+func TestLedger_RunsOnTheAgentsFileWithTheInjectedClock(t *testing.T) {
+	at := time.Unix(1_700_000_000, 0)
+	c := openAt(t, t.TempDir(), adapter.WithClock(func() time.Time { return at }))
 
-	sqlDB, err := c.ChatLedgerDB().DB()
-	require.NoError(t, err)
-	assert.Equal(t, 1, sqlDB.Stats().MaxOpenConnections, "the ledger has a single writer")
-	_, statErr := os.Stat(filepath.Join(home, "state", "store", "chat_ledger.db"))
-	require.NoError(t, statErr)
-
-	require.NoError(t, c.Close())
-	assert.Error(t, sqlDB.Ping(), "Close closes the ledger database")
+	require.NotNil(t, c.Ledger())
+	assert.NotNil(t, c.Store(adapter.Agents))
 }

@@ -1,13 +1,11 @@
 package adapter
 
 import (
-	"errors"
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
-
-	asynxModels "github.com/char2cs/asynx/models"
-	gormdb "gorm.io/gorm"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -15,12 +13,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
-func blockPath(t *testing.T, path string) {
-	t.Helper()
-	require.NoError(t, os.MkdirAll(path, 0o750))
-}
-
-func homeWithDirs(t *testing.T) home.Home {
+func homeWithDirs(
+	t *testing.T,
+) home.Home {
 	t.Helper()
 	h, err := home.At(t.TempDir())
 	require.NoError(t, err)
@@ -29,93 +24,67 @@ func homeWithDirs(t *testing.T) home.Home {
 	return h
 }
 
-func TestOpenContainer_ReviewThreadEventStoreOpenError(t *testing.T) {
-	h := homeWithDirs(t)
-	blockPath(t, filepath.Join(h.Events(), reviewThreadDBName))
-
-	c, err := openContainer(h)
-	assert.Error(t, err)
-	assert.Nil(t, c)
-	assert.Contains(t, err.Error(), "review thread event store")
+func blockWithDir(
+	t *testing.T,
+	path string,
+) {
+	t.Helper()
+	require.NoError(t, os.MkdirAll(path, 0o750))
 }
 
-func TestOpenContainer_GlobalViewOpenError(t *testing.T) {
-	h := homeWithDirs(t)
-	blockPath(t, filepath.Join(h.State(), viewDBName))
+func blockWithFile(
+	t *testing.T,
+	path string,
+) {
+	t.Helper()
+	require.NoError(t, os.WriteFile(path, nil, 0o600))
+}
 
-	c, err := openContainer(h)
-	assert.Error(t, err)
-	assert.Nil(t, c)
-	assert.Contains(t, err.Error(), "global view")
+func TestOpenContainer_FailureNamesTheOwner(t *testing.T) {
+	tests := []struct {
+		name  string
+		rel   string
+		block func(*testing.T, string)
+		want  string
+	}{
+		{name: "space", rel: "state/store/space.db", block: blockWithDir, want: "space store"},
+		{name: "folder", rel: "state/store/folder.db", block: blockWithDir, want: "folder store"},
+		{name: "agents", rel: "state/store/agents.db", block: blockWithDir, want: "agents store"},
+		{name: "bus", rel: "state/store/bus.db", block: blockWithDir, want: "bus store"},
+		{name: "blobs", rel: "state/content", block: blockWithFile, want: "blob store"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			h := homeWithDirs(t)
+			path := filepath.Join(h.Root(), tc.rel)
+			tc.block(t, path)
+
+			c, err := openContainer(context.Background(), h, time.Now)
+
+			require.Error(t, err)
+			assert.Nil(t, c)
+			assert.Contains(t, err.Error(), tc.want)
+		})
+	}
 }
 
 func TestOpenContainer_Success(t *testing.T) {
 	h := homeWithDirs(t)
 
-	c, err := openContainer(h)
+	c, err := openContainer(context.Background(), h, time.Now)
+
 	require.NoError(t, err)
-	require.NotNil(t, c)
 	t.Cleanup(func() { _ = c.Close() })
-
 	assert.Equal(t, h, c.home)
-	assert.NotNil(t, c.reviewThreadES)
-	assert.NotNil(t, c.reviewThreadSS)
-	assert.NotNil(t, c.workspaceSnapshotStore)
-	assert.NotNil(t, c.agentChatSnapshotStore)
-	assert.NotNil(t, c.globalView)
-	assert.Len(t, c.globalClosers, 2)
+	assert.NotNil(t, c.log)
+	assert.NotNil(t, c.ledger)
+	assert.NotNil(t, c.blobs)
 }
 
-type fakeCloser struct {
-	called bool
-	err    error
-}
-
-func (f *fakeCloser) Close() error {
-	f.called = true
-	return f.err
-}
-
-type fakeStoreCloser struct {
-	asynxModels.Store
-	closer *fakeCloser
-}
-
-func (f fakeStoreCloser) Close() error { return f.closer.Close() }
-
-type notACloserStore struct {
-	asynxModels.Store
-}
-
-func TestCloseEventStore_ClosesWhenImplemented(t *testing.T) {
-	fc := &fakeCloser{}
-	assert.NoError(t, closeEventStore(fakeStoreCloser{closer: fc}))
-	assert.True(t, fc.called)
-}
-
-func TestCloseEventStore_PropagatesCloseError(t *testing.T) {
-	wantErr := errors.New("boom")
-	fc := &fakeCloser{err: wantErr}
-	assert.ErrorIs(t, closeEventStore(fakeStoreCloser{closer: fc}), wantErr)
-}
-
-func TestCloseEventStore_NoopWhenNotACloser(t *testing.T) {
-	assert.NoError(t, closeEventStore(notACloserStore{}))
-}
-
-func TestCloseViewDB_ErrorOnInvalidConnPool(t *testing.T) {
-	err := closeViewDB(&gormdb.DB{Config: &gormdb.Config{}})
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "db handle")
-}
-
-func TestClose_PropagatesGlobalViewCloseError(t *testing.T) {
+func TestClose_PropagatesAStoreCloseError(t *testing.T) {
 	c, err := New(WithHomeDir(t.TempDir()))
 	require.NoError(t, err)
+	c.closers = append(c.closers, failingClose)
 
-	c.globalView = &gormdb.DB{Config: &gormdb.Config{}}
-
-	closeErr := c.Close()
-	assert.Error(t, closeErr)
-	assert.Contains(t, closeErr.Error(), "close global view")
+	assert.ErrorIs(t, c.Close(), errClose)
 }
