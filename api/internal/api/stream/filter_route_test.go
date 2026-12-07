@@ -1,0 +1,52 @@
+package stream_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/char2cs/crowbar/api/internal/api/stream"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+)
+
+func clientHolding(
+	scopes ...stream.Scope,
+) (
+	f *stream.Filter,
+) {
+	f = stream.NewFilter()
+	for _, s := range scopes {
+		f.Hold(s)
+	}
+	return f
+}
+
+func TestFilter_MatchingDeliversAFactOnlyToTheClientsOfItsScopes(t *testing.T) {
+	first := clientHolding(
+		stream.Scope{Kind: stream.ScopeSpace, Key: "s1"},
+		stream.Scope{Kind: stream.ScopeChat, Key: "t1"},
+	)
+	second := clientHolding(
+		stream.Scope{Kind: stream.ScopeSpace, Key: "s2"},
+		stream.Scope{Kind: stream.ScopeOperations},
+	)
+	tests := []struct {
+		name   string
+		fact   event.Fact
+		first  []string
+		second []string
+	}{
+		{"space fact", event.Fact{Name: event.FolderChanged, Space: "s1", Target: "f1"}, []string{"space:s1"}, nil},
+		{"other space fact", event.Fact{Name: event.FolderChanged, Space: "s2"}, nil, []string{"space:s2"}},
+		{"thread fact reaches space and chat", event.Fact{Name: event.ThreadChanged, Space: "s1", Target: "t1"}, []string{"space:s1", "chat:t1"}, nil},
+		{"thread fact of an unwatched chat", event.Fact{Name: event.ThreadChanged, Space: "s1", Target: "t9"}, []string{"space:s1"}, nil},
+		{"operation lapse", event.Fact{Name: event.OperationLapsed, Target: "o1"}, nil, []string{"operations"}},
+		{"fact of no scope", event.Fact{Name: event.SettingChanged}, nil, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.first, first.Matching(tt.fact))
+			assert.Equal(t, tt.second, second.Matching(tt.fact))
+		})
+	}
+}

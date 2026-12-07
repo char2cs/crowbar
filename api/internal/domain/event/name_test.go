@@ -34,6 +34,7 @@ func TestName_SignalsAreExactlyTheCoalescedOnes(t *testing.T) {
 		{event.DecorationsChanged, "decorations.changed", true},
 		{event.SlotChanged, "slot.changed", true},
 		{event.Timer, "timer", true},
+		{event.Resync, "resync", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.spelt, func(t *testing.T) {

@@ -25,7 +25,6 @@ import (
 
 const (
 	presenceSource    = "presence"
-	resyncName        = event.Name("resync")
 	relayInterval     = 50 * time.Millisecond
 	retentionInterval = time.Hour
 	liveCapacity      = 4096

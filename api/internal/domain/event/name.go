@@ -25,6 +25,7 @@ const (
 	DecorationsChanged Name = "decorations.changed"
 	SlotChanged        Name = "slot.changed"
 	Timer              Name = "timer"
+	Resync             Name = "resync"
 )
 
 func (n Name) String() string { return string(n) }
