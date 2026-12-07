@@ -7,11 +7,11 @@ import (
 )
 
 const (
-	genAbiFile   = "abi.go"
-	genTupleFile = "tuple.go"
-	genCodecFile = "codec.go"
-	genWorldFile = "world.go"
-	genGoSuffix  = ".go"
+	genAbiFile   = "abi_witbind.go"
+	genTupleFile = "tuple_witbind.go"
+	genCodecFile = "codec_witbind.go"
+	genWorldFile = "world_witbind.go"
+	genGoSuffix  = "_witbind.go"
 )
 
 func genTupleArities(entries []*genEntry) (arities []int) {

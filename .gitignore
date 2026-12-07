@@ -49,3 +49,4 @@ app/mobile/ios/.build/
 __pycache__/
 
 /.artifacts/
+*_witbind.go

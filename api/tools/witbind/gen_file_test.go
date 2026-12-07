@@ -10,8 +10,8 @@ func TestNewGenFile(t *testing.T) {
 		name   string
 		source string
 	}{
-		{name: "a.go", source: "package a\n"},
-		{name: "empty.go", source: ""},
+		{name: "a_witbind.go", source: "package a\n"},
+		{name: "empty_witbind.go", source: ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
