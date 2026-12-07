@@ -7,15 +7,14 @@ import (
 )
 
 const (
-	toolJoiner        = '_'
-	toolsDir          = "tools/"
-	schemaSuffix      = ".schema.json"
-	reasonToolName    = "must start with a lowercase letter and use lowercase letters, digits and underscores"
-	reasonToolCount   = "at most %d tools"
-	reasonToolLength  = "id and tool name together exceed %d characters"
-	reasonToolDesc    = "must be 1 to %d bytes"
-	reasonToolSchema  = "must be %s<name>%s"
-	reasonToolPathFmt = "tools/<name>.schema.json"
+	toolJoiner       = '_'
+	toolsDir         = "tools/"
+	schemaSuffix     = ".schema.json"
+	reasonToolName   = "must start with a lowercase letter and use lowercase letters, digits and underscores"
+	reasonToolCount  = "at most %d tools"
+	reasonToolLength = "id and tool name together exceed %d characters"
+	reasonToolDesc   = "must be 1 to %d bytes"
+	reasonToolSchema = "must be %s<name>%s"
 )
 
 func validateTools(parsed Manifest) error {

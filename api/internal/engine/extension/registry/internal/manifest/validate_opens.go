@@ -5,12 +5,11 @@ import (
 )
 
 const (
-	modeNew             = "new"
-	modeImport          = "import"
-	reasonOneTarget     = "must open exactly one of modal, new-thread, ide-tab or sidebar"
-	reasonModalOnly     = "on-close and when belong to a modal"
-	reasonNoModalOpens  = "a command never opens a modal"
-	reasonNewThreadMode = "new-thread needs a mode"
+	modeNew            = "new"
+	modeImport         = "import"
+	reasonOneTarget    = "must open exactly one of modal, new-thread, ide-tab or sidebar"
+	reasonModalOnly    = "on-close and when belong to a modal"
+	reasonNoModalOpens = "a command never opens a modal"
 )
 
 func validateOpens(
