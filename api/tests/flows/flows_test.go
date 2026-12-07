@@ -20,6 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/registry"
+	"github.com/char2cs/crowbar/api/tests/flows/shell"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
 
@@ -273,7 +274,7 @@ func TestFlows(t *testing.T) {
 		Start:     fault.StartProcess,
 		DiskFull:  variant.NewTmpfsMounter(diskFullBytes, fault.RunMount, fault.RunUnmount),
 		SlowFS:    variant.NewSlowMounter(fault.Delay(slowFSDelay)),
-		Launch:    variant.Unavailable,
+		Launch:    shell.NewLauncher(shell.ConfigFromEnv(os.Getenv, binary, engine.DefaultTimeouts())),
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), runDeadline)
 	defer cancel()

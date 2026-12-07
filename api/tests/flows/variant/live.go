@@ -131,7 +131,7 @@ func (l Live) connect(
 		Health:     hostHealth{host: host},
 		Shell:      shell,
 		Extensions: Extensions{Toggler: control, Crasher: control, Reinstaller: control},
-		Keep:       l.keeper(job, home),
+		Keep:       l.keeper(ctx, job, home, shell),
 	}, nil
 }
 
@@ -215,14 +215,17 @@ func (l Live) launchShell(
 }
 
 func (l Live) keeper(
+	ctx context.Context,
 	job Job,
 	home engine.Home,
+	shell Shell,
 ) func() error {
 	artifacts := engine.Artifacts{Dir: filepath.Join(l.config.Artifacts.Dir, jobDirName(job))}
 	return func() error {
 		return errors.Join(
 			artifacts.KeepFile(engineLogName, home.LogPath()),
 			artifacts.KeepFile(streamCaptureName, filepath.Join(home.Logs, streamCaptureName)),
+			keepScreenshot(ctx, artifacts, shell),
 		)
 	}
 }
