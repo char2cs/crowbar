@@ -1,0 +1,8 @@
+home.thread.branch-out: {method: POST, path: "/v0/projects/{projectId}/home/chats/{id}/branch-out"}
+home.thread.runner.hook: {method: POST, path: "/v0/projects/{projectId}/home/chats/runners/{segid}/hooks/{provider}/{event}"}
+home.thread.runner.mcp: {method: POST, path: "/v0/projects/{projectId}/home/chats/runners/{segid}/mcp"}
+relay.mcp: {method: POST, path: "/v0/relays/{relay}/mcp"}
+thread.branch: {method: PATCH, path: "/v0/projects/{projectId}/repos/{repoId}/chats/{id}/branch"}
+thread.branch-out: {method: POST, path: "/v0/projects/{projectId}/repos/{repoId}/chats/{id}/branch-out"}
+thread.runner.hook: {method: POST, path: "/v0/projects/{projectId}/repos/{repoId}/chats/runners/{segid}/hooks/{provider}/{event}"}
+thread.runner.mcp: {method: POST, path: "/v0/projects/{projectId}/repos/{repoId}/chats/runners/{segid}/mcp"}
