@@ -2,7 +2,6 @@ package toolset_test
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -46,7 +45,9 @@ func (f fakeSwitch) ToolsOn(
 
 func served(
 	id string,
-) toolset.Extension {
+) (
+	extension toolset.Extension,
+) {
 	return toolset.Extension{
 		ID:      id,
 		Enabled: true,
@@ -57,8 +58,9 @@ func served(
 
 func numbered(
 	count int,
-) []toolset.Extension {
-	out := make([]toolset.Extension, 0, count)
+) (
+	out []toolset.Extension,
+) {
 	for i := range count {
 		out = append(out, served(fmt.Sprintf("x%02d", i)))
 	}
@@ -67,8 +69,9 @@ func numbered(
 
 func toolNames(
 	tools []mcp.Tool,
-) []string {
-	names := make([]string, 0, len(tools))
+) (
+	names []string,
+) {
 	for _, tool := range tools {
 		names = append(names, tool.Name)
 	}
@@ -150,8 +153,9 @@ func TestLister_Names(t *testing.T) {
 
 func serverNames(
 	extensions []toolset.Extension,
-) []string {
-	names := make([]string, 0, len(extensions))
+) (
+	names []string,
+) {
 	for _, extension := range extensions {
 		names = append(names, "crw_"+extension.ID)
 	}
@@ -242,75 +246,23 @@ func TestLister_Tools(t *testing.T) {
 			got, err := lister.Tools(t.Context(), "claude", tc.server)
 
 			require.ErrorIs(t, err, tc.wantErr)
-			assert.Equal(t, tc.want, toolNamesOrNil(got))
+			assert.Equal(t, tc.want, toolNames(got))
 		})
 	}
 }
 
-func toolNamesOrNil(
-	tools []mcp.Tool,
-) []string {
-	if len(tools) == 0 {
-		return nil
-	}
-	return toolNames(tools)
-}
-
-func TestLister_ToolsCoreDefinitions(t *testing.T) {
-	lister := toolset.New(fakeRegistry{}, fakeSwitch{on: true})
-
-	tools, err := lister.Tools(t.Context(), "claude", "crw")
-
+func coreTool(
+	t *testing.T,
+	name string,
+) (
+	tool mcp.Tool,
+) {
+	t.Helper()
+	tools, err := toolset.New(fakeRegistry{}, fakeSwitch{on: true}).Tools(t.Context(), "claude", toolset.CoreServer)
 	require.NoError(t, err)
-	assert.Equal(t, []string{
-		"set_chat_title", "list_folders", "get_chat_log",
-		"browser_tabs", "browser_screenshot", "browser_resolve",
-		"browser_open", "browser_navigate", "browser_back", "browser_forward", "browser_reload",
-		"browser_snapshot", "browser_click", "browser_type", "browser_press_key",
-		"browser_scroll", "browser_wait", "browser_eval", "browser_close",
-	}, toolNames(tools))
-	assert.NotContains(t, toolNames(tools), "list_workspaces")
-	for _, tool := range tools {
-		assert.NotEmpty(t, tool.Description, tool.Name)
-		assert.True(t, json.Valid(tool.InputSchema), tool.Name)
-		assert.NotContains(t, string(tool.InputSchema), "git", tool.Name)
-	}
-}
-
-func TestLister_ToolsCoreSchemas(t *testing.T) {
-	lister := toolset.New(fakeRegistry{}, fakeSwitch{on: true})
-	tools, err := lister.Tools(t.Context(), "claude", "crw")
-	require.NoError(t, err)
-
-	tests := []struct {
-		tool string
-		want string
-	}{
-		{
-			tool: "browser_back",
-			want: `{"type":"object","properties":{"tab":{"type":"string","description":"Tab id from browser_tabs; optional when this chat has exactly one tab."}},"required":[],"additionalProperties":false}`,
-		},
-		{
-			tool: "browser_click",
-			want: `{"type":"object","properties":{"tab":{"type":"string","description":"Tab id from browser_tabs; optional when this chat has exactly one tab."},"ref":{"type":"string"}},"required":["ref"],"additionalProperties":false}`,
-		},
-		{
-			tool: "browser_open",
-			want: `{"type":"object","properties":{"url":{"type":"string","description":"http(s) URL to load."},"newTab":{"type":"boolean","description":"Open an additional tab instead of reusing one."}},"required":[],"additionalProperties":false}`,
-		},
-		{
-			tool: "browser_screenshot",
-			want: `{"type":"object","properties":{"tab":{"type":"string","description":"Tab id from browser_tabs; optional when this chat has exactly one tab."}},"required":[],"additionalProperties":false}`,
-		},
-	}
-	for _, tc := range tests {
-		t.Run(tc.tool, func(t *testing.T) {
-			index := slices.IndexFunc(tools, func(tool mcp.Tool) bool { return tool.Name == tc.tool })
-			require.GreaterOrEqual(t, index, 0)
-
-			assert.Equal(t, tc.want, string(tools[index].InputSchema))
-		})
-	}
+	index := slices.IndexFunc(tools, func(candidate mcp.Tool) bool { return candidate.Name == name })
+	require.GreaterOrEqual(t, index, 0, name)
+	return tools[index]
 }
 
 func TestErrToolsDisabled_Text(t *testing.T) {

@@ -68,8 +68,10 @@ func browserSpecs() []browserSpec {
 	}
 }
 
-func browserTools() []mcp.Tool {
-	tools := []mcp.Tool{
+func browserTools() (
+	tools []mcp.Tool,
+) {
+	tools = []mcp.Tool{
 		{
 			Name:        "browser_tabs",
 			Description: "List this chat's browser tabs: id, url, title, loading.",
