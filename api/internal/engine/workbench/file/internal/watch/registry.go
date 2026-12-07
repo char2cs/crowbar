@@ -32,30 +32,27 @@ func NewRegistry(
 	return r
 }
 
-func (r *Registry) WatchOwned(
+func (r *Registry) Watch(
 	path string,
 	key string,
 	ignoreGlobs []string,
 	ignorePatterns []string,
 ) error {
-	return r.watch(Spec{
+	spec := Spec{
 		Key:            key,
 		Root:           path,
 		IgnoreGlobs:    ignoreGlobs,
 		IgnorePatterns: ignorePatterns,
-		Owner:          true,
-	})
-}
-
-func (r *Registry) WatchViewer(
-	path string,
-	key string,
-	ignorePatterns []string,
-) error {
-	return r.watch(Spec{
-		Key:            key,
-		Root:           path,
-		IgnorePatterns: ignorePatterns,
+	}
+	proc, err := r.build(spec)
+	if err != nil {
+		return fmt.Errorf("watch: build %s: %w", key, err)
+	}
+	return r.owner.submit(func(
+		ctx context.Context,
+		handles map[string]*handle,
+	) {
+		r.apply(ctx, handles, spec, proc)
 	})
 }
 
@@ -72,21 +69,6 @@ func (r *Registry) Unwatch(
 
 func (r *Registry) Close() {
 	r.owner.close()
-}
-
-func (r *Registry) watch(
-	spec Spec,
-) error {
-	proc, err := r.build(spec)
-	if err != nil {
-		return fmt.Errorf("watch: build %s: %w", spec.Key, err)
-	}
-	return r.owner.submit(func(
-		ctx context.Context,
-		handles map[string]*handle,
-	) {
-		r.apply(ctx, handles, spec, proc)
-	})
 }
 
 func (r *Registry) shutdown(
@@ -178,11 +160,6 @@ func (r *Registry) release(
 		return
 	}
 	h.stopTimer()
-	if h.spec.Owner {
-		delete(handles, key)
-		r.live.Go(h.halt)
-		return
-	}
 	h.gen++
 	gen := h.gen
 	h.timer = r.newTimer(lingerDuration, func() { r.expire(key, gen) })

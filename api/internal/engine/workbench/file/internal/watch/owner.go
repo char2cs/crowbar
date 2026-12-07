@@ -21,8 +21,10 @@ func newOwner[S any](
 	name string,
 	state S,
 	shutdown func(S),
-) *owner[S] {
-	o := &owner[S]{
+) (
+	o *owner[S],
+) {
+	o = &owner[S]{
 		commands: make(chan func(context.Context, S)),
 		stopping: make(chan struct{}),
 		done:     make(chan struct{}),

@@ -1,11 +1,7 @@
 package watch
 
 type Matchers interface {
-	Viewer(
-		root string,
-		patterns []string,
-	) Matcher
-	Owner(
+	Skip(
 		root string,
 		patterns []string,
 	) Matcher
