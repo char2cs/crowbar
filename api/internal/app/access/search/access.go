@@ -3,21 +3,22 @@ package search
 import (
 	"context"
 
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/search"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 type Access interface {
 	Search(
 		ctx context.Context,
 		threadID string,
-		req workbench.SearchRequest,
+		req model.SearchRequestView,
 	) (
-		resp workbench.SearchResponse,
+		results []model.SearchResultView,
+		truncated bool,
 		err error,
 	)
 	Replace(
 		ctx context.Context,
 		threadID string,
-		req workbench.ReplaceRequest,
+		req model.ReplaceRequestView,
 	) error
 }

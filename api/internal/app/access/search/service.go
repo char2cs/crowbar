@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/search"
 )
 
@@ -26,22 +27,27 @@ type service struct {
 func (s *service) Search(
 	ctx context.Context,
 	threadID string,
-	req workbench.SearchRequest,
+	req model.SearchRequestView,
 ) (
-	resp workbench.SearchResponse,
+	results []model.SearchResultView,
+	truncated bool,
 	err error,
 ) {
 	place, skip, err := s.scope(ctx, threadID)
 	if err != nil {
-		return workbench.SearchResponse{}, err
+		return nil, false, err
 	}
-	return workbench.Search(ctx, place.Root, req, skip)
+	resp, err := workbench.Search(ctx, place.Root, searchRequest(req), skip)
+	if err != nil {
+		return nil, false, err
+	}
+	return resultViews(resp), resp.Truncated, nil
 }
 
 func (s *service) Replace(
 	ctx context.Context,
 	threadID string,
-	req workbench.ReplaceRequest,
+	req model.ReplaceRequestView,
 ) error {
 	place, skip, err := s.scope(ctx, threadID)
 	if err != nil {
@@ -50,7 +56,7 @@ func (s *service) Replace(
 	if err := s.checkWritable(ctx, place); err != nil {
 		return err
 	}
-	return workbench.Replace(ctx, place.Root, req, skip)
+	return workbench.Replace(ctx, place.Root, replaceRequest(req), skip)
 }
 
 func (s *service) scope(
@@ -89,4 +95,51 @@ func (s *service) checkWritable(
 		}
 	}
 	return nil
+}
+
+func searchRequest(
+	req model.SearchRequestView,
+) (
+	out workbench.SearchRequest,
+) {
+	return workbench.SearchRequest{
+		Query:         req.Query,
+		CaseSensitive: req.CaseSensitive,
+		WholeWord:     req.WholeWord,
+		Regex:         req.Regex,
+		Include:       req.Include,
+		Exclude:       req.Exclude,
+	}
+}
+
+func replaceRequest(
+	req model.ReplaceRequestView,
+) (
+	out workbench.ReplaceRequest,
+) {
+	return workbench.ReplaceRequest{
+		Query:         req.Query,
+		Replacement:   req.Replacement,
+		Scope:         req.Scope,
+		CaseSensitive: req.CaseSensitive,
+		WholeWord:     req.WholeWord,
+		Regex:         req.Regex,
+	}
+}
+
+func resultViews(
+	resp workbench.SearchResponse,
+) (
+	views []model.SearchResultView,
+) {
+	for _, result := range resp.Results {
+		views = append(views, model.SearchResultView{
+			FilePath:   result.FilePath,
+			LineNumber: result.LineNumber,
+			LineText:   result.LineText,
+			MatchStart: result.MatchStart,
+			MatchEnd:   result.MatchEnd,
+		})
+	}
+	return views
 }
