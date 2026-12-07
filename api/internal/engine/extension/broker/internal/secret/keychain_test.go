@@ -1,0 +1,205 @@
+package secret_test
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/secret"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+)
+
+type fakeBackend struct {
+	items map[string]string
+	fail  error
+}
+
+func newFakeBackend() *fakeBackend {
+	return &fakeBackend{items: map[string]string{}}
+}
+
+func (f *fakeBackend) Get(
+	key string,
+) (
+	value string,
+	err error,
+) {
+	if f.fail != nil {
+		return "", f.fail
+	}
+	value, ok := f.items[key]
+	if !ok {
+		return "", secret.ErrMissing
+	}
+	return value, nil
+}
+
+func (f *fakeBackend) Set(
+	key string,
+	value string,
+) error {
+	if f.fail != nil {
+		return f.fail
+	}
+	f.items[key] = value
+	return nil
+}
+
+func (f *fakeBackend) Delete(key string) error {
+	if f.fail != nil {
+		return f.fail
+	}
+	if _, ok := f.items[key]; !ok {
+		return secret.ErrMissing
+	}
+	delete(f.items, key)
+	return nil
+}
+
+func TestVaultRoundTrip(t *testing.T) {
+	backend := newFakeBackend()
+	vault := secret.New(backend)
+
+	require.NoError(t, vault.Set("git", "token", "s3cret"))
+	require.Equal(t, map[string]string{"crowbar.ext.git.token": "s3cret"}, backend.items)
+
+	value, found, err := vault.Get("git", "token")
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, "s3cret", value)
+
+	require.NoError(t, vault.Delete("git", "token"))
+	require.Empty(t, backend.items)
+}
+
+func TestVaultMissingItem(t *testing.T) {
+	vault := secret.New(newFakeBackend())
+
+	value, found, err := vault.Get("git", "absent")
+	require.NoError(t, err)
+	require.False(t, found)
+	require.Empty(t, value)
+	require.NoError(t, vault.Delete("git", "absent"))
+}
+
+func TestVaultIsolatesExtensions(t *testing.T) {
+	vault := secret.New(newFakeBackend())
+	require.NoError(t, vault.Set("git", "token", "one"))
+
+	_, found, err := vault.Get("other", "token")
+	require.NoError(t, err)
+	require.False(t, found)
+}
+
+func TestVaultRejectsInvalidNames(t *testing.T) {
+	tests := []struct {
+		name   string
+		secret string
+	}{
+		{name: "empty", secret: ""},
+		{name: "dot", secret: "a.b"},
+		{name: "slash", secret: "a/b"},
+		{name: "space", secret: "a b"},
+		{name: "too long", secret: strings.Repeat("a", 129)},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			backend := newFakeBackend()
+			vault := secret.New(backend)
+
+			require.ErrorIs(t, vault.Set("git", tc.secret, "v"), model.ErrInvalid)
+			_, _, err := vault.Get("git", tc.secret)
+			require.ErrorIs(t, err, model.ErrInvalid)
+			require.ErrorIs(t, vault.Delete("git", tc.secret), model.ErrInvalid)
+			require.Empty(t, backend.items)
+		})
+	}
+}
+
+func TestVaultBackendFailures(t *testing.T) {
+	tests := []struct {
+		name    string
+		failure error
+		check   func(t *testing.T, failures ...error)
+	}{
+		{name: "no keychain", failure: secret.ErrNoKeychain, check: requireUnavailable},
+		{name: "other failure", failure: errors.New("locked"), check: requireOpaque},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			backend := newFakeBackend()
+			backend.fail = tc.failure
+			vault := secret.New(backend)
+			_, _, getErr := vault.Get("git", "token")
+			setErr := vault.Set("git", "token", "hunter2")
+			deleteErr := vault.Delete("git", "token")
+
+			requireNoSecretLeak(t, getErr, setErr, deleteErr)
+			tc.check(t, getErr, setErr, deleteErr)
+		})
+	}
+}
+
+func requireNoSecretLeak(
+	t *testing.T,
+	failures ...error,
+) {
+	t.Helper()
+	for _, err := range failures {
+		require.Error(t, err)
+		require.NotContains(t, err.Error(), "hunter2")
+	}
+}
+
+func requireOpaque(
+	t *testing.T,
+	failures ...error,
+) {
+	t.Helper()
+	for _, err := range failures {
+		require.NotErrorIs(t, err, model.ErrUnavailable)
+	}
+}
+
+func requireUnavailable(
+	t *testing.T,
+	failures ...error,
+) {
+	t.Helper()
+	for _, err := range failures {
+		require.ErrorIs(t, err, model.ErrUnavailable)
+		var reason model.Unavailable
+		require.ErrorAs(t, err, &reason)
+		require.Equal(t, "no keychain on this host", reason.Reason)
+	}
+}
+
+func FuzzVaultName(f *testing.F) {
+	for _, seed := range []string{"token", "", "a.b", "../x", "a\x00b", "git.token"} {
+		f.Add(seed)
+	}
+	f.Fuzz(checkFuzzName)
+}
+
+func checkFuzzName(
+	t *testing.T,
+	name string,
+) {
+	backend := newFakeBackend()
+	vault := secret.New(backend)
+
+	err := vault.Set("git", name, "v")
+	if err != nil {
+		require.ErrorIs(t, err, model.ErrInvalid)
+		require.Empty(t, backend.items)
+		return
+	}
+	require.Equal(t, map[string]string{"crowbar.ext.git." + name: "v"}, backend.items)
+	require.NotContains(t, name, ".")
+	value, found, err := vault.Get("git", name)
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, "v", value)
+}
