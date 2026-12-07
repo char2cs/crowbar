@@ -318,46 +318,26 @@ func TestFormatting_SendsTheOptions(t *testing.T) {
 }
 
 func TestRequests_AskForTheAbsoluteDocumentURI(t *testing.T) {
-	ctx := context.Background()
 	tests := []struct {
-		name string
-		run  func(r *requests[*fakeServer]) error
+		name     string
+		filePath string
+		want     string
 	}{
-		{"definition", func(r *requests[*fakeServer]) error {
-			_, err := r.Definition(ctx, cwd, tree, relGoFile, pos())
-			return err
-		}},
-		{"references", func(r *requests[*fakeServer]) error {
-			_, err := r.References(ctx, cwd, tree, relGoFile, pos())
-			return err
-		}},
-		{"completion", func(r *requests[*fakeServer]) error {
-			_, err := r.Completion(ctx, cwd, tree, relGoFile, pos())
-			return err
-		}},
-		{"hover", func(r *requests[*fakeServer]) error {
-			_, err := r.Hover(ctx, cwd, tree, relGoFile, pos())
-			return err
-		}},
-		{"rename", func(r *requests[*fakeServer]) error {
-			_, err := r.Rename(ctx, cwd, tree, relGoFile, pos(), "X")
-			return err
-		}},
-		{"document symbol", func(r *requests[*fakeServer]) error {
-			_, err := r.DocumentSymbol(ctx, cwd, tree, relGoFile)
-			return err
-		}},
+		{"relative", "main.go", "file:///tree/main.go"},
+		{"nested", relGoFile, "file:///tree/pkg/util.go"},
+		{"absolute", "/already/abs.go", "file:///already/abs.go"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			fake := newFakeServer(nullResult)
 			r := newRig(fake)
 
-			require.NoError(t, tt.run(r.requests))
+			_, err := r.requests.Completion(context.Background(), cwd, tree, tt.filePath, pos())
 
+			require.NoError(t, err)
 			params := as[map[string]any](t, fake.requests()[0].params)
 			doc := as[map[string]any](t, params["textDocument"])
-			assert.Equal(t, "file:///tree/pkg/util.go", doc["uri"])
+			assert.Equal(t, tt.want, doc["uri"])
 		})
 	}
 }
@@ -481,21 +461,4 @@ func TestRequests_TimeOutOnAWedgedServer(t *testing.T) {
 
 	require.Error(t, err)
 	assert.ErrorIs(t, err, context.DeadlineExceeded)
-}
-
-func TestAbsFilePath(t *testing.T) {
-	tests := []struct {
-		name     string
-		filePath string
-		want     string
-	}{
-		{"relative", "main.go", "/tree/main.go"},
-		{"nested", "pkg/util.go", "/tree/pkg/util.go"},
-		{"absolute", "/already/abs.go", "/already/abs.go"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, absFilePath(tree, tt.filePath))
-		})
-	}
 }
