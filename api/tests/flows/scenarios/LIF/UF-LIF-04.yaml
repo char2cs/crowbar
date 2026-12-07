@@ -4,4 +4,4 @@ variants: []
 when:
   - get: {action: health.get, expect: {status: 200}}
 then:
-  - get: {action: health.get, expect: {status: 200}}
+  - get: {action: perf.get, expect: {status: 200, enabled: false}}
