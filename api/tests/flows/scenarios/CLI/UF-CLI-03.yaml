@@ -1,0 +1,11 @@
+id: UF-CLI-03
+surfaces: [cli]
+variants: [steady]
+when:
+  - cli:
+      args: [mcp, --relay, relay-1]
+      stdin: '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
+      exit: 0
+      stdout: '"jsonrpc"'
+then:
+  - cli: {args: [mcp, --relay, relay-1], stdin: "", exit: 0}

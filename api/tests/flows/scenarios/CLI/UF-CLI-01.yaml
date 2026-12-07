@@ -1,0 +1,12 @@
+id: UF-CLI-01
+surfaces: [cli, api]
+variants: [steady]
+given:
+  - space: main
+  - engine: {listen: [unix, tcp, tls]}
+when:
+  - cli: {args: [paths], exit: 0, stdout: '"socket"'}
+  - post: {action: access.set, args: {enabled: true, address: ""}, expect: {enabled: true}}
+then:
+  - get: {action: access.get, expect: {enabled: true}}
+  - cli: {args: [pair], exit: 0, stdout: "Fingerprint"}
