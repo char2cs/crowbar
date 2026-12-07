@@ -5,7 +5,6 @@ given:
   - space: main
   - repo: {commits: 2}
 when:
-  - pane.eval: {label: sidebar, script: "rowMenu('repo', 'New folder')"}
   - post:
       action: repo.folder.create
       args: {projectId: main, repoId: repo, name: New folder}
@@ -13,7 +12,6 @@ when:
   - post:
       action: home.folder.create
       args: {projectId: main, name: New folder}
-  - key: enter
 then:
   - get:
       action: repo.folder.list

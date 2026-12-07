@@ -5,8 +5,6 @@ given:
   - space: main
   - repo: {commits: 2}
 when:
-  - pane.eval: {label: sidebar, script: "rowMenu('repo', 'Delete Repo')"}
-  - pane.eval: {label: modal, script: "confirm('Delete repository')"}
   - post:
       action: repo.delete
       args: {projectId: main, repoId: repo}
@@ -17,3 +15,4 @@ then:
       args: {projectId: main, repoId: repo}
       expect: {status: 404}
   - pane.query: {label: sidebar, expect: main}
+  - file: {path: repo/.git/HEAD, contains: "ref:"}

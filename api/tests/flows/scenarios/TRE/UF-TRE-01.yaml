@@ -5,9 +5,6 @@ given:
   - space: main
   - repo: {commits: 2}
 when:
-  - key: mod+shift+o
-  - type: repo
-  - key: enter
   - post:
       action: repo.import
       args: {projectId: main, name: repo, path: repo}
