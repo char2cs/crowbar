@@ -18,7 +18,7 @@ use crate::stream::dial::{Dial, Opening};
 
 const RELAY_SUBPROTOCOL: &str = "crowbar.relay.v1";
 const TOKEN_PREFIX: &str = "crowbar.token.";
-const STREAM_PATH: &str = "/v0/stream";
+const STREAM_PATH: &str = "/v1/stream";
 const QUEUE: usize = 1024;
 
 pub struct RelayDial {
@@ -196,7 +196,7 @@ mod tests {
         let server = tokio::spawn(serve(server_io));
         let mut connection = handshake(
             client_io,
-            ("ws://127.0.0.1:1/v0/stream", "crowbar://local"),
+            ("ws://127.0.0.1:1/v1/stream", "crowbar://local"),
             "tok",
         )
         .await
@@ -225,7 +225,7 @@ mod tests {
         drop(server_io);
         let failed = handshake(
             client_io,
-            ("ws://127.0.0.1:1/v0/stream", "crowbar://local"),
+            ("ws://127.0.0.1:1/v1/stream", "crowbar://local"),
             "t",
         )
         .await;
