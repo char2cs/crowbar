@@ -85,7 +85,7 @@ func rules() []rule {
 		ownRootRule,
 		leafRule,
 		onlyLayers(LayerDomain, domainReason, LayerDomain),
-		onlyLayers(LayerCore, coreReason, LayerDomain),
+		onlyLayers(LayerCore, coreReason, LayerDomain, LayerCore),
 		onlyLayers(LayerAdapter, adapterReason, LayerDomain, LayerCore),
 		engineRule,
 		agentStageRule,

@@ -7,7 +7,7 @@ import (
 
 const (
 	domainReason  = "domain imports nothing internal"
-	coreReason    = "core imports domain only"
+	coreReason    = "core imports domain and core only"
 	adapterReason = "adapter imports domain and core only"
 	adapterBase   = "adapter/store"
 )

@@ -63,7 +63,7 @@ func TestRun(t *testing.T) {
 	want := []string{
 		"internal/adapter/adapter.go:5  rule 17  imports app/usecase/thread: adapter imports domain and core only",
 		"internal/app/usecase/thread/thread.go:5  rule 17  imports app/usecase/folder: usecase imports flow, repository and engine roots only, never another usecase",
-		"internal/core/config/config.go:5  rule 17  imports adapter: core imports domain only",
+		"internal/core/config/config.go:5  rule 17  imports adapter: core imports domain and core only",
 		"internal/engine/agent/agent.go:6  rule 17  imports engine/bus: an engine never imports another engine; declare a port",
 		"internal/engine/agent/internal/thread/thread.go:5  rule 17  imports engine/agent: an engine stage never imports its own root",
 		"tests/boot/boot.go:5  rule 17  imports api: only internal.go and cmd import api",
