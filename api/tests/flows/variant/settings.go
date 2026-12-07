@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
 const (
@@ -16,6 +18,10 @@ const (
 	EnvJUnit     = "CROWBAR_FLOWS_JUNIT"
 	EnvArtifacts = "CROWBAR_FLOWS_ARTIFACTS"
 	EnvAPI       = "CROWBAR_FLOWS_API"
+	EnvIDs       = "CROWBAR_FLOWS_IDS"
+	EnvTags      = "CROWBAR_FLOWS_TAGS"
+	EnvSmoke     = "CROWBAR_FLOWS_SMOKE"
+	EnvDeadline  = "CROWBAR_FLOWS_DEADLINE"
 
 	defaultWorkers = 4
 )
@@ -30,6 +36,10 @@ type Settings struct {
 	Version   engine.APIVersion
 	JUnit     string
 	Artifacts string
+	IDs       []scenario.ID
+	Tags      []scenario.Tag
+	Smoke     []scenario.ID
+	Deadline  time.Duration
 }
 
 func SettingsFromEnv(
@@ -60,7 +70,45 @@ func SettingsFromEnv(
 	if settings.Version, err = versionOrDefault(lookup(EnvAPI)); err != nil {
 		return Settings{}, err
 	}
+	if err = settings.parseSelection(lookup); err != nil {
+		return Settings{}, err
+	}
 	return settings, nil
+}
+
+func (s *Settings) parseSelection(
+	lookup func(string) string,
+) (
+	err error,
+) {
+	if s.IDs, err = parseIDs(EnvIDs, lookup(EnvIDs), nil); err != nil {
+		return err
+	}
+	if s.Tags, err = parseTags(EnvTags, lookup(EnvTags)); err != nil {
+		return err
+	}
+	if s.Smoke, err = parseIDs(EnvSmoke, lookup(EnvSmoke), defaultSmoke()); err != nil {
+		return err
+	}
+	s.Deadline, err = deadlineOrDefault(lookup(EnvDeadline), s.Mode.Deadline())
+	return err
+}
+
+func deadlineOrDefault(
+	text string,
+	fallback time.Duration,
+) (
+	deadline time.Duration,
+	err error,
+) {
+	if text == "" {
+		return fallback, nil
+	}
+	deadline, err = time.ParseDuration(text)
+	if err != nil || deadline <= 0 {
+		return 0, fmt.Errorf("setting %s: %q: %w", EnvDeadline, text, ErrInvalidSetting)
+	}
+	return deadline, nil
 }
 
 func modeOrDefault(

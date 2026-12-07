@@ -18,10 +18,11 @@ import (
 )
 
 const (
-	apiDir       = "../.."
-	v0Dir        = "binding/v0"
-	v0PathPrefix = "/v0/"
-	extensionRow = `  - id: UF-EXT-01
+	apiDir        = "../.."
+	v0Dir         = "binding/v0"
+	v0PathPrefix  = "/v0/"
+	buildDeadline = 10 * time.Minute
+	extensionRow  = `  - id: UF-EXT-01
     area: EXT
     destination: "shell"
 `
@@ -148,7 +149,7 @@ func TestBaseline(t *testing.T) {
 	if os.Getenv(flow.EnvBaseline) == "" {
 		t.Skipf("set %s to run the develop baseline recipe", flow.EnvBaseline)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), runDeadline)
+	ctx, cancel := context.WithTimeout(context.Background(), buildDeadline)
 	defer cancel()
 	binary, err := engine.Builder{APIDir: apiDir, OutDir: t.TempDir()}.Build(ctx)
 	require.NoError(t, err)

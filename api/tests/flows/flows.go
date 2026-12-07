@@ -81,15 +81,16 @@ func expandLive(
 	err error,
 ) {
 	for _, entry := range flows.Live() {
-		if held.Contains(entry.ID) || !settings.Shard.Owns(entry.ID) {
+		declared := found[entry.ID]
+		excluded := held.Contains(entry.ID) || !settings.Shard.Owns(entry.ID)
+		if excluded || !settings.Selects(declared) {
 			continue
 		}
-		declared := found[entry.ID]
 		cases, expandErr := variant.Expand(entry, declared)
 		if expandErr != nil {
 			return nil, expandErr
 		}
-		for _, selected := range variant.Select(cases, settings.Mode) {
+		for _, selected := range variant.Select(cases, settings.Mode, settings.Smoke) {
 			jobs = append(jobs, variant.Job{Case: selected, Scenario: declared})
 		}
 	}

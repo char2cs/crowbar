@@ -28,7 +28,7 @@ flows_build() {
 }
 
 flows_suite() {
-	local bin=$1 mode=$2 shard=$3 repeat=$4 out=$5 name=$6
+	local bin=$1 mode=$2 shard=$3 repeat=$4 out=$5 name=$6 backstop=$7
 	(
 		cd "$api_root" &&
 			CROWBAR_FLOWS_BIN="$bin" \
@@ -37,16 +37,23 @@ flows_suite() {
 				CROWBAR_FLOWS_REPEAT="$repeat" \
 				CROWBAR_FLOWS_JUNIT="$out/$name.xml" \
 				CROWBAR_FLOWS_ARTIFACTS="$out/$name-artifacts" \
-				go test -count=1 -timeout 45m -run '^TestFlows$' ./tests/flows
+				go test -count=1 -timeout "$backstop" -run '^TestFlows$' ./tests/flows
 	) >"$out/$name.log" 2>&1
 }
 
+export_smoke() {
+	local smoke=${1:-}
+	if [[ -n $smoke ]]; then
+		export CROWBAR_FLOWS_SMOKE=$smoke
+	fi
+}
+
 flows_sharded() {
-	local bin=$1 mode=$2 shards=$3 out=$4
+	local bin=$1 mode=$2 shards=$3 out=$4 backstop=$5
 	local index failed=0
 	local -a pids=()
 	for ((index = 1; index <= shards; index++)); do
-		flows_suite "$bin" "$mode" "$index/$shards" 1 "$out" "shard-$index" &
+		flows_suite "$bin" "$mode" "$index/$shards" 1 "$out" "shard-$index" "$backstop" &
 		pids+=("$!")
 	done
 	for pid in "${pids[@]}"; do
