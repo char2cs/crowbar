@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"syscall"
 
@@ -29,7 +30,10 @@ type fileBackend struct {
 
 func newFileBackend(
 	path string,
-) (backend, error) {
+) (
+	be backend,
+	err error,
+) {
 	fsw, err := fsnotify.NewWatcher()
 	if err != nil {
 		return nil, watchLimit(fmt.Errorf("new fsnotify watcher: %w", err))
@@ -42,11 +46,12 @@ func newFileBackend(
 		done:   make(chan struct{}),
 		exited: make(chan struct{}),
 	}
-	if err := b.arm(); err != nil {
+	if err = b.arm(); err != nil {
 		return nil, errors.Join(watchLimit(err), fsw.Close())
 	}
 	go b.relay()
-	return b, nil
+	be = b
+	return be, nil
 }
 
 func (b *fileBackend) events() <-chan event {
@@ -61,8 +66,7 @@ func (b *fileBackend) created(context.Context, string) {}
 
 func (b *fileBackend) removed(string) {}
 
-func (b *fileBackend) close() error {
-	var err error
+func (b *fileBackend) close() (err error) {
 	b.once.Do(func() {
 		close(b.done)
 		err = b.fsw.Close()
@@ -92,24 +96,59 @@ func (b *fileBackend) forward(
 	switch {
 	case evt.Name == b.path:
 		return b.send(evt.Op)
-	case evt.Name == b.watched && evt.Op&(fsnotify.Remove|fsnotify.Rename) != 0:
-		if b.watched == b.parent && !b.send(opRemove) {
-			return false
-		}
-		return b.rearm()
-	case b.watched != b.parent && evt.Op&fsnotify.Create != 0 && isUnder(b.parent, evt.Name):
+	case b.isWatchedDirGone(evt):
+		return b.followDirGone()
+	case b.isAncestorCreated(evt):
 		return b.rearm()
 	}
 	return true
 }
 
+func (b *fileBackend) isWatchedDirGone(
+	evt fsnotify.Event,
+) bool {
+	return evt.Name == b.watched && evt.Op&(fsnotify.Remove|fsnotify.Rename) != 0
+}
+
+func (b *fileBackend) isAncestorCreated(
+	evt fsnotify.Event,
+) bool {
+	if b.watched == b.parent {
+		return false
+	}
+	if evt.Op&fsnotify.Create == 0 {
+		return false
+	}
+	return isUnder(b.parent, evt.Name)
+}
+
+func (b *fileBackend) followDirGone() bool {
+	if b.watched == b.parent && !b.send(opRemove) {
+		return false
+	}
+	return b.rearm()
+}
+
 func (b *fileBackend) rearm() bool {
-	if err := b.arm(); err != nil {
-		if !errors.Is(err, fsnotify.ErrClosed) {
-			slog.Warn("watch: re-arm file watch", "path", b.path, "err", err)
-		}
+	err := b.arm()
+	if err != nil {
+		logRearmFailure(b.path, err)
 		return true
 	}
+	return b.reportRecreated()
+}
+
+func logRearmFailure(
+	path string,
+	err error,
+) {
+	if errors.Is(err, fsnotify.ErrClosed) {
+		return
+	}
+	slog.Warn("watch: re-arm file watch", "path", path, "err", err)
+}
+
+func (b *fileBackend) reportRecreated() bool {
 	if b.watched != b.parent {
 		return true
 	}
@@ -149,10 +188,13 @@ func (b *fileBackend) arm() error {
 	}
 }
 
-func (b *fileBackend) addNearest() (string, error) {
-	dir := b.parent
+func (b *fileBackend) addNearest() (
+	dir string,
+	err error,
+) {
+	dir = b.parent
 	for {
-		err := b.fsw.Add(dir)
+		err = b.fsw.Add(dir)
 		if err == nil {
 			return dir, nil
 		}
@@ -167,7 +209,11 @@ func (b *fileBackend) addNearest() (string, error) {
 func watchLimit(
 	err error,
 ) error {
-	if errors.Is(err, syscall.EMFILE) || errors.Is(err, syscall.ENFILE) || errors.Is(err, syscall.ENOSPC) {
+	exhausted := []error{syscall.EMFILE, syscall.ENFILE, syscall.ENOSPC}
+	isLimit := slices.ContainsFunc(exhausted, func(target error) bool {
+		return errors.Is(err, target)
+	})
+	if isLimit {
 		return fmt.Errorf("%w: %w", ErrWatchLimit, err)
 	}
 	return err

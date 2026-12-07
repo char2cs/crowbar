@@ -19,9 +19,9 @@ const emitBound = 10 * time.Second
 func followFile(
 	t *testing.T,
 	path string,
-) <-chan domain.FileChangeType {
+) (changes chan domain.FileChangeType) {
 	t.Helper()
-	changes := make(chan domain.FileChangeType, 64)
+	changes = make(chan domain.FileChangeType, 64)
 	w := watch.NewFileWatcher(path, func(change domain.FileChangeType) { changes <- change })
 	require.NoError(t, w.Start(t.Context()))
 	t.Cleanup(w.Stop)

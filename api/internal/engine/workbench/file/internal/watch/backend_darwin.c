@@ -1,4 +1,3 @@
-//go:build darwin && cgo
 
 #include <errno.h>
 #include <fcntl.h>

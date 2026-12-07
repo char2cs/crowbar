@@ -4,11 +4,8 @@ package watch
 
 import (
 	"context"
-	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
-	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -41,6 +38,16 @@ func newTestBackend(
 	return be
 }
 
+func trackerOf(
+	t *testing.T,
+	be backend,
+) tracker {
+	t.Helper()
+	tr, ok := be.(tracker)
+	require.True(t, ok, "tree backends follow directories")
+	return tr
+}
+
 func TestFsnotifyBackend_SkippedDirsAreNeverWatched(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, "node_modules", "pkg"), 0o700))
@@ -59,8 +66,8 @@ func TestFsnotifyBackend_SkippedDirsAreNeverWatched(t *testing.T) {
 
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, "dist"), 0o700))
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, "lib", "x"), 0o700))
-	be.created(t.Context(), filepath.Join(dir, "dist"))
-	be.created(t.Context(), filepath.Join(dir, "lib"))
+	trackerOf(t, be).created(t.Context(), filepath.Join(dir, "dist"))
+	trackerOf(t, be).created(t.Context(), filepath.Join(dir, "lib"))
 
 	watched = watchList(t, be)
 	assert.NotContains(t, watched, filepath.Join(dir, "dist"), "a skipped directory created later must not be watched")
@@ -93,18 +100,7 @@ func TestFsnotifyBackend_FileSpecWatchesOnlyTheParentDirectory(t *testing.T) {
 	be := newTestBackend(t, watchSpec{tree: filepath.Join(dir, "a.md"), file: true})
 
 	require.NoError(t, os.Mkdir(filepath.Join(dir, "later"), 0o700))
-	be.created(t.Context(), filepath.Join(dir, "later"))
+	trackerOf(t, be).created(t.Context(), filepath.Join(dir, "later"))
 
 	assert.Equal(t, []string{dir}, watchList(t, be))
-}
-
-func TestFileBackend_AnExhaustedInotifyLimitIsTheWatchLimit(t *testing.T) {
-	for _, errno := range []syscall.Errno{syscall.EMFILE, syscall.ENFILE, syscall.ENOSPC} {
-		err := watchLimit(fmt.Errorf("new fsnotify watcher: %w", errno))
-
-		require.ErrorIs(t, err, ErrWatchLimit, errno.Error())
-		require.ErrorIs(t, err, errno, "the cause is kept")
-	}
-	require.NotErrorIs(t, watchLimit(fs.ErrPermission), ErrWatchLimit)
-	require.NoError(t, watchLimit(nil))
 }

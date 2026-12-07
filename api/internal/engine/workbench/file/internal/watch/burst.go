@@ -33,8 +33,8 @@ func (b *burst) ready() <-chan time.Time {
 	return b.timer.C
 }
 
-func (b *burst) take() []event {
-	events := make([]event, 0, len(b.order))
+func (b *burst) take() (events []event) {
+	events = make([]event, 0, len(b.order))
 	for _, name := range b.order {
 		events = append(events, event{Name: name, Op: b.ops[name]})
 	}

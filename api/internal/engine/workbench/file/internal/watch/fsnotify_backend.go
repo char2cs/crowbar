@@ -9,22 +9,10 @@ import (
 	"io/fs"
 	"log/slog"
 	"path/filepath"
+	"slices"
 	"syscall"
 
 	"github.com/fsnotify/fsnotify"
-)
-
-type (
-	event = fsnotify.Event
-	op    = fsnotify.Op
-)
-
-const (
-	opCreate = fsnotify.Create
-	opWrite  = fsnotify.Write
-	opRemove = fsnotify.Remove
-	opRename = fsnotify.Rename
-	opChmod  = fsnotify.Chmod
 )
 
 type fsnotifyBackend struct {
@@ -35,22 +23,45 @@ type fsnotifyBackend struct {
 func newBackend(
 	ctx context.Context,
 	spec watchSpec,
-) (backend, error) {
+) (
+	be backend,
+	err error,
+) {
 	if spec.file {
 		return newFileBackend(spec.tree)
 	}
+	return newFsnotifyBackend(ctx, spec)
+}
+
+func newFsnotifyBackend(
+	ctx context.Context,
+	spec watchSpec,
+) (
+	be backend,
+	err error,
+) {
 	fsw, err := fsnotify.NewWatcher()
 	if err != nil {
 		return nil, fmt.Errorf("new fsnotify watcher: %w", err)
 	}
 	b := &fsnotifyBackend{fsw: fsw, spec: spec}
-	if err := b.addRecursive(ctx, spec.tree); err != nil {
-		return nil, errors.Join(fmt.Errorf("add recursive %s: %w", spec.tree, err), fsw.Close())
+	if err = b.arm(ctx); err != nil {
+		return nil, errors.Join(err, fsw.Close())
 	}
-	for _, anchor := range spec.anchors {
+	be = b
+	return be, nil
+}
+
+func (b *fsnotifyBackend) arm(
+	ctx context.Context,
+) error {
+	if err := b.addRecursive(ctx, b.spec.tree); err != nil {
+		return fmt.Errorf("add recursive %s: %w", b.spec.tree, err)
+	}
+	for _, anchor := range b.spec.anchors {
 		b.watchBestEffort(filepath.Dir(anchor))
 	}
-	return b, nil
+	return nil
 }
 
 func (b *fsnotifyBackend) events() <-chan event {
@@ -95,9 +106,15 @@ func dropWatch(
 	path string,
 ) {
 	err := fsw.Remove(path)
-	if err != nil && !errors.Is(err, fsnotify.ErrNonExistentWatch) && !errors.Is(err, syscall.EINVAL) {
+	if err != nil && !isGoneWatch(err) {
 		slog.Warn("watch: drop watch", "path", path, "err", err)
 	}
+}
+
+func isGoneWatch(
+	err error,
+) bool {
+	return errors.Is(err, fsnotify.ErrNonExistentWatch) || errors.Is(err, syscall.EINVAL)
 }
 
 func (b *fsnotifyBackend) close() error {
@@ -108,9 +125,20 @@ func (b *fsnotifyBackend) addRecursive(
 	ctx context.Context,
 	root string,
 ) error {
-	return filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
+	return filepath.WalkDir(root, func(
+		path string,
+		d fs.DirEntry,
+		walkErr error,
+	) error {
 		return b.visit(ctx, path, d, walkErr)
 	})
+}
+
+func isWalkableDir(
+	d fs.DirEntry,
+	walkErr error,
+) bool {
+	return walkErr == nil && d.IsDir()
 }
 
 func (b *fsnotifyBackend) visit(
@@ -119,7 +147,7 @@ func (b *fsnotifyBackend) visit(
 	d fs.DirEntry,
 	walkErr error,
 ) error {
-	if walkErr != nil || !d.IsDir() {
+	if !isWalkableDir(d, walkErr) {
 		return nil
 	}
 	if ctxErr := ctx.Err(); ctxErr != nil {
@@ -147,8 +175,17 @@ func (b *fsnotifyBackend) add(
 	dir string,
 ) error {
 	err := b.fsw.Add(dir)
-	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, fs.ErrPermission) || errors.Is(err, fsnotify.ErrClosed) {
+	if isIgnorableAddError(err) {
 		return nil
 	}
 	return err
+}
+
+func isIgnorableAddError(
+	err error,
+) bool {
+	ignorable := []error{fs.ErrNotExist, fs.ErrPermission, fsnotify.ErrClosed}
+	return slices.ContainsFunc(ignorable, func(target error) bool {
+		return errors.Is(err, target)
+	})
 }

@@ -85,24 +85,45 @@ func (w *FileWatcher) loop(
 	pending := newBurst()
 	defer pending.stop()
 	events, errs := be.events(), be.errors()
-	for {
-		select {
-		case evt, ok := <-events:
-			if !ok {
-				return
-			}
-			pending.add(w.path, evt.Op)
-		case _, ok := <-errs:
-			if !ok {
-				errs = nil
-			}
-		case <-pending.ready():
-			for _, evt := range pending.take() {
-				w.emit(classifyChange(evt.Op))
-			}
-		case <-ctx.Done():
-			return
+	for more := true; more; {
+		errs, more = w.step(ctx, pending, events, errs)
+	}
+}
+
+func (w *FileWatcher) step(
+	ctx context.Context,
+	pending *burst,
+	events <-chan event,
+	errs <-chan error,
+) (
+	remaining <-chan error,
+	more bool,
+) {
+	select {
+	case evt, ok := <-events:
+		if !ok {
+			return errs, false
 		}
+		pending.add(w.path, evt.Op)
+		return errs, true
+	case _, ok := <-errs:
+		if !ok {
+			return nil, true
+		}
+		return errs, true
+	case <-pending.ready():
+		w.flush(pending)
+		return errs, true
+	case <-ctx.Done():
+		return errs, false
+	}
+}
+
+func (w *FileWatcher) flush(
+	pending *burst,
+) {
+	for _, evt := range pending.take() {
+		w.emit(classifyChange(evt.Op))
 	}
 }
 
