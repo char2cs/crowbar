@@ -18,9 +18,6 @@ func (c TemplateCtx) HookURL() string {
 		return ""
 	}
 	scope := "/v0/projects/" + c.ProjectID + "/home"
-	if c.RepoID != "" {
-		scope = "/v0/projects/" + c.ProjectID + "/repos/" + c.RepoID
-	}
 	return c.HookBase + scope + "/chats/runners/" + c.Segid + "/hooks/" + c.Provider
 }
 
@@ -36,10 +33,7 @@ func (c TemplateCtx) RelayTokenFile() string {
 }
 
 func (c TemplateCtx) ScopeFlags() string {
-	flags := "--project=" + c.ProjectID + " --workspace=" + c.WorkspaceID
-	if c.RepoID != "" {
-		flags += " --repo=" + c.RepoID
-	}
+	flags := "--project=" + c.ProjectID
 	if c.CrowbarHome != "" {
 		flags += " --home=" + shellWord(c.CrowbarHome)
 	}
@@ -94,8 +88,6 @@ func (c TemplateCtx) pairs() []string {
 		"{relay_token}", c.RelayToken,
 		"{provider}", c.Provider,
 		"{project_id}", c.ProjectID,
-		"{repo_id}", c.RepoID,
-		"{workspace_id}", c.WorkspaceID,
 		"{session_id}", c.Session,
 	}
 }

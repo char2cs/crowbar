@@ -4,7 +4,6 @@ import "time"
 
 type Runner struct {
 	ID              string `json:"id"`
-	WorkspaceID     string `json:"workspaceId"`
 	ProviderID      string `json:"providerId"`
 	TerminalSession string `json:"terminalSessionId"`
 

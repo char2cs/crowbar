@@ -29,10 +29,8 @@ type TemplateCtx struct {
 
 	HookBase string
 
-	Provider    string
-	ProjectID   string
-	RepoID      string
-	WorkspaceID string
+	Provider  string
+	ProjectID string
 
 	CrowbarHome string
 

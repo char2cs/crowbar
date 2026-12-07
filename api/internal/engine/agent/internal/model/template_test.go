@@ -8,9 +8,9 @@ import (
 )
 
 func TestScopeFlags_IncludesHome(t *testing.T) {
-	c := model.TemplateCtx{ProjectID: "p1", WorkspaceID: "w1", CrowbarHome: "/Users/x/.crowbar"}
+	c := model.TemplateCtx{ProjectID: "p1", CrowbarHome: "/Users/x/.crowbar"}
 	got := c.ScopeFlags()
-	want := "--project=p1 --workspace=w1 --home=/Users/x/.crowbar"
+	want := "--project=p1 --home=/Users/x/.crowbar"
 	if got != want {
 		t.Fatalf("ScopeFlags() = %q, want %q", got, want)
 	}
@@ -18,10 +18,10 @@ func TestScopeFlags_IncludesHome(t *testing.T) {
 
 func TestScopeFlags_HandsCallbacksTheDaemonAddress(t *testing.T) {
 	for host, want := range map[string]string{
-		"unix:///tmp/crowbar-abc.sock": "--project=p1 --workspace=w1 --home=/Users/x/.crowbar --host=unix:///tmp/crowbar-abc.sock",
-		"tcp://127.0.0.1:3737":         "--project=p1 --workspace=w1 --home=/Users/x/.crowbar --host=tcp://127.0.0.1:3737",
+		"unix:///tmp/crowbar-abc.sock": "--project=p1 --home=/Users/x/.crowbar --host=unix:///tmp/crowbar-abc.sock",
+		"tcp://127.0.0.1:3737":         "--project=p1 --home=/Users/x/.crowbar --host=tcp://127.0.0.1:3737",
 	} {
-		c := model.TemplateCtx{ProjectID: "p1", WorkspaceID: "w1", CrowbarHome: "/Users/x/.crowbar", DaemonHost: host}
+		c := model.TemplateCtx{ProjectID: "p1", CrowbarHome: "/Users/x/.crowbar", DaemonHost: host}
 		if got := c.ScopeFlags(); got != want {
 			t.Fatalf("ScopeFlags() = %q, want %q", got, want)
 		}
@@ -32,9 +32,9 @@ func TestScopeFlags_HandsCallbacksTheDaemonAddress(t *testing.T) {
 }
 
 func TestScopeFlags_QuotesADaemonSocketWithASpace(t *testing.T) {
-	c := model.TemplateCtx{ProjectID: "p1", WorkspaceID: "w1", DaemonHost: "unix:///tmp/a b.sock"}
+	c := model.TemplateCtx{ProjectID: "p1", DaemonHost: "unix:///tmp/a b.sock"}
 	got := c.ScopeFlags()
-	want := "--project=p1 --workspace=w1 --host='unix:///tmp/a b.sock'"
+	want := "--project=p1 --host='unix:///tmp/a b.sock'"
 	if got != want {
 		t.Fatalf("ScopeFlags() = %q, want %q", got, want)
 	}
@@ -43,7 +43,7 @@ func TestScopeFlags_QuotesADaemonSocketWithASpace(t *testing.T) {
 func TestRelayVars_RenderTheBindingsIdentityAndTokenFile(t *testing.T) {
 	c := model.TemplateCtx{
 		RelayID: "R1", RelayDir: "/crow/chats/c1/relay", RelayToken: "TOK",
-		Segid: "runner-1", Tmp: "/crow/runners/runner-1", WorkspaceID: "w1", ProjectID: "p1", RepoID: "r1",
+		Segid: "runner-1", Tmp: "/crow/runners/runner-1", ProjectID: "p1",
 	}
 	r := c.Replacer()
 
@@ -62,9 +62,9 @@ func TestRelayVars_RenderTheBindingsIdentityAndTokenFile(t *testing.T) {
 }
 
 func TestScopeFlags_OmitsHomeWhenEmpty(t *testing.T) {
-	c := model.TemplateCtx{ProjectID: "p1", WorkspaceID: "w1"}
+	c := model.TemplateCtx{ProjectID: "p1"}
 	got := c.ScopeFlags()
-	want := "--project=p1 --workspace=w1"
+	want := "--project=p1"
 	if got != want {
 		t.Fatalf("ScopeFlags() = %q, want %q", got, want)
 	}
@@ -80,11 +80,11 @@ func TestReplacer_ExpandsCrowbarHome(t *testing.T) {
 
 func TestHookCommandValues_SurviveAShell(t *testing.T) {
 	c := model.TemplateCtx{
-		ProjectID: "p1", WorkspaceID: "w1",
+		ProjectID:   "p1",
 		CrowbarHome: "/Users/Jo Smith/.crowbar", CrowbarBin: "/Users/Jo Smith/.crowbar/bin/crowbar",
 	}
 	got := c.Replacer().Replace("{scope_flags}")
-	want := "--project=p1 --workspace=w1 --home='/Users/Jo Smith/.crowbar'"
+	want := "--project=p1 --home='/Users/Jo Smith/.crowbar'"
 	if got != want {
 		t.Fatalf("scope flags = %q, want %q", got, want)
 	}
@@ -98,11 +98,6 @@ func TestHookURL_ScopesToTheRunnerLikeTheRelayDid(t *testing.T) {
 		HookBase: "http://127.0.0.1:4242", ProjectID: "p1", Segid: "seg-1", Provider: "claude",
 	}
 
-	repo := base
-	repo.RepoID = "r1"
-	if got, want := repo.HookURL(), "http://127.0.0.1:4242/v0/projects/p1/repos/r1/chats/runners/seg-1/hooks/claude"; got != want {
-		t.Fatalf("HookURL() = %q, want %q", got, want)
-	}
 	if got, want := base.HookURL(), "http://127.0.0.1:4242/v0/projects/p1/home/chats/runners/seg-1/hooks/claude"; got != want {
 		t.Fatalf("HookURL() for a project home = %q, want %q", got, want)
 	}
@@ -112,9 +107,9 @@ func TestHookURL_ScopesToTheRunnerLikeTheRelayDid(t *testing.T) {
 }
 
 func TestReplacer_ExpandsTheHookURL(t *testing.T) {
-	c := model.TemplateCtx{HookBase: "http://127.0.0.1:1", ProjectID: "p", RepoID: "r", Segid: "s", Provider: "codex"}
+	c := model.TemplateCtx{HookBase: "http://127.0.0.1:1", ProjectID: "p", Segid: "s", Provider: "codex"}
 	got := c.Replacer().Replace("{hook_url}/tool_pre")
-	want := "http://127.0.0.1:1/v0/projects/p/repos/r/chats/runners/s/hooks/codex/tool_pre"
+	want := "http://127.0.0.1:1/v0/projects/p/home/chats/runners/s/hooks/codex/tool_pre"
 	if got != want {
 		t.Fatalf("{hook_url} expanded to %q, want %q", got, want)
 	}
