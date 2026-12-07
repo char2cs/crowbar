@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	accessterminal "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
@@ -50,25 +51,45 @@ func (w *fakeProfileWriter) DeleteProfile(
 }
 
 func TestProfileEditor_Create(t *testing.T) {
-	writer := &fakeProfileWriter{}
-	profile := workbench.Profile{Name: "zsh"}
+	tests := []struct {
+		name string
+		view model.TerminalProfileView
+		want workbench.Profile
+	}{
+		{
+			name: "every field maps to the workbench profile",
+			view: model.TerminalProfileView{Name: "zsh", Shell: "/bin/zsh", StartupDirectory: "/work", StartupCommands: []string{"clear"}, Icon: "terminal", Color: "#ff0000"},
+			want: workbench.Profile{Name: "zsh", Shell: "/bin/zsh", StartupDirectory: "/work", StartupCommands: []string{"clear"}, Icon: "terminal", Color: "#ff0000"},
+		},
+		{
+			name: "an explicit id is passed through to the engine upsert",
+			view: model.TerminalProfileView{ID: "chosen", Name: "bash"},
+			want: workbench.Profile{ID: "chosen", Name: "bash"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			writer := &fakeProfileWriter{}
 
-	got, err := accessterminal.NewProfileEditor(writer).Create(context.Background(), profile)
+			got, err := accessterminal.NewProfileEditor(writer).Create(context.Background(), tt.view)
 
-	require.NoError(t, err)
-	assert.Equal(t, workbench.Profile{ID: "assigned", Name: "zsh"}, got)
-	assert.Equal(t, []workbench.Profile{profile}, writer.created)
+			require.NoError(t, err)
+			assert.Equal(t, "assigned", got.ID)
+			assert.Equal(t, tt.view.Name, got.Name)
+			assert.Equal(t, []workbench.Profile{tt.want}, writer.created)
+		})
+	}
 }
 
 func TestProfileEditor_Update(t *testing.T) {
 	writer := &fakeProfileWriter{}
-	profile := workbench.Profile{ID: "p1", Name: "zsh"}
+	view := model.TerminalProfileView{ID: "p1", Name: "zsh", Shell: "/bin/zsh"}
 
-	got, err := accessterminal.NewProfileEditor(writer).Update(context.Background(), profile)
+	got, err := accessterminal.NewProfileEditor(writer).Update(context.Background(), view)
 
 	require.NoError(t, err)
-	assert.Equal(t, profile, got)
-	assert.Equal(t, []workbench.Profile{profile}, writer.updated)
+	assert.Equal(t, view, got)
+	assert.Equal(t, []workbench.Profile{{ID: "p1", Name: "zsh", Shell: "/bin/zsh"}}, writer.updated)
 }
 
 func TestProfileEditor_Delete(t *testing.T) {
@@ -83,9 +104,11 @@ func TestProfileEditor_Delete(t *testing.T) {
 func TestProfileEditor_ReturnsEngineFailure(t *testing.T) {
 	editor := accessterminal.NewProfileEditor(&fakeProfileWriter{err: workbench.ErrProfileNotFound})
 
-	_, updateErr := editor.Update(context.Background(), workbench.Profile{ID: "missing"})
+	_, createErr := editor.Create(context.Background(), model.TerminalProfileView{Name: "x"})
+	_, updateErr := editor.Update(context.Background(), model.TerminalProfileView{ID: "missing"})
 	deleteErr := editor.Delete(context.Background(), "missing")
 
+	require.ErrorIs(t, createErr, workbench.ErrProfileNotFound)
 	require.ErrorIs(t, updateErr, workbench.ErrProfileNotFound)
 	require.ErrorIs(t, deleteErr, workbench.ErrProfileNotFound)
 }

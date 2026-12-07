@@ -3,22 +3,22 @@ package terminal
 import (
 	"context"
 
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 type ProfileEditor interface {
 	Create(
 		ctx context.Context,
-		profile workbench.Profile,
+		profile model.TerminalProfileView,
 	) (
-		workbench.Profile,
+		model.TerminalProfileView,
 		error,
 	)
 	Update(
 		ctx context.Context,
-		profile workbench.Profile,
+		profile model.TerminalProfileView,
 	) (
-		workbench.Profile,
+		model.TerminalProfileView,
 		error,
 	)
 	Delete(
