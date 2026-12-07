@@ -4,7 +4,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -15,7 +14,6 @@ import (
 	flow "github.com/char2cs/crowbar/api/tests/flows"
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
 
@@ -159,33 +157,7 @@ func TestBaseline(t *testing.T) {
 	config = flow.Baseline(config)
 	jobs, notApplicable, err := flow.PlanBaseline(os.DirFS("."), time.Now(), config)
 	require.NoError(t, err)
-	fixtures, err := filepath.Abs("fixtures")
-	require.NoError(t, err)
-	tables, err := binding.Load(os.DirFS("binding"))
-	require.NoError(t, err)
-	artifacts := config.Artifacts
-	if artifacts == "" {
-		artifacts = t.TempDir()
-	}
-	live := variant.NewLive(variant.Config{
-		Binary:    binary,
-		Version:   config.Version,
-		Timeouts:  engine.DefaultTimeouts(),
-		Scratch:   t.TempDir(),
-		Fixtures:  fixtures,
-		Artifacts: engine.Artifacts{Dir: artifacts},
-		Resolver:  tables,
-		Start:     fault.StartProcess,
-		DiskFull:  variant.NewTmpfsMounter(diskFullBytes, fault.RunMount, fault.RunUnmount),
-		SlowFS:    variant.NewSlowMounter(fault.Delay(slowFSDelay)),
-		Launch:    variant.Unavailable,
-	})
-	outcomes := variant.NewRunner(config.Workers, variant.NewPlayer(config.Version, live)).Run(ctx, jobs)
-	platform, err := variant.PlatformOf(runtime.GOOS)
-	require.NoError(t, err)
-	failed, err := conclude(t, config.JUnit, platform, append(outcomes, notApplicable...))
-	require.NoError(t, err)
-	for _, outcome := range failed {
+	for _, outcome := range runLive(t, binary, config, jobs, notApplicable) {
 		t.Errorf("%s %s: %v", outcome.Job.Case.ID, outcome.Job.Case.Name(), outcome.Err)
 	}
 }
