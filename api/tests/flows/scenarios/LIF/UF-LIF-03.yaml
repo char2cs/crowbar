@@ -1,0 +1,7 @@
+id: UF-LIF-03
+surfaces: [shell, api]
+variants: []
+when:
+  - key: mod+q
+then:
+  - get: {action: health.get, expect: {status: 200}}

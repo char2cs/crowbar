@@ -1,0 +1,7 @@
+id: UF-LIF-05
+surfaces: [api]
+variants: []
+when:
+  - get: {action: operation.delete, args: {id: unknown-operation}, expect: {status: 404}}
+then:
+  - get: {action: health.get, expect: {status: 200}}
