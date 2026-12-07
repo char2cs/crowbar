@@ -2,6 +2,8 @@ use crate::error::Result;
 use crate::host::handle::{Handle, RECEIVER};
 use crate::view::Snapshot;
 
+const QUERY: &str = include_str!("query.js");
+
 impl Handle {
     pub fn eval(
         &self,
@@ -16,6 +18,14 @@ impl Handle {
         reply: impl Fn(String) + Send + 'static,
     ) -> Result<()> {
         self.platform.ask(self.id, script, Box::new(reply))
+    }
+
+    pub fn query(
+        &self,
+        label: &str,
+        reply: impl Fn(String) + Send + 'static,
+    ) -> Result<()> {
+        self.ask(&query_script(label), reply)
     }
 
     pub fn navigate(
@@ -52,6 +62,11 @@ fn receive_script(text: &str) -> String {
     format!("window.{RECEIVER}&&window.{RECEIVER}({literal})")
 }
 
+fn query_script(label: &str) -> String {
+    let literal = serde_json::to_string(label).unwrap_or_else(|_| String::from("\"\""));
+    format!("({QUERY})({literal})")
+}
+
 #[cfg(test)]
 mod tests {
     use crate::backend::Call;
@@ -78,6 +93,16 @@ mod tests {
             .unwrap();
         mock.answer(view.id(), "2").unwrap();
         assert_eq!(answers.try_recv().as_deref(), Ok("2"));
+    }
+
+    #[test]
+    fn a_query_is_answered_with_what_the_page_found() {
+        let (mock, view) = handle();
+        let (sink, answers) = std::sync::mpsc::channel();
+        view.query("Send", move |text| sink.send(text).unwrap_or_default())
+            .unwrap();
+        mock.answer(view.id(), "[]").unwrap();
+        assert_eq!(answers.try_recv().as_deref(), Ok("[]"));
     }
 
     #[test]

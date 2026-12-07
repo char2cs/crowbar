@@ -98,6 +98,11 @@ pub(crate) struct ShellView {
 }
 
 impl ShellView {
+    #[cfg(feature = "automation")]
+    pub(crate) fn pane_host(&self) -> &panehost::PaneHost {
+        self.state.host()
+    }
+
     pub(crate) fn new(
         parts: ShellParts,
         window: &mut Window,
@@ -338,7 +343,7 @@ impl Render for ShellView {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use crate::shell::ports::preferences_store::PreferencesStore as _;
     use gpui::{AppContext as _, TestAppContext};
 
@@ -376,11 +381,11 @@ mod tests {
         assert!(pinned, "{inset:?}");
     }
 
-    pub(super) struct Opened {
-        pub(super) shell: Entity<ShellView>,
-        pub(super) window: gpui::VisualTestContext,
-        pub(super) mock: Rc<webview::MockPlatform>,
-        pub(super) pane: protocol::PaneId,
+    pub(crate) struct Opened {
+        pub(crate) shell: Entity<ShellView>,
+        pub(crate) window: gpui::VisualTestContext,
+        pub(crate) mock: Rc<webview::MockPlatform>,
+        pub(crate) pane: protocol::PaneId,
         preferences: Arc<crate::test_support::MemoryPreferences>,
         pub(super) space: Rc<crate::test_support::FakeSpace>,
         pub(super) quits: Rc<std::cell::Cell<usize>>,
@@ -408,7 +413,7 @@ mod tests {
         opened.window.run_until_parked();
     }
 
-    pub(super) fn open_shell(cx: &mut TestAppContext) -> Opened {
+    pub(crate) fn open_shell(cx: &mut TestAppContext) -> Opened {
         let rig = shell_rig(cx);
         settled(window_over(rig, cx))
     }

@@ -4,6 +4,7 @@ mod frame;
 mod input;
 mod job;
 mod outcome;
+mod pane;
 mod protocol;
 mod reply;
 mod request;
@@ -17,8 +18,8 @@ use std::sync::Arc;
 
 use gpui::{AnyWindowHandle, App};
 
-pub(crate) use crate::automation::driven_clock::DrivenClock;
 use crate::adapters::driver_socket;
+pub(crate) use crate::automation::driven_clock::DrivenClock;
 use crate::automation::driver::Driver;
 
 const SOCKET_FILE: &str = "driver.sock";
@@ -30,7 +31,9 @@ pub(crate) fn install(
 ) -> io::Result<()> {
     let (jobs, queue) = async_channel::unbounded();
     Driver::new(window, clock).serve(queue, cx);
-    driver_socket::listen(socket, move |stream| socket::serve_client(stream, jobs.clone()))
+    driver_socket::listen(socket, move |stream| {
+        socket::serve_client(stream, jobs.clone());
+    })
 }
 
 pub(crate) fn socket_path(

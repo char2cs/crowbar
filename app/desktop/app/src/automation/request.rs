@@ -11,6 +11,10 @@ pub(crate) enum Request {
     Type { text: String },
     #[serde(rename = "clock.advance")]
     ClockAdvance { millis: u64 },
+    #[serde(rename = "pane.query")]
+    PaneQuery { pane: String, label: String },
+    #[serde(rename = "pane.eval")]
+    PaneEval { pane: String, script: String },
     #[serde(rename = "screenshot")]
     Screenshot,
     #[serde(rename = "quit")]

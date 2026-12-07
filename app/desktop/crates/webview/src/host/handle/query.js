@@ -1,0 +1,1 @@
+label=>JSON.stringify([...document.querySelectorAll('[aria-label]')].filter(e=>e.getAttribute('aria-label')===label).map(e=>({role:e.getAttribute('role')||e.tagName.toLowerCase(),name:label,text:(e.textContent||'').trim(),disabled:e.matches(':disabled')||e.getAttribute('aria-disabled')==='true'})))

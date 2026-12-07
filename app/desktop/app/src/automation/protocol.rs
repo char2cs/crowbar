@@ -52,11 +52,38 @@ mod tests {
     }
 
     #[test]
+    fn pane_operations_parse_with_their_target() {
+        let cases: Vec<(&str, u64, Request)> = vec![
+            (
+                r#"{"id":7,"op":"pane.query","pane":"p1","label":"Send"}"#,
+                7,
+                Request::PaneQuery {
+                    pane: "p1".into(),
+                    label: "Send".into(),
+                },
+            ),
+            (
+                r#"{"id":8,"op":"pane.eval","pane":"p1","script":"1+1"}"#,
+                8,
+                Request::PaneEval {
+                    pane: "p1".into(),
+                    script: "1+1".into(),
+                },
+            ),
+        ];
+        for (line, id, request) in cases {
+            let frame = parse(line).unwrap();
+            assert_eq!((frame.id, frame.request), (id, request), "{line}");
+        }
+    }
+
+    #[test]
     fn a_bad_line_is_refused_under_the_id_it_carried() {
         const CASES: &[(&str, u64)] = &[
             ("not json", 0),
             (r#"{"id":7,"op":"dance"}"#, 7),
             (r#"{"id":8,"op":"keys"}"#, 8),
+            (r#"{"id":10,"op":"pane.query","pane":"p1"}"#, 10),
             (r#"{"op":"ready"}"#, 0),
         ];
         for &(line, id) in CASES {
@@ -70,6 +97,16 @@ mod tests {
     fn replies_serialise_flat_with_their_status() {
         let cases = [
             (Outcome::Done, r#"{"id":9,"status":"ok"}"#),
+            (
+                Outcome::Elements {
+                    elements: vec![serde_json::json!({"name": "Send"})],
+                },
+                r#"{"id":9,"status":"elements","elements":[{"name":"Send"}]}"#,
+            ),
+            (
+                Outcome::Value { value: "2".into() },
+                r#"{"id":9,"status":"value","value":"2"}"#,
+            ),
             (
                 Outcome::Screenshot {
                     png_base64: "AA==".into(),
