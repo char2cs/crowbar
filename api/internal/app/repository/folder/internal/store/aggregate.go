@@ -1,0 +1,76 @@
+package store
+
+import (
+	"maps"
+	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+)
+
+type Aggregate struct {
+	Space       string              `json:"space"`
+	Folders     []FolderRecord      `json:"folders,omitempty"`
+	Threads     []PlacementRecord   `json:"threads,omitempty"`
+	Allocations []AllocationRecord  `json:"allocations,omitempty"`
+	Ignore      map[string][]string `json:"ignore,omitempty"`
+}
+
+func NewAggregate(
+	space string,
+) Aggregate {
+	return Aggregate{Space: space}
+}
+
+func (a Aggregate) Tree() (
+	tree folder.Tree,
+	err error,
+) {
+	folders := make([]folder.Folder, 0, len(a.Folders))
+	for _, record := range a.Folders {
+		restored, err := record.Folder()
+		if err != nil {
+			return folder.Tree{}, err
+		}
+		folders = append(folders, restored)
+	}
+	threads := make(map[domain.ThreadID]folder.Placement, len(a.Threads))
+	for _, record := range a.Threads {
+		threads[domain.ThreadID(record.Thread)] = record.Placement()
+	}
+	return folder.Load(a.Space, folders, threads), nil
+}
+
+func (a Aggregate) WithTree(
+	tree folder.Tree,
+) Aggregate {
+	a.Space = tree.Space()
+	a.Folders = nil
+	for _, stored := range tree.Folders() {
+		a.Folders = append(a.Folders, FolderRecordOf(stored))
+	}
+	a.Threads = nil
+	placements := tree.Placements()
+	for _, thread := range slices.Sorted(maps.Keys(placements)) {
+		a.Threads = append(a.Threads, PlacementRecordOf(a.Space, thread, placements[thread]))
+	}
+	a.Ignore = a.ignoreWithin(tree)
+	return a
+}
+
+func (a Aggregate) ignoreWithin(
+	tree folder.Tree,
+) (
+	kept map[string][]string,
+) {
+	for id, patterns := range a.Ignore {
+		if _, present := tree.Folder(id); !present {
+			continue
+		}
+		if kept == nil {
+			kept = map[string][]string{}
+		}
+		kept[id] = patterns
+	}
+	return kept
+}

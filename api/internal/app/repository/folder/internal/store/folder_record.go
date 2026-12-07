@@ -1,0 +1,96 @@
+package store
+
+import (
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+)
+
+const foldersTable = "folders"
+
+type FolderRecord struct {
+	ID             string `json:"id"             gorm:"column:id;primaryKey"`
+	Space          string `json:"space"          gorm:"column:space;index"`
+	Parent         string `json:"parent"         gorm:"column:parent"`
+	Order          int    `json:"order"          gorm:"column:ord"`
+	Owner          string `json:"owner"          gorm:"column:owner"`
+	OwnerKey       string `json:"ownerKey"       gorm:"column:owner_key"`
+	Path           string `json:"path"           gorm:"column:path"`
+	Icon           string `json:"icon"           gorm:"column:icon"`
+	TitleFrom      string `json:"titleFrom"      gorm:"column:title_from"`
+	Font           string `json:"font"           gorm:"column:font"`
+	Label          string `json:"label"          gorm:"column:label"`
+	Subtext        string `json:"subtext"        gorm:"column:subtext"`
+	View           string `json:"view"           gorm:"column:view"`
+	StateKind      string `json:"stateKind"      gorm:"column:state_kind"`
+	StateOperation string `json:"stateOperation" gorm:"column:state_operation"`
+	StateReason    string `json:"stateReason"    gorm:"column:state_reason"`
+	Detached       bool   `json:"detached"       gorm:"column:detached"`
+	Rev            uint64 `json:"rev"            gorm:"column:rev"`
+	ForThread      string `json:"forThread"      gorm:"column:for_thread"`
+}
+
+func (FolderRecord) TableName() string {
+	return foldersTable
+}
+
+func FolderRecordOf(
+	stored folder.Folder,
+) FolderRecord {
+	return FolderRecord{
+		ID:             stored.ID,
+		Space:          stored.Space,
+		Parent:         stored.Parent,
+		Order:          stored.Order,
+		Owner:          stored.Owner().String(),
+		OwnerKey:       stored.OwnerKey,
+		Path:           stored.Path,
+		Icon:           stored.Style.Icon,
+		TitleFrom:      string(stored.Style.TitleFrom),
+		Font:           string(stored.Style.Font),
+		Label:          stored.Style.Label,
+		Subtext:        stored.Style.Subtext,
+		View:           stored.Style.View,
+		StateKind:      string(stored.State.Kind),
+		StateOperation: stored.State.Operation,
+		StateReason:    stored.State.Reason,
+		Detached:       stored.Detached,
+		Rev:            stored.Rev,
+		ForThread:      stored.ForThread().String(),
+	}
+}
+
+func (r FolderRecord) Folder() (
+	stored folder.Folder,
+	err error,
+) {
+	owner, err := folder.ParseOwner(r.Owner)
+	if err != nil {
+		return folder.Folder{}, fmt.Errorf("folder record %s: %w", r.ID, err)
+	}
+	fields := folder.Folder{
+		ID:       r.ID,
+		Space:    r.Space,
+		Parent:   r.Parent,
+		Order:    r.Order,
+		OwnerKey: r.OwnerKey,
+		Path:     r.Path,
+		Style: folder.Style{
+			Icon:      r.Icon,
+			TitleFrom: folder.TitleFrom(r.TitleFrom),
+			Font:      folder.Font(r.Font),
+			Label:     r.Label,
+			Subtext:   r.Subtext,
+			View:      r.View,
+		},
+		State: folder.State{
+			Kind:      folder.StateKind(r.StateKind),
+			Operation: r.StateOperation,
+			Reason:    r.StateReason,
+		},
+		Detached: r.Detached,
+		Rev:      r.Rev,
+	}
+	return folder.Restore(fields, owner, domain.ThreadID(r.ForThread)), nil
+}
