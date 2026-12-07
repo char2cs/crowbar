@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -33,35 +34,57 @@ func runCheck(
 ) error {
 	switch {
 	case check.Get != nil:
-		return callAPI(ctx, session, *check.Get)
+		return callAPI(ctx, session, destination{}, *check.Get)
 	case check.CLI != nil:
-		return callCLI(ctx, session, *check.CLI)
+		return callCLI(ctx, session, destination{}, *check.CLI)
 	case check.File != nil:
-		return checkFile(session.Root, *check.File)
+		return checkFile(session, *check.File)
 	case check.Pane != nil:
 		return queryPane(ctx, session, *check.Pane)
+	case check.Shell != nil:
+		return checkShell(ctx, session, *check.Shell)
 	default:
 		return waitFor(ctx, session, scenario.WaitFor{Event: check.Stream, Deadline: checkDeadline})
 	}
 }
 
 func checkFile(
-	root string,
+	session Session,
 	check scenario.FileCheck,
-) (
-	err error,
-) {
-	tree, err := os.OpenRoot(root)
+) error {
+	path, err := session.Scope.ExpandText(check.Path)
 	if err != nil {
 		return fmt.Errorf("file %q: %w", check.Path, err)
 	}
-	defer func() { err = errors.Join(err, tree.Close()) }()
-	content, err := tree.ReadFile(check.Path)
+	contains, err := session.Scope.ExpandText(check.Contains)
 	if err != nil {
-		return fmt.Errorf("file %q: %w", check.Path, err)
+		return fmt.Errorf("file %q: %w", path, err)
 	}
-	if !strings.Contains(string(content), check.Contains) {
-		return fmt.Errorf("file %q: content lacks %q: %w", check.Path, check.Contains, ErrUnexpected)
+	content, err := readUnder(session.Root, path)
+	if err != nil {
+		return fmt.Errorf("file %q: %w", path, err)
+	}
+	if !strings.Contains(content, contains) {
+		return fmt.Errorf("file %q: content lacks %q: %w", path, contains, ErrUnexpected)
 	}
 	return nil
+}
+
+func readUnder(
+	root string,
+	path string,
+) (
+	content string,
+	err error,
+) {
+	if filepath.IsAbs(path) {
+		root, path = filepath.Dir(path), filepath.Base(path)
+	}
+	tree, err := os.OpenRoot(root)
+	if err != nil {
+		return "", err
+	}
+	defer func() { err = errors.Join(err, tree.Close()) }()
+	body, err := tree.ReadFile(path)
+	return string(body), err
 }

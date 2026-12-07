@@ -57,12 +57,16 @@ func expectCommand(
 	result client.CLIResult,
 	exit int,
 	stdout string,
+	stderr string,
 ) error {
 	if result.Exit != exit {
 		return fmt.Errorf("expect command: exit %d, want %d: %s: %w", result.Exit, exit, result.Stderr, ErrUnexpected)
 	}
 	if !strings.Contains(result.Stdout, stdout) {
 		return fmt.Errorf("expect command: stdout %q lacks %q: %w", result.Stdout, stdout, ErrUnexpected)
+	}
+	if !strings.Contains(result.Stderr, stderr) {
+		return fmt.Errorf("expect command: stderr %q lacks %q: %w", result.Stderr, stderr, ErrUnexpected)
 	}
 	return nil
 }

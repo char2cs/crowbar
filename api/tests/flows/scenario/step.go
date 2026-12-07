@@ -2,26 +2,45 @@ package scenario
 
 import (
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 )
 
-var ErrNonPositiveAdvance = errors.New("scenario: clock.advance needs a positive duration")
+const pointerPrefix = "/"
+
+var (
+	ErrNonPositiveAdvance = errors.New("scenario: clock.advance needs a positive duration")
+	ErrSurfaceMismatch    = errors.New("scenario: step surface does not match the step's member")
+	ErrBadPointer         = errors.New("scenario: capture needs a JSON pointer starting with a slash")
+	ErrReservedCapture    = errors.New("scenario: capture name is reserved")
+)
 
 type Step struct {
-	Key          string         `yaml:"key"`
-	Type         string         `yaml:"type"`
-	Post         *Call          `yaml:"post"`
-	Get          *Call          `yaml:"get"`
-	CLI          *CLICall       `yaml:"cli"`
-	WaitFor      *WaitFor       `yaml:"wait-for"`
-	ClockAdvance *time.Duration `yaml:"clock.advance"`
-	Fault        *Fault         `yaml:"fault"`
-	PaneQuery    *PaneQuery     `yaml:"pane.query"`
-	PaneEval     *PaneEval      `yaml:"pane.eval"`
+	ID           string            `yaml:"id"`
+	Surface      Surface           `yaml:"surface"`
+	Host         string            `yaml:"host"`
+	Capture      map[string]string `yaml:"capture"`
+	Key          string            `yaml:"key"`
+	Type         string            `yaml:"type"`
+	Post         *Call             `yaml:"post"`
+	Get          *Call             `yaml:"get"`
+	CLI          *CLICall          `yaml:"cli"`
+	WaitFor      *WaitFor          `yaml:"wait-for"`
+	ClockAdvance *time.Duration    `yaml:"clock.advance"`
+	Fault        *Fault            `yaml:"fault"`
+	PaneQuery    *PaneQuery        `yaml:"pane.query"`
+	PaneEval     *PaneEval         `yaml:"pane.eval"`
 }
 
 func (s Step) Validate(declared []Surface) error {
-	return validateSingle("step", s.members(), declared)
+	if err := s.validateModifiers(); err != nil {
+		return err
+	}
+	if s.Surface == "" {
+		return validateSingle("step", s.members(), declared)
+	}
+	return validateSingle("step", s.members(), []Surface{s.Surface})
 }
 
 func (s Step) members() []member {
@@ -42,6 +61,55 @@ func (s Step) members() []member {
 func (s Step) validateAdvance() error {
 	if *s.ClockAdvance <= 0 {
 		return ErrNonPositiveAdvance
+	}
+	return nil
+}
+
+func (s Step) validateModifiers() error {
+	if s.ID != "" {
+		if err := validateName("step id", s.ID); err != nil {
+			return err
+		}
+	}
+	if err := s.validateSurface(); err != nil {
+		return err
+	}
+	for name, pointer := range s.Capture {
+		if err := validateCapture(name, pointer); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s Step) validateSurface() error {
+	if s.Surface == "" {
+		return nil
+	}
+	if err := s.Surface.Validate(); err != nil {
+		return err
+	}
+	for _, candidate := range s.members() {
+		mismatched := candidate.surface != "" && candidate.surface != s.Surface
+		if candidate.set && mismatched {
+			return fmt.Errorf("validate step %s: surface %q: %w", candidate.name, string(s.Surface), ErrSurfaceMismatch)
+		}
+	}
+	return nil
+}
+
+func validateCapture(
+	name string,
+	pointer string,
+) error {
+	if err := validateName("capture name", name); err != nil {
+		return err
+	}
+	if name == workdirName {
+		return fmt.Errorf("validate capture %q: %w", name, ErrReservedCapture)
+	}
+	if !strings.HasPrefix(pointer, pointerPrefix) {
+		return fmt.Errorf("validate capture %q: pointer %q: %w", name, pointer, ErrBadPointer)
 	}
 	return nil
 }

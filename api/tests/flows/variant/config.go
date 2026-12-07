@@ -11,6 +11,7 @@ type Config struct {
 	Timeouts  engine.Timeouts
 	Scratch   string
 	Fixtures  string
+	Testdata  string
 	Artifacts engine.Artifacts
 	Resolver  Resolver
 	Start     fault.StartFunc

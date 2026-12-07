@@ -1,6 +1,6 @@
 id: UF-THR-04
 surfaces: [api]
-variants: [steady, engine-kill9-tool.started]
+variants: [steady, engine-kill9-tool-started]
 given:
   - space: main
   - provider: claude-long
@@ -16,7 +16,8 @@ when:
         text: count to ten
         clientRequestId: 7a110000-0000-4000-8000-a00000000004
       expect: {status: 200}
-  - wait-for: {event: tool.started, deadline: 30s}
+  - id: tool-started
+    wait-for: {event: tool.started, deadline: 30s}
   - post:
       action: home.thread.prompt
       args:

@@ -77,9 +77,9 @@ func (c extensionControl) run(
 	ctx context.Context,
 	args ...string,
 ) error {
-	result, err := c.commands.Run(ctx, args...)
+	result, err := c.commands.Run(ctx, "", args...)
 	if err != nil {
 		return fmt.Errorf("run %v: %w", args, err)
 	}
-	return expectCommand(result, 0, "")
+	return expectCommand(result, 0, "", "")
 }

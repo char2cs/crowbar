@@ -12,6 +12,7 @@ const bundledExtensionID = "git"
 type Treatment struct {
 	Prepare Hook
 	Between Hook
+	After   StepHook
 	Settle  Reconcile
 }
 
@@ -42,7 +43,14 @@ func treatmentFor(
 }
 
 func steadyTreatment() Treatment {
-	return Treatment{Prepare: nothing, Between: nothing, Settle: passThrough}
+	return Treatment{Prepare: nothing, Between: nothing, After: noStep, Settle: passThrough}
+}
+
+func noStep(
+	context.Context,
+	string,
+) error {
+	return nil
 }
 
 func nothing(

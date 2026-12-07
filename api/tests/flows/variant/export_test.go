@@ -19,3 +19,20 @@ func Place(
 ) {
 	return place(ctx, fixtures, workdir, declared)
 }
+
+func CaptureInto(
+	scope *Scope,
+	pointers map[string]string,
+	document []byte,
+) error {
+	return capture(scope, pointers, document)
+}
+
+func (s Session) Target(
+	name string,
+) (
+	Host,
+	error,
+) {
+	return s.target(name)
+}

@@ -41,7 +41,11 @@ func Parse(
 	if err = decoder.Decode(&parsed); err != nil {
 		return Scenario{}, fmt.Errorf("parse scenario: %w", err)
 	}
+	parsed = parsed.withStepIDs()
 	if err = parsed.Validate(); err != nil {
+		return Scenario{}, err
+	}
+	if err = checkReferences(data, parsed); err != nil {
 		return Scenario{}, err
 	}
 	return parsed, nil
@@ -105,16 +109,7 @@ func (s Scenario) validateVariants() error {
 	if restarts && !slices.Contains(s.Surfaces, SurfaceShell) {
 		return fmt.Errorf("validate variant %q: %w", string(VariantShellRestart), ErrSurfaceNotDeclared)
 	}
-	return nil
-}
-
-func (s Scenario) validateGiven() error {
-	for _, fixture := range s.Given {
-		if err := fixture.Validate(); err != nil {
-			return err
-		}
-	}
-	return nil
+	return s.validateKill9Steps()
 }
 
 func (s Scenario) validateBody() error {
@@ -131,5 +126,5 @@ func (s Scenario) validateBody() error {
 			return err
 		}
 	}
-	return nil
+	return s.validateStepLinks()
 }

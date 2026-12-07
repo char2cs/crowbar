@@ -25,7 +25,7 @@ func MintCode(
 	code string,
 	err error,
 ) {
-	result, err := cli.Run(ctx, pairCommand)
+	result, err := cli.Run(ctx, "", pairCommand)
 	if err != nil {
 		return "", fmt.Errorf("mint code: %w", err)
 	}

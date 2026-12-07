@@ -2,6 +2,7 @@ package variant_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -65,18 +66,19 @@ func (e *stubEngine) Address() string {
 }
 
 type liveRig struct {
-	t        *testing.T
-	scratch  string
-	fixtures string
-	artifact string
-	address  string
-	startErr error
-	health   error
-	refuse   bool
-	mu       sync.Mutex
-	engines  []*stubEngine
-	specs    []engine.Spec
-	routes   []string
+	t         *testing.T
+	scratch   string
+	fixtures  string
+	artifact  string
+	address   string
+	startErr  error
+	failAfter int
+	health    error
+	refuse    bool
+	mu        sync.Mutex
+	engines   []*stubEngine
+	specs     []engine.Spec
+	routes    []string
 }
 
 func (r *liveRig) start(
@@ -91,6 +93,9 @@ func (r *liveRig) start(
 	r.specs = append(r.specs, spec)
 	if r.startErr != nil {
 		return nil, r.startErr
+	}
+	if r.failAfter > 0 && len(r.specs) > r.failAfter {
+		return nil, errBoom
 	}
 	require.NoError(r.t, os.WriteFile(spec.Home.LogPath(), []byte("engine log"), 0o600))
 	stub := &stubEngine{address: r.address, healthErr: r.health}
@@ -161,6 +166,16 @@ func (r *liveRig) serveExtension(
 	r.reply(w, `{"data":{}}`)
 }
 
+func (r *liveRig) serveSpace(
+	w http.ResponseWriter,
+	req *http.Request,
+) {
+	var body map[string]string
+	r.check(json.NewDecoder(req.Body).Decode(&body))
+	r.route("space:" + body["name"] + "=" + body["path"])
+	r.reply(w, `{"data":{"projectId":"id-`+body["name"]+`"}}`)
+}
+
 func (r *liveRig) serveStream(
 	w http.ResponseWriter,
 	req *http.Request,
@@ -188,6 +203,7 @@ func drain(
 func (r *liveRig) serve() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /pair", r.servePair)
+	mux.HandleFunc("POST /spaces", r.serveSpace)
 	mux.HandleFunc("POST /ext/{id}/{verb}", r.serveExtension)
 	mux.HandleFunc("GET /stream", r.serveStream)
 	return mux
@@ -196,6 +212,7 @@ func (r *liveRig) serve() http.Handler {
 func tables() map[engine.APIVersion]binding.Table {
 	table := binding.Table{
 		variant.ActionPairRedeem:       {Method: "POST", Path: "/pair"},
+		variant.ActionSpaceCreate:      {Method: "POST", Path: "/spaces"},
 		variant.ActionStreamOpen:       {Method: "GET", Path: "/stream"},
 		variant.ActionExtensionDisable: {Method: "POST", Path: "/ext/{id}/disable"},
 		variant.ActionExtensionEnable:  {Method: "POST", Path: "/ext/{id}/enable"},

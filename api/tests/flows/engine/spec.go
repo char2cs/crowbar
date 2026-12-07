@@ -6,4 +6,12 @@ type Spec struct {
 	Env      map[string]string
 	Version  APIVersion
 	Timeouts Timeouts
+	Host     string
+}
+
+func (s Spec) HostFlag() string {
+	if s.Host == "" {
+		return hostUnix
+	}
+	return s.Host
 }

@@ -1,0 +1,65 @@
+package scenario
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+const (
+	defaultStepPrefix = "step-"
+	listSeparator     = ", "
+)
+
+var (
+	ErrDuplicateStepID = errors.New("scenario: step id used twice")
+	ErrUnknownHost     = errors.New("scenario: step targets a host that given does not declare")
+	ErrUnknownStep     = errors.New("scenario: engine-kill9 variant names no step of this scenario")
+)
+
+func (s Scenario) withStepIDs() Scenario {
+	steps := make([]Step, len(s.When))
+	copy(steps, s.When)
+	for index := range steps {
+		if steps[index].ID == "" {
+			steps[index].ID = defaultStepPrefix + strconv.Itoa(index+1)
+		}
+	}
+	s.When = steps
+	return s
+}
+
+func (s Scenario) stepIDs() (ids []string) {
+	for _, step := range s.When {
+		ids = append(ids, step.ID)
+	}
+	return ids
+}
+
+func (s Scenario) validateStepLinks() error {
+	seen := map[string]struct{}{}
+	hosts := s.hostNames()
+	for _, step := range s.When {
+		if _, twice := seen[step.ID]; twice && step.ID != "" {
+			return fmt.Errorf("validate step %q: %w", step.ID, ErrDuplicateStepID)
+		}
+		seen[step.ID] = struct{}{}
+		if _, declared := hosts[step.Host]; step.Host != "" && !declared {
+			return fmt.Errorf("validate step %q: host %q: %w", step.ID, step.Host, ErrUnknownHost)
+		}
+	}
+	return nil
+}
+
+func (s Scenario) validateKill9Steps() error {
+	ids := s.stepIDs()
+	for _, variant := range s.Variants {
+		step, isKill9 := variant.Kill9Step()
+		if isKill9 && !slices.Contains(ids, step) {
+			return fmt.Errorf("validate variant %q: steps are %s: %w", string(variant), strings.Join(ids, listSeparator), ErrUnknownStep)
+		}
+	}
+	return nil
+}

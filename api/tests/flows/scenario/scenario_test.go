@@ -14,7 +14,7 @@ import (
 
 const validScenario = `id: UF-THR-03
 surfaces: [api, cli, shell, pane]
-variants: [steady, engine-kill9-mid-turn, provider-hang, shell-restart]
+variants: [steady, engine-kill9-step-3, provider-hang, shell-restart]
 given:
   - space: main
   - repo: {commits: 2, origin: true}

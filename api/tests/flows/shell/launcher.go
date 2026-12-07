@@ -53,6 +53,7 @@ func NewLauncher(
 			Clock:       NewClock(instance),
 			Restarter:   instance,
 			Screenshots: NewScreenshots(instance),
+			Snapshots:   NewSnapshots(instance),
 		}, instance.Stop, nil
 	}
 }
