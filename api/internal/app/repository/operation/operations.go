@@ -129,3 +129,8 @@ func (r *operations) DismissFailed(
 ) error {
 	return command.DismissFailed(ctx, r.rows, r.clock, kind, subject)
 }
+
+type operations struct {
+	rows  store.Operations
+	clock Clock
+}
