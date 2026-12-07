@@ -55,6 +55,20 @@ func (r *recorder) find(
 	return r.changes[i], true
 }
 
+func (r *recorder) count(
+	match func(domain.FileChangeEvent) bool,
+) int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	n := 0
+	for _, evt := range r.changes {
+		if match(evt) {
+			n++
+		}
+	}
+	return n
+}
+
 func (r *recorder) waitFor(
 	match func(domain.FileChangeEvent) bool,
 ) domain.FileChangeEvent {
@@ -290,6 +304,90 @@ func TestTreeWatcher_ViewerSkipsDotGitWhenTheMatcherDoes(t *testing.T) {
 	rec.waitFor(pathIs(".gitattributes"))
 	_, seen := rec.find(under(".git"))
 	assert.False(t, seen)
+}
+
+func TestTreeWatcher_MovedFileIsRenamedAtTheOldPathAndCreatedAtTheNew(t *testing.T) {
+	root := t.TempDir()
+	write(t, filepath.Join(root, "from.txt"), "x")
+	rec := startViewer(t, root, namedMatcher{})
+
+	require.NoError(t, os.Rename(filepath.Join(root, "from.txt"), filepath.Join(root, "to.txt")))
+
+	rec.waitFor(change("from.txt", domain.FileChangeRenamed))
+	rec.waitFor(change("to.txt", domain.FileChangeCreated))
+}
+
+func TestTreeWatcher_BurstOfWritesToOnePathIsOneEvent(t *testing.T) {
+	root := t.TempDir()
+	rec := startViewer(t, root, namedMatcher{})
+	path := filepath.Join(root, "burst.txt")
+
+	for i := range 20 {
+		write(t, path, strings.Repeat("x", i+1))
+	}
+	rec.waitFor(pathIs("burst.txt"))
+	write(t, filepath.Join(root, "sentinel.txt"), "s")
+	rec.waitFor(pathIs("sentinel.txt"))
+
+	assert.Equal(t, 1, rec.count(pathIs("burst.txt")))
+}
+
+func TestTreeWatcher_StopEndsTheLoopAndSilencesEvents(t *testing.T) {
+	root := t.TempDir()
+	rec := newRecorder()
+	w := watch.NewViewerTree("key", root, namedMatcher{}, rec)
+	require.NoError(t, w.Start(t.Context()))
+	write(t, filepath.Join(root, "before.txt"), "x")
+	rec.waitFor(pathIs("before.txt"))
+
+	w.Stop()
+	write(t, filepath.Join(root, "after.txt"), "x")
+
+	_, seen := rec.find(pathIs("after.txt"))
+	assert.False(t, seen)
+}
+
+func TestTreeWatcher_OnlyTheOwnerAppliesIgnoreGlobs(t *testing.T) {
+	tests := []struct {
+		name     string
+		globs    []string
+		rel      string
+		reported bool
+	}{
+		{name: "viewer reports a path the owner globs", rel: filepath.Join("build", "out.js"), reported: true},
+		{name: "owner skips a directory glob", globs: []string{"build/**"}, rel: filepath.Join("build", "out.js")},
+		{name: "owner skips a recursive file glob", globs: []string{"**/*.log"}, rel: filepath.Join("src", "run.log")},
+		{name: "owner reports a path no glob matches", globs: []string{"**/*.log"}, rel: filepath.Join("src", "main.go"), reported: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mkdirs(t, root, filepath.Dir(tc.rel))
+			var rec *recorder
+			if tc.globs == nil {
+				rec = startViewer(t, root, namedMatcher{})
+			} else {
+				rec = startOwner(t, root, tc.globs, namedMatcher{})
+			}
+
+			write(t, filepath.Join(root, tc.rel), "x")
+			write(t, filepath.Join(root, "sentinel.txt"), "s")
+
+			rec.waitFor(pathIs("sentinel.txt"))
+			_, seen := rec.find(pathIs(tc.rel))
+			assert.Equal(t, tc.reported, seen)
+		})
+	}
+}
+
+func TestTreeWatcher_ViewerReportsDotGitWithoutAMatcherEntry(t *testing.T) {
+	root := t.TempDir()
+	mkdirs(t, root, ".git")
+	rec := startViewer(t, root, namedMatcher{})
+
+	write(t, filepath.Join(root, ".git", "HEAD"), "ref")
+
+	rec.waitFor(pathIs(filepath.Join(".git", "HEAD")))
 }
 
 func TestNewOwnerTree_RejectsABadGlob(t *testing.T) {

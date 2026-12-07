@@ -13,9 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	gitdomain "github.com/char2cs/crowbar/api/internal/domain/git"
-	"github.com/char2cs/crowbar/api/internal/engine/fs/internal/watch"
 	enginegit "github.com/char2cs/crowbar/api/internal/engine/git"
 )
 
@@ -133,38 +131,6 @@ func TestGate1_StatusDiffCommitHunkStage(
 	}
 }
 
-func TestGate1_WatcherFiresFanOut(
-	t *testing.T,
-) {
-	ctx := context.Background()
-	dir := initRepo(t)
-	git := enginegit.New()
-
-	makeCommit(t, dir, "seed.txt", "seed\n", "seed commit")
-	fork := headSHA(t, dir)
-
-	fileEvents := make(chan domain.FileChangeEvent, 16)
-
-	d := &captureDispatcher{
-		onFile: func(evt domain.FileChangeEvent) {
-			select {
-			case fileEvents <- evt:
-			default:
-			}
-		},
-	}
-
-	gitProv := &gitProvider{engine: git}
-	w := watch.NewWatcher("ws-gate1", dir, fork, gitProv, d)
-	require.NoError(t, w.Start(ctx))
-	t.Cleanup(w.Stop)
-
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "newfile.txt"), []byte("new content\n"), 0o600))
-
-	evt := <-fileEvents
-	assert.Equal(t, "ws-gate1", evt.WsID)
-}
-
 func TestGate1_GitStatusPushOnMutation(
 	t *testing.T,
 ) {
@@ -238,68 +204,4 @@ func TestGate1_ConflictResolutionLifecycle(
 	for _, f := range status.Files {
 		assert.NotEqual(t, gitdomain.GitFileStatusConflicted, f.Status)
 	}
-}
-
-type captureDispatcher struct {
-	onFile func(domain.FileChangeEvent)
-	onSync func(watch.SyncInput)
-}
-
-func (d *captureDispatcher) OnFileChange(
-	_ context.Context,
-	evt domain.FileChangeEvent,
-) {
-	if d.onFile != nil {
-		d.onFile(evt)
-	}
-}
-
-func (d *captureDispatcher) OnGitStatus(
-	_ context.Context,
-	_ string,
-	_ gitdomain.GitStatus,
-) {
-}
-
-func (d *captureDispatcher) OnGitStatusUnreadable(
-	_ context.Context,
-	_ string,
-	_ error,
-) {
-}
-
-func (d *captureDispatcher) OnSyncWorkingTreeState(
-	_ context.Context,
-	input watch.SyncInput,
-) {
-	if d.onSync != nil {
-		d.onSync(input)
-	}
-}
-
-type gitProvider struct {
-	engine enginegit.Engine
-}
-
-func (g *gitProvider) ComputeStatus(
-	ctx context.Context,
-	repoPath string,
-) (gitdomain.GitStatus, error) {
-	return g.engine.Status(ctx, repoPath)
-}
-
-func (g *gitProvider) ResolveDiffBase(
-	ctx context.Context,
-	repoPath string,
-	base string,
-) gitdomain.DiffBase {
-	return g.engine.ResolveDiffBase(ctx, repoPath, base)
-}
-
-func (g *gitProvider) DiffStat(
-	ctx context.Context,
-	repoPath string,
-	commit string,
-) (int, int, error) {
-	return g.engine.DiffStat(ctx, repoPath, commit)
 }
