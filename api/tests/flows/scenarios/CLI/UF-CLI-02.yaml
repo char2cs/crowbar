@@ -1,0 +1,10 @@
+id: UF-CLI-02
+surfaces: [cli]
+variants: [steady]
+given:
+  - space: main
+  - repo: {commits: 2, origin: true}
+when:
+  - cli: {args: [handoff, dump, no-such-chat], exit: 1}
+then:
+  - cli: {args: [handoff, dump], exit: 1}
