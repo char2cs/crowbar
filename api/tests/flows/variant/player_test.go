@@ -18,14 +18,15 @@ import (
 )
 
 type rig struct {
-	mu       sync.Mutex
-	journal  []string
-	failOn   map[string]error
-	status   int
-	body     string
-	result   client.CLIResult
-	paneText string
-	root     string
+	mu        sync.Mutex
+	journal   []string
+	failOn    map[string]error
+	status    int
+	body      string
+	result    client.CLIResult
+	paneText  string
+	shellless bool
+	root      string
 }
 
 func newRig() *rig {
@@ -204,6 +205,10 @@ func (r *rig) Open(
 	if err := r.record("open"); err != nil {
 		return variant.Session{}, err
 	}
+	shell := variant.Shell{Keys: r, Panes: r, Clock: r, Restarter: r}
+	if r.shellless {
+		shell = variant.Shell{}
+	}
 	return variant.Session{
 		Version:  engine.V1,
 		Root:     r.root,
@@ -212,7 +217,7 @@ func (r *rig) Open(
 		Commands: r,
 		Faults:   r,
 		Health:   r,
-		Shell:    variant.Shell{Keys: r, Panes: r, Clock: r, Restarter: r},
+		Shell:    shell,
 		Extensions: variant.Extensions{
 			Toggler:     r,
 			Crasher:     r,

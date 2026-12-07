@@ -93,7 +93,11 @@ func (l Live) connect(
 	err error,
 ) {
 	cli := client.CLI{Binary: l.config.Binary.Path, Dir: home.Root, Env: home.Env(l.specFor(home, placement).Env)}
-	link, err := dialLink(ctx, l.config.Resolver, cli, l.config.Version, host, home.Logs)
+	locate, drop, err := l.routeLink(ctx, job, host, stack)
+	if err != nil {
+		return Session{}, fmt.Errorf("assemble: %w", err)
+	}
+	link, err := dialLink(ctx, l.config.Resolver, cli, l.config.Version, locate, home.Logs)
 	if err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
@@ -103,6 +107,9 @@ func (l Live) connect(
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
 	stack.Add(func(context.Context) error { return watch.Close() })
+	if drop != nil {
+		drop.link = link
+	}
 	shell, err := l.launchShell(ctx, job, host, home, stack)
 	if err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
@@ -120,7 +127,7 @@ func (l Live) connect(
 		Resolver:   l.config.Resolver,
 		Link:       link,
 		Commands:   cli,
-		Faults:     fault.NewInjector(fault.NewKill9(host, watch, fault.KillGroup, kill9Wait), fault.NewRestart(host), nil),
+		Faults:     fault.NewInjector(fault.NewKill9(host, watch, fault.KillGroup, kill9Wait), fault.NewRestart(host), dropHandler(drop)),
 		Health:     hostHealth{host: host},
 		Shell:      shell,
 		Extensions: Extensions{Toggler: control, Crasher: control, Reinstaller: control},

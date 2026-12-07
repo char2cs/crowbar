@@ -55,17 +55,17 @@ func runStep(
 	case step.WaitFor != nil:
 		return waitFor(ctx, session, *step.WaitFor)
 	case step.ClockAdvance != nil:
-		return session.Shell.Clock.Advance(ctx, *step.ClockAdvance)
+		return advanceClock(ctx, session, *step.ClockAdvance)
 	case step.Fault != nil:
 		return session.Faults.Inject(ctx, *step.Fault)
 	case step.PaneEval != nil:
-		return session.Shell.Panes.Eval(ctx, step.PaneEval.Label, step.PaneEval.Script)
+		return evalPane(ctx, session, *step.PaneEval)
 	case step.PaneQuery != nil:
 		return queryPane(ctx, session, *step.PaneQuery)
 	case step.Key != "":
-		return session.Shell.Keys.Key(ctx, step.Key)
+		return pressKey(ctx, session, step.Key)
 	default:
-		return session.Shell.Keys.Type(ctx, step.Type)
+		return typeText(ctx, session, step.Type)
 	}
 }
 

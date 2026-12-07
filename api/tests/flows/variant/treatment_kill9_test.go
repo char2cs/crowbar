@@ -32,12 +32,6 @@ func TestKill9KillsThenRestartsThenReopens(t *testing.T) {
 	require.True(t, kill >= 0 && kill < restart && restart < reopen && reopen < check, ops)
 }
 
-func TestKill9ToleratesTheWhenFailureTheKillCaused(t *testing.T) {
-	r := newRig()
-	r.failOn["do:/send"] = errBoom
-	require.NoError(t, runKill9(r))
-}
-
 func TestKill9ReportsAFaultThatDidNotLand(t *testing.T) {
 	tests := []struct {
 		name   string

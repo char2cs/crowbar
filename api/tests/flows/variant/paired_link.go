@@ -10,7 +10,6 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
-	"github.com/char2cs/crowbar/api/tests/flows/fault"
 )
 
 const (
@@ -23,7 +22,7 @@ type pairedLink struct {
 	resolver Resolver
 	cli      client.CLI
 	version  engine.APIVersion
-	host     *fault.Host
+	locate   func() (string, error)
 	captures string
 	guard    sync.RWMutex
 	paired   *client.Paired
@@ -35,7 +34,7 @@ func dialLink(
 	resolver Resolver,
 	cli client.CLI,
 	version engine.APIVersion,
-	host *fault.Host,
+	locate func() (string, error),
 	captures string,
 ) (
 	link *pairedLink,
@@ -45,7 +44,7 @@ func dialLink(
 		resolver: resolver,
 		cli:      cli,
 		version:  version,
-		host:     host,
+		locate:   locate,
 		captures: captures,
 	}
 	if link.paired, link.stream, err = link.connect(ctx); err != nil {
@@ -126,7 +125,7 @@ func (l *pairedLink) connect(
 	stream *client.Stream,
 	err error,
 ) {
-	address, err := addressOf(l.host)
+	address, err := l.locate()
 	if err != nil {
 		return nil, nil, err
 	}

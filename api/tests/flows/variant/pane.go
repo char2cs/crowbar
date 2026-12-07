@@ -13,6 +13,9 @@ func queryPane(
 	session Session,
 	query scenario.PaneQuery,
 ) error {
+	if session.Shell.Panes == nil {
+		return fmt.Errorf("pane %q: %w", query.Label, ErrNoShell)
+	}
 	text, err := session.Shell.Panes.Query(ctx, query.Label)
 	if err != nil {
 		return fmt.Errorf("pane %q: %w", query.Label, err)

@@ -22,10 +22,11 @@ func kill9Treatment(
 		_ context.Context,
 		whenErr error,
 	) error {
-		if faultErr := <-finished; faultErr != nil {
-			return errors.Join(whenErr, faultErr)
+		faultErr := <-finished
+		if faultErr == nil && connectionLost(whenErr) {
+			return nil
 		}
-		return nil
+		return errors.Join(whenErr, faultErr)
 	}
 	return treatment
 }

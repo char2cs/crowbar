@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -104,6 +105,10 @@ func (r *liveRig) route(
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.routes = append(r.routes, path)
+}
+
+func (r *liveRig) pairings() []string {
+	return slices.DeleteFunc(r.seen(), func(route string) bool { return route != "pair" })
 }
 
 func (r *liveRig) seen() []string {

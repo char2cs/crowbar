@@ -76,3 +76,21 @@ func TestWhenCallFailuresAtEachLayer(t *testing.T) {
 		})
 	}
 }
+
+func runWithoutShell(
+	t *testing.T,
+	step scenario.Step,
+) error {
+	t.Helper()
+	r := newRig()
+	r.shellless = true
+	job := jobOf(scenario.VariantSteady, []scenario.Step{step}, []scenario.Check{{Stream: "x"}})
+	return variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
+}
+
+func TestShellRestartWithoutAShellReportsErrNoShell(t *testing.T) {
+	r := newRig()
+	r.shellless = true
+	job := jobOf(scenario.VariantShellRestart, []scenario.Step{post("a"), post("b")}, []scenario.Check{{Stream: "x"}})
+	require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), variant.ErrNoShell)
+}

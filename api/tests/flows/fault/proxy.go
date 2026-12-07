@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -13,6 +14,8 @@ import (
 
 const (
 	tcpNetwork   = "tcp"
+	unixScheme   = "unix://"
+	httpScheme   = "http://"
 	listenAddr   = "127.0.0.1:0"
 	dialTimeout  = 5 * time.Second
 	loopCount    = 2
@@ -175,7 +178,8 @@ func (p *Proxy) admit(
 	dialCtx, cancel := context.WithTimeout(ctx, dialTimeout)
 	defer cancel()
 	var dialer net.Dialer
-	upstream, err := dialer.DialContext(dialCtx, tcpNetwork, p.target)
+	network, address := dialTarget(p.target)
+	upstream, err := dialer.DialContext(dialCtx, network, address)
 	if err != nil {
 		return open, errors.Join(fmt.Errorf("proxy dial %s: %w", p.target, err), closeConn(client))
 	}
@@ -232,4 +236,16 @@ func expectedClose(
 		return nil
 	}
 	return err
+}
+
+func dialTarget(
+	target string,
+) (
+	network string,
+	address string,
+) {
+	if socket, isUnix := strings.CutPrefix(target, unixScheme); isUnix {
+		return unixNetwork, socket
+	}
+	return tcpNetwork, strings.TrimPrefix(target, httpScheme)
 }

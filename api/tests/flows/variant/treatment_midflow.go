@@ -13,6 +13,9 @@ func shellRestartTreatment(
 ) Treatment {
 	treatment := steadyTreatment()
 	treatment.Between = func(ctx context.Context) error {
+		if session.Shell.Restarter == nil {
+			return fmt.Errorf("restart shell: %w", ErrNoShell)
+		}
 		if err := session.Shell.Restarter.Restart(ctx); err != nil {
 			return fmt.Errorf("restart shell: %w", err)
 		}
