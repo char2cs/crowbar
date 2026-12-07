@@ -26,3 +26,39 @@ func contentType(
 	}
 	return detected
 }
+
+const (
+	syntheticPrefix   = "pasted-image-"
+	fallbackExtension = ".bin"
+	pngContent        = "image/png"
+	jpegContent       = "image/jpeg"
+	gifContent        = "image/gif"
+	webpContent       = "image/webp"
+	pdfContent        = "application/pdf"
+)
+
+func SyntheticName(
+	contentType string,
+	now func() string,
+) string {
+	return syntheticPrefix + now() + extensionFor(contentType)
+}
+
+func extensionFor(
+	contentType string,
+) string {
+	switch contentType {
+	case pngContent:
+		return ".png"
+	case jpegContent:
+		return ".jpg"
+	case gifContent:
+		return ".gif"
+	case webpContent:
+		return ".webp"
+	case pdfContent:
+		return ".pdf"
+	default:
+		return fallbackExtension
+	}
+}

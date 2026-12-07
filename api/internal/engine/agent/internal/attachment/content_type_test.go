@@ -37,3 +37,27 @@ func TestContentType_IsSniffedFromTheStoredBytes(t *testing.T) {
 		})
 	}
 }
+
+func fixedNow() string {
+	return "42"
+}
+
+func TestSyntheticName_UsesTheContentTypeExtension(t *testing.T) {
+	tests := []struct {
+		contentType string
+		want        string
+	}{
+		{"image/png", "pasted-image-42.png"},
+		{"image/jpeg", "pasted-image-42.jpg"},
+		{"image/gif", "pasted-image-42.gif"},
+		{"image/webp", "pasted-image-42.webp"},
+		{"application/pdf", "pasted-image-42.pdf"},
+		{"text/plain", "pasted-image-42.bin"},
+		{"", "pasted-image-42.bin"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.want, func(t *testing.T) {
+			assert.Equal(t, tc.want, attachment.SyntheticName(tc.contentType, fixedNow))
+		})
+	}
+}
