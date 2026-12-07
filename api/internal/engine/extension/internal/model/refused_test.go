@@ -1,0 +1,33 @@
+package model_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+)
+
+func TestRefused(t *testing.T) {
+	tests := []struct {
+		name    string
+		reason  string
+		message string
+	}{
+		{name: "carries its text", reason: "loop cap", message: "refused: loop cap"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reason := tt.reason
+			var err error = model.Refused{Reason: reason}
+
+			require.EqualError(t, err, tt.message)
+			require.ErrorIs(t, err, model.ErrRefused)
+			require.Equal(t, problem.Forbidden, problem.CodeOf(err))
+
+			var target model.Refused
+			require.ErrorAs(t, err, &target)
+		})
+	}
+}
