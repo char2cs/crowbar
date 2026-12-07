@@ -5,11 +5,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/template"
 )
 
 func TestCommandFilterEnv(t *testing.T) {
-	listed := template.Command{
+	listed := brokermodel.Command{
 		Program: "tool",
 		Env: []string{
 			"GIT_OPTIONAL_LOCKS", "PATH", "LD_PRELOAD", "DYLD_INSERT_LIBRARIES", "GIT_ASKPASS_COMMAND", "EDITOR_COMMAND",
@@ -17,27 +18,27 @@ func TestCommandFilterEnv(t *testing.T) {
 	}
 	tests := []struct {
 		name      string
-		command   template.Command
-		variables []template.Variable
-		want      []template.Variable
+		command   brokermodel.Command
+		variables []brokermodel.Variable
+		want      []brokermodel.Variable
 	}{
 		{name: "none passed", command: listed},
 		{
 			name:      "listed kept",
 			command:   listed,
-			variables: []template.Variable{{Name: "GIT_OPTIONAL_LOCKS", Value: "0"}},
-			want:      []template.Variable{{Name: "GIT_OPTIONAL_LOCKS", Value: "0"}},
+			variables: []brokermodel.Variable{{Name: "GIT_OPTIONAL_LOCKS", Value: "0"}},
+			want:      []brokermodel.Variable{{Name: "GIT_OPTIONAL_LOCKS", Value: "0"}},
 		},
 		{
 			name:      "unlisted dropped",
 			command:   listed,
-			variables: []template.Variable{{Name: "HOME", Value: "/x"}, {Name: "GIT_OPTIONAL_LOCKS", Value: "0"}},
-			want:      []template.Variable{{Name: "GIT_OPTIONAL_LOCKS", Value: "0"}},
+			variables: []brokermodel.Variable{{Name: "HOME", Value: "/x"}, {Name: "GIT_OPTIONAL_LOCKS", Value: "0"}},
+			want:      []brokermodel.Variable{{Name: "GIT_OPTIONAL_LOCKS", Value: "0"}},
 		},
 		{
 			name:    "always dropped even when listed",
 			command: listed,
-			variables: []template.Variable{
+			variables: []brokermodel.Variable{
 				{Name: "PATH", Value: "/evil"},
 				{Name: "LD_PRELOAD", Value: "x.so"},
 				{Name: "DYLD_INSERT_LIBRARIES", Value: "x.dylib"},
@@ -47,18 +48,18 @@ func TestCommandFilterEnv(t *testing.T) {
 		},
 		{
 			name:      "empty list drops everything",
-			command:   template.Command{Program: "gh"},
-			variables: []template.Variable{{Name: "GH_TOKEN", Value: "t"}},
+			command:   brokermodel.Command{Program: "gh"},
+			variables: []brokermodel.Variable{{Name: "GH_TOKEN", Value: "t"}},
 		},
 		{
 			name:      "name match is exact",
-			command:   template.Command{Program: "tool", Env: []string{"TOOL_HOME"}},
-			variables: []template.Variable{{Name: "tool_home", Value: "x"}, {Name: "TOOL_HOME_X", Value: "y"}},
+			command:   brokermodel.Command{Program: "tool", Env: []string{"TOOL_HOME"}},
+			variables: []brokermodel.Variable{{Name: "tool_home", Value: "x"}, {Name: "TOOL_HOME_X", Value: "y"}},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			require.Equal(t, tt.want, tt.command.FilterEnv(tt.variables))
+			require.Equal(t, tt.want, template.FilterEnv(tt.command, tt.variables))
 		})
 	}
 }

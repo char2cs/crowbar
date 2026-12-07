@@ -3,6 +3,8 @@ package process
 import (
 	"time"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -11,19 +13,8 @@ const (
 	drainWait = 10 * time.Second
 )
 
-type Limits struct {
-	PerOwner       int
-	Total          int
-	ChildBuffer    int
-	CallOutput     int
-	DefaultTimeout time.Duration
-	MaxTimeout     time.Duration
-	Grace          time.Duration
-	DrainWait      time.Duration
-}
-
-func DefaultLimits() (limits Limits) {
-	return Limits{
+func DefaultLimits() (limits brokermodel.Limits) {
+	return brokermodel.Limits{
 		PerOwner:       model.ProcessesPerExtension,
 		Total:          model.ProcessesTotal,
 		ChildBuffer:    model.ProcessChildBuffer,
@@ -35,7 +26,8 @@ func DefaultLimits() (limits Limits) {
 	}
 }
 
-func (l Limits) timeout(
+func clampTimeout(
+	l brokermodel.Limits,
 	requested time.Duration,
 ) (
 	limit time.Duration,

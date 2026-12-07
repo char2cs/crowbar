@@ -4,13 +4,15 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 )
 
 func (files *Files) Stat(
-	scope Scope,
+	scope brokermodel.Scope,
 	path string,
 ) (
-	entry Entry,
+	entry brokermodel.Entry,
 	err error,
 ) {
 	err = files.with(scope, path, func(
@@ -27,8 +29,8 @@ func (files *Files) Stat(
 	return entry, err
 }
 
-func entryOf(info fs.FileInfo) (entry Entry) {
-	return Entry{
+func entryOf(info fs.FileInfo) (entry brokermodel.Entry) {
+	return brokermodel.Entry{
 		Name:    info.Name(),
 		Kind:    kindOf(info.Mode()),
 		Size:    info.Size(),
@@ -36,15 +38,15 @@ func entryOf(info fs.FileInfo) (entry Entry) {
 	}
 }
 
-func kindOf(mode fs.FileMode) (kind Kind) {
+func kindOf(mode fs.FileMode) (kind brokermodel.Kind) {
 	switch {
 	case mode.IsRegular():
-		return KindFile
+		return brokermodel.KindFile
 	case mode.IsDir():
-		return KindDir
+		return brokermodel.KindDir
 	case mode&fs.ModeSymlink != 0:
-		return KindSymlink
+		return brokermodel.KindSymlink
 	default:
-		return KindOther
+		return brokermodel.KindOther
 	}
 }

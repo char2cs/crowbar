@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"net/url"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -29,14 +31,14 @@ func New(
 
 func (f *Fetcher) Fetch(
 	ctx context.Context,
-	req Request,
+	req brokermodel.Request,
 ) (
-	res Response,
+	res brokermodel.Response,
 	err error,
 ) {
 	target, err := resolve(req.URL, req.Hosts)
 	if err != nil {
-		return Response{}, err
+		return brokermodel.Response{}, err
 	}
 	res, err = f.send(ctx, req, target)
 	f.log.InfoContext(ctx, "net.fetch",
@@ -50,31 +52,31 @@ func (f *Fetcher) Fetch(
 
 func (f *Fetcher) send(
 	ctx context.Context,
-	req Request,
+	req brokermodel.Request,
 	target *url.URL,
 ) (
-	res Response,
+	res brokermodel.Response,
 	err error,
 ) {
 	if len(req.Body) > model.FetchBodyMax {
-		return Response{}, model.Invalid{Reason: "request body too large"}
+		return brokermodel.Response{}, model.Invalid{Reason: "request body too large"}
 	}
 	limit, err := deadline(req.Timeout)
 	if err != nil {
-		return Response{}, err
+		return brokermodel.Response{}, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	out, err := http.NewRequestWithContext(ctx, req.Method, target.String(), bytes.NewReader(req.Body))
 	if err != nil {
-		return Response{}, model.Invalid{Reason: "malformed request"}
+		return brokermodel.Response{}, model.Invalid{Reason: "malformed request"}
 	}
 	out.Header = req.Header.Clone()
 	client := *f.client
 	client.CheckRedirect = redirects{hosts: req.Hosts}.follow
 	reply, err := client.Do(out)
 	if err != nil {
-		return Response{}, classify(ctx, err)
+		return brokermodel.Response{}, classify(ctx, err)
 	}
 	defer func() { err = errors.Join(err, reply.Body.Close()) }()
 	return read(ctx, reply)
@@ -84,17 +86,17 @@ func read(
 	ctx context.Context,
 	reply *http.Response,
 ) (
-	res Response,
+	res brokermodel.Response,
 	err error,
 ) {
 	body, err := io.ReadAll(io.LimitReader(reply.Body, model.FetchBodyMax+1))
 	if err != nil {
-		return Response{}, classify(ctx, err)
+		return brokermodel.Response{}, classify(ctx, err)
 	}
 	if len(body) > model.FetchBodyMax {
-		return Response{Status: reply.StatusCode}, model.Invalid{Reason: "response body too large"}
+		return brokermodel.Response{Status: reply.StatusCode}, model.Invalid{Reason: "response body too large"}
 	}
-	return Response{Status: reply.StatusCode, Header: reply.Header, Body: body}, nil
+	return brokermodel.Response{Status: reply.StatusCode, Header: reply.Header, Body: body}, nil
 }
 
 func classify(

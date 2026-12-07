@@ -4,23 +4,27 @@ import (
 	"slices"
 	"strings"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 const assignment = "="
 
-func (c Command) CheckArgs(
+func CheckArgs(
+	c brokermodel.Command,
 	args []string,
 ) (err error) {
 	for i, arg := range args {
-		if c.denies(arg) && !c.allowsConfigAfter(args, i) {
+		if denies(c, arg) && !allowsConfigAfter(c, args, i) {
 			return model.Invalid{Reason: "argument " + arg + " is not allowed"}
 		}
 	}
 	return nil
 }
 
-func (c Command) denies(
+func denies(
+	c brokermodel.Command,
 	arg string,
 ) (denied bool) {
 	return slices.ContainsFunc(c.DenyArgs, func(entry string) bool {
@@ -28,7 +32,8 @@ func (c Command) denies(
 	})
 }
 
-func (c Command) allowsConfigAfter(
+func allowsConfigAfter(
+	c brokermodel.Command,
 	args []string,
 	index int,
 ) (allowed bool) {

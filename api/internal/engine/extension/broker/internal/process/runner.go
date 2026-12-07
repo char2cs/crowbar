@@ -8,6 +8,8 @@ import (
 	"sync"
 	"time"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -16,7 +18,7 @@ const nulByte = "\x00"
 type Runner struct {
 	programs processPrograms
 	env      []string
-	limits   Limits
+	limits   brokermodel.Limits
 	log      *slog.Logger
 	slots    *processSlots
 	redactor processRedactor
@@ -28,7 +30,7 @@ type Runner struct {
 func New(
 	programs processPrograms,
 	env []string,
-	limits Limits,
+	limits brokermodel.Limits,
 	runDir string,
 	log *slog.Logger,
 ) (
@@ -57,7 +59,7 @@ func New(
 
 func (r *Runner) Run(
 	ctx context.Context,
-	spec Spec,
+	spec brokermodel.Spec,
 ) (
 	proc *Process,
 	err error,
@@ -79,7 +81,7 @@ func (r *Runner) Run(
 }
 
 func (r *Runner) prepare(
-	spec Spec,
+	spec brokermodel.Spec,
 ) (
 	timeout time.Duration,
 	dir string,
@@ -88,7 +90,7 @@ func (r *Runner) prepare(
 	if hasNul(spec) {
 		return 0, "", model.Invalid{Reason: "program and arguments cannot contain NUL"}
 	}
-	timeout, err = r.limits.timeout(spec.Timeout)
+	timeout, err = clampTimeout(r.limits, spec.Timeout)
 	if err != nil {
 		return 0, "", err
 	}
@@ -100,7 +102,7 @@ func (r *Runner) prepare(
 }
 
 func hasNul(
-	spec Spec,
+	spec brokermodel.Spec,
 ) (
 	found bool,
 ) {

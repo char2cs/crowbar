@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -17,7 +19,7 @@ const (
 )
 
 type keychain struct {
-	backend Backend
+	backend brokermodel.Backend
 }
 
 func (k keychain) Get(
@@ -33,7 +35,7 @@ func (k keychain) Get(
 		return "", false, err
 	}
 	value, err = k.backend.Get(key)
-	if errors.Is(err, ErrMissing) {
+	if errors.Is(err, model.ErrSecretMissing) {
 		return "", false, nil
 	}
 	if err != nil {
@@ -63,7 +65,7 @@ func (k keychain) Delete(
 		return err
 	}
 	err = k.backend.Delete(key)
-	if errors.Is(err, ErrMissing) {
+	if errors.Is(err, model.ErrSecretMissing) {
 		return nil
 	}
 	return translate("delete", err)
@@ -105,7 +107,7 @@ func translate(
 	if err == nil {
 		return nil
 	}
-	if errors.Is(err, ErrNoKeychain) {
+	if errors.Is(err, model.ErrNoKeychain) {
 		return model.Unavailable{Reason: noKeychainMessage}
 	}
 	return fmt.Errorf("secret: %s: %w", operation, err)

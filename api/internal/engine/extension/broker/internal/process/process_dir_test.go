@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type dirCase struct {
@@ -51,11 +51,11 @@ func TestRunWorkingDirectory(t *testing.T) {
 		{name: "root itself", dir: fx.dir, roots: []string{fx.dir}, wantPwd: fx.dir},
 		{name: "below the root", dir: inside, roots: []string{fx.dir}, wantPwd: inside},
 		{name: "second root", dir: outside, roots: []string{fx.dir, outside}, wantPwd: outside},
-		{name: "relative", dir: "inside", roots: []string{fx.dir}, want: process.ErrNotAbsolute},
-		{name: "outside every root", dir: outside, roots: []string{fx.dir}, want: process.ErrOutsideRoots},
-		{name: "symlink out of the root", dir: link, roots: []string{fx.dir}, want: process.ErrOutsideRoots},
-		{name: "no roots", dir: fx.dir, want: process.ErrOutsideRoots},
-		{name: "sibling with the same prefix", dir: sibling, roots: []string{fx.dir}, want: process.ErrOutsideRoots},
+		{name: "relative", dir: "inside", roots: []string{fx.dir}, want: model.ErrWorkdirNotAbsolute},
+		{name: "outside every root", dir: outside, roots: []string{fx.dir}, want: model.ErrWorkdirOutsideRoots},
+		{name: "symlink out of the root", dir: link, roots: []string{fx.dir}, want: model.ErrWorkdirOutsideRoots},
+		{name: "no roots", dir: fx.dir, want: model.ErrWorkdirOutsideRoots},
+		{name: "sibling with the same prefix", dir: sibling, roots: []string{fx.dir}, want: model.ErrWorkdirOutsideRoots},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { checkDir(t, fx, tt) })

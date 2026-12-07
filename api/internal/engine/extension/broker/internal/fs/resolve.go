@@ -6,20 +6,24 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (files *Files) resolve(
-	scope Scope,
+	scope brokermodel.Scope,
 	path string,
 ) (
 	found target,
 	err error,
 ) {
 	if !filepath.IsAbs(path) {
-		return target{}, fmt.Errorf("fs: resolve %q: %w", path, ErrNotAbsolute)
+		return target{}, fmt.Errorf("fs: resolve %q: %w", path, model.ErrPathNotAbsolute)
 	}
 	clean := filepath.Clean(path)
-	miss := ErrOutsideRoots
+	miss := model.ErrPathOutsideRoots
 	for _, root := range candidates(scope) {
 		canonical, evalErr := filepath.EvalSymlinks(root.path)
 		if evalErr != nil {
@@ -30,7 +34,7 @@ func (files *Files) resolve(
 			continue
 		}
 		if !root.allocated && files.refuses(canonical) {
-			miss = ErrRootRefused
+			miss = model.ErrRootRefused
 			continue
 		}
 		if len(canonical) >= len(found.root) {
@@ -52,7 +56,7 @@ func (files *Files) checked(
 		return target{}, fmt.Errorf("fs: resolve %q: %w", clean, miss)
 	}
 	if !found.allocated && files.denies(filepath.Join(found.root, found.rel)) {
-		return target{}, fmt.Errorf("fs: resolve %q: %w", clean, ErrDenied)
+		return target{}, fmt.Errorf("fs: resolve %q: %w", clean, model.ErrPathDenied)
 	}
 	return found, nil
 }
@@ -70,7 +74,7 @@ func (files *Files) denies(full string) (denied bool) {
 }
 
 func candidates(
-	scope Scope,
+	scope brokermodel.Scope,
 ) (
 	roots []candidate,
 ) {
@@ -127,7 +131,7 @@ func (files *Files) open(
 }
 
 func (files *Files) with(
-	scope Scope,
+	scope brokermodel.Scope,
 	path string,
 	operate func(root *os.Root, rel string) error,
 ) (

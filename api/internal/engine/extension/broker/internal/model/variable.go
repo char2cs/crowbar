@@ -1,4 +1,4 @@
-package template
+package model
 
 type Variable struct {
 	Name  string

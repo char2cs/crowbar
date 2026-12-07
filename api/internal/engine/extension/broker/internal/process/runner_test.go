@@ -5,9 +5,10 @@ import (
 	"testing"
 	"time"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -53,12 +54,12 @@ func TestRunRejectsInvalidSpecs(t *testing.T) {
 	fx := newFixture(t, testLimits())
 	tests := []struct {
 		name   string
-		mutate func(spec *process.Spec)
+		mutate func(spec *brokermodel.Spec)
 	}{
-		{name: "nul in argument", mutate: func(spec *process.Spec) { spec.Args = append(spec.Args, "a\x00b") }},
-		{name: "nul in program", mutate: func(spec *process.Spec) { spec.Program = "s\x00h" }},
-		{name: "nul in variable", mutate: func(spec *process.Spec) { spec.Env = []string{"A=\x00"} }},
-		{name: "negative timeout", mutate: func(spec *process.Spec) { spec.Timeout = -time.Second }},
+		{name: "nul in argument", mutate: func(spec *brokermodel.Spec) { spec.Args = append(spec.Args, "a\x00b") }},
+		{name: "nul in program", mutate: func(spec *brokermodel.Spec) { spec.Program = "s\x00h" }},
+		{name: "nul in variable", mutate: func(spec *brokermodel.Spec) { spec.Env = []string{"A=\x00"} }},
+		{name: "negative timeout", mutate: func(spec *brokermodel.Spec) { spec.Timeout = -time.Second }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

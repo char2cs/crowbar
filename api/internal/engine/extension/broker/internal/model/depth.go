@@ -1,4 +1,4 @@
-package fs
+package model
 
 type Depth int
 

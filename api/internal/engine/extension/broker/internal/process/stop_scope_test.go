@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -13,7 +15,7 @@ import (
 
 type scopeCase struct {
 	name  string
-	scope process.StopScope
+	scope brokermodel.StopScope
 	want  []error
 }
 
@@ -47,22 +49,22 @@ func TestDrainScope(t *testing.T) {
 	tests := []scopeCase{
 		{
 			name:  "everything",
-			scope: process.StopScope{},
+			scope: brokermodel.StopScope{},
 			want:  []error{model.ErrCancelled, model.ErrCancelled, model.ErrCancelled},
 		},
 		{
 			name:  "one extension",
-			scope: process.StopScope{Owner: ownerA},
+			scope: brokermodel.StopScope{Owner: ownerA},
 			want:  []error{model.ErrCancelled, model.ErrCancelled, context.DeadlineExceeded},
 		},
 		{
 			name:  "one grant",
-			scope: process.StopScope{Owner: ownerA, Template: "git"},
+			scope: brokermodel.StopScope{Owner: ownerA, Template: "git"},
 			want:  []error{model.ErrCancelled, context.DeadlineExceeded, context.DeadlineExceeded},
 		},
 		{
 			name:  "one template of every extension",
-			scope: process.StopScope{Template: "git"},
+			scope: brokermodel.StopScope{Template: "git"},
 			want:  []error{model.ErrCancelled, context.DeadlineExceeded, model.ErrCancelled},
 		},
 	}

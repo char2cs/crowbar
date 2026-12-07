@@ -5,9 +5,11 @@ import (
 	"path/filepath"
 	"testing"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func TestRename(t *testing.T) {
@@ -26,7 +28,7 @@ func TestRenameRefusals(t *testing.T) {
 	fx := newFixture(t)
 	allocated := filepath.Join(fx.home, ".crowbar", "spaces", "s", "ext")
 	require.NoError(t, os.MkdirAll(allocated, 0o755))
-	scope := fs.Scope{Space: fx.space, Allocated: []string{allocated}}
+	scope := brokermodel.Scope{Space: fx.space, Allocated: []string{allocated}}
 	source := writeSpaceFile(t, fx, "a", "x")
 	tests := []struct {
 		name    string
@@ -34,10 +36,10 @@ func TestRenameRefusals(t *testing.T) {
 		to      string
 		wantErr error
 	}{
-		{name: "across roots", from: source, to: filepath.Join(allocated, "b"), wantErr: fs.ErrCrossRoot},
-		{name: "source outside", from: filepath.Join(fx.home, "x"), to: filepath.Join(fx.space, "y"), wantErr: fs.ErrOutsideRoots},
-		{name: "destination outside", from: source, to: filepath.Join(fx.home, "y"), wantErr: fs.ErrOutsideRoots},
-		{name: "relative", from: "b", to: "c", wantErr: fs.ErrNotAbsolute},
+		{name: "across roots", from: source, to: filepath.Join(allocated, "b"), wantErr: model.ErrCrossRoot},
+		{name: "source outside", from: filepath.Join(fx.home, "x"), to: filepath.Join(fx.space, "y"), wantErr: model.ErrPathOutsideRoots},
+		{name: "destination outside", from: source, to: filepath.Join(fx.home, "y"), wantErr: model.ErrPathOutsideRoots},
+		{name: "relative", from: "b", to: "c", wantErr: model.ErrPathNotAbsolute},
 		{name: "missing source", from: filepath.Join(fx.space, "absent"), to: filepath.Join(fx.space, "z"), wantErr: os.ErrNotExist},
 	}
 	for _, tt := range tests {

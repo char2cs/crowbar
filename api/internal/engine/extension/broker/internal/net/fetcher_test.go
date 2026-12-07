@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/stretchr/testify/require"
 
 	brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
@@ -152,7 +154,7 @@ func fuzzFetch(
 ) {
 	fetcher := brokernet.New(&http.Client{Transport: roundTripFunc(okTransport)}, quiet())
 
-	_, err := fetcher.Fetch(context.Background(), brokernet.Request{Method: method, URL: raw, Hosts: []string{"a.test"}})
+	_, err := fetcher.Fetch(context.Background(), brokermodel.Request{Method: method, URL: raw, Hosts: []string{"a.test"}})
 	if err != nil {
 		return
 	}
@@ -167,7 +169,7 @@ func TestFetchRoundTrip(t *testing.T) {
 	defer srv.Close()
 	fetcher, _ := newFetcher(srv)
 
-	got, err := fetcher.Fetch(context.Background(), brokernet.Request{
+	got, err := fetcher.Fetch(context.Background(), brokermodel.Request{
 		Method: http.MethodPost,
 		URL:    srv.URL + "/echo",
 		Header: http.Header{"X-Token": {"abc"}},
@@ -186,7 +188,7 @@ func TestFetchLogsOnlyMethodHostPathStatus(t *testing.T) {
 	defer srv.Close()
 	fetcher, logs := newFetcher(srv)
 
-	_, err := fetcher.Fetch(context.Background(), brokernet.Request{
+	_, err := fetcher.Fetch(context.Background(), brokermodel.Request{
 		Method: http.MethodGet,
 		URL:    srv.URL + "/p/q?body=secret-body&token=s3cret",
 		Header: http.Header{"Authorization": {"Bearer s3cret"}},
@@ -212,14 +214,14 @@ func TestFetchRefusals(t *testing.T) {
 	granted := []string{hostOf(t, srv)}
 	tests := []struct {
 		name string
-		req  brokernet.Request
+		req  brokermodel.Request
 	}{
-		{name: "ungranted host", req: brokernet.Request{Method: http.MethodGet, URL: srv.URL, Hosts: []string{"other.test"}}},
-		{name: "no grants", req: brokernet.Request{Method: http.MethodGet, URL: srv.URL}},
-		{name: "plain http", req: brokernet.Request{Method: http.MethodGet, URL: plain.URL, Hosts: granted}},
-		{name: "timeout past cap", req: brokernet.Request{Method: http.MethodGet, URL: srv.URL, Hosts: granted, Timeout: model.MaxFetchTimeout + time.Second}},
-		{name: "bad method", req: brokernet.Request{Method: "BAD METHOD", URL: srv.URL, Hosts: granted}},
-		{name: "request body too large", req: brokernet.Request{Method: http.MethodPost, URL: srv.URL, Hosts: granted, Body: make([]byte, model.FetchBodyMax+1)}},
+		{name: "ungranted host", req: brokermodel.Request{Method: http.MethodGet, URL: srv.URL, Hosts: []string{"other.test"}}},
+		{name: "no grants", req: brokermodel.Request{Method: http.MethodGet, URL: srv.URL}},
+		{name: "plain http", req: brokermodel.Request{Method: http.MethodGet, URL: plain.URL, Hosts: granted}},
+		{name: "timeout past cap", req: brokermodel.Request{Method: http.MethodGet, URL: srv.URL, Hosts: granted, Timeout: model.MaxFetchTimeout + time.Second}},
+		{name: "bad method", req: brokermodel.Request{Method: "BAD METHOD", URL: srv.URL, Hosts: granted}},
+		{name: "request body too large", req: brokermodel.Request{Method: http.MethodPost, URL: srv.URL, Hosts: granted, Body: make([]byte, model.FetchBodyMax+1)}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -245,7 +247,7 @@ func TestFetchBodyLimit(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := fetcher.Fetch(context.Background(), brokernet.Request{
+			got, err := fetcher.Fetch(context.Background(), brokermodel.Request{
 				Method: http.MethodGet,
 				URL:    srv.URL + "/?size=" + strconv.Itoa(tt.size),
 				Hosts:  []string{hostOf(t, srv)},
@@ -274,7 +276,7 @@ func TestFetchRedirects(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := fetcher.Fetch(context.Background(), brokernet.Request{
+			got, err := fetcher.Fetch(context.Background(), brokermodel.Request{
 				Method: http.MethodGet,
 				URL:    "https://" + aliasHost + ":" + portOf(t, front),
 				Hosts:  tt.hosts,
@@ -291,7 +293,7 @@ func TestFetchTimeout(t *testing.T) {
 	defer srv.Close()
 	fetcher, _ := newFetcher(srv)
 
-	_, err := fetcher.Fetch(context.Background(), brokernet.Request{
+	_, err := fetcher.Fetch(context.Background(), brokermodel.Request{
 		Method:  http.MethodGet,
 		URL:     srv.URL,
 		Hosts:   []string{hostOf(t, srv)},
@@ -308,7 +310,7 @@ func TestFetchUnreachable(t *testing.T) {
 	target := srv.URL
 	srv.Close()
 
-	_, err := fetcher.Fetch(context.Background(), brokernet.Request{
+	_, err := fetcher.Fetch(context.Background(), brokermodel.Request{
 		Method: http.MethodGet,
 		URL:    target,
 		Hosts:  []string{host},

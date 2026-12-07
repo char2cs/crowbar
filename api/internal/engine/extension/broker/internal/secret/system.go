@@ -5,7 +5,11 @@ import (
 	"slices"
 	"strings"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/zalando/go-keyring"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 const keychainService = "crowbar"
@@ -16,7 +20,7 @@ type system struct {
 	delete func(service string, user string) error
 }
 
-func System() Backend {
+func System() brokermodel.Backend {
 	return system{get: keyring.Get, set: keyring.Set, delete: keyring.Delete}
 }
 
@@ -46,10 +50,10 @@ func classify(err error) error {
 		return nil
 	}
 	if errors.Is(err, keyring.ErrNotFound) {
-		return ErrMissing
+		return model.ErrSecretMissing
 	}
 	if isNoKeychain(err.Error()) {
-		return ErrNoKeychain
+		return model.ErrNoKeychain
 	}
 	return err
 }

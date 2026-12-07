@@ -6,13 +6,15 @@ import (
 	"fmt"
 	"os"
 	"slices"
+
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 )
 
 func (files *Files) List(
-	scope Scope,
+	scope brokermodel.Scope,
 	path string,
 ) (
-	entries []Entry,
+	entries []brokermodel.Entry,
 	err error,
 ) {
 	err = files.with(scope, path, func(
@@ -29,7 +31,7 @@ func readDir(
 	root *os.Root,
 	rel string,
 ) (
-	entries []Entry,
+	entries []brokermodel.Entry,
 	err error,
 ) {
 	dir, err := root.Open(rel)
@@ -49,8 +51,8 @@ func readDir(
 		entries = append(entries, entryOf(info))
 	}
 	slices.SortFunc(entries, func(
-		left Entry,
-		right Entry,
+		left brokermodel.Entry,
+		right brokermodel.Entry,
 	) int {
 		return cmp.Compare(left.Name, right.Name)
 	})

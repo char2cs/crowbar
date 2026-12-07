@@ -4,10 +4,11 @@ import (
 	"context"
 	"testing"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -15,7 +16,7 @@ func slotLimits(
 	perOwner int,
 	total int,
 ) (
-	limits process.Limits,
+	limits brokermodel.Limits,
 ) {
 	limits = testLimits()
 	limits.PerOwner, limits.Total = perOwner, total

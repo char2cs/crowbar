@@ -7,7 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func writeSpaceFile(
@@ -33,7 +34,7 @@ func TestRead(t *testing.T) {
 		{name: "whole file", content: "hello world", length: 100, want: "hello world"},
 		{name: "part", content: "hello world", offset: 6, length: 5, want: "world"},
 		{name: "past end", content: "hello", offset: 10, length: 5, want: ""},
-		{name: "exactly the limit", content: "x", length: fs.MaxReadLength, want: "x"},
+		{name: "exactly the limit", content: "x", length: brokermodel.MaxReadLength, want: "x"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -53,9 +54,9 @@ func TestReadRefusals(t *testing.T) {
 		length  int64
 		wantErr error
 	}{
-		{name: "negative offset", offset: -1, length: 1, wantErr: fs.ErrInvalidRange},
-		{name: "negative length", length: -1, wantErr: fs.ErrInvalidRange},
-		{name: "too long", length: fs.MaxReadLength + 1, wantErr: fs.ErrReadTooLarge},
+		{name: "negative offset", offset: -1, length: 1, wantErr: model.ErrInvalidRange},
+		{name: "negative length", length: -1, wantErr: model.ErrInvalidRange},
+		{name: "too long", length: brokermodel.MaxReadLength + 1, wantErr: model.ErrReadTooLarge},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -11,11 +11,15 @@ import (
 	"path/filepath"
 	"syscall"
 	"time"
+
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (r *Runner) launch(
 	ctx context.Context,
-	spec Spec,
+	spec brokermodel.Spec,
 	dir string,
 	timeout time.Duration,
 ) (
@@ -52,7 +56,7 @@ func (r *Runner) launch(
 }
 
 func (r *Runner) start(
-	spec Spec,
+	spec brokermodel.Spec,
 	dir string,
 	out *output,
 ) (
@@ -64,7 +68,7 @@ func (r *Runner) start(
 		cmd, err = r.begin(r.programs.Program(spec.Program), spec, dir, out)
 	}
 	if notFound(err) {
-		return nil, fmt.Errorf("process: start %q: %w", spec.Program, ErrProgramNotFound)
+		return nil, fmt.Errorf("process: start %q: %w", spec.Program, model.ErrProgramNotFound)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("process: start %q: %w", spec.Program, err)
@@ -74,7 +78,7 @@ func (r *Runner) start(
 
 func (r *Runner) begin(
 	path string,
-	spec Spec,
+	spec brokermodel.Spec,
 	dir string,
 	out *output,
 ) (
@@ -89,8 +93,8 @@ func (r *Runner) begin(
 		Args:        append([]string{path}, spec.Args...),
 		Dir:         dir,
 		Env:         environment(r.env, spec.Env, filepath.Dir(path)),
-		Stdout:      out.writers[Stdout],
-		Stderr:      out.writers[Stderr],
+		Stdout:      out.writers[brokermodel.Stdout],
+		Stderr:      out.writers[brokermodel.Stderr],
 		SysProcAttr: &syscall.SysProcAttr{Setsid: true},
 	}
 	if len(spec.Stdin) > 0 {

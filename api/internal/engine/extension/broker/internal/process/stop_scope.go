@@ -1,18 +1,14 @@
 package process
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-type StopScope struct {
-	Owner    domain.ExtensionID
-	Template string
-}
-
-func (s StopScope) covers(
-	spec Spec,
+func covers(
+	scope brokermodel.StopScope,
+	spec brokermodel.Spec,
 ) (
 	covered bool,
 ) {
-	ownerMatches := s.Owner == "" || s.Owner == spec.Owner
-	templateMatches := s.Template == "" || s.Template == spec.Template
+	ownerMatches := scope.Owner == "" || scope.Owner == spec.Owner
+	templateMatches := scope.Template == "" || scope.Template == spec.Template
 	return ownerMatches && templateMatches
 }

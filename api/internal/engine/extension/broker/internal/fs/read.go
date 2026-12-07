@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-const MaxReadLength = 4 << 20
-
 func (files *Files) Read(
-	scope Scope,
+	scope brokermodel.Scope,
 	path string,
 	offset int64,
 	length int64,
@@ -19,10 +21,10 @@ func (files *Files) Read(
 	err error,
 ) {
 	if offset < 0 || length < 0 {
-		return nil, ErrInvalidRange
+		return nil, model.ErrInvalidRange
 	}
-	if length > MaxReadLength {
-		return nil, ErrReadTooLarge
+	if length > brokermodel.MaxReadLength {
+		return nil, model.ErrReadTooLarge
 	}
 	err = files.with(scope, path, func(
 		root *os.Root,
