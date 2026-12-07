@@ -4,108 +4,173 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
+	buslog "github.com/char2cs/crowbar/api/internal/adapter/log"
 	"github.com/char2cs/crowbar/api/internal/adapter/migrations"
-	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
-func TestGlobalView_HoldsProfilesAndSettings(t *testing.T) {
-	home := t.TempDir()
-	c, err := adapter.New(adapter.WithHomeDir(home))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = c.Close() })
-
-	view := c.GlobalView()
-	require.NotNil(t, view)
-
-	dbPath := filepath.Join(home, "state", "view.db")
-	_, statErr := os.Stat(dbPath)
-	assert.NoError(t, statErr, "global view.db must exist under state/")
+type gormTx struct {
+	db *gorm.DB
 }
 
-func TestGlobalView_UsesReadPool(t *testing.T) {
-	home := t.TempDir()
-	c, err := adapter.New(adapter.WithHomeDir(home))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = c.Close() })
+func (g gormTx) Native() any { return g.db }
 
-	globalSQLDB, err := c.GlobalView().DB()
-	require.NoError(t, err)
-
-	ref, err := storesqlite.OpenReadPoolDB(filepath.Join(t.TempDir(), "ref.db"))
-	require.NoError(t, err)
-	refSQLDB, err := ref.DB()
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = refSQLDB.Close() })
-
-	assert.Equal(t, refSQLDB.Stats().MaxOpenConnections, globalSQLDB.Stats().MaxOpenConnections,
-		"global view.db must be opened with the read pool (decision 12)")
-	assert.Greater(t, globalSQLDB.Stats().MaxOpenConnections, 1,
-		"global view.db must be multi-conn, not the single-conn wedge DB")
+type ownerCase struct {
+	owner       adapter.Owner
+	file        string
+	eventSource bool
 }
 
-func TestReviewThreadES_Global(t *testing.T) {
-	home := t.TempDir()
-	c, err := adapter.New(adapter.WithHomeDir(home))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = c.Close() })
-
-	assert.NotNil(t, c.ReviewThreadES())
-	assert.NotNil(t, c.ReviewThreadSS())
+func ownerCases() []ownerCase {
+	return []ownerCase{
+		{owner: adapter.Space, file: "space.db"},
+		{owner: adapter.Folder, file: "folder.db", eventSource: true},
+		{owner: adapter.Client, file: "client.db"},
+		{owner: adapter.Setting, file: "setting.db"},
+		{owner: adapter.Operation, file: "operation.db"},
+		{owner: adapter.Agents, file: "agents.db", eventSource: true},
+		{owner: adapter.Terminal, file: "terminal.db"},
+		{owner: adapter.Extension, file: "extension.db"},
+		{owner: adapter.Bus, file: "bus.db"},
+	}
 }
 
-func TestAgentChatES_Global(t *testing.T) {
-	home := t.TempDir()
-	c, err := adapter.New(adapter.WithHomeDir(home))
+func openAt(
+	t *testing.T,
+	root string,
+	opts ...adapter.Option,
+) *adapter.Container {
+	t.Helper()
+	c, err := adapter.New(append([]adapter.Option{adapter.WithHomeDir(root)}, opts...)...)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = c.Close() })
-
-	assert.NotNil(t, c.AgentChatES())
-	assert.NotNil(t, c.AgentChatSS())
-	assert.NotNil(t, c.AgentChatReadDB())
-
-	_, statErr := os.Stat(filepath.Join(home, "state", "events", "agent_chat.db"))
-	assert.NoError(t, statErr, "agent chat event log must exist under state/events/")
-	_, statErr = os.Stat(filepath.Join(home, "state", "events", "agent_chat_snapshots.db"))
-	assert.NoError(t, statErr, "agent chat snapshot store must exist under state/events/")
-	_, statErr = os.Stat(filepath.Join(home, "state", "store", "agent_chat.db"))
-	assert.NoError(t, statErr, "agent chat read-model db must exist under state/store/")
+	return c
 }
 
-func TestClose_ClosesAll(t *testing.T) {
-	home := t.TempDir()
-	c, err := adapter.New(adapter.WithHomeDir(home))
-	require.NoError(t, err)
+func TestNew_OpensEveryOwnersDatabase(t *testing.T) {
+	root := t.TempDir()
+	c := openAt(t, root)
 
-	require.NotNil(t, c.WorkspaceES())
-	require.NotNil(t, c.WorkspaceSS())
-	require.NotNil(t, c.WorkspaceView())
-	require.NotNil(t, c.ReviewThreadES())
-	require.NotNil(t, c.ReviewThreadSS())
-	require.NotNil(t, c.ReviewThreadView())
-	require.NotNil(t, c.AgentChatES())
-	require.NotNil(t, c.AgentChatSS())
-	require.NotNil(t, c.AgentChatReadDB())
-	require.NotNil(t, c.GlobalView())
+	for _, tc := range ownerCases() {
+		t.Run(tc.file, func(t *testing.T) {
+			info, err := os.Stat(filepath.Join(root, "state", "store", tc.file))
+			require.NoError(t, err)
+			assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+			assert.NotNil(t, c.Store(tc.owner))
+		})
+	}
+}
+
+func TestOutbox_EachOwnerHasItsOwnTable(t *testing.T) {
+	c := openAt(t, t.TempDir())
+
+	for _, tc := range ownerCases() {
+		t.Run(tc.file, func(t *testing.T) {
+			ctx := context.Background()
+			fact := []byte(tc.file)
+			require.NoError(t, outbox.Append(ctx, gormTx{db: c.Store(tc.owner)}, fact))
+
+			got, err := c.Outbox(tc.owner).ReadFrom(ctx, 0, 10)
+
+			require.NoError(t, err)
+			require.Len(t, got, 1)
+			assert.Equal(t, fact, got[0].Fact)
+		})
+	}
+}
+
+func TestOutbox_RollsBackWithTheOwnersTransaction(t *testing.T) {
+	c := openAt(t, t.TempDir())
+	ctx := context.Background()
+
+	err := c.Store(adapter.Space).Transaction(func(tx *gorm.DB) error {
+		if err := outbox.Append(ctx, gormTx{db: tx}, []byte("lost")); err != nil {
+			return err
+		}
+		return assert.AnError
+	})
+
+	require.ErrorIs(t, err, assert.AnError)
+	got, err := c.Outbox(adapter.Space).ReadFrom(ctx, 0, 10)
+	require.NoError(t, err)
+	assert.Empty(t, got)
+}
+
+func TestEventStore_OnlyEventSourcedOwnersHaveOne(t *testing.T) {
+	c := openAt(t, t.TempDir())
+
+	for _, tc := range ownerCases() {
+		t.Run(tc.file, func(t *testing.T) {
+			_, hasEvents := c.EventStore(tc.owner)
+			_, hasSnapshots := c.SnapshotStore(tc.owner)
+
+			assert.Equal(t, tc.eventSource, hasEvents)
+			assert.Equal(t, tc.eventSource, hasSnapshots)
+		})
+	}
+}
+
+func TestEventStore_AgentsShareTheirFileWithTheOutbox(t *testing.T) {
+	c := openAt(t, t.TempDir())
+	ctx := context.Background()
+	events, ok := c.EventStore(adapter.Agents)
+	require.True(t, ok)
+
+	_, err := events.ReadFrom(ctx, "missing", 0)
+
+	require.NoError(t, err)
+	got, err := c.Outbox(adapter.Agents).ReadFrom(ctx, 0, 1)
+	require.NoError(t, err)
+	assert.Empty(t, got)
+}
+
+func TestLog_HoldsFactsInTheBusFile(t *testing.T) {
+	c := openAt(t, t.TempDir())
+	ctx := context.Background()
+	fact := buslog.Fact{Source: "space", Seq: 1, ID: "a", Name: "space.opened", Payload: []byte("{}"), Created: time.Unix(1, 0)}
+
+	require.NoError(t, c.Log().Append(ctx, fact))
+
+	got, err := c.Log().ReadFrom(ctx, "space", 0, 10)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, "space.opened", got[0].Name)
+}
+
+func TestBlobs_StoreContentUnderTheHome(t *testing.T) {
+	c := openAt(t, t.TempDir())
+
+	ref, err := c.Blobs().Put([]byte("payload"))
+
+	require.NoError(t, err)
+	got, err := c.Blobs().Get(ref)
+	require.NoError(t, err)
+	assert.Equal(t, []byte("payload"), got)
+}
+
+func TestClose_ReleasesEveryDatabase(t *testing.T) {
+	root := t.TempDir()
+	c, err := adapter.New(adapter.WithHomeDir(root))
+	require.NoError(t, err)
+	sqlDB, err := c.Store(adapter.Space).DB()
+	require.NoError(t, err)
 
 	require.NoError(t, c.Close())
 
-	again, err := adapter.New(adapter.WithHomeDir(home))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = again.Close() })
-
-	es := again.WorkspaceES()
-	require.NotNil(t, es)
-	_, err = es.ReadFrom(context.Background(), "missing", 0)
-	assert.NoError(t, err)
+	require.Error(t, sqlDB.Ping())
+	require.NoError(t, c.Close(), "a second Close is a no-op")
+	again := openAt(t, root)
+	assert.NotNil(t, again.Store(adapter.Space))
 }
 
 func TestNew_OpensAHomeItsMigrationSessionHolds(t *testing.T) {
@@ -127,20 +192,26 @@ func TestNew_DefaultDirs_UsesHome(t *testing.T) {
 	c, err := adapter.New()
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = c.Close() })
-	assert.NotNil(t, c.GlobalView())
 	assert.Equal(t, filepath.Join(userHome, ".crowbar"), c.Home().Root())
 }
 
-func TestNew_CreatesAnOwnerOnlyHomeRoot(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("Unix permission bits not enforced on Windows")
-	}
-	root := filepath.Join(t.TempDir(), "home")
-	c, err := adapter.New(adapter.WithHomeDir(root))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = c.Close() })
+func TestNew_DoesNotUseEnvHomeWhenOneIsGiven(t *testing.T) {
+	envHome := t.TempDir()
+	t.Setenv("CROWBAR_HOME", envHome)
+	root := t.TempDir()
+	openAt(t, root)
 
-	for _, dir := range []string{root, c.Home().State(), c.Home().Events(), c.Home().Store()} {
+	_, err := os.Stat(filepath.Join(root, "state", "store", "space.db"))
+	require.NoError(t, err)
+	_, statErr := os.Stat(filepath.Join(envHome, "state", "store", "space.db"))
+	assert.True(t, os.IsNotExist(statErr))
+}
+
+func TestNew_CreatesAnOwnerOnlyHomeRoot(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "home")
+	c := openAt(t, root)
+
+	for _, dir := range []string{root, c.Home().State(), c.Home().Events(), c.Home().Store(), c.Home().Content()} {
 		info, err := os.Stat(dir)
 		require.NoError(t, err)
 		assert.Equal(t, os.FileMode(0o700), info.Mode().Perm(), dir)
@@ -156,9 +227,7 @@ func TestNew_NarrowsTheStateDirsAnOlderBuildLeftOpen(t *testing.T) {
 		require.NoError(t, os.Chmod(dir, 0o750))
 	}
 	require.NoError(t, os.Chmod(h.State(), 0o750))
-	c, err := adapter.New(adapter.WithHomeDir(root))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = c.Close() })
+	openAt(t, root)
 
 	for _, dir := range []string{h.State(), h.Events(), h.Store()} {
 		info, err := os.Stat(dir)
@@ -171,10 +240,7 @@ func TestNew_LeavesTheModeOfAnExistingHomeRoot(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "home")
 	require.NoError(t, os.Mkdir(root, 0o700))
 	require.NoError(t, os.Chmod(root, 0o711))
-
-	c, err := adapter.New(adapter.WithHomeDir(root))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = c.Close() })
+	openAt(t, root)
 
 	info, err := os.Stat(root)
 	require.NoError(t, err)
@@ -184,46 +250,4 @@ func TestNew_LeavesTheModeOfAnExistingHomeRoot(t *testing.T) {
 func TestNew_RejectsARelativeHome(t *testing.T) {
 	_, err := adapter.New(adapter.WithHomeDir("relative/home"))
 	require.ErrorContains(t, err, "must be an absolute path")
-}
-
-func TestContainer_WithHomeDir_IsolatesAllState(t *testing.T) {
-	home := t.TempDir()
-	c, err := adapter.New(adapter.WithHomeDir(home))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = c.Close() })
-
-	for _, p := range []string{
-		filepath.Join(home, "state", "events", "workspace.db"),
-		filepath.Join(home, "state", "events", "review_thread.db"),
-		filepath.Join(home, "state", "events", "agent_chat.db"),
-		filepath.Join(home, "state", "store", "workspace.db"),
-		filepath.Join(home, "state", "store", "review_thread.db"),
-		filepath.Join(home, "state", "store", "agent_chat.db"),
-		filepath.Join(home, "state", "view.db"),
-	} {
-		_, statErr := os.Stat(p)
-		require.NoError(t, statErr, "expected %s to exist under the isolated home", p)
-	}
-
-	assert.NotNil(t, c.WorkspaceES())
-	assert.NotNil(t, c.WorkspaceView())
-	assert.NotNil(t, c.ReviewThreadView())
-	assert.NotNil(t, c.AgentChatES())
-	assert.NotNil(t, c.AgentChatReadDB())
-}
-
-func TestContainer_WithHomeDir_DoesNotUseEnvHome(t *testing.T) {
-	envHome := t.TempDir()
-	t.Setenv("CROWBAR_HOME", envHome)
-
-	home := t.TempDir()
-	c, err := adapter.New(adapter.WithHomeDir(home))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = c.Close() })
-
-	_, err = os.Stat(filepath.Join(home, "state", "events", "workspace.db"))
-	require.NoError(t, err)
-	_, statErr := os.Stat(filepath.Join(envHome, "state", "events", "workspace.db"))
-	require.True(t, os.IsNotExist(statErr),
-		"adapter must not resolve state from CROWBAR_HOME when WithHomeDir is set")
 }
