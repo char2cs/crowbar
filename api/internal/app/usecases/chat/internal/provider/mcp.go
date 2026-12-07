@@ -34,8 +34,11 @@ func (p *Providers) DispatchRelayMCP(
 }
 
 func (p *Providers) handle(ctx context.Context, tools *agenttools.ToolSet, message []byte) ([]byte, bool, error) {
-	server := enginemcp.NewServer("crowbar", metadata.GetVersion(), tools)
-	out, send := server.Handle(ctx, message)
+	out, send := enginemcp.Serve(ctx, enginemcp.Request{
+		Server:  "crowbar",
+		Version: metadata.GetVersion(),
+		Body:    message,
+	}, tools)
 	return out, send, nil
 }
 
