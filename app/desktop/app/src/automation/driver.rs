@@ -15,7 +15,6 @@ use crate::automation::request::Request;
 use crate::automation::screenshot;
 use crate::shell::shell_view::ShellView;
 
-const ASKED_NOT_SETTLED: &str = "a pane request is answered by its page";
 const NOT_THE_SHELL: &str = "the driven window is not the shell";
 
 #[derive(Debug)]
@@ -76,39 +75,31 @@ impl Driver {
                 let ask = |handle: &webview::Handle| pane::eval(handle, &script, sink);
                 self.ask_pane((&pane, reply), cx, ask);
             },
-            immediate => {
-                let outcome = self.settle(immediate, cx);
-                finish(reply, outcome);
-            },
-        }
-    }
-
-    fn settle(
-        &self,
-        request: Request,
-        cx: &mut App,
-    ) -> Outcome {
-        match request {
-            Request::Keys { chord } => input::keystroke(&chord).map_or_else(
-                || Outcome::failed(format!("{chord:?} is not a key chord")),
-                |stroke| self.press(vec![stroke], cx),
-            ),
-            Request::Type { text } => self.press(input::typed(&text), cx),
+            Request::Keys { chord } => finish(reply, self.chord(&chord, cx)),
+            Request::Type { text } => finish(reply, self.press(input::typed(&text), cx)),
             Request::ClockAdvance { millis } => {
                 self.clock.advance(Duration::from_millis(millis));
                 cx.refresh_windows();
-                Outcome::Done
+                finish(reply, Outcome::Done);
             },
-            Request::Screenshot => self.screenshot(cx),
+            Request::Screenshot => finish(reply, self.screenshot(cx)),
             Request::Quit => {
                 cx.quit();
-                Outcome::Done
+                finish(reply, Outcome::Done);
             },
-            Request::Ready => Outcome::Done,
-            Request::PaneQuery { .. } | Request::PaneEval { .. } => {
-                Outcome::failed(ASKED_NOT_SETTLED)
-            },
+            Request::Ready => finish(reply, Outcome::Done),
         }
+    }
+
+    fn chord(
+        &self,
+        chord: &str,
+        cx: &mut App,
+    ) -> Outcome {
+        input::keystroke(chord).map_or_else(
+            || Outcome::failed(format!("{chord:?} is not a key chord")),
+            |stroke| self.press(vec![stroke], cx),
+        )
     }
 
     fn ask_pane(
@@ -367,5 +358,41 @@ mod tests {
         cx.run_until_parked();
         assert_eq!(answer.try_recv().unwrap(), Outcome::Done, "answered");
         assert_eq!(rig.heard.borrow().len(), 1, "pressed");
+    }
+
+    #[gpui::test]
+    fn a_pane_of_the_shell_is_asked_by_its_identity_and_answers_through_the_reply(
+        cx: &mut TestAppContext
+    ) {
+        let opened = crate::shell::shell_view::tests::open_shell(cx);
+        let window = cx.update(|cx| cx.windows()[0]);
+        let driver = Driver::new(window, Arc::new(DrivenClock::default()));
+        let pane = opened.pane.to_string();
+        let view = opened.mock.live_views()[0];
+        let asks = [
+            (
+                Request::PaneQuery {
+                    pane: pane.clone(),
+                    label: "Send".into(),
+                },
+                "[]",
+                Outcome::Elements { elements: vec![] },
+            ),
+            (
+                Request::PaneEval {
+                    pane,
+                    script: "1+1".into(),
+                },
+                "2",
+                Outcome::Value { value: "2".into() },
+            ),
+        ];
+        for (request, page_reply, expected) in asks {
+            let (reply, answer) = std::sync::mpsc::channel();
+            cx.update(|cx| driver.execute(request.clone(), &reply, cx));
+            assert!(answer.try_recv().is_err(), "{request:?} waits for the page");
+            opened.mock.answer(view, page_reply).unwrap();
+            assert_eq!(answer.try_recv().unwrap(), expected, "{request:?}");
+        }
     }
 }

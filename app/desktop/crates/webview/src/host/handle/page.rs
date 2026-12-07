@@ -2,6 +2,8 @@ use crate::error::Result;
 use crate::host::handle::{Handle, RECEIVER};
 use crate::view::Snapshot;
 
+const QUERY: &str = include_str!("query.js");
+
 impl Handle {
     pub fn eval(
         &self,
@@ -62,9 +64,7 @@ fn receive_script(text: &str) -> String {
 
 fn query_script(label: &str) -> String {
     let literal = serde_json::to_string(label).unwrap_or_else(|_| String::from("\"\""));
-    format!(
-        "(()=>{{const label={literal};return JSON.stringify([...document.querySelectorAll('[aria-label]')].filter(e=>e.getAttribute('aria-label')===label).map(e=>({{role:e.getAttribute('role')||e.tagName.toLowerCase(),name:label,text:(e.textContent||'').trim(),disabled:e.matches(':disabled')||e.getAttribute('aria-disabled')==='true'}})))}})()"
-    )
+    format!("({QUERY})({literal})")
 }
 
 #[cfg(test)]
@@ -96,22 +96,13 @@ mod tests {
     }
 
     #[test]
-    fn a_query_asks_the_page_for_the_elements_with_the_label() {
+    fn a_query_is_answered_with_what_the_page_found() {
         let (mock, view) = handle();
-        view.query("Send \"now\"", |_| {}).unwrap();
-        let script = mock.calls().into_iter().find_map(|call| match call {
-            Call::Ask { script, .. } => Some(script),
-            _ => None,
-        });
-        let script = script.unwrap();
-        assert!(
-            script.contains(r#"const label="Send \"now\"";"#),
-            "{script}"
-        );
-        assert!(
-            script.contains("getAttribute('aria-label')===label"),
-            "{script}"
-        );
+        let (sink, answers) = std::sync::mpsc::channel();
+        view.query("Send", move |text| sink.send(text).unwrap_or_default())
+            .unwrap();
+        mock.answer(view.id(), "[]").unwrap();
+        assert_eq!(answers.try_recv().as_deref(), Ok("[]"));
     }
 
     #[test]
