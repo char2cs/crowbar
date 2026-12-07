@@ -6,8 +6,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"path/filepath"
 
 	partite "github.com/partite-ai/wacogo"
+	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/experimental"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/compilecache"
@@ -19,6 +21,8 @@ const (
 	cacheFailure  = "runtime: compile cache: %w"
 	admitFailure  = "runtime: admit instance: %w"
 	storeFailure  = "runtime: store compiled module: %w"
+	nativeFailure = "runtime: native code cache: %w"
+	nativeDir     = "native"
 )
 
 type Wacogo struct {
@@ -27,6 +31,7 @@ type Wacogo struct {
 	loader *wacogo.Loader
 	cache  *compilecache.Cache
 	memory *wacogo.MemoryBudget
+	native wazero.CompilationCache
 }
 
 func New(
@@ -36,10 +41,15 @@ func New(
 	runtime *Wacogo,
 	err error,
 ) {
-	engine := partite.NewEngine(ctx)
+	native, err := wazero.NewCompilationCacheWithDir(filepath.Join(config.CacheDir, nativeDir))
+	if err != nil {
+		return nil, fmt.Errorf(nativeFailure, err)
+	}
+	runtimeConfig := wazero.NewRuntimeConfig().WithCompilationCache(native)
+	engine := partite.NewEngine(ctx, partite.WithRuntimeConfig(runtimeConfig))
 	loader, err := wacogo.NewLoader(ctx, engine)
 	if err != nil {
-		err = errors.Join(err, engine.Close(ctx))
+		err = errors.Join(err, engine.Close(ctx), native.Close(ctx))
 		return nil, fmt.Errorf(loaderFailure, err)
 	}
 	return &Wacogo{
@@ -48,11 +58,12 @@ func New(
 		loader: loader,
 		cache:  compilecache.New(config.CacheDir),
 		memory: wacogo.NewMemoryBudget(config.MemoryBudget),
+		native: native,
 	}, nil
 }
 
 func (runtime *Wacogo) Close(ctx context.Context) (err error) {
-	return errors.Join(runtime.loader.Close(ctx), runtime.engine.Close(ctx))
+	return errors.Join(runtime.loader.Close(ctx), runtime.engine.Close(ctx), runtime.native.Close(ctx))
 }
 
 func (runtime *Wacogo) Compile(

@@ -105,6 +105,23 @@ func benchHost() (
 	}
 }
 
+func benchConfig(
+	cacheDir string,
+	memoryBudget uint64,
+) (
+	config runtime.Config,
+) {
+	return runtime.Config{
+		CacheDir:       cacheDir,
+		Version:        benchVersion,
+		MemoryBudget:   memoryBudget,
+		InstanceMemory: runtime.DefaultInstanceMemory,
+		Limits:         runtime.Limits{CPU: benchCPU, Wall: benchWall},
+		Clock:          systemClock{},
+		Log:            io.Discard,
+	}
+}
+
 func benchRuntime(
 	ctx context.Context,
 	tb testing.TB,
@@ -113,15 +130,7 @@ func benchRuntime(
 	engine *runtime.Wacogo,
 ) {
 	tb.Helper()
-	engine, err := runtime.New(ctx, runtime.Config{
-		CacheDir:       cacheDir,
-		Version:        benchVersion,
-		MemoryBudget:   runtime.GlobalMemoryBudget,
-		InstanceMemory: runtime.DefaultInstanceMemory,
-		Limits:         runtime.Limits{CPU: benchCPU, Wall: benchWall},
-		Clock:          systemClock{},
-		Log:            io.Discard,
-	})
+	engine, err := runtime.New(ctx, benchConfig(cacheDir, runtime.GlobalMemoryBudget))
 	require.NoError(tb, err)
 	tb.Cleanup(func() { require.NoError(tb, engine.Close(ctx)) })
 	return engine
