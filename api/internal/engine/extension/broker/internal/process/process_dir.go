@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func workdir(
@@ -15,14 +17,14 @@ func workdir(
 	err error,
 ) {
 	if !filepath.IsAbs(dir) {
-		return "", fmt.Errorf("process: working directory %q: %w", dir, ErrNotAbsolute)
+		return "", fmt.Errorf("process: working directory %q: %w", dir, model.ErrWorkdirNotAbsolute)
 	}
 	resolved, err = filepath.EvalSymlinks(dir)
 	if err != nil {
 		return "", fmt.Errorf("process: resolve working directory %q: %w", dir, err)
 	}
 	if !slices.ContainsFunc(roots, func(root string) bool { return contains(root, resolved) }) {
-		return "", fmt.Errorf("process: working directory %q: %w", dir, ErrOutsideRoots)
+		return "", fmt.Errorf("process: working directory %q: %w", dir, model.ErrWorkdirOutsideRoots)
 	}
 	return resolved, nil
 }

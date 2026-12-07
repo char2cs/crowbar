@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func seedHome(
@@ -37,67 +38,67 @@ func TestResolve(t *testing.T) {
 			name:  "relative path",
 			scope: func(fx fixture) fs.Scope { return fx.scope },
 			path:  func(fixture) string { return "a/b" },
-			want:  fs.ErrNotAbsolute,
+			want:  model.ErrPathNotAbsolute,
 		},
 		{
 			name:  "outside every root",
 			scope: func(fx fixture) fs.Scope { return fx.scope },
 			path:  func(fx fixture) string { return fx.home },
-			want:  fs.ErrOutsideRoots,
+			want:  model.ErrPathOutsideRoots,
 		},
 		{
 			name:  "dot dot leaving the space",
 			scope: func(fx fixture) fs.Scope { return fx.scope },
 			path:  func(fx fixture) string { return fx.space + "/../home" },
-			want:  fs.ErrOutsideRoots,
+			want:  model.ErrPathOutsideRoots,
 		},
 		{
 			name:  "space is the home",
 			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: fx.home} },
 			path:  func(fx fixture) string { return fx.home },
-			want:  fs.ErrRootRefused,
+			want:  model.ErrRootRefused,
 		},
 		{
 			name:  "space is the filesystem root",
 			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: "/"} },
 			path:  func(fx fixture) string { return fx.space },
-			want:  fs.ErrRootRefused,
+			want:  model.ErrRootRefused,
 		},
 		{
 			name:  "space is an ancestor of the home",
 			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: filepath.Dir(fx.home)} },
 			path:  func(fx fixture) string { return fx.space },
-			want:  fs.ErrRootRefused,
+			want:  model.ErrRootRefused,
 		},
 		{
 			name:  "space under the crowbar directory",
 			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: filepath.Join(fx.home, ".crowbar", "x")} },
 			path:  func(fx fixture) string { return filepath.Join(fx.home, ".crowbar", "x") },
-			want:  fs.ErrDenied,
+			want:  model.ErrPathDenied,
 		},
 		{
 			name:  "space under ssh",
 			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: filepath.Join(fx.home, ".ssh", "x")} },
 			path:  func(fx fixture) string { return filepath.Join(fx.home, ".ssh", "x", "key") },
-			want:  fs.ErrDenied,
+			want:  model.ErrPathDenied,
 		},
 		{
 			name:  "space under gnupg",
 			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: filepath.Join(fx.home, ".gnupg")} },
 			path:  func(fx fixture) string { return filepath.Join(fx.home, ".gnupg") },
-			want:  fs.ErrDenied,
+			want:  model.ErrPathDenied,
 		},
 		{
 			name:  "space under aws",
 			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: filepath.Join(fx.home, ".aws")} },
 			path:  func(fx fixture) string { return filepath.Join(fx.home, ".aws") },
-			want:  fs.ErrDenied,
+			want:  model.ErrPathDenied,
 		},
 		{
 			name:  "space under the cli config",
 			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: filepath.Join(fx.home, ".config", "gh")} },
 			path:  func(fx fixture) string { return filepath.Join(fx.home, ".config", "gh") },
-			want:  fs.ErrDenied,
+			want:  model.ErrPathDenied,
 		},
 		{
 			name: "allocated directory under the crowbar directory",

@@ -3,6 +3,8 @@ package fs
 import (
 	"fmt"
 	"os"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (files *Files) Remove(
@@ -17,7 +19,7 @@ func (files *Files) Remove(
 		rel string,
 	) error {
 		if rel == "." {
-			return ErrRootItself
+			return model.ErrRootItself
 		}
 		return removeAt(root, rel, depth)
 	})
@@ -36,7 +38,7 @@ func removeAt(
 	case DepthTree:
 		err = root.RemoveAll(rel)
 	default:
-		return ErrInvalidDepth
+		return model.ErrInvalidDepth
 	}
 	if err != nil {
 		return fmt.Errorf("fs: remove: %w", err)

@@ -39,7 +39,7 @@ func (m memoryBackend) Get(
 ) {
 	value, ok := m.items[key]
 	if !ok {
-		return "", broker.ErrMissing
+		return "", model.ErrSecretMissing
 	}
 	return value, nil
 }
@@ -166,7 +166,7 @@ func TestBrokerRunRefusesWorkingDirectoriesOutsideTheRoots(t *testing.T) {
 
 	_, err := fx.broker.Run(context.Background(), spec)
 
-	require.ErrorIs(t, err, broker.ErrProcessOutsideRoots)
+	require.ErrorIs(t, err, model.ErrWorkdirOutsideRoots)
 }
 
 func TestBrokerDrainStopsCoveredProcessesOnly(t *testing.T) {
@@ -258,8 +258,8 @@ func TestBrokerFilesRefuse(t *testing.T) {
 		path string
 		want error
 	}{
-		{name: "relative path", path: "a.txt", want: broker.ErrNotAbsolute},
-		{name: "outside the roots", path: filepath.Join(fx.home, "other.txt"), want: broker.ErrOutsideRoots},
+		{name: "relative path", path: "a.txt", want: model.ErrPathNotAbsolute},
+		{name: "outside the roots", path: filepath.Join(fx.home, "other.txt"), want: model.ErrPathOutsideRoots},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

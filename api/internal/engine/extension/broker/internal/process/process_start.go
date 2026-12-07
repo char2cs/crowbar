@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"syscall"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (r *Runner) launch(
@@ -64,7 +66,7 @@ func (r *Runner) start(
 		cmd, err = r.begin(r.programs.Program(spec.Program), spec, dir, out)
 	}
 	if notFound(err) {
-		return nil, fmt.Errorf("process: start %q: %w", spec.Program, ErrProgramNotFound)
+		return nil, fmt.Errorf("process: start %q: %w", spec.Program, model.ErrProgramNotFound)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("process: start %q: %w", spec.Program, err)
