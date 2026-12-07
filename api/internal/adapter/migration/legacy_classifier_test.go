@@ -22,7 +22,7 @@ func classOf(
 	class migration.LegacyClass,
 ) {
 	for _, row := range snapshot.Rows {
-		if row.ID == id && row.Class != "" {
+		if row.ID == id {
 			return row.Class
 		}
 	}
@@ -146,6 +146,8 @@ func TestClassify_Fates(t *testing.T) {
 	assert.Equal(t, migration.FateRehungToRoot, fateOf(got, "c-orphan"), "a parent nothing names hangs at the Space root")
 	assert.Equal(t, migration.FateUnplaced, fateOf(got, "c-loose"))
 	assert.Equal(t, migration.FateDroppedOrphan, fateOf(got, "ghost"))
+	assert.Equal(t, migration.ClassOrphan, classOf(got, "ghost"))
+	assert.Equal(t, 1, got.ClassCounts()[migration.ClassOrphan])
 	assert.Equal(t, migration.FateRehungToRoot, fateOf(got, "x1"), "an unknown shape is rehung, never dropped")
 	assert.Equal(t, migration.FatePlaced, fateOf(got, "x2"))
 }

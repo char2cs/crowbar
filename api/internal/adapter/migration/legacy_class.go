@@ -19,4 +19,5 @@ const (
 	ClassUserFolder         LegacyClass = "user_folder"
 	ClassChat               LegacyClass = "chat"
 	ClassUnknown            LegacyClass = "unknown"
+	ClassOrphan             LegacyClass = "orphan"
 )

@@ -14,9 +14,7 @@ func (s LegacySnapshot) ClassCounts() (
 ) {
 	counts = map[LegacyClass]int{}
 	for _, row := range s.Rows {
-		if row.Class != "" {
-			counts[row.Class]++
-		}
+		counts[row.Class]++
 	}
 	return counts
 }

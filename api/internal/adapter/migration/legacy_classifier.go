@@ -192,7 +192,7 @@ func (c *legacyClassifier) nodeRows(
 		case !isKnownKind(n.Kind):
 			c.add(n.ID, ClassUnknown, c.keptFate(n.ParentID))
 		case !c.pl.alive(n):
-			c.add(n.ID, "", FateDroppedOrphan)
+			c.add(n.ID, ClassOrphan, FateDroppedOrphan)
 		}
 	}
 }
