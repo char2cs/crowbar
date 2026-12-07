@@ -19,7 +19,7 @@ func Fail(
 	op domainoperation.Operation,
 	err error,
 ) {
-	return mutate(ctx, ops, clock, id, failing(problem.Of(cause)))
+	return mutate(ctx, ops, clock, id, unlessLapsed(failing(problem.Of(cause))))
 }
 
 func failing(

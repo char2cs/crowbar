@@ -19,7 +19,7 @@ func Finish(
 	op domainoperation.Operation,
 	err error,
 ) {
-	return mutate(ctx, ops, clock, id, finishing)
+	return mutate(ctx, ops, clock, id, unlessLapsed(finishing))
 }
 
 func finishing(
