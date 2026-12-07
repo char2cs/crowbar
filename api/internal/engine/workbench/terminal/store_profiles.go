@@ -55,7 +55,9 @@ func (s *StoreProfiles) Create(
 	created StoreProfile,
 	err error,
 ) {
-	profile.ID = uuid.NewString()
+	if profile.ID == "" {
+		profile.ID = uuid.NewString()
+	}
 	if err := s.rows.Save(ctx, profile); err != nil {
 		return StoreProfile{}, fmt.Errorf("terminal: create profile: %w", err)
 	}

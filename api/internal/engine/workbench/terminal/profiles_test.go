@@ -138,6 +138,49 @@ func TestEngine_SetHostThemeRejectsUnparseable(t *testing.T) {
 	require.ErrorIs(t, err, terminal.ErrThemeUnparseable)
 }
 
+func TestEngine_CreateProfileHonoursExplicitID(t *testing.T) {
+	tests := []struct {
+		name       string
+		id         string
+		wantStored int
+		wantSameID bool
+	}{
+		{name: "explicit id upserts", id: "fixed-id", wantStored: 1, wantSameID: true},
+		{name: "no id generates one each time", id: "", wantStored: 2, wantSameID: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			engine := newEngine(t)
+			ctx := context.Background()
+
+			created, err := engine.CreateProfile(ctx, terminal.Profile{ID: tt.id, Name: "first"})
+			require.NoError(t, err)
+			again, err := engine.CreateProfile(ctx, terminal.Profile{ID: tt.id, Name: "second"})
+			require.NoError(t, err)
+			listed, err := engine.ListProfiles(ctx)
+			require.NoError(t, err)
+
+			assert.NotEmpty(t, created.ID)
+			assert.Equal(t, tt.wantSameID, created.ID == again.ID)
+			assert.Len(t, listed, tt.wantStored)
+		})
+	}
+}
+
+func TestEngine_ValidationMessagesAreBare(t *testing.T) {
+	ctx := context.Background()
+	engine := newEngine(t)
+	_, getErr := engine.GetProfile(ctx, "missing")
+	_, updateErr := engine.UpdateProfile(ctx, terminal.Profile{Name: "orphan"})
+	themeErr := engine.SetHostTheme(ctx, terminal.Theme{Background: "red"})
+
+	assert.Contains(t, getErr.Error(), "profile not found: missing")
+	assert.NotContains(t, getErr.Error(), "terminal: profile not found")
+	assert.Contains(t, updateErr.Error(), "profile id is required")
+	assert.NotContains(t, updateErr.Error(), "terminal profile id")
+	assert.Equal(t, `theme requires at least one parseable colour ("#rgb", "#rrggbb" or "#rrggbbaa")`, themeErr.Error())
+}
+
 func queryBackgroundScript(
 	outPath string,
 ) []string {
