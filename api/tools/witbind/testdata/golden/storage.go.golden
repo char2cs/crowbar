@@ -1,0 +1,356 @@
+package bindings
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/partite-ai/wacogo"
+	"github.com/partite-ai/wacogo/host"
+)
+
+const StorageID = "crowbar:extension/storage@1.0.0"
+
+type StorageEntry struct {
+	Value    []uint8
+	Revision uint64
+}
+
+type StorageOp interface{ isStorageOp() }
+
+type StorageOpSet struct {
+	Value Tuple3[string, []uint8, *uint64]
+}
+
+func (StorageOpSet) isStorageOp() {}
+
+type StorageOpDelete struct{ Value Tuple2[string, *uint64] }
+
+func (StorageOpDelete) isStorageOp() {}
+
+type Storage interface {
+	Get(ctx context.Context, key string) (Result[*StorageEntry, Error], error)
+	Set(ctx context.Context, key string, value []uint8, ifRevision *uint64) (Result[uint64, Error], error)
+	Delete(ctx context.Context, key string, ifRevision *uint64) (Result[Unit, Error], error)
+	Batch(ctx context.Context, ops []StorageOp) (Result[Unit, Error], error)
+	List(ctx context.Context, prefix string) (Result[[]string, Error], error)
+	BlobPut(ctx context.Context, key string, data []uint8) (Result[Unit, Error], error)
+	BlobGet(ctx context.Context, key string) (Result[*[]uint8, Error], error)
+	BlobDelete(ctx context.Context, key string) (Result[Unit, Error], error)
+	BlobList(ctx context.Context, prefix string) (Result[[]string, Error], error)
+}
+
+type storageState struct {
+	impl Storage
+}
+
+type StorageBinding struct{ comp *host.Component }
+
+func NewStorageBinding(ctx context.Context, engine *wacogo.Engine) (*StorageBinding, error) {
+	builder := engine.NewHostBuilder(StorageID)
+	tDenial := builder.AddType("denial", host.Variant{Cases: []host.Case{{Name: "refused", Payload: host.String}, {Name: "needs-approval", Payload: host.String}}})
+	_ = tDenial
+	tError := builder.AddType("error", host.Variant{Cases: []host.Case{{Name: "denied", Payload: tDenial}, {Name: "unavailable", Payload: host.String}, {Name: "invalid", Payload: host.String}, {Name: "not-found", Payload: host.String}, {Name: "conflict", Payload: host.U64}, {Name: "timeout"}, {Name: "cancelled"}, {Name: "failed", Payload: host.String}, {Name: "full"}}})
+	_ = tError
+	tStorageEntry := builder.AddType("entry", host.Record{Fields: []host.Field{{Name: "value", Type: host.List{Elem: host.U8}}, {Name: "revision", Type: host.U64}}})
+	_ = tStorageEntry
+	tStorageOp := builder.AddType("op", host.Variant{Cases: []host.Case{{Name: "set", Payload: host.Tuple{Types: []host.TypeExpr{host.String, host.List{Elem: host.U8}, host.Option{Inner: host.U64}}}}, {Name: "delete", Payload: host.Tuple{Types: []host.TypeExpr{host.String, host.Option{Inner: host.U64}}}}}})
+	_ = tStorageOp
+	builder.AddFunction("get", &host.FuncType{
+		Params:  []host.Param{{Name: "key", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: host.Option{Inner: tStorageEntry}, Err: tError}}},
+	}, wrapStorageGet)
+	builder.AddFunction("set", &host.FuncType{
+		Params:  []host.Param{{Name: "key", Type: host.String}, {Name: "value", Type: host.List{Elem: host.U8}}, {Name: "if-revision", Type: host.Option{Inner: host.U64}}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: host.U64, Err: tError}}},
+	}, wrapStorageSet)
+	builder.AddFunction("delete", &host.FuncType{
+		Params:  []host.Param{{Name: "key", Type: host.String}, {Name: "if-revision", Type: host.Option{Inner: host.U64}}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Err: tError}}},
+	}, wrapStorageDelete)
+	builder.AddFunction("batch", &host.FuncType{
+		Params:  []host.Param{{Name: "ops", Type: host.List{Elem: tStorageOp}}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Err: tError}}},
+	}, wrapStorageBatch)
+	builder.AddFunction("list", &host.FuncType{
+		Params:  []host.Param{{Name: "prefix", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: host.List{Elem: host.String}, Err: tError}}},
+	}, wrapStorageList)
+	builder.AddFunction("blob-put", &host.FuncType{
+		Params:  []host.Param{{Name: "key", Type: host.String}, {Name: "data", Type: host.List{Elem: host.U8}}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Err: tError}}},
+	}, wrapStorageBlobPut)
+	builder.AddFunction("blob-get", &host.FuncType{
+		Params:  []host.Param{{Name: "key", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: host.Option{Inner: host.List{Elem: host.U8}}, Err: tError}}},
+	}, wrapStorageBlobGet)
+	builder.AddFunction("blob-delete", &host.FuncType{
+		Params:  []host.Param{{Name: "key", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Err: tError}}},
+	}, wrapStorageBlobDelete)
+	builder.AddFunction("blob-list", &host.FuncType{
+		Params:  []host.Param{{Name: "prefix", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: host.List{Elem: host.String}, Err: tError}}},
+	}, wrapStorageBlobList)
+	comp, err := builder.Build(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("build %s: %w", StorageID, err)
+	}
+	return &StorageBinding{comp: comp}, nil
+}
+
+func (b *StorageBinding) Close(ctx context.Context) error {
+	return b.comp.Close(ctx)
+}
+
+func (b *StorageBinding) Instantiate(ctx context.Context, impl Storage) (*host.ComponentInstance, error) {
+	if impl == nil {
+		return nil, fmt.Errorf("instantiate %s: missing implementation", StorageID)
+	}
+	state := &storageState{impl: impl}
+	inst, err := b.comp.Instantiate(ctx, host.WithUserState(state))
+	if err != nil {
+		return nil, fmt.Errorf("instantiate %s: %w", StorageID, err)
+	}
+	return inst, nil
+}
+
+func wrapStorageGet(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*storageState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Get(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("get: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResOptStorageEntryOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapStorageSet(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*storageState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := liftFlatListU8(a, in)
+	if err != nil {
+		return err
+	}
+	p2, err := liftFlatOptU64(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Set(ctx, p0, p1, p2)
+	if err != nil {
+		return fmt.Errorf("set: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResU64OrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapStorageDelete(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*storageState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := liftFlatOptU64(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Delete(ctx, p0, p1)
+	if err != nil {
+		return fmt.Errorf("delete: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResUnitOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapStorageBatch(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*storageState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatListStorageOp(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Batch(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("batch: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResUnitOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapStorageList(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*storageState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.List(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("list: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResListStringOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapStorageBlobPut(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*storageState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := liftFlatListU8(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.BlobPut(ctx, p0, p1)
+	if err != nil {
+		return fmt.Errorf("blob-put: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResUnitOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapStorageBlobGet(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*storageState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.BlobGet(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("blob-get: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResOptListU8OrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapStorageBlobDelete(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*storageState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.BlobDelete(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("blob-delete: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResUnitOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapStorageBlobList(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*storageState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.BlobList(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("blob-list: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResListStringOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}

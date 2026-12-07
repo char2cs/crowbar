@@ -1,4 +1,4 @@
-package witbind
+package main
 
 const genAbiSource = `var errMemory = errors.New("memory access out of range")
 

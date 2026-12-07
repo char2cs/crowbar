@@ -1,4 +1,4 @@
-package witbind
+package main
 
 func genEmitCodecs(
 	layout *genLayout,

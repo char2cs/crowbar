@@ -1,0 +1,5463 @@
+package bindings
+
+import (
+	"errors"
+	"fmt"
+)
+
+func liftFlatActionResult(a *abiCtx, in *flatIn) (v ActionResult, err error) {
+	if v.Value, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Then, err = liftFlatOptFollowUp(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemActionResult(a *abiCtx, ptr uint32) (v ActionResult, err error) {
+	if v.Value, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Then, err = loadMemOptFollowUp(a, ptr+8); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func liftFlatActionState(a *abiCtx, in *flatIn) (v ActionState, err error) {
+	if v.Id, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Enabled, err = liftFlatBool(a, in); err != nil {
+		return v, err
+	}
+	if v.Checked, err = liftFlatOptBool(a, in); err != nil {
+		return v, err
+	}
+	if v.Label, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.Tooltip, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.Params, err = liftFlatListTup2StringString(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemActionState(a *abiCtx, ptr uint32) (v ActionState, err error) {
+	if v.Id, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Enabled, err = loadMemBool(a, ptr+8); err != nil {
+		return v, err
+	}
+	if v.Checked, err = loadMemOptBool(a, ptr+9); err != nil {
+		return v, err
+	}
+	if v.Label, err = loadMemOptString(a, ptr+12); err != nil {
+		return v, err
+	}
+	if v.Tooltip, err = loadMemOptString(a, ptr+24); err != nil {
+		return v, err
+	}
+	if v.Params, err = loadMemListTup2StringString(a, ptr+36); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func lowerFlatActionState(a *abiCtx, out *flatOut, v ActionState) (err error) {
+	if err = lowerFlatString(a, out, v.Id); err != nil {
+		return err
+	}
+	if err = lowerFlatBool(a, out, v.Enabled); err != nil {
+		return err
+	}
+	if err = lowerFlatOptBool(a, out, v.Checked); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.Label); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.Tooltip); err != nil {
+		return err
+	}
+	if err = lowerFlatListTup2StringString(a, out, v.Params); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemActionState(a *abiCtx, ptr uint32, v ActionState) (err error) {
+	if err = storeMemString(a, ptr+0, v.Id); err != nil {
+		return err
+	}
+	if err = storeMemBool(a, ptr+8, v.Enabled); err != nil {
+		return err
+	}
+	if err = storeMemOptBool(a, ptr+9, v.Checked); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+12, v.Label); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+24, v.Tooltip); err != nil {
+		return err
+	}
+	if err = storeMemListTup2StringString(a, ptr+36, v.Params); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatBadge(a *abiCtx, in *flatIn) (v Badge, err error) {
+	if v.Icon, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.Text, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.Tone, err = liftFlatTone(a, in); err != nil {
+		return v, err
+	}
+	if v.Tooltip, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.Lead, err = liftFlatBool(a, in); err != nil {
+		return v, err
+	}
+	if v.Compact, err = liftFlatBool(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemBadge(a *abiCtx, ptr uint32) (v Badge, err error) {
+	if v.Icon, err = loadMemOptString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Text, err = loadMemOptString(a, ptr+12); err != nil {
+		return v, err
+	}
+	if v.Tone, err = loadMemTone(a, ptr+24); err != nil {
+		return v, err
+	}
+	if v.Tooltip, err = loadMemOptString(a, ptr+28); err != nil {
+		return v, err
+	}
+	if v.Lead, err = loadMemBool(a, ptr+40); err != nil {
+		return v, err
+	}
+	if v.Compact, err = loadMemBool(a, ptr+41); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func lowerFlatBadge(a *abiCtx, out *flatOut, v Badge) (err error) {
+	if err = lowerFlatOptString(a, out, v.Icon); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.Text); err != nil {
+		return err
+	}
+	if err = lowerFlatTone(a, out, v.Tone); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.Tooltip); err != nil {
+		return err
+	}
+	if err = lowerFlatBool(a, out, v.Lead); err != nil {
+		return err
+	}
+	if err = lowerFlatBool(a, out, v.Compact); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemBadge(a *abiCtx, ptr uint32, v Badge) (err error) {
+	if err = storeMemOptString(a, ptr+0, v.Icon); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+12, v.Text); err != nil {
+		return err
+	}
+	if err = storeMemTone(a, ptr+24, v.Tone); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+28, v.Tooltip); err != nil {
+		return err
+	}
+	if err = storeMemBool(a, ptr+40, v.Lead); err != nil {
+		return err
+	}
+	if err = storeMemBool(a, ptr+41, v.Compact); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatBool(a *abiCtx, in *flatIn) (v bool, err error) {
+	return uint32(in.next()) != 0, nil
+}
+
+func loadMemBool(a *abiCtx, ptr uint32) (v bool, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	return uint32(uint64(raw)) != 0, nil
+}
+
+func lowerFlatBool(a *abiCtx, out *flatOut, v bool) (err error) {
+	out.put(boolBits(v))
+	return nil
+}
+
+func storeMemBool(a *abiCtx, ptr uint32, v bool) (err error) {
+	return a.write8(ptr, uint8(boolBits(v)))
+}
+
+func resolveBorrowOperationsOperation(a *abiCtx, rep uint32) (v OperationsOperation, err error) {
+	object, err := a.borrow(rep)
+	if err != nil {
+		return v, err
+	}
+	v, ok := object.(OperationsOperation)
+	if !ok {
+		return v, fmt.Errorf("BorrowOperationsOperation: registered resource has another type")
+	}
+	return v, nil
+}
+
+func liftFlatBorrowOperationsOperation(a *abiCtx, in *flatIn) (v OperationsOperation, err error) {
+	return resolveBorrowOperationsOperation(a, uint32(in.next()))
+}
+
+func loadMemBorrowOperationsOperation(a *abiCtx, ptr uint32) (v OperationsOperation, err error) {
+	rep, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	return resolveBorrowOperationsOperation(a, rep)
+}
+
+func resolveBorrowProcessChild(a *abiCtx, rep uint32) (v ProcessChild, err error) {
+	object, err := a.borrow(rep)
+	if err != nil {
+		return v, err
+	}
+	v, ok := object.(ProcessChild)
+	if !ok {
+		return v, fmt.Errorf("BorrowProcessChild: registered resource has another type")
+	}
+	return v, nil
+}
+
+func liftFlatBorrowProcessChild(a *abiCtx, in *flatIn) (v ProcessChild, err error) {
+	return resolveBorrowProcessChild(a, uint32(in.next()))
+}
+
+func loadMemBorrowProcessChild(a *abiCtx, ptr uint32) (v ProcessChild, err error) {
+	rep, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	return resolveBorrowProcessChild(a, rep)
+}
+
+func liftFlatChip(a *abiCtx, in *flatIn) (v Chip, err error) {
+	if v.Icon, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.Segments, err = liftFlatListSegment(a, in); err != nil {
+		return v, err
+	}
+	if v.Tooltip, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.Action, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemChip(a *abiCtx, ptr uint32) (v Chip, err error) {
+	if v.Icon, err = loadMemOptString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Segments, err = loadMemListSegment(a, ptr+12); err != nil {
+		return v, err
+	}
+	if v.Tooltip, err = loadMemOptString(a, ptr+20); err != nil {
+		return v, err
+	}
+	if v.Action, err = loadMemOptString(a, ptr+32); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func lowerFlatChip(a *abiCtx, out *flatOut, v Chip) (err error) {
+	if err = lowerFlatOptString(a, out, v.Icon); err != nil {
+		return err
+	}
+	if err = lowerFlatListSegment(a, out, v.Segments); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.Tooltip); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.Action); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemChip(a *abiCtx, ptr uint32, v Chip) (err error) {
+	if err = storeMemOptString(a, ptr+0, v.Icon); err != nil {
+		return err
+	}
+	if err = storeMemListSegment(a, ptr+12, v.Segments); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+20, v.Tooltip); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+32, v.Action); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatChoice(a *abiCtx, in *flatIn) (v Choice, err error) {
+	if v.Value, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Label, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Icon, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.Enabled, err = liftFlatBool(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemChoice(a *abiCtx, ptr uint32) (v Choice, err error) {
+	if v.Value, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Label, err = loadMemString(a, ptr+8); err != nil {
+		return v, err
+	}
+	if v.Icon, err = loadMemOptString(a, ptr+16); err != nil {
+		return v, err
+	}
+	if v.Enabled, err = loadMemBool(a, ptr+28); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func liftFlatConstrainedOp(a *abiCtx, in *flatIn) (v ConstrainedOp, err error) {
+	raw := uint32(in.next())
+	if raw >= 2 {
+		return v, fmt.Errorf("ConstrainedOp: invalid case %d", raw)
+	}
+	return ConstrainedOp(raw), nil
+}
+
+func loadMemConstrainedOp(a *abiCtx, ptr uint32) (v ConstrainedOp, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	if uint64(raw) >= 2 {
+		return v, fmt.Errorf("ConstrainedOp: invalid case %d", raw)
+	}
+	return ConstrainedOp(raw), nil
+}
+
+func liftFlatConstraint(a *abiCtx, in *flatIn) (v Constraint, err error) {
+	if v.On, err = liftFlatConstrainedOp(a, in); err != nil {
+		return v, err
+	}
+	if v.Effect, err = liftFlatEffect(a, in); err != nil {
+		return v, err
+	}
+	if v.Reason, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Then, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemConstraint(a *abiCtx, ptr uint32) (v Constraint, err error) {
+	if v.On, err = loadMemConstrainedOp(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Effect, err = loadMemEffect(a, ptr+1); err != nil {
+		return v, err
+	}
+	if v.Reason, err = loadMemString(a, ptr+4); err != nil {
+		return v, err
+	}
+	if v.Then, err = loadMemOptString(a, ptr+12); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func lowerFlatContext(a *abiCtx, out *flatOut, v Context) (err error) {
+	if err = lowerFlatString(a, out, v.HostId); err != nil {
+		return err
+	}
+	if err = lowerFlatString(a, out, v.SpaceId); err != nil {
+		return err
+	}
+	if err = lowerFlatString(a, out, v.SpaceRoot); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.FolderId); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.FolderKey); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.ThreadId); err != nil {
+		return err
+	}
+	if err = lowerFlatOrigin(a, out, v.Origin); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.Caller); err != nil {
+		return err
+	}
+	if err = lowerFlatU64(a, out, v.DeadlineMs); err != nil {
+		return err
+	}
+	if err = lowerFlatString(a, out, v.TraceId); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.IdempotencyKey); err != nil {
+		return err
+	}
+	if err = lowerFlatListTup2StringString(a, out, v.Params); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.PendingThreadId); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.RetryState); err != nil {
+		return err
+	}
+	if err = lowerFlatOptDeleteConsent(a, out, v.Consent); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.OwnedFolder); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.Cwd); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.RetryOf); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemContext(a *abiCtx, ptr uint32, v Context) (err error) {
+	if err = storeMemString(a, ptr+0, v.HostId); err != nil {
+		return err
+	}
+	if err = storeMemString(a, ptr+8, v.SpaceId); err != nil {
+		return err
+	}
+	if err = storeMemString(a, ptr+16, v.SpaceRoot); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+24, v.FolderId); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+36, v.FolderKey); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+48, v.ThreadId); err != nil {
+		return err
+	}
+	if err = storeMemOrigin(a, ptr+60, v.Origin); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+72, v.Caller); err != nil {
+		return err
+	}
+	if err = storeMemU64(a, ptr+88, v.DeadlineMs); err != nil {
+		return err
+	}
+	if err = storeMemString(a, ptr+96, v.TraceId); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+104, v.IdempotencyKey); err != nil {
+		return err
+	}
+	if err = storeMemListTup2StringString(a, ptr+116, v.Params); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+124, v.PendingThreadId); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+136, v.RetryState); err != nil {
+		return err
+	}
+	if err = storeMemOptDeleteConsent(a, ptr+148, v.Consent); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+152, v.OwnedFolder); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+164, v.Cwd); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+176, v.RetryOf); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatDecoration(a *abiCtx, in *flatIn) (v Decoration, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		p, err := liftFlatSubtitle(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = DecorationSubtitle{Value: p}
+	case 1:
+		p, err := liftFlatBadge(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = DecorationBadge{Value: p}
+	case 2:
+		p, err := liftFlatChip(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = DecorationChip{Value: p}
+	case 3:
+		p, err := liftFlatNotice(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = DecorationNotice{Value: p}
+	case 4:
+		p, err := liftFlatListActionState(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = DecorationActions{Value: p}
+	default:
+		return v, fmt.Errorf("Decoration: invalid case %d", disc)
+	}
+	in.pos = start + 13
+	return v, nil
+}
+
+func loadMemDecoration(a *abiCtx, ptr uint32) (v Decoration, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		p, err := loadMemSubtitle(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = DecorationSubtitle{Value: p}
+	case 1:
+		p, err := loadMemBadge(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = DecorationBadge{Value: p}
+	case 2:
+		p, err := loadMemChip(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = DecorationChip{Value: p}
+	case 3:
+		p, err := loadMemNotice(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = DecorationNotice{Value: p}
+	case 4:
+		p, err := loadMemListActionState(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = DecorationActions{Value: p}
+	default:
+		return v, fmt.Errorf("Decoration: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatDecoration(a *abiCtx, out *flatOut, v Decoration) (err error) {
+	switch c := v.(type) {
+	case DecorationSubtitle:
+		out.put(0)
+		if err = lowerFlatSubtitle(a, out, c.Value); err != nil {
+			return err
+		}
+		out.pad(9)
+	case DecorationBadge:
+		out.put(1)
+		if err = lowerFlatBadge(a, out, c.Value); err != nil {
+			return err
+		}
+	case DecorationChip:
+		out.put(2)
+		if err = lowerFlatChip(a, out, c.Value); err != nil {
+			return err
+		}
+		out.pad(1)
+	case DecorationNotice:
+		out.put(3)
+		if err = lowerFlatNotice(a, out, c.Value); err != nil {
+			return err
+		}
+		out.pad(1)
+	case DecorationActions:
+		out.put(4)
+		if err = lowerFlatListActionState(a, out, c.Value); err != nil {
+			return err
+		}
+		out.pad(10)
+	default:
+		return fmt.Errorf("Decoration: unknown case %T", v)
+	}
+	return nil
+}
+
+func storeMemDecoration(a *abiCtx, ptr uint32, v Decoration) (err error) {
+	switch c := v.(type) {
+	case DecorationSubtitle:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemSubtitle(a, ptr+4, c.Value); err != nil {
+			return err
+		}
+	case DecorationBadge:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemBadge(a, ptr+4, c.Value); err != nil {
+			return err
+		}
+	case DecorationChip:
+		if err = a.write8(ptr, uint8(2)); err != nil {
+			return err
+		}
+		if err = storeMemChip(a, ptr+4, c.Value); err != nil {
+			return err
+		}
+	case DecorationNotice:
+		if err = a.write8(ptr, uint8(3)); err != nil {
+			return err
+		}
+		if err = storeMemNotice(a, ptr+4, c.Value); err != nil {
+			return err
+		}
+	case DecorationActions:
+		if err = a.write8(ptr, uint8(4)); err != nil {
+			return err
+		}
+		if err = storeMemListActionState(a, ptr+4, c.Value); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("Decoration: unknown case %T", v)
+	}
+	return nil
+}
+
+func lowerFlatDeleteConsent(a *abiCtx, out *flatOut, v DeleteConsent) (err error) {
+	out.put(uint64(v))
+	return nil
+}
+
+func storeMemDeleteConsent(a *abiCtx, ptr uint32, v DeleteConsent) (err error) {
+	return a.write8(ptr, uint8(v))
+}
+
+func liftFlatDenial(a *abiCtx, in *flatIn) (v Denial, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = DenialRefused{Value: p}
+	case 1:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = DenialNeedsApproval{Value: p}
+	default:
+		return v, fmt.Errorf("Denial: invalid case %d", disc)
+	}
+	in.pos = start + 3
+	return v, nil
+}
+
+func loadMemDenial(a *abiCtx, ptr uint32) (v Denial, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = DenialRefused{Value: p}
+	case 1:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = DenialNeedsApproval{Value: p}
+	default:
+		return v, fmt.Errorf("Denial: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatDenial(a *abiCtx, out *flatOut, v Denial) (err error) {
+	switch c := v.(type) {
+	case DenialRefused:
+		out.put(0)
+		if err = lowerFlatString(a, out, c.Value); err != nil {
+			return err
+		}
+	case DenialNeedsApproval:
+		out.put(1)
+		if err = lowerFlatString(a, out, c.Value); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("Denial: unknown case %T", v)
+	}
+	return nil
+}
+
+func storeMemDenial(a *abiCtx, ptr uint32, v Denial) (err error) {
+	switch c := v.(type) {
+	case DenialRefused:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemString(a, ptr+4, c.Value); err != nil {
+			return err
+		}
+	case DenialNeedsApproval:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemString(a, ptr+4, c.Value); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("Denial: unknown case %T", v)
+	}
+	return nil
+}
+
+func liftFlatEffect(a *abiCtx, in *flatIn) (v Effect, err error) {
+	raw := uint32(in.next())
+	if raw >= 2 {
+		return v, fmt.Errorf("Effect: invalid case %d", raw)
+	}
+	return Effect(raw), nil
+}
+
+func loadMemEffect(a *abiCtx, ptr uint32) (v Effect, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	if uint64(raw) >= 2 {
+		return v, fmt.Errorf("Effect: invalid case %d", raw)
+	}
+	return Effect(raw), nil
+}
+
+func liftFlatError(a *abiCtx, in *flatIn) (v Error, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		p, err := liftFlatDenial(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = ErrorDenied{Value: p}
+	case 1:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = ErrorUnavailable{Value: p}
+	case 2:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = ErrorInvalid{Value: p}
+	case 3:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = ErrorNotFound{Value: p}
+	case 4:
+		p, err := liftFlatU64(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = ErrorConflict{Value: p}
+	case 5:
+		v = ErrorTimeout{}
+	case 6:
+		v = ErrorCancelled{}
+	case 7:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = ErrorFailed{Value: p}
+	case 8:
+		v = ErrorFull{}
+	default:
+		return v, fmt.Errorf("Error: invalid case %d", disc)
+	}
+	in.pos = start + 4
+	return v, nil
+}
+
+func loadMemError(a *abiCtx, ptr uint32) (v Error, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		p, err := loadMemDenial(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = ErrorDenied{Value: p}
+	case 1:
+		p, err := loadMemString(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = ErrorUnavailable{Value: p}
+	case 2:
+		p, err := loadMemString(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = ErrorInvalid{Value: p}
+	case 3:
+		p, err := loadMemString(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = ErrorNotFound{Value: p}
+	case 4:
+		p, err := loadMemU64(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = ErrorConflict{Value: p}
+	case 5:
+		v = ErrorTimeout{}
+	case 6:
+		v = ErrorCancelled{}
+	case 7:
+		p, err := loadMemString(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = ErrorFailed{Value: p}
+	case 8:
+		v = ErrorFull{}
+	default:
+		return v, fmt.Errorf("Error: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatError(a *abiCtx, out *flatOut, v Error) (err error) {
+	switch c := v.(type) {
+	case ErrorDenied:
+		out.put(0)
+		if err = lowerFlatDenial(a, out, c.Value); err != nil {
+			return err
+		}
+	case ErrorUnavailable:
+		out.put(1)
+		if err = lowerFlatString(a, out, c.Value); err != nil {
+			return err
+		}
+		out.pad(1)
+	case ErrorInvalid:
+		out.put(2)
+		if err = lowerFlatString(a, out, c.Value); err != nil {
+			return err
+		}
+		out.pad(1)
+	case ErrorNotFound:
+		out.put(3)
+		if err = lowerFlatString(a, out, c.Value); err != nil {
+			return err
+		}
+		out.pad(1)
+	case ErrorConflict:
+		out.put(4)
+		if err = lowerFlatU64(a, out, c.Value); err != nil {
+			return err
+		}
+		out.pad(2)
+	case ErrorTimeout:
+		out.put(5)
+		out.pad(3)
+	case ErrorCancelled:
+		out.put(6)
+		out.pad(3)
+	case ErrorFailed:
+		out.put(7)
+		if err = lowerFlatString(a, out, c.Value); err != nil {
+			return err
+		}
+		out.pad(1)
+	case ErrorFull:
+		out.put(8)
+		out.pad(3)
+	default:
+		return fmt.Errorf("Error: unknown case %T", v)
+	}
+	return nil
+}
+
+func storeMemError(a *abiCtx, ptr uint32, v Error) (err error) {
+	switch c := v.(type) {
+	case ErrorDenied:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemDenial(a, ptr+8, c.Value); err != nil {
+			return err
+		}
+	case ErrorUnavailable:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemString(a, ptr+8, c.Value); err != nil {
+			return err
+		}
+	case ErrorInvalid:
+		if err = a.write8(ptr, uint8(2)); err != nil {
+			return err
+		}
+		if err = storeMemString(a, ptr+8, c.Value); err != nil {
+			return err
+		}
+	case ErrorNotFound:
+		if err = a.write8(ptr, uint8(3)); err != nil {
+			return err
+		}
+		if err = storeMemString(a, ptr+8, c.Value); err != nil {
+			return err
+		}
+	case ErrorConflict:
+		if err = a.write8(ptr, uint8(4)); err != nil {
+			return err
+		}
+		if err = storeMemU64(a, ptr+8, c.Value); err != nil {
+			return err
+		}
+	case ErrorTimeout:
+		if err = a.write8(ptr, uint8(5)); err != nil {
+			return err
+		}
+	case ErrorCancelled:
+		if err = a.write8(ptr, uint8(6)); err != nil {
+			return err
+		}
+	case ErrorFailed:
+		if err = a.write8(ptr, uint8(7)); err != nil {
+			return err
+		}
+		if err = storeMemString(a, ptr+8, c.Value); err != nil {
+			return err
+		}
+	case ErrorFull:
+		if err = a.write8(ptr, uint8(8)); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("Error: unknown case %T", v)
+	}
+	return nil
+}
+
+func liftFlatField(a *abiCtx, in *flatIn) (v Field, err error) {
+	if v.Id, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Label, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Kind, err = liftFlatFieldKind(a, in); err != nil {
+		return v, err
+	}
+	if v.Required, err = liftFlatBool(a, in); err != nil {
+		return v, err
+	}
+	if v.Default, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.Placeholder, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.Pattern, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.ShowIf, err = liftFlatOptTup2StringString(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemField(a *abiCtx, ptr uint32) (v Field, err error) {
+	if v.Id, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Label, err = loadMemString(a, ptr+8); err != nil {
+		return v, err
+	}
+	if v.Kind, err = loadMemFieldKind(a, ptr+16); err != nil {
+		return v, err
+	}
+	if v.Required, err = loadMemBool(a, ptr+32); err != nil {
+		return v, err
+	}
+	if v.Default, err = loadMemOptString(a, ptr+36); err != nil {
+		return v, err
+	}
+	if v.Placeholder, err = loadMemOptString(a, ptr+48); err != nil {
+		return v, err
+	}
+	if v.Pattern, err = loadMemOptString(a, ptr+60); err != nil {
+		return v, err
+	}
+	if v.ShowIf, err = loadMemOptTup2StringString(a, ptr+72); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func liftFlatFieldKind(a *abiCtx, in *flatIn) (v FieldKind, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		v = FieldKindText{}
+	case 1:
+		p, err := liftFlatBool(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = FieldKindToggle{Value: p}
+	case 2:
+		p, err := liftFlatOptionsSource(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = FieldKindSelect{Value: p}
+	case 3:
+		p, err := liftFlatOptionsSource(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = FieldKindMultiselect{Value: p}
+	default:
+		return v, fmt.Errorf("FieldKind: invalid case %d", disc)
+	}
+	in.pos = start + 4
+	return v, nil
+}
+
+func loadMemFieldKind(a *abiCtx, ptr uint32) (v FieldKind, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		v = FieldKindText{}
+	case 1:
+		p, err := loadMemBool(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = FieldKindToggle{Value: p}
+	case 2:
+		p, err := loadMemOptionsSource(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = FieldKindSelect{Value: p}
+	case 3:
+		p, err := loadMemOptionsSource(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = FieldKindMultiselect{Value: p}
+	default:
+		return v, fmt.Errorf("FieldKind: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatFolder(a *abiCtx, out *flatOut, v Folder) (err error) {
+	if err = lowerFlatFolderSpec(a, out, v.Spec); err != nil {
+		return err
+	}
+	if err = lowerFlatString(a, out, v.Id); err != nil {
+		return err
+	}
+	if err = lowerFlatU64(a, out, v.Rev); err != nil {
+		return err
+	}
+	if err = lowerFlatBool(a, out, v.Detached); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemFolder(a *abiCtx, ptr uint32, v Folder) (err error) {
+	if err = storeMemFolderSpec(a, ptr+0, v.Spec); err != nil {
+		return err
+	}
+	if err = storeMemString(a, ptr+112, v.Id); err != nil {
+		return err
+	}
+	if err = storeMemU64(a, ptr+120, v.Rev); err != nil {
+		return err
+	}
+	if err = storeMemBool(a, ptr+128, v.Detached); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatFolderSpec(a *abiCtx, in *flatIn) (v FolderSpec, err error) {
+	if v.SpaceId, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Key, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Parent, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.Path, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.Style, err = liftFlatStyle(a, in); err != nil {
+		return v, err
+	}
+	if v.State, err = liftFlatFolderState(a, in); err != nil {
+		return v, err
+	}
+	if v.ForThread, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemFolderSpec(a *abiCtx, ptr uint32) (v FolderSpec, err error) {
+	if v.SpaceId, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Key, err = loadMemString(a, ptr+8); err != nil {
+		return v, err
+	}
+	if v.Parent, err = loadMemOptString(a, ptr+16); err != nil {
+		return v, err
+	}
+	if v.Path, err = loadMemOptString(a, ptr+28); err != nil {
+		return v, err
+	}
+	if v.Style, err = loadMemStyle(a, ptr+40); err != nil {
+		return v, err
+	}
+	if v.State, err = loadMemFolderState(a, ptr+88); err != nil {
+		return v, err
+	}
+	if v.ForThread, err = loadMemOptString(a, ptr+100); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func lowerFlatFolderSpec(a *abiCtx, out *flatOut, v FolderSpec) (err error) {
+	if err = lowerFlatString(a, out, v.SpaceId); err != nil {
+		return err
+	}
+	if err = lowerFlatString(a, out, v.Key); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.Parent); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.Path); err != nil {
+		return err
+	}
+	if err = lowerFlatStyle(a, out, v.Style); err != nil {
+		return err
+	}
+	if err = lowerFlatFolderState(a, out, v.State); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.ForThread); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemFolderSpec(a *abiCtx, ptr uint32, v FolderSpec) (err error) {
+	if err = storeMemString(a, ptr+0, v.SpaceId); err != nil {
+		return err
+	}
+	if err = storeMemString(a, ptr+8, v.Key); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+16, v.Parent); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+28, v.Path); err != nil {
+		return err
+	}
+	if err = storeMemStyle(a, ptr+40, v.Style); err != nil {
+		return err
+	}
+	if err = storeMemFolderState(a, ptr+88, v.State); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+100, v.ForThread); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatFolderState(a *abiCtx, in *flatIn) (v FolderState, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		v = FolderStateReady{}
+	case 1:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = FolderStateBusy{Value: p}
+	case 2:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = FolderStateFailed{Value: p}
+	default:
+		return v, fmt.Errorf("FolderState: invalid case %d", disc)
+	}
+	in.pos = start + 3
+	return v, nil
+}
+
+func loadMemFolderState(a *abiCtx, ptr uint32) (v FolderState, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		v = FolderStateReady{}
+	case 1:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = FolderStateBusy{Value: p}
+	case 2:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = FolderStateFailed{Value: p}
+	default:
+		return v, fmt.Errorf("FolderState: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatFolderState(a *abiCtx, out *flatOut, v FolderState) (err error) {
+	switch c := v.(type) {
+	case FolderStateReady:
+		out.put(0)
+		out.pad(2)
+	case FolderStateBusy:
+		out.put(1)
+		if err = lowerFlatString(a, out, c.Value); err != nil {
+			return err
+		}
+	case FolderStateFailed:
+		out.put(2)
+		if err = lowerFlatString(a, out, c.Value); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("FolderState: unknown case %T", v)
+	}
+	return nil
+}
+
+func storeMemFolderState(a *abiCtx, ptr uint32, v FolderState) (err error) {
+	switch c := v.(type) {
+	case FolderStateReady:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+	case FolderStateBusy:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemString(a, ptr+4, c.Value); err != nil {
+			return err
+		}
+	case FolderStateFailed:
+		if err = a.write8(ptr, uint8(2)); err != nil {
+			return err
+		}
+		if err = storeMemString(a, ptr+4, c.Value); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("FolderState: unknown case %T", v)
+	}
+	return nil
+}
+
+func liftFlatFollowUp(a *abiCtx, in *flatIn) (v FollowUp, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		p, err := liftFlatTup2StringListTup2StringString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpOpenIdeTab{Value: p}
+	case 1:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpOpenThread{Value: p}
+	case 2:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpEnterFolder{Value: p}
+	case 3:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpRevealFolder{Value: p}
+	case 4:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpShowPanel{Value: p}
+	case 5:
+		p, err := liftFlatNewThreadOpen(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpOpenNewThread{Value: p}
+	case 6:
+		p, err := liftFlatTup2StringString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpAttach{Value: p}
+	default:
+		return v, fmt.Errorf("FollowUp: invalid case %d", disc)
+	}
+	in.pos = start + 5
+	return v, nil
+}
+
+func loadMemFollowUp(a *abiCtx, ptr uint32) (v FollowUp, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		p, err := loadMemTup2StringListTup2StringString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpOpenIdeTab{Value: p}
+	case 1:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpOpenThread{Value: p}
+	case 2:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpEnterFolder{Value: p}
+	case 3:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpRevealFolder{Value: p}
+	case 4:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpShowPanel{Value: p}
+	case 5:
+		p, err := loadMemNewThreadOpen(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpOpenNewThread{Value: p}
+	case 6:
+		p, err := loadMemTup2StringString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = FollowUpAttach{Value: p}
+	default:
+		return v, fmt.Errorf("FollowUp: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func liftFlatFont(a *abiCtx, in *flatIn) (v Font, err error) {
+	raw := uint32(in.next())
+	if raw >= 3 {
+		return v, fmt.Errorf("Font: invalid case %d", raw)
+	}
+	return Font(raw), nil
+}
+
+func loadMemFont(a *abiCtx, ptr uint32) (v Font, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	if uint64(raw) >= 3 {
+		return v, fmt.Errorf("Font: invalid case %d", raw)
+	}
+	return Font(raw), nil
+}
+
+func lowerFlatFont(a *abiCtx, out *flatOut, v Font) (err error) {
+	out.put(uint64(v))
+	return nil
+}
+
+func storeMemFont(a *abiCtx, ptr uint32, v Font) (err error) {
+	return a.write8(ptr, uint8(v))
+}
+
+func liftFlatFooter(a *abiCtx, in *flatIn) (v Footer, err error) {
+	if v.Fields, err = liftFlatListField(a, in); err != nil {
+		return v, err
+	}
+	if v.Submit, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemFooter(a *abiCtx, ptr uint32) (v Footer, err error) {
+	if v.Fields, err = loadMemListField(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Submit, err = loadMemString(a, ptr+8); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func liftFlatFsDepth(a *abiCtx, in *flatIn) (v FsDepth, err error) {
+	raw := uint32(in.next())
+	if raw >= 2 {
+		return v, fmt.Errorf("FsDepth: invalid case %d", raw)
+	}
+	return FsDepth(raw), nil
+}
+
+func loadMemFsDepth(a *abiCtx, ptr uint32) (v FsDepth, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	if uint64(raw) >= 2 {
+		return v, fmt.Errorf("FsDepth: invalid case %d", raw)
+	}
+	return FsDepth(raw), nil
+}
+
+func lowerFlatFsEntry(a *abiCtx, out *flatOut, v FsEntry) (err error) {
+	if err = lowerFlatString(a, out, v.Name); err != nil {
+		return err
+	}
+	if err = lowerFlatBool(a, out, v.Dir); err != nil {
+		return err
+	}
+	if err = lowerFlatU64(a, out, v.Size); err != nil {
+		return err
+	}
+	if err = lowerFlatU64(a, out, v.ModifiedMs); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemFsEntry(a *abiCtx, ptr uint32, v FsEntry) (err error) {
+	if err = storeMemString(a, ptr+0, v.Name); err != nil {
+		return err
+	}
+	if err = storeMemBool(a, ptr+8, v.Dir); err != nil {
+		return err
+	}
+	if err = storeMemU64(a, ptr+16, v.Size); err != nil {
+		return err
+	}
+	if err = storeMemU64(a, ptr+24, v.ModifiedMs); err != nil {
+		return err
+	}
+	return nil
+}
+
+func lowerFlatInteropEntry(a *abiCtx, out *flatOut, v InteropEntry) (err error) {
+	if err = lowerFlatString(a, out, v.Iface); err != nil {
+		return err
+	}
+	if err = lowerFlatListString(a, out, v.Functions); err != nil {
+		return err
+	}
+	if err = lowerFlatListString(a, out, v.Events); err != nil {
+		return err
+	}
+	if err = lowerFlatString(a, out, v.Provider); err != nil {
+		return err
+	}
+	if err = lowerFlatBool(a, out, v.Available); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemInteropEntry(a *abiCtx, ptr uint32, v InteropEntry) (err error) {
+	if err = storeMemString(a, ptr+0, v.Iface); err != nil {
+		return err
+	}
+	if err = storeMemListString(a, ptr+8, v.Functions); err != nil {
+		return err
+	}
+	if err = storeMemListString(a, ptr+16, v.Events); err != nil {
+		return err
+	}
+	if err = storeMemString(a, ptr+24, v.Provider); err != nil {
+		return err
+	}
+	if err = storeMemBool(a, ptr+32, v.Available); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatListActionState(a *abiCtx, in *flatIn) (v []ActionState, err error) {
+	base := uint32(in.next())
+	count := uint32(in.next())
+	return readListListActionState(a, base, count)
+}
+
+func loadMemListActionState(a *abiCtx, ptr uint32) (v []ActionState, err error) {
+	base, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return readListListActionState(a, base, count)
+}
+
+func readListListActionState(a *abiCtx, base uint32, count uint32) (v []ActionState, err error) {
+	if err = a.span(base, count, 44); err != nil {
+		return nil, err
+	}
+	v = make([]ActionState, 0, count)
+	for index := range count {
+		item, err := loadMemActionState(a, base+index*44)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	return v, nil
+}
+
+func lowerFlatListActionState(a *abiCtx, out *flatOut, v []ActionState) (err error) {
+	base, err := writeListListActionState(a, v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(base))
+	out.put(uint64(len(v)))
+	return nil
+}
+
+func storeMemListActionState(a *abiCtx, ptr uint32, v []ActionState) (err error) {
+	base, err := writeListListActionState(a, v)
+	if err != nil {
+		return err
+	}
+	if err = a.write32(ptr, base); err != nil {
+		return err
+	}
+	return a.write32(ptr+4, uint32(len(v)))
+}
+
+func writeListListActionState(a *abiCtx, v []ActionState) (base uint32, err error) {
+	base, err = a.alloc(4, uint32(len(v))*44)
+	if err != nil {
+		return 0, err
+	}
+	for index, item := range v {
+		if err = storeMemActionState(a, base+uint32(index)*44, item); err != nil {
+			return 0, err
+		}
+	}
+	return base, nil
+}
+
+func liftFlatListChoice(a *abiCtx, in *flatIn) (v []Choice, err error) {
+	base := uint32(in.next())
+	count := uint32(in.next())
+	return readListListChoice(a, base, count)
+}
+
+func loadMemListChoice(a *abiCtx, ptr uint32) (v []Choice, err error) {
+	base, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return readListListChoice(a, base, count)
+}
+
+func readListListChoice(a *abiCtx, base uint32, count uint32) (v []Choice, err error) {
+	if err = a.span(base, count, 32); err != nil {
+		return nil, err
+	}
+	v = make([]Choice, 0, count)
+	for index := range count {
+		item, err := loadMemChoice(a, base+index*32)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	return v, nil
+}
+
+func liftFlatListConstraint(a *abiCtx, in *flatIn) (v []Constraint, err error) {
+	base := uint32(in.next())
+	count := uint32(in.next())
+	return readListListConstraint(a, base, count)
+}
+
+func loadMemListConstraint(a *abiCtx, ptr uint32) (v []Constraint, err error) {
+	base, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return readListListConstraint(a, base, count)
+}
+
+func readListListConstraint(a *abiCtx, base uint32, count uint32) (v []Constraint, err error) {
+	if err = a.span(base, count, 24); err != nil {
+		return nil, err
+	}
+	v = make([]Constraint, 0, count)
+	for index := range count {
+		item, err := loadMemConstraint(a, base+index*24)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	return v, nil
+}
+
+func lowerFlatListContext(a *abiCtx, out *flatOut, v []Context) (err error) {
+	base, err := writeListListContext(a, v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(base))
+	out.put(uint64(len(v)))
+	return nil
+}
+
+func storeMemListContext(a *abiCtx, ptr uint32, v []Context) (err error) {
+	base, err := writeListListContext(a, v)
+	if err != nil {
+		return err
+	}
+	if err = a.write32(ptr, base); err != nil {
+		return err
+	}
+	return a.write32(ptr+4, uint32(len(v)))
+}
+
+func writeListListContext(a *abiCtx, v []Context) (base uint32, err error) {
+	base, err = a.alloc(8, uint32(len(v))*192)
+	if err != nil {
+		return 0, err
+	}
+	for index, item := range v {
+		if err = storeMemContext(a, base+uint32(index)*192, item); err != nil {
+			return 0, err
+		}
+	}
+	return base, nil
+}
+
+func liftFlatListDecoration(a *abiCtx, in *flatIn) (v []Decoration, err error) {
+	base := uint32(in.next())
+	count := uint32(in.next())
+	return readListListDecoration(a, base, count)
+}
+
+func loadMemListDecoration(a *abiCtx, ptr uint32) (v []Decoration, err error) {
+	base, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return readListListDecoration(a, base, count)
+}
+
+func readListListDecoration(a *abiCtx, base uint32, count uint32) (v []Decoration, err error) {
+	if err = a.span(base, count, 48); err != nil {
+		return nil, err
+	}
+	v = make([]Decoration, 0, count)
+	for index := range count {
+		item, err := loadMemDecoration(a, base+index*48)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	return v, nil
+}
+
+func lowerFlatListDecoration(a *abiCtx, out *flatOut, v []Decoration) (err error) {
+	base, err := writeListListDecoration(a, v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(base))
+	out.put(uint64(len(v)))
+	return nil
+}
+
+func storeMemListDecoration(a *abiCtx, ptr uint32, v []Decoration) (err error) {
+	base, err := writeListListDecoration(a, v)
+	if err != nil {
+		return err
+	}
+	if err = a.write32(ptr, base); err != nil {
+		return err
+	}
+	return a.write32(ptr+4, uint32(len(v)))
+}
+
+func writeListListDecoration(a *abiCtx, v []Decoration) (base uint32, err error) {
+	base, err = a.alloc(4, uint32(len(v))*48)
+	if err != nil {
+		return 0, err
+	}
+	for index, item := range v {
+		if err = storeMemDecoration(a, base+uint32(index)*48, item); err != nil {
+			return 0, err
+		}
+	}
+	return base, nil
+}
+
+func liftFlatListField(a *abiCtx, in *flatIn) (v []Field, err error) {
+	base := uint32(in.next())
+	count := uint32(in.next())
+	return readListListField(a, base, count)
+}
+
+func loadMemListField(a *abiCtx, ptr uint32) (v []Field, err error) {
+	base, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return readListListField(a, base, count)
+}
+
+func readListListField(a *abiCtx, base uint32, count uint32) (v []Field, err error) {
+	if err = a.span(base, count, 92); err != nil {
+		return nil, err
+	}
+	v = make([]Field, 0, count)
+	for index := range count {
+		item, err := loadMemField(a, base+index*92)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	return v, nil
+}
+
+func lowerFlatListFolder(a *abiCtx, out *flatOut, v []Folder) (err error) {
+	base, err := writeListListFolder(a, v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(base))
+	out.put(uint64(len(v)))
+	return nil
+}
+
+func storeMemListFolder(a *abiCtx, ptr uint32, v []Folder) (err error) {
+	base, err := writeListListFolder(a, v)
+	if err != nil {
+		return err
+	}
+	if err = a.write32(ptr, base); err != nil {
+		return err
+	}
+	return a.write32(ptr+4, uint32(len(v)))
+}
+
+func writeListListFolder(a *abiCtx, v []Folder) (base uint32, err error) {
+	base, err = a.alloc(8, uint32(len(v))*136)
+	if err != nil {
+		return 0, err
+	}
+	for index, item := range v {
+		if err = storeMemFolder(a, base+uint32(index)*136, item); err != nil {
+			return 0, err
+		}
+	}
+	return base, nil
+}
+
+func lowerFlatListFsEntry(a *abiCtx, out *flatOut, v []FsEntry) (err error) {
+	base, err := writeListListFsEntry(a, v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(base))
+	out.put(uint64(len(v)))
+	return nil
+}
+
+func storeMemListFsEntry(a *abiCtx, ptr uint32, v []FsEntry) (err error) {
+	base, err := writeListListFsEntry(a, v)
+	if err != nil {
+		return err
+	}
+	if err = a.write32(ptr, base); err != nil {
+		return err
+	}
+	return a.write32(ptr+4, uint32(len(v)))
+}
+
+func writeListListFsEntry(a *abiCtx, v []FsEntry) (base uint32, err error) {
+	base, err = a.alloc(8, uint32(len(v))*32)
+	if err != nil {
+		return 0, err
+	}
+	for index, item := range v {
+		if err = storeMemFsEntry(a, base+uint32(index)*32, item); err != nil {
+			return 0, err
+		}
+	}
+	return base, nil
+}
+
+func lowerFlatListInteropEntry(a *abiCtx, out *flatOut, v []InteropEntry) (err error) {
+	base, err := writeListListInteropEntry(a, v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(base))
+	out.put(uint64(len(v)))
+	return nil
+}
+
+func storeMemListInteropEntry(a *abiCtx, ptr uint32, v []InteropEntry) (err error) {
+	base, err := writeListListInteropEntry(a, v)
+	if err != nil {
+		return err
+	}
+	if err = a.write32(ptr, base); err != nil {
+		return err
+	}
+	return a.write32(ptr+4, uint32(len(v)))
+}
+
+func writeListListInteropEntry(a *abiCtx, v []InteropEntry) (base uint32, err error) {
+	base, err = a.alloc(4, uint32(len(v))*36)
+	if err != nil {
+		return 0, err
+	}
+	for index, item := range v {
+		if err = storeMemInteropEntry(a, base+uint32(index)*36, item); err != nil {
+			return 0, err
+		}
+	}
+	return base, nil
+}
+
+func liftFlatListListSlotItem(a *abiCtx, in *flatIn) (v [][]SlotItem, err error) {
+	base := uint32(in.next())
+	count := uint32(in.next())
+	return readListListListSlotItem(a, base, count)
+}
+
+func loadMemListListSlotItem(a *abiCtx, ptr uint32) (v [][]SlotItem, err error) {
+	base, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return readListListListSlotItem(a, base, count)
+}
+
+func readListListListSlotItem(a *abiCtx, base uint32, count uint32) (v [][]SlotItem, err error) {
+	if err = a.span(base, count, 8); err != nil {
+		return nil, err
+	}
+	v = make([][]SlotItem, 0, count)
+	for index := range count {
+		item, err := loadMemListSlotItem(a, base+index*8)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	return v, nil
+}
+
+func liftFlatListSegment(a *abiCtx, in *flatIn) (v []Segment, err error) {
+	base := uint32(in.next())
+	count := uint32(in.next())
+	return readListListSegment(a, base, count)
+}
+
+func loadMemListSegment(a *abiCtx, ptr uint32) (v []Segment, err error) {
+	base, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return readListListSegment(a, base, count)
+}
+
+func readListListSegment(a *abiCtx, base uint32, count uint32) (v []Segment, err error) {
+	if err = a.span(base, count, 12); err != nil {
+		return nil, err
+	}
+	v = make([]Segment, 0, count)
+	for index := range count {
+		item, err := loadMemSegment(a, base+index*12)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	return v, nil
+}
+
+func lowerFlatListSegment(a *abiCtx, out *flatOut, v []Segment) (err error) {
+	base, err := writeListListSegment(a, v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(base))
+	out.put(uint64(len(v)))
+	return nil
+}
+
+func storeMemListSegment(a *abiCtx, ptr uint32, v []Segment) (err error) {
+	base, err := writeListListSegment(a, v)
+	if err != nil {
+		return err
+	}
+	if err = a.write32(ptr, base); err != nil {
+		return err
+	}
+	return a.write32(ptr+4, uint32(len(v)))
+}
+
+func writeListListSegment(a *abiCtx, v []Segment) (base uint32, err error) {
+	base, err = a.alloc(4, uint32(len(v))*12)
+	if err != nil {
+		return 0, err
+	}
+	for index, item := range v {
+		if err = storeMemSegment(a, base+uint32(index)*12, item); err != nil {
+			return 0, err
+		}
+	}
+	return base, nil
+}
+
+func liftFlatListSlotItem(a *abiCtx, in *flatIn) (v []SlotItem, err error) {
+	base := uint32(in.next())
+	count := uint32(in.next())
+	return readListListSlotItem(a, base, count)
+}
+
+func loadMemListSlotItem(a *abiCtx, ptr uint32) (v []SlotItem, err error) {
+	base, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return readListListSlotItem(a, base, count)
+}
+
+func readListListSlotItem(a *abiCtx, base uint32, count uint32) (v []SlotItem, err error) {
+	if err = a.span(base, count, 20); err != nil {
+		return nil, err
+	}
+	v = make([]SlotItem, 0, count)
+	for index := range count {
+		item, err := loadMemSlotItem(a, base+index*20)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	return v, nil
+}
+
+func lowerFlatListSpaceInfo(a *abiCtx, out *flatOut, v []SpaceInfo) (err error) {
+	base, err := writeListListSpaceInfo(a, v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(base))
+	out.put(uint64(len(v)))
+	return nil
+}
+
+func storeMemListSpaceInfo(a *abiCtx, ptr uint32, v []SpaceInfo) (err error) {
+	base, err := writeListListSpaceInfo(a, v)
+	if err != nil {
+		return err
+	}
+	if err = a.write32(ptr, base); err != nil {
+		return err
+	}
+	return a.write32(ptr+4, uint32(len(v)))
+}
+
+func writeListListSpaceInfo(a *abiCtx, v []SpaceInfo) (base uint32, err error) {
+	base, err = a.alloc(4, uint32(len(v))*24)
+	if err != nil {
+		return 0, err
+	}
+	for index, item := range v {
+		if err = storeMemSpaceInfo(a, base+uint32(index)*24, item); err != nil {
+			return 0, err
+		}
+	}
+	return base, nil
+}
+
+func liftFlatListStorageOp(a *abiCtx, in *flatIn) (v []StorageOp, err error) {
+	base := uint32(in.next())
+	count := uint32(in.next())
+	return readListListStorageOp(a, base, count)
+}
+
+func loadMemListStorageOp(a *abiCtx, ptr uint32) (v []StorageOp, err error) {
+	base, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return readListListStorageOp(a, base, count)
+}
+
+func readListListStorageOp(a *abiCtx, base uint32, count uint32) (v []StorageOp, err error) {
+	if err = a.span(base, count, 40); err != nil {
+		return nil, err
+	}
+	v = make([]StorageOp, 0, count)
+	for index := range count {
+		item, err := loadMemStorageOp(a, base+index*40)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	return v, nil
+}
+
+func liftFlatListString(a *abiCtx, in *flatIn) (v []string, err error) {
+	base := uint32(in.next())
+	count := uint32(in.next())
+	return readListListString(a, base, count)
+}
+
+func loadMemListString(a *abiCtx, ptr uint32) (v []string, err error) {
+	base, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return readListListString(a, base, count)
+}
+
+func readListListString(a *abiCtx, base uint32, count uint32) (v []string, err error) {
+	if err = a.span(base, count, 8); err != nil {
+		return nil, err
+	}
+	v = make([]string, 0, count)
+	for index := range count {
+		item, err := loadMemString(a, base+index*8)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	return v, nil
+}
+
+func lowerFlatListString(a *abiCtx, out *flatOut, v []string) (err error) {
+	base, err := writeListListString(a, v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(base))
+	out.put(uint64(len(v)))
+	return nil
+}
+
+func storeMemListString(a *abiCtx, ptr uint32, v []string) (err error) {
+	base, err := writeListListString(a, v)
+	if err != nil {
+		return err
+	}
+	if err = a.write32(ptr, base); err != nil {
+		return err
+	}
+	return a.write32(ptr+4, uint32(len(v)))
+}
+
+func writeListListString(a *abiCtx, v []string) (base uint32, err error) {
+	base, err = a.alloc(4, uint32(len(v))*8)
+	if err != nil {
+		return 0, err
+	}
+	for index, item := range v {
+		if err = storeMemString(a, base+uint32(index)*8, item); err != nil {
+			return 0, err
+		}
+	}
+	return base, nil
+}
+
+func lowerFlatListThreadInfo(a *abiCtx, out *flatOut, v []ThreadInfo) (err error) {
+	base, err := writeListListThreadInfo(a, v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(base))
+	out.put(uint64(len(v)))
+	return nil
+}
+
+func storeMemListThreadInfo(a *abiCtx, ptr uint32, v []ThreadInfo) (err error) {
+	base, err := writeListListThreadInfo(a, v)
+	if err != nil {
+		return err
+	}
+	if err = a.write32(ptr, base); err != nil {
+		return err
+	}
+	return a.write32(ptr+4, uint32(len(v)))
+}
+
+func writeListListThreadInfo(a *abiCtx, v []ThreadInfo) (base uint32, err error) {
+	base, err = a.alloc(4, uint32(len(v))*100)
+	if err != nil {
+		return 0, err
+	}
+	for index, item := range v {
+		if err = storeMemThreadInfo(a, base+uint32(index)*100, item); err != nil {
+			return 0, err
+		}
+	}
+	return base, nil
+}
+
+func liftFlatListTup2StringListU8(a *abiCtx, in *flatIn) (v []Tuple2[string, []uint8], err error) {
+	base := uint32(in.next())
+	count := uint32(in.next())
+	return readListListTup2StringListU8(a, base, count)
+}
+
+func loadMemListTup2StringListU8(a *abiCtx, ptr uint32) (v []Tuple2[string, []uint8], err error) {
+	base, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return readListListTup2StringListU8(a, base, count)
+}
+
+func readListListTup2StringListU8(a *abiCtx, base uint32, count uint32) (v []Tuple2[string, []uint8], err error) {
+	if err = a.span(base, count, 16); err != nil {
+		return nil, err
+	}
+	v = make([]Tuple2[string, []uint8], 0, count)
+	for index := range count {
+		item, err := loadMemTup2StringListU8(a, base+index*16)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	return v, nil
+}
+
+func lowerFlatListTup2StringListU8(a *abiCtx, out *flatOut, v []Tuple2[string, []uint8]) (err error) {
+	base, err := writeListListTup2StringListU8(a, v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(base))
+	out.put(uint64(len(v)))
+	return nil
+}
+
+func storeMemListTup2StringListU8(a *abiCtx, ptr uint32, v []Tuple2[string, []uint8]) (err error) {
+	base, err := writeListListTup2StringListU8(a, v)
+	if err != nil {
+		return err
+	}
+	if err = a.write32(ptr, base); err != nil {
+		return err
+	}
+	return a.write32(ptr+4, uint32(len(v)))
+}
+
+func writeListListTup2StringListU8(a *abiCtx, v []Tuple2[string, []uint8]) (base uint32, err error) {
+	base, err = a.alloc(4, uint32(len(v))*16)
+	if err != nil {
+		return 0, err
+	}
+	for index, item := range v {
+		if err = storeMemTup2StringListU8(a, base+uint32(index)*16, item); err != nil {
+			return 0, err
+		}
+	}
+	return base, nil
+}
+
+func liftFlatListTup2StringString(a *abiCtx, in *flatIn) (v []Tuple2[string, string], err error) {
+	base := uint32(in.next())
+	count := uint32(in.next())
+	return readListListTup2StringString(a, base, count)
+}
+
+func loadMemListTup2StringString(a *abiCtx, ptr uint32) (v []Tuple2[string, string], err error) {
+	base, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return readListListTup2StringString(a, base, count)
+}
+
+func readListListTup2StringString(a *abiCtx, base uint32, count uint32) (v []Tuple2[string, string], err error) {
+	if err = a.span(base, count, 16); err != nil {
+		return nil, err
+	}
+	v = make([]Tuple2[string, string], 0, count)
+	for index := range count {
+		item, err := loadMemTup2StringString(a, base+index*16)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	return v, nil
+}
+
+func lowerFlatListTup2StringString(a *abiCtx, out *flatOut, v []Tuple2[string, string]) (err error) {
+	base, err := writeListListTup2StringString(a, v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(base))
+	out.put(uint64(len(v)))
+	return nil
+}
+
+func storeMemListTup2StringString(a *abiCtx, ptr uint32, v []Tuple2[string, string]) (err error) {
+	base, err := writeListListTup2StringString(a, v)
+	if err != nil {
+		return err
+	}
+	if err = a.write32(ptr, base); err != nil {
+		return err
+	}
+	return a.write32(ptr+4, uint32(len(v)))
+}
+
+func writeListListTup2StringString(a *abiCtx, v []Tuple2[string, string]) (base uint32, err error) {
+	base, err = a.alloc(4, uint32(len(v))*16)
+	if err != nil {
+		return 0, err
+	}
+	for index, item := range v {
+		if err = storeMemTup2StringString(a, base+uint32(index)*16, item); err != nil {
+			return 0, err
+		}
+	}
+	return base, nil
+}
+
+func liftFlatListTup2ToneString(a *abiCtx, in *flatIn) (v []Tuple2[Tone, string], err error) {
+	base := uint32(in.next())
+	count := uint32(in.next())
+	return readListListTup2ToneString(a, base, count)
+}
+
+func loadMemListTup2ToneString(a *abiCtx, ptr uint32) (v []Tuple2[Tone, string], err error) {
+	base, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return readListListTup2ToneString(a, base, count)
+}
+
+func readListListTup2ToneString(a *abiCtx, base uint32, count uint32) (v []Tuple2[Tone, string], err error) {
+	if err = a.span(base, count, 12); err != nil {
+		return nil, err
+	}
+	v = make([]Tuple2[Tone, string], 0, count)
+	for index := range count {
+		item, err := loadMemTup2ToneString(a, base+index*12)
+		if err != nil {
+			return nil, err
+		}
+		v = append(v, item)
+	}
+	return v, nil
+}
+
+func liftFlatListU8(a *abiCtx, in *flatIn) (v []uint8, err error) {
+	base := uint32(in.next())
+	count := uint32(in.next())
+	return a.readBytes(base, count)
+}
+
+func loadMemListU8(a *abiCtx, ptr uint32) (v []uint8, err error) {
+	base, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return a.readBytes(base, count)
+}
+
+func lowerFlatListU8(a *abiCtx, out *flatOut, v []uint8) (err error) {
+	base, err := a.writeBytes(v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(base))
+	out.put(uint64(len(v)))
+	return nil
+}
+
+func storeMemListU8(a *abiCtx, ptr uint32, v []uint8) (err error) {
+	base, err := a.writeBytes(v)
+	if err != nil {
+		return err
+	}
+	if err = a.write32(ptr, base); err != nil {
+		return err
+	}
+	return a.write32(ptr+4, uint32(len(v)))
+}
+
+func liftFlatLogLevel(a *abiCtx, in *flatIn) (v LogLevel, err error) {
+	raw := uint32(in.next())
+	if raw >= 4 {
+		return v, fmt.Errorf("LogLevel: invalid case %d", raw)
+	}
+	return LogLevel(raw), nil
+}
+
+func loadMemLogLevel(a *abiCtx, ptr uint32) (v LogLevel, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	if uint64(raw) >= 4 {
+		return v, fmt.Errorf("LogLevel: invalid case %d", raw)
+	}
+	return LogLevel(raw), nil
+}
+
+func liftFlatNetRequest(a *abiCtx, in *flatIn) (v NetRequest, err error) {
+	if v.Method, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Url, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Headers, err = liftFlatListTup2StringString(a, in); err != nil {
+		return v, err
+	}
+	if v.Body, err = liftFlatOptListU8(a, in); err != nil {
+		return v, err
+	}
+	if v.TimeoutMs, err = liftFlatOptU32(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemNetRequest(a *abiCtx, ptr uint32) (v NetRequest, err error) {
+	if v.Method, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Url, err = loadMemString(a, ptr+8); err != nil {
+		return v, err
+	}
+	if v.Headers, err = loadMemListTup2StringString(a, ptr+16); err != nil {
+		return v, err
+	}
+	if v.Body, err = loadMemOptListU8(a, ptr+24); err != nil {
+		return v, err
+	}
+	if v.TimeoutMs, err = loadMemOptU32(a, ptr+36); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func lowerFlatNetResponse(a *abiCtx, out *flatOut, v NetResponse) (err error) {
+	if err = lowerFlatU16(a, out, v.Status); err != nil {
+		return err
+	}
+	if err = lowerFlatListTup2StringString(a, out, v.Headers); err != nil {
+		return err
+	}
+	if err = lowerFlatListU8(a, out, v.Body); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemNetResponse(a *abiCtx, ptr uint32, v NetResponse) (err error) {
+	if err = storeMemU16(a, ptr+0, v.Status); err != nil {
+		return err
+	}
+	if err = storeMemListTup2StringString(a, ptr+4, v.Headers); err != nil {
+		return err
+	}
+	if err = storeMemListU8(a, ptr+12, v.Body); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatNewThreadOpen(a *abiCtx, in *flatIn) (v NewThreadOpen, err error) {
+	if v.Parent, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Mode, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemNewThreadOpen(a *abiCtx, ptr uint32) (v NewThreadOpen, err error) {
+	if v.Parent, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Mode, err = loadMemString(a, ptr+8); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func liftFlatNotice(a *abiCtx, in *flatIn) (v Notice, err error) {
+	if v.Text, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Tone, err = liftFlatTone(a, in); err != nil {
+		return v, err
+	}
+	if v.Action, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.TurnId, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.Params, err = liftFlatListTup2StringString(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemNotice(a *abiCtx, ptr uint32) (v Notice, err error) {
+	if v.Text, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Tone, err = loadMemTone(a, ptr+8); err != nil {
+		return v, err
+	}
+	if v.Action, err = loadMemOptString(a, ptr+12); err != nil {
+		return v, err
+	}
+	if v.TurnId, err = loadMemOptString(a, ptr+24); err != nil {
+		return v, err
+	}
+	if v.Params, err = loadMemListTup2StringString(a, ptr+36); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func lowerFlatNotice(a *abiCtx, out *flatOut, v Notice) (err error) {
+	if err = lowerFlatString(a, out, v.Text); err != nil {
+		return err
+	}
+	if err = lowerFlatTone(a, out, v.Tone); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.Action); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.TurnId); err != nil {
+		return err
+	}
+	if err = lowerFlatListTup2StringString(a, out, v.Params); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemNotice(a *abiCtx, ptr uint32, v Notice) (err error) {
+	if err = storeMemString(a, ptr+0, v.Text); err != nil {
+		return err
+	}
+	if err = storeMemTone(a, ptr+8, v.Tone); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+12, v.Action); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+24, v.TurnId); err != nil {
+		return err
+	}
+	if err = storeMemListTup2StringString(a, ptr+36, v.Params); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatOperationsOutcome(a *abiCtx, in *flatIn) (v OperationsOutcome, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		p, err := liftFlatOptString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = OperationsOutcomeSucceeded{Value: p}
+	case 1:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = OperationsOutcomeFailed{Value: p}
+	default:
+		return v, fmt.Errorf("OperationsOutcome: invalid case %d", disc)
+	}
+	in.pos = start + 4
+	return v, nil
+}
+
+func loadMemOperationsOutcome(a *abiCtx, ptr uint32) (v OperationsOutcome, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		p, err := loadMemOptString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = OperationsOutcomeSucceeded{Value: p}
+	case 1:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = OperationsOutcomeFailed{Value: p}
+	default:
+		return v, fmt.Errorf("OperationsOutcome: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func liftFlatOptBool(a *abiCtx, in *flatIn) (v *bool, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		v = nil
+	case 1:
+		p, err := liftFlatBool(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptBool: invalid case %d", disc)
+	}
+	in.pos = start + 2
+	return v, nil
+}
+
+func loadMemOptBool(a *abiCtx, ptr uint32) (v *bool, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		v = nil
+	case 1:
+		p, err := loadMemBool(a, ptr+1)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptBool: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatOptBool(a *abiCtx, out *flatOut, v *bool) (err error) {
+	switch {
+	case v == nil:
+		out.put(0)
+		out.pad(1)
+	default:
+		out.put(1)
+		if err = lowerFlatBool(a, out, *v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemOptBool(a *abiCtx, ptr uint32, v *bool) (err error) {
+	switch {
+	case v == nil:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemBool(a, ptr+1, *v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatOptDeleteConsent(a *abiCtx, out *flatOut, v *DeleteConsent) (err error) {
+	switch {
+	case v == nil:
+		out.put(0)
+		out.pad(1)
+	default:
+		out.put(1)
+		if err = lowerFlatDeleteConsent(a, out, *v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemOptDeleteConsent(a *abiCtx, ptr uint32, v *DeleteConsent) (err error) {
+	switch {
+	case v == nil:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemDeleteConsent(a, ptr+1, *v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func liftFlatOptFollowUp(a *abiCtx, in *flatIn) (v *FollowUp, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		v = nil
+	case 1:
+		p, err := liftFlatFollowUp(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptFollowUp: invalid case %d", disc)
+	}
+	in.pos = start + 6
+	return v, nil
+}
+
+func loadMemOptFollowUp(a *abiCtx, ptr uint32) (v *FollowUp, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		v = nil
+	case 1:
+		p, err := loadMemFollowUp(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptFollowUp: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func liftFlatOptListU8(a *abiCtx, in *flatIn) (v *[]uint8, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		v = nil
+	case 1:
+		p, err := liftFlatListU8(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptListU8: invalid case %d", disc)
+	}
+	in.pos = start + 3
+	return v, nil
+}
+
+func loadMemOptListU8(a *abiCtx, ptr uint32) (v *[]uint8, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		v = nil
+	case 1:
+		p, err := loadMemListU8(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptListU8: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatOptListU8(a *abiCtx, out *flatOut, v *[]uint8) (err error) {
+	switch {
+	case v == nil:
+		out.put(0)
+		out.pad(2)
+	default:
+		out.put(1)
+		if err = lowerFlatListU8(a, out, *v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemOptListU8(a *abiCtx, ptr uint32, v *[]uint8) (err error) {
+	switch {
+	case v == nil:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemListU8(a, ptr+4, *v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatOptProcessChunk(a *abiCtx, out *flatOut, v *ProcessChunk) (err error) {
+	switch {
+	case v == nil:
+		out.put(0)
+		out.pad(3)
+	default:
+		out.put(1)
+		if err = lowerFlatProcessChunk(a, out, *v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemOptProcessChunk(a *abiCtx, ptr uint32, v *ProcessChunk) (err error) {
+	switch {
+	case v == nil:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemProcessChunk(a, ptr+4, *v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatOptStorageEntry(a *abiCtx, out *flatOut, v *StorageEntry) (err error) {
+	switch {
+	case v == nil:
+		out.put(0)
+		out.pad(3)
+	default:
+		out.put(1)
+		if err = lowerFlatStorageEntry(a, out, *v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemOptStorageEntry(a *abiCtx, ptr uint32, v *StorageEntry) (err error) {
+	switch {
+	case v == nil:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemStorageEntry(a, ptr+8, *v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func liftFlatOptString(a *abiCtx, in *flatIn) (v *string, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		v = nil
+	case 1:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptString: invalid case %d", disc)
+	}
+	in.pos = start + 3
+	return v, nil
+}
+
+func loadMemOptString(a *abiCtx, ptr uint32) (v *string, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		v = nil
+	case 1:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptString: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatOptString(a *abiCtx, out *flatOut, v *string) (err error) {
+	switch {
+	case v == nil:
+		out.put(0)
+		out.pad(2)
+	default:
+		out.put(1)
+		if err = lowerFlatString(a, out, *v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemOptString(a *abiCtx, ptr uint32, v *string) (err error) {
+	switch {
+	case v == nil:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemString(a, ptr+4, *v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func liftFlatOptTup2StringString(a *abiCtx, in *flatIn) (v *Tuple2[string, string], err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		v = nil
+	case 1:
+		p, err := liftFlatTup2StringString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptTup2StringString: invalid case %d", disc)
+	}
+	in.pos = start + 5
+	return v, nil
+}
+
+func loadMemOptTup2StringString(a *abiCtx, ptr uint32) (v *Tuple2[string, string], err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		v = nil
+	case 1:
+		p, err := loadMemTup2StringString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptTup2StringString: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatOptTurnInfo(a *abiCtx, out *flatOut, v *TurnInfo) (err error) {
+	switch {
+	case v == nil:
+		out.put(0)
+		out.pad(6)
+	default:
+		out.put(1)
+		if err = lowerFlatTurnInfo(a, out, *v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemOptTurnInfo(a *abiCtx, ptr uint32, v *TurnInfo) (err error) {
+	switch {
+	case v == nil:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemTurnInfo(a, ptr+4, *v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func liftFlatOptU32(a *abiCtx, in *flatIn) (v *uint32, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		v = nil
+	case 1:
+		p, err := liftFlatU32(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptU32: invalid case %d", disc)
+	}
+	in.pos = start + 2
+	return v, nil
+}
+
+func loadMemOptU32(a *abiCtx, ptr uint32) (v *uint32, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		v = nil
+	case 1:
+		p, err := loadMemU32(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptU32: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func liftFlatOptU64(a *abiCtx, in *flatIn) (v *uint64, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		v = nil
+	case 1:
+		p, err := liftFlatU64(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptU64: invalid case %d", disc)
+	}
+	in.pos = start + 2
+	return v, nil
+}
+
+func loadMemOptU64(a *abiCtx, ptr uint32) (v *uint64, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		v = nil
+	case 1:
+		p, err := loadMemU64(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptU64: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func liftFlatOptU8(a *abiCtx, in *flatIn) (v *uint8, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		v = nil
+	case 1:
+		p, err := liftFlatU8(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptU8: invalid case %d", disc)
+	}
+	in.pos = start + 2
+	return v, nil
+}
+
+func loadMemOptU8(a *abiCtx, ptr uint32) (v *uint8, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		v = nil
+	case 1:
+		p, err := loadMemU8(a, ptr+1)
+		if err != nil {
+			return v, err
+		}
+		v = &p
+	default:
+		return v, fmt.Errorf("OptU8: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func liftFlatOptionsSource(a *abiCtx, in *flatIn) (v OptionsSource, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		p, err := liftFlatListChoice(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = OptionsSourceFixed{Value: p}
+	case 1:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = OptionsSourceFromAction{Value: p}
+	default:
+		return v, fmt.Errorf("OptionsSource: invalid case %d", disc)
+	}
+	in.pos = start + 3
+	return v, nil
+}
+
+func loadMemOptionsSource(a *abiCtx, ptr uint32) (v OptionsSource, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		p, err := loadMemListChoice(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = OptionsSourceFixed{Value: p}
+	case 1:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = OptionsSourceFromAction{Value: p}
+	default:
+		return v, fmt.Errorf("OptionsSource: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatOrigin(a *abiCtx, out *flatOut, v Origin) (err error) {
+	switch c := v.(type) {
+	case OriginUser:
+		out.put(0)
+		out.pad(2)
+	case OriginAgent:
+		out.put(1)
+		if err = lowerFlatString(a, out, c.Value); err != nil {
+			return err
+		}
+	case OriginEvent:
+		out.put(2)
+		if err = lowerFlatString(a, out, c.Value); err != nil {
+			return err
+		}
+	case OriginPage:
+		out.put(3)
+		if err = lowerFlatString(a, out, c.Value); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("Origin: unknown case %T", v)
+	}
+	return nil
+}
+
+func storeMemOrigin(a *abiCtx, ptr uint32, v Origin) (err error) {
+	switch c := v.(type) {
+	case OriginUser:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+	case OriginAgent:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemString(a, ptr+4, c.Value); err != nil {
+			return err
+		}
+	case OriginEvent:
+		if err = a.write8(ptr, uint8(2)); err != nil {
+			return err
+		}
+		if err = storeMemString(a, ptr+4, c.Value); err != nil {
+			return err
+		}
+	case OriginPage:
+		if err = a.write8(ptr, uint8(3)); err != nil {
+			return err
+		}
+		if err = storeMemString(a, ptr+4, c.Value); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("Origin: unknown case %T", v)
+	}
+	return nil
+}
+
+func issueOwnOperationsOperation(a *abiCtx, v OperationsOperation) (uint32, error) {
+	if v == nil {
+		return 0, errors.New("OwnOperationsOperation: nil resource")
+	}
+	state := a.owner.UserState().(*operationsState)
+	rep := a.owner.RegisterResource(v)
+	return a.cc.IssueOwnHandle(state.operationTR, uint32(rep)).HandleID(), nil
+}
+
+func lowerFlatOwnOperationsOperation(a *abiCtx, out *flatOut, v OperationsOperation) (err error) {
+	handle, err := issueOwnOperationsOperation(a, v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(handle))
+	return nil
+}
+
+func storeMemOwnOperationsOperation(a *abiCtx, ptr uint32, v OperationsOperation) (err error) {
+	handle, err := issueOwnOperationsOperation(a, v)
+	if err != nil {
+		return err
+	}
+	return a.write32(ptr, handle)
+}
+
+func issueOwnProcessChild(a *abiCtx, v ProcessChild) (uint32, error) {
+	if v == nil {
+		return 0, errors.New("OwnProcessChild: nil resource")
+	}
+	state := a.owner.UserState().(*processState)
+	rep := a.owner.RegisterResource(v)
+	return a.cc.IssueOwnHandle(state.childTR, uint32(rep)).HandleID(), nil
+}
+
+func lowerFlatOwnProcessChild(a *abiCtx, out *flatOut, v ProcessChild) (err error) {
+	handle, err := issueOwnProcessChild(a, v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(handle))
+	return nil
+}
+
+func storeMemOwnProcessChild(a *abiCtx, ptr uint32, v ProcessChild) (err error) {
+	handle, err := issueOwnProcessChild(a, v)
+	if err != nil {
+		return err
+	}
+	return a.write32(ptr, handle)
+}
+
+func lowerFlatProcessChunk(a *abiCtx, out *flatOut, v ProcessChunk) (err error) {
+	switch c := v.(type) {
+	case ProcessChunkStdout:
+		out.put(0)
+		if err = lowerFlatListU8(a, out, c.Value); err != nil {
+			return err
+		}
+	case ProcessChunkStderr:
+		out.put(1)
+		if err = lowerFlatListU8(a, out, c.Value); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("ProcessChunk: unknown case %T", v)
+	}
+	return nil
+}
+
+func storeMemProcessChunk(a *abiCtx, ptr uint32, v ProcessChunk) (err error) {
+	switch c := v.(type) {
+	case ProcessChunkStdout:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemListU8(a, ptr+4, c.Value); err != nil {
+			return err
+		}
+	case ProcessChunkStderr:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemListU8(a, ptr+4, c.Value); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("ProcessChunk: unknown case %T", v)
+	}
+	return nil
+}
+
+func liftFlatProcessCommand(a *abiCtx, in *flatIn) (v ProcessCommand, err error) {
+	if v.Template, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Args, err = liftFlatListString(a, in); err != nil {
+		return v, err
+	}
+	if v.Cwd, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Env, err = liftFlatListTup2StringString(a, in); err != nil {
+		return v, err
+	}
+	if v.Stdin, err = liftFlatOptListU8(a, in); err != nil {
+		return v, err
+	}
+	if v.TimeoutMs, err = liftFlatOptU32(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemProcessCommand(a *abiCtx, ptr uint32) (v ProcessCommand, err error) {
+	if v.Template, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Args, err = loadMemListString(a, ptr+8); err != nil {
+		return v, err
+	}
+	if v.Cwd, err = loadMemString(a, ptr+16); err != nil {
+		return v, err
+	}
+	if v.Env, err = loadMemListTup2StringString(a, ptr+24); err != nil {
+		return v, err
+	}
+	if v.Stdin, err = loadMemOptListU8(a, ptr+32); err != nil {
+		return v, err
+	}
+	if v.TimeoutMs, err = loadMemOptU32(a, ptr+44); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func liftFlatResActionResultOrError(a *abiCtx, in *flatIn) (v Result[ActionResult, Error], err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		p, err := liftFlatActionResult(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = Result[ActionResult, Error]{Ok: p}
+	case 1:
+		p, err := liftFlatError(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = Result[ActionResult, Error]{Err: p, Failed: true}
+	default:
+		return v, fmt.Errorf("ResActionResultOrError: invalid case %d", disc)
+	}
+	in.pos = start + 9
+	return v, nil
+}
+
+func loadMemResActionResultOrError(a *abiCtx, ptr uint32) (v Result[ActionResult, Error], err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		p, err := loadMemActionResult(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = Result[ActionResult, Error]{Ok: p}
+	case 1:
+		p, err := loadMemError(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = Result[ActionResult, Error]{Err: p, Failed: true}
+	default:
+		return v, fmt.Errorf("ResActionResultOrError: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatResFolderOrError(a *abiCtx, out *flatOut, v Result[Folder, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatFolder(a, out, v.Ok); err != nil {
+			return err
+		}
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+		out.pad(28)
+	}
+	return nil
+}
+
+func storeMemResFolderOrError(a *abiCtx, ptr uint32, v Result[Folder, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemFolder(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResFsEntryOrError(a *abiCtx, out *flatOut, v Result[FsEntry, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatFsEntry(a, out, v.Ok); err != nil {
+			return err
+		}
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+		out.pad(1)
+	}
+	return nil
+}
+
+func storeMemResFsEntryOrError(a *abiCtx, ptr uint32, v Result[FsEntry, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemFsEntry(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResListFolderOrError(a *abiCtx, out *flatOut, v Result[[]Folder, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatListFolder(a, out, v.Ok); err != nil {
+			return err
+		}
+		out.pad(2)
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResListFolderOrError(a *abiCtx, ptr uint32, v Result[[]Folder, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemListFolder(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResListFsEntryOrError(a *abiCtx, out *flatOut, v Result[[]FsEntry, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatListFsEntry(a, out, v.Ok); err != nil {
+			return err
+		}
+		out.pad(2)
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResListFsEntryOrError(a *abiCtx, ptr uint32, v Result[[]FsEntry, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemListFsEntry(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResListStringOrError(a *abiCtx, out *flatOut, v Result[[]string, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatListString(a, out, v.Ok); err != nil {
+			return err
+		}
+		out.pad(2)
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResListStringOrError(a *abiCtx, ptr uint32, v Result[[]string, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemListString(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResListThreadInfoOrError(a *abiCtx, out *flatOut, v Result[[]ThreadInfo, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatListThreadInfo(a, out, v.Ok); err != nil {
+			return err
+		}
+		out.pad(2)
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResListThreadInfoOrError(a *abiCtx, ptr uint32, v Result[[]ThreadInfo, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemListThreadInfo(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResListTup2StringListU8OrError(a *abiCtx, out *flatOut, v Result[[]Tuple2[string, []uint8], Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatListTup2StringListU8(a, out, v.Ok); err != nil {
+			return err
+		}
+		out.pad(2)
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResListTup2StringListU8OrError(a *abiCtx, ptr uint32, v Result[[]Tuple2[string, []uint8], Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemListTup2StringListU8(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResListU8OrError(a *abiCtx, out *flatOut, v Result[[]uint8, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatListU8(a, out, v.Ok); err != nil {
+			return err
+		}
+		out.pad(2)
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResListU8OrError(a *abiCtx, ptr uint32, v Result[[]uint8, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemListU8(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResNetResponseOrError(a *abiCtx, out *flatOut, v Result[NetResponse, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatNetResponse(a, out, v.Ok); err != nil {
+			return err
+		}
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+		out.pad(1)
+	}
+	return nil
+}
+
+func storeMemResNetResponseOrError(a *abiCtx, ptr uint32, v Result[NetResponse, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemNetResponse(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResOptListU8OrError(a *abiCtx, out *flatOut, v Result[*[]uint8, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatOptListU8(a, out, v.Ok); err != nil {
+			return err
+		}
+		out.pad(1)
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResOptListU8OrError(a *abiCtx, ptr uint32, v Result[*[]uint8, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemOptListU8(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResOptProcessChunkOrError(a *abiCtx, out *flatOut, v Result[*ProcessChunk, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatOptProcessChunk(a, out, v.Ok); err != nil {
+			return err
+		}
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResOptProcessChunkOrError(a *abiCtx, ptr uint32, v Result[*ProcessChunk, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemOptProcessChunk(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResOptStorageEntryOrError(a *abiCtx, out *flatOut, v Result[*StorageEntry, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatOptStorageEntry(a, out, v.Ok); err != nil {
+			return err
+		}
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResOptStorageEntryOrError(a *abiCtx, ptr uint32, v Result[*StorageEntry, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemOptStorageEntry(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResOptStringOrError(a *abiCtx, out *flatOut, v Result[*string, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatOptString(a, out, v.Ok); err != nil {
+			return err
+		}
+		out.pad(1)
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResOptStringOrError(a *abiCtx, ptr uint32, v Result[*string, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemOptString(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResOwnOperationsOperationOrError(a *abiCtx, out *flatOut, v Result[OperationsOperation, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatOwnOperationsOperation(a, out, v.Ok); err != nil {
+			return err
+		}
+		out.pad(3)
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResOwnOperationsOperationOrError(a *abiCtx, ptr uint32, v Result[OperationsOperation, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemOwnOperationsOperation(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResOwnProcessChildOrError(a *abiCtx, out *flatOut, v Result[ProcessChild, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatOwnProcessChild(a, out, v.Ok); err != nil {
+			return err
+		}
+		out.pad(3)
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResOwnProcessChildOrError(a *abiCtx, ptr uint32, v Result[ProcessChild, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemOwnProcessChild(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResS32OrError(a *abiCtx, out *flatOut, v Result[int32, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatS32(a, out, v.Ok); err != nil {
+			return err
+		}
+		out.pad(3)
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResS32OrError(a *abiCtx, ptr uint32, v Result[int32, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemS32(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResSpaceInfoOrError(a *abiCtx, out *flatOut, v Result[SpaceInfo, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatSpaceInfo(a, out, v.Ok); err != nil {
+			return err
+		}
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+		out.pad(2)
+	}
+	return nil
+}
+
+func storeMemResSpaceInfoOrError(a *abiCtx, ptr uint32, v Result[SpaceInfo, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemSpaceInfo(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func liftFlatResStringOrError(a *abiCtx, in *flatIn) (v Result[string, Error], err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = Result[string, Error]{Ok: p}
+	case 1:
+		p, err := liftFlatError(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = Result[string, Error]{Err: p, Failed: true}
+	default:
+		return v, fmt.Errorf("ResStringOrError: invalid case %d", disc)
+	}
+	in.pos = start + 5
+	return v, nil
+}
+
+func loadMemResStringOrError(a *abiCtx, ptr uint32) (v Result[string, Error], err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		p, err := loadMemString(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = Result[string, Error]{Ok: p}
+	case 1:
+		p, err := loadMemError(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = Result[string, Error]{Err: p, Failed: true}
+	default:
+		return v, fmt.Errorf("ResStringOrError: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatResStringOrError(a *abiCtx, out *flatOut, v Result[string, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatString(a, out, v.Ok); err != nil {
+			return err
+		}
+		out.pad(2)
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResStringOrError(a *abiCtx, ptr uint32, v Result[string, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemString(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func lowerFlatResThreadInfoOrError(a *abiCtx, out *flatOut, v Result[ThreadInfo, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatThreadInfo(a, out, v.Ok); err != nil {
+			return err
+		}
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+		out.pad(21)
+	}
+	return nil
+}
+
+func storeMemResThreadInfoOrError(a *abiCtx, ptr uint32, v Result[ThreadInfo, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemThreadInfo(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func liftFlatResToolOutcomeOrError(a *abiCtx, in *flatIn) (v Result[ToolOutcome, Error], err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		p, err := liftFlatToolOutcome(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = Result[ToolOutcome, Error]{Ok: p}
+	case 1:
+		p, err := liftFlatError(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = Result[ToolOutcome, Error]{Err: p, Failed: true}
+	default:
+		return v, fmt.Errorf("ResToolOutcomeOrError: invalid case %d", disc)
+	}
+	in.pos = start + 7
+	return v, nil
+}
+
+func loadMemResToolOutcomeOrError(a *abiCtx, ptr uint32) (v Result[ToolOutcome, Error], err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		p, err := loadMemToolOutcome(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = Result[ToolOutcome, Error]{Ok: p}
+	case 1:
+		p, err := loadMemError(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = Result[ToolOutcome, Error]{Err: p, Failed: true}
+	default:
+		return v, fmt.Errorf("ResToolOutcomeOrError: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatResU64OrError(a *abiCtx, out *flatOut, v Result[uint64, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		if err = lowerFlatU64(a, out, v.Ok); err != nil {
+			return err
+		}
+		out.pad(3)
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResU64OrError(a *abiCtx, ptr uint32, v Result[uint64, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+		if err = storeMemU64(a, ptr+8, v.Ok); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func liftFlatResUnitOrError(a *abiCtx, in *flatIn) (v Result[Unit, Error], err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		v = Result[Unit, Error]{}
+	case 1:
+		p, err := liftFlatError(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = Result[Unit, Error]{Err: p, Failed: true}
+	default:
+		return v, fmt.Errorf("ResUnitOrError: invalid case %d", disc)
+	}
+	in.pos = start + 5
+	return v, nil
+}
+
+func loadMemResUnitOrError(a *abiCtx, ptr uint32) (v Result[Unit, Error], err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		v = Result[Unit, Error]{}
+	case 1:
+		p, err := loadMemError(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = Result[Unit, Error]{Err: p, Failed: true}
+	default:
+		return v, fmt.Errorf("ResUnitOrError: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatResUnitOrError(a *abiCtx, out *flatOut, v Result[Unit, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		out.put(0)
+		out.pad(4)
+	default:
+		out.put(1)
+		if err = lowerFlatError(a, out, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeMemResUnitOrError(a *abiCtx, ptr uint32, v Result[Unit, Error]) (err error) {
+	switch {
+	case !v.Failed:
+		if err = a.write8(ptr, uint8(0)); err != nil {
+			return err
+		}
+	default:
+		if err = a.write8(ptr, uint8(1)); err != nil {
+			return err
+		}
+		if err = storeMemError(a, ptr+8, v.Err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func liftFlatResUnitOrString(a *abiCtx, in *flatIn) (v Result[Unit, string], err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		v = Result[Unit, string]{}
+	case 1:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = Result[Unit, string]{Err: p, Failed: true}
+	default:
+		return v, fmt.Errorf("ResUnitOrString: invalid case %d", disc)
+	}
+	in.pos = start + 3
+	return v, nil
+}
+
+func loadMemResUnitOrString(a *abiCtx, ptr uint32) (v Result[Unit, string], err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		v = Result[Unit, string]{}
+	case 1:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = Result[Unit, string]{Err: p, Failed: true}
+	default:
+		return v, fmt.Errorf("ResUnitOrString: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func liftFlatS32(a *abiCtx, in *flatIn) (v int32, err error) {
+	return int32(in.next()), nil
+}
+
+func loadMemS32(a *abiCtx, ptr uint32) (v int32, err error) {
+	raw, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	return int32(uint64(raw)), nil
+}
+
+func lowerFlatS32(a *abiCtx, out *flatOut, v int32) (err error) {
+	out.put(uint64(uint32(v)))
+	return nil
+}
+
+func storeMemS32(a *abiCtx, ptr uint32, v int32) (err error) {
+	return a.write32(ptr, uint32(uint64(uint32(v))))
+}
+
+func liftFlatSegment(a *abiCtx, in *flatIn) (v Segment, err error) {
+	if v.Text, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Tone, err = liftFlatTone(a, in); err != nil {
+		return v, err
+	}
+	if v.Mono, err = liftFlatBool(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemSegment(a *abiCtx, ptr uint32) (v Segment, err error) {
+	if v.Text, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Tone, err = loadMemTone(a, ptr+8); err != nil {
+		return v, err
+	}
+	if v.Mono, err = loadMemBool(a, ptr+9); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func lowerFlatSegment(a *abiCtx, out *flatOut, v Segment) (err error) {
+	if err = lowerFlatString(a, out, v.Text); err != nil {
+		return err
+	}
+	if err = lowerFlatTone(a, out, v.Tone); err != nil {
+		return err
+	}
+	if err = lowerFlatBool(a, out, v.Mono); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemSegment(a *abiCtx, ptr uint32, v Segment) (err error) {
+	if err = storeMemString(a, ptr+0, v.Text); err != nil {
+		return err
+	}
+	if err = storeMemTone(a, ptr+8, v.Tone); err != nil {
+		return err
+	}
+	if err = storeMemBool(a, ptr+9, v.Mono); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatSlotItem(a *abiCtx, in *flatIn) (v SlotItem, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		p, err := liftFlatFooter(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = SlotItemFooter{Value: p}
+	default:
+		return v, fmt.Errorf("SlotItem: invalid case %d", disc)
+	}
+	in.pos = start + 5
+	return v, nil
+}
+
+func loadMemSlotItem(a *abiCtx, ptr uint32) (v SlotItem, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		p, err := loadMemFooter(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = SlotItemFooter{Value: p}
+	default:
+		return v, fmt.Errorf("SlotItem: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatSpaceInfo(a *abiCtx, out *flatOut, v SpaceInfo) (err error) {
+	if err = lowerFlatString(a, out, v.Id); err != nil {
+		return err
+	}
+	if err = lowerFlatString(a, out, v.Name); err != nil {
+		return err
+	}
+	if err = lowerFlatString(a, out, v.Root); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemSpaceInfo(a *abiCtx, ptr uint32, v SpaceInfo) (err error) {
+	if err = storeMemString(a, ptr+0, v.Id); err != nil {
+		return err
+	}
+	if err = storeMemString(a, ptr+8, v.Name); err != nil {
+		return err
+	}
+	if err = storeMemString(a, ptr+16, v.Root); err != nil {
+		return err
+	}
+	return nil
+}
+
+func lowerFlatStorageEntry(a *abiCtx, out *flatOut, v StorageEntry) (err error) {
+	if err = lowerFlatListU8(a, out, v.Value); err != nil {
+		return err
+	}
+	if err = lowerFlatU64(a, out, v.Revision); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemStorageEntry(a *abiCtx, ptr uint32, v StorageEntry) (err error) {
+	if err = storeMemListU8(a, ptr+0, v.Value); err != nil {
+		return err
+	}
+	if err = storeMemU64(a, ptr+8, v.Revision); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatStorageOp(a *abiCtx, in *flatIn) (v StorageOp, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		p, err := liftFlatTup3StringListU8OptU64(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = StorageOpSet{Value: p}
+	case 1:
+		p, err := liftFlatTup2StringOptU64(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = StorageOpDelete{Value: p}
+	default:
+		return v, fmt.Errorf("StorageOp: invalid case %d", disc)
+	}
+	in.pos = start + 7
+	return v, nil
+}
+
+func loadMemStorageOp(a *abiCtx, ptr uint32) (v StorageOp, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		p, err := loadMemTup3StringListU8OptU64(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = StorageOpSet{Value: p}
+	case 1:
+		p, err := loadMemTup2StringOptU64(a, ptr+8)
+		if err != nil {
+			return v, err
+		}
+		v = StorageOpDelete{Value: p}
+	default:
+		return v, fmt.Errorf("StorageOp: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func liftFlatString(a *abiCtx, in *flatIn) (v string, err error) {
+	base := uint32(in.next())
+	count := uint32(in.next())
+	return a.readString(base, count)
+}
+
+func loadMemString(a *abiCtx, ptr uint32) (v string, err error) {
+	base, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	count, err := a.read32(ptr + 4)
+	if err != nil {
+		return v, err
+	}
+	return a.readString(base, count)
+}
+
+func lowerFlatString(a *abiCtx, out *flatOut, v string) (err error) {
+	base, err := a.writeString(v)
+	if err != nil {
+		return err
+	}
+	out.put(uint64(base))
+	out.put(uint64(len(v)))
+	return nil
+}
+
+func storeMemString(a *abiCtx, ptr uint32, v string) (err error) {
+	base, err := a.writeString(v)
+	if err != nil {
+		return err
+	}
+	if err = a.write32(ptr, base); err != nil {
+		return err
+	}
+	return a.write32(ptr+4, uint32(len(v)))
+}
+
+func liftFlatStyle(a *abiCtx, in *flatIn) (v Style, err error) {
+	if v.Icon, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Font, err = liftFlatFont(a, in); err != nil {
+		return v, err
+	}
+	if v.Label, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Subtext, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.TitleFrom, err = liftFlatTitleFrom(a, in); err != nil {
+		return v, err
+	}
+	if v.View, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemStyle(a *abiCtx, ptr uint32) (v Style, err error) {
+	if v.Icon, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Font, err = loadMemFont(a, ptr+8); err != nil {
+		return v, err
+	}
+	if v.Label, err = loadMemString(a, ptr+12); err != nil {
+		return v, err
+	}
+	if v.Subtext, err = loadMemOptString(a, ptr+20); err != nil {
+		return v, err
+	}
+	if v.TitleFrom, err = loadMemTitleFrom(a, ptr+32); err != nil {
+		return v, err
+	}
+	if v.View, err = loadMemOptString(a, ptr+36); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func lowerFlatStyle(a *abiCtx, out *flatOut, v Style) (err error) {
+	if err = lowerFlatString(a, out, v.Icon); err != nil {
+		return err
+	}
+	if err = lowerFlatFont(a, out, v.Font); err != nil {
+		return err
+	}
+	if err = lowerFlatString(a, out, v.Label); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.Subtext); err != nil {
+		return err
+	}
+	if err = lowerFlatTitleFrom(a, out, v.TitleFrom); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.View); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemStyle(a *abiCtx, ptr uint32, v Style) (err error) {
+	if err = storeMemString(a, ptr+0, v.Icon); err != nil {
+		return err
+	}
+	if err = storeMemFont(a, ptr+8, v.Font); err != nil {
+		return err
+	}
+	if err = storeMemString(a, ptr+12, v.Label); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+20, v.Subtext); err != nil {
+		return err
+	}
+	if err = storeMemTitleFrom(a, ptr+32, v.TitleFrom); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+36, v.View); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatSubtitle(a *abiCtx, in *flatIn) (v Subtitle, err error) {
+	if v.Segments, err = liftFlatListSegment(a, in); err != nil {
+		return v, err
+	}
+	if v.Priority, err = liftFlatS32(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemSubtitle(a *abiCtx, ptr uint32) (v Subtitle, err error) {
+	if v.Segments, err = loadMemListSegment(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Priority, err = loadMemS32(a, ptr+8); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func lowerFlatSubtitle(a *abiCtx, out *flatOut, v Subtitle) (err error) {
+	if err = lowerFlatListSegment(a, out, v.Segments); err != nil {
+		return err
+	}
+	if err = lowerFlatS32(a, out, v.Priority); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemSubtitle(a *abiCtx, ptr uint32, v Subtitle) (err error) {
+	if err = storeMemListSegment(a, ptr+0, v.Segments); err != nil {
+		return err
+	}
+	if err = storeMemS32(a, ptr+8, v.Priority); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatTarget(a *abiCtx, in *flatIn) (v Target, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = TargetFolder{Value: p}
+	case 1:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = TargetThread{Value: p}
+	case 2:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = TargetSpace{Value: p}
+	case 3:
+		p, err := liftFlatTup2StringString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = TargetFile{Value: p}
+	case 4:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = TargetPanel{Value: p}
+	default:
+		return v, fmt.Errorf("Target: invalid case %d", disc)
+	}
+	in.pos = start + 5
+	return v, nil
+}
+
+func loadMemTarget(a *abiCtx, ptr uint32) (v Target, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = TargetFolder{Value: p}
+	case 1:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = TargetThread{Value: p}
+	case 2:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = TargetSpace{Value: p}
+	case 3:
+		p, err := loadMemTup2StringString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = TargetFile{Value: p}
+	case 4:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = TargetPanel{Value: p}
+	default:
+		return v, fmt.Errorf("Target: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func lowerFlatThreadInfo(a *abiCtx, out *flatOut, v ThreadInfo) (err error) {
+	if err = lowerFlatString(a, out, v.Id); err != nil {
+		return err
+	}
+	if err = lowerFlatString(a, out, v.SpaceId); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.FolderId); err != nil {
+		return err
+	}
+	if err = lowerFlatString(a, out, v.Title); err != nil {
+		return err
+	}
+	if err = lowerFlatString(a, out, v.Provider); err != nil {
+		return err
+	}
+	if err = lowerFlatThreadState(a, out, v.State); err != nil {
+		return err
+	}
+	if err = lowerFlatOptTurnInfo(a, out, v.LastTurn); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.PendingMove); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.MoveFailed); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemThreadInfo(a *abiCtx, ptr uint32, v ThreadInfo) (err error) {
+	if err = storeMemString(a, ptr+0, v.Id); err != nil {
+		return err
+	}
+	if err = storeMemString(a, ptr+8, v.SpaceId); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+16, v.FolderId); err != nil {
+		return err
+	}
+	if err = storeMemString(a, ptr+28, v.Title); err != nil {
+		return err
+	}
+	if err = storeMemString(a, ptr+36, v.Provider); err != nil {
+		return err
+	}
+	if err = storeMemThreadState(a, ptr+44, v.State); err != nil {
+		return err
+	}
+	if err = storeMemOptTurnInfo(a, ptr+48, v.LastTurn); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+76, v.PendingMove); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+88, v.MoveFailed); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatThreadSpec(a *abiCtx, in *flatIn) (v ThreadSpec, err error) {
+	if v.SpaceId, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Folder, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Prompt, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	if v.Provider, err = liftFlatOptString(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemThreadSpec(a *abiCtx, ptr uint32) (v ThreadSpec, err error) {
+	if v.SpaceId, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Folder, err = loadMemString(a, ptr+8); err != nil {
+		return v, err
+	}
+	if v.Prompt, err = loadMemOptString(a, ptr+16); err != nil {
+		return v, err
+	}
+	if v.Provider, err = loadMemOptString(a, ptr+28); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func lowerFlatThreadState(a *abiCtx, out *flatOut, v ThreadState) (err error) {
+	out.put(uint64(v))
+	return nil
+}
+
+func storeMemThreadState(a *abiCtx, ptr uint32, v ThreadState) (err error) {
+	return a.write8(ptr, uint8(v))
+}
+
+func liftFlatTitleFrom(a *abiCtx, in *flatIn) (v TitleFrom, err error) {
+	raw := uint32(in.next())
+	if raw >= 2 {
+		return v, fmt.Errorf("TitleFrom: invalid case %d", raw)
+	}
+	return TitleFrom(raw), nil
+}
+
+func loadMemTitleFrom(a *abiCtx, ptr uint32) (v TitleFrom, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	if uint64(raw) >= 2 {
+		return v, fmt.Errorf("TitleFrom: invalid case %d", raw)
+	}
+	return TitleFrom(raw), nil
+}
+
+func lowerFlatTitleFrom(a *abiCtx, out *flatOut, v TitleFrom) (err error) {
+	out.put(uint64(v))
+	return nil
+}
+
+func storeMemTitleFrom(a *abiCtx, ptr uint32, v TitleFrom) (err error) {
+	return a.write8(ptr, uint8(v))
+}
+
+func liftFlatTone(a *abiCtx, in *flatIn) (v Tone, err error) {
+	raw := uint32(in.next())
+	if raw >= 6 {
+		return v, fmt.Errorf("Tone: invalid case %d", raw)
+	}
+	return Tone(raw), nil
+}
+
+func loadMemTone(a *abiCtx, ptr uint32) (v Tone, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	if uint64(raw) >= 6 {
+		return v, fmt.Errorf("Tone: invalid case %d", raw)
+	}
+	return Tone(raw), nil
+}
+
+func lowerFlatTone(a *abiCtx, out *flatOut, v Tone) (err error) {
+	out.put(uint64(v))
+	return nil
+}
+
+func storeMemTone(a *abiCtx, ptr uint32, v Tone) (err error) {
+	return a.write8(ptr, uint8(v))
+}
+
+func liftFlatToolOutcome(a *abiCtx, in *flatIn) (v ToolOutcome, err error) {
+	start := in.pos
+	disc := uint32(in.next())
+	switch disc {
+	case 0:
+		p, err := liftFlatToolResult(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = ToolOutcomeDone{Value: p}
+	case 1:
+		p, err := liftFlatString(a, in)
+		if err != nil {
+			return v, err
+		}
+		v = ToolOutcomePending{Value: p}
+	default:
+		return v, fmt.Errorf("ToolOutcome: invalid case %d", disc)
+	}
+	in.pos = start + 6
+	return v, nil
+}
+
+func loadMemToolOutcome(a *abiCtx, ptr uint32) (v ToolOutcome, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	switch uint64(raw) {
+	case 0:
+		p, err := loadMemToolResult(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = ToolOutcomeDone{Value: p}
+	case 1:
+		p, err := loadMemString(a, ptr+4)
+		if err != nil {
+			return v, err
+		}
+		v = ToolOutcomePending{Value: p}
+	default:
+		return v, fmt.Errorf("ToolOutcome: invalid case %d", raw)
+	}
+	return v, nil
+}
+
+func liftFlatToolResult(a *abiCtx, in *flatIn) (v ToolResult, err error) {
+	if v.Text, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.Images, err = liftFlatListTup2StringListU8(a, in); err != nil {
+		return v, err
+	}
+	if v.IsError, err = liftFlatBool(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemToolResult(a *abiCtx, ptr uint32) (v ToolResult, err error) {
+	if v.Text, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.Images, err = loadMemListTup2StringListU8(a, ptr+8); err != nil {
+		return v, err
+	}
+	if v.IsError, err = loadMemBool(a, ptr+16); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func liftFlatTup2StringListTup2StringString(a *abiCtx, in *flatIn) (v Tuple2[string, []Tuple2[string, string]], err error) {
+	if v.F0, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.F1, err = liftFlatListTup2StringString(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemTup2StringListTup2StringString(a *abiCtx, ptr uint32) (v Tuple2[string, []Tuple2[string, string]], err error) {
+	if v.F0, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.F1, err = loadMemListTup2StringString(a, ptr+8); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func liftFlatTup2StringListU8(a *abiCtx, in *flatIn) (v Tuple2[string, []uint8], err error) {
+	if v.F0, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.F1, err = liftFlatListU8(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemTup2StringListU8(a *abiCtx, ptr uint32) (v Tuple2[string, []uint8], err error) {
+	if v.F0, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.F1, err = loadMemListU8(a, ptr+8); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func lowerFlatTup2StringListU8(a *abiCtx, out *flatOut, v Tuple2[string, []uint8]) (err error) {
+	if err = lowerFlatString(a, out, v.F0); err != nil {
+		return err
+	}
+	if err = lowerFlatListU8(a, out, v.F1); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemTup2StringListU8(a *abiCtx, ptr uint32, v Tuple2[string, []uint8]) (err error) {
+	if err = storeMemString(a, ptr+0, v.F0); err != nil {
+		return err
+	}
+	if err = storeMemListU8(a, ptr+8, v.F1); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatTup2StringOptU64(a *abiCtx, in *flatIn) (v Tuple2[string, *uint64], err error) {
+	if v.F0, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.F1, err = liftFlatOptU64(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemTup2StringOptU64(a *abiCtx, ptr uint32) (v Tuple2[string, *uint64], err error) {
+	if v.F0, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.F1, err = loadMemOptU64(a, ptr+8); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func liftFlatTup2StringString(a *abiCtx, in *flatIn) (v Tuple2[string, string], err error) {
+	if v.F0, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.F1, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemTup2StringString(a *abiCtx, ptr uint32) (v Tuple2[string, string], err error) {
+	if v.F0, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.F1, err = loadMemString(a, ptr+8); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func lowerFlatTup2StringString(a *abiCtx, out *flatOut, v Tuple2[string, string]) (err error) {
+	if err = lowerFlatString(a, out, v.F0); err != nil {
+		return err
+	}
+	if err = lowerFlatString(a, out, v.F1); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemTup2StringString(a *abiCtx, ptr uint32, v Tuple2[string, string]) (err error) {
+	if err = storeMemString(a, ptr+0, v.F0); err != nil {
+		return err
+	}
+	if err = storeMemString(a, ptr+8, v.F1); err != nil {
+		return err
+	}
+	return nil
+}
+
+func liftFlatTup2ToneString(a *abiCtx, in *flatIn) (v Tuple2[Tone, string], err error) {
+	if v.F0, err = liftFlatTone(a, in); err != nil {
+		return v, err
+	}
+	if v.F1, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemTup2ToneString(a *abiCtx, ptr uint32) (v Tuple2[Tone, string], err error) {
+	if v.F0, err = loadMemTone(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.F1, err = loadMemString(a, ptr+4); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func liftFlatTup3StringListU8OptU64(a *abiCtx, in *flatIn) (v Tuple3[string, []uint8, *uint64], err error) {
+	if v.F0, err = liftFlatString(a, in); err != nil {
+		return v, err
+	}
+	if v.F1, err = liftFlatListU8(a, in); err != nil {
+		return v, err
+	}
+	if v.F2, err = liftFlatOptU64(a, in); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func loadMemTup3StringListU8OptU64(a *abiCtx, ptr uint32) (v Tuple3[string, []uint8, *uint64], err error) {
+	if v.F0, err = loadMemString(a, ptr+0); err != nil {
+		return v, err
+	}
+	if v.F1, err = loadMemListU8(a, ptr+8); err != nil {
+		return v, err
+	}
+	if v.F2, err = loadMemOptU64(a, ptr+16); err != nil {
+		return v, err
+	}
+	return v, nil
+}
+
+func lowerFlatTurnInfo(a *abiCtx, out *flatOut, v TurnInfo) (err error) {
+	if err = lowerFlatString(a, out, v.Id); err != nil {
+		return err
+	}
+	if err = lowerFlatTurnStatus(a, out, v.Status); err != nil {
+		return err
+	}
+	if err = lowerFlatOptString(a, out, v.Text); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemTurnInfo(a *abiCtx, ptr uint32, v TurnInfo) (err error) {
+	if err = storeMemString(a, ptr+0, v.Id); err != nil {
+		return err
+	}
+	if err = storeMemTurnStatus(a, ptr+8, v.Status); err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, ptr+12, v.Text); err != nil {
+		return err
+	}
+	return nil
+}
+
+func lowerFlatTurnStatus(a *abiCtx, out *flatOut, v TurnStatus) (err error) {
+	out.put(uint64(v))
+	return nil
+}
+
+func storeMemTurnStatus(a *abiCtx, ptr uint32, v TurnStatus) (err error) {
+	return a.write8(ptr, uint8(v))
+}
+
+func lowerFlatU16(a *abiCtx, out *flatOut, v uint16) (err error) {
+	out.put(uint64(v))
+	return nil
+}
+
+func storeMemU16(a *abiCtx, ptr uint32, v uint16) (err error) {
+	return a.write16(ptr, uint16(uint64(v)))
+}
+
+func liftFlatU32(a *abiCtx, in *flatIn) (v uint32, err error) {
+	return uint32(in.next()), nil
+}
+
+func loadMemU32(a *abiCtx, ptr uint32) (v uint32, err error) {
+	raw, err := a.read32(ptr)
+	if err != nil {
+		return v, err
+	}
+	return uint32(uint64(raw)), nil
+}
+
+func lowerFlatU32(a *abiCtx, out *flatOut, v uint32) (err error) {
+	out.put(uint64(v))
+	return nil
+}
+
+func storeMemU32(a *abiCtx, ptr uint32, v uint32) (err error) {
+	return a.write32(ptr, uint32(uint64(v)))
+}
+
+func liftFlatU64(a *abiCtx, in *flatIn) (v uint64, err error) {
+	return in.next(), nil
+}
+
+func loadMemU64(a *abiCtx, ptr uint32) (v uint64, err error) {
+	raw, err := a.read64(ptr)
+	if err != nil {
+		return v, err
+	}
+	return uint64(raw), nil
+}
+
+func lowerFlatU64(a *abiCtx, out *flatOut, v uint64) (err error) {
+	out.put(v)
+	return nil
+}
+
+func storeMemU64(a *abiCtx, ptr uint32, v uint64) (err error) {
+	return a.write64(ptr, uint64(v))
+}
+
+func liftFlatU8(a *abiCtx, in *flatIn) (v uint8, err error) {
+	return uint8(in.next()), nil
+}
+
+func loadMemU8(a *abiCtx, ptr uint32) (v uint8, err error) {
+	raw, err := a.read8(ptr)
+	if err != nil {
+		return v, err
+	}
+	return uint8(uint64(raw)), nil
+}
+
+func lowerFlatU8(a *abiCtx, out *flatOut, v uint8) (err error) {
+	out.put(uint64(v))
+	return nil
+}
+
+func storeMemU8(a *abiCtx, ptr uint32, v uint8) (err error) {
+	return a.write8(ptr, uint8(uint64(v)))
+}
+
+func lowerFlatWallClockDatetime(a *abiCtx, out *flatOut, v WallClockDatetime) (err error) {
+	if err = lowerFlatU64(a, out, v.Seconds); err != nil {
+		return err
+	}
+	if err = lowerFlatU32(a, out, v.Nanoseconds); err != nil {
+		return err
+	}
+	return nil
+}
+
+func storeMemWallClockDatetime(a *abiCtx, ptr uint32, v WallClockDatetime) (err error) {
+	if err = storeMemU64(a, ptr+0, v.Seconds); err != nil {
+		return err
+	}
+	if err = storeMemU32(a, ptr+8, v.Nanoseconds); err != nil {
+		return err
+	}
+	return nil
+}

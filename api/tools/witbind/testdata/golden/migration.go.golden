@@ -1,0 +1,74 @@
+package bindings
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/partite-ai/wacogo"
+	"github.com/partite-ai/wacogo/host"
+)
+
+const MigrationID = "crowbar:extension/migration@1.0.0"
+
+type Migration interface {
+	Handoff(ctx context.Context) (Result[[]Tuple2[string, []uint8], Error], error)
+}
+
+type migrationState struct {
+	impl Migration
+}
+
+type MigrationBinding struct{ comp *host.Component }
+
+func NewMigrationBinding(ctx context.Context, engine *wacogo.Engine) (*MigrationBinding, error) {
+	builder := engine.NewHostBuilder(MigrationID)
+	tDenial := builder.AddType("denial", host.Variant{Cases: []host.Case{{Name: "refused", Payload: host.String}, {Name: "needs-approval", Payload: host.String}}})
+	_ = tDenial
+	tError := builder.AddType("error", host.Variant{Cases: []host.Case{{Name: "denied", Payload: tDenial}, {Name: "unavailable", Payload: host.String}, {Name: "invalid", Payload: host.String}, {Name: "not-found", Payload: host.String}, {Name: "conflict", Payload: host.U64}, {Name: "timeout"}, {Name: "cancelled"}, {Name: "failed", Payload: host.String}, {Name: "full"}}})
+	_ = tError
+	builder.AddFunction("handoff", &host.FuncType{
+		Params:  []host.Param{},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: host.List{Elem: host.Tuple{Types: []host.TypeExpr{host.String, host.List{Elem: host.U8}}}}, Err: tError}}},
+	}, wrapMigrationHandoff)
+	comp, err := builder.Build(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("build %s: %w", MigrationID, err)
+	}
+	return &MigrationBinding{comp: comp}, nil
+}
+
+func (b *MigrationBinding) Close(ctx context.Context) error {
+	return b.comp.Close(ctx)
+}
+
+func (b *MigrationBinding) Instantiate(ctx context.Context, impl Migration) (*host.ComponentInstance, error) {
+	if impl == nil {
+		return nil, fmt.Errorf("instantiate %s: missing implementation", MigrationID)
+	}
+	state := &migrationState{impl: impl}
+	inst, err := b.comp.Instantiate(ctx, host.WithUserState(state))
+	if err != nil {
+		return nil, fmt.Errorf("instantiate %s: %w", MigrationID, err)
+	}
+	return inst, nil
+}
+
+func wrapMigrationHandoff(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*migrationState)
+	result, err := state.impl.Handoff(ctx)
+	if err != nil {
+		return fmt.Errorf("handoff: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResListTup2StringListU8OrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}

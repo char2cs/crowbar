@@ -1,0 +1,194 @@
+package bindings
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/partite-ai/wacogo"
+	"github.com/partite-ai/wacogo/host"
+)
+
+const ProcessID = "crowbar:extension/process@1.0.0"
+
+type ProcessCommand struct {
+	Template  string
+	Args      []string
+	Cwd       string
+	Env       []Tuple2[string, string]
+	Stdin     *[]uint8
+	TimeoutMs *uint32
+}
+
+type ProcessChunk interface{ isProcessChunk() }
+
+type ProcessChunkStdout struct{ Value []uint8 }
+
+func (ProcessChunkStdout) isProcessChunk() {}
+
+type ProcessChunkStderr struct{ Value []uint8 }
+
+func (ProcessChunkStderr) isProcessChunk() {}
+
+type ProcessChild interface {
+	Read(ctx context.Context) (Result[*ProcessChunk, Error], error)
+	Wait(ctx context.Context) (Result[int32, Error], error)
+	Kill(ctx context.Context) error
+	Drop(ctx context.Context) error
+}
+
+type Process interface {
+	Run(ctx context.Context, cmd ProcessCommand) (Result[ProcessChild, Error], error)
+}
+
+type processState struct {
+	impl    Process
+	childTR *wacogo.TypeResource
+}
+
+type ProcessBinding struct{ comp *host.Component }
+
+func NewProcessBinding(ctx context.Context, engine *wacogo.Engine) (*ProcessBinding, error) {
+	builder := engine.NewHostBuilder(ProcessID)
+	tDenial := builder.AddType("denial", host.Variant{Cases: []host.Case{{Name: "refused", Payload: host.String}, {Name: "needs-approval", Payload: host.String}}})
+	_ = tDenial
+	tError := builder.AddType("error", host.Variant{Cases: []host.Case{{Name: "denied", Payload: tDenial}, {Name: "unavailable", Payload: host.String}, {Name: "invalid", Payload: host.String}, {Name: "not-found", Payload: host.String}, {Name: "conflict", Payload: host.U64}, {Name: "timeout"}, {Name: "cancelled"}, {Name: "failed", Payload: host.String}, {Name: "full"}}})
+	_ = tError
+	tProcessCommand := builder.AddType("command", host.Record{Fields: []host.Field{{Name: "template", Type: host.String}, {Name: "args", Type: host.List{Elem: host.String}}, {Name: "cwd", Type: host.String}, {Name: "env", Type: host.List{Elem: host.Tuple{Types: []host.TypeExpr{host.String, host.String}}}}, {Name: "stdin", Type: host.Option{Inner: host.List{Elem: host.U8}}}, {Name: "timeout-ms", Type: host.Option{Inner: host.U32}}}})
+	_ = tProcessCommand
+	tProcessChunk := builder.AddType("chunk", host.Variant{Cases: []host.Case{{Name: "stdout", Payload: host.List{Elem: host.U8}}, {Name: "stderr", Payload: host.List{Elem: host.U8}}}})
+	_ = tProcessChunk
+	rtProcessChild := builder.AddResource("child", resourceDtor)
+	_ = rtProcessChild
+	builder.AddFunction("run", &host.FuncType{
+		Params:  []host.Param{{Name: "cmd", Type: tProcessCommand}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: rtProcessChild.Own(), Err: tError}}},
+	}, wrapProcessRun)
+	builder.AddFunction("[method]child.read", &host.FuncType{
+		Params:  []host.Param{{Name: "self", Type: rtProcessChild.Borrow()}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: host.Option{Inner: tProcessChunk}, Err: tError}}},
+	}, wrapProcessProcessChildRead)
+	builder.AddFunction("[method]child.wait", &host.FuncType{
+		Params:  []host.Param{{Name: "self", Type: rtProcessChild.Borrow()}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: host.S32, Err: tError}}},
+	}, wrapProcessProcessChildWait)
+	builder.AddFunction("[method]child.kill", &host.FuncType{
+		Params:  []host.Param{{Name: "self", Type: rtProcessChild.Borrow()}},
+		Results: []host.ResultDecl{},
+	}, wrapProcessProcessChildKill)
+	comp, err := builder.Build(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("build %s: %w", ProcessID, err)
+	}
+	return &ProcessBinding{comp: comp}, nil
+}
+
+func (b *ProcessBinding) Close(ctx context.Context) error {
+	return b.comp.Close(ctx)
+}
+
+func (b *ProcessBinding) Instantiate(ctx context.Context, impl Process) (*host.ComponentInstance, error) {
+	if impl == nil {
+		return nil, fmt.Errorf("instantiate %s: missing implementation", ProcessID)
+	}
+	state := &processState{impl: impl}
+	inst, err := b.comp.Instantiate(ctx, host.WithUserState(state))
+	if err != nil {
+		return nil, fmt.Errorf("instantiate %s: %w", ProcessID, err)
+	}
+	childTR, ok := inst.Core().ExportedType("child").(*wacogo.TypeResource)
+	if !ok {
+		_ = inst.Close(ctx)
+		return nil, fmt.Errorf("%s: resource child is not exported", ProcessID)
+	}
+	state.childTR = childTR
+	return inst, nil
+}
+
+func wrapProcessRun(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*processState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatProcessCommand(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Run(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("run: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResOwnProcessChildOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapProcessProcessChildRead(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatBorrowProcessChild(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := p0.Read(ctx)
+	if err != nil {
+		return fmt.Errorf("[method]child.read: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResOptProcessChunkOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapProcessProcessChildWait(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatBorrowProcessChild(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := p0.Wait(ctx)
+	if err != nil {
+		return fmt.Errorf("[method]child.wait: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResS32OrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapProcessProcessChildKill(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatBorrowProcessChild(a, in)
+	if err != nil {
+		return err
+	}
+	err = p0.Kill(ctx)
+	if err != nil {
+		return fmt.Errorf("[method]child.kill: %w", err)
+	}
+	return nil
+}

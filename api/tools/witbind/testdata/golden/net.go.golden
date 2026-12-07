@@ -1,0 +1,97 @@
+package bindings
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/partite-ai/wacogo"
+	"github.com/partite-ai/wacogo/host"
+)
+
+const NetID = "crowbar:extension/net@1.0.0"
+
+type NetRequest struct {
+	Method    string
+	Url       string
+	Headers   []Tuple2[string, string]
+	Body      *[]uint8
+	TimeoutMs *uint32
+}
+
+type NetResponse struct {
+	Status  uint16
+	Headers []Tuple2[string, string]
+	Body    []uint8
+}
+
+type Net interface {
+	Fetch(ctx context.Context, req NetRequest) (Result[NetResponse, Error], error)
+}
+
+type netState struct {
+	impl Net
+}
+
+type NetBinding struct{ comp *host.Component }
+
+func NewNetBinding(ctx context.Context, engine *wacogo.Engine) (*NetBinding, error) {
+	builder := engine.NewHostBuilder(NetID)
+	tDenial := builder.AddType("denial", host.Variant{Cases: []host.Case{{Name: "refused", Payload: host.String}, {Name: "needs-approval", Payload: host.String}}})
+	_ = tDenial
+	tError := builder.AddType("error", host.Variant{Cases: []host.Case{{Name: "denied", Payload: tDenial}, {Name: "unavailable", Payload: host.String}, {Name: "invalid", Payload: host.String}, {Name: "not-found", Payload: host.String}, {Name: "conflict", Payload: host.U64}, {Name: "timeout"}, {Name: "cancelled"}, {Name: "failed", Payload: host.String}, {Name: "full"}}})
+	_ = tError
+	tNetRequest := builder.AddType("request", host.Record{Fields: []host.Field{{Name: "method", Type: host.String}, {Name: "url", Type: host.String}, {Name: "headers", Type: host.List{Elem: host.Tuple{Types: []host.TypeExpr{host.String, host.String}}}}, {Name: "body", Type: host.Option{Inner: host.List{Elem: host.U8}}}, {Name: "timeout-ms", Type: host.Option{Inner: host.U32}}}})
+	_ = tNetRequest
+	tNetResponse := builder.AddType("response", host.Record{Fields: []host.Field{{Name: "status", Type: host.U16}, {Name: "headers", Type: host.List{Elem: host.Tuple{Types: []host.TypeExpr{host.String, host.String}}}}, {Name: "body", Type: host.List{Elem: host.U8}}}})
+	_ = tNetResponse
+	builder.AddFunction("fetch", &host.FuncType{
+		Params:  []host.Param{{Name: "req", Type: tNetRequest}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: tNetResponse, Err: tError}}},
+	}, wrapNetFetch)
+	comp, err := builder.Build(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("build %s: %w", NetID, err)
+	}
+	return &NetBinding{comp: comp}, nil
+}
+
+func (b *NetBinding) Close(ctx context.Context) error {
+	return b.comp.Close(ctx)
+}
+
+func (b *NetBinding) Instantiate(ctx context.Context, impl Net) (*host.ComponentInstance, error) {
+	if impl == nil {
+		return nil, fmt.Errorf("instantiate %s: missing implementation", NetID)
+	}
+	state := &netState{impl: impl}
+	inst, err := b.comp.Instantiate(ctx, host.WithUserState(state))
+	if err != nil {
+		return nil, fmt.Errorf("instantiate %s: %w", NetID, err)
+	}
+	return inst, nil
+}
+
+func wrapNetFetch(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*netState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatNetRequest(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Fetch(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("fetch: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResNetResponseOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}

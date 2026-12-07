@@ -1,4 +1,4 @@
-package witbind
+package main
 
 const witCycle = "dependency cycle"
 

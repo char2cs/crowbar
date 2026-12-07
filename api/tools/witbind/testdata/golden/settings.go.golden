@@ -1,0 +1,75 @@
+package bindings
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/partite-ai/wacogo"
+	"github.com/partite-ai/wacogo/host"
+)
+
+const SettingsID = "crowbar:extension/settings@1.0.0"
+
+type Settings interface {
+	Get(ctx context.Context, key string) (*string, error)
+}
+
+type settingsState struct {
+	impl Settings
+}
+
+type SettingsBinding struct{ comp *host.Component }
+
+func NewSettingsBinding(ctx context.Context, engine *wacogo.Engine) (*SettingsBinding, error) {
+	builder := engine.NewHostBuilder(SettingsID)
+	builder.AddFunction("get", &host.FuncType{
+		Params:  []host.Param{{Name: "key", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Option{Inner: host.String}}},
+	}, wrapSettingsGet)
+	comp, err := builder.Build(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("build %s: %w", SettingsID, err)
+	}
+	return &SettingsBinding{comp: comp}, nil
+}
+
+func (b *SettingsBinding) Close(ctx context.Context) error {
+	return b.comp.Close(ctx)
+}
+
+func (b *SettingsBinding) Instantiate(ctx context.Context, impl Settings) (*host.ComponentInstance, error) {
+	if impl == nil {
+		return nil, fmt.Errorf("instantiate %s: missing implementation", SettingsID)
+	}
+	state := &settingsState{impl: impl}
+	inst, err := b.comp.Instantiate(ctx, host.WithUserState(state))
+	if err != nil {
+		return nil, fmt.Errorf("instantiate %s: %w", SettingsID, err)
+	}
+	return inst, nil
+}
+
+func wrapSettingsGet(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*settingsState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Get(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("get: %w", err)
+	}
+	outPtr, err := a.alloc(4, 12)
+	if err != nil {
+		return err
+	}
+	if err = storeMemOptString(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}

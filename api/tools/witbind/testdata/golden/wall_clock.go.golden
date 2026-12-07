@@ -1,0 +1,102 @@
+package bindings
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/partite-ai/wacogo"
+	"github.com/partite-ai/wacogo/host"
+)
+
+const WallClockID = "wasi:clocks/wall-clock@0.2.0"
+
+type WallClockDatetime struct {
+	Seconds     uint64
+	Nanoseconds uint32
+}
+
+type WallClock interface {
+	Now(ctx context.Context) (WallClockDatetime, error)
+	Resolution(ctx context.Context) (WallClockDatetime, error)
+}
+
+type wallClockState struct {
+	impl WallClock
+}
+
+type WallClockBinding struct{ comp *host.Component }
+
+func NewWallClockBinding(ctx context.Context, engine *wacogo.Engine) (*WallClockBinding, error) {
+	builder := engine.NewHostBuilder(WallClockID)
+	tWallClockDatetime := builder.AddType("datetime", host.Record{Fields: []host.Field{{Name: "seconds", Type: host.U64}, {Name: "nanoseconds", Type: host.U32}}})
+	_ = tWallClockDatetime
+	builder.AddFunction("now", &host.FuncType{
+		Params:  []host.Param{},
+		Results: []host.ResultDecl{{Name: "", Type: tWallClockDatetime}},
+	}, wrapWallClockNow)
+	builder.AddFunction("resolution", &host.FuncType{
+		Params:  []host.Param{},
+		Results: []host.ResultDecl{{Name: "", Type: tWallClockDatetime}},
+	}, wrapWallClockResolution)
+	comp, err := builder.Build(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("build %s: %w", WallClockID, err)
+	}
+	return &WallClockBinding{comp: comp}, nil
+}
+
+func (b *WallClockBinding) Close(ctx context.Context) error {
+	return b.comp.Close(ctx)
+}
+
+func (b *WallClockBinding) Instantiate(ctx context.Context, impl WallClock) (*host.ComponentInstance, error) {
+	if impl == nil {
+		return nil, fmt.Errorf("instantiate %s: missing implementation", WallClockID)
+	}
+	state := &wallClockState{impl: impl}
+	inst, err := b.comp.Instantiate(ctx, host.WithUserState(state))
+	if err != nil {
+		return nil, fmt.Errorf("instantiate %s: %w", WallClockID, err)
+	}
+	return inst, nil
+}
+
+func wrapWallClockNow(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*wallClockState)
+	result, err := state.impl.Now(ctx)
+	if err != nil {
+		return fmt.Errorf("now: %w", err)
+	}
+	outPtr, err := a.alloc(8, 16)
+	if err != nil {
+		return err
+	}
+	if err = storeMemWallClockDatetime(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapWallClockResolution(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*wallClockState)
+	result, err := state.impl.Resolution(ctx)
+	if err != nil {
+		return fmt.Errorf("resolution: %w", err)
+	}
+	outPtr, err := a.alloc(8, 16)
+	if err != nil {
+		return err
+	}
+	if err = storeMemWallClockDatetime(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}

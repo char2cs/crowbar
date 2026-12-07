@@ -1,0 +1,551 @@
+package bindings
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/partite-ai/wacogo"
+	"github.com/partite-ai/wacogo/host"
+)
+
+const TypesID = "crowbar:extension/types@1.0.0"
+
+type Origin interface{ isOrigin() }
+
+type OriginUser struct{}
+
+func (OriginUser) isOrigin() {}
+
+type OriginAgent struct{ Value string }
+
+func (OriginAgent) isOrigin() {}
+
+type OriginEvent struct{ Value string }
+
+func (OriginEvent) isOrigin() {}
+
+type OriginPage struct{ Value string }
+
+func (OriginPage) isOrigin() {}
+
+type DeleteConsent uint32
+
+const (
+	DeleteConsentKeepWorkAtRisk DeleteConsent = iota
+	DeleteConsentDiscardWorkAtRisk
+)
+
+type Context struct {
+	HostId          string
+	SpaceId         string
+	SpaceRoot       string
+	FolderId        *string
+	FolderKey       *string
+	ThreadId        *string
+	Origin          Origin
+	Caller          *string
+	DeadlineMs      uint64
+	TraceId         string
+	IdempotencyKey  *string
+	Params          []Tuple2[string, string]
+	PendingThreadId *string
+	RetryState      *string
+	Consent         *DeleteConsent
+	OwnedFolder     *string
+	Cwd             *string
+	RetryOf         *string
+}
+
+type Denial interface{ isDenial() }
+
+type DenialRefused struct{ Value string }
+
+func (DenialRefused) isDenial() {}
+
+type DenialNeedsApproval struct{ Value string }
+
+func (DenialNeedsApproval) isDenial() {}
+
+type Error interface{ isError() }
+
+type ErrorDenied struct{ Value Denial }
+
+func (ErrorDenied) isError() {}
+
+type ErrorUnavailable struct{ Value string }
+
+func (ErrorUnavailable) isError() {}
+
+type ErrorInvalid struct{ Value string }
+
+func (ErrorInvalid) isError() {}
+
+type ErrorNotFound struct{ Value string }
+
+func (ErrorNotFound) isError() {}
+
+type ErrorConflict struct{ Value uint64 }
+
+func (ErrorConflict) isError() {}
+
+type ErrorTimeout struct{}
+
+func (ErrorTimeout) isError() {}
+
+type ErrorCancelled struct{}
+
+func (ErrorCancelled) isError() {}
+
+type ErrorFailed struct{ Value string }
+
+func (ErrorFailed) isError() {}
+
+type ErrorFull struct{}
+
+func (ErrorFull) isError() {}
+
+type Font uint32
+
+const (
+	FontHeading Font = iota
+	FontMono
+	FontText
+)
+
+type Tone uint32
+
+const (
+	ToneNeutral Tone = iota
+	ToneMuted
+	TonePositive
+	ToneNegative
+	ToneWarning
+	ToneAccent
+)
+
+type TitleFrom uint32
+
+const (
+	TitleFromThread TitleFrom = iota
+	TitleFromLabel
+)
+
+type Style struct {
+	Icon      string
+	Font      Font
+	Label     string
+	Subtext   *string
+	TitleFrom TitleFrom
+	View      *string
+}
+
+type FolderState interface{ isFolderState() }
+
+type FolderStateReady struct{}
+
+func (FolderStateReady) isFolderState() {}
+
+type FolderStateBusy struct{ Value string }
+
+func (FolderStateBusy) isFolderState() {}
+
+type FolderStateFailed struct{ Value string }
+
+func (FolderStateFailed) isFolderState() {}
+
+type FolderSpec struct {
+	SpaceId   string
+	Key       string
+	Parent    *string
+	Path      *string
+	Style     Style
+	State     FolderState
+	ForThread *string
+}
+
+type Folder struct {
+	Spec     FolderSpec
+	Id       string
+	Rev      uint64
+	Detached bool
+}
+
+type SpaceInfo struct {
+	Id   string
+	Name string
+	Root string
+}
+
+type Segment struct {
+	Text string
+	Tone Tone
+	Mono bool
+}
+
+type Subtitle struct {
+	Segments []Segment
+	Priority int32
+}
+
+type Badge struct {
+	Icon    *string
+	Text    *string
+	Tone    Tone
+	Tooltip *string
+	Lead    bool
+	Compact bool
+}
+
+type Chip struct {
+	Icon     *string
+	Segments []Segment
+	Tooltip  *string
+	Action   *string
+}
+
+type Notice struct {
+	Text   string
+	Tone   Tone
+	Action *string
+	TurnId *string
+	Params []Tuple2[string, string]
+}
+
+type ActionState struct {
+	Id      string
+	Enabled bool
+	Checked *bool
+	Label   *string
+	Tooltip *string
+	Params  []Tuple2[string, string]
+}
+
+type Decoration interface{ isDecoration() }
+
+type DecorationSubtitle struct{ Value Subtitle }
+
+func (DecorationSubtitle) isDecoration() {}
+
+type DecorationBadge struct{ Value Badge }
+
+func (DecorationBadge) isDecoration() {}
+
+type DecorationChip struct{ Value Chip }
+
+func (DecorationChip) isDecoration() {}
+
+type DecorationNotice struct{ Value Notice }
+
+func (DecorationNotice) isDecoration() {}
+
+type DecorationActions struct{ Value []ActionState }
+
+func (DecorationActions) isDecoration() {}
+
+type Target interface{ isTarget() }
+
+type TargetFolder struct{ Value string }
+
+func (TargetFolder) isTarget() {}
+
+type TargetThread struct{ Value string }
+
+func (TargetThread) isTarget() {}
+
+type TargetSpace struct{ Value string }
+
+func (TargetSpace) isTarget() {}
+
+type TargetFile struct{ Value Tuple2[string, string] }
+
+func (TargetFile) isTarget() {}
+
+type TargetPanel struct{ Value string }
+
+func (TargetPanel) isTarget() {}
+
+type Choice struct {
+	Value   string
+	Label   string
+	Icon    *string
+	Enabled bool
+}
+
+type OptionsSource interface{ isOptionsSource() }
+
+type OptionsSourceFixed struct{ Value []Choice }
+
+func (OptionsSourceFixed) isOptionsSource() {}
+
+type OptionsSourceFromAction struct{ Value string }
+
+func (OptionsSourceFromAction) isOptionsSource() {}
+
+type FieldKind interface{ isFieldKind() }
+
+type FieldKindText struct{}
+
+func (FieldKindText) isFieldKind() {}
+
+type FieldKindToggle struct{ Value bool }
+
+func (FieldKindToggle) isFieldKind() {}
+
+type FieldKindSelect struct{ Value OptionsSource }
+
+func (FieldKindSelect) isFieldKind() {}
+
+type FieldKindMultiselect struct{ Value OptionsSource }
+
+func (FieldKindMultiselect) isFieldKind() {}
+
+type Field struct {
+	Id          string
+	Label       string
+	Kind        FieldKind
+	Required    bool
+	Default     *string
+	Placeholder *string
+	Pattern     *string
+	ShowIf      *Tuple2[string, string]
+}
+
+type Footer struct {
+	Fields []Field
+	Submit string
+}
+
+type SlotItem interface{ isSlotItem() }
+
+type SlotItemFooter struct{ Value Footer }
+
+func (SlotItemFooter) isSlotItem() {}
+
+type ConstrainedOp uint32
+
+const (
+	ConstrainedOpMove ConstrainedOp = iota
+	ConstrainedOpFileWrite
+)
+
+type Effect uint32
+
+const (
+	EffectDeny Effect = iota
+	EffectRun
+)
+
+type Constraint struct {
+	On     ConstrainedOp
+	Effect Effect
+	Reason string
+	Then   *string
+}
+
+type NewThreadOpen struct {
+	Parent string
+	Mode   string
+}
+
+type FollowUp interface{ isFollowUp() }
+
+type FollowUpOpenIdeTab struct {
+	Value Tuple2[string, []Tuple2[string, string]]
+}
+
+func (FollowUpOpenIdeTab) isFollowUp() {}
+
+type FollowUpOpenThread struct{ Value string }
+
+func (FollowUpOpenThread) isFollowUp() {}
+
+type FollowUpEnterFolder struct{ Value string }
+
+func (FollowUpEnterFolder) isFollowUp() {}
+
+type FollowUpRevealFolder struct{ Value string }
+
+func (FollowUpRevealFolder) isFollowUp() {}
+
+type FollowUpShowPanel struct{ Value string }
+
+func (FollowUpShowPanel) isFollowUp() {}
+
+type FollowUpOpenNewThread struct{ Value NewThreadOpen }
+
+func (FollowUpOpenNewThread) isFollowUp() {}
+
+type FollowUpAttach struct{ Value Tuple2[string, string] }
+
+func (FollowUpAttach) isFollowUp() {}
+
+type ActionResult struct {
+	Value string
+	Then  *FollowUp
+}
+
+type ToolResult struct {
+	Text    string
+	Images  []Tuple2[string, []uint8]
+	IsError bool
+}
+
+type ToolOutcome interface{ isToolOutcome() }
+
+type ToolOutcomeDone struct{ Value ToolResult }
+
+func (ToolOutcomeDone) isToolOutcome() {}
+
+type ToolOutcomePending struct{ Value string }
+
+func (ToolOutcomePending) isToolOutcome() {}
+
+type ThreadState uint32
+
+const (
+	ThreadStatePending ThreadState = iota
+	ThreadStateReady
+	ThreadStateRunning
+	ThreadStateFailed
+)
+
+type TurnStatus uint32
+
+const (
+	TurnStatusRunning TurnStatus = iota
+	TurnStatusDone
+	TurnStatusFailed
+	TurnStatusCancelled
+)
+
+type TurnInfo struct {
+	Id     string
+	Status TurnStatus
+	Text   *string
+}
+
+type ThreadInfo struct {
+	Id          string
+	SpaceId     string
+	FolderId    *string
+	Title       string
+	Provider    string
+	State       ThreadState
+	LastTurn    *TurnInfo
+	PendingMove *string
+	MoveFailed  *string
+}
+
+type ThreadSpec struct {
+	SpaceId  string
+	Folder   string
+	Prompt   *string
+	Provider *string
+}
+
+type typesState struct {
+}
+
+type TypesBinding struct{ comp *host.Component }
+
+func NewTypesBinding(ctx context.Context, engine *wacogo.Engine) (*TypesBinding, error) {
+	builder := engine.NewHostBuilder(TypesID)
+	tOrigin := builder.AddType("origin", host.Variant{Cases: []host.Case{{Name: "user"}, {Name: "agent", Payload: host.String}, {Name: "event", Payload: host.String}, {Name: "page", Payload: host.String}}})
+	_ = tOrigin
+	tDeleteConsent := builder.AddType("delete-consent", host.Enum{Cases: []string{"keep-work-at-risk", "discard-work-at-risk"}})
+	_ = tDeleteConsent
+	tContext := builder.AddType("context", host.Record{Fields: []host.Field{{Name: "host-id", Type: host.String}, {Name: "space-id", Type: host.String}, {Name: "space-root", Type: host.String}, {Name: "folder-id", Type: host.Option{Inner: host.String}}, {Name: "folder-key", Type: host.Option{Inner: host.String}}, {Name: "thread-id", Type: host.Option{Inner: host.String}}, {Name: "origin", Type: tOrigin}, {Name: "caller", Type: host.Option{Inner: host.String}}, {Name: "deadline-ms", Type: host.U64}, {Name: "trace-id", Type: host.String}, {Name: "idempotency-key", Type: host.Option{Inner: host.String}}, {Name: "params", Type: host.List{Elem: host.Tuple{Types: []host.TypeExpr{host.String, host.String}}}}, {Name: "pending-thread-id", Type: host.Option{Inner: host.String}}, {Name: "retry-state", Type: host.Option{Inner: host.String}}, {Name: "consent", Type: host.Option{Inner: tDeleteConsent}}, {Name: "owned-folder", Type: host.Option{Inner: host.String}}, {Name: "cwd", Type: host.Option{Inner: host.String}}, {Name: "retry-of", Type: host.Option{Inner: host.String}}}})
+	_ = tContext
+	tDenial := builder.AddType("denial", host.Variant{Cases: []host.Case{{Name: "refused", Payload: host.String}, {Name: "needs-approval", Payload: host.String}}})
+	_ = tDenial
+	tError := builder.AddType("error", host.Variant{Cases: []host.Case{{Name: "denied", Payload: tDenial}, {Name: "unavailable", Payload: host.String}, {Name: "invalid", Payload: host.String}, {Name: "not-found", Payload: host.String}, {Name: "conflict", Payload: host.U64}, {Name: "timeout"}, {Name: "cancelled"}, {Name: "failed", Payload: host.String}, {Name: "full"}}})
+	_ = tError
+	tFont := builder.AddType("font", host.Enum{Cases: []string{"heading", "mono", "text"}})
+	_ = tFont
+	tTone := builder.AddType("tone", host.Enum{Cases: []string{"neutral", "muted", "positive", "negative", "warning", "accent"}})
+	_ = tTone
+	tTitleFrom := builder.AddType("title-from", host.Enum{Cases: []string{"thread", "label"}})
+	_ = tTitleFrom
+	tStyle := builder.AddType("style", host.Record{Fields: []host.Field{{Name: "icon", Type: host.String}, {Name: "font", Type: tFont}, {Name: "label", Type: host.String}, {Name: "subtext", Type: host.Option{Inner: host.String}}, {Name: "title-from", Type: tTitleFrom}, {Name: "view", Type: host.Option{Inner: host.String}}}})
+	_ = tStyle
+	tFolderState := builder.AddType("folder-state", host.Variant{Cases: []host.Case{{Name: "ready"}, {Name: "busy", Payload: host.String}, {Name: "failed", Payload: host.String}}})
+	_ = tFolderState
+	tFolderSpec := builder.AddType("folder-spec", host.Record{Fields: []host.Field{{Name: "space-id", Type: host.String}, {Name: "key", Type: host.String}, {Name: "parent", Type: host.Option{Inner: host.String}}, {Name: "path", Type: host.Option{Inner: host.String}}, {Name: "style", Type: tStyle}, {Name: "state", Type: tFolderState}, {Name: "for-thread", Type: host.Option{Inner: host.String}}}})
+	_ = tFolderSpec
+	tFolder := builder.AddType("folder", host.Record{Fields: []host.Field{{Name: "spec", Type: tFolderSpec}, {Name: "id", Type: host.String}, {Name: "rev", Type: host.U64}, {Name: "detached", Type: host.Bool}}})
+	_ = tFolder
+	tSpaceInfo := builder.AddType("space-info", host.Record{Fields: []host.Field{{Name: "id", Type: host.String}, {Name: "name", Type: host.String}, {Name: "root", Type: host.String}}})
+	_ = tSpaceInfo
+	tSegment := builder.AddType("segment", host.Record{Fields: []host.Field{{Name: "text", Type: host.String}, {Name: "tone", Type: tTone}, {Name: "mono", Type: host.Bool}}})
+	_ = tSegment
+	tSubtitle := builder.AddType("subtitle", host.Record{Fields: []host.Field{{Name: "segments", Type: host.List{Elem: tSegment}}, {Name: "priority", Type: host.S32}}})
+	_ = tSubtitle
+	tBadge := builder.AddType("badge", host.Record{Fields: []host.Field{{Name: "icon", Type: host.Option{Inner: host.String}}, {Name: "text", Type: host.Option{Inner: host.String}}, {Name: "tone", Type: tTone}, {Name: "tooltip", Type: host.Option{Inner: host.String}}, {Name: "lead", Type: host.Bool}, {Name: "compact", Type: host.Bool}}})
+	_ = tBadge
+	tChip := builder.AddType("chip", host.Record{Fields: []host.Field{{Name: "icon", Type: host.Option{Inner: host.String}}, {Name: "segments", Type: host.List{Elem: tSegment}}, {Name: "tooltip", Type: host.Option{Inner: host.String}}, {Name: "action", Type: host.Option{Inner: host.String}}}})
+	_ = tChip
+	tNotice := builder.AddType("notice", host.Record{Fields: []host.Field{{Name: "text", Type: host.String}, {Name: "tone", Type: tTone}, {Name: "action", Type: host.Option{Inner: host.String}}, {Name: "turn-id", Type: host.Option{Inner: host.String}}, {Name: "params", Type: host.List{Elem: host.Tuple{Types: []host.TypeExpr{host.String, host.String}}}}}})
+	_ = tNotice
+	tActionState := builder.AddType("action-state", host.Record{Fields: []host.Field{{Name: "id", Type: host.String}, {Name: "enabled", Type: host.Bool}, {Name: "checked", Type: host.Option{Inner: host.Bool}}, {Name: "label", Type: host.Option{Inner: host.String}}, {Name: "tooltip", Type: host.Option{Inner: host.String}}, {Name: "params", Type: host.List{Elem: host.Tuple{Types: []host.TypeExpr{host.String, host.String}}}}}})
+	_ = tActionState
+	tDecoration := builder.AddType("decoration", host.Variant{Cases: []host.Case{{Name: "subtitle", Payload: tSubtitle}, {Name: "badge", Payload: tBadge}, {Name: "chip", Payload: tChip}, {Name: "notice", Payload: tNotice}, {Name: "actions", Payload: host.List{Elem: tActionState}}}})
+	_ = tDecoration
+	tTarget := builder.AddType("target", host.Variant{Cases: []host.Case{{Name: "folder", Payload: host.String}, {Name: "thread", Payload: host.String}, {Name: "space", Payload: host.String}, {Name: "file", Payload: host.Tuple{Types: []host.TypeExpr{host.String, host.String}}}, {Name: "panel", Payload: host.String}}})
+	_ = tTarget
+	tChoice := builder.AddType("choice", host.Record{Fields: []host.Field{{Name: "value", Type: host.String}, {Name: "label", Type: host.String}, {Name: "icon", Type: host.Option{Inner: host.String}}, {Name: "enabled", Type: host.Bool}}})
+	_ = tChoice
+	tOptionsSource := builder.AddType("options-source", host.Variant{Cases: []host.Case{{Name: "fixed", Payload: host.List{Elem: tChoice}}, {Name: "from-action", Payload: host.String}}})
+	_ = tOptionsSource
+	tFieldKind := builder.AddType("field-kind", host.Variant{Cases: []host.Case{{Name: "text"}, {Name: "toggle", Payload: host.Bool}, {Name: "select", Payload: tOptionsSource}, {Name: "multiselect", Payload: tOptionsSource}}})
+	_ = tFieldKind
+	tField := builder.AddType("field", host.Record{Fields: []host.Field{{Name: "id", Type: host.String}, {Name: "label", Type: host.String}, {Name: "kind", Type: tFieldKind}, {Name: "required", Type: host.Bool}, {Name: "default", Type: host.Option{Inner: host.String}}, {Name: "placeholder", Type: host.Option{Inner: host.String}}, {Name: "pattern", Type: host.Option{Inner: host.String}}, {Name: "show-if", Type: host.Option{Inner: host.Tuple{Types: []host.TypeExpr{host.String, host.String}}}}}})
+	_ = tField
+	tFooter := builder.AddType("footer", host.Record{Fields: []host.Field{{Name: "fields", Type: host.List{Elem: tField}}, {Name: "submit", Type: host.String}}})
+	_ = tFooter
+	tSlotItem := builder.AddType("slot-item", host.Variant{Cases: []host.Case{{Name: "footer", Payload: tFooter}}})
+	_ = tSlotItem
+	tConstrainedOp := builder.AddType("constrained-op", host.Enum{Cases: []string{"move", "file-write"}})
+	_ = tConstrainedOp
+	tEffect := builder.AddType("effect", host.Enum{Cases: []string{"deny", "run"}})
+	_ = tEffect
+	tConstraint := builder.AddType("constraint", host.Record{Fields: []host.Field{{Name: "on", Type: tConstrainedOp}, {Name: "effect", Type: tEffect}, {Name: "reason", Type: host.String}, {Name: "then", Type: host.Option{Inner: host.String}}}})
+	_ = tConstraint
+	tNewThreadOpen := builder.AddType("new-thread-open", host.Record{Fields: []host.Field{{Name: "parent", Type: host.String}, {Name: "mode", Type: host.String}}})
+	_ = tNewThreadOpen
+	tFollowUp := builder.AddType("follow-up", host.Variant{Cases: []host.Case{{Name: "open-ide-tab", Payload: host.Tuple{Types: []host.TypeExpr{host.String, host.List{Elem: host.Tuple{Types: []host.TypeExpr{host.String, host.String}}}}}}, {Name: "open-thread", Payload: host.String}, {Name: "enter-folder", Payload: host.String}, {Name: "reveal-folder", Payload: host.String}, {Name: "show-panel", Payload: host.String}, {Name: "open-new-thread", Payload: tNewThreadOpen}, {Name: "attach", Payload: host.Tuple{Types: []host.TypeExpr{host.String, host.String}}}}})
+	_ = tFollowUp
+	tActionResult := builder.AddType("action-result", host.Record{Fields: []host.Field{{Name: "value", Type: host.String}, {Name: "then", Type: host.Option{Inner: tFollowUp}}}})
+	_ = tActionResult
+	tToolResult := builder.AddType("tool-result", host.Record{Fields: []host.Field{{Name: "text", Type: host.String}, {Name: "images", Type: host.List{Elem: host.Tuple{Types: []host.TypeExpr{host.String, host.List{Elem: host.U8}}}}}, {Name: "is-error", Type: host.Bool}}})
+	_ = tToolResult
+	tToolOutcome := builder.AddType("tool-outcome", host.Variant{Cases: []host.Case{{Name: "done", Payload: tToolResult}, {Name: "pending", Payload: host.String}}})
+	_ = tToolOutcome
+	tThreadState := builder.AddType("thread-state", host.Enum{Cases: []string{"pending", "ready", "running", "failed"}})
+	_ = tThreadState
+	tTurnStatus := builder.AddType("turn-status", host.Enum{Cases: []string{"running", "done", "failed", "cancelled"}})
+	_ = tTurnStatus
+	tTurnInfo := builder.AddType("turn-info", host.Record{Fields: []host.Field{{Name: "id", Type: host.String}, {Name: "status", Type: tTurnStatus}, {Name: "text", Type: host.Option{Inner: host.String}}}})
+	_ = tTurnInfo
+	tThreadInfo := builder.AddType("thread-info", host.Record{Fields: []host.Field{{Name: "id", Type: host.String}, {Name: "space-id", Type: host.String}, {Name: "folder-id", Type: host.Option{Inner: host.String}}, {Name: "title", Type: host.String}, {Name: "provider", Type: host.String}, {Name: "state", Type: tThreadState}, {Name: "last-turn", Type: host.Option{Inner: tTurnInfo}}, {Name: "pending-move", Type: host.Option{Inner: host.String}}, {Name: "move-failed", Type: host.Option{Inner: host.String}}}})
+	_ = tThreadInfo
+	tThreadSpec := builder.AddType("thread-spec", host.Record{Fields: []host.Field{{Name: "space-id", Type: host.String}, {Name: "folder", Type: host.String}, {Name: "prompt", Type: host.Option{Inner: host.String}}, {Name: "provider", Type: host.Option{Inner: host.String}}}})
+	_ = tThreadSpec
+	comp, err := builder.Build(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("build %s: %w", TypesID, err)
+	}
+	return &TypesBinding{comp: comp}, nil
+}
+
+func (b *TypesBinding) Close(ctx context.Context) error {
+	return b.comp.Close(ctx)
+}
+
+func (b *TypesBinding) Instantiate(ctx context.Context) (*host.ComponentInstance, error) {
+	state := &typesState{}
+	inst, err := b.comp.Instantiate(ctx, host.WithUserState(state))
+	if err != nil {
+		return nil, fmt.Errorf("instantiate %s: %w", TypesID, err)
+	}
+	return inst, nil
+}

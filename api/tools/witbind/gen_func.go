@@ -1,4 +1,4 @@
-package witbind
+package main
 
 const (
 	genMethodWire      = "[method]%s.%s"

@@ -1,4 +1,4 @@
-package witbind
+package main
 
 const (
 	genIDConst    = "const %sID = %q\n\n"

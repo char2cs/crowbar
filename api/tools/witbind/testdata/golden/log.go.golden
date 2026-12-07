@@ -1,0 +1,106 @@
+package bindings
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/partite-ai/wacogo"
+	"github.com/partite-ai/wacogo/host"
+)
+
+const LogID = "crowbar:extension/log@1.0.0"
+
+type LogLevel uint32
+
+const (
+	LogLevelDebug LogLevel = iota
+	LogLevelInfo
+	LogLevelWarn
+	LogLevelError
+)
+
+type Log interface {
+	Write(ctx context.Context, level LogLevel, msg string) error
+	Status(ctx context.Context, lines []Tuple2[Tone, string]) error
+}
+
+type logState struct {
+	impl Log
+}
+
+type LogBinding struct{ comp *host.Component }
+
+func NewLogBinding(ctx context.Context, engine *wacogo.Engine) (*LogBinding, error) {
+	builder := engine.NewHostBuilder(LogID)
+	tTone := builder.AddType("tone", host.Enum{Cases: []string{"neutral", "muted", "positive", "negative", "warning", "accent"}})
+	_ = tTone
+	tLogLevel := builder.AddType("level", host.Enum{Cases: []string{"debug", "info", "warn", "error"}})
+	_ = tLogLevel
+	builder.AddFunction("write", &host.FuncType{
+		Params:  []host.Param{{Name: "level", Type: tLogLevel}, {Name: "msg", Type: host.String}},
+		Results: []host.ResultDecl{},
+	}, wrapLogWrite)
+	builder.AddFunction("status", &host.FuncType{
+		Params:  []host.Param{{Name: "lines", Type: host.List{Elem: host.Tuple{Types: []host.TypeExpr{tTone, host.String}}}}},
+		Results: []host.ResultDecl{},
+	}, wrapLogStatus)
+	comp, err := builder.Build(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("build %s: %w", LogID, err)
+	}
+	return &LogBinding{comp: comp}, nil
+}
+
+func (b *LogBinding) Close(ctx context.Context) error {
+	return b.comp.Close(ctx)
+}
+
+func (b *LogBinding) Instantiate(ctx context.Context, impl Log) (*host.ComponentInstance, error) {
+	if impl == nil {
+		return nil, fmt.Errorf("instantiate %s: missing implementation", LogID)
+	}
+	state := &logState{impl: impl}
+	inst, err := b.comp.Instantiate(ctx, host.WithUserState(state))
+	if err != nil {
+		return nil, fmt.Errorf("instantiate %s: %w", LogID, err)
+	}
+	return inst, nil
+}
+
+func wrapLogWrite(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*logState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatLogLevel(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	err = state.impl.Write(ctx, p0, p1)
+	if err != nil {
+		return fmt.Errorf("write: %w", err)
+	}
+	return nil
+}
+
+func wrapLogStatus(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*logState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatListTup2ToneString(a, in)
+	if err != nil {
+		return err
+	}
+	err = state.impl.Status(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("status: %w", err)
+	}
+	return nil
+}
