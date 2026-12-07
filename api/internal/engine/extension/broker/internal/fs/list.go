@@ -1,0 +1,58 @@
+package fs
+
+import (
+	"cmp"
+	"errors"
+	"fmt"
+	"os"
+	"slices"
+)
+
+func (files *Files) List(
+	scope Scope,
+	path string,
+) (
+	entries []Entry,
+	err error,
+) {
+	err = files.with(scope, path, func(
+		root *os.Root,
+		rel string,
+	) error {
+		entries, err = readDir(root, rel)
+		return err
+	})
+	return entries, err
+}
+
+func readDir(
+	root *os.Root,
+	rel string,
+) (
+	entries []Entry,
+	err error,
+) {
+	dir, err := root.Open(rel)
+	if err != nil {
+		return nil, fmt.Errorf("fs: list: %w", err)
+	}
+	defer func() { err = errors.Join(err, dir.Close()) }()
+	listed, err := dir.ReadDir(-1)
+	if err != nil {
+		return nil, fmt.Errorf("fs: list: %w", err)
+	}
+	for _, item := range listed {
+		info, infoErr := item.Info()
+		if infoErr != nil {
+			return nil, fmt.Errorf("fs: list: %w", infoErr)
+		}
+		entries = append(entries, entryOf(info))
+	}
+	slices.SortFunc(entries, func(
+		left Entry,
+		right Entry,
+	) int {
+		return cmp.Compare(left.Name, right.Name)
+	})
+	return entries, nil
+}
