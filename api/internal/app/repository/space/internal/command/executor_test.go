@@ -78,6 +78,11 @@ func TestCreate(t *testing.T) {
 			want: space.Space{ID: "s1", Name: "Work", Root: "/work"},
 		},
 		{
+			name:     "appends after the highest order",
+			existing: []space.Space{{ID: "a", Order: 0}, {ID: "b", Order: 1}},
+			want:     space.Space{ID: "s1", Name: "Work", Root: "/work", Order: 2},
+		},
+		{
 			name:     "returns the existing space for a known id",
 			existing: []space.Space{{ID: "s1", Name: "Kept", Root: "/kept", Order: 3}},
 			want:     space.Space{ID: "s1", Name: "Kept", Root: "/kept", Order: 3},

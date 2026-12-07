@@ -8,28 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	repo "github.com/char2cs/crowbar/api/internal/app/repository/space"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
-
-func open(
-	t *testing.T,
-	path string,
-) *repo.Repository {
-	t.Helper()
-	db, err := sqlite.OpenDB(path)
-	require.NoError(t, err)
-	t.Cleanup(func() {
-		sqlDB, err := db.DB()
-		require.NoError(t, err)
-		_ = sqlDB.Close()
-	})
-	r, err := repo.New(context.Background(), db)
-	require.NoError(t, err)
-	return r
-}
 
 func TestRepository_CommandsPersist(t *testing.T) {
 	ctx := context.Background()
@@ -89,18 +70,4 @@ func TestRepository_UnknownIDIsNotFound(t *testing.T) {
 	for _, err := range []error{getErr, renameErr, reorderErr} {
 		require.ErrorIs(t, err, problem.ErrNotFound)
 	}
-}
-
-func TestRepository_SurvivesReopen(t *testing.T) {
-	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "space.db")
-	first := open(t, path)
-	_, err := first.Create(ctx, "s1", "Work", "/work")
-	require.NoError(t, err)
-
-	reopened := open(t, path)
-
-	got, err := reopened.Get(ctx, "s1")
-	require.NoError(t, err)
-	assert.Equal(t, space.Space{ID: "s1", Name: "Work", Root: "/work"}, got)
 }

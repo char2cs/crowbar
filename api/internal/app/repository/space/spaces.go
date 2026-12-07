@@ -4,47 +4,31 @@ import (
 	"context"
 	"fmt"
 
-	"gorm.io/gorm"
-
 	"github.com/char2cs/crowbar/api/internal/app/repository/space/internal/command"
 	"github.com/char2cs/crowbar/api/internal/app/repository/space/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
-type Repository struct {
+type spaces struct {
 	store    *store.Store
 	commands *command.Executor[store.Tx]
 }
 
-func New(
-	ctx context.Context,
-	db *gorm.DB,
-) (
-	*Repository,
-	error,
-) {
-	rows, err := store.New(ctx, db)
-	if err != nil {
-		return nil, fmt.Errorf("space repository: %w", err)
-	}
-	return &Repository{store: rows, commands: command.New(rows)}, nil
-}
-
-func (r *Repository) List(
+func (r spaces) List(
 	ctx context.Context,
 ) (
 	[]space.Space,
 	error,
 ) {
-	spaces, err := r.store.List(ctx)
+	listed, err := r.store.List(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("space repository: list: %w", err)
 	}
-	return spaces, nil
+	return listed, nil
 }
 
-func (r *Repository) Get(
+func (r spaces) Get(
 	ctx context.Context,
 	id string,
 ) (
@@ -61,7 +45,7 @@ func (r *Repository) Get(
 	return found, nil
 }
 
-func (r *Repository) Create(
+func (r spaces) Create(
 	ctx context.Context,
 	id string,
 	name string,
@@ -73,7 +57,7 @@ func (r *Repository) Create(
 	return r.commands.Create(ctx, id, name, root)
 }
 
-func (r *Repository) Rename(
+func (r spaces) Rename(
 	ctx context.Context,
 	id string,
 	name string,
@@ -84,7 +68,7 @@ func (r *Repository) Rename(
 	return r.commands.Rename(ctx, id, name)
 }
 
-func (r *Repository) Reorder(
+func (r spaces) Reorder(
 	ctx context.Context,
 	id string,
 	order int,
@@ -95,7 +79,7 @@ func (r *Repository) Reorder(
 	return r.commands.Reorder(ctx, id, order)
 }
 
-func (r *Repository) SetImage(
+func (r spaces) SetImage(
 	ctx context.Context,
 	id string,
 ) (
@@ -105,7 +89,7 @@ func (r *Repository) SetImage(
 	return r.commands.SetImage(ctx, id)
 }
 
-func (r *Repository) SetEmoji(
+func (r spaces) SetEmoji(
 	ctx context.Context,
 	id string,
 	emoji string,
@@ -116,7 +100,7 @@ func (r *Repository) SetEmoji(
 	return r.commands.SetEmoji(ctx, id, emoji)
 }
 
-func (r *Repository) ClearIcon(
+func (r spaces) ClearIcon(
 	ctx context.Context,
 	id string,
 ) (

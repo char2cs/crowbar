@@ -41,7 +41,7 @@ func (e *Executor[T]) Create(
 			created = existing
 			return nil
 		}
-		created = space.Space{ID: id, Name: name, Root: root}
+		created = space.Space{ID: id, Name: name, Root: root, Order: nextOrder(all)}
 		return write(ctx, tx, created)
 	})
 	return created, err
@@ -205,4 +205,15 @@ func find(
 		return space.Space{}, fmt.Errorf("space: id %s: %w", id, problem.ErrNotFound)
 	}
 	return spaces[at], nil
+}
+
+func nextOrder(
+	spaces []space.Space,
+) (
+	next int,
+) {
+	for _, s := range spaces {
+		next = max(next, s.Order+1)
+	}
+	return next
 }
