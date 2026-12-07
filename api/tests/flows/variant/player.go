@@ -1,0 +1,80 @@
+package variant
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+)
+
+var ErrNeedsExtensions = errors.New("variant: the baseline engine has no extensions")
+
+type Player struct {
+	version     engine.APIVersion
+	provisioner Provisioner
+}
+
+func NewPlayer(
+	version engine.APIVersion,
+	provisioner Provisioner,
+) Player {
+	return Player{version: version, provisioner: provisioner}
+}
+
+func (p Player) Execute(
+	ctx context.Context,
+	job Job,
+) (
+	err error,
+) {
+	if p.version == engine.V0 && needsExtensions(job.Case.Variant) {
+		return fmt.Errorf("execute %s %s: %w: %w", job.Case.ID, job.Case.Name(), ErrSkipped, ErrNeedsExtensions)
+	}
+	session, err := p.provisioner.Open(ctx, job)
+	if err != nil {
+		return fmt.Errorf("execute %s %s: open: %w", job.Case.ID, job.Case.Name(), err)
+	}
+	defer func() { err = finish(ctx, session, err) }()
+	return play(ctx, session, job)
+}
+
+func play(
+	ctx context.Context,
+	session Session,
+	job Job,
+) error {
+	treatment := treatmentFor(session, job)
+	if err := treatment.Prepare(ctx); err != nil {
+		return fmt.Errorf("prepare %s: %w", job.Case.Variant, err)
+	}
+	whenErr := runWhen(ctx, session, job.Scenario.When, treatment.Between)
+	if err := treatment.Settle(ctx, whenErr); err != nil {
+		return fmt.Errorf("settle %s: %w", job.Case.Variant, err)
+	}
+	return runThen(ctx, session, job.Scenario.Then)
+}
+
+func finish(
+	ctx context.Context,
+	session Session,
+	played error,
+) error {
+	if played == nil {
+		return session.Close(ctx)
+	}
+	return errors.Join(played, session.Keep(), session.Close(ctx))
+}
+
+func needsExtensions(
+	variant scenario.Variant,
+) bool {
+	return slices.Contains([]scenario.Variant{
+		scenario.VariantExtOff,
+		scenario.VariantExtOnAfterOff,
+		scenario.VariantExtCrash,
+		scenario.VariantExtReinstall,
+	}, variant)
+}

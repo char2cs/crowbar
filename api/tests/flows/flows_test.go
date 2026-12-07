@@ -1,0 +1,307 @@
+package flow_test
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	flow "github.com/char2cs/crowbar/api/tests/flows"
+	"github.com/char2cs/crowbar/api/tests/flows/binding"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/registry"
+	"github.com/char2cs/crowbar/api/tests/flows/variant"
+)
+
+const (
+	diskFullBytes = 16 << 20
+	slowFSDelay   = 50 * time.Millisecond
+	runDeadline   = 40 * time.Minute
+)
+
+var errBoom = errors.New("boom")
+
+func scenarioFile(
+	id string,
+	surfaces string,
+	variants string,
+) string {
+	return fmt.Sprintf(`id: %s
+surfaces: %s
+variants: %s
+given:
+  - space: main
+when:
+  - post: {action: thread.send}
+then:
+  - file: {path: README.md}
+`, id, surfaces, variants)
+}
+
+func suite(
+	quarantineBody string,
+	scenarios map[string]string,
+) (
+	files fstest.MapFS,
+) {
+	files = fstest.MapFS{
+		"flows.yaml":      {Data: []byte(twoFlows)},
+		"quarantine.yaml": {Data: []byte(quarantineBody)},
+	}
+	for name, body := range scenarios {
+		files["scenarios/"+name] = &fstest.MapFile{Data: []byte(body)}
+	}
+	return files
+}
+
+const twoFlows = `flows:
+  - id: UF-SPC-01
+    area: SPC
+    destination: "Engine"
+  - id: UF-THR-03
+    area: THR
+    destination: "Engine"
+  - id: UF-THR-99
+    area: THR
+    destination: retired
+    retired: folded into THR-03
+`
+
+func twoFlowFiles() map[string]string {
+	return map[string]string{
+		"SPC/UF-SPC-01.yaml": scenarioFile("UF-SPC-01", "[api, cli, shell]", "[shell-restart]"),
+		"THR/UF-THR-03.yaml": scenarioFile("UF-THR-03", "[api]", "[engine-kill9-tool.started, provider-hang]"),
+	}
+}
+
+func ids(
+	jobs []variant.Job,
+) (
+	listed []string,
+) {
+	for _, job := range jobs {
+		listed = append(listed, string(job.Case.ID)+" "+job.Case.Name())
+	}
+	return listed
+}
+
+func settings(
+	t *testing.T,
+	env map[string]string,
+) variant.Settings {
+	t.Helper()
+	parsed, err := variant.SettingsFromEnv(func(name string) string { return env[name] })
+	require.NoError(t, err)
+	return parsed
+}
+
+func TestPlanByMode(t *testing.T) {
+	files := suite("holds: []\n", twoFlowFiles())
+	tests := []struct {
+		name string
+		env  map[string]string
+		want []string
+	}{
+		{
+			name: "pull request runs steady api and cli plus the shell smoke set",
+			want: []string{"UF-SPC-01 api/steady", "UF-SPC-01 cli/steady", "UF-SPC-01 shell/steady", "UF-THR-03 api/steady"},
+		},
+		{
+			name: "nightly runs every variant on every surface",
+			env:  map[string]string{variant.EnvMode: "nightly"},
+			want: []string{
+				"UF-SPC-01 api/steady", "UF-SPC-01 cli/steady", "UF-SPC-01 shell/steady", "UF-SPC-01 shell/shell-restart",
+				"UF-THR-03 api/steady", "UF-THR-03 api/engine-kill9-tool.started", "UF-THR-03 api/provider-hang",
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			jobs, err := flow.Plan(files, time.Now(), settings(t, tc.env))
+			require.NoError(t, err)
+			require.Equal(t, tc.want, ids(jobs))
+		})
+	}
+}
+
+func TestPlanShardsPartitionTheSuite(t *testing.T) {
+	files := suite("holds: []\n", twoFlowFiles())
+	whole, err := flow.Plan(files, time.Now(), settings(t, map[string]string{variant.EnvMode: "nightly"}))
+	require.NoError(t, err)
+	var union []string
+	for _, shard := range []string{"1/3", "2/3", "3/3"} {
+		jobs, planErr := flow.Plan(files, time.Now(), settings(t, map[string]string{variant.EnvMode: "nightly", variant.EnvShard: shard}))
+		require.NoError(t, planErr)
+		union = append(union, ids(jobs)...)
+	}
+	require.ElementsMatch(t, ids(whole), union)
+}
+
+func TestPlanRepeatRunsTheWholeSelectionEachRound(t *testing.T) {
+	files := suite("holds: []\n", twoFlowFiles())
+	once, err := flow.Plan(files, time.Now(), settings(t, nil))
+	require.NoError(t, err)
+	jobs, err := flow.Plan(files, time.Now(), settings(t, map[string]string{variant.EnvRepeat: "20"}))
+	require.NoError(t, err)
+	require.Len(t, jobs, 20*len(once))
+	require.Equal(t, 1, jobs[0].Repetition)
+	require.Equal(t, 20, jobs[len(jobs)-1].Repetition)
+}
+
+func TestPlanSkipsQuarantinedFlows(t *testing.T) {
+	quarantine := fmt.Sprintf("holds:\n  - id: UF-THR-03\n    issue: https://example.com/issues/1\n    since: %s\n    expires: %s\n",
+		time.Now().Add(-time.Hour).Format(time.RFC3339), time.Now().Add(24*time.Hour).Format(time.RFC3339))
+	jobs, err := flow.Plan(suite(quarantine, twoFlowFiles()), time.Now(), settings(t, nil))
+	require.NoError(t, err)
+	for _, listed := range ids(jobs) {
+		require.False(t, strings.HasPrefix(listed, "UF-THR-03"), listed)
+	}
+}
+
+func TestPlanGate(t *testing.T) {
+	expired := fmt.Sprintf("holds:\n  - id: UF-THR-03\n    issue: https://example.com/issues/1\n    since: %s\n    expires: %s\n",
+		time.Now().Add(-48*time.Hour).Format(time.RFC3339), time.Now().Add(-time.Hour).Format(time.RFC3339))
+	reader := scenarioFile("UF-SPC-01", "[api]", "[disk-full]")
+	reader = strings.Replace(reader, "post: {action: thread.send}", "get: {action: space.list}", 1)
+	reader = strings.Replace(reader, "file: {path: README.md}", "stream: space.changed", 1)
+	tests := []struct {
+		name    string
+		files   fstest.MapFS
+		wantErr error
+	}{
+		{name: "an id without a scenario", files: suite("holds: []\n", map[string]string{"SPC/UF-SPC-01.yaml": twoFlowFiles()["SPC/UF-SPC-01.yaml"]}), wantErr: registry.ErrMissingScenario},
+		{name: "a scenario naming an unknown id", files: suite("holds: []\n", map[string]string{
+			"SPC/UF-SPC-01.yaml": twoFlowFiles()["SPC/UF-SPC-01.yaml"],
+			"THR/UF-THR-03.yaml": twoFlowFiles()["THR/UF-THR-03.yaml"],
+			"THR/UF-THR-50.yaml": scenarioFile("UF-THR-50", "[api]", "[]"),
+		}), wantErr: registry.ErrUnknownScenario},
+		{name: "a retired id that still has a scenario", files: suite("holds: []\n", map[string]string{
+			"SPC/UF-SPC-01.yaml": twoFlowFiles()["SPC/UF-SPC-01.yaml"],
+			"THR/UF-THR-03.yaml": twoFlowFiles()["THR/UF-THR-03.yaml"],
+			"THR/UF-THR-99.yaml": scenarioFile("UF-THR-99", "[api]", "[]"),
+		}), wantErr: registry.ErrRetiredScenario},
+		{name: "an expired quarantine", files: suite(expired, twoFlowFiles()), wantErr: registry.ErrQuarantineExpired},
+		{name: "a variant that does not apply", files: suite("holds: []\n", map[string]string{
+			"SPC/UF-SPC-01.yaml": reader,
+			"THR/UF-THR-03.yaml": twoFlowFiles()["THR/UF-THR-03.yaml"],
+		}), wantErr: variant.ErrNotApplicable},
+		{name: "no registry", files: fstest.MapFS{}, wantErr: os.ErrNotExist},
+		{name: "no quarantine file", files: fstest.MapFS{"flows.yaml": {Data: []byte(twoFlows)}}, wantErr: os.ErrNotExist},
+		{name: "no scenarios directory", files: suite("holds: []\n", nil), wantErr: os.ErrNotExist},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := flow.Plan(tc.files, time.Now(), settings(t, nil))
+			require.ErrorIs(t, err, tc.wantErr)
+		})
+	}
+}
+
+func TestPlanRefusesAMalformedScenario(t *testing.T) {
+	files := suite("holds: []\n", map[string]string{"SPC/UF-SPC-01.yaml": "id: [", "THR/UF-THR-03.yaml": ""})
+	_, err := flow.Plan(files, time.Now(), settings(t, nil))
+	require.Error(t, err)
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write(
+	[]byte,
+) (
+	int,
+	error,
+) {
+	return 0, errBoom
+}
+
+func TestConclude(t *testing.T) {
+	steady := variant.Job{Case: variant.Case{ID: "UF-SPC-01", Surface: "api", Variant: "steady"}}
+	outcomes := []variant.Outcome{
+		{Job: steady, Status: variant.StatusPassed},
+		{Job: steady, Status: variant.StatusFailed, Err: errBoom},
+		{Job: variant.Job{Case: variant.Case{ID: "UF-SPC-02", Surface: "cli", Variant: "steady"}}, Status: variant.StatusSkipped, Err: variant.ErrSkipped},
+	}
+	var report bytes.Buffer
+	failed, err := flow.Conclude(&report, registry.PlatformLinux, outcomes)
+	require.NoError(t, err)
+	require.Len(t, failed, 1)
+	require.ErrorIs(t, failed[0].Err, errBoom)
+	results, err := registry.ParseJUnit(&report)
+	require.NoError(t, err)
+	require.Len(t, results, 2)
+	require.False(t, results[0].Passed)
+
+	_, err = flow.Conclude(failingWriter{}, registry.PlatformLinux, outcomes)
+	require.ErrorIs(t, err, errBoom)
+}
+
+func TestFlows(t *testing.T) {
+	binary, err := engine.LocateBinary(os.Getenv)
+	if err != nil {
+		t.Skipf("the black-box suite drives a built crowbar: %v", err)
+	}
+	config, err := variant.SettingsFromEnv(os.Getenv)
+	require.NoError(t, err)
+	jobs, err := flow.Plan(os.DirFS("."), time.Now(), config)
+	require.NoError(t, err)
+	fixtures, err := filepath.Abs("fixtures")
+	require.NoError(t, err)
+	tables, err := binding.Load(os.DirFS("binding"))
+	require.NoError(t, err)
+	artifacts := config.Artifacts
+	if artifacts == "" {
+		artifacts = t.TempDir()
+	}
+	live := variant.NewLive(variant.Config{
+		Binary:    binary,
+		Version:   config.Version,
+		Timeouts:  engine.DefaultTimeouts(),
+		Scratch:   t.TempDir(),
+		Fixtures:  fixtures,
+		Artifacts: engine.Artifacts{Dir: artifacts},
+		Resolver:  tables,
+		Start:     fault.StartProcess,
+		DiskFull:  variant.NewTmpfsMounter(diskFullBytes, fault.RunMount, fault.RunUnmount),
+		SlowFS:    variant.NewSlowMounter(fault.Delay(slowFSDelay)),
+		Launch:    variant.Unavailable,
+	})
+	ctx, cancel := context.WithTimeout(context.Background(), runDeadline)
+	defer cancel()
+	outcomes := variant.NewRunner(config.Workers, variant.NewPlayer(config.Version, live)).Run(ctx, jobs)
+	platform, err := variant.PlatformOf(runtime.GOOS)
+	require.NoError(t, err)
+	failed, err := conclude(t, config.JUnit, platform, outcomes)
+	require.NoError(t, err)
+	for _, outcome := range failed {
+		t.Errorf("%s %s: %v", outcome.Job.Case.ID, outcome.Job.Case.Name(), outcome.Err)
+	}
+}
+
+func conclude(
+	t *testing.T,
+	path string,
+	platform registry.Platform,
+	outcomes []variant.Outcome,
+) (
+	[]variant.Outcome,
+	error,
+) {
+	t.Helper()
+	if path == "" {
+		return flow.Conclude(&bytes.Buffer{}, platform, outcomes)
+	}
+	report, err := os.Create(filepath.Clean(path))
+	require.NoError(t, err)
+	defer func() { require.NoError(t, report.Close()) }()
+	return flow.Conclude(report, platform, outcomes)
+}

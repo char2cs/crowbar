@@ -32,7 +32,6 @@ func TestCoverage(t *testing.T) {
 	for _, platform := range registry.Platforms() {
 		all = append(all,
 			passed("UF-THR-03", platform, "api", "steady"),
-			passed("UF-THR-03", platform, "api", "shell-restart"),
 			passed("UF-THR-03", platform, "shell", "steady"),
 			passed("UF-THR-03", platform, "shell", "shell-restart"),
 			passed("UF-GIT-05", platform, "api", "steady"),
