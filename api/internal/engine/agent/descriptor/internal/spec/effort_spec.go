@@ -1,0 +1,10 @@
+package spec
+
+const EffortFallbackKey = "*"
+
+type EffortSpec struct {
+	Available map[string][]string `yaml:"available"`
+	Strategy  string              `yaml:"strategy"`
+	Apply     InjectSteps         `yaml:"apply"`
+	APIApply  InjectSteps         `yaml:"api_apply"`
+}
