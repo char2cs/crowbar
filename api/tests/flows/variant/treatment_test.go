@@ -1,0 +1,95 @@
+package variant_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/variant"
+)
+
+func TestTreatmentsPerVariant(t *testing.T) {
+	two := []scenario.Step{post("first"), post("second")}
+	then := []scenario.Check{{Stream: "done"}}
+	sample := scenario.Fixture{Extension: "sample"}
+	tests := []struct {
+		name    string
+		variant scenario.Variant
+		given   []scenario.Fixture
+		want    []string
+	}{
+		{
+			name:    "steady and the environment variants add nothing",
+			variant: scenario.VariantProviderHang,
+			want:    []string{"open", "resolve:first", "do:/first", "resolve:second", "do:/second", "read:done", "close"},
+		},
+		{
+			name:    "shell restart lands between the steps",
+			variant: scenario.VariantShellRestart,
+			want:    []string{"open", "resolve:first", "do:/first", "restart", "resolve:second", "do:/second", "read:done", "close"},
+		},
+		{
+			name:    "net drop lands between the steps",
+			variant: scenario.VariantNetDrop,
+			want:    []string{"open", "resolve:first", "do:/first", "inject:net-drop:", "resolve:second", "do:/second", "read:done", "close"},
+		},
+		{
+			name:    "ext-off disables the bundled git first",
+			variant: scenario.VariantExtOff,
+			want:    []string{"open", "disable:git", "resolve:first", "do:/first", "resolve:second", "do:/second", "read:done", "close"},
+		},
+		{
+			name:    "ext-on-after-off enables it again before then",
+			variant: scenario.VariantExtOnAfterOff,
+			given:   []scenario.Fixture{sample},
+			want:    []string{"open", "disable:sample", "resolve:first", "do:/first", "resolve:second", "do:/second", "enable:sample", "read:done", "close"},
+		},
+		{
+			name:    "ext-crash crashes first and checks the engine after",
+			variant: scenario.VariantExtCrash,
+			want:    []string{"open", "crash:git", "resolve:first", "do:/first", "resolve:second", "do:/second", "healthy", "read:done", "close"},
+		},
+		{
+			name:    "ext-uninstall-reinstall happens after when",
+			variant: scenario.VariantExtReinstall,
+			given:   []scenario.Fixture{sample},
+			want:    []string{"open", "resolve:first", "do:/first", "resolve:second", "do:/second", "uninstall:sample", "install:sample", "read:done", "close"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig()
+			require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), jobOf(tc.variant, two, then, tc.given...)))
+			require.Equal(t, tc.want, r.ops())
+		})
+	}
+}
+
+func TestTreatmentFailuresAreNamedAfterTheVariant(t *testing.T) {
+	tests := []struct {
+		name    string
+		variant scenario.Variant
+		failOn  string
+		given   []scenario.Fixture
+	}{
+		{name: "disable", variant: scenario.VariantExtOff, failOn: "disable:git"},
+		{name: "enable", variant: scenario.VariantExtOnAfterOff, failOn: "enable:git"},
+		{name: "crash", variant: scenario.VariantExtCrash, failOn: "crash:git"},
+		{name: "uninstall", variant: scenario.VariantExtReinstall, failOn: "uninstall:sample", given: []scenario.Fixture{{Extension: "sample"}}},
+		{name: "install", variant: scenario.VariantExtReinstall, failOn: "install:sample", given: []scenario.Fixture{{Extension: "sample"}}},
+		{name: "restart", variant: scenario.VariantShellRestart, failOn: "restart"},
+		{name: "net drop", variant: scenario.VariantNetDrop, failOn: "inject:net-drop:"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig()
+			r.failOn[tc.failOn] = errBoom
+			job := jobOf(tc.variant, []scenario.Step{post("first")}, []scenario.Check{{Stream: "done"}}, tc.given...)
+			require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), errBoom)
+			require.NotContains(t, r.ops(), "read:done")
+		})
+	}
+}
