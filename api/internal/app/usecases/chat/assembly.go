@@ -83,7 +83,6 @@ func New(d Deps) *Usecase {
 	u.answers = sh.answers
 	u.tools.Chats = u
 	u.tools.ChatLogs = u
-	u.tools.Branches = u
 	u.tools.Lineage = u
 	u.tools.ToolAccess = u.providerMCPEnabled
 	u.tools.Resolver = agenttools.NewResolver(d.Minter, u, u.tools.Scope)

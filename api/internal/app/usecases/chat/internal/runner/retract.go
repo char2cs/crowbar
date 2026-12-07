@@ -91,7 +91,7 @@ func retract(st ledger.State, requestID string, held func(ledger.Prompt) bool) (
 	}
 	if p.Status == ledger.PromptStatusPending {
 		rows, err := ledger.Settle(st, func(q ledger.Prompt) bool { return q.RequestID == requestID },
-			false, ledger.ReasonRetracted)
+			ledger.ReasonRetracted)
 		r := retraction{result: RetractResult{State: RetractRetracted, Text: p.Text}, rows: rows}
 		if p.Delivery == ledger.DeliveryRestart {
 			r.carrier, r.cause = p.RunnerID, domain.AgentExitRetracted

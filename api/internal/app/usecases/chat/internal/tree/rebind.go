@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"path/filepath"
 	"sync"
 
 	"github.com/google/uuid"
@@ -51,11 +50,7 @@ func (u *chatFolderUsecase) requestMove(
 	if err != nil {
 		return domain.Chat{}, nil, err
 	}
-	repo, err := u.crossedInto(ctx, from, in.WorkspaceID)
-	if err != nil {
-		return domain.Chat{}, nil, err
-	}
-	base := ledger.Move{To: in.WorkspaceID, From: workspaceID, FromDir: from.Dir, Label: in.Label, Repo: repo, By: "user"}
+	base := ledger.Move{To: in.WorkspaceID, From: workspaceID, FromDir: from.Dir, Label: in.Label, By: "user"}
 	if err := u.askSubtreeMoves(ctx, snapshot, chatID, destination, in.Order, base); err != nil {
 		return domain.Chat{}, nil, err
 	}
@@ -139,25 +134,6 @@ func (u *chatFolderUsecase) containerWorkspace(ctx context.Context, snapshot *tr
 
 const maxContainerDepth = 64
 
-func (u *chatFolderUsecase) crossedInto(ctx context.Context, from moveSite, workspaceID string) (string, error) {
-	to, err := u.siteOf(ctx, workspaceID)
-	if err != nil || to.ProjectID == from.ProjectID {
-		return "", err
-	}
-	if to.RepoID == "" {
-		return "the project home", nil
-	}
-	root, err := u.workspaces.DefaultWorkspaceOf(ctx, to.RepoID)
-	if err != nil {
-		return "", fmt.Errorf("agent chat folder: move: repository of %s: %w", workspaceID, err)
-	}
-	site, err := u.siteOf(ctx, root)
-	if err != nil {
-		return "", err
-	}
-	return filepath.Base(site.Dir), nil
-}
-
 func (u *chatFolderUsecase) askMove(ctx context.Context, chatID string, m ledger.Move) error {
 	ready, err := u.agent.RequestMove(ctx, chatID, m)
 	if err != nil {
@@ -186,19 +162,14 @@ func (u *chatFolderUsecase) ResumeMoves(ctx context.Context) error {
 
 func (u *chatFolderUsecase) runMove(ctx context.Context, chatID string) {
 	var inherited, lineage []string
-	var left string
 	var stayed []domain.Chat
-	done, ran, err := u.agent.ExecuteMove(ctx, chatID, func(ctx context.Context, m ledger.Move) (ledger.Move, error) {
+	_, ran, err := u.agent.ExecuteMove(ctx, chatID, func(ctx context.Context, m ledger.Move) (ledger.Move, error) {
 		var err error
-		left = m.From
 		if u.moves.halted() {
 			return ledger.Move{}, ledger.ErrMoveWaits
 		}
 		if stayed, err = u.threadsUnder(ctx, chatID, m.From); err != nil {
 			return ledger.Move{}, err
-		}
-		if m.BranchOut {
-			return u.applyBranchOut(ctx, chatID, m)
 		}
 		inherited, lineage, err = u.applyMove(ctx, chatID, m)
 		if err != nil {
@@ -206,7 +177,7 @@ func (u *chatFolderUsecase) runMove(ctx context.Context, chatID string) {
 		}
 		to, err := u.siteOf(ctx, m.To)
 		return ledger.Move{
-			From: m.From, To: m.To, FromDir: m.FromDir, ToDir: to.Dir, Repo: m.Repo,
+			From: m.From, To: m.To, FromDir: m.FromDir, ToDir: to.Dir,
 			ParentID: m.ParentID, By: m.By,
 		}, err
 	})
@@ -219,17 +190,7 @@ func (u *chatFolderUsecase) runMove(ctx context.Context, chatID string) {
 	}
 	u.noteNewAncestors(ctx, chatID, inherited, lineage)
 	for _, c := range stayed {
-		if !done.BranchOut {
-			u.MoveWhenReady(ctx, c.ID)
-			continue
-		}
-		follow := ledger.Move{
-			RequestID: uuid.NewString(), To: done.To, From: left, FromDir: done.FromDir,
-			ParentID: chatID, Label: done.Branch, By: done.By,
-		}
-		if err := u.askMove(ctx, c.ID, follow); err != nil {
-			slog.WarnContext(ctx, "agent chat folder: branch out: a thread under it", "chat_id", c.ID, "err", err)
-		}
+		u.MoveWhenReady(ctx, c.ID)
 	}
 }
 

@@ -95,7 +95,6 @@ func registerAgent(
 	home.GET("/chats/:id/handoff", h.RequireHomeWorkspace, ah.Handoff)
 	home.PATCH("/chats/:id/placement", h.RequireHomeWorkspace, ah.PlaceChat)
 	home.POST("/chats/:id/move/cancel", h.RequireHomeWorkspace, ah.CancelMove)
-	home.POST("/chats/:id/branch-out", h.RequireHomeWorkspace, ah.BranchOut)
 	home.DELETE("/chats/:id", h.RequireHomeWorkspace, ah.Delete)
 	home.GET("/chats/folders", h.RequireHomeWorkspace, ah.ListFolders)
 	home.POST("/chats/folders", h.RequireHomeWorkspace, ah.CreateFolder)

@@ -108,7 +108,6 @@ func TestCodeOf_EverySentinelKeepsItsStatus(t *testing.T) {
 		{workspace.ErrCrossRepoWorktreeMove, http.StatusConflict},
 		{domain.ErrWorkAtRisk, http.StatusConflict},
 		{agentusecase.ErrNoForkParent, http.StatusConflict},
-		{agentusecase.ErrNoRepoToBranch, http.StatusConflict},
 		{agentusecase.ErrTreeWorkspaceUnprovisioned, http.StatusConflict},
 		{domain.ErrNoRepository, http.StatusConflict},
 		{agentusecase.ErrTreeCycle, http.StatusConflict},
