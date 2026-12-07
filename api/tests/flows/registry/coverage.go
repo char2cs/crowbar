@@ -87,6 +87,9 @@ func appendVariantKeys(
 	variants []scenario.Variant,
 ) []resultKey {
 	for _, variant := range variants {
+		if variant == scenario.VariantShellRestart && surface != scenario.SurfaceShell {
+			continue
+		}
 		keys = append(keys, resultKey{id: id, platform: platform, surface: surface, variant: variant})
 	}
 	return keys
