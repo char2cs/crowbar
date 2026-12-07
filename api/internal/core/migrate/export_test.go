@@ -28,7 +28,6 @@ type bench struct {
 	clock       func() time.Time
 	log         *slog.Logger
 	free        FreeBytesFunc
-	haveGit     func() bool
 	implemented func(number int) bool
 	explain     func(error) (string, bool)
 }
@@ -42,14 +41,14 @@ func newBench(
 	require.NoError(tb, err)
 	return &bench{
 		tb: tb, home: testutil.FixtureHome(tb), cat: cat, clock: tickingClock(),
-		free: plentyOfDisk, haveGit: func() bool { return true }, implemented: func(int) bool { return true },
+		free: plentyOfDisk, implemented: func(int) bool { return true },
 	}
 }
 
 func (b *bench) begin() *Session {
 	b.tb.Helper()
 	s, err := Begin(context.Background(), b.home, b.cat, Options{
-		Version: "v-test", Clock: b.clock, Log: b.log, FreeBytes: b.free, HaveGit: b.haveGit, Explain: b.explain,
+		Version: "v-test", Clock: b.clock, Log: b.log, FreeBytes: b.free, Explain: b.explain,
 	})
 	require.NoError(b.tb, err)
 	b.tb.Cleanup(func() {
@@ -91,8 +90,8 @@ func (b *bench) layout() int {
 
 func kindsOf(
 	recs []record,
-) []string {
-	out := make([]string, 0, len(recs))
+) (out []string) {
+	out = make([]string, 0, len(recs))
 	for _, r := range recs {
 		out = append(out, r.Kind)
 	}
@@ -102,8 +101,7 @@ func kindsOf(
 func ofKind(
 	recs []record,
 	kind string,
-) []record {
-	var out []record
+) (out []record) {
 	for _, r := range recs {
 		if r.Kind == kind {
 			out = append(out, r)
@@ -115,17 +113,27 @@ func ofKind(
 func impl(
 	fn func(cp *Checkpoints) (Counts, error),
 ) Impl {
-	return Impl{Apply: func(_ context.Context, _ Env, cp *Checkpoints) (Counts, error) {
+	return Impl{Apply: func(
+		_ context.Context,
+		_ Env,
+		cp *Checkpoints,
+	) (
+		Counts,
+		error,
+	) {
 		return fn(cp)
 	}}
 }
 
 func healthy(
 	numbers ...int,
-) Impls {
-	impls := Impls{}
+) (impls Impls) {
+	impls = Impls{}
 	for _, n := range numbers {
-		impls[n] = impl(func(*Checkpoints) (Counts, error) {
+		impls[n] = impl(func(*Checkpoints) (
+			Counts,
+			error,
+		) {
 			return nil, nil
 		})
 	}
@@ -135,10 +143,13 @@ func healthy(
 func tracing(
 	order *[]int,
 	numbers ...int,
-) Impls {
-	impls := Impls{}
+) (impls Impls) {
+	impls = Impls{}
 	for _, n := range numbers {
-		impls[n] = impl(func(*Checkpoints) (Counts, error) {
+		impls[n] = impl(func(*Checkpoints) (
+			Counts,
+			error,
+		) {
 			*order = append(*order, n)
 			return nil, nil
 		})
@@ -149,9 +160,8 @@ func tracing(
 func halted(
 	tb testing.TB,
 	err error,
-) *Halt {
+) (h *Halt) {
 	tb.Helper()
-	var h *Halt
 	require.ErrorAs(tb, err, &h)
 	return h
 }

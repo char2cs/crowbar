@@ -20,7 +20,6 @@ type Plan struct {
 	Actions       []Action
 	RewritesState bool
 	BacksUp       []string
-	NeedsGit      bool
 }
 
 func (p Plan) Empty() bool {

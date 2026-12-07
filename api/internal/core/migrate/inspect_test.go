@@ -16,9 +16,39 @@ import (
 func planning(
 	p Plan,
 ) func(context.Context, Env) (Plan, error) {
-	return func(context.Context, Env) (Plan, error) {
+	return func(
+		_ context.Context,
+		_ Env,
+	) (
+		Plan,
+		error,
+	) {
 		return p, nil
 	}
+}
+
+func withoutImpl(
+	missing int,
+) func(int) bool {
+	return func(n int) bool {
+		return n != missing
+	}
+}
+
+func bootAfterPreview(
+	t *testing.T,
+	b *bench,
+	impls Impls,
+	missing int,
+) error {
+	t.Helper()
+	s := b.begin()
+	boot := s.RunPreOpen(context.Background(), impls)
+	if missing == 2 {
+		require.NoError(t, boot)
+		boot = s.RunPostOpen(context.Background(), impls)
+	}
+	return boot
 }
 
 func planStep(
@@ -34,9 +64,12 @@ func planStep(
 	return s
 }
 
-func (b *bench) inspect() (Report, error) {
+func (b *bench) inspect() (
+	Report,
+	error,
+) {
 	b.tb.Helper()
-	return Inspect(context.Background(), b.home, b.cat, b.implemented, Options{FreeBytes: b.free, HaveGit: b.haveGit, Explain: b.explain})
+	return Inspect(context.Background(), b.home, b.cat, b.implemented, Options{FreeBytes: b.free, Explain: b.explain})
 }
 
 func TestInspect_IsReadOnly(t *testing.T) {
@@ -107,8 +140,8 @@ func TestInspect_IsReadOnly(t *testing.T) {
 
 func stepsOf(
 	r Report,
-) []Step {
-	out := make([]Step, 0, len(r.Steps))
+) (out []Step) {
+	out = make([]Step, 0, len(r.Steps))
 	for _, sp := range r.Steps {
 		out = append(out, sp.Step)
 	}
@@ -201,9 +234,8 @@ func TestInspect_AStepThisBuildCannotRunIsTheHaltTheBootGives(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx := context.Background()
 			b := newBench(t, newStep(1, "a", PreOpen, 0, 0), newStep(2, "b", PostOpen, 0, 0))
-			b.implemented = func(n int) bool { return n != tc.missing }
+			b.implemented = withoutImpl(tc.missing)
 			impls := healthy(3 - tc.missing)
 			before := testutil.TreeSnapshot(t, b.home)
 
@@ -214,12 +246,7 @@ func TestInspect_AStepThisBuildCannotRunIsTheHaltTheBootGives(t *testing.T) {
 			assert.Equal(t, HaltNoImpl, got.Reason)
 			assert.Equal(t, &ID{Number: tc.missing, Name: map[int]string{1: "a", 2: "b"}[tc.missing]}, got.Step)
 			assert.Equal(t, tc.phase, got.Phase)
-			s := b.begin()
-			boot := s.RunPreOpen(ctx, impls)
-			if tc.missing == 2 {
-				require.NoError(t, boot)
-				boot = s.RunPostOpen(ctx, impls)
-			}
+			boot := bootAfterPreview(t, b, impls, tc.missing)
 			assert.Equal(t, sessionless(halted(t, boot)), sessionless(got), "the preview halts as the boot does")
 		})
 	}
@@ -228,9 +255,22 @@ func TestInspect_AStepThisBuildCannotRunIsTheHaltTheBootGives(t *testing.T) {
 func TestInspect_AnExplainedPlanFailureIsTheHaltTheBootGives(t *testing.T) {
 	damaged := errors.New("file is not a database (26)")
 	step := newStep(1, "a", PreOpen, 0, 0)
-	step.Plan = func(context.Context, Env) (Plan, error) { return Plan{}, damaged }
+	step.Plan = func(
+		_ context.Context,
+		_ Env,
+	) (
+		Plan,
+		error,
+	) {
+		return Plan{}, damaged
+	}
 	b := newBench(t, step)
-	b.explain = func(err error) (string, bool) { return "a database file is damaged", errors.Is(err, damaged) }
+	b.explain = func(err error) (
+		string,
+		bool,
+	) {
+		return "a database file is damaged", errors.Is(err, damaged)
+	}
 
 	_, err := b.inspect()
 
@@ -256,7 +296,13 @@ func TestInspect_ACancelledContextIsNotAHalt(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	waiting := newStep(1, "a", PreOpen, 0, 0)
-	waiting.Plan = func(ctx context.Context, _ Env) (Plan, error) {
+	waiting.Plan = func(
+		ctx context.Context,
+		_ Env,
+	) (
+		Plan,
+		error,
+	) {
 		return Plan{}, ctx.Err()
 	}
 	b := newBench(t, waiting)
@@ -281,8 +327,11 @@ func (b *bench) bootBackups(
 
 func TestInspect_BackupLine(t *testing.T) {
 	rewrites := Plan{Actions: []Action{{Kind: Convert, Subject: "state/x", Count: Unknown}}, RewritesState: true}
-	neverProbed := func(string) (uint64, error) {
-		panic("free space was probed although no copy is due")
+	neverProbed := func(string) (
+		uint64,
+		error,
+	) {
+		return 0, errors.New("free space was probed although no copy is due")
 	}
 
 	t.Run("a step that rewrites state asks for a backup the size of state", func(t *testing.T) {
@@ -291,7 +340,10 @@ func TestInspect_BackupLine(t *testing.T) {
 		testutil.WriteFile(t, b.home, "state/view.db", "4567")
 		testutil.WriteFile(t, b.home, "state/.lock", "not counted")
 		var probed string
-		b.free = func(path string) (uint64, error) {
+		b.free = func(path string) (
+			uint64,
+			error,
+		) {
 			probed = path
 			return plentyOfDisk(path)
 		}
@@ -343,12 +395,20 @@ func TestInspect_BackupLine(t *testing.T) {
 
 func TestInspect_KeepsTheBackupAnEarlierAttemptTook(t *testing.T) {
 	rewrites := Plan{Actions: []Action{{Kind: Convert, Subject: "state/x", Count: Unknown}}, RewritesState: true}
-	failedBoot := func(t *testing.T) (*bench, string) {
+	failedBoot := func(t *testing.T) (
+		*bench,
+		string,
+	) {
 		t.Helper()
 		b := newBench(t, planStep(1, "a", PreOpen, 0, 0, rewrites))
 		testutil.WriteFile(t, b.home, "state/a.db", "rows")
 		s := b.begin()
-		boom := Impls{1: impl(func(*Checkpoints) (Counts, error) { return nil, errors.New("boom") })}
+		boom := Impls{1: impl(func(*Checkpoints) (
+			Counts,
+			error,
+		) {
+			return nil, errors.New("boom")
+		})}
 		assert.Equal(t, HaltStepFailed, halted(t, s.RunPreOpen(context.Background(), boom)).Reason)
 		require.NoError(t, s.Close())
 		taken := ofKind(b.records(), kindBackup)
@@ -358,7 +418,12 @@ func TestInspect_KeepsTheBackupAnEarlierAttemptTook(t *testing.T) {
 
 	t.Run("a backup still on disk is kept, so nothing is copied or probed", func(t *testing.T) {
 		b, run := failedBoot(t)
-		b.free = func(string) (uint64, error) { panic("the retry probes no free space") }
+		b.free = func(string) (
+			uint64,
+			error,
+		) {
+			return 0, errors.New("the retry probes no free space")
+		}
 
 		report, err := b.inspect()
 
@@ -392,7 +457,10 @@ func TestInspect_KeepsTheBackupAnEarlierAttemptTook(t *testing.T) {
 
 func TestInspect_ReadsTheLedgerAsBeginLeavesIt(t *testing.T) {
 	rewrites := Plan{Actions: []Action{{Kind: Convert, Subject: "state/x", Count: Unknown}}, RewritesState: true}
-	crashed := func(t *testing.T, started []int) *bench {
+	crashed := func(
+		t *testing.T,
+		started []int,
+	) *bench {
 		t.Helper()
 		b := newBench(t, newStep(1, "a", PreOpen, 0, 0), planStep(2, "b", PostOpen, 0, 0, rewrites))
 		testutil.WriteFile(t, b.home, "state/a.db", "rows")
