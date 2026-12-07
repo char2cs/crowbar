@@ -61,3 +61,24 @@ func (n *delayedNode) Open(
 	}
 	return &delayedFile{LoopbackFile: loopbackFile, pause: n.pause}, fuseFlags, errno
 }
+
+func (n *delayedNode) Create(
+	ctx context.Context,
+	name string,
+	flags uint32,
+	mode uint32,
+	out *fuse.EntryOut,
+) (
+	node *fs.Inode,
+	handle fs.FileHandle,
+	fuseFlags uint32,
+	errno syscall.Errno,
+) {
+	n.pause(ctx)
+	node, created, fuseFlags, errno := n.LoopbackNode.Create(ctx, name, flags, mode, out)
+	loopbackFile, wrappable := created.(*fs.LoopbackFile)
+	if errno != 0 || !wrappable {
+		return node, created, fuseFlags, errno
+	}
+	return node, &delayedFile{LoopbackFile: loopbackFile, pause: n.pause}, fuseFlags, errno
+}

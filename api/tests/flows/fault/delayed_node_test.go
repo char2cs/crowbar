@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestSlowFSDelaysLookupAndRead(t *testing.T) {
+func TestDelayedNodePausesLookupAndRead(t *testing.T) {
 	backing := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(backing, "note.txt"), []byte("hello"), scratchMode))
 	var paused atomic.Int64
