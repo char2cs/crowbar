@@ -35,8 +35,10 @@ func (o Owner) name() string {
 		return "terminal"
 	case Extension:
 		return "extension"
-	case Bus, ownerCount:
+	case Bus:
 		return "bus"
+	case ownerCount:
+		return ""
 	default:
 		return ""
 	}
