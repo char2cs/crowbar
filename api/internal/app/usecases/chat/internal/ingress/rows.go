@@ -270,7 +270,7 @@ func lastText(texts []liveText, turnID string) string {
 func abandonAsks(st ledger.State, turnID string, outlived bool) ([]ledger.Row, error) {
 	var rows []ledger.Row
 	for _, a := range st.PendingAsks() {
-		if a.TurnID != turnID || a.OutlivesEnd(outlived) {
+		if a.TurnID != turnID || (outlived && a.Answerable) {
 			continue
 		}
 		resolved, err := ledger.ResolveAsk(st, a.AskID, ledger.ResolutionAbandoned, nil)

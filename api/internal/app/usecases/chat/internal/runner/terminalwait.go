@@ -37,8 +37,8 @@ func (rs *Runners) settleCommandsShown(ctx context.Context, chatID string) {
 		return
 	}
 	rs.settlePrompts(ctx, chatID, func(st ledger.State) ([]ledger.Row, error) {
-		return ledger.Settle(st, func(p ledger.Prompt) bool {
+		return ledger.SettleConsumed(st, func(p ledger.Prompt) bool {
 			return p.RunnerID == runner.ID && command(cmp.Or(p.Dispatch, p.Text))
-		}, true, ledger.ReasonProviderBuiltin)
+		}, ledger.ReasonProviderBuiltin)
 	})
 }

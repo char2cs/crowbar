@@ -282,7 +282,7 @@ func TestRecorder_SessionEventsAreTheRunnersNotTheLedgers(t *testing.T) {
 
 func TestRecorder_AnotherSessionsEventIsForeignUnlessNested(t *testing.T) {
 	f := newRecorderFixture(t, "claude")
-	bound, err := ledger.Announce(f.state(t), "claude", "main", "", "")
+	bound, err := ledger.Announce(f.state(t), "claude", "main", "", "", nil)
 	require.NoError(t, err)
 	_, _, err = f.ledger.Append(t.Context(), testChat, bound...)
 	require.NoError(t, err)
