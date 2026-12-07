@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -48,6 +49,19 @@ func startEcho(
 	return listener.Addr().String()
 }
 
+func startUnixEcho(
+	t *testing.T,
+) string {
+	t.Helper()
+	socket := filepath.Join(t.TempDir(), "echo.sock")
+	var config net.ListenConfig
+	listener, err := config.Listen(context.Background(), "unix", socket)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = listener.Close() })
+	go echoConns(listener)
+	return "unix://" + socket
+}
+
 func dialProxy(
 	t *testing.T,
 	proxy *fault.Proxy,
@@ -87,4 +101,12 @@ func TestProxyCutAndRestore(t *testing.T) {
 
 	require.NoError(t, proxy.Restore(ctx))
 	require.NoError(t, roundTrip(dialProxy(t, proxy)), "traffic flows after restore")
+}
+
+func TestProxyReachesAUnixSocketTarget(t *testing.T) {
+	proxy, err := fault.StartProxy(context.Background(), startUnixEcho(t))
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, proxy.Close()) })
+
+	require.NoError(t, roundTrip(dialProxy(t, proxy)))
 }
