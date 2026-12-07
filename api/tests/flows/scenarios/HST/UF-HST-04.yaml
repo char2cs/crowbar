@@ -1,15 +1,18 @@
 id: UF-HST-04
 surfaces: [api]
 variants: [steady, net-drop]
-given:
-  - space: remote-host
-  - repo:
-      commits: 1
+given: []
 when:
   - get:
       action: system.browse
+      expect:
+        status: 200
   - get:
       action: space.list
+      expect:
+        status: 200
 then:
   - get:
-      action: space.list
+      action: system.browse
+      expect:
+        status: 200
