@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 )
 
@@ -83,4 +84,42 @@ func TestDeleteNothingIsNotAChange(t *testing.T) {
 	require.NoError(t, store.DeleteExtension(context.Background(), gitOwner))
 
 	require.Empty(t, backing.facts)
+}
+
+func TestDeleteRejectsIncompleteInput(t *testing.T) {
+	folder := decoration.Target{Kind: decoration.TargetFolder, ID: "f1"}
+	tests := []struct {
+		name string
+		call func(*decoration.Store) error
+	}{
+		{"target empty space", func(s *decoration.Store) error {
+			return s.DeleteTarget(context.Background(), "", folder)
+		}},
+		{"target zero", func(s *decoration.Store) error {
+			return s.DeleteTarget(context.Background(), spaceOne, decoration.Target{})
+		}},
+		{"target empty kind", func(s *decoration.Store) error {
+			return s.DeleteTarget(context.Background(), spaceOne, decoration.Target{ID: "f1"})
+		}},
+		{"target empty id", func(s *decoration.Store) error {
+			return s.DeleteTarget(context.Background(), spaceOne, decoration.Target{Kind: decoration.TargetFolder})
+		}},
+		{"close empty space", func(s *decoration.Store) error {
+			return s.CloseSpace(context.Background(), "")
+		}},
+		{"extension empty owner", func(s *decoration.Store) error {
+			return s.DeleteExtension(context.Background(), "")
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			store, backing := newStore()
+			seed(t, store)
+			before := len(backing.entries)
+
+			var invalid model.Invalid
+			require.ErrorAs(t, tt.call(store), &invalid)
+			require.Len(t, backing.entries, before)
+		})
+	}
 }

@@ -117,7 +117,7 @@ func (m *memory) Scan(
 	err error,
 ) {
 	for key, entry := range m.entries {
-		if scope.Matches(key) {
+		if scopeMatches(scope, key) {
 			found = append(found, entry)
 		}
 	}
@@ -212,4 +212,14 @@ func TestStoreAtomicity(t *testing.T) {
 	require.Empty(t, backing.entries)
 	require.Zero(t, backing.revisions[spaceOne])
 	require.Empty(t, backing.facts)
+}
+
+func scopeMatches(
+	scope decoration.Scope,
+	key decoration.Key,
+) bool {
+	return (scope.Owner == "" || scope.Owner == key.Owner) &&
+		(scope.Space == "" || scope.Space == key.Space) &&
+		(scope.Target.Kind == "" || scope.Target.Kind == key.Target.Kind) &&
+		(scope.Target.ID == "" || scope.Target.ID == key.Target.ID)
 }
