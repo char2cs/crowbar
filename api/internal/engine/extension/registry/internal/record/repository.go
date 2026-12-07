@@ -1,0 +1,143 @@
+package record
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+)
+
+const factSource = "extension.registry"
+
+type Repository struct {
+	reads   port.Store[Record, domain.ExtensionID]
+	writes  port.StoreAtomic[Record, domain.ExtensionID]
+	emitter port.Emitter
+}
+
+func NewRepository(
+	reads port.Store[Record, domain.ExtensionID],
+	writes port.StoreAtomic[Record, domain.ExtensionID],
+	emitter port.Emitter,
+) *Repository {
+	return &Repository{reads: reads, writes: writes, emitter: emitter}
+}
+
+func (r *Repository) Find(
+	ctx context.Context,
+	id domain.ExtensionID,
+) (
+	found *Record,
+	err error,
+) {
+	found, err = r.reads.FindByKey(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("record: find %s: %w", id, err)
+	}
+	return found, nil
+}
+
+func (r *Repository) Decide(
+	ctx context.Context,
+	offered Candidate,
+) (
+	outcome Outcome,
+	err error,
+) {
+	installed, err := r.Find(ctx, offered.ID)
+	if err != nil {
+		return "", err
+	}
+	return Decide(installed, offered)
+}
+
+func (r *Repository) Put(
+	ctx context.Context,
+	next Record,
+) error {
+	return r.atomically(ctx, next.ID, func(
+		tx port.StoreTx[Record, domain.ExtensionID],
+	) error {
+		return r.write(ctx, tx, next)
+	})
+}
+
+func (r *Repository) Change(
+	ctx context.Context,
+	id domain.ExtensionID,
+	mutate func(*Record) error,
+) error {
+	return r.atomically(ctx, id, func(
+		tx port.StoreTx[Record, domain.ExtensionID],
+	) error {
+		found, err := tx.FindByKey(ctx, id)
+		if err != nil {
+			return err
+		}
+		if found == nil {
+			return model.NotFound{What: "extension " + id.String()}
+		}
+		if err := mutate(found); err != nil {
+			return err
+		}
+		return r.write(ctx, tx, *found)
+	})
+}
+
+func (r *Repository) Remove(
+	ctx context.Context,
+	id domain.ExtensionID,
+) error {
+	return r.atomically(ctx, id, func(
+		tx port.StoreTx[Record, domain.ExtensionID],
+	) error {
+		if err := tx.Delete(ctx, id); err != nil {
+			return err
+		}
+		return r.announce(ctx, tx, id, StateOff)
+	})
+}
+
+func (r *Repository) atomically(
+	ctx context.Context,
+	id domain.ExtensionID,
+	fn func(tx port.StoreTx[Record, domain.ExtensionID]) error,
+) error {
+	if err := r.writes.Atomically(ctx, fn); err != nil {
+		return fmt.Errorf("record: write %s: %w", id, err)
+	}
+	return nil
+}
+
+func (r *Repository) write(
+	ctx context.Context,
+	tx port.StoreTx[Record, domain.ExtensionID],
+	next Record,
+) error {
+	if err := tx.Save(ctx, next); err != nil {
+		return err
+	}
+	return r.announce(ctx, tx, next.ID, next.State)
+}
+
+func (r *Repository) announce(
+	ctx context.Context,
+	tx port.StoreTx[Record, domain.ExtensionID],
+	id domain.ExtensionID,
+	state State,
+) error {
+	payload, err := json.Marshal(changePayload{ID: id.String(), State: state})
+	if err != nil {
+		return err
+	}
+	return r.emitter.Emit(ctx, tx.Native(), event.Fact{
+		Name:    event.ExtensionChanged,
+		Target:  id.String(),
+		Payload: payload,
+		Source:  factSource,
+	})
+}
