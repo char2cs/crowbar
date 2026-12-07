@@ -5,24 +5,26 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
-type legacyHome struct {
-	ids    []string
-	load   func(ctx context.Context, chatID string) (LegacyChat, error)
-	counts map[string]int64
-}
-
 func convertAll(
-	ctx context.Context, log *slog.Logger, store ledgerStore, cp checkpoints, legacy legacyHome,
-) (migrate.Counts, error) {
+	ctx context.Context,
+	log *slog.Logger,
+	store chatledgerStore,
+	cp chatledgerCheckpoints,
+	legacy chatledgerLegacyHome,
+) (
+	migrate.Counts,
+	error,
+) {
 	unmarked := migrate.Counts{}
-	owed := recorded{marked: cp.Marked, noted: cp.Noted}
-	var failed []failedImport
+	owed := chatledgerRecorded{marked: cp.Marked, noted: cp.Noted}
+	var failed []chatledgerFailedImport
 	imported := 0
 	for _, chatID := range legacy.ids {
 		if err := ctx.Err(); err != nil {
@@ -30,10 +32,10 @@ func convertAll(
 		}
 		n := legacy.counts[chatID]
 		convert, err := owes(ctx, log, store, cp, legacy, owed.owed(chatID, n), chatID, n)
-		if err != nil || !convert {
-			if err != nil {
-				return nonZero(unmarked), err
-			}
+		if err != nil {
+			return nonZero(unmarked), err
+		}
+		if !convert {
 			continue
 		}
 		chat, err := legacy.load(ctx, chatID)
@@ -42,8 +44,8 @@ func convertAll(
 		}
 		landed, err := attempt(ctx, log, store, cp, chat, n)
 		switch {
-		case err != nil && !stops(ctx, err) && retried(err) != nil:
-			failed = append(failed, failedImport{chatID: chat.ChatID, n: n, err: err})
+		case defers(ctx, err):
+			failed = append(failed, chatledgerFailedImport{chatID: chat.ChatID, n: n, err: err})
 		case err != nil:
 			return nonZero(unmarked), err
 		case landed:
@@ -62,9 +64,19 @@ func convertAll(
 	return nonZero(unmarked), err
 }
 
-func attempt(ctx context.Context, log *slog.Logger, store ledgerStore, cp checkpoints, chat LegacyChat, n int64) (bool, error) {
+func attempt(
+	ctx context.Context,
+	log *slog.Logger,
+	store chatledgerStore,
+	cp chatledgerCheckpoints,
+	chat ChatledgerLegacyChat,
+	n int64,
+) (
+	bool,
+	error,
+) {
 	res, err := importChat(ctx, log, store, chat)
-	if err != nil && (stops(ctx, err) || retried(err) != nil) {
+	if err != nil && stopsOrRetries(ctx, err) {
 		return false, err
 	}
 	if err != nil {
@@ -77,13 +89,40 @@ func attempt(ctx context.Context, log *slog.Logger, store ledgerStore, cp checkp
 	return true, nil
 }
 
-func stops(ctx context.Context, err error) bool {
+func defers(
+	ctx context.Context,
+	err error,
+) bool {
+	return err != nil && !stops(ctx, err) && retried(err) != nil
+}
+
+func stopsOrRetries(
+	ctx context.Context,
+	err error,
+) bool {
+	return stops(ctx, err) || retried(err) != nil
+}
+
+func stops(
+	ctx context.Context,
+	err error,
+) bool {
 	return errors.Is(err, errSessionIndex) || interrupted(ctx, err) || storeWide(err)
 }
 
 func owes(
-	ctx context.Context, log *slog.Logger, store ledgerStore, cp checkpoints, legacy legacyHome, duty duty, chatID string, n int64,
-) (bool, error) {
+	ctx context.Context,
+	log *slog.Logger,
+	store chatledgerStore,
+	cp chatledgerCheckpoints,
+	legacy chatledgerLegacyHome,
+	duty chatledgerDuty,
+	chatID string,
+	n int64,
+) (
+	bool,
+	error,
+) {
 	switch duty {
 	case dutyConvert:
 		return true, nil
@@ -94,7 +133,15 @@ func owes(
 	return false, nil
 }
 
-func giveUp(ctx context.Context, log *slog.Logger, store ledgerStore, cp checkpoints, chatID string, n int64, why error) error {
+func giveUp(
+	ctx context.Context,
+	log *slog.Logger,
+	store chatledgerStore,
+	cp chatledgerCheckpoints,
+	chatID string,
+	n int64,
+	why error,
+) error {
 	if errors.Is(why, ledgerstore.ErrChatNotEmpty) {
 		if err := sayNotImported(ctx, store, chatID); err != nil {
 			return err
@@ -103,15 +150,17 @@ func giveUp(ctx context.Context, log *slog.Logger, store ledgerStore, cp checkpo
 	return skip(ctx, log, cp, chatID, n, why)
 }
 
-func sayNotImported(ctx context.Context, store ledgerStore, chatID string) error {
+func sayNotImported(
+	ctx context.Context,
+	store chatledgerStore,
+	chatID string,
+) error {
 	held, err := store.Read(ctx, chatID, 0, 0)
 	if err != nil {
 		return fmt.Errorf("chatledger: chat %s: %w", chatID, err)
 	}
-	for _, r := range held {
-		if b, err := ledger.DecodeBody[ledger.Marker](r); r.Kind == ledger.KindMarker && err == nil && b.Detail == historyNotImported {
-			return nil
-		}
+	if slices.ContainsFunc(held, saysNotImported) {
+		return nil
 	}
 	r, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerUnreadable, Detail: historyNotImported})
 	if err == nil {
@@ -123,19 +172,29 @@ func sayNotImported(ctx context.Context, store ledgerStore, chatID string) error
 	return nil
 }
 
-const historyNotImported = "This chat's history from before the upgrade could not be imported; the old daemon's files still hold it"
-
-type failedImport struct {
-	chatID string
-	n      int64
-	err    error
+func saysNotImported(r ledger.Row) bool {
+	if r.Kind != ledger.KindMarker {
+		return false
+	}
+	b, err := ledger.DecodeBody[ledger.Marker](r)
+	return err == nil && b.Detail == historyNotImported
 }
 
-func charge(ctx context.Context, log *slog.Logger, cp checkpoints, failed []failedImport, imported int) (int64, error) {
+const historyNotImported = "This chat's history from before the upgrade could not be imported; the old daemon's files still hold it"
+
+func charge(
+	ctx context.Context,
+	log *slog.Logger,
+	cp chatledgerCheckpoints,
+	failed []chatledgerFailedImport,
+	imported int,
+) (
+	owed int64,
+	err error,
+) {
 	if len(failed) > 1 && imported == 0 {
 		return 0, failed[0].err
 	}
-	var owed int64
 	for _, f := range failed {
 		if err := skip(ctx, log, cp, f.chatID, f.n, f.err); err != nil {
 			return 0, err
@@ -171,17 +230,28 @@ func storeWide(err error) bool {
 }
 
 func retried(err error) error {
-	if errors.Is(err, ledgerstore.ErrChatNotEmpty) || errors.Is(err, errUnconvertible) || errors.Is(err, errNotAsConverted) {
+	settled := []error{ledgerstore.ErrChatNotEmpty, errUnconvertible, errNotAsConverted}
+	if slices.ContainsFunc(settled, func(target error) bool { return errors.Is(err, target) }) {
 		return nil
 	}
 	return err
 }
 
-func interrupted(ctx context.Context, err error) bool {
+func interrupted(
+	ctx context.Context,
+	err error,
+) bool {
 	return ctx.Err() != nil && errors.Is(err, ctx.Err())
 }
 
-func skip(ctx context.Context, log *slog.Logger, cp checkpoints, chatID string, n int64, why error) error {
+func skip(
+	ctx context.Context,
+	log *slog.Logger,
+	cp chatledgerCheckpoints,
+	chatID string,
+	n int64,
+	why error,
+) error {
 	msg, counts := "chatledger: skipped a chat that cannot be converted", migrate.Counts{legacyRecords: n, "converter": converterVersion}
 	level := slog.LevelWarn
 	switch {
@@ -206,7 +276,10 @@ func skip(ctx context.Context, log *slog.Logger, cp checkpoints, chatID string, 
 	return nil
 }
 
-func attempts(cp checkpoints, chatID string) int64 {
+func attempts(
+	cp chatledgerCheckpoints,
+	chatID string,
+) int64 {
 	note, ok := cp.Noted(skippedKey(chatID))
 	if !ok || note.Counts["converter"] != 0 {
 		return 0
@@ -214,7 +287,13 @@ func attempts(cp checkpoints, chatID string) int64 {
 	return note.Counts["attempts"]
 }
 
-func recordChange(ctx context.Context, log *slog.Logger, cp checkpoints, chatID string, n int64) error {
+func recordChange(
+	ctx context.Context,
+	log *slog.Logger,
+	cp chatledgerCheckpoints,
+	chatID string,
+	n int64,
+) error {
 	counts, _ := cp.Marked(chatID)
 	log.WarnContext(ctx, "chatledger: an older build added to a converted chat; the additions are not in the ledger",
 		"chat_id", chatID, "legacy_records", n, "converted_records", counts[legacyRecords])

@@ -60,7 +60,7 @@ func TestBoot_ALegacyFileDamagedAfterTheUpgradeIsAWarningNotAHalt(t *testing.T) 
 func TestBoot_ASkippedChatIsNotTriedAtEveryBoot(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	broken := chatB()
-	broken.Runners = []LegacyRunner{{ID: "", ChatID: broken.ChatID, ProviderID: "codex"}}
+	broken.Runners = []ChatledgerLegacyRunner{{ID: "", ChatID: broken.ChatID, ProviderID: "codex"}}
 	writeLegacy(t, h, chatA(), broken)
 	boot(t, h)
 	before := testutil.TreeSnapshot(t, h)
@@ -89,7 +89,7 @@ func TestPlan_LegacyFilesAsTheLastRunLeftThemAreOnlyStatted(t *testing.T) {
 func TestBoot_ASkippedChatIsRetriedOnceTheConverterChanges(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	broken := chatB()
-	broken.Runners = []LegacyRunner{{ID: "", ChatID: broken.ChatID, ProviderID: "codex"}}
+	broken.Runners = []ChatledgerLegacyRunner{{ID: "", ChatID: broken.ChatID, ProviderID: "codex"}}
 	writeLegacy(t, h, broken)
 	boot(t, h)
 	path := filepath.Join(h.MigrateDir(), "ledger.jsonl")
@@ -108,7 +108,7 @@ func TestBoot_ASkippedChatIsRetriedOnceTheConverterChanges(t *testing.T) {
 	assert.Equal(t, int64(converterVersion), migratetest.Notes(t, h)[stepNumber][skippedKey("chat-b")].Counts["converter"])
 }
 
-func records(chat LegacyChat) int64 {
+func records(chat ChatledgerLegacyChat) int64 {
 	return int64(len(chat.Conversations) + len(chat.Turns) + len(chat.Tools) + len(chat.Subagents) +
 		len(chat.Interruptions) + len(chat.Choices) + len(chat.Prompts) + len(chat.Unreadable))
 }
@@ -138,7 +138,10 @@ func TestBoot_AHugeDamagedCellIsNamedShort(t *testing.T) {
 	assert.True(t, named, "the cell is named by its first bytes and its length")
 }
 
-func killAfterStamp(t *testing.T, h home.Home) {
+func killAfterStamp(
+	t *testing.T,
+	h home.Home,
+) {
 	t.Helper()
 	path := filepath.Join(h.MigrateDir(), "ledger.jsonl")
 	raw, err := os.ReadFile(path)
@@ -181,7 +184,11 @@ func TestBoot_AChatWrittenToAfterAKilledRunNeverHaltsALaterOne(t *testing.T) {
 	assert.NotEmpty(t, held(t, h, "chat-c"))
 }
 
-func refuse(t *testing.T, h home.Home, chatID string) {
+func refuse(
+	t *testing.T,
+	h home.Home,
+	chatID string,
+) {
 	t.Helper()
 	require.NoError(t, withStore(t.Context(), h, func(*ledgerstore.Store) error { return nil }))
 	conn := writable(t, filepath.Join(h.Store(), ledgerstore.FileName))
@@ -195,7 +202,10 @@ func refuse(t *testing.T, h home.Home, chatID string) {
 	require.NoError(t, conn.Close())
 }
 
-func allow(t *testing.T, h home.Home) {
+func allow(
+	t *testing.T,
+	h home.Home,
+) {
 	t.Helper()
 	conn := writable(t, filepath.Join(h.Store(), ledgerstore.FileName))
 	_, err := conn.ExecContext(t.Context(), "DROP TRIGGER refuse")
@@ -218,7 +228,10 @@ func TestBoot_AChatWhoseImportFailedIsTriedAgainAtTheNextBoot(t *testing.T) {
 	statsOnly(t, h)
 }
 
-func statsOnly(t *testing.T, h home.Home) {
+func statsOnly(
+	t *testing.T,
+	h home.Home,
+) {
 	t.Helper()
 	testutil.RequirePermissionEnforcement(t)
 	for _, db := range []string{ActivityDB, RunnerDB} {
@@ -320,9 +333,21 @@ type notes struct {
 	notes map[string]migrate.Note
 }
 
-func (n notes) Noted(key string) (migrate.Note, bool) { v, ok := n.notes[key]; return v, ok }
+func (n notes) Noted(key string) (
+	migrate.Note,
+	bool,
+) {
+	v, ok := n.notes[key]
+	return v, ok
+}
 
-func (n notes) Note(key string, v migrate.Note) error { n.notes[key] = v; return nil }
+func (n notes) Note(
+	key string,
+	v migrate.Note,
+) error {
+	n.notes[key] = v
+	return nil
+}
 
 func TestSettled_OnlyARunThatLeftNoChatOutsideTheLedger(t *testing.T) {
 	ran := map[string]migrate.Note{stampKey: {Detail: "converter 5\n"}}

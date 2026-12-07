@@ -13,14 +13,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
-type Result struct {
-	Rows    []ledger.Row
-	Skipped []string
-	LeftOut int
-}
-
-type Owner func(provider, sessionID string) (chatID string, ok bool)
-
 var errUnreadable = errors.New("records that cannot be read")
 
 var ErrNotAtRest = errors.New("chatledger: the converted chat is not at rest")
@@ -39,11 +31,17 @@ const (
 	ruleRunner
 )
 
-func ConvertChat(in LegacyChat, owner Owner) (Result, error) {
+func ConvertChat(
+	in ChatledgerLegacyChat,
+	owner ChatledgerOwner,
+) (
+	ChatledgerResult,
+	error,
+) {
 	if len(in.Unreadable) > 0 && nothingRead(in) {
-		return Result{}, fmt.Errorf("chatledger: convert %s: %w: %s", in.ChatID, errUnreadable, clip(strings.Join(in.Unreadable, "; "), noteBytes))
+		return ChatledgerResult{}, fmt.Errorf("chatledger: convert %s: %w: %s", in.ChatID, errUnreadable, clip(strings.Join(in.Unreadable, "; "), noteBytes))
 	}
-	c := &conversion{
+	c := &chatledgerConversion{
 		chatID: in.ChatID, skipped: slices.Concat(in.Unreadable, in.Partial), leftOut: len(in.Unreadable), partial: len(in.Partial),
 	}
 	c.bindSessions(in, owner)
@@ -56,16 +54,16 @@ func ConvertChat(in LegacyChat, owner Owner) (Result, error) {
 	c.markLeftOut()
 	c.runners(in.Runners)
 	if c.err != nil {
-		return Result{}, fmt.Errorf("chatledger: convert %s: %w", in.ChatID, c.err)
+		return ChatledgerResult{}, fmt.Errorf("chatledger: convert %s: %w", in.ChatID, c.err)
 	}
 	rows, err := c.ordered()
 	if err != nil {
-		return Result{}, err
+		return ChatledgerResult{}, err
 	}
-	return Result{Rows: rows, Skipped: c.skipped, LeftOut: c.leftOut + c.partial}, nil
+	return ChatledgerResult{Rows: rows, Skipped: c.skipped, LeftOut: c.leftOut + c.partial}, nil
 }
 
-func nothingRead(in LegacyChat) bool {
+func nothingRead(in ChatledgerLegacyChat) bool {
 	return len(in.Conversations)+len(in.Turns)+len(in.Tools)+len(in.Subagents)+len(in.Interruptions)+
 		len(in.Choices)+len(in.Prompts)+len(in.Runners) == 0
 }
@@ -76,7 +74,7 @@ func leftOutNamed(skipped []string) []string {
 	return slices.Clone(skipped[:min(len(skipped), maxNamedRecords)])
 }
 
-func (c *conversion) markLeftOut() {
+func (c *chatledgerConversion) markLeftOut() {
 	if c.leftOut+c.partial == 0 {
 		return
 	}
@@ -99,32 +97,15 @@ func inWords(n int) string {
 	return fmt.Sprintf("%d legacy records", n)
 }
 
-type entry struct {
-	row       ledger.Row
-	rule      int
-	legacySeq int64
-	n         int
-}
-
-type conversion struct {
-	chatID  string
-	out     []entry
-	skipped []string
-	leftOut int
-	partial int
-	err     error
-
-	current map[string]string
-	bound   map[string]bool
-	groups  []*group
-	byID    map[string]*group
-	bySeq   []seqGroup
-	agents  map[string]*group
-	adopted map[string]bool
-	latest  time.Time
-}
-
-func (c *conversion) emit(rule int, at time.Time, legacySeq int64, kind ledger.Kind, turnID, scope string, body any) {
+func (c *chatledgerConversion) emit(
+	rule int,
+	at time.Time,
+	legacySeq int64,
+	kind ledger.Kind,
+	turnID string,
+	scope string,
+	body any,
+) {
 	r, err := ledger.NewRow(kind, turnID, scope, body)
 	if err != nil {
 		c.err = errors.Join(c.err, err)
@@ -134,20 +115,29 @@ func (c *conversion) emit(rule int, at time.Time, legacySeq int64, kind ledger.K
 	if r.At.After(c.latest) {
 		c.latest = r.At
 	}
-	c.out = append(c.out, entry{row: r, rule: rule, legacySeq: legacySeq, n: len(c.out)})
+	c.out = append(c.out, chatledgerEntry{row: r, rule: rule, legacySeq: legacySeq, n: len(c.out)})
 }
 
-func (c *conversion) skipf(format string, args ...any) {
+func (c *chatledgerConversion) skipf(
+	format string,
+	args ...any,
+) {
 	c.skipped = append(c.skipped, clip(fmt.Sprintf(format, args...), reasonBytes))
 	c.leftOut++
 }
 
-func (c *conversion) ordered() ([]ledger.Row, error) {
-	slices.SortStableFunc(c.out, func(a, b entry) int {
+func (c *chatledgerConversion) ordered() (
+	rows []ledger.Row,
+	err error,
+) {
+	slices.SortStableFunc(c.out, func(
+		a chatledgerEntry,
+		b chatledgerEntry,
+	) int {
 		return cmp.Or(a.row.At.Compare(b.row.At), cmp.Compare(a.rule, b.rule),
 			cmp.Compare(a.legacySeq, b.legacySeq), cmp.Compare(a.n, b.n))
 	})
-	rows := make([]ledger.Row, 0, len(c.out))
+	rows = make([]ledger.Row, 0, len(c.out))
 	st := ledger.State{ChatID: c.chatID}
 	for i, e := range c.out {
 		r := e.row
@@ -164,7 +154,10 @@ func (c *conversion) ordered() ([]ledger.Row, error) {
 	return rows, nil
 }
 
-func AtRest(st ledger.State, adopted map[string]bool) error {
+func AtRest(
+	st ledger.State,
+	adopted ChatledgerRunnerSet,
+) error {
 	if t, ok := st.RunningTurn(); ok {
 		return fmt.Errorf("%w: turn %s runs", ErrNotAtRest, t.ID)
 	}
@@ -180,24 +173,28 @@ func AtRest(st ledger.State, adopted map[string]bool) error {
 	return nil
 }
 
-func turnID(chatID, legacyID string) string {
+func turnID(
+	chatID string,
+	legacyID string,
+) string {
 	return uuid.NewSHA1(uuid.NameSpaceURL, []byte("crowbar:layout1:"+chatID+":"+legacyID)).String()
 }
 
 func micros(t time.Time) time.Time { return time.UnixMicro(t.UnixMicro()).UTC() }
 
-func earliest(ts ...time.Time) time.Time {
-	var out time.Time
+func earliest(ts ...time.Time) (out time.Time) {
 	for _, t := range ts {
-		if !t.IsZero() && (out.IsZero() || t.Before(out)) {
+		if t.IsZero() {
+			continue
+		}
+		if out.IsZero() || t.Before(out) {
 			out = t
 		}
 	}
 	return out
 }
 
-func latest(ts ...time.Time) time.Time {
-	var out time.Time
+func latest(ts ...time.Time) (out time.Time) {
 	for _, t := range ts {
 		if t.After(out) {
 			out = t

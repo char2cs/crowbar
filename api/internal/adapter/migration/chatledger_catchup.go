@@ -13,7 +13,15 @@ import (
 
 var errNoCatchUp = errors.New("chatledger: the ledger does not end where the legacy records go on")
 
-func catchUp(ctx context.Context, log *slog.Logger, store ledgerStore, cp checkpoints, legacy legacyHome, chatID string, n int64) error {
+func catchUp(
+	ctx context.Context,
+	log *slog.Logger,
+	store chatledgerStore,
+	cp chatledgerCheckpoints,
+	legacy chatledgerLegacyHome,
+	chatID string,
+	n int64,
+) error {
 	chat, err := legacy.load(ctx, chatID)
 	if err != nil {
 		return err
@@ -36,7 +44,15 @@ func catchUp(ctx context.Context, log *slog.Logger, store ledgerStore, cp checkp
 	return nil
 }
 
-func extend(ctx context.Context, log *slog.Logger, store ledgerStore, chat LegacyChat) (int64, error) {
+func extend(
+	ctx context.Context,
+	log *slog.Logger,
+	store chatledgerStore,
+	chat ChatledgerLegacyChat,
+) (
+	int64,
+	error,
+) {
 	res, err := convertOver(ctx, log, store, chat)
 	if err != nil {
 		return 0, err
@@ -69,13 +85,19 @@ func extend(ctx context.Context, log *slog.Logger, store ledgerStore, chat Legac
 	return int64(len(rows)), nil
 }
 
-func after(st ledger.State, tail []ledger.Row) ([]ledger.Row, error) {
+func after(
+	st ledger.State,
+	tail []ledger.Row,
+) (
+	rows []ledger.Row,
+	err error,
+) {
 	next := st.Clone()
-	live := map[string]bool{}
+	live := ChatledgerRunnerSet{}
 	if r, ok := st.LiveRunner(); ok {
 		live[r.RunnerID] = true
 	}
-	rows := make([]ledger.Row, 0, len(tail))
+	rows = make([]ledger.Row, 0, len(tail))
 	for _, r := range tail {
 		r.ChatID, r.Seq = st.ChatID, next.Head()+1
 		if err := ledger.Check(next, r); err != nil {
@@ -87,7 +109,13 @@ func after(st ledger.State, tail []ledger.Row) ([]ledger.Row, error) {
 	return rows, AtRest(next, live)
 }
 
-func beyond(held, conv []ledger.Row) ([]ledger.Row, bool) {
+func beyond(
+	held []ledger.Row,
+	conv []ledger.Row,
+) (
+	[]ledger.Row,
+	bool,
+) {
 	for j := min(len(held), len(conv)); j > 0; j-- {
 		if sameRows(held[len(held)-j:], conv[:j]) {
 			return conv[j:], true
@@ -111,8 +139,8 @@ func beyond(held, conv []ledger.Row) ([]ledger.Row, bool) {
 	return conv, true
 }
 
-func conversational(rows []ledger.Row) []ledger.Row {
-	out := make([]ledger.Row, 0, len(rows))
+func conversational(rows []ledger.Row) (out []ledger.Row) {
+	out = make([]ledger.Row, 0, len(rows))
 	for _, r := range rows {
 		if r.Kind != ledger.KindRunnerStarted && r.Kind != ledger.KindRunnerExited {
 			out = append(out, r)
@@ -121,12 +149,22 @@ func conversational(rows []ledger.Row) []ledger.Row {
 	return out
 }
 
-func sameRows(a, b []ledger.Row) bool {
+func sameRows(
+	a []ledger.Row,
+	b []ledger.Row,
+) bool {
 	for i := range a {
-		x, y := a[i], b[i]
-		if x.Kind != y.Kind || x.TurnID != y.TurnID || x.Scope != y.Scope || !x.At.Equal(y.At) || !bytes.Equal(x.Body, y.Body) {
+		if !sameRow(a[i], b[i]) {
 			return false
 		}
 	}
 	return true
+}
+
+func sameRow(
+	x ledger.Row,
+	y ledger.Row,
+) bool {
+	sameKey := x.Kind == y.Kind && x.TurnID == y.TurnID && x.Scope == y.Scope
+	return sameKey && x.At.Equal(y.At) && bytes.Equal(x.Body, y.Body)
 }

@@ -13,10 +13,16 @@ import (
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 )
 
-func openLegacy(path string) (*sql.DB, bool, error) {
-	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
+func openLegacy(path string) (
+	*sql.DB,
+	bool,
+	error,
+) {
+	_, err := os.Stat(path)
+	if errors.Is(err, fs.ErrNotExist) {
 		return nil, false, nil
-	} else if err != nil {
+	}
+	if err != nil {
 		return nil, false, fmt.Errorf("chatledger: open %s: %w", path, err)
 	}
 	db, err := sql.Open(glebarez.DriverName, storesqlite.ReadOnlyDSN(path))
@@ -26,13 +32,20 @@ func openLegacy(path string) (*sql.DB, bool, error) {
 	return db, true, nil
 }
 
-func tableColumns(ctx context.Context, db *sql.DB, table string) (_ map[string]bool, err error) {
+func tableColumns(
+	ctx context.Context,
+	db *sql.DB,
+	table string,
+) (
+	_ chatledgerColumnSet,
+	err error,
+) {
 	rows, err := db.QueryContext(ctx, "SELECT name FROM pragma_table_info(?)", table)
 	if err != nil {
 		return nil, fmt.Errorf("chatledger: %s: %w", table, err)
 	}
 	defer func() { err = errors.Join(err, rows.Close()) }()
-	has := map[string]bool{}
+	has := chatledgerColumnSet{}
 	for rows.Next() {
 		var name string
 		if err := rows.Scan(&name); err != nil {
@@ -47,7 +60,12 @@ func tableColumns(ctx context.Context, db *sql.DB, table string) (_ map[string]b
 }
 
 func queryLegacy(
-	ctx context.Context, path, table string, scan func(*sql.Rows) error, query func(has map[string]bool) string, args ...any,
+	ctx context.Context,
+	path string,
+	table string,
+	scan func(*sql.Rows) error,
+	query func(has chatledgerColumnSet) string,
+	args ...any,
 ) (err error) {
 	db, ok, err := openLegacy(path)
 	if err != nil || !ok {

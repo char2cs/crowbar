@@ -12,7 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func writable(t *testing.T, path string, ddl ...string) *sql.DB {
+func writable(
+	t *testing.T,
+	path string,
+	ddl ...string,
+) *sql.DB {
 	t.Helper()
 	db, err := sql.Open(glebarez.DriverName, path)
 	require.NoError(t, err)
@@ -26,7 +30,10 @@ func writable(t *testing.T, path string, ddl ...string) *sql.DB {
 	return db
 }
 
-func dirListing(t *testing.T, dir string) map[string][]byte {
+func dirListing(
+	t *testing.T,
+	dir string,
+) map[string][]byte {
 	t.Helper()
 	entries, err := os.ReadDir(dir)
 	require.NoError(t, err)

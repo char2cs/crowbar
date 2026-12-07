@@ -24,32 +24,23 @@ const (
 	reasonNotice = "notice"
 )
 
-type group struct {
-	id, runnerID, provider string
-	head                   *LegacyTurn
-	replies                []LegacyTurn
-	notice                 *LegacyTurn
-	start, end             time.Time
-	inferred               *LegacyInterruption
-}
-
-func (c *conversion) turns(in LegacyChat) {
+func (c *chatledgerConversion) turns(in ChatledgerLegacyChat) {
 	rows := slices.Clone(in.Turns)
-	slices.SortStableFunc(rows, func(a, b LegacyTurn) int {
+	slices.SortStableFunc(rows, func(
+		a ChatledgerLegacyTurn,
+		b ChatledgerLegacyTurn,
+	) int {
 		return cmp.Or(cmp.Compare(a.DisplayOrder, b.DisplayOrder), cmp.Compare(a.ItemIndex, b.ItemIndex), cmp.Compare(a.Seq, b.Seq))
 	})
-	c.byID = map[string]*group{}
-	var g *group
+	c.byID = map[string]*chatledgerGroup{}
+	var g *chatledgerGroup
 	for i := range rows {
 		row := &rows[i]
 		switch row.Role {
 		case roleUser, roleHarness:
 			g = c.open(row)
 		case roleAssistant:
-			if g == nil {
-				g = c.open(row)
-			}
-			g.replies = append(g.replies, *row)
+			g = c.reply(g, row)
 		case roleNotice:
 			c.notice(g, row)
 		default:
@@ -67,13 +58,27 @@ func (c *conversion) turns(in LegacyChat) {
 	}
 }
 
-func (c *conversion) open(head *LegacyTurn) *group {
-	g := &group{id: turnID(c.chatID, cmp.Or(head.ID, fmt.Sprintf("seq-%d", head.Seq))), head: head, runnerID: head.RunnerID, provider: head.ProviderID}
+func (c *chatledgerConversion) reply(
+	g *chatledgerGroup,
+	row *ChatledgerLegacyTurn,
+) *chatledgerGroup {
+	if g == nil {
+		g = c.open(row)
+	}
+	g.replies = append(g.replies, *row)
+	return g
+}
+
+func (c *chatledgerConversion) open(head *ChatledgerLegacyTurn) (g *chatledgerGroup) {
+	g = &chatledgerGroup{id: turnID(c.chatID, cmp.Or(head.ID, fmt.Sprintf("seq-%d", head.Seq))), head: head, runnerID: head.RunnerID, provider: head.ProviderID}
 	c.groups = append(c.groups, g)
 	return g
 }
 
-func (c *conversion) notice(g *group, row *LegacyTurn) {
+func (c *chatledgerConversion) notice(
+	g *chatledgerGroup,
+	row *ChatledgerLegacyTurn,
+) {
 	if g == nil {
 		c.emit(ruleMarker, row.StartedAt, row.Seq, ledger.KindMarker, "", "",
 			ledger.Marker{Kind: ledger.MarkerNotification, Detail: row.Text})
@@ -82,20 +87,24 @@ func (c *conversion) notice(g *group, row *LegacyTurn) {
 	g.notice = row
 }
 
-func (c *conversion) inferEnds(interruptions []LegacyInterruption) {
+func (c *chatledgerConversion) inferEnds(interruptions []ChatledgerLegacyInterruption) {
 	for i, in := range interruptions {
 		if in.Kind != kindInferred {
 			continue
 		}
 		g := c.turnOf(in.TurnID, in.At)
-		if g == nil || g.inferred != nil || g.ended() {
+		if !g.needsEnd() {
 			continue
 		}
 		g.inferred = &interruptions[i]
 	}
 }
 
-func (g *group) ended() bool {
+func (g *chatledgerGroup) needsEnd() bool {
+	return g != nil && g.inferred == nil && !g.ended()
+}
+
+func (g *chatledgerGroup) ended() bool {
 	if g.notice != nil {
 		return true
 	}
@@ -103,10 +112,14 @@ func (g *group) ended() bool {
 		return false
 	}
 	last := g.replies[len(g.replies)-1]
-	return last.EndedAt != nil || last.Status == statusFailed || last.Status == statusInterrupted || last.Status == statusAbandoned
+	return last.EndedAt != nil || slices.Contains([]string{statusFailed, statusInterrupted, statusAbandoned}, last.Status)
 }
 
-func (c *conversion) restate(g *group, prompts []LegacyPrompt, floor time.Time) time.Time {
+func (c *chatledgerConversion) restate(
+	g *chatledgerGroup,
+	prompts []ChatledgerLegacyPrompt,
+	floor time.Time,
+) time.Time {
 	g.provider = cmp.Or(g.provider, firstProvider(g.replies))
 	g.runnerID = cmp.Or(g.runnerID, firstRunner(g.replies))
 	g.start = latest(g.head.StartedAt, floor)
@@ -140,18 +153,21 @@ func (c *conversion) restate(g *group, prompts []LegacyPrompt, floor time.Time) 
 	return g.end.Add(time.Microsecond)
 }
 
-func userMessage(head *LegacyTurn, prompts []LegacyPrompt) ledger.UserMessage {
-	m := ledger.UserMessage{Text: head.Text, Origin: ledger.OriginProvider}
+func userMessage(
+	head *ChatledgerLegacyTurn,
+	prompts []ChatledgerLegacyPrompt,
+) (m ledger.UserMessage) {
+	m = ledger.UserMessage{Text: head.Text, Origin: ledger.OriginProvider}
 	switch {
 	case head.Role == roleHarness:
 		m.Origin = ledger.OriginHarness
-	case slices.ContainsFunc(prompts, func(p LegacyPrompt) bool { return p.RequestID == head.ID }):
+	case slices.ContainsFunc(prompts, func(p ChatledgerLegacyPrompt) bool { return p.RequestID == head.ID }):
 		m.Origin, m.RequestID = ledger.OriginCrowbar, head.ID
 	}
 	return m
 }
 
-func (c *conversion) restatePlan(g *group) {
+func (c *chatledgerConversion) restatePlan(g *chatledgerGroup) {
 	var raw string
 	for _, r := range g.replies {
 		raw = cmp.Or(r.Plan, raw)
@@ -174,11 +190,17 @@ func (c *conversion) restatePlan(g *group) {
 	c.emit(rulePlan, g.end, 0, ledger.KindPlan, g.id, "", ledger.Plan{Op: ledger.PlanReplace, Items: items})
 }
 
-func (g *group) ending() (ledger.Kind, any) {
+func (g *chatledgerGroup) ending() (
+	ledger.Kind,
+	any,
+) {
 	if g.notice != nil {
 		return ledger.KindTurnFailed, ledger.TurnFailed{Reason: reasonNotice, Detail: g.notice.Text}
 	}
-	interrupted := func(reason string) (ledger.Kind, any) {
+	interrupted := func(reason string) (
+		ledger.Kind,
+		any,
+	) {
 		return ledger.KindTurnEnded, ledger.TurnEnded{Status: string(ledger.TurnStatusInterrupted), Reason: reason, RunnerID: g.runnerID}
 	}
 	if g.inferred != nil {
@@ -199,14 +221,14 @@ func (g *group) ending() (ledger.Kind, any) {
 	}
 }
 
-func endOf(r LegacyTurn) time.Time {
+func endOf(r ChatledgerLegacyTurn) time.Time {
 	if r.EndedAt != nil {
 		return *r.EndedAt
 	}
 	return r.StartedAt
 }
 
-func firstProvider(rows []LegacyTurn) string {
+func firstProvider(rows []ChatledgerLegacyTurn) string {
 	for _, r := range rows {
 		if r.ProviderID != "" {
 			return r.ProviderID
@@ -215,7 +237,7 @@ func firstProvider(rows []LegacyTurn) string {
 	return ""
 }
 
-func firstRunner(rows []LegacyTurn) string {
+func firstRunner(rows []ChatledgerLegacyTurn) string {
 	for _, r := range rows {
 		if r.RunnerID != "" {
 			return r.RunnerID

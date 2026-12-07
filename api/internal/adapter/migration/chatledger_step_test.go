@@ -24,12 +24,19 @@ import (
 
 const stepNumber = 6
 
-func boot(t *testing.T, h home.Home) {
+func boot(
+	t *testing.T,
+	h home.Home,
+) {
 	t.Helper()
 	require.NoError(t, bootLogging(t, h, slog.Default()))
 }
 
-func bootLogging(t *testing.T, h home.Home, log *slog.Logger) error {
+func bootLogging(
+	t *testing.T,
+	h home.Home,
+	log *slog.Logger,
+) error {
 	t.Helper()
 	cat, err := migrate.NewCatalog(migrate.Step{Number: stepNumber, Name: "chat-ledger", Phase: migrate.PreOpen, Plan: Plan, Recurs: true})
 	require.NoError(t, err)
@@ -45,9 +52,17 @@ type recorder struct {
 	got   *[]slog.Record
 }
 
-func (r recorder) Enabled(context.Context, slog.Level) bool { return true }
+func (r recorder) Enabled(
+	context.Context,
+	slog.Level,
+) bool {
+	return true
+}
 
-func (r recorder) Handle(_ context.Context, rec slog.Record) error {
+func (r recorder) Handle(
+	_ context.Context,
+	rec slog.Record,
+) error {
 	if r.match(rec) {
 		*r.got = append(*r.got, rec)
 	}
@@ -58,12 +73,19 @@ func (r recorder) WithAttrs([]slog.Attr) slog.Handler { return r }
 
 func (r recorder) WithGroup(string) slog.Handler { return r }
 
-func capture(match func(slog.Record) bool) (*slog.Logger, *[]slog.Record) {
+func capture(match func(slog.Record) bool) (
+	*slog.Logger,
+	*[]slog.Record,
+) {
 	var got []slog.Record
 	return slog.New(recorder{match: match, got: &got}), &got
 }
 
-func held(t *testing.T, h home.Home, chatID string) []ledger.Row {
+func held(
+	t *testing.T,
+	h home.Home,
+	chatID string,
+) []ledger.Row {
 	t.Helper()
 	var rows []ledger.Row
 	require.NoError(t, withStore(t.Context(), h, func(s *ledgerstore.Store) error {
@@ -74,7 +96,12 @@ func held(t *testing.T, h home.Home, chatID string) []ledger.Row {
 	return rows
 }
 
-func appendTo(t *testing.T, h home.Home, chatID string, rows ...ledger.Row) {
+func appendTo(
+	t *testing.T,
+	h home.Home,
+	chatID string,
+	rows ...ledger.Row,
+) {
 	t.Helper()
 	require.NoError(t, withStore(t.Context(), h, func(s *ledgerstore.Store) error {
 		_, _, err := s.Append(context.Background(), chatID, rows...)
@@ -172,11 +199,17 @@ func TestApply_AHomeWithoutLegacyRecordsCreatesNoLedger(t *testing.T) {
 	assert.Equal(t, []migrate.Counts{nil}, migratetest.Applied(t, h)[stepNumber])
 }
 
-func landed(t *testing.T, h home.Home, chatID string, rows int64, adopted ...LegacyRunner) error {
+func landed(
+	t *testing.T,
+	h home.Home,
+	chatID string,
+	rows int64,
+	adopted ...ChatledgerLegacyRunner,
+) error {
 	t.Helper()
 	var err error
 	require.NoError(t, withStore(t.Context(), h, func(s *ledgerstore.Store) error {
-		err = landedAsWritten(t.Context(), s, LegacyChat{ChatID: chatID, Runners: adopted}, rows)
+		err = landedAsWritten(t.Context(), chatledgerStore{s, s}, ChatledgerLegacyChat{ChatID: chatID, Runners: adopted}, rows)
 		return nil
 	}))
 	return err
@@ -193,7 +226,7 @@ func TestLandedAsWritten_FailsUnlessTheChatHoldsWhatItWroteAtRest(t *testing.T) 
 
 	require.ErrorIs(t, landed(t, h, "chat-x", 1), ErrNotAtRest)
 	require.ErrorIs(t, landed(t, h, "chat-y", 1), ErrNotAtRest)
-	require.NoError(t, landed(t, h, "chat-y", 1, LegacyRunner{ID: "run-1"}), "a runner the old daemon left is the boot reconcile's to end")
+	require.NoError(t, landed(t, h, "chat-y", 1, ChatledgerLegacyRunner{ID: "run-1"}), "a runner the old daemon left is the boot reconcile's to end")
 	marker, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerStopped})
 	require.NoError(t, err)
 	appendTo(t, h, "chat-z", marker, marker)
@@ -205,7 +238,7 @@ func TestLandedAsWritten_FailsUnlessTheChatHoldsWhatItWroteAtRest(t *testing.T) 
 func TestApply_LogsWhatItSkippedAndWhy(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	a := chatA()
-	a.Interruptions = append(a.Interruptions, LegacyInterruption{ID: "i-9", ChatID: a.ChatID, Kind: "weather", At: at(10, 9, 0)})
+	a.Interruptions = append(a.Interruptions, ChatledgerLegacyInterruption{ID: "i-9", ChatID: a.ChatID, Kind: "weather", At: at(10, 9, 0)})
 	writeLegacy(t, h, a, chatB())
 	marker, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerStopped})
 	require.NoError(t, err)
@@ -226,7 +259,7 @@ func TestApply_LogsWhatItSkippedAndWhy(t *testing.T) {
 func TestApply_AChatThatCannotBeConvertedIsSkippedNotAHalt(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	broken := chatB()
-	broken.Runners = []LegacyRunner{{ID: "", ChatID: broken.ChatID, ProviderID: "codex"}}
+	broken.Runners = []ChatledgerLegacyRunner{{ID: "", ChatID: broken.ChatID, ProviderID: "codex"}}
 	writeLegacy(t, h, chatA(), broken)
 	before := files(t, h.Store())
 	log, got := capture(testutil.Message("chatledger: skipped a chat that cannot be converted"))
@@ -293,7 +326,7 @@ func TestApply_ARowItCannotReadIsLeftOutOfItsChatAndShown(t *testing.T) {
 
 func TestApply_AChatWithNothingReadableIsSkipped(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	only := LegacyChat{ChatID: "chat-z", Turns: chatB().Turns[:1]}
+	only := ChatledgerLegacyChat{ChatID: "chat-z", Turns: chatB().Turns[:1]}
 	only.Turns[0].ChatID = "chat-z"
 	writeLegacy(t, h, only, chatB())
 	spoil(t, h, ActivityDB, "agent_turns", "seq", "chat-z", "garbled")

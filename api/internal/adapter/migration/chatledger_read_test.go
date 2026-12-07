@@ -24,7 +24,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func writeLegacy(t *testing.T, h home.Home, chats ...LegacyChat) {
+func writeLegacy(
+	t *testing.T,
+	h home.Home,
+	chats ...ChatledgerLegacyChat,
+) {
 	t.Helper()
 	runner := writable(t, filepath.Join(storeDir(t, h), RunnerDB), ConversationsDDL, RunnersDDL)
 	activity := writable(t, filepath.Join(h.Store(), ActivityDB), TurnsDDL, ToolCallsDDL, SubagentsDDL, InterruptionsDDL, ChoicesDDL)
@@ -58,7 +62,7 @@ type legacyRow struct {
 	cols  map[string]any
 }
 
-func legacyRows(chat LegacyChat) []legacyRow {
+func legacyRows(chat ChatledgerLegacyChat) []legacyRow {
 	key := func(id string) string { return chat.ChatID + "\x00" + id }
 	var out []legacyRow
 	for _, r := range chat.Turns {
@@ -101,7 +105,12 @@ func legacyRows(chat LegacyChat) []legacyRow {
 	return out
 }
 
-func insert(t *testing.T, db *sql.DB, table string, cols map[string]any) {
+func insert(
+	t *testing.T,
+	db *sql.DB,
+	table string,
+	cols map[string]any,
+) {
 	t.Helper()
 	names := make([]string, 0, len(cols))
 	args := make([]any, 0, len(cols))
@@ -120,10 +129,17 @@ func insert(t *testing.T, db *sql.DB, table string, cols map[string]any) {
 	require.NoError(t, err)
 }
 
-func files(t *testing.T, dir string) map[string]string {
+func files(
+	t *testing.T,
+	dir string,
+) map[string]string {
 	t.Helper()
 	out := map[string]string{}
-	require.NoError(t, filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+	require.NoError(t, filepath.WalkDir(dir, func(
+		path string,
+		d fs.DirEntry,
+		err error,
+	) error {
 		if err != nil || d.IsDir() {
 			return err
 		}
@@ -140,14 +156,14 @@ func files(t *testing.T, dir string) map[string]string {
 func TestReadLegacy_ReadsWithoutWriting(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	want := chatA()
-	want.Runners = []LegacyRunner{{ID: "run-1", ChatID: want.ChatID, ProviderID: "claude"}}
+	want.Runners = []ChatledgerLegacyRunner{{ID: "run-1", ChatID: want.ChatID, ProviderID: "claude"}}
 	writeLegacy(t, h, want)
 	before := files(t, h.Root())
 
 	got, err := readLegacy(context.Background(), h)
 
 	require.NoError(t, err)
-	assert.Equal(t, []LegacyChat{want}, got)
+	assert.Equal(t, []ChatledgerLegacyChat{want}, got)
 	assert.Equal(t, before, files(t, h.Root()), "reading created, removed or changed no file")
 	assert.NoFileExists(t, filepath.Join(h.Store(), ActivityDB+"-wal"))
 	assert.NoFileExists(t, filepath.Join(h.Store(), ActivityDB+"-shm"))
@@ -181,7 +197,15 @@ func TestReadLegacy_AnUnreadablePromptIsNamedNotFatal(t *testing.T) {
 	assert.Contains(t, err.Error(), got[0].Unreadable[0])
 }
 
-func spoil(t *testing.T, h home.Home, db, table, column, chatID string, value any) {
+func spoil(
+	t *testing.T,
+	h home.Home,
+	db string,
+	table string,
+	column string,
+	chatID string,
+	value any,
+) {
 	t.Helper()
 	conn := writable(t, filepath.Join(h.Store(), db))
 	_, err := conn.ExecContext(t.Context(), "UPDATE "+table+" SET "+column+" = ? WHERE rowid = "+
@@ -259,7 +283,7 @@ func TestReadLegacy_AConversationWithAnUnreadableTimeKeepsItsBinding(t *testing.
 
 func TestReadLegacy_AConversationWithNoTimeIsDatedByTheLegacyFiles(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	writeLegacy(t, h, chatA(), LegacyChat{ChatID: "chat-c", Conversations: []LegacyConversation{{ChatID: "chat-c", ProviderID: "codex", SessionID: "S-c"}}})
+	writeLegacy(t, h, chatA(), ChatledgerLegacyChat{ChatID: "chat-c", Conversations: []ChatledgerLegacyConversation{{ChatID: "chat-c", ProviderID: "codex", SessionID: "S-c"}}})
 	for _, column := range []string{"first_seen_at", "last_active_at"} {
 		spoil(t, h, RunnerDB, "agent_chat_conversations", column, "chat-c", nil)
 	}
@@ -352,7 +376,11 @@ func TestReadLegacy_NoSingleDamagedCellPanicsOrReachesAnotherChat(t *testing.T) 
 	}
 }
 
-func columnsOf(t *testing.T, path, table string) []string {
+func columnsOf(
+	t *testing.T,
+	path string,
+	table string,
+) []string {
 	t.Helper()
 	conn := writable(t, path)
 	defer func() { require.NoError(t, conn.Close()) }()
@@ -370,7 +398,13 @@ func columnsOf(t *testing.T, path, table string) []string {
 	return out
 }
 
-func damage(t *testing.T, path, table, column, v string) bool {
+func damage(
+	t *testing.T,
+	path string,
+	table string,
+	column string,
+	v string,
+) bool {
 	t.Helper()
 	if v == "dup" {
 		v = "(SELECT " + column + " FROM " + table + " WHERE chat_id = 'chat-a' ORDER BY rowid DESC LIMIT 1)"
@@ -384,7 +418,14 @@ func damage(t *testing.T, path, table, column, v string) bool {
 	return err == nil
 }
 
-func convertNoPanic(t *testing.T, chat LegacyChat, damaged string) (Result, error) {
+func convertNoPanic(
+	t *testing.T,
+	chat ChatledgerLegacyChat,
+	damaged string,
+) (
+	ChatledgerResult,
+	error,
+) {
 	t.Helper()
 	defer func() {
 		if p := recover(); p != nil {
@@ -432,7 +473,13 @@ func TestSource_ARowKeyedOtherwiseIsStillReadWithItsChat(t *testing.T) {
 	assert.Equal(t, want, got)
 }
 
-func readLegacy(ctx context.Context, h home.Home) (out []LegacyChat, err error) {
+func readLegacy(
+	ctx context.Context,
+	h home.Home,
+) (
+	out []ChatledgerLegacyChat,
+	err error,
+) {
 	src, err := openSource(ctx, h)
 	if err != nil {
 		return nil, err

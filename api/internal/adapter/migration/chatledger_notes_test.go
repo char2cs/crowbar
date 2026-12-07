@@ -47,9 +47,9 @@ func TestConvertChat_AnAskNeverResolvedIsAbandonedWithItsTurn(t *testing.T) {
 func TestConvertChat_UnfinishedPromptsAreSettledNeverReplayed(t *testing.T) {
 	in := chatA()
 	in.Prompts = append(in.Prompts,
-		LegacyPrompt{RequestID: "req-f", Text: "refused", State: "failed", CreatedAt: at(10, 21, 0), UpdatedAt: at(10, 21, 1)},
-		LegacyPrompt{RequestID: "req-s", Text: "retired", State: "settled", CreatedAt: at(10, 22, 0), UpdatedAt: at(10, 22, 1)},
-		LegacyPrompt{RequestID: "req-a", Text: "no turn", State: promptAccepted, CreatedAt: at(10, 23, 0)},
+		ChatledgerLegacyPrompt{RequestID: "req-f", Text: "refused", State: "failed", CreatedAt: at(10, 21, 0), UpdatedAt: at(10, 21, 1)},
+		ChatledgerLegacyPrompt{RequestID: "req-s", Text: "retired", State: "settled", CreatedAt: at(10, 22, 0), UpdatedAt: at(10, 22, 1)},
+		ChatledgerLegacyPrompt{RequestID: "req-a", Text: "no turn", State: promptAccepted, CreatedAt: at(10, 23, 0)},
 	)
 
 	res := convert(t, in, nobody)
@@ -72,7 +72,7 @@ func TestConvertChat_UnfinishedPromptsAreSettledNeverReplayed(t *testing.T) {
 
 func TestConvertChat_ALegacyLiveRunnerIsAdopted(t *testing.T) {
 	in := chatB()
-	in.Runners = []LegacyRunner{{ID: "run-b", ChatID: in.ChatID, ProviderID: "codex"}}
+	in.Runners = []ChatledgerLegacyRunner{{ID: "run-b", ChatID: in.ChatID, ProviderID: "codex"}}
 
 	res := convert(t, in, nobody)
 
@@ -85,11 +85,11 @@ func TestConvertChat_ALegacyLiveRunnerIsAdopted(t *testing.T) {
 }
 
 func TestConvertChat_ARunnerIsDatedByItsStartWhenThatIsLater(t *testing.T) {
-	lone := LegacyChat{ChatID: "chat-r", Runners: []LegacyRunner{{ID: "run-r", ChatID: "chat-r", ProviderID: "codex", StartedAt: at(8, 0, 0)}}}
+	lone := ChatledgerLegacyChat{ChatID: "chat-r", Runners: []ChatledgerLegacyRunner{{ID: "run-r", ChatID: "chat-r", ProviderID: "codex", StartedAt: at(8, 0, 0)}}}
 	assert.Equal(t, at(8, 0, 0), convert(t, lone, nobody).Rows[0].At)
 
 	in := chatB()
-	in.Runners = []LegacyRunner{
+	in.Runners = []ChatledgerLegacyRunner{
 		{ID: "run-early", ChatID: in.ChatID, ProviderID: "codex", StartedAt: at(8, 0, 0)},
 		{ID: "run-late", ChatID: in.ChatID, ProviderID: "codex", StartedAt: at(23, 0, 0)},
 	}
@@ -106,8 +106,8 @@ func TestConvertChat_UnreadableColumnsAndUnknownKindsAreNamed(t *testing.T) {
 	in.Turns[1].Plan = "{broken"
 	in.Choices[0].AnsweredOptionIDs = "{broken"
 	in.Choices[0].Kind = choiceElicit
-	in.Interruptions = append(in.Interruptions, LegacyInterruption{ID: "i-9", ChatID: in.ChatID, Kind: "weather", At: at(10, 9, 0)})
-	in.Prompts = append(in.Prompts, LegacyPrompt{RequestID: "req-q", State: "queued", CreatedAt: at(10, 25, 0)})
+	in.Interruptions = append(in.Interruptions, ChatledgerLegacyInterruption{ID: "i-9", ChatID: in.ChatID, Kind: "weather", At: at(10, 9, 0)})
+	in.Prompts = append(in.Prompts, ChatledgerLegacyPrompt{RequestID: "req-q", State: "queued", CreatedAt: at(10, 25, 0)})
 
 	res := convert(t, in, nobody)
 
@@ -142,12 +142,12 @@ func TestConvertChat_WhatCouldNotBeReadIsCountedInOneMarker(t *testing.T) {
 
 func TestConvertChat_EveryRecordLeftOutIsCounted(t *testing.T) {
 	in := chatA()
-	in.Turns = append(in.Turns, LegacyTurn{ID: "x-1", ChatID: in.ChatID, Role: "abc", Text: "what is 2+2", StartedAt: at(10, 50, 0)})
-	in.Tools = append(in.Tools, LegacyTool{ID: "t-9", ChatID: in.ChatID, TurnID: "nowhere", StartedAt: at(10, 3, 0)})
-	in.Subagents = append(in.Subagents, LegacySubagent{ID: "sa-9", ChatID: in.ChatID, TurnID: "nowhere", StartedAt: at(10, 3, 0)})
-	in.Interruptions = append(in.Interruptions, LegacyInterruption{ID: "i-9", ChatID: in.ChatID, Kind: "weather", At: at(10, 9, 0)})
-	in.Choices = append(in.Choices, LegacyChoice{ChatID: in.ChatID, At: at(10, 9, 0)})
-	in.Prompts = append(in.Prompts, LegacyPrompt{RequestID: "req-q", State: "queued", CreatedAt: at(10, 25, 0)})
+	in.Turns = append(in.Turns, ChatledgerLegacyTurn{ID: "x-1", ChatID: in.ChatID, Role: "abc", Text: "what is 2+2", StartedAt: at(10, 50, 0)})
+	in.Tools = append(in.Tools, ChatledgerLegacyTool{ID: "t-9", ChatID: in.ChatID, TurnID: "nowhere", StartedAt: at(10, 3, 0)})
+	in.Subagents = append(in.Subagents, ChatledgerLegacySubagent{ID: "sa-9", ChatID: in.ChatID, TurnID: "nowhere", StartedAt: at(10, 3, 0)})
+	in.Interruptions = append(in.Interruptions, ChatledgerLegacyInterruption{ID: "i-9", ChatID: in.ChatID, Kind: "weather", At: at(10, 9, 0)})
+	in.Choices = append(in.Choices, ChatledgerLegacyChoice{ChatID: in.ChatID, At: at(10, 9, 0)})
+	in.Prompts = append(in.Prompts, ChatledgerLegacyPrompt{RequestID: "req-q", State: "queued", CreatedAt: at(10, 25, 0)})
 
 	res := convert(t, in, nobody)
 
@@ -158,7 +158,12 @@ func TestConvertChat_EveryRecordLeftOutIsCounted(t *testing.T) {
 }
 
 func TestAtRest_NamesTheWorkLeftOpen(t *testing.T) {
-	row := func(kind ledger.Kind, turnID, scope string, b any) ledger.Row {
+	row := func(
+		kind ledger.Kind,
+		turnID string,
+		scope string,
+		b any,
+	) ledger.Row {
 		r, err := ledger.NewRow(kind, turnID, scope, b)
 		require.NoError(t, err)
 		return r

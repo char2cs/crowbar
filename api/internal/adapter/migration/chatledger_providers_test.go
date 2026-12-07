@@ -14,7 +14,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func storeDir(t *testing.T, h home.Home) string {
+func storeDir(
+	t *testing.T,
+	h home.Home,
+) string {
 	t.Helper()
 	require.NoError(t, os.MkdirAll(h.Store(), 0o700))
 	return h.Store()
@@ -96,22 +99,34 @@ func TestNewestProviders_MissingDatabasesAreEmpty(t *testing.T) {
 
 func TestNewestProviders_AHistoryItCannotReadFails(t *testing.T) {
 	for name, seed := range map[string]func(t *testing.T, h home.Home){
-		"not a database": func(t *testing.T, h home.Home) {
+		"not a database": func(
+			t *testing.T,
+			h home.Home,
+		) {
 			t.Helper()
 			require.NoError(t, os.WriteFile(filepath.Join(storeDir(t, h), RunnerDB), []byte("not a database"), 0o600))
 		},
-		"a store that is not a directory": func(t *testing.T, h home.Home) {
+		"a store that is not a directory": func(
+			t *testing.T,
+			h home.Home,
+		) {
 			t.Helper()
 			require.NoError(t, os.MkdirAll(filepath.Dir(h.Store()), 0o700))
 			require.NoError(t, os.WriteFile(h.Store(), nil, 0o600))
 		},
-		"a table of another shape": func(t *testing.T, h home.Home) {
+		"a table of another shape": func(
+			t *testing.T,
+			h home.Home,
+		) {
 			t.Helper()
 			db := writable(t, filepath.Join(storeDir(t, h), RunnerDB),
 				"CREATE TABLE agent_chat_placements (chat_id TEXT, provider_id TEXT)")
 			require.NoError(t, db.Close())
 		},
-		"a timestamp that is not one": func(t *testing.T, h home.Home) {
+		"a timestamp that is not one": func(
+			t *testing.T,
+			h home.Home,
+		) {
 			t.Helper()
 			db := writable(t, filepath.Join(storeDir(t, h), RunnerDB), PlacementsDDL)
 			_, err := db.ExecContext(t.Context(), "INSERT INTO agent_chat_placements (chat_id, provider_id, last_placed_at) VALUES ('c1', 'claude', 'yesterday')")

@@ -24,20 +24,10 @@ func skippedKey(chatID string) string { return "skipped/" + chatID }
 
 func changedKey(chatID string) string { return "changed/" + chatID }
 
-type duty int
-
-const (
-	dutyNone duty = iota
-	dutyConvert
-	dutyCatchUp
-)
-
-type recorded struct {
-	marked func(key string) (migrate.Counts, bool)
-	noted  func(key string) (migrate.Note, bool)
-}
-
-func (r recorded) owed(chatID string, n int64) duty {
+func (r chatledgerRecorded) owed(
+	chatID string,
+	n int64,
+) chatledgerDuty {
 	counts, converted := r.marked(chatID)
 	if !converted {
 		if note, skipped := r.noted(skippedKey(chatID)); skipped && note.Counts["converter"] == converterVersion {
@@ -47,13 +37,21 @@ func (r recorded) owed(chatID string, n int64) duty {
 	}
 	known := counts[legacyRecords]
 	note, noted := r.noted(changedKey(chatID))
-	if known == 0 || n == known || noted && note.Counts[legacyRecords] == n {
+	unchanged := known == 0 || n == known
+	rechecked := noted && note.Counts[legacyRecords] == n
+	if unchanged || rechecked {
 		return dutyNone
 	}
 	return dutyCatchUp
 }
 
-func Plan(ctx context.Context, env migrate.Env) (migrate.Plan, error) {
+func Plan(
+	ctx context.Context,
+	env migrate.Env,
+) (
+	plan migrate.Plan,
+	err error,
+) {
 	stamp, err := legacyStamp(env.Home)
 	if err != nil || stamp == "" {
 		return migrate.Plan{}, err
@@ -67,15 +65,26 @@ func Plan(ctx context.Context, env migrate.Env) (migrate.Plan, error) {
 	if err != nil {
 		return migrate.Plan{}, err
 	}
-	r := recorded{
-		marked: func(key string) (migrate.Counts, bool) { c, ok := env.Earlier[key]; return c, ok },
-		noted:  func(key string) (migrate.Note, bool) { n, ok := env.Notes[key]; return n, ok },
+	r := chatledgerRecorded{
+		marked: func(key string) (
+			migrate.Counts,
+			bool,
+		) {
+			c, ok := env.Earlier[key]
+			return c, ok
+		},
+		noted: func(key string) (
+			migrate.Note,
+			bool,
+		) {
+			n, ok := env.Notes[key]
+			return n, ok
+		},
 	}
-	owed := map[duty]int64{}
+	owed := map[chatledgerDuty]int64{}
 	for chatID, n := range counts {
 		owed[r.owed(chatID, n)]++
 	}
-	var plan migrate.Plan
 	ranBefore := len(env.Earlier)+len(env.Notes) > 0
 	if n := owed[dutyConvert]; n > 0 {
 		plan.Actions = append(plan.Actions, migrate.Action{Kind: migrate.Convert, Subject: "legacy chats → chat ledger", Count: n})
@@ -89,13 +98,17 @@ func Plan(ctx context.Context, env migrate.Env) (migrate.Plan, error) {
 			Kind: migrate.Convert, Subject: "converted chats an older build added to", Count: n,
 		})
 	}
-	if plan.Empty() && ranBefore && !seen {
+	changedSince := ranBefore && !seen
+	if plan.Empty() && changedSince {
 		plan.Actions = []migrate.Action{{Kind: migrate.Record, Subject: "legacy files changed since the last run", Count: 1}}
 	}
 	return plan, nil
 }
 
-func Settled(marks migrate.Marks, notes map[string]migrate.Note) bool {
+func Settled(
+	marks migrate.Marks,
+	notes map[string]migrate.Note,
+) bool {
 	stamp, ran := notes[stampKey]
 	if !ran || stamp.Counts[retryingChats] > 0 {
 		return false
@@ -113,7 +126,10 @@ const retryingChats = "retrying_chats"
 
 const stampKey = "legacy-files"
 
-func legacyStamp(h home.Home) (string, error) {
+func legacyStamp(h home.Home) (
+	string,
+	error,
+) {
 	paths := []string{
 		filepath.Join(h.Store(), ActivityDB), filepath.Join(h.Store(), ActivityDB+"-wal"),
 		filepath.Join(h.Store(), RunnerDB), filepath.Join(h.Store(), RunnerDB+"-wal"),
@@ -146,8 +162,14 @@ func legacyStamp(h home.Home) (string, error) {
 	return b.String(), nil
 }
 
-func census(ctx context.Context, h home.Home) (map[string]int64, error) {
-	out := map[string]int64{}
+func census(
+	ctx context.Context,
+	h home.Home,
+) (
+	out map[string]int64,
+	err error,
+) {
+	out = map[string]int64{}
 	count := func(rows *sql.Rows) error {
 		var chatID string
 		var n int64
@@ -165,7 +187,7 @@ func census(ctx context.Context, h home.Home) (map[string]int64, error) {
 		{ActivityDB, "agent_interruptions"},
 		{ActivityDB, "agent_choices"},
 	} {
-		query := func(map[string]bool) string {
+		query := func(chatledgerColumnSet) string {
 			return "SELECT chat_id, count(*) FROM " + q.table + " WHERE chat_id != '' GROUP BY chat_id"
 		}
 		if err := queryLegacy(ctx, filepath.Join(h.Store(), q.db), q.table, count, query); err != nil {

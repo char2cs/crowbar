@@ -16,17 +16,23 @@ import (
 	"unicode/utf8"
 )
 
-func dated(chat LegacyChat, written time.Time) LegacyChat {
+func dated(
+	chat ChatledgerLegacyChat,
+	written time.Time,
+) ChatledgerLegacyChat {
 	at := cmp.Or(oldest(chat), written)
 	for i, c := range chat.Conversations {
-		if c.FirstSeenAt.IsZero() && c.LastActiveAt.IsZero() {
+		if undatedConversation(c) {
 			chat.Conversations[i].FirstSeenAt = at
 		}
 	}
 	return chat
 }
 
-func modTime(path string) (time.Time, error) {
+func modTime(path string) (
+	time.Time,
+	error,
+) {
 	info, err := os.Stat(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return time.Time{}, nil
@@ -37,19 +43,7 @@ func modTime(path string) (time.Time, error) {
 	return info.ModTime().UTC(), nil
 }
 
-type legacyTable struct {
-	db, name string
-	cols     []legacyCol
-	order    string
-	scan     func(*reader, *sql.Rows) error
-}
-
-type legacyCol struct {
-	name, or string
-	later    bool
-}
-
-func (t legacyTable) selectList(has map[string]bool) string {
+func (t chatledgerLegacyTable) selectList(has chatledgerColumnSet) string {
 	exprs := make([]string, len(t.cols))
 	for i, c := range t.cols {
 		switch {
@@ -64,59 +58,59 @@ func (t legacyTable) selectList(has map[string]bool) string {
 	return strings.Join(exprs, ", ")
 }
 
-func text(name string) legacyCol   { return legacyCol{name: name, or: "''"} }
-func number(name string) legacyCol { return legacyCol{name: name, or: "0"} }
-func bare(name string) legacyCol   { return legacyCol{name: name} }
+func text(name string) chatledgerLegacyCol   { return chatledgerLegacyCol{name: name, or: "''"} }
+func number(name string) chatledgerLegacyCol { return chatledgerLegacyCol{name: name, or: "0"} }
+func bare(name string) chatledgerLegacyCol   { return chatledgerLegacyCol{name: name} }
 
-func added(c legacyCol) legacyCol { c.later = true; return c }
+func added(c chatledgerLegacyCol) chatledgerLegacyCol { c.later = true; return c }
 
-var legacyTables = []legacyTable{
-	{RunnerDB, "agent_chat_conversations", []legacyCol{
-		text("chat_id"), text("provider_id"), text("session_id"), bare("first_seen_at"), added(bare("last_active_at")),
-	}, "first_seen_at, session_id", (*reader).conversation},
-	{ActivityDB, "agent_turns", []legacyCol{
-		text("id"), bare("chat_id"), text("role"), text("provider_id"), text("runner_id"), text("session_id"),
-		text("text"), text("effort"), added(text("status")), added(text("diff")), added(text("plan")), number("seq"),
-		number("display_order"), number("item_index"), bare("started_at"), bare("ended_at"),
-	}, "seq, id", (*reader).turn},
-	{ActivityDB, "agent_tool_calls", []legacyCol{
-		text("id"), text("turn_id"), bare("chat_id"), text("name"), added(text("kind")), added(text("locations")), text("target"),
-		text("request_ref"), text("result_ref"), added(text("diff")), text("status"), text("error"), added(text("subagent_id")),
-		number("seq"), number("duration_ms"), bare("started_at"), bare("ended_at"),
-	}, "seq, id", (*reader).tool},
-	{ActivityDB, "agent_subagents", []legacyCol{
-		text("id"), text("turn_id"), bare("chat_id"), text("agent_type"), added(text("messages")), number("seq"),
-		bare("started_at"), bare("ended_at"),
-	}, "seq, id", (*reader).subagent},
-	{ActivityDB, "agent_interruptions", []legacyCol{
-		text("id"), text("turn_id"), bare("chat_id"), text("kind"), text("detail"), number("seq"),
-		number("display_order"), bare("at"), bare("resolved_at"),
-	}, "seq, id", (*reader).interruption},
-	{ActivityDB, "agent_choices", []legacyCol{
-		text("id"), text("turn_id"), bare("chat_id"), text("kind"), text("prompt_id"), text("tool_id"),
-		text("tool_name"), text("title"), text("question"), text("mode"), text("options"), text("questions"),
-		text("schema"), text("resolution"), added(text("answered_option_ids")), number("multi"), number("seq"),
-		bare("at"), bare("resolved_at"),
-	}, "seq, id", (*reader).choice},
+func legacyTables() []chatledgerLegacyTable {
+	return []chatledgerLegacyTable{
+		{RunnerDB, "agent_chat_conversations", []chatledgerLegacyCol{
+			text("chat_id"), text("provider_id"), text("session_id"), bare("first_seen_at"), added(bare("last_active_at")),
+		}, "first_seen_at, session_id", (*chatledgerReader).conversation},
+		{ActivityDB, "agent_turns", []chatledgerLegacyCol{
+			text("id"), bare("chat_id"), text("role"), text("provider_id"), text("runner_id"), text("session_id"),
+			text("text"), text("effort"), added(text("status")), added(text("diff")), added(text("plan")), number("seq"),
+			number("display_order"), number("item_index"), bare("started_at"), bare("ended_at"),
+		}, "seq, id", (*chatledgerReader).turn},
+		{ActivityDB, "agent_tool_calls", []chatledgerLegacyCol{
+			text("id"), text("turn_id"), bare("chat_id"), text("name"), added(text("kind")), added(text("locations")), text("target"),
+			text("request_ref"), text("result_ref"), added(text("diff")), text("status"), text("error"), added(text("subagent_id")),
+			number("seq"), number("duration_ms"), bare("started_at"), bare("ended_at"),
+		}, "seq, id", (*chatledgerReader).tool},
+		{ActivityDB, "agent_subagents", []chatledgerLegacyCol{
+			text("id"), text("turn_id"), bare("chat_id"), text("agent_type"), added(text("messages")), number("seq"),
+			bare("started_at"), bare("ended_at"),
+		}, "seq, id", (*chatledgerReader).subagent},
+		{ActivityDB, "agent_interruptions", []chatledgerLegacyCol{
+			text("id"), text("turn_id"), bare("chat_id"), text("kind"), text("detail"), number("seq"),
+			number("display_order"), bare("at"), bare("resolved_at"),
+		}, "seq, id", (*chatledgerReader).interruption},
+		{ActivityDB, "agent_choices", []chatledgerLegacyCol{
+			text("id"), text("turn_id"), bare("chat_id"), text("kind"), text("prompt_id"), text("tool_id"),
+			text("tool_name"), text("title"), text("question"), text("mode"), text("options"), text("questions"),
+			text("schema"), text("resolution"), added(text("answered_option_ids")), number("multi"), number("seq"),
+			bare("at"), bare("resolved_at"),
+		}, "seq, id", (*chatledgerReader).choice},
+	}
 }
 
-type reader struct{ chats map[string]*LegacyChat }
-
-func (r *reader) chat(id string) *LegacyChat {
+func (r *chatledgerReader) chat(id string) *ChatledgerLegacyChat {
 	c, ok := r.chats[id]
 	if !ok {
-		c = &LegacyChat{ChatID: id}
+		c = &ChatledgerLegacyChat{ChatID: id}
 		r.chats[id] = c
 	}
 	return c
 }
 
-func (r *reader) conversation(rows *sql.Rows) error {
+func (r *chatledgerReader) conversation(rows *sql.Rows) error {
 	c, err := scanCells(rows, 5)
 	if err != nil {
 		return err
 	}
-	v := LegacyConversation{ChatID: c.str(), ProviderID: c.str(), SessionID: c.str()}
+	v := ChatledgerLegacyConversation{ChatID: c.str(), ProviderID: c.str(), SessionID: c.str()}
 	v.FirstSeenAt, v.LastActiveAt = c.time("first_seen_at"), c.time("last_active_at")
 	chat := r.chat(v.ChatID)
 	chat.Conversations = append(chat.Conversations, v)
@@ -126,80 +120,85 @@ func (r *reader) conversation(rows *sql.Rows) error {
 	return nil
 }
 
-func (r *reader) turn(rows *sql.Rows) error {
+func (r *chatledgerReader) turn(rows *sql.Rows) error {
 	c, err := scanCells(rows, 16)
 	if err != nil {
 		return err
 	}
-	t := LegacyTurn{
+	t := ChatledgerLegacyTurn{
 		ID: c.str(), ChatID: c.str(), Role: c.str(), ProviderID: c.str(), RunnerID: c.str(), SessionID: c.str(),
 		Text: c.str(), Effort: c.str(), Status: c.str(), Diff: c.str(), Plan: c.str(),
 		Seq: c.int("seq"), DisplayOrder: c.int("display_order"), ItemIndex: int(c.int("item_index")),
 		StartedAt: c.time("started_at"), EndedAt: c.optTime("ended_at"),
 	}
-	r.add(t.ChatID, "agent_turns "+t.ID, c.err, func(chat *LegacyChat) { chat.Turns = append(chat.Turns, t) })
+	r.add(t.ChatID, "agent_turns "+t.ID, c.err, func(chat *ChatledgerLegacyChat) { chat.Turns = append(chat.Turns, t) })
 	return nil
 }
 
-func (r *reader) tool(rows *sql.Rows) error {
+func (r *chatledgerReader) tool(rows *sql.Rows) error {
 	c, err := scanCells(rows, 17)
 	if err != nil {
 		return err
 	}
-	t := LegacyTool{
+	t := ChatledgerLegacyTool{
 		ID: c.str(), TurnID: c.str(), ChatID: c.str(), Name: c.str(), Kind: c.str(), Locations: c.str(),
 		Target: c.str(), RequestRef: c.str(), ResultRef: c.str(), Diff: c.str(), Status: c.str(), Error: c.str(),
 		SubagentID: c.str(), Seq: c.int("seq"), DurationMS: int(c.int("duration_ms")),
 		StartedAt: c.time("started_at"), EndedAt: c.optTime("ended_at"),
 	}
-	r.add(t.ChatID, "agent_tool_calls "+t.ID, c.err, func(chat *LegacyChat) { chat.Tools = append(chat.Tools, t) })
+	r.add(t.ChatID, "agent_tool_calls "+t.ID, c.err, func(chat *ChatledgerLegacyChat) { chat.Tools = append(chat.Tools, t) })
 	return nil
 }
 
-func (r *reader) subagent(rows *sql.Rows) error {
+func (r *chatledgerReader) subagent(rows *sql.Rows) error {
 	c, err := scanCells(rows, 8)
 	if err != nil {
 		return err
 	}
-	s := LegacySubagent{
+	s := ChatledgerLegacySubagent{
 		ID: c.str(), TurnID: c.str(), ChatID: c.str(), AgentType: c.str(), Messages: c.str(),
 		Seq: c.int("seq"), StartedAt: c.time("started_at"), EndedAt: c.optTime("ended_at"),
 	}
-	r.add(s.ChatID, "agent_subagents "+s.ID, c.err, func(chat *LegacyChat) { chat.Subagents = append(chat.Subagents, s) })
+	r.add(s.ChatID, "agent_subagents "+s.ID, c.err, func(chat *ChatledgerLegacyChat) { chat.Subagents = append(chat.Subagents, s) })
 	return nil
 }
 
-func (r *reader) interruption(rows *sql.Rows) error {
+func (r *chatledgerReader) interruption(rows *sql.Rows) error {
 	c, err := scanCells(rows, 9)
 	if err != nil {
 		return err
 	}
-	i := LegacyInterruption{
+	i := ChatledgerLegacyInterruption{
 		ID: c.str(), TurnID: c.str(), ChatID: c.str(), Kind: c.str(), Detail: c.str(),
 		Seq: c.int("seq"), DisplayOrder: c.int("display_order"), At: c.time("at"), ResolvedAt: c.optTime("resolved_at"),
 	}
-	r.add(i.ChatID, "agent_interruptions "+i.ID, c.err, func(chat *LegacyChat) {
+	r.add(i.ChatID, "agent_interruptions "+i.ID, c.err, func(chat *ChatledgerLegacyChat) {
 		chat.Interruptions = append(chat.Interruptions, i)
 	})
 	return nil
 }
 
-func (r *reader) choice(rows *sql.Rows) error {
+func (r *chatledgerReader) choice(rows *sql.Rows) error {
 	c, err := scanCells(rows, 19)
 	if err != nil {
 		return err
 	}
-	ch := LegacyChoice{
+	ch := ChatledgerLegacyChoice{
 		ID: c.str(), TurnID: c.str(), ChatID: c.str(), Kind: c.str(), PromptID: c.str(), ToolID: c.str(),
 		ToolName: c.str(), Title: c.str(), Question: c.str(), Mode: c.str(), Options: c.str(), Questions: c.str(),
 		Schema: c.str(), Resolution: c.str(), AnsweredOptionIDs: c.str(), Multi: c.flag("multi"),
 		Seq: c.int("seq"), At: c.time("at"), ResolvedAt: c.optTime("resolved_at"),
 	}
-	r.add(ch.ChatID, "agent_choices "+ch.ID, c.err, func(chat *LegacyChat) { chat.Choices = append(chat.Choices, ch) })
+	r.add(ch.ChatID, "agent_choices "+ch.ID, c.err, func(chat *ChatledgerLegacyChat) { chat.Choices = append(chat.Choices, ch) })
 	return nil
 }
 
-func (r *reader) add(chatID, row string, err error, keep func(*LegacyChat)) {
+func (r *chatledgerReader) add(
+	chatID string,
+	row string,
+	err error,
+	keep func(*ChatledgerLegacyChat),
+) {
 	chat := r.chat(chatID)
 	if err != nil {
 		chat.Unreadable = append(chat.Unreadable, clip(fmt.Sprintf("%s: %v", row, err), reasonBytes))
@@ -208,7 +207,10 @@ func (r *reader) add(chatID, row string, err error, keep func(*LegacyChat)) {
 	keep(chat)
 }
 
-func (r *reader) journal(chatsDir, chatID string) error {
+func (r *chatledgerReader) journal(
+	chatsDir string,
+	chatID string,
+) error {
 	journal := filepath.Join(chatsDir, chatID, PromptsDir)
 	files, err := readDir(journal)
 	if err != nil {
@@ -222,10 +224,13 @@ func (r *reader) journal(chatsDir, chatID string) error {
 	return nil
 }
 
-func (r *reader) prompt(chatID, path string) {
+func (r *chatledgerReader) prompt(
+	chatID string,
+	path string,
+) {
 	chat := r.chat(chatID)
 	raw, err := os.ReadFile(filepath.Clean(path))
-	var p LegacyPrompt
+	var p ChatledgerLegacyPrompt
 	if err == nil {
 		err = json.Unmarshal(raw, &p)
 	}
@@ -238,12 +243,18 @@ func (r *reader) prompt(chatID, path string) {
 	}
 	p.CreatedAt, p.UpdatedAt = p.CreatedAt.UTC(), p.UpdatedAt.UTC()
 	chat.Prompts = append(chat.Prompts, p)
-	slices.SortFunc(chat.Prompts, func(a, b LegacyPrompt) int {
+	slices.SortFunc(chat.Prompts, func(
+		a ChatledgerLegacyPrompt,
+		b ChatledgerLegacyPrompt,
+	) int {
 		return cmp.Or(a.CreatedAt.Compare(b.CreatedAt), cmp.Compare(a.RequestID, b.RequestID))
 	})
 }
 
-func readDir(dir string) ([]os.DirEntry, error) {
+func readDir(dir string) (
+	[]os.DirEntry,
+	error,
+) {
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
@@ -259,7 +270,10 @@ const (
 	reasonBytes = 320
 )
 
-func clip(s string, n int) string {
+func clip(
+	s string,
+	n int,
+) string {
 	if len(s) <= n {
 		return s
 	}
@@ -270,14 +284,14 @@ func clip(s string, n int) string {
 	return fmt.Sprintf("%s…(%d bytes)", s[:cut], len(s))
 }
 
-type cells struct {
-	vals []sql.NullString
-	next int
-	err  error
-}
-
-func scanCells(rows *sql.Rows, n int) (*cells, error) {
-	c := &cells{vals: make([]sql.NullString, n)}
+func scanCells(
+	rows *sql.Rows,
+	n int,
+) (
+	c *chatledgerCells,
+	err error,
+) {
+	c = &chatledgerCells{vals: make([]sql.NullString, n)}
 	dest := make([]any, n)
 	for i := range c.vals {
 		dest[i] = &c.vals[i]
@@ -288,21 +302,25 @@ func scanCells(rows *sql.Rows, n int) (*cells, error) {
 	return c, nil
 }
 
-func (c *cells) take() sql.NullString {
+func (c *chatledgerCells) take() sql.NullString {
 	v := c.vals[c.next]
 	c.next++
 	return v
 }
 
-func (c *cells) str() string { return c.take().String }
+func (c *chatledgerCells) str() string { return c.take().String }
 
-func (c *cells) fail(column, value, want string) {
+func (c *chatledgerCells) fail(
+	column string,
+	value string,
+	want string,
+) {
 	if c.err == nil {
 		c.err = fmt.Errorf("%s %q: not %s", column, clip(value, valueBytes), want)
 	}
 }
 
-func (c *cells) int(column string) int64 {
+func (c *chatledgerCells) int(column string) int64 {
 	v := c.take()
 	n, err := strconv.ParseInt(v.String, 10, 64)
 	if err != nil {
@@ -311,7 +329,7 @@ func (c *cells) int(column string) int64 {
 	return n
 }
 
-func (c *cells) flag(column string) bool {
+func (c *chatledgerCells) flag(column string) bool {
 	v := c.take()
 	b, err := strconv.ParseBool(v.String)
 	if err != nil {
@@ -320,7 +338,7 @@ func (c *cells) flag(column string) bool {
 	return b
 }
 
-func (c *cells) optTime(column string) *time.Time {
+func (c *chatledgerCells) optTime(column string) *time.Time {
 	v := c.take()
 	if !v.Valid {
 		return nil
@@ -334,7 +352,7 @@ func (c *cells) optTime(column string) *time.Time {
 	return &t
 }
 
-func (c *cells) time(column string) time.Time {
+func (c *chatledgerCells) time(column string) time.Time {
 	if t := c.optTime(column); t != nil {
 		return *t
 	}

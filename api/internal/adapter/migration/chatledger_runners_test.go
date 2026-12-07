@@ -38,7 +38,7 @@ func TestLiveRunners_ListsTheRunnersStillOnAChat(t *testing.T) {
 	got, err := LiveRunners(context.Background(), h)
 
 	require.NoError(t, err)
-	assert.Equal(t, []LegacyRunner{
+	assert.Equal(t, []ChatledgerLegacyRunner{
 		{ID: "r-first", ChatID: "c1", ProviderID: "claude", StartedAt: at},
 		{ID: "r-later", ChatID: "c2", ProviderID: "codex", StartedAt: at.Add(time.Minute)},
 		{ID: "r-undated", ChatID: "c4", ProviderID: "claude"},

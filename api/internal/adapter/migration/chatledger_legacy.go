@@ -1,7 +1,5 @@
 package migration
 
-import "time"
-
 const (
 	RunnerDB   = "agent_runner.db"
 	ActivityDB = "agent_activity.db"
@@ -52,80 +50,3 @@ const (
 const PromptsDir = "prompt-requests"
 
 const providerSwitched = "provider_switched"
-
-type placed struct {
-	ChatID, ProviderID string
-	At                 time.Time
-}
-
-type LegacyRunner struct {
-	ID, ChatID, ProviderID string
-	StartedAt              time.Time
-}
-
-type LegacyConversation struct {
-	ChatID, ProviderID, SessionID string
-	FirstSeenAt, LastActiveAt     time.Time
-}
-
-type LegacyTurn struct {
-	ID, ChatID, Role, ProviderID, RunnerID, SessionID, Text, Effort, Status, Diff, Plan string
-	Seq, DisplayOrder                                                                   int64
-	ItemIndex                                                                           int
-	StartedAt                                                                           time.Time
-	EndedAt                                                                             *time.Time
-}
-
-type LegacyTool struct {
-	ID, TurnID, ChatID, Name, Kind, Locations, Target, RequestRef, ResultRef, Diff, Status, Error, SubagentID string
-	Seq                                                                                                       int64
-	DurationMS                                                                                                int
-	StartedAt                                                                                                 time.Time
-	EndedAt                                                                                                   *time.Time
-}
-
-type LegacySubagent struct {
-	ID, TurnID, ChatID, AgentType, Messages string
-	Seq                                     int64
-	StartedAt                               time.Time
-	EndedAt                                 *time.Time
-}
-
-type LegacyInterruption struct {
-	ID, TurnID, ChatID, Kind, Detail string
-	Seq, DisplayOrder                int64
-	At                               time.Time
-	ResolvedAt                       *time.Time
-}
-
-type LegacyChoice struct {
-	ID, TurnID, ChatID, Kind, PromptID, ToolID, ToolName, Title, Question, Mode string
-	Options, Questions, Schema, Resolution, AnsweredOptionIDs                   string
-	Multi                                                                       bool
-	Seq                                                                         int64
-	At                                                                          time.Time
-	ResolvedAt                                                                  *time.Time
-}
-
-type LegacyPrompt struct {
-	RequestID  string    `json:"requestId"`
-	Text       string    `json:"text"`
-	State      string    `json:"state"`
-	ProviderID string    `json:"providerId"`
-	CreatedAt  time.Time `json:"createdAt"`
-	UpdatedAt  time.Time `json:"updatedAt"`
-}
-
-type LegacyChat struct {
-	ChatID        string
-	Conversations []LegacyConversation
-	Turns         []LegacyTurn
-	Tools         []LegacyTool
-	Subagents     []LegacySubagent
-	Interruptions []LegacyInterruption
-	Choices       []LegacyChoice
-	Prompts       []LegacyPrompt
-	Runners       []LegacyRunner
-	Unreadable    []string
-	Partial       []string
-}

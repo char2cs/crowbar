@@ -65,7 +65,7 @@ func TestConvertChat_ATurnBeginsAfterTheOneBeforeItEnds(t *testing.T) {
 
 func TestConvertChat_ARowOfAnUnknownRoleIsSkipped(t *testing.T) {
 	in := chatB()
-	in.Turns = append(in.Turns, LegacyTurn{ID: "x-1", ChatID: in.ChatID, Role: "system", Seq: 9, DisplayOrder: 9, StartedAt: at(9, 20, 0)})
+	in.Turns = append(in.Turns, ChatledgerLegacyTurn{ID: "x-1", ChatID: in.ChatID, Role: "system", Seq: 9, DisplayOrder: 9, StartedAt: at(9, 20, 0)})
 
 	res := convert(t, in, nobody)
 
@@ -94,7 +94,7 @@ func TestConvertChat_AReplyEndsTheTurnAsItsStatusSays(t *testing.T) {
 func TestConvertChat_AReplyWithNoPromptIsATurnAndANoticeOutsideOneAMarker(t *testing.T) {
 	in := chatB()
 	in.Turns = in.Turns[1:2]
-	in.Turns = append([]LegacyTurn{{ID: "n-0", ChatID: in.ChatID, Role: roleNotice, Text: "rate limited", StartedAt: at(9, 0, 30)}}, in.Turns...)
+	in.Turns = append([]ChatledgerLegacyTurn{{ID: "n-0", ChatID: in.ChatID, Role: roleNotice, Text: "rate limited", StartedAt: at(9, 0, 30)}}, in.Turns...)
 	in.Interruptions = nil
 
 	res := convert(t, in, nobody)
@@ -116,7 +116,7 @@ func TestConvertChat_AReplyWithNoIDIsNamedByItsSeq(t *testing.T) {
 func TestConvertChat_ANoticeBeforeAnyTurnNamedByAPromptIsAMarker(t *testing.T) {
 	in := chatB()
 	in.Turns[0].Role = roleNotice
-	in.Prompts = []LegacyPrompt{{RequestID: in.Turns[0].ID, Text: "hi", State: "uncertain", CreatedAt: at(9, 0, 50), UpdatedAt: at(9, 0, 55)}}
+	in.Prompts = []ChatledgerLegacyPrompt{{RequestID: in.Turns[0].ID, Text: "hi", State: "uncertain", CreatedAt: at(9, 0, 50), UpdatedAt: at(9, 0, 55)}}
 
 	res := convert(t, in, nobody)
 

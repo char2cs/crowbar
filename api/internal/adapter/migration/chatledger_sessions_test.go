@@ -27,7 +27,7 @@ func TestConvertChat_BindsTheNewestSessionThatHasTurns(t *testing.T) {
 
 func TestConvertChat_FallsBackToTheLastActiveConversation(t *testing.T) {
 	in := chatB()
-	in.Conversations = append(in.Conversations, LegacyConversation{
+	in.Conversations = append(in.Conversations, ChatledgerLegacyConversation{
 		ChatID: in.ChatID, ProviderID: "codex", SessionID: "S-b0", FirstSeenAt: at(8, 0, 0), LastActiveAt: at(9, 45, 0),
 	})
 
@@ -40,7 +40,13 @@ func TestConvertChat_FallsBackToTheLastActiveConversation(t *testing.T) {
 }
 
 func TestConvertChat_ASessionAnotherChatOwnsIsAConflictMarker(t *testing.T) {
-	owner := func(provider, sessionID string) (string, bool) {
+	owner := func(
+		provider string,
+		sessionID string,
+	) (
+		string,
+		bool,
+	) {
 		return "chat-other", provider == "codex" && sessionID == "S-b"
 	}
 
@@ -57,7 +63,15 @@ func TestConvertChat_ASessionAnotherChatOwnsIsAConflictMarker(t *testing.T) {
 }
 
 func TestConvertChat_ASessionThisChatOwnsStaysBound(t *testing.T) {
-	owner := func(string, string) (string, bool) { return "chat-b", true }
+	owner := func(
+		string,
+		string,
+	) (
+		string,
+		bool,
+	) {
+		return "chat-b", true
+	}
 
 	res := convert(t, chatB(), owner)
 

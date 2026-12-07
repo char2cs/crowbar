@@ -14,19 +14,33 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
-func at(h, m, s int) time.Time { return time.Date(2026, 9, 1, h, m, s, 0, time.UTC) }
+func at(
+	h int,
+	m int,
+	s int,
+) time.Time {
+	return time.Date(2026, 9, 1, h, m, s, 0, time.UTC)
+}
 
 func ptr(t time.Time) *time.Time { return &t }
 
-func chatA() LegacyChat {
+func chatA() ChatledgerLegacyChat {
 	const p, run, chat = "claude", "run-1", "chat-a"
-	turn := func(id, role string, seq, order int64, start time.Time, end *time.Time, text string) LegacyTurn {
-		return LegacyTurn{
+	turn := func(
+		id string,
+		role string,
+		seq int64,
+		order int64,
+		start time.Time,
+		end *time.Time,
+		text string,
+	) ChatledgerLegacyTurn {
+		return ChatledgerLegacyTurn{
 			ID: id, ChatID: chat, Role: role, ProviderID: p, RunnerID: run, SessionID: "S-old",
 			Text: text, Seq: seq, DisplayOrder: order, StartedAt: start, EndedAt: end,
 		}
 	}
-	turns := []LegacyTurn{
+	turns := []ChatledgerLegacyTurn{
 		turn("req-1", roleUser, 1, 1, at(10, 1, 0), nil, "first prompt"),
 		turn("msg-1", roleAssistant, 3, 1, at(10, 2, 0), ptr(at(10, 2, 30)), "first answer"),
 		turn("u-2", roleUser, 4, 2, at(10, 5, 0), nil, "typed in the CLI"),
@@ -37,14 +51,14 @@ func chatA() LegacyChat {
 		turn("n-1", roleNotice, 13, 4, at(10, 16, 0), nil, "usage limit reached"),
 	}
 	turns[1].Effort, turns[1].Plan = "high", `[{"text":"look","status":"completed"}]`
-	return LegacyChat{
+	return ChatledgerLegacyChat{
 		ChatID: chat,
-		Conversations: []LegacyConversation{
+		Conversations: []ChatledgerLegacyConversation{
 			{ChatID: chat, ProviderID: p, SessionID: "S-old", FirstSeenAt: at(10, 0, 0), LastActiveAt: at(10, 30, 0)},
 			{ChatID: chat, ProviderID: p, SessionID: "S-new", FirstSeenAt: at(10, 40, 0), LastActiveAt: at(10, 45, 0)},
 		},
 		Turns: turns,
-		Tools: []LegacyTool{
+		Tools: []ChatledgerLegacyTool{
 			{
 				ID: "t-1", TurnID: "open-chat-a-run-1", ChatID: chat, Name: "Read", Kind: "read", Seq: 2,
 				Locations: `[{"path":"/w/a.go","line":3}]`, RequestRef: "req/t-1", ResultRef: "res/t-1",
@@ -56,42 +70,42 @@ func chatA() LegacyChat {
 				StartedAt: at(10, 5, 40), EndedAt: ptr(at(10, 5, 41)),
 			},
 		},
-		Subagents: []LegacySubagent{
+		Subagents: []ChatledgerLegacySubagent{
 			{
 				ID: "sa-1", TurnID: "msg-2", ChatID: chat, AgentType: "explore", Seq: 5,
 				Messages: `[{"text":"looking"},{"text":"found it"}]`, StartedAt: at(10, 5, 30), EndedAt: ptr(at(10, 5, 50)),
 			},
 			{ID: "sa-2", TurnID: "msg-3", ChatID: chat, AgentType: "general", Seq: 10, StartedAt: at(10, 13, 0)},
 		},
-		Interruptions: []LegacyInterruption{
+		Interruptions: []ChatledgerLegacyInterruption{
 			{ID: "i-2", TurnID: "msg-1", ChatID: chat, Kind: kindPermission, Seq: 2, DisplayOrder: 1, At: at(10, 1, 40)},
 			{
 				ID: "i-1", TurnID: "msg-2", ChatID: chat, Kind: kindCompaction, Seq: 8, DisplayOrder: 2,
 				At: at(10, 7, 0), ResolvedAt: ptr(at(10, 7, 10)),
 			},
 		},
-		Choices: []LegacyChoice{
+		Choices: []ChatledgerLegacyChoice{
 			{
 				ID: "ch-1", TurnID: "msg-1", ChatID: chat, Kind: "tool_permission", ToolID: "t-1", ToolName: "Read",
 				Title: "Allow Read?", Options: `[{"id":"allow","kind":"allow","label":"Allow"}]`, Seq: 2,
 				At: at(10, 1, 40), ResolvedAt: ptr(at(10, 1, 45)), Resolution: "answered", AnsweredOptionIDs: `["allow"]`,
 			},
 		},
-		Prompts: []LegacyPrompt{
+		Prompts: []ChatledgerLegacyPrompt{
 			{RequestID: "req-1", Text: "first prompt", State: "accepted", ProviderID: p, CreatedAt: at(10, 0, 50), UpdatedAt: at(10, 1, 0)},
 			{RequestID: "req-9", Text: "lost prompt", State: "uncertain", ProviderID: p, CreatedAt: at(10, 20, 0), UpdatedAt: at(10, 20, 5)},
 		},
 	}
 }
 
-func chatB() LegacyChat {
+func chatB() ChatledgerLegacyChat {
 	const p, chat = "codex", "chat-b"
-	return LegacyChat{
+	return ChatledgerLegacyChat{
 		ChatID: chat,
-		Conversations: []LegacyConversation{
+		Conversations: []ChatledgerLegacyConversation{
 			{ChatID: chat, ProviderID: p, SessionID: "S-b", FirstSeenAt: at(9, 0, 0), LastActiveAt: at(9, 30, 0)},
 		},
-		Turns: []LegacyTurn{
+		Turns: []ChatledgerLegacyTurn{
 			{ID: "u-b1", ChatID: chat, Role: roleUser, ProviderID: p, RunnerID: "run-b", Text: "hi", Seq: 1, DisplayOrder: 1, StartedAt: at(9, 1, 0)},
 			{
 				ID: "msg-b1", ChatID: chat, Role: roleAssistant, ProviderID: p, RunnerID: "run-b", Text: "hello", Seq: 2, DisplayOrder: 1,
@@ -99,24 +113,39 @@ func chatB() LegacyChat {
 			},
 			{ID: "u-b2", ChatID: chat, Role: roleUser, ProviderID: p, RunnerID: "run-b", Text: "and then", Seq: 3, DisplayOrder: 2, StartedAt: at(9, 10, 0)},
 		},
-		Interruptions: []LegacyInterruption{
+		Interruptions: []ChatledgerLegacyInterruption{
 			{ID: "i-b1", TurnID: "open-chat-b-run-b", ChatID: chat, Kind: kindInferred, Seq: 4, DisplayOrder: 2, At: at(9, 11, 0)},
 		},
 	}
 }
 
-func nobody(string, string) (string, bool) { return "", false }
+func nobody(
+	string,
+	string,
+) (
+	string,
+	bool,
+) {
+	return "", false
+}
 
-func convert(t *testing.T, in LegacyChat, owner Owner) Result {
+func convert(
+	t *testing.T,
+	in ChatledgerLegacyChat,
+	owner ChatledgerOwner,
+) ChatledgerResult {
 	t.Helper()
 	res, err := ConvertChat(in, owner)
 	require.NoError(t, err)
 	return res
 }
 
-func fold(res Result) ledger.State { return ledger.Fold(res.Rows[0].ChatID, res.Rows) }
+func fold(res ChatledgerResult) ledger.State { return ledger.Fold(res.Rows[0].ChatID, res.Rows) }
 
-func rowsOf(res Result, kind ledger.Kind) []ledger.Row {
+func rowsOf(
+	res ChatledgerResult,
+	kind ledger.Kind,
+) []ledger.Row {
 	var out []ledger.Row
 	for _, r := range res.Rows {
 		if r.Kind == kind {
@@ -126,14 +155,21 @@ func rowsOf(res Result, kind ledger.Kind) []ledger.Row {
 	return out
 }
 
-func body[B any](t *testing.T, r ledger.Row) B {
+func body[B any](
+	t *testing.T,
+	r ledger.Row,
+) B {
 	t.Helper()
 	b, err := ledger.DecodeBody[B](r)
 	require.NoError(t, err)
 	return b
 }
 
-func bodies[B any](t *testing.T, res Result, kind ledger.Kind) []B {
+func bodies[B any](
+	t *testing.T,
+	res ChatledgerResult,
+	kind ledger.Kind,
+) []B {
 	t.Helper()
 	var out []B
 	for _, r := range rowsOf(res, kind) {
@@ -143,7 +179,7 @@ func bodies[B any](t *testing.T, res Result, kind ledger.Kind) []B {
 }
 
 func TestConvertChat_IsDeterministic(t *testing.T) {
-	for _, in := range []LegacyChat{chatA(), chatB()} {
+	for _, in := range []ChatledgerLegacyChat{chatA(), chatB()} {
 		first, second := convert(t, in, nobody), convert(t, in, nobody)
 
 		assert.True(t, reflect.DeepEqual(first, second), in.ChatID)
@@ -165,24 +201,24 @@ func TestConvertChat_AChangedConversionRaisesTheConverterVersion(t *testing.T) {
 	damaged.Unreadable = []string{"agent_turns u-9: seq \"x\": not an integer"}
 	damaged.Tools[0].Locations, damaged.Subagents[0].Messages, damaged.Turns[1].Plan = "{", "{", "{"
 	damaged.Choices[0].Options, damaged.Choices[0].AnsweredOptionIDs = "{", "{"
-	damaged.Turns = append(damaged.Turns, LegacyTurn{ID: "x-1", ChatID: "chat-a", Role: "robot", StartedAt: at(10, 50, 0)})
-	damaged.Interruptions = append(damaged.Interruptions, LegacyInterruption{ID: "i-9", ChatID: "chat-a", Kind: "weather"})
-	damaged.Prompts = append(damaged.Prompts, LegacyPrompt{RequestID: "req-q", State: "queued"}, LegacyPrompt{RequestID: "u-2", State: "accepted"})
-	damaged.Conversations = append(damaged.Conversations, LegacyConversation{ChatID: "chat-a", ProviderID: "claude", FirstSeenAt: at(10, 55, 0)})
+	damaged.Turns = append(damaged.Turns, ChatledgerLegacyTurn{ID: "x-1", ChatID: "chat-a", Role: "robot", StartedAt: at(10, 50, 0)})
+	damaged.Interruptions = append(damaged.Interruptions, ChatledgerLegacyInterruption{ID: "i-9", ChatID: "chat-a", Kind: "weather"})
+	damaged.Prompts = append(damaged.Prompts, ChatledgerLegacyPrompt{RequestID: "req-q", State: "queued"}, ChatledgerLegacyPrompt{RequestID: "u-2", State: "accepted"})
+	damaged.Conversations = append(damaged.Conversations, ChatledgerLegacyConversation{ChatID: "chat-a", ProviderID: "claude", FirstSeenAt: at(10, 55, 0)})
 	sum := sha256.New()
-	for _, in := range []LegacyChat{chatA(), chatB(), damaged} {
+	for _, in := range []ChatledgerLegacyChat{chatA(), chatB(), damaged} {
 		raw, err := json.Marshal(convert(t, in, nobody))
 		require.NoError(t, err)
 		sum.Write(raw)
 	}
-	_, err := ConvertChat(LegacyChat{ChatID: "chat-z", Unreadable: []string{"prompt bad.json: unreadable"}}, nobody)
+	_, err := ConvertChat(ChatledgerLegacyChat{ChatID: "chat-z", Unreadable: []string{"prompt bad.json: unreadable"}}, nobody)
 	sum.Write([]byte(err.Error()))
 
 	assert.Equal(t, convertedByVersion[converterVersion], hex.EncodeToString(sum.Sum(nil)))
 }
 
 func TestConvertChat_FoldsToARestingChat(t *testing.T) {
-	for _, in := range []LegacyChat{chatA(), chatB()} {
+	for _, in := range []ChatledgerLegacyChat{chatA(), chatB()} {
 		res := convert(t, in, nobody)
 		st := ledger.State{ChatID: in.ChatID}
 		for i, r := range res.Rows {

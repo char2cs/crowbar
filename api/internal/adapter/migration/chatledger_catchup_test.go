@@ -16,20 +16,28 @@ import (
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func later() LegacyChat {
-	turn := func(id, role string, seq, order int64, start time.Time, end *time.Time, text string) LegacyTurn {
-		return LegacyTurn{
+func later() ChatledgerLegacyChat {
+	turn := func(
+		id string,
+		role string,
+		seq int64,
+		order int64,
+		start time.Time,
+		end *time.Time,
+		text string,
+	) ChatledgerLegacyTurn {
+		return ChatledgerLegacyTurn{
 			ID: id, ChatID: "chat-a", Role: role, ProviderID: "claude", RunnerID: "run-9", SessionID: "S-old",
 			Text: text, Seq: seq, DisplayOrder: order, StartedAt: start, EndedAt: end,
 		}
 	}
-	return LegacyChat{ChatID: "chat-a", Turns: []LegacyTurn{
+	return ChatledgerLegacyChat{ChatID: "chat-a", Turns: []ChatledgerLegacyTurn{
 		turn("u-late", roleUser, 98, 5, at(12, 0, 0), nil, "typed on the older build"),
 		turn("msg-late", roleAssistant, 99, 5, at(12, 1, 0), ptr(at(12, 1, 30)), "answered on the older build"),
 	}}
 }
 
-func both() LegacyChat {
+func both() ChatledgerLegacyChat {
 	all := chatA()
 	all.Turns = append(all.Turns, later().Turns...)
 	return all

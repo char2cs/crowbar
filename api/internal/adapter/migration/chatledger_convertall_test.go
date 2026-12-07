@@ -27,14 +27,26 @@ type fakeLedger struct {
 	folds     int
 }
 
-func (f *fakeLedger) SessionOwner(context.Context, string, string) (string, bool, error) {
+func (f *fakeLedger) SessionOwner(
+	context.Context,
+	string,
+	string,
+) (
+	string,
+	bool,
+	error,
+) {
 	if f.onOwner != nil {
 		f.onOwner()
 	}
 	return "", false, f.ownerErr
 }
 
-func (f *fakeLedger) Import(_ context.Context, chatID string, rows []ledger.Row) error {
+func (f *fakeLedger) Import(
+	_ context.Context,
+	chatID string,
+	rows []ledger.Row,
+) error {
 	if f.onImport != nil {
 		if err := f.onImport(chatID); err != nil {
 			return err
@@ -48,33 +60,84 @@ func (f *fakeLedger) Import(_ context.Context, chatID string, rows []ledger.Row)
 	return nil
 }
 
-func (f *fakeLedger) State(ctx context.Context, chatID string) (ledger.State, error) {
+func (f *fakeLedger) State(
+	ctx context.Context,
+	chatID string,
+) (
+	ledger.State,
+	error,
+) {
 	f.folds++
 	rows, err := f.Read(ctx, chatID, 0, 0)
 	return ledger.Fold(chatID, rows), err
 }
 
-func (f *fakeLedger) Read(_ context.Context, chatID string, _ int64, _ int) ([]ledger.Row, error) {
+func (f *fakeLedger) Read(
+	_ context.Context,
+	chatID string,
+	_ int64,
+	_ int,
+) (
+	[]ledger.Row,
+	error,
+) {
 	return append(slices.Clone(f.importing[chatID]), f.landed[chatID]...), nil
 }
 
-func (f *fakeLedger) Append(context.Context, string, ...ledger.Row) ([]ledger.Row, ledger.State, error) {
+func (f *fakeLedger) Append(
+	context.Context,
+	string,
+	...ledger.Row,
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
 	return nil, ledger.State{}, nil
 }
 
-func (f *fakeLedger) ImportAfter(context.Context, string, int64, []ledger.Row) error { return nil }
+func (f *fakeLedger) ImportAfter(
+	context.Context,
+	string,
+	int64,
+	[]ledger.Row,
+) error {
+	return nil
+}
 
 type marks map[string]migrate.Counts
 
 func (m marks) Settled(string) bool { return false }
 
-func (m marks) Marked(key string) (migrate.Counts, bool) { n, ok := m[key]; return n, ok }
+func (m marks) Marked(key string) (
+	migrate.Counts,
+	bool,
+) {
+	n, ok := m[key]
+	return n, ok
+}
 
-func (m marks) Mark(key string, n migrate.Counts) error { m[key] = n; return nil }
+func (m marks) Mark(
+	key string,
+	n migrate.Counts,
+) error {
+	m[key] = n
+	return nil
+}
 
-func (m marks) Noted(string) (migrate.Note, bool) { return migrate.Note{}, false }
+func (m marks) Noted(string) (
+	migrate.Note,
+	bool,
+) {
+	return migrate.Note{}, false
+}
 
-func (m marks) Note(string, migrate.Note) error { return nil }
+func (m marks) Note(
+	string,
+	migrate.Note,
+) error {
+	return nil
+}
 
 func TestConvertAll_StopsBeforeTheNextChatOnceCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
@@ -82,7 +145,7 @@ func TestConvertAll_StopsBeforeTheNextChatOnceCancelled(t *testing.T) {
 	store := &fakeLedger{onImport: func(string) error { cancel(); return nil }}
 	cp := marks{}
 
-	_, err := convertAll(ctx, slog.Default(), store, cp, inMemory(t, chatB(), chatA()))
+	_, err := convertAll(ctx, slog.Default(), chatledgerStore{store, store}, chatledgerCheckpoints{cp, cp}, inMemory(t, chatB(), chatA()))
 
 	require.ErrorIs(t, err, context.Canceled)
 	assert.Equal(t, []string{"chat-b"}, store.imported, "no chat is imported after the cancel")
@@ -92,7 +155,7 @@ func TestConvertAll_StopsBeforeTheNextChatOnceCancelled(t *testing.T) {
 func TestConvertAll_AsksTheStoreForNoChatsState(t *testing.T) {
 	store := &fakeLedger{}
 
-	_, err := convertAll(context.Background(), slog.Default(), store, marks{}, inMemory(t, chatB(), chatA()))
+	_, err := convertAll(context.Background(), slog.Default(), chatledgerStore{store, store}, chatledgerCheckpoints{marks{}, marks{}}, inMemory(t, chatB(), chatA()))
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"chat-b", "chat-a"}, store.imported)
@@ -104,7 +167,7 @@ func TestConvertAll_ASessionOwnerFailureStopsTheStep(t *testing.T) {
 	store := &fakeLedger{ownerErr: broken}
 	cp := marks{}
 
-	_, err := convertAll(context.Background(), slog.Default(), store, cp, inMemory(t, chatB()))
+	_, err := convertAll(context.Background(), slog.Default(), chatledgerStore{store, store}, chatledgerCheckpoints{cp, cp}, inMemory(t, chatB()))
 
 	require.ErrorIs(t, err, broken)
 	require.NotErrorIs(t, err, errUnconvertible)
@@ -122,7 +185,7 @@ func TestConvertAll_AConversionThatPanicsSkipsOnlyItsChat(t *testing.T) {
 	cp := marks{}
 	log, got := capture(func(r slog.Record) bool { return r.Level == slog.LevelError })
 
-	n, err := convertAll(context.Background(), log, store, cp, inMemory(t, chatB(), chatA()))
+	n, err := convertAll(context.Background(), log, chatledgerStore{store, store}, chatledgerCheckpoints{cp, cp}, inMemory(t, chatB(), chatA()))
 
 	require.NoError(t, err)
 	assert.Equal(t, migrate.Counts{"skipped_chats": 1}, n)
@@ -146,7 +209,7 @@ func TestConvertAll_AChatWhoseImportFailsSkipsOnlyThatChat(t *testing.T) {
 			}}
 			cp := notes{marks: marks{}, notes: map[string]migrate.Note{}}
 
-			n, err := convertAll(context.Background(), slog.Default(), store, cp, inMemory(t, chatB(), chatA()))
+			n, err := convertAll(context.Background(), slog.Default(), chatledgerStore{store, store}, chatledgerCheckpoints{cp, cp}, inMemory(t, chatB(), chatA()))
 
 			require.NoError(t, err)
 			retry := name == "fails"
@@ -166,7 +229,7 @@ func TestConvertAll_EveryImportFailingFailsTheStep(t *testing.T) {
 	store := &fakeLedger{onImport: func(string) error { return full }}
 	cp := notes{marks: marks{}, notes: map[string]migrate.Note{}}
 
-	_, err := convertAll(context.Background(), slog.Default(), store, cp, inMemory(t, chatB(), chatA()))
+	_, err := convertAll(context.Background(), slog.Default(), chatledgerStore{store, store}, chatledgerCheckpoints{cp, cp}, inMemory(t, chatB(), chatA()))
 
 	require.ErrorIs(t, err, full)
 	assert.Empty(t, cp.notes)
@@ -180,7 +243,7 @@ func TestConvertAll_AnImportThatDidNotLandAsConvertedIsSkippedForGood(t *testing
 	cp := notes{marks: marks{}, notes: map[string]migrate.Note{}}
 	log, warned := capture(func(r slog.Record) bool { return strings.HasPrefix(r.Message, "chatledger: skipped a chat") })
 
-	n, err := convertAll(context.Background(), log, store, cp, inMemory(t, chatB(), chatA()))
+	n, err := convertAll(context.Background(), log, chatledgerStore{store, store}, chatledgerCheckpoints{cp, cp}, inMemory(t, chatB(), chatA()))
 
 	require.NoError(t, err)
 	assert.Equal(t, migrate.Counts{"skipped_chats": 1}, n)
@@ -206,26 +269,35 @@ func TestConvertAll_AStoreFaultStopsTheStepAndCostsNoAttempt(t *testing.T) {
 	cp := notes{marks: marks{}, notes: map[string]migrate.Note{}}
 	legacy := inMemory(t, chatB(), chatA())
 
-	_, err := convertAll(context.Background(), slog.Default(), store, cp, legacy)
+	_, err := convertAll(context.Background(), slog.Default(), chatledgerStore{store, store}, chatledgerCheckpoints{cp, cp}, legacy)
 
 	require.ErrorIs(t, err, storeFault(13))
 	assert.Contains(t, cp.marks, "chat-b")
 	assert.Empty(t, cp.notes, "no chat is charged for the store")
 	full = false
-	_, err = convertAll(context.Background(), slog.Default(), store, cp, legacy)
+	_, err = convertAll(context.Background(), slog.Default(), chatledgerStore{store, store}, chatledgerCheckpoints{cp, cp}, legacy)
 	require.NoError(t, err)
 	assert.Contains(t, cp.marks, "chat-a")
 }
 
-func inMemory(t *testing.T, chats ...LegacyChat) legacyHome {
+func inMemory(
+	t *testing.T,
+	chats ...ChatledgerLegacyChat,
+) chatledgerLegacyHome {
 	t.Helper()
-	byID := map[string]LegacyChat{}
+	byID := map[string]ChatledgerLegacyChat{}
 	var ids []string
 	for _, c := range chats {
 		byID[c.ChatID] = c
 		ids = append(ids, c.ChatID)
 	}
-	return legacyHome{ids: ids, load: func(_ context.Context, id string) (LegacyChat, error) {
+	return chatledgerLegacyHome{ids: ids, load: func(
+		_ context.Context,
+		id string,
+	) (
+		ChatledgerLegacyChat,
+		error,
+	) {
 		return byID[id], nil
 	}}
 }
@@ -236,13 +308,19 @@ func TestConvertAll_ReadsOnlyTheChatsItConverts(t *testing.T) {
 	legacy := inMemory(t, chatB(), chatA())
 	load := legacy.load
 	var read []string
-	legacy.load = func(ctx context.Context, id string) (LegacyChat, error) {
+	legacy.load = func(
+		ctx context.Context,
+		id string,
+	) (
+		ChatledgerLegacyChat,
+		error,
+	) {
 		read = append(read, id)
 		return load(ctx, id)
 	}
 	legacy.counts = map[string]int64{"chat-a": 1}
 
-	_, err := convertAll(context.Background(), slog.Default(), store, cp, legacy)
+	_, err := convertAll(context.Background(), slog.Default(), chatledgerStore{store, store}, chatledgerCheckpoints{cp, cp}, legacy)
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"chat-b"}, read)
