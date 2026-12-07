@@ -43,6 +43,7 @@ mod tests {
                 Request::ClockAdvance { millis: 500 },
             ),
             (r#"{"id":5,"op":"screenshot"}"#, 5, Request::Screenshot),
+            (r#"{"id":11,"op":"snapshot"}"#, 11, Request::Snapshot),
             (r#"{"id":6,"op":"quit"}"#, 6, Request::Quit),
         ];
         for (line, id, request) in cases {

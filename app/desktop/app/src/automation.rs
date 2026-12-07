@@ -10,6 +10,7 @@ mod reply;
 mod request;
 mod screenshot;
 mod screenshot_error;
+mod snapshot;
 mod socket;
 
 use std::io;
@@ -21,6 +22,7 @@ use gpui::{AnyWindowHandle, App};
 use crate::adapters::driver_socket;
 pub(crate) use crate::automation::driven_clock::DrivenClock;
 use crate::automation::driver::Driver;
+pub(crate) use crate::automation::snapshot::{Cover, Sources};
 
 const SOCKET_FILE: &str = "driver.sock";
 
