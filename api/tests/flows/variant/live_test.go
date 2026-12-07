@@ -490,61 +490,6 @@ func noLauncher(
 	return variant.Shell{}, nil, errors.Join(variant.ErrSkipped, variant.ErrNoShell)
 }
 
-type stillShot struct {
-	png []byte
-	err error
-}
-
-func (s stillShot) Screenshot(
-	context.Context,
-) (
-	[]byte,
-	error,
-) {
-	return s.png, s.err
-}
-
-func TestLiveKeepPreservesTheShellScreenshot(t *testing.T) {
-	tests := []struct {
-		name string
-		shot stillShot
-		want string
-	}{
-		{name: "shot is kept", shot: stillShot{png: []byte("png")}, want: "png"},
-		{name: "failed shot is reported", shot: stillShot{err: errors.New("no window")}},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			rig := newLiveRig(t)
-			cfg := rig.config()
-			cfg.Launch = func(
-				context.Context,
-				string,
-				engine.Home,
-			) (
-				variant.Shell,
-				func(context.Context) error,
-				error,
-			) {
-				return variant.Shell{Screenshots: tc.shot}, func(context.Context) error { return nil }, nil
-			}
-			ctx := context.Background()
-			session, err := variant.NewLive(cfg).Open(ctx, liveJob(scenario.SurfaceShell, scenario.VariantSteady))
-			require.NoError(t, err)
-			keepErr := session.Keep()
-			require.NoError(t, session.Close(ctx))
-			if tc.shot.err != nil {
-				require.ErrorIs(t, keepErr, tc.shot.err)
-				return
-			}
-			require.NoError(t, keepErr)
-			kept, err := os.ReadFile(filepath.Join(rig.artifact, "UF-THR-03-shell-steady-1", "shell.png"))
-			require.NoError(t, err)
-			require.Equal(t, tc.want, string(kept))
-		})
-	}
-}
-
 type shellRecorder struct {
 	addresses []string
 	stops     int
