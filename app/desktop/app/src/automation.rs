@@ -4,6 +4,7 @@ mod frame;
 mod input;
 mod job;
 mod outcome;
+mod pane;
 mod protocol;
 mod reply;
 mod request;
