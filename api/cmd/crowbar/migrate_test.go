@@ -15,7 +15,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func runMigrate(t *testing.T, args ...string) (string, error) {
+func runMigrate(
+	t *testing.T,
+	args ...string,
+) (
+	string,
+	error,
+) {
 	t.Helper()
 	root := newRootCmd()
 	var out bytes.Buffer
@@ -29,7 +35,6 @@ func runMigrate(t *testing.T, args ...string) (string, error) {
 func TestMigrateCmd_PlanPrintsAndChangesNothingOnDisk(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	t.Setenv(home.EnvVar, h.Root())
-	testutil.WriteFile(t, h, "state/upgrades/chat-types", "")
 	testutil.WriteFile(t, h, "state/view.db", "not a database: the plan must not open it")
 	before := testutil.TreeSnapshot(t, h)
 
@@ -37,12 +42,11 @@ func TestMigrateCmd_PlanPrintsAndChangesNothingOnDisk(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Contains(t, out, "home      "+h.Root())
-	assert.Contains(t, out, "12 pending steps, in execution order")
-	assert.Contains(t, out, "#2 workspace-paths-table   pre-open   layout 0")
-	assert.Contains(t, out, "state/view.db: drop table workspace_paths")
+	assert.Contains(t, out, "8 pending steps, in execution order")
 	assert.Contains(t, out, "#9 ledger-layout   pre-open   layout 0 -> 1")
-	assert.Contains(t, out, "#3 chat-types   post-open   layout 1")
-	assert.Contains(t, out, "delete  state/upgrades/chat-types")
+	assert.Contains(t, out, "#14 spaces   pre-open   layout 1")
+	assert.Contains(t, out, "projects → spaces")
+	assert.Contains(t, out, "#20 drop   pre-open   layout 1 -> 2")
 	assert.Contains(t, out, "state backup  required")
 	assert.Equal(t, before, testutil.TreeSnapshot(t, h))
 	assert.NoDirExists(t, h.MigrateDir())
@@ -62,17 +66,18 @@ func TestMigrateCmd_PlanOfAnUnopenedHomeCreatesNothing(t *testing.T) {
 	assert.NoDirExists(t, h.State())
 }
 
-func TestMigrateCmd_PlanNamesTheChatLedgerStep(t *testing.T) {
+func TestMigrateCmd_PlanNamesTheThreadDataStep(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	t.Setenv(home.EnvVar, h.Root())
-	testutil.WriteFile(t, h, "chats/c1/prompt-requests/r1.json", "{}")
+	testutil.WriteFile(t, h, "state/view.db", "rows")
+	testutil.WriteFile(t, h, "chats/c1/relay/r1.json", "{}")
 	before := testutil.TreeSnapshot(t, h)
 
 	out, err := runMigrate(t, "--plan")
 
 	require.NoError(t, err)
-	assert.Contains(t, out, "#6 chat-ledger   pre-open   layout 1")
-	assert.Contains(t, out, "legacy chats → chat ledger")
+	assert.Contains(t, out, "#18 thread-data   pre-open   layout 1")
+	assert.Contains(t, out, "chats/<id> and terminal buffers → threads/<id>")
 	assert.Equal(t, before, testutil.TreeSnapshot(t, h), "nothing written")
 	assert.NoDirExists(t, h.MigrateDir())
 }
