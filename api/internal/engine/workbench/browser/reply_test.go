@@ -1,4 +1,4 @@
-package model_test
+package browser_test
 
 import (
 	"context"
@@ -12,7 +12,7 @@ func TestCall_ResultIsReturnedToTheCaller(t *testing.T) {
 	attached, peer := attach(bridge)
 	peer.onSend = answerOK(t, attached, `{"tab":"t1"}`)
 
-	out, err := bridge.Call(context.Background(), "chat1", "open", "", nil)
+	out, err := bridge.Do(context.Background(), "chat1", "open", "", nil)
 	require.NoError(t, err)
 	require.JSONEq(t, `{"tab":"t1"}`, string(out))
 }
@@ -22,6 +22,6 @@ func TestCall_PeerErrorSurfaces(t *testing.T) {
 	attached, peer := attach(bridge)
 	peer.onSend = answerErr(t, attached, "page is gone")
 
-	_, err := bridge.Call(context.Background(), "chat1", "open", "", nil)
+	_, err := bridge.Do(context.Background(), "chat1", "open", "", nil)
 	require.ErrorContains(t, err, "page is gone")
 }

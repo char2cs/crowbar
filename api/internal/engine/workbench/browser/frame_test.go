@@ -1,4 +1,4 @@
-package model_test
+package browser_test
 
 import (
 	"testing"

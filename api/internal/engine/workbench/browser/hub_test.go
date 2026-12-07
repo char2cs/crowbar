@@ -1,10 +1,12 @@
-package model_test
+package browser_test
 
 import (
 	"context"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser"
 )
 
 func TestCall_TabRoutesToTheWindowThatOwnsIt(t *testing.T) {
@@ -16,7 +18,7 @@ func TestCall_TabRoutesToTheWindowThatOwnsIt(t *testing.T) {
 	firstPeer.onSend = answerOK(t, first, `{}`)
 	secondPeer.onSend = answerOK(t, second, `{}`)
 
-	_, err := bridge.Call(context.Background(), "chat1", "eval", "one", nil)
+	_, err := bridge.Do(context.Background(), "chat1", "eval", "one", nil)
 	require.NoError(t, err)
 	require.Equal(t, 1, firstPeer.sent())
 	require.Equal(t, 0, secondPeer.sent())
@@ -29,7 +31,7 @@ func TestCall_WithoutATabTheOwnerOfTheThreadsTabsIsAsked(t *testing.T) {
 	first.Receive(tabsFrame(t, "one", "chat1"))
 	firstPeer.onSend = answerOK(t, first, `{}`)
 
-	_, err := bridge.Call(context.Background(), "chat1", "open", "", nil)
+	_, err := bridge.Do(context.Background(), "chat1", "open", "", nil)
 	require.NoError(t, err)
 	require.Equal(t, 1, firstPeer.sent())
 	require.Equal(t, 0, secondPeer.sent())
@@ -42,7 +44,7 @@ func TestCall_ThreadWithNoTabsGoesToTheNewestWindow(t *testing.T) {
 	first.Receive(tabsFrame(t, "one", "chat1"))
 	secondPeer.onSend = answerOK(t, second, `{}`)
 
-	_, err := bridge.Call(context.Background(), "chat2", "open", "", nil)
+	_, err := bridge.Do(context.Background(), "chat2", "open", "", nil)
 	require.NoError(t, err)
 	require.Equal(t, 0, firstPeer.sent())
 	require.Equal(t, 1, secondPeer.sent())
@@ -65,8 +67,8 @@ func TestCall_ForeignOrUnknownTabIsRefusedBeforeAnySend(t *testing.T) {
 			attached.Receive(tabsFrame(t, "mine", "chatA", "theirs", "chatB"))
 			before := peer.sent()
 
-			_, err := bridge.Call(context.Background(), "chatA", "eval", tc.tabID, nil)
-			require.ErrorIs(t, err, errUnknownTab)
+			_, err := bridge.Do(context.Background(), "chatA", "eval", tc.tabID, nil)
+			require.ErrorIs(t, err, browser.ErrUnknownTab)
 			require.Equal(t, before, peer.sent(), "a rejected call must never reach the desktop")
 		})
 	}
@@ -77,7 +79,7 @@ func TestCall_ScopeComesFromTheCallNotTheArgs(t *testing.T) {
 	attached, peer := attach(bridge)
 	peer.onSend = answerOK(t, attached, `{"tab":"t1"}`)
 
-	out, err := bridge.Call(
+	out, err := bridge.Do(
 		context.Background(),
 		"chat1",
 		"open",

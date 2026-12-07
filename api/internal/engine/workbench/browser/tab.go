@@ -1,6 +1,9 @@
-package model
+package browser
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"errors"
+)
 
 type tab struct {
 	threadID string
@@ -26,3 +29,5 @@ func parseTab(
 	}
 	return head.ID, tab{threadID: head.ThreadID, raw: raw}, true
 }
+
+var ErrUnknownTab = errors.New("browser: no such tab in this chat; list the tabs with browser_tabs")

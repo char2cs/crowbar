@@ -1,5 +1,11 @@
 package browser
 
-import "github.com/char2cs/crowbar/api/internal/engine/workbench/browser/internal/model"
+import "errors"
 
-type Peer = model.Peer
+var ErrNoDesktop = errors.New(
+	"browser: the Crowbar desktop app is not connected; browser tools only work while it is running",
+)
+
+type Peer interface {
+	Send(frame []byte) error
+}

@@ -1,21 +1,15 @@
-package model_test
+package browser_test
 
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser/internal/model"
-)
-
-var (
-	errNoDesktop  = errors.New("test: no desktop")
-	errUnknownTab = errors.New("test: unknown tab")
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser"
 )
 
 type fakePeer struct {
@@ -54,12 +48,12 @@ func neverFires(time.Duration) <-chan time.Time {
 	return make(chan time.Time)
 }
 
-func newBridge() model.Bridge {
-	return model.New(neverFires, errNoDesktop, errUnknownTab)
+func newBridge() browser.Bridge {
+	return browser.NewWithTimer(neverFires)
 }
 
-func attach(bridge model.Bridge) (
-	session model.Session,
+func attach(bridge browser.Bridge) (
+	session browser.Session,
 	peer *fakePeer,
 ) {
 	peer = &fakePeer{}
@@ -87,7 +81,7 @@ func tabsFrame(
 
 func replyWith(
 	t *testing.T,
-	attached model.Session,
+	attached browser.Session,
 	body map[string]any,
 ) func(map[string]any) {
 	t.Helper()
@@ -102,7 +96,7 @@ func replyWith(
 
 func answerOK(
 	t *testing.T,
-	attached model.Session,
+	attached browser.Session,
 	result string,
 ) func(map[string]any) {
 	t.Helper()
@@ -111,7 +105,7 @@ func answerOK(
 
 func answerErr(
 	t *testing.T,
-	attached model.Session,
+	attached browser.Session,
 	text string,
 ) func(map[string]any) {
 	t.Helper()
@@ -128,8 +122,8 @@ func TestClose_FailsPendingCallsAndForgetsTabs(t *testing.T) {
 	attached.Receive(tabsFrame(t, "a", "chat1"))
 	peer.onSend = func(map[string]any) { attached.Close() }
 
-	_, err := bridge.Call(context.Background(), "chat1", "eval", "a", nil)
-	require.ErrorIs(t, err, errNoDesktop)
+	_, err := bridge.Do(context.Background(), "chat1", "eval", "a", nil)
+	require.ErrorIs(t, err, browser.ErrNoDesktop)
 	require.JSONEq(t, `[]`, string(bridge.Tabs("chat1")))
 }
 
@@ -138,8 +132,8 @@ func TestClose_LastPeerLeavesNoDesktopToRouteTo(t *testing.T) {
 	attached, _ := attach(bridge)
 	attached.Close()
 
-	_, err := bridge.Call(context.Background(), "chat1", "open", "", nil)
-	require.ErrorIs(t, err, errNoDesktop)
+	_, err := bridge.Do(context.Background(), "chat1", "open", "", nil)
+	require.ErrorIs(t, err, browser.ErrNoDesktop)
 }
 
 func TestReceive_AnotherPeersAnswerDoesNotSettleTheCall(t *testing.T) {
@@ -153,7 +147,7 @@ func TestReceive_AnotherPeersAnswerDoesNotSettleTheCall(t *testing.T) {
 		cancel()
 	}
 
-	out, err := bridge.Call(ctx, "chat1", "eval", "one", nil)
+	out, err := bridge.Do(ctx, "chat1", "eval", "one", nil)
 	require.ErrorIs(t, err, context.Canceled)
 	require.Nil(t, out)
 }

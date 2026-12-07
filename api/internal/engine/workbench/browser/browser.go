@@ -1,21 +1,20 @@
 package browser
 
-import (
-	"errors"
-	"time"
-
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser/internal/model"
-)
-
-var (
-	ErrNoDesktop = errors.New(
-		"browser: the Crowbar desktop app is not connected; browser tools only work while it is running",
-	)
-	ErrUnknownTab = errors.New("browser: no such tab in this chat; list the tabs with browser_tabs")
-)
+import "time"
 
 func New() (
 	bridge Bridge,
 ) {
-	return model.New(time.After, ErrNoDesktop, ErrUnknownTab)
+	return newHub(time.After)
+}
+
+func newHub(
+	after func(time.Duration) <-chan time.Time,
+) (
+	bridge Bridge,
+) {
+	return &hub{
+		pending: map[string]pendingCall{},
+		after:   after,
+	}
 }

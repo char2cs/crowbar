@@ -1,4 +1,4 @@
-package model
+package browser
 
 import (
 	"context"
@@ -18,8 +18,6 @@ type hub struct {
 	pending     map[string]pendingCall
 	nextID      uint64
 	after       func(time.Duration) <-chan time.Time
-	noDesktop   error
-	unknownTab  error
 }
 
 func (h *hub) Attach(peer Peer) (
@@ -48,7 +46,7 @@ func (h *hub) Tabs(threadID string) (
 	return raw
 }
 
-func (h *hub) Call(
+func (h *hub) Do(
 	ctx context.Context,
 	threadID string,
 	op string,
@@ -71,7 +69,7 @@ func (h *hub) Call(
 	h.track(id, call)
 	defer h.forget(id)
 	if sendErr := attached.peer.Send(payload); sendErr != nil {
-		return nil, fmt.Errorf("browser: send %s: %w: %w", op, sendErr, h.noDesktop)
+		return nil, fmt.Errorf("browser: send %s: %w: %w", op, sendErr, ErrNoDesktop)
 	}
 	return h.await(ctx, op, call.replies)
 }
@@ -130,7 +128,7 @@ func (h *hub) tabOwner(
 			return attached, nil
 		}
 	}
-	return nil, h.unknownTab
+	return nil, ErrUnknownTab
 }
 
 func (h *hub) defaultOwner(threadID string) (
@@ -138,7 +136,7 @@ func (h *hub) defaultOwner(threadID string) (
 	err error,
 ) {
 	if len(h.attachments) == 0 {
-		return nil, h.noDesktop
+		return nil, ErrNoDesktop
 	}
 	for _, attached := range h.attachments {
 		if len(attached.tabsOf(threadID)) > 0 {

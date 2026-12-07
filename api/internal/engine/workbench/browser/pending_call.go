@@ -1,4 +1,4 @@
-package model
+package browser
 
 type pendingCall struct {
 	attachment *attachment

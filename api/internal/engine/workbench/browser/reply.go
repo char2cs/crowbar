@@ -1,4 +1,4 @@
-package model
+package browser
 
 import (
 	"encoding/json"

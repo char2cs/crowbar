@@ -1,4 +1,4 @@
-package model_test
+package browser_test
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/browser"
 )
 
 const expectedCap = 60 * time.Second
@@ -18,7 +18,7 @@ func TestCall_CancelledContextEndsTheWait(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	peer.onSend = func(map[string]any) { cancel() }
 
-	_, err := bridge.Call(ctx, "chat1", "open", "", nil)
+	_, err := bridge.Do(ctx, "chat1", "open", "", nil)
 	require.ErrorIs(t, err, context.Canceled)
 }
 
@@ -26,13 +26,13 @@ func TestCall_NoAnswerWithinTheCapEndsWithDeadline(t *testing.T) {
 	var waited time.Duration
 	expired := make(chan time.Time, 1)
 	expired <- time.Time{}
-	bridge := model.New(func(d time.Duration) <-chan time.Time {
+	bridge := browser.NewWithTimer(func(d time.Duration) <-chan time.Time {
 		waited = d
 		return expired
-	}, errNoDesktop, errUnknownTab)
+	})
 	attach(bridge)
 
-	_, err := bridge.Call(context.Background(), "chat1", "open", "", nil)
+	_, err := bridge.Do(context.Background(), "chat1", "open", "", nil)
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 	require.Equal(t, expectedCap, waited)
 }

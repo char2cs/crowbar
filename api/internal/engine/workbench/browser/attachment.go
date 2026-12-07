@@ -1,4 +1,4 @@
-package model
+package browser
 
 import "encoding/json"
 
@@ -23,7 +23,7 @@ func (a *attachment) Receive(raw []byte) {
 
 func (a *attachment) Close() {
 	for _, call := range a.hub.release(a) {
-		call.deliver(reply{err: a.hub.noDesktop})
+		call.deliver(reply{err: ErrNoDesktop})
 	}
 }
 
