@@ -1,0 +1,41 @@
+package migration_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/migration"
+)
+
+func TestTallyKeepsSkippedChatsOutOfThreads(t *testing.T) {
+	t.Parallel()
+	home, counts := smallCorpus(t)
+	stored := count(t, stateFile(home, "store", "agent_chat.db"), "SELECT COUNT(*) FROM agent_chats_read")
+	require.Equal(t, stored, counts.Threads+counts.Skipped)
+
+	_, more := generated(t, migration.CorpusSpec{Seed: 1, Threads: smallThreads + 25})
+	require.Equal(t, counts.Skipped, more.Skipped)
+	require.Equal(t, counts.Threads+25, more.Threads)
+}
+
+func TestTallyCountsFilesByKind(t *testing.T) {
+	t.Parallel()
+	_, counts := smallCorpus(t)
+	cases := []struct {
+		name string
+		got  int
+		want int
+	}{
+		{"attachments", counts.Attachments, 1},
+		{"relay files", counts.RelayFiles, 1},
+		{"prompt files", counts.PromptFiles, 1},
+		{"terminal buffers", counts.TerminalBuffers, counts.TerminalThreads},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			require.Equal(t, tc.want, tc.got)
+		})
+	}
+}

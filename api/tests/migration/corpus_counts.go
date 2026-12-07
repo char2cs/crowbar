@@ -1,0 +1,41 @@
+package migration
+
+type CorpusCounts struct {
+	Spaces             int
+	DeletingSpaces     int
+	OutsidePathRepos   int
+	Repos              int
+	DeletingRepos      int
+	IconedRepos        int
+	UserFolders        int
+	DefaultCheckouts   int
+	Worktrees          int
+	ImportLocked       int
+	HeldPlaceholders   int
+	UnheldPlaceholders int
+	Tombstones         int
+	HiddenTombstones   int
+	Flattened          int
+	Detached           int
+	Rehung             int
+	DroppedOrphans     int
+	UnknownShapes      int
+	Folders            int
+	Threads            int
+	Placements         int
+	Skipped            int
+	Unplaced           int
+	NestedChats        int
+	TerminalThreads    int
+	PendingBranchOuts  int
+	PendingMoves       int
+	HandOffs           int
+	FailedOperations   int
+	DroppedOperations  int
+	ReviewThreads      int
+	ViewedMarks        int
+	Attachments        int
+	RelayFiles         int
+	PromptFiles        int
+	TerminalBuffers    int
+}
