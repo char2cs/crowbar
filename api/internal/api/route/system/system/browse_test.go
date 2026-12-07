@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/system/system"
+	"github.com/char2cs/crowbar/api/internal/core/perf"
 )
 
 type browseEnvelope struct {
@@ -24,7 +25,7 @@ type browseEnvelope struct {
 func browseRouter() *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	system.Register(r.Group("/"))
+	system.Register(r.Group("/"), perf.New())
 	return r
 }
 

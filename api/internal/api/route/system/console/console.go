@@ -12,9 +12,5 @@ func Register(
 	rg *gin.RouterGroup,
 	logs logring.Ring,
 ) {
-	ringInjected := logs != nil
-	if !ringInjected {
-		return
-	}
 	rg.GET(logsRoute, handler{ring: logs}.serve)
 }
