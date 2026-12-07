@@ -28,7 +28,6 @@ type bench struct {
 	clock       func() time.Time
 	log         *slog.Logger
 	free        FreeBytesFunc
-	haveGit     func() bool
 	implemented func(number int) bool
 	explain     func(error) (string, bool)
 }
@@ -42,14 +41,14 @@ func newBench(
 	require.NoError(tb, err)
 	return &bench{
 		tb: tb, home: testutil.FixtureHome(tb), cat: cat, clock: tickingClock(),
-		free: plentyOfDisk, haveGit: func() bool { return true }, implemented: func(int) bool { return true },
+		free: plentyOfDisk, implemented: func(int) bool { return true },
 	}
 }
 
 func (b *bench) begin() *Session {
 	b.tb.Helper()
 	s, err := Begin(context.Background(), b.home, b.cat, Options{
-		Version: "v-test", Clock: b.clock, Log: b.log, FreeBytes: b.free, HaveGit: b.haveGit, Explain: b.explain,
+		Version: "v-test", Clock: b.clock, Log: b.log, FreeBytes: b.free, Explain: b.explain,
 	})
 	require.NoError(b.tb, err)
 	b.tb.Cleanup(func() {

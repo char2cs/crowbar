@@ -36,7 +36,7 @@ func planStep(
 
 func (b *bench) inspect() (Report, error) {
 	b.tb.Helper()
-	return Inspect(context.Background(), b.home, b.cat, b.implemented, Options{FreeBytes: b.free, HaveGit: b.haveGit, Explain: b.explain})
+	return Inspect(context.Background(), b.home, b.cat, b.implemented, Options{FreeBytes: b.free, Explain: b.explain})
 }
 
 func TestInspect_IsReadOnly(t *testing.T) {
