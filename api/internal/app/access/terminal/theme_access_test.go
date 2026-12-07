@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	accessterminal "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
@@ -41,14 +42,14 @@ func TestTheme(t *testing.T) {
 		name    string
 		engine  *fakeHostTheme
 		set     workbench.Theme
-		want    workbench.Theme
+		want    model.TerminalThemeView
 		wantErr error
 	}{
 		{
 			name:   "set is read back",
 			engine: &fakeHostTheme{},
 			set:    workbench.Theme{Background: "#000000", Foreground: "#ffffff"},
-			want:   workbench.Theme{Background: "#000000", Foreground: "#ffffff"},
+			want:   model.TerminalThemeView{Background: "#000000", Foreground: "#ffffff"},
 		},
 		{
 			name:    "unparseable theme is refused",

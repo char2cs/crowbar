@@ -3,6 +3,7 @@ package terminal
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
@@ -19,10 +20,14 @@ func NewTheme(
 func (t themeAccess) Get(
 	ctx context.Context,
 ) (
-	workbench.Theme,
+	model.TerminalThemeView,
 	error,
 ) {
-	return t.engine.HostTheme(ctx)
+	theme, err := t.engine.HostTheme(ctx)
+	if err != nil {
+		return model.TerminalThemeView{}, err
+	}
+	return themeViewOf(theme), nil
 }
 
 func (t themeAccess) Set(

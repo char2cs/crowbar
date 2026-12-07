@@ -6,11 +6,18 @@ import (
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
-type ProfileLister interface {
+type ProfileReader interface {
 	ListProfiles(
 		ctx context.Context,
 	) (
 		[]workbench.Profile,
+		error,
+	)
+	GetProfile(
+		ctx context.Context,
+		id string,
+	) (
+		workbench.Profile,
 		error,
 	)
 }
