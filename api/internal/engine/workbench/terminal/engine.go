@@ -1,6 +1,9 @@
 package terminal
 
-import "sync"
+import (
+	"sync"
+	"time"
+)
 
 type Engine struct {
 	profileReader ProfileReader
@@ -12,5 +15,15 @@ type Engine struct {
 	entries map[string]*sessionEntry
 	byOwner map[string]map[string]*sessionEntry
 
+	sessions SessionStore
+	home     string
+	clock    func() time.Time
+	limits   Limits
+
 	reaps reapTracker
+
+	stop         chan struct{}
+	stopOnce     sync.Once
+	maintDone    chan struct{}
+	releaseTicks func()
 }

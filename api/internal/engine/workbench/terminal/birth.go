@@ -41,13 +41,15 @@ func (e *Engine) admit() error {
 }
 
 func (e *Engine) startReaper(
+	ctx context.Context,
 	ent *sessionEntry,
 	s *session.Session,
 ) {
-	go e.reap(ent, s)
+	go e.reap(context.WithoutCancel(ctx), ent, s)
 }
 
 func (e *Engine) reap(
+	ctx context.Context,
 	ent *sessionEntry,
 	s *session.Session,
 ) {
@@ -57,7 +59,7 @@ func (e *Engine) reap(
 	ent.mu.Lock()
 	var effects []func()
 	if ent.state == stateLive && ent.sess.Load() == s {
-		effects = e.endLocked(ent, stateExited, s.ExitCode())
+		effects = e.endLocked(ctx, ent, stateExited, s.ExitCode())
 	}
 	ent.mu.Unlock()
 	runEffects(effects)
@@ -124,12 +126,13 @@ func (e *Engine) profileFor(
 }
 
 func (e *Engine) adopt(
+	ctx context.Context,
 	ent *sessionEntry,
 	s *session.Session,
 ) {
 	ent.sess.Store(s)
 	e.register(ent)
-	e.startReaper(ent, s)
+	e.startReaper(ctx, ent, s)
 	e.reaps.settle()
 }
 
@@ -156,7 +159,7 @@ func (e *Engine) Create(
 		e.reaps.abandon()
 		return "", fmt.Errorf("terminal: create: %w", err)
 	}
-	e.adopt(&sessionEntry{
+	e.adopt(ctx, &sessionEntry{
 		id:        sessionID,
 		owner:     owner,
 		state:     stateLive,
@@ -203,7 +206,7 @@ func (e *Engine) CreateCommand(
 		e.reaps.abandon()
 		return "", commandFailure(argv, err)
 	}
-	e.adopt(&sessionEntry{
+	e.adopt(ctx, &sessionEntry{
 		id:      sessionID,
 		owner:   Owner{SpaceID: spaceID},
 		command: true,

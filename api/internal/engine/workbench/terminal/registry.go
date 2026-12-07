@@ -83,6 +83,32 @@ func (e *Engine) ListSessionsForSpace(
 	return e.sessionsOf(spaceID)
 }
 
+func (e *Engine) KillForThread(
+	ctx context.Context,
+	threadID string,
+) {
+	for _, ent := range e.threadEntries(threadID) {
+		ent.mu.Lock()
+		effects := e.killLocked(ctx, ent)
+		ent.mu.Unlock()
+		runEffects(effects)
+	}
+}
+
+func (e *Engine) threadEntries(
+	threadID string,
+) []*sessionEntry {
+	if threadID == "" {
+		return nil
+	}
+	e.regMu.RLock()
+	defer e.regMu.RUnlock()
+	return slices.DeleteFunc(
+		slices.Collect(maps.Values(e.byOwner[threadID])),
+		func(ent *sessionEntry) bool { return ent.owner.ThreadID != threadID },
+	)
+}
+
 func (e *Engine) sessionsOf(
 	key string,
 ) []string {

@@ -44,6 +44,7 @@ func (e *Engine) Attach(
 	e.readPump(ctx, reader, s)
 	s.Detach(frames)
 	<-writeDone
+	e.persistOnDetach(ctx, ent, s)
 	return nil
 }
 
