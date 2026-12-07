@@ -12,8 +12,7 @@ type Access interface {
 		threadID string,
 		req model.SearchRequestView,
 	) (
-		results []model.SearchResultView,
-		truncated bool,
+		result model.SearchResultView,
 		err error,
 	)
 	Replace(

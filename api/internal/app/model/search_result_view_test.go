@@ -18,8 +18,17 @@ func TestSearchResultViewEncodes(t *testing.T) {
 	}{
 		{
 			"match",
-			model.SearchResultView{FilePath: "a.go", LineNumber: 3, LineText: "needle", MatchStart: 0, MatchEnd: 6},
-			`{"filePath":"a.go","lineNumber":3,"lineText":"needle","matchStart":0,"matchEnd":6}`,
+			model.SearchResultView{
+				Results: []model.SearchHitView{
+					{FilePath: "a.go", LineNumber: 3, LineText: "needle", MatchStart: 0, MatchEnd: 6},
+				},
+			},
+			`{"results":[{"filePath":"a.go","lineNumber":3,"lineText":"needle","matchStart":0,"matchEnd":6}],"truncated":false}`,
+		},
+		{
+			"truncated",
+			model.SearchResultView{Results: []model.SearchHitView{}, Truncated: true},
+			`{"results":[],"truncated":true}`,
 		},
 	}
 	for _, tc := range tests {

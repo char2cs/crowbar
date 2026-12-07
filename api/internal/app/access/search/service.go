@@ -29,19 +29,18 @@ func (s *service) Search(
 	threadID string,
 	req model.SearchRequestView,
 ) (
-	results []model.SearchResultView,
-	truncated bool,
+	result model.SearchResultView,
 	err error,
 ) {
 	place, skip, err := s.scope(ctx, threadID)
 	if err != nil {
-		return nil, false, err
+		return model.SearchResultView{}, err
 	}
 	resp, err := workbench.Search(ctx, place.Root, searchRequest(req), skip)
 	if err != nil {
-		return nil, false, err
+		return model.SearchResultView{}, err
 	}
-	return resultViews(resp), resp.Truncated, nil
+	return resultView(resp), nil
 }
 
 func (s *service) Replace(
@@ -127,19 +126,20 @@ func replaceRequest(
 	}
 }
 
-func resultViews(
+func resultView(
 	resp workbench.SearchResponse,
 ) (
-	views []model.SearchResultView,
+	view model.SearchResultView,
 ) {
-	for _, result := range resp.Results {
-		views = append(views, model.SearchResultView{
-			FilePath:   result.FilePath,
-			LineNumber: result.LineNumber,
-			LineText:   result.LineText,
-			MatchStart: result.MatchStart,
-			MatchEnd:   result.MatchEnd,
+	view = model.SearchResultView{Results: []model.SearchHitView{}, Truncated: resp.Truncated}
+	for _, hit := range resp.Results {
+		view.Results = append(view.Results, model.SearchHitView{
+			FilePath:   hit.FilePath,
+			LineNumber: hit.LineNumber,
+			LineText:   hit.LineText,
+			MatchStart: hit.MatchStart,
+			MatchEnd:   hit.MatchEnd,
 		})
 	}
-	return views
+	return view
 }

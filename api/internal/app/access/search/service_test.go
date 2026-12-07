@@ -140,9 +140,9 @@ func newAccess(
 }
 
 func found(
-	results []model.SearchResultView,
+	hits []model.SearchHitView,
 ) (paths []string) {
-	for _, r := range results {
+	for _, r := range hits {
 		paths = append(paths, r.FilePath)
 	}
 	return paths
@@ -175,10 +175,10 @@ func TestSearch_SkipsMatcherExclusions(
 			var bases []string
 			acc := newAccess(fakeFolders{place: access.Place{Root: root, Space: space}}, fakeConstraints{}, tc.names, &bases)
 
-			results, _, err := acc.Search(context.Background(), threadID, model.SearchRequestView{Query: "needle"})
+			result, err := acc.Search(context.Background(), threadID, model.SearchRequestView{Query: "needle"})
 
 			require.NoError(t, err)
-			assert.ElementsMatch(t, tc.want, found(results))
+			assert.ElementsMatch(t, tc.want, found(result.Results))
 		})
 	}
 }
@@ -197,7 +197,7 @@ func TestSearch_PassesOnlyRelatedOwnedFolderPatterns(
 	var bases []string
 	acc := newAccess(fakeFolders{place: access.Place{Root: root, Space: space}, sources: sources}, fakeConstraints{}, nil, &bases)
 
-	_, _, err := acc.Search(context.Background(), threadID, model.SearchRequestView{Query: "needle"})
+	_, err := acc.Search(context.Background(), threadID, model.SearchRequestView{Query: "needle"})
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{root, filepath.Join(root, "sub"), filepath.Dir(root)}, bases)
@@ -221,7 +221,7 @@ func TestSearch_Failures(
 			var bases []string
 			acc := newAccess(tc.folders, fakeConstraints{}, nil, &bases)
 
-			_, _, err := acc.Search(context.Background(), threadID, tc.req)
+			_, err := acc.Search(context.Background(), threadID, tc.req)
 
 			require.ErrorIs(t, err, tc.wantErr)
 		})
