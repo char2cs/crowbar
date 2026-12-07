@@ -1,0 +1,252 @@
+version: 3
+
+events:
+  session_start:
+    direction: in
+    required: [session_id]
+    optional: [model, reason]
+
+  user_prompt:
+    direction: in
+    required: []
+    optional: [session_id, message, scope_id, turn_id]
+
+  turn_stop:
+    direction: in
+    required: [message]
+    optional: [session_id, effort, turn_id, turn_status]
+    extras: [status_map, opens_turn]
+
+  turn_failed:
+    direction: in
+    required: [reason]
+    optional: [session_id, message, detail, turn_id, failure_kind]
+    extras: [status_map]
+
+  tool_pre:
+    direction: in
+    required: []
+    optional: [session_id, turn_id, tool_id, tool_name, tool_kind, tool_target, tool_input, edit_before, edit_after, spawns_scope, addresses_scope, scope_id, tool_title, mcp_server, mcp_tool, exit_code, interrupted, cwd, shell_ref]
+    extras: [kind_map, locations, diff_files, opens_turn]
+    replies: [deny]
+
+  tool_post:
+    direction: in
+    extras: [status_map, kind_map, shell_kind_map, locations, patch, diff_files]
+    required: []
+    optional:
+      - session_id
+      - turn_id
+      - tool_id
+      - tool_name
+      - tool_kind
+      - tool_target
+      - tool_input
+      - tool_result
+      - tool_output
+      - tool_status
+      - duration_ms
+      - spawns_scope
+      - addresses_scope
+      - spawns_shell
+      - stops_shell
+      - shell_kind
+      - shell_persistent
+      - shell_timeout_ms
+      - shell_ref
+      - scope_id
+      - tool_title
+      - mcp_server
+      - mcp_tool
+      - exit_code
+      - interrupted
+      - cwd
+
+  tool_fail:
+    direction: in
+    extras: [status_map, kind_map, locations, diff_files]
+    required: []
+    optional:
+      - session_id
+      - turn_id
+      - tool_id
+      - tool_name
+      - tool_kind
+      - tool_target
+      - tool_input
+      - tool_result
+      - tool_output
+      - tool_error
+      - tool_status
+      - duration_ms
+      - spawns_scope
+      - addresses_scope
+      - shell_ref
+      - scope_id
+      - tool_title
+      - mcp_server
+      - mcp_tool
+      - exit_code
+      - interrupted
+      - cwd
+
+  subagent_pre:
+    direction: in
+    required: []
+    optional: [session_id, scope_id, agent_type, title]
+
+  subagent_post:
+    direction: in
+    required: []
+    optional: [session_id, scope_id, agent_type, title, status, result, usage.tokens, usage.tool_uses, usage.duration]
+    extras: [status_map]
+
+  subagent_result:
+    direction: in
+    required: []
+    optional: [session_id, scope_id, status, result, turn_id, usage.tokens, usage.tool_uses, usage.duration]
+    extras: [status_map]
+
+  plan_step:
+    direction: in
+    required: []
+    optional: [session_id, scope_id, step_id, text, detail, status]
+    extras: [status_map]
+
+  notification:
+    direction: in
+    required: []
+    optional: [session_id, message]
+
+  warning:
+    direction: in
+    required: []
+    optional: [session_id, message]
+
+  message_delta:
+    direction: in
+    required: [message_id, text]
+    optional: [session_id, turn_id, index, final]
+    extras: [ends_at_action, opens_turn]
+
+  reasoning_delta:
+    direction: in
+    required: [text]
+    optional: [session_id, message_id, turn_id, index, final]
+
+  terminal_input:
+    direction: in
+    required: [tool_id]
+    optional: [session_id, shell_ref, turn_id]
+
+  tool_output_delta:
+    direction: in
+    required: [text]
+    optional: [session_id, message_id, turn_id, index, final]
+
+  plan_update:
+    direction: in
+    required: []
+    optional: [session_id, turn_id, message]
+    extras: [steps]
+
+  message_complete:
+    direction: in
+    required: [message_id, text]
+    optional: [session_id, turn_id, phase]
+
+  diff_update:
+    direction: in
+    required: [text]
+    optional: [session_id, turn_id, message_id]
+
+  session_end:
+    direction: in
+    required: []
+    optional: [session_id, reason]
+
+  idle:
+    direction: in
+    required: []
+    optional: [session_id]
+
+  compact_pre:
+    direction: in
+    required: []
+    optional: [session_id, trigger, turn_id]
+
+  compact_post:
+    direction: in
+    required: []
+    optional: [session_id, trigger, turn_id]
+
+  telemetry:
+    direction: in
+    required: []
+    optional:
+      - session_id
+      - context.capacity_tokens
+      - context.used_tokens
+      - context.used_percent
+      - context.remaining_percent
+      - cost.total_usd
+      - cost.api_duration_ms
+      - model.id
+      - model.display_name
+      - input_tokens
+      - output_tokens
+    extras: [rate_limits]
+
+  permission:
+    direction: ask
+    required: []
+    optional:
+      - prompt_id
+      - session_id
+      - ask_id
+      - message
+      - tool_name
+      - tool_target
+      - tool_input
+      - mcp_server
+      - suggestions
+      - suggestion_type
+      - suggestion_description
+      - suggestion_label.*
+      - questions
+      - question_title
+      - question_id
+      - question_text
+      - question_options
+      - question_choices
+      - question_multi
+      - option_label
+      - option_description
+    extras: [answers_into]
+    replies: [allow, deny, answer, suggestion]
+
+  elicitation:
+    direction: ask
+    required: []
+    optional: [session_id, prompt_id, ask_id, message, mode, schema, mcp_server]
+    replies: [accept, decline, cancel]
+
+  prompt:
+    direction: out
+    required: [text]
+    optional: [session_id, cwd, context, call_id, "permission.*", "model.*", crowbar, relay_id, relay_token_file, daemon_host, crowbar_home]
+
+  interrupt:
+    direction: out
+    required: []
+    optional: [session_id, turn_id, call_id]
+
+  compact_start:
+    direction: out
+    required: []
+    optional: [session_id, call_id]
+
+  shell_stop:
+    direction: out
+    required: []
+    optional: [session_id, shell_id, call_id]

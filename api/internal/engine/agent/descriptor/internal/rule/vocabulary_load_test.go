@@ -28,3 +28,12 @@ func TestLoadVocabulary_RejectsAVocabularyThatIsEmptyOrMalformed(t *testing.T) {
 		})
 	}
 }
+
+func TestLoad_ReturnsTheEmbeddedVocabulary(t *testing.T) {
+	v, err := rule.Load()
+
+	require.NoError(t, err)
+	assert.Equal(t, 3, v.Version)
+	assert.Contains(t, v.Events, "session_start")
+	assert.Equal(t, "in", v.Events["session_start"].Direction)
+}

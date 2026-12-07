@@ -1,10 +1,21 @@
 package rule
 
 import (
+	_ "embed"
 	"fmt"
 
 	"gopkg.in/yaml.v3"
 )
+
+//go:embed vocabulary.yaml
+var vocabularyYAML []byte
+
+func Load() (
+	v Vocabulary,
+	err error,
+) {
+	return LoadVocabulary(vocabularyYAML)
+}
 
 func LoadVocabulary(raw []byte) (
 	v Vocabulary,
