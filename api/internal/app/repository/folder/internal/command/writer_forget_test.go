@@ -18,7 +18,7 @@ func TestWriter_ForgetRemovesOnlyThatSpacesData(t *testing.T) {
 	image := []byte("space icon")
 	for _, space := range []string{testSpace, otherSpace} {
 		w.upsertOwned(t, space, space+"-own", "key")
-		require.NoError(t, w.writer.Place(ctx, space, domain.ThreadID("t-"+space), folder.Placement{Folder: space + "-own"}))
+		require.NoError(t, w.writer.Place(ctx, space, domain.ThreadID("t-"+space), folder.Placement{Folder: space + "-own"}, workingSet{}))
 	}
 	_, err := w.writer.PutIcon(ctx, testSpace, extensionOwner(t, gitOwner), testSpace+"-own", image)
 	require.NoError(t, err)

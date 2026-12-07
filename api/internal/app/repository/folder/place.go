@@ -13,10 +13,12 @@ type Place interface {
 		space string,
 		thread domain.ThreadID,
 		at domainfolder.Placement,
+		working domainfolder.Working,
 	) error
 	Drop(
 		ctx context.Context,
 		space string,
 		thread domain.ThreadID,
+		working domainfolder.Working,
 	) error
 }

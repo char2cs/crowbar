@@ -174,8 +174,8 @@ func TestPlacements_ReadWhatPlaceWrote(t *testing.T) {
 	repo := open(t)
 	_, err := repo.Create(ctx, space, "u-a", noParent, "A", 0)
 	require.NoError(t, err)
-	require.NoError(t, repo.Place(ctx, space, "t1", domainfolder.Placement{Folder: "u-a"}))
-	require.NoError(t, repo.Place(ctx, space, "t2", domainfolder.Placement{Folder: "u-a"}))
+	require.NoError(t, repo.Place(ctx, space, "t1", domainfolder.Placement{Folder: "u-a"}, idle{}))
+	require.NoError(t, repo.Place(ctx, space, "t2", domainfolder.Placement{Folder: "u-a"}, idle{}))
 
 	one, found, err := repo.Placement(ctx, space, "t1")
 	require.NoError(t, err)
@@ -192,7 +192,7 @@ func TestPlacements_ReadWhatPlaceWrote(t *testing.T) {
 	assert.Len(t, many, 2)
 	assert.Equal(t, []domain.ThreadID{"t1"}, orphans)
 
-	require.NoError(t, repo.Drop(ctx, space, "t1"))
+	require.NoError(t, repo.Drop(ctx, space, "t1", idle{}))
 	_, found, err = repo.Placement(ctx, space, "t1")
 	require.NoError(t, err)
 	assert.False(t, found)
@@ -276,7 +276,7 @@ func TestForget_RemovesTheSpaceAndKeepsTheOthers(t *testing.T) {
 	for _, name := range []string{space, other} {
 		_, err := repo.Create(ctx, name, name+"-u", noParent, "U", 0)
 		require.NoError(t, err)
-		require.NoError(t, repo.Place(ctx, name, "t-"+domain.ThreadID(name), domainfolder.Placement{Folder: name + "-u"}))
+		require.NoError(t, repo.Place(ctx, name, "t-"+domain.ThreadID(name), domainfolder.Placement{Folder: name + "-u"}, idle{}))
 	}
 
 	require.NoError(t, repo.Forget(ctx, space))

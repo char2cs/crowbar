@@ -174,7 +174,7 @@ func (w writing) everyCommand(
 		},
 		func(i int) error {
 			thread := domain.ThreadID(fmt.Sprintf("t-%d", i))
-			return w.writer.Place(ctx, testSpace, thread, folder.Placement{Folder: "home", Order: endOfLevel})
+			return w.writer.Place(ctx, testSpace, thread, folder.Placement{Folder: "home", Order: endOfLevel}, workingSet{})
 		},
 		func(i int) error {
 			_, err := w.writer.Allocate(ctx, testSpace, extension, "work", fmt.Sprintf("call-%d", i))

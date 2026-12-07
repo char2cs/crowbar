@@ -12,8 +12,9 @@ func (w *Writer) Place(
 	space string,
 	thread domain.ThreadID,
 	at folder.Placement,
+	working folder.Working,
 ) error {
-	_, err := w.send(ctx, PlaceThread(space, thread, at, writerIdle(nobodyWorking)))
+	_, err := w.send(ctx, PlaceThread(space, thread, at, working))
 	return err
 }
 
@@ -21,7 +22,8 @@ func (w *Writer) Drop(
 	ctx context.Context,
 	space string,
 	thread domain.ThreadID,
+	working folder.Working,
 ) error {
-	_, err := w.send(ctx, DropThread(space, thread, writerIdle(nobodyWorking)))
+	_, err := w.send(ctx, DropThread(space, thread, working))
 	return err
 }
