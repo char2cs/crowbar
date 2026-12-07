@@ -1,0 +1,81 @@
+package grant
+
+import (
+	"maps"
+	"slices"
+)
+
+func Diff(
+	previous Ask,
+	next Ask,
+) Change {
+	return Change{
+		Grants:    addedGrants(previous, next),
+		Templates: changedTemplates(previous, next),
+		Tools:     changedTools(previous, next),
+	}
+}
+
+func addedGrants(
+	previous Ask,
+	next Ask,
+) (
+	added []Capability,
+) {
+	for _, capability := range unique(next.Capabilities) {
+		if !slices.Contains(previous.Capabilities, capability) {
+			added = append(added, capability)
+		}
+	}
+	return added
+}
+
+func changedTemplates(
+	previous Ask,
+	next Ask,
+) (
+	changed []string,
+) {
+	for _, name := range slices.Sorted(maps.Keys(next.Templates)) {
+		before, known := previous.Templates[name]
+		if !known || !sameTemplate(before, next.Templates[name]) {
+			changed = append(changed, name)
+		}
+	}
+	return changed
+}
+
+func changedTools(
+	previous Ask,
+	next Ask,
+) (
+	changed []string,
+) {
+	for _, tool := range next.Tools {
+		index := slices.IndexFunc(previous.Tools, func(before Tool) bool {
+			return before.Name == tool.Name
+		})
+		if index < 0 || previous.Tools[index] != tool {
+			changed = append(changed, tool.Name)
+		}
+	}
+	slices.Sort(changed)
+	return changed
+}
+
+func sameTemplate(
+	left Template,
+	right Template,
+) bool {
+	return left.Program == right.Program &&
+		sameSet(left.DenyArgs, right.DenyArgs) &&
+		sameSet(left.AllowConfig, right.AllowConfig) &&
+		sameSet(left.Env, right.Env)
+}
+
+func sameSet(
+	left []string,
+	right []string,
+) bool {
+	return slices.Equal(unique(left), unique(right))
+}
