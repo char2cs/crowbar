@@ -1,0 +1,18 @@
+package manifest
+
+import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
+
+var ErrBadPackage = problem.New(problem.InvalidArgument, "bad package")
+
+type BadPackage struct {
+	Key    string
+	Reason string
+}
+
+func (e BadPackage) Error() string {
+	return ErrBadPackage.Error() + ": " + e.Key + ": " + e.Reason
+}
+
+func (e BadPackage) Unwrap() error { return ErrBadPackage }
