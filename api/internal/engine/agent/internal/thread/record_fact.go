@@ -1,0 +1,43 @@
+package thread
+
+import (
+	"encoding/json"
+	"fmt"
+
+	asynxModels "github.com/char2cs/asynx/models"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+)
+
+const firstVersion = 1
+
+func factOf(
+	evt asynxModels.Event[Record],
+) (
+	event.Fact,
+	error,
+) {
+	payload, err := json.Marshal(evt.Aggregate)
+	if err != nil {
+		return event.Fact{}, fmt.Errorf("thread: fact: encode %s: %w", evt.AggregateID, err)
+	}
+	return event.Fact{
+		ID:      fmt.Sprintf("%s/%d", evt.AggregateID, evt.Version),
+		Name:    factName(evt),
+		Target:  evt.AggregateID,
+		Space:   evt.Aggregate.SpaceID,
+		Payload: payload,
+	}, nil
+}
+
+func factName(
+	evt asynxModels.Event[Record],
+) event.Name {
+	if evt.EventName == asynxModels.ForgetEventName {
+		return event.ThreadDeleted
+	}
+	if evt.Version == firstVersion {
+		return event.ThreadCreated
+	}
+	return event.ThreadChanged
+}
