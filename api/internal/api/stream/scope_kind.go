@@ -1,5 +1,7 @@
 package stream
 
+import "slices"
+
 type ScopeKind string
 
 const (
@@ -12,12 +14,5 @@ const (
 )
 
 func (k ScopeKind) keyed() (keyed bool) {
-	switch k {
-	case ScopeSpace, ScopeChat, ScopeFiles, ScopeLsp, ScopeDoc:
-		return true
-	case ScopeOperations:
-		return false
-	default:
-		return false
-	}
+	return slices.Contains([]ScopeKind{ScopeSpace, ScopeChat, ScopeFiles, ScopeLsp, ScopeDoc}, k)
 }

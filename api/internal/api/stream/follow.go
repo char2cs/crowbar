@@ -6,9 +6,12 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/core/safego"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
+
+const followTask = "stream.follow"
 
 var ErrFollowOverflow = problem.New(problem.Unavailable, "stream: client fell behind while following")
 
@@ -37,13 +40,28 @@ func (f *Follow) Run(
 ) (
 	err error,
 ) {
-	attachErr := src.Attach(ctx, f.scope.Key, since, func(fr event.Frame) { f.emit(ctx, fr) })
+	attachErr := attachSafely(ctx, src, f.scope.Key, since, func(fr event.Frame) { f.emit(ctx, fr) })
 	select {
 	case <-ctx.Done():
 		return nil
 	default:
 		return f.finish(ctx, attachErr)
 	}
+}
+
+func attachSafely(
+	ctx context.Context,
+	src FollowAttacher,
+	key string,
+	since int64,
+	emit func(f event.Frame),
+) (
+	err error,
+) {
+	defer safego.RecoverFn(followTask, func(recovered any) {
+		err = fmt.Errorf("stream: follow panicked: %v", recovered)
+	})
+	return src.Attach(ctx, key, since, emit)
 }
 
 func (f *Follow) emit(

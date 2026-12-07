@@ -42,7 +42,7 @@ func (r *fakeReader) Read(
 }
 
 func TestReads_SubscribeSendsTheSnapshotThenSyncs(t *testing.T) {
-	reads := stream.NewRead()
+	reads := stream.NewRead(t.Context().Done())
 	out := &recordingPusher{}
 	src := &fakeReader{snap: stream.ReadSnapshot{Frames: []event.Frame{entity("a")}, Cursor: stream.ReadCursor{"outbox": 1}}}
 
@@ -66,7 +66,7 @@ func TestReads_SubscribeFailures(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			reads := stream.NewRead()
+			reads := stream.NewRead(t.Context().Done())
 			out := &recordingPusher{limit: tt.limit}
 
 			err := reads.Subscribe(t.Context(), spaceScope(), tt.reader, stream.NewReadJoin(spaceScope(), out))
@@ -80,7 +80,7 @@ func TestReads_SubscribeFailures(t *testing.T) {
 
 func TestReads_SubscribeStopsWaitingWhenTheCallerGoesAway(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		reads := stream.NewRead()
+		reads := stream.NewRead(t.Context().Done())
 		src := &fakeReader{gate: make(chan struct{})}
 		ctx, cancel := context.WithCancel(t.Context())
 		var got error
@@ -99,9 +99,39 @@ func TestReads_SubscribeStopsWaitingWhenTheCallerGoesAway(t *testing.T) {
 	})
 }
 
+func TestReads_ClosingTheLifetimeCancelsAHungRead(t *testing.T) {
+	life, stop := context.WithCancel(t.Context())
+	reads := stream.NewRead(life.Done())
+	src := &blockingReader{}
+	var got error
+	var done sync.WaitGroup
+	done.Go(func() {
+		got = reads.Subscribe(t.Context(), spaceScope(), src, stream.NewReadJoin(spaceScope(), &recordingPusher{}))
+	})
+
+	stop()
+	done.Wait()
+	reads.Wait()
+
+	assert.ErrorIs(t, got, context.Canceled)
+}
+
+type blockingReader struct{}
+
+func (blockingReader) Read(
+	ctx context.Context,
+	_ string,
+) (
+	snap stream.ReadSnapshot,
+	err error,
+) {
+	<-ctx.Done()
+	return stream.ReadSnapshot{}, ctx.Err()
+}
+
 func TestReads_ConcurrentSubscribersShareOneReadPerBatch(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		reads := stream.NewRead()
+		reads := stream.NewRead(t.Context().Done())
 		src := &fakeReader{gate: make(chan struct{}), snap: stream.ReadSnapshot{Frames: []event.Frame{entity("a")}}}
 		outs := []*recordingPusher{{}, {}, {}, {}}
 		var done sync.WaitGroup

@@ -11,7 +11,7 @@ import (
 
 func TestFilter_ResyncClosesTheHeldSpaceOnce(t *testing.T) {
 	f := clientHolding(stream.Scope{Kind: stream.ScopeSpace, Key: "s1"})
-	marker := event.Fact{Name: "resync", Space: "s1", Target: "s1"}
+	marker := event.Fact{Name: event.Resync, Space: "s1", Target: "s1"}
 
 	first := f.Resync(marker)
 	second := f.Resync(marker)
@@ -26,7 +26,7 @@ func TestFilter_ResyncIgnoresWhatIsNotItsToClose(t *testing.T) {
 		name string
 		fact event.Fact
 	}{
-		{"another space", event.Fact{Name: "resync", Space: "s2"}},
+		{"another space", event.Fact{Name: event.Resync, Space: "s2"}},
 		{"not a resync", event.Fact{Name: event.FolderChanged, Space: "s1"}},
 	}
 	for _, tt := range tests {

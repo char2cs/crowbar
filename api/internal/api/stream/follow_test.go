@@ -32,6 +32,7 @@ type scriptedSource struct {
 	since  int64
 	key    string
 	cancel context.CancelFunc
+	panics bool
 }
 
 func (s *scriptedSource) Attach(
@@ -41,6 +42,10 @@ func (s *scriptedSource) Attach(
 	emit func(f event.Frame),
 ) error {
 	s.key, s.since = key, since
+	if s.panics {
+		empty := []int{}
+		_ = empty[len(key)]
+	}
 	for _, f := range s.frames {
 		emit(f)
 	}
@@ -85,6 +90,7 @@ func TestFollow_RunEnds(t *testing.T) {
 		{"source returns cleanly", &scriptedSource{}, event.ReasonResync, ""},
 		{"source fails", &scriptedSource{err: problem.ErrNotFound}, event.ReasonRefused, problem.NotFound},
 		{"source fails internally", &scriptedSource{err: errors.New("boom")}, event.ReasonRefused, problem.Internal},
+		{"source panics", &scriptedSource{panics: true}, event.ReasonRefused, problem.Internal},
 		{"source closes the scope itself", &scriptedSource{frames: []event.Frame{event.Closed("", event.ReasonDeleted, nil)}}, event.ReasonDeleted, ""},
 	}
 	for _, tt := range tests {

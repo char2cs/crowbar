@@ -108,7 +108,7 @@ func (s *subscription) catchUpSource(
 			return fmt.Errorf("bus: catch up %s: %w", s.name, err)
 		}
 		for _, marker := range batch.Resync {
-			s.submit(event.Fact{Name: resyncName, Source: marker.Source, Space: marker.Space, Target: marker.Space})
+			s.submit(event.Fact{Name: event.Resync, Source: marker.Source, Space: marker.Space, Target: marker.Space})
 		}
 		if err := s.submitRows(batch.Facts); err != nil {
 			return err

@@ -15,13 +15,16 @@ const readTask = "stream.read"
 var ErrJoinOverflow = problem.New(problem.Unavailable, "stream: client fell behind while joining")
 
 type Read struct {
+	done    <-chan struct{}
 	mu      sync.Mutex
 	flights map[string][]chan readOutcome
 	tasks   sync.WaitGroup
 }
 
-func NewRead() *Read {
-	return &Read{flights: map[string][]chan readOutcome{}}
+func NewRead(
+	done <-chan struct{},
+) *Read {
+	return &Read{done: done, flights: map[string][]chan readOutcome{}}
 }
 
 func (r *Read) Subscribe(
@@ -79,7 +82,7 @@ func (r *Read) enqueue(
 		return
 	}
 	r.tasks.Add(1)
-	go r.fly(context.WithoutCancel(ctx), scope, src)
+	go r.fly(ctx, scope, src)
 }
 
 func (r *Read) fly(
@@ -88,6 +91,15 @@ func (r *Read) fly(
 	src ReadReader,
 ) {
 	defer r.tasks.Done()
+	ctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	defer cancel()
+	go func() {
+		select {
+		case <-r.done:
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
 	for batch := r.next(scope); batch != nil; batch = r.next(scope) {
 		snap, err := readSafely(ctx, src, scope.Key)
 		if err != nil {
