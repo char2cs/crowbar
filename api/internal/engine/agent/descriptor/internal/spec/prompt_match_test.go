@@ -1,0 +1,35 @@
+package spec_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
+)
+
+func TestPromptMatch_AnchoredMatchesAtTheStartOnly(t *testing.T) {
+	descriptor := decodeDescriptor(t, "injected_prompts:\n  - match: '^\\[BATCH \\d+ done'\n")
+	match := descriptor.InjectedPrompts[0].Match
+
+	assert.True(t, match.Anchored())
+	assert.True(t, match.Matches("[BATCH 3 done\n- a1"))
+	assert.False(t, match.Matches("see [BATCH 3 done"))
+}
+
+func TestPromptMatch_UnanchoredAndAbsent(t *testing.T) {
+	descriptor := decodeDescriptor(t, "injected_prompts:\n  - match: 'done'\n  - needle: x\n")
+
+	assert.False(t, descriptor.InjectedPrompts[0].Match.Anchored())
+	assert.True(t, descriptor.InjectedPrompts[0].Match.Matches("all done"))
+	assert.False(t, descriptor.InjectedPrompts[1].Match.Anchored())
+	assert.False(t, descriptor.InjectedPrompts[1].Match.Matches("done"))
+}
+
+func TestPromptMatch_RejectsAnInvalidExpression(t *testing.T) {
+	var descriptor spec.Descriptor
+
+	require.Error(t, yaml.Unmarshal([]byte("injected_prompts:\n  - match: '^('\n"), &descriptor))
+}
