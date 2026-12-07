@@ -14,7 +14,7 @@ type legacyConverter struct {
 	tally map[string]map[LegacyFate]int
 }
 
-func convert(
+func convertLegacy(
 	pl *legacyPlacer,
 	h LegacyHome,
 ) (

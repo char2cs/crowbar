@@ -22,7 +22,7 @@ func Classify(
 	snapshot LegacySnapshot,
 ) {
 	pl := newLegacyPlacer(h)
-	trees, tally := convert(pl, h)
+	trees, tally := convertLegacy(pl, h)
 	c := &legacyClassifier{pl: pl, nodes: map[string]tree.Node{}, projects: map[string]domain.Project{}}
 	for _, n := range h.Nodes {
 		c.nodes[n.ID] = n
