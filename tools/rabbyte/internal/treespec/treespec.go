@@ -19,6 +19,7 @@ func named() []string {
 		"internal/domain/event",
 		"internal/domain/problem",
 		"internal/domain/ledger",
+		"internal/domain/lsp",
 		"internal/core/config",
 		"internal/core/paths",
 		"internal/core/hookurl",
