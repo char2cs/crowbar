@@ -1,5 +1,5 @@
 package broker
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
+import "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-type Entry = fs.Entry
+type Entry = model.Entry

@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"os"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (files *Files) Rename(
-	scope Scope,
+	scope brokermodel.Scope,
 	from string,
 	to string,
 ) (

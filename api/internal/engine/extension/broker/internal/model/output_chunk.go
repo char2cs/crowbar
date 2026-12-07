@@ -1,4 +1,4 @@
-package process
+package model
 
 type OutputChunk struct {
 	Stream    OutputStream

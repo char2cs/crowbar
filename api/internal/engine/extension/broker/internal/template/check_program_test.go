@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/template"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
@@ -28,7 +29,7 @@ func TestCommandCheckProgram(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := template.Command{Program: tt.program}.CheckProgram()
+			err := template.CheckProgram(brokermodel.Command{Program: tt.program})
 
 			requireProgramValidity(t, err, tt.want)
 		})

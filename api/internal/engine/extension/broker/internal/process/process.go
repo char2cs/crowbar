@@ -7,12 +7,14 @@ import (
 	"os/exec"
 	"time"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 type Process struct {
 	runner  *Runner
-	spec    Spec
+	spec    brokermodel.Spec
 	cmd     *exec.Cmd
 	out     *output
 	started time.Time
@@ -25,7 +27,7 @@ type Process struct {
 
 func newProcess(
 	runner *Runner,
-	spec Spec,
+	spec brokermodel.Spec,
 	cmd *exec.Cmd,
 	out *output,
 	cancel context.CancelCauseFunc,
@@ -47,12 +49,12 @@ func newProcess(
 func (p *Process) Read(
 	ctx context.Context,
 ) (
-	chunk OutputChunk,
+	chunk brokermodel.OutputChunk,
 	err error,
 ) {
 	select {
 	case <-p.stopped:
-		return OutputChunk{}, p.cause
+		return brokermodel.OutputChunk{}, p.cause
 	default:
 	}
 	select {
@@ -60,11 +62,11 @@ func (p *Process) Read(
 		if open {
 			return next, nil
 		}
-		return OutputChunk{}, p.finished()
+		return brokermodel.OutputChunk{}, p.finished()
 	case <-p.stopped:
-		return OutputChunk{}, p.cause
+		return brokermodel.OutputChunk{}, p.cause
 	case <-ctx.Done():
-		return OutputChunk{}, fmt.Errorf("process: read: %w", ctx.Err())
+		return brokermodel.OutputChunk{}, fmt.Errorf("process: read: %w", ctx.Err())
 	}
 }
 

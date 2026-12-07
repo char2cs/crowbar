@@ -3,6 +3,8 @@ package template
 import (
 	"slices"
 	"strings"
+
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 )
 
 const (
@@ -12,9 +14,10 @@ const (
 	commandSuffix = "_COMMAND"
 )
 
-func (c Command) FilterEnv(
-	variables []Variable,
-) (kept []Variable) {
+func FilterEnv(
+	c brokermodel.Command,
+	variables []brokermodel.Variable,
+) (kept []brokermodel.Variable) {
 	for _, variable := range variables {
 		if slices.Contains(c.Env, variable.Name) && !alwaysDropped(variable.Name) {
 			kept = append(kept, variable)

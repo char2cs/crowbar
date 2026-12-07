@@ -326,21 +326,3 @@ func TestBrokerSecrets(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, found)
 }
-
-func TestBrokerChecksTemplates(t *testing.T) {
-	command := broker.Command{
-		Program:     "git",
-		DenyArgs:    []string{"-c"},
-		AllowConfig: []string{"core.quotePath=false"},
-		Env:         []string{"GIT_OPTIONAL_LOCKS"},
-	}
-
-	require.ErrorIs(t, command.CheckArgs([]string{"-c", "alias.x=!sh"}), model.ErrInvalid)
-	require.NoError(t, command.CheckArgs([]string{"-c", "core.quotePath=false"}))
-	require.NoError(t, command.CheckProgram())
-	kept := command.FilterEnv([]broker.Variable{
-		{Name: "GIT_OPTIONAL_LOCKS", Value: "0"},
-		{Name: "PATH", Value: "/x"},
-	})
-	require.Equal(t, []broker.Variable{{Name: "GIT_OPTIONAL_LOCKS", Value: "0"}}, kept)
-}

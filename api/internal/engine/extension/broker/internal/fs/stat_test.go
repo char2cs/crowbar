@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
+	"github.com/stretchr/testify/require"
 )
 
 func TestStat(t *testing.T) {
@@ -17,11 +17,11 @@ func TestStat(t *testing.T) {
 	require.NoError(t, os.Symlink(fx.home, filepath.Join(fx.space, "link")))
 	tests := []struct {
 		name     string
-		wantKind fs.Kind
+		wantKind brokermodel.Kind
 	}{
-		{name: "file", wantKind: fs.KindFile},
-		{name: "dir", wantKind: fs.KindDir},
-		{name: "link", wantKind: fs.KindSymlink},
+		{name: "file", wantKind: brokermodel.KindFile},
+		{name: "dir", wantKind: brokermodel.KindDir},
+		{name: "link", wantKind: brokermodel.KindSymlink},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

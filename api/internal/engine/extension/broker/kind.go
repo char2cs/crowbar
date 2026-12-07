@@ -1,12 +1,12 @@
 package broker
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
+import "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-type Kind = fs.Kind
+type Kind = model.Kind
 
 const (
-	KindFile    = fs.KindFile
-	KindDir     = fs.KindDir
-	KindSymlink = fs.KindSymlink
-	KindOther   = fs.KindOther
+	KindFile    = model.KindFile
+	KindDir     = model.KindDir
+	KindSymlink = model.KindSymlink
+	KindOther   = model.KindOther
 )

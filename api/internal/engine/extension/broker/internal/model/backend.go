@@ -1,4 +1,4 @@
-package secret
+package model
 
 type Backend interface {
 	Get(key string) (value string, err error)

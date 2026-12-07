@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
@@ -78,7 +80,7 @@ type fixture struct {
 	records chan slog.Record
 }
 
-func testLimits() (limits process.Limits) {
+func testLimits() (limits brokermodel.Limits) {
 	limits = process.DefaultLimits()
 	limits.Grace = shortGrace
 	limits.DrainWait = shortGrace
@@ -87,7 +89,7 @@ func testLimits() (limits process.Limits) {
 
 func newFixture(
 	t *testing.T,
-	limits process.Limits,
+	limits brokermodel.Limits,
 	env ...string,
 ) (
 	fx fixture,
@@ -108,9 +110,9 @@ func (fx fixture) shell(
 	script string,
 	args ...string,
 ) (
-	spec process.Spec,
+	spec brokermodel.Spec,
 ) {
-	return process.Spec{
+	return brokermodel.Spec{
 		Owner:    owner,
 		Template: "sh",
 		Program:  "sh",
@@ -123,7 +125,7 @@ func (fx fixture) shell(
 
 func (fx fixture) run(
 	t *testing.T,
-	spec process.Spec,
+	spec brokermodel.Spec,
 ) (
 	proc *process.Process,
 ) {
@@ -178,7 +180,7 @@ func collect(
 		}
 		require.NoError(t, err)
 		target := &stdout
-		if chunk.Stream == process.Stderr {
+		if chunk.Stream == brokermodel.Stderr {
 			target = &stderr
 		}
 		target.Write(chunk.Data)

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
@@ -25,92 +27,98 @@ func seedHome(
 func TestResolve(t *testing.T) {
 	tests := []struct {
 		name  string
-		scope func(fx fixture) fs.Scope
+		scope func(fx fixture) brokermodel.Scope
 		path  func(fx fixture) string
 		want  error
 	}{
 		{
 			name:  "inside the space",
-			scope: func(fx fixture) fs.Scope { return fx.scope },
+			scope: func(fx fixture) brokermodel.Scope { return fx.scope },
 			path:  func(fx fixture) string { return fx.space },
 		},
 		{
 			name:  "relative path",
-			scope: func(fx fixture) fs.Scope { return fx.scope },
+			scope: func(fx fixture) brokermodel.Scope { return fx.scope },
 			path:  func(fixture) string { return "a/b" },
 			want:  model.ErrPathNotAbsolute,
 		},
 		{
 			name:  "outside every root",
-			scope: func(fx fixture) fs.Scope { return fx.scope },
+			scope: func(fx fixture) brokermodel.Scope { return fx.scope },
 			path:  func(fx fixture) string { return fx.home },
 			want:  model.ErrPathOutsideRoots,
 		},
 		{
 			name:  "dot dot leaving the space",
-			scope: func(fx fixture) fs.Scope { return fx.scope },
+			scope: func(fx fixture) brokermodel.Scope { return fx.scope },
 			path:  func(fx fixture) string { return fx.space + "/../home" },
 			want:  model.ErrPathOutsideRoots,
 		},
 		{
 			name:  "space is the home",
-			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: fx.home} },
+			scope: func(fx fixture) brokermodel.Scope { return brokermodel.Scope{Space: fx.home} },
 			path:  func(fx fixture) string { return fx.home },
 			want:  model.ErrRootRefused,
 		},
 		{
 			name:  "space is the filesystem root",
-			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: "/"} },
+			scope: func(fx fixture) brokermodel.Scope { return brokermodel.Scope{Space: "/"} },
 			path:  func(fx fixture) string { return fx.space },
 			want:  model.ErrRootRefused,
 		},
 		{
 			name:  "space is an ancestor of the home",
-			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: filepath.Dir(fx.home)} },
+			scope: func(fx fixture) brokermodel.Scope { return brokermodel.Scope{Space: filepath.Dir(fx.home)} },
 			path:  func(fx fixture) string { return fx.space },
 			want:  model.ErrRootRefused,
 		},
 		{
-			name:  "space under the crowbar directory",
-			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: filepath.Join(fx.home, ".crowbar", "x")} },
-			path:  func(fx fixture) string { return filepath.Join(fx.home, ".crowbar", "x") },
-			want:  model.ErrPathDenied,
+			name: "space under the crowbar directory",
+			scope: func(fx fixture) brokermodel.Scope {
+				return brokermodel.Scope{Space: filepath.Join(fx.home, ".crowbar", "x")}
+			},
+			path: func(fx fixture) string { return filepath.Join(fx.home, ".crowbar", "x") },
+			want: model.ErrPathDenied,
 		},
 		{
-			name:  "space under ssh",
-			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: filepath.Join(fx.home, ".ssh", "x")} },
-			path:  func(fx fixture) string { return filepath.Join(fx.home, ".ssh", "x", "key") },
-			want:  model.ErrPathDenied,
+			name: "space under ssh",
+			scope: func(fx fixture) brokermodel.Scope {
+				return brokermodel.Scope{Space: filepath.Join(fx.home, ".ssh", "x")}
+			},
+			path: func(fx fixture) string { return filepath.Join(fx.home, ".ssh", "x", "key") },
+			want: model.ErrPathDenied,
 		},
 		{
 			name:  "space under gnupg",
-			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: filepath.Join(fx.home, ".gnupg")} },
+			scope: func(fx fixture) brokermodel.Scope { return brokermodel.Scope{Space: filepath.Join(fx.home, ".gnupg")} },
 			path:  func(fx fixture) string { return filepath.Join(fx.home, ".gnupg") },
 			want:  model.ErrPathDenied,
 		},
 		{
 			name:  "space under aws",
-			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: filepath.Join(fx.home, ".aws")} },
+			scope: func(fx fixture) brokermodel.Scope { return brokermodel.Scope{Space: filepath.Join(fx.home, ".aws")} },
 			path:  func(fx fixture) string { return filepath.Join(fx.home, ".aws") },
 			want:  model.ErrPathDenied,
 		},
 		{
-			name:  "space under the cli config",
-			scope: func(fx fixture) fs.Scope { return fs.Scope{Space: filepath.Join(fx.home, ".config", "gh")} },
-			path:  func(fx fixture) string { return filepath.Join(fx.home, ".config", "gh") },
-			want:  model.ErrPathDenied,
+			name: "space under the cli config",
+			scope: func(fx fixture) brokermodel.Scope {
+				return brokermodel.Scope{Space: filepath.Join(fx.home, ".config", "gh")}
+			},
+			path: func(fx fixture) string { return filepath.Join(fx.home, ".config", "gh") },
+			want: model.ErrPathDenied,
 		},
 		{
 			name: "allocated directory under the crowbar directory",
-			scope: func(fx fixture) fs.Scope {
-				return fs.Scope{Allocated: []string{filepath.Join(fx.home, ".crowbar", "spaces", "s", "ext")}}
+			scope: func(fx fixture) brokermodel.Scope {
+				return brokermodel.Scope{Allocated: []string{filepath.Join(fx.home, ".crowbar", "spaces", "s", "ext")}}
 			},
 			path: func(fx fixture) string { return filepath.Join(fx.home, ".crowbar", "spaces", "s", "ext") },
 		},
 		{
 			name: "allocated directory beside a refused space",
-			scope: func(fx fixture) fs.Scope {
-				return fs.Scope{Space: fx.home, Allocated: []string{fx.space}}
+			scope: func(fx fixture) brokermodel.Scope {
+				return brokermodel.Scope{Space: fx.home, Allocated: []string{fx.space}}
 			},
 			path: func(fx fixture) string { return fx.space },
 		},
@@ -135,7 +143,7 @@ func FuzzResolve(f *testing.F) {
 	require.NoError(f, os.Symlink(filepath.Join(home, ".ssh"), filepath.Join(space, "link")))
 	files, err := fs.New(home)
 	require.NoError(f, err)
-	scope := fs.Scope{Space: space}
+	scope := brokermodel.Scope{Space: space}
 	for _, seed := range []string{"", "/", "a", "../..", "/link", "/link/x", "/../home/.ssh", "/a/../../home", "/\x00", "//", "/./."} {
 		f.Add(seed)
 	}

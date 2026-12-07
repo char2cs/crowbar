@@ -1,4 +1,4 @@
-package template
+package model
 
 type Command struct {
 	Program     string

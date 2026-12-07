@@ -1,5 +1,5 @@
 package broker
 
-import brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
+import "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-type Request = brokernet.Request
+type Request = model.Request

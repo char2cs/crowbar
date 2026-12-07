@@ -1,4 +1,4 @@
-package process
+package model
 
 type OutputStream int
 

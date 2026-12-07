@@ -3,10 +3,12 @@ package fs
 import (
 	"fmt"
 	"os"
+
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 )
 
 func (files *Files) Mkdir(
-	scope Scope,
+	scope brokermodel.Scope,
 	path string,
 ) (
 	err error,

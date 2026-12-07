@@ -6,12 +6,14 @@ import (
 	"slices"
 	"time"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (r *Runner) Drain(
 	ctx context.Context,
-	scope StopScope,
+	scope brokermodel.StopScope,
 ) {
 	procs := r.covered(scope)
 	finished := make(chan struct{})
@@ -52,12 +54,12 @@ func (r *Runner) untrack(
 }
 
 func (r *Runner) covered(
-	scope StopScope,
+	scope brokermodel.StopScope,
 ) (
 	procs []*Process,
 ) {
 	r.liveMu.Lock()
 	defer r.liveMu.Unlock()
 	procs = slices.Collect(maps.Keys(r.live))
-	return slices.DeleteFunc(procs, func(proc *Process) bool { return !scope.covers(proc.spec) })
+	return slices.DeleteFunc(procs, func(proc *Process) bool { return !covers(scope, proc.spec) })
 }

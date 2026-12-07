@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
+	"github.com/stretchr/testify/require"
 )
 
 func TestList(t *testing.T) {
@@ -19,12 +19,12 @@ func TestList(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, entries, 3)
 	require.Equal(t, "a", entries[0].Name)
-	require.Equal(t, fs.KindDir, entries[0].Kind)
+	require.Equal(t, brokermodel.KindDir, entries[0].Kind)
 	require.Equal(t, "b.txt", entries[1].Name)
-	require.Equal(t, fs.KindFile, entries[1].Kind)
+	require.Equal(t, brokermodel.KindFile, entries[1].Kind)
 	require.Equal(t, int64(5), entries[1].Size)
 	require.Equal(t, "c", entries[2].Name)
-	require.Equal(t, fs.KindSymlink, entries[2].Kind)
+	require.Equal(t, brokermodel.KindSymlink, entries[2].Kind)
 }
 
 func TestListRefusals(t *testing.T) {

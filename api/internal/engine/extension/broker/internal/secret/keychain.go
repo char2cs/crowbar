@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -17,7 +19,7 @@ const (
 )
 
 type keychain struct {
-	backend Backend
+	backend brokermodel.Backend
 }
 
 func (k keychain) Get(

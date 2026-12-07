@@ -6,9 +6,10 @@ import (
 	"syscall"
 	"testing"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -26,12 +27,12 @@ func TestRemove(t *testing.T) {
 	tests := []struct {
 		name   string
 		target string
-		depth  fs.Depth
+		depth  brokermodel.Depth
 	}{
-		{name: "single file", target: "dir/file", depth: fs.DepthSingle},
-		{name: "single empty directory", target: "empty", depth: fs.DepthSingle},
-		{name: "tree", target: "dir", depth: fs.DepthTree},
-		{name: "tree of a missing path", target: "absent", depth: fs.DepthTree},
+		{name: "single file", target: "dir/file", depth: brokermodel.DepthSingle},
+		{name: "single empty directory", target: "empty", depth: brokermodel.DepthSingle},
+		{name: "tree", target: "dir", depth: brokermodel.DepthTree},
+		{name: "tree of a missing path", target: "absent", depth: brokermodel.DepthTree},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -49,12 +50,12 @@ func TestRemoveRefusals(t *testing.T) {
 	tests := []struct {
 		name    string
 		target  string
-		depth   fs.Depth
+		depth   brokermodel.Depth
 		wantErr error
 	}{
-		{name: "single non-empty directory", target: "dir", depth: fs.DepthSingle, wantErr: syscall.ENOTEMPTY},
-		{name: "unknown depth", target: "dir/file", depth: fs.Depth(9), wantErr: model.ErrInvalidDepth},
-		{name: "the root itself", target: ".", depth: fs.DepthTree, wantErr: model.ErrRootItself},
+		{name: "single non-empty directory", target: "dir", depth: brokermodel.DepthSingle, wantErr: syscall.ENOTEMPTY},
+		{name: "unknown depth", target: "dir/file", depth: brokermodel.Depth(9), wantErr: model.ErrInvalidDepth},
+		{name: "the root itself", target: ".", depth: brokermodel.DepthTree, wantErr: model.ErrRootItself},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -74,8 +75,8 @@ func TestRemoveLeavesLinkTargetsAlone(t *testing.T) {
 	require.NoError(t, os.MkdirAll(outside, 0o755))
 	require.NoError(t, os.WriteFile(filepath.Join(outside, "file"), []byte("x"), 0o644))
 	require.NoError(t, os.Symlink(outside, filepath.Join(fx.space, "link")))
-	require.Error(t, fx.files.Remove(fx.scope, filepath.Join(fx.space, "link", "file"), fs.DepthSingle))
-	require.NoError(t, fx.files.Remove(fx.scope, filepath.Join(fx.space, "link"), fs.DepthTree))
+	require.Error(t, fx.files.Remove(fx.scope, filepath.Join(fx.space, "link", "file"), brokermodel.DepthSingle))
+	require.NoError(t, fx.files.Remove(fx.scope, filepath.Join(fx.space, "link"), brokermodel.DepthTree))
 	_, err := os.Stat(filepath.Join(outside, "file"))
 	require.NoError(t, err)
 }

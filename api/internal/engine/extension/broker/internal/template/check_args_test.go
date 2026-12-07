@@ -5,19 +5,20 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/template"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func TestCommandCheckArgs(t *testing.T) {
-	command := template.Command{
+	command := brokermodel.Command{
 		Program:     "tool",
 		DenyArgs:    []string{"-c", "--upload-pack", "--exec"},
 		AllowConfig: []string{"core.quotePath=false"},
 	}
 	tests := []struct {
 		name    string
-		command template.Command
+		command brokermodel.Command
 		args    []string
 		want    error
 	}{
@@ -33,11 +34,11 @@ func TestCommandCheckArgs(t *testing.T) {
 		{name: "config without value", command: command, args: []string{"diff", "-c"}, want: model.ErrInvalid},
 		{name: "allowed then denied", command: command, args: []string{"-c", "core.quotePath=false", "-c", "x=y"}, want: model.ErrInvalid},
 		{name: "allow list covers any entry", command: command, args: []string{"--exec", "core.quotePath=false"}},
-		{name: "template without deny list", command: template.Command{Program: "gh"}, args: []string{"-c", "--exec"}},
+		{name: "template without deny list", command: brokermodel.Command{Program: "gh"}, args: []string{"-c", "--exec"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := tt.command.CheckArgs(tt.args)
+			err := template.CheckArgs(tt.command, tt.args)
 
 			requireValidity(t, err, tt.want)
 		})

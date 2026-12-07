@@ -3,6 +3,8 @@ package template
 import (
 	"strings"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -12,7 +14,11 @@ const (
 	pathSeparator = "/"
 )
 
-func (c Command) CheckProgram() (err error) {
+func CheckProgram(
+	c brokermodel.Command,
+) (
+	err error,
+) {
 	program := c.Program
 	notBare := program == "" ||
 		program == currentDir ||

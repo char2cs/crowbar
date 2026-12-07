@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 )
 
 const (
@@ -15,7 +17,7 @@ const (
 )
 
 func (files *Files) Write(
-	scope Scope,
+	scope brokermodel.Scope,
 	path string,
 	data []byte,
 ) (

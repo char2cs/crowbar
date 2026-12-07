@@ -5,9 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/fs"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -27,7 +28,7 @@ func TestRenameRefusals(t *testing.T) {
 	fx := newFixture(t)
 	allocated := filepath.Join(fx.home, ".crowbar", "spaces", "s", "ext")
 	require.NoError(t, os.MkdirAll(allocated, 0o755))
-	scope := fs.Scope{Space: fx.space, Allocated: []string{allocated}}
+	scope := brokermodel.Scope{Space: fx.space, Allocated: []string{allocated}}
 	source := writeSpaceFile(t, fx, "a", "x")
 	tests := []struct {
 		name    string

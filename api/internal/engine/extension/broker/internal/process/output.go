@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"os"
 	"sync"
+
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 )
 
 const (
@@ -15,7 +17,7 @@ const (
 
 type output struct {
 	log     *slog.Logger
-	chunks  chan OutputChunk
+	chunks  chan brokermodel.OutputChunk
 	done    chan struct{}
 	release sync.Once
 	readers [streams]*os.File
@@ -35,7 +37,7 @@ func newOutput(
 ) {
 	out = &output{
 		log:    log,
-		chunks: make(chan OutputChunk, max(childBuffer/readSize-streams, 1)),
+		chunks: make(chan brokermodel.OutputChunk, max(childBuffer/readSize-streams, 1)),
 		done:   make(chan struct{}),
 		room:   callOutput,
 	}
@@ -63,7 +65,7 @@ func (o *output) run() {
 	var group sync.WaitGroup
 	group.Add(streams)
 	for stream := range streams {
-		go o.pump(OutputStream(stream), &group)
+		go o.pump(brokermodel.OutputStream(stream), &group)
 	}
 	go func() {
 		group.Wait()
@@ -76,7 +78,7 @@ func (o *output) close() {
 }
 
 func (o *output) pump(
-	stream OutputStream,
+	stream brokermodel.OutputStream,
 	group *sync.WaitGroup,
 ) {
 	defer group.Done()
@@ -94,7 +96,7 @@ func (o *output) pump(
 }
 
 func (o *output) deliver(
-	stream OutputStream,
+	stream brokermodel.OutputStream,
 	data []byte,
 ) (
 	open bool,
@@ -103,7 +105,7 @@ func (o *output) deliver(
 	if allowed == 0 && !truncated {
 		return true
 	}
-	chunk := OutputChunk{Stream: stream, Data: append([]byte(nil), data[:allowed]...), Truncated: truncated}
+	chunk := brokermodel.OutputChunk{Stream: stream, Data: append([]byte(nil), data[:allowed]...), Truncated: truncated}
 	select {
 	case o.chunks <- chunk:
 		return true

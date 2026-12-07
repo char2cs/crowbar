@@ -1,5 +1,5 @@
 package broker
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/template"
+import "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-type Variable = template.Variable
+type Variable = model.Variable

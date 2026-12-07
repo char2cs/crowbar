@@ -4,13 +4,15 @@ import (
 	"fmt"
 	"os"
 
+	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (files *Files) Remove(
-	scope Scope,
+	scope brokermodel.Scope,
 	path string,
-	depth Depth,
+	depth brokermodel.Depth,
 ) (
 	err error,
 ) {
@@ -28,14 +30,14 @@ func (files *Files) Remove(
 func removeAt(
 	root *os.Root,
 	rel string,
-	depth Depth,
+	depth brokermodel.Depth,
 ) (
 	err error,
 ) {
 	switch depth {
-	case DepthSingle:
+	case brokermodel.DepthSingle:
 		err = root.Remove(rel)
-	case DepthTree:
+	case brokermodel.DepthTree:
 		err = root.RemoveAll(rel)
 	default:
 		return model.ErrInvalidDepth

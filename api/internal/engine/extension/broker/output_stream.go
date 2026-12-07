@@ -1,10 +1,10 @@
 package broker
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
+import "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-type OutputStream = process.OutputStream
+type OutputStream = model.OutputStream
 
 const (
-	Stdout = process.Stdout
-	Stderr = process.Stderr
+	Stdout = model.Stdout
+	Stderr = model.Stderr
 )

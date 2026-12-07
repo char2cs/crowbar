@@ -1,5 +1,5 @@
 package broker
 
-import "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/template"
+import "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
-type Command = template.Command
+type Command = model.Command
