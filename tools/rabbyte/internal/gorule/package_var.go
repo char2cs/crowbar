@@ -3,6 +3,8 @@ package gorule
 import (
 	"fmt"
 	"go/ast"
+	"go/token"
+	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
@@ -12,12 +14,14 @@ import (
 const (
 	packageVarRule    = 24
 	blankName         = "_"
+	embedDirective    = "//go:embed "
 	packageVarMessage = "package-level var %s is mutable state; only errors.New, fmt.Errorf and problem.New sentinels, or Err re-exports of another package's sentinel, are allowed"
 )
 
 func PackageVar(file *source.File) (findings []finding.Finding) {
+	embedded := embeddedSpecs(file.AST)
 	for _, spec := range VarSpecs(file.AST) {
-		if !isSentinel(spec) {
+		if !isSentinel(spec) && !embedded[spec] {
 			findings = append(findings, varFindings(file, spec)...)
 		}
 	}
@@ -77,4 +81,29 @@ func qualified(
 ) bool {
 	ident, ok := selector.X.(*ast.Ident)
 	return ok && ident.Name == packageName && selector.Sel.Name == name
+}
+
+func embeddedSpecs(tree *ast.File) map[*ast.ValueSpec]bool {
+	embedded := map[*ast.ValueSpec]bool{}
+	for _, decl := range tree.Decls {
+		general, ok := decl.(*ast.GenDecl)
+		if !ok || general.Tok != token.VAR {
+			continue
+		}
+		for _, spec := range general.Specs {
+			value := spec.(*ast.ValueSpec)
+			soleSpec := len(general.Specs) == 1 && hasEmbedDirective(general.Doc)
+			embedded[value] = len(value.Values) == 0 && (soleSpec || hasEmbedDirective(value.Doc))
+		}
+	}
+	return embedded
+}
+
+func hasEmbedDirective(group *ast.CommentGroup) bool {
+	if group == nil {
+		return false
+	}
+	return slices.ContainsFunc(group.List, func(comment *ast.Comment) bool {
+		return strings.HasPrefix(comment.Text, embedDirective)
+	})
 }

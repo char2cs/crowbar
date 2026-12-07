@@ -6,3 +6,13 @@ internal/adapter/migration/handoff_owners.go WorktreePath
 internal/adapter/migration/handoff_owners.go Branch
 internal/adapter/migration/handoff_moves.go Branch
 internal/adapter/migration/handoff_moves.go BranchOut
+internal/adapter/migration/folder_owner_key.go Branch
+internal/adapter/migration/folder_owner_key.go WorktreePath
+internal/adapter/migration/folder_plan.go RepoID
+internal/adapter/migration/folder_plan.go WorktreePath
+internal/adapter/migration/folder_states.go Branch
+internal/adapter/migration/folder_states.go WorktreePath
+internal/adapter/migration/folder_style.go Branch
+internal/adapter/migration/folder_threads.go ChatTypeBranch
+internal/adapter/migration/folder_threads.go RepoID
+internal/adapter/migration/folder_threads.go WorkspaceID
