@@ -98,7 +98,7 @@ func (r *Repository) Remove(
 		if err := tx.Delete(ctx, id); err != nil {
 			return err
 		}
-		return r.announce(ctx, tx, id, StateOff)
+		return r.announce(ctx, tx, id, StateOff, "")
 	})
 }
 
@@ -121,7 +121,7 @@ func (r *Repository) write(
 	if err := tx.Save(ctx, next); err != nil {
 		return err
 	}
-	return r.announce(ctx, tx, next.ID, next.State)
+	return r.announce(ctx, tx, next.ID, next.State, next.Current.Version)
 }
 
 func (r *Repository) announce(
@@ -129,8 +129,9 @@ func (r *Repository) announce(
 	tx port.StoreTx[Record, domain.ExtensionID],
 	id domain.ExtensionID,
 	state State,
+	version Version,
 ) error {
-	payload, err := json.Marshal(changePayload{ID: id.String(), State: state})
+	payload, err := json.Marshal(changePayload{ID: id.String(), State: state, Version: version})
 	if err != nil {
 		return err
 	}

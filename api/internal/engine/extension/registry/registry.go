@@ -19,6 +19,12 @@ const (
 	versionSeparator = "@"
 	majorSeparator   = "."
 	reasonRef        = "interface %q must be <name>@<major>.<minor>.<patch>"
+	reasonOtherVer   = "extension %s is already installed at another version"
+	reasonEnabled    = "extension %s is enabled"
+	reasonOff        = "%s is off"
+	reasonTaken      = "%s%s%s is served by %s; disable it first"
+	whatExtension    = "extension %s"
+	whatInterface    = "interface %s"
 )
 
 type Registry struct {
@@ -27,7 +33,6 @@ type Registry struct {
 	writer   sync.Mutex
 	mu       sync.RWMutex
 	declared map[domain.ExtensionID]declaration
-	revision uint64
 }
 
 func New(
@@ -53,7 +58,7 @@ func (r *Registry) Install(
 		return nil
 	}
 	if outcome != record.OutcomeInstall {
-		return model.Invalid{Reason: "extension " + offered.ID.String() + " is already installed at another version"}
+		return model.Invalid{Reason: fmt.Sprintf(reasonOtherVer, offered.ID)}
 	}
 	return r.records.Put(ctx, record.New(offered))
 }
@@ -74,10 +79,9 @@ func (r *Registry) Declare(
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.declared[offer.ID].available {
-		return model.Invalid{Reason: "extension " + offer.ID.String() + " is enabled"}
+		return model.Invalid{Reason: fmt.Sprintf(reasonEnabled, offer.ID)}
 	}
 	r.declared[offer.ID] = declaration{offer: offer}
-	r.revision++
 	return nil
 }
 
@@ -89,17 +93,18 @@ func (r *Registry) Enable(
 	defer r.writer.Unlock()
 	held, ok := r.lookup(id)
 	if !ok {
-		return model.NotFound{What: "extension " + id.String()}
+		return model.NotFound{What: fmt.Sprintf(whatExtension, id)}
 	}
 	if err := r.requireFree(held.offer); err != nil {
-		return err
-	}
-	if err := r.records.Change(ctx, id, (*Record).Enable); err != nil {
 		return err
 	}
 	entry := held.offer.Entry
 	entry.ID = id.String()
 	if err := r.catalog.Enable(entry); err != nil {
+		return err
+	}
+	if err := r.records.Change(ctx, id, (*Record).Enable); err != nil {
+		r.catalog.Disable(id.String())
 		return err
 	}
 	r.amend(id, func(held declaration) declaration {
@@ -139,7 +144,6 @@ func (r *Registry) Remove(
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	delete(r.declared, id)
-	r.revision++
 	return nil
 }
 
@@ -174,7 +178,7 @@ func (r *Registry) Uses(
 func (r *Registry) Catalogue() Catalogue {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	return Catalogue{Revision: r.revision, Interfaces: r.provisions()}
+	return Catalogue{Revision: r.catalog.Snapshot().Revision, Interfaces: r.provisions()}
 }
 
 func (r *Registry) Route(
@@ -196,9 +200,9 @@ func (r *Registry) Route(
 		return matches[index], nil
 	}
 	if len(matches) > 0 {
-		return Provision{}, model.Unavailable{Reason: matches[0].Provider.String() + " is off"}
+		return Provision{}, model.Unavailable{Reason: fmt.Sprintf(reasonOff, matches[0].Provider)}
 	}
-	return Provision{}, model.NotFound{What: "interface " + requested}
+	return Provision{}, model.NotFound{What: fmt.Sprintf(whatInterface, requested)}
 }
 
 func (r *Registry) lookup(
@@ -224,7 +228,6 @@ func (r *Registry) amend(
 		return
 	}
 	r.declared[id] = change(held)
-	r.revision++
 }
 
 func (r *Registry) requireFree(
@@ -239,7 +242,7 @@ func (r *Registry) requireFree(
 			return held.Available && held.Provider != offer.ID && sameMajor(held, name, version)
 		})
 		if index >= 0 {
-			return model.Refused{Reason: name + versionSeparator + major(version) + " is served by " + taken[index].Provider.String() + "; disable it first"}
+			return model.Refused{Reason: fmt.Sprintf(reasonTaken, name, versionSeparator, major(version), taken[index].Provider)}
 		}
 	}
 	return nil

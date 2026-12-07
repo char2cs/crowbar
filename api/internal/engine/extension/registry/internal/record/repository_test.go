@@ -128,7 +128,7 @@ func TestRepository_PutFindAndAnnounce(t *testing.T) {
 	assert.Equal(t, "quill", backend.facts[0].Target)
 	var payload map[string]string
 	require.NoError(t, json.Unmarshal(backend.facts[0].Payload, &payload))
-	assert.Equal(t, map[string]string{"id": "quill", "state": "off"}, payload)
+	assert.Equal(t, map[string]string{"id": "quill", "state": "off", "version": "1.0.0"}, payload)
 }
 
 func TestRepository_Decide(t *testing.T) {

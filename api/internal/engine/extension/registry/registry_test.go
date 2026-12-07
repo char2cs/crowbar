@@ -14,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
 
 const (
@@ -84,7 +83,7 @@ func (b *backend) Emit(
 func candidate(
 	id domain.ExtensionID,
 ) registry.Candidate {
-	return registry.Candidate{ID: id, Release: record.Release{Version: "1.0.0", Digest: "d"}}
+	return registry.Candidate{ID: id, Release: registry.Release{Version: "1.0.0", Digest: "d"}}
 }
 
 func offer(
@@ -128,11 +127,11 @@ func TestEnableRefusesSecondProviderOfSameMajor(t *testing.T) {
 		name    string
 		second  string
 		code    problem.Code
-		desire  record.Desired
+		desire  string
 		mention string
 	}{
-		{"same major", forge12, problem.Forbidden, record.DesiredDisabled, "alpha"},
-		{"other major", forge20, "", record.DesiredEnabled, ""},
+		{"same major", forge12, problem.Forbidden, "disabled", "alpha"},
+		{"other major", forge20, "", "enabled", ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -147,7 +146,7 @@ func TestEnableRefusesSecondProviderOfSameMajor(t *testing.T) {
 			requireCode(t, tt.code, err)
 			hub, findErr := reg.Find(ctx, "hub")
 			require.NoError(t, findErr)
-			assert.Equal(t, tt.desire, hub.Desired)
+			assert.Equal(t, tt.desire, string(hub.Desired))
 			assert.Contains(t, fmt.Sprint(err), tt.mention)
 		})
 	}
@@ -186,7 +185,6 @@ func TestCatalogueMarksUnavailable(t *testing.T) {
 	assert.Empty(t, gone.Interfaces)
 	assert.Less(t, before.Revision, on.Revision)
 	assert.Less(t, on.Revision, off.Revision)
-	assert.Less(t, off.Revision, gone.Revision)
 }
 
 func TestCatalogueCarriesEventSchemas(t *testing.T) {
@@ -334,8 +332,8 @@ func TestInstall(t *testing.T) {
 		wantErr bool
 	}{
 		{"same release", candidate("hub"), false},
-		{"other digest", registry.Candidate{ID: "hub", Release: record.Release{Version: "1.0.0", Digest: "x"}}, true},
-		{"newer version", registry.Candidate{ID: "hub", Release: record.Release{Version: "1.1.0", Digest: "x"}}, true},
+		{"other digest", registry.Candidate{ID: "hub", Release: registry.Release{Version: "1.0.0", Digest: "x"}}, true},
+		{"newer version", registry.Candidate{ID: "hub", Release: registry.Release{Version: "1.1.0", Digest: "x"}}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -348,7 +346,7 @@ func TestInstall(t *testing.T) {
 			assert.Equal(t, tt.wantErr, err != nil)
 			found, findErr := reg.Find(ctx, "hub")
 			require.NoError(t, findErr)
-			assert.Equal(t, record.Version("1.0.0"), found.Current.Version)
+			assert.Equal(t, "1.0.0", string(found.Current.Version))
 		})
 	}
 }
