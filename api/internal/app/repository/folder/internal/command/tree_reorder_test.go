@@ -27,7 +27,7 @@ func TestReorderFolder_MovesWithinItsParent(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ax := seeded(t)
+			ax := seededTree(t)
 
 			tree, err := send(t, ax, command.ReorderFolder(testSpace, tc.id, tc.index, workingSet{}))
 
@@ -50,7 +50,7 @@ func TestReorderFolder_Refusals(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ax := seeded(t)
+			ax := seededTree(t)
 
 			_, err := send(t, ax, command.ReorderFolder(testSpace, tc.id, 0, tc.working))
 

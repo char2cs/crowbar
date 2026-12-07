@@ -12,7 +12,7 @@ import (
 )
 
 func TestDeleteFolder_PromotesChildrenInPlaceOfTheFolder(t *testing.T) {
-	ax := seeded(t)
+	ax := seededTree(t)
 
 	tree, err := send(t, ax, command.DeleteFolder(testSpace, "u-a", workingSet{}))
 
@@ -24,7 +24,7 @@ func TestDeleteFolder_PromotesChildrenInPlaceOfTheFolder(t *testing.T) {
 }
 
 func TestDeleteFolder_InsideAnOwnedFolderPromotesToItsParent(t *testing.T) {
-	ax := seeded(t)
+	ax := seededTree(t)
 	_, err := send(t, ax, command.CreateFolder(testSpace, "u-sub", "u-in", "Sub", 0))
 	require.NoError(t, err)
 
@@ -35,7 +35,7 @@ func TestDeleteFolder_InsideAnOwnedFolderPromotesToItsParent(t *testing.T) {
 }
 
 func TestDeleteFolder_RefusesAnOwnedFolderWithItsSentinel(t *testing.T) {
-	ax := seeded(t)
+	ax := seededTree(t)
 
 	_, err := send(t, ax, command.DeleteFolder(testSpace, "repo", workingSet{}))
 
@@ -55,7 +55,7 @@ func TestDeleteFolder_Refusals(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ax := seeded(t)
+			ax := seededTree(t)
 
 			_, err := send(t, ax, command.DeleteFolder(testSpace, tc.id, tc.working))
 

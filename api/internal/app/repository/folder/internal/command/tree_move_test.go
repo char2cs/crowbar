@@ -28,7 +28,7 @@ func TestMoveFolder_ReparentsAndRenumbersBothLevels(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ax := seeded(t)
+			ax := seededTree(t)
 
 			tree, err := send(t, ax, command.MoveFolder(testSpace, tc.id, tc.parent, tc.index, workingSet{}))
 
@@ -59,7 +59,7 @@ func TestMoveFolder_Refusals(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ax := seeded(t)
+			ax := seededTree(t)
 
 			_, err := send(t, ax, command.MoveFolder(testSpace, tc.id, tc.parent, 0, tc.working))
 
@@ -69,7 +69,7 @@ func TestMoveFolder_Refusals(t *testing.T) {
 }
 
 func TestMoveFolder_RefusalLeavesTheTreeUnchanged(t *testing.T) {
-	ax := seeded(t)
+	ax := seededTree(t)
 
 	_, err := send(t, ax, command.MoveFolder(testSpace, "u-a", "u-deep", 0, workingSet{}))
 	require.Error(t, err)

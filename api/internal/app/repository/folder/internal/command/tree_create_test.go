@@ -25,7 +25,7 @@ func TestCreateFolder_PlacesAUserFolderAtTheDropIndex(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ax := seeded(t)
+			ax := seededTree(t)
 
 			tree, err := send(t, ax, command.CreateFolder(testSpace, "new", tc.parent, " Fresh ", tc.index))
 
@@ -56,7 +56,7 @@ func TestCreateFolder_Refusals(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ax := seeded(t)
+			ax := seededTree(t)
 
 			_, err := send(t, ax, command.CreateFolder(testSpace, tc.id, tc.parent, tc.label, 0))
 

@@ -11,7 +11,7 @@ import (
 )
 
 func TestRenameFolder_TrimsAndBumpsTheRev(t *testing.T) {
-	ax := seeded(t)
+	ax := seededTree(t)
 
 	tree, err := send(t, ax, command.RenameFolder(testSpace, "u-a", "  Ideas  "))
 
@@ -34,7 +34,7 @@ func TestRenameFolder_Refusals(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ax := seeded(t)
+			ax := seededTree(t)
 
 			_, err := send(t, ax, command.RenameFolder(testSpace, tc.id, tc.label))
 

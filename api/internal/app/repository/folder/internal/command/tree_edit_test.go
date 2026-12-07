@@ -19,23 +19,12 @@ import (
 )
 
 const (
-	testSpace  = "space-1"
 	otherSpace = "space-2"
-	endOfLevel = 1 << 20
 	userOwner  = "user"
 	gitOwner   = "git"
-	noParent   = ""
 	shards     = 8
 	queueDepth = 1000
 )
-
-type workingSet map[domain.ThreadID]bool
-
-func (w workingSet) IsWorking(
-	thread domain.ThreadID,
-) bool {
-	return w[thread]
-}
 
 type seeding struct {
 	tree folder.Tree
@@ -173,7 +162,7 @@ func fixture(
 	return tree
 }
 
-func seeded(
+func seededTree(
 	t *testing.T,
 ) asynx.Asynx[store.Aggregate] {
 	t.Helper()
@@ -231,7 +220,7 @@ func TestTreeEdit_StartsFromAnEmptySpace(t *testing.T) {
 }
 
 func TestTreeEdit_KeepsOwnedFoldersAcrossEdits(t *testing.T) {
-	ax := seeded(t)
+	ax := seededTree(t)
 
 	tree, err := send(t, ax, command.RenameFolder(testSpace, "u-a", "Renamed"))
 
