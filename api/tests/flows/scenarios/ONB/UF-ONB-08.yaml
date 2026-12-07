@@ -1,0 +1,7 @@
+id: UF-ONB-08
+surfaces: [api]
+when:
+  - get: {action: access.get}
+  - post: {action: access.set, args: {enabled: false, address: ""}, expect: {enabled: false}}
+then:
+  - get: {action: access.get, expect: {enabled: false}}
