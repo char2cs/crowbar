@@ -1,10 +1,16 @@
 id: UF-CLI-02
-surfaces: [cli]
+surfaces: [cli, api]
 variants: [steady]
 given:
   - space: main
-  - repo: {commits: 2, origin: true}
+  - provider: claude-echo
 when:
-  - cli: {args: [handoff, dump, no-such-chat], exit: 1}
+  - post:
+      action: home.thread.create
+      args: {provider: claude}
+      capture: {chat: /id}
+      expect: {status: 201}
+  - cli: {args: [handoff, dump, "${chat}"], exit: 0}
 then:
+  - cli: {args: [handoff, dump, no-such-chat], exit: 1}
   - cli: {args: [handoff, dump], exit: 1}
