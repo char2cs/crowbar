@@ -1,0 +1,121 @@
+package wacogo
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	meterPause  = "pause"
+	meterResume = "resume"
+	meterStop   = "stop"
+)
+
+type meterStep struct {
+	advance time.Duration
+	action  string
+}
+
+func playMeter(
+	clock *manualClock,
+	meter *budgetMeter,
+	steps []meterStep,
+) {
+	for _, step := range steps {
+		clock.Advance(step.advance)
+		switch step.action {
+		case meterPause:
+			meter.pause()
+		case meterResume:
+			meter.resume()
+		case meterStop:
+			meter.stop()
+		}
+	}
+}
+
+func TestBudgetMeter(t *testing.T) {
+	tests := []struct {
+		name      string
+		limit     time.Duration
+		steps     []meterStep
+		wantCause error
+	}{
+		{
+			name:      "fires at the limit",
+			limit:     time.Second,
+			steps:     []meterStep{{advance: time.Second}},
+			wantCause: ErrCpuBudget,
+		},
+		{
+			name:  "quiet below the limit",
+			limit: time.Second,
+			steps: []meterStep{{advance: 999 * time.Millisecond}},
+		},
+		{
+			name:  "pause carries spent time into the next window",
+			limit: time.Second,
+			steps: []meterStep{
+				{advance: 400 * time.Millisecond, action: meterPause},
+				{advance: time.Hour, action: meterResume},
+				{advance: 500 * time.Millisecond},
+			},
+		},
+		{
+			name:  "pause then remaining time exhausts",
+			limit: time.Second,
+			steps: []meterStep{
+				{advance: 400 * time.Millisecond, action: meterPause},
+				{advance: time.Hour, action: meterResume},
+				{advance: 600 * time.Millisecond},
+			},
+			wantCause: ErrCpuBudget,
+		},
+		{
+			name:  "stopped meter never fires",
+			limit: time.Second,
+			steps: []meterStep{
+				{action: meterStop},
+				{action: meterPause},
+				{action: meterResume},
+				{advance: time.Hour},
+			},
+		},
+		{
+			name:  "no limit never fires",
+			limit: 0,
+			steps: []meterStep{
+				{action: meterPause},
+				{action: meterResume},
+				{action: meterStop},
+				{advance: time.Hour},
+			},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			verifyMeter(t, test.limit, test.steps, test.wantCause)
+		})
+	}
+}
+
+func verifyMeter(
+	t *testing.T,
+	limit time.Duration,
+	steps []meterStep,
+	wantCause error,
+) {
+	t.Helper()
+	clock := newManualClock()
+	ctx, cancel := context.WithCancelCause(t.Context())
+	defer cancel(nil)
+	playMeter(clock, newBudgetMeter(clock, limit, cancel), steps)
+	if wantCause != nil {
+		require.ErrorIs(t, context.Cause(ctx), wantCause)
+		return
+	}
+	require.NoError(t, ctx.Err())
+}
