@@ -2,6 +2,7 @@ package variant_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -53,16 +54,24 @@ func TestSelect(t *testing.T) {
 		{ID: "UF-SPC-01", Surface: scenario.SurfaceShell, Variant: scenario.VariantShellRestart},
 	}
 	tests := []struct {
-		name string
-		mode variant.Mode
-		want []int
+		name  string
+		mode  variant.Mode
+		smoke []scenario.ID
+		want  []int
 	}{
-		{name: "pull request keeps steady headless and the smoke set", mode: variant.ModePullRequest, want: []int{0, 2, 4, 5}},
+		{name: "pull request keeps steady headless and the smoke set", mode: variant.ModePullRequest, smoke: []scenario.ID{"UF-SPC-01"}, want: []int{0, 2, 4, 5}},
+		{name: "pull request with another smoke set", mode: variant.ModePullRequest, smoke: []scenario.ID{"UF-SPC-03"}, want: []int{0, 2, 3}},
+		{name: "pull request with an empty smoke set", mode: variant.ModePullRequest, want: []int{0, 2}},
 		{name: "nightly keeps everything", mode: variant.ModeNightly, want: []int{0, 1, 2, 3, 4, 5, 6}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, pick(cases, tc.want), variant.Select(cases, tc.mode))
+			require.Equal(t, pick(cases, tc.want), variant.Select(cases, tc.mode, tc.smoke))
 		})
 	}
+}
+
+func TestModeDeadline(t *testing.T) {
+	require.Equal(t, 12*time.Minute, variant.ModePullRequest.Deadline())
+	require.Equal(t, 40*time.Minute, variant.ModeNightly.Deadline())
 }

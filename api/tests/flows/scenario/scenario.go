@@ -22,6 +22,7 @@ type Scenario struct {
 	ID       ID        `yaml:"id"`
 	Surfaces []Surface `yaml:"surfaces"`
 	Variants []Variant `yaml:"variants"`
+	Tags     []Tag     `yaml:"tags"`
 	Given    []Fixture `yaml:"given"`
 	When     []Step    `yaml:"when"`
 	Then     []Check   `yaml:"then"`
@@ -93,6 +94,11 @@ func (s Scenario) validateHeader() error {
 	}
 	for _, surface := range s.Surfaces {
 		if err := surface.Validate(); err != nil {
+			return err
+		}
+	}
+	for _, tag := range s.Tags {
+		if err := tag.Validate(); err != nil {
 			return err
 		}
 	}

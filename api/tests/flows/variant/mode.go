@@ -4,8 +4,14 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+)
+
+const (
+	pullRequestDeadline = 12 * time.Minute
+	nightlyDeadline     = 40 * time.Minute
 )
 
 var ErrUnknownMode = errors.New("variant: unknown run mode")
@@ -30,7 +36,7 @@ func ParseMode(
 	return "", fmt.Errorf("parse mode: %q: %w", text, ErrUnknownMode)
 }
 
-func smokeFlows() []scenario.ID {
+func defaultSmoke() []scenario.ID {
 	return []scenario.ID{
 		"UF-ONB-01",
 		"UF-SPC-01",
@@ -45,8 +51,16 @@ func smokeFlows() []scenario.ID {
 	}
 }
 
+func (m Mode) Deadline() time.Duration {
+	if m == ModeNightly {
+		return nightlyDeadline
+	}
+	return pullRequestDeadline
+}
+
 func (m Mode) Admits(
 	candidate Case,
+	smoke []scenario.ID,
 ) bool {
 	if m == ModeNightly {
 		return true
@@ -55,14 +69,15 @@ func (m Mode) Admits(
 		return false
 	}
 	headless := candidate.Surface == scenario.SurfaceAPI || candidate.Surface == scenario.SurfaceCLI
-	return headless || slices.Contains(smokeFlows(), candidate.ID)
+	return headless || slices.Contains(smoke, candidate.ID)
 }
 
 func Select(
 	cases []Case,
 	mode Mode,
+	smoke []scenario.ID,
 ) []Case {
 	return slices.DeleteFunc(slices.Clone(cases), func(candidate Case) bool {
-		return !mode.Admits(candidate)
+		return !mode.Admits(candidate, smoke)
 	})
 }

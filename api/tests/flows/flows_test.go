@@ -28,7 +28,6 @@ const (
 	scenariosDir  = "scenarios"
 	diskFullBytes = 16 << 20
 	slowFSDelay   = 50 * time.Millisecond
-	runDeadline   = 40 * time.Minute
 )
 
 var errBoom = errors.New("boom")
@@ -160,6 +159,29 @@ func TestPlanRepeatRunsTheWholeSelectionEachRound(t *testing.T) {
 	require.Equal(t, 20, jobs[len(jobs)-1].Repetition)
 }
 
+func TestPlanSelection(t *testing.T) {
+	files := suite("holds: []\n", twoFlowFiles())
+	files["scenarios/THR/UF-THR-03.yaml"] = &fstest.MapFile{Data: []byte(strings.Replace(
+		scenarioFile("UF-THR-03", "[api]", "[]"), "surfaces:", "tags: [\"@real\"]\nsurfaces:", 1))}
+	tests := []struct {
+		name string
+		env  map[string]string
+		want []string
+	}{
+		{name: "by id", env: map[string]string{variant.EnvIDs: "UF-SPC-01"}, want: []string{"UF-SPC-01 api/steady", "UF-SPC-01 cli/steady", "UF-SPC-01 shell/steady"}},
+		{name: "by tag", env: map[string]string{variant.EnvTags: "@real"}, want: []string{"UF-THR-03 api/steady"}},
+		{name: "by id and tag", env: map[string]string{variant.EnvIDs: "UF-SPC-01", variant.EnvTags: "@real"}},
+		{name: "smoke set is a setting", env: map[string]string{variant.EnvSmoke: "UF-THR-03"}, want: []string{"UF-SPC-01 api/steady", "UF-SPC-01 cli/steady", "UF-THR-03 api/steady"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			jobs, err := flow.Plan(files, time.Now(), settings(t, tc.env))
+			require.NoError(t, err)
+			require.Equal(t, tc.want, ids(jobs))
+		})
+	}
+}
+
 func TestPlanSkipsQuarantinedFlows(t *testing.T) {
 	quarantine := fmt.Sprintf("holds:\n  - id: UF-THR-03\n    issue: https://example.com/issues/1\n    since: %s\n    expires: %s\n",
 		time.Now().Add(-time.Hour).Format(time.RFC3339), time.Now().Add(24*time.Hour).Format(time.RFC3339))
@@ -254,12 +276,26 @@ func TestFlows(t *testing.T) {
 	}
 	config, err := variant.SettingsFromEnv(os.Getenv)
 	require.NoError(t, err)
-	jobs, err := flow.Plan(os.DirFS("."), time.Now(), config)
+	jobs, notApplicable, err := planLive(config)
 	require.NoError(t, err)
-	failed := runLive(t, binary, config, jobs, nil)
+	failed := runLive(t, binary, config, jobs, notApplicable)
 	for _, outcome := range failed {
 		t.Errorf("%s %s: %v", outcome.Job.Case.ID, outcome.Job.Case.Name(), outcome.Err)
 	}
+}
+
+func planLive(
+	config variant.Settings,
+) (
+	jobs []variant.Job,
+	notApplicable []variant.Outcome,
+	err error,
+) {
+	if config.Version == engine.V0 {
+		return flow.PlanBaseline(os.DirFS("."), time.Now(), config)
+	}
+	jobs, err = flow.Plan(os.DirFS("."), time.Now(), config)
+	return jobs, nil, err
 }
 
 func runLive(
@@ -294,7 +330,7 @@ func runLive(
 		SlowFS:    variant.NewSlowMounter(fault.Delay(slowFSDelay)),
 		Launch:    shell.NewLauncher(shell.ConfigFromEnv(os.Getenv, binary, engine.DefaultTimeouts())),
 	})
-	ctx, cancel := context.WithTimeout(context.Background(), runDeadline)
+	ctx, cancel := context.WithTimeout(context.Background(), config.Deadline)
 	defer cancel()
 	outcomes := variant.NewRunner(config.Workers, variant.NewPlayer(config.Version, live)).Run(ctx, jobs)
 	platform, err := variant.PlatformOf(runtime.GOOS)
