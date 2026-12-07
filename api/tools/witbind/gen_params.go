@@ -1,4 +1,4 @@
-package witbind
+package main
 
 func genParamTypes(member genFunc) (types []*WitType) {
 	if member.hasSelf() {

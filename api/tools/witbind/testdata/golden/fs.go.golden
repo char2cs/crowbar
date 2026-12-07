@@ -1,0 +1,297 @@
+package bindings
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/partite-ai/wacogo"
+	"github.com/partite-ai/wacogo/host"
+)
+
+const FsID = "crowbar:extension/fs@1.0.0"
+
+type FsEntry struct {
+	Name       string
+	Dir        bool
+	Size       uint64
+	ModifiedMs uint64
+}
+
+type FsDepth uint32
+
+const (
+	FsDepthSingle FsDepth = iota
+	FsDepthTree
+)
+
+type Fs interface {
+	Read(ctx context.Context, path string, offset uint64, len uint32) (Result[[]uint8, Error], error)
+	Write(ctx context.Context, path string, data []uint8) (Result[Unit, Error], error)
+	List(ctx context.Context, path string) (Result[[]FsEntry, Error], error)
+	Stat(ctx context.Context, path string) (Result[FsEntry, Error], error)
+	Remove(ctx context.Context, path string, depth FsDepth) (Result[Unit, Error], error)
+	Rename(ctx context.Context, from string, to string) (Result[Unit, Error], error)
+	Mkdir(ctx context.Context, path string) (Result[Unit, Error], error)
+}
+
+type fsState struct {
+	impl Fs
+}
+
+type FsBinding struct{ comp *host.Component }
+
+func NewFsBinding(ctx context.Context, engine *wacogo.Engine) (*FsBinding, error) {
+	builder := engine.NewHostBuilder(FsID)
+	tDenial := builder.AddType("denial", host.Variant{Cases: []host.Case{{Name: "refused", Payload: host.String}, {Name: "needs-approval", Payload: host.String}}})
+	_ = tDenial
+	tError := builder.AddType("error", host.Variant{Cases: []host.Case{{Name: "denied", Payload: tDenial}, {Name: "unavailable", Payload: host.String}, {Name: "invalid", Payload: host.String}, {Name: "not-found", Payload: host.String}, {Name: "conflict", Payload: host.U64}, {Name: "timeout"}, {Name: "cancelled"}, {Name: "failed", Payload: host.String}, {Name: "full"}}})
+	_ = tError
+	tFsEntry := builder.AddType("entry", host.Record{Fields: []host.Field{{Name: "name", Type: host.String}, {Name: "dir", Type: host.Bool}, {Name: "size", Type: host.U64}, {Name: "modified-ms", Type: host.U64}}})
+	_ = tFsEntry
+	tFsDepth := builder.AddType("depth", host.Enum{Cases: []string{"single", "tree"}})
+	_ = tFsDepth
+	builder.AddFunction("read", &host.FuncType{
+		Params:  []host.Param{{Name: "path", Type: host.String}, {Name: "offset", Type: host.U64}, {Name: "len", Type: host.U32}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: host.List{Elem: host.U8}, Err: tError}}},
+	}, wrapFsRead)
+	builder.AddFunction("write", &host.FuncType{
+		Params:  []host.Param{{Name: "path", Type: host.String}, {Name: "data", Type: host.List{Elem: host.U8}}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Err: tError}}},
+	}, wrapFsWrite)
+	builder.AddFunction("list", &host.FuncType{
+		Params:  []host.Param{{Name: "path", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: host.List{Elem: tFsEntry}, Err: tError}}},
+	}, wrapFsList)
+	builder.AddFunction("stat", &host.FuncType{
+		Params:  []host.Param{{Name: "path", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: tFsEntry, Err: tError}}},
+	}, wrapFsStat)
+	builder.AddFunction("remove", &host.FuncType{
+		Params:  []host.Param{{Name: "path", Type: host.String}, {Name: "depth", Type: tFsDepth}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Err: tError}}},
+	}, wrapFsRemove)
+	builder.AddFunction("rename", &host.FuncType{
+		Params:  []host.Param{{Name: "from", Type: host.String}, {Name: "to", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Err: tError}}},
+	}, wrapFsRename)
+	builder.AddFunction("mkdir", &host.FuncType{
+		Params:  []host.Param{{Name: "path", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Err: tError}}},
+	}, wrapFsMkdir)
+	comp, err := builder.Build(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("build %s: %w", FsID, err)
+	}
+	return &FsBinding{comp: comp}, nil
+}
+
+func (b *FsBinding) Close(ctx context.Context) error {
+	return b.comp.Close(ctx)
+}
+
+func (b *FsBinding) Instantiate(ctx context.Context, impl Fs) (*host.ComponentInstance, error) {
+	if impl == nil {
+		return nil, fmt.Errorf("instantiate %s: missing implementation", FsID)
+	}
+	state := &fsState{impl: impl}
+	inst, err := b.comp.Instantiate(ctx, host.WithUserState(state))
+	if err != nil {
+		return nil, fmt.Errorf("instantiate %s: %w", FsID, err)
+	}
+	return inst, nil
+}
+
+func wrapFsRead(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*fsState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := liftFlatU64(a, in)
+	if err != nil {
+		return err
+	}
+	p2, err := liftFlatU32(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Read(ctx, p0, p1, p2)
+	if err != nil {
+		return fmt.Errorf("read: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResListU8OrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapFsWrite(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*fsState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := liftFlatListU8(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Write(ctx, p0, p1)
+	if err != nil {
+		return fmt.Errorf("write: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResUnitOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapFsList(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*fsState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.List(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("list: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResListFsEntryOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapFsStat(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*fsState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Stat(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("stat: %w", err)
+	}
+	outPtr, err := a.alloc(8, 40)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResFsEntryOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapFsRemove(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*fsState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := liftFlatFsDepth(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Remove(ctx, p0, p1)
+	if err != nil {
+		return fmt.Errorf("remove: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResUnitOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapFsRename(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*fsState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Rename(ctx, p0, p1)
+	if err != nil {
+		return fmt.Errorf("rename: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResUnitOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapFsMkdir(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*fsState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Mkdir(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("mkdir: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResUnitOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}

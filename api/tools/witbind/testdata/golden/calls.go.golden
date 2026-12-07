@@ -1,0 +1,187 @@
+package bindings
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/partite-ai/wacogo"
+	"github.com/partite-ai/wacogo/host"
+)
+
+const CallsID = "crowbar:extension/calls@1.0.0"
+
+type Calls interface {
+	Pending(ctx context.Context, timeoutMs uint64, onTimeout ToolResult, topic string) (string, error)
+	Complete(ctx context.Context, waitId string, value ToolResult) (Result[Unit, Error], error)
+	List(ctx context.Context, topic string) ([]string, error)
+	Fail(ctx context.Context, waitId string, reason string) (Result[Unit, Error], error)
+}
+
+type callsState struct {
+	impl Calls
+}
+
+type CallsBinding struct{ comp *host.Component }
+
+func NewCallsBinding(ctx context.Context, engine *wacogo.Engine) (*CallsBinding, error) {
+	builder := engine.NewHostBuilder(CallsID)
+	tToolResult := builder.AddType("tool-result", host.Record{Fields: []host.Field{{Name: "text", Type: host.String}, {Name: "images", Type: host.List{Elem: host.Tuple{Types: []host.TypeExpr{host.String, host.List{Elem: host.U8}}}}}, {Name: "is-error", Type: host.Bool}}})
+	_ = tToolResult
+	tDenial := builder.AddType("denial", host.Variant{Cases: []host.Case{{Name: "refused", Payload: host.String}, {Name: "needs-approval", Payload: host.String}}})
+	_ = tDenial
+	tError := builder.AddType("error", host.Variant{Cases: []host.Case{{Name: "denied", Payload: tDenial}, {Name: "unavailable", Payload: host.String}, {Name: "invalid", Payload: host.String}, {Name: "not-found", Payload: host.String}, {Name: "conflict", Payload: host.U64}, {Name: "timeout"}, {Name: "cancelled"}, {Name: "failed", Payload: host.String}, {Name: "full"}}})
+	_ = tError
+	builder.AddFunction("pending", &host.FuncType{
+		Params:  []host.Param{{Name: "timeout-ms", Type: host.U64}, {Name: "on-timeout", Type: tToolResult}, {Name: "topic", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.String}},
+	}, wrapCallsPending)
+	builder.AddFunction("complete", &host.FuncType{
+		Params:  []host.Param{{Name: "wait-id", Type: host.String}, {Name: "value", Type: tToolResult}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Err: tError}}},
+	}, wrapCallsComplete)
+	builder.AddFunction("list", &host.FuncType{
+		Params:  []host.Param{{Name: "topic", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.List{Elem: host.String}}},
+	}, wrapCallsList)
+	builder.AddFunction("fail", &host.FuncType{
+		Params:  []host.Param{{Name: "wait-id", Type: host.String}, {Name: "reason", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Err: tError}}},
+	}, wrapCallsFail)
+	comp, err := builder.Build(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("build %s: %w", CallsID, err)
+	}
+	return &CallsBinding{comp: comp}, nil
+}
+
+func (b *CallsBinding) Close(ctx context.Context) error {
+	return b.comp.Close(ctx)
+}
+
+func (b *CallsBinding) Instantiate(ctx context.Context, impl Calls) (*host.ComponentInstance, error) {
+	if impl == nil {
+		return nil, fmt.Errorf("instantiate %s: missing implementation", CallsID)
+	}
+	state := &callsState{impl: impl}
+	inst, err := b.comp.Instantiate(ctx, host.WithUserState(state))
+	if err != nil {
+		return nil, fmt.Errorf("instantiate %s: %w", CallsID, err)
+	}
+	return inst, nil
+}
+
+func wrapCallsPending(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*callsState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatU64(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := liftFlatToolResult(a, in)
+	if err != nil {
+		return err
+	}
+	p2, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Pending(ctx, p0, p1, p2)
+	if err != nil {
+		return fmt.Errorf("pending: %w", err)
+	}
+	outPtr, err := a.alloc(4, 8)
+	if err != nil {
+		return err
+	}
+	if err = storeMemString(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapCallsComplete(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*callsState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := liftFlatToolResult(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Complete(ctx, p0, p1)
+	if err != nil {
+		return fmt.Errorf("complete: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResUnitOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapCallsList(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*callsState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.List(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("list: %w", err)
+	}
+	outPtr, err := a.alloc(4, 8)
+	if err != nil {
+		return err
+	}
+	if err = storeMemListString(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapCallsFail(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*callsState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Fail(ctx, p0, p1)
+	if err != nil {
+		return fmt.Errorf("fail: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResUnitOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}

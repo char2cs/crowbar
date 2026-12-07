@@ -1,0 +1,83 @@
+package bindings
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/partite-ai/wacogo"
+	"github.com/partite-ai/wacogo/host"
+)
+
+const EventsID = "crowbar:extension/events@1.0.0"
+
+type Events interface {
+	Emit(ctx context.Context, name string, payload string) (Result[Unit, Error], error)
+}
+
+type eventsState struct {
+	impl Events
+}
+
+type EventsBinding struct{ comp *host.Component }
+
+func NewEventsBinding(ctx context.Context, engine *wacogo.Engine) (*EventsBinding, error) {
+	builder := engine.NewHostBuilder(EventsID)
+	tDenial := builder.AddType("denial", host.Variant{Cases: []host.Case{{Name: "refused", Payload: host.String}, {Name: "needs-approval", Payload: host.String}}})
+	_ = tDenial
+	tError := builder.AddType("error", host.Variant{Cases: []host.Case{{Name: "denied", Payload: tDenial}, {Name: "unavailable", Payload: host.String}, {Name: "invalid", Payload: host.String}, {Name: "not-found", Payload: host.String}, {Name: "conflict", Payload: host.U64}, {Name: "timeout"}, {Name: "cancelled"}, {Name: "failed", Payload: host.String}, {Name: "full"}}})
+	_ = tError
+	builder.AddFunction("emit", &host.FuncType{
+		Params:  []host.Param{{Name: "name", Type: host.String}, {Name: "payload", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Err: tError}}},
+	}, wrapEventsEmit)
+	comp, err := builder.Build(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("build %s: %w", EventsID, err)
+	}
+	return &EventsBinding{comp: comp}, nil
+}
+
+func (b *EventsBinding) Close(ctx context.Context) error {
+	return b.comp.Close(ctx)
+}
+
+func (b *EventsBinding) Instantiate(ctx context.Context, impl Events) (*host.ComponentInstance, error) {
+	if impl == nil {
+		return nil, fmt.Errorf("instantiate %s: missing implementation", EventsID)
+	}
+	state := &eventsState{impl: impl}
+	inst, err := b.comp.Instantiate(ctx, host.WithUserState(state))
+	if err != nil {
+		return nil, fmt.Errorf("instantiate %s: %w", EventsID, err)
+	}
+	return inst, nil
+}
+
+func wrapEventsEmit(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*eventsState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Emit(ctx, p0, p1)
+	if err != nil {
+		return fmt.Errorf("emit: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResUnitOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}

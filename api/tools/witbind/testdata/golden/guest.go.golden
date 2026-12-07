@@ -1,0 +1,326 @@
+package bindings
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/partite-ai/wacogo"
+	"github.com/partite-ai/wacogo/host"
+)
+
+const GuestID = "crowbar:extension/guest@1.0.0"
+
+type Guest interface {
+	Activate(ctx context.Context, ctxValue Context) (Result[Unit, string], error)
+	Deactivate(ctx context.Context) error
+	Migrate(ctx context.Context, fromVersion uint32) (Result[Unit, string], error)
+	OnEvent(ctx context.Context, id string, name string, payload string, ctxValue Context) (Result[Unit, Error], error)
+	Slot(ctx context.Context, surface string, ctxs []Context) ([][]SlotItem, error)
+	Action(ctx context.Context, id string, ctxValue Context, values string) (Result[ActionResult, Error], error)
+	McpCall(ctx context.Context, name string, args string, ctxValue Context) (Result[ToolOutcome, Error], error)
+	Serve(ctx context.Context, iface string, function string, args string, ctxValue Context) (Result[string, Error], error)
+}
+
+type guestExports struct {
+	caller     *host.ComponentInstance
+	activate   *host.ExportedFunc
+	deactivate *host.ExportedFunc
+	migrate    *host.ExportedFunc
+	onEvent    *host.ExportedFunc
+	slot       *host.ExportedFunc
+	action     *host.ExportedFunc
+	mcpCall    *host.ExportedFunc
+	serve      *host.ExportedFunc
+}
+
+func BindGuest(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) (Guest, error) {
+	instance := callee.ExportedInstance(GuestID)
+	if instance == nil {
+		return nil, fmt.Errorf("component does not export %s", GuestID)
+	}
+	bound := &guestExports{caller: caller}
+	if instance.ExportedFunc("activate") == nil {
+		return nil, fmt.Errorf("%s: missing export activate", GuestID)
+	}
+	bound.activate = host.WrapExportedFunc(instance.ExportedFunc("activate"))
+	if instance.ExportedFunc("deactivate") == nil {
+		return nil, fmt.Errorf("%s: missing export deactivate", GuestID)
+	}
+	bound.deactivate = host.WrapExportedFunc(instance.ExportedFunc("deactivate"))
+	if instance.ExportedFunc("migrate") == nil {
+		return nil, fmt.Errorf("%s: missing export migrate", GuestID)
+	}
+	bound.migrate = host.WrapExportedFunc(instance.ExportedFunc("migrate"))
+	if instance.ExportedFunc("on-event") == nil {
+		return nil, fmt.Errorf("%s: missing export on-event", GuestID)
+	}
+	bound.onEvent = host.WrapExportedFunc(instance.ExportedFunc("on-event"))
+	if instance.ExportedFunc("slot") == nil {
+		return nil, fmt.Errorf("%s: missing export slot", GuestID)
+	}
+	bound.slot = host.WrapExportedFunc(instance.ExportedFunc("slot"))
+	if instance.ExportedFunc("action") == nil {
+		return nil, fmt.Errorf("%s: missing export action", GuestID)
+	}
+	bound.action = host.WrapExportedFunc(instance.ExportedFunc("action"))
+	if instance.ExportedFunc("mcp-call") == nil {
+		return nil, fmt.Errorf("%s: missing export mcp-call", GuestID)
+	}
+	bound.mcpCall = host.WrapExportedFunc(instance.ExportedFunc("mcp-call"))
+	if instance.ExportedFunc("serve") == nil {
+		return nil, fmt.Errorf("%s: missing export serve", GuestID)
+	}
+	bound.serve = host.WrapExportedFunc(instance.ExportedFunc("serve"))
+	return bound, nil
+}
+
+func (g *guestExports) Activate(ctx context.Context, p0 Context) (Result[Unit, string], error) {
+	var result Result[Unit, string]
+	err := g.activate.CallRaw(ctx, g.caller,
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			base, err := a.alloc(8, 192)
+			if err != nil {
+				return err
+			}
+			stack[0] = uint64(base)
+			if err := storeMemContext(a, base+0, p0); err != nil {
+				return err
+			}
+			return nil
+		},
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			value, err := loadMemResUnitOrString(a, uint32(stack[0]))
+			if err != nil {
+				return err
+			}
+			result = value
+			return nil
+		},
+	)
+	return result, err
+}
+
+func (g *guestExports) Deactivate(ctx context.Context) error {
+	err := g.deactivate.CallRaw(ctx, g.caller,
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			return nil
+		},
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			return nil
+		},
+	)
+	return err
+}
+
+func (g *guestExports) Migrate(ctx context.Context, p0 uint32) (Result[Unit, string], error) {
+	var result Result[Unit, string]
+	err := g.migrate.CallRaw(ctx, g.caller,
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			out := &flatOut{stack: stack}
+			if err := lowerFlatU32(a, out, p0); err != nil {
+				return err
+			}
+			return nil
+		},
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			value, err := loadMemResUnitOrString(a, uint32(stack[0]))
+			if err != nil {
+				return err
+			}
+			result = value
+			return nil
+		},
+	)
+	return result, err
+}
+
+func (g *guestExports) OnEvent(ctx context.Context, p0 string, p1 string, p2 string, p3 Context) (Result[Unit, Error], error) {
+	var result Result[Unit, Error]
+	err := g.onEvent.CallRaw(ctx, g.caller,
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			base, err := a.alloc(8, 216)
+			if err != nil {
+				return err
+			}
+			stack[0] = uint64(base)
+			if err := storeMemString(a, base+0, p0); err != nil {
+				return err
+			}
+			if err := storeMemString(a, base+8, p1); err != nil {
+				return err
+			}
+			if err := storeMemString(a, base+16, p2); err != nil {
+				return err
+			}
+			if err := storeMemContext(a, base+24, p3); err != nil {
+				return err
+			}
+			return nil
+		},
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			value, err := loadMemResUnitOrError(a, uint32(stack[0]))
+			if err != nil {
+				return err
+			}
+			result = value
+			return nil
+		},
+	)
+	return result, err
+}
+
+func (g *guestExports) Slot(ctx context.Context, p0 string, p1 []Context) ([][]SlotItem, error) {
+	var result [][]SlotItem
+	err := g.slot.CallRaw(ctx, g.caller,
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			out := &flatOut{stack: stack}
+			if err := lowerFlatString(a, out, p0); err != nil {
+				return err
+			}
+			if err := lowerFlatListContext(a, out, p1); err != nil {
+				return err
+			}
+			return nil
+		},
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			value, err := loadMemListListSlotItem(a, uint32(stack[0]))
+			if err != nil {
+				return err
+			}
+			result = value
+			return nil
+		},
+	)
+	return result, err
+}
+
+func (g *guestExports) Action(ctx context.Context, p0 string, p1 Context, p2 string) (Result[ActionResult, Error], error) {
+	var result Result[ActionResult, Error]
+	err := g.action.CallRaw(ctx, g.caller,
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			base, err := a.alloc(8, 208)
+			if err != nil {
+				return err
+			}
+			stack[0] = uint64(base)
+			if err := storeMemString(a, base+0, p0); err != nil {
+				return err
+			}
+			if err := storeMemContext(a, base+8, p1); err != nil {
+				return err
+			}
+			if err := storeMemString(a, base+200, p2); err != nil {
+				return err
+			}
+			return nil
+		},
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			value, err := loadMemResActionResultOrError(a, uint32(stack[0]))
+			if err != nil {
+				return err
+			}
+			result = value
+			return nil
+		},
+	)
+	return result, err
+}
+
+func (g *guestExports) McpCall(ctx context.Context, p0 string, p1 string, p2 Context) (Result[ToolOutcome, Error], error) {
+	var result Result[ToolOutcome, Error]
+	err := g.mcpCall.CallRaw(ctx, g.caller,
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			base, err := a.alloc(8, 208)
+			if err != nil {
+				return err
+			}
+			stack[0] = uint64(base)
+			if err := storeMemString(a, base+0, p0); err != nil {
+				return err
+			}
+			if err := storeMemString(a, base+8, p1); err != nil {
+				return err
+			}
+			if err := storeMemContext(a, base+16, p2); err != nil {
+				return err
+			}
+			return nil
+		},
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			value, err := loadMemResToolOutcomeOrError(a, uint32(stack[0]))
+			if err != nil {
+				return err
+			}
+			result = value
+			return nil
+		},
+	)
+	return result, err
+}
+
+func (g *guestExports) Serve(ctx context.Context, p0 string, p1 string, p2 string, p3 Context) (Result[string, Error], error) {
+	var result Result[string, Error]
+	err := g.serve.CallRaw(ctx, g.caller,
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			base, err := a.alloc(8, 216)
+			if err != nil {
+				return err
+			}
+			stack[0] = uint64(base)
+			if err := storeMemString(a, base+0, p0); err != nil {
+				return err
+			}
+			if err := storeMemString(a, base+8, p1); err != nil {
+				return err
+			}
+			if err := storeMemString(a, base+16, p2); err != nil {
+				return err
+			}
+			if err := storeMemContext(a, base+24, p3); err != nil {
+				return err
+			}
+			return nil
+		},
+		func(caller, callee *host.CallContext, stack []uint64) error {
+			a := &abiCtx{ctx: ctx, cc: callee, owner: g.caller}
+			_ = a
+			value, err := loadMemResStringOrError(a, uint32(stack[0]))
+			if err != nil {
+				return err
+			}
+			result = value
+			return nil
+		},
+	)
+	return result, err
+}

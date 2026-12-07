@@ -1,4 +1,4 @@
-package witbind
+package main
 
 type WitCase struct {
 	Name    string

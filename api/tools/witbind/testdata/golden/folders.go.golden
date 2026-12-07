@@ -1,0 +1,261 @@
+package bindings
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/partite-ai/wacogo"
+	"github.com/partite-ai/wacogo/host"
+)
+
+const FoldersID = "crowbar:extension/folders@1.0.0"
+
+type Folders interface {
+	Upsert(ctx context.Context, spec FolderSpec, expectedRev *uint64) (Result[Folder, Error], error)
+	Remove(ctx context.Context, spaceId string, key string) (Result[Unit, Error], error)
+	List(ctx context.Context, spaceId string) (Result[[]Folder, Error], error)
+	AllocatePath(ctx context.Context, spaceId string, hint string) (Result[string, Error], error)
+	PutIcon(ctx context.Context, image []uint8) (Result[string, Error], error)
+	SetIgnorePatterns(ctx context.Context, spaceId string, key string, patterns []string) (Result[Unit, Error], error)
+}
+
+type foldersState struct {
+	impl Folders
+}
+
+type FoldersBinding struct{ comp *host.Component }
+
+func NewFoldersBinding(ctx context.Context, engine *wacogo.Engine) (*FoldersBinding, error) {
+	builder := engine.NewHostBuilder(FoldersID)
+	tFont := builder.AddType("font", host.Enum{Cases: []string{"heading", "mono", "text"}})
+	_ = tFont
+	tTitleFrom := builder.AddType("title-from", host.Enum{Cases: []string{"thread", "label"}})
+	_ = tTitleFrom
+	tStyle := builder.AddType("style", host.Record{Fields: []host.Field{{Name: "icon", Type: host.String}, {Name: "font", Type: tFont}, {Name: "label", Type: host.String}, {Name: "subtext", Type: host.Option{Inner: host.String}}, {Name: "title-from", Type: tTitleFrom}, {Name: "view", Type: host.Option{Inner: host.String}}}})
+	_ = tStyle
+	tFolderState := builder.AddType("folder-state", host.Variant{Cases: []host.Case{{Name: "ready"}, {Name: "busy", Payload: host.String}, {Name: "failed", Payload: host.String}}})
+	_ = tFolderState
+	tFolderSpec := builder.AddType("folder-spec", host.Record{Fields: []host.Field{{Name: "space-id", Type: host.String}, {Name: "key", Type: host.String}, {Name: "parent", Type: host.Option{Inner: host.String}}, {Name: "path", Type: host.Option{Inner: host.String}}, {Name: "style", Type: tStyle}, {Name: "state", Type: tFolderState}, {Name: "for-thread", Type: host.Option{Inner: host.String}}}})
+	_ = tFolderSpec
+	tFolder := builder.AddType("folder", host.Record{Fields: []host.Field{{Name: "spec", Type: tFolderSpec}, {Name: "id", Type: host.String}, {Name: "rev", Type: host.U64}, {Name: "detached", Type: host.Bool}}})
+	_ = tFolder
+	tDenial := builder.AddType("denial", host.Variant{Cases: []host.Case{{Name: "refused", Payload: host.String}, {Name: "needs-approval", Payload: host.String}}})
+	_ = tDenial
+	tError := builder.AddType("error", host.Variant{Cases: []host.Case{{Name: "denied", Payload: tDenial}, {Name: "unavailable", Payload: host.String}, {Name: "invalid", Payload: host.String}, {Name: "not-found", Payload: host.String}, {Name: "conflict", Payload: host.U64}, {Name: "timeout"}, {Name: "cancelled"}, {Name: "failed", Payload: host.String}, {Name: "full"}}})
+	_ = tError
+	builder.AddFunction("upsert", &host.FuncType{
+		Params:  []host.Param{{Name: "spec", Type: tFolderSpec}, {Name: "expected-rev", Type: host.Option{Inner: host.U64}}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: tFolder, Err: tError}}},
+	}, wrapFoldersUpsert)
+	builder.AddFunction("remove", &host.FuncType{
+		Params:  []host.Param{{Name: "space-id", Type: host.String}, {Name: "key", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Err: tError}}},
+	}, wrapFoldersRemove)
+	builder.AddFunction("list", &host.FuncType{
+		Params:  []host.Param{{Name: "space-id", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: host.List{Elem: tFolder}, Err: tError}}},
+	}, wrapFoldersList)
+	builder.AddFunction("allocate-path", &host.FuncType{
+		Params:  []host.Param{{Name: "space-id", Type: host.String}, {Name: "hint", Type: host.String}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: host.String, Err: tError}}},
+	}, wrapFoldersAllocatePath)
+	builder.AddFunction("put-icon", &host.FuncType{
+		Params:  []host.Param{{Name: "image", Type: host.List{Elem: host.U8}}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Ok: host.String, Err: tError}}},
+	}, wrapFoldersPutIcon)
+	builder.AddFunction("set-ignore-patterns", &host.FuncType{
+		Params:  []host.Param{{Name: "space-id", Type: host.String}, {Name: "key", Type: host.String}, {Name: "patterns", Type: host.List{Elem: host.String}}},
+		Results: []host.ResultDecl{{Name: "", Type: host.Result{Err: tError}}},
+	}, wrapFoldersSetIgnorePatterns)
+	comp, err := builder.Build(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("build %s: %w", FoldersID, err)
+	}
+	return &FoldersBinding{comp: comp}, nil
+}
+
+func (b *FoldersBinding) Close(ctx context.Context) error {
+	return b.comp.Close(ctx)
+}
+
+func (b *FoldersBinding) Instantiate(ctx context.Context, impl Folders) (*host.ComponentInstance, error) {
+	if impl == nil {
+		return nil, fmt.Errorf("instantiate %s: missing implementation", FoldersID)
+	}
+	state := &foldersState{impl: impl}
+	inst, err := b.comp.Instantiate(ctx, host.WithUserState(state))
+	if err != nil {
+		return nil, fmt.Errorf("instantiate %s: %w", FoldersID, err)
+	}
+	return inst, nil
+}
+
+func wrapFoldersUpsert(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*foldersState)
+	base := uint32(stack[0])
+	p0, err := loadMemFolderSpec(a, base+0)
+	if err != nil {
+		return err
+	}
+	p1, err := loadMemOptU64(a, base+112)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Upsert(ctx, p0, p1)
+	if err != nil {
+		return fmt.Errorf("upsert: %w", err)
+	}
+	outPtr, err := a.alloc(8, 144)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResFolderOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapFoldersRemove(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*foldersState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.Remove(ctx, p0, p1)
+	if err != nil {
+		return fmt.Errorf("remove: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResUnitOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapFoldersList(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*foldersState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.List(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("list: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResListFolderOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapFoldersAllocatePath(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*foldersState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.AllocatePath(ctx, p0, p1)
+	if err != nil {
+		return fmt.Errorf("allocate-path: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResStringOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapFoldersPutIcon(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*foldersState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatListU8(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.PutIcon(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("put-icon: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResStringOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapFoldersSetIgnorePatterns(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*foldersState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p1, err := liftFlatString(a, in)
+	if err != nil {
+		return err
+	}
+	p2, err := liftFlatListString(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.SetIgnorePatterns(ctx, p0, p1, p2)
+	if err != nil {
+		return fmt.Errorf("set-ignore-patterns: %w", err)
+	}
+	outPtr, err := a.alloc(8, 32)
+	if err != nil {
+		return err
+	}
+	if err = storeMemResUnitOrError(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}

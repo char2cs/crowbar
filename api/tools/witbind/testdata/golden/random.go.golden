@@ -1,0 +1,93 @@
+package bindings
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/partite-ai/wacogo"
+	"github.com/partite-ai/wacogo/host"
+)
+
+const RandomID = "wasi:random/random@0.2.0"
+
+type Random interface {
+	GetRandomBytes(ctx context.Context, len uint64) ([]uint8, error)
+	GetRandomU64(ctx context.Context) (uint64, error)
+}
+
+type randomState struct {
+	impl Random
+}
+
+type RandomBinding struct{ comp *host.Component }
+
+func NewRandomBinding(ctx context.Context, engine *wacogo.Engine) (*RandomBinding, error) {
+	builder := engine.NewHostBuilder(RandomID)
+	builder.AddFunction("get-random-bytes", &host.FuncType{
+		Params:  []host.Param{{Name: "len", Type: host.U64}},
+		Results: []host.ResultDecl{{Name: "", Type: host.List{Elem: host.U8}}},
+	}, wrapRandomGetRandomBytes)
+	builder.AddFunction("get-random-u64", &host.FuncType{
+		Params:  []host.Param{},
+		Results: []host.ResultDecl{{Name: "", Type: host.U64}},
+	}, wrapRandomGetRandomU64)
+	comp, err := builder.Build(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("build %s: %w", RandomID, err)
+	}
+	return &RandomBinding{comp: comp}, nil
+}
+
+func (b *RandomBinding) Close(ctx context.Context) error {
+	return b.comp.Close(ctx)
+}
+
+func (b *RandomBinding) Instantiate(ctx context.Context, impl Random) (*host.ComponentInstance, error) {
+	if impl == nil {
+		return nil, fmt.Errorf("instantiate %s: missing implementation", RandomID)
+	}
+	state := &randomState{impl: impl}
+	inst, err := b.comp.Instantiate(ctx, host.WithUserState(state))
+	if err != nil {
+		return nil, fmt.Errorf("instantiate %s: %w", RandomID, err)
+	}
+	return inst, nil
+}
+
+func wrapRandomGetRandomBytes(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*randomState)
+	in := &flatIn{stack: stack}
+	p0, err := liftFlatU64(a, in)
+	if err != nil {
+		return err
+	}
+	result, err := state.impl.GetRandomBytes(ctx, p0)
+	if err != nil {
+		return fmt.Errorf("get-random-bytes: %w", err)
+	}
+	outPtr, err := a.alloc(4, 8)
+	if err != nil {
+		return err
+	}
+	if err = storeMemListU8(a, outPtr, result); err != nil {
+		return err
+	}
+	stack[0] = uint64(outPtr)
+	return nil
+}
+
+func wrapRandomGetRandomU64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+	a := &abiCtx{ctx: ctx, cc: cc, owner: h}
+	_ = a
+	var err error
+	state := h.UserState().(*randomState)
+	result, err := state.impl.GetRandomU64(ctx)
+	if err != nil {
+		return fmt.Errorf("get-random-u64: %w", err)
+	}
+	out := &flatOut{stack: stack}
+	return lowerFlatU64(a, out, result)
+}

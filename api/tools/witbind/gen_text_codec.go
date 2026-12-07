@@ -1,4 +1,4 @@
-package witbind
+package main
 
 const (
 	genSigLiftFlat  = "func liftFlat%s(a *abiCtx, in *flatIn) (v %s, err error) {\n"
