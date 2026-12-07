@@ -1,0 +1,111 @@
+package space
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/app/repository/space/internal/command"
+	"github.com/char2cs/crowbar/api/internal/app/repository/space/internal/store"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
+)
+
+type spaces struct {
+	store    *store.Store
+	commands *command.Executor[store.Tx]
+}
+
+func (r spaces) List(
+	ctx context.Context,
+) (
+	[]space.Space,
+	error,
+) {
+	listed, err := r.store.List(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("space repository: list: %w", err)
+	}
+	return listed, nil
+}
+
+func (r spaces) Get(
+	ctx context.Context,
+	id string,
+) (
+	space.Space,
+	error,
+) {
+	found, ok, err := r.store.Find(ctx, id)
+	if err != nil {
+		return space.Space{}, fmt.Errorf("space repository: get: %w", err)
+	}
+	if !ok {
+		return space.Space{}, fmt.Errorf("space repository: get: id %s: %w", id, problem.ErrNotFound)
+	}
+	return found, nil
+}
+
+func (r spaces) Create(
+	ctx context.Context,
+	id string,
+	name string,
+	root string,
+) (
+	space.Space,
+	error,
+) {
+	return r.commands.Create(ctx, id, name, root)
+}
+
+func (r spaces) Rename(
+	ctx context.Context,
+	id string,
+	name string,
+) (
+	space.Space,
+	error,
+) {
+	return r.commands.Rename(ctx, id, name)
+}
+
+func (r spaces) Reorder(
+	ctx context.Context,
+	id string,
+	order int,
+) (
+	space.Space,
+	error,
+) {
+	return r.commands.Reorder(ctx, id, order)
+}
+
+func (r spaces) SetImage(
+	ctx context.Context,
+	id string,
+) (
+	space.Space,
+	error,
+) {
+	return r.commands.SetImage(ctx, id)
+}
+
+func (r spaces) SetEmoji(
+	ctx context.Context,
+	id string,
+	emoji string,
+) (
+	space.Space,
+	error,
+) {
+	return r.commands.SetEmoji(ctx, id, emoji)
+}
+
+func (r spaces) ClearIcon(
+	ctx context.Context,
+	id string,
+) (
+	space.Space,
+	error,
+) {
+	return r.commands.ClearIcon(ctx, id)
+}
