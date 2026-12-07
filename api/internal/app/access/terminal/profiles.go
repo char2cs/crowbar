@@ -3,14 +3,21 @@ package terminal
 import (
 	"context"
 
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 type Profiles interface {
 	List(
 		ctx context.Context,
 	) (
-		[]workbench.Profile,
+		[]model.TerminalProfileView,
+		error,
+	)
+	Profile(
+		ctx context.Context,
+		id string,
+	) (
+		model.TerminalProfileView,
 		error,
 	)
 }
