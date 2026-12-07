@@ -27,11 +27,11 @@ func (tc genFragmentCase) check(t *testing.T) {
 
 func TestGenEmitTypes(t *testing.T) {
 	cases := []genFragmentCase{
-		{name: "record struct", file: "i.go", wants: []string{"type IRec struct {\n\tA uint8\n\tB string\n}"}},
-		{name: "variant with primitive payload", file: "i.go", wants: []string{"type IShapeCircle struct{ Value uint32 }"}},
-		{name: "enum consts", file: "i.go", wants: []string{"type IColor uint32", "IColorGreen"}},
-		{name: "flags consts", file: "i.go", wants: []string{"IPermRead IPerm = 1 << iota"}},
-		{name: "resource with drop", file: "i.go", wants: []string{"type IConn interface {", "Drop(ctx context.Context) error"}},
+		{name: "record struct", file: "i_witbind.go", wants: []string{"type IRec struct {\n\tA uint8\n\tB string\n}"}},
+		{name: "variant with primitive payload", file: "i_witbind.go", wants: []string{"type IShapeCircle struct{ Value uint32 }"}},
+		{name: "enum consts", file: "i_witbind.go", wants: []string{"type IColor uint32", "IColorGreen"}},
+		{name: "flags consts", file: "i_witbind.go", wants: []string{"IPermRead IPerm = 1 << iota"}},
+		{name: "resource with drop", file: "i_witbind.go", wants: []string{"type IConn interface {", "Drop(ctx context.Context) error"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.check)

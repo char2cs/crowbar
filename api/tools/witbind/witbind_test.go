@@ -113,7 +113,7 @@ func (tc rejectCase) check(t *testing.T) {
 
 func TestRunFailsWhenTargetIsDirectory(t *testing.T) {
 	out := t.TempDir()
-	if err := os.Mkdir(filepath.Join(out, "abi.go"), 0o700); err != nil {
+	if err := os.Mkdir(filepath.Join(out, "abi_witbind.go"), 0o700); err != nil {
 		t.Fatalf("Mkdir: %v", err)
 	}
 	args := []string{"-wit", realWit, "-out", out, "-pkg", goldenPkg}
