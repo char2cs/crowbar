@@ -1,0 +1,376 @@
+package bus
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"math"
+	"sync"
+	"time"
+
+	"golang.org/x/sync/errgroup"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/deadletter"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
+	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/outbox"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
+)
+
+const (
+	presenceSource    = "presence"
+	resyncName        = event.Name("resync")
+	relayInterval     = 50 * time.Millisecond
+	retentionInterval = time.Hour
+	liveCapacity      = 4096
+	readPage          = 500
+)
+
+var (
+	ErrSignal = problem.New(problem.InvalidArgument, "bus: a signal is not a fact")
+	ErrClosed = problem.New(problem.Unavailable, "bus: closed")
+)
+
+type Bus struct {
+	bridge  *bridge
+	log     *buslog.Log
+	relay   *outbox.Relay
+	live    *fanout.Registry
+	signals *signal.Queue
+	clock   interface {
+		partition.Clock
+		deadletter.Clock
+	}
+	write   func(ctx context.Context, tx any, fact []byte) error
+	sources []string
+
+	presenceMu   sync.Mutex
+	presenceLast int64
+
+	mu     sync.Mutex
+	closed bool
+	stops  []context.CancelFunc
+	group  errgroup.Group
+}
+
+func New(
+	log interface {
+		buslog.Facts
+		buslog.Retention
+		deadletter.Store
+	},
+	spaces buslog.Spaces,
+	sources map[string]outbox.Source,
+	write func(ctx context.Context, tx any, fact []byte) error,
+	clock interface {
+		partition.Clock
+		deadletter.Clock
+	},
+) (
+	bus *Bus,
+) {
+	busLog := buslog.New(log, log, spaces)
+	live := fanout.NewRegistry()
+	link := &bridge{log: busLog, live: live, deadletters: deadletter.New(log, clock)}
+	bus = &Bus{
+		bridge:  link,
+		log:     busLog,
+		relay:   outbox.New(link, link, sources),
+		live:    live,
+		signals: signal.NewQueue(),
+		clock:   clock,
+		write:   write,
+		sources: sourceNames(sources),
+	}
+	bus.spawn(context.Background(), bus.relayLoop)
+	bus.spawn(context.Background(), bus.retentionLoop)
+	bus.spawn(context.Background(), bus.signalLoop)
+	return bus
+}
+
+func (b *Bus) Publish(
+	ctx context.Context,
+	tx any,
+	fact event.Fact,
+) error {
+	if fact.Name.IsSignal() {
+		return fmt.Errorf("bus: publish %s: %w", fact.Name, ErrSignal)
+	}
+	raw, err := encodeFact(fact, b.clock.Now())
+	if err != nil {
+		return fmt.Errorf("bus: publish %s: %w", fact.Name, err)
+	}
+	if err := b.write(ctx, tx, raw); err != nil {
+		return fmt.Errorf("bus: publish %s: %w", fact.Name, err)
+	}
+	return nil
+}
+
+func (b *Bus) Append(
+	ctx context.Context,
+	fact event.Fact,
+) error {
+	if fact.Name.IsSignal() {
+		return fmt.Errorf("bus: append %s: %w", fact.Name, ErrSignal)
+	}
+	b.presenceMu.Lock()
+	defer b.presenceMu.Unlock()
+	now := b.clock.Now()
+	raw, err := encodeFact(fact, now)
+	if err != nil {
+		return fmt.Errorf("bus: append %s: %w", fact.Name, err)
+	}
+	b.presenceLast = max(b.presenceLast+1, now.UnixNano())
+	row := buslog.Fact{
+		Source:  presenceSource,
+		Seq:     b.presenceLast,
+		ID:      fact.ID,
+		Name:    string(fact.Name),
+		Payload: raw,
+		Created: now,
+	}
+	return b.bridge.record(ctx, row)
+}
+
+func (b *Bus) Signal(
+	sig event.Signal,
+) {
+	b.signals.Push(signal.Signal{
+		Kind:     string(sig.Name),
+		Target:   sig.Target,
+		Revision: int64(sig.Revision & math.MaxInt64),
+	})
+}
+
+func (b *Bus) Subscribe(
+	ctx context.Context,
+	subscriber string,
+	from map[string]int64,
+	handler func(ctx context.Context, fact event.Fact) error,
+) error {
+	if subscriber == "" {
+		return fmt.Errorf("bus: subscribe: subscriber name: %w", problem.ErrInvalidArgument)
+	}
+	feed, err := b.live.Subscribe(acceptAll, liveCapacity)
+	if err != nil {
+		return fmt.Errorf("bus: subscribe %s: %w", subscriber, err)
+	}
+	sub := newSubscription(subscriber, from, feed, b, handler)
+	run := func(subCtx context.Context) error {
+		defer feed.Close()
+		return sub.run(subCtx)
+	}
+	if err := b.launch(ctx, run); err != nil {
+		feed.Close()
+		return err
+	}
+	return nil
+}
+
+func (b *Bus) Drain(
+	ctx context.Context,
+) error {
+	if err := b.relay.Drain(ctx); err != nil {
+		return fmt.Errorf("bus: drain: %w", err)
+	}
+	return nil
+}
+
+func (b *Bus) Close() error {
+	b.mu.Lock()
+	b.closed = true
+	stops := b.stops
+	b.stops = nil
+	b.mu.Unlock()
+	for _, stop := range stops {
+		stop()
+	}
+	if err := b.group.Wait(); err != nil {
+		return fmt.Errorf("bus: close: %w", err)
+	}
+	return nil
+}
+
+func (b *Bus) launch(
+	parent context.Context,
+	run func(ctx context.Context) error,
+) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.closed {
+		return ErrClosed
+	}
+	b.spawn(parent, run)
+	return nil
+}
+
+func (b *Bus) spawn(
+	parent context.Context,
+	run func(ctx context.Context) error,
+) {
+	ctx, stop := context.WithCancel(parent)
+	b.stops = append(b.stops, stop)
+	b.group.Go(func() error {
+		defer stop()
+		return run(ctx)
+	})
+}
+
+func (b *Bus) relayLoop(
+	ctx context.Context,
+) error {
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-b.clock.After(relayInterval):
+		}
+		if err := b.Drain(ctx); err != nil && ctx.Err() == nil {
+			slog.ErrorContext(ctx, "bus: relay", "err", err)
+		}
+	}
+}
+
+func (b *Bus) retentionLoop(
+	ctx context.Context,
+) error {
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-b.clock.After(retentionInterval):
+		}
+		if err := b.log.Retain(ctx, b.clock.Now()); err != nil && ctx.Err() == nil {
+			slog.ErrorContext(ctx, "bus: retention", "err", err)
+		}
+	}
+}
+
+func (b *Bus) signalLoop(
+	ctx context.Context,
+) error {
+	for {
+		sig, err := b.signals.Next(ctx)
+		if err != nil {
+			return ignoreStop(err)
+		}
+		b.fanOutSignal(ctx, sig)
+	}
+}
+
+func (b *Bus) fanOutSignal(
+	ctx context.Context,
+	sig signal.Signal,
+) {
+	payload, err := json.Marshal(map[string]int64{"revision": sig.Revision})
+	if err != nil {
+		slog.ErrorContext(ctx, "bus: signal payload", "kind", sig.Kind, "err", err)
+		return
+	}
+	fact := event.Fact{Name: event.Name(sig.Kind), Target: sig.Target, Payload: payload}
+	raw, err := encodeFact(fact, b.clock.Now())
+	if err != nil {
+		slog.ErrorContext(ctx, "bus: signal", "kind", sig.Kind, "err", err)
+		return
+	}
+	b.live.Publish(fanout.Event{Name: sig.Kind, Payload: raw})
+}
+
+func acceptAll(
+	fanout.Event,
+) bool {
+	return true
+}
+
+func sourceNames(
+	sources map[string]outbox.Source,
+) (
+	names []string,
+) {
+	names = []string{presenceSource}
+	for name := range sources {
+		names = append(names, name)
+	}
+	return names
+}
+
+func encodeFact(
+	fact event.Fact,
+	created time.Time,
+) (
+	raw []byte,
+	err error,
+) {
+	return json.Marshal(struct {
+		ID        string          `json:"id"`
+		Name      string          `json:"name"`
+		Target    string          `json:"target,omitempty"`
+		Space     string          `json:"space,omitempty"`
+		Payload   json.RawMessage `json:"payload,omitempty"`
+		Trace     string          `json:"trace,omitempty"`
+		Causation []string        `json:"causation,omitempty"`
+		Created   time.Time       `json:"created"`
+	}{
+		ID:        fact.ID,
+		Name:      string(fact.Name),
+		Target:    fact.Target,
+		Space:     fact.Space,
+		Payload:   fact.Payload,
+		Trace:     fact.Trace.String(),
+		Causation: fact.Causation.Links(),
+		Created:   created,
+	})
+}
+
+func decodeFact(
+	raw []byte,
+) (
+	fact event.Fact,
+	created time.Time,
+	err error,
+) {
+	var wire struct {
+		ID        string          `json:"id"`
+		Name      string          `json:"name"`
+		Target    string          `json:"target"`
+		Space     string          `json:"space"`
+		Payload   json.RawMessage `json:"payload"`
+		Trace     string          `json:"trace"`
+		Causation []string        `json:"causation"`
+		Created   time.Time       `json:"created"`
+	}
+	if err := json.Unmarshal(raw, &wire); err != nil {
+		return event.Fact{}, time.Time{}, fmt.Errorf("bus: decode fact: %w", err)
+	}
+	causation := event.Causation{}
+	for _, link := range wire.Causation {
+		causation, err = causation.Append(link)
+		if err != nil {
+			return event.Fact{}, time.Time{}, fmt.Errorf("bus: decode fact: causation: %w", err)
+		}
+	}
+	return event.Fact{
+		ID:        wire.ID,
+		Name:      event.Name(wire.Name),
+		Target:    wire.Target,
+		Space:     wire.Space,
+		Payload:   wire.Payload,
+		Trace:     domain.TraceID(wire.Trace),
+		Causation: causation,
+	}, wire.Created, nil
+}
+
+func ignoreStop(
+	err error,
+) error {
+	if errors.Is(err, context.Canceled) {
+		return nil
+	}
+	return err
+}
