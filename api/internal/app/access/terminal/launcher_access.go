@@ -1,0 +1,52 @@
+package terminal
+
+import (
+	"context"
+	"fmt"
+
+	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+)
+
+type launcherAccess struct {
+	engine    SessionCreator
+	placement Placement
+}
+
+func NewLauncher(
+	engine SessionCreator,
+	placement Placement,
+) Launcher {
+	return launcherAccess{engine: engine, placement: placement}
+}
+
+func (l launcherAccess) CreateForThread(
+	ctx context.Context,
+	threadID string,
+	profileID string,
+) (
+	sessionID string,
+	err error,
+) {
+	place, err := l.placement.ThreadPlace(ctx, threadID)
+	if err != nil {
+		return "", fmt.Errorf("access: terminal: thread place: %w", err)
+	}
+	owner := workbench.Owner{SpaceID: place.SpaceID, ThreadID: threadID}
+	return l.engine.Create(ctx, owner, place.Cwd, profileID)
+}
+
+func (l launcherAccess) CreateForSpace(
+	ctx context.Context,
+	spaceID string,
+	profileID string,
+) (
+	sessionID string,
+	err error,
+) {
+	root, err := l.placement.SpaceRoot(ctx, spaceID)
+	if err != nil {
+		return "", fmt.Errorf("access: terminal: space root: %w", err)
+	}
+	owner := workbench.Owner{SpaceID: spaceID}
+	return l.engine.Create(ctx, owner, root, profileID)
+}
