@@ -1,0 +1,177 @@
+package session
+
+import (
+	"log/slog"
+	"time"
+)
+
+const (
+	minEmitInterval = 8 * time.Millisecond
+	resizeSettle    = 50 * time.Millisecond
+)
+
+func (s *Session) resetModelLocked() {
+	s.modelPanics++
+	old := s.model
+	s.model, s.serializer = s.renderer.NewScreen(s.cols, s.rows, s.scrollback)
+	if s.replySink != nil {
+		s.model.SetResponseSink(s.replySink)
+	}
+	s.emitter.Invalidate()
+	s.dirty = true
+	s.lastBlob = nil
+	s.screenGen++
+	if old.live() {
+		s.closeCorrupt(old)
+	}
+	slog.Error("terminal: model panic recovered; screen model rebuilt", "component", "terminal", "session", s.id)
+}
+
+func (s *Session) closeCorrupt(
+	old Screen,
+) {
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Warn("terminal: closing the corrupt screen model panicked", "component", "terminal", "session", s.id, "panic", r)
+		}
+	}()
+	old.Close()
+}
+
+func (s *Session) scheduleEmitLocked() {
+	if s.emitTimer != nil {
+		return
+	}
+	if s.now().Sub(s.lastEmitAt) >= minEmitInterval {
+		s.lastEmitAt = s.now()
+		s.emitFrameLocked()
+		return
+	}
+	s.armEmitTimerLocked(minEmitInterval - s.now().Sub(s.lastEmitAt))
+}
+
+func (s *Session) settleEmitLocked() {
+	s.stopEmitTimerLocked()
+	s.armEmitTimerLocked(resizeSettle)
+}
+
+func (s *Session) armEmitTimerLocked(
+	delay time.Duration,
+) {
+	var t *time.Timer
+	t = time.AfterFunc(delay, func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.emitDueLocked(t)
+	})
+	s.emitTimer = t
+}
+
+func (s *Session) emitDueLocked(t *time.Timer) {
+	if s.emitTimer != t {
+		return
+	}
+	s.emitTimer = nil
+	select {
+	case <-s.done:
+		return
+	default:
+	}
+	s.lastEmitAt = s.now()
+	s.emitFrameLocked()
+}
+
+func (s *Session) stopEmitTimerLocked() {
+	if s.emitTimer != nil {
+		s.emitTimer.Stop()
+		s.emitTimer = nil
+	}
+}
+
+func (s *Session) flushPendingEmitLocked() {
+	if s.emitTimer == nil {
+		return
+	}
+	s.stopEmitTimerLocked()
+	s.lastEmitAt = s.now()
+	s.emitFrameLocked()
+}
+
+func (s *Session) emitFrameLocked() {
+	data, needKeyframe := s.emitLocked()
+	if needKeyframe {
+		s.emitKeyframeLocked()
+		return
+	}
+	if len(data) > 0 {
+		s.fanOutFrameLocked(OutputFrame{SessionID: s.id, Data: data})
+	}
+}
+
+func (s *Session) emitKeyframeLocked() {
+	redraw := s.serializeLocked()
+	if len(redraw) == 0 {
+		return
+	}
+	s.fanOutFrameLocked(OutputFrame{SessionID: s.id, Data: redraw, Snapshot: true})
+	s.primeLocked()
+}
+
+func (s *Session) emitLocked() (
+	data []byte,
+	needKeyframe bool,
+) {
+	defer func() {
+		if r := recover(); r != nil {
+			s.resetModelLocked()
+			data, needKeyframe = nil, true
+		}
+	}()
+	return s.emitter.Emit(s.model)
+}
+
+func (s *Session) primeLocked() {
+	defer s.resetOnPanicLocked()
+	s.emitter.Prime(s.model)
+}
+
+func (s *Session) writeModelLocked(chunk []byte) {
+	defer s.resetOnPanicLocked()
+	if s.model.live() {
+		s.model.Write(chunk)
+		s.screenGen++
+	}
+}
+
+func (s *Session) serializeLocked() []byte {
+	if redraw, ok := s.trySerializeLocked(); ok {
+		return redraw
+	}
+	s.resetModelLocked()
+	redraw, _ := s.trySerializeLocked()
+	return redraw
+}
+
+func (s *Session) trySerializeLocked() (
+	redraw []byte,
+	ok bool,
+) {
+	defer func() {
+		if r := recover(); r != nil {
+			redraw, ok = nil, false
+		}
+	}()
+	return s.serializer.Serialize(s.model), true
+}
+
+func (s *Session) mutateModelLocked(fn func()) {
+	defer s.resetOnPanicLocked()
+	fn()
+	s.screenGen++
+}
+
+func (s *Session) resetOnPanicLocked() {
+	if r := recover(); r != nil {
+		s.resetModelLocked()
+	}
+}
