@@ -1,4 +1,4 @@
-package secret
+package model
 
 import "errors"
 

@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func TestRunProgramNotFound(t *testing.T) {
@@ -15,7 +15,7 @@ func TestRunProgramNotFound(t *testing.T) {
 	spec := fx.shell(ownerA, "")
 	spec.Program = "crowbar-no-such-program"
 	_, err := fx.runner.Run(context.Background(), spec)
-	require.ErrorIs(t, err, process.ErrProgramNotFound)
+	require.ErrorIs(t, err, model.ErrProgramNotFound)
 }
 
 func TestRunOwnSession(t *testing.T) {

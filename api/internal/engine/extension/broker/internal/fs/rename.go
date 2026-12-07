@@ -3,6 +3,8 @@ package fs
 import (
 	"fmt"
 	"os"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (files *Files) Rename(
@@ -21,7 +23,7 @@ func (files *Files) Rename(
 		return err
 	}
 	if source.root != destination.root {
-		return ErrCrossRoot
+		return model.ErrCrossRoot
 	}
 	return files.open(source, func(root *os.Root) error {
 		if renameErr := root.Rename(source.rel, destination.rel); renameErr != nil {

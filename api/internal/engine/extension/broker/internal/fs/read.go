@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 const MaxReadLength = 4 << 20
@@ -19,10 +21,10 @@ func (files *Files) Read(
 	err error,
 ) {
 	if offset < 0 || length < 0 {
-		return nil, ErrInvalidRange
+		return nil, model.ErrInvalidRange
 	}
 	if length > MaxReadLength {
-		return nil, ErrReadTooLarge
+		return nil, model.ErrReadTooLarge
 	}
 	err = files.with(scope, path, func(
 		root *os.Root,

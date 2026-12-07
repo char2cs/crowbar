@@ -1,0 +1,346 @@
+package broker_test
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+)
+
+const (
+	owner      = "ext-a"
+	otherOwner = "ext-b"
+	shortDrain = 50 * time.Millisecond
+	shortGrace = 50 * time.Millisecond
+	secretName = "token"
+)
+
+type memoryBackend struct {
+	items map[string]string
+}
+
+func (m memoryBackend) Get(
+	key string,
+) (
+	value string,
+	err error,
+) {
+	value, ok := m.items[key]
+	if !ok {
+		return "", model.ErrSecretMissing
+	}
+	return value, nil
+}
+
+func (m memoryBackend) Set(
+	key string,
+	value string,
+) error {
+	m.items[key] = value
+	return nil
+}
+
+func (m memoryBackend) Delete(
+	key string,
+) error {
+	delete(m.items, key)
+	return nil
+}
+
+type fixture struct {
+	broker *broker.Broker
+	home   string
+	space  string
+}
+
+func newFixture(
+	t *testing.T,
+	client *http.Client,
+) (
+	fx fixture,
+) {
+	t.Helper()
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	space := filepath.Join(home, "space")
+	require.NoError(t, os.Mkdir(space, 0o755))
+	limits := broker.DefaultLimits()
+	limits.DrainWait = shortDrain
+	limits.Grace = shortGrace
+	b, err := broker.New(
+		[]string{"PATH=" + os.Getenv("PATH")},
+		limits,
+		t.TempDir(),
+		home,
+		client,
+		memoryBackend{items: map[string]string{}},
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+	)
+	require.NoError(t, err)
+	return fixture{broker: b, home: home, space: space}
+}
+
+func (fx fixture) scope() (
+	scope broker.Scope,
+) {
+	return broker.Scope{Space: fx.space}
+}
+
+func (fx fixture) shell(
+	extension string,
+	script string,
+) (
+	spec broker.Spec,
+) {
+	return broker.Spec{
+		Owner:    domain.ExtensionID(extension),
+		Template: "sh",
+		Program:  "sh",
+		Args:     []string{"-c", script},
+		Dir:      fx.space,
+		Roots:    []string{fx.space},
+		Env:      []string{"PATH=" + os.Getenv("PATH")},
+	}
+}
+
+func collect(
+	t *testing.T,
+	proc *broker.Process,
+) (
+	stdout string,
+) {
+	t.Helper()
+	var data []byte
+	for {
+		chunk, err := proc.Read(context.Background())
+		if err != nil {
+			require.ErrorIs(t, err, io.EOF)
+			return string(data)
+		}
+		if chunk.Stream == broker.Stdout {
+			data = append(data, chunk.Data...)
+		}
+	}
+}
+
+func TestBrokerRunsPrograms(t *testing.T) {
+	tests := []struct {
+		name       string
+		script     string
+		wantStdout string
+		wantCode   int
+	}{
+		{name: "output and exit code", script: `echo hello; exit 3`, wantStdout: "hello\n", wantCode: 3},
+		{name: "no output", script: `exit 0`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fx := newFixture(t, http.DefaultClient)
+			proc, err := fx.broker.Run(context.Background(), fx.shell(owner, tt.script))
+			require.NoError(t, err)
+			stdout := collect(t, proc)
+			code, err := proc.Wait(context.Background())
+			require.NoError(t, err)
+			require.Equal(t, tt.wantStdout, stdout)
+			require.Equal(t, tt.wantCode, code)
+		})
+	}
+}
+
+func TestBrokerRunRefusesWorkingDirectoriesOutsideTheRoots(t *testing.T) {
+	fx := newFixture(t, http.DefaultClient)
+	spec := fx.shell(owner, `exit 0`)
+	spec.Dir = fx.home
+
+	_, err := fx.broker.Run(context.Background(), spec)
+
+	require.ErrorIs(t, err, model.ErrWorkdirOutsideRoots)
+}
+
+func TestBrokerDrainStopsCoveredProcessesOnly(t *testing.T) {
+	tests := []struct {
+		name    string
+		scope   broker.StopScope
+		require func(t *testing.T, proc *broker.Process)
+	}{
+		{name: "same owner", scope: broker.StopScope{Owner: owner}, require: requireCancelled},
+		{name: "same template", scope: broker.StopScope{Owner: owner, Template: "sh"}, require: requireCancelled},
+		{name: "other template", scope: broker.StopScope{Owner: owner, Template: "make"}, require: requireRunning},
+		{name: "other owner", scope: broker.StopScope{Owner: otherOwner}, require: requireRunning},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fx := newFixture(t, http.DefaultClient)
+			proc, err := fx.broker.Run(context.Background(), fx.shell(owner, `exec sleep 30`))
+			require.NoError(t, err)
+
+			fx.broker.Drain(context.Background(), tt.scope)
+
+			tt.require(t, proc)
+		})
+	}
+}
+
+func requireCancelled(
+	t *testing.T,
+	proc *broker.Process,
+) {
+	t.Helper()
+	_, err := proc.Wait(context.Background())
+	require.ErrorIs(t, err, model.ErrCancelled)
+}
+
+func requireRunning(
+	t *testing.T,
+	proc *broker.Process,
+) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), shortDrain)
+	defer cancel()
+	_, err := proc.Wait(ctx)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	proc.Drop()
+}
+
+func TestBrokerSweepOnAnEmptyRunDirectory(t *testing.T) {
+	fx := newFixture(t, http.DefaultClient)
+
+	require.NoError(t, fx.broker.Sweep(context.Background()))
+}
+
+func TestBrokerFiles(t *testing.T) {
+	fx := newFixture(t, http.DefaultClient)
+	scope := fx.scope()
+	dir := filepath.Join(fx.space, "dir")
+	file := filepath.Join(dir, "a.txt")
+	moved := filepath.Join(dir, "b.txt")
+
+	require.NoError(t, fx.broker.Mkdir(scope, dir))
+	require.NoError(t, fx.broker.Write(scope, file, []byte("hello world")))
+
+	data, err := fx.broker.Read(scope, file, 6, 5)
+	require.NoError(t, err)
+	require.Equal(t, "world", string(data))
+
+	entry, err := fx.broker.Stat(scope, file)
+	require.NoError(t, err)
+	require.Equal(t, broker.KindFile, entry.Kind)
+	require.EqualValues(t, len("hello world"), entry.Size)
+
+	require.NoError(t, fx.broker.Rename(scope, file, moved))
+	entries, err := fx.broker.List(scope, dir)
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	require.Equal(t, "b.txt", entries[0].Name)
+
+	require.NoError(t, fx.broker.Remove(scope, dir, broker.DepthTree))
+	_, err = os.Stat(dir)
+	require.ErrorIs(t, err, os.ErrNotExist)
+}
+
+func TestBrokerFilesRefuse(t *testing.T) {
+	fx := newFixture(t, http.DefaultClient)
+	scope := fx.scope()
+	tests := []struct {
+		name string
+		path string
+		want error
+	}{
+		{name: "relative path", path: "a.txt", want: model.ErrPathNotAbsolute},
+		{name: "outside the roots", path: filepath.Join(fx.home, "other.txt"), want: model.ErrPathOutsideRoots},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := fx.broker.Read(scope, tt.path, 0, 1)
+			require.ErrorIs(t, err, tt.want)
+		})
+	}
+}
+
+func TestBrokerFetchesOverHTTPS(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(
+		w http.ResponseWriter,
+		_ *http.Request,
+	) {
+		_, _ = w.Write([]byte("pong"))
+	}))
+	defer server.Close()
+	fx := newFixture(t, server.Client())
+	host, err := url.Parse(server.URL)
+	require.NoError(t, err)
+
+	res, err := fx.broker.Fetch(context.Background(), broker.Request{
+		Method: http.MethodGet,
+		URL:    server.URL,
+		Hosts:  []string{host.Hostname()},
+	})
+
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, res.Status)
+	require.Equal(t, "pong", string(res.Body))
+}
+
+func TestBrokerFetchRefusesUngrantedHosts(t *testing.T) {
+	fx := newFixture(t, http.DefaultClient)
+
+	_, err := fx.broker.Fetch(context.Background(), broker.Request{
+		Method: http.MethodGet,
+		URL:    "https://example.com/",
+		Hosts:  []string{"other.example"},
+	})
+
+	require.ErrorIs(t, err, model.ErrInvalid)
+}
+
+func TestBrokerSecrets(t *testing.T) {
+	fx := newFixture(t, http.DefaultClient)
+
+	_, found, err := fx.broker.SecretGet(owner, secretName)
+	require.NoError(t, err)
+	require.False(t, found)
+
+	require.NoError(t, fx.broker.SecretSet(owner, secretName, "value"))
+	value, found, err := fx.broker.SecretGet(owner, secretName)
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, "value", value)
+
+	_, found, err = fx.broker.SecretGet(otherOwner, secretName)
+	require.NoError(t, err)
+	require.False(t, found)
+
+	require.NoError(t, fx.broker.SecretDelete(owner, secretName))
+	_, found, err = fx.broker.SecretGet(owner, secretName)
+	require.NoError(t, err)
+	require.False(t, found)
+}
+
+func TestBrokerChecksTemplates(t *testing.T) {
+	command := broker.Command{
+		Program:     "git",
+		DenyArgs:    []string{"-c"},
+		AllowConfig: []string{"core.quotePath=false"},
+		Env:         []string{"GIT_OPTIONAL_LOCKS"},
+	}
+
+	require.ErrorIs(t, command.CheckArgs([]string{"-c", "alias.x=!sh"}), model.ErrInvalid)
+	require.NoError(t, command.CheckArgs([]string{"-c", "core.quotePath=false"}))
+	require.NoError(t, command.CheckProgram())
+	kept := command.FilterEnv([]broker.Variable{
+		{Name: "GIT_OPTIONAL_LOCKS", Value: "0"},
+		{Name: "PATH", Value: "/x"},
+	})
+	require.Equal(t, []broker.Variable{{Name: "GIT_OPTIONAL_LOCKS", Value: "0"}}, kept)
+}

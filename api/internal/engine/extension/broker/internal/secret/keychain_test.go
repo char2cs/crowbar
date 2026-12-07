@@ -31,7 +31,7 @@ func (f *fakeBackend) Get(
 	}
 	value, ok := f.items[key]
 	if !ok {
-		return "", secret.ErrMissing
+		return "", model.ErrSecretMissing
 	}
 	return value, nil
 }
@@ -52,7 +52,7 @@ func (f *fakeBackend) Delete(key string) error {
 		return f.fail
 	}
 	if _, ok := f.items[key]; !ok {
-		return secret.ErrMissing
+		return model.ErrSecretMissing
 	}
 	delete(f.items, key)
 	return nil
@@ -124,7 +124,7 @@ func TestVaultBackendFailures(t *testing.T) {
 		failure error
 		check   func(t *testing.T, failures ...error)
 	}{
-		{name: "no keychain", failure: secret.ErrNoKeychain, check: requireUnavailable},
+		{name: "no keychain", failure: model.ErrNoKeychain, check: requireUnavailable},
 		{name: "other failure", failure: errors.New("locked"), check: requireOpaque},
 	}
 	for _, tc := range tests {
