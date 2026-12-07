@@ -11,19 +11,24 @@ import (
 var ErrNoHandler = errors.New("fault: no handler for fault kind")
 
 type Injector struct {
-	handlers map[string]Handler
+	handlers    map[string]Handler
+	engineError Armer
 }
 
 func NewInjector(
 	kill9 Handler,
 	restart Handler,
 	netDrop Handler,
+	engineError Armer,
 ) Injector {
-	return Injector{handlers: map[string]Handler{
-		scenario.FaultKill9:   kill9,
-		scenario.FaultRestart: restart,
-		scenario.FaultNetDrop: netDrop,
-	}}
+	return Injector{
+		handlers: map[string]Handler{
+			scenario.FaultKill9:   kill9,
+			scenario.FaultRestart: restart,
+			scenario.FaultNetDrop: netDrop,
+		},
+		engineError: engineError,
+	}
 }
 
 func (i Injector) Inject(
@@ -33,9 +38,22 @@ func (i Injector) Inject(
 	if err := fault.Validate(); err != nil {
 		return fmt.Errorf("inject: %w", err)
 	}
+	if fault.Kind == scenario.FaultEngineError {
+		return i.arm(ctx, fault)
+	}
 	handler := i.handlers[fault.Kind]
 	if handler == nil {
 		return fmt.Errorf("inject %q: %w", fault.Kind, ErrNoHandler)
 	}
 	return handler.Inject(ctx, fault.On)
+}
+
+func (i Injector) arm(
+	ctx context.Context,
+	fault scenario.Fault,
+) error {
+	if i.engineError == nil {
+		return fmt.Errorf("inject %q: %w", fault.Kind, ErrNoHandler)
+	}
+	return i.engineError.Arm(ctx, fault)
 }

@@ -1,0 +1,80 @@
+package variant_test
+
+import (
+	"context"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/variant"
+)
+
+func TestLiveStartsAHostEngineWithItsOwnHome(t *testing.T) {
+	tests := []struct {
+		name    string
+		tls     bool
+		wantURL func(address string) bool
+		wantTLS bool
+	}{
+		{name: "a tls host listens on the device port", tls: true, wantURL: func(url string) bool { return strings.HasPrefix(url, "https://127.0.0.1:") }, wantTLS: true},
+		{name: "a plain host is reached on its engine address", wantURL: func(url string) bool { return strings.HasPrefix(url, "http://127.0.0.1:") }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := newLiveRig(t)
+			ctx := context.Background()
+			session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady, scenario.Fixture{Hosts: []scenario.HostFixture{{Name: "far", TLS: tc.tls}}}))
+
+			require.Len(t, rig.specs, 2)
+			require.NotEqual(t, rig.specs[0].Home.Root, rig.specs[1].Home.Root)
+			require.Equal(t, "far", filepath.Base(filepath.Dir(rig.specs[1].Home.Root)))
+			require.Equal(t, tc.wantTLS, strings.HasPrefix(rig.specs[1].Host, "tcp://0.0.0.0:"))
+			require.Empty(t, rig.specs[0].Host)
+			url, err := session.Scope.ExpandText("${host.far.url}")
+			require.NoError(t, err)
+			require.True(t, tc.wantURL(url), url)
+			code, err := session.Scope.ExpandText("${host.far.code}")
+			require.NoError(t, err)
+			require.Equal(t, "424242", code)
+			require.Contains(t, session.Hosts, "far")
+
+			require.NoError(t, session.Close(ctx))
+			require.True(t, rig.engines[0].stopped)
+			require.True(t, rig.engines[1].stopped)
+			require.Empty(t, rig.leftovers())
+		})
+	}
+}
+
+func TestLiveHostStartFailureIsNamedAndCleansUp(t *testing.T) {
+	rig := newLiveRig(t)
+	rig.failAfter = 1
+	_, err := variant.NewLive(rig.config()).Open(context.Background(), liveJob(scenario.SurfaceAPI, scenario.VariantSteady, scenario.Fixture{Hosts: []scenario.HostFixture{{Name: "far", TLS: true}}}))
+	require.ErrorIs(t, err, errBoom)
+	require.ErrorContains(t, err, `"far"`)
+	require.Empty(t, rig.leftovers())
+	require.True(t, rig.engines[0].stopped)
+}
+
+func TestLiveEngineFixtureChoosesTheListeners(t *testing.T) {
+	tests := []struct {
+		name   string
+		listen []scenario.Listener
+		device bool
+	}{
+		{name: "unix only", listen: []scenario.Listener{scenario.ListenerUnix}},
+		{name: "tls adds the device listener", listen: []scenario.Listener{scenario.ListenerUnix, scenario.ListenerTLS}, device: true},
+		{name: "tcp adds the device listener", listen: []scenario.Listener{scenario.ListenerTCP}, device: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := newLiveRig(t)
+			session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady, scenario.Fixture{Engine: &scenario.EngineFixture{Listen: tc.listen}}))
+			require.Equal(t, tc.device, strings.HasPrefix(rig.specs[0].Host, "tcp://0.0.0.0:"), rig.specs[0].Host)
+			require.NoError(t, session.Close(context.Background()))
+		})
+	}
+}

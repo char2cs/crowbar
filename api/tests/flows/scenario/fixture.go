@@ -1,10 +1,16 @@
 package scenario
 
+import "errors"
+
+var ErrNoHosts = errors.New("scenario: hosts needs at least one entry")
+
 type Fixture struct {
-	Space     string       `yaml:"space"`
-	Repo      *RepoFixture `yaml:"repo"`
-	Provider  string       `yaml:"provider"`
-	Extension string       `yaml:"extension"`
+	Space     string         `yaml:"space"`
+	Repo      *RepoFixture   `yaml:"repo"`
+	Provider  string         `yaml:"provider"`
+	Extension string         `yaml:"extension"`
+	Engine    *EngineFixture `yaml:"engine"`
+	Hosts     []HostFixture  `yaml:"hosts"`
 }
 
 func (f Fixture) Validate() error {
@@ -13,9 +19,27 @@ func (f Fixture) Validate() error {
 
 func (f Fixture) members() []member {
 	return []member{
-		{name: "space", set: f.Space != "", validate: accept},
+		{name: "space", set: f.Space != "", validate: f.validateSpace},
 		{name: "repo", set: f.Repo != nil, validate: f.Repo.Validate},
 		{name: "provider", set: f.Provider != "", validate: accept},
 		{name: "extension", set: f.Extension != "", validate: accept},
+		{name: "engine", set: f.Engine != nil, validate: f.Engine.Validate},
+		{name: "hosts", set: f.Hosts != nil, validate: f.validateHosts},
 	}
+}
+
+func (f Fixture) validateSpace() error {
+	return validateName("space name", f.Space)
+}
+
+func (f Fixture) validateHosts() error {
+	if len(f.Hosts) == 0 {
+		return ErrNoHosts
+	}
+	for _, host := range f.Hosts {
+		if err := host.Validate(); err != nil {
+			return err
+		}
+	}
+	return nil
 }

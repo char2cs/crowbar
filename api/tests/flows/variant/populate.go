@@ -1,0 +1,65 @@
+package variant
+
+import (
+	"context"
+	"fmt"
+	"maps"
+	"slices"
+
+	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+)
+
+const (
+	spaceIDPointer = "/projectId"
+	argName        = "name"
+	argPath        = "path"
+)
+
+func (l Live) populate(
+	ctx context.Context,
+	job Job,
+	session Session,
+	placement Placement,
+	stack *cleanups,
+) (
+	populated Session,
+	err error,
+) {
+	session.Scope = NewScope(l.config.Testdata)
+	seed(session.Scope, placement)
+	if session.Hosts, err = l.startHosts(ctx, job.Scenario.Given, placement.Workdir, session.Scope, stack); err != nil {
+		return Session{}, fmt.Errorf("populate: %w", err)
+	}
+	if err = registerSpaces(ctx, session, placement.Spaces); err != nil {
+		return Session{}, fmt.Errorf("populate: %w", err)
+	}
+	return session, nil
+}
+
+func seed(
+	scope *Scope,
+	placement Placement,
+) {
+	scope.Set(scenario.Workdir(), placement.Workdir)
+	for name, path := range placement.Spaces {
+		scope.Set(scenario.SpacePath(name), path)
+	}
+	for name, path := range placement.Repos {
+		scope.Set(scenario.RepoPath(name), path)
+	}
+}
+
+func registerSpaces(
+	ctx context.Context,
+	session Session,
+	spaces map[string]string,
+) error {
+	for _, name := range slices.Sorted(maps.Keys(spaces)) {
+		call := scenario.Call{Action: ActionSpaceCreate, Args: map[string]any{argName: name, argPath: spaces[name]}}
+		to := destination{capture: map[string]string{scenario.SpaceID(name): spaceIDPointer}}
+		if err := callAPI(ctx, session, to, call); err != nil {
+			return fmt.Errorf("register space %q: %w", name, err)
+		}
+	}
+	return nil
+}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"strings"
 )
 
 type CLI struct {
@@ -16,6 +17,7 @@ type CLI struct {
 
 func (c CLI) Run(
 	ctx context.Context,
+	stdin string,
 	args ...string,
 ) (
 	result CLIResult,
@@ -26,6 +28,7 @@ func (c CLI) Run(
 		Path:   c.Binary,
 		Args:   append([]string{c.Binary}, args...),
 		Dir:    c.Dir,
+		Stdin:  strings.NewReader(stdin),
 		Env:    c.Env,
 		Stdout: &stdout,
 		Stderr: &stderr,

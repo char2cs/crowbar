@@ -22,8 +22,11 @@ const (
 type Placement struct {
 	Workdir  string
 	Space    string
+	Spaces   map[string]string
 	Repo     string
+	Repos    map[string]string
 	Provider string
+	Host     string
 }
 
 func place(
@@ -36,6 +39,8 @@ func place(
 	err error,
 ) {
 	placement.Workdir = workdir
+	placement.Spaces = map[string]string{}
+	placement.Repos = map[string]string{}
 	for _, fixture := range declared {
 		if err = placement.apply(ctx, fixtures, fixture); err != nil {
 			return Placement{}, err
@@ -61,8 +66,7 @@ func (p *Placement) apply(
 ) error {
 	switch {
 	case fixture.Space != "":
-		p.Space = filepath.Join(p.Workdir, spacesDirName, fixture.Space)
-		return engine.CopyFixture(filepath.Join(fixtures, spacesDirName, fixture.Space), p.Space)
+		return p.copySpace(fixtures, fixture.Space)
 	case fixture.Repo != nil:
 		return p.buildRepo(ctx, *fixture.Repo)
 	case fixture.Provider != "":
@@ -71,18 +75,42 @@ func (p *Placement) apply(
 	return nil
 }
 
+func (p *Placement) copySpace(
+	fixtures string,
+	name string,
+) error {
+	path := filepath.Join(p.Workdir, spacesDirName, name)
+	if err := engine.CopyFixture(filepath.Join(fixtures, spacesDirName, name), path); err != nil {
+		return fmt.Errorf("place space %q: %w", name, err)
+	}
+	p.Spaces[name] = path
+	if p.Space == "" {
+		p.Space = path
+	}
+	return nil
+}
+
 func (p *Placement) buildRepo(
 	ctx context.Context,
 	spec scenario.RepoFixture,
 ) error {
-	repo, err := engine.BuildRepo(ctx, filepath.Join(p.Workdir, reposDirName), engine.RepoSpec{
+	parent := filepath.Join(p.Workdir, reposDirName)
+	if spec.Name != "" {
+		parent = filepath.Join(parent, spec.Name)
+	}
+	repo, err := engine.BuildRepo(ctx, parent, engine.RepoSpec{
 		Commits: spec.Commits,
 		Origin:  spec.Origin,
 	})
 	if err != nil {
 		return fmt.Errorf("place repo: %w", err)
 	}
-	p.Repo = repo.Path
+	if spec.Name != "" {
+		p.Repos[spec.Name] = repo.Path
+	}
+	if p.Repo == "" {
+		p.Repo = repo.Path
+	}
 	return nil
 }
 

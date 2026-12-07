@@ -8,7 +8,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
-const scenarioExtension = ".yaml"
+const (
+	scenarioExtension = ".yaml"
+	testdataDir       = "testdata"
+)
 
 type Scenarios map[scenario.ID]scenario.Scenario
 
@@ -26,6 +29,9 @@ func LoadScenarios(
 	) error {
 		if walkErr != nil {
 			return walkErr
+		}
+		if entry.IsDir() && entry.Name() == testdataDir {
+			return fs.SkipDir
 		}
 		if entry.IsDir() || path.Ext(name) != scenarioExtension {
 			return nil

@@ -6,4 +6,5 @@ type Shell struct {
 	Clock       Clock
 	Restarter   Restarter
 	Screenshots Screenshots
+	Snapshots   Snapshots
 }

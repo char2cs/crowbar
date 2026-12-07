@@ -1,11 +1,12 @@
 package scenario
 
 type Check struct {
-	Get    *Call      `yaml:"get"`
-	Stream string     `yaml:"stream"`
-	File   *FileCheck `yaml:"file"`
-	CLI    *CLICall   `yaml:"cli"`
-	Pane   *PaneQuery `yaml:"pane.query"`
+	Get    *Call       `yaml:"get"`
+	Stream string      `yaml:"stream"`
+	File   *FileCheck  `yaml:"file"`
+	CLI    *CLICall    `yaml:"cli"`
+	Pane   *PaneQuery  `yaml:"pane.query"`
+	Shell  *ShellCheck `yaml:"shell"`
 }
 
 func (c Check) Validate(declared []Surface) error {
@@ -19,5 +20,6 @@ func (c Check) members() []member {
 		{name: "file", set: c.File != nil, validate: c.File.Validate},
 		{name: "cli", set: c.CLI != nil, surface: SurfaceCLI, validate: c.CLI.Validate},
 		{name: "pane.query", set: c.Pane != nil, surface: SurfacePane, validate: c.Pane.Validate},
+		{name: "shell", set: c.Shell != nil, surface: SurfaceShell, validate: c.Shell.Validate},
 	}
 }

@@ -27,10 +27,15 @@ type rig struct {
 	paneText  string
 	shellless bool
 	root      string
+	args      map[string]map[string]any
+	stdin     string
+	elements  []variant.Element
+	testdata  string
+	hosts     map[string]variant.Host
 }
 
 func newRig() *rig {
-	return &rig{failOn: map[string]error{}, status: 200, body: `{"data":{}}`}
+	return &rig{failOn: map[string]error{}, status: 200, body: `{"data":{}}`, args: map[string]map[string]any{}}
 }
 
 func (r *rig) record(
@@ -51,11 +56,14 @@ func (r *rig) ops() []string {
 func (r *rig) Resolve(
 	_ engine.APIVersion,
 	action string,
-	_ map[string]any,
+	args map[string]any,
 ) (
 	binding.Request,
 	error,
 ) {
+	r.mu.Lock()
+	r.args[action] = args
+	r.mu.Unlock()
 	return binding.Request{Method: "POST", Path: "/" + action}, r.record("resolve:" + action)
 }
 
@@ -88,11 +96,15 @@ func (r *rig) Reopen(
 
 func (r *rig) Run(
 	_ context.Context,
+	stdin string,
 	args ...string,
 ) (
 	client.CLIResult,
 	error,
 ) {
+	r.mu.Lock()
+	r.stdin = stdin
+	r.mu.Unlock()
 	return r.result, r.record("cli:" + strings.Join(args, " "))
 }
 
@@ -131,6 +143,15 @@ func (r *rig) Query(
 	error,
 ) {
 	return r.paneText, r.record("query:" + label)
+}
+
+func (r *rig) Snapshot(
+	context.Context,
+) (
+	[]variant.Element,
+	error,
+) {
+	return r.elements, r.record("snapshot")
 }
 
 func (r *rig) Eval(
@@ -205,7 +226,7 @@ func (r *rig) Open(
 	if err := r.record("open"); err != nil {
 		return variant.Session{}, err
 	}
-	shell := variant.Shell{Keys: r, Panes: r, Clock: r, Restarter: r}
+	shell := variant.Shell{Keys: r, Panes: r, Clock: r, Restarter: r, Snapshots: r}
 	if r.shellless {
 		shell = variant.Shell{}
 	}
@@ -213,6 +234,8 @@ func (r *rig) Open(
 		Version:  engine.V1,
 		Root:     r.root,
 		Resolver: r,
+		Scope:    variant.NewScope(r.testdata),
+		Hosts:    r.hosts,
 		Link:     r,
 		Commands: r,
 		Faults:   r,

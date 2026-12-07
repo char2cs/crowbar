@@ -25,6 +25,7 @@ import (
 )
 
 const (
+	scenariosDir  = "scenarios"
 	diskFullBytes = 16 << 20
 	slowFSDelay   = 50 * time.Millisecond
 	runDeadline   = 40 * time.Minute
@@ -81,7 +82,7 @@ const twoFlows = `flows:
 func twoFlowFiles() map[string]string {
 	return map[string]string{
 		"SPC/UF-SPC-01.yaml": scenarioFile("UF-SPC-01", "[api, cli, shell]", "[shell-restart]"),
-		"THR/UF-THR-03.yaml": scenarioFile("UF-THR-03", "[api]", "[engine-kill9-tool.started, provider-hang]"),
+		"THR/UF-THR-03.yaml": scenarioFile("UF-THR-03", "[api]", "[engine-kill9-step-1, provider-hang]"),
 	}
 }
 
@@ -122,7 +123,7 @@ func TestPlanByMode(t *testing.T) {
 			env:  map[string]string{variant.EnvMode: "nightly"},
 			want: []string{
 				"UF-SPC-01 api/steady", "UF-SPC-01 cli/steady", "UF-SPC-01 shell/steady", "UF-SPC-01 shell/shell-restart",
-				"UF-THR-03 api/steady", "UF-THR-03 api/engine-kill9-tool.started", "UF-THR-03 api/provider-hang",
+				"UF-THR-03 api/steady", "UF-THR-03 api/engine-kill9-step-1", "UF-THR-03 api/provider-hang",
 			},
 		},
 	}
@@ -271,6 +272,8 @@ func runLive(
 	t.Helper()
 	fixtures, err := filepath.Abs("fixtures")
 	require.NoError(t, err)
+	testdata, err := filepath.Abs(filepath.Join(scenariosDir, "testdata"))
+	require.NoError(t, err)
 	tables, err := binding.Load(os.DirFS("binding"))
 	require.NoError(t, err)
 	artifacts := config.Artifacts
@@ -283,6 +286,7 @@ func runLive(
 		Timeouts:  engine.DefaultTimeouts(),
 		Scratch:   t.TempDir(),
 		Fixtures:  fixtures,
+		Testdata:  testdata,
 		Artifacts: engine.Artifacts{Dir: artifacts},
 		Resolver:  tables,
 		Start:     fault.StartProcess,

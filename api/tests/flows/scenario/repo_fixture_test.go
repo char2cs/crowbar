@@ -15,6 +15,8 @@ func TestRepoFixtureValidate(t *testing.T) {
 		wantErr error
 	}{
 		{name: "two commits with origin", repo: scenario.RepoFixture{Commits: 2, Origin: true}},
+		{name: "named", repo: scenario.RepoFixture{Name: "lib"}},
+		{name: "bad name", repo: scenario.RepoFixture{Name: "a b"}, wantErr: scenario.ErrInvalidName},
 		{name: "negative commits", repo: scenario.RepoFixture{Commits: -1}, wantErr: scenario.ErrNegativeCommits},
 	}
 	for _, tc := range tests {
