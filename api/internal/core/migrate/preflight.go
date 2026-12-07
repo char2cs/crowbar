@@ -11,35 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
-type fault struct {
-	reason HaltReason
-	step   Step
-	cause  error
-}
-
-func (f *fault) Error() string {
-	return haltMessage(f.reason, f.step, f.cause)
-}
-
-func (f *fault) Unwrap() error {
-	return f.cause
-}
-
-type checked struct {
-	plans  []Plan
-	backup backupDue
-}
-
-type backupDue struct {
-	step  Step
-	copy  bool
-	bytes int64
-	free  uint64
-	kept  string
-	gone  string
-	extra []string
-}
-
 func (s *Session) preflight(
 	ctx context.Context,
 	pending []Step,
@@ -64,7 +35,10 @@ func checkPending(
 	pending []Step,
 	view ledgerView,
 	opts Options,
-) (checked, error) {
+) (
+	checked,
+	error,
+) {
 	plans, err := planSteps(ctx, env, pending, view)
 	if err != nil {
 		return checked{}, err
@@ -81,8 +55,11 @@ func planSteps(
 	env Env,
 	pending []Step,
 	view ledgerView,
-) ([]Plan, error) {
-	plans := make([]Plan, 0, len(pending))
+) (
+	plans []Plan,
+	err error,
+) {
+	plans = make([]Plan, 0, len(pending))
 	for _, step := range pending {
 		env.Earlier, env.Notes = view.checkpoints(step.Number, step.Name), view.notes(step.Number, step.Name)
 		plan, err := step.Plan(ctx, env)
@@ -103,12 +80,15 @@ func dueBackup(
 	free FreeBytesFunc,
 	pending []Step,
 	plans []Plan,
-) (backupDue, error) {
+) (
+	due backupDue,
+	err error,
+) {
 	i := slices.IndexFunc(plans, func(p Plan) bool { return p.RewritesState })
 	if i < 0 {
 		return backupDue{}, nil
 	}
-	due := backupDue{step: pending[i]}
+	due = backupDue{step: pending[i]}
 	for _, p := range plans {
 		due.extra = append(due.extra, p.BacksUp...)
 	}
@@ -177,7 +157,10 @@ func backupOnDisk(
 
 func backupExists(
 	path string,
-) (bool, error) {
+) (
+	bool,
+	error,
+) {
 	if path == "" {
 		return false, nil
 	}
