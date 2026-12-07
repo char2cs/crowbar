@@ -1,0 +1,27 @@
+package convert_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/char2cs/crowbar/api/internal/domain/lsp"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert"
+)
+
+func TestPositionFromLSPKeepsZeroBasedCoordinates(t *testing.T) {
+	cases := []struct {
+		name      string
+		line      int
+		character int
+	}{
+		{name: "origin", line: 0, character: 0},
+		{name: "mid file", line: 5, character: 12},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := convert.PositionFromLSP(tc.line, tc.character)
+			assert.Equal(t, lsp.Position{Line: tc.line, Character: tc.character}, got)
+		})
+	}
+}
