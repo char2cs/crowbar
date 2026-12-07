@@ -74,6 +74,7 @@ func (h recordHandler) WithGroup(
 type fixture struct {
 	runner  *process.Runner
 	dir     string
+	runDir  string
 	records chan slog.Record
 }
 
@@ -93,12 +94,13 @@ func newFixture(
 ) {
 	t.Helper()
 	records := make(chan slog.Record, 64)
+	runDir := t.TempDir()
 	base := append([]string{"PATH=" + os.Getenv("PATH")}, env...)
-	runner, err := process.New(binpath.NewResolver(), base, limits, slog.New(recordHandler{records: records}))
+	runner, err := process.New(binpath.NewResolver(), base, limits, runDir, slog.New(recordHandler{records: records}))
 	require.NoError(t, err)
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	require.NoError(t, err)
-	return fixture{runner: runner, dir: dir, records: records}
+	return fixture{runner: runner, dir: dir, runDir: runDir, records: records}
 }
 
 func (fx fixture) shell(

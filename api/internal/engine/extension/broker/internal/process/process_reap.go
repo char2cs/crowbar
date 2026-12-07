@@ -19,6 +19,7 @@ func (p *Process) reap() {
 	p.code = p.cmd.ProcessState.ExitCode()
 	close(p.exited)
 	p.cancel(nil)
+	p.runner.forget(p)
 	p.runner.untrack(p)
 	p.runner.slots.release(p.spec.Owner)
 	p.runner.record(p)
@@ -68,4 +69,13 @@ func (r *Runner) record(
 		slog.Duration("duration", time.Since(proc.started)),
 		slog.String("trace", spec.TraceID.String()),
 	)
+}
+
+func (r *Runner) forget(
+	proc *Process,
+) {
+	err := r.records.remove(proc.cmd.Process.Pid)
+	if err != nil {
+		r.log.Warn("process: record", slog.Any("err", err))
+	}
 }
