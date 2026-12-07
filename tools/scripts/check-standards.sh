@@ -31,12 +31,13 @@ only_changed() {
 }
 
 run_rabbyte() {
-  local check=$1 roots out code
+  local check=$1 roots out code flags=()
   shift
+  [[ $check == nogit ]] && flags=(--allow tools/rabbyte/nogit-allowlist.txt)
   mapfile -t roots < <(existing "$@")
   ((${#roots[@]})) || return 0
   echo "== rabbyte $check ${roots[*]}"
-  out=$(cd "$repo" && "$work/rabbyte" "$check" "${roots[@]}" 2>&1)
+  out=$(cd "$repo" && "$work/rabbyte" "$check" ${flags[@]+"${flags[@]}"} "${roots[@]}" 2>&1)
   code=$?
   if ((code == 2)); then echo "$out"; status=1; return; fi
   out=$(only_changed <<<"$out")
