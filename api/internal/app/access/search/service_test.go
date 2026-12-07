@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	access "github.com/char2cs/crowbar/api/internal/app/access/search"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/search"
 )
 
@@ -139,9 +140,9 @@ func newAccess(
 }
 
 func found(
-	resp workbench.SearchResponse,
+	results []model.SearchResultView,
 ) (paths []string) {
-	for _, r := range resp.Results {
+	for _, r := range results {
 		paths = append(paths, r.FilePath)
 	}
 	return paths
@@ -174,10 +175,10 @@ func TestSearch_SkipsMatcherExclusions(
 			var bases []string
 			acc := newAccess(fakeFolders{place: access.Place{Root: root, Space: space}}, fakeConstraints{}, tc.names, &bases)
 
-			resp, err := acc.Search(context.Background(), threadID, workbench.SearchRequest{Query: "needle"})
+			results, _, err := acc.Search(context.Background(), threadID, model.SearchRequestView{Query: "needle"})
 
 			require.NoError(t, err)
-			assert.ElementsMatch(t, tc.want, found(resp))
+			assert.ElementsMatch(t, tc.want, found(results))
 		})
 	}
 }
@@ -196,7 +197,7 @@ func TestSearch_PassesOnlyRelatedOwnedFolderPatterns(
 	var bases []string
 	acc := newAccess(fakeFolders{place: access.Place{Root: root, Space: space}, sources: sources}, fakeConstraints{}, nil, &bases)
 
-	_, err := acc.Search(context.Background(), threadID, workbench.SearchRequest{Query: "needle"})
+	_, _, err := acc.Search(context.Background(), threadID, model.SearchRequestView{Query: "needle"})
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{root, filepath.Join(root, "sub"), filepath.Dir(root)}, bases)
@@ -209,18 +210,18 @@ func TestSearch_Failures(
 	tests := []struct {
 		name    string
 		folders fakeFolders
-		req     workbench.SearchRequest
+		req     model.SearchRequestView
 		wantErr error
 	}{
-		{"thread cannot be placed", fakeFolders{err: placeErr}, workbench.SearchRequest{Query: "x"}, placeErr},
-		{"bad pattern", fakeFolders{place: access.Place{Root: t.TempDir()}}, workbench.SearchRequest{Query: "(", Regex: true}, workbench.ErrBadPattern},
+		{"thread cannot be placed", fakeFolders{err: placeErr}, model.SearchRequestView{Query: "x"}, placeErr},
+		{"bad pattern", fakeFolders{place: access.Place{Root: t.TempDir()}}, model.SearchRequestView{Query: "(", Regex: true}, workbench.ErrBadPattern},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var bases []string
 			acc := newAccess(tc.folders, fakeConstraints{}, nil, &bases)
 
-			_, err := acc.Search(context.Background(), threadID, tc.req)
+			_, _, err := acc.Search(context.Background(), threadID, tc.req)
 
 			require.ErrorIs(t, err, tc.wantErr)
 		})
@@ -247,7 +248,7 @@ func (c replaceCase) run(
 	var bases []string
 	acc := newAccess(fakeFolders{place: place}, c.constraints, nil, &bases)
 
-	err := acc.Replace(context.Background(), threadID, workbench.ReplaceRequest{Query: "needle", Replacement: "done", Scope: "file:a.txt"})
+	err := acc.Replace(context.Background(), threadID, model.ReplaceRequestView{Query: "needle", Replacement: "done", Scope: "file:a.txt"})
 
 	require.ErrorIs(t, err, c.wantErr)
 	assert.Equal(t, c.wantContent, read(t, target))
@@ -282,7 +283,7 @@ func TestReplace_SkipsExcludedFilesInWholeScope(
 	var bases []string
 	acc := newAccess(fakeFolders{place: access.Place{Root: root, Space: space}}, fakeConstraints{}, []string{"skip", ".git"}, &bases)
 
-	err := acc.Replace(context.Background(), threadID, workbench.ReplaceRequest{Query: "needle", Replacement: "done"})
+	err := acc.Replace(context.Background(), threadID, model.ReplaceRequestView{Query: "needle", Replacement: "done"})
 
 	require.NoError(t, err)
 	assert.Equal(t, "done\n", read(t, filepath.Join(root, "a.txt")))
