@@ -1,0 +1,3 @@
+internal/adapter/migration/legacy_placer.go RepoID
+internal/adapter/migration/legacy_view_folder_row.go RepoID
+internal/adapter/migration/legacy_view_folders.go RepoID
