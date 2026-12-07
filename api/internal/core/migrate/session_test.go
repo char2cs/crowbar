@@ -2,11 +2,9 @@ package migrate
 
 import (
 	"context"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -70,18 +68,19 @@ func TestBegin_RefusesAHomeAnotherSessionHolds(t *testing.T) {
 func TestBegin_AHomeItCannotCleanOrRecordIntoHalts(t *testing.T) {
 	tests := []struct {
 		name  string
-		perms bool
+		guard func(testing.TB)
 		write func(*bench)
 		want  string
 	}{
 		{
 			name:  "the backups directory is a file",
+			guard: noGuard,
 			write: func(b *bench) { testutil.WriteFile(b.tb, b.home, "migrate/backups", "a file, not a directory") },
 			want:  "backup: list",
 		},
 		{
 			name:  "a half-written backup that cannot be removed",
-			perms: true,
+			guard: testutil.RequirePermissionEnforcement,
 			write: func(b *bench) {
 				testutil.WriteFile(b.tb, b.home, "migrate/backups/20261017T010203.000000000Z.partial/state/x", "x")
 				readOnly(b.tb, filepath.Join(b.home.MigrateDir(), backupsDirName, "20261017T010203.000000000Z.partial", "state"), 0o500)
@@ -90,7 +89,7 @@ func TestBegin_AHomeItCannotCleanOrRecordIntoHalts(t *testing.T) {
 		},
 		{
 			name:  "a run left open in a ledger that cannot be written",
-			perms: true,
+			guard: testutil.RequirePermissionEnforcement,
 			write: func(b *bench) {
 				b.seedLedger(record{Kind: kindRunStart, At: ledgerEpoch, Run: "r-killed", Pending: []int{1}, From: new(int)})
 				readOnly(b.tb, filepath.Join(b.home.MigrateDir(), ledgerName), 0o400)
@@ -100,9 +99,7 @@ func TestBegin_AHomeItCannotCleanOrRecordIntoHalts(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if tc.perms {
-				testutil.RequirePermissionEnforcement(t)
-			}
+			tc.guard(t)
 			b := newBench(t, newStep(1, "a", PreOpen, 0, 0))
 			tc.write(b)
 			var order []int
@@ -121,6 +118,8 @@ func TestBegin_AHomeItCannotCleanOrRecordIntoHalts(t *testing.T) {
 	}
 }
 
+func noGuard(testing.TB) {}
+
 func readOnly(
 	tb testing.TB,
 	path string,
@@ -134,20 +133,21 @@ func readOnly(
 func TestBegin_AHomeItCannotLockHaltsHoldingNothing(t *testing.T) {
 	tests := []struct {
 		name  string
-		perms bool
+		guard func(testing.TB)
 		spoil func(*bench)
 		mend  func(*bench)
 		want  string
 	}{
 		{
 			name:  "state is a file",
+			guard: noGuard,
 			spoil: func(b *bench) { testutil.WriteFile(b.tb, b.home, "state", "a file, not a directory") },
 			mend:  func(b *bench) { require.NoError(b.tb, os.Remove(b.home.State())) },
 			want:  "create state directory",
 		},
 		{
 			name:  "the lock file cannot be opened",
-			perms: true,
+			guard: testutil.RequirePermissionEnforcement,
 			spoil: func(b *bench) {
 				testutil.WriteFile(b.tb, b.home, "state/.lock", "")
 				readOnly(b.tb, b.home.LockFile(), 0)
@@ -158,9 +158,7 @@ func TestBegin_AHomeItCannotLockHaltsHoldingNothing(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if tc.perms {
-				testutil.RequirePermissionEnforcement(t)
-			}
+			tc.guard(t)
 			b := newBench(t, newStep(1, "a", PreOpen, 0, 0))
 			tc.spoil(b)
 			var order []int
@@ -391,13 +389,10 @@ func TestBegin_ClosesADanglingRunByWhatItLeftUndone(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			b := newBench(t, newStep(1, "a", PreOpen, 0, 0), newStep(2, "b", PreOpen, 0, 0))
-			recs := []record{{Kind: kindRunStart, At: ledgerEpoch, Run: "r-killed", Pending: tc.pending, From: new(int)}}
-			for i, name := range []string{"a", "b"} {
-				recs = append(recs, record{
-					Kind: kindStepDone, At: ledgerEpoch, Run: "r-killed", Step: i + 1, Name: name, Outcome: outcomeApplied,
-				})
-			}
-			b.seedLedger(recs...)
+			b.seedLedger(append(
+				[]record{{Kind: kindRunStart, At: ledgerEpoch, Run: "r-killed", Pending: tc.pending, From: new(int)}},
+				appliedRecords("r-killed", "a", "b")...,
+			)...)
 
 			b.begin()
 
@@ -410,11 +405,27 @@ func TestBegin_ClosesADanglingRunByWhatItLeftUndone(t *testing.T) {
 	}
 }
 
-func TestBegin_AFinishedDanglingRunRetiresItsBackup(t *testing.T) {
-	rewrites := func(n int, name string) Step {
-		return planned(newStep(n, name, PreOpen, 0, 0), Plan{RewritesState: true})
+func rewritingStep(
+	n int,
+	name string,
+) Step {
+	return planned(newStep(n, name, PreOpen, 0, 0), Plan{RewritesState: true})
+}
+
+func appliedRecords(
+	run string,
+	names ...string,
+) (recs []record) {
+	for i, name := range names {
+		recs = append(recs, record{
+			Kind: kindStepDone, At: ledgerEpoch, Run: run, Step: i + 1, Name: name, Outcome: outcomeApplied,
+		})
 	}
-	b := newBench(t, rewrites(1, "a"), rewrites(2, "b"))
+	return recs
+}
+
+func TestBegin_AFinishedDanglingRunRetiresItsBackup(t *testing.T) {
+	b := newBench(t, rewritingStep(1, "a"), rewritingStep(2, "b"))
 	testutil.WriteFile(t, b.home, "state/view.db", "the rows now")
 	testutil.WriteFile(t, b.home, "migrate/backups/r-old/state/view.db", "the rows long ago")
 	old := filepath.Join(b.home.MigrateDir(), backupsDirName, "r-old")
@@ -464,14 +475,4 @@ func TestSession_CloseReleasesTheHomeAndWritesNothing(t *testing.T) {
 
 func TestSession_CloseWithoutALockIsSafe(t *testing.T) {
 	require.NoError(t, (&Session{}).Close())
-}
-
-func TestOptions_DefaultsProbeTheRealSystem(t *testing.T) {
-	opts := Options{}.withDefaults()
-
-	assert.WithinDuration(t, time.Now(), opts.Clock(), time.Minute)
-	free, err := opts.FreeBytes(t.TempDir())
-	require.NoError(t, err)
-	assert.NotZero(t, free)
-	assert.Same(t, slog.Default(), opts.Log)
 }

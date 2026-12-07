@@ -4,55 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"slices"
 	"sync/atomic"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
-
-type Options struct {
-	Version   string
-	Clock     func() time.Time
-	FreeBytes FreeBytesFunc
-	Log       *slog.Logger
-	Explain   func(error) (string, bool)
-}
-
-func (o Options) withDefaults() Options {
-	if o.Clock == nil {
-		o.Clock = time.Now
-	}
-	if o.FreeBytes == nil {
-		o.FreeBytes = freeBytes
-	}
-	if o.Log == nil {
-		o.Log = slog.Default()
-	}
-	if o.Explain == nil {
-		o.Explain = func(error) (string, bool) { return "", false }
-	}
-	return o
-}
-
-func (o Options) plain(err error) error {
-	if words, ok := o.Explain(err); ok {
-		return errors.New(words)
-	}
-	return err
-}
-
-type Progress struct {
-	Phase Phase
-	Step  ID
-	Index int
-	Total int
-}
-
-type PostOpenRunner interface {
-	RunPostOpen(ctx context.Context, impls Impls) error
-}
 
 var _ PostOpenRunner = (*Session)(nil)
 
@@ -65,7 +22,7 @@ type Session struct {
 	begun    ledgerView
 	led      *ledger
 	run      *runState
-	again    map[int]bool
+	again    rerun
 	halted   atomic.Pointer[Halt]
 	progress atomic.Pointer[Progress]
 }
@@ -75,22 +32,25 @@ func Begin(
 	h home.Home,
 	cat *Catalog,
 	opts Options,
-) (*Session, error) {
-	if err := createHome(h); err != nil {
+) (
+	session *Session,
+	err error,
+) {
+	if err = createHome(h); err != nil {
 		return nil, err
 	}
-	s := &Session{home: h, cat: cat, opts: opts.withDefaults()}
+	session = &Session{home: h, cat: cat, opts: opts.withDefaults()}
 	lock, err := lockHome(h)
 	switch {
 	case errors.Is(err, ErrHomeLocked):
 		return nil, err
 	case err != nil:
-		s.refuse(HaltIOFailed, s.opts.plain(err).Error())
+		session.refuse(HaltIOFailed, session.opts.plain(err).Error())
 	default:
-		s.lock = lock
-		s.load(ctx)
+		session.lock = lock
+		session.load(ctx)
 	}
-	return s, nil
+	return session, nil
 }
 
 func (s *Session) load(
@@ -139,24 +99,13 @@ func (s *Session) closeDanglingRun() error {
 	return nil
 }
 
-type runEnd struct {
-	run     string
-	outcome string
-	detail  string
-}
-
-func (e runEnd) record(
-	at time.Time,
-	layout int,
-	counts Counts,
-) record {
-	return record{Kind: kindRunEnd, At: at, Run: e.run, To: &layout, Counts: counts, Outcome: e.outcome, Error: e.detail}
-}
-
 func (c *Catalog) endOfDangling(
 	layout int,
 	v ledgerView,
-) (runEnd, bool) {
+) (
+	runEnd,
+	bool,
+) {
 	start, ok := v.danglingRun()
 	if !ok {
 		return runEnd{}, false
@@ -211,7 +160,10 @@ func (s *Session) view() ledgerView {
 	return s.begun
 }
 
-func (s *Session) openForAppend() (*ledger, error) {
+func (s *Session) openForAppend() (
+	*ledger,
+	error,
+) {
 	if s.led != nil {
 		return s.led, nil
 	}
@@ -234,7 +186,7 @@ func (s *Session) pending() []Step {
 func (c *Catalog) pending(
 	layout int,
 	v ledgerView,
-	again map[int]bool,
+	again rerun,
 ) []Step {
 	return c.order(layout, func(s Step) bool {
 		return !s.bumps() && v.applied(s.Number, s.Name) && !again[s.Number]
@@ -246,10 +198,13 @@ func (c *Catalog) recurring(
 	env Env,
 	layout int,
 	v ledgerView,
-) map[int]bool {
-	again := map[int]bool{}
+) (
+	again rerun,
+) {
+	again = rerun{}
 	for _, s := range c.steps {
-		if !s.Recurs || s.From < layout || !v.applied(s.Number, s.Name) {
+		skipped := !s.Recurs || s.From < layout
+		if skipped || !v.applied(s.Number, s.Name) {
 			continue
 		}
 		env.Earlier, env.Notes = v.checkpoints(s.Number, s.Name), v.notes(s.Number, s.Name)

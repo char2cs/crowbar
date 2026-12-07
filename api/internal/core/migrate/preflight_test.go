@@ -21,18 +21,62 @@ func planned(
 	step Step,
 	p Plan,
 ) Step {
-	step.Plan = func(context.Context, Env) (Plan, error) {
-		return p, nil
-	}
+	step.Plan = planning(p)
 	return step
+}
+
+func planFailing(
+	err error,
+) func(context.Context, Env) (Plan, error) {
+	return func(
+		_ context.Context,
+		_ Env,
+	) (
+		Plan,
+		error,
+	) {
+		return Plan{}, err
+	}
+}
+
+func probeFailing(
+	err error,
+) FreeBytesFunc {
+	return func(string) (
+		uint64,
+		error,
+	) {
+		return 0, err
+	}
+}
+
+func writeState(
+	tb testing.TB,
+	b *bench,
+	content string,
+) {
+	tb.Helper()
+	if content == "" {
+		return
+	}
+	testutil.WriteFile(tb, b.home, "state/view.db", content)
+}
+
+func arranged(
+	b *bench,
+	arrange func(*bench),
+) {
+	if arrange == nil {
+		return
+	}
+	arrange(b)
 }
 
 func stateFiles(
 	tb testing.TB,
 	b *bench,
-) []string {
+) (out []string) {
 	tb.Helper()
-	var out []string
 	for _, line := range testutil.TreeSnapshot(tb, b.home) {
 		if strings.HasPrefix(line, "state/") {
 			out = append(out, line)
@@ -43,9 +87,7 @@ func stateFiles(
 
 func TestRun_PlanErrorHalts(t *testing.T) {
 	failing := newStep(2, "b", PostOpen, 0, 0)
-	failing.Plan = func(context.Context, Env) (Plan, error) {
-		return Plan{}, errors.New("cannot count rows")
-	}
+	failing.Plan = planFailing(errors.New("cannot count rows"))
 	b := newBench(t, newStep(1, "a", PreOpen, 0, 0), failing)
 	var order []int
 	s := b.begin()
@@ -75,12 +117,18 @@ func TestRun_BacksUpStateBeforeTheFirstStepWhenAPlanRewritesIt(t *testing.T) {
 	testutil.WriteFile(t, b.home, "state/view.db", "the rows before")
 	var backedUp string
 	impls := Impls{
-		1: impl(func(*Checkpoints) (Counts, error) {
+		1: impl(func(*Checkpoints) (
+			Counts,
+			error,
+		) {
 			run := b.records()[0].Run
 			backedUp = backedUpView(t, filepath.Join(b.home.MigrateDir(), backupsDirName, run+backupExt))
 			return nil, nil
 		}),
-		2: impl(func(*Checkpoints) (Counts, error) {
+		2: impl(func(*Checkpoints) (
+			Counts,
+			error,
+		) {
 			return nil, errors.New("boom")
 		}),
 	}
@@ -118,9 +166,7 @@ func TestRun_NoBackupWhenNoPlanRewritesStateOrStateIsEmpty(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			b := newBench(t, planned(newStep(1, "a", PreOpen, 0, 0), tc.plan))
-			if tc.state != "" {
-				testutil.WriteFile(t, b.home, "state/view.db", tc.state)
-			}
+			writeState(t, b, tc.state)
 			var order []int
 			s := b.begin()
 
@@ -177,7 +223,10 @@ func TestRun_OneBackupPerMigrationAttempt(t *testing.T) {
 	b := newBench(t, rewrites)
 	testutil.WriteFile(t, b.home, "state/view.db", "the rows before")
 	attempts := 0
-	flaky := Impls{1: impl(func(*Checkpoints) (Counts, error) {
+	flaky := Impls{1: impl(func(*Checkpoints) (
+		Counts,
+		error,
+	) {
 		attempts++
 		testutil.WriteFile(t, b.home, "state/view.db", "half migrated")
 		if attempts < 3 {
@@ -224,7 +273,10 @@ func TestRun_ABackupSomeoneRemovedIsTakenAgain(t *testing.T) {
 	var logs bytes.Buffer
 	b.log = slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelWarn}))
 	testutil.WriteFile(t, b.home, "state/view.db", "rows")
-	failing := Impls{1: impl(func(*Checkpoints) (Counts, error) {
+	failing := Impls{1: impl(func(*Checkpoints) (
+		Counts,
+		error,
+	) {
 		return nil, errors.New("boom")
 	})}
 	first := b.begin()
@@ -292,7 +344,7 @@ func TestInspect_APreflightFailureIsTheHaltTheBootGives(t *testing.T) {
 	}{
 		{
 			name:   "a step whose plan fails",
-			plan:   func(context.Context, Env) (Plan, error) { return Plan{}, errors.New("view.db is locked") },
+			plan:   planFailing(errors.New("view.db is locked")),
 			reason: HaltPlanFailed, message: "view.db is locked",
 		},
 		{
@@ -318,7 +370,7 @@ func TestInspect_APreflightFailureIsTheHaltTheBootGives(t *testing.T) {
 			plan: planning(rewrites),
 			arrange: func(b *bench) {
 				testutil.WriteFile(b.tb, b.home, "state/a.db", "rows")
-				b.free = func(string) (uint64, error) { return 0, errors.New("statfs: no such device") }
+				b.free = probeFailing(errors.New("statfs: no such device"))
 			},
 			reason: HaltPreflight, message: "statfs: no such device",
 		},
@@ -328,9 +380,7 @@ func TestInspect_APreflightFailureIsTheHaltTheBootGives(t *testing.T) {
 			step := newStep(2, "b", PostOpen, 0, 0)
 			step.Plan = tc.plan
 			b := newBench(t, newStep(1, "a", PreOpen, 0, 0), step)
-			if tc.arrange != nil {
-				tc.arrange(b)
-			}
+			arranged(b, tc.arrange)
 			before := testutil.TreeSnapshot(t, b.home)
 
 			_, err := b.inspect()
