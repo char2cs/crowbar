@@ -17,12 +17,6 @@ type WorktreeCreator interface {
 		ctx context.Context,
 		spec ImportSpec,
 	) (domain.Workspace, error)
-	CreateBranchOutWorkspace(
-		ctx context.Context,
-		forkParentID string,
-		branch string,
-	) (domain.Workspace, error)
-	CheckBranchOutName(ctx context.Context, forkParentID, branch string) error
 	DiscardChildWorkspace(
 		ctx context.Context,
 		workspaceID string,

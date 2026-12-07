@@ -17,9 +17,6 @@ var ErrChatMoving = &problem.Error{
 	Err: problem.ErrConflict,
 }
 
-var ErrOwnsItsBranch = problem.New(problem.Conflict,
-	"This conversation already has its own branch; rename it with set_branch_name instead")
-
 type MoveApplier func(ctx context.Context, m ledger.Move) (ledger.Move, error)
 
 func (rs *Runners) RequestMove(ctx context.Context, chatID string, m ledger.Move) (bool, error) {

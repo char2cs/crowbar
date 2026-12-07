@@ -319,12 +319,6 @@ type fakeWorktreeCreator struct {
 	importErr      error
 }
 
-func (f *fakeWorktreeCreator) CreateBranchOutWorkspace(ctx context.Context, parentID, branch string) (domain.Workspace, error) {
-	return f.CreateChildWorkspace(ctx, parentID, branch)
-}
-
-func (f *fakeWorktreeCreator) CheckBranchOutName(context.Context, string, string) error { return nil }
-
 func (f *fakeWorktreeCreator) CreateChildWorkspace(
 	_ context.Context,
 	forkParentID string,

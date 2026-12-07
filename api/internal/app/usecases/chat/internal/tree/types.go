@@ -85,8 +85,6 @@ type Agent interface {
 	RunIn(ctx context.Context, chatID, workspaceID string) error
 	MoveSite(ctx context.Context, workspaceID string) (dir, projectID, repoID string, err error)
 	MovesWaiting(ctx context.Context) ([]string, error)
-	CheckBranchOutName(ctx context.Context, workspaceID, branch string) error
-	BranchOutWorkspace(ctx context.Context, workspaceID, branch string) (domain.Workspace, error)
 	DiscardWorkspace(ctx context.Context, workspaceID string) error
 }
 

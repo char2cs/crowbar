@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
@@ -36,21 +34,6 @@ func (u *Usecase) RunIn(ctx context.Context, chatID, workspaceID string) error {
 
 func (u *Usecase) MoveSite(ctx context.Context, workspaceID string) (dir, projectID, repoID string, _ error) {
 	return u.runners.MoveSite(ctx, workspaceID)
-}
-
-func (u *Usecase) BranchOutWorkspace(ctx context.Context, workspaceID, branch string) (domain.Workspace, error) {
-	ws, err := u.worktree.CreateBranchOutWorkspace(ctx, workspaceID, branch)
-	if err != nil {
-		return domain.Workspace{}, fmt.Errorf("agent: branch out: %w", err)
-	}
-	return ws, nil
-}
-
-func (u *Usecase) CheckBranchOutName(ctx context.Context, workspaceID, branch string) error {
-	if err := u.worktree.CheckBranchOutName(ctx, workspaceID, branch); err != nil {
-		return fmt.Errorf("agent: branch out: %w", err)
-	}
-	return nil
 }
 
 func (u *Usecase) DiscardWorkspace(ctx context.Context, workspaceID string) error {

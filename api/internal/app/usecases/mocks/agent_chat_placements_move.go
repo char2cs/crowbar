@@ -6,23 +6,18 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 type MoveLedger struct {
-	mu            sync.Mutex
-	exec          sync.Mutex
-	Pending       map[string]ledger.Move
-	Done          map[string][]ledger.Move
-	Busy          map[string]bool
-	Projects      map[string]string
-	BranchOuts    []string
-	BranchOutErr  error
-	BranchNameErr error
-	Discarded     []string
-	Finished      chan string
+	mu        sync.Mutex
+	exec      sync.Mutex
+	Pending   map[string]ledger.Move
+	Done      map[string][]ledger.Move
+	Busy      map[string]bool
+	Projects  map[string]string
+	Discarded []string
+	Finished  chan string
 }
 
 func (s *AgentChatPlacements) moveLedger() *MoveLedger {
@@ -121,24 +116,6 @@ func (s *AgentChatPlacements) SetBusy(chatID string, busy bool) {
 		l.Busy = map[string]bool{}
 	}
 	l.Busy[chatID] = busy
-}
-
-func (s *AgentChatPlacements) CheckBranchOutName(context.Context, string, string) error {
-	l := s.moveLedger()
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.BranchNameErr
-}
-
-func (s *AgentChatPlacements) BranchOutWorkspace(_ context.Context, workspaceID, branch string) (domain.Workspace, error) {
-	l := s.moveLedger()
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.BranchOuts = append(l.BranchOuts, workspaceID)
-	if l.BranchOutErr != nil {
-		return domain.Workspace{}, l.BranchOutErr
-	}
-	return domain.Workspace{ID: "ws-cut", Branch: branch, ForkPointSha: "abc1234", WorktreePath: "/dirs/ws-cut"}, nil
 }
 
 func (s *AgentChatPlacements) DiscardWorkspace(_ context.Context, workspaceID string) error {

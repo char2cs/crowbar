@@ -147,11 +147,6 @@ func (f *fakeChatTree) PlaceChat(
 	return f.placed, f.shifted, f.err
 }
 
-func (f *fakeChatTree) BranchOut(_ context.Context, chatID, branch string) error {
-	f.gotPlaceID, f.gotBranch = chatID, branch
-	return f.err
-}
-
 func (f *fakeChatTree) CancelMove(_ context.Context, chatID string) error {
 	f.gotPlaceID = chatID
 	return f.err

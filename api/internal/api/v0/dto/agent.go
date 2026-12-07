@@ -53,7 +53,6 @@ type PendingMoveDTO struct {
 	WorkspaceID string `json:"workspaceId,omitempty"`
 	ParentID    string `json:"parentId,omitempty"`
 	Label       string `json:"label,omitempty"`
-	BranchOut   bool   `json:"branchOut,omitempty"`
 }
 
 func pendingMoveDTOFrom(m *ledger.Move) *PendingMoveDTO {
