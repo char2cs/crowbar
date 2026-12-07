@@ -25,6 +25,7 @@ func named() []string {
 		"internal/core/hookurl",
 		"internal/core/home",
 		"internal/core/logring",
+		"internal/core/perf",
 		"internal/core/metadata",
 		"internal/core/gateway",
 		"internal/core/ipc",
