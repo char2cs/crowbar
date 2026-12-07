@@ -1,0 +1,105 @@
+package mapping_test
+
+import (
+	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+)
+
+func doc() map[string]any {
+	return map[string]any{
+		"session_id": "s-1",
+		"tool_input": map[string]any{
+			"command":   "ls -la",
+			"file_path": "",
+		},
+		"turn":  map[string]any{"lastAgentMessage": "done"},
+		"item":  map[string]any{"type": "commandExecution", "id": "i-1"},
+		"usage": map[string]any{"inputTokens": float64(1200)},
+		"questions": []any{
+			map[string]any{"header": "Pick", "multiSelect": true},
+		},
+		"done": true,
+	}
+}
+
+func p(paths ...string) mapping.Expr { return mapping.Paths(paths...) }
+
+func TestString_WalksADottedPath(t *testing.T) {
+	if got := mapping.String(doc(), p("turn.lastAgentMessage")); got != "done" {
+		t.Fatalf("got %q, want done", got)
+	}
+}
+
+func TestString_AlternationTakesTheFirstNonEmpty(t *testing.T) {
+	got := mapping.String(doc(), p("tool_input.file_path", "tool_input.command"))
+	if got != "ls -la" {
+		t.Fatalf("got %q, want the first NON-EMPTY branch", got)
+	}
+}
+
+func TestString_AlternationSkipsMissingAsWellAsEmpty(t *testing.T) {
+	if got := mapping.String(doc(), p("nope.nothing", "tool_input.command")); got != "ls -la" {
+		t.Fatalf("got %q, want ls -la", got)
+	}
+}
+
+func TestString_MissingPathIsEmptyNotAPanic(t *testing.T) {
+	if got := mapping.String(doc(), p("a.b.c.d")); got != "" {
+		t.Fatalf("got %q, want empty", got)
+	}
+}
+
+func TestString_NoBranchesIsEmpty(t *testing.T) {
+	if got := mapping.String(doc(), nil); got != "" {
+		t.Fatalf("got %q, want empty", got)
+	}
+}
+
+func TestString_CommaIsNotAnOperator(t *testing.T) {
+	d := map[string]any{"a,b": "kept"}
+	if got := mapping.String(d, p("a,b")); got != "kept" {
+		t.Fatalf("got %q, want kept", got)
+	}
+}
+
+func TestBool_ReadsABooleanLeaf(t *testing.T) {
+	got, ok := mapping.Bool(doc(), p("done"))
+	if !ok || !got {
+		t.Fatalf("got (%v,%v), want (true,true)", got, ok)
+	}
+}
+
+func TestPresent_SeparatesNullAndOrdinaryValuesFromAnAbsentKey(t *testing.T) {
+	if !mapping.Present(map[string]any{"transcript_path": nil}, p("transcript_path")) {
+		t.Fatal("a JSON null is a present key, not an absent one")
+	}
+	if mapping.Present(map[string]any{}, p("transcript_path")) {
+		t.Fatal("a key the payload never carries must not read as present")
+	}
+	if !mapping.Present(doc(), p("session_id")) {
+		t.Fatal("a non-empty value must read as present")
+	}
+}
+
+func TestIsNull_SeparatesAnExplicitNullFromAMissingKeyAndAValue(t *testing.T) {
+	d := map[string]any{"nil": nil, "empty": "", "x": "v"}
+	for path, want := range map[string]bool{"nil": true, "empty": false, "x": false, "absent": false} {
+		if got := mapping.IsNull(d, p(path)); got != want {
+			t.Errorf("IsNull(%q) = %v, want %v", path, got, want)
+		}
+	}
+}
+
+func TestIsEmpty_OnlyNilAndEmptyStringCountAsEmpty(t *testing.T) {
+	d := map[string]any{"f": false, "zero": float64(0), "blank": "", "nil": nil}
+	if got, ok := mapping.Bool(d, p("f", "nil")); !ok || got {
+		t.Fatalf("Bool(f,nil) = (%v,%v), want (false,true): false is an answer", got, ok)
+	}
+	if got, ok := mapping.Float(d, p("zero")); !ok || got != 0 {
+		t.Fatalf("Float(zero) = (%v,%v), want (0,true): zero is an answer", got, ok)
+	}
+	if got := mapping.String(d, p("blank", "nil")); got != "" {
+		t.Fatalf("all-empty alternation should be empty, got %q", got)
+	}
+}
