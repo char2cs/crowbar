@@ -26,7 +26,7 @@ func (p profilesAccess) List(
 	if err != nil {
 		return nil, err
 	}
-	return model.TerminalProfileViewsOf(profiles), nil
+	return profileViewsOf(profiles), nil
 }
 
 func (p profilesAccess) Profile(
@@ -40,5 +40,5 @@ func (p profilesAccess) Profile(
 	if err != nil {
 		return model.TerminalProfileView{}, err
 	}
-	return model.TerminalProfileViewOf(profile), nil
+	return profileViewOf(profile), nil
 }

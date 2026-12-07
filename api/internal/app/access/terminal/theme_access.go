@@ -27,7 +27,7 @@ func (t themeAccess) Get(
 	if err != nil {
 		return model.TerminalThemeView{}, err
 	}
-	return model.TerminalThemeViewOf(theme), nil
+	return themeViewOf(theme), nil
 }
 
 func (t themeAccess) Set(
