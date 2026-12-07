@@ -1,3 +1,8 @@
 internal/adapter/migration/legacy_placer.go RepoID
 internal/adapter/migration/legacy_view_folder_row.go RepoID
 internal/adapter/migration/legacy_view_folders.go RepoID
+internal/adapter/migration/handoff_owners.go RepoID
+internal/adapter/migration/handoff_owners.go WorktreePath
+internal/adapter/migration/handoff_owners.go Branch
+internal/adapter/migration/handoff_moves.go Branch
+internal/adapter/migration/handoff_moves.go BranchOut
