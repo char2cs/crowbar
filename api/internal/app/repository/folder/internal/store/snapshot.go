@@ -1,0 +1,102 @@
+package store
+
+import (
+	"context"
+	"fmt"
+
+	"gorm.io/gorm"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
+	"github.com/char2cs/crowbar/api/internal/core/readonce"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+)
+
+const (
+	readonceKey  = "folder:"
+	offsetQuery  = "SELECT COALESCE(MAX(seq), 0) FROM " + outbox.Table
+	rowsOrdering = "folder, position"
+)
+
+type Snapshot struct {
+	Tree        folder.Tree
+	Ignore      map[string][]string
+	Allocations []AllocationRecord
+	Rev         int64
+	Offset      int64
+}
+
+func (s Store) Get(
+	ctx context.Context,
+	space string,
+) (
+	Snapshot,
+	error,
+) {
+	return readonce.Do(ctx, readonceKey+space, func() (
+		Snapshot,
+		error,
+	) {
+		return s.read(ctx, space)
+	})
+}
+
+func (s Store) read(
+	ctx context.Context,
+	space string,
+) (
+	snapshot Snapshot,
+	err error,
+) {
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var aggregate Aggregate
+		aggregate, snapshot.Rev, snapshot.Offset, err = readRows(tx, space)
+		if err != nil {
+			return err
+		}
+		snapshot.Tree, err = aggregate.Tree()
+		snapshot.Ignore = aggregate.Ignore
+		snapshot.Allocations = aggregate.Allocations
+		return err
+	})
+	if err != nil {
+		return Snapshot{}, fmt.Errorf("folder store: get %s: %w", space, err)
+	}
+	return snapshot, nil
+}
+
+func readRows(
+	tx *gorm.DB,
+	space string,
+) (
+	aggregate Aggregate,
+	rev int64,
+	offset int64,
+	err error,
+) {
+	aggregate = NewAggregate(space)
+	var revisions []revisionRow
+	var ignored []ignoreRow
+	reads := []func() error{
+		func() error { return tx.Where("space = ?", space).Order("id").Find(&aggregate.Folders).Error },
+		func() error { return tx.Where("space = ?", space).Order("thread").Find(&aggregate.Threads).Error },
+		func() error { return tx.Where("space = ?", space).Order("path").Find(&aggregate.Allocations).Error },
+		func() error { return tx.Where("space = ?", space).Order(rowsOrdering).Find(&ignored).Error },
+		func() error { return tx.Where("space = ?", space).Find(&revisions).Error },
+		func() error { return tx.Raw(offsetQuery).Scan(&offset).Error },
+	}
+	for _, read := range reads {
+		if err = read(); err != nil {
+			return Aggregate{}, 0, 0, err
+		}
+	}
+	for _, row := range ignored {
+		if aggregate.Ignore == nil {
+			aggregate.Ignore = map[string][]string{}
+		}
+		aggregate.Ignore[row.Folder] = append(aggregate.Ignore[row.Folder], row.Pattern)
+	}
+	for _, row := range revisions {
+		rev = row.Rev
+	}
+	return aggregate, rev, offset, nil
+}
