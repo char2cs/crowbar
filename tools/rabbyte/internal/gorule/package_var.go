@@ -3,6 +3,7 @@ package gorule
 import (
 	"fmt"
 	"go/ast"
+	"strings"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/source"
@@ -11,7 +12,7 @@ import (
 const (
 	packageVarRule    = 24
 	blankName         = "_"
-	packageVarMessage = "package-level var %s is mutable state; only errors.New, fmt.Errorf and problem.New sentinels are allowed"
+	packageVarMessage = "package-level var %s is mutable state; only errors.New, fmt.Errorf and problem.New sentinels, or Err re-exports of another package's sentinel, are allowed"
 )
 
 func PackageVar(file *source.File) (findings []finding.Finding) {
@@ -39,12 +40,21 @@ func isSentinel(spec *ast.ValueSpec) bool {
 	if len(spec.Values) != len(spec.Names) {
 		return false
 	}
-	for _, value := range spec.Values {
-		if !isErrorConstructor(value) {
+	for index, value := range spec.Values {
+		if !isErrorConstructor(value) && !isSentinelReexport(spec.Names[index], value) {
 			return false
 		}
 	}
 	return true
+}
+
+func isSentinelReexport(name *ast.Ident, expr ast.Expr) bool {
+	selector, ok := expr.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	_, qualifiedByPackage := selector.X.(*ast.Ident)
+	return qualifiedByPackage && strings.HasPrefix(name.Name, sentinelPrefix) && strings.HasPrefix(selector.Sel.Name, sentinelPrefix)
 }
 
 func isErrorConstructor(expr ast.Expr) bool {
