@@ -24,12 +24,20 @@ impl PaneHost {
             .and_then(|id| self.pool.get(id))
             .ok_or_else(|| Error::NotShown(pane.clone()))
     }
+
+    pub fn handle(
+        &self,
+        pane: &PaneId,
+    ) -> Result<&webview::Handle> {
+        self.slot_of(pane).map(|slot| &slot.handle)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use protocol::PaneId;
 
+    use crate::error::Error;
     use crate::test_support::{fixture, instance, register};
 
     #[test]
@@ -43,5 +51,18 @@ mod tests {
             [mounted("p1"), mounted("p2"), mounted("none")],
             [true, false, false]
         );
+    }
+
+    #[test]
+    fn a_shown_pane_hands_out_its_web_view_and_others_do_not() {
+        let mut f = fixture();
+        f.sync(&[instance("p1", "core.chat")], &["p1"], Some("p1"));
+        let found = |id: &str| {
+            f.host
+                .handle(&PaneId::new(id).unwrap())
+                .map(webview::Handle::id)
+        };
+        assert!(found("p1").is_ok(), "shown");
+        assert!(matches!(found("none"), Err(Error::NotShown(_))), "unknown");
     }
 }

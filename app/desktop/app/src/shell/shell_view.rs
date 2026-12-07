@@ -98,6 +98,11 @@ pub(crate) struct ShellView {
 }
 
 impl ShellView {
+    #[cfg(feature = "automation")]
+    pub(crate) fn pane_host(&self) -> &panehost::PaneHost {
+        self.state.host()
+    }
+
     pub(crate) fn new(
         parts: ShellParts,
         window: &mut Window,

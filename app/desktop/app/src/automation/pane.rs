@@ -1,24 +1,42 @@
+use std::sync::mpsc::Sender;
+
 use serde_json::Value;
 use webview::Handle;
+
+use crate::automation::outcome::Outcome;
 
 pub(crate) fn query(
     pane: &Handle,
     label: &str,
-    reply: impl Fn(Result<Vec<Value>, serde_json::Error>) + Send + 'static,
+    reply: Sender<Outcome>,
 ) -> webview::Result<()> {
-    pane.query(label, move |text| reply(elements_in(&text)))
+    pane.query(label, move |text| answer(&reply, elements_in(&text)))
 }
 
 pub(crate) fn eval(
     pane: &Handle,
     script: &str,
-    reply: impl Fn(String) + Send + 'static,
+    reply: Sender<Outcome>,
 ) -> webview::Result<()> {
-    pane.ask(script, reply)
+    pane.ask(script, move |text| answer(&reply, value_in(text)))
 }
 
-fn elements_in(reply: &str) -> Result<Vec<Value>, serde_json::Error> {
-    serde_json::from_str(reply)
+fn answer(
+    reply: &Sender<Outcome>,
+    outcome: Outcome,
+) {
+    if reply.send(outcome).is_err() {
+        tracing::debug!("a driver client left before its pane answered");
+    }
+}
+
+fn value_in(value: String) -> Outcome {
+    Outcome::Value { value }
+}
+
+fn elements_in(reply: &str) -> Outcome {
+    serde_json::from_str::<Vec<Value>>(reply)
+        .map_or_else(Outcome::failed, |elements| Outcome::Elements { elements })
 }
 
 #[cfg(test)]
@@ -58,13 +76,10 @@ mod tests {
         }
     }
 
-    fn answered(reply: &str) -> Result<Vec<Value>, serde_json::Error> {
+    fn answered(reply: &str) -> Outcome {
         let (mock, handle) = pane();
         let (sink, answers) = mpsc::channel();
-        query(&handle, "Send", move |found| {
-            sink.send(found).unwrap_or_default();
-        })
-        .unwrap();
+        query(&handle, "Send", sink).unwrap();
         mock.answer(handle.id(), reply).unwrap();
         answers.try_recv().unwrap()
     }
@@ -74,24 +89,25 @@ mod tests {
         let found = r#"[{"role":"button","name":"Send","text":"Go","disabled":false}]"#;
         let cases = [(found, 1), ("[]", 0)];
         for (reply, count) in cases {
-            assert_eq!(answered(reply).unwrap().len(), count, "{reply}");
+            let found = match answered(reply) {
+                Outcome::Elements { elements } => Some(elements.len()),
+                _ => None,
+            };
+            assert_eq!(found, Some(count), "{reply}");
         }
     }
 
     #[test]
     fn a_reply_that_is_not_a_list_is_an_error() {
-        assert!(answered("undefined").is_err());
+        assert!(matches!(answered("undefined"), Outcome::Failed { .. }));
     }
 
     #[test]
     fn an_eval_returns_what_the_script_returned() {
         let (mock, handle) = pane();
         let (sink, answers) = mpsc::channel();
-        eval(&handle, "1+1", move |text| {
-            sink.send(text).unwrap_or_default();
-        })
-        .unwrap();
+        eval(&handle, "1+1", sink).unwrap();
         mock.answer(handle.id(), "2").unwrap();
-        assert_eq!(answers.try_recv().as_deref(), Ok("2"));
+        assert_eq!(answers.try_recv(), Ok(Outcome::Value { value: "2".into() }));
     }
 }

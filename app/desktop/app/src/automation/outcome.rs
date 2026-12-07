@@ -1,10 +1,15 @@
 use serde::Serialize;
+use serde_json::Value;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "status")]
 pub(crate) enum Outcome {
     #[serde(rename = "ok")]
     Done,
+    #[serde(rename = "elements")]
+    Elements { elements: Vec<Value> },
+    #[serde(rename = "value")]
+    Value { value: String },
     #[serde(rename = "screenshot")]
     Screenshot { png_base64: String },
     #[serde(rename = "error")]
