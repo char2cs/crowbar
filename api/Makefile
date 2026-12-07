@@ -1,4 +1,7 @@
-.PHONY: dev build test test-integration bench bench-update test-coverage lint lint-backlog deadcode govet pr-checks missing-tests embed-web descriptor-check descriptor-live
+.PHONY: generate dev build test test-integration bench bench-update test-coverage lint lint-backlog deadcode govet pr-checks missing-tests embed-web descriptor-check descriptor-live
+
+generate:
+	go generate ./...
 
 embed-web:
 	@test -d ../app/panes/dist || (echo "ERROR: app/panes/dist not found. Run 'cd ../app/panes && bun run build' first." && exit 1)
@@ -15,10 +18,10 @@ dev: export CROWBAR_HOME ?= $(abspath ..)/.crowbar
 dev:
 	go run -tags noEmbed ./cmd/crowbar serve --host tcp://127.0.0.1:3737
 
-build: embed-web
+build: generate embed-web
 	go build -o bin/crowbar ./cmd/crowbar
 
-test:
+test: generate
 	go test -tags noEmbed -race ./...
 
 test-integration:
@@ -50,23 +53,23 @@ COVERPKG := $(shell go list -tags noEmbed ./... | grep -v '/cmd/' | paste -sd, -
 # emits coverage blocks for every package, so a cached result compiled against older
 # source carries stale line ranges that `go tool cover` merges against current source,
 # misattributing whole functions and reporting a false ~91.4%. A cold run measures 92.4%.
-test-coverage:
+test-coverage: generate
 	@go test -tags noEmbed -race -count=1 -coverpkg=$(COVERPKG) -coverprofile=coverage.out ./...
 	@go tool cover -func=coverage.out | awk '/^total:/{gsub("%",""); if ($$3+0 < 92) {print "Coverage " $$3 "% is below 92% threshold"; exit 1} else {print "Coverage " $$3 "% OK"}}'
 	@rm -f coverage.out
 
-lint:
+lint: generate
 	golangci-lint run --build-tags noEmbed ./...
 
 # The whole backlog, ignoring .golangci.yml's new-from-rev ratchet.
-lint-backlog:
+lint-backlog: generate
 	golangci-lint run --build-tags noEmbed --new-from-rev= ./...
 
 # Functions reachable only from tests; deadcode-baseline.txt may only shrink.
-deadcode:
+deadcode: generate
 	scripts/deadcode-check.sh
 
-govet:
+govet: generate
 	go vet -tags noEmbed ./...
 
 # Static rules over every provider descriptor (shipped + overrides under CROWBAR_HOME).
