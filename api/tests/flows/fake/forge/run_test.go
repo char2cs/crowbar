@@ -92,7 +92,7 @@ func TestRun(t *testing.T) {
 			cli:    "gh",
 			files:  map[string]string{"pull-requests.json": "{"},
 			args:   []string{"api", "user"},
-			code:   1,
+			code:   5,
 			stderr: "load fixture pull-requests.json: unexpected end of JSON input\n",
 		},
 	}

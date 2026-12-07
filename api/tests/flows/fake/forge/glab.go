@@ -27,10 +27,10 @@ func glab(
 	if err = fixtures.Load(mergeRequestsFixture, &data); err != nil {
 		return err
 	}
-	if args.Starts("api") {
+	if args.Starts(verbAPI) {
 		return glabAPI(env, data, args)
 	}
-	if args.Starts("mr", "list") {
+	if args.Starts(verbMR, verbList) {
 		return glabList(env, data, args)
 	}
 	return UnsupportedError{Name: env.Name, Args: args}

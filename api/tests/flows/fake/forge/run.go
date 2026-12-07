@@ -7,20 +7,26 @@ import (
 )
 
 const (
-	exitClean       = 0
-	exitSignedOut   = 1
-	exitUnsupported = 2
-	exitWriteFailed = 3
-	exitGhSignedOut = 4
-	nameGh          = "gh"
-	nameGlab        = "glab"
-	verbAuth        = "auth"
-	verbStatus      = "status"
-	versionFlag     = "--version"
-	versionFormat   = "%s version 0.0.0 (flows fake)\n"
-	signedOutFormat = "%s: not logged in (flows fake); run %s auth login\n"
-	signedInFormat  = "Logged in to fake-forge as fake (%s flows fake)\n"
-	errorFormat     = "%v\n"
+	exitClean          = 0
+	exitSignedOut      = 1
+	exitUnsupported    = 2
+	exitWriteFailed    = 3
+	exitGhSignedOut    = 4
+	exitFixtureInvalid = 5
+	nameGh             = "gh"
+	nameGlab           = "glab"
+	verbAuth           = "auth"
+	verbStatus         = "status"
+	verbAPI            = "api"
+	verbUser           = "user"
+	verbPR             = "pr"
+	verbMR             = "mr"
+	verbList           = "list"
+	versionFlag        = "--version"
+	versionFormat      = "%s version 0.0.0 (flows fake)\n"
+	signedOutFormat    = "%s: not logged in (flows fake); run %s auth login\n"
+	signedInFormat     = "Logged in to fake-forge as fake (%s flows fake)\n"
+	errorFormat        = "%v\n"
 )
 
 func Run(
@@ -82,5 +88,5 @@ func answer(
 	if errors.Is(err, ErrUnsupported) {
 		return say(env.Stderr, exitUnsupported, errorFormat, err)
 	}
-	return say(env.Stderr, exitSignedOut, errorFormat, err)
+	return say(env.Stderr, exitFixtureInvalid, errorFormat, err)
 }

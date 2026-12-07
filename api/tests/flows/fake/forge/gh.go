@@ -31,15 +31,15 @@ func gh(
 	}
 	user := data.identity()
 	switch {
-	case args.Starts("api", "user"):
+	case args.Starts(verbAPI, verbUser):
 		return json.NewEncoder(env.Stdout).Encode(user)
-	case args.Starts("api") && strings.HasSuffix(args.At(1), branchesSuffix):
+	case args.Starts(verbAPI) && strings.HasSuffix(args.At(1), branchesSuffix):
 		_, err = fmt.Fprintln(env.Stdout, protectedOrDefault(data.Protected))
 		return err
-	case args.Starts("api") && strings.HasPrefix(args.At(1), repositoryPrefix):
+	case args.Starts(verbAPI) && strings.HasPrefix(args.At(1), repositoryPrefix):
 		_, err = fmt.Fprintln(env.Stdout, user.AvatarURL)
 		return err
-	case args.Starts("pr", "list"):
+	case args.Starts(verbPR, verbList):
 		return ghList(env, data, args)
 	}
 	return UnsupportedError{Name: env.Name, Args: args}
