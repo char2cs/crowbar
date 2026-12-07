@@ -1,0 +1,52 @@
+package mapping
+
+import "encoding/json"
+
+func Int(
+	doc map[string]any,
+	paths Expr,
+) (
+	int,
+	bool,
+) {
+	number, ok := Float(doc, paths)
+	if !ok {
+		return 0, false
+	}
+	return int(number), true
+}
+
+func Float(
+	doc map[string]any,
+	paths Expr,
+) (
+	float64,
+	bool,
+) {
+	value, _ := resolve(doc, paths)
+	return floatOf(value)
+}
+
+func floatOf(value any) (
+	float64,
+	bool,
+) {
+	switch typed := value.(type) {
+	case float64:
+		return typed, true
+	case float32:
+		return float64(typed), true
+	case int:
+		return float64(typed), true
+	case int64:
+		return float64(typed), true
+	case json.Number:
+		number, err := typed.Float64()
+		if err != nil {
+			return 0, false
+		}
+		return number, true
+	default:
+		return 0, false
+	}
+}
