@@ -1,0 +1,66 @@
+set -euo pipefail
+
+flows_run_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+api_root=$(cd "$flows_run_dir/../../.." && pwd)
+
+die() {
+	echo "flows: $*" >&2
+	exit 2
+}
+
+require_count() {
+	local name=$1 value=$2
+	[[ $value =~ ^[1-9][0-9]*$ ]] || die "$name must be a positive integer, got '$value'"
+}
+
+flows_out_dir() {
+	local out=${FLOWS_OUT:-}
+	if [[ -z $out ]]; then
+		out=$(mktemp -d)
+	fi
+	mkdir -p "$out"
+	echo "$out"
+}
+
+flows_build() {
+	local bin=$1
+	(cd "$api_root" && go build -tags testhooks,noEmbed -o "$bin" ./cmd/crowbar)
+}
+
+flows_suite() {
+	local bin=$1 mode=$2 shard=$3 repeat=$4 out=$5 name=$6
+	(
+		cd "$api_root" &&
+			CROWBAR_FLOWS_BIN="$bin" \
+				CROWBAR_FLOWS_MODE="$mode" \
+				CROWBAR_FLOWS_SHARD="$shard" \
+				CROWBAR_FLOWS_REPEAT="$repeat" \
+				CROWBAR_FLOWS_JUNIT="$out/$name.xml" \
+				CROWBAR_FLOWS_ARTIFACTS="$out/$name-artifacts" \
+				go test -count=1 -timeout 45m -run '^TestFlows$' ./tests/flows
+	) >"$out/$name.log" 2>&1
+}
+
+flows_sharded() {
+	local bin=$1 mode=$2 shards=$3 out=$4
+	local index failed=0
+	local -a pids=()
+	for ((index = 1; index <= shards; index++)); do
+		flows_suite "$bin" "$mode" "$index/$shards" 1 "$out" "shard-$index" &
+		pids+=("$!")
+	done
+	for pid in "${pids[@]}"; do
+		wait "$pid" || failed=1
+	done
+	report_outcome "$out" "$failed"
+}
+
+report_outcome() {
+	local out=$1 failed=$2
+	echo "flows: reports and logs in $out"
+	if ((failed)); then
+		echo "flows: FAILED" >&2
+		exit 1
+	fi
+	echo "flows: passed"
+}

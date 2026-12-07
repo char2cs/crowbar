@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+shards=${1:-4}
+require_count shards "$shards"
+out=$(flows_out_dir)
+bin="$out/crowbar"
+flows_build "$bin"
+flows_sharded "$bin" pr "$shards" "$out"
