@@ -1,0 +1,325 @@
+package net_test
+
+import (
+	"bytes"
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	brokernet "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/net"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+)
+
+const aliasHost = "example.com"
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(
+	req *http.Request,
+) (
+	res *http.Response,
+	err error,
+) {
+	return f(req)
+}
+
+type aliasDialer struct {
+	target string
+	dialer net.Dialer
+}
+
+func (a *aliasDialer) dial(
+	ctx context.Context,
+	network string,
+	addr string,
+) (
+	conn net.Conn,
+	err error,
+) {
+	if strings.HasPrefix(addr, aliasHost+":") {
+		addr = a.target
+	}
+	return a.dialer.DialContext(ctx, network, addr)
+}
+
+func echo(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	body, _ := io.ReadAll(r.Body)
+	w.Header().Set("X-Seen", r.Header.Get("X-Token"))
+	w.WriteHeader(http.StatusTeapot)
+	_, _ = w.Write(append([]byte(r.Method+":"), body...))
+}
+
+func serve(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	size, _ := strconv.Atoi(r.URL.Query().Get("size"))
+	_, _ = w.Write([]byte(r.URL.Query().Get("body") + strings.Repeat("x", size)))
+}
+
+func hang(
+	_ http.ResponseWriter,
+	r *http.Request,
+) {
+	<-r.Context().Done()
+}
+
+func okTransport(
+	req *http.Request,
+) (
+	res *http.Response,
+	err error,
+) {
+	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("")), Request: req}, nil
+}
+
+func quiet() (
+	logger *slog.Logger,
+) {
+	return slog.New(slog.NewTextHandler(io.Discard, nil))
+}
+
+func newFetcher(
+	srv *httptest.Server,
+) (
+	fetcher *brokernet.Fetcher,
+	logs *bytes.Buffer,
+) {
+	logs = &bytes.Buffer{}
+	return brokernet.New(srv.Client(), slog.New(slog.NewTextHandler(logs, nil))), logs
+}
+
+func hostOf(
+	t *testing.T,
+	srv *httptest.Server,
+) (
+	host string,
+) {
+	t.Helper()
+	u, err := url.Parse(srv.URL)
+	require.NoError(t, err)
+	return u.Hostname()
+}
+
+func portOf(
+	t *testing.T,
+	srv *httptest.Server,
+) (
+	port string,
+) {
+	t.Helper()
+	u, err := url.Parse(srv.URL)
+	require.NoError(t, err)
+	return u.Port()
+}
+
+func newAliasFetcher(
+	front *httptest.Server,
+	landing *httptest.Server,
+) (
+	fetcher *brokernet.Fetcher,
+) {
+	pool := x509.NewCertPool()
+	pool.AddCert(front.Certificate())
+	pool.AddCert(landing.Certificate())
+	dialer := &aliasDialer{target: strings.TrimPrefix(front.URL, "https://")}
+	transport := &http.Transport{
+		TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12},
+		DialContext:     dialer.dial,
+	}
+	return brokernet.New(&http.Client{Transport: transport}, quiet())
+}
+
+func fuzzFetch(
+	t *testing.T,
+	method string,
+	raw string,
+) {
+	fetcher := brokernet.New(&http.Client{Transport: roundTripFunc(okTransport)}, quiet())
+
+	_, err := fetcher.Fetch(context.Background(), brokernet.Request{Method: method, URL: raw, Hosts: []string{"a.test"}})
+	if err != nil {
+		return
+	}
+	parsed, parseErr := url.Parse(raw)
+	require.NoError(t, parseErr)
+	require.Equal(t, "https", parsed.Scheme)
+	require.Equal(t, "a.test", strings.ToLower(parsed.Hostname()))
+}
+
+func TestFetchRoundTrip(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(echo))
+	defer srv.Close()
+	fetcher, _ := newFetcher(srv)
+
+	got, err := fetcher.Fetch(context.Background(), brokernet.Request{
+		Method: http.MethodPost,
+		URL:    srv.URL + "/echo",
+		Header: http.Header{"X-Token": {"abc"}},
+		Body:   []byte("ping"),
+		Hosts:  []string{hostOf(t, srv)},
+	})
+
+	require.NoError(t, err)
+	require.Equal(t, http.StatusTeapot, got.Status)
+	require.Equal(t, "abc", got.Header.Get("X-Seen"))
+	require.Equal(t, "POST:ping", string(got.Body))
+}
+
+func TestFetchLogsOnlyMethodHostPathStatus(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(serve))
+	defer srv.Close()
+	fetcher, logs := newFetcher(srv)
+
+	_, err := fetcher.Fetch(context.Background(), brokernet.Request{
+		Method: http.MethodGet,
+		URL:    srv.URL + "/p/q?body=secret-body&token=s3cret",
+		Header: http.Header{"Authorization": {"Bearer s3cret"}},
+		Hosts:  []string{hostOf(t, srv)},
+	})
+
+	require.NoError(t, err)
+	line := logs.String()
+	require.Contains(t, line, "method=GET")
+	require.Contains(t, line, "host=127.0.0.1")
+	require.Contains(t, line, "path=/p/q")
+	require.Contains(t, line, "status=200")
+	require.NotContains(t, line, "s3cret")
+	require.NotContains(t, line, "secret-body")
+}
+
+func TestFetchRefusals(t *testing.T) {
+	srv := httptest.NewTLSServer(http.NotFoundHandler())
+	defer srv.Close()
+	plain := httptest.NewServer(http.NotFoundHandler())
+	defer plain.Close()
+	fetcher, _ := newFetcher(srv)
+	granted := []string{hostOf(t, srv)}
+	tests := []struct {
+		name string
+		req  brokernet.Request
+	}{
+		{name: "ungranted host", req: brokernet.Request{Method: http.MethodGet, URL: srv.URL, Hosts: []string{"other.test"}}},
+		{name: "no grants", req: brokernet.Request{Method: http.MethodGet, URL: srv.URL}},
+		{name: "plain http", req: brokernet.Request{Method: http.MethodGet, URL: plain.URL, Hosts: granted}},
+		{name: "timeout past cap", req: brokernet.Request{Method: http.MethodGet, URL: srv.URL, Hosts: granted, Timeout: model.MaxFetchTimeout + time.Second}},
+		{name: "bad method", req: brokernet.Request{Method: "BAD METHOD", URL: srv.URL, Hosts: granted}},
+		{name: "request body too large", req: brokernet.Request{Method: http.MethodPost, URL: srv.URL, Hosts: granted, Body: make([]byte, model.FetchBodyMax+1)}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := fetcher.Fetch(context.Background(), tt.req)
+
+			require.ErrorIs(t, err, model.ErrInvalid)
+		})
+	}
+}
+
+func TestFetchBodyLimit(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(serve))
+	defer srv.Close()
+	fetcher, _ := newFetcher(srv)
+	tests := []struct {
+		name     string
+		size     int
+		err      error
+		wantSize int
+	}{
+		{name: "at the limit", size: model.FetchBodyMax, wantSize: model.FetchBodyMax},
+		{name: "past the limit", size: model.FetchBodyMax + 1, err: model.ErrInvalid},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := fetcher.Fetch(context.Background(), brokernet.Request{
+				Method: http.MethodGet,
+				URL:    srv.URL + "/?size=" + strconv.Itoa(tt.size),
+				Hosts:  []string{hostOf(t, srv)},
+			})
+
+			require.ErrorIs(t, err, tt.err)
+			require.Len(t, got.Body, tt.wantSize)
+		})
+	}
+}
+
+func TestFetchRedirects(t *testing.T) {
+	landing := httptest.NewTLSServer(http.HandlerFunc(serve))
+	defer landing.Close()
+	front := httptest.NewTLSServer(http.RedirectHandler(landing.URL+"/?body=landed", http.StatusFound))
+	defer front.Close()
+	fetcher := newAliasFetcher(front, landing)
+	tests := []struct {
+		name  string
+		hosts []string
+		err   error
+		body  string
+	}{
+		{name: "redirect to granted host", hosts: []string{aliasHost, hostOf(t, landing)}, body: "landed"},
+		{name: "redirect to ungranted host", hosts: []string{aliasHost}, err: model.ErrInvalid},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := fetcher.Fetch(context.Background(), brokernet.Request{
+				Method: http.MethodGet,
+				URL:    "https://" + aliasHost + ":" + portOf(t, front),
+				Hosts:  tt.hosts,
+			})
+
+			require.ErrorIs(t, err, tt.err)
+			require.Equal(t, tt.body, string(got.Body))
+		})
+	}
+}
+
+func TestFetchTimeout(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(hang))
+	defer srv.Close()
+	fetcher, _ := newFetcher(srv)
+
+	_, err := fetcher.Fetch(context.Background(), brokernet.Request{
+		Method:  http.MethodGet,
+		URL:     srv.URL,
+		Hosts:   []string{hostOf(t, srv)},
+		Timeout: time.Nanosecond,
+	})
+
+	require.ErrorIs(t, err, model.ErrTimeout)
+}
+
+func TestFetchUnreachable(t *testing.T) {
+	srv := httptest.NewTLSServer(http.NotFoundHandler())
+	fetcher, _ := newFetcher(srv)
+	host := hostOf(t, srv)
+	target := srv.URL
+	srv.Close()
+
+	_, err := fetcher.Fetch(context.Background(), brokernet.Request{
+		Method: http.MethodGet,
+		URL:    target,
+		Hosts:  []string{host},
+	})
+
+	require.ErrorIs(t, err, model.ErrUnavailable)
+}
+
+func FuzzFetch(f *testing.F) {
+	for _, seed := range []string{"https://a.test/x", "http://a.test/", "https://b.test", "https://a.test@b.test", "::", ""} {
+		f.Add(http.MethodGet, seed)
+	}
+	f.Fuzz(fuzzFetch)
+}
