@@ -1,0 +1,48 @@
+package variant_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/variant"
+)
+
+type silentEngine struct{}
+
+func (silentEngine) PID() int {
+	return 1
+}
+
+func (silentEngine) WaitHealthy(
+	context.Context,
+) error {
+	return nil
+}
+
+func (silentEngine) Stop(
+	context.Context,
+) error {
+	return nil
+}
+
+func TestOpenNeedsTheEngineToReportItsAddress(t *testing.T) {
+	rig := newLiveRig(t)
+	cfg := rig.config()
+	cfg.Start = func(
+		context.Context,
+		engine.Spec,
+	) (
+		fault.Engine,
+		error,
+	) {
+		return silentEngine{}, nil
+	}
+	_, err := variant.NewLive(cfg).Open(context.Background(), liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
+	require.ErrorIs(t, err, variant.ErrNoAddress)
+	require.Empty(t, rig.leftovers())
+}

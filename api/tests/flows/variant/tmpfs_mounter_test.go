@@ -1,0 +1,60 @@
+package variant_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/variant"
+)
+
+type commandLog struct {
+	calls  [][]string
+	output string
+	err    error
+}
+
+func (c *commandLog) run(
+	_ context.Context,
+	args ...string,
+) (
+	[]byte,
+	error,
+) {
+	c.calls = append(c.calls, args)
+	return []byte(c.output), c.err
+}
+
+func TestTmpfsMounterMountsASizedVolumeAndReleasesIt(t *testing.T) {
+	mount, unmount := &commandLog{}, &commandLog{}
+	mounter := variant.NewTmpfsMounter(1<<20, mount.run, unmount.run)
+	release, err := mounter.Mount(context.Background(), "/scratch/flow-1")
+	require.NoError(t, err)
+	require.Equal(t, [][]string{{"-t", "tmpfs", "-o", "size=1048576", "tmpfs", "/scratch/flow-1"}}, mount.calls)
+	require.NoError(t, release(context.Background()))
+	require.Equal(t, [][]string{{"/scratch/flow-1"}}, unmount.calls)
+}
+
+func TestTmpfsMounterFailures(t *testing.T) {
+	tests := []struct {
+		name     string
+		output   string
+		skipped  bool
+		wantSent error
+	}{
+		{name: "not permitted skips", output: "mount: permission denied", skipped: true, wantSent: fault.ErrMountDenied},
+		{name: "other failure fails", output: "no such device", wantSent: errBoom},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			mount := &commandLog{output: tc.output, err: errBoom}
+			_, err := variant.NewTmpfsMounter(1, mount.run, (&commandLog{}).run).Mount(context.Background(), "/d")
+			require.ErrorIs(t, err, errBoom)
+			require.Equal(t, tc.skipped, errors.Is(err, variant.ErrSkipped))
+			require.ErrorIs(t, err, tc.wantSent)
+		})
+	}
+}

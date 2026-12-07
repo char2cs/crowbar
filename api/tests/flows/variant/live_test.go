@@ -1,0 +1,538 @@
+package variant_test
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/gorilla/websocket"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/flows/binding"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+	"github.com/char2cs/crowbar/api/tests/flows/fault"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario"
+	"github.com/char2cs/crowbar/api/tests/flows/variant"
+)
+
+const cliScript = `#!/bin/sh
+case "$1" in
+  pair) echo "Pairing code 424242" ;;
+  ext)
+    echo "$@" >> "$HOME/ext.log"
+    if [ "$3" = broken ]; then exit 3; fi ;;
+esac
+`
+
+type stubEngine struct {
+	address   string
+	stopped   bool
+	healthErr error
+	probes    int
+}
+
+func (e *stubEngine) PID() int {
+	return 1
+}
+
+func (e *stubEngine) WaitHealthy(
+	context.Context,
+) error {
+	e.probes++
+	if e.probes > 1 {
+		return e.healthErr
+	}
+	return nil
+}
+
+func (e *stubEngine) Stop(
+	context.Context,
+) error {
+	e.stopped = true
+	return nil
+}
+
+func (e *stubEngine) Address() string {
+	return e.address
+}
+
+type liveRig struct {
+	t        *testing.T
+	scratch  string
+	fixtures string
+	artifact string
+	address  string
+	startErr error
+	health   error
+	refuse   bool
+	mu       sync.Mutex
+	engines  []*stubEngine
+	specs    []engine.Spec
+	routes   []string
+}
+
+func (r *liveRig) start(
+	_ context.Context,
+	spec engine.Spec,
+) (
+	started fault.Engine,
+	err error,
+) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.specs = append(r.specs, spec)
+	if r.startErr != nil {
+		return nil, r.startErr
+	}
+	require.NoError(r.t, os.WriteFile(spec.Home.LogPath(), []byte("engine log"), 0o600))
+	stub := &stubEngine{address: r.address, healthErr: r.health}
+	r.engines = append(r.engines, stub)
+	started = stub
+	return started, nil
+}
+
+func (r *liveRig) route(
+	path string,
+) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.routes = append(r.routes, path)
+}
+
+func (r *liveRig) seen() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]string(nil), r.routes...)
+}
+
+func (r *liveRig) check(
+	err error,
+) {
+	closed := websocket.IsCloseError(err, websocket.CloseAbnormalClosure, websocket.CloseGoingAway)
+	if err != nil && !closed {
+		r.t.Errorf("stub server: %v", err)
+	}
+}
+
+func (r *liveRig) reply(
+	w http.ResponseWriter,
+	body string,
+) {
+	_, err := w.Write([]byte(body))
+	r.check(err)
+}
+
+func (r *liveRig) servePair(
+	w http.ResponseWriter,
+	_ *http.Request,
+) {
+	r.route("pair")
+	r.mu.Lock()
+	refused := r.refuse
+	r.mu.Unlock()
+	if refused {
+		w.WriteHeader(http.StatusForbidden)
+		return
+	}
+	r.reply(w, `{"data":{"token":"tok","clientId":"cid"}}`)
+}
+
+func (r *liveRig) serveExtension(
+	w http.ResponseWriter,
+	req *http.Request,
+) {
+	r.route(req.PathValue("verb") + ":" + req.PathValue("id"))
+	if req.PathValue("id") == "broken" {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	r.reply(w, `{"data":{}}`)
+}
+
+func (r *liveRig) serveStream(
+	w http.ResponseWriter,
+	req *http.Request,
+) {
+	upgrader := websocket.Upgrader{}
+	conn, err := upgrader.Upgrade(w, req, nil)
+	if err != nil {
+		return
+	}
+	defer func() { r.check(conn.Close()) }()
+	r.check(conn.WriteJSON(map[string]string{"event": "ready"}))
+	drain(conn)
+}
+
+func drain(
+	conn *websocket.Conn,
+) {
+	for {
+		if _, _, err := conn.ReadMessage(); err != nil {
+			return
+		}
+	}
+}
+
+func (r *liveRig) serve() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /pair", r.servePair)
+	mux.HandleFunc("POST /ext/{id}/{verb}", r.serveExtension)
+	mux.HandleFunc("GET /stream", r.serveStream)
+	return mux
+}
+
+func tables() map[engine.APIVersion]binding.Table {
+	table := binding.Table{
+		variant.ActionPairRedeem:       {Method: "POST", Path: "/pair"},
+		variant.ActionStreamOpen:       {Method: "GET", Path: "/stream"},
+		variant.ActionExtensionDisable: {Method: "POST", Path: "/ext/{id}/disable"},
+		variant.ActionExtensionEnable:  {Method: "POST", Path: "/ext/{id}/enable"},
+		variant.ActionExtensionCrash:   {Method: "POST", Path: "/ext/{id}/crash"},
+	}
+	return map[engine.APIVersion]binding.Table{engine.V1: table}
+}
+
+func newLiveRig(
+	t *testing.T,
+) (
+	rig *liveRig,
+) {
+	t.Helper()
+	root := t.TempDir()
+	rig = &liveRig{
+		t:        t,
+		scratch:  filepath.Join(root, "scratch"),
+		fixtures: filepath.Join(root, "fixtures"),
+		artifact: filepath.Join(root, "artifacts"),
+	}
+	require.NoError(t, os.MkdirAll(rig.scratch, 0o700))
+	require.NoError(t, os.MkdirAll(filepath.Join(rig.fixtures, "spaces", "main"), 0o700))
+	server := httptest.NewServer(rig.serve())
+	t.Cleanup(server.Close)
+	rig.address = server.URL
+	return rig
+}
+
+func (r *liveRig) config() variant.Config {
+	binary := filepath.Join(r.t.TempDir(), "crowbar")
+	require.NoError(r.t, os.WriteFile(binary, []byte(cliScript), 0o700))
+	return variant.Config{
+		Binary:    engine.Binary{Path: binary},
+		Version:   engine.V1,
+		Timeouts:  engine.DefaultTimeouts(),
+		Scratch:   r.scratch,
+		Fixtures:  r.fixtures,
+		Artifacts: engine.Artifacts{Dir: r.artifact},
+		Resolver:  binding.New(tables()),
+		Start:     r.start,
+		Launch:    variant.Unavailable,
+	}
+}
+
+func (r *liveRig) leftovers() (
+	names []string,
+) {
+	entries, err := os.ReadDir(r.scratch)
+	require.NoError(r.t, err)
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+	return names
+}
+
+func (r *liveRig) open(
+	t *testing.T,
+	job variant.Job,
+) variant.Session {
+	t.Helper()
+	session, err := variant.NewLive(r.config()).Open(context.Background(), job)
+	require.NoError(t, err)
+	return session
+}
+
+func liveJob(
+	surface scenario.Surface,
+	name scenario.Variant,
+	given ...scenario.Fixture,
+) variant.Job {
+	return variant.Job{
+		Case:       variant.Case{ID: "UF-THR-03", Surface: surface, Variant: name},
+		Scenario:   scenario.Scenario{ID: "UF-THR-03", Given: given},
+		Repetition: 1,
+	}
+}
+
+func TestLiveOpenWiresAndClosesASession(t *testing.T) {
+	rig := newLiveRig(t)
+	ctx := context.Background()
+	session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady, scenario.Fixture{Space: "main"}))
+	require.Equal(t, engine.V1, session.Version)
+	require.Equal(t, "main", filepath.Base(session.Root))
+	require.Equal(t, "spaces", filepath.Base(filepath.Dir(session.Root)))
+	require.NoError(t, session.Health.WaitHealthy(ctx))
+	require.NoError(t, session.Close(ctx))
+	require.True(t, rig.engines[0].stopped)
+	require.Empty(t, rig.leftovers())
+	require.Contains(t, rig.seen(), "pair")
+}
+
+func TestLiveSessionLinkAndExtensionControls(t *testing.T) {
+	rig := newLiveRig(t)
+	ctx := context.Background()
+	session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
+	require.NoError(t, session.Extensions.Toggler.Disable(ctx, "git"))
+	require.NoError(t, session.Extensions.Toggler.Enable(ctx, "git"))
+	require.NoError(t, session.Extensions.Crasher.Crash(ctx, "sample"))
+	require.NoError(t, session.Extensions.Reinstaller.Uninstall(ctx, "sample"))
+	require.NoError(t, session.Extensions.Reinstaller.Install(ctx, "sample"))
+	require.Subset(t, rig.seen(), []string{"disable:git", "enable:git", "crash:sample"})
+	require.NoError(t, session.Close(ctx))
+}
+
+func TestLiveExtensionControlFailures(t *testing.T) {
+	rig := newLiveRig(t)
+	cfg := rig.config()
+	cfg.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V1: {
+		variant.ActionPairRedeem: {Method: "POST", Path: "/pair"},
+		variant.ActionStreamOpen: {Method: "GET", Path: "/stream"},
+	}})
+	ctx := context.Background()
+	session, err := variant.NewLive(cfg).Open(ctx, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
+	require.NoError(t, err)
+	require.ErrorIs(t, session.Extensions.Toggler.Disable(ctx, "git"), binding.ErrUnknownAction)
+	require.NoError(t, session.Close(ctx))
+}
+
+func TestLiveRestartFaultReopensTheLinkOnTheNewEngine(t *testing.T) {
+	rig := newLiveRig(t)
+	ctx := context.Background()
+	session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
+	require.NoError(t, session.Faults.Inject(ctx, scenario.Fault{Kind: scenario.FaultRestart}))
+	require.NoError(t, session.Link.Reopen(ctx))
+	frame, err := session.Link.ReadUntil(ctx, "ready", time.Now().Add(time.Minute))
+	require.NoError(t, err)
+	require.Equal(t, "ready", frame.Event)
+	require.NoError(t, session.Close(ctx))
+	require.Len(t, rig.engines, 2)
+	require.True(t, rig.engines[1].stopped)
+}
+
+func TestLiveProviderScriptReachesTheEngineEnvironment(t *testing.T) {
+	tests := []struct {
+		name    string
+		variant scenario.Variant
+		want    string
+	}{
+		{name: "declared provider", variant: scenario.VariantSteady, want: "scripted.yaml"},
+		{name: "provider-hang swaps in the hang script", variant: scenario.VariantProviderHang, want: "hang.yaml"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := newLiveRig(t)
+			session := rig.open(t, liveJob(scenario.SurfaceAPI, tc.variant, scenario.Fixture{Provider: "scripted"}))
+			require.Equal(t, tc.want, filepath.Base(rig.specs[0].Env[script.EnvScript]))
+			require.NoError(t, session.Close(context.Background()))
+		})
+	}
+}
+
+func TestLiveKeepPreservesTheEngineLogAndStreamCapture(t *testing.T) {
+	rig := newLiveRig(t)
+	session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
+	require.NoError(t, session.Keep())
+	kept := filepath.Join(rig.artifact, "UF-THR-03-api-steady-1")
+	log, err := os.ReadFile(filepath.Join(kept, "engine.log"))
+	require.NoError(t, err)
+	require.Equal(t, "engine log", string(log))
+	require.FileExists(t, filepath.Join(kept, "stream.jsonl"))
+	require.NoError(t, session.Close(context.Background()))
+}
+
+type openFailure struct {
+	name       string
+	startErr   error
+	noBindings bool
+	job        variant.Job
+	wantErr    error
+}
+
+func checkOpenFailure(
+	t *testing.T,
+	tc openFailure,
+) {
+	t.Helper()
+	rig := newLiveRig(t)
+	rig.startErr = tc.startErr
+	cfg := rig.config()
+	if tc.noBindings {
+		cfg.Resolver = binding.New(map[engine.APIVersion]binding.Table{})
+	}
+	_, err := variant.NewLive(cfg).Open(context.Background(), tc.job)
+	require.ErrorIs(t, err, tc.wantErr)
+	require.Empty(t, rig.leftovers())
+	for _, started := range rig.engines {
+		require.True(t, started.stopped)
+	}
+}
+
+func TestLiveOpenFailuresCleanUpTheWorkdir(t *testing.T) {
+	tests := []openFailure{
+		{name: "engine fails to start", startErr: errBoom, job: liveJob(scenario.SurfaceAPI, scenario.VariantSteady), wantErr: errBoom},
+		{name: "unknown space fixture", job: liveJob(scenario.SurfaceAPI, scenario.VariantSteady, scenario.Fixture{Space: "absent"}), wantErr: os.ErrNotExist},
+		{name: "no shell to drive", job: liveJob(scenario.SurfaceShell, scenario.VariantSteady), wantErr: variant.ErrSkipped},
+		{name: "pairing has no route", noBindings: true, job: liveJob(scenario.SurfaceAPI, scenario.VariantSteady), wantErr: binding.ErrUnknownAction},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			checkOpenFailure(t, tc)
+		})
+	}
+}
+
+type recordingMounter struct {
+	err      error
+	mounted  []string
+	released int
+}
+
+func (m *recordingMounter) Mount(
+	_ context.Context,
+	dir string,
+) (
+	func(context.Context) error,
+	error,
+) {
+	if m.err != nil {
+		return nil, m.err
+	}
+	m.mounted = append(m.mounted, dir)
+	return m.release, nil
+}
+
+func (m *recordingMounter) release(
+	context.Context,
+) error {
+	m.released++
+	return nil
+}
+
+type mountCase struct {
+	name    string
+	variant scenario.Variant
+	diskHit int
+	slowHit int
+}
+
+func checkMounts(
+	t *testing.T,
+	tc mountCase,
+) {
+	t.Helper()
+	rig := newLiveRig(t)
+	disk, slow := &recordingMounter{}, &recordingMounter{}
+	cfg := rig.config()
+	cfg.DiskFull, cfg.SlowFS = disk, slow
+	ctx := context.Background()
+	session, err := variant.NewLive(cfg).Open(ctx, liveJob(scenario.SurfaceAPI, tc.variant))
+	require.NoError(t, err)
+	require.NoError(t, session.Close(ctx))
+	require.Len(t, disk.mounted, tc.diskHit)
+	require.Len(t, slow.mounted, tc.slowHit)
+	require.Equal(t, tc.diskHit, disk.released)
+	require.Equal(t, tc.slowHit, slow.released)
+	require.Empty(t, rig.leftovers())
+}
+
+func TestLiveMountsTheVolumeForItsVariantOnly(t *testing.T) {
+	tests := []mountCase{
+		{name: "steady mounts nothing", variant: scenario.VariantSteady},
+		{name: "disk-full", variant: scenario.VariantDiskFull, diskHit: 1},
+		{name: "slow-fs", variant: scenario.VariantSlowFS, slowHit: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			checkMounts(t, tc)
+		})
+	}
+}
+
+func TestLiveUnavailableVolumeSkipsTheCase(t *testing.T) {
+	rig := newLiveRig(t)
+	cfg := rig.config()
+	cfg.DiskFull = &recordingMounter{err: errors.Join(variant.ErrSkipped, fault.ErrMountDenied)}
+	_, err := variant.NewLive(cfg).Open(context.Background(), liveJob(scenario.SurfaceAPI, scenario.VariantDiskFull))
+	require.ErrorIs(t, err, variant.ErrSkipped)
+	require.Empty(t, rig.leftovers())
+	require.Empty(t, rig.engines)
+}
+
+type shellRecorder struct {
+	addresses []string
+	stops     int
+}
+
+func (s *shellRecorder) launch(
+	_ context.Context,
+	address string,
+	_ engine.Home,
+) (
+	variant.Shell,
+	func(context.Context) error,
+	error,
+) {
+	s.addresses = append(s.addresses, address)
+	return variant.Shell{Restarter: newRig()}, s.stop, nil
+}
+
+func (s *shellRecorder) stop(
+	context.Context,
+) error {
+	s.stops++
+	return nil
+}
+
+type launchCase struct {
+	name    string
+	surface scenario.Surface
+	launch  int
+}
+
+func checkLaunch(
+	t *testing.T,
+	tc launchCase,
+) {
+	t.Helper()
+	rig := newLiveRig(t)
+	recorder := &shellRecorder{}
+	cfg := rig.config()
+	cfg.Launch = recorder.launch
+	ctx := context.Background()
+	session, err := variant.NewLive(cfg).Open(ctx, liveJob(tc.surface, scenario.VariantSteady))
+	require.NoError(t, err)
+	require.Equal(t, tc.launch != 0, session.Shell.Restarter != nil)
+	require.NoError(t, session.Close(ctx))
+	require.Len(t, recorder.addresses, tc.launch)
+	require.Equal(t, tc.launch, recorder.stops)
+	require.Equal(t, tc.launch != 0, len(recorder.addresses) > 0 && recorder.addresses[0] == rig.address)
+}
+
+func TestLiveLaunchesTheShellOnShellSurfaces(t *testing.T) {
+	tests := []launchCase{
+		{name: "shell", surface: scenario.SurfaceShell, launch: 1},
+		{name: "pane", surface: scenario.SurfacePane, launch: 1},
+		{name: "api", surface: scenario.SurfaceAPI},
+		{name: "cli", surface: scenario.SurfaceCLI},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			checkLaunch(t, tc)
+		})
+	}
+}
