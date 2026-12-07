@@ -14,11 +14,15 @@ pub(crate) enum Probe {
     Unserved,
     LocalDescriptorExhaustion,
     Held,
+    UpdateRequired,
 }
 
 fn failed(error: &Error) -> Probe {
     if error.is_descriptor_exhaustion() {
         return Probe::LocalDescriptorExhaustion;
+    }
+    if matches!(error, Error::UpdateRequired) {
+        return Probe::UpdateRequired;
     }
     Probe::Unserved
 }
@@ -29,7 +33,7 @@ pub(crate) async fn probe_with<D: Dial>(dial: &D) -> Probe {
         Ok(Health::Migrating { .. } | Health::Halted(_)) => return Probe::Held,
         Ok(Health::Ready { .. }) => {},
     }
-    match get(dial, "/v0/projects", PROBE_BODY_LIMIT).await {
+    match get(dial, "/v1/spaces", PROBE_BODY_LIMIT).await {
         Ok(_) => Probe::Healthy,
         Err(error) => failed(&error),
     }
@@ -49,12 +53,8 @@ mod tests {
     use crate::supervisor::monitoring::watchdog::failure_tracker::FailureTracker;
     use crate::test_support::fake_daemon::FakeDaemon;
 
-    const OK: &str =
-        include_str!("../../../../../../api/internal/core/bootgate/testdata/health-ok.json");
-    const MIGRATING: &str =
-        include_str!("../../../../../../api/internal/core/bootgate/testdata/health-migrating.json");
-    const HALTED: &str =
-        include_str!("../../../../../../api/internal/core/bootgate/testdata/health-halted.json");
+    use crate::health::test_support::{HALTED, MIGRATING, OK};
+
     const THRESHOLD: u32 = 6;
 
     fn daemon(
@@ -62,7 +62,7 @@ mod tests {
         other: u16,
     ) -> FakeDaemon {
         FakeDaemon::answering(move |_, target| match target {
-            "/v0/health" => (200, health.to_owned()),
+            "/v1/health" => (200, health.to_owned()),
             _ => (other, "{}".to_owned()),
         })
     }
@@ -78,11 +78,10 @@ mod tests {
         daemon(OK, 200).refusing(move |n| (n == nth).then(|| os(errno)))
     }
 
-    #[tokio::test]
-    async fn each_daemon_answer_maps_to_its_probe_outcome() {
+    fn answer_cases() -> [(&'static str, FakeDaemon, Probe); 11] {
         let missing = daemon(OK, 200).refusing(|_| Some(std::io::Error::from(ErrorKind::NotFound)));
         let exhausted = Probe::LocalDescriptorExhaustion;
-        let cases = [
+        [
             ("migrating", daemon(MIGRATING, 503), Probe::Held),
             ("halted", daemon(HALTED, 503), Probe::Held),
             ("deep probe fails", daemon(OK, 503), Probe::Unserved),
@@ -113,11 +112,20 @@ mod tests {
                 Probe::Unserved,
             ),
             ("missing socket", missing, Probe::Unserved),
-        ];
-        assert_outcomes(cases).await;
+            (
+                "deep probe asks for an update",
+                daemon(OK, 426),
+                Probe::UpdateRequired,
+            ),
+        ]
     }
 
-    async fn assert_outcomes(cases: [(&str, FakeDaemon, Probe); 10]) {
+    #[tokio::test]
+    async fn each_daemon_answer_maps_to_its_probe_outcome() {
+        assert_outcomes(answer_cases()).await;
+    }
+
+    async fn assert_outcomes(cases: [(&str, FakeDaemon, Probe); 11]) {
         for (name, daemon, expected) in cases {
             assert_eq!(probe_with(&daemon).await, expected, "{name}");
         }

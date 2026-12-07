@@ -7,7 +7,7 @@ use transport::Transport;
 
 use crate::daemon::daemon_peer::peer_line::PeerLine;
 
-const PEER_PATH: &str = "/v0/browser/peer";
+const PEER_PATH: &str = "/v1/browser/peer";
 
 pub(crate) struct DaemonPeer {
     transport: Arc<Transport>,

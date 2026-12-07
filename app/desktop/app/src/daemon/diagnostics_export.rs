@@ -10,7 +10,7 @@ const DUMP_LIMIT_BYTES: usize = 8 * 1024 * 1024;
 const DOWNLOADS: &str = "Downloads";
 
 const DUMPS: &[(&str, &str)] = &[
-    ("daemon-health.json", "/v0/health"),
+    ("daemon-health.json", "/v1/health"),
     ("goroutine-dump.txt", "/debug/pprof/goroutine?debug=2"),
     ("heap-profile.txt", "/debug/pprof/heap?debug=1"),
 ];

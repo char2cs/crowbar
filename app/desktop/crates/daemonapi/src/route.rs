@@ -50,11 +50,11 @@ impl Route {
     }
 
     pub fn file_tree(
-        chat: &str,
+        thread: &str,
         directory: &str,
     ) -> Self {
         let directory = encode(directory);
-        Self::at(format!("/v0/chats/{chat}/files/tree?path={directory}"))
+        Self::at(format!("/v1/threads/{thread}/files/tree?path={directory}"))
     }
 
     pub fn document_content(
@@ -69,7 +69,7 @@ impl Route {
     }
 
     pub fn browse(path: &str) -> Self {
-        Self::at(format!("/v0/system/browse?path={}", encode(path)))
+        Self::at(format!("/v1/system/browse?path={}", encode(path)))
     }
 }
 
@@ -102,7 +102,7 @@ mod tests {
             (Route::repos("p"), "/v0/projects/p/repos"),
             (
                 Route::browse("/my docs"),
-                "/v0/system/browse?path=/my%20docs",
+                "/v1/system/browse?path=/my%20docs",
             ),
         ];
         for (route, path) in cases {

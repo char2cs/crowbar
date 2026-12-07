@@ -40,7 +40,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_missing_socket_is_a_dial_error_with_the_os_error() {
-        let error = fetch(Path::new("/nonexistent/absent.sock"), "/v0/health", 16)
+        let error = fetch(Path::new("/nonexistent/absent.sock"), "/v1/health", 16)
             .await
             .unwrap_err();
         assert!(

@@ -151,14 +151,14 @@ mod tests {
     async fn a_call_reaches_the_route_with_its_body_and_headers() {
         let daemon = FakeDaemon::shared();
         daemon.answer(("GET", "/img"), 200, "rawbytes");
-        daemon.ok("POST", "/v0/projects", r#"{"id":"p"}"#);
+        daemon.ok("POST", "/v1/spaces", r#"{"id":"p"}"#);
         let client = Client::new(
             Arc::<FakeDaemon>::clone(&daemon),
             HostId::new("local").unwrap(),
         );
         let data = client
             .send(
-                Call::post("/v0/projects")
+                Call::post("/v1/spaces")
                     .json(json!({"name": "A"}))
                     .idempotent("k"),
             )
@@ -179,14 +179,14 @@ mod tests {
     #[tokio::test]
     async fn refusals_bad_paths_and_the_transports_answers_are_told_apart() {
         let client = Client::new(FakeDaemon::shared(), HostId::new("local").unwrap());
-        let refused = client.send(Call::get("/v0/none")).await.unwrap_err();
+        let refused = client.send(Call::get("/v1/none")).await.unwrap_err();
         assert!(
             matches!(refused, Error::Refused { status: 404, .. }),
             "{refused}"
         );
         let bad = client.send(Call::get("no-slash")).await.unwrap_err();
         assert!(matches!(bad, Error::Request { .. }), "{bad}");
-        let none = client.bytes(Call::get("/v0/none")).await.unwrap_err();
+        let none = client.bytes(Call::get("/v1/none")).await.unwrap_err();
         assert!(matches!(none, Error::Refused { status: 404, .. }), "{none}");
         let daemon = FakeDaemon::shared();
         daemon.proxied(("GET", "/img"), 502, protocol::HOST_UNREACHABLE);
