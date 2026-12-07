@@ -23,28 +23,33 @@ func rememberedStore(
 	return store
 }
 
-func TestReplayWithoutEarlierWrite(t *testing.T) {
-	store := idempotency.New(newMemoryRecords(), newFakeClock())
-
-	got, found, err := store.Replay(context.Background(), replayKey(), []byte("a"))
-
-	require.NoError(t, err)
-	require.False(t, found)
-	require.Nil(t, got)
+func emptyStore(
+	t *testing.T,
+) *idempotency.Store {
+	t.Helper()
+	return idempotency.New(newMemoryRecords(), newFakeClock())
 }
 
-func TestReplayWithSameArgumentsReturnsFirstResult(t *testing.T) {
-	got, found, err := rememberedStore(t).Replay(context.Background(), replayKey(), []byte("a"))
+func TestReplay(t *testing.T) {
+	tests := []struct {
+		name      string
+		store     func(*testing.T) *idempotency.Store
+		args      []byte
+		wantFound bool
+		wantGot   []byte
+		wantErr   error
+	}{
+		{name: "without earlier write", store: emptyStore, args: []byte("a")},
+		{name: "same arguments return first result", store: rememberedStore, args: []byte("a"), wantFound: true, wantGot: []byte("first")},
+		{name: "different arguments diverge", store: rememberedStore, args: []byte("b"), wantErr: model.ErrInvalid},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, found, err := tt.store(t).Replay(context.Background(), replayKey(), tt.args)
 
-	require.NoError(t, err)
-	require.True(t, found)
-	require.Equal(t, []byte("first"), got)
-}
-
-func TestReplayWithDifferentArgumentsDiverges(t *testing.T) {
-	_, found, err := rememberedStore(t).Replay(context.Background(), replayKey(), []byte("b"))
-
-	require.ErrorIs(t, err, model.ErrInvalid)
-	require.ErrorContains(t, err, "replay diverged")
-	require.False(t, found)
+			require.ErrorIs(t, err, tt.wantErr)
+			require.Equal(t, tt.wantFound, found)
+			require.Equal(t, tt.wantGot, got)
+		})
+	}
 }

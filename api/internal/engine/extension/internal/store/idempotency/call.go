@@ -20,7 +20,7 @@ func (s *Store) Call(
 		any,
 		error,
 	) {
-		return s.finish(ctx, recordKey, run)
+		return s.finish(context.WithoutCancel(ctx), recordKey, run)
 	})
 	select {
 	case <-ctx.Done():
