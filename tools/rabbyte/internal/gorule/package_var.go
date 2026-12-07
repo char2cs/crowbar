@@ -11,7 +11,7 @@ import (
 const (
 	packageVarRule    = 24
 	blankName         = "_"
-	packageVarMessage = "package-level var %s is mutable state; only errors.New and fmt.Errorf sentinels are allowed"
+	packageVarMessage = "package-level var %s is mutable state; only errors.New, fmt.Errorf and problem.New sentinels are allowed"
 )
 
 func PackageVar(file *source.File) (findings []finding.Finding) {
@@ -56,7 +56,8 @@ func isErrorConstructor(expr ast.Expr) bool {
 	if !ok {
 		return false
 	}
-	return qualified(selector, "errors", "New") || qualified(selector, "fmt", "Errorf")
+	standard := qualified(selector, "errors", "New") || qualified(selector, "fmt", "Errorf")
+	return standard || qualified(selector, "problem", "New")
 }
 
 func qualified(
