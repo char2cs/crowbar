@@ -1,0 +1,125 @@
+package setting_test
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/setting"
+	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+)
+
+type storeKey struct {
+	key   domainsetting.Key
+	space string
+}
+
+type fakeStore struct {
+	values map[storeKey]domainsetting.Value
+}
+
+func (f *fakeStore) Get(
+	_ context.Context,
+	key domainsetting.Key,
+	space string,
+) (
+	*domainsetting.Value,
+	error,
+) {
+	value, ok := f.values[storeKey{key: key, space: space}]
+	if !ok {
+		return nil, nil
+	}
+	return &value, nil
+}
+
+func (f *fakeStore) Set(
+	_ context.Context,
+	value domainsetting.Value,
+) error {
+	f.values[storeKey{key: value.Key, space: value.Space}] = value
+	return nil
+}
+
+func (f *fakeStore) Delete(
+	_ context.Context,
+	key domainsetting.Key,
+) error {
+	delete(f.values, storeKey{key: key})
+	return nil
+}
+
+type noDeclarations struct{}
+
+func (noDeclarations) Settings(
+	_ domain.ExtensionID,
+) []registry.Setting {
+	return nil
+}
+
+func newEngine(
+	t *testing.T,
+) *gin.Engine {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	reader, writer, err := usecase.New(
+		&fakeStore{values: map[storeKey]domainsetting.Value{}},
+		noDeclarations{},
+		[]usecase.Definition{
+			{Key: "core.theme", Type: domainsetting.TypeString, Scope: domainsetting.ScopeGlobal, Default: "dark"},
+			{Key: "core.fontSize", Type: domainsetting.TypeNumber, Scope: domainsetting.ScopeGlobal, Default: 14},
+			{Key: "core.wrap", Type: domainsetting.TypeBoolean, Scope: domainsetting.ScopeSpace, Default: false},
+		},
+	)
+	require.NoError(t, err)
+	engine := gin.New()
+	setting.Register(engine.Group("/v1"), reader, writer)
+	return engine
+}
+
+func serve(
+	t *testing.T,
+	engine *gin.Engine,
+	method string,
+	path string,
+	body string,
+) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequestWithContext(t.Context(), method, "/v1"+path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	return rec
+}
+
+type routeCase struct {
+	name       string
+	method     string
+	path       string
+	body       string
+	wantStatus int
+}
+
+func TestRegisterMountsSettingRoutes(t *testing.T) {
+	tests := []routeCase{
+		{name: "list is served", method: http.MethodGet, path: "/settings?space=space-1", wantStatus: http.StatusOK},
+		{name: "get is served", method: http.MethodGet, path: "/settings/core.theme", wantStatus: http.StatusOK},
+		{name: "put is served", method: http.MethodPut, path: "/settings/core.theme", body: `{"value":"light"}`, wantStatus: http.StatusOK},
+		{name: "delete is served", method: http.MethodDelete, path: "/settings/core.theme", wantStatus: http.StatusOK},
+		{name: "post is not served", method: http.MethodPost, path: "/settings/core.theme", wantStatus: http.StatusNotFound},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := serve(t, newEngine(t), tt.method, tt.path, tt.body)
+			require.Equal(t, tt.wantStatus, rec.Code)
+		})
+	}
+}
