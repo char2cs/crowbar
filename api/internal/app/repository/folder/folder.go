@@ -1,0 +1,192 @@
+package folder
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/char2cs/asynx"
+	asynxModels "github.com/char2cs/asynx/models"
+	"gorm.io/gorm"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/blob"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+)
+
+const (
+	shards     = 8
+	queueDepth = 1000
+	allEvents  = `^folder\.`
+)
+
+func New(
+	ctx context.Context,
+	db *gorm.DB,
+	events asynxModels.Store,
+	snapshots asynxModels.SnapshotStore,
+	blobs *blob.Store,
+	home string,
+) (
+	*Repository,
+	error,
+) {
+	rows, err := store.New(ctx, db)
+	if err != nil {
+		return nil, fmt.Errorf("folder repository: %w", err)
+	}
+	ax, err := asynx.New[store.Aggregate]().
+		WithEventStore(events).
+		WithSnapshotStore(snapshots).
+		WithShardingOpts(asynx.ShardingOpts{Shards: shards, QueueDepth: queueDepth}).
+		WithSyncProjection(allEvents, store.Project).
+		Build()
+	if err != nil {
+		return nil, fmt.Errorf("folder repository: build: %w", err)
+	}
+	return &Repository{Writer: command.NewWriter(ax, rows, blobs, home), rows: rows}, nil
+}
+
+func (r *Repository) Tree(
+	ctx context.Context,
+	space string,
+) (
+	Snapshot,
+	error,
+) {
+	held, err := r.rows.Get(ctx, space)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	return Snapshot{Tree: held.Tree, Rev: held.Rev, Offset: held.Offset}, nil
+}
+
+func (r *Repository) Placement(
+	ctx context.Context,
+	space string,
+	thread domain.ThreadID,
+) (
+	at domainfolder.Placement,
+	found bool,
+	err error,
+) {
+	held, err := r.rows.Get(ctx, space)
+	if err != nil {
+		return domainfolder.Placement{}, false, err
+	}
+	at, found = held.Tree.Placement(thread)
+	return at, found, nil
+}
+
+func (r *Repository) Placements(
+	ctx context.Context,
+	space string,
+	ids []domain.ThreadID,
+) (
+	map[domain.ThreadID]domainfolder.Placement,
+	error,
+) {
+	held, err := r.rows.Get(ctx, space)
+	if err != nil {
+		return nil, err
+	}
+	return command.PlacementsOf(held.Tree, ids), nil
+}
+
+func (r *Repository) FolderByPath(
+	ctx context.Context,
+	space string,
+	path string,
+) (
+	found domainfolder.Folder,
+	ok bool,
+	err error,
+) {
+	held, err := r.rows.Get(ctx, space)
+	if err != nil {
+		return domainfolder.Folder{}, false, err
+	}
+	found, ok = command.FolderByPath(held.Tree, path)
+	return found, ok, nil
+}
+
+func (r *Repository) NearestOwned(
+	ctx context.Context,
+	space string,
+	from string,
+) (
+	nearest domainfolder.Folder,
+	found bool,
+	err error,
+) {
+	held, err := r.rows.Get(ctx, space)
+	if err != nil {
+		return domainfolder.Folder{}, false, err
+	}
+	nearest, found = command.NearestOwnedFolder(held.Tree, from)
+	return nearest, found, nil
+}
+
+func (r *Repository) RowsWithoutThread(
+	ctx context.Context,
+	space string,
+	known []domain.ThreadID,
+) (
+	[]domain.ThreadID,
+	error,
+) {
+	held, err := r.rows.Get(ctx, space)
+	if err != nil {
+		return nil, err
+	}
+	return command.RowsWithoutThread(held.Tree, known), nil
+}
+
+func (r *Repository) Allocated(
+	ctx context.Context,
+	space string,
+	extension string,
+	path string,
+) (
+	bool,
+	error,
+) {
+	held, err := r.rows.Get(ctx, space)
+	if err != nil {
+		return false, err
+	}
+	return command.Allocated(&store.Aggregate{Allocations: held.Allocations}, extension, path), nil
+}
+
+func (r *Repository) IgnorePatterns(
+	ctx context.Context,
+	space string,
+) (
+	map[string][]string,
+	error,
+) {
+	held, err := r.rows.Get(ctx, space)
+	if err != nil {
+		return nil, err
+	}
+	return held.Ignore, nil
+}
+
+var (
+	_ Reader     = (*Repository)(nil)
+	_ Creator    = (*Repository)(nil)
+	_ Arranger   = (*Repository)(nil)
+	_ Remover    = (*Repository)(nil)
+	_ Owners     = (*Repository)(nil)
+	_ Detacher   = (*Repository)(nil)
+	_ Sweeper    = (*Repository)(nil)
+	_ IconWriter = (*Repository)(nil)
+	_ Placements = (*Repository)(nil)
+	_ PathFinder = (*Repository)(nil)
+	_ Orphans    = (*Repository)(nil)
+	_ Place      = (*Repository)(nil)
+	_ Allocation = (*Repository)(nil)
+	_ Ignore     = (*Repository)(nil)
+	_ Forgetter  = (*Repository)(nil)
+)
