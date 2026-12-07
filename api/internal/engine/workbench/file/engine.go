@@ -20,7 +20,7 @@ func New(
 	ctx := context.Background()
 	sink := &dispatcher{emitter: emitter}
 	return &Engine{
-		registry: watch.NewRegistry(ctx, watch.NewTreeProcs(sink, matchers{}), watch.SystemTimer),
+		registry: watch.NewRegistry(ctx, watch.NewTreeProcs(sink, skipFunc(ignoreSkip)), watch.SystemTimer),
 		host:     watch.NewHost(ctx, sink, watch.NewFileProc),
 	}
 }
@@ -28,14 +28,20 @@ func New(
 func (e *Engine) Tree(
 	root string,
 	dir string,
-) ([]FileNode, error) {
+) (
+	nodes []FileNode,
+	err error,
+) {
 	return tree.List(root, dir)
 }
 
 func (e *Engine) ReadContent(
 	root string,
 	path string,
-) (FileContent, error) {
+) (
+	fileContent FileContent,
+	err error,
+) {
 	return content.Read(root, path)
 }
 
@@ -50,7 +56,10 @@ func (e *Engine) WriteContent(
 
 func (e *Engine) ReadHostContent(
 	absPath string,
-) (FileContent, error) {
+) (
+	fileContent FileContent,
+	err error,
+) {
 	return content.ReadAbs(absPath)
 }
 
