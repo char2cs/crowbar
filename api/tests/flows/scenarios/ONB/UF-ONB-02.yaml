@@ -1,0 +1,10 @@
+id: UF-ONB-02
+surfaces: [api]
+variants: [ext-off, ext-crash]
+when:
+  - get: {action: system.prerequisite.get, args: {tool: git}, expect: {installed: true}}
+  - get: {action: system.prerequisite.get, args: {tool: gh}}
+  - get: {action: system.prerequisite.get, args: {tool: glab}}
+then:
+  - get: {action: system.prerequisite.get, args: {tool: git}, expect: {installed: true}}
+  - get: {action: system.prerequisite.get, args: {tool: unknown}, expect: {status: 404}}

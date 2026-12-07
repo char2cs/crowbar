@@ -1,0 +1,8 @@
+id: UF-ONB-01
+surfaces: [api, shell]
+variants: [shell-restart]
+when:
+  - get: {action: space.list}
+then:
+  - stream: ready
+  - get: {action: space.list}

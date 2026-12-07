@@ -1,0 +1,6 @@
+id: UF-ONB-05
+surfaces: [cli, shell]
+when:
+  - fault: {kind: kill9, on: ready}
+then:
+  - cli: {args: [pair], exit: 1}

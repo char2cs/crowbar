@@ -1,0 +1,7 @@
+id: UF-ONB-03
+surfaces: [cli, shell]
+when:
+  - fault: {kind: kill9, on: ready}
+  - fault: {kind: restart}
+then:
+  - cli: {args: [pair], exit: 0, stdout: Pairing code}
