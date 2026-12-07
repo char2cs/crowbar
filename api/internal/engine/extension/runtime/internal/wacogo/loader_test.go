@@ -86,7 +86,7 @@ func TestLoaderInstantiateReportsComponentsWithoutTheGuestExport(t *testing.T) {
 	module, err := loader.Compile(ctx, parseImporter(ctx, t, "wasi:io/poll@0.2.0"))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, module.Close(ctx)) })
-	instance, err := loader.Instantiate(ctx, module, Imports{}, nil)
+	instance, err := loader.Instantiate(ctx, module, Imports{})
 	require.Nil(t, instance)
 	require.Error(t, err)
 }

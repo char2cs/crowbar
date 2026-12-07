@@ -47,7 +47,7 @@ func New(
 	}
 	runtimeConfig := wazero.NewRuntimeConfig().WithCompilationCache(native)
 	engine := partite.NewEngine(ctx, partite.WithRuntimeConfig(runtimeConfig))
-	loader, err := wacogo.NewLoader(ctx, engine)
+	loader, err := wacogo.NewLoader(ctx, engine, config.Log)
 	if err != nil {
 		err = errors.Join(err, engine.Close(ctx), native.Close(ctx))
 		return nil, fmt.Errorf(loaderFailure, err)
@@ -106,7 +106,7 @@ func (runtime *Wacogo) Instantiate(
 	}
 	budget := wacogo.NewBudget(runtime.config.Clock)
 	memoryCtx := experimental.WithMemoryAllocator(ctx, account)
-	inner, err := runtime.loader.Instantiate(memoryCtx, module, budget.Wrap(imports), runtime.config.Log)
+	inner, err := runtime.loader.Instantiate(memoryCtx, module, budget.Wrap(imports))
 	if err != nil {
 		account.Close()
 		return nil, err

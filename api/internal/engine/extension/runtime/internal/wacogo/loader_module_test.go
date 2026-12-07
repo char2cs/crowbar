@@ -1,7 +1,6 @@
 package wacogo
 
 import (
-	"bytes"
 	"context"
 	"testing"
 
@@ -16,7 +15,7 @@ func TestLoaderModuleCloseStopsInstantiation(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, module.Close(ctx))
 	require.NoError(t, module.Close(ctx))
-	instance, err := loader.Instantiate(ctx, module, withHostBasics(Imports{}), &bytes.Buffer{})
+	instance, err := loader.Instantiate(ctx, module, withHostBasics(Imports{}))
 	require.Nil(t, instance)
 	require.ErrorIs(t, err, wacogo.ErrComponentClosed)
 }

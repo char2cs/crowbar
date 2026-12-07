@@ -3,6 +3,7 @@ package wacogo
 import (
 	"bytes"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"sync"
@@ -255,7 +256,7 @@ func newTestLoader(
 	tb.Helper()
 	engine := wacogo.NewEngine(ctx)
 	tb.Cleanup(func() { require.NoError(tb, engine.Close(ctx)) })
-	loader, err := NewLoader(ctx, engine)
+	loader, err := NewLoader(ctx, engine, io.Discard)
 	require.NoError(tb, err)
 	tb.Cleanup(func() { require.NoError(tb, loader.Close(ctx)) })
 	return loader
@@ -286,7 +287,7 @@ func instantiateFixture(
 	instance *Instance,
 ) {
 	tb.Helper()
-	instance, err := loader.Instantiate(ctx, module, withHostBasics(imports), &bytes.Buffer{})
+	instance, err := loader.Instantiate(ctx, module, withHostBasics(imports))
 	require.NoError(tb, err)
 	tb.Cleanup(func() { require.NoError(tb, instance.Close(ctx)) })
 	return instance
@@ -508,9 +509,9 @@ func TestInstanceSharesBindingsAndClosesIdempotently(t *testing.T) {
 	loader := newTestLoader(ctx, t)
 	module := compileFixture(ctx, t, loader, rustFixture)
 	imports := withHostBasics(Imports{})
-	first, err := loader.Instantiate(ctx, module, imports, &bytes.Buffer{})
+	first, err := loader.Instantiate(ctx, module, imports)
 	require.NoError(t, err)
-	second, err := loader.Instantiate(ctx, module, imports, &bytes.Buffer{})
+	second, err := loader.Instantiate(ctx, module, imports)
 	require.NoError(t, err)
 	require.NoError(t, first.Close(ctx))
 	require.NoError(t, first.Close(ctx))
@@ -518,6 +519,24 @@ func TestInstanceSharesBindingsAndClosesIdempotently(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "still-works", actionOutcome(t, results).Ok.Value)
 	require.NoError(t, second.Close(ctx))
+}
+
+func TestInstanceRoutesHostCallsToItsOwnImports(t *testing.T) {
+	ctx := context.Background()
+	loader := newTestLoader(ctx, t)
+	module := compileFixture(ctx, t, loader, rustFixture)
+	firstFolders, secondFolders := &foldersFake{}, &foldersFake{}
+	first := instantiateFixture(ctx, t, loader, module, Imports{Folders: firstFolders})
+	second := instantiateFixture(ctx, t, loader, module, Imports{Folders: secondFolders})
+	for _, call := range []struct {
+		instance *Instance
+		hint     string
+	}{{first, "one"}, {second, "two"}, {first, "three"}} {
+		_, err := call.instance.Call(ctx, "action", "allocate", testContext(), call.hint)
+		require.NoError(t, err)
+	}
+	require.Equal(t, [][2]string{{testSpaceID, "one"}, {testSpaceID, "three"}}, firstFolders.allocated)
+	require.Equal(t, [][2]string{{testSpaceID, "two"}}, secondFolders.allocated)
 }
 
 func FuzzInstanceCallRoundTripsWitValues(f *testing.F) {
