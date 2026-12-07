@@ -11,7 +11,7 @@ import (
 )
 
 func TestRecord_KeepsTheListedSpacesInInsertionOrder(t *testing.T) {
-	s, _ := open(t)
+	s := open(t)
 	saveAll(t, s, space.Space{ID: "z", Order: 1}, space.Space{ID: "a", Order: 0})
 
 	listed, err := s.List(context.Background())

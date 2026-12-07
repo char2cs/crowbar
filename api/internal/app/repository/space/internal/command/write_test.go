@@ -2,40 +2,46 @@ package command_test
 
 import (
 	"context"
-	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/app/repository/space/internal/command"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
-func TestWrite_FactCarriesTheSpace(t *testing.T) {
-	exec, mem := newExecutor()
+var errSave = errors.New("save refused")
 
-	_, err := exec.Create(context.Background(), "s1", "Work", "/work")
-
-	require.NoError(t, err)
-	require.Len(t, mem.facts, 1)
-	var fact event.Fact
-	require.NoError(t, json.Unmarshal(mem.facts[0], &fact))
-	assert.Equal(t, event.Name("space.changed"), fact.Name)
-	assert.Equal(t, "s1", fact.Target)
-	assert.Equal(t, "s1", fact.Space)
-	assert.Equal(t, "space", fact.Source)
-	assert.NotEmpty(t, fact.ID)
-	assert.JSONEq(t, `{"id":"s1","name":"Work","root":"/work","order":0}`, string(fact.Payload))
+type refusing struct {
+	memory
 }
 
-func TestWrite_FailedFactLeavesNoRow(t *testing.T) {
-	exec, mem := newExecutor(space.Space{ID: "s1", Name: "Work"})
-	mem.failFact = true
+func (r *refusing) Save(
+	_ context.Context,
+	_ space.Space,
+) error {
+	return errSave
+}
+
+type refusingUnit struct {
+	committed *refusing
+}
+
+func (u *refusingUnit) Atomically(
+	_ context.Context,
+	fn func(tx *refusing) error,
+) error {
+	return fn(u.committed)
+}
+
+func TestWrite_RefusedSaveFailsTheCommand(t *testing.T) {
+	store := &refusing{memory: memory{rows: []space.Space{{ID: "s1", Name: "Work"}}}}
+	exec := command.New[*refusing](&refusingUnit{committed: store})
 
 	_, err := exec.Rename(context.Background(), "s1", "Home")
 
-	require.ErrorIs(t, err, errAppend)
-	assert.Equal(t, "Work", mem.rows[0].Name)
-	assert.Empty(t, mem.facts)
+	require.ErrorIs(t, err, errSave)
+	assert.Equal(t, "Work", store.rows[0].Name)
 }

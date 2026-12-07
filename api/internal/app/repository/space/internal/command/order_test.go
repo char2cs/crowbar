@@ -78,19 +78,17 @@ func TestReorder_RepeatedMoveWritesNothing(t *testing.T) {
 	exec, mem := newExecutor(space.Space{ID: "a"}, space.Space{ID: "b", Order: 1})
 	_, err := exec.Reorder(ctx, "b", 0)
 	require.NoError(t, err)
-	before := len(mem.facts)
 
 	_, err = exec.Reorder(ctx, "b", 0)
 
 	require.NoError(t, err)
-	assert.Len(t, mem.facts, before)
+	assert.Equal(t, map[string]int{"b": 0, "a": 1}, orders(mem))
 }
 
 func TestReorder_UnknownIDIsNotFound(t *testing.T) {
-	exec, mem := newExecutor(space.Space{ID: "a"})
+	exec, _ := newExecutor(space.Space{ID: "a"})
 
 	_, err := exec.Reorder(context.Background(), "nope", 0)
 
 	assert.Equal(t, problem.NotFound, problem.CodeOf(err))
-	assert.Empty(t, mem.facts)
 }

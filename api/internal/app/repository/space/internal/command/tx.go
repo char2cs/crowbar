@@ -17,8 +17,4 @@ type Tx interface {
 		ctx context.Context,
 		s space.Space,
 	) error
-	Append(
-		ctx context.Context,
-		fact []byte,
-	) error
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
@@ -34,11 +33,4 @@ func (t Tx) Save(
 		return fmt.Errorf("space tx: save %s: %w", s.ID, err)
 	}
 	return nil
-}
-
-func (t Tx) Append(
-	ctx context.Context,
-	fact []byte,
-) error {
-	return outbox.Append(ctx, t.tx, fact)
 }
