@@ -2,10 +2,13 @@ package client
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	domainclient "github.com/char2cs/crowbar/api/internal/domain/client"
 )
+
+var ErrNotFound = errors.New("repository/client: client not found")
 
 type Writer interface {
 	Save(

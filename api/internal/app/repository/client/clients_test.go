@@ -10,7 +10,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/app/repository/client"
-	"github.com/char2cs/crowbar/api/internal/app/repository/client/internal/store"
 	domainclient "github.com/char2cs/crowbar/api/internal/domain/client"
 )
 
@@ -173,7 +172,7 @@ func TestRevokeUnknownClientFails(t *testing.T) {
 
 	_, writer := newRepos(t)
 	err := writer.Revoke(context.Background(), "missing", at(time.Hour))
-	require.ErrorIs(t, err, store.ErrNotFound)
+	require.ErrorIs(t, err, client.ErrNotFound)
 }
 
 func TestTouchMovesLastSeenOnly(t *testing.T) {
@@ -197,5 +196,5 @@ func TestTouchUnknownClientFails(t *testing.T) {
 
 	_, writer := newRepos(t)
 	err := writer.Touch(context.Background(), "missing", at(time.Hour))
-	require.ErrorIs(t, err, store.ErrNotFound)
+	require.ErrorIs(t, err, client.ErrNotFound)
 }

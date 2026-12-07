@@ -2,6 +2,7 @@ package client
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/client/internal/command"
@@ -54,7 +55,7 @@ func (c clients) Revoke(
 	id string,
 	at time.Time,
 ) error {
-	return command.Revoke(ctx, c.rows, id, at)
+	return notFound(command.Revoke(ctx, c.rows, id, at))
 }
 
 func (c clients) Touch(
@@ -62,5 +63,12 @@ func (c clients) Touch(
 	id string,
 	at time.Time,
 ) error {
-	return command.Touch(ctx, c.rows, id, at)
+	return notFound(command.Touch(ctx, c.rows, id, at))
+}
+
+func notFound(err error) error {
+	if errors.Is(err, store.ErrNotFound) {
+		return ErrNotFound
+	}
+	return err
 }
