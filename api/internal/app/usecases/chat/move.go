@@ -56,7 +56,3 @@ func (u *Usecase) CheckBranchOutName(ctx context.Context, workspaceID, branch st
 func (u *Usecase) DiscardWorkspace(ctx context.Context, workspaceID string) error {
 	return u.worktree.DiscardChildWorkspace(ctx, workspaceID)
 }
-
-func (u *Usecase) RequestBranchOut(ctx context.Context, chatID, workspaceID, branch, by string) (bool, error) {
-	return u.runners.RequestBranchOut(ctx, chatID, workspaceID, branch, by)
-}

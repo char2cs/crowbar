@@ -16,7 +16,6 @@ type Deps struct {
 	Scope           WorkspaceLister
 	Chats           ChatRenamer
 	Workspaces      WorkspaceBranchRenamer
-	Branches        BranchOuter
 	Review          ReviewReader
 	Threads         ThreadReader
 	ThreadWrites    ThreadWriter
@@ -77,7 +76,6 @@ func newToolSet(deps Deps, resolve func(context.Context) (Caller, error)) *ToolS
 	ts := &ToolSet{deps: deps, resolve: resolve}
 	ts.defs = append(ts.defs, chatTools(deps)...)
 	ts.defs = append(ts.defs, branchNameTools(deps)...)
-	ts.defs = append(ts.defs, branchOutTools(deps)...)
 	ts.defs = append(ts.defs, reviewTools(deps)...)
 	ts.defs = append(ts.defs, contextTools(deps)...)
 	ts.defs = append(ts.defs, browserTools(deps)...)

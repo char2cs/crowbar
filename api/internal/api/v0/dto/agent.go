@@ -61,7 +61,7 @@ func pendingMoveDTOFrom(m *ledger.Move) *PendingMoveDTO {
 		return nil
 	}
 	return &PendingMoveDTO{
-		RequestID: m.RequestID, WorkspaceID: m.To, ParentID: m.ParentID, Label: m.Label, BranchOut: m.BranchOut,
+		RequestID: m.RequestID, WorkspaceID: m.To, ParentID: m.ParentID, Label: m.Label,
 	}
 }
 

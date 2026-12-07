@@ -12,7 +12,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/usecases/mocks"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	dtree "github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
 func rebindWorld(t *testing.T) (*mocks.AgentChatPlacements, tree.Usecase) {
@@ -114,21 +113,6 @@ func TestResumeMoves_RunsWhatAPreviousDaemonLeftAskedFor(t *testing.T) {
 	waitMoved(t, chats, "c1", "c2")
 	assert.Equal(t, "ws-b", rowOf(chats, "c1").WorkspaceID)
 	assert.Equal(t, "ws-b", rowOf(chats, "c2").WorkspaceID)
-}
-
-func TestBranchOut_AThreadPlacedOnlyByItsNodeFollowsToo(t *testing.T) {
-	chats, _, nodes, gitStatus, uc := newWorkspacePlacementUsecase(t)
-	chats.Rows = append(chats.Rows,
-		domain.Chat{ID: "c1", Type: domain.ChatTypeChat, WorkspaceID: "ws-a"},
-		domain.Chat{ID: "c2", Type: domain.ChatTypeChat, WorkspaceID: "ws-a"},
-	)
-	nodes.Rows = append(nodes.Rows, dtree.Node{ID: "c2", Kind: dtree.KindChat, ParentID: "c1"})
-	gitStatus.SetRepo("ws-a", repoID)
-	chats.Moves.Finished = make(chan string, 8)
-
-	require.NoError(t, uc.BranchOut(context.Background(), "c1", ""))
-	waitMoved(t, chats, "c1", "c2")
-	assert.Equal(t, "ws-cut", rowOf(chats, "c2").WorkspaceID)
 }
 
 func TestStopMoves_ADaemonShuttingDownLeavesTheMoveForTheNextBoot(t *testing.T) {

@@ -252,8 +252,8 @@ func mapCompaction(st ledger.State, ev engineagents.CanonicalEvent, src Source) 
 		}
 		rows = append(rows, row)
 	}
-	settled, err := ledger.Settle(st, func(p ledger.Prompt) bool {
+	settled, err := ledger.SettleConsumed(st, func(p ledger.Prompt) bool {
 		return p.RunnerID == src.RunnerID && p.Runs(src.CompactCommand)
-	}, true, ledger.ReasonProviderBuiltin)
+	}, ledger.ReasonProviderBuiltin)
 	return append(rows, settled...), err
 }

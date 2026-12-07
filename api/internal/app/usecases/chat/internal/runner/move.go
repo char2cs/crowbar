@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"maps"
 
-	"github.com/google/uuid"
-
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -49,31 +47,6 @@ func (rs *Runners) RequestMove(ctx context.Context, chatID string, m ledger.Move
 	return ready, nil
 }
 
-func (rs *Runners) RequestBranchOut(ctx context.Context, chatID, workspaceID, branch, by string) (bool, error) {
-	st, err := rs.ledger.State(ctx, chatID)
-	if err != nil {
-		return false, fmt.Errorf("agent: branch out: %w", err)
-	}
-	if m, ok := st.PendingMove(); ok && m.BranchOut {
-		_, ready := st.MoveReady()
-		return ready, nil
-	}
-	chat, err := rs.chats.GetChat(ctx, chatID)
-	if err != nil {
-		return false, fmt.Errorf("agent: branch out: %w", err)
-	}
-	if chat.OwnsWorkspace {
-		return false, ErrOwnsItsBranch
-	}
-	dir, _, _, err := rs.MoveSite(ctx, workspaceID)
-	if err != nil {
-		return false, err
-	}
-	return rs.RequestMove(ctx, chatID, ledger.Move{
-		RequestID: uuid.NewString(), BranchOut: true, Branch: branch, From: workspaceID, FromDir: dir, By: by,
-	})
-}
-
 func (rs *Runners) CancelMove(ctx context.Context, chatID, reason string) error {
 	_, _, err := rs.ledger.Do(ctx, chatID, func(st ledger.State) ([]ledger.Row, error) {
 		return cancelPendingMove(st, reason)
@@ -97,7 +70,7 @@ func cancelPendingMove(st ledger.State, reason string) ([]ledger.Row, error) {
 func closed(m ledger.Move, phase, reason string) ledger.Move {
 	return ledger.Move{
 		Phase: phase, RequestID: m.RequestID, To: m.To, ParentID: m.ParentID, Order: m.Order, Label: m.Label,
-		BranchOut: m.BranchOut, Branch: m.Branch, Reason: reason,
+		Reason: reason,
 	}
 }
 

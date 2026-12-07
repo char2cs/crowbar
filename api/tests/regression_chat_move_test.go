@@ -156,30 +156,6 @@ func TestRegression_Move_APendingMoveSurvivesARestart(t *testing.T) {
 	}
 }
 
-func TestRegression_BranchOut_CutsFromTheLocalHeadAndTheThreadOwnsIt(t *testing.T) {
-	w := newMoveWorld(t, newHarness(t))
-	here := w.worktree(t, w.imported.workspaceID)
-	require.NoError(t, writeFile(here, "local.txt", "committed here only\n"))
-	runGit(t, here, "add", "local.txt")
-	runGit(t, here, "commit", "-m", "local only")
-	require.NoError(t, writeFile(here, "scratch.txt", "never committed\n"))
-
-	w.h.post(repoBase(w.imported)+"/chats/"+w.chatID+"/branch-out",
-		map[string]string{"branch": "cut-" + strings.Split(uuid.NewString(), "-")[0]}, http.StatusAccepted, nil)
-	w.h.QuiesceReactors()
-
-	require.Eventually(t, func() bool {
-		ws := w.workspaceOf(t, w.chatID)
-		return ws != "" && ws != w.imported.workspaceID
-	}, 10*time.Second, 10*time.Millisecond, "the thread never ran in its own branch")
-	cut := w.worktree(t, w.workspaceOf(t, w.chatID))
-	_, err := os.Stat(filepath.Join(cut, "local.txt"))
-	require.NoError(t, err, "the branch starts at the folder's local commit")
-	_, err = os.Stat(filepath.Join(cut, "scratch.txt"))
-	assert.True(t, os.IsNotExist(err), "uncommitted files stay behind")
-	assert.Equal(t, w.chatID, worktreeOf(t, w.h, w.imported, w.workspaceOf(t, w.chatID)).OwningChatID)
-}
-
 func TestRegression_Move_AContainerOfAnotherWorkspaceIsRefused(t *testing.T) {
 	w := newMoveWorld(t, newHarness(t))
 	wsC, _ := createWorktree(t, w.h, w.imported, "feature/c", w.imported.workspaceID)

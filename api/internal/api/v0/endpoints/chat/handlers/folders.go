@@ -2,8 +2,6 @@ package handlers
 
 import (
 	"context"
-	"errors"
-	"io"
 	"net/http"
 	"slices"
 	"strings"
@@ -212,25 +210,6 @@ func (h *Handlers) PlaceChat(
 		Chat:    dto.AgentChatDTOFrom(placed, rt, h.chatWorktree(ctx.Request.Context(), placed)),
 		Shifted: h.folderDTOList(ctx, shifted),
 	})
-}
-
-type branchOutRequest struct {
-	Branch string `json:"branch"`
-}
-
-func (h *Handlers) BranchOut(
-	ctx *gin.Context,
-) {
-	var body branchOutRequest
-	if err := ctx.ShouldBindJSON(&body); err != nil && !errors.Is(err, io.EOF) {
-		libs.WriteErr(ctx, http.StatusBadRequest, err.Error())
-		return
-	}
-	if err := h.folders.BranchOut(ctx.Request.Context(), ctx.Param("id"), strings.TrimSpace(body.Branch)); err != nil {
-		libs.Fail(ctx, err)
-		return
-	}
-	libs.WriteMutationOK(ctx, http.StatusAccepted, ctx.Param("id"))
 }
 
 func (h *Handlers) CancelMove(

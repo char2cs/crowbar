@@ -433,28 +433,6 @@ func TestPlaceChat_ForwardsTheWorkspaceAMoveRunsIn(t *testing.T) {
 	assert.Equal(t, "b2", tree.gotPlace.Label)
 }
 
-func TestBranchOut_AcceptsTheRequestAndNamesTheBranch(t *testing.T) {
-	tree := &fakeChatTree{}
-	ctx, rec := newTestContext(t, http.MethodPost, "/chats/c2/branch-out", []byte(`{"branch":" fix-it "}`))
-	ctx.Params = gin.Params{{Key: "id", Value: "c2"}}
-
-	newFolderHandlers(tree).BranchOut(ctx)
-
-	require.Equal(t, http.StatusAccepted, rec.Code)
-	assert.Equal(t, "c2", tree.gotPlaceID)
-	assert.Equal(t, "fix-it", tree.gotBranch)
-}
-
-func TestBranchOut_AHomeThreadIsRefusedWithTheReason(t *testing.T) {
-	tree := &fakeChatTree{err: agentusecase.ErrNoRepoToBranch}
-	ctx, rec := newTestContext(t, http.MethodPost, "/chats/c2/branch-out", nil)
-	ctx.Params = gin.Params{{Key: "id", Value: "c2"}}
-
-	newFolderHandlers(tree).BranchOut(ctx)
-
-	assert.Equal(t, http.StatusConflict, rec.Code)
-}
-
 func TestPlaceChat_ForwardsTheRequestedLineage(t *testing.T) {
 	tree := &fakeChatTree{placed: domain.Chat{ID: "c2", WorkspaceID: "ws-1", ParentID: "c1", Order: 3}}
 	ctx, rec := newTestContext(t, http.MethodPatch, "/chats/c2/placement",

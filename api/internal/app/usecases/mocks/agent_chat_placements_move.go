@@ -123,16 +123,6 @@ func (s *AgentChatPlacements) SetBusy(chatID string, busy bool) {
 	l.Busy[chatID] = busy
 }
 
-func (s *AgentChatPlacements) RequestBranchOut(ctx context.Context, chatID, workspaceID, branch, by string) (bool, error) {
-	dir, _, _, err := s.MoveSite(ctx, workspaceID)
-	if err != nil {
-		return false, err
-	}
-	return s.RequestMove(ctx, chatID, ledger.Move{
-		RequestID: "branch-" + chatID, BranchOut: true, Branch: branch, From: workspaceID, FromDir: dir, By: by,
-	})
-}
-
 func (s *AgentChatPlacements) CheckBranchOutName(context.Context, string, string) error {
 	l := s.moveLedger()
 	l.mu.Lock()
