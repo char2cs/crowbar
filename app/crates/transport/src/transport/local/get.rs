@@ -48,11 +48,11 @@ mod tests {
             far,
             "HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\nhi",
         ));
-        let response = local_get(near, "/v0/health?x=1", 1024).await.unwrap();
+        let response = local_get(near, "/v1/health?x=1", 1024).await.unwrap();
         assert_eq!(response.status(), 200);
         assert_eq!(response.body(), b"hi");
         let seen = daemon.await.unwrap();
-        assert!(seen.starts_with("GET /v0/health?x=1 HTTP/1.1"), "{seen}");
+        assert!(seen.starts_with("GET /v1/health?x=1 HTTP/1.1"), "{seen}");
     }
 
     #[tokio::test]
@@ -62,7 +62,7 @@ mod tests {
             far,
             "HTTP/1.1 200 OK\r\ncontent-length: 10\r\nconnection: close\r\n\r\n0123456789",
         ));
-        let error = local_get(near, "/v0/x", 4).await.unwrap_err();
+        let error = local_get(near, "/v1/x", 4).await.unwrap_err();
         assert!(matches!(error, Error::TooLarge), "{error}");
     }
 }

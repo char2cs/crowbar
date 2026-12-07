@@ -244,7 +244,7 @@ mod tests {
                     RELAY_SUBPROTOCOL.into(),
                     format!("{TOKEN_SUBPROTOCOL_PREFIX}{token}"),
                 ],
-                target: "/v0/terminals/t1/stream",
+                target: "/v1/terminals/t1/stream",
             }
         }
 
@@ -268,7 +268,7 @@ mod tests {
         let state = state();
         let token = issue(&state, PaneOrigin::Core);
         let admission = inspect(&state, &Dial::good(&token).request()).unwrap();
-        assert_eq!(admission.path_and_query, "/v0/terminals/t1/stream");
+        assert_eq!(admission.path_and_query, "/v1/terminals/t1/stream");
         assert_eq!(admission.scope.pane().as_str(), "p1");
     }
 
@@ -351,9 +351,9 @@ mod tests {
         mut dial: Dial<'_>,
     ) {
         let routes = [
-            ("/v0/ext/acme/stream", None),
-            ("/v0/terminals/t1/stream", Some(StatusCode::FORBIDDEN)),
-            ("/v0/ext/other/stream", Some(StatusCode::FORBIDDEN)),
+            ("/v1/ext/acme/stream", None),
+            ("/v1/terminals/t1/stream", Some(StatusCode::FORBIDDEN)),
+            ("/v1/ext/other/stream", Some(StatusCode::FORBIDDEN)),
         ];
         for (target, refusal) in routes {
             dial.target = target;

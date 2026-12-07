@@ -152,7 +152,7 @@ mod tests {
     fn request(method: Method) -> Request<Vec<u8>> {
         Request::builder()
             .method(method)
-            .uri("crowbar://localhost/v0/health")
+            .uri("crowbar://localhost/v1/health")
             .body(Vec::new())
             .unwrap()
     }

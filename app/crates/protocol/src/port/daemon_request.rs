@@ -108,7 +108,7 @@ mod tests {
             HostId::new("local").unwrap(),
             PaneOrigin::Extension(ExtensionId::new("git").unwrap()),
             HttpMethod::new("POST").unwrap(),
-            RequestTarget::new("/v0/ext/git/x?a=1").unwrap(),
+            RequestTarget::new("/v1/ext/git/x?a=1").unwrap(),
         )
     }
 

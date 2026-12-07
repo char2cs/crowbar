@@ -50,10 +50,10 @@ mod tests {
     fn accepts_absolute_paths_with_queries() {
         for ok in [
             "/",
-            "/v0/health",
-            "/v0/threads?limit=5&q=a%20b",
-            "/v0/x?v=../y",
-            "/v0/a..b",
+            "/v1/health",
+            "/v1/threads?limit=5&q=a%20b",
+            "/v1/x?v=../y",
+            "/v1/a..b",
         ] {
             assert!(RequestTarget::new(ok).is_ok(), "{ok}");
         }
@@ -63,22 +63,22 @@ mod tests {
     fn refuses_anything_that_could_name_another_host_or_split_the_request() {
         for bad in [
             "",
-            "v0/x",
-            "@host-2/v0/x",
-            "-x/v0/x",
-            ":80/v0/x",
-            ".evil/v0/x",
+            "v1/x",
+            "@host-2/v1/x",
+            "-x/v1/x",
+            ":80/v1/x",
+            ".evil/v1/x",
             "\\\\host\\x",
-            "//host-2/v0/x",
-            "/v0/a b",
-            "/v0/a\r\nHost: x",
-            "/v0/\u{e9}",
-            "/v0/x#frag",
-            "/v0\\x",
-            "/v0/../etc",
-            "/v0/./x",
-            "/v0/%2e%2E/x",
-            "/v0/a%2Fb",
+            "//host-2/v1/x",
+            "/v1/a b",
+            "/v1/a\r\nHost: x",
+            "/v1/\u{e9}",
+            "/v1/x#frag",
+            "/v1\\x",
+            "/v1/../etc",
+            "/v1/./x",
+            "/v1/%2e%2E/x",
+            "/v1/a%2Fb",
             "/..",
         ] {
             assert!(RequestTarget::new(bad).is_err(), "{bad:?}");

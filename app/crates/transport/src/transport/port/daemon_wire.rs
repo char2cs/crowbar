@@ -107,16 +107,16 @@ mod tests {
 
     #[test]
     fn the_local_host_is_spelled_localhost_on_the_wire() {
-        let (origin, http_request) = to_http(request("local", "/v0/x?y=1")).unwrap();
+        let (origin, http_request) = to_http(request("local", "/v1/x?y=1")).unwrap();
         assert_eq!(origin, PaneOrigin::Core);
         assert_eq!(
             http_request.uri().to_string(),
-            "crowbar://localhost/v0/x?y=1"
+            "crowbar://localhost/v1/x?y=1"
         );
         assert_eq!(http_request.method(), Method::POST);
         assert_eq!(http_request.headers()["content-type"], "application/json");
         assert_eq!(http_request.body(), b"{}");
-        let (_, remote) = to_http(request("host-1", "/v0/x")).unwrap();
+        let (_, remote) = to_http(request("host-1", "/v1/x")).unwrap();
         assert_eq!(remote.uri().host(), Some("host-1"));
     }
 
@@ -127,7 +127,7 @@ mod tests {
             HostId::new("local").unwrap(),
             acme.clone(),
             HttpMethod::new("GET").unwrap(),
-            RequestTarget::new("/v0/ext/acme/x").unwrap(),
+            RequestTarget::new("/v1/ext/acme/x").unwrap(),
         );
         assert_eq!(to_http(built).unwrap().0, acme);
     }
@@ -135,19 +135,19 @@ mod tests {
     #[test]
     fn a_target_can_never_change_the_host_the_request_is_dialled_to() {
         const CASES: [&str; 8] = [
-            "@host-2/v0/x",
-            "-x/v0/x",
-            ":80/v0/x",
-            ".evil/v0/x",
-            "\\host-2/v0/x",
-            "//host-2/v0/x",
-            "v0/x",
+            "@host-2/v1/x",
+            "-x/v1/x",
+            ":80/v1/x",
+            ".evil/v1/x",
+            "\\host-2/v1/x",
+            "//host-2/v1/x",
+            "v1/x",
             "",
         ];
         for target in CASES {
             assert!(routed_uri("localhost", target).is_err(), "{target:?}");
         }
-        let uri = routed_uri("localhost", "/v0/x@host-2/y").unwrap();
+        let uri = routed_uri("localhost", "/v1/x@host-2/y").unwrap();
         assert_eq!(
             uri.host(),
             Some("localhost"),
@@ -157,10 +157,10 @@ mod tests {
 
     #[test]
     fn a_header_that_cannot_be_spelled_is_refused_not_guessed() {
-        let bad_name = request("local", "/v0/x")
+        let bad_name = request("local", "/v1/x")
             .with_headers(vec![("bad name".into(), "v".into())])
             .unwrap();
-        let bad_value = request("local", "/v0/x")
+        let bad_value = request("local", "/v1/x")
             .with_headers(vec![("x-a".into(), "line\nbreak".into())])
             .unwrap();
         let cases = [bad_name, bad_value];

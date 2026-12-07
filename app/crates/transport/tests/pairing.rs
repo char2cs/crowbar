@@ -21,12 +21,12 @@ const TOKEN: &str = "tok-1";
 
 fn handler() -> Handler {
     Arc::new(|seen| match (seen.method.as_str(), seen.target.as_str()) {
-        ("POST", "/v0/pair") if seen.body.windows(4).any(|w| w == b"good") => (
+        ("POST", "/v1/pair") if seen.body.windows(4).any(|w| w == b"good") => (
             200,
             vec![],
             r#"{"data":{"token":"tok-1","clientId":"c1"}}"#.into(),
         ),
-        ("POST", "/v0/pair") => (403, vec![], r#"{"error":"code expired"}"#.into()),
+        ("POST", "/v1/pair") => (403, vec![], r#"{"error":"code expired"}"#.into()),
         (_, _) if seen.header("authorization") == Some("Bearer tok-1") => {
             (200, vec![], r#"{"ok":true}"#.into())
         },
@@ -120,7 +120,7 @@ async fn pairing_with_the_confirmed_fingerprint_registers_the_host_and_requests_
     );
     let answer = rig
         .transport
-        .handle(&PaneOrigin::Core, get("crowbar://host-1/v0/projects"))
+        .handle(&PaneOrigin::Core, get("crowbar://host-1/v1/projects"))
         .await;
     assert_eq!(answer.status(), 200);
     let sent = host.requests().pop().expect("the host saw a request");
@@ -191,7 +191,7 @@ async fn a_host_that_changes_its_certificate_after_pairing_never_sees_the_token(
         .unwrap();
     let answer = rig
         .transport
-        .handle(&PaneOrigin::Core, get("crowbar://host-1/v0/projects"))
+        .handle(&PaneOrigin::Core, get("crowbar://host-1/v1/projects"))
         .await;
     assert_eq!(transport::marker_of(&answer), Some("host-identity-changed"));
     assert_eq!(
@@ -232,7 +232,7 @@ async fn an_unreachable_host_is_marked_unreachable() -> TestResult {
         .unwrap();
     let answer = rig
         .transport
-        .handle(&PaneOrigin::Core, get("crowbar://host-1/v0/projects"))
+        .handle(&PaneOrigin::Core, get("crowbar://host-1/v1/projects"))
         .await;
     assert_eq!(transport::marker_of(&answer), Some("host-unreachable"));
     Ok(())
@@ -288,7 +288,7 @@ async fn a_token_the_keychain_cannot_keep_is_revoked_on_the_host() -> TestResult
         .into_iter()
         .find(|seen| seen.method == "DELETE")
         .expect("revoked on the host");
-    assert_eq!(revoke.target, "/v0/clients/c1");
+    assert_eq!(revoke.target, "/v1/clients/c1");
     assert_eq!(revoke.header("authorization"), Some("Bearer tok-1"));
     Ok(())
 }
