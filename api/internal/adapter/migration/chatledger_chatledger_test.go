@@ -145,8 +145,9 @@ func fold(res ChatledgerResult) ledger.State { return ledger.Fold(res.Rows[0].Ch
 func rowsOf(
 	res ChatledgerResult,
 	kind ledger.Kind,
-) []ledger.Row {
-	var out []ledger.Row
+) (
+	out []ledger.Row,
+) {
 	for _, r := range res.Rows {
 		if r.Kind == kind {
 			out = append(out, r)
@@ -158,7 +159,9 @@ func rowsOf(
 func body[B any](
 	t *testing.T,
 	r ledger.Row,
-) B {
+) (
+	b B,
+) {
 	t.Helper()
 	b, err := ledger.DecodeBody[B](r)
 	require.NoError(t, err)
@@ -169,9 +172,10 @@ func bodies[B any](
 	t *testing.T,
 	res ChatledgerResult,
 	kind ledger.Kind,
-) []B {
+) (
+	out []B,
+) {
 	t.Helper()
-	var out []B
 	for _, r := range rowsOf(res, kind) {
 		out = append(out, body[B](t, r))
 	}
@@ -188,12 +192,14 @@ func TestConvertChat_IsDeterministic(t *testing.T) {
 		"a turn's id derives from its chat and legacy id alone")
 }
 
-var convertedByVersion = map[int]string{
-	2: "b0f1aac332a62331031fb2d760353eea45ed5714e5a88de5c5b85243727f0bb7",
-	3: "4c6559e36a2f6ddbdf4fc0cd4fb90348b489f74879731102cc5ef474e5113a29",
-	4: "04fce162792b6a427ac30d503b62e9a4836bf4b6212b75eeef2bf54e9de1c6f2",
-	5: "62494e5a9e60706b85a267732f1bed15522aacf84453aef24c084b9ebd205f17",
-	6: "5650bc629f355686af0f895618392ea14b80d93ced96aed65ff11c49c7cadd97",
+func convertedByVersion(version int) string {
+	return map[int]string{
+		2: "b0f1aac332a62331031fb2d760353eea45ed5714e5a88de5c5b85243727f0bb7",
+		3: "4c6559e36a2f6ddbdf4fc0cd4fb90348b489f74879731102cc5ef474e5113a29",
+		4: "04fce162792b6a427ac30d503b62e9a4836bf4b6212b75eeef2bf54e9de1c6f2",
+		5: "62494e5a9e60706b85a267732f1bed15522aacf84453aef24c084b9ebd205f17",
+		6: "5650bc629f355686af0f895618392ea14b80d93ced96aed65ff11c49c7cadd97",
+	}[version]
 }
 
 func TestConvertChat_AChangedConversionRaisesTheConverterVersion(t *testing.T) {
@@ -214,26 +220,36 @@ func TestConvertChat_AChangedConversionRaisesTheConverterVersion(t *testing.T) {
 	_, err := ConvertChat(ChatledgerLegacyChat{ChatID: "chat-z", Unreadable: []string{"prompt bad.json: unreadable"}}, nobody)
 	sum.Write([]byte(err.Error()))
 
-	assert.Equal(t, convertedByVersion[converterVersion], hex.EncodeToString(sum.Sum(nil)))
+	assert.Equal(t, convertedByVersion(converterVersion), hex.EncodeToString(sum.Sum(nil)))
 }
 
 func TestConvertChat_FoldsToARestingChat(t *testing.T) {
 	for _, in := range []ChatledgerLegacyChat{chatA(), chatB()} {
 		res := convert(t, in, nobody)
-		st := ledger.State{ChatID: in.ChatID}
-		for i, r := range res.Rows {
-			assert.Equal(t, int64(i+1), r.Seq)
-			assert.Equal(t, in.ChatID, r.ChatID)
-			require.NoError(t, ledger.Check(st, r))
-			if i > 0 {
-				assert.False(t, r.At.Before(res.Rows[i-1].At), "rows are in time order")
-			}
-			st.Apply(r)
-		}
+		st := foldChecked(t, in.ChatID, res)
 
 		assert.False(t, st.HasOpenWork(), in.ChatID)
 		assert.NoError(t, AtRest(st, nil))
 	}
+}
+
+func foldChecked(
+	t *testing.T,
+	chatID string,
+	res ChatledgerResult,
+) (
+	st ledger.State,
+) {
+	t.Helper()
+	st = ledger.State{ChatID: chatID}
+	for i, r := range res.Rows {
+		assert.Equal(t, int64(i+1), r.Seq)
+		assert.Equal(t, chatID, r.ChatID)
+		require.NoError(t, ledger.Check(st, r))
+		assert.True(t, i == 0 || !r.At.Before(res.Rows[i-1].At), "rows are in time order")
+		st.Apply(r)
+	}
+	return st
 }
 
 func TestConvertChat_TurnsBecomePromptTextAndAnEnd(t *testing.T) {

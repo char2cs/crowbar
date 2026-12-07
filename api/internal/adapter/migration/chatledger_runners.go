@@ -17,7 +17,7 @@ func LiveRunners(
 	err error,
 ) {
 	err = queryLegacy(ctx, filepath.Join(h.Store(), RunnerDB), "agent_runners", func(rows *sql.Rows) error {
-		c, err := scanCells(rows, 4)
+		c, err := scanCells(rows, runnerCellCount)
 		if err != nil {
 			return err
 		}

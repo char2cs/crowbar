@@ -106,7 +106,7 @@ func (r *chatledgerReader) chat(id string) *ChatledgerLegacyChat {
 }
 
 func (r *chatledgerReader) conversation(rows *sql.Rows) error {
-	c, err := scanCells(rows, 5)
+	c, err := scanCells(rows, conversationCellCount)
 	if err != nil {
 		return err
 	}
@@ -121,7 +121,7 @@ func (r *chatledgerReader) conversation(rows *sql.Rows) error {
 }
 
 func (r *chatledgerReader) turn(rows *sql.Rows) error {
-	c, err := scanCells(rows, 16)
+	c, err := scanCells(rows, turnCellCount)
 	if err != nil {
 		return err
 	}
@@ -136,7 +136,7 @@ func (r *chatledgerReader) turn(rows *sql.Rows) error {
 }
 
 func (r *chatledgerReader) tool(rows *sql.Rows) error {
-	c, err := scanCells(rows, 17)
+	c, err := scanCells(rows, toolCellCount)
 	if err != nil {
 		return err
 	}
@@ -151,7 +151,7 @@ func (r *chatledgerReader) tool(rows *sql.Rows) error {
 }
 
 func (r *chatledgerReader) subagent(rows *sql.Rows) error {
-	c, err := scanCells(rows, 8)
+	c, err := scanCells(rows, subagentCellCount)
 	if err != nil {
 		return err
 	}
@@ -164,7 +164,7 @@ func (r *chatledgerReader) subagent(rows *sql.Rows) error {
 }
 
 func (r *chatledgerReader) interruption(rows *sql.Rows) error {
-	c, err := scanCells(rows, 9)
+	c, err := scanCells(rows, interruptionCellCount)
 	if err != nil {
 		return err
 	}
@@ -179,7 +179,7 @@ func (r *chatledgerReader) interruption(rows *sql.Rows) error {
 }
 
 func (r *chatledgerReader) choice(rows *sql.Rows) error {
-	c, err := scanCells(rows, 19)
+	c, err := scanCells(rows, choiceCellCount)
 	if err != nil {
 		return err
 	}

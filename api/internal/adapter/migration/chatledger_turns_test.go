@@ -54,7 +54,7 @@ func TestConvertChat_ATurnBeginsAfterTheOneBeforeItEnds(t *testing.T) {
 
 	var turnOfRow []string
 	for _, r := range res.Rows {
-		if r.Kind == ledger.KindTurnStarted || r.Kind == ledger.KindTurnEnded || r.Kind == ledger.KindTurnFailed {
+		if slices.Contains([]ledger.Kind{ledger.KindTurnStarted, ledger.KindTurnEnded, ledger.KindTurnFailed}, r.Kind) {
 			turnOfRow = append(turnOfRow, r.TurnID)
 		}
 	}

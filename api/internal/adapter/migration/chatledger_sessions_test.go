@@ -78,8 +78,9 @@ func TestConvertChat_ASessionThisChatOwnsStaysBound(t *testing.T) {
 	assert.Len(t, rowsOf(res, ledger.KindSessionBound), 1)
 }
 
-func sessionsOf(convs []ledger.Conversation) []string {
-	var out []string
+func sessionsOf(convs []ledger.Conversation) (
+	out []string,
+) {
 	for _, c := range convs {
 		out = append(out, c.SessionID)
 	}

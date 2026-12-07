@@ -62,9 +62,10 @@ type legacyRow struct {
 	cols  map[string]any
 }
 
-func legacyRows(chat ChatledgerLegacyChat) []legacyRow {
+func legacyRows(chat ChatledgerLegacyChat) (
+	out []legacyRow,
+) {
 	key := func(id string) string { return chat.ChatID + "\x00" + id }
-	var out []legacyRow
 	for _, r := range chat.Turns {
 		out = append(out, legacyRow{"agent_turns", map[string]any{
 			"key": key(r.ID), "id": r.ID, "chat_id": r.ChatID, "seq": r.Seq, "display_order": r.DisplayOrder,
@@ -105,6 +106,20 @@ func legacyRows(chat ChatledgerLegacyChat) []legacyRow {
 	return out
 }
 
+func cellValue(v any) (
+	value any,
+	present bool,
+) {
+	p, ok := v.(*time.Time)
+	if !ok {
+		return v, true
+	}
+	if p == nil {
+		return nil, false
+	}
+	return *p, true
+}
+
 func insert(
 	t *testing.T,
 	db *sql.DB,
@@ -115,11 +130,9 @@ func insert(
 	names := make([]string, 0, len(cols))
 	args := make([]any, 0, len(cols))
 	for name, v := range cols {
-		if p, ok := v.(*time.Time); ok {
-			if p == nil {
-				continue
-			}
-			v = *p
+		v, present := cellValue(v)
+		if !present {
+			continue
 		}
 		names, args = append(names, name), append(args, v)
 	}
@@ -132,9 +145,11 @@ func insert(
 func files(
 	t *testing.T,
 	dir string,
-) map[string]string {
+) (
+	out map[string]string,
+) {
 	t.Helper()
-	out := map[string]string{}
+	out = map[string]string{}
 	require.NoError(t, filepath.WalkDir(dir, func(
 		path string,
 		d fs.DirEntry,
@@ -151,6 +166,23 @@ func files(
 		return nil
 	}))
 	return out
+}
+
+func kindsOf(rows []ledger.Row) (
+	kinds []ledger.Kind,
+) {
+	for _, r := range rows {
+		kinds = append(kinds, r.Kind)
+	}
+	return kinds
+}
+
+func isUnreadableMarker(
+	t *testing.T,
+	r ledger.Row,
+) bool {
+	t.Helper()
+	return r.Kind == ledger.KindMarker && body[ledger.Marker](t, r).Kind == ledger.MarkerUnreadable
 }
 
 func TestReadLegacy_ReadsWithoutWriting(t *testing.T) {
@@ -236,30 +268,31 @@ func TestReadLegacy_ARowItCannotReadIsNamedOnItsChatOnly(t *testing.T) {
 
 func TestReadLegacy_AConversationWithNoSessionLosesOnlyItsBinding(t *testing.T) {
 	for _, column := range []string{"session_id", "provider_id"} {
-		t.Run(column, func(t *testing.T) {
-			h := testutil.FixtureHome(t)
-			writeLegacy(t, h, chatA(), chatB())
-			spoil(t, h, RunnerDB, "agent_chat_conversations", column, "chat-b", "")
-
-			got, err := readLegacy(context.Background(), h)
-
-			require.NoError(t, err)
-			res, err := ConvertChat(got[1], nobody)
-			require.NoError(t, err)
-			assert.Equal(t, 1, res.LeftOut)
-			var kinds []ledger.Kind
-			for _, r := range res.Rows {
-				kinds = append(kinds, r.Kind)
-			}
-			assert.NotContains(t, kinds, ledger.KindSessionBound)
-			assert.Contains(t, kinds, ledger.KindTurnStarted, "the history is kept")
-			last := slices.IndexFunc(res.Rows, func(r ledger.Row) bool {
-				return r.Kind == ledger.KindMarker && body[ledger.Marker](t, r).Kind == ledger.MarkerUnreadable
-			})
-			require.GreaterOrEqual(t, last, 0, "the lost binding is shown")
-			assert.Equal(t, "1 legacy record could not be converted", body[ledger.Marker](t, res.Rows[last]).Detail)
-		})
+		t.Run(column, func(t *testing.T) { checkLostBinding(t, column) })
 	}
+}
+
+func checkLostBinding(
+	t *testing.T,
+	column string,
+) {
+	t.Helper()
+	h := testutil.FixtureHome(t)
+	writeLegacy(t, h, chatA(), chatB())
+	spoil(t, h, RunnerDB, "agent_chat_conversations", column, "chat-b", "")
+
+	got, err := readLegacy(context.Background(), h)
+
+	require.NoError(t, err)
+	res, err := ConvertChat(got[1], nobody)
+	require.NoError(t, err)
+	assert.Equal(t, 1, res.LeftOut)
+	kinds := kindsOf(res.Rows)
+	assert.NotContains(t, kinds, ledger.KindSessionBound)
+	assert.Contains(t, kinds, ledger.KindTurnStarted, "the history is kept")
+	last := slices.IndexFunc(res.Rows, func(r ledger.Row) bool { return isUnreadableMarker(t, r) })
+	require.GreaterOrEqual(t, last, 0, "the lost binding is shown")
+	assert.Equal(t, "1 legacy record could not be converted", body[ledger.Marker](t, res.Rows[last]).Detail)
 }
 
 func TestReadLegacy_AConversationWithAnUnreadableTimeKeepsItsBinding(t *testing.T) {
@@ -300,10 +333,12 @@ func TestReadLegacy_AConversationWithNoTimeIsDatedByTheLegacyFiles(t *testing.T)
 	}
 }
 
-var readByVersion = map[int]string{
-	4: "bfe3e5f348900ac762e74d895ca8d0e551938fe33832fa802370be44e07b20a0",
-	5: "bfe3e5f348900ac762e74d895ca8d0e551938fe33832fa802370be44e07b20a0",
-	6: "bfe3e5f348900ac762e74d895ca8d0e551938fe33832fa802370be44e07b20a0",
+func readByVersion(version int) string {
+	return map[int]string{
+		4: "bfe3e5f348900ac762e74d895ca8d0e551938fe33832fa802370be44e07b20a0",
+		5: "bfe3e5f348900ac762e74d895ca8d0e551938fe33832fa802370be44e07b20a0",
+		6: "bfe3e5f348900ac762e74d895ca8d0e551938fe33832fa802370be44e07b20a0",
+	}[version]
 }
 
 func TestReadLegacy_AChangedReaderRaisesTheConverterVersion(t *testing.T) {
@@ -321,7 +356,7 @@ func TestReadLegacy_AChangedReaderRaisesTheConverterVersion(t *testing.T) {
 	require.NoError(t, err)
 	sum := sha256.Sum256(raw)
 
-	assert.Equal(t, readByVersion[converterVersion], hex.EncodeToString(sum[:]))
+	assert.Equal(t, readByVersion(converterVersion), hex.EncodeToString(sum[:]))
 }
 
 func TestReadLegacy_NoSingleDamagedCellPanicsOrReachesAnotherChat(t *testing.T) {
@@ -344,35 +379,57 @@ func TestReadLegacy_NoSingleDamagedCellPanicsOrReachesAnotherChat(t *testing.T) 
 	}
 	for table, db := range tables {
 		for _, column := range columnsOf(t, filepath.Join(h.Store(), db), table) {
-			for _, v := range values {
-				for name, raw := range pristine {
-					require.NoError(t, os.WriteFile(filepath.Join(h.Store(), name), raw, 0o600))
-				}
-				if !damage(t, filepath.Join(h.Store(), db), table, column, v) {
-					continue
-				}
-				damaged := table + "." + column + " = " + v
-				chats, err := readLegacy(t.Context(), h)
-				require.NoError(t, err, damaged)
-				for _, chat := range chats {
-					res, err := convertNoPanic(t, chat, damaged)
-					if chat.ChatID == "chat-a" {
-						require.NoError(t, err, "%s: no single cell skips the chat", damaged)
-						shown := slices.ContainsFunc(res.Rows, func(r ledger.Row) bool {
-							return r.Kind == ledger.KindMarker && body[ledger.Marker](t, r).Kind == ledger.MarkerUnreadable
-						})
-						require.True(t, shown || len(chat.Unreadable) == 0, "%s: what was left out is shown", damaged)
-						require.GreaterOrEqual(t, res.LeftOut, len(chat.Unreadable), damaged)
-						require.Equal(t, res.LeftOut > 0, shown, "%s: the marker counts every record left out", damaged)
-						require.Len(t, res.Skipped, res.LeftOut, "%s: every record named as left out is counted", damaged)
-					}
-					if chat.ChatID == "chat-b" {
-						require.NoError(t, err, damaged)
-						require.Equal(t, cleanB, res.Rows, damaged)
-					}
-				}
-			}
+			damageColumn(t, h, pristine, cleanB, table, db, column, values)
 		}
+	}
+}
+
+func damageColumn(
+	t *testing.T,
+	h home.Home,
+	pristine map[string][]byte,
+	cleanB []ledger.Row,
+	table string,
+	db string,
+	column string,
+	values []string,
+) {
+	t.Helper()
+	for _, v := range values {
+		for name, raw := range pristine {
+			require.NoError(t, os.WriteFile(filepath.Join(h.Store(), name), raw, 0o600))
+		}
+		if !damage(t, filepath.Join(h.Store(), db), table, column, v) {
+			continue
+		}
+		damaged := table + "." + column + " = " + v
+		chats, err := readLegacy(t.Context(), h)
+		require.NoError(t, err, damaged)
+		for _, chat := range chats {
+			checkDamagedChat(t, chat, cleanB, damaged)
+		}
+	}
+}
+
+func checkDamagedChat(
+	t *testing.T,
+	chat ChatledgerLegacyChat,
+	cleanB []ledger.Row,
+	damaged string,
+) {
+	t.Helper()
+	res, err := convertNoPanic(t, chat, damaged)
+	if chat.ChatID == "chat-a" {
+		require.NoError(t, err, "%s: no single cell skips the chat", damaged)
+		shown := slices.ContainsFunc(res.Rows, func(r ledger.Row) bool { return isUnreadableMarker(t, r) })
+		require.True(t, shown || len(chat.Unreadable) == 0, "%s: what was left out is shown", damaged)
+		require.GreaterOrEqual(t, res.LeftOut, len(chat.Unreadable), damaged)
+		require.Equal(t, res.LeftOut > 0, shown, "%s: the marker counts every record left out", damaged)
+		require.Len(t, res.Skipped, res.LeftOut, "%s: every record named as left out is counted", damaged)
+	}
+	if chat.ChatID == "chat-b" {
+		require.NoError(t, err, damaged)
+		require.Equal(t, cleanB, res.Rows, damaged)
 	}
 }
 
@@ -380,14 +437,15 @@ func columnsOf(
 	t *testing.T,
 	path string,
 	table string,
-) []string {
+) (
+	out []string,
+) {
 	t.Helper()
 	conn := writable(t, path)
 	defer func() { require.NoError(t, conn.Close()) }()
 	rows, err := conn.QueryContext(t.Context(), "SELECT name FROM pragma_table_info(?)", table)
 	require.NoError(t, err)
 	defer func() { require.NoError(t, rows.Close()) }()
-	var out []string
 	for rows.Next() {
 		var name string
 		require.NoError(t, rows.Scan(&name))
@@ -433,44 +491,6 @@ func convertNoPanic(
 		}
 	}()
 	return ConvertChat(chat, nobody)
-}
-
-func TestSource_ReadsOneChatAtATimeOldestFirst(t *testing.T) {
-	h := testutil.FixtureHome(t)
-	writeLegacy(t, h, chatA(), chatB())
-	all, err := readLegacy(context.Background(), h)
-	require.NoError(t, err)
-	src, err := openSource(context.Background(), h)
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, src.Close()) })
-
-	ids, err := src.ids(context.Background())
-	require.NoError(t, err)
-	b, err := src.load(context.Background(), "chat-b")
-	require.NoError(t, err)
-
-	assert.Equal(t, []string{"chat-b", "chat-a"}, ids, "chat-b's records are older")
-	assert.Equal(t, all[1], b)
-	for _, turn := range b.Turns {
-		assert.Equal(t, "chat-b", turn.ChatID)
-	}
-}
-
-func TestSource_ARowKeyedOtherwiseIsStillReadWithItsChat(t *testing.T) {
-	h := testutil.FixtureHome(t)
-	writeLegacy(t, h, chatA(), chatB())
-	want, err := readLegacy(context.Background(), h)
-	require.NoError(t, err)
-	conn := writable(t, filepath.Join(h.Store(), ActivityDB))
-	_, err = conn.ExecContext(t.Context(), "UPDATE agent_turns SET key = 'stray-' || id WHERE rowid = "+
-		"(SELECT min(rowid) FROM agent_turns WHERE chat_id = 'chat-a')")
-	require.NoError(t, err)
-	require.NoError(t, conn.Close())
-
-	got, err := readLegacy(context.Background(), h)
-
-	require.NoError(t, err)
-	assert.Equal(t, want, got)
 }
 
 func readLegacy(

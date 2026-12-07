@@ -85,11 +85,11 @@ func held(
 	t *testing.T,
 	h home.Home,
 	chatID string,
-) []ledger.Row {
+) (
+	rows []ledger.Row,
+) {
 	t.Helper()
-	var rows []ledger.Row
-	require.NoError(t, withStore(t.Context(), h, func(s *ledgerstore.Store) error {
-		var err error
+	require.NoError(t, withStore(t.Context(), h, func(s *ledgerstore.Store) (err error) {
 		rows, err = s.Read(context.Background(), chatID, 0, 0)
 		return err
 	}))
@@ -205,9 +205,10 @@ func landed(
 	chatID string,
 	rows int64,
 	adopted ...ChatledgerLegacyRunner,
-) error {
+) (
+	err error,
+) {
 	t.Helper()
-	var err error
 	require.NoError(t, withStore(t.Context(), h, func(s *ledgerstore.Store) error {
 		err = landedAsWritten(t.Context(), chatledgerStore{s, s}, ChatledgerLegacyChat{ChatID: chatID, Runners: adopted}, rows)
 		return nil
@@ -310,18 +311,25 @@ func TestApply_ARowItCannotReadIsLeftOutOfItsChatAndShown(t *testing.T) {
 			logged := fmt.Sprint(attrs["err"].Any(), attrs["skipped"].Any())
 			assert.Contains(t, logged, tc.table)
 			assert.Contains(t, logged, tc.column+` "garbled"`)
-			rows := held(t, h, "chat-a")
-			require.NotEmpty(t, rows)
-			last := rows[len(rows)-1]
-			if last.Kind == ledger.KindRunnerStarted {
-				last = rows[len(rows)-2]
-			}
-			shown := body[ledger.Marker](t, last)
+			shown := body[ledger.Marker](t, lastLedgerRow(t, held(t, h, "chat-a")))
 			assert.Equal(t, ledger.MarkerUnreadable, shown.Kind)
 			assert.Equal(t, tc.shown, shown.Detail)
 			assert.NotEmpty(t, shown.Records, "the marker names what it counts")
 		})
 	}
+}
+
+func lastLedgerRow(
+	t *testing.T,
+	rows []ledger.Row,
+) ledger.Row {
+	t.Helper()
+	require.NotEmpty(t, rows)
+	last := rows[len(rows)-1]
+	if last.Kind != ledger.KindRunnerStarted {
+		return last
+	}
+	return rows[len(rows)-2]
 }
 
 func TestApply_AChatWithNothingReadableIsSkipped(t *testing.T) {

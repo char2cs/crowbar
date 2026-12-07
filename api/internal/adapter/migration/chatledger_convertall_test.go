@@ -179,7 +179,7 @@ func TestConvertAll_AConversionThatPanicsSkipsOnlyItsChat(t *testing.T) {
 	calls := 0
 	store := &fakeLedger{onOwner: func() {
 		if calls++; calls == 1 {
-			panic("converter bug")
+			crash()
 		}
 	}}
 	cp := marks{}
@@ -195,32 +195,44 @@ func TestConvertAll_AConversionThatPanicsSkipsOnlyItsChat(t *testing.T) {
 }
 
 func TestConvertAll_AChatWhoseImportFailsSkipsOnlyThatChat(t *testing.T) {
-	for name, fail := range map[string]func(){
-		"fails":  func() {},
-		"panics": func() { panic("gorm callback bug") },
+	for _, tc := range []struct {
+		name  string
+		fail  func()
+		retry bool
+		want  migrate.Counts
+	}{
+		{"fails", func() {}, true, migrate.Counts{"skipped_chats": 1, retryingChats: 1}},
+		{"panics", crash, false, migrate.Counts{"skipped_chats": 1}},
 	} {
-		t.Run(name, func(t *testing.T) {
-			store := &fakeLedger{onImport: func(chatID string) error {
-				if chatID != "chat-b" {
-					return nil
-				}
-				fail()
-				return errors.New("constraint failed")
-			}}
+		t.Run(tc.name, func(t *testing.T) {
+			store := &fakeLedger{onImport: failingImport("chat-b", tc.fail)}
 			cp := notes{marks: marks{}, notes: map[string]migrate.Note{}}
 
 			n, err := convertAll(context.Background(), slog.Default(), chatledgerStore{store, store}, chatledgerCheckpoints{cp, cp}, inMemory(t, chatB(), chatA()))
 
 			require.NoError(t, err)
-			retry := name == "fails"
-			want := migrate.Counts{"skipped_chats": 1}
-			if retry {
-				want[retryingChats] = 1
-			}
-			assert.Equal(t, want, n)
+			assert.Equal(t, tc.want, n)
 			assert.Equal(t, []string{"chat-a"}, store.imported)
-			assert.Equal(t, retry, cp.notes[skippedKey("chat-b")].Counts["converter"] == 0, "a failed import is retried, a panic is not")
+			assert.Equal(t, tc.retry, cp.notes[skippedKey("chat-b")].Counts["converter"] == 0, "a failed import is retried, a panic is not")
 		})
+	}
+}
+
+func crash() {
+	var broken func()
+	broken()
+}
+
+func failingImport(
+	chatID string,
+	fail func(),
+) func(string) error {
+	return func(id string) error {
+		if id != chatID {
+			return nil
+		}
+		fail()
+		return errors.New("constraint failed")
 	}
 }
 

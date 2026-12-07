@@ -206,7 +206,7 @@ func withStore(
 	h home.Home,
 	fn func(*ledgerstore.Store) error,
 ) error {
-	if err := os.MkdirAll(h.Store(), 0o700); err != nil {
+	if err := os.MkdirAll(h.Store(), storeDirMode); err != nil {
 		return fmt.Errorf("chatledger: open the ledger: %w", err)
 	}
 	db, err := storesqlite.OpenDB(filepath.Join(h.Store(), ledgerstore.FileName))

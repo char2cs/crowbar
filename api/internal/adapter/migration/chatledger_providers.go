@@ -47,7 +47,7 @@ func NewestProviders(
 
 func (src chatledgerLegacySource) keepNewest(newest map[string]chatledgerPlaced) func(*sql.Rows) error {
 	return func(rows *sql.Rows) error {
-		c, err := scanCells(rows, 3)
+		c, err := scanCells(rows, providerCellCount)
 		if err != nil {
 			return err
 		}

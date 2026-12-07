@@ -33,11 +33,13 @@ func writable(
 func dirListing(
 	t *testing.T,
 	dir string,
-) map[string][]byte {
+) (
+	out map[string][]byte,
+) {
 	t.Helper()
 	entries, err := os.ReadDir(dir)
 	require.NoError(t, err)
-	out := map[string][]byte{}
+	out = map[string][]byte{}
 	for _, e := range entries {
 		blob, err := os.ReadFile(filepath.Join(dir, e.Name()))
 		require.NoError(t, err)
