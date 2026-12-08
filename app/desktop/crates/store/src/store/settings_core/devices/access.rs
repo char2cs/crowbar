@@ -8,7 +8,7 @@ use crate::live::Outcome;
 use crate::store::settings_core::engine_target::EngineTarget;
 use crate::store::settings_core::{SettingsCore, locked};
 
-const ACCESS_PATH: &str = "/v0/access";
+const ACCESS_PATH: &str = "/v1/access";
 const FORBIDDEN: u16 = 403;
 const ACCESS_VALUES: usize = 3;
 const REFUSED_TITLE: &str = "Couldn't change device connections";

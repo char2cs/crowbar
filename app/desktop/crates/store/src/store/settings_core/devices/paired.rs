@@ -8,7 +8,7 @@ use crate::store::settings_core::devices::device::{Device, still_paired};
 use crate::store::settings_core::engine_target::EngineTarget;
 use crate::store::settings_core::{Loadable, SettingsCore, locked};
 
-const CLIENTS_PATH: &str = "/v0/clients";
+const CLIENTS_PATH: &str = "/v1/clients";
 
 impl SettingsCore {
     pub(crate) async fn read_devices(
@@ -117,13 +117,13 @@ mod tests {
 
     #[tokio::test]
     async fn revoking_a_device_tells_the_daemon_and_lists_the_devices_again() {
-        let rig = SettingsRig::open(&[CLIENTS, ("DELETE", "/v0/clients/new", "{}")]);
+        let rig = SettingsRig::open(&[CLIENTS, ("DELETE", "/v1/clients/new", "{}")]);
         rig.changes_until(devices_listed).await;
         let run = RecordCommand::Run {
             action: REVOKE_DEVICE.to_owned(),
         };
         assert!(rig.core.apply(DEVICE_RECORDS, "new", run).is_ok());
-        rig.called("/v0/clients/new").await;
+        rig.called("/v1/clients/new").await;
         rig.changes_until(devices_listed).await;
         let lists = rig
             .daemon

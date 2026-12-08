@@ -235,7 +235,7 @@ mod tests {
 
     async fn a_create_picks_an_agent_sends_its_call_and_opens_the_chat() {
         let (state, daemon) = state();
-        daemon.ok("GET", "/v0/settings/chat/providers", r#"[{"id":"codex","enabled":false},{"id":"claude","enabled":true,"connected":true,"hasTerminal":true}]"#);
+        daemon.ok("GET", "/v1/providers", r#"[{"id":"codex","enabled":false},{"id":"claude","enabled":true,"connected":true,"hasTerminal":true}]"#);
         daemon.ok("POST", "/v0/projects/p/home/chats", r#"{"id":"n"}"#);
         let hub = Hub::new(state, Arc::new(|| {}));
         let plan = Plan::of(
@@ -266,7 +266,7 @@ mod tests {
         let listed = format!(
             r#"[{{"id":"claude","enabled":true,"connected":true,"hasTerminal":true,"terminalStartHere":{able}}}]"#
         );
-        daemon.ok("GET", "/v0/settings/chat/providers", &listed);
+        daemon.ok("GET", "/v1/providers", &listed);
         daemon.ok("POST", "/v0/projects/p/home/chats", r#"{"id":"n"}"#);
         let hub = Hub::new(state, Arc::new(|| {}));
         let body = json!({"id": "n", "provider": null});
@@ -344,7 +344,7 @@ mod tests {
 
     async fn no_enabled_agent_stops_before_any_create_and_a_drop_plan_only_forgets() {
         let (state, daemon) = state();
-        daemon.ok("GET", "/v0/settings/chat/providers", "[]");
+        daemon.ok("GET", "/v1/providers", "[]");
         let hub = Hub::new(state, Arc::new(|| {}));
         let (outcome, seen) = sink();
         let plan = Plan::of("local", vec![Call::post("/v0/projects/p/home/chats")]).with_provider();
@@ -454,7 +454,7 @@ mod tests {
     async fn compose_thread_creates_a_home_thread_on_its_terminal_and_answers_compose_chat() {
         let (state, daemon) = state();
         let able = r#"[{"id":"claude","enabled":true,"connected":true,"hasTerminal":true,"terminalStartHere":true}]"#;
-        daemon.ok("GET", "/v0/settings/chat/providers", able);
+        daemon.ok("GET", "/v1/providers", able);
         daemon.ok("POST", "/v0/projects/p/home/chats", "{}");
         let compose = sidebar::Command::ComposeThread("p".into());
         let plan = plan((&state, &FakeFiles::default()), &compose).unwrap();

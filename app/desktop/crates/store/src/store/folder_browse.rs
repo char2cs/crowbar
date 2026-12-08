@@ -217,8 +217,8 @@ mod tests {
     }
 
     fn setup_routes(daemon: &FakeDaemon) {
-        daemon.ok("GET", "/v0/system/browse?path=/", ROOT);
-        daemon.answer(("GET", "/v0/system/browse?path=/no%20way"), 400, REFUSAL);
+        daemon.ok("GET", "/v1/system/browse?path=/", ROOT);
+        daemon.answer(("GET", "/v1/system/browse?path=/no%20way"), 400, REFUSAL);
     }
 
     #[tokio::test]
