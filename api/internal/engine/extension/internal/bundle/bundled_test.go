@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 var errEnroll = errors.New("enroll failed")
@@ -52,7 +51,7 @@ func TestSeed(t *testing.T) {
 	tests := []seedCase{
 		{name: "no embedded package does nothing", empty: true},
 		{name: "installs the package and enrolls it", id: "git", enrolled: 1},
-		{name: "refuses a package with another id", id: "demo", wantAs: &model.Invalid{}},
+		{name: "refuses a package with another id", id: "demo", wantAs: &bundle.UnpackRejected{}},
 		{name: "reports an enroll failure", id: "git", enroll: errEnroll, wantErr: errEnroll, enrolled: 1},
 		{name: "reports a compile failure and enrolls nothing", id: "git", compile: os.ErrInvalid, wantAs: &bundle.UnpackRejected{}},
 	}
@@ -72,12 +71,24 @@ func runSeed(
 	if !tt.empty {
 		pkg = bundledPackage(t, tt.id, "1.0.0")
 	}
-	unpacker, home := newUnpacker(t, &fakeCompiler{err: tt.compile})
+	unpacker, home := newBundledUnpacker(t, &fakeCompiler{err: tt.compile})
 	enroller := &fakeEnroller{err: tt.enroll}
 	err := bundle.Seed(context.Background(), home, unpacker, enroller, pkg)
 	requireOutcome(t, err, tt.wantErr, tt.wantAs)
 	require.Len(t, enroller.seen, tt.enrolled)
 	requireNoStaged(t, home)
+}
+
+func newBundledUnpacker(
+	t *testing.T,
+	compiler *fakeCompiler,
+) (
+	unpacker *bundle.Unpacker,
+	home string,
+) {
+	t.Helper()
+	home = t.TempDir()
+	return bundle.NewBundledUnpacker(home, fakeSpecs{}, compiler), home
 }
 
 func requireOutcome(
@@ -120,7 +131,7 @@ func runVersions(
 	want string,
 ) {
 	t.Helper()
-	unpacker, home := newUnpacker(t, &fakeCompiler{})
+	unpacker, home := newBundledUnpacker(t, &fakeCompiler{})
 	enroller := &fakeEnroller{}
 	for _, version := range versions {
 		pkg := bundledPackage(t, "git", version)

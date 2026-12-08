@@ -8,13 +8,9 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-const (
-	bundledID       = domain.ExtensionID("git")
-	reasonBundledID = "the bundled package must have id %s, not %s"
-)
+const bundledID = domain.ExtensionID("git")
 
 func Seed(
 	ctx context.Context,
@@ -29,9 +25,6 @@ func Seed(
 	unpacked, err := installStaged(ctx, home, installer, pkg)
 	if err != nil {
 		return fmt.Errorf("bundled: install: %w", err)
-	}
-	if unpacked.ID != bundledID {
-		return model.Invalid{Reason: fmt.Sprintf(reasonBundledID, bundledID, unpacked.ID)}
 	}
 	if err = enroller.Enroll(ctx, unpacked); err != nil {
 		return fmt.Errorf("bundled: enroll %s: %w", unpacked.ID, err)

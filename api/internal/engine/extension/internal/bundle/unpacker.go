@@ -8,11 +8,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 )
 
+const (
+	keyID          = "id"
+	reasonReserved = "the id %s is reserved for the extension bundled in the Engine"
+	reasonNotGit   = "the bundled package must have id %s, not %s"
+)
+
 type Unpacker struct {
 	bundleVersions
 
 	specs    bundleSpecReader
 	compiler bundleCompiler
+	admit    func(id domain.ExtensionID) error
 }
 
 func NewUnpacker(
@@ -20,7 +27,15 @@ func NewUnpacker(
 	specs bundleSpecReader,
 	compiler bundleCompiler,
 ) *Unpacker {
-	return &Unpacker{bundleVersions: bundleVersions{home: home}, specs: specs, compiler: compiler}
+	return &Unpacker{bundleVersions: bundleVersions{home: home}, specs: specs, compiler: compiler, admit: refuseReserved}
+}
+
+func NewBundledUnpacker(
+	home string,
+	specs bundleSpecReader,
+	compiler bundleCompiler,
+) *Unpacker {
+	return &Unpacker{bundleVersions: bundleVersions{home: home}, specs: specs, compiler: compiler, admit: requireReserved}
 }
 
 func (u *Unpacker) Install(
@@ -72,7 +87,28 @@ func (u *Unpacker) identify(
 	if id, err = domain.NewExtensionID(spec.ID); err != nil {
 		return UnpackSpec{}, "", reject(manifestName, err.Error())
 	}
+	if err = u.admit(id); err != nil {
+		return UnpackSpec{}, "", err
+	}
 	return spec, id, verify(spec, archive)
+}
+
+func refuseReserved(
+	id domain.ExtensionID,
+) error {
+	if id == bundledID {
+		return rejectf(keyID, reasonReserved, id)
+	}
+	return nil
+}
+
+func requireReserved(
+	id domain.ExtensionID,
+) error {
+	if id != bundledID {
+		return rejectf(keyID, reasonNotGit, bundledID, id)
+	}
+	return nil
 }
 
 func (u *Unpacker) compile(
