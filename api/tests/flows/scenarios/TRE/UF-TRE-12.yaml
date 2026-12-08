@@ -1,18 +1,27 @@
 id: UF-TRE-12
-surfaces: [api, pane]
-variants: [steady, engine-kill9-chat]
+surfaces: [api]
+variants: [steady, engine-kill9-recent]
 given:
   - space: main
+  - provider: claude-echo
 when:
-  - post:
+  - id: recent
+    post:
       action: home.thread.create
-      args: {projectId: main}
+      args:
+        projectId: "${space.main.id}"
+        id: 7a120000-0000-4000-8000-000000001201
+        provider: claude
+      expect: {status: 201}
   - wait-for: {event: chat, deadline: 30s}
 then:
   - get:
       action: home.thread.list
-      args: {projectId: main}
+      args: {projectId: "${space.main.id}"}
   - get:
       action: home.get
-      args: {projectId: main}
-  - pane.query: {label: sidebar, expect: Recents}
+      args: {projectId: "${space.main.id}"}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000001201}
+      expect: {id: 7a120000-0000-4000-8000-000000001201}

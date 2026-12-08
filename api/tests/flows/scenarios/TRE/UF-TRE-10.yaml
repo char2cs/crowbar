@@ -1,11 +1,21 @@
 id: UF-TRE-10
-surfaces: [shell, pane]
+surfaces: [api, shell]
 variants: [steady, shell-restart]
 given:
   - space: main
+  - repo: {name: app, commits: 2}
 when:
-  - key: mod+b
-  - pane.query: {label: sidebar, expect: collapsed}
-  - key: mod+b
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - surface: shell
+    key: mod+b
 then:
-  - pane.query: {label: sidebar, expect: expanded}
+  - shell: {id: "tree:${repoId}", present: false}

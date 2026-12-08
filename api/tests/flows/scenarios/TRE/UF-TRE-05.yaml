@@ -1,24 +1,39 @@
 id: UF-TRE-05
-surfaces: [api, pane]
+surfaces: [api]
 variants: [steady, engine-kill9-folder]
 given:
   - space: main
-  - repo: {commits: 2}
+  - repo: {name: app, commits: 2}
 when:
-  - post:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - id: folder
+    post:
       action: repo.folder.create
-      args: {projectId: main, repoId: repo, name: Ideas}
+      args: {projectId: "${space.main.id}", repoId: "${repoId}", name: Ideas}
+      expect: {status: 201}
+    capture: {folderId: /folder/id}
   - wait-for: {event: folder, deadline: 30s}
-  - pane.eval: {label: sidebar, script: "rowMenu('Ideas', 'Rename')"}
   - post:
       action: repo.folder.update
-      args: {projectId: main, repoId: repo, folderId: folder-1, name: Spikes}
-  - pane.eval: {label: sidebar, script: "rowClose('Spikes')"}
+      args: {projectId: "${space.main.id}", repoId: "${repoId}", folderId: "${folderId}", name: Spikes}
+      expect: {status: 200}
+  - get:
+      action: repo.folder.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
   - post:
       action: repo.folder.delete
-      args: {projectId: main, repoId: repo, folderId: folder-1}
+      args: {projectId: "${space.main.id}", repoId: "${repoId}", folderId: "${folderId}"}
+      expect: {status: 200}
 then:
   - get:
       action: repo.folder.list
-      args: {projectId: main, repoId: repo}
-  - pane.query: {label: sidebar, expect: repo}
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}

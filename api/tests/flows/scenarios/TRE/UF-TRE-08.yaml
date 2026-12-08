@@ -1,19 +1,62 @@
 id: UF-TRE-08
-surfaces: [api, pane]
+surfaces: [api]
 variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-workspace]
 given:
   - space: main
-  - repo: {commits: 2}
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
 when:
-  - pane.eval: {label: sidebar, script: "dragRow('ws-2', 'ws-1')"}
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
   - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000801
+        provider: claude
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000802
+        provider: claude
+        ownWorktree: true
+        branch: feature/second
+        parentId: 7a120000-0000-4000-8000-000000000801
+      expect: {status: 201}
+  - get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000802
+    capture: {workspaceId: /workspaceId}
+  - id: workspace
+    post:
       action: repo.workspace.placement
-      args: {projectId: main, repoId: repo, wsId: ws-2, order: 0}
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        wsId: "${workspaceId}"
+        order: 0
+      expect: {status: 200}
   - post:
       action: repo.update
-      args: {projectId: main, repoId: repo, order: 0}
+      args: {projectId: "${space.main.id}", repoId: "${repoId}", order: 0}
+      expect: {status: 204}
 then:
   - get:
       action: repo.workspace.list
-      args: {projectId: main, repoId: repo}
-  - pane.query: {label: sidebar, expect: ws-2}
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 200}

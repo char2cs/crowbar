@@ -1,18 +1,29 @@
 id: UF-TRE-02
-surfaces: [api, pane]
-variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-repo]
+surfaces: [api]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-delete]
 given:
   - space: main
-  - repo: {commits: 2}
+  - repo: {name: app, commits: 2}
 when:
-  - post:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - id: delete
+    post:
       action: repo.delete
-      args: {projectId: main, repoId: repo}
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 202}
   - wait-for: {event: repo, deadline: 30s}
 then:
   - get:
       action: repo.get
-      args: {projectId: main, repoId: repo}
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
       expect: {status: 404}
-  - pane.query: {label: sidebar, expect: main}
-  - file: {path: repo/.git/HEAD, contains: "ref:"}
+  - file: {path: "${repo.app.path}/.git/HEAD", contains: "ref:"}

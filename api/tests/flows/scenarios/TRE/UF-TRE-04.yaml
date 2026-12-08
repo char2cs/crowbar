@@ -1,22 +1,36 @@
 id: UF-TRE-04
-surfaces: [api, shell, pane]
+surfaces: [api]
 variants: [steady, engine-kill9-folder]
 given:
   - space: main
-  - repo: {commits: 2}
+  - repo: {name: app, commits: 2}
 when:
-  - post:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - id: folder
+    post:
       action: repo.folder.create
-      args: {projectId: main, repoId: repo, name: New folder}
+      args: {projectId: "${space.main.id}", repoId: "${repoId}", name: New folder}
+      expect: {status: 201}
+    capture: {folderId: /folder/id}
   - wait-for: {event: folder, deadline: 30s}
   - post:
       action: home.folder.create
-      args: {projectId: main, name: New folder}
+      args: {projectId: "${space.main.id}", name: New folder}
+      expect: {status: 201}
+    capture: {homeFolderId: /folder/id}
 then:
   - get:
       action: repo.folder.list
-      args: {projectId: main, repoId: repo}
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
   - get:
       action: home.folder.list
-      args: {projectId: main}
-  - pane.query: {label: sidebar, expect: New folder}
+      args: {projectId: "${space.main.id}"}

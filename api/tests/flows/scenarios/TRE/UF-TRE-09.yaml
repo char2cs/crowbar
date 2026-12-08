@@ -1,11 +1,40 @@
 id: UF-TRE-09
-surfaces: [shell, pane]
+surfaces: [api, shell]
 variants: [steady, shell-restart]
 given:
   - space: main
-  - repo: {commits: 2}
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
 when:
-  - key: mod+f
-  - type: feature
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000901
+        provider: claude
+      expect: {status: 201}
+  - post:
+      action: thread.rename
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000901
+        title: feature search
+      expect: {status: 204}
+  - surface: shell
+    key: mod+f
+  - surface: shell
+    type: feature
 then:
-  - pane.query: {label: sidebar-search, expect: feature}
+  - shell: {id: "tree:7a120000-0000-4000-8000-000000000901", text: feature search}

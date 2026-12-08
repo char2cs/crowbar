@@ -1,22 +1,39 @@
 id: UF-TRE-13
-surfaces: [api, pane]
-variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-repo]
+surfaces: [api]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-icon]
 given:
   - space: main
-  - repo: {commits: 2}
+  - repo: {name: app, commits: 2}
 when:
-  - pane.eval: {label: sidebar, script: "click('repo mark')"}
-  - post:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - id: icon
+    post:
       action: repo.icon.emoji
-      args: {projectId: main, repoId: repo, emoji: "🚀"}
+      args: {projectId: "${space.main.id}", repoId: "${repoId}", emoji: "🚀"}
+      expect: {status: 204}
+  - get:
+      action: repo.get
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {avatarEmoji: "🚀"}
   - post:
       action: repo.icon.github
-      args: {projectId: main, repoId: repo}
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 422}
   - post:
       action: repo.icon.delete
-      args: {projectId: main, repoId: repo}
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 204}
 then:
   - get:
       action: repo.icon.get
-      args: {projectId: main, repoId: repo}
-  - pane.query: {label: sidebar, expect: repo}
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 404}

@@ -1,18 +1,46 @@
 id: UF-TRE-11
-surfaces: [api, pane]
-variants: [steady, engine-kill9-repo]
+surfaces: [api]
+variants: [steady, engine-kill9-order]
 given:
   - space: main
-  - repo: {commits: 2}
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
 when:
-  - post:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - id: order
+    post:
       action: repo.update
-      args: {projectId: main, repoId: repo, order: 0}
+      args: {projectId: "${space.main.id}", repoId: "${repoId}", order: 0}
+      expect: {status: 204}
   - wait-for: {event: repo, deadline: 30s}
   - post:
+      action: home.thread.create
+      args:
+        projectId: "${space.main.id}"
+        id: 7a120000-0000-4000-8000-000000001101
+        provider: claude
+      expect: {status: 201}
+  - post:
       action: home.thread.placement
-      args: {projectId: main, id: thread-1, parentId: "", order: 0}
+      args:
+        projectId: "${space.main.id}"
+        id: 7a120000-0000-4000-8000-000000001101
+        parentId: ""
+        order: 0
+      expect: {status: 200}
   - wait-for: {event: repo, deadline: 30s}
 then:
   - stream: repo
-  - pane.query: {label: sidebar, expect: repo}
+  - get:
+      action: repo.get
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {order: 1}

@@ -1,43 +1,128 @@
 id: UF-TRE-07
-surfaces: [api, pane]
-variants: [steady, engine-kill9-chat]
+surfaces: [api]
+variants: [steady, engine-kill9-move]
 given:
   - space: main
-  - repo: {commits: 2}
-  - provider: working
+  - provider: claude-long
+  - repo: {name: app, commits: 2}
 when:
-  - pane.eval: {label: sidebar, script: "rowMenu('thread-1', 'Move to…')"}
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
   - post:
-      action: thread.prompt
-      args: {projectId: main, repoId: repo, id: thread-1, text: work, provider: working}
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000701
+        provider: claude
+      expect: {status: 201}
   - post:
-      action: thread.prompt
-      args: {projectId: main, repoId: repo, id: thread-2, text: work, provider: working}
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000702
+        provider: claude
+      expect: {status: 201}
   - post:
-      action: thread.placement
-      args: {projectId: main, repoId: repo, id: thread-1, workspaceId: ws-2}
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000703
+        provider: claude
+        ownWorktree: true
+        branch: feature/target
+        parentId: 7a120000-0000-4000-8000-000000000701
+      expect: {status: 201}
   - get:
       action: thread.get
-      args: {projectId: main, repoId: repo, id: thread-1}
-      expect: {workspaceId: ws-1}
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000701
+    capture: {sourceWorkspaceId: /workspaceId}
+  - get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000703
+    capture: {targetWorkspaceId: /workspaceId}
+  - post:
+      action: thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000701
+        text: count to ten
+        clientRequestId: 7a120000-0000-4000-8000-a00000000701
+      expect: {status: 200}
+  - post:
+      action: thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000702
+        text: count to ten
+        clientRequestId: 7a120000-0000-4000-8000-a00000000702
+      expect: {status: 200}
+  - wait-for: {event: tool.started, deadline: 30s}
+  - id: move
+    post:
+      action: thread.placement
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000701
+        parentId: 7a120000-0000-4000-8000-000000000703
+        workspaceId: "${targetWorkspaceId}"
+      expect: {status: 200}
+  - get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000701
+      expect: {workspaceId: "${sourceWorkspaceId}"}
   - post:
       action: thread.placement
-      args: {projectId: main, repoId: repo, id: thread-2, workspaceId: ws-2}
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000702
+        parentId: 7a120000-0000-4000-8000-000000000703
+        workspaceId: "${targetWorkspaceId}"
+      expect: {status: 200}
   - post:
       action: thread.move-cancel
-      args: {projectId: main, repoId: repo, id: thread-2}
-  - get:
-      action: thread.get
-      args: {projectId: main, repoId: repo, id: thread-2}
-      expect: {workspaceId: ws-1}
-  - wait-for: {event: turn.finished, deadline: 30s}
-  - wait-for: {event: chat, deadline: 30s}
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000702
+      expect: {status: 200}
+  - wait-for: {event: turn.finished, deadline: 60s}
+  - wait-for: {event: turn.finished, deadline: 60s}
 then:
   - get:
       action: thread.get
-      args: {projectId: main, repoId: repo, id: thread-1}
-      expect: {workspaceId: ws-2}
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000701
+      expect: {workspaceId: "${targetWorkspaceId}"}
   - get:
       action: thread.get
-      args: {projectId: main, repoId: repo, id: thread-2}
-      expect: {workspaceId: ws-1}
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000702
+      expect: {workspaceId: "${sourceWorkspaceId}"}
