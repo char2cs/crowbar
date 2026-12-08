@@ -1,0 +1,30 @@
+id: UF-TOL-06
+surfaces: [api]
+variants: [ext-off, ext-crash, engine-kill9-prompt]
+given:
+  - space: main
+  - repo: {commits: 2, origin: true}
+  - provider: claude-tool
+when:
+  - post:
+      action: home.thread.create
+      args: {id: 7a130000-0000-4000-8000-000000000006, provider: claude}
+      expect: {status: 201}
+  - id: prompt
+    post:
+      action: home.thread.prompt
+      args:
+        id: 7a130000-0000-4000-8000-000000000006
+        text: review the diff and answer the review comments
+        clientRequestId: 7a130000-0000-4000-8000-a00000000006
+      expect: {status: 200}
+  - wait-for: {event: turn.finished, deadline: 60s}
+then:
+  - get:
+      action: home.thread.get
+      args: {id: 7a130000-0000-4000-8000-000000000006}
+      expect: {id: 7a130000-0000-4000-8000-000000000006}
+  - get:
+      action: thread.row.list
+      args: {chatId: 7a130000-0000-4000-8000-000000000006}
+      expect: {status: 200}

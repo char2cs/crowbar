@@ -1,0 +1,34 @@
+id: UF-TOL-09
+surfaces: [api]
+variants: [steady, engine-kill9-prompt]
+given:
+  - space: main
+  - provider: claude-tool
+when:
+  - post:
+      action: settings.chat.providers.set
+      args:
+        providers:
+          - {id: claude, disabled: false, mcpDisabled: true}
+      expect: {status: 200}
+  - post:
+      action: home.thread.create
+      args: {id: 7a130000-0000-4000-8000-000000000009, provider: claude}
+      expect: {status: 201}
+  - id: prompt
+    post:
+      action: home.thread.prompt
+      args:
+        id: 7a130000-0000-4000-8000-000000000009
+        text: list your tools
+        clientRequestId: 7a130000-0000-4000-8000-a00000000009
+      expect: {status: 200}
+  - wait-for: {event: turn.finished, deadline: 60s}
+then:
+  - get:
+      action: settings.chat.providers.get
+      expect: {status: 200}
+  - get:
+      action: thread.row.list
+      args: {chatId: 7a130000-0000-4000-8000-000000000009}
+      expect: {status: 200}
