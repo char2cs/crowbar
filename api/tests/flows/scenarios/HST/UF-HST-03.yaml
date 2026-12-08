@@ -1,0 +1,21 @@
+id: UF-HST-03
+surfaces: [api]
+variants: [steady, net-drop]
+given:
+  - engine: {listen: [unix, tls]}
+  - hosts: [{name: remote, tls: true}]
+when:
+  - host: remote
+    capture: {link: /0/id}
+    get: {action: client.list}
+  - host: remote
+    capture: {code: /code}
+    post: {action: pair.code, expect: {status: 200}}
+  - host: remote
+    post: {action: client.delete, args: {id: "${link}"}, expect: {status: 200, revoked: true}}
+  - host: remote
+    get: {action: client.list, expect: {status: 401}}
+  - host: remote
+    post: {action: pair.redeem, args: {code: "${code}", name: re-paired device}, expect: {status: 200}}
+then:
+  - get: {action: health.get}
