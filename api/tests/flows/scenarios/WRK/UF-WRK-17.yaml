@@ -1,0 +1,15 @@
+id: UF-WRK-17
+surfaces: [shell]
+variants: [steady, shell-restart, engine-kill9-save]
+given:
+  - space: main
+  - repo: {name: app, commits: 2}
+when:
+  - key: mod+o
+  - type: README.md
+  - key: enter
+  - type: "edited "
+  - id: save
+    key: mod+shift+s
+then:
+  - file: {path: "${repo.app.path}/README.md", contains: "edited"}
