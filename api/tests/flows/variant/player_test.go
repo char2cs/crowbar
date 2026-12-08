@@ -158,6 +158,20 @@ func (r *rig) Drag(
 	return r.record("drag:" + from + ":" + to)
 }
 
+func (r *rig) SetText(
+	_ context.Context,
+	text string,
+) error {
+	return r.record("clipboard-text:" + text)
+}
+
+func (r *rig) SetImage(
+	_ context.Context,
+	path string,
+) error {
+	return r.record("clipboard-image:" + path)
+}
+
 func (r *rig) Activate(
 	_ context.Context,
 	path []string,
@@ -263,7 +277,7 @@ func (r *rig) Open(
 	if err := r.record("open"); err != nil {
 		return variant.Session{}, err
 	}
-	shell := variant.Shell{Keys: r, Clicks: r, Drags: r, Menus: r, Panes: r, Clock: r, Restarter: r, Snapshots: r}
+	shell := variant.Shell{Keys: r, Clicks: r, Drags: r, Menus: r, Paste: r, Panes: r, Clock: r, Restarter: r, Snapshots: r}
 	if r.shellless {
 		shell = variant.Shell{}
 	}

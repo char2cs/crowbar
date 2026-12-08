@@ -80,7 +80,7 @@ func writesState(
 ) bool {
 	return slices.ContainsFunc(declared.When, func(step scenario.Step) bool {
 		sends := step.Post != nil || step.CLI != nil
-		types := step.Key != "" || step.Type != "" || isPointerStep(step)
+		types := step.Key != "" || step.Type != "" || isPointerStep(step) || step.Paste != nil
 		return sends || types
 	})
 }

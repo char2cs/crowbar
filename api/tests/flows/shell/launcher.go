@@ -52,6 +52,7 @@ func NewLauncher(
 			Clicks:      NewClicks(instance),
 			Drags:       NewDrags(instance),
 			Menus:       NewMenus(instance),
+			Paste:       NewClipboard(instance),
 			Panes:       NewPanes(instance, config.Pane),
 			Clock:       NewClock(instance),
 			Restarter:   instance,

@@ -1,6 +1,7 @@
 use serde::Deserialize;
 
 use crate::automation::click::Click;
+use crate::automation::clipboard_set::ClipboardSet;
 use crate::automation::drag::Drag;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -16,6 +17,8 @@ pub(crate) enum Request {
     Click(Click),
     #[serde(rename = "drag")]
     Drag(Drag),
+    #[serde(rename = "clipboard.set")]
+    ClipboardSet(ClipboardSet),
     #[serde(rename = "menu")]
     Menu { path: Vec<String> },
     #[serde(rename = "clock.advance")]

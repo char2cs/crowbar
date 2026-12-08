@@ -5,6 +5,7 @@ type Shell struct {
 	Clicks      Clicks
 	Drags       Drags
 	Menus       Menus
+	Paste       Paste
 	Panes       Panes
 	Clock       Clock
 	Restarter   Restarter

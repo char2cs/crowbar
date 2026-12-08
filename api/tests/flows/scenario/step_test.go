@@ -30,6 +30,8 @@ func TestStepValidate(t *testing.T) {
 		{name: "menu", step: scenario.Step{Menu: &scenario.StepMenu{Path: []string{"Crowbar", "Quit Crowbar"}}}, declared: all},
 		{name: "menu without a path", step: scenario.Step{Menu: &scenario.StepMenu{}}, declared: all, wantErr: scenario.ErrMissingField},
 		{name: "menu with a blank entry", step: scenario.Step{Menu: &scenario.StepMenu{Path: []string{"Crowbar", ""}}}, declared: all, wantErr: scenario.ErrMissingField},
+		{name: "paste", step: scenario.Step{Paste: &scenario.StepPaste{Text: "hi"}}, declared: all},
+		{name: "paste without a source", step: scenario.Step{Paste: &scenario.StepPaste{}}, declared: all, wantErr: scenario.ErrPasteSource},
 		{name: "post", step: scenario.Step{Post: &scenario.Call{Action: "thread.send"}}, declared: all},
 		{name: "get", step: scenario.Step{Get: &scenario.Call{Action: "thread.get"}}, declared: all},
 		{name: "cli", step: scenario.Step{CLI: &scenario.CLICall{Args: []string{"pair"}}}, declared: all},

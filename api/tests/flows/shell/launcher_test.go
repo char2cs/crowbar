@@ -198,6 +198,7 @@ func TestLauncherDrivesTheShellThroughItsSocket(t *testing.T) {
 		{name: "right click", act: func(s variant.Shell) error { return s.Clicks.Click(ctx, "row", "right", 0) }, want: `"button":"right"`},
 		{name: "drag", act: func(s variant.Shell) error { return s.Drags.Drag(ctx, "row", "tab") }, want: `"from":"row"`},
 		{name: "menu", act: func(s variant.Shell) error { return s.Menus.Activate(ctx, []string{"Crowbar", "Quit Crowbar"}) }, want: `"path":["Crowbar","Quit Crowbar"]`},
+		{name: "paste text", act: func(s variant.Shell) error { return s.Paste.SetText(ctx, "hi") }, want: `"op":"clipboard.set"`},
 		{name: "clock", act: func(s variant.Shell) error { return s.Clock.Advance(ctx, 1500*time.Millisecond) }, want: `"millis":1500`},
 		{name: "eval", act: func(s variant.Shell) error { return s.Panes.Eval(ctx, "Send", "1+1") }, want: `"script":"1+1"`},
 	}

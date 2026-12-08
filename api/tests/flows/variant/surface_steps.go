@@ -7,7 +7,7 @@ import (
 func drivesShell(
 	step scenario.Step,
 ) bool {
-	return step.Key != "" || step.Type != "" || step.Click != nil || step.ClockAdvance != nil || step.PaneEval != nil || step.PaneQuery != nil
+	return step.Key != "" || step.Type != "" || step.Click != nil || step.Paste != nil || step.ClockAdvance != nil || step.PaneEval != nil || step.PaneQuery != nil
 }
 
 func headless(
