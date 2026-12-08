@@ -53,12 +53,20 @@ func TestCheckPresentToleratesMissingScenarios(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			found, err := registry.LoadScenarios(scenarioFS(tc.ids...))
 			require.NoError(t, err)
-			err = flows.CheckPresent(found)
-			if tc.wantErr == nil {
-				require.NoError(t, err)
-				return
-			}
-			require.ErrorIs(t, err, tc.wantErr)
+			requireCheck(t, flows.CheckPresent(found), tc.wantErr)
 		})
 	}
+}
+
+func requireCheck(
+	t *testing.T,
+	err error,
+	want error,
+) {
+	t.Helper()
+	if want == nil {
+		require.NoError(t, err)
+		return
+	}
+	require.ErrorIs(t, err, want)
 }

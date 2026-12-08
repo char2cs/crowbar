@@ -19,11 +19,12 @@ func headless(
 func stepsFor(
 	steps []scenario.Step,
 	surface scenario.Surface,
-) []scenario.Step {
+) (
+	kept []scenario.Step,
+) {
 	if !headless(surface) {
 		return steps
 	}
-	kept := make([]scenario.Step, 0, len(steps))
 	for _, step := range steps {
 		if !drivesShell(step) {
 			kept = append(kept, step)
@@ -35,11 +36,12 @@ func stepsFor(
 func checksFor(
 	checks []scenario.Check,
 	surface scenario.Surface,
-) []scenario.Check {
+) (
+	kept []scenario.Check,
+) {
 	if !headless(surface) {
 		return checks
 	}
-	kept := make([]scenario.Check, 0, len(checks))
 	for _, check := range checks {
 		if check.Shell == nil && check.Pane == nil {
 			kept = append(kept, check)
