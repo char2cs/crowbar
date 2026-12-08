@@ -1,4 +1,5 @@
 mod backoff;
+mod connect;
 mod ended;
 mod file_change;
 mod host_stream_event;
@@ -51,42 +52,6 @@ impl HostStream {
             self.cycle(&mut controls, &mut backoff).await,
             Ended::Stopped
         ) {}
-    }
-
-    async fn cycle(
-        &self,
-        controls: &mut mpsc::UnboundedReceiver<StreamControl>,
-        backoff: &mut Backoff,
-    ) -> Ended {
-        let ended = self.connect_once(controls, backoff).await;
-        if matches!(ended, Ended::Stopped) {
-            return ended;
-        }
-        self.hub.edit(|state| {
-            state.lose_snapshot(&self.host);
-            state.link(&self.host, LinkState::Down);
-        });
-        tokio::select! {
-            () = tokio::time::sleep(backoff.wait()) => {},
-            () = self.redial.notified() => backoff.reset(),
-        }
-        ended
-    }
-
-    async fn connect_once(
-        &self,
-        controls: &mut mpsc::UnboundedReceiver<StreamControl>,
-        backoff: &mut Backoff,
-    ) -> Ended {
-        let error = match self.dial.open().await {
-            Ok(connection) => return self.session(connection, controls, backoff).await,
-            Err(error) => error,
-        };
-        emit(&HostStreamEvent::Unopened {
-            host: &self.host,
-            error: &error,
-        });
-        Ended::Dropped
     }
 
     fn set_link(
@@ -541,6 +506,40 @@ mod tests {
             pressed.elapsed(),
             Duration::from_secs(1),
             "the backoff starts over"
+        );
+    }
+
+    struct Outdated(std::sync::atomic::AtomicUsize);
+
+    impl Dial for Outdated {
+        fn open(&self) -> Opening<'_> {
+            self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let refusal = daemonapi::Error::Refused {
+                path: "/v1/hello".into(),
+                status: 426,
+                code: None,
+                message: "Update Crowbar on this host".into(),
+                data: Box::default(),
+            };
+            Box::pin(std::future::ready(Err(refusal)))
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_host_to_update_is_not_dialled_again_until_a_retry() {
+        let dial = Arc::new(Outdated(std::sync::atomic::AtomicUsize::new(0)));
+        let rig = start_dialling(Arc::clone(&dial) as Arc<dyn Dial>, FakeDaemon::shared());
+        rig.until(|state| state.hosts[0].link == LinkState::UpdateRequired)
+            .await;
+        tokio::time::sleep(Duration::from_secs(3600)).await;
+        let opened = || dial.0.load(std::sync::atomic::Ordering::SeqCst);
+        assert_eq!(opened(), 1);
+        rig.redial.notify_one();
+        tokio::time::sleep(Duration::from_secs(3600)).await;
+        assert_eq!(opened(), 2);
+        assert_eq!(
+            rig.hub.read(|state| state.hosts[0].link),
+            LinkState::UpdateRequired
         );
     }
 }

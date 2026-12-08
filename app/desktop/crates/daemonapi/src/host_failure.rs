@@ -34,6 +34,13 @@ impl HostFailure {
     }
 }
 
+impl Error {
+    #[must_use]
+    pub fn update_required(&self) -> bool {
+        HostFailure::of(self) == Some(HostFailure::UpdateRequired)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -83,6 +90,10 @@ mod tests {
         ];
         for (error, kind) in cases {
             assert_eq!(HostFailure::of(&error), kind, "{error:?}");
+            assert_eq!(
+                error.update_required(),
+                kind == Some(HostFailure::UpdateRequired)
+            );
         }
     }
 }
