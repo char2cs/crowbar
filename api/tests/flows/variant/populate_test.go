@@ -48,6 +48,20 @@ func TestLiveRegistersEveryGivenSpaceAndCapturesItsID(t *testing.T) {
 	require.NoError(t, session.Close(context.Background()))
 }
 
+func TestLiveReadsTheSpaceIDFromTheDevelopOperationEnvelope(t *testing.T) {
+	rig := newLiveRig(t)
+	rig.envelope = true
+	config := rig.config()
+	config.Version = engine.V0
+	config.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V0: tables()[engine.V1]})
+	session, err := variant.NewLive(config).Open(context.Background(), liveJob(scenario.SurfaceAPI, scenario.VariantSteady, scenario.Fixture{Space: "main"}))
+	require.NoError(t, err)
+	got, err := session.Scope.ExpandText("${space.main.id}")
+	require.NoError(t, err)
+	require.Equal(t, "id-main", got)
+	require.NoError(t, session.Close(context.Background()))
+}
+
 func TestLiveRegistrationFailureCleansUp(t *testing.T) {
 	rig := newLiveRig(t)
 	cfg := rig.config()

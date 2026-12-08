@@ -8,6 +8,7 @@ import (
 type Frame struct {
 	T     string          `json:"t"`
 	Event string          `json:"event"`
+	Kind  string          `json:"kind"`
 	Raw   json.RawMessage `json:"-"`
 }
 
@@ -30,5 +31,5 @@ func (f Frame) Is(
 	if f.Event != "" {
 		return f.Event == name
 	}
-	return f.T == name
+	return f.T == name || f.Kind == name
 }

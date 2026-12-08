@@ -37,3 +37,36 @@ func TestCheckReportsEveryFailure(t *testing.T) {
 	require.ErrorIs(t, failure, registry.ErrMissingScenario)
 	require.ErrorIs(t, failure, registry.ErrUnknownScenario)
 }
+
+func TestCheckPresentToleratesMissingScenarios(t *testing.T) {
+	tests := []struct {
+		name    string
+		ids     []string
+		wantErr error
+	}{
+		{name: "a missing scenario is not a failure", ids: []string{"UF-THR-03"}},
+		{name: "an unknown id still fails", ids: []string{"UF-THR-03", "UF-THR-99"}, wantErr: registry.ErrUnknownScenario},
+		{name: "a retired id with a scenario still fails", ids: []string{"UF-THR-03", "UF-THR-24"}, wantErr: registry.ErrRetiredScenario},
+	}
+	flows := loadRegistry(t)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			found, err := registry.LoadScenarios(scenarioFS(tc.ids...))
+			require.NoError(t, err)
+			requireCheck(t, flows.CheckPresent(found), tc.wantErr)
+		})
+	}
+}
+
+func requireCheck(
+	t *testing.T,
+	err error,
+	want error,
+) {
+	t.Helper()
+	if want == nil {
+		require.NoError(t, err)
+		return
+	}
+	require.ErrorIs(t, err, want)
+}

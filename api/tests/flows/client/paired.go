@@ -56,6 +56,12 @@ func Pair(
 	return paired, nil
 }
 
+func Local(
+	endpoint Endpoint,
+) *Paired {
+	return &Paired{endpoint: endpoint, http: endpoint.HTTPClient()}
+}
+
 func (p *Paired) Token() string {
 	return p.token
 }

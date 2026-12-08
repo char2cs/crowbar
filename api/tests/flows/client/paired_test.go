@@ -98,3 +98,15 @@ func TestPair_TransportFailure(t *testing.T) {
 	_, err = client.Pair(context.Background(), endpoint, redeem(goodCode))
 	require.Error(t, err)
 }
+
+func TestLocalSendsNoCredentials(t *testing.T) {
+	endpoint := serve(t, pairingMux())
+	local := client.Local(endpoint)
+	t.Cleanup(local.Close)
+	response, err := local.Do(context.Background(), binding.Request{Method: http.MethodGet, Path: "/v0/whoami"})
+	require.NoError(t, err)
+	var seen struct{ Auth string }
+	require.NoError(t, response.Data(&seen))
+	require.Empty(t, seen.Auth)
+	require.Empty(t, local.Token())
+}

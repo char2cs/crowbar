@@ -13,6 +13,12 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 )
 
+const (
+	opKey       = "op"
+	subscribeOp = "sub"
+	scopeKey    = "scope"
+)
+
 var ErrEventNotSeen = errors.New("client: event did not arrive before the deadline")
 
 type Stream struct {
@@ -55,6 +61,12 @@ func (s *Stream) Send(
 		return fmt.Errorf("send frame: %w", err)
 	}
 	return nil
+}
+
+func (s *Stream) Subscribe(
+	scope string,
+) error {
+	return s.Send(map[string]string{opKey: subscribeOp, scopeKey: scope})
 }
 
 func (s *Stream) ReadUntil(

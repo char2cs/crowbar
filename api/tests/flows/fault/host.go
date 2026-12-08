@@ -51,6 +51,16 @@ func (h *Host) Reboot(
 	return h.Boot(ctx)
 }
 
+func (h *Host) Stop(
+	ctx context.Context,
+) error {
+	current, err := h.Current()
+	if err != nil {
+		return fmt.Errorf("stop engine: %w", err)
+	}
+	return expectKilled(current.Stop(ctx))
+}
+
 func (h *Host) Current() (
 	current Engine,
 	err error,

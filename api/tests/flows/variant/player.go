@@ -50,11 +50,11 @@ func play(
 	if err := treatment.Prepare(ctx); err != nil {
 		return fmt.Errorf("prepare %s: %w", job.Case.Variant, err)
 	}
-	whenErr := runWhen(ctx, session, job.Scenario.When, treatment)
+	whenErr := runWhen(ctx, session, stepsFor(job.Scenario.When, job.Case.Surface), treatment)
 	if err := treatment.Settle(ctx, whenErr); err != nil {
 		return fmt.Errorf("settle %s: %w", job.Case.Variant, err)
 	}
-	return runThen(ctx, session, job.Scenario.Then)
+	return runThen(ctx, session, checksFor(job.Scenario.Then, job.Case.Surface))
 }
 
 func finish(

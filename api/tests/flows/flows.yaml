@@ -52,7 +52,7 @@ flows:
     destination: "git ext"
   - id: UF-TRE-02
     area: TRE
-    destination: "Engine"
+    destination: "git ext"
   - id: UF-TRE-03
     area: TRE
     destination: "git ext"
@@ -355,7 +355,7 @@ flows:
     destination: "git ext"
   - id: UF-WRK-01
     area: WRK
-    destination: "Engine"
+    destination: "git ext"
   - id: UF-WRK-02
     area: WRK
     destination: "Engine"

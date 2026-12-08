@@ -75,6 +75,7 @@ type liveRig struct {
 	failAfter int
 	health    error
 	refuse    bool
+	envelope  bool
 	mu        sync.Mutex
 	engines   []*stubEngine
 	specs     []engine.Spec
@@ -173,6 +174,10 @@ func (r *liveRig) serveSpace(
 	var body map[string]string
 	r.check(json.NewDecoder(req.Body).Decode(&body))
 	r.route("space:" + body["name"] + "=" + body["path"])
+	if r.envelope {
+		r.reply(w, `{"data":{"operation":{"projectId":"id-`+body["name"]+`"}}}`)
+		return
+	}
 	r.reply(w, `{"data":{"projectId":"id-`+body["name"]+`"}}`)
 }
 
@@ -187,16 +192,21 @@ func (r *liveRig) serveStream(
 	}
 	defer func() { r.check(conn.Close()) }()
 	r.check(conn.WriteJSON(map[string]string{"event": "ready"}))
-	drain(conn)
+	if r.envelope {
+		r.check(conn.WriteJSON(map[string]string{"t": "entity", "kind": "project"}))
+	}
+	r.drain(conn)
 }
 
-func drain(
+func (r *liveRig) drain(
 	conn *websocket.Conn,
 ) {
 	for {
-		if _, _, err := conn.ReadMessage(); err != nil {
+		_, message, err := conn.ReadMessage()
+		if err != nil {
 			return
 		}
+		r.route("stream:" + string(message))
 	}
 }
 
