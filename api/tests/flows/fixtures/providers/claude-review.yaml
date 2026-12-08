@@ -1,0 +1,12 @@
+description: reads the review scope and its threads through the review MCP tools, then stops
+steps:
+  - do: mcp
+    tool: get_review_scope
+    args: {}
+    show: false
+  - do: mcp
+    tool: list_review_threads
+    args: {}
+    show: false
+  - do: text
+    text: review read

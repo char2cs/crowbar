@@ -3,7 +3,6 @@ package variant
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -21,26 +20,38 @@ func callAPI(
 	to destination,
 	call scenario.Call,
 ) error {
-	target, err := session.target(to.host)
+	next, err := prepareCall(session, to, call)
 	if err != nil {
 		return fmt.Errorf("call %q: %w", call.Action, err)
 	}
-	request, err := requestOf(session, call)
+	response, err := next.run(ctx)
 	if err != nil {
-		return fmt.Errorf("call %q: %w", call.Action, err)
-	}
-	expect, contains, err := expectationsOf(session.Scope, call)
-	if err != nil {
-		return fmt.Errorf("call %q: %w", call.Action, err)
-	}
-	response, err := target.Link.Do(ctx, request)
-	if err != nil {
-		return fmt.Errorf("call %q: %w", call.Action, err)
-	}
-	if err = errors.Join(expectResponse(response, expect), expectContains(response, contains)); err != nil {
 		return fmt.Errorf("call %q: %w", call.Action, err)
 	}
 	return captureResponse(session.Scope, to.capture, response)
+}
+
+func prepareCall(
+	session Session,
+	to destination,
+	call scenario.Call,
+) (
+	next attempt,
+	err error,
+) {
+	target, err := session.target(to.host)
+	if err != nil {
+		return attempt{}, err
+	}
+	request, err := requestOf(session, call)
+	if err != nil {
+		return attempt{}, err
+	}
+	expect, contains, err := expectationsOf(session.Scope, call)
+	if err != nil {
+		return attempt{}, err
+	}
+	return attempt{link: target.Link, request: request, expect: expect, contains: contains}, nil
 }
 
 func requestOf(

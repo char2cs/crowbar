@@ -82,6 +82,16 @@ func (s *Session) Close(
 ) {
 	s.config.Sleeper(ctx, s.exitDelayMS)
 	s.config.Emitter.Emit(ctx, eventSessionEnd, "", s.wire.SessionEnd(endReason))
+	s.closeMCP()
+}
+
+func (s *Session) closeMCP() {
+	if s.config.MCP == nil {
+		return
+	}
+	if err := s.config.MCP.Close(); err != nil {
+		s.config.Screen.Line(err.Error())
+	}
 }
 
 func (s *Session) runTurn(

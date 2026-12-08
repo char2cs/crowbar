@@ -1,16 +1,16 @@
 home.thread.attachment.abort: {method: DELETE, path: "/v0/projects/{projectId}/home/chats/{id}/attachments/uploads/{uploadId}"}
 home.thread.attachment.append: {method: PUT, path: "/v0/projects/{projectId}/home/chats/{id}/attachments/uploads/{uploadId}", query: [offset], raw: data}
-home.thread.attachment.begin: {method: POST, path: "/v0/projects/{projectId}/home/chats/{id}/attachments/uploads"}
+home.thread.attachment.begin: {method: POST, path: "/v0/projects/{projectId}/home/chats/{id}/attachments/uploads", fields: {attachmentId: id}}
 home.thread.attachment.complete: {method: POST, path: "/v0/projects/{projectId}/home/chats/{id}/attachments/uploads/{uploadId}/complete"}
 home.thread.attachment.get: {method: GET, path: "/v0/projects/{projectId}/home/chats/{id}/attachments/{file}"}
 home.thread.attachment.head: {method: HEAD, path: "/v0/projects/{projectId}/home/chats/{id}/attachments/{file}"}
-home.thread.attachment.upload: {method: POST, path: "/v0/projects/{projectId}/home/chats/{id}/attachments"}
+home.thread.attachment.upload: {method: POST, path: "/v0/projects/{projectId}/home/chats/{id}/attachments", fields: {attachmentId: id}}
 home.thread.slash-catalog: {method: GET, path: "/v0/projects/{projectId}/home/chats/{id}/slash-catalog"}
 thread.attachment.abort: {method: DELETE, path: "/v0/projects/{projectId}/repos/{repoId}/chats/{id}/attachments/uploads/{uploadId}"}
 thread.attachment.append: {method: PUT, path: "/v0/projects/{projectId}/repos/{repoId}/chats/{id}/attachments/uploads/{uploadId}", query: [offset], raw: data}
-thread.attachment.begin: {method: POST, path: "/v0/projects/{projectId}/repos/{repoId}/chats/{id}/attachments/uploads"}
+thread.attachment.begin: {method: POST, path: "/v0/projects/{projectId}/repos/{repoId}/chats/{id}/attachments/uploads", fields: {attachmentId: id}}
 thread.attachment.complete: {method: POST, path: "/v0/projects/{projectId}/repos/{repoId}/chats/{id}/attachments/uploads/{uploadId}/complete"}
 thread.attachment.get: {method: GET, path: "/v0/projects/{projectId}/repos/{repoId}/chats/{id}/attachments/{file}"}
 thread.attachment.head: {method: HEAD, path: "/v0/projects/{projectId}/repos/{repoId}/chats/{id}/attachments/{file}"}
-thread.attachment.upload: {method: POST, path: "/v0/projects/{projectId}/repos/{repoId}/chats/{id}/attachments"}
+thread.attachment.upload: {method: POST, path: "/v0/projects/{projectId}/repos/{repoId}/chats/{id}/attachments", fields: {attachmentId: id}}
 thread.slash-catalog: {method: GET, path: "/v0/projects/{projectId}/repos/{repoId}/chats/{id}/slash-catalog"}

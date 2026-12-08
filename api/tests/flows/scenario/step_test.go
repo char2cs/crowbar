@@ -34,6 +34,8 @@ func TestStepValidate(t *testing.T) {
 		{name: "paste without a source", step: scenario.Step{Paste: &scenario.StepPaste{}}, declared: all, wantErr: scenario.ErrPasteSource},
 		{name: "post", step: scenario.Step{Post: &scenario.Call{Action: "thread.send"}}, declared: all},
 		{name: "get", step: scenario.Step{Get: &scenario.Call{Action: "thread.get"}}, declared: all},
+		{name: "get until", step: scenario.Step{GetUntil: &scenario.GetUntil{Call: scenario.Call{Action: "thread.get", Expect: map[string]any{"working": false}}, Deadline: time.Second}}, declared: all},
+		{name: "get until without a deadline", step: scenario.Step{GetUntil: &scenario.GetUntil{Call: scenario.Call{Action: "thread.get", Expect: map[string]any{"working": false}}}}, declared: all, wantErr: scenario.ErrNoDeadline},
 		{name: "cli", step: scenario.Step{CLI: &scenario.CLICall{Args: []string{"pair"}}}, declared: all},
 		{name: "wait for", step: scenario.Step{WaitFor: &scenario.WaitFor{Event: "turn.finished", Deadline: time.Second}}, declared: apiOnly},
 		{name: "clock advance", step: scenario.Step{ClockAdvance: &advance}, declared: apiOnly},

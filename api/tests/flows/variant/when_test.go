@@ -122,6 +122,32 @@ func TestWhenWaitForExpandsMatchReferences(t *testing.T) {
 	require.Equal(t, 2, readsOf(r, "row"))
 }
 
+func TestWhenWaitForSubscribesToItsScopeBeforeReading(t *testing.T) {
+	tests := []struct {
+		name    string
+		scope   string
+		want    string
+		wantErr error
+	}{
+		{name: "no scope"},
+		{name: "a chat scope by captured thread id", scope: "chat:${thread}", want: "subscribe:chat:b"},
+		{name: "an unresolved reference", scope: "chat:${absent}", wantErr: variant.ErrUnresolved},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig()
+			r.body = `{"data":{"id":"b"}}`
+			wait := &scenario.WaitFor{Event: "row", Scope: tc.scope, Deadline: time.Minute}
+			steps := []scenario.Step{
+				{Get: &scenario.Call{Action: "thread.get"}, Capture: map[string]string{"thread": "/id"}},
+				{WaitFor: wait},
+			}
+			require.ErrorIs(t, playSteps(r, steps), tc.wantErr)
+			requireBeforeRead(t, r, tc.want)
+		})
+	}
+}
+
 func TestWhenCallsCarryExpandedHeaders(t *testing.T) {
 	r := newRig()
 	r.body = `{"data":{"id":"c1"}}`
@@ -176,4 +202,17 @@ func readsOf(
 	event string,
 ) int {
 	return len(slices.DeleteFunc(r.ops(), func(op string) bool { return op != "read:"+event }))
+}
+
+func requireBeforeRead(
+	t *testing.T,
+	r *rig,
+	op string,
+) {
+	t.Helper()
+	if op == "" {
+		return
+	}
+	ops := r.ops()
+	require.Less(t, slices.Index(ops, op), slices.Index(ops, "read:row"))
 }

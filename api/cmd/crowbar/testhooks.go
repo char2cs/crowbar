@@ -46,29 +46,50 @@ func readsSegid(
 			next.ServeHTTP(w, r)
 			return
 		}
-		chat := r.URL.Query().Get(chatQuery)
-		if r.Method != http.MethodGet || !isChatPath(chat) {
-			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		segid, status := runnerOf(next, r)
+		if status != http.StatusOK {
+			http.Error(w, http.StatusText(status), status)
 			return
 		}
-		read := r.Clone(r.Context())
-		read.URL.Path = chat
-		read.URL.RawPath = ""
-		read.URL.RawQuery = ""
-		recorded := httptest.NewRecorder()
-		next.ServeHTTP(recorded, read)
-		var found struct {
-			LiveRunnerID string `json:"liveRunnerId"`
-		}
-		if recorded.Code != http.StatusOK || json.Unmarshal(recorded.Body.Bytes(), &found) != nil {
-			http.Error(w, http.StatusText(http.StatusBadGateway), http.StatusBadGateway)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		if err := json.NewEncoder(w).Encode(map[string]string{segidField: found.LiveRunnerID}); err != nil {
-			slog.Error("testhooks: segid reply not written", "err", err)
-		}
+		writeField(w, segidField, segid)
 	})
+}
+
+func runnerOf(
+	next http.Handler,
+	r *http.Request,
+) (
+	segid string,
+	status int,
+) {
+	chat := r.URL.Query().Get(chatQuery)
+	if r.Method != http.MethodGet || !isChatPath(chat) {
+		return "", http.StatusBadRequest
+	}
+	read := r.Clone(r.Context())
+	read.URL.Path = chat
+	read.URL.RawPath = ""
+	read.URL.RawQuery = ""
+	recorded := httptest.NewRecorder()
+	next.ServeHTTP(recorded, read)
+	var found struct {
+		LiveRunnerID string `json:"liveRunnerId"`
+	}
+	if recorded.Code != http.StatusOK || json.Unmarshal(recorded.Body.Bytes(), &found) != nil {
+		return "", http.StatusBadGateway
+	}
+	return found.LiveRunnerID, http.StatusOK
+}
+
+func writeField(
+	w http.ResponseWriter,
+	field string,
+	value string,
+) {
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(map[string]string{field: value}); err != nil {
+		slog.Error("testhooks: reply not written", "field", field, "err", err)
+	}
 }
 
 func isChatPath(

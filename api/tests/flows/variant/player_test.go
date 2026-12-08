@@ -35,6 +35,7 @@ type rig struct {
 	hosts     map[string]variant.Host
 	frames    map[string][]string
 	requests  []binding.Request
+	sequence  []string
 }
 
 func newRig() *rig {
@@ -79,8 +80,12 @@ func (r *rig) Do(
 ) {
 	r.mu.Lock()
 	r.requests = append(r.requests, request)
+	body := r.body
+	if len(r.sequence) > 0 {
+		body, r.sequence = r.sequence[0], r.sequence[1:]
+	}
 	r.mu.Unlock()
-	return client.Response{Status: r.status, Body: []byte(r.body)}, r.record("do:" + request.Path)
+	return client.Response{Status: r.status, Body: []byte(body)}, r.record("do:" + request.Path)
 }
 
 func (r *rig) ReadUntil(
@@ -88,17 +93,23 @@ func (r *rig) ReadUntil(
 	event string,
 	_ time.Time,
 ) (
-	client.Frame,
-	error,
+	frame client.Frame,
+	err error,
 ) {
 	r.mu.Lock()
-	frame := client.Frame{Event: event}
+	frame = client.Frame{Event: event}
 	if queued := r.frames[event]; len(queued) > 0 {
 		frame.Raw = []byte(queued[0])
 		r.frames[event] = queued[1:]
 	}
 	r.mu.Unlock()
 	return frame, r.record("read:" + event)
+}
+
+func (r *rig) Subscribe(
+	scope string,
+) error {
+	return r.record("subscribe:" + scope)
 }
 
 func (r *rig) Reopen(
@@ -288,6 +299,7 @@ func (r *rig) Open(
 		Scope:    variant.NewScope(r.testdata),
 		Hosts:    r.hosts,
 		Link:     r,
+		Streams:  r,
 		Commands: r,
 		Faults:   r,
 		Health:   r,

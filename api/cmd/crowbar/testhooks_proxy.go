@@ -13,6 +13,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
 const (
@@ -35,12 +37,16 @@ func interpose(
 	if !isUnix {
 		return address, nil
 	}
+	resolved, err := home.Resolve()
+	if err != nil {
+		return "", fmt.Errorf("interpose: resolve home: %w", err)
+	}
 	front := socket + hooksSuffix
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), unixNetwork, front)
 	if err != nil {
 		return "", fmt.Errorf("interpose: listen %s: %w", front, err)
 	}
-	server := &http.Server{Handler: new(faults).wrap(readsSegid(forwardTo(socket))), ReadHeaderTimeout: headerTimeout}
+	server := &http.Server{Handler: new(faults).wrap(readsSegid(readsToken(forwardTo(socket), resolved.Root()))), ReadHeaderTimeout: headerTimeout}
 	go serveHooks(server, listener)
 	return unixScheme + front, nil
 }

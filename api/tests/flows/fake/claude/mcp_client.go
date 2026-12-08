@@ -1,52 +1,40 @@
 package main
 
 import (
-	"bufio"
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"maps"
-	"net/http"
 	"slices"
-	"strings"
 )
 
 const (
-	protocolVersion      = "2025-06-18"
-	clientName           = "fake-claude"
-	clientVersion        = "1"
-	headerAccept         = "application/json, text/event-stream"
-	headerSessionID      = "Mcp-Session-Id"
-	contentTypeEvents    = "text/event-stream"
-	eventDataPrefix      = "data:"
-	methodInitialize     = "initialize"
-	methodInitialized    = "notifications/initialized"
-	methodToolsList      = "tools/list"
-	methodToolsCall      = "tools/call"
-	statusMCPRefusedFrom = 400
-	maxEventBytes        = 1 << 24
+	protocolVersion   = "2025-06-18"
+	clientName        = "fake-claude"
+	clientVersion     = "1"
+	methodInitialize  = "initialize"
+	methodInitialized = "notifications/initialized"
+	methodToolsList   = "tools/list"
+	methodToolsCall   = "tools/call"
 )
 
 var (
 	ErrUnknownServer = errors.New("mcp server is not configured")
 	ErrUnknownTool   = errors.New("no configured mcp server offers the tool")
-	ErrNoReply       = errors.New("mcp server sent no reply to the request")
 )
 
 type MCPClient struct {
-	config   MCPConfig
-	sessions map[string]string
-	started  map[string]bool
-	lastID   int
+	config     MCPConfig
+	transports map[string]mcpTransport
+	started    map[string]bool
+	lastID     int
 }
 
 func NewMCPClient(
 	config MCPConfig,
 ) *MCPClient {
-	return &MCPClient{config: config, sessions: map[string]string{}, started: map[string]bool{}}
+	return &MCPClient{config: config, transports: map[string]mcpTransport{}, started: map[string]bool{}}
 }
 
 func (c *MCPClient) Call(
@@ -86,6 +74,14 @@ func (c *MCPClient) Owner(
 	return "", fmt.Errorf("find owner of %s: %w", tool, ErrUnknownTool)
 }
 
+func (c *MCPClient) Close() error {
+	var failures []error
+	for _, name := range slices.Sorted(maps.Keys(c.transports)) {
+		failures = append(failures, c.transports[name].close())
+	}
+	return errors.Join(failures...)
+}
+
 func (c *MCPClient) offers(
 	ctx context.Context,
 	server string,
@@ -121,23 +117,20 @@ func (c *MCPClient) start(
 	if c.started[server] {
 		return nil
 	}
-	if _, known := c.config[server]; !known {
-		return fmt.Errorf("start %s: %w", server, ErrUnknownServer)
+	transport, err := c.transport(ctx, server)
+	if err != nil {
+		return err
 	}
 	hello := map[string]any{
 		"protocolVersion": protocolVersion,
 		"capabilities":    map[string]any{},
 		"clientInfo":      map[string]any{"name": clientName, "version": clientVersion},
 	}
-	if _, err := c.request(ctx, server, methodInitialize, hello); err != nil {
+	if _, err = c.request(ctx, server, methodInitialize, hello); err != nil {
 		return err
 	}
 	c.started[server] = true
-	response, err := c.send(ctx, server, rpcMessage{JSONRPC: jsonRPCVersion, Method: methodInitialized})
-	if err != nil {
-		return err
-	}
-	return response.Body.Close()
+	return transport.notify(ctx, rpcMessage{JSONRPC: jsonRPCVersion, Method: methodInitialized})
 }
 
 func (c *MCPClient) request(
@@ -149,17 +142,13 @@ func (c *MCPClient) request(
 	result json.RawMessage,
 	err error,
 ) {
-	c.lastID++
-	id := c.lastID
-	response, err := c.send(ctx, server, rpcMessage{JSONRPC: jsonRPCVersion, ID: &id, Method: method, Params: params})
+	transport, err := c.transport(ctx, server)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { err = errors.Join(err, response.Body.Close()) }()
-	if session := response.Header.Get(headerSessionID); session != "" {
-		c.sessions[server] = session
-	}
-	reply, err := readReply(response, id)
+	c.lastID++
+	id := c.lastID
+	reply, err := transport.exchange(ctx, id, rpcMessage{JSONRPC: jsonRPCVersion, ID: &id, Method: method, Params: params})
 	if err != nil {
 		return nil, fmt.Errorf("%s on %s: %w", method, server, err)
 	}
@@ -169,67 +158,41 @@ func (c *MCPClient) request(
 	return reply.Result, nil
 }
 
-func (c *MCPClient) send(
+func (c *MCPClient) transport(
 	ctx context.Context,
 	server string,
-	message rpcMessage,
 ) (
-	response *http.Response,
+	transport mcpTransport,
 	err error,
 ) {
+	if opened, found := c.transports[server]; found {
+		return opened, nil
+	}
 	target, known := c.config[server]
 	if !known {
-		return nil, fmt.Errorf("send to %s: %w", server, ErrUnknownServer)
+		return nil, fmt.Errorf("open %s: %w", server, ErrUnknownServer)
 	}
-	body, err := json.Marshal(message)
-	if err != nil {
-		return nil, fmt.Errorf("send to %s: %w", server, err)
+	if transport, err = openTransport(ctx, server, target); err != nil {
+		return nil, err
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, target.URL, bytes.NewReader(body))
-	if err != nil {
-		return nil, fmt.Errorf("send to %s: %w", server, err)
-	}
-	request.Header.Set(headerContentType, contentTypeJSON)
-	request.Header.Set("Accept", headerAccept)
-	for name, value := range target.Headers {
-		request.Header.Set(name, value)
-	}
-	if session := c.sessions[server]; session != "" {
-		request.Header.Set(headerSessionID, session)
-	}
-	response, err = http.DefaultClient.Do(request)
-	if err != nil {
-		return nil, fmt.Errorf("send to %s: %w", server, err)
-	}
-	if response.StatusCode >= statusMCPRefusedFrom {
-		refusal, readErr := io.ReadAll(response.Body)
-		refused := HookRefusedError{Route: server, Status: response.StatusCode, Body: strings.TrimSpace(string(refusal))}
-		return nil, errors.Join(refused, readErr, response.Body.Close())
-	}
-	return response, nil
+	c.transports[server] = transport
+	return transport, nil
 }
 
-func readReply(
-	response *http.Response,
-	id int,
+func openTransport(
+	ctx context.Context,
+	server string,
+	target MCPServer,
 ) (
-	reply rpcReply,
+	transport mcpTransport,
 	err error,
 ) {
-	if !strings.HasPrefix(response.Header.Get(headerContentType), contentTypeEvents) {
-		err = json.NewDecoder(response.Body).Decode(&reply)
-		return reply, err
+	if target.Command == "" {
+		return &httpTransport{name: server, target: target}, nil
 	}
-	scanner := bufio.NewScanner(response.Body)
-	scanner.Buffer(nil, maxEventBytes)
-	for scanner.Scan() {
-		data, isData := strings.CutPrefix(scanner.Text(), eventDataPrefix)
-		if !isData || json.Unmarshal([]byte(strings.TrimSpace(data)), &reply) != nil {
-			continue
-		}
-		if reply.ID != nil && *reply.ID == id {
-			return reply, nil
-		}
+	started, err := startStdio(ctx, server, target)
+	if err != nil {
+		return nil, err
 	}
-	return rpcReply{}, errors.Join(ErrNoReply, scanner.Err())
+	return started, nil
 }

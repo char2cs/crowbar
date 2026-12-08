@@ -1,3 +1,4 @@
+console.logs: {method: GET, path: "/v0/console/logs"}
 health.get: {method: GET, path: "/v0/health"}
 operation.delete: {method: DELETE, path: "/v0/operations/{id}"}
 perf.get: {method: GET, path: "/v0/system/perf"}

@@ -26,6 +26,8 @@ type Placement struct {
 	Repo         string
 	Repos        map[string]string
 	Provider     string
+	Missing      []string
+	Path         string
 	ClaudeConfig string
 	Host         string
 }
@@ -72,6 +74,8 @@ func (p *Placement) apply(
 		return p.buildRepo(ctx, *fixture.Repo)
 	case fixture.Provider != "":
 		p.Provider = providerScript(fixtures, fixture.Provider)
+	case fixture.MissingCLI != "":
+		p.Missing = append(p.Missing, fixture.MissingCLI)
 	}
 	return nil
 }

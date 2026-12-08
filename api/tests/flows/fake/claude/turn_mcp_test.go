@@ -65,6 +65,8 @@ func TestSplitMCPTool(t *testing.T) {
 	}{
 		{name: "bare", input: "get_review_scope", wantTool: "get_review_scope"},
 		{name: "qualified", input: "crw_git/get_review_scope", wantServer: "crw_git", wantTool: "get_review_scope"},
+		{name: "claude prefixed", input: "mcp__crowbar__set_chat_title", wantServer: "crowbar", wantTool: "set_chat_title"},
+		{name: "claude prefixed without a server", input: "mcp__set_chat_title", wantTool: "set_chat_title"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

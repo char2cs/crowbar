@@ -14,7 +14,7 @@ const (
 	logsDirName = "logs"
 	envHome     = "HOME"
 	envCrowbar  = "CROWBAR_HOME"
-	envPath     = "PATH"
+	EnvPath     = "PATH"
 	envFakes    = "CROWBAR_FLOWS_FAKES"
 	envPairFmt  = "%s=%s"
 	logFileName = "engine.log"
@@ -55,7 +55,7 @@ func (h Home) Env(
 	pairs := map[string]string{
 		envHome:    h.Root,
 		envCrowbar: h.Root,
-		envPath:    providerPath(),
+		EnvPath:    providerPath(),
 	}
 	maps.Copy(pairs, extra)
 	for _, key := range slices.Sorted(maps.Keys(pairs)) {
@@ -65,7 +65,7 @@ func (h Home) Env(
 }
 
 func providerPath() string {
-	path := os.Getenv(envPath)
+	path := os.Getenv(EnvPath)
 	fakes := os.Getenv(envFakes)
 	if fakes == "" {
 		return path

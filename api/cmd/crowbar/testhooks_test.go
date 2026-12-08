@@ -17,6 +17,7 @@ import (
 func TestAnnounceReady(
 	t *testing.T,
 ) {
+	t.Setenv("CROWBAR_HOME", t.TempDir())
 	socket := filepath.Join(t.TempDir(), "e.sock")
 	tests := []struct {
 		name    string
@@ -83,6 +84,7 @@ func TestReadsSegid(
 func TestAnnounceReady_UnbindableSocket(
 	t *testing.T,
 ) {
+	t.Setenv("CROWBAR_HOME", t.TempDir())
 	var out bytes.Buffer
 	require.Error(t, announceReady(&out, "unix://"+filepath.Join(t.TempDir(), "absent", "e.sock")))
 	assert.Empty(t, out.String())

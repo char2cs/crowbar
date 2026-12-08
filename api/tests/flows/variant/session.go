@@ -16,6 +16,7 @@ type Session struct {
 	Scope      *Scope
 	Resolver   Resolver
 	Link       Link
+	Streams    Streams
 	Commands   Commands
 	Hosts      map[string]Host
 	Faults     Faults

@@ -72,6 +72,11 @@ func (l Live) assemble(
 	if placement.Host, err = l.mainHostFlag(ctx, job.Scenario.Given); err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
+	if len(placement.Missing) > 0 {
+		if placement.Path, err = engine.PrunePath(workdir, placement.Missing); err != nil {
+			return Session{}, fmt.Errorf("assemble: %w", err)
+		}
+	}
 	if job.Case.Variant == scenario.VariantProviderHang {
 		placement.Provider = providerScript(l.config.Fixtures, string(script.KindHang))
 	}
@@ -140,6 +145,7 @@ func (l Live) connect(
 		Root:       placement.Root(),
 		Resolver:   l.config.Resolver,
 		Link:       link,
+		Streams:    link,
 		Commands:   cli,
 		Faults:     fault.NewInjector(fault.NewKill9(host, watch, fault.KillGroup, kill9Wait), fault.NewRestart(host), dropHandler(drop), fault.NewEngineError(locateEngine(host))),
 		Health:     hostHealth{host: host},
@@ -194,6 +200,9 @@ func (l Live) specFor(
 	if placement.Provider != "" {
 		env[script.EnvScript] = placement.Provider
 		env[engine.EnvClaudeConfig] = placement.ClaudeConfig
+	}
+	if placement.Path != "" {
+		env[engine.EnvPath] = placement.Path
 	}
 	return engine.Spec{
 		Binary:   l.config.Binary,

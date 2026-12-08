@@ -381,6 +381,31 @@ func TestLiveProviderScriptReachesTheEngineEnvironment(t *testing.T) {
 	}
 }
 
+func TestLiveMissingCLIIsRemovedFromTheEnginePath(t *testing.T) {
+	fakes := t.TempDir()
+	for _, name := range []string{"claude", "codex"} {
+		require.NoError(t, os.WriteFile(filepath.Join(fakes, name), []byte("#!/bin/sh\n"), 0o700))
+	}
+	t.Setenv("CROWBAR_FLOWS_FAKES", fakes)
+	t.Setenv("PATH", t.TempDir())
+	tests := []struct {
+		name  string
+		given []scenario.Fixture
+		want  []string
+	}{
+		{name: "nothing missing", given: nil},
+		{name: "claude missing", given: []scenario.Fixture{{MissingCLI: "claude"}}, want: []string{"codex"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := newLiveRig(t)
+			session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady, tc.given...))
+			requirePruned(t, rig.specs[0].Env, tc.want)
+			require.NoError(t, session.Close(context.Background()))
+		})
+	}
+}
+
 func TestLiveKeepPreservesTheEngineLogAndStreamCapture(t *testing.T) {
 	rig := newLiveRig(t)
 	session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
@@ -584,5 +609,30 @@ func TestLiveLaunchesTheShellOnShellSurfaces(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			checkLaunch(t, tc)
 		})
+	}
+}
+
+func requirePrunedDir(
+	t *testing.T,
+	dir string,
+	want []string,
+) {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	require.Len(t, entries, len(want))
+	require.Equal(t, want[0], entries[0].Name())
+}
+
+func requirePruned(
+	t *testing.T,
+	env map[string]string,
+	want []string,
+) {
+	t.Helper()
+	path, pruned := env[engine.EnvPath]
+	require.Equal(t, want != nil, pruned)
+	if pruned {
+		requirePrunedDir(t, filepath.SplitList(path)[0], want)
 	}
 }

@@ -11,6 +11,7 @@ var ErrNoDeadline = errors.New("scenario: wait-for needs a positive deadline")
 
 type WaitFor struct {
 	Event    string         `yaml:"event"`
+	Scope    string         `yaml:"scope"`
 	Deadline time.Duration  `yaml:"deadline"`
 	Match    map[string]any `yaml:"match"`
 }
