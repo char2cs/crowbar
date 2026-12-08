@@ -17,6 +17,8 @@ const (
 	whatPrevious  = "previous version of %s"
 	segmentBanned = `/\`
 	hiddenPrefix  = "."
+
+	pointerSeparator = "\n"
 )
 
 type bundleVersions struct {
@@ -180,8 +182,6 @@ func syncDir(
 	}
 	return errors.Join(handle.Sync(), handle.Close())
 }
-
-const pointerSeparator = "\n"
 
 func encodePointer(
 	current string,

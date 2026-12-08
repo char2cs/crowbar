@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
 func (v *bundleVersions) unpack(
@@ -19,8 +20,9 @@ func (v *bundleVersions) unpack(
 	err error,
 ) {
 	target := v.versionDir(id, version)
-	if _, statErr := os.Stat(target); statErr == nil {
-		return "", nil
+	reuse, err := v.clearStale(id, version, target)
+	if err != nil || reuse {
+		return "", err
 	}
 	if err = os.MkdirAll(v.idDir(id), dirMode); err != nil {
 		return "", err
@@ -36,6 +38,37 @@ func (v *bundleVersions) unpack(
 		return "", errors.Join(err, os.RemoveAll(partial))
 	}
 	return target, syncDir(v.idDir(id))
+}
+
+func (v *bundleVersions) clearStale(
+	id domain.ExtensionID,
+	version string,
+	target string,
+) (
+	live bool,
+	err error,
+) {
+	if _, statErr := os.Stat(target); errors.Is(statErr, os.ErrNotExist) {
+		return false, nil
+	}
+	current, err := v.liveVersion(id)
+	if err != nil || current == version {
+		return current == version, err
+	}
+	return false, os.RemoveAll(target)
+}
+
+func (v *bundleVersions) liveVersion(
+	id domain.ExtensionID,
+) (
+	string,
+	error,
+) {
+	live, err := v.Current(id)
+	if errors.Is(err, model.ErrNotFound) {
+		return "", nil
+	}
+	return live, err
 }
 
 func fillPartial(

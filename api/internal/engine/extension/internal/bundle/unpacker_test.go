@@ -332,6 +332,29 @@ func TestInstall_SameVersionTwiceIsIdempotent(t *testing.T) {
 	require.Equal(t, first, second)
 }
 
+func TestInstall_ReplacesLeftoverSameVersionDir(t *testing.T) {
+	unpacker, home := newUnpacker(t, &fakeCompiler{})
+	install(t, unpacker, "1.0.0")
+	dying := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{dies: true})
+	var done sync.WaitGroup
+	done.Go(func() {
+		_, _ = dying.Install(context.Background(), write(t, good("2.0.0").build(t)))
+	})
+	done.Wait()
+	other := good("2.0.0")
+	other.wasm = "other-"
+
+	_, err := unpacker.Install(context.Background(), write(t, other.build(t)))
+
+	require.NoError(t, err)
+	require.Equal(t, "2.0.0", current(t, unpacker))
+	for name, want := range other.files() {
+		got, readErr := os.ReadFile(filepath.Join(home, "demo", "2.0.0", name))
+		require.NoError(t, readErr)
+		require.Equal(t, want, string(got))
+	}
+}
+
 func TestInstall_KillAtEachStepLeavesOldOrNew(t *testing.T) {
 	tests := []struct {
 		name     string
