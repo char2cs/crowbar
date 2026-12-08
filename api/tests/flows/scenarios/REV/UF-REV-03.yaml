@@ -1,0 +1,106 @@
+id: UF-REV-03
+surfaces: [api]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-open]
+given:
+  - space: main
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
+when:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a140000-0000-4000-8000-000000000003
+        provider: claude
+        ownWorktree: true
+        branch: feature/review
+      expect: {status: 201}
+  - get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a140000-0000-4000-8000-000000000003
+    capture: {workspaceId: /workspaceId}
+  - post:
+      action: document.put
+      args: {workspaceId: "${workspaceId}", path: notes.txt, content: "alpha\nbeta\n"}
+      expect: {status: 200}
+  - post:
+      action: chat.git.stage
+      args: {chatId: 7a140000-0000-4000-8000-000000000003, paths: [notes.txt]}
+      expect: {status: 200}
+  - post:
+      action: chat.git.commit
+      args: {chatId: 7a140000-0000-4000-8000-000000000003, subject: add-notes}
+      expect: {status: 200}
+  - id: open
+    post:
+      action: review.thread.open
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        wsId: "${workspaceId}"
+        filePath: notes.txt
+        line: 1
+        side: new
+        author: reviewer
+        body: first comment
+      expect: {status: 201, filePath: notes.txt, resolved: false}
+    capture: {threadId: /id, messageId: /messageId}
+  - post:
+      action: review.thread.reply
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        wsId: "${workspaceId}"
+        threadId: "${threadId}"
+        author: reviewer
+        body: a reply
+      expect: {status: 200}
+  - post:
+      action: review.thread.message.edit
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        wsId: "${workspaceId}"
+        threadId: "${threadId}"
+        messageId: "${messageId}"
+        body: first comment edited
+      expect: {status: 200}
+  - post:
+      action: review.thread.resolve
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        wsId: "${workspaceId}"
+        threadId: "${threadId}"
+        isResolved: true
+      expect: {status: 200, resolved: true}
+then:
+  - get:
+      action: review.thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        wsId: "${workspaceId}"
+        threadId: "${threadId}"
+      expect: {resolved: true, body: first comment edited}
+  - get:
+      action: review.thread.list
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        wsId: "${workspaceId}"
+      expect: {status: 200}

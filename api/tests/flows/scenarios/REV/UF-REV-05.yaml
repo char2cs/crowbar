@@ -1,0 +1,49 @@
+id: UF-REV-05
+surfaces: [api]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-strategy]
+given:
+  - space: main
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
+when:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a140000-0000-4000-8000-000000000005
+        provider: claude
+        ownWorktree: true
+        branch: feature/review
+      expect: {status: 201}
+  - get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a140000-0000-4000-8000-000000000005
+    capture: {workspaceId: /workspaceId}
+  - id: strategy
+    post:
+      action: chat.review.update
+      args: {chatId: 7a140000-0000-4000-8000-000000000005, mergeStrategy: squash}
+      expect: {status: 200, mergeStrategy: squash}
+  - post:
+      action: chat.review.update
+      args: {chatId: 7a140000-0000-4000-8000-000000000005, mergeStrategy: rebase}
+      expect: {status: 200, mergeStrategy: rebase}
+then:
+  - get:
+      action: chat.review.get
+      args: {chatId: 7a140000-0000-4000-8000-000000000005}
+      expect: {status: 200, mergeStrategy: rebase}
