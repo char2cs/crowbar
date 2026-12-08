@@ -1,30 +1,48 @@
 id: UF-TOL-03
 surfaces: [api]
-variants: [steady, ext-off, ext-crash, engine-kill9-prompt]
+variants: [steady, ext-off, ext-crash, engine-kill9-branch]
 given:
   - space: main
-  - repo: {commits: 2, origin: true}
-  - provider: claude-tool
+  - repo: {name: app, commits: 2, origin: true}
+  - provider: claude-echo
 when:
-  - post:
-      action: home.thread.create
-      args: {id: 7a130000-0000-4000-8000-000000000003, provider: claude}
-      expect: {status: 201}
-  - id: prompt
+  - id: repo
     post:
-      action: home.thread.prompt
+      action: repo.import
       args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - post:
+      action: repo.folder.create
+      args: {projectId: "${space.main.id}", repoId: "${repoId}", name: Tools}
+      expect: {status: 201}
+    capture: {folderId: /folder/id}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
         id: 7a130000-0000-4000-8000-000000000003
-        text: rename the branch to widget-refactor
-        clientRequestId: 7a130000-0000-4000-8000-a00000000003
+        provider: claude
+        ownWorktree: true
+        branch: feature/tools
+        parentId: "${folderId}"
+      expect: {status: 201}
+  - id: branch
+    post:
+      action: thread.branch
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-000000000003
+        branch: widget-refactor
       expect: {status: 200}
-  - wait-for: {event: turn.finished, deadline: 60s}
 then:
   - get:
-      action: home.thread.get
-      args: {id: 7a130000-0000-4000-8000-000000000003}
-      expect: {id: 7a130000-0000-4000-8000-000000000003, working: false}
-  - get:
-      action: thread.row.list
-      args: {chatId: 7a130000-0000-4000-8000-000000000003}
-      expect: {status: 200, more: false}
+      action: repo.workspace.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 200, /0/branch: widget-refactor}
