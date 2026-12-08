@@ -3,11 +3,23 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 )
 
-const readyLineFormat = "crowbar: ready address=%s\n"
+const (
+	readyLineFormat = "crowbar: ready address=%s\n"
+	segidPath       = "/testhooks/segid"
+	chatQuery       = "chat"
+	versionPrefix   = "/v0/"
+	chatsSegment    = "/chats/"
+	segidField      = "segid"
+)
 
 func announceReady(
 	w io.Writer,
@@ -21,4 +33,47 @@ func announceReady(
 		return fmt.Errorf("announce ready: %w", err)
 	}
 	return nil
+}
+
+func readsSegid(
+	next http.Handler,
+) http.Handler {
+	return http.HandlerFunc(func(
+		w http.ResponseWriter,
+		r *http.Request,
+	) {
+		if r.URL.Path != segidPath {
+			next.ServeHTTP(w, r)
+			return
+		}
+		chat := r.URL.Query().Get(chatQuery)
+		if r.Method != http.MethodGet || !isChatPath(chat) {
+			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+			return
+		}
+		read := r.Clone(r.Context())
+		read.URL.Path = chat
+		read.URL.RawPath = ""
+		read.URL.RawQuery = ""
+		recorded := httptest.NewRecorder()
+		next.ServeHTTP(recorded, read)
+		var found struct {
+			LiveRunnerID string `json:"liveRunnerId"`
+		}
+		if recorded.Code != http.StatusOK || json.Unmarshal(recorded.Body.Bytes(), &found) != nil {
+			http.Error(w, http.StatusText(http.StatusBadGateway), http.StatusBadGateway)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(map[string]string{segidField: found.LiveRunnerID}); err != nil {
+			slog.Error("testhooks: segid reply not written", "err", err)
+		}
+	})
+}
+
+func isChatPath(
+	path string,
+) bool {
+	versioned := strings.HasPrefix(path, versionPrefix)
+	return versioned && strings.Contains(path, chatsSegment)
 }

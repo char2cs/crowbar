@@ -40,7 +40,7 @@ func interpose(
 	if err != nil {
 		return "", fmt.Errorf("interpose: listen %s: %w", front, err)
 	}
-	server := &http.Server{Handler: new(faults).wrap(forwardTo(socket)), ReadHeaderTimeout: headerTimeout}
+	server := &http.Server{Handler: new(faults).wrap(readsSegid(forwardTo(socket))), ReadHeaderTimeout: headerTimeout}
 	go serveHooks(server, listener)
 	return unixScheme + front, nil
 }
