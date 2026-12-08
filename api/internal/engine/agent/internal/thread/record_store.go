@@ -103,6 +103,16 @@ func (r *RecordStore) Get(
 	return r.rows.find(ctx, id)
 }
 
+func (r *RecordStore) Deleted(
+	ctx context.Context,
+	id string,
+) (
+	bool,
+	error,
+) {
+	return r.rows.deleted(ctx, id)
+}
+
 func (r *RecordStore) List(
 	ctx context.Context,
 ) (

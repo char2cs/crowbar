@@ -15,6 +15,8 @@ type RecordCreate struct {
 	Cwd        string
 	Surface    string
 	ProviderID string
+	State      string
+	Prompt     string
 	Now        time.Time
 }
 
@@ -43,6 +45,8 @@ func (c RecordCreate) EmitEvent(
 		Cwd:        c.Cwd,
 		Surface:    c.Surface,
 		ProviderID: c.ProviderID,
+		State:      c.State,
+		Prompt:     c.Prompt,
 		CreatedAt:  c.Now,
 	}
 }
