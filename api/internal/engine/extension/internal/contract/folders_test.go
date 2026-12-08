@@ -1,0 +1,506 @@
+package contract_test
+
+import (
+	"context"
+	"encoding/json"
+	"io/fs"
+	"maps"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+const (
+	gitOwner    domain.ExtensionID    = "git"
+	spaceID                           = "space-1"
+	spaceRoot                         = "/work"
+	allocated                         = "/home/u/.crowbar/spaces/space-1/git/feat.1"
+	callKey     domain.IdempotencyKey = "call-1"
+	openedOp                          = "op-1"
+	repoKey                           = "repo:/work/a"
+	worktreeKey                       = "wt:/a"
+	threadOne   domain.ThreadID       = "thread-1"
+	threadTwo   domain.ThreadID       = "thread-2"
+)
+
+type moveCall struct {
+	thread domain.ThreadID
+	key    model.FolderKey
+}
+
+type ignoreCall struct {
+	key      model.FolderKey
+	patterns []string
+}
+
+type allocateCall struct {
+	hint    string
+	retryOf model.FolderKey
+}
+
+type world struct {
+	folders        []folder.Folder
+	listErr        error
+	upserts        []model.FolderSpec
+	upsertRevs     []uint64
+	upsertErr      error
+	removes        []model.FolderKey
+	removeErr      error
+	ignores        []ignoreCall
+	ignoreErr      error
+	icons          [][]byte
+	iconErr        error
+	allocations    []allocateCall
+	allocateErr    error
+	threads        []model.ThreadInfo
+	moves          []moveCall
+	moveErr        error
+	spaces         []space.Space
+	spaceErr       error
+	resolves       map[string]string
+	allocatedDirs  map[string]bool
+	granted        map[string]bool
+	operation      string
+	prepare        bool
+	createdThreads map[domain.ThreadID]bool
+	createdFolders map[model.FolderKey]bool
+	recorded       []model.FolderKey
+	writes         *contract.KeyedWrites
+}
+
+func newWorld() *world {
+	return &world{
+		spaces:         []space.Space{{ID: spaceID, Name: "Work", Root: spaceRoot}},
+		resolves:       map[string]string{"/": "/", spaceRoot: spaceRoot},
+		allocatedDirs:  map[string]bool{allocated: true},
+		granted:        map[string]bool{},
+		createdThreads: map[domain.ThreadID]bool{},
+		createdFolders: map[model.FolderKey]bool{},
+		writes:         newContract().KeyedWrites(callKey),
+	}
+}
+
+func (w *world) List(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	[]folder.Folder,
+	error,
+) {
+	return w.folders, w.listErr
+}
+
+func (w *world) Upsert(
+	_ context.Context,
+	_ domain.ExtensionID,
+	spec model.FolderSpec,
+	expectedRev uint64,
+) (
+	folder.Folder,
+	error,
+) {
+	w.upserts = append(w.upserts, spec)
+	w.upsertRevs = append(w.upsertRevs, expectedRev)
+	written := folder.Restore(folder.Folder{
+		ID: "id-" + string(spec.Key), Space: spec.SpaceID, OwnerKey: string(spec.Key), Path: spec.Path,
+		Style: spec.Style, State: spec.State, Rev: expectedRev + 1,
+	}, folder.ExtensionOwner(gitOwner), spec.ForThread)
+	for _, parent := range w.folders {
+		if model.FolderKey(parent.OwnerKey) == spec.Parent {
+			written.Parent = parent.ID
+		}
+	}
+	return written, w.upsertErr
+}
+
+func (w *world) Remove(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	key model.FolderKey,
+) error {
+	w.removes = append(w.removes, key)
+	return w.removeErr
+}
+
+func (w *world) SetIgnorePatterns(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	key model.FolderKey,
+	patterns []string,
+) error {
+	w.ignores = append(w.ignores, ignoreCall{key: key, patterns: patterns})
+	return w.ignoreErr
+}
+
+func (w *world) PutIcon(
+	_ context.Context,
+	image []byte,
+) (
+	string,
+	error,
+) {
+	w.icons = append(w.icons, image)
+	return "image:abc", w.iconErr
+}
+
+func (w *world) AllocatePath(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	hint string,
+	retryOf model.FolderKey,
+) (
+	string,
+	error,
+) {
+	w.allocations = append(w.allocations, allocateCall{hint: hint, retryOf: retryOf})
+	return allocated, w.allocateErr
+}
+
+func (w *world) Get(
+	_ context.Context,
+	id string,
+) (
+	space.Space,
+	error,
+) {
+	for _, one := range w.spaces {
+		if one.ID == id {
+			return one, w.spaceErr
+		}
+	}
+	return space.Space{}, model.NotFound{What: "space " + id}
+}
+
+func (w *world) ListSpaces(
+	_ context.Context,
+) (
+	[]space.Space,
+	error,
+) {
+	return w.spaces, w.spaceErr
+}
+
+func (w *world) ListThreads(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ model.FolderKey,
+) (
+	[]model.ThreadInfo,
+	error,
+) {
+	return w.threads, nil
+}
+
+func (w *world) Move(
+	_ context.Context,
+	_ domain.ExtensionID,
+	id domain.ThreadID,
+	key model.FolderKey,
+	_ string,
+	_ json.RawMessage,
+) error {
+	w.moves = append(w.moves, moveCall{thread: id, key: key})
+	return w.moveErr
+}
+
+func (w *world) EvalSymlinks(
+	path string,
+) (
+	string,
+	error,
+) {
+	resolved, found := w.resolves[path]
+	if !found {
+		return "", fs.ErrNotExist
+	}
+	return resolved, nil
+}
+
+func (w *world) Exists(
+	path string,
+) bool {
+	_, found := w.resolves[path]
+	return found
+}
+
+func (w *world) Allocated(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	path string,
+) (
+	bool,
+	error,
+) {
+	return w.allocatedDirs[path], nil
+}
+
+func (w *world) CoversPath(
+	_ context.Context,
+	_ domain.ExtensionID,
+	path string,
+) bool {
+	return w.granted[path]
+}
+
+func (w *world) Writes(
+	_ context.Context,
+) *contract.KeyedWrites {
+	return w.writes
+}
+
+func (w *world) OpenOperation(
+	_ context.Context,
+) string {
+	return w.operation
+}
+
+func (w *world) InPrepare(
+	_ context.Context,
+) bool {
+	return w.prepare
+}
+
+func (w *world) CreatedThread(
+	_ context.Context,
+	id domain.ThreadID,
+) bool {
+	return w.createdThreads[id]
+}
+
+func (w *world) CreatedFolder(
+	_ context.Context,
+	key model.FolderKey,
+) bool {
+	return w.createdFolders[key]
+}
+
+func (w *world) RecordFolder(
+	_ context.Context,
+	key model.FolderKey,
+) {
+	w.recorded = append(w.recorded, key)
+}
+
+type threadReader struct{ world *world }
+
+func (r threadReader) Get(
+	_ context.Context,
+	id domain.ThreadID,
+) (
+	model.ThreadInfo,
+	error,
+) {
+	return model.ThreadInfo{ID: id}, nil
+}
+
+func (r threadReader) List(
+	ctx context.Context,
+	owner domain.ExtensionID,
+	space string,
+	key model.FolderKey,
+) (
+	[]model.ThreadInfo,
+	error,
+) {
+	return r.world.ListThreads(ctx, owner, space, key)
+}
+
+type spaceReader struct{ world *world }
+
+func (r spaceReader) Get(
+	ctx context.Context,
+	id string,
+) (
+	space.Space,
+	error,
+) {
+	return r.world.Get(ctx, id)
+}
+
+func (r spaceReader) List(
+	ctx context.Context,
+) (
+	[]space.Space,
+	error,
+) {
+	return r.world.ListSpaces(ctx)
+}
+
+func (w *world) api() *contract.Folders {
+	return w.apiWithPaths(w)
+}
+
+func (w *world) apiWithPaths(
+	paths contract.FoldersPaths,
+) *contract.Folders {
+	return contract.NewFolders(gitOwner, contract.FoldersPorts{
+		Lister: w, Writer: w, Ignore: w, Icons: w, Allocator: w,
+		Threads: threadReader{world: w}, Mover: w, Spaces: spaceReader{world: w},
+		Paths: paths, Allocations: w, Grants: w, Call: w, Creations: w,
+	})
+}
+
+func (w *world) ctx(
+	t *testing.T,
+	origin domain.Origin,
+	edit func(*model.Context),
+) context.Context {
+	t.Helper()
+	built := model.Context{SpaceID: spaceID, SpaceRoot: spaceRoot, Origin: origin, IdempotencyKey: callKey}
+	if edit != nil {
+		edit(&built)
+	}
+	return contract.Bind(context.Background(), built)
+}
+
+func (w *world) userCtx(
+	t *testing.T,
+) context.Context {
+	t.Helper()
+	return w.ctx(t, domain.UserOrigin(), nil)
+}
+
+func storedFolder(
+	key string,
+	path string,
+	state folder.State,
+	forThread domain.ThreadID,
+) folder.Folder {
+	return folder.Restore(folder.Folder{
+		ID: "id-" + key, Space: spaceID, OwnerKey: key, Path: path, State: state, Rev: 3,
+	}, folder.ExtensionOwner(gitOwner), forThread)
+}
+
+func readySpec(
+	key string,
+	path string,
+) runtime.FolderSpec {
+	return runtime.FolderSpec{
+		SpaceId: spaceID, Key: key, Path: &path,
+		Style: runtime.Style{Font: runtime.FontText, TitleFrom: runtime.TitleFromLabel, Label: key},
+		State: runtime.FolderStateReady{},
+	}
+}
+
+func wiredError(
+	t *testing.T,
+	err runtime.Error,
+) runtime.Error {
+	t.Helper()
+	require.NotNil(t, err, "the call should have failed")
+	return err
+}
+
+func (w *world) arrange(
+	edits ...func(*world),
+) *world {
+	for _, edit := range edits {
+		edit(w)
+	}
+	return w
+}
+
+func withFolders(
+	stored ...folder.Folder,
+) func(*world) {
+	return func(w *world) { w.folders = stored }
+}
+
+func withThreads(
+	held ...model.ThreadInfo,
+) func(*world) {
+	return func(w *world) { w.threads = held }
+}
+
+func withResolves(
+	resolves map[string]string,
+) func(*world) {
+	return func(w *world) { maps.Copy(w.resolves, resolves) }
+}
+
+func withGranted(
+	path string,
+) func(*world) {
+	return func(w *world) { w.granted[path] = true }
+}
+
+func withOpenOperation() func(*world) {
+	return func(w *world) { w.operation = openedOp }
+}
+
+func withPrepare(
+	created model.FolderKey,
+) func(*world) {
+	return func(w *world) {
+		w.prepare = true
+		w.createdFolders[created] = true
+	}
+}
+
+func withCreatedThread(
+	id domain.ThreadID,
+) func(*world) {
+	return func(w *world) { w.createdThreads[id] = true }
+}
+
+func TestFoldersAreAnImportsMember(t *testing.T) {
+	w := newWorld()
+
+	imports := runtime.Host{Folders: w.api(), Spaces: contract.NewSpaces(spaceReader{world: w})}
+
+	require.NotNil(t, imports.Folders)
+	require.NotNil(t, imports.Spaces)
+}
+
+func TestFoldersNeedACallContext(t *testing.T) {
+	w := newWorld()
+
+	result, err := w.api().Remove(context.Background(), spaceID, repoKey)
+
+	require.NoError(t, err)
+	require.IsType(t, runtime.ErrorFailed{}, wiredError(t, result.Err))
+}
+
+func userOrigin(
+	t *testing.T,
+) domain.Origin {
+	t.Helper()
+	return domain.UserOrigin()
+}
+
+func eventOrigin(
+	t *testing.T,
+) domain.Origin {
+	t.Helper()
+	return mustOrigin(t, domain.OriginKindEvent, "fs.changed")
+}
+
+func agentOrigin(
+	t *testing.T,
+) domain.Origin {
+	t.Helper()
+	return mustOrigin(t, domain.OriginKindAgent, "claude")
+}
+
+type plainError string
+
+func (e plainError) Error() string { return string(e) }
+
+func assertErr(
+	text string,
+) error {
+	return plainError(text)
+}
