@@ -3,7 +3,7 @@ surfaces: [api]
 variants: [steady]
 given:
   - space: main
-  - provider: claude-hang
+  - provider: claude-long
 when:
   - post:
       action: home.thread.create
