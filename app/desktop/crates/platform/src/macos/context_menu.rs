@@ -12,7 +12,7 @@ pub use menu_row::MenuRow;
 
 use crate::macos::appkit_parent::AppkitParent;
 use crate::macos::context_menu::menu_pick::MenuPick;
-use crate::macos::frost::Frost;
+use crate::macos::host_window::Frost;
 
 #[derive(Debug)]
 pub struct ContextMenu {
