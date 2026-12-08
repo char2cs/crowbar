@@ -1,0 +1,72 @@
+.PHONY: check-tools fetch bindings build ui pack extkit clean
+
+SHELL := bash
+.SHELLFLAGS := -euo pipefail -c
+
+TINYGO_VERSION := 0.40.1
+TINYGO_GOTOOLCHAIN := go1.25.5
+WASM_TOOLS_VERSION := 1.263.0
+WIT_BINDGEN_VERSION := 0.53.1
+WIT_BINDGEN_GO_VERSION := v0.7.0
+
+WIT_VERSION := 1.0.0
+EXTKIT_VERSION := 1.0.0
+PANE_SDK_VERSION := 1.0.0
+WIT_WORLD := crowbar:extension/extension@$(WIT_VERSION)
+
+MANIFEST := crowbar.extension.yaml
+UI_DIR := ui
+ID = $(shell sed -n 's/^id:[[:space:]]*\([^[:space:]#]*\).*/\1/p' $(MANIFEST))
+VERSION = $(shell sed -n 's/^version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' $(MANIFEST))
+BINDINGS := internal/bindings
+
+ROOT := $(abspath ../..)
+ARTIFACT := $(ROOT)/tools/scripts/artifact.sh
+export ARTIFACT_DIR := $(or $(ARTIFACT_DIR),$(ROOT)/.artifacts)
+WORK := $(ARTIFACT_DIR)/.work/git
+STAGE := $(WORK)/stage
+PACKAGES := $(WORK)/package
+
+check-tools:
+	tinygo version | grep -q '^tinygo version $(TINYGO_VERSION) '
+	wasm-tools --version | grep -q '^wasm-tools $(WASM_TOOLS_VERSION)'
+	wit-bindgen --version | grep -q '^wit-bindgen-cli $(WIT_BINDGEN_VERSION)$$'
+
+fetch: check-tools
+	rm -rf $(WORK)/wit $(WORK)/crowbar-extension
+	mkdir -p $(WORK)/wit $(WORK)/crowbar-extension
+	wasm-tools component wit "$$($(ARTIFACT) resolve wit crowbar-extension $(WIT_VERSION))" --out-dir $(WORK)/crowbar-extension
+	printf 'package crowbar:fetch@0.0.0;\n\nworld fetch {\n  include $(WIT_WORLD);\n}\n' >$(WORK)/wit/world.wit
+	cp wkg.toml $(WORK)/wkg.toml
+	if [ -f wkg.lock ]; then cp wkg.lock $(WORK)/wkg.lock; fi
+	cd $(WORK) && wkg fetch wit
+	sed "/^#/d" $(WORK)/wkg.lock >wkg.lock
+
+bindings: fetch
+	rm -rf $(BINDINGS)
+	go run go.bytecodealliance.org/cmd/wit-bindgen-go@$(WIT_BINDGEN_GO_VERSION) generate -w $(WIT_WORLD) -o $(BINDINGS) -p "$$(go list -m)/$(BINDINGS)" $(WORK)/wit
+
+build: bindings
+	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo build -target=wasip2 -no-debug -wit-package $(WORK)/wit -wit-world $(WIT_WORLD) -o $(WORK)/extension.wasm .
+	wasm-tools validate $(WORK)/extension.wasm
+
+ui: fetch
+	if [ -f $(UI_DIR)/package.json ]; then $(ARTIFACT) resolve pane-sdk pane-sdk $(PANE_SDK_VERSION) >/dev/null && cd $(UI_DIR) && bun install && bun run build; fi
+
+pack: build ui
+	rm -rf $(STAGE)
+	mkdir -p $(STAGE)/tools $(STAGE)/events
+	cp $(WORK)/extension.wasm $(STAGE)/extension.wasm
+	cp tools/*.schema.json $(STAGE)/tools/
+	cp events/*.schema.json $(STAGE)/events/
+	if [ -d $(UI_DIR)/dist ]; then cp -R $(UI_DIR)/dist $(STAGE)/ui; fi
+	scripts/pack.sh $(MANIFEST) $(STAGE) $(PACKAGES)
+
+extkit: pack
+	mkdir -p $(WORK)/extkit
+	cp "$$($(ARTIFACT) resolve extkit extkit $(EXTKIT_VERSION))" $(WORK)/extkit/extkit.test
+	chmod +x $(WORK)/extkit/extkit.test
+	$(WORK)/extkit/extkit.test -extension=$(PACKAGES)/$(ID)-$(VERSION).crowbar-ext
+
+clean:
+	rm -rf $(WORK) $(BINDINGS)
