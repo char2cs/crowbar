@@ -28,7 +28,7 @@ func (c processChild) Read(
 		return succeeded[*runtime.ProcessChunk](nil), nil
 	}
 	if err != nil {
-		return failed[*runtime.ProcessChunk](err), nil
+		return brokerFailed[*runtime.ProcessChunk](err), nil
 	}
 	wired := wireChunk(chunk)
 	return succeeded(&wired), nil
@@ -42,10 +42,10 @@ func (c processChild) Wait(
 ) {
 	code, err := c.proc.Wait(ctx)
 	if err != nil {
-		return failed[int32](err), nil
+		return brokerFailed[int32](err), nil
 	}
 	if code < math.MinInt32 || code > math.MaxInt32 {
-		return failed[int32](model.Failed{Reason: exitReason}), nil
+		return brokerFailed[int32](model.Failed{Reason: exitReason}), nil
 	}
 	return succeeded(int32(code)), nil
 }

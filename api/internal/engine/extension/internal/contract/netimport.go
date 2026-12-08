@@ -46,7 +46,7 @@ func (n *Netimport) Fetch(
 ) {
 	res, err := n.fetch(ctx, req)
 	if err != nil {
-		return failed[runtime.NetResponse](err), nil
+		return brokerFailed[runtime.NetResponse](err), nil
 	}
 	return succeeded(wireResponse(res)), nil
 }

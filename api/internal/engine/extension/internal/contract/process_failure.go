@@ -9,15 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
-func succeeded[O any](
-	value O,
-) (
-	result runtime.Result[O, runtime.Error],
-) {
-	return runtime.Result[O, runtime.Error]{Ok: value}
-}
-
-func failed[O any](
+func brokerFailed[O any](
 	err error,
 ) (
 	result runtime.Result[O, runtime.Error],

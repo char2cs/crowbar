@@ -243,14 +243,14 @@ func TestGateRequire(t *testing.T) {
 
 			call, err := h.gate(tt.grants).Require(h.ctx(), tt.capabilities...)
 
-			requireOutcome(t, err, tt.wantErr)
+			requireGateOutcome(t, err, tt.wantErr)
 			require.Equal(t, h.space, call.SpaceRoot)
 			require.Equal(t, repeatTrace(tt.wantLeases), h.leases.traces)
 		})
 	}
 }
 
-func requireOutcome(
+func requireGateOutcome(
 	t *testing.T,
 	err error,
 	want string,

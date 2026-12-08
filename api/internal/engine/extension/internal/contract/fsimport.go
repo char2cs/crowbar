@@ -41,14 +41,14 @@ func (f *Fsimport) Read(
 ) {
 	scope, err := f.reading(ctx)
 	if err != nil {
-		return failed[[]uint8](err), nil
+		return brokerFailed[[]uint8](err), nil
 	}
 	if offset > math.MaxInt64 {
-		return failed[[]uint8](model.Invalid{Reason: offsetReason}), nil
+		return brokerFailed[[]uint8](model.Invalid{Reason: offsetReason}), nil
 	}
 	data, err := f.broker.Read(scope, path, int64(offset), int64(length))
 	if err != nil {
-		return failed[[]uint8](err), nil
+		return brokerFailed[[]uint8](err), nil
 	}
 	return succeeded(data), nil
 }
@@ -63,7 +63,7 @@ func (f *Fsimport) Write(
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return failed[runtime.Unit](err), nil
+		return brokerFailed[runtime.Unit](err), nil
 	}
 	return unit(f.broker.Write(scope, path, data)), nil
 }
@@ -77,11 +77,11 @@ func (f *Fsimport) List(
 ) {
 	scope, err := f.reading(ctx)
 	if err != nil {
-		return failed[[]runtime.FsEntry](err), nil
+		return brokerFailed[[]runtime.FsEntry](err), nil
 	}
 	entries, err := f.broker.List(scope, path)
 	if err != nil {
-		return failed[[]runtime.FsEntry](err), nil
+		return brokerFailed[[]runtime.FsEntry](err), nil
 	}
 	wired := make([]runtime.FsEntry, 0, len(entries))
 	for _, entry := range entries {
@@ -99,11 +99,11 @@ func (f *Fsimport) Stat(
 ) {
 	scope, err := f.reading(ctx)
 	if err != nil {
-		return failed[runtime.FsEntry](err), nil
+		return brokerFailed[runtime.FsEntry](err), nil
 	}
 	entry, err := f.broker.Stat(scope, path)
 	if err != nil {
-		return failed[runtime.FsEntry](err), nil
+		return brokerFailed[runtime.FsEntry](err), nil
 	}
 	return succeeded(wireEntry(entry)), nil
 }
@@ -118,7 +118,7 @@ func (f *Fsimport) Remove(
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return failed[runtime.Unit](err), nil
+		return brokerFailed[runtime.Unit](err), nil
 	}
 	return unit(f.broker.Remove(scope, path, brokerDepth(depth))), nil
 }
@@ -133,7 +133,7 @@ func (f *Fsimport) Rename(
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return failed[runtime.Unit](err), nil
+		return brokerFailed[runtime.Unit](err), nil
 	}
 	return unit(f.broker.Rename(scope, from, to)), nil
 }
@@ -147,7 +147,7 @@ func (f *Fsimport) Mkdir(
 ) {
 	scope, err := f.writing(ctx)
 	if err != nil {
-		return failed[runtime.Unit](err), nil
+		return brokerFailed[runtime.Unit](err), nil
 	}
 	return unit(f.broker.Mkdir(scope, path)), nil
 }

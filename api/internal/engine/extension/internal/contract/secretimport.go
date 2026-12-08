@@ -32,11 +32,11 @@ func (s *Secretimport) Get(
 	err error,
 ) {
 	if _, err = s.gate.Require(ctx, capabilitySecret); err != nil {
-		return failed[*string](err), nil
+		return brokerFailed[*string](err), nil
 	}
 	value, found, err := s.broker.SecretGet(s.owner.String(), name)
 	if err != nil {
-		return failed[*string](err), nil
+		return brokerFailed[*string](err), nil
 	}
 	if !found {
 		return succeeded[*string](nil), nil
@@ -53,7 +53,7 @@ func (s *Secretimport) Set(
 	err error,
 ) {
 	if _, err = s.gate.Require(ctx, capabilitySecret); err != nil {
-		return failed[runtime.Unit](err), nil
+		return brokerFailed[runtime.Unit](err), nil
 	}
 	return unit(s.broker.SecretSet(s.owner.String(), name, value)), nil
 }
@@ -66,7 +66,7 @@ func (s *Secretimport) Delete(
 	err error,
 ) {
 	if _, err = s.gate.Require(ctx, capabilitySecret); err != nil {
-		return failed[runtime.Unit](err), nil
+		return brokerFailed[runtime.Unit](err), nil
 	}
 	return unit(s.broker.SecretDelete(s.owner.String(), name)), nil
 }

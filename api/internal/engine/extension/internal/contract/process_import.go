@@ -45,7 +45,7 @@ func (p *ProcessImport) Run(
 ) {
 	proc, err := p.start(ctx, cmd)
 	if err != nil {
-		return failed[runtime.ProcessChild](err), nil
+		return brokerFailed[runtime.ProcessChild](err), nil
 	}
 	return succeeded[runtime.ProcessChild](processChild{proc: proc}), nil
 }

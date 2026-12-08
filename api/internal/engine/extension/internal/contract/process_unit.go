@@ -8,7 +8,7 @@ func unit(
 	result runtime.Result[runtime.Unit, runtime.Error],
 ) {
 	if err != nil {
-		return failed[runtime.Unit](err)
+		return brokerFailed[runtime.Unit](err)
 	}
 	return succeeded(runtime.Unit{})
 }
