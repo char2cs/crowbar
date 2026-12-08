@@ -29,7 +29,7 @@ use crate::live::held::entities::presence_record::PresenceRecord;
 use crate::live::held::entities::stamp::Stamp;
 use crate::live::held::entities::table::Table;
 
-pub(crate) const PROJECTS_SCOPE: &str = "projects";
+pub(crate) const PROJECTS_SCOPE: &str = "spaces";
 const PROJECT: &str = "project";
 const REPO: &str = "repo";
 const WORKSPACE: &str = "workspace";
@@ -310,7 +310,7 @@ mod tests {
     fn removed(store: &mut Entities) {
         older(store);
         let gone = Frame::decode(
-            r#"{"t":"entity","scope":"projects","kind":"chat","id":"c","v":6,"gone":true}"#,
+            r#"{"t":"entity","scope":"spaces","kind":"chat","id":"c","v":6,"gone":true}"#,
         );
         store.apply(gone.unwrap());
     }

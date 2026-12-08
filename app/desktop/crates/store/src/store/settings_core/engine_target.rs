@@ -79,7 +79,7 @@ mod tests {
     };
 
     async fn listed_devices(daemon: &FakeDaemon) {
-        while !daemon.seen().iter().any(|call| call.path == "/v0/clients") {
+        while !daemon.seen().iter().any(|call| call.path == "/v1/clients") {
             tokio::task::yield_now().await;
         }
     }

@@ -32,8 +32,8 @@ impl Store {
 mod tests {
     use daemonapi::Frame;
 
-    const PROJECT: &str = r#"{"t":"entity","scope":"projects","kind":"project","id":"p","v":1,"data":{"id":"p","name":"Remote"}}"#;
-    const CHAT: &str = r#"{"t":"entity","scope":"projects","kind":"chat","id":"c","v":1,"data":{"id":"c","projectId":"p"}}"#;
+    const PROJECT: &str = r#"{"t":"entity","scope":"spaces","kind":"project","id":"p","v":1,"data":{"id":"p","name":"Remote"}}"#;
+    const CHAT: &str = r#"{"t":"entity","scope":"spaces","kind":"chat","id":"c","v":1,"data":{"id":"c","projectId":"p"}}"#;
 
     #[tokio::test]
     async fn a_removed_host_takes_its_chats_and_projects_with_it() {

@@ -19,9 +19,9 @@ mod tests {
 
     use crate::test_support::local_store;
 
-    const WORKSPACE: &str = r#"{"t":"entity","scope":"projects","kind":"workspace","id":"w","v":1,"data":{"id":"w","projectId":"p"}}"#;
+    const WORKSPACE: &str = r#"{"t":"entity","scope":"spaces","kind":"workspace","id":"w","v":1,"data":{"id":"w","projectId":"p"}}"#;
     const WORKSPACE_GONE: &str =
-        r#"{"t":"entity","scope":"projects","kind":"workspace","id":"w","v":2,"gone":true}"#;
+        r#"{"t":"entity","scope":"spaces","kind":"workspace","id":"w","v":2,"gone":true}"#;
 
     fn listed_after(
         data: &crate::Store,

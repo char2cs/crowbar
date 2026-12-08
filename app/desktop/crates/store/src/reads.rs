@@ -203,7 +203,7 @@ mod tests {
     }
 
     fn a_home_thread_being_made_shows_only_in_its_own_space(state: &mut State) {
-        let other = r#"{"t":"entity","scope":"projects","kind":"project","id":"z","v":9,"data":{"id":"z","name":"Z","order":1}}"#;
+        let other = r#"{"t":"entity","scope":"spaces","kind":"project","id":"z","v":9,"data":{"id":"z","name":"Z","order":1}}"#;
         state.apply("local", daemonapi::Frame::decode(other).unwrap());
         let own = ProjectId::from("p");
         let plan =

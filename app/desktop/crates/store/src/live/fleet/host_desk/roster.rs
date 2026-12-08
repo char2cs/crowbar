@@ -78,7 +78,7 @@ impl Roster {
         let (Some(client), Some(note)) = (self.client_of(host), self.desk.notes.get(host)) else {
             return self.keep(host, NO_CLIENT_ID);
         };
-        let path = format!("/v0/clients/{}", note.client_id);
+        let path = format!("/v1/clients/{}", note.client_id);
         match client.send(Call::delete(path)).await {
             Ok(_) => self.forget(host).await,
             Err(daemonapi::Error::Refused { status, .. }) if status == REFUSED_BY_HOST => {
@@ -181,7 +181,7 @@ mod tests {
         rig.hub.read(|state| state.hosts.len())
     }
 
-    const DELETE: &str = "/v0/clients/client-1";
+    const DELETE: &str = "/v1/clients/client-1";
 
     async fn a_host_that_revokes_is_forgotten_everywhere() {
         let rig = rig();

@@ -126,7 +126,7 @@ mod tests {
         Hub::new(state, Arc::new(|| {}))
     }
 
-    const URL: &str = "/v0/projects/p/icon?v=2";
+    const URL: &str = "/v1/spaces/p/icon?v=2";
 
     #[tokio::test]
     #[ignore = "real-infra: writes icons through atomicfile into a real directory"]
@@ -138,7 +138,7 @@ mod tests {
             "local",
             Frame::decode(
                 &format!(
-                    r#"{{"t":"entity","scope":"projects","kind":"project","id":"p","v":9,"data":{{"id":"p","name":"A","avatarUrl":"{URL}"}}}}"#
+                    r#"{{"t":"entity","scope":"spaces","kind":"project","id":"p","v":9,"data":{{"id":"p","name":"A","avatarUrl":"{URL}"}}}}"#
                 ),
             )
             .unwrap(),
@@ -162,7 +162,7 @@ mod tests {
         let (mut state, _daemon) = state();
         state.icons = IconCache::in_dir(PathBuf::from("/crowbar-test-missing/icons"));
         let frame = format!(
-            r#"{{"t":"entity","scope":"projects","kind":"project","id":"p","v":9,"data":{{"id":"p","name":"A","avatarUrl":"/v0/projects/p/icon?v={version}"}}}}"#
+            r#"{{"t":"entity","scope":"spaces","kind":"project","id":"p","v":9,"data":{{"id":"p","name":"A","avatarUrl":"/v1/spaces/p/icon?v={version}"}}}}"#
         );
         state.apply("local", Frame::decode(&frame).unwrap());
         wanted(&hub_of(state), "local").len()
@@ -174,7 +174,7 @@ mod tests {
         state.icons = IconCache::in_dir(PathBuf::from("/crowbar-test-missing/icons"));
         let url = "/v0/projects/p/repos/r/icon?v=3";
         let frame = format!(
-            r#"{{"t":"entity","scope":"projects","kind":"repo","id":"r","v":9,"data":{{"id":"r","projectId":"p","name":"crowbar","avatarUrl":"{url}"}}}}"#
+            r#"{{"t":"entity","scope":"spaces","kind":"repo","id":"r","v":9,"data":{{"id":"r","projectId":"p","name":"crowbar","avatarUrl":"{url}"}}}}"#
         );
         state.apply("local", Frame::decode(&frame).unwrap());
         let asks = wanted(&hub_of(state), "local");

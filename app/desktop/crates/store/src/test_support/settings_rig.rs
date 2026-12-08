@@ -23,22 +23,22 @@ pub(crate) const PROVIDERS: &str = r#"[{"id":"claude","displayName":"Claude","en
 
 pub(crate) type Route = (&'static str, &'static str, &'static str);
 
-pub(crate) const AGENTS: Route = ("GET", "/v0/settings/chat/providers", PROVIDERS);
-pub(crate) const AGENTS_PUT: Route = ("PUT", "/v0/settings/chat/providers", PROVIDERS);
+pub(crate) const AGENTS: Route = ("GET", "/v1/providers", PROVIDERS);
+pub(crate) const AGENTS_PUT: Route = ("PUT", "/v1/providers", PROVIDERS);
 pub(crate) const LEVEL_GUARDED: Route = (
     "GET",
-    "/v0/settings/chat/permission-level",
+    "/v1/providers/permission-level",
     r#"{"level":"guarded"}"#,
 );
 pub(crate) const LEVEL_TRUSTED: Route = (
     "GET",
-    "/v0/settings/chat/permission-level",
+    "/v1/providers/permission-level",
     r#"{"level":"trusted"}"#,
 );
 pub(crate) const KILL_PATH: &str = "/v0/chats/bo/kill";
 pub(crate) const KILL: Route = ("POST", KILL_PATH, "{}");
 
-pub(crate) const BOX_PROVIDERS_PATH: &str = "/v0/settings/chat/providers";
+pub(crate) const BOX_PROVIDERS_PATH: &str = "/v1/providers";
 const BOX_AGENTS: &str = r#"[{"id":"far","enabled":true,"mcpEnabled":true}]"#;
 
 pub(crate) fn box_daemon() -> Arc<FakeDaemon> {

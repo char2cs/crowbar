@@ -199,7 +199,7 @@ mod tests {
         data: serde_json::Value,
     ) {
         store.apply(Frame::Entity {
-            scope: "projects".into(),
+            scope: "spaces".into(),
             kind: kind.into(),
             id: id.into(),
             v: 1,

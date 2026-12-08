@@ -47,7 +47,7 @@ mod tests {
         host: &str,
     ) {
         let synced = Frame::Synced {
-            scope: "projects".into(),
+            scope: "spaces".into(),
             unread: Vec::new(),
         };
         data.hub.edit(|state| state.apply(host, synced));
@@ -77,7 +77,7 @@ mod tests {
     }
 
     fn list_a_space(data: &Store) {
-        let space = r#"{"t":"entity","scope":"projects","kind":"project","id":"p","v":1,"data":{"id":"p","name":"P"}}"#;
+        let space = r#"{"t":"entity","scope":"spaces","kind":"project","id":"p","v":1,"data":{"id":"p","name":"P"}}"#;
         let frame = Frame::decode(space).unwrap();
         data.hub.edit(|state| state.apply("local", frame));
     }

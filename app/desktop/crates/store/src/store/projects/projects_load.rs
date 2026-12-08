@@ -65,7 +65,7 @@ mod tests {
 
     fn sync(state: &mut State) {
         let synced = Frame::Synced {
-            scope: "projects".into(),
+            scope: "spaces".into(),
             unread: Vec::new(),
         };
         state.apply("local", synced);

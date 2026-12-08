@@ -204,7 +204,7 @@ mod tests {
         data: Value,
     ) -> Frame {
         Frame::Entity {
-            scope: "projects".into(),
+            scope: "spaces".into(),
             kind: kind.into(),
             id: id.into(),
             v: 1,

@@ -53,7 +53,7 @@ mod tests {
     use crate::plan::runner::run;
     use crate::test_support::{FakeDaemon, state, state_on};
 
-    const PROVIDERS: &str = "/v0/settings/chat/providers";
+    const PROVIDERS: &str = "/v1/providers";
     const CREATE: &str = "/v0/projects/p/home/chats";
 
     fn devbox() -> (Arc<Hub>, Arc<FakeDaemon>) {

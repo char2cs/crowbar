@@ -67,17 +67,17 @@ mod tests {
     use super::*;
 
     const CHAT: &str =
-        r#"{"t":"entity","scope":"projects","kind":"chat","id":"c","v":1,"data":{"id":"c"}}"#;
+        r#"{"t":"entity","scope":"spaces","kind":"chat","id":"c","v":1,"data":{"id":"c"}}"#;
     const NEWER: &str =
-        r#"{"t":"entity","scope":"projects","kind":"chat","id":"c","v":2,"data":{"id":"c"}}"#;
+        r#"{"t":"entity","scope":"spaces","kind":"chat","id":"c","v":2,"data":{"id":"c"}}"#;
     const GONE: &str =
-        r#"{"t":"entity","scope":"projects","kind":"chat","id":"c","v":3,"gone":true}"#;
+        r#"{"t":"entity","scope":"spaces","kind":"chat","id":"c","v":3,"gone":true}"#;
     const UNKNOWN_GONE: &str =
-        r#"{"t":"entity","scope":"projects","kind":"chat","id":"x","v":1,"gone":true}"#;
-    const SYNCED: &str = r#"{"t":"synced","scope":"projects","unread":[]}"#;
-    const PROJECT: &str = r#"{"t":"entity","scope":"projects","kind":"project","id":"p","v":1,"data":{"id":"p","name":"P"}}"#;
+        r#"{"t":"entity","scope":"spaces","kind":"chat","id":"x","v":1,"gone":true}"#;
+    const SYNCED: &str = r#"{"t":"synced","scope":"spaces","unread":[]}"#;
+    const PROJECT: &str = r#"{"t":"entity","scope":"spaces","kind":"project","id":"p","v":1,"data":{"id":"p","name":"P"}}"#;
     const PROJECT_GONE: &str =
-        r#"{"t":"entity","scope":"projects","kind":"project","id":"p","v":2,"gone":true}"#;
+        r#"{"t":"entity","scope":"spaces","kind":"project","id":"p","v":2,"gone":true}"#;
 
     fn heard(texts: &[&str]) -> Entities {
         let mut store = Entities::default();

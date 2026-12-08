@@ -174,23 +174,16 @@ mod tests {
     const HELD: &str = r#"{"t":"closed","scope":"files:hw","reason":"resync"}"#;
     const OTHER: &str = r#"{"t":"synced","scope":"files:elsewhere"}"#;
 
-    const SENT: [&str; 16] = [
+    const SENT: [&str; 9] = [
         r#"{"op":"sub","scope":"files:hw"}"#,
-        r#"{"op":"sub","scope":"forge:hw"}"#,
         r#"{"op":"sub","scope":"files:hw"}"#,
-        r#"{"op":"sub","scope":"forge:hw"}"#,
         r#"{"op":"unsub","scope":"files:hw"}"#,
-        r#"{"op":"unsub","scope":"forge:hw"}"#,
         r#"{"op":"sub","scope":"files:b"}"#,
         r#"{"op":"unsub","scope":"files:b"}"#,
         r#"{"op":"sub","scope":"files:hw"}"#,
-        r#"{"op":"sub","scope":"forge:hw"}"#,
         r#"{"op":"unsub","scope":"files:hw"}"#,
-        r#"{"op":"unsub","scope":"forge:hw"}"#,
         r#"{"op":"sub","scope":"files:b"}"#,
-        r#"{"op":"sub","scope":"forge:b"}"#,
         r#"{"op":"unsub","scope":"files:b"}"#,
-        r#"{"op":"unsub","scope":"forge:b"}"#,
     ];
 
     fn unheard(_: Outcome) {}
@@ -247,7 +240,6 @@ mod tests {
             r#"{"t":"signal","scope":"files:hw","kind":"file_change","data":{"type":"created","path":"b.ts"}}"#,
             r#"{"t":"signal","scope":"files:hw","kind":"file_change","data":{"type":"deleted","path":"c.ts"}}"#,
             r#"{"t":"synced","scope":"files:hw"}"#,
-            r#"{"t":"synced","scope":"forge:hw"}"#,
             r#"{"t":"signal","scope":"files:b","kind":"file_change","data":{"type":"modified","path":"src/x.ts"}}"#,
         ];
         told(files.as_ref().unwrap(), &frames, &outgoing);
@@ -280,8 +272,6 @@ mod tests {
         ScopeHold::sync_held(&mut files, &outgoing);
         ScopeHold::sync_held(&mut files, &outgoing);
         let held = files.as_ref().map(|files| heard(files, &outgoing));
-        let forge = r#"{"t":"closed","scope":"forge:hw","reason":"resync"}"#;
-        told(files.as_ref().unwrap(), &[forge], &outgoing);
         hub.edit(|state| state.panels.follow(None));
         hub.edit(|state| state.watched_chats = ["bo".to_owned()].into());
         ScopeHold::sync_held(&mut files, &outgoing);

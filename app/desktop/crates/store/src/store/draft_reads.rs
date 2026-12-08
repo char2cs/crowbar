@@ -32,8 +32,8 @@ mod tests {
     use crate::Store;
     use crate::test_support::local_store;
 
-    const PROJECT: &str = r#"{"t":"entity","scope":"projects","kind":"project","id":"p","v":1,"data":{"id":"p","name":"P"}}"#;
-    const HOME: &str = r#"{"t":"entity","scope":"projects","kind":"workspace","id":"hw","v":1,"data":{"id":"hw","projectId":"p"}}"#;
+    const PROJECT: &str = r#"{"t":"entity","scope":"spaces","kind":"project","id":"p","v":1,"data":{"id":"p","name":"P"}}"#;
+    const HOME: &str = r#"{"t":"entity","scope":"spaces","kind":"workspace","id":"hw","v":1,"data":{"id":"hw","projectId":"p"}}"#;
 
     fn hear(
         data: &Store,

@@ -77,7 +77,7 @@ mod tests {
     #[test]
     fn an_icon_is_asked_for_once_until_it_lands_or_fails() {
         let mut cache = IconCache::in_dir(PathBuf::from("/c"));
-        let url = "/v0/projects/p/icon?v=3";
+        let url = "/v1/spaces/p/icon?v=3";
         assert!(cache.begin("p", url).is_some());
         assert_eq!(cache.begin("p", url), None, "already in flight");
         cache.finish("p", url, None);
@@ -88,25 +88,25 @@ mod tests {
         assert_eq!(cache.file_for("p", url), Some(path.as_path()));
         assert_eq!(cache.begin("p", url), None, "held");
         assert!(
-            cache.begin("p", "/v0/projects/p/icon?v=4").is_some(),
+            cache.begin("p", "/v1/spaces/p/icon?v=4").is_some(),
             "a new version"
         );
-        assert_eq!(cache.file_for("p", "/v0/projects/p/icon?v=4"), None);
+        assert_eq!(cache.file_for("p", "/v1/spaces/p/icon?v=4"), None);
     }
 
     #[test]
     fn a_daemon_text_that_could_leave_the_directory_is_never_turned_into_a_path() {
         let mut cache = IconCache::in_dir(PathBuf::from("/c"));
         let hostile = [
-            ("p", "/v0/projects/p/icon?v=../../../.ssh/authorized_keys"),
-            ("p", "/v0/projects/p/icon?v=a/b"),
-            ("p", "/v0/projects/p/icon?v=..%2fx"),
-            ("p", "/v0/projects/p/icon?v="),
-            ("p", "/v0/projects/p/icon?v=a\\b"),
-            ("../x", "/v0/projects/p/icon?v=1"),
-            ("a/b", "/v0/projects/p/icon?v=1"),
-            ("", "/v0/projects/p/icon?v=1"),
-            ("/etc/passwd", "/v0/projects/p/icon?v=1"),
+            ("p", "/v1/spaces/p/icon?v=../../../.ssh/authorized_keys"),
+            ("p", "/v1/spaces/p/icon?v=a/b"),
+            ("p", "/v1/spaces/p/icon?v=..%2fx"),
+            ("p", "/v1/spaces/p/icon?v="),
+            ("p", "/v1/spaces/p/icon?v=a\\b"),
+            ("../x", "/v1/spaces/p/icon?v=1"),
+            ("a/b", "/v1/spaces/p/icon?v=1"),
+            ("", "/v1/spaces/p/icon?v=1"),
+            ("/etc/passwd", "/v1/spaces/p/icon?v=1"),
         ];
         for (project, url) in hostile {
             assert_eq!(cache.begin(project, url), None, "{project} {url}");
