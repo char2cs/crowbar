@@ -8,5 +8,4 @@ when:
   - key: mod+shift+2
   - key: mod+shift+1
 then:
-  - shell: {id: theme}
   - shell: {id: "space:${space.main.id}", state: selected}

@@ -1,5 +1,6 @@
 id: UF-SPC-07
 surfaces: [shell]
+variants: [steady]
 when:
   - fault: {kind: kill9, on: ready}
   - fault: {kind: restart}

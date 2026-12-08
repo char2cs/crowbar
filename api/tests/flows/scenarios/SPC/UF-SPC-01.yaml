@@ -12,6 +12,10 @@ when:
     capture: {picked: /projectId}
   - id: created
     wait-for: {event: entity, deadline: 30s}
+  - post:
+      action: space.icon.emoji
+      args: {projectId: "${picked}", emoji: "🚀"}
+      expect: {status: 204}
 then:
-  - get: {action: space.get, args: {projectId: "${picked}"}, expect: {name: picked}}
-  - get: {action: space.list}
+  - get: {action: space.get, args: {projectId: "${picked}"}, expect: {name: picked, avatarEmoji: "🚀"}}
+  - shell: {id: "space:${picked}", text: picked}
