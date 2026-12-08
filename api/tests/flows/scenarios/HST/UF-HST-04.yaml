@@ -1,18 +1,17 @@
 id: UF-HST-04
 surfaces: [api]
 variants: [steady, net-drop]
-given: []
+given:
+  - engine: {listen: [unix, tls]}
+  - hosts: [{name: remote, tls: true}]
 when:
-  - get:
-      action: system.browse
-      expect:
-        status: 200
-  - get:
-      action: space.list
-      expect:
-        status: 200
+  - host: remote
+    get: {action: system.browse, args: {path: "${workdir}"}}
+  - host: remote
+    get: {action: system.browse, args: {path: relative/dir}, expect: {status: 400}}
+  - host: remote
+    post: {action: space.create, args: {name: Remote, path: "${workdir}"}}
+  - host: remote
+    get: {action: space.list}
 then:
-  - get:
-      action: system.browse
-      expect:
-        status: 200
+  - get: {action: space.list}
