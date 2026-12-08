@@ -246,6 +246,10 @@ func newLiveRig(
 	}
 	require.NoError(t, os.MkdirAll(rig.scratch, 0o700))
 	require.NoError(t, os.MkdirAll(filepath.Join(rig.fixtures, "spaces", "main"), 0o700))
+	require.NoError(t, os.MkdirAll(filepath.Join(rig.fixtures, "providers"), 0o700))
+	for _, name := range []string{"scripted", "hang"} {
+		require.NoError(t, os.WriteFile(filepath.Join(rig.fixtures, "providers", name+".yaml"), []byte("steps: []\n"), 0o600))
+	}
 	server := httptest.NewServer(rig.serve())
 	t.Cleanup(server.Close)
 	rig.address = server.URL
@@ -369,7 +373,9 @@ func TestLiveProviderScriptReachesTheEngineEnvironment(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			rig := newLiveRig(t)
 			session := rig.open(t, liveJob(scenario.SurfaceAPI, tc.variant, scenario.Fixture{Provider: "scripted"}))
-			require.Equal(t, tc.want, filepath.Base(rig.specs[0].Env[script.EnvScript]))
+			scriptPath := rig.specs[0].Env[script.EnvScript]
+			require.Equal(t, tc.want, filepath.Base(scriptPath))
+			require.Equal(t, filepath.Join(filepath.Dir(scriptPath), "claude-home"), rig.specs[0].Env[engine.EnvClaudeConfig])
 			require.NoError(t, session.Close(context.Background()))
 		})
 	}

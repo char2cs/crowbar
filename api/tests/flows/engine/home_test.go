@@ -50,3 +50,21 @@ func TestHomeEnv(t *testing.T) {
 		})
 	}
 }
+
+func TestHomeEnvPutsTheFakeProvidersFirst(t *testing.T) {
+	tests := []struct {
+		name  string
+		fakes string
+		want  string
+	}{
+		{name: "unset keeps the path", want: "PATH=/bin"},
+		{name: "set goes first", fakes: "/fakes", want: "PATH=/fakes:/bin"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("PATH", "/bin")
+			t.Setenv("CROWBAR_FLOWS_FAKES", tc.fakes)
+			require.Contains(t, engine.Home{Root: "/h"}.Env(nil), tc.want)
+		})
+	}
+}
