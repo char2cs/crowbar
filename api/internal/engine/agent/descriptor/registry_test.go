@@ -1,0 +1,53 @@
+package descriptor_test
+
+import (
+	"context"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+)
+
+func TestRegistryValidateAll(t *testing.T) {
+	home := t.TempDir()
+	writeOverride(t, home, "hermes", "id: hermes\nruntime: [unterminated\n")
+	reports, err := descriptor.New(home).ValidateAll()
+	require.NoError(t, err)
+	require.Len(t, reports, 3)
+	byID := map[string]descriptor.Report{}
+	for _, report := range reports {
+		byID[report.ID] = report
+	}
+	require.False(t, byID["hermes"].OK())
+	require.True(t, byID["hermes"].FellBack)
+	require.Equal(t, filepath.Join(home, "descriptors", "hermes.yaml"), byID["hermes"].Source)
+	require.Empty(t, byID["codex"].Source)
+}
+
+func TestRegistryConform_StopsAtStaticFindings(t *testing.T) {
+	report := descriptor.New("").Conform(context.Background(), nil, []byte(invalidOverride), descriptor.LiveOptions{})
+	require.False(t, report.OK())
+	require.Len(t, report.Steps, 1)
+}
+
+func TestRegistryOverridePath(t *testing.T) {
+	tests := []struct {
+		name string
+		home string
+		want string
+	}{
+		{"no home", "", ""},
+		{"home", "/h", filepath.Join("/h", "descriptors", "claude.yaml")},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, descriptor.New(tc.home).OverridePath("claude"))
+		})
+	}
+}
+
+func TestRegistryModelManifest(t *testing.T) {
+	require.NotEmpty(t, descriptor.New("").ModelManifest())
+}
