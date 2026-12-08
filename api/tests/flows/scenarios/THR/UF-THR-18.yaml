@@ -1,0 +1,32 @@
+id: UF-THR-18
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-tool
+when:
+  - post:
+      action: home.thread.create
+      args: {id: 7a110000-0000-4000-8000-000000000018, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        id: 7a110000-0000-4000-8000-000000000018
+        text: write a README
+        clientRequestId: 7a110000-0000-4000-8000-a00000000018
+      expect: {status: 200}
+  - wait-for: {event: turn.finished, deadline: 30s}
+then:
+  - get:
+      action: thread.row.list
+      args: {chatId: 7a110000-0000-4000-8000-000000000018, before: 1000, bytes: 1}
+      expect: {status: 200}
+  - get:
+      action: thread.row.get
+      args: {chatId: 7a110000-0000-4000-8000-000000000018, seq: 1}
+      expect: {status: 200}
+  - get:
+      action: thread.blob.get
+      args: {chatId: 7a110000-0000-4000-8000-000000000018, ref: no-such-blob}
+      expect: {status: 404}

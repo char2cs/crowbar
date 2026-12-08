@@ -1,0 +1,25 @@
+id: UF-THR-16
+surfaces: [api, cli]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - post:
+      action: home.thread.create
+      args: {id: 7a110000-0000-4000-8000-000000000016, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        id: 7a110000-0000-4000-8000-000000000016
+        text: hello
+        clientRequestId: 7a110000-0000-4000-8000-a00000000016
+      expect: {status: 200}
+  - wait-for: {event: turn.finished, deadline: 30s}
+then:
+  - get:
+      action: home.thread.handoff
+      args: {id: 7a110000-0000-4000-8000-000000000016}
+      expect: {status: 200}
+  - cli: {args: [handoff, dump, 7a110000-0000-4000-8000-000000000016], exit: 0}

@@ -1,0 +1,24 @@
+id: UF-THR-19
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-subagent
+when:
+  - post:
+      action: home.thread.create
+      args: {id: 7a110000-0000-4000-8000-000000000019, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        id: 7a110000-0000-4000-8000-000000000019
+        text: review the diff with a subagent
+        clientRequestId: 7a110000-0000-4000-8000-a00000000019
+      expect: {status: 200}
+  - wait-for: {event: turn.finished, deadline: 30s}
+then:
+  - get:
+      action: thread.row.list
+      args: {chatId: 7a110000-0000-4000-8000-000000000019, before: 1000, bytes: 262144}
+      expect: {status: 200}
