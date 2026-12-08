@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use daemonapi::{CORE_ORIGIN, Dial, RelayDial};
+use daemonapi::{CORE_ORIGIN, Dial, HelloDial, RelayDial};
 use protocol::{DaemonTransport, HostId};
 
 use crate::live::held::HostSlot;
@@ -19,7 +19,9 @@ pub(crate) fn relay_for(
     spec: HostSpec,
 ) -> Option<Dialled> {
     let id = addressable(&spec.id)?;
-    let dial: Arc<dyn Dial> = Arc::new(RelayDial::new(Arc::clone(transport), id, CORE_ORIGIN));
+    let client = daemonapi::Client::new(Arc::clone(transport), id.clone());
+    let relay = Arc::new(RelayDial::new(Arc::clone(transport), id, CORE_ORIGIN));
+    let dial: Arc<dyn Dial> = Arc::new(HelloDial::new(client, relay));
     Some((spec, dial))
 }
 
@@ -53,5 +55,19 @@ mod tests {
         assert!(relay_for(&transport, spec("Bad Id")).is_none());
         assert!(slot_for(&transport, spec("Bad Id")).is_none());
         assert!(addressable("lab").is_some());
+    }
+
+    #[tokio::test]
+    async fn a_host_that_answers_no_hello_is_not_dialled_and_is_asked_nothing_else() {
+        let daemon = FakeDaemon::shared();
+        let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
+        let (_, dial) = relay_for(&transport, spec("lab")).unwrap();
+        let refused = dial.open().await.unwrap_err();
+        assert_eq!(refused.to_string(), "Update Crowbar on this host");
+        let asked: Vec<_> = daemon.seen().into_iter().map(|seen| seen.path).collect();
+        assert_eq!(
+            asked,
+            ["/v1/hello?client-revision=1&features=pane-modal,constraints"]
+        );
     }
 }

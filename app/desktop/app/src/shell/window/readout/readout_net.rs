@@ -15,7 +15,7 @@ impl ReadoutNet {
         match state {
             HostState::Up => Self::Ok,
             HostState::NoLiveStream => Self::Reconnecting,
-            HostState::Down | HostState::NotAvailable => Self::Down,
+            HostState::Down | HostState::NotAvailable | HostState::UpdateRequired => Self::Down,
             HostState::NeedsRepair => Self::Repair,
             HostState::Unknown | HostState::Probing => Self::Idle,
         }
@@ -42,11 +42,12 @@ mod tests {
 
     #[test]
     fn each_host_state_reads_as_one_net_label_and_only_trouble_warns() {
-        const CASES: [(HostState, &str, bool); 7] = [
+        const CASES: [(HostState, &str, bool); 8] = [
             (HostState::Up, "ok", false),
             (HostState::NoLiveStream, "reconnecting", true),
             (HostState::Down, "DOWN", true),
             (HostState::NotAvailable, "DOWN", true),
+            (HostState::UpdateRequired, "DOWN", true),
             (HostState::NeedsRepair, "repair", false),
             (HostState::Unknown, "--", false),
             (HostState::Probing, "--", false),
