@@ -1,0 +1,127 @@
+package contract_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+type handoffResult = runtime.Result[[]runtime.Tuple2[string, []uint8], runtime.Error]
+
+func keptStore(
+	t *testing.T,
+) (
+	store *contract.MigrationStore,
+) {
+	t.Helper()
+	store = contract.NewMigrationStore(newMemoryRecords())
+	require.NoError(t, store.Put(context.Background(), owner, "b", []byte("2")))
+	require.NoError(t, store.Put(context.Background(), owner, "a", []byte("1")))
+	return store
+}
+
+type handoffRun func(
+	t *testing.T,
+	handoff *contract.Migration,
+	store *contract.MigrationStore,
+) handoffResult
+
+func runOutside(
+	_ *testing.T,
+	handoff *contract.Migration,
+	_ *contract.MigrationStore,
+) (
+	result handoffResult,
+) {
+	result, _ = handoff.Handoff(context.Background())
+	return result
+}
+
+func runInsideOwner(
+	t *testing.T,
+	handoff *contract.Migration,
+	store *contract.MigrationStore,
+) handoffResult {
+	t.Helper()
+	return handoffInside(t, handoff, store, owner)
+}
+
+func runInsideOther(
+	t *testing.T,
+	handoff *contract.Migration,
+	store *contract.MigrationStore,
+) handoffResult {
+	t.Helper()
+	return handoffInside(t, handoff, store, "other")
+}
+
+func handoffInside(
+	t *testing.T,
+	handoff *contract.Migration,
+	store *contract.MigrationStore,
+	extension domain.ExtensionID,
+) (
+	result handoffResult,
+) {
+	t.Helper()
+	err := contract.NewMigrationTransaction(store).Transact(context.Background(), extension, captureHandoff(handoff, &result))
+	require.NoError(t, err)
+	return result
+}
+
+func captureHandoff(
+	handoff *contract.Migration,
+	into *handoffResult,
+) func(ctx context.Context) error {
+	return func(ctx context.Context) (err error) {
+		*into, err = handoff.Handoff(ctx)
+		return err
+	}
+}
+
+func TestMigrationHandoff(t *testing.T) {
+	invalid := runtime.ErrorInvalid{Value: "handoff is valid only inside migrate"}
+	tests := []struct {
+		name   string
+		run    handoffRun
+		failed bool
+		want   []runtime.Tuple2[string, []uint8]
+		err    runtime.Error
+	}{
+		{
+			name: "inside migrate it returns the records in key order",
+			run:  runInsideOwner,
+			want: []runtime.Tuple2[string, []uint8]{{F0: "a", F1: []byte("1")}, {F0: "b", F1: []byte("2")}},
+		},
+		{name: "outside migrate it is invalid", run: runOutside, failed: true, err: invalid},
+		{name: "inside another extension's migrate it is invalid", run: runInsideOther, failed: true, err: invalid},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			store := keptStore(t)
+
+			result := tt.run(t, contract.NewMigration(owner, store), store)
+
+			require.Equal(t, tt.failed, result.Failed)
+			require.Equal(t, tt.err, result.Err)
+			require.Equal(t, tt.want, result.Ok)
+		})
+	}
+}
+
+func TestMigrationHandoffSurfacesStoreFailure(t *testing.T) {
+	records := newMemoryRecords()
+	records.failure = errors.New("disk")
+	failing := contract.NewMigration(owner, contract.NewMigrationStore(records))
+
+	result := handoffInside(t, failing, contract.NewMigrationStore(newMemoryRecords()), owner)
+
+	require.True(t, result.Failed)
+	require.IsType(t, runtime.ErrorFailed{}, result.Err)
+}

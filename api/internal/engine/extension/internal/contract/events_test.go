@@ -1,0 +1,109 @@
+package contract_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+const reviewSchema = `{"type":"object","required":["thread"],"properties":{"thread":{"type":"string"}},"additionalProperties":false}`
+
+type fakeSchemas map[string]string
+
+func (f fakeSchemas) Schema(
+	_ domain.ExtensionID,
+	name string,
+) (
+	schema json.RawMessage,
+	declared bool,
+) {
+	raw, declared := f[name]
+	return json.RawMessage(raw), declared
+}
+
+type recordedFacts struct {
+	facts   []event.Fact
+	failure error
+}
+
+func (r *recordedFacts) Emit(
+	_ context.Context,
+	_ any,
+	fact event.Fact,
+) error {
+	r.facts = append(r.facts, fact)
+	return r.failure
+}
+
+type steppingClock struct{ now time.Time }
+
+func (c *steppingClock) Now() time.Time { return c.now }
+
+func newEvents(
+	emitted *recordedFacts,
+	clock contract.ContextClock,
+) *contract.Events {
+	return contract.NewEvents(owner, fakeSchemas{"git.review-changed": reviewSchema}, emitted, clock)
+}
+
+func TestEventsEmit(t *testing.T) {
+	tests := []struct {
+		name    string
+		open    func() context.Context
+		event   string
+		payload string
+		want    runtime.Error
+		emitted int
+	}{
+		{name: "a declared event with a valid payload is emitted", open: callContext, event: "git.review-changed", payload: `{"thread":"t1"}`, emitted: 1},
+		{name: "an undeclared event is refused", open: callContext, event: "git.nope", payload: `{}`, want: runtime.ErrorDenied{Value: runtime.DenialRefused{Value: "event git.nope is not declared"}}},
+		{name: "a payload that breaks the schema is invalid", open: callContext, event: "git.review-changed", payload: `{"thread":1}`, want: runtime.ErrorInvalid{}},
+		{name: "a payload that is not JSON is invalid", open: callContext, event: "git.review-changed", payload: `{`, want: runtime.ErrorInvalid{}},
+		{name: "outside a call it fails", open: context.Background, event: "git.review-changed", payload: `{"thread":"t1"}`, want: runtime.ErrorFailed{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			emitted := &recordedFacts{}
+
+			result, err := newEvents(emitted, &steppingClock{now: epoch()}).Emit(tt.open(), tt.event, tt.payload)
+
+			require.NoError(t, err)
+			require.Len(t, emitted.facts, tt.emitted)
+			require.Equal(t, tt.emitted == 0, result.Failed)
+			require.IsType(t, tt.want, result.Err)
+		})
+	}
+}
+
+func TestEventsEmitStampsTheFact(t *testing.T) {
+	emitted := &recordedFacts{}
+
+	_, err := newEvents(emitted, &steppingClock{now: epoch()}).Emit(callContext(), "git.review-changed", `{"thread":"t1"}`)
+
+	require.NoError(t, err)
+	require.Equal(t, []event.Fact{{
+		Name:    "git.review-changed",
+		Space:   "space-1",
+		Payload: json.RawMessage(`{"thread":"t1"}`),
+		Trace:   "trace-1",
+		Source:  "git",
+	}}, emitted.facts)
+}
+
+func TestEventsEmitSurfacesBusFailure(t *testing.T) {
+	emitted := &recordedFacts{failure: errors.New("bus down")}
+
+	result, err := newEvents(emitted, &steppingClock{now: epoch()}).Emit(callContext(), "git.review-changed", `{"thread":"t1"}`)
+
+	require.NoError(t, err)
+	require.Equal(t, runtime.ErrorFailed{Value: "bus down"}, result.Err)
+}

@@ -1,0 +1,110 @@
+package contract
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+const (
+	foreignPanel  = "panel %s is not one of this extension's panels"
+	leadNeedsOwn  = "a lead badge needs a folder this extension owns"
+	dimNotCovered = "a dimming badge needs a file under an owned folder with an allocated or granted path"
+)
+
+func (d *Decorations) admit(
+	ctx context.Context,
+	key decoration.Key,
+	items []runtime.Decoration,
+) (
+	err error,
+) {
+	if key.Target.Kind == decoration.TargetPanel && !d.ports.Panels.Owns(d.owner, key.Target.ID) {
+		return model.Invalid{Reason: fmt.Sprintf(foreignPanel, key.Target.ID)}
+	}
+	for _, item := range items {
+		badge, isBadge := item.(runtime.DecorationBadge)
+		if !isBadge {
+			continue
+		}
+		if err = d.admitBadge(ctx, key, badge.Value); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (d *Decorations) admitBadge(
+	ctx context.Context,
+	key decoration.Key,
+	badge runtime.Badge,
+) (
+	err error,
+) {
+	if badge.Lead {
+		return d.admitLead(ctx, key)
+	}
+	dimming := badge.Tone == runtime.ToneMuted && badge.Text == nil && badge.Icon == nil
+	if dimming && key.Target.Kind == decoration.TargetFile {
+		return d.admitDim(ctx, key)
+	}
+	return nil
+}
+
+func (d *Decorations) admitLead(
+	ctx context.Context,
+	key decoration.Key,
+) (
+	err error,
+) {
+	if key.Target.Kind != decoration.TargetFolder {
+		return model.Invalid{Reason: leadNeedsOwn}
+	}
+	_, err = ownedFolder(ctx, d.ports.Folders, d.owner, key.Space, key.Target.ID)
+	if errors.Is(err, model.ErrInvalid) {
+		return model.Invalid{Reason: leadNeedsOwn}
+	}
+	return err
+}
+
+func (d *Decorations) admitDim(
+	ctx context.Context,
+	key decoration.Key,
+) (
+	err error,
+) {
+	owned, err := ownedFolders(ctx, d.ports.Folders, d.owner, key.Space)
+	if err != nil {
+		return err
+	}
+	for _, candidate := range owned {
+		if candidate.Path == "" || !under(key.Target.ID, candidate.Path) {
+			continue
+		}
+		covered, coverErr := d.ports.Cover.Covers(ctx, d.owner, key.Space, candidate.Path)
+		if coverErr != nil {
+			return coverErr
+		}
+		if covered {
+			return nil
+		}
+	}
+	return model.Denied{Denial: model.Refused{Reason: dimNotCovered}}
+}
+
+func under(
+	path string,
+	root string,
+) bool {
+	relative, err := filepath.Rel(root, path)
+	if err != nil {
+		return false
+	}
+	return relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
+}
