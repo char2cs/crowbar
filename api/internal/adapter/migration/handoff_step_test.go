@@ -76,14 +76,14 @@ func (p handoffPlacements) Nodes(
 
 type handoffLedger map[string][]ledger.Row
 
-func (l handoffLedger) State(
+func (l handoffLedger) Rows(
 	_ context.Context,
 	chatID string,
 ) (
-	ledger.State,
+	[]ledger.Row,
 	error,
 ) {
-	return ledger.Fold(chatID, l[chatID]), nil
+	return l[chatID], nil
 }
 
 type handoffStore struct {

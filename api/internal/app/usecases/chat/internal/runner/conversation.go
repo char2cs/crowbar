@@ -63,7 +63,7 @@ const startCleared = "cleared"
 
 func (rs *Runners) announceSession(ctx context.Context, chatID, providerID, sessionID, relayID string, cleared bool) (announced, error) {
 	announce := func(st ledger.State) ([]ledger.Row, error) {
-		return ledger.Announce(st, providerID, sessionID, "", relayID)
+		return ledger.Announce(st, providerID, sessionID, "", relayID, nil)
 	}
 	if cleared {
 		announce = func(st ledger.State) ([]ledger.Row, error) { return ledger.AnnounceCleared(st, providerID, sessionID) }
@@ -90,7 +90,7 @@ func (rs *Runners) announceSession(ctx context.Context, chatID, providerID, sess
 
 func (rs *Runners) announce(ctx context.Context, chatID, providerID, sessionID, owner, relayID string) ([]ledger.Row, error) {
 	rows, _, err := rs.ledger.Do(ctx, chatID, func(st ledger.State) ([]ledger.Row, error) {
-		return ledger.Announce(st, providerID, sessionID, owner, relayID)
+		return ledger.Announce(st, providerID, sessionID, owner, relayID, nil)
 	})
 	return rows, err
 }

@@ -100,9 +100,9 @@ func settleJoined(st ledger.State, taken []ledger.Prompt) ([]ledger.Row, error) 
 	if len(taken) == 0 {
 		return nil, nil
 	}
-	return ledger.Settle(st, func(q ledger.Prompt) bool {
+	return ledger.SettleConsumed(st, func(q ledger.Prompt) bool {
 		return slices.ContainsFunc(taken, func(p ledger.Prompt) bool { return p.RequestID == q.RequestID })
-	}, true, ledger.ReasonJoinedTurn)
+	}, ledger.ReasonJoinedTurn)
 }
 
 func handOver(st ledger.State, src Source) ([]ledger.Row, error) {

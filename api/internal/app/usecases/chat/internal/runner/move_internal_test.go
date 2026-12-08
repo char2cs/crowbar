@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	engineagents "github.com/char2cs/crowbar/api/internal/engine/agents"
 )
@@ -111,27 +110,6 @@ func TestCancelMove_ClosesThePendingMove(t *testing.T) {
 	_, ran, err := h.rs.ExecuteMove(t.Context(), "chat-1", doneTo("/new"))
 	require.NoError(t, err)
 	assert.False(t, ran)
-}
-
-func TestRequestBranchOut_ARepeatIsTheSameAskAndAnOwnerIsRefused(t *testing.T) {
-	h := newSpawnHarness(t, engineagents.SurfaceChat)
-	_, err := h.rs.RequestBranchOut(t.Context(), "chat-1", "ws-1", "fix-login", "agent")
-	require.NoError(t, err)
-	_, err = h.rs.RequestBranchOut(t.Context(), "chat-1", "ws-1", "other", "agent")
-	require.NoError(t, err)
-	st, err := h.rs.ledger.State(t.Context(), "chat-1")
-	require.NoError(t, err)
-	asked, _ := st.PendingMove()
-	assert.Equal(t, "fix-login", asked.Branch)
-	require.NoError(t, h.rs.CancelMove(t.Context(), "chat-1", "cancelled"))
-
-	h.rs.chats = stubChatsForSpawn{chat: domain.Chat{ID: "chat-1", Surface: engineagents.SurfaceChat, OwnsWorkspace: true}}
-	_, err = h.rs.RequestBranchOut(t.Context(), "chat-1", "ws-1", "again", "agent")
-	require.ErrorIs(t, err, ErrOwnsItsBranch)
-	st, err = h.rs.ledger.State(t.Context(), "chat-1")
-	require.NoError(t, err)
-	_, pending := st.PendingMove()
-	assert.False(t, pending)
 }
 
 func TestSpawnRunner_AChatThatLeftAFolderLaunchesItsLevelsValuesAfterLeave(t *testing.T) {

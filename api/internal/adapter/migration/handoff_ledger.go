@@ -7,5 +7,5 @@ import (
 )
 
 type HandoffLedger interface {
-	State(ctx context.Context, chatID string) (ledger.State, error)
+	Rows(ctx context.Context, chatID string) ([]ledger.Row, error)
 }
