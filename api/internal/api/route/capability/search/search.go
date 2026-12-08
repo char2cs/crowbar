@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/libs"
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -28,7 +29,7 @@ func Register(
 
 func searchHandler(access searchaccess.Access) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		req, ok := bindRequest[searchRequest](c)
+		req, ok := bindRequest[model.SearchRequestView](c)
 		if !ok {
 			return
 		}
@@ -36,7 +37,7 @@ func searchHandler(access searchaccess.Access) gin.HandlerFunc {
 			libs.WriteErr(c, http.StatusBadRequest, queryRequiredMsg)
 			return
 		}
-		resp, err := access.Search(c.Request.Context(), threadID(c), req.toWorkbench())
+		resp, err := access.Search(c.Request.Context(), threadID(c), req)
 		if err != nil {
 			failSearch(c, err)
 			return
@@ -47,11 +48,11 @@ func searchHandler(access searchaccess.Access) gin.HandlerFunc {
 
 func replaceHandler(access searchaccess.Access) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		req, ok := bindRequest[replaceRequest](c)
+		req, ok := bindRequest[model.ReplaceRequestView](c)
 		if !ok {
 			return
 		}
-		if err := access.Replace(c.Request.Context(), threadID(c), req.toWorkbench()); err != nil {
+		if err := access.Replace(c.Request.Context(), threadID(c), req); err != nil {
 			libs.Fail(c, err)
 			return
 		}
@@ -59,7 +60,10 @@ func replaceHandler(access searchaccess.Access) gin.HandlerFunc {
 	}
 }
 
-func failSearch(c *gin.Context, err error) {
+func failSearch(
+	c *gin.Context,
+	err error,
+) {
 	if problem.CodeOf(err) != problem.Internal {
 		libs.Fail(c, err)
 		return
