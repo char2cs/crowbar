@@ -15,4 +15,7 @@ type Record struct {
 	PermissionLevel         string    `json:"permissionLevel,omitempty"`
 	PermissionLevelExplicit bool      `json:"permissionLevelExplicit,omitempty"`
 	Surface                 string    `json:"surface,omitempty"`
+	State                   string    `json:"state,omitempty"`
+	Reason                  string    `json:"reason,omitempty"`
+	Prompt                  string    `json:"prompt,omitempty"`
 }
