@@ -1,0 +1,542 @@
+id: claude
+display_name: Claude
+sign_in: claude auth login
+icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>'
+
+runtime:
+  transport: hooks
+  hotswap: true
+  hooks:
+    format: json
+    delivery: http
+  spawn:
+    cmd: claude
+
+not_emitted: [reasoning_delta, tool_output_delta, plan_update, diff_update, message_complete, warning, terminal_input]
+
+surfaces:
+  chat:     { channel: hooks, start_here: true }
+  terminal: { channel: hooks, start_here: true }
+
+events:
+  session_start:
+    required: [session_id]
+    in: SessionStart
+    status_map: { clear: cleared }
+    map: { session_id: session_id, model: model, reason: source }
+    fixtures: [SessionStart.json]
+
+  user_prompt:
+    required: [session_id, message]
+    in: UserPromptSubmit
+    map:
+      session_id: session_id
+      message:    { first_present: [ { from: prompt, pattern: '(?s)^\s*<pasted_content id="[^"]*">\n(?P<v>.*)\n</pasted_content id="[^"]*">\s*$' }, prompt ] }
+      scope_id:   agent_id
+      turn_id:    prompt_id
+    fixtures: [UserPromptSubmit.json, UserPromptSubmit.Subagent.json, UserPromptSubmit.AgentMessage.json,
+               UserPromptSubmit.Pasted.json, UserPromptSubmit.PastedQueued.json]
+
+  turn_stop:
+    required: [session_id]
+    in: Stop
+    opens_turn: true
+    map:
+      session_id: session_id
+      message:    last_assistant_message
+      effort:     effort.level
+      turn_id:    prompt_id
+    running_tasks: { items: background_tasks, id: id }
+    fixtures: [Stop.json]
+
+  turn_failed:
+    required: [session_id, reason]
+    unverified: true
+    status_map: { authentication_failed: auth, rate_limit: limit, billing_error: limit, server_error: overloaded }
+    in: StopFailure
+    map:
+      session_id: session_id
+      reason:     error
+      failure_kind: error
+      detail:     error_details
+      message:    last_assistant_message
+
+  message_delta:
+    in: MessageDisplay
+    opens_turn: true
+    map:
+      session_id: session_id
+      turn_id:    prompt_id
+      message_id: message_id
+      index:      index
+      final:      final
+      text:       delta
+    fixtures: [MessageDisplay.json]
+
+  tool_pre:
+    kind_map: { Read: read, Write: edit, Edit: edit, MultiEdit: edit, NotebookEdit: edit, Bash: execute, Monitor: execute,
+      TaskStop: meta, Grep: search, Glob: search, WebFetch: fetch, WebSearch: search, Agent: subagent, Task: subagent,
+      TaskCreate: plan, TaskUpdate: plan, TaskList: plan, TaskGet: plan, ExitPlanMode: plan, ToolSearch: meta,
+      SubagentHandback: meta, AskUserQuestion: ask }
+    required: [session_id, tool_id, tool_name]
+    in: PreToolUse
+    opens_turn: true
+    map:
+      session_id:  session_id
+      turn_id:     prompt_id
+      scope_id:    agent_id
+      tool_id:     tool_use_id
+      tool_name:   tool_name
+      tool_kind:   { first_present: [ { from: tool_name, pattern: '^(?P<v>mcp)__' }, tool_name ] }
+      tool_target: { first_present: [tool_input.file_path, tool_input.notebook_path, tool_input.command,
+                                     tool_input.url, tool_input.pattern, tool_input.query, tool_input.taskId] }
+      tool_title:  { first_present: [tool_input.description, tool_input.subject] }
+      mcp_server:  mcp_server.name
+      mcp_tool:    { from: tool_name, pattern: '^mcp__.+?__(?P<v>.+)$' }
+      tool_input:  tool_input
+      cwd:         cwd
+      edit_before: tool_input.old_string
+      edit_after:  { first_present: [tool_input.new_string, tool_input.content] }
+    fixtures: [PreToolUse.json, PreToolUse.Edit.json, PreToolUse.Subagent.json, PreToolUse.Bash.json,
+               PreToolUse.mcp.json, PreToolUse.TaskUpdate.json]
+    reply:
+      deny: '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":{reason_json}}}'
+
+  tool_post:
+    kind_map: { Read: read, Write: edit, Edit: edit, MultiEdit: edit, NotebookEdit: edit, Bash: execute, Monitor: execute,
+      TaskStop: meta, Grep: search, Glob: search, WebFetch: fetch, WebSearch: search, Agent: subagent, Task: subagent,
+      TaskCreate: plan, TaskUpdate: plan, TaskList: plan, TaskGet: plan, ExitPlanMode: plan, ToolSearch: meta,
+      SubagentHandback: meta, AskUserQuestion: ask }
+    required: [session_id, tool_id, tool_name]
+    in: PostToolUse
+    map:
+      session_id:  session_id
+      turn_id:     prompt_id
+      scope_id:    agent_id
+      tool_id:     tool_use_id
+      tool_name:   tool_name
+      tool_kind:   { first_present: [ { from: tool_name, pattern: '^(?P<v>mcp)__' }, tool_name ] }
+      tool_target: { first_present: [tool_input.file_path, tool_input.notebook_path, tool_input.command,
+                                     tool_input.url, tool_input.pattern, tool_input.query, tool_input.taskId] }
+      tool_title:  { first_present: [tool_input.description, tool_input.subject] }
+      mcp_server:  mcp_server.name
+      mcp_tool:    { from: tool_name, pattern: '^mcp__.+?__(?P<v>.+)$' }
+      tool_input:  tool_input
+      cwd:         cwd
+      tool_result: tool_response
+      tool_output: tool_response.stdout
+      duration_ms: duration_ms
+      spawns_scope: tool_response.agentId
+      spawns_shell: { first_present: [tool_response.backgroundTaskId, tool_response.taskId] }
+      stops_shell:  { first_present: [tool_response.task_id, tool_input.task_id, tool_input.shell_id] }
+      shell_kind:       tool_name
+      shell_persistent: tool_input.persistent
+      shell_timeout_ms: { first_present: [tool_input.timeout_ms, tool_response.timeoutMs] }
+    shell_kind_map: { Monitor: monitor, Bash: shell }
+    patch: { items: tool_response.structuredPatch, old_start: oldStart, new_start: newStart, lines: lines }
+    fixtures: [PostToolUse.json, PostToolUse.Edit.json, PostToolUse.Subagent.json, PostToolUse.Bash.json,
+               PostToolUse.mcp.json, PostToolUse.Agent.json]
+    unverified_fields: [spawns_shell, stops_shell, shell_persistent, shell_timeout_ms]
+
+  tool_fail:
+    kind_map: { Read: read, Write: edit, Edit: edit, MultiEdit: edit, NotebookEdit: edit, Bash: execute, Monitor: execute,
+      TaskStop: meta, Grep: search, Glob: search, WebFetch: fetch, WebSearch: search, Agent: subagent, Task: subagent,
+      TaskCreate: plan, TaskUpdate: plan, TaskList: plan, TaskGet: plan, ExitPlanMode: plan, ToolSearch: meta,
+      SubagentHandback: meta, AskUserQuestion: ask }
+    required: [session_id, tool_id, tool_name]
+    unverified: true
+    in: PostToolUseFailure
+    map:
+      session_id:  session_id
+      turn_id:     prompt_id
+      scope_id:    agent_id
+      tool_id:     tool_use_id
+      tool_name:   tool_name
+      tool_kind:   { first_present: [ { from: tool_name, pattern: '^(?P<v>mcp)__' }, tool_name ] }
+      tool_target: { first_present: [tool_input.file_path, tool_input.notebook_path, tool_input.command,
+                                     tool_input.url, tool_input.pattern, tool_input.query, tool_input.taskId] }
+      tool_title:  { first_present: [tool_input.description, tool_input.subject] }
+      mcp_server:  mcp_server.name
+      mcp_tool:    { from: tool_name, pattern: '^mcp__.+?__(?P<v>.+)$' }
+      tool_input:  tool_input
+      cwd:         cwd
+      tool_result: { first_present: [tool_response, error] }
+      tool_error:  error
+      duration_ms: duration_ms
+      interrupted: is_interrupt
+
+  subagent_pre:
+    required: [session_id, scope_id]
+    in: SubagentStart
+    map: { session_id: session_id, scope_id: agent_id, agent_type: agent_type }
+    fixtures: [SubagentStart.json]
+
+  subagent_post:
+    required: [session_id, scope_id]
+    in: SubagentStop
+    map: { session_id: session_id, scope_id: agent_id, agent_type: agent_type, result: last_assistant_message }
+    running_tasks: { items: background_tasks, id: id }
+    fixtures: [SubagentStop.json]
+    unverified_fields: [result]
+
+  subagent_result:
+    in: UserPromptSubmit
+    map: { session_id: session_id, turn_id: prompt_id }
+    fixtures: [UserPromptSubmit.AgentMessage.json]
+
+  plan_step:
+    unverified: true
+    unverified_fields: [step_id, text, detail, status]
+    in: [TaskCreated, TaskCompleted, PostToolUse]
+    status_map: { pending: pending, in_progress: active, completed: done, deleted: removed,
+      TaskCreated: pending, TaskCompleted: done }
+    map:
+      session_id: session_id
+      scope_id:   agent_id
+      step_id:    { first_present: [task_id, tool_input.taskId] }
+      text:       { first_present: [task_subject, tool_input.subject] }
+      detail:     task_description
+      status:     { first_present: [tool_response.statusChange.to, tool_input.status,
+                                    { from: hook_event_name, pattern: '^(?P<v>Task(?:Created|Completed))$' }] }
+
+  notification:
+    required: [session_id]
+    unverified: true
+    in: Notification
+    map: { session_id: session_id, message: message }
+
+  idle:
+    required: [session_id]
+    unverified: true
+    in: Notification
+    when: { message: "Claude is waiting for your input" }
+    map: { session_id: session_id }
+
+  compact_pre:
+    required: [session_id]
+    in: PreCompact
+    map: { session_id: session_id, trigger: trigger }
+    fixtures: [PreCompact.json, PreCompact.Auto.json]
+
+  compact_post:
+    required: [session_id]
+    in: PostCompact
+    map: { session_id: session_id, trigger: trigger }
+    fixtures: [PostCompact.json, PostCompact.Auto.json]
+
+  session_end:
+    required: [session_id]
+    in: SessionEnd
+    map: { session_id: session_id, reason: reason }
+    fixtures: [SessionEnd.json]
+
+  permission:
+    required: [session_id, tool_name]
+    fixtures: [PermissionRequest.mcp.json, PermissionRequest.Edit.json, PermissionRequest.ExitPlanMode.json]
+    unverified_fields: [questions]
+    ask: PermissionRequest
+    timeout_seconds: 86340
+    answers_into: answers
+    map:
+      session_id:             session_id
+      message:                tool_name
+      prompt_id:              prompt_id
+      tool_name:              tool_name
+      tool_target:            { first_present: [tool_input.file_path, tool_input.notebook_path, tool_input.command,
+                                                tool_input.url, tool_input.pattern, tool_input.query, tool_input.taskId] }
+      tool_input:             tool_input
+      mcp_server:             mcp_server.name
+      suggestions:            permission_suggestions
+      suggestion_type:        type
+      suggestion_description: { first_present: [mode, destination] }
+      suggestion_label.addRules:       "Add a permanent rule for this"
+      suggestion_label.addDirectories: "Allow this directory from now on"
+      suggestion_label.setMode:        "Switch to a more permissive mode"
+      suggestion_label.setMode.acceptEdits: "Allow edits for the rest of this session"
+      suggestion_label.setMode.plan:   "Switch to plan mode"
+      suggestion_label.setMode.auto:   "Yes, and use auto mode"
+      suggestion_label.setMode.default: "Yes, manually approve edits"
+      suggestion_label.default:        "A broader permission than this one"
+      questions:              tool_input.questions
+      question_title:         header
+      question_text:          question
+      question_options:       options
+      question_multi:         multiSelect
+      option_label:           label
+      option_description:     description
+    tool_suggestions:
+      ExitPlanMode:
+        - { type: setMode, mode: auto, destination: session }
+        - { type: setMode, mode: default, destination: session }
+    reply:
+      allow:  '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow","updatedInput":{tool_input_json}}}}'
+      deny:   '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":{reason_json}}}}'
+      answer: '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow","updatedInput":{tool_input_json}}}}'
+      suggestion: '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow","updatedInput":{tool_input_json},"updatedPermissions":{suggestions_json}}}}'
+
+  elicitation:
+    required: [session_id]
+    unverified: true
+    ask: Elicitation
+    timeout_seconds: 86340
+    map:
+      session_id: session_id
+      message:    message
+      mcp_server: mcp_server_name
+      mode:       mode
+      schema:     requested_schema
+    reply:
+      accept:  '{"hookSpecificOutput":{"hookEventName":"Elicitation","action":"accept","content":{content_json}}}'
+      decline: '{"hookSpecificOutput":{"hookEventName":"Elicitation","action":"decline"}}'
+      cancel:  '{"hookSpecificOutput":{"hookEventName":"Elicitation","action":"cancel"}}'
+
+  compact_start:
+    out: prompt
+    send: { text: "/compact" }
+
+  shell_stop:
+    out: prompt
+    send: { text: "Stop the background task {shell_id} now." }
+
+permission_levels:
+  strategy: restart_tui
+  levels:
+    guarded:
+      apply:
+        - pass_arg: { arg: "--permission-mode", value: "manual" }
+    trusted:
+      apply:
+        - pass_arg: { arg: "--permission-mode", value: "acceptEdits" }
+    full-auto:
+      apply:
+        - pass_arg: { arg: "--permission-mode", value: "auto" }
+
+spawn:
+  cmd: claude
+  interactive_required: true
+  forbid_flags: ["-p", "--print"]
+  env:
+    clear:
+      - CLAUDE_CODE_CHILD_SESSION
+      - CLAUDECODE
+      - CLAUDE_CODE_SESSION_ID
+      - CLAUDE_CODE_REMOTE_SESSION_ID
+      - CLAUDE_CODE_ENTRYPOINT
+      - CLAUDE_PID
+      - CLAUDE_CODE_MESSAGING_SOCKET
+      - CLAUDE_CODE_MESSAGING_TOKEN
+      - CLAUDE_CODE_USER_EMAIL
+      - CLAUDE_CODE_ACCOUNT_UUID
+      - CLAUDE_CODE_ORGANIZATION_UUID
+      - CLAUDE_CODE_SESSION_ATTENDED
+      - CLAUDE_SESSION_INGRESS_TOKEN_FILE
+session:
+  resume:  { arg: "--resume {id}" }
+  assign:  { arg: "--session-id {id}" }
+  refused: { exit_code: 1, needles: ["No conversation found with session ID"] }
+  persists: turn_start
+presentation:
+  prompt_submit:
+    strategy: restart_tui
+    fresh:
+      - pass_arg: { positional: "--" }
+      - pass_arg: { positional: "{message}" }
+    resume:
+      - pass_arg: { positional: "--" }
+      - pass_arg: { positional: "{message}" }
+    leading_sigils:
+      chars: ["!"]
+      escape: " "
+    type:
+      input: paste
+      accepts_during: [turn, compaction]
+      submit: "\r"
+      interrupt: "\e"
+      skip_prefixes: ["/", "!"]
+      skip_suffixes: ["\\"]
+      composer:
+        row_prefix: "❯ "
+        ghost: faint
+  slash_catalog:
+    completeness: plugin_only
+    timeout_ms: 10000
+    max_stdout_bytes: 4194304
+    max_stderr_bytes: 262144
+    max_items: 200
+    pipeline:
+      adapter: json_inventory_text_detail
+      command: ["plugin", "list", "--json"]
+      rows_path: "[]"
+      enabled_field: "enabled"
+      id_field: "id"
+      source_pattern: '^(?P<source>[^@]+)'
+      detail_command: ["plugin", "details", "{id}"]
+      detail_pattern: '(?m)^[^\S\r\n]*Skills[^\S\r\n]+\(\d+\):?[^\S\r\n]+(?P<items>[^\r\n]+?)[^\S\r\n]*$'
+      detail_empty_pattern: '(?m)^[^\S\r\n]*Skills[^\S\r\n]+\(0\)[^\S\r\n]*:?[^\S\r\n]*$'
+      detail_items_group: "items"
+      detail_separator: ","
+      detail_concurrency: 4
+      item:
+        label: "{source}:{name}"
+        description: ""
+        insert_text: "/{source}:{name} "
+        source: "{source}"
+    builtins:
+      - { name: compact, description: "Free up context by summarizing the conversation so far" }
+      - { name: clear, description: "Start a new session with empty context" }
+      - { name: init, description: "Initialize a new CLAUDE.md file with codebase documentation" }
+      - { name: plan, description: "Enable plan mode, then plan what follows" }
+      - { name: security-review, description: "Complete a security review of the pending changes on the current branch" }
+      - { name: context, description: "Visualize current context usage as a colored grid", terminal: true }
+      - { name: help, description: "Show help and available commands", terminal: true }
+      - { name: model, description: "Set the AI model for Claude Code", terminal: true }
+      - { name: resume, description: "Resume a previous conversation", terminal: true }
+      - { name: status, description: "Show version, model, account, API connectivity, and tool statuses", terminal: true }
+      - { name: usage, description: "Show session cost, plan usage, and activity stats", terminal: true }
+      - { name: config, description: "Open settings", terminal: true }
+      - { name: permissions, description: "Manage allow and deny tool permission rules", terminal: true }
+      - { name: mcp, description: "Manage MCP servers", terminal: true }
+      - { name: hooks, description: "View hook configurations for tool events", terminal: true }
+      - { name: memory, description: "Edit CLAUDE.md files and memory settings", terminal: true }
+      - { name: doctor, description: "Health-check your setup and fix issues", terminal: true }
+      - { name: rewind, description: "Restore the code and/or conversation to a previous point", terminal: true }
+    workspace:
+      - { dir: .claude/commands, source: project }
+      - { dir: .claude/skills, entry: SKILL.md, source: project }
+model:
+  manifest:
+    url: https://raw.githubusercontent.com/char2cs/crowbar/develop/api/internal/engine/agent/descriptor/descriptors/model-manifest.json
+    items_path: "providers.claude.models[]"
+    keep_when: { field: "status", equals: "current" }
+    item:
+      id: "{id}"
+      label: "{label}"
+      efforts: "efforts[]"
+    ttl_ms: 3600000
+    timeout_ms: 10000
+  strategy: restart_tui
+  apply:
+    - pass_arg: { arg: "--model", value: "{model}" }
+effort:
+  strategy: restart_tui
+  apply:
+    - pass_arg: { arg: "--effort", value: "{effort}" }
+hooks_injection:
+  - write_file:
+      path: "{tmp}/settings.json"
+      content: |
+        {"hooks":{
+          "SessionStart":[{"hooks":[{"type":"command",
+            "command":"{hook_curl} {hook_url}/session_start"}]}],
+          "UserPromptSubmit":[{"hooks":[{"type":"http",
+            "url":"{hook_url}/user_prompt","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "Stop":[{"hooks":[{"type":"http",
+            "url":"{hook_url}/turn_stop","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "StopFailure":[{"hooks":[{"type":"http",
+            "url":"{hook_url}/turn_failed","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "MessageDisplay":[{"hooks":[{"type":"http",
+            "url":"{hook_url}/message_delta","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "PreToolUse":[{"hooks":[{"type":"http",
+            "url":"{hook_url}/tool_pre","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "PostToolUse":[{"hooks":[{"type":"http",
+            "url":"{hook_url}/tool_post","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]},
+            {"matcher":"TaskUpdate","hooks":[{"type":"http",
+            "url":"{hook_url}/plan_step","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "TaskCreated":[{"hooks":[{"type":"http",
+            "url":"{hook_url}/plan_step","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "TaskCompleted":[{"hooks":[{"type":"http",
+            "url":"{hook_url}/plan_step","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "PostToolUseFailure":[{"hooks":[{"type":"http",
+            "url":"{hook_url}/tool_fail","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "SubagentStart":[{"hooks":[{"type":"http",
+            "url":"{hook_url}/subagent_pre","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "SubagentStop":[{"hooks":[{"type":"http",
+            "url":"{hook_url}/subagent_post","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "Notification":[{"hooks":[{"type":"http",
+            "url":"{hook_url}/notification","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}},
+            {"type":"http",
+            "url":"{hook_url}/idle","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "PermissionRequest":[{"hooks":[{"type":"http","timeout":86400,
+            "url":"{hook_url}/permission","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "Elicitation":[{"hooks":[{"type":"http","timeout":86400,
+            "url":"{hook_url}/elicitation","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "PreCompact":[{"hooks":[{"type":"http",
+            "url":"{hook_url}/compact_pre","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "PostCompact":[{"hooks":[{"type":"http",
+            "url":"{hook_url}/compact_post","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}],
+          "SessionEnd":[{"hooks":[{"type":"http",
+            "url":"{hook_url}/session_end","headers":{"X-Crowbar-Runner-Token":"{runner_token}"}}]}]
+        },
+        "statusLine":{"type":"command",
+          "command":"{hook_curl} {hook_url}/telemetry"},
+        "permissions":{"allow":["mcp__crowbar__*"]}}
+  - write_file:
+      path: "{tmp}/hook.curl"
+      content: |
+        header = "X-Crowbar-Runner-Token: {runner_token}"
+        header = "Content-Type: application/json"
+        data-binary = "@-"
+        connect-timeout = 5
+  - pass_arg: { arg: "--settings", value: "{tmp}/settings.json" }
+mcp_injection:
+  - write_file: { path: "{tmp}/mcp.token", content: "{runner_token}" }
+  - pass_arg:
+      arg: "--mcp-config"
+      value: '{"mcpServers":{"crowbar":{"command":"{crowbar}","args":["mcp","--segment","{segid}","--token-file","{tmp}/mcp.token","--project","{project_id}","--workspace","{workspace_id}","--repo","{repo_id}","--host","{daemon_host}"]}}}'
+add_dirs:
+  - pass_arg: { arg: "--add-dir={attachments_dir}" }
+context_inject:
+  - pass_arg: { arg: "--append-system-prompt", value: "{context}" }
+resume_context_inject:
+  - pass_arg: { positional: "<system-reminder>{context}</system-reminder>" }
+telemetry:
+  callback:
+    format: json
+    fields:
+      context.capacity_tokens:   context_window.context_window_size
+      context.used_tokens:       context_window.total_input_tokens
+      context.used_percent:      context_window.used_percentage
+      context.remaining_percent: context_window.remaining_percentage
+      cost.total_usd:            cost.total_cost_usd
+      cost.api_duration_ms:      cost.total_api_duration_ms
+      model.id:                  model.id
+      model.display_name:        model.display_name
+    rate_limits:
+      - id: five_hour
+        label: "5-hour"
+        used_percent: rate_limits.five_hour.used_percentage
+        resets_at: rate_limits.five_hour.resets_at
+      - id: seven_day
+        label: "7-day"
+        used_percent: rate_limits.seven_day.used_percentage
+        resets_at: rate_limits.seven_day.resets_at
+injected_prompts:
+  - kind: task_notification
+    needle: "<task-notification>"
+    task_id: { pattern: '<task-id>(?P<v>[^<]+)</task-id>' }
+    status:  { pattern: '<status>(?P<v>[^<]+)</status>' }
+    summary: { pattern: '<summary>(?P<v>[^<]+)</summary>' }
+    event:   { pattern: '(?s)<event>(?P<v>.*?)</event>' }
+    status_map: { completed: finished, failed: failed, stopped: stopped }
+  - needle: "<teammate-message"
+  - kind: subagent_result
+    needle: "<agent-message"
+    scope_id: { pattern: 'from="(?P<v>[^"]+)"' }
+    result:   { pattern: '(?s)The report follows:\n(?P<v>.*)</agent-message>' }
+  - needle: "[Subagent hand-back]"
+terminal_prompts:
+  - kind: workspace_trust
+    needle: "I trust this folder"
+    cursor: "❯"
+    down: "\e[B"
+    up: "\e[A"
+    answers:
+      - id: accept
+        label: "Trust workspace"
+        option: "Yes, I trust this folder"
+        keys: "\r"
+  - needle: "Enter to confirm"
+  - needle: "Esc to cancel"
+  - needle: "Help General Commands Custom commands"
+  - needle: "Choose the text style that looks best with your terminal"
+  - needle: "Select login method"
