@@ -4,9 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
-
-	"github.com/partite-ai/wacogo"
 )
 
 const (
@@ -17,23 +14,26 @@ const (
 
 type Instance struct {
 	guest    Guest
+	imports  Imports
 	releases []func(context.Context) error
 }
 
 func newInstance(
 	ctx context.Context,
-	engine *wacogo.Engine,
-	bindings *Bindings,
+	loader *Loader,
 	module *LoaderModule,
 	imports Imports,
-	log io.Writer,
 ) (
 	instance *Instance,
 	err error,
 ) {
-	instance = &Instance{}
+	if err = requireImports(imports); err != nil {
+		return nil, err
+	}
+	instance = &Instance{imports: imports}
+	ctx = WithImports(ctx, imports)
 	err = guard(instantiateAction, func() error {
-		return instance.assemble(ctx, engine, bindings, module, imports, log)
+		return instance.assemble(ctx, loader, module)
 	})
 	if err != nil {
 		return nil, errors.Join(err, instance.Close(ctx))
@@ -43,31 +43,23 @@ func newInstance(
 
 func (instance *Instance) assemble(
 	ctx context.Context,
-	engine *wacogo.Engine,
-	bindings *Bindings,
+	loader *Loader,
 	module *LoaderModule,
-	imports Imports,
-	log io.Writer,
 ) (
 	err error,
 ) {
-	stub, err := newInstanceStub(ctx, engine, log)
+	caller, err := loader.bindings.wallClock.Instantiate(ctx, ctxWallClock{})
 	if err != nil {
 		return err
 	}
-	instance.releases = append(instance.releases, stub.Close)
-	linked, err := bindings.Link(ctx, imports)
-	if err != nil {
-		return err
-	}
-	instance.releases = append(instance.releases, linked.Close)
-	options := append(stub.Imports(), linked.Options()...)
+	instance.releases = append(instance.releases, caller.Close)
+	options := append(loader.stub.Imports(), loader.linked.Options()...)
 	component, err := module.component.Instantiate(ctx, options...)
 	if err != nil {
 		return err
 	}
 	instance.releases = append(instance.releases, component.Close)
-	if instance.guest, err = BindGuest(linked.Caller(), component); err != nil {
+	if instance.guest, err = BindGuest(caller, component); err != nil {
 		return fmt.Errorf(bindGuestFailure, err)
 	}
 	return nil
@@ -85,8 +77,9 @@ func (instance *Instance) Call(
 	if !found {
 		return nil, fmt.Errorf(unknownExportError, ErrUnknownExport, export)
 	}
+	callCtx := WithImports(ctx, instance.imports)
 	err = guard(export, func() (callErr error) {
-		results, callErr = call(ctx, instance.guest, args)
+		results, callErr = call(callCtx, instance.guest, args)
 		return classify(export, callErr)
 	})
 	if err != nil {
