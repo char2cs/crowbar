@@ -1,0 +1,45 @@
+id: UF-WRK-02
+surfaces: [api]
+variants: [steady, engine-kill9-created, disk-full, slow-fs]
+given:
+  - space: main
+when:
+  - id: created
+    post:
+      action: home.file.create
+      args: {projectId: "${space.main.id}", path: a.txt, type: file}
+      expect: {status: 201, id: a.txt}
+  - post:
+      action: home.file.create
+      args: {projectId: "${space.main.id}", path: src, type: dir}
+      expect: {status: 201}
+  - post:
+      action: home.file.create
+      args: {projectId: "${space.main.id}", path: a.txt, type: file}
+      expect: {status: 409}
+  - post:
+      action: home.file.move
+      args: {projectId: "${space.main.id}", path: a.txt, newPath: b.txt}
+      expect: {status: 200, id: b.txt}
+  - post:
+      action: home.file.copy
+      args: {projectId: "${space.main.id}", sourcePath: b.txt, destPath: src/c.txt}
+      expect: {status: 200}
+  - post:
+      action: home.file.copy
+      args: {projectId: "${space.main.id}", sourcePath: src, destPath: src copy}
+      expect: {status: 200}
+  - post:
+      action: home.file.copy
+      args: {projectId: "${space.main.id}", sourcePath: ghost, destPath: ghost copy}
+      expect: {status: 404}
+  - post:
+      action: home.file.delete
+      args: {projectId: "${space.main.id}", path: b.txt}
+      expect: {status: 200, id: b.txt}
+then:
+  - get:
+      action: home.file.tree
+      args: {projectId: "${space.main.id}", path: .}
+      expect: {status: 200}
+  - file: {path: "${space.main.path}/src/c.txt"}

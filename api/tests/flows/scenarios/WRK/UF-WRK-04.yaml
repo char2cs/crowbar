@@ -1,0 +1,25 @@
+id: UF-WRK-04
+surfaces: [api]
+variants: [steady, engine-kill9-saved, disk-full, slow-fs]
+given:
+  - space: main
+when:
+  - capture: {home: /id}
+    get:
+      action: home.get
+      args: {projectId: "${space.main.id}"}
+  - post:
+      action: home.file.create
+      args: {projectId: "${space.main.id}", path: main.go, type: file}
+      expect: {status: 201}
+  - id: saved
+    post:
+      action: document.put
+      args: {workspaceId: "${home}", path: main.go, content: "package main\n"}
+      expect: {status: 200}
+then:
+  - get:
+      action: document.get
+      args: {workspace: "${home}", path: main.go}
+      expect: {status: 200, content: "package main\n"}
+  - file: {path: "${space.main.path}/main.go", contains: package main}

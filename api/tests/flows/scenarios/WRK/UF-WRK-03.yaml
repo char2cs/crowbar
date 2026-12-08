@@ -1,0 +1,25 @@
+id: UF-WRK-03
+surfaces: [api]
+variants: [steady, engine-kill9-written, disk-full, slow-fs]
+given:
+  - space: main
+when:
+  - capture: {home: /id}
+    get:
+      action: home.get
+      args: {projectId: "${space.main.id}"}
+  - post:
+      action: home.file.create
+      args: {projectId: "${space.main.id}", path: logo.bin, type: file}
+      expect: {status: 201}
+  - id: written
+    post:
+      action: document.put
+      args: {workspaceId: "${home}", path: logo.bin, content: AP8K, encoding: base64}
+      expect: {status: 200}
+then:
+  - get:
+      action: home.file.tree
+      args: {projectId: "${space.main.id}", path: .}
+      expect: {status: 200}
+  - file: {path: "${space.main.path}/logo.bin"}

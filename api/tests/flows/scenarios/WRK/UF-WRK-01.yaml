@@ -1,0 +1,22 @@
+id: UF-WRK-01
+surfaces: [shell, api]
+variants: [steady, shell-restart, ext-off, ext-crash, engine-kill9-notes, disk-full, slow-fs]
+given:
+  - space: main
+when:
+  - key: mod+2
+  - id: notes
+    post:
+      action: home.file.create
+      args: {projectId: "${space.main.id}", path: notes.md, type: file}
+      expect: {status: 201}
+  - post:
+      action: home.file.create
+      args: {projectId: "${space.main.id}", path: .env, type: file}
+      expect: {status: 201}
+then:
+  - get:
+      action: home.file.tree
+      args: {projectId: "${space.main.id}", path: .}
+      expect: {status: 200}
+  - file: {path: "${space.main.path}/notes.md"}
