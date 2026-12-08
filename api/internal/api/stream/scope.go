@@ -25,8 +25,8 @@ func ParseScope(
 	scope Scope,
 	err error,
 ) {
-	if ScopeKind(raw) == ScopeOperations {
-		return Scope{Kind: ScopeOperations}, nil
+	if ScopeKind(raw).unkeyed() {
+		return Scope{Kind: ScopeKind(raw)}, nil
 	}
 	kind, key, _ := strings.Cut(raw, kindSeparator)
 	if !ScopeKind(kind).keyed() {
