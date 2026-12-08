@@ -3,9 +3,12 @@ package variant
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
@@ -22,15 +25,11 @@ func callAPI(
 	if err != nil {
 		return fmt.Errorf("call %q: %w", call.Action, err)
 	}
-	args, err := session.Scope.ExpandMap(call.Args)
+	request, err := requestOf(session, call)
 	if err != nil {
 		return fmt.Errorf("call %q: %w", call.Action, err)
 	}
-	expect, err := session.Scope.ExpandMap(call.Expect)
-	if err != nil {
-		return fmt.Errorf("call %q: %w", call.Action, err)
-	}
-	request, err := session.Resolver.Resolve(session.Version, call.Action, args)
+	expect, contains, err := expectationsOf(session.Scope, call)
 	if err != nil {
 		return fmt.Errorf("call %q: %w", call.Action, err)
 	}
@@ -38,10 +37,54 @@ func callAPI(
 	if err != nil {
 		return fmt.Errorf("call %q: %w", call.Action, err)
 	}
-	if err = expectResponse(response, expect); err != nil {
+	if err = errors.Join(expectResponse(response, expect), expectContains(response, contains)); err != nil {
 		return fmt.Errorf("call %q: %w", call.Action, err)
 	}
 	return captureResponse(session.Scope, to.capture, response)
+}
+
+func requestOf(
+	session Session,
+	call scenario.Call,
+) (
+	request binding.Request,
+	err error,
+) {
+	args, err := session.Scope.ExpandMap(call.Args)
+	if err != nil {
+		return request, err
+	}
+	if request, err = session.Resolver.Resolve(session.Version, call.Action, args); err != nil {
+		return request, err
+	}
+	for name, value := range call.Headers {
+		text, expandErr := session.Scope.ExpandText(value)
+		if expandErr != nil {
+			return binding.Request{}, expandErr
+		}
+		if request.Header == nil {
+			request.Header = http.Header{}
+		}
+		request.Header.Set(name, text)
+	}
+	return request, nil
+}
+
+func expectationsOf(
+	scope *Scope,
+	call scenario.Call,
+) (
+	expect map[string]any,
+	contains map[string]any,
+	err error,
+) {
+	if expect, err = scope.ExpandMap(call.Expect); err != nil {
+		return nil, nil, err
+	}
+	if contains, err = scope.ExpandMap(call.Contains); err != nil {
+		return nil, nil, err
+	}
+	return expect, contains, nil
 }
 
 func captureResponse(

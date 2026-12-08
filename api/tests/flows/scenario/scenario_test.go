@@ -129,3 +129,39 @@ func TestLoad(t *testing.T) {
 		})
 	}
 }
+
+const dslScenario = `id: UF-THR-03
+surfaces: [api]
+when:
+  - get: {action: thread.create}
+    capture: {thread: /id, ask: "/rows[kind=ask]/seq"}
+  - wait-for:
+      event: row
+      deadline: 30s
+      match: {"/scope/id": "${thread}", "/rows[kind=ask]/kind": ask}
+  - post:
+      action: thread.delete
+      args: {id: "${thread}"}
+      headers: {Crowbar-Discard-Work: "yes"}
+then:
+  - get:
+      action: thread.row.list
+      contains: {rows: [{kind: ask}]}
+      expect: {"/rows[kind=ask]/seq": "${ask}"}
+`
+
+func TestParseDocumentsTheExpectationDSL(t *testing.T) {
+	parsed, err := scenario.Parse([]byte(dslScenario))
+	require.NoError(t, err)
+	require.Equal(t, "/rows[kind=ask]/seq", parsed.When[0].Capture["ask"])
+	require.Equal(t, "ask", parsed.When[1].WaitFor.Match["/rows[kind=ask]/kind"])
+	require.Equal(t, "yes", parsed.When[2].Post.Headers["Crowbar-Discard-Work"])
+	require.Contains(t, parsed.Then[0].Get.Contains, "rows")
+	require.Contains(t, parsed.Then[0].Get.Expect, "/rows[kind=ask]/seq")
+}
+
+func TestParseRejectsAMatchWithoutAPointer(t *testing.T) {
+	source := strings.Replace(dslScenario, `"/scope/id": "${thread}"`, `scope: x`, 1)
+	_, err := scenario.Parse([]byte(source))
+	require.ErrorIs(t, err, scenario.ErrBadPointer)
+}

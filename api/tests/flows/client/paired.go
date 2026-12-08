@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
@@ -97,6 +98,7 @@ func (p *Paired) Do(
 	if len(request.Body) > 0 {
 		req.Header.Set(contentTypeHeader, contentTypeJSON)
 	}
+	maps.Copy(req.Header, request.Header)
 	p.Authorize(req.Header)
 	res, err := p.http.Do(req)
 	if err != nil {

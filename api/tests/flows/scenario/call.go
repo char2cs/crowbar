@@ -1,9 +1,11 @@
 package scenario
 
 type Call struct {
-	Action string         `yaml:"action"`
-	Args   map[string]any `yaml:"args"`
-	Expect map[string]any `yaml:"expect"`
+	Action   string            `yaml:"action"`
+	Args     map[string]any    `yaml:"args"`
+	Headers  map[string]string `yaml:"headers"`
+	Expect   map[string]any    `yaml:"expect"`
+	Contains map[string]any    `yaml:"contains"`
 }
 
 func (c *Call) Validate() error {

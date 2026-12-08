@@ -2,6 +2,7 @@ package variant_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -60,6 +61,68 @@ func TestWhenWaitForPropagatesAMissedEvent(t *testing.T) {
 	require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), client.ErrEventNotSeen)
 }
 
+func TestWhenWaitForHoldsUntilTheFrameMatches(t *testing.T) {
+	frames := []string{
+		`{"t":"row","scope":{"id":"a"},"rows":[{"kind":"say"}]}`,
+		`{"t":"row","scope":{"id":"b"},"rows":[{"kind":"say"}]}`,
+		`{"t":"row","scope":{"id":"b"},"rows":[{"kind":"say"},{"kind":"ask"}]}`,
+	}
+	tests := []struct {
+		name      string
+		match     map[string]any
+		wantReads int
+	}{
+		{name: "no predicate returns on the first frame", wantReads: 1},
+		{name: "a keyed wait skips other scopes", match: map[string]any{"/scope/id": "b"}, wantReads: 2},
+		{name: "a predicate over an array", match: map[string]any{"/scope/id": "b", "/rows[kind=ask]/kind": "ask"}, wantReads: 3},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig()
+			r.frames = map[string][]string{"row": slices.Clone(frames)}
+			wait := &scenario.WaitFor{Event: "row", Deadline: time.Minute, Match: tc.match}
+			job := jobOf(scenario.VariantSteady, []scenario.Step{{WaitFor: wait}}, []scenario.Check{{Stream: "x"}})
+			require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+			require.Equal(t, tc.wantReads, readsOf(r, "row"))
+		})
+	}
+}
+
+func TestWhenWaitForFailsWhenNoFrameMatches(t *testing.T) {
+	r := newRig()
+	r.frames = map[string][]string{"row": {`{"scope":{"id":"a"}}`}}
+	wait := &scenario.WaitFor{Event: "row", Deadline: time.Minute, Match: map[string]any{"/scope/id": "z"}}
+	job := jobOf(scenario.VariantSteady, []scenario.Step{{WaitFor: wait}}, []scenario.Check{{Stream: "x"}})
+	require.Error(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+}
+
+func TestWhenWaitForExpandsMatchReferences(t *testing.T) {
+	r := newRig()
+	r.body = `{"data":{"id":"b"}}`
+	r.frames = map[string][]string{"row": {`{"scope":"a"}`, `{"scope":"b"}`}}
+	wait := &scenario.WaitFor{Event: "row", Deadline: time.Minute, Match: map[string]any{"/scope": "${thread}"}}
+	steps := []scenario.Step{
+		{Get: &scenario.Call{Action: "thread.get"}, Capture: map[string]string{"thread": "/id"}},
+		{WaitFor: wait},
+	}
+	job := jobOf(scenario.VariantSteady, steps, []scenario.Check{{Stream: "x"}})
+	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.Equal(t, 2, readsOf(r, "row"))
+}
+
+func TestWhenCallsCarryExpandedHeaders(t *testing.T) {
+	r := newRig()
+	r.body = `{"data":{"id":"c1"}}`
+	steps := []scenario.Step{
+		{Get: &scenario.Call{Action: "thread.get"}, Capture: map[string]string{"thread": "/id"}},
+		{Post: &scenario.Call{Action: "thread.delete", Headers: map[string]string{"Crowbar-Discard-Work": "${thread}"}}},
+	}
+	job := jobOf(scenario.VariantSteady, steps, []scenario.Check{{Stream: "x"}})
+	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.Nil(t, r.requests[0].Header)
+	require.Equal(t, "c1", r.requests[1].Header.Get("Crowbar-Discard-Work"))
+}
+
 func TestWhenCallFailuresAtEachLayer(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -94,4 +157,11 @@ func TestShellRestartWithoutAShellReportsErrNoShell(t *testing.T) {
 	r.shellless = true
 	job := jobOf(scenario.VariantShellRestart, []scenario.Step{post("a"), post("b")}, []scenario.Check{{Stream: "x"}})
 	require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), variant.ErrNoShell)
+}
+
+func readsOf(
+	r *rig,
+	event string,
+) int {
+	return len(slices.DeleteFunc(r.ops(), func(op string) bool { return op != "read:"+event }))
 }

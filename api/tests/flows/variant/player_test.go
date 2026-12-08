@@ -33,6 +33,8 @@ type rig struct {
 	elements  []variant.Element
 	testdata  string
 	hosts     map[string]variant.Host
+	frames    map[string][]string
+	requests  []binding.Request
 }
 
 func newRig() *rig {
@@ -75,6 +77,9 @@ func (r *rig) Do(
 	client.Response,
 	error,
 ) {
+	r.mu.Lock()
+	r.requests = append(r.requests, request)
+	r.mu.Unlock()
 	return client.Response{Status: r.status, Body: []byte(r.body)}, r.record("do:" + request.Path)
 }
 
@@ -86,7 +91,14 @@ func (r *rig) ReadUntil(
 	client.Frame,
 	error,
 ) {
-	return client.Frame{Event: event}, r.record("read:" + event)
+	r.mu.Lock()
+	frame := client.Frame{Event: event}
+	if queued := r.frames[event]; len(queued) > 0 {
+		frame.Raw = []byte(queued[0])
+		r.frames[event] = queued[1:]
+	}
+	r.mu.Unlock()
+	return frame, r.record("read:" + event)
 }
 
 func (r *rig) Reopen(

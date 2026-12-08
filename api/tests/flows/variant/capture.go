@@ -26,11 +26,9 @@ func capture(
 	if len(pointers) == 0 {
 		return nil
 	}
-	decoder := json.NewDecoder(bytes.NewReader(document))
-	decoder.UseNumber()
-	var root any
-	if err := decoder.Decode(&root); err != nil {
-		return fmt.Errorf("capture: decode: %w", err)
+	root, err := decode(document)
+	if err != nil {
+		return fmt.Errorf("capture: %w", err)
 	}
 	for name, pointer := range pointers {
 		value, err := follow(root, pointer)
@@ -42,6 +40,20 @@ func capture(
 	return nil
 }
 
+func decode(
+	document []byte,
+) (
+	root any,
+	err error,
+) {
+	decoder := json.NewDecoder(bytes.NewReader(document))
+	decoder.UseNumber()
+	if err = decoder.Decode(&root); err != nil {
+		return nil, fmt.Errorf("decode document: %w", err)
+	}
+	return root, nil
+}
+
 func follow(
 	root any,
 	pointer string,
@@ -49,11 +61,14 @@ func follow(
 	value any,
 	err error,
 ) {
+	if pointer == pointerSeparator {
+		return root, nil
+	}
 	value = root
 	for _, token := range strings.Split(strings.TrimPrefix(pointer, pointerSeparator), pointerSeparator) {
 		token = strings.ReplaceAll(strings.ReplaceAll(token, pointerEscapedSl, pointerSeparator), pointerEscapedTl, pointerTilde)
 		var found bool
-		if value, found = child(value, token); !found {
+		if value, found = parseSegment(token).step(value); !found {
 			return nil, fmt.Errorf("pointer %q at %q: %w", pointer, token, ErrNoPointerTarget)
 		}
 	}

@@ -39,6 +39,7 @@ func pairingMux() *http.ServeMux {
 		reply := map[string]map[string]string{"data": {
 			"auth": r.Header.Get("Authorization"),
 			"q":    r.URL.Query().Get("q"),
+			"mark": r.Header.Get("Crowbar-Discard-Work"),
 		}}
 		_ = json.NewEncoder(w).Encode(reply)
 	})
@@ -81,12 +82,14 @@ func TestPaired_DoSendsTheKeptToken(t *testing.T) {
 	t.Cleanup(paired.Close)
 	response, err := paired.Do(context.Background(), binding.Request{
 		Method: http.MethodGet, Path: "/v0/whoami", Query: map[string][]string{"q": {"1"}},
+		Header: http.Header{"Crowbar-Discard-Work": {"yes"}},
 	})
 	require.NoError(t, err)
-	var got struct{ Auth, Q string }
+	var got struct{ Auth, Q, Mark string }
 	require.NoError(t, response.Data(&got))
 	require.Equal(t, "Bearer "+token, got.Auth)
 	require.Equal(t, "1", got.Q)
+	require.Equal(t, "yes", got.Mark)
 }
 
 func TestPair_TransportFailure(t *testing.T) {

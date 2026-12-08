@@ -1,0 +1,27 @@
+package variant_test
+
+import (
+	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/flows/variant"
+)
+
+func TestSegmentPredicates(t *testing.T) {
+	const document = `{"id":"p1","rows":[{"kind":"say","seq":1},{"kind":"ask","seq":2},{"kind":"ask","seq":3}],"odd[x":1}`
+	tests := []captureCase{
+		{name: "a predicate selects the first element whose field equals", document: document, pointers: map[string]string{"seq": "/rows[kind=ask]/seq"}, want: map[string]any{"seq": "2"}},
+		{name: "a predicate on a number field", document: document, pointers: map[string]string{"kind": "/rows[seq=3]/kind"}, want: map[string]any{"kind": "ask"}},
+		{name: "a predicate with nothing equal", document: document, pointers: map[string]string{"x": "/rows[kind=none]/seq"}, wantErr: variant.ErrNoPointerTarget},
+		{name: "a predicate on a non-array", document: document, pointers: map[string]string{"x": "/id[kind=ask]"}, wantErr: variant.ErrNoPointerTarget},
+		{name: "a predicate on a missing key", document: document, pointers: map[string]string{"x": "/nope[kind=ask]"}, wantErr: variant.ErrNoPointerTarget},
+		{name: "a malformed predicate is a plain key", document: document, pointers: map[string]string{"x": "/odd[x"}, want: map[string]any{"x": "1"}},
+		{name: "the root document", document: `"v"`, pointers: map[string]string{"x": "/"}, want: map[string]any{"x": "v"}},
+		{name: "a top-level array with a predicate", document: `[{"id":"a","k":1},{"id":"b","k":2}]`, pointers: map[string]string{"x": "/[k=2]/id"}, want: map[string]any{"x": "b"}},
+		{name: "a top-level array index", document: `[{"id":"a"},{"id":"b"}]`, pointers: map[string]string{"x": "/1/id"}, want: map[string]any{"x": "b"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			checkCapture(t, tc)
+		})
+	}
+}

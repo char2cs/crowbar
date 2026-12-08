@@ -34,23 +34,115 @@ func expectResponse(
 	if len(wanted) == 0 {
 		return nil
 	}
-	var data map[string]any
-	if err := response.Data(&data); err != nil {
+	data, err := responseData(response)
+	if err != nil {
 		return fmt.Errorf("expect response: %w", err)
 	}
 	return expectFields(data, wanted)
 }
 
-func expectFields(
-	data map[string]any,
-	wanted map[string]any,
+func expectContains(
+	response client.Response,
+	contains map[string]any,
 ) error {
-	for _, key := range slices.Sorted(maps.Keys(wanted)) {
-		if !sameValue(data[key], wanted[key]) {
-			return fmt.Errorf("expect field %q: got %v, want %v: %w", key, data[key], wanted[key], ErrUnexpected)
+	if len(contains) == 0 {
+		return nil
+	}
+	data, err := responseData(response)
+	if err != nil {
+		return fmt.Errorf("expect contains: %w", err)
+	}
+	for _, key := range slices.Sorted(maps.Keys(contains)) {
+		got := lookup(data, key)
+		if !includes(got, contains[key]) {
+			return fmt.Errorf("expect contains %q: got %v, want %v: %w", key, got, contains[key], ErrUnexpected)
 		}
 	}
 	return nil
+}
+
+func responseData(
+	response client.Response,
+) (
+	data any,
+	err error,
+) {
+	var payload json.RawMessage
+	if err = response.Data(&payload); err != nil {
+		return nil, err
+	}
+	return decode(payload)
+}
+
+func expectFields(
+	data any,
+	wanted map[string]any,
+) error {
+	for _, key := range slices.Sorted(maps.Keys(wanted)) {
+		got := lookup(data, key)
+		if !sameValue(got, wanted[key]) {
+			return fmt.Errorf("expect field %q: got %v, want %v: %w", key, got, wanted[key], ErrUnexpected)
+		}
+	}
+	return nil
+}
+
+func lookup(
+	data any,
+	key string,
+) any {
+	if !strings.HasPrefix(key, pointerSeparator) {
+		value, _ := child(data, key)
+		return value
+	}
+	value, err := follow(data, key)
+	if err != nil {
+		return nil
+	}
+	return value
+}
+
+func includes(
+	got any,
+	want any,
+) bool {
+	switch wanted := want.(type) {
+	case map[string]any:
+		gotObject, isObject := got.(map[string]any)
+		return isObject && includesEntries(gotObject, wanted)
+	case []any:
+		gotList, isList := got.([]any)
+		return isList && includesElements(gotList, wanted)
+	default:
+		return sameValue(got, want)
+	}
+}
+
+func includesEntries(
+	got map[string]any,
+	wanted map[string]any,
+) bool {
+	for key, want := range wanted {
+		value, found := got[key]
+		if !found || !includes(value, want) {
+			return false
+		}
+	}
+	return true
+}
+
+func includesElements(
+	got []any,
+	wanted []any,
+) bool {
+	return !slices.ContainsFunc(wanted, func(want any) bool { return !includedIn(got, want) })
+}
+
+func includedIn(
+	got []any,
+	want any,
+) bool {
+	return slices.ContainsFunc(got, func(item any) bool { return includes(item, want) })
 }
 
 func expectCommand(
