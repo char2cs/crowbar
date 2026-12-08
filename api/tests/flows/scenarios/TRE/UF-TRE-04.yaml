@@ -27,6 +27,22 @@ when:
       args: {projectId: "${space.main.id}", name: New folder}
       expect: {status: 201}
     capture: {homeFolderId: /folder/id}
+  - get:
+      action: repo.folder.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+    capture: {listedFolderId: /0/id}
+  - post:
+      action: repo.folder.update
+      args: {projectId: "${space.main.id}", repoId: "${repoId}", folderId: "${listedFolderId}", name: New folder}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${space.main.id}"}
+    capture: {listedHomeFolderId: /0/id}
+  - post:
+      action: home.folder.update
+      args: {projectId: "${space.main.id}", folderId: "${listedHomeFolderId}", name: New folder}
+      expect: {status: 200}
 then:
   - get:
       action: repo.folder.list

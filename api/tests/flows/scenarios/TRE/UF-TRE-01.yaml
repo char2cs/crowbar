@@ -23,6 +23,14 @@ when:
         name: app
         path: "${repo.app.path}"
       expect: {status: 409}
+  - get:
+      action: repo.list
+      args: {projectId: "${space.main.id}"}
+    capture: {listedRepoId: /0/id}
+  - get:
+      action: repo.get
+      args: {projectId: "${space.main.id}", repoId: "${listedRepoId}"}
+      expect: {id: "${repoId}"}
 then:
   - get:
       action: repo.list

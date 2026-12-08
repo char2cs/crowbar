@@ -55,6 +55,18 @@ when:
       action: repo.update
       args: {projectId: "${space.main.id}", repoId: "${repoId}", order: 0}
       expect: {status: 204}
+  - get:
+      action: repo.workspace.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 200}
+    capture: {listedWorkspaceId: /1/id}
+  - get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000802
+      expect: {workspaceId: "${listedWorkspaceId}"}
 then:
   - get:
       action: repo.workspace.list
