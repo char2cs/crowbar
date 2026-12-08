@@ -1,0 +1,33 @@
+id: UF-PRV-09
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - capture: {checks: /findings}
+    post:
+      action: settings.chat.descriptor.add
+      args:
+        id: flowstub
+        spawn: {cmd: "true", interactive_required: true}
+        events:
+          session_start: {in: session_start, map: {session_id: session_id}}
+          turn_stop: {in: turn_stop, map: {message: message}}
+        runtime: {transport: hooks, hooks: {format: json}}
+        surfaces:
+          chat: {channel: hooks, start_here: true}
+          terminal: {channel: hooks, start_here: true}
+      expect: {status: 200, id: flowstub}
+  - capture: {listed: /0/id, listedChecks: /0/findings}
+    get: {action: settings.chat.descriptors, expect: {status: 200}}
+  - post:
+      action: home.thread.create
+      args: {id: 7a120000-0000-4000-8000-000000000009, provider: flowstub}
+      expect: {status: 201}
+  - post: {action: settings.chat.descriptor.add, expect: {status: 422}}
+then:
+  - get:
+      action: home.thread.get
+      args: {id: 7a120000-0000-4000-8000-000000000009}
+      expect: {activeProviderId: flowstub}

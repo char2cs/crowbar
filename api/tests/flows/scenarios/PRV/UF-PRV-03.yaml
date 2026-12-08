@@ -1,0 +1,37 @@
+id: UF-PRV-03
+surfaces: [api]
+variants: [steady, engine-kill9-full-auto]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - post:
+      action: home.thread.create
+      args: {id: 7a120000-0000-4000-8000-000000000003, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.permission-level
+      args: {id: 7a120000-0000-4000-8000-000000000003, level: guarded}
+      expect: {status: 200}
+  - get:
+      action: home.thread.get
+      args: {id: 7a120000-0000-4000-8000-000000000003}
+      expect: {permissionLevel: guarded}
+  - post:
+      action: home.thread.permission-level
+      args: {id: 7a120000-0000-4000-8000-000000000003, level: trusted}
+      expect: {status: 200}
+  - get:
+      action: home.thread.get
+      args: {id: 7a120000-0000-4000-8000-000000000003}
+      expect: {permissionLevel: trusted}
+  - id: full-auto
+    post:
+      action: home.thread.permission-level
+      args: {id: 7a120000-0000-4000-8000-000000000003, level: full-auto}
+      expect: {status: 200}
+then:
+  - get:
+      action: home.thread.get
+      args: {id: 7a120000-0000-4000-8000-000000000003}
+      expect: {id: 7a120000-0000-4000-8000-000000000003, permissionLevel: full-auto}

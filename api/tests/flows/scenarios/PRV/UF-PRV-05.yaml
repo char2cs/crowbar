@@ -1,0 +1,39 @@
+id: UF-PRV-05
+surfaces: [api]
+variants: [steady, engine-kill9-prompt]
+tags: ["@real"]
+given:
+  - space: main
+  - provider: claude-ask
+when:
+  - post:
+      action: home.thread.create
+      args: {id: 7a120000-0000-4000-8000-000000000005, provider: claude}
+      expect: {status: 201}
+  - id: prompt
+    post:
+      action: home.thread.prompt
+      args:
+        id: 7a120000-0000-4000-8000-000000000005
+        text: edit the readme
+        clientRequestId: 7a120000-0000-4000-8000-a00000000005
+      expect: {status: 200}
+  - wait-for: {event: row, deadline: 30s}
+  - capture: {choice: /rows/3/body/askId, option: /rows/3/body/options/0/id}
+    get:
+      action: thread.row.list
+      args: {chatId: 7a120000-0000-4000-8000-000000000005}
+      expect: {status: 200}
+  - post:
+      action: home.thread.choice-answer
+      args:
+        id: 7a120000-0000-4000-8000-000000000005
+        choiceId: "${choice}"
+        optionIds: ["${option}"]
+      expect: {status: 200}
+  - wait-for: {event: turn.finished, deadline: 30s}
+then:
+  - get:
+      action: home.thread.get
+      args: {id: 7a120000-0000-4000-8000-000000000005}
+      expect: {id: 7a120000-0000-4000-8000-000000000005, working: false}

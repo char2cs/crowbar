@@ -1,0 +1,28 @@
+id: UF-PRV-04
+surfaces: [api]
+variants: [steady, engine-kill9-full-auto]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - post:
+      action: settings.chat.permission-level.set
+      args: {level: guarded}
+      expect: {status: 200, level: guarded}
+  - id: full-auto
+    post:
+      action: settings.chat.permission-level.set
+      args: {level: full-auto}
+      expect: {status: 200, level: full-auto}
+  - post:
+      action: home.thread.create
+      args: {id: 7a120000-0000-4000-8000-000000000004, provider: claude}
+      expect: {status: 201}
+then:
+  - get:
+      action: settings.chat.permission-level.get
+      expect: {level: full-auto}
+  - get:
+      action: home.thread.get
+      args: {id: 7a120000-0000-4000-8000-000000000004}
+      expect: {id: 7a120000-0000-4000-8000-000000000004, permissionLevel: null}

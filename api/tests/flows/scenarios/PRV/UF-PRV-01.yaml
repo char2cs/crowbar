@@ -1,0 +1,22 @@
+id: UF-PRV-01
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - capture: {leader: /0/id, model: /0/models/0, default: /0/defaultModel}
+    get: {action: home.thread.providers, expect: {status: 200}}
+  - post:
+      action: home.thread.create
+      args: {id: 7a120000-0000-4000-8000-000000000001, provider: "${leader}"}
+      expect: {status: 201}
+  - post:
+      action: home.thread.selection
+      args: {id: 7a120000-0000-4000-8000-000000000001, model: "${model}"}
+      expect: {status: 204}
+then:
+  - get:
+      action: home.thread.get
+      args: {id: 7a120000-0000-4000-8000-000000000001}
+      expect: {activeProviderId: claude, model: "${model}"}
