@@ -1,6 +1,7 @@
 use serde::Serialize;
 use sidebar::{ActiveSpace, Activity, Expansion, Lock, Nesting, Row, Tree};
 
+use crate::automation::snapshot::row_activity::RowActivity;
 use crate::automation::snapshot::row_state::RowState;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -9,6 +10,7 @@ pub(crate) struct TreeEntry {
     label: String,
     depth: u8,
     state: Vec<RowState>,
+    activity: RowActivity,
 }
 
 impl TreeEntry {
@@ -39,6 +41,7 @@ impl TreeEntry {
             id: row.id.as_str().to_owned(),
             label: row.label.clone(),
             depth: row.depth,
+            activity: RowActivity::of(row),
             state: facts
                 .into_iter()
                 .filter_map(|(holds, state)| holds.then_some(state))
@@ -87,6 +90,9 @@ mod tests {
         for (activity, lock, nesting, chat, expected) in cases {
             let entry = TreeEntry::of(&row(activity, lock, nesting), &Tree::default(), chat);
             assert_eq!(entry.state, expected, "{activity:?} {lock:?} {nesting:?}");
+            let named = [RowActivity::Idle, RowActivity::Working]
+                [usize::from(activity == Activity::Working)];
+            assert_eq!(entry.activity, named, "{activity:?}");
             assert_eq!(
                 (entry.id.as_str(), entry.label.as_str(), entry.depth),
                 ("c1", "Fix", 1)

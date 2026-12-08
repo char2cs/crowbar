@@ -1,6 +1,7 @@
 use serde::Deserialize;
 
 use crate::automation::click::Click;
+use crate::automation::drag::Drag;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(tag = "op")]
@@ -13,6 +14,10 @@ pub(crate) enum Request {
     Type { text: String },
     #[serde(rename = "click")]
     Click(Click),
+    #[serde(rename = "drag")]
+    Drag(Drag),
+    #[serde(rename = "menu")]
+    Menu { path: Vec<String> },
     #[serde(rename = "clock.advance")]
     ClockAdvance { millis: u64 },
     #[serde(rename = "pane.query")]

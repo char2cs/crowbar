@@ -9,6 +9,7 @@ use gpui::{AnyWindowHandle, App, AsyncApp, Keystroke, Window};
 use crate::automation::driven_clock::DrivenClock;
 use crate::automation::input;
 use crate::automation::job::Job;
+use crate::automation::menu;
 use crate::automation::mouse;
 use crate::automation::outcome::Outcome;
 use crate::automation::pane;
@@ -79,18 +80,15 @@ impl Driver {
             },
             Request::Keys { chord } => finish(reply, self.chord(&chord, cx)),
             Request::Click(click) => finish(reply, mouse::click(self.window, &click, cx)),
+            Request::Drag(drag) => finish(reply, mouse::drag(self.window, &drag, cx)),
+            Request::Menu { path } => finish(reply, menu::activate(&path, cx)),
             Request::Type { text } => finish(reply, self.press(input::typed(&text), cx)),
             Request::ClockAdvance { millis } => {
                 self.clock.advance(Duration::from_millis(millis));
                 cx.refresh_windows();
                 finish(reply, Outcome::Done);
             },
-            Request::Snapshot => {
-                let taken = self
-                    .window
-                    .update(cx, |root, _, cx| snapshot::of_root(&root, cx));
-                finish(reply, taken.unwrap_or_else(Outcome::failed));
-            },
+            Request::Snapshot => finish(reply, snapshot::of_window(self.window, cx)),
             Request::Screenshot => finish(reply, self.screenshot(cx)),
             Request::Quit => {
                 cx.quit();
@@ -309,6 +307,25 @@ mod tests {
         });
         let outcome = run(cx, &rig, click);
         assert_eq!(outcome, Outcome::failed("\"go\" is not rendered"));
+    }
+
+    #[gpui::test]
+    fn a_drag_between_ids_that_are_not_rendered_and_a_menu_that_is_not_there_are_errors(
+        cx: &mut TestAppContext
+    ) {
+        let rig = rig(cx);
+        let drag = Request::Drag(crate::automation::drag::Drag {
+            from: "a".into(),
+            to: "b".into(),
+        });
+        let menu = Request::Menu {
+            path: vec!["File".into(), "Open".into()],
+        };
+        assert_eq!(
+            run(cx, &rig, drag),
+            Outcome::failed("\"a\" is not rendered")
+        );
+        assert!(matches!(run(cx, &rig, menu), Outcome::Failed { .. }));
     }
 
     #[gpui::test]

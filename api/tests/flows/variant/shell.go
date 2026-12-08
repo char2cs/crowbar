@@ -3,6 +3,8 @@ package variant
 type Shell struct {
 	Keys        Keys
 	Clicks      Clicks
+	Drags       Drags
+	Menus       Menus
 	Panes       Panes
 	Clock       Clock
 	Restarter   Restarter

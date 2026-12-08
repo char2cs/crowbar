@@ -1,10 +1,12 @@
 mod click;
 mod click_button;
+mod drag;
 mod driven_clock;
 mod driver;
 mod frame;
 mod input;
 mod job;
+mod menu;
 mod mouse;
 mod outcome;
 mod pane;

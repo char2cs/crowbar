@@ -67,8 +67,8 @@ func runStep(
 		return evalPane(ctx, session, *step.PaneEval)
 	case step.PaneQuery != nil:
 		return queryPane(ctx, session, *step.PaneQuery)
-	case step.Click != nil:
-		return clickTarget(ctx, session, *step.Click)
+	case isPointerStep(step):
+		return runPointerStep(ctx, session, step)
 	case step.Key != "":
 		return pressKey(ctx, session, step.Key)
 	default:

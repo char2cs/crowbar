@@ -15,7 +15,7 @@ impl ReadoutNet {
         match state {
             HostState::Up => Self::Ok,
             HostState::NoLiveStream => Self::Reconnecting,
-            HostState::Down | HostState::NotAvailable => Self::Down,
+            HostState::Down | HostState::NotAvailable | HostState::UpdateRequired => Self::Down,
             HostState::NeedsRepair => Self::Repair,
             HostState::Unknown | HostState::Probing => Self::Idle,
         }

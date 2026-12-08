@@ -76,6 +76,14 @@ impl SettingsPanes {
         }
     }
 
+    #[cfg(feature = "automation")]
+    pub(crate) fn created(
+        &self,
+        pane: &PaneId,
+    ) -> Option<Entity<SettingsView>> {
+        self.views.borrow().get(pane).cloned().flatten()
+    }
+
     pub(crate) fn contains(
         &self,
         pane: &PaneId,

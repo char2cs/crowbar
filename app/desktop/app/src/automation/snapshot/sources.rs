@@ -13,4 +13,5 @@ pub(crate) struct Sources<'a> {
     pub(crate) cover: Option<Cover>,
     pub(crate) notices: &'a Entity<ToastQueue>,
     pub(crate) modal: Option<Modal>,
+    pub(crate) settings: Option<settingsview::Shown>,
 }

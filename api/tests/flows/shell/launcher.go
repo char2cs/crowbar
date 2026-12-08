@@ -50,6 +50,8 @@ func NewLauncher(
 		return variant.Shell{
 			Keys:        NewKeys(instance),
 			Clicks:      NewClicks(instance),
+			Drags:       NewDrags(instance),
+			Menus:       NewMenus(instance),
 			Panes:       NewPanes(instance, config.Pane),
 			Clock:       NewClock(instance),
 			Restarter:   instance,

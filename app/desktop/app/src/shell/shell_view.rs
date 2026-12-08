@@ -115,7 +115,21 @@ impl ShellView {
             cover: self.automation_cover(cx),
             notices: &self.notices,
             modal: self.open_modal(cx),
+            settings: self.open_settings(cx),
         }
+    }
+
+    #[cfg(feature = "automation")]
+    fn open_settings(
+        &self,
+        cx: &App,
+    ) -> Option<settingsview::Shown> {
+        let pane = crate::panes::content::settings_panes::settings_of(
+            self.state.layout(),
+            &self.state.space(),
+        )?;
+        let view = self.source.native().settings().created(&pane)?;
+        Some(view.read(cx).shown())
     }
 
     #[cfg(feature = "automation")]

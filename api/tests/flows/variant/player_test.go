@@ -138,6 +138,21 @@ func (r *rig) Click(
 	return r.record("click:" + target + ":" + button + ":" + strconv.Itoa(count))
 }
 
+func (r *rig) Drag(
+	_ context.Context,
+	from string,
+	to string,
+) error {
+	return r.record("drag:" + from + ":" + to)
+}
+
+func (r *rig) Activate(
+	_ context.Context,
+	path []string,
+) error {
+	return r.record("menu:" + strings.Join(path, ">"))
+}
+
 func (r *rig) Type(
 	_ context.Context,
 	text string,
@@ -236,7 +251,7 @@ func (r *rig) Open(
 	if err := r.record("open"); err != nil {
 		return variant.Session{}, err
 	}
-	shell := variant.Shell{Keys: r, Clicks: r, Panes: r, Clock: r, Restarter: r, Snapshots: r}
+	shell := variant.Shell{Keys: r, Clicks: r, Drags: r, Menus: r, Panes: r, Clock: r, Restarter: r, Snapshots: r}
 	if r.shellless {
 		shell = variant.Shell{}
 	}

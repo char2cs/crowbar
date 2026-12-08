@@ -21,7 +21,7 @@ func TestStateListsItsPartsAsElements(t *testing.T) {
 				Screen: "workbench",
 				Theme:  "dark",
 				Spaces: []shell.SpaceEntry{{ID: "s1", Name: "Crowbar", Active: true}, {ID: "s2", Name: "Docs"}},
-				Tree:   []shell.TreeEntry{{ID: "c1", Label: "Fix", Depth: 1, State: []string{"selected", "busy"}}},
+				Tree:   []shell.TreeEntry{{ID: "c1", Label: "Fix", Depth: 1, State: []string{"selected", "busy"}, Activity: "working"}},
 				Tabs:   []shell.TabEntry{{ID: "7", Title: "Chat", Active: true}},
 				Toasts: []shell.ToastEntry{{Text: "Saved", Kind: "success"}, {Text: "Down", Kind: "error"}},
 				Modal: &shell.ModalEntry{
@@ -35,6 +35,7 @@ func TestStateListsItsPartsAsElements(t *testing.T) {
 				{ID: "space:s1", Text: "Crowbar", States: []string{"selected"}},
 				{ID: "space:s2", Text: "Docs", States: []string{}},
 				{ID: "tree:c1", Text: "Fix", States: []string{"selected", "busy"}},
+				{ID: "tree-activity:c1", Text: "working", States: []string{}},
 				{ID: "tab:7", Text: "Chat", States: []string{"selected"}},
 				{ID: "toast:0", Text: "Saved", States: []string{"success"}},
 				{ID: "toast:1", Text: "Down", States: []string{"error"}},
