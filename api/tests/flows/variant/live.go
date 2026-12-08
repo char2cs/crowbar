@@ -247,11 +247,5 @@ func jobDirName(
 func stopper(
 	host *fault.Host,
 ) func(ctx context.Context) error {
-	return func(ctx context.Context) error {
-		current, err := host.Current()
-		if err != nil {
-			return fmt.Errorf("stop engine: %w", err)
-		}
-		return current.Stop(ctx)
-	}
+	return host.Stop
 }

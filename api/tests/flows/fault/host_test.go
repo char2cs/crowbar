@@ -201,3 +201,32 @@ func TestHostRebootWithoutEngine(t *testing.T) {
 
 	require.Equal(t, []string{"healthy"}, journal)
 }
+
+func TestHostStop(t *testing.T) {
+	cases := []struct {
+		name    string
+		stopErr func(t *testing.T) error
+		wantErr error
+	}{
+		{name: "clean stop", stopErr: noError},
+		{name: "already killed by a fault", stopErr: sigkillExit},
+		{name: "other exit refuses", stopErr: plainExit, wantErr: &exec.ExitError{}},
+		{name: "stop timeout refuses", stopErr: timedOut, wantErr: engine.ErrStopTimeout},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			journal := []string{}
+			first := &fakeEngine{pid: 1, stopErr: tc.stopErr(t), journal: &journal}
+			start := &queuedStart{engines: []*fakeEngine{first}}
+			host := fault.NewHost(engine.Spec{}, start.Start)
+			require.NoError(t, host.Boot(context.Background()))
+
+			requireOutcome(t, host.Stop(context.Background()), tc.wantErr)
+		})
+	}
+}
+
+func TestHostStopWithoutEngine(t *testing.T) {
+	host := fault.NewHost(engine.Spec{}, (&queuedStart{}).Start)
+	require.ErrorIs(t, host.Stop(context.Background()), fault.ErrNotBooted)
+}
