@@ -26,6 +26,7 @@ func TestFoldersImpl_RecordsAnAllocationForEveryWorktreeDirectory(t *testing.T) 
 		corpus.missing:                    "p1/git",
 		filepath.Join(corpus.live, "w8"):  "p1/git",
 		filepath.Join(corpus.live, "w10"): "r2/git",
+		filepath.Join(corpus.live, "w11"): "p1/git",
 	}, written.allocations)
 	assert.Less(t, slices.Index(written.puts, "allocation:"+corpus.missing), slices.Index(written.puts, "folder:w2"))
 }

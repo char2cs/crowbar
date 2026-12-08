@@ -138,7 +138,7 @@ func newFoldersCorpus(
 	t.Helper()
 	live := t.TempDir()
 	corpus = foldersCorpus{live: live, missing: filepath.Join(live, "gone"), icon: []byte("png-bytes")}
-	for _, name := range []string{"w1", "w8", "w10"} {
+	for _, name := range []string{"w1", "w8", "w10", "w11"} {
 		require.NoError(t, os.MkdirAll(filepath.Join(live, name), 0o700))
 	}
 	iconPath := filepath.Join(h.Root(), "projects", "p1", "r3", "icon")
@@ -169,6 +169,7 @@ func foldersLegacyHome(
 			{ID: "w7", RepoID: "r1", ProjectID: "p1", Branch: "lts", Status: domain.WorkspaceStatusLocked, Provisioning: domain.WorkspacePlaceholder},
 			{ID: "w8", RepoID: "r1", ProjectID: "p1", Branch: "nested", WorktreePath: filepath.Join(live, "w8"), Provisioning: domain.WorkspaceProvisioned},
 			{ID: "w9", RepoID: "r1", ProjectID: "p1", Branch: "dead", Status: domain.WorkspaceStatusDeleted, Provisioning: domain.WorkspaceProvisioned},
+			{ID: "w11", RepoID: "r1", ProjectID: "p1", Branch: "orphaned", WorktreePath: filepath.Join(live, "w11"), Provisioning: domain.WorkspaceProvisioned},
 			{ID: "dw2", RepoID: "r2", ProjectID: "p1", Branch: "main", IsDefault: true, Provisioning: domain.WorkspaceShared},
 			{ID: "w10", RepoID: "r2", ProjectID: "p1", Branch: "side", WorktreePath: filepath.Join(live, "w10"), Provisioning: domain.WorkspaceProvisioned},
 		},
@@ -194,6 +195,7 @@ func foldersLegacyHome(
 			{ID: "c4", Kind: tree.KindChat, ParentID: "dw1", Order: 8},
 			{ID: "w8", Kind: tree.KindWorkspace, ParentID: "c4", Order: 0},
 			{ID: "w9", Kind: tree.KindWorkspace, ParentID: "r1", Order: 9},
+			{ID: "w11", Kind: tree.KindWorkspace, ParentID: "ghost", Order: 10},
 			{ID: "dw2", Kind: tree.KindWorkspace, ParentID: "r2", Order: 0},
 			{ID: "w10", Kind: tree.KindWorkspace, ParentID: "dw2", Order: 1},
 		},
@@ -228,7 +230,7 @@ func TestFoldersImpl_WritesEveryRepoAndWorkspaceAsAGitFolder(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	written := writeFolders(t, h, newFoldersCorpus(t, h))
 
-	for _, id := range []string{"r1", "r2", "r3", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w10"} {
+	for _, id := range []string{"r1", "r2", "r3", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w10", "w11"} {
 		got, ok := written.folders[id]
 		require.True(t, ok, id)
 		assert.Equal(t, "git", got.Owner().String(), id)
@@ -236,7 +238,7 @@ func TestFoldersImpl_WritesEveryRepoAndWorkspaceAsAGitFolder(t *testing.T) {
 	for _, id := range []string{"dw1", "dw2", "home1", "w9"} {
 		assert.NotContains(t, written.folders, id)
 	}
-	assert.Len(t, written.folders, 12)
+	assert.Len(t, written.folders, 13)
 }
 
 func TestFoldersImpl_CountsWhatItWrote(t *testing.T) {
@@ -250,12 +252,13 @@ func TestFoldersImpl_CountsWhatItWrote(t *testing.T) {
 	require.NotNil(t, report.Last)
 	assert.Equal(t, migrate.Counts{
 		"repo_folders":        3,
-		"worktree_folders":    4,
+		"worktree_folders":    5,
 		"placeholder_folders": 5,
 		"detached_folders":    1,
 		"flattened":           1,
-		"minted_threads":      8,
-		"allocations":         4,
+		"minted_threads":      9,
+		"allocations":         5,
+		"rehung":              1,
 	}, report.Last.Counts)
 }
 
