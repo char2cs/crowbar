@@ -8,20 +8,21 @@ given:
 when:
   - post:
       action: home.thread.create
-      args: {id: 7a110000-0000-4000-8000-000000000014, provider: claude}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000014, provider: claude}
       expect: {status: 201}
   - post:
       action: home.thread.prompt
       args:
+        projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000014
         text: hello
         clientRequestId: 7a110000-0000-4000-8000-a00000000014
       expect: {status: 200}
-  - wait-for: {event: turn.finished, deadline: 30s}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000014, /data/working: false, /data/title: hello}}
   - id: switch
     post:
       action: home.thread.switch
-      args: {id: 7a110000-0000-4000-8000-000000000014, provider: codex}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000014, provider: codex}
       expect: {status: 200}
 then:
   - get:

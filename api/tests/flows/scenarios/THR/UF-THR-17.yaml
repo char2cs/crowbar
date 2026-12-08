@@ -7,18 +7,19 @@ given:
 when:
   - post:
       action: home.thread.create
-      args: {id: 7a110000-0000-4000-8000-000000000017, provider: claude}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000017, provider: claude}
       expect: {status: 201}
   - post:
       action: home.thread.prompt
       args:
+        projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000017
         text: hello
         clientRequestId: 7a110000-0000-4000-8000-a00000000017
       expect: {status: 200}
-  - wait-for: {event: turn.finished, deadline: 30s}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000017, /data/working: false, /data/title: hello}}
 then:
   - get:
       action: home.thread.telemetry
-      args: {id: 7a110000-0000-4000-8000-000000000017}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000017}
       expect: {status: 204}

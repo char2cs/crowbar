@@ -7,19 +7,21 @@ given:
 when:
   - post:
       action: home.thread.create
-      args: {id: 7a110000-0000-4000-8000-000000000005, provider: claude}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000005, provider: claude}
       expect: {status: 201}
   - post:
       action: home.thread.prompt
       args:
+        projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000005
         text: count to ten
         clientRequestId: 7a110000-0000-4000-8000-a00000000005
       expect: {status: 200}
-  - wait-for: {event: tool.started, deadline: 30s}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000005, /data/working: true, /data/title: count to ten}}
   - post:
       action: home.thread.prompt
       args:
+        projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000005
         text: then say hi
         clientRequestId: 7a110000-0000-4000-8000-b00000000005
@@ -27,11 +29,12 @@ when:
   - post:
       action: home.thread.retract
       args:
+        projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000005
         requestId: 7a110000-0000-4000-8000-b00000000005
       expect: {status: 200}
 then:
   - get:
       action: home.thread.get
-      args: {id: 7a110000-0000-4000-8000-000000000005}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000005}
       expect: {id: 7a110000-0000-4000-8000-000000000005}
