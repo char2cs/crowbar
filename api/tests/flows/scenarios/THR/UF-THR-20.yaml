@@ -17,6 +17,10 @@ when:
         clientRequestId: 7a110000-0000-4000-8000-a00000000020
       expect: {status: 200}
   - wait-for: {event: turn.finished, deadline: 30s}
+  - get:
+      action: home.thread.get
+      args: {id: 7a110000-0000-4000-8000-000000000020}
+      expect: {working: false}
   - post:
       action: home.thread.prompt
       args:
@@ -29,8 +33,8 @@ then:
   - get:
       action: home.thread.get
       args: {id: 7a110000-0000-4000-8000-000000000020}
-      expect: {id: 7a110000-0000-4000-8000-000000000020}
+      expect: {id: 7a110000-0000-4000-8000-000000000020, working: false}
   - get:
       action: thread.row.list
       args: {chatId: 7a110000-0000-4000-8000-000000000020}
-      expect: {status: 200}
+      expect: {from: 0, more: false}

@@ -19,6 +19,10 @@ when:
   - wait-for: {event: tool.started, deadline: 30s}
   - fault: {kind: kill9, on: tool.started}
   - fault: {kind: restart}
+  - get:
+      action: home.thread.get
+      args: {id: 7a110000-0000-4000-8000-000000000021}
+      expect: {working: false}
   - post:
       action: home.thread.prompt
       args:
@@ -31,8 +35,8 @@ then:
   - get:
       action: home.thread.get
       args: {id: 7a110000-0000-4000-8000-000000000021}
-      expect: {id: 7a110000-0000-4000-8000-000000000021}
+      expect: {id: 7a110000-0000-4000-8000-000000000021, working: false}
   - get:
       action: thread.row.list
       args: {chatId: 7a110000-0000-4000-8000-000000000021}
-      expect: {status: 200}
+      expect: {from: 0, more: false}
