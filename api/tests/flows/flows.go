@@ -41,7 +41,7 @@ func Plan(
 	if err != nil {
 		return nil, err
 	}
-	if err = errors.Join(flows.Check(found), held.Check(flows, now)); err != nil {
+	if err = errors.Join(checkRegistry(flows, found, settings), held.Check(flows, now)); err != nil {
 		return nil, fmt.Errorf("plan: registry gate: %w", err)
 	}
 	jobs, err = expandLive(flows, found, held, settings)
@@ -49,6 +49,17 @@ func Plan(
 		return nil, err
 	}
 	return variant.Repeat(jobs, settings.Repeat)
+}
+
+func checkRegistry(
+	flows registry.Registry,
+	found registry.Scenarios,
+	settings variant.Settings,
+) error {
+	if settings.Selecting() {
+		return flows.CheckPresent(found)
+	}
+	return flows.Check(found)
 }
 
 func Conclude(

@@ -60,3 +60,7 @@ func (s Settings) Selects(
 	})
 	return idMatches && tagMatches
 }
+
+func (s Settings) Selecting() bool {
+	return len(s.IDs) > 0 || len(s.Tags) > 0
+}

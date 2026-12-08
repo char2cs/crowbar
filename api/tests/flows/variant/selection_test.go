@@ -31,3 +31,20 @@ func TestSettingsSelects(t *testing.T) {
 		})
 	}
 }
+
+func TestSettingsSelecting(t *testing.T) {
+	tests := []struct {
+		name     string
+		settings variant.Settings
+		want     bool
+	}{
+		{name: "nothing chosen"},
+		{name: "ids chosen", settings: variant.Settings{IDs: []scenario.ID{"UF-THR-01"}}, want: true},
+		{name: "tags chosen", settings: variant.Settings{Tags: []scenario.Tag{scenario.TagReal}}, want: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, tc.settings.Selecting())
+		})
+	}
+}

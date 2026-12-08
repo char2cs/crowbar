@@ -14,9 +14,20 @@ var (
 )
 
 func (r Registry) Check(found Scenarios) error {
+	return r.check(found, true)
+}
+
+func (r Registry) CheckPresent(found Scenarios) error {
+	return r.check(found, false)
+}
+
+func (r Registry) check(
+	found Scenarios,
+	requireAll bool,
+) error {
 	var failures []error
 	for _, entry := range r.Flows {
-		failures = append(failures, checkEntry(entry, found))
+		failures = append(failures, checkEntry(entry, found, requireAll))
 	}
 	for _, id := range slices.Sorted(maps.Keys(found)) {
 		if _, known := r.Find(id); !known {
@@ -29,10 +40,11 @@ func (r Registry) Check(found Scenarios) error {
 func checkEntry(
 	entry Entry,
 	found Scenarios,
+	requireAll bool,
 ) error {
 	_, present := found[entry.ID]
 	retired := entry.Destination.IsRetired()
-	if !retired && !present {
+	if requireAll && !retired && !present {
 		return fmt.Errorf("check registry: %s: %w", entry.ID, ErrMissingScenario)
 	}
 	if retired && present {

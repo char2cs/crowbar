@@ -182,6 +182,26 @@ func TestPlanSelection(t *testing.T) {
 	}
 }
 
+func TestPlanSelectionToleratesIDsWithoutScenario(t *testing.T) {
+	files := suite("holds: []\n", map[string]string{"SPC/UF-SPC-01.yaml": twoFlowFiles()["SPC/UF-SPC-01.yaml"]})
+	tests := []struct {
+		name    string
+		env     map[string]string
+		want    []string
+		wantErr error
+	}{
+		{name: "the full suite refuses a gap", wantErr: registry.ErrMissingScenario},
+		{name: "a selection plans what exists", env: map[string]string{variant.EnvIDs: "UF-SPC-01"}, want: []string{"UF-SPC-01 api/steady", "UF-SPC-01 cli/steady", "UF-SPC-01 shell/steady"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			jobs, err := flow.Plan(files, time.Now(), settings(t, tc.env))
+			require.ErrorIs(t, err, tc.wantErr)
+			require.Equal(t, tc.want, ids(jobs))
+		})
+	}
+}
+
 func TestPlanSkipsQuarantinedFlows(t *testing.T) {
 	quarantine := fmt.Sprintf("holds:\n  - id: UF-THR-03\n    issue: https://example.com/issues/1\n    since: %s\n    expires: %s\n",
 		time.Now().Add(-time.Hour).Format(time.RFC3339), time.Now().Add(24*time.Hour).Format(time.RFC3339))
