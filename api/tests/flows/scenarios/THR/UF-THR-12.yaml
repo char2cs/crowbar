@@ -20,10 +20,10 @@ when:
   - id: rename
     post:
       action: home.thread.rename
-      args: {id: 7a110000-0000-4000-8000-000000000012, name: Release notes}
-      expect: {status: 200}
+      args: {id: 7a110000-0000-4000-8000-000000000012, title: Release notes}
+      expect: {status: 204}
 then:
   - get:
       action: home.thread.get
       args: {id: 7a110000-0000-4000-8000-000000000012}
-      expect: {id: 7a110000-0000-4000-8000-000000000012, name: Release notes}
+      expect: {id: 7a110000-0000-4000-8000-000000000012, title: Release notes}

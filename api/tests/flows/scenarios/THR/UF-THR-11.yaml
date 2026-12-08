@@ -21,7 +21,7 @@ when:
     post:
       action: home.thread.compact
       args: {id: 7a110000-0000-4000-8000-000000000011}
-      expect: {status: 200}
+      expect: {status: 202}
   - wait-for: {event: turn.finished, deadline: 30s}
 then:
   - get:

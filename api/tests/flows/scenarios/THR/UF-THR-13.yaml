@@ -21,7 +21,7 @@ when:
     post:
       action: home.thread.delete
       args: {id: 7a110000-0000-4000-8000-000000000013}
-      expect: {status: 202}
+      expect: {status: 200}
 then:
   - get:
       action: home.thread.get

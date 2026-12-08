@@ -17,14 +17,19 @@ when:
         clientRequestId: 7a110000-0000-4000-8000-a00000000018
       expect: {status: 200}
   - wait-for: {event: turn.finished, deadline: 30s}
-then:
-  - get:
+  - capture: {blob: /rows/3/body/resultRef}
+    get:
       action: thread.row.list
-      args: {chatId: 7a110000-0000-4000-8000-000000000018, before: 1000, bytes: 1}
+      args: {chatId: 7a110000-0000-4000-8000-000000000018, before: 1000, bytes: 262144}
       expect: {status: 200}
+then:
   - get:
       action: thread.row.get
       args: {chatId: 7a110000-0000-4000-8000-000000000018, seq: 1}
+      expect: {status: 200}
+  - get:
+      action: thread.blob.get
+      args: {chatId: 7a110000-0000-4000-8000-000000000018, ref: "${blob}"}
       expect: {status: 200}
   - get:
       action: thread.blob.get

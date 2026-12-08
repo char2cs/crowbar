@@ -4,6 +4,7 @@ variants: [steady]
 given:
   - space: main
   - provider: claude-echo
+  - provider: codex
 when:
   - post:
       action: home.thread.create
