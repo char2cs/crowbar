@@ -1,6 +1,7 @@
 package migration_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -20,13 +21,26 @@ func moveRow(
 	row ledger.Row,
 ) {
 	t.Helper()
-	row, err := ledger.NewRow(ledger.KindMove, "", "", ledger.Move{
-		Phase: ledger.MoveRequested, RequestID: "req", BranchOut: to == "", Branch: branch, Base: base, To: to,
+	return legacyMoveRow(t, 1, "req", ledger.MoveRequested, branch, base, to)
+}
+
+func legacyMoveRow(
+	t *testing.T,
+	seq int64,
+	requestID string,
+	phase string,
+	branch string,
+	base string,
+	to string,
+) (
+	row ledger.Row,
+) {
+	t.Helper()
+	body, err := json.Marshal(map[string]any{
+		"phase": phase, "requestId": requestID, "branchOut": to == "", "branch": branch, "base": base, "to": to,
 	})
 	require.NoError(t, err)
-	row.ChatID = "c1"
-	row.Seq = 1
-	return row
+	return ledger.Row{ChatID: "c1", Seq: seq, Kind: ledger.KindMove, Body: body}
 }
 
 func TestHandoffImpl_CarriesPendingBranchOuts(t *testing.T) {
@@ -48,6 +62,21 @@ func TestHandoffImpl_CarriesPendingBranchOuts(t *testing.T) {
 			ledgers: handoffLedger{"c1": {moveRow(t, "", "", "folder-2")}},
 			want:    map[string]string{},
 			counts:  migrate.Counts{},
+		},
+		"an applying branch-out is carried": {
+			chats:   []migration.LegacyChat{{ID: "c1", Workspace: "w1"}},
+			ledgers: handoffLedger{"c1": {legacyMoveRow(t, 1, "req", ledger.MoveApplying, "feat-x", "abc123", "")}},
+			want:    map[string]string{"move/repo:/repo/wt:/wt/a/c1": `{"threadId":"c1","branch":"feat-x","base":"abc123"}`},
+			counts:  migrate.Counts{"pending-moves": 1},
+		},
+		"a settled branch-out is not handed": {
+			chats: []migration.LegacyChat{{ID: "c1", Workspace: "w1"}},
+			ledgers: handoffLedger{"c1": {
+				moveRow(t, "feat-x", "abc123", ""),
+				legacyMoveRow(t, 2, "req", ledger.MoveDone, "feat-x", "abc123", "folder-2"),
+			}},
+			want:   map[string]string{},
+			counts: migrate.Counts{},
 		},
 		"a chat with an empty ledger hands nothing": {
 			chats:   []migration.LegacyChat{{ID: "c1", Workspace: "w1"}},

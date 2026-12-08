@@ -2,10 +2,16 @@ package migration
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+)
+
+const (
+	handoffMoveRequested = "requested"
+	handoffMoveApplying  = "applying"
 )
 
 func handoffMoveRecords(
@@ -22,11 +28,11 @@ func handoffMoveRecords(
 		if !ok {
 			continue
 		}
-		state, err := src.State(ctx, chat.ID)
+		rows, err := src.Rows(ctx, chat.ID)
 		if err != nil {
 			return nil, fmt.Errorf("handoff: ledger of chat %s: %w", chat.ID, err)
 		}
-		move, pending := state.PendingMove()
+		move, pending := handoffPendingMove(rows)
 		if !pending || !handoffStartsFolder(move) {
 			continue
 		}
@@ -39,8 +45,41 @@ func handoffMoveRecords(
 	return records, nil
 }
 
+func handoffPendingMove(
+	rows []ledger.Row,
+) (
+	pending handoffLegacyMove,
+	found bool,
+) {
+	for _, row := range rows {
+		if row.Kind != ledger.KindMove {
+			continue
+		}
+		var move handoffLegacyMove
+		if json.Unmarshal(row.Body, &move) != nil {
+			continue
+		}
+		if handoffMoveOpen(move.Phase) {
+			pending, found = move, true
+			continue
+		}
+		if found && pending.RequestID == move.RequestID {
+			pending, found = handoffLegacyMove{}, false
+		}
+	}
+	return pending, found
+}
+
+func handoffMoveOpen(
+	phase string,
+) (
+	open bool,
+) {
+	return phase == handoffMoveRequested || phase == handoffMoveApplying
+}
+
 func handoffStartsFolder(
-	move ledger.Move,
+	move handoffLegacyMove,
 ) (
 	is bool,
 ) {
