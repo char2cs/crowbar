@@ -1,0 +1,11 @@
+id: UF-NTF-01
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - key: mod+n
+  - wait-for: {event: entity, deadline: 30s}
+then:
+  - shell: {id: screen}
