@@ -24,7 +24,7 @@ type memoryCatalog struct {
 	listErr   error
 }
 
-func (c memoryCatalog) Sources(string) (
+func (c memoryCatalog) Sources() (
 	sources []conform.Source,
 	err error,
 ) {
@@ -40,14 +40,13 @@ func (c memoryCatalog) Sources(string) (
 	}
 	sources = make([]conform.Source, 0, len(ids))
 	for _, id := range slices.Sorted(maps.Keys(ids)) {
-		source, _ := c.SourceFor("", id)
+		source, _ := c.SourceFor(id)
 		sources = append(sources, source)
 	}
 	return sources, nil
 }
 
 func (c memoryCatalog) SourceFor(
-	_ string,
 	id string,
 ) (
 	conform.Source,
@@ -75,7 +74,7 @@ func cleanDescriptor(id string) []byte {
 func TestValidateAll_TheShippedDescriptorsAreCleanAndHaveNoSource(t *testing.T) {
 	catalog := memoryCatalog{embedded: map[string][]byte{"claude": cleanDescriptor("claude"), "codex": cleanDescriptor("codex")}}
 
-	reports, err := conform.ValidateAll(catalog, "")
+	reports, err := conform.ValidateAll(catalog)
 
 	require.NoError(t, err)
 	require.Len(t, reports, 2)
@@ -95,7 +94,7 @@ func TestValidateAll_AnOverrideShadowsTheShippedDescriptorAndFallsBack(t *testin
 		overrides: map[string][]byte{"codex": []byte("id: codex\n")},
 	}
 
-	reports, err := conform.ValidateAll(catalog, "home")
+	reports, err := conform.ValidateAll(catalog)
 
 	require.NoError(t, err)
 	require.Len(t, reports, 1)
@@ -107,7 +106,7 @@ func TestValidateAll_AnOverrideShadowsTheShippedDescriptorAndFallsBack(t *testin
 func TestValidateAll_AnOverrideWithNoShippedDefaultDoesNotFallBack(t *testing.T) {
 	catalog := memoryCatalog{overrides: map[string][]byte{"acme": []byte(blockedDescriptor)}}
 
-	reports, err := conform.ValidateAll(catalog, "home")
+	reports, err := conform.ValidateAll(catalog)
 
 	require.NoError(t, err)
 	require.Len(t, reports, 1)
@@ -119,14 +118,14 @@ func TestValidateAll_AnOverrideWithNoShippedDefaultDoesNotFallBack(t *testing.T)
 func TestValidateAll_AReportWithoutAnIDTakesTheSourceID(t *testing.T) {
 	catalog := memoryCatalog{overrides: map[string][]byte{"acme": []byte("spawn: [\n")}}
 
-	reports, err := conform.ValidateAll(catalog, "home")
+	reports, err := conform.ValidateAll(catalog)
 
 	require.NoError(t, err)
 	assert.Equal(t, "acme", reports[0].ID)
 }
 
 func TestValidateAll_ACatalogFailureIsReturned(t *testing.T) {
-	_, err := conform.ValidateAll(memoryCatalog{listErr: errCatalogDown}, "home")
+	_, err := conform.ValidateAll(memoryCatalog{listErr: errCatalogDown})
 
 	require.ErrorIs(t, err, errCatalogDown)
 }

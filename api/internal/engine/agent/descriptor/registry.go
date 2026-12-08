@@ -46,7 +46,7 @@ func (r *Registry) ValidateAll() (
 	[]Report,
 	error,
 ) {
-	return conform.ValidateAll(r, r.homeDir)
+	return conform.ValidateAll(r)
 }
 
 func (r *Registry) Conform(
@@ -58,21 +58,20 @@ func (r *Registry) Conform(
 	return conform.Conform(ctx, factory, raw, opts)
 }
 
-func (r *Registry) Sources(homeDir string) (
+func (r *Registry) Sources() (
 	[]Source,
 	error,
 ) {
-	return listSources(homeDir)
+	return listSources(r.homeDir)
 }
 
 func (r *Registry) SourceFor(
-	homeDir string,
 	id string,
 ) (
 	Source,
 	bool,
 ) {
-	return sourceFor(homeDir, id)
+	return sourceFor(r.homeDir, id)
 }
 
 func (r *Registry) EmbeddedSource(id string) (

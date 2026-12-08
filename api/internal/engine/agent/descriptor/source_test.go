@@ -25,7 +25,7 @@ func TestRegistrySourceFor(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			source, ok := descriptor.New(home).SourceFor(home, tc.id)
+			source, ok := descriptor.New(home).SourceFor(tc.id)
 			require.Equal(t, tc.found, ok)
 			require.Equal(t, tc.wantPath, source.Path)
 		})
@@ -49,7 +49,7 @@ func TestRegistrySources_SortedWithOverrides(t *testing.T) {
 	home := t.TempDir()
 	writeOverride(t, home, "claude", "id: claude\n")
 	writeOverride(t, home, "custom", "id: custom\n")
-	sources, err := descriptor.New(home).Sources(home)
+	sources, err := descriptor.New(home).Sources()
 	require.NoError(t, err)
 	ids := make([]string, 0, len(sources))
 	for _, source := range sources {
