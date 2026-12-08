@@ -225,7 +225,7 @@ func (rs *Runners) failPrompt(ctx context.Context, chatID, requestID string, cau
 		reason = ledger.ReasonStopped
 	}
 	rs.settlePrompts(ctx, chatID, func(st ledger.State) ([]ledger.Row, error) {
-		return ledger.Settle(st, func(p ledger.Prompt) bool { return p.RequestID == requestID }, false, reason)
+		return ledger.Settle(st, func(p ledger.Prompt) bool { return p.RequestID == requestID }, reason)
 	})
 	return cause
 }
@@ -405,7 +405,7 @@ func (rs *Runners) reconcilePendingPromptsOnBoot(ctx context.Context) error {
 	var errs []error
 	for _, chatID := range chats {
 		if _, _, err := rs.ledger.Do(ctx, chatID, func(st ledger.State) ([]ledger.Row, error) {
-			return ledger.Settle(st, every, false, ledger.ReasonDaemonRestart)
+			return ledger.Settle(st, every, ledger.ReasonDaemonRestart)
 		}); err != nil {
 			errs = append(errs, fmt.Errorf("agent: boot reconcile pending prompts: %s: %w", chatID, err))
 		}

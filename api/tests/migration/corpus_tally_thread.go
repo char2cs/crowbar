@@ -95,6 +95,11 @@ func tallyThreads(
 	}
 }
 
+type stagedMove struct {
+	ledger.Move
+	BranchOut bool `json:"branchOut"`
+}
+
 func tallyMoves(
 	counts *CorpusCounts,
 	world corpusWorld,
@@ -115,13 +120,13 @@ func tallyMoves(
 func pendingMove(
 	rows []ledger.Row,
 ) (
-	pending *ledger.Move,
+	pending *stagedMove,
 ) {
 	for _, row := range rows {
 		if row.Kind != ledger.KindMove {
 			continue
 		}
-		body, err := ledger.DecodeBody[ledger.Move](row)
+		body, err := ledger.DecodeBody[stagedMove](row)
 		if err != nil {
 			continue
 		}
@@ -131,9 +136,9 @@ func pendingMove(
 }
 
 func nextPending(
-	pending *ledger.Move,
-	body ledger.Move,
-) *ledger.Move {
+	pending *stagedMove,
+	body stagedMove,
+) *stagedMove {
 	if body.Phase == ledger.MoveRequested {
 		return &body
 	}

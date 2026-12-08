@@ -14,7 +14,6 @@ type worktreeChildCreator struct {
 
 type worktreeCascade interface {
 	CreateChild(ctx context.Context, in workspace.CreateChildInput) (domain.Workspace, error)
-	CheckNewBranch(ctx context.Context, parentID, branch string) error
 	DeleteCascade(ctx context.Context, rootID string, consent domain.DeleteConsent) error
 	DeletionPlan(ctx context.Context, rootID string) ([]string, error)
 	WorkAtRisk(ctx context.Context, rootIDs []string) ([]domain.WorkAtRisk, error)
@@ -31,24 +30,6 @@ func (w worktreeChildCreator) CreateChildWorkspace(
 		Branch:      branch,
 		OwnWorktree: &ownWorktree,
 	})
-}
-
-func (w worktreeChildCreator) CreateBranchOutWorkspace(
-	ctx context.Context,
-	forkParentID string,
-	branch string,
-) (domain.Workspace, error) {
-	ownWorktree := true
-	return w.worktree.CreateChild(ctx, workspace.CreateChildInput{
-		ParentID:       forkParentID,
-		Branch:         branch,
-		OwnWorktree:    &ownWorktree,
-		FromParentHead: true,
-	})
-}
-
-func (w worktreeChildCreator) CheckBranchOutName(ctx context.Context, forkParentID, branch string) error {
-	return w.worktree.CheckNewBranch(ctx, forkParentID, branch)
 }
 
 func (w worktreeChildCreator) CreateImportedWorkspace(

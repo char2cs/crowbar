@@ -56,7 +56,6 @@ func Register(
 	repoScoped.GET("/chats/:id/handoff", h.Handoff)
 	repoScoped.PATCH("/chats/:id/placement", h.PlaceChat)
 	repoScoped.POST("/chats/:id/move/cancel", h.CancelMove)
-	repoScoped.POST("/chats/:id/branch-out", h.BranchOut)
 	repoScoped.DELETE("/chats/:id", h.Delete)
 	repoScoped.GET("/chats/folders", h.ListFolders)
 	repoScoped.POST("/chats/folders", h.CreateFolder)
