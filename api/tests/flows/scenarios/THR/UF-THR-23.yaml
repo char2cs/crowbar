@@ -1,0 +1,14 @@
+id: UF-THR-23
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - key: mod+n
+  - wait-for: {event: entity, deadline: 30s}
+  - key: mod+=
+  - key: mod+-
+  - key: mod+0
+then:
+  - shell: {id: screen}

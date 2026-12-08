@@ -1,0 +1,42 @@
+id: UF-THR-21
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-long
+when:
+  - post:
+      action: home.thread.create
+      args: {id: 7a110000-0000-4000-8000-000000000021, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        id: 7a110000-0000-4000-8000-000000000021
+        text: interrupted by a restart
+        clientRequestId: 7a110000-0000-4000-8000-a00000000021
+      expect: {status: 200}
+  - wait-for: {event: tool.started, deadline: 30s}
+  - fault: {kind: kill9, on: tool.started}
+  - fault: {kind: restart}
+  - get:
+      action: home.thread.get
+      args: {id: 7a110000-0000-4000-8000-000000000021}
+      expect: {working: false}
+  - post:
+      action: home.thread.prompt
+      args:
+        id: 7a110000-0000-4000-8000-000000000021
+        text: after the restart
+        clientRequestId: 7a110000-0000-4000-8000-b00000000021
+      expect: {status: 200}
+  - wait-for: {event: turn.finished, deadline: 30s}
+then:
+  - get:
+      action: home.thread.get
+      args: {id: 7a110000-0000-4000-8000-000000000021}
+      expect: {id: 7a110000-0000-4000-8000-000000000021, working: false}
+  - get:
+      action: thread.row.list
+      args: {chatId: 7a110000-0000-4000-8000-000000000021}
+      expect: {from: 0, more: false}
