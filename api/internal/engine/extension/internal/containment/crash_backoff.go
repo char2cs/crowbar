@@ -9,10 +9,8 @@ import (
 func backoffFor(
 	crashes int,
 ) time.Duration {
-	steps := [...]time.Duration{
-		model.CrashBackoffFirst,
-		model.CrashBackoffSecond,
-		model.CrashBackoffThird,
+	if crashes <= 1 {
+		return model.CrashBackoffFirst
 	}
-	return steps[min(crashes, len(steps))-1]
+	return model.CrashBackoffSecond
 }

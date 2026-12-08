@@ -39,6 +39,14 @@ func (c *fakeClock) advance(
 	c.now = c.now.Add(d)
 }
 
+func (c *fakeClock) set(
+	at time.Time,
+) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = at
+}
+
 func newFixture() (
 	c *containment.Containment,
 	clock *fakeClock,
