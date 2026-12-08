@@ -51,23 +51,21 @@ func handoffPendingMove(
 	pending handoffLegacyMove,
 	found bool,
 ) {
-	for _, row := range rows {
-		if row.Kind != ledger.KindMove {
-			continue
-		}
-		var move handoffLegacyMove
-		if json.Unmarshal(row.Body, &move) != nil {
-			continue
-		}
-		if handoffMoveOpen(move.Phase) {
-			pending, found = move, true
-			continue
-		}
-		if found && pending.RequestID == move.RequestID {
-			pending, found = handoffLegacyMove{}, false
-		}
-	}
-	return pending, found
+	return pendingMove(
+		rows,
+		decodeHandoffMove,
+		func(move handoffLegacyMove) string { return move.Phase },
+		func(move handoffLegacyMove) string { return move.RequestID },
+	)
+}
+
+func decodeHandoffMove(
+	body []byte,
+) (
+	move handoffLegacyMove,
+	ok bool,
+) {
+	return move, json.Unmarshal(body, &move) == nil
 }
 
 func handoffMoveOpen(
