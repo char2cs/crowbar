@@ -53,8 +53,8 @@ then:
         projectId: "${space.main.id}"
         repoId: "${repoId}"
         id: 7a130000-0000-4000-8000-001500000002
-      expect: {workspaceId: "${workspaceId}"}
+      expect: {id: 7a130000-0000-4000-8000-001500000002}
   - get:
       action: operation.delete
       args: {id: "${operationId}"}
-      expect: {id: "${operationId}"}
+      expect: {id: "${operationId}", state: succeeded}

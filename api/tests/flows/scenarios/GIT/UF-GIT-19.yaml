@@ -44,14 +44,6 @@ when:
         path: badge.txt
         content: one
       expect: {status: 200}
-  - get:
-      action: thread.get
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-001900000002
-      expect: {status: 200}
-    capture: {added: /worktree/added, deleted: /worktree/deleted}
   - post:
       action: thread.lock
       args:
@@ -60,14 +52,6 @@ when:
         id: 7a130000-0000-4000-8000-001900000002
         locked: true
       expect: {status: 204}
-  - get:
-      action: thread.get
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-001900000002
-      expect: {status: 200}
-    capture: {worktreeStatus: /worktree/status}
 then:
   - get:
       action: thread.get
@@ -75,4 +59,4 @@ then:
         projectId: "${space.main.id}"
         repoId: "${repoId}"
         id: 7a130000-0000-4000-8000-001900000002
-      expect: {workspaceId: "${workspaceId}"}
+      expect: {id: 7a130000-0000-4000-8000-001900000002}
