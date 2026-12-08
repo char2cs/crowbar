@@ -2,6 +2,7 @@ package shell_test
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -12,7 +13,7 @@ import (
 
 type snapshotCase struct {
 	name    string
-	reply   shell.Reply
+	reply   string
 	err     error
 	want    []variant.Element
 	wantErr bool
@@ -23,7 +24,11 @@ func checkSnapshot(
 	tc snapshotCase,
 ) {
 	t.Helper()
-	got, err := shell.NewSnapshots(&stubCaller{reply: tc.reply, err: tc.err}).Snapshot(context.Background())
+	var reply shell.Reply
+	if tc.reply != "" {
+		require.NoError(t, json.Unmarshal([]byte(tc.reply), &reply))
+	}
+	got, err := shell.NewSnapshots(&stubCaller{reply: reply, err: tc.err}).Snapshot(context.Background())
 	if tc.wantErr {
 		require.Error(t, err)
 		return
@@ -32,16 +37,24 @@ func checkSnapshot(
 	require.Equal(t, tc.want, got)
 }
 
-func TestSnapshotsDecodeTheElements(t *testing.T) {
+func TestSnapshotsDecodeTheDriversState(t *testing.T) {
 	tests := []snapshotCase{
 		{
-			name:  "elements",
-			reply: shell.Reply{Elements: []byte(`[{"id":"tab-1","text":"Chat","states":["selected"]},{"id":"send","text":"Send","states":[]}]`)},
-			want:  []variant.Element{{ID: "tab-1", Text: "Chat", States: []string{"selected"}}, {ID: "send", Text: "Send", States: []string{}}},
+			name: "state",
+			reply: `{"id":1,"status":"snapshot","screen":"spaces-failed","theme":"light",
+				"spaces":[{"id":"s1","name":"Crowbar","active":true}],"tree":[],"tabs":[],
+				"toasts":[{"text":"Down","kind":"error"}],
+				"modal":{"name":"name-prompt","fields":[{"name":"name","value":"logs"}]}}`,
+			want: []variant.Element{
+				{ID: "screen", Text: "spaces-failed", States: []string{}},
+				{ID: "theme", Text: "light", States: []string{}},
+				{ID: "space:s1", Text: "Crowbar", States: []string{"selected"}},
+				{ID: "toast:0", Text: "Down", States: []string{"error"}},
+				{ID: "modal", Text: "name-prompt", States: []string{}},
+				{ID: "modal-field:name", Text: "logs", States: []string{}},
+			},
 		},
-		{name: "none", reply: shell.Reply{Elements: []byte(`[]`)}, want: []variant.Element{}},
 		{name: "refused", err: errDriver, wantErr: true},
-		{name: "not a list", reply: shell.Reply{Elements: []byte(`{}`)}, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

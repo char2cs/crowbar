@@ -32,6 +32,17 @@ impl std::fmt::Debug for View {
 impl EventEmitter<ImportEvent> for View {}
 
 impl View {
+    #[cfg(feature = "automation")]
+    pub fn field_values(
+        &self,
+        cx: &gpui::App,
+    ) -> Vec<(&'static str, String)> {
+        vec![
+            ("folder", self.folder.read(cx).text().to_owned()),
+            ("name", self.name.read(cx).text().to_owned()),
+        ]
+    }
+
     pub fn new(
         adding: Adding,
         window: &mut Window,
@@ -215,5 +226,20 @@ mod tests {
     #[gpui::test]
     fn a_browsed_folder_keeps_a_typed_repository_name(cx: &mut TestAppContext) {
         assert_eq!(browsed_name("Mine", cx), "Mine");
+    }
+
+    #[cfg(feature = "automation")]
+    #[gpui::test]
+    fn the_typed_folder_and_name_are_listed_as_fields(cx: &mut TestAppContext) {
+        let (view, _, cx) = open(cx, "");
+        type_into(&view, ("/work/app", "app"), cx);
+        let fields = view.read_with(cx, View::field_values);
+        assert_eq!(
+            fields,
+            [
+                ("folder", "/work/app".to_owned()),
+                ("name", "app".to_owned())
+            ]
+        );
     }
 }

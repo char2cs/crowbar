@@ -5,6 +5,7 @@ import "encoding/json"
 const statusError = "error"
 
 type Reply struct {
+	State
 	ID       uint64          `json:"id"`
 	Status   string          `json:"status"`
 	Message  string          `json:"message"`

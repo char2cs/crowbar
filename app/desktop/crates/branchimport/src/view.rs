@@ -34,6 +34,14 @@ mod rows;
 impl EventEmitter<ImportEvent> for View {}
 
 impl View {
+    #[cfg(feature = "automation")]
+    pub fn field_values(
+        &self,
+        cx: &gpui::App,
+    ) -> Vec<(&'static str, String)> {
+        vec![("query", self.input.read(cx).text().to_owned())]
+    }
+
     pub fn new(
         import: Arc<BranchImport>,
         window: &mut Window,

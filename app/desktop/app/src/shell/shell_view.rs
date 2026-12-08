@@ -103,6 +103,79 @@ impl ShellView {
         self.state.host()
     }
 
+    #[cfg(feature = "automation")]
+    pub(crate) fn automation_sources(
+        &self,
+        cx: &App,
+    ) -> crate::automation::Sources<'_> {
+        crate::automation::Sources {
+            state: &self.state,
+            data: &self.data,
+            sidebar: &self.sidebar,
+            cover: self.automation_cover(cx),
+            notices: &self.notices,
+            modal: self.open_modal(cx),
+        }
+    }
+
+    #[cfg(feature = "automation")]
+    fn automation_cover(
+        &self,
+        cx: &App,
+    ) -> Option<crate::automation::Cover> {
+        use crate::automation::Cover;
+        if self.startup.read(cx).covers() {
+            return Some(Cover::Startup);
+        }
+        self.first_run.is_up().then_some(Cover::Onboarding)
+    }
+
+    #[cfg(feature = "automation")]
+    fn open_modal(
+        &self,
+        cx: &App,
+    ) -> Option<crate::automation::Modal> {
+        let shown = |open: bool| open.then(Vec::new);
+        let fields = [
+            ("new-thread", shown(self.new_thread.is_some())),
+            (
+                "branch-import",
+                self.branch_import
+                    .as_ref()
+                    .map(|view| view.read(cx).field_values(cx)),
+            ),
+            (
+                "remote-folders",
+                self.remote_folders
+                    .as_ref()
+                    .map(|view| view.read(cx).field_values()),
+            ),
+            (
+                "folder-import",
+                self.folder_import
+                    .as_ref()
+                    .map(|view| view.read(cx).field_values(cx)),
+            ),
+            ("file-prompt", shown(self.file_prompt.is_some())),
+            (
+                "name-prompt",
+                self.name_prompt
+                    .as_ref()
+                    .map(|(_, prompt)| prompt.read(cx).field_values(cx)),
+            ),
+            (
+                "pairing",
+                self.pairing
+                    .as_ref()
+                    .map(|view| view.read(cx).field_values(cx)),
+            ),
+            ("device-offer", shown(self.device_offer.is_some())),
+        ];
+        fields.into_iter().find_map(|(name, values)| {
+            values.map(|values| crate::automation::Modal::named(name, values))
+        })
+    }
+
     pub(crate) fn new(
         parts: ShellParts,
         window: &mut Window,

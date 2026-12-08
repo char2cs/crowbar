@@ -1,6 +1,8 @@
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::automation::snapshot::Snapshot;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "status")]
 pub(crate) enum Outcome {
@@ -10,6 +12,8 @@ pub(crate) enum Outcome {
     Elements { elements: Vec<Value> },
     #[serde(rename = "value")]
     Value { value: String },
+    #[serde(rename = "snapshot")]
+    Snapshot(Box<Snapshot>),
     #[serde(rename = "screenshot")]
     Screenshot { png_base64: String },
     #[serde(rename = "error")]

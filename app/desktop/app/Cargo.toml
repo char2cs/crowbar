@@ -13,7 +13,14 @@ name = "crowbar"
 path = "src/main.rs"
 
 [features]
-automation = ["dep:x11rb"]
+automation = [
+    "dep:x11rb",
+    "ui/automation",
+    "branchimport/automation",
+    "folderimport/automation",
+    "folderpicker/automation",
+    "pairing/automation",
+]
 
 [dependencies]
 anyhow = "1"

@@ -44,6 +44,14 @@ pub(crate) struct NamePrompt {
 impl EventEmitter<NameEvent> for NamePrompt {}
 
 impl NamePrompt {
+    #[cfg(feature = "automation")]
+    pub(crate) fn field_values(
+        &self,
+        cx: &gpui::App,
+    ) -> Vec<(&'static str, String)> {
+        vec![("name", self.field.read(cx).text().to_owned())]
+    }
+
     pub(crate) fn new(
         (current, words): (&str, PromptWords),
         window: &mut Window,
@@ -208,5 +216,13 @@ mod tests {
             .debug_bounds("ui-dialog")
             .map(|bounds| bounds.size.width);
         assert_eq!(shown, Some(gpui::px(512.0)), "max-w-lg");
+    }
+
+    #[cfg(feature = "automation")]
+    #[gpui::test]
+    fn the_current_name_is_listed_as_a_field(cx: &mut TestAppContext) {
+        let (prompt, _) = prompt(cx, "logs");
+        let fields = prompt.read_with(cx, NamePrompt::field_values);
+        assert_eq!(fields, [("name", "logs".to_owned())]);
     }
 }

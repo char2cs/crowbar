@@ -17,6 +17,7 @@ tracing.workspace = true
 unicode-segmentation.workspace = true
 
 [features]
+automation = []
 test-support = ["gpui/test-support"]
 
 [dev-dependencies]
