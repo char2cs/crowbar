@@ -1,0 +1,79 @@
+package contract
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+)
+
+const (
+	exportMigrate = "migrate"
+	migrateOrigin = "migrate"
+	migrateKey    = "migrate/%d"
+	swapFailure   = "contract: migrate: restore previous version: %w"
+)
+
+type ExportMigrator struct {
+	contract *Contract
+	pool     ExportMigratePool
+	storage  ExportMigrateStorage
+	swap     ExportMigrateSwap
+}
+
+func (c *Contract) Migrator(
+	pool ExportMigratePool,
+	storage ExportMigrateStorage,
+	swap ExportMigrateSwap,
+) *ExportMigrator {
+	return &ExportMigrator{contract: c, pool: pool, storage: storage, swap: swap}
+}
+
+func (m *ExportMigrator) Migrate(
+	ctx context.Context,
+	request ExportMigrateRequest,
+) (
+	restored bool,
+	err error,
+) {
+	err = m.pool.Exclusive(ctx, request.Extension, func(exclusive context.Context) error {
+		return m.storage.Transact(exclusive, request.Extension, func(inside context.Context) error {
+			return m.run(inside, request)
+		})
+	})
+	if err == nil {
+		return false, nil
+	}
+	restored, swapErr := m.swap.Restore(ctx, request.Extension)
+	if swapErr != nil {
+		return false, errors.Join(err, fmt.Errorf(swapFailure, swapErr))
+	}
+	return restored, err
+}
+
+func (m *ExportMigrator) run(
+	ctx context.Context,
+	request ExportMigrateRequest,
+) (
+	err error,
+) {
+	built, err := m.context(request.From)
+	if err != nil {
+		return err
+	}
+	bounded, cancel := Within(ctx, built)
+	defer cancel()
+	return settledText(request.Instance.Call(Bind(bounded, built), exportMigrate, request.From))
+}
+
+func (m *ExportMigrator) context(
+	from uint32,
+) (
+	built model.Context,
+	err error,
+) {
+	key := domain.IdempotencyKey(fmt.Sprintf(migrateKey, from))
+	return m.contract.named(ContextCall{IdempotencyKey: key}, domain.OriginKindEvent, migrateOrigin, model.MigrateWallClock)
+}
