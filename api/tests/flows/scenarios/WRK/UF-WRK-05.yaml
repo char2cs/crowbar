@@ -1,0 +1,28 @@
+id: UF-WRK-05
+surfaces: [api]
+variants: [steady, disk-full, slow-fs]
+given:
+  - space: main
+when:
+  - capture: {home: /id}
+    get:
+      action: home.get
+      args: {projectId: "${space.main.id}"}
+  - post:
+      action: home.file.create
+      args: {projectId: "${space.main.id}", path: README.md, type: file}
+      expect: {status: 201}
+  - post:
+      action: document.put
+      args: {workspaceId: "${home}", path: README.md, content: "# first\n"}
+      expect: {status: 200}
+  - post:
+      action: document.put
+      args: {workspaceId: "${home}", path: README.md, content: "# second\n"}
+      expect: {status: 200}
+then:
+  - get:
+      action: document.get
+      args: {workspace: "${home}", path: README.md}
+      expect: {status: 200, content: "# second\n"}
+  - file: {path: "${space.main.path}/README.md", contains: second}

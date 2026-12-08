@@ -1,0 +1,26 @@
+id: UF-WRK-06
+surfaces: [api]
+variants: [steady, disk-full, slow-fs]
+given:
+  - space: main
+  - provider: claude-tool
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000f06, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000f06
+        text: write a README
+        clientRequestId: 7a110000-0000-4000-8000-a00000000f06
+      expect: {status: 200}
+  - wait-for: {event: turn.finished, deadline: 60s}
+then:
+  - file: {path: "${space.main.path}/README.md"}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000f06}
+      expect: {id: 7a110000-0000-4000-8000-000000000f06}

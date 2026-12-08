@@ -1,0 +1,25 @@
+id: UF-WRK-09
+surfaces: [shell, api]
+variants: [steady, shell-restart]
+given:
+  - space: main
+when:
+  - key: mod+j
+  - capture: {session: /sessionId}
+    post:
+      action: home.terminal.create
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 201}
+  - post:
+      action: home.terminal.delete
+      args: {projectId: "${space.main.id}", sessionId: does-not-exist}
+      expect: {status: 404}
+  - post:
+      action: home.terminal.delete
+      args: {projectId: "${space.main.id}", sessionId: "${session}"}
+      expect: {status: 200}
+then:
+  - get:
+      action: home.terminal.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200}
