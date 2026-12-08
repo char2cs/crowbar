@@ -1,0 +1,41 @@
+package contract
+
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+const (
+	exportSlot       = "slot"
+	slotNeedsContext = "slot needs at least one context"
+)
+
+func (e *Exports) Slot(
+	ctx context.Context,
+	surface string,
+	builts []model.Context,
+) (
+	items [][]runtime.SlotItem,
+	err error,
+) {
+	if len(builts) == 0 {
+		return nil, model.Invalid{Reason: slotNeedsContext}
+	}
+	wired := make([]runtime.Context, 0, len(builts))
+	for _, built := range builts {
+		one, wireErr := wireContext(built)
+		if wireErr != nil {
+			return nil, wireErr
+		}
+		wired = append(wired, one)
+	}
+	bounded, cancel := Within(ctx, builts[0])
+	defer cancel()
+	results, err := e.instance.Call(Bind(bounded, builts[0]), exportSlot, surface, wired)
+	if err != nil {
+		return nil, err
+	}
+	return first[[][]runtime.SlotItem](results)
+}

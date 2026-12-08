@@ -1,6 +1,7 @@
 use gpui::{AnyWindowHandle, App, Window};
 
 use crate::automation::click::Click;
+use crate::automation::drag::Drag;
 use crate::automation::outcome::Outcome;
 
 pub(crate) fn click(
@@ -34,14 +35,43 @@ fn land(
     Some(())
 }
 
+pub(crate) fn drag(
+    window: AnyWindowHandle,
+    drag: &Drag,
+    cx: &mut App,
+) -> Outcome {
+    let carried = window.update(cx, |_, window, cx| carry(window, drag, cx));
+    cx.refresh_windows();
+    match carried {
+        Ok(Ok(())) => Outcome::Done,
+        Ok(Err(missing)) => Outcome::failed(format!("{missing:?} is not rendered")),
+        Err(error) => Outcome::failed(error),
+    }
+}
+
+fn carry<'a>(
+    window: &mut Window,
+    drag: &'a Drag,
+    cx: &mut App,
+) -> Result<(), &'a str> {
+    let from = ui::ClickTargets::find(&drag.from, window, cx).ok_or(drag.from.as_str())?;
+    let to = ui::ClickTargets::find(&drag.to, window, cx).ok_or(drag.to.as_str())?;
+    window.dispatch_event(Drag::hover(from), cx);
+    window.dispatch_event(Drag::press(from), cx);
+    window.dispatch_event(Drag::pull(Drag::halfway(from, to)), cx);
+    window.dispatch_event(Drag::pull(to), cx);
+    window.dispatch_event(Drag::release(to), cx);
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
     use gpui::{
-        Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
-        ParentElement as _, Render, Styled as _, TestAppContext, div,
+        Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,
+        MouseUpEvent, ParentElement as _, Render, Styled as _, TestAppContext, div,
     };
 
     use super::*;
@@ -133,6 +163,95 @@ mod tests {
             let outcome =
                 cx.update(|cx| click(window, &click_on(target, ClickButton::Left, count), cx));
             assert_eq!(outcome, Outcome::failed(message), "{target} {count:?}");
+        }
+        assert!(heard.borrow().is_empty(), "nothing pressed");
+    }
+
+    type Trail = Rc<RefCell<Vec<&'static str>>>;
+
+    struct Lane {
+        trail: Trail,
+    }
+
+    impl Render for Lane {
+        fn render(
+            &mut self,
+            _: &mut Window,
+            cx: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            div()
+                .size_full()
+                .flex()
+                .items_start()
+                .on_mouse_move(cx.listener(|lane, event, _, _| lane.moved(event)))
+                .on_any_mouse_down(cx.listener(|lane, _: &MouseDownEvent, _, _| lane.note("down")))
+                .on_mouse_up(
+                    MouseButton::Left,
+                    cx.listener(|lane, _: &MouseUpEvent, _, _| lane.note("up")),
+                )
+                .child(ui::Button::new("a", "A"))
+                .child(ui::Button::new("b", "B"))
+        }
+    }
+
+    impl Lane {
+        fn note(
+            &self,
+            what: &'static str,
+        ) {
+            self.trail.borrow_mut().push(what);
+        }
+
+        fn moved(
+            &self,
+            event: &MouseMoveEvent,
+        ) {
+            let held = event.pressed_button == Some(MouseButton::Left);
+            self.note(["hover", "pull"][usize::from(held)]);
+        }
+    }
+
+    fn drag_between(
+        from: &str,
+        to: &str,
+    ) -> Drag {
+        Drag {
+            from: from.into(),
+            to: to.into(),
+        }
+    }
+
+    #[gpui::test]
+    fn a_drag_presses_on_the_first_pulls_across_and_releases_on_the_second(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| {
+            cx.set_global(ui::Theme::default());
+            cx.set_global(ui::Motion::default());
+            ui::Modality::install(cx);
+        });
+        let trail = Trail::default();
+        let seen = Rc::clone(&trail);
+        let window = cx.add_window(move |_, _| Lane { trail: seen });
+        let outcome = cx.update(|cx| drag(window.into(), &drag_between("a", "b"), cx));
+        assert_eq!(outcome, Outcome::Done);
+        assert_eq!(
+            *trail.borrow(),
+            ["hover", "down", "pull", "pull", "up"].as_slice()
+        );
+    }
+
+    #[gpui::test]
+    fn a_drag_with_an_end_that_is_not_rendered_is_an_error_naming_it(cx: &mut TestAppContext) {
+        let (window, heard) = open(cx);
+        let cases = [("go", "missing", "missing"), ("missing", "go", "missing")];
+        for (from, to, named) in cases {
+            let outcome = cx.update(|cx| drag(window, &drag_between(from, to), cx));
+            assert_eq!(
+                outcome,
+                Outcome::failed(format!("{named:?} is not rendered")),
+                "{from} {to}"
+            );
         }
         assert!(heard.borrow().is_empty(), "nothing pressed");
     }

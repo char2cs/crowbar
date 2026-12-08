@@ -21,6 +21,7 @@ mod tests {
     use super::*;
     use crate::automation::click::Click;
     use crate::automation::click_button::ClickButton;
+    use crate::automation::drag::Drag;
     use crate::automation::request::Request;
 
     #[test]
@@ -83,6 +84,31 @@ mod tests {
     }
 
     #[test]
+    fn drag_and_menu_operations_parse_with_their_targets() {
+        let cases: Vec<(&str, u64, Request)> = vec![
+            (
+                r#"{"id":12,"op":"drag","from":"row","to":"tab"}"#,
+                12,
+                Request::Drag(Drag {
+                    from: "row".into(),
+                    to: "tab".into(),
+                }),
+            ),
+            (
+                r#"{"id":13,"op":"menu","path":["Crowbar","Quit Crowbar"]}"#,
+                13,
+                Request::Menu {
+                    path: vec!["Crowbar".into(), "Quit Crowbar".into()],
+                },
+            ),
+        ];
+        for (line, id, request) in cases {
+            let frame = parse(line).unwrap();
+            assert_eq!((frame.id, frame.request), (id, request), "{line}");
+        }
+    }
+
+    #[test]
     fn pane_operations_parse_with_their_target() {
         let cases: Vec<(&str, u64, Request)> = vec![
             (
@@ -114,6 +140,8 @@ mod tests {
             ("not json", 0),
             (r#"{"id":7,"op":"dance"}"#, 7),
             (r#"{"id":8,"op":"keys"}"#, 8),
+            (r#"{"id":9,"op":"drag","from":"a"}"#, 9),
+            (r#"{"id":11,"op":"menu"}"#, 11),
             (r#"{"id":10,"op":"pane.query","pane":"p1"}"#, 10),
             (r#"{"op":"ready"}"#, 0),
         ];

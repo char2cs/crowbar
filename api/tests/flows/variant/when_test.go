@@ -32,6 +32,9 @@ func TestWhenStepsReachTheirSurface(t *testing.T) {
 		{name: "key", step: scenario.Step{Key: "mod+n"}, want: "key:mod+n"},
 		{name: "type", step: scenario.Step{Type: "hello"}, want: "type:hello"},
 		{name: "click", step: scenario.Step{Click: &scenario.Click{Target: "projects-retry", Button: "right", Count: 2}}, want: "click:projects-retry:right:2"},
+		{name: "right-click", step: scenario.Step{RightClick: "row"}, want: "click:row:right:0"},
+		{name: "drag", step: scenario.Step{Drag: &scenario.StepDrag{From: "row", To: "tab"}}, want: "drag:row:tab"},
+		{name: "menu", step: scenario.Step{Menu: &scenario.StepMenu{Path: []string{"Crowbar", "Quit Crowbar"}}}, want: "menu:Crowbar>Quit Crowbar"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

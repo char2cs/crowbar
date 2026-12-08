@@ -8,14 +8,15 @@ import (
 )
 
 const (
-	idScreen    = "screen"
-	idTheme     = "theme"
-	idModal     = "modal"
-	prefixSpace = "space:"
-	prefixTree  = "tree:"
-	prefixTab   = "tab:"
-	prefixToast = "toast:"
-	prefixField = "modal-field:"
+	idScreen          = "screen"
+	idTheme           = "theme"
+	idModal           = "modal"
+	prefixSpace       = "space:"
+	prefixTree        = "tree:"
+	prefixTab         = "tab:"
+	prefixToast       = "toast:"
+	prefixField       = "modal-field:"
+	prefixRowActivity = "tree-activity:"
 )
 
 func (s State) Listing() (elements []variant.Element) {
@@ -25,6 +26,7 @@ func (s State) Listing() (elements []variant.Element) {
 	}
 	for _, row := range s.Tree {
 		elements = append(elements, element(prefixTree+row.ID, row.Label, row.State))
+		elements = append(elements, element(prefixRowActivity+row.ID, row.Activity, nil))
 	}
 	for _, tab := range s.Tabs {
 		elements = append(elements, element(prefixTab+tab.ID, tab.Title, selectedTab(tab)))
@@ -38,7 +40,7 @@ func (s State) Listing() (elements []variant.Element) {
 			elements = append(elements, element(prefixField+field.Name, field.Value, nil))
 		}
 	}
-	return elements
+	return append(elements, s.chromeListing()...)
 }
 
 func element(

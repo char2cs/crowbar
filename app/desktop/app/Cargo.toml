@@ -20,6 +20,7 @@ automation = [
     "folderimport/automation",
     "folderpicker/automation",
     "pairing/automation",
+    "settingsview/automation",
 ]
 
 [dependencies]

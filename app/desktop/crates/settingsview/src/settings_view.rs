@@ -2,8 +2,12 @@ mod field_input;
 mod fitted;
 mod native_prompt;
 mod run_intent;
+#[cfg(feature = "automation")]
+mod shown;
 mod view_config;
 
+#[cfg(feature = "automation")]
+pub use shown::Shown;
 pub use view_config::ViewConfig;
 
 use std::rc::Rc;

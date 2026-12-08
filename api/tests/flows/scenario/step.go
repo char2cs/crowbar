@@ -24,6 +24,9 @@ type Step struct {
 	Key          string            `yaml:"key"`
 	Type         string            `yaml:"type"`
 	Click        *Click            `yaml:"click"`
+	RightClick   string            `yaml:"right-click"`
+	Drag         *StepDrag         `yaml:"drag"`
+	Menu         *StepMenu         `yaml:"menu"`
 	Post         *Call             `yaml:"post"`
 	Get          *Call             `yaml:"get"`
 	CLI          *CLICall          `yaml:"cli"`
@@ -49,6 +52,9 @@ func (s Step) members() []member {
 		{name: "key", set: s.Key != "", surface: SurfaceShell, validate: accept},
 		{name: "type", set: s.Type != "", surface: SurfaceShell, validate: accept},
 		{name: "click", set: s.Click != nil, surface: SurfaceShell, validate: s.Click.Validate},
+		{name: "right-click", set: s.RightClick != "", surface: SurfaceShell, validate: accept},
+		{name: "drag", set: s.Drag != nil, surface: SurfaceShell, validate: s.Drag.Validate},
+		{name: "menu", set: s.Menu != nil, surface: SurfaceShell, validate: s.Menu.Validate},
 		{name: "post", set: s.Post != nil, surface: SurfaceAPI, validate: s.Post.Validate},
 		{name: "get", set: s.Get != nil, surface: SurfaceAPI, validate: s.Get.Validate},
 		{name: "cli", set: s.CLI != nil, surface: SurfaceCLI, validate: s.CLI.Validate},
