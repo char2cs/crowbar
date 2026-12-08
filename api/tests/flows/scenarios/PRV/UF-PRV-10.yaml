@@ -9,9 +9,12 @@ when:
       args:
         id: flowcli
         spawn: {cmd: "true", interactive_required: true}
+        hooks_injection:
+          - set_env: {name: H, value: "{hook_curl} {hook_url}"}
         events:
-          session_start: {in: session_start, map: {session_id: session_id}}
-          turn_stop: {in: turn_stop, map: {message: message}}
+          session_start: {in: s, map: {session_id: s}}
+          user_prompt: {in: u, map: {session_id: s, message: p}}
+          turn_stop: {in: t, map: {session_id: s, message: m}}
         runtime: {transport: hooks, hooks: {format: json}}
         surfaces:
           chat: {channel: hooks, start_here: true}

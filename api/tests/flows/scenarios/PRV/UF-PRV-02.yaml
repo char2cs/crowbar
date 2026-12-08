@@ -7,15 +7,15 @@ given:
 when:
   - post:
       action: home.thread.create
-      args: {id: 7a120000-0000-4000-8000-000000000002, provider: claude}
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000002, provider: claude}
       expect: {status: 201}
   - id: selection
     post:
       action: home.thread.selection
-      args: {id: 7a120000-0000-4000-8000-000000000002, model: sonnet, effort: high}
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000002, model: sonnet, effort: high}
       expect: {status: 204}
 then:
   - get:
       action: home.thread.get
-      args: {id: 7a120000-0000-4000-8000-000000000002}
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000002}
       expect: {id: 7a120000-0000-4000-8000-000000000002, model: sonnet, effort: high}

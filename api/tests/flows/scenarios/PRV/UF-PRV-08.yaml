@@ -6,41 +6,37 @@ given:
   - provider: claude-echo
 when:
   - id: order
-    capture: {tail: /1/id, headEnabled: /0/enabled, tailEnabled: /1/enabled}
     post:
       action: settings.chat.providers.set
       args:
         providers:
           - {id: codex, disabled: false}
           - {id: claude, disabled: true}
-      expect: {status: 200}
-  - post:
-      action: settings.chat.model-manifest-fetch.set
-      args: {enabled: "${headEnabled}"}
-      expect: {status: 200, enabled: true}
-  - post:
-      action: settings.chat.model-manifest-fetch.set
-      args: {enabled: "${tailEnabled}"}
-      expect: {status: 200, enabled: false}
+      expect: {status: 200, /0/id: codex, /0/enabled: true, /1/id: claude, /1/enabled: false}
+  - get:
+      action: settings.chat.providers.get
+      expect: {status: 200, /0/id: codex, /1/id: claude, /1/enabled: false}
   - post:
       action: home.thread.create
-      args: {id: 7a120000-0000-4000-8000-000000000008, provider: "${tail}"}
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-b00000000008, provider: claude}
       expect: {status: 400}
-  - capture: {leader: /0/id}
-    post:
+  - post:
       action: settings.chat.providers.set
       args:
         providers:
           - {id: claude, disabled: false}
           - {id: codex, disabled: false}
-      expect: {status: 200}
+      expect: {status: 200, /0/id: claude, /0/enabled: true, /1/id: codex, /1/enabled: true}
   - post:
       action: home.thread.create
-      args: {id: 7a120000-0000-4000-8000-000000000008, provider: "${leader}"}
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000008, provider: claude}
       expect: {status: 201}
 then:
   - get:
       action: home.thread.get
-      args: {id: 7a120000-0000-4000-8000-000000000008}
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000008}
       expect: {activeProviderId: claude}
-  - get: {action: home.thread.providers, expect: {status: 200}}
+  - get:
+      action: home.thread.providers
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, /0/id: claude, /0/enabled: true, /1/id: codex, /1/enabled: true}

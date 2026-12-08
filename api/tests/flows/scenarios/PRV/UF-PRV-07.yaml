@@ -7,37 +7,38 @@ given:
 when:
   - post:
       action: home.thread.create
-      args: {id: 7a120000-0000-4000-8000-000000000007, provider: claude}
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000007, provider: claude}
       expect: {status: 201}
   - post:
       action: home.thread.prompt
       args:
+        projectId: "${space.main.id}"
         id: 7a120000-0000-4000-8000-000000000007
         text: hello
         clientRequestId: 7a120000-0000-4000-8000-a00000000007
       expect: {status: 200}
-  - wait-for: {event: entity, deadline: 30s}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a120000-0000-4000-8000-000000000007, /data/terminalWait/kind: workspace_trust}}
   - capture: {waitKind: /terminalWait/kind, answer: /terminalWait/answers/0/id}
     get:
       action: home.thread.get
-      args: {id: 7a120000-0000-4000-8000-000000000007}
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000007}
       expect: {status: 200}
   - post:
       action: home.thread.terminal-wait-answer
-      args: {id: 7a120000-0000-4000-8000-000000000007, answerId: nope}
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000007, answerId: nope}
       expect: {status: 400}
   - id: answer
     post:
       action: home.thread.terminal-wait-answer
-      args: {id: 7a120000-0000-4000-8000-000000000007, answerId: "${answer}"}
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000007, answerId: "${answer}"}
       expect: {status: 200}
-  - wait-for: {event: entity, deadline: 30s}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a120000-0000-4000-8000-000000000007, /data/terminalWait/kind: null}}
   - post:
       action: home.thread.terminal-wait-answer
-      args: {id: 7a120000-0000-4000-8000-000000000007, answerId: "${answer}"}
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000007, answerId: "${answer}"}
       expect: {status: 409}
 then:
   - get:
       action: home.thread.get
-      args: {id: 7a120000-0000-4000-8000-000000000007}
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000007}
       expect: {id: 7a120000-0000-4000-8000-000000000007, terminalWait: null}

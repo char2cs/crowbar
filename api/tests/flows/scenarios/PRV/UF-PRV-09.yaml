@@ -5,29 +5,47 @@ given:
   - space: main
   - provider: claude-echo
 when:
-  - capture: {checks: /findings}
-    post:
+  - post:
       action: settings.chat.descriptor.add
       args:
         id: flowstub
         spawn: {cmd: "true", interactive_required: true}
+        hooks_injection:
+          - set_env: {name: H, value: "{hook_curl} {hook_url}"}
         events:
-          session_start: {in: session_start, map: {session_id: session_id}}
-          turn_stop: {in: turn_stop, map: {message: message}}
+          session_start: {in: s, map: {session_id: s}}
+          user_prompt: {in: u, map: {session_id: s, message: p}}
+          turn_stop: {in: t, map: {session_id: s, message: m}}
         runtime: {transport: hooks, hooks: {format: json}}
         surfaces:
           chat: {channel: hooks, start_here: true}
           terminal: {channel: hooks, start_here: true}
-      expect: {status: 200, id: flowstub}
-  - capture: {listed: /0/id, listedChecks: /0/findings}
-    get: {action: settings.chat.descriptors, expect: {status: 200}}
+      expect: {status: 200, id: flowstub, /findings/0/rule: events.permission_missing, /findings/0/severity: warning}
+  - get:
+      action: settings.chat.descriptors
+      expect: {status: 200}
+      contains: {/: [{id: flowstub, findings: [{rule: events.permission_missing}]}]}
+  - get:
+      action: home.thread.providers
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200}
+      contains: {/: [{id: flowstub, enabled: true, connected: true}]}
   - post:
       action: home.thread.create
-      args: {id: 7a120000-0000-4000-8000-000000000009, provider: flowstub}
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000009, provider: flowstub}
       expect: {status: 201}
-  - post: {action: settings.chat.descriptor.add, expect: {status: 422}}
+  - post:
+      action: settings.chat.descriptor.add
+      args:
+        id: flowstub
+        spawn: {cmd: "true", interactive_required: true}
+      expect: {status: 422}
+  - post:
+      action: settings.chat.descriptor.add
+      args: {id: Not-Valid}
+      expect: {status: 422}
 then:
   - get:
       action: home.thread.get
-      args: {id: 7a120000-0000-4000-8000-000000000009}
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000009}
       expect: {activeProviderId: flowstub}

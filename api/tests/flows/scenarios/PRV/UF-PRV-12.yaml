@@ -3,19 +3,38 @@ surfaces: [api]
 variants: [steady]
 given:
   - space: main
-  - provider: claude-missing
+  - provider: claude-echo
 when:
-  - capture: {connected: /0/connected, enabled: /0/enabled}
-    get: {action: home.thread.providers, expect: {status: 200}}
   - post:
-      action: settings.chat.model-manifest-fetch.set
-      args: {enabled: "${connected}"}
-      expect: {status: 200, enabled: false}
+      action: settings.chat.descriptor.add
+      args:
+        id: flowmissing
+        spawn: {cmd: crowbar-flows-no-such-cli, interactive_required: true}
+        hooks_injection:
+          - set_env: {name: H, value: "{hook_curl} {hook_url}"}
+        events:
+          session_start: {in: s, map: {session_id: s}}
+          user_prompt: {in: u, map: {session_id: s, message: p}}
+          turn_stop: {in: t, map: {session_id: s, message: m}}
+        runtime: {transport: hooks, hooks: {format: json}}
+        surfaces:
+          chat: {channel: hooks, start_here: true}
+          terminal: {channel: hooks, start_here: true}
+      expect: {status: 200, id: flowmissing}
+  - get:
+      action: home.thread.providers
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, "/[id=flowmissing]/connected": false, "/[id=claude]/connected": true}
   - post:
-      action: settings.chat.model-manifest-fetch.set
-      args: {enabled: "${enabled}"}
-      expect: {status: 200, enabled: true}
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000012, provider: flowmissing}
+      expect: {status: 201}
 then:
   - get:
-      action: settings.chat.model-manifest-fetch.get
-      expect: {enabled: true}
+      action: home.thread.providers
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, "/[id=flowmissing]/connected": false, "/[id=claude]/connected": true}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000012}
+      expect: {activeProviderId: flowmissing}
