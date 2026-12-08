@@ -1,0 +1,58 @@
+package conform
+
+import "regexp"
+
+const (
+	eventNamePattern = `event "([^"]+)"`
+	noLoadHint       = "see the message"
+)
+
+func loadRules() map[string]loadRule {
+	return map[string]loadRule{
+		"parse":                 {"events", "the event table must match Crowbar's vocabulary; see the message for the event and field"},
+		"identity":              {"id", "set a non-empty id matching the file name"},
+		"spawn_command":         {"spawn", "set spawn.cmd and spawn.interactive_required: true"},
+		"prompt_submit":         {"presentation.prompt_submit", "prompt_submit needs strategy restart_tui and a session.resume; type needs input: paste, a submit key, a composer.row_prefix and accepts_during moments among turn and compaction"},
+		"catalog_bounds":        {"presentation.slash_catalog", "keep the slash catalog's limits within Crowbar's bounds"},
+		"catalog_command":       {"presentation.slash_catalog", "declare a runnable catalog command"},
+		"catalog_item_mapping":  {"presentation.slash_catalog", "map every catalog item field Crowbar reads"},
+		"catalog_adapter":       {"presentation.slash_catalog", "name a catalog adapter Crowbar ships"},
+		"telemetry":             {"telemetry", "declare a telemetry probe Crowbar can run"},
+		"selection_strategy":    {"model", "declare how a model/effort selection reaches the CLI"},
+		"selection_apply":       {"model", "each selection strategy needs its apply steps"},
+		"selection_api_carrier": {"model", "an api-transport provider needs api_apply for its selection"},
+		"context_channel":       {"inject", "send {context} in prompt.fresh, or declare inject: [{at: context, prompt_lead: \"{context}\"}]"},
+		"model_catalog":         {"model", "declare the models the picker offers"},
+		"model_discover":        {"model.discover", "a discover source needs a command and a parse rule"},
+		"model_manifest":        {"model.discover", "a manifest source needs items_path"},
+		"effort_catalog":        {"effort", "declare the efforts each model offers"},
+		"terminal_prompts":      {"terminal_prompts", "each terminal prompt needs a needle (and a known kind, if any)"},
+		"terminal_notices":      {"terminal_notices", "each terminal notice needs a needle and a known kind"},
+		"injected_prompts":      {"injected_prompts", "each injected prompt needs a valid match"},
+		"surfaces":              {"surfaces", "surfaces must name a channel the runtime declares"},
+		"event_surfaces":        {"events", "an event's surfaces must be ones the descriptor declares"},
+	}
+}
+
+func loadFinding(
+	doc document,
+	failure ruleFailure,
+) Finding {
+	entry, known := loadRules()[failure.name]
+	if !known {
+		entry = loadRule{hint: noLoadHint}
+	}
+	message := failure.err.Error()
+	path := entry.path
+	if match := regexp.MustCompile(eventNamePattern).FindStringSubmatch(message); match != nil {
+		path = "events." + match[1]
+	}
+	return Finding{
+		Rule:     "load." + failure.name,
+		Severity: SeverityError,
+		Path:     path,
+		Line:     doc.line(path),
+		Message:  message,
+		Hint:     entry.hint,
+	}
+}
