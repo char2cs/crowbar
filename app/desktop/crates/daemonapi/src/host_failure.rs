@@ -4,6 +4,7 @@ use crate::client::proxy_failure::{
 use crate::error::Error;
 
 const UNAUTHORIZED: u16 = 401;
+const UPGRADE_REQUIRED: u16 = 426;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum HostFailure {
@@ -11,6 +12,7 @@ pub(crate) enum HostFailure {
     IdentityChanged,
     Refused,
     NotPaired,
+    UpdateRequired,
     Unexplained(u16),
 }
 
@@ -25,9 +27,17 @@ impl HostFailure {
             Some(HOST_UNREACHABLE_CODE) => Some(Self::Unreachable),
             Some(UNKNOWN_HOST_CODE) => Some(Self::NotPaired),
             _ if *status == UNAUTHORIZED => Some(Self::Refused),
+            _ if *status == UPGRADE_REQUIRED => Some(Self::UpdateRequired),
             Some(UNEXPLAINED_CODE) => Some(Self::Unexplained(*status)),
             _ => None,
         }
+    }
+}
+
+impl Error {
+    #[must_use]
+    pub fn update_required(&self) -> bool {
+        HostFailure::of(self) == Some(HostFailure::UpdateRequired)
     }
 }
 
@@ -72,6 +82,7 @@ mod tests {
                 refused(500, Some("unexplained")),
                 Some(HostFailure::Unexplained(500)),
             ),
+            (refused(426, None), Some(HostFailure::UpdateRequired)),
             (refused(500, Some("internal")), None),
             (refused(409, Some("conflict")), None),
             (refused(500, None), None),
@@ -79,6 +90,10 @@ mod tests {
         ];
         for (error, kind) in cases {
             assert_eq!(HostFailure::of(&error), kind, "{error:?}");
+            assert_eq!(
+                error.update_required(),
+                kind == Some(HostFailure::UpdateRequired)
+            );
         }
     }
 }
