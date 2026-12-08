@@ -15,6 +15,7 @@ const (
 type Instance struct {
 	guest    Guest
 	imports  Imports
+	handles  *handleSet
 	releases []func(context.Context) error
 }
 
@@ -30,8 +31,9 @@ func newInstance(
 	if err = requireImports(imports); err != nil {
 		return nil, err
 	}
-	instance = &Instance{imports: imports}
-	ctx = WithImports(ctx, imports)
+	handles := newHandleSet()
+	instance = &Instance{imports: handles.wrap(imports), handles: handles}
+	ctx = WithImports(ctx, instance.imports)
 	err = guard(instantiateAction, func() error {
 		return instance.assemble(ctx, loader, module)
 	})
@@ -83,12 +85,29 @@ func (instance *Instance) Call(
 		return classify(export, callErr)
 	})
 	if err != nil {
-		return nil, err
+		return nil, instance.releaseOnCrash(ctx, err)
 	}
 	return results, nil
 }
 
+func (instance *Instance) releaseOnCrash(
+	ctx context.Context,
+	err error,
+) (
+	failure error,
+) {
+	var crash *InstanceCrashError
+	if !errors.As(err, &crash) {
+		return err
+	}
+	if releaseErr := instance.handles.releaseAll(ctx); releaseErr != nil {
+		return errors.Join(err, releaseErr)
+	}
+	return err
+}
+
 func (instance *Instance) Close(ctx context.Context) (err error) {
+	err = instance.handles.releaseAll(ctx)
 	for index := len(instance.releases) - 1; index >= 0; index-- {
 		err = errors.Join(err, instance.releases[index](ctx))
 	}
