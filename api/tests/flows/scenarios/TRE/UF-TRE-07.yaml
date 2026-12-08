@@ -15,7 +15,15 @@ when:
         path: "${repo.app.path}"
       expect: {status: 202}
     capture: {repoId: /operation/items/0/ref/id}
-  - wait-for: {event: repo, deadline: 30s}
+  - wait-for:
+      event: operation
+      deadline: 30s
+      match: {/data/kind: repo.create, /data/state: succeeded}
+  - get:
+      action: repo.workspace.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 200}
+    capture: {mainWorkspaceId: /0/id}
   - post:
       action: thread.create
       args:
@@ -23,6 +31,7 @@ when:
         repoId: "${repoId}"
         id: 7a120000-0000-4000-8000-000000000701
         provider: claude
+        workspaceId: "${mainWorkspaceId}"
       expect: {status: 201}
   - post:
       action: thread.create
@@ -31,6 +40,16 @@ when:
         repoId: "${repoId}"
         id: 7a120000-0000-4000-8000-000000000702
         provider: claude
+        workspaceId: "${mainWorkspaceId}"
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000704
+        provider: claude
+        workspaceId: "${mainWorkspaceId}"
       expect: {status: 201}
   - post:
       action: thread.create
@@ -41,7 +60,7 @@ when:
         provider: claude
         ownWorktree: true
         branch: feature/target
-        parentId: 7a120000-0000-4000-8000-000000000701
+        parentId: 7a120000-0000-4000-8000-000000000704
       expect: {status: 201}
   - get:
       action: thread.get
@@ -75,24 +94,8 @@ when:
         text: count to ten
         clientRequestId: 7a120000-0000-4000-8000-a00000000702
       expect: {status: 200}
-  - wait-for: {event: tool.started, deadline: 30s}
-  - id: move
-    post:
-      action: thread.placement
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a120000-0000-4000-8000-000000000701
-        parentId: 7a120000-0000-4000-8000-000000000703
-        workspaceId: "${targetWorkspaceId}"
-      expect: {status: 200}
-  - get:
-      action: thread.get
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a120000-0000-4000-8000-000000000701
-      expect: {workspaceId: "${sourceWorkspaceId}"}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a120000-0000-4000-8000-000000000701, /data/working: true, /data/title: count to ten}}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a120000-0000-4000-8000-000000000702, /data/working: true, /data/title: count to ten}}
   - post:
       action: thread.placement
       args:
@@ -109,8 +112,25 @@ when:
         repoId: "${repoId}"
         id: 7a120000-0000-4000-8000-000000000702
       expect: {status: 200}
-  - wait-for: {event: turn.finished, deadline: 60s}
-  - wait-for: {event: turn.finished, deadline: 60s}
+  - post:
+      action: thread.placement
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000701
+        parentId: 7a120000-0000-4000-8000-000000000703
+        workspaceId: "${targetWorkspaceId}"
+      expect: {status: 200}
+  - id: move
+    get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000701
+      expect: {workspaceId: "${sourceWorkspaceId}"}
+  - wait-for: {event: chat, deadline: 60s, match: {/data/id: 7a120000-0000-4000-8000-000000000701, /data/working: false, /data/workspaceId: "${targetWorkspaceId}"}}
+  - wait-for: {event: chat, deadline: 60s, match: {/data/id: 7a120000-0000-4000-8000-000000000702, /data/working: false, /data/title: count to ten}}
 then:
   - get:
       action: thread.get

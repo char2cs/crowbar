@@ -15,7 +15,15 @@ when:
         path: "${repo.app.path}"
       expect: {status: 202}
     capture: {repoId: /operation/items/0/ref/id}
-  - wait-for: {event: repo, deadline: 30s}
+  - wait-for:
+      event: operation
+      deadline: 30s
+      match: {/data/kind: repo.create, /data/state: succeeded}
+  - get:
+      action: repo.workspace.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 200}
+    capture: {mainWorkspaceId: /0/id}
   - post:
       action: thread.create
       args:
@@ -23,6 +31,7 @@ when:
         repoId: "${repoId}"
         id: 7a120000-0000-4000-8000-000000000801
         provider: claude
+        workspaceId: "${mainWorkspaceId}"
       expect: {status: 201}
   - post:
       action: thread.create
@@ -59,14 +68,13 @@ when:
       action: repo.workspace.list
       args: {projectId: "${space.main.id}", repoId: "${repoId}"}
       expect: {status: 200}
-    capture: {listedWorkspaceId: /1/id}
   - get:
       action: thread.get
       args:
         projectId: "${space.main.id}"
         repoId: "${repoId}"
         id: 7a120000-0000-4000-8000-000000000802
-      expect: {workspaceId: "${listedWorkspaceId}"}
+      expect: {workspaceId: "${workspaceId}"}
 then:
   - get:
       action: repo.workspace.list
