@@ -106,7 +106,6 @@ var (
 	ErrNoLiveRunner               = runner.ErrNoLiveRunner
 	ErrStopped                    = runner.ErrStopped
 	ErrTreeNameRequired           = tree.ErrNameRequired
-	ErrNoRepoToBranch             = tree.ErrNoRepoToBranch
 	ErrTreeCycle                  = tree.ErrCycle
 	ErrTreeCrossWorkspace         = tree.ErrCrossWorkspace
 	ErrTreeCrossContext           = tree.ErrCrossContext

@@ -126,7 +126,6 @@ type Usecase interface {
 		ctx context.Context,
 		in CreateChildInput,
 	) (domain.Workspace, error)
-	CheckNewBranch(ctx context.Context, parentID, branch string) error
 	CreateFromImport(
 		ctx context.Context,
 		in ImportInput,
