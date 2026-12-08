@@ -45,7 +45,7 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf(nativeFailure, err)
 	}
-	runtimeConfig := wazero.NewRuntimeConfig().WithCompilationCache(native)
+	runtimeConfig := wazero.NewRuntimeConfig().WithCompilationCache(native).WithCloseOnContextDone(true)
 	engine := partite.NewEngine(ctx, partite.WithRuntimeConfig(runtimeConfig))
 	loader, err := wacogo.NewLoader(ctx, engine, config.Log)
 	if err != nil {
