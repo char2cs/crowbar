@@ -6,10 +6,8 @@ import (
 )
 
 type moveLegacy struct {
-	Phase     string `json:"phase"`
-	RequestID string `json:"requestId"`
-	To        string `json:"to"`
-	dropped   bool
+	handoffLegacyMove
+	dropped bool
 }
 
 func droppedMoveFields() (
