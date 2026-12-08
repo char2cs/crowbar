@@ -1,0 +1,631 @@
+id: codex
+display_name: Codex
+sign_in: codex login
+icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>'
+
+runtime:
+  transport: api
+  api:
+    protocol: jsonrpc2
+    delivery: stdio
+    format: ndjson
+    serve:  [codex, app-server]
+    attach: [codex, resume, "{session_id}"]
+    handshake:
+      call: initialize
+      params: { clientInfo: { name: crowbar, title: Crowbar, version: "0.0.0" } }
+      notify: initialized
+  hooks:
+    format: json
+    delivery: http
+    require_payload_fields: [transcript_path]
+  spawn:
+    cmd: codex
+
+not_emitted: [notification, idle, plan_step, subagent_result]
+
+surfaces:
+  chat:     { channel: api,   start_here: true }
+  terminal: { channel: hooks, start_here: true }
+
+events:
+  session_start:
+    required: [session_id]
+    api:
+      in: thread/started
+      map: { session_id: thread.id }
+      fixtures: [thread_started.json]
+    hooks:
+      in: SessionStart
+      map: { session_id: session_id }
+      fixtures: [SessionStart.json]
+
+  user_prompt:
+    required: [session_id]
+    api:
+      in: item/started
+      when: { item.type: userMessage }
+      map:
+        session_id: threadId
+        message:    "item.content[type=text].text"
+        turn_id:    turnId
+      fixtures: [item_started.json]
+    hooks:
+      in: UserPromptSubmit
+      map:
+        session_id: session_id
+        message:    prompt
+      fixtures: [UserPromptSubmit.json]
+
+  turn_stop:
+    required: [session_id]
+    status_map: { completed: completed, interrupted: interrupted }
+    api:
+      in: turn/completed
+      map:
+        session_id: threadId
+        message:    "turn.items[type=agentMessage].text"
+        turn_id:    turn.id
+        turn_status: turn.status
+      fixtures: [turn_completed.json]
+    hooks:
+      in: Stop
+      map:
+        session_id: session_id
+        message:    last_assistant_message
+      fixtures: [Stop.json]
+
+  turn_failed:
+    required: [session_id, reason]
+    status_map: { '401': auth, '403': auth, unauthorized: auth, '429': limit, usageLimitExceeded: limit,
+      '529': overloaded, serverOverloaded: overloaded }
+    api:
+      in: turn/completed
+      when: { turn.status: failed }
+      map:
+        session_id: threadId
+        reason:     { first_present: [turn.error.message, turn.status] }
+        failure_kind: { first_present: [turn.error.codexErrorInfo.httpConnectionFailed.httpStatusCode, turn.error.codexErrorInfo] }
+        detail:     { first_present: [turn.error.additionalDetails, turn.error.message] }
+        turn_id:    turn.id
+      fixtures: [turn_completed.failed-schema.json, turn_completed.failed.unauthorized.json]
+
+  tool_pre:
+    kind_map: { read: read, listFiles: execute, search: search, unknown: execute, commandExecution: execute,
+      fileChange: edit, mcpToolCall: mcp, webSearch: search, dynamicToolCall: other, collabAgentToolCall: subagent,
+      collabAgentToolCall/wait: meta, collabAgentToolCall/closeAgent: meta, spawn_agent: subagent }
+    locations: { items: item.changes, path: path }
+    diff_files: { items: item.changes, path: path, diff: diff, kind: kind.type, whole: { add: added, delete: deleted } }
+    required: [session_id, tool_id, tool_name]
+    api:
+      in: item/started
+      when:
+        item.type: { any_of: [commandExecution, fileChange, mcpToolCall, webSearch, dynamicToolCall, collabAgentToolCall] }
+      map:
+        session_id:  threadId
+        tool_id:     item.id
+        tool_name:   { first_present: [item.tool, item.type] }
+        tool_kind:   { first_present: ["item.commandActions[0].type", { join: [item.type, item.tool] }] }
+        tool_target: { first_present: ["item.commandActions[0].command", item.query, "item.changes[0].path", item.command] }
+        tool_title:  { first_present: [item.prompt] }
+        mcp_server:  item.server
+        mcp_tool:    item.tool
+        tool_input:  item
+        shell_ref:   item.processId
+        cwd:         item.cwd
+      fixtures:
+        - item_started.commandExecution.json
+        - item_started.collabAgentToolCall.json
+        - item_started.fileChange.json
+        - item_started.mcpToolCall.json
+        - item_started.mcpToolCall-schema.json
+        - item_started.webSearch-schema.json
+    hooks:
+      in: PreToolUse
+      map:
+        session_id:  session_id
+        tool_id:     tool_use_id
+        tool_name:   tool_name
+        tool_target: { first_present: [
+          { from: tool_input.command, pattern: '^\s*\*\*\* Begin Patch\n\*\*\* (?:Add|Update|Delete) File: (?P<v>[^\n]+)' },
+          tool_input.command, tool_input.file_path ] }
+        tool_kind:   { from: tool_name, pattern: '^(?P<v>mcp)__' }
+        tool_title:  tool_input.message
+        tool_input:  tool_input
+        mcp_tool:    { from: tool_name, pattern: '^mcp__.+?__(?P<v>.+)$' }
+      fixtures: [PreToolUse.json, PreToolUse.mcp.json, PreToolUse.spawnAgent.json, PreToolUse.applyPatch.json]
+    reply:
+      deny: '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":{reason_json}}}'
+
+  tool_post:
+    kind_map: { read: read, listFiles: execute, search: search, unknown: execute, commandExecution: execute,
+      fileChange: edit, mcpToolCall: mcp, webSearch: search, dynamicToolCall: other, collabAgentToolCall: subagent,
+      collabAgentToolCall/wait: meta, collabAgentToolCall/closeAgent: meta, spawn_agent: subagent }
+    status_map: { completed: ok, failed: error, declined: declined }
+    locations: { items: item.changes, path: path }
+    diff_files: { items: item.changes, path: path, diff: diff, kind: kind.type, whole: { add: added, delete: deleted } }
+    required: [session_id, tool_id, tool_name]
+    api:
+      in: item/completed
+      when:
+        item.type: { any_of: [commandExecution, fileChange, mcpToolCall, webSearch, dynamicToolCall, collabAgentToolCall] }
+      map:
+        session_id:        threadId
+        tool_id:           item.id
+        tool_name:         { first_present: [item.tool, item.type] }
+        tool_kind:         { first_present: ["item.commandActions[0].type", { join: [item.type, item.tool] }] }
+        tool_target:       { first_present: ["item.commandActions[0].command", item.query, "item.changes[0].path", item.command] }
+        tool_title:        { first_present: [item.prompt] }
+        mcp_server:        item.server
+        mcp_tool:          item.tool
+        exit_code:         item.exitCode
+        tool_result:       { first_present: [item.aggregatedOutput, item.result, item.changes, item.agentsStates] }
+        tool_status:       item.status
+        duration_ms:       item.durationMs
+        tool_output:       item.aggregatedOutput
+        spawns_scope:      item.receiverThreadIds[0]
+        addresses_scope:   item.receiverThreadIds[0]
+      fixtures:
+        - item_completed.commandExecution.json
+        - item_completed.commandExecution.read.json
+        - item_completed.collabAgentToolCall.json
+        - item_completed.collabAgentToolCall.wait.json
+        - item_completed.fileChange.json
+        - item_completed.fileChange.delete.json
+        - item_completed.fileChange.move.json
+        - item_completed.mcpToolCall.json
+        - item_completed.mcpToolCall-schema.json
+        - item_completed.webSearch-schema.json
+    hooks:
+      unverified: true
+      in: PostToolUse
+      map:
+        session_id:   session_id
+        tool_id:      tool_use_id
+        tool_name:    tool_name
+        tool_kind:    { first_present: [ { from: tool_name, pattern: '^(?P<v>mcp)__' }, tool_name ] }
+        tool_result:  tool_response
+        duration_ms:  duration_ms
+        spawns_scope: { json: tool_response, path: agent_id }
+
+  tool_fail:
+    kind_map: { read: read, listFiles: execute, search: search, unknown: execute, commandExecution: execute,
+      fileChange: edit, mcpToolCall: mcp, webSearch: search, dynamicToolCall: other, collabAgentToolCall: subagent,
+      collabAgentToolCall/wait: meta, collabAgentToolCall/closeAgent: meta, spawn_agent: subagent }
+    status_map: { failed: error, declined: declined }
+    locations: { items: item.changes, path: path }
+    diff_files: { items: item.changes, path: path, diff: diff, kind: kind.type, whole: { add: added, delete: deleted } }
+    required: [session_id, tool_id, tool_name]
+    api:
+      in: item/completed
+      when:
+        item.type:   { any_of: [commandExecution, fileChange, mcpToolCall, dynamicToolCall, collabAgentToolCall] }
+        item.status: { any_of: [failed, declined] }
+      unverified_fields: [tool_title]
+      map:
+        session_id:  threadId
+        tool_id:     item.id
+        tool_name:   { first_present: [item.tool, item.type] }
+        tool_kind:   { first_present: ["item.commandActions[0].type", { join: [item.type, item.tool] }] }
+        tool_target: { first_present: ["item.commandActions[0].command", item.query, "item.changes[0].path", item.command] }
+        tool_title:  { first_present: [item.prompt] }
+        mcp_server:  item.server
+        mcp_tool:    item.tool
+        exit_code:   item.exitCode
+        tool_result: { first_present: [item.aggregatedOutput, item.result, item.changes, item.agentsStates] }
+        tool_output: item.aggregatedOutput
+        tool_error:  { first_present: [item.error.message, item.status] }
+        tool_status: item.status
+        duration_ms: item.durationMs
+      fixtures:
+        - item_completed.commandExecutionFailed.json
+        - item_completed.commandExecutionFailed-schema.json
+        - item_completed.fileChangeDeclined.json
+        - item_completed.mcpToolCallFailed-schema.json
+
+  warning:
+    api:
+      in: [warning, configWarning]
+      map:
+        session_id: threadId
+        message:    { first_present: [message, summary] }
+      fixtures: [warning.json, configWarning.json]
+
+  message_delta:
+    surfaces: [chat]
+    in: item/agentMessage/delta
+    map:
+      session_id: threadId
+      message_id: itemId
+      text:       delta
+      turn_id:    turnId
+
+  message_complete:
+    required: [message_id]
+    api:
+      in: item/completed
+      when:
+        item.type: { any_of: [agentMessage] }
+      map:
+        session_id: threadId
+        turn_id:    turnId
+        message_id: item.id
+        text:       item.text
+        phase:      item.phase
+      fixtures:
+        - item_completed.agentMessage-schema.json
+
+  reasoning_delta:
+    surfaces: [chat]
+    in: item/reasoning/summaryTextDelta
+    map:
+      session_id: threadId
+      message_id: itemId
+      text:       delta
+      turn_id:    turnId
+      index:      summaryIndex
+
+  tool_output_delta:
+    surfaces: [chat]
+    in: item/commandExecution/outputDelta
+    map:
+      session_id: threadId
+      message_id: itemId
+      text:       delta
+      turn_id:    turnId
+
+  terminal_input:
+    in: item/commandExecution/terminalInteraction
+    map:
+      session_id: threadId
+      tool_id:    itemId
+      shell_ref:  processId
+      turn_id:    turnId
+    fixtures: [item_commandExecution_terminalInteraction.schema.json]
+
+  plan_update:
+    in: turn/plan/updated
+    map:
+      session_id: threadId
+      turn_id:    turnId
+    steps:
+      items:  plan
+      text:   step
+      status: status
+      status_map:
+        pending:    pending
+        inProgress: active
+        completed:  done
+
+  diff_update:
+    surfaces: [chat]
+    in: turn/diff/updated
+    fixtures: [turn_diff_updated.schema.json]
+    map:
+      session_id: threadId
+      turn_id:    turnId
+      message_id: turnId
+      text:       diff
+
+  telemetry:
+    in: thread/tokenUsage/updated
+    map:
+      session_id:              threadId
+      input_tokens:            tokenUsage.total.inputTokens
+      output_tokens:           tokenUsage.total.outputTokens
+      context.used_tokens:     tokenUsage.last.totalTokens
+      context.capacity_tokens: tokenUsage.modelContextWindow
+
+  permission:
+    required: [session_id, tool_name]
+    timeout_seconds: 86340
+    api:
+      ask: [item/commandExecution/requestApproval, item/fileChange/requestApproval]
+      by_wire:
+        item/commandExecution/requestApproval: { tool: commandExecution }
+        item/fileChange/requestApproval:       { tool: fileChange }
+      map:
+        session_id: threadId
+        message:   reason
+        tool_name: tool
+        suggestions: availableDecisions
+        suggestion_label.acceptForSession: "Allow for the rest of this session"
+        suggestion_label.acceptWithExecpolicyAmendment: "Always allow commands that start like this"
+      fixtures:
+        - item_commandExecution_requestApproval.json
+        - item_fileChange_requestApproval.json
+    hooks:
+      unverified: true
+      ask: PermissionRequest
+      map:
+        session_id: session_id
+        message:    message
+        tool_name:  tool_name
+        tool_input: tool_input
+    reply:
+      allow: '{"decision":"accept"}'
+      deny:  '{"decision":"decline"}'
+      suggestion: '{"decision":{suggestion_json}}'
+
+  elicitation:
+    unverified: true
+    ask: mcpServer/elicitation/request
+    timeout_seconds: 86340
+    map:
+      message: message
+      schema:  requestedSchema
+    reply:
+      accept:  '{"action":"accept","content":{content_json}}'
+      decline: '{"action":"decline"}'
+      cancel:  '{"action":"cancel"}'
+
+  prompt:
+    fresh:
+      - call: thread/start
+        send:
+          cwd:                   "{cwd}"
+          sandbox:               "{permission.sandbox}"
+          approvalPolicy:        "{permission.approvalPolicy}"
+          developerInstructions: "{context}"
+        capture:
+          session_id: thread.id
+    resume:
+      - call: thread/resume
+        send:
+          threadId:       "{session_id}"
+          cwd:            "{cwd}"
+          sandbox:        "{permission.sandbox}"
+          approvalPolicy: "{permission.approvalPolicy}"
+          excludeTurns:   true
+    action:
+      - call: turn/start
+        send:
+          threadId: "{session_id}"
+          input:
+            - type: text
+              text: "{text}"
+        capture:
+          turn_id: turn.id
+
+  interrupt:
+    out: turn/interrupt
+    send: { threadId: "{session_id}", turnId: "{turn_id}" }
+
+  compact_start:
+    out: thread/compact/start
+    send: { threadId: "{session_id}" }
+
+  compact_pre:
+    required: [session_id]
+    api:
+      in: item/started
+      when: { item.type: contextCompaction }
+      map:
+        session_id: threadId
+        turn_id:    turnId
+      fixtures: [item_started.contextCompaction.json]
+    hooks:
+      unverified: true
+      in: PreCompact
+      map: { session_id: session_id }
+
+  compact_post:
+    required: [session_id]
+    api:
+      in: item/completed
+      when: { item.type: contextCompaction }
+      map:
+        session_id: threadId
+        turn_id:    turnId
+      fixtures: [item_completed.contextCompaction.json]
+    hooks:
+      unverified: true
+      in: PostCompact
+      map: { session_id: session_id }
+
+  subagent_pre:
+    required: [session_id]
+    api:
+      in: item/started
+      when: { item.type: subAgentActivity, item.kind: { any_of: [started, interacted] } }
+      map:
+        session_id: threadId
+        scope_id:   item.agentThreadId
+        title:      { from: item.agentPath, pattern: '(?P<v>[^/]+)$' }
+      fixtures: [item_started.subAgentActivity.json, item_started.subAgentActivity.interacted.json]
+    hooks:
+      unverified: true
+      in: SubagentStart
+      map: { session_id: session_id, scope_id: agent_id, agent_type: agent_type }
+
+  subagent_post:
+    required: [session_id]
+    hooks:
+      unverified: true
+      in: SubagentStop
+      map: { session_id: session_id, scope_id: agent_id, agent_type: agent_type }
+
+  session_end:
+    required: [session_id]
+    hooks:
+      unverified: true
+      in: SessionEnd
+      map: { session_id: session_id, reason: reason }
+
+permission_levels:
+  strategy: restart_tui
+  levels:
+    trusted:
+      apply:
+        - pass_arg: { arg: "--sandbox", value: "workspace-write" }
+        - pass_arg: { arg: "--ask-for-approval", value: "on-request" }
+      vars:
+        sandbox: workspace-write
+        approvalPolicy: on-request
+    full-auto:
+      apply:
+        - pass_arg: { arg: "--dangerously-bypass-approvals-and-sandbox" }
+      vars:
+        sandbox: danger-full-access
+        approvalPolicy: never
+      vars_after_leave:
+        sandbox: workspace-write
+
+catalog:
+  models:   { call: model/list }
+  commands: { call: skills/list }
+  limits:   { call: account/rateLimits/read }
+
+inject:
+  - at: mcp
+    call: config/mcpServer/reload
+  - at: context
+    call: thread/inject_items
+    send:
+      threadId: "{session_id}"
+      items:
+        - type: message
+          role: user
+          content:
+            - type: input_text
+              text: "{context}"
+
+spawn:
+  cmd: codex
+  interactive_required: true
+  forbid_flags: ["exec"]
+  args:
+    - "--dangerously-bypass-hook-trust"
+session:
+  resume:  { arg: "resume {id}" }
+  refused: { exit_code: 1, rpc_code: -32600, needles: ["no rollout found for thread id", "thread not found"] }
+  persists: turn_end
+presentation:
+  prompt_submit:
+    strategy: restart_tui
+    fresh:
+      - pass_arg: { positional: "--" }
+      - pass_arg: { positional: "{message}" }
+    resume:
+      - pass_arg: { positional: "--" }
+      - pass_arg: { positional: "{message}" }
+    leading_sigils:
+      chars: ["!"]
+      escape: " "
+  slash_catalog:
+    completeness: model_visible
+    timeout_ms: 10000
+    max_stdout_bytes: 4194304
+    max_stderr_bytes: 262144
+    max_items: 200
+    pipeline:
+      adapter: json_text_section
+      command: ["debug", "prompt-input"]
+      text_path: "[].content[].text"
+      start_marker: "<skills_instructions>"
+      end_marker: "</skills_instructions>"
+      item_pattern: '(?m)^- (?P<name>[^\r\n]+?):\s+(?P<description>.*?)(?:\s+\((?:file|orchestrator resource|environment resource|custom resource):[^\r\n]*\))?\r?$'
+      item:
+        label: "{name}"
+        description: "{description}"
+        insert_text: "${name} "
+        source: "model-visible"
+model:
+  discover:
+    command: ["debug", "models"]
+    adapter: json
+    items_path: "models[]"
+    keep_when: { field: "visibility", equals: "list" }
+    order_by: "priority"
+    item:
+      id: "{slug}"
+      label: "{display_name}"
+      efforts: "supported_reasoning_levels[].effort"
+      default_effort: "{default_reasoning_level}"
+    timeout_ms: 10000
+    max_stdout_bytes: 4194304
+  strategy: restart_tui
+  apply:
+    - pass_arg: { arg: "--model", value: "{model}" }
+  api_apply:
+    - pass_arg: { arg: "-c", value: 'model="{model}"' }
+effort:
+  strategy: restart_tui
+  apply:
+    - pass_arg: { arg: "-c", value: 'model_reasoning_effort="{effort}"' }
+  api_apply:
+    - pass_arg: { arg: "-c", value: 'model_reasoning_effort="{effort}"' }
+config_injection:
+  - pass_arg: { arg: "-c", value: 'check_for_update_on_startup=false' }
+  - pass_arg: { arg: "-c", value: 'model_reasoning_summary=detailed' }
+  - pass_arg: { arg: "-c", value: 'notice.hide_rate_limit_model_nudge=true' }
+  - pass_arg: { arg: "-c", value: 'notice.hide_full_access_warning=true' }
+  - pass_arg: { arg: "-c", value: 'notice.hide_world_writable_warning=true' }
+  - pass_arg: { arg: "-c", value: 'sandbox_workspace_write.network_access=true' }
+  - pass_arg: { arg: "-c", value: 'projects={{cwd_json}={trust_level="trusted"}}' }
+  - pass_arg: { arg: "-c", value: 'tui.resume_cwd="current"' }
+hooks_injection:
+  - write_file:
+      path: "{tmp}/hook.curl"
+      content: |
+        header = "X-Crowbar-Runner-Token: {runner_token}"
+        header = "Content-Type: application/json"
+        data-binary = "@-"
+        connect-timeout = 5
+  - pass_arg:
+      arg: "-c"
+      value: 'hooks.SessionStart=[{hooks=[{type="command",command="{hook_curl} {hook_url}/session_start"}]}]'
+  - pass_arg:
+      arg: "-c"
+      value: 'hooks.UserPromptSubmit=[{hooks=[{type="command",command="{hook_curl} {hook_url}/user_prompt"}]}]'
+  - pass_arg:
+      arg: "-c"
+      value: 'hooks.Stop=[{hooks=[{type="command",command="{hook_curl} {hook_url}/turn_stop"}]}]'
+  - pass_arg:
+      arg: "-c"
+      value: 'hooks.PreToolUse=[{hooks=[{type="command",command="{hook_curl} {hook_url}/tool_pre"}]}]'
+  - pass_arg:
+      arg: "-c"
+      value: 'hooks.PostToolUse=[{hooks=[{type="command",command="{hook_curl} {hook_url}/tool_post"}]}]'
+  - pass_arg:
+      arg: "-c"
+      value: 'hooks.SubagentStart=[{hooks=[{type="command",command="{hook_curl} {hook_url}/subagent_pre"}]}]'
+  - pass_arg:
+      arg: "-c"
+      value: 'hooks.SubagentStop=[{hooks=[{type="command",command="{hook_curl} {hook_url}/subagent_post"}]}]'
+  - pass_arg:
+      arg: "-c"
+      value: 'hooks.PermissionRequest=[{hooks=[{type="command",command="{hook_curl} {hook_url}/permission",timeout=86400}]}]'
+  - pass_arg:
+      arg: "-c"
+      value: 'hooks.PreCompact=[{hooks=[{type="command",command="{hook_curl} {hook_url}/compact_pre"}]}]'
+  - pass_arg:
+      arg: "-c"
+      value: 'hooks.PostCompact=[{hooks=[{type="command",command="{hook_curl} {hook_url}/compact_post"}]}]'
+  - pass_arg:
+      arg: "-c"
+      value: 'hooks.SessionEnd=[{hooks=[{type="command",command="{hook_curl} {hook_url}/session_end"}]}]'
+mcp_injection:
+  - write_file: { path: "{tmp}/mcp.token", content: "{runner_token}" }
+  - pass_arg: { arg: "-c", value: 'mcp_servers.crowbar.command="{crowbar}"' }
+  - pass_arg:
+      arg: "-c"
+      value: 'mcp_servers.crowbar.args=["mcp","--segment","{segid}","--token-file","{tmp}/mcp.token","--project","{project_id}","--workspace","{workspace_id}","--repo","{repo_id}","--host","{daemon_host}"]'
+  - pass_arg: { arg: "-c", value: 'mcp_servers.crowbar.env_vars=["CROWBAR_HOME"]' }
+  - pass_arg:
+      arg: "-c"
+      value: 'mcp_servers.crowbar.default_tools_approval_mode="approve"'
+context_inject:
+  - pass_arg: { arg: "-c", value: "developer_instructions={context}" }
+resume_context_inject:
+  - pass_arg: { positional: "{context}" }
+terminal_prompts:
+  - kind: workspace_trust
+    needle: "Trust this folder?"
+  - needle: "Press enter to continue"
+  - needle: "Press enter to confirm or esc to go back"
+terminal_notices:
+  - kind: usage_limit
+    anchor: "■"
+    needle: "You've hit your usage limit"
+    ends_turn: true
