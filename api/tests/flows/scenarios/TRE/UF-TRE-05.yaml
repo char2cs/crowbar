@@ -1,0 +1,44 @@
+id: UF-TRE-05
+surfaces: [api]
+variants: [steady, engine-kill9-folder]
+given:
+  - space: main
+  - repo: {name: app, commits: 2}
+when:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - id: folder
+    post:
+      action: repo.folder.create
+      args: {projectId: "${space.main.id}", repoId: "${repoId}", name: Ideas}
+      expect: {status: 201}
+    capture: {folderId: /folder/id}
+  - wait-for: {event: folder, deadline: 30s}
+  - post:
+      action: repo.folder.update
+      args: {projectId: "${space.main.id}", repoId: "${repoId}", folderId: "${folderId}", name: Spikes}
+      expect: {status: 200}
+  - get:
+      action: repo.folder.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+    capture: {listedFolderId: /0/id}
+  - post:
+      action: repo.folder.delete
+      args: {projectId: "${space.main.id}", repoId: "${repoId}", folderId: "${listedFolderId}"}
+      expect: {status: 200}
+  - post:
+      action: repo.folder.update
+      args: {projectId: "${space.main.id}", repoId: "${repoId}", folderId: "${folderId}", name: Spikes}
+      expect: {status: 404}
+then:
+  - get:
+      action: repo.folder.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}

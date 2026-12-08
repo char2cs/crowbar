@@ -1,0 +1,41 @@
+id: UF-TRE-01
+surfaces: [api]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-repo]
+given:
+  - space: main
+  - space: other
+  - repo: {name: app, commits: 2}
+when:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - post:
+      action: repo.import
+      args:
+        projectId: "${space.other.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 409}
+  - get:
+      action: repo.list
+      args: {projectId: "${space.main.id}"}
+    capture: {listedRepoId: /0/id}
+  - get:
+      action: repo.get
+      args: {projectId: "${space.main.id}", repoId: "${listedRepoId}"}
+      expect: {id: "${repoId}"}
+then:
+  - get:
+      action: repo.list
+      args: {projectId: "${space.main.id}"}
+  - get:
+      action: repo.get
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {id: "${repoId}", name: app}

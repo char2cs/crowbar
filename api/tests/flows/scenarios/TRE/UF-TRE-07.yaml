@@ -1,0 +1,128 @@
+id: UF-TRE-07
+surfaces: [api]
+variants: [steady, engine-kill9-move]
+given:
+  - space: main
+  - provider: claude-long
+  - repo: {name: app, commits: 2}
+when:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000701
+        provider: claude
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000702
+        provider: claude
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000703
+        provider: claude
+        ownWorktree: true
+        branch: feature/target
+        parentId: 7a120000-0000-4000-8000-000000000701
+      expect: {status: 201}
+  - get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000701
+    capture: {sourceWorkspaceId: /workspaceId}
+  - get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000703
+    capture: {targetWorkspaceId: /workspaceId}
+  - post:
+      action: thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000701
+        text: count to ten
+        clientRequestId: 7a120000-0000-4000-8000-a00000000701
+      expect: {status: 200}
+  - post:
+      action: thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000702
+        text: count to ten
+        clientRequestId: 7a120000-0000-4000-8000-a00000000702
+      expect: {status: 200}
+  - wait-for: {event: tool.started, deadline: 30s}
+  - id: move
+    post:
+      action: thread.placement
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000701
+        parentId: 7a120000-0000-4000-8000-000000000703
+        workspaceId: "${targetWorkspaceId}"
+      expect: {status: 200}
+  - get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000701
+      expect: {workspaceId: "${sourceWorkspaceId}"}
+  - post:
+      action: thread.placement
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000702
+        parentId: 7a120000-0000-4000-8000-000000000703
+        workspaceId: "${targetWorkspaceId}"
+      expect: {status: 200}
+  - post:
+      action: thread.move-cancel
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000702
+      expect: {status: 200}
+  - wait-for: {event: turn.finished, deadline: 60s}
+  - wait-for: {event: turn.finished, deadline: 60s}
+then:
+  - get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000701
+      expect: {workspaceId: "${targetWorkspaceId}"}
+  - get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a120000-0000-4000-8000-000000000702
+      expect: {workspaceId: "${sourceWorkspaceId}"}
