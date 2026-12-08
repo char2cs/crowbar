@@ -30,6 +30,7 @@ func TestWhenStepsReachTheirSurface(t *testing.T) {
 		{name: "pane.query", step: scenario.Step{PaneQuery: &scenario.PaneQuery{Label: "chat", Expect: "hi"}}, want: "query:chat"},
 		{name: "key", step: scenario.Step{Key: "mod+n"}, want: "key:mod+n"},
 		{name: "type", step: scenario.Step{Type: "hello"}, want: "type:hello"},
+		{name: "click", step: scenario.Step{Click: &scenario.Click{Target: "projects-retry", Button: "right", Count: 2}}, want: "click:projects-retry:right:2"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

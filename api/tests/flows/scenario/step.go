@@ -23,6 +23,7 @@ type Step struct {
 	Capture      map[string]string `yaml:"capture"`
 	Key          string            `yaml:"key"`
 	Type         string            `yaml:"type"`
+	Click        *Click            `yaml:"click"`
 	Post         *Call             `yaml:"post"`
 	Get          *Call             `yaml:"get"`
 	CLI          *CLICall          `yaml:"cli"`
@@ -47,6 +48,7 @@ func (s Step) members() []member {
 	return []member{
 		{name: "key", set: s.Key != "", surface: SurfaceShell, validate: accept},
 		{name: "type", set: s.Type != "", surface: SurfaceShell, validate: accept},
+		{name: "click", set: s.Click != nil, surface: SurfaceShell, validate: s.Click.Validate},
 		{name: "post", set: s.Post != nil, surface: SurfaceAPI, validate: s.Post.Validate},
 		{name: "get", set: s.Get != nil, surface: SurfaceAPI, validate: s.Get.Validate},
 		{name: "cli", set: s.CLI != nil, surface: SurfaceCLI, validate: s.CLI.Validate},

@@ -9,6 +9,7 @@ use gpui::{AnyWindowHandle, App, AsyncApp, Keystroke, Window};
 use crate::automation::driven_clock::DrivenClock;
 use crate::automation::input;
 use crate::automation::job::Job;
+use crate::automation::mouse;
 use crate::automation::outcome::Outcome;
 use crate::automation::pane;
 use crate::automation::request::Request;
@@ -77,6 +78,7 @@ impl Driver {
                 self.ask_pane((&pane, reply), cx, ask);
             },
             Request::Keys { chord } => finish(reply, self.chord(&chord, cx)),
+            Request::Click(click) => finish(reply, mouse::click(self.window, &click, cx)),
             Request::Type { text } => finish(reply, self.press(input::typed(&text), cx)),
             Request::ClockAdvance { millis } => {
                 self.clock.advance(Duration::from_millis(millis));
@@ -295,6 +297,18 @@ mod tests {
                 ("i".to_owned(), Some("i".to_owned())),
             ]
         );
+    }
+
+    #[gpui::test]
+    fn a_click_on_an_id_that_is_not_rendered_is_an_error_outcome(cx: &mut TestAppContext) {
+        let rig = rig(cx);
+        let click = Request::Click(crate::automation::click::Click {
+            target: "go".into(),
+            button: crate::automation::click_button::ClickButton::Left,
+            count: None,
+        });
+        let outcome = run(cx, &rig, click);
+        assert_eq!(outcome, Outcome::failed("\"go\" is not rendered"));
     }
 
     #[gpui::test]

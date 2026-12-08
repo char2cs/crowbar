@@ -25,6 +25,8 @@ pub use floating::{
     Popover, PopoverHandle, PopupMenu, Portal, Select, Shaped, Tooltip, TooltipSide, click_away,
     install_float_host, on_context_click,
 };
+#[cfg(feature = "automation")]
+pub use foundation::ClickTargets;
 pub use foundation::{
     Appearance, Breakpoint, CaretBlink, ChoiceKind, ChooseFiles, CubicBezier, Easing, FileChoice,
     FileChooser, FileFilter, Glide, HoverFill, Icon, IconName, Logo, MaterialIcon, MaterialTable,
