@@ -3,5 +3,6 @@ surfaces: [shell]
 variants: [steady]
 when:
   - fault: {kind: engine-error, op: "GET /v0/stream", status: 503, times: 2}
+  - click: {target: projects-retry}
 then:
-  - shell: {id: screen, text: spaces-failed}
+  - shell: {id: screen, text: workbench}

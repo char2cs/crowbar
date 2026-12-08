@@ -10,6 +10,9 @@ when:
       action: space.delete
       args: {projectId: "${space.main.id}"}
       expect: {status: 202}
-  - wait-for: {event: entity, deadline: 30s}
+  - wait-for:
+      event: entity
+      deadline: 30s
+      match: {/data/kind: project.delete, /data/state: succeeded}
 then:
   - get: {action: space.get, args: {projectId: "${space.main.id}"}, expect: {status: 404}}

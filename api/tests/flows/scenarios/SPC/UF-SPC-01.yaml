@@ -3,15 +3,19 @@ surfaces: [api, shell]
 variants: [steady, engine-kill9-created]
 given:
   - space: main
+  - repo: {name: picked, commits: 1}
 when:
   - id: create
     post:
       action: space.create
-      args: {name: picked, path: "${fixture.picked}"}
+      args: {name: picked, path: "${repo.picked.path}"}
       expect: {status: 202}
-    capture: {picked: /projectId}
+    capture: {picked: /operation/items/0/ref/id}
   - id: created
-    wait-for: {event: entity, deadline: 30s}
+    wait-for:
+      event: entity
+      deadline: 30s
+      match: {/kind: project, /id: "${picked}"}
   - post:
       action: space.icon.emoji
       args: {projectId: "${picked}", emoji: "🚀"}
