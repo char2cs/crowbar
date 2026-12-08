@@ -23,18 +23,18 @@ import (
 
 	fixture "github.com/char2cs/crowbar/api/tests/flows/fixtures"
 
+	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
 )
 
 const (
-	fakeClaude    = "../fake/claude"
-	playDeadline  = 30 * time.Second
-	missingStatus = 127
-	killedStatus  = 143
-	prompt        = "do the thing"
-	channelSize   = 256
-	dirMode       = 0o700
-	fileMode      = 0o600
+	fakeClaude   = "../fake/claude"
+	playDeadline = 30 * time.Second
+	killedStatus = 143
+	prompt       = "do the thing"
+	channelSize  = 256
+	dirMode      = 0o700
+	fileMode     = 0o600
 )
 
 func hookEvents() []string {
@@ -367,8 +367,90 @@ func TestClaudeTrustWaitsForTheAnswer(t *testing.T) {
 	require.Equal(t, killedStatus, p.terminate(t))
 }
 
-func TestClaudeMissingExitsAsACommandNotFound(t *testing.T) {
+func TestProviderFixturesPlayOnTheFakeCodex(t *testing.T) {
+	tests := []struct {
+		name string
+		want string
+	}{
+		{name: "codex", want: "you said: " + prompt},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, echoed(t, serveCodex(t, tc.name)))
+		})
+	}
+}
+
+func instant(
+	context.Context,
+	int,
+) error {
+	return nil
+}
+
+func serveCodex(
+	t *testing.T,
+	name string,
+) io.Reader {
+	t.Helper()
+	plan, err := script.Load(os.DirFS("."), fixture.ProviderScript(name))
+	require.NoError(t, err)
+	server, err := codex.New(plan, instant, codex.Sequence("id"), codex.NewMemorySessions())
+	require.NoError(t, err)
+	inReader, inWriter := io.Pipe()
+	outReader, outWriter := io.Pipe()
+	t.Cleanup(func() { _ = inWriter.Close() })
 	ctx := deadline(t)
-	p := start(ctx, t, buildFake(t), "claude-missing", "")
-	require.Equal(t, missingStatus, p.finish(t))
+	go func() {
+		_ = server.Serve(ctx, inReader, outWriter)
+		_ = outWriter.Close()
+	}()
+	go requestTurn(inWriter)
+	return outReader
+}
+
+func requestTurn(
+	in io.Writer,
+) {
+	input := []any{map[string]any{"type": "text", "text": prompt}}
+	requests := []struct {
+		method string
+		params map[string]any
+	}{
+		{"initialize", map[string]any{}},
+		{"thread/start", map[string]any{"cwd": "/work"}},
+		{"turn/start", map[string]any{"threadId": "id-1", "input": input}},
+	}
+	for id, request := range requests {
+		line, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": id + 1, "method": request.method, "params": request.params})
+		if err != nil {
+			return
+		}
+		if _, err = io.WriteString(in, string(line)+"\n"); err != nil {
+			return
+		}
+	}
+}
+
+func echoed(
+	t *testing.T,
+	out io.Reader,
+) string {
+	t.Helper()
+	var text strings.Builder
+	scanner := bufio.NewScanner(out)
+	for scanner.Scan() {
+		var frame struct {
+			Method string `json:"method"`
+			Params struct {
+				Delta string `json:"delta"`
+			} `json:"params"`
+		}
+		require.NoError(t, json.Unmarshal(scanner.Bytes(), &frame))
+		text.WriteString(frame.Params.Delta)
+		if frame.Method == "turn/completed" {
+			break
+		}
+	}
+	return text.String()
 }

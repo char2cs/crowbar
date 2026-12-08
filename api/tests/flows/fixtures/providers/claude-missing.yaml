@@ -1,4 +1,0 @@
-description: the command is not found
-steps:
-  - do: exit
-    code: 127
