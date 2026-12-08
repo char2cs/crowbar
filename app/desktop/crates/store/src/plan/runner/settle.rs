@@ -84,7 +84,7 @@ mod tests {
     fn operation(state: &str) -> Frame {
         let problem = json!({"code": "conflict", "message": "the rebase stopped on a conflict"});
         Frame::Entity {
-            scope: "projects".into(),
+            scope: "spaces".into(),
             kind: "operation".into(),
             id: "op".into(),
             v: 1,

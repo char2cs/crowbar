@@ -55,7 +55,7 @@ mod tests {
     fn with_project(data: &str) -> State {
         let (mut state, _) = state();
         let frame = format!(
-            r#"{{"t":"entity","scope":"projects","kind":"project","id":"p","v":9,"data":{data}}}"#
+            r#"{{"t":"entity","scope":"spaces","kind":"project","id":"p","v":9,"data":{data}}}"#
         );
         state.apply("local", Frame::decode(&frame).unwrap());
         state

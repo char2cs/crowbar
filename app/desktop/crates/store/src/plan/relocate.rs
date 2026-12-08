@@ -85,7 +85,7 @@ mod tests {
         let (mut state, _) = state();
         let folder = json!({"id": "hf", "projectId": "p", "repoId": "", "name": "Notes"});
         let frame = Frame::Entity {
-            scope: "projects".into(),
+            scope: "spaces".into(),
             kind: "folder".into(),
             id: "hf".into(),
             v: 1,

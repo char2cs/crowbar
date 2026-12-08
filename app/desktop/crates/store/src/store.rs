@@ -226,7 +226,7 @@ mod tests {
         .into_iter()
         .filter_map(|frame| match frame {
             daemonapi::Frame::Entity { kind, id, data, .. } => Some(
-                serde_json::json!({"t": "entity", "scope": "projects", "kind": kind, "id": id, "v": 1, "data": data})
+                serde_json::json!({"t": "entity", "scope": "spaces", "kind": kind, "id": id, "v": 1, "data": data})
                     .to_string(),
             ),
             _ => None,
@@ -293,7 +293,7 @@ mod tests {
             self.requests.recv().await.unwrap();
             send_entities(&self.frames_in).await;
             self.frames_in
-                .send(r#"{"t":"synced","scope":"projects","unread":[]}"#.into())
+                .send(r#"{"t":"synced","scope":"spaces","unread":[]}"#.into())
                 .await
                 .unwrap();
             until_ready(&self.data, &self.changed).await;

@@ -24,7 +24,7 @@ mod tests {
         let (mut state, _) = state();
         let entity = |id: &str, data: &str| {
             let frame = format!(
-                r#"{{"t":"entity","scope":"projects","kind":"chat","id":"{id}","v":9,"data":{data}}}"#
+                r#"{{"t":"entity","scope":"spaces","kind":"chat","id":"{id}","v":9,"data":{data}}}"#
             );
             Frame::decode(&frame).unwrap()
         };

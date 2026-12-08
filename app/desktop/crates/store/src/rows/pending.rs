@@ -105,7 +105,7 @@ mod tests {
     fn store_with(op: serde_json::Value) -> Entities {
         let mut store = Entities::default();
         store.apply(Frame::Entity {
-            scope: "projects".into(),
+            scope: "spaces".into(),
             kind: "operation".into(),
             id: "op".into(),
             v: 1,

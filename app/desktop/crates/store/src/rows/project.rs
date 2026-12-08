@@ -227,9 +227,9 @@ mod tests {
 
     fn the_shapes_the_daemon_sends_for_a_fresh_space_list_its_extra_home_chat() {
         let frames = [
-            r#"{"t":"entity","scope":"projects","kind":"workspace","id":"w","v":43,"data":{"id":"w","repoId":"","projectId":"p","kind":"home","branch":"","status":"new","working":false,"isDefault":false,"owningChatId":"o","folderId":"","order":0,"createdAt":"2026-11-15T02:12:37.227758984Z"}}"#,
-            r#"{"t":"entity","scope":"projects","kind":"chat","id":"o","v":43,"data":{"id":"o","workspaceId":"w","title":"","type":"chat","liveRunnerId":"","working":false,"parentId":"","order":0,"createdAt":"2026-11-15T02:12:37.288453053Z","version":1794708732871309,"phase":"dormant","projectId":"p","repoId":""}}"#,
-            r#"{"t":"entity","scope":"projects","kind":"chat","id":"x","v":43,"data":{"id":"x","workspaceId":"w","title":"","type":"chat","parentId":"","order":1,"createdAt":"2026-11-15T02:13:36.045653199Z","projectId":"p","repoId":""}}"#,
+            r#"{"t":"entity","scope":"spaces","kind":"workspace","id":"w","v":43,"data":{"id":"w","repoId":"","projectId":"p","kind":"home","branch":"","status":"new","working":false,"isDefault":false,"owningChatId":"o","folderId":"","order":0,"createdAt":"2026-11-15T02:12:37.227758984Z"}}"#,
+            r#"{"t":"entity","scope":"spaces","kind":"chat","id":"o","v":43,"data":{"id":"o","workspaceId":"w","title":"","type":"chat","liveRunnerId":"","working":false,"parentId":"","order":0,"createdAt":"2026-11-15T02:12:37.288453053Z","version":1794708732871309,"phase":"dormant","projectId":"p","repoId":""}}"#,
+            r#"{"t":"entity","scope":"spaces","kind":"chat","id":"x","v":43,"data":{"id":"x","workspaceId":"w","title":"","type":"chat","parentId":"","order":1,"createdAt":"2026-11-15T02:13:36.045653199Z","projectId":"p","repoId":""}}"#,
         ];
         let mut store = Entities::default();
         for text in frames {

@@ -92,7 +92,7 @@ mod tests {
 
     fn project_frame(at: usize) -> Frame {
         Frame::Entity {
-            scope: "projects".into(),
+            scope: "spaces".into(),
             kind: "project".into(),
             id: format!("bulk-{at}"),
             v: 1,

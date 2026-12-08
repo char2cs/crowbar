@@ -66,7 +66,7 @@ const ROWS: [(&str, &str, &str); 11] = [
 
 fn entity((kind, id, data): (&str, &str, &str)) -> Frame {
     Frame::Entity {
-        scope: "projects".into(),
+        scope: "spaces".into(),
         kind: kind.into(),
         id: id.into(),
         v: 1,
@@ -77,7 +77,7 @@ fn entity((kind, id, data): (&str, &str, &str)) -> Frame {
 
 pub(crate) fn frames() -> Vec<Frame> {
     let synced = Frame::Synced {
-        scope: "projects".into(),
+        scope: "spaces".into(),
         unread: Vec::new(),
     };
     let mut frames = vec![Frame::Ready { epoch: "e".into() }];

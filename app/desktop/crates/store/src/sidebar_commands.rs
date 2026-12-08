@@ -336,7 +336,7 @@ mod tests {
     ) {
         for id in spaces {
             let space = format!(
-                r#"{{"t":"entity","scope":"projects","kind":"project","id":"{id}","v":1,"data":{{"id":"{id}","name":"{id}"}}}}"#
+                r#"{{"t":"entity","scope":"spaces","kind":"project","id":"{id}","v":1,"data":{{"id":"{id}","name":"{id}"}}}}"#
             );
             let frame = Frame::decode(&space).unwrap();
             data.hub.edit(|state| state.apply(host, frame));
@@ -421,7 +421,7 @@ mod tests {
         let data = paired_store("box");
         list(&data, &["a"]);
         list_on(&data, "box", &["y"]);
-        let home = r#"{"t":"entity","scope":"projects","kind":"workspace","id":"yw","v":1,"data":{"id":"yw","projectId":"y"}}"#;
+        let home = r#"{"t":"entity","scope":"spaces","kind":"workspace","id":"yw","v":1,"data":{"id":"yw","projectId":"y"}}"#;
         let frame = Frame::decode(home).unwrap();
         data.hub.edit(|state| state.apply("box", frame));
         view(&data, "box");

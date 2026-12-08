@@ -62,7 +62,7 @@ mod tests {
     }
 
     fn the_active_space_is_the_chosen_one_or_else_the_first_listed(state: &mut State) {
-        let early = r#"{"t":"entity","scope":"projects","kind":"project","id":"z","v":9,"data":{"id":"z","name":"Z","order":-1}}"#;
+        let early = r#"{"t":"entity","scope":"spaces","kind":"project","id":"z","v":9,"data":{"id":"z","name":"Z","order":-1}}"#;
         state.apply("local", daemonapi::Frame::decode(early).unwrap());
         let cases = [(None, "z"), (Some("p"), "p"), (Some("gone"), "z")];
         for (chosen, active) in cases {

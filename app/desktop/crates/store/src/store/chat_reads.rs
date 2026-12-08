@@ -105,7 +105,7 @@ mod tests {
     async fn a_loaded_chat_reads_its_project_and_its_tab_row() {
         let data = local_store(1);
         let frame = Frame::decode(
-            r#"{"t":"entity","scope":"projects","kind":"chat","id":"c","v":1,"data":{"id":"c","projectId":"p","workspaceId":"w","working":true}}"#,
+            r#"{"t":"entity","scope":"spaces","kind":"chat","id":"c","v":1,"data":{"id":"c","projectId":"p","workspaceId":"w","working":true}}"#,
         )
         .unwrap();
         data.hub.edit(|state| state.apply("local", frame));
@@ -126,7 +126,7 @@ mod tests {
         (version, fields): (u64, &str),
     ) {
         let frame = format!(
-            r#"{{"t":"entity","scope":"projects","kind":"chat","id":"c","v":{version},"data":{{"id":"c","projectId":"p",{fields}}}}}"#
+            r#"{{"t":"entity","scope":"spaces","kind":"chat","id":"c","v":{version},"data":{{"id":"c","projectId":"p",{fields}}}}}"#
         );
         let frame = Frame::decode(&frame).unwrap();
         data.hub.edit(|state| state.apply("local", frame));

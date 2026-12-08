@@ -92,13 +92,13 @@ mod tests {
             (
                 HostStreamEvent::Closed {
                     host: "box",
-                    scope: "projects",
+                    scope: "spaces",
                     reason: "refused",
                     problem: Some(&problem),
                 },
                 "host_stream_closed",
                 format!(
-                    "the daemon ended a stream scope host=box scope=\"projects\" \
+                    "the daemon ended a stream scope host=box scope=\"spaces\" \
                      reason=\"refused\" problem=Some({problem:?})"
                 ),
             ),
