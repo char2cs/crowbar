@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-func (s *Unpacker) Recover() error {
-	entries, err := os.ReadDir(s.home)
+func (u *Unpacker) Recover() error {
+	entries, err := os.ReadDir(u.home)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
@@ -18,7 +18,7 @@ func (s *Unpacker) Recover() error {
 	var failures []error
 	for _, entry := range entries {
 		if entry.IsDir() {
-			failures = append(failures, sweep(filepath.Join(s.home, entry.Name())))
+			failures = append(failures, sweep(filepath.Join(u.home, entry.Name())))
 		}
 	}
 	return errors.Join(failures...)

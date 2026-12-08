@@ -32,8 +32,8 @@ func (v *bundleVersions) Current(
 ) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	held, err := v.read(id)
-	return held.current, err
+	current, _, err := v.read(id)
+	return current, err
 }
 
 func (v *bundleVersions) Rollback(
@@ -41,17 +41,17 @@ func (v *bundleVersions) Rollback(
 ) error {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	held, err := v.read(id)
+	current, previous, err := v.read(id)
 	if err != nil {
 		return err
 	}
-	if held.previous == "" {
+	if previous == "" {
 		return model.NotFound{What: fmt.Sprintf(whatPrevious, id)}
 	}
-	if err := v.write(id, bundlePointer{current: held.previous}); err != nil {
+	if err := v.write(id, previous, ""); err != nil {
 		return err
 	}
-	return os.RemoveAll(v.versionDir(id, held.current))
+	return os.RemoveAll(v.versionDir(id, current))
 }
 
 func (v *bundleVersions) Settle(
@@ -59,11 +59,11 @@ func (v *bundleVersions) Settle(
 ) error {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	held, err := v.read(id)
+	current, _, err := v.read(id)
 	if err != nil {
 		return err
 	}
-	if err := v.write(id, bundlePointer{current: held.current}); err != nil {
+	if err := v.write(id, current, ""); err != nil {
 		return err
 	}
 	entries, err := os.ReadDir(v.idDir(id))
@@ -72,7 +72,7 @@ func (v *bundleVersions) Settle(
 	}
 	var failures []error
 	for _, entry := range entries {
-		if entry.Name() != held.current && entry.Name() != pointerName {
+		if entry.Name() != current && entry.Name() != pointerName {
 			failures = append(failures, os.RemoveAll(filepath.Join(v.idDir(id), entry.Name())))
 		}
 	}
@@ -85,37 +85,40 @@ func (v *bundleVersions) swap(
 ) error {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	held, err := v.read(id)
+	current, _, err := v.read(id)
 	if err != nil && !errors.Is(err, model.ErrNotFound) {
 		return err
 	}
-	if held.current == version {
+	if current == version {
 		return nil
 	}
-	return v.write(id, bundlePointer{current: version, previous: held.current})
+	return v.write(id, version, current)
 }
 
 func (v *bundleVersions) read(
 	id domain.ExtensionID,
 ) (
-	bundlePointer,
-	error,
+	current string,
+	previous string,
+	err error,
 ) {
 	data, err := os.ReadFile(filepath.Join(v.idDir(id), pointerName))
 	if errors.Is(err, os.ErrNotExist) {
-		return bundlePointer{}, model.NotFound{What: fmt.Sprintf(whatExtension, id)}
+		return "", "", model.NotFound{What: fmt.Sprintf(whatExtension, id)}
 	}
 	if err != nil {
-		return bundlePointer{}, err
+		return "", "", err
 	}
-	return parseBundlePointer(data), nil
+	current, previous = parsePointer(data)
+	return current, previous, nil
 }
 
 func (v *bundleVersions) write(
 	id domain.ExtensionID,
-	next bundlePointer,
+	current string,
+	previous string,
 ) error {
-	return writeAtomic(filepath.Join(v.idDir(id), pointerName), next.encode())
+	return writeAtomic(filepath.Join(v.idDir(id), pointerName), encodePointer(current, previous))
 }
 
 func (v *bundleVersions) idDir(
@@ -135,4 +138,65 @@ func usableSegment(
 	name string,
 ) bool {
 	return name != "" && !strings.HasPrefix(name, hiddenPrefix) && !strings.ContainsAny(name, segmentBanned)
+}
+
+func writeAtomic(
+	path string,
+	data []byte,
+) error {
+	dir := filepath.Dir(path)
+	tmp, err := os.CreateTemp(dir, tempPattern)
+	if err != nil {
+		return err
+	}
+	if err := fillAndSync(tmp, data); err != nil {
+		return errors.Join(err, os.Remove(tmp.Name()))
+	}
+	if err := os.Rename(tmp.Name(), path); err != nil {
+		return errors.Join(err, os.Remove(tmp.Name()))
+	}
+	return syncDir(dir)
+}
+
+func fillAndSync(
+	file *os.File,
+	data []byte,
+) error {
+	if _, err := file.Write(data); err != nil {
+		return errors.Join(err, file.Close())
+	}
+	if err := file.Sync(); err != nil {
+		return errors.Join(err, file.Close())
+	}
+	return file.Close()
+}
+
+func syncDir(
+	dir string,
+) error {
+	handle, err := os.Open(filepath.Clean(dir))
+	if err != nil {
+		return err
+	}
+	return errors.Join(handle.Sync(), handle.Close())
+}
+
+const pointerSeparator = "\n"
+
+func encodePointer(
+	current string,
+	previous string,
+) []byte {
+	return []byte(current + pointerSeparator + previous + pointerSeparator)
+}
+
+func parsePointer(
+	data []byte,
+) (
+	current string,
+	previous string,
+) {
+	current, rest, _ := strings.Cut(string(data), pointerSeparator)
+	previous, _, _ = strings.Cut(rest, pointerSeparator)
+	return current, previous
 }

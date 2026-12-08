@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 )
 
-func TestBadPackage(t *testing.T) {
+func TestUnpackRejected(t *testing.T) {
 	err := bundle.UnpackRejected{Key: "ui/index.html", Reason: "sha256 differs from files"}
 
 	require.ErrorIs(t, err, bundle.ErrUnpackRejected)

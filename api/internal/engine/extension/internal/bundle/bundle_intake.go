@@ -13,7 +13,7 @@ import (
 
 const reasonOverLimit = "larger than %d bytes"
 
-func (s *Unpacker) Receive(
+func (u *Unpacker) Receive(
 	src string,
 ) (
 	incoming string,
@@ -22,7 +22,7 @@ func (s *Unpacker) Receive(
 	if err = requireSize(src); err != nil {
 		return "", err
 	}
-	dir := filepath.Join(s.home, incomingDir)
+	dir := filepath.Join(u.home, incomingDir)
 	if err = os.MkdirAll(dir, dirMode); err != nil {
 		return "", err
 	}
