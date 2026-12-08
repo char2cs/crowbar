@@ -54,8 +54,7 @@ mod tests {
 
     use super::*;
 
-    const FIXTURE: &str =
-        include_str!("../../../../../../api/internal/core/bootgate/testdata/health-migrating.json");
+    use crate::health::test_support::MIGRATING;
 
     fn detail(body: &Value) -> &Value {
         &body["data"]["detail"]
@@ -63,7 +62,7 @@ mod tests {
 
     #[test]
     fn the_daemons_own_migrating_answer_reads_as_step_two_of_five() {
-        let body: Value = serde_json::from_str(FIXTURE).unwrap();
+        let body: Value = serde_json::from_str(MIGRATING).unwrap();
         let progress = MigrationProgress::parse(detail(&body)).unwrap();
         assert_eq!(progress.step(), "workspace-paths-table");
         assert_eq!(progress.number(), 2);

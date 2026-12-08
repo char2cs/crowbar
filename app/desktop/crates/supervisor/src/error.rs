@@ -49,6 +49,8 @@ pub enum Error {
     },
     #[error("{target} returned status {status}")]
     Status { target: String, status: u16 },
+    #[error("Update Crowbar on this host")]
+    UpdateRequired,
     #[error("{target} returned more than {limit} bytes")]
     BodyTooLarge { target: String, limit: usize },
 }
@@ -90,7 +92,7 @@ mod tests {
             source: os(Errno::NFILE),
         };
         let nested = Error::Exchange {
-            target: "/v0/health".into(),
+            target: "/v1/health".into(),
             source: Box::new(os(Errno::MFILE)),
         };
         for error in [direct, system_wide, nested] {

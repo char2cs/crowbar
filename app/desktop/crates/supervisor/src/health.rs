@@ -6,6 +6,8 @@ mod halted_step;
 mod health_event;
 mod migration_progress;
 mod probe;
+#[cfg(test)]
+mod test_support;
 
 pub use client::fetch;
 pub(crate) use client::{SocketDial, get};
@@ -26,7 +28,7 @@ use crate::health::client::Dial;
 use crate::health::health_event::HealthEvent;
 
 const HEALTH_BODY_LIMIT: usize = 1024 * 1024;
-const HEALTH_TARGET: &str = "/v0/health";
+const HEALTH_TARGET: &str = "/v1/health";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Health {
@@ -102,6 +104,7 @@ async fn attempt<D: Dial>(
             announce.report(progress, on_migrating);
             Attempt::Waiting
         },
+        Ok(Err(Error::UpdateRequired)) => Attempt::Refused(Error::UpdateRequired),
         Ok(Err(error)) => {
             crate::journal_sink::emit(&HealthEvent::Unreadable { error: &error });
             Attempt::Failed
@@ -121,12 +124,8 @@ mod tests {
     use super::*;
     use crate::test_support::fake_daemon::FakeDaemon;
 
-    const OK: &str =
-        include_str!("../../../../../api/internal/core/bootgate/testdata/health-ok.json");
-    const MIGRATING: &str =
-        include_str!("../../../../../api/internal/core/bootgate/testdata/health-migrating.json");
-    const HALTED: &str =
-        include_str!("../../../../../api/internal/core/bootgate/testdata/health-halted.json");
+    use crate::health::test_support::{HALTED, MIGRATING, OK};
+
     const HALT_MESSAGE: &str =
         "this home is at layout 9 but this Crowbar only knows layout 0: run a newer Crowbar";
     const NO_STEP_YET: &str = r#"{"success":true,"data":{"status":"migrating","detail":null}}"#;
@@ -208,6 +207,13 @@ mod tests {
         for (name, body, expected) in served_cases().into_iter().chain(unnamed_cases()) {
             assert_eq!(parse_health(body), expected, "{name}");
         }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_daemon_on_an_older_api_ends_the_wait_as_update_required() {
+        let daemon = FakeDaemon::answering(|_, _| (426, "{}".into()));
+        let outcome = wait_with(&daemon, &timings(3), ignore).await;
+        assert!(matches!(outcome, Err(Error::UpdateRequired)), "{outcome:?}");
     }
 
     #[test]
