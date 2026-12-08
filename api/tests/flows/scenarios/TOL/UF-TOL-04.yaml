@@ -1,6 +1,6 @@
 id: UF-TOL-04
 surfaces: [api]
-variants: [ext-off, ext-crash, engine-kill9-prompt]
+variants: [steady, ext-off, ext-crash, engine-kill9-prompt]
 given:
   - space: main
   - repo: {commits: 2, origin: true}
