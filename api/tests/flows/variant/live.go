@@ -75,6 +75,13 @@ func (l Live) assemble(
 	if job.Case.Variant == scenario.VariantProviderHang {
 		placement.Provider = providerScript(l.config.Fixtures, string(script.KindHang))
 	}
+	if placement.Provider != "" {
+		isolated, isolateErr := engine.IsolateProvider(workdir, placement.Provider)
+		if isolateErr != nil {
+			return Session{}, fmt.Errorf("assemble: %w", isolateErr)
+		}
+		placement.Provider, placement.ClaudeConfig = isolated.Script, isolated.ClaudeConfig
+	}
 	spec := l.specFor(home, placement)
 	host := fault.NewHost(spec, l.config.Start)
 	if err = host.Boot(ctx); err != nil {
@@ -186,6 +193,7 @@ func (l Live) specFor(
 	env := map[string]string{}
 	if placement.Provider != "" {
 		env[script.EnvScript] = placement.Provider
+		env[engine.EnvClaudeConfig] = placement.ClaudeConfig
 	}
 	return engine.Spec{
 		Binary:   l.config.Binary,

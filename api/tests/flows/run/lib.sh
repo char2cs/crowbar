@@ -27,6 +27,19 @@ flows_build() {
 	(cd "$api_root" && go build -tags testhooks,noEmbed -o "$bin" ./cmd/crowbar)
 }
 
+flows_build_fakes() {
+	local dir=$1 name
+	mkdir -p "$dir"
+	for name in claude codex hermes; do
+		(cd "$api_root" && go build -tags noEmbed -o "$dir/$name" "./tests/flows/fake/$name$(fake_main_dir "$name")")
+	done
+	export CROWBAR_FLOWS_FAKES=$dir
+}
+
+fake_main_dir() {
+	[[ $1 == claude ]] || echo /cmd
+}
+
 flows_suite() {
 	local bin=$1 mode=$2 shard=$3 repeat=$4 out=$5 name=$6 backstop=$7
 	(

@@ -20,13 +20,14 @@ const (
 )
 
 type Placement struct {
-	Workdir  string
-	Space    string
-	Spaces   map[string]string
-	Repo     string
-	Repos    map[string]string
-	Provider string
-	Host     string
+	Workdir      string
+	Space        string
+	Spaces       map[string]string
+	Repo         string
+	Repos        map[string]string
+	Provider     string
+	ClaudeConfig string
+	Host         string
 }
 
 func place(

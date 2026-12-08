@@ -8,4 +8,5 @@ export_smoke "$smoke"
 out=$(flows_out_dir)
 bin="$out/crowbar"
 flows_build "$bin"
+flows_build_fakes "$out/fakes"
 flows_sharded "$bin" pr "$shards" "$out" 15m
