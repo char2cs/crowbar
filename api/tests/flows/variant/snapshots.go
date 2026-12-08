@@ -2,9 +2,11 @@ package variant
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
@@ -13,7 +15,37 @@ type Snapshots interface {
 	Snapshot(ctx context.Context) ([]Element, error)
 }
 
+const shellPoll = 50 * time.Millisecond
+
 func checkShell(
+	ctx context.Context,
+	session Session,
+	check scenario.ShellCheck,
+) error {
+	deadline := time.Now().Add(check.Deadline)
+	ticker := time.NewTicker(shellPoll)
+	defer ticker.Stop()
+	for {
+		err := checkShellOnce(ctx, session, check)
+		if !retryable(err, deadline) {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("shell element %q: %w", check.ID, errors.Join(ctx.Err(), err))
+		case <-ticker.C:
+		}
+	}
+}
+
+func retryable(
+	err error,
+	deadline time.Time,
+) bool {
+	return errors.Is(err, ErrUnexpected) && time.Now().Before(deadline)
+}
+
+func checkShellOnce(
 	ctx context.Context,
 	session Session,
 	check scenario.ShellCheck,

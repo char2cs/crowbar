@@ -4,7 +4,7 @@ use gpui::{
     ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled, div, px,
 };
 use sidebar::{Command, Host, HostTone, Intent};
-use ui::{Icon, IconName, Palette, Pose, Surface, Theme, radius};
+use ui::{ClickTarget as _, Icon, IconName, Palette, Pose, Surface, Theme, radius};
 
 use crate::column::overview::rail::host_icon::host_icon;
 use crate::panels::washed_on_hover;
@@ -74,6 +74,7 @@ fn tab_shell(
         .font_weight(FontWeight::SEMIBOLD)
         .cursor_pointer()
         .on_mouse_down(MouseButton::Left, claim_press);
+    let tab = tab.click_target();
     match chosen {
         Pose::On => tab.bg(ink.opacity(CHOSEN_INK)),
         Pose::Off => washed_on_hover(tab, palette),

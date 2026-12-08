@@ -1,7 +1,7 @@
 pub(crate) mod capture;
 mod chord_face;
 mod chord_look;
-mod row;
+pub(crate) mod row;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{AnyElement, App, IntoElement, ParentElement, Styled, Window, div};

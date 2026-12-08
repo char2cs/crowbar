@@ -31,6 +31,7 @@ type rig struct {
 	args      map[string]map[string]any
 	stdin     string
 	elements  []variant.Element
+	late      int
 	testdata  string
 	hosts     map[string]variant.Host
 	frames    map[string][]string
@@ -88,11 +89,11 @@ func (r *rig) ReadUntil(
 	event string,
 	_ time.Time,
 ) (
-	client.Frame,
-	error,
+	frame client.Frame,
+	err error,
 ) {
 	r.mu.Lock()
-	frame := client.Frame{Event: event}
+	frame = client.Frame{Event: event}
 	if queued := r.frames[event]; len(queued) > 0 {
 		frame.Raw = []byte(queued[0])
 		r.frames[event] = queued[1:]
@@ -199,10 +200,17 @@ func (r *rig) Query(
 func (r *rig) Snapshot(
 	context.Context,
 ) (
-	[]variant.Element,
-	error,
+	elements []variant.Element,
+	err error,
 ) {
-	return r.elements, r.record("snapshot")
+	err = r.record("snapshot")
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.late > 0 {
+		r.late--
+		return nil, err
+	}
+	return r.elements, err
 }
 
 func (r *rig) Eval(

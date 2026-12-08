@@ -4,7 +4,7 @@ use gpui::{
     ParentElement, StatefulInteractiveElement, Styled, div, px,
 };
 use sidebar::{Mark, Project, ProjectId};
-use ui::{Palette, Surface, Theme};
+use ui::{ClickTarget as _, Palette, Surface, Theme};
 
 use crate::column::header::sliding_faces::SlidingFaces;
 use crate::column::mark_view::{SPACE_TILE, mark_view};
@@ -56,6 +56,7 @@ impl Sidebar {
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(cx.listener(|this, _, window, cx| this.toggle_overview(window, cx)))
             .child(SlidingFaces::new(faces.collect(), px(HEIGHT)))
+            .click_target()
             .into_any_element()
     }
 }

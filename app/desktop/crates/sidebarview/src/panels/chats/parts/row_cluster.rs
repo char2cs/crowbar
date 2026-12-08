@@ -8,7 +8,7 @@ use gpui::{
     Stateful, StatefulInteractiveElement, StyleRefinement, Styled, div, px,
 };
 use sidebar::{Intent, Nesting, RowId};
-use ui::{Icon, IconName, radius};
+use ui::{ClickTarget as _, Icon, IconName, radius};
 
 use crate::panels::chats::parts::row_cluster::cluster_spec::ClusterSpec;
 use crate::panels::chats::parts::row_cluster::menu_anchor::MenuAnchor;
@@ -61,6 +61,7 @@ fn button_frame(
             window.prevent_default();
             cx.stop_propagation();
         })
+        .click_target()
 }
 
 fn verb_button(

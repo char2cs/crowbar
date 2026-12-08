@@ -21,12 +21,13 @@ func TestStateListsTheSettingsFocusAndWindowAsElements(t *testing.T) {
 			state: shell.State{Settings: &shell.SettingsEntry{
 				Page:   "appearance",
 				Search: "font",
-				Rows:   []shell.SettingRow{{Key: "font.size", Value: "15"}},
+				Rows:   []shell.SettingRow{{Key: "font.size", Label: "Font size", Value: "15"}},
 			}},
 			want: []variant.Element{
 				{ID: "settings", Text: "appearance", States: []string{}},
 				{ID: "settings-search", Text: "font", States: []string{}},
 				{ID: "settings-row:font.size", Text: "15", States: []string{}},
+				{ID: "settings-label:font.size", Text: "Font size", States: []string{}},
 			},
 		},
 		{

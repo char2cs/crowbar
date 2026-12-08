@@ -9,6 +9,7 @@ use gpui::{
 use crate::floating::menu::menu_item::MenuAction;
 use crate::floating::menu::menu_item::MenuItem;
 use crate::floating::menu::trigger::dropdown_menu::DropdownMenu;
+use crate::foundation::ClickTarget as _;
 use crate::foundation::ControlScale;
 use crate::foundation::Icon;
 use crate::foundation::IconName;
@@ -130,7 +131,7 @@ impl Select {
             .shadow(look.shadow())
             .child(div().flex_1().min_w_0().truncate().child(label))
             .child(caret(look.icon(breakpoint), palette));
-        ring::focusable(trigger, focus, palette.ring())
+        ring::focusable(trigger, focus, palette.ring()).click_target()
     }
 
     fn shown(

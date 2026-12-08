@@ -4,7 +4,7 @@ use gpui::{
     ParentElement as _, Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _,
     Styled as _, Window, div, px,
 };
-use ui::{Modality, Pose, Surface, Theme, focus_ring, shadow};
+use ui::{ClickTarget as _, Modality, Pose, Surface, Theme, focus_ring, shadow};
 
 const HEIGHT: Pixels = px(24.0);
 const PADDING: Pixels = px(12.0);
@@ -77,6 +77,7 @@ impl RenderOnce for Segment {
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
             .on_click(self.choose)
             .child(self.label)
+            .click_target()
     }
 }
 

@@ -4,7 +4,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use settings::Page;
-use ui::{HoverFill, Icon, Surface, Theme, Tooltip, radius};
+use ui::{ClickTarget as _, HoverFill, Icon, Surface, Theme, Tooltip, radius};
 
 use crate::frame::Frame;
 use crate::frame::PaneWidth;
@@ -39,7 +39,8 @@ pub(super) fn rail_item(
         .debug_selector(move || name)
         .on_click(frame.sink.send(Intent::Select(page.id().clone())))
         .children(rail_icon(page.icon()).map(|icon| Icon::new(icon).size(px(ICON))))
-        .children(wide.then(|| label(page)));
+        .children(wide.then(|| label(page)))
+        .click_target();
     if wide {
         return item.into_any_element();
     }

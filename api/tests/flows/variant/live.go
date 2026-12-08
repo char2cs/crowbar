@@ -92,7 +92,29 @@ func (l Live) assemble(
 	if err != nil {
 		return Session{}, err
 	}
-	return l.populate(ctx, job, session, placement, stack)
+	session, err = l.populate(ctx, job, session, placement, stack)
+	if err != nil {
+		return Session{}, err
+	}
+	return l.attachShell(ctx, job, session, shellHome{host: host, home: home}, stack)
+}
+
+func (l Live) attachShell(
+	ctx context.Context,
+	job Job,
+	session Session,
+	at shellHome,
+	stack *cleanups,
+) (
+	attached Session,
+	err error,
+) {
+	session.Shell, err = l.launchShell(ctx, job, at.host, at.home, stack)
+	if err != nil {
+		return Session{}, fmt.Errorf("assemble: %w", err)
+	}
+	session.Keep = l.keeper(ctx, job, at.home, session.Shell)
+	return session, nil
 }
 
 func (l Live) connect(
@@ -124,10 +146,6 @@ func (l Live) connect(
 	if drop != nil {
 		drop.link = link
 	}
-	shell, err := l.launchShell(ctx, job, host, home, stack)
-	if err != nil {
-		return Session{}, fmt.Errorf("assemble: %w", err)
-	}
 	control := extensionControl{
 		resolver: l.config.Resolver,
 		link:     link,
@@ -143,9 +161,7 @@ func (l Live) connect(
 		Commands:   cli,
 		Faults:     fault.NewInjector(fault.NewKill9(host, watch, fault.KillGroup, kill9Wait), fault.NewRestart(host), dropHandler(drop), fault.NewEngineError(locateEngine(host))),
 		Health:     hostHealth{host: host},
-		Shell:      shell,
 		Extensions: Extensions{Toggler: control, Crasher: control, Reinstaller: control},
-		Keep:       l.keeper(ctx, job, home, shell),
 	}, nil
 }
 

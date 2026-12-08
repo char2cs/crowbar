@@ -14,7 +14,7 @@ use gpui::{
     div, px,
 };
 use sidebar::{Command, CopyNote, Expansion, FileDrop, FileKind, GitStatus, Intent, MenuScope};
-use ui::{ContextMenu, Icon, IconName, Palette, Surface, Theme, radius};
+use ui::{ClickTarget as _, ContextMenu, Icon, IconName, Palette, Surface, Theme, radius};
 
 use crate::panels::chats::RowInput;
 use crate::panels::chats::{ringed, row_focus};
@@ -175,6 +175,7 @@ pub(crate) fn frame(
         .opacity(faded(entry.status))
         .cursor_pointer()
         .on_mouse_down(MouseButton::Left, claim_press)
+        .click_target()
 }
 
 fn select_then(
