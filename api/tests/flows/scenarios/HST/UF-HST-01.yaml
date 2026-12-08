@@ -1,0 +1,25 @@
+id: UF-HST-01
+surfaces: [api]
+variants: [steady, net-drop, engine-kill9-synced]
+given: []
+when:
+  - get:
+      action: access.get
+      expect:
+        status: 200
+  - post:
+      action: pair.code
+      expect:
+        status: 200
+  - wait-for:
+      event: ready
+      deadline: 30s
+then:
+  - get:
+      action: client.list
+      expect:
+        status: 200
+  - get:
+      action: health.get
+      expect:
+        status: 200

@@ -1,0 +1,18 @@
+id: UF-HST-02
+surfaces: [api]
+variants: [steady, net-drop]
+given: []
+when:
+  - wait-for:
+      event: ready
+      deadline: 30s
+  - get:
+      action: space.list
+      expect:
+        status: 200
+then:
+  - get:
+      action: access.get
+      expect:
+        status: 200
+  - stream: synced

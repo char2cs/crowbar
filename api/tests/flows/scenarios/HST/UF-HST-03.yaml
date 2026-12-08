@@ -1,0 +1,21 @@
+id: UF-HST-03
+surfaces: [api]
+variants: [steady, net-drop]
+given: []
+when:
+  - wait-for:
+      event: ready
+      deadline: 30s
+  - get:
+      action: health.get
+      expect:
+        status: 200
+then:
+  - get:
+      action: client.list
+      expect:
+        status: 200
+  - get:
+      action: health.get
+      expect:
+        status: 200
