@@ -33,17 +33,14 @@ check-tools:
 	wit-bindgen --version | grep -q '^wit-bindgen-cli $(WIT_BINDGEN_VERSION)$$'
 
 fetch: check-tools
-	rm -rf $(WORK)/wit $(WORK)/crowbar-extension $(WORK)/extkit
-	mkdir -p $(WORK)/wit $(WORK)/crowbar-extension $(WORK)/extkit
+	rm -rf $(WORK)/wit $(WORK)/crowbar-extension
+	mkdir -p $(WORK)/wit $(WORK)/crowbar-extension
 	wasm-tools component wit "$$($(ARTIFACT) resolve wit crowbar-extension $(WIT_VERSION))" --out-dir $(WORK)/crowbar-extension
 	printf 'package crowbar:fetch@0.0.0;\n\nworld fetch {\n  include $(WIT_WORLD);\n}\n' >$(WORK)/wit/world.wit
 	cp wkg.toml $(WORK)/wkg.toml
 	if [ -f wkg.lock ]; then cp wkg.lock $(WORK)/wkg.lock; fi
 	cd $(WORK) && wkg fetch wit
 	sed "/^#/d" $(WORK)/wkg.lock >wkg.lock
-	cp "$$($(ARTIFACT) resolve extkit extkit $(EXTKIT_VERSION))" $(WORK)/extkit/extkit.test
-	chmod +x $(WORK)/extkit/extkit.test
-	if [ -f $(UI_DIR)/package.json ]; then $(ARTIFACT) resolve pane-sdk pane-sdk $(PANE_SDK_VERSION) >/dev/null && (cd $(UI_DIR) && bun install); fi
 
 bindings: fetch
 	rm -rf $(BINDINGS)
@@ -54,7 +51,7 @@ build: bindings
 	wasm-tools validate $(WORK)/extension.wasm
 
 ui: fetch
-	if [ -f $(UI_DIR)/package.json ]; then cd $(UI_DIR) && bun run build; fi
+	if [ -f $(UI_DIR)/package.json ]; then $(ARTIFACT) resolve pane-sdk pane-sdk $(PANE_SDK_VERSION) >/dev/null && cd $(UI_DIR) && bun install && bun run build; fi
 
 pack: build ui
 	rm -rf $(STAGE)
@@ -66,6 +63,9 @@ pack: build ui
 	scripts/pack.sh $(MANIFEST) $(STAGE) $(PACKAGES)
 
 extkit: pack
+	mkdir -p $(WORK)/extkit
+	cp "$$($(ARTIFACT) resolve extkit extkit $(EXTKIT_VERSION))" $(WORK)/extkit/extkit.test
+	chmod +x $(WORK)/extkit/extkit.test
 	$(WORK)/extkit/extkit.test -extension=$(PACKAGES)/$(ID)-$(VERSION).crowbar-ext
 
 clean:
