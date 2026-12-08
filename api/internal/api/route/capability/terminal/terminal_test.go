@@ -21,19 +21,23 @@ import (
 var errBoom = errors.New("boom")
 
 type fakeAccess struct {
-	roster    []terminalaccess.Session
-	created   string
-	createErr error
-	killErr   error
-	exists    bool
-	attachErr error
-	attached  chan string
-	owner     string
-	profileID string
-	killedID  string
-	theme     model.TerminalThemeView
-	profiles  []model.TerminalProfileView
-	readErr   error
+	roster     []terminalaccess.Session
+	created    string
+	createErr  error
+	killErr    error
+	exists     bool
+	attachErr  error
+	attached   chan string
+	owner      string
+	profileID  string
+	killedID   string
+	theme      model.TerminalThemeView
+	profiles   []model.TerminalProfileView
+	readErr    error
+	writeErr   error
+	savedTheme model.TerminalThemeView
+	written    model.TerminalProfileView
+	deletedID  string
 }
 
 func (f *fakeAccess) CreateForThread(
@@ -106,9 +110,43 @@ func (f *fakeAccess) Get(
 
 func (f *fakeAccess) Set(
 	_ context.Context,
-	_ workbench.Theme,
+	theme model.TerminalThemeView,
 ) error {
-	return nil
+	f.savedTheme = theme
+	return f.writeErr
+}
+
+func (f *fakeAccess) Create(
+	_ context.Context,
+	profile model.TerminalProfileView,
+) (
+	model.TerminalProfileView,
+	error,
+) {
+	f.written = profile
+	if profile.ID == "" {
+		profile.ID = "generated"
+	}
+	return profile, f.writeErr
+}
+
+func (f *fakeAccess) Update(
+	_ context.Context,
+	profile model.TerminalProfileView,
+) (
+	model.TerminalProfileView,
+	error,
+) {
+	f.written = profile
+	return profile, f.writeErr
+}
+
+func (f *fakeAccess) Delete(
+	_ context.Context,
+	id string,
+) error {
+	f.deletedID = id
+	return f.writeErr
 }
 
 func (f *fakeAccess) List(
@@ -145,7 +183,7 @@ func newRouter(f *fakeAccess) *gin.Engine {
 		v1.Group("/threads/:id"),
 		v1.Group("/spaces/:id"),
 		v1.Group("/terminal"),
-		f, f, f, f, f, f,
+		f, f, f, f, f, f, f,
 	)
 	return engine
 }

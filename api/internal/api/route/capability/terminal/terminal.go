@@ -26,10 +26,15 @@ func Register(
 	attachment terminalaccess.Attachment,
 	theme terminalaccess.Theme,
 	profiles terminalaccess.Profiles,
+	editor terminalaccess.ProfileEditor,
 ) {
 	host.GET(themePath, getTheme(theme))
+	host.PUT(themePath, setTheme(theme))
 	host.GET(profilesPath, listProfiles(profiles))
+	host.POST(profilesPath, createProfile(editor))
 	host.GET(profilePath, getProfile(profiles))
+	host.PUT(profilePath, updateProfile(profiles, editor))
+	host.DELETE(profilePath, deleteProfile(profiles, editor))
 	mountScope(threads, threadScope(launcher, roster), reaper, attachment)
 	mountScope(spaces, spaceScope(launcher, roster), reaper, attachment)
 }

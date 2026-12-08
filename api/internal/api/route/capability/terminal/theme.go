@@ -1,10 +1,13 @@
 package terminal
 
 import (
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 func getTheme(theme terminalaccess.Theme) gin.HandlerFunc {
@@ -15,5 +18,20 @@ func getTheme(theme terminalaccess.Theme) gin.HandlerFunc {
 			return
 		}
 		response.WriteQueryOK(c, view)
+	}
+}
+
+func setTheme(theme terminalaccess.Theme) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var view model.TerminalThemeView
+		if err := c.ShouldBindJSON(&view); err != nil {
+			response.WriteErr(c, http.StatusBadRequest, err.Error())
+			return
+		}
+		if err := theme.Set(c.Request.Context(), view); err != nil {
+			response.Fail(c, err)
+			return
+		}
+		response.WriteNoContent(c)
 	}
 }
