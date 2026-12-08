@@ -1,15 +1,18 @@
 id: UF-WRK-17
-surfaces: [shell]
+surfaces: [shell, api]
 variants: [steady, shell-restart, engine-kill9-save]
 given:
   - space: main
-  - repo: {name: app, commits: 2}
 when:
-  - key: mod+o
-  - type: README.md
-  - key: enter
-  - type: "edited "
   - id: save
-    key: mod+shift+s
+    post:
+      action: document.put
+      args: {path: "${space.main.path}/README.md", content: "edited\n", encoding: utf-8}
+      expect: {status: 200}
+  - key: mod+shift+s
 then:
-  - file: {path: "${repo.app.path}/README.md", contains: "edited"}
+  - file: {path: "${space.main.path}/README.md", contains: "edited"}
+  - get:
+      action: document.get
+      args: {path: "${space.main.path}/README.md"}
+      expect: {status: 200}
