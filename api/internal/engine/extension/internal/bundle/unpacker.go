@@ -1,0 +1,98 @@
+package bundle
+
+import (
+	"context"
+	"errors"
+	"os"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+)
+
+type Unpacker struct {
+	bundleVersions
+
+	specs    bundleSpecReader
+	compiler bundleCompiler
+}
+
+func NewUnpacker(
+	home string,
+	specs bundleSpecReader,
+	compiler bundleCompiler,
+) *Unpacker {
+	return &Unpacker{bundleVersions: bundleVersions{home: home}, specs: specs, compiler: compiler}
+}
+
+func (u *Unpacker) Install(
+	ctx context.Context,
+	path string,
+) (
+	unpacked Unpacked,
+	err error,
+) {
+	raw, digest, err := readPackage(path)
+	if err != nil {
+		return Unpacked{}, err
+	}
+	archive, err := unzip(raw)
+	if err != nil {
+		return Unpacked{}, err
+	}
+	spec, id, err := u.identify(archive)
+	if err != nil {
+		return Unpacked{}, err
+	}
+	created, err := u.unpack(id, spec.Version, archive)
+	if err != nil {
+		return Unpacked{}, err
+	}
+	if err = u.compile(ctx, spec, archive); err != nil {
+		return Unpacked{}, abandon(err, created)
+	}
+	if err = u.swap(id, spec.Version); err != nil {
+		return Unpacked{}, err
+	}
+	return Unpacked{ID: id, Version: spec.Version, Digest: digest}, nil
+}
+
+func (u *Unpacker) identify(
+	archive map[string][]byte,
+) (
+	spec UnpackSpec,
+	id domain.ExtensionID,
+	err error,
+) {
+	data, err := manifestOf(archive)
+	if err != nil {
+		return UnpackSpec{}, "", err
+	}
+	if spec, err = u.specs.Decode(data); err != nil {
+		return UnpackSpec{}, "", err
+	}
+	if id, err = domain.NewExtensionID(spec.ID); err != nil {
+		return UnpackSpec{}, "", reject(manifestName, err.Error())
+	}
+	return spec, id, verify(spec, archive)
+}
+
+func (u *Unpacker) compile(
+	ctx context.Context,
+	spec UnpackSpec,
+	archive map[string][]byte,
+) error {
+	_, err := u.compiler.Compile(ctx, archive[spec.Wasm])
+	if err == nil || ctx.Err() != nil {
+		return err
+	}
+	return reject(spec.Wasm, err.Error())
+}
+
+func abandon(
+	cause error,
+	created string,
+) error {
+	if created == "" {
+		return cause
+	}
+	return errors.Join(cause, os.RemoveAll(created))
+}
