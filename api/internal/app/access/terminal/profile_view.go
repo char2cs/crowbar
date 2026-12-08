@@ -7,6 +7,20 @@ import (
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
+func profileOf(
+	source model.TerminalProfileView,
+) workbench.Profile {
+	return workbench.Profile{
+		ID:               source.ID,
+		Name:             source.Name,
+		Shell:            source.Shell,
+		StartupDirectory: source.StartupDirectory,
+		StartupCommands:  slices.Clone(source.StartupCommands),
+		Icon:             source.Icon,
+		Color:            source.Color,
+	}
+}
+
 func profileViewOf(
 	source workbench.Profile,
 ) model.TerminalProfileView {

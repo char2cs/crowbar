@@ -37,24 +37,36 @@ func (h *fakeHostTheme) SetHostTheme(
 	return nil
 }
 
+func TestTheme_SetMapsToWorkbench(t *testing.T) {
+	engine := &fakeHostTheme{}
+
+	err := accessterminal.NewTheme(engine).Set(
+		context.Background(),
+		model.TerminalThemeView{Background: "#101010", Foreground: "#eeeeee"},
+	)
+
+	require.NoError(t, err)
+	assert.Equal(t, workbench.Theme{Background: "#101010", Foreground: "#eeeeee"}, engine.theme)
+}
+
 func TestTheme(t *testing.T) {
 	tests := []struct {
 		name    string
 		engine  *fakeHostTheme
-		set     workbench.Theme
+		set     model.TerminalThemeView
 		want    model.TerminalThemeView
 		wantErr error
 	}{
 		{
 			name:   "set is read back",
 			engine: &fakeHostTheme{},
-			set:    workbench.Theme{Background: "#000000", Foreground: "#ffffff"},
+			set:    model.TerminalThemeView{Background: "#000000", Foreground: "#ffffff"},
 			want:   model.TerminalThemeView{Background: "#000000", Foreground: "#ffffff"},
 		},
 		{
 			name:    "unparseable theme is refused",
 			engine:  &fakeHostTheme{err: workbench.ErrThemeUnparseable},
-			set:     workbench.Theme{Background: "nope"},
+			set:     model.TerminalThemeView{Background: "nope"},
 			wantErr: workbench.ErrThemeUnparseable,
 		},
 	}

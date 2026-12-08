@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
 type Theme interface {
@@ -16,6 +15,6 @@ type Theme interface {
 	)
 	Set(
 		ctx context.Context,
-		theme workbench.Theme,
+		theme model.TerminalThemeView,
 	) error
 }

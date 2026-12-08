@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
 type themeAccess struct {
@@ -32,7 +31,7 @@ func (t themeAccess) Get(
 
 func (t themeAccess) Set(
 	ctx context.Context,
-	value workbench.Theme,
+	value model.TerminalThemeView,
 ) error {
-	return t.engine.SetHostTheme(ctx, value)
+	return t.engine.SetHostTheme(ctx, themeOf(value))
 }
