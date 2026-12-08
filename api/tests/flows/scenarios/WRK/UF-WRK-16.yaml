@@ -1,0 +1,10 @@
+id: UF-WRK-16
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+when:
+  - key: mod+shift+n
+  - type: scratch note
+then:
+  - shell: {id: screen}
