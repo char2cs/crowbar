@@ -7,16 +7,20 @@ given:
 when:
   - post:
       action: home.thread.create
-      args: {id: 7a170000-0000-4000-8000-000000000007, provider: claude}
+      args: {projectId: "${space.main.id}", id: 7a170000-0000-4000-8000-000000000007, provider: claude}
       expect: {status: 201}
   - post:
       action: home.thread.prompt
       args:
+        projectId: "${space.main.id}"
         id: 7a170000-0000-4000-8000-000000000007
         text: count to ten
         clientRequestId: 7a170000-0000-4000-8000-a00000000007
       expect: {status: 200}
-  - wait-for: {event: tool.started, deadline: 30s}
+  - wait-for:
+      event: entity
+      deadline: 30s
+      match: {/data/id: 7a170000-0000-4000-8000-000000000007, /data/working: true}
   - post:
       action: thread.kill
       args: {chatId: 7a170000-0000-4000-8000-000000000007}
@@ -24,5 +28,5 @@ when:
 then:
   - get:
       action: home.thread.get
-      args: {id: 7a170000-0000-4000-8000-000000000007}
+      args: {projectId: "${space.main.id}", id: 7a170000-0000-4000-8000-000000000007}
       expect: {id: 7a170000-0000-4000-8000-000000000007}
