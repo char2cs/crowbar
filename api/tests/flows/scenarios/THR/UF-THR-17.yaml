@@ -1,0 +1,24 @@
+id: UF-THR-17
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - post:
+      action: home.thread.create
+      args: {id: 7a110000-0000-4000-8000-000000000017, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        id: 7a110000-0000-4000-8000-000000000017
+        text: hello
+        clientRequestId: 7a110000-0000-4000-8000-a00000000017
+      expect: {status: 200}
+  - wait-for: {event: turn.finished, deadline: 30s}
+then:
+  - get:
+      action: home.thread.telemetry
+      args: {id: 7a110000-0000-4000-8000-000000000017}
+      expect: {status: 204}

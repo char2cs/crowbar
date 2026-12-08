@@ -1,0 +1,30 @@
+id: UF-THR-11
+surfaces: [api]
+variants: [steady, engine-kill9-compact]
+given:
+  - space: main
+  - provider: claude-compact
+when:
+  - post:
+      action: home.thread.create
+      args: {id: 7a110000-0000-4000-8000-000000000011, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        id: 7a110000-0000-4000-8000-000000000011
+        text: fill the context
+        clientRequestId: 7a110000-0000-4000-8000-a00000000011
+      expect: {status: 200}
+  - wait-for: {event: turn.finished, deadline: 30s}
+  - id: compact
+    post:
+      action: home.thread.compact
+      args: {id: 7a110000-0000-4000-8000-000000000011}
+      expect: {status: 202}
+  - wait-for: {event: turn.finished, deadline: 30s}
+then:
+  - get:
+      action: thread.row.list
+      args: {chatId: 7a110000-0000-4000-8000-000000000011, before: 1000, bytes: 262144}
+      expect: {status: 200}
