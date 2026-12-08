@@ -16,13 +16,18 @@ when:
         text: edit the readme
         clientRequestId: 7a120000-0000-4000-8000-a00000000006
       expect: {status: 200}
-  - wait-for: {event: turn.finished, deadline: 120s}
+  - wait-for: {event: row, deadline: 30s}
+  - capture: {pending: /rows/3/body/askId}
+    get:
+      action: thread.row.list
+      args: {chatId: 7a120000-0000-4000-8000-000000000006}
+      expect: {status: 200}
 then:
   - get:
       action: home.thread.get
       args: {id: 7a120000-0000-4000-8000-000000000006}
-      expect: {id: 7a120000-0000-4000-8000-000000000006}
+      expect: {id: 7a120000-0000-4000-8000-000000000006, working: true}
   - get:
-      action: thread.row.list
-      args: {chatId: 7a120000-0000-4000-8000-000000000006}
-      expect: {status: 200}
+      action: thread.row.get
+      args: {chatId: 7a120000-0000-4000-8000-000000000006, seq: 3}
+      expect: {kind: ask}

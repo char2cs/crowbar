@@ -5,6 +5,17 @@ given:
   - space: main
   - provider: claude-missing
 when:
-  - get: {action: home.thread.providers, expect: {status: 200}}
+  - capture: {connected: /0/connected, enabled: /0/enabled}
+    get: {action: home.thread.providers, expect: {status: 200}}
+  - post:
+      action: settings.chat.model-manifest-fetch.set
+      args: {enabled: "${connected}"}
+      expect: {status: 200, enabled: false}
+  - post:
+      action: settings.chat.model-manifest-fetch.set
+      args: {enabled: "${enabled}"}
+      expect: {status: 200, enabled: true}
 then:
-  - get: {action: home.thread.providers, expect: {status: 200}}
+  - get:
+      action: settings.chat.model-manifest-fetch.get
+      expect: {enabled: true}

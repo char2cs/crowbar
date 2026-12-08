@@ -13,10 +13,18 @@ when:
       action: home.thread.permission-level
       args: {id: 7a120000-0000-4000-8000-000000000003, level: guarded}
       expect: {status: 200}
+  - get:
+      action: home.thread.get
+      args: {id: 7a120000-0000-4000-8000-000000000003}
+      expect: {permissionLevel: guarded}
   - post:
       action: home.thread.permission-level
       args: {id: 7a120000-0000-4000-8000-000000000003, level: trusted}
       expect: {status: 200}
+  - get:
+      action: home.thread.get
+      args: {id: 7a120000-0000-4000-8000-000000000003}
+      expect: {permissionLevel: trusted}
   - id: full-auto
     post:
       action: home.thread.permission-level
@@ -26,4 +34,4 @@ then:
   - get:
       action: home.thread.get
       args: {id: 7a120000-0000-4000-8000-000000000003}
-      expect: {id: 7a120000-0000-4000-8000-000000000003}
+      expect: {id: 7a120000-0000-4000-8000-000000000003, permissionLevel: full-auto}

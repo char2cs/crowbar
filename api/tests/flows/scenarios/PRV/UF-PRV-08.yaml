@@ -6,6 +6,7 @@ given:
   - provider: claude-echo
 when:
   - id: order
+    capture: {tail: /1/id, headEnabled: /0/enabled, tailEnabled: /1/enabled}
     post:
       action: settings.chat.providers.set
       args:
@@ -14,10 +15,19 @@ when:
           - {id: claude, disabled: true}
       expect: {status: 200}
   - post:
-      action: home.thread.create
-      args: {id: 7a120000-0000-4000-8000-000000000008, provider: claude}
-      expect: {status: 400}
+      action: settings.chat.model-manifest-fetch.set
+      args: {enabled: "${headEnabled}"}
+      expect: {status: 200, enabled: true}
   - post:
+      action: settings.chat.model-manifest-fetch.set
+      args: {enabled: "${tailEnabled}"}
+      expect: {status: 200, enabled: false}
+  - post:
+      action: home.thread.create
+      args: {id: 7a120000-0000-4000-8000-000000000008, provider: "${tail}"}
+      expect: {status: 400}
+  - capture: {leader: /0/id}
+    post:
       action: settings.chat.providers.set
       args:
         providers:
@@ -26,8 +36,11 @@ when:
       expect: {status: 200}
   - post:
       action: home.thread.create
-      args: {id: 7a120000-0000-4000-8000-000000000008, provider: claude}
+      args: {id: 7a120000-0000-4000-8000-000000000008, provider: "${leader}"}
       expect: {status: 201}
 then:
-  - get: {action: settings.chat.providers.get, expect: {status: 200}}
+  - get:
+      action: home.thread.get
+      args: {id: 7a120000-0000-4000-8000-000000000008}
+      expect: {activeProviderId: claude}
   - get: {action: home.thread.providers, expect: {status: 200}}

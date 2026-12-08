@@ -5,21 +5,46 @@ given:
   - space: main
   - provider: claude-echo
 when:
-  - get: {action: home.thread.providers, expect: {status: 200}}
+  - capture: {firstEnabled: /0/enabled}
+    get: {action: home.thread.providers, expect: {status: 200}}
   - post:
+      action: settings.chat.model-manifest-fetch.set
+      args: {enabled: "${firstEnabled}"}
+      expect: {status: 200, enabled: true}
+  - capture: {off: /0/id, offEnabled: /0/enabled, nextEnabled: /1/enabled}
+    post:
       action: settings.chat.providers.set
       args:
         providers:
           - {id: claude, disabled: true}
           - {id: codex, disabled: false}
       expect: {status: 200}
-  - get: {action: home.thread.providers, expect: {status: 200}}
   - post:
+      action: settings.chat.model-manifest-fetch.set
+      args: {enabled: "${offEnabled}"}
+      expect: {status: 200, enabled: false}
+  - post:
+      action: settings.chat.model-manifest-fetch.set
+      args: {enabled: "${nextEnabled}"}
+      expect: {status: 200, enabled: true}
+  - post:
+      action: home.thread.create
+      args: {id: 7a120000-0000-4000-8000-000000000013, provider: "${off}"}
+      expect: {status: 400}
+  - capture: {restored: /0/id}
+    post:
       action: settings.chat.providers.set
       args:
         providers:
           - {id: claude, disabled: false}
           - {id: codex, disabled: false}
       expect: {status: 200}
+  - post:
+      action: home.thread.create
+      args: {id: 7a120000-0000-4000-8000-000000000013, provider: "${restored}"}
+      expect: {status: 201}
 then:
-  - get: {action: home.thread.providers, expect: {status: 200}}
+  - get:
+      action: home.thread.get
+      args: {id: 7a120000-0000-4000-8000-000000000013}
+      expect: {activeProviderId: claude}

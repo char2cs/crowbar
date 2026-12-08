@@ -18,4 +18,4 @@ then:
   - get:
       action: home.thread.get
       args: {id: 7a120000-0000-4000-8000-000000000002}
-      expect: {id: 7a120000-0000-4000-8000-000000000002}
+      expect: {id: 7a120000-0000-4000-8000-000000000002, model: sonnet, effort: high}
