@@ -8,7 +8,7 @@ WITBIND_OUT ?= internal/engine/extension/runtime/internal/wacogo
 WITBIND_PKG ?= wacogo
 RUNTIME_CHECKS := TestCheck|TestPermissionRoundTrip|TestAllowedWASIImports
 BUNDLE_LOCK := bundled-extensions.lock
-BUNDLE_STAGE ?= internal/engine/extension/bundle/git.crowbar-ext
+BUNDLE_STAGE ?= internal/engine/extension/internal/bundle/git.crowbar-ext
 
 generate:
 	go generate ./...

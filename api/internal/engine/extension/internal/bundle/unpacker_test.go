@@ -460,3 +460,50 @@ func killWhileWritingPointer(
 	t.Helper()
 	leave(t, home, filepath.Join("demo", ".tmp-456"))
 }
+
+func TestInstall_ReservedID(t *testing.T) {
+	user := func(home string) *bundle.Unpacker { return bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{}) }
+	bundled := func(home string) *bundle.Unpacker {
+		return bundle.NewBundledUnpacker(home, fakeSpecs{}, &fakeCompiler{})
+	}
+	tests := []struct {
+		name  string
+		build func(home string) *bundle.Unpacker
+		id    string
+		check func(t *testing.T, err error, home string, id string)
+	}{
+		{name: "user package with the reserved id is refused", build: user, id: "git", check: requireRefused},
+		{name: "user package with another id installs", build: user, id: "demo", check: requireAdmitted},
+		{name: "bundled package with the reserved id installs", build: bundled, id: "git", check: requireAdmitted},
+		{name: "bundled package with another id is refused", build: bundled, id: "demo", check: requireRefused},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			home := t.TempDir()
+			pkg := write(t, fixture{id: tt.id, version: "1.0.0", wasm: "wasm-"}.build(t))
+			_, err := tt.build(home).Install(context.Background(), pkg)
+			tt.check(t, err, home, tt.id)
+		})
+	}
+}
+
+func requireRefused(
+	t *testing.T,
+	err error,
+	home string,
+	id string,
+) {
+	t.Helper()
+	require.ErrorAs(t, err, &bundle.UnpackRejected{})
+	require.NoDirExists(t, filepath.Join(home, id))
+}
+
+func requireAdmitted(
+	t *testing.T,
+	err error,
+	_ string,
+	_ string,
+) {
+	t.Helper()
+	require.NoError(t, err)
+}
