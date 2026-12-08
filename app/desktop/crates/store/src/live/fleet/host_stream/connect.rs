@@ -53,3 +53,66 @@ impl HostStream {
         Ended::Dropped
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use daemonapi::{Dial, Opening};
+    use tokio::sync::Notify;
+
+    use super::*;
+    use crate::live::held::{HostSlot, HostSpec, LinkState};
+    use crate::live::state::{Hub, State};
+    use crate::test_support::{FakeDaemon, local};
+
+    struct Refuses(u16);
+
+    impl Dial for Refuses {
+        fn open(&self) -> Opening<'_> {
+            let refusal = daemonapi::Error::Refused {
+                path: "/v1/hello".into(),
+                status: self.0,
+                code: None,
+                message: "refused".into(),
+                data: Box::default(),
+            };
+            Box::pin(std::future::ready(Err(refusal)))
+        }
+    }
+
+    fn stream(dial: Arc<dyn Dial>) -> HostStream {
+        let client = daemonapi::Client::new(FakeDaemon::shared(), local());
+        let spec = HostSpec {
+            id: "local".into(),
+            name: "L".into(),
+            endpoint: None,
+        };
+        HostStream {
+            hub: Hub::new(
+                State::new(vec![HostSlot::new(spec, client.clone())]),
+                Arc::new(|| {}),
+            ),
+            host: "local".into(),
+            dial,
+            client,
+            outcome: Arc::new(|_| {}),
+            redial: Arc::new(Notify::new()),
+        }
+    }
+
+    async fn link_after_refusal(status: u16) -> LinkState {
+        let stream = stream(Arc::new(Refuses(status)));
+        let (_, mut controls) = mpsc::unbounded_channel();
+        let ended = stream
+            .connect_once(&mut controls, &mut Backoff::default())
+            .await;
+        ended.link()
+    }
+
+    #[tokio::test]
+    async fn only_an_update_required_refusal_ends_the_connection_as_update_required() {
+        assert_eq!(link_after_refusal(426).await, LinkState::UpdateRequired);
+        assert_eq!(link_after_refusal(500).await, LinkState::Down);
+    }
+}
