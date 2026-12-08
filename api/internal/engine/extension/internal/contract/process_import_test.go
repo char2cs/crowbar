@@ -196,14 +196,6 @@ func TestProcessDrainLeavesOtherGrantsChildrenRunning(t *testing.T) {
 	}
 }
 
-func refused(
-	reason string,
-) (
-	wired runtime.Error,
-) {
-	return runtime.ErrorDenied{Value: runtime.DenialRefused{Value: reason}}
-}
-
 func needsApprovalWire(
 	grant string,
 ) (
