@@ -8,9 +8,8 @@ import (
 func LogAll(
 	ctx context.Context,
 	catalog Catalog,
-	homeDir string,
 ) {
-	reports, err := ValidateAll(catalog, homeDir)
+	reports, err := ValidateAll(catalog)
 	if err != nil {
 		slog.WarnContext(ctx, "agent: validate descriptors", "err", err)
 		return

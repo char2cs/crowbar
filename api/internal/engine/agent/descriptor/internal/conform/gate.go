@@ -22,11 +22,8 @@ func NewGate(catalog Catalog) *Gate {
 	return &Gate{catalog: catalog, reports: map[string]gateEntry{}}
 }
 
-func (g *Gate) Require(
-	homeDir string,
-	id string,
-) error {
-	source, found := g.catalog.SourceFor(homeDir, id)
+func (g *Gate) Require(id string) error {
+	source, found := g.catalog.SourceFor(id)
 	if !found {
 		return nil
 	}

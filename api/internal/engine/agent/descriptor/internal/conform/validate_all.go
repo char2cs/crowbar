@@ -4,12 +4,11 @@ import "fmt"
 
 func ValidateAll(
 	catalog Catalog,
-	homeDir string,
 ) (
 	reports []Report,
 	err error,
 ) {
-	sources, err := catalog.Sources(homeDir)
+	sources, err := catalog.Sources()
 	if err != nil {
 		return nil, fmt.Errorf("conform: list descriptor sources: %w", err)
 	}

@@ -26,7 +26,7 @@ func TestLogAll_ABlockedDescriptorIsAnErrorWithItsRuleAndLine(t *testing.T) {
 		overrides: map[string][]byte{"acme": []byte(blockedDescriptor)},
 	}
 
-	conform.LogAll(t.Context(), catalog, "home")
+	conform.LogAll(t.Context(), catalog)
 
 	logged := out.String()
 	assert.Contains(t, logged, "level=ERROR")
@@ -44,7 +44,7 @@ func TestLogAll_ARefusedOverrideSaysTheShippedDescriptorRuns(t *testing.T) {
 		overrides: map[string][]byte{"codex": []byte("id: codex\nspawn:\n  cmd: codex\n")},
 	}
 
-	conform.LogAll(t.Context(), catalog, "home")
+	conform.LogAll(t.Context(), catalog)
 
 	logged := out.String()
 	assert.Contains(t, logged, "running the shipped descriptor")
@@ -57,7 +57,7 @@ func TestLogAll_AWarningIsLoggedAsAWarning(t *testing.T) {
 	out := captureLog(t)
 	catalog := memoryCatalog{embedded: map[string][]byte{"claude": complete("")}}
 
-	conform.LogAll(t.Context(), catalog, "home")
+	conform.LogAll(t.Context(), catalog)
 
 	logged := out.String()
 	assert.Contains(t, logged, "level=WARN")
@@ -68,7 +68,7 @@ func TestLogAll_AWarningIsLoggedAsAWarning(t *testing.T) {
 func TestLogAll_ACatalogFailureIsLoggedOnce(t *testing.T) {
 	out := captureLog(t)
 
-	conform.LogAll(t.Context(), memoryCatalog{listErr: errCatalogDown}, "home")
+	conform.LogAll(t.Context(), memoryCatalog{listErr: errCatalogDown})
 
 	assert.Contains(t, out.String(), `msg="agent: validate descriptors"`)
 	assert.Contains(t, out.String(), "catalog down")
