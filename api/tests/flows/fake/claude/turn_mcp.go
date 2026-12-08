@@ -60,9 +60,25 @@ func splitMCPTool(
 	server string,
 	tool string,
 ) {
+	if prefixed, isPrefixed := strings.CutPrefix(name, mcpNamePrefix); isPrefixed {
+		return splitPrefixedMCPTool(prefixed)
+	}
 	server, tool, qualified := strings.Cut(name, mcpToolSeparator)
 	if !qualified {
 		return "", name
+	}
+	return server, tool
+}
+
+func splitPrefixedMCPTool(
+	prefixed string,
+) (
+	server string,
+	tool string,
+) {
+	server, tool, joined := strings.Cut(prefixed, mcpNameJoiner)
+	if !joined {
+		return "", prefixed
 	}
 	return server, tool
 }

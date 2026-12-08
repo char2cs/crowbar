@@ -2,6 +2,7 @@ package variant_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -67,6 +68,23 @@ func TestLinkOnTheDevelopEngineNeverPairs(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, session.Close(ctx))
 	require.Contains(t, rig.seen(), "stream:{\"op\":\"sub\",\"scope\":\"projects\"}\n")
+}
+
+func TestLinkSubscribesToEachScopeOnceAndAgainAfterAReopen(t *testing.T) {
+	rig := newLiveRig(t)
+	ctx := context.Background()
+	session, err := variant.NewLive(rig.config()).Open(ctx, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
+	require.NoError(t, err)
+	chatSub := "stream:{\"op\":\"sub\",\"scope\":\"chat:t1\"}\n"
+	count := func() int {
+		return len(slices.DeleteFunc(rig.seen(), func(route string) bool { return route != chatSub }))
+	}
+	require.NoError(t, session.Streams.Subscribe("chat:t1"))
+	require.NoError(t, session.Streams.Subscribe("chat:t1"))
+	require.Eventually(t, func() bool { return count() == 1 }, time.Minute, time.Millisecond)
+	require.NoError(t, session.Link.Reopen(ctx))
+	require.Eventually(t, func() bool { return count() == 2 }, time.Minute, time.Millisecond)
+	require.NoError(t, session.Close(ctx))
 }
 
 func TestLinkOnTheRefactoredEngineSubscribesToNothing(t *testing.T) {

@@ -137,8 +137,15 @@ when:
     capture: {thread: /id, ask: "/rows[kind=ask]/seq"}
   - wait-for:
       event: row
+      scope: "chat:${thread}"
       deadline: 30s
       match: {"/scope/id": "${thread}", "/rows[kind=ask]/kind": ask}
+  - get-until:
+      action: thread.get
+      args: {id: "${thread}"}
+      deadline: 20s
+      expect: {working: false}
+    capture: {state: /state}
   - post:
       action: thread.delete
       args: {id: "${thread}"}
@@ -155,7 +162,11 @@ func TestParseDocumentsTheExpectationDSL(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "/rows[kind=ask]/seq", parsed.When[0].Capture["ask"])
 	require.Equal(t, "ask", parsed.When[1].WaitFor.Match["/rows[kind=ask]/kind"])
-	require.Equal(t, "yes", parsed.When[2].Post.Headers["Crowbar-Discard-Work"])
+	require.Equal(t, "chat:${thread}", parsed.When[1].WaitFor.Scope)
+	require.Equal(t, 20*time.Second, parsed.When[2].GetUntil.Deadline)
+	require.Equal(t, "thread.get", parsed.When[2].GetUntil.Action)
+	require.Equal(t, "/state", parsed.When[2].Capture["state"])
+	require.Equal(t, "yes", parsed.When[3].Post.Headers["Crowbar-Discard-Work"])
 	require.Contains(t, parsed.Then[0].Get.Contains, "rows")
 	require.Contains(t, parsed.Then[0].Get.Expect, "/rows[kind=ask]/seq")
 }

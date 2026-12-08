@@ -19,5 +19,9 @@ func clickTarget(
 	if session.Shell.Clicks == nil {
 		return fmt.Errorf("click %q: %w", click.Target, ErrNoShell)
 	}
-	return session.Shell.Clicks.Click(ctx, click.Target, click.Button, click.Count)
+	target, err := session.Scope.ExpandText(click.Target)
+	if err != nil {
+		return fmt.Errorf("click %q: %w", click.Target, err)
+	}
+	return session.Shell.Clicks.Click(ctx, target, click.Button, click.Count)
 }

@@ -1,7 +1,7 @@
-description: names the chat through the crw MCP server, then writes a README
+description: names the chat through the Crowbar MCP server, then writes a README
 steps:
   - do: mcp
-    tool: crw/set_chat_title
+    tool: set_chat_title
     args:
       title: Write A Readme
     show: false

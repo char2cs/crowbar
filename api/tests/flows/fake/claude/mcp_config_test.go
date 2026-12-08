@@ -10,6 +10,8 @@ import (
 
 const configDocument = `{"mcpServers":{"crw":{"type":"http","url":"http://h/mcp/crw","headers":{"Authorization":"Bearer t"}}}}`
 
+const stdioDocument = `{"mcpServers":{"crowbar":{"command":"/bin/crowbar","args":["mcp","--segment","s1"]}}}`
+
 func TestLoadMCPConfig(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "mcp.json")
@@ -23,6 +25,7 @@ func TestLoadMCPConfig(t *testing.T) {
 	}{
 		{name: "none", argument: "", want: MCPConfig{}},
 		{name: "inline", argument: configDocument, want: want},
+		{name: "a stdio server", argument: stdioDocument, want: MCPConfig{"crowbar": {Command: "/bin/crowbar", Args: []string{"mcp", "--segment", "s1"}}}},
 		{name: "file", argument: file, want: want},
 		{name: "missing file", argument: filepath.Join(dir, "nope.json"), wantErr: true},
 		{name: "bad inline", argument: "{", wantErr: true},

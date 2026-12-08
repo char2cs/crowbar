@@ -1,6 +1,8 @@
 package binding_test
 
 import (
+	"encoding/json"
+	"os"
 	"testing"
 	"testing/fstest"
 
@@ -47,6 +49,37 @@ func TestLoad(t *testing.T) {
 			requirePaths(t, loaded, tc.want)
 		})
 	}
+}
+
+func TestShippedV0NamesTheAttachmentIDWireField(t *testing.T) {
+	loaded, err := binding.Load(os.DirFS("."))
+	require.NoError(t, err)
+	repoScoped := map[string]any{"projectId": "p", "repoId": "r", "id": "chat", "attachmentId": "att", "fileName": "a.png"}
+	homeScoped := map[string]any{"projectId": "p", "id": "chat", "attachmentId": "att", "fileName": "a.png"}
+	actions := map[string]map[string]any{
+		"thread.attachment.begin":       repoScoped,
+		"thread.attachment.upload":      repoScoped,
+		"home.thread.attachment.begin":  homeScoped,
+		"home.thread.attachment.upload": homeScoped,
+	}
+	for action, args := range actions {
+		t.Run(action, func(t *testing.T) {
+			request, resolveErr := loaded.Resolve(engine.V0, action, args)
+			require.NoError(t, resolveErr)
+			var body map[string]any
+			require.NoError(t, json.Unmarshal(request.Body, &body))
+			require.Equal(t, map[string]any{"id": "att", "fileName": "a.png"}, body)
+			require.Contains(t, request.Path, "/chats/chat/")
+		})
+	}
+}
+
+func TestShippedV0BindsTheConsoleLogs(t *testing.T) {
+	loaded, err := binding.Load(os.DirFS("."))
+	require.NoError(t, err)
+	request, err := loaded.Resolve(engine.V0, "console.logs", nil)
+	require.NoError(t, err)
+	require.Equal(t, "/v0/console/logs", request.Path)
 }
 
 func mapFS(

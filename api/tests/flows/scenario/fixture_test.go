@@ -17,6 +17,8 @@ func TestFixtureValidate(t *testing.T) {
 		{name: "space", fixture: scenario.Fixture{Space: "main"}},
 		{name: "repo", fixture: scenario.Fixture{Repo: &scenario.RepoFixture{Commits: 2}}},
 		{name: "provider", fixture: scenario.Fixture{Provider: "claude.yaml"}},
+		{name: "missing cli", fixture: scenario.Fixture{MissingCLI: "claude"}},
+		{name: "missing cli with a path", fixture: scenario.Fixture{MissingCLI: "bin/claude"}, wantErr: scenario.ErrInvalidName},
 		{name: "extension", fixture: scenario.Fixture{Extension: "sample.crowbar-ext"}},
 		{name: "engine", fixture: scenario.Fixture{Engine: &scenario.EngineFixture{Listen: []scenario.Listener{"unix"}}}},
 		{name: "engine without listeners", fixture: scenario.Fixture{Engine: &scenario.EngineFixture{}}, wantErr: scenario.ErrNoListener},

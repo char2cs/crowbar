@@ -30,6 +30,7 @@ type Step struct {
 	Paste        *StepPaste        `yaml:"paste"`
 	Post         *Call             `yaml:"post"`
 	Get          *Call             `yaml:"get"`
+	GetUntil     *GetUntil         `yaml:"get-until"`
 	CLI          *CLICall          `yaml:"cli"`
 	WaitFor      *WaitFor          `yaml:"wait-for"`
 	ClockAdvance *time.Duration    `yaml:"clock.advance"`
@@ -59,6 +60,7 @@ func (s Step) members() []member {
 		{name: "paste", set: s.Paste != nil, surface: SurfaceShell, validate: s.Paste.Validate},
 		{name: "post", set: s.Post != nil, surface: SurfaceAPI, validate: s.Post.Validate},
 		{name: "get", set: s.Get != nil, surface: SurfaceAPI, validate: s.Get.Validate},
+		{name: "get-until", set: s.GetUntil != nil, surface: SurfaceAPI, validate: s.GetUntil.Validate},
 		{name: "cli", set: s.CLI != nil, surface: SurfaceCLI, validate: s.CLI.Validate},
 		{name: "wait-for", set: s.WaitFor != nil, validate: s.WaitFor.Validate},
 		{name: "clock.advance", set: s.ClockAdvance != nil, validate: s.validateAdvance},

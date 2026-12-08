@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -29,6 +30,7 @@ type pairedLink struct {
 	guard    sync.RWMutex
 	paired   *client.Paired
 	stream   *client.Stream
+	scopes   []string
 }
 
 func dialLink(
@@ -90,11 +92,42 @@ func (l *pairedLink) Reopen(
 		return fmt.Errorf("reopen link: %w", err)
 	}
 	l.guard.Lock()
+	defer l.guard.Unlock()
+	if err = subscribeAll(stream, l.scopes); err != nil {
+		paired.Close()
+		return errors.Join(fmt.Errorf("reopen link: %w", err), stream.Close())
+	}
 	previousPaired, previousStream := l.paired, l.stream
 	l.paired, l.stream = paired, stream
-	l.guard.Unlock()
 	previousPaired.Close()
 	return previousStream.Close()
+}
+
+func (l *pairedLink) Subscribe(
+	scope string,
+) error {
+	l.guard.Lock()
+	defer l.guard.Unlock()
+	if slices.Contains(l.scopes, scope) {
+		return nil
+	}
+	if err := l.stream.Subscribe(scope); err != nil {
+		return fmt.Errorf("subscribe %q: %w", scope, err)
+	}
+	l.scopes = append(l.scopes, scope)
+	return nil
+}
+
+func subscribeAll(
+	stream *client.Stream,
+	scopes []string,
+) error {
+	for _, scope := range scopes {
+		if err := stream.Subscribe(scope); err != nil {
+			return fmt.Errorf("subscribe %q: %w", scope, err)
+		}
+	}
+	return nil
 }
 
 func (l *pairedLink) Watch(

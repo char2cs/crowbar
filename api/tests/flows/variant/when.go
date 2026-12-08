@@ -56,6 +56,8 @@ func runStep(
 		return callAPI(ctx, session, to, *step.Post)
 	case step.Get != nil:
 		return callAPI(ctx, session, to, *step.Get)
+	case step.GetUntil != nil:
+		return callAPIUntil(ctx, session, to, *step.GetUntil)
 	case step.CLI != nil:
 		return callCLI(ctx, session, to, *step.CLI)
 	case step.WaitFor != nil:
@@ -89,6 +91,9 @@ func waitFor(
 	if err != nil {
 		return fmt.Errorf("wait for %q: %w", wait.Event, err)
 	}
+	if err = subscribeTo(session, wait.Scope); err != nil {
+		return fmt.Errorf("wait for %q: %w", wait.Event, err)
+	}
 	for time.Now().Before(deadline) {
 		frame, readErr := session.Link.ReadUntil(ctx, wait.Event, deadline)
 		if readErr != nil {
@@ -103,6 +108,20 @@ func waitFor(
 		}
 	}
 	return fmt.Errorf("wait for %q: %w", wait.Event, client.ErrEventNotSeen)
+}
+
+func subscribeTo(
+	session Session,
+	scope string,
+) error {
+	if scope == "" {
+		return nil
+	}
+	expanded, err := session.Scope.ExpandText(scope)
+	if err != nil {
+		return err
+	}
+	return session.Streams.Subscribe(expanded)
 }
 
 func frameHolds(
