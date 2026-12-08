@@ -1,0 +1,25 @@
+id: UF-PRV-13
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - get: {action: home.thread.providers, expect: {status: 200}}
+  - post:
+      action: settings.chat.providers.set
+      args:
+        providers:
+          - {id: claude, disabled: true}
+          - {id: codex, disabled: false}
+      expect: {status: 200}
+  - get: {action: home.thread.providers, expect: {status: 200}}
+  - post:
+      action: settings.chat.providers.set
+      args:
+        providers:
+          - {id: claude, disabled: false}
+          - {id: codex, disabled: false}
+      expect: {status: 200}
+then:
+  - get: {action: home.thread.providers, expect: {status: 200}}

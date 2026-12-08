@@ -1,0 +1,10 @@
+id: UF-PRV-01
+surfaces: [api]
+variants: [steady, provider-hang]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - get: {action: home.thread.providers, expect: {status: 200}}
+then:
+  - get: {action: home.thread.providers, expect: {status: 200}}

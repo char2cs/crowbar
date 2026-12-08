@@ -1,0 +1,10 @@
+id: UF-PRV-12
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-missing
+when:
+  - get: {action: home.thread.providers, expect: {status: 200}}
+then:
+  - get: {action: home.thread.providers, expect: {status: 200}}

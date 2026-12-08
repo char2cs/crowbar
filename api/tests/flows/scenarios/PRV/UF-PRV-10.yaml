@@ -1,0 +1,11 @@
+id: UF-PRV-10
+surfaces: [cli]
+variants: [steady]
+given:
+  - space: main
+when:
+  - cli: {args: [descriptor, validate], exit: 0}
+  - cli: {args: [descriptor, validate, no-such-descriptor.yaml], exit: 1}
+then:
+  - cli: {args: [descriptor, validate, --json], exit: 0}
+  - cli: {args: [descriptor, test, no-such-provider], exit: 1}
