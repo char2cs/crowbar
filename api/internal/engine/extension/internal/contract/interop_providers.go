@@ -1,0 +1,23 @@
+package contract
+
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+)
+
+type InteropProviders interface {
+	Serve(
+		ctx context.Context,
+		provider domain.ExtensionID,
+		lane InteropLane,
+		iface string,
+		function string,
+		args string,
+		built model.Context,
+	) (
+		result string,
+		err error,
+	)
+}
