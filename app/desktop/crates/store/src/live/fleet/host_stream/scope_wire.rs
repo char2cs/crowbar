@@ -8,7 +8,6 @@ use crate::live::panel_loader::{ReloadTarget, changes_reload};
 use crate::live::state::{Hub, State};
 
 const FILES_KIND: &str = "files";
-const FORGE_KIND: &str = "forge";
 
 pub(crate) fn followed_scope(
     state: &State,
@@ -23,11 +22,10 @@ pub(crate) fn wanted_scopes(
 ) -> BTreeSet<String> {
     let focused = state.panels.chat.as_deref();
     let watched = state.watched_chats.iter().map(String::as_str);
-    let files = watched
+    watched
         .chain(focused)
-        .filter_map(|chat| scope_of(state, FILES_KIND, (host, chat)));
-    let forge = focused.and_then(|chat| scope_of(state, FORGE_KIND, (host, chat)));
-    files.chain(forge).collect()
+        .filter_map(|chat| scope_of(state, FILES_KIND, (host, chat)))
+        .collect()
 }
 
 pub(crate) fn is_files(scope: &str) -> bool {
@@ -110,11 +108,7 @@ mod tests {
         state.watched_chats = ["bo".to_owned(), "gone".to_owned()].into();
         assert_eq!(followed_scope(&state, "local").as_deref(), Some("files:hw"));
         let wanted: Vec<String> = wanted_scopes(&state, "local").into_iter().collect();
-        assert_eq!(
-            wanted,
-            ["files:b", "files:hw", "forge:hw"],
-            "and each open chat's files, but only the followed chat's forge"
-        );
+        assert_eq!(wanted, ["files:b", "files:hw"], "each open chat's files");
         assert!(
             wanted_scopes(&state, "elsewhere").is_empty(),
             "another host's chats"
@@ -137,7 +131,7 @@ mod tests {
         });
         state.panels.follow(Some("hc".into()));
         let wanted: Vec<String> = wanted_scopes(&state, "box").into_iter().collect();
-        assert_eq!(wanted, ["files:hw", "forge:hw"]);
+        assert_eq!(wanted, ["files:hw"]);
         assert_eq!(wanted_scopes(&state, "local"), BTreeSet::new());
     }
 }

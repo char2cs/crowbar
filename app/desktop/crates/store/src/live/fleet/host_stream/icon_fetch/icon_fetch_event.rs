@@ -60,7 +60,7 @@ mod tests {
 
     use super::*;
 
-    const URL: &str = "/v0/projects/p/icon?v=2";
+    const URL: &str = "/v1/spaces/p/icon?v=2";
 
     #[tokio::test]
     async fn each_event_has_its_name_level_and_message() {

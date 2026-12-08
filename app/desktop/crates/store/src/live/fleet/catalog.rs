@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use crate::error::Result;
 
-const PATH: &str = "/v0/settings/chat/providers";
+const PATH: &str = "/v1/providers";
 
 pub(crate) async fn list(client: &daemonapi::Client) -> Result<Vec<Provider>> {
     Ok(client.read(PATH).await?)

@@ -420,35 +420,6 @@ mod tests {
             .expect("the root is listed");
     }
 
-    const FORGE: &str = r#"{"op":"sub","scope":"forge:w"}"#;
-
-    async fn until_asked(
-        peer: &mut Peer,
-        wanted: &str,
-    ) {
-        while peer.requests.recv().await.unwrap() != wanted {}
-    }
-
-    async fn forge_asked(peer: &mut Peer) {
-        peer.frames.send(READY.into()).await.unwrap();
-        peer.frames.send(CHAT.into()).await.unwrap();
-        peer.frames.send(SYNCED.into()).await.unwrap();
-        tokio::time::timeout(LISTING_DEADLINE, until_asked(peer, FORGE))
-            .await
-            .expect("the forge scope is asked for");
-    }
-
-    #[tokio::test(start_paused = true)]
-    async fn a_reconnected_stream_holds_the_followed_chats_forge_scope_again() {
-        let (first, mut one) = pair();
-        let (second, mut two) = pair();
-        let rig = start(vec![first, second]);
-        rig.hub.edit(|state| state.panels.follow(Some("c".into())));
-        forge_asked(&mut one).await;
-        drop(one);
-        forge_asked(&mut two).await;
-    }
-
     #[derive(Clone, Copy, Debug)]
     enum Ending {
         NoConnection,

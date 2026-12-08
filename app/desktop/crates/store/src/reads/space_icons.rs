@@ -50,7 +50,7 @@ mod tests {
     use crate::live::IconCache;
     use crate::test_support::state;
 
-    const URL: &str = "/v0/projects/p/icon?v=1";
+    const URL: &str = "/v1/spaces/p/icon?v=1";
 
     fn with_project(data: &str) -> State {
         let (mut state, _) = state();

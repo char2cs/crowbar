@@ -3,7 +3,7 @@ use daemonapi::Call;
 use crate::error::Result;
 use crate::store::settings_core::agents::descriptor_report::DescriptorReport;
 
-pub(crate) const PATH: &str = "/v0/settings/chat/descriptors";
+pub(crate) const PATH: &str = "/v1/providers/descriptors";
 
 pub(crate) async fn list(client: &daemonapi::Client) -> Result<Vec<DescriptorReport>> {
     Ok(client.read(PATH).await?)

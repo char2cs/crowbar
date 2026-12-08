@@ -249,7 +249,7 @@ mod tests {
         let daemon = FakeDaemon::shared();
         daemon.ok(
             "GET",
-            "/v0/settings/chat/providers",
+            "/v1/providers",
             r#"[{"id":"claude","enabled":true,"connected":true}]"#,
         );
         daemon.ok("POST", "/v0/projects/p/home/chats", "{}");

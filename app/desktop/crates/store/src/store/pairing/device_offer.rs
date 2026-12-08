@@ -7,7 +7,7 @@ use crate::live::ChangeSignal;
 use crate::store::pairing::offer::Offer;
 use crate::store::pairing::offer_state::OfferState;
 
-const CODE_PATH: &str = "/v0/pair/code";
+const CODE_PATH: &str = "/v1/pair/code";
 
 pub struct DeviceOffer {
     client: daemonapi::Client,

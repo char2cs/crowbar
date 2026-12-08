@@ -15,7 +15,7 @@ use crate::store::settings_core::engine_target::EngineTarget;
 use crate::store::settings_core::loadable::Loadable;
 use crate::store::settings_core::{AGENTS, SettingsCore, locked};
 
-const PROVIDERS_PATH: &str = "/v0/settings/chat/providers";
+const PROVIDERS_PATH: &str = "/v1/providers";
 const SAVE_FAILED: &str = "Could not save providers";
 const UNREACHED: &str = "Crowbar could not reach the daemon \u{2014} try again.";
 
