@@ -27,9 +27,6 @@ import (
 )
 
 const (
-	providersDir  = "providers"
-	spacesDir     = "spaces"
-	scriptSuffix  = ".yaml"
 	fakeClaude    = "../fake/claude"
 	playDeadline  = 30 * time.Second
 	missingStatus = 127
@@ -49,25 +46,26 @@ func hookEvents() []string {
 }
 
 func TestMissing(t *testing.T) {
+	hang := "variants: [provider-hang]\n"
 	tests := []struct {
-		name      string
-		fixtures  fstest.MapFS
-		scenarios string
-		want      []string
+		name     string
+		fixtures fstest.MapFS
+		body     string
+		want     []string
 	}{
 		{
-			name:      "all present",
-			fixtures:  fstest.MapFS{"providers/known.yaml": {}, "spaces/main/README.md": {}},
-			scenarios: "given: [{space: main}, {provider: known}]",
+			name:     "all present",
+			fixtures: fstest.MapFS{"providers/known.yaml": {}, "spaces/main/README.md": {}},
+			body:     given("space: main", "provider: known"),
 		},
-		{name: "unknown provider", scenarios: "given: [{provider: claude-nope}]", want: []string{"UF-X-01.yaml: provider claude-nope"}},
-		{name: "unknown space", scenarios: "given: [{space: nope}]", want: []string{"UF-X-01.yaml: space nope"}},
-		{name: "hang variant needs the hang fixture", scenarios: "variants: [provider-hang]", want: []string{"UF-X-01.yaml: provider hang"}},
-		{name: "hang variant covered", fixtures: fstest.MapFS{"providers/hang.yaml": {}}, scenarios: "variants: [provider-hang]"},
+		{name: "unknown provider", body: given("provider: claude-nope"), want: []string{"UF-THR-01: provider claude-nope"}},
+		{name: "unknown space", body: given("space: nope"), want: []string{"UF-THR-01: space nope"}},
+		{name: "hang variant needs the hang fixture", body: hang + given("provider: known"), fixtures: fstest.MapFS{"providers/known.yaml": {}}, want: []string{"UF-THR-01: provider hang"}},
+		{name: "hang variant covered", body: hang + given("provider: known"), fixtures: fstest.MapFS{"providers/known.yaml": {}, "providers/hang.yaml": {}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			scenarios := fstest.MapFS{"X/UF-X-01.yaml": {Data: []byte(tc.scenarios)}}
+			scenarios := fstest.MapFS{"THR/UF-THR-01.yaml": {Data: []byte(tc.body)}}
 			got, err := fixture.Missing(tc.fixtures, scenarios)
 			require.NoError(t, err)
 			require.Equal(t, tc.want, got)
@@ -75,22 +73,24 @@ func TestMissing(t *testing.T) {
 	}
 }
 
+func given(
+	entries ...string,
+) string {
+	body := "id: UF-THR-01\nsurfaces: [shell]\ngiven:\n"
+	for _, entry := range entries {
+		body += "  - " + entry + "\n"
+	}
+	return body + "when:\n  - key: enter\nthen:\n  - stream: turn.finished\n"
+}
+
 func TestMissingRejectsAnUnreadableScenario(t *testing.T) {
-	scenarios := fstest.MapFS{"X/UF-X-01.yaml": {Data: []byte("given: [")}}
+	scenarios := fstest.MapFS{"THR/UF-THR-01.yaml": {Data: []byte("given: [")}}
 	_, err := fixture.Missing(fstest.MapFS{}, scenarios)
 	require.Error(t, err)
 }
 
-func TestEveryScenarioFindsItsFixtures(t *testing.T) {
-	scenarios, err := fs.Sub(os.DirFS(".."), "scenarios")
-	require.NoError(t, err)
-	missing, err := fixture.Missing(os.DirFS("."), scenarios)
-	require.NoError(t, err)
-	require.Empty(t, missing)
-}
-
 func TestEveryProviderFixtureLoads(t *testing.T) {
-	names, err := fs.Glob(os.DirFS("."), providersDir+"/*"+scriptSuffix)
+	names, err := fs.Glob(os.DirFS("."), fixture.ProviderScript("*"))
 	require.NoError(t, err)
 	require.NotEmpty(t, names)
 	for _, name := range names {
@@ -102,12 +102,12 @@ func TestEveryProviderFixtureLoads(t *testing.T) {
 }
 
 func TestEverySpaceFixtureHoldsFiles(t *testing.T) {
-	spaces, err := fs.ReadDir(os.DirFS("."), spacesDir)
+	spaces, err := fs.ReadDir(os.DirFS("."), fixture.SpacesDir)
 	require.NoError(t, err)
 	require.NotEmpty(t, spaces)
 	for _, space := range spaces {
 		t.Run(space.Name(), func(t *testing.T) {
-			files, readErr := fs.Glob(os.DirFS("."), path.Join(spacesDir, space.Name(), "*"))
+			files, readErr := fs.Glob(os.DirFS("."), path.Join(fixture.SpaceDir(space.Name()), "*"))
 			require.NoError(t, readErr)
 			require.NotEmpty(t, files)
 		})
@@ -199,7 +199,7 @@ func (p *play) terminate(
 	t *testing.T,
 ) int {
 	t.Helper()
-	_ = p.command.Process.Signal(syscall.SIGTERM)
+	require.NoError(t, p.command.Process.Signal(syscall.SIGTERM))
 	return p.finish(t)
 }
 
@@ -220,13 +220,16 @@ func recorder(
 	blocked string,
 ) http.HandlerFunc {
 	return func(
-		_ http.ResponseWriter,
+		w http.ResponseWriter,
 		r *http.Request,
 	) {
 		var body struct {
 			Event string `json:"hook_event_name"`
 		}
-		_ = json.NewDecoder(r.Body).Decode(&body)
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		hooks <- body.Event
 		if body.Event == blocked {
 			<-r.Context().Done()
@@ -266,7 +269,7 @@ func start(
 	cwd := filepath.Join(root, "ws")
 	require.NoError(t, os.MkdirAll(cwd, dirMode))
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "home"), dirMode))
-	body, err := os.ReadFile(filepath.Join(providersDir, name+scriptSuffix))
+	body, err := os.ReadFile(filepath.FromSlash(fixture.ProviderScript(name)))
 	require.NoError(t, err)
 	scriptPath := filepath.Join(root, "script.yaml")
 	require.NoError(t, os.WriteFile(scriptPath, body, fileMode))

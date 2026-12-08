@@ -7,18 +7,32 @@ import (
 	"slices"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
 const (
-	providersDir   = "providers"
-	spacesDir      = "spaces"
-	scriptSuffix   = ".yaml"
-	scenarioGlob   = "*/*" + scriptSuffix
+	ProvidersDir   = "providers"
+	SpacesDir      = "spaces"
+	ScriptSuffix   = ".yaml"
 	hangFixture    = "hang"
-	providerHang   = "provider-hang"
 	providerNeeded = "provider "
 	spaceNeeded    = "space "
+	labelFormat    = "%s: %s"
+	scenarioGlob   = "*/*" + ScriptSuffix
 )
+
+func ProviderScript(
+	name string,
+) string {
+	return path.Join(ProvidersDir, name+ScriptSuffix)
+}
+
+func SpaceDir(
+	name string,
+) string {
+	return path.Join(SpacesDir, name)
+}
 
 func Missing(
 	fixtures fs.FS,
@@ -29,36 +43,47 @@ func Missing(
 ) {
 	names, err := fs.Glob(scenarios, scenarioGlob)
 	if err != nil {
-		return nil, fmt.Errorf("list scenarios: %w", err)
+		return nil, fmt.Errorf("missing fixtures: list scenarios: %w", err)
 	}
 	for _, name := range names {
-		found, readErr := missingFor(fixtures, scenarios, name)
+		declared, readErr := read(scenarios, name)
 		if readErr != nil {
 			return nil, readErr
 		}
-		missing = append(missing, found...)
+		missing = append(missing, absent(fixtures, declared)...)
 	}
 	return missing, nil
 }
 
-func missingFor(
+func absent(
 	fixtures fs.FS,
+	declared scenario.Scenario,
+) (
+	missing []string,
+) {
+	for _, wanted := range needsOf(declared) {
+		if !exists(fixtures, wanted.location) {
+			missing = append(missing, fmt.Sprintf(labelFormat, declared.ID, wanted.label))
+		}
+	}
+	return missing
+}
+
+func read(
 	scenarios fs.FS,
 	name string,
 ) (
-	missing []string,
+	declared scenario.Scenario,
 	err error,
 ) {
-	declared, err := read(scenarios, name)
+	data, err := fs.ReadFile(scenarios, name)
 	if err != nil {
-		return nil, err
+		return scenario.Scenario{}, fmt.Errorf("read scenario %s: %w", name, err)
 	}
-	for _, wanted := range needsOf(declared) {
-		if !exists(fixtures, wanted.location) {
-			missing = append(missing, path.Base(name)+": "+wanted.label)
-		}
+	if err = yaml.Unmarshal(data, &declared); err != nil {
+		return scenario.Scenario{}, fmt.Errorf("parse scenario %s: %w", name, err)
 	}
-	return missing, nil
+	return declared, nil
 }
 
 func exists(
@@ -70,19 +95,19 @@ func exists(
 }
 
 func needsOf(
-	d declaration,
+	s scenario.Scenario,
 ) (
 	needs []need,
 ) {
-	for _, fixture := range d.Given {
+	for _, fixture := range s.Given {
 		if fixture.Provider != "" {
 			needs = append(needs, providerNeed(fixture.Provider))
 		}
 		if fixture.Space != "" {
-			needs = append(needs, need{label: spaceNeeded + fixture.Space, location: path.Join(spacesDir, fixture.Space)})
+			needs = append(needs, need{label: spaceNeeded + fixture.Space, location: SpaceDir(fixture.Space)})
 		}
 	}
-	if slices.Contains(d.Variants, providerHang) {
+	if slices.Contains(s.Variants, scenario.VariantProviderHang) {
 		needs = append(needs, providerNeed(hangFixture))
 	}
 	return needs
@@ -91,22 +116,5 @@ func needsOf(
 func providerNeed(
 	name string,
 ) need {
-	return need{label: providerNeeded + name, location: path.Join(providersDir, name+scriptSuffix)}
-}
-
-func read(
-	scenarios fs.FS,
-	name string,
-) (
-	declared declaration,
-	err error,
-) {
-	data, err := fs.ReadFile(scenarios, name)
-	if err != nil {
-		return declaration{}, fmt.Errorf("read scenario %s: %w", name, err)
-	}
-	if err = yaml.Unmarshal(data, &declared); err != nil {
-		return declaration{}, fmt.Errorf("parse scenario %s: %w", name, err)
-	}
-	return declared, nil
+	return need{label: providerNeeded + name, location: ProviderScript(name)}
 }
