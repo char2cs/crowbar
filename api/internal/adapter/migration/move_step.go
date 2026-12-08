@@ -49,7 +49,7 @@ func (s moveStep) plan(
 	ctx context.Context,
 	env migrate.Env,
 ) (
-	items []moveItem,
+	items []moveEntry,
 	err error,
 ) {
 	present, err := legacyStorePresent(env.Home)
@@ -110,7 +110,7 @@ func (s moveStep) pending(
 func (s moveStep) write(
 	ctx context.Context,
 	cp *migrate.Checkpoints,
-	item moveItem,
+	item moveEntry,
 ) error {
 	if cp.Done(item.key) {
 		return nil

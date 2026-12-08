@@ -6,7 +6,7 @@ func planMoves(
 	targets moveTargets,
 	pending []movePending,
 ) (
-	items []moveItem,
+	items []moveEntry,
 ) {
 	for _, p := range pending {
 		items = append(items, planMove(targets, p))
@@ -18,15 +18,15 @@ func planMove(
 	targets moveTargets,
 	p movePending,
 ) (
-	item moveItem,
+	item moveEntry,
 ) {
 	folder, migrated := targets.folderOf(p.move.To)
 	if !migrated {
-		return moveItem{key: skippedMoveKeyPrefix + p.thread.String(), counts: migrate.Counts{countMovesDropped: 1}}
+		return moveEntry{key: skippedMoveKeyPrefix + p.thread.String(), counts: migrate.Counts{countMovesDropped: 1}}
 	}
 	counts := migrate.Counts{countMovesRequested: 1}
 	if p.move.dropped {
 		counts[countLegacyMoveField] = 1
 	}
-	return moveItem{key: moveKeyPrefix + p.thread.String(), counts: counts, thread: p.thread, folder: folder}
+	return moveEntry{key: moveKeyPrefix + p.thread.String(), counts: counts, thread: p.thread, folder: folder}
 }
