@@ -194,6 +194,7 @@ func TestLauncherDrivesTheShellThroughItsSocket(t *testing.T) {
 	}{
 		{name: "key", act: func(s variant.Shell) error { return s.Keys.Key(ctx, "mod+n") }, want: `"chord":"mod+n"`},
 		{name: "type", act: func(s variant.Shell) error { return s.Keys.Type(ctx, "hi") }, want: `"text":"hi"`},
+		{name: "click", act: func(s variant.Shell) error { return s.Clicks.Click(ctx, "projects-retry", "right", 2) }, want: `"target":"projects-retry"`},
 		{name: "clock", act: func(s variant.Shell) error { return s.Clock.Advance(ctx, 1500*time.Millisecond) }, want: `"millis":1500`},
 		{name: "eval", act: func(s variant.Shell) error { return s.Panes.Eval(ctx, "Send", "1+1") }, want: `"script":"1+1"`},
 	}

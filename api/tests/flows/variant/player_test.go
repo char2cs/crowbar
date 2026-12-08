@@ -3,6 +3,7 @@ package variant_test
 import (
 	"context"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -128,6 +129,15 @@ func (r *rig) Key(
 	return r.record("key:" + chord)
 }
 
+func (r *rig) Click(
+	_ context.Context,
+	target string,
+	button string,
+	count int,
+) error {
+	return r.record("click:" + target + ":" + button + ":" + strconv.Itoa(count))
+}
+
 func (r *rig) Type(
 	_ context.Context,
 	text string,
@@ -226,7 +236,7 @@ func (r *rig) Open(
 	if err := r.record("open"); err != nil {
 		return variant.Session{}, err
 	}
-	shell := variant.Shell{Keys: r, Panes: r, Clock: r, Restarter: r, Snapshots: r}
+	shell := variant.Shell{Keys: r, Clicks: r, Panes: r, Clock: r, Restarter: r, Snapshots: r}
 	if r.shellless {
 		shell = variant.Shell{}
 	}

@@ -1,0 +1,139 @@
+use gpui::{AnyWindowHandle, App, Window};
+
+use crate::automation::click::Click;
+use crate::automation::outcome::Outcome;
+
+pub(crate) fn click(
+    window: AnyWindowHandle,
+    click: &Click,
+    cx: &mut App,
+) -> Outcome {
+    let Some(presses) = click.presses() else {
+        return Outcome::failed(format!("{:?} is not a click count", click.count));
+    };
+    let landed = window.update(cx, |_, window, cx| land(window, (click, presses), cx));
+    cx.refresh_windows();
+    match landed {
+        Ok(Some(())) => Outcome::Done,
+        Ok(None) => Outcome::failed(format!("{:?} is not rendered", click.target)),
+        Err(error) => Outcome::failed(error),
+    }
+}
+
+fn land(
+    window: &mut Window,
+    (click, presses): (&Click, usize),
+    cx: &mut App,
+) -> Option<()> {
+    let at = ui::ClickTargets::find(&click.target, window, cx)?;
+    window.dispatch_event(Click::moved(at), cx);
+    for press in 1..=presses {
+        window.dispatch_event(click.down(at, press), cx);
+        window.dispatch_event(click.up(at, press), cx);
+    }
+    Some(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use gpui::{
+        Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
+        ParentElement as _, Render, Styled as _, TestAppContext, div,
+    };
+
+    use super::*;
+    use crate::automation::click_button::ClickButton;
+
+    type Heard = Rc<RefCell<Vec<(MouseButton, usize)>>>;
+
+    struct Pad {
+        heard: Heard,
+    }
+
+    impl Render for Pad {
+        fn render(
+            &mut self,
+            _: &mut Window,
+            cx: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            let button = ui::Button::new("go", "Go");
+            div()
+                .size_full()
+                .flex()
+                .items_start()
+                .on_any_mouse_down(cx.listener(|pad, event, _, _| pad.record(event)))
+                .child(button)
+        }
+    }
+
+    impl Pad {
+        fn record(
+            &self,
+            event: &MouseDownEvent,
+        ) {
+            let heard = (event.button, event.click_count);
+            self.heard.borrow_mut().push(heard);
+        }
+    }
+
+    fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Heard) {
+        cx.update(|cx| {
+            cx.set_global(ui::Theme::default());
+            cx.set_global(ui::Motion::default());
+            ui::Modality::install(cx);
+        });
+        let heard = Heard::default();
+        let seen = Rc::clone(&heard);
+        let window = cx.add_window(move |_, _| Pad { heard: seen });
+        (window.into(), heard)
+    }
+
+    fn click_on(
+        target: &str,
+        button: ClickButton,
+        count: Option<u8>,
+    ) -> Click {
+        Click {
+            target: target.into(),
+            button,
+            count,
+        }
+    }
+
+    #[gpui::test]
+    fn a_click_presses_and_releases_per_count_with_the_button_asked(cx: &mut TestAppContext) {
+        let cases = [
+            (ClickButton::Left, None, vec![(MouseButton::Left, 1)]),
+            (
+                ClickButton::Right,
+                Some(2),
+                vec![(MouseButton::Right, 1), (MouseButton::Right, 2)],
+            ),
+        ];
+        for (button, count, expected) in cases {
+            let (window, heard) = open(cx);
+            let outcome = cx.update(|cx| click(window, &click_on("go", button, count), cx));
+            assert_eq!(outcome, Outcome::Done, "{button:?} {count:?}");
+            assert_eq!(*heard.borrow(), expected, "{button:?} {count:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_click_that_cannot_land_is_an_error_naming_the_id_or_the_count(cx: &mut TestAppContext) {
+        let cases = [
+            ("missing", None, "\"missing\" is not rendered"),
+            ("go", Some(3), "Some(3) is not a click count"),
+            ("go", Some(0), "Some(0) is not a click count"),
+        ];
+        let (window, heard) = open(cx);
+        for (target, count, message) in cases {
+            let outcome =
+                cx.update(|cx| click(window, &click_on(target, ClickButton::Left, count), cx));
+            assert_eq!(outcome, Outcome::failed(message), "{target} {count:?}");
+        }
+        assert!(heard.borrow().is_empty(), "nothing pressed");
+    }
+}

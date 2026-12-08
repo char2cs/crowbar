@@ -22,6 +22,8 @@ func TestStepValidate(t *testing.T) {
 	}{
 		{name: "key", step: scenario.Step{Key: "mod+n"}, declared: all},
 		{name: "type", step: scenario.Step{Type: "hello"}, declared: all},
+		{name: "click", step: scenario.Step{Click: &scenario.Click{Target: "projects-retry"}}, declared: all},
+		{name: "click without a target", step: scenario.Step{Click: &scenario.Click{}}, declared: all, wantErr: scenario.ErrMissingField},
 		{name: "post", step: scenario.Step{Post: &scenario.Call{Action: "thread.send"}}, declared: all},
 		{name: "get", step: scenario.Step{Get: &scenario.Call{Action: "thread.get"}}, declared: all},
 		{name: "cli", step: scenario.Step{CLI: &scenario.CLICall{Args: []string{"pair"}}}, declared: all},

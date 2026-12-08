@@ -1,8 +1,11 @@
+mod click;
+mod click_button;
 mod driven_clock;
 mod driver;
 mod frame;
 mod input;
 mod job;
+mod mouse;
 mod outcome;
 mod pane;
 mod protocol;

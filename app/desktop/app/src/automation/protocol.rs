@@ -19,6 +19,8 @@ fn id_of(line: &str) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::automation::click::Click;
+    use crate::automation::click_button::ClickButton;
     use crate::automation::request::Request;
 
     #[test]
@@ -45,6 +47,34 @@ mod tests {
             (r#"{"id":5,"op":"screenshot"}"#, 5, Request::Screenshot),
             (r#"{"id":11,"op":"snapshot"}"#, 11, Request::Snapshot),
             (r#"{"id":6,"op":"quit"}"#, 6, Request::Quit),
+        ];
+        for (line, id, request) in cases {
+            let frame = parse(line).unwrap();
+            assert_eq!((frame.id, frame.request), (id, request), "{line}");
+        }
+    }
+
+    #[test]
+    fn click_operations_parse_with_their_target_and_options() {
+        let cases: Vec<(&str, u64, Request)> = vec![
+            (
+                r#"{"id":9,"op":"click","target":"projects-retry"}"#,
+                9,
+                Request::Click(Click {
+                    target: "projects-retry".into(),
+                    button: ClickButton::Left,
+                    count: None,
+                }),
+            ),
+            (
+                r#"{"id":10,"op":"click","target":"row","button":"right","count":2}"#,
+                10,
+                Request::Click(Click {
+                    target: "row".into(),
+                    button: ClickButton::Right,
+                    count: Some(2),
+                }),
+            ),
         ];
         for (line, id, request) in cases {
             let frame = parse(line).unwrap();

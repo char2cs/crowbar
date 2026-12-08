@@ -169,6 +169,24 @@ impl Button {
     fn enabled(&self) -> bool {
         !(self.disabled || self.loading)
     }
+
+    fn icon_element(
+        &self,
+        colors: &Colors,
+        default_size: Pixels,
+    ) -> Option<Icon> {
+        let size = self.icon_size.unwrap_or(default_size);
+        let color = self.content_color(colors);
+        self.icon
+            .map(|name| Icon::new(name).size(size).color(color))
+    }
+
+    fn spinner(
+        &self,
+        colors: &Colors,
+    ) -> Option<Div> {
+        self.loading.then(|| indicator(&self.id, colors, self.size))
+    }
 }
 
 impl RenderOnce for Button {
@@ -181,19 +199,18 @@ impl RenderOnce for Button {
         let palette = &theme.palette(self.surface);
         let colors = Colors::resolve(self.variant, palette, theme.appearance());
         let (ring, enabled) = (focus_ring(palette), self.enabled());
+        #[cfg(feature = "automation")]
+        let target = self.id.clone();
         let hover = hover::track(&self.id, Pose::Off, window, cx);
         let focus = or_kept(self.focus.clone(), &self.id, window, cx);
         let rung = crate::Modality::rings(&focus, window, cx);
         let colors = colors.inked(&hover, (window, &*cx));
         let background = colors.fill(&hover, (window, cx));
-        let content = self.content_color(&colors);
         let (height, text, icon_size) = self.size.sized(ControlScale::of(window));
-        let icon_size = self.icon_size.unwrap_or(icon_size);
-        let icon = (self.icon.map(Icon::new)).map(|icon| icon.size(icon_size).color(content));
-        let spinner = self
-            .loading
-            .then(|| indicator(&self.id, &colors, self.size));
-        self.frame(&colors, background, (height, text))
+        let icon = self.icon_element(&colors, icon_size);
+        let spinner = self.spinner(&colors);
+        let button = self
+            .frame(&colors, background, (height, text))
             .font_family(theme.ui_family())
             .relative()
             .id(self.id)
@@ -214,7 +231,10 @@ impl RenderOnce for Button {
             .children(spinner)
             .when_some(self.on_click.filter(|_| enabled), |d, handler| {
                 d.on_click(handler)
-            })
+            });
+        #[cfg(feature = "automation")]
+        let button = button.child(crate::foundation::ClickTargets::tracker(&target));
+        button
     }
 }
 
