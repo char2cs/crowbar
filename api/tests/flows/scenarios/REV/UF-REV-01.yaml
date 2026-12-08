@@ -1,0 +1,80 @@
+id: UF-REV-01
+surfaces: [api]
+variants: [steady, ext-off, ext-on-after-off, ext-crash]
+given:
+  - space: main
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
+when:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a140000-0000-4000-8000-000000000001
+        provider: claude
+        ownWorktree: true
+        branch: feature/review
+      expect: {status: 201}
+  - get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a140000-0000-4000-8000-000000000001
+    capture: {workspaceId: /workspaceId}
+  - post:
+      action: document.put
+      args: {workspaceId: "${workspaceId}", path: notes.txt, content: "alpha\nbeta\n"}
+      expect: {status: 200}
+  - post:
+      action: chat.git.stage
+      args: {chatId: 7a140000-0000-4000-8000-000000000001, paths: [notes.txt]}
+      expect: {status: 200}
+  - post:
+      action: chat.git.commit
+      args: {chatId: 7a140000-0000-4000-8000-000000000001, subject: add-notes}
+      expect: {status: 200}
+  - post:
+      action: document.put
+      args: {workspaceId: "${workspaceId}", path: README.md, content: "edited line\n"}
+      expect: {status: 200}
+then:
+  - get:
+      action: chat.review.get
+      args: {chatId: 7a140000-0000-4000-8000-000000000001}
+      expect: {status: 200}
+  - get:
+      action: chat.review.files
+      args: {chatId: 7a140000-0000-4000-8000-000000000001}
+      expect: {status: 200}
+  - get:
+      action: chat.review.outline
+      args: {chatId: 7a140000-0000-4000-8000-000000000001}
+      expect: {status: 200}
+  - get:
+      action: chat.review.patch
+      args: {chatId: 7a140000-0000-4000-8000-000000000001, path: notes.txt}
+      expect: {status: 200}
+  - get:
+      action: chat.review.contents
+      args: {chatId: 7a140000-0000-4000-8000-000000000001, path: notes.txt}
+      expect: {status: 200}
+  - get:
+      action: chat.review.contents
+      args: {chatId: 7a140000-0000-4000-8000-000000000001, path: README.md}
+      expect: {status: 200}
+  - get:
+      action: chat.review.get
+      args: {chatId: 7a140000-0000-4000-8000-000000000001}
+      expect: {status: 200}
