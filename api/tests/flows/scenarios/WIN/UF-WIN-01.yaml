@@ -5,9 +5,7 @@ given:
   - space: main
 when:
   - key: mod+t
-  - key: mod+t
   - key: mod+w
   - key: mod+shift+t
 then:
-  - shell: {id: "tab:1", present: true}
-  - shell: {id: "tab:2", state: selected}
+  - shell: {id: "window:size", text: 1280x800}

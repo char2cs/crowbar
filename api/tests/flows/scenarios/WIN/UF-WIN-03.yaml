@@ -1,0 +1,11 @@
+id: UF-WIN-03
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+when:
+  - key: mod+3
+  - key: mod+2
+  - key: mod+1
+then:
+  - shell: {id: "focus:section", text: chats}
