@@ -20,7 +20,10 @@ mod tests {
     #[test]
     fn the_view_searches_the_spaces_of_the_shared_state() {
         let (state, _) = state();
-        let view = SidebarView::new(Hub::new(state, Arc::new(|| {})), SettingsSlot::default());
+        let view = SidebarView::new(
+            Hub::new(state, Arc::new(|| {})),
+            (SettingsSlot::default(), crate::live::Follower::MAIN),
+        );
         let names: Vec<String> = view
             .search_spaces()
             .into_iter()

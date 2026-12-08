@@ -16,8 +16,8 @@ pub use editing::documents::Documents;
 pub use editing::language_servers::LanguageServers;
 pub use error::{Error, Result};
 pub use live::{
-    BookError, BookFuture, ChangeSignal, DraftThread, HostBook, HostDesk, HostNotes, HostSpec,
-    Note, Outcome, OutcomeSink, PairingRequest,
+    BookError, BookFuture, ChangeSignal, DraftThread, Follower, HostBook, HostDesk, HostNotes,
+    HostSpec, Note, Outcome, OutcomeSink, PairingRequest,
 };
 pub use sidebar_commands::{
     FileDone, FileError, Overwrite, SidebarCommands, TemplateOutcome, ViewedMarks,

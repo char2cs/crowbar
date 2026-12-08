@@ -86,7 +86,6 @@ fn start(
     native::float::install(cx);
     #[cfg(target_os = "linux")]
     adapters::key_places::install(cx);
-    quitting::quit_with_last_window(cx, |cx| cx.quit());
     let memory = WindowMemory::new(&options.state_dir().join("window.json"));
     let window_options = memory.options(cx);
     let opened = cx.open_window(window_options, |window, cx| {
@@ -102,7 +101,10 @@ fn start(
         view
     });
     match opened {
-        Ok(window) => app_menu::install(cx, window),
+        Ok(window) => {
+            quitting::quit_with_window(cx, window.window_id(), |cx| cx.quit());
+            app_menu::install(cx, window);
+        },
         Err(error) => return quit_after(cx, &error, "could not open the window"),
     }
     cx.activate(true);

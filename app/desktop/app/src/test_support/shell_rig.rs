@@ -2,7 +2,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use layout::{Edge, Placement};
-use panehost::VisiblePane;
+use panehost::{PaneWindow, VisiblePane};
 use protocol::PaneId;
 use webview::{Bounds, MockPlatform, ParentWindow};
 
@@ -119,8 +119,8 @@ pub(crate) fn covered_chat(rig: &mut ShellRig) -> PaneId {
         covered: panehost::Covered::Everything,
         ..panehost::Overlays::default()
     };
-    rig.shell
-        .sync(ParentWindow::X11(9), (visible, &()), everything);
+    let main = PaneWindow::new(ParentWindow::X11(9), visible).with_overlays(everything);
+    rig.shell.sync((main, Vec::new()), &());
     let shot = webview::Snapshot::new((2, 1), vec![10, 20, 30, 255, 0, 0, 0, 0]);
     let view = rig.mock.live_views()[0];
     rig.mock.answer_capture(view, shot).unwrap();
@@ -138,8 +138,7 @@ pub(crate) fn resync(rig: &mut ShellRig) {
 pub(crate) fn sync_shown(shell: &mut ShellState) {
     let visible = visible(shell);
     shell.sync(
-        ParentWindow::X11(9),
-        (visible, &()),
-        panehost::Overlays::default(),
+        (PaneWindow::new(ParentWindow::X11(9), visible), Vec::new()),
+        &(),
     );
 }

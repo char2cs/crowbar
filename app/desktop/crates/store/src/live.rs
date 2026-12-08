@@ -13,14 +13,14 @@ pub use fleet::{BookError, BookFuture, HostBook, HostDesk, HostNotes, Note, Pair
 pub(crate) use fleet::{
     Dialled, Fleet, Provider, Roster, StreamControl, Surface, relay_for, slot_for,
 };
-pub use held::HostSpec;
 #[cfg(feature = "fake")]
 pub(crate) use held::PROJECTS_SCOPE;
 pub(crate) use held::{
-    ChatRecord, Entities, FileEntry, FolderRecord, HostSlot, IconCache, Item, LinkState,
-    OperationRecord, PanelState, PendingRow, PlacementAnswer, ProjectRecord, RepoRecord,
-    SettingsSlot, WorkspaceRecord,
+    ChatPanel, ChatRecord, Entities, Expansions, FileEntry, FolderRecord, Following, HostSlot,
+    IconCache, Item, LinkState, OperationRecord, PendingRow, PlacementAnswer, ProjectRecord,
+    RepoRecord, SettingsSlot, WorkspaceRecord,
 };
+pub use held::{Follower, HostSpec};
 pub use outcome::{Outcome, OutcomeSink};
 pub(crate) use panel_loader::{DocumentBody, FileTarget, ReloadTarget, load_directory, tree_path};
 pub(crate) use plan_error::PlanError;

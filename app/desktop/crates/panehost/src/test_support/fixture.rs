@@ -18,6 +18,7 @@ use crate::pane_host::LayoutSnapshot;
 use crate::pane_host::Overlays;
 use crate::pane_host::PaneHost;
 use crate::pane_host::PaneKinds;
+use crate::pane_host::PaneWindow;
 use crate::pane_host::VisiblePane;
 use crate::scheme::{DroppedFiles, PaneTables};
 use crate::slot::Config;
@@ -60,15 +61,25 @@ impl Fixture {
         (focused, keyboard): (Option<&str>, Keyboard),
     ) -> Vec<HostEvent> {
         self.layout = layout;
-        let snapshot = LayoutSnapshot {
-            layout: &self.layout,
-            parent: WINDOW,
-            visible: visible.iter().map(|id| visible_pane(id)).collect(),
-            focused: focused.map(|id| PaneId::new(id).unwrap()),
-            keyboard,
-            overlays: Overlays::default(),
-            kinds: &(),
-        };
+        let snapshot = LayoutSnapshot::from_layout(&self.layout, window(WINDOW, visible))
+            .with_focus(focused.map(|id| PaneId::new(id).unwrap()))
+            .with_keyboard(keyboard);
+        synced(&mut self.host, &snapshot)
+    }
+
+    pub(crate) fn sync_windows(
+        &mut self,
+        panes: &[PaneInstance],
+        mut windows: Vec<PaneWindow>,
+        (focused, keyboard): (Option<&str>, Keyboard),
+    ) -> Vec<HostEvent> {
+        self.layout = layout_of(panes, focused);
+        let others = windows.split_off(1);
+        let key = windows.pop().expect("a key window");
+        let mut snapshot = LayoutSnapshot::from_layout(&self.layout, key)
+            .with_focus(focused.map(|id| PaneId::new(id).unwrap()))
+            .with_keyboard(keyboard);
+        snapshot.others = others;
         synced(&mut self.host, &snapshot)
     }
 
@@ -79,15 +90,14 @@ impl Fixture {
         overlays: Overlays,
     ) -> Vec<HostEvent> {
         self.layout = layout_of(panes, visible.first().copied());
-        let visible = visible.iter().map(|id| visible_pane(id)).collect();
         let focus = self
             .layout
             .showing("")
             .and_then(|tab| tab.focused().cloned());
-        let snapshot = LayoutSnapshot::from_layout(&self.layout, WINDOW, visible)
+        let main = window(WINDOW, visible).with_overlays(overlays);
+        let snapshot = LayoutSnapshot::from_layout(&self.layout, main)
             .with_focus(focus)
-            .with_keyboard(Keyboard::Pane)
-            .with_overlays(overlays);
+            .with_keyboard(Keyboard::Pane);
         synced(&mut self.host, &snapshot)
     }
 
@@ -98,10 +108,9 @@ impl Fixture {
         overlays: Overlays,
     ) -> Vec<HostEvent> {
         self.layout = layout_of(panes, focused);
-        let visible = vec![visible_pane("p1")];
-        let snapshot = LayoutSnapshot::from_layout(&self.layout, WINDOW, visible)
-            .with_focus(focused.map(|id| PaneId::new(id).unwrap()))
-            .with_overlays(overlays);
+        let main = window(WINDOW, &["p1"]).with_overlays(overlays);
+        let snapshot = LayoutSnapshot::from_layout(&self.layout, main)
+            .with_focus(focused.map(|id| PaneId::new(id).unwrap()));
         synced(&mut self.host, &snapshot)
     }
 
@@ -112,12 +121,11 @@ impl Fixture {
         kinds: &dyn PaneKinds,
     ) -> Vec<HostEvent> {
         self.layout = layout_of(panes, None);
-        let visible = visible.iter().map(|id| visible_pane(id)).collect();
         let focus = self
             .layout
             .showing("")
             .and_then(|tab| tab.focused().cloned());
-        let snapshot = LayoutSnapshot::from_layout(&self.layout, WINDOW, visible)
+        let snapshot = LayoutSnapshot::from_layout(&self.layout, window(WINDOW, visible))
             .with_focus(focus)
             .with_kinds(kinds);
         synced(&mut self.host, &snapshot)
@@ -199,6 +207,13 @@ fn synced(
     report.events
 }
 
+pub(crate) fn window(
+    parent: ParentWindow,
+    visible: &[&str],
+) -> PaneWindow {
+    PaneWindow::new(parent, visible.iter().map(|id| visible_pane(id)).collect())
+}
+
 fn visible_pane(id: &str) -> VisiblePane {
     VisiblePane::whole(PaneId::new(id).unwrap(), bounds(), rounded_top_left())
 }
@@ -258,7 +273,7 @@ fn layout_of(
     layout
 }
 
-const WINDOW: ParentWindow = ParentWindow::X11(1);
+pub(crate) const WINDOW: ParentWindow = ParentWindow::X11(1);
 
 pub(crate) fn pane_type(
     id: &str,

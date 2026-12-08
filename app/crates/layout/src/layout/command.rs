@@ -32,6 +32,12 @@ pub enum Command {
     ActivateTab {
         tab: TabId,
     },
+    FloatTab {
+        tab: TabId,
+    },
+    DockTab {
+        tab: TabId,
+    },
     MoveTab {
         tab: TabId,
         to_index: usize,
@@ -158,6 +164,7 @@ pub enum Command {
     OpenComposed {
         pane: PaneId,
         tab: TabId,
+        floating: bool,
     },
 }
 
@@ -167,6 +174,8 @@ impl Command {
         !matches!(
             self,
             Self::ActivateTab { .. }
+                | Self::FloatTab { .. }
+                | Self::DockTab { .. }
                 | Self::FocusPane { .. }
                 | Self::PreviewPane { .. }
                 | Self::KeepPane { .. }
@@ -213,6 +222,7 @@ mod tests {
             Command::OpenComposed {
                 pane: PaneId::new("a").unwrap(),
                 tab,
+                floating: false,
             },
             Command::MoveTab { tab, to_index: 0 },
             Command::PinTab { tab },
@@ -295,11 +305,13 @@ mod tests {
         ]
     }
 
-    fn view_only() -> [Command; 8] {
+    fn view_only() -> [Command; 10] {
         let pane = PaneId::new("a").unwrap();
         let tab = TabId(1);
         [
             Command::ActivateTab { tab },
+            Command::FloatTab { tab },
+            Command::DockTab { tab },
             Command::FocusPane { pane: pane.clone() },
             Command::ResizeSplit {
                 tab,

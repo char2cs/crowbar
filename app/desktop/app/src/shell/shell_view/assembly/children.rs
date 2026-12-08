@@ -4,8 +4,8 @@ use std::sync::Arc;
 use gpui::{AppContext as _, Context, Entity, Window};
 use layoutview::LayoutView;
 use ptysession::TerminalSessions;
-use sidebar::Preferences;
-use sidebarview::Sidebar;
+use sidebar::{Preferences, Scope};
+use sidebarview::{Sidebar, Wiring};
 use viewtabs::TabBar;
 
 use super::built::Built;
@@ -31,8 +31,10 @@ use crate::panes::terminals::terminal_panes::TerminalPanes;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::inbox::sidebar_requests::SidebarRequests;
 use crate::shell::inbox::startup_requests::StartupRequests;
+use crate::shell::shell_state::host::seat::Seat;
 use crate::shell::shell_view::assembly::shell_parts;
-use crate::shell::shell_view::assembly::workspace::{StageViews, Workspace};
+use crate::shell::shell_view::assembly::stage::Stage;
+use crate::shell::shell_view::assembly::workspace::Workspace;
 use crate::shell::shell_view::settings::settings_source::{
     open_settings_backend, settings_builder,
 };
@@ -70,11 +72,13 @@ pub(crate) fn build_panes<V: 'static>(
     let view_source = Rc::clone(&source);
     let layout = cx.new(|_| LayoutView::with_clock(view_source, clock));
     let frozen = cx.new(|_| FrozenLayer::default());
-    let workspace = workspace_of((tabs.clone(), layout.clone(), frozen.clone()), data, cx);
+    let stage = cx.new(|_| Stage::new(layout.clone(), frozen.clone()));
+    let workspace = workspace_of((tabs.clone(), stage.clone()), data, cx);
     Panes {
         layout,
         frozen,
         tabs,
+        stage,
         workspace,
         source,
     }
@@ -107,7 +111,7 @@ fn native_of(wiring: PaneWiring<'_>) -> NativePanes {
 }
 
 fn workspace_of<V: 'static>(
-    panes: StageViews,
+    panes: (Entity<TabBar>, Entity<Stage>),
     data: &Rc<store::Store>,
     cx: &mut Context<'_, V>,
 ) -> Entity<Workspace> {
@@ -151,21 +155,16 @@ pub(crate) fn build_sidebar<V: 'static>(
     wiring: &SidebarWiring<'_>,
     cx: &mut Context<'_, V>,
 ) -> Entity<Sidebar> {
-    let view = Rc::new(wiring.data.view());
+    let view = Rc::new(wiring.data.view(store::Follower::MAIN));
     let sink = Rc::new(SidebarRequests {
         requests: wiring.requests.clone(),
-        data: wiring.data.commands(),
+        data: wiring.data.commands(store::Follower::MAIN),
+        seat: Seat::Main,
     });
     let preferences = preferences_or_default(wiring.preferences.load());
     let workspace = wiring.workspace.clone();
-    cx.new(|cx| {
-        Sidebar::new(
-            view as Rc<dyn sidebar::Source>,
-            sink,
-            workspace.into(),
-            (preferences, cx),
-        )
-    })
+    let parts: Wiring = (view, sink, workspace.into());
+    cx.new(|cx| Sidebar::new(parts, (Scope::Window, preferences, cx)))
 }
 
 pub(crate) fn build_startup<V: 'static>(
@@ -228,6 +227,7 @@ pub(crate) fn build_children<V: 'static>(
         backdrop: cx.new(|_| Backdrop::default()),
         tabs: panes.tabs,
         workspace: panes.workspace,
+        stage: panes.stage,
         source: panes.source,
         notices: sidebar.read(cx).toast_queue(),
         sidebar,
@@ -306,7 +306,7 @@ mod tests {
             let source = Rc::clone(&panes.read(cx).source);
             source
                 .native()
-                .follow((state.layout(), ""), &keymap::Keymap::defaults());
+                .follow((state.layout(), None), &keymap::Keymap::defaults());
             source.native().data_changed(cx);
         });
         let kept = memory_drafts(&drafts).get(URI).is_some();

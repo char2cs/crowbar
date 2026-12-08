@@ -13,7 +13,7 @@ pub use explorer::{
 };
 pub use frame::{
     DockSide, KeyStep, Mode, Panel, PeekZone, Preferences, Presentation, ResizeDrag, ResizeKey,
-    Resizing, Visibility,
+    Resizing, Scope, Visibility,
 };
 pub use shell::{
     ActiveSpace, Activity, AfterMerge, AvatarTint, ChangedFile, ChangedRow, Changes, ChangesSource,

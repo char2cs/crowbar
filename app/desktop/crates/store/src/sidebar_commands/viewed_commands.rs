@@ -38,7 +38,10 @@ impl SidebarCommands {
         &self,
         changes: &[(String, Option<String>)],
     ) {
-        let Some(chat) = self.hub.read(|state| state.panels.chat.clone()) else {
+        let chat = self
+            .hub
+            .read(|state| state.panels.chat_of(self.follower).map(str::to_owned));
+        let Some(chat) = chat else {
             return;
         };
         self.set_review_viewed(&chat, changes);

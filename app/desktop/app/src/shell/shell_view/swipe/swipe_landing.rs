@@ -47,7 +47,7 @@ impl ShellView {
         let Some(live) = &self.pane_area.swipes.live else {
             return;
         };
-        let shown = self.state.showing();
+        let shown = self.state.docked_showing();
         let group = shown.and_then(|tab| tab.group_of(&live.group));
         let kept = group.is_some_and(|group| group.chat() == Some(&live.group));
         if !kept || self.swipe_blocked(cx) {
@@ -95,7 +95,7 @@ impl ShellView {
         &self,
         group: &PaneId,
     ) -> Option<Command> {
-        let shown = self.state.showing()?;
+        let shown = self.state.docked_showing()?;
         if shown.group_of(group).is_some() {
             return None;
         }

@@ -72,7 +72,10 @@ impl SidebarCommands {
         failing: impl FnOnce(Plan) -> Plan,
         make: impl FnOnce(&FileTarget) -> (Call, Vec<String>),
     ) -> Result<(), Error> {
-        let target = self.hub.read(file_target::of).map_err(Error::from)?;
+        let target = self
+            .hub
+            .read(|state| file_target::of(state, self.follower))
+            .map_err(Error::from)?;
         let (call, mut directories) = make(&target);
         directories.dedup();
         let plan = failing(Plan::of(&target.host, vec![call]));
@@ -150,7 +153,10 @@ impl SidebarCommands {
         &self,
         path: &str,
     ) -> Result<(), Error> {
-        let target = self.hub.read(file_target::of).map_err(Error::from)?;
+        let target = self
+            .hub
+            .read(|state| file_target::of(state, self.follower))
+            .map_err(Error::from)?;
         let client = self
             .hub
             .read(|state| state.client_of_chat(&target.chat))

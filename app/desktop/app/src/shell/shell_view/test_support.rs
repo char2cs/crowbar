@@ -130,7 +130,7 @@ pub(super) fn switch_to(
     let shell = opened.shell.clone();
     shell.update_in(&mut opened.window, |shell, _, cx| {
         let chosen = sidebar::Command::SelectProject(sidebar::ProjectId::from(space));
-        sidebar::Sink::dispatch(&shell.data.commands(), chosen).unwrap();
+        sidebar::Sink::dispatch(&shell.data.commands(store::Follower::MAIN), chosen).unwrap();
         shell.on_data_changed(cx);
     });
     opened.window.run_until_parked();

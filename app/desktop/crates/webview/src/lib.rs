@@ -13,7 +13,7 @@ pub use alert::{AlertButton, AlertRequest, AlertRole};
 pub use backend::{
     AlertAsking, BrowsingData, CaretBlink, CaretReport, ChosenButton, ChosenEntry, ChosenFiles,
     ColorScheme, DesktopSettings, FileChoosing, HostConfig, MenuPopping, MotionReport, PageControl,
-    Platform, ViewCapture, ViewCutout, ViewFocus, ViewLayout, ViewLifecycle, ViewProbe,
+    Platform, ViewCapture, ViewCutout, ViewFocus, ViewLayout, ViewLifecycle, ViewParent, ViewProbe,
 };
 pub use chooser::{ChoiceKind, FileChoice, FileFilter};
 pub use error::{Error, Result};

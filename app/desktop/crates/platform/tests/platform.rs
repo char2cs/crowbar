@@ -47,6 +47,9 @@ mod appkit {
         crate::float_panel::a_float_panel_rides_its_owner_and_takes_the_pointer_only_on_its_cards(
             main_thread,
         )?;
+        crate::float_panel::a_pip_window_shows_on_every_space_after_the_app_is_left_and_so_do_its_floats(
+            main_thread,
+        )?;
         finds_a_nested_view_of_an_open_window_and_presents_it(main_thread)?;
         a_view_no_open_window_shows_is_not_found(main_thread)?;
         frosting_puts_one_blur_view_under_the_window_s_content(main_thread)?;

@@ -1,3 +1,7 @@
+mod unfolding;
+
+use crate::live::Follower;
+use crate::live::State;
 use crate::reads::files::followed_workspace_id;
 use crate::sidebar_commands::SidebarCommands;
 
@@ -17,15 +21,24 @@ impl SidebarCommands {
         &self,
         directory: &str,
     ) {
-        self.hub.edit_view(|state| {
-            let workspace = followed_workspace_id(state).to_owned();
-            state
-                .panels
-                .expansions
-                .of_mut(&workspace)
-                .retain(|open| !within(open, directory));
-        });
+        let follower = self.follower;
+        self.hub
+            .edit_view(|state| fold(state, (follower, directory)));
     }
+}
+
+fn fold(
+    state: &mut State,
+    (follower, directory): (Follower, &str),
+) {
+    let workspace = followed_workspace_id(state, follower).to_owned();
+    let Some(following) = state.panels.following_mut(follower) else {
+        return;
+    };
+    following
+        .expansions
+        .of_mut(&workspace)
+        .retain(|open| !within(open, directory));
 }
 
 #[cfg(test)]
@@ -41,12 +54,13 @@ mod tests {
 
     fn opened(directories: &[&str]) -> SidebarCommands {
         let (mut state, daemon) = state();
-        state.panels.follow(Some("hc".into()));
-        state
-            .panels
-            .expansions
-            .of_mut("hw")
-            .extend(directories.iter().map(|open| (*open).to_owned()));
+        state.panels.follow(Follower::MAIN, Some("hc".into()));
+        if let Some(following) = state.panels.following_mut(Follower::MAIN) {
+            following
+                .expansions
+                .of_mut("hw")
+                .extend(directories.iter().map(|open| (*open).to_owned()));
+        }
         let transport: Arc<dyn protocol::DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
         let hub = Hub::new(state, Arc::new(|| {}));
         SidebarCommands {
@@ -55,6 +69,7 @@ mod tests {
             handle: Handle::current(),
             outcome: Arc::new(|_| {}),
             files: Arc::new(FakeFiles::default()),
+            follower: Follower::MAIN,
         }
     }
 
@@ -70,9 +85,10 @@ mod tests {
     fn folded(directory: &str) -> Vec<String> {
         let commands = opened(&OPEN);
         commands.collapse_directory(directory);
-        let mut now: Vec<String> = commands
-            .hub
-            .read(|state| state.panels.expansions.paths("hw"));
+        let mut now: Vec<String> = commands.hub.read(|state| {
+            let following = state.panels.following(Follower::MAIN);
+            following.map_or_default(|following| following.expansions.paths("hw"))
+        });
         now.sort();
         now
     }

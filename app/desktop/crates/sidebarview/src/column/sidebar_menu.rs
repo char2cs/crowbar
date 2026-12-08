@@ -9,7 +9,6 @@ pub(crate) fn sidebar_menu(
     side: DockSide,
     reopen: MenuEntry,
 ) -> Vec<MenuEntry> {
-    let hide = MenuEntry::action("Hide Sidebar", Intent::HideSidebar);
     let creating = space.map(creating_entries).into_iter().flatten();
     let rest = [
         sends("Edit Theme…", Command::EditTheme),
@@ -19,7 +18,7 @@ pub(crate) fn sidebar_menu(
         MenuEntry::Separator,
         side_toggle(side),
     ];
-    [hide, MenuEntry::Separator]
+    [hide_entry(), MenuEntry::Separator]
         .into_iter()
         .chain(creating)
         .chain(rest)
@@ -27,6 +26,10 @@ pub(crate) fn sidebar_menu(
 }
 
 const REOPEN: &str = "Reopen Closed Tab";
+
+fn hide_entry() -> MenuEntry {
+    MenuEntry::action("Hide Sidebar", Intent::HideSidebar)
+}
 
 fn reopen_entry() -> MenuEntry {
     sends(REOPEN, Command::ReopenClosedTab)
@@ -63,6 +66,9 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        if !self.scope.is_window_wide() {
+            return Self::pop_menu((vec![hide_entry()], at), window, cx);
+        }
         let space = self.data.active_project();
         let offered = (self.reopenable)(cx).then(reopen_entry);
         let reopen = offered.unwrap_or_else(|| MenuEntry::Unavailable {
@@ -265,6 +271,23 @@ mod tests {
         let at = under_the_mode_bar(cx);
         right_click(at, cx);
         asked(popped)
+    }
+
+    #[gpui::test]
+    fn a_chat_sidebar_menu_only_hides_the_sidebar(cx: &mut TestAppContext) {
+        let popped = answer_menus_with(cx, Some(vec![0]));
+        let (recorder, sidebar, cx) = open_chat(cx, DemoShell::rich());
+        sidebar.update_in(cx, Sidebar::toggle);
+        cx.run_until_parked();
+        context_press(cx, "sidebar-footer");
+        let menus = popped
+            .borrow()
+            .iter()
+            .map(|asked| menu_labels(&asked.entries))
+            .collect::<Vec<_>>();
+        assert_eq!(menus, [vec!["Hide Sidebar".to_owned()]]);
+        assert_eq!(hidden(&sidebar, cx), (Visibility::Closed, false));
+        assert_eq!(recorder.sent(), vec![]);
     }
 
     #[gpui::test]

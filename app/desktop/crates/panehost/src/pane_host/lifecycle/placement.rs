@@ -9,7 +9,7 @@ use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::stage::Stage;
-use crate::pane_host::reconcile::{Keyboard, Overlays, VisiblePane};
+use crate::pane_host::reconcile::{Keyboard, PaneWindow, VisiblePane};
 use crate::slot::{BLANK_URL, Request};
 use crate::slot::{Id, Slot};
 use crate::slot::{first_url, is_browser};
@@ -63,9 +63,9 @@ impl PaneHost {
 
     pub(crate) fn show(
         &mut self,
-        parent: ParentWindow,
+        window: &PaneWindow,
         visible: &VisiblePane,
-        (layout, overlays): (&Layout, &Overlays),
+        layout: &Layout,
     ) -> Result<()> {
         let Some(runtime) = self.panes.get(&visible.pane) else {
             return Ok(());
@@ -80,13 +80,17 @@ impl PaneHost {
             return Ok(());
         }
         match runtime.slot {
-            Some(slot) => self.place_slot(slot, visible.placement())?,
-            None => self.assign_slot(parent, &pane_type, (visible, layout))?,
+            Some(slot) => {
+                self.move_view(&visible.pane, window.parent)?;
+                self.place_slot(slot, visible.placement())?;
+            },
+            None => self.assign_slot(window.parent, &pane_type, (visible, layout))?,
         }
         let Some(runtime) = self.panes.get_mut(&visible.pane) else {
             return Ok(());
         };
         runtime.reveal();
+        let overlays = &window.overlays;
         let spared = overlays.spares(Some(&visible.pane));
         let cut = overlays.cut_for(&visible.bounds).filter(|_| !spared);
         runtime.shown_at = Some(visible.clone());
@@ -127,6 +131,7 @@ impl PaneHost {
             parent,
             kind,
             placement: visible.placement(),
+            background: self.looks.of(parent).background,
         };
         let slot_id = self.new_slot(request)?;
         let Some(slot) = self.pool.get(slot_id) else {
@@ -181,7 +186,7 @@ mod tests {
 
     use super::*;
     use crate::pane_host::LayoutSnapshot;
-    use crate::test_support::{Fixture, bounds, fixture, instance, register};
+    use crate::test_support::{Fixture, WINDOW, bounds, fixture, instance, register};
 
     const CASES: [&str; 2] = ["a new view", "the view it has"];
 
@@ -213,8 +218,8 @@ mod tests {
             opacity: 0.5,
         };
         for pass in CASES {
-            let visible = vec![shown.clone()];
-            let snapshot = LayoutSnapshot::from_layout(&f.layout, ParentWindow::X11(1), visible);
+            let main = PaneWindow::new(WINDOW, vec![shown.clone()]);
+            let snapshot = LayoutSnapshot::from_layout(&f.layout, main);
             assert!(f.host.sync(&snapshot).failure.is_none(), "{pass}");
             assert_eq!(placements(&f).last(), Some(&want), "{pass}");
         }

@@ -48,7 +48,7 @@ impl ShellView {
             Theme::wear(self.pane_area.window.window_id(), look, cx);
         }
         if !source.is_held() {
-            self.state.set_theme(themed);
+            self.sync(cx);
         }
         let blend = source.blend();
         self.theme_memory.applied = Some((source, themed, conditions));
@@ -58,6 +58,7 @@ impl ShellView {
             },
             None => backdrop.show(&space, conditions, cx),
         });
+        self.dress_pips(cx);
     }
 
     pub(crate) fn follow_slide(
@@ -277,7 +278,11 @@ mod tests {
         let sent = tokens_sent(&opened, accent_of(&second));
         opened.shell.update(&mut opened.window, |shell, _| {
             let select = Command::SelectProject(ProjectId::from("b"));
-            shell.data.commands().dispatch(select).expect("selected");
+            shell
+                .data
+                .commands(store::Follower::MAIN)
+                .dispatch(select)
+                .expect("selected");
         });
         opened.window.run_until_parked();
         pass(&mut opened, SLIDE);
@@ -302,7 +307,11 @@ mod tests {
         let sent = tokens_sent(&opened, accent_of(&second));
         opened.shell.update(&mut opened.window, |shell, _| {
             let select = Command::SelectProject(ProjectId::from("b"));
-            shell.data.commands().dispatch(select).expect("selected");
+            shell
+                .data
+                .commands(store::Follower::MAIN)
+                .dispatch(select)
+                .expect("selected");
         });
         opened.window.run_until_parked();
         assert_eq!(primary(&mut opened), ends[0], "nothing snaps");

@@ -8,7 +8,7 @@ mod toggle;
 
 pub use button::{Button, ButtonSize, ButtonVariant};
 pub use divider::{Axis, Sash, SashDrag, Separator};
-pub use drag::{DraggedFile, DraggedRow, drag_window, window_drag_strip};
+pub use drag::{DraggedFile, DraggedRow, drag_window, window_drag_strip, window_move_strip};
 pub use editor::{
     TextArea, TextAreaCondition, TextAreaSize, TextInput, TextInputEvent, TextInputStyle,
 };

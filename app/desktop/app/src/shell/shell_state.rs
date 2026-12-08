@@ -52,6 +52,9 @@ pub(crate) struct ShellState {
     serials: Serials,
     closed: ClosedHistory,
     pub(crate) keyboard: KeyboardOwner,
+    look: panehost::WindowLook,
+    seat: host::seat::Seat,
+    revealed: Vec<host::seat::Seat>,
     pages: BrowserPages,
     replies: Arc<Replies>,
     pending_loads: agent::pending_loads::PendingLoads,
@@ -69,6 +72,16 @@ impl std::fmt::Debug for ShellState {
     }
 }
 
+fn followers(layout: &layout::Layout) -> (BrowserIds, TerminalIds, Titles) {
+    let browsers = BrowserIds::default();
+    browsers.follow(layout);
+    let terminals = TerminalIds::default();
+    terminals.follow(layout);
+    let titles = Titles::default();
+    terminals.name_into(&titles);
+    (browsers, terminals, titles)
+}
+
 impl ShellState {
     pub(crate) fn new(
         host: PaneHost,
@@ -82,12 +95,7 @@ impl ShellState {
             unread,
             closed,
         } = store.load_or_quarantine()?.tidied();
-        let browsers = BrowserIds::default();
-        browsers.follow(&layout);
-        let terminals = TerminalIds::default();
-        terminals.follow(&layout);
-        let titles = Titles::default();
-        terminals.name_into(&titles);
+        let (browsers, terminals, titles) = followers(&layout);
         let closed = ClosedHistory::restored(closed);
         let serials = Serials::above(&layout).past(closed.tabs());
         Ok(Self {
@@ -108,6 +116,9 @@ impl ShellState {
             serials,
             closed,
             keyboard: KeyboardOwner::default(),
+            look: panehost::WindowLook::default(),
+            seat: host::seat::Seat::Main,
+            revealed: Vec::new(),
             pages: BrowserPages::default(),
             replies: Arc::default(),
             pending_loads: agent::pending_loads::PendingLoads::default(),
@@ -195,6 +206,7 @@ impl ShellState {
         command: Command,
     ) -> bool {
         let closing = ClosedHistory::closing(self.history.layout(), &command);
+        self.note_reveal(&command);
         let result = self.history.apply(command);
         if let Err(error) = &result {
             tracing::warn!(%error, "the layout refused a command");
@@ -281,11 +293,8 @@ mod tests {
             height: 300.0,
         };
         let shown = panehost::VisiblePane::whole(pane.clone(), bounds, webview::Corners::default());
-        rig.shell.sync(
-            webview::ParentWindow::X11(9),
-            (vec![shown], &()),
-            panehost::Overlays::default(),
-        );
+        let main = panehost::PaneWindow::new(webview::ParentWindow::X11(9), vec![shown]);
+        rig.shell.sync((main, Vec::new()), &());
     }
 
     enum Via {

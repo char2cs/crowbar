@@ -1,33 +1,37 @@
 use std::path::Path;
 
 use browser::PageUrl;
-use panehost::{HostEvent, Inbound, LayoutSnapshot, Overlays, PaneKinds, VisiblePane};
+use panehost::{HostEvent, Inbound, LayoutSnapshot, PaneKinds, PaneWindow};
 use protocol::PaneId;
-use webview::ParentWindow;
 
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_state::agent::page_document::page_document;
-use layout::Command;
+use layout::{Command, TabId};
 
 use crate::panes::content::pane_toast_change::PaneToastChange;
 use crate::shell::shell_state::host::event_commands::commands_for;
 use crate::shell::shell_state::host::outcome::Outcome;
 
+pub(crate) type FloatingWindows = Vec<(TabId, PaneWindow)>;
+
 impl ShellState {
     pub(crate) fn sync(
         &mut self,
-        parent: ParentWindow,
-        (visible, kinds): (Vec<VisiblePane>, &dyn PaneKinds),
-        overlays: Overlays,
+        (main, floating): (PaneWindow, FloatingWindows),
+        kinds: &dyn PaneKinds,
     ) -> Outcome {
+        let (key, others) = self.key_window(main.with_look(self.look.clone()), floating);
         let composing = || self.stage_composer().map(|composer| &composer.pane_id);
-        let spared = overlays.spared.as_ref();
+        let spared = key.overlays.spared.as_ref();
         let focus = spared.or_else(|| self.showing().and_then(layout::Tab::focused));
         let focus = focus.or_else(composing).cloned();
-        let snapshot = LayoutSnapshot::from_layout(self.history.layout(), parent, visible)
+        let snapshot = others.into_iter().fold(
+            LayoutSnapshot::from_layout(self.history.layout(), key),
+            LayoutSnapshot::with_window,
+        );
+        let snapshot = snapshot
             .with_focus(focus)
             .with_keyboard(self.keyboard.held())
-            .with_overlays(overlays)
             .with_kinds(kinds);
         let report = self.host.sync(&snapshot);
         if let Some(error) = report.failure {
@@ -219,7 +223,7 @@ mod tests {
     use panehost::IpcMessage;
     use protocol::{PaneFrame, PaneState, PaneTitle, encode};
     use serde_json::json;
-    use webview::Call;
+    use webview::{Call, ParentWindow};
 
     use super::*;
     use crate::panes::kinds::core_panes::chat_type;

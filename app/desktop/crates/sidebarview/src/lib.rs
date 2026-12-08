@@ -7,4 +7,4 @@ mod test_support;
 
 pub use column::SpaceBlend;
 pub use panels::FileGlyph;
-pub use sidebar::{Event, ReadoutRoom, Sidebar};
+pub use sidebar::{Event, ReadoutRoom, Sidebar, Wiring};

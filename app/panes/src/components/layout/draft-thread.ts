@@ -9,6 +9,7 @@ import { readDraft, writeDraft } from '@/features/agent/composer/lib/draft-persi
 import { uploadDraftFiles } from '@/features/agent/composer/lib/upload-draft-files'
 import { sendPrompt } from '@/features/agent/stores/chat-outbox'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import type { ChatPlacement } from '@/features/panes/types/pane'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat-presentation'
 
 export interface DraftSpec {
@@ -27,9 +28,10 @@ export interface DraftPrompt {
   permissionLevel?: PermissionLevel | ''
   presentation?: LandingChatPresentation
   files?: DraftFile[]
+  placement?: ChatPlacement
 }
 
-type FirstMessage = Omit<DraftPrompt, 'permissionLevel' | 'files'>
+type FirstMessage = Omit<DraftPrompt, 'permissionLevel' | 'files' | 'placement'>
 
 export function draftOfPane(paneId: string): DraftSpec | null {
   const { panes, views } = windowPaneStore.getState()
@@ -62,15 +64,17 @@ export async function finishDraftThread(
   typedSince: () => string,
 ): Promise<void> {
   useDraftSendingStore.setState({ [chatId]: true })
-  await handOverPrompt(draft, chatId, prompt, typedSince).finally(() => leaveDraft(draft, chatId))
+  await handOverPrompt(draft, chatId, prompt, typedSince).finally(() =>
+    leaveDraft(draft, chatId, prompt.placement),
+  )
 }
 
-function leaveDraft(draft: DraftSpec, chatId: string): void {
+function leaveDraft(draft: DraftSpec, chatId: string, placement?: ChatPlacement): void {
   useDraftSendingStore.setState({ [chatId]: false })
   holdDraftFiles(draft.draftId, [])
   forgetDraftPick(draft.draftId)
   if (stillShows(draft)) {
-    windowPaneStore.getState().paneActions.retargetPane(draft.paneId, chatId, null)
+    windowPaneStore.getState().paneActions.retargetPane(draft.paneId, chatId, null, placement)
   }
 }
 
@@ -80,7 +84,7 @@ async function handOverPrompt(
   prompt: DraftPrompt,
   typedSince: () => string,
 ): Promise<void> {
-  const { permissionLevel, files = [], ...message } = prompt
+  const { permissionLevel, files = [], placement: _, ...message } = prompt
   const before = readDraft(chatId)
   if (message.text) writeDraft(chatId, paragraphs([message.text, before]))
   const links = await uploadOrReport(draft.workspaceId, chatId, files)

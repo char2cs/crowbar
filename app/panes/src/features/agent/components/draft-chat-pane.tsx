@@ -14,7 +14,7 @@ import { promoteDraftThread } from '@/components/layout/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import { Button } from '@/components/ui/button'
 import { DndScope } from '@/features/agent/chat/dnd-scope'
-import { isSendKey } from '@/features/agent/chat/lib/send-key'
+import { isPipSendKey, isSendKey } from '@/features/agent/chat/lib/send-key'
 import { useNewThreadGreeting } from '@/features/agent/hooks/use-new-thread-greeting'
 import { ComposerActionButton } from '@/features/agent/composer/composer-action-button'
 import { DraftAttachments } from '@/features/agent/composer/draft-attachments'
@@ -47,6 +47,7 @@ import { useDraftFit } from '@/features/agent/hooks/use-draft-fit'
 import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
 import { PlusIcon } from '@/features/agent/shared/agent-icons'
 import { refusal } from '@/features/agent/stores/lib/outbox'
+import type { ChatPlacement } from '@/features/panes/types/pane'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/chrome-metrics'
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { fileNameOf } from '@/lib/desktop-file-upload'
@@ -118,14 +119,15 @@ function useDraftPromotion(
     writeDraft(chatId, rest ? `${prompt}\n\n${rest}` : prompt)
   }
 
-  const send = (raw: string) => {
+  const send = (raw: string, placement?: ChatPlacement) => {
     const prompt = raw.trim()
     if ((!prompt && files.length === 0) || sending) return
     const refused = refusal(prompt)
     setError(refused ?? '')
     if (refused) return
     editorRef.current?.clear()
-    const promoted = promoteDraftThread(paneId, { ...pick, files, text: prompt }, typedSince)
+    const message = { ...pick, files, placement, text: prompt }
+    const promoted = promoteDraftThread(paneId, message, typedSince)
     void promoted.then(
       (accepted) => !accepted && restore(prompt),
       () => restore(prompt),
@@ -217,9 +219,10 @@ function DraftDocument({
 }) {
   const sheetRef = useDraftFit(onHeight)
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>, readMarkdown: () => string) => {
-    if (!isSendKey(event)) return
+    const pip = isPipSendKey(event)
+    if (!pip && !isSendKey(event)) return
     event.preventDefault()
-    draft.send(readMarkdown())
+    draft.send(readMarkdown(), pip ? 'pip' : undefined)
   }
   return (
     <div className="thread-doc">

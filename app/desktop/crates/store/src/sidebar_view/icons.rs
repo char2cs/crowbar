@@ -33,7 +33,10 @@ mod tests {
         let (mut state, _) = state();
         let busy = IconTarget::Repo(RowId::from("rdo"));
         state.marking.insert(busy.clone());
-        let view = SidebarView::new(Hub::new(state, Arc::new(|| {})), SettingsSlot::default());
+        let view = SidebarView::new(
+            Hub::new(state, Arc::new(|| {})),
+            (SettingsSlot::default(), crate::live::Follower::MAIN),
+        );
         assert!(view.icon_busy(&busy), "a request for the repo's icon runs");
         let space = IconTarget::Space(ProjectId::from("p"));
         assert!(!view.icon_busy(&space), "none runs for the space's");

@@ -1,12 +1,12 @@
-use gpui::{App, AsyncApp};
+use gpui::{App, AsyncApp, WindowId};
 
-pub(crate) fn quit_with_last_window(
+pub(crate) fn quit_with_window(
     cx: &App,
+    main: WindowId,
     quit: impl Fn(&mut App) + 'static,
 ) {
-    cx.on_window_closed(move |cx, _| {
-        let last = cx.windows().is_empty();
-        last.then(|| quit(cx));
+    cx.on_window_closed(move |cx, closed| {
+        (closed == main).then(|| quit(cx));
     })
     .detach();
 }
@@ -60,16 +60,19 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_app_quits_once_its_last_window_closes(cx: &mut TestAppContext) {
+    fn the_app_quits_when_its_main_window_closes_even_with_floating_ones_left(
+        cx: &mut TestAppContext
+    ) {
         let quits = Rc::new(Cell::new(0));
         let heard = Rc::clone(&quits);
-        cx.update(|cx| quit_with_last_window(cx, move |_| heard.set(heard.get() + 1)));
-        let first = cx.add_window(|_, _| gpui::Empty);
-        let second = cx.add_window(|_, _| gpui::Empty);
-        close(first, cx);
-        assert_eq!(quits.get(), 0, "a window is left");
-        close(second, cx);
-        assert_eq!(quits.get(), 1, "the last one closed");
+        let main = cx.add_window(|_, _| gpui::Empty);
+        let floating = cx.add_window(|_, _| gpui::Empty);
+        let id = main.window_id();
+        cx.update(|cx| quit_with_window(cx, id, move |_| heard.set(heard.get() + 1)));
+        close(floating, cx);
+        assert_eq!(quits.get(), 0, "a floating window closed");
+        close(main, cx);
+        assert_eq!(quits.get(), 1, "the main window closed");
     }
 
     fn counter() -> (Rc<Cell<u32>>, impl Fn() + 'static) {

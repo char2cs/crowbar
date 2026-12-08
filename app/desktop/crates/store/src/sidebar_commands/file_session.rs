@@ -6,6 +6,7 @@ use serde_json::json;
 use crate::error::Result;
 use crate::live::DocumentBody;
 use crate::live::FileEntry;
+use crate::live::Follower;
 use crate::live::Hub;
 use crate::live::PlanError;
 use crate::live::{FileTarget, panel_loader::file_target};
@@ -40,8 +41,11 @@ pub(crate) struct FileSession {
 }
 
 impl FileSession {
-    pub(crate) fn of(hub: &Hub) -> std::result::Result<Self, PlanError> {
-        let target = hub.read(file_target::of)?;
+    pub(crate) fn of(
+        hub: &Hub,
+        follower: Follower,
+    ) -> std::result::Result<Self, PlanError> {
+        let target = hub.read(|state| file_target::of(state, follower))?;
         let client = hub
             .read(|state| state.client_of_chat(&target.chat))
             .ok_or(PlanError::WorkspaceNotLoaded)?;
@@ -147,9 +151,9 @@ mod tests {
 
     fn session() -> (FileSession, Arc<FakeDaemon>) {
         let (mut state, daemon) = state();
-        state.panels.follow(Some("hc".into()));
+        state.panels.follow(Follower::MAIN, Some("hc".into()));
         let hub = Hub::new(state, Arc::new(|| {}));
-        (FileSession::of(&hub).unwrap(), daemon)
+        (FileSession::of(&hub, Follower::MAIN).unwrap(), daemon)
     }
 
     const PATHS: [(&str, &str, &str); 3] = [
@@ -167,7 +171,10 @@ mod tests {
         }
         let (idle, _) = state();
         let hub = Hub::new(idle, Arc::new(|| {}));
-        assert!(FileSession::of(&hub).is_err(), "no workspace is followed");
+        assert!(
+            FileSession::of(&hub, Follower::MAIN).is_err(),
+            "no workspace is followed"
+        );
     }
 
     #[tokio::test]

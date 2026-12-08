@@ -25,8 +25,11 @@ pub(crate) async fn learn(
     let Some(file) = listed(entries) else {
         return;
     };
-    let target = hub.read(file_target::of);
-    let Some(workspace) = target.ok().filter(|held| held.chat == chat) else {
+    let target = hub.read(|state| {
+        let held = state.panels.chat(chat).is_some();
+        file_target::of_chat(state, chat).ok().filter(|_| held)
+    });
+    let Some(workspace) = target else {
         return;
     };
     let route = daemonapi::Route::document_content(&workspace.workspace, &file.path);
@@ -37,7 +40,9 @@ pub(crate) async fn learn(
     else {
         return;
     };
-    hub.edit_view(|state| state.panels.learn_ignore(chat, directory, &body.content));
+    super::edit_chat(hub, chat, |panel| {
+        panel.learn_ignore(directory, &body.content);
+    });
 }
 
 #[cfg(test)]
@@ -65,7 +70,10 @@ mod tests {
     }
 
     fn hides_log(hub: &Hub) -> bool {
-        hub.read(|state| state.panels.ignores.ignores("sub/a.log", EntryKind::File))
+        hub.read(|state| {
+            let panel = state.panels.chat("hc");
+            panel.is_some_and(|panel| panel.ignores.ignores("sub/a.log", EntryKind::File))
+        })
     }
 
     #[test]
@@ -84,7 +92,9 @@ mod tests {
     #[tokio::test]
     async fn the_rules_of_a_listed_file_apply_to_the_followed_workspace_only() {
         let (mut state, daemon) = state();
-        state.panels.follow(Some("hc".into()));
+        state
+            .panels
+            .follow(crate::live::Follower::MAIN, Some("hc".into()));
         let client = state.hosts[0].client.clone();
         let hub = quiet(state);
         let route = "/v0/documents/content?workspace=hw&path=sub/.gitignore";

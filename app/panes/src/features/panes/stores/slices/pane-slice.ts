@@ -1,7 +1,12 @@
 import type { StateCreator } from 'zustand'
 import type { WindowPaneState } from '../window-pane-store.types'
 import type { EditorTabBase } from '@/features/panes/types/pane-content'
-import type { PaneGroup, SplitDirection, SplitPlacement } from '@/features/panes/types/pane'
+import type {
+  ChatPlacement,
+  PaneGroup,
+  SplitDirection,
+  SplitPlacement,
+} from '@/features/panes/types/pane'
 import { initialViewState, type ViewState } from '@/features/panes/lib/view-state'
 import { createViewActions } from './pane-actions/view-actions'
 import { createChatDropActions } from './pane-actions/chat-drop-actions'
@@ -41,7 +46,12 @@ export interface PaneActions {
   reorderView(viewId: string, targetId: string, mode: 'before' | 'after'): void
   setViewPinned(viewId: string, pinned: boolean): void
   forgetChat(chatId: string): void
-  retargetPane(paneId: string, chatId: string, runnerId: string | null): void
+  retargetPane(
+    paneId: string,
+    chatId: string,
+    runnerId: string | null,
+    placement?: ChatPlacement,
+  ): void
   setPaneRunner(paneId: string, runnerId: string | null): void
   tagDraftThread(chatId: string, parentId: string): void
   placeRestoredMembers(placed: ReadonlyMap<string, string>, gone: ReadonlySet<string>): void

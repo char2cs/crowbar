@@ -34,7 +34,7 @@ impl ShellState {
     }
 
     pub(crate) fn stage_composer(&self) -> Option<&PaneInstance> {
-        if self.showing().is_some() {
+        if self.docked_showing().is_some() {
             return None;
         }
         let held = self.history.layout().composer(&self.space());
@@ -138,7 +138,7 @@ mod tests {
     use protocol::{PaneId, PaneState};
 
     use super::*;
-    use crate::panes::kinds::core_panes::{chat_params, chat_type};
+    use crate::panes::kinds::core_panes::{PICTURE_IN_PICTURE, PLACEMENT, chat_params, chat_type};
     use crate::test_support::shell_rig;
 
     fn compose(
@@ -192,5 +192,29 @@ mod tests {
         assert_eq!(tabbed, ["m", "r"].map(|pane| PaneId::new(pane).unwrap()));
         let params = &layout.pane(&tabbed[1]).unwrap().params;
         assert_eq!(*params, chat_params("c2").unwrap(), "an ordinary chat");
+        assert!(layout.floating().next().is_none(), "in the main window");
+    }
+
+    #[test]
+    fn a_composer_sent_to_picture_in_picture_opens_its_chat_in_a_floating_tab() {
+        let mut rig = shell_rig();
+        let mut sent = compose("q", "c1");
+        if let Command::Compose { instance, .. } = &mut sent {
+            instance.params = instance
+                .params
+                .clone()
+                .with(PLACEMENT, PICTURE_IN_PICTURE)
+                .unwrap();
+        }
+        rig.shell.apply(vec![sent]);
+        rig.shell.open_sent_composers(&|_| true);
+        let layout = rig.shell.layout();
+        let tab = layout.tabs().first().map(layout::Tab::id).expect("a tab");
+        assert_eq!(layout.floating().collect::<Vec<_>>(), [tab], "floating");
+        let pane = &layout.tab(tab).unwrap().pane_ids()[0];
+        assert_eq!(
+            layout.pane(pane).unwrap().params,
+            chat_params("c1").unwrap()
+        );
     }
 }

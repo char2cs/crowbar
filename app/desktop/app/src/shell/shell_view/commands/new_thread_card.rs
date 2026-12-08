@@ -6,7 +6,10 @@ use store::DraftThread;
 use crate::panes::kinds::composer_surface::ComposerSurface;
 use crate::shell::dialogs::new_thread_event::NewThreadEvent;
 use crate::shell::dialogs::new_thread_modal::NewThreadModal;
+use crate::shell::shell_state::host::seat::Seat;
 use crate::shell::shell_view::ShellView;
+
+mod taken_commands;
 
 impl ShellView {
     pub(super) fn show_new_thread_modal(
@@ -28,7 +31,8 @@ impl ShellView {
             },
         );
         self.new_thread = Some((modal, heard));
-        window.focus(&self.focus, cx);
+        self.focus_shell(window, cx);
+        self.state.reveal(Seat::Main);
         self.refresh(cx);
     }
 
@@ -55,12 +59,17 @@ impl ShellView {
         &self,
         cx: &App,
     ) -> bool {
+        self.app_modal_open(cx) || !self.prompt_seats().is_empty()
+    }
+
+    pub(crate) fn app_modal_open(
+        &self,
+        cx: &App,
+    ) -> bool {
         self.startup.read(cx).covers()
             || self.branch_import.is_some()
             || self.remote_folders.is_some()
             || self.folder_import.is_some()
-            || self.file_prompt.is_some()
-            || self.name_prompt.is_some()
             || self.pairing.is_some()
             || self.device_offer.is_some()
             || self.first_run.is_up()
@@ -109,42 +118,9 @@ impl ShellView {
         let space = self.state.space();
         let mut composers = self.state.layout().composers();
         let own = composers.any(|(at, held)| at.as_str() == space && held.pane_id == *pane);
-        if !own || self.state.showing().is_none() {
+        if !own || self.state.docked_showing().is_none() {
             self.new_thread = None;
         }
-    }
-
-    pub(super) fn new_thread_takes(
-        &mut self,
-        command: ShellCommand,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) -> bool {
-        if self.new_thread.is_none() {
-            return false;
-        }
-        match command {
-            ShellCommand::CloseTab => self.dismiss_new_thread(window, cx),
-            ShellCommand::NewChat | ShellCommand::NewChatTerminal => {
-                self.dismiss_new_thread(window, cx);
-                return false;
-            },
-            ShellCommand::NewTab
-            | ShellCommand::ReopenClosedTab
-            | ShellCommand::NewTerminal
-            | ShellCommand::NewBrowser
-            | ShellCommand::NewFile
-            | ShellCommand::OpenFile
-            | ShellCommand::OpenReview
-            | ShellCommand::ToggleConsole
-            | ShellCommand::ToggleEditor
-            | ShellCommand::FocusPaneLeft
-            | ShellCommand::FocusPaneRight
-            | ShellCommand::FocusPaneUp
-            | ShellCommand::FocusPaneDown => {},
-            _ => return false,
-        }
-        true
     }
 
     pub(crate) fn may_ask(
@@ -223,7 +199,7 @@ mod tests {
         (panes, tabs_of(opened, SPACE))
     }
 
-    fn with_modal(cx: &mut TestAppContext) -> (Opened, PaneId) {
+    pub(super) fn with_modal(cx: &mut TestAppContext) -> (Opened, PaneId) {
         let mut opened = listed(cx);
         let chat = opened.pane.clone();
         register(&mut opened, &chat);
@@ -419,54 +395,6 @@ mod tests {
         assert_eq!(tabs_of(&opened, SPACE), 1, "no draft tab");
         switch_to(&mut opened, OTHER);
         assert_eq!(in_modal(&opened), None);
-    }
-
-    fn focused_pane(opened: &Opened) -> Option<PaneId> {
-        opened.shell.read_with(&opened.window, |shell, _| {
-            shell
-                .state
-                .showing()
-                .and_then(layout::Tab::focused)
-                .cloned()
-        })
-    }
-
-    fn split_with_modal(cx: &mut TestAppContext) -> Opened {
-        let mut opened = listed(cx);
-        opened.shell.update(&mut opened.window, |shell, cx| {
-            open_chat_beside(&mut shell.state, "t2");
-            shell.pane_area.placement = Some((webview::ParentWindow::X11(9), PLACED));
-            shell.refresh(cx);
-        });
-        run(&mut opened, ShellCommand::NewTab);
-        opened
-    }
-
-    const BEHIND: [ShellCommand; 4] = [
-        ShellCommand::FocusPaneLeft,
-        ShellCommand::FocusPaneRight,
-        ShellCommand::FocusPaneUp,
-        ShellCommand::FocusPaneDown,
-    ];
-
-    #[gpui::test]
-    fn focus_moves_do_not_reach_the_tab_behind_the_modal(cx: &mut TestAppContext) {
-        let mut opened = split_with_modal(cx);
-        let held = focused_pane(&opened);
-        for command in BEHIND {
-            run(&mut opened, command);
-            assert_eq!(focused_pane(&opened), held, "{command:?}");
-            assert!(in_modal(&opened).is_some(), "{command:?}");
-        }
-    }
-
-    #[gpui::test]
-    fn a_new_chat_command_leaves_the_modal_first(cx: &mut TestAppContext) {
-        for command in [ShellCommand::NewChat, ShellCommand::NewChatTerminal] {
-            let (mut opened, _) = with_modal(cx);
-            run(&mut opened, command);
-            assert_eq!(in_modal(&opened), None, "{command:?}");
-        }
     }
 
     fn modal_borrows_the_keys_of(

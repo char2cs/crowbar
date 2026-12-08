@@ -107,6 +107,11 @@ mod tests {
 
     const GLIDE: Duration = Duration::from_millis(300);
 
+    type Opener = fn(
+        &mut TestAppContext,
+        DemoShell,
+    ) -> (Rc<Recorder>, Entity<Sidebar>, &mut VisualTestContext);
+
     struct Swiped<'a> {
         recorder: Rc<Recorder>,
         sidebar: Entity<Sidebar>,
@@ -119,7 +124,14 @@ mod tests {
             cx: &'a mut TestAppContext,
             data: DemoShell,
         ) -> Self {
-            let (recorder, sidebar, cx) = open(cx, data);
+            Self::opened_by(open, (cx, data))
+        }
+
+        fn opened_by(
+            opener: Opener,
+            (cx, data): (&'a mut TestAppContext, DemoShell),
+        ) -> Self {
+            let (recorder, sidebar, cx) = opener(cx, data);
             cx.simulate_resize(size(px(1200.0), px(320.0)));
             let time = Rc::new(Cell::new(Instant::now()));
             let read = Rc::clone(&time);
@@ -269,6 +281,18 @@ mod tests {
             assert_eq!(swiped.progress(), None, "listed: {listed}");
             assert_eq!(swiped.recorder.sent(), vec![], "listed: {listed}");
         }
+    }
+
+    #[gpui::test]
+    fn a_chat_sidebar_neither_swipes_spaces_nor_pulls_the_overview(cx: &mut TestAppContext) {
+        let mut swiped = Swiped::opened_by(open_chat, (cx, DemoShell::rich()));
+        swiped.sidebar.update_in(swiped.cx, Sidebar::toggle);
+        swiped.swipe(-60.0);
+        swiped.lift();
+        swiped.scroll(TouchPhase::Started, (0.0, 0.0));
+        swiped.scroll(TouchPhase::Moved, (0.0, 90.0));
+        assert_eq!((swiped.progress(), swiped.listed()), (None, false));
+        assert_eq!(swiped.recorder.sent(), vec![]);
     }
 
     type Input = (&'static str, fn(&mut VisualTestContext));

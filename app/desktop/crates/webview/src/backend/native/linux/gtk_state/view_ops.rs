@@ -135,7 +135,7 @@ impl GtkState {
         &self,
         id: Id,
     ) -> Result<()> {
-        let parent = self.live(id)?.parent;
+        let parent = self.live(id)?.parent.get();
         page_focus::give_keys(self.views.values(), parent);
         self.keyboard.give_to(parent)?;
         self.follow_focus();

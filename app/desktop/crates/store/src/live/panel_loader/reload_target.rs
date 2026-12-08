@@ -35,6 +35,6 @@ mod tests {
             directory: "src".into(),
         };
         target.load(&hub).await;
-        assert!(hub.read(|state| state.panels.listings.is_empty()));
+        assert!(hub.read(|state| crate::test_support::main_panel(state).listings.is_empty()));
     }
 }

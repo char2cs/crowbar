@@ -3,11 +3,11 @@ use gpui_kit::base::input::TabSize;
 use gpui_kit::component::Sizable as _;
 use gpui_kit::component::input::{Editor, EditorState};
 
-use super::EditorView;
+use crate::editor_view::EditorView;
 use crate::{Access, Settings};
 
 impl EditorView {
-    pub(super) fn follow_settings(
+    pub(crate) fn follow_settings(
         &mut self,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
@@ -21,7 +21,7 @@ impl EditorView {
         cx.notify();
     }
 
-    pub(super) fn editor(
+    pub(crate) fn editor(
         &self,
         window: &Window,
         cx: &App,
@@ -38,7 +38,7 @@ impl EditorView {
     }
 }
 
-pub(super) fn apply(
+pub(crate) fn apply(
     state: &mut EditorState,
     settings: &Settings,
     (window, cx): (&mut Window, &mut Context<'_, EditorState>),
@@ -59,9 +59,9 @@ pub(super) fn apply(
 mod tests {
     use gpui::{Bounds, Entity, Focusable as _, Pixels, TestAppContext, VisualTestContext, px};
 
-    use super::super::test_support::{opened, press};
     use super::*;
     use crate::Access;
+    use crate::editor_view::test_support::{opened, press};
 
     const LONG_LINE_WORDS: usize = 400;
 

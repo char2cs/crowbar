@@ -11,6 +11,7 @@ use viewtabs::TabBar;
 
 use crate::panes::content::shell_pane_source::ShellPaneSource;
 use crate::shell::shell_view::assembly::pane_area::PaneArea;
+use crate::shell::shell_view::assembly::stage::Stage;
 use crate::shell::shell_view::assembly::workspace::Workspace;
 use crate::shell::window::backdrop::Backdrop;
 
@@ -22,6 +23,7 @@ pub(crate) struct Built {
     pub(crate) backdrop: Entity<Backdrop>,
     pub(crate) tabs: Entity<TabBar>,
     pub(crate) workspace: Entity<Workspace>,
+    pub(crate) stage: Entity<Stage>,
     pub(crate) source: Rc<ShellPaneSource>,
     pub(crate) sidebar: Entity<Sidebar>,
     pub(crate) startup: Entity<startup::View>,

@@ -134,7 +134,7 @@ mod tests {
         documents.loading("c1");
         documents.holding(PATH, TEXT);
         let (panes, heard) = panes_over(&documents);
-        panes.follow(&layout_with(json!({"path": PATH})), "");
+        panes.follow(&layout_with(json!({"path": PATH})), None);
         assert_eq!(landed(&panes, &heard), Landing::Shown);
         let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
         let pane = PaneId::new(PANE).unwrap();
@@ -166,7 +166,7 @@ mod tests {
             documents.loading("c1");
             documents.holding(PATH, TEXT);
             let (panes, heard) = panes_over(&documents);
-            panes.follow(&layout_with(state.clone()), "");
+            panes.follow(&layout_with(state.clone()), None);
             landed(&panes, &heard);
             let (view, window) = shown_in(&panes, cx);
             window.update(|window, cx| window.focus(&view.focus_handle(cx), cx));
@@ -218,7 +218,7 @@ mod tests {
         for (name, asked, state) in cases {
             let documents = Rc::new(FakeDocuments::default());
             let (panes, heard) = panes_over(&documents);
-            panes.follow(&layout_with(state), "");
+            panes.follow(&layout_with(state), None);
             let pane = PaneId::new(asked).unwrap();
             assert_eq!(saves_failed((&panes, &heard), &pane, cx), [1, 1], "{name}");
             assert!(documents.writes().is_empty(), "{name}");
@@ -269,7 +269,7 @@ mod tests {
             detached: false,
         };
         panes.write_draft(draft).unwrap();
-        panes.follow(&two_panes_on(PATH), "");
+        panes.follow(&two_panes_on(PATH), None);
         landed(&panes, &heard);
         landed(&panes, &heard);
         documents.holding(PATH, "moved\n");

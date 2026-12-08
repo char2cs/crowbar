@@ -1,8 +1,9 @@
 use crate::panes::content::ide_menu::ide_menu_action::IdeMenuAction;
 use crate::panes::terminals::link_choice;
+use crate::shell::shell_state::host::seat::Seat;
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum ShellRequest {
-    Sidebar(sidebar::Command),
+    Sidebar(Seat, sidebar::Command),
     Startup(startup::Command),
     ResumeClosing,
     NameNextUntitled,
@@ -12,8 +13,8 @@ pub(crate) enum ShellRequest {
     ReloadDiscarding(protocol::PaneId),
     DataChanged,
     Outcome(store::Outcome),
-    Command(keymap::ShellCommand),
-    Contextual(keymap::ContextualCommand),
+    Command(Seat, keymap::ShellCommand),
+    Contextual(Seat, keymap::ContextualCommand),
     KeymapChanged,
     PaneSettingsChanged,
     AppearanceChanged,

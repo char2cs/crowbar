@@ -43,11 +43,12 @@ function GrabEditor() {
 }
 const boxText = () => chatValueToMarkdown(grabbed.editor!.children as never).trim()
 const type = (text: string) => act(async () => grabbed.editor!.tf.insertText(text))
-const pressSend = () =>
+const pressSend = (keys: KeyboardEventInit = { metaKey: true }) =>
   act(async () => {
     Object.defineProperty(box(), 'isContentEditable', { value: true, configurable: true })
-    fireEvent.keyDown(box(), { key: 'Enter', metaKey: true })
+    return fireEvent.keyDown(box(), { key: 'Enter', ...keys })
   })
+const pipKeys = { metaKey: true, shiftKey: true }
 
 const { DraftChatPane } = await import('@/features/agent/components/draft-chat-pane')
 
@@ -231,6 +232,18 @@ describe('DraftChatPane', () => {
     await act(async () => fireEvent.click(start()))
 
     expect(promoted.mock.calls[0]![1]).toMatchObject({ text })
+  })
+
+  it.each([
+    ['modal', pipKeys, 'pip'],
+    ['pane', { ctrlKey: true, shiftKey: true }, 'pip'],
+    ['welcome', { metaKey: true }, undefined],
+  ] as const)('sends from the %s composer on %o placed %s', async (surface, keys, placement) => {
+    const promoted = vi.spyOn(promote, 'promoteDraftThread').mockResolvedValue(true)
+    render(pane({ surface }))
+    await type('fix the bug')
+    await pressSend(keys)
+    expect(promoted.mock.calls[0]![1].placement).toBe(placement)
   })
 
   it('dismisses on Escape only when nothing inside took the key', async () => {
@@ -442,6 +455,7 @@ describe('DraftChatPane', () => {
     expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled()
     await type('and again')
     await pressSend()
+    expect(await pressSend(pipKeys)).toBe(false)
     expect(promoted).toHaveBeenCalledOnce()
     expect(create.created).toHaveBeenCalledOnce()
     expect(boxText()).toBe('# and again')

@@ -27,7 +27,7 @@ pub(crate) fn follow(
 ) {
     let (owner, signal) = match change {
         FocusChange::Gained(window) => (window, FOCUS_IN),
-        FocusChange::Lost(_) => (NOBODY, FOCUS_OUT),
+        FocusChange::Lost(_) | FocusChange::Closed(_) => (NOBODY, FOCUS_OUT),
     };
     give_keys([live], owner);
     show_focus(live, signal);

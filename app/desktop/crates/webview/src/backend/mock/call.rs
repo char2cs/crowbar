@@ -84,6 +84,10 @@ pub enum Call {
         parent: ParentWindow,
         request: AlertRequest,
     },
+    Reparent {
+        id: Id,
+        parent: ParentWindow,
+    },
     Destroy {
         id: Id,
     },

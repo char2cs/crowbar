@@ -5,6 +5,7 @@ mod panel;
 mod peek_zone;
 mod preferences;
 mod presentation;
+mod scope;
 mod separator;
 mod visibility;
 
@@ -15,5 +16,6 @@ pub use panel::Panel;
 pub use peek_zone::PeekZone;
 pub use preferences::Preferences;
 pub use presentation::Presentation;
+pub use scope::Scope;
 pub use separator::{KeyStep, ResizeDrag, ResizeKey, Resizing};
 pub use visibility::Visibility;

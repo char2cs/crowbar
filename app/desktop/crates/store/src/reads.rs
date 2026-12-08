@@ -22,7 +22,7 @@ use sidebar::{
     Changes, FileRow, Focus, MoveTarget, Notice, ProjectId, ProjectTree, Reach, RowKind, ScopeSync,
 };
 
-use crate::live::{HostSlot, LinkState, State};
+use crate::live::{Follower, HostSlot, LinkState, State};
 use crate::rows::{pending as pending_rows, project as project_rows};
 
 pub(crate) fn sync_on(
@@ -80,11 +80,13 @@ fn notice(
         .map(|repo| Notice::Repo(repo.name.clone()))
 }
 
-pub(crate) fn focus(state: &State) -> Focus {
+pub(crate) fn focus(
+    state: &State,
+    follower: Follower,
+) -> Focus {
     state
         .panels
-        .chat
-        .as_deref()
+        .chat_of(follower)
         .map_or(Focus::Nothing, |chat| files::focus_of(state, chat))
 }
 
@@ -117,15 +119,29 @@ pub(crate) fn move_targets(
         .collect()
 }
 
-pub(crate) fn files(state: &State) -> Vec<FileRow> {
-    file_rows::of(&state.panels, files::followed_workspace_id(state))
+pub(crate) fn files(
+    state: &State,
+    follower: Follower,
+) -> Vec<FileRow> {
+    let (Some(panel), Some(following)) = (
+        state.panels.panel(follower),
+        state.panels.following(follower),
+    ) else {
+        return Vec::new();
+    };
+    let workspace = files::followed_workspace_id(state, follower);
+    file_rows::of(panel, (&following.expansions, workspace))
 }
 
-pub(crate) fn changes(state: &State) -> Changes {
-    let mut changes = state.panels.changes.clone();
-    changes.threads = state.panels.open_threads.by_file();
-    let workspace = followed_workspace(state);
-    let chat = state.panels.chat.as_deref();
+pub(crate) fn changes(
+    state: &State,
+    follower: Follower,
+) -> Changes {
+    let panel = state.panels.panel(follower);
+    let mut changes = panel.map_or_default(|panel| panel.changes.clone());
+    changes.threads = panel.map_or_default(|panel| panel.open_threads.by_file());
+    let workspace = followed_workspace(state, follower);
+    let chat = state.panels.chat_of(follower);
     let viewed_in = chat.and_then(|chat| files::workspace_of_chat(state, chat));
     changes.viewed = viewed_in.map_or_default(|workspace| state.viewed.of(&workspace));
     changes.parent = workspace.and_then(|workspace| merge::parent_branch(state, workspace));
@@ -160,11 +176,14 @@ mod tests {
     }
 
     fn a_chat_decides_focus(state: &mut State) {
-        assert_eq!(focus(state), Focus::Nothing);
-        state.panels.follow(Some("t".into()));
-        assert_eq!(focus(state), Focus::Repository);
-        state.panels.follow(Some("hc".into()));
-        assert_eq!(focus(state), Focus::Workspace);
+        let main = Follower::MAIN;
+        assert_eq!(focus(state, main), Focus::Nothing);
+        state.panels.follow(main, Some("t".into()));
+        assert_eq!(focus(state, main), Focus::Repository);
+        let window = state.panels.add();
+        state.panels.follow(window, Some("hc".into()));
+        assert_eq!(focus(state, window), Focus::Workspace);
+        assert_eq!(focus(state, main), Focus::Repository, "each its own");
     }
 
     fn move_targets_are_the_other_rows(state: &mut State) {
@@ -181,20 +200,23 @@ mod tests {
     }
 
     fn the_pill_names_the_workspace_branch_before_git_answers(state: &mut State) {
-        state.panels.follow(Some("rdo".into()));
-        assert_eq!(changes(state).branch, "main");
+        state.panels.follow(Follower::MAIN, Some("rdo".into()));
+        assert_eq!(changes(state, Follower::MAIN).branch, "main");
     }
 
     fn a_branch_with_summary_files_is_not_empty_though_its_record_counts_none(state: &mut State) {
-        state.panels.follow(Some("bo".into()));
-        state.panels.changes.files = vec![sidebar::ChangedFile {
+        state.panels.follow(Follower::MAIN, Some("bo".into()));
+        let summary = vec![sidebar::ChangedFile {
             path: "src/pricing.ts".into(),
             status: sidebar::GitStatus::Modified,
             added: 16,
             deleted: 2,
             ..sidebar::ChangedFile::default()
         }];
-        let reason = merge_box(state).and_then(|card| card.blocked);
+        if let Some(panel) = state.panels.chat_mut("bo") {
+            panel.change((Changes::default(), summary));
+        }
+        let reason = merge_box(state, Follower::MAIN).and_then(|card| card.blocked);
         assert_eq!(
             reason.as_deref(),
             Some("This branch has no parent to merge into."),

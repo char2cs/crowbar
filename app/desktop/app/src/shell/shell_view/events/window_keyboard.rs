@@ -1,40 +1,10 @@
-use gpui::{App, Context, MouseDownEvent, MouseUpEvent, Window};
+use gpui::{App, Context, Window};
 
 use crate::shell::shell_view::ShellView;
 
+mod shell_press;
+
 impl ShellView {
-    pub(crate) fn on_shell_pressed(
-        &mut self,
-        _: &MouseDownEvent,
-        _: &mut Window,
-        _: &mut Context<'_, Self>,
-    ) {
-        self.state.keyboard.press();
-    }
-
-    pub(crate) fn on_shell_released(
-        &mut self,
-        _: &MouseUpEvent,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        if self.state.keyboard.is_pressed() {
-            cx.defer_in(window, Self::settle_press);
-        }
-    }
-
-    fn settle_press(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        if self.focus.is_focused(window) {
-            return self.state.keyboard.undo_press();
-        }
-        self.state.keyboard.release();
-        self.sync(cx);
-    }
-
     // PLATFORM: linux X focus reports own the window once they arrive; GPUI's activation is then an echo of web-view focus.
     pub(super) fn on_gpui_activation(
         &mut self,
@@ -59,6 +29,7 @@ impl ShellView {
         }
         self.notices
             .update(cx, |notices, cx| notices.follow_window(window, cx));
+        self.take_main_seat(window, cx);
         self.return_keyboard(window, cx);
     }
 
@@ -146,7 +117,7 @@ mod tests {
         ("search key", Summon::SearchKey),
     ];
 
-    fn with_a_page_typing(cx: &mut TestAppContext) -> Opened {
+    pub(super) fn with_a_page_typing(cx: &mut TestAppContext) -> Opened {
         let mut opened = open_started_shell(cx);
         register_chat(&mut opened);
         opened.shell.update(&mut opened.window, |shell, cx| {
@@ -161,12 +132,12 @@ mod tests {
         opened
     }
 
-    fn page_holds_keys(opened: &mut Opened) -> bool {
+    pub(super) fn page_holds_keys(opened: &mut Opened) -> bool {
         let pane = opened.pane.clone();
         shown_and_focused(opened, &pane).1
     }
 
-    fn centre(
+    pub(super) fn centre(
         opened: &mut Opened,
         control: &'static str,
     ) -> Point<Pixels> {
@@ -213,7 +184,7 @@ mod tests {
         opened.window.run_until_parked();
     }
 
-    fn click_on(
+    pub(super) fn click_on(
         opened: &mut Opened,
         control: &'static str,
     ) {
@@ -242,7 +213,7 @@ mod tests {
         }
     }
 
-    fn open_under_it(opened: &mut Opened) {
+    pub(super) fn open_under_it(opened: &mut Opened) {
         opened.shell.update(&mut opened.window, |shell, cx| {
             shell.state.give_keyboard_to_pane();
             shell.refresh(cx);
@@ -296,22 +267,15 @@ mod tests {
         assert!(!handed, "the pressed page is never taken from");
     }
 
-    type OpensNative = fn(&mut Opened);
+    pub(super) type OpensNative = fn(&mut Opened);
 
-    fn a_code_editor(opened: &mut Opened) {
+    pub(super) fn a_code_editor(opened: &mut Opened) {
         opened.shell.update(&mut opened.window, |shell, cx| {
             shell.open_spec(PaneSpec::editor("t1", "src/a.ts"), cx);
         });
     }
 
-    fn a_terminal(opened: &mut Opened) {
-        let shell = opened.shell.clone();
-        shell.update_in(&mut opened.window, |shell, window, cx| {
-            shell.new_terminal(window, cx);
-        });
-    }
-
-    fn chat_typing_beside(
+    pub(super) fn chat_typing_beside(
         cx: &mut TestAppContext,
         open_native: OpensNative,
     ) -> (Opened, protocol::PaneId) {
@@ -339,35 +303,12 @@ mod tests {
         (opened, native)
     }
 
-    fn press_pane(
+    pub(super) fn press_pane(
         opened: &mut Opened,
         pane: &protocol::PaneId,
     ) {
         let selector = format!("pane-part-{pane}").leak();
         click_on(opened, selector);
-    }
-
-    fn rests_on_shell(opened: &mut Opened) -> bool {
-        let shell = opened.shell.clone();
-        shell.update_in(&mut opened.window, |shell, window, _| {
-            shell.focus.is_focused(window)
-        })
-    }
-
-    #[gpui::test]
-    fn a_native_editor_or_terminal_pressed_beside_a_typing_page_keeps_the_keyboard(
-        cx: &mut TestAppContext
-    ) {
-        let cases: [(&str, OpensNative); 2] = [("editor", a_code_editor), ("terminal", a_terminal)];
-        for (name, open_native) in cases {
-            let (mut opened, native) = chat_typing_beside(cx, open_native);
-            assert!(page_holds_keys(&mut opened), "{name}: typing in the chat");
-            press_pane(&mut opened, &native);
-            assert!(!page_holds_keys(&mut opened), "{name}: pressed");
-            assert!(!rests_on_shell(&mut opened), "{name}: it has GPUI focus");
-            open_under_it(&mut opened);
-            assert!(!page_holds_keys(&mut opened), "{name}: kept");
-        }
     }
 
     #[gpui::test]
@@ -394,9 +335,9 @@ mod tests {
     }
 
     fn a_browser(opened: &mut Opened) {
-        opened
-            .shell
-            .update(&mut opened.window, ShellView::new_browser);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.new_browser(crate::shell::shell_state::host::seat::Seat::Main, cx);
+        });
     }
 
     #[gpui::test]
@@ -498,13 +439,7 @@ mod tests {
         assert!(!on_shell, "the terminal took the keyboard from the strip");
     }
 
-    fn focus_parents(opened: &Opened) -> usize {
-        let calls = opened.mock.calls();
-        let handed = |call: &&webview::Call| matches!(call, webview::Call::FocusParent { .. });
-        calls.iter().filter(handed).count()
-    }
-
-    fn laid_out(
+    pub(super) fn laid_out(
         opened: &mut Opened,
         event: &LayoutEvent,
     ) {
@@ -513,31 +448,6 @@ mod tests {
             shell.on_layout(event, window, cx);
         });
         opened.window.run_until_parked();
-    }
-
-    #[gpui::test]
-    fn a_press_on_blank_shell_space_or_one_that_selects_a_pane_never_takes_the_keyboard(
-        cx: &mut TestAppContext
-    ) {
-        let mut opened = with_a_page_typing(cx);
-        let at = centre(&mut opened, "sidebar-footer");
-        let before = focus_parents(&opened);
-        opened
-            .window
-            .simulate_mouse_down(at, gpui::MouseButton::Left, gpui::Modifiers::none());
-        opened.window.run_until_parked();
-        assert!(page_holds_keys(&mut opened), "held down");
-        let pane = opened.pane.clone();
-        laid_out(&mut opened, &LayoutEvent::TabSelected { pane });
-        opened
-            .window
-            .simulate_mouse_up(at, gpui::MouseButton::Left, gpui::Modifiers::none());
-        opened.window.run_until_parked();
-        assert!(page_holds_keys(&mut opened), "selected");
-        assert_eq!(focus_parents(&opened), before, "never taken from the page");
-        click_on(&mut opened, "sidebar-footer");
-        assert!(page_holds_keys(&mut opened), "a blank press leaves it");
-        assert_eq!(focus_parents(&opened), before, "never taken by blank space");
     }
 
     #[gpui::test]

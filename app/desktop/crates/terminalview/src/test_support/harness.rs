@@ -20,8 +20,7 @@ pub(crate) struct Harness {
 pub(crate) fn open(cx: &mut TestAppContext) -> (Harness, &mut VisualTestContext) {
     cx.update(|cx| ui::init(cx).unwrap_or_else(|error| panic!("{error}")));
     let (link, peer) = Link::open();
-    let (view, cx) =
-        cx.add_window_view(|window, cx| TerminalView::new(link, Settings::default(), window, cx));
+    let (view, cx) = cx.add_window_view(|_, cx| TerminalView::new(link, Settings::default(), cx));
     cx.update(|window, _| window.activate_window());
     draw(cx);
     (Harness { view, peer }, cx)

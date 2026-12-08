@@ -10,7 +10,7 @@ use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::stage::Stage;
 use crate::pane_host::lifecycle::toast_frames::toast_events;
-use crate::pane_host::reconcile::Keyboard;
+use crate::pane_host::reconcile::{Keyboard, WindowLook};
 use crate::slot::HostEvent;
 
 fn wanted_stage(
@@ -172,18 +172,15 @@ impl PaneHost {
             let bindings = self.keybindings.clone();
             self.send(pane, &ShellFrame::Keybindings { bindings })?;
         }
-        if let Some(tokens) = self.theme.clone() {
-            self.send(pane, &ShellFrame::Theme { tokens })?;
-        }
-        [
-            self.breakpoints_context(),
+        let worn = self.look_of(pane).frames_since(&WindowLook::default());
+        let shared = [
             self.chat_zoom_context(),
             self.settings_context(),
             self.paired_hosts_context(),
-        ]
-        .into_iter()
-        .flatten()
-        .try_for_each(|frame| self.send(pane, &frame))
+        ];
+        worn.into_iter()
+            .chain(shared.into_iter().flatten())
+            .try_for_each(|frame| self.send(pane, &frame))
     }
 
     pub(crate) fn fail(

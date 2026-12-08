@@ -7,6 +7,8 @@ use ui::{MenuAction, MenuEdge, MenuItem, NativeMenu};
 
 use crate::shell::shell_view::ShellView;
 
+mod close_others;
+
 impl ShellView {
     pub(crate) fn open_tab_menu(
         &mut self,
@@ -34,37 +36,13 @@ impl ShellView {
             }),
             enabled_by(close_others, others.first().map(drop)),
             enabled_by(reopen, self.state.reopenable().then_some(())),
+            entry("Picture-in-Picture", cx, move |this, _, cx| {
+                this.float_tab(tab, cx);
+            }),
         ]
         .map(MenuItem::Action)
         .into();
         NativeMenu::open(&items, (at, MenuEdge::Start), (window, cx));
-    }
-
-    fn closable_beside(
-        &self,
-        kept: TabId,
-        cx: &Context<'_, Self>,
-    ) -> Vec<TabId> {
-        let layout = self.state.layout();
-        let unpinned = |id: &TabId| layout.tab(*id).is_some_and(|tab| !tab.is_pinned());
-        let listed = self.tabs.read(cx).listed();
-        listed.filter(|id| *id != kept).filter(unpinned).collect()
-    }
-
-    fn close_others(
-        &mut self,
-        kept: TabId,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let others = self.closable_beside(kept, cx);
-        let shown = self.state.showing().map(Tab::id);
-        let follow = shown.filter(|shown| others.contains(shown));
-        let mut commands: Vec<Command> = others
-            .into_iter()
-            .map(|tab| Command::CloseTab { tab })
-            .collect();
-        commands.extend(follow.map(|_| Command::ActivateTab { tab: kept }));
-        self.apply_from_strip(&commands, cx);
     }
 }
 
@@ -123,12 +101,12 @@ mod tests {
 
     type Wanted = Rc<Cell<Option<&'static str>>>;
 
-    struct Menus {
+    pub(super) struct Menus {
         popped: Popped,
         wanted: Wanted,
     }
 
-    fn menus(cx: &mut TestAppContext) -> Menus {
+    pub(super) fn menus(cx: &mut TestAppContext) -> Menus {
         let wanted = Wanted::default();
         let read = Rc::clone(&wanted);
         let popped = answer_menus(cx, move |entries| {
@@ -137,7 +115,7 @@ mod tests {
         Menus { popped, wanted }
     }
 
-    fn open_chats(
+    pub(super) fn open_chats(
         opened: &mut Opened,
         chats: &[&str],
     ) {
@@ -164,7 +142,7 @@ mod tests {
         chats.collect::<Vec<_>>().join("+")
     }
 
-    fn order(opened: &Opened) -> Vec<String> {
+    pub(super) fn order(opened: &Opened) -> Vec<String> {
         opened.shell.read_with(&opened.window, |shell, _| {
             let tabs = shell.state.layout().tabs().iter();
             tabs.map(chats_of).collect()
@@ -186,7 +164,7 @@ mod tests {
         opened.window.run_until_parked();
     }
 
-    fn pick(
+    pub(super) fn pick(
         opened: &mut Opened,
         menus: &Menus,
         (slot, label): (usize, &'static str),
@@ -223,6 +201,7 @@ mod tests {
             "Close",
             "Close Others (off)",
             "Reopen Closed Tab (off)",
+            "Picture-in-Picture",
         ];
         assert_eq!(offered(&menus), alone);
         open_chats(&mut opened, &["t2"]);
@@ -232,7 +211,7 @@ mod tests {
         assert_eq!(shown(&opened), before, "still the same tab");
     }
 
-    fn shown(opened: &Opened) -> Option<String> {
+    pub(super) fn shown(opened: &Opened) -> Option<String> {
         opened.shell.read_with(&opened.window, |shell, _| {
             shell.state.showing().map(chats_of)
         })
@@ -273,23 +252,6 @@ mod tests {
             .simulate_click(pin.center(), Modifiers::none());
         opened.window.run_until_parked();
         assert_eq!(order(&opened), ["t1", "t2"], "nothing closed");
-    }
-
-    #[gpui::test]
-    fn close_closes_a_pinned_tab_and_close_others_leaves_pinned_ones(cx: &mut TestAppContext) {
-        let menus = menus(cx);
-        let mut opened = open_started_shell(cx);
-        open_chats(&mut opened, &["t2", "t3"]);
-        pick(&mut opened, &menus, (0, "Pin Tab"));
-        pick(&mut opened, &menus, (1, "Close Others"));
-        assert_eq!(order(&opened), ["t1", "t2"]);
-        assert_eq!(
-            shown(&opened).as_deref(),
-            Some("t2"),
-            "the kept tab is shown"
-        );
-        pick(&mut opened, &menus, (0, "Close"));
-        assert_eq!(order(&opened), ["t2"]);
     }
 
     fn held_file(opened: &Opened) -> Option<PaneId> {
@@ -502,20 +464,5 @@ mod tests {
         pick(&mut opened, &menus, (0, "Unpin Tab"));
         press_close(&mut opened);
         assert_eq!(settings_count(&opened), 0, "as before once unpinned");
-    }
-
-    #[gpui::test]
-    fn close_others_stays_within_the_listed_tabs(cx: &mut TestAppContext) {
-        for (scope, left) in [("project", vec!["t1", "far"]), ("all", vec!["t1"])] {
-            let menus = menus(cx);
-            let mut opened = listed(cx);
-            opened.space.know(("far", OTHER));
-            open_chats(&mut opened, &["far"]);
-            switch_to(&mut opened, crate::shell::shell_view::tests::SPACE);
-            open_chats(&mut opened, &["t2"]);
-            list_tabs(&mut opened, scope);
-            pick(&mut opened, &menus, (0, "Close Others"));
-            assert_eq!(order(&opened), left, "{scope}");
-        }
     }
 }

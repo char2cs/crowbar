@@ -4,7 +4,7 @@ use crate::panes::kinds::serials::Serials;
 use crate::panes::terminals::terminal_ids::TerminalIds;
 use crate::panes::tracking::dirty_panes::DirtyPanes;
 use crate::panes::tracking::titles::Titles;
-use layout::{Layout, Tab};
+use layout::Layout;
 use panehost::PaneHost;
 
 impl ShellState {
@@ -18,10 +18,6 @@ impl ShellState {
 
     pub(crate) fn space(&self) -> String {
         self.space.active()
-    }
-
-    pub(crate) fn showing(&self) -> Option<&Tab> {
-        self.history.layout().showing(&self.space.active())
     }
 
     pub(crate) fn titles(&self) -> Titles {

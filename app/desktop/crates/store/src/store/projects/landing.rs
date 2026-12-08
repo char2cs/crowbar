@@ -63,7 +63,9 @@ mod tests {
 
     fn view_box(data: &Store) {
         let chosen = Command::SelectHost(HostId::from("box"));
-        data.commands().dispatch(chosen).unwrap();
+        data.commands(crate::live::Follower::MAIN)
+            .dispatch(chosen)
+            .unwrap();
     }
 
     fn lose(state: &mut State) {

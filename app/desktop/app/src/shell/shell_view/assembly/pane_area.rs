@@ -2,6 +2,7 @@ use gpui::{AnyWindowHandle, App, Entity, Pixels, Size, Window};
 use protocol::PaneId;
 
 use crate::panes::frozen::frozen_layer::FrozenLayer;
+use crate::shell::shell_view::pips::Pips;
 use crate::shell::shell_view::swipe::ide_swipe_driver::IdeSwipeDriver;
 
 pub(crate) struct PaneArea {
@@ -12,6 +13,7 @@ pub(crate) struct PaneArea {
     pub(crate) composer: Option<PaneId>,
     pub(crate) viewport: Size<Pixels>,
     pub(crate) swipes: IdeSwipeDriver,
+    pub(crate) pips: Pips,
 }
 
 impl PaneArea {
@@ -28,6 +30,7 @@ impl PaneArea {
             composer: None,
             viewport: window.viewport_size(),
             swipes: IdeSwipeDriver::default(),
+            pips: Pips::default(),
         }
     }
 }

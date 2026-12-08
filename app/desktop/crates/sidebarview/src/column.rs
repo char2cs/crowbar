@@ -40,6 +40,10 @@ impl Sidebar {
         let middle = self.tree_view((width, ground), window, cx);
         let room = (self.readout_room == ReadoutRoom::Reserved).then(readout_room);
         let footer = self.footer(window, cx);
+        let swipe = self
+            .scope
+            .is_window_wide()
+            .then(|| self.swipe_input(cx).into_any_element());
         let ask = cx.listener(|this, at: &Point<Pixels>, window, cx| {
             this.open_sidebar_menu(*at, window, cx);
         });
@@ -57,7 +61,7 @@ impl Sidebar {
             .child(middle)
             .children(room)
             .child(footer)
-            .child(self.swipe_input(cx))
+            .children(swipe)
             .children(self.toast_layer(cx));
         let column = self.keyed_to_overview(column, cx);
         let column = Self::window_ground(column, cx);
@@ -88,7 +92,7 @@ impl Sidebar {
         if creating.is_none() && self.overview.is_some() {
             return self.overview_view((width, ground), window, cx);
         }
-        let shown = self.mode.shown(self.data.focus());
+        let shown = self.scope.shown(self.mode, self.data.focus());
         match (creating, shown) {
             (Some(creating), _) => self.under_modes(creating, width, (window, cx)),
             (None, Mode::Chats) => self.chats_view(width, window, cx),

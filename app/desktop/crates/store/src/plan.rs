@@ -16,6 +16,7 @@ pub(crate) use failure_title::failure_title;
 
 use daemonapi::Call;
 
+use crate::live::Follower;
 use crate::live::PendingRow;
 use crate::live::Surface;
 use crate::plan::after::After;
@@ -30,7 +31,7 @@ pub(crate) struct Plan {
     pub(crate) dropping: Option<String>,
     pub(crate) needs_provider: bool,
     pub(crate) landing: Surface,
-    pub(crate) committing: bool,
+    pub(crate) committing: Option<Follower>,
     pub(crate) marking: Option<sidebar::IconTarget>,
     pub(crate) adding: Option<String>,
     pub(crate) removal: Option<Removal>,
@@ -53,7 +54,7 @@ impl Plan {
             dropping: None,
             needs_provider: false,
             landing: Surface::Default,
-            committing: false,
+            committing: None,
             marking: None,
             adding: None,
             removal: None,
@@ -101,8 +102,11 @@ impl Plan {
     }
 
     #[must_use]
-    pub(crate) fn committing(mut self) -> Self {
-        self.committing = true;
+    pub(crate) fn committing(
+        mut self,
+        follower: Follower,
+    ) -> Self {
+        self.committing = Some(follower);
         self
     }
 

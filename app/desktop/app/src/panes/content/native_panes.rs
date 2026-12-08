@@ -41,13 +41,13 @@ impl NativePanes {
 
     pub(crate) fn follow(
         &self,
-        (layout, space): (&layout::Layout, &str),
+        (layout, focused): (&layout::Layout, Option<&PaneId>),
         keymap: &Keymap,
     ) {
         self.terminals.release();
         self.ide_menus.follow(layout, keymap);
-        self.editors.follow(layout, space);
-        self.settings.follow(layout, space);
+        self.editors.follow(layout, focused);
+        self.settings.follow(layout, focused);
     }
 
     pub(crate) fn data_changed(
@@ -106,7 +106,7 @@ impl NativePanes {
         if let Some(view) = self.settings.view(pane, window, cx) {
             return view.into_any_element();
         }
-        match self.terminals.view(pane, window, cx) {
+        match self.terminals.view(pane, cx) {
             Some(view) => view.into_any_element(),
             None => div().into_any_element(),
         }
@@ -162,11 +162,11 @@ mod tests {
         );
         let (_root, cx) = cx.add_window_view(|_, _| gpui::Empty);
         let pane = PaneId::new("t1").unwrap();
-        let view = cx.update(|window, cx| native.terminals.view(&pane, window, cx));
+        let view = cx.update(|_, cx| native.terminals.view(&pane, cx));
         let view = view.expect("a terminal").downgrade();
         let gone = layout::Layout::default();
         ids.follow(&gone);
-        native.follow((&gone, ""), &Keymap::defaults());
+        native.follow((&gone, None), &Keymap::defaults());
         cx.run_until_parked();
         assert!(
             view.upgrade().is_none(),

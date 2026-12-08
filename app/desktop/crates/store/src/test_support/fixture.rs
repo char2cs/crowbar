@@ -122,3 +122,27 @@ pub(crate) fn state_on(spec: HostSpec) -> (State, Arc<FakeDaemon>) {
 pub(crate) fn local() -> HostId {
     HostId::new("local").unwrap_or_else(|error| panic!("local is a valid host id: {error}"))
 }
+
+pub(crate) fn main_panel(state: &State) -> crate::live::ChatPanel {
+    let panel = state.panels.panel(crate::live::Follower::MAIN);
+    panel.cloned().unwrap_or_default()
+}
+
+pub(crate) fn ask(
+    state: &mut State,
+    chat: &str,
+) {
+    if let Some(panel) = state.panels.chat_mut(chat) {
+        panel.ask();
+    }
+}
+
+pub(crate) fn edit_chat(
+    state: &mut State,
+    chat: &str,
+    edit: impl FnOnce(&mut crate::live::ChatPanel),
+) {
+    if let Some(panel) = state.panels.chat_mut(chat) {
+        edit(panel);
+    }
+}

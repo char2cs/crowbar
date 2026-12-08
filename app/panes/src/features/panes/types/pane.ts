@@ -1,3 +1,5 @@
+export type ChatPlacement = 'pip'
+
 export interface PaneGroup {
   id: string
   type: 'group'
@@ -5,6 +7,7 @@ export interface PaneGroup {
   runnerId: string | null
   workspaceId?: string | null
   draftParentId?: string
+  placement?: ChatPlacement
   editorTabIds: string[]
   activeEditorTabId: string | null
   editorOpen: boolean

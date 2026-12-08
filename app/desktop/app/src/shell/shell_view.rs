@@ -9,10 +9,10 @@ use gpui::{
 };
 use keymap::Keymap;
 use layoutview::{ChromeContext, LayoutView};
-use panehost::Overlays;
+use panehost::{Overlays, PaneWindow};
 use sidebarview::Sidebar;
 use store::SettingsAdapter;
-use ui::{Portal, Theme, ToastQueue, layer};
+use ui::{Theme, ToastQueue};
 use viewtabs::{SidebarState, TabBar};
 
 pub(crate) mod assembly;
@@ -20,7 +20,7 @@ mod browser;
 mod commands;
 mod editing;
 mod events;
-mod native_alert;
+mod pips;
 mod settings;
 mod sidebar;
 mod spaces;
@@ -40,6 +40,7 @@ use crate::panes::tracking::focused_chat::focused_chat;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::ports::Ports;
 use crate::shell::shell_state::ShellState;
+use crate::shell::shell_state::host::seat::Seat;
 use crate::shell::shell_view::assembly::shell_parts::ShellParts;
 use crate::shell::shell_view::spaces::followed::Followed;
 use crate::shell::shell_view::spaces::theme_memory::ThemeMemory;
@@ -71,7 +72,7 @@ pub(crate) struct ShellView {
     branch_import: Option<Entity<branchimport::View>>,
     remote_folders: Option<Entity<folderpicker::View>>,
     folder_import: Option<Entity<folderimport::View>>,
-    file_prompt: Option<Entity<file_prompt::FilePrompt>>,
+    file_prompt: Option<(Seat, Entity<file_prompt::FilePrompt>)>,
     name_prompt: Option<(protocol::PaneId, Entity<name_prompt::NamePrompt>)>,
     new_thread: Option<(Entity<NewThreadModal>, Subscription)>,
     pairing: Option<Entity<pairing::View>>,
@@ -174,7 +175,7 @@ impl ShellView {
         window.focus(&self.focus, cx);
         self.announce_start(cx);
         self.feed_known_phases(window, cx);
-        self.spawn_tasks(queue, window, cx);
+        self.spawn_tasks(queue, cx);
         self.listen_for_swipes(window, cx);
         self.attach_agent_peer();
         self.watch_keymap();
@@ -195,39 +196,6 @@ impl ShellView {
         self.new_thread.is_some() || self.other_modal_open(cx)
     }
 
-    fn floating(
-        &self,
-        cx: &mut Context<'_, Self>,
-    ) -> Option<Portal> {
-        let modal = self.modal_open(cx);
-        let shown = modal || self.readout.view.is_some() || self.floats_toasts(cx);
-        if !shown {
-            return None;
-        }
-        let shell = cx.entity();
-        let portal = Portal::cover("shell-layers", move |_, cx| shell.read(cx).layers(cx));
-        let portal = portal.priority(layer::MODAL);
-        if !modal {
-            return Some(portal);
-        }
-        Some(portal.float(ui::Float::Modal))
-    }
-
-    fn layers(
-        &self,
-        cx: &App,
-    ) -> Div {
-        let gate = Some(&self.startup).filter(|gate| gate.read(cx).covers());
-        div()
-            .relative()
-            .size_full()
-            .children(gate.is_none().then(|| self.dialog_layers()))
-            .children(layer(gate))
-            .children(self.readout.view.clone().map(solid))
-            .children(layer(self.backend.crash.as_ref().map(|(panel, _)| panel)))
-            .children(self.floats_toasts(cx).then(|| self.notices.clone()))
-    }
-
     fn chrome(
         &self,
         cx: &Context<'_, Self>,
@@ -244,15 +212,19 @@ impl ShellView {
         self.follow_focused_space(cx);
         let layout = self.state.layout();
         let space = self.state.space();
-        self.source.native().follow((layout, &space), &self.keymap);
+        let focused = self.state.showing().and_then(layout::Tab::focused);
+        self.source.native().follow((layout, focused), &self.keymap);
         let tab = layout.showing(&space).cloned();
-        self.data
-            .focus_chat(focused_chat(layout, &space).as_deref());
+        self.data.follow(
+            store::Follower::MAIN,
+            focused_chat(layout, &space).as_deref(),
+        );
         self.data.watch_chats(open_chats::tab_chats(layout));
         let active = active_file::active_file(layout, &space);
         self.sidebar.update(cx, |sidebar, cx| {
             sidebar.set_active_file(active, cx);
         });
+        let departed = self.follow_floating(cx);
         self.push_tabs(cx);
         let (chrome, sidebar_state) = self.chrome(cx);
         let empty = self.empty_stage();
@@ -266,6 +238,7 @@ impl ShellView {
         self.announce_evictions(cx);
         self.drop_toasts_of_closed_panes(cx);
         self.sync(cx);
+        self.settle_floating(departed, cx);
         self.check_swipe(cx);
         self.state.publish_tabs();
         cx.notify();
@@ -286,16 +259,12 @@ impl ShellView {
             spared: self.spared_pane(cx),
             ..overlays(self.pane_area.cover.read(cx), handle, area)
         };
-        let outcome = self
-            .state
-            .sync(parent, (visible, self.source.native()), overlays);
+        let main = PaneWindow::new(parent, visible).with_overlays(overlays);
+        let floating = self.floating_windows(cx);
+        let outcome = self.state.sync((main, floating), self.source.native());
         self.show_frozen(cx);
         self.apply_outcome(outcome, cx);
     }
-}
-
-fn solid(content: impl IntoElement) -> ui::Shaped {
-    ui::Shaped::solid(content, gpui::px(0.0))
 }
 
 fn layer<V: Render>(view: Option<&Entity<V>>) -> Option<Div> {
@@ -334,7 +303,7 @@ impl Render for ShellView {
             .children(gated.then(|| self.pane_area.frozen.clone()))
             .children(sidebar)
             .children(self.theme_popover_layer(cx))
-            .children(self.floating(cx))
+            .children(self.floating(Seat::Main, cx))
     }
 }
 

@@ -133,6 +133,20 @@ describe('ChatPaneMount', () => {
     expect(setParams.mock.calls).toEqual([[{ threadId: 'c9' }]])
   })
 
+  it('passes the placement a chat was retargeted with, and only for that retarget', () => {
+    const send = startedMount()
+    send('mount', { threadId: 'draft-1', workspaceId: 'ws-1', projectId: 'p1' })
+    const { retargetPane } = windowPaneStore.getState().paneActions
+
+    retargetPane(ROOT_PANE_ID, 'c9', null, 'pip')
+    retargetPane(ROOT_PANE_ID, 'c10', null)
+
+    expect(setParams.mock.calls).toStrictEqual([
+      [{ threadId: 'c9', placement: 'pip' }],
+      [{ threadId: 'c10' }],
+    ])
+  })
+
   it('a chat whose view throws shows its own fallback and comes back on retry', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     onTestFinished(() => {

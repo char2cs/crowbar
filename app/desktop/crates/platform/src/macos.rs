@@ -7,6 +7,7 @@ mod haptic;
 mod history_refusal;
 mod motion_watch;
 mod page_clip;
+mod picture_in_picture;
 mod process_exit;
 mod scroll_monitor;
 
@@ -23,5 +24,6 @@ pub use page_clip::picture_answer::PictureTaken;
 pub use page_clip::{DropPoints, OnPress, PageClip};
 #[cfg(feature = "appkit-probe")]
 pub use page_clip::{file_drag_target, web_page};
+pub use picture_in_picture::picture_in_picture;
 pub use process_exit::ProcessExit;
 pub use scroll_monitor::ScrollMonitor;

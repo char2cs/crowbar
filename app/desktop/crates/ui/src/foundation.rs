@@ -22,6 +22,7 @@ pub use file_chooser::{ChoiceKind, ChooseFiles, FileChoice, FileChooser, FileFil
 pub use focus::modality::Modality;
 pub use focus::modality::hearing::hear;
 pub use focus::window_activity::WindowActivity;
+pub use focus::window_bound::WindowBound;
 pub use icon::{
     Icon, IconName, Logo, MaterialIcon, MaterialTable, ProviderGlyph, Wordmark, assets,
 };

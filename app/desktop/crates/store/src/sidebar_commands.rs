@@ -23,16 +23,14 @@ use tokio::runtime::Handle;
 
 use crate::live::Files;
 use crate::live::Fleet;
+use crate::live::Follower;
 use crate::live::Hub;
 use crate::live::OutcomeSink;
 use crate::live::PlanError;
 use crate::live::State;
 use crate::plan::Plan;
+use crate::plan::{create as plan_create, planner, runner};
 use crate::reads::{active_project, host_of, shown};
-use crate::{
-    live::panel_loader,
-    plan::{create as plan_create, planner, runner},
-};
 
 #[derive(Clone)]
 pub struct SidebarCommands {
@@ -41,6 +39,7 @@ pub struct SidebarCommands {
     pub(crate) outcome: OutcomeSink,
     pub(crate) fleet: Arc<Fleet>,
     pub(crate) files: Arc<dyn Files>,
+    pub(crate) follower: Follower,
 }
 
 impl std::fmt::Debug for SidebarCommands {
@@ -97,30 +96,6 @@ impl SidebarCommands {
             .steer(host.as_deref(), crate::live::StreamControl::Resubscribe);
     }
 
-    fn toggle(
-        &self,
-        path: &str,
-    ) {
-        let (open, listed, chat, client) = self.hub.edit_view(|state| {
-            let workspace = crate::reads::files::followed_workspace_id(state).to_owned();
-            let open = state.panels.expansions.toggle(&workspace, path);
-            let chat = state.panels.chat.clone();
-            let client = chat.as_deref().and_then(|chat| state.client_of_chat(chat));
-            (open, state.panels.listings.contains_key(path), chat, client)
-        });
-        let (Some(chat), Some(client)) = (chat, client) else {
-            return;
-        };
-        if !open || listed {
-            return;
-        }
-        let (hub, path) = (Arc::clone(&self.hub), path.to_owned());
-        let outcome = Arc::clone(&self.outcome);
-        self.handle.spawn(async move {
-            panel_loader::load_reported(&hub, (&client, &outcome), (&chat, &path)).await;
-        });
-    }
-
     pub fn import_repo(
         &self,
         (path, name): (&str, &str),
@@ -137,7 +112,7 @@ impl SidebarCommands {
         command: &Command,
     ) -> Result<(), Error> {
         let (plan, title) = self.hub.read(|state| {
-            let plan = planner::plan((state, self.files.as_ref()), command);
+            let plan = planner::plan((state, self.files.as_ref()), self.follower, command);
             (plan, crate::plan::failure_title(state, command))
         });
         let plan = plan.map_err(|error| refusal(title, &error))?;
@@ -304,24 +279,6 @@ mod tests {
         );
     }
 
-    async fn until_folder_listed(
-        commands: &SidebarCommands,
-        folder: &str,
-    ) {
-        while commands
-            .hub
-            .read(|state| !state.panels.listings.contains_key(folder))
-        {
-            tokio::task::yield_now().await;
-        }
-    }
-
-    async fn until_listed(commands: &SidebarCommands) {
-        while commands.hub.read(|state| state.panels.listings.is_empty()) {
-            tokio::task::yield_now().await;
-        }
-    }
-
     fn list(
         data: &Store,
         spaces: &[&str],
@@ -348,7 +305,7 @@ mod tests {
         space: &str,
     ) {
         let chosen = Command::SelectProject(ProjectId::from(space));
-        data.commands().dispatch(chosen).unwrap();
+        data.commands(Follower::MAIN).dispatch(chosen).unwrap();
     }
 
     fn view(
@@ -356,7 +313,7 @@ mod tests {
         host: &str,
     ) {
         let chosen = Command::SelectHost(HostId::from(host));
-        data.commands().dispatch(chosen).unwrap();
+        data.commands(Follower::MAIN).dispatch(chosen).unwrap();
     }
 
     #[tokio::test]
@@ -392,7 +349,7 @@ mod tests {
         let held = |active: &str, chosen: &str| (Some(active.into()), Some(chosen.into()));
         data.visit(Some("y"));
         assert_eq!(seen(&data), held("y", "a"), "visited");
-        let shown = data.view().shown_host();
+        let shown = data.view(Follower::MAIN).shown_host();
         assert_eq!(shown, Some(HostId::from("box")), "and its host");
         choose(&data, "a");
         assert_eq!(seen(&data), held("a", "a"), "a pick ends the visit");
@@ -458,66 +415,6 @@ mod tests {
         let next = paired_store_on("box", &files);
         list_on(&next, "box", &["y", "z"]);
         assert_eq!(next.active_project().as_deref(), Some("z"));
-    }
-
-    #[tokio::test]
-    async fn unfolding_a_directory_lists_it_once() {
-        let (commands, daemon) = commands();
-        daemon.ok(
-            "GET",
-            "/v0/chats/hc/files/tree?path=src",
-            r#"[{"name":"m.rs","path":"src/m.rs","type":"file"}]"#,
-        );
-        commands
-            .dispatch(Command::ToggleDirectory("src".into()))
-            .unwrap();
-        until_listed(&commands).await;
-        commands
-            .dispatch(Command::ToggleDirectory("src".into()))
-            .unwrap();
-        commands
-            .dispatch(Command::ToggleDirectory("src".into()))
-            .unwrap();
-        let listed = daemon
-            .seen()
-            .iter()
-            .filter(|call| call.path.contains("path=src"))
-            .count();
-        assert_eq!(listed, 1);
-    }
-
-    #[tokio::test]
-    async fn a_folder_opened_in_a_workspace_is_open_again_when_its_chat_is_followed_back() {
-        let (commands, daemon) = commands();
-        daemon.ok(
-            "GET",
-            "/v0/chats/hc/files/tree?path=.",
-            r#"[{"name":"src","path":"src","type":"directory"}]"#,
-        );
-        daemon.ok(
-            "GET",
-            "/v0/chats/hc/files/tree?path=src",
-            r#"[{"name":"m.rs","path":"src/m.rs","type":"file"}]"#,
-        );
-        commands
-            .dispatch(Command::ToggleDirectory("src".into()))
-            .unwrap();
-        until_listed(&commands).await;
-        commands
-            .hub
-            .edit(|state| state.panels.follow(Some("bo".into())));
-        commands
-            .hub
-            .edit(|state| state.panels.follow(Some("hc".into())));
-        panel_loader::followed_ask::ask(&commands.hub, (&commands.handle, &commands.outcome));
-        until_folder_listed(&commands, "src").await;
-        let rows = commands.hub.read(crate::reads::files);
-        let paths: Vec<&str> = rows.iter().map(|row| row.path.as_str()).collect();
-        assert_eq!(
-            paths,
-            ["src", "src/m.rs"],
-            "develop keys open folders by workspace"
-        );
     }
 
     fn assert_all_refused(

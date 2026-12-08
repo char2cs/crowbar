@@ -5,6 +5,7 @@ use protocol::{PaneId, ShellFrame};
 
 use crate::panes::content::review_panes::{ViewedChanges, review_chat, review_panes};
 use crate::panes::kinds::pane_spec::PaneSpec;
+use crate::shell::shell_state::host::seat::Seat;
 use crate::shell::shell_view::ShellView;
 
 fn panes_of_workspace(
@@ -30,7 +31,9 @@ impl ShellView {
             .into_iter()
             .filter_map(|(pane, changes)| Some((review_chat(layout, &pane)?, changes)));
         for (chat, changes) in marked {
-            self.data.commands().set_review_viewed(&chat, &changes);
+            self.data
+                .commands(store::Follower::MAIN)
+                .set_review_viewed(&chat, &changes);
         }
         for pane in mounted {
             self.send_viewed_to(pane);
@@ -42,9 +45,11 @@ impl ShellView {
         pane: &PaneId,
     ) {
         let chat = review_chat(self.state.layout(), pane);
-        let Some((workspace, viewed)) =
-            chat.and_then(|chat| self.data.commands().review_viewed(&chat))
-        else {
+        let Some((workspace, viewed)) = chat.and_then(|chat| {
+            self.data
+                .commands(store::Follower::MAIN)
+                .review_viewed(&chat)
+        }) else {
             return;
         };
         self.send_review_frame(pane, &ShellFrame::ReviewViewed { workspace, viewed });
@@ -60,7 +65,12 @@ impl ShellView {
             viewed: viewed.clone(),
         };
         let panes = review_panes(self.state.layout());
-        let workspace_of = |chat: &str| self.data.commands().review_viewed(chat).map(|(of, _)| of);
+        let workspace_of = |chat: &str| {
+            self.data
+                .commands(store::Follower::MAIN)
+                .review_viewed(chat)
+                .map(|(of, _)| of)
+        };
         for pane in panes_of_workspace(panes, workspace, workspace_of) {
             self.send_review_frame(&pane, &frame);
         }
@@ -68,10 +78,10 @@ impl ShellView {
 
     pub(crate) fn open_review_at(
         &mut self,
-        path: &str,
+        (seat, path): (Seat, &str),
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(chat) = self.chat_for("a review") else {
+        let Some(chat) = self.chat_for(seat, "a review") else {
             return;
         };
         let open = review_panes(self.state.layout())

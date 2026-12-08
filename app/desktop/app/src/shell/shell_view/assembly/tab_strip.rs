@@ -36,7 +36,7 @@ impl ShellView {
         let tabs: Vec<TabView> = layout
             .tabs()
             .iter()
-            .filter(|tab| scope.lists(&space, tab.space()))
+            .filter(|tab| scope.lists(&space, tab.space()) && !layout.is_floating(tab.id()))
             .map(|tab| TabView {
                 id: tab.id(),
                 pinned: tab.is_pinned(),

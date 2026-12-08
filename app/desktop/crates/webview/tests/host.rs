@@ -2,6 +2,8 @@
 
 #[path = "support/keyboard_owner.rs"]
 mod keyboard_owner;
+#[path = "support/moving.rs"]
+mod moving;
 #[path = "support/picture.rs"]
 mod picture;
 #[path = "support/pixels.rs"]
@@ -22,9 +24,9 @@ use webview::{
 use x11rb::connection::Connection as _;
 use x11rb::protocol::Event;
 use x11rb::protocol::xproto::{
-    BUTTON_PRESS_EVENT, BUTTON_RELEASE_EVENT, ChangeWindowAttributesAux, ClientMessageEvent,
-    ConnectionExt as _, CreateWindowAux, EventMask, InputFocus, KEY_PRESS_EVENT, KEY_RELEASE_EVENT,
-    PropMode, Screen, WindowClass,
+    BUTTON_PRESS_EVENT, BUTTON_RELEASE_EVENT, ClientMessageEvent, ConnectionExt as _,
+    CreateWindowAux, EventMask, InputFocus, KEY_PRESS_EVENT, KEY_RELEASE_EVENT, PropMode, Screen,
+    WindowClass,
 };
 use x11rb::protocol::xtest::ConnectionExt as _;
 use x11rb::rust_connection::RustConnection;
@@ -272,42 +274,6 @@ fn keys_reaching(
     Ok(heard)
 }
 
-fn the_parent_takes_keys_over_a_page_once_it_holds_the_keyboard(
-    connection: &RustConnection,
-    screen: &Screen,
-    host: &Host,
-    parent: u32,
-) -> TestResult {
-    let (view, messages) = page_in(host, parent, Visibility::Shown)?;
-    let listening = EventMask::STRUCTURE_NOTIFY | EventMask::KEY_PRESS;
-    connection.change_window_attributes(
-        parent,
-        &ChangeWindowAttributesAux::new().event_mask(listening),
-    )?;
-    connection.warp_pointer(NONE, parent, 0, 0, 0, 0, INSIDE, INSIDE)?;
-    view.focus()?;
-    view.focus_parent()?;
-    view.eval("window.ipc.postMessage('handed back')")?;
-    wait_for(&messages, "handed back", PAGE_WAIT)?;
-    keys_reaching(connection, parent)?;
-    type_key(connection, screen, KEYCODE_A)?;
-    assert_eq!(
-        keys_reaching(connection, parent)?,
-        1,
-        "the page under the pointer took the key"
-    );
-    view.focus()?;
-    view.eval("window.ipc.postMessage('taken')")?;
-    wait_for(&messages, "taken", PAGE_WAIT)?;
-    type_key(connection, screen, KEYCODE_A)?;
-    assert_eq!(
-        wait_for(&messages, "key a", KEY_WAIT),
-        Ok(()),
-        "the page did not get its keys back"
-    );
-    Ok(())
-}
-
 struct Manager {
     connection: RustConnection,
     window: u32,
@@ -496,17 +462,12 @@ fn native_views_on_x11() -> TestResult {
     a_focused_view_takes_keys_while_the_pointer_is_elsewhere(&connection, &screen, &host, parent)?;
     a_press_on_the_page_is_reported(&connection, &screen, &host, parent)?;
     the_page_holding_the_keyboard_has_document_focus(&connection, &screen, &host, parent)?;
-    the_parent_takes_keys_over_a_page_once_it_holds_the_keyboard(
+    keyboard_owner::the_window_holding_the_keyboard_takes_its_keys(
         &connection,
         &screen,
         &host,
         parent,
     )?;
-    keyboard_owner::the_parent_takes_keys_once_another_client_gives_it_the_keyboard(
-        &connection,
-        &screen,
-        &host,
-        parent,
-    )?;
+    moving::a_page_moved_to_another_window_lives_on_there(&connection, &screen, &host)?;
     the_caret_follows_the_desktop_settings_manager(&host)
 }

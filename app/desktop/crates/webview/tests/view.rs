@@ -16,10 +16,13 @@ mod appkit {
     use objc2::MainThreadMarker;
     use objc2::rc::Retained;
     use objc2_app_kit::{
-        NSApplication, NSApplicationActivationPolicy, NSEvent, NSEventModifierFlags, NSEventType,
-        NSView, NSViewController, NSWindow,
+        NSApplication, NSApplicationActivationPolicy, NSBackingStoreType, NSEvent,
+        NSEventModifierFlags, NSEventType, NSPanel, NSView, NSViewController, NSWindow,
+        NSWindowStyleMask,
     };
-    use objc2_foundation::{NSComparisonResult, NSDate, NSPoint, NSRunLoop, NSSize, NSString};
+    use objc2_foundation::{
+        NSComparisonResult, NSDate, NSPoint, NSRect, NSRunLoop, NSSize, NSString,
+    };
     use webview::{
         Bounds, Config, Handle, Host, HostConfig, Kind, PageEvent, PageHandler, ParentWindow,
         ProtocolHandler, ProtocolRequest, ProtocolResponder, ProtocolResponse, Snapshot,
@@ -298,6 +301,90 @@ document.body.innerHTML = '<div style=\"position:fixed;left:0;top:0;width:100px;
         Err(format!("Backspace left {left} in the field"))
     }
 
+    fn panel(main_thread: MainThreadMarker) -> Retained<NSPanel> {
+        let frame = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(SIDE, SIDE));
+        NSPanel::initWithContentRect_styleMask_backing_defer(
+            main_thread.alloc(),
+            frame,
+            NSWindowStyleMask::Titled,
+            NSBackingStoreType::Buffered,
+            false,
+        )
+    }
+
+    fn parent_of(window: &NSWindow) -> Result<(ParentWindow, Retained<NSView>), String> {
+        let content = window.contentView().ok_or("the window has no content")?;
+        Ok((
+            ParentWindow::AppKit(Retained::as_ptr(&content).addr()),
+            content,
+        ))
+    }
+
+    fn cut_through_at_the_hole_only(
+        content: &NSView,
+        shown: &Shown,
+    ) -> Result<(), String> {
+        let hole = Bounds {
+            x: 10.0,
+            y: 10.0,
+            width: 50.0,
+            height: 50.0,
+        };
+        shown
+            .view
+            .set_cutout(Some(hole))
+            .map_err(|error| error.to_string())?;
+        let hit = |x: f64, y: f64| content.hitTest(NSPoint::new(x, SIDE - y));
+        let is_content = |view: &Retained<NSView>| {
+            std::ptr::eq(Retained::as_ptr(view), std::ptr::from_ref(content))
+        };
+        let in_hole = hit(35.0, 35.0).is_some_and(|view| is_content(&view));
+        let on_page = hit(200.0, 200.0)
+            .is_some_and(|view| !is_content(&view) && view.isDescendantOf(content));
+        match (in_hole, on_page) {
+            (true, true) => Ok(()),
+            found => Err(format!("(hole passes, page takes) the pointer: {found:?}")),
+        }
+    }
+
+    fn a_page_moved_to_another_window_lives_on_there(
+        host: &Host,
+        main_thread: MainThreadMarker,
+    ) -> Result<(), String> {
+        let old = panel(main_thread);
+        let app = show(host, &old, (Kind::Core, APP_PAGE))?;
+        ask(&app, "window.kept = 41")?;
+        let new = panel(main_thread);
+        let (parent, content) = parent_of(&new)?;
+        app.view
+            .move_to(parent)
+            .map_err(|error| error.to_string())?;
+        old.close();
+        drop(old);
+        let kept = ask(&app, "window.kept + 1")?;
+        if kept != "42" {
+            return Err(format!("the moved page kept {kept}"));
+        }
+        ask(
+            &app,
+            "field.value='ab';field.focus();field.setSelectionRange(2,2)",
+        )?;
+        make(
+            &new,
+            &app,
+            &Gesture::Key(BACKSPACE, NSEventModifierFlags::empty()),
+        )?;
+        let left = ask(&app, "field.value")?;
+        if left != "\"a\"" {
+            return Err(format!("Backspace in the new window left {left}"));
+        }
+        cut_through_at_the_hole_only(&content, &app)?;
+        if let Some(loaded) = app.loaded.try_iter().next() {
+            return Err(format!("the move loaded {loaded} again"));
+        }
+        app.view.destroy().map_err(|error| error.to_string())
+    }
+
     pub(crate) fn run() -> Result<(), String> {
         let main_thread =
             MainThreadMarker::new().ok_or("the web view cases must run on the main thread")?;
@@ -310,6 +397,7 @@ document.body.innerHTML = '<div style=\"position:fixed;left:0;top:0;width:100px;
         .map_err(|error| error.to_string())?;
         a_see_through_page_is_pictured_whole_with_its_clear_ground(&host, &window)?;
         backspace_still_deletes_in_a_field(&host, &window)?;
+        a_page_moved_to_another_window_lives_on_there(&host, main_thread)?;
         an_app_page_stays_while_a_browser_page_goes_back(&host, &window)
     }
 }

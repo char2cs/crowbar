@@ -59,7 +59,7 @@ impl ShellView {
         create: Command,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Err(error) = self.data.commands().dispatch(create) {
+        if let Err(error) = self.data.commands(store::Follower::MAIN).dispatch(create) {
             let notice = (ToastKind::Error, error.to_string());
             self.show_notice(NoticeKey::Command, notice, cx);
         }
@@ -94,7 +94,7 @@ impl ShellView {
     }
 
     pub(crate) fn seat_composer(&mut self) -> Option<protocol::PaneId> {
-        let empty = !self.first_run.is_up() && self.state.showing().is_none();
+        let empty = !self.first_run.is_up() && self.state.docked_showing().is_none();
         if empty && self.data.drafts_new_threads() {
             self.compose_for_empty_stage();
         }
@@ -298,7 +298,7 @@ mod tests {
         shell: &ShellView,
         space: &str,
     ) -> usize {
-        let view = shell.data.view();
+        let view = shell.data.view(store::Follower::MAIN);
         let tree = ::sidebar::ActiveSpace::tree(&view, &ProjectId::from(space));
         tree.rows
             .iter()

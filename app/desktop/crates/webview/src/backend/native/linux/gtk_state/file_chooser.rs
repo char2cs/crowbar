@@ -1,4 +1,6 @@
+use std::cell::Cell;
 use std::path::PathBuf;
+use std::rc::Rc;
 
 use gtk::glib::{Cast as _, IsA};
 use gtk::prelude::{DialogExt as _, FileChooserExt as _, GtkWindowExt as _, WidgetExt as _};
@@ -13,11 +15,14 @@ const OPEN: &str = "_Open";
 pub(crate) fn choose_over(
     view: &webkit2gtk::WebView,
     top: u32,
-) {
+) -> Rc<Cell<u32>> {
+    let held = Rc::new(Cell::new(top));
+    let over = Rc::clone(&held);
     view.connect_run_file_chooser(move |_, request| {
-        ask(request, top);
+        ask(request, over.get());
         true
     });
+    held
 }
 
 fn ask(

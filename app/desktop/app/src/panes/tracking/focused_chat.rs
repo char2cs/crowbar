@@ -7,15 +7,14 @@ pub(crate) fn focused_chat(
     layout: &Layout,
     space: &str,
 ) -> Option<String> {
-    let tab = layout.showing(space)?;
-    chat_of_pane(layout, tab.focused()?)
+    chat_of_tab(layout, layout.showing(space)?)
 }
 
-pub(crate) fn focused_chat_pane(
+pub(crate) fn chat_of_tab(
     layout: &Layout,
-    space: &str,
-) -> Option<PaneId> {
-    chat_pane(layout, &focused_chat(layout, space)?)
+    tab: &Tab,
+) -> Option<String> {
+    chat_of_pane(layout, tab.focused()?)
 }
 
 pub(crate) fn chat_pane(
@@ -102,12 +101,13 @@ mod tests {
         let mut rig = crate::test_support::shell_rig();
         crate::test_support::open_chat(&mut rig.shell, "c7");
         let layout = rig.shell.layout();
-        let cases = [("c7", focused_chat_pane(layout, "")), ("c8", None)];
+        let hosted = layout.showing("").and_then(Tab::focused).cloned();
+        assert!(hosted.is_some(), "c7 is open");
+        let cases = [("c7", hosted), ("c8", None)];
         for (chat, expected) in cases {
             assert_eq!(chat_pane(layout, chat), expected, "{chat}");
         }
-        assert!(focused_chat_pane(layout, "").is_some(), "c7 is open");
-        assert_eq!(focused_chat_pane(&Layout::default(), ""), None);
+        assert_eq!(chat_pane(&Layout::default(), "c7"), None);
     }
 
     #[test]

@@ -6,9 +6,9 @@ use gpui::{
 };
 
 use super::{Recorder, blank::Blank};
-use sidebar::{DemoShell, Preferences};
+use sidebar::{DemoShell, Preferences, Scope};
 
-use crate::sidebar::Sidebar;
+use crate::sidebar::{Sidebar, Wiring};
 
 pub(crate) fn open(
     cx: &mut TestAppContext,
@@ -27,12 +27,25 @@ pub(crate) fn open_over(
     let shared = Rc::clone(&recorder);
     let (sidebar, cx) = cx.add_window_view(move |_, cx| {
         let content = content(cx);
-        Sidebar::new(
-            Rc::clone(&shared) as _,
-            shared,
-            content,
-            (Preferences::default(), cx),
-        )
+        let wiring: Wiring = (Rc::clone(&shared) as _, shared, content);
+        Sidebar::new(wiring, (Scope::Window, Preferences::default(), cx))
+    });
+    cx.simulate_resize(size(px(1200.0), px(800.0)));
+    cx.run_until_parked();
+    (recorder, sidebar, cx)
+}
+
+pub(crate) fn open_chat(
+    cx: &mut TestAppContext,
+    data: DemoShell,
+) -> (Rc<Recorder>, Entity<Sidebar>, &mut VisualTestContext) {
+    cx.update(|cx| ui::init(cx).expect("ui installs"));
+    let recorder = Rc::new(Recorder::new(data));
+    let shared = Rc::clone(&recorder);
+    let (sidebar, cx) = cx.add_window_view(move |_, cx| {
+        let content = cx.new(|_| Blank::default()).into();
+        let wiring: Wiring = (Rc::clone(&shared) as _, shared, content);
+        Sidebar::new(wiring, (Scope::Chat, Preferences::for_chat(), cx))
     });
     cx.simulate_resize(size(px(1200.0), px(800.0)));
     cx.run_until_parked();
@@ -63,12 +76,8 @@ pub(crate) fn open_floating(
     let shared = Rc::clone(&recorder);
     let handle = cx.add_window(move |_, cx| {
         let content = cx.new(|_| Blank::default()).into();
-        Sidebar::new(
-            Rc::clone(&shared) as _,
-            shared,
-            content,
-            (Preferences::default(), cx),
-        )
+        let wiring: Wiring = (Rc::clone(&shared) as _, shared, content);
+        Sidebar::new(wiring, (Scope::Window, Preferences::default(), cx))
     });
     let sidebar = handle.entity(cx).expect("the window shows the sidebar");
     let owner: AnyWindowHandle = handle.into();

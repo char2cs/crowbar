@@ -42,8 +42,12 @@ impl Layout {
     }
 
     fn validate_shown(&self) -> Result<()> {
-        let own =
-            |(space, id): (&SpaceId, &TabId)| self.tab(*id).is_some_and(|tab| &tab.space == space);
+        if !self.floating().all(|id| self.tab(id).is_some()) {
+            return Err(Error::Invalid("a floating tab does not exist"));
+        }
+        let own = |(space, id): (&SpaceId, &TabId)| {
+            !self.is_floating(*id) && self.tab(*id).is_some_and(|tab| &tab.space == space)
+        };
         self.shown
             .iter()
             .all(own)
@@ -109,6 +113,16 @@ mod tests {
     use crate::test_support::tab_fixtures::id;
     use crate::tree::split_node::SplitNode;
     use protocol::PaneId;
+
+    #[test]
+    fn validate_names_a_broken_floating_mark() {
+        let cases = [("a shown tab", TabId(2)), ("a missing tab", TabId(9))];
+        for (name, floating) in cases {
+            let mut broken = sample();
+            broken.floating.insert(floating);
+            assert!(broken.validate().is_err(), "{name}");
+        }
+    }
 
     #[test]
     fn validate_names_broken_invariants() {

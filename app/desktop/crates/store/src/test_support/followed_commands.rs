@@ -13,7 +13,9 @@ pub(crate) fn followed_commands(
     files: &Arc<FakeFiles>,
 ) -> (SidebarCommands, Arc<FakeDaemon>) {
     let (mut state, daemon) = state();
-    state.panels.follow(Some("hc".into()));
+    state
+        .panels
+        .follow(crate::live::Follower::MAIN, Some("hc".into()));
     let transport: Arc<dyn protocol::DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
     let hub = Hub::new(state, Arc::new(|| {}));
     let commands = SidebarCommands {
@@ -22,6 +24,7 @@ pub(crate) fn followed_commands(
         handle: Handle::current(),
         outcome,
         files: Arc::<FakeFiles>::clone(files),
+        follower: crate::live::Follower::MAIN,
     };
     (commands, daemon)
 }

@@ -161,8 +161,9 @@ mod tests {
     fn a_repo_header_sets_its_repos_icon_on_the_repo_routes_under_develops_titles() {
         let (state, _) = crate::test_support::state();
         let files = FakeFiles::default();
-        let plan_of =
-            |command: Command| crate::plan::planner::plan((&state, &files), &command).ok();
+        let plan_of = |command: Command| {
+            crate::plan::planner::plan((&state, &files), crate::live::Follower::MAIN, &command).ok()
+        };
         let set = |icon: SpaceIcon| Command::SetRepoIcon {
             row: RowId::from("rdo"),
             icon,
@@ -203,7 +204,9 @@ mod tests {
             project: ProjectId::from("p"),
             icon: SpaceIcon::Default,
         };
-        let plan = crate::plan::planner::plan((&state, &files), &command).ok();
+        let plan =
+            crate::plan::planner::plan((&state, &files), crate::live::Follower::MAIN, &command)
+                .ok();
         let marked = plan.and_then(|plan| plan.marking);
         assert_eq!(marked, Some(IconTarget::Space(ProjectId::from("p"))));
     }

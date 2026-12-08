@@ -7,6 +7,7 @@ use crate::shell::dialogs::unsaved::close_choice::CloseChoice;
 use crate::shell::dialogs::unsaved::close_step::CloseStep;
 use crate::shell::dialogs::unsaved::closing::Closing;
 use crate::shell::dialogs::unsaved::pending_close::PendingClose;
+use crate::shell::shell_state::host::seat::Seat;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
@@ -119,11 +120,24 @@ impl ShellView {
             Closing::Rescue(commands) => self.close_keeping_text(commands, cx),
             Closing::Window => {
                 self.state.close_web_views();
-                return window.remove_window();
+                return self.close_main_window(window, cx);
             },
             Closing::Quit => return (self.ports.quit)(cx),
         }
         self.ask_queued(window, cx);
+    }
+
+    fn close_main_window(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let main = self.window_of_seat(Seat::Main);
+        if window.window_handle() == main {
+            return window.remove_window();
+        }
+        let closed = main.update(cx, |_, main, _| main.remove_window());
+        closed.unwrap_or_default();
     }
 
     fn ask_queued(
@@ -165,6 +179,7 @@ mod tests {
     use crate::panes::editor::document_request::DocumentRequest;
     use crate::shell::inbox::request_queue::send;
     use crate::shell::inbox::shell_request::ShellRequest;
+    use crate::shell::shell_view::pips::test_support::{float, tab_of, tabs, with_two_tabs};
     use crate::shell::shell_view::tests::{Opened, open_started_shell};
     use crate::test_support::{FakeDocuments, memory_drafts};
 
@@ -312,5 +327,26 @@ mod tests {
         answer(&mut opened, CloseChoice::Cancel);
         assert_eq!(opened.quits.get(), 0, "not quit");
         assert!(draft_kept(&opened), "the file is still open and unsaved");
+    }
+    #[gpui::test]
+    fn discarding_to_close_the_main_window_closes_it_when_asked_over_a_floating_one(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let mut opened = with_two_tabs(cx);
+        let tab = tabs(&opened)[0];
+        let floating = float(&mut opened, tab).update(|window, _| window.window_handle());
+        let floated = tab_of(&opened, tab).and_then(|tab| tab.pane_ids().first().cloned());
+        let main = opened.window.update(|window, _| window.window_handle());
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.state.mark_dirty(floated.expect("the floated pane"));
+        });
+        opened.mock.press_button(DISCARD_BUTTON);
+        assert!(!close_window(&mut opened), "asked first");
+        let left = cx.update(|cx| cx.windows());
+        assert!(!left.contains(&main), "the main window closed");
+        assert!(
+            left.contains(&floating),
+            "the app quits after it, not before"
+        );
     }
 }

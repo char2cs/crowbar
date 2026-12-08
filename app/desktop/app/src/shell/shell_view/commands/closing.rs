@@ -141,7 +141,7 @@ impl ShellView {
         cx.notify();
         let request = unsaved_dialog::native_request(&names);
         let choice = |pressed| Some(ShellRequest::Closing(unsaved_dialog::choice_of(pressed)));
-        self.ask_natively(request, choice);
+        self.ask_natively(self.closing_seat(), request, choice);
     }
 }
 

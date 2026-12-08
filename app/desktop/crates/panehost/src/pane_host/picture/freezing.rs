@@ -1,4 +1,5 @@
 use protocol::PaneId;
+use webview::ParentWindow;
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
@@ -9,10 +10,14 @@ use crate::pane_host::picture::page_notice::PageNotice;
 use crate::pane_host::picture::ticket::Ticket;
 use crate::pane_host::reconcile::{Overlays, VisiblePane};
 
-fn frozen_page(runtime: &PaneRuntime) -> Option<FrozenPage> {
+fn frozen_page(
+    runtime: &PaneRuntime,
+    window: ParentWindow,
+) -> Option<FrozenPage> {
     let (ticket, shot) = runtime.freeze.picture()?.clone();
     Some(FrozenPage {
         at: runtime.shown_at.clone()?,
+        window,
         hole: runtime.hole,
         ticket,
         shot,
@@ -61,7 +66,11 @@ impl PaneHost {
 
     #[must_use]
     pub fn frozen_pages(&self) -> Vec<FrozenPage> {
-        self.panes.values().filter_map(frozen_page).collect()
+        let placed = self
+            .panes
+            .iter()
+            .filter_map(|(pane, runtime)| frozen_page(runtime, self.window_of(pane)?));
+        placed.collect()
     }
 
     pub(crate) fn follow_cover(

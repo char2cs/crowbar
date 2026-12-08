@@ -2,13 +2,14 @@ mod arrangement;
 pub(crate) mod command;
 mod composers;
 mod layout_composers;
+mod layout_floating;
 pub(crate) mod layout_history;
 mod layout_tabs;
 pub(crate) mod stored;
 pub(crate) mod tab;
 mod undo_step;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use protocol::{PaneId, PaneTypeId, Params};
 
@@ -27,6 +28,7 @@ pub struct Layout {
     pub(crate) tabs: Vec<Tab>,
     pub(crate) shown: BTreeMap<SpaceId, TabId>,
     pub(crate) composers: Composers,
+    pub(crate) floating: BTreeSet<TabId>,
 }
 
 impl Layout {
@@ -49,7 +51,8 @@ impl Layout {
         space: &str,
     ) -> Option<&Tab> {
         let remembered = self.shown.get(space).and_then(|id| self.tab(*id));
-        remembered.or_else(|| self.tabs.iter().find(|tab| tab.space() == space))
+        let docked = |tab: &&Tab| tab.space() == space && !self.is_floating(tab.id());
+        remembered.or_else(|| self.tabs.iter().find(docked))
     }
 
     #[must_use]

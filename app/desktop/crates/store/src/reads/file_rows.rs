@@ -1,49 +1,58 @@
+mod shown;
+
 use sidebar::{Expansion, FileKind, FileRow, GitStatus};
 
+use crate::live::ChatPanel;
+use crate::live::Expansions;
 use crate::live::FileEntry;
-use crate::live::PanelState;
+use crate::reads::file_rows::shown::Shown;
 
 pub(crate) fn of(
-    panel: &PanelState,
-    workspace: &str,
+    panel: &ChatPanel,
+    (open, workspace): (&Expansions, &str),
 ) -> Vec<FileRow> {
-    level((panel, workspace), "", 0)
+    let shown = Shown {
+        panel,
+        open,
+        workspace,
+    };
+    level(shown, "", 0)
 }
 
 fn level(
-    (panel, workspace): (&PanelState, &str),
+    shown: Shown<'_>,
     directory: &str,
     depth: u8,
 ) -> Vec<FileRow> {
-    let entries = panel.listings.get(directory).map_or_default(Vec::as_slice);
+    let entries = shown
+        .panel
+        .listings
+        .get(directory)
+        .map_or_default(Vec::as_slice);
     entries
         .iter()
-        .flat_map(|entry| entry_rows((panel, workspace), entry, depth))
+        .flat_map(|entry| entry_rows(shown, entry, depth))
         .collect()
 }
 
 fn entry_rows(
-    (panel, workspace): (&PanelState, &str),
+    shown: Shown<'_>,
     entry: &FileEntry,
     depth: u8,
 ) -> Vec<FileRow> {
-    let expansion = expansion_of((panel, workspace), entry);
-    let mut rows = vec![row(entry, (expansion, depth), panel)];
+    let expansion = expansion_of(shown, entry);
+    let mut rows = vec![row(entry, (expansion, depth), shown.panel)];
     if entry.is_directory() && expansion == Expansion::Expanded {
-        rows.extend(level(
-            (panel, workspace),
-            &entry.path,
-            depth.saturating_add(1),
-        ));
+        rows.extend(level(shown, &entry.path, depth.saturating_add(1)));
     }
     rows
 }
 
 fn expansion_of(
-    (panel, workspace): (&PanelState, &str),
+    shown: Shown<'_>,
     entry: &FileEntry,
 ) -> Expansion {
-    if panel.expansions.contains(workspace, &entry.path) {
+    if shown.open.contains(shown.workspace, &entry.path) {
         return Expansion::Expanded;
     }
     Expansion::Collapsed
@@ -52,7 +61,7 @@ fn expansion_of(
 fn row(
     entry: &FileEntry,
     (expansion, depth): (Expansion, u8),
-    panel: &PanelState,
+    panel: &ChatPanel,
 ) -> FileRow {
     FileRow {
         path: entry.path.clone(),
@@ -75,7 +84,7 @@ fn kind_of(
 
 fn status_of(
     entry: &FileEntry,
-    panel: &PanelState,
+    panel: &ChatPanel,
 ) -> GitStatus {
     let (path, statuses) = (entry.path.as_str(), &panel.statuses);
     if let Some(status) = statuses.get(path) {
@@ -100,7 +109,16 @@ mod tests {
     use super::*;
 
     const W: &str = "w";
-    const CHAT: &str = "c";
+
+    #[derive(Default)]
+    struct Held {
+        data: ChatPanel,
+        expansions: Expansions,
+    }
+
+    fn rows_of(held: &Held) -> Vec<FileRow> {
+        of(&held.data, (&held.expansions, W))
+    }
 
     fn entry(
         name: &str,
@@ -115,7 +133,7 @@ mod tests {
     }
 
     fn report(
-        panel: &mut PanelState,
+        panel: &mut Held,
         reported: &[(&str, GitStatus)],
     ) {
         let files = reported
@@ -130,13 +148,12 @@ mod tests {
             files,
             ..Changes::default()
         };
-        panel.change(CHAT, (working, Vec::new()));
+        panel.data.change((working, Vec::new()));
     }
 
-    fn panel() -> PanelState {
-        let mut panel = PanelState::default();
-        panel.follow(Some(CHAT.into()));
-        panel.listings.insert(
+    fn panel() -> Held {
+        let mut panel = Held::default();
+        panel.data.listings.insert(
             String::new(),
             vec![
                 entry("src", "src", "directory"),
@@ -144,6 +161,7 @@ mod tests {
             ],
         );
         panel
+            .data
             .listings
             .insert("src".into(), vec![entry("m.rs", "src/m.rs", "file")]);
         report(
@@ -159,9 +177,9 @@ mod tests {
     #[test]
     fn a_folded_directory_hides_its_children_and_an_unfolded_one_shows_them_deeper() {
         let mut panel = panel();
-        assert_eq!(of(&panel, W).len(), 2);
+        assert_eq!(rows_of(&panel).len(), 2);
         panel.expansions.toggle(W, "src");
-        let rows = of(&panel, W);
+        let rows = rows_of(&panel);
         assert_eq!(
             rows.iter()
                 .map(|row| (row.path.as_str(), row.depth))
@@ -171,7 +189,7 @@ mod tests {
         assert_eq!(rows[0].kind, FileKind::Directory(Expansion::Expanded));
     }
 
-    fn reporting(reported: &[(&str, GitStatus)]) -> PanelState {
+    fn reporting(reported: &[(&str, GitStatus)]) -> Held {
         let mut panel = panel();
         panel.expansions.toggle(W, "src");
         report(&mut panel, reported);
@@ -203,7 +221,7 @@ mod tests {
         ];
         for (reported, row, expected) in CASES {
             let panel = reporting(reported);
-            assert_eq!(of(&panel, W)[*row].status, *expected, "{reported:?}");
+            assert_eq!(rows_of(&panel)[*row].status, *expected, "{reported:?}");
         }
     }
 
@@ -212,8 +230,8 @@ mod tests {
         let mut panel = panel();
         panel.expansions.toggle(W, "src");
         report(&mut panel, &[("a.txt", GitStatus::Untracked)]);
-        panel.ignores.learn("", "src/\na.txt");
-        let rows = of(&panel, W);
+        panel.data.ignores.learn("", "src/\na.txt");
+        let rows = rows_of(&panel);
         let statuses: Vec<_> = rows.iter().map(|row| row.status).collect();
         assert_eq!(
             statuses,
@@ -224,7 +242,7 @@ mod tests {
     fn reference_status(
         row: &FileRow,
         statuses: &IndexMap<String, GitStatus>,
-        panel: &PanelState,
+        panel: &Held,
     ) -> GitStatus {
         let path = row.path.as_str();
         if let Some(status) = statuses.get(path) {
@@ -234,7 +252,7 @@ mod tests {
             FileKind::Directory(_) => (true, daemonapi::EntryKind::Folder),
             FileKind::File => (false, daemonapi::EntryKind::File),
         };
-        if panel.ignores.ignores(path, kind) {
+        if panel.data.ignores.ignores(path, kind) {
             return GitStatus::Ignored;
         }
         let inside = |changed: &str| directory && changed.starts_with(&format!("{path}/"));
@@ -280,29 +298,31 @@ mod tests {
             .collect()
     }
 
-    fn crowd(panel: &mut PanelState) {
+    fn crowd(panel: &mut Held) {
         let directories: Vec<_> = (0..DIRECTORIES).map(|nth| format!("d{nth:02}")).collect();
         let tops = directories
             .iter()
             .map(|path| entry(path, path, "directory"))
             .collect();
-        panel.listings.insert(String::new(), tops);
+        panel.data.listings.insert(String::new(), tops);
         for directory in &directories {
             panel.expansions.toggle(W, directory);
             panel
+                .data
                 .listings
                 .insert(directory.clone(), files_in(directory, "f"));
         }
         let first = &directories[0];
         let nested = format!("{first}/sub");
-        if let Some(inside) = panel.listings.get_mut(first) {
+        if let Some(inside) = panel.data.listings.get_mut(first) {
             inside.push(entry("sub", &nested, "directory"));
         }
         panel
+            .data
             .listings
             .insert(nested.clone(), files_in(&nested, "g"));
         panel.expansions.toggle(W, &nested);
-        panel.ignores.learn("", "d07/\nd11/f0*\n*.keep");
+        panel.data.ignores.learn("", "d07/\nd11/f0*\n*.keep");
     }
 
     fn crowded_reports() -> Reports {
@@ -325,9 +345,8 @@ mod tests {
         reported
     }
 
-    fn crowded() -> (PanelState, Reports) {
-        let mut panel = PanelState::default();
-        panel.follow(Some(CHAT.into()));
+    fn crowded() -> (Held, Reports) {
+        let mut panel = Held::default();
         crowd(&mut panel);
         let reported = crowded_reports();
         let borrowed: Vec<_> = reported
@@ -342,7 +361,7 @@ mod tests {
     fn two_thousand_reports_over_two_thousand_entries_read_as_the_scan_over_every_report() {
         let (panel, reported) = crowded();
         let statuses: IndexMap<String, GitStatus> = reported.into_iter().collect();
-        let rows = of(&panel, W);
+        let rows = rows_of(&panel);
         assert!(rows.len() >= DIRECTORIES * (PER_DIRECTORY + 1));
         for row in &rows {
             let expected = reference_status(row, &statuses, &panel);

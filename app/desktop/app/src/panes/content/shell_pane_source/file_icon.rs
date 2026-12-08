@@ -38,7 +38,7 @@ impl ShellPaneSource {
 }
 
 pub(crate) fn icons_of(data: &Rc<store::Store>) -> FileIcons {
-    let view = data.view();
+    let view = data.view(store::Follower::MAIN);
     Rc::new(move || view.file_tree_view().icons)
 }
 

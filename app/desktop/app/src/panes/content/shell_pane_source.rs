@@ -10,6 +10,7 @@ use crate::panes::tracking::titles::Titles;
 
 pub(crate) mod chat_name;
 pub(crate) mod file_icon;
+pub(crate) mod floating_source;
 pub(crate) mod pane_chrome;
 mod pane_detach;
 mod read_only;

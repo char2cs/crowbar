@@ -23,7 +23,7 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let slot = self.mode_slot(width, window, cx);
-        let mode = self.mode.shown(self.data.focus());
+        let mode = self.scope.shown(self.mode, self.data.focus());
         let shares = self.overview_shares().unwrap_or(Shares(0.0));
         let content = self.overview_content(width, window, cx);
         let alpha = match mode {

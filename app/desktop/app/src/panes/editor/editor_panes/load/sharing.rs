@@ -200,14 +200,14 @@ mod tests {
         documents.loading("c2");
         documents.holding(PATH, TEXT);
         let (panes, heard) = panes_over(&documents);
-        panes.follow(&layout_in("c1", json!({"path": PATH})), "");
+        panes.follow(&layout_in("c1", json!({"path": PATH})), None);
         landed(&panes, &heard);
         let drawn = Rc::clone(&panes);
         let (root, window) = cx.add_window_view(|_, _| Two(drawn));
         window.run_until_parked();
         focus(&panes, PANE, window);
         window.simulate_input("x");
-        panes.follow(&two_panes_on(PATH), "");
+        panes.follow(&two_panes_on(PATH), None);
         root.update(window, |_, cx| cx.notify());
         window.run_until_parked();
         Shared {
@@ -331,7 +331,7 @@ mod tests {
             ("f3", "c1"),
             preview,
         );
-        panes.follow(&layout, "");
+        panes.follow(&layout, None);
         landed(&panes, &heard);
         landed(&panes, &heard);
         let drawn = Rc::clone(&panes);
@@ -364,7 +364,7 @@ mod tests {
         };
         let (panes, heard) = panes_over(&documents);
         panes.write_draft(draft).unwrap();
-        panes.follow(&two_panes_on(PATH), "");
+        panes.follow(&two_panes_on(PATH), None);
         landed(&panes, &heard);
         landed(&panes, &heard);
         let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);

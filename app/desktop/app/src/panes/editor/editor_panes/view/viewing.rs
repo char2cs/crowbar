@@ -218,7 +218,7 @@ mod tests {
         for (state, expected) in cases {
             let documents = Rc::new(FakeDocuments::default());
             let (panes, _heard) = panes_over(&documents);
-            panes.follow(&layout_with(state.clone()), "");
+            panes.follow(&layout_with(state.clone()), None);
             assert_eq!(kind(&panes, &pane), expected, "{state}");
         }
     }
@@ -228,7 +228,7 @@ mod tests {
         let documents = Rc::new(FakeDocuments::default());
         documents.loading("c1");
         let (panes, heard) = panes_over(&documents);
-        panes.follow(&layout_with(json!({"path": README})), "");
+        panes.follow(&layout_with(json!({"path": README})), None);
         landed(&panes, &heard);
         let pane = PaneId::new(PANE).unwrap();
         assert_eq!(kind(&panes, &pane), Some(PaneKind::Native), "gone");
@@ -252,7 +252,7 @@ mod tests {
         documents.loading("c1");
         documents.holding(README, TITLE);
         let (panes, heard) = panes_over(&documents);
-        panes.follow(&layout_with(json!({"path": README})), "");
+        panes.follow(&layout_with(json!({"path": README})), None);
         landed(&panes, &heard);
         let pane = PaneId::new(PANE).unwrap();
         let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
@@ -321,7 +321,7 @@ mod tests {
             Some("# Edited\n"),
             "one text"
         );
-        panes.follow(&layout::Layout::default(), "");
+        panes.follow(&layout::Layout::default(), None);
         assert_eq!(kind(&panes, &pane), None, "closing forgets the view");
     }
 
@@ -333,7 +333,7 @@ mod tests {
         documents.loading("c1");
         documents.holding(README, &"x".repeat(protocol::MAX_FRAME_BYTES));
         let (panes, heard) = panes_over(&documents);
-        panes.follow(&layout_with(json!({"path": README})), "");
+        panes.follow(&layout_with(json!({"path": README})), None);
         landed(&panes, &heard);
         let pane = PaneId::new(PANE).unwrap();
         let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
@@ -347,7 +347,7 @@ mod tests {
         let documents = Rc::new(FakeDocuments::default());
         let (panes, _heard) = panes_over(&documents);
         let (one, two) = (PaneId::new(PANE).unwrap(), PaneId::new("f2").unwrap());
-        panes.follow(&two_panes_on(README), "");
+        panes.follow(&two_panes_on(README), None);
         assert!(panes.show(&one, PaneView::Source), "to source");
         assert_eq!(
             kind(&panes, &two),
@@ -360,8 +360,8 @@ mod tests {
         );
         assert_eq!(kind(&panes, &one), Some(PaneKind::Web));
         assert!(panes.show(&two, PaneView::Source));
-        panes.follow(&layout::Layout::default(), "");
-        panes.follow(&layout_with(json!({"path": README})), "");
+        panes.follow(&layout::Layout::default(), None);
+        panes.follow(&layout_with(json!({"path": README})), None);
         assert_eq!(
             kind(&panes, &one),
             Some(PaneKind::Web),
@@ -385,7 +385,7 @@ mod tests {
         for (state, view, expected) in cases {
             let documents = Rc::new(FakeDocuments::default());
             let (panes, _heard) = panes_over(&documents);
-            panes.follow(&layout_with(state.clone()), "");
+            panes.follow(&layout_with(state.clone()), None);
             assert_eq!(panes.show(&pane, view), expected, "{state} to {view:?}");
         }
     }

@@ -137,20 +137,24 @@ fn adopt(
     owner: &NSWindow,
     float: &NSWindow,
 ) -> Result<(), Error> {
-    tame(float)?;
+    tame(float, owner)?;
     // SAFETY: both windows are open, and the owner keeps the float above it until either closes.
     unsafe { owner.addChildWindow_ordered(float, NSWindowOrderingMode::Above) };
     Ok(())
 }
 
-fn tame(float: &NSWindow) -> Result<(), Error> {
+fn tame(
+    float: &NSWindow,
+    owner: &NSWindow,
+) -> Result<(), Error> {
     let panel = float
         .downcast_ref::<NSPanel>()
         .ok_or(Error::ForeignWindow)?;
     panel.setStyleMask(NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel);
     panel.setBecomesKeyOnlyIfNeeded(true);
     panel.setHasShadow(false);
-    panel.setCollectionBehavior(NSWindowCollectionBehavior::FullScreenAuxiliary);
+    let spaces = owner.collectionBehavior() & NSWindowCollectionBehavior::CanJoinAllSpaces;
+    panel.setCollectionBehavior(NSWindowCollectionBehavior::FullScreenAuxiliary | spaces);
     Ok(())
 }
 

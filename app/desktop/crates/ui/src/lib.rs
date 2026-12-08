@@ -11,6 +11,7 @@ pub use control::{
     Axis, Button, ButtonSize, ButtonVariant, Checkbox, DraggedFile, DraggedRow, IconButton, Sash,
     SashDrag, Separator, Switch, TabItem, Tabs, TabsStyle, TextArea, TextAreaCondition,
     TextAreaSize, TextInput, TextInputEvent, TextInputStyle, drag_window, window_drag_strip,
+    window_move_strip,
 };
 pub use display::{
     Badge, BadgeSize, BadgeVariant, FlickerSpinner, Kbd, ScrollArea, Skeleton, Spinner,
@@ -29,8 +30,8 @@ pub use foundation::{
     Appearance, Breakpoint, CaretBlink, ChoiceKind, ChooseFiles, CubicBezier, Easing, FileChoice,
     FileChooser, FileFilter, Glide, HoverFill, Icon, IconName, Logo, MaterialIcon, MaterialTable,
     Modality, Motion, Palette, Pose, ProviderGlyph, SPRING, ScaledText, SpaceLook, SpaceTint,
-    Spring, SpringTuning, Surface, Theme, ThemeMode, Themes, Vibrancy, WindowActivity, Wordmark,
-    app_window_width, assets, focus_ring, hear,
+    Spring, SpringTuning, Surface, Theme, ThemeMode, Themes, Vibrancy, WindowActivity, WindowBound,
+    Wordmark, app_window_width, assets, focus_ring, hear,
 };
 pub use foundation::{font, layer, radius, shadow, spacing, stroke, text_size, timing, tracking};
 pub use ui::init;

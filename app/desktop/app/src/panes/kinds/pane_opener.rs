@@ -2,7 +2,7 @@ use layout::{Command, Layout, PaneInstance, Placement, SpaceId, Tab, TabId};
 use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
 use crate::error::Result;
-use crate::panes::kinds::core_panes::{THREAD_ID, chat_params};
+use crate::panes::kinds::core_panes::{PICTURE_IN_PICTURE, PLACEMENT, THREAD_ID, chat_params};
 use crate::panes::kinds::serials::Serials;
 use crate::panes::tracking::open_chats::composers_showing;
 
@@ -45,6 +45,7 @@ pub(crate) fn promote_composer(
     let open = Command::OpenComposed {
         pane: pane.clone(),
         tab: serials.next_tab(),
+        floating: params.get(PLACEMENT) == Some(PICTURE_IN_PICTURE),
     };
     let params = chat_params(chat)?;
     Ok(vec![open, Command::SetPaneParams { pane, params }])

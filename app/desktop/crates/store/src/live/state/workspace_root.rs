@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use crate::live::held::Follower;
 use crate::live::state::State;
 
 fn non_empty(path: &str) -> Option<PathBuf> {
@@ -8,8 +9,11 @@ fn non_empty(path: &str) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-pub(crate) fn of(state: &State) -> Option<PathBuf> {
-    let chat_id = state.panels.chat.as_deref()?;
+pub(crate) fn of(
+    state: &State,
+    follower: Follower,
+) -> Option<PathBuf> {
+    let chat_id = state.panels.chat_of(follower)?;
     let remote = host_of(state, chat_id)?.spec.endpoint.is_some();
     if remote {
         return None;
@@ -74,13 +78,16 @@ mod tests {
     #[test]
     fn the_root_is_the_followed_workspaces_checkout_else_its_space_folder() {
         let (mut state, _) = state();
-        assert_eq!(of(&state), None, "no chat is followed");
-        state.panels.follow(Some("hc".into()));
+        assert_eq!(of(&state, Follower::MAIN), None, "no chat is followed");
+        state.panels.follow(Follower::MAIN, Some("hc".into()));
         state.hosts[0]
             .store
             .workspaces
             .put("hw", 99, workspace("/work/tree"));
-        assert_eq!(of(&state), Some(PathBuf::from("/work/tree")));
+        assert_eq!(
+            of(&state, Follower::MAIN),
+            Some(PathBuf::from("/work/tree"))
+        );
         state.hosts[0]
             .store
             .workspaces
@@ -90,13 +97,16 @@ mod tests {
             100,
             serde_json::from_value(json!({"id": "p", "path": "/home/me/space"})).unwrap(),
         );
-        assert_eq!(of(&state), Some(PathBuf::from("/home/me/space")));
+        assert_eq!(
+            of(&state, Follower::MAIN),
+            Some(PathBuf::from("/home/me/space"))
+        );
     }
 
     #[test]
     fn a_chat_on_another_computer_has_no_root_here_but_keeps_its_own_and_names_its_host() {
         let (mut state, _) = state();
-        state.panels.follow(Some("hc".into()));
+        state.panels.follow(Follower::MAIN, Some("hc".into()));
         state.hosts[0]
             .store
             .workspaces
@@ -104,7 +114,11 @@ mod tests {
         assert_eq!(remote_host_of(&state, "hc"), None, "this computer");
         assert_eq!(host_id_of(&state, "hc").as_deref(), Some("local"));
         state.hosts[0].spec.endpoint = Some("far:1".into());
-        assert_eq!(of(&state), None, "not a folder of this computer");
+        assert_eq!(
+            of(&state, Follower::MAIN),
+            None,
+            "not a folder of this computer"
+        );
         assert_eq!(of_chat(&state, "hc"), Some(PathBuf::from("/far/tree")));
         let name = state.hosts[0].spec.name.clone();
         assert_eq!(remote_host_of(&state, "hc"), Some(name));

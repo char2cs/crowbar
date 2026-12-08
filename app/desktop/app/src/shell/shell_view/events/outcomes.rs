@@ -73,7 +73,8 @@ impl ShellView {
             .into_iter()
             .filter_map(|(pane, hovered)| Some((PAGE_HOVER.get(usize::from(hovered))?, pane)));
         for (report, pane) in reports {
-            self.layout.update(cx, |view, cx| report(view, &pane, cx));
+            let view = self.layout_holding(&pane).clone();
+            view.update(cx, |view, cx| report(view, &pane, cx));
         }
     }
 
@@ -164,31 +165,26 @@ impl ShellView {
             .filter(|asked| self.may_ask(asked, cx))
             .collect();
         for (sender, command) in heard {
-            self.focus_pages(vec![sender], cx);
-            self.serve(&command);
+            self.focus_pages(vec![sender.clone()], cx);
+            self.serve(&sender, &command);
         }
     }
 
     fn serve(
         &self,
+        sender: &PaneId,
         id: &CommandId,
     ) {
+        let seat = self.seat_of_pane(sender);
         if let Some(command) = ShellCommand::parse(id.as_str()) {
-            self.queue_command(command);
+            send(&self.requests, ShellRequest::Command(seat, command));
         }
         if let Some(slot) = keymap::project_slot_of_command(id.as_str()) {
             send(&self.requests, ShellRequest::SelectProject(slot));
         }
         if let Some(command) = keymap::ContextualCommand::parse(id.as_str()) {
-            send(&self.requests, ShellRequest::Contextual(command));
+            send(&self.requests, ShellRequest::Contextual(seat, command));
         }
-    }
-
-    fn queue_command(
-        &self,
-        command: ShellCommand,
-    ) {
-        send(&self.requests, ShellRequest::Command(command));
     }
 }
 

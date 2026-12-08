@@ -273,10 +273,11 @@ mod tests {
             space: &str,
         ) {
             let select = Command::SelectProject(ProjectId::from(space));
+            let main = store::Follower::MAIN;
             let commands = self
                 .opened
                 .shell
-                .read_with(&self.opened.window, |shell, _| shell.data.commands());
+                .read_with(&self.opened.window, |shell, _| shell.data.commands(main));
             commands.dispatch(select).expect("selected");
             self.opened.window.run_until_parked();
         }
