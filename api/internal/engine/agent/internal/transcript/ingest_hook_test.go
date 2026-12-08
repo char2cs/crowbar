@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"log/slog"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -596,4 +598,26 @@ func TestIngestHook_AnUnmappableHookOfAChatGoneMarksNothing(
 	require.ErrorIs(t, err, problem.ErrNotFound)
 	assert.Empty(t, f.turns.marked, "a purged chat gets no marker")
 	assert.Equal(t, []string{reasonUnknownChat}, f.reasons())
+}
+
+func BenchmarkIngestHook_AToolLoop(
+	b *testing.B,
+) {
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	b.Cleanup(func() { slog.SetDefault(previous) })
+	f := newHookFixture()
+	ctx := b.Context()
+	if _, err := f.send(ctx, model.HookSessionStart); err != nil {
+		b.Fatal(err)
+	}
+	events := [...]string{model.HookToolPre, model.HookToolPost}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := range b.N {
+		f.turns.dispatched = f.turns.dispatched[:0]
+		if _, err := f.send(ctx, events[i%len(events)]); err != nil {
+			b.Fatal(err)
+		}
+	}
 }
