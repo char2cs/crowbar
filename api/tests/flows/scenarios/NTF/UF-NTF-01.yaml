@@ -1,11 +1,9 @@
 id: UF-NTF-01
 surfaces: [shell]
-variants: [steady, shell-restart]
+variants: [steady]
 given:
   - space: main
-  - provider: claude-echo
 when:
-  - key: mod+n
-  - wait-for: {event: entity, deadline: 30s}
+  - fault: {kind: kill9, on: ready}
 then:
-  - shell: {id: screen}
+  - shell: {id: "toast:0", text: Sessions reconnect automatically.}
