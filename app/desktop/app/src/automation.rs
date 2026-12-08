@@ -1,5 +1,7 @@
 mod click;
 mod click_button;
+mod clipboard_error;
+mod clipboard_set;
 mod drag;
 mod driven_clock;
 mod driver;

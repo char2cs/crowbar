@@ -6,6 +6,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use gpui::{AnyWindowHandle, App, AsyncApp, Keystroke, Window};
 
+use crate::adapters::disk_files::DiskFiles;
 use crate::automation::driven_clock::DrivenClock;
 use crate::automation::input;
 use crate::automation::job::Job;
@@ -81,6 +82,7 @@ impl Driver {
             Request::Keys { chord } => finish(reply, self.chord(&chord, cx)),
             Request::Click(click) => finish(reply, mouse::click(self.window, &click, cx)),
             Request::Drag(drag) => finish(reply, mouse::drag(self.window, &drag, cx)),
+            Request::ClipboardSet(set) => finish(reply, set.write(&DiskFiles::default(), cx)),
             Request::Menu { path } => finish(reply, menu::activate(&path, cx)),
             Request::Type { text } => finish(reply, self.press(input::typed(&text), cx)),
             Request::ClockAdvance { millis } => {
@@ -336,6 +338,21 @@ mod tests {
         };
         assert!(matches!(run(cx, &rig, bad), Outcome::Failed { .. }));
         assert!(rig.heard.borrow().is_empty(), "nothing pressed");
+    }
+
+    #[gpui::test]
+    fn the_clipboard_is_written_with_text_and_refused_without_a_source(cx: &mut TestAppContext) {
+        let rig = rig(cx);
+        let set = |text: Option<&str>| {
+            serde_json::from_value::<Request>(
+                serde_json::json!({"op": "clipboard.set", "text": text}),
+            )
+            .unwrap()
+        };
+        assert_eq!(run(cx, &rig, set(Some("pasted"))), Outcome::Done, "set");
+        let held = cx.update(|cx| cx.read_from_clipboard().and_then(|item| item.text()));
+        assert_eq!(held.as_deref(), Some("pasted"));
+        assert!(matches!(run(cx, &rig, set(None)), Outcome::Failed { .. }));
     }
 
     #[gpui::test]

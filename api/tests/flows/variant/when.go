@@ -68,6 +68,8 @@ func runStep(
 		return evalPane(ctx, session, *step.PaneEval)
 	case step.PaneQuery != nil:
 		return queryPane(ctx, session, *step.PaneQuery)
+	case step.Paste != nil:
+		return pasteClipboard(ctx, session, *step.Paste)
 	case isPointerStep(step):
 		return runPointerStep(ctx, session, step)
 	case step.Key != "":

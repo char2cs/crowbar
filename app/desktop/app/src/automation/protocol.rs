@@ -95,6 +95,11 @@ mod tests {
                 }),
             ),
             (
+                r#"{"id":14,"op":"clipboard.set","text":"hi"}"#,
+                14,
+                Request::ClipboardSet(serde_json::from_str(r#"{"text":"hi"}"#).unwrap()),
+            ),
+            (
                 r#"{"id":13,"op":"menu","path":["Crowbar","Quit Crowbar"]}"#,
                 13,
                 Request::Menu {
