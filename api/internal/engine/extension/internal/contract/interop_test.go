@@ -100,7 +100,7 @@ func forgeProvision() registry.Provision {
 		Version:   "1.2.0",
 		Provider:  "git",
 		Available: true,
-		Functions: []string{"pull-request-for"},
+		Functions: []registry.Function{{Name: "pull-request-for"}},
 		Events:    []registry.Event{{Name: "forge.pr-changed"}},
 	}
 }

@@ -1,0 +1,58 @@
+package contract_test
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+)
+
+const repoSchema = `{"type":"object","required":["repo"],"properties":{"repo":{"type":"string"}}}`
+
+func schemaDirectory(
+	input string,
+) fakeDirectory {
+	directory := forgeDirectory()
+	directory.provisions[0].Functions = []registry.Function{{
+		Name:  "pull-request-for",
+		Input: json.RawMessage(input),
+	}}
+	return directory
+}
+
+func TestInteropCallValidatesPayload(t *testing.T) {
+	tests := []struct {
+		name    string
+		input   string
+		args    string
+		served  int
+		wantErr error
+	}{
+		{name: "args matching the schema are served", input: repoSchema, args: `{"repo":"a"}`, served: 1},
+		{name: "args failing the schema are invalid", input: repoSchema, args: `{"repo":3}`, wantErr: model.ErrInvalid},
+		{name: "a missing required field is invalid", input: repoSchema, args: `{}`, wantErr: model.ErrInvalid},
+		{name: "a function without a schema takes any JSON", args: `{"x":1}`, served: 1},
+		{name: "args that are not JSON are invalid", input: repoSchema, args: `{`, wantErr: model.ErrInvalid},
+		{name: "a broken schema fails the call", input: `{"type":`, args: `{}`, wantErr: model.ErrFailed},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			providers := &fakeProviders{}
+			c := newContract()
+			interop := contract.NewInterop(c, schemaDirectory(tt.input), approved(), providers)
+			caller := c.Action(sampleCall(), domain.UserOrigin())
+			request := contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: tt.args}
+
+			_, err := interop.Call(context.Background(), caller, contract.ContextChain{}, request)
+
+			requireOutcome(t, err, tt.wantErr, "")
+			require.Len(t, providers.served, tt.served)
+		})
+	}
+}

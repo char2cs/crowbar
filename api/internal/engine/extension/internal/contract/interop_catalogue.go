@@ -16,13 +16,17 @@ func entryOf(
 ) (
 	entry InteropEntry,
 ) {
+	functions := make([]string, 0, len(provision.Functions))
+	for _, function := range provision.Functions {
+		functions = append(functions, function.Name)
+	}
 	events := make([]string, 0, len(provision.Events))
 	for _, event := range provision.Events {
 		events = append(events, event.Name)
 	}
 	return InteropEntry{
 		Iface:     provision.Interface,
-		Functions: provision.Functions,
+		Functions: functions,
 		Events:    events,
 		Provider:  provision.Provider,
 		Available: provision.Available,

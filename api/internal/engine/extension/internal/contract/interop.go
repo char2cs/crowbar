@@ -2,7 +2,6 @@ package contract
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -83,13 +82,13 @@ func (i *Interop) admit(
 	if err != nil {
 		return provision, err
 	}
-	if !slices.Contains(provision.Functions, request.Function) {
+	index := slices.IndexFunc(provision.Functions, func(held registry.Function) bool {
+		return held.Name == request.Function
+	})
+	if index < 0 {
 		return provision, model.NotFound{What: fmt.Sprintf(reasonFunction, request.Function, request.Iface)}
 	}
-	if !json.Valid([]byte(request.Args)) {
-		return provision, model.Invalid{Reason: reasonArgs}
-	}
-	return provision, nil
+	return provision, validatePayload(provision.Functions[index], request.Args)
 }
 
 func wrapGrant(
