@@ -14,47 +14,32 @@ when:
         name: app
         path: "${repo.app.path}"
       expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id}
-  - wait-for: {event: repo, deadline: 30s}
-  - post:
-      action: thread.create
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-000200000001
-        provider: claude
-      expect: {status: 201}
-  - post:
-      action: thread.create
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-000200000002
-        provider: claude
-        ownWorktree: true
-        branch: feature/retry
-        parentId: 7a130000-0000-4000-8000-000200000001
-      expect: {status: 201}
-    capture: {workspaceId: /workspaceId}
+    capture: {repoId: /operation/items/0/ref/id, importId: /operation/id}
+  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${importId}", /data/state: succeeded}}
+  - get:
+      action: thread.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {/1/worktree/provisioning: placeholder}
+    capture: {holderChatId: /1/id}
   - id: retry
     post:
       action: thread.retry-provision
       args:
         projectId: "${space.main.id}"
         repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-000200000002
+        id: "${holderChatId}"
       expect: {status: 202}
     capture: {operationId: /operation/id}
-  - wait-for: {event: entity, deadline: 30s}
+  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${operationId}", /data/state: failed}}
 then:
   - get:
       action: thread.get
       args:
         projectId: "${space.main.id}"
         repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-000200000002
-      expect: {id: 7a130000-0000-4000-8000-000200000002}
+        id: "${holderChatId}"
+      expect: {/worktree/provisioning: placeholder}
   - get:
       action: operation.delete
       args: {id: "${operationId}"}
-      expect: {id: "${operationId}", state: succeeded}
+      expect: {id: "${operationId}", state: failed}

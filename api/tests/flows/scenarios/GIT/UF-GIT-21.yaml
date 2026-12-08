@@ -14,14 +14,20 @@ when:
         name: app
         path: "${repo.app.path}"
       expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id}
-  - wait-for: {event: repo, deadline: 30s}
+    capture: {repoId: /operation/items/0/ref/id, importId: /operation/id}
+  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${importId}", /data/state: succeeded}}
+  - get:
+      action: repo.workspace.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 200}
+    capture: {rootWorkspaceId: /0/id}
   - post:
       action: thread.create
       args:
         projectId: "${space.main.id}"
         repoId: "${repoId}"
         id: 7a130000-0000-4000-8000-002100000001
+        workspaceId: "${rootWorkspaceId}"
         provider: claude
       expect: {status: 201}
   - post:
@@ -46,7 +52,7 @@ when:
         newParentId: "${workspaceId}"
       expect: {status: 202}
     capture: {operationId: /operation/id}
-  - wait-for: {event: entity, deadline: 30s}
+  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${operationId}", /data/state: failed}}
   - id: dismiss
     get:
       action: operation.delete
@@ -56,4 +62,4 @@ then:
   - get:
       action: operation.delete
       args: {id: "${operationId}"}
-      expect: {status: 404}
+      expect: {id: "${operationId}", dismissed: true}
