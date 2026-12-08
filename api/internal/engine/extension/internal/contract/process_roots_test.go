@@ -1,0 +1,45 @@
+package contract_test
+
+import (
+	"errors"
+	"net/http"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+)
+
+func TestRootsScopeIsTheSpaceRootAndAllocatedPaths(t *testing.T) {
+	tests := []struct {
+		name      string
+		allocated []string
+	}{
+		{name: "space root only"},
+		{name: "with allocations", allocated: []string{"/crowbar/ext/a", "/crowbar/ext/b"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h := newHarness(t, http.DefaultClient, memoryVault{})
+			call, ok := contract.Bound(h.ctx())
+			require.True(t, ok)
+
+			scope, err := h.roots(tt.allocated...).Scope(h.ctx(), call)
+
+			require.NoError(t, err)
+			require.Equal(t, broker.Scope{Space: h.space, Allocated: tt.allocated}, scope)
+		})
+	}
+}
+
+func TestRootsScopeWrapsAnAllocationFailure(t *testing.T) {
+	h := newHarness(t, http.DefaultClient, memoryVault{})
+	call, ok := contract.Bound(h.ctx())
+	require.True(t, ok)
+	cause := errors.New("allocation store down")
+
+	_, err := contract.NewProcessRoots(importOwner, allocatedDirs{err: cause}).Scope(h.ctx(), call)
+
+	require.ErrorIs(t, err, cause)
+}
