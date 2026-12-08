@@ -16,3 +16,6 @@ internal/adapter/migration/folder_style.go Branch
 internal/adapter/migration/folder_threads.go ChatTypeBranch
 internal/adapter/migration/folder_threads.go RepoID
 internal/adapter/migration/folder_threads.go WorkspaceID
+internal/adapter/migration/thread_plan.go WorkspaceID
+internal/adapter/migration/thread_plan.go WorktreePath
+internal/adapter/migration/thread_plan.go RepoID
