@@ -23,7 +23,7 @@ func ReportCountsOf(
 ) {
 	report = ReportCounts{
 		Threads:            counts[countThreads],
-		Folders:            counts[countRepoFolders] + counts[countPathFolders] + counts[countPlaceholderFolders],
+		Folders:            foldersOf(counts),
 		Placements:         counts[countPlacements],
 		Rehung:             int64(before.FateCounts()[FateRehungToRoot]),
 		Skipped:            skippedOf(counts),
@@ -50,4 +50,17 @@ func skipLabels() (
 	labels []string,
 ) {
 	return []string{countSkipped, countTombstonedChats, countUnplacedChats, countDroppedChats}
+}
+
+func foldersOf(
+	counts migrate.Counts,
+) (
+	folders int64,
+) {
+	for _, label := range []string{
+		countRepoFolders, countPathFolders, countPlaceholderFolders, countUserFolders, countUnknownShape,
+	} {
+		folders += counts[label]
+	}
+	return folders
 }

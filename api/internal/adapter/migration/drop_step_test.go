@@ -167,9 +167,9 @@ func TestDropImpl_CountsWhatItCarriedAndDropped(t *testing.T) {
 
 func TestDropImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 	tests := []struct {
-		name   string
-		break_ func(*recordedDrop)
-		cause  error
+		name  string
+		arm   func(*recordedDrop)
+		cause error
 	}{
 		{"an operation write fails", func(r *recordedDrop) { r.failPut = true }, errDropRefused},
 		{"the legacy state cannot be dropped", func(r *recordedDrop) { r.failLegacy = true }, errDropLegacy},
@@ -179,7 +179,7 @@ func TestDropImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 			h := testutil.FixtureHome(t)
 			source := droppedOperations{rows: legacyOperations()}
 			written := newRecordedDrop()
-			tt.break_(written)
+			tt.arm(written)
 
 			err := runDrop(t, h, source, written)
 			var halt *migrate.Halt

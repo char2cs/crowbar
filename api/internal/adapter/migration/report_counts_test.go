@@ -32,6 +32,8 @@ func reportAfter() migrate.Counts {
 		"worktree_folders":    4,
 		"placeholder_folders": 1,
 		"detached_folders":    1,
+		"user_folders":        2,
+		"unknown_shapes":      1,
 		"flattened":           2,
 		"skipped":             3,
 		"deleting_projects":   1,
@@ -48,7 +50,7 @@ func TestReportOf_ListsEveryCountTheMigrationWrote(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, migration.ReportCounts{
 		Threads:            3,
-		Folders:            7,
+		Folders:            10,
 		Placements:         3,
 		Rehung:             2,
 		Skipped:            5,
