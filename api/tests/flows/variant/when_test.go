@@ -43,6 +43,15 @@ func TestWhenStepsReachTheirSurface(t *testing.T) {
 	}
 }
 
+func TestWhenShellStepsAreLeftOutOfAnAPIJob(t *testing.T) {
+	r := newRig()
+	job := jobOf(scenario.VariantSteady, []scenario.Step{{Key: "mod+n"}, post("space.create")}, []scenario.Check{{Stream: "x"}})
+	job.Case.Surface = scenario.SurfaceAPI
+	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+	require.Contains(t, r.ops(), "do:/space.create")
+	require.NotContains(t, r.ops(), "key:mod+n")
+}
+
 func TestWhenStepFailuresNameTheStep(t *testing.T) {
 	r := newRig()
 	r.failOn["key:b"] = errBoom

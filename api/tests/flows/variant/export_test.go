@@ -36,3 +36,8 @@ func (s Session) Target(
 ) {
 	return s.target(name)
 }
+
+var (
+	StepsFor  = stepsFor
+	ChecksFor = checksFor
+)

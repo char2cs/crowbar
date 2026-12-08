@@ -268,7 +268,7 @@ func jobOf(
 	given ...scenario.Fixture,
 ) variant.Job {
 	return variant.Job{
-		Case:     variant.Case{ID: "UF-THR-03", Surface: scenario.SurfaceAPI, Variant: name},
+		Case:     variant.Case{ID: "UF-THR-03", Surface: scenario.SurfaceShell, Variant: name},
 		Scenario: scenario.Scenario{ID: "UF-THR-03", Given: given, When: when, Then: then},
 	}
 }
