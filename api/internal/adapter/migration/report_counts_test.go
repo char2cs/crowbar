@@ -25,6 +25,7 @@ func reportBefore() migration.LegacySnapshot {
 func reportAfter() migrate.Counts {
 	return migrate.Counts{
 		"threads":             3,
+		"rehung":              2,
 		"placements":          3,
 		"tombstoned_chats":    1,
 		"dropped_chats":       1,

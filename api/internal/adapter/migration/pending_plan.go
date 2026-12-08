@@ -69,6 +69,7 @@ func (p pendingPlan) itemOf(
 		return pendingItem{}, false, nil
 	}
 	item, err = build(row)
+	item.counts = withRehung(item.counts, row)
 	return item, err == nil, err
 }
 

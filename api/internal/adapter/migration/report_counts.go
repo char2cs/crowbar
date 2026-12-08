@@ -25,7 +25,7 @@ func ReportCountsOf(
 		Threads:            counts[countThreads],
 		Folders:            foldersOf(counts),
 		Placements:         counts[countPlacements],
-		Rehung:             int64(before.FateCounts()[FateRehungToRoot]),
+		Rehung:             counts[countRehung],
 		Skipped:            skippedOf(counts),
 		Flattened:          counts[countFlattened],
 		InterruptedDeletes: counts[countDeletingProjects] + counts[countDeletingRepos] + counts[countDiscards],

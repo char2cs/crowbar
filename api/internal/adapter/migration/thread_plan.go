@@ -49,7 +49,7 @@ func (p threadPlan) admitAll() (
 	for _, c := range p.chats {
 		space, reason := p.admit(c)
 		if reason != "" {
-			skipped = append(skipped, skippedThreadItem(c.ID, reason))
+			skipped = append(skipped, skippedThreadItem(p.rows[c.ID], c.ID, reason))
 			continue
 		}
 		p.kept[c.ID] = space
@@ -101,7 +101,7 @@ func (p threadPlan) itemOf(
 	}
 	return threadItem{
 		key:    threadKeyPrefix + c.ID,
-		counts: migrate.Counts{countThreads: 1, countPlacements: 1},
+		counts: withRehung(migrate.Counts{countThreads: 1, countPlacements: 1}, p.rows[c.ID]),
 		write:  ThreadWrite{Record: record, Placement: p.placementOf(c.ID, space)},
 	}
 }
@@ -148,10 +148,11 @@ func (p threadPlan) ordered(
 }
 
 func skippedThreadItem(
+	row LegacyRow,
 	id string,
 	reason string,
 ) (
 	item threadItem,
 ) {
-	return threadItem{key: skippedThreadKeyPrefix + id, counts: migrate.Counts{reason: 1}}
+	return threadItem{key: skippedThreadKeyPrefix + id, counts: withRehung(migrate.Counts{reason: 1}, row)}
 }

@@ -19,6 +19,7 @@ func TestReportOf_RefusesACountThatDoesNotMatchTheLegacyHome(t *testing.T) {
 		after   int64
 	}{
 		{"a chat is unaccounted for", func(c migrate.Counts) { c["dropped_chats"] = 0 }, "chats", 5, 4},
+		{"a re-hung row is lost", func(c migrate.Counts) { c["rehung"] = 1 }, "re-hung", 2, 1},
 		{"a placement is missing", func(c migrate.Counts) { c["placements"] = 2 }, "placements", 3, 2},
 		{"an orphan Space is not written", func(c migrate.Counts) { c["repo_spaces"] = 0 }, "orphan Spaces", 1, 0},
 	}

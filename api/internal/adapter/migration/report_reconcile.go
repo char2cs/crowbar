@@ -7,6 +7,7 @@ import (
 )
 
 const (
+	subjectRehung       = "re-hung"
 	subjectChats        = "chats"
 	subjectPlacements   = "placements"
 	subjectOrphanSpaces = "orphan Spaces"
@@ -19,6 +20,7 @@ func reconcile(
 	accounted := counts[countThreads] + counts[countTombstonedChats] + counts[countUnplacedChats] + counts[countDroppedChats]
 	return errors.Join(
 		mismatch(subjectChats, int64(len(before.Home.Chats)), accounted),
+		mismatch(subjectRehung, rehungBefore(before), counts[countRehung]),
 		mismatch(subjectPlacements, counts[countThreads], counts[countPlacements]),
 		mismatch(subjectOrphanSpaces, shownOutsideRepos(before), counts[countRepoSpaces]),
 	)

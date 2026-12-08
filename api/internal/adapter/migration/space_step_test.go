@@ -145,6 +145,7 @@ func TestSpacesImpl_CountsWhatItWrote(t *testing.T) {
 	require.NotNil(t, report.Last)
 	assert.Equal(t, migrate.Counts{
 		"spaces":         3,
+		"rehung":         1,
 		"repo_spaces":    1,
 		"user_folders":   4,
 		"unknown_shapes": 1,
