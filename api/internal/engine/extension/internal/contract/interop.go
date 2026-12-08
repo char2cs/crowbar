@@ -53,14 +53,15 @@ func (i *Interop) Call(
 	if err != nil {
 		return "", err
 	}
-	if err := probeLoop(chain, request.Consumer, provision.Provider); err != nil {
-		return "", err
-	}
-	built, _, err := i.contract.Serve(caller, request.Consumer, request.Ordinal, chain)
+	built, consumed, err := i.contract.Serve(caller, request.Consumer, request.Ordinal, chain)
 	if err != nil {
 		return "", err
 	}
-	result, err = i.providers.Serve(ctx, provision.Provider, LaneOf(caller.Origin), request.Iface, request.Function, request.Args, built)
+	next, err := consumed.Descend(provision.Provider)
+	if err != nil {
+		return "", err
+	}
+	result, err = i.providers.Serve(ctx, provision.Provider, LaneOf(caller.Origin), request.Iface, request.Function, request.Args, built, next)
 	return result, providerFailure(provision.Provider, err)
 }
 
@@ -98,20 +99,6 @@ func wrapGrant(
 	wrapped error,
 ) {
 	return fmt.Errorf(grantCheckFailure, iface, err)
-}
-
-func probeLoop(
-	chain ContextChain,
-	consumer domain.ExtensionID,
-	provider domain.ExtensionID,
-) (
-	err error,
-) {
-	if consumer == provider {
-		return model.Denied{Denial: model.Refused{Reason: loopReason}}
-	}
-	_, err = chain.Descend(provider)
-	return err
 }
 
 func providerFailure(

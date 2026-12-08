@@ -16,6 +16,7 @@ type InteropProviders interface {
 		function string,
 		args string,
 		built model.Context,
+		chain ContextChain,
 	) (
 		result string,
 		err error,

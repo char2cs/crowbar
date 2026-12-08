@@ -68,6 +68,7 @@ type servedCall struct {
 	function string
 	args     string
 	built    model.Context
+	chain    contract.ContextChain
 }
 
 type fakeProviders struct {
@@ -84,11 +85,12 @@ func (p *fakeProviders) Serve(
 	function string,
 	args string,
 	built model.Context,
+	chain contract.ContextChain,
 ) (
 	result string,
 	err error,
 ) {
-	p.served = append(p.served, servedCall{provider, lane, iface, function, args, built})
+	p.served = append(p.served, servedCall{provider, lane, iface, function, args, built, chain})
 	return p.result, p.err
 }
 
@@ -375,4 +377,24 @@ func requireServed(
 	require.Equal(t, origin, call.built.Origin)
 	require.Equal(t, caller.Deadline, call.built.Deadline)
 	require.Empty(t, call.built.Params)
+}
+
+func TestInteropCallHandsTheProviderTheDescendedChain(t *testing.T) {
+	c := newContract()
+	providers := &fakeProviders{}
+	interop := contract.NewInterop(c, forgeDirectory(), approved(), providers)
+	caller := c.Action(sampleCall(), domain.UserOrigin())
+	request := contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
+
+	_, err := interop.Call(context.Background(), caller, chainOf(t, []domain.ExtensionID{"root"}), request)
+
+	require.NoError(t, err)
+	received := providers.served[0].chain
+	require.Equal(t, 3, received.Depth())
+	_, err = received.Descend("git")
+	require.ErrorIs(t, err, model.ErrRefused)
+	_, err = received.Descend("deploy")
+	require.ErrorIs(t, err, model.ErrRefused)
+	_, err = received.Descend("other")
+	require.NoError(t, err)
 }
