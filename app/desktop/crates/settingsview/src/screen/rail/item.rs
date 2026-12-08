@@ -21,7 +21,7 @@ pub(super) fn rail_item(
     page: &Page,
     (window, cx): (&mut Window, &mut App),
 ) -> AnyElement {
-    let theme = *Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let palette = theme.palette(Surface::Window);
     let active = frame
         .state

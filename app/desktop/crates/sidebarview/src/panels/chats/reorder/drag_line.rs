@@ -24,7 +24,9 @@ impl Sidebar {
             window.request_animation_frame();
         }
         let at = slide.map_or(target, |slide| slide.at(clock));
-        let color = Theme::of(cx).palette(Surface::Chrome).sidebar_drop_line();
+        let color = Theme::of(window, cx)
+            .palette(Surface::Chrome)
+            .sidebar_drop_line();
         let line = anchored()
             .position_mode(AnchoredPositionMode::Local)
             .position(point(px(at.left), px(at.top)))

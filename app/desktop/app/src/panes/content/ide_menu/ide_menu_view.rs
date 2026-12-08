@@ -46,7 +46,7 @@ impl RenderOnce for IdeMenuView {
             .w_full()
             .max_w(WIDTH)
             .mt(spacing::STEP_4)
-            .font_family(Theme::of(cx).ui_family())
+            .font_family(Theme::of(window, cx).ui_family())
             .text_size(ROW_TEXT)
             .children(groups);
         div()
@@ -76,7 +76,7 @@ impl IdeMenuView {
         div()
             .flex()
             .flex_col()
-            .child(heading_of(heading, cx))
+            .child(heading_of(heading, window, cx))
             .children(rows)
     }
 
@@ -85,7 +85,7 @@ impl IdeMenuView {
         action: IdeMenuAction,
         (window, cx): (&mut Window, &mut App),
     ) -> impl IntoElement + use<> {
-        let theme = *Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let palette = theme.palette(Surface::Window);
         let label = action.label();
         let name = format!("ide-menu-{label}");
@@ -113,9 +113,12 @@ impl IdeMenuView {
 
 fn heading_of(
     text: &'static str,
+    window: &Window,
     cx: &App,
 ) -> Div {
-    let ink = Theme::of(cx).palette(Surface::Window).muted_foreground();
+    let ink = Theme::of(window, cx)
+        .palette(Surface::Window)
+        .muted_foreground();
     div()
         .mt(spacing::STEP_3_5)
         .mx(spacing::STEP_3)
@@ -211,7 +214,7 @@ mod tests {
     fn a_clicked_row_asks_the_shell_for_its_action_in_that_chat(cx: &mut TestAppContext) {
         cx.update(|cx| {
             ui::init(cx).expect("ui init");
-            cx.set_global(Theme::default());
+            Theme::default().install(cx);
         });
         let (requests, asked) = async_channel::unbounded();
         let (_, cx) = cx.add_window_view(move |_, _| Menu { requests });
@@ -242,7 +245,7 @@ mod tests {
     fn every_row_paints_its_icon(cx: &mut TestAppContext) {
         cx.update(|cx| {
             ui::init(cx).expect("ui init");
-            cx.set_global(Theme::default());
+            Theme::default().install(cx);
         });
         let (requests, _asked) = async_channel::unbounded();
         let (_, cx) = cx.add_window_view(move |_, _| Menu { requests });

@@ -192,7 +192,7 @@ pub(crate) fn halt_panel(
     report: &HaltReport,
     reached: Option<&MigrationStep>,
     actions: &Rc<dyn Actions>,
-    cx: &App,
+    theme: &Theme,
 ) -> StagePanel {
     let board = reached.map(|step| FlipBoard::new(step, BoardRun::Failed));
     let body = div()
@@ -201,7 +201,7 @@ pub(crate) fn halt_panel(
         .items_center()
         .w(WIDTH)
         .children(board)
-        .child(card(report, reached, Theme::of(cx)));
+        .child(card(report, reached, theme));
     let (log, quit) = (Command::OpenLog, Command::Quit);
     StagePanel::new(TITLE)
         .paragraph(HaltReason::from_code(report.reason()).explanation())
@@ -239,8 +239,10 @@ mod tests {
         cx: &mut TestAppContext,
         report: HaltReport,
     ) -> f32 {
-        let built = move |_: &mut Window, cx: &mut App| {
-            div().w(WIDTH).child(card(&report, None, Theme::of(cx)))
+        let built = move |window: &mut Window, cx: &mut App| {
+            div()
+                .w(WIDTH)
+                .child(card(&report, None, &Theme::of(window, cx)))
         };
         f32::from(measure(cx, built).size.height)
     }

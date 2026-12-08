@@ -1,16 +1,15 @@
 use std::rc::Rc;
 
 use gpui::{App, Context, Entity, Focusable as _, Window};
-use gradient::SpaceTheme;
 use sidebar::DockSide;
 use sidebarview::Sidebar;
-use themepicker::{PickerEvent, ThemePicker};
+use themepicker::ThemePicker;
 use ui::Portal;
 
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::sidebar::file_tree_flag::refusal;
 use crate::shell::shell_view::spaces::theme_popover::{Close, ThemePopover};
-use crate::shell::window::notice_key::NoticeKey;
+
+mod theme_saving;
 
 fn close_in(
     shell: &Entity<ShellView>,
@@ -126,34 +125,6 @@ impl ShellView {
         let popover = self.theme_popover.as_ref().filter(shown)?;
         Some(&popover.editor.picker)
     }
-
-    fn on_edited_theme(
-        &mut self,
-        event: &PickerEvent,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let space = self.theme_popover.as_ref().map(|open| open.space.clone());
-        match (event, space) {
-            (PickerEvent::Previewed(_), Some(_)) => self.apply_space_theme(cx),
-            (PickerEvent::Changed(theme), Some(space)) => self.keep_theme(&space, theme, cx),
-            _ => {},
-        }
-    }
-
-    fn keep_theme(
-        &mut self,
-        space: &str,
-        theme: &SpaceTheme,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some(settings) = self.settings_backend() else {
-            return;
-        };
-        if let Err(error) = store::save_space_theme(&settings, space, theme) {
-            self.show_notice(NoticeKey::Command, refusal(&error), cx);
-        }
-        self.apply_space_theme(cx);
-    }
 }
 
 #[cfg(test)]
@@ -161,14 +132,14 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{
-        Bounds, Context, FocusHandle, Hsla, Modifiers, MouseButton, Pixels, Point, TestAppContext,
+        Bounds, Context, FocusHandle, Modifiers, MouseButton, Pixels, Point, TestAppContext,
         Window, point, px,
     };
     use gradient::SpaceTheme;
     use settings::{Key, Read as _, Value};
     use sidebar::{Command, DockSide, ProjectId, Sink as _};
     use store::SettingsAdapter;
-    use ui::{Surface, Theme, ThemeMode, Vibrancy};
+    use ui::{Theme, ThemeMode, Vibrancy};
 
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::tests::{Opened, open_started_shell};
@@ -176,8 +147,8 @@ mod tests {
 
     const ZEN_FLOOR: f64 = 0.3;
 
-    struct Rig {
-        opened: Opened,
+    pub(super) struct Rig {
+        pub(super) opened: Opened,
         haptics: Rc<RecordingHaptics>,
     }
 
@@ -191,7 +162,7 @@ mod tests {
         Rig { opened, haptics }
     }
 
-    fn spaces(cx: &mut TestAppContext) -> Rig {
+    pub(super) fn spaces(cx: &mut TestAppContext) -> Rig {
         let mut rig = rig(cx);
         rig.opened.shell.update(&mut rig.opened.window, |shell, _| {
             shell.data.list_projects(&["a", "b"]);
@@ -220,11 +191,11 @@ mod tests {
         cx: &mut Context<'_, ShellView>,
     ) -> (Option<Value>, ThemeMode) {
         let stored = settings_of(shell, cx).get(&Key::new("themeMode"));
-        (stored, Theme::of(cx).mode())
+        (stored, Theme::app(cx).mode())
     }
 
     impl Rig {
-        fn edit_theme(&mut self) {
+        pub(super) fn edit_theme(&mut self) {
             self.opened
                 .shell
                 .update_in(&mut self.opened.window, ask_to_edit);
@@ -243,7 +214,7 @@ mod tests {
             self.opened.window.run_until_parked();
         }
 
-        fn bounds(
+        pub(super) fn bounds(
             &mut self,
             selector: &'static str,
         ) -> Bounds<Pixels> {
@@ -258,12 +229,12 @@ mod tests {
             self.click_at(at);
         }
 
-        fn place_a_dot(&mut self) {
+        pub(super) fn place_a_dot(&mut self) {
             let field = self.bounds("theme-field");
             self.click_at(field.origin + point(px(300.0), px(171.0)));
         }
 
-        fn in_field(
+        pub(super) fn in_field(
             &mut self,
             x: f32,
             y: f32,
@@ -271,7 +242,7 @@ mod tests {
             self.bounds("theme-field").origin + point(px(x), px(y))
         }
 
-        fn drag(
+        pub(super) fn drag(
             &mut self,
             from: Point<Pixels>,
             to: Point<Pixels>,
@@ -286,23 +257,7 @@ mod tests {
             self.opened.window.run_until_parked();
         }
 
-        fn let_go(
-            &mut self,
-            at: Point<Pixels>,
-        ) {
-            self.opened
-                .window
-                .simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
-            self.opened.window.run_until_parked();
-        }
-
-        fn theme_pushes(&self) -> usize {
-            let calls = self.opened.mock.calls();
-            let themed = |call: &&webview::Call| matches!(call, webview::Call::Eval { script, .. } if script.contains("sidebar-count-added"));
-            calls.iter().filter(themed).count()
-        }
-
-        fn saved(
+        pub(super) fn saved(
             &mut self,
             space: &str,
         ) -> SpaceTheme {
@@ -311,12 +266,6 @@ mod tests {
                 .shell
                 .update(&mut self.opened.window, settings_of);
             store::space_theme(&settings, space)
-        }
-
-        fn primary(&mut self) -> Hsla {
-            self.opened
-                .window
-                .update(|_, cx| Theme::of(cx).palette(Surface::Window).primary())
         }
 
         fn select(
@@ -396,17 +345,6 @@ mod tests {
         let card = rig.card().expect("opened");
         rig.click_at(card.origin + point(px(4.0), px(4.0)));
         assert!(rig.card().is_some(), "still open");
-    }
-
-    #[gpui::test]
-    fn an_edit_is_saved_to_the_space_and_repaints_it(cx: &mut TestAppContext) {
-        let mut rig = spaces(cx);
-        let before = rig.primary();
-        rig.edit_theme();
-        rig.place_a_dot();
-        assert_eq!(rig.saved("a").field().dots().len(), 1, "saved");
-        assert_eq!(rig.saved("b"), SpaceTheme::default(), "only this space");
-        assert_ne!(rig.primary(), before, "repainted");
     }
 
     #[gpui::test]
@@ -511,32 +449,6 @@ mod tests {
         rig.opened.window.run_until_parked();
         let right = rig.card().expect("still open");
         assert_eq!(right.right(), window.width - px(10.0), "right dock");
-    }
-
-    #[gpui::test]
-    fn a_drag_previews_and_saves_only_when_released(cx: &mut TestAppContext) {
-        let mut rig = spaces(cx);
-        crate::shell::shell_view::tests::register_chat(&mut rig.opened);
-        rig.edit_theme();
-        rig.place_a_dot();
-        let (placed, accent) = (rig.saved("a"), rig.primary());
-        let sent = rig.theme_pushes();
-        let (from, to) = (
-            rig.bounds("theme-primary").center(),
-            rig.in_field(60.0, 171.0),
-        );
-        rig.drag(from, to);
-        assert_eq!(rig.saved("a"), placed, "nothing saved while dragging");
-        assert_ne!(rig.primary(), accent, "the drag shows at once");
-        assert_eq!(rig.theme_pushes(), sent, "web panes wait for the release");
-        let previewed = rig.primary();
-        rig.opened
-            .shell
-            .update(&mut rig.opened.window, ShellView::on_data_changed);
-        assert_eq!(rig.primary(), previewed, "other changes keep the preview");
-        rig.let_go(to);
-        assert_ne!(rig.saved("a"), placed, "saved on release");
-        assert!(rig.theme_pushes() > sent, "web panes follow");
     }
 
     #[gpui::test]

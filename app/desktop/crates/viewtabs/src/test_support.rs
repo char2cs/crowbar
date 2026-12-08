@@ -78,7 +78,7 @@ pub(crate) fn open(
 ) -> Harness<'_> {
     cx.update(|cx| {
         ui::init(cx).expect("ui init");
-        cx.set_global(Theme::default());
+        Theme::default().install(cx);
         cx.set_global(Motion::default());
     });
     let (bar, cx) = cx.add_window_view(|_, _| bar_counting());
@@ -101,7 +101,7 @@ pub(crate) fn open_floating(
 ) -> Floating {
     cx.update(|cx| {
         ui::init(cx).expect("ui init");
-        cx.set_global(Theme::default());
+        Theme::default().install(cx);
         cx.set_global(Motion::default());
         ui::testing::open_float_windows(cx);
     });
@@ -154,7 +154,7 @@ pub(crate) fn open_under_row_source(
 ) -> Harness<'_> {
     cx.update(|cx| {
         ui::init(cx).expect("ui init");
-        cx.set_global(Theme::default());
+        Theme::default().install(cx);
         cx.set_global(Motion::default());
     });
     let (host, cx) = cx.add_window_view(|_, cx| RowSource {
@@ -198,7 +198,7 @@ pub(crate) fn open_pushed(
 ) -> Harness<'_> {
     cx.update(|cx| {
         ui::init(cx).expect("ui init");
-        cx.set_global(Theme::default());
+        Theme::default().install(cx);
         cx.set_global(Motion::default());
     });
     let (host, cx) = cx.add_window_view(|_, cx| Pushed {

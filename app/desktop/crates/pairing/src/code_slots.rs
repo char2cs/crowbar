@@ -24,7 +24,7 @@ impl RenderOnce for CodeSlots {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         let field = self.input.read(cx);
         let chars: Vec<char> = field.text().chars().collect();
         let focused = field.focus_handle(cx).is_focused(window);

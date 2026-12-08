@@ -58,7 +58,7 @@ impl View {
             toggle: pick_handler(&view, &branch.name),
             toggle_lock: lock_handler(&view, &branch.name),
         };
-        branch_row(index, branch, (choice, palette)).font_family(Theme::of(cx).mono_family())
+        branch_row(index, branch, (choice, palette)).font_family(Theme::app(cx).mono_family())
     }
 
     pub(crate) fn row_if(
@@ -131,7 +131,7 @@ mod tests {
         let rows = vec![branch("a", Availability::Importable)];
         let listing = BranchListing::Ready(rows.clone());
         let (view, cx) = open(cx, listing, &Imported::default());
-        let palette = cx.update(|_, cx| Theme::of(cx).palette(Surface::Window));
+        let palette = cx.update(|window, cx| Theme::of(window, cx).palette(Surface::Window));
         let found = view.update(cx, |view, cx| {
             let inside = view.row_if(&rows, (0, &palette), cx).is_some();
             let outside = view.row_if(&rows, (1, &palette), cx).is_none();

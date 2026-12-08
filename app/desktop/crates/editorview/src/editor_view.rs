@@ -195,13 +195,15 @@ impl Focusable for EditorView {
 impl Render for EditorView {
     fn render(
         &mut self,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let caret = self.caret(cx);
-        let actions = self.toolbar_actions(cx);
-        let rich_view = self.rich_view_button(cx);
-        let toolbar = self.toolbar.element(caret, (actions, rich_view), cx);
+        let actions = self.toolbar_actions(window, cx);
+        let rich_view = self.rich_view_button(window, cx);
+        let toolbar = self
+            .toolbar
+            .element(caret, (actions, rich_view), (window, cx));
         let root = div()
             .size_full()
             .flex()
@@ -209,7 +211,7 @@ impl Render for EditorView {
             .key_context(CONTEXT)
             .on_action(cx.listener(Self::save));
         let root = Self::command_actions(root, cx).on_action(cx.listener(Self::go_to_line));
-        let text = self.text_area(cx);
+        let text = self.text_area(window, cx);
         root.child(toolbar).child(
             div()
                 .debug_selector(|| BODY.to_owned())

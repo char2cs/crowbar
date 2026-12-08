@@ -24,6 +24,7 @@ impl Root {
         cx: &mut Context<'_, Self>,
     ) -> Self {
         let id = window.window_handle().window_id();
+        Theme::follow(id, owner.read(cx).window().window_id(), cx);
         Registry::start_frame(id, cx);
         cx.on_release(move |_, cx| Registry::forget_float(id, cx))
             .detach();
@@ -108,7 +109,7 @@ impl Render for Root {
         div()
             .size_full()
             .relative()
-            .text_color(Theme::of(cx).ink())
+            .text_color(Theme::of(window, cx).ink())
             .child(crate::hear())
             .children(layers)
             .child(after)
@@ -133,8 +134,7 @@ fn painted(
 mod tests {
     use gpui::TestAppContext;
 
-    use crate::foundation::Theme;
-    use crate::foundation::{Icon, IconName};
+    use crate::foundation::{Appearance, Icon, IconName, SpaceLook, SpaceTint, Theme};
     use crate::test_support::floats::{floated, toggled, windows};
     use crate::test_support::probe::{inks, open_floating, settle};
     use crate::testing::newest_window;
@@ -191,8 +191,22 @@ mod tests {
             Portal::window("p", |_, _| Icon::new(IconName::Plus))
         });
         let mut top = newest_window(&mut owner);
-        let ink = top.update(|_, cx| Theme::of(cx).ink());
+        let ink = top.update(|window, cx| Theme::of(window, cx).ink());
         assert_eq!(inks(&mut top), [ink]);
+    }
+
+    #[gpui::test]
+    fn a_pop_up_window_wears_its_owner_s_space(cx: &mut TestAppContext) {
+        let mut owner = open_floating(cx, |_, _| Portal::window("p", |_, _| floated()));
+        let mut top = newest_window(&mut owner);
+        let id = owner.update(|window, _| window.window_handle().window_id());
+        for color in [0x0033_6699, 0x0099_3333] {
+            let tint = SpaceTint::of(gpui::rgb(color), Appearance::Dark);
+            owner.update(|_, cx| Theme::wear(id, SpaceLook::new(tint), cx));
+            let worn = owner.update(|window, cx| Theme::of(window, cx));
+            assert_eq!(worn.tint(), Some(tint));
+            assert_eq!(top.update(|window, cx| Theme::of(window, cx)), worn);
+        }
     }
 
     #[gpui::test]

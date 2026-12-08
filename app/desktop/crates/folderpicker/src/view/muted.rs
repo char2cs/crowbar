@@ -16,7 +16,7 @@ mod tests {
     #[gpui::test]
     fn muted_text_has_the_hint_size(cx: &mut gpui::TestAppContext) {
         cx.update(|cx| ui::init(cx).expect("ui installs"));
-        let palette = cx.update(|cx| Theme::of(cx).palette(Surface::Window));
+        let palette = cx.update(|cx| Theme::app(cx).palette(Surface::Window));
         let mut hint = muted(&palette);
         assert_eq!(hint.style().text.font_size, Some(TEXT.into()));
     }

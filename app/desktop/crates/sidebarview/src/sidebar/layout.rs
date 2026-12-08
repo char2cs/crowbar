@@ -27,7 +27,7 @@ impl Render for Sidebar {
         self.step_overview(window, cx);
         let container = Self::container_width(window);
         let geometry = Geometry::new(container, self.live_width(container), self.panel);
-        let ground = Theme::of(cx).palette(Surface::Chrome).chrome_bg();
+        let ground = Theme::of(window, cx).palette(Surface::Chrome).chrome_bg();
         let column = geometry
             .is_docked()
             .then(|| self.body((geometry.width, ground), window, cx));
@@ -59,7 +59,7 @@ impl Render for Sidebar {
             .child(Self::release_listener(cx))
             .child(Self::grip_listener(cx))
             .children(layers);
-        self.beside_rail(row, docked, cx)
+        self.beside_rail(row, docked, (window, cx))
     }
 }
 
@@ -77,10 +77,10 @@ impl Sidebar {
         &self,
         row: Div,
         docked: Option<DockSide>,
-        cx: &mut Context<'_, Self>,
+        (window, cx): (&Window, &mut Context<'_, Self>),
     ) -> Div {
         let shift = docked.map_or(0.0, |side| self.shell_shift(side));
-        let rail = docked.and_then(|side| self.rail(side, cx));
+        let rail = docked.and_then(|side| self.rail(side, window, cx));
         let row = row.relative().left(px(shift));
         div().relative().size_full().child(row).children(rail)
     }
@@ -125,7 +125,7 @@ impl Sidebar {
             .relative()
             .size_full()
             .children(self.floating(geometry, window, cx))
-            .children(self.file_dialog_layer(cx))
+            .children(self.file_dialog_layer(window, cx))
             .children(self.drop_line_layer(window, cx))
     }
 
@@ -135,7 +135,7 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Stateful<Div> {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = Theme::of(window, cx).palette(Surface::Chrome);
         let line = || {
             div()
                 .absolute()

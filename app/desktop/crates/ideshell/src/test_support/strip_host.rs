@@ -20,7 +20,7 @@ use crate::tabbar::tab_actions::{TabActions, TabMenu, TabMove, TabOverflow};
 pub(crate) fn themed(cx: &mut TestAppContext) {
     cx.update(|cx| {
         ui::init(cx).expect("ui init");
-        cx.set_global(Theme::default());
+        Theme::default().install(cx);
         cx.set_global(Motion::default());
     });
 }

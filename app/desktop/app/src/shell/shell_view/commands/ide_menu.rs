@@ -162,7 +162,7 @@ mod tests {
         mode: ui::ThemeMode,
     ) {
         opened.window.update(|window, cx| {
-            ui::Theme::of(cx).with_mode(mode).install(cx);
+            ui::Theme::app(cx).with_mode(mode).install(cx);
             window.refresh();
         });
         opened.window.run_until_parked();

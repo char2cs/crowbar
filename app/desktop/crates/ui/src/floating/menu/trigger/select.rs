@@ -206,7 +206,7 @@ impl RenderOnce for Select {
         });
         let focus = focus.read(cx).clone();
         let rung = Pose::from(crate::Modality::rings(&focus, window, cx));
-        let trigger = self.trigger(*Theme::of(cx), breakpoint, (&focus, rung));
+        let trigger = self.trigger(Theme::of(window, cx), breakpoint, (&focus, rung));
         let items = self.items();
         DropdownMenu::lazy(self.id, trigger, items).trigger_focus(focus)
     }

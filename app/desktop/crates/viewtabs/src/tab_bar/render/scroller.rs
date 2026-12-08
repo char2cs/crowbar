@@ -3,7 +3,7 @@ use std::time::Instant;
 
 use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, div, px,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
 use ui::Motion;
 
@@ -15,9 +15,10 @@ impl TabBar {
     pub(super) fn scroller(
         &self,
         (now, motion): (Instant, Motion),
-        scale: f32,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        let scale = window.scale_factor();
         let spans = self.slot_spans();
         let built = self.built_slots(&spans);
         let (lead, tail) = unbuilt_widths(&spans, &built, scale);
@@ -30,7 +31,7 @@ impl TabBar {
             .take(built.len())
             .map(|((index, tab), span)| {
                 let dx = self.shift(index, tab.id, (now, motion));
-                self.slot(index, (span.on_device_pixels(scale), dx), cx)
+                self.slot(index, (span.on_device_pixels(scale), dx), (window, cx))
             })
             .collect();
         div()

@@ -99,7 +99,7 @@ pub(crate) fn open_with<'a>(
 ) -> Harness<'a> {
     cx.update(|cx| {
         ui::init(cx).expect("ui init");
-        cx.set_global(Theme::default());
+        Theme::default().install(cx);
         cx.set_global(Motion::default());
     });
     let clock = Rc::new(Cell::new(Instant::now()));
@@ -130,7 +130,7 @@ pub(crate) fn open_under_row_source<'a>(
 ) -> Harness<'a> {
     cx.update(|cx| {
         ui::init(cx).expect("ui init");
-        cx.set_global(Theme::default());
+        Theme::default().install(cx);
         cx.set_global(Motion::default());
     });
     let clock = Rc::new(Cell::new(Instant::now()));
@@ -177,7 +177,7 @@ pub(crate) fn open_floating_with(
 ) -> Floating {
     cx.update(|cx| {
         ui::init(cx).expect("ui init");
-        cx.set_global(Theme::default());
+        Theme::default().install(cx);
         cx.set_global(Motion::default());
         ui::testing::open_float_windows(cx);
     });

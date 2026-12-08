@@ -100,7 +100,7 @@ fn heard(
 impl Render for BrowserBar {
     fn render(
         &mut self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let has_page = self.has_page;
@@ -115,7 +115,7 @@ impl Render for BrowserBar {
         if self.picking {
             pick = pick.variant(ButtonVariant::Secondary);
         }
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         div()
             .flex()
             .flex_row()

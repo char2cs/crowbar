@@ -2,7 +2,7 @@ mod raster;
 
 pub(crate) use raster::{blit, device_side, square};
 
-use gpui::{App, Pixels, Rgba, rgba};
+use gpui::{App, Pixels, Rgba, Window, rgba};
 use gradient::Rgb;
 use ui::{Appearance, Palette, Surface, Theme};
 
@@ -40,8 +40,11 @@ pub(crate) struct Look {
 }
 
 impl Look {
-    pub(crate) fn of(cx: &App) -> Self {
-        let theme = Theme::of(cx);
+    pub(crate) fn of(
+        window: &Window,
+        cx: &App,
+    ) -> Self {
+        let theme = Theme::of(window, cx);
         Self {
             appearance: theme.appearance(),
             palette: theme.palette(Surface::Window),
@@ -95,9 +98,10 @@ mod tests {
             (ThemeMode::Dark, 0xffff_ffe6),
         ];
         cx.update(|cx| ui::init(cx).expect("fonts"));
+        let window = cx.add_empty_window();
         for &(mode, ink) in CASES {
-            cx.update(|cx| Theme::default().with_mode(mode).install(cx));
-            let look = cx.update(|cx| Look::of(cx));
+            window.update(|_, cx| Theme::default().with_mode(mode).install(cx));
+            let look = window.update(|window, cx| Look::of(window, cx));
             assert_eq!(look.tone(ICON_INK), rgba(ink), "{mode:?}");
         }
     }

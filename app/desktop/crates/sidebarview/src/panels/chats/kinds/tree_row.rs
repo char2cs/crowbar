@@ -100,7 +100,7 @@ impl RenderOnce for TreeRow {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let theme = self.drag.theme(cx);
+        let theme = self.drag.theme(window, cx);
         let chrome = theme.palette(Surface::Chrome);
         let palette = &theme.palette(ink_surface(self.row.presence));
         let group = SharedString::from(format!("row-{}", self.row.id.as_str()));
@@ -164,7 +164,7 @@ fn ghost_of(
     expansion: Expansion,
     width: f32,
 ) -> GhostBuild {
-    Rc::new(move |_| ghost_row(&row, expansion, width).into_any_element())
+    Rc::new(move |_, _| ghost_row(&row, expansion, width).into_any_element())
 }
 
 fn ghost_row(
@@ -221,7 +221,7 @@ mod tests {
     #[gpui::test]
     fn the_ghost_is_the_bare_row_without_the_list_margins(cx: &mut TestAppContext) {
         let ghost = ghost_of(Rc::new(chat("Refactor")), Expansion::Expanded, 180.0);
-        let bounds = measure(cx, move |_, cx| ghost(cx));
+        let bounds = measure(cx, move |window, cx| ghost(window, cx));
         assert_eq!(f32::from(bounds.size.height), 36.0);
     }
 
@@ -339,7 +339,9 @@ mod tests {
 
     fn dressing(cx: &mut gpui::VisualTestContext) -> (bool, usize, usize) {
         cx.update(|window, cx| {
-            let fill = Theme::of(cx).palette(Surface::Chrome).sidebar_selected();
+            let fill = Theme::of(window, cx)
+                .palette(Surface::Chrome)
+                .sidebar_selected();
             let scene = window.rendered_scene();
             let mut quads = scene.quads.iter();
             let filled = quads.any(|quad| quad.background.as_solid() == Some(fill));
@@ -357,7 +359,7 @@ mod tests {
         row.presence = presence;
         let cx = mounted(cx, row);
         cx.update(|window, cx| {
-            Theme::of(cx).with_mode(mode).install(cx);
+            Theme::app(cx).with_mode(mode).install(cx);
             window.refresh();
         });
         cx.run_until_parked();

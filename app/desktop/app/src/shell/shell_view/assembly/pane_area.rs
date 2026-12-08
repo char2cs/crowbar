@@ -1,10 +1,11 @@
-use gpui::{App, Entity, Pixels, Size, Window};
+use gpui::{AnyWindowHandle, App, Entity, Pixels, Size, Window};
 use protocol::PaneId;
 
 use crate::panes::frozen::frozen_layer::FrozenLayer;
 use crate::shell::shell_view::swipe::ide_swipe_driver::IdeSwipeDriver;
 
 pub(crate) struct PaneArea {
+    pub(crate) window: AnyWindowHandle,
     pub(crate) placement: Option<(webview::ParentWindow, webview::Bounds)>,
     pub(crate) cover: Entity<ui::Cover>,
     pub(crate) frozen: Entity<FrozenLayer>,
@@ -20,6 +21,7 @@ impl PaneArea {
         cx: &mut App,
     ) -> Self {
         Self {
+            window: window.window_handle(),
             placement: None,
             cover: ui::Cover::of(window, cx),
             frozen,

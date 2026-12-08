@@ -50,10 +50,10 @@ fn body_of(
         .max_w(COLUMN)
         .flex()
         .flex_col()
-        .child(page_title(page.label(), cx))
+        .child(page_title(page.label(), window, cx))
         .children(
             where_line(page, host)
-                .map(|text| page_note(&text, cx).debug_selector(|| "page-note".to_owned())),
+                .map(|text| page_note(&text, window, cx).debug_selector(|| "page-note".to_owned())),
         )
         .child(blocks(frame, page.blocks(), (window, cx)));
     div()

@@ -3,7 +3,7 @@ pub(crate) mod caret;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, FontWeight, Hsla, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, Pixels, StatefulInteractiveElement as _, Styled as _, div, px,
+    ParentElement as _, Pixels, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use ui::{
     Icon, IconName, MaterialIcon, Palette, ProviderGlyph, ScaledText, Surface, Theme, radius,
@@ -63,11 +63,11 @@ impl Toolbar {
     pub(crate) fn element(
         &self,
         caret: Caret,
-        (actions, after_language): (AnyElement, Option<AnyElement>),
-        cx: &mut App,
+        extras: (AnyElement, Option<AnyElement>),
+        (window, cx): (&Window, &mut App),
     ) -> AnyElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
-        let xs = ScaledText::Xs.size(Theme::of(cx));
+        let (actions, after_language) = extras;
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         let divider = div()
             .mx(px(DIVIDER_MARGIN_X))
             .h(px(DIVIDER_HEIGHT))
@@ -83,7 +83,7 @@ impl Toolbar {
             .child(divider)
             .child(
                 chip(format!("{}:{}", caret.line, caret.column), &palette)
-                    .text_size(xs)
+                    .text_size(ScaledText::Xs.size(&Theme::of(window, cx)))
                     .into_any_element(),
             )
             .child(
@@ -101,7 +101,7 @@ impl Toolbar {
             .justify_between()
             .px(px(BAR_PADDING_X))
             .py(px(BAR_PADDING_Y))
-            .child(self.breadcrumb(&palette, cx))
+            .child(self.breadcrumb(&palette, window, cx))
             .child(chips)
             .into_any_element()
     }
@@ -109,9 +109,10 @@ impl Toolbar {
     fn breadcrumb(
         &self,
         palette: &Palette,
+        window: &Window,
         cx: &mut App,
     ) -> AnyElement {
-        let xs = ScaledText::Xs.size(Theme::of(cx));
+        let xs = ScaledText::Xs.size(&Theme::of(window, cx));
         let segments = segments(&self.path);
         let file_name = segments.last().copied().unwrap_or(self.path.as_str());
         let icon = file_icon(file_name, palette, cx);

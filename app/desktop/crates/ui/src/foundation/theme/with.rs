@@ -2,6 +2,7 @@ use crate::foundation::theme::Theme;
 use crate::foundation::theme::appearance::Appearance;
 use crate::foundation::theme::space_tint::SpaceTint;
 use crate::foundation::theme::theme_mode::ThemeMode;
+use crate::foundation::theme::themes::SpaceLook;
 use crate::foundation::theme::vibrancy::Vibrancy;
 
 const DEFAULT_UI_FONT_SIZE: f32 = 15.0;
@@ -22,13 +23,22 @@ impl Theme {
     }
 
     #[must_use]
-    pub fn crossfading_from(
+    pub fn wearing(
         self,
-        tint: SpaceTint,
-        progress: f32,
+        look: SpaceLook,
     ) -> Self {
         Self {
-            crossfade: Some((tint, progress)),
+            tint: Some(look.tint),
+            crossfade: look.crossfade,
+            ..self
+        }
+    }
+
+    #[must_use]
+    pub(crate) fn unworn(self) -> Self {
+        Self {
+            tint: None,
+            crossfade: None,
             ..self
         }
     }
@@ -160,7 +170,7 @@ mod tests {
         cx: &mut App,
     ) -> (&'static str, &'static str) {
         themed.install(cx);
-        (Theme::of(cx).ui_family(), Theme::of(cx).heading_family())
+        (Theme::app(cx).ui_family(), Theme::app(cx).heading_family())
     }
 
     #[gpui::test]
@@ -172,7 +182,7 @@ mod tests {
         ];
         for (themed, mono) in cases {
             cx.update(|cx| themed.install(cx));
-            cx.update(|cx| assert_eq!(Theme::of(cx).mono_family(), mono));
+            cx.update(|cx| assert_eq!(Theme::app(cx).mono_family(), mono));
         }
     }
 }

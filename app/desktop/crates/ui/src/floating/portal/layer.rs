@@ -49,7 +49,7 @@ impl Layer {
         }
         let content = (self.build)(window, cx);
         if let Reach::Lifted = self.reach {
-            let ink = Theme::of(cx).ink();
+            let ink = Theme::of(window, cx).ink();
             return div().text_color(ink).child(content).into_any_element();
         }
         let viewport = window.viewport_size();
@@ -165,7 +165,7 @@ mod tests {
     #[gpui::test]
     fn what_names_no_colour_in_a_lifted_layer_takes_the_theme_s_ink(cx: &mut TestAppContext) {
         let window = open(cx, lifted_icon);
-        let ink = window.update(|_, cx| Theme::of(cx).ink());
+        let ink = window.update(|window, cx| Theme::of(window, cx).ink());
         assert_eq!(inks(window), [ink]);
     }
 

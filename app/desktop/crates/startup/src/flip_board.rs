@@ -192,7 +192,7 @@ impl RenderOnce for FlipBoard {
         if activity == Activity::Moving {
             window.request_animation_frame();
         }
-        let theme = Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let palette = theme.palette(Surface::Window);
         let inked = dots
             .into_iter()
@@ -200,7 +200,7 @@ impl RenderOnce for FlipBoard {
         let dots = painted(inked.collect(), (self.total, fit.cell()));
         let numbers = matches!(fit, BoardFit::Numbered(_)).then(|| {
             let width = WIDTH * fit.cell() / cell_side(self.total);
-            numbers((self.total, (self.current, self.run)), width, theme)
+            numbers((self.total, (self.current, self.run)), width, &theme)
         });
         div()
             .flex()
@@ -240,7 +240,7 @@ mod tests {
     #[gpui::test]
     fn a_dot_shows_its_tone_only_past_half_way(cx: &mut TestAppContext) {
         cx.update(|cx| ui::init(cx).expect("the design system installs"));
-        let palette = cx.update(|cx| Theme::of(cx).palette(Surface::Window));
+        let palette = cx.update(|cx| Theme::app(cx).palette(Surface::Window));
         let (ink, off) = (palette.foreground(), palette.border());
         for (value, color) in [(0.0, off), (0.5, off), (0.51, ink), (1.0, ink)] {
             assert_eq!(dot_color((Tone::Ink, value), &palette), color, "{value}");

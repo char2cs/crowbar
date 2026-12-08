@@ -97,7 +97,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let system = ui::Appearance::from(appearance);
-        Theme::of(cx).with_system(system).install(cx);
+        Theme::app(cx).with_system(system).install(cx);
         self.apply_appearance(cx);
     }
 
@@ -136,7 +136,7 @@ impl ShellView {
             (mode.as_ref(), size.as_ref()),
             (ui.as_ref(), heading.as_ref(), mono.as_ref()),
         );
-        let theme = themed(*Theme::of(cx), (stored, &mut self.theme_memory.families));
+        let theme = themed(Theme::app(cx), (stored, &mut self.theme_memory.families));
         theme.install(cx);
         let terminal = terminal_settings(|key| backend.get(&Key::new(key)));
         self.source.native().apply_terminal_settings(terminal, cx);
@@ -208,7 +208,7 @@ mod tests {
     ) -> ui::Appearance {
         opened.shell.update(&mut opened.window, |shell, cx| {
             shell.follow_system_appearance(reported, cx);
-            Theme::of(cx).appearance()
+            Theme::app(cx).appearance()
         })
     }
 
@@ -255,9 +255,9 @@ mod tests {
         cx: &mut gpui::TestAppContext
     ) {
         let mut opened = placed(cx);
-        let shown = opened
-            .shell
-            .update(&mut opened.window, |_, cx| *Theme::of(cx));
+        let shown = opened.shell.update(&mut opened.window, |shell, cx| {
+            Theme::in_window(shell.pane_area.window.window_id(), cx)
+        });
         assert_eq!(
             last_widget_scheme(&opened),
             Some(crate::panes::content::pane_theme::color_scheme(shown))
@@ -283,7 +283,7 @@ mod tests {
     fn the_desktop_s_widgets_follow_the_theme_mode_the_user_picks(cx: &mut gpui::TestAppContext) {
         let mut opened = placed(cx);
         opened.shell.update(&mut opened.window, |shell, cx| {
-            Theme::of(cx).with_mode(ThemeMode::Light).install(cx);
+            Theme::app(cx).with_mode(ThemeMode::Light).install(cx);
             shell.refresh(cx);
         });
         assert_eq!(

@@ -23,6 +23,7 @@ impl EditorView {
 
     pub(super) fn editor(
         &self,
+        window: &Window,
         cx: &App,
     ) -> Editor {
         let settings = Settings::of(cx);
@@ -31,7 +32,7 @@ impl EditorView {
             .xsmall()
             .readonly(self.access == Access::ReadOnly)
             .size_full()
-            .font_family(ui::Theme::of(cx).mono_family())
+            .font_family(ui::Theme::of(window, cx).mono_family())
             .text_size(px(settings.font_size))
             .line_height(settings.row_height())
     }

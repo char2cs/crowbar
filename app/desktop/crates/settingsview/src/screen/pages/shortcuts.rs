@@ -20,7 +20,7 @@ pub(crate) fn shortcuts_view(
     (window, cx): (&mut Window, &mut App),
 ) -> AnyElement {
     let shortcuts = group.shortcuts();
-    let divider = Theme::of(cx)
+    let divider = Theme::of(window, cx)
         .palette(Surface::Window)
         .border()
         .opacity(DIVIDER_FADE);
@@ -30,7 +30,7 @@ pub(crate) fn shortcuts_view(
         let ruled = div().when(index > 0, |d| d.border_t_1().border_color(divider));
         rows.push(ruled.child(row).into_any_element());
     }
-    let title = section_title(group.title(), None, cx);
+    let title = section_title(group.title(), None, window, cx);
     div()
         .child(title)
         .child(div().flex().flex_col().children(rows))

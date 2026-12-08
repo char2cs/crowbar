@@ -14,7 +14,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Pixels,
-    Styled, div, px,
+    Styled, Window, div, px,
 };
 use sidebar::{Focus, IndentGuides};
 use ui::{Icon, IconName, Palette, ScrollArea, Surface, Theme, radius, shadow};
@@ -168,14 +168,15 @@ impl Sidebar {
 
     pub(crate) fn changes_panel(
         &mut self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         if self.data.focus() != Focus::Repository {
-            return panel_message("No repository open", cx);
+            return panel_message("No repository open", window, cx);
         }
         let list = self.change_list();
-        let mono = Theme::of(cx).mono_family();
+        let mono = Theme::of(window, cx).mono_family();
         let pill = (!list.branch.is_empty()).then(|| branch_pill(&list, mono, palette));
         if let Some(reason) = list.error.clone() {
             let column = div()
@@ -190,7 +191,7 @@ impl Sidebar {
             .flex()
             .flex_col()
             .children(pill)
-            .children(self.merge_card(cx))
+            .children(self.merge_card(window, cx))
             .child(count_line(list.count, palette))
             .child(rows);
         ScrollArea::new("changes-scroll", &self.scrolls.changes, content).into_any_element()

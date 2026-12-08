@@ -299,7 +299,7 @@ mod tests {
     ) -> Vec<gpui::Hsla> {
         let area = cx.debug_bounds(selector).expect(selector);
         cx.update(|window, cx| {
-            let chrome = ui::Theme::of(cx).palette(ui::Surface::Chrome);
+            let chrome = ui::Theme::of(window, cx).palette(ui::Surface::Chrome);
             let ground = chrome.sidebar_solid();
             let scale = window.scale_factor();
             let wanted = f32::from(area.size.width) * scale;
@@ -645,7 +645,7 @@ mod tests {
         let outlines = cx.update(|window, _| paths_across(window, body));
         assert_eq!(outlines, 0, "no flares, nothing merged");
         let (corners, grounds) = cx.update(|window, cx| {
-            let chrome = ui::Theme::of(cx).palette(ui::Surface::Chrome);
+            let chrome = ui::Theme::of(window, cx).palette(ui::Surface::Chrome);
             shape_of(window, chrome.sidebar_solid())
         });
         assert!(!corners.is_empty(), "a body is painted");

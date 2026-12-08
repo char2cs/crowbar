@@ -1,5 +1,6 @@
 use gpui::{
-    App, Div, FontWeight, InteractiveElement as _, ParentElement as _, Pixels, Styled as _, div, px,
+    App, Div, FontWeight, InteractiveElement as _, ParentElement as _, Pixels, Styled as _, Window,
+    div, px,
 };
 use settings::EmptyNotice;
 use ui::{Icon, Surface, Theme};
@@ -19,13 +20,14 @@ const TEXT: Pixels = px(13.0);
 pub(super) fn empty_block(
     notice: &EmptyNotice,
     width: PaneWidth,
+    window: &Window,
     cx: &App,
 ) -> Div {
     let side = match width {
         PaneWidth::Wide => SIDE,
         PaneWidth::Narrow => NARROW_SIDE,
     };
-    let theme = Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let palette = theme.palette(Surface::Window);
     let muted = palette.muted_foreground();
     let icon = icon_named(notice.icon()).map(|icon| Icon::new(icon).size(ICON).color(muted));
@@ -70,8 +72,8 @@ mod tests {
                 _ => None,
             })
             .unwrap();
-        let bounds = measure(cx, move |_, cx| {
-            empty_block(&notice, PaneWidth::Wide, cx).into_any_element()
+        let bounds = measure(cx, move |window, cx| {
+            empty_block(&notice, PaneWidth::Wide, window, cx).into_any_element()
         });
         assert!(bounds.size.height > ENDS + ENDS + ICON + GAP);
     }

@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use gpui::{Context, Div, IntoElement, ParentElement as _, Pixels, Styled as _, div, px};
+use gpui::{Context, Div, IntoElement, ParentElement as _, Pixels, Styled as _, Window, div, px};
 use ui::{StageAction, Theme, Wordmark};
 
 use super::View;
@@ -45,12 +45,13 @@ impl View {
     pub(super) fn welcome(
         &self,
         now: Instant,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Div {
         let me = cx.entity();
         let start = StageAction::primary("oobe-start", WELCOME_LABEL)
             .on_press(move |_, cx| me.update(cx, View::advance));
-        let theme = Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let mark = Wordmark::new(MARK_WIDTH).color(mark_color(theme.appearance()));
         let motion = self.motion;
         div()

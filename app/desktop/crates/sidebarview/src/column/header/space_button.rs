@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, MouseButton,
-    ParentElement, StatefulInteractiveElement, Styled, div, px,
+    ParentElement, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Mark, Project, ProjectId};
 use ui::{Palette, Surface, Theme};
@@ -24,9 +24,9 @@ impl Sidebar {
         &self,
         spaces: &[Project],
         shown: Vec<(ProjectId, f32)>,
-        cx: &mut Context<'_, Self>,
+        (window, cx): (&Window, &mut Context<'_, Self>),
     ) -> AnyElement {
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         let named = |id| spaces.iter().find(|space| space.id == id).cloned();
         let mut shown: Vec<(Option<Project>, f32)> = shown
             .into_iter()

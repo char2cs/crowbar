@@ -9,7 +9,7 @@ use crate::settings::channel_byte::channel_byte;
 const BYTE_RANGE: f32 = 255.0;
 
 pub(crate) fn terminal_palette(cx: &App) -> terminal::Palette {
-    let theme = Theme::of(cx);
+    let theme = Theme::app(cx);
     let tokens = theme.palette(Surface::Window);
     terminal::Palette {
         foreground: rgb_of(tokens.foreground()),
@@ -20,7 +20,7 @@ pub(crate) fn terminal_palette(cx: &App) -> terminal::Palette {
 }
 
 pub(crate) fn is_dark(cx: &App) -> bool {
-    Theme::of(cx).appearance() == ui::Appearance::Dark
+    Theme::app(cx).appearance() == ui::Appearance::Dark
 }
 
 pub(crate) fn hex_text(color: Rgb) -> String {

@@ -29,10 +29,10 @@ impl Sidebar {
         let content = match line {
             TailLine::Gap => None,
             TailLine::Space { nth } => Some(self.space_head(&tail.space(*nth)?.0, window, cx)),
-            TailLine::Notice { nth } => Self::notice_line(tail.space(*nth)?, cx),
+            TailLine::Notice { nth } => Self::notice_line(tail.space(*nth)?, window, cx),
             TailLine::Row { nth, visible } => self.row_line(tail.space(*nth)?, visible, cx),
-            TailLine::HostNote(text) => Some(Self::note_line(text, cx)),
-            TailLine::HostAction(action) => Some(Self::action_line(action, cx)),
+            TailLine::HostNote(text) => Some(Self::note_line(text, window, cx)),
+            TailLine::HostAction(action) => Some(Self::action_line(action, window, cx)),
         };
         let content = content.map(|content| self.leaving_line(line.space_nth(), content));
         let line = div()
@@ -112,9 +112,10 @@ impl Sidebar {
     fn picked_line(
         id: String,
         space: SpaceRef,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Stateful<Div> {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = Theme::of(window, cx).palette(Surface::Chrome);
         let selector = id.clone();
         let shell = row_shell(ElementId::from(SharedString::from(id)), 1, &palette);
         washed_on_hover(shell, &palette)
@@ -126,10 +127,11 @@ impl Sidebar {
 
     fn notice_line(
         (project, tree): &(Project, ProjectTree),
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
         let text = tree.notice.clone()?.text();
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = Theme::of(window, cx).palette(Surface::Chrome);
         let warning = Icon::new(IconName::WarningCircle)
             .size(ICON_MEDIUM)
             .color(palette.warning());
@@ -141,15 +143,18 @@ impl Sidebar {
             .text_color(palette.muted_foreground())
             .child(text);
         let id = format!("tail-notice-{}", project.id.as_str());
-        let line = Self::picked_line(id, reference(project), cx);
+        let line = Self::picked_line(id, reference(project), window, cx);
         Some(line.child(warning).child(text).into_any_element())
     }
 
     fn note_line(
         text: &str,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let muted = Theme::of(cx).palette(Surface::Chrome).muted_foreground();
+        let muted = Theme::of(window, cx)
+            .palette(Surface::Chrome)
+            .muted_foreground();
         let said = note(text.to_owned(), muted).truncate();
         said.debug_selector(|| "overview-host-note".into())
             .into_any_element()
@@ -157,10 +162,11 @@ impl Sidebar {
 
     fn action_line(
         action: &HostAction,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let command = action.command();
-        action_row(action.row(), cx)
+        action_row(action.row(), &Theme::of(window, cx))
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.apply(Intent::Send(command.clone()), window, cx);
             }))

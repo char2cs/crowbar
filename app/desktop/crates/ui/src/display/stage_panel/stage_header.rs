@@ -112,10 +112,10 @@ fn back_button(
 impl RenderOnce for StageHeader {
     fn render(
         self,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let theme = Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let palette = theme.palette(Surface::Window);
         let poses = self.poses;
         let title = posed(

@@ -50,7 +50,7 @@ impl RenderOnce for Close {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         let state = hover::track(&self.id, Pose::Off, window, cx);
         let tween = Tween::new(timing::DEFAULT, CubicBezier::DEFAULT);
         let level = hover::position(&state, tween, window, cx);

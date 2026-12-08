@@ -35,10 +35,10 @@ pub struct StripTab {
 impl RenderOnce for StripTab {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        self.element(cx, |tab| tab)
+        self.element(window, cx, |tab| tab)
     }
 }
 
@@ -58,10 +58,11 @@ impl StripTab {
 
     pub(crate) fn element(
         self,
+        window: &Window,
         cx: &App,
         carry: impl FnOnce(Stateful<Div>) -> Stateful<Div>,
     ) -> Div {
-        let theme = *Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let palette = &theme.palette(Surface::Window);
         let (hover_fill, hover_ink) = (palette.accent(), palette.foreground());
         let name = self.pane.as_str().to_owned();
@@ -189,7 +190,7 @@ mod tests {
     #[gpui::test]
     fn a_strip_tab_is_selected_on_release_not_on_press(cx: &mut TestAppContext) {
         cx.update(|cx| {
-            cx.set_global(Theme::default());
+            Theme::default().install(cx);
             cx.set_global(Motion::default());
         });
         let selects = Rc::new(Cell::new(0));
@@ -251,7 +252,7 @@ mod tests {
     #[gpui::test]
     fn a_double_click_keeps_a_preview_tab_and_a_single_one_does_not(cx: &mut TestAppContext) {
         cx.update(|cx| {
-            cx.set_global(Theme::default());
+            Theme::default().install(cx);
             cx.set_global(Motion::default());
         });
         let keeps = Rc::new(Cell::new(0));
@@ -295,7 +296,7 @@ mod tests {
         selector: &'static str,
     ) -> bool {
         cx.update(|cx| {
-            cx.set_global(Theme::default());
+            Theme::default().install(cx);
             cx.set_global(Motion::default());
         });
         let (_, cx) = cx.add_window_view(move |_, _| Shown { look, state });

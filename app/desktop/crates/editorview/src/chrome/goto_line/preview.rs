@@ -1,4 +1,4 @@
-use gpui::{Context, Hsla};
+use gpui::{Context, Hsla, Window};
 use gpui_kit::component::input::{RangeDecoration, RangeDecorationStyle};
 use ui::{Appearance, Theme};
 
@@ -10,6 +10,7 @@ const LIGHT_LINE_HIGHLIGHT: u32 = 0xfdff_0033;
 impl GotoLine {
     pub(super) fn preview(
         &mut self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
         let text = self.editor.read(cx).value();
@@ -25,7 +26,7 @@ impl GotoLine {
             .get(offset..)
             .and_then(|tail| tail.find('\n'))
             .map_or(text.len(), |at| offset + at);
-        let fill = line_highlight(cx);
+        let fill = line_highlight(window, cx);
         let decoration = RangeDecoration::new(line_start..line_end.max(line_start + 1))
             .with_style(RangeDecorationStyle::Fill)
             .with_color(fill);
@@ -37,8 +38,11 @@ impl GotoLine {
     }
 }
 
-fn line_highlight(cx: &Context<'_, GotoLine>) -> Hsla {
-    let rgba = match Theme::of(cx).appearance() {
+fn line_highlight(
+    window: &Window,
+    cx: &Context<'_, GotoLine>,
+) -> Hsla {
+    let rgba = match Theme::of(window, cx).appearance() {
         Appearance::Dark => DARK_LINE_HIGHLIGHT,
         Appearance::Light => LIGHT_LINE_HIGHLIGHT,
     };

@@ -80,7 +80,7 @@ mod tests {
     fn flush_strip(cx: &mut TestAppContext) -> Entity<TabBar> {
         cx.update(|cx| {
             ui::init(cx).expect("ui installs");
-            cx.set_global(ui::Theme::default());
+            ui::Theme::default().install(cx);
             cx.set_global(ui::Motion::reduced());
         });
         let (tabs, cx) = cx.add_window_view(|_, _| TabBar::new(|| TabId(2)));

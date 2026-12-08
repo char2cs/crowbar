@@ -32,6 +32,7 @@ pub use motion::{
 pub(crate) use motion::{ToggleState, Tween};
 pub(crate) use theme::mix;
 pub use theme::{
-    Appearance, Palette, ScaledText, SpaceTint, Surface, Theme, ThemeMode, Vibrancy, focus_ring,
+    Appearance, Palette, ScaledText, SpaceLook, SpaceTint, Surface, Theme, ThemeMode, Themes,
+    Vibrancy, focus_ring,
 };
 pub use tokens::{font, layer, radius, shadow, spacing, stroke, text_size, timing, tracking};

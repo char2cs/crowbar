@@ -49,7 +49,7 @@ impl RenderOnce for TabShell {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let theme = Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let (surface, family) = (self.look.surface(), theme.ui_family());
         let (chrome, own) = (theme.palette(Surface::Chrome), theme.palette(surface));
         let look = self.look;
@@ -230,7 +230,7 @@ mod tests {
     ) -> Bounds<Pixels> {
         cx.update(|cx| {
             ui::init(cx).expect("ui init");
-            cx.set_global(Theme::default());
+            Theme::default().install(cx);
             cx.set_global(Motion::default());
         });
         let (_, cx) = cx.add_window_view(|_, _| probe);
@@ -356,7 +356,7 @@ mod tests {
     ) -> (Vec<Hsla>, Hsla) {
         cx.update(|cx| {
             ui::init(cx).expect("ui init");
-            cx.set_global(Theme::default());
+            Theme::default().install(cx);
             cx.set_global(Motion::default());
         });
         let only = lone(Activity::Working, None);
@@ -365,7 +365,7 @@ mod tests {
         cx.run_until_parked();
         let area = cx.debug_bounds("tab-spinner").expect("a spinner");
         cx.update(|window, cx| {
-            let theme = Theme::of(cx);
+            let theme = Theme::of(window, cx);
             let (own, chrome) = (Surface::Window, Surface::Chrome);
             let palettes = (&theme.palette(own), &theme.palette(chrome));
             let (_, ink) = paint_of(look, 0.0, palettes);

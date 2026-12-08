@@ -1,4 +1,4 @@
-use gpui::{App, Div, ParentElement as _, Pixels, Styled as _, div, px};
+use gpui::{App, Div, ParentElement as _, Pixels, Styled as _, Window, div, px};
 use ui::{StagePanel, Surface, Theme};
 
 use crate::flip_board::{BoardRun, FlipBoard};
@@ -18,9 +18,10 @@ fn place(step: &MigrationStep) -> String {
 
 fn now(
     step: &MigrationStep,
+    window: &Window,
     cx: &App,
 ) -> Div {
-    let theme = Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let name = div()
         .font_family(theme.heading_family())
         .text_size(NAME_TEXT)
@@ -42,6 +43,7 @@ fn now(
 
 pub(crate) fn upgrade_panel(
     step: &MigrationStep,
+    window: &Window,
     cx: &App,
 ) -> StagePanel {
     let body = div()
@@ -49,7 +51,7 @@ pub(crate) fn upgrade_panel(
         .flex_col()
         .items_center()
         .child(FlipBoard::new(step, BoardRun::Running))
-        .child(now(step, cx));
+        .child(now(step, window, cx));
     StagePanel::new(TITLE).paragraph(PARAGRAPH).body(body)
 }
 

@@ -32,7 +32,7 @@ pub(crate) fn list_view(
 ) -> impl IntoElement {
     let header = list
         .title()
-        .map(|title| list_title(list.source(), title, cx));
+        .map(|title| list_title(list.source(), title, window, cx));
     let body = list_body(frame, list, (window, cx));
     div()
         .flex()
@@ -46,14 +46,15 @@ pub(crate) fn list_view(
 fn list_title(
     source: &str,
     title: &str,
+    window: &Window,
     cx: &App,
 ) -> gpui::Div {
-    let theme = Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let selector = format!("list-title-{source}");
     div()
         .debug_selector(move || selector)
         .font_family(theme.ui_family())
-        .text_size(ScaledText::Sm.size(theme))
+        .text_size(ScaledText::Sm.size(&theme))
         .font_weight(FontWeight::MEDIUM)
         .text_color(theme.palette(Surface::Window).foreground())
         .child(title.to_owned())
@@ -65,10 +66,10 @@ fn list_body(
     (window, cx): (&mut Window, &mut App),
 ) -> AnyElement {
     match frame.records.records(list.source()) {
-        Records::Loading => note_text(list.loading(), cx).into_any_element(),
-        Records::Failed => failed(frame, list, cx).into_any_element(),
+        Records::Loading => note_text(list.loading(), window, cx).into_any_element(),
+        Records::Failed => failed(frame, list, window, cx).into_any_element(),
         Records::Ready(records) if records.is_empty() => {
-            note_text(list.empty(), cx).into_any_element()
+            note_text(list.empty(), window, cx).into_any_element()
         },
         Records::Ready(records) => table(frame, (list, &records), (window, cx)).into_any_element(),
     }
@@ -77,6 +78,7 @@ fn list_body(
 fn failed(
     frame: &Frame<'_>,
     list: &ListBlock,
+    window: &Window,
     cx: &App,
 ) -> impl IntoElement {
     div()
@@ -84,7 +86,7 @@ fn failed(
         .flex_wrap()
         .items_center()
         .gap(spacing::COMFORTABLE)
-        .child(note_text(list.failed(), cx))
+        .child(note_text(list.failed(), window, cx))
         .child(
             Button::new("list-retry", "Retry")
                 .variant(ButtonVariant::Outline)
@@ -114,13 +116,13 @@ fn table(
         div()
             .debug_selector(move || selector)
             .pb(spacing::TIGHT)
-            .child(note_text(text, cx))
+            .child(note_text(text, window, cx))
     });
     div()
         .flex()
         .flex_col()
         .children(intro)
-        .child(flag_header(records, cx).debug_selector({
+        .child(flag_header(records, window, cx).debug_selector({
             let selector = format!("list-columns-{}", list.source());
             move || selector
         }))
@@ -129,6 +131,7 @@ fn table(
 
 fn flag_header(
     records: &[settings::Record],
+    window: &Window,
     cx: &App,
 ) -> gpui::Div {
     let labels = records.first().map(|record| {
@@ -148,7 +151,7 @@ fn flag_header(
                 .w(px(FLAG_COLUMN))
                 .flex()
                 .justify_center()
-                .child(note_text(label, cx))
+                .child(note_text(label, window, cx))
                 .into_any_element()
         })
         .collect();

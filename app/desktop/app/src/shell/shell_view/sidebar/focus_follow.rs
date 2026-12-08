@@ -424,7 +424,7 @@ mod tests {
             shell.sidebar.read(cx).preferences().width
         });
         opened.window.update(|window, cx| {
-            let chrome = ui::Theme::of(cx).palette(ui::Surface::Chrome);
+            let chrome = ui::Theme::of(window, cx).palette(ui::Surface::Chrome);
             let fill = Some(chrome.sidebar_selected());
             let scale = window.scale_factor();
             let (edge, tall) = (width * scale, 36.0 * scale);

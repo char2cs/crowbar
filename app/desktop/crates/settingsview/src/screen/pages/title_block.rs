@@ -1,4 +1,6 @@
-use gpui::{App, Div, InteractiveElement as _, ParentElement as _, Pixels, Styled as _, div, px};
+use gpui::{
+    App, Div, InteractiveElement as _, ParentElement as _, Pixels, Styled as _, Window, div, px,
+};
 use settings::{Page, PageGroup};
 use ui::{ScaledText, Surface, Theme};
 
@@ -16,9 +18,10 @@ const SECTION_FOOT: Pixels = px(4.0);
 
 pub(super) fn page_title(
     title: &str,
+    window: &Window,
     cx: &App,
 ) -> Div {
-    let theme = Theme::of(cx);
+    let theme = Theme::of(window, cx);
     div()
         .debug_selector(|| "page-title".to_owned())
         .mt(TITLE_TOP)
@@ -33,9 +36,10 @@ pub(super) fn page_title(
 
 pub(super) fn page_note(
     text: &str,
+    window: &Window,
     cx: &App,
 ) -> Div {
-    let theme = Theme::of(cx);
+    let theme = Theme::of(window, cx);
     div()
         .mt(NOTE_PULL)
         .mb(NOTE_FOOT)
@@ -48,14 +52,15 @@ pub(super) fn page_note(
 pub(super) fn section_title(
     title: &str,
     description: Option<&str>,
+    window: &Window,
     cx: &App,
 ) -> Div {
-    let theme = Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let palette = theme.palette(Surface::Window);
     let note = description.map(|text| {
         div()
             .font_family(theme.ui_family())
-            .text_size(ScaledText::Sm.size(theme))
+            .text_size(ScaledText::Sm.size(&theme))
             .text_color(palette.muted_foreground())
             .child(text.to_owned())
     });
@@ -112,8 +117,8 @@ mod tests {
 
     #[gpui::test]
     fn a_section_title_is_a_24_pixel_line_between_22_and_4(cx: &mut TestAppContext) {
-        let bounds = measure(cx, |_, cx| {
-            section_title("Icons", None, cx).into_any_element()
+        let bounds = measure(cx, |window, cx| {
+            section_title("Icons", None, window, cx).into_any_element()
         });
         assert_eq!(f32::from(bounds.size.height), 22.0 + 24.0 + 4.0);
     }

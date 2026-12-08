@@ -2,7 +2,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, Div, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement,
+    AnyElement, Context, Div, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement,
     ParentElement, Stateful, StatefulInteractiveElement, Styled, UniformListScrollHandle, div, px,
     uniform_list,
 };
@@ -86,8 +86,8 @@ fn sub_line(
         .child(text)
 }
 
-fn no_matches(cx: &App) -> AnyElement {
-    let muted = Theme::of(cx).palette(Surface::Chrome).muted_foreground();
+pub(in crate::column::overview) fn no_matches(theme: &Theme) -> AnyElement {
+    let muted = theme.palette(Surface::Chrome).muted_foreground();
     note(NO_MATCHES, muted)
         .debug_selector(|| "overview-no-matches".into())
         .into_any_element()
@@ -109,22 +109,24 @@ impl Sidebar {
         (hits, chosen): (Rc<[SearchHit]>, usize),
         scroll: &UniformListScrollHandle,
         cx: &mut Context<'_, Self>,
-    ) -> AnyElement {
+    ) -> Option<AnyElement> {
         if hits.is_empty() {
-            return no_matches(cx);
+            return None;
         }
         let count = hits.len();
-        let rows = cx.processor(move |_, range: Range<usize>, _, cx| {
+        let rows = cx.processor(move |_, range: Range<usize>, window, cx| {
+            let theme = Theme::of(window, cx);
             let shown = range.filter_map(|at| Some((at, hits.get(at)?)));
             shown
-                .map(|hit| Self::hit_row(hit, chosen, cx))
+                .map(|hit| Self::hit_row(hit, chosen, &theme, cx))
                 .collect::<Vec<_>>()
         });
-        uniform_list("space-hits", count, rows)
+        let list = uniform_list("space-hits", count, rows)
             .track_scroll(scroll)
             .flex_1()
             .min_h_0()
-            .into_any_element()
+            .into_any_element();
+        Some(list)
     }
 
     pub(in crate::column::overview) fn pick_hit(
@@ -138,11 +140,12 @@ impl Sidebar {
     }
 
     fn hit_row(
-        (at, hit): (usize, &SearchHit),
+        listed: (usize, &SearchHit),
         chosen: usize,
+        theme: &Theme,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let theme = *Theme::of(cx);
+        let (at, hit) = listed;
         let palette = &theme.palette(Surface::Chrome);
         let icon = kind_icon(hit.kind);
         let mark = icon.map(|_| mark_box(hit, palette));

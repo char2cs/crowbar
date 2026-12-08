@@ -57,7 +57,7 @@ impl RenderOnce for Segment {
         });
         let focus = kept.read(cx).clone();
         let rung = Modality::rings(&focus, window, cx);
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         let name = self.name;
         div()
             .id(id)

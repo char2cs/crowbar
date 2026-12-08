@@ -32,10 +32,12 @@ impl Wordmark {
 impl RenderOnce for Wordmark {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let muted = Theme::of(cx).palette(Surface::Window).muted_foreground();
+        let muted = Theme::of(window, cx)
+            .palette(Surface::Window)
+            .muted_foreground();
         let color = self.color.unwrap_or(muted);
         canvas(
             |_, _, _| (),

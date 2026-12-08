@@ -17,8 +17,8 @@ impl ShellView {
         theme: SpaceTheme,
         cx: &mut Context<'_, Self>,
     ) -> ThemeEditor {
-        let current = Theme::of(cx);
-        let backing = conditions_of(current).backing();
+        let current = Theme::in_window(self.pane_area.window.window_id(), cx);
+        let backing = conditions_of(&current).backing();
         let memory = self.theme_memory.picker;
         let picker = cx.new(|cx| ThemePicker::new(theme, (backing, memory), cx));
         let events = cx.subscribe(&picker, |this, _, event, cx| {

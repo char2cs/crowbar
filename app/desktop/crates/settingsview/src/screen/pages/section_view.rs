@@ -24,12 +24,12 @@ pub(crate) fn section_view(
     }
     let header = section
         .show_header()
-        .then(|| section_title(section.title(), section.description(), cx));
+        .then(|| section_title(section.title(), section.description(), window, cx));
     let mut body: Vec<AnyElement> = Vec::with_capacity(rows.len());
     for row in rows {
         body.push(row_view(frame, row, (&mut *window, &mut *cx)).into_any_element());
     }
-    let note = section.note().map(|text| note_view(text, cx));
+    let note = section.note().map(|text| note_view(text, window, cx));
     let section = div()
         .flex()
         .flex_col()
@@ -41,12 +41,13 @@ pub(crate) fn section_view(
 
 fn note_view(
     text: &str,
+    window: &Window,
     cx: &App,
 ) -> AnyElement {
     div()
         .debug_selector(|| "section-note".to_owned())
         .pt(spacing::COMFORTABLE)
-        .child(note_text(text, cx))
+        .child(note_text(text, window, cx))
         .into_any_element()
 }
 

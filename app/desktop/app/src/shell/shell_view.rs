@@ -279,7 +279,8 @@ impl ShellView {
             return;
         };
         let visible = self.shown_panes(area, cx);
-        self.state.set_theme(*Theme::of(cx));
+        self.state
+            .set_theme(Theme::in_window(self.pane_area.window.window_id(), cx));
         let handle = self.layout.read(cx).handle_hole(cx);
         let overlays = Overlays {
             spared: self.spared_pane(cx),
@@ -321,7 +322,7 @@ impl Render for ShellView {
         });
         div()
             .size_full()
-            .text_color(Theme::of(cx).ink())
+            .text_color(Theme::of(window, cx).ink())
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key_down))
             .capture_any_mouse_down(cx.listener(Self::on_shell_pressed))

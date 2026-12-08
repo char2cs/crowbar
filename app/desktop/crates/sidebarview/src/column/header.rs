@@ -44,7 +44,7 @@ impl Sidebar {
             .pl(px(leading_padding(side, self.corner_taken())))
             .pr(px(PADDING))
             .when(side == DockSide::Right, Styled::flex_row_reverse)
-            .child(self.space_button(&spaces, shown, cx))
+            .child(self.space_button(&spaces, shown, (window, cx)))
             .child(div().flex_1())
             .child(self.space_marks(&spaces, marks, (window, cx)))
             .into_any_element()

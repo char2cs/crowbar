@@ -160,10 +160,10 @@ impl TerminalView {
 impl Render for TerminalView {
     fn render(
         &mut self,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let colors = Colors::of(cx);
+        let colors = Colors::of(window, cx);
         let root = self.root(cx);
         root.children(self.search.as_ref().map(|session| session.bar.clone()))
             .children(self.notice_element(&colors))

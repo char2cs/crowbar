@@ -64,7 +64,7 @@ impl EditorView {
 }
 
 fn word_color(cx: &Context<'_, EditorView>) -> Hsla {
-    let rgba = match Theme::of(cx).appearance() {
+    let rgba = match Theme::app(cx).appearance() {
         Appearance::Dark => DARK_WORD,
         Appearance::Light => LIGHT_WORD,
     };

@@ -198,10 +198,13 @@ impl Sidebar {
     pub(crate) fn create_space_panel(
         &mut self,
         ground: Hsla,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
         let draft = self.space.as_ref()?;
-        let palette = &Theme::of(cx).palette(Surface::Chrome).on_ground(ground);
+        let palette = &Theme::of(window, cx)
+            .palette(Surface::Chrome)
+            .on_ground(ground);
         let hosts = self.data.hosts();
         let host = hosts.get(draft.host)?;
         let facts = SpaceFacts::of(host, &draft.folder);

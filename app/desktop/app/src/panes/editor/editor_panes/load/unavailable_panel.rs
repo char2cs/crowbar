@@ -3,7 +3,7 @@ use gpui::{
     AnyElement, App, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement as _,
     Styled as _, div, px,
 };
-use ui::{Button, ButtonSize, ButtonVariant, Surface, Theme};
+use ui::{Button, ButtonSize, ButtonVariant, Palette};
 
 use super::retry::Retry;
 
@@ -19,9 +19,8 @@ const MESSAGE_TEXT: f32 = 12.0;
 pub(crate) fn panel(
     (failure, retry): (&editor::OpenFailure, Retry),
     on_retry: impl Fn(&mut App) + 'static,
-    cx: &App,
+    palette: &Palette,
 ) -> AnyElement {
-    let palette = Theme::of(cx).palette(Surface::Window);
     let button = Button::new(BUTTON_ID, TRY_AGAIN)
         .variant(ButtonVariant::Outline)
         .size(ButtonSize::Xs)
@@ -62,6 +61,7 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{Context, IntoElement, Modifiers, Render, TestAppContext, Window};
+    use ui::{Surface, Theme};
 
     use super::*;
 
@@ -70,7 +70,7 @@ mod tests {
     impl Render for Shown {
         fn render(
             &mut self,
-            _: &mut Window,
+            window: &mut Window,
             cx: &mut Context<'_, Self>,
         ) -> impl IntoElement {
             let asked = Rc::clone(&self.0);
@@ -78,7 +78,7 @@ mod tests {
             panel(
                 (&failure, Retry::Idle),
                 move |_| asked.set(asked.get() + 1),
-                cx,
+                &Theme::of(window, cx).palette(Surface::Window),
             )
         }
     }

@@ -3,7 +3,7 @@ pub(super) mod presented_scroll;
 mod whitespace_marks;
 
 use gpui::prelude::FluentBuilder as _;
-use gpui::{App, Div, InteractiveElement as _, ParentElement as _, Styled as _, div, px};
+use gpui::{App, Div, InteractiveElement as _, ParentElement as _, Styled as _, Window, div, px};
 use layout::ScrollFacts;
 
 use super::{EditorView, TEXT};
@@ -21,6 +21,7 @@ impl EditorView {
 
     pub(super) fn text_area(
         &self,
+        window: &Window,
         cx: &App,
     ) -> Div {
         let settings = Settings::of(cx);
@@ -29,9 +30,9 @@ impl EditorView {
             .relative()
             .flex_1()
             .min_h_0()
-            .font_family(ui::Theme::of(cx).mono_family())
+            .font_family(ui::Theme::of(window, cx).mono_family())
             .text_size(px(settings.font_size))
-            .child(self.editor(cx))
+            .child(self.editor(window, cx))
             .child(whitespace_marks::layer(&self.state, settings.whitespace))
             .when(cfg!(target_os = "linux"), |text| {
                 text.child(preedit_dropping::layer(&self.state))

@@ -115,7 +115,7 @@ fn panel(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let theme = *Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let palette = theme.palette(Surface::Window);
     let focus = state.read(cx).focus.clone();
     let card = div()

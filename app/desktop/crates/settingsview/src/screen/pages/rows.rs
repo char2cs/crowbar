@@ -38,7 +38,7 @@ pub(crate) fn row_view(
     row: &Row,
     (window, cx): (&mut Window, &mut App),
 ) -> impl IntoElement {
-    let theme = *Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let palette = theme.palette(Surface::Window);
     let key = row.key().as_str().to_owned();
     let focused = key.clone();
@@ -63,7 +63,7 @@ pub(crate) fn row_view(
                 .debug_selector(move || format!("row-within-{focused}"))
         })
         .on_click(frame.sink.send(Intent::Activate(row.clone())))
-        .child(text_column(frame, row, cx))
+        .child(text_column(frame, row, window, cx))
         .child(control_column(frame, row, (window, cx)))
 }
 
@@ -98,9 +98,10 @@ fn control_focus(
 fn text_column(
     frame: &Frame<'_>,
     row: &Row,
+    window: &Window,
     cx: &App,
 ) -> impl IntoElement {
-    let palette = Theme::of(cx).palette(Surface::Window);
+    let palette = Theme::of(window, cx).palette(Surface::Window);
     let description = frame.state.description(row).map(|text| {
         div()
             .mt(px(HELP_TOP))
@@ -115,13 +116,14 @@ fn text_column(
         .flex_basis(px(TEXT_BASIS))
         .min_w_0()
         .debug_selector(move || format!("row-text-{key}"))
-        .child(label_line(frame, row, cx))
+        .child(label_line(frame, row, window, cx))
         .children(description)
 }
 
 fn label_line(
     frame: &Frame<'_>,
     row: &Row,
+    window: &Window,
     cx: &App,
 ) -> gpui::AnyElement {
     let key = row.key().as_str().to_owned();
@@ -138,23 +140,24 @@ fn label_line(
                 .items_center()
                 .min_w_0()
                 .child(
-                    label_text(row.label_style(), cx)
+                    label_text(row.label_style(), window, cx)
                         .debug_selector(move || format!("row-label-{key}"))
                         .child(row.label().to_owned()),
                 )
-                .children(host_tag(frame, row, cx)),
+                .children(host_tag(frame, row, window, cx)),
         )
-        .child(reset_button(frame, row, cx))
+        .child(reset_button(frame, row, window, cx))
         .into_any_element()
 }
 
 fn host_tag(
     frame: &Frame<'_>,
     row: &Row,
+    window: &Window,
     cx: &App,
 ) -> Option<gpui::Div> {
     let host = frame.state.engine_host().filter(|_| row.is_host_stored())?;
-    let theme = Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let palette = theme.palette(Surface::Window);
     let text = format!("on {}", host.name);
     let selector = format!("row-tag-{}-{text}", row.key().as_str());
@@ -175,9 +178,10 @@ fn host_tag(
 
 fn label_text(
     style: LabelStyle,
+    window: &Window,
     cx: &App,
 ) -> gpui::Div {
-    let palette = Theme::of(cx).palette(Surface::Window);
+    let palette = Theme::of(window, cx).palette(Surface::Window);
     match style {
         LabelStyle::Caption => div()
             .line_height(gpui::relative(CAPTION_LEADING))
@@ -219,7 +223,7 @@ mod tests {
         let (_, cx) = open(cx, "appearance");
         let before = cx.debug_bounds("row-label-iconTheme").unwrap_or_default();
         let text = cx.debug_bounds("row-text-iconTheme").unwrap_or_default();
-        cx.update(|_, cx| ui::Theme::of(cx).with_ui_font_size(24.0).install(cx));
+        cx.update(|_, cx| ui::Theme::app(cx).with_ui_font_size(24.0).install(cx));
         cx.run_until_parked();
         let after = cx.debug_bounds("row-label-iconTheme").unwrap_or_default();
         let grown = cx.debug_bounds("row-text-iconTheme").unwrap_or_default();
@@ -231,7 +235,7 @@ mod tests {
     #[gpui::test]
     fn the_keymap_preset_is_named_by_a_caption_that_scales_with_the_ui(cx: &mut TestAppContext) {
         let (_, cx) = open(cx, "keybindings");
-        cx.update(|_, cx| ui::Theme::of(cx).with_ui_font_size(24.0).install(cx));
+        cx.update(|_, cx| ui::Theme::app(cx).with_ui_font_size(24.0).install(cx));
         cx.run_until_parked();
         let caption = cx
             .debug_bounds("row-label-keybindingPreset")

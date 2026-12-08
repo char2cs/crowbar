@@ -91,7 +91,7 @@ impl GotoLine {
         cx: &mut Context<'_, Self>,
     ) {
         match event {
-            TextInputEvent::Changed(_) => self.preview(cx),
+            TextInputEvent::Changed(_) => self.preview(window, cx),
             TextInputEvent::Submitted => self.go(window, cx),
             TextInputEvent::Cancelled => self.cancel(window, cx),
             _ => {},
@@ -153,13 +153,13 @@ impl GotoLine {
 impl Render for GotoLine {
     fn render(
         &mut self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         if !self.shown {
             return div().into_any_element();
         }
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         let label = self.target(cx).label().to_owned();
         div()
             .absolute()

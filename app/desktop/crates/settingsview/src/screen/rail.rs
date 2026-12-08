@@ -28,8 +28,8 @@ pub(crate) fn rail(
 ) -> impl IntoElement {
     let wide = frame.width == PaneWidth::Wide;
     let entries = entries(frame, (window, &mut *cx));
-    let empty = (wide && entries.is_empty()).then(|| empty_view(cx));
-    let search = wide.then(|| search_field(frame, cx));
+    let empty = (wide && entries.is_empty()).then(|| empty_view(window, cx));
+    let search = wide.then(|| search_field(frame, window, cx));
     div()
         .debug_selector(|| "settings-rail".to_owned())
         .flex_none()
@@ -57,8 +57,8 @@ fn entries(
         .iter()
         .zip(before)
         .flat_map(|(page, previous)| {
-            let heading =
-                (previous != Some(page.group())).then(|| heading_of(frame, page.group(), cx));
+            let heading = (previous != Some(page.group()))
+                .then(|| heading_of(frame, page.group(), window, cx));
             let item = rail_item(frame, page, (&mut *window, &mut *cx));
             heading.into_iter().chain([item])
         })
@@ -68,16 +68,18 @@ fn entries(
 fn heading_of(
     frame: &Frame<'_>,
     group: PageGroup,
+    window: &Window,
     cx: &App,
 ) -> AnyElement {
     let chip = (group == PageGroup::Engine)
-        .then(|| host_menu(frame, cx))
+        .then(|| host_menu(frame, window, cx))
         .flatten();
-    group_heading(group, frame.width, chip, cx)
+    group_heading(group, frame.width, chip, &Theme::of(window, cx))
 }
 
 fn search_field(
     frame: &Frame<'_>,
+    window: &Window,
     cx: &App,
 ) -> impl IntoElement + use<> {
     let search = frame.search.clone();
@@ -93,7 +95,7 @@ fn search_field(
         .pl(SEARCH_LEAD)
         .pr(SEARCH_TRAIL)
         .rounded(radius::LG)
-        .bg(Theme::of(cx).palette(Surface::Window).muted())
+        .bg(Theme::of(window, cx).palette(Surface::Window).muted())
         .cursor_text()
         .on_click(move |_, window, cx| search.update(cx, |search, cx| search.focus(window, cx)))
         .child(Icon::new(IconName::MagnifyingGlass).size(SEARCH_ICON))

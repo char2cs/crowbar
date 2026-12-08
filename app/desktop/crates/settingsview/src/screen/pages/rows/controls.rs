@@ -29,7 +29,7 @@ pub(crate) fn control_view(
         Control::Switch { .. } => switch_control(frame, row).into_any_element(),
         Control::Select { .. } => select_control(frame, row).into_any_element(),
         Control::Segmented { .. } => {
-            segmented_control(frame, row, Theme::of(cx)).into_any_element()
+            segmented_control(frame, row, &Theme::of(window, cx)).into_any_element()
         },
         Control::Number { .. } => number_control(frame, row).into_any_element(),
         Control::Text { .. } | Control::TextList { .. } => {
@@ -68,9 +68,9 @@ fn readout_family(
 fn readout_control(
     frame: &Frame<'_>,
     row: &Row,
-    (_, cx): (&mut Window, &mut App),
+    (window, cx): (&mut Window, &mut App),
 ) -> impl IntoElement {
-    let theme = *Theme::of(cx);
+    let theme = Theme::of(window, cx);
     div()
         .max_w(px(READOUT_WIDTH))
         .font_family(readout_family(row.control(), &theme))

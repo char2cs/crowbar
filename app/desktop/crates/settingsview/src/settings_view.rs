@@ -189,10 +189,10 @@ fn forward(
 impl Render for SettingsView {
     fn render(
         &mut self,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let theme = Theme::of(cx);
+        let theme = Theme::of(window, cx);
         walking(div())
             .debug_selector(|| "settings-view".to_owned())
             .relative()

@@ -65,9 +65,9 @@ impl Render for TabBar {
                 .absolute()
                 .size_full(),
             )
-            .child(self.row((now, motion), window.scale_factor(), cx))
+            .child(self.row((now, motion), window, cx))
             .children(self.ghost((now, motion)))
-            .children(self.drop_line(now, motion, cx))
+            .children(self.drop_line(now, motion, (window, cx)))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::released))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::released))
             .on_drag_move::<DragSubject>(cx.listener(Self::drag_over))
@@ -81,7 +81,7 @@ impl TabBar {
     fn row(
         &self,
         at: (Instant, Motion),
-        scale: f32,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let (left, right) = self.sidebar.padding();
@@ -102,7 +102,7 @@ impl TabBar {
             .pl(px(left.max(0.0)))
             .pr(px(right.max(0.0)))
             .children(lead)
-            .child(self.clear_of_lights(self.scroller(at, scale, cx)))
+            .child(self.clear_of_lights(self.scroller(at, window, cx)))
             .children(trail)
             .child(window_grip())
     }
@@ -179,13 +179,13 @@ impl TabBar {
         &self,
         now: Instant,
         motion: Motion,
-        cx: &App,
+        (window, cx): (&Window, &App),
     ) -> Option<AnyElement> {
         let incoming = self.incoming.as_ref()?;
         let TabDrop::Reorder(_) = incoming.drop else {
             return None;
         };
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = Theme::of(window, cx).palette(Surface::Chrome);
         let x = incoming.line_x(now, motion)
             + f32::from(self.scroll.offset().x)
             + f32::from(self.strip_left() - self.row.origin.x);

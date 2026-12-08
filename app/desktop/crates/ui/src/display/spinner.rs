@@ -112,10 +112,10 @@ fn ring(
 impl RenderOnce for Spinner {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let muted = Theme::of(cx)
+        let muted = Theme::of(window, cx)
             .palette(self.surface)
             .muted_foreground()
             .opacity(OPACITY);

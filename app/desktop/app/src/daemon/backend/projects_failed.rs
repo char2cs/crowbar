@@ -30,10 +30,10 @@ impl ProjectsFailed {
 impl Render for ProjectsFailed {
     fn render(
         &mut self,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let palette = &Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(window, cx).palette(Surface::Window);
         let retry = Button::new("projects-retry", RETRY)
             .variant(ButtonVariant::Outline)
             .size(ButtonSize::Sm)

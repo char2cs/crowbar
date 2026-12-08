@@ -41,8 +41,8 @@ impl Render for DragGhost {
         _cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let (label, width) = (self.label.clone(), self.width);
-        Portal::lifted("drag-ghost", move |_, cx| {
-            crate::Shaped::seen(pill(label.clone(), width, cx), radius::FULL)
+        Portal::lifted("drag-ghost", move |window, cx| {
+            crate::Shaped::seen(pill(label.clone(), width, window, cx), radius::FULL)
         })
         .priority(layer::TOOLTIP)
     }
@@ -51,9 +51,10 @@ impl Render for DragGhost {
 fn pill(
     label: SharedString,
     width: f32,
+    window: &Window,
     cx: &App,
 ) -> gpui::Div {
-    let theme = *Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let palette = theme.palette(Surface::Window);
     div()
         .w(px(width))
@@ -91,7 +92,9 @@ mod tests {
 
     #[gpui::test]
     fn the_ghost_is_a_thirty_two_pixel_pill_of_the_requested_width(cx: &mut TestAppContext) {
-        let bounds = measure(cx, |_, cx| pill("Untitled chat".into(), 160.0, cx));
+        let bounds = measure(cx, |window, cx| {
+            pill("Untitled chat".into(), 160.0, window, cx)
+        });
         assert_eq!(bounds.size.width, px(160.0), "requested width");
         assert_eq!(bounds.size.height, px(32.0), "pill height");
     }

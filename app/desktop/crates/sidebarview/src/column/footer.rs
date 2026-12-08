@@ -1,5 +1,7 @@
 use gpui::prelude::FluentBuilder;
-use gpui::{AnyElement, Context, Div, InteractiveElement, ParentElement, Pixels, Styled, div, px};
+use gpui::{
+    AnyElement, Context, Div, InteractiveElement, ParentElement, Pixels, Styled, Window, div, px,
+};
 use sidebar::{Command, DockSide, Intent, Visibility};
 use ui::{IconButton, IconName, Surface, Theme};
 
@@ -25,20 +27,22 @@ pub(crate) fn foot_row(side: DockSide) -> Div {
 impl Sidebar {
     pub(crate) fn footer(
         &mut self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let row = foot_row(self.panel.side())
             .debug_selector(|| "sidebar-footer".into())
             .child(self.settings_button(cx))
-            .child(self.host_button(cx))
+            .child(self.host_button(window, cx))
             .child(div().flex_1())
             .child(Self::theme_button(cx))
             .child(self.toggle_button(cx));
-        self.over_footer(row, cx)
+        self.over_footer(row, window, cx)
     }
 
     fn host_button(
         &self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> IconButton {
         let button = IconButton::new("sidebar-hosts", IconName::Desktop)
@@ -51,7 +55,7 @@ impl Sidebar {
         let Some(host) = hosts.find(|host| Some(&host.id) == shown.as_ref()) else {
             return button;
         };
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         let selector = format!("host-glyph-{}", host.id.as_str());
         let glyph = host_icon(&host, BUTTON_GLYPH, palette);
         button.glyph(

@@ -147,15 +147,17 @@ impl Render for View {
     ) -> impl IntoElement {
         let now = self.tick(window, cx);
         let content = match self.screen {
-            Screen::Welcome => self.welcome(now, cx).into_any_element(),
-            Screen::SystemCheck => self.posed(self.system_check(cx), now).into_any_element(),
+            Screen::Welcome => self.welcome(now, window, cx).into_any_element(),
+            Screen::SystemCheck => self
+                .posed(self.system_check(window, cx), now)
+                .into_any_element(),
             Screen::AddSpace => {
                 let panel = self.add_space(window, cx);
                 self.posed(panel, now).into_any_element()
             },
             Screen::PickColors => self.posed(self.pick_colors(cx), now).into_any_element(),
         };
-        let theme = Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let appearance = theme.appearance();
         let ground = fill(appearance).opacity(self.motion.fill_alpha(self.screen, now));
         let shown = self.motion.stage_alpha(now);

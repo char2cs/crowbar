@@ -120,8 +120,8 @@ mod tests {
 
     #[gpui::test]
     fn a_row_is_the_spec_height_plus_its_vertical_margin(cx: &mut TestAppContext) {
-        let bounds = measure(cx, |_, cx| {
-            let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let bounds = measure(cx, |window, cx| {
+            let palette = &Theme::of(window, cx).palette(Surface::Chrome);
             row_shell("row".into(), 0, palette).child("label")
         });
         assert_eq!(f32::from(bounds.size.height), 40.0);
@@ -131,7 +131,8 @@ mod tests {
     fn every_sidebar_row_hovers_with_the_back_button_s_fill(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = open(cx, DemoShell::rich());
         cx.update(|_, cx| cx.set_global(Motion::reduced()));
-        let ink = cx.update(|_, cx| Theme::of(cx).palette(Surface::Chrome).foreground());
+        let ink =
+            cx.update(|window, cx| Theme::of(window, cx).palette(Surface::Chrome).foreground());
         let back_fill = Some((ink.opacity(0.08), f32::from(radius::LG)));
         let main = sidebar.read_with(cx, |this, _| this.row_bounds.of(&RowId::from("main")));
         let mut found = vec![("tree row", hovered(cx, main.expect("main")))];

@@ -44,7 +44,7 @@ impl RenderOnce for PaneStrip {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = &Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(window, cx).palette(Surface::Window);
         let name = self.key.as_str();
         let state = window.use_keyed_state(id_of(name, "state"), cx, |_, cx| StripState::new(cx));
         let shown = shown_of(&self);

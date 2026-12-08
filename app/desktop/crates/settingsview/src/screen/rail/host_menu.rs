@@ -1,6 +1,6 @@
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Styled as _,
-    div, px,
+    Window, div, px,
 };
 use settings::EngineHost;
 use ui::{DropdownMenu, Icon, IconName, MenuAction, MenuItem, Surface, Theme, Tooltip};
@@ -20,6 +20,7 @@ const TIP: &str = "Choose the host these settings apply to";
 
 pub(super) fn host_menu(
     frame: &Frame<'_>,
+    window: &Window,
     cx: &App,
 ) -> Option<AnyElement> {
     let chosen = frame.state.engine_host()?;
@@ -29,7 +30,7 @@ pub(super) fn host_menu(
         .iter()
         .map(|host| entry(frame.sink, host, chosen))
         .collect();
-    let tipped = Tooltip::new("engine-host-tip", TIP, chip(&chosen.name, cx));
+    let tipped = Tooltip::new("engine-host-tip", TIP, chip(&chosen.name, window, cx));
     Some(DropdownMenu::new("engine-host", tipped, items).into_any_element())
 }
 
@@ -50,9 +51,10 @@ fn entry(
 
 fn chip(
     name: &str,
+    window: &Window,
     cx: &App,
 ) -> impl IntoElement + use<> {
-    let theme = Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let palette = theme.palette(Surface::Window);
     let label = div()
         .max_w(NAME_ROOM)

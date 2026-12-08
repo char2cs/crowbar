@@ -144,8 +144,8 @@ impl RenderOnce for StageAction {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
-        let family = Theme::of(cx).ui_family();
+        let palette = Theme::of(window, cx).palette(Surface::Window);
+        let family = Theme::of(window, cx).ui_family();
         let (rest, over, ink) = self.shades(&palette);
         let id = ElementId::from(self.id);
         let state = hover::track(&id, Pose::Off, window, cx);

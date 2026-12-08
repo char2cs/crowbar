@@ -86,7 +86,9 @@ impl RenderOnce for FlickerSpinner {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let foreground = Theme::of(cx).palette(Surface::default()).foreground();
+        let foreground = Theme::of(window, cx)
+            .palette(Surface::default())
+            .foreground();
         let color = self.color.unwrap_or(foreground);
         let playback = window.use_keyed_state(self.id, cx, |_, cx| Playback::start(cx));
         let shown = playback.update(cx, Playback::frame);
@@ -138,7 +140,7 @@ mod tests {
 
     #[gpui::test]
     fn the_spinner_requests_frames_only_at_its_steps(cx: &mut TestAppContext) {
-        cx.update(|cx| cx.set_global(Theme::default()));
+        cx.update(|cx| Theme::default().install(cx));
         let draws = Rc::new(Cell::new(0));
         let counter = Rc::clone(&draws);
         let (_, cx) = cx.add_window_view(|_, _| Host { draws: counter });
@@ -171,7 +173,7 @@ mod tests {
 
     #[gpui::test]
     fn spinners_started_apart_step_together_on_one_redraw(cx: &mut TestAppContext) {
-        cx.update(|cx| cx.set_global(Theme::default()));
+        cx.update(|cx| Theme::default().install(cx));
         let draws = Rc::new(Cell::new(0));
         let counter = Rc::clone(&draws);
         let (pair, cx) = cx.add_window_view(|_, _| Pair {
@@ -230,7 +232,12 @@ mod tests {
         let (inks, foreground) = cx.update(|window, cx| {
             let scene = window.rendered_scene();
             let inks: Vec<Hsla> = scene.monochrome_sprites.iter().map(|s| s.color).collect();
-            (inks, Theme::of(cx).palette(Surface::default()).foreground())
+            (
+                inks,
+                Theme::of(window, cx)
+                    .palette(Surface::default())
+                    .foreground(),
+            )
         });
         let hue = |colour: &Hsla| (colour.h, colour.s, colour.l);
         assert!(!inks.is_empty(), "dots are painted");

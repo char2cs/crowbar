@@ -220,7 +220,7 @@ mod tests {
         });
         cx.run_until_parked();
         let fills = cx.update(|window, _| path_fills(window));
-        let pane = cx.update(|_, cx| ui::Theme::of(cx).palette(ui::Surface::Window));
+        let pane = cx.update(|window, cx| ui::Theme::of(window, cx).palette(ui::Surface::Window));
         let full = gpui::Background::from(pane.pane_chrome_bg());
         assert_eq!(fills, [full], "the new tab wears the pane's fill");
     }

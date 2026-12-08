@@ -148,7 +148,7 @@ impl RenderOnce for Cell {
         let focus = kept_focus(&self.id, window, cx);
         let rung = Pose::from(crate::Modality::rings(&focus, window, cx));
         self.frame(color, rung)
-            .font_family(Theme::of(cx).ui_family())
+            .font_family(Theme::of(window, cx).ui_family())
             .when(!disabled, |d| {
                 d.cursor_pointer()
                     .track_focus(&focus)

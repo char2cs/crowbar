@@ -2,7 +2,7 @@ mod view_button;
 
 use gpui::{
     AnyElement, ClickEvent, Context, Focusable, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, div, px,
+    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use ui::{Icon, IconName, Surface, Theme, Tooltip};
 
@@ -20,19 +20,23 @@ const FIND_BUTTON_RADIUS: f32 = 4.0;
 impl EditorView {
     pub(super) fn toolbar_actions(
         &self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         div()
             .flex()
             .items_center()
             .gap(px(ACTION_GAP))
-            .children(self.preview_button(cx))
-            .child(Self::find_button(cx))
+            .children(self.preview_button(window, cx))
+            .child(Self::find_button(window, cx))
             .into_any_element()
     }
 
-    fn find_button(cx: &mut Context<'_, Self>) -> AnyElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
+    fn find_button(
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         let trigger = div()
             .id(FIND_BUTTON)
             .debug_selector(|| FIND_BUTTON.to_owned())
@@ -58,20 +62,22 @@ impl EditorView {
 
     fn preview_button(
         &self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
         self.toolbar
             .previews()
-            .then(|| ViewButton::PREVIEW.element(cx))
+            .then(|| ViewButton::PREVIEW.element(window, cx))
     }
 
     pub(super) fn rich_view_button(
         &self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
         self.toolbar
             .has_rich_view()
-            .then(|| ViewButton::RICH_VIEW.element(cx))
+            .then(|| ViewButton::RICH_VIEW.element(window, cx))
     }
 }
 
