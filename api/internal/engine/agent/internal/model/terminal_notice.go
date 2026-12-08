@@ -1,5 +1,7 @@
 package model
 
+const TerminalNoticeUsageLimit = "usage_limit"
+
 type TerminalNotice struct {
 	Kind string
 

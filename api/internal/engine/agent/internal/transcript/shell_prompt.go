@@ -1,0 +1,97 @@
+package transcript
+
+import (
+	"cmp"
+	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+)
+
+func promptShellRows(
+	st ledger.State,
+	shells []model.ShellEvent,
+) (
+	rows []ledger.Row,
+	err error,
+) {
+	for _, shell := range shells {
+		got, err := promptShellRow(st, shell)
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, got...)
+	}
+	return rows, nil
+}
+
+func promptShellRow(
+	st ledger.State,
+	shell model.ShellEvent,
+) (
+	[]ledger.Row,
+	error,
+) {
+	status := cmp.Or(shell.Status, statusOfExit(shell.ExitCode))
+	if status == "" {
+		return noteShell(st, shell)
+	}
+	if !ledger.ShellStatusEnds(status) {
+		status = ledger.ShellFinished
+	}
+	return endShell(st, shell.ID, ledger.ShellEnding{Status: status, ExitCode: shell.ExitCode, Summary: shell.Summary})
+}
+
+func statusOfExit(
+	code *int,
+) string {
+	switch {
+	case code == nil:
+		return ""
+	case *code == 0:
+		return ledger.ShellFinished
+	}
+	return ledger.ShellFailed
+}
+
+func noteShell(
+	st ledger.State,
+	shell model.ShellEvent,
+) (
+	[]ledger.Row,
+	error,
+) {
+	known, ok := st.ShellOf(shell.ID)
+	line := ledger.ShellTail(cmp.Or(shell.Note, shell.Summary))
+	idle := !ok || !known.Live()
+	if idle || line == "" {
+		return nil, nil
+	}
+	row, err := ledger.NewRow(ledger.KindShell, known.TurnID, known.Scope, ledger.ShellBody{
+		Phase: ledger.ShellNote, ShellID: shell.ID, Tail: line,
+	})
+	return []ledger.Row{row}, err
+}
+
+func unreportedShellRows(
+	st ledger.State,
+	report *model.TaskReport,
+) (
+	rows []ledger.Row,
+	err error,
+) {
+	if report == nil {
+		return nil, nil
+	}
+	for _, id := range st.LiveShells() {
+		if shell, _ := st.ShellOf(id); shell.Scope == "" || slices.Contains(report.Running, id) {
+			continue
+		}
+		ended, err := endShell(st, id, ledger.ShellEnding{Status: ledger.ShellFinished})
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, ended...)
+	}
+	return rows, nil
+}
