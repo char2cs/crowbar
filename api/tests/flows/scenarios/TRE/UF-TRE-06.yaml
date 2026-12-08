@@ -1,0 +1,19 @@
+id: UF-TRE-06
+surfaces: [api, shell, pane]
+variants: [steady, shell-restart, engine-kill9-chat]
+given:
+  - space: main
+  - repo: {commits: 2}
+when:
+  - pane.eval: {label: sidebar, script: "dragRow('thread-1', 'folder-1')"}
+  - post:
+      action: thread.placement
+      args: {projectId: main, repoId: repo, id: thread-1, parentId: folder-1, order: 0}
+  - post:
+      action: home.thread.placement
+      args: {projectId: main, id: thread-2, parentId: "", order: 0}
+then:
+  - get:
+      action: repo.folder.list
+      args: {projectId: main, repoId: repo}
+  - pane.query: {label: sidebar, expect: thread-1}

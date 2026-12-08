@@ -1,0 +1,24 @@
+id: UF-TRE-05
+surfaces: [api, pane]
+variants: [steady, engine-kill9-folder]
+given:
+  - space: main
+  - repo: {commits: 2}
+when:
+  - post:
+      action: repo.folder.create
+      args: {projectId: main, repoId: repo, name: Ideas}
+  - wait-for: {event: folder, deadline: 30s}
+  - pane.eval: {label: sidebar, script: "rowMenu('Ideas', 'Rename')"}
+  - post:
+      action: repo.folder.update
+      args: {projectId: main, repoId: repo, folderId: folder-1, name: Spikes}
+  - pane.eval: {label: sidebar, script: "rowClose('Spikes')"}
+  - post:
+      action: repo.folder.delete
+      args: {projectId: main, repoId: repo, folderId: folder-1}
+then:
+  - get:
+      action: repo.folder.list
+      args: {projectId: main, repoId: repo}
+  - pane.query: {label: sidebar, expect: repo}

@@ -1,0 +1,43 @@
+id: UF-TRE-07
+surfaces: [api, pane]
+variants: [steady, engine-kill9-chat]
+given:
+  - space: main
+  - repo: {commits: 2}
+  - provider: working
+when:
+  - pane.eval: {label: sidebar, script: "rowMenu('thread-1', 'Move to…')"}
+  - post:
+      action: thread.prompt
+      args: {projectId: main, repoId: repo, id: thread-1, text: work, provider: working}
+  - post:
+      action: thread.prompt
+      args: {projectId: main, repoId: repo, id: thread-2, text: work, provider: working}
+  - post:
+      action: thread.placement
+      args: {projectId: main, repoId: repo, id: thread-1, workspaceId: ws-2}
+  - get:
+      action: thread.get
+      args: {projectId: main, repoId: repo, id: thread-1}
+      expect: {workspaceId: ws-1}
+  - post:
+      action: thread.placement
+      args: {projectId: main, repoId: repo, id: thread-2, workspaceId: ws-2}
+  - post:
+      action: thread.move-cancel
+      args: {projectId: main, repoId: repo, id: thread-2}
+  - get:
+      action: thread.get
+      args: {projectId: main, repoId: repo, id: thread-2}
+      expect: {workspaceId: ws-1}
+  - wait-for: {event: turn.finished, deadline: 30s}
+  - wait-for: {event: chat, deadline: 30s}
+then:
+  - get:
+      action: thread.get
+      args: {projectId: main, repoId: repo, id: thread-1}
+      expect: {workspaceId: ws-2}
+  - get:
+      action: thread.get
+      args: {projectId: main, repoId: repo, id: thread-2}
+      expect: {workspaceId: ws-1}

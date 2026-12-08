@@ -1,0 +1,19 @@
+id: UF-TRE-08
+surfaces: [api, pane]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-workspace]
+given:
+  - space: main
+  - repo: {commits: 2}
+when:
+  - pane.eval: {label: sidebar, script: "dragRow('ws-2', 'ws-1')"}
+  - post:
+      action: repo.workspace.placement
+      args: {projectId: main, repoId: repo, wsId: ws-2, order: 0}
+  - post:
+      action: repo.update
+      args: {projectId: main, repoId: repo, order: 0}
+then:
+  - get:
+      action: repo.workspace.list
+      args: {projectId: main, repoId: repo}
+  - pane.query: {label: sidebar, expect: ws-2}
