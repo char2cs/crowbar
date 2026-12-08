@@ -1,0 +1,13 @@
+id: UF-TOL-07
+surfaces: [shell]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-tool
+when:
+  - key: mod+n
+  - type: open the in-app browser and take a snapshot
+  - key: enter
+  - wait-for: {event: turn.finished, deadline: 60s}
+then:
+  - stream: turn.finished
