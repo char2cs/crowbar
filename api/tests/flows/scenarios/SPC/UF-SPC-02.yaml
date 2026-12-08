@@ -1,0 +1,13 @@
+id: UF-SPC-02
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+  - space: other
+when:
+  - key: mod+shift+2
+  - key: mod+shift+1
+  - key: mod+shift+2
+then:
+  - shell: {id: "space:${space.other.id}", text: other, state: selected}
+  - shell: {id: screen, text: workbench}

@@ -1,0 +1,17 @@
+id: UF-SPC-01
+surfaces: [api, shell]
+variants: [steady, engine-kill9-created]
+given:
+  - space: main
+when:
+  - id: create
+    post:
+      action: space.create
+      args: {name: picked, path: "${fixture.picked}"}
+      expect: {status: 202}
+    capture: {picked: /projectId}
+  - id: created
+    wait-for: {event: entity, deadline: 30s}
+then:
+  - get: {action: space.get, args: {projectId: "${picked}"}, expect: {name: picked}}
+  - get: {action: space.list}

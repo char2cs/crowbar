@@ -1,0 +1,8 @@
+id: UF-SPC-07
+surfaces: [shell]
+when:
+  - fault: {kind: kill9, on: ready}
+  - fault: {kind: restart}
+  - fault: {kind: engine-error, op: "GET /v0/stream", status: 503, times: 2}
+then:
+  - shell: {id: screen, text: spaces-failed}
