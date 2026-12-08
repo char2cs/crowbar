@@ -30,3 +30,7 @@ then:
       action: home.thread.get
       args: {id: 7a110000-0000-4000-8000-000000000020}
       expect: {id: 7a110000-0000-4000-8000-000000000020}
+  - get:
+      action: thread.row.list
+      args: {chatId: 7a110000-0000-4000-8000-000000000020}
+      expect: {status: 200}
