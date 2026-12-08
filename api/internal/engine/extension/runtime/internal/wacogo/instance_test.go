@@ -83,6 +83,7 @@ type childFake struct {
 	chunks  int
 	reads   int
 	drops   int
+	kills   int
 	entered chan struct{}
 	release chan struct{}
 }
@@ -115,6 +116,7 @@ func (child *childFake) Wait(
 }
 
 func (child *childFake) Kill(context.Context) (err error) {
+	child.kills++
 	return nil
 }
 
@@ -462,6 +464,53 @@ func TestInstanceChildResourceIsReadAndDropped(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, actionOutcome(t, results).Failed)
 	require.Equal(t, chunks, child.reads)
+	require.Equal(t, 1, child.drops)
+	require.Empty(t, instance.handles.live)
+}
+
+func TestInstanceCloseReleasesOnlyItsOwnHandles(t *testing.T) {
+	ctx := context.Background()
+	loader := newTestLoader(ctx, t)
+	module := compileFixture(ctx, t, loader, rustFixture)
+	closing, surviving := &childFake{}, &childFake{}
+	operation := &operationFake{}
+	first := instantiateFixture(ctx, t, loader, module, Imports{
+		Process:    processFake{child: closing},
+		Operations: operationsFake{operation: operation},
+	})
+	second := instantiateFixture(ctx, t, loader, module, Imports{Process: processFake{child: surviving}})
+	_, err := first.imports.Process.Run(ctx, ProcessCommand{})
+	require.NoError(t, err)
+	_, err = first.imports.Operations.Start(ctx, "kind", "label", nil, nil)
+	require.NoError(t, err)
+	_, err = second.imports.Process.Run(ctx, ProcessCommand{})
+	require.NoError(t, err)
+	require.NoError(t, first.Close(ctx))
+	require.Empty(t, first.handles.live)
+	require.Equal(t, 1, closing.kills)
+	require.Equal(t, 1, closing.drops)
+	require.Equal(t, 1, operation.drops)
+	require.Len(t, second.handles.live, 1)
+	require.Zero(t, surviving.kills)
+	require.Zero(t, surviving.drops)
+}
+
+func TestInstanceCrashReleasesItsHandles(t *testing.T) {
+	ctx := context.Background()
+	loader := newTestLoader(ctx, t)
+	module := compileFixture(ctx, t, loader, rustFixture)
+	child := &childFake{}
+	crashing := instantiateFixture(ctx, t, loader, module, Imports{
+		Process: processFake{child: child},
+		Storage: storageFake{},
+	})
+	_, err := crashing.imports.Process.Run(ctx, ProcessCommand{})
+	require.NoError(t, err)
+	_, err = crashing.Call(ctx, "action", "panic-import", testContext(), "")
+	var crash *InstanceCrashError
+	require.ErrorAs(t, err, &crash)
+	require.Empty(t, crashing.handles.live)
+	require.Equal(t, 1, child.kills)
 	require.Equal(t, 1, child.drops)
 }
 
