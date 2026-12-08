@@ -100,7 +100,7 @@ extkit-package: generate
 	printf '{"version":"%s","wit-version":"%s"}\n' "$(WIT_VERSION)" "$(WIT_VERSION)" >"$$(dirname "$$($(ARTIFACT) resolve extkit extkit $(WIT_VERSION))")/extkit.json"
 
 bundle-git:
-	@name=$$(sed -n 's/^name=//p' $(BUNDLE_LOCK)); version=$$(sed -n 's/^version=//p' $(BUNDLE_LOCK)); sha=$$(sed -n 's/^sha256=//p' $(BUNDLE_LOCK)); \
+	@set -e; name=$$(sed -n 's/^name=//p' $(BUNDLE_LOCK)); version=$$(sed -n 's/^version=//p' $(BUNDLE_LOCK)); sha=$$(sed -n 's/^sha256=//p' $(BUNDLE_LOCK)); \
 		test -n "$$name" -a -n "$$version" -a -n "$$sha" || (echo 'bundle-git: $(BUNDLE_LOCK) does not pin name, version and sha256' && exit 1); \
 		mkdir -p $(dir $(BUNDLE_STAGE)) && \
 		cp "$$($(ARTIFACT) resolve extension "$$name" "$$version" "$$sha")" $(BUNDLE_STAGE)

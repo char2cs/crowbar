@@ -13,8 +13,7 @@ deadcode -tags noEmbed ./cmd/... |
   LC_ALL=C sort -u >"$current"
 
 if [[ "${1:-}" == "--update" ]]; then
-  shrunk=$(LC_ALL=C comm -12 "$baseline" "$current")
-  printf '%s\n' "$shrunk" >"$baseline"
+  LC_ALL=C comm -12 "$baseline" "$current" >"$baseline.tmp" && mv "$baseline.tmp" "$baseline"
   echo "deadcode: baseline shrunk to $(wc -l <"$baseline") entries"
   exit 0
 fi
