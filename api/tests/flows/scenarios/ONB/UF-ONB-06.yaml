@@ -1,5 +1,7 @@
 id: UF-ONB-06
 surfaces: [api, cli]
+given:
+  - engine: {listen: [unix, tls]}
 when:
   - post: {action: pair.code}
   - post: {action: pair.redeem, args: {code: "000000", name: second device}, expect: {status: 401}}
