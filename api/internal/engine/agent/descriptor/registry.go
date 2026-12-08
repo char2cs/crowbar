@@ -10,10 +10,6 @@ type Registry struct {
 	homeDir string
 }
 
-func New(homeDir string) *Registry {
-	return &Registry{homeDir: homeDir}
-}
-
 func (r *Registry) Get(
 	ctx context.Context,
 	id string,

@@ -21,6 +21,10 @@ var (
 	ErrInvalid = rule.ErrInvalidDescriptor
 )
 
+func New(homeDir string) *Registry {
+	return &Registry{homeDir: homeDir}
+}
+
 func load(raw []byte) (
 	*Descriptor,
 	error,
