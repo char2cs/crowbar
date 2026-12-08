@@ -6,6 +6,7 @@ pub(crate) enum LinkState {
     Connecting,
     Live,
     Down,
+    UpdateRequired,
 }
 
 impl LinkState {
@@ -14,6 +15,7 @@ impl LinkState {
             Self::Connecting => HostState::Probing,
             Self::Live => HostState::Up,
             Self::Down => HostState::Down,
+            Self::UpdateRequired => HostState::UpdateRequired,
         }
     }
 }
@@ -27,5 +29,9 @@ mod tests {
         assert_eq!(LinkState::Connecting.host_state(), HostState::Probing);
         assert_eq!(LinkState::Live.host_state(), HostState::Up);
         assert_eq!(LinkState::Down.host_state(), HostState::Down);
+        assert_eq!(
+            LinkState::UpdateRequired.host_state(),
+            HostState::UpdateRequired
+        );
     }
 }
