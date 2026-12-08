@@ -1,13 +1,17 @@
 package migration_test
 
 import (
+	"context"
 	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -106,4 +110,50 @@ func TestThreadsImpl_SkipsChatsOfTheUnplacedTree(t *testing.T) {
 	written := writeThreads(t, h, corpus)
 
 	assert.NotContains(t, written.threads, domain.ThreadID("c14"))
+}
+
+type droppingSource struct {
+	home migration.LegacyHome
+	drop string
+}
+
+func (s droppingSource) Snapshot(
+	context.Context,
+	home.Home,
+) (
+	migration.LegacySnapshot,
+	error,
+) {
+	snapshot := migration.Classify(s.home)
+	for i, row := range snapshot.Rows {
+		if row.ID == s.drop && row.Class == migration.ClassChat {
+			snapshot.Rows[i].Fate = migration.FateDroppedOrphan
+		}
+	}
+	return snapshot, nil
+}
+
+func TestThreadsImpl_SkipsAndCountsAChatTheSnapshotDropped(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	corpus := newThreadsCorpus(t, h)
+	written := newRecordedThreads()
+	testutil.WriteFile(t, h, "state/view.db", "rows")
+	sess, err := migration.Begin(context.Background(), h, migrate.Options{Version: "v-test"})
+	require.NoError(t, err)
+	defer func() { require.NoError(t, sess.Close()) }()
+	impls := migration.Impls()
+	for number := range impls {
+		impls[number] = migrate.Impl{Apply: skipStep}
+	}
+	impls[migration.StepThreads] = migration.ThreadsImpl(droppingSource{home: corpus.home, drop: "c3"}, corpus.chats, written)
+	require.NoError(t, sess.RunPreOpen(context.Background(), impls))
+
+	cat, err := migration.Catalog()
+	require.NoError(t, err)
+	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	require.NoError(t, err)
+	require.NotNil(t, report.Last)
+	assert.NotContains(t, written.threads, domain.ThreadID("c3"))
+	assert.EqualValues(t, 1, report.Last.Counts["dropped_chats"])
+	assert.EqualValues(t, 10, report.Last.Counts["threads"])
 }
