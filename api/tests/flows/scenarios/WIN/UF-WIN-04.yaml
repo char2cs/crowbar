@@ -1,0 +1,11 @@
+id: UF-WIN-04
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+when:
+  - key: mod+t
+  - key: mod+t
+then:
+  - shell: {id: "tab:1", present: true}
+  - shell: {id: "tab:2", state: selected}
