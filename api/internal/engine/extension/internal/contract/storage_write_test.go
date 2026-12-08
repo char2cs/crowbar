@@ -10,12 +10,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
-func ptr[T any](
-	value T,
-) *T {
-	return &value
-}
-
 func TestStorageSet(t *testing.T) {
 	tests := []struct {
 		name       string

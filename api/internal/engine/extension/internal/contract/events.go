@@ -13,9 +13,8 @@ import (
 )
 
 const (
-	noCallContext = "no call is in progress"
-	undeclared    = "event %s is not declared"
-	rateLimited   = "rate"
+	undeclared  = "event %s is not declared"
+	rateLimited = "rate"
 )
 
 type Events struct {

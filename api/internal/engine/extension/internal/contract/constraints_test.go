@@ -156,7 +156,7 @@ func TestConstraintsSet(t *testing.T) {
 			open:   context.Background,
 			target: runtime.TargetFolder{Value: "wt-1"},
 			rules:  []runtime.Constraint{denyWrite()},
-			want:   runtime.ErrorFailed{Value: "no call is in progress"},
+			want:   runtime.ErrorFailed{Value: "the call has no context"},
 		},
 	}
 	for _, tt := range tests {
