@@ -1,10 +1,11 @@
 id: UF-WRK-10
 surfaces: [shell, api]
-variants: [steady, shell-restart]
+variants: [steady, shell-restart, engine-kill9-created]
 given:
   - space: main
 when:
-  - capture: {session: /sessionId}
+  - id: created
+    capture: {session: /sessionId}
     post:
       action: home.terminal.create
       args: {projectId: "${space.main.id}"}

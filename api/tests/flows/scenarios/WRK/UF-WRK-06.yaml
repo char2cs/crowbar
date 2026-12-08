@@ -1,6 +1,6 @@
 id: UF-WRK-06
 surfaces: [api]
-variants: [steady, disk-full, slow-fs]
+variants: [steady, engine-kill9-prompt, disk-full, slow-fs]
 given:
   - space: main
   - provider: claude-tool
@@ -9,7 +9,8 @@ when:
       action: home.thread.create
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000f06, provider: claude}
       expect: {status: 201}
-  - post:
+  - id: prompt
+    post:
       action: home.thread.prompt
       args:
         projectId: "${space.main.id}"
