@@ -1,0 +1,86 @@
+id: UF-GIT-14
+surfaces: [api]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-lock]
+given:
+  - space: main
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
+when:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-001400000001
+        provider: claude
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-001400000002
+        provider: claude
+        ownWorktree: true
+        branch: feature/lock
+        parentId: 7a130000-0000-4000-8000-001400000001
+      expect: {status: 201}
+    capture: {workspaceId: /workspaceId}
+  - id: lock
+    post:
+      action: thread.lock
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-001400000002
+        locked: true
+      expect: {status: 204}
+  - post:
+      action: chat.git.stage
+      args:
+        chatId: 7a130000-0000-4000-8000-001400000002
+        paths: [file-1.txt]
+      expect: {status: 409}
+  - post:
+      action: chat.git.commit
+      args:
+        chatId: 7a130000-0000-4000-8000-001400000002
+        subject: refused
+      expect: {status: 409}
+  - get:
+      action: repo.protected-branches
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 200}
+  - post:
+      action: thread.lock
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-001400000002
+        locked: false
+      expect: {status: 204}
+  - post:
+      action: document.put
+      args:
+        workspaceId: "${workspaceId}"
+        path: file-1.txt
+        content: changed
+      expect: {status: 200}
+then:
+  - get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-001400000002
+      expect: {workspaceId: "${workspaceId}"}

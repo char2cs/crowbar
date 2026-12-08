@@ -1,0 +1,77 @@
+id: UF-GIT-13
+surfaces: [api]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-reparent]
+given:
+  - space: main
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
+when:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-001300000001
+        provider: claude
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-001300000002
+        provider: claude
+        ownWorktree: true
+        branch: feature/first
+        parentId: 7a130000-0000-4000-8000-001300000001
+      expect: {status: 201}
+    capture: {firstWorkspaceId: /workspaceId}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-001300000003
+        provider: claude
+        ownWorktree: true
+        branch: feature/second
+        parentId: 7a130000-0000-4000-8000-001300000001
+      expect: {status: 201}
+    capture: {secondWorkspaceId: /workspaceId}
+  - id: reparent
+    post:
+      action: thread.reparent
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-001300000003
+        newParentId: "${firstWorkspaceId}"
+      expect: {status: 202}
+  - wait-for: {event: entity, deadline: 30s}
+  - post:
+      action: thread.placement
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-001300000003
+        parentId: 7a130000-0000-4000-8000-001300000002
+        workspaceId: "${secondWorkspaceId}"
+      expect: {status: 200}
+then:
+  - get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-001300000003
+      expect: {workspaceId: "${secondWorkspaceId}"}
