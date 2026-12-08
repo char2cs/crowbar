@@ -430,7 +430,7 @@ mod tests {
     const TWO_FILES: &str = r#"[{"name":"a.txt","path":"a.txt","type":"file"},{"name":"b.txt","path":"b.txt","type":"file"}]"#;
     const B_CREATED: &str = r#"{"t":"signal","scope":"files:b","kind":"file_change","data":{"type":"created","path":"b.txt","wsId":"b"}}"#;
     const FILES_SYNCED: &str = r#"{"t":"synced","scope":"files:b"}"#;
-    const ROOT: &str = "/v0/chats/t/files/tree?path=.";
+    const ROOT: &str = "/v1/threads/t/files/tree?path=.";
 
     fn root_names(state: &State) -> Vec<String> {
         let root = state.panels.listings.get("").into_iter().flatten();
@@ -452,8 +452,6 @@ mod tests {
         rig.data.focus_chat(Some("t"));
         let held = Some(r#"{"op":"sub","scope":"files:b"}"#.to_owned());
         assert_eq!(rig.next_request().await, held);
-        let forge = Some(r#"{"op":"sub","scope":"forge:b"}"#.to_owned());
-        assert_eq!(rig.next_request().await, forge, "and its pull request");
         assert!(rig.until(|state| root_names(state) == ["a.txt"]).await);
         rig.daemon.ok("GET", ROOT, TWO_FILES);
         let status = r#"{"branch":"feature","files":[]}"#;
@@ -472,8 +470,6 @@ mod tests {
         rig.data.focus_chat(None);
         let released = Some(r#"{"op":"unsub","scope":"files:b"}"#.to_owned());
         assert_eq!(rig.next_request().await, released);
-        let unforged = Some(r#"{"op":"unsub","scope":"forge:b"}"#.to_owned());
-        assert_eq!(rig.next_request().await, unforged);
         rig.data.watch_chats(["bo".to_owned()].into());
         let watched = Some(r#"{"op":"sub","scope":"files:b"}"#.to_owned());
         assert_eq!(
