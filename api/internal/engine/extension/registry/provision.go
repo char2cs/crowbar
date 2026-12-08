@@ -7,6 +7,6 @@ type Provision struct {
 	Version   string
 	Provider  domain.ExtensionID
 	Available bool
-	Functions []string
+	Functions []Function
 	Events    []Event
 }

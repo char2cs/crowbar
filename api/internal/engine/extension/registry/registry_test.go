@@ -92,7 +92,7 @@ func offer(
 ) registry.Offer {
 	provides := make([]registry.Interface, 0, len(refs))
 	for _, ref := range refs {
-		provides = append(provides, registry.Interface{Ref: ref, Functions: []string{"pull-request-for"}})
+		provides = append(provides, registry.Interface{Ref: ref, Functions: []registry.Function{{Name: "pull-request-for"}}})
 	}
 	return registry.Offer{ID: id, Provides: provides}
 }
@@ -180,7 +180,7 @@ func TestCatalogueMarksUnavailable(t *testing.T) {
 	require.Len(t, before.Interfaces, 1)
 	assert.False(t, before.Interfaces[0].Available)
 	assert.True(t, on.Interfaces[0].Available)
-	assert.Equal(t, []string{"pull-request-for"}, on.Interfaces[0].Functions)
+	assert.Equal(t, []registry.Function{{Name: "pull-request-for"}}, on.Interfaces[0].Functions)
 	assert.False(t, off.Interfaces[0].Available)
 	assert.Empty(t, gone.Interfaces)
 	assert.Less(t, before.Revision, on.Revision)

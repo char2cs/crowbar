@@ -2,6 +2,6 @@ package registry
 
 type Interface struct {
 	Ref       string
-	Functions []string
+	Functions []Function
 	Events    []Event
 }
