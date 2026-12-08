@@ -1,0 +1,54 @@
+package mcpinject
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestTokensVerify(t *testing.T) {
+	tokens := NewTokens()
+	token, err := tokens.Issue("run.1", "run.1", []string{"crw", "crw_git"})
+	require.NoError(t, err)
+	other, err := tokens.Issue("run2", "run2", []string{"crw"})
+	require.NoError(t, err)
+
+	cases := []struct {
+		name   string
+		token  string
+		server string
+		id     string
+		err    error
+	}{
+		{name: "valid", token: token, server: "crw_git", id: "run.1"},
+		{name: "not injected", token: other, server: "crw_git", err: ErrNotFound},
+		{name: "empty", err: ErrUnauthorized},
+		{name: "no separator", token: "abc", server: "crw", err: ErrUnauthorized},
+		{name: "unknown id", token: "ghost.secret", server: "crw", err: ErrUnauthorized},
+		{name: "forged secret", token: "run2.forged", server: "crw", err: ErrUnauthorized},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			id, err := tokens.Verify(tc.token, tc.server)
+			require.ErrorIs(t, err, tc.err)
+			require.Equal(t, tc.id, id)
+		})
+	}
+}
+
+func TestTokensReissueReplacesAndRevokeOwner(t *testing.T) {
+	tokens := NewTokens()
+	first, err := tokens.Issue("relay", "runner", []string{"crw"})
+	require.NoError(t, err)
+	second, err := tokens.Issue("relay", "runner", []string{"crw"})
+	require.NoError(t, err)
+
+	_, err = tokens.Verify(first, "crw")
+	require.ErrorIs(t, err, ErrUnauthorized)
+	_, err = tokens.Verify(second, "crw")
+	require.NoError(t, err)
+
+	tokens.RevokeOwner("runner")
+	_, err = tokens.Verify(second, "crw")
+	require.ErrorIs(t, err, ErrUnauthorized)
+}
