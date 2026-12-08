@@ -6,7 +6,7 @@ use gpui::{
     App, Div, FontWeight, Hsla, InteractiveElement, ParentElement, SharedString, Stateful, Styled,
     div, px,
 };
-use sidebar::{Host, HostTone};
+use sidebar::{Host, HostState, HostTone};
 use ui::{Icon, IconName, Surface, Theme};
 
 use crate::column::overview::tail::TailLine;
@@ -53,6 +53,9 @@ fn note_text(
     spaces: usize,
 ) -> Option<String> {
     let name = &host.name;
+    if host.state == HostState::UpdateRequired {
+        return Some(host.state.label().to_owned());
+    }
     match host.state.tone() {
         HostTone::Offline => Some(format!("{name} is offline.")),
         HostTone::NeedsAttention => Some(format!("{name}: {}.", host.state.label())),
@@ -82,7 +85,7 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::{Host, HostId, HostKind, HostState};
+    use sidebar::{Host, HostId, HostKind};
 
     use super::*;
     use crate::test_support::prelude::*;
@@ -110,6 +113,16 @@ mod tests {
                 HostState::NeedsRepair,
                 0,
                 Some("devbox: Needs pairing again."),
+            ),
+            (
+                HostState::UpdateRequired,
+                0,
+                Some("Update Crowbar on this host"),
+            ),
+            (
+                HostState::UpdateRequired,
+                2,
+                Some("Update Crowbar on this host"),
             ),
             (HostState::Probing, 0, None),
             (HostState::Up, 2, None),

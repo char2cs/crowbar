@@ -1,0 +1,65 @@
+package contract_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+)
+
+type fixedClock struct{ now time.Time }
+
+func (c fixedClock) Now() time.Time { return c.now }
+
+func epoch() time.Time {
+	return time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
+}
+
+func newContract() *contract.Contract {
+	return contract.New(fixedClock{now: epoch()}, newMemoryLedger())
+}
+
+func sampleCall() contract.ContextCall {
+	return contract.ContextCall{
+		ContextScope: contract.ContextScope{
+			HostID:      "host",
+			SpaceID:     "space-1",
+			SpaceRoot:   "/work",
+			FolderID:    "folder-1",
+			FolderKey:   "repo:/a",
+			ThreadID:    "thread-1",
+			OwnedFolder: "repo:/",
+			Cwd:         "/work/a",
+			TraceID:     "trace-1",
+		},
+		IdempotencyKey: "key-1",
+	}
+}
+
+func mustOrigin(
+	t *testing.T,
+	kind string,
+	name string,
+) domain.Origin {
+	t.Helper()
+	origin, err := domain.NewOrigin(kind, name)
+	require.NoError(t, err)
+	return origin
+}
+
+func TestNewBuildsAContractThatKeysWrites(t *testing.T) {
+	tests := []struct {
+		name string
+		key  domain.IdempotencyKey
+	}{
+		{name: "call key", key: "key-1"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.NotNil(t, newContract().KeyedWrites(tt.key))
+		})
+	}
+}

@@ -1,4 +1,4 @@
-use sidebar::{Command, Host, HostId, HostTone};
+use sidebar::{Command, Host, HostId, HostState, HostTone};
 use ui::IconName;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -9,6 +9,9 @@ pub(crate) enum HostAction {
 
 impl HostAction {
     pub(super) fn of(host: &Host) -> Option<Self> {
+        if host.state == HostState::UpdateRequired {
+            return None;
+        }
         match host.state.tone() {
             HostTone::Offline => Some(Self::Retry(host.id.clone())),
             HostTone::NeedsAttention => Some(Self::Settings(host.id.clone())),
@@ -33,7 +36,7 @@ impl HostAction {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::{HostKind, HostState};
+    use sidebar::HostKind;
 
     use super::*;
 
@@ -56,6 +59,7 @@ mod tests {
                 HostState::NeedsRepair,
                 Some(Command::OpenHostSettings(id.clone())),
             ),
+            (HostState::UpdateRequired, None),
             (HostState::Up, None),
             (HostState::Probing, None),
         ];

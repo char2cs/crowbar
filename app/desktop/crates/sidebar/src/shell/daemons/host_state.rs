@@ -9,13 +9,14 @@ pub enum HostState {
     NeedsRepair,
     Unknown,
     Probing,
+    UpdateRequired,
 }
 
 impl HostState {
     pub fn tone(self) -> HostTone {
         match self {
             Self::Up | Self::NoLiveStream => HostTone::Online,
-            Self::Down | Self::NotAvailable => HostTone::Offline,
+            Self::Down | Self::NotAvailable | Self::UpdateRequired => HostTone::Offline,
             Self::NeedsRepair => HostTone::NeedsAttention,
             Self::Unknown | Self::Probing => HostTone::Unsettled,
         }
@@ -30,6 +31,7 @@ impl HostState {
             Self::NeedsRepair => "Needs pairing again",
             Self::NoLiveStream => "Online — no live stream",
             Self::NotAvailable => "Host not available",
+            Self::UpdateRequired => "Update Crowbar on this host",
         }
     }
 }
@@ -57,6 +59,11 @@ mod tests {
                 HostState::NeedsRepair,
                 HostTone::NeedsAttention,
                 "Needs pairing again",
+            ),
+            (
+                HostState::UpdateRequired,
+                HostTone::Offline,
+                "Update Crowbar on this host",
             ),
             (HostState::Unknown, HostTone::Unsettled, "Status unknown"),
             (HostState::Probing, HostTone::Unsettled, "Checking…"),
