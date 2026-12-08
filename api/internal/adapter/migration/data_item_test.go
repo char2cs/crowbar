@@ -1,27 +1,36 @@
-package migration
+package migration_test
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func TestDataItem_Key(t *testing.T) {
-	assert.Equal(t, "threads/c1", dataItem{thread: "c1"}.key())
-}
+func TestThreadDataImpl_ARerunAfterACrashMovesNothingTwice(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	seedThreadData(t, h)
+	db := openAgents(t, h)
+	require.NoError(t, db.Exec("INSERT INTO chat_ledger VALUES ('c1', 1, ?)", `{"text":"chats/c1/attachments/a1.png"}`).Error)
 
-func TestDataItem_RemoveOriginals(t *testing.T) {
-	root := t.TempDir()
-	moved, kept := filepath.Join(root, "relay"), filepath.Join(root, "attachments")
-	writeTree(t, moved, map[string]string{"r": "r"})
-	writeTree(t, kept, map[string]string{"a": "a"})
-	item := dataItem{thread: "c1", sources: []dataSource{{from: moved}, {from: kept, kept: true}}}
+	err := runThreadData(t, h, crashingAfter(migration.ThreadDataImpl()))
+	var halt *migrate.Halt
+	require.ErrorAs(t, err, &halt)
+	require.ErrorContains(t, err, errCrashed.Error())
+	testutil.WriteFile(t, h, "chats/c1/relay/r1.json", "left behind")
 
-	require.NoError(t, item.removeOriginals())
+	require.NoError(t, runThreadData(t, h, migration.ThreadDataImpl()))
 
-	assert.NoDirExists(t, moved)
-	assert.DirExists(t, kept)
-	require.NoError(t, item.removeOriginals(), "removing twice is not an error")
+	got, err := os.ReadFile(filepath.Join(h.Root(), "threads/c1/relay/r1.json"))
+	require.NoError(t, err)
+	assert.Equal(t, "relay", string(got))
+	assert.NoDirExists(t, filepath.Join(h.Root(), "chats/c1/relay"), "the original of a checkpointed thread goes")
+	assert.JSONEq(t, `{"text":"threads/c1/attachments/a1.png"}`, ledgerBody(t, db, "c1"))
+	assert.Equal(t, migrate.Counts{"moved_files": 5, "rewritten_refs": 1}, lastCounts(t, h))
 }

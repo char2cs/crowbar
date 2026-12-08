@@ -1,4 +1,4 @@
-package migration
+package migration_test
 
 import (
 	"path/filepath"
@@ -7,39 +7,22 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func TestDataItems(t *testing.T) {
+func TestThreadDataImpl_IgnoresStrayFilesAndUnrelatedDirectories(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	testutil.WriteFile(t, h, "chats/c2/relay/r.json", "r")
-	testutil.WriteFile(t, h, "chats/c1/attachments/a.png", "a")
-	testutil.WriteFile(t, h, "chats/c1/prompt-requests/p.json", "p")
-	testutil.WriteFile(t, h, "chats/c3/notes.txt", "not a thread directory")
-	testutil.WriteFile(t, h, "projects/p/r/workspaces/c1/storages/buf", "b")
-	testutil.WriteFile(t, h, "projects/p/r/workspaces/c4/worktree/file", "checkout")
+	seedThreadData(t, h)
+	testutil.WriteFile(t, h, "chats/.DS_Store", "finder")
+	testutil.WriteFile(t, h, "chats/c3/notes.txt", "not thread data")
+	testutil.WriteFile(t, h, "projects/p1/r1/workspaces/c4/worktree/file", "checkout")
 
-	items, err := dataItems(h)
+	require.NoError(t, runThreadData(t, h, migration.ThreadDataImpl()))
 
-	require.NoError(t, err)
-	got := map[string][]string{}
-	for _, item := range items {
-		for _, source := range item.sources {
-			rel, err := filepath.Rel(h.Root(), source.to)
-			require.NoError(t, err)
-			got[item.thread] = append(got[item.thread], rel)
-		}
-	}
-	assert.Equal(t, map[string][]string{
-		"c1": {"threads/c1/prompt-requests", "threads/c1/attachments", "threads/c1/terminal"},
-		"c2": {"threads/c2/relay"},
-	}, got)
-	assert.Equal(t, "c1", items[0].thread, "threads come in a stable order")
-}
-
-func TestDataItems_AHomeWithoutThreadDataHasNone(t *testing.T) {
-	items, err := dataItems(testutil.FixtureHome(t))
-
-	require.NoError(t, err)
-	assert.Empty(t, items)
+	assert.Equal(t, migrate.Counts{"moved_files": 5, "rewritten_refs": 0}, lastCounts(t, h))
+	assert.FileExists(t, filepath.Join(h.Root(), "chats/.DS_Store"))
+	assert.NoDirExists(t, filepath.Join(h.Root(), "threads/c3"))
+	assert.NoDirExists(t, filepath.Join(h.Root(), "threads/c4"))
 }

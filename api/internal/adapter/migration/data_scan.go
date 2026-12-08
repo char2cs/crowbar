@@ -51,6 +51,13 @@ func collectChatSources(
 		return fmt.Errorf("%s: scan chats: %w", dataScope, err)
 	}
 	for _, dir := range dirs {
+		isDir, err := dirExists(dir)
+		if err != nil {
+			return err
+		}
+		if !isDir {
+			continue
+		}
 		thread := filepath.Base(dir)
 		candidates := []dataSource{
 			{from: filepath.Join(dir, relayName), to: paths.RelayDir(h.Root(), thread)},
@@ -95,18 +102,31 @@ func presentDirs(
 	err error,
 ) {
 	for _, candidate := range candidates {
-		info, err := os.Stat(candidate.from)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
+		isDir, err := dirExists(candidate.from)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %s: %w", dataScope, candidate.from, err)
+			return nil, err
 		}
-		if info.IsDir() {
+		if isDir {
 			present = append(present, candidate)
 		}
 	}
 	return present, nil
+}
+
+func dirExists(
+	path string,
+) (
+	isDir bool,
+	err error,
+) {
+	info, err := os.Stat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("%s: %s: %w", dataScope, path, err)
+	}
+	return info.IsDir(), nil
 }
 
 func addSources(

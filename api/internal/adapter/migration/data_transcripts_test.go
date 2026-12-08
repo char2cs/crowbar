@@ -1,28 +1,22 @@
-package migration
+package migration_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-func TestOpenDataTranscripts_WithoutALedgerRewritesNothing(t *testing.T) {
+func TestThreadDataImpl_ALedgerStoreWithoutTheTableRewritesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	noStore, err := openDataTranscripts(h)
-	require.NoError(t, err)
+	seedThreadData(t, h)
 	testutil.WriteFile(t, h, "state/store/agents.db", "")
-	noTable, err := openDataTranscripts(h)
-	require.NoError(t, err)
 
-	for name, transcripts := range map[string]dataTranscripts{"no store": noStore, "no table": noTable} {
-		rewritten, err := transcripts.rewrite(context.Background(), "c1")
+	require.NoError(t, runThreadData(t, h, migration.ThreadDataImpl()))
 
-		require.NoError(t, err, name)
-		assert.Zero(t, rewritten, name)
-		require.NoError(t, transcripts.close(), name)
-	}
+	assert.Equal(t, migrate.Counts{"moved_files": 5, "rewritten_refs": 0}, lastCounts(t, h))
 }
