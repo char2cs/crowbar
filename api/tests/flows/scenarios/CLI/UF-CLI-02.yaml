@@ -8,8 +8,8 @@ when:
   - post:
       action: home.thread.create
       args: {provider: claude}
-      capture: {chat: /id}
       expect: {status: 201}
+    capture: {chat: /id}
   - cli: {args: [handoff, dump, "${chat}"], exit: 0}
 then:
   - cli: {args: [handoff, dump, no-such-chat], exit: 1}
