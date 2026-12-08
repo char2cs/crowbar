@@ -1,0 +1,6 @@
+description: asks for permission and is never answered
+steps:
+  - do: ask
+    message: Allow running ls?
+    tool_name: Bash
+    tool_target: ls

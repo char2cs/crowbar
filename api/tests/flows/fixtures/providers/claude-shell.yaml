@@ -1,0 +1,11 @@
+description: starts a background shell that outlives the turn
+steps:
+  - do: tool
+    name: Bash
+    kind: execute
+    target: npm run dev
+    title: dev server
+    spawns_shell: dev-server
+    shell_persistent: true
+  - do: text
+    text: the dev server is running
