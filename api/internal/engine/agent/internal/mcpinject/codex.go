@@ -1,9 +1,6 @@
 package mcpinject
 
-import (
-	"context"
-	"strconv"
-)
+import "strconv"
 
 const (
 	codexConfigFlag    = "-c"
@@ -14,7 +11,6 @@ const (
 )
 
 func (i *Injector) codex(
-	_ context.Context,
 	req Request,
 	names []string,
 ) (

@@ -24,6 +24,7 @@ type Injector struct {
 	relays       RelayServers
 	runnerTokens *Tokens
 	relayTokens  *Tokens
+	renderers    map[string]renderer
 }
 
 func New(
@@ -31,13 +32,36 @@ func New(
 	tools ToolSwitch,
 	listener Listener,
 	relays RelayServers,
-) *Injector {
-	return &Injector{
+) (
+	injector *Injector,
+) {
+	injector = &Injector{
 		set:          serverSet{servers: servers, tools: tools},
 		listener:     listener,
 		relays:       relays,
 		runnerTokens: NewTokens(),
 		relayTokens:  NewTokens(),
+	}
+	injector.renderers = map[string]renderer{
+		providerClaude: injector.withoutContext(injector.claude),
+		providerCodex:  injector.withoutContext(injector.codex),
+		providerHermes: injector.hermes,
+	}
+	return injector
+}
+
+func (i *Injector) withoutContext(
+	render func(Request, []string) (Injection, error),
+) renderer {
+	return func(
+		_ context.Context,
+		req Request,
+		names []string,
+	) (
+		Injection,
+		error,
+	) {
+		return render(req, names)
 	}
 }
 
@@ -48,7 +72,7 @@ func (i *Injector) Inject(
 	injection Injection,
 	err error,
 ) {
-	render, ok := i.renderers()[req.ProviderID]
+	render, ok := i.renderers[req.ProviderID]
 	if !ok {
 		return Injection{}, ErrUnsupported
 	}
@@ -56,7 +80,7 @@ func (i *Injector) Inject(
 	if err != nil || len(names) == 0 {
 		return Injection{}, err
 	}
-	return render(i, ctx, req, names)
+	return render(ctx, req, names)
 }
 
 func (i *Injector) VerifyRunner(
@@ -90,14 +114,6 @@ func (i *Injector) Release(
 		return fmt.Errorf("mcpinject: release: %w", err)
 	}
 	return nil
-}
-
-func (i *Injector) renderers() map[string]renderer {
-	return map[string]renderer{
-		providerClaude: (*Injector).claude,
-		providerCodex:  (*Injector).codex,
-		providerHermes: (*Injector).hermes,
-	}
 }
 
 func (i *Injector) runnerAccess(

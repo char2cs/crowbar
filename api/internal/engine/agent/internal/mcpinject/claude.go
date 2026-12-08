@@ -1,7 +1,6 @@
 package mcpinject
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"path/filepath"
@@ -19,7 +18,6 @@ const (
 )
 
 func (i *Injector) claude(
-	_ context.Context,
 	req Request,
 	names []string,
 ) (
