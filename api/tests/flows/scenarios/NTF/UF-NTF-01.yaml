@@ -1,0 +1,9 @@
+id: UF-NTF-01
+surfaces: [shell]
+variants: [steady]
+given:
+  - space: main
+when:
+  - fault: {kind: kill9, on: ready}
+then:
+  - shell: {id: "toast:0", text: Sessions reconnect automatically.}

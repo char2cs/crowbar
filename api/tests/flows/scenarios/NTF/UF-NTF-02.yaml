@@ -1,0 +1,26 @@
+id: UF-NTF-02
+surfaces: [api, shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000000002, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a130000-0000-4000-8000-000000000002
+        text: hello
+        clientRequestId: 7a130000-0000-4000-8000-a00000000002
+      expect: {status: 200}
+  - wait-for:
+      event: entity
+      deadline: 30s
+      match: {/data/id: 7a130000-0000-4000-8000-000000000002, /data/title: hello, /data/working: false}
+then:
+  - stream: entity
+  - shell: {id: "tree-activity:7a130000-0000-4000-8000-000000000002", text: idle}
