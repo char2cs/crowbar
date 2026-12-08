@@ -1,10 +1,14 @@
 package mapping
 
-import "time"
+import (
+	"time"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+)
 
 func Time(
 	doc map[string]any,
-	paths Expr,
+	paths descriptor.Expr,
 ) (
 	time.Time,
 	bool,

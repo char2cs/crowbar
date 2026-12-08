@@ -2,21 +2,18 @@ package mapping
 
 import (
 	"encoding/json"
-	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
-func Decoded(
-	path string,
-	inner string,
-) ExprAlternative {
-	return ExprAlternative{path: strings.TrimSpace(path), inner: strings.TrimSpace(inner)}
-}
-
-func (b ExprAlternative) decoded(doc map[string]any) (
+func decoded(
+	branch descriptor.ExprAlternative,
+	doc map[string]any,
+) (
 	any,
 	bool,
 ) {
-	value, found := walk(doc, b.path)
+	value, found := walk(doc, branch.Source())
 	if !found {
 		return nil, false
 	}
@@ -24,7 +21,7 @@ func (b ExprAlternative) decoded(doc map[string]any) (
 	if !isObject {
 		return nil, false
 	}
-	return walk(object, b.inner)
+	return walk(object, branch.Inner())
 }
 
 func objectOf(value any) (

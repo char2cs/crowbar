@@ -3,6 +3,8 @@ package mapping
 import (
 	"slices"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
 func Match(
@@ -10,7 +12,7 @@ func Match(
 	when map[string][]string,
 ) bool {
 	for path, want := range when {
-		got, ok := Scalar(doc, Paths(path))
+		got, ok := Scalar(doc, descriptor.Paths(path))
 		if !ok || !inSet(got, want) {
 			return false
 		}

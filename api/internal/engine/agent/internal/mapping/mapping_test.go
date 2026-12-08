@@ -3,6 +3,7 @@ package mapping_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
@@ -23,7 +24,7 @@ func doc() map[string]any {
 	}
 }
 
-func p(paths ...string) mapping.Expr { return mapping.Paths(paths...) }
+func p(paths ...string) descriptor.Expr { return descriptor.Paths(paths...) }
 
 func TestString_WalksADottedPath(t *testing.T) {
 	if got := mapping.String(doc(), p("turn.lastAgentMessage")); got != "done" {
@@ -101,5 +102,15 @@ func TestIsEmpty_OnlyNilAndEmptyStringCountAsEmpty(t *testing.T) {
 	}
 	if got := mapping.String(d, p("blank", "nil")); got != "" {
 		t.Fatalf("all-empty alternation should be empty, got %q", got)
+	}
+}
+
+func TestPaths_TrimsEachBranchAndKeepsTheOrder(t *testing.T) {
+	paths := descriptor.Paths(" first ", "second")
+	if got := mapping.String(map[string]any{"first": "a", "second": "b"}, paths); got != "a" {
+		t.Fatalf("String = %q, want the first trimmed branch", got)
+	}
+	if got := mapping.String(map[string]any{"second": "b"}, paths); got != "b" {
+		t.Fatalf("String = %q, want the second branch when the first is absent", got)
 	}
 }

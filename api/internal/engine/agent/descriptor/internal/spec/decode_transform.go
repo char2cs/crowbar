@@ -5,8 +5,6 @@ import (
 	"fmt"
 
 	"gopkg.in/yaml.v3"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
 const (
@@ -19,7 +17,7 @@ func decodeTransform(
 	node *yaml.Node,
 	field string,
 ) (
-	branch mapping.ExprAlternative,
+	branch ExprAlternative,
 	ok bool,
 	err error,
 ) {
@@ -35,7 +33,7 @@ func decodeTransform(
 		branch, err = decodeJSON(keys["json"], keys["path"], len(keys), field)
 		return branch, true, err
 	}
-	return mapping.ExprAlternative{}, false, nil
+	return ExprAlternative{}, false, nil
 }
 
 func mappingKeys(node *yaml.Node) (keys map[string]*yaml.Node) {
@@ -51,20 +49,20 @@ func decodePattern(
 	pattern *yaml.Node,
 	field string,
 ) (
-	mapping.ExprAlternative,
+	ExprAlternative,
 	error,
 ) {
 	var path, expression string
 	if err := from.Decode(&path); err != nil {
-		return mapping.ExprAlternative{}, fmt.Errorf("from: %w", err)
+		return ExprAlternative{}, fmt.Errorf("from: %w", err)
 	}
 	if err := pattern.Decode(&expression); err != nil {
-		return mapping.ExprAlternative{}, fmt.Errorf("pattern: %w", err)
+		return ExprAlternative{}, fmt.Errorf("pattern: %w", err)
 	}
 	if err := rejectGlyph([]string{path}, field); err != nil {
-		return mapping.ExprAlternative{}, err
+		return ExprAlternative{}, err
 	}
-	return mapping.Pattern(path, expression)
+	return Pattern(path, expression)
 }
 
 func decodeJSON(
@@ -73,35 +71,35 @@ func decodeJSON(
 	keyCount int,
 	field string,
 ) (
-	mapping.ExprAlternative,
+	ExprAlternative,
 	error,
 ) {
 	var path, selector string
 	if inner == nil || keyCount != jsonKeyCount {
-		return mapping.ExprAlternative{}, errors.New("json: needs exactly a path: to select in the decoded value")
+		return ExprAlternative{}, errors.New("json: needs exactly a path: to select in the decoded value")
 	}
 	if err := from.Decode(&path); err != nil {
-		return mapping.ExprAlternative{}, fmt.Errorf("json: %w", err)
+		return ExprAlternative{}, fmt.Errorf("json: %w", err)
 	}
 	if err := inner.Decode(&selector); err != nil {
-		return mapping.ExprAlternative{}, fmt.Errorf("path: %w", err)
+		return ExprAlternative{}, fmt.Errorf("path: %w", err)
 	}
-	return mapping.Decoded(path, selector), rejectGlyph([]string{path, selector}, field)
+	return Decoded(path, selector), rejectGlyph([]string{path, selector}, field)
 }
 
 func decodeJoin(
 	node *yaml.Node,
 	field string,
 ) (
-	mapping.ExprAlternative,
+	ExprAlternative,
 	error,
 ) {
 	var paths []string
 	if err := node.Decode(&paths); err != nil {
-		return mapping.ExprAlternative{}, fmt.Errorf("join: value must be a list of paths: %w", err)
+		return ExprAlternative{}, fmt.Errorf("join: value must be a list of paths: %w", err)
 	}
 	if len(paths) == 0 {
-		return mapping.ExprAlternative{}, errors.New("join: must name at least one path")
+		return ExprAlternative{}, errors.New("join: must name at least one path")
 	}
-	return mapping.Join(paths...), rejectGlyph(paths, field)
+	return Join(paths...), rejectGlyph(paths, field)
 }

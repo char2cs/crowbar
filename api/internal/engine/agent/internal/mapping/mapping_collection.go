@@ -1,10 +1,14 @@
 package mapping
 
-import "encoding/json"
+import (
+	"encoding/json"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+)
 
 func List(
 	doc map[string]any,
-	paths Expr,
+	paths descriptor.Expr,
 ) []any {
 	value, _ := resolve(doc, paths)
 	items, _ := value.([]any)
@@ -13,7 +17,7 @@ func List(
 
 func Objects(
 	doc map[string]any,
-	paths Expr,
+	paths descriptor.Expr,
 ) (out []map[string]any) {
 	value, _ := resolve(doc, paths)
 	items, isArray := value.([]any)
@@ -31,7 +35,7 @@ func Objects(
 
 func Strings(
 	doc map[string]any,
-	paths Expr,
+	paths descriptor.Expr,
 ) (out []string) {
 	value, _ := resolve(doc, paths)
 	items, isArray := value.([]any)
@@ -49,7 +53,7 @@ func Strings(
 
 func Object(
 	doc map[string]any,
-	paths Expr,
+	paths descriptor.Expr,
 ) map[string]any {
 	value, _ := resolve(doc, paths)
 	object, _ := value.(map[string]any)
@@ -58,7 +62,7 @@ func Object(
 
 func JSON(
 	doc map[string]any,
-	paths Expr,
+	paths descriptor.Expr,
 ) []byte {
 	value, _ := resolve(doc, paths)
 	if value == nil {

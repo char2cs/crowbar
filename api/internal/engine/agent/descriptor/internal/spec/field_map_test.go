@@ -8,7 +8,6 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
 func decodeFieldMap(document string) (
@@ -23,10 +22,10 @@ func TestFieldMap_DecodesPathsAndFirstPresent(t *testing.T) {
 	testCases := []struct {
 		name     string
 		document string
-		want     mapping.Expr
+		want     spec.Expr
 	}{
-		{"plain path", "session_id: thread.id", mapping.Paths("thread.id")},
-		{"first present", "session_id: { first_present: [item.tool, item.type] }", mapping.Paths("item.tool", "item.type")},
+		{"plain path", "session_id: thread.id", spec.Paths("thread.id")},
+		{"first present", "session_id: { first_present: [item.tool, item.type] }", spec.Paths("item.tool", "item.type")},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

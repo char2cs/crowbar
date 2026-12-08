@@ -1,17 +1,19 @@
 package mapping
 
+import "github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+
 func resolve(
 	doc map[string]any,
-	paths Expr,
+	paths descriptor.Expr,
 ) (
 	value any,
 	found bool,
 ) {
 	if len(paths) == 1 {
-		return paths[0].read(doc)
+		return read(paths[0], doc)
 	}
 	for _, branch := range paths {
-		candidate, ok := branch.read(doc)
+		candidate, ok := read(branch, doc)
 		if !ok {
 			continue
 		}
@@ -38,7 +40,7 @@ func isEmpty(value any) bool {
 
 func Present(
 	doc map[string]any,
-	paths Expr,
+	paths descriptor.Expr,
 ) bool {
 	_, found := resolve(doc, paths)
 	return found
@@ -46,7 +48,7 @@ func Present(
 
 func IsNull(
 	doc map[string]any,
-	paths Expr,
+	paths descriptor.Expr,
 ) bool {
 	value, found := resolve(doc, paths)
 	return found && value == nil
@@ -54,7 +56,7 @@ func IsNull(
 
 func String(
 	doc map[string]any,
-	paths Expr,
+	paths descriptor.Expr,
 ) string {
 	value, _ := resolve(doc, paths)
 	text, _ := value.(string)
@@ -63,7 +65,7 @@ func String(
 
 func Bool(
 	doc map[string]any,
-	paths Expr,
+	paths descriptor.Expr,
 ) (
 	bool,
 	bool,

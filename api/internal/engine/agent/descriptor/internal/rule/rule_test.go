@@ -8,7 +8,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
 func expectApply(
@@ -32,8 +31,8 @@ func valid() (d *spec.Descriptor) {
 	d.Spawn.InteractiveRequired = true
 	d.Runtime.Hooks.Format = "json"
 	d.Events = map[string]spec.EventSpec{
-		spec.HookSessionStart: {In: spec.WireRef{"SessionStart"}, Map: spec.FieldMap{"session_id": mapping.Paths("session_id")}},
-		spec.HookTurnStop:     {In: spec.WireRef{"Stop"}, Map: spec.FieldMap{"message": mapping.Paths("last")}},
+		spec.HookSessionStart: {In: spec.WireRef{"SessionStart"}, Map: spec.FieldMap{"session_id": spec.Paths("session_id")}},
+		spec.HookTurnStop:     {In: spec.WireRef{"Stop"}, Map: spec.FieldMap{"message": spec.Paths("last")}},
 	}
 	return d
 }

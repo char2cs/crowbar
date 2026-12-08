@@ -1,32 +1,21 @@
 package mapping
 
-import (
-	"regexp"
-	"strings"
-)
+import "github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 
-type ExprAlternative struct {
-	path  string
-	re    *regexp.Regexp
-	parts []string
-	inner string
-}
-
-func Path(path string) ExprAlternative {
-	return ExprAlternative{path: strings.TrimSpace(path)}
-}
-
-func (b ExprAlternative) read(doc map[string]any) (
+func read(
+	branch descriptor.ExprAlternative,
+	doc map[string]any,
+) (
 	any,
 	bool,
 ) {
 	switch {
-	case b.re != nil:
-		return b.capture(doc)
-	case b.parts != nil:
-		return b.joined(doc)
-	case b.inner != "":
-		return b.decoded(doc)
+	case branch.Regexp() != nil:
+		return capture(branch, doc)
+	case branch.Parts() != nil:
+		return joined(branch, doc)
+	case branch.Inner() != "":
+		return decoded(branch, doc)
 	}
-	return walk(doc, b.path)
+	return walk(doc, branch.Source())
 }

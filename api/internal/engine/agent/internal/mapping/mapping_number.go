@@ -1,10 +1,14 @@
 package mapping
 
-import "encoding/json"
+import (
+	"encoding/json"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+)
 
 func Int(
 	doc map[string]any,
-	paths Expr,
+	paths descriptor.Expr,
 ) (
 	int,
 	bool,
@@ -18,7 +22,7 @@ func Int(
 
 func Float(
 	doc map[string]any,
-	paths Expr,
+	paths descriptor.Expr,
 ) (
 	float64,
 	bool,
