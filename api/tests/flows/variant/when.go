@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
@@ -79,8 +80,46 @@ func waitFor(
 	session Session,
 	wait scenario.WaitFor,
 ) error {
-	if _, err := session.Link.ReadUntil(ctx, wait.Event, time.Now().Add(wait.Deadline)); err != nil {
+	deadline := time.Now().Add(wait.Deadline)
+	match, err := session.Scope.ExpandMap(wait.Match)
+	if err != nil {
 		return fmt.Errorf("wait for %q: %w", wait.Event, err)
 	}
-	return nil
+	for time.Now().Before(deadline) {
+		frame, readErr := session.Link.ReadUntil(ctx, wait.Event, deadline)
+		if readErr != nil {
+			return fmt.Errorf("wait for %q: %w", wait.Event, readErr)
+		}
+		held, matchErr := frameHolds(frame, match)
+		if matchErr != nil {
+			return fmt.Errorf("wait for %q: %w", wait.Event, matchErr)
+		}
+		if held {
+			return nil
+		}
+	}
+	return fmt.Errorf("wait for %q: %w", wait.Event, client.ErrEventNotSeen)
+}
+
+func frameHolds(
+	frame client.Frame,
+	match map[string]any,
+) (
+	held bool,
+	err error,
+) {
+	if len(match) == 0 {
+		return true, nil
+	}
+	root, err := decode(frame.Raw)
+	if err != nil {
+		return false, err
+	}
+	for pointer, want := range match {
+		got := lookup(root, pointer)
+		if !sameValue(got, want) {
+			return false, nil
+		}
+	}
+	return true, nil
 }
