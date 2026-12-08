@@ -71,6 +71,7 @@ when:
         strategy: squash
         deleteSource: true
       expect: {status: 202}
+    capture: {operationId: /operation/id}
   - wait-for: {event: entity, deadline: 30s}
 then:
   - get:
@@ -80,3 +81,7 @@ then:
         repoId: "${repoId}"
         id: 7a130000-0000-4000-8000-002000000002
       expect: {status: 404}
+  - get:
+      action: operation.delete
+      args: {id: "${operationId}"}
+      expect: {id: "${operationId}", state: succeeded}

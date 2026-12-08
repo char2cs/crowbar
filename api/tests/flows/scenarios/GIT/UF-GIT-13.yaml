@@ -57,16 +57,8 @@ when:
         id: 7a130000-0000-4000-8000-001300000003
         newParentId: "${firstWorkspaceId}"
       expect: {status: 202}
+    capture: {operationId: /operation/id}
   - wait-for: {event: entity, deadline: 30s}
-  - post:
-      action: thread.placement
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-001300000003
-        parentId: 7a130000-0000-4000-8000-001300000002
-        workspaceId: "${secondWorkspaceId}"
-      expect: {status: 200}
 then:
   - get:
       action: thread.get
@@ -75,3 +67,7 @@ then:
         repoId: "${repoId}"
         id: 7a130000-0000-4000-8000-001300000003
       expect: {workspaceId: "${secondWorkspaceId}"}
+  - get:
+      action: operation.delete
+      args: {id: "${operationId}"}
+      expect: {id: "${operationId}", state: succeeded}

@@ -44,6 +44,7 @@ when:
         repoId: "${repoId}"
         id: 7a130000-0000-4000-8000-001500000002
       expect: {status: 202}
+    capture: {operationId: /operation/id}
   - wait-for: {event: entity, deadline: 30s}
 then:
   - get:
@@ -53,3 +54,7 @@ then:
         repoId: "${repoId}"
         id: 7a130000-0000-4000-8000-001500000002
       expect: {workspaceId: "${workspaceId}"}
+  - get:
+      action: operation.delete
+      args: {id: "${operationId}"}
+      expect: {id: "${operationId}"}
