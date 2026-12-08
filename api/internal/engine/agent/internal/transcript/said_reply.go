@@ -1,0 +1,77 @@
+package transcript
+
+import (
+	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+)
+
+func withReply(
+	st ledger.State,
+	turnID string,
+	reply string,
+	said []RowDraftText,
+) (
+	[]RowDraftText,
+	string,
+) {
+	if n := len(said); n > 0 {
+		said[n-1].Text = fuller(reply, said[n-1].Text)
+		return said, said[n-1].ID
+	}
+	last, hasLast := st.LastMessage(turnID)
+	if hasLast && st.HasChunk("", last, ledger.IndexComplete) {
+		return afterWhole(st, turnID, reply, last)
+	}
+	if !hasLast {
+		last = ledger.ReplyID(turnID)
+	}
+	if reply == "" {
+		return nil, last
+	}
+	return []RowDraftText{{ID: last, Text: reply}}, last
+}
+
+func afterWhole(
+	st ledger.State,
+	turnID string,
+	reply string,
+	last string,
+) (
+	[]RowDraftText,
+	string,
+) {
+	if _, _, replied := st.Reply(turnID); replied {
+		return nil, last
+	}
+	rest := notYetSaid(reply, st.WholeText("", last))
+	if rest == "" {
+		return nil, last
+	}
+	id := ledger.ReplyID(turnID)
+	return []RowDraftText{{ID: id, Text: rest}}, id
+}
+
+func notYetSaid(
+	reply string,
+	whole string,
+) string {
+	trimmedReply, trimmedWhole := strings.TrimSpace(reply), strings.TrimSpace(whole)
+	if strings.HasPrefix(trimmedWhole, trimmedReply) {
+		return ""
+	}
+	if trimmedWhole != "" && strings.HasPrefix(trimmedReply, trimmedWhole) {
+		return strings.TrimSpace(trimmedReply[len(trimmedWhole):])
+	}
+	return reply
+}
+
+func fuller(
+	reply string,
+	streamed string,
+) string {
+	if len(reply) > len(streamed) {
+		return reply
+	}
+	return streamed
+}
