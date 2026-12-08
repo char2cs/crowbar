@@ -1,0 +1,6 @@
+description: fills the context, then compacts it
+steps:
+  - do: text
+    text: the context is full
+  - do: compact
+    trigger: auto

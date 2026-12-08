@@ -1,0 +1,371 @@
+package fixture_test
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"io/fs"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	fixture "github.com/char2cs/crowbar/api/tests/flows/fixtures"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
+)
+
+const (
+	providersDir  = "providers"
+	spacesDir     = "spaces"
+	scriptSuffix  = ".yaml"
+	fakeClaude    = "../fake/claude"
+	playDeadline  = 30 * time.Second
+	missingStatus = 127
+	killedStatus  = 143
+	prompt        = "do the thing"
+	channelSize   = 256
+	dirMode       = 0o700
+	fileMode      = 0o600
+)
+
+func hookEvents() []string {
+	return []string{
+		"SessionStart", "SessionEnd", "UserPromptSubmit", "Stop", "StopFailure", "MessageDisplay",
+		"PreToolUse", "PostToolUse", "PostToolUseFailure", "SubagentStart", "SubagentStop",
+		"TaskCreated", "TaskCompleted", "PermissionRequest", "PreCompact", "PostCompact",
+	}
+}
+
+func TestMissing(t *testing.T) {
+	tests := []struct {
+		name      string
+		fixtures  fstest.MapFS
+		scenarios string
+		want      []string
+	}{
+		{
+			name:      "all present",
+			fixtures:  fstest.MapFS{"providers/known.yaml": {}, "spaces/main/README.md": {}},
+			scenarios: "given: [{space: main}, {provider: known}]",
+		},
+		{name: "unknown provider", scenarios: "given: [{provider: claude-nope}]", want: []string{"UF-X-01.yaml: provider claude-nope"}},
+		{name: "unknown space", scenarios: "given: [{space: nope}]", want: []string{"UF-X-01.yaml: space nope"}},
+		{name: "hang variant needs the hang fixture", scenarios: "variants: [provider-hang]", want: []string{"UF-X-01.yaml: provider hang"}},
+		{name: "hang variant covered", fixtures: fstest.MapFS{"providers/hang.yaml": {}}, scenarios: "variants: [provider-hang]"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			scenarios := fstest.MapFS{"X/UF-X-01.yaml": {Data: []byte(tc.scenarios)}}
+			got, err := fixture.Missing(tc.fixtures, scenarios)
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func TestMissingRejectsAnUnreadableScenario(t *testing.T) {
+	scenarios := fstest.MapFS{"X/UF-X-01.yaml": {Data: []byte("given: [")}}
+	_, err := fixture.Missing(fstest.MapFS{}, scenarios)
+	require.Error(t, err)
+}
+
+func TestEveryScenarioFindsItsFixtures(t *testing.T) {
+	scenarios, err := fs.Sub(os.DirFS(".."), "scenarios")
+	require.NoError(t, err)
+	missing, err := fixture.Missing(os.DirFS("."), scenarios)
+	require.NoError(t, err)
+	require.Empty(t, missing)
+}
+
+func TestEveryProviderFixtureLoads(t *testing.T) {
+	names, err := fs.Glob(os.DirFS("."), providersDir+"/*"+scriptSuffix)
+	require.NoError(t, err)
+	require.NotEmpty(t, names)
+	for _, name := range names {
+		t.Run(path.Base(name), func(t *testing.T) {
+			_, loadErr := script.Load(os.DirFS("."), name)
+			require.NoError(t, loadErr)
+		})
+	}
+}
+
+func TestEverySpaceFixtureHoldsFiles(t *testing.T) {
+	spaces, err := fs.ReadDir(os.DirFS("."), spacesDir)
+	require.NoError(t, err)
+	require.NotEmpty(t, spaces)
+	for _, space := range spaces {
+		t.Run(space.Name(), func(t *testing.T) {
+			files, readErr := fs.Glob(os.DirFS("."), path.Join(spacesDir, space.Name(), "*"))
+			require.NoError(t, readErr)
+			require.NotEmpty(t, files)
+		})
+	}
+}
+
+type play struct {
+	hooks   chan string
+	lines   chan string
+	stdin   io.WriteCloser
+	command *exec.Cmd
+	cwd     string
+	seen    []string
+}
+
+func (p *play) nextHook(
+	ctx context.Context,
+) (
+	event string,
+	ok bool,
+) {
+	select {
+	case event = <-p.hooks:
+		return event, true
+	case <-ctx.Done():
+		return "", false
+	}
+}
+
+func (p *play) nextLine(
+	ctx context.Context,
+) (
+	line string,
+	ok bool,
+) {
+	select {
+	case line, ok = <-p.lines:
+		return line, ok
+	case <-ctx.Done():
+		return "", false
+	}
+}
+
+func (p *play) awaitHook(
+	ctx context.Context,
+	t *testing.T,
+	event string,
+) {
+	t.Helper()
+	for {
+		got, ok := p.nextHook(ctx)
+		require.True(t, ok, "waiting for %s, saw %v", event, p.seen)
+		p.seen = append(p.seen, got)
+		if got == event {
+			return
+		}
+	}
+}
+
+func (p *play) awaitLine(
+	ctx context.Context,
+	t *testing.T,
+	text string,
+) {
+	t.Helper()
+	for {
+		got, ok := p.nextLine(ctx)
+		require.True(t, ok, "waiting for %q", text)
+		if strings.Contains(got, text) {
+			return
+		}
+	}
+}
+
+func (p *play) finish(
+	t *testing.T,
+) int {
+	t.Helper()
+	require.NoError(t, p.stdin.Close())
+	err := p.command.Wait()
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		return exit.ExitCode()
+	}
+	return 0
+}
+
+func (p *play) terminate(
+	t *testing.T,
+) int {
+	t.Helper()
+	_ = p.command.Process.Signal(syscall.SIGTERM)
+	return p.finish(t)
+}
+
+func buildFake(
+	t *testing.T,
+) string {
+	t.Helper()
+	compiler, err := exec.LookPath("go")
+	require.NoError(t, err)
+	binary := filepath.Join(t.TempDir(), "fake-claude")
+	output, err := exec.CommandContext(t.Context(), compiler, "build", "-o", binary, fakeClaude).CombinedOutput()
+	require.NoError(t, err, string(output))
+	return binary
+}
+
+func recorder(
+	hooks chan string,
+	blocked string,
+) http.HandlerFunc {
+	return func(
+		_ http.ResponseWriter,
+		r *http.Request,
+	) {
+		var body struct {
+			Event string `json:"hook_event_name"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		hooks <- body.Event
+		if body.Event == blocked {
+			<-r.Context().Done()
+		}
+	}
+}
+
+func hookServer(
+	t *testing.T,
+	blocked string,
+) (
+	hooks chan string,
+	settings []byte,
+) {
+	t.Helper()
+	hooks = make(chan string, channelSize)
+	server := httptest.NewServer(recorder(hooks, blocked))
+	t.Cleanup(server.Close)
+	registrations := map[string][]map[string]any{}
+	for _, event := range hookEvents() {
+		registrations[event] = []map[string]any{{"hooks": []map[string]any{{"type": "http", "url": server.URL + "/" + event}}}}
+	}
+	settings, err := json.Marshal(map[string]any{"hooks": registrations})
+	require.NoError(t, err)
+	return hooks, settings
+}
+
+func start(
+	ctx context.Context,
+	t *testing.T,
+	binary string,
+	name string,
+	blocked string,
+) *play {
+	t.Helper()
+	root := t.TempDir()
+	cwd := filepath.Join(root, "ws")
+	require.NoError(t, os.MkdirAll(cwd, dirMode))
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "home"), dirMode))
+	body, err := os.ReadFile(filepath.Join(providersDir, name+scriptSuffix))
+	require.NoError(t, err)
+	scriptPath := filepath.Join(root, "script.yaml")
+	require.NoError(t, os.WriteFile(scriptPath, body, fileMode))
+	hooks, document := hookServer(t, blocked)
+	settings := filepath.Join(root, "settings.json")
+	require.NoError(t, os.WriteFile(settings, document, fileMode))
+	command := exec.CommandContext(ctx, binary, "--settings", settings, "--session-id", "fixture-session", "--", prompt)
+	command.Dir = cwd
+	command.Env = append(os.Environ(), "CROWBAR_FAKE_SCRIPT="+scriptPath, "CLAUDE_CONFIG_DIR="+filepath.Join(root, "home"))
+	return launch(t, command, hooks, cwd)
+}
+
+func launch(
+	t *testing.T,
+	command *exec.Cmd,
+	hooks chan string,
+	cwd string,
+) *play {
+	t.Helper()
+	stdin, err := command.StdinPipe()
+	require.NoError(t, err)
+	stdout, err := command.StdoutPipe()
+	require.NoError(t, err)
+	require.NoError(t, command.Start())
+	lines := make(chan string, channelSize)
+	go func() {
+		defer close(lines)
+		scanner := bufio.NewScanner(stdout)
+		for scanner.Scan() {
+			lines <- scanner.Text()
+		}
+	}()
+	return &play{hooks: hooks, lines: lines, stdin: stdin, command: command, cwd: cwd}
+}
+
+func deadline(
+	t *testing.T,
+) context.Context {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), playDeadline)
+	t.Cleanup(cancel)
+	return ctx
+}
+
+func TestProviderFixturesPlayOnTheFakeClaude(t *testing.T) {
+	binary := buildFake(t)
+	tests := []struct {
+		name    string
+		until   string
+		blocked string
+		want    []string
+		absent  string
+	}{
+		{name: "claude-echo", until: "Stop", want: []string{"SessionStart", "UserPromptSubmit", "MessageDisplay", "Stop"}},
+		{name: "claude-long", until: "MessageDisplay", want: []string{"UserPromptSubmit", "MessageDisplay"}, absent: "Stop"},
+		{name: "claude-compact", until: "Stop", want: []string{"PreCompact", "PostCompact"}},
+		{name: "claude-fail", until: "StopFailure", want: []string{"UserPromptSubmit", "StopFailure"}, absent: "Stop"},
+		{name: "claude-shell", until: "Stop", want: []string{"PreToolUse", "PostToolUse", "MessageDisplay"}},
+		{name: "claude-subagent", until: "Stop", want: []string{"SubagentStart", "SubagentStop"}},
+		{name: "claude-tool", until: "Stop", want: []string{"PostToolUseFailure", "PreToolUse", "PostToolUse"}},
+		{name: "claude-ask", until: "PermissionRequest", blocked: "PermissionRequest", want: []string{"UserPromptSubmit", "PermissionRequest"}, absent: "Stop"},
+		{name: "claude-plan", until: "Stop", want: []string{"TaskCreated", "TaskCompleted", "PostToolUse"}},
+		{name: "hang", until: "UserPromptSubmit", want: []string{"UserPromptSubmit"}, absent: "Stop"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := deadline(t)
+			p := start(ctx, t, binary, tc.name, tc.blocked)
+			p.awaitHook(ctx, t, tc.until)
+			require.Equal(t, killedStatus, p.terminate(t))
+			require.Subset(t, p.seen, tc.want)
+			require.NotContains(t, p.seen, tc.absent)
+		})
+	}
+}
+
+func TestClaudeToolWritesTheReadme(t *testing.T) {
+	ctx := deadline(t)
+	p := start(ctx, t, buildFake(t), "claude-tool", "")
+	p.awaitHook(ctx, t, "Stop")
+	require.Equal(t, killedStatus, p.terminate(t))
+	written, err := os.ReadFile(filepath.Join(p.cwd, "README.md"))
+	require.NoError(t, err)
+	require.Equal(t, "# Readme\n", string(written))
+}
+
+func TestClaudeTrustWaitsForTheAnswer(t *testing.T) {
+	ctx := deadline(t)
+	p := start(ctx, t, buildFake(t), "claude-trust", "")
+	p.awaitLine(ctx, t, "I trust this folder")
+	_, err := io.WriteString(p.stdin, "\n")
+	require.NoError(t, err)
+	p.awaitLine(ctx, t, "trusted")
+	p.awaitHook(ctx, t, "Stop")
+	require.Equal(t, killedStatus, p.terminate(t))
+}
+
+func TestClaudeMissingExitsAsACommandNotFound(t *testing.T) {
+	ctx := deadline(t)
+	p := start(ctx, t, buildFake(t), "claude-missing", "")
+	require.Equal(t, missingStatus, p.finish(t))
+}

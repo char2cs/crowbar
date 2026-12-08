@@ -1,0 +1,14 @@
+description: names the chat through the crw MCP server, then writes a README
+steps:
+  - do: mcp
+    tool: crw/set_chat_title
+    args:
+      title: Write A Readme
+    show: false
+  - do: tool
+    name: Write
+    kind: edit
+    target: README.md
+    edit_after: "# Readme\n"
+  - do: text
+    text: README.md written

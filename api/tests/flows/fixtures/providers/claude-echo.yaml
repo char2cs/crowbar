@@ -1,0 +1,4 @@
+description: repeats every prompt back and stops
+steps:
+  - do: echo
+    prefix: "you said: "

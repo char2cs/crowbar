@@ -1,0 +1,6 @@
+description: streams a long answer slowly so a turn can be stopped or queued behind
+steps:
+  - do: text
+    text: "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty"
+    chunk: 4
+    every_ms: 200

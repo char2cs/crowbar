@@ -1,0 +1,6 @@
+description: ends the turn with a provider failure
+steps:
+  - do: fail
+    reason: Usage limit reached
+    kind: rate_limit
+    detail: resets at 18:00
