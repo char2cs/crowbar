@@ -3,6 +3,8 @@ package mapping
 import (
 	"encoding/json"
 	"strconv"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
 const (
@@ -14,7 +16,7 @@ const (
 
 func Scalar(
 	doc map[string]any,
-	paths Expr,
+	paths descriptor.Expr,
 ) (
 	string,
 	bool,
@@ -25,7 +27,7 @@ func Scalar(
 
 func Captured(
 	doc map[string]any,
-	paths Expr,
+	paths descriptor.Expr,
 ) (
 	text string,
 	literal bool,

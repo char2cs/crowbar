@@ -1,23 +1,22 @@
 package mapping
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+)
 
 const keySeparator = "/"
 
-func Join(paths ...string) ExprAlternative {
-	parts := make([]string, len(paths))
-	for index, path := range paths {
-		parts[index] = strings.TrimSpace(path)
-	}
-	return ExprAlternative{parts: parts}
-}
-
-func (b ExprAlternative) joined(doc map[string]any) (
+func joined(
+	branch descriptor.ExprAlternative,
+	doc map[string]any,
+) (
 	any,
 	bool,
 ) {
-	parts := make([]string, 0, len(b.parts))
-	for _, path := range b.parts {
+	parts := make([]string, 0, len(branch.Parts()))
+	for _, path := range branch.Parts() {
 		value, _ := walk(doc, path)
 		if text, ok := scalarOf(value); ok && text != "" {
 			parts = append(parts, text)

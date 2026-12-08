@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
 const eventAccessorYAML = `
@@ -36,10 +35,10 @@ func TestDescriptor_EventFieldsFor(t *testing.T) {
 		channel spec.Channel
 		wantOK  bool
 		wantKey string
-		want    mapping.Expr
+		want    spec.Expr
 	}{
-		{"api block", "tool_pre", spec.ChannelAPI, true, "tool_id", mapping.Paths("item.id")},
-		{"hooks block", "tool_pre", spec.ChannelHooks, true, "tool_id", mapping.Paths("tool_use_id")},
+		{"api block", "tool_pre", spec.ChannelAPI, true, "tool_id", spec.Paths("item.id")},
+		{"hooks block", "tool_pre", spec.ChannelHooks, true, "tool_id", spec.Paths("tool_use_id")},
 		{"undeclared channel is absent", "tool_pre", "oneshot", false, "", nil},
 		{"undeclared event is absent", "never_declared", spec.ChannelAPI, false, "", nil},
 	}
@@ -59,7 +58,7 @@ func TestDescriptor_LegacyEventAnswersOnEveryChannel(t *testing.T) {
 	for _, channel := range []spec.Channel{spec.ChannelAPI, spec.ChannelHooks} {
 		fields, ok := descriptor.EventFieldsFor("session_start", channel)
 		require.True(t, ok)
-		assert.Equal(t, mapping.Paths("session_id"), fields["session_id"])
+		assert.Equal(t, spec.Paths("session_id"), fields["session_id"])
 		assert.Equal(t, []string{"SessionStart.json"}, descriptor.EventFixtures("session_start", channel))
 	}
 	assert.Empty(t, descriptor.EventFixtures("never_declared", spec.ChannelAPI))

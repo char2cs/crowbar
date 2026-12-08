@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
 func TestDecodeTransform_Decodes(t *testing.T) {
@@ -19,19 +18,14 @@ target: { first_present: [ { from: tool_input.command, pattern: '^edit (?P<v>\S+
 `)
 	require.NoError(t, err)
 
-	assert.Equal(t, "shout", mapping.String(map[string]any{"tool_name": "mcp__echo__shout"}, fields["mcp_tool"]))
-	assert.Equal(t, "a__b", mapping.String(map[string]any{"tool_name": "mcp__srv__a__b"}, fields["mcp_tool"]))
-	assert.False(t, mapping.Present(map[string]any{"tool_name": "Bash"}, fields["mcp_tool"]))
-	join := map[string]any{"item": map[string]any{"type": "collabAgentToolCall", "tool": "wait"}}
-	assert.Equal(t, "collabAgentToolCall/wait", mapping.String(join, fields["tool_kind"]))
-	assert.Equal(t, "a-1", mapping.String(map[string]any{"tool_response": `{"agent_id":"a-1"}`}, fields["spawns_scope"]))
-	assert.Equal(t, "a-1", mapping.String(map[string]any{"tool_response": map[string]any{"agent_id": "a-1"}}, fields["spawns_scope"]))
-	assert.Empty(t, mapping.String(map[string]any{"tool_response": "not json"}, fields["spawns_scope"]))
-	command := func(text string) map[string]any {
-		return map[string]any{"tool_input": map[string]any{"command": text}}
-	}
-	assert.Equal(t, "a.go", mapping.String(command("edit a.go now"), fields["target"]))
-	assert.Equal(t, "ls -la", mapping.String(command("ls -la"), fields["target"]))
+	mcpTool, err := spec.Pattern("tool_name", `^mcp__.+?__(?P<v>.+)$`)
+	require.NoError(t, err)
+	edit, err := spec.Pattern("tool_input.command", `^edit (?P<v>\S+)`)
+	require.NoError(t, err)
+	assert.Equal(t, spec.Expr{mcpTool}, fields["mcp_tool"])
+	assert.Equal(t, spec.Expr{spec.Join("item.type", "item.tool")}, fields["tool_kind"])
+	assert.Equal(t, spec.Expr{spec.Decoded("tool_response", "agent_id")}, fields["spawns_scope"])
+	assert.Equal(t, spec.Expr{edit, spec.Path("tool_input.command")}, fields["target"])
 }
 
 func TestDecodeTransform_Rejects(t *testing.T) {
