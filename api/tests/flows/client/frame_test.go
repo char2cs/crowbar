@@ -17,6 +17,8 @@ func TestFrame_Is(t *testing.T) {
 		{name: "event field", raw: `{"event":"turn.finished"}`, want: true},
 		{name: "frame type when there is no event", raw: `{"t":"turn.finished"}`, want: true},
 		{name: "event wins over type", raw: `{"t":"turn.finished","event":"other"}`},
+		{name: "entity kind when there is no event", raw: `{"t":"entity","kind":"turn.finished"}`, want: true},
+		{name: "event wins over kind", raw: `{"event":"other","kind":"turn.finished"}`},
 		{name: "other event", raw: `{"event":"tool.started"}`},
 	}
 	for _, tc := range tests {

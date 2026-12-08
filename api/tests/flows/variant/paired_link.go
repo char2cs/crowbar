@@ -2,6 +2,7 @@ package variant
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"sync"
@@ -16,6 +17,7 @@ const (
 	streamCaptureName = "stream.jsonl"
 	watchCaptureName  = "watch.jsonl"
 	codeArg           = "code"
+	developScope      = "projects"
 )
 
 type pairedLink struct {
@@ -108,7 +110,28 @@ func (l *pairedLink) Watch(
 	l.guard.RLock()
 	paired := l.paired
 	l.guard.RUnlock()
-	return client.OpenStream(ctx, paired, request, filepath.Join(l.captures, watchCaptureName))
+	return l.subscribed(ctx, paired, request, watchCaptureName)
+}
+
+func (l *pairedLink) subscribed(
+	ctx context.Context,
+	paired *client.Paired,
+	request binding.Request,
+	capture string,
+) (
+	stream *client.Stream,
+	err error,
+) {
+	if stream, err = client.OpenStream(ctx, paired, request, filepath.Join(l.captures, capture)); err != nil {
+		return nil, err
+	}
+	if l.version != engine.V0 {
+		return stream, nil
+	}
+	if err = stream.Subscribe(developScope); err != nil {
+		return nil, errors.Join(err, stream.Close())
+	}
+	return stream, nil
 }
 
 func (l *pairedLink) Close() error {
@@ -133,26 +156,42 @@ func (l *pairedLink) connect(
 	if err != nil {
 		return nil, nil, fmt.Errorf("connect: %w", err)
 	}
-	code, err := client.MintCode(ctx, l.cli)
-	if err != nil {
-		return nil, nil, fmt.Errorf("connect: %w", err)
-	}
-	redeem, err := l.resolver.Resolve(l.version, ActionPairRedeem, map[string]any{codeArg: code})
-	if err != nil {
-		return nil, nil, fmt.Errorf("connect: %w", err)
-	}
-	if paired, err = client.Pair(ctx, endpoint, redeem); err != nil {
-		return nil, nil, fmt.Errorf("connect: %w", err)
+	if paired, err = l.open(ctx, endpoint); err != nil {
+		return nil, nil, err
 	}
 	opened, err := l.resolver.Resolve(l.version, ActionStreamOpen, nil)
 	if err != nil {
 		paired.Close()
 		return nil, nil, fmt.Errorf("connect: %w", err)
 	}
-	stream, err = client.OpenStream(ctx, paired, opened, filepath.Join(l.captures, streamCaptureName))
+	stream, err = l.subscribed(ctx, paired, opened, streamCaptureName)
 	if err != nil {
 		paired.Close()
 		return nil, nil, fmt.Errorf("connect: %w", err)
 	}
 	return paired, stream, nil
+}
+
+func (l *pairedLink) open(
+	ctx context.Context,
+	endpoint client.Endpoint,
+) (
+	paired *client.Paired,
+	err error,
+) {
+	if l.version == engine.V0 {
+		return client.Local(endpoint), nil
+	}
+	code, err := client.MintCode(ctx, l.cli)
+	if err != nil {
+		return nil, fmt.Errorf("connect: %w", err)
+	}
+	redeem, err := l.resolver.Resolve(l.version, ActionPairRedeem, map[string]any{codeArg: code})
+	if err != nil {
+		return nil, fmt.Errorf("connect: %w", err)
+	}
+	if paired, err = client.Pair(ctx, endpoint, redeem); err != nil {
+		return nil, fmt.Errorf("connect: %w", err)
+	}
+	return paired, nil
 }

@@ -7,7 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -50,4 +52,30 @@ func TestLinkReadTimesOutWithoutTheEvent(t *testing.T) {
 	_, err = session.Link.ReadUntil(ctx, "never", time.Now().Add(100*time.Millisecond))
 	require.ErrorIs(t, err, client.ErrEventNotSeen)
 	require.NoError(t, session.Close(ctx))
+}
+
+func TestLinkOnTheDevelopEngineNeverPairs(t *testing.T) {
+	rig := newLiveRig(t)
+	ctx := context.Background()
+	config := rig.config()
+	config.Version = engine.V0
+	config.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V0: tables()[engine.V1]})
+	session, err := variant.NewLive(config).Open(ctx, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
+	require.NoError(t, err)
+	require.Empty(t, rig.pairings())
+	_, err = session.Link.ReadUntil(ctx, "ready", time.Now().Add(time.Minute))
+	require.NoError(t, err)
+	require.NoError(t, session.Close(ctx))
+	require.Contains(t, rig.seen(), "stream:{\"op\":\"sub\",\"scope\":\"projects\"}\n")
+}
+
+func TestLinkOnTheRefactoredEngineSubscribesToNothing(t *testing.T) {
+	rig := newLiveRig(t)
+	ctx := context.Background()
+	session, err := variant.NewLive(rig.config()).Open(ctx, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
+	require.NoError(t, err)
+	require.NoError(t, session.Close(ctx))
+	for _, route := range rig.seen() {
+		require.NotContains(t, route, "stream:")
+	}
 }

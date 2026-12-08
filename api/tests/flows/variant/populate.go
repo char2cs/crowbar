@@ -5,14 +5,19 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"time"
 
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
 const (
-	spaceIDPointer = "/projectId"
-	argName        = "name"
-	argPath        = "path"
+	spaceIDPointer     = "/projectId"
+	spaceIDPointerV0   = "/operation/projectId"
+	developSpaceEvent  = "project"
+	spaceReadyDeadline = 30 * time.Second
+	argName            = "name"
+	argPath            = "path"
 )
 
 func (l Live) populate(
@@ -56,10 +61,35 @@ func registerSpaces(
 ) error {
 	for _, name := range slices.Sorted(maps.Keys(spaces)) {
 		call := scenario.Call{Action: ActionSpaceCreate, Args: map[string]any{argName: name, argPath: spaces[name]}}
-		to := destination{capture: map[string]string{scenario.SpaceID(name): spaceIDPointer}}
+		to := destination{capture: map[string]string{scenario.SpaceID(name): spaceIDPointerFor(session.Version)}}
 		if err := callAPI(ctx, session, to, call); err != nil {
+			return fmt.Errorf("register space %q: %w", name, err)
+		}
+		if err := awaitSpace(ctx, session); err != nil {
 			return fmt.Errorf("register space %q: %w", name, err)
 		}
 	}
 	return nil
+}
+
+func awaitSpace(
+	ctx context.Context,
+	session Session,
+) error {
+	if session.Version != engine.V0 {
+		return nil
+	}
+	if _, err := session.Link.ReadUntil(ctx, developSpaceEvent, time.Now().Add(spaceReadyDeadline)); err != nil {
+		return fmt.Errorf("await space: %w", err)
+	}
+	return nil
+}
+
+func spaceIDPointerFor(
+	version engine.APIVersion,
+) string {
+	if version == engine.V0 {
+		return spaceIDPointerV0
+	}
+	return spaceIDPointer
 }

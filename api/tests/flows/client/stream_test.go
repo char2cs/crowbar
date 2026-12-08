@@ -106,3 +106,31 @@ func TestOpenStream_Refused(t *testing.T) {
 	_, err := client.OpenStream(context.Background(), paired, request, filepath.Join(t.TempDir(), "cap.jsonl"))
 	require.Error(t, err)
 }
+
+func TestStream_SubscribeAsksForTheScope(t *testing.T) {
+	heard := make(chan string, 1)
+	upgrader := websocket.Upgrader{}
+	mux := pairingMux()
+	mux.HandleFunc("/v0/stream", func(
+		w http.ResponseWriter,
+		r *http.Request,
+	) {
+		conn, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		_, message, _ := conn.ReadMessage()
+		heard <- string(message)
+		_, _, _ = conn.ReadMessage()
+	})
+	paired, err := client.Pair(context.Background(), serve(t, mux), redeem(goodCode))
+	require.NoError(t, err)
+	t.Cleanup(paired.Close)
+	request := binding.Request{Method: http.MethodGet, Path: "/v0/stream"}
+	stream, err := client.OpenStream(context.Background(), paired, request, filepath.Join(t.TempDir(), "cap.jsonl"))
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, stream.Close()) })
+	require.NoError(t, stream.Subscribe("projects"))
+	require.JSONEq(t, `{"op":"sub","scope":"projects"}`, <-heard)
+}
