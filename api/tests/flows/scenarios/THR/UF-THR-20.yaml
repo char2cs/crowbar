@@ -1,0 +1,32 @@
+id: UF-THR-20
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-fail
+when:
+  - post:
+      action: home.thread.create
+      args: {id: 7a110000-0000-4000-8000-000000000020, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        id: 7a110000-0000-4000-8000-000000000020
+        text: hello
+        clientRequestId: 7a110000-0000-4000-8000-a00000000020
+      expect: {status: 200}
+  - wait-for: {event: turn.finished, deadline: 30s}
+  - post:
+      action: home.thread.prompt
+      args:
+        id: 7a110000-0000-4000-8000-000000000020
+        text: hello
+        clientRequestId: 7a110000-0000-4000-8000-b00000000020
+      expect: {status: 200}
+  - wait-for: {event: turn.finished, deadline: 30s}
+then:
+  - get:
+      action: home.thread.get
+      args: {id: 7a110000-0000-4000-8000-000000000020}
+      expect: {id: 7a110000-0000-4000-8000-000000000020}
