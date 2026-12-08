@@ -1,4 +1,5 @@
 use crate::error::Error;
+use crate::hello::UPDATE_REQUIRED;
 use crate::host_failure::HostFailure;
 
 const PAIR_AGAIN: &str = "To use it again, remove it here, then add it back in Settings \u{2192} Hosts with a new code from Settings \u{2192} Devices on that host (or crowbar pair on a headless host).";
@@ -27,6 +28,14 @@ impl HostNotice {
             "That host is no longer paired with this computer",
             "Pair it again in Settings \u{2192} Hosts to use it.",
         )
+    }
+
+    #[must_use]
+    pub fn update_required() -> Self {
+        Self {
+            message: UPDATE_REQUIRED.to_owned(),
+            description: None,
+        }
     }
 
     #[must_use]
@@ -59,6 +68,7 @@ impl HostNotice {
                 &format!("{name} returned an error ({status})"),
                 "It, or the connection to it, failed this request. Try again.",
             ),
+            HostFailure::UpdateRequired => Self::update_required(),
             HostFailure::NotPaired => Self::host_not_paired(),
         }
     }
@@ -119,6 +129,7 @@ mod tests {
                 refused(502, Some("unknown_host")),
                 "That host is no longer paired with this computer",
             ),
+            (refused(426, None), "Update Crowbar on this host"),
         ];
         for (error, words) in cases {
             assert_eq!(

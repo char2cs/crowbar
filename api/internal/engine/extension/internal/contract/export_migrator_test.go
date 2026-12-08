@@ -1,0 +1,141 @@
+package contract_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+type migrateTrace struct{ steps []string }
+
+type tracePool struct{ trace *migrateTrace }
+
+func (p tracePool) Exclusive(
+	ctx context.Context,
+	_ domain.ExtensionID,
+	run func(ctx context.Context) error,
+) error {
+	p.trace.steps = append(p.trace.steps, "exclusive")
+	err := run(ctx)
+	p.trace.steps = append(p.trace.steps, "released")
+	return err
+}
+
+type traceStorage struct{ trace *migrateTrace }
+
+func (s traceStorage) Transact(
+	ctx context.Context,
+	_ domain.ExtensionID,
+	run func(ctx context.Context) error,
+) error {
+	s.trace.steps = append(s.trace.steps, "begin")
+	if err := run(ctx); err != nil {
+		s.trace.steps = append(s.trace.steps, "rollback")
+		return err
+	}
+	s.trace.steps = append(s.trace.steps, "commit")
+	return nil
+}
+
+type traceSwap struct {
+	trace    *migrateTrace
+	restored bool
+	err      error
+}
+
+func (s traceSwap) Restore(
+	context.Context,
+	domain.ExtensionID,
+) (
+	restored bool,
+	err error,
+) {
+	s.trace.steps = append(s.trace.steps, "swap")
+	return s.restored, s.err
+}
+
+func TestMigrate(t *testing.T) {
+	errSwap := errors.New("pointer locked")
+	guestNo := runtime.Result[runtime.Unit, string]{Err: "bad schema", Failed: true}
+	tests := []struct {
+		name     string
+		result   runtime.Result[runtime.Unit, string]
+		callErr  error
+		swap     traceSwap
+		steps    []string
+		restored bool
+		is       error
+	}{
+		{
+			name:  "commits and keeps the new version",
+			steps: []string{"exclusive", "begin", "commit", "released"},
+		},
+		{
+			name:     "a guest failure rolls storage back and swaps to the previous version",
+			result:   guestNo,
+			swap:     traceSwap{restored: true},
+			steps:    []string{"exclusive", "begin", "rollback", "released", "swap"},
+			restored: true,
+			is:       model.ErrFailed,
+		},
+		{
+			name:    "a trap rolls back and reports no previous version",
+			callErr: runtime.ErrWallClock,
+			steps:   []string{"exclusive", "begin", "rollback", "released", "swap"},
+			is:      runtime.ErrWallClock,
+		},
+		{
+			name:   "a swap failure is reported with the migrate failure",
+			result: guestNo,
+			swap:   traceSwap{err: errSwap},
+			steps:  []string{"exclusive", "begin", "rollback", "released", "swap"},
+			is:     errSwap,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			trace := &migrateTrace{}
+			tt.swap.trace = trace
+			instance := &fakeInstance{results: []any{tt.result}, err: tt.callErr}
+			migrator := newContract().Migrator(tracePool{trace}, traceStorage{trace}, tt.swap)
+
+			restored, err := migrator.Migrate(context.Background(), contract.ExportMigrateRequest{
+				Extension: "git",
+				From:      3,
+				Instance:  instance,
+			})
+
+			require.ErrorIs(t, err, tt.is)
+			require.Equal(t, tt.restored, restored)
+			require.Equal(t, tt.steps, trace.steps)
+		})
+	}
+}
+
+func TestMigrateRunsUnderTheEngineContext(t *testing.T) {
+	trace := &migrateTrace{}
+	instance := &fakeInstance{results: []any{runtime.Result[runtime.Unit, string]{}}}
+	migrator := newContract().Migrator(tracePool{trace}, traceStorage{trace}, traceSwap{trace: trace})
+
+	_, err := migrator.Migrate(context.Background(), contract.ExportMigrateRequest{Extension: "git", From: 3, Instance: instance})
+
+	require.NoError(t, err)
+	call := instance.calls[0]
+	require.Equal(t, "migrate", call.export)
+	require.Equal(t, []any{uint32(3)}, call.args)
+	require.True(t, call.wasBound)
+	require.Equal(t, mustOrigin(t, domain.OriginKindEvent, "migrate"), call.bound.Origin)
+	require.Equal(t, domain.IdempotencyKey("migrate/3"), call.bound.IdempotencyKey)
+	require.Empty(t, call.bound.SpaceID)
+	require.Empty(t, call.bound.SpaceRoot)
+	require.Empty(t, call.bound.FolderID)
+	require.Empty(t, call.bound.ThreadID)
+	require.Equal(t, epoch().Add(model.MigrateWallClock), call.deadline)
+}
