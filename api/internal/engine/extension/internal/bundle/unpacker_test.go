@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -350,6 +351,23 @@ func TestInstall_ReplacesLeftoverSameVersionDir(t *testing.T) {
 	require.Equal(t, "2.0.0", current(t, unpacker))
 	for name, want := range other.files() {
 		got, readErr := os.ReadFile(filepath.Join(home, "demo", "2.0.0", name))
+		require.NoError(t, readErr)
+		require.Equal(t, want, string(got))
+	}
+}
+
+func TestInstall_ReinstallingThePreviousVersionKeepsItOnFailure(t *testing.T) {
+	unpacker, home := newUnpacker(t, &fakeCompiler{})
+	install(t, unpacker, "1.0.0")
+	install(t, unpacker, "2.0.0")
+	failing := bundle.NewUnpacker(home, fakeSpecs{}, &fakeCompiler{err: errors.New("bad wasm")})
+
+	_, err := failing.Install(context.Background(), write(t, good("1.0.0").build(t)))
+
+	require.Error(t, err)
+	require.Equal(t, "2.0.0", current(t, unpacker))
+	for name, want := range good("1.0.0").files() {
+		got, readErr := os.ReadFile(filepath.Join(home, "demo", "1.0.0", name))
 		require.NoError(t, readErr)
 		require.Equal(t, want, string(got))
 	}

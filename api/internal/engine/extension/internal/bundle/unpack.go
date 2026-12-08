@@ -20,8 +20,8 @@ func (v *bundleVersions) unpack(
 	err error,
 ) {
 	target := v.versionDir(id, version)
-	reuse, err := v.clearStale(id, version, target)
-	if err != nil || reuse {
+	kept, err := v.discardLeftover(id, version, target)
+	if err != nil || kept {
 		return "", err
 	}
 	if err = os.MkdirAll(v.idDir(id), dirMode); err != nil {
@@ -40,35 +40,38 @@ func (v *bundleVersions) unpack(
 	return target, syncDir(v.idDir(id))
 }
 
-func (v *bundleVersions) clearStale(
+func (v *bundleVersions) discardLeftover(
 	id domain.ExtensionID,
 	version string,
 	target string,
 ) (
-	live bool,
+	kept bool,
 	err error,
 ) {
 	if _, statErr := os.Stat(target); errors.Is(statErr, os.ErrNotExist) {
 		return false, nil
 	}
-	current, err := v.liveVersion(id)
-	if err != nil || current == version {
-		return current == version, err
+	referenced, err := v.isReferenced(id, version)
+	if err != nil || referenced {
+		return referenced, err
 	}
 	return false, os.RemoveAll(target)
 }
 
-func (v *bundleVersions) liveVersion(
+func (v *bundleVersions) isReferenced(
 	id domain.ExtensionID,
+	version string,
 ) (
-	string,
+	bool,
 	error,
 ) {
-	live, err := v.Current(id)
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	current, previous, err := v.read(id)
 	if errors.Is(err, model.ErrNotFound) {
-		return "", nil
+		return false, nil
 	}
-	return live, err
+	return err == nil && (current == version || previous == version), err
 }
 
 func fillPartial(
