@@ -3,22 +3,13 @@ package thread
 import "context"
 
 type Thread struct {
-	deps       CreateDeps
-	tombstones deleteTombstones
+	deps CreateDeps
 }
 
 func New(
-	ctx context.Context,
 	deps CreateDeps,
-) (
-	*Thread,
-	error,
-) {
-	stones, err := openTombstones(ctx, deps.DB)
-	if err != nil {
-		return nil, err
-	}
-	return &Thread{deps: deps, tombstones: stones}, nil
+) *Thread {
+	return &Thread{deps: deps}
 }
 
 func (t *Thread) Get(

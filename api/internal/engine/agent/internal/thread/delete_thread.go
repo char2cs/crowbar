@@ -65,9 +65,6 @@ func (t *Thread) forget(
 	ctx context.Context,
 	id string,
 ) error {
-	if err := t.tombstones.add(ctx, id); err != nil {
-		return err
-	}
 	err := t.deps.Records.Forget(ctx, id)
 	if err != nil && !errors.Is(err, ErrNotFound) {
 		return fmt.Errorf("thread: delete %s: %w", id, err)

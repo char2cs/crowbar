@@ -37,7 +37,7 @@ func (t *Thread) existing(
 	found bool,
 	err error,
 ) {
-	deleted, err := t.tombstones.has(ctx, id)
+	deleted, err := t.deps.Records.Deleted(ctx, id)
 	if err != nil {
 		return Record{}, false, err
 	}
@@ -82,9 +82,6 @@ func (t *Thread) placedCwd(
 	string,
 	error,
 ) {
-	if spec.Cwd != "" {
-		return spec.Cwd, nil
-	}
 	path, err := t.folderPath(ctx, spec)
 	if err != nil {
 		return "", err
@@ -128,6 +125,10 @@ func (t *Thread) insert(
 	if !KnownSurface(spec.Surface) {
 		return Record{}, fmt.Errorf("thread: create %s: %q: %w", spec.ID, spec.Surface, ErrUnknownSurface)
 	}
+	placement := folder.Placement{Folder: spec.Folder, ParentThread: domain.ThreadID(spec.ParentThread)}
+	if err := t.deps.Placement.Place(ctx, domain.ThreadID(spec.ID), placement); err != nil {
+		return Record{}, fmt.Errorf("thread: create %s: place: %w", spec.ID, err)
+	}
 	record, err := t.deps.Records.Apply(ctx, RecordCreate{
 		ID:         spec.ID,
 		SpaceID:    spec.SpaceID,
@@ -143,21 +144,6 @@ func (t *Thread) insert(
 	}
 	if err != nil {
 		return Record{}, err
-	}
-	return t.settle(ctx, spec, record)
-}
-
-func (t *Thread) settle(
-	ctx context.Context,
-	spec CreateSpec,
-	record Record,
-) (
-	Record,
-	error,
-) {
-	placement := folder.Placement{Folder: spec.Folder, ParentThread: domain.ThreadID(spec.ParentThread)}
-	if err := t.deps.Placement.Place(ctx, domain.ThreadID(spec.ID), placement); err != nil {
-		return Record{}, fmt.Errorf("thread: create %s: place: %w", spec.ID, err)
 	}
 	seeded, err := t.seedPermissionLevel(ctx, record)
 	if err != nil {

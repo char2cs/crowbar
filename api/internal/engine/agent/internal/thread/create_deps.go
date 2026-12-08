@@ -1,14 +1,12 @@
 package thread
 
 import (
-	"database/sql"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type CreateDeps struct {
-	DB          *sql.DB
 	Records     *RecordStore
 	Running     *LiveRunning
 	Placement   port.Placement

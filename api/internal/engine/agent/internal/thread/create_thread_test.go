@@ -1,6 +1,7 @@
 package thread_test
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -92,4 +93,18 @@ func TestThreadsCreate_RejectsAnUnknownSurface(t *testing.T) {
 	_, err := w.threads.Create(t.Context(), spec)
 
 	require.ErrorIs(t, err, thread.ErrUnknownSurface)
+}
+
+func TestThreadsCreate_AFailedPlacementLeavesNoRecordAndRetries(t *testing.T) {
+	w := newWorld(t)
+	w.placement.fail = errors.New("place failed")
+
+	_, err := w.threads.Create(t.Context(), w.spec(threadID))
+
+	require.ErrorContains(t, err, "place failed")
+	_, getErr := w.threads.Get(t.Context(), threadID)
+	require.ErrorIs(t, getErr, thread.ErrNotFound)
+	w.placement.fail = nil
+	w.pending(t, threadID)
+	assert.Len(t, w.placement.placed, 1)
 }

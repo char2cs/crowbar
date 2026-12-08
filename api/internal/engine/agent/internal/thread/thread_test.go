@@ -28,6 +28,7 @@ type placed struct {
 
 type fakePlacement struct {
 	mu     sync.Mutex
+	fail   error
 	placed []placed
 	paths  map[string]string
 	states map[string]folder.State
@@ -40,6 +41,9 @@ func (p *fakePlacement) Place(
 ) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.fail != nil {
+		return p.fail
+	}
 	p.placed = append(p.placed, placed{thread: id, placement: placement})
 	return nil
 }
@@ -282,8 +286,7 @@ func newWorld(
 		operations: &fakeOperations{},
 		runners:    fakeRunners{},
 	}
-	threads, err := thread.New(t.Context(), thread.CreateDeps{
-		DB:          h.db,
+	w.threads = thread.New(thread.CreateDeps{
 		Records:     h.records,
 		Running:     running,
 		Placement:   w.placement,
@@ -298,8 +301,6 @@ func newWorld(
 		Runners:     w.runners,
 		Now:         createdAt,
 	})
-	require.NoError(t, err)
-	w.threads = threads
 	return w
 }
 
