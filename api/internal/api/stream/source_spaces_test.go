@@ -1,0 +1,126 @@
+package stream_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/api/stream"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
+)
+
+type fakeSpaces struct {
+	listed []space.Space
+	err    error
+}
+
+func (f fakeSpaces) List(
+	context.Context,
+) (
+	[]space.Space,
+	error,
+) {
+	return f.listed, f.err
+}
+
+type fakeHead struct {
+	cursor stream.ReadCursor
+	err    error
+}
+
+func (f fakeHead) Head(
+	context.Context,
+) (
+	cursor stream.ReadCursor,
+	err error,
+) {
+	return f.cursor, f.err
+}
+
+func TestSourceSpaces_ReadSnapshotsEverySpaceWithTheCursor(t *testing.T) {
+	src := stream.NewSourceSpaces(
+		fakeSpaces{listed: []space.Space{
+			{ID: "b", Name: "Beta", Root: "/r/b", Order: 2, Icon: space.Icon{Emoji: "x"}},
+			{ID: "a", Name: "Alpha", Root: "/r/a", Order: 1, Icon: space.Icon{HasImage: true, ImageVersion: 3}},
+		}},
+		fakeHead{cursor: stream.ReadCursor{"outbox": 7}},
+	)
+
+	snap, err := src.Read(t.Context(), "")
+
+	require.NoError(t, err)
+	assert.Equal(t, stream.ReadCursor{"outbox": 7}, snap.Cursor)
+	require.Len(t, snap.Frames, 2)
+	assert.Equal(t, []string{"entity:a", "entity:b"}, wantedIDs(snap.Frames))
+	assert.JSONEq(
+		t,
+		`{"id":"a","name":"Alpha","root":"/r/a","order":1,"avatarUrl":"/v1/spaces/a/icon?v=3"}`,
+		string(snap.Frames[0].Data),
+	)
+	assert.Equal(t, stream.SpaceEntityKind, snap.Frames[0].Kind)
+}
+
+func TestSourceSpaces_ReadFailures(t *testing.T) {
+	boom := errors.New("boom")
+	tests := []struct {
+		name   string
+		spaces fakeSpaces
+		head   fakeHead
+	}{
+		{"head fails", fakeSpaces{}, fakeHead{err: boom}},
+		{"list fails", fakeSpaces{err: boom}, fakeHead{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := stream.NewSourceSpaces(tt.spaces, tt.head).Read(t.Context(), "")
+
+			require.ErrorIs(t, err, boom)
+		})
+	}
+}
+
+func TestSourceSpaces_FramesCarryNoRepoVocabulary(t *testing.T) {
+	src := stream.NewSourceSpaces(
+		fakeSpaces{listed: []space.Space{{ID: "a", Name: "Alpha", Root: "/r/a", Icon: space.Icon{Emoji: "x"}}}},
+		fakeHead{},
+	)
+
+	snap, err := src.Read(t.Context(), "")
+	require.NoError(t, err)
+	var fields map[string]any
+	require.NoError(t, json.Unmarshal(snap.Frames[0].Data, &fields))
+
+	for _, banned := range []string{"repo", "repoId", "path", "branch", "git", "worktree", "workspace", "lastActivity"} {
+		assert.NotContains(t, fields, banned)
+	}
+}
+
+func TestSourceSpaces_DeltasFollowTheSnapshotThroughTheJoin(t *testing.T) {
+	src := stream.NewSourceSpaces(fakeSpaces{listed: []space.Space{{ID: "a", Name: "Alpha"}}}, fakeHead{})
+	out := &recordingPusher{}
+	scope := stream.Scope{Kind: stream.ScopeSpaces}
+	join := stream.NewReadJoin(scope, out)
+	snap, err := src.Read(t.Context(), "")
+	require.NoError(t, err)
+	require.True(t, join.Complete(snap))
+
+	created, err := src.Upserted(space.Space{ID: "b", Name: "Beta"})
+	require.NoError(t, err)
+	renamed, err := src.Upserted(space.Space{ID: "a", Name: "Renamed"})
+	require.NoError(t, err)
+	iconed, err := src.Upserted(space.Space{ID: "a", Name: "Renamed", Icon: space.Icon{Emoji: "x"}})
+	require.NoError(t, err)
+	for _, d := range []stream.ReadDelta{created, renamed, iconed, src.Removed("b")} {
+		require.True(t, join.Offer(d))
+	}
+
+	assert.Equal(t, []string{"entity:a", "synced:"}, wantedIDs(out.frames))
+	assert.Equal(t, []string{"entity:b", "entity:a", "entity:a", "entity:b"}, wantedIDs(out.live))
+	assert.JSONEq(t, `{"id":"a","name":"Renamed","root":"","order":0,"avatarEmoji":"x"}`, string(out.live[2].Data))
+	assert.Equal(t, event.Frame{T: event.FrameEntity, Scope: "spaces", Kind: stream.SpaceEntityKind, ID: "b", Gone: true}, out.live[3])
+}

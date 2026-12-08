@@ -15,6 +15,7 @@ func TestScopeKind_EveryKindParsesAndPrintsAsSpelled(t *testing.T) {
 		want stream.Scope
 	}{
 		{"space:s1", stream.Scope{Kind: stream.ScopeSpace, Key: "s1"}},
+		{"spaces", stream.Scope{Kind: stream.ScopeSpaces}},
 		{"chat:t1", stream.Scope{Kind: stream.ScopeChat, Key: "t1"}},
 		{"operations", stream.Scope{Kind: stream.ScopeOperations}},
 		{"files:t1", stream.Scope{Kind: stream.ScopeFiles, Key: "t1"}},
@@ -28,6 +29,25 @@ func TestScopeKind_EveryKindParsesAndPrintsAsSpelled(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
 			assert.Equal(t, tt.raw, got.String())
+		})
+	}
+}
+
+func TestScopeKind_RefusedSpellings(t *testing.T) {
+	tests := []struct {
+		raw     string
+		wantErr error
+	}{
+		{"projects", stream.ErrUnknownScope},
+		{"projects:p1", stream.ErrUnknownScope},
+		{"spaces:s1", stream.ErrUnknownScope},
+		{"space", stream.ErrScopeNoKey},
+	}
+	for _, tt := range tests {
+		t.Run(tt.raw, func(t *testing.T) {
+			_, err := stream.ParseScope(tt.raw)
+
+			require.ErrorIs(t, err, tt.wantErr)
 		})
 	}
 }
