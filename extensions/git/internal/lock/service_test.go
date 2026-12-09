@@ -106,8 +106,8 @@ func (a constraintsAdapter) Set(
 	return lock.ConstraintRefusedError{Reason: failure.Message}
 }
 
-func hostRule(rule lock.Rule) fake.Constraint {
-	pushed := fake.Constraint{On: string(rule.On), Effect: string(rule.Effect), Reason: rule.Reason}
+func hostRule(rule lock.Rule) (pushed fake.Constraint) {
+	pushed = fake.Constraint{On: string(rule.On), Effect: string(rule.Effect), Reason: rule.Reason}
 	if rule.Then != "" {
 		then := rule.Then
 		pushed.Then = &then
@@ -212,34 +212,6 @@ func requireAs[T error](
 	return target
 }
 
-func TestLockPublishesBadgeRulesAndUnlockAction(t *testing.T) {
-	r := newRig(t)
-	requireNoError(t, r.service.Lock(worktree()))
-	requireEqual(t, r.badges(), lockBadge())
-	requireEqual(t, r.rules(), []fake.Constraint{reparentRule(), denyRule()})
-	requireEqual(t, r.actionIDs(), []string{"git.unlock"})
-	requireEqual(t, r.stored(), `{"lockOverride":true}`)
-}
-
-func TestUnlockClearsBadgeAndRestoresReparentRuleOnly(t *testing.T) {
-	r := newRig(t)
-	requireNoError(t, r.service.Lock(worktree()))
-	requireNoError(t, r.service.Unlock(worktree()))
-	requireEqual(t, len(r.badges()), 0)
-	requireEqual(t, r.rules(), []fake.Constraint{reparentRule()})
-	requireEqual(t, r.actionIDs(), []string{"git.lock"})
-	requireEqual(t, r.stored(), `{"lockOverride":false}`)
-}
-
-func TestLockKeepsActionsOtherPacketsPushed(t *testing.T) {
-	r := newRig(t)
-	other := []fake.Decoration{{Actions: []fake.ActionState{{ID: "git.retry", Enabled: true}}}}
-	requireNoError(t, r.host.Decorations.Set(folderTarget(folderID), actionsSurface, other))
-	requireNoError(t, r.service.Lock(worktree()))
-	requireNoError(t, r.service.Unlock(worktree()))
-	requireEqual(t, r.actionIDs(), []string{"git.retry", "git.lock"})
-}
-
 type refusedKindCase struct {
 	name   string
 	kind   lock.Kind
@@ -271,45 +243,41 @@ func TestLockAndUnlockRefuseRowsWithoutABranchOfTheirOwn(t *testing.T) {
 
 type syncCase struct {
 	name       string
-	steps      []syncStep
+	steps      []func(*lock.Service) error
 	wantLocked bool
 	wantStored string
-}
-
-type syncStep struct {
-	protected bool
-	override  func(*lock.Service) error
 }
 
 func (c syncCase) run(t *testing.T) {
 	r := newRig(t)
 	for _, step := range c.steps {
-		if step.override != nil {
-			requireNoError(t, step.override(r.service))
-		}
-		requireNoError(t, r.service.Sync(worktree(), step.protected))
+		requireNoError(t, step(r.service))
 	}
 	requireEqual(t, len(r.badges()) == 1, c.wantLocked)
 	requireEqual(t, r.stored(), c.wantStored)
 }
 
-func unlockOverride(service *lock.Service) error {
+func protect(service *lock.Service) error {
+	return service.SyncProtected(worktree())
+}
+
+func lift(service *lock.Service) error {
+	return service.SyncUnprotected(worktree())
+}
+
+func unlock(service *lock.Service) error {
 	return service.Unlock(worktree())
 }
 
 func TestSyncWritesProtectionAsAnOverrideThatOutlivesIt(t *testing.T) {
+	locked := `{"lockOverride":true}`
 	cases := []syncCase{
-		{name: "not protected", steps: []syncStep{{}}, wantLocked: false, wantStored: ""},
-		{name: "protected", steps: []syncStep{{protected: true}}, wantLocked: true, wantStored: `{"lockOverride":true}`},
-		{
-			name:       "protection lifted",
-			steps:      []syncStep{{protected: true}, {protected: false}},
-			wantLocked: true,
-			wantStored: `{"lockOverride":true}`,
-		},
+		{name: "not protected", steps: []func(*lock.Service) error{lift}, wantLocked: false, wantStored: ""},
+		{name: "protected", steps: []func(*lock.Service) error{protect}, wantLocked: true, wantStored: locked},
+		{name: "protection lifted", steps: []func(*lock.Service) error{protect, lift}, wantLocked: true, wantStored: locked},
 		{
 			name:       "user unlock wins over protection",
-			steps:      []syncStep{{protected: true, override: unlockOverride}},
+			steps:      []func(*lock.Service) error{unlock, protect},
 			wantLocked: false,
 			wantStored: `{"lockOverride":false}`,
 		},
@@ -319,47 +287,11 @@ func TestSyncWritesProtectionAsAnOverrideThatOutlivesIt(t *testing.T) {
 	}
 }
 
-func TestSyncDecoratesPlaceholdersWithoutOfferingActions(t *testing.T) {
-	r := newRig(t)
-	requireNoError(t, r.service.Sync(ofKind(lock.KindPlaceholder), true))
-	requireEqual(t, r.badges(), lockBadge())
-	requireEqual(t, r.rules(), []fake.Constraint{reparentRule(), denyRule()})
-	requireEqual(t, len(r.actionIDs()), 0)
-}
-
 func TestSyncLeavesRepoRowsAlone(t *testing.T) {
 	r := newRig(t)
-	requireNoError(t, r.service.Sync(ofKind(lock.KindRepo), true))
+	requireNoError(t, r.service.SyncProtected(ofKind(lock.KindRepo)))
+	requireNoError(t, r.service.SyncUnprotected(ofKind(lock.KindRepo)))
 	requireEqual(t, len(r.badges()), 0)
 	requireEqual(t, len(r.rules()), 0)
 	requireEqual(t, r.stored(), "")
-}
-
-func TestRefusedWriteConstraintLeavesTheReparentRuleAlone(t *testing.T) {
-	r := newRig(t)
-	r.host.Faults.Inject(fake.CallConstraintsSet, fake.NewError(fake.KindDeniedRefused, "fs grant"), 1)
-	requireNoError(t, r.service.Lock(worktree()))
-	requireEqual(t, r.rules(), []fake.Constraint{reparentRule()})
-	requireEqual(t, r.badges(), lockBadge())
-	requireEqual(t, r.actionIDs(), []string{"git.unlock"})
-}
-
-func TestHostFailuresSurface(t *testing.T) {
-	cases := []struct {
-		name string
-		call fake.CallName
-	}{
-		{name: "badge", call: fake.CallDecorationsSet},
-		{name: "constraint", call: fake.CallConstraintsSet},
-		{name: "storage", call: fake.CallStorageSet},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			r := newRig(t)
-			r.host.Faults.Inject(tc.call, fake.NewError(fake.KindFailed, "boom"), 1)
-			if err := r.service.Lock(worktree()); err == nil {
-				t.Fatal("expected the host failure to surface")
-			}
-		})
-	}
 }

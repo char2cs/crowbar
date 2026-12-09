@@ -41,7 +41,7 @@ func TestStorageReadFailuresSurface(t *testing.T) {
 	if _, err := r.service.Strategy(ownerKey); err == nil {
 		t.Fatal("strategy should fail")
 	}
-	if err := r.service.Sync(worktree(), true); err == nil {
+	if err := r.service.SyncProtected(worktree()); err == nil {
 		t.Fatal("sync should fail")
 	}
 }

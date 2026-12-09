@@ -23,10 +23,7 @@ func New(deps Deps) *Service {
 	}
 }
 
-func (s *Service) Sync(
-	folder Folder,
-	protected bool,
-) error {
+func (s *Service) SyncProtected(folder Folder) error {
 	if folder.Kind == KindRepo {
 		return nil
 	}
@@ -34,13 +31,24 @@ func (s *Service) Sync(
 	if err != nil {
 		return err
 	}
-	if current.LockOverride == nil && protected {
+	if current.LockOverride == nil {
 		current, err = s.records.update(folder.Owner, forceLocked)
 	}
 	if err != nil {
 		return err
 	}
-	return s.present(folder, current.locked())
+	return s.presentFor(folder, current)
+}
+
+func (s *Service) SyncUnprotected(folder Folder) error {
+	if folder.Kind == KindRepo {
+		return nil
+	}
+	current, err := s.records.load(folder.Owner)
+	if err != nil {
+		return err
+	}
+	return s.presentFor(folder, current)
 }
 
 func (s *Service) Lock(folder Folder) error {
@@ -62,7 +70,7 @@ func (s *Service) override(
 	if err != nil {
 		return err
 	}
-	return s.present(folder, next.locked())
+	return s.presentFor(folder, next)
 }
 
 func (s *Service) Strategy(owner string) (

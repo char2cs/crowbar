@@ -45,7 +45,7 @@ func TestCheckOnlyRefusesTheLockedOwner(t *testing.T) {
 
 func TestCheckStillRefusesAfterProtectionIsLifted(t *testing.T) {
 	r := newRig(t)
-	requireNoError(t, r.service.Sync(worktree(), true))
-	requireNoError(t, r.service.Sync(worktree(), false))
+	requireNoError(t, r.service.SyncProtected(worktree()))
+	requireNoError(t, r.service.SyncUnprotected(worktree()))
 	requireAs[lock.RefusedError](t, r.service.Check(ownerKey, lock.Remove))
 }

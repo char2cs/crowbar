@@ -22,31 +22,37 @@ func writeDenyRule() Rule {
 	return Rule{On: OnFileWrite, Effect: EffectDeny, Reason: lockedReason}
 }
 
-func (s *Service) present(
+func (s *Service) presentFor(
 	folder Folder,
-	locked bool,
+	current record,
 ) error {
-	if err := s.mark(folder, locked); err != nil {
-		return fmt.Errorf("lock: present %s: %w", folder.ID, err)
+	if current.locked() {
+		return s.presentLocked(folder)
 	}
-	return s.offer(folder, locked)
+	return s.presentUnlocked(folder)
 }
 
-func (s *Service) mark(
-	folder Folder,
-	locked bool,
-) error {
-	if !locked {
-		return errors.Join(
-			s.badges.Clear(folder.ID),
-			s.constraints.Set(folder.ID, []Rule{reparentRule()}),
-		)
-	}
+func (s *Service) presentLocked(folder Folder) error {
 	badge := []Badge{{Icon: lockIcon, Lead: true}}
-	return errors.Join(
+	err := errors.Join(
 		s.badges.Set(folder.ID, badge),
 		s.constrain(folder, []Rule{reparentRule(), writeDenyRule()}),
 	)
+	if err != nil {
+		return fmt.Errorf("lock: present %s: %w", folder.ID, err)
+	}
+	return s.offer(folder, unlockAction)
+}
+
+func (s *Service) presentUnlocked(folder Folder) error {
+	err := errors.Join(
+		s.badges.Clear(folder.ID),
+		s.constraints.Set(folder.ID, []Rule{reparentRule()}),
+	)
+	if err != nil {
+		return fmt.Errorf("lock: present %s: %w", folder.ID, err)
+	}
+	return s.offer(folder, lockAction)
 }
 
 func (s *Service) constrain(
@@ -63,16 +69,13 @@ func (s *Service) constrain(
 
 func (s *Service) offer(
 	folder Folder,
-	locked bool,
+	action string,
 ) error {
 	if folder.Kind != KindWorktree {
 		return nil
 	}
 	others := slices.DeleteFunc(s.actions.Get(folder.ID), isLockAction)
-	offered := ActionState{ID: lockAction, Enabled: true}
-	if locked {
-		offered.ID = unlockAction
-	}
+	offered := ActionState{ID: action, Enabled: true}
 	if err := s.actions.Set(folder.ID, append(others, offered)); err != nil {
 		return fmt.Errorf("lock: offer %s: %w", folder.ID, err)
 	}
