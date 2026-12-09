@@ -6,15 +6,18 @@ given:
   - hosts: [{name: remote, tls: true}]
 when:
   - host: remote
-    capture: {link: /0/id}
-    get: {action: client.list}
-  - host: remote
     capture: {code: /code}
     post: {action: pair.code, expect: {status: 200}}
   - host: remote
+    capture: {link: /clientId}
+    post: {action: pair.redeem, args: {code: "${code}", name: first device}, expect: {status: 200}}
+  - host: remote
+    get: {action: client.list, contains: {"/": [{id: "${link}"}]}}
+  - host: remote
     post: {action: client.delete, args: {id: "${link}"}, expect: {status: 200, revoked: true}}
   - host: remote
-    get: {action: client.list, expect: {status: 401}}
+    capture: {code: /code}
+    post: {action: pair.code, expect: {status: 200}}
   - host: remote
     post: {action: pair.redeem, args: {code: "${code}", name: re-paired device}, expect: {status: 200}}
 then:
