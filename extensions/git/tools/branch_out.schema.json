@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Short descriptive branch name; omit to have one generated, and rename it later with set_branch_name."
+    }
+  },
+  "additionalProperties": false
+}
