@@ -16,6 +16,7 @@ import (
 type fakeExits struct {
 	reconciled []string
 	unheld     []string
+	reason     string
 	onUnheld   func(runnerID string)
 }
 
@@ -24,7 +25,7 @@ func (e *fakeExits) Reconcile(
 	runnerID string,
 ) string {
 	e.reconciled = append(e.reconciled, runnerID)
-	return ""
+	return e.reason
 }
 
 func (e *fakeExits) EndUnheld(

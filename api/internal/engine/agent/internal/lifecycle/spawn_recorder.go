@@ -96,7 +96,7 @@ func startupExit(
 	reason string,
 ) error {
 	if reason == model.AgentExitResumeFailed {
-		return fmt.Errorf("%w: %w", ErrSpawnSessionRefused, ErrProviderExitedDuringStartup)
+		return refuseInStartup()
 	}
 	return ErrProviderExitedDuringStartup
 }

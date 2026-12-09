@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 
 	"github.com/stretchr/testify/require"
@@ -37,9 +38,11 @@ func TestSpawnRecorderRecordSkipsACommitTheRecordAlreadyHolds(t *testing.T) {
 
 func TestSpawnRecorderRecordSurfacesAnEarlyExit(t *testing.T) {
 	h := newSpawnHarness(t)
+	h.exits.reason = model.AgentExitConnectionLost
 	require.NoError(t, h.live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
 	require.True(t, h.live.ExitBeforeStart("r1"))
 	runner := model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1", TerminalSession: "s1"}
 	err := h.recorder.Record(context.Background(), runner, "", nil)
-	require.Error(t, err)
+	require.ErrorIs(t, err, lifecycle.ErrProviderExitedDuringStartup)
+	require.NotErrorIs(t, err, lifecycle.ErrSpawnSessionRefused)
 }

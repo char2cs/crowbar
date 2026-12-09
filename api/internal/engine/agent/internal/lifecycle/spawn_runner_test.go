@@ -96,6 +96,8 @@ type spawnHarness struct {
 	recorder  *lifecycle.SpawnRecorder
 	failure   *lifecycle.SpawnFailure
 	runner    *lifecycle.SpawnRunner
+
+	apiTransport bool
 }
 
 func newSpawnHarness(
@@ -120,7 +122,7 @@ func (h *spawnHarness) wire(
 	t *testing.T,
 ) {
 	t.Helper()
-	cfg := lifecycle.SpawnConfig{Home: h.home, DaemonHost: "127.0.0.1:1", CrowbarBin: "crowbar", NoAPITransport: true}
+	cfg := lifecycle.SpawnConfig{Home: h.home, DaemonHost: "127.0.0.1:1", CrowbarBin: "crowbar", NoAPITransport: !h.apiTransport}
 	descriptors := shippedDescriptors{source: descriptor.New(t.TempDir())}
 	surfaces := thread.NewLiveSurfaces()
 	divider := lifecycle.NewRunnerDivider(h.store)
@@ -128,7 +130,7 @@ func (h *spawnHarness) wire(
 	losses := lifecycle.NewResumeLosses(h.store, h.live, h.conns)
 	pump := lifecycle.NewApiservePump(fakeHooks{}, fakeAnswers{}, failingAgents{}, lifecycle.NewConnlossHandler(h.conns))
 	transport := lifecycle.NewApiserveTransport(
-		lifecycle.NewApiserveStart(cfg, fakePlan{}, h.conns, fakeOrigins{}, fakeBinPath{}),
+		lifecycle.NewApiserveStart(cfg, fakePlan{}, h.conns, fakeOrigins{}, h.serveBin()),
 		lifecycle.NewApiserveSession(h.conns, losses), pump, fakePlan{}, divider,
 	)
 	teardown := lifecycle.NewSpawnTeardown(h.terminal, h.conns)
