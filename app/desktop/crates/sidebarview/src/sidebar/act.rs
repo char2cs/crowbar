@@ -57,8 +57,6 @@ impl Sidebar {
         match intent {
             Intent::HideSidebar => self.hide(window, cx),
             Intent::StartRename(id) => self.start_rename(&id, window, cx),
-            Intent::StartBranching(id) => self.start_branching(&id, window, cx),
-            Intent::StartDraft(id) => self.start_draft(&id, window, cx),
             Intent::RequestRemoval(id) => self.request_removal(&id, window, cx),
             Intent::RequestProjectRemoval(project) => {
                 self.request_project_removal(project, window, cx);

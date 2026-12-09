@@ -105,9 +105,6 @@ impl ShellView {
             DataOutcome::NameRow { row, name } => self.sidebar.update(cx, |sidebar, cx| {
                 sidebar.name_new_row((row, &name), window, cx);
             }),
-            DataOutcome::NameAnswered { row, refusal } => self
-                .sidebar
-                .update(cx, |sidebar, cx| sidebar.name_answered(&row, refusal, cx)),
             DataOutcome::Failed(reason) => self.report_failed_command(reason, cx),
             DataOutcome::Refused { title, reason } => self.show_refusal(title, reason, cx),
             DataOutcome::Alert { title, message } => show_alert((title, message), window, cx),
