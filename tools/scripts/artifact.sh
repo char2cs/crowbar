@@ -60,7 +60,11 @@ publish() {
   dir="$(root)/$name/$version"
   file_name=$(basename "$file")
   sha=$(digest "$file")
-  [[ ! -e "$dir/$meta_name" ]] || fail "already published: $name $version"
+  if [[ -e "$dir/$meta_name" ]]; then
+    [[ "$(meta_value "$dir/$meta_name" sha256)" == "$sha" ]] || fail "already published with different bytes: $name $version"
+    echo "$sha"
+    return
+  fi
 
   mkdir -p "$dir"
   cp "$file" "$dir/$file_name"

@@ -45,7 +45,9 @@ expect_output "resolve with matching sha" "$resolved" "$script" resolve wit crow
 check "resolve with wrong sha" fail "$script" resolve wit crowbar-extension 1.0.0 0000
 check "resolve wrong kind" fail "$script" resolve extkit crowbar-extension 1.0.0
 check "resolve missing version" fail "$script" resolve wit crowbar-extension 2.0.0
-check "republish refused" fail "$script" publish wit crowbar-extension 1.0.0 "$fixture"
+expect_output "republish of identical bytes is a no-op" "$want_sha" "$script" publish wit crowbar-extension 1.0.0 "$fixture"
+printf 'changed\n' >"$work/changed.wit"
+check "republish of different bytes refused" fail "$script" publish wit crowbar-extension 1.0.0 "$work/changed.wit"
 check "unknown kind" fail "$script" publish bogus x 1.0.0 "$fixture"
 check "missing file" fail "$script" publish wit x 1.0.0 "$work/none"
 check "path traversal name" fail "$script" publish wit ../x 1.0.0 "$fixture"
