@@ -1,0 +1,72 @@
+package repoimport
+
+import (
+	"fmt"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+)
+
+const (
+	reasonHeldOutside = "held outside this Space"
+	reasonHeldManaged = "branch is checked out in another Crowbar workspace"
+)
+
+func (s *Service) protectedSpec(
+	space Space,
+	top string,
+	branch string,
+	holder worktree.Holder,
+) (
+	spec folder.Spec,
+	kind lock.Kind,
+	err error,
+) {
+	parent := folder.RepoKey(top)
+	spec = folder.Spec{Parent: &parent, Style: lockedStyle(branch)}
+	if holder.Kind != worktree.Free {
+		spec.Key = folder.BranchKey(top, branch)
+		spec.State = heldState(space, holder)
+		return spec, lock.KindPlaceholder, nil
+	}
+	path, err := s.checkout(space.ID, top, branch)
+	if err != nil {
+		return folder.Spec{}, "", err
+	}
+	spec.Key = folder.WorktreeKey(top, path)
+	spec.Path = &path
+	spec.State = folder.State{Phase: folder.PhaseReady}
+	return spec, lock.KindWorktree, nil
+}
+
+func (s *Service) checkout(
+	space string,
+	top string,
+	branch string,
+) (
+	path string,
+	err error,
+) {
+	path, err = s.deps.Allocator.AllocatePath(space, hintOf(branch))
+	if err != nil {
+		return "", fmt.Errorf("allocate path: %w", err)
+	}
+	if _, err = s.deps.Checkouts.AddExisting(top, path, branch); err != nil {
+		return "", fmt.Errorf("add worktree: %w", err)
+	}
+	return path, nil
+}
+
+func heldState(
+	space Space,
+	holder worktree.Holder,
+) folder.State {
+	switch {
+	case holder.Kind == worktree.HeldByManaged:
+		return folder.State{Phase: folder.PhaseFailed, Detail: reasonHeldManaged}
+	case !inside(space.Root, holder.Path):
+		return folder.State{Phase: folder.PhaseFailed, Detail: reasonHeldOutside}
+	}
+	return folder.State{Phase: folder.PhaseReady}
+}
