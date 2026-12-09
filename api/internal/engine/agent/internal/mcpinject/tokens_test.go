@@ -52,3 +52,22 @@ func TestTokensReissueReplacesAndRevokeOwner(t *testing.T) {
 	_, err = tokens.Verify(second, "crw")
 	require.ErrorIs(t, err, ErrUnauthorized)
 }
+
+func TestTokensTokenAndAllow(t *testing.T) {
+	tokens := NewTokens()
+	_, issued := tokens.Token("run1")
+	require.False(t, issued)
+	tokens.Allow("run1", []string{"crw"})
+
+	token, err := tokens.Issue("run1", "run1", nil)
+	require.NoError(t, err)
+	got, issued := tokens.Token("run1")
+	require.True(t, issued)
+	require.Equal(t, token, got)
+
+	_, err = tokens.Verify(token, "crw")
+	require.ErrorIs(t, err, ErrNotFound)
+	tokens.Allow("run1", []string{"crw"})
+	_, err = tokens.Verify(token, "crw")
+	require.NoError(t, err)
+}

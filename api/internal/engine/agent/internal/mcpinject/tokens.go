@@ -46,6 +46,33 @@ func (t *Tokens) Issue(
 	return token, nil
 }
 
+func (t *Tokens) Token(
+	id string,
+) (
+	token string,
+	issued bool,
+) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	entry, issued := t.entries[id]
+	return entry.token, issued
+}
+
+func (t *Tokens) Allow(
+	id string,
+	servers []string,
+) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	entry, issued := t.entries[id]
+	if !issued {
+		return
+	}
+	for _, name := range servers {
+		entry.servers[name] = struct{}{}
+	}
+}
+
 func (t *Tokens) Verify(
 	token string,
 	server string,
