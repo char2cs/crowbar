@@ -1,0 +1,191 @@
+package mapping_test
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+)
+
+func answering() (d *descriptor.Descriptor) {
+	d = &descriptor.Descriptor{
+		ID: "vendor",
+		Events: map[string]descriptor.EventSpec{
+			"permission": {
+				Ask:            descriptor.WireRef{"PermissionRequest"},
+				TimeoutSeconds: 270,
+				AnswersInto:    "answers",
+				Map: descriptor.FieldMap{
+					"tool_name":  descriptor.Paths("tool_name"),
+					"tool_input": descriptor.Paths("tool_input"),
+				},
+				Reply: map[string]string{
+					"allow": `{"hookSpecificOutput":{"hookEventName":"PermissionRequest",` +
+						`"decision":{"behavior":"allow"}}}`,
+					"deny": `{"hookSpecificOutput":{"hookEventName":"PermissionRequest",` +
+						`"decision":{"behavior":"deny","message":{reason_json}}}}`,
+					"answer": `{"hookSpecificOutput":{"hookEventName":"PermissionRequest",` +
+						`"decision":{"behavior":"allow","updatedInput":{tool_input_json}}}}`,
+				},
+			},
+			"elicitation": {
+				Ask:            descriptor.WireRef{"Elicitation"},
+				TimeoutSeconds: 270,
+				Reply: map[string]string{
+					"accept": `{"hookSpecificOutput":{"hookEventName":"Elicitation",` +
+						`"action":"accept","content":{content_json}}}`,
+				},
+			},
+		},
+	}
+	d.Runtime.Hooks.Format = "json"
+	return d
+}
+
+func withReply(
+	d *descriptor.Descriptor,
+	reply map[string]string,
+) *descriptor.Descriptor {
+	event := d.Events["permission"]
+	event.TimeoutSeconds = 5
+	event.Reply = reply
+	d.Events["permission"] = event
+	return d
+}
+
+func askUserQuestionPayload() []byte {
+	return []byte(`{
+	  "session_id":"s1","prompt_id":"2819fe04","hook_event_name":"PermissionRequest",
+	  "tool_name":"AskUserQuestion",
+	  "tool_input":{"questions":[{"question":"Which option do you prefer?","header":"Choice",
+	    "options":[{"label":"Option A"},{"label":"Option B"}],"multiSelect":false}]}
+	}`)
+}
+
+func TestAnswerRenderer_AnswerCapabilityIsAbsentWhereNothingIsAnswerable(t *testing.T) {
+	tests := []struct {
+		name  string
+		d     *descriptor.Descriptor
+		event string
+	}{
+		{name: "no answer block", d: &descriptor.Descriptor{ID: "silent"}, event: "permission"},
+		{name: "nil descriptor", d: nil, event: "permission"},
+		{name: "undeclared event", d: answering(), event: "tool_pre"},
+		{
+			name:  "blank templates",
+			d:     withReply(answering(), map[string]string{"allow": "   ", "deny": ""}),
+			event: "permission",
+		},
+		{name: "empty reply map", d: withReply(answering(), nil), event: "permission"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			_, ok := mapping.NewAnswerRenderer(test.d).AnswerCapability(test.event)
+
+			assert.False(t, ok)
+		})
+	}
+}
+
+func TestAnswerRenderer_AnswerCapabilityReportsSortedKeysAndTheDeclaredBudget(t *testing.T) {
+	capability, ok := mapping.NewAnswerRenderer(answering()).AnswerCapability("permission")
+
+	require.True(t, ok)
+	assert.Equal(t, []string{"allow", "answer", "deny"}, capability.Keys)
+	assert.Equal(t, 270*time.Second, capability.Wait)
+	assert.True(t, capability.Accepts("deny"))
+	assert.False(t, capability.Accepts("suggestion"))
+}
+
+func TestAnswerRenderer_RenderAnswerAllowIsTheProvidersWrappedShape(t *testing.T) {
+	out, err := mapping.NewAnswerRenderer(answering()).RenderAnswer(
+		"permission", nil, model.AnswerDecision{Key: "allow"},
+	)
+
+	require.NoError(t, err)
+	assert.JSONEq(t,
+		`{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}`,
+		string(out))
+}
+
+func TestAnswerRenderer_RenderAnswerDenyCarriesTheReasonAsAJSONString(t *testing.T) {
+	out, err := mapping.NewAnswerRenderer(answering()).RenderAnswer(
+		"permission", nil, model.AnswerDecision{Key: "deny", Reason: `no "rm -rf" here` + "\n"},
+	)
+
+	require.NoError(t, err)
+	var decoded struct {
+		HookSpecificOutput struct {
+			Decision struct {
+				Message string `json:"message"`
+			} `json:"decision"`
+		} `json:"hookSpecificOutput"`
+	}
+	require.NoError(t, json.Unmarshal(out, &decoded))
+	assert.Equal(t, `no "rm -rf" here`+"\n", decoded.HookSpecificOutput.Decision.Message)
+}
+
+func TestAnswerRenderer_RenderAnswerRefusals(t *testing.T) {
+	tests := []struct {
+		name     string
+		d        *descriptor.Descriptor
+		event    string
+		decision model.AnswerDecision
+		want     error
+	}{
+		{
+			name: "decision with no template", d: answering(), event: "permission",
+			decision: model.AnswerDecision{Key: "suggestion"}, want: mapping.ErrUnsupportedDecision,
+		},
+		{
+			name: "event with no answer channel", d: answering(), event: "tool_pre",
+			decision: model.AnswerDecision{Key: "allow"}, want: mapping.ErrNotAnswerable,
+		},
+		{
+			name: "nil descriptor", d: nil, event: "permission",
+			decision: model.AnswerDecision{Key: "allow"}, want: mapping.ErrNotAnswerable,
+		},
+		{
+			name:     "template rendering invalid JSON",
+			d:        withReply(answering(), map[string]string{"allow": `{"decision":`}),
+			event:    "permission",
+			decision: model.AnswerDecision{Key: "allow"},
+			want:     mapping.ErrMalformedAnswer,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			_, err := mapping.NewAnswerRenderer(test.d).RenderAnswer(test.event, nil, test.decision)
+
+			require.ErrorIs(t, err, test.want)
+		})
+	}
+}
+
+func TestAnswerRenderer_RenderAnswerRefusesAnOversizedAnswer(t *testing.T) {
+	huge := map[string]any{"questions": strings.Repeat("x", 300<<10)}
+	payload, err := json.Marshal(map[string]any{"tool_input": huge})
+	require.NoError(t, err)
+
+	_, err = mapping.NewAnswerRenderer(answering()).RenderAnswer(
+		"permission", payload, model.AnswerDecision{Key: "answer", Answers: map[string]any{"q": "a"}},
+	)
+
+	require.ErrorIs(t, err, mapping.ErrMalformedAnswer)
+}
+
+func TestAnswerRenderer_EndsAtAction(t *testing.T) {
+	d := &descriptor.Descriptor{Events: map[string]descriptor.EventSpec{
+		descriptor.HookMessageDelta: {EndsAtAction: true},
+	}}
+
+	assert.True(t, mapping.NewAnswerRenderer(d).EndsAtAction())
+	assert.False(t, mapping.NewAnswerRenderer(&descriptor.Descriptor{}).EndsAtAction())
+}
