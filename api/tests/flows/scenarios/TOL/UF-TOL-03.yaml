@@ -1,0 +1,48 @@
+id: UF-TOL-03
+surfaces: [api]
+variants: [steady, ext-off, ext-crash, engine-kill9-branch]
+given:
+  - space: main
+  - repo: {name: app, commits: 2, origin: true}
+  - provider: claude-echo
+when:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id}
+  - wait-for: {event: repo, deadline: 30s}
+  - post:
+      action: repo.folder.create
+      args: {projectId: "${space.main.id}", repoId: "${repoId}", name: Tools}
+      expect: {status: 201}
+    capture: {folderId: /folder/id}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-000000000003
+        provider: claude
+        ownWorktree: true
+        branch: feature/tools
+        parentId: "${folderId}"
+      expect: {status: 201}
+  - id: branch
+    post:
+      action: thread.branch
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-000000000003
+        branch: widget-refactor
+      expect: {status: 200}
+then:
+  - get:
+      action: repo.workspace.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 200, /0/branch: widget-refactor}
