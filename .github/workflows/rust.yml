@@ -45,7 +45,7 @@ jobs:
           filters: |
             rust:
               - 'app/**'
-                      - 'tools/scripts/**'
+              - 'tools/scripts/**'
               - '.github/workflows/rust.yml'
               - '.github/workflows/desktop-build.yml'
             swift:
