@@ -243,6 +243,12 @@ func (r *rig) Advance(
 	return r.record("advance:" + by.String())
 }
 
+func (r *rig) Settled(
+	context.Context,
+) error {
+	return r.record("settled")
+}
+
 func (r *rig) Restart(
 	context.Context,
 ) error {
@@ -300,7 +306,7 @@ func (r *rig) Open(
 	if err := r.record("open"); err != nil {
 		return variant.Session{}, err
 	}
-	shell := variant.Shell{Keys: r, Clicks: r, Drags: r, Menus: r, Paste: r, Panes: r, Clock: r, Restarter: r, Snapshots: r}
+	shell := variant.Shell{Keys: r, Clicks: r, Drags: r, Menus: r, Paste: r, Panes: r, Clock: r, Restarter: r, Snapshots: r, Supervision: r}
 	if r.shellless {
 		shell = variant.Shell{}
 	}

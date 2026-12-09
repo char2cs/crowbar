@@ -2,7 +2,9 @@ package engine_test
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -18,6 +20,18 @@ func TestNewHome(t *testing.T) {
 	require.DirExists(t, home.Root)
 	require.DirExists(t, home.Logs)
 	require.Equal(t, filepath.Join(home.Logs, "engine.log"), home.LogPath())
+}
+
+func TestNewHomeGivesGitAnIdentity(t *testing.T) {
+	home, err := engine.NewHome(t.TempDir())
+	require.NoError(t, err)
+	for key, want := range map[string]string{"user.name": "Flows", "user.email": "flows@example.invalid"} {
+		cmd := exec.CommandContext(t.Context(), "git", "config", "--global", key)
+		cmd.Env = append(os.Environ(), "HOME="+home.Root, "GIT_CONFIG_GLOBAL="+filepath.Join(home.Root, ".gitconfig"))
+		out, runErr := cmd.Output()
+		require.NoError(t, runErr)
+		require.Equal(t, want, strings.TrimSpace(string(out)))
+	}
 }
 
 func TestNewHomeUnderFile(t *testing.T) {

@@ -11,4 +11,5 @@ type Shell struct {
 	Restarter   Restarter
 	Screenshots Screenshots
 	Snapshots   Snapshots
+	Supervision Supervision
 }

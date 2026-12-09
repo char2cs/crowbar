@@ -11,6 +11,8 @@ mod job;
 mod menu;
 mod mouse;
 mod outcome;
+mod page_answer;
+mod page_key;
 mod pane;
 mod protocol;
 mod reply;

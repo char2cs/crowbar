@@ -266,6 +266,7 @@ func TestLauncherReportsAShellThatExitsBeforeItIsReady(t *testing.T) {
 
 func TestLauncherStartsTheVirtualDisplayForTheShell(t *testing.T) {
 	ctx := context.Background()
+	t.Setenv("PATH", t.TempDir())
 	t.Setenv(stubEnv, stubXvfb)
 	config := stubConfig()
 	config.Xvfb = os.Args[0]
@@ -299,6 +300,22 @@ func TestLauncherStartsTheWindowManagerAndCapturesTheRoot(t *testing.T) {
 	require.NoError(t, stop(ctx))
 }
 
+func TestLauncherDefaultsTheWindowManagerToTheOneOnThePath(t *testing.T) {
+	bin := t.TempDir()
+	for _, tool := range []string{"xfwm4", "xprop", "xwd"} {
+		require.NoError(t, os.Symlink(os.Args[0], filepath.Join(bin, tool)))
+	}
+	t.Setenv("PATH", bin)
+	t.Setenv(stubEnv, stubXvfb)
+	config := stubConfig()
+	config.Xvfb = os.Args[0]
+	driven, _, stop := launchStub(context.Background(), t, config)
+	encoded, err := driven.Screenshots.Screenshot(context.Background())
+	require.NoError(t, err)
+	require.NotEmpty(t, encoded)
+	require.NoError(t, stop(context.Background()))
+}
+
 func TestLauncherReportsAWindowManagerThatCannotStart(t *testing.T) {
 	t.Setenv(stubEnv, stubXvfb)
 	home, err := engine.NewHome(t.TempDir())
@@ -310,8 +327,23 @@ func TestLauncherReportsAWindowManagerThatCannotStart(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestLauncherHasNoScreenshotsWithoutACaptureTool(t *testing.T) {
+func launchedOnPath(
+	t *testing.T,
+	bin string,
+) variant.Shell {
+	t.Helper()
+	t.Setenv("PATH", bin)
 	driven, _, stop := launchStub(context.Background(), t, stubConfig())
-	require.Nil(t, driven.Screenshots)
 	require.NoError(t, stop(context.Background()))
+	return driven
+}
+
+func TestLauncherFindsTheCaptureToolOnThePath(t *testing.T) {
+	bin := t.TempDir()
+	require.NoError(t, os.Symlink(os.Args[0], filepath.Join(bin, "xwd")))
+	require.NotNil(t, launchedOnPath(t, bin).Screenshots)
+}
+
+func TestLauncherHasNoScreenshotsWithoutACaptureTool(t *testing.T) {
+	require.Nil(t, launchedOnPath(t, t.TempDir()).Screenshots)
 }
