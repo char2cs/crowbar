@@ -7,8 +7,9 @@ import (
 )
 
 const (
-	postFailed = "agenttools: post_review_comment: %w"
-	postedText = "Posted review comment %s on %s:%d-%d (%s side)."
+	postFailed    = "agenttools: post_review_comment: %w"
+	outlineFailed = "agenttools: post_review_comment: outline: %w"
+	postedText    = "Posted review comment %s on %s:%d-%d (%s side)."
 )
 
 func (s *Service) postComment(
@@ -29,7 +30,7 @@ func (s *Service) postComment(
 	owner := ownerOf(call)
 	scope, err := s.deps.Scopes.Scope(owner)
 	if err != nil {
-		return guest.ToolOutcome{}, fmt.Errorf("agenttools: post_review_comment: outline: %w", err)
+		return guest.ToolOutcome{}, fmt.Errorf(outlineFailed, err)
 	}
 	if err = validateAnchor(scope.Outline, in.FilePath, in.StartLine, in.EndLine, side); err != nil {
 		return guest.ToolOutcome{}, err
