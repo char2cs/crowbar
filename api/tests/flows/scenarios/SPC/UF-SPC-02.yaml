@@ -9,5 +9,5 @@ when:
   - key: mod+shift+1
   - key: mod+shift+2
 then:
-  - shell: {id: "space:${space.other.id}", text: other, state: selected}
-  - shell: {id: screen, text: workbench}
+  - shell: {id: "space:${space.other.id}", text: other, state: selected, deadline: 30s}
+  - shell: {id: screen, text: workbench, deadline: 30s}
