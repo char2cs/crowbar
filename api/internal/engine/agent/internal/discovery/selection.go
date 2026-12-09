@@ -8,6 +8,12 @@ import (
 
 const splitPartCount = 2
 
+type Selection struct {
+	Model           string
+	Effort          string
+	PermissionLevel string
+}
+
 func Models(d *descriptor.Descriptor) []string {
 	if d == nil || d.Model == nil {
 		return nil

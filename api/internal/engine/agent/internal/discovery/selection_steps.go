@@ -21,11 +21,10 @@ func Efforts(
 func Steps(
 	d *descriptor.Descriptor,
 	sel Selection,
-) []descriptor.InjectStep {
+) (out []descriptor.InjectStep) {
 	if d == nil {
 		return nil
 	}
-	var out []descriptor.InjectStep
 	if sel.Model != "" && d.Model != nil {
 		out = append(out, descriptor.CloneSteps(d.Model.Apply)...)
 	}
@@ -38,11 +37,10 @@ func Steps(
 func APISteps(
 	d *descriptor.Descriptor,
 	sel Selection,
-) []descriptor.InjectStep {
+) (out []descriptor.InjectStep) {
 	if d == nil {
 		return nil
 	}
-	var out []descriptor.InjectStep
 	if sel.Model != "" && d.Model != nil {
 		out = append(out, descriptor.CloneSteps(d.Model.APIApply)...)
 	}
