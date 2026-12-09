@@ -13,6 +13,7 @@
     "knip": "knip"
   },
   "dependencies": {
+    "@crowbar/pane-sdk": "file:../../../.artifacts/pane-sdk/1.0.0/crowbar-pane-sdk-1.0.0.tgz",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
