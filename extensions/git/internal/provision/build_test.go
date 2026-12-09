@@ -93,3 +93,20 @@ func TestNewThreadReplayAdoptsTheWorktreeItMade(t *testing.T) {
 	requireEqual(t, *folder.Spec.ForThread, threadID)
 	requireEqual(t, folder.Spec.State.Phase, "ready")
 }
+
+func TestNewThreadReplayWithoutANameReusesTheWorktree(t *testing.T) {
+	r := newRig(t)
+	call := r.call()
+	first, err := r.service.NewThread(call, `{"where":"new-branch"}`)
+	if err != nil {
+		t.Fatalf("first: %v", err)
+	}
+	second, err := r.service.NewThread(call, `{"where":"new-branch"}`)
+	if err != nil {
+		t.Fatalf("second: %v", err)
+	}
+	requireEqual(t, folderOf(t, second), folderOf(t, first))
+	requireEqual(t, r.addCalls(), 1)
+	requireEqual(t, len(r.host.Folders.Allocations()), 1)
+	requireEqual(t, len(strings.Fields(r.repo.Git("branch", "--format=%(refname:short)"))), 2)
+}
