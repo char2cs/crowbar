@@ -35,8 +35,5 @@ func killAndRecover(
 	if err := session.Faults.Inject(ctx, scenario.Fault{Kind: scenario.FaultRestart}); err != nil {
 		return fmt.Errorf("kill9 after %q: restart: %w", step, err)
 	}
-	if err := session.Link.Reopen(ctx); err != nil {
-		return fmt.Errorf("kill9 after %q: reopen: %w", step, err)
-	}
 	return nil
 }
