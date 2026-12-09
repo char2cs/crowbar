@@ -128,11 +128,20 @@ func (i *Injector) runnerAccess(
 	if err != nil {
 		return "", "", fmt.Errorf("mcpinject: listener url: %w", err)
 	}
-	token, err = i.runnerTokens.Issue(req.RunnerID, req.RunnerID, names)
+	token, err = i.runnerTokens.Ensure(req.RunnerID, req.RunnerID, names)
 	if err != nil {
 		return "", "", err
 	}
 	return base, token, nil
+}
+
+func (i *Injector) MintRunnerToken(
+	runnerID string,
+) (
+	token string,
+	err error,
+) {
+	return i.runnerTokens.Issue(runnerID, runnerID, nil)
 }
 
 func serverURL(

@@ -52,3 +52,26 @@ func TestTokensReissueReplacesAndRevokeOwner(t *testing.T) {
 	_, err = tokens.Verify(second, "crw")
 	require.ErrorIs(t, err, ErrUnauthorized)
 }
+
+func TestTokensEnsure(t *testing.T) {
+	tokens := NewTokens()
+	first, err := tokens.Ensure("run1", "run1", []string{"crw"})
+	require.NoError(t, err)
+	second, err := tokens.Ensure("run1", "run1", []string{"crw_git"})
+	require.NoError(t, err)
+
+	require.Equal(t, first, second)
+	for _, server := range []string{"crw", "crw_git"} {
+		_, err = tokens.Verify(first, server)
+		require.NoError(t, err)
+	}
+	_, err = tokens.Verify(first, "other")
+	require.ErrorIs(t, err, ErrNotFound)
+
+	tokens.RevokeOwner("run1")
+	revoked, err := tokens.Ensure("run1", "run1", []string{"crw"})
+	require.NoError(t, err)
+	require.NotEqual(t, first, revoked)
+	_, err = tokens.Verify(first, "crw")
+	require.ErrorIs(t, err, ErrUnauthorized)
+}

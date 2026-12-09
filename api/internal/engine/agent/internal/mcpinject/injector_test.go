@@ -205,3 +205,54 @@ func TestInjectorReleaseRemovesConfigAndRelayToken(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnauthorized)
 	require.NoError(t, r.injector.Release(r.request.RunnerID, r.request.TmpDir))
 }
+
+func TestInjectorMintRunnerToken(t *testing.T) {
+	cases := []struct {
+		name     string
+		provider string
+		servers  []string
+	}{
+		{name: "claude keeps the minted token", provider: providerClaude, servers: []string{"crw_ext"}},
+		{name: "codex keeps the minted token", provider: providerCodex, servers: []string{"crw_ext"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t, tc.provider, tc.servers)
+			minted, err := r.injector.MintRunnerToken(r.request.RunnerID)
+			require.NoError(t, err)
+
+			_, err = r.injector.VerifyRunner(minted, "crw")
+			require.ErrorIs(t, err, ErrNotFound)
+
+			_, err = r.injector.Inject(context.Background(), r.request)
+			require.NoError(t, err)
+
+			requireRunnerServers(t, r, minted, append([]string{"crw"}, tc.servers...))
+		})
+	}
+}
+
+func TestInjectorMintRunnerTokenIsRevokedWithTheRunner(t *testing.T) {
+	r := newRig(t, providerClaude, nil)
+	minted, err := r.injector.MintRunnerToken(r.request.RunnerID)
+	require.NoError(t, err)
+
+	require.NoError(t, r.injector.Release(r.request.RunnerID, r.request.TmpDir))
+
+	_, err = r.injector.VerifyRunner(minted, "crw")
+	require.ErrorIs(t, err, ErrUnauthorized)
+}
+
+func requireRunnerServers(
+	t *testing.T,
+	r rig,
+	token string,
+	servers []string,
+) {
+	t.Helper()
+	for _, server := range servers {
+		id, err := r.injector.VerifyRunner(token, server)
+		require.NoError(t, err)
+		require.Equal(t, r.request.RunnerID, id)
+	}
+}

@@ -31,6 +31,39 @@ func (t *Tokens) Issue(
 	token string,
 	err error,
 ) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.issueLocked(id, owner, servers)
+}
+
+func (t *Tokens) Ensure(
+	id string,
+	owner string,
+	servers []string,
+) (
+	token string,
+	err error,
+) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	entry, issued := t.entries[id]
+	if !issued {
+		return t.issueLocked(id, owner, servers)
+	}
+	for _, name := range servers {
+		entry.servers[name] = struct{}{}
+	}
+	return entry.token, nil
+}
+
+func (t *Tokens) issueLocked(
+	id string,
+	owner string,
+	servers []string,
+) (
+	token string,
+	err error,
+) {
 	secret := make([]byte, tokenEntropy)
 	if _, err = rand.Read(secret); err != nil {
 		return "", fmt.Errorf("mcpinject: issue token: %w", err)
@@ -40,8 +73,6 @@ func (t *Tokens) Issue(
 	for _, name := range servers {
 		allowed[name] = struct{}{}
 	}
-	t.mu.Lock()
-	defer t.mu.Unlock()
 	t.entries[id] = tokenEntry{token: token, owner: owner, servers: allowed}
 	return token, nil
 }
