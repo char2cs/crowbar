@@ -1,0 +1,123 @@
+import { events } from '@crowbar/pane-sdk'
+import { act, renderHook } from '@testing-library/react'
+import { createRef, type Ref } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getReviewPatch } from '@/review/api/review-window-api'
+import type { ReviewCodeViewHandle } from '@/review/components/diff/review-code-view-handle'
+import { useReviewPatchWindow } from '@/review/components/diff/use-review-patch-window'
+
+vi.mock('@crowbar/pane-sdk', () => ({ events: { on: vi.fn() } }))
+vi.mock('@/review/api/review-window-api', () => ({ getReviewPatch: vi.fn() }))
+
+const patchMock = vi.mocked(getReviewPatch)
+const onMock = vi.mocked(events.on)
+
+const PATCH = [
+  'diff --git a/a.ts b/a.ts',
+  '--- a/a.ts',
+  '+++ b/a.ts',
+  '@@ -1,2 +1,2 @@',
+  ' one',
+  '-two',
+  '+TWO',
+  '',
+].join('\n')
+
+function fakeHandle() {
+  const viewer = {
+    getScrollTop: () => 0,
+    getHeight: () => 50,
+    getTopForItem: () => 0,
+    render: vi.fn(),
+  }
+  return {
+    getInstance: () => viewer,
+    getItem: () => ({
+      id: 'a.ts',
+      type: 'diff',
+      fileDiff: { unifiedLineCount: 5, splitLineCount: 5 },
+    }),
+    updateItem: vi.fn(),
+    scrollTo: vi.fn(),
+  }
+}
+
+function options(commit?: string, surfaceRef?: Ref<ReviewCodeViewHandle>) {
+  return {
+    scope: { wsId: 'ws-1', commit },
+    active: true,
+    placeholders: new Map([['a.ts', { unifiedLineCount: 5, splitLineCount: 5 } as never]]),
+    paths: ['a.ts'],
+    lineCounts: { 'a.ts': 5 },
+    viewedPaths: new Set<string>(),
+    annotationsByPath: new Map(),
+    signature: 'sig',
+    items: [] as unknown[],
+    surfaceRef,
+  }
+}
+
+beforeEach(() => {
+  patchMock.mockReset()
+  patchMock.mockResolvedValue({ patch: PATCH, truncated: false })
+  onMock.mockReset()
+  onMock.mockReturnValue(vi.fn())
+})
+
+describe('useReviewPatchWindow', () => {
+  it('loads the patches around the viewport once the viewer is attached', async () => {
+    const handle = fakeHandle()
+    const { result } = renderHook(() => useReviewPatchWindow(options()))
+
+    act(() => result.current.handleRef(handle as never))
+    act(() => result.current.runWindow())
+
+    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalled())
+    expect(patchMock).toHaveBeenCalledWith({ wsId: 'ws-1', commit: undefined }, 'a.ts', undefined)
+  })
+
+  it('reloads finished patches when git announces a review change on the branch', async () => {
+    const handle = fakeHandle()
+    const { result } = renderHook(() => useReviewPatchWindow(options()))
+    act(() => result.current.handleRef(handle as never))
+    act(() => result.current.runWindow())
+    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalled())
+    patchMock.mockClear()
+
+    const [, announce] = onMock.mock.calls[0]
+    act(() => announce({}))
+
+    await vi.waitFor(() => expect(patchMock).toHaveBeenCalledTimes(1))
+  })
+
+  it('does not follow review changes while one commit is shown', () => {
+    renderHook(() => useReviewPatchWindow(options('abc')))
+
+    expect(onMock).not.toHaveBeenCalled()
+  })
+
+  it('lets the parent reveal a file and a thread line through the surface handle', async () => {
+    const handle = fakeHandle()
+    const surfaceRef = createRef<ReviewCodeViewHandle>()
+    const { result } = renderHook(() => useReviewPatchWindow(options(undefined, surfaceRef)))
+    act(() => result.current.handleRef(handle as never))
+
+    await act(async () => surfaceRef.current?.revealFile('a.ts'))
+    await act(async () => surfaceRef.current?.revealLine('a.ts', 2, 'new'))
+
+    await vi.waitFor(() => expect(handle.scrollTo).toHaveBeenCalledTimes(2))
+    expect(handle.scrollTo.mock.calls[0][0]).toMatchObject({ type: 'item', id: 'a.ts' })
+    expect(handle.scrollTo.mock.calls[1][0]).toMatchObject({ type: 'line', lineNumber: 2 })
+  })
+
+  it('reports files whose patch cannot be loaded', async () => {
+    patchMock.mockRejectedValue(new Error('x'))
+    const handle = fakeHandle()
+    const { result } = renderHook(() => useReviewPatchWindow(options()))
+    act(() => result.current.handleRef(handle as never))
+
+    act(() => result.current.runWindow())
+
+    await vi.waitFor(() => expect(result.current.patchStates).toEqual({ 'a.ts': 'failed' }))
+  })
+})

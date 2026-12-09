@@ -1,0 +1,20 @@
+import type { FileViewedChange } from './file-viewed-change'
+
+interface ViewedToggleProps {
+  path: string
+  viewed: boolean
+  onToggle(change: FileViewedChange): void
+}
+
+export function ViewedToggle({ path, viewed, onToggle }: ViewedToggleProps) {
+  return (
+    <label className="rv-viewed-toggle">
+      <input
+        type="checkbox"
+        checked={viewed}
+        onChange={(event) => onToggle({ path, viewed: event.target.checked })}
+      />
+      Viewed
+    </label>
+  )
+}
