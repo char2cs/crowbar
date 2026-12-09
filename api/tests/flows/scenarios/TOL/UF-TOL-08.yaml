@@ -1,0 +1,52 @@
+id: UF-TOL-08
+surfaces: [api]
+variants: [steady, engine-kill9-turn]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - post:
+      action: home.thread.create
+      args:
+        projectId: "${space.main.id}"
+        id: 7a130000-0000-4000-8000-000000000008
+        provider: claude
+      expect: {status: 201}
+  - id: prompt
+    post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a130000-0000-4000-8000-000000000008
+        text: hello
+        clientRequestId: 7a130000-0000-4000-8000-a00000000008
+      expect: {status: 200}
+  - wait-for:
+      event: chat
+      deadline: 60s
+      match: {/data/id: 7a130000-0000-4000-8000-000000000008, /data/working: true}
+  - wait-for:
+      event: chat
+      deadline: 60s
+      match: {/data/id: 7a130000-0000-4000-8000-000000000008, /data/working: false}
+  - id: turn
+    get:
+      action: home.thread.get
+      args:
+        projectId: "${space.main.id}"
+        id: 7a130000-0000-4000-8000-000000000008
+      expect: {working: false}
+then:
+  - get:
+      action: home.thread.get
+      args:
+        projectId: "${space.main.id}"
+        id: 7a130000-0000-4000-8000-000000000008
+      expect: {id: 7a130000-0000-4000-8000-000000000008, working: false}
+  - get:
+      action: thread.row.list
+      args: {chatId: 7a130000-0000-4000-8000-000000000008, before: 1000, bytes: 262144}
+      contains:
+        /rows:
+          - kind: assistant_text
+            body: {text: "you said: hello"}
