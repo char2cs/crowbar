@@ -14,16 +14,11 @@ func (i Inbound) injected(
 	spec descriptor.InjectedPromptSpec,
 	matched bool,
 ) {
-	origin, matched := i.Origin.MatchInjectedPrompt(prompt)
-	if !matched || origin.Kind != kind {
+	spec, matched = i.origin.MatchInjectedPrompt(prompt)
+	if !matched || spec.Kind != kind {
 		return descriptor.InjectedPromptSpec{}, false
 	}
-	for _, declared := range i.Descriptor.InjectedPrompts {
-		if declared.Kind == kind {
-			return declared, true
-		}
-	}
-	return descriptor.InjectedPromptSpec{}, false
+	return spec, true
 }
 
 func (i Inbound) handedBack(event model.CanonicalEvent) model.CanonicalEvent {
@@ -39,7 +34,7 @@ func (i Inbound) handedBack(event model.CanonicalEvent) model.CanonicalEvent {
 		return event
 	}
 	status := injected.Status.Find(event.Message)
-	resultStatuses := i.Descriptor.EventStatusMap(descriptor.HookSubagentResult)
+	resultStatuses := i.descriptor.EventStatusMap(descriptor.HookSubagentResult)
 	return model.CanonicalEvent{
 		Kind:      descriptor.HookSubagentResult,
 		SessionID: event.SessionID,

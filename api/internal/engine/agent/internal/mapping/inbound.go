@@ -16,8 +16,15 @@ var (
 )
 
 type Inbound struct {
-	Descriptor *descriptor.Descriptor
-	Origin     port.PromptOrigin
+	descriptor *descriptor.Descriptor
+	origin     port.PromptOrigin
+}
+
+func NewInbound(
+	d *descriptor.Descriptor,
+	origin port.PromptOrigin,
+) Inbound {
+	return Inbound{descriptor: d, origin: origin}
 }
 
 func (i Inbound) Parse(
@@ -28,7 +35,7 @@ func (i Inbound) Parse(
 	event model.CanonicalEvent,
 	err error,
 ) {
-	decoded, err := decodeHook(i.Descriptor, raw, channel)
+	decoded, err := decodeHook(i.descriptor, raw, channel)
 	if err != nil {
 		return model.CanonicalEvent{}, err
 	}
@@ -36,7 +43,7 @@ func (i Inbound) Parse(
 	if err != nil {
 		return model.CanonicalEvent{}, err
 	}
-	event = buildEvent(i.Descriptor, canonical, fields, decoded)
+	event = buildEvent(i.descriptor, canonical, fields, decoded)
 	if canonical == descriptor.HookUserPrompt {
 		event = i.endedShell(i.handedBack(event))
 	}
@@ -51,7 +58,7 @@ func (i Inbound) admit(
 	fields descriptor.FieldMap,
 	err error,
 ) {
-	d := i.Descriptor
+	d := i.descriptor
 	if field, owned := foreignField(d, channel, decoded); !owned {
 		return nil, &ForeignConversationError{Field: field}
 	}

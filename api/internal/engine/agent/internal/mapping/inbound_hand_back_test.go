@@ -35,20 +35,20 @@ const singleTaskYAML = `
   status: {pattern: 'status=(?P<v>\w+)'}
 `
 
-type kindOrigin struct {
-	byPrefix map[string]string
+type specOrigin struct {
+	byPrefix map[string]descriptor.InjectedPromptSpec
 }
 
-func (o kindOrigin) MatchInjectedPrompt(prompt string) (
-	origin model.InjectedPrompt,
+func (o specOrigin) MatchInjectedPrompt(prompt string) (
+	spec descriptor.InjectedPromptSpec,
 	matched bool,
 ) {
-	for prefix, kind := range o.byPrefix {
+	for prefix, declared := range o.byPrefix {
 		if strings.HasPrefix(prompt, prefix) {
-			return model.InjectedPrompt{Kind: kind, Needle: prefix}, true
+			return declared, true
 		}
 	}
-	return model.InjectedPrompt{}, false
+	return descriptor.InjectedPromptSpec{}, false
 }
 
 func handBackParse(
@@ -64,11 +64,11 @@ func handBackParse(
 		descriptor.HookSubagentResult: {},
 	})
 	d.InjectedPrompts = prompts
-	origin := kindOrigin{byPrefix: map[string]string{
-		"[hand-back]": descriptor.InjectedPromptSubagentResult,
-		"<task>":      descriptor.InjectedPromptTaskNotification,
-	}}
-	event, err := mapping.Inbound{Descriptor: d, Origin: origin}.Parse(
+	origin := specOrigin{byPrefix: map[string]descriptor.InjectedPromptSpec{}}
+	for _, p := range prompts {
+		origin.byPrefix[p.Needle] = p
+	}
+	event, err := mapping.NewInbound(d, origin).Parse(
 		descriptor.HookUserPrompt,
 		[]byte(`{"prompt":`+quote(message)+`,"session_id":"s1","turn":"t1"}`),
 		descriptor.ChannelHooks,
@@ -113,6 +113,25 @@ func TestInbound_ATaskNotificationNamingOneTaskIdReportsThatShell(t *testing.T) 
 	event := handBackParse(t, singleTaskYAML, "<task> id=z9 status=killed")
 
 	assert.Equal(t, []model.ShellEvent{{ID: "z9", Status: "killed"}}, event.Shells)
+}
+
+func TestInbound_ASecondSpecOfTheSameKindIsTheOneThatMatched(t *testing.T) {
+	const declared = `
+- kind: subagent_result
+  needle: "[first]"
+  scope_id: {pattern: 'first=(?P<v>\w+)'}
+  status: {pattern: 'status=(?P<v>\w+)'}
+  result: {pattern: '(?s)result=(?P<v>.*)$'}
+- kind: subagent_result
+  needle: "[second]"
+  scope_id: {pattern: 'second=(?P<v>\w+)'}
+  status: {pattern: 'status=(?P<v>\w+)'}
+  result: {pattern: '(?s)result=(?P<v>.*)$'}
+`
+	event := handBackParse(t, declared, "[second] second=agent2 first=wrong status=ok result=done")
+
+	assert.Equal(t, descriptor.HookSubagentResult, event.Kind)
+	assert.Equal(t, &model.SubagentEvent{ID: "agent2", Status: "ok", Result: "done"}, event.Subagent)
 }
 
 func TestInbound_AUserPromptThatMatchesNoInjectedDocumentIsUntouched(t *testing.T) {

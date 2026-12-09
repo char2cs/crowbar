@@ -1,6 +1,10 @@
 package mapping_test
 
 import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -270,10 +274,10 @@ func TestParse_AnUngatedEventTakesEveryDeliveryOfTheSameWireHook(t *testing.T) {
 type noOrigin struct{}
 
 func (noOrigin) MatchInjectedPrompt(string) (
-	model.InjectedPrompt,
+	descriptor.InjectedPromptSpec,
 	bool,
 ) {
-	return model.InjectedPrompt{}, false
+	return descriptor.InjectedPromptSpec{}, false
 }
 
 func parseOn(
@@ -285,5 +289,141 @@ func parseOn(
 	model.CanonicalEvent,
 	error,
 ) {
-	return mapping.Inbound{Descriptor: d, Origin: noOrigin{}}.Parse(canonical, raw, channel)
+	return mapping.NewInbound(d, noOrigin{}).Parse(canonical, raw, channel)
+}
+
+const fixtureRoot = "../../../agents/internal/protocol/testdata/fixtures"
+
+type declaredOrigin struct {
+	prompts []descriptor.InjectedPromptSpec
+}
+
+func (o declaredOrigin) MatchInjectedPrompt(prompt string) (
+	generic descriptor.InjectedPromptSpec,
+	matched bool,
+) {
+	body := strings.TrimLeft(prompt, " \t\r\n")
+	if body == "" {
+		return descriptor.InjectedPromptSpec{}, false
+	}
+	inner := unwrapped(body)
+	for _, p := range o.prompts {
+		if !opens(p, body) && !opens(p, inner) {
+			continue
+		}
+		if p.Kind != "" {
+			return p, true
+		}
+		if !matched {
+			generic, matched = p, true
+		}
+	}
+	return generic, matched
+}
+
+func opens(
+	p descriptor.InjectedPromptSpec,
+	text string,
+) bool {
+	if text == "" {
+		return false
+	}
+	if p.Needle != "" {
+		return strings.HasPrefix(text, p.Needle)
+	}
+	return p.Match.Matches(text)
+}
+
+func unwrapped(body string) string {
+	end := strings.IndexByte(body, '>')
+	if end < 0 || !strings.HasPrefix(body, "<") {
+		return ""
+	}
+	if strings.ContainsAny(body[:end], "\r\n") {
+		return ""
+	}
+	return strings.TrimLeft(body[end+1:], " \t\r\n")
+}
+
+func fixturePayload(
+	t *testing.T,
+	d *descriptor.Descriptor,
+	provider string,
+	channel descriptor.Channel,
+	event string,
+	fixture string,
+) []byte {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(fixtureRoot, provider, fixture))
+	require.NoError(t, err)
+	if channel != descriptor.ChannelAPI {
+		return raw
+	}
+	var frame map[string]any
+	require.NoError(t, json.Unmarshal(raw, &frame))
+	params, ok := frame["params"].(map[string]any)
+	require.True(t, ok, fixture)
+	method, _ := frame["method"].(string)
+	if block := d.Events[event].API; block != nil {
+		for k, v := range block.ByWire[method] {
+			params[k] = v
+		}
+	}
+	payload, err := json.Marshal(params)
+	require.NoError(t, err)
+	return payload
+}
+
+func goldenCases(
+	t *testing.T,
+	provider string,
+) (
+	cases map[string]json.RawMessage,
+) {
+	t.Helper()
+	golden, err := os.ReadFile(filepath.Join("testdata", "inbound", provider+".json"))
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(golden, &cases))
+	return cases
+}
+
+func encodedOutcome(
+	event model.CanonicalEvent,
+	err error,
+) []byte {
+	if err != nil {
+		out, _ := json.Marshal(map[string]string{"error": err.Error()})
+		return out
+	}
+	out, _ := json.Marshal(event)
+	return out
+}
+
+func assertGolden(
+	t *testing.T,
+	provider string,
+) {
+	t.Helper()
+	d, err := descriptor.New("").Get(context.Background(), provider, nil)
+	require.NoError(t, err)
+	inbound := mapping.NewInbound(d, declaredOrigin{prompts: d.InjectedPrompts})
+	for key, want := range goldenCases(t, provider) {
+		t.Run(key, func(t *testing.T) {
+			parts := strings.SplitN(key, "/", 4)
+			channel := descriptor.Channel(parts[1])
+			payload := fixturePayload(t, d, provider, channel, parts[2], parts[3])
+
+			event, err := inbound.Parse(parts[2], payload, channel)
+
+			assert.JSONEq(t, string(want), string(encodedOutcome(event, err)))
+		})
+	}
+}
+
+func TestInbound_EveryRecordedFixtureYieldsTheDevelopCanonicalEvent(t *testing.T) {
+	for _, provider := range []string{"claude", "codex"} {
+		t.Run(provider, func(t *testing.T) {
+			assertGolden(t, provider)
+		})
+	}
 }
