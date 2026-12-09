@@ -1,0 +1,92 @@
+import type { DiffScope } from '../types/diff-scope'
+import type { FileOutline } from '../types/file-outline'
+import type { HunkShape } from '../types/hunk-shape'
+import type { ReviewPatch } from '../types/review-patch'
+import type { SearchDiffOptions } from '../types/search-diff-options'
+import type { SearchDiffResult } from '../types/search-diff-result'
+import type { SearchHit } from '../types/search-hit'
+import { callGit, GIT_ACTION } from './git-call'
+
+export const DIFF_VIEW = {
+  files: 'files',
+  outline: 'outline',
+  patch: 'patch',
+  sides: 'sides',
+} as const
+
+type DiffView = (typeof DIFF_VIEW)[keyof typeof DIFF_VIEW]
+
+interface WireFileOutline extends Omit<FileOutline, 'hunks'> {
+  hunks: HunkShape[] | null
+}
+
+interface WirePatch {
+  text: string
+  lines: number
+  truncated: boolean
+}
+
+interface ReviewFileSides {
+  old: string | null
+  new: string | null
+}
+
+function scopeArgs(scope: DiffScope): { workspace: string; commit?: string } {
+  if (!scope.commit) return { workspace: scope.wsId }
+  return { workspace: scope.wsId, commit: scope.commit }
+}
+
+export function diffArgs(scope: DiffScope, view: DiffView, extra: object = {}): object {
+  return { ...scopeArgs(scope), view, ...extra }
+}
+
+export async function getReviewOutline(scope: DiffScope): Promise<FileOutline[]> {
+  const raw = await callGit<WireFileOutline[] | null>(
+    GIT_ACTION.diff,
+    diffArgs(scope, DIFF_VIEW.outline),
+  )
+  return (raw ?? []).map((file) => ({ ...file, hunks: file.hunks ?? [] }))
+}
+
+export async function getReviewPatch(
+  scope: DiffScope,
+  path: string,
+  maxLines?: number,
+): Promise<ReviewPatch> {
+  const limit = maxLines === undefined ? {} : { maxLines }
+  const raw = await callGit<WirePatch>(
+    GIT_ACTION.diff,
+    diffArgs(scope, DIFF_VIEW.patch, { path, ...limit }),
+  )
+  return { patch: raw.text, truncated: raw.truncated }
+}
+
+export async function getReviewFileSides(
+  scope: DiffScope,
+  path: string,
+  oldPath?: string,
+): Promise<ReviewFileSides> {
+  const renamed = oldPath !== undefined && oldPath !== path ? { oldPath } : {}
+  return callGit<ReviewFileSides>(
+    GIT_ACTION.diff,
+    diffArgs(scope, DIFF_VIEW.sides, { path, ...renamed }),
+  )
+}
+
+function definedOptions(opts: SearchDiffOptions = {}): SearchDiffOptions {
+  return Object.fromEntries(
+    Object.entries(opts).filter(([, value]) => value !== undefined && value !== false),
+  )
+}
+
+export async function searchReviewDiff(
+  scope: DiffScope,
+  query: string,
+  opts?: SearchDiffOptions,
+): Promise<SearchDiffResult> {
+  const raw = await callGit<{ hits: SearchHit[] | null; truncated: boolean }>(
+    GIT_ACTION.reviewSearch,
+    { ...scopeArgs(scope), query, ...definedOptions(opts) },
+  )
+  return { hits: raw.hits ?? [], truncated: raw.truncated ?? false }
+}

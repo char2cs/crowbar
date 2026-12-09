@@ -14,17 +14,21 @@
   },
   "dependencies": {
     "@crowbar/pane-sdk": "file:.deps/crowbar-pane-sdk-1.0.0.tgz",
+    "@pierre/diffs": "1.4.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^6.0.5",
     "eslint": "^10.8.1",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.11.0",
+    "jsdom": "^30.0.1",
     "knip": "6.38.0",
     "prettier": "^3.9.6",
     "typescript": "^5.6.0",
