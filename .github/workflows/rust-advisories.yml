@@ -1,0 +1,29 @@
+name: Rust advisories
+
+# Advisories and yanked crates change with the clock, not with a commit, so they cannot gate
+# a pull request: the same lockfile passes one hour and fails the next. A failure of this
+# daily run is the signal to `cargo update -p <crate>`.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  advisories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+      - name: Install Rust toolchain (app/rust-toolchain.toml)
+        working-directory: app
+        run: rustup toolchain install && rustup show active-toolchain
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.22.3
+      - name: cargo-deny advisories (RUSTSEC and yanked)
+        run: cd app && cargo deny check advisories

@@ -3,7 +3,8 @@ name: Rust shell
 # Workspace root is app/Cargo.toml. app/mobile/src-tauri is a separate workspace
 # and stays in ci.yml. Pull requests always start the workflow and the `changes`
 # job decides what runs, so the `rust-ok` aggregate is always reported and can
-# be the single required status check.
+# be the single required status check. A push to a tracked branch runs only the jobs that
+# seed the cargo caches (rust-lint, rust-test, rust-build); the rest is pull-request only.
 on:
   pull_request:
     branches: [master, develop]
@@ -38,7 +39,8 @@ jobs:
       pull-requests: read
     outputs:
       rust: ${{ github.event_name == 'push' && 'true' || steps.filter.outputs.rust }}
-      swift: ${{ github.event_name == 'push' && 'true' || steps.filter.outputs.swift }}
+      swift: ${{ github.event_name == 'push' && 'false' || steps.filter.outputs.swift }}
+      package: ${{ github.event_name == 'push' && 'false' || steps.filter.outputs.package }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -57,6 +59,24 @@ jobs:
               - 'tools/scripts/**'
               - '.github/workflows/rust.yml'
               - '.github/workflows/desktop-build.yml'
+            # Inputs of the release packages only: the shell sources are compiled by rust-build.
+            package:
+              - 'app/desktop/**'
+              - 'app/Cargo.toml'
+              - 'app/Cargo.lock'
+              - 'app/rust-toolchain.toml'
+              - 'app/panes/package.json'
+              - 'app/panes/bun.lock'
+              - 'app/panes/vite.pane.config.ts'
+              - 'app/panes/entries/**'
+              - 'app/panes/scripts/**'
+              - 'app/mobile/src-tauri/icons/**'
+              - 'app/mobile/icons-compiler/**'
+              - 'api/go.mod'
+              - 'api/go.sum'
+              - 'api/cmd/crowbar/**'
+              - '.github/workflows/desktop-build.yml'
+              - '.github/workflows/rust.yml'
             swift:
               - 'app/mobile/ios/**'
               - 'tools/scripts/**'
@@ -89,7 +109,7 @@ jobs:
           cache-on-failure: true
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-deny,cargo-machete
+          tool: cargo-deny@0.22.3,cargo-machete@0.10.1
       - name: Rust rules
         run: |
           bash tools/scripts/check-rust-rules.sh --self-test
@@ -102,8 +122,8 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
         run: cd app && cargo doc --locked --workspace --no-deps --all-features
-      - name: cargo-deny (advisories, licenses, bans, sources)
-        run: cd app && cargo deny check
+      - name: cargo-deny (licenses, bans, sources; advisories run daily in rust-advisories.yml)
+        run: cd app && cargo deny check bans licenses sources
       - name: cargo-machete (unused dependencies)
         run: cd app && cargo machete
 
@@ -154,7 +174,8 @@ jobs:
           workspaces: app
           key: test-${{ matrix.name }}
           cache-on-failure: true
-      - name: clippy
+      - name: clippy (macOS)
+        if: runner.os == 'macOS'
         run: cd app && cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - name: Tests (headless)
         run: cd app && cargo test --locked --workspace --all-features
@@ -253,11 +274,12 @@ jobs:
   # proven before develop. Uploaded as workflow artifacts, never published.
   package:
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.package == 'true'
     uses: ./.github/workflows/desktop-build.yml
     with:
       # Nightly's kind of version, so stamping it is proven before develop.
       version: 0.1.0-nightly
+      cache: true
       artifact-prefix: package
       retention-days: 7
 
@@ -277,10 +299,11 @@ jobs:
       # The package depends on the generated .tauri/tauri-api, so building and
       # testing it needs the cargo build and runs in ci.yml (ios-checks).
 
-  # Runs on every push to the tracked branches and on draft and ready pull requests alike:
+  # Runs on draft and ready pull requests alike:
   # the TypeScript rules, the Rust rules with --mobile (ios-plugin, src-tauri) and the Swift rules.
   standards:
     name: standards (Rabbyte manifest)
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

@@ -13,6 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:coverage:shard": "vitest run --coverage --reporter=default --reporter=blob --coverage.reporter=text-summary --coverage.thresholds.lines=0 --coverage.thresholds.functions=0 --coverage.thresholds.branches=0 --coverage.thresholds.statements=0",
+    "test:coverage:merge": "vitest run --merge-reports --coverage",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "doctor": "react-doctor .",
