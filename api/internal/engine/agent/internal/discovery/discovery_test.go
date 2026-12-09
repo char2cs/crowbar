@@ -19,6 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const catalogueJSON = `{"models":[` +
@@ -161,19 +162,19 @@ func (e *fakeExecutor) set(
 
 type memoryStore struct {
 	mu   sync.Mutex
-	rows map[string]discovery.ManifestSetting
+	rows map[string]model.ManifestSetting
 	err  error
 }
 
 func newMemoryStore() *memoryStore {
-	return &memoryStore{rows: map[string]discovery.ManifestSetting{}}
+	return &memoryStore{rows: map[string]model.ManifestSetting{}}
 }
 
 func (s *memoryStore) FindByKey(
 	_ context.Context,
 	id string,
 ) (
-	*discovery.ManifestSetting,
+	*model.ManifestSetting,
 	error,
 ) {
 	s.mu.Lock()
@@ -190,7 +191,7 @@ func (s *memoryStore) FindByKey(
 
 func (s *memoryStore) Save(
 	_ context.Context,
-	item discovery.ManifestSetting,
+	item model.ManifestSetting,
 ) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
