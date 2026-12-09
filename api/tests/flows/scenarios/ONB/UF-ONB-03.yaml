@@ -1,7 +1,10 @@
 id: UF-ONB-03
 surfaces: [cli, shell]
+given:
+  - engine: {listen: [unix, tls]}
 when:
   - fault: {kind: kill9, on: ready}
+  - clock.advance: 30s
   - fault: {kind: restart}
 then:
   - cli: {args: [pair], exit: 0, stdout: Pairing code}
