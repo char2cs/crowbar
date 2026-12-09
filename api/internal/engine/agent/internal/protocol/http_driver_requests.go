@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -21,13 +20,40 @@ func missing(
 	tmpl string,
 	values map[string]string,
 ) string {
-	placeholder := regexp.MustCompile(`\{([A-Za-z0-9_]+)\}`)
-	for _, m := range placeholder.FindAllStringSubmatch(tmpl, -1) {
-		if _, ok := values[m[1]]; !ok {
-			return m[1]
+	for rest := tmpl; ; {
+		open := strings.IndexByte(rest, '{')
+		if open < 0 {
+			return ""
+		}
+		name, after, closed := strings.Cut(rest[open+1:], "}")
+		if !closed {
+			return ""
+		}
+		if !isPlaceholderName(name) {
+			rest = rest[open+1:]
+			continue
+		}
+		if _, ok := values[name]; !ok {
+			return name
+		}
+		rest = after
+	}
+}
+
+func isPlaceholderName(name string) bool {
+	if name == "" {
+		return false
+	}
+	for _, r := range name {
+		if !isPlaceholderRune(r) {
+			return false
 		}
 	}
-	return ""
+	return true
+}
+
+func isPlaceholderRune(r rune) bool {
+	return r == '_' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9'
 }
 
 func (c *HTTPDriverClient) expandPath(

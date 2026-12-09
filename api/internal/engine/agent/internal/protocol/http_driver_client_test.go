@@ -41,6 +41,42 @@ func TestClose_CancelsStreamAndClosesFrames(t *testing.T) {
 	require.NoError(t, c.Close())
 }
 
+func TestClose_RacingACallThatOpensTheStreamNeverPanicsOrLeaks(t *testing.T) {
+	for range 25 {
+		srv := kit.NewFakeHTTP(t)
+		srv.Route("POST", "/start", 200, `{}`)
+		srv.StreamAt("/events")
+		c := protocol.NewHTTPDriverClient(protocol.HTTPDriverConfig{
+			BaseURL:    srv.URL,
+			Requests:   map[string]protocol.HTTPDriverRequest{"start": {Method: "POST", Path: "/start"}},
+			StreamPath: "/events",
+		})
+		calls := make(chan struct{})
+		go func() {
+			defer close(calls)
+			_, _ = c.Call(t.Context(), "start", nil)
+		}()
+		require.NoError(t, c.Close())
+		<-calls
+		drainUntilClosed(t, c)
+	}
+}
+
+func drainUntilClosed(t *testing.T, c *protocol.HTTPDriverClient) {
+	t.Helper()
+	timeout := time.After(deadline)
+	for {
+		select {
+		case _, ok := <-c.Frames():
+			if !ok {
+				return
+			}
+		case <-timeout:
+			t.Fatal("frames never closed")
+		}
+	}
+}
+
 func TestClose_WithoutAStreamStillClosesFrames(t *testing.T) {
 	c := protocol.NewHTTPDriverClient(protocol.HTTPDriverConfig{BaseURL: "http://127.0.0.1:1"})
 	require.NoError(t, c.Close())

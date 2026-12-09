@@ -104,7 +104,9 @@ func (c *HTTPDriverClient) call(
 func (c *HTTPDriverClient) Frames() <-chan HTTPDriverFrame { return c.frames }
 
 func (c *HTTPDriverClient) Close() error {
+	c.mu.Lock()
 	c.halt.Do(func() { close(c.done) })
+	c.mu.Unlock()
 	c.wg.Wait()
 	c.end.Do(func() { close(c.frames) })
 	return nil
