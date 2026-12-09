@@ -50,15 +50,21 @@ func TestRefusedWriteConstraintLeavesTheReparentRuleAlone(t *testing.T) {
 	requireEqual(t, r.actionIDs(), []string{"git.unlock"})
 }
 
+type failureCase struct {
+	call fake.CallName
+}
+
+func (c failureCase) run(t *testing.T) {
+	r := newRig(t)
+	r.host.Faults.Inject(c.call, fake.NewError(fake.KindFailed, "boom"), 1)
+	if err := r.service.Lock(worktree()); err == nil {
+		t.Fatal("expected the host failure to surface")
+	}
+}
+
 func TestHostFailuresSurface(t *testing.T) {
 	calls := []fake.CallName{fake.CallDecorationsSet, fake.CallConstraintsSet, fake.CallStorageSet}
 	for _, call := range calls {
-		t.Run(string(call), func(t *testing.T) {
-			r := newRig(t)
-			r.host.Faults.Inject(call, fake.NewError(fake.KindFailed, "boom"), 1)
-			if err := r.service.Lock(worktree()); err == nil {
-				t.Fatal("expected the host failure to surface")
-			}
-		})
+		t.Run(string(call), failureCase{call: call}.run)
 	}
 }

@@ -47,5 +47,5 @@ func TestCheckStillRefusesAfterProtectionIsLifted(t *testing.T) {
 	r := newRig(t)
 	requireNoError(t, r.service.SyncProtected(worktree()))
 	requireNoError(t, r.service.SyncUnprotected(worktree()))
-	requireAs[lock.RefusedError](t, r.service.Check(ownerKey, lock.Remove))
+	requireEqual(t, requireAs[lock.RefusedError](t, r.service.Check(ownerKey, lock.Remove)).Operation, lock.Remove)
 }
