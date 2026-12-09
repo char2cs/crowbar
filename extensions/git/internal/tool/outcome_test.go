@@ -1,0 +1,21 @@
+package tool_test
+
+import (
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool"
+)
+
+func TestFinishedToolsAnswerWithPlainTextOnly(t *testing.T) {
+	for _, name := range []string{tool.NameList, tool.NameScope} {
+		t.Run(name, func(t *testing.T) {
+			outcome, err := newRig().call(name, `{}`)
+			equal(t, nil, err)
+			equal(t, "", outcome.WaitID)
+			equal(t, false, outcome.Result.IsError)
+			equal(t, []guest.Image(nil), outcome.Result.Images)
+			equal(t, true, outcome.Result.Text != "")
+		})
+	}
+}
