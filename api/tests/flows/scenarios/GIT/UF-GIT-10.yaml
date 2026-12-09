@@ -1,0 +1,83 @@
+id: UF-GIT-10
+surfaces: [api]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-merge]
+given:
+  - space: main
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
+when:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id, importId: /operation/id}
+  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${importId}", /data/state: succeeded}}
+  - get:
+      action: repo.workspace.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 200}
+    capture: {rootWorkspaceId: /0/id}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-001000000001
+        workspaceId: "${rootWorkspaceId}"
+        provider: claude
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-001000000002
+        provider: claude
+        ownWorktree: true
+        branch: feature/merge
+        parentId: 7a130000-0000-4000-8000-001000000001
+      expect: {status: 201}
+    capture: {workspaceId: /workspaceId}
+  - post:
+      action: document.put
+      args:
+        workspaceId: "${workspaceId}"
+        path: merged.txt
+        content: changed
+      expect: {status: 200}
+  - post:
+      action: chat.git.stage
+      args:
+        chatId: 7a130000-0000-4000-8000-001000000002
+        paths: [merged.txt]
+      expect: {status: 200}
+  - post:
+      action: chat.git.commit
+      args:
+        chatId: 7a130000-0000-4000-8000-001000000002
+        subject: add merged.txt
+      expect: {status: 200}
+  - id: merge
+    post:
+      action: thread.merge-into-parent
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-001000000002
+        strategy: merge
+      expect: {status: 202}
+    capture: {operationId: /operation/id}
+  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${operationId}", /data/state: succeeded}}
+then:
+  - get:
+      action: chat.git.log
+      args: {chatId: 7a130000-0000-4000-8000-001000000001}
+      expect: {status: 200}
+  - get:
+      action: operation.delete
+      args: {id: "${operationId}"}
+      expect: {id: "${operationId}", state: succeeded}

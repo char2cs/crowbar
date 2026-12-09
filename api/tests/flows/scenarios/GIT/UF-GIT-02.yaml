@@ -1,0 +1,45 @@
+id: UF-GIT-02
+surfaces: [api]
+variants: [steady, ext-off, ext-on-after-off, ext-crash, engine-kill9-retry]
+given:
+  - space: main
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
+when:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id, importId: /operation/id}
+  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${importId}", /data/state: succeeded}}
+  - get:
+      action: thread.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {/1/worktree/provisioning: placeholder}
+    capture: {holderChatId: /1/id}
+  - id: retry
+    post:
+      action: thread.retry-provision
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: "${holderChatId}"
+      expect: {status: 202}
+    capture: {operationId: /operation/id}
+  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${operationId}", /data/state: failed}}
+then:
+  - get:
+      action: thread.get
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: "${holderChatId}"
+      expect: {/worktree/provisioning: placeholder}
+  - get:
+      action: operation.delete
+      args: {id: "${operationId}"}
+      expect: {id: "${operationId}", state: failed}

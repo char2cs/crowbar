@@ -1,0 +1,65 @@
+id: UF-GIT-03
+surfaces: [api]
+variants: [steady, ext-off, ext-on-after-off, ext-crash]
+given:
+  - space: main
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
+when:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id, importId: /operation/id}
+  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${importId}", /data/state: succeeded}}
+  - get:
+      action: repo.workspace.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 200}
+    capture: {rootWorkspaceId: /0/id}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-000300000001
+        workspaceId: "${rootWorkspaceId}"
+        provider: claude
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-000300000002
+        provider: claude
+        ownWorktree: true
+        branch: feature/status
+        parentId: 7a130000-0000-4000-8000-000300000001
+      expect: {status: 201}
+    capture: {workspaceId: /workspaceId}
+  - post:
+      action: document.put
+      args:
+        workspaceId: "${workspaceId}"
+        path: file-1.txt
+        content: changed
+      expect: {status: 200}
+  - get:
+      action: chat.git.status
+      args: {chatId: 7a130000-0000-4000-8000-000300000002}
+      expect: {status: 200}
+    capture: {branch: /branch}
+  - get:
+      action: chat.git.diff
+      args: {chatId: 7a130000-0000-4000-8000-000300000002}
+      expect: {status: 200}
+then:
+  - get:
+      action: chat.git.status
+      args: {chatId: 7a130000-0000-4000-8000-000300000002}
+      expect: {status: 200}
