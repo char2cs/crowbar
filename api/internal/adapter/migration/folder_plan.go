@@ -194,6 +194,7 @@ func (p folderPlan) items() (
 		if err != nil {
 			return nil, err
 		}
+		item.counts = withRehung(item.counts, row)
 		items = append(items, item)
 	}
 	return orderedOwnedItems(items), nil

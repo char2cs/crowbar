@@ -76,6 +76,7 @@ func pendingLegacyHome(
 			{ID: "t1", RepoID: "r2", ProjectID: "p2", Branch: "gone", Status: domain.WorkspaceStatusDeleted, WorktreePath: filepath.Join(live, "t1"), Provisioning: domain.WorkspaceProvisioned},
 			{ID: "t2", RepoID: "r2", ProjectID: "p2", Branch: "shared", Status: domain.WorkspaceStatusDeleted, Provisioning: domain.WorkspacePlaceholder},
 			{ID: "t3", RepoID: "r2", ProjectID: "p2", Branch: "bare", Status: domain.WorkspaceStatusDeleted, Provisioning: domain.WorkspaceProvisioned},
+			{ID: "t4", RepoID: "r2", ProjectID: "p2", Branch: "stray", Status: domain.WorkspaceStatusDeleted, Provisioning: domain.WorkspaceProvisioned},
 			{ID: "w1", RepoID: "r2", ProjectID: "p2", Branch: "feat", WorktreePath: filepath.Join(live, "w1"), Provisioning: domain.WorkspaceProvisioned},
 		},
 		Nodes: []tree.Node{
@@ -85,6 +86,7 @@ func pendingLegacyHome(
 			{ID: "t2", Kind: tree.KindWorkspace, ParentID: "r2", Order: 1},
 			{ID: "t3", Kind: tree.KindWorkspace, ParentID: "r2", Order: 2},
 			{ID: "w1", Kind: tree.KindWorkspace, ParentID: "r2", Order: 3},
+			{ID: "t4", Kind: tree.KindWorkspace, ParentID: "ghost", Order: 4},
 		},
 	}
 }
@@ -150,7 +152,8 @@ func TestPendingImpl_CountsWhatItCarried(t *testing.T) {
 	require.NotNil(t, report.Last)
 	assert.Equal(t, int64(1), report.Last.Counts["deleting_projects"])
 	assert.Equal(t, int64(1), report.Last.Counts["deleting_repos"])
-	assert.Equal(t, int64(3), report.Last.Counts["tombstones"])
+	assert.Equal(t, int64(4), report.Last.Counts["tombstones"])
+	assert.Equal(t, int64(1), report.Last.Counts["rehung"])
 	assert.Equal(t, int64(1), report.Last.Counts["discards"])
 }
 

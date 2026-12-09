@@ -52,7 +52,7 @@ func folderItems(
 	for _, row := range rows {
 		s, placed := owner[row.ID]
 		if !placed {
-			items = append(items, skippedItem(row.ID))
+			items = append(items, skippedItem(row))
 			continue
 		}
 		made, err := sf.build(row, s, parents)
@@ -118,7 +118,7 @@ func (sf spaceFolders) build(
 	}
 	f.Order = n.Order
 	f.Style.Label = cmp.Or(sf.folders[row.ID].Name, n.Name, row.ID)
-	return spaceFolder{folder: f, unknown: row.Class == ClassUnknown}, nil
+	return spaceFolder{folder: f, unknown: row.Class == ClassUnknown, rehung: row.Fate == FateRehungToRoot}, nil
 }
 
 func orderedFolderItems(
@@ -175,9 +175,13 @@ func folderItemOf(
 	if b.unknown {
 		label = countUnknownShape
 	}
+	counts := migrate.Counts{label: 1}
+	if b.rehung {
+		counts[countRehung] = 1
+	}
 	return spaceItem{
 		key:    folderKeyPrefix + b.folder.ID,
-		counts: migrate.Counts{label: 1},
+		counts: counts,
 		put: func(
 			ctx context.Context,
 			session SpaceSession,
@@ -188,9 +192,9 @@ func folderItemOf(
 }
 
 func skippedItem(
-	id string,
+	row LegacyRow,
 ) (
 	item spaceItem,
 ) {
-	return spaceItem{key: skippedKeyPrefix + id, counts: migrate.Counts{countSkipped: 1}}
+	return spaceItem{key: skippedKeyPrefix + row.ID, counts: withRehung(migrate.Counts{countSkipped: 1}, row)}
 }

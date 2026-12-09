@@ -93,7 +93,7 @@ func newThreadsCorpus(
 		{ID: "c1", Workspace: "dw1", Placement: tree.Placement{ParentID: "dw1", Order: 0}},
 		{ID: "c2", Workspace: "w1", Placement: tree.Placement{ParentID: "w1", Order: 0}},
 		{ID: "c3", Workspace: "w3", Placement: tree.Placement{ParentID: "w3", Order: 2}},
-		{ID: "c4", Workspace: "dw1", Placement: tree.Placement{ParentID: "dw1", Order: 8}},
+		{ID: "c4", Workspace: "dw1", Placement: tree.Placement{ParentID: "gone", Order: 8}},
 		{ID: "c5", Workspace: "w1", Placement: tree.Placement{ParentID: "c2", Order: 1}},
 		{ID: "c6", Workspace: "w1", Placement: tree.Placement{ParentID: "c5", Order: 0}},
 		{ID: "c7", Workspace: "home1", Placement: tree.Placement{ParentID: "home1", Order: 3}},
@@ -144,6 +144,7 @@ func TestThreadsImpl_CountsWhatItWroteAndWhatItSkipped(t *testing.T) {
 	assert.Equal(t, migrate.Counts{
 		"threads":          11,
 		"placements":       11,
+		"rehung":           1,
 		"tombstoned_chats": 1,
 		"unplaced_chats":   1,
 	}, report.Last.Counts)
