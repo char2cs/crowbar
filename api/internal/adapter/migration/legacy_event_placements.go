@@ -1,10 +1,13 @@
 package migration
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
 
 	"github.com/char2cs/asynx"
 	asynxModels "github.com/char2cs/asynx/models"
@@ -12,18 +15,20 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
+const legacyTreeSchema = 1
+
 type legacyEventPlacements struct {
 	chats legacyLog[legacyChatDoc]
-	nodes legacyLog[legacyNodeDoc]
+	tree  legacyLog[tree.Tree]
 }
 
 func NewLegacyEventPlacements(
 	chatLogPath string,
-	nodeLogPath string,
-) LegacyPlacements {
+	treeLogPath string,
+) LegacyTreePlacements {
 	return &legacyEventPlacements{
 		chats: legacyLog[legacyChatDoc]{path: chatLogPath, upcast: keepChatPlacement},
-		nodes: legacyLog[legacyNodeDoc]{path: nodeLogPath},
+		tree:  legacyLog[tree.Tree]{path: treeLogPath, upcast: keepTreeSchema},
 	}
 }
 
@@ -64,24 +69,74 @@ func (p *legacyEventPlacements) Nodes(
 	nodes []tree.Node,
 	err error,
 ) {
-	err = p.nodes.replay(ctx, func(
+	trees, err := p.trees(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, t := range trees {
+		nodes = slices.AppendSeq(nodes, maps.Values(t.Nodes))
+	}
+	slices.SortFunc(nodes, compareNodes)
+	return nodes, nil
+}
+
+func (p *legacyEventPlacements) Folders(
+	ctx context.Context,
+) (
+	folders []tree.Folder,
+	err error,
+) {
+	trees, err := p.trees(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, t := range trees {
+		folders = slices.AppendSeq(folders, maps.Values(t.Folders))
+	}
+	slices.SortFunc(folders, compareFolders)
+	return folders, nil
+}
+
+func (p *legacyEventPlacements) trees(
+	ctx context.Context,
+) (
+	trees []tree.Tree,
+	err error,
+) {
+	err = p.tree.replay(ctx, func(
 		ctx context.Context,
 		id string,
-		ax asynx.Asynx[legacyNodeDoc],
+		ax asynx.Asynx[tree.Tree],
 	) error {
-		doc, getErr := ax.Get(ctx, id)
+		t, getErr := ax.Get(ctx, id)
 		if errors.Is(getErr, asynxModels.ErrNotFound) {
 			return nil
 		}
 		if getErr != nil {
-			return fmt.Errorf("migration: node %s: %w", id, getErr)
+			return fmt.Errorf("migration: tree %s: %w", id, getErr)
 		}
-		kind, kindErr := tree.KindOf(doc.Kind)
-		if kindErr != nil {
-			return fmt.Errorf("migration: node %s: %w", id, kindErr)
-		}
-		nodes = append(nodes, tree.Node{ID: doc.ID, Kind: kind, ParentID: doc.ParentID, Order: doc.Order})
+		trees = append(trees, t)
 		return nil
 	})
-	return nodes, err
+	return trees, err
+}
+
+func keepTreeSchema(
+	builder *asynx.Builder[tree.Tree],
+) {
+	builder.WithSchemaVersion(legacyTreeSchema)
+}
+
+func compareNodes(
+	a tree.Node,
+	b tree.Node,
+) int {
+	return cmp.Compare(a.ID, b.ID)
+}
+
+func compareFolders(
+	a tree.Folder,
+	b tree.Folder,
+) int {
+	return cmp.Compare(a.ID, b.ID)
 }

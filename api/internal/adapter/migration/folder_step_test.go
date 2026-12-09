@@ -30,6 +30,7 @@ type recordedFolders struct {
 	threads     map[domain.ThreadID]migration.FolderThread
 	failAt      string
 	failOnce    bool
+	failMint    bool
 }
 
 func newRecordedFolders() *recordedFolders {
@@ -77,6 +78,10 @@ func (r *recordedFolders) MintThread(
 	_ context.Context,
 	thread migration.FolderThread,
 ) error {
+	if r.failMint {
+		r.failMint = false
+		return errFolderRefused
+	}
 	r.puts = append(r.puts, "thread:"+thread.ID.String())
 	r.threads[thread.ID] = thread
 	return nil
@@ -324,4 +329,24 @@ func TestFoldersImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, counts)
 	assert.Empty(t, written.puts)
+}
+
+func TestFoldersImpl_ARerunAfterAFailureBetweenAFolderAndItsThreadWritesNothingTwice(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	corpus := newFoldersCorpus(t, h)
+	written := newRecordedFolders()
+	written.failMint = true
+
+	var halt *migrate.Halt
+	require.ErrorAs(t, runFolders(t, h, corpus.home, corpus.chats, written), &halt)
+
+	require.NoError(t, runFolders(t, h, corpus.home, corpus.chats, written))
+
+	seen := map[string]int{}
+	for _, put := range written.puts {
+		seen[put]++
+	}
+	for put, n := range seen {
+		assert.Equal(t, 1, n, put)
+	}
 }

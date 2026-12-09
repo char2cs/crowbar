@@ -9,6 +9,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 )
 
+const folderPutSuffix = "#folder"
+
 type folderStep struct {
 	source      SpaceSource
 	chats       FolderChats
@@ -80,7 +82,7 @@ func writeFolderItem(
 	if cp.Done(item.key) {
 		return nil
 	}
-	if err := putFolderItem(ctx, session, item); err != nil {
+	if err := putFolderItem(ctx, session, cp, item.key, item); err != nil {
 		return fmt.Errorf("migration: folders: write %s: %w", item.key, err)
 	}
 	if err := cp.Mark(item.key, item.counts); err != nil {
@@ -92,16 +94,35 @@ func writeFolderItem(
 func putFolderItem(
 	ctx context.Context,
 	session FolderSession,
+	cp *migrate.Checkpoints,
+	scope string,
 	item folderItem,
 ) error {
 	if item.folder.ID == "" {
+		return nil
+	}
+	if err := putFolderOnce(ctx, session, cp, scope, item); err != nil {
+		return err
+	}
+	return mintFolderThread(ctx, session, item)
+}
+
+func putFolderOnce(
+	ctx context.Context,
+	session FolderSession,
+	cp *migrate.Checkpoints,
+	scope string,
+	item folderItem,
+) error {
+	key := scope + folderPutSuffix
+	if cp.Done(key) {
 		return nil
 	}
 	write := FolderWrite{Folder: item.folder, Allocation: item.allocation, Image: item.icon}
 	if err := session.PutFolder(ctx, write); err != nil {
 		return err
 	}
-	return mintFolderThread(ctx, session, item)
+	return cp.Mark(key, migrate.Counts{})
 }
 
 func mintFolderThread(

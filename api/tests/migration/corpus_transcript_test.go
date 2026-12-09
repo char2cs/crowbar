@@ -47,7 +47,7 @@ func TestAttachmentsStayWhereTheirTranscriptNamesThem(t *testing.T) {
 func TestRelayAndPromptFilesSitBesideTheirChat(t *testing.T) {
 	t.Parallel()
 	home, counts := smallCorpus(t)
-	for _, kind := range []string{"relay", "prompts"} {
+	for _, kind := range []string{"relay", "prompt-requests"} {
 		files, err := filepath.Glob(filepath.Join(home, "chats", "*", kind, "*"))
 		require.NoError(t, err)
 		require.Len(t, files, counts.RelayFiles, kind)

@@ -3,34 +3,21 @@ package migration_test
 import (
 	"context"
 	"crypto/sha256"
-	"database/sql"
 	"encoding/json"
-	"errors"
 	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
 	"runtime/debug"
-	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"gorm.io/gorm"
 
 	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
-	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/domain/tree"
-	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 	"github.com/char2cs/crowbar/api/tests/migration"
 )
 
@@ -44,489 +31,23 @@ const (
 	relayDir        = "relay"
 	terminalDir     = "terminal"
 	bufferSuffix    = ".buf"
-	handoffPrefix   = "handoff:"
-	handoffLocks    = "locks/"
-	handoffMoves    = "move/"
-	homeToken       = "<home>"
-	treeNodes       = "nodes"
-	treeFolders     = "folders"
+	sharedMemory    = "/dev/shm"
 )
-
-var errKilled = errors.New("killed at a durable write")
-
-type rig struct {
-	puts   map[string]int
-	values map[string][]byte
-	seen   int
-	killAt int
-}
-
-func newRig() *rig {
-	return &rig{puts: map[string]int{}, values: map[string][]byte{}}
-}
-
-func (r *rig) put(
-	key string,
-) error {
-	r.seen++
-	if r.seen == r.killAt {
-		return errKilled
-	}
-	r.puts[key]++
-	return nil
-}
-
-func (r *rig) keys(
-	prefix string,
-) (
-	found []string,
-) {
-	for key := range r.puts {
-		if strings.HasPrefix(key, prefix) {
-			found = append(found, key)
-		}
-	}
-	return found
-}
-
-func (r *rig) Put(
-	_ context.Context,
-	key string,
-	value []byte,
-) error {
-	r.values[key] = value
-	return r.put(handoffPrefix + key)
-}
-
-func (r *rig) Move(
-	_ context.Context,
-	thread domain.ThreadID,
-	_ string,
-) error {
-	return r.put("move:" + thread.String())
-}
-
-func (r *rig) PutFolder(
-	_ context.Context,
-	write legacy.FolderWrite,
-) error {
-	return r.put("folder:" + write.Folder.ID)
-}
-
-func (r *rig) MintThread(
-	_ context.Context,
-	thread legacy.FolderThread,
-) error {
-	return r.put("minted:" + thread.ID.String())
-}
-
-func (r *rig) PutThread(
-	_ context.Context,
-	write legacy.ThreadWrite,
-) error {
-	return r.put("thread:" + write.Record.ID.String())
-}
-
-func (r *rig) PutOperation(
-	_ context.Context,
-	op operation.Operation,
-) error {
-	return r.put("operation:" + string(op.State) + ":" + op.ID)
-}
-
-func (r *rig) DropLegacy(
-	context.Context,
-) error {
-	return r.put("drop-legacy")
-}
-
-func (r *rig) Close() error {
-	return nil
-}
-
-type spaceSession struct {
-	*rig
-}
-
-func (s spaceSession) PutSpace(
-	_ context.Context,
-	sp space.Space,
-) error {
-	return s.put("space:" + sp.ID)
-}
-
-func (s spaceSession) PutFolder(
-	_ context.Context,
-	f folder.Folder,
-) error {
-	return s.put("user-folder:" + f.ID)
-}
-
-type opener[S any] struct {
-	session S
-}
-
-func (o opener[S]) Open(
-	context.Context,
-	home.Home,
-) (
-	S,
-	error,
-) {
-	return o.session, nil
-}
-
-type clock struct{}
-
-func (clock) Now() time.Time {
-	return time.Date(2026, time.December, 8, 9, 0, 0, 0, time.UTC)
-}
-
-type legacyWorld struct {
-	snapshot legacy.LegacySnapshot
-	records  legacy.LegacyRecords
-	chats    []domain.Chat
-	ledgers  map[string][]ledger.Row
-	ops      []domain.Operation
-}
-
-func (w legacyWorld) Snapshot(
-	context.Context,
-	home.Home,
-) (
-	legacy.LegacySnapshot,
-	error,
-) {
-	return w.snapshot, nil
-}
-
-func (w legacyWorld) Chats(
-	context.Context,
-	home.Home,
-) (
-	[]domain.Chat,
-	error,
-) {
-	return w.chats, nil
-}
-
-func (w legacyWorld) Rows(
-	_ context.Context,
-	chatID string,
-) (
-	[]ledger.Row,
-	error,
-) {
-	return w.ledgers[chatID], nil
-}
-
-func (w legacyWorld) Operations(
-	context.Context,
-	home.Home,
-) (
-	[]domain.Operation,
-	error,
-) {
-	return w.ops, nil
-}
-
-type cachedPlacements struct {
-	home legacy.LegacyHome
-}
-
-func (c cachedPlacements) Chats(
-	context.Context,
-) (
-	chats []legacy.LegacyChat,
-	unread []string,
-	err error,
-) {
-	return c.home.Chats, c.home.UnreadChats, nil
-}
-
-func (c cachedPlacements) Nodes(
-	context.Context,
-) (
-	nodes []tree.Node,
-	err error,
-) {
-	return c.home.Nodes, nil
-}
-
-type corpusTrees struct {
-	legacy.LegacyPlacements
-	path string
-}
-
-func (c corpusTrees) Nodes(
-	ctx context.Context,
-) (
-	[]tree.Node,
-	error,
-) {
-	return treeRows[tree.Node](ctx, c.path, treeNodes)
-}
-
-func (c corpusTrees) Folders(
-	ctx context.Context,
-) (
-	[]tree.Folder,
-	error,
-) {
-	return treeRows[tree.Folder](ctx, c.path, treeFolders)
-}
-
-const treeQuery = `SELECT item.value FROM events,
-	json_each(events.data, '$.patches') AS patch,
-	json_each(json_extract(patch.value, '$.value')) AS item
-	WHERE json_extract(patch.value, '$.path') = ?
-	ORDER BY json_extract(item.value, '$.id')`
-
-func treeRows[T any](
-	ctx context.Context,
-	file string,
-	field string,
-) (
-	items []T,
-	err error,
-) {
-	db, err := sql.Open("sqlite", file)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { err = errors.Join(err, db.Close()) }()
-	rows, err := db.QueryContext(ctx, treeQuery, "/"+field)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { err = errors.Join(err, rows.Close()) }()
-	for rows.Next() {
-		var item T
-		var data []byte
-		if err = rows.Scan(&data); err != nil {
-			return nil, err
-		}
-		if err = json.Unmarshal(data, &item); err != nil {
-			return nil, err
-		}
-		items = append(items, item)
-	}
-	return items, rows.Err()
-}
-
-func readWorld(
-	t *testing.T,
-	h home.Home,
-) (
-	w legacyWorld,
-) {
-	t.Helper()
-	state := filepath.Join(h.Root(), "state")
-	view := openGorm(t, filepath.Join(state, "view.db"))
-	trees := corpusTrees{
-		LegacyPlacements: legacy.NewLegacyEventPlacements(
-			filepath.Join(state, "events", "agent_chat.db"),
-			filepath.Join(state, "events", "node.db"),
-		),
-		path: filepath.Join(state, "events", "tree.db"),
-	}
-	w.records = legacy.NewLegacyStoreRecords(view, openGorm(t, filepath.Join(state, "store", "workspace.db")))
-	snapshot, err := legacy.ReadLegacy(t.Context(), legacy.LegacySources{Records: w.records, Placements: trees, Folders: trees})
-	require.NoError(t, err)
-	w.snapshot = snapshot
-	require.NoError(t, view.WithContext(t.Context()).Find(&w.ops).Error)
-	w.chats = readChats(t, filepath.Join(state, "store", "agent_chat.db"))
-	w.ledgers = readLedgers(t, filepath.Join(state, "store", "chat_ledger.db"))
-	return w
-}
-
-func openGorm(
-	t *testing.T,
-	file string,
-) *gorm.DB {
-	t.Helper()
-	db, err := storesqlite.OpenDB(file)
-	require.NoError(t, err)
-	t.Cleanup(func() {
-		sqlDB, dbErr := db.DB()
-		require.NoError(t, dbErr)
-		require.NoError(t, sqlDB.Close())
-	})
-	return db
-}
-
-func readChats(
-	t *testing.T,
-	file string,
-) (
-	chats []domain.Chat,
-) {
-	t.Helper()
-	for _, data := range texts(t, file, "SELECT data FROM agent_chats_read ORDER BY id") {
-		var chat domain.Chat
-		require.NoError(t, json.Unmarshal([]byte(data), &chat))
-		chats = append(chats, chat)
-	}
-	return chats
-}
-
-func readLedgers(
-	t *testing.T,
-	file string,
-) (
-	rows map[string][]ledger.Row,
-) {
-	t.Helper()
-	rows = map[string][]ledger.Row{}
-	found, err := openRead(t, file).QueryContext(t.Context(),
-		"SELECT chat_id, seq, kind, turn_id, scope, at, body FROM chat_ledger ORDER BY chat_id, seq")
-	require.NoError(t, err)
-	defer func() { require.NoError(t, found.Close()) }()
-	for found.Next() {
-		var row ledger.Row
-		var kind string
-		var at int64
-		var body []byte
-		require.NoError(t, found.Scan(&row.ChatID, &row.Seq, &kind, &row.TurnID, &row.Scope, &at, &body))
-		row.Kind, row.At, row.Body = ledger.Kind(kind), time.UnixMicro(at).UTC(), body
-		rows[row.ChatID] = append(rows[row.ChatID], row)
-	}
-	require.NoError(t, found.Err())
-	return rows
-}
-
-func (w legacyWorld) impls(
-	r *rig,
-) (
-	impls migrate.Impls,
-) {
-	impls = legacy.Impls()
-	impls[legacy.StepSpaces] = legacy.SpacesImpl(w, opener[legacy.SpaceSession]{spaceSession{r}})
-	impls[legacy.StepFolders] = chain(
-		legacy.FoldersImpl(w, w, opener[legacy.FolderSession]{r}),
-		legacy.PendingImpl(w, w, opener[legacy.PendingSession]{r}, clock{}),
-	)
-	impls[legacy.StepThreads] = legacy.ThreadsImpl(w, w, opener[legacy.ThreadSession]{r})
-	impls[legacy.StepSplitViewDB] = legacy.SplitImpl()
-	impls[legacy.StepThreadData] = legacy.ThreadDataImpl()
-	impls[legacy.StepHandOff] = chain(
-		legacy.HandoffImpl(legacy.HandoffSources{Records: w.records, Placements: cachedPlacements{w.snapshot.Home}, Ledger: w, Store: r}),
-		legacy.MoveImpl(w, w, w, r),
-	)
-	impls[legacy.StepDrop] = legacy.DropImpl(w, opener[legacy.DropSession]{r})
-	return impls
-}
-
-func chain(
-	impls ...migrate.Impl,
-) migrate.Impl {
-	return migrate.Impl{Apply: func(
-		ctx context.Context,
-		env migrate.Env,
-		cp *migrate.Checkpoints,
-	) (
-		migrate.Counts,
-		error,
-	) {
-		return applyAll(ctx, env, cp, impls)
-	}}
-}
-
-func applyAll(
-	ctx context.Context,
-	env migrate.Env,
-	cp *migrate.Checkpoints,
-	impls []migrate.Impl,
-) (
-	total migrate.Counts,
-	err error,
-) {
-	total = migrate.Counts{}
-	for _, impl := range impls {
-		counts, applyErr := impl.Apply(ctx, env, cp)
-		if applyErr != nil {
-			return nil, applyErr
-		}
-		total.Add(counts)
-	}
-	return total, nil
-}
-
-type upgrade struct {
-	home  home.Home
-	want  migration.CorpusCounts
-	world legacyWorld
-	rig   *rig
-}
-
-func upgradeOf(
-	t *testing.T,
-	threads int,
-) upgrade {
-	t.Helper()
-	root, want := generated(t, migration.CorpusSpec{Seed: corpusSeed, Threads: threads})
-	h, err := home.At(root)
-	require.NoError(t, err)
-	return upgrade{home: h, want: want, world: readWorld(t, h), rig: newRig()}
-}
-
-func (u upgrade) run(
-	t *testing.T,
-) error {
-	t.Helper()
-	return u.runWithin(t.Context(), t)
-}
-
-func (u upgrade) runWithin(
-	ctx context.Context,
-	t *testing.T,
-) error {
-	t.Helper()
-	sess, err := legacy.Begin(ctx, u.home, migrate.Options{Version: "v-test"})
-	require.NoError(t, err)
-	defer func() { require.NoError(t, sess.Close()) }()
-	return sess.RunPreOpen(ctx, u.world.impls(u.rig))
-}
-
-func (u upgrade) reported(
-	t *testing.T,
-) (
-	counts legacy.ReportCounts,
-) {
-	t.Helper()
-	total := migrate.Counts{}
-	for _, runs := range migratetest.Applied(t, u.home) {
-		for _, step := range runs {
-			total.Add(step)
-		}
-	}
-	counts, err := legacy.ReportCountsOf(total, u.world.snapshot)
-	require.NoError(t, err)
-	return counts
-}
-
-func (u upgrade) keys() (
-	keys []string,
-) {
-	for key := range u.rig.puts {
-		keys = append(keys, strings.ReplaceAll(key, u.home.Root(), homeToken))
-	}
-	slices.Sort(keys)
-	return keys
-}
 
 type tallies struct {
 	Threads, Folders, Placements, Rehung, Skipped, Flattened int64
 }
 
-func (u upgrade) expected() tallies {
+func expected(
+	u migration.Migration,
+) tallies {
 	return tallies{
-		Threads:    int64(u.want.Threads),
-		Folders:    int64(u.want.Folders + u.want.UserFolders),
-		Placements: int64(u.want.Placements),
-		Rehung:     int64(u.want.Rehung),
-		Skipped:    int64(u.want.Skipped + u.want.DroppedOrphans),
-		Flattened:  int64(u.want.Flattened),
+		Threads:    int64(u.Want.Threads),
+		Folders:    int64(u.Want.Folders + u.Want.UserFolders),
+		Placements: int64(u.Want.Placements),
+		Rehung:     int64(u.Want.Rehung),
+		Skipped:    int64(u.Want.Skipped + u.Want.DroppedOrphans),
+		Flattened:  int64(u.Want.Flattened),
 	}
 }
 
@@ -537,11 +58,11 @@ func talliesOf(
 }
 
 func TestMigration_CountsMatchBeforeAndAfter(t *testing.T) {
-	u := upgradeOf(t, smallThreads)
+	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
 
-	require.NoError(t, u.run(t))
+	require.NoError(t, u.Run(t.Context(), t))
 
-	assert.Equal(t, u.expected(), talliesOf(u.reported(t)))
+	assert.Equal(t, expected(u), talliesOf(u.Reported(t)))
 }
 
 type fileMove struct {
@@ -570,12 +91,12 @@ func moveOf(
 }
 
 func TestMigration_ThreadDataSurvivesTheMove(t *testing.T) {
-	u := upgradeOf(t, smallThreads)
-	before := digest(t, u.home.Root())
+	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+	before := digest(t, u.Home.Root())
 
-	require.NoError(t, u.run(t))
+	require.NoError(t, u.Run(t.Context(), t))
 
-	after := digest(t, u.home.Root())
+	after := digest(t, u.Home.Root())
 	seen := map[string]int{}
 	for rel, sum := range before {
 		move, ok := moveOf(rel)
@@ -587,32 +108,33 @@ func TestMigration_ThreadDataSurvivesTheMove(t *testing.T) {
 		assert.Equal(t, move.kept, after[rel] == sum, "%s kept=%v", rel, move.kept)
 	}
 	assert.Equal(t, map[string]int{
-		attachmentsDir: u.want.Attachments,
-		relayDir:       u.want.RelayFiles,
-		terminalDir:    u.want.TerminalBuffers,
+		attachmentsDir: u.Want.Attachments,
+		relayDir:       u.Want.RelayFiles,
+		terminalDir:    u.Want.TerminalBuffers,
 	}, seen)
 }
 
 func TestMigration_TranscriptsPointAtThreads(t *testing.T) {
-	u := upgradeOf(t, smallThreads)
+	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
 
-	require.NoError(t, u.run(t))
+	require.NoError(t, u.Run(t.Context(), t))
 
-	agents := filepath.Join(u.home.Root(), "state", "store", "agents.db")
+	agents := filepath.Join(u.Home.Root(), "state", "store", "agents.db")
 	refs := "SELECT COUNT(*) FROM chat_ledger WHERE INSTR(CAST(body AS TEXT), ?) > 0"
 	assert.Zero(t, count(t, agents, refs, chatsDir+"/"))
-	assert.Equal(t, u.want.Attachments, count(t, agents, refs, threadsDir+"/"))
+	assert.Equal(t, u.Want.Attachments, count(t, agents, refs, threadsDir+"/"))
 }
 
-func (r *rig) lockOverrides(
+func lockOverrides(
 	t *testing.T,
+	r *migration.Recorder,
 ) (
 	locked int,
 ) {
 	t.Helper()
-	for _, key := range r.keys(handoffPrefix + handoffLocks) {
+	for _, key := range r.Keys(migration.HandoffPrefix + migration.HandoffLocks) {
 		var lock legacy.HandoffLock
-		require.NoError(t, json.Unmarshal(r.values[strings.TrimPrefix(key, handoffPrefix)], &lock))
+		require.NoError(t, json.Unmarshal(r.Values[strings.TrimPrefix(key, migration.HandoffPrefix)], &lock))
 		if lock.LockOverride != nil && *lock.LockOverride {
 			locked++
 		}
@@ -621,19 +143,19 @@ func (r *rig) lockOverrides(
 }
 
 func TestMigration_HandsOverWhatOwnersNeed(t *testing.T) {
-	u := upgradeOf(t, smallThreads)
+	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
 
-	require.NoError(t, u.run(t))
+	require.NoError(t, u.Run(t.Context(), t))
 
-	assert.GreaterOrEqual(t, u.rig.lockOverrides(t), u.want.ImportLocked)
-	assert.Len(t, u.rig.keys(handoffPrefix+handoffMoves), u.want.PendingBranchOuts)
-	assert.Len(t, u.rig.keys("operation:failed:"), u.want.FailedOperations)
-	assert.Len(t, u.rig.keys("drop-legacy"), 1)
+	assert.GreaterOrEqual(t, lockOverrides(t, u.Recorder), u.Want.ImportLocked)
+	assert.Len(t, u.Recorder.Keys(migration.HandoffPrefix+migration.HandoffMoves), u.Want.PendingBranchOuts)
+	assert.Len(t, u.Recorder.Keys("operation:failed:"), u.Want.FailedOperations)
+	assert.Len(t, u.Recorder.Keys("drop-legacy"), 1)
 }
 
 func TestMigration_ResumesAfterAKillAtEachWrite(t *testing.T) {
-	clean := upgradeOf(t, smallThreads)
-	require.NoError(t, clean.run(t))
+	clean := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+	require.NoError(t, clean.Run(t.Context(), t))
 	cases := []struct {
 		name string
 		at   func(total int) int
@@ -647,27 +169,27 @@ func TestMigration_ResumesAfterAKillAtEachWrite(t *testing.T) {
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
-			u := upgradeOf(t, smallThreads)
-			u.rig.killAt = tt.at(clean.rig.seen)
+			u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+			u.Recorder.KillAt = tt.at(clean.Recorder.Seen)
 
 			var halt *migrate.Halt
-			require.ErrorAs(t, u.run(t), &halt)
-			require.ErrorContains(t, halt, errKilled.Error())
-			require.NoError(t, u.run(t))
+			require.ErrorAs(t, u.Run(t.Context(), t), &halt)
+			require.ErrorContains(t, halt, migration.ErrKilled.Error())
+			require.NoError(t, u.Run(t.Context(), t))
 
-			assert.Equal(t, clean.keys(), u.keys())
-			assert.Empty(t, writtenTwice(u.rig))
+			assert.Equal(t, clean.Keys(), u.Keys())
+			assert.Empty(t, writtenTwice(u.Recorder))
 		})
 	}
 }
 
 func writtenTwice(
-	r *rig,
+	r *migration.Recorder,
 ) (
 	keys []string,
 ) {
-	for key, n := range r.puts {
-		if n > 1 && !strings.HasPrefix(key, handoffPrefix) {
+	for key, n := range r.Puts {
+		if n > 1 && !strings.HasPrefix(key, migration.HandoffPrefix) {
 			keys = append(keys, key)
 		}
 	}
@@ -685,35 +207,45 @@ func fileSum(
 }
 
 func TestMigration_AFailingStepHaltsAndLeavesTheBackupUntouched(t *testing.T) {
-	u := upgradeOf(t, smallThreads)
-	u.rig.killAt = 10
+	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+	u.Recorder.KillAt = 10
 
 	var halt *migrate.Halt
-	require.ErrorAs(t, u.run(t), &halt)
+	require.ErrorAs(t, u.Run(t.Context(), t), &halt)
 
 	require.NotNil(t, halt.Step)
 	require.NotEmpty(t, halt.Backup)
 	held := fileSum(t, halt.Backup)
-	require.NoError(t, u.run(t))
+	require.NoError(t, u.Run(t.Context(), t))
 	assert.Equal(t, held, fileSum(t, halt.Backup))
 }
 
 func TestMigration_TheBackupRestoresTheHome(t *testing.T) {
-	u := upgradeOf(t, smallThreads)
-	before := digest(t, u.home.Root())
-	require.NoError(t, u.run(t))
-	archives, err := filepath.Glob(filepath.Join(u.home.Root(), "migrate", "backups", "*.tar.gz"))
+	u := migration.NewMigration(t, t.TempDir(), migration.CorpusSpec{Seed: corpusSeed, Threads: smallThreads})
+	before := digest(t, u.Home.Root())
+	require.NoError(t, u.Run(t.Context(), t))
+	archives, err := filepath.Glob(filepath.Join(u.Home.Root(), "migrate", "backups", "*.tar.gz"))
 	require.NoError(t, err)
 	require.Len(t, archives, 1)
 
-	require.NoError(t, os.RemoveAll(filepath.Join(u.home.Root(), "state")))
-	out, err := exec.CommandContext(t.Context(), "tar", "-xzf", archives[0], "-C", u.home.Root()).CombinedOutput()
+	require.NoError(t, os.RemoveAll(filepath.Join(u.Home.Root(), "state")))
+	out, err := exec.CommandContext(t.Context(), "tar", "-xzf", archives[0], "-C", u.Home.Root()).CombinedOutput()
 	require.NoError(t, err, string(out))
 
-	after := digest(t, u.home.Root())
+	after := digest(t, u.Home.Root())
 	for rel, sum := range before {
 		assert.Equal(t, sum, after[rel], rel)
 	}
+}
+
+func memoryDir(
+	t *testing.T,
+) string {
+	t.Helper()
+	if info, err := os.Stat(sharedMemory); err == nil && info.IsDir() {
+		t.Setenv("TMPDIR", sharedMemory)
+	}
+	return t.TempDir()
 }
 
 func budget() time.Duration {
@@ -730,13 +262,13 @@ func budget() time.Duration {
 }
 
 func TestMigration_TenThousandThreadsWithinTheBudget(t *testing.T) {
-	u := upgradeOf(t, bigThreads)
+	u := migration.NewMigration(t, memoryDir(t), migration.CorpusSpec{Seed: corpusSeed, Threads: bigThreads})
 	ctx, cancel := context.WithTimeout(t.Context(), budget())
 	defer cancel()
 
 	started := time.Now()
-	require.NoError(t, u.runWithin(ctx, t))
+	require.NoError(t, u.Run(ctx, t))
 
 	assert.Less(t, time.Since(started), budget(), "%d threads", bigThreads)
-	assert.Equal(t, u.expected(), talliesOf(u.reported(t)))
+	assert.Equal(t, expected(u), talliesOf(u.Reported(t)))
 }

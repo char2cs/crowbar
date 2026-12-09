@@ -30,7 +30,7 @@ func (s dropStep) apply(
 	total migrate.Counts,
 	err error,
 ) {
-	present, err := legacyStorePresent(env.Home)
+	present, err := legacyImportLive(env.Home)
 	if err != nil || !present {
 		return nil, err
 	}

@@ -18,8 +18,16 @@ const (
 	chatsRoot       = "chats"
 	relayName       = "relay"
 	attachmentsName = "attachments"
-	storagesGlob    = "projects/*/*/workspaces/*/storages"
 )
+
+func storageGlobs() (
+	globs []string,
+) {
+	return []string{
+		"projects/*/*/workspaces/*/storages",
+		"projects/*/workspaces/*/storages",
+	}
+}
 
 func dataItems(
 	h home.Home,
@@ -79,7 +87,22 @@ func collectTerminalSources(
 ) (
 	err error,
 ) {
-	dirs, err := filepath.Glob(filepath.Join(h.Root(), filepath.FromSlash(storagesGlob)))
+	for _, pattern := range storageGlobs() {
+		if err := collectStorages(h, pattern, found); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func collectStorages(
+	h home.Home,
+	pattern string,
+	found map[string][]dataSource,
+) (
+	err error,
+) {
+	dirs, err := filepath.Glob(filepath.Join(h.Root(), filepath.FromSlash(pattern)))
 	if err != nil {
 		return fmt.Errorf("%s: scan terminal buffers: %w", dataScope, err)
 	}
