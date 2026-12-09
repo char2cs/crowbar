@@ -71,19 +71,15 @@ impl View {
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
     use gpui::TestAppContext;
 
     use crate::event::Event;
     use crate::screen::Screen;
-    use crate::test_support::FakeCheck;
     use crate::view::tests::{acme, choose, events, open, open_adding, press};
 
     #[gpui::test]
     fn nothing_is_created_before_start_building(cx: &mut TestAppContext) {
-        let check = Rc::new(FakeCheck::default());
-        let (view, cx) = open(cx, Screen::AddSpace, &check);
+        let (view, cx) = open(cx, Screen::AddSpace);
         let seen = events(&view, cx);
         choose(&view, cx);
         press(cx, "oobe-continue");
@@ -96,8 +92,7 @@ mod tests {
 
     #[gpui::test]
     fn start_building_waits_while_the_folder_is_being_added(cx: &mut TestAppContext) {
-        let check = Rc::new(FakeCheck::default());
-        let (view, cx) = open_adding(cx, (Screen::PickColors, "/work/acme"), &check);
+        let (view, cx) = open_adding(cx, (Screen::PickColors, "/work/acme"));
         let seen = events(&view, cx);
         choose(&view, cx);
         press(cx, "oobe-start");
@@ -106,8 +101,7 @@ mod tests {
 
     #[gpui::test]
     fn a_failed_creation_is_shown_on_the_colour_step(cx: &mut TestAppContext) {
-        let check = Rc::new(FakeCheck::default());
-        let (view, cx) = open(cx, Screen::PickColors, &check);
+        let (view, cx) = open(cx, Screen::PickColors);
         choose(&view, cx);
         assert_eq!(cx.debug_bounds("oobe-failure"), None);
         view.update(cx, |view, cx| view.failed("nope".into(), cx));

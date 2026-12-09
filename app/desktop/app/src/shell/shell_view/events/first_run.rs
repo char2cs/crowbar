@@ -4,7 +4,6 @@ mod first_space;
 mod space_name;
 
 use std::rc::Rc;
-use std::sync::Arc;
 
 use gpui::{AppContext as _, Context, Entity, Window};
 use gradient::SpaceTheme;
@@ -13,7 +12,6 @@ use store::Landing;
 use themepicker::{PickerEvent, ThemePicker};
 use ui::Motion;
 
-use crate::shell::inbox::data_signal;
 use crate::shell::inbox::request_queue::send;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
@@ -43,25 +41,16 @@ impl ShellView {
         if let Some(shown) = self.first_run.view().cloned() {
             return shown.update(cx, oobe::View::changed);
         }
-        let (signal, _) = data_signal::callbacks(&self.requests, &self.data_queued);
-        let checked = self
-            .data
-            .system_check(signal)
-            .inspect_err(|error| tracing::warn!(%error, "the system check could not start"));
-        if let Ok(check) = checked {
-            self.stage_first_run(check, cx);
-        }
+        self.stage_first_run(cx);
     }
 
     pub(crate) fn stage_first_run(
         &mut self,
-        check: Arc<store::SystemCheck>,
         cx: &mut Context<'_, Self>,
     ) {
         let editor = self.theme_editor(SpaceTheme::default(), cx);
         let spaces = self.data.view();
         let parts = oobe::Parts {
-            check,
             adding: Rc::new(move |folder: &str| spaces.adding(folder)),
             colors: editor.picker.clone().into(),
         };
@@ -172,7 +161,6 @@ fn content_of(landing: Landing) -> startup::Content {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
     use std::time::Duration;
 
     use gpui::TestAppContext;
@@ -223,26 +211,22 @@ mod tests {
         shell.read_with(&opened.window, |shell, _| shell.first_run.view().cloned())
     }
 
-    fn stage_with_every_tool_installed(
+    fn stage_first_run_view(
         shell: &mut ShellView,
         _: &mut Window,
         cx: &mut Context<'_, ShellView>,
     ) {
         shell.data.sync_projects();
-        let quiet = Arc::new(|| {});
-        let check = shell.data.system_check(quiet).expect("a check");
-        check.answer_installed();
-        shell.stage_first_run(check, cx);
+        shell.stage_first_run(cx);
     }
 
     fn on_the_colour_step(cx: &mut TestAppContext) -> Opened {
         let mut opened = open_started_shell(cx);
         opened.space.select(OTHER);
         let shell = opened.shell.clone();
-        shell.update_in(&mut opened.window, stage_with_every_tool_installed);
+        shell.update_in(&mut opened.window, stage_first_run_view);
         wait(&mut opened, SETTLED);
         click(&mut opened, "oobe-start");
-        click(&mut opened, "oobe-continue");
         let folder = oobe::ChosenFolder {
             path: "/work/acme".into(),
             name: "acme".into(),

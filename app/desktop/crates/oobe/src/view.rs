@@ -1,13 +1,9 @@
-use std::rc::Rc;
-use std::sync::Arc;
-
 use gpui::{
     AnyView, Context, Div, EventEmitter, InteractiveElement as _, IntoElement, MouseButton,
     MouseDownEvent, ParentElement, Render, SharedString, Styled, Window, div, px,
 };
 use ui::Theme;
 
-use crate::check_source::CheckSource;
 use crate::chosen_folder::ChosenFolder;
 use crate::event::Event;
 use crate::look::{fill, ink};
@@ -16,7 +12,6 @@ use crate::screen::Screen;
 use crate::view::step_motion::StepMotion;
 
 mod add_space;
-mod checks;
 mod departure;
 mod letter_pose;
 mod letter_rise;
@@ -24,14 +19,12 @@ mod pick_colors;
 mod step_motion;
 mod step_poses;
 mod steps;
-mod system_check;
 mod welcome;
 
 const DRAG_STRIP_HEIGHT: f32 = 32.0;
 
 pub struct View {
     screen: Screen,
-    source: Rc<dyn CheckSource>,
     folder: Option<ChosenFolder>,
     adding: Adding,
     colors: AnyView,
@@ -57,13 +50,11 @@ impl EventEmitter<Event> for View {}
 impl View {
     #[must_use]
     pub fn first_run(parts: Parts) -> Self {
-        let source: Rc<dyn CheckSource> = Rc::new(Arc::clone(&parts.check));
-        Self::over(Screen::Welcome, source, (parts.adding, parts.colors))
+        Self::over(Screen::Welcome, (parts.adding, parts.colors))
     }
 
     fn over(
         screen: Screen,
-        source: Rc<dyn CheckSource>,
         (adding, colors): (Adding, AnyView),
     ) -> Self {
         let motion = match screen {
@@ -72,7 +63,6 @@ impl View {
         };
         Self {
             screen,
-            source,
             folder: None,
             adding,
             colors,
@@ -148,7 +138,6 @@ impl Render for View {
         let now = self.tick(window, cx);
         let content = match self.screen {
             Screen::Welcome => self.welcome(now, cx).into_any_element(),
-            Screen::SystemCheck => self.posed(self.system_check(cx), now).into_any_element(),
             Screen::AddSpace => {
                 let panel = self.add_space(window, cx);
                 self.posed(panel, now).into_any_element()
@@ -172,12 +161,12 @@ impl Render for View {
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
+    use std::rc::Rc;
     use std::time::Duration;
 
     use gpui::{AppContext as _, Entity, Modifiers, TestAppContext, VisualTestContext};
 
     use super::*;
-    use crate::test_support::FakeCheck;
 
     struct FakeColors;
 
@@ -197,25 +186,22 @@ mod tests {
     pub(super) fn open_adding<'a>(
         cx: &'a mut TestAppContext,
         (screen, busy): (Screen, &'static str),
-        check: &Rc<FakeCheck>,
     ) -> (Entity<View>, &'a mut VisualTestContext) {
         cx.update(|cx| ui::init(cx).expect("the design system installs"));
-        let source: Rc<dyn CheckSource> = Rc::clone(check) as Rc<dyn CheckSource>;
         let adding: Adding = Rc::new(move |path| path == busy);
         let (view, cx) = cx.add_window_view(move |_, cx| {
             let colors = cx.new(|_| FakeColors).into();
-            View::over(screen, source, (adding, colors))
+            View::over(screen, (adding, colors))
         });
         cx.run_until_parked();
         (view, cx)
     }
 
-    pub(super) fn open<'a>(
-        cx: &'a mut TestAppContext,
+    pub(super) fn open(
+        cx: &mut TestAppContext,
         screen: Screen,
-        check: &Rc<FakeCheck>,
-    ) -> (Entity<View>, &'a mut VisualTestContext) {
-        open_adding(cx, (screen, NOBODY), check)
+    ) -> (Entity<View>, &mut VisualTestContext) {
+        open_adding(cx, (screen, NOBODY))
     }
 
     pub(super) fn screen_of(
@@ -284,8 +270,7 @@ mod tests {
 
     #[gpui::test]
     fn a_press_on_the_top_strip_moves_the_window(cx: &mut TestAppContext) {
-        let check = Rc::new(FakeCheck::default());
-        let (view, cx) = open(cx, Screen::Welcome, &check);
+        let (view, cx) = open(cx, Screen::Welcome);
         let seen = events(&view, cx);
         let strip = gpui::point(px(400.0), px(DRAG_STRIP_HEIGHT / 2.0));
         cx.simulate_click(strip, Modifiers::none());
@@ -296,8 +281,7 @@ mod tests {
 
     #[gpui::test]
     fn back_is_still_pressed_where_a_short_window_puts_it_under_the_strip(cx: &mut TestAppContext) {
-        let check = Rc::new(FakeCheck::default());
-        let (view, cx) = open(cx, Screen::AddSpace, &check);
+        let (view, cx) = open(cx, Screen::PickColors);
         cx.simulate_resize(gpui::size(px(900.0), px(780.0)));
         cx.run_until_parked();
         let seen = events(&view, cx);
@@ -310,21 +294,19 @@ mod tests {
         cx.simulate_click(shared, Modifiers::none());
         cx.run_until_parked();
         wait(cx, LONG_ENOUGH);
-        assert_eq!(screen_of(&view, cx), Screen::SystemCheck);
+        assert_eq!(screen_of(&view, cx), Screen::AddSpace);
         assert_eq!(seen.borrow().as_slice(), []);
     }
 
     #[gpui::test]
     fn every_screen_draws_its_own_controls(cx: &mut TestAppContext) {
-        const CASES: [(Screen, &str, bool); 4] = [
+        const CASES: [(Screen, &str, bool); 3] = [
             (Screen::Welcome, "oobe-start", false),
-            (Screen::SystemCheck, "oobe-continue", true),
             (Screen::AddSpace, "oobe-add-space", true),
             (Screen::PickColors, "oobe-colors", true),
         ];
-        let check = Rc::new(FakeCheck::default());
         for (screen, control, panelled) in CASES {
-            let (_, cx) = open(cx, screen, &check);
+            let (_, cx) = open(cx, screen);
             assert!(cx.debug_bounds(control).is_some(), "{screen:?}");
             let panel = cx.debug_bounds("stage-panel").is_some();
             assert_eq!(panel, panelled, "{screen:?}");
