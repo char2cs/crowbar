@@ -1,0 +1,152 @@
+package branchout_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+)
+
+func TestSetBranchNameRenamesTheBranchAndRedrawsTheFolder(t *testing.T) {
+	r := newRig(t)
+	key, path := r.worktree()
+	outcome, err := r.service.SetBranchName(r.callAt(key), `{"name":" feat/new "}`)
+	if err != nil {
+		t.Fatalf("SetBranchName: %v", err)
+	}
+	requireEqual(t, outcome.Result.Text, "Branch renamed to: feat/new")
+	requireEqual(t, r.repo.Git("-C", path, "symbolic-ref", "--short", "HEAD"), "feat/new")
+	folder, found := r.folder(key)
+	if !found {
+		t.Fatalf("folder %s is gone", key)
+	}
+	requireEqual(t, folder.Spec.Style.Label, "feat/new")
+	requireEqual(t, *folder.Spec.Path, path)
+	requireEqual(t, key, repoPrefix+r.repo.Dir()+worktreeMark+path)
+	requireEqual(t, len(r.chips.refreshed), 1)
+	requireEqual(t, r.chips.refreshed[0], key)
+}
+
+func TestSetBranchNameWithTheSameNameChangesNothing(t *testing.T) {
+	r := newRig(t)
+	key, _ := r.worktree()
+	before, _ := r.folder(key)
+	if _, err := r.service.SetBranchName(r.callAt(key), `{"name":"`+oldBranch+`"}`); err != nil {
+		t.Fatalf("SetBranchName: %v", err)
+	}
+	after, _ := r.folder(key)
+	requireEqual(t, after.Rev, before.Rev)
+	requireEqual(t, len(r.chips.refreshed), 0)
+}
+
+type renameRefusal struct {
+	name  string
+	where func(s sandbox) string
+	want  guest.ErrorKind
+	text  string
+}
+
+func TestSetBranchNameRefusals(t *testing.T) {
+	tests := []renameRefusal{
+		{name: "outside a repository", where: elsewhere, want: guest.KindRefused, text: notInRepository},
+		{name: "an adopted checkout", where: repoRoot, want: guest.KindRefused, text: "adopted checkout"},
+		{name: "a branch with no worktree yet", where: unborn, want: guest.KindRefused, text: "no worktree yet"},
+		{name: "a locked worktree", where: locked, want: guest.KindRefused, text: "locked"},
+		{name: "a name another branch holds", where: taken, want: guest.KindRefused, text: `"taken" already exists`},
+		{name: "a worktree with no folder", where: unlisted, want: guest.KindNotFound, text: "no folder"},
+		{name: "a detached worktree", where: detached, want: guest.KindRefused, text: "not on a branch"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			requireRenameRefused(t, tt)
+		})
+	}
+}
+
+func requireRenameRefused(
+	t *testing.T,
+	tt renameRefusal,
+) {
+	t.Helper()
+	r := newRig(t)
+	key, _ := r.worktree()
+	_, err := r.service.SetBranchName(r.callAt(tt.where(sandbox{r: r, key: key})), `{"name":"taken"}`)
+	requireKind(t, err, tt.want)
+	if !strings.Contains(err.Error(), tt.text) {
+		t.Fatalf("err = %v, want %q", err, tt.text)
+	}
+	requireEqual(t, len(r.chips.refreshed), 0)
+}
+
+type sandbox struct {
+	r   *rig
+	key string
+}
+
+func elsewhere(_ sandbox) string {
+	return "folder-1"
+}
+
+func repoRoot(s sandbox) string {
+	return s.r.repoKey()
+}
+
+func unborn(s sandbox) string {
+	return s.r.repoKey() + branchMark + oldBranch
+}
+
+func locked(s sandbox) string {
+	s.r.locks.locked[s.key] = true
+	return s.key
+}
+
+func taken(s sandbox) string {
+	s.r.repo.Git("branch", "taken")
+	return s.key
+}
+
+func unlisted(s sandbox) string {
+	if err := s.r.host.Folders.Remove(spaceID, s.key); err != nil {
+		s.r.t.Fatalf("remove: %v", err)
+	}
+	return s.key
+}
+
+func detached(s sandbox) string {
+	_, path, _ := strings.Cut(s.key, worktreeMark)
+	s.r.repo.Git("-C", path, "checkout", "--detach")
+	return s.key
+}
+
+func TestSetBranchNameReportsInfrastructureFailures(t *testing.T) {
+	tests := []fake.CallName{fake.CallFoldersList, fake.CallFoldersUpsert}
+	for _, fault := range tests {
+		t.Run(string(fault), func(t *testing.T) {
+			requireRenameFails(t, fault)
+		})
+	}
+}
+
+func requireRenameFails(
+	t *testing.T,
+	fault fake.CallName,
+) {
+	t.Helper()
+	r := newRig(t)
+	key, _ := r.worktree()
+	r.fail(fault)
+	if _, err := r.service.SetBranchName(r.callAt(key), `{"name":"x"}`); err == nil {
+		t.Fatal("SetBranchName should report the failure")
+	}
+	requireEqual(t, len(r.chips.refreshed), 0)
+}
+
+func TestSetBranchNameReportsGitFailures(t *testing.T) {
+	r := newRig(t)
+	key, _ := r.worktree()
+	r.git.failure = guest.Failed("no process")
+	if _, err := r.service.SetBranchName(r.callAt(key), `{"name":"x"}`); err == nil {
+		t.Fatal("SetBranchName should report the failure")
+	}
+}
