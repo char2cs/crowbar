@@ -7,34 +7,59 @@ import (
 
 const remotePrefix = "origin/"
 
-func (s *Service) syncOrigin(
+func (s *Service) roots(
 	space string,
-	mode advance,
-) error {
+) (
+	roots []Folder,
+	err error,
+) {
 	folders, err := s.deps.Folders.List(space)
 	if err != nil {
-		return fmt.Errorf("schedule: list folders: %w", err)
+		return nil, fmt.Errorf("schedule: list folders: %w", err)
 	}
 	for _, folder := range folders {
 		if isPollable(folder) && !hasWorktreeParent(folders, folder) {
-			s.syncRoot(folder, mode)
+			roots = append(roots, folder)
+		}
+	}
+	return roots, nil
+}
+
+func (s *Service) fetchRoot(root Folder) bool {
+	if err := s.deps.Git.Fetch(root.Path, root.Branch); err != nil {
+		s.deps.Logger.Debug("schedule: fetch " + root.Branch + ": " + err.Error())
+		return false
+	}
+	return true
+}
+
+func (s *Service) fetchOrigin(space string) error {
+	roots, err := s.roots(space)
+	if err != nil {
+		return err
+	}
+	for _, root := range roots {
+		s.fetchRoot(root)
+	}
+	return nil
+}
+
+func (s *Service) fetchAndAdvanceOrigin(space string) error {
+	roots, err := s.roots(space)
+	if err != nil {
+		return err
+	}
+	for _, root := range roots {
+		fetched := s.fetchRoot(root)
+		if fetched && isIdleLocked(root) {
+			s.advanceRoot(root)
 		}
 	}
 	return nil
 }
 
-func (s *Service) syncRoot(
-	root Folder,
-	mode advance,
-) {
-	if err := s.deps.Git.Fetch(root.Path, root.Branch); err != nil {
-		s.deps.Logger.Debug("schedule: fetch " + root.Branch + ": " + err.Error())
-		return
-	}
-	idle := root.Locked && !root.Busy
-	if mode == fetchAndAdvance && idle {
-		s.advanceRoot(root)
-	}
+func isIdleLocked(root Folder) bool {
+	return root.Locked && !root.Busy
 }
 
 func (s *Service) advanceRoot(root Folder) {
@@ -50,5 +75,5 @@ func (s *Service) advanceRoot(root Folder) {
 }
 
 func (s *Service) SpaceOpened(space string) error {
-	return s.syncOrigin(space, fetchAndAdvance)
+	return s.fetchAndAdvanceOrigin(space)
 }

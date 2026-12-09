@@ -16,7 +16,7 @@ func (s *Service) Timer(
 	case TimerPRSweep:
 		return s.sweepPulls(space)
 	case TimerOriginSync:
-		return s.syncOrigin(space, fetchOnly)
+		return s.fetchOrigin(space)
 	default:
 		return UnknownTimerError{ID: id}
 	}
