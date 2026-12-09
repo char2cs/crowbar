@@ -11,6 +11,7 @@ use crate::automation::job::Job;
 use crate::automation::menu;
 use crate::automation::mouse;
 use crate::automation::outcome::Outcome;
+use crate::automation::page_key;
 use crate::automation::pane;
 use crate::automation::request::Request;
 use crate::automation::snapshot;
@@ -76,12 +77,12 @@ impl Driver {
                 let ask = |handle: &webview::Handle| pane::eval(handle, &script, sink);
                 self.ask_pane((&pane, reply), cx, ask);
             },
-            Request::Keys { chord } => finish(reply, self.chord(&chord, cx)),
+            Request::Keys { chord } => self.chord(&chord, reply, cx),
             Request::Click(click) => finish(reply, mouse::click(self.window, &click, cx)),
             Request::Drag(drag) => finish(reply, mouse::drag(self.window, &drag, cx)),
             Request::ClipboardSet(set) => finish(reply, set.write(&DiskFiles::default(), cx)),
             Request::Menu { path } => finish(reply, menu::activate(&path, cx)),
-            Request::Type { text } => finish(reply, self.press(input::typed(&text), cx)),
+            Request::Type { text } => self.press(input::typed(&text), reply, cx),
             Request::ClockAdvance { millis } => {
                 self.clock.advance(Duration::from_millis(millis));
                 cx.refresh_windows();
@@ -99,12 +100,16 @@ impl Driver {
     fn chord(
         &self,
         chord: &str,
+        reply: &Sender<Outcome>,
         cx: &mut App,
-    ) -> Outcome {
-        input::keystroke(chord).map_or_else(
-            || Outcome::failed(format!("{chord:?} is not a key chord")),
-            |stroke| self.press(vec![stroke], cx),
-        )
+    ) {
+        match input::keystroke(chord) {
+            Some(stroke) => self.press(vec![stroke], reply, cx),
+            None => finish(
+                reply,
+                Outcome::failed(format!("{chord:?} is not a key chord")),
+            ),
+        }
     }
 
     fn ask_pane(
@@ -129,12 +134,16 @@ impl Driver {
     fn press(
         &self,
         strokes: Vec<Keystroke>,
+        reply: &Sender<Outcome>,
         cx: &mut App,
-    ) -> Outcome {
-        let sent = self
-            .window
-            .update(cx, |_, window, cx| dispatch_all(strokes, window, cx));
-        sent.map_or_else(Outcome::failed, |()| Outcome::Done)
+    ) {
+        let sent = self.window.update(cx, |root, window, cx| {
+            let unhandled = dispatch_all(strokes, window, cx);
+            page_key::deliver(&root, &unhandled, reply, cx);
+        });
+        if let Err(error) = sent {
+            finish(reply, Outcome::failed(error));
+        }
     }
 }
 
@@ -169,10 +178,11 @@ fn dispatch_all(
     strokes: Vec<Keystroke>,
     window: &mut Window,
     cx: &mut App,
-) {
-    for stroke in strokes {
-        window.dispatch_keystroke(stroke, cx);
-    }
+) -> Vec<Keystroke> {
+    strokes
+        .into_iter()
+        .filter(|stroke| !window.dispatch_keystroke(stroke.clone(), cx))
+        .collect()
 }
 
 #[cfg(test)]
@@ -418,6 +428,35 @@ mod tests {
         }
         assert!(text["sidebar"]["visible"].is_boolean(), "sidebar");
         drop(opened);
+    }
+
+    #[gpui::test]
+    fn text_the_window_leaves_unhandled_is_replayed_in_the_page_and_answered_by_it(
+        cx: &mut TestAppContext
+    ) {
+        let opened = crate::shell::shell_view::tests::open_shell(cx);
+        let window = cx.update(|cx| cx.windows()[0]);
+        let driver = Driver::new(window, Arc::new(DrivenClock::default()));
+        let view = opened.mock.live_views()[0];
+        let answers = [
+            ("true", Outcome::Done),
+            ("false", Outcome::failed(page_key::NO_TYPING_TARGET)),
+        ];
+        for (page_reply, expected) in answers {
+            let (reply, answer) = std::sync::mpsc::channel();
+            let typed = Request::Type { text: "hi".into() };
+            cx.update(|cx| driver.execute(typed, &reply, cx));
+            assert!(answer.try_recv().is_err(), "waits for the page");
+            opened.mock.answer(view, page_reply).unwrap();
+            assert_eq!(answer.try_recv().unwrap(), expected, "{page_reply}");
+        }
+        let replayed = opened
+            .mock
+            .calls()
+            .iter()
+            .filter(|call| matches!(call, webview::Call::Ask { script, .. } if script.contains(r#""text":"h""#)))
+            .count();
+        assert_eq!(replayed, 2);
     }
 
     #[gpui::test]

@@ -1,0 +1,35 @@
+(strokes) => {
+  const names = {
+    enter: 'Enter', tab: 'Tab', space: ' ', escape: 'Escape', backspace: 'Backspace',
+    delete: 'Delete', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown',
+    home: 'Home', end: 'End', pageup: 'PageUp', pagedown: 'PageDown',
+  };
+  const insert = (target, text) => {
+    if (target.matches('input,textarea')) {
+      target.setRangeText(text, target.selectionStart, target.selectionEnd, 'end');
+      target.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
+      return true;
+    }
+    if (!target.isContentEditable) return false;
+    return document.execCommand(text === '\n' ? 'insertParagraph' : 'insertText', false, text);
+  };
+  const press = (stroke) => {
+    const target = document.activeElement || document.body;
+    const init = {
+      key: names[stroke.key] || stroke.key,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      ctrlKey: stroke.control,
+      altKey: stroke.alt,
+      shiftKey: stroke.shift,
+      metaKey: stroke.platform,
+    };
+    const unhandled = target.dispatchEvent(new KeyboardEvent('keydown', init));
+    const taken = !unhandled || (!!stroke.text && insert(target, stroke.text));
+    target.dispatchEvent(new KeyboardEvent('keyup', init));
+    return taken;
+  };
+  const taken = strokes.map((stroke) => ({ typed: !!stroke.text, taken: press(stroke) }));
+  return taken.every((result) => !result.typed || result.taken);
+}

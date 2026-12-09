@@ -27,11 +27,12 @@ func TestKill9FiresAfterTheNamedStepThenRestarts(t *testing.T) {
 	require.NoError(t, runKill9(r))
 	ops := r.ops()
 	sent := slices.Index(ops, "do:/send")
+	settled := slices.Index(ops, "settled")
 	kill := slices.Index(ops, "inject:kill9:")
 	restart := slices.Index(ops, "inject:restart:")
 	next := slices.Index(ops, "do:/after")
 	check := slices.Index(ops, "read:turn.finished")
-	require.True(t, sent >= 0 && sent < kill && kill < restart && restart < next && next < check, ops)
+	require.True(t, sent >= 0 && sent < settled && settled < kill && kill < restart && restart < next && next < check, ops)
 }
 
 func TestKill9ReportsAFaultThatDidNotLand(t *testing.T) {
@@ -39,6 +40,7 @@ func TestKill9ReportsAFaultThatDidNotLand(t *testing.T) {
 		name   string
 		failOn string
 	}{
+		{name: "supervisor", failOn: "settled"},
 		{name: "kill", failOn: "inject:kill9:"},
 		{name: "restart", failOn: "inject:restart:"},
 	}

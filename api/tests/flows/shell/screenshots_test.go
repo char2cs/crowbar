@@ -79,8 +79,8 @@ func distinctColours(
 
 func TestRunningShellScreenshotIsNotUniform(t *testing.T) {
 	config := shell.ConfigFromEnv(os.Getenv, engine.Binary{Path: os.Getenv("CROWBAR_FLOWS_BIN")}, engine.Timeouts{Ready: renderTimeout, Stop: renderTimeout, Poll: testPoll})
-	if slices.Contains([]string{config.Binary, config.Xvfb, config.WM, config.Xprop, config.Xwd, config.APIBinary}, "") {
-		t.Skip("set the shell, display, window manager, xprop, xwd and crowbar binaries to render the real shell")
+	if slices.Contains([]string{config.Binary, config.Xvfb, config.APIBinary}, "") {
+		t.Skip("set the shell, display and crowbar binaries to render the real shell")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), renderTimeout)
 	defer cancel()

@@ -18,6 +18,10 @@ const (
 	envFakes    = "CROWBAR_FLOWS_FAKES"
 	envPairFmt  = "%s=%s"
 	logFileName = "engine.log"
+
+	gitConfigName = ".gitconfig"
+	gitConfigBody = "[user]\n\tname = Flows\n\temail = flows@example.invalid\n"
+	gitConfigMode = 0o600
 )
 
 type Home struct {
@@ -40,7 +44,22 @@ func NewHome(
 			return Home{}, fmt.Errorf("new home: create %s: %w", dir, err)
 		}
 	}
+	if err = writeGitConfig(home.Root); err != nil {
+		return Home{}, err
+	}
 	return home, nil
+}
+
+func writeGitConfig(
+	root string,
+) (
+	err error,
+) {
+	path := filepath.Join(root, gitConfigName)
+	if err = os.WriteFile(path, []byte(gitConfigBody), gitConfigMode); err != nil {
+		return fmt.Errorf("new home: write %s: %w", path, err)
+	}
+	return nil
 }
 
 func (h Home) LogPath() string {
