@@ -94,7 +94,7 @@ func hermesWith(
 }
 
 func TestSessionPinsRelay(t *testing.T) {
-	serverBlock := regexp.MustCompile(`mcp_servers: \[\{.*\}\] \}`)
+	serverBlock := regexp.MustCompile(`mcp_servers: "\{mcp_servers\}"`)
 	tests := []struct {
 		name string
 		d    *descriptor.Descriptor
@@ -107,7 +107,7 @@ func TestSessionPinsRelay(t *testing.T) {
 		{
 			name: "hermes with no relay and no list",
 			d: hermesWith(t, func(raw string) string {
-				return strings.ReplaceAll(serverBlock.ReplaceAllString(raw, `mcp_servers: [] }`), "{relay_id}", "none")
+				return strings.ReplaceAll(serverBlock.ReplaceAllString(raw, `mcp_servers: []`), "{relay_id}", "none")
 			}),
 		},
 	}

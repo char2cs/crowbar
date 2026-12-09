@@ -228,7 +228,7 @@ events:
           cwd: "{cwd}"
           model: "{model.name}"
           provider: "{model.provider}"
-          editor: { mcp_servers: [{ name: crowbar, command: "{crowbar}", args: [mcp, --relay, "{relay_id}", --token-file, "{relay_token_file}", --host, "{daemon_host}"], env: [{ name: CROWBAR_HOME, value: "{crowbar_home}" }] }] }
+          editor: { mcp_servers: "{mcp_servers}" }
         optional: [model, provider]
         capture: { session_id: session_id }
     resume:
@@ -236,7 +236,7 @@ events:
         send:
           session_id: "{session_id}"
           omit_messages: true
-          editor: { mcp_servers: [{ name: crowbar, command: "{crowbar}", args: [mcp, --relay, "{relay_id}", --token-file, "{relay_token_file}", --host, "{daemon_host}"], env: [{ name: CROWBAR_HOME, value: "{crowbar_home}" }] }] }
+          editor: { mcp_servers: "{mcp_servers}" }
     action:
       - call: prompt.submit
         send: { session_id: "{session_id}", text: "{text}", submission_id: "{call_id}" }

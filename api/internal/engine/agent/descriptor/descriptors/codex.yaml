@@ -605,16 +605,6 @@ hooks_injection:
   - pass_arg:
       arg: "-c"
       value: 'hooks.SessionEnd=[{hooks=[{type="command",command="{hook_curl} {hook_url}/session_end"}]}]'
-mcp_injection:
-  - write_file: { path: "{tmp}/mcp.token", content: "{runner_token}" }
-  - pass_arg: { arg: "-c", value: 'mcp_servers.crowbar.command="{crowbar}"' }
-  - pass_arg:
-      arg: "-c"
-      value: 'mcp_servers.crowbar.args=["mcp","--segment","{segid}","--token-file","{tmp}/mcp.token","--project","{project_id}","--workspace","{workspace_id}","--repo","{repo_id}","--host","{daemon_host}"]'
-  - pass_arg: { arg: "-c", value: 'mcp_servers.crowbar.env_vars=["CROWBAR_HOME"]' }
-  - pass_arg:
-      arg: "-c"
-      value: 'mcp_servers.crowbar.default_tools_approval_mode="approve"'
 context_inject:
   - pass_arg: { arg: "-c", value: "developer_instructions={context}" }
 resume_context_inject:
