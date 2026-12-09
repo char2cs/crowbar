@@ -15,9 +15,7 @@ use crate::store::settings_core::JsonFile;
 use crate::store::settings_core::Parts;
 use crate::store::settings_core::SystemFonts;
 use crate::store::settings_core::{SettingsAdapter, SettingsCore};
-use crate::store::system_check::SystemCheck;
 
-const NO_LOCAL_HOST: &str = "no local host is followed";
 const NO_ENGINE_HOST: &str = "the chosen host is not followed";
 
 impl Store {
@@ -70,21 +68,6 @@ impl Store {
         Ok(SettingsAdapter::new(core))
     }
 
-    pub fn system_check(
-        &self,
-        signal: ChangeSignal,
-    ) -> Result<Arc<SystemCheck>> {
-        let local = self
-            .hub
-            .read(State::local_client)
-            .ok_or_else(|| Error::Stream(NO_LOCAL_HOST.to_owned()))?;
-        Ok(SystemCheck::start(
-            local,
-            self.commands.handle.clone(),
-            signal,
-        ))
-    }
-
     pub fn device_offer(
         &self,
         signal: ChangeSignal,
@@ -133,7 +116,6 @@ mod tests {
             wiring,
         );
         assert_eq!(data.folder_choice(), FolderChoice::Native);
-        assert!(data.system_check(quiet()).is_ok());
         assert!(data.pairing(quiet()).state().error.is_none());
         assert!(data.folder_browse_on("ghost", quiet()).is_err());
         assert!(data.branch_import(&RowId::from("ghost"), quiet()).is_err());

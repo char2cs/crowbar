@@ -81,47 +81,35 @@ impl StepMotion {
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
     use gpui::TestAppContext;
-    use store::{Tool, ToolReport};
     use ui::Motion;
 
     use super::*;
-    use crate::test_support::FakeCheck;
-    use crate::view::tests::{click, open, screen_of, wait};
-
-    fn ready() -> Rc<FakeCheck> {
-        let check = Rc::new(FakeCheck::default());
-        let installed = ToolReport {
-            installed: true,
-            ..ToolReport::default()
-        };
-        check.answer(Tool::Git, installed);
-        check
-    }
+    use crate::view::tests::{choose, click, open, screen_of, wait};
 
     #[gpui::test]
     fn the_step_swaps_after_the_old_one_has_left(cx: &mut TestAppContext) {
-        let (view, cx) = open(cx, Screen::SystemCheck, &ready());
+        let (view, cx) = open(cx, Screen::AddSpace);
+        choose(&view, cx);
         click(cx, "oobe-continue");
-        assert_eq!(screen_of(&view, cx), Screen::SystemCheck, "leaving");
+        assert_eq!(screen_of(&view, cx), Screen::AddSpace, "leaving");
         wait(cx, Duration::from_millis(100));
         click(cx, "oobe-continue");
-        assert_eq!(screen_of(&view, cx), Screen::SystemCheck, "still leaving");
+        assert_eq!(screen_of(&view, cx), Screen::AddSpace, "still leaving");
         wait(cx, Duration::from_millis(20));
         assert_eq!(
             screen_of(&view, cx),
-            Screen::AddSpace,
+            Screen::PickColors,
             "a second press is ignored"
         );
     }
 
     #[gpui::test]
     fn reduced_motion_swaps_steps_at_once(cx: &mut TestAppContext) {
-        let (view, cx) = open(cx, Screen::SystemCheck, &ready());
+        let (view, cx) = open(cx, Screen::AddSpace);
+        choose(&view, cx);
         cx.update(|_, cx| cx.set_global(Motion::reduced()));
         click(cx, "oobe-continue");
-        assert_eq!(screen_of(&view, cx), Screen::AddSpace);
+        assert_eq!(screen_of(&view, cx), Screen::PickColors);
     }
 }

@@ -69,20 +69,16 @@ impl View {
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
     use gpui::TestAppContext;
 
     use crate::screen::Screen;
-    use crate::test_support::FakeCheck;
     use crate::view::tests::{open, press, screen_of};
 
     #[gpui::test]
-    fn the_welcome_button_leads_to_the_system_check(cx: &mut TestAppContext) {
-        let check = Rc::new(FakeCheck::default());
-        let (view, cx) = open(cx, Screen::Welcome, &check);
+    fn the_welcome_button_leads_to_adding_a_space(cx: &mut TestAppContext) {
+        let (view, cx) = open(cx, Screen::Welcome);
         press(cx, "oobe-start");
-        assert_eq!(screen_of(&view, cx), Screen::SystemCheck);
+        assert_eq!(screen_of(&view, cx), Screen::AddSpace);
         assert_eq!(cx.debug_bounds("stage-back"), None, "no way back");
     }
 }

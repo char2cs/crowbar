@@ -3,15 +3,11 @@ use ui::Appearance;
 
 pub(crate) const HEADING_LINES: [&str; 2] = ["The IDE where agents", "do the heavy lifting."];
 pub(crate) const WELCOME_LABEL: &str = "Get started with agents";
-pub(crate) const CHECK_TITLE: &str = "System check";
-pub(crate) const CHECK_CAPTION: &str = "Making sure everything's in place before you start.";
-pub(crate) const GIT_BLOCKED: &str = "Git is required. Install it from git-scm.com.";
 pub(crate) const SPACE_TITLE: &str = "Add your first space";
 pub(crate) const SPACE_ABOUT: &str = "A space is the place where your repositories live. They don't have to be inside the space's folder \u{2014} but it's a natural home for them.";
 pub(crate) const SPACE_MEMORY: &str = "Spaces are also where cross-repo plans, chats, and context get saved. Think of it as the shared memory for everything you're building.";
 pub(crate) const ADD_SPACE_LABEL: &str = "Add a space";
 pub(crate) const CHANGE_LABEL: &str = "Change";
-pub(crate) const RETRY_LABEL: &str = "Check again";
 pub(crate) const CONTINUE_LABEL: &str = "Continue";
 pub(crate) const COLORS_TITLE: &str = "Pick its colors";
 pub(crate) const COLORS_CAPTION: &str =
