@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"syscall"
@@ -27,6 +28,7 @@ type Process struct {
 	cmd     *exec.Cmd
 	log     *os.File
 	address string
+	tag     string
 	exited  chan struct{}
 	waitErr error
 }
@@ -43,8 +45,8 @@ func Start(
 		return nil, fmt.Errorf("start engine: open log: %w", err)
 	}
 	ready := NewReadyWriter()
-	process = &Process{spec: spec, log: log, exited: make(chan struct{})}
-	process.cmd = serveCommandFor(spec, io.MultiWriter(log, ready), log)
+	process = &Process{spec: spec, log: log, tag: NewReapTag(), exited: make(chan struct{})}
+	process.cmd = serveCommandFor(spec, process.tag, io.MultiWriter(log, ready), log)
 	if err = process.cmd.Start(); err != nil {
 		return nil, errors.Join(fmt.Errorf("start engine: %w", err), log.Close())
 	}
@@ -57,6 +59,7 @@ func Start(
 
 func serveCommandFor(
 	spec Spec,
+	tag string,
 	stdout io.Writer,
 	stderr io.Writer,
 ) *exec.Cmd {
@@ -64,12 +67,24 @@ func serveCommandFor(
 		Path:        spec.Binary.Path,
 		Args:        []string{spec.Binary.Path, serveCommand, hostFlag, spec.HostFlag()},
 		Dir:         spec.Home.Root,
-		Env:         spec.Home.Env(spec.Env),
+		Env:         spec.Home.Env(tagged(spec.Env, tag)),
 		Stdout:      stdout,
 		Stderr:      stderr,
 		SysProcAttr: &syscall.SysProcAttr{Setpgid: true},
 		WaitDelay:   pipeDrain,
 	}
+}
+
+func tagged(
+	env map[string]string,
+	tag string,
+) map[string]string {
+	pairs := maps.Clone(env)
+	if pairs == nil {
+		pairs = map[string]string{}
+	}
+	pairs[EnvReapTag] = tag
+	return pairs
 }
 
 func (p *Process) Address() string {
@@ -97,10 +112,11 @@ func (p *Process) Stop(
 ) error {
 	stopErr := p.terminate(ctx)
 	members, err := GroupMembers(ctx, p.PID())
+	reapErr := KillTagged(ctx, p.tag)
 	if err != nil || len(members) == 0 {
-		return errors.Join(stopErr, err)
+		return errors.Join(stopErr, err, reapErr)
 	}
-	return errors.Join(stopErr, &LeftoverError{Members: members}, KillGroup(p.PID()))
+	return errors.Join(stopErr, &LeftoverError{Members: members}, KillGroup(p.PID()), reapErr)
 }
 
 func (p *Process) Preserve(
@@ -149,7 +165,7 @@ func (p *Process) awaitReady(
 }
 
 func (p *Process) kill() error {
-	err := KillGroup(p.PID())
+	err := errors.Join(KillGroup(p.PID()), KillTagged(context.Background(), p.tag))
 	<-p.exited
 	return err
 }
