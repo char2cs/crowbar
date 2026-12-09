@@ -28,8 +28,6 @@ pub(crate) fn plan(
         | Command::NewTerminalThread(_)
         | Command::ComposeThread(_)
         | Command::Thread(_)
-        | Command::Fork { .. }
-        | Command::MakeBranch { .. }
         | Command::CreateFolder(_)
         | Command::CreateSpace { .. }
         | Command::CreateSpaceWithIcon { .. } => creation((state, files), command, &id)
@@ -99,8 +97,6 @@ fn creation(
         | Command::NewTerminalThread(_)
         | Command::ComposeThread(_)
         | Command::Thread(_) => thread((state, command), id),
-        Command::Fork { parent, name } => plan_create::fork(state, (parent.as_str(), name), id),
-        Command::MakeBranch { row, name } => plan_create::make_branch(state, (row.as_str(), name)),
         Command::CreateFolder(row) => {
             let active = active_project(state);
             plan_folder::folder(
@@ -252,7 +248,6 @@ mod tests {
             "detach" => Command::Detach(row),
             "retry" => Command::Retry(row),
             "cancel" => Command::CancelMove(row),
-            "branch" => Command::MakeBranch { row, name },
             "rename-space" => Command::RenameProject {
                 project: ProjectId::from(row.as_str()),
                 name,
@@ -263,7 +258,7 @@ mod tests {
 
     type Route = (&'static str, &'static str, &'static str, &'static str);
 
-    const CASES: [Route; 12] = [
+    const CASES: [Route; 11] = [
         ("rename-space", "p", "PATCH", "/v0/projects/p"),
         ("rename", "t", "POST", "CHATS/t/rename"),
         ("rename", "f", "PATCH", "CHATS/folders/f"),
@@ -274,7 +269,6 @@ mod tests {
         ("detach", "bo", "POST", "CHATS/bo/detach-holder"),
         ("retry", "bo", "POST", "CHATS/bo/retry-provision"),
         ("cancel", "t", "POST", "CHATS/t/move/cancel"),
-        ("branch", "t", "POST", "CHATS/t/branch-out"),
         ("delete", "p", "DELETE", "/v0/projects/p"),
     ];
 
@@ -293,21 +287,7 @@ mod tests {
     }
 
     #[test]
-    fn forks_threads_and_folders_carry_their_parents() {
-        let plan = plan_of(&Command::Fork {
-            parent: RowId::from("bo"),
-            name: "topic".into(),
-        })
-        .unwrap();
-        let body = plan.calls[0].body.clone().unwrap();
-        assert_eq!(
-            (
-                body["parentId"].as_str(),
-                body["ownWorktree"].as_bool(),
-                body["branch"].as_str()
-            ),
-            (Some("bo"), Some(true), Some("topic"))
-        );
+    fn a_folder_is_created_under_its_parent() {
         let folder = plan_of(&Command::CreateFolder(Some(RowId::from("f")))).unwrap();
         assert_eq!(folder.calls[0].path, "/v0/projects/p/repos/r/chats/folders");
         assert_eq!(folder.calls[0].body.as_ref().unwrap()["parentId"], "f");

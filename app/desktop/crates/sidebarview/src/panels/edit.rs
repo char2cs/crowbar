@@ -3,7 +3,6 @@ mod field;
 mod field_look;
 mod naming;
 mod outcome;
-mod settle;
 
 pub(crate) use field::Field;
 pub(crate) use outcome::Outcome;
@@ -15,29 +14,7 @@ use ui::{Surface, TextInput, TextInputEvent};
 use crate::panels::edit::command::command_for;
 use crate::sidebar::Sidebar;
 
-const BRANCH_PLACEHOLDER: &str = "branch-name";
-
 impl Sidebar {
-    pub(crate) fn start_branching(
-        &mut self,
-        id: &RowId,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.tree.start_branching(id);
-        self.open_field((id.clone(), "", BRANCH_PLACEHOLDER), window, cx);
-    }
-
-    pub(crate) fn start_draft(
-        &mut self,
-        id: &RowId,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.tree.start_draft(id);
-        self.open_field((id.clone(), "", BRANCH_PLACEHOLDER), window, cx);
-    }
-
     pub(crate) fn start_file_rename(
         &mut self,
         path: String,
@@ -126,11 +103,7 @@ impl Sidebar {
                 },
             );
         let blur = cx.on_blur(&handle, window, |this, _, cx| {
-            let outcome = match this.tree.editing() {
-                Editing::Branching(_) => Outcome::Cancel,
-                _ => Outcome::Confirm,
-            };
-            this.finish_edit(outcome, cx);
+            this.finish_edit(Outcome::Confirm, cx);
         });
         vec![events, blur]
     }
@@ -155,7 +128,6 @@ impl Sidebar {
         }
         let command = command_for(self.tree.editing(), &row, name);
         match self.dispatch(command, cx) {
-            Ok(()) if matches!(self.tree.editing(), Editing::Branching(_)) => {},
             Ok(()) => self.close_edit(cx),
             Err(Error::Refused { reason } | Error::Failed { reason, .. }) => {
                 self.refuse_edit(reason, cx);
@@ -259,35 +231,6 @@ mod tests {
         assert!(sidebar.read_with(cx, |this, _| this.inline.is_none()));
     }
 
-    #[gpui::test]
-    fn branching_sends_make_branch(cx: &mut TestAppContext) {
-        let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
-        sidebar.update_in(cx, |this, window, cx| {
-            this.start_branching(&RowId::from("chat"), window, cx);
-        });
-        type_name(&sidebar, "feature", cx);
-        sidebar.update(cx, |this, cx| this.finish_edit(Outcome::Confirm, cx));
-        let expected = Command::MakeBranch {
-            row: RowId::from("chat"),
-            name: "feature".into(),
-        };
-        assert_eq!(recorder.sent(), vec![expected]);
-    }
-
-    #[gpui::test]
-    fn drafting_sends_a_fork(cx: &mut TestAppContext) {
-        let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
-        sidebar.update_in(cx, |this, window, cx| {
-            this.start_draft(&RowId::from("main"), window, cx);
-        });
-        type_name(&sidebar, "spike", cx);
-        sidebar.update(cx, |this, cx| this.finish_edit(Outcome::Confirm, cx));
-        let expected = Command::Fork {
-            parent: RowId::from("main"),
-            name: "spike".into(),
-        };
-        assert_eq!(recorder.sent(), vec![expected]);
-    }
     #[gpui::test]
     fn renaming_a_file_sends_the_new_path_beside_the_old_one(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::reference());

@@ -12,6 +12,17 @@ func (s *Service) WorkAtRisk(req CountRequest) (
 	if err != nil {
 		return Risk{}, err
 	}
+	return s.riskOf(all, target, req)
+}
+
+func (s *Service) riskOf(
+	all []Folder,
+	target Folder,
+	req CountRequest,
+) (
+	total Risk,
+	err error,
+) {
 	tds, err := s.countedTeardowns(all, target, req)
 	if err != nil {
 		return Risk{}, err

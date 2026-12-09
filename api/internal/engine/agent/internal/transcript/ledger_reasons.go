@@ -8,4 +8,6 @@ const (
 	LedgerReasonRetracted      = ledger.ReasonRetracted
 	LedgerReasonSessionLost    = ledger.ReasonSessionLost
 	LedgerReasonStopped        = ledger.ReasonStopped
+
+	LedgerReasonProviderBuiltin = ledger.ReasonProviderBuiltin
 )

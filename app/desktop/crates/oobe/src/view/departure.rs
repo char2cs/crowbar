@@ -34,7 +34,6 @@ impl View {
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
     use std::time::Duration;
 
     use gpui::TestAppContext;
@@ -42,13 +41,11 @@ mod tests {
 
     use super::*;
     use crate::screen::Screen;
-    use crate::test_support::FakeCheck;
     use crate::view::tests::{events, open, wait};
 
     #[gpui::test]
     fn leaving_reports_once_after_the_fade(cx: &mut TestAppContext) {
-        let check = Rc::new(FakeCheck::default());
-        let (view, cx) = open(cx, Screen::PickColors, &check);
+        let (view, cx) = open(cx, Screen::PickColors);
         let seen = events(&view, cx);
         view.update(cx, View::leave);
         view.update(cx, View::leave);
@@ -62,8 +59,7 @@ mod tests {
 
     #[gpui::test]
     fn reduced_motion_reports_the_leaving_at_once(cx: &mut TestAppContext) {
-        let check = Rc::new(FakeCheck::default());
-        let (view, cx) = open(cx, Screen::PickColors, &check);
+        let (view, cx) = open(cx, Screen::PickColors);
         cx.update(|_, cx| cx.set_global(Motion::reduced()));
         let seen = events(&view, cx);
         view.update(cx, View::leave);

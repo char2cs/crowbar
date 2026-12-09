@@ -36,7 +36,6 @@ impl View {
 
     fn is_held(&self) -> bool {
         match self.screen {
-            Screen::SystemCheck => !self.git_ready(),
             Screen::AddSpace => self.folder.is_none(),
             Screen::Welcome | Screen::PickColors => false,
         }
@@ -110,32 +109,19 @@ impl View {
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
     use gpui::TestAppContext;
-    use store::{Tool, ToolReport};
 
     use super::*;
-    use crate::test_support::FakeCheck;
     use crate::view::tests::{choose, open, press, screen_of};
 
     #[gpui::test]
-    fn back_returns_to_the_system_check_and_keeps_the_folder(cx: &mut TestAppContext) {
-        let check = Rc::new(FakeCheck::default());
-        let installed = ToolReport {
-            installed: true,
-            ..ToolReport::default()
-        };
-        check.answer(Tool::Git, installed);
-        let (view, cx) = open(cx, Screen::AddSpace, &check);
+    fn back_returns_from_the_colours_and_keeps_the_folder(cx: &mut TestAppContext) {
+        let (view, cx) = open(cx, Screen::AddSpace);
         choose(&view, cx);
-        press(cx, "stage-back");
-        assert_eq!(screen_of(&view, cx), Screen::SystemCheck);
         press(cx, "oobe-continue");
+        assert_eq!(screen_of(&view, cx), Screen::PickColors);
+        press(cx, "stage-back");
         assert_eq!(screen_of(&view, cx), Screen::AddSpace);
         assert!(cx.debug_bounds("oobe-chosen").is_some(), "still chosen");
-        press(cx, "oobe-continue");
-        press(cx, "stage-back");
-        assert_eq!(screen_of(&view, cx), Screen::AddSpace, "from the colours");
     }
 }

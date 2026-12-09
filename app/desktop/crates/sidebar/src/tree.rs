@@ -232,20 +232,6 @@ mod tests {
     }
 
     #[test]
-    fn a_draft_unfolds_its_parent() {
-        let rows = rows();
-        let mut state = Tree::default();
-        state.toggle_fold(&rows[1].id);
-        state.start_draft(&rows[1].id);
-        assert_eq!(indices(&state, &rows), vec![0, 1, 2, 3], "parent unfolded");
-        assert_eq!(
-            state.editing(),
-            &Editing::Drafting(RowId::from("main")),
-            "draft open"
-        );
-    }
-
-    #[test]
     fn a_chat_removal_counts_down_keeps_its_slot_and_hides_children() {
         let rows = rows();
         let now = Instant::now();

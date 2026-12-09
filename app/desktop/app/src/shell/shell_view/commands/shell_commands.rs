@@ -207,7 +207,6 @@ fn modifiers_of(modifiers: gpui::Modifiers) -> Modifiers {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
 
     use gpui::{Entity, TestAppContext};
     use protocol::PaneId;
@@ -289,18 +288,17 @@ mod tests {
         opened.window.run_until_parked();
     }
 
-    fn stage_with_a_check(
+    fn stage_first_run_view(
         shell: &mut ShellView,
         _: &mut Window,
         cx: &mut Context<'_, ShellView>,
     ) {
-        let check = shell.data.system_check(Arc::new(|| {})).expect("a check");
-        shell.stage_first_run(check, cx);
+        shell.stage_first_run(cx);
     }
 
     fn raise_first_run(opened: &mut Opened) {
         let shell = opened.shell.clone();
-        shell.update_in(&mut opened.window, stage_with_a_check);
+        shell.update_in(&mut opened.window, stage_first_run_view);
         opened.window.run_until_parked();
     }
 

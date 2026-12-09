@@ -58,7 +58,7 @@ impl Render for TextInput {
             .text_color(palette.foreground())
             .text_size(text)
             .line_height(text_size::LINE_HEIGHT)
-            .font_family(self.style.family(theme))
+            .font_family(theme.ui_family())
             .when(self.style.bare(), |d| d.font_weight(FontWeight::MEDIUM))
             .shadow(shadows)
             .children(self.leading.map(|icon| leading(icon, palette)))

@@ -713,8 +713,7 @@ pub(crate) mod tests {
         let sidebar = opened.window.debug_bounds("shell-sidebar");
         assert!(sidebar.is_some(), "started");
         opened.shell.update_in(&mut opened.window, |shell, _, cx| {
-            let check = shell.data.system_check(Arc::new(|| {})).expect("a check");
-            shell.stage_first_run(check, cx);
+            shell.stage_first_run(cx);
         });
         opened.window.run_until_parked();
         assert_eq!(

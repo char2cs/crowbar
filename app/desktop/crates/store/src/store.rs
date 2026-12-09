@@ -9,7 +9,6 @@ mod ports;
 mod projects;
 pub(crate) mod settings_core;
 mod space_themes;
-mod system_check;
 
 pub use branch_import::{Availability, BranchImport, BranchListing, ImportBranch, ImportPlan};
 pub use folder_browse::{BrowseEntry, FolderBrowse, FolderChoice, FolderListing, ROOT_PATH};
@@ -23,7 +22,6 @@ pub use projects::landing::Landing;
 pub use projects::projects_load::ProjectsLoad;
 pub use settings_core::{SettingsAdapter, SystemFonts};
 pub use space_themes::{StoredTheme, remember_space, save_space_theme, space_theme, stored_theme};
-pub use system_check::{SystemCheck, Tool, ToolReport};
 
 use std::sync::Arc;
 

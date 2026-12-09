@@ -155,7 +155,7 @@ impl View {
             Some(folder) => Self::chosen_space(folder, cx.entity(), cx).into_any_element(),
             None => Self::empty_space(window, cx).into_any_element(),
         };
-        let (me, back) = (cx.entity(), cx.entity());
+        let me = cx.entity();
         let mut proceed = StageAction::primary("oobe-continue", CONTINUE_LABEL)
             .on_press(move |_, cx| me.update(cx, View::advance));
         if self.folder.is_none() {
@@ -164,7 +164,6 @@ impl View {
         StagePanel::new(SPACE_TITLE)
             .paragraph(SPACE_ABOUT)
             .paragraph(SPACE_MEMORY)
-            .back(move |_, cx| back.update(cx, View::back))
             .body(body)
             .action(proceed)
     }
@@ -172,19 +171,15 @@ impl View {
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
     use gpui::TestAppContext;
 
     use crate::event::Event;
     use crate::screen::Screen;
-    use crate::test_support::FakeCheck;
     use crate::view::tests::{choose, events, open, press, screen_of};
 
     #[gpui::test]
     fn continue_waits_for_a_chosen_folder(cx: &mut TestAppContext) {
-        let check = Rc::new(FakeCheck::default());
-        let (view, cx) = open(cx, Screen::AddSpace, &check);
+        let (view, cx) = open(cx, Screen::AddSpace);
         let seen = events(&view, cx);
         press(cx, "oobe-continue");
         assert_eq!(screen_of(&view, cx), Screen::AddSpace);
@@ -197,8 +192,7 @@ mod tests {
 
     #[gpui::test]
     fn a_chosen_folder_can_be_changed(cx: &mut TestAppContext) {
-        let check = Rc::new(FakeCheck::default());
-        let (view, cx) = open(cx, Screen::AddSpace, &check);
+        let (view, cx) = open(cx, Screen::AddSpace);
         let seen = events(&view, cx);
         choose(&view, cx);
         assert_eq!(cx.debug_bounds("oobe-add-space"), None, "replaced");

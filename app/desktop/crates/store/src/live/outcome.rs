@@ -20,10 +20,6 @@ pub enum Outcome {
         row: RowId,
         name: String,
     },
-    NameAnswered {
-        row: RowId,
-        refusal: Option<String>,
-    },
     Failed(String),
     Refused {
         title: String,
