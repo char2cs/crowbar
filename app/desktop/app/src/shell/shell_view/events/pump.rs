@@ -53,6 +53,7 @@ impl ShellView {
         let mut outcome = self.state.handle_ipc(message);
         let page_took_focus = !outcome.focused.is_empty();
         if page_took_focus {
+            self.state.take_seat(self.seat_of_window(window));
             ui::Cover::press_outside(window, cx);
             self.focus_shell(window, cx);
         }

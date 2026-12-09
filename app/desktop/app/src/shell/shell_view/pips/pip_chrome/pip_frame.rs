@@ -1,7 +1,6 @@
 use gpui::{
-    Bounds, CursorStyle, Decorations, Div, HitboxBehavior, InteractiveElement as _, MouseButton,
-    ParentElement as _, Pixels, Point, ResizeEdge, Size, Styled as _, Window, canvas, div, point,
-    px,
+    CursorStyle, Decorations, Div, InteractiveElement as _, MouseButton, ParentElement as _,
+    Pixels, Point, ResizeEdge, Styled as _, Window, div, point, px,
 };
 use ui::{Surface, Theme};
 
@@ -31,48 +30,45 @@ pub(in crate::shell::shell_view::pips) fn framed(
         .border_1()
         .border_color(edge)
         .shadow_lg();
-    div()
-        .size_full()
-        .p(SHADOW)
-        .child(
-            canvas(
-                |_, window, _| ring_hitbox(window),
-                |_, hitbox, window, _| point_cursor(&hitbox, window),
-            )
-            .size_full()
-            .absolute(),
-        )
-        .on_mouse_move(|_, window, _| window.refresh())
-        .on_mouse_down(MouseButton::Left, |event, window, _| {
-            resize_from(event.position, window);
-        })
-        .child(content)
+    ringed(content)
 }
 
-fn resize_from(
-    at: Point<Pixels>,
-    window: &mut Window,
-) {
-    if let Some(edge) = edge_at(at, size_of(window)) {
-        window.start_window_resize(edge);
-    }
+fn ringed(content: Div) -> Div {
+    let ring = EDGES.into_iter().map(|(edge, name)| grip(edge, name));
+    div().size_full().p(SHADOW).children(ring).child(content)
 }
 
-fn size_of(window: &Window) -> Size<Pixels> {
-    window.window_bounds().get_bounds().size
-}
+const EDGES: [(ResizeEdge, &str); 8] = [
+    (ResizeEdge::Top, "pip-grip-top"),
+    (ResizeEdge::Bottom, "pip-grip-bottom"),
+    (ResizeEdge::Left, "pip-grip-left"),
+    (ResizeEdge::Right, "pip-grip-right"),
+    (ResizeEdge::TopLeft, "pip-grip-top-left"),
+    (ResizeEdge::TopRight, "pip-grip-top-right"),
+    (ResizeEdge::BottomLeft, "pip-grip-bottom-left"),
+    (ResizeEdge::BottomRight, "pip-grip-bottom-right"),
+];
 
-fn ring_hitbox(window: &mut Window) -> gpui::Hitbox {
-    let whole = Bounds::new(Point::default(), size_of(window));
-    window.insert_hitbox(whole, HitboxBehavior::Normal)
-}
-
-fn point_cursor(
-    hitbox: &gpui::Hitbox,
-    window: &mut Window,
-) {
-    if let Some(edge) = edge_at(window.mouse_position(), size_of(window)) {
-        window.set_cursor_style(cursor_for(edge), hitbox);
+fn grip(
+    edge: ResizeEdge,
+    name: &'static str,
+) -> Div {
+    let at = div()
+        .absolute()
+        .debug_selector(move || name.into())
+        .cursor(cursor_for(edge))
+        .on_mouse_down(MouseButton::Left, move |_, window, _| {
+            window.start_window_resize(edge);
+        });
+    match edge {
+        ResizeEdge::Top => at.top_0().left(SHADOW).right(SHADOW).h(SHADOW),
+        ResizeEdge::Bottom => at.bottom_0().left(SHADOW).right(SHADOW).h(SHADOW),
+        ResizeEdge::Left => at.left_0().top(SHADOW).bottom(SHADOW).w(SHADOW),
+        ResizeEdge::Right => at.right_0().top(SHADOW).bottom(SHADOW).w(SHADOW),
+        ResizeEdge::TopLeft => at.top_0().left_0().size(SHADOW),
+        ResizeEdge::TopRight => at.top_0().right_0().size(SHADOW),
+        ResizeEdge::BottomLeft => at.bottom_0().left_0().size(SHADOW),
+        ResizeEdge::BottomRight => at.bottom_0().right_0().size(SHADOW),
     }
 }
 
@@ -85,50 +81,86 @@ const fn cursor_for(edge: ResizeEdge) -> CursorStyle {
     }
 }
 
-fn edge_at(
-    at: Point<Pixels>,
-    size: Size<Pixels>,
-) -> Option<ResizeEdge> {
-    let top = at.y < SHADOW;
-    let bottom = at.y > size.height - SHADOW;
-    let left = at.x < SHADOW;
-    let right = at.x > size.width - SHADOW;
-    match (top, bottom, left, right) {
-        (true, _, true, _) => Some(ResizeEdge::TopLeft),
-        (true, _, _, true) => Some(ResizeEdge::TopRight),
-        (_, true, true, _) => Some(ResizeEdge::BottomLeft),
-        (_, true, _, true) => Some(ResizeEdge::BottomRight),
-        (true, ..) => Some(ResizeEdge::Top),
-        (_, true, ..) => Some(ResizeEdge::Bottom),
-        (_, _, true, _) => Some(ResizeEdge::Left),
-        (_, _, _, true) => Some(ResizeEdge::Right),
-        _ => None,
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use gpui::size;
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use gpui::{Bounds, Context, IntoElement, Modifiers, Render, TestAppContext, size};
 
     use super::*;
 
-    #[test]
-    fn the_ring_outside_the_frame_resizes_from_the_edge_or_corner_under_the_pointer() {
-        let window = size(px(500.0), px(400.0));
+    const WINDOW: (f32, f32) = (500.0, 400.0);
+
+    struct Probe(Rc<Cell<usize>>);
+
+    impl Render for Probe {
+        fn render(
+            &mut self,
+            _: &mut Window,
+            _: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            self.0.set(self.0.get() + 1);
+            ringed(div().size_full())
+        }
+    }
+
+    #[gpui::test]
+    fn moving_the_pointer_over_a_pip_window_draws_nothing_again(cx: &mut TestAppContext) {
+        let drawn = Rc::new(Cell::new(0));
+        let (_, window) = cx.add_window_view(|_, _| Probe(Rc::clone(&drawn)));
+        window.run_until_parked();
+        let before = drawn.get();
+        assert!(before > 0, "drawn once");
+        for step in 0..20_i16 {
+            let at = point(px(100.0 + f32::from(step)), px(100.0));
+            window.simulate_mouse_move(at, None, Modifiers::none());
+        }
+        window.run_until_parked();
+        assert_eq!(drawn.get(), before, "every move drew the window again");
+    }
+
+    fn grips(cx: &mut TestAppContext) -> Vec<(ResizeEdge, Bounds<Pixels>)> {
+        let (_, window) = cx.add_window_view(|_, _| Probe(Rc::default()));
+        let (width, height) = WINDOW;
+        window.simulate_resize(size(px(width), px(height)));
+        window.run_until_parked();
+        EDGES
+            .into_iter()
+            .map(|(edge, name)| (edge, window.debug_bounds(name).expect("a grip")))
+            .collect()
+    }
+
+    #[gpui::test]
+    fn the_ring_outside_the_frame_resizes_from_the_edge_or_corner_under_the_pointer(
+        cx: &mut TestAppContext
+    ) {
+        let (width, height) = WINDOW;
+        let ring = f32::from(SHADOW);
         let cases = [
-            ((2.0, 2.0), Some(ResizeEdge::TopLeft)),
-            ((498.0, 3.0), Some(ResizeEdge::TopRight)),
-            ((1.0, 399.0), Some(ResizeEdge::BottomLeft)),
-            ((499.0, 395.0), Some(ResizeEdge::BottomRight)),
-            ((250.0, 4.0), Some(ResizeEdge::Top)),
-            ((250.0, 396.0), Some(ResizeEdge::Bottom)),
-            ((5.0, 200.0), Some(ResizeEdge::Left)),
-            ((495.0, 200.0), Some(ResizeEdge::Right)),
-            ((250.0, 200.0), None),
-            ((10.0, 10.0), None),
+            (ResizeEdge::TopLeft, (0.0, 0.0, ring, ring)),
+            (ResizeEdge::TopRight, (width - ring, 0.0, ring, ring)),
+            (ResizeEdge::BottomLeft, (0.0, height - ring, ring, ring)),
+            (
+                ResizeEdge::BottomRight,
+                (width - ring, height - ring, ring, ring),
+            ),
+            (ResizeEdge::Top, (ring, 0.0, width - 2.0 * ring, ring)),
+            (
+                ResizeEdge::Bottom,
+                (ring, height - ring, width - 2.0 * ring, ring),
+            ),
+            (ResizeEdge::Left, (0.0, ring, ring, height - 2.0 * ring)),
+            (
+                ResizeEdge::Right,
+                (width - ring, ring, ring, height - 2.0 * ring),
+            ),
         ];
-        for ((x, y), edge) in cases {
-            assert_eq!(edge_at(point(px(x), px(y)), window), edge, "{x},{y}");
+        let found = grips(cx);
+        for (edge, (x, y, w, h)) in cases {
+            let want = Bounds::new(point(px(x), px(y)), size(px(w), px(h)));
+            let at = found.iter().find(|(grip, _)| *grip == edge);
+            assert_eq!(at.map(|(_, bounds)| *bounds), Some(want), "{edge:?}");
         }
     }
 }

@@ -44,13 +44,35 @@ impl ShellView {
         self.forward_bindings(window, cx);
     }
 
-    pub(crate) fn pip_activated(
+    pub(crate) fn on_pip_gpui_activation(
         &mut self,
         tab: TabId,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if !window.is_window_active() {
+        if !ui::WindowActivity::is_reported(window, cx) {
+            self.pip_activated(tab, window, cx);
+        }
+    }
+
+    pub(crate) fn on_pip_reported_activation(
+        &mut self,
+        tab: TabId,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if ui::WindowActivity::has_just_changed(window, cx) {
+            self.pip_activated(tab, window, cx);
+        }
+    }
+
+    fn pip_activated(
+        &mut self,
+        tab: TabId,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if !ui::WindowActivity::of(window, cx) {
             self.cancel_swipe(cx);
             let sidebar = self.sidebar_of(Seat::Pinned(tab)).clone();
             return sidebar.update(cx, |sidebar, cx| sidebar.cancel_drag(window, cx));
@@ -104,8 +126,12 @@ mod tests {
     use gpui::{Entity, TestAppContext, VisualTestContext};
     use layout::{Command, TabId};
 
+    use crate::shell::shell_state::host::seat::Seat;
     use crate::shell::shell_view::ShellView;
-    use crate::shell::shell_view::pips::test_support::{act_in, float, tabs, with_two_tabs};
+    use crate::shell::shell_view::pips::test_support::{
+        FLOATING, act_in, float, tab_of, tabs, with_two_tabs,
+    };
+    use crate::shell::shell_view::tests::Opened;
 
     fn activate(
         shell: &Entity<ShellView>,
@@ -174,6 +200,123 @@ mod tests {
         );
         pip.run_until_parked();
         pip.update(|_, cx| cx.has_active_drag())
+    }
+
+    fn seat_of(opened: &Opened) -> Seat {
+        opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.state.seat())
+    }
+
+    fn reported_active(window: &mut VisualTestContext) {
+        window.update(|window, cx| {
+            ui::WindowActivity::gained(window.window_handle().window_id(), cx);
+        });
+        window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn a_floating_window_the_platform_reports_active_takes_the_seat_though_gpui_never_activated_it(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = with_two_tabs(cx);
+        let tab = tabs(&opened)[0];
+        let mut pip = float(&mut opened, tab);
+        opened.window.update(|window, _| window.activate_window());
+        opened.window.run_until_parked();
+        assert_eq!(seat_of(&opened), Seat::Main, "the main window had it");
+        reported_active(&mut pip);
+        assert_eq!(seat_of(&opened), Seat::Pinned(tab), "the platform said so");
+    }
+
+    #[gpui::test]
+    fn the_main_window_s_focus_loss_reported_after_the_floating_window_s_gain_leaves_the_seat_with_the_floating_window(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = with_two_tabs(cx);
+        let tab = tabs(&opened)[0];
+        let mut pip = float(&mut opened, tab);
+        reported_active(&mut opened.window);
+        pip.update(|window, _| window.activate_window());
+        pip.run_until_parked();
+        reported_active(&mut pip);
+        opened.window.update(|window, cx| {
+            ui::WindowActivity::lost(window.window_handle().window_id(), cx);
+        });
+        opened.window.run_until_parked();
+        assert_eq!(seat_of(&opened), Seat::Pinned(tab), "the floating window");
+    }
+
+    #[gpui::test]
+    fn gpui_s_deactivation_of_a_floating_window_the_platform_reports_active_drops_nothing(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = with_two_tabs(cx);
+        let clock: Ticking = std::rc::Rc::new(std::cell::Cell::new(std::time::Instant::now()));
+        let ticks = std::rc::Rc::clone(&clock);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.ports.layout_clock = std::rc::Rc::new(move || ticks.get());
+            crate::test_support::open_chat_beside(&mut shell.state, "t3");
+            shell.refresh(cx);
+        });
+        let tab = tabs(&opened)[0];
+        let mut pip = float(&mut opened, tab);
+        pip.update(|window, _| window.activate_window());
+        reported_active(&mut pip);
+        assert!(lift_the_pane(&clock, &mut pip), "lifted");
+        pip.deactivate_window();
+        pip.run_until_parked();
+        assert!(
+            pip.update(|_, cx| cx.has_active_drag()),
+            "the keyboard is still in the window, only a page took GPUI's focus"
+        );
+    }
+
+    fn last_focused_view(opened: &Opened) -> Option<webview::Id> {
+        let focused = |call: &webview::Call| match call {
+            webview::Call::Focus { id } => Some(*id),
+            _ => None,
+        };
+        opened.mock.calls().iter().rev().find_map(focused)
+    }
+
+    fn view_in_floating_window(opened: &Opened) -> Option<webview::Id> {
+        let placed = |call: &webview::Call| match call {
+            webview::Call::Create { id, parent, .. } | webview::Call::Reparent { id, parent }
+                if *parent == FLOATING =>
+            {
+                Some(*id)
+            },
+            _ => None,
+        };
+        opened.mock.calls().iter().rev().find_map(placed)
+    }
+
+    #[gpui::test]
+    fn a_press_on_a_page_in_the_floating_window_gives_it_the_seat_and_the_keyboard(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = with_two_tabs(cx);
+        let tab = tabs(&opened)[0];
+        let mut pip = float(&mut opened, tab);
+        reported_active(&mut opened.window);
+        let pane = tab_of(&opened, tab)
+            .and_then(|tab| tab.focused().cloned())
+            .expect("a pane in the floating tab");
+        let press = panehost::IpcMessage {
+            pane,
+            text: r#"{"sdk":1,"kind":"shell.focus"}"#.to_owned(),
+        };
+        act_in(&opened.shell, &mut pip, |shell, window, cx| {
+            shell.on_ipc(press, window, cx);
+        });
+        pip.run_until_parked();
+        assert_eq!(seat_of(&opened), Seat::Pinned(tab), "the pressed window");
+        assert_eq!(
+            last_focused_view(&opened),
+            view_in_floating_window(&opened),
+            "the keyboard went to the page that was pressed"
+        );
     }
 
     #[gpui::test]

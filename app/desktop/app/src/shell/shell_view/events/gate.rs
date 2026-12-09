@@ -81,6 +81,9 @@ impl ShellView {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
+    use crate::shell::shell_view::tests::{SPACE, ready, shell_rig, start};
     use gpui::TestAppContext;
 
     use super::*;
@@ -122,5 +125,49 @@ mod tests {
         let asked = |call: &&webview::Call| matches!(call, webview::Call::AskAlert { .. });
         assert_eq!(opened.mock.calls().iter().filter(asked).count(), 1, "asked");
         assert_eq!(opened.quits.get(), 0, "and the dialog was cancelled");
+    }
+
+    #[gpui::test]
+    fn a_halt_known_before_the_window_opens_covers_its_first_frame(cx: &mut TestAppContext) {
+        let parts = shell_rig(cx).parts;
+        let (_, window) = cx.add_window_view(move |window, cx| ShellView::new(parts, window, cx));
+        assert!(
+            window.debug_bounds("startup-why").is_some(),
+            "the launch failed before the window"
+        );
+    }
+
+    #[gpui::test]
+    fn the_sidebar_waits_behind_the_starting_screen_and_behind_first_run(cx: &mut TestAppContext) {
+        let mut opened = open_shell_unsettled(cx);
+        assert_eq!(opened.window.debug_bounds("shell-sidebar"), None, "gated");
+        start(&mut opened);
+        let sidebar = opened.window.debug_bounds("shell-sidebar");
+        assert!(sidebar.is_some(), "started");
+        opened.shell.update_in(&mut opened.window, |shell, _, cx| {
+            let check = shell.data.system_check(Arc::new(|| {})).expect("a check");
+            shell.stage_first_run(check, cx);
+        });
+        opened.window.run_until_parked();
+        assert_eq!(
+            opened.window.debug_bounds("shell-sidebar"),
+            None,
+            "first run"
+        );
+    }
+
+    #[gpui::test]
+    fn the_logo_stays_over_a_ready_daemon_until_the_space_list_arrives(cx: &mut TestAppContext) {
+        let mut opened = open_shell_unsettled(cx);
+        ready(&mut opened);
+        assert!(opened.window.debug_bounds("startup-logo").is_some(), "logo");
+        assert_eq!(opened.window.debug_bounds("shell-sidebar"), None, "gated");
+        opened.shell.update_in(&mut opened.window, |shell, _, cx| {
+            shell.data.list_projects(&[SPACE]);
+            shell.update_landing(cx);
+        });
+        opened.window.run_until_parked();
+        assert_eq!(opened.window.debug_bounds("startup-logo"), None, "gone");
+        assert!(opened.window.debug_bounds("shell-sidebar").is_some());
     }
 }

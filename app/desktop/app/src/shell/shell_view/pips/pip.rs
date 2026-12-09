@@ -17,7 +17,6 @@ pub(crate) struct Pip {
     pub(super) follower: store::Follower,
     pub(super) placement: Option<(webview::ParentWindow, webview::Bounds)>,
     pub(super) width: f32,
-    pub(super) dressed: Option<(gradient::SpaceTheme, gradient::Conditions)>,
     pub(super) corner: Option<protocol::WindowHeader>,
 }
 

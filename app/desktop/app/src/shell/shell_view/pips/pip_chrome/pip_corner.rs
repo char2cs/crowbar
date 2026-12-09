@@ -11,7 +11,6 @@ use crate::shell::shell_view::ShellView;
 use crate::shell::window::traffic_lights;
 
 pub(in crate::shell::shell_view::pips) const ROW: f32 = ideshell::STRIP_HEIGHT;
-// PLATFORM: macos draws its close button fourteen points wide at the traffic-light inset; elsewhere the button is ours.
 #[cfg(target_os = "macos")]
 const LEAD: f32 = 38.0;
 #[cfg(not(target_os = "macos"))]

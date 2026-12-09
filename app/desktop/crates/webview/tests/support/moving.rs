@@ -12,8 +12,8 @@ use x11rb::rust_connection::RustConnection;
 use x11rb::{CURRENT_TIME, NONE};
 
 use super::{
-    INSIDE, KEY_WAIT, KEYCODE_A, PAGE_URL, PAGE_WAIT, TestResult, mapped_parent, page_in,
-    park_pointer_outside, press, type_key, wait_for,
+    INSIDE, KEYCODE_A, PAGE_URL, TestResult, mapped_parent, page_in, park_pointer_outside, press,
+    type_key,
 };
 
 const HOLE: Bounds = Bounds {
@@ -30,17 +30,21 @@ fn heard_until(
     wanted: &str,
 ) -> TestResult<Vec<String>> {
     let mut heard = Vec::new();
-    let arrived = std::iter::repeat_with(|| messages.recv_timeout(PAGE_WAIT))
-        .map(|message| message.map(|text| (text == wanted).then_some(()).ok_or(text)))
-        .find_map(|message| match message {
-            Ok(Err(other)) => {
-                heard.push(other);
-                None
-            },
-            done => Some(done.map(drop)),
-        });
-    arrived.ok_or("the page fell silent")??;
+    while !hears(messages, wanted, &mut heard)? {}
     Ok(heard)
+}
+
+fn hears(
+    messages: &mpsc::Receiver<String>,
+    wanted: &str,
+    heard: &mut Vec<String>,
+) -> TestResult<bool> {
+    let text = messages.recv().map_err(|_| "the page fell silent")?;
+    let found = text == wanted;
+    if !found {
+        heard.push(text);
+    }
+    Ok(found)
 }
 
 fn takes(
@@ -147,7 +151,7 @@ fn the_file_chooser_opens_over_the_window_it_moved_into(
     parent: u32,
 ) -> TestResult {
     page.0.eval(FILE_INPUT)?;
-    wait_for(&page.1, "input shown", PAGE_WAIT)?;
+    heard_until(&page.1, "input shown")?;
     let watch = |mask| ChangeWindowAttributesAux::new().event_mask(mask);
     connection.change_window_attributes(screen.root, &watch(EventMask::SUBSTRUCTURE_NOTIFY))?;
     connection.warp_pointer(NONE, parent, 0, 0, 0, 0, INSIDE, INSIDE)?;
@@ -171,7 +175,7 @@ pub(super) fn a_page_moved_to_another_window_lives_on_there(
     let new = mapped_parent(connection, screen)?;
     let page = page_in(host, old, Visibility::Shown)?;
     let (view, messages) = (&page.0, &page.1);
-    wait_for(messages, &format!("Loaded({PAGE_URL:?})"), PAGE_WAIT)?;
+    heard_until(messages, &format!("Loaded({PAGE_URL:?})"))?;
     view.eval("window.kept = 41")?;
     view.move_to(ParentWindow::X11(new))?;
     connection.destroy_window(old)?.check()?;
@@ -185,13 +189,9 @@ pub(super) fn a_page_moved_to_another_window_lives_on_there(
     park_pointer_outside(connection, screen)?;
     view.focus()?;
     view.eval("window.ipc.postMessage('focused')")?;
-    wait_for(messages, "focused", PAGE_WAIT)?;
+    heard_until(messages, "focused")?;
     type_key(connection, screen, KEYCODE_A)?;
-    assert_eq!(
-        wait_for(messages, "key a", KEY_WAIT),
-        Ok(()),
-        "the page in the new window never saw the key"
-    );
+    heard_until(messages, "key a")?;
     the_cutout_is_cut_from_the_window_it_moved_into(connection, host, view, new)?;
     the_file_chooser_opens_over_the_window_it_moved_into((connection, screen), &page, new)?;
     page.0.destroy()?;

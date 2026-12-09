@@ -1,6 +1,5 @@
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use daemonapi::{Connection, Dial, Opening};
 use tokio::sync::{Notify, mpsc};
@@ -14,7 +13,6 @@ use crate::test_support::{FakeDaemon, local};
 
 pub(super) const READY: &str = r#"{"t":"ready","epoch":"e"}"#;
 pub(super) const SYNCED: &str = r#"{"t":"synced","scope":"projects","unread":[]}"#;
-pub(super) const LISTING_DEADLINE: Duration = Duration::from_secs(5);
 pub(super) const CHAT: &str = r#"{"t":"entity","scope":"projects","kind":"chat","id":"c","v":1,"data":{"id":"c","projectId":"p","workspaceId":"w"}}"#;
 
 pub(super) fn refused_when_empty(next: Option<Connection>) -> daemonapi::Result<Connection> {

@@ -27,6 +27,8 @@ pub(crate) struct PipWindow {
     _subscriptions: Vec<Subscription>,
 }
 
+type Activation = fn(&mut ShellView, TabId, &mut Window, &mut Context<'_, ShellView>);
+
 impl PipWindow {
     pub(crate) fn new(
         parts: &PipParts,
@@ -85,7 +87,10 @@ impl PipWindow {
                 this.tell(window, cx, |shell, _, cx| shell.pip_covered(cx));
             }),
             cx.observe_window_activation(window, move |this, window, cx| {
-                this.activated(tab, window, cx);
+                this.activated((tab, ShellView::on_pip_gpui_activation), window, cx);
+            }),
+            cx.observe_global_in::<ui::WindowActivity>(window, move |this, window, cx| {
+                this.activated((tab, ShellView::on_pip_reported_activation), window, cx);
             }),
             cx.on_focus_lost(window, |this, window, cx| window.focus(&this.focus, cx)),
         ]
@@ -137,12 +142,12 @@ impl PipWindow {
 
     fn activated(
         &self,
-        tab: TabId,
+        (tab, route): (TabId, Activation),
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        self.tell(window, cx, |shell, window, cx| {
-            shell.pip_activated(tab, window, cx);
+        self.tell(window, cx, move |shell, window, cx| {
+            route(shell, tab, window, cx);
         });
     }
 

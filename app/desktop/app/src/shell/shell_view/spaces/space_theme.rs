@@ -106,7 +106,9 @@ fn unsaved_in(
 
 #[cfg(test)]
 mod tests {
+    use gpui::Window;
     use std::time::Duration;
+    use ui::Theme;
 
     use gpui::{Hsla, Rgba, TestAppContext};
     use gradient::{Rgb, readable_on_white};
@@ -342,5 +344,49 @@ mod tests {
         });
         opened.window.run_until_parked();
         assert_eq!(primary(&mut opened), hsla_of(accent_of(&theme)));
+    }
+
+    fn solid_fills_at(
+        window: &mut Window,
+        (x, y): (f32, f32),
+    ) -> Vec<f32> {
+        let scale = window.scale_factor();
+        let at = gpui::point(gpui::px(x).scale(scale), gpui::px(y).scale(scale));
+        window
+            .painted_quads()
+            .into_iter()
+            .filter(|quad| {
+                quad.bounds
+                    .intersect(&quad.content_mask.bounds)
+                    .contains(&at)
+            })
+            .filter_map(|quad| quad.background.as_solid())
+            .map(|fill| fill.a)
+            .filter(|alpha| *alpha > 0.0)
+            .collect()
+    }
+
+    #[gpui::test]
+    fn a_see_through_window_paints_nothing_solid_behind_its_sidebar_or_panes(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open_started_shell(cx);
+        let see_through = Theme::default()
+            .with_mode(ui::ThemeMode::Dark)
+            .with_vibrancy(ui::Vibrancy::Translucent);
+        opened.window.update(|_, cx| see_through.install(cx));
+        opened
+            .shell
+            .update(&mut opened.window, ShellView::apply_space_theme);
+        opened.window.run_until_parked();
+        let [sidebar, pane] = opened.window.update(|window, _| {
+            let size = window.viewport_size();
+            let (width, height) = (f32::from(size.width), f32::from(size.height));
+            [(4.0, height - 4.0), (width * 0.75, height / 2.0)].map(|at| solid_fills_at(window, at))
+        });
+        for fills in [sidebar, pane] {
+            assert!(!fills.is_empty(), "a wash is there");
+            assert!(fills.iter().all(|alpha| *alpha < 1.0), "{fills:?}");
+        }
     }
 }

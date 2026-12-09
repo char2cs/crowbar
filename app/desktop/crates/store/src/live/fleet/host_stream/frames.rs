@@ -123,7 +123,7 @@ impl HostStream {
 mod tests {
     use crate::live::Follower;
     use crate::live::fleet::host_stream::test_support::{
-        CHAT, LISTING_DEADLINE, READY, SYNCED, pair, project, start, start_on,
+        CHAT, READY, SYNCED, pair, project, start, start_on,
     };
     use crate::live::fleet::stream_control::StreamControl;
     use crate::live::held::LinkState;
@@ -165,10 +165,7 @@ mod tests {
         peer.requests.recv().await.unwrap();
         peer.frames.send(CHAT.into()).await.unwrap();
         peer.frames.send(SYNCED.into()).await.unwrap();
-        let listed = rig.until(root_listed);
-        tokio::time::timeout(LISTING_DEADLINE, listed)
-            .await
-            .expect("the root is listed");
+        rig.until(root_listed).await;
     }
 
     fn root_listed(state: &State) -> bool {

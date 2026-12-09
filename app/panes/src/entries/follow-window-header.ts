@@ -8,6 +8,6 @@ export const windowHeader = createStore<WindowHeader>()(() => ({
   close: false,
 }))
 
-export function followWindowHeader(client: Pick<PaneClient, 'onWindowHeader'>): () => void {
-  return client.onWindowHeader((header) => windowHeader.setState(header, true))
+export function followWindowHeader(client: Pick<PaneClient, 'onWindowHeader'>): void {
+  client.onWindowHeader((header) => windowHeader.setState(header, true))
 }

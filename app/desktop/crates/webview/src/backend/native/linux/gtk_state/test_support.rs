@@ -1,13 +1,22 @@
 use std::sync::Arc;
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
 
-use gtk::glib::{self, Cast as _};
+use gtk::glib::Cast as _;
 use gtk::prelude::WidgetExt as _;
 use platform::{InputFocus, PageParent, PageShape};
+use x11rb::connection::Connection as _;
+use x11rb::protocol::Event;
+use x11rb::protocol::xproto::{
+    BUTTON_PRESS_EVENT, BUTTON_RELEASE_EVENT, ChangeWindowAttributesAux, ClientMessageEvent,
+    ConnectionExt as _, EventMask as WatchedEvents,
+};
+use x11rb::protocol::xtest::ConnectionExt as _;
+use x11rb::rust_connection::RustConnection;
+use x11rb::wrapper::ConnectionExt as _;
+use x11rb::{CURRENT_TIME, NONE};
 
 use crate::backend::host_config::HostConfig;
-use crate::backend::native::linux::gtk_state::GtkState;
+use crate::backend::native::linux::gtk_state::{GtkState, page_focus};
 use crate::scheme::ProtocolRequest;
 use crate::scheme::ProtocolResponse;
 use crate::scheme::{ProtocolHandler, ProtocolResponder};
@@ -15,10 +24,13 @@ use crate::view::Bounds;
 use crate::view::Config;
 use crate::view::Kind;
 use crate::view::Visibility;
+use crate::view::{Id, ParentWindow};
 
+const LEFT_BUTTON: u8 = 1;
+const MOVE: u32 = 8;
+const FROM_APPLICATION: u32 = 1;
 const SAVE_PAGE: &str =
     "<script>fetch('crowbar://app/save', { method: 'PUT', body: 'payload' })</script>";
-const PAGE_WAIT: Duration = Duration::from_secs(30);
 
 pub(super) fn rect(
     x: f64,
@@ -82,26 +94,14 @@ pub(super) fn config_at(
     }
 }
 
-fn pump_once(
-    requests: &mpsc::Receiver<ProtocolRequest>,
-    deadline: Instant,
-) -> Option<ProtocolRequest> {
-    gtk::main_iteration_do(true);
-    let saved = requests.try_iter().find(|request| request.method == "PUT");
-    assert!(
-        saved.is_some() || Instant::now() < deadline,
-        "the page's PUT never reached the protocol handler"
-    );
-    saved
-}
-
 pub(super) fn pump_until_save(requests: &mpsc::Receiver<ProtocolRequest>) -> ProtocolRequest {
-    glib::timeout_add_local_once(PAGE_WAIT, || {});
-    let deadline = Instant::now() + PAGE_WAIT;
-    std::iter::repeat_with(|| pump_once(requests, deadline))
-        .flatten()
-        .next()
-        .unwrap()
+    std::iter::repeat_with(|| {
+        gtk::main_iteration_do(true);
+        requests.try_iter().find(|request| request.method == "PUT")
+    })
+    .flatten()
+    .next()
+    .unwrap()
 }
 
 pub(super) fn x11_parent() -> (gtk::Window, u32) {
@@ -113,4 +113,71 @@ pub(super) fn x11_parent() -> (gtk::Window, u32) {
         .and_then(|window| u32::try_from(window.xid()).ok())
         .unwrap();
     (window, xid)
+}
+
+fn pointer_at(
+    connection: &RustConnection,
+    root: u32,
+    (x, y): (i16, i16),
+) {
+    connection
+        .warp_pointer(NONE, root, 0, 0, 0, 0, x, y)
+        .unwrap();
+    connection.sync().unwrap();
+}
+
+fn button(
+    connection: &RustConnection,
+    root: u32,
+    event: u8,
+) {
+    connection
+        .xtest_fake_input(event, LEFT_BUTTON, CURRENT_TIME, root, 0, 0, 0)
+        .unwrap();
+    connection.sync().unwrap();
+}
+
+fn first_move_request(
+    connection: &RustConnection,
+    asked: u32,
+) -> ClientMessageEvent {
+    std::iter::repeat_with(|| connection.wait_for_event().unwrap())
+        .find_map(|event| match event {
+            Event::ClientMessage(message) if message.type_ == asked => Some(message),
+            _ => None,
+        })
+        .unwrap()
+}
+
+pub(super) fn a_header_drag_asks_for_a_move_at_the_pointer_only_while_the_button_is_down() {
+    let (sender, _requests) = mpsc::channel();
+    let mut state = state_serving(Arc::new(Recording(sender)));
+    let (_window, parent) = x11_parent();
+    let config = config_at("about:blank", rect(0.0, 0.0, 10.0, 10.0));
+    state
+        .create(Id(1), ParentWindow::X11(parent), &config)
+        .unwrap();
+    let (connection, screen) = RustConnection::connect(None).unwrap();
+    let root = connection.setup().roots[screen].root;
+    let watch = ChangeWindowAttributesAux::new().event_mask(WatchedEvents::SUBSTRUCTURE_NOTIFY);
+    connection.change_window_attributes(root, &watch).unwrap();
+    let asked = connection
+        .intern_atom(false, b"_NET_WM_MOVERESIZE")
+        .unwrap()
+        .reply()
+        .unwrap()
+        .atom;
+    pointer_at(&connection, root, (300, 90));
+    page_focus::drag_window(state.live(Id(1)).unwrap());
+    pointer_at(&connection, root, (210, 70));
+    button(&connection, root, BUTTON_PRESS_EVENT);
+    page_focus::drag_window(state.live(Id(1)).unwrap());
+    button(&connection, root, BUTTON_RELEASE_EVENT);
+    let heard = first_move_request(&connection, asked);
+    assert_eq!(heard.window, parent, "the shell window moves");
+    assert_eq!(
+        heard.data.as_data32(),
+        [210, 70, MOVE, u32::from(LEFT_BUTTON), FROM_APPLICATION],
+        "the first request is the one made with the button down, at the pointer"
+    );
 }

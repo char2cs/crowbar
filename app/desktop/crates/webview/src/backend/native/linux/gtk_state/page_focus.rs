@@ -1,6 +1,6 @@
 use gtk::gdk;
 use gtk::gdk::EventMask;
-use gtk::gdk::prelude::{DeviceExt as _, SeatExt as _};
+use gtk::gdk::prelude::SeatExt as _;
 use gtk::glib::prelude::ObjectExt as _;
 use gtk::prelude::WidgetExt as _;
 use platform::FocusChange;
@@ -67,21 +67,20 @@ fn show_focus(
 }
 
 pub(crate) fn drag_window(live: &LiveView) {
+    release_the_press_grab_so_the_window_manager_can_take_the_pointer();
+    if let Err(error) = platform::move_with_pointer(live.parent.get()) {
+        tracing::warn!(%error, "the window manager refused a window move");
+    }
+}
+
+fn release_the_press_grab_so_the_window_manager_can_take_the_pointer() {
     let Some(display) = gdk::Display::default() else {
         return;
     };
-    let Some(seat) = display.default_seat() else {
-        return;
-    };
-    let Some((_, x, y)) = seat.pointer().map(|pointer| pointer.position()) else {
-        return;
-    };
-    // PLATFORM: linux GDK moves only its own toplevels and holds the press's grab, so it lets go here and the window manager is asked directly.
-    seat.ungrab();
-    display.flush();
-    if let Err(error) = platform::move_with_pointer(live.parent.get(), (x, y)) {
-        tracing::warn!(%error, "the window manager refused a window move");
+    if let Some(seat) = display.default_seat() {
+        seat.ungrab();
     }
+    display.flush();
 }
 
 #[cfg(test)]

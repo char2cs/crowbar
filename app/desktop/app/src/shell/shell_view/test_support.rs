@@ -1,3 +1,5 @@
+pub(in crate::shell::shell_view) mod rig;
+
 use gpui::TestAppContext;
 use keymap::ShellCommand;
 use protocol::{PaneId, Params, ShellFrame};

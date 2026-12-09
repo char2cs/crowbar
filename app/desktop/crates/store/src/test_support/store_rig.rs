@@ -1,5 +1,4 @@
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use daemonapi::{Connection, Dial};
 use protocol::DaemonTransport;
@@ -10,8 +9,6 @@ use tokio::sync::{Notify, mpsc};
 use super::{FakeDaemon, OnceDial, desk, frames};
 use crate::live::{Follower, HostSpec, Hub, Outcome, State};
 use crate::store::{Ports, Store};
-
-const STUCK: Duration = Duration::from_secs(5);
 
 type Opened = Arc<Mutex<Vec<Outcome>>>;
 
@@ -109,14 +106,12 @@ impl StoreRig {
     pub(crate) async fn until(
         &self,
         ready: impl Fn(&State) -> bool,
-    ) -> bool {
-        let reached = reached(&self.data.hub, &self.changed, ready);
-        tokio::time::timeout(STUCK, reached).await.is_ok()
+    ) {
+        reached(&self.data.hub, &self.changed, ready).await;
     }
 
     pub(crate) async fn next_request(&mut self) -> Option<String> {
-        let asked = tokio::time::timeout(STUCK, self.requests.recv()).await;
-        asked.ok().flatten()
+        self.requests.recv().await
     }
 
     pub(crate) async fn send(

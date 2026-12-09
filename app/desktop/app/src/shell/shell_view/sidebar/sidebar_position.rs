@@ -46,6 +46,8 @@ impl ShellView {
 
 #[cfg(test)]
 mod tests {
+    use crate::shell::ports::preferences_store::PreferencesStore as _;
+    use crate::shell::shell_view::tests::open_shell;
     use gpui::{TestAppContext, VisualTestContext};
     use layout::TabId;
     use sidebar::Command;
@@ -149,5 +151,20 @@ mod tests {
         for (stored, expected) in cases {
             assert_eq!(dock_of(stored), expected, "{stored:?}");
         }
+    }
+
+    #[gpui::test]
+    fn hiding_the_sidebar_is_kept_by_the_shells_own_preferences_store(cx: &mut TestAppContext) {
+        let mut opened = open_shell(cx);
+        opened
+            .shell
+            .update_in(&mut opened.window, |shell, window, cx| {
+                shell
+                    .sidebar
+                    .update(cx, |sidebar, cx| sidebar.toggle(window, cx));
+            });
+        opened.window.run_until_parked();
+        let kept = opened.preferences.load().unwrap().panel().visibility();
+        assert_eq!(kept, ::sidebar::Visibility::Closed);
     }
 }

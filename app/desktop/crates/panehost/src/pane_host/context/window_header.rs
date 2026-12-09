@@ -2,22 +2,20 @@ use protocol::{PaneFrame, PaneId, ShellFrame, WindowHeader};
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
+use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::slot::HostEvent;
 
 impl PaneHost {
     pub(crate) fn tell_header(
-        &mut self,
+        &self,
         pane: &PaneId,
-        header: WindowHeader,
+        before: WindowHeader,
     ) -> Result<()> {
-        let Some(runtime) = self.panes.get_mut(pane) else {
+        let Some(runtime) = self.panes.get(pane) else {
             return Ok(());
         };
-        if runtime.header == header {
-            return Ok(());
-        }
-        runtime.header = header;
-        if !runtime.is_mounted() {
+        let header = runtime.header();
+        if header == before || !runtime.is_mounted() {
             return Ok(());
         }
         self.send(pane, &ShellFrame::WindowHeader(header))
@@ -27,7 +25,7 @@ impl PaneHost {
         &self,
         pane: &PaneId,
     ) -> Option<ShellFrame> {
-        let header = self.panes.get(pane)?.header;
+        let header = self.panes.get(pane)?.header();
         (header != WindowHeader::default()).then_some(ShellFrame::WindowHeader(header))
     }
 
@@ -36,7 +34,7 @@ impl PaneHost {
         pane: PaneId,
         frame: &PaneFrame,
     ) -> Result<Vec<HostEvent>> {
-        let header = self.panes.get(&pane).map(|runtime| runtime.header);
+        let header = self.panes.get(&pane).map(PaneRuntime::header);
         let header = header.unwrap_or_default();
         match frame {
             PaneFrame::WindowMove if header.height > 0.0 => {

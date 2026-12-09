@@ -339,21 +339,15 @@ mod tests {
         assert_eq!(rig.next_request().await, held);
         let forge = Some(r#"{"op":"sub","scope":"forge:b"}"#.to_owned());
         assert_eq!(rig.next_request().await, forge, "and its pull request");
-        assert!(rig.until(|state| root_names(state) == ["a.txt"]).await);
+        rig.until(|state| root_names(state) == ["a.txt"]).await;
         rig.daemon.ok("GET", ROOT, TWO_FILES);
         let status = r#"{"branch":"feature","files":[]}"#;
         rig.daemon.ok("GET", "/v0/chats/t/git/status", status);
         rig.send(B_CREATED).await;
-        assert!(
-            rig.until(b_listed_on_feature).await,
-            "a created file re-lists its folder and git"
-        );
+        rig.until(b_listed_on_feature).await;
         rig.daemon.ok("GET", ROOT, ONE_FILE);
         rig.send(FILES_SYNCED).await;
-        assert!(
-            rig.until(|state| root_names(state) == ["a.txt"]).await,
-            "a snapshot re-lists the root"
-        );
+        rig.until(|state| root_names(state) == ["a.txt"]).await;
         rig.data.follow(Follower::MAIN, None);
         let released = Some(r#"{"op":"unsub","scope":"files:b"}"#.to_owned());
         assert_eq!(rig.next_request().await, released);

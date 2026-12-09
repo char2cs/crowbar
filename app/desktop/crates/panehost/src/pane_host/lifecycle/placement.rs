@@ -93,6 +93,7 @@ impl PaneHost {
         let overlays = &window.overlays;
         let spared = overlays.spares(Some(&visible.pane));
         let cut = overlays.cut_for(&visible.bounds).filter(|_| !spared);
+        let before = runtime.header();
         runtime.shown_at = Some(visible.clone());
         runtime.hole = cut;
         if let Some(slot) = runtime.slot.and_then(|slot| self.pool.get(slot)) {
@@ -100,7 +101,7 @@ impl PaneHost {
             slot.handle.set_corners(visible.corners)?;
         }
         let followed = self.follow_cover(visible, overlays);
-        let told = self.tell_header(&visible.pane, visible.header);
+        let told = self.tell_header(&visible.pane, before);
         self.refresh_native_visibility(&visible.pane)
             .and(followed)
             .and(told)

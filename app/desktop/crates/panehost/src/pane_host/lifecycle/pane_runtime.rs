@@ -22,7 +22,6 @@ pub(crate) struct PaneRuntime {
     pub(crate) discard_state: bool,
     pub(crate) violations: u32,
     pub(crate) page_params: Option<Params>,
-    pub(crate) header: WindowHeader,
 }
 
 impl PaneRuntime {
@@ -39,7 +38,6 @@ impl PaneRuntime {
             discard_state: false,
             violations: 0,
             page_params: None,
-            header: WindowHeader::default(),
         }
     }
 
@@ -78,6 +76,11 @@ impl PaneRuntime {
 
     pub(crate) fn is_visible(&self) -> bool {
         self.stage != Stage::Hidden
+    }
+
+    pub(crate) fn header(&self) -> WindowHeader {
+        let shown = self.shown_at.as_ref();
+        shown.map_or_else(WindowHeader::default, |at| at.header)
     }
 
     pub(crate) fn is_mounted(&self) -> bool {

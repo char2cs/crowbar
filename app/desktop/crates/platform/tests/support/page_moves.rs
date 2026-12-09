@@ -27,17 +27,12 @@ fn made_current(
     .ok_or("no mouse event")?;
     let app = NSApplication::sharedApplication(main_thread);
     app.postEvent_atStart(&event, true);
-    let deadline = NSDate::dateWithTimeIntervalSinceNow(5.0);
+    let queued = NSDate::distantPast();
     let mode = ns_string!("kCFRunLoopDefaultMode");
-    app.nextEventMatchingMask_untilDate_inMode_dequeue(
-        NSEventMask::Any,
-        Some(&deadline),
-        mode,
-        true,
-    )
-    .filter(|current| current.r#type() == kind)
-    .map(|_| ())
-    .ok_or_else(|| format!("{kind:?} never became the current event"))
+    app.nextEventMatchingMask_untilDate_inMode_dequeue(NSEventMask::Any, Some(&queued), mode, true)
+        .filter(|current| current.r#type() == kind)
+        .map(|_| ())
+        .ok_or_else(|| format!("{kind:?} never became the current event"))
 }
 
 pub(crate) fn a_page_moves_its_window_from_the_press_that_hit_it_whatever_is_current_later(

@@ -2,26 +2,27 @@ import { describe, expect, it } from 'vitest'
 import { followWindowHeader, windowHeader } from '@/entries/follow-window-header'
 import type { WindowHeader } from '@/sdk/window-header'
 
+type Listener = (header: WindowHeader) => void
+
+const nobodyListens = () => {}
+
 function fakeShell() {
-  const listeners = new Set<(header: WindowHeader) => void>()
-  return {
-    onWindowHeader: (listener: (header: WindowHeader) => void) => (
-      listeners.add(listener),
-      () => void listeners.delete(listener)
-    ),
-    tell: (header: WindowHeader) => listeners.forEach((listener) => listener(header)),
+  const listeners = new Set<Listener>()
+  const onWindowHeader = (listener: Listener) => {
+    listeners.add(listener)
+    return nobodyListens
   }
+  const tell = (header: WindowHeader) => listeners.forEach((listener) => listener(header))
+  return { onWindowHeader, tell }
 }
 
 describe('followWindowHeader', () => {
-  it('keeps the latest room the shell told the page until it stops listening', () => {
+  it('keeps the latest room the shell told the page', () => {
     const shell = fakeShell()
-    const stop = followWindowHeader(shell)
-    shell.tell({ inset: 38, height: 42, close: false })
-    expect(windowHeader.getState()).toEqual({ inset: 38, height: 42, close: false })
-    stop()
-    shell.tell({ inset: 0, height: 0, close: false })
-    expect(windowHeader.getState()).toEqual({ inset: 38, height: 42, close: false })
+    followWindowHeader(shell)
+    shell.tell({ inset: 38, height: 42, close: true })
+    shell.tell({ inset: 38, height: 30, close: false })
+    expect(windowHeader.getState()).toEqual({ inset: 38, height: 30, close: false })
     windowHeader.setState(windowHeader.getInitialState(), true)
   })
 })

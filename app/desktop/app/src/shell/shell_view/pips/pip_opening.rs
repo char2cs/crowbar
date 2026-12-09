@@ -175,7 +175,6 @@ fn seat_pip(
         follower,
         placement: None,
         width: 0.0,
-        dressed: None,
         corner: None,
     }
 }

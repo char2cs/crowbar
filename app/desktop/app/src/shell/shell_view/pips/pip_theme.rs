@@ -37,18 +37,16 @@ impl ShellView {
         pip.wear_chrome(cx);
         let current = Theme::in_window(pip.id(), cx);
         let conditions = beside(&current, &pip.sidebar.read(cx).preferences());
-        let dressed = Some((theme.clone(), conditions));
-        if pip.dressed == dressed {
-            return;
-        }
-        pip.dressed = dressed;
         let look = SpaceLook::new(solved(&theme, conditions));
-        if current.wearing(look) != current {
+        let restyled = current.wearing(look) != current;
+        if restyled {
             Theme::wear(pip.id(), look, cx);
         }
         pip.backdrop
             .update(cx, |backdrop, cx| backdrop.show(&theme, conditions, cx));
-        self.sync(cx);
+        if restyled {
+            self.sync(cx);
+        }
     }
 
     fn space_theme_of(
@@ -65,7 +63,7 @@ impl ShellView {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use ui::Theme;
+    use ui::{Appearance, SpaceLook, SpaceTint, Theme};
 
     use crate::shell::shell_view::pips::test_support::{float, tabs, with_two_tabs};
 
@@ -80,5 +78,26 @@ mod tests {
             (Theme::in_window(id, cx), main)
         });
         assert_eq!(worn, main, "the same space, the same look");
+    }
+
+    #[gpui::test]
+    fn a_floating_window_dressed_again_wears_its_spaces_theme_whatever_it_wore_meanwhile(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = with_two_tabs(cx);
+        let tab = tabs(&opened)[0];
+        let mut pip = float(&mut opened, tab);
+        let id = pip.update(|window, _| window.window_handle().window_id());
+        let worn = |opened: &mut crate::shell::shell_view::tests::Opened| {
+            opened.window.update(|_, cx| Theme::in_window(id, cx))
+        };
+        let dressed = worn(&mut opened);
+        let other = SpaceLook::new(SpaceTint::of(gpui::rgb(0x00ff_0000), Appearance::Dark));
+        opened.window.update(|_, cx| Theme::wear(id, other, cx));
+        assert_ne!(worn(&mut opened), dressed, "worn something else");
+        opened
+            .shell
+            .update(&mut opened.window, |shell, cx| shell.dress_pip(tab, cx));
+        assert_eq!(worn(&mut opened), dressed, "its space's again");
     }
 }

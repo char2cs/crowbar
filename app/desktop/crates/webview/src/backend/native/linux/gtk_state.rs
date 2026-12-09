@@ -393,6 +393,7 @@ mod tests {
         a_view_shows_the_background_it_is_given();
         a_page_request_body_reaches_the_protocol_handler();
         only_focus_inside_the_view_lays_it_out();
+        test_support::a_header_drag_asks_for_a_move_at_the_pointer_only_while_the_button_is_down();
         the_chooser_is_transient_for_the_shell_window();
         the_motion_preference_follows_the_animations_setting();
     }

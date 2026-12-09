@@ -17,6 +17,16 @@ impl ShellView {
         self.on_window_activation(window, cx);
     }
 
+    pub(super) fn on_reported_activation(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if ui::WindowActivity::has_just_changed(window, cx) {
+            self.on_window_activation(window, cx);
+        }
+    }
+
     pub(super) fn on_window_activation(
         &mut self,
         window: &mut Window,

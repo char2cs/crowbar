@@ -1,28 +1,40 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { PlateController, useEditorRef, type PlateEditor } from 'platejs/react'
 import * as promote from '@/components/layout/draft-promote'
-import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import * as drafts from '@/components/layout/draft-thread'
-import * as threads from '@/components/layout/thread-create'
+import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import * as uploads from '@/features/agent/api/upload-chat-attachment'
 import { deliverShellFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
 import { observeResizes, rect } from '@/__tests__/__fixtures__/transcript-layout'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import {
+  agent,
+  boxText,
+  box,
+  draftViews,
+  lines,
+  morningThenAnyDraw,
+  paste,
+  choose,
+  grabbed,
+  holdCreate,
+  listed,
+  notes,
+  pane,
+  pasteEvent,
+  pipKeys,
+  png,
+  pressSend,
+  sendThenPark,
+  start,
+  type,
+} from '@/__tests__/__fixtures__/draft-chat-pane'
 import { readDraft } from '@/features/agent/composer/lib/draft-persistence'
 import * as outbox from '@/features/agent/stores/chat-outbox'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { provider } from '@/__tests__/__fixtures__/agent-chat'
 import { useDraftFilesStore } from '@/features/agent/composer/lib/draft-files'
 import { useDraftPickStore } from '@/features/agent/composer/lib/draft-pick'
-import { chatValueToMarkdown } from '@/features/agent/composer/plate/chat-composer-serialization'
-import type { ComposerSurface } from '@/features/agent/lib/composer-surface'
-
-const agent = provider('agent-a', 'Agent A', {
-  ...{ modelSelect: true, effortSelect: true, hotswap: false, terminalStartHere: true },
-  ...{ models: ['m1'], efforts: { m1: ['low', 'high'] }, permissionLevels: ['guarded', 'trusted'] },
-})
 
 const platform = vi.hoisted(() => ({ mobile: false }))
 const catalog = vi.hoisted(() => ({ providers: [] as unknown[] }))
@@ -35,96 +47,6 @@ vi.mock('@/utils/platform', () => ({
 vi.mock('@/features/agent/hooks/use-pane-providers', () => ({
   usePaneProviders: () => catalog.providers,
 }))
-
-const grabbed: { editor?: PlateEditor } = {}
-function GrabEditor() {
-  grabbed.editor = useEditorRef()
-  return null
-}
-const boxText = () => chatValueToMarkdown(grabbed.editor!.children as never).trim()
-const type = (text: string) => act(async () => grabbed.editor!.tf.insertText(text))
-const pressSend = (keys: KeyboardEventInit = { metaKey: true }) =>
-  act(async () => {
-    Object.defineProperty(box(), 'isContentEditable', { value: true, configurable: true })
-    return fireEvent.keyDown(box(), { key: 'Enter', ...keys })
-  })
-const pipKeys = { metaKey: true, shiftKey: true }
-
-const { DraftChatPane } = await import('@/features/agent/components/draft-chat-pane')
-
-interface Drawn {
-  isActive?: boolean
-  isVisible?: boolean
-  surface?: ComposerSurface
-  onDismiss?: () => void
-  onHeight?: (height: number) => void
-}
-
-function pane({
-  isActive = true,
-  isVisible = true,
-  surface = 'pane',
-  onDismiss,
-  onHeight,
-}: Drawn = {}) {
-  return (
-    <PlateController>
-      <DraftChatPane
-        paneId="p1"
-        chatId="draft-1"
-        wsId="w1"
-        hostId="local"
-        isActive={isActive}
-        isVisible={isVisible}
-        surface={surface}
-        belowOverlayHeader={false}
-        onDismiss={onDismiss}
-        onHeight={onHeight}
-      />
-      <GrabEditor />
-    </PlateController>
-  )
-}
-
-const box = () => screen.getByRole('textbox', { name: 'New thread' })
-const start = () => screen.getByRole('button', { name: 'Start thread' })
-const choose = (...files: File[]) =>
-  fireEvent.change(screen.getByLabelText('Attach files'), { target: { files } })
-const notes = () => new File(['x'], 'a.txt')
-const pasteEvent = (image?: File, text = '') =>
-  act(async () => {
-    Object.defineProperty(box(), 'isContentEditable', { value: true, configurable: true })
-    const items = image ? [{ type: image.type, getAsFile: () => image }] : []
-    fireEvent.paste(box(), { clipboardData: { items, files: [], getData: () => text } })
-  })
-const png = () => new File(['x'], 'image.png', { type: 'image/png' })
-const listed = (name: string) => screen.queryAllByRole('button', { name: `Remove ${name}` })
-
-function holdCreate() {
-  const draft = {
-    paneId: 'p1',
-    draftId: 'draft-1',
-    projectId: 'p1',
-    workspaceId: 'w1',
-    parentId: '',
-  }
-  vi.spyOn(drafts, 'draftOfPane').mockReturnValue(draft as never)
-  let finish = () => {}
-  const created = vi
-    .spyOn(threads, 'startThread')
-    .mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
-  const accept = (chatId: string) => act(async () => created.mock.calls[0]![0].onCreated?.(chatId))
-  return { created, accept, finish: () => act(async () => finish()) }
-}
-
-async function sendThenPark() {
-  const create = holdCreate()
-  const first = render(pane())
-  await type('fix the bug')
-  fireEvent.click(start())
-  first.unmount()
-  return create
-}
 
 beforeEach(() => {
   platform.mobile = false
@@ -194,21 +116,6 @@ describe('DraftChatPane', () => {
     expect(boxText()).toBe('# fix the bug')
   })
 
-  const paste = (text: string) =>
-    act(async () =>
-      grabbed.editor!.tf.insertData({
-        getData: (kind: string) => (kind === 'text/plain' ? text : ''),
-        types: ['text/plain'],
-        files: [],
-        items: [],
-      } as never),
-    )
-  const lines = async (broke: 'insertBreak' | 'insertSoftBreak') => {
-    await type('fix the bug')
-    await act(async () => grabbed.editor!.tf[broke]())
-    await type('details')
-  }
-
   it.each([
     ['one line as a heading', () => type('fix the bug'), '# fix the bug'],
     ['Enter as a body paragraph', () => lines('insertBreak'), '# fix the bug\n\ndetails'],
@@ -275,13 +182,6 @@ describe('DraftChatPane', () => {
 
     expect(box()).toHaveFocus()
   })
-
-  const morningThenAnyDraw = () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date(2026, 10, 25, 9))
-    const random = vi.spyOn(Math, 'random').mockReturnValue(0.999)
-    random.mockReturnValueOnce(0.5).mockReturnValueOnce(0)
-  }
 
   it('keeps its greeting through typing and focus, and picks another once reopened', async () => {
     morningThenAnyDraw()
@@ -495,12 +395,6 @@ describe('DraftChatPane', () => {
 
     expect(boxText()).toBe('# fix the bug')
   })
-
-  const draftViews = () => {
-    const { panes, viewOrder, activeViewId } = windowPaneStore.getState()
-    const holding = Object.values(panes).filter((held) => held.chatId === 'draft-1')
-    return { holding, viewOrder, activeViewId }
-  }
 
   it('gives a closed draft view back, unshown, when its prompt is refused', async () => {
     windowPaneStore.getState().paneActions.setActiveProject('p1')

@@ -133,8 +133,11 @@ fn chat_member(
 
 #[cfg(test)]
 mod tests {
+    use gpui::{MouseButton, TestAppContext};
+
     use super::*;
     use crate::panes::kinds::core_panes::CHAT;
+    use crate::shell::shell_view::tests::open_started_shell;
 
     fn layout_holding(
         pane: &PaneId,
@@ -261,7 +264,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn tabs_are_rebuilt_only_when_the_layout_changed(cx: &mut gpui::TestAppContext) {
+    fn tabs_are_rebuilt_only_when_the_layout_changed(cx: &mut TestAppContext) {
         let mut opened = crate::shell::shell_view::tests::open_shell(cx);
         let planted = TabView {
             id: layout::TabId(900),
@@ -296,9 +299,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_pane_under_a_flush_first_tab_is_told_to_square_that_corner(
-        cx: &mut gpui::TestAppContext
-    ) {
+    fn the_pane_under_a_flush_first_tab_is_told_to_square_that_corner(cx: &mut TestAppContext) {
         let mut opened = crate::shell::shell_view::tests::open_shell(cx);
         opened.window.update(|window, _| window.refresh());
         opened.window.run_until_parked();
@@ -306,5 +307,42 @@ mod tests {
             layoutview::PaneChrome::joined_corners(&*shell.source, cx)
         });
         assert_eq!(shell, (1.0, 0.0));
+    }
+
+    #[gpui::test]
+    fn dragging_a_tab_along_the_strip_never_touches_the_web_views(cx: &mut TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        let window = &mut opened.window;
+        let slot = window.debug_bounds("tab-slot-0").expect("slot").center();
+        let (none, left) = (gpui::Modifiers::none(), MouseButton::Left);
+        let off = |x: f32, y: f32| slot + gpui::point(gpui::px(x), gpui::px(y));
+        window.simulate_mouse_down(slot, left, none);
+        window.run_until_parked();
+        let before = opened.mock.calls().len();
+        for (x, y) in [(10.0, 0.0), (30.0, 4.0), (60.0, 12.0), (90.0, -8.0)] {
+            window.simulate_mouse_move(off(x, y), left, none);
+            window.run_until_parked();
+        }
+        assert!(window.debug_bounds("tab-ghost").is_some(), "held");
+        let during = opened.mock.calls().split_off(before);
+        assert!(during.is_empty(), "{during:?}");
+    }
+
+    #[gpui::test]
+    fn carrying_a_tab_about_leaves_the_web_views_alone(cx: &mut TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        let window = &mut opened.window;
+        let slot = window.debug_bounds("tab-slot-0").expect("slot").center();
+        let (none, left) = (gpui::Modifiers::none(), MouseButton::Left);
+        let to = |x: f32| gpui::point(gpui::px(x), gpui::px(300.0));
+        window.simulate_mouse_down(slot, left, none);
+        window.simulate_mouse_move(slot + gpui::point(gpui::px(8.0), gpui::px(0.0)), left, none);
+        window.simulate_mouse_move(to(500.0), left, none);
+        let covered = opened.mock.calls().len();
+        for x in [520.0, 540.0, 560.0] {
+            window.simulate_mouse_move(to(x), left, none);
+        }
+        let during = opened.mock.calls().split_off(covered);
+        assert!(during.is_empty(), "{during:?}");
     }
 }

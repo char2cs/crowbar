@@ -2,6 +2,7 @@
 
 pub(crate) mod blank;
 mod file_choices;
+pub(crate) mod gripped;
 mod native_alerts;
 mod native_menus;
 pub(crate) mod open;

@@ -45,7 +45,6 @@ impl PageClip {
 
 #[cfg(feature = "appkit-probe")]
 define_class!(
-    // PLATFORM: macos a probe window keeps each press it is asked to be dragged by and stays put.
     #[unsafe(super(NSWindow))]
     #[thread_kind = MainThreadOnly]
     #[ivars = RefCell<Vec<(NSEventType, NSPoint)>>]

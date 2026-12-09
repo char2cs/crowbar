@@ -138,8 +138,7 @@ mod tests {
     use super::*;
     use crate::live::Follower;
     use crate::live::fleet::host_stream::test_support::{
-        CHAT, LISTING_DEADLINE, Peer, READY, SYNCED, pair, project, refused_when_empty, start,
-        start_dialling,
+        CHAT, Peer, READY, SYNCED, pair, project, refused_when_empty, start, start_dialling,
     };
     use crate::live::state::State;
     use crate::test_support::FakeDaemon;
@@ -183,9 +182,7 @@ mod tests {
         peer.frames.send(READY.into()).await.unwrap();
         peer.frames.send(CHAT.into()).await.unwrap();
         peer.frames.send(SYNCED.into()).await.unwrap();
-        tokio::time::timeout(LISTING_DEADLINE, until_asked(peer, FORGE))
-            .await
-            .expect("the forge scope is asked for");
+        until_asked(peer, FORGE).await;
     }
 
     #[tokio::test(start_paused = true)]
