@@ -15,6 +15,8 @@ export default defineConfig({
     emptyOutDir: true,
   },
   test: {
+    environment: 'jsdom',
+    globals: true,
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
   },
 })
