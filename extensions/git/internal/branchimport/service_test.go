@@ -55,6 +55,8 @@ type world struct {
 	createErr       map[string]error
 	existingErr     error
 	holders         map[string]worktree.Holder
+	tips            map[string]string
+	tipErr          error
 	detached        []string
 	detachErr       error
 	remote          []string
@@ -80,6 +82,7 @@ func newWorld() *world {
 		folders:     map[string]folder.Stored{repoKey: {ID: "id-repo", Rev: 1, Spec: folder.Spec{Key: repoKey}}},
 		createErr:   map[string]error{},
 		holders:     map[string]worktree.Holder{},
+		tips:        map[string]string{},
 		actions:     map[string][]lock.ActionState{},
 		defaultName: main,
 	}
@@ -94,6 +97,7 @@ func (w *world) service() *branchimport.Service {
 		Operations: w,
 		Checkouts:  checkouts{world: w},
 		Holders:    w,
+		Tips:       w,
 		Detacher:   w,
 		Remotes:    w,
 		Forge:      w,
@@ -276,6 +280,16 @@ func (w *world) ResolveHolder(
 	err error,
 ) {
 	return w.holders[branch], nil
+}
+
+func (w *world) LocalTip(
+	_ string,
+	branch string,
+) (
+	sha string,
+	err error,
+) {
+	return w.tips[branch], w.tipErr
 }
 
 func (w *world) Detach(dir string) error {

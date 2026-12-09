@@ -10,6 +10,7 @@ type Deps struct {
 	Operations Operations
 	Checkouts  Checkouts
 	Holders    Holders
+	Tips       Tips
 	Detacher   Detacher
 	Remotes    Remotes
 	Forge      Forge

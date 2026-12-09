@@ -58,6 +58,8 @@ func branchOf(
 		return owner.Branch
 	case folder.KindWorktree:
 		return spec.Style.Label
+	case folder.KindRepo:
+		return ""
 	}
 	return ""
 }

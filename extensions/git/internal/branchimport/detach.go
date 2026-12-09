@@ -12,7 +12,7 @@ import (
 
 const (
 	reasonNotHeld   = "this row has no held branch"
-	reasonNoFolder  = "no folder "
+	reasonNoFolder  = "no folder %s"
 	reasonAddFailed = "worktree add: %v"
 	parentPrefix    = ".."
 )
@@ -34,7 +34,7 @@ func (s *Service) Detach(
 	}
 	stored, found := known.byKey[call.FolderKey]
 	if !found {
-		return guest.ActionResult{}, guest.Error{Kind: guest.KindNotFound, Message: reasonNoFolder + call.FolderKey}
+		return guest.ActionResult{}, guest.Error{Kind: guest.KindNotFound, Message: fmt.Sprintf(reasonNoFolder, call.FolderKey)}
 	}
 	branch := branchOf(owner, stored.Spec)
 	if err = s.release(call, owner.Root, branch); err != nil {

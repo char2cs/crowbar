@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 )
 
@@ -54,12 +55,11 @@ func (s *Service) provisionBranch(a attempt) (
 	if err != nil {
 		return folder.Stored{}, fmt.Errorf("branchimport: start operation: %w", err)
 	}
-	stored = folder.Stored{Rev: a.rev}
-	busy, err := s.upsert(a.space, a.spec(folder.State{Phase: folder.PhaseBusy, Detail: busyLabel}), stored.Rev)
+	busy, err := s.upsert(a.space, a.spec(folder.State{Phase: folder.PhaseBusy, Detail: busyLabel}), a.rev)
 	if err != nil {
-		return s.abandon(operation, a, stored, err)
+		return s.abandon(operation, a, folder.Stored{Rev: a.rev}, err)
 	}
-	if err = save(operation, a.branch); err != nil {
+	if err = s.save(operation, a); err != nil {
 		return s.abandon(operation, a, busy, err)
 	}
 	if _, err = s.deps.Checkouts.Create(a.repo, a.path, a.branch, worktree.Parent{}); err != nil {
@@ -81,17 +81,22 @@ func (s *Service) settled(
 		return s.abandon(operation, a, busy, err)
 	}
 	s.warn(operation.Succeed())
-	if a.rev != 0 {
+	retriedRow := a.rev != 0
+	if retriedRow {
 		s.warn(s.offer(stored.ID, nil))
 	}
 	return stored, nil
 }
 
-func save(
+func (s *Service) save(
 	operation Operation,
-	branch string,
+	a attempt,
 ) error {
-	encoded, err := json.Marshal(retryState{Branch: branch})
+	sha, err := s.deps.Tips.LocalTip(a.repo, a.branch)
+	if err != nil {
+		return fmt.Errorf("branchimport: resolve tip of %s: %w", a.branch, err)
+	}
+	encoded, err := json.Marshal(provision.RetryState{Branch: a.branch, Sha: sha})
 	if err != nil {
 		return fmt.Errorf("branchimport: encode retry state: %w", err)
 	}
