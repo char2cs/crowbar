@@ -1,0 +1,100 @@
+manifest: 1
+id: git
+name: Git
+version: 1.0.0
+author: Crowbar
+description: Branches, worktrees and branch review for your threads.
+world: crowbar:extension/extension@1.0.0
+wasm: extension.wasm
+ui: ui/
+storage-version: 1
+grants:
+  - process:
+      git:  { program: git,  deny-args: ["-c", "--upload-pack", "--receive-pack", "--exec", "--config-env"],
+              allow-config: ["core.quotePath=false"],
+              env: [GIT_OPTIONAL_LOCKS] }
+      gh:   { program: gh,   env: [] }
+      glab: { program: glab, env: [] }
+  - net: [avatars.githubusercontent.com]
+  - fs: read-write
+  - agents: start
+  - mcp
+contributes:
+  folders:     { owner: true, rename: git.rename, icon: git.change-icon, icon-sources: [{ id: forge, label: GitHub, icon: star }], remove: git.remove }
+  decorations: [row.subtitle, row.badges, thread-header.chips, thread.notices]
+  actions:
+    - { id: git.detach,  surface: row, placement: hover, icon: link-break,      label: Detach, on: stated,
+        confirm: { title: "Detach to manage {branch}", body: "{checkout} will move to a detached HEAD, releasing the branch so Crowbar can manage it in its own worktree. Your files are safe — only the working directory's current branch changes; uncommitted changes and commits are preserved.",
+                   confirm-label: Detach, destructive: false } }
+    - { id: git.retry,   surface: row, placement: hover, icon: arrow-clockwise, label: Retry,  on: stated, retry: true }
+    - { id: git.discard, surface: row, placement: hover, icon: x, label: Discard…, on: stated, hold: true,
+        opens: { modal: discard, on-close: git.discard-done, when: work-at-risk } }
+    - { id: git.import,  surface: row, placement: hover, icon: download-simple, label: Import, on: stated,
+        opens: { new-thread: { mode: import } } }
+    - { id: git.lock,    surface: row, placement: menu, label: Lock,   on: stated }
+    - { id: git.unlock,  surface: row, placement: menu, label: Unlock, on: stated }
+    - { id: git.import-branches, surface: row, placement: menu, label: Import branches, on: stated,
+        opens: { new-thread: { mode: import } } }
+    - { id: git.remove,  surface: row, placement: menu, label: Delete Repo, on: stated, hold: true,
+        opens: { modal: remove-repo, on-close: git.remove-done } }
+    - { id: git.add-repo, surface: space, placement: menu, label: Import a Repo…, on: always,
+        input: { directory: { title: Add repository, submit: Add repository } },
+        order: before:new-folder }
+  handlers: [git.new-thread, git.remote-branches, git.discard-done, git.remove-done, git.branch-out-cut, git.branch-out-retry, git.reparent,
+             git.status, git.diff, git.merge, git.commit, git.set-merge-strategy, git.work-at-risk, git.rename, git.change-icon,
+             git.review-list, git.review-post, git.review-reply, git.review-resolve, git.review-delete-thread, git.review-delete-message,
+             git.review-edit-message, git.viewed, git.review-scope, git.review-search, git.identity, git.log]
+  slots:       [new-thread.footer]
+  constraints: [move, file-write]
+  ide-tabs: [{ id: review, title: Branch review, icon: git-pull-request, entry: ui/index.html#review, when: thread }]
+  views:    []
+  sidebars: [{ id: changes, title: Changes, icon: git-diff, entry: ui/index.html#changes }]
+  modals:
+    - { id: discard, title: Discard worktree, entry: ui/index.html#discard, size: small, params: [folder] }
+    - { id: remove-repo, title: Delete repository, entry: ui/index.html#remove-repo, size: small, params: [folder] }
+  commands:
+    - { id: git.openReview, title: Open branch review, when: thread, opens: { ide-tab: review } }
+    - { id: git.showChanges, title: Show changes, when: space, keybinding: "mod+3", opens: { sidebar: changes } }
+  settings:
+    - { key: git.compactGitStatusBadges, section: Git View, title: Compact Git Status Badges, type: boolean, default: false, scope: global,
+        description: "Use a denser layout for diff stats and staged labels in the Git panel" }
+    - { key: git.showGitStatusInFileTree, section: File Tree, title: Show Git Status In File Tree, type: boolean, default: true, scope: global,
+        description: "Display Git color decorations in Files" }
+  tools:
+    - name: branch_out
+      description: "Make this conversation its own git branch. When your turn ends, Crowbar cuts a new branch from this worktree's current commit (uncommitted edits are not carried over) and continues this conversation in the new worktree. Commit first what should come along. Name the branch for the work, short and descriptive (e.g. fix-login-redirect)."
+      schema: tools/branch_out.schema.json
+    - name: set_branch_name
+      description: "Rename this workspace's branch. Call once the task is achieved — the branch name should describe what shipped, not what was asked."
+      schema: tools/set_branch_name.schema.json
+    - name: post_review_comment
+      description: "Post a review finding as a thread anchored to a file and line range, visible in Crowbar's review UI. Use this instead of writing findings in chat when reviewing a branch."
+      schema: tools/post_review_comment.schema.json
+    - name: reply_to_review_thread
+      description: "Reply to an existing review thread. Get thread ids from list_review_threads."
+      schema: tools/reply_to_review_thread.schema.json
+    - name: resolve_review_thread
+      description: "Mark a review thread resolved. Only resolve a thread whose finding you have actually addressed."
+      schema: tools/resolve_review_thread.schema.json
+    - name: list_review_threads
+      description: "List the code-review threads the user left on this branch. Call when asked to address, answer, or check review comments."
+      schema: tools/list_review_threads.schema.json
+      read-only: true
+    - name: get_review_scope
+      description: "What this branch review covers: base ref, changed files, and the changed line ranges in each. Call before reviewing so findings target the right diff, and anchor post_review_comment inside one of the ranges it reports."
+      schema: tools/get_review_scope.schema.json
+      read-only: true
+    - name: wait_for_review_comments
+      description: "Wait for the user to leave review comments on this branch. Returns at once with every thread whose latest message is the user's and which is still unresolved; otherwise blocks until one arrives or the timeout passes. Reply to or resolve each thread you receive, otherwise the next call returns it again immediately. When it times out with nothing new, call it again to keep watching."
+      schema: tools/wait_for_review_comments.schema.json
+      read-only: true
+events:
+  subscribe: [space.opened, folder.deleted, thread.created, thread.opened, thread.changed, thread.moved, fs.changed]
+  watch-ignore: [".git/objects/**", ".git/logs/**"]
+  emit:      [git.review-changed]
+schedule:
+  - { id: forge-poll,  every: 1m, while: space-open }
+  - { id: pr-sweep,    every: 5m, while: space-open }
+  - { id: origin-sync, every: 5m, while: space-open }
+provides: []
+uses: []
