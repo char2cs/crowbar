@@ -4,16 +4,14 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
-	"slices"
 )
 
 type Service struct {
-	deps   Deps
-	pushed map[string][]string
+	deps Deps
 }
 
 func New(deps Deps) *Service {
-	return &Service{deps: deps, pushed: map[string][]string{}}
+	return &Service{deps: deps}
 }
 
 func (s *Service) members(space string) (
@@ -59,9 +57,6 @@ func (s *Service) pushIgnores(
 	if err != nil {
 		return fmt.Errorf("folder: ignore files %s: %w", root, err)
 	}
-	if slices.Equal(s.pushed[m.ID], patterns) {
-		return nil
-	}
 	err = s.deps.Patterns.SetIgnorePatterns(space, m.Spec.Key, patterns)
 	var refused RefusedError
 	if errors.As(err, &refused) {
@@ -70,7 +65,6 @@ func (s *Service) pushIgnores(
 	if err != nil {
 		return fmt.Errorf("folder: ignore patterns %s: %w", m.Spec.Key, err)
 	}
-	s.pushed[m.ID] = patterns
 	return nil
 }
 

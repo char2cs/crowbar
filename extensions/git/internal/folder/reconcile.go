@@ -90,7 +90,6 @@ func (s *Service) remove(
 	if err := s.deps.Removals.Remove(space, m.Spec.Key); err != nil {
 		return fmt.Errorf("folder: remove %s: %w", m.Spec.Key, err)
 	}
-	delete(s.pushed, m.ID)
 	return nil
 }
 

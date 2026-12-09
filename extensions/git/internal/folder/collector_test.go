@@ -65,7 +65,7 @@ func runIgnore(
 	}
 }
 
-func TestIgnorePatternsPushedOnlyWhenTheyChange(t *testing.T) {
+func TestIgnorePatternsPushedOnEveryRefresh(t *testing.T) {
 	w := newWorld()
 	repo := w.addRepo()
 	w.files[repoRoot+"/.gitignore"] = "a\n"
@@ -73,14 +73,11 @@ func TestIgnorePatternsPushedOnlyWhenTheyChange(t *testing.T) {
 	requireNoError(t, service.Refresh(space, repo.Spec.Key))
 	delete(w.patterns, repo.Spec.Key)
 	requireNoError(t, service.Refresh(space, repo.Spec.Key))
-	if _, pushed := w.patterns[repo.Spec.Key]; pushed {
-		t.Fatal("unchanged patterns pushed again")
+	if got := w.patterns[repo.Spec.Key]; len(got) == 0 {
+		t.Fatal("unchanged patterns not pushed again after the engine dropped them")
 	}
 	w.files[repoRoot+"/.gitignore"] = "b\n"
 	requireNoError(t, service.Refresh(space, repo.Spec.Key))
-	if got := w.patterns[repo.Spec.Key]; len(got) == 0 {
-		t.Fatal("changed patterns not pushed")
-	}
 	requireText(t, w.patterns[repo.Spec.Key][0], "b")
 }
 
