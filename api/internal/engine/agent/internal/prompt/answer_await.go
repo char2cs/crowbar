@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 const (
@@ -74,7 +74,7 @@ func (d *AnswerDesk) expire(
 	for {
 		stdout, answering, released := d.lapse(held)
 		if released {
-			d.record(context.WithoutCancel(ctx), held, ledger.ResolutionProceeded, "agent: answer: budget ran out")
+			d.record(context.WithoutCancel(ctx), held, transcript.LedgerResolutionProceeded, "agent: answer: budget ran out")
 		}
 		if answering == nil {
 			return stdout, nil

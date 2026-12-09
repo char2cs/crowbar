@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -95,7 +95,7 @@ func (d *AnswerDesk) Abandon(
 	if decided := d.discard(held); decided {
 		return
 	}
-	d.record(ctx, held, ledger.ResolutionProceeded, "agent: answer: choice resolved elsewhere")
+	d.record(ctx, held, transcript.LedgerResolutionProceeded, "agent: answer: choice resolved elsewhere")
 }
 
 func (d *AnswerDesk) held(
@@ -146,15 +146,15 @@ func (d *AnswerDesk) resolveAsk(
 	err error,
 ) {
 	rows, _, err := d.ledger.Do(ctx, threadID, func(
-		st ledger.State,
+		st transcript.AliasLedgerState,
 	) (
-		[]ledger.Row,
+		[]transcript.AliasLedgerRow,
 		error,
 	) {
 		if !permit() {
 			return nil, nil
 		}
-		return ledger.ResolveAsk(st, choiceID, resolution, optionIDs)
+		return transcript.LedgerResolveAsk(st, choiceID, resolution, optionIDs)
 	})
 	return len(rows) > 0, err
 }

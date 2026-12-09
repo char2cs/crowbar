@@ -3,7 +3,6 @@ package prompt
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
@@ -92,10 +91,10 @@ func (w *Termwait) match(
 func waitAnswers(
 	prompt model.TerminalPrompt,
 ) (
-	out []domain.AgentTerminalAnswer,
+	out []model.AgentTerminalAnswer,
 ) {
 	for _, answer := range prompt.Answers {
-		out = append(out, domain.AgentTerminalAnswer{ID: answer.ID, Label: answer.Label, Keys: answer.Keys})
+		out = append(out, model.AgentTerminalAnswer{ID: answer.ID, Label: answer.Label, Keys: answer.Keys})
 	}
 	return out
 }

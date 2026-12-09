@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
@@ -16,7 +15,7 @@ const (
 )
 
 func Decide(
-	choice domain.ActivityChoice,
+	choice model.ActivityChoice,
 	optionIDs []string,
 	reason string,
 	content []byte,
@@ -54,7 +53,7 @@ func RefusalKey(
 
 func shaped(
 	decision model.AnswerDecision,
-	answers []domain.ChoiceAnswer,
+	answers []model.ChoiceAnswer,
 	optionIDs []string,
 ) model.AnswerDecision {
 	switch decision.Key {
@@ -70,7 +69,7 @@ func shaped(
 }
 
 func decisionKey(
-	answers []domain.ChoiceAnswer,
+	answers []model.ChoiceAnswer,
 ) (
 	key string,
 	err error,
@@ -86,7 +85,7 @@ func decisionKey(
 
 func pickedKind(
 	key string,
-	picked []domain.ActivityChoiceOption,
+	picked []model.ActivityChoiceOption,
 ) (
 	kind string,
 	err error,
@@ -102,7 +101,7 @@ func pickedKind(
 }
 
 func answersByQuestion(
-	answers []domain.ChoiceAnswer,
+	answers []model.ChoiceAnswer,
 ) (
 	out map[string]any,
 ) {
@@ -118,7 +117,7 @@ func answersByQuestion(
 }
 
 func answerValue(
-	answer domain.ChoiceAnswer,
+	answer model.ChoiceAnswer,
 ) any {
 	labels := make([]any, 0, len(answer.Picked))
 	for _, option := range answer.Picked {

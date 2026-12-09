@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func (d *AnswerDesk) Answer(
@@ -19,7 +19,7 @@ func (d *AnswerDesk) Answer(
 	if !ok {
 		return ErrNotWaiting
 	}
-	recorded, err := d.resolveAsk(ctx, threadID, choiceID, ledger.ResolutionAnswered, optionIDs, func() bool {
+	recorded, err := d.resolveAsk(ctx, threadID, choiceID, transcript.LedgerResolutionAnswered, optionIDs, func() bool {
 		return d.waiting(claim)
 	})
 	if err == nil && recorded {

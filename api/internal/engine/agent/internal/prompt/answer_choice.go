@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -58,19 +57,19 @@ func (a *AnswerChoice) pendingChoice(
 	threadID string,
 	choiceID string,
 ) (
-	domain.ActivityChoice,
+	model.ActivityChoice,
 	error,
 ) {
 	state, err := a.deps.Ledger.State(ctx, threadID)
 	if err != nil {
-		return domain.ActivityChoice{}, fmt.Errorf("prompt: answer choice: pending: %w", err)
+		return model.ActivityChoice{}, fmt.Errorf("prompt: answer choice: pending: %w", err)
 	}
 	for _, choice := range state.OpenAsks() {
 		if choice.ID == choiceID {
 			return choice, nil
 		}
 	}
-	return domain.ActivityChoice{}, ErrNotPending
+	return model.ActivityChoice{}, ErrNotPending
 }
 
 func (a *AnswerChoice) render(
