@@ -11,6 +11,7 @@ use crate::backend::view::view_layout::ViewLayout;
 use crate::backend::view::view_lifecycle::ViewLifecycle;
 use crate::backend::view::view_parent::ViewParent;
 use crate::backend::view::view_probe::ViewProbe;
+use crate::backend::view::view_window::ViewWindow;
 
 pub trait Platform:
     ViewLifecycle
@@ -20,6 +21,7 @@ pub trait Platform:
     + PageControl
     + ViewProbe
     + ViewFocus
+    + ViewWindow
     + ViewCapture
     + BrowsingData
     + DesktopSettings

@@ -5,7 +5,7 @@ mod file_chooser;
 #[cfg(target_os = "linux")]
 mod live_view;
 #[cfg(target_os = "linux")]
-mod page_focus;
+pub(crate) mod page_focus;
 #[cfg(target_os = "linux")]
 mod placed;
 #[cfg(target_os = "linux")]

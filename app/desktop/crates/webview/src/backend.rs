@@ -30,3 +30,4 @@ pub use view::view_layout::ViewLayout;
 pub use view::view_lifecycle::ViewLifecycle;
 pub use view::view_parent::ViewParent;
 pub use view::view_probe::ViewProbe;
+pub use view::view_window::ViewWindow;

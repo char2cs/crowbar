@@ -17,7 +17,7 @@ pub use input_focus::InputFocus;
 pub use keyboard::{KeyMap, UsKey};
 pub use page_parent::PageParent;
 pub use page_shape::{PageCut, PageShape, Rounded};
-pub use picture_in_picture::picture_in_picture;
+pub use picture_in_picture::{move_with_pointer, picture_in_picture};
 pub use process_exit::ProcessExit;
 pub use x11_session::force_x11;
 pub use xdnd_proxy::XdndProxy;

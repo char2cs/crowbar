@@ -224,14 +224,17 @@ mod tests {
     const SIDEBAR_LEFT: ChromeContext = ChromeContext {
         sidebar: SidebarEdge::Left,
         side: layout::SidebarSide::Left,
+        corner: None,
     };
     const CLOSED: ChromeContext = ChromeContext {
         sidebar: SidebarEdge::Closed,
         side: layout::SidebarSide::Left,
+        corner: None,
     };
     const SIDEBAR_RIGHT: ChromeContext = ChromeContext {
         sidebar: SidebarEdge::Right,
         side: layout::SidebarSide::Right,
+        corner: None,
     };
 
     struct Case {

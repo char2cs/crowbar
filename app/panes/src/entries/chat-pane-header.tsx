@@ -16,19 +16,39 @@ import {
 } from '@/features/tabs/hooks/use-chat-branch-header-model'
 import { cn } from '@/lib/utils'
 import '@/features/agent/styles/chat-header.css'
+import { moveFromBareGround, useWindowRoom, WindowClose, type WindowControls } from './window-grip'
 
 interface ChatPaneHeaderProps {
   chatId: string
   wsId: string | null
   onOpenReview?: () => void
   onToggleIde?: () => void
+  controls?: WindowControls
 }
 
-export function ChatPaneHeader({ chatId, wsId, onOpenReview, onToggleIde }: ChatPaneHeaderProps) {
+const PADDING_LEFT = 12
+
+export function ChatPaneHeader({
+  chatId,
+  wsId,
+  onOpenReview,
+  onToggleIde,
+  controls,
+}: ChatPaneHeaderProps) {
   const { title, route } = useChatBranchHeaderModel(chatId, wsId)
   const status = useSelect((s) => (wsId ? selectWorkspace(s, wsId)?.status : undefined))
+  const room = useWindowRoom()
+  const held = controls && room.height > 0 ? controls : undefined
+  const style = held && { height: room.height, paddingLeft: Math.max(PADDING_LEFT, room.inset) }
   return (
-    <header className="chat-header" data-swipe="handle">
+    // react-doctor-disable-next-line no-static-element-interactions -- the bare header is the window's title bar, a pointer-only drag region; the window moves by keyboard through the system
+    <header
+      className="chat-header"
+      data-swipe="handle"
+      style={style}
+      onMouseDown={held && ((event) => moveFromBareGround(event, held))}
+    >
+      {held && room.close && <WindowClose controls={held} />}
       <div className="names">
         <HeaderTitle chatId={chatId} title={title} />
         {route && <HeaderRoute route={route} />}

@@ -207,7 +207,7 @@ pub(crate) fn strip_of(
     cx: &mut Context<'_, LayoutView>,
 ) -> Option<PaneStrip> {
     let group = view.tab.as_ref()?.group_of(pane)?;
-    view.strip_for(group, cx)
+    view.strip_for(group, protocol::WindowHeader::default(), cx)
 }
 
 pub(crate) fn in_tab_bar(

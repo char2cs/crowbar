@@ -18,6 +18,7 @@ pub(crate) struct Pip {
     pub(super) placement: Option<(webview::ParentWindow, webview::Bounds)>,
     pub(super) width: f32,
     pub(super) dressed: Option<(gradient::SpaceTheme, gradient::Conditions)>,
+    pub(super) corner: Option<protocol::WindowHeader>,
 }
 
 impl Pip {
@@ -40,7 +41,8 @@ impl Pip {
         &self,
         cx: &mut App,
     ) {
-        let (chrome, _) = chrome::of(&self.sidebar.read(cx).preferences());
+        let (mut chrome, _) = chrome::of(&self.sidebar.read(cx).preferences());
+        chrome.corner = self.corner;
         self.layout
             .update(cx, |view, cx| view.set_chrome(chrome, cx));
     }

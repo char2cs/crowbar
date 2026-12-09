@@ -100,7 +100,10 @@ impl PaneHost {
             slot.handle.set_corners(visible.corners)?;
         }
         let followed = self.follow_cover(visible, overlays);
-        self.refresh_native_visibility(&visible.pane).and(followed)
+        let told = self.tell_header(&visible.pane, visible.header);
+        self.refresh_native_visibility(&visible.pane)
+            .and(followed)
+            .and(told)
     }
 
     fn page_url(

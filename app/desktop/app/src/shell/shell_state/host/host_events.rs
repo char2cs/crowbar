@@ -108,6 +108,7 @@ impl ShellState {
             HostEvent::BrowserPage { pane, update } => self.note_page(pane, update, outcome),
             HostEvent::PointerMoved { pane, x, y } => outcome.pointer = Some((pane, x, y)),
             HostEvent::FilesDropped { pane, paths } => outcome.dropped.push((pane, paths)),
+            HostEvent::WindowCloseAsked { pane } => outcome.closes.push(pane),
             report => note_report(report, outcome),
         }
     }

@@ -2,11 +2,13 @@ use std::collections::BTreeMap;
 
 use gpui::App;
 use layout::TabId;
+use sidebar::DockSide;
 use sidebarview::Sidebar;
 
 use pip::Pip;
 
 pub(crate) mod pip;
+mod pip_chrome;
 mod pip_events;
 mod pip_layers;
 mod pip_opening;
@@ -29,6 +31,17 @@ impl Pips {
     ) {
         for pip in self.0.values() {
             pip.sidebar.update(cx, Sidebar::data_changed);
+        }
+    }
+
+    pub(crate) fn dock_to(
+        &self,
+        side: DockSide,
+        cx: &mut App,
+    ) {
+        for pip in self.0.values() {
+            pip.sidebar
+                .update(cx, |sidebar, cx| sidebar.dock_to(side, cx));
         }
     }
 }

@@ -1,5 +1,5 @@
 use objc2::MainThreadMarker;
-use objc2_app_kit::{NSWindow, NSWindowButton, NSWindowCollectionBehavior};
+use objc2_app_kit::{NSWindow, NSWindowButton, NSWindowCollectionBehavior, NSWindowStyleMask};
 use raw_window_handle::RawWindowHandle;
 
 use crate::error::Error;
@@ -19,6 +19,7 @@ pub fn picture_in_picture(window: RawWindowHandle) -> Result<(), Error> {
         .and_then(|view| view.window())
         .ok_or(Error::ForeignWindow)?;
     window.setCollectionBehavior(on_every_space(window.collectionBehavior()));
+    window.setStyleMask(without_activating(window.styleMask()));
     window.setHidesOnDeactivate(false);
     hide_buttons(&window);
     Ok(())
@@ -29,6 +30,10 @@ fn on_every_space(behavior: NSWindowCollectionBehavior) -> NSWindowCollectionBeh
     (behavior - moving)
         | NSWindowCollectionBehavior::CanJoinAllSpaces
         | NSWindowCollectionBehavior::FullScreenAuxiliary
+}
+
+fn without_activating(mask: NSWindowStyleMask) -> NSWindowStyleMask {
+    mask | NSWindowStyleMask::NonactivatingPanel
 }
 
 fn hide_buttons(window: &NSWindow) {
@@ -61,6 +66,23 @@ mod tests {
         ];
         for (what, before, want) in cases {
             assert_eq!(on_every_space(before), want, "{what}");
+        }
+    }
+
+    #[test]
+    fn a_pip_window_does_not_activate_the_app_and_keeps_the_rest_of_its_style() {
+        let nonactivating = NSWindowStyleMask::NonactivatingPanel;
+        let titled = NSWindowStyleMask::Titled
+            | NSWindowStyleMask::Closable
+            | NSWindowStyleMask::Resizable
+            | NSWindowStyleMask::FullSizeContentView;
+        let cases = [
+            ("a borderless window", NSWindowStyleMask::Borderless),
+            ("a titled window", titled),
+            ("a window that already did not", titled | nonactivating),
+        ];
+        for (what, before) in cases {
+            assert_eq!(without_activating(before), before | nonactivating, "{what}");
         }
     }
 

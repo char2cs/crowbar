@@ -97,10 +97,10 @@ impl LayoutView {
         let tab = (self.source.as_ref(), group.active_tab());
         let editor = EditorSeat::of(tab, laid, &frame)
             .map(|seat| seat.around(self.editor_part((group, seat.content()), window, cx)));
-        let bar = shown
-            .tab_bar
-            .zip(self.strip_for(group, cx))
-            .map(|(at, strip)| placed(at, "tab-bar", strip.into_any_element()).into_any_element());
+        let bar = shown.tab_bar.and_then(|at| {
+            let strip = self.strip_for(group, self.room_at(at, &frame), cx)?;
+            Some(placed(at, "tab-bar", strip.into_any_element()).into_any_element())
+        });
         let leaving = laid
             .leaving
             .map(|card| IdeCard::bare((Some(card), frame), "ide-leaving"));
@@ -115,6 +115,7 @@ impl LayoutView {
             .children(chat)
             .children(leaving)
             .children(ide)
+            .children(self.title_grip(group, &frame))
             .children(sash)
             .into_any_element()
     }

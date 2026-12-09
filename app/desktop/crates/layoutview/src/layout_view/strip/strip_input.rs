@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use gpui::{Context, Entity};
 use layout::PaneGroup;
-use protocol::PaneId;
+use protocol::{PaneId, WindowHeader};
 
 use crate::layout_event::LayoutEvent;
 use crate::layout_view::LayoutView;
@@ -17,6 +17,7 @@ impl LayoutView {
     pub(crate) fn strip_for(
         &self,
         group: &PaneGroup,
+        room: WindowHeader,
         cx: &mut Context<'_, Self>,
     ) -> Option<PaneStrip> {
         let anchor = group.active_tab().or_else(|| group.chat())?;
@@ -41,6 +42,9 @@ impl LayoutView {
             add: Self::add_action(anchor, cx),
             keys: self.keys_action(group, cx),
             overflow,
+            lead: room.inset,
+            drag: (room.height > 0.0)
+                .then(|| -> TabAction { Rc::new(|window, _| window.start_window_move()) }),
         })
     }
 

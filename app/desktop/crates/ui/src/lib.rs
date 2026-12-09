@@ -11,7 +11,6 @@ pub use control::{
     Axis, Button, ButtonSize, ButtonVariant, Checkbox, DraggedFile, DraggedRow, IconButton, Sash,
     SashDrag, Separator, Switch, TabItem, Tabs, TabsStyle, TextArea, TextAreaCondition,
     TextAreaSize, TextInput, TextInputEvent, TextInputStyle, drag_window, window_drag_strip,
-    window_move_strip,
 };
 pub use display::{
     Badge, BadgeSize, BadgeVariant, FlickerSpinner, Kbd, ScrollArea, Skeleton, Spinner,

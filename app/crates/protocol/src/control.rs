@@ -18,7 +18,7 @@ pub use pane_frame::PaneFrame;
 pub use payload::{
     Breakpoint, DisplayText, DocumentPath, ExtensionStatus, ExternalUrl, FsPath, OpenMode,
     PairedHost, PaneOpen, PaneState, PaneTitle, PaneToast, Params, StatusKind, ToastTone,
-    ViewedFile,
+    ViewedFile, WindowHeader,
 };
 pub use sdk_version::{SDK_VERSION, SdkVersion};
 pub use shell_frame::ShellFrame;

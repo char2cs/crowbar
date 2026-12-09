@@ -101,10 +101,11 @@ impl LayoutView {
         frame: &PaneFrame,
     ) -> LaidGroup {
         let shown = || Presentation::of(group, frame.local(), self.chrome.side);
-        self.geometry_of(group, frame).map_or_else(
+        let laid = self.geometry_of(group, frame).map_or_else(
             || LaidGroup::resting(shown()),
             |geometry| self.laid(group, &geometry),
-        )
+        );
+        self.below_title(laid, (group, frame))
     }
 
     pub(crate) fn geometry_of(

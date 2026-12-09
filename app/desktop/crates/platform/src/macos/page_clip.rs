@@ -1,4 +1,4 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::ptr::NonNull;
 
@@ -28,6 +28,8 @@ pub use drop_points::DropPoints;
 #[cfg(feature = "appkit-probe")]
 pub use drop_points::{file_drag_target, web_page};
 pub use on_press::OnPress;
+#[cfg(feature = "appkit-probe")]
+pub use page_press::DragProbe;
 
 define_class!(
     // PLATFORM: macos a child view paints and takes the pointer as a rectangle unless its holder says otherwise.
@@ -87,6 +89,7 @@ impl PageClip {
         let state = ClipState {
             shape: Cell::default(),
             on_press,
+            press: RefCell::default(),
         };
         let this = ClipView::alloc(main_thread).set_ivars(state);
         // SAFETY: `initWithFrame:` is NSView's designated initializer and takes a rectangle.

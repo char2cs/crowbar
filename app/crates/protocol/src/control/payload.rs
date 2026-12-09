@@ -7,6 +7,7 @@ mod pane_toast;
 mod params;
 mod text;
 mod viewed_file;
+mod window_header;
 
 pub use breakpoint::Breakpoint;
 pub use extension_status::ExtensionStatus;
@@ -24,3 +25,4 @@ pub use text::external_url::ExternalUrl;
 pub use text::fs_path::FsPath;
 pub use text::pane_title::PaneTitle;
 pub use viewed_file::ViewedFile;
+pub use window_header::WindowHeader;

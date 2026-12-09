@@ -165,7 +165,7 @@ impl Sidebar {
             .relative()
             .flex_none()
             .h_full()
-            .w(px(1.0))
+            .w(px(f32::from(u8::from(geometry.is_docked()))))
             .child(hit)
     }
 
@@ -186,6 +186,7 @@ impl Sidebar {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gpui::VisualTestContext;
     use sidebar::Visibility;
 
     use crate::test_support::prelude::*;
@@ -219,6 +220,26 @@ mod tests {
             sidebar.read_with(cx, |this, _| this.preferences().side),
             DockSide::Right
         );
+    }
+
+    fn width_then_toggle(
+        sidebar: &Entity<Sidebar>,
+        cx: &mut VisualTestContext,
+    ) -> f32 {
+        cx.run_until_parked();
+        let content = cx.debug_bounds("sidebar-content").expect("content");
+        sidebar.update_in(cx, Sidebar::toggle);
+        f32::from(content.size.width)
+    }
+
+    #[gpui::test]
+    fn only_a_docked_sidebar_takes_a_separator_line_out_of_the_content(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, DemoShell::reference());
+        for side in [DockSide::Left, DockSide::Right] {
+            sidebar.update(cx, |this, cx| this.dock_to(side, cx));
+            let widths = [(); 2].map(|()| width_then_toggle(&sidebar, cx));
+            assert_eq!(widths, [1200.0 - 294.0 - 1.0, 1200.0], "{side:?}");
+        }
     }
 
     #[gpui::test]

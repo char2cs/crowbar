@@ -25,3 +25,5 @@ export type PaneFrame =
   | { kind: 'document.save' }
   | ({ kind: 'shell.toast' } & PaneToast)
   | { kind: 'shell.toastClose'; key: string }
+  | { kind: 'window.move' }
+  | { kind: 'window.close' }

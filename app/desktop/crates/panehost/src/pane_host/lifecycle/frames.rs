@@ -10,7 +10,7 @@ use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::stage::Stage;
 use crate::pane_host::lifecycle::toast_frames::toast_events;
-use crate::pane_host::reconcile::{Keyboard, WindowLook};
+use crate::pane_host::reconcile::Keyboard;
 use crate::slot::HostEvent;
 
 fn wanted_stage(
@@ -108,6 +108,9 @@ impl PaneHost {
             PaneFrame::DocumentEdit { text } => HostEvent::DocumentEdited { pane, text },
             PaneFrame::DocumentShowSource => HostEvent::SourceRequested { pane },
             PaneFrame::DocumentSave => HostEvent::DocumentSaveRequested { pane },
+            frame @ (PaneFrame::WindowMove | PaneFrame::WindowClose) => {
+                return self.window_asked(pane, &frame);
+            },
             frame @ (PaneFrame::Toast(_)
             | PaneFrame::ToastClose { .. }
             | PaneFrame::OpenRefused { .. }) => return Ok(toast_events(pane, frame)),
@@ -162,25 +165,6 @@ impl PaneHost {
         self.send(pane, &mount)?;
         self.send_context(pane)?;
         self.route_activation(layout)
-    }
-
-    fn send_context(
-        &self,
-        pane: &PaneId,
-    ) -> Result<()> {
-        if !self.keybindings.is_empty() {
-            let bindings = self.keybindings.clone();
-            self.send(pane, &ShellFrame::Keybindings { bindings })?;
-        }
-        let worn = self.look_of(pane).frames_since(&WindowLook::default());
-        let shared = [
-            self.chat_zoom_context(),
-            self.settings_context(),
-            self.paired_hosts_context(),
-        ];
-        worn.into_iter()
-            .chain(shared.into_iter().flatten())
-            .try_for_each(|frame| self.send(pane, &frame))
     }
 
     pub(crate) fn fail(

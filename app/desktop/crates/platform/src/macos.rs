@@ -22,8 +22,8 @@ pub use main_thread::on_main_thread;
 pub use motion_watch::follow_motion;
 pub use page_clip::page_pixels::PagePixels;
 pub use page_clip::picture_answer::PictureTaken;
-pub use page_clip::{DropPoints, OnPress, PageClip};
 #[cfg(feature = "appkit-probe")]
-pub use page_clip::{file_drag_target, web_page};
+pub use page_clip::{DragProbe, file_drag_target, web_page};
+pub use page_clip::{DropPoints, OnPress, PageClip};
 pub use process_exit::ProcessExit;
 pub use scroll_monitor::ScrollMonitor;

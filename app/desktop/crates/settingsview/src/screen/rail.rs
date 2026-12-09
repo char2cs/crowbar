@@ -57,7 +57,8 @@ fn entries(
         .iter()
         .zip(before)
         .flat_map(|(page, previous)| {
-            let heading = (previous != Some(page.group()))
+            let headed = frame.width == PaneWidth::Wide || previous.is_some();
+            let heading = (headed && previous != Some(page.group()))
                 .then(|| heading_of(frame, page.group(), window, cx));
             let item = rail_item(frame, page, (&mut *window, &mut *cx));
             heading.into_iter().chain([item])
@@ -202,7 +203,8 @@ mod tests {
         assert!(cx.debug_bounds("settings-search").is_none());
         assert!(cx.debug_bounds("rail-label-appearance").is_none());
         assert!(cx.debug_bounds("rail-group-client").is_none());
-        let divider = cx.debug_bounds("rail-divider-client").unwrap();
+        assert!(cx.debug_bounds("rail-divider-client").is_none());
+        let divider = cx.debug_bounds("rail-divider-engine").unwrap();
         assert_eq!(f32::from(divider.size.height), 9.0);
         assert_eq!(width_of("rail-appearance", cx), Some(36.0));
     }

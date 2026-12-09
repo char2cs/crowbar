@@ -99,6 +99,7 @@ impl ShellView {
             documents,
             heights,
             dropped,
+            closes,
             ..
         } = outcome;
         self.serve_mounted(&mounted, (documents, viewed), cx);
@@ -110,6 +111,7 @@ impl ShellView {
         self.fit_new_thread(&heights, cx);
         self.serve_page_commands(commands, cx);
         self.open_dropped(dropped, cx);
+        self.close_pips_of(&closes, cx);
         if dirty_changed {
             send(&self.requests, ShellRequest::ResumeClosing);
         }

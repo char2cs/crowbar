@@ -18,6 +18,8 @@ mod menu_popping;
 #[cfg(target_os = "linux")]
 mod page;
 #[cfg(target_os = "linux")]
+mod view_window;
+#[cfg(target_os = "linux")]
 mod views;
 
 #[cfg(target_os = "linux")]

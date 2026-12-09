@@ -47,10 +47,11 @@ impl ShellView {
         let Some(live) = &self.pane_area.swipes.live else {
             return;
         };
-        let shown = self.state.docked_showing();
+        let seat = self.seat_of_pane(&live.group);
+        let shown = self.state.showing_in(seat);
         let group = shown.and_then(|tab| tab.group_of(&live.group));
         let kept = group.is_some_and(|group| group.chat() == Some(&live.group));
-        if !kept || self.swipe_blocked(cx) {
+        if !kept || self.swipe_blocked(seat, cx) {
             self.cancel_swipe(cx);
         }
     }
@@ -64,7 +65,7 @@ impl ShellView {
         if self.state.layout().tab_of(group).is_some() {
             self.settle_ide(group, (ends, placing), cx);
         }
-        self.layout.update(cx, |layout, cx| {
+        self.layout_holding(group).update(cx, |layout, cx| {
             layout.release_ide(group, ends.0, cx);
         });
     }
@@ -95,7 +96,7 @@ impl ShellView {
         &self,
         group: &PaneId,
     ) -> Option<Command> {
-        let shown = self.state.docked_showing()?;
+        let shown = self.state.showing_in(self.seat_of_pane(group))?;
         if shown.group_of(group).is_some() {
             return None;
         }
@@ -130,8 +131,9 @@ mod tests {
     use layout::{Command, Edge, EditorView, IdeStop};
     use platform::{ScrollPhase, ScrollSample};
 
+    use crate::shell::shell_view::pips::test_support::{tabs, with_two_tabs};
     use crate::shell::shell_view::swipe::test_support::{
-        HEADER, Trackpad, assert_put_back, holding, sample, step_toward,
+        HEADER, Trackpad, assert_put_back, hold, holding, sample, step_toward,
     };
     use crate::shell::shell_view::test_support::run;
     use crate::shell::shell_view::tests::{page_focuses, register_chat};
@@ -210,6 +212,58 @@ mod tests {
         let mut pad = holding(cx);
         pad.opened.window.deactivate_window();
         pad.opened.window.run_until_parked();
+        assert_put_back(&mut pad);
+    }
+
+    fn holding_in_a_floating_window(cx: &mut TestAppContext) -> Trackpad {
+        let opened = with_two_tabs(cx);
+        let tab = tabs(&opened)[0];
+        hold(Trackpad::over_a_floating_window(opened, (tab, 10)))
+    }
+
+    #[gpui::test]
+    fn deactivating_a_floating_window_settles_its_held_swipe(cx: &mut TestAppContext) {
+        let mut pad = holding_in_a_floating_window(cx);
+        pad.window().deactivate_window();
+        pad.window().run_until_parked();
+        assert_put_back(&mut pad);
+    }
+
+    fn live(pad: &Trackpad) -> bool {
+        let shell = &pad.opened.shell;
+        shell.read_with(&pad.opened.window, |shell, _| {
+            shell.pane_area.swipes.live.is_some()
+        })
+    }
+
+    #[gpui::test]
+    fn closing_a_floating_window_mid_swipe_settles_its_swipe(cx: &mut TestAppContext) {
+        let mut pad = holding_in_a_floating_window(cx);
+        let tab = tabs(&pad.opened)[0];
+        assert!(pad.window().simulate_close(), "closed");
+        pad.opened.window.run_until_parked();
+        assert!(!live(&pad), "the swipe went with its window");
+        pad.drag(Edge::Top);
+        assert!(!live(&pad), "and the fingers no longer move it");
+        pad.opened
+            .shell
+            .update(&mut pad.opened.window, |shell, cx| {
+                shell.state.apply(vec![Command::ActivateTab { tab }]);
+                shell.refresh(cx);
+            });
+        pad.opened.window.run_until_parked();
+        assert_eq!(pad.held(), None, "nothing held at home");
+        assert!(matches!(pad.rest(), IdeStop::Closed(_)), "{:?}", pad.rest());
+    }
+
+    #[gpui::test]
+    fn a_modal_appearing_in_a_floating_window_mid_swipe_settles_it(cx: &mut TestAppContext) {
+        let mut pad = holding_in_a_floating_window(cx);
+        let (shell, chat) = (pad.opened.shell.clone(), pad.chat.clone());
+        shell.update_in(pad.window(), |shell, window, cx| {
+            shell.ask_rename((&chat, "Chat"), window, cx);
+        });
+        pad.window().run_until_parked();
         assert_put_back(&mut pad);
     }
 

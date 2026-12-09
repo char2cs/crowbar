@@ -7,7 +7,6 @@ use platform::{ScrollPhase, ScrollSample, ScrollVerdict};
 use super::swipe_input::SwipeInput;
 
 pub(crate) struct SwipeWire {
-    window_view: Cell<Option<usize>>,
     gate: RefCell<ScrollGate>,
     gesture: Cell<u64>,
     rested: Cell<bool>,
@@ -18,7 +17,6 @@ impl SwipeWire {
     pub(crate) fn open() -> (Self, Receiver<SwipeInput>) {
         let (inputs, heard) = async_channel::unbounded();
         let wire = Self {
-            window_view: Cell::default(),
             gate: RefCell::default(),
             gesture: Cell::default(),
             rested: Cell::default(),
@@ -27,21 +25,11 @@ impl SwipeWire {
         (wire, heard)
     }
 
-    pub(crate) fn aim_at(
-        &self,
-        window_view: Option<usize>,
-    ) {
-        self.window_view.set(window_view);
-    }
-
     pub(crate) fn hear(
         &self,
         sample: ScrollSample,
     ) -> ScrollVerdict {
-        let ours = sample
-            .window_view
-            .filter(|_| sample.window_view == self.window_view.get());
-        if ours.is_none() {
+        if sample.window_view.is_none() {
             return ScrollVerdict::Pass;
         }
         self.count(sample.phase);
@@ -93,7 +81,7 @@ const fn gated(phase: ScrollPhase) -> GesturePhase {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::shell_view::swipe::test_support::{VIEW, sample};
+    use crate::shell::shell_view::swipe::test_support::sample;
 
     fn heard(
         wire: &SwipeWire,
@@ -149,7 +137,6 @@ mod tests {
     fn a_gesture_is_counted_once_whether_or_not_the_fingers_rested_first() {
         for (phases, numbers) in CASES {
             let (wire, inputs) = SwipeWire::open();
-            wire.aim_at(Some(VIEW));
             hear_passing(&wire, phases);
             assert_eq!(numbered(&inputs), numbers, "{phases:?}");
         }
@@ -158,7 +145,6 @@ mod tests {
     #[test]
     fn only_the_gesture_still_under_way_can_be_claimed() {
         let (wire, _inputs) = SwipeWire::open();
-        wire.aim_at(Some(VIEW));
         heard(&wire, ScrollPhase::Began);
         heard(&wire, ScrollPhase::Began);
         wire.claim(1);
@@ -171,24 +157,19 @@ mod tests {
     }
 
     #[test]
-    fn another_window_s_scrolls_pass_unheard() {
+    fn a_scroll_over_no_window_passes_unheard() {
         let (wire, inputs) = SwipeWire::open();
-        let ours = sample(ScrollPhase::Began, (0.0, 0.0), (0.0, 0.0));
         let nowhere = ScrollSample {
             window_view: None,
-            ..ours
+            ..sample(ScrollPhase::Began, (0.0, 0.0), (0.0, 0.0))
         };
-        assert_eq!(wire.hear(ours), ScrollVerdict::Pass);
         assert_eq!(wire.hear(nowhere), ScrollVerdict::Pass);
-        wire.aim_at(Some(VIEW + 1));
-        assert_eq!(wire.hear(ours), ScrollVerdict::Pass);
         assert_eq!(numbered(&inputs), Vec::<u64>::new());
     }
 
     #[test]
     fn nothing_is_swallowed_once_nobody_listens() {
         let (wire, inputs) = SwipeWire::open();
-        wire.aim_at(Some(VIEW));
         heard(&wire, ScrollPhase::Began);
         wire.claim(1);
         drop(inputs);

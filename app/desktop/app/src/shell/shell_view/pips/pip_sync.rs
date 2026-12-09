@@ -1,5 +1,6 @@
-use gpui::{Context, Window};
+use gpui::{Context, Entity, Window};
 use layout::TabId;
+use layoutview::LayoutView;
 use panehost::{FrozenPage, PaneWindow};
 use ui::Theme;
 
@@ -8,11 +9,29 @@ use crate::panes::tracking::active_file::active_file_of;
 use crate::panes::tracking::focused_chat::chat_of_tab;
 use crate::shell::shell_state::host::host_events::FloatingWindows;
 use crate::shell::shell_state::host::host_settings::window_look;
+use crate::shell::shell_state::host::seat::Seat;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::assembly::stage::measured::Measured;
 use crate::shell::window::pixels;
 
 impl ShellView {
+    pub(crate) fn seat_parents(&self) -> Vec<(Seat, webview::ParentWindow)> {
+        let main = self
+            .pane_area
+            .placement
+            .map(|(parent, _)| (Seat::Main, parent));
+        let pips = self.pane_area.pips.0.iter();
+        let floating = pips.filter_map(|(tab, pip)| Some((Seat::Pinned(*tab), pip.parent()?)));
+        main.into_iter().chain(floating).collect()
+    }
+
+    pub(crate) fn every_layout(&self) -> Vec<Entity<LayoutView>> {
+        let floating = self.pane_area.pips.0.values().map(|pip| pip.layout.clone());
+        std::iter::once(self.layout.clone())
+            .chain(floating)
+            .collect()
+    }
+
     pub(crate) fn show_floating(
         &mut self,
         cx: &mut Context<'_, Self>,
@@ -34,7 +53,8 @@ impl ShellView {
         let placed = self.pane_area.pips.0.iter().filter_map(|(tab, pip)| {
             let (parent, area) = pip.placement?;
             let view = pip.layout.read(cx);
-            let visible = visible_panes(view.holes(local_of(area)), area);
+            let visible =
+                visible_panes(view.holes(local_of(area)), area, |at| view.header_room(at));
             let overlays = overlays(pip.cover.read(cx), view.handle_hole(cx), area);
             let look = window_look(Theme::in_window(pip.id(), cx), pip.width);
             let window = PaneWindow::new(parent, visible)
@@ -71,6 +91,8 @@ impl ShellView {
             Ok(parent) => {
                 pip.placement = Some((parent, pixels::to_bounds(bounds)));
                 pip.width = ui::app_window_width(window);
+                pip.corner = super::pip_chrome::pip_corner::corner_in(bounds, window);
+                pip.wear_chrome(cx);
                 self.sync(cx);
             },
             Err(error) => {

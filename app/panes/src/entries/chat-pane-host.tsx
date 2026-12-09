@@ -15,12 +15,16 @@ import { WorkspaceStoreContext } from '@/features/workspace/stores/workspace-con
 import type { PaneClient } from '@/sdk/pane-client'
 import { ChatPaneHeader } from './chat-pane-header'
 import { chatSession } from './chat-session'
+import { WindowGrip } from './window-grip'
 
 const OPEN_REVIEW = 'git.openReview'
 const TOGGLE_IDE = 'panes.toggleEditor'
 const DISMISS_NEW_THREAD = 'newThread.dismiss'
 
-type HostClient = Pick<PaneClient, 'setTitle' | 'runCommand' | 'setHeight'>
+type HostClient = Pick<
+  PaneClient,
+  'setTitle' | 'runCommand' | 'setHeight' | 'moveWindow' | 'closeWindow'
+>
 
 export function ChatPaneHost({ client }: { client: HostClient }) {
   const chatId = useStore(chatSession, (s) => s.chatId)
@@ -42,7 +46,11 @@ export function ChatPaneHost({ client }: { client: HostClient }) {
     <WorkspaceStoreContext.Provider value={paneStore(wsId)}>
       <ChatHeaderSlotProvider>
         <div className="chat-pane-host relative flex h-full min-h-0 w-full flex-col overflow-hidden">
-          {!isDraftChatId(chatId) && <HostHeader chatId={chatId} wsId={wsId} client={client} />}
+          {isDraftChatId(chatId) ? (
+            <WindowGrip controls={client} />
+          ) : (
+            <HostHeader chatId={chatId} wsId={wsId} client={client} />
+          )}
           <div className="min-h-0 flex-1">
             <AgentChatPaneGate
               chatId={chatId}
@@ -69,7 +77,7 @@ function HostHeader({
 }: {
   chatId: string
   wsId: string | null
-  client: Pick<PaneClient, 'runCommand'>
+  client: HostClient
 }) {
   const awaiting = useStore(chatSession, (s) => s.awaiting)
   return (
@@ -78,6 +86,7 @@ function HostHeader({
       wsId={wsId}
       onOpenReview={awaiting ? undefined : () => client.runCommand(OPEN_REVIEW)}
       onToggleIde={awaiting ? undefined : () => client.runCommand(TOGGLE_IDE)}
+      controls={client}
     />
   )
 }

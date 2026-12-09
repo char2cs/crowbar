@@ -3,6 +3,7 @@ use platform::PagePixels;
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
 use crate::backend::view::view_capture::{Captured, Revealed, ViewCapture};
 use crate::backend::view::view_layout::ViewLayout as _;
+use crate::backend::view::view_window::ViewWindow;
 use crate::error::Result;
 use crate::view::Id;
 use crate::view::Snapshot;
@@ -31,6 +32,16 @@ impl ViewCapture for AppkitPlatform {
     ) -> Result<()> {
         self.set_visibility(id, Visibility::Shown)?;
         done();
+        Ok(())
+    }
+}
+
+impl ViewWindow for AppkitPlatform {
+    fn move_window(
+        &self,
+        id: Id,
+    ) -> Result<()> {
+        self.page(id)?.clip.move_window();
         Ok(())
     }
 }

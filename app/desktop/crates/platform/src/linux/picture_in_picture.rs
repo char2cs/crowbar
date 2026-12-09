@@ -1,6 +1,5 @@
 use raw_window_handle::RawWindowHandle;
 use x11rb::connection::Connection as _;
-use x11rb::cookie::Cookie;
 use x11rb::errors::{ConnectError, ReplyError};
 use x11rb::protocol::xproto::{
     AtomEnum, ClientMessageEvent, ConnectionExt as _, EventMask, PropMode,
@@ -13,21 +12,33 @@ use crate::linux::float::xid;
 
 const ADD: u32 = 1;
 const FROM_APPLICATION: u32 = 1;
-const FUNCTIONS: u32 = 1;
-const RESIZE: u32 = 2;
-const MOVE: u32 = 4;
-const CLOSE: u32 = 32;
-const HINTS: usize = 5;
-const HINT_WORDS: u32 = 5;
 const WORDS: u8 = 32;
 const STATE: &str = "_NET_WM_STATE";
 const KEPT: [&str; 2] = ["_NET_WM_STATE_ABOVE", "_NET_WM_STATE_STICKY"];
-const MOTIF: &str = "_MOTIF_WM_HINTS";
 const DESKTOP: &str = "_NET_WM_DESKTOP";
 const EVERY_DESKTOP: u32 = u32::MAX;
+const MOVE_RESIZE: &str = "_NET_WM_MOVERESIZE";
+const MOVE: u32 = 8;
+const LEFT_BUTTON: u32 = 1;
 
 pub fn picture_in_picture(window: RawWindowHandle) -> Result<(), Error> {
     let window = xid(window)?;
+    let (connection, root) = connected()?;
+    keep_above(&connection, (root, window))
+        .and_then(|()| on_every_desktop(&connection, (root, window)))
+        .map_err(Error::KeepAbove)
+}
+
+pub fn move_with_pointer(
+    window: u32,
+    (x, y): (i32, i32),
+) -> Result<(), Error> {
+    let (connection, root) = connected()?;
+    let at = [x.max(0).unsigned_abs(), y.max(0).unsigned_abs()];
+    asked_to_move(&connection, (root, window), at).map_err(|source| Error::Move { window, source })
+}
+
+fn connected() -> Result<(RustConnection, u32), Error> {
     let (connection, screen) = RustConnection::connect(None)?;
     let root = connection
         .setup()
@@ -35,10 +46,24 @@ pub fn picture_in_picture(window: RawWindowHandle) -> Result<(), Error> {
         .get(screen)
         .ok_or(ConnectError::InvalidScreen)?
         .root;
-    keep_above(&connection, (root, window))
-        .and_then(|()| on_every_desktop(&connection, (root, window)))
-        .and_then(|()| move_resize_close(&connection, window))
-        .map_err(Error::KeepAbove)
+    Ok((connection, root))
+}
+
+fn asked_to_move(
+    connection: &RustConnection,
+    (root, window): (u32, u32),
+    at: [u32; 2],
+) -> Result<(), ReplyError> {
+    let move_resize = atom(connection, MOVE_RESIZE)?;
+    let asked = ClientMessageEvent::new(
+        WORDS,
+        window,
+        move_resize,
+        [at[0], at[1], MOVE, LEFT_BUTTON, FROM_APPLICATION],
+    );
+    connection
+        .send_event(false, root, to_the_manager(), asked)?
+        .check()
 }
 
 fn to_the_manager() -> EventMask {
@@ -105,37 +130,6 @@ fn on_every_desktop(
         .check()
 }
 
-fn move_resize_close(
-    connection: &RustConnection,
-    window: u32,
-) -> Result<(), ReplyError> {
-    let motif = atom(connection, MOTIF)?;
-    let held = connection
-        .get_property(false, window, motif, motif, 0, HINT_WORDS)
-        .map_err(ReplyError::from)
-        .and_then(Cookie::reply)?;
-    let hints = limited(held.value32().into_iter().flatten());
-    connection
-        .change_property32(PropMode::REPLACE, window, motif, motif, &hints)?
-        .check()
-}
-
-fn limited(held: impl IntoIterator<Item = u32>) -> [u32; HINTS] {
-    let mut hints = [0; HINTS];
-    hints
-        .iter_mut()
-        .zip(held)
-        .for_each(|(hint, value)| *hint = value);
-    let [flags, _, decorations, input, status] = hints;
-    [
-        flags | FUNCTIONS,
-        MOVE | RESIZE | CLOSE,
-        decorations,
-        input,
-        status,
-    ]
-}
-
 #[cfg(test)]
 mod tests {
     use std::num::NonZeroU32;
@@ -151,19 +145,6 @@ mod tests {
     use crate::linux::float::FloatPlacer;
 
     const FROM_A_PAGER: u32 = 2;
-
-    #[test]
-    fn only_moving_resizing_and_closing_are_left_and_the_decorations_kept() {
-        let cases = [
-            ("no hints yet", vec![], [1, 38, 0, 0, 0]),
-            ("client decorations", vec![2, 0, 0, 0, 0], [3, 38, 0, 0, 0]),
-            ("server decorations", vec![2, 0, 1, 0, 0], [3, 38, 1, 0, 0]),
-            ("every function", vec![1, 1, 0, 0, 0], [1, 38, 0, 0, 0]),
-        ];
-        for (what, held, want) in cases {
-            assert_eq!(limited(held), want, "{what}");
-        }
-    }
 
     fn raw(window: u32) -> RawWindowHandle {
         RawWindowHandle::Xcb(XcbWindowHandle::new(NonZeroU32::new(window).unwrap()))
@@ -220,16 +201,6 @@ mod tests {
         held.value32().into_iter().flatten().collect()
     }
 
-    fn atoms(
-        connection: &RustConnection,
-        names: &[&str],
-    ) -> Vec<u32> {
-        names
-            .iter()
-            .map(|name| atom(connection, name).unwrap())
-            .collect()
-    }
-
     fn activated(
         connection: &RustConnection,
         root: u32,
@@ -264,7 +235,7 @@ mod tests {
         top
     }
 
-    fn the_manager_keeps_a_pip_window_above_on_every_desktop_with_fewer_functions(
+    fn the_manager_keeps_a_pip_window_above_on_every_desktop(
         connection: &RustConnection,
         root: u32,
     ) -> u32 {
@@ -283,33 +254,7 @@ mod tests {
         assert!(state.contains(&above), "kept above: {state:?}");
         let desktop = values(connection, (pip, DESKTOP));
         assert_eq!(desktop, [EVERY_DESKTOP], "on every desktop");
-        only_moved_resized_and_closed(connection, pip);
         pip
-    }
-
-    fn only_moved_resized_and_closed(
-        connection: &RustConnection,
-        pip: u32,
-    ) {
-        let hints = values(connection, (pip, MOTIF));
-        assert_eq!(
-            hints.get(..2),
-            Some([FUNCTIONS, MOVE | RESIZE | CLOSE].as_slice()),
-            "the manager is told only move, resize and close"
-        );
-        let allowed = values(connection, (pip, "_NET_WM_ALLOWED_ACTIONS"));
-        let wanted = atoms(
-            connection,
-            &[
-                "_NET_WM_ACTION_MOVE",
-                "_NET_WM_ACTION_RESIZE",
-                "_NET_WM_ACTION_CLOSE",
-            ],
-        );
-        assert!(
-            wanted.iter().all(|action| allowed.contains(action)),
-            "{allowed:?}"
-        );
     }
 
     fn a_float_stays_above_its_pip_owner_when_the_owner_is_raised(
@@ -339,6 +284,25 @@ mod tests {
         );
     }
 
+    fn a_pip_window_asks_the_manager_to_move_it_with_the_pointer(
+        connection: &RustConnection,
+        pip: u32,
+    ) {
+        move_with_pointer(pip, (40, 30)).unwrap();
+        let asked = atom(connection, MOVE_RESIZE).unwrap();
+        let heard = std::iter::repeat_with(|| connection.wait_for_event().unwrap())
+            .find_map(|event| match event {
+                Event::ClientMessage(message) if message.type_ == asked => Some(message),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(heard.window, pip, "the pip window");
+        assert_eq!(
+            heard.data.as_data32(),
+            [40, 30, MOVE, LEFT_BUTTON, FROM_APPLICATION]
+        );
+    }
+
     #[test]
     #[ignore = "needs display"]
     fn a_pip_window_is_kept_above_by_the_window_manager_under_its_floats() {
@@ -349,13 +313,12 @@ mod tests {
             !manager.is_empty(),
             "these cases need a running window manager"
         );
-        let watch = ChangeWindowAttributesAux::new().event_mask(EventMask::PROPERTY_CHANGE);
+        let watch = ChangeWindowAttributesAux::new()
+            .event_mask(EventMask::PROPERTY_CHANGE | EventMask::SUBSTRUCTURE_NOTIFY);
         connection.change_window_attributes(root, &watch).unwrap();
-        let pip = the_manager_keeps_a_pip_window_above_on_every_desktop_with_fewer_functions(
-            &connection,
-            root,
-        );
+        let pip = the_manager_keeps_a_pip_window_above_on_every_desktop(&connection, root);
         a_float_stays_above_its_pip_owner_when_the_owner_is_raised(&connection, root, pip);
+        a_pip_window_asks_the_manager_to_move_it_with_the_pointer(&connection, pip);
     }
 
     #[test]

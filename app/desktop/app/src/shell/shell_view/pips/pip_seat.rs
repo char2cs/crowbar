@@ -87,6 +87,14 @@ impl ShellView {
         self.pip_of(seat).and_then(Pip::parent).or(main)
     }
 
+    pub(crate) fn cover_of(
+        &self,
+        seat: Seat,
+    ) -> &Entity<ui::Cover> {
+        self.pip_of(seat)
+            .map_or(&self.pane_area.cover, |pip| &pip.cover)
+    }
+
     pub(crate) fn follower_of(
         &self,
         seat: Seat,
@@ -100,13 +108,6 @@ impl ShellView {
         pane: &PaneId,
     ) -> &Entity<LayoutView> {
         self.layout_of(self.seat_of_pane(pane))
-    }
-
-    pub(crate) fn every_layout(&self) -> Vec<Entity<LayoutView>> {
-        let floating = self.pane_area.pips.0.values().map(|pip| pip.layout.clone());
-        std::iter::once(self.layout.clone())
-            .chain(floating)
-            .collect()
     }
 }
 

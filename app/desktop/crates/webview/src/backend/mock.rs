@@ -13,6 +13,8 @@ mod page;
 #[cfg(feature = "mock")]
 mod parent;
 #[cfg(feature = "mock")]
+mod view_window;
+#[cfg(feature = "mock")]
 mod views;
 
 #[cfg(feature = "mock")]

@@ -1,5 +1,6 @@
 use gtk::gdk;
 use gtk::gdk::EventMask;
+use gtk::gdk::prelude::{DeviceExt as _, SeatExt as _};
 use gtk::glib::prelude::ObjectExt as _;
 use gtk::prelude::WidgetExt as _;
 use platform::FocusChange;
@@ -63,6 +64,24 @@ fn show_focus(
     };
     let event = gdk::Event::new(gdk::EventType::FocusChange);
     toplevel.emit_by_name::<bool>(signal, &[&event]);
+}
+
+pub(crate) fn drag_window(live: &LiveView) {
+    let Some(display) = gdk::Display::default() else {
+        return;
+    };
+    let Some(seat) = display.default_seat() else {
+        return;
+    };
+    let Some((_, x, y)) = seat.pointer().map(|pointer| pointer.position()) else {
+        return;
+    };
+    // PLATFORM: linux GDK moves only its own toplevels and holds the press's grab, so it lets go here and the window manager is asked directly.
+    seat.ungrab();
+    display.flush();
+    if let Err(error) = platform::move_with_pointer(live.parent.get(), (x, y)) {
+        tracing::warn!(%error, "the window manager refused a window move");
+    }
 }
 
 #[cfg(test)]

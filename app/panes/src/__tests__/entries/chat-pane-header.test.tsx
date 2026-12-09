@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { seedRepos } from '@/__tests__/__fixtures__/sidebar-entities'
@@ -9,6 +9,7 @@ import {
   useChatHeaderSlotElement,
 } from '@/features/agent/hooks/chat-header-slot'
 import type { ChatHeaderModel } from '@/features/tabs/hooks/use-chat-branch-header-model'
+import { windowHeader } from '@/entries/follow-window-header'
 
 const header = vi.hoisted(() => ({ model: null as unknown }))
 const rename = vi.hoisted(() => vi.fn())
@@ -57,6 +58,7 @@ function seedStatus(status: WorkspaceStatus) {
 }
 
 beforeEach(() => {
+  windowHeader.setState(windowHeader.getInitialState(), true)
   seedStatus('new')
   header.model = branchModel(34, 2)
   rename.mockReset()
@@ -148,5 +150,42 @@ describe('ChatPaneHeader', () => {
   it('hosts the slot the chat surface draws its switch into', () => {
     renderHeader()
     expect(screen.getByTestId('slot').textContent).toBe('mounted')
+  })
+
+  function renderInCorner(close: boolean) {
+    windowHeader.setState({ inset: 38, height: 42, close })
+    const controls = { moveWindow: vi.fn(), closeWindow: vi.fn() }
+    render(
+      <ChatHeaderSlotProvider>
+        <ChatPaneHeader chatId="chat-1" wsId="ws-1" onToggleIde={vi.fn()} controls={controls} />
+      </ChatHeaderSlotProvider>,
+    )
+    return controls
+  }
+
+  it('leaves the window button its room and drags the window from bare ground only', () => {
+    const controls = renderInCorner(false)
+    const banner = screen.getByRole('banner')
+    expect(banner).toHaveStyle({ height: '42px', paddingLeft: '38px' })
+    fireEvent.mouseDown(banner, { button: 0 })
+    fireEvent.mouseDown(screen.getByText('Fix pricing rounding'), { button: 0 })
+    fireEvent.mouseDown(screen.getByRole('button', { name: 'Open IDE shell' }), { button: 0 })
+    fireEvent.mouseDown(banner, { button: 2 })
+    expect(controls.moveWindow).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: 'Close window' })).not.toBeInTheDocument()
+  })
+
+  it('draws the close button itself where the window has none and closes the window', async () => {
+    const controls = renderInCorner(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Close window' }))
+    expect(controls.closeWindow).toHaveBeenCalledOnce()
+    expect(controls.moveWindow).not.toHaveBeenCalled()
+  })
+
+  it('keeps its own padding away from the window corner', () => {
+    windowHeader.setState({ inset: 38, height: 42, close: true })
+    renderHeader()
+    expect(screen.getByRole('banner').getAttribute('style')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Close window' })).not.toBeInTheDocument()
   })
 })

@@ -1,19 +1,19 @@
 use gpui::{
-    AppContext as _, Context, Entity, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
-    MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, Render, Styled, Subscription,
-    WeakEntity, Window, div, px,
+    AppContext as _, Context, Decorations, Entity, FocusHandle, InteractiveElement, IntoElement,
+    KeyDownEvent, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, Render, Styled,
+    Subscription, WeakEntity, Window, div,
 };
 use layout::TabId;
 use sidebarview::Sidebar;
 use ui::Theme;
 
+use super::pip_chrome::{pip_corner, pip_frame};
 use super::pip_layers::PipLayers;
 use super::pip_parts::PipParts;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::assembly::stage::measured::Measured;
 use crate::shell::window::backdrop::Backdrop;
-
-const TITLE_BAR_HEIGHT: f32 = 32.0;
+use crate::shell::window::traffic_lights;
 
 pub(crate) struct PipWindow {
     shell: WeakEntity<ShellView>,
@@ -21,6 +21,7 @@ pub(crate) struct PipWindow {
     layers: Option<Entity<PipLayers>>,
     backdrop: Entity<Backdrop>,
     sidebar: Entity<Sidebar>,
+    layout: Entity<layoutview::LayoutView>,
     pub(crate) cover: Entity<ui::Cover>,
     focus: FocusHandle,
     _subscriptions: Vec<Subscription>,
@@ -44,6 +45,7 @@ impl PipWindow {
             layers: None,
             backdrop: parts.backdrop.clone(),
             sidebar: parts.sidebar.clone(),
+            layout: parts.layout.clone(),
             cover,
             focus,
             _subscriptions: subscriptions,
@@ -80,7 +82,7 @@ impl PipWindow {
                 this.tell(window, cx, |shell, _, cx| shell.on_page_painted(shot, cx));
             }),
             cx.observe_in(cover, window, |this, _, window, cx| {
-                this.tell(window, cx, |shell, _, cx| shell.sync(cx));
+                this.tell(window, cx, |shell, _, cx| shell.pip_covered(cx));
             }),
             cx.observe_window_activation(window, move |this, window, cx| {
                 this.activated(tab, window, cx);
@@ -194,7 +196,14 @@ impl Render for PipWindow {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        div()
+        let peek = self.sidebar.read(cx).header_shift(window, cx);
+        let (corner, paged) = self.layout.read(cx).title_corner();
+        let at = pip_corner::lights_shift(corner, peek);
+        traffic_lights::follow(window, cx, at);
+        let drawn = matches!(window.window_decorations(), Decorations::Client { .. });
+        let button =
+            (drawn && !paged).then(|| pip_corner::close_button((self.tab, at), self.shell.clone()));
+        let content = div()
             .size_full()
             .text_color(Theme::of(window, cx).ink())
             .track_focus(&self.focus)
@@ -211,18 +220,13 @@ impl Render for PipWindow {
             .child(
                 div()
                     .relative()
-                    .flex_none()
-                    .h(px(TITLE_BAR_HEIGHT))
-                    .child(ui::window_move_strip(TITLE_BAR_HEIGHT)),
-            )
-            .child(
-                div()
-                    .relative()
                     .flex_1()
                     .min_h_0()
                     .child(self.sidebar.clone()),
             )
-            .children(self.layers.clone())
+            .children(button)
+            .children(self.layers.clone());
+        pip_frame::framed(content, window, cx)
     }
 }
 
@@ -230,8 +234,9 @@ impl Render for PipWindow {
 mod tests {
     use gpui::TestAppContext;
 
+    use crate::shell::shell_state::host::outcome::Outcome;
     use crate::shell::shell_view::pips::test_support::{
-        MAIN, float, floating_count, listed, moved_to, tabs, with_two_tabs,
+        MAIN, float, floating_count, listed, moved_to, tab_of, tabs, with_two_tabs,
     };
 
     #[gpui::test]
@@ -248,24 +253,42 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_floating_window_gives_its_tab_everything_below_a_title_bar_it_drags_by(
+    fn a_floating_window_gives_its_tab_the_whole_window_up_to_its_top_edge(
         cx: &mut TestAppContext
     ) {
         let mut opened = with_two_tabs(cx);
         let tab = tabs(&opened)[0];
         let mut pip = float(&mut opened, tab);
         let stage = pip.debug_bounds("workspace-stage").expect("a stage");
-        let grip = pip.debug_bounds("window-grip").expect("a title bar");
         let window = pip.update(|window, _| window.viewport_size());
-        assert_eq!(
-            stage.top(),
-            grip.bottom(),
-            "the tab starts under the title bar"
+        assert_eq!(stage.top(), gpui::px(0.0), "no title bar above the tab");
+        assert!(
+            pip.debug_bounds("window-grip").is_none(),
+            "no separate grip"
         );
         assert_eq!(stage.bottom(), window.height, "{stage:?} in {window:?}");
         assert!(
             stage.size.width * 2.0 > window.width,
             "{stage:?} in {window:?}"
         );
+    }
+
+    #[gpui::test]
+    fn a_page_asking_its_window_to_close_brings_its_tab_home(cx: &mut TestAppContext) {
+        let mut opened = with_two_tabs(cx);
+        let tab = tabs(&opened)[0];
+        let _pip = float(&mut opened, tab);
+        let held = tab_of(&opened, tab).map_or_else(Vec::new, |tab| tab.pane_ids());
+        let pane = held.first().cloned().expect("a page in the floating tab");
+        let outcome = Outcome {
+            closes: vec![pane],
+            ..Outcome::default()
+        };
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.apply_outcome(outcome, cx);
+        });
+        opened.window.run_until_parked();
+        assert_eq!(floating_count(&opened), 0, "docked");
+        assert_eq!(listed(&mut opened), 2, "back in the strip");
     }
 }

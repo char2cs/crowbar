@@ -191,6 +191,7 @@ pub(crate) fn a_pip_window_shows_on_every_space_after_the_app_is_left_and_so_do_
     main_thread: MainThreadMarker
 ) -> Result<(), String> {
     let (pip, content) = pip_panel(main_thread)?;
+    let created = pip.styleMask();
     platform::picture_in_picture(handle(&content)).map_err(|error| error.to_string())?;
     let behavior = pip.collectionBehavior();
     let shown = |button| {
@@ -203,6 +204,7 @@ pub(crate) fn a_pip_window_shows_on_every_space_after_the_app_is_left_and_so_do_
                 | NSWindowCollectionBehavior::FullScreenAuxiliary,
         ),
         pip.hidesOnDeactivate(),
+        pip.styleMask(),
         [
             NSWindowButton::MiniaturizeButton,
             NSWindowButton::ZoomButton,
@@ -210,19 +212,30 @@ pub(crate) fn a_pip_window_shows_on_every_space_after_the_app_is_left_and_so_do_
         ]
         .map(shown),
     );
-    let want = (true, false, [Some(false), Some(false), Some(true)]);
+    let want = (
+        true,
+        false,
+        created | NSWindowStyleMask::NonactivatingPanel,
+        [Some(false), Some(false), Some(true)],
+    );
     if found != want {
         return Err(format!("the pip window is {found:?}"));
     }
+    its_float_joins_every_space(main_thread, (&pip, &content))
+}
+
+fn its_float_joins_every_space(
+    main_thread: MainThreadMarker,
+    (pip, content): (&NSWindow, &NSView),
+) -> Result<(), String> {
     let (panel, drawn) = float(main_thread)?;
     let placer = FloatPlacer::connect().map_err(|error| error.to_string())?;
     placer
-        .cover(handle(&drawn), handle(&content))
+        .cover(handle(&drawn), handle(content))
         .map_err(|error| error.to_string())?;
-    let pip: &NSWindow = &pip;
     rides(
         &panel,
-        (pip, &content),
+        (pip, content),
         NSWindowCollectionBehavior::CanJoinAllSpaces,
     )
 }

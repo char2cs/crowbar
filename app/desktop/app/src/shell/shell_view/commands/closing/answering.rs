@@ -119,7 +119,7 @@ impl ShellView {
             },
             Closing::Rescue(commands) => self.close_keeping_text(commands, cx),
             Closing::Window => {
-                self.state.close_web_views();
+                self.close_web_views(cx);
                 return self.close_main_window(window, cx);
             },
             Closing::Quit => return (self.ports.quit)(cx),
@@ -345,8 +345,8 @@ mod tests {
         let left = cx.update(|cx| cx.windows());
         assert!(!left.contains(&main), "the main window closed");
         assert!(
-            left.contains(&floating),
-            "the app quits after it, not before"
+            !left.contains(&floating),
+            "its floating window docked before the pages closed"
         );
     }
 }

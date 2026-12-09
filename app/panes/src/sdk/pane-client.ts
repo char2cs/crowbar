@@ -13,6 +13,7 @@ import type { ThemeTokens } from './theme-tokens'
 import type { Breakpoint } from './breakpoint'
 import type { FileDrop } from './file-drop'
 import type { PairedHost } from './paired-host'
+import type { WindowHeader } from './window-header'
 import {
   MAX_STATE_BYTES,
   REQUEST_TIMEOUT_MS,
@@ -69,6 +70,7 @@ export class PaneClient {
   private readonly reviewReveals = new Set<Listener<string>>()
   private readonly documentTexts = new Set<Listener<string>>()
   private readonly fileDrops = new Set<Listener<FileDrop>>()
+  private readonly windowHeaders = new Set<Listener<WindowHeader>>()
 
   constructor(
     private readonly channel: PaneChannel,
@@ -131,6 +133,18 @@ export class PaneClient {
 
   onFilesDropped(listener: Listener<FileDrop>): () => void {
     return this.listen(this.fileDrops, listener)
+  }
+
+  onWindowHeader(listener: Listener<WindowHeader>): () => void {
+    return this.listen(this.windowHeaders, listener)
+  }
+
+  moveWindow(): void {
+    this.send({ kind: 'window.move' })
+  }
+
+  closeWindow(): void {
+    this.send({ kind: 'window.close' })
   }
 
   editDocument(text: string): void {
@@ -288,6 +302,10 @@ export class PaneClient {
     if (frame.kind === 'files.dropped') {
       const { paths, x, y } = frame
       this.fileDrops.forEach((listener) => listener({ paths, x, y }))
+    }
+    if (frame.kind === 'window.header') {
+      const { inset, height, close } = frame
+      this.windowHeaders.forEach((listener) => listener({ inset, height, close }))
     }
     if (frame.kind === 'hosts') this.pairedHosts.forEach((listener) => listener(frame.hosts))
     if (frame.kind === 'agents.changed') this.agentChanges.forEach((listener) => listener())

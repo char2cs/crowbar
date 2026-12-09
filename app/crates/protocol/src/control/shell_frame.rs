@@ -15,6 +15,7 @@ use crate::control::payload::ExtensionStatus;
 use crate::control::payload::PairedHost;
 use crate::control::payload::PaneState;
 use crate::control::payload::Params;
+use crate::control::payload::WindowHeader;
 use crate::identity::ExtensionId;
 use crate::identity::PaneId;
 use crate::identity::SpaceId;
@@ -90,6 +91,8 @@ pub enum ShellFrame {
         x: f64,
         y: f64,
     },
+    #[serde(rename = "window.header")]
+    WindowHeader(WindowHeader),
 }
 
 #[cfg(test)]
@@ -107,6 +110,7 @@ mod tests {
             r#"{"kind":"hosts","hosts":[{"id":"h1","name":"rigremote","endpoint":"127.0.0.1:4747"}]}"#,
             r#"{"kind":"document.text","text":"Title\n"}"#,
             r#"{"kind":"files.dropped","paths":["/tmp/a b.rs"],"x":12.5,"y":40.0}"#,
+            r#"{"kind":"window.header","inset":38.0,"height":42.0,"close":false}"#,
         ];
         for text in cases {
             let frame: ShellFrame = serde_json::from_str(text).unwrap();

@@ -10,7 +10,7 @@ impl Sidebar {
         ground: E,
         cx: &mut Context<'_, Self>,
     ) -> E {
-        let press = cx.listener(|this, event, window, _| this.grip.press(event, window));
+        let press = cx.listener(|this, down, win, _| this.grip.press(down, (win, this.scope)));
         ground.on_mouse_down(MouseButton::Left, press)
     }
 

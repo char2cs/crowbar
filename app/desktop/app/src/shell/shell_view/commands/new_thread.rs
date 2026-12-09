@@ -108,8 +108,8 @@ impl ShellView {
         cx: &Context<'_, Self>,
     ) -> Vec<VisiblePane> {
         let (chrome, _) = self.chrome(cx);
-        let holes = self.layout.read(cx).holes(local_of(area));
-        let mut shown = visible_panes(holes, area);
+        let view = self.layout.read(cx);
+        let mut shown = visible_panes(view.holes(local_of(area)), area, |at| view.header_room(at));
         let composer = self.state.stage_composer();
         shown.extend(composer.map(|held| visible_composer(held.pane_id.clone(), area, chrome)));
         let modal = self.new_thread.as_ref().map(|(modal, _)| modal.read(cx));

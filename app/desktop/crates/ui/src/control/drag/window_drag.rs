@@ -33,10 +33,6 @@ pub fn window_drag_strip(height: f32) -> Div {
     strip(height).on_mouse_down(MouseButton::Left, drag_window)
 }
 
-pub fn window_move_strip(height: f32) -> Div {
-    strip(height).on_mouse_down(MouseButton::Left, |_, window, _| window.start_window_move())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

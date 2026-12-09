@@ -1,5 +1,5 @@
 use layout::PaneInstance;
-use protocol::{Lifecycle, PaneId, PaneState, PaneTypeId, Params, ShellFrame};
+use protocol::{Lifecycle, PaneId, PaneState, PaneTypeId, Params, ShellFrame, WindowHeader};
 use webview::Bounds;
 
 use crate::catalog::PaneKind;
@@ -22,6 +22,7 @@ pub(crate) struct PaneRuntime {
     pub(crate) discard_state: bool,
     pub(crate) violations: u32,
     pub(crate) page_params: Option<Params>,
+    pub(crate) header: WindowHeader,
 }
 
 impl PaneRuntime {
@@ -38,6 +39,7 @@ impl PaneRuntime {
             discard_state: false,
             violations: 0,
             page_params: None,
+            header: WindowHeader::default(),
         }
     }
 

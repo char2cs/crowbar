@@ -134,7 +134,11 @@ impl ShellView {
             seat: Seat::Pinned(tab),
         });
         let wiring = (view, sink, stage.clone().into());
-        let sidebar = cx.new(|cx| Sidebar::new(wiring, (Scope::Chat, Preferences::for_chat(), cx)));
+        let preferences = Preferences {
+            side: self.sidebar.read(cx).preferences().side,
+            ..Preferences::for_chat()
+        };
+        let sidebar = cx.new(|cx| Sidebar::new(wiring, (Scope::Chat, preferences, cx)));
         PipParts {
             shell: cx.entity().downgrade(),
             tab,
@@ -172,6 +176,7 @@ fn seat_pip(
         placement: None,
         width: 0.0,
         dressed: None,
+        corner: None,
     }
 }
 

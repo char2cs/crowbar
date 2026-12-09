@@ -59,6 +59,9 @@ pub enum Call {
     FocusParent {
         id: Id,
     },
+    MoveWindow {
+        id: Id,
+    },
     Capture {
         id: Id,
     },

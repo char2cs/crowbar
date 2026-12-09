@@ -45,6 +45,13 @@ pub(crate) fn float(
     opened: &mut Opened,
     tab: TabId,
 ) -> VisualTestContext {
+    float_at(opened, (tab, FLOATING))
+}
+
+pub(crate) fn float_at(
+    opened: &mut Opened,
+    (tab, parent): (TabId, webview::ParentWindow),
+) -> VisualTestContext {
     opened
         .shell
         .update(&mut opened.window, |shell, cx| shell.float_tab(tab, cx));
@@ -65,7 +72,7 @@ pub(crate) fn float(
             .0
             .get_mut(&tab)
             .expect("a floating window");
-        pip.placement = Some((FLOATING, PLACED));
+        pip.placement = Some((parent, PLACED));
         shell.sync(cx);
     });
     opened.window.run_until_parked();
