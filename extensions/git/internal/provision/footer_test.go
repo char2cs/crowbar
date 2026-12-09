@@ -1,0 +1,75 @@
+package provision_test
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+)
+
+type defaultCase struct {
+	name      string
+	params    map[string]string
+	wantWhere string
+}
+
+func (tc defaultCase) run(t *testing.T) {
+	r := newRig(t)
+	items, err := r.service.Slot(guest.Call{FolderKey: r.repoKey(), Params: tc.params})
+	if err != nil {
+		t.Fatalf("slot: %v", err)
+	}
+	where := items[0].Footer.Fields[0]
+	requireEqual(t, *where.Default, tc.wantWhere)
+	requireEqual(t, where.Kind.Options.Fixed[0].Label, "main · this worktree")
+}
+
+func TestFooterDefaults(t *testing.T) {
+	cases := []defaultCase{
+		{name: "new mode", wantWhere: string(provision.WhereWorktree)},
+		{name: "import mode", params: map[string]string{"mode": "import"}, wantWhere: string(provision.WhereImport)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestFooterFields(t *testing.T) {
+	r := newRig(t)
+	items, err := r.service.Slot(guest.Call{FolderKey: r.repoKey()})
+	if err != nil {
+		t.Fatalf("slot: %v", err)
+	}
+	footer := items[0].Footer
+	requireEqual(t, footer.Submit, "git.new-thread")
+	ids := make([]string, 0, len(footer.Fields))
+	for _, field := range footer.Fields {
+		ids = append(ids, field.ID)
+	}
+	if want := []string{"where", "name", "remote", "lock"}; !slices.Equal(ids, want) {
+		t.Fatalf("fields = %v, want %v", ids, want)
+	}
+	values := make([]string, 0, 3)
+	for _, choice := range footer.Fields[0].Kind.Options.Fixed {
+		values = append(values, choice.Value)
+	}
+	if want := []string{"this-worktree", "new-branch", "import"}; !slices.Equal(values, want) {
+		t.Fatalf("choices = %v, want %v", values, want)
+	}
+}
+
+func TestFooterFieldVisibility(t *testing.T) {
+	r := newRig(t)
+	items, err := r.service.Slot(guest.Call{FolderKey: r.repoKey()})
+	if err != nil {
+		t.Fatalf("slot: %v", err)
+	}
+	fields := items[0].Footer.Fields
+	requireEqual(t, fields[1].ShowIf.Value, "new-branch")
+	requireEqual(t, fields[2].ShowIf.Value, "import")
+	requireEqual(t, fields[2].Kind.Options.FromAction, "git.remote-branches")
+	requireEqual(t, *fields[2].Placeholder, "Fetching branches from the remote…")
+	requireEqual(t, fields[3].ShowIf.Value, "import")
+	requireEqual(t, fields[3].Kind.Type, guest.FieldToggle)
+}
