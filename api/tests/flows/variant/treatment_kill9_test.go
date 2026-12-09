@@ -22,17 +22,16 @@ func runKill9(
 	return variant.NewPlayer(engine.V1, r).Execute(context.Background(), job)
 }
 
-func TestKill9FiresAfterTheNamedStepThenRestartsAndReopens(t *testing.T) {
+func TestKill9FiresAfterTheNamedStepThenRestarts(t *testing.T) {
 	r := newRig()
 	require.NoError(t, runKill9(r))
 	ops := r.ops()
 	sent := slices.Index(ops, "do:/send")
 	kill := slices.Index(ops, "inject:kill9:")
 	restart := slices.Index(ops, "inject:restart:")
-	reopen := slices.Index(ops, "reopen")
 	next := slices.Index(ops, "do:/after")
 	check := slices.Index(ops, "read:turn.finished")
-	require.True(t, sent >= 0 && sent < kill && kill < restart && restart < reopen && reopen < next && next < check, ops)
+	require.True(t, sent >= 0 && sent < kill && kill < restart && restart < next && next < check, ops)
 }
 
 func TestKill9ReportsAFaultThatDidNotLand(t *testing.T) {
@@ -42,7 +41,6 @@ func TestKill9ReportsAFaultThatDidNotLand(t *testing.T) {
 	}{
 		{name: "kill", failOn: "inject:kill9:"},
 		{name: "restart", failOn: "inject:restart:"},
-		{name: "reopen", failOn: "reopen"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

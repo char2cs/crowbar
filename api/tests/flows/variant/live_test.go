@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,8 +12,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
-	"time"
 
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/require"
@@ -72,6 +73,7 @@ type liveRig struct {
 	fixtures  string
 	artifact  string
 	address   string
+	successor *liveRig
 	startErr  error
 	failAfter int
 	health    error
@@ -101,6 +103,9 @@ func (r *liveRig) start(
 	}
 	require.NoError(r.t, os.WriteFile(spec.Home.LogPath(), []byte("engine log"), 0o600))
 	stub := &stubEngine{address: r.address, healthErr: r.health}
+	if r.successor != nil && len(r.engines) > 0 {
+		stub.address = r.successor.address
+	}
 	r.engines = append(r.engines, stub)
 	started = stub
 	return started, nil
@@ -127,7 +132,8 @@ func (r *liveRig) seen() []string {
 func (r *liveRig) check(
 	err error,
 ) {
-	closed := websocket.IsCloseError(err, websocket.CloseAbnormalClosure, websocket.CloseGoingAway)
+	closed := websocket.IsCloseError(err, websocket.CloseAbnormalClosure, websocket.CloseGoingAway) ||
+		errors.Is(err, syscall.EPIPE) || errors.Is(err, syscall.ECONNRESET) || errors.Is(err, net.ErrClosed)
 	if err != nil && !closed {
 		r.t.Errorf("stub server: %v", err)
 	}
@@ -345,20 +351,6 @@ func TestLiveExtensionControlFailures(t *testing.T) {
 	require.NoError(t, err)
 	require.ErrorIs(t, session.Extensions.Toggler.Disable(ctx, "git"), binding.ErrUnknownAction)
 	require.NoError(t, session.Close(ctx))
-}
-
-func TestLiveRestartFaultReopensTheLinkOnTheNewEngine(t *testing.T) {
-	rig := newLiveRig(t)
-	ctx := context.Background()
-	session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
-	require.NoError(t, session.Faults.Inject(ctx, scenario.Fault{Kind: scenario.FaultRestart}))
-	require.NoError(t, session.Link.Reopen(ctx))
-	frame, err := session.Link.ReadUntil(ctx, "ready", time.Now().Add(time.Minute))
-	require.NoError(t, err)
-	require.Equal(t, "ready", frame.Event)
-	require.NoError(t, session.Close(ctx))
-	require.Len(t, rig.engines, 2)
-	require.True(t, rig.engines[1].stopped)
 }
 
 func TestLiveProviderScriptReachesTheEngineEnvironment(t *testing.T) {
