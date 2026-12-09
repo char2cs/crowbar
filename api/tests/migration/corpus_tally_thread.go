@@ -95,11 +95,6 @@ func tallyThreads(
 	}
 }
 
-type stagedMove struct {
-	ledger.Move
-	BranchOut bool `json:"branchOut"`
-}
-
 func tallyMoves(
 	counts *CorpusCounts,
 	world corpusWorld,
@@ -158,7 +153,7 @@ func tallyFiles(
 			counts.Attachments++
 		case strings.Contains(file.path, "/relay/"):
 			counts.RelayFiles++
-		case strings.Contains(file.path, "/prompts/"):
+		case strings.Contains(file.path, "/prompt-requests/"):
 			counts.PromptFiles++
 		case strings.HasSuffix(file.path, ".buf"):
 			counts.TerminalBuffers++

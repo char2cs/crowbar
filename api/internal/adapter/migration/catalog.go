@@ -64,6 +64,7 @@ func threadFiles() (
 		"chats/*/relay",
 		"chats/*/prompt-requests",
 		"projects/*/*/workspaces/*/storages",
+		"projects/*/workspaces/*/storages",
 	}
 }
 
@@ -161,6 +162,26 @@ func legacyStorePresent(
 	}
 	if err != nil {
 		return false, fmt.Errorf("migration: %s: %w", viewDBFile, err)
+	}
+	return true, nil
+}
+
+func legacyImportLive(
+	h home.Home,
+) (
+	bool,
+	error,
+) {
+	present, err := legacyStorePresent(h)
+	if err != nil || present {
+		return present, err
+	}
+	_, err = os.Stat(targetPath(h, spaceFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("migration: %s: %w", spaceFile, err)
 	}
 	return true, nil
 }

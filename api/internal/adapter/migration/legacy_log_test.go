@@ -17,12 +17,15 @@ func TestLegacyLog_AMissingLogReadsAsEmpty(t *testing.T) {
 
 	chats, unread, chatErr := placements.Chats(context.Background())
 	nodes, nodeErr := placements.Nodes(context.Background())
+	folders, folderErr := placements.Folders(context.Background())
 
 	require.NoError(t, chatErr)
 	require.NoError(t, nodeErr)
+	require.NoError(t, folderErr)
 	assert.Empty(t, chats)
 	assert.Empty(t, unread)
 	assert.Empty(t, nodes)
+	assert.Empty(t, folders)
 }
 
 func TestLegacyLog_AnUnreadableLogFails(t *testing.T) {

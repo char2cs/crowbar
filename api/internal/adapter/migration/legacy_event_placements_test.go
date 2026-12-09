@@ -16,13 +16,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/tree"
 )
 
-type nodeDoc struct {
-	ID       string `json:"id"`
-	Kind     string `json:"kind"`
-	ParentID string `json:"parentId,omitempty"`
-	Order    int    `json:"order"`
-}
-
 type chatDoc struct {
 	ID        string `json:"id"`
 	Workspace string `json:"workspaceId"`
@@ -103,41 +96,29 @@ func TestLegacyEventPlacements_Chats(t *testing.T) {
 	}
 }
 
-func TestLegacyEventPlacements_Nodes(t *testing.T) {
-	tests := []struct {
-		name string
-		docs map[string][]nodeDoc
-		want []tree.Node
-	}{
-		{
-			name: "reads every kind",
-			docs: map[string][]nodeDoc{
-				"f1": {{ID: "f1", Kind: "folder"}},
-				"w1": {{ID: "w1", Kind: "workspace", ParentID: "f1", Order: 1}},
+func TestLegacyEventPlacements_NodesAndFolders(t *testing.T) {
+	docs := map[string][]tree.Tree{
+		"p2": {{ProjectID: "p2", Nodes: map[string]tree.Node{"r1": {ID: "r1", Kind: tree.KindRepo}}}},
+		"p1": {{
+			ProjectID: "p1",
+			Nodes: map[string]tree.Node{
+				"f1": {ID: "f1", Kind: tree.KindFolder},
+				"w1": {ID: "w1", Kind: tree.KindWorkspace, ParentID: "f1", Order: 1},
 			},
-			want: []tree.Node{
-				{ID: "f1", Kind: tree.KindFolder},
-				{ID: "w1", Kind: tree.KindWorkspace, ParentID: "f1", Order: 1},
-			},
-		},
+			Folders: map[string]tree.Folder{"f1": {ID: "f1", Name: "Docs", RepoID: "r1"}},
+		}},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			placements := migration.NewLegacyEventPlacements(filepath.Join(t.TempDir(), "none.db"), writeLog(t, tt.docs))
+	placements := migration.NewLegacyEventPlacements(filepath.Join(t.TempDir(), "none.db"), writeLog(t, docs))
 
-			got, err := placements.Nodes(context.Background())
+	nodes, nodeErr := placements.Nodes(context.Background())
+	folders, folderErr := placements.Folders(context.Background())
 
-			require.NoError(t, err)
-			assert.ElementsMatch(t, tt.want, got)
-		})
-	}
-}
-
-func TestLegacyEventPlacements_AnUnknownNodeKindFailsNamingTheNode(t *testing.T) {
-	path := writeLog(t, map[string][]nodeDoc{"x": {{ID: "x", Kind: "mystery"}}})
-	placements := migration.NewLegacyEventPlacements(filepath.Join(t.TempDir(), "none.db"), path)
-
-	_, err := placements.Nodes(context.Background())
-
-	require.ErrorContains(t, err, "node x")
+	require.NoError(t, nodeErr)
+	require.NoError(t, folderErr)
+	assert.Equal(t, []tree.Node{
+		{ID: "f1", Kind: tree.KindFolder},
+		{ID: "r1", Kind: tree.KindRepo},
+		{ID: "w1", Kind: tree.KindWorkspace, ParentID: "f1", Order: 1},
+	}, nodes)
+	assert.Equal(t, []tree.Folder{{ID: "f1", Name: "Docs", RepoID: "r1"}}, folders)
 }

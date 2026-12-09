@@ -81,7 +81,7 @@ func writePendingItem(
 	if cp.Done(item.key) {
 		return nil
 	}
-	if err := putPendingItem(ctx, session, item); err != nil {
+	if err := putPendingItem(ctx, session, cp, item); err != nil {
 		return fmt.Errorf("migration: pending: write %s: %w", item.key, err)
 	}
 	if err := cp.Mark(item.key, item.counts); err != nil {
@@ -93,9 +93,10 @@ func writePendingItem(
 func putPendingItem(
 	ctx context.Context,
 	session PendingSession,
+	cp *migrate.Checkpoints,
 	item pendingItem,
 ) error {
-	if err := putFolderItem(ctx, session, item.folder); err != nil {
+	if err := putFolderItem(ctx, session, cp, item.key, item.folder); err != nil {
 		return err
 	}
 	if item.op == nil {

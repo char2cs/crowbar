@@ -164,3 +164,15 @@ func TestThreadDataImpl_AHomeWithoutThreadDataMovesNothing(t *testing.T) {
 
 	assert.NoDirExists(t, filepath.Join(h.Root(), "threads"))
 }
+
+func TestThreadDataImpl_MovesTheTerminalBufferOfAHomeWorkspace(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	testutil.WriteFile(t, h, "projects/p1/workspaces/c3/storages/term/home.log", "home buffer")
+
+	require.NoError(t, runThreadData(t, h, migration.ThreadDataImpl()))
+
+	got, err := os.ReadFile(filepath.Join(h.Root(), "threads/c3/terminal/term/home.log"))
+	require.NoError(t, err)
+	assert.Equal(t, "home buffer", string(got))
+	assert.NoDirExists(t, filepath.Join(h.Root(), "projects/p1/workspaces/c3/storages"))
+}

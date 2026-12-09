@@ -52,7 +52,7 @@ func (s moveStep) plan(
 	items []moveEntry,
 	err error,
 ) {
-	present, err := legacyStorePresent(env.Home)
+	present, err := legacyImportLive(env.Home)
 	if err != nil || !present {
 		return nil, err
 	}

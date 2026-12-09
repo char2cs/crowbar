@@ -3,6 +3,8 @@ package migration_test
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -74,8 +76,27 @@ func runMoves(
 	for number := range impls {
 		impls[number] = migrate.Impl{Apply: skipStep}
 	}
+	impls[migration.StepSplitViewDB] = splitAway(t, h)
 	impls[migration.StepHandOff] = migration.MoveImpl(snapshotSource{home: corpus.home}, corpus.chats, ledgers, threads)
 	return sess.RunPreOpen(context.Background(), impls)
+}
+
+func splitAway(
+	t *testing.T,
+	h home.Home,
+) migrate.Impl {
+	t.Helper()
+	return migrate.Impl{Apply: func(
+		context.Context,
+		migrate.Env,
+		*migrate.Checkpoints,
+	) (
+		migrate.Counts,
+		error,
+	) {
+		testutil.WriteFile(t, h, "state/store/space.db", "rows")
+		return nil, os.Remove(filepath.Join(h.State(), "view.db"))
+	}}
 }
 
 func plainMove(

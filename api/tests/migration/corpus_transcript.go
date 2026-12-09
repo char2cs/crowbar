@@ -50,7 +50,7 @@ func (b *corpusBuilder) addAttachment(chatID string) string {
 
 func (b *corpusBuilder) addRelayFiles(chatID string) {
 	b.file(path.Join("chats", chatID, "relay", corpusRelayName), "relay of "+chatID)
-	b.file(path.Join("chats", chatID, "prompts", corpusPromptName), "prompt of "+chatID)
+	b.file(path.Join("chats", chatID, "prompt-requests", corpusPromptName), "prompt of "+chatID)
 }
 
 func (b *corpusBuilder) row(

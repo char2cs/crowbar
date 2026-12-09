@@ -133,6 +133,7 @@ func runDrop(
 	for number := range impls {
 		impls[number] = migrate.Impl{Apply: skipStep}
 	}
+	impls[migration.StepSplitViewDB] = splitAway(t, h)
 	impls[migration.StepDrop] = migration.DropImpl(source, destination)
 	return sess.RunPreOpen(context.Background(), impls)
 }

@@ -68,7 +68,7 @@ func TestCatalog_PlansConvertEachStepWhenALegacyStoreExists(t *testing.T) {
 		{"folders", migration.StepFolders, "repos and workspaces → owned folders", nil},
 		{"threads", migration.StepThreads, "chats → threads and placements", nil},
 		{"split view.db", migration.StepSplitViewDB, "state/view.db → one store per owner", nil},
-		{"thread data", migration.StepThreadData, "chats/<id> and terminal buffers → threads/<id>", []string{"chats/*/relay", "chats/*/prompt-requests", "projects/*/*/workspaces/*/storages"}},
+		{"thread data", migration.StepThreadData, "chats/<id> and terminal buffers → threads/<id>", []string{"chats/*/relay", "chats/*/prompt-requests", "projects/*/*/workspaces/*/storages", "projects/*/workspaces/*/storages"}},
 		{"hand-off", migration.StepHandOff, "git facts → hand-off records for owner git", nil},
 		{"drop", migration.StepDrop, "git-only fields and review tables dropped", nil},
 	}
