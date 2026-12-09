@@ -1,0 +1,8 @@
+package ignore
+
+type Checkout struct {
+	Key      string
+	Root     string
+	Kind     Kind
+	BadgeKey string
+}
