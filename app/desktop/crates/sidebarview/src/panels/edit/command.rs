@@ -16,14 +16,6 @@ pub(super) fn command_for(
     name: String,
 ) -> Command {
     match editing {
-        Editing::Branching(target) => Command::MakeBranch {
-            row: target.clone(),
-            name,
-        },
-        Editing::Drafting(parent) => Command::Fork {
-            parent: parent.clone(),
-            name,
-        },
         Editing::RenamingProject(project) => Command::RenameProject {
             project: project.clone(),
             name,

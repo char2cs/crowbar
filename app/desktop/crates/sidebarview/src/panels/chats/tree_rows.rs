@@ -129,50 +129,6 @@ mod tests {
         assert!((lost - rows * 40.0).abs() < 1.0, "a row is 40px: {lost}");
     }
 
-    fn ticking(
-        sidebar: &gpui::Entity<Sidebar>,
-        cx: &mut gpui::VisualTestContext,
-    ) -> (Rc<Cell<Instant>>, Instant) {
-        let start = Instant::now();
-        let time = Rc::new(Cell::new(start));
-        let read = Rc::clone(&time);
-        sidebar.update(cx, |this, _| this.clock = Rc::new(move || read.get()));
-        (time, start)
-    }
-
-    #[gpui::test]
-    fn a_draft_opened_under_a_folded_folder_glides_open_with_its_rows(cx: &mut TestAppContext) {
-        let (_, sidebar, cx) = open(cx, DemoShell::rich());
-        let (time, start) = ticking(&sidebar, cx);
-        let folder = RowId::from("folder");
-        sidebar.update(cx, |this, cx| this.toggle_fold(&folder, cx));
-        cx.run_until_parked();
-        time.set(start + Duration::from_millis(180));
-        clip_height(&sidebar, cx);
-        let (folded, rows) = (
-            foot_top(&sidebar, cx),
-            f32::from(rows_below(&sidebar, cx, "folder")),
-        );
-        sidebar.update_in(cx, |this, window, cx| this.start_draft(&folder, window, cx));
-        cx.run_until_parked();
-        time.set(start + Duration::from_millis(270));
-        let clip = clip_height(&sidebar, cx).expect("a clip while it opens");
-        let natural = (rows + 1.0) * 40.0;
-        assert!((clip - natural * 0.5).abs() < 1.0, "{clip} of {natural}");
-        let halfway = foot_top(&sidebar, cx) - folded;
-        assert!(
-            (halfway - natural * 0.5).abs() < 1.0,
-            "the foot follows: {halfway}"
-        );
-        time.set(start + Duration::from_millis(360));
-        assert_eq!(clip_height(&sidebar, cx), None, "flat again");
-        let opened = foot_top(&sidebar, cx) - folded;
-        assert!(
-            (opened - natural).abs() < 1.0,
-            "the draft has its row: {opened}"
-        );
-    }
-
     #[gpui::test]
     fn a_fold_toggle_asks_for_its_own_next_frame(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = open(cx, DemoShell::reference());
@@ -318,29 +274,6 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_draft_row_sits_below_its_owner_far_down_the_list(cx: &mut TestAppContext) {
-        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
-        let mut rows = threads(MANY);
-        let owner = nested("far-folder", RowKind::Folder, 1);
-        let kids = ["far-a", "far-b"].map(|id| Row::new(id, RowKind::Chat, 2, id));
-        rows.splice(60_000..60_000, std::iter::once(owner).chain(kids));
-        listed_in(&recorder, &sidebar, cx, rows);
-        sidebar.update_in(cx, |this, window, cx| {
-            this.start_draft(&RowId::from("far-folder"), window, cx);
-        });
-        scroll_to(&sidebar, cx, FAR_OFFSET);
-        let bounds = sidebar.read_with(cx, |this, _| this.row_bounds.clone());
-        let top = |id: &str| bounds.of(&RowId::from(id)).map(|at| f32::from(at.top()));
-        let (last, draft) = (
-            top("far-b").expect("the last child"),
-            top("draft:far-folder"),
-        );
-        let draft = draft.expect("the draft row is built where its owner is");
-        assert!(draft > last, "below the last child: {draft} vs {last}");
-        assert!(top("t0").is_none(), "and the rows above are not built");
-    }
-
-    #[gpui::test]
     fn an_inline_rename_survives_scrolling_the_row_out_of_view(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
         listed_in(&recorder, &sidebar, cx, threads(MANY));
@@ -362,21 +295,5 @@ mod tests {
             name: "Typed!".into(),
         };
         assert_eq!(recorder.sent(), vec![renamed]);
-    }
-
-    #[gpui::test]
-    fn a_fork_input_takes_the_final_slot_under_its_parent(cx: &mut TestAppContext) {
-        let (_, sidebar, cx) = open(cx, DemoShell::rich());
-        sidebar.update_in(cx, |this, window, cx| {
-            this.start_draft(&RowId::from("folder"), window, cx);
-        });
-        cx.run_until_parked();
-        let bounds = sidebar.read_with(cx, |this, _| this.row_bounds.clone());
-        let tops = ["child", "draft:folder"]
-            .map(|id| f32::from(bounds.of(&RowId::from(id)).unwrap_or_default().top()));
-        assert!(
-            tops[1] > tops[0],
-            "the input follows the parent's last child, as develop's: {tops:?}"
-        );
     }
 }

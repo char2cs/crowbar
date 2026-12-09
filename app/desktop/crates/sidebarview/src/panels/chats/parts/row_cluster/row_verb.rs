@@ -1,6 +1,6 @@
 use ui::IconName;
 
-use sidebar::{Command, Intent, Lock, Question, Row, RowKind, WorkspaceStatus, Worktree};
+use sidebar::{Command, Intent, Lock, Question, Row, RowKind, WorkspaceStatus};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RowVerb {
@@ -9,8 +9,6 @@ pub(crate) enum RowVerb {
     RepoMenu,
     Remove,
     Thread,
-    Fork,
-    MakeBranch,
 }
 
 impl RowVerb {
@@ -28,12 +26,7 @@ impl RowVerb {
             is_removable(row).then_some(Self::Remove),
             (!placeholder).then_some(Self::Thread),
         ];
-        let forks = (!placeholder).then(|| fork_and_branch(row));
-        leading
-            .into_iter()
-            .flatten()
-            .chain(forks.into_iter().flatten())
-            .collect()
+        leading.into_iter().flatten().collect()
     }
 
     pub(crate) fn icon(self) -> IconName {
@@ -43,7 +36,6 @@ impl RowVerb {
             Self::RepoMenu => IconName::DotsThreeBold,
             Self::Remove => IconName::XBold,
             Self::Thread => IconName::ArrowElbowDownRightBold,
-            Self::Fork | Self::MakeBranch => IconName::GitBranchBold,
         }
     }
 
@@ -62,8 +54,6 @@ impl RowVerb {
             Self::RepoMenu => None,
             Self::Remove => Some(Intent::RequestRemoval(id)),
             Self::Thread => Some(Intent::Send(Command::Thread(id))),
-            Self::Fork => Some(Intent::StartDraft(id)),
-            Self::MakeBranch => Some(Intent::StartBranching(id)),
         }
     }
 }
@@ -94,21 +84,6 @@ fn is_removable(row: &Row) -> bool {
     }
 }
 
-fn fork_and_branch(row: &Row) -> Vec<RowVerb> {
-    let forks = match row.kind {
-        RowKind::Folder => row.worktree == Worktree::Owned,
-        RowKind::Branch | RowKind::RepoHeader => true,
-        RowKind::Chat => false,
-    };
-    [
-        forks.then_some(RowVerb::Fork),
-        row.can_branch().then_some(RowVerb::MakeBranch),
-    ]
-    .into_iter()
-    .flatten()
-    .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -133,18 +108,6 @@ mod tests {
         Row::new("c", RowKind::Chat, 2, "hi")
     }
 
-    fn owned_chat() -> Row {
-        let mut row = chat();
-        row.worktree = Worktree::Owned;
-        row
-    }
-
-    fn moving_chat() -> Row {
-        let mut row = chat();
-        row.pending_move = Some("src".into());
-        row
-    }
-
     fn repo_header() -> Row {
         Row::new("r", RowKind::RepoHeader, 0, "demo")
     }
@@ -167,29 +130,19 @@ mod tests {
 
     const CASES: &[Case] = &[
         (
-            "a repo thread can be removed, threaded and branched",
+            "a repo thread can be removed and threaded",
             chat,
-            &[RowVerb::Remove, RowVerb::Thread, RowVerb::MakeBranch],
-        ),
-        (
-            "a chat that owns a worktree cannot branch",
-            owned_chat,
             &[RowVerb::Remove, RowVerb::Thread],
         ),
         (
-            "a pending move blocks branching",
-            moving_chat,
-            &[RowVerb::Remove, RowVerb::Thread],
-        ),
-        (
-            "the repo header is its home checkout's branch: menu, thread and fork",
+            "the repo header is its home checkout's branch: menu and thread",
             repo_header,
-            &[RowVerb::RepoMenu, RowVerb::Thread, RowVerb::Fork],
+            &[RowVerb::RepoMenu, RowVerb::Thread],
         ),
         (
             "a locked branch cannot be removed",
             locked_branch,
-            &[RowVerb::Thread, RowVerb::Fork],
+            &[RowVerb::Thread],
         ),
         (
             "a held branch has no worktree of its own: detach, and nothing that needs one",
@@ -222,10 +175,5 @@ mod tests {
     fn intents_act_on_the_row() {
         let row = branch(WorkspaceStatus::New, None);
         assert_eq!(RowVerb::RepoMenu.intent(&row), None, "repo menu is a popup");
-        assert_eq!(
-            RowVerb::Fork.intent(&row),
-            Some(Intent::StartDraft(row.id.clone())),
-            "fork starts a draft"
-        );
     }
 }

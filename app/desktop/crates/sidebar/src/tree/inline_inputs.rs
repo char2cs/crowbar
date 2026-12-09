@@ -29,22 +29,6 @@ impl Tree {
         self.editing = Editing::Renaming(row.clone());
     }
 
-    pub fn start_branching(
-        &mut self,
-        row: &RowId,
-    ) {
-        self.editing = Editing::Branching(row.clone());
-    }
-
-    pub fn start_draft(
-        &mut self,
-        parent: &RowId,
-    ) {
-        self.folded.remove(parent);
-        self.shape.change();
-        self.editing = Editing::Drafting(parent.clone());
-    }
-
     pub fn start_file_rename(
         &mut self,
         path: String,
@@ -77,7 +61,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn rename_and_branching_exclude_each_other_and_locked_branches_refuse() {
+    fn locked_branches_refuse_rename() {
         let chat = Row::new("chat", RowKind::Chat, 2, "Untitled");
         let mut locked = Row::new("main", RowKind::Branch, 1, "main");
         locked.lock = Lock::Locked;
@@ -87,12 +71,6 @@ mod tests {
             state.editing(),
             &Editing::Renaming(RowId::from("chat")),
             "renaming"
-        );
-        state.start_branching(&RowId::from("other"));
-        assert_eq!(
-            state.editing(),
-            &Editing::Branching(RowId::from("other")),
-            "branching replaced it"
         );
         state.stop_editing();
         state.start_rename(&locked);

@@ -47,10 +47,6 @@ mod tests {
         let thread = Command::Thread(RowId::from("r"));
         let terminal_thread = Command::NewTerminalThread(ProjectId::from("p"));
         let composed = Command::ComposeThread(ProjectId::from("p"));
-        let fork = Command::Fork {
-            parent: RowId::from("r"),
-            name: "f".into(),
-        };
         let terminal_first = Some(Value::Bool(false));
         let chat_first = Some(Value::Bool(true));
         let cases = [
@@ -58,7 +54,6 @@ mod tests {
             (chat_first.clone(), &new, Surface::Default),
             (terminal_first.clone(), &new, Surface::Terminal),
             (terminal_first.clone(), &thread, Surface::Terminal),
-            (terminal_first.clone(), &fork, Surface::Default),
             (chat_first.clone(), &terminal_thread, Surface::Terminal),
             (chat_first, &composed, Surface::Terminal),
             (terminal_first, &Command::OpenSettings, Surface::Default),

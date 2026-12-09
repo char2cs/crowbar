@@ -19,7 +19,6 @@ use crate::rows::target::Kind;
 use crate::rows::target::{Target, resolve};
 
 const NEW_THREAD: &str = "New thread";
-const NEW_WORKSPACE: &str = "New workspace";
 pub(crate) const PARENT_ID: &str = "parentId";
 const NAME: &str = "name";
 
@@ -63,53 +62,6 @@ pub(crate) fn parent_chat(target: &Target) -> Result<String, PlanError> {
         return target.chat().map(str::to_owned);
     }
     Ok(target.id.clone())
-}
-
-pub(crate) fn fork(
-    state: &State,
-    (parent, name): (&str, &str),
-    id: &str,
-) -> Result<Plan, PlanError> {
-    let target = resolve(state, parent).ok_or(PlanError::RowNotLoaded)?;
-    if target.repo.is_empty() {
-        return Err(PlanError::HomeHasNoWorktree);
-    }
-    let owner = target.chat()?.to_owned();
-    let body = json!({"id": id, "provider": null, PARENT_ID: owner, "ownWorktree": true});
-    let body = Some(name).filter(|given| !given.is_empty()).map_or_else(
-        || body.clone(),
-        |given| with_field(body.clone(), "branch", json!(given)),
-    );
-    let label = Some(name)
-        .filter(|given| !given.is_empty())
-        .unwrap_or(NEW_WORKSPACE);
-    let call = Call::post(daemonapi::Route::chats(&target.project, &target.repo)).json(body);
-    let host = host_id(state, &target)?;
-    let row = PendingRow {
-        label: label.to_owned(),
-        ..pending(id, (&target.project, &target.repo, &owner))
-    };
-    Ok(Plan::of(&host, vec![call])
-        .showing(row)
-        .then(After::open_chat(id, &target.project))
-        .with_provider())
-}
-
-pub(crate) fn make_branch(
-    state: &State,
-    (row, name): (&str, &str),
-) -> Result<Plan, PlanError> {
-    let target = resolve(state, row).ok_or(PlanError::RowNotLoaded)?;
-    let path = format!(
-        "{}/{}/branch-out",
-        daemonapi::Route::chats(&target.project, &target.repo),
-        target.chat()?
-    );
-    Ok(Plan::of(
-        &host_id(state, &target)?,
-        vec![Call::post(path).json(json!({"branch": name}))],
-    )
-    .then(After::SettleName(sidebar::RowId::from(row))))
 }
 
 pub(crate) fn space(
@@ -232,17 +184,6 @@ mod tests {
         assert_eq!(body["surface"].as_str(), Some("terminal"));
     }
 
-    fn a_fork_of_a_home_row_is_refused() {
-        let (state, _) = state();
-        assert!(fork(&state, ("hc", ""), "n").is_err());
-    }
-
-    fn make_branch_names_the_branch() {
-        let (state, _) = state();
-        let plan = make_branch(&state, ("t", "topic")).unwrap();
-        assert_eq!(plan.calls[0].body.clone().unwrap()["branch"], "topic");
-    }
-
     fn a_repo_is_added_on_the_host_of_its_space_local_or_remote() {
         let remote = HostSpec {
             id: "box".into(),
@@ -281,13 +222,11 @@ mod tests {
         assert!(repo(&state, Some(&ProjectId::from("gone")), ("/srv/app", "")).is_err());
     }
 
-    const CASES: [fn(); 6] = [
+    const CASES: [fn(); 4] = [
         a_repo_is_added_on_the_host_of_its_space_local_or_remote,
         a_named_repo_is_added_under_its_name_and_fails_under_develop_s_title,
         a_repo_needs_an_open_space_and_a_named_folder,
         a_thread_under_a_chat_runs_in_its_workspace_and_a_home_thread_in_the_home,
-        a_fork_of_a_home_row_is_refused,
-        make_branch_names_the_branch,
     ];
 
     #[test]
