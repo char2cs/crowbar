@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"strconv"
 
 	hermesfake "github.com/char2cs/crowbar/api/tests/flows/fake/hermes"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/script"
@@ -37,6 +38,8 @@ func serve(
 	if err != nil {
 		return exitFailure
 	}
+	ctx, release := withOwner(ctx, env)
+	defer release()
 	deps := hermesfake.Deps{Sleep: hermesfake.ClockSleep, Exit: env.Exit, Spawn: hermesfake.ExecSpawn}
 	gateway, err := hermesfake.NewGateway(ctx, selected, deps)
 	if err != nil {
@@ -56,4 +59,19 @@ func isCommand(
 	verb string,
 ) bool {
 	return len(args) >= 2 && args[0] == verbGateway && args[1] == verb
+}
+
+func withOwner(
+	ctx context.Context,
+	env Environment,
+) (
+	context.Context,
+	context.CancelFunc,
+) {
+	raw, found := env.Lookup(envOwner)
+	owner, err := strconv.Atoi(raw)
+	if !found || err != nil {
+		return context.WithCancel(ctx)
+	}
+	return untilOwnerExits(ctx, owner)
 }

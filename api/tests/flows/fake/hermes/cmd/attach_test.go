@@ -4,10 +4,16 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -46,4 +52,79 @@ func TestRunAttachRefusesAnUnrunnableGateway(t *testing.T) {
 		Executable: "/nonexistent/hermes",
 	})
 	require.Equal(t, 2, got)
+}
+
+func TestRunAttachLaunchesAGatewayThatDiesWithItsParent(t *testing.T) {
+	parent := exec.CommandContext(context.Background(), "sleep", "600")
+	require.NoError(t, parent.Start())
+	t.Cleanup(func() { _ = parent.Process.Kill() })
+	home := t.TempDir()
+	script := scriptFile(t, textScript)
+	t.Setenv("CROWBAR_FAKE_SCRIPT", script)
+	var out bytes.Buffer
+	got := Run(context.Background(), Environment{
+		Args:       []string{"gateway", "attach"},
+		Lookup:     environ(map[string]string{"CROWBAR_FAKE_SCRIPT": script, "HOME": home}).Lookup,
+		Stdout:     &out,
+		Exit:       func(int) {},
+		Executable: os.Args[0],
+		Parent:     parent.Process.Pid,
+	})
+	require.Equal(t, 0, got)
+	var state gatewayState
+	data, err := os.ReadFile(filepath.Join(home, stateFileName))
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(data, &state))
+	t.Cleanup(func() { _ = syscall.Kill(state.PID, syscall.SIGKILL) })
+	address := strings.TrimPrefix(urlOf(t, out.Bytes()), "ws://")
+	reachable := func() bool {
+		conn, dialErr := (&net.Dialer{}).DialContext(context.Background(), "tcp", address)
+		if dialErr != nil {
+			return false
+		}
+		return conn.Close() == nil
+	}
+	require.True(t, reachable())
+
+	require.NoError(t, parent.Process.Kill())
+	_ = parent.Wait()
+	require.Eventually(t, func() bool {
+		return !reachable()
+	}, 10*time.Second, 10*time.Millisecond)
+}
+
+func TestRunAttachLaunchesAGatewayThatInheritsNoExtraDescriptors(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("descriptor table is read from /proc")
+	}
+	leaked, err := os.Open(os.Args[0])
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = leaked.Close() })
+	parent := exec.CommandContext(context.Background(), "sleep", "600")
+	require.NoError(t, parent.Start())
+	t.Cleanup(func() { _ = parent.Process.Kill() })
+	home := t.TempDir()
+	script := scriptFile(t, textScript)
+	t.Setenv("CROWBAR_FAKE_SCRIPT", script)
+	got := Run(context.Background(), Environment{
+		Args:       []string{"gateway", "attach"},
+		Lookup:     environ(map[string]string{"CROWBAR_FAKE_SCRIPT": script, "HOME": home}).Lookup,
+		Stdout:     &bytes.Buffer{},
+		Exit:       func(int) {},
+		Executable: os.Args[0],
+		Parent:     parent.Process.Pid,
+	})
+	require.Equal(t, 0, got)
+	var state gatewayState
+	data, err := os.ReadFile(filepath.Join(home, stateFileName))
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(data, &state))
+	t.Cleanup(func() { _ = syscall.Kill(state.PID, syscall.SIGKILL) })
+	entries, err := os.ReadDir("/proc/" + strconv.Itoa(state.PID) + "/fd")
+	require.NoError(t, err)
+	for _, entry := range entries {
+		target, linkErr := os.Readlink("/proc/" + strconv.Itoa(state.PID) + "/fd/" + entry.Name())
+		require.NoError(t, linkErr)
+		require.NotEqual(t, os.Args[0], target)
+	}
 }

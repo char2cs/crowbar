@@ -11,11 +11,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 )
 
 const (
 	stateFileName = ".hermes-fake-gateway"
 	envHome       = "HOME"
+	envOwner      = "HERMES_FAKE_GATEWAY_OWNER"
 	stateMode     = 0o600
 	lineEnd       = '\n'
 )
@@ -73,7 +75,11 @@ func launch(
 	line []byte,
 	err error,
 ) {
-	child := &exec.Cmd{Path: env.Executable, Args: []string{env.Executable, verbGateway, verbRun}}
+	child := &exec.Cmd{
+		Path: env.Executable,
+		Args: []string{env.Executable, verbGateway, verbRun},
+		Env:  append(os.Environ(), envOwner+"="+strconv.Itoa(env.Parent)),
+	}
 	out, err := child.StdoutPipe()
 	if err != nil {
 		return nil, fmt.Errorf("gateway output: %w", err)

@@ -8,4 +8,5 @@ type Environment struct {
 	Stdout     io.Writer
 	Exit       func(code int)
 	Executable string
+	Parent     int
 }
