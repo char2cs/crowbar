@@ -1,0 +1,36 @@
+id: UF-PRV-13
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - get:
+      action: home.thread.providers
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, /0/id: claude, /1/id: codex, /2/id: hermes, /0/enabled: true, /1/enabled: true, /2/enabled: true}
+  - post:
+      action: settings.chat.providers.set
+      args:
+        providers:
+          - {id: claude, disabled: false}
+          - {id: codex, disabled: true}
+          - {id: hermes, disabled: false}
+      expect: {status: 200, /0/id: claude, /1/id: codex, /1/enabled: false, /2/id: hermes, /2/enabled: true}
+  - get:
+      action: home.thread.providers
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, /0/id: claude, /1/enabled: false, /2/id: hermes, /2/enabled: true}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-b00000000013, provider: codex}
+      expect: {status: 400}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000013, provider: hermes}
+      expect: {status: 201}
+then:
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000013}
+      expect: {activeProviderId: hermes}
