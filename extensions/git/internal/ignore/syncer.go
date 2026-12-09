@@ -45,7 +45,7 @@ func (s *Syncer) push(
 ) error {
 	at := slot{space: space, key: checkout.Key}
 	if slices.Equal(s.pushed[at], patterns) {
-		return nil
+		return s.unflag(space, checkout)
 	}
 	err := s.deps.Patterns.SetIgnorePatterns(space, checkout.Key, patterns)
 	var refused RefusedError

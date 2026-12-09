@@ -241,3 +241,21 @@ func TestSyncOverCapTwiceKeepsPreviousListAndFlagsRepoRow(t *testing.T) {
 		t.Fatal("badge not cleared after the push succeeded")
 	}
 }
+
+func TestSyncReturnToPushedListClearsBadge(t *testing.T) {
+	w := newWorld()
+	w.files[treeRoot+"/.gitignore"] = "keep\n"
+	syncer := w.syncer()
+	requireNoError(t, syncer.Sync(space, tree()))
+	w.files[treeRoot+"/.gitignore"] = manyLines(1001)
+	w.listing = manyLines(1001)
+	requireNoError(t, syncer.Sync(space, tree()))
+	if _, found := w.badges[repoKey]; !found {
+		t.Fatal("no badge after overflow")
+	}
+	w.files[treeRoot+"/.gitignore"] = "keep\n"
+	requireNoError(t, syncer.Sync(space, tree()))
+	if _, found := w.badges[repoKey]; found {
+		t.Fatal("badge not cleared after returning to the pushed list")
+	}
+}
