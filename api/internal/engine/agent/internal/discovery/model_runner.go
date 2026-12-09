@@ -1,13 +1,5 @@
 package discovery
 
-import "context"
+import "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
-type ModelRunner interface {
-	Run(
-		ctx context.Context,
-		argv []string,
-	) (
-		[]byte,
-		error,
-	)
-}
+type ModelRunner = port.ProbeRunner

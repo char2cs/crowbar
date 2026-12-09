@@ -1,0 +1,166 @@
+package provider
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+)
+
+const (
+	compactEvent   = "compact_start"
+	shellStopEvent = "shell_stop"
+	apiTransport   = "api"
+)
+
+type Offers struct {
+	descriptors Listing
+	models      ModelInventory
+	efforts     EffortInventory
+	bin         port.BinPath
+}
+
+func NewOffers(
+	descriptors Listing,
+	models ModelInventory,
+	efforts EffortInventory,
+	bin port.BinPath,
+) *Offers {
+	return &Offers{descriptors: descriptors, models: models, efforts: efforts, bin: bin}
+}
+
+func (o *Offers) Providers(
+	ctx context.Context,
+) (
+	offered []domain.AgentProvider,
+	err error,
+) {
+	listed, err := o.descriptors.List(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("agent: offered providers: descriptors: %w", err)
+	}
+	offered = make([]domain.AgentProvider, 0, len(listed))
+	for _, d := range listed {
+		offered = append(offered, o.offer(d))
+	}
+	return offered, nil
+}
+
+func (o *Offers) offer(
+	d *descriptor.Descriptor,
+) domain.AgentProvider {
+	models := o.models.Models(d)
+	return domain.AgentProvider{
+		ID:                  d.ID,
+		DisplayName:         d.DisplayName,
+		Icon:                d.Icon,
+		SignIn:              d.SignIn,
+		Connected:           o.installed(d.Spawn.Cmd),
+		Compaction:          sends(d, compactEvent),
+		ShellStop:           sends(d, shellStopEvent),
+		ModelSelect:         d.Model != nil,
+		EffortSelect:        d.Effort != nil,
+		ActivityEvents:      d.DeclaredEvents(),
+		Hotswap:             d.Runtime.Hotswap,
+		PromptAcceptsDuring: acceptsDuring(d),
+		HasTerminal:         d.Runtime.Transport != apiTransport || len(d.Runtime.API.Attach) > 0,
+		TerminalStartHere:   d.SurfaceStartHere(descriptor.SurfaceTerminal),
+		Models:              models,
+		DefaultModel:        o.models.DefaultModel(d),
+		Efforts:             o.effortsByModel(d, models),
+		DefaultEfforts:      o.defaultEfforts(d, models),
+		PermissionLevels:    permissionLevels(d),
+	}
+}
+
+func (o *Offers) installed(
+	cmd string,
+) bool {
+	if cmd == "" {
+		return false
+	}
+	info, err := os.Stat(o.bin.Resolve(cmd))
+	return err == nil && !info.IsDir()
+}
+
+func (o *Offers) effortsByModel(
+	d *descriptor.Descriptor,
+	models []string,
+) (
+	byModel map[string][]string,
+) {
+	if d.Effort == nil {
+		return nil
+	}
+	for _, model := range append([]string{""}, models...) {
+		levels := o.efforts.Efforts(d, model)
+		if len(levels) == 0 {
+			continue
+		}
+		if byModel == nil {
+			byModel = map[string][]string{}
+		}
+		byModel[model] = levels
+	}
+	return byModel
+}
+
+func (o *Offers) defaultEfforts(
+	d *descriptor.Descriptor,
+	models []string,
+) (
+	byModel map[string]string,
+) {
+	if d.Effort == nil {
+		return nil
+	}
+	for _, model := range models {
+		effort := o.efforts.DefaultEffort(d, model)
+		if effort == "" {
+			continue
+		}
+		if byModel == nil {
+			byModel = map[string]string{}
+		}
+		byModel[model] = effort
+	}
+	return byModel
+}
+
+func sends(
+	d *descriptor.Descriptor,
+	canonical string,
+) bool {
+	event, declared := d.Events[canonical]
+	return declared && !event.Out.Empty()
+}
+
+func acceptsDuring(
+	d *descriptor.Descriptor,
+) []string {
+	submit := d.Presentation.PromptSubmit
+	if submit == nil || submit.Type == nil {
+		return nil
+	}
+	return slices.Clone(submit.Type.AcceptsDuring)
+}
+
+func permissionLevels(
+	d *descriptor.Descriptor,
+) (
+	levels []string,
+) {
+	if d.PermissionLevels == nil {
+		return nil
+	}
+	for _, level := range domain.PermissionLevels() {
+		if _, declared := d.PermissionLevels.Levels[level]; declared {
+			levels = append(levels, level)
+		}
+	}
+	return levels
+}
