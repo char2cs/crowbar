@@ -28,8 +28,6 @@ jobs:
 
   daemon:
     needs: derive-version
-    # The darwin watcher is an FSEvents stream (cgo), so darwin binaries build on
-    # a macOS runner; Linux stays CGO_ENABLED=0.
     strategy:
       matrix:
         include:
@@ -51,6 +49,14 @@ jobs:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
       - uses: oven-sh/setup-bun@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-tools@1.263.0,cargo-binstall
+      - uses: acifani/setup-tinygo@v2
+        with:
+          tinygo-version: 0.40.1
+      - name: Install WIT toolchain
+        run: cargo binstall --no-confirm --locked wasm-pkg-tools@0.16.3 wit-bindgen-cli@0.53.1
       - name: Build frontend
         env:
           NODE_OPTIONS: --max-old-space-size=6144
@@ -59,6 +65,16 @@ jobs:
         run: cd app/panes && bun install --frozen-lockfile && bun run build
       - name: Stage web assets for embedding
         run: cd api && make embed-web
+      - name: Build and pin the git extension
+        run: |
+          make -C api wit-package
+          make -C app pane-sdk
+          make -C extensions/git pack
+          version=$(sed -n 's/^version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' extensions/git/crowbar.extension.yaml)
+          sha=$(tools/scripts/artifact.sh publish extension git "$version" ".artifacts/.work/git/package/git-$version.crowbar-ext")
+          printf 'name=git\nversion=%s\nsha256=%s\n' "$version" "$sha" >api/bundled-extensions.lock
+      - name: Bundle the pinned git extension
+        run: make -C api bundle-git
       - name: Build daemon
         run: |
           mkdir -p dist
@@ -104,9 +120,6 @@ jobs:
         with:
           path: release-artifacts/
           merge-multiple: true
-      # Quiver addresses release assets as Crowbar_${REF}_*, where REF is the git tag it
-      # resolved. The bundles are named from the app version, so without this the tag and the
-      # filename disagree and every arrow.yaml would have to restate the version.
       - name: Rename app bundles to the release tag
         env:
           TAG: nightly
@@ -121,7 +134,6 @@ jobs:
               echo "renamed ${base} -> ${new}"
             fi
           done
-      # Before the old nightly is deleted: a release the manifest cannot install never replaces it.
       - name: Check ARROW.md can install this release
         run: bash tools/scripts/check-arrow.sh nightly release-artifacts
       - name: Generate unified SHA256SUMS

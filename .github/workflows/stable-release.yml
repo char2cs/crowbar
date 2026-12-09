@@ -12,10 +12,6 @@ permissions:
 
 jobs:
   guard:
-    # Triggers on:
-    # - prerelease/* → master  (normal release flow)
-    # - hotfix/* → master      (emergency fix, no prerelease cycle)
-    # - release-please--branches--master--* → master  (release-please version bump after hotfix)
     if: >
       github.event.pull_request.merged == true && (
         startsWith(github.head_ref, 'prerelease/') ||
@@ -40,8 +36,6 @@ jobs:
 
   daemon:
     needs: guard
-    # The darwin watcher is an FSEvents stream (cgo), so darwin binaries build on
-    # a macOS runner; Linux stays CGO_ENABLED=0.
     strategy:
       matrix:
         include:
@@ -63,6 +57,14 @@ jobs:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
       - uses: oven-sh/setup-bun@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-tools@1.263.0,cargo-binstall
+      - uses: acifani/setup-tinygo@v2
+        with:
+          tinygo-version: 0.40.1
+      - name: Install WIT toolchain
+        run: cargo binstall --no-confirm --locked wasm-pkg-tools@0.16.3 wit-bindgen-cli@0.53.1
       - name: Build frontend
         env:
           NODE_OPTIONS: --max-old-space-size=6144
@@ -71,6 +73,16 @@ jobs:
         run: cd app/panes && bun install --frozen-lockfile && bun run build
       - name: Stage web assets for embedding
         run: cd api && make embed-web
+      - name: Build and pin the git extension
+        run: |
+          make -C api wit-package
+          make -C app pane-sdk
+          make -C extensions/git pack
+          version=$(sed -n 's/^version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' extensions/git/crowbar.extension.yaml)
+          sha=$(tools/scripts/artifact.sh publish extension git "$version" ".artifacts/.work/git/package/git-$version.crowbar-ext")
+          printf 'name=git\nversion=%s\nsha256=%s\n' "$version" "$sha" >api/bundled-extensions.lock
+      - name: Bundle the pinned git extension
+        run: make -C api bundle-git
       - name: Build daemon
         run: |
           mkdir -p dist
@@ -107,16 +119,12 @@ jobs:
 
   release:
     needs: [guard, daemon, desktop, ios]
-    # All jobs must succeed — no partial stable releases
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
         with:
           path: release-artifacts/
           merge-multiple: true
-      # Quiver addresses release assets as Crowbar_${REF}_*, where REF is the git tag it
-      # resolved. The bundles are named from the app version, so without this the tag and the
-      # filename disagree and every arrow.yaml would have to restate the version.
       - name: Rename app bundles to the release tag
         env:
           TAG: ${{ needs.guard.outputs.tag }}
@@ -166,8 +174,6 @@ jobs:
 
           git checkout -b "$BRANCH" origin/develop
 
-          # Conflicts are expected when develop has diverged significantly.
-          # Push the branch regardless so the PR can be resolved manually.
           if ! git merge --no-ff origin/master -m "chore: backport ${TAG} to develop"; then
             echo "⚠️ Merge conflicts detected — pushing branch for manual resolution"
             git add -A
