@@ -151,6 +151,7 @@ func (l Live) connect(
 	if drop != nil {
 		drop.link = link
 	}
+	restart := &linkRestart{restart: fault.NewRestart(host), link: link}
 	control := extensionControl{
 		resolver: l.config.Resolver,
 		link:     link,
@@ -165,7 +166,7 @@ func (l Live) connect(
 		Link:       link,
 		Streams:    link,
 		Commands:   cli,
-		Faults:     fault.NewInjector(fault.NewKill9(host, watch, fault.KillGroup, kill9Wait), fault.NewRestart(host), dropHandler(drop), fault.NewEngineError(locateEngine(host))),
+		Faults:     fault.NewInjector(fault.NewKill9(host, watch, fault.KillGroup, kill9Wait), restart, dropHandler(drop), fault.NewEngineError(locateEngine(host))),
 		Health:     hostHealth{host: host},
 		Extensions: Extensions{Toggler: control, Crasher: control, Reinstaller: control},
 	}, nil
