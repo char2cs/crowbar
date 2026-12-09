@@ -1,0 +1,10 @@
+id: UF-SPC-06
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+when:
+  - click: {target: sidebar-brush}
+  - click: {target: theme-scheme-light}
+then:
+  - shell: {id: theme, text: light}
