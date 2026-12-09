@@ -25,22 +25,12 @@ func untilOwnerExits(
 		return ctx, cancel
 	}
 	pidfd := os.NewFile(uintptr(fd), "owner")
-	stop := context.AfterFunc(ctx, func() { closeOrCancel(pidfd, cancel) })
+	context.AfterFunc(ctx, func() { releaseOwner(pidfd) })
 	go func() {
 		defer cancel()
-		defer stop()
 		waitReadable(pidfd)
 	}()
 	return ctx, cancel
-}
-
-func closeOrCancel(
-	pidfd *os.File,
-	cancel context.CancelFunc,
-) {
-	if pidfd.Close() != nil {
-		cancel()
-	}
 }
 
 func waitReadable(
@@ -51,11 +41,19 @@ func waitReadable(
 		return
 	}
 	waited := false
-	if err = raw.Read(func(uintptr) bool {
+	if raw.Read(func(uintptr) bool {
 		ready := waited
 		waited = true
 		return ready
-	}); err != nil {
+	}) != nil {
+		return
+	}
+}
+
+func releaseOwner(
+	pidfd *os.File,
+) {
+	if err := pidfd.Close(); err != nil {
 		return
 	}
 }
