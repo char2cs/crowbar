@@ -13,7 +13,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
+
+var _ snapshot.FeedLedger = struct {
+	port.Ledger
+	port.LedgerReader
+	port.LedgerWindow
+}{}
 
 type fakeThreads struct {
 	present map[string]bool
