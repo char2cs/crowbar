@@ -18,9 +18,8 @@ func TestRevParse(t *testing.T) {
 		t.Fatalf("rev-parse = %q, %v; want %q", got, err, head)
 	}
 	_, err = reader.RevParse(repo.Dir(), "missing")
-	var exit *status.ExitError
-	if !errors.As(err, &exit) || exit.ExitCode != 1 {
-		t.Fatalf("err = %v, want exit 1", err)
+	if !errors.Is(err, status.ErrRevisionNotFound) {
+		t.Fatalf("err = %v, want ErrRevisionNotFound", err)
 	}
 }
 

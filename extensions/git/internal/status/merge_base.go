@@ -10,11 +10,11 @@ func (r *Reader) MergeBase(
 	commit string,
 	err error,
 ) {
-	out, err := r.git.Run(dir, mergeBaseArgs, a, b)
+	out, err := r.git.Run(dir, mergeBaseOp, a, b)
 	if err != nil {
 		return "", err
 	}
-	if err := requireSuccess(mergeBaseArgs, out); err != nil {
+	if err := requireSuccess(mergeBaseOp, out); err != nil {
 		return "", err
 	}
 	return strings.TrimSpace(out.Stdout), nil

@@ -8,11 +8,11 @@ import (
 )
 
 const (
-	originPrefix  = "origin/"
-	commitIDLen   = 40
-	hexDigits     = "0123456789abcdefABCDEF"
-	revListOp     = "rev-list"
-	mergeBaseArgs = "merge-base"
+	originPrefix = "origin/"
+	commitIDLen  = 40
+	hexDigits    = "0123456789abcdefABCDEF"
+	revListOp    = "rev-list"
+	mergeBaseOp  = "merge-base"
 )
 
 type ForkPoint struct {
@@ -85,7 +85,7 @@ func (r *Reader) mergeBaseOrEmpty(
 	commit string,
 	err error,
 ) {
-	out, err := r.git.Run(dir, mergeBaseArgs, ref, "HEAD")
+	out, err := r.git.Run(dir, mergeBaseOp, ref, "HEAD")
 	if err != nil {
 		return "", err
 	}

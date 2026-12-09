@@ -6,24 +6,24 @@ import (
 )
 
 const (
-	recordSeparator  = "\x00"
-	aheadBehindParts = 2
-	ordinaryFields   = 9
-	renamedFields    = 10
-	unmergedFields   = 11
-	xyField          = 1
-	ordinaryPath     = 8
-	renamedPath      = 9
-	unmergedPath     = 10
-	noChange         = '.'
-	prefixHead       = "# branch.head "
-	prefixUpstream   = "# branch.upstream "
-	prefixAheadBhnd  = "# branch.ab "
-	prefixOrdinary   = "1 "
-	prefixRenamed    = "2 "
-	prefixUnmerged   = "u "
-	prefixUntracked  = "? "
-	prefixIgnored    = "! "
+	recordSeparator   = "\x00"
+	aheadBehindParts  = 2
+	ordinaryFields    = 9
+	renamedFields     = 10
+	unmergedFields    = 11
+	statusCodeField   = 1
+	ordinaryPath      = 8
+	renamedPath       = 9
+	unmergedPath      = 10
+	noChange          = '.'
+	prefixHead        = "# branch.head "
+	prefixUpstream    = "# branch.upstream "
+	prefixAheadBehind = "# branch.ab "
+	prefixOrdinary    = "1 "
+	prefixRenamed     = "2 "
+	prefixUnmerged    = "u "
+	prefixUntracked   = "? "
+	prefixIgnored     = "! "
 )
 
 func parseStatus(
@@ -50,8 +50,8 @@ func apply(
 		snap.Branch = strings.TrimPrefix(record, prefixHead)
 	case strings.HasPrefix(record, prefixUpstream):
 		snap.Upstream = strings.TrimPrefix(record, prefixUpstream)
-	case strings.HasPrefix(record, prefixAheadBhnd):
-		snap.Ahead, snap.Behind = parseAheadBehind(strings.TrimPrefix(record, prefixAheadBhnd))
+	case strings.HasPrefix(record, prefixAheadBehind):
+		snap.Ahead, snap.Behind = parseAheadBehind(strings.TrimPrefix(record, prefixAheadBehind))
 	case strings.HasPrefix(record, prefixOrdinary):
 		addOrdinary(snap, record)
 	case strings.HasPrefix(record, prefixRenamed):
@@ -89,7 +89,7 @@ func addOrdinary(
 	if len(parts) < ordinaryFields {
 		return
 	}
-	addEntry(snap, parts[ordinaryPath], kindOf(parts[xyField]))
+	addEntry(snap, parts[ordinaryPath], kindOf(parts[statusCodeField]))
 }
 
 func addRenamed(
