@@ -29,8 +29,6 @@ pub(crate) enum Request {
     PaneEval { pane: String, script: String },
     #[serde(rename = "snapshot")]
     Snapshot,
-    #[serde(rename = "screenshot")]
-    Screenshot,
     #[serde(rename = "quit")]
     Quit,
 }

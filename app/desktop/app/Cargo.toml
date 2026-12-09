@@ -14,7 +14,6 @@ path = "src/main.rs"
 
 [features]
 automation = [
-    "dep:x11rb",
     "ui/automation",
     "branchimport/automation",
     "folderimport/automation",
@@ -77,7 +76,6 @@ webview.workspace = true
 windowstate.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
-x11rb = { workspace = true, optional = true }
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["bench-support", "test-support"] }
