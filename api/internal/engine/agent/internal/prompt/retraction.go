@@ -20,8 +20,8 @@ func planRetraction(
 	requestID string,
 	held func(transcript.AliasLedgerPrompt) bool,
 ) (
-	retraction,
-	error,
+	plan retraction,
+	err error,
 ) {
 	prompt, ok := st.Receipt(requestID)
 	if !ok {
@@ -36,7 +36,7 @@ func planRetraction(
 	rows, err := transcript.LedgerSettle(st, func(pending transcript.AliasLedgerPrompt) bool {
 		return pending.RequestID == requestID
 	}, transcript.LedgerReasonRetracted)
-	plan := retraction{result: RetractResult{State: OutcomeRetracted, Text: prompt.Text}, rows: rows}
+	plan = retraction{result: RetractResult{State: OutcomeRetracted, Text: prompt.Text}, rows: rows}
 	if prompt.Delivery == transcript.LedgerDeliveryRestart {
 		plan.carrier, plan.cause = prompt.RunnerID, model.AgentExitRetracted
 	}
@@ -51,7 +51,8 @@ func planInterruption(
 	error,
 ) {
 	turn, running := st.RunningTurn()
-	if prompt.Status != transcript.LedgerPromptStatusDelivered || !running || turn.RequestID != prompt.RequestID {
+	carriesPrompt := running && turn.RequestID == prompt.RequestID
+	if prompt.Status != transcript.LedgerPromptStatusDelivered || !carriesPrompt {
 		return retraction{}, fmt.Errorf("prompt %s is settled or its turn closed: %w", prompt.RequestID, model.ErrProblemConflict)
 	}
 	rows, err := transcript.LedgerStopping(st)

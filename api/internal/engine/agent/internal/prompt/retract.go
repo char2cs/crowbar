@@ -4,9 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func (p *Prompt) Retract(
@@ -17,20 +16,15 @@ func (p *Prompt) Retract(
 	RetractResult,
 	error,
 ) {
+	var plan retraction
 	hold, _, err := p.deps.Holds.Acquire(ctx, threadID)
 	if err != nil {
 		return RetractResult{}, fmt.Errorf("prompt: retract: %w", err)
 	}
 	view, live := p.deps.Settling.View(threadID)
-	var plan retraction
-	_, _, err = p.deps.Ledger.Do(ctx, threadID, func(st transcript.AliasLedgerState) ([]transcript.AliasLedgerRow, error) {
-		held := func(prompt transcript.AliasLedgerPrompt) bool { return live && p.cliHolds(view.Runner.ID, prompt) }
-		var planErr error
-		plan, planErr = planRetraction(st, requestID, held)
-		return plan.rows, planErr
-	})
-	retiring := err == nil && live && plan.carrier != "" && view.Runner.ID == plan.carrier &&
-		p.signal(ctx, view.Runner, plan)
+	_, _, err = p.deps.Ledger.Do(ctx, threadID, p.planInLedger(&plan, requestID, view.Runner.ID, live))
+	carrierLive := live && plan.carrier != "" && view.Runner.ID == plan.carrier
+	retiring := err == nil && carrierLive && p.signal(ctx, view.Runner, plan)
 	hold.Release()
 	if err != nil {
 		return RetractResult{}, fmt.Errorf("prompt: retract: %w", err)
@@ -69,4 +63,27 @@ func (p *Prompt) cliHolds(
 		return p.deps.API.Connected(runnerID)
 	}
 	return false
+}
+
+func (p *Prompt) planInLedger(
+	plan *retraction,
+	requestID string,
+	runnerID string,
+	live bool,
+) func(
+	st transcript.AliasLedgerState,
+) (
+	[]transcript.AliasLedgerRow,
+	error,
+) {
+	return func(
+		st transcript.AliasLedgerState,
+	) (
+		rows []transcript.AliasLedgerRow,
+		err error,
+	) {
+		held := func(prompt transcript.AliasLedgerPrompt) bool { return live && p.cliHolds(runnerID, prompt) }
+		*plan, err = planRetraction(st, requestID, held)
+		return plan.rows, err
+	}
 }

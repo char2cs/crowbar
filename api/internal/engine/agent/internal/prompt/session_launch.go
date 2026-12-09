@@ -19,22 +19,23 @@ type SessionLaunch struct {
 }
 
 func launchSession(
-	plans Plans,
+	args SessionArgs,
+	restarts RestartPlans,
 	st transcript.AliasLedgerState,
 	d *mapping.AliasDescriptor,
 ) (
-	SessionLaunch,
-	error,
+	launch SessionLaunch,
+	err error,
 ) {
 	conversation, ok := st.Conversation(d.ID)
 	if ok && conversation.Resumable() {
 		return SessionLaunch{ResumeID: conversation.SessionID, RelayID: conversation.RelayID}, nil
 	}
-	launch := SessionLaunch{AfterLoss: ok && conversation.State == transcript.LedgerConversationLost}
-	if plans.SessionPinsRelay(d) {
+	launch = SessionLaunch{AfterLoss: ok && conversation.State == transcript.LedgerConversationLost}
+	if restarts.SessionPinsRelay(d) {
 		launch.RelayID = uuid.NewString()
 	}
-	if _, assigns := plans.SessionAssignArg(d); !assigns {
+	if _, assigns := args.SessionAssignArg(d); !assigns {
 		return launch, nil
 	}
 	row, err := transcript.LedgerAssign(st, d.ID, uuid.NewString())
@@ -57,18 +58,18 @@ func (p *Prompt) planLaunch(
 	if err != nil {
 		return SessionLaunch{}, fmt.Errorf("prompt: plan launch: %w", err)
 	}
-	return launchSession(p.deps.Plans, st, d)
+	return launchSession(p.deps.SessionArgs, p.deps.RestartPlans, st, d)
 }
 
 func (l SessionLaunch) Steps(
-	plans Plans,
+	args SessionArgs,
 	d *mapping.AliasDescriptor,
 ) (
 	[]model.SpawnStep,
 	error,
 ) {
 	if l.ResumeID != "" {
-		return resumeInjectionSteps(plans, d, l.ResumeID), nil
+		return resumeInjectionSteps(args, d, l.ResumeID), nil
 	}
 	if l.Assign == nil {
 		return nil, nil
@@ -77,6 +78,6 @@ func (l SessionLaunch) Steps(
 	if err != nil {
 		return nil, fmt.Errorf("prompt: assign session: %w", err)
 	}
-	arg, _ := plans.SessionAssignArg(d)
+	arg, _ := args.SessionAssignArg(d)
 	return sessionArgSteps(arg, bound.SessionID), nil
 }

@@ -46,7 +46,7 @@ func (p *Prompt) selectionRestarts(
 	desired := model.Selection{
 		Model: record.Model, Effort: record.Effort, PermissionLevel: record.PermissionLevel,
 	}
-	return p.deps.Plans.RestartRequired(d, launched, desired), nil
+	return p.deps.RestartPlans.RestartRequired(d, launched, desired), nil
 }
 
 func restartsTUI(

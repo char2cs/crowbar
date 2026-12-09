@@ -11,11 +11,11 @@ import (
 const passArgVerb = "pass_arg"
 
 func resumeInjectionSteps(
-	plans Plans,
+	args SessionArgs,
 	d *mapping.AliasDescriptor,
 	sessionID string,
 ) []model.SpawnStep {
-	arg, declared := plans.ResumeArg(d)
+	arg, declared := args.ResumeArg(d)
 	if sessionID == "" || !declared {
 		return nil
 	}

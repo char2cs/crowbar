@@ -30,35 +30,53 @@ func (p *Prompt) resolveDelivery(
 	live model.Runner,
 	d *mapping.AliasDescriptor,
 ) (
-	delivery,
-	error,
+	planned delivery,
+	err error,
 ) {
 	launch, err := p.planLaunch(ctx, threadID, d)
 	if err != nil {
 		return delivery{}, err
 	}
-	resuming := launch.ResumeID != ""
-	apiOnly := apiOnlyPrompts(d)
-	steps, err := p.deliverySteps(d, resuming, apiOnly)
-	if err != nil {
-		return delivery{}, err
+	planned = delivery{
+		provider: providerID, descriptor: d, outgoing: live, launch: launch, contextResuming: launch.ResumeID != "",
 	}
-	if !apiOnly {
-		if err := p.requireRestart(ctx, threadID, live, d); err != nil {
-			return delivery{}, err
-		}
+	if apiOnlyPrompts(d) {
+		return p.withConversation(ctx, threadID, planned)
 	}
-	planned := delivery{
-		provider: providerID, descriptor: d, outgoing: live, steps: steps, launch: launch, contextResuming: resuming,
+	return p.resolveTerminalDelivery(ctx, threadID, planned)
+}
+
+func (p *Prompt) resolveTerminalDelivery(
+	ctx context.Context,
+	threadID string,
+	planned delivery,
+) (
+	resolved delivery,
+	err error,
+) {
+	d := planned.descriptor
+	pick := p.deps.PromptPlans.FreshPromptSteps
+	if planned.contextResuming {
+		pick = p.deps.PromptPlans.ResumePromptSteps
 	}
-	planned, err = p.withConversation(ctx, threadID, planned)
-	if err != nil {
-		return delivery{}, err
-	}
-	if _, resumable := p.deps.Plans.ResumeArg(d); resuming && !apiOnly && !resumable {
+	steps, ok := pick(d)
+	if !ok {
 		return delivery{}, ErrUnsupported
 	}
-	return planned, nil
+	planned.steps = steps
+	if err := p.requireRestart(ctx, threadID, planned.outgoing, d); err != nil {
+		return delivery{}, err
+	}
+	resolved, err = p.withConversation(ctx, threadID, planned)
+	if err != nil {
+		return delivery{}, err
+	}
+	_, resumable := p.deps.SessionArgs.ResumeArg(d)
+	unsupported := planned.contextResuming && !resumable
+	if unsupported {
+		return delivery{}, ErrUnsupported
+	}
+	return resolved, nil
 }
 
 func (p *Prompt) withConversation(
@@ -74,10 +92,13 @@ func (p *Prompt) withConversation(
 		return delivery{}, err
 	}
 	turned, err := p.turnedSinceOutgoing(ctx, threadID, planned.provider, planned.outgoing)
-	if err != nil || turned {
-		return planned, err
+	if err != nil {
+		return delivery{}, err
 	}
-	conversation, err := p.assemble(ctx, threadID, planned.contextResuming, leftAt)
+	if turned {
+		return planned, nil
+	}
+	conversation, err := p.assembleConversation(ctx, threadID, planned, leftAt)
 	if err != nil {
 		return delivery{}, fmt.Errorf("prompt: send: assemble handoff: %w", err)
 	}
@@ -85,41 +106,19 @@ func (p *Prompt) withConversation(
 	return planned, nil
 }
 
-func (p *Prompt) assemble(
+func (p *Prompt) assembleConversation(
 	ctx context.Context,
 	threadID string,
-	resuming bool,
+	planned delivery,
 	leftAt time.Time,
 ) (
 	string,
 	error,
 ) {
-	if resuming {
+	if planned.contextResuming {
 		return p.deps.Handoffs.AssembleResumed(ctx, threadID, leftAt)
 	}
 	return p.deps.Handoffs.AssembleFresh(ctx, threadID)
-}
-
-func (p *Prompt) deliverySteps(
-	d *mapping.AliasDescriptor,
-	resuming bool,
-	apiOnly bool,
-) (
-	[]model.SpawnStep,
-	error,
-) {
-	if apiOnly {
-		return nil, nil
-	}
-	pick := p.deps.Plans.FreshPromptSteps
-	if resuming {
-		pick = p.deps.Plans.ResumePromptSteps
-	}
-	steps, ok := pick(d)
-	if !ok {
-		return nil, ErrUnsupported
-	}
-	return steps, nil
 }
 
 func apiOnlyPrompts(
@@ -145,7 +144,8 @@ func (p *Prompt) leftAt(
 		return time.Time{}, fmt.Errorf("prompt: last turn on the session: %w", err)
 	}
 	for _, turn := range turns {
-		if turn.Provider == providerID && turn.SessionID == sessionID && turn.At.After(at) {
+		onSession := turn.Provider == providerID && turn.SessionID == sessionID
+		if onSession && turn.At.After(at) {
 			at = turn.At
 		}
 	}

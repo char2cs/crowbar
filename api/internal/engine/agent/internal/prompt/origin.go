@@ -21,19 +21,18 @@ func NewOrigin(
 func (o *Origin) MatchInjectedPrompt(
 	prompt string,
 ) (
-	mapping.AliasDescriptorInjectedPromptSpec,
-	bool,
+	generic mapping.AliasDescriptorInjectedPromptSpec,
+	found bool,
 ) {
-	if o.descriptor == nil || len(o.descriptor.InjectedPrompts) == 0 || prompt == "" {
-		return mapping.AliasDescriptorInjectedPromptSpec{}, false
+	noCandidates := o.descriptor == nil || len(o.descriptor.InjectedPrompts) == 0
+	if noCandidates || prompt == "" {
+		return generic, false
 	}
 	body := strings.TrimLeft(prompt, trimmedSpace)
 	if body == "" {
-		return mapping.AliasDescriptorInjectedPromptSpec{}, false
+		return generic, false
 	}
 	inner := unwrap(body)
-	var generic mapping.AliasDescriptorInjectedPromptSpec
-	var found bool
 	for _, candidate := range o.descriptor.InjectedPrompts {
 		if !opens(candidate, body) && !opens(candidate, inner) {
 			continue
