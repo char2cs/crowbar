@@ -2,23 +2,23 @@ package lifecycle
 
 import "errors"
 
-type refusedInStartup struct {
+type spawnRefusedInStartup struct {
 	startup error
 }
 
 func refuseInStartup() error {
-	return refusedInStartup{startup: ErrProviderExitedDuringStartup}
+	return spawnRefusedInStartup{startup: ErrProviderExitedDuringStartup}
 }
 
-func (r refusedInStartup) Error() string {
+func (r spawnRefusedInStartup) Error() string {
 	return ErrSpawnSessionRefused.Error() + ": " + r.startup.Error()
 }
 
-func (r refusedInStartup) Unwrap() error {
+func (r spawnRefusedInStartup) Unwrap() error {
 	return ErrSpawnSessionRefused
 }
 
-func (r refusedInStartup) Is(
+func (r spawnRefusedInStartup) Is(
 	target error,
 ) bool {
 	return errors.Is(r.startup, target)
