@@ -1,3 +1,4 @@
 internal/bindings/
 ui/node_modules/
 ui/dist/
+ui/.deps/

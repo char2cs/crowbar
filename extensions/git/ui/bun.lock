@@ -5,7 +5,7 @@
     "": {
       "name": "crowbar-git-ui",
       "dependencies": {
-        "@crowbar/pane-sdk": "file:../../../.artifacts/pane-sdk/1.0.0/crowbar-pane-sdk-1.0.0.tgz",
+        "@crowbar/pane-sdk": "file:.deps/crowbar-pane-sdk-1.0.0.tgz",
         "react": "^19.2.8",
         "react-dom": "^19.2.8",
       },
@@ -63,7 +63,7 @@
 
     "@cacheable/utils": ["@cacheable/utils@2.5.0", "", { "dependencies": { "hashery": "^1.5.1", "keyv": "^5.6.0" } }, "sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA=="],
 
-    "@crowbar/pane-sdk": ["@crowbar/pane-sdk@../../../.artifacts/pane-sdk/1.0.0/crowbar-pane-sdk-1.0.0.tgz", {}, "sha512-KWhKUdf+1HJSdYlCqqSlKnu+AMAx1QnxF2h5NnAmfqn7/MVpRHvkDlrvscFGFGkguk/A2y1Kw9lUtY4WG200Eg=="],
+    "@crowbar/pane-sdk": ["@crowbar/pane-sdk@.deps/crowbar-pane-sdk-1.0.0.tgz", {}, "sha512-KWhKUdf+1HJSdYlCqqSlKnu+AMAx1QnxF2h5NnAmfqn7/MVpRHvkDlrvscFGFGkguk/A2y1Kw9lUtY4WG200Eg=="],
 
     "@emnapi/core": ["@emnapi/core@1.11.2", "", { "dependencies": { "@emnapi/wasi-threads": "1.2.2", "tslib": "^2.4.0" } }, "sha512-TC8MkTuZUtcTSiFeuC0ksCh9QIJ5+F21MvZ4Wn4ORfYaFJ/0dsiudv5tVkejgwZlwQ39jL9WWDe2lz8x0WglOA=="],
 
