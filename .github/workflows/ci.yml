@@ -21,6 +21,10 @@ jobs:
       web: ${{ steps.filter.outputs.web }}
       ios: ${{ steps.filter.outputs.ios }}
       website: ${{ steps.filter.outputs.website }}
+      ext: ${{ steps.filter.outputs.ext }}
+      tools: ${{ steps.filter.outputs.tools }}
+      migration: ${{ steps.filter.outputs.migration }}
+      durable: ${{ steps.filter.outputs.durable }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,23 +32,53 @@ jobs:
       - uses: dorny/paths-filter@v4
         id: filter
         with:
-          # git diff, not the pull-request API: the API lists at most 3000 files.
           token: ''
           filters: |
             go:
               - 'api/**'
               - 'tools/scripts/check-test-names.sh'
               - 'tools/scripts/test-name-baseline.txt'
+              - 'extensions/git/**'
+              - 'tools/rabbyte/**'
+              - 'tools/scripts/artifact.sh'
               - '.github/workflows/ci.yml'
             web:
               - 'app/panes/**'
-              # The Go-owned wire fixture the web link tests replay through xterm.
+              - 'app/Makefile'
               - 'api/internal/core/terminal/internal/model/testdata/**'
             ios:
               - 'app/mobile/**'
               - '.github/workflows/ci.yml'
             website:
               - 'website/**'
+              - '.github/workflows/ci.yml'
+            ext:
+              - 'extensions/git/**'
+              - 'api/wit/**'
+              - 'api/tests/extkit/**'
+              - 'api/bundled-extensions.lock'
+              - 'api/Makefile'
+              - 'app/panes/src/sdk/**'
+              - 'app/panes/sdk-package/**'
+              - 'tools/scripts/artifact.sh'
+              - '.github/workflows/ci.yml'
+            tools:
+              - 'tools/rabbyte/**'
+              - 'tools/scripts/**'
+              - '.github/workflows/ci.yml'
+            migration:
+              - 'api/tests/migration/**'
+              - 'api/internal/adapter/migration/**'
+              - 'api/internal/core/migrate/**'
+              - '.github/workflows/ci.yml'
+            durable:
+              - 'api/internal/adapter/**'
+              - 'api/internal/app/repository/**'
+              - 'api/internal/app/flow/**'
+              - 'api/internal/engine/agent/**'
+              - 'api/internal/engine/extension/**'
+              - 'api/internal/engine/bus/**'
+              - 'api/tests/flows/killwrite/**'
               - '.github/workflows/ci.yml'
 
   validate-branch:
@@ -53,7 +87,6 @@ jobs:
       - name: Validate branch naming convention
         run: |
           BRANCH="${{ github.head_ref }}"
-          # release-please manages its own branch naming — skip validation
           if echo "$BRANCH" | grep -qE '^release-please'; then
             echo "✅ Release Please branch, skipping validation"
             exit 0
@@ -92,57 +125,18 @@ jobs:
       - name: Integration-tagged tests (black-box suite + route audit)
         run: |
           cd api
-          # The step above passes no -tags integration, so it silently compiles
-          # AWAY everything behind that tag: the whole api/tests black-box suite
-          # — including every TestRegression_*, which this project's conventions
-          # make mandatory for a backend bug — and internal/api/v0's route audit,
-          # which is why two routes once drifted with nothing to catch them.
-          #
-          # Scope is deliberately ./tests and not ./tests/..., and the difference
-          # is not an oversight:
-          #   - tests/integration/agent spawns the REAL claude/codex binaries and
-          #     makes PAID model calls. It can never run in CI.
-          #   - the other tests/integration/* packages are a slower acceptance
-          #     tier that is not green at baseline (crash's
-          #     TestCrash_DeleteMidCascade_BootSweepReaps fails intermittently on
-          #     an untouched tree). Gating merges on a known-flaky suite trains
-          #     people to re-run CI, which is worse than not running it here.
-          # The acceptance tier runs nightly (integration-nightly.yml); the agent
-          # suite is run by hand. This step is the fast, hermetic part (~1 min).
-          #
-          # -timeout is explicit and well under Go's 10m default: a test that
-          # dials a stream after an async POST can wait forever for a frame it
-          # already missed, and a hang should burn 4 minutes and name itself,
-          # not 10 minutes and a cancelled runner.
           go test -tags "integration noEmbed" -count=1 -timeout 4m ./tests ./internal/api/...
       - name: Race-detected unit tests + coverage (≥92%)
-        # This is the only full-suite -race run — a separate race-only pass over
-        # ./... was removed because this step is already a strict superset of it
-        # (same -race flag, same package set), so the two were paying for an
-        # identical ~5min test run twice per job.
         run: |
           cd api
           COVERPKG=$(go list -tags noEmbed ./... | grep -v '/cmd/' | paste -sd,)
-          # -count=1 is load-bearing, not a habit. Under -coverpkg=<everything>, a
-          # CACHED test binary still emits coverage blocks for every package — so a
-          # cached result compiled against older source carries stale line ranges that
-          # `go tool cover` merges against the current source, misattributing whole
-          # functions and reporting a REPRODUCIBLE FALSE 91.4% against this 92% floor.
-          # A cold run measures 92.4%. Without this flag the gate fails on a green tree.
           go test -tags noEmbed -race -count=1 -coverpkg="$COVERPKG" -coverprofile=coverage.out ./...
-          # Ratchet floor, not a target: set just under measured coverage (92.9% as of
-          # 2026-07-01) so the gate is green yet still fails on regressions. The
-          # remaining gap to the original 95% goal is real (workspace reparenting
-          # command handlers, LSP process lifecycle, a WS handler) — raise this back
-          # as that gets covered, not by lowering it further.
           go tool cover -func=coverage.out | awk '/^total:/{gsub("%",""); if ($3+0 < 92) {print "❌ Coverage " $3 "% < 92%"; exit 1} else {print "✅ Coverage " $3 "%"}}'
       - name: Build (Linux)
         run: cd api && go build -tags noEmbed ./cmd/crowbar
       - name: Cross-compile (Linux arm64)
         run: cd api && GOOS=linux GOARCH=arm64 go build -tags noEmbed ./cmd/crowbar
 
-  # The darwin file watcher is an FSEvents stream (cgo), so darwin builds and its
-  # tests need a macOS runner; a CGO_ENABLED=0 darwin build fails by design.
   go-macos:
     needs: changes
     if: needs.changes.outputs.go == 'true'
@@ -165,11 +159,11 @@ jobs:
             echo "fsnotify (kqueue) is linked into the darwin daemon; the watcher must use FSEvents"
             exit 1
           fi
-      - name: Vet + watcher tests (darwin backend)
+      - name: Vet + full unit tests (darwin backend)
         run: |
           cd api
-          go vet -tags noEmbed ./internal/engine/fs/... ./internal/app/stream/...
-          go test -tags noEmbed -race -count=1 ./internal/engine/fs/... ./internal/app/stream/...
+          go vet -tags noEmbed ./...
+          go test -tags noEmbed -race -count=1 ./...
 
   go-lint:
     needs: changes
@@ -178,8 +172,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # .golangci.yml gates only lines changed since its new-from-rev
-          # baseline, which needs the history back to that commit.
           fetch-depth: 0
       - uses: actions/setup-go@v7
         with:
@@ -191,6 +183,172 @@ jobs:
           version: v2.14.0
           working-directory: api
           args: --build-tags noEmbed
+
+  cross-folder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: tools/rabbyte/go.mod
+      - name: No import by path across api/, app/ and extensions/git/
+        run: cd tools/rabbyte && go run ./cmd/rabbyte crossfolder ../..
+
+  rabbyte-checks:
+    needs: changes
+    if: needs.changes.outputs.tools == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: tools/rabbyte/go.mod
+      - name: Go vet
+        run: cd tools/rabbyte && go vet ./...
+      - name: Tests
+        run: cd tools/rabbyte && make test
+      - name: Rabbyte on its own tree
+        run: cd tools/rabbyte && make check
+
+  runtime-checks:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: Runtime checks and permission round trip
+        run: make -C api runtime-checks
+
+  extension-git:
+    needs: changes
+    if: needs.changes.outputs.ext == 'true'
+    runs-on: ubuntu-latest
+    env:
+      TINYGO_VERSION: 0.40.1
+      WASM_TOOLS_VERSION: 1.263.0
+      WIT_BINDGEN_VERSION: 0.53.1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: |
+            api/go.sum
+            extensions/git/go.sum
+      - uses: oven-sh/setup-bun@v2
+      - uses: cargo-bins/cargo-binstall@main
+      - name: Install TinyGo
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/tinygo.deb" "https://github.com/tinygo-org/tinygo/releases/download/v${TINYGO_VERSION}/tinygo_${TINYGO_VERSION}_amd64.deb"
+          sudo dpkg -i "$RUNNER_TEMP/tinygo.deb"
+      - name: Install wasm-tools, wit-bindgen and wkg
+        run: cargo binstall --no-confirm --locked wasm-tools@${WASM_TOOLS_VERSION} wit-bindgen-cli@${WIT_BINDGEN_VERSION} wkg
+      - name: Publish the WIT package, extkit and pane-sdk artifacts
+        run: |
+          make -C api wit-package extkit-package
+          make -C app pane-sdk
+      - name: Git extension tests
+        run: cd extensions/git && go vet ./... && go test -race -count=1 ./...
+      - name: Build the git package and run extkit against it
+        run: make -C extensions/git extkit
+
+  user-flows:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: User-flow fast set
+        run: make -C api flows-pr
+
+  versions:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: Version boundary scenarios
+        run: |
+          export CROWBAR_FLOWS_IDS=$(ls api/tests/flows/scenarios/VERSION | sed 's/\.yaml$//' | paste -sd, -)
+          make -C api flows-pr
+
+  budgets:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    runs-on: [self-hosted, linux, budgets]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: Speed and memory budgets
+        run: cd api && go test -tags 'testhooks noEmbed' -count=1 -timeout 25m ./tests/flows/budget/...
+
+  fuzz-short:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: Short fuzz of every fuzz target
+        run: |
+          cd api
+          for file in $(grep -rl --include='*_test.go' '^func Fuzz' .); do
+            pkg=$(dirname "$file")
+            for target in $(grep -ho '^func Fuzz[A-Za-z0-9_]*' "$file" | sed 's/^func //'); do
+              go test -tags noEmbed -run '^$' -fuzz "^${target}\$" -fuzztime 20s "$pkg"
+            done
+          done
+
+  migration:
+    needs: changes
+    if: needs.changes.outputs.migration == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: Migration test on the synthetic corpus
+        run: cd api && go test -tags noEmbed -race -count=1 -timeout 20m ./tests/migration/...
+
+  kill-at-every-write:
+    needs: changes
+    if: needs.changes.outputs.durable == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: SIGKILL at every durable write
+        run: cd api && go test -tags 'testhooks noEmbed' -count=1 -timeout 30m ./tests/flows/killwrite/...
 
   frontend-checks:
     needs: changes
@@ -220,13 +378,6 @@ jobs:
       - name: Entry-bundle budget
         run: cd app/panes && node scripts/check-bundle-budget.mjs
       - name: React Doctor (0 findings gate)
-        # --blocking warning: the base CLI's default (`--blocking error`) only
-        # fails on error-severity findings and exits 0 on a warning-only run
-        # (verified locally: a single-warning finding scored 98/100 but still
-        # exited 0 under the default). `warning` is the level that actually
-        # gates on "not 100/100".
-        # A cold runner never reuses its cache, and building it takes ~130s versus
-        # ~10s without, which put the lint phase on the 300s timeout.
         env:
           REACT_DOCTOR_NO_CACHE: '1'
         run: cd app/panes && bunx react-doctor . -y --blocking warning --no-color
@@ -248,8 +399,6 @@ jobs:
   ios-checks:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
-    # macos-26 (NOT macos-latest): iOS 26 SDK + Icon Composer actool need Xcode 26.5,
-    # and macos-latest may still resolve to macOS 15 / Xcode 26.3.
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
@@ -268,8 +417,6 @@ jobs:
         run: cd app/mobile/src-tauri && cargo check --lib --target aarch64-apple-ios-sim
       - name: Cargo clippy (iOS chrome plugin)
         run: cd app/mobile/src-tauri && cargo clippy -p tauri-plugin-crowbar-chrome --target aarch64-apple-ios-sim -- -D warnings
-      # The plugin's Package.swift depends on .tauri/tauri-api, which the cargo
-      # build above generates, so this must run after it.
       - name: Swift unit tests (plugin)
         run: |
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
@@ -291,6 +438,16 @@ jobs:
       - go-checks
       - go-macos
       - go-lint
+      - cross-folder
+      - rabbyte-checks
+      - runtime-checks
+      - extension-git
+      - user-flows
+      - versions
+      - budgets
+      - fuzz-short
+      - migration
+      - kill-at-every-write
       - frontend-checks
       - website-checks
       - ios-checks
