@@ -1,122 +1,28 @@
-import { useCallback, useState } from 'react'
-import {
-  deleteMessage,
-  deleteThread,
-  editMessage,
-  openThread,
-  replyToThread,
-  setThreadResolved,
-} from '../api/review-api'
-import type { OpenThreadInput } from '../api/review-api'
+import { useCallback, useMemo, useState } from 'react'
+import { buildThreadActions } from '../lib/review-thread-actions'
+import type { IdentityDto } from '../types/identity-dto'
+import type { ReviewThreadError } from '../types/review-thread-error'
 import { resolveIdentity, useCurrentIdentity } from './use-current-identity'
 
-export interface ReviewThreadError {
-  threadId?: string
-  msg: string
+async function authorOf(wsId: string, known: IdentityDto | null): Promise<string | undefined> {
+  const identity = known ?? (await resolveIdentity(wsId))
+  return identity?.login || identity?.displayName || undefined
 }
-
-export type NewThreadInput = Omit<OpenThreadInput, 'author' | 'isAgent'>
 
 export function useReviewThreadActions(wsId: string) {
   const identity = useCurrentIdentity(wsId)
   const [error, setError] = useState<ReviewThreadError | null>(null)
 
-  const resolveAuthor = useCallback(async () => {
-    const id = identity ?? (await resolveIdentity(wsId))
-    return id?.login || id?.displayName || undefined
-  }, [identity, wsId])
-
+  const actions = useMemo(
+    () =>
+      buildThreadActions({
+        wsId,
+        resolveAuthor: () => authorOf(wsId, identity),
+        fail: setError,
+      }),
+    [wsId, identity],
+  )
   const clearError = useCallback(() => setError(null), [])
 
-  const postThread = useCallback(
-    async (input: NewThreadInput): Promise<boolean> => {
-      setError(null)
-      try {
-        const author = await resolveAuthor()
-        await openThread(wsId, { ...input, author, isAgent: false })
-        return true
-      } catch {
-        setError({ msg: 'Failed to post comment' })
-        return false
-      }
-    },
-    [resolveAuthor, wsId],
-  )
-
-  const reply = useCallback(
-    async (threadId: string, body: string) => {
-      setError(null)
-      try {
-        const author = await resolveAuthor()
-        await replyToThread(wsId, threadId, { author, isAgent: false, body })
-      } catch {
-        setError({ threadId, msg: 'Failed to post reply' })
-      }
-    },
-    [resolveAuthor, wsId],
-  )
-
-  const resolve = useCallback(
-    async (threadId: string) => {
-      await setThreadResolved(wsId, threadId, true)
-    },
-    [wsId],
-  )
-
-  const reopen = useCallback(
-    async (threadId: string) => {
-      await setThreadResolved(wsId, threadId, false)
-    },
-    [wsId],
-  )
-
-  const edit = useCallback(
-    async (threadId: string, messageId: string, body: string) => {
-      setError(null)
-      try {
-        await editMessage(wsId, threadId, messageId, body)
-      } catch (err) {
-        setError({ threadId, msg: 'Failed to edit comment' })
-        throw err
-      }
-    },
-    [wsId],
-  )
-
-  const removeMessage = useCallback(
-    async (threadId: string, messageId: string) => {
-      setError(null)
-      try {
-        await deleteMessage(wsId, threadId, messageId)
-      } catch {
-        setError({ threadId, msg: 'Failed to delete comment' })
-      }
-    },
-    [wsId],
-  )
-
-  const removeThread = useCallback(
-    async (threadId: string) => {
-      setError(null)
-      try {
-        await deleteThread(wsId, threadId)
-      } catch {
-        setError({ threadId, msg: 'Failed to delete thread' })
-      }
-    },
-    [wsId],
-  )
-
-  return {
-    identity,
-    error,
-    clearError,
-    postThread,
-    reply,
-    resolve,
-    reopen,
-    edit,
-    removeMessage,
-    removeThread,
-  }
+  return { identity, error, clearError, ...actions }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isImagePath } from '@/review/utils/image-path'
+import { isImagePath } from '@/review/lib/image-path'
 
 describe('isImagePath', () => {
   it.each([

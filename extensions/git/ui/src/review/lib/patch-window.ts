@@ -1,3 +1,6 @@
+import type { WindowInput } from '../types/window-input'
+import type { WindowPlan } from '../types/window-plan'
+
 const LOOKAHEAD_FILES = 6
 
 const EVICT_BEYOND_FILES = 20
@@ -8,20 +11,6 @@ export const MAX_MATERIALIZED_LINES = 60_000
 
 export const PATCH_LINE_CAP = 20_000
 
-export interface WindowInput {
-  visible: { first: number; last: number }
-  total: number
-  materialized: readonly string[]
-  paths: readonly string[]
-  lineCounts: Readonly<Record<string, number>>
-  viewed?: ReadonlySet<string>
-}
-
-export interface WindowPlan {
-  fetch: string[]
-  evict: string[]
-}
-
 interface Candidate {
   path: string
   index: number
@@ -29,64 +18,46 @@ interface Candidate {
   held: boolean
 }
 
-const EMPTY_PLAN: WindowPlan = { fetch: [], evict: [] }
+interface Viewport {
+  first: number
+  last: number
+}
+
+interface Budget {
+  files: number
+  lines: number
+}
+
+interface HeldSplit {
+  candidates: Candidate[]
+  evict: string[]
+}
 
 export function planWindow(input: WindowInput): WindowPlan {
   const count = Math.min(input.total, input.paths.length)
-  if (count <= 0) return { ...EMPTY_PLAN }
+  if (count <= 0) return { fetch: [], evict: [] }
 
   const indexOf = buildIndex(input.paths, count)
-  const { first, last } = clampViewport(input.visible, count)
+  const viewport = clampViewport(input.visible, count)
   const held = new Set(input.materialized)
+  const split = splitHeld(held, indexOf, viewport, input.viewed)
+  const candidates = [...split.candidates, ...incomingCandidates(input, held, viewport, count)]
 
-  const evict = [...held].filter((p) => !indexOf.has(p))
-  const viewed = input.viewed
-
-  const candidates: Candidate[] = []
-  for (const path of held) {
-    const index = indexOf.get(path)
-    if (index === undefined) continue
-    if (viewed?.has(path)) {
-      evict.push(path)
-      continue
-    }
-    const distance = distanceFrom(index, first, last)
-    if (distance > EVICT_BEYOND_FILES) {
-      evict.push(path)
-      continue
-    }
-    candidates.push({ path, index, distance, held: true })
-  }
-  for (let index = bandStart(first); index <= bandEnd(last, count); index++) {
-    const path = input.paths[index]
-    if (held.has(path) || viewed?.has(path)) continue
-    candidates.push({ path, index, distance: distanceFrom(index, first, last), held: false })
-  }
-
-  const dropped = new Set(applyBudgets(candidates, input.lineCounts))
-  for (const c of dropped) {
-    if (c.held) evict.push(c.path)
-  }
-
+  const dropped = shedOverBudget(candidates, input.lineCounts)
   const fetch = candidates.filter((c) => !c.held && !dropped.has(c))
+  const shed = candidates.filter((c) => c.held && dropped.has(c)).map((c) => c.path)
   return {
     fetch: fetch.sort(byNearestFirst).map((c) => c.path),
-    evict: sortEvictions(evict, indexOf, first, last),
+    evict: sortEvictions([...split.evict, ...shed], indexOf, viewport),
   }
 }
 
 function buildIndex(paths: readonly string[], count: number): Map<string, number> {
-  const indexOf = new Map<string, number>()
-  for (let i = 0; i < count; i++) {
-    if (!indexOf.has(paths[i])) indexOf.set(paths[i], i)
-  }
-  return indexOf
+  const firstSeenLast = paths.slice(0, count).map((path, i) => [path, i] as const)
+  return new Map(firstSeenLast.reverse())
 }
 
-function clampViewport(
-  visible: { first: number; last: number },
-  count: number,
-): { first: number; last: number } {
+function clampViewport(visible: Viewport, count: number): Viewport {
   const first = clamp(visible.first, 0, count - 1)
   return { first, last: Math.max(first, clamp(visible.last, 0, count - 1)) }
 }
@@ -96,37 +67,77 @@ function clamp(n: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, Math.trunc(n)))
 }
 
-function bandStart(first: number): number {
-  return Math.max(0, first - LOOKAHEAD_FILES)
-}
-
-function bandEnd(last: number, count: number): number {
-  return Math.min(count - 1, last + LOOKAHEAD_FILES)
-}
-
-function distanceFrom(index: number, first: number, last: number): number {
-  if (index < first) return first - index
-  if (index > last) return index - last
+function distanceFrom(index: number, viewport: Viewport): number {
+  if (index < viewport.first) return viewport.first - index
+  if (index > viewport.last) return index - viewport.last
   return 0
 }
 
-function applyBudgets(
+function heldCandidate(path: string, index: number, viewport: Viewport): Candidate {
+  return { path, index, distance: distanceFrom(index, viewport), held: true }
+}
+
+function incomingCandidate(path: string, index: number, viewport: Viewport): Candidate {
+  return { path, index, distance: distanceFrom(index, viewport), held: false }
+}
+
+function splitHeld(
+  held: ReadonlySet<string>,
+  indexOf: ReadonlyMap<string, number>,
+  viewport: Viewport,
+  viewed: ReadonlySet<string> | undefined,
+): HeldSplit {
+  const unindexed = [...held].filter((path) => !indexOf.has(path))
+  const indexed = [...held].flatMap((path) => {
+    const index = indexOf.get(path)
+    return index === undefined ? [] : [heldCandidate(path, index, viewport)]
+  })
+  const unwanted = (c: Candidate) => viewed?.has(c.path) === true || c.distance > EVICT_BEYOND_FILES
+  return {
+    candidates: indexed.filter((c) => !unwanted(c)),
+    evict: [...unindexed, ...indexed.filter(unwanted).map((c) => c.path)],
+  }
+}
+
+function incomingCandidates(
+  input: WindowInput,
+  held: ReadonlySet<string>,
+  viewport: Viewport,
+  count: number,
+): Candidate[] {
+  const from = Math.max(0, viewport.first - LOOKAHEAD_FILES)
+  const to = Math.min(count - 1, viewport.last + LOOKAHEAD_FILES)
+  return input.paths
+    .slice(from, to + 1)
+    .map((path, offset) => incomingCandidate(path, from + offset, viewport))
+    .filter((c) => !held.has(c.path) && !input.viewed?.has(c.path))
+}
+
+function shedOverBudget(
   candidates: readonly Candidate[],
   lineCounts: Readonly<Record<string, number>>,
-): Candidate[] {
-  const order = [...candidates].sort(byFurthestFirst)
-  let files = candidates.length
-  let lines = candidates.reduce((sum, c) => sum + linesOf(c, lineCounts), 0)
+): ReadonlySet<Candidate> {
+  const furthest = [...candidates].sort(byFurthestFirst).filter((c) => c.distance > 0)
+  const total = {
+    files: candidates.length,
+    lines: candidates.reduce((sum, c) => sum + linesOf(c, lineCounts), 0),
+  }
+  return new Set(furthest.slice(0, countToShed(furthest, total, lineCounts)))
+}
 
-  const dropped: Candidate[] = []
-  for (const c of order) {
-    if (files <= MAX_MATERIALIZED_FILES && lines <= MAX_MATERIALIZED_LINES) break
-    if (c.distance === 0) continue
-    dropped.push(c)
+function countToShed(
+  furthest: readonly Candidate[],
+  total: Budget,
+  lineCounts: Readonly<Record<string, number>>,
+): number {
+  let files = total.files
+  let lines = total.lines
+  for (const [shed, c] of furthest.entries()) {
+    if (files <= MAX_MATERIALIZED_FILES && lines <= MAX_MATERIALIZED_LINES) return shed
     files--
     lines -= linesOf(c, lineCounts)
   }
-  return dropped
+  return furthest.length
 }
 
 function linesOf(c: Candidate, lineCounts: Readonly<Record<string, number>>): number {
@@ -144,15 +155,15 @@ function byFurthestFirst(a: Candidate, b: Candidate): number {
 function sortEvictions(
   paths: readonly string[],
   indexOf: ReadonlyMap<string, number>,
-  first: number,
-  last: number,
+  viewport: Viewport,
 ): string[] {
+  const distanceOf = (path: string) => {
+    const index = indexOf.get(path)
+    return index === undefined ? Infinity : distanceFrom(index, viewport)
+  }
   return [...paths].sort((a, b) => {
-    const ia = indexOf.get(a)
-    const ib = indexOf.get(b)
-    const da = ia === undefined ? Infinity : distanceFrom(ia, first, last)
-    const db = ib === undefined ? Infinity : distanceFrom(ib, first, last)
+    const [da, db] = [distanceOf(a), distanceOf(b)]
     if (da !== db) return db - da
-    return (ia ?? 0) - (ib ?? 0)
+    return (indexOf.get(a) ?? 0) - (indexOf.get(b) ?? 0)
   })
 }

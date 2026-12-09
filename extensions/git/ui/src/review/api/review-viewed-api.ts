@@ -1,7 +1,6 @@
 import type { ViewedChange } from '@/frame/viewed-change'
+import type { ViewedMap } from '../types/viewed-map'
 import { callGit, GIT_ACTION } from './git-call'
-
-export type ViewedMap = Record<string, string>
 
 export async function getViewed(wsId: string): Promise<ViewedMap> {
   const raw = await callGit<ViewedMap | null>(GIT_ACTION.viewed, { workspace: wsId })

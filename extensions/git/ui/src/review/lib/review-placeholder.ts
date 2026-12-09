@@ -1,36 +1,42 @@
 import { parsePatchFiles } from '@pierre/diffs'
 import type { ChangeTypes, FileDiffMetadata, Hunk } from '@pierre/diffs'
-import { isImagePath } from '../utils/image-path'
-import type { FileOutline, HunkShape } from '../api/review-window-api'
+import type { FileOutline } from '../types/file-outline'
+import type { GitDiff } from '../types/git-diff'
+import type { HunkShape } from '../types/hunk-shape'
+import type { ReviewFileEntry } from '../types/review-file-entry'
+import { isImagePath } from './image-path'
 import { PATCH_LINE_CAP } from './patch-window'
-import type { GitDiff } from '../types/git-types'
 
-type ReviewFileKind = 'diff' | 'image' | 'binary'
+const FNV_OFFSET_BASIS = 0x811c9dc5
 
-export interface ReviewFileEntry {
-  path: string
-  kind: ReviewFileKind
-  file: GitDiff
-  outline?: FileOutline
+const FNV_PRIME = 0x01000193
+
+const PATH_SEPARATOR_MIX = 0x2f
+
+const SIGNATURE_RADIX = 36
+
+interface HunkCursor {
+  unified: number
+  split: number
+  additions: number
+  deletions: number
+  oldEnd: number
 }
 
 export function partitionReviewFiles(
   files: readonly GitDiff[],
   outline: readonly FileOutline[],
 ): ReviewFileEntry[] {
-  const byPath = new Map<string, FileOutline>()
-  for (const entry of outline) {
-    if (!byPath.has(entry.path)) byPath.set(entry.path, entry)
-  }
+  const byPath = new Map(outline.map((entry) => [entry.path, entry] as const).reverse())
+  return files.map((file) => entryOf(file, byPath.get(file.file_path)))
+}
 
-  return files.map((file) => {
-    const path = file.file_path
-    const shape = byPath.get(path)
-    const binary = shape?.isBinary ?? file.is_binary ?? false
-    if (!binary) return { path, kind: 'diff', file, outline: shape }
-    const image = file.is_image ?? isImagePath(path)
-    return { path, kind: image ? 'image' : 'binary', file, outline: shape }
-  })
+function entryOf(file: GitDiff, shape: FileOutline | undefined): ReviewFileEntry {
+  const path = file.file_path
+  const binary = shape?.isBinary ?? file.is_binary ?? false
+  if (!binary) return { path, kind: 'diff', file, outline: shape }
+  const image = file.is_image ?? isImagePath(path)
+  return { path, kind: image ? 'image' : 'binary', file, outline: shape }
 }
 
 export function buildPlaceholderFileDiff(
@@ -38,20 +44,10 @@ export function buildPlaceholderFileDiff(
   outline: FileOutline | undefined,
 ): FileDiffMetadata {
   const shapes = outline?.hunks ?? []
-  const additions = countOf(file.additions)
-  const deletions = countOf(file.deletions)
-  const hunks = trimToPatchCap(
+  const shaped = trimToPatchCap(
     buildPlaceholderHunks(shapes, distributeContext(shapes, file.deletions)),
   )
-
-  const room = PATCH_LINE_CAP - sumBy(hunks, (h) => h.unifiedLineCount)
-  if (outline?.isPartial && room > 0) {
-    const missingAdditions = Math.max(0, additions - sumBy(hunks, (h) => h.additionLines))
-    const missingDeletions = Math.max(0, deletions - sumBy(hunks, (h) => h.deletionLines))
-    if (missingAdditions + missingDeletions > 0) {
-      hunks.push(reserveAtMost(buildTailHunk(hunks, missingAdditions, missingDeletions), room))
-    }
-  }
+  const hunks = withTailHunk(shaped, file, outline)
 
   const name = outline?.path ?? file.file_path
   const prevName = outline?.oldPath ?? file.old_path
@@ -68,14 +64,27 @@ export function buildPlaceholderFileDiff(
   }
 }
 
+function withTailHunk(hunks: Hunk[], file: GitDiff, outline: FileOutline | undefined): Hunk[] {
+  const room = PATCH_LINE_CAP - sumBy(hunks, (h) => h.unifiedLineCount)
+  if (!outline?.isPartial || room <= 0) return hunks
+  const missingAdditions = Math.max(
+    0,
+    countOf(file.additions) - sumBy(hunks, (h) => h.additionLines),
+  )
+  const missingDeletions = Math.max(
+    0,
+    countOf(file.deletions) - sumBy(hunks, (h) => h.deletionLines),
+  )
+  if (missingAdditions + missingDeletions <= 0) return hunks
+  return [...hunks, reserveAtMost(buildTailHunk(hunks, missingAdditions, missingDeletions), room)]
+}
+
 function countOf(value: number | undefined): number {
   return typeof value === 'number' && value > 0 ? value : 0
 }
 
 function sumBy<T>(items: readonly T[], of: (item: T) => number): number {
-  let total = 0
-  for (const item of items) total += of(item)
-  return total
+  return items.reduce((total, item) => total + of(item), 0)
 }
 
 function changeTypeOf(file: GitDiff): ChangeTypes {
@@ -119,48 +128,43 @@ function distributeContext(shapes: readonly HunkShape[], deletions = -1): number
 }
 
 function buildPlaceholderHunks(shapes: readonly HunkShape[], context: readonly number[]): Hunk[] {
-  const hunks: Hunk[] = []
-  let unifiedLineStart = 0
-  let splitLineStart = 0
-  let additionLineIndex = 0
-  let deletionLineIndex = 0
-  let previousOldEnd = 1
+  const cursor: HunkCursor = { unified: 0, split: 0, additions: 0, deletions: 0, oldEnd: 1 }
+  return shapes.map((shape, i) => nextHunk(cursor, shape, context[i] ?? 0))
+}
 
-  for (let i = 0; i < shapes.length; i++) {
-    const shape = shapes[i]
-    const shared = Math.min(context[i] ?? 0, shape.oldLines, shape.newLines)
-    const additionLines = shape.newLines - shared
-    const deletionLines = shape.oldLines - shared
-
-    hunks.push({
-      collapsedBefore: Math.max(0, shape.oldStart - previousOldEnd),
-      additionStart: shape.newStart,
-      additionCount: shape.newLines,
-      additionLines,
-      additionLineIndex,
-      deletionStart: shape.oldStart,
-      deletionCount: shape.oldLines,
-      deletionLines,
-      deletionLineIndex,
-      hunkContent: [],
-      hunkSpecs: `@@ -${shape.oldStart},${shape.oldLines} +${shape.newStart},${shape.newLines} @@`,
-      splitLineStart,
-      splitLineCount: shared + Math.max(additionLines, deletionLines),
-      unifiedLineStart,
-      unifiedLineCount: shared + additionLines + deletionLines,
-      noEOFCRDeletions: false,
-      noEOFCRAdditions: false,
-    })
-
-    const last = hunks[hunks.length - 1]
-    unifiedLineStart += last.unifiedLineCount
-    splitLineStart += last.splitLineCount
-    additionLineIndex += shape.newLines
-    deletionLineIndex += shape.oldLines
-    previousOldEnd = shape.oldStart + shape.oldLines
+function nextHunk(cursor: HunkCursor, shape: HunkShape, context: number): Hunk {
+  const shared = Math.min(context, shape.oldLines, shape.newLines)
+  const additionLines = shape.newLines - shared
+  const deletionLines = shape.oldLines - shared
+  const hunk: Hunk = {
+    collapsedBefore: Math.max(0, shape.oldStart - cursor.oldEnd),
+    additionStart: shape.newStart,
+    additionCount: shape.newLines,
+    additionLines,
+    additionLineIndex: cursor.additions,
+    deletionStart: shape.oldStart,
+    deletionCount: shape.oldLines,
+    deletionLines,
+    deletionLineIndex: cursor.deletions,
+    hunkContent: [],
+    hunkSpecs: `@@ -${shape.oldStart},${shape.oldLines} +${shape.newStart},${shape.newLines} @@`,
+    splitLineStart: cursor.split,
+    splitLineCount: shared + Math.max(additionLines, deletionLines),
+    unifiedLineStart: cursor.unified,
+    unifiedLineCount: shared + additionLines + deletionLines,
+    noEOFCRDeletions: false,
+    noEOFCRAdditions: false,
   }
+  advance(cursor, shape, hunk)
+  return hunk
+}
 
-  return hunks
+function advance(cursor: HunkCursor, shape: HunkShape, hunk: Hunk): void {
+  cursor.unified += hunk.unifiedLineCount
+  cursor.split += hunk.splitLineCount
+  cursor.additions += shape.newLines
+  cursor.deletions += shape.oldLines
+  cursor.oldEnd = shape.oldStart + shape.oldLines
 }
 
 function buildTailHunk(hunks: readonly Hunk[], additions: number, deletions: number): Hunk {
@@ -199,25 +203,24 @@ export function parseSingleFilePatch(
   cacheKey: string,
 ): FileDiffMetadata | undefined {
   try {
-    for (const parsed of parsePatchFiles(patch, cacheKey)) {
-      const file = parsed.files[0]
-      if (file != null) return file
-    }
+    return parsePatchFiles(patch, cacheKey)
+      .flatMap((parsed) => parsed.files)
+      .at(0)
   } catch {
     return undefined
   }
-  return undefined
+}
+
+function mixHash(hash: number, code: number): number {
+  return Math.imul(hash ^ code, FNV_PRIME)
+}
+
+function hashText(seed: number, text: string): number {
+  const codes = Array.from({ length: text.length }, (_, i) => text.charCodeAt(i))
+  return mixHash(codes.reduce(mixHash, seed), PATH_SEPARATOR_MIX)
 }
 
 export function signatureOf(paths: readonly string[]): string {
-  let hash = 0x811c9dc5
-  for (const path of paths) {
-    for (let i = 0; i < path.length; i++) {
-      hash ^= path.charCodeAt(i)
-      hash = Math.imul(hash, 0x01000193)
-    }
-    hash ^= 0x2f
-    hash = Math.imul(hash, 0x01000193)
-  }
-  return `${paths.length}:${(hash >>> 0).toString(36)}`
+  const hash = paths.reduce(hashText, FNV_OFFSET_BASIS)
+  return `${paths.length}:${(hash >>> 0).toString(SIGNATURE_RADIX)}`
 }

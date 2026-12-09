@@ -1,4 +1,4 @@
-import type { GitCommit } from '../types/git-types'
+import type { GitCommit } from '../types/git-commit'
 import { callGit, GIT_ACTION } from './git-call'
 
 const DEFAULT_LOG_LIMIT = 50

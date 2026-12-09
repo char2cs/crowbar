@@ -1,4 +1,4 @@
-const IMAGE_EXTENSIONS: ReadonlySet<string> = new Set([
+const IMAGE_EXTENSIONS: readonly string[] = [
   'png',
   'jpg',
   'jpeg',
@@ -11,9 +11,9 @@ const IMAGE_EXTENSIONS: ReadonlySet<string> = new Set([
   'apng',
   'tif',
   'tiff',
-])
+]
 
 export function isImagePath(path: string): boolean {
   const extension = path.split(/[?#]/)[0]?.split('.').pop()?.toLowerCase() ?? ''
-  return IMAGE_EXTENSIONS.has(extension)
+  return IMAGE_EXTENSIONS.includes(extension)
 }

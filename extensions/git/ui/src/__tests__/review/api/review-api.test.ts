@@ -6,10 +6,10 @@ import {
   editMessage,
   getReviewFiles,
   listThreads,
-  mapThread,
   openThread,
+  reopenThread,
   replyToThread,
-  setThreadResolved,
+  resolveThread,
 } from '@/review/api/review-api'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
@@ -43,18 +43,21 @@ beforeEach(() => {
   requestMock.mockReset()
 })
 
-describe('mapThread', () => {
-  it('maps the wire thread: status to isResolved, left/right to old/new, messages in order', () => {
-    const result = mapThread(
-      wireThread({
-        side: 'left',
-        status: 'resolved',
-        messages: [
-          { id: 'm0', author: 'char2cs', isAgent: false, body: 'hi', createdAt: 'c0' },
-          { id: 'm1', author: 'claude', isAgent: true, body: 'done', createdAt: 'c1' },
-        ],
-      }) as never,
-    )
+async function mapped(overrides: Record<string, unknown> = {}) {
+  requestMock.mockResolvedValueOnce([wireThread(overrides)])
+  return (await listThreads('ws-1'))[0]
+}
+
+describe('listThreads mapping', () => {
+  it('maps the wire thread: status to isResolved, left/right to old/new, messages in order', async () => {
+    const result = await mapped({
+      side: 'left',
+      status: 'resolved',
+      messages: [
+        { id: 'm0', author: 'char2cs', isAgent: false, body: 'hi', createdAt: 'c0' },
+        { id: 'm1', author: 'claude', isAgent: true, body: 'done', createdAt: 'c1' },
+      ],
+    })
 
     expect(result).toMatchObject({
       id: 't1',
@@ -72,43 +75,41 @@ describe('mapThread', () => {
   it.each([
     ['right', 'new'],
     ['left', 'old'],
-  ])('reads wire side %s as %s', (wire, side) => {
-    expect(mapThread(wireThread({ side: wire }) as never).side).toBe(side)
+  ])('reads wire side %s as %s', async (wire, side) => {
+    expect((await mapped({ side: wire })).side).toBe(side)
   })
 
   it.each([
     ['open', false],
     ['resolved', true],
-  ])('derives isResolved from status %s', (status, resolved) => {
-    expect(mapThread(wireThread({ status }) as never).isResolved).toBe(resolved)
+  ])('derives isResolved from status %s', async (status, resolved) => {
+    expect((await mapped({ status })).isResolved).toBe(resolved)
   })
 
-  it('falls back startLine and endLine to the line when the wire sends 0', () => {
-    const result = mapThread(wireThread({ lineNumber: 5, startLine: 0, endLine: 0 }) as never)
+  it('falls back startLine and endLine to the line when the wire sends 0', async () => {
+    const result = await mapped({ lineNumber: 5, startLine: 0, endLine: 0 })
 
     expect([result.lineNumber, result.startLine, result.endLine]).toEqual([5, 5, 5])
   })
 
-  it('yields no messages when the wire sends null', () => {
-    expect(mapThread(wireThread({ messages: null }) as never).messages).toEqual([])
+  it('yields no messages when the wire sends null', async () => {
+    expect((await mapped({ messages: null })).messages).toEqual([])
   })
 
-  it('carries attribution and the avatar, and leaves them undefined when empty', () => {
-    const attributed = mapThread(
-      wireThread({
-        messages: [
-          {
-            id: 'm0',
-            isAgent: true,
-            body: 'x',
-            createdAt: 'c0',
-            providerId: 'zeta-cli',
-            chatId: 'chat-1',
-            avatarUrl: 'data:image/png;base64,AA',
-          },
-        ],
-      }) as never,
-    )
+  it('carries attribution and the avatar, and leaves them undefined when empty', async () => {
+    const attributed = await mapped({
+      messages: [
+        {
+          id: 'm0',
+          isAgent: true,
+          body: 'x',
+          createdAt: 'c0',
+          providerId: 'zeta-cli',
+          chatId: 'chat-1',
+          avatarUrl: 'data:image/png;base64,AA',
+        },
+      ],
+    })
     expect(attributed.messages[0]).toMatchObject({
       author: null,
       providerId: 'zeta-cli',
@@ -116,13 +117,11 @@ describe('mapThread', () => {
       avatarUrl: 'data:image/png;base64,AA',
     })
 
-    const bare = mapThread(
-      wireThread({
-        messages: [
-          { id: 'm0', isAgent: false, body: 'x', createdAt: 'c0', providerId: '', chatId: '' },
-        ],
-      }) as never,
-    )
+    const bare = await mapped({
+      messages: [
+        { id: 'm0', isAgent: false, body: 'x', createdAt: 'c0', providerId: '', chatId: '' },
+      ],
+    })
     expect(bare.messages[0].providerId).toBeUndefined()
     expect(bare.messages[0].chatId).toBeUndefined()
     expect(bare.messages[0].avatarUrl).toBeUndefined()
@@ -202,21 +201,21 @@ describe('review-api requests', () => {
     })
   })
 
-  it.each([true, false])(
-    'setThreadResolved sends resolved=%s and maps the answer',
-    async (resolved) => {
-      requestMock.mockResolvedValueOnce(wireThread({ status: resolved ? 'resolved' : 'open' }))
+  it.each([
+    ['resolveThread', resolveThread, true],
+    ['reopenThread', reopenThread, false],
+  ])('%s sends resolved=%s and maps the answer', async (_name, run, resolved) => {
+    requestMock.mockResolvedValueOnce(wireThread({ status: resolved ? 'resolved' : 'open' }))
 
-      const thread = await setThreadResolved('ws-6', 'thread-abc', resolved)
+    const thread = await run('ws-6', 'thread-abc')
 
-      expect(requestMock).toHaveBeenCalledWith('git.review-resolve', {
-        workspace: 'ws-6',
-        thread: 'thread-abc',
-        resolved,
-      })
-      expect(thread.isResolved).toBe(resolved)
-    },
-  )
+    expect(requestMock).toHaveBeenCalledWith('git.review-resolve', {
+      workspace: 'ws-6',
+      thread: 'thread-abc',
+      resolved,
+    })
+    expect(thread.isResolved).toBe(resolved)
+  })
 
   it('deleteThread asks git.review-delete-thread', async () => {
     requestMock.mockResolvedValueOnce(null)

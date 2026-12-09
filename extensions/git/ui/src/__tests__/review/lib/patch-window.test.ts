@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { planWindow } from '@/review/lib/patch-window'
-import type { WindowInput } from '@/review/lib/patch-window'
+import type { WindowInput } from '@/review/types/window-input'
 
 const MAX_MATERIALIZED_FILES = 40
 

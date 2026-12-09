@@ -1,6 +1,11 @@
-import type { ReviewMessage, ReviewThread } from '../types/review-thread'
+import type { DiffScope } from '../types/diff-scope'
+import type { OpenThreadInput } from '../types/open-thread-input'
+import type { ReplyToThreadInput } from '../types/reply-to-thread-input'
+import type { ReviewFileSummary } from '../types/review-file-summary'
+import type { ReviewMessage } from '../types/review-message'
+import type { ReviewThread } from '../types/review-thread'
 import { callGit, GIT_ACTION } from './git-call'
-import { DIFF_VIEW, diffArgs, type DiffScope } from './review-window-api'
+import { DIFF_VIEW, diffArgs } from './review-window-api'
 
 type WireSide = 'left' | 'right'
 
@@ -31,40 +36,34 @@ const SIDE_TO_WIRE: Record<ReviewThread['side'], WireSide> = { old: 'left', new:
 
 const SIDE_FROM_WIRE: Record<WireSide, ReviewThread['side']> = { left: 'old', right: 'new' }
 
-function mapMessage(m: WireMessage): ReviewMessage {
+function mapMessage(message: WireMessage): ReviewMessage {
   return {
-    id: m.id,
-    author: m.author || null,
-    isAgent: m.isAgent,
-    body: m.body,
-    createdAt: m.createdAt,
-    providerId: m.providerId || undefined,
-    chatId: m.chatId || undefined,
-    avatarUrl: m.avatarUrl || undefined,
+    id: message.id,
+    author: message.author || null,
+    isAgent: message.isAgent,
+    body: message.body,
+    createdAt: message.createdAt,
+    providerId: message.providerId || undefined,
+    chatId: message.chatId || undefined,
+    avatarUrl: message.avatarUrl || undefined,
   }
 }
 
-export function mapThread(t: WireThread): ReviewThread {
+function mapThread(thread: WireThread): ReviewThread {
   return {
-    id: t.id,
-    filePath: t.filePath,
-    lineNumber: t.lineNumber,
-    startLine: t.startLine || t.lineNumber,
-    endLine: t.endLine || t.lineNumber,
-    side: SIDE_FROM_WIRE[t.side],
-    messages: (t.messages ?? []).map(mapMessage),
-    isResolved: t.status === 'resolved',
+    id: thread.id,
+    filePath: thread.filePath,
+    lineNumber: thread.lineNumber,
+    startLine: thread.startLine || thread.lineNumber,
+    endLine: thread.endLine || thread.lineNumber,
+    side: SIDE_FROM_WIRE[thread.side],
+    messages: (thread.messages ?? []).map(mapMessage),
+    isResolved: thread.status === 'resolved',
   }
 }
 
-export interface ReviewFileSummary {
-  path: string
-  old_path?: string
-  status: 'added' | 'modified' | 'deleted' | 'renamed' | 'untracked'
-  additions: number
-  deletions: number
-  uncommitted: boolean
-  staged: boolean
+async function amendThread(action: string, args: object): Promise<ReviewThread> {
+  return mapThread(await callGit<WireThread>(action, args))
 }
 
 export async function getReviewFiles(scope: DiffScope): Promise<ReviewFileSummary[]> {
@@ -75,23 +74,6 @@ export async function getReviewFiles(scope: DiffScope): Promise<ReviewFileSummar
   return raw ?? []
 }
 
-export interface OpenThreadInput {
-  filePath: string
-  line: number
-  startLine: number
-  endLine: number
-  side: 'old' | 'new'
-  author?: string
-  isAgent?: boolean
-  body: string
-}
-
-export interface ReplyToThreadInput {
-  author?: string
-  isAgent?: boolean
-  body: string
-}
-
 export async function listThreads(wsId: string): Promise<ReviewThread[]> {
   const raw = await callGit<WireThread[] | null>(GIT_ACTION.reviewList, { workspace: wsId })
   return (raw ?? []).map(mapThread)
@@ -99,13 +81,12 @@ export async function listThreads(wsId: string): Promise<ReviewThread[]> {
 
 export async function openThread(wsId: string, input: OpenThreadInput): Promise<ReviewThread> {
   const { line, side, ...rest } = input
-  const raw = await callGit<WireThread>(GIT_ACTION.reviewPost, {
+  return amendThread(GIT_ACTION.reviewPost, {
     workspace: wsId,
     ...rest,
     lineNumber: line,
     side: SIDE_TO_WIRE[side],
   })
-  return mapThread(raw)
 }
 
 export async function replyToThread(
@@ -114,25 +95,23 @@ export async function replyToThread(
   input: ReplyToThreadInput | string,
 ): Promise<ReviewThread> {
   const payload: ReplyToThreadInput = typeof input === 'string' ? { body: input } : input
-  const raw = await callGit<WireThread>(GIT_ACTION.reviewReply, {
-    workspace: wsId,
-    thread: threadId,
-    ...payload,
-  })
-  return mapThread(raw)
+  return amendThread(GIT_ACTION.reviewReply, { workspace: wsId, thread: threadId, ...payload })
 }
 
-export async function setThreadResolved(
-  wsId: string,
-  threadId: string,
-  isResolved: boolean,
-): Promise<ReviewThread> {
-  const raw = await callGit<WireThread>(GIT_ACTION.reviewResolve, {
+export async function resolveThread(wsId: string, threadId: string): Promise<ReviewThread> {
+  return amendThread(GIT_ACTION.reviewResolve, {
     workspace: wsId,
     thread: threadId,
-    resolved: isResolved,
+    resolved: true,
   })
-  return mapThread(raw)
+}
+
+export async function reopenThread(wsId: string, threadId: string): Promise<ReviewThread> {
+  return amendThread(GIT_ACTION.reviewResolve, {
+    workspace: wsId,
+    thread: threadId,
+    resolved: false,
+  })
 }
 
 export async function deleteThread(wsId: string, threadId: string): Promise<void> {
@@ -144,12 +123,11 @@ export async function deleteMessage(
   threadId: string,
   messageId: string,
 ): Promise<ReviewThread> {
-  const raw = await callGit<WireThread>(GIT_ACTION.reviewDeleteMessage, {
+  return amendThread(GIT_ACTION.reviewDeleteMessage, {
     workspace: wsId,
     thread: threadId,
     message: messageId,
   })
-  return mapThread(raw)
 }
 
 export async function editMessage(
@@ -158,11 +136,10 @@ export async function editMessage(
   messageId: string,
   body: string,
 ): Promise<ReviewThread> {
-  const raw = await callGit<WireThread>(GIT_ACTION.reviewEditMessage, {
+  return amendThread(GIT_ACTION.reviewEditMessage, {
     workspace: wsId,
     thread: threadId,
     message: messageId,
     body,
   })
-  return mapThread(raw)
 }

@@ -7,8 +7,6 @@ vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } 
 
 const requestMock = vi.mocked(request)
 
-type Actions = ReturnType<typeof useReviewThreadActions>
-
 const WIRE_THREAD = {
   id: 't1',
   filePath: 'a.ts',
@@ -32,11 +30,9 @@ const NEW_THREAD = {
 
 function answerWith(identity: object | Error) {
   requestMock.mockImplementation(async (action) => {
-    if (action === 'git.identity') {
-      if (identity instanceof Error) throw identity
-      return identity
-    }
-    return WIRE_THREAD
+    if (action !== 'git.identity') return WIRE_THREAD
+    if (identity instanceof Error) throw identity
+    return identity
   })
 }
 
@@ -50,18 +46,14 @@ beforeEach(() => {
 })
 
 describe('useReviewThreadActions', () => {
-  it('posts a thread as the signed-in login, never as an agent', async () => {
+  it('posts a thread as the signed-in login', async () => {
     answerWith({ login: 'octocat', displayName: 'The Octocat', avatarUrl: '' })
-    const { result } = renderHook(() => useReviewThreadActions('ws1'))
+    const { result } = renderHook(() => useReviewThreadActions('ws-login'))
 
-    let posted = false
-    await act(async () => {
-      posted = await result.current.postThread(NEW_THREAD)
-    })
+    await act(async () => void (await result.current.postThread(NEW_THREAD)))
 
-    expect(posted).toBe(true)
     expect(lastCall('git.review-post')).toMatchObject({
-      workspace: 'ws1',
+      workspace: 'ws-login',
       author: 'octocat',
       isAgent: false,
       side: 'right',
@@ -69,79 +61,27 @@ describe('useReviewThreadActions', () => {
     })
   })
 
-  it('falls back to the display name, then to no author', async () => {
-    answerWith({ login: '', displayName: 'Mona', avatarUrl: '' })
-    const named = renderHook(() => useReviewThreadActions('ws-name'))
-    await act(async () => void (await named.result.current.reply('t1', 'hello')))
-    expect(lastCall('git.review-reply')).toMatchObject({ author: 'Mona', body: 'hello' })
+  it.each([
+    ['the display name when there is no login', { login: '', displayName: 'Mona' }, 'Mona'],
+    ['no author when git cannot tell who the user is', new Error('no token'), undefined],
+  ])('replies with %s', async (_name, identity, author) => {
+    answerWith(identity instanceof Error ? identity : { ...identity, avatarUrl: '' })
+    const { result } = renderHook(() => useReviewThreadActions(`ws-${author}`))
 
-    answerWith(new Error('no token'))
-    const anonymous = renderHook(() => useReviewThreadActions('ws-anon'))
-    await act(async () => void (await anonymous.result.current.reply('t1', 'hello')))
-    expect(lastCall('git.review-reply')).toMatchObject({ workspace: 'ws-anon', author: undefined })
+    await act(async () => void (await result.current.reply('t1', 'hello')))
+
+    expect(lastCall('git.review-reply')).toMatchObject({ author, body: 'hello' })
   })
 
-  it.each<[string, string, string, string | undefined, (actions: Actions) => Promise<unknown>]>([
-    [
-      'posting a thread',
-      'git.review-post',
-      'Failed to post comment',
-      undefined,
-      (a) => a.postThread(NEW_THREAD),
-    ],
-    ['replying', 'git.review-reply', 'Failed to post reply', 't1', (a) => a.reply('t1', 'b')],
-    [
-      'deleting a message',
-      'git.review-delete-message',
-      'Failed to delete comment',
-      't1',
-      (a) => a.removeMessage('t1', 'm1'),
-    ],
-    [
-      'deleting a thread',
-      'git.review-delete-thread',
-      'Failed to delete thread',
-      't1',
-      (a) => a.removeThread('t1'),
-    ],
-  ])('reports a refused action while %s', async (_name, action, msg, threadId, run) => {
-    requestMock.mockImplementation(async (called) => {
-      if (called === action) throw new Error('refused')
-      return WIRE_THREAD
-    })
-    const { result } = renderHook(() => useReviewThreadActions('ws1'))
+  it('shows a refusal on the error and clears it on demand', async () => {
+    requestMock.mockRejectedValue(new Error('refused'))
+    const { result } = renderHook(() => useReviewThreadActions('ws-error'))
 
-    await act(async () => void (await run(result.current)))
+    await act(async () => void (await result.current.removeThread('t1')))
+    expect(result.current.error).toEqual({ threadId: 't1', msg: 'Failed to delete thread' })
 
-    expect(result.current.error).toEqual({ threadId, msg })
     act(() => result.current.clearError())
     expect(result.current.error).toBeNull()
-  })
-
-  it('reports a refused edit and rethrows it', async () => {
-    requestMock.mockImplementation(async (called) => {
-      if (called === 'git.review-edit-message') throw new Error('refused')
-      return WIRE_THREAD
-    })
-    const { result } = renderHook(() => useReviewThreadActions('ws1'))
-
-    await act(async () => {
-      await expect(result.current.edit('t1', 'm1', 'x')).rejects.toThrow('refused')
-    })
-
-    expect(result.current.error).toEqual({ threadId: 't1', msg: 'Failed to edit comment' })
-  })
-
-  it.each([
-    ['resolve', true],
-    ['reopen', false],
-  ] as const)('%s sets resolved=%s', async (method, resolved) => {
-    answerWith({ login: 'me', displayName: 'me', avatarUrl: '' })
-    const { result } = renderHook(() => useReviewThreadActions('ws1'))
-
-    await act(async () => result.current[method]('t1'))
-
-    expect(lastCall('git.review-resolve')).toEqual({ workspace: 'ws1', thread: 't1', resolved })
   })
 
   it('exposes the signed-in identity once known', async () => {

@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useReviewViewed } from '@/review/hooks/use-review-viewed'
 import { fileSignature } from '@/review/lib/review-viewed'
-import type { GitDiff } from '@/review/types/git-types'
+import type { GitDiff } from '@/review/types/git-diff'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
 
@@ -50,7 +50,7 @@ describe('useReviewViewed', () => {
 
     const stored = { 'a.ts': fileSignature(a), 'b.ts': fileSignature(b) }
     requestMock.mockResolvedValueOnce(stored)
-    act(() => result.current.setFilesViewed([a, b], true))
+    act(() => result.current.markViewed([a, b]))
 
     expect(result.current.viewed).toEqual(stored)
     expect(requestMock).toHaveBeenLastCalledWith('git.viewed', {
@@ -70,7 +70,7 @@ describe('useReviewViewed', () => {
     await waitFor(() => expect(result.current.loaded).toBe(true))
 
     requestMock.mockResolvedValueOnce({ 'b.ts': fileSignature(b) })
-    act(() => result.current.setFilesViewed([a], false))
+    act(() => result.current.unmarkViewed([a]))
 
     expect(result.current.viewed).toEqual({ 'b.ts': fileSignature(b) })
     expect(requestMock).toHaveBeenLastCalledWith('git.viewed', {
@@ -85,7 +85,7 @@ describe('useReviewViewed', () => {
     await waitFor(() => expect(result.current.loaded).toBe(true))
 
     requestMock.mockRejectedValueOnce(new Error('refused'))
-    act(() => result.current.setFilesViewed([a], true))
+    act(() => result.current.markViewed([a]))
     expect(result.current.viewed).toEqual({ 'a.ts': fileSignature(a) })
 
     await waitFor(() => expect(result.current.viewed).toEqual({}))

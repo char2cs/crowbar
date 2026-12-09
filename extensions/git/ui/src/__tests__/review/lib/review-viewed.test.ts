@@ -3,9 +3,10 @@ import {
   applyViewedChange,
   fileSignature,
   isFileViewed,
-  viewedChangeOf,
+  clearChange,
+  markChange,
 } from '@/review/lib/review-viewed'
-import type { GitDiff } from '@/review/types/git-types'
+import type { GitDiff } from '@/review/types/git-diff'
 
 function file(path: string, over: Partial<GitDiff> = {}): GitDiff {
   return {
@@ -47,17 +48,18 @@ describe('fileSignature', () => {
   })
 })
 
-describe('viewedChangeOf', () => {
-  it('pairs every file path with its signature', () => {
-    const files = [file('a.ts'), file('b.ts', { is_new: true })]
+describe('markChange and clearChange', () => {
+  const files = [file('a.ts'), file('b.ts', { is_new: true })]
+  const signed = [
+    { path: 'a.ts', signature: 'M||3|1' },
+    { path: 'b.ts', signature: 'A||3|1' },
+  ]
 
-    expect(viewedChangeOf(files, true)).toEqual({
-      files: [
-        { path: 'a.ts', signature: 'M||3|1' },
-        { path: 'b.ts', signature: 'A||3|1' },
-      ],
-      viewed: true,
-    })
+  it.each([
+    ['marks', markChange, true],
+    ['clears', clearChange, false],
+  ])('%s every file path with its signature', (_name, change, viewed) => {
+    expect(change(files)).toEqual({ files: signed, viewed })
   })
 })
 

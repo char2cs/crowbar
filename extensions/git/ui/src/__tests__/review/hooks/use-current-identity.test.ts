@@ -2,13 +2,13 @@ import { request } from '@crowbar/pane-sdk'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resolveIdentity, useCurrentIdentity } from '@/review/hooks/use-current-identity'
-import type { IdentityDTO } from '@/review/api/identity-api'
+import type { IdentityDto } from '@/review/types/identity-dto'
 
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
 
 const requestMock = vi.mocked(request)
 
-function identity(login: string): IdentityDTO {
+function identity(login: string): IdentityDto {
   return { login, displayName: login, avatarUrl: `https://x/${login}.png` }
 }
 

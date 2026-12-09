@@ -1,37 +1,29 @@
 import { useEffect, useState } from 'react'
-import { getIdentity, type IdentityDTO } from '../api/identity-api'
+import { getIdentity } from '../api/identity-api'
+import { deliverRead } from '../lib/deliver-read'
+import { IdentityCache } from '../lib/identity-cache'
+import { foundSink } from '../lib/loaded-sink'
+import type { IdentityDto } from '../types/identity-dto'
+import type { ReadSink } from '../types/read-sink'
 
-const cache = new Map<string, IdentityDTO>()
-const inFlight = new Map<string, Promise<IdentityDTO | null>>()
+const identities = new IdentityCache(getIdentity)
 
-export async function resolveIdentity(wsId: string): Promise<IdentityDTO | null> {
-  const cached = cache.get(wsId)
-  if (cached) return cached
-  const pending = inFlight.get(wsId)
-  if (pending) return pending
-  const promise = getIdentity(wsId)
-    .then((result) => {
-      cache.set(wsId, result)
-      return result
-    })
-    .catch(() => null)
-    .finally(() => inFlight.delete(wsId))
-  inFlight.set(wsId, promise)
-  return promise
+export function resolveIdentity(wsId: string): Promise<IdentityDto | null> {
+  return identities.resolve(wsId)
 }
 
-export function useCurrentIdentity(wsId: string): IdentityDTO | null {
-  const [identity, setIdentity] = useState<IdentityDTO | null>(() => cache.get(wsId) ?? null)
+function followIdentity(wsId: string, sink: ReadSink<IdentityDto | null>): () => void {
+  const watch = { cancelled: false }
+  void deliverRead(identities.resolve(wsId), sink, watch)
+  return () => {
+    watch.cancelled = true
+  }
+}
 
-  useEffect(() => {
-    let cancelled = false
-    void resolveIdentity(wsId).then((result) => {
-      if (!cancelled && result) setIdentity(result)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [wsId])
+export function useCurrentIdentity(wsId: string): IdentityDto | null {
+  const [identity, setIdentity] = useState<IdentityDto | null>(() => identities.cached(wsId))
+
+  useEffect(() => followIdentity(wsId, foundSink(setIdentity)), [wsId])
 
   return identity
 }

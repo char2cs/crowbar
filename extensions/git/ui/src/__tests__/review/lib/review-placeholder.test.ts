@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { FileOutline } from '@/review/api/review-window-api'
+import type { FileOutline } from '@/review/types/file-outline'
 import {
   buildPlaceholderFileDiff,
   parseSingleFilePatch,
@@ -8,7 +8,7 @@ import {
   signatureOf,
 } from '@/review/lib/review-placeholder'
 import { PATCH_LINE_CAP } from '@/review/lib/patch-window'
-import type { GitDiff } from '@/review/types/git-types'
+import type { GitDiff } from '@/review/types/git-diff'
 
 function file(path: string, over: Partial<GitDiff> = {}): GitDiff {
   return {

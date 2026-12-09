@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ReviewFileSummary } from '@/review/api/review-api'
-import { reviewFilesSummaryToChangedFiles } from '@/review/utils/review-file-summary-to-git-diff'
+import type { ReviewFileSummary } from '@/review/types/review-file-summary'
+import { reviewFilesSummaryToChangedFiles } from '@/review/lib/review-file-summary-to-git-diff'
 
 function summaryFile(
   path: string,

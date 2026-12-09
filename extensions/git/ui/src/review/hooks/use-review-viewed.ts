@@ -1,28 +1,30 @@
+import type { ViewedChange } from '@/frame/viewed-change'
 import { useCallback } from 'react'
 import { getViewed, setViewed } from '../api/review-viewed-api'
-import { applyViewedChange, viewedChangeOf } from '../lib/review-viewed'
-import type { GitDiff } from '../types/git-types'
+import { applyViewedChange, clearChange, markChange } from '../lib/review-viewed'
+import type { GitDiff } from '../types/git-diff'
+import type { ReviewViewed } from '../types/review-viewed'
+import type { ViewedMap } from '../types/viewed-map'
 import { useReviewFeed } from './use-review-feed'
 
-export interface ReviewViewed {
-  viewed: Readonly<Record<string, string>>
-  loaded: boolean
-  setFilesViewed: (files: readonly GitDiff[], value: boolean) => void
-}
-
-const NOTHING_VIEWED: Record<string, string> = {}
+const NOTHING_VIEWED: ViewedMap = {}
 
 export function useReviewViewed(wsId: string): ReviewViewed {
   const { value: viewed, loaded, replace } = useReviewFeed(wsId, getViewed, NOTHING_VIEWED)
 
-  const setFilesViewed = useCallback(
-    (files: readonly GitDiff[], value: boolean) => {
-      const change = viewedChangeOf(files, value)
+  const apply = useCallback(
+    (change: ViewedChange) => {
       replace(applyViewedChange(viewed, change))
       setViewed(wsId, change).then(replace, () => replace(viewed))
     },
     [wsId, viewed, replace],
   )
 
-  return { viewed, loaded, setFilesViewed }
+  const markViewed = useCallback((files: readonly GitDiff[]) => apply(markChange(files)), [apply])
+  const unmarkViewed = useCallback(
+    (files: readonly GitDiff[]) => apply(clearChange(files)),
+    [apply],
+  )
+
+  return { viewed, loaded, markViewed, unmarkViewed }
 }

@@ -1,3 +1,10 @@
+import type { DiffScope } from '../types/diff-scope'
+import type { FileOutline } from '../types/file-outline'
+import type { HunkShape } from '../types/hunk-shape'
+import type { ReviewPatch } from '../types/review-patch'
+import type { SearchDiffOptions } from '../types/search-diff-options'
+import type { SearchDiffResult } from '../types/search-diff-result'
+import type { SearchHit } from '../types/search-hit'
 import { callGit, GIT_ACTION } from './git-call'
 
 export const DIFF_VIEW = {
@@ -9,9 +16,19 @@ export const DIFF_VIEW = {
 
 type DiffView = (typeof DIFF_VIEW)[keyof typeof DIFF_VIEW]
 
-export interface DiffScope {
-  wsId: string
-  commit?: string
+interface WireFileOutline extends Omit<FileOutline, 'hunks'> {
+  hunks: HunkShape[] | null
+}
+
+interface WirePatch {
+  text: string
+  lines: number
+  truncated: boolean
+}
+
+interface ReviewFileSides {
+  old: string | null
+  new: string | null
 }
 
 function scopeArgs(scope: DiffScope): { workspace: string; commit?: string } {
@@ -23,42 +40,12 @@ export function diffArgs(scope: DiffScope, view: DiffView, extra: object = {}): 
   return { ...scopeArgs(scope), view, ...extra }
 }
 
-export interface HunkShape {
-  oldStart: number
-  oldLines: number
-  newStart: number
-  newLines: number
-}
-
-export interface FileOutline {
-  path: string
-  oldPath?: string
-  hunks: HunkShape[]
-  isPartial: boolean
-  isBinary: boolean
-}
-
-interface WireFileOutline extends Omit<FileOutline, 'hunks'> {
-  hunks: HunkShape[] | null
-}
-
 export async function getReviewOutline(scope: DiffScope): Promise<FileOutline[]> {
   const raw = await callGit<WireFileOutline[] | null>(
     GIT_ACTION.diff,
     diffArgs(scope, DIFF_VIEW.outline),
   )
-  return (raw ?? []).map((f) => ({ ...f, hunks: f.hunks ?? [] }))
-}
-
-export interface ReviewPatch {
-  patch: string
-  truncated: boolean
-}
-
-interface WirePatch {
-  text: string
-  lines: number
-  truncated: boolean
+  return (raw ?? []).map((file) => ({ ...file, hunks: file.hunks ?? [] }))
 }
 
 export async function getReviewPatch(
@@ -74,11 +61,6 @@ export async function getReviewPatch(
   return { patch: raw.text, truncated: raw.truncated }
 }
 
-interface ReviewFileSides {
-  old: string | null
-  new: string | null
-}
-
 export async function getReviewFileSides(
   scope: DiffScope,
   path: string,
@@ -91,22 +73,10 @@ export async function getReviewFileSides(
   )
 }
 
-export interface SearchHit {
-  path: string
-  side: 'old' | 'new'
-  lineNumber: number
-  preview: string
-}
-
-export interface SearchDiffOptions {
-  regex?: boolean
-  caseSensitive?: boolean
-  limit?: number
-}
-
-export interface SearchDiffResult {
-  hits: SearchHit[]
-  truncated: boolean
+function definedOptions(opts: SearchDiffOptions = {}): SearchDiffOptions {
+  return Object.fromEntries(
+    Object.entries(opts).filter(([, value]) => value !== undefined && value !== false),
+  )
 }
 
 export async function searchReviewDiff(
@@ -119,10 +89,4 @@ export async function searchReviewDiff(
     { ...scopeArgs(scope), query, ...definedOptions(opts) },
   )
   return { hits: raw.hits ?? [], truncated: raw.truncated ?? false }
-}
-
-function definedOptions(opts: SearchDiffOptions = {}): SearchDiffOptions {
-  return Object.fromEntries(
-    Object.entries(opts).filter(([, value]) => value !== undefined && value !== false),
-  )
 }

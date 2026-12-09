@@ -1,39 +1,11 @@
-import { useEffect, useState } from 'react'
-import { getReviewOutline, type FileOutline } from '../api/review-window-api'
-
-export interface UseReviewOutlineResult {
-  outline: FileOutline[]
-  loaded: boolean
-}
+import { getReviewOutline } from '../api/review-window-api'
+import type { FileOutline } from '../types/file-outline'
+import type { UseReviewOutlineResult } from '../types/use-review-outline-result'
+import { useScopedRead } from './use-scoped-read'
 
 const EMPTY_OUTLINE: FileOutline[] = []
 
 export function useReviewOutline(wsId: string | null, commit?: string): UseReviewOutlineResult {
-  const [outline, setOutline] = useState<FileOutline[]>(EMPTY_OUTLINE)
-  const [loaded, setLoaded] = useState(false)
-
-  const scopeKey = `${wsId ?? ''}\u0000${commit ?? ''}`
-  const [prevScope, setPrevScope] = useState(scopeKey)
-  if (prevScope !== scopeKey) {
-    setPrevScope(scopeKey)
-    setOutline(EMPTY_OUTLINE)
-    setLoaded(false)
-  }
-
-  useEffect(() => {
-    if (!wsId) return
-    let cancelled = false
-    getReviewOutline({ wsId, commit })
-      .then((next) => {
-        if (cancelled) return
-        setOutline(next)
-        setLoaded(true)
-      })
-      .catch(() => undefined)
-    return () => {
-      cancelled = true
-    }
-  }, [wsId, commit])
-
-  return { outline, loaded }
+  const { value, loaded } = useScopedRead(wsId, commit, getReviewOutline, EMPTY_OUTLINE)
+  return { outline: value, loaded }
 }

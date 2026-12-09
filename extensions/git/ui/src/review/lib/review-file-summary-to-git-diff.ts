@@ -1,5 +1,5 @@
-import type { ReviewFileSummary } from '../api/review-api'
-import type { GitDiff } from '../types/git-types'
+import type { GitDiff } from '../types/git-diff'
+import type { ReviewFileSummary } from '../types/review-file-summary'
 
 const EMPTY: GitDiff[] = []
 
