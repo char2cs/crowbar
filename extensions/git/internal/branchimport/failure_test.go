@@ -1,0 +1,127 @@
+package branchimport_test
+
+import (
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/folder"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+)
+
+type failureCase struct {
+	name        string
+	cause       error
+	holder      worktree.Holder
+	wantReason  string
+	wantActions []string
+	wantKind    guest.ErrorKind
+}
+
+func (c failureCase) run(t *testing.T) {
+	w := newWorld()
+	w.createErr[feature] = c.cause
+	w.holders[feature] = c.holder
+	key := worktreeKey(feature)
+	_, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature})
+	requireKind(t, err, c.wantKind)
+	stored := w.get(key)
+	expect(t, "phase", stored.Spec.State.Phase, folder.PhaseFailed)
+	expect(t, "reason", stored.Spec.State.Detail, c.wantReason)
+	expectDeep(t, "pushed actions", w.pushed(key), c.wantActions)
+	expectDeep(t, "operation failures", w.failed, []string{c.wantReason})
+}
+
+func TestImportFailureShapesTheRow(t *testing.T) {
+	cases := []failureCase{
+		{
+			name:        "an unexplained failure offers retry",
+			cause:       errBoom,
+			wantReason:  "boom",
+			wantActions: []string{"git.retry"},
+			wantKind:    guest.KindFailed,
+		},
+		{
+			name:        "a branch that exists",
+			cause:       &worktree.BranchExistsError{Branch: feature, Cause: errBoom},
+			wantReason:  "branch feat/x already exists",
+			wantActions: []string{"git.retry"},
+			wantKind:    guest.KindFailed,
+		},
+		{
+			name:        "a missing grant",
+			cause:       guest.NeedsApproval("process:git"),
+			wantReason:  "needs approval",
+			wantActions: []string{"git.retry"},
+			wantKind:    guest.KindNeedsApproval,
+		},
+		{
+			name:        "held by a checkout inside the Space",
+			cause:       errBoom,
+			holder:      worktree.Holder{Kind: worktree.HeldByExternal, Path: "/work/other"},
+			wantReason:  "branch feat/x is checked out at /work/other",
+			wantActions: []string{"git.detach"},
+			wantKind:    guest.KindFailed,
+		},
+		{
+			name:        "held by the main checkout",
+			cause:       errBoom,
+			holder:      worktree.Holder{Kind: worktree.HeldByHome, Path: repoPath},
+			wantReason:  "branch feat/x is checked out at /work/app",
+			wantActions: []string{"git.detach"},
+			wantKind:    guest.KindFailed,
+		},
+		{
+			name:       "held by a checkout outside the Space",
+			cause:      errBoom,
+			holder:     worktree.Holder{Kind: worktree.HeldByExternal, Path: "/home/u/other"},
+			wantReason: "held outside this Space",
+			wantKind:   guest.KindFailed,
+		},
+		{
+			name:        "held by another Crowbar workspace",
+			cause:       errBoom,
+			holder:      worktree.Holder{Kind: worktree.HeldByManaged, Path: "/home/u/.crowbar/spaces/x"},
+			wantReason:  "branch is checked out in another Crowbar workspace",
+			wantActions: []string{"git.retry"},
+			wantKind:    guest.KindFailed,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestImportRetryClearsTheRepairActions(t *testing.T) {
+	w := newWorld()
+	w.createErr[feature] = errBoom
+	key := worktreeKey(feature)
+	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature}); err == nil {
+		t.Fatal("first import succeeded")
+	}
+	delete(w.createErr, feature)
+	if _, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature}); err != nil {
+		t.Fatalf("retry: %v", err)
+	}
+	expect(t, "pushed actions", len(w.pushed(key)), 0)
+	expect(t, "phase", w.get(key).Spec.State.Phase, folder.PhaseReady)
+}
+
+func TestImportLocksAFailedHeldBranch(t *testing.T) {
+	w := newWorld()
+	w.createErr[feature] = errBoom
+	w.holders[feature] = worktree.Holder{Kind: worktree.HeldByExternal, Path: "/home/u/other"}
+	_, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature, Lock: true})
+	requireKind(t, err, guest.KindFailed)
+	expect(t, "locks", len(w.locks), 1)
+	expect(t, "locked owner", w.locks[0].Owner, worktreeKey(feature))
+}
+
+func TestImportKeepsTheFailureWhenTheFailedRowCannotBeSaved(t *testing.T) {
+	w := newWorld()
+	w.createErr[feature] = errBoom
+	w.upsertFailAt = map[string]bool{"failed": true}
+	_, err := w.service().Import(call(repoKey), provision.ImportRequest{Branch: feature})
+	requireKind(t, err, guest.KindFailed)
+	expect(t, "warnings", len(w.warnings) > 0, true)
+}
