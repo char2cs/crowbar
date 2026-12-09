@@ -14,13 +14,22 @@ when:
         name: app
         path: "${repo.app.path}"
       expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id}
-  - wait-for: {event: repo, deadline: 30s}
+    capture: {repoId: /operation/items/0/ref/id, importId: /operation/id}
+  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${importId}", /data/state: succeeded}}
+  - get:
+      action: repo.workspace.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 200}
+    capture: {rootWorkspaceId: /0/id}
   - post:
-      action: repo.folder.create
-      args: {projectId: "${space.main.id}", repoId: "${repoId}", name: Tools}
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-000000000903
+        workspaceId: "${rootWorkspaceId}"
+        provider: claude
       expect: {status: 201}
-    capture: {folderId: /folder/id}
   - post:
       action: thread.create
       args:
@@ -30,8 +39,13 @@ when:
         provider: claude
         ownWorktree: true
         branch: feature/tools
-        parentId: "${folderId}"
+        parentId: 7a130000-0000-4000-8000-000000000903
       expect: {status: 201}
+    capture: {workspaceId: /workspaceId}
+  - post:
+      action: document.put
+      args: {workspaceId: "${workspaceId}", path: notes.txt, content: alpha}
+      expect: {status: 200}
   - id: branch
     post:
       action: thread.branch
@@ -45,4 +59,4 @@ then:
   - get:
       action: repo.workspace.list
       args: {projectId: "${space.main.id}", repoId: "${repoId}"}
-      expect: {status: 200, /0/branch: widget-refactor}
+      expect: {status: 200, /2/branch: widget-refactor}
