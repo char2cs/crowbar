@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"os/exec"
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
@@ -19,6 +20,9 @@ const (
 	envSocket      = "CROWBAR_DRIVER_SOCKET"
 	envAPIBinary   = "CROWBAR_API_BIN"
 	envPanesDir    = "CROWBAR_PANES_DIR"
+	defaultXwd     = "xwd"
+	defaultWM      = "xfwm4"
+	defaultXprop   = "xprop"
 )
 
 var ErrExitedEarly = errors.New("shell: exited before the driver was ready")
@@ -48,7 +52,7 @@ func NewLauncher(
 			return variant.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
 		}
 		return variant.Shell{
-			Keys:        NewKeys(instance),
+			Keys:        NewKeys(instance, config.Timeouts.Poll, config.Timeouts.Ready),
 			Clicks:      NewClicks(instance),
 			Drags:       NewDrags(instance),
 			Menus:       NewMenus(instance),
@@ -58,6 +62,7 @@ func NewLauncher(
 			Restarter:   instance,
 			Screenshots: screenshotsOf(config, display),
 			Snapshots:   NewSnapshots(instance),
+			Supervision: NewSupervision(filepath.Join(home.Logs, logFileName), config.Timeouts.Poll, config.Timeouts.Health),
 		}, instance.Stop, nil
 	}
 }
@@ -66,10 +71,25 @@ func screenshotsOf(
 	config Config,
 	display string,
 ) variant.Screenshots {
-	if config.Xwd == "" {
+	xwd := toolOf(config.Xwd, defaultXwd)
+	if xwd == "" {
 		return nil
 	}
-	return NewScreenshots(config.Xwd, display)
+	return NewScreenshots(xwd, display)
+}
+
+func toolOf(
+	configured string,
+	fallback string,
+) string {
+	if configured != "" {
+		return configured
+	}
+	found, err := exec.LookPath(fallback)
+	if err != nil {
+		return ""
+	}
+	return found
 }
 
 func openDisplay(
@@ -87,10 +107,11 @@ func openDisplay(
 	if err != nil {
 		return "", nil, err
 	}
-	if config.WM == "" {
+	wm, xprop := toolOf(config.WM, defaultWM), toolOf(config.Xprop, defaultXprop)
+	if wm == "" || xprop == "" {
 		return display.Name(), display.Stop, nil
 	}
-	manager, err := StartWindowManager(ctx, config.WM, config.Xprop, display.Name())
+	manager, err := StartWindowManager(ctx, wm, xprop, display.Name())
 	if err != nil {
 		return "", nil, errors.Join(err, display.Stop())
 	}
