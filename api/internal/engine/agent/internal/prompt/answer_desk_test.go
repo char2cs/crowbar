@@ -1,0 +1,320 @@
+package prompt_test
+
+import (
+	"context"
+	"sync"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+)
+
+var _ port.AnswerDesk = (*prompt.AnswerDesk)(nil)
+
+const (
+	choiceOne   = "choice-1"
+	choiceTwo   = "choice-2"
+	runnerTwo   = "r2"
+	threadTwo   = "t2"
+	allowKey    = "allow"
+	allowOption = "opt-allow"
+	denyOption  = "opt-deny"
+	answered    = "allow-stdout"
+)
+
+type fakeClock struct {
+	mu     sync.Mutex
+	now    time.Time
+	budget chan time.Time
+}
+
+func newFakeClock() *fakeClock {
+	return &fakeClock{now: time.Unix(1_700_000_000, 0), budget: make(chan time.Time, 1)}
+}
+
+func (c *fakeClock) clock() prompt.AnswerClock {
+	return prompt.AnswerClock{Now: c.Now, After: c.After}
+}
+
+func (c *fakeClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+func (c *fakeClock) After(
+	time.Duration,
+) <-chan time.Time {
+	return c.budget
+}
+
+func (c *fakeClock) advance(
+	by time.Duration,
+) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(by)
+}
+
+func (c *fakeClock) expire() {
+	c.budget <- c.Now()
+}
+
+type deskWorld struct {
+	t      *testing.T
+	desk   *prompt.AnswerDesk
+	ledger *memLedger
+	clock  *fakeClock
+}
+
+func newDeskWorld(
+	t *testing.T,
+) *deskWorld {
+	t.Helper()
+	return newDeskWorldOver(t, wrapNothing)
+}
+
+func wrapNothing(
+	store *memLedger,
+) port.Ledger {
+	return store
+}
+
+func newDeskWorldOver(
+	t *testing.T,
+	over func(*memLedger) port.Ledger,
+) (
+	w *deskWorld,
+) {
+	t.Helper()
+	w = &deskWorld{t: t, ledger: &memLedger{states: map[string]ledger.State{}}, clock: newFakeClock()}
+	w.desk = prompt.NewAnswerDesk(over(w.ledger), w.clock.clock())
+	return w
+}
+
+type gatedLedger struct {
+	port.Ledger
+	entered chan struct{}
+	release chan struct{}
+	once    sync.Once
+}
+
+func newGatedLedger() *gatedLedger {
+	return &gatedLedger{entered: make(chan struct{}), release: make(chan struct{})}
+}
+
+func (g *gatedLedger) over(
+	store *memLedger,
+) port.Ledger {
+	g.Ledger = store
+	return g
+}
+
+func (g *gatedLedger) Do(
+	ctx context.Context,
+	chatID string,
+	decide func(ledger.State) ([]ledger.Row, error),
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	g.once.Do(func() { close(g.entered) })
+	<-g.release
+	return g.Ledger.Do(ctx, chatID, decide)
+}
+
+func (g *gatedLedger) waitEntered() {
+	<-g.entered
+}
+
+func (g *gatedLedger) open() {
+	close(g.release)
+}
+
+func (w *deskWorld) ask(
+	threadID string,
+	choiceID string,
+) {
+	w.t.Helper()
+	row, err := ledger.NewRow(ledger.KindAsk, "T-1", "", ledger.Ask{AskID: choiceID, Event: model.HookPermission, Kind: "permission"})
+	require.NoError(w.t, err)
+	_, _, err = w.ledger.Append(w.t.Context(), threadID, row)
+	require.NoError(w.t, err)
+}
+
+func (w *deskWorld) hold(
+	threadID string,
+	choiceID string,
+	runnerID string,
+) {
+	w.t.Helper()
+	w.ask(threadID, choiceID)
+	w.desk.Hold(port.AnswerPrompt{
+		ChoiceID: choiceID,
+		ChatID:   threadID,
+		RunnerID: runnerID,
+		Event:    model.HookPermission,
+		Keys:     model.AnswerCapability{Wait: time.Minute, Keys: []string{allowKey}},
+	})
+}
+
+func (w *deskWorld) unresolved() bool {
+	w.t.Helper()
+	state, err := w.ledger.State(w.t.Context(), threadID)
+	require.NoError(w.t, err)
+	for _, pending := range state.PendingAsks() {
+		if pending.AskID == choiceOne {
+			return true
+		}
+	}
+	return false
+}
+
+type awaited struct {
+	stdout []byte
+	err    error
+}
+
+func (w *deskWorld) await(
+	ctx context.Context,
+) (
+	out chan awaited,
+) {
+	out = make(chan awaited, 1)
+	go func() {
+		stdout, err := w.desk.Await(ctx, choiceOne)
+		out <- awaited{stdout: stdout, err: err}
+	}()
+	return out
+}
+
+func (w *deskWorld) answerOne() error {
+	return w.desk.Answer(w.t.Context(), threadID, choiceOne, []byte(answered), []string{allowOption})
+}
+
+type pendingCase struct {
+	name     string
+	decided  bool
+	threadID string
+	choiceID string
+	want     bool
+}
+
+func (tc pendingCase) check(
+	t *testing.T,
+) {
+	w := newDeskWorld(t)
+	w.hold(threadID, choiceOne, runnerOne)
+	if tc.decided {
+		require.NoError(t, w.answerOne())
+	}
+
+	held, ok := w.desk.Pending(tc.choiceID, tc.threadID)
+
+	assert.Equal(t, tc.want, ok)
+	assert.Equal(t, tc.want, held.RunnerID == runnerOne)
+}
+
+func TestAnswerDeskPendingNamesOnlyUndecidedPromptsOfItsThread(t *testing.T) {
+	cases := []pendingCase{
+		{name: "a held prompt", threadID: threadID, choiceID: choiceOne, want: true},
+		{name: "another thread", threadID: threadTwo, choiceID: choiceOne},
+		{name: "another choice", threadID: threadID, choiceID: choiceTwo},
+		{name: "a decided prompt", decided: true, threadID: threadID, choiceID: choiceOne},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func TestAnswerDeskHoldsAPromptUntilItIsDropped(t *testing.T) {
+	w := newDeskWorld(t)
+	assert.False(t, w.desk.Holds(choiceOne))
+
+	w.hold(threadID, choiceOne, runnerOne)
+	assert.True(t, w.desk.Holds(choiceOne))
+
+	w.desk.ReleaseRunner(runnerOne)
+	assert.False(t, w.desk.Holds(choiceOne))
+}
+
+func TestAnswerDeskHoldingAPromptAgainReleasesTheRelayHoldingTheFirst(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newDeskWorld(t)
+		w.hold(threadID, choiceOne, runnerOne)
+		first := w.await(t.Context())
+		synctest.Wait()
+
+		w.hold(threadID, choiceOne, runnerOne)
+		synctest.Wait()
+
+		got := <-first
+		require.NoError(t, got.err)
+		assert.Empty(t, got.stdout)
+		assert.True(t, w.desk.Holds(choiceOne))
+	})
+}
+
+func TestAnswerDeskReleaseRunnerFreesOnlyThatRunnersPrompts(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newDeskWorld(t)
+		w.hold(threadID, choiceOne, runnerOne)
+		w.hold(threadTwo, choiceTwo, runnerTwo)
+		mine := w.await(t.Context())
+		synctest.Wait()
+
+		w.desk.ReleaseRunner(runnerOne)
+		synctest.Wait()
+
+		got := <-mine
+		require.NoError(t, got.err)
+		assert.Empty(t, got.stdout)
+		assert.False(t, w.desk.Holds(choiceOne))
+		assert.True(t, w.desk.Holds(choiceTwo))
+		assert.True(t, w.unresolved(), "a dead runner's release writes nothing")
+	})
+}
+
+type abandonCase struct {
+	name        string
+	decided     bool
+	released    bool
+	wantPending bool
+}
+
+func (tc abandonCase) check(
+	t *testing.T,
+) {
+	w := newDeskWorld(t)
+	w.hold(threadID, choiceOne, runnerOne)
+	if tc.decided {
+		require.NoError(t, w.answerOne())
+	}
+	if tc.released {
+		w.desk.ReleaseRunner(runnerOne)
+	}
+
+	w.desk.Abandon(t.Context(), choiceOne)
+
+	assert.False(t, w.desk.Holds(choiceOne))
+	assert.Equal(t, tc.wantPending, w.unresolved())
+}
+
+func TestAnswerDeskAbandon(t *testing.T) {
+	cases := []abandonCase{
+		{name: "an undecided prompt closes as proceeded"},
+		{name: "a decided prompt is already closed", decided: true},
+		{name: "a prompt nobody holds is left alone", released: true, wantPending: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.check)
+	}
+}
