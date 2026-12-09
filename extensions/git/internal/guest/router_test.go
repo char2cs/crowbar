@@ -13,15 +13,16 @@ import (
 )
 
 const (
-	manifestPath   = "../../crowbar.extension.yaml"
-	actionPattern  = `(?m)^\s+- \{ id: (git\.[A-Za-z0-9.-]+),`
-	handlersBlock  = `(?s)handlers:\s*\[(.*?)\]`
-	handlerPattern = `git\.[A-Za-z0-9.-]+`
-	toolPattern    = `(?m)^\s+- name: ([a-z_]+)$`
-	eventsPattern  = `subscribe:\s*\[(.*?)\]`
-	minimumActions = 30
-	toolCount      = 8
-	eventCount     = 10
+	manifestPath    = "../../crowbar.extension.yaml"
+	actionPattern   = `(?m)^\s+- \{ id: (git\.[A-Za-z0-9.-]+),`
+	handlersBlock   = `(?s)handlers:\s*\[(.*?)\]`
+	handlerPattern  = `git\.[A-Za-z0-9.-]+`
+	schedulePattern = `(?m)^\s+- \{ id: ([a-z-]+),\s+every:`
+	toolPattern     = `(?m)^\s+- name: ([a-z_]+)$`
+	eventsPattern   = `subscribe:\s*\[(.*?)\]`
+	minimumActions  = 30
+	toolCount       = 8
+	eventCount      = 12
 )
 
 var errMigrate = errors.New("handoff failed")
@@ -67,7 +68,10 @@ func manifestEvents(text string) (names []string) {
 			names = append(names, strings.TrimSpace(name))
 		}
 	}
-	return append(names, "extension.activated", "permission.granted", "timer")
+	for _, id := range firstGroups(schedulePattern, text) {
+		names = append(names, "timer:"+id)
+	}
+	return append(names, "extension.activated", "permission.granted")
 }
 
 func echoAction(id string) guest.ActionFunc {
