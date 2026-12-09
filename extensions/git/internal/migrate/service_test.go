@@ -1,0 +1,296 @@
+package migrate_test
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
+)
+
+const (
+	spaceID     = "space-1"
+	threadID    = "thread-1"
+	turnID      = "turn-1"
+	repoKey     = "repo:/work/app"
+	worktreeKey = "repo:/work/app/wt:/work/wt/old"
+	cutAction   = "git.branch-out-cut"
+	noticeLabel = "thread.notices"
+	becoming    = "Becoming a branch after this turn"
+)
+
+type hostHandoff struct {
+	host *fake.Host
+}
+
+func (h hostHandoff) Handoff() (
+	entries []migrate.Entry,
+	err error,
+) {
+	provided, err := h.host.Migration.Handoff()
+	if err != nil {
+		return nil, err
+	}
+	for _, entry := range provided {
+		entries = append(entries, migrate.Entry{Key: entry.Name, Value: entry.Data})
+	}
+	return entries, nil
+}
+
+type hostStore struct {
+	host *fake.Host
+}
+
+func (s hostStore) Set(
+	key string,
+	value []byte,
+) error {
+	_, err := s.host.Storage.Set(key, value, nil)
+	return err
+}
+
+type hostThreads struct {
+	host    *fake.Host
+	pending map[string]string
+}
+
+func (t hostThreads) Get(id string) (
+	thread migrate.Thread,
+	found bool,
+	err error,
+) {
+	info, err := t.host.Threads.Get(id)
+	var hostErr fake.Error
+	if errors.As(err, &hostErr) && hostErr.Kind == fake.KindNotFound {
+		return migrate.Thread{}, false, nil
+	}
+	if err != nil {
+		return migrate.Thread{}, false, err
+	}
+	thread = migrate.Thread{SpaceID: info.SpaceID, PendingMove: t.pending[id]}
+	if info.LastTurn != nil {
+		thread.LastTurn = info.LastTurn.ID
+	}
+	return thread, true, nil
+}
+
+func (t hostThreads) Move(
+	thread string,
+	folder string,
+	prepare string,
+	values string,
+) error {
+	if err := t.host.Threads.Move(thread, folder, &prepare, &values); err != nil {
+		return err
+	}
+	t.pending[thread] = folder
+	return nil
+}
+
+type hostAllocator struct {
+	host *fake.Host
+}
+
+func (a hostAllocator) AllocatePath(
+	space string,
+	hint string,
+) (
+	path string,
+	err error,
+) {
+	return a.host.Folders.AllocatePath(space, hint)
+}
+
+type hostNotices struct {
+	host *fake.Host
+}
+
+func (n hostNotices) Set(
+	thread string,
+	notice migrate.Notice,
+) error {
+	stored := fake.Notice{Text: notice.Text, Tone: string(notice.Tone)}
+	if notice.TurnID != "" {
+		stored.TurnID = &notice.TurnID
+	}
+	for _, param := range notice.Params {
+		stored.Params = append(stored.Params, fake.Pair{Key: param.Key, Value: param.Value})
+	}
+	target := fake.Target{Kind: fake.TargetThread, ID: thread}
+	return n.host.Decorations.Set(target, noticeLabel, []fake.Decoration{{Notice: &stored}})
+}
+
+type testKeys struct{}
+
+func (testKeys) Root(key string) (
+	root string,
+	found bool,
+) {
+	rest, found := strings.CutPrefix(key, "repo:")
+	if !found {
+		return "", false
+	}
+	root, _, _ = strings.Cut(rest, "/wt:")
+	return root, true
+}
+
+func (testKeys) Worktree(
+	root string,
+	path string,
+) string {
+	return "repo:" + root + "/wt:" + path
+}
+
+type rig struct {
+	t       *testing.T
+	host    *fake.Host
+	threads hostThreads
+	service *migrate.Service
+}
+
+func newRig(t *testing.T) *rig {
+	t.Helper()
+	host := fake.NewHost(t.TempDir())
+	turn := fake.TurnInfo{ID: turnID}
+	host.Threads.Seed(fake.ThreadInfo{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
+	threads := hostThreads{host: host, pending: map[string]string{}}
+	return &rig{
+		t:       t,
+		host:    host,
+		threads: threads,
+		service: migrate.New(migrate.Deps{
+			Handoff:   hostHandoff{host: host},
+			Store:     hostStore{host: host},
+			Threads:   threads,
+			Allocator: hostAllocator{host: host},
+			Keys:      testKeys{},
+			Notices:   hostNotices{host: host},
+		}),
+	}
+}
+
+func (r *rig) provide(entries ...fake.HandoffEntry) {
+	r.host.Migration.Provide(entries...)
+}
+
+func (r *rig) stored(key string) (
+	value string,
+	found bool,
+) {
+	entry, found, err := r.host.Storage.Get(key)
+	if err != nil {
+		r.t.Fatalf("storage get: %v", err)
+	}
+	return string(entry.Value), found
+}
+
+func (r *rig) keys() []string {
+	keys, err := r.host.Storage.List("")
+	if err != nil {
+		r.t.Fatalf("storage list: %v", err)
+	}
+	return keys
+}
+
+func entry(
+	key string,
+	value string,
+) fake.HandoffEntry {
+	return fake.HandoffEntry{Name: key, Data: []byte(value)}
+}
+
+func requireEqual[T comparable](
+	t *testing.T,
+	got T,
+	want T,
+) {
+	t.Helper()
+	if got != want {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
+func TestRunIsIdempotent(t *testing.T) {
+	r := newRig(t)
+	r.provide(
+		entry("locks/"+worktreeKey, `{"lockOverride":true}`),
+		entry("move/"+repoKey+"/"+threadID, `{"threadId":"`+threadID+`","branch":"feat"}`),
+	)
+	for range 2 {
+		if err := r.service.Run(); err != nil {
+			t.Fatalf("run: %v", err)
+		}
+	}
+	requireEqual(t, len(r.host.Threads.Moves()), 1)
+	requireEqual(t, len(r.host.Folders.Allocations()), 1)
+	got, _ := r.stored("locks/" + worktreeKey)
+	requireEqual(t, got, `{"lockOverride":true}`)
+}
+
+func TestRunRejectsMalformedRecords(t *testing.T) {
+	cases := []struct {
+		name  string
+		entry fake.HandoffEntry
+	}{
+		{name: "lock is not JSON", entry: entry("locks/"+repoKey, `nope`)},
+		{name: "marks are not a map", entry: entry("review/"+repoKey, `[1]`)},
+		{name: "move is not JSON", entry: entry("move/"+repoKey+"/"+threadID, `nope`)},
+		{name: "move has no thread", entry: entry("move/"+repoKey+"/x", `{"branch":"feat"}`)},
+		{name: "move has no source folder", entry: entry("move/x", `{"threadId":"`+threadID+`","branch":"feat"}`)},
+		{name: "move source is not a repository", entry: entry("move/folder-1/"+threadID, `{"threadId":"`+threadID+`","branch":"feat"}`)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			requireRecordError(t, tc.entry)
+		})
+	}
+}
+
+func requireRecordError(
+	t *testing.T,
+	handed fake.HandoffEntry,
+) {
+	t.Helper()
+	r := newRig(t)
+	r.provide(handed)
+	var recordErr migrate.RecordError
+	err := r.service.Run()
+	requireEqual(t, errors.As(err, &recordErr), true)
+	requireEqual(t, recordErr.Key, handed.Name)
+}
+
+func TestRunReportsHostFailuresAndLeavesTheRecords(t *testing.T) {
+	cases := []struct {
+		name string
+		call fake.CallName
+	}{
+		{name: "hand-off unreadable", call: fake.CallMigrationHandoff},
+		{name: "storage refuses", call: fake.CallStorageSet},
+		{name: "thread unreadable", call: fake.CallThreadsGet},
+		{name: "path allocation fails", call: fake.CallFoldersAllocate},
+		{name: "move refused", call: fake.CallThreadsMove},
+		{name: "notice refused", call: fake.CallDecorationsSet},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			requireRetryable(t, tc.call)
+		})
+	}
+}
+
+func requireRetryable(
+	t *testing.T,
+	call fake.CallName,
+) {
+	t.Helper()
+	r := newRig(t)
+	r.provide(
+		entry("locks/"+repoKey, `{"lockOverride":true}`),
+		entry("move/"+repoKey+"/"+threadID, `{"threadId":"`+threadID+`","branch":"feat"}`),
+	)
+	failure := fake.NewError(fake.KindUnavailable, "down")
+	r.host.Faults.Inject(call, failure, 1)
+	requireEqual(t, errors.Is(r.service.Run(), failure), true)
+	requireEqual(t, r.service.Run(), nil)
+}
