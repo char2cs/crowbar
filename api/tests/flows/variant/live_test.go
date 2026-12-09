@@ -4,12 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
 	"sync"
+	"syscall"
 	"testing"
 
 	"github.com/gorilla/websocket"
@@ -129,7 +131,8 @@ func (r *liveRig) seen() []string {
 func (r *liveRig) check(
 	err error,
 ) {
-	closed := websocket.IsCloseError(err, websocket.CloseAbnormalClosure, websocket.CloseGoingAway)
+	closed := websocket.IsCloseError(err, websocket.CloseAbnormalClosure, websocket.CloseGoingAway) ||
+		errors.Is(err, syscall.EPIPE) || errors.Is(err, syscall.ECONNRESET) || errors.Is(err, net.ErrClosed)
 	if err != nil && !closed {
 		r.t.Errorf("stub server: %v", err)
 	}
