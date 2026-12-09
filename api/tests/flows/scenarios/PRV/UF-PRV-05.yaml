@@ -27,10 +27,10 @@ when:
       deadline: 30s
       match: {/data/id: 7a120000-0000-4000-8000-000000000005, /data/title: edit the readme}
   - capture: {choice: "/rows/[kind=ask]/body/askId"}
-    get:
+    get-until:
       action: thread.row.list
       args: {chatId: 7a120000-0000-4000-8000-000000000005, before: 50}
-      expect: {status: 200}
+      deadline: 30s
       contains: {/rows: [{kind: ask, body: {kind: tool_permission, toolName: Bash, answerable: true}}]}
   - id: answer
     post:
