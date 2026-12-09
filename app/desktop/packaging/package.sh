@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Builds the desktop packages into app/target/package/dist with the release asset names:
-# Crowbar_<version>_universal.dmg on macOS, Crowbar_<version>_<arch>.AppImage and .deb on Linux.
-# The version is the Rust workspace's. APPLE_SIGNING_IDENTITY (with APPLE_CERTIFICATE,
-# APPLE_CERTIFICATE_PASSWORD, APPLE_ID, APPLE_PASSWORD, APPLE_TEAM_ID) signs and notarizes the DMG.
-# VITE_BUILD_* reach the pane pages. Needs cargo-packager, go, bun and jq.
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -34,7 +29,7 @@ build_panes() {
 
 build_daemon() {
   local goos=$1 goarch=$2 cgo=$3 output=$4
-  (cd "$repo/api" && GOOS=$goos GOARCH=$goarch CGO_ENABLED=$cgo go build -tags noEmbed -o "$output" ./cmd/crowbar)
+  (cd "$repo/api" && make bundle-git && GOOS=$goos GOARCH=$goarch CGO_ENABLED=$cgo go build -tags noEmbed,gitBundle -o "$output" ./cmd/crowbar && go version -m "$output" | grep -E -- '-tags=.*gitBundle')
 }
 
 build_shell() {

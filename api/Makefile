@@ -21,11 +21,11 @@ embed-web:
 	find cmd/crowbar/web/dist -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.html' -o -name '*.json' -o -name '*.svg' -o -name '*.wasm' -o -name '*.ttf' \) -size +1k -exec gzip -k -n -9 {} +
 
 dev: export CROWBAR_HOME ?= $(abspath ..)/.crowbar
-dev:
-	go run -tags noEmbed ./cmd/crowbar serve --host tcp://127.0.0.1:3737
+dev: bundle-git
+	go run -tags 'noEmbed gitBundle' ./cmd/crowbar serve --host tcp://127.0.0.1:3737
 
-build: generate embed-web
-	go build -o bin/crowbar ./cmd/crowbar
+build: generate embed-web bundle-git
+	go build -tags gitBundle -o bin/crowbar ./cmd/crowbar
 
 test: generate
 	go test -tags noEmbed -race ./...

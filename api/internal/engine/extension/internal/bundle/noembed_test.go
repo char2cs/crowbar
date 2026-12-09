@@ -1,4 +1,4 @@
-//go:build noEmbed
+//go:build !gitBundle
 
 package bundle_test
 
@@ -10,6 +10,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 )
 
-func TestEmbeddedGit_EmptyWithNoEmbed(t *testing.T) {
+func TestEmbeddedGit_EmptyWithoutGitBundle(t *testing.T) {
 	require.Empty(t, bundle.EmbeddedGit())
 }

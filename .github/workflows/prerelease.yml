@@ -5,7 +5,6 @@ on:
     branches:
       - 'prerelease/**'
 
-# Cancel previous runs on the same branch — one beta at a time
 concurrency:
   group: prerelease-${{ github.ref }}
   cancel-in-progress: true
@@ -37,8 +36,6 @@ jobs:
 
   daemon:
     needs: derive-tag
-    # The darwin watcher is an FSEvents stream (cgo), so darwin binaries build on
-    # a macOS runner; Linux stays CGO_ENABLED=0.
     strategy:
       matrix:
         include:
@@ -58,6 +55,14 @@ jobs:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
       - uses: oven-sh/setup-bun@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-tools@1.263.0,cargo-binstall
+      - uses: acifani/setup-tinygo@v2
+        with:
+          tinygo-version: 0.40.1
+      - name: Install WIT toolchain
+        run: cargo binstall --no-confirm --locked wasm-pkg-tools@0.16.3 wit-bindgen-cli@0.53.1
       - name: Build frontend
         env:
           NODE_OPTIONS: --max-old-space-size=6144
@@ -67,6 +72,16 @@ jobs:
         run: cd app/panes && bun install --frozen-lockfile && bun run build
       - name: Stage web assets for embedding
         run: cd api && make embed-web
+      - name: Build and pin the git extension
+        run: |
+          make -C api wit-package
+          make -C app pane-sdk
+          make -C extensions/git pack
+          version=$(sed -n 's/^version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' extensions/git/crowbar.extension.yaml)
+          sha=$(tools/scripts/artifact.sh publish extension git "$version" ".artifacts/.work/git/package/git-$version.crowbar-ext")
+          printf 'name=git\nversion=%s\nsha256=%s\n' "$version" "$sha" >api/bundled-extensions.lock
+      - name: Bundle the pinned git extension
+        run: make -C api bundle-git
       - name: Build daemon
         run: |
           mkdir -p dist
@@ -74,7 +89,8 @@ jobs:
           for PLATFORM in ${{ matrix.platforms }}; do
             OS=${PLATFORM%/*}; ARCH=${PLATFORM#*/}
             GOOS=$OS GOARCH=$ARCH CGO_ENABLED=${{ matrix.cgo }} go build \
-              -o ../dist/crowbar-api-${OS}-${ARCH} ./cmd/crowbar
+              -tags gitBundle -o ../dist/crowbar-api-${OS}-${ARCH} ./cmd/crowbar
+            go version -m ../dist/crowbar-api-${OS}-${ARCH} | grep -E -- '-tags=.*gitBundle'
           done
       - uses: actions/upload-artifact@v7
         with:
@@ -104,16 +120,12 @@ jobs:
 
   release:
     needs: [derive-tag, daemon, desktop, ios]
-    # All jobs must succeed — no partial pre-releases
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
         with:
           path: release-artifacts/
           merge-multiple: true
-      # Quiver addresses release assets as Crowbar_${REF}_*, where REF is the git tag it
-      # resolved. The bundles are named from the app version, so without this the tag and the
-      # filename disagree and every arrow.yaml would have to restate the version.
       - name: Rename app bundles to the release tag
         env:
           TAG: ${{ needs.derive-tag.outputs.tag }}
