@@ -52,8 +52,9 @@ COPY --from=web /dist ./cmd/crowbar/web/dist
 
 RUN [ "$WEB" = none ] || find cmd/crowbar/web/dist -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.html' -o -name '*.json' -o -name '*.svg' -o -name '*.wasm' -o -name '*.ttf' \) -size +1k -exec gzip -k -n -9 {} +
 
-RUN TAGS=""; [ "$WEB" = none ] && TAGS=noEmbed; \
-    CGO_ENABLED=0 go build -tags "$TAGS" -o /crowbar ./cmd/crowbar
+RUN TAGS=gitBundle; [ "$WEB" = none ] && TAGS=noEmbed,gitBundle; \
+    CGO_ENABLED=0 go build -tags "$TAGS" -o /crowbar ./cmd/crowbar \
+    && go version -m /crowbar | grep -E -- '-tags=.*gitBundle'
 
 FROM alpine:3.21
 RUN apk add --no-cache ca-certificates git openssh-client tini \

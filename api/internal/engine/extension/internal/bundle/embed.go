@@ -1,4 +1,4 @@
-//go:build !noEmbed
+//go:build gitBundle
 
 package bundle
 

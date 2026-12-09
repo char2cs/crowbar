@@ -24,7 +24,7 @@ flows_out_dir() {
 
 flows_build() {
 	local bin=$1
-	(cd "$api_root" && go build -tags testhooks,noEmbed -o "$bin" ./cmd/crowbar)
+	(cd "$api_root" && make bundle-git && go build -tags testhooks,noEmbed,gitBundle -o "$bin" ./cmd/crowbar)
 }
 
 flows_build_fakes() {

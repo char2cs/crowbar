@@ -89,7 +89,8 @@ jobs:
           for PLATFORM in ${{ matrix.platforms }}; do
             OS=${PLATFORM%/*}; ARCH=${PLATFORM#*/}
             GOOS=$OS GOARCH=$ARCH CGO_ENABLED=${{ matrix.cgo }} go build \
-              -o ../dist/crowbar-api-${OS}-${ARCH} ./cmd/crowbar
+              -tags gitBundle -o ../dist/crowbar-api-${OS}-${ARCH} ./cmd/crowbar
+            go version -m ../dist/crowbar-api-${OS}-${ARCH} | grep -E -- '-tags=.*gitBundle'
           done
       - uses: actions/upload-artifact@v7
         with:
