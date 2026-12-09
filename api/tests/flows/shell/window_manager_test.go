@@ -39,6 +39,7 @@ func TestWindowManagerRefusals(t *testing.T) {
 func TestWindowManagerGivesUpWhenItsContextEnds(t *testing.T) {
 	cancelled, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := shell.StartWindowManager(cancelled, "/bin/sleep", "/bin/false", ":"+stubDisplay)
+	t.Setenv(stubEnv, stubHang)
+	_, err := shell.StartWindowManager(cancelled, os.Args[0], "/bin/false", ":"+stubDisplay)
 	require.ErrorIs(t, err, context.Canceled)
 }
