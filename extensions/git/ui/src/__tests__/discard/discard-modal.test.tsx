@@ -42,8 +42,10 @@ describe('DiscardModal', () => {
       folder: 'f-1',
       dropBranch: false,
     })
-    expect(setTitleMock).toHaveBeenCalledWith(
-      'Delete workspace “Round prices to cents” and lose work?',
+    await waitFor(() =>
+      expect(setTitleMock).toHaveBeenCalledWith(
+        'Delete workspace “Round prices to cents” and lose work?',
+      ),
     )
   })
 

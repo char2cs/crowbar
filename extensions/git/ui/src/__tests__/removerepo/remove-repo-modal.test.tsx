@@ -55,7 +55,9 @@ describe('RemoveRepoModal', () => {
       fireEvent.click(screen.getByText('Delete repository'))
 
       await screen.findByText('Delete anyway')
-      expect(setTitleMock).toHaveBeenLastCalledWith('Delete repository “billing” and lose work?')
+      await waitFor(() =>
+        expect(setTitleMock).toHaveBeenLastCalledWith('Delete repository “billing” and lose work?'),
+      )
       expect(closeMock).not.toHaveBeenCalled()
       expect(
         screen.getByText(
