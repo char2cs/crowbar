@@ -62,18 +62,21 @@ func TestClose_RacingACallThatOpensTheStreamNeverPanicsOrLeaks(t *testing.T) {
 	}
 }
 
-func drainUntilClosed(t *testing.T, c *protocol.HTTPDriverClient) {
+func drainUntilClosed(
+	t *testing.T,
+	c *protocol.HTTPDriverClient,
+) {
 	t.Helper()
-	timeout := time.After(deadline)
-	for {
-		select {
-		case _, ok := <-c.Frames():
-			if !ok {
-				return
-			}
-		case <-timeout:
-			t.Fatal("frames never closed")
+	closed := make(chan struct{})
+	go func() {
+		for range c.Frames() {
 		}
+		close(closed)
+	}()
+	select {
+	case <-closed:
+	case <-time.After(deadline):
+		t.Fatal("frames never closed")
 	}
 }
 
