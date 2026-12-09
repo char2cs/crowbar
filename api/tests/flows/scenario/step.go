@@ -37,6 +37,7 @@ type Step struct {
 	Fault        *Fault            `yaml:"fault"`
 	PaneQuery    *PaneQuery        `yaml:"pane.query"`
 	PaneEval     *PaneEval         `yaml:"pane.eval"`
+	PaneCheck    *PaneCheck        `yaml:"pane.check"`
 }
 
 func (s Step) Validate(declared []Surface) error {
@@ -67,6 +68,7 @@ func (s Step) members() []member {
 		{name: "fault", set: s.Fault != nil, validate: s.Fault.Validate},
 		{name: "pane.query", set: s.PaneQuery != nil, surface: SurfacePane, validate: s.PaneQuery.Validate},
 		{name: "pane.eval", set: s.PaneEval != nil, surface: SurfacePane, validate: s.PaneEval.Validate},
+		{name: "pane.check", set: s.PaneCheck != nil, surface: SurfacePane, validate: s.PaneCheck.Validate},
 	}
 }
 

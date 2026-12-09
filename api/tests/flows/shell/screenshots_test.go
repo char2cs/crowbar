@@ -1,46 +1,96 @@
 package shell_test
 
 import (
+	"bytes"
 	"context"
+	"image/color"
+	"image/png"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/shell"
 )
 
-type shotCase struct {
-	name    string
-	reply   shell.Reply
-	err     error
-	want    string
-	wantErr bool
-}
-
-func checkShot(
-	t *testing.T,
-	tc shotCase,
-) {
-	t.Helper()
-	shots := shell.NewScreenshots(&stubCaller{reply: tc.reply, err: tc.err})
-	png, err := shots.Screenshot(context.Background())
-	if tc.wantErr {
-		require.Error(t, err)
-		return
-	}
+func TestScreenshotsEncodeTheRootAsPng(t *testing.T) {
+	t.Setenv(stubEnv, stubXvfb)
+	shots := shell.NewScreenshots(os.Args[0], ":"+stubDisplay)
+	encoded, err := shots.Screenshot(context.Background())
 	require.NoError(t, err)
-	require.Equal(t, tc.want, string(png))
+	decoded, err := png.Decode(bytes.NewReader(encoded))
+	require.NoError(t, err)
+	require.Equal(t, 2, decoded.Bounds().Dx())
+	require.Equal(t, color.RGBAModel.Convert(color.RGBA{R: 0x10, G: 0x20, B: 0x30, A: 0xff}), decoded.At(0, 0))
+	require.Equal(t, color.RGBAModel.Convert(color.RGBA{R: 0xa0, G: 0xb0, B: 0xc0, A: 0xff}), decoded.At(1, 0))
 }
 
-func TestScreenshotsDecodeThePng(t *testing.T) {
-	tests := []shotCase{
-		{name: "png", reply: shell.Reply{PNG: "cG5n"}, want: "png"},
-		{name: "refused", err: errDriver, wantErr: true},
-		{name: "not base64", reply: shell.Reply{PNG: "!"}, wantErr: true},
+func TestScreenshotsRefusals(t *testing.T) {
+	tests := []struct {
+		name    string
+		binary  string
+		wantErr error
+	}{
+		{name: "capture tool missing", binary: filepath.Join(t.TempDir(), "missing"), wantErr: fs.ErrNotExist},
+		{name: "capture prints no image", binary: "/bin/true", wantErr: shell.ErrUnsupportedImage},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			checkShot(t, tc)
+			requireRefused(t, shell.NewScreenshots(tc.binary, ""), tc.wantErr)
 		})
 	}
+}
+
+func requireRefused(
+	t *testing.T,
+	shots shell.Screenshots,
+	wantErr error,
+) {
+	t.Helper()
+	_, err := shots.Screenshot(context.Background())
+	require.ErrorIs(t, err, wantErr)
+}
+
+const (
+	renderTimeout = 60 * time.Second
+	renderPoll    = 250 * time.Millisecond
+)
+
+func distinctColours(
+	t *testing.T,
+	encoded []byte,
+) int {
+	t.Helper()
+	decoded, err := png.Decode(bytes.NewReader(encoded))
+	require.NoError(t, err)
+	seen := map[color.Color]struct{}{}
+	for y := range decoded.Bounds().Dy() {
+		for x := range decoded.Bounds().Dx() {
+			seen[decoded.At(x, y)] = struct{}{}
+		}
+	}
+	return len(seen)
+}
+
+func TestRunningShellScreenshotIsNotUniform(t *testing.T) {
+	config := shell.ConfigFromEnv(os.Getenv, engine.Binary{Path: os.Getenv("CROWBAR_FLOWS_BIN")}, engine.Timeouts{Ready: renderTimeout, Stop: renderTimeout, Poll: testPoll})
+	if slices.Contains([]string{config.Binary, config.Xvfb, config.WM, config.Xprop, config.Xwd, config.APIBinary}, "") {
+		t.Skip("set the shell, display, window manager, xprop, xwd and crowbar binaries to render the real shell")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), renderTimeout)
+	defer cancel()
+	home, err := engine.NewHome(t.TempDir())
+	require.NoError(t, err)
+	driven, stop, err := shell.NewLauncher(config)(ctx, "unix:///engine", home)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, stop(context.WithoutCancel(ctx))) }()
+	require.Eventually(t, func() bool {
+		encoded, shotErr := driven.Screenshots.Screenshot(ctx)
+		return shotErr == nil && distinctColours(t, encoded) > 1
+	}, renderTimeout, renderPoll)
 }

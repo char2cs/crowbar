@@ -2,8 +2,6 @@ use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
 
-use base64::Engine as _;
-use base64::engine::general_purpose::STANDARD;
 use gpui::{AnyWindowHandle, App, AsyncApp, Keystroke, Window};
 
 use crate::adapters::disk_files::DiskFiles;
@@ -15,7 +13,6 @@ use crate::automation::mouse;
 use crate::automation::outcome::Outcome;
 use crate::automation::pane;
 use crate::automation::request::Request;
-use crate::automation::screenshot;
 use crate::automation::snapshot;
 use crate::shell::shell_view::ShellView;
 
@@ -91,7 +88,6 @@ impl Driver {
                 finish(reply, Outcome::Done);
             },
             Request::Snapshot => finish(reply, snapshot::of_window(self.window, cx)),
-            Request::Screenshot => finish(reply, self.screenshot(cx)),
             Request::Quit => {
                 cx.quit();
                 finish(reply, Outcome::Done);
@@ -139,22 +135,6 @@ impl Driver {
             .window
             .update(cx, |_, window, cx| dispatch_all(strokes, window, cx));
         sent.map_or_else(Outcome::failed, |()| Outcome::Done)
-    }
-
-    fn screenshot(
-        &self,
-        cx: &mut App,
-    ) -> Outcome {
-        let taken = self
-            .window
-            .update(cx, |_, window, _| screenshot::capture(window));
-        match taken {
-            Ok(Ok(png)) => Outcome::Screenshot {
-                png_base64: STANDARD.encode(png),
-            },
-            Ok(Err(error)) => Outcome::failed(error),
-            Err(error) => Outcome::failed(error),
-        }
     }
 }
 
@@ -433,7 +413,10 @@ mod tests {
         assert_eq!(text["status"], "snapshot");
         assert_eq!(text["screen"], "spaces-failed");
         assert_eq!(text["theme"], "light");
-        assert!(text["spaces"].is_array() && text["tree"].is_array() && text["tabs"].is_array());
+        for field in ["spaces", "tree", "tabs", "panes", "files", "targets"] {
+            assert!(text[field].is_array(), "{field}");
+        }
+        assert!(text["sidebar"]["visible"].is_boolean(), "sidebar");
         drop(opened);
     }
 

@@ -9,6 +9,9 @@ import (
 const (
 	EnvBinary   = "CROWBAR_FLOWS_SHELL"
 	EnvXvfb     = "CROWBAR_FLOWS_XVFB"
+	EnvWM       = "CROWBAR_FLOWS_WM"
+	EnvXprop    = "CROWBAR_FLOWS_XPROP"
+	EnvXwd      = "CROWBAR_FLOWS_XWD"
 	EnvPanesDir = "CROWBAR_FLOWS_PANES_DIR"
 	EnvPane     = "CROWBAR_FLOWS_PANE"
 )
@@ -16,6 +19,9 @@ const (
 type Config struct {
 	Binary    string
 	Xvfb      string
+	WM        string
+	Xprop     string
+	Xwd       string
 	APIBinary string
 	PanesDir  string
 	Pane      string
@@ -31,6 +37,9 @@ func ConfigFromEnv(
 	return Config{
 		Binary:    strings.TrimSpace(lookup(EnvBinary)),
 		Xvfb:      strings.TrimSpace(lookup(EnvXvfb)),
+		WM:        strings.TrimSpace(lookup(EnvWM)),
+		Xprop:     strings.TrimSpace(lookup(EnvXprop)),
+		Xwd:       strings.TrimSpace(lookup(EnvXwd)),
 		APIBinary: api.Path,
 		PanesDir:  strings.TrimSpace(lookup(EnvPanesDir)),
 		Pane:      strings.TrimSpace(lookup(EnvPane)),

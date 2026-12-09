@@ -45,7 +45,6 @@ mod tests {
                 4,
                 Request::ClockAdvance { millis: 500 },
             ),
-            (r#"{"id":5,"op":"screenshot"}"#, 5, Request::Screenshot),
             (r#"{"id":11,"op":"snapshot"}"#, 11, Request::Snapshot),
             (r#"{"id":6,"op":"quit"}"#, 6, Request::Quit),
         ];
@@ -170,12 +169,6 @@ mod tests {
             (
                 Outcome::Value { value: "2".into() },
                 r#"{"id":9,"status":"value","value":"2"}"#,
-            ),
-            (
-                Outcome::Screenshot {
-                    png_base64: "AA==".into(),
-                },
-                r#"{"id":9,"status":"screenshot","png_base64":"AA=="}"#,
             ),
             (
                 Outcome::failed("no"),

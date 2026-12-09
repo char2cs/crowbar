@@ -68,6 +68,8 @@ func runStep(
 		return session.Faults.Inject(ctx, *step.Fault)
 	case step.PaneEval != nil:
 		return evalPane(ctx, session, *step.PaneEval)
+	case step.PaneCheck != nil:
+		return checkPane(ctx, session, *step.PaneCheck)
 	case step.PaneQuery != nil:
 		return queryPane(ctx, session, *step.PaneQuery)
 	case step.Paste != nil:

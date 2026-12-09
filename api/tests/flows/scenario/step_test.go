@@ -42,6 +42,7 @@ func TestStepValidate(t *testing.T) {
 		{name: "fault", step: scenario.Step{Fault: &scenario.Fault{Kind: scenario.FaultKill9}}, declared: apiOnly},
 		{name: "pane query", step: scenario.Step{PaneQuery: &scenario.PaneQuery{Label: "Chat"}}, declared: all},
 		{name: "pane eval", step: scenario.Step{PaneEval: &scenario.PaneEval{Label: "Chat", Script: "1"}}, declared: all},
+		{name: "pane check", step: scenario.Step{PaneCheck: &scenario.PaneCheck{Label: "Chat", Script: "1", Expect: map[string]any{"/a": 1}}}, declared: all},
 		{name: "an api step in a cli flow", step: scenario.Step{Surface: scenario.SurfaceAPI, Post: &scenario.Call{Action: "space.create"}}, declared: []scenario.Surface{scenario.SurfaceCLI}},
 		{name: "a surface that does not match the member", step: scenario.Step{Surface: scenario.SurfaceAPI, CLI: &scenario.CLICall{Args: []string{"pair"}}}, declared: all, wantErr: scenario.ErrSurfaceMismatch},
 		{name: "an unknown surface", step: scenario.Step{Surface: "mobile", Post: &scenario.Call{Action: "a"}}, declared: all, wantErr: scenario.ErrUnknownSurface},

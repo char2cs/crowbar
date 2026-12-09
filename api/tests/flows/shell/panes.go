@@ -43,9 +43,13 @@ func (p Panes) Eval(
 	ctx context.Context,
 	label string,
 	script string,
-) error {
-	if _, err := p.driver.Call(ctx, opPaneEval, map[string]any{fieldPane: p.pane, fieldScript: script}); err != nil {
-		return fmt.Errorf("eval in pane %q: %w", label, err)
+) (
+	value string,
+	err error,
+) {
+	reply, err := p.driver.Call(ctx, opPaneEval, map[string]any{fieldPane: p.pane, fieldScript: script})
+	if err != nil {
+		return "", fmt.Errorf("eval in pane %q: %w", label, err)
 	}
-	return nil
+	return reply.Value, nil
 }

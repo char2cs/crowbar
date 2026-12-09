@@ -14,8 +14,6 @@ pub(crate) enum Outcome {
     Value { value: String },
     #[serde(rename = "snapshot")]
     Snapshot(Box<Snapshot>),
-    #[serde(rename = "screenshot")]
-    Screenshot { png_base64: String },
     #[serde(rename = "error")]
     Failed { message: String },
 }

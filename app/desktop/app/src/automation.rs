@@ -15,8 +15,6 @@ mod pane;
 mod protocol;
 mod reply;
 mod request;
-mod screenshot;
-mod screenshot_error;
 mod snapshot;
 mod socket;
 

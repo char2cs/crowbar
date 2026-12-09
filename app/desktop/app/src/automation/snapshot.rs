@@ -1,12 +1,15 @@
 mod cover;
 mod field;
+mod file_entry;
 mod focus_entry;
 mod modal;
+mod pane_entry;
 mod row_activity;
 mod row_state;
 mod screen;
 mod setting_row;
 mod settings_entry;
+mod sidebar_entry;
 mod sources;
 mod space_entry;
 mod tab_entry;
@@ -16,12 +19,16 @@ mod window_entry;
 
 use gpui::{App, Bounds, Pixels};
 use serde::Serialize;
+use sidebar::FilesSource as _;
 use ui::{Appearance, Theme};
 
 use crate::automation::outcome::Outcome;
+use crate::automation::snapshot::file_entry::FileEntry;
 use crate::automation::snapshot::focus_entry::FocusEntry;
+use crate::automation::snapshot::pane_entry::PaneEntry;
 use crate::automation::snapshot::screen::Screen;
 use crate::automation::snapshot::settings_entry::SettingsEntry;
+use crate::automation::snapshot::sidebar_entry::SidebarEntry;
 use crate::automation::snapshot::space_entry::SpaceEntry;
 use crate::automation::snapshot::tab_entry::TabEntry;
 use crate::automation::snapshot::toast_entry::ToastEntry;
@@ -41,6 +48,10 @@ pub(crate) struct Snapshot {
     spaces: Vec<SpaceEntry>,
     tree: Vec<TreeEntry>,
     tabs: Vec<TabEntry>,
+    panes: Vec<PaneEntry>,
+    files: Vec<FileEntry>,
+    sidebar: SidebarEntry,
+    targets: Vec<String>,
     theme: &'static str,
     toasts: Vec<ToastEntry>,
     modal: Option<Modal>,
@@ -53,25 +64,28 @@ pub(crate) fn of_window(
     window: gpui::AnyWindowHandle,
     cx: &mut App,
 ) -> Outcome {
-    let taken = window.update(cx, |root, window, cx| of_root(&root, window.bounds(), cx));
+    let taken = window.update(cx, |root, window, cx| {
+        let targets = ui::ClickTargets::listed(window, cx);
+        of_root(&root, (window.bounds(), targets), cx)
+    });
     taken.unwrap_or_else(Outcome::failed)
 }
 
 fn of_root(
     root: &gpui::AnyView,
-    bounds: Bounds<Pixels>,
+    (bounds, targets): (Bounds<Pixels>, Vec<String>),
     cx: &App,
 ) -> Outcome {
     let Ok(shell) = root.clone().downcast::<ShellView>() else {
         return Outcome::failed(NOT_THE_SHELL);
     };
     let sources = shell.read(cx).automation_sources(cx);
-    Outcome::Snapshot(Box::new(take(sources, bounds, cx)))
+    Outcome::Snapshot(Box::new(take(sources, (bounds, targets), cx)))
 }
 
 fn take(
     sources: Sources<'_>,
-    bounds: Bounds<Pixels>,
+    (bounds, targets): (Bounds<Pixels>, Vec<String>),
     cx: &App,
 ) -> Snapshot {
     let view = sources.data.view();
@@ -85,6 +99,10 @@ fn take(
         spaces: SpaceEntry::listed(&view),
         tree: TreeEntry::listed(&view, (&folds, chat.as_deref())),
         tabs: TabEntry::listed(layout, &space),
+        panes: PaneEntry::listed(layout, (&space, &sources.state.titles())),
+        files: FileEntry::listed(preferences.mode, || view.files()),
+        sidebar: SidebarEntry::of(preferences.visibility),
+        targets,
         theme: appearance_name(Theme::of(cx).appearance()),
         toasts: ToastEntry::listed(sources.notices.read(cx).shown()),
         modal: sources.modal,
