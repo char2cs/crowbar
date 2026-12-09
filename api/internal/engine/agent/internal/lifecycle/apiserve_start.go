@@ -7,11 +7,11 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 const (
@@ -26,6 +26,7 @@ type ApiserveStart struct {
 	plan    SpawnSelectionPlan
 	conns   *RunnerConns
 	origins ApiserveOrigins
+	bin     port.BinPath
 }
 
 func NewApiserveStart(
@@ -33,14 +34,15 @@ func NewApiserveStart(
 	plan SpawnSelectionPlan,
 	conns *RunnerConns,
 	origins ApiserveOrigins,
+	bin port.BinPath,
 ) *ApiserveStart {
-	return &ApiserveStart{cfg: cfg, plan: plan, conns: conns, origins: origins}
+	return &ApiserveStart{cfg: cfg, plan: plan, conns: conns, origins: origins, bin: bin}
 }
 
 func (s *ApiserveStart) Start(
 	ctx context.Context,
 	runnerID string,
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 	tctx model.TemplateCtx,
 ) (
 	conn *RunnerConn,
@@ -65,7 +67,7 @@ func (s *ApiserveStart) Start(
 func (s *ApiserveStart) serve(
 	ctx context.Context,
 	runnerID string,
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 	argv []string,
 	origin protocol.ApidriverOrigin,
 ) (
@@ -73,7 +75,7 @@ func (s *ApiserveStart) serve(
 	connCtx context.Context,
 	err error,
 ) {
-	process, stdio, err := ForkApiserve(argv)
+	process, stdio, err := ForkApiserve(s.bin, argv)
 	if err != nil {
 		slog.WarnContext(ctx, "lifecycle: api transport: start serve", "err", err, "runner_id", runnerID)
 		return nil, nil, err
@@ -91,7 +93,7 @@ func (s *ApiserveStart) serve(
 func (s *ApiserveStart) dial(
 	ctx context.Context,
 	runnerID string,
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 	tctx model.TemplateCtx,
 	origin protocol.ApidriverOrigin,
 ) (
@@ -125,14 +127,14 @@ func (s *ApiserveStart) register(
 	connCtx context.Context,
 ) {
 	connCtx, cancel := context.WithCancel(context.Background())
-	conn = thread.NewLiveConn[*protocol.APIConn, *descriptor.Descriptor](driver, cancel, kill)
+	conn = thread.NewLiveConn[*protocol.APIConn, *spawn.AliasDescriptor](driver, cancel, kill)
 	s.conns.Set(runnerID, conn)
 	return conn, connCtx
 }
 
 func startDriver(
 	ctx context.Context,
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 	stdio protocol.JSONRPCStdio,
 	origin protocol.ApidriverOrigin,
 ) (
@@ -146,7 +148,7 @@ func startDriver(
 }
 
 func hasAPIEventOverride(
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 ) bool {
 	for _, event := range d.Events {
 		if event.Transport == apiTransport {
@@ -157,10 +159,10 @@ func hasAPIEventOverride(
 }
 
 func apiDialed(
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 ) bool {
 	delivery := d.Runtime.API.Delivery
-	return delivery == descriptor.APIDeliveryWebsocket || delivery == descriptor.APIDeliveryHTTP
+	return delivery == spawn.DescriptorAPIDeliveryWebsocket || delivery == spawn.DescriptorAPIDeliveryHTTP
 }
 
 func expandArgv(

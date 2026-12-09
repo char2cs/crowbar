@@ -7,28 +7,29 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/core/binpath"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 const workingDirectoryEnv = "PWD="
 
 type SpawnPlanner struct {
 	injector SpawnInjector
+	bin      port.BinPath
 }
 
 func NewSpawnPlanner(
 	injector SpawnInjector,
+	bin port.BinPath,
 ) *SpawnPlanner {
-	return &SpawnPlanner{injector: injector}
+	return &SpawnPlanner{injector: injector, bin: bin}
 }
 
 func (p *SpawnPlanner) Build(
 	ctx context.Context,
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 	tctx model.TemplateCtx,
 	steps []spawn.Step,
 	attachArgv []string,
@@ -55,7 +56,7 @@ func (p *SpawnPlanner) Build(
 	}
 	plan.Argv = append(plan.Argv, injection.Args...)
 	plan.Env = withPWD(append(plan.Env, injection.Env...), tctx.Cwd)
-	pointAtAttach(plan, attachArgv)
+	p.pointAtAttach(plan, attachArgv)
 	return plan, nil
 }
 
@@ -69,13 +70,13 @@ func withPWD(
 	return append(kept, workingDirectoryEnv+dir)
 }
 
-func pointAtAttach(
+func (p *SpawnPlanner) pointAtAttach(
 	plan *model.SpawnPlan,
 	attachArgv []string,
 ) {
 	if len(attachArgv) == 0 {
 		return
 	}
-	plan.Executable = binpath.Resolve(attachArgv[0])
+	plan.Executable = p.bin.Resolve(attachArgv[0])
 	plan.Argv = attachArgv[1:]
 }

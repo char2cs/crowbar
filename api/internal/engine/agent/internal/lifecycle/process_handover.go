@@ -3,20 +3,20 @@ package lifecycle
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type ProcessHandover struct {
 	conns    *RunnerConns
-	attached *thread.LiveAttached[*descriptor.Descriptor]
+	attached *thread.LiveAttached[*spawn.AliasDescriptor]
 	live     *RunnerLive
 	exits    RunnerExits
 }
 
 func NewProcessHandover(
 	conns *RunnerConns,
-	attached *thread.LiveAttached[*descriptor.Descriptor],
+	attached *thread.LiveAttached[*spawn.AliasDescriptor],
 	live *RunnerLive,
 	exits RunnerExits,
 ) *ProcessHandover {

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -87,7 +87,7 @@ func (p *SpawnPrepare) resolve(
 func (p *SpawnPrepare) launch(
 	ctx context.Context,
 	threadID string,
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 	planned *SpawnLaunch,
 ) (
 	launch SpawnLaunch,
@@ -114,7 +114,7 @@ func (p *SpawnPrepare) shapeMessages(
 }
 
 func leadingSigils(
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 ) (
 	chars []string,
 	escape string,
@@ -127,8 +127,8 @@ func leadingSigils(
 }
 
 func withoutTools(
-	d *descriptor.Descriptor,
-) *descriptor.Descriptor {
+	d *spawn.AliasDescriptor,
+) *spawn.AliasDescriptor {
 	stripped := *d
 	stripped.MCPInject = nil
 	return &stripped

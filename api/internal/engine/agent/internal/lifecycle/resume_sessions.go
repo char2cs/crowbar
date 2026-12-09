@@ -6,11 +6,10 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -56,7 +55,7 @@ func (s *ResumeSessions) HandleSessionStart(
 	case sessionChanged:
 		s.leave(ctx, runner)
 	case sessionConflicted:
-		s.ender.EndOffLock(ctx, runner, domain.AgentExitDisplaced)
+		s.ender.EndOffLock(ctx, runner, model.AgentExitDisplaced)
 		return nil
 	case sessionUnchanged:
 	}
@@ -69,7 +68,7 @@ func (s *ResumeSessions) announce(
 	runner model.Runner,
 	event model.CanonicalEvent,
 ) (
-	[]ledger.Row,
+	[]transcript.AliasLedgerRow,
 	error,
 ) {
 	if event.Reason == startCleared {
@@ -138,16 +137,16 @@ func (s *ResumeSessions) leave(
 	threadID := runner.CurrentChatID
 	command := s.commandOf(ctx, runner)
 	s.settler.Settle(ctx, threadID, func(
-		st ledger.State,
+		st transcript.AliasLedgerState,
 	) (
-		[]ledger.Row,
+		[]transcript.AliasLedgerRow,
 		error,
 	) {
 		salvaged, err := s.retirer.ExitRows(st, threadID, runner.ID)
 		if err != nil {
 			return nil, err
 		}
-		left, err := ledger.Leave(st, runner.ID, command)
+		left, err := transcript.LedgerLeave(st, runner.ID, command)
 		return append(salvaged, left...), err
 	})
 	s.retirer.Retire(threadID, runner.ID)

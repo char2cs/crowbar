@@ -10,7 +10,7 @@ import (
 )
 
 func TestOwnProcessGroupIsolatesServe(t *testing.T) {
-	process, _, err := lifecycle.ForkApiserve([]string{"cat"})
+	process, _, err := lifecycle.ForkApiserve(fakeBinPath{}, []string{"cat"})
 	require.NoError(t, err)
 	process.Kill()
 	<-process.Exited()

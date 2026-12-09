@@ -5,10 +5,10 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -48,18 +48,18 @@ func (f *SpawnFailure) Record(
 	if _, live := f.live.ByThread(threadID); live {
 		return
 	}
-	reason, detail := domain.AgentExitSpawnFailed, FailureDetail(spawnErr)
+	reason, detail := model.AgentExitSpawnFailed, FailureDetail(spawnErr)
 	if errors.Is(spawnErr, protocol.ErrApidriverSessionLost) {
-		reason, detail = domain.AgentExitResumeFailed, ""
+		reason, detail = model.AgentExitResumeFailed, ""
 	}
-	exited := ledger.RunnerExited{RunnerID: runnerID, Reason: reason, Detail: detail}
+	exited := transcript.AliasLedgerRunnerExited{RunnerID: runnerID, Reason: reason, Detail: detail}
 	_, _, err := f.store.Do(context.WithoutCancel(ctx), threadID, func(
-		st ledger.State,
+		st transcript.AliasLedgerState,
 	) (
-		[]ledger.Row,
+		[]transcript.AliasLedgerRow,
 		error,
 	) {
-		return ledger.Exit(st, exited, ledger.ReasonDeliveryFailed)
+		return transcript.LedgerExit(st, exited, transcript.LedgerReasonDeliveryFailed)
 	})
 	if err != nil {
 		slog.ErrorContext(ctx, "lifecycle: record a failed spawn", "thread_id", threadID, "runner_id", runnerID, "err", err)

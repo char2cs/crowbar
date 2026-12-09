@@ -4,21 +4,23 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/core/paths"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type SpawnSite struct {
-	home string
-	dirs RunnerDirs
+	home  string
+	dirs  RunnerDirs
+	paths port.Paths
 }
 
 func NewSpawnSite(
 	home string,
 	dirs RunnerDirs,
+	paths port.Paths,
 ) *SpawnSite {
-	return &SpawnSite{home: home, dirs: dirs}
+	return &SpawnSite{home: home, dirs: dirs, paths: paths}
 }
 
 func (s *SpawnSite) Resolve(
@@ -31,10 +33,10 @@ func (s *SpawnSite) Resolve(
 ) {
 	if record.Cwd == "" {
 		return SpawnPaths{}, fmt.Errorf(
-			"lifecycle: spawn runner: thread %s has no working directory: %w", record.ID, problem.ErrUnprocessable,
+			"lifecycle: spawn runner: thread %s has no working directory: %w", record.ID, model.ErrProblemUnprocessable,
 		)
 	}
-	tmpDir := paths.RunnerDir(s.home, record.ID, runnerID, providerID)
+	tmpDir := s.paths.RunnerDir(s.home, record.ID, runnerID, providerID)
 	if err = s.dirs.Create(tmpDir); err != nil {
 		return SpawnPaths{}, fmt.Errorf("lifecycle: spawn runner: mkdir tmp: %w", err)
 	}

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/core/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -74,8 +73,8 @@ func (f *SpawnFork) forkCLI(
 		return sessionID, nil
 	}
 	f.abandon.Abandon(ctx, req.RunnerID, req.Site)
-	if errors.Is(err, terminal.ErrCommandNotFound) {
-		return "", fmt.Errorf("%w: %s", terminal.ErrCommandNotFound, req.ProviderID)
+	if errors.Is(err, port.ErrTerminalCommandNotFound) {
+		return "", fmt.Errorf("%w: %s", port.ErrTerminalCommandNotFound, req.ProviderID)
 	}
 	return "", fmt.Errorf("lifecycle: spawn runner: create command: %w", err)
 }

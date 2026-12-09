@@ -6,17 +6,15 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/core/terminal"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type ProcessEnder struct {
 	terminal port.Terminal
-	attached *thread.LiveAttached[*descriptor.Descriptor]
+	attached *thread.LiveAttached[*spawn.AliasDescriptor]
 	conns    *RunnerConns
 	live     *RunnerLive
 	exits    RunnerExits
@@ -24,7 +22,7 @@ type ProcessEnder struct {
 
 func NewProcessEnder(
 	terminal port.Terminal,
-	attached *thread.LiveAttached[*descriptor.Descriptor],
+	attached *thread.LiveAttached[*spawn.AliasDescriptor],
 	conns *RunnerConns,
 	live *RunnerLive,
 	exits RunnerExits,
@@ -41,7 +39,7 @@ func (e *ProcessEnder) EndProcesses(
 ) {
 	if runner.TerminalSession != "" {
 		err = e.terminal.TerminateGraceful(ctx, runner.TerminalSession)
-		if err != nil && !errors.Is(err, terminal.ErrSessionNotFound) {
+		if err != nil && !errors.Is(err, port.ErrTerminalSessionNotFound) {
 			return false, fmt.Errorf("terminate outgoing terminal %s: %w", runner.TerminalSession, err)
 		}
 		ptyExits = err == nil
@@ -61,7 +59,7 @@ func (e *ProcessEnder) endNativeView(
 	}
 	e.attached.Drop(runnerID)
 	err := e.terminal.TerminateGraceful(ctx, view.TerminalSessionID)
-	if err != nil && !errors.Is(err, terminal.ErrSessionNotFound) {
+	if err != nil && !errors.Is(err, port.ErrTerminalSessionNotFound) {
 		slog.WarnContext(ctx, "lifecycle: end runner: terminate native view (best-effort, continuing)",
 			"runner_id", runnerID, "terminal_session_id", view.TerminalSessionID, "err", err)
 	}
@@ -121,7 +119,7 @@ func (e *ProcessEnder) MarkOutgoingEnding(
 	threadID string,
 ) {
 	if runner, ok := e.live.ByThread(threadID); ok {
-		e.live.MarkExiting(runner.ID, domain.AgentExitDisplaced)
+		e.live.MarkExiting(runner.ID, model.AgentExitDisplaced)
 	}
 }
 
@@ -133,7 +131,7 @@ func (e *ProcessEnder) QuitOutgoingCLI(
 	if !ok {
 		return nil
 	}
-	if err := e.Quit(ctx, runner, domain.AgentExitDisplaced); err != nil {
+	if err := e.Quit(ctx, runner, model.AgentExitDisplaced); err != nil {
 		return fmt.Errorf("lifecycle: switch provider: %w", err)
 	}
 	return nil

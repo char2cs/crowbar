@@ -12,6 +12,31 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
+type fakePaths struct{}
+
+func (fakePaths) AttachmentsDir(
+	home string,
+	threadID string,
+) string {
+	return filepath.Join(home, "attachments", threadID)
+}
+
+func (fakePaths) RelayDir(
+	home string,
+	threadID string,
+) string {
+	return filepath.Join(home, "relay", threadID)
+}
+
+func (fakePaths) RunnerDir(
+	home string,
+	threadID string,
+	runnerID string,
+	provider string,
+) string {
+	return filepath.Join(home, "runners", threadID, runnerID, provider)
+}
+
 type fakeDirs struct {
 	created []string
 	reaped  []string
@@ -52,7 +77,7 @@ func TestSpawnSiteResolve(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			dirs := &fakeDirs{err: tc.dirsErr}
-			site, err := lifecycle.NewSpawnSite(home, dirs).Resolve(tc.record, "r1", "claude")
+			site, err := lifecycle.NewSpawnSite(home, dirs, fakePaths{}).Resolve(tc.record, "r1", "claude")
 			require.Equal(t, tc.wantErr, err != nil)
 			require.Equal(t, tc.want, site.WorkDir)
 		})

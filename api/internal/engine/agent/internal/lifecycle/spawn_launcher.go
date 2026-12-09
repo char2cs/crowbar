@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -88,8 +87,8 @@ func (l *SpawnLauncher) request(
 
 func (l *SpawnLauncher) carried(
 	selection model.Selection,
-	d *descriptor.Descriptor,
-	steps func(*descriptor.Descriptor, model.Selection) []spawn.Step,
+	d *spawn.AliasDescriptor,
+	steps func(*spawn.AliasDescriptor, model.Selection) []spawn.Step,
 ) (
 	carried model.Selection,
 ) {

@@ -6,7 +6,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
@@ -26,21 +25,21 @@ func (fakeOrigins) Origin(
 type fakePlan struct{}
 
 func (fakePlan) Steps(
-	_ *descriptor.Descriptor,
+	_ *spawn.AliasDescriptor,
 	_ model.Selection,
 ) []spawn.Step {
 	return nil
 }
 
 func (fakePlan) APISteps(
-	_ *descriptor.Descriptor,
+	_ *spawn.AliasDescriptor,
 	_ model.Selection,
 ) []spawn.Step {
 	return nil
 }
 
 func (fakePlan) Resolve(
-	_ *descriptor.Descriptor,
+	_ *spawn.AliasDescriptor,
 	selection model.Selection,
 ) model.Selection {
 	return selection
@@ -59,7 +58,7 @@ func TestApiserveStartStart(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			conns := newConns()
-			start := lifecycle.NewApiserveStart(tc.cfg, fakePlan{}, conns, fakeOrigins{})
+			start := lifecycle.NewApiserveStart(tc.cfg, fakePlan{}, conns, fakeOrigins{}, fakeBinPath{})
 			d := shippedDescriptor(t, tc.provider)
 			conn, _, err := start.Start(context.Background(), "r1", d, model.TemplateCtx{ChatID: "t1"})
 			require.NoError(t, err)

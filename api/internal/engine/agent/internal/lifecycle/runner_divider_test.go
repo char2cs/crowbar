@@ -4,14 +4,15 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 )
 
 func TestRunnerDividerDivide(t *testing.T) {
 	store := newFakeLedger()
-	lifecycle.NewRunnerDivider(store).Divide(context.Background(), "t1", ledger.MarkerWarning, "careful")
-	require.Equal(t, []ledger.Kind{ledger.KindMarker}, store.kinds())
+	lifecycle.NewRunnerDivider(store).Divide(context.Background(), "t1", transcript.LedgerMarkerWarning, "careful")
+	require.Equal(t, []transcript.AliasLedgerKind{transcript.LedgerKindMarker}, store.kinds())
 }

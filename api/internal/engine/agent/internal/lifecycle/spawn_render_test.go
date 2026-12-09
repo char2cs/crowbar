@@ -9,6 +9,27 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
+type fakeHookURL struct{}
+
+func (fakeHookURL) Read(
+	home string,
+) (
+	string,
+	error,
+) {
+	return "http://" + home, nil
+}
+
+type fakePromptTexts struct{}
+
+func (fakePromptTexts) HandoffPointer() string {
+	return "pointer"
+}
+
+func (fakePromptTexts) CapabilitiesInstruction() string {
+	return "capabilities"
+}
+
 type fakeTokens struct{}
 
 func (fakeTokens) MintRunner(
@@ -48,7 +69,7 @@ func TestSpawnRenderRender(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			tc.in.Record = thread.Record{ID: "t1", SpaceID: "sp"}
 			tc.in.WorkDir = t.TempDir()
-			tctx, inject := lifecycle.NewSpawnRender(cfg, fakeTokens{}).Render(tc.in)
+			tctx, inject := lifecycle.NewSpawnRender(cfg, fakeTokens{}, fakePaths{}, fakeHookURL{}, fakePromptTexts{}).Render(tc.in)
 			require.Equal(t, tc.wantInject, inject)
 			require.Equal(t, "run-r1", tctx.RunnerToken)
 			require.Equal(t, tc.wantRelay, tctx.RelayToken)

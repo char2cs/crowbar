@@ -3,7 +3,7 @@ package lifecycle
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -23,7 +23,7 @@ type ReviveCarrier[D any] interface {
 		delivery D,
 		request ReviveRequest,
 	) (
-		domain.AgentPromptSubmission,
+		model.AgentPromptSubmission,
 		error,
 	)
 }

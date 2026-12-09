@@ -5,9 +5,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 )
 
@@ -20,7 +21,7 @@ func TestSpawnLauncherRun(t *testing.T) {
 	runnerID, err := h.launcher.Run(context.Background(), prepared, assembled)
 	require.NoError(t, err)
 	require.Equal(t, "r1", runnerID)
-	require.Contains(t, h.store.kinds(), ledger.KindRunnerStarted)
+	require.Contains(t, h.store.kinds(), transcript.LedgerKindRunnerStarted)
 }
 
 func TestSpawnLauncherRunTerminalFailure(t *testing.T) {

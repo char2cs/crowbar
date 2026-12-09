@@ -4,9 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -54,11 +55,11 @@ func (e *fakeExits) OnExit(
 func attachedViews(
 	ids []string,
 ) (
-	attached *thread.LiveAttached[*descriptor.Descriptor],
+	attached *thread.LiveAttached[*spawn.AliasDescriptor],
 ) {
-	attached = thread.NewLiveAttached[*descriptor.Descriptor]()
+	attached = thread.NewLiveAttached[*spawn.AliasDescriptor]()
 	for _, id := range ids {
-		attached.Set(id, thread.LiveAttachedView[*descriptor.Descriptor]{TerminalSessionID: "v1"})
+		attached.Set(id, thread.LiveAttachedView[*spawn.AliasDescriptor]{TerminalSessionID: "v1"})
 	}
 	return attached
 }
@@ -89,7 +90,7 @@ func TestProcessHandoverExitUnlessAnother(t *testing.T) {
 func TestProcessHandoverHandOverWithoutConnection(t *testing.T) {
 	handover := lifecycle.NewProcessHandover(
 		newConns(),
-		thread.NewLiveAttached[*descriptor.Descriptor](),
+		thread.NewLiveAttached[*spawn.AliasDescriptor](),
 		thread.NewLiveTable[lifecycle.RunnerExit](),
 		&fakeExits{},
 	)

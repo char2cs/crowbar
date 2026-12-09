@@ -5,9 +5,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 )
 
@@ -24,6 +25,6 @@ func TestApiservePumpRunReportsALostConnection(t *testing.T) {
 	pump.Run(context.Background(), "r1", "codex", conn)
 	conns.Drop("r1")
 	require.Eventually(t, func() bool {
-		return conn.LostReason() == domain.AgentExitConnectionLost
+		return conn.LostReason() == model.AgentExitConnectionLost
 	}, testWait, testTick)
 }

@@ -7,11 +7,11 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/core/terminal"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -70,7 +70,7 @@ func newEnder(
 	live *lifecycle.RunnerLive,
 	exits *fakeExits,
 ) *lifecycle.ProcessEnder {
-	return lifecycle.NewProcessEnder(term, thread.NewLiveAttached[*descriptor.Descriptor](), newConns(), live, exits)
+	return lifecycle.NewProcessEnder(term, thread.NewLiveAttached[*spawn.AliasDescriptor](), newConns(), live, exits)
 }
 
 func TestProcessEnderEndProcesses(t *testing.T) {
@@ -83,7 +83,7 @@ func TestProcessEnderEndProcesses(t *testing.T) {
 		wantCall []string
 	}{
 		{name: "terminates its terminal", terminal: "s1", wantPty: true, wantCall: []string{"s1"}},
-		{name: "terminal already gone", terminal: "s1", err: terminal.ErrSessionNotFound, wantCall: []string{"s1"}},
+		{name: "terminal already gone", terminal: "s1", err: port.ErrTerminalSessionNotFound, wantCall: []string{"s1"}},
 		{name: "terminate fails", terminal: "s1", err: errors.New("x"), wantErr: true, wantCall: []string{"s1"}},
 		{name: "no terminal"},
 	}
@@ -105,7 +105,7 @@ func TestProcessEnderQuitWaitsForTerminalExit(t *testing.T) {
 	require.NoError(t, live.Add(runner))
 	term := &fakeTerminal{onExit: func(string) { live.Remove("r1") }}
 	exits := &fakeExits{}
-	require.NoError(t, newEnder(term, live, exits).Quit(context.Background(), runner, domain.AgentExitDisplaced))
+	require.NoError(t, newEnder(term, live, exits).Quit(context.Background(), runner, model.AgentExitDisplaced))
 	require.Equal(t, []string{"s1"}, term.terminate)
 	require.Empty(t, exits.unheld)
 }
@@ -115,7 +115,7 @@ func TestProcessEnderQuitWithoutTerminalEndsUnheld(t *testing.T) {
 	runner := model.Runner{ID: "r1", CurrentChatID: "t1"}
 	require.NoError(t, live.Add(runner))
 	exits := &fakeExits{onUnheld: func(id string) { live.Remove(id) }}
-	require.NoError(t, newEnder(&fakeTerminal{}, live, exits).Quit(context.Background(), runner, domain.AgentExitDisplaced))
+	require.NoError(t, newEnder(&fakeTerminal{}, live, exits).Quit(context.Background(), runner, model.AgentExitDisplaced))
 	require.Equal(t, []string{"r1"}, exits.unheld)
 }
 
@@ -124,7 +124,7 @@ func TestProcessEnderRetireKeepsRunnerLiveWhenTerminateFails(t *testing.T) {
 	runner := model.Runner{ID: "r1", CurrentChatID: "t1", TerminalSession: "s1"}
 	require.NoError(t, live.Add(runner))
 	ender := newEnder(&fakeTerminal{err: errors.New("x")}, live, &fakeExits{})
-	_, err := ender.Retire(context.Background(), runner, domain.AgentExitDisplaced)
+	_, err := ender.Retire(context.Background(), runner, model.AgentExitDisplaced)
 	require.Error(t, err)
 	view, ok := live.View("t1")
 	require.True(t, ok)

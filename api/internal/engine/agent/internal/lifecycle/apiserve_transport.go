@@ -6,11 +6,10 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 const contextInjectionPoint = "context"
@@ -36,7 +35,7 @@ func NewApiserveTransport(
 func (t *ApiserveTransport) ForSurface(
 	ctx context.Context,
 	runnerID string,
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 	tctx model.TemplateCtx,
 	resumeContext string,
 	storedSurface string,
@@ -54,7 +53,7 @@ func (t *ApiserveTransport) ForSurface(
 	if APIIsOnlyChannel(d, storedSurface) {
 		return nil, &ApiserveFailure{cause: err}
 	}
-	t.divider.Divide(ctx, tctx.ChatID, ledger.MarkerWarning, fmt.Sprintf(
+	t.divider.Divide(ctx, tctx.ChatID, transcript.LedgerMarkerWarning, fmt.Sprintf(
 		"Crowbar could not connect to %s (%v). Stop the chat and send again to retry.", d.DisplayName, err))
 	return nil, nil
 }
@@ -62,7 +61,7 @@ func (t *ApiserveTransport) ForSurface(
 func (t *ApiserveTransport) apply(
 	ctx context.Context,
 	runnerID string,
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 	tctx model.TemplateCtx,
 	resumeContext string,
 ) (
@@ -103,7 +102,7 @@ func (t *ApiserveTransport) injectResumeContext(
 }
 
 func (t *ApiserveTransport) attachArgv(
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 	tctx model.TemplateCtx,
 ) []string {
 	if !d.Runtime.Hotswap {

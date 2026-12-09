@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -18,14 +18,14 @@ const passArgVerb = "pass_arg"
 
 type SpawnLaunch struct {
 	ResumeID  string
-	Assign    *ledger.Row
+	Assign    *transcript.AliasLedgerRow
 	AfterLoss bool
 	RelayID   string
 }
 
 func PlanLaunch(
-	st ledger.State,
-	d *descriptor.Descriptor,
+	st transcript.AliasLedgerState,
+	d *spawn.AliasDescriptor,
 ) (
 	launch SpawnLaunch,
 	err error,
@@ -34,14 +34,14 @@ func PlanLaunch(
 	if known && conversation.Resumable() {
 		return SpawnLaunch{ResumeID: conversation.SessionID, RelayID: conversation.RelayID}, nil
 	}
-	launch = SpawnLaunch{AfterLoss: known && conversation.State == ledger.ConversationLost}
+	launch = SpawnLaunch{AfterLoss: known && conversation.State == transcript.LedgerConversationLost}
 	if spawn.SessionPinsRelay(d) {
 		launch.RelayID = uuid.NewString()
 	}
 	if _, declared := spawn.SessionAssignArg(d); !declared {
 		return launch, nil
 	}
-	row, err := ledger.Assign(st, d.ID, uuid.NewString())
+	row, err := transcript.LedgerAssign(st, d.ID, uuid.NewString())
 	if err != nil {
 		return SpawnLaunch{}, fmt.Errorf("lifecycle: assign session: %w", err)
 	}
@@ -50,7 +50,7 @@ func PlanLaunch(
 }
 
 func (l SpawnLaunch) Steps(
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 ) (
 	steps []spawn.Step,
 	err error,
@@ -61,7 +61,7 @@ func (l SpawnLaunch) Steps(
 	if l.Assign == nil {
 		return nil, nil
 	}
-	bound, err := ledger.DecodeBody[ledger.SessionBound](*l.Assign)
+	bound, err := transcript.LedgerDecodeBody[transcript.AliasLedgerSessionBound](*l.Assign)
 	if err != nil {
 		return nil, fmt.Errorf("lifecycle: assign session: %w", err)
 	}
@@ -84,7 +84,7 @@ func (l SpawnLaunch) BindHandingRecord(
 ) error {
 	rows := l.assigned()
 	if l.AfterLoss {
-		marker, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerFromRecord})
+		marker, err := transcript.LedgerNewRow(transcript.LedgerKindMarker, "", "", transcript.AliasLedgerMarker{Kind: transcript.LedgerMarkerFromRecord})
 		if err != nil {
 			return fmt.Errorf("lifecycle: spawn runner: from-record marker: %w", err)
 		}
@@ -94,7 +94,7 @@ func (l SpawnLaunch) BindHandingRecord(
 }
 
 func (l SpawnLaunch) assigned() (
-	rows []ledger.Row,
+	rows []transcript.AliasLedgerRow,
 ) {
 	if l.Assign != nil {
 		rows = append(rows, *l.Assign)
@@ -106,7 +106,7 @@ func (l SpawnLaunch) append(
 	ctx context.Context,
 	store port.Ledger,
 	threadID string,
-	rows []ledger.Row,
+	rows []transcript.AliasLedgerRow,
 ) error {
 	if len(rows) == 0 {
 		return nil
@@ -118,7 +118,7 @@ func (l SpawnLaunch) append(
 }
 
 func resumeSteps(
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 	sessionID string,
 ) []spawn.Step {
 	arg, declared := spawn.ResumeArg(d)

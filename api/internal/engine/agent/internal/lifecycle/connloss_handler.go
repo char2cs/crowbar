@@ -4,7 +4,7 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
 
@@ -37,7 +37,7 @@ func lossReason(
 	driver *protocol.APIConn,
 ) string {
 	if driver != nil && driver.Overflowed() {
-		return domain.AgentExitTransportOverflow
+		return model.AgentExitTransportOverflow
 	}
-	return domain.AgentExitConnectionLost
+	return model.AgentExitConnectionLost
 }

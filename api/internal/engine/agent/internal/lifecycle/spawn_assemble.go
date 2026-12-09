@@ -7,12 +7,11 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 const levelNarrowedNote = "This chat now writes only inside its new folder: " +
@@ -138,7 +137,7 @@ func (a *SpawnAssemble) recordMove(
 	a.injections.Record(prepared.RunnerID, strings.TrimSpace(note))
 	declared := PermissionVars(prepared.Descriptor, tctx.PermissionLevel)
 	if !maps.Equal(declared, tctx.PermissionVars) {
-		a.divider.Divide(ctx, prepared.ThreadID, ledger.MarkerWarning, levelNarrowedNote)
+		a.divider.Divide(ctx, prepared.ThreadID, transcript.LedgerMarkerWarning, levelNarrowedNote)
 	}
 }
 
@@ -172,7 +171,7 @@ func contextSteps(
 }
 
 func declaredSteps(
-	declared []descriptor.InjectStep,
+	declared []spawn.AliasDescriptorInjectStep,
 ) (
 	steps []spawn.Step,
 ) {

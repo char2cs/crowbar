@@ -6,9 +6,11 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
@@ -24,7 +26,7 @@ func (s shippedDescriptors) Get(
 	ctx context.Context,
 	providerID string,
 ) (
-	*descriptor.Descriptor,
+	*spawn.AliasDescriptor,
 	error,
 ) {
 	return s.source.Get(ctx, providerID, nil)
@@ -126,17 +128,17 @@ func (h *spawnHarness) wire(
 	losses := lifecycle.NewResumeLosses(h.store, h.live, h.conns)
 	pump := lifecycle.NewApiservePump(fakeHooks{}, fakeAnswers{}, failingAgents{}, lifecycle.NewConnlossHandler(h.conns))
 	transport := lifecycle.NewApiserveTransport(
-		lifecycle.NewApiserveStart(cfg, fakePlan{}, h.conns, fakeOrigins{}),
+		lifecycle.NewApiserveStart(cfg, fakePlan{}, h.conns, fakeOrigins{}, fakeBinPath{}),
 		lifecycle.NewApiserveSession(h.conns, losses), pump, fakePlan{}, divider,
 	)
 	teardown := lifecycle.NewSpawnTeardown(h.terminal, h.conns)
-	ender := lifecycle.NewProcessEnder(h.terminal, thread.NewLiveAttached[*descriptor.Descriptor](), h.conns, h.live, h.exits)
+	ender := lifecycle.NewProcessEnder(h.terminal, thread.NewLiveAttached[*spawn.AliasDescriptor](), h.conns, h.live, h.exits)
 	h.prepare = lifecycle.NewSpawnPrepare(
 		lifecycle.NewSpawnChecks(h.providers, fakeThreadContexts{}, h.records, h.store),
-		lifecycle.NewSpawnSite(h.home, h.dirs), descriptors, h.store, fakeSigils{}, fakeAttachments{}, abandon,
+		lifecycle.NewSpawnSite(h.home, h.dirs, fakePaths{}), descriptors, h.store, fakeSigils{}, fakeAttachments{}, abandon,
 	)
 	h.assemble = lifecycle.NewSpawnAssemble(
-		fakePlan{}, lifecycle.NewSpawnRender(cfg, fakeTokens{}), lifecycle.NewSpawnPlanner(&fakeInjector{injection: mcpinject.Injection{}}),
+		fakePlan{}, lifecycle.NewSpawnRender(cfg, fakeTokens{}, fakePaths{}, fakeHookURL{}, fakePromptTexts{}), lifecycle.NewSpawnPlanner(&fakeInjector{injection: mcpinject.Injection{}}, fakeBinPath{}),
 		transport, h.injection, h.live, surfaces, divider, abandon,
 	)
 	h.fork = lifecycle.NewSpawnFork(
@@ -188,7 +190,7 @@ func TestSpawnRunnerStartLaunchesATerminalRunner(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, runnerID)
 	require.Len(t, h.terminal.created, 1)
-	require.Contains(t, h.store.kinds(), ledger.KindRunnerStarted)
+	require.Contains(t, h.store.kinds(), transcript.LedgerKindRunnerStarted)
 	view, ok := h.live.View("t1")
 	require.True(t, ok)
 	require.True(t, view.Started)

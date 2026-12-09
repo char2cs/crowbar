@@ -9,10 +9,9 @@ import (
 
 	asynxModels "github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -81,7 +80,7 @@ func (r *SpawnRecorder) appendStarted(
 	runner model.Runner,
 	resumeID string,
 ) error {
-	row, err := ledger.NewRow(ledger.KindRunnerStarted, "", "", ledger.RunnerStarted{
+	row, err := transcript.LedgerNewRow(transcript.LedgerKindRunnerStarted, "", "", transcript.AliasLedgerRunnerStarted{
 		RunnerID: runner.ID, Provider: runner.ProviderID, TerminalSession: runner.TerminalSession,
 		LaunchModel: runner.LaunchModel, LaunchEffort: runner.LaunchEffort,
 		LaunchPermissionLevel: runner.LaunchPermissionLevel, ResumeSessionID: resumeID,
@@ -96,7 +95,7 @@ func (r *SpawnRecorder) appendStarted(
 func startupExit(
 	reason string,
 ) error {
-	if reason == domain.AgentExitResumeFailed {
+	if reason == model.AgentExitResumeFailed {
 		return fmt.Errorf("%w: %w", ErrSpawnSessionRefused, ErrProviderExitedDuringStartup)
 	}
 	return ErrProviderExitedDuringStartup
@@ -120,7 +119,7 @@ func (r *SpawnRecorder) recordProvider(
 		return
 	}
 	r.retirer.ForgetTelemetry(ctx, threadID)
-	r.divider.Divide(ctx, threadID, ledger.MarkerProviderSwitched, providerID)
+	r.divider.Divide(ctx, threadID, transcript.LedgerMarkerProviderSwitched, providerID)
 }
 
 func (r *SpawnRecorder) commitSelection(

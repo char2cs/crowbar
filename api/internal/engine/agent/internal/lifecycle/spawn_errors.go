@@ -1,18 +1,22 @@
 package lifecycle
 
-import "github.com/char2cs/crowbar/api/internal/domain/problem"
+import (
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+)
 
 var (
-	ErrProviderExitedDuringStartup = problem.New(
-		problem.FailedDependency,
+	ErrProviderExitedDuringStartup = fmt.Errorf("%w", model.NewProblem(
+		model.ProblemFailedDependency,
 		"lifecycle: spawn runner: provider process exited during startup",
-	)
-	ErrSpawnSessionRefused = problem.New(
-		problem.SessionLost,
+	))
+	ErrSpawnSessionRefused = fmt.Errorf("%w", model.NewProblem(
+		model.ProblemSessionLost,
 		"lifecycle: spawn runner: the provider refused the session this thread resumes",
-	)
-	ErrSpawnPromptUndeliverable = problem.New(
-		problem.BadGateway,
+	))
+	ErrSpawnPromptUndeliverable = fmt.Errorf("%w", model.NewProblem(
+		model.ProblemBadGateway,
 		"lifecycle: spawn runner: the prompt this spawn carries reached no carrier",
-	)
+	))
 )

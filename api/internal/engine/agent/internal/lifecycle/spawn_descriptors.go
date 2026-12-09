@@ -3,7 +3,7 @@ package lifecycle
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 type SpawnDescriptors interface {
@@ -11,7 +11,7 @@ type SpawnDescriptors interface {
 		ctx context.Context,
 		providerID string,
 	) (
-		*descriptor.Descriptor,
+		*spawn.AliasDescriptor,
 		error,
 	)
 }

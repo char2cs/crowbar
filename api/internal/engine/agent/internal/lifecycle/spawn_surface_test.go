@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
@@ -13,7 +15,7 @@ import (
 func shippedDescriptor(
 	t *testing.T,
 	id string,
-) *descriptor.Descriptor {
+) *spawn.AliasDescriptor {
 	t.Helper()
 	d, err := descriptor.New(t.TempDir()).Get(context.Background(), id, nil)
 	require.NoError(t, err)

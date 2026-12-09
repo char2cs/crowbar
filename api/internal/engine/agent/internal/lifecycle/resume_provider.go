@@ -4,13 +4,13 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
-var ErrChatProviderUnknown = problem.New(
-	problem.NotFound,
+var ErrChatProviderUnknown = fmt.Errorf("%w", model.NewProblem(
+	model.ProblemNotFound,
 	"lifecycle: this thread no longer records which provider it ran",
-)
+))
 
 type ResumeProvider struct {
 	records SpawnRecords

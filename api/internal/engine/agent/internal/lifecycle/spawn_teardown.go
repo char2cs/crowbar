@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/core/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -29,7 +28,7 @@ func (t *SpawnTeardown) Teardown(
 	cause error,
 ) error {
 	err := t.terminal.TerminateGraceful(ctx, terminalSessionID)
-	if err != nil && !errors.Is(err, terminal.ErrSessionNotFound) {
+	if err != nil && !errors.Is(err, port.ErrTerminalSessionNotFound) {
 		slog.WarnContext(ctx, "lifecycle: spawn runner: teardown of a failed spawn",
 			"thread_id", threadID, "runner_id", runnerID, "terminal_session_id", terminalSessionID, "err", err)
 	}

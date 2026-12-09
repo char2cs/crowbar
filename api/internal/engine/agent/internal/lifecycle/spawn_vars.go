@@ -4,13 +4,13 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 const splitPartCount = 2
 
 func PermissionVars(
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 	level string,
 ) map[string]string {
 	if d == nil || d.PermissionLevels == nil {
@@ -20,7 +20,7 @@ func PermissionVars(
 }
 
 func PermissionVarsAfterLeaving(
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 	level string,
 ) map[string]string {
 	if d == nil || d.PermissionLevels == nil {
@@ -39,7 +39,7 @@ func PermissionVarsAfterLeaving(
 }
 
 func ModelParts(
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 	id string,
 ) map[string]string {
 	if !declaresSplit(d) {
@@ -54,7 +54,7 @@ func ModelParts(
 }
 
 func declaresSplit(
-	d *descriptor.Descriptor,
+	d *spawn.AliasDescriptor,
 ) bool {
 	if d == nil || d.Model == nil {
 		return false

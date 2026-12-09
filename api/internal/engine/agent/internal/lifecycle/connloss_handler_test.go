@@ -4,10 +4,11 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -15,7 +16,7 @@ import (
 )
 
 func newConns() *lifecycle.RunnerConns {
-	return thread.NewLiveConns[*protocol.APIConn, *descriptor.Descriptor]()
+	return thread.NewLiveConns[*protocol.APIConn, *spawn.AliasDescriptor]()
 }
 
 func newConn(
@@ -27,7 +28,7 @@ func newConn(
 	go serveHandshake(peer)
 	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
 	require.NoError(t, err)
-	return thread.NewLiveConn[*protocol.APIConn, *descriptor.Descriptor](driver, func() {}, func() {})
+	return thread.NewLiveConn[*protocol.APIConn, *spawn.AliasDescriptor](driver, func() {}, func() {})
 }
 
 func serveHandshake(
@@ -51,7 +52,7 @@ func TestConnlossHandlerLost(t *testing.T) {
 	conn := newConn(t)
 	conns.Set("r1", conn)
 	lifecycle.NewConnlossHandler(conns).Lost(context.Background(), conn, "r1")
-	require.Equal(t, domain.AgentExitConnectionLost, conn.LostReason())
+	require.Equal(t, model.AgentExitConnectionLost, conn.LostReason())
 	_, ok := conns.Get("r1")
 	require.False(t, ok)
 }
@@ -80,5 +81,5 @@ func newFailingConn(
 	}()
 	driver, err := protocol.StartAPIDriver(t.Context(), d, protocol.JSONRPCStdio{In: in, Out: out}, nil)
 	require.NoError(t, err)
-	return thread.NewLiveConn[*protocol.APIConn, *descriptor.Descriptor](driver, func() {}, func() {})
+	return thread.NewLiveConn[*protocol.APIConn, *spawn.AliasDescriptor](driver, func() {}, func() {})
 }

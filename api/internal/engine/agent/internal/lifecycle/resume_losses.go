@@ -5,11 +5,10 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -40,7 +39,7 @@ func (l *ResumeLosses) LoseRefusedExit(
 	if !refused || !l.lose(ctx, watch.ThreadID, watch.ProviderID, watch.SessionID, reason, runnerID) {
 		return ""
 	}
-	return domain.AgentExitResumeFailed
+	return model.AgentExitResumeFailed
 }
 
 func (l *ResumeLosses) LoseRefused(
@@ -81,12 +80,12 @@ func (l *ResumeLosses) lose(
 	runnerID string,
 ) bool {
 	rows, _, err := l.store.Do(context.WithoutCancel(ctx), threadID, func(
-		st ledger.State,
+		st transcript.AliasLedgerState,
 	) (
-		[]ledger.Row,
+		[]transcript.AliasLedgerRow,
 		error,
 	) {
-		return ledger.Lose(st, providerID, sessionID, reason, runnerID)
+		return transcript.LedgerLose(st, providerID, sessionID, reason, runnerID)
 	})
 	if err != nil {
 		slog.ErrorContext(ctx, "lifecycle: lose a refused session", "thread_id", threadID, "err", err)
@@ -108,6 +107,6 @@ func (l *ResumeLosses) noteRefusedRunner(
 	ownsRunner := ok && view.Runner.ID == runnerID
 	apiOnly := view.Started && view.Runner.TerminalSession == ""
 	if ownsRunner && apiOnly {
-		l.live.NoteCause(runnerID, domain.AgentExitResumeFailed)
+		l.live.NoteCause(runnerID, model.AgentExitResumeFailed)
 	}
 }

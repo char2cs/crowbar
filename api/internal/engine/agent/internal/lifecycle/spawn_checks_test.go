@@ -9,37 +9,37 @@ import (
 	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type fakeLedger struct {
 	mu     sync.Mutex
-	states map[string]ledger.State
-	rows   []ledger.Row
+	states map[string]transcript.AliasLedgerState
+	rows   []transcript.AliasLedgerRow
 	seq    int64
 }
 
 func newFakeLedger() *fakeLedger {
-	return &fakeLedger{states: map[string]ledger.State{}}
+	return &fakeLedger{states: map[string]transcript.AliasLedgerState{}}
 }
 
 func (l *fakeLedger) Do(
 	_ context.Context,
 	id string,
-	decide func(ledger.State) ([]ledger.Row, error),
+	decide func(transcript.AliasLedgerState) ([]transcript.AliasLedgerRow, error),
 ) (
-	[]ledger.Row,
-	ledger.State,
+	[]transcript.AliasLedgerRow,
+	transcript.AliasLedgerState,
 	error,
 ) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	rows, err := decide(l.states[id].Clone())
 	if err != nil {
-		return nil, ledger.State{}, err
+		return nil, transcript.AliasLedgerState{}, err
 	}
 	return rows, l.appendLocked(id, rows), nil
 }
@@ -47,10 +47,10 @@ func (l *fakeLedger) Do(
 func (l *fakeLedger) Append(
 	_ context.Context,
 	id string,
-	rows ...ledger.Row,
+	rows ...transcript.AliasLedgerRow,
 ) (
-	[]ledger.Row,
-	ledger.State,
+	[]transcript.AliasLedgerRow,
+	transcript.AliasLedgerState,
 	error,
 ) {
 	l.mu.Lock()
@@ -62,7 +62,7 @@ func (l *fakeLedger) State(
 	_ context.Context,
 	id string,
 ) (
-	ledger.State,
+	transcript.AliasLedgerState,
 	error,
 ) {
 	l.mu.Lock()
@@ -72,8 +72,8 @@ func (l *fakeLedger) State(
 
 func (l *fakeLedger) appendLocked(
 	id string,
-	rows []ledger.Row,
-) ledger.State {
+	rows []transcript.AliasLedgerRow,
+) transcript.AliasLedgerState {
 	state := l.states[id].Clone()
 	for _, row := range rows {
 		l.seq++
@@ -86,7 +86,7 @@ func (l *fakeLedger) appendLocked(
 }
 
 func (l *fakeLedger) kinds() (
-	kinds []ledger.Kind,
+	kinds []transcript.AliasLedgerKind,
 ) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

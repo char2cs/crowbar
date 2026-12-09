@@ -4,9 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
@@ -18,7 +19,7 @@ func TestSpawnRecorderRecord(t *testing.T) {
 	require.NoError(t, h.live.Add(model.Runner{ID: "r1", ProviderID: "codex", CurrentChatID: "t1"}))
 	staged := &model.Selection{Model: "other", Effort: "low"}
 	require.NoError(t, h.recorder.Record(context.Background(), runner, "sess", staged))
-	require.Contains(t, h.store.kinds(), ledger.KindRunnerStarted)
+	require.Contains(t, h.store.kinds(), transcript.LedgerKindRunnerStarted)
 	require.Equal(t, int32(1), h.wake.woken.Load())
 	require.Equal(t, []string{"t1/other/low"}, h.carried.committed)
 	view, ok := h.live.View("t1")

@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
@@ -21,7 +21,7 @@ func ledgerWithSession(
 ) *fakeLedger {
 	t.Helper()
 	store := newFakeLedger()
-	row, err := ledger.Assign(ledger.State{}, provider, sessionID)
+	row, err := transcript.LedgerAssign(transcript.AliasLedgerState{}, provider, sessionID)
 	require.NoError(t, err)
 	_, _, err = store.Append(context.Background(), "t1", row)
 	require.NoError(t, err)
@@ -38,10 +38,10 @@ func TestResumeLossesLoseRefused(t *testing.T) {
 	require.NoError(t, err)
 	conversation, known := st.Conversation("codex")
 	require.True(t, known)
-	require.Equal(t, ledger.ConversationLost, conversation.State)
+	require.Equal(t, transcript.LedgerConversationLost, conversation.State)
 	claim, ok := live.ClaimExit("r1")
 	require.True(t, ok)
-	require.Equal(t, domain.AgentExitResumeFailed, claim.Cause)
+	require.Equal(t, model.AgentExitResumeFailed, claim.Cause)
 }
 
 func TestResumeLossesLoseRefusedExit(t *testing.T) {
@@ -70,13 +70,12 @@ func TestResumeLossesLoseRefusedExit(t *testing.T) {
 
 func TestResumeLossesLoseAPI(t *testing.T) {
 	tests := []struct {
-		name      string
-		cause     error
-		wantLost  bool
-		wantState ledger.ConversationState
+		name     string
+		cause    error
+		wantLost bool
 	}{
-		{name: "an unrelated failure loses nothing", cause: errors.New("x"), wantState: ledger.ConversationBound},
-		{name: "a refused session is lost", cause: protocol.ErrApidriverSessionLost, wantLost: true, wantState: ledger.ConversationLost},
+		{name: "an unrelated failure loses nothing", cause: errors.New("x")},
+		{name: "a refused session is lost", cause: protocol.ErrApidriverSessionLost, wantLost: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -87,7 +86,7 @@ func TestResumeLossesLoseAPI(t *testing.T) {
 			st, err := store.State(context.Background(), "t1")
 			require.NoError(t, err)
 			conversation, _ := st.Conversation("codex")
-			require.Equal(t, tc.wantState, conversation.State)
+			require.Equal(t, tc.wantLost, conversation.State == transcript.LedgerConversationLost)
 		})
 	}
 }

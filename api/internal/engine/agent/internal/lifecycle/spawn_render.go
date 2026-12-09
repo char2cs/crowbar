@@ -5,25 +5,29 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/core/config"
-	"github.com/char2cs/crowbar/api/internal/core/hookurl"
-	"github.com/char2cs/crowbar/api/internal/core/paths"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 const sectionSeparator = "\n\n"
 
 type SpawnRender struct {
-	cfg    SpawnConfig
-	tokens SpawnTokens
+	cfg     SpawnConfig
+	tokens  SpawnTokens
+	paths   port.Paths
+	hookURL port.HookURL
+	prompts port.PromptTexts
 }
 
 func NewSpawnRender(
 	cfg SpawnConfig,
 	tokens SpawnTokens,
+	paths port.Paths,
+	hookURL port.HookURL,
+	prompts port.PromptTexts,
 ) *SpawnRender {
-	return &SpawnRender{cfg: cfg, tokens: tokens}
+	return &SpawnRender{cfg: cfg, tokens: tokens, paths: paths, hookURL: hookURL, prompts: prompts}
 }
 
 func (r *SpawnRender) Render(
@@ -38,14 +42,14 @@ func (r *SpawnRender) Render(
 		Cwd:             canonicalDir(in.WorkDir),
 		CrowbarBin:      r.cfg.CrowbarBin,
 		CrowbarHome:     r.cfg.Home,
-		AttachmentsDir:  paths.AttachmentsDir(r.cfg.Home, threadID),
+		AttachmentsDir:  r.paths.AttachmentsDir(r.cfg.Home, threadID),
 		DaemonHost:      r.cfg.DaemonHost,
 		Segid:           in.RunnerID,
 		RunnerToken:     r.tokens.MintRunner(in.RunnerID),
 		RelayID:         in.RelayID,
-		RelayDir:        paths.RelayDir(r.cfg.Home, threadID),
+		RelayDir:        r.paths.RelayDir(r.cfg.Home, threadID),
 		RelayToken:      r.relayToken(in.RelayID),
-		HookBase:        hookBase(r.cfg.Home),
+		HookBase:        r.hookBase(),
 		Provider:        in.ProviderID,
 		ProjectID:       in.Record.SpaceID,
 		ChatID:          threadID,
@@ -58,9 +62,8 @@ func (r *SpawnRender) Render(
 		PermissionLevel: in.Selection.PermissionLevel,
 		Session:         in.LaunchSessionID,
 	}
-	prompts := config.GetPrompts()
-	tctx.ContextPointer = spawn.Expand(prompts.HandoffPointer, tctx)
-	tctx.Context = composeContext(spawn.Expand(prompts.CapabilitiesInstruction, tctx), in.Threads, in.Conversation)
+	tctx.ContextPointer = spawn.Expand(r.prompts.HandoffPointer(), tctx)
+	tctx.Context = composeContext(spawn.Expand(r.prompts.CapabilitiesInstruction(), tctx), in.Threads, in.Conversation)
 	return tctx, in.Conversation != "" || !in.Resuming
 }
 
@@ -73,13 +76,11 @@ func (r *SpawnRender) relayToken(
 	return r.tokens.MintRelay(relayID)
 }
 
-func hookBase(
-	home string,
-) string {
-	base, err := hookurl.Read(home)
+func (r *SpawnRender) hookBase() string {
+	base, err := r.hookURL.Read(r.cfg.Home)
 	if err != nil {
 		slog.Error("lifecycle: the hook listener is not published; this CLI's hooks will not reach the daemon",
-			"home", home, "err", err)
+			"home", r.cfg.Home, "err", err)
 		return ""
 	}
 	return base

@@ -9,8 +9,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 const serveExitBound = 5 * time.Second
@@ -21,6 +21,7 @@ type ApiserveProcess struct {
 }
 
 func ForkApiserve(
+	bin port.BinPath,
 	argv []string,
 ) (
 	process *ApiserveProcess,
@@ -30,7 +31,7 @@ func ForkApiserve(
 	if len(argv) == 0 {
 		return nil, protocol.JSONRPCStdio{}, errors.New("lifecycle: api transport: empty serve argv")
 	}
-	executable := binpath.Resolve(argv[0])
+	executable := bin.Resolve(argv[0])
 	cmd := &exec.Cmd{Path: executable, Args: append([]string{executable}, argv[1:]...)}
 	ownProcessGroup(cmd)
 	stdio, err = protocol.StartServe(cmd)

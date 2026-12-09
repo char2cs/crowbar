@@ -6,7 +6,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -36,11 +35,11 @@ func (c *fakeCarrier) Launch(
 	_ string,
 	request lifecycle.ReviveRequest,
 ) (
-	domain.AgentPromptSubmission,
+	model.AgentPromptSubmission,
 	error,
 ) {
 	c.launched = append(c.launched, request)
-	return domain.AgentPromptSubmission{}, nil
+	return model.AgentPromptSubmission{}, nil
 }
 
 func TestReviveLauncherTarget(t *testing.T) {

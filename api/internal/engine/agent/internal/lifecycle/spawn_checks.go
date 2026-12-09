@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -69,7 +69,7 @@ func movedPick(
 	record thread.Record,
 	providerID string,
 	staged *model.Selection,
-	st ledger.State,
+	st transcript.AliasLedgerState,
 ) *model.Selection {
 	unmoved := record.ProviderID == "" || record.ProviderID == providerID
 	if staged != nil || unmoved {

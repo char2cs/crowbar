@@ -48,7 +48,7 @@ func TestSpawnPlannerBuild(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			plan, err := lifecycle.NewSpawnPlanner(tc.injector).Build(context.Background(), d, tctx, nil, tc.attachArgv)
+			plan, err := lifecycle.NewSpawnPlanner(tc.injector, fakeBinPath{}).Build(context.Background(), d, tctx, nil, tc.attachArgv)
 			require.Equal(t, tc.wantErr, err != nil)
 			require.Equal(t, "r1", tc.injector.requests[0].RunnerID)
 			require.Contains(t, argvOf(plan), tc.wantArgv)
