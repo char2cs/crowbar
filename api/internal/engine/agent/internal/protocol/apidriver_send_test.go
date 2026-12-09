@@ -1,0 +1,58 @@
+package protocol_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+type apidriverSendFailureCase struct {
+	name      string
+	canonical string
+	script    []apidriverScriptedCall
+	want      string
+}
+
+func TestApidriverSend_MergesValuesRememberedFromEarlierCaptures(t *testing.T) {
+	stdio, seen := scriptedApidriverServer(t, []apidriverScriptedCall{
+		{method: "thread/start", result: `{"thread":{"id":"t-9"}}`},
+		{method: "turn/start", result: `{"turn":{"id":"turn-1"}}`},
+		{method: "turn/interrupt", result: `{}`},
+	})
+	drv := startApidriver(t, loadApidriverCodex(t), stdio, nil)
+	_, err := drv.Dispatch(t.Context(), apidriverPrompt, map[string]string{"session_id": "", "cwd": apidriverCwd, "text": "hi"})
+	require.NoError(t, err)
+
+	require.NoError(t, drv.Send(t.Context(), "interrupt", nil))
+
+	require.Contains(t, (*seen)[2], `"threadId":"t-9"`)
+	require.Contains(t, (*seen)[2], `"turnId":"turn-1"`)
+}
+
+func assertApidriverSendFailure(
+	t *testing.T,
+	tc apidriverSendFailureCase,
+) {
+	t.Helper()
+	stdio, _ := scriptedApidriverServer(t, tc.script)
+	drv := startApidriver(t, loadApidriverCodex(t), stdio, nil)
+
+	err := drv.Send(t.Context(), tc.canonical, nil)
+
+	require.ErrorContains(t, err, tc.want)
+}
+
+func TestApidriverSend_Failures(t *testing.T) {
+	tests := []apidriverSendFailureCase{
+		{
+			name:      "a JSON-RPC error from the reply is propagated",
+			canonical: "interrupt",
+			script:    []apidriverScriptedCall{{method: "turn/interrupt", errCode: -32600, errMessage: "missing field `turnId`"}},
+			want:      "missing field",
+		},
+		{name: "an undeclared outbound event is refused", canonical: "no-such-event", want: "does not declare outbound event"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) { assertApidriverSendFailure(t, tc) })
+	}
+}
