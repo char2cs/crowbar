@@ -1,0 +1,156 @@
+package status_test
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/status"
+)
+
+type forkCase struct {
+	name       string
+	setup      func(repo *fake.Repo) (base string)
+	wantFork   func(repo *fake.Repo) string
+	wantCommit bool
+}
+
+func (tc forkCase) run(t *testing.T) {
+	repo := fake.NewRepo(t)
+	base := tc.setup(repo)
+	point, err := status.New(status.NewExecGit(repo)).ForkPoint(repo.Dir(), base)
+	if err != nil {
+		t.Fatalf("fork point: %v", err)
+	}
+	want := status.ForkPoint{Commit: tc.wantFork(repo), HasCommits: tc.wantCommit}
+	if point != want {
+		t.Fatalf("fork point = %+v, want %+v", point, want)
+	}
+}
+
+func TestForkPoint(t *testing.T) {
+	cases := []forkCase{
+		{
+			name: "branch name resolves to the merge base",
+			setup: func(repo *fake.Repo) string {
+				repo.Git("checkout", "--quiet", "-b", "feature")
+				repo.Write("b.txt", "b\n")
+				repo.Git("add", "b.txt")
+				repo.Git("commit", "--quiet", "-m", "b")
+				return "main"
+			},
+			wantFork:   func(repo *fake.Repo) string { return repo.Git("rev-parse", "main") },
+			wantCommit: true,
+		},
+		{
+			name: "no commits ahead of the base",
+			setup: func(repo *fake.Repo) string {
+				repo.Git("checkout", "--quiet", "-b", "feature")
+				return "main"
+			},
+			wantFork: func(repo *fake.Repo) string { return repo.Git("rev-parse", "main") },
+		},
+		{
+			name: "detached parent head given as a commit id",
+			setup: func(repo *fake.Repo) string {
+				parent := repo.Git("rev-parse", "HEAD")
+				repo.Git("checkout", "--quiet", "-b", "feature")
+				repo.Write("b.txt", "b\n")
+				repo.Git("add", "b.txt")
+				repo.Git("commit", "--quiet", "-m", "b")
+				return parent
+			},
+			wantFork:   func(repo *fake.Repo) string { return repo.Git("rev-parse", "main") },
+			wantCommit: true,
+		},
+		{
+			name: "origin tracking ref with fewer commits ahead wins",
+			setup: func(repo *fake.Repo) string {
+				repo.Git("checkout", "--quiet", "-b", "feature")
+				repo.Write("b.txt", "b\n")
+				repo.Git("add", "b.txt")
+				repo.Git("commit", "--quiet", "-m", "b")
+				repo.Git("update-ref", "refs/remotes/origin/main", "HEAD")
+				repo.Git("checkout", "--quiet", "main")
+				repo.Write("c.txt", "c\n")
+				repo.Git("add", "c.txt")
+				repo.Git("commit", "--quiet", "-m", "c")
+				repo.Git("checkout", "--quiet", "feature")
+				return "main"
+			},
+			wantFork:   func(repo *fake.Repo) string { return repo.Git("rev-parse", "HEAD") },
+			wantCommit: false,
+		},
+		{
+			name:     "unknown base has no fork point",
+			setup:    func(*fake.Repo) string { return "missing" },
+			wantFork: func(*fake.Repo) string { return "" },
+
+			wantCommit: true,
+		},
+		{
+			name:       "empty base has no fork point",
+			setup:      func(*fake.Repo) string { return "" },
+			wantFork:   func(*fake.Repo) string { return "" },
+			wantCommit: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+type unbornCase struct {
+	name string
+	base string
+}
+
+func (tc unbornCase) run(t *testing.T) {
+	reader := status.New(status.NewScriptedGit(map[string]cli.Result{
+		revListHeadKey: {ExitCode: 128},
+	}))
+	point, err := reader.ForkPoint("/repo", tc.base)
+	if err != nil {
+		t.Fatalf("fork point: %v", err)
+	}
+	if point != (status.ForkPoint{}) {
+		t.Fatalf("fork point = %+v", point)
+	}
+}
+
+func TestForkPointOfAnUnbornRepository(t *testing.T) {
+	cases := []unbornCase{
+		{name: "empty base", base: ""},
+		{name: "named base", base: "main"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestForkPointSkipsACandidateWithoutMergeBase(t *testing.T) {
+	reader := status.New(status.NewScriptedGit(map[string]cli.Result{
+		originMainKey:          {Stdout: "1\n"},
+		mainKey:                {Stdout: "2\n"},
+		"merge-base main HEAD": {Stdout: forkCommit + "\n"},
+	}))
+	point, err := reader.ForkPoint("/repo", "main")
+	if err != nil {
+		t.Fatalf("fork point: %v", err)
+	}
+	if point.Commit != forkCommit || !point.HasCommits {
+		t.Fatalf("fork point = %+v", point)
+	}
+}
+
+func TestForkPointPropagatesSpawnFailures(t *testing.T) {
+	failure := errors.New("spawn failed")
+	for _, base := range []string{"", "main"} {
+		_, err := status.New(status.NewFailingGit(failure)).ForkPoint("/repo", base)
+		if !errors.Is(err, failure) {
+			t.Fatalf("base %q: err = %v", base, err)
+		}
+	}
+}
