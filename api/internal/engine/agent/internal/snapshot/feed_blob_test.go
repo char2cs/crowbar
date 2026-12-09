@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type failingBlobs struct {
@@ -52,9 +52,9 @@ func TestFeedBlobReadsARefOfAKnownThread(t *testing.T) {
 		{"a stored ref", "t1", ref, nil},
 		{"an unknown thread", "nope", ref, snapshot.ErrThreadNotFound},
 		{"a ref nothing is stored under", "t1", absent, snapshot.ErrBlobNotFound},
-		{"a ref without its prefix", "t1", short, problem.ErrInvalidArgument},
-		{"an uppercase digest", "t1", upper, problem.ErrInvalidArgument},
-		{"a short digest", "t1", "sha256:ab", problem.ErrInvalidArgument},
+		{"a ref without its prefix", "t1", short, transcript.ErrProblemInvalidArgument},
+		{"an uppercase digest", "t1", upper, transcript.ErrProblemInvalidArgument},
+		{"a short digest", "t1", "sha256:ab", transcript.ErrProblemInvalidArgument},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

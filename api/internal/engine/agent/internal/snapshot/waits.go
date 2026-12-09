@@ -1,9 +1,9 @@
 package snapshot
 
-import "github.com/char2cs/crowbar/api/internal/domain"
+import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 
 type Waits interface {
 	TerminalWait(
 		threadID string,
-	) domain.AgentTerminalWait
+	) transcript.AliasAgentTerminalWait
 }

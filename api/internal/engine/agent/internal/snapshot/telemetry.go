@@ -6,13 +6,13 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type Telemetry struct {
 	mu      sync.RWMutex
-	reports map[string]model.Telemetry
+	reports map[string]thread.AliasModelTelemetry
 	persist Persistence
 }
 
@@ -22,14 +22,14 @@ func NewTelemetry(
 ) (
 	t *Telemetry,
 ) {
-	t = &Telemetry{reports: map[string]model.Telemetry{}, persist: persist}
+	t = &Telemetry{reports: map[string]thread.AliasModelTelemetry{}, persist: persist}
 	rows, err := persist.FindAll(ctx)
 	if err != nil {
 		slog.ErrorContext(ctx, "snapshot: telemetry hydrate", "err", err)
 		return t
 	}
 	for _, row := range rows {
-		var report model.Telemetry
+		var report thread.AliasModelTelemetry
 		if err := json.Unmarshal([]byte(row.ReportJSON), &report); err != nil {
 			slog.ErrorContext(ctx, "snapshot: telemetry decode", "thread_id", row.ChatID, "err", err)
 			continue
@@ -42,7 +42,7 @@ func NewTelemetry(
 func (t *Telemetry) Set(
 	ctx context.Context,
 	threadID string,
-	report model.Telemetry,
+	report thread.AliasModelTelemetry,
 ) {
 	t.mu.Lock()
 	t.reports[threadID] = report
@@ -52,7 +52,7 @@ func (t *Telemetry) Set(
 		slog.ErrorContext(ctx, "snapshot: telemetry encode", "thread_id", threadID, "err", err)
 		return
 	}
-	row := domain.AgentChatTelemetry{ChatID: threadID, ReportJSON: string(encoded), ObservedAt: report.ObservedAt}
+	row := transcript.AliasAgentChatTelemetry{ChatID: threadID, ReportJSON: string(encoded), ObservedAt: report.ObservedAt}
 	if err := t.persist.Save(ctx, row); err != nil {
 		slog.ErrorContext(ctx, "snapshot: telemetry persist", "thread_id", threadID, "err", err)
 	}
@@ -61,7 +61,7 @@ func (t *Telemetry) Set(
 func (t *Telemetry) Get(
 	threadID string,
 ) (
-	model.Telemetry,
+	thread.AliasModelTelemetry,
 	bool,
 ) {
 	t.mu.RLock()

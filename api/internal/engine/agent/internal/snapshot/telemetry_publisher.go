@@ -1,11 +1,11 @@
 package snapshot
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 
 type TelemetryPublisher interface {
 	Publish(
 		threadID string,
-		report model.Telemetry,
+		report thread.AliasModelTelemetry,
 		revision int64,
 	)
 	Retract(

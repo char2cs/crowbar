@@ -8,11 +8,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func appended(
 	t *testing.T,
-	st *ledger.State,
+	st *transcript.AliasLedgerState,
 	kind ledger.Kind,
 	body any,
 ) {
@@ -42,7 +43,7 @@ func TestFactsOfReadsConversationsBusyAndTheLastExit(t *testing.T) {
 }
 
 func TestFactsOfEmptyLedgerHasNoFacts(t *testing.T) {
-	facts := snapshot.FactsOf(ledger.State{ChatID: "t1"})
+	facts := snapshot.FactsOf(transcript.AliasLedgerState{ChatID: "t1"})
 
 	assert.Empty(t, facts.Conversations)
 	assert.Nil(t, facts.PendingMove)

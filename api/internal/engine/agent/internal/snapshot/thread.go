@@ -1,25 +1,23 @@
 package snapshot
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type Thread struct {
 	Record  thread.Record
-	Live    *model.Runner
+	Live    *thread.AliasModelRunner
 	Phase   thread.LivePhase
 	Version int64
 
-	TerminalWait      domain.AgentTerminalWait
+	TerminalWait      transcript.AliasAgentTerminalWait
 	AttachedSessionID string
 	Ledger            LedgerFacts
 }
 
 func (t Thread) Conversation() (
-	ledger.Conversation,
+	transcript.AliasLedgerConversation,
 	bool,
 ) {
 	provider := t.Record.ProviderID

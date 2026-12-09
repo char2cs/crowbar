@@ -3,13 +3,13 @@ package snapshot
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type Persistence interface {
 	Save(
 		ctx context.Context,
-		row domain.AgentChatTelemetry,
+		row transcript.AliasAgentChatTelemetry,
 	) error
 	Delete(
 		ctx context.Context,
@@ -18,7 +18,7 @@ type Persistence interface {
 	FindAll(
 		ctx context.Context,
 	) (
-		[]domain.AgentChatTelemetry,
+		[]transcript.AliasAgentChatTelemetry,
 		error,
 	)
 }

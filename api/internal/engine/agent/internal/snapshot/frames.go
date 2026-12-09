@@ -3,8 +3,8 @@ package snapshot
 import (
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type Frames struct {
@@ -23,14 +23,14 @@ func NewFrames(
 
 func (f *Frames) FeedDelta(
 	threadID string,
-	delta ledger.FeedDelta,
+	delta transcript.AliasLedgerFeedDelta,
 ) {
 	f.feed.Delta(threadID, delta)
 }
 
 func (f *Frames) Telemetry(
 	threadID string,
-	report model.Telemetry,
+	report thread.AliasModelTelemetry,
 ) {
 	f.publisher.Publish(threadID, report, report.ObservedAt.UnixMicro())
 }

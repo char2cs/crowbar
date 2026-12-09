@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func TestThreadsApplyLedgerBumpsTheVersionOnlyWhenFactsChange(t *testing.T) {
@@ -56,7 +57,7 @@ func TestThreadsApplyLedgerReportsBusyFlipsAndTheSpace(t *testing.T) {
 
 func TestThreadsApplyLedgerAnnouncesTheDifferenceFactsOfAThreadMakesVisible(t *testing.T) {
 	o := newOwner(thread.Record{ID: "t1"})
-	st := ledger.State{ChatID: "t1"}
+	st := transcript.AliasLedgerState{ChatID: "t1"}
 
 	appended(t, &st, ledger.KindRunnerStarted, ledger.RunnerStarted{RunnerID: "r1", Provider: "claude"})
 	o.threads.ApplyLedger(t.Context(), "t1", snapshot.LedgerChange{Facts: snapshot.FactsOf(st)})

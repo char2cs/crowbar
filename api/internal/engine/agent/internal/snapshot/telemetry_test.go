@@ -9,25 +9,26 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type memoryPersistence struct {
-	rows      map[string]domain.AgentChatTelemetry
+	rows      map[string]transcript.AliasAgentChatTelemetry
 	saveErr   error
 	deleteErr error
 	findErr   error
 }
 
 func newMemoryPersistence() *memoryPersistence {
-	return &memoryPersistence{rows: map[string]domain.AgentChatTelemetry{}}
+	return &memoryPersistence{rows: map[string]transcript.AliasAgentChatTelemetry{}}
 }
 
 func (m *memoryPersistence) Save(
 	_ context.Context,
-	row domain.AgentChatTelemetry,
+	row transcript.AliasAgentChatTelemetry,
 ) error {
 	if m.saveErr != nil {
 		return m.saveErr
@@ -50,21 +51,21 @@ func (m *memoryPersistence) Delete(
 func (m *memoryPersistence) FindAll(
 	context.Context,
 ) (
-	rows []domain.AgentChatTelemetry,
+	rows []transcript.AliasAgentChatTelemetry,
 	err error,
 ) {
 	if m.findErr != nil {
 		return nil, m.findErr
 	}
-	rows = make([]domain.AgentChatTelemetry, 0, len(m.rows))
+	rows = make([]transcript.AliasAgentChatTelemetry, 0, len(m.rows))
 	for _, row := range m.rows {
 		rows = append(rows, row)
 	}
 	return rows, nil
 }
 
-func report() model.Telemetry {
-	return model.Telemetry{
+func report() thread.AliasModelTelemetry {
+	return thread.AliasModelTelemetry{
 		ObservedAt: time.Unix(2_000, 0).UTC(),
 		Source:     model.TelemetrySourceCallback,
 		Model:      &model.Identity{ID: "opus"},
@@ -88,7 +89,7 @@ func TestTelemetrySetPersistsAndGetReadsBack(t *testing.T) {
 func TestTelemetryHydratesFromPersistenceAndSkipsUndecodableRows(t *testing.T) {
 	persist := newMemoryPersistence()
 	snapshot.NewTelemetry(t.Context(), persist).Set(t.Context(), "t1", report())
-	persist.rows["bad"] = domain.AgentChatTelemetry{ChatID: "bad", ReportJSON: "{"}
+	persist.rows["bad"] = transcript.AliasAgentChatTelemetry{ChatID: "bad", ReportJSON: "{"}
 
 	store := snapshot.NewTelemetry(t.Context(), persist)
 

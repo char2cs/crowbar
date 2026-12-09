@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func (t *Threads) ApplyLedger(
@@ -39,11 +39,11 @@ func (t *Threads) preloadLedger(
 	if !t.needsFacts(threadID) {
 		return nil
 	}
-	err := t.views.View(ctx, threadID, func(st ledger.State) error {
+	err := t.views.View(ctx, threadID, func(st transcript.AliasLedgerState) error {
 		t.installFacts(threadID, FactsOf(st))
 		return nil
 	})
-	if errors.Is(err, ledger.ErrUnreadableRow) {
+	if errors.Is(err, transcript.ErrLedgerUnreadableRow) {
 		slog.ErrorContext(ctx, "snapshot: ledger unreadable", "thread_id", threadID, "err", err)
 		t.installFacts(threadID, LedgerFacts{})
 		return nil

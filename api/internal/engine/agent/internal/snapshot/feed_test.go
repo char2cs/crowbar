@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type fakeThreads struct {
@@ -42,7 +43,7 @@ func (f *fakeThreads) Present(
 }
 
 type fakeLedger struct {
-	rows    []ledger.Row
+	rows    []transcript.AliasLedgerRow
 	window  int64
 	specs   []snapshot.WindowSpec
 	keeps   [][]string
@@ -54,13 +55,13 @@ func (f *fakeLedger) State(
 	_ context.Context,
 	threadID string,
 ) (
-	st ledger.State,
+	st transcript.AliasLedgerState,
 	err error,
 ) {
 	if f.stateEr != nil {
-		return ledger.State{}, f.stateEr
+		return transcript.AliasLedgerState{}, f.stateEr
 	}
-	st = ledger.State{ChatID: threadID}
+	st = transcript.AliasLedgerState{ChatID: threadID}
 	for _, row := range f.rows {
 		st.Apply(row)
 	}
@@ -73,7 +74,7 @@ func (f *fakeLedger) Read(
 	afterSeq int64,
 	limit int,
 ) (
-	out []ledger.Row,
+	out []transcript.AliasLedgerRow,
 	err error,
 ) {
 	if f.readEr != nil {
@@ -102,13 +103,13 @@ func (f *fakeLedger) Window(
 }
 
 type fakeDrafts struct {
-	deltas []ledger.FeedDelta
+	deltas []transcript.AliasLedgerFeedDelta
 }
 
 func (f fakeDrafts) Snapshot(
 	string,
-	ledger.State,
-) []ledger.FeedDelta {
+	transcript.AliasLedgerState,
+) []transcript.AliasLedgerFeedDelta {
 	return f.deltas
 }
 
@@ -133,10 +134,10 @@ func seqRows(
 	from int64,
 	to int64,
 ) (
-	rows []ledger.Row,
+	rows []transcript.AliasLedgerRow,
 ) {
 	for seq := from; seq <= to; seq++ {
-		rows = append(rows, ledger.Row{ChatID: "t1", Seq: seq, Kind: ledger.KindMarker})
+		rows = append(rows, transcript.AliasLedgerRow{ChatID: "t1", Seq: seq, Kind: ledger.KindMarker})
 	}
 	return rows
 }
@@ -183,8 +184,8 @@ func take(
 }
 
 func newFeed(
-	rows []ledger.Row,
-	drafts ...ledger.FeedDelta,
+	rows []transcript.AliasLedgerRow,
+	drafts ...transcript.AliasLedgerFeedDelta,
 ) (
 	feed *snapshot.Feed,
 	led *fakeLedger,
@@ -210,7 +211,7 @@ func TestFeedSubscribeReplaysAfterSinceThenReadyThenLive(t *testing.T) {
 }
 
 func TestFeedSubscribeDraftsFollowReady(t *testing.T) {
-	draft := ledger.FeedDelta{ID: "m1", Stream: "answer", N: 2, Text: "ab", Replace: true}
+	draft := transcript.AliasLedgerFeedDelta{ID: "m1", Stream: "answer", N: 2, Text: "ab", Replace: true}
 	feed, _, _ := newFeed(seqRows(1, 1), draft)
 	out, err := feed.Subscribe(t.Context(), "t1", 0, 0)
 	require.NoError(t, err)
@@ -252,7 +253,7 @@ func TestFeedSubscribeWindowKeepsTheTurnsOfOpenWork(t *testing.T) {
 	turn, err := ledger.NewRow(ledger.KindTurnStarted, "T1", "", ledger.TurnStarted{RequestID: "T1"})
 	require.NoError(t, err)
 	turn.ChatID, turn.Seq = "t1", 1
-	feed, led, _ := newFeed([]ledger.Row{turn})
+	feed, led, _ := newFeed([]transcript.AliasLedgerRow{turn})
 
 	out, err := feed.Subscribe(t.Context(), "t1", -1, 0)
 	require.NoError(t, err)

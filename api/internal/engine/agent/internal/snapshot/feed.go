@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -58,14 +58,14 @@ func (f *Feed) Subscribe(
 
 func (f *Feed) Appended(
 	threadID string,
-	rows []ledger.Row,
+	rows []transcript.AliasLedgerRow,
 ) {
 	f.hub.rows(threadID, rows)
 }
 
 func (f *Feed) Delta(
 	threadID string,
-	delta ledger.FeedDelta,
+	delta transcript.AliasLedgerFeedDelta,
 ) {
 	f.hub.delta(threadID, delta)
 }
@@ -119,7 +119,7 @@ func (f *Feed) attach(
 	if err != nil {
 		return err
 	}
-	err = f.replay(ctx, threadID, after, head, previewLimitOf(windowBytes), func(row ledger.Row) bool {
+	err = f.replay(ctx, threadID, after, head, previewLimitOf(windowBytes), func(row transcript.AliasLedgerRow) bool {
 		frame := rowFrame(row)
 		frame.From, from = from, 0
 		return emit(frame)
@@ -135,7 +135,7 @@ func (f *Feed) openWindow(
 	threadID string,
 	since int64,
 	windowBytes int64,
-	st ledger.State,
+	st transcript.AliasLedgerState,
 ) (
 	after int64,
 	from int64,
@@ -156,7 +156,7 @@ func (f *Feed) settle(
 	ctx context.Context,
 	threadID string,
 	head int64,
-	st ledger.State,
+	st transcript.AliasLedgerState,
 	emit func(Frame) bool,
 ) error {
 	if !emit(Frame{Type: FrameReady, Seq: head}) {
@@ -176,7 +176,7 @@ func (f *Feed) replay(
 	after int64,
 	upto int64,
 	previewLimit int,
-	visit func(ledger.Row) bool,
+	visit func(transcript.AliasLedgerRow) bool,
 ) error {
 	for after < upto {
 		rows, err := f.ledger.Read(ctx, threadID, after, int(min(upto-after, replayPage)))
@@ -195,13 +195,13 @@ func (f *Feed) replay(
 }
 
 func visitAll(
-	rows []ledger.Row,
+	rows []transcript.AliasLedgerRow,
 	previewLimit int,
-	visit func(ledger.Row) bool,
+	visit func(transcript.AliasLedgerRow) bool,
 ) bool {
 	for _, row := range rows {
 		if previewLimit > 0 {
-			row = ledger.Preview(row, previewLimit)
+			row = transcript.PreviewLedgerRow(row, previewLimit)
 		}
 		if !visit(row) {
 			return false
@@ -226,7 +226,7 @@ func previewLimitOf(
 }
 
 func openTurns(
-	st ledger.State,
+	st transcript.AliasLedgerState,
 ) (
 	ids []string,
 ) {

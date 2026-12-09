@@ -8,14 +8,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func bulkyCall(
 	t *testing.T,
 	seq int64,
-) ledger.Row {
+) transcript.AliasLedgerRow {
 	t.Helper()
 	row, err := ledger.NewRow(ledger.KindToolCall, "T1", "", ledger.ToolCall{
 		ToolID: "tool", Phase: ledger.ToolPost, Name: "edit", Diff: strings.Repeat("+line\n", 20000),
@@ -26,7 +26,7 @@ func bulkyCall(
 }
 
 func rowSeqs(
-	rows []ledger.Row,
+	rows []transcript.AliasLedgerRow,
 ) (
 	seqs []int64,
 ) {
@@ -74,7 +74,7 @@ func TestFeedRowsEmptyPageIsAnEmptyList(t *testing.T) {
 
 func TestFeedRowsPreviewsBulkyBodiesAndRowReturnsThemWhole(t *testing.T) {
 	call := bulkyCall(t, 1)
-	feed, _, _ := newFeed([]ledger.Row{call})
+	feed, _, _ := newFeed([]transcript.AliasLedgerRow{call})
 
 	page, err := feed.Rows(t.Context(), "t1", 1, 1<<20)
 	require.NoError(t, err)
@@ -95,7 +95,7 @@ func TestFeedRowsRejectsBadInput(t *testing.T) {
 		before   int64
 		wantErr  error
 	}{
-		{"before below one", "t1", 0, problem.ErrInvalidArgument},
+		{"before below one", "t1", 0, transcript.ErrProblemInvalidArgument},
 		{"unknown thread", "nope", 3, snapshot.ErrThreadNotFound},
 	}
 	for _, tc := range tests {
@@ -118,8 +118,8 @@ func TestFeedRowReadsOneRow(t *testing.T) {
 		wantErr  error
 	}{
 		{"an existing row", "t1", 2, 2, nil},
-		{"a seq past the head", "t1", 7, 0, problem.ErrNotFound},
-		{"a seq below one", "t1", 0, 0, problem.ErrNotFound},
+		{"a seq past the head", "t1", 7, 0, transcript.ErrProblemNotFound},
+		{"a seq below one", "t1", 0, 0, transcript.ErrProblemNotFound},
 		{"an unknown thread", "nope", 2, 0, snapshot.ErrThreadNotFound},
 	}
 	for _, tc := range tests {

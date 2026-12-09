@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 const (
@@ -23,7 +23,7 @@ func (f *Feed) Blob(
 	error,
 ) {
 	if !validBlobRef(ref) {
-		return nil, fmt.Errorf("blob: %q: %w", ref, problem.ErrInvalidArgument)
+		return nil, fmt.Errorf("blob: %q: %w", ref, transcript.ErrProblemInvalidArgument)
 	}
 	if err := f.known(ctx, "blob", threadID); err != nil {
 		return nil, err

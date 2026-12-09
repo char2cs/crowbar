@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func TestFeedLiveDeltasReachOnlyTheirThread(t *testing.T) {
@@ -16,8 +16,8 @@ func TestFeedLiveDeltasReachOnlyTheirThread(t *testing.T) {
 	require.NoError(t, err)
 	take(t, out, 1)
 
-	feed.Delta("t2", ledger.FeedDelta{ID: "elsewhere"})
-	live := ledger.FeedDelta{ID: "m1", Stream: "answer", N: 3, Text: "c"}
+	feed.Delta("t2", transcript.AliasLedgerFeedDelta{ID: "elsewhere"})
+	live := transcript.AliasLedgerFeedDelta{ID: "m1", Stream: "answer", N: 3, Text: "c"}
 	feed.Delta("t1", live)
 
 	assert.Equal(t, snapshot.Frame{Type: snapshot.FrameDelta, Delta: &live}, take(t, out, 1)[0])

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 const deletedCap = 1024
@@ -67,7 +67,7 @@ func (t *Threads) GetMany(
 	threads = make([]Thread, 0, len(threadIDs))
 	for _, id := range threadIDs {
 		view, getErr := t.Get(ctx, id)
-		if problem.CodeOf(getErr) == problem.NotFound {
+		if transcript.IsNotFound(getErr) {
 			continue
 		}
 		if getErr != nil {
@@ -153,7 +153,7 @@ func (t *Threads) preloadRecord(
 		return nil
 	}
 	record, err := t.records.Get(ctx, threadID)
-	if problem.CodeOf(err) == problem.NotFound {
+	if transcript.IsNotFound(err) {
 		return nil
 	}
 	if err != nil {
