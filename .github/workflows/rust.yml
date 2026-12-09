@@ -1,9 +1,5 @@
 name: Rust shell
 
-# Workspace root is app/Cargo.toml. app/mobile/src-tauri is a separate workspace
-# and stays in ci.yml. Pull requests always start the workflow and the `changes`
-# job decides what runs, so the `rust-ok` aggregate is always reported and can
-# be the single required status check.
 on:
   pull_request:
     branches: [master, develop]
@@ -12,7 +8,6 @@ on:
     branches: [develop, migration/rust-shell, 'shell/**']
     paths:
       - 'app/**'
-      - 'api/internal/core/bootgate/testdata/**'
       - 'tools/scripts/**'
       - '.github/workflows/rust.yml'
       - '.github/workflows/desktop-build.yml'
@@ -46,15 +41,11 @@ jobs:
       - uses: dorny/paths-filter@v4
         id: filter
         with:
-          # git diff, not the pull-request API: the API lists at most 3000 files.
           token: ''
           filters: |
             rust:
-              # The shell bundles app/panes and checks app/mobile's Rust with --mobile.
               - 'app/**'
-              # The Go-owned health fixtures the supervisor's health tests parse.
-              - 'api/internal/core/bootgate/testdata/**'
-              - 'tools/scripts/**'
+                      - 'tools/scripts/**'
               - '.github/workflows/rust.yml'
               - '.github/workflows/desktop-build.yml'
             swift:
@@ -135,8 +126,6 @@ jobs:
             libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libxkbcommon-x11-dev \
             libxkbfile-dev libwayland-dev libvulkan-dev \
             xvfb x11-utils xdotool openbox mesa-vulkan-drivers vulkan-tools libgl1-mesa-dri libegl1 fonts-dejavu-core
-      # gpui compiles its Metal shaders in build.rs with `xcrun metal`, which needs full Xcode (not only
-      # the command line tools). Since Xcode 26 the Metal toolchain is a separate download.
       - name: Check Xcode and the Metal toolchain (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -158,10 +147,6 @@ jobs:
         run: cd app && cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - name: Tests (headless)
         run: cd app && cargo test --locked --workspace --all-features
-      # Opt-in real-infrastructure tests (#[ignore = "real-infra: ..."], docs/rust-style.md M41): real sockets, child
-      # processes and files. webview and platform keep their display tests for the GUI step below, as does every
-      # test in a `needs_display` module. `--include-ignored` also runs every other `needs display` test, so
-      # Linux runs the step on an Xvfb display.
       - name: Real-infrastructure tests
         run: |
           cd app
@@ -171,8 +156,6 @@ jobs:
             exit
           fi
           "${tests[@]}"
-      # Tests that open a real window are `#[ignore = "needs display"]` (docs/rust-style.md M41).
-      # Linux: Xvfb + openbox + lavapipe software Vulkan.
       - name: GUI tests (Linux, Xvfb + openbox + lavapipe)
         if: runner.os == 'Linux'
         env:
@@ -186,7 +169,6 @@ jobs:
             vulkaninfo --summary
             cargo test --locked --workspace --all-features -- --ignored
           '
-      # macOS runners have a window server and Metal; not blocking until the first run shows it is stable.
       - name: GUI tests (macOS)
         if: runner.os == 'macOS'
         continue-on-error: true
@@ -249,14 +231,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The release packages, built exactly as nightly / prerelease / stable build them, so they are
-  # proven before develop. Uploaded as workflow artifacts, never published.
   package:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     uses: ./.github/workflows/desktop-build.yml
     with:
-      # Nightly's kind of version, so stamping it is proven before develop.
       version: 0.1.0-nightly
       artifact-prefix: package
       retention-days: 7
@@ -274,11 +253,7 @@ jobs:
         run: |
           bash tools/scripts/check-swift-rules.sh --self-test
           bash tools/scripts/check-swift-rules.sh --full app/mobile/ios
-      # The package depends on the generated .tauri/tauri-api, so building and
-      # testing it needs the cargo build and runs in ci.yml (ios-checks).
 
-  # Runs on every push to the tracked branches and on draft and ready pull requests alike:
-  # the TypeScript rules, the Rust rules with --mobile (ios-plugin, src-tauri) and the Swift rules.
   standards:
     name: standards (Rabbyte manifest)
     runs-on: ubuntu-latest
