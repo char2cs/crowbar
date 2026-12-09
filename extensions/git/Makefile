@@ -51,7 +51,11 @@ build: bindings
 	wasm-tools validate $(WORK)/extension.wasm
 
 ui: fetch
-	if [ -f $(UI_DIR)/package.json ]; then $(ARTIFACT) resolve pane-sdk pane-sdk $(PANE_SDK_VERSION) >/dev/null && cd $(UI_DIR) && bun install && bun run build; fi
+	if [ -f $(UI_DIR)/package.json ]; then \
+		rm -rf $(UI_DIR)/.deps && mkdir -p $(UI_DIR)/.deps && \
+		cp "$$($(ARTIFACT) resolve pane-sdk pane-sdk $(PANE_SDK_VERSION))" $(UI_DIR)/.deps/ && \
+		cd $(UI_DIR) && bun install --frozen-lockfile && bun --bun run build; \
+	fi
 
 pack: build ui
 	rm -rf $(STAGE)
