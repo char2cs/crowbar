@@ -1,0 +1,73 @@
+import { modal } from '@crowbar/pane-sdk'
+import { useEffect, useState } from 'react'
+import {
+  CANCEL_LABEL,
+  CONFIRM_LABEL,
+  DISCARD_LEAD,
+  FAILED_LABEL,
+  discardTitle,
+  dropBranchLabel,
+  riskSummary,
+} from '@/discard/discard-copy'
+import type { DiscardRisk } from '@/discard/discard-risk'
+import { useDiscardRisk } from '@/discard/use-discard-risk'
+
+const DISCARD_CONSENT = 'discard-work-at-risk'
+
+export function DiscardModal() {
+  const folder = modal.params().folder
+  const [dropBranch, setDropBranch] = useState(false)
+  const load = useDiscardRisk(folder, dropBranch)
+  const risk = load.status === 'ready' ? load.risk : undefined
+  const label = risk?.label
+
+  useEffect(() => {
+    if (label !== undefined) modal.setTitle(discardTitle(label))
+  }, [label])
+
+  return (
+    <section>
+      {load.status === 'failed' && <p role="alert">{FAILED_LABEL}</p>}
+      {risk && <RiskBody risk={risk} dropBranch={dropBranch} onDropBranch={setDropBranch} />}
+      <footer>
+        <button type="button" onClick={() => modal.close()}>
+          {CANCEL_LABEL}
+        </button>
+        <button
+          type="button"
+          disabled={risk === undefined}
+          onClick={() => modal.close({ value: { dropBranch }, consent: DISCARD_CONSENT })}
+        >
+          {CONFIRM_LABEL}
+        </button>
+      </footer>
+    </section>
+  )
+}
+
+interface RiskBodyProps {
+  risk: DiscardRisk
+  dropBranch: boolean
+  onDropBranch: (dropBranch: boolean) => void
+}
+
+function RiskBody({ risk, dropBranch, onDropBranch }: RiskBodyProps) {
+  return (
+    <>
+      {DISCARD_LEAD.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+      <p>{riskSummary(risk)}</p>
+      {!risk.defaultBranch && (
+        <label>
+          <input
+            type="checkbox"
+            checked={dropBranch}
+            onChange={(event) => onDropBranch(event.target.checked)}
+          />
+          {dropBranchLabel(risk.branch)}
+        </label>
+      )}
+    </>
+  )
+}
