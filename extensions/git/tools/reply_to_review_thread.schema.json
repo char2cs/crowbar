@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "threadId": {
+      "type": "string",
+      "description": "The thread to reply to. Get ids from list_review_threads."
+    },
+    "body": {
+      "type": "string",
+      "description": "The reply, in markdown."
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "description": "Stable key for this reply; a retry with the same key will not duplicate it."
+    }
+  },
+  "required": ["threadId", "body"],
+  "additionalProperties": false
+}
