@@ -1,0 +1,220 @@
+package worktree_test
+
+import (
+	"errors"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+)
+
+const (
+	gitTemplate = "git"
+	mainBranch  = "main"
+	featBranch  = "feat"
+)
+
+type processRunner struct {
+	exec *fake.Exec
+}
+
+func (r processRunner) Run(req worktree.Request) (
+	result worktree.Result,
+	err error,
+) {
+	child, err := r.exec.Run(fake.Command{Template: gitTemplate, Args: req.Args, Cwd: req.Cwd})
+	if err != nil {
+		return worktree.Result{}, err
+	}
+	stdout, stderr := child.Output()
+	exit, err := child.Wait()
+	return worktree.Result{Stdout: string(stdout), Stderr: string(stderr), ExitCode: int(exit)}, err
+}
+
+type scriptedRunner struct {
+	reply    func(req worktree.Request) worktree.Result
+	failure  error
+	requests []worktree.Request
+}
+
+func (r *scriptedRunner) Run(req worktree.Request) (
+	result worktree.Result,
+	err error,
+) {
+	r.requests = append(r.requests, req)
+	if r.failure != nil {
+		return worktree.Result{}, r.failure
+	}
+	return r.reply(req), nil
+}
+
+func (r *scriptedRunner) subcommands() (commands []string) {
+	for _, req := range r.requests {
+		commands = append(commands, strings.Join(req.Args, " "))
+	}
+	return commands
+}
+
+type recorder struct {
+	messages []string
+}
+
+func (r *recorder) Warn(message string) {
+	r.messages = append(r.messages, message)
+}
+
+func (r *recorder) mentions(fragment string) bool {
+	for _, message := range r.messages {
+		if strings.Contains(message, fragment) {
+			return true
+		}
+	}
+	return false
+}
+
+type rig struct {
+	t       *testing.T
+	repo    *fake.Repo
+	origin  string
+	root    string
+	log     *recorder
+	service *worktree.Service
+}
+
+func newRig(t *testing.T) *rig {
+	t.Helper()
+	repo := fake.NewRepo(t)
+	log := &recorder{}
+	root := t.TempDir()
+	return &rig{
+		t:       t,
+		repo:    repo,
+		root:    root,
+		log:     log,
+		service: worktree.New(processRunner{exec: repo.Process()}, log, []string{root}),
+	}
+}
+
+func newRigWithOrigin(t *testing.T) *rig {
+	t.Helper()
+	r := newRig(t)
+	r.origin = filepath.Join(t.TempDir(), "origin.git")
+	r.repo.Git("clone", "--quiet", "--bare", r.repo.Dir(), r.origin)
+	r.repo.Git("remote", "add", "origin", r.origin)
+	r.repo.Git("fetch", "--quiet", "origin")
+	return r
+}
+
+func (r *rig) git(args ...string) string {
+	r.t.Helper()
+	return r.repo.Git(args...)
+}
+
+func (r *rig) commit(message string) {
+	r.t.Helper()
+	r.git("commit", "--quiet", "--allow-empty", "-m", message)
+}
+
+func (r *rig) pushBranch(
+	name string,
+	commits ...string,
+) {
+	r.t.Helper()
+	r.git("checkout", "--quiet", "-b", name)
+	for _, message := range commits {
+		r.commit(message)
+	}
+	r.git("push", "--quiet", "origin", name)
+	r.git("checkout", "--quiet", mainBranch)
+}
+
+func (r *rig) path(name string) string {
+	return filepath.Join(r.root, name)
+}
+
+func (r *rig) branchOf(dir string) string {
+	r.t.Helper()
+	return r.git("-C", dir, "rev-parse", "--abbrev-ref", "HEAD")
+}
+
+func (r *rig) config(key string) string {
+	r.t.Helper()
+	return r.git("config", "--get", key)
+}
+
+func requireNoError(
+	t *testing.T,
+	err error,
+) {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func requireEqual[T any](
+	t *testing.T,
+	got T,
+	want T,
+) {
+	t.Helper()
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+func requireAs[T error](
+	t *testing.T,
+	err error,
+) (target T) {
+	t.Helper()
+	if !errors.As(err, &target) {
+		t.Fatalf("err = %v, want %T", err, target)
+	}
+	return target
+}
+
+func requireKind[T error](
+	t *testing.T,
+	err error,
+) {
+	t.Helper()
+	var target T
+	if !errors.As(err, &target) {
+		t.Fatalf("err = %v, want %T", err, target)
+	}
+}
+
+func requireErrorContains(
+	t *testing.T,
+	err error,
+	fragment string,
+) {
+	t.Helper()
+	if err == nil || !strings.Contains(err.Error(), fragment) {
+		t.Fatalf("err = %v, want it to contain %q", err, fragment)
+	}
+}
+
+func okReply(stdout string) worktree.Result {
+	return worktree.Result{Stdout: stdout}
+}
+
+func failReply(
+	exit int,
+	stderr string,
+) worktree.Result {
+	return worktree.Result{Stderr: stderr, ExitCode: exit}
+}
+
+func TestRunnerFailureIsWrappedWithTheOperation(t *testing.T) {
+	boom := errors.New("host down")
+	runner := &scriptedRunner{failure: boom}
+	service := worktree.New(runner, &recorder{}, nil)
+	err := service.Prune("/repo")
+	requireEqual(t, errors.Is(err, boom), true)
+	requireErrorContains(t, err, "worktree: worktree prune")
+}
