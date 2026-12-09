@@ -1,0 +1,83 @@
+package snapshot
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"sync"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+)
+
+type Telemetry struct {
+	mu      sync.RWMutex
+	reports map[string]model.Telemetry
+	persist Persistence
+}
+
+func NewTelemetry(
+	ctx context.Context,
+	persist Persistence,
+) (
+	t *Telemetry,
+) {
+	t = &Telemetry{reports: map[string]model.Telemetry{}, persist: persist}
+	rows, err := persist.FindAll(ctx)
+	if err != nil {
+		slog.ErrorContext(ctx, "snapshot: telemetry hydrate", "err", err)
+		return t
+	}
+	for _, row := range rows {
+		var report model.Telemetry
+		if err := json.Unmarshal([]byte(row.ReportJSON), &report); err != nil {
+			slog.ErrorContext(ctx, "snapshot: telemetry decode", "thread_id", row.ChatID, "err", err)
+			continue
+		}
+		t.reports[row.ChatID] = report
+	}
+	return t
+}
+
+func (t *Telemetry) Set(
+	ctx context.Context,
+	threadID string,
+	report model.Telemetry,
+) {
+	t.mu.Lock()
+	t.reports[threadID] = report
+	t.mu.Unlock()
+	encoded, err := json.Marshal(report)
+	if err != nil {
+		slog.ErrorContext(ctx, "snapshot: telemetry encode", "thread_id", threadID, "err", err)
+		return
+	}
+	row := domain.AgentChatTelemetry{ChatID: threadID, ReportJSON: string(encoded), ObservedAt: report.ObservedAt}
+	if err := t.persist.Save(ctx, row); err != nil {
+		slog.ErrorContext(ctx, "snapshot: telemetry persist", "thread_id", threadID, "err", err)
+	}
+}
+
+func (t *Telemetry) Get(
+	threadID string,
+) (
+	model.Telemetry,
+	bool,
+) {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	report, ok := t.reports[threadID]
+	return report, ok
+}
+
+func (t *Telemetry) Forget(
+	ctx context.Context,
+	threadID string,
+) {
+	t.mu.Lock()
+	delete(t.reports, threadID)
+	t.mu.Unlock()
+	if err := t.persist.Delete(ctx, threadID); err != nil {
+		slog.ErrorContext(ctx, "snapshot: telemetry forget", "thread_id", threadID, "err", err)
+	}
+}

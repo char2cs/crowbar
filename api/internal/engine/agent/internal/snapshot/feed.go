@@ -1,0 +1,250 @@
+package snapshot
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+)
+
+const (
+	previewBytes     = 8 << 10
+	DefaultPageBytes = 256 << 10
+	MaxPageBytes     = 4 << 20
+	feedCapacity     = 1024
+	replayPage       = 512
+)
+
+type Feed struct {
+	threads port.ThreadPresence
+	ledger  FeedLedger
+	blobs   Blobs
+	drafts  Drafts
+	hub     *feedHub
+}
+
+func NewFeed(
+	threads port.ThreadPresence,
+	ledger FeedLedger,
+	blobs Blobs,
+	drafts Drafts,
+) *Feed {
+	return &Feed{
+		threads: threads,
+		ledger:  ledger,
+		blobs:   blobs,
+		drafts:  drafts,
+		hub:     newFeedHub(feedCapacity),
+	}
+}
+
+func (f *Feed) Subscribe(
+	ctx context.Context,
+	threadID string,
+	since int64,
+	windowBytes int64,
+) (
+	<-chan Frame,
+	error,
+) {
+	if err := f.known(ctx, "feed", threadID); err != nil {
+		return nil, err
+	}
+	return f.hub.open(ctx, threadID, since, func(emit func(Frame) bool) error {
+		return f.attach(ctx, threadID, since, windowBytes, emit)
+	}), nil
+}
+
+func (f *Feed) Appended(
+	threadID string,
+	rows []ledger.Row,
+) {
+	f.hub.rows(threadID, rows)
+}
+
+func (f *Feed) Delta(
+	threadID string,
+	delta ledger.FeedDelta,
+) {
+	f.hub.delta(threadID, delta)
+}
+
+func (f *Feed) Gone(
+	threadID string,
+) {
+	f.hub.deleted(threadID)
+}
+
+func (f *Feed) known(
+	ctx context.Context,
+	op string,
+	threadID string,
+) error {
+	present, err := f.threads.Present(ctx, threadID)
+	if err != nil {
+		return fmt.Errorf("%s: %s: %w", op, threadID, err)
+	}
+	if !present {
+		return fmt.Errorf("%s: %s: %w", op, threadID, ErrThreadNotFound)
+	}
+	return nil
+}
+
+func (f *Feed) attach(
+	ctx context.Context,
+	threadID string,
+	since int64,
+	windowBytes int64,
+	emit func(Frame) bool,
+) error {
+	present, err := f.threads.Present(ctx, threadID)
+	if err != nil {
+		return fmt.Errorf("feed: %s: %w", threadID, err)
+	}
+	if !present {
+		emit(Frame{Type: FrameDeleted})
+		return errEnded
+	}
+	st, err := f.ledger.State(ctx, threadID)
+	if err != nil {
+		return fmt.Errorf("feed: %s: head: %w", threadID, err)
+	}
+	head := st.Head()
+	if since > head {
+		emit(Frame{Type: FrameResync, Seq: head})
+		return errEnded
+	}
+	after, from, err := f.openWindow(ctx, threadID, since, windowBytes, st)
+	if err != nil {
+		return err
+	}
+	err = f.replay(ctx, threadID, after, head, previewLimitOf(windowBytes), func(row ledger.Row) bool {
+		frame := rowFrame(row)
+		frame.From, from = from, 0
+		return emit(frame)
+	})
+	if err != nil {
+		return err
+	}
+	return f.settle(ctx, threadID, head, st, emit)
+}
+
+func (f *Feed) openWindow(
+	ctx context.Context,
+	threadID string,
+	since int64,
+	windowBytes int64,
+	st ledger.State,
+) (
+	after int64,
+	from int64,
+	err error,
+) {
+	if since >= 0 {
+		return since, 0, nil
+	}
+	spec := WindowSpec{Rows: -since, Bytes: windowBytes, PreviewCap: previewCapOf(windowBytes)}
+	after, err = f.ledger.Window(ctx, threadID, spec, openTurns(st))
+	if err != nil {
+		return 0, 0, fmt.Errorf("feed: %s: %w", threadID, err)
+	}
+	return after, after, nil
+}
+
+func (f *Feed) settle(
+	ctx context.Context,
+	threadID string,
+	head int64,
+	st ledger.State,
+	emit func(Frame) bool,
+) error {
+	if !emit(Frame{Type: FrameReady, Seq: head}) {
+		return ctx.Err()
+	}
+	for _, delta := range f.drafts.Snapshot(threadID, st) {
+		if !emit(deltaFrame(delta)) {
+			return ctx.Err()
+		}
+	}
+	return nil
+}
+
+func (f *Feed) replay(
+	ctx context.Context,
+	threadID string,
+	after int64,
+	upto int64,
+	previewLimit int,
+	visit func(ledger.Row) bool,
+) error {
+	for after < upto {
+		rows, err := f.ledger.Read(ctx, threadID, after, int(min(upto-after, replayPage)))
+		if err != nil {
+			return fmt.Errorf("feed: %s: replay: %w", threadID, err)
+		}
+		if len(rows) == 0 {
+			return nil
+		}
+		if !visitAll(rows, previewLimit, visit) {
+			return ctx.Err()
+		}
+		after = rows[len(rows)-1].Seq
+	}
+	return nil
+}
+
+func visitAll(
+	rows []ledger.Row,
+	previewLimit int,
+	visit func(ledger.Row) bool,
+) bool {
+	for _, row := range rows {
+		if previewLimit > 0 {
+			row = ledger.Preview(row, previewLimit)
+		}
+		if !visit(row) {
+			return false
+		}
+	}
+	return true
+}
+
+func previewCapOf(
+	windowBytes int64,
+) int64 {
+	if windowBytes > 0 {
+		return previewBytes
+	}
+	return 0
+}
+
+func previewLimitOf(
+	windowBytes int64,
+) int {
+	return int(previewCapOf(windowBytes))
+}
+
+func openTurns(
+	st ledger.State,
+) (
+	ids []string,
+) {
+	if turn, ok := st.RunningTurn(); ok {
+		ids = append(ids, turn.ID)
+	}
+	for _, ask := range st.PendingAsks() {
+		ids = append(ids, ask.TurnID)
+	}
+	for _, agent := range st.Subagents() {
+		ids = append(ids, agent.TurnID)
+	}
+	for _, prompt := range st.PendingPrompts() {
+		ids = append(ids, prompt.TurnID)
+	}
+	for _, id := range st.LiveShells() {
+		shell, _ := st.ShellOf(id)
+		ids = append(ids, shell.TurnID)
+	}
+	return ids
+}
