@@ -433,7 +433,10 @@ mod tests {
         assert_eq!(text["status"], "snapshot");
         assert_eq!(text["screen"], "spaces-failed");
         assert_eq!(text["theme"], "light");
-        assert!(text["spaces"].is_array() && text["tree"].is_array() && text["tabs"].is_array());
+        for field in ["spaces", "tree", "tabs", "panes", "files", "targets"] {
+            assert!(text[field].is_array(), "{field}");
+        }
+        assert!(text["sidebar"]["visible"].is_boolean(), "sidebar");
         drop(opened);
     }
 
