@@ -75,8 +75,6 @@ ui.workspace = true
 webview.workspace = true
 windowstate.workspace = true
 
-[target.'cfg(target_os = "linux")'.dependencies]
-
 [dev-dependencies]
 gpui = { workspace = true, features = ["bench-support", "test-support"] }
 settings = { workspace = true, features = ["fake"] }
