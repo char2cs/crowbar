@@ -13,19 +13,31 @@ import (
 )
 
 type retireRecorder struct {
+	live    *lifecycle.RunnerLive
 	retired chan string
+	marked  chan string
+	exiting chan bool
 }
 
-func (r retireRecorder) Retire(
-	_ context.Context,
+func (r retireRecorder) MarkEnding(
 	runner model.Runner,
 	cause string,
 ) (
 	<-chan struct{},
-	error,
+	bool,
 ) {
-	r.retired <- runner.ID + "/" + cause
-	return nil, nil
+	r.marked <- runner.ID + "/" + cause
+	return r.live.MarkExiting(runner.ID, cause)
+}
+
+func (r retireRecorder) EndMarked(
+	_ context.Context,
+	runner model.Runner,
+) error {
+	view, _ := r.live.View(runner.CurrentChatID)
+	r.exiting <- view.Exiting
+	r.retired <- runner.ID
+	return nil
 }
 
 func settleBusy(
@@ -67,7 +79,9 @@ func (c unviewedCase) run(
 	if c.exiting {
 		live.MarkExiting("r1", "other")
 	}
-	recorder := retireRecorder{retired: make(chan string, 4)}
+	recorder := retireRecorder{
+		live: live, retired: make(chan string, 4), marked: make(chan string, 4), exiting: make(chan bool, 4),
+	}
 	background := thread.NewLiveBackground()
 	end := lifecycle.NewUnviewedEnd(store, thread.NewLiveLocks(), live, recorder, background, lifecycle.NewUnviewedSet())
 	end.Unviewed(ctx, "t1")
@@ -78,7 +92,9 @@ func (c unviewedCase) run(
 	require.NoError(t, err)
 	end.Changed("t1", st)
 	if c.wantRetire {
-		require.Equal(t, "r1/unviewed", <-recorder.retired)
+		require.Equal(t, "r1/unviewed", <-recorder.marked)
+		require.True(t, <-recorder.exiting)
+		require.Equal(t, "r1", <-recorder.retired)
 	}
 	background.Stop()
 	close(recorder.retired)

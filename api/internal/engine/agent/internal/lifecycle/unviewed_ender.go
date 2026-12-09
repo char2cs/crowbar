@@ -7,12 +7,15 @@ import (
 )
 
 type UnviewedEnder interface {
-	Retire(
-		ctx context.Context,
+	MarkEnding(
 		runner model.Runner,
 		cause string,
 	) (
 		exited <-chan struct{},
-		err error,
+		ok bool,
 	)
+	EndMarked(
+		ctx context.Context,
+		runner model.Runner,
+	) error
 }

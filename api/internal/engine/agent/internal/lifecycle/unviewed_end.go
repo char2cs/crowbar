@@ -69,7 +69,7 @@ func (e *UnviewedEnd) end(
 	if !retiring {
 		return
 	}
-	if _, err := e.ender.Retire(ctx, runner, model.AgentExitUnviewed); err != nil {
+	if err := e.ender.EndMarked(ctx, runner); err != nil {
 		slog.WarnContext(ctx, "lifecycle: end an unviewed agent",
 			"thread_id", threadID, "runner_id", runner.ID, "err", err)
 	}
@@ -105,6 +105,9 @@ func (e *UnviewedEnd) decide(
 		return model.Runner{}, false
 	}
 	e.unviewed.Remove(threadID)
+	if _, marked := e.ender.MarkEnding(view.Runner, model.AgentExitUnviewed); !marked {
+		return model.Runner{}, false
+	}
 	return view.Runner, true
 }
 

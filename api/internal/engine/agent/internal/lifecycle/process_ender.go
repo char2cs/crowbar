@@ -94,13 +94,13 @@ func (e *ProcessEnder) Retire(
 	if !ok {
 		return nil, nil
 	}
-	if err = e.endMarked(ctx, runner); err != nil {
+	if err = e.EndMarked(ctx, runner); err != nil {
 		return nil, err
 	}
 	return exited, nil
 }
 
-func (e *ProcessEnder) endMarked(
+func (e *ProcessEnder) EndMarked(
 	ctx context.Context,
 	runner model.Runner,
 ) error {
