@@ -1,0 +1,11 @@
+package discovery
+
+import "errors"
+
+var (
+	ErrCatalogUnsupported      = errors.New("agents: provider declares no slash catalog")
+	ErrCatalogMalformedOutput  = errors.New("agents: provider catalogue output is malformed")
+	ErrProbeTimeout            = errors.New("agents: catalog probe timed out")
+	ErrProbeOutputLimit        = errors.New("agents: provider command exceeded its output limit")
+	ErrProbeCommandUnavailable = errors.New("agents: provider command is unavailable")
+)
