@@ -41,7 +41,7 @@ func agentStageRule(
 	allowed, known := agentImports()[stage]
 	token := agentToken(to)
 	unrestricted := !known || token == ""
-	if unrestricted || slices.Contains(allowed, token) {
+	if unrestricted || token == modelName || slices.Contains(allowed, token) {
 		return ""
 	}
 	return fmt.Sprintf(agentReason, stage, strings.Join(allowed, ", "))
