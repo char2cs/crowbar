@@ -1,0 +1,185 @@
+package status_test
+
+import (
+	"errors"
+	"maps"
+	"slices"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/fake"
+	"github.com/char2cs/crowbar/extensions/git/internal/status"
+)
+
+func entryKinds(snap status.Snapshot) (kinds map[string]status.Kind) {
+	kinds = map[string]status.Kind{}
+	for _, entry := range snap.Entries {
+		kinds[entry.Path] = entry.Kind
+	}
+	return kinds
+}
+
+type realCase struct {
+	name  string
+	setup func(repo *fake.Repo)
+	want  map[string]status.Kind
+}
+
+func (tc realCase) run(t *testing.T) {
+	repo := fake.NewRepo(t)
+	tc.setup(repo)
+	snap, err := status.New(status.NewExecGit(repo)).Read(repo.Dir(), "")
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if got := entryKinds(snap); !maps.Equal(got, tc.want) {
+		t.Fatalf("entries = %v, want %v", got, tc.want)
+	}
+	if snap.Branch != "main" || !snap.HasCommits {
+		t.Fatalf("snapshot = %+v", snap)
+	}
+}
+
+func TestReadRealRepository(t *testing.T) {
+	cases := []realCase{
+		{
+			name: "staged and unstaged modification",
+			setup: func(repo *fake.Repo) {
+				repo.Write("a.txt", "changed\n")
+				repo.Git("add", "a.txt")
+				repo.Write("a.txt", "changed again\n")
+			},
+			want: map[string]status.Kind{"a.txt": status.KindModified},
+		},
+		{
+			name: "rename",
+			setup: func(repo *fake.Repo) {
+				repo.Git("mv", "a.txt", "renamed file.txt")
+			},
+			want: map[string]status.Kind{"renamed file.txt": status.KindRenamed},
+		},
+		{
+			name: "added and deleted",
+			setup: func(repo *fake.Repo) {
+				repo.Write("new.txt", "n\n")
+				repo.Git("add", "new.txt")
+				repo.Git("rm", "--quiet", "a.txt")
+			},
+			want: map[string]status.Kind{"new.txt": status.KindAdded, "a.txt": status.KindDeleted},
+		},
+		{
+			name: "wholly untracked directory is one entry",
+			setup: func(repo *fake.Repo) {
+				repo.Write("dir/one.txt", "1\n")
+				repo.Write("dir/two.txt", "2\n")
+			},
+			want: map[string]status.Kind{"dir/": status.KindUntracked},
+		},
+		{
+			name: "ignored directory is one entry",
+			setup: func(repo *fake.Repo) {
+				repo.Write(".gitignore", "build/\n")
+				repo.Git("add", ".gitignore")
+				repo.Write("build/out.bin", "x\n")
+			},
+			want: map[string]status.Kind{".gitignore": status.KindAdded, "build/": status.KindIgnored},
+		},
+		{
+			name: "non-ascii path is not quoted",
+			setup: func(repo *fake.Repo) {
+				repo.Write("café.txt", "c\n")
+			},
+			want: map[string]status.Kind{"café.txt": status.KindUntracked},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestReadCountsAgainstTheForkPoint(t *testing.T) {
+	repo := fake.NewRepo(t)
+	repo.Git("checkout", "--quiet", "-b", "feature")
+	repo.Write("a.txt", "a\nb\nc\n")
+	repo.Git("commit", "--quiet", "-am", "grow")
+	repo.Write("a.txt", "a\nb\n")
+	snap, err := status.New(status.NewExecGit(repo)).Read(repo.Dir(), "main")
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	got := [...]any{snap.Added, snap.Deleted, snap.HasCommits, snap.Branch}
+	if got != [...]any{1, 0, true, "feature"} {
+		t.Fatalf("snapshot = %+v", snap)
+	}
+}
+
+func TestReadReportsUnmergedPathsAsConflicts(t *testing.T) {
+	repo := fake.NewRepo(t)
+	repo.Git("checkout", "--quiet", "-b", "other")
+	repo.Write("a.txt", "other\n")
+	repo.Git("commit", "--quiet", "-am", "other")
+	repo.Git("checkout", "--quiet", "main")
+	repo.Write("a.txt", "main\n")
+	repo.Git("commit", "--quiet", "-am", "main")
+	child, err := repo.Process().Run(fake.Command{Template: "git", Args: []string{"merge", "other"}, Cwd: repo.Dir()})
+	if err != nil {
+		t.Fatalf("merge: %v", err)
+	}
+	if exit, _ := child.Wait(); exit == 0 {
+		t.Fatalf("merge did not conflict")
+	}
+	snap, err := status.New(status.NewExecGit(repo)).Read(repo.Dir(), "")
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if !slices.Equal(snap.Conflicts, []string{"a.txt"}) || entryKinds(snap)["a.txt"] != status.KindModified {
+		t.Fatalf("snapshot = %+v", snap)
+	}
+}
+
+func TestReadReportsUpstream(t *testing.T) {
+	remote := fake.NewRepo(t)
+	clone := fake.NewRepo(t)
+	clone.Git("remote", "add", "origin", remote.Dir())
+	clone.Git("fetch", "--quiet", "origin")
+	clone.Git("branch", "--set-upstream-to=origin/main", "main")
+	snap, err := status.New(status.NewExecGit(clone)).Read(clone.Dir(), "")
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if snap.Upstream != "origin/main" {
+		t.Fatalf("snapshot = %+v", snap)
+	}
+}
+
+type failureCase struct {
+	name    string
+	git     status.Git
+	wantErr error
+	wantExt bool
+}
+
+func (tc failureCase) run(t *testing.T) {
+	_, err := status.New(tc.git).Read("/repo", "main")
+	var exit *status.ExitError
+	if tc.wantExt {
+		if !errors.As(err, &exit) || exit.Error() == "" {
+			t.Fatalf("err = %v, want ExitError", err)
+		}
+		return
+	}
+	if !errors.Is(err, tc.wantErr) {
+		t.Fatalf("err = %v, want %v", err, tc.wantErr)
+	}
+}
+
+func TestReadFailures(t *testing.T) {
+	failure := errors.New("spawn failed")
+	cases := []failureCase{
+		{name: "spawn failure", git: status.NewFailingGit(failure), wantErr: failure},
+		{name: "status exits non-zero", git: status.NewScriptedGit(map[string]status.Output{statusKey: {Stderr: "fatal: not a git repository\n", ExitCode: 128}}), wantExt: true},
+		{name: "status without stderr reports stdout", git: status.NewScriptedGit(map[string]status.Output{statusKey: {Stdout: "boom\n", ExitCode: 2}}), wantExt: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
