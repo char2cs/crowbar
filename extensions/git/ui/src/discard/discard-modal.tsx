@@ -11,8 +11,7 @@ import {
 } from '@/discard/discard-copy'
 import type { DiscardRisk } from '@/discard/discard-risk'
 import { useDiscardRisk } from '@/discard/use-discard-risk'
-
-const DISCARD_CONSENT = 'discard-work-at-risk'
+import { DISCARD_CONSENT } from '@/discard/work-at-risk'
 
 export function DiscardModal() {
   const folder = modal.params().folder

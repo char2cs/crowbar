@@ -39,6 +39,14 @@ describe('useDiscardRisk', () => {
     await waitFor(() => expect(result.current).toEqual({ status: 'failed' }))
   })
 
+  it('reports a malformed answer as failed', async () => {
+    requestMock.mockResolvedValue({ label: 'Fix' })
+
+    const { result } = renderHook(() => useDiscardRisk({ folder: 'f', dropBranch: false }))
+
+    await waitFor(() => expect(result.current).toEqual({ status: 'failed' }))
+  })
+
   it('ignores an answer that lands after the choice changed', async () => {
     let resolveStale: (value: DiscardRisk) => void = () => undefined
     const stale = new Promise<DiscardRisk>((resolve) => {

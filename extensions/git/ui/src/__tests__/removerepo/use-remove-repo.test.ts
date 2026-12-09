@@ -46,6 +46,15 @@ describe('useRemoveRepo', () => {
     expect(result.current.step).toBe('risk')
   })
 
+  it('fails the step when the label cannot be read', async () => {
+    requestMock.mockResolvedValue({ label: 'billing' })
+
+    const { result } = renderHook(() => useRemoveRepo('f'))
+
+    await waitFor(() => expect(result.current.step).toBe('failed'))
+    expect(result.current.label).toBeUndefined()
+  })
+
   it('fails the step when the count is refused', async () => {
     requestMock.mockRejectedValue(new Error('denied'))
     const { result } = renderHook(() => useRemoveRepo('f'))

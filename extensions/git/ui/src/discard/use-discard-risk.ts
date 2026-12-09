@@ -2,9 +2,8 @@ import { request } from '@crowbar/pane-sdk'
 import { useEffect, useState } from 'react'
 import type { DiscardLoad } from '@/discard/discard-load'
 import type { DiscardQuery } from '@/discard/discard-query'
-import type { DiscardRisk } from '@/discard/discard-risk'
-
-const WORK_AT_RISK_ACTION = 'git.work-at-risk'
+import { isDiscardRisk } from '@/discard/discard-risk'
+import { WORK_AT_RISK_ACTION } from '@/discard/work-at-risk'
 
 export function useDiscardRisk(query: DiscardQuery): DiscardLoad {
   const [load, setLoad] = useState<DiscardLoad>({ status: 'loading' })
@@ -21,7 +20,7 @@ function watchRisk(query: DiscardQuery, onLoad: (load: DiscardLoad) => void): ()
     if (current) onLoad(load)
   }
   request(WORK_AT_RISK_ACTION, query).then(
-    (risk) => publish({ status: 'ready', risk: risk as DiscardRisk }),
+    (risk) => publish(isDiscardRisk(risk) ? { status: 'ready', risk } : { status: 'failed' }),
     () => publish({ status: 'failed' }),
   )
   return () => {

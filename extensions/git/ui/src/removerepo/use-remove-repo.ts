@@ -1,10 +1,9 @@
 import { modal, request } from '@crowbar/pane-sdk'
 import { useEffect, useState } from 'react'
+import { DISCARD_CONSENT, WORK_AT_RISK_ACTION } from '@/discard/work-at-risk'
 import type { RemoveRepoStep } from '@/removerepo/remove-repo-step'
-import type { RepoRisk } from '@/removerepo/repo-risk'
+import { isRepoRisk, type RepoRisk } from '@/removerepo/repo-risk'
 
-const WORK_AT_RISK_ACTION = 'git.work-at-risk'
-const DISCARD_CONSENT = 'discard-work-at-risk'
 const KEEP_CONSENT = 'keep-work-at-risk'
 
 interface RemoveRepo {
@@ -14,15 +13,11 @@ interface RemoveRepo {
   deleteAnyway: () => void
 }
 
-const CLEAR = 'clear'
-
-type Reading = typeof CLEAR | 'risk' | 'failed'
-
 export function useRemoveRepo(folder: string): RemoveRepo {
   const [step, setStep] = useState<RemoveRepoStep>('confirm')
   const [label, setLabel] = useState<string>()
 
-  useEffect(() => watchLabel(folder, setLabel), [folder])
+  useEffect(() => watchLabel(folder, setLabel, () => setStep('failed')), [folder])
 
   async function confirm() {
     setStep('checking')
@@ -36,33 +31,46 @@ export function useRemoveRepo(folder: string): RemoveRepo {
   return { label, step, confirm, deleteAnyway }
 }
 
-function settle(reading: Reading, setStep: (step: RemoveRepoStep) => void): void {
-  if (reading === CLEAR) {
+function settle(risk: RepoRisk | undefined, setStep: (step: RemoveRepoStep) => void): void {
+  if (risk === undefined) {
+    setStep('failed')
+    return
+  }
+  if (risk.uncommittedFiles + risk.unmergedCommits === 0) {
     modal.close({ value: {} })
     return
   }
-  setStep(reading)
+  setStep('risk')
 }
 
-function fetchRisk(folder: string): Promise<RepoRisk> {
-  return request(WORK_AT_RISK_ACTION, { folder }) as Promise<RepoRisk>
+async function fetchRisk(folder: string): Promise<RepoRisk> {
+  const risk = await request(WORK_AT_RISK_ACTION, { folder })
+  if (!isRepoRisk(risk)) throw new Error('unexpected work-at-risk response')
+  return risk
 }
 
-async function readRisk(folder: string): Promise<Reading> {
+async function readRisk(folder: string): Promise<RepoRisk | undefined> {
   try {
-    const risk = await fetchRisk(folder)
-    return risk.uncommittedFiles + risk.unmergedCommits === 0 ? CLEAR : 'risk'
+    return await fetchRisk(folder)
   } catch {
-    return 'failed'
+    return undefined
   }
 }
 
-function watchLabel(folder: string, onLabel: (label: string) => void): () => void {
+function watchLabel(
+  folder: string,
+  onLabel: (label: string) => void,
+  onFailed: () => void,
+): () => void {
   let current = true
-  const publish = (risk: RepoRisk) => {
-    if (current) onLabel(risk.label)
-  }
-  fetchRisk(folder).then(publish, () => undefined)
+  fetchRisk(folder).then(
+    (risk) => {
+      if (current) onLabel(risk.label)
+    },
+    () => {
+      if (current) onFailed()
+    },
+  )
   return () => {
     current = false
   }
