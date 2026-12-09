@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -57,6 +58,15 @@ func runFake(mode string) {
 		if err := child.Start(); err != nil {
 			syscall.Exit(4)
 		}
+	}
+	if mode == "daemon" {
+		child := exec.CommandContext(context.Background(), os.Args[0])
+		child.Env = append(os.Environ(), fakeModeEnv+"=sleeper")
+		child.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+		if err := child.Start(); err != nil {
+			syscall.Exit(4)
+		}
+		fmt.Printf("daemon=%d\n", child.Process.Pid)
 	}
 	dir, err := os.MkdirTemp("", "f")
 	if err != nil {
@@ -210,4 +220,82 @@ func TestProcessStopTimeout(t *testing.T) {
 	members, listErr := engine.GroupMembers(context.Background(), pgid)
 	require.NoError(t, listErr)
 	require.Empty(t, members)
+}
+
+func daemonPID(
+	t *testing.T,
+	home engine.Home,
+) int {
+	t.Helper()
+	logged, err := os.ReadFile(home.LogPath())
+	require.NoError(t, err)
+	_, tail, found := strings.Cut(string(logged), "daemon=")
+	require.True(t, found)
+	pid, err := strconv.Atoi(strings.Fields(tail)[0])
+	require.NoError(t, err)
+	return pid
+}
+
+func TestProcessStopReapsDaemonsOutsideItsGroup(t *testing.T) {
+	tests := []struct {
+		name   string
+		strike strike
+	}{
+		{name: "after a normal stop", strike: noStrike},
+		{name: "after the engine was killed with SIGKILL", strike: killEngine},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			process, daemon := startDaemonFake(t)
+			tc.strike(t, process)
+
+			_ = process.Stop(context.Background())
+
+			requireGone(t, daemon)
+		})
+	}
+}
+
+type strike func(
+	t *testing.T,
+	process *engine.Process,
+)
+
+func noStrike(
+	*testing.T,
+	*engine.Process,
+) {
+}
+
+func requireGone(
+	t *testing.T,
+	pid int,
+) {
+	t.Helper()
+	require.Eventually(t, func() bool {
+		return syscall.Kill(pid, 0) != nil
+	}, 10*time.Second, 10*time.Millisecond)
+}
+
+func killEngine(
+	t *testing.T,
+	process *engine.Process,
+) {
+	t.Helper()
+	require.NoError(t, syscall.Kill(process.PID(), syscall.SIGKILL))
+}
+
+func startDaemonFake(
+	t *testing.T,
+) (
+	*engine.Process,
+	int,
+) {
+	t.Helper()
+	process, home, err := startFake(t, "daemon", quick())
+	require.NoError(t, err)
+	daemon := daemonPID(t, home)
+	t.Cleanup(func() { _ = syscall.Kill(daemon, syscall.SIGKILL) })
+	require.NoError(t, syscall.Kill(daemon, 0))
+	return process, daemon
 }
