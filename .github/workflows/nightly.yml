@@ -51,10 +51,12 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - uses: taiki-e/install-action@v2
         with:
-          tool: wasm-tools@1.263.0,wit-bindgen@0.53.1,wkg@0.13.0
+          tool: wasm-tools@1.263.0,cargo-binstall
       - uses: acifani/setup-tinygo@v2
         with:
           tinygo-version: 0.40.1
+      - name: Install WIT toolchain
+        run: cargo binstall --no-confirm --locked wasm-pkg-tools@0.16.3 wit-bindgen-cli@0.53.1
       - name: Build frontend
         env:
           NODE_OPTIONS: --max-old-space-size=6144
@@ -68,8 +70,9 @@ jobs:
           make -C api wit-package
           make -C app pane-sdk
           make -C extensions/git pack
-          version=$(sed -n 's/^version=//p' api/bundled-extensions.lock)
-          tools/scripts/artifact.sh publish extension git "$version" ".artifacts/.work/git/package/git-$version.crowbar-ext"
+          version=$(sed -n 's/^version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' extensions/git/crowbar.extension.yaml)
+          sha=$(tools/scripts/artifact.sh publish extension git "$version" ".artifacts/.work/git/package/git-$version.crowbar-ext")
+          printf 'name=git\nversion=%s\nsha256=%s\n' "$version" "$sha" >api/bundled-extensions.lock
       - name: Bundle the pinned git extension
         run: make -C api bundle-git
       - name: Build daemon

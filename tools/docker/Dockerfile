@@ -8,6 +8,34 @@ RUN mkdir /dist
 
 FROM web-${WEB} AS web
 
+FROM golang:1.26-bookworm AS git-extension
+ARG WASM_TOOLS_VERSION=1.263.0
+ARG WKG_VERSION=0.16.3
+ARG WIT_BINDGEN_VERSION=0.53.1
+ARG TINYGO_VERSION=0.40.1
+RUN apt-get update && apt-get install -y --no-install-recommends bash make curl ca-certificates \
+    && curl -fsSL "https://github.com/tinygo-org/tinygo/releases/download/v${TINYGO_VERSION}/tinygo_${TINYGO_VERSION}_$(dpkg --print-architecture).deb" -o /tmp/tinygo.deb \
+    && apt-get install -y /tmp/tinygo.deb \
+    && rm -rf /tmp/tinygo.deb /var/lib/apt/lists/*
+RUN curl -fsSL https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash \
+    && cargo-binstall --no-confirm --locked "wasm-tools@${WASM_TOOLS_VERSION}" "wasm-pkg-tools@${WKG_VERSION}" "wit-bindgen-cli@${WIT_BINDGEN_VERSION}"
+COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
+WORKDIR /src
+COPY tools/scripts/artifact.sh tools/scripts/artifact.sh
+COPY api/Makefile api/Makefile
+COPY api/tests/flows/flows.mk api/tests/flows/flows.mk
+COPY api/wit api/wit
+COPY app/Makefile app/Makefile
+COPY app/panes app/panes
+COPY extensions/git extensions/git
+RUN (cd app/panes && bun install --frozen-lockfile) \
+    && make -C api wit-package \
+    && make -C app pane-sdk \
+    && make -C extensions/git pack \
+    && version=$(sed -n 's/^version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' extensions/git/crowbar.extension.yaml) \
+    && sha=$(tools/scripts/artifact.sh publish extension git "$version" ".artifacts/.work/git/package/git-$version.crowbar-ext") \
+    && printf 'name=git\nversion=%s\nsha256=%s\n' "$version" "$sha" >bundled-extensions.lock
+
 FROM golang:1.26-alpine AS builder
 ARG WEB
 
@@ -17,7 +45,8 @@ RUN go mod download
 
 COPY api/ ./
 COPY tools/scripts/artifact.sh /build/tools/scripts/artifact.sh
-COPY .artifacts/git/ /build/.artifacts/git/
+COPY --from=git-extension /src/.artifacts/git /build/.artifacts/git
+COPY --from=git-extension /src/bundled-extensions.lock ./bundled-extensions.lock
 RUN apk add --no-cache bash make && make bundle-git
 COPY --from=web /dist ./cmd/crowbar/web/dist
 
