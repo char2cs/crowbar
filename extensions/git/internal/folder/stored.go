@@ -1,6 +1,6 @@
 package folder
 
-type Folder struct {
+type Stored struct {
 	ID       string
 	Rev      uint64
 	Detached bool

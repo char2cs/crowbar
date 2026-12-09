@@ -29,6 +29,16 @@ func TestIgnorePatternsFollowDevelopSources(t *testing.T) {
 			want:  []string{"build/", "!/.git/", "!/.git/**"},
 		},
 		{
+			name:  "nested ignore patterns skip nested directories",
+			files: map[string]string{repoRoot + "/sub/.gitignore": "build/\n", repoRoot + "/sub/build/.gitignore": "x\n", repoRoot + "/sub/deep/build/.gitignore": "y\n"},
+			want:  []string{"/sub/**/build/", "!/.git/", "!/.git/**"},
+		},
+		{
+			name:  "double star patterns skip directories at any depth",
+			files: map[string]string{repoRoot + "/.gitignore": "**/target/\n", repoRoot + "/a/b/target/.gitignore": "x\n"},
+			want:  []string{"**/target/", "!/.git/", "!/.git/**"},
+		},
+		{
 			name:  "git directory is not entered",
 			files: map[string]string{repoRoot + "/.git/.gitignore": "x\n"},
 			want:  []string{"!/.git/", "!/.git/**"},

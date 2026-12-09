@@ -14,6 +14,7 @@ const (
 	excludeFile   = "info/exclude"
 	commentMark   = "#"
 	negationMark  = "!"
+	anyDirs       = "**"
 	anyDepth      = "/**/"
 	gitKeep       = "!/.git/"
 	gitKeepInside = "!/.git/**"
@@ -141,11 +142,43 @@ func matchesDir(
 ) bool {
 	pattern = strings.TrimSuffix(pattern, "/")
 	if strings.HasPrefix(pattern, "/") || strings.Contains(pattern, "/") {
-		matched, err := path.Match(strings.TrimPrefix(pattern, "/"), rel)
-		return err == nil && matched
+		return matchSegments(
+			strings.Split(strings.TrimPrefix(pattern, "/"), "/"),
+			strings.Split(rel, "/"),
+		)
 	}
 	matched, err := path.Match(pattern, path.Base(rel))
 	return err == nil && matched
+}
+
+func matchSegments(
+	pattern []string,
+	segments []string,
+) bool {
+	if len(pattern) == 0 {
+		return len(segments) == 0
+	}
+	if pattern[0] != anyDirs {
+		matched, err := path.Match(pattern[0], first(segments))
+		return len(segments) > 0 && err == nil && matched &&
+			matchSegments(pattern[1:], segments[1:])
+	}
+	if len(pattern) == 1 {
+		return len(segments) > 0
+	}
+	for skip := range len(segments) + 1 {
+		if matchSegments(pattern[1:], segments[skip:]) {
+			return true
+		}
+	}
+	return false
+}
+
+func first(segments []string) string {
+	if len(segments) == 0 {
+		return ""
+	}
+	return segments[0]
 }
 
 func anchor(

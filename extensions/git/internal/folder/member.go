@@ -1,6 +1,6 @@
 package folder
 
 type member struct {
-	Folder
+	Stored
 	owner Owner
 }

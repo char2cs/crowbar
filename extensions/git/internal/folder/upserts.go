@@ -6,7 +6,7 @@ type Upserts interface {
 		spec Spec,
 		rev uint64,
 	) (
-		folder Folder,
+		stored Stored,
 		err error,
 	)
 }

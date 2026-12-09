@@ -44,7 +44,7 @@ func (s *Service) refreshOne(
 	if m.owner.Kind != KindRepo {
 		failures = append(failures, s.restyle(space, m, worktrees))
 	}
-	failures = append(failures, s.deps.Refresher.Refresh(space, m.Folder))
+	failures = append(failures, s.deps.Refresher.Refresh(space, m.Stored))
 	return errors.Join(failures...)
 }
 

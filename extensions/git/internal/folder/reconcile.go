@@ -12,12 +12,7 @@ func (s *Service) Reconcile(space string) error {
 	}
 	var failures []error
 	for _, repo := range membersOf(members, KindRepo) {
-		err = s.reconcileRepo(space, repo, treeOf(members, repo))
-		var denied DeniedError
-		if errors.As(err, &denied) {
-			return nil
-		}
-		failures = append(failures, err)
+		failures = append(failures, s.reconcileRepo(space, repo, treeOf(members, repo)))
 	}
 	return errors.Join(failures...)
 }
@@ -32,6 +27,10 @@ func (s *Service) reconcileRepo(
 		return nil
 	}
 	verified := s.deps.Git.Verify(root)
+	var denied DeniedError
+	if errors.As(verified, &denied) {
+		return nil
+	}
 	var missing NotRepositoryError
 	if verified != nil && !errors.As(verified, &missing) {
 		return fmt.Errorf("folder: verify %s: %w", root, verified)
@@ -56,6 +55,10 @@ func (s *Service) reconcileMember(
 	worktrees []Worktree,
 ) error {
 	gone, err := s.gone(m)
+	var denied DeniedError
+	if errors.As(err, &denied) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -128,11 +131,12 @@ func (s *Service) markRepo(
 	verified error,
 ) error {
 	next := repo.Spec
-	next.Style.Font = FontMono
-	next.State = State{Phase: PhaseReady}
 	var missing NotRepositoryError
-	if errors.As(verified, &missing) {
+	switch {
+	case errors.As(verified, &missing):
 		next.State = State{Phase: PhaseFailed, Detail: notRepositoryReason}
+	case next.State == State{Phase: PhaseFailed, Detail: notRepositoryReason}:
+		next.State = State{Phase: PhaseReady}
 	}
-	return s.apply(space, repo.Folder, next)
+	return s.apply(space, repo.Stored, next)
 }

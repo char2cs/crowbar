@@ -22,7 +22,7 @@ func (s *Service) restyle(
 	if locked {
 		next.Style = lockedStyle(next.Style)
 	}
-	return s.apply(space, m.Folder, next)
+	return s.apply(space, m.Stored, next)
 }
 
 func labelled(

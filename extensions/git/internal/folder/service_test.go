@@ -16,7 +16,7 @@ const (
 )
 
 type world struct {
-	folders   map[string]folder.Folder
+	folders   map[string]folder.Stored
 	removed   []string
 	upserts   []folder.Spec
 	patterns  map[string][]string
@@ -32,7 +32,7 @@ type world struct {
 
 func newWorld() *world {
 	return &world{
-		folders:  map[string]folder.Folder{},
+		folders:  map[string]folder.Stored{},
 		patterns: map[string][]string{},
 		files:    map[string]string{},
 		present:  map[string]bool{},
@@ -62,15 +62,15 @@ func (w *world) add(
 	key string,
 	spec folder.Spec,
 ) (
-	stored folder.Folder,
+	stored folder.Stored,
 ) {
 	spec.Key = key
-	stored = folder.Folder{ID: key + "#id", Rev: 1, Spec: spec}
+	stored = folder.Stored{ID: key + "#id", Rev: 1, Spec: spec}
 	w.folders[key] = stored
 	return stored
 }
 
-func (w *world) addRepo() folder.Folder {
+func (w *world) addRepo() folder.Stored {
 	path := repoRoot
 	w.present[path] = true
 	return w.add(folder.RepoKey(repoRoot), folder.Spec{
@@ -83,7 +83,7 @@ func (w *world) addRepo() folder.Folder {
 func (w *world) addWorktree(
 	wt string,
 	label string,
-) folder.Folder {
+) folder.Stored {
 	path := wt
 	w.present[path] = true
 	return w.add(folder.WorktreeKey(repoRoot, wt), folder.Spec{
@@ -94,7 +94,7 @@ func (w *world) addWorktree(
 }
 
 func (w *world) List(string) (
-	folders []folder.Folder,
+	folders []folder.Stored,
 	err error,
 ) {
 	keys := slices.Sorted(maps.Keys(w.folders))
@@ -109,15 +109,15 @@ func (w *world) Upsert(
 	spec folder.Spec,
 	rev uint64,
 ) (
-	stored folder.Folder,
+	stored folder.Stored,
 	err error,
 ) {
 	current := w.folders[spec.Key]
 	if current.Rev != rev {
-		return folder.Folder{}, folder.RefusedError{Reason: "stale"}
+		return folder.Stored{}, folder.RefusedError{Reason: "stale"}
 	}
 	w.upserts = append(w.upserts, spec)
-	stored = folder.Folder{ID: current.ID, Rev: rev + 1, Detached: current.Detached, Spec: spec}
+	stored = folder.Stored{ID: current.ID, Rev: rev + 1, Detached: current.Detached, Spec: spec}
 	w.folders[spec.Key] = stored
 	return stored, nil
 }
@@ -200,7 +200,7 @@ func (w *world) ReadDir(dir string) (
 
 func (w *world) Refresh(
 	_ string,
-	target folder.Folder,
+	target folder.Stored,
 ) error {
 	w.refreshed = append(w.refreshed, target.Spec.Key)
 	return nil
