@@ -2,6 +2,7 @@ package discard
 
 type Folder struct {
 	Key    string
+	Label  string
 	Parent string
 	Kind   Kind
 	Root   string
