@@ -469,7 +469,7 @@ hooks_injection:
         },
         "statusLine":{"type":"command",
           "command":"{hook_curl} {hook_url}/telemetry"},
-        "permissions":{"allow":["mcp__crowbar__*"]}}
+        "permissions":{"allow":["mcp__crw__*"]}}
   - write_file:
       path: "{tmp}/hook.curl"
       content: |
@@ -478,11 +478,6 @@ hooks_injection:
         data-binary = "@-"
         connect-timeout = 5
   - pass_arg: { arg: "--settings", value: "{tmp}/settings.json" }
-mcp_injection:
-  - write_file: { path: "{tmp}/mcp.token", content: "{runner_token}" }
-  - pass_arg:
-      arg: "--mcp-config"
-      value: '{"mcpServers":{"crowbar":{"command":"{crowbar}","args":["mcp","--segment","{segid}","--token-file","{tmp}/mcp.token","--project","{project_id}","--workspace","{workspace_id}","--repo","{repo_id}","--host","{daemon_host}"]}}}'
 add_dirs:
   - pass_arg: { arg: "--add-dir={attachments_dir}" }
 context_inject:

@@ -234,7 +234,7 @@ events:
   prompt:
     direction: out
     required: [text]
-    optional: [session_id, cwd, context, call_id, "permission.*", "model.*", crowbar, relay_id, relay_token_file, daemon_host, crowbar_home]
+    optional: [session_id, cwd, context, call_id, "permission.*", "model.*", crowbar, relay_id, mcp_servers, relay_token_file, daemon_host, crowbar_home]
 
   interrupt:
     direction: out
