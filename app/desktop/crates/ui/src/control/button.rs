@@ -2,7 +2,7 @@ use gpui::prelude::FluentBuilder;
 use gpui::{
     App, ClickEvent, Div, ElementId, FocusHandle, Hsla, InteractiveElement, IntoElement,
     MouseButton, ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement,
-    Styled, Window, div, hsla,
+    Styled, Window, div,
 };
 
 use crate::control::button::click_handler::ClickHandler;
@@ -10,6 +10,7 @@ use crate::control::button::colors::Colors;
 use crate::control::button::fill::Fill;
 use crate::control::button::shape::Shape;
 use crate::display::Spinner;
+use crate::foundation::ClickTarget as _;
 use crate::foundation::ControlScale;
 use crate::foundation::Icon;
 use crate::foundation::IconName;
@@ -156,16 +157,6 @@ impl Button {
         }
     }
 
-    fn content_color(
-        &self,
-        colors: &Colors,
-    ) -> Hsla {
-        if self.loading {
-            return hsla(0.0, 0.0, 0.0, 0.0);
-        }
-        colors.foreground
-    }
-
     fn enabled(&self) -> bool {
         !(self.disabled || self.loading)
     }
@@ -176,7 +167,9 @@ impl Button {
         default_size: Pixels,
     ) -> Option<Icon> {
         let size = self.icon_size.unwrap_or(default_size);
-        let color = self.content_color(colors);
+        let color = colors
+            .foreground
+            .opacity(f32::from(u8::from(!self.loading)));
         self.icon
             .map(|name| Icon::new(name).size(size).color(color))
     }
@@ -185,7 +178,18 @@ impl Button {
         &self,
         colors: &Colors,
     ) -> Option<Div> {
-        self.loading.then(|| indicator(&self.id, colors, self.size))
+        self.loading.then(|| {
+            let spinner = Spinner::new((self.id.clone(), "loading"))
+                .size(self.size.icon())
+                .color(colors.foreground);
+            div()
+                .absolute()
+                .inset_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(spinner)
+        })
     }
 }
 
@@ -199,8 +203,6 @@ impl RenderOnce for Button {
         let palette = &theme.palette(self.surface);
         let colors = Colors::resolve(self.variant, palette, theme.appearance());
         let (ring, enabled) = (focus_ring(palette), self.enabled());
-        #[cfg(feature = "automation")]
-        let target = self.id.clone();
         let hover = hover::track(&self.id, Pose::Off, window, cx);
         let focus = or_kept(self.focus.clone(), &self.id, window, cx);
         let rung = crate::Modality::rings(&focus, window, cx);
@@ -209,8 +211,7 @@ impl RenderOnce for Button {
         let (height, text, icon_size) = self.size.sized(ControlScale::of(window));
         let icon = self.icon_element(&colors, icon_size);
         let spinner = self.spinner(&colors);
-        let button = self
-            .frame(&colors, background, (height, text))
+        self.frame(&colors, background, (height, text))
             .font_family(theme.ui_family())
             .relative()
             .id(self.id)
@@ -231,28 +232,9 @@ impl RenderOnce for Button {
             .children(spinner)
             .when_some(self.on_click.filter(|_| enabled), |d, handler| {
                 d.on_click(handler)
-            });
-        #[cfg(feature = "automation")]
-        let button = button.child(crate::foundation::ClickTargets::tracker(&target));
-        button
+            })
+            .click_target()
     }
-}
-
-fn indicator(
-    id: &ElementId,
-    colors: &Colors,
-    size: ButtonSize,
-) -> Div {
-    let spinner = Spinner::new((id.clone(), "loading"))
-        .size(size.icon())
-        .color(colors.foreground);
-    div()
-        .absolute()
-        .inset_0()
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(spinner)
 }
 
 opaque_debug!(Button);

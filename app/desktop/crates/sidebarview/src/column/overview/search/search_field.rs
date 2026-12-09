@@ -2,7 +2,7 @@ use gpui::{
     AnyElement, Context, ElementId, Entity, FontWeight, InteractiveElement, IntoElement,
     MouseButton, ParentElement, StatefulInteractiveElement, Styled, div, px,
 };
-use ui::{Icon, IconName, Surface, TextInput, Theme};
+use ui::{ClickTarget as _, Icon, IconName, Surface, TextInput, Theme};
 
 use crate::sidebar::{ICON_LARGE, ICON_SMALL, Sidebar};
 
@@ -47,6 +47,7 @@ impl Sidebar {
             .child(Icon::new(IconName::MagnifyingGlass).size(ICON_LARGE))
             .child(text)
             .children(clear)
+            .click_target()
             .into_any_element()
     }
 
@@ -66,6 +67,7 @@ impl Sidebar {
             .hover(move |style| style.bg(soft))
             .child(Icon::new(IconName::X).size(ICON_SMALL))
             .on_click(cx.listener(|this, _, _, cx| this.clear_query(cx)))
+            .click_target()
             .into_any_element()
     }
 }

@@ -7,7 +7,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 use settings::PageGroup;
-use ui::{Icon, IconName, Surface, Theme, radius};
+use ui::{ClickTarget as _, Icon, IconName, Surface, Theme, radius};
 
 use crate::frame::Frame;
 use crate::frame::PaneWidth;
@@ -98,6 +98,7 @@ fn search_field(
         .on_click(move |_, window, cx| search.update(cx, |search, cx| search.focus(window, cx)))
         .child(Icon::new(IconName::MagnifyingGlass).size(SEARCH_ICON))
         .child(div().flex_1().min_w_0().child(frame.search.clone()))
+        .click_target()
 }
 
 #[cfg(test)]

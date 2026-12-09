@@ -11,7 +11,9 @@ use gpui::{
     Styled, Window, div, px,
 };
 use sidebar::Project;
-use ui::{CubicBezier, Glide, Icon, IconName, Motion, Popover, Pose, Surface, Theme};
+use ui::{
+    ClickTarget as _, CubicBezier, Glide, Icon, IconName, Motion, Popover, Pose, Surface, Theme,
+};
 
 use crate::column::mark_view::{SPACE_TILE, mark_view};
 use crate::column::space_icon::space_icon_editor;
@@ -124,6 +126,7 @@ impl Sidebar {
                     .size(ICON_LARGE)
                     .color(palette.foreground()),
             )
+            .click_target()
     }
 
     fn faded(

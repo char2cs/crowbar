@@ -15,6 +15,7 @@ const (
 	idWindowSize     = "window:size"
 	idWindowPosition = "window:position"
 	prefixSetting    = "settings-row:"
+	prefixSettingLbl = "settings-label:"
 	sizeFormat       = "%dx%d"
 	positionFormat   = "%d,%d"
 )
@@ -38,7 +39,7 @@ func (e SettingsEntry) listing() (elements []variant.Element) {
 		element(idSettingsSearch, e.Search, nil),
 	}
 	for _, row := range e.Rows {
-		elements = append(elements, element(prefixSetting+row.Key, row.Value, nil))
+		elements = append(elements, element(prefixSetting+row.Key, row.Value, nil), element(prefixSettingLbl+row.Key, row.Label, nil))
 	}
 	return elements
 }

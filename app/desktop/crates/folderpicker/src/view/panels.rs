@@ -3,7 +3,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, div, uniform_list,
 };
 use store::{BrowseEntry, FolderListing, ROOT_PATH};
-use ui::{Button, ButtonSize, ButtonVariant, Palette, Pose};
+use ui::{Button, ButtonSize, ButtonVariant, ClickTarget as _, Palette, Pose};
 
 use crate::look::{BANNER_TINT, EMPTY_ROOT, GAP, LOADING_ROOT, ROW_HEIGHT, TEXT, TREE_HEIGHT};
 use crate::tree::FolderRow;
@@ -34,6 +34,7 @@ impl View {
         highlighted(styled, palette, Pose::from(chosen))
             .id(("folder-row", index))
             .on_click(cx.listener(move |this, _, _, cx| this.choose(&picked, cx)))
+            .click_target()
             .into_any_element()
     }
 

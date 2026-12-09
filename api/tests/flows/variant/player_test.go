@@ -31,6 +31,7 @@ type rig struct {
 	args      map[string]map[string]any
 	stdin     string
 	elements  []variant.Element
+	late      int
 	testdata  string
 	hosts     map[string]variant.Host
 	frames    map[string][]string
@@ -210,10 +211,17 @@ func (r *rig) Query(
 func (r *rig) Snapshot(
 	context.Context,
 ) (
-	[]variant.Element,
-	error,
+	elements []variant.Element,
+	err error,
 ) {
-	return r.elements, r.record("snapshot")
+	err = r.record("snapshot")
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.late > 0 {
+		r.late--
+		return nil, err
+	}
+	return r.elements, err
 }
 
 func (r *rig) Eval(

@@ -1,7 +1,9 @@
 use crate::floating::Tooltip;
-use crate::foundation::{HoverFill, Icon, IconName, Surface, Theme, focus_ring, radius};
+use crate::foundation::{
+    ClickTarget as _, HoverFill, Icon, IconName, Surface, Theme, focus_ring, radius,
+};
 use gpui::{
-    AnyElement, App, ClickEvent, ElementId, FocusHandle, InteractiveElement, IntoElement,
+    AnyElement, App, ClickEvent, Div, ElementId, FocusHandle, InteractiveElement, IntoElement,
     MouseButton, ParentElement, RenderOnce, SharedString, StatefulInteractiveElement, Styled,
     Window, div, prelude::FluentBuilder as _, px,
 };
@@ -93,21 +95,11 @@ impl RenderOnce for IconButton {
         cx: &mut App,
     ) -> impl IntoElement {
         let palette = &Theme::of(cx).palette(Surface::Chrome);
-        let name = self.id.clone();
         let glyph = self.glyph.unwrap_or_else(|| {
             let icon = Icon::new(self.icon).size(px(ICON));
             icon.color(palette.muted_foreground()).into_any_element()
         });
-        let base = div()
-            .debug_selector(move || name.to_string())
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .size(px(SIZE))
-            .rounded(radius::MD)
-            .cursor_pointer()
-            .child(glyph);
+        let base = body(&self.id, glyph);
         let (id, ring, focus) = (self.id.clone(), focus_ring(palette), self.focus);
         let pressed = focus.clone();
         let rung = focus
@@ -125,12 +117,30 @@ impl RenderOnce for IconButton {
         let button = match self.on_click {
             Some(handler) => button.on_click(handler),
             None => button,
-        };
+        }
+        .click_target();
         let Some(text) = self.tooltip else {
             return button.into_any_element();
         };
         tipped(Tooltip::new((id, "tip"), text, button), focus.as_ref())
     }
+}
+
+fn body(
+    id: &ElementId,
+    glyph: AnyElement,
+) -> Div {
+    let name = id.clone();
+    div()
+        .debug_selector(move || name.to_string())
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(SIZE))
+        .rounded(radius::MD)
+        .cursor_pointer()
+        .child(glyph)
 }
 
 fn tipped(
@@ -143,7 +153,6 @@ fn tipped(
     }
 }
 
-// PLATFORM: linux WebKitGTK focuses a pressed button, so develop's gear keeps the keyboard after a click.
 fn take_keyboard(
     focus: Option<&FocusHandle>,
     window: &mut Window,

@@ -14,8 +14,8 @@ use gpui::{
 };
 use sidebar::{Command, HostKind, Mode, PathText, SpaceFacts, SpaceIcon};
 use ui::{
-    ChoiceKind, FileChoice, FileChooser, IconName, Palette, Placement, Popover, Surface, TextInput,
-    TextInputEvent, Theme,
+    ChoiceKind, ClickTarget as _, FileChoice, FileChooser, IconName, Palette, Placement, Popover,
+    Surface, TextInput, TextInputEvent, Theme,
 };
 
 use crate::column::IconEditor;
@@ -243,6 +243,7 @@ fn folder_row(
         .cursor_pointer()
         .on_mouse_down(MouseButton::Left, claim_press)
         .on_click(cx.listener(|this, _, window, cx| this.choose_space_folder(window, cx)))
+        .click_target()
         .child(
             div()
                 .min_w_0()

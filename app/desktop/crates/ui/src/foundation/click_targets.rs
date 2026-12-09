@@ -1,13 +1,10 @@
 use std::collections::HashMap;
 
-use gpui::{
-    App, Bounds, Canvas, ElementId, Global, Pixels, Point, SharedString, Styled as _, Window,
-    canvas,
-};
+use gpui::{App, Bounds, Canvas, ElementId, Global, Pixels, Point, Styled as _, Window, canvas};
 
 #[derive(Debug, Default)]
 pub struct ClickTargets {
-    bounds: HashMap<ElementId, Bounds<Pixels>>,
+    bounds: HashMap<String, Bounds<Pixels>>,
 }
 
 impl Global for ClickTargets {}
@@ -21,16 +18,17 @@ impl ClickTargets {
         cx.default_global::<Self>().bounds.clear();
         window.refresh();
         window.draw(cx).clear(cx);
-        let id = ElementId::Name(SharedString::from(target.to_owned()));
-        let found = cx.global::<Self>().bounds.get(&id)?;
+        let found = cx.global::<Self>().bounds.get(target)?;
         Some(found.center())
     }
 
     pub(crate) fn tracker(id: &ElementId) -> Canvas<()> {
-        let id = id.clone();
+        let id = id.to_string();
         canvas(
             move |bounds, _, cx| {
-                cx.default_global::<Self>().bounds.insert(id, bounds);
+                cx.default_global::<Self>()
+                    .bounds
+                    .insert(id.clone(), bounds);
             },
             |_, (), _, _| {},
         )
@@ -41,10 +39,13 @@ impl ClickTargets {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Modifiers, TestAppContext, point, px};
+    use gpui::{
+        InteractiveElement as _, Modifiers, ParentElement as _, TestAppContext, div, point, px,
+    };
 
     use super::*;
-    use crate::control::Button;
+    use crate::control::{Button, IconButton, Switch};
+    use crate::foundation::{ClickTarget as _, IconName};
     use crate::test_support::probe::open;
 
     #[gpui::test]
@@ -70,5 +71,21 @@ mod tests {
             .expect("rendered");
         cx.simulate_click(point(at.x, at.y), Modifiers::none());
         assert!(pressed.get());
+    }
+
+    #[gpui::test]
+    fn every_interactive_element_with_an_id_is_found_by_it(cx: &mut TestAppContext) {
+        let cx = open(cx, |_, _| {
+            div()
+                .flex()
+                .child(IconButton::new("close", IconName::X))
+                .child(Switch::new("flag", false))
+                .child(div().id("row").size(px(20.0)).click_target())
+                .child(div().size(px(20.0)).click_target())
+        });
+        for target in ["close", "flag", "row"] {
+            let found = cx.update(|window, cx| ClickTargets::find(target, window, cx));
+            assert!(found.is_some(), "{target}");
+        }
     }
 }
