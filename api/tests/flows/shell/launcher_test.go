@@ -3,12 +3,14 @@ package shell_test
 import (
 	"bufio"
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"net"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -23,14 +25,13 @@ import (
 )
 
 const (
-	stubEnv       = "CROWBAR_SHELL_TEST_STUB"
-	stubShell     = "shell"
-	stubXvfb      = "xvfb"
-	stubHang      = "hang"
-	opsFile       = "ops.log"
-	startsFile    = "starts.log"
-	stubDisplay   = "99"
-	stubPNGBase64 = "cG5n"
+	stubEnv     = "CROWBAR_SHELL_TEST_STUB"
+	stubShell   = "shell"
+	stubXvfb    = "xvfb"
+	stubHang    = "hang"
+	opsFile     = "ops.log"
+	startsFile  = "starts.log"
+	stubDisplay = "99"
 )
 
 func TestMain(m *testing.M) {
@@ -46,6 +47,7 @@ func TestMain(m *testing.M) {
 }
 
 func runStubXvfb() {
+	answerXTools()
 	for index, arg := range os.Args {
 		if arg != "-displayfd" || index+1 >= len(os.Args) {
 			continue
@@ -62,6 +64,32 @@ func runStubXvfb() {
 	signal.Notify(stop, syscall.SIGTERM)
 	<-stop
 	os.Exit(0)
+}
+
+func answerXTools() {
+	switch {
+	case slices.Contains(os.Args, "_NET_SUPPORTING_WM_CHECK"):
+		fmt.Println("_NET_SUPPORTING_WM_CHECK(WINDOW): window id # 0x400001")
+		os.Exit(0)
+	case slices.Contains(os.Args, "-silent"):
+		if _, err := os.Stdout.Write(stubXWD()); err != nil {
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
+}
+
+func stubXWD() []byte {
+	const words = 25
+	header := make([]byte, words*4)
+	fields := map[int]uint32{
+		0: 100, 1: 7, 2: 2, 3: 24, 4: 2, 5: 1, 8: 32, 10: 32, 11: 32, 12: 8, 13: 4,
+		14: 0xff0000, 15: 0xff00, 16: 0xff, 17: 8, 18: 256, 20: 2, 21: 1,
+	}
+	for index, value := range fields {
+		binary.BigEndian.PutUint32(header[index*4:], value)
+	}
+	return append(header, 0x30, 0x20, 0x10, 0, 0xc0, 0xb0, 0xa0, 0)
 }
 
 func runStubShell() {
@@ -113,8 +141,6 @@ func stubReply(
 	switch request["op"] {
 	case "pane.query":
 		return fmt.Sprintf(`{"id":%v,"status":"elements","elements":[{"name":"Send"}]}`, id)
-	case "screenshot":
-		return fmt.Sprintf(`{"id":%v,"status":"screenshot","png_base64":%q}`, id, stubPNGBase64)
 	case "keys":
 		if request["chord"] == "bad" {
 			return fmt.Sprintf(`{"id":%v,"status":"error","message":"not a key chord"}`, id)
@@ -200,7 +226,10 @@ func TestLauncherDrivesTheShellThroughItsSocket(t *testing.T) {
 		{name: "menu", act: func(s variant.Shell) error { return s.Menus.Activate(ctx, []string{"Crowbar", "Quit Crowbar"}) }, want: `"path":["Crowbar","Quit Crowbar"]`},
 		{name: "paste text", act: func(s variant.Shell) error { return s.Paste.SetText(ctx, "hi") }, want: `"op":"clipboard.set"`},
 		{name: "clock", act: func(s variant.Shell) error { return s.Clock.Advance(ctx, 1500*time.Millisecond) }, want: `"millis":1500`},
-		{name: "eval", act: func(s variant.Shell) error { return s.Panes.Eval(ctx, "Send", "1+1") }, want: `"script":"1+1"`},
+		{name: "eval", act: func(s variant.Shell) error {
+			_, err := s.Panes.Eval(ctx, "Send", "1+1")
+			return err
+		}, want: `"script":"1+1"`},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -216,15 +245,12 @@ func TestLauncherDrivesTheShellThroughItsSocket(t *testing.T) {
 	}
 }
 
-func TestLauncherReadsPanesAndScreenshots(t *testing.T) {
+func TestLauncherReadsPanes(t *testing.T) {
 	ctx := context.Background()
 	driven, _, stop := launchStub(ctx, t, stubConfig())
 	elements, err := driven.Panes.Query(ctx, "Send")
 	require.NoError(t, err)
 	require.JSONEq(t, `[{"name":"Send"}]`, elements)
-	png, err := driven.Screenshots.Screenshot(ctx)
-	require.NoError(t, err)
-	require.Equal(t, "png", string(png))
 	require.ErrorContains(t, driven.Keys.Key(ctx, "bad"), "not a key chord")
 	require.NoError(t, stop(ctx))
 }
@@ -256,4 +282,36 @@ func TestLauncherReportsAVirtualDisplayThatCannotStart(t *testing.T) {
 	config.Xvfb = filepath.Join(t.TempDir(), "missing")
 	_, _, err = shell.NewLauncher(config)(context.Background(), "unix:///x", home)
 	require.Error(t, err)
+}
+
+func TestLauncherStartsTheWindowManagerAndCapturesTheRoot(t *testing.T) {
+	ctx := context.Background()
+	t.Setenv(stubEnv, stubXvfb)
+	config := stubConfig()
+	config.Xvfb = os.Args[0]
+	config.WM = os.Args[0]
+	config.Xprop = os.Args[0]
+	config.Xwd = os.Args[0]
+	driven, _, stop := launchStub(ctx, t, config)
+	encoded, err := driven.Screenshots.Screenshot(ctx)
+	require.NoError(t, err)
+	require.NotEmpty(t, encoded)
+	require.NoError(t, stop(ctx))
+}
+
+func TestLauncherReportsAWindowManagerThatCannotStart(t *testing.T) {
+	t.Setenv(stubEnv, stubXvfb)
+	home, err := engine.NewHome(t.TempDir())
+	require.NoError(t, err)
+	config := stubConfig()
+	config.Xvfb = os.Args[0]
+	config.WM = filepath.Join(t.TempDir(), "missing")
+	_, _, err = shell.NewLauncher(config)(context.Background(), "unix:///x", home)
+	require.Error(t, err)
+}
+
+func TestLauncherHasNoScreenshotsWithoutACaptureTool(t *testing.T) {
+	driven, _, stop := launchStub(context.Background(), t, stubConfig())
+	require.Nil(t, driven.Screenshots)
+	require.NoError(t, stop(context.Background()))
 }

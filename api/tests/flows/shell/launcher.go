@@ -56,10 +56,20 @@ func NewLauncher(
 			Panes:       NewPanes(instance, config.Pane),
 			Clock:       NewClock(instance),
 			Restarter:   instance,
-			Screenshots: NewScreenshots(instance),
+			Screenshots: screenshotsOf(config, display),
 			Snapshots:   NewSnapshots(instance),
 		}, instance.Stop, nil
 	}
+}
+
+func screenshotsOf(
+	config Config,
+	display string,
+) variant.Screenshots {
+	if config.Xwd == "" {
+		return nil
+	}
+	return NewScreenshots(config.Xwd, display)
 }
 
 func openDisplay(
@@ -77,7 +87,14 @@ func openDisplay(
 	if err != nil {
 		return "", nil, err
 	}
-	return display.Name(), display.Stop, nil
+	if config.WM == "" {
+		return display.Name(), display.Stop, nil
+	}
+	manager, err := StartWindowManager(ctx, config.WM, config.Xprop, display.Name())
+	if err != nil {
+		return "", nil, errors.Join(err, display.Stop())
+	}
+	return display.Name(), func() error { return errors.Join(manager.Stop(), display.Stop()) }, nil
 }
 
 func environment(

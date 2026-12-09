@@ -20,6 +20,7 @@ func TestStepsForDropsShellDrivingStepsOnHeadlessSurfaces(t *testing.T) {
 		{ClockAdvance: &advance},
 		{PaneEval: &scenario.PaneEval{}},
 		{PaneQuery: &scenario.PaneQuery{}},
+		{PaneCheck: &scenario.PaneCheck{}},
 		{WaitFor: &scenario.WaitFor{Event: "e"}},
 	}
 	tests := []struct {
@@ -44,6 +45,7 @@ func TestChecksForDropsShellChecksOnHeadlessSurfaces(t *testing.T) {
 		{Get: &scenario.Call{Action: "a"}},
 		{Shell: &scenario.ShellCheck{}},
 		{Pane: &scenario.PaneQuery{}},
+		{PaneAt: &scenario.PaneCheck{}},
 		{Stream: "ready"},
 	}
 	tests := []struct {

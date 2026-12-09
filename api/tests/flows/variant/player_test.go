@@ -26,6 +26,7 @@ type rig struct {
 	body      string
 	result    client.CLIResult
 	paneText  string
+	paneValue string
 	shellless bool
 	root      string
 	args      map[string]map[string]any
@@ -228,8 +229,11 @@ func (r *rig) Eval(
 	_ context.Context,
 	label string,
 	script string,
-) error {
-	return r.record("eval:" + label + ":" + script)
+) (
+	string,
+	error,
+) {
+	return r.paneValue, r.record("eval:" + label + ":" + script)
 }
 
 func (r *rig) Advance(

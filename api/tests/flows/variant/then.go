@@ -41,6 +41,8 @@ func runCheck(
 		return checkFile(session, *check.File)
 	case check.Pane != nil:
 		return queryPane(ctx, session, *check.Pane)
+	case check.PaneAt != nil:
+		return checkPane(ctx, session, *check.PaneAt)
 	case check.Shell != nil:
 		return checkShell(ctx, session, *check.Shell)
 	default:

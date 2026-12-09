@@ -9,7 +9,7 @@ import (
 
 type Panes interface {
 	Query(ctx context.Context, label string) (string, error)
-	Eval(ctx context.Context, label string, script string) error
+	Eval(ctx context.Context, label string, script string) (string, error)
 }
 
 func evalPane(
@@ -20,5 +20,6 @@ func evalPane(
 	if session.Shell.Panes == nil {
 		return fmt.Errorf("pane %q: %w", eval.Label, ErrNoShell)
 	}
-	return session.Shell.Panes.Eval(ctx, eval.Label, eval.Script)
+	_, err := session.Shell.Panes.Eval(ctx, eval.Label, eval.Script)
+	return err
 }
