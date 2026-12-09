@@ -3,7 +3,7 @@ use gpui::{
     ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::Project;
-use ui::{HoverFill, Palette, Surface, Theme, Tooltip, radius};
+use ui::{ClickTarget as _, HoverFill, Palette, Surface, Theme, Tooltip, radius};
 
 use super::{GAP, PADDING};
 use crate::column::mark_view::{SPACE_TILE, mark_view};
@@ -66,9 +66,11 @@ impl Sidebar {
         let tile = HoverFill::new(ElementId::from(group.clone()), fill)
             .apply(mark_frame(project, &group, palette), (window, &mut **cx));
         let picked = project.id.clone();
-        let button = tile.on_click(cx.listener(move |this, _, window, cx| {
-            this.pick_space(picked.clone(), window, cx);
-        }));
+        let button = tile
+            .click_target()
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.pick_space(picked.clone(), window, cx);
+            }));
         let id = ElementId::from(SharedString::from(format!("tip-{group}")));
         Tooltip::new(id, project.name.clone(), button).into_any_element()
     }

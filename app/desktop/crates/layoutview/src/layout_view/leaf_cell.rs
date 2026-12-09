@@ -4,7 +4,7 @@ use gpui::{
 };
 use layout::{PaneGroup, Presentation, Rect, ViewMode};
 use protocol::PaneId;
-use ui::{Motion, Sash, Surface};
+use ui::{ClickTarget as _, Motion, Sash, Surface};
 
 use crate::geometry::pane_frame::PaneFrame;
 use crate::layout_view::LayoutView;
@@ -131,7 +131,12 @@ impl LayoutView {
         };
         let (grabbed, shown) = (chat.clone(), *shown);
         let hit = div()
+            .id(gpui::SharedString::from(format!(
+                "chat-sash-{}",
+                chat.as_str()
+            )))
             .size_full()
+            .click_target()
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, event: &MouseDownEvent, _, _| {

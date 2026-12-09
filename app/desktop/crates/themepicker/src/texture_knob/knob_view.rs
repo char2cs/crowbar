@@ -1,9 +1,9 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Context, Div, InteractiveElement as _, MouseButton, MouseUpEvent, ParentElement as _,
+    Context, Div, InteractiveElement as _, MouseButton, MouseUpEvent, ParentElement as _, Stateful,
     Styled as _, Window, div, px,
 };
-use ui::{Motion, Tooltip};
+use ui::{ClickTarget as _, Motion, Tooltip};
 
 use crate::controls::drag_probe;
 use crate::look::{Look, narrow};
@@ -40,7 +40,7 @@ impl ThemePicker {
 fn surface(
     side: f32,
     cx: &mut Context<'_, ThemePicker>,
-) -> Div {
+) -> Stateful<Div> {
     let probe = drag_probe(
         cx.entity().downgrade(),
         |picker: &mut ThemePicker, bounds| picker.knob.bounds = bounds,
@@ -57,9 +57,11 @@ fn surface(
         picker.swipe_knob(event, window, cx);
     });
     div()
+        .id("theme-knob")
         .relative()
         .size(px(side))
         .debug_selector(|| "theme-knob".into())
+        .click_target()
         .on_mouse_down(MouseButton::Left, press)
         .on_mouse_up(MouseButton::Left, release)
         .on_mouse_up_out(MouseButton::Left, outside)

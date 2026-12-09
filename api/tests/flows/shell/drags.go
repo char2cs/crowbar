@@ -3,6 +3,7 @@ package shell
 import (
 	"context"
 	"fmt"
+	"time"
 )
 
 const (
@@ -13,12 +14,15 @@ const (
 
 type Drags struct {
 	driver caller
+	limit  patience
 }
 
 func NewDrags(
 	driver caller,
+	poll time.Duration,
+	wait time.Duration,
 ) Drags {
-	return Drags{driver: driver}
+	return Drags{driver: driver, limit: patience{poll: poll, wait: wait}}
 }
 
 func (d Drags) Drag(
@@ -27,7 +31,11 @@ func (d Drags) Drag(
 	to string,
 ) error {
 	fields := map[string]any{fieldFrom: from, fieldTo: to}
-	if _, err := d.driver.Call(ctx, opDrag, fields); err != nil {
+	send := func(ctx context.Context) error {
+		_, err := d.driver.Call(ctx, opDrag, fields)
+		return err
+	}
+	if err := awaiting(ctx, d.limit, awaitsRendering, send); err != nil {
 		return fmt.Errorf("drag %q to %q: %w", from, to, err)
 	}
 	return nil

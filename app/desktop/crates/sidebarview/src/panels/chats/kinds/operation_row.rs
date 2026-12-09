@@ -3,7 +3,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Command, Intent, OperationPhase, Row};
-use ui::{Icon, IconName, Palette, Surface, Theme};
+use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme};
 
 use crate::panels::chats::parts::report;
 use crate::panels::chats::parts::row_shell;
@@ -78,6 +78,7 @@ fn failure(
         .text_color(palette.muted_foreground())
         .hover(move |style| style.text_color(strong))
         .child(Icon::new(IconName::XBold).size(ICON_SMALL))
+        .click_target()
         .on_click(report(handler, dismiss));
     div()
         .flex()

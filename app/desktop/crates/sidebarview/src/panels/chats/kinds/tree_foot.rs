@@ -3,7 +3,7 @@ use gpui::{
     Styled, Window, div, px,
 };
 use sidebar::{Command, Intent, ProjectId};
-use ui::{Icon, IconName, Surface, Theme};
+use ui::{ClickTarget as _, Icon, IconName, Surface, Theme};
 
 use crate::panels::chats::parts::{hovered_by, report, row_hover, row_shell, row_wash, wash_share};
 use crate::sidebar::{ICON_LARGE, ROW_PITCH, TEXT_BODY};
@@ -43,6 +43,7 @@ impl RenderOnce for TreeFoot {
             .cursor_pointer()
             .child(Icon::new(IconName::Plus).size(ICON_LARGE))
             .child(label)
+            .click_target()
             .on_click(report(&self.handler, action));
         div()
             .debug_selector(move || slot)

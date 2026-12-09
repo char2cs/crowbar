@@ -1,8 +1,10 @@
 use gpui::{
     App, Bounds, Context, Div, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Path, PathBuilder, Pixels, Point, Rgba, Styled as _, Window, canvas, div,
-    point, px, size,
+    ParentElement as _, Path, PathBuilder, Pixels, Point, Rgba, Stateful, Styled as _, Window,
+    canvas, div, point, px, size,
 };
+
+use ui::ClickTarget as _;
 
 use crate::look::{HANDLE_FILL, Look};
 use crate::theme_picker::ThemePicker;
@@ -35,7 +37,7 @@ pub(super) fn handle(
     look: &Look,
     placed: (f32, f32),
     cx: &mut Context<'_, ThemePicker>,
-) -> Div {
+) -> Stateful<Div> {
     let (side, value) = placed;
     let whole = Bounds::new(Point::default(), size(px(side), px(side)));
     let grab = grab_box(whole, value);
@@ -44,12 +46,14 @@ pub(super) fn handle(
         picker.grab_handle();
     });
     div()
+        .id("theme-knob-handle")
         .absolute()
         .left(grab.origin.x)
         .top(grab.origin.y)
         .size(px(REACH))
         .cursor_pointer()
         .debug_selector(|| "theme-knob-handle".into())
+        .click_target()
         .on_mouse_down(MouseButton::Left, press)
         .child(bar(look.tone(HANDLE_FILL), value))
 }

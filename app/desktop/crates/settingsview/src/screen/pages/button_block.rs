@@ -4,7 +4,7 @@ use gpui::{
     Styled, div,
 };
 use settings::{Action, ButtonFace, ButtonSpec};
-use ui::{Button, ButtonSize, ButtonVariant, ScaledText, Surface, Theme, radius};
+use ui::{Button, ButtonSize, ButtonVariant, ClickTarget as _, ScaledText, Surface, Theme, radius};
 
 use crate::frame::Frame;
 use crate::frame::element_id;
@@ -80,6 +80,7 @@ fn label_button(
         .font_family(theme.ui_family())
         .text_size(ScaledText::Sm.size(theme))
         .text_color(palette.foreground())
+        .click_target()
         .on_click(frame.sink.send(Intent::Button(spec.clone())))
         .child(spec.label().to_owned())
 }

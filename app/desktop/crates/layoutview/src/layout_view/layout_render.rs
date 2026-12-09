@@ -6,7 +6,7 @@ use gpui::{
 };
 use layout::{Axis, DragSubject, Sash as ModelSash};
 use protocol::PaneId;
-use ui::{Button, DraggedRow, Motion, Portal, Sash, SashDrag, Surface, Theme};
+use ui::{Button, ClickTarget as _, DraggedRow, Motion, Portal, Sash, SashDrag, Surface, Theme};
 
 use crate::empty_stage::EmptyStage;
 use crate::geometry::pane_frame::PaneFrame;
@@ -180,6 +180,7 @@ impl LayoutView {
             .top(px(rect.y))
             .w(px(rect.width))
             .h(px(rect.height))
+            .click_target()
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, event: &MouseDownEvent, _, cx| {

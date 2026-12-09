@@ -1,5 +1,6 @@
 mod click;
 mod click_button;
+mod click_sources;
 mod clipboard_error;
 mod clipboard_set;
 mod drag;

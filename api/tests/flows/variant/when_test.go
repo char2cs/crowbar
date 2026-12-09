@@ -216,3 +216,23 @@ func requireBeforeRead(
 	ops := r.ops()
 	require.Less(t, slices.Index(ops, op), slices.Index(ops, "read:row"))
 }
+
+func TestWhenShellWaitHoldsUntilTheElementAppears(t *testing.T) {
+	tests := []struct {
+		name    string
+		wait    scenario.ShellWait
+		late    int
+		wantErr error
+	}{
+		{name: "appears within the deadline", wait: scenario.ShellWait{ShellCheck: scenario.ShellCheck{ID: "tab-1", Deadline: time.Minute}}, late: 2},
+		{name: "never appears", wait: scenario.ShellWait{ShellCheck: scenario.ShellCheck{ID: "tab-1", Deadline: time.Millisecond}}, late: 1 << 20, wantErr: variant.ErrUnexpected},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig()
+			r.elements, r.late = []variant.Element{{ID: "tab-1"}}, tc.late
+			job := jobOf(scenario.VariantSteady, []scenario.Step{{ShellWait: &tc.wait}}, []scenario.Check{{Stream: "x"}})
+			require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+		})
+	}
+}

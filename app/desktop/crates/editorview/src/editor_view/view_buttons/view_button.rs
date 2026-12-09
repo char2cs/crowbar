@@ -2,7 +2,7 @@ use gpui::{
     AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, div, px,
 };
-use ui::{Icon, IconName, Surface, Theme, Tooltip};
+use ui::{ClickTarget as _, Icon, IconName, Surface, Theme, Tooltip};
 
 use crate::EditorEvent;
 use crate::editor_view::EditorView;
@@ -55,6 +55,7 @@ impl ViewButton {
             .justify_center()
             .rounded(px(radius))
             .hover(|style| style.bg(palette.accent()))
+            .click_target()
             .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| cx.emit(event.clone())))
             .child(
                 Icon::new(IconName::Eye)

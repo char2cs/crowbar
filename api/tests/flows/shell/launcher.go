@@ -53,8 +53,8 @@ func NewLauncher(
 		}
 		return variant.Shell{
 			Keys:        NewKeys(instance, config.Timeouts.Poll, config.Timeouts.Ready),
-			Clicks:      NewClicks(instance),
-			Drags:       NewDrags(instance),
+			Clicks:      NewClicks(instance, config.Timeouts.Poll, config.Timeouts.Ready),
+			Drags:       NewDrags(instance, config.Timeouts.Poll, config.Timeouts.Ready),
 			Menus:       NewMenus(instance),
 			Paste:       NewClipboard(instance),
 			Panes:       NewPanes(instance, config.Pane),

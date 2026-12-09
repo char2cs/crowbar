@@ -1,9 +1,9 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     BoxShadow, Context, Div, FocusHandle, InteractiveElement as _, KeyDownEvent, MouseButton,
-    MouseDownEvent, ParentElement as _, Styled as _, Window, div, px, relative,
+    MouseDownEvent, ParentElement as _, Stateful, Styled as _, Window, div, px, relative,
 };
-use ui::{Modality, focus_ring};
+use ui::{ClickTarget as _, Modality, focus_ring};
 
 use crate::controls::drag_probe;
 use crate::look::{Look, THUMB_FILL, TRACK_FILL, WAVE_FAINT, WAVE_STRONG};
@@ -62,7 +62,7 @@ fn track(look: &Look) -> Div {
 fn slider(
     focus: &FocusHandle,
     cx: &mut Context<'_, ThemePicker>,
-) -> Div {
+) -> Stateful<Div> {
     let probe = drag_probe(
         cx.entity().downgrade(),
         |picker: &mut ThemePicker, bounds| picker.wave.bounds = bounds,
@@ -77,11 +77,13 @@ fn slider(
         picker.key_slider(&event.keystroke, cx);
     });
     div()
+        .id("theme-slider")
         .absolute()
         .inset_0()
         .debug_selector(|| "theme-slider".into())
         .track_focus(focus)
         .on_key_down(key)
+        .click_target()
         .on_mouse_down(MouseButton::Left, press)
         .on_mouse_up(MouseButton::Left, release)
         .on_mouse_up_out(MouseButton::Left, leave)

@@ -8,6 +8,7 @@ use gpui::{
 
 use crate::display::stage_panel::stage_pose::StagePose;
 use crate::display::stage_panel::stage_shadow::header_shadow;
+use crate::foundation::ClickTarget as _;
 use crate::foundation::{Icon, IconName, Palette, Surface, Theme};
 
 const CORNER: Pixels = px(20.0);
@@ -104,6 +105,7 @@ fn back_button(
         .text_color(palette.pane_accent())
         .cursor_pointer()
         .debug_selector(|| "stage-back".into())
+        .click_target()
         .on_click(move |_, window, cx| back(window, cx))
         .child(caret)
         .child("Back")

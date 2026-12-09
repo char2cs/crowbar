@@ -6,7 +6,7 @@ use gpui::{
 };
 use sidebar::{Expansion, FileKind, FolderPhase, GitStatus};
 use ui::stroke;
-use ui::{ContextMenu, ScrollArea};
+use ui::{ClickTarget as _, ContextMenu, ScrollArea};
 
 use crate::panels::explorer::file_list::FileList;
 use crate::panels::explorer::file_menu::file_menu;
@@ -143,7 +143,12 @@ impl Sidebar {
             this.tree.select_file(None);
             cx.notify();
         });
-        let blank = div().id("files-blank").absolute().inset_0().on_click(clear);
+        let blank = div()
+            .id("files-blank")
+            .absolute()
+            .inset_0()
+            .click_target()
+            .on_click(clear);
         ContextMenu::new("files-root-menu", blank, root_menu)
             .flex_1()
             .min_h(px(ROOT_STRIP))

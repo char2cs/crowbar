@@ -10,7 +10,7 @@ use gpui::{
     linear_color_stop, linear_gradient, point, px,
 };
 use sidebar::DockSide;
-use ui::{Icon, IconName, Pose, Surface, Theme, radius};
+use ui::{ClickTarget as _, Icon, IconName, Pose, Surface, Theme, radius};
 
 use crate::column::overview::{Overview, Shares};
 use crate::panels::washed_on_hover;
@@ -138,6 +138,7 @@ impl Sidebar {
             .text_size(TEXT_BODY)
             .font_weight(FontWeight::MEDIUM)
             .cursor_pointer()
+            .click_target()
             .on_mouse_down(MouseButton::Left, claim_press)
             .child(Icon::new(IconName::ArrowLeft).size(ICON_LARGE))
             .child("Back")

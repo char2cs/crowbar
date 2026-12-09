@@ -72,6 +72,8 @@ func runStep(
 		return checkPane(ctx, session, *step.PaneCheck)
 	case step.PaneQuery != nil:
 		return queryPane(ctx, session, *step.PaneQuery)
+	case step.ShellWait != nil:
+		return checkShell(ctx, session, step.ShellWait.ShellCheck)
 	case step.Paste != nil:
 		return pasteClipboard(ctx, session, *step.Paste)
 	case isPointerStep(step):

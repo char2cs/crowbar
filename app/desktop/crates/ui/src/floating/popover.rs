@@ -13,6 +13,7 @@ use gpui::{
 use crate::floating::placement::Placement;
 use crate::floating::popover::state::State;
 use crate::floating::popup;
+use crate::foundation::ClickTarget as _;
 use crate::foundation::Surface;
 use crate::foundation::Theme;
 use crate::foundation::opaque_debug;
@@ -85,6 +86,7 @@ impl RenderOnce for Popover {
             .id(self.id)
             .relative()
             .child(self.trigger)
+            .click_target()
             .on_click(move |_, window, cx| open(&opener, window, cx));
         if !state.read(cx).open {
             return wrapper.into_any_element();

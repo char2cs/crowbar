@@ -3,7 +3,7 @@ use gpui::{
     px,
 };
 use settings::Row;
-use ui::{Icon, IconName, Surface, Theme, Tooltip, radius};
+use ui::{ClickTarget as _, Icon, IconName, Surface, Theme, Tooltip, radius};
 
 use crate::frame::Frame;
 use crate::frame::element_id;
@@ -32,6 +32,7 @@ pub(crate) fn reset_button(
         .rounded(radius::MD)
         .cursor_pointer()
         .hover(move |style| style.bg(palette.accent()))
+        .click_target()
         .on_click(frame.sink.send(Intent::Reset(row.clone())))
         .child(
             Icon::new(IconName::ArrowCounterClockwise)

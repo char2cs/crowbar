@@ -3,6 +3,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
+use crate::foundation::ClickTarget as _;
 use crate::foundation::CloseHandler;
 use crate::foundation::CubicBezier;
 use crate::foundation::Icon;
@@ -66,6 +67,7 @@ impl RenderOnce for Close {
             .opacity(resting_opacity(level))
             .bg(mix(clear, palette.muted(), level))
             .cursor_pointer()
+            .click_target()
             .on_hover(hover::listener(&state))
             .on_click(move |_, window, cx| handler(window, cx))
             .child(Icon::new(IconName::X).size(px(GLYPH)))
