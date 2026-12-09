@@ -1,6 +1,6 @@
 use gpui::{
     AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, div, px,
+    StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use ui::{Icon, IconName, Surface, Theme, Tooltip};
 
@@ -35,6 +35,7 @@ impl ViewButton {
 
     pub(in crate::editor_view) fn element(
         self,
+        window: &Window,
         cx: &mut Context<'_, EditorView>,
     ) -> AnyElement {
         let Self {
@@ -44,7 +45,7 @@ impl ViewButton {
             radius,
             event,
         } = self;
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         let trigger = div()
             .id(id)
             .debug_selector(|| id.to_owned())

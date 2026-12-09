@@ -6,8 +6,10 @@ mod native_focus;
 mod overlays;
 pub(crate) mod pane_display;
 pub(crate) mod pane_kinds;
+mod pane_window;
 pub(crate) mod sync_report;
 mod visible_pane;
+mod window_look;
 
 pub use covered::Covered;
 pub(crate) use failures::Failures;
@@ -16,5 +18,7 @@ pub use layout_snapshot::LayoutSnapshot;
 pub use overlays::Overlays;
 pub use pane_display::PaneDisplay;
 pub use pane_kinds::PaneKinds;
+pub use pane_window::PaneWindow;
 pub use sync_report::SyncReport;
 pub use visible_pane::VisiblePane;
+pub use window_look::WindowLook;

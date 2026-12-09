@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use sidebar::{Command, Error};
 
+use crate::live::Follower;
 use crate::live::PlanError;
 use crate::live::State;
 use crate::live::load_directory;
@@ -25,14 +26,14 @@ fn name_of(path: &str) -> &str {
 }
 
 fn taken_in(
-    state: &State,
+    (state, follower): (&State, Follower),
     directory: &str,
 ) -> Vec<String> {
-    state
+    let listed = state
         .panels
-        .listings
-        .get(directory)
-        .map_or_default(|entries| entries.iter().map(|entry| entry.path.clone()).collect())
+        .panel(follower)
+        .and_then(|panel| panel.listings.get(directory));
+    listed.map_or_default(|entries| entries.iter().map(|entry| entry.path.clone()).collect())
 }
 
 impl SidebarCommands {
@@ -40,7 +41,9 @@ impl SidebarCommands {
         &self,
         path: &str,
     ) -> Result<(), Error> {
-        let taken = self.hub.read(|state| taken_in(state, &parent_of(path)));
+        let taken = self
+            .hub
+            .read(|state| taken_in((state, self.follower), &parent_of(path)));
         if taken.iter().any(|held| held == path) {
             return Err(already_exists(path));
         }
@@ -52,7 +55,9 @@ impl SidebarCommands {
         path: &str,
     ) -> String {
         let directory = parent_of(path);
-        let taken = self.hub.read(|state| taken_in(state, &directory));
+        let taken = self
+            .hub
+            .read(|state| taken_in((state, self.follower), &directory));
         let names: Vec<&str> = taken.iter().map(|held| name_of(held)).collect();
         let copy = copy_name::free(name_of(path), &names);
         Path::new(&directory)
@@ -65,7 +70,10 @@ impl SidebarCommands {
         &self,
         path: &str,
     ) -> Result<(), Error> {
-        let target = self.hub.read(file_target::of).map_err(Error::from)?;
+        let target = self
+            .hub
+            .read(|state| file_target::of(state, self.follower))
+            .map_err(Error::from)?;
         let client = self
             .hub
             .read(|state| state.client_of_chat(&target.chat))
@@ -131,9 +139,9 @@ mod tests {
             {"name": "a copy.rs", "path": "src/a copy.rs", "type": "file"}
         ]))
         .unwrap();
-        commands
-            .hub
-            .edit(|state| state.panels.list("hc", "src", entries));
+        commands.hub.edit(|state| {
+            crate::test_support::edit_chat(state, "hc", |panel| panel.list("src", entries));
+        });
     }
 
     async fn until_copied(daemon: &FakeDaemon) -> Option<serde_json::Value> {
@@ -184,7 +192,9 @@ mod tests {
     #[tokio::test]
     async fn without_an_open_workspace_a_file_command_is_refused() {
         let (commands, _) = commands();
-        commands.hub.edit(|state| state.panels.follow(None));
+        commands
+            .hub
+            .edit(|state| state.panels.follow(Follower::MAIN, None));
         let delete = Command::DeleteFile { path: "a".into() };
         let refresh = Command::RefreshDirectory {
             path: String::new(),

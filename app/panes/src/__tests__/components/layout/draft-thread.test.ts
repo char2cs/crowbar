@@ -108,6 +108,18 @@ describe('finishDraftThread', () => {
     expect(readDraft('c1')).toBe('hello')
   })
 
+  it('moves the pane with the placement the draft asked for, which is no part of the prompt', async () => {
+    seedChatPaneRecord(windowPaneStore, held.paneId, held.draftId, null)
+
+    await finishDraftThread(held, 'c1', { ...prompt, placement: 'pip' }, () => '')
+
+    expect(windowPaneStore.getState().panes[held.paneId]).toMatchObject({
+      chatId: 'c1',
+      placement: 'pip',
+    })
+    expect(sendPrompt).toHaveBeenCalledWith('w1', 'c1', { ...prompt, acceptsDuring: [] })
+  })
+
   it('queues the prompt behind the permission write before leaving the draft', async () => {
     watchRetarget()
     await finishDraftThread(held, 'c1', { ...prompt, permissionLevel: 'trusted' }, () => '')

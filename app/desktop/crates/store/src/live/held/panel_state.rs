@@ -1,142 +1,130 @@
 mod asking;
+mod chat_panel;
 mod expansions;
 mod file_entry;
+mod follower;
+mod following;
 mod ignore_rules;
 mod rule_set;
 mod statuses;
 
+pub(crate) use chat_panel::ChatPanel;
 pub(crate) use expansions::Expansions;
 pub(crate) use file_entry::FileEntry;
-pub(crate) use statuses::Statuses;
+pub use follower::Follower;
+pub(crate) use following::Following;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use sidebar::{ChangedFile, Changes};
-
-use crate::live::held::OpenThreads;
-use crate::live::held::panel_state::asking::Asking;
-use crate::live::held::panel_state::ignore_rules::IgnoreRules;
-
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub(crate) struct PanelState {
-    pub(crate) chat: Option<String>,
-    pub(crate) asking: Asking,
-    pub(crate) listings: HashMap<String, Vec<FileEntry>>,
-    pub(crate) expansions: Expansions,
-    pub(crate) statuses: Statuses,
-    pub(crate) ignores: IgnoreRules,
-    pub(crate) changes: Changes,
-    pub(crate) staged: HashSet<String>,
-    pub(crate) open_threads: OpenThreads,
-    pub(crate) committing: bool,
-    version: u64,
+    followers: BTreeMap<Follower, Following>,
+    chats: HashMap<String, ChatPanel>,
+    last: Follower,
+}
+
+impl Default for PanelState {
+    fn default() -> Self {
+        Self {
+            followers: BTreeMap::from([(Follower::MAIN, Following::default())]),
+            chats: HashMap::new(),
+            last: Follower::MAIN,
+        }
+    }
 }
 
 impl PanelState {
-    pub(crate) fn version(&self) -> u64 {
-        self.version + self.expansions.version()
+    pub(crate) fn add(&mut self) -> Follower {
+        self.last = self.last.after();
+        self.followers.insert(self.last, Following::default());
+        self.last
+    }
+
+    pub(crate) fn release(
+        &mut self,
+        follower: Follower,
+    ) {
+        if follower != Follower::MAIN {
+            self.follow(follower, None);
+            self.followers.remove(&follower);
+        }
     }
 
     pub(crate) fn follow(
         &mut self,
+        follower: Follower,
         chat: Option<String>,
-    ) {
-        if self.chat == chat {
-            return;
-        }
-        *self = Self {
-            chat,
-            expansions: std::mem::take(&mut self.expansions),
-            version: self.version + 1,
-            ..Self::default()
+    ) -> bool {
+        let Some(following) = self.followers.get_mut(&follower) else {
+            return false;
         };
-    }
-
-    pub(crate) fn ask(&mut self) -> Option<String> {
-        if self.asking == Asking::Sent {
-            return None;
+        if following.chat == chat {
+            return false;
         }
-        let chat = self.chat.clone()?;
-        self.asking = Asking::Sent;
-        self.version += 1;
-        Some(chat)
+        following.follow(chat.clone());
+        if let Some(chat) = chat {
+            self.chats.entry(chat).or_default();
+        }
+        let followers = &self.followers;
+        self.chats.retain(|chat, _| {
+            followers
+                .values()
+                .any(|following| following.chat.as_deref() == Some(chat.as_str()))
+        });
+        true
     }
 
-    pub(crate) fn listing_root(&self) -> bool {
-        self.asking == Asking::Sent && !self.listings.contains_key("")
+    pub(crate) fn followers(&self) -> Vec<Follower> {
+        self.followers.keys().copied().collect()
     }
 
-    pub(crate) fn list(
+    pub(crate) fn following(
+        &self,
+        follower: Follower,
+    ) -> Option<&Following> {
+        self.followers.get(&follower)
+    }
+
+    pub(crate) fn following_mut(
+        &mut self,
+        follower: Follower,
+    ) -> Option<&mut Following> {
+        self.followers.get_mut(&follower)
+    }
+
+    pub(crate) fn chat_of(
+        &self,
+        follower: Follower,
+    ) -> Option<&str> {
+        self.following(follower)?.chat.as_deref()
+    }
+
+    pub(crate) fn followed(&self) -> BTreeSet<&str> {
+        self.followers
+            .values()
+            .filter_map(|following| following.chat.as_deref())
+            .collect()
+    }
+
+    pub(crate) fn panel(
+        &self,
+        follower: Follower,
+    ) -> Option<&ChatPanel> {
+        self.chat(self.chat_of(follower)?)
+    }
+
+    pub(crate) fn chat(
+        &self,
+        chat: &str,
+    ) -> Option<&ChatPanel> {
+        self.chats.get(chat)
+    }
+
+    pub(crate) fn chat_mut(
         &mut self,
         chat: &str,
-        directory: &str,
-        entries: Vec<FileEntry>,
-    ) {
-        if self.chat.as_deref() == Some(chat) {
-            self.listings.insert(directory.to_owned(), entries);
-            self.version += 1;
-        }
-    }
-
-    pub(crate) fn learn_ignore(
-        &mut self,
-        chat: &str,
-        directory: &str,
-        text: &str,
-    ) {
-        if self.chat.as_deref() == Some(chat) {
-            self.ignores.learn(directory, text);
-            self.version += 1;
-        }
-    }
-
-    pub(crate) fn change(
-        &mut self,
-        chat: &str,
-        (working, listed): (Changes, Vec<ChangedFile>),
-    ) {
-        if self.chat.as_deref() != Some(chat) {
-            return;
-        }
-        self.statuses = working
-            .files
-            .iter()
-            .map(|file| (file.path.clone(), file.status))
-            .collect();
-        self.changes = Changes {
-            files: listed,
-            ..working
-        };
-        self.version += 1;
-    }
-
-    pub(crate) fn fail(
-        &mut self,
-        chat: &str,
-        error: String,
-    ) {
-        if self.chat.as_deref() != Some(chat) {
-            return;
-        }
-        self.statuses = Statuses::default();
-        self.staged.clear();
-        self.changes = Changes {
-            error: Some(error),
-            ..Changes::default()
-        };
-        self.version += 1;
-    }
-
-    pub(crate) fn staged_and_threads(
-        &mut self,
-        chat: &str,
-        (staged, open_threads): (HashSet<String>, OpenThreads),
-    ) {
-        if self.chat.as_deref() == Some(chat) {
-            self.staged = staged;
-            self.open_threads = open_threads;
-            self.version += 1;
-        }
+    ) -> Option<&mut ChatPanel> {
+        self.chats.get_mut(chat)
     }
 }
 
@@ -144,109 +132,118 @@ impl PanelState {
 mod tests {
     use super::*;
 
-    type Mutation = fn(&mut PanelState);
-
-    fn following(chat: &str) -> PanelState {
-        let mut panel = PanelState::default();
-        panel.follow(Some(chat.into()));
-        panel
-    }
-
-    const TABLE: &[(&str, Mutation, bool)] = &[
-        (
-            "following another chat",
-            |panel| panel.follow(Some("b".into())),
-            true,
-        ),
-        ("asking", |panel| drop(panel.ask()), true),
-        (
-            "listing the followed chat",
-            |panel| panel.list("a", "", Vec::new()),
-            true,
-        ),
-        (
-            "learning an ignore of the followed chat",
-            |panel| panel.learn_ignore("a", "", "target/"),
-            true,
-        ),
-        (
-            "changes of the followed chat",
-            |panel| panel.change("a", (Changes::default(), Vec::new())),
-            true,
-        ),
-        (
-            "failing the followed chat",
-            |panel| panel.fail("a", "unreadable".into()),
-            true,
-        ),
-        (
-            "staged and threads of the followed chat",
-            |panel| panel.staged_and_threads("a", (HashSet::new(), OpenThreads::default())),
-            true,
-        ),
-        (
-            "clearing an expansion",
-            |panel| panel.expansions.of_mut("w").clear(),
-            true,
-        ),
-        (
-            "toggling an expansion",
-            |panel| {
-                panel.expansions.toggle("w", "src");
-            },
-            true,
-        ),
-        (
-            "following the same chat",
-            |panel| panel.follow(Some("a".into())),
-            false,
-        ),
-        (
-            "listing a chat that is not followed",
-            |panel| panel.list("elsewhere", "", Vec::new()),
-            false,
-        ),
-        (
-            "learning an ignore of a chat that is not followed",
-            |panel| panel.learn_ignore("elsewhere", "", "target/"),
-            false,
-        ),
-        (
-            "changes of a chat that is not followed",
-            |panel| panel.change("elsewhere", (Changes::default(), Vec::new())),
-            false,
-        ),
-        (
-            "failing a chat that is not followed",
-            |panel| panel.fail("elsewhere", "unreadable".into()),
-            false,
-        ),
-        (
-            "staged and threads of a chat that is not followed",
-            |panel| panel.staged_and_threads("elsewhere", (HashSet::new(), OpenThreads::default())),
-            false,
-        ),
-    ];
-
-    #[test]
-    fn the_version_moves_for_what_the_panels_show_and_stands_for_the_rest() {
-        for (name, mutation, moves) in TABLE {
-            let mut panel = following("a");
-            let before = panel.version();
-            mutation(&mut panel);
-            assert_eq!(panel.version() != before, *moves, "{name}");
+    fn listed(
+        panels: &mut PanelState,
+        chat: &str,
+    ) {
+        if let Some(panel) = panels.chat_mut(chat) {
+            panel.list("", Vec::new());
         }
     }
 
+    type Stamp = (Option<(u64, u64)>, Option<u64>);
+
+    fn stamp(
+        panels: &PanelState,
+        follower: Follower,
+    ) -> Stamp {
+        let own = panels.following(follower).map(Following::version);
+        (own, panels.panel(follower).map(ChatPanel::version))
+    }
+
+    fn two_followers_of_one_chat_share_its_data_and_keep_their_own_expansions() {
+        let mut panels = PanelState::default();
+        let window = panels.add();
+        panels.follow(Follower::MAIN, Some("a".into()));
+        listed(&mut panels, "a");
+        panels.follow(window, Some("a".into()));
+        let shared = panels.panel(window).map(|panel| panel.listings.len());
+        assert_eq!(
+            shared,
+            Some(1),
+            "the window reads the main window's listing"
+        );
+        if let Some(following) = panels.following_mut(window) {
+            following.expansions.toggle("w", "src");
+        }
+        let open = |follower| {
+            let following = panels.following(follower);
+            following.is_some_and(|following| following.expansions.contains("w", "src"))
+        };
+        assert_eq!((open(Follower::MAIN), open(window)), (false, true));
+    }
+
+    fn a_chat_is_held_while_anyone_follows_it_and_forgotten_after() {
+        let mut panels = PanelState::default();
+        let window = panels.add();
+        panels.follow(Follower::MAIN, Some("a".into()));
+        panels.follow(window, Some("a".into()));
+        panels.follow(Follower::MAIN, Some("b".into()));
+        assert!(panels.chat("a").is_some() && panels.chat("b").is_some());
+        assert_eq!(panels.followed(), BTreeSet::from(["a", "b"]));
+        panels.release(window);
+        assert!(panels.chat("a").is_none(), "nobody follows it any more");
+        assert_eq!(panels.followed(), BTreeSet::from(["b"]));
+        panels.follow(window, Some("c".into()));
+        assert!(
+            panels.chat("c").is_none(),
+            "a released follower follows nothing"
+        );
+    }
+
+    fn the_main_follower_stays_and_each_new_one_is_distinct() {
+        let mut panels = PanelState::default();
+        let (first, second) = (panels.add(), panels.add());
+        assert!(first != second && first != Follower::MAIN);
+        panels.release(Follower::MAIN);
+        panels.release(first);
+        panels.release(first);
+        assert_eq!(panels.followers(), [Follower::MAIN, second]);
+    }
+
+    fn following_back_a_dropped_chat_starts_it_afresh_under_a_new_stamp() {
+        let mut panels = PanelState::default();
+        panels.follow(Follower::MAIN, Some("a".into()));
+        listed(&mut panels, "a");
+        let shown = stamp(&panels, Follower::MAIN);
+        assert!(
+            !panels.follow(Follower::MAIN, Some("a".into())),
+            "unchanged"
+        );
+        assert_eq!(stamp(&panels, Follower::MAIN), shown);
+        assert!(panels.follow(Follower::MAIN, Some("b".into())));
+        panels.follow(Follower::MAIN, Some("a".into()));
+        let listings = panels
+            .panel(Follower::MAIN)
+            .map(|panel| panel.listings.len());
+        assert_eq!(listings, Some(0));
+        assert_ne!(stamp(&panels, Follower::MAIN), shown);
+    }
+
+    fn a_followers_stamp_moves_for_its_chat_and_stands_for_another() {
+        let mut panels = PanelState::default();
+        let window = panels.add();
+        panels.follow(Follower::MAIN, Some("a".into()));
+        panels.follow(window, Some("b".into()));
+        let before = stamp(&panels, Follower::MAIN);
+        listed(&mut panels, "b");
+        assert_eq!(stamp(&panels, Follower::MAIN), before, "another chat");
+        listed(&mut panels, "a");
+        assert_ne!(stamp(&panels, Follower::MAIN), before, "its own chat");
+    }
+
+    const CASES: [fn(); 5] = [
+        two_followers_of_one_chat_share_its_data_and_keep_their_own_expansions,
+        a_chat_is_held_while_anyone_follows_it_and_forgotten_after,
+        the_main_follower_stays_and_each_new_one_is_distinct,
+        following_back_a_dropped_chat_starts_it_afresh_under_a_new_stamp,
+        a_followers_stamp_moves_for_its_chat_and_stands_for_another,
+    ];
+
     #[test]
-    fn following_another_chat_forgets_the_listings_and_keeps_the_expansions() {
-        let mut panel = following("a");
-        panel.expansions.toggle("w", "src");
-        panel.listings.insert(String::new(), Vec::new());
-        panel.follow(Some("a".into()));
-        assert_eq!(panel.listings.len(), 1);
-        panel.follow(Some("b".into()));
-        assert!(panel.listings.is_empty());
-        assert!(panel.expansions.contains("w", "src"));
+    fn the_panels_hold_each_followers_chat_once() {
+        for case in CASES {
+            case();
+        }
     }
 }

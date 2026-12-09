@@ -26,7 +26,7 @@ impl ShellView {
         if self.folder_import.is_some() {
             return;
         }
-        let view = self.data.view();
+        let view = self.data.view(store::Follower::MAIN);
         let adding: folderimport::Adding = Rc::new(move |folder| view.adding(folder));
         let dialog = cx.new(|cx| folderimport::View::new(adding, window, cx));
         let subscription = cx.subscribe_in(&dialog, window, |this, _, event, window, cx| {
@@ -86,7 +86,10 @@ impl ShellView {
         (folder, name): (&str, &str),
         cx: &mut Context<'_, Self>,
     ) {
-        let sent = self.data.commands().import_repo((folder, name));
+        let sent = self
+            .data
+            .commands(store::Follower::MAIN)
+            .import_repo((folder, name));
         self.report_unadded(sent, cx);
     }
 

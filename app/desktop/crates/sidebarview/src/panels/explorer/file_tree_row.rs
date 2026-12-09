@@ -84,8 +84,8 @@ impl RenderOnce for FileTreeRow {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let mono = Theme::of(cx).mono_family();
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let mono = Theme::of(window, cx).mono_family();
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         let entry = self.entry.clone();
         let id = ElementId::from(SharedString::from(format!("file-{}", entry.path)));
         let matched = matched_range(&entry.name, &self.look);
@@ -357,7 +357,7 @@ mod tests {
     fn hover_washes_a_resting_row_and_leaves_a_selected_one_its_fill(cx: &mut TestAppContext) {
         let resting = hovered_fill(&mut *cx, ui::Pose::Off);
         let selected = hovered_fill(&mut *cx, ui::Pose::On);
-        let palette = cx.update(|cx| Theme::of(cx).palette(Surface::Chrome));
+        let palette = cx.update(|cx| Theme::app(cx).palette(Surface::Chrome));
         assert_eq!(resting, Some(palette.foreground().opacity(0.08)));
         assert_eq!(selected, Some(palette.sidebar_element_idle()));
     }

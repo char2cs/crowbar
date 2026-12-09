@@ -31,7 +31,7 @@ export function createRunnerActions(set: PaneSet): RunnerActions {
       })
     },
 
-    retargetPane(paneId, chatId, runnerId) {
+    retargetPane(paneId, chatId, runnerId, placement) {
       set((state) => {
         if (!state.panes[paneId]?.chatId) return
         for (const other of Object.values(state.panes)) {
@@ -42,6 +42,7 @@ export function createRunnerActions(set: PaneSet): RunnerActions {
         taker.chatId = chatId
         delete taker.draftParentId
         taker.runnerId = runnerId
+        taker.placement = placement
       })
     },
 

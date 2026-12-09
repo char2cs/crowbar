@@ -85,7 +85,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        window.focus(&self.focus, cx);
+        self.focus_shell(window, cx);
         let pane = pane.clone();
         self.state.apply(vec![Command::FocusPane { pane }]);
         self.refresh(cx);

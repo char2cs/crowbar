@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use sidebar::{MergeBox, MergeStrategy, MergeWork, Uncommitted};
 
+use crate::live::Follower;
 use crate::live::State;
 use crate::live::WorkspaceRecord;
 use crate::reads::files::followed_workspace;
@@ -54,27 +55,33 @@ fn operation_of<'a>(
 }
 
 fn work_of(
-    state: &State,
+    (state, follower): (&State, Follower),
     operation: Option<&crate::live::OperationRecord>,
 ) -> MergeWork {
     if operation.is_some_and(|op| IN_FLIGHT.contains(&op.state.as_str())) {
         return MergeWork::Merging;
     }
-    if state.panels.committing {
+    let following = state.panels.following(follower);
+    if following.is_some_and(|following| following.committing) {
         return MergeWork::Committing;
     }
     MergeWork::Idle
 }
 
-pub(crate) fn merge_box(state: &State) -> Option<MergeBox> {
-    let workspace = followed_workspace(state).filter(|workspace| !workspace.is_default)?;
+pub(crate) fn merge_box(
+    state: &State,
+    follower: Follower,
+) -> Option<MergeBox> {
+    let workspace =
+        followed_workspace(state, follower).filter(|workspace| !workspace.is_default)?;
+    let panel = state.panels.panel(follower)?;
     let parent = parent_branch(state, workspace);
-    let uncommitted = Uncommitted::from(Arc::clone(state.panels.statuses.paths()));
+    let uncommitted = Uncommitted::from(Arc::clone(panel.statuses.paths()));
     let inputs = MergeInputs {
         parent: parent.as_deref(),
         uncommitted: uncommitted.len(),
-        branch_files: state.panels.changes.files.len(),
-        open_threads: state.panels.open_threads.total(),
+        branch_files: panel.changes.files.len(),
+        open_threads: panel.open_threads.total(),
         workspace,
     };
     let operation = operation_of(state, &workspace.id);
@@ -85,7 +92,7 @@ pub(crate) fn merge_box(state: &State) -> Option<MergeBox> {
         merged: workspace.status == MERGED,
         blocked: inputs.blocked(),
         strategy: strategy_of(&workspace.merge_strategy),
-        work: work_of(state, operation),
+        work: work_of((state, follower), operation),
         working: busy.map(|problem| problem.message.clone()),
         error: failed
             .filter(|problem| problem.code != CHAT_BUSY)
@@ -102,17 +109,34 @@ mod tests {
     use super::*;
     use crate::test_support::state;
 
+    const MAIN: Follower = Follower::MAIN;
+
+    fn change(
+        state: &mut State,
+        changed: (Changes, Vec<ChangedFile>),
+    ) {
+        if let Some(panel) = state.panels.chat_mut("hc") {
+            panel.change(changed);
+        }
+    }
+
+    fn commit(state: &mut State) {
+        if let Some(following) = state.panels.following_mut(MAIN) {
+            following.committing = true;
+        }
+    }
+
     #[test]
     fn the_followed_workspace_draws_a_merge_box_with_its_parent_and_reason() {
         let (mut state, _) = state();
-        assert!(merge_box(&state).is_none());
-        state.panels.follow(Some("hc".into()));
-        let found = merge_box(&state).expect("a followed workspace has a merge box");
+        assert!(merge_box(&state, MAIN).is_none());
+        state.panels.follow(MAIN, Some("hc".into()));
+        let found = merge_box(&state, MAIN).expect("a followed workspace has a merge box");
         assert!(found.blocked.is_some());
         assert_eq!(found.strategy, MergeStrategy::Merge);
         assert!(found.work == MergeWork::Idle && !found.merged);
-        state.panels.committing = true;
-        let committing = merge_box(&state).expect("still followed");
+        commit(&mut state);
+        let committing = merge_box(&state, MAIN).expect("still followed");
         assert_eq!(committing.work, MergeWork::Committing);
         let listed = ["README.md", "src/b.ts", "scratch.txt", "src/a/"];
         let files = listed.map(|path| ChangedFile {
@@ -123,15 +147,15 @@ mod tests {
             files: files.to_vec(),
             ..Changes::default()
         };
-        state.panels.change("hc", (working, Vec::new()));
-        let ordered = merge_box(&state).expect("still followed").uncommitted;
+        change(&mut state, (working, Vec::new()));
+        let ordered = merge_box(&state, MAIN).expect("still followed").uncommitted;
         assert!(
             ordered.iter().eq(listed),
             "the commit form keeps git status order"
         );
-        state.panels.follow(Some("rdo".into()));
+        state.panels.follow(MAIN, Some("rdo".into()));
         assert!(
-            merge_box(&state).is_none(),
+            merge_box(&state, MAIN).is_none(),
             "a repo's default checkout has no merge card"
         );
     }
@@ -151,17 +175,18 @@ mod tests {
     #[test]
     fn the_uncommitted_list_is_built_once_per_change_however_often_the_box_is_read() {
         let (mut state, _) = state();
-        state.panels.follow(Some("hc".into()));
-        state
-            .panels
-            .change("hc", changed((0..5_000).map(|at| format!("src/f{at}.rs"))));
-        let first = merge_box(&state).expect("followed").uncommitted;
-        let again = merge_box(&state).expect("followed").uncommitted;
+        state.panels.follow(MAIN, Some("hc".into()));
+        change(
+            &mut state,
+            changed((0..5_000).map(|at| format!("src/f{at}.rs"))),
+        );
+        let first = merge_box(&state, MAIN).expect("followed").uncommitted;
+        let again = merge_box(&state, MAIN).expect("followed").uncommitted;
         let held = |list: &Uncommitted| list.get(0).map(str::as_ptr);
         assert_eq!(first.len(), 5_000);
         assert!(held(&first).is_some() && held(&first) == held(&again));
-        state.panels.change("hc", changed(["one.rs".to_owned()]));
-        let next = merge_box(&state).expect("followed").uncommitted;
+        change(&mut state, changed(["one.rs".to_owned()]));
+        let next = merge_box(&state, MAIN).expect("followed").uncommitted;
         assert_eq!(next.iter().collect::<Vec<_>>(), ["one.rs"]);
     }
 }

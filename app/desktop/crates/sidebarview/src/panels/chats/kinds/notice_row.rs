@@ -15,10 +15,10 @@ pub(crate) struct NoticeRow {
 impl RenderOnce for NoticeRow {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = Theme::of(window, cx).palette(Surface::Chrome);
         let (project, handler) = (self.project, self.handler);
         div()
             .flex()

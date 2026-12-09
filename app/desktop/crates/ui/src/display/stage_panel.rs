@@ -160,7 +160,7 @@ impl RenderOnce for StagePanel {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let theme = Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let (palette, family) = (theme.palette(Surface::Window), theme.ui_family());
         let height = window.viewport_size().height.min(MAX_HEIGHT);
         div()

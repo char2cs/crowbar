@@ -7,19 +7,20 @@ mod picture;
 mod probe;
 mod reconcile;
 mod refusals;
+mod windows;
 
 pub use browser::BrowseAction;
 pub use picture::{FrozenPage, PageNotice, Ticket};
 pub use reconcile::{
-    Covered, Keyboard, LayoutSnapshot, Overlays, PaneDisplay, PaneKinds, SyncReport, VisiblePane,
+    Covered, Keyboard, LayoutSnapshot, Overlays, PaneDisplay, PaneKinds, PaneWindow, SyncReport,
+    VisiblePane, WindowLook,
 };
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use protocol::{
-    DaemonTransport, KeyBinding, PaneId, SettingValues, ShellFrame, ThemeTokens, encode,
-};
+use protocol::{DaemonTransport, KeyBinding, PaneId, SettingValues, ShellFrame, encode};
+use webview::ParentWindow;
 
 use crate::catalog::{PaneKind, PaneRegistry};
 use crate::error::Result;
@@ -27,6 +28,7 @@ use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::picture::pictures::Pictures;
 use crate::pane_host::reconcile::failures::Failures;
+use crate::pane_host::windows::looks::Looks;
 use crate::scheme::{DroppedFiles, OriginTable, PaneMenus, PaneTables};
 use crate::slot::{Config, Factory, Gate, Inbound, Pool};
 
@@ -40,8 +42,8 @@ pub struct PaneHost {
     pub(crate) transport: Arc<dyn DaemonTransport>,
     pub(crate) panes: BTreeMap<PaneId, PaneRuntime>,
     pub(crate) keybindings: Vec<KeyBinding>,
-    pub(crate) theme: Option<ThemeTokens>,
-    pub(crate) breakpoints: Option<Vec<protocol::Breakpoint>>,
+    pub(crate) looks: Looks,
+    pub(crate) key: Option<ParentWindow>,
     pub(crate) chat_zoom: Option<u16>,
     pub(crate) settings: Option<SettingValues>,
     pub(crate) paired_hosts: Option<Vec<protocol::PairedHost>>,
@@ -90,8 +92,8 @@ impl PaneHost {
             transport,
             panes: BTreeMap::new(),
             keybindings: Vec::new(),
-            theme: None,
-            breakpoints: None,
+            looks: Looks::default(),
+            key: None,
             chat_zoom: None,
             settings: None,
             paired_hosts: None,
@@ -158,18 +160,27 @@ impl PaneHost {
         let mut failures = Failures::default();
         self.retire_removed(snapshot, &mut failures);
         for id in snapshot.pane_ids() {
-            self.track(snapshot, &id);
+            self.track((snapshot.layout, snapshot.kinds), &id);
         }
         self.hide_unlisted(snapshot, &mut events, &mut failures);
-        for visible in &snapshot.visible {
-            let seen = (snapshot.layout, &snapshot.overlays);
-            failures.note(self.show(snapshot.parent, visible, seen));
+        for window in snapshot.windows() {
+            self.dress(window, &mut failures);
         }
+        self.evacuate(snapshot, &mut failures);
+        let shown = snapshot.windows().flat_map(|window| {
+            let visible = window.visible.iter();
+            visible.map(move |visible| (window, visible))
+        });
+        for (window, visible) in shown {
+            failures.note(self.show(window, visible, snapshot.layout));
+        }
+        self.forget_unlisted(snapshot);
         self.focused.clone_from(&snapshot.focused);
-        let keyboard = match snapshot.overlays.covered {
-            _ if snapshot.overlays.typing => Keyboard::Shell,
+        let overlays = &snapshot.key.overlays;
+        let keyboard = match overlays.covered {
+            _ if overlays.typing => Keyboard::Shell,
             Covered::Nothing => snapshot.keyboard,
-            _ if snapshot.overlays.spares(snapshot.focused.as_ref()) => snapshot.keyboard,
+            _ if overlays.spares(snapshot.focused.as_ref()) => snapshot.keyboard,
             Covered::Everything | Covered::Areas(_) => Keyboard::Shell,
         };
         let held_by = std::mem::replace(&mut self.keyboard, keyboard);

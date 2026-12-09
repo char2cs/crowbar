@@ -1,14 +1,16 @@
-use super::ShellView;
 use crate::shell::inbox::request_queue::{Requests, send};
 use crate::shell::inbox::shell_request::ShellRequest;
+use crate::shell::shell_state::host::seat::Seat;
+use crate::shell::shell_view::ShellView;
 
 impl ShellView {
-    pub(super) fn ask_natively(
+    pub(crate) fn ask_natively(
         &self,
+        seat: Seat,
         request: webview::AlertRequest,
         answer: impl FnOnce(Option<usize>) -> Option<ShellRequest> + Clone + Send + 'static,
     ) {
-        let Some((parent, _)) = self.pane_area.placement else {
+        let Some(parent) = self.parent_of(seat) else {
             return self.cancel(&"no window to ask over", answer);
         };
         let (requests, cancel) = (self.requests.clone(), answer.clone());

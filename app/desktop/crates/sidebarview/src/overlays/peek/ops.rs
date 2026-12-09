@@ -72,7 +72,9 @@ impl Sidebar {
         }
         let container = Self::container_width(window);
         let closed = self.panel.visibility() == Visibility::Closed;
-        if !closed || Panel::presentation(container) == Presentation::Overlay {
+        let narrow = Panel::presentation(container) == Presentation::Overlay;
+        let peeks_here = !narrow || self.scope.peeks_in_a_narrow_window();
+        if !closed || !peeks_here {
             return;
         }
         let zone = self.peek_zone(window);
@@ -108,6 +110,23 @@ mod tests {
             this.track_peek(point(px(2.0), px(300.0)), window, cx);
         });
         assert!(sidebar.read_with(cx, |this, _| this.peek.is_wanted()));
+    }
+
+    fn summoned_at_a_narrow_edge(
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+    ) -> bool {
+        cx.simulate_resize(gpui::size(px(480.0), px(600.0)));
+        cx.simulate_mouse_move(point(px(2.0), px(300.0)), None, gpui::Modifiers::none());
+        sidebar.read_with(cx, |this, _| this.peek.is_wanted())
+    }
+
+    #[gpui::test]
+    fn the_edge_of_a_narrow_window_summons_the_card_only_for_a_chat(cx: &mut TestAppContext) {
+        let (sidebar, window) = closed_sidebar(&mut *cx);
+        assert!(!summoned_at_a_narrow_edge(&sidebar, window), "window");
+        let (_, sidebar, chat) = open_chat(&mut *cx, DemoShell::reference());
+        assert!(summoned_at_a_narrow_edge(&sidebar, chat), "chat");
     }
 
     #[gpui::test]

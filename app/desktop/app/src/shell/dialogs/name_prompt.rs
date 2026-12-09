@@ -83,10 +83,11 @@ impl NamePrompt {
 impl NamePrompt {
     fn body(
         &self,
+        window: &Window,
         cx: &Context<'_, Self>,
     ) -> gpui::Div {
         let label = (!self.words.label.is_empty()).then(|| {
-            let palette = ui::Theme::of(cx).palette(Surface::Window);
+            let palette = ui::Theme::of(window, cx).palette(Surface::Window);
             div()
                 .text_size(ui::text_size::SM)
                 .text_color(palette.foreground())
@@ -104,7 +105,7 @@ impl NamePrompt {
 impl Render for NamePrompt {
     fn render(
         &mut self,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let cancel = Button::new(self.words.cancel_id, "Cancel")
@@ -117,7 +118,7 @@ impl Render for NamePrompt {
             .title(self.words.title)
             .style(DialogStyle::Plain)
             .size(DialogSize::Base)
-            .body(self.body(cx))
+            .body(self.body(window, cx))
             .footer(
                 div()
                     .flex()
@@ -151,7 +152,7 @@ mod tests {
         cx: &mut TestAppContext,
         current: &str,
     ) -> (Entity<NamePrompt>, Heard) {
-        cx.update(|cx| cx.set_global(ui::Theme::default()));
+        cx.update(|cx| ui::Theme::default().install(cx));
         let (prompt, cx) =
             cx.add_window_view(|window, cx| NamePrompt::new((current, RENAME), window, cx));
         let heard = Heard::default();
@@ -187,7 +188,7 @@ mod tests {
 
     #[gpui::test]
     fn typing_replaces_a_selected_prefill_and_follows_one_left_at_its_end(cx: &mut TestAppContext) {
-        cx.update(|cx| cx.set_global(ui::Theme::default()));
+        cx.update(|cx| ui::Theme::default().install(cx));
         let cases = [(RENAME, "Terminalx"), (SAVE_AS, "x")];
         for (words, expected) in cases {
             let (prompt, window) =
@@ -200,7 +201,7 @@ mod tests {
 
     #[gpui::test]
     fn the_prompt_is_develops_plain_dialog_at_its_full_width(cx: &mut TestAppContext) {
-        cx.update(|cx| cx.set_global(ui::Theme::default()));
+        cx.update(|cx| ui::Theme::default().install(cx));
         let (_, window) =
             cx.add_window_view(|window, cx| NamePrompt::new(("Terminal", RENAME), window, cx));
         window.run_until_parked();

@@ -3,12 +3,12 @@ use std::sync::Arc;
 
 use daemonapi::Frame;
 use serde_json::Value;
-use tokio::sync::{Notify, mpsc};
+use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
 use crate::live::fleet::host_stream::file_change::FileChange;
 use crate::live::fleet::host_stream::scope_wire::{
-    followed_scope, is_files, listed_of, load_all, reload_git_when_told, send, wanted_scopes,
+    is_files, is_followed, listed_of, load_all, reload_git_when_told, send, wanted_scopes,
 };
 use crate::live::state::Hub;
 use crate::live::{Outcome, OutcomeSink};
@@ -21,7 +21,7 @@ pub(crate) struct ScopeHold {
     hub: Arc<Hub>,
     host: String,
     held: BTreeSet<String>,
-    git: Arc<Notify>,
+    git: mpsc::UnboundedSender<String>,
     reloader: JoinHandle<()>,
     outcome: OutcomeSink,
 }
@@ -32,8 +32,9 @@ impl ScopeHold {
         host: &str,
         outcome: OutcomeSink,
     ) -> Self {
-        let git = Arc::new(Notify::new());
-        let reloader = tokio::spawn(reload_git_when_told(Arc::clone(hub), Arc::clone(&git)));
+        let (git, told) = mpsc::unbounded_channel();
+        let watched = (host.to_owned(), told);
+        let reloader = tokio::spawn(reload_git_when_told(Arc::clone(hub), watched));
         Self {
             hub: Arc::clone(hub),
             host: host.to_owned(),
@@ -82,8 +83,8 @@ impl ScopeHold {
         &self,
         scope: &str,
     ) -> bool {
-        let followed = self.hub.read(|state| followed_scope(state, &self.host));
-        followed.as_deref() == Some(scope)
+        self.hub
+            .read(|state| is_followed(state, (&self.host, scope)))
     }
 
     pub(crate) fn sync(
@@ -108,7 +109,7 @@ impl ScopeHold {
             return;
         }
         if self.followed(scope) {
-            self.relist(vec![ROOT.to_owned()]);
+            self.relist(scope, &[ROOT.to_owned()]);
         }
         let workspace = workspace_of(scope);
         (self.outcome)(Outcome::FilesSynced { workspace });
@@ -140,15 +141,20 @@ impl ScopeHold {
         if !self.followed(scope) {
             return;
         }
-        self.relist(change.folders());
-        self.git.notify_one();
+        self.relist(scope, &change.folders());
+        if self.git.send(workspace_of(scope)).is_err() {
+            tracing::debug!(scope, "the git reloader stopped before the change");
+        }
     }
 
     fn relist(
         &self,
-        folders: Vec<String>,
+        scope: &str,
+        folders: &[String],
     ) {
-        let targets = self.hub.read(|state| listed_of(state, folders));
+        let targets = self
+            .hub
+            .read(|state| listed_of(state, (&self.host, scope), folders));
         let hub = Arc::clone(&self.hub);
         tokio::spawn(async move { load_all(&hub, targets).await });
     }
@@ -168,6 +174,7 @@ impl Drop for ScopeHold {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::live::Follower;
     use crate::live::Outcome;
     use crate::test_support::state;
 
@@ -217,7 +224,7 @@ mod tests {
         files: &mut Option<ScopeHold>,
         (chat, outgoing): (Option<&str>, &mpsc::UnboundedSender<String>),
     ) {
-        hub.edit(|state| state.panels.follow(chat.map(str::to_owned)));
+        hub.edit(|state| state.panels.follow(Follower::MAIN, chat.map(str::to_owned)));
         ScopeHold::sync_held(files, outgoing);
     }
 
@@ -239,7 +246,7 @@ mod tests {
         let outcome: OutcomeSink = Arc::new(move |outcome| log.lock().unwrap().push(outcome));
         let (outgoing, _sent) = mpsc::unbounded_channel();
         let mut files = Some(ScopeHold::new(&hub, "local", outcome));
-        hub.edit(|state| state.panels.follow(Some("hc".into())));
+        hub.edit(|state| state.panels.follow(Follower::MAIN, Some("hc".into())));
         hub.edit(|state| state.watched_chats = ["bo".to_owned()].into());
         ScopeHold::sync_held(&mut files, &outgoing);
         let frames = [
@@ -276,13 +283,13 @@ mod tests {
         let hub = quiet_hub();
         let (outgoing, sent) = mpsc::unbounded_channel();
         let mut files = Some(ScopeHold::new(&hub, "local", Arc::new(unheard)));
-        hub.edit(|state| state.panels.follow(Some("hc".into())));
+        hub.edit(|state| state.panels.follow(Follower::MAIN, Some("hc".into())));
         ScopeHold::sync_held(&mut files, &outgoing);
         ScopeHold::sync_held(&mut files, &outgoing);
         let held = files.as_ref().map(|files| heard(files, &outgoing));
         let forge = r#"{"t":"closed","scope":"forge:hw","reason":"resync"}"#;
         told(files.as_ref().unwrap(), &[forge], &outgoing);
-        hub.edit(|state| state.panels.follow(None));
+        hub.edit(|state| state.panels.follow(Follower::MAIN, None));
         hub.edit(|state| state.watched_chats = ["bo".to_owned()].into());
         ScopeHold::sync_held(&mut files, &outgoing);
         hub.edit(|state| state.watched_chats.clear());

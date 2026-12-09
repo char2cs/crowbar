@@ -3,6 +3,7 @@ use sidebar::{Command, ProjectId};
 
 use crate::live::DraftThread;
 use crate::live::Files;
+use crate::live::Follower;
 use crate::live::PlanError;
 use crate::live::State;
 use crate::live::Surface;
@@ -18,13 +19,17 @@ use crate::reads::active_project;
 
 pub(crate) fn plan(
     (state, files): (&State, &dyn Files),
+    follower: Follower,
     command: &Command,
 ) -> Result<Plan, PlanError> {
     let id = daemonapi::Uuid::random().to_string();
     let failure = crate::plan::failure_title(state, command);
+    let landed = |plan: Plan| plan.landing_on(landing::of(state, command));
     let plan = match command {
+        Command::NewChat(project) => {
+            plan_new_chat::plan((state, follower), project, &id).map(landed)
+        },
         Command::NewThread(_)
-        | Command::NewChat(_)
         | Command::NewTerminalThread(_)
         | Command::ComposeThread(_)
         | Command::Thread(_)
@@ -32,9 +37,8 @@ pub(crate) fn plan(
         | Command::MakeBranch { .. }
         | Command::CreateFolder(_)
         | Command::CreateSpace { .. }
-        | Command::CreateSpaceWithIcon { .. } => creation((state, files), command, &id)
-            .map(|plan| plan.landing_on(landing::of(state, command))),
-        other => edit((state, files), other),
+        | Command::CreateSpaceWithIcon { .. } => creation((state, files), command, &id).map(landed),
+        other => edit((state, files), follower, other),
     };
     plan.map(|plan| plan.failing_as(failure))
 }
@@ -61,7 +65,6 @@ fn thread(
         Command::NewThread(project) => {
             plan_create::home_thread(state, project, id, Surface::Default)
         },
-        Command::NewChat(project) => plan_new_chat::plan(state, project, id),
         Command::NewTerminalThread(project) => {
             plan_create::home_thread(state, project, id, Surface::Terminal)
         },
@@ -95,7 +98,6 @@ fn creation(
 ) -> Result<Plan, PlanError> {
     match command {
         Command::NewThread(_)
-        | Command::NewChat(_)
         | Command::NewTerminalThread(_)
         | Command::ComposeThread(_)
         | Command::Thread(_) => thread((state, command), id),
@@ -129,6 +131,7 @@ fn creation(
 
 fn edit(
     (state, files): (&State, &dyn Files),
+    follower: Follower,
     command: &Command,
 ) -> Result<Plan, PlanError> {
     match command {
@@ -148,10 +151,14 @@ fn edit(
         Command::SetSpaceIcon { project, icon } => plan_icon::space((state, files), project, icon),
         Command::SetRepoIcon { row, icon } => plan_icon::repo((state, files), (row.as_str(), icon)),
         Command::UseGithubAvatar(row) => plan_icon::github(state, row.as_str()),
-        Command::SetMergeStrategy(strategy) => plan_merge::set_strategy(state, *strategy),
-        Command::Merge { after } => plan_merge::merge(state, *after),
-        Command::StopAndMerge => plan_merge::stop_and_merge(state),
-        Command::CommitChanges { message, paths } => plan_merge::commit(state, (message, paths)),
+        Command::SetMergeStrategy(strategy) => {
+            plan_merge::set_strategy((state, follower), *strategy)
+        },
+        Command::Merge { after } => plan_merge::merge((state, follower), *after),
+        Command::StopAndMerge => plan_merge::stop_and_merge((state, follower)),
+        Command::CommitChanges { message, paths } => {
+            plan_merge::commit((state, follower), (message, paths))
+        },
         Command::KillAgent(row) => plan_agent::kill(state, row),
         Command::CancelMove(row) => plan_edit::verb(state, row.as_str(), ("move/cancel", None)),
         Command::Dismiss(row) => plan_edit::dismiss(state, row.as_str()),
@@ -176,7 +183,7 @@ mod tests {
 
     fn plan_of(command: &Command) -> Result<Plan, PlanError> {
         let (state, _) = state();
-        plan((&state, &FakeFiles::default()), command)
+        plan((&state, &FakeFiles::default()), Follower::MAIN, command)
     }
 
     #[test]
@@ -204,9 +211,10 @@ mod tests {
     #[test]
     fn the_new_chat_chord_makes_its_chat_in_the_focused_chats_workspace() {
         let (mut state, _) = state();
-        state.panels.follow(Some("bo".into()));
+        state.panels.follow(Follower::MAIN, Some("bo".into()));
         let plan = plan(
             (&state, &FakeFiles::default()),
+            Follower::MAIN,
             &Command::NewChat(ProjectId::from("p")),
         )
         .unwrap();
@@ -227,6 +235,7 @@ mod tests {
         });
         let plan = plan(
             (&state, &FakeFiles::default()),
+            Follower::MAIN,
             &Command::NewThread(ProjectId::from("p")),
         )
         .unwrap();

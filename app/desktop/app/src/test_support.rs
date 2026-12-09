@@ -25,6 +25,7 @@ pub(crate) use idle_terminals::{
 };
 pub(crate) use mock_host::mock_host;
 pub(crate) use native::file_choices::answer_choices_with;
+pub(crate) use native::idle_source::idle_source;
 pub(crate) use native::keys_bound::keys_bound_to;
 pub(crate) use native::native_menus::answer_menus_with;
 pub(crate) use native::recording_haptics::RecordingHaptics;

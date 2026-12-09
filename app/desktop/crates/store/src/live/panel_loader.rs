@@ -52,7 +52,7 @@ async fn list_into(
         .read::<Vec<FileEntry>>(tree_path(chat, directory))
         .await?;
     let held = entries.clone();
-    hub.edit_view(|state| state.panels.list(chat, directory, entries));
+    edit_chat(hub, chat, |panel| panel.list(directory, entries));
     let listing = ListedDirectory {
         chat,
         directory,
@@ -84,7 +84,7 @@ pub(crate) async fn load_reported(
     };
     tracing::warn!(chat, directory, %error, "a directory could not be listed");
     if directory.is_empty() {
-        hub.edit_view(|state| state.panels.list(chat, directory, Vec::new()));
+        edit_chat(hub, chat, |panel| panel.list(directory, Vec::new()));
     }
     outcome(Outcome::Refused {
         title: load_action(directory).to_owned(),
@@ -113,7 +113,7 @@ pub(crate) async fn load_changes(
         .inspect_err(|error| emit(&PanelLoaderEvent::StatusUnread { chat, error }));
     let body = match answer {
         Ok(body) => body,
-        Err(error) => return hub.edit_view(|state| state.panels.fail(chat, error.to_string())),
+        Err(error) => return edit_chat(hub, chat, |panel| panel.fail(error.to_string())),
     };
     let counts = load_counts(client, chat).await;
     let open = load_open_threads(hub, client, chat).await;
@@ -121,12 +121,18 @@ pub(crate) async fn load_changes(
     let listed = load_summary(client, chat)
         .await
         .unwrap_or_else(|| working.files.clone());
-    hub.edit_view(|state| {
-        state.panels.change(chat, (working, listed));
-        state
-            .panels
-            .staged_and_threads(chat, (body.staged_paths(), open));
+    edit_chat(hub, chat, |panel| {
+        panel.change((working, listed));
+        panel.staged_and_threads((body.staged_paths(), open));
     });
+}
+
+fn edit_chat(
+    hub: &Hub,
+    chat: &str,
+    edit: impl FnOnce(&mut crate::live::ChatPanel),
+) {
+    hub.edit_view(|state| state.panels.chat_mut(chat).map(edit));
 }
 
 async fn load_summary(
@@ -203,16 +209,19 @@ mod tests {
     use sidebar::GitStatus;
 
     use super::*;
-    use crate::test_support::{FakeDaemon, state};
+    use crate::live::Follower;
+    use crate::test_support::{FakeDaemon, main_panel, state};
+
+    const MAIN: Follower = Follower::MAIN;
 
     fn first_file_counts(state: &crate::live::state::State) -> Option<(u32, u32)> {
-        let file = state.panels.changes.files.first()?;
+        let file = main_panel(state).changes.files.first().cloned()?;
         Some((file.added, file.deleted))
     }
 
     fn rig() -> (Arc<Hub>, daemonapi::Client, Arc<FakeDaemon>) {
         let (mut state, daemon) = state();
-        state.panels.follow(Some("hc".into()));
+        state.panels.follow(Follower::MAIN, Some("hc".into()));
         let client = state.hosts[0].client.clone();
         (Hub::new(state, Arc::new(|| {})), client, daemon)
     }
@@ -224,11 +233,11 @@ mod tests {
     #[tokio::test]
     async fn the_panels_fill_from_the_daemon_and_ignore_other_chats_and_refusals() {
         let (hub, client, daemon) = rig();
-        hub.edit_view(|state| state.panels.follow(Some("bo".into())));
+        hub.edit_view(|state| state.panels.follow(Follower::MAIN, Some("bo".into())));
         load_directory(&hub, &client, ("bo", "")).await;
         load_changes(&hub, &client, "bo").await;
         assert!(
-            hub.read(|state| state.panels.listings.is_empty()),
+            hub.read(|state| main_panel(state).listings.is_empty()),
             "a refused read changes nothing"
         );
         daemon.ok("GET", "/v0/chats/bo/files/tree?path=.", TREE);
@@ -238,9 +247,9 @@ mod tests {
         load_directory(&hub, &client, ("other", "")).await;
         load_directory(&hub, &client, ("bo", "")).await;
         load_changes(&hub, &client, "bo").await;
-        let listed = hub.read(|state| state.panels.listings.len());
-        let branch = hub.read(|state| state.panels.changes.branch.clone());
-        let status = hub.read(|state| state.panels.statuses.get("a.txt"));
+        let listed = hub.read(|state| main_panel(state).listings.len());
+        let branch = hub.read(|state| main_panel(state).changes.branch);
+        let status = hub.read(|state| main_panel(state).statuses.get("a.txt"));
         let lines = hub.read(first_file_counts);
         assert_eq!(
             (listed, branch.as_str(), status, lines),
@@ -248,8 +257,8 @@ mod tests {
         );
         daemon.answer(("GET", "/v0/chats/bo/git/status"), 500, NOT_A_REPO);
         load_changes(&hub, &client, "bo").await;
-        let changes = hub.read(crate::reads::changes);
-        let colours = hub.read(|state| state.panels.statuses.paths().len());
+        let changes = hub.read(|state| crate::reads::changes(state, MAIN));
+        let colours = hub.read(|state| main_panel(state).statuses.paths().len());
         assert_eq!(
             (changes.error.as_deref(), changes.files.len(), colours),
             (Some("git: status: not a git repository: /gone"), 0, 0),
@@ -307,14 +316,14 @@ mod tests {
             .build()
             .unwrap();
         let (hub, client, daemon) = rig();
-        hub.edit(|state| state.panels.ask());
+        hub.edit(|state| crate::test_support::ask(state, "hc"));
         for (directory, route, title) in FAILED_LISTING_CASES {
             daemon.answer(("GET", route), 500, INJECTED);
             let heard = runtime.block_on(failed(&hub, &client, directory));
             let said = (title.to_owned(), "rig fault: injected 500".to_owned());
             assert_eq!(heard, [said], "{directory:?}");
         }
-        let phase = hub.read(crate::reads::files::phase);
+        let phase = hub.read(|state| crate::reads::files::phase(state, MAIN));
         assert_eq!(phase, sidebar::FolderPhase::Listed);
     }
 
@@ -331,8 +340,10 @@ mod tests {
         r#"{"success":false,"error":"git: status: not a git repository: /gone"}"#;
 
     fn changed_files(state: &crate::live::state::State) -> Vec<(String, GitStatus, u32, u32)> {
-        let files = state.panels.changes.files.iter();
-        files
+        main_panel(state)
+            .changes
+            .files
+            .iter()
             .map(|file| (file.path.clone(), file.status, file.added, file.deleted))
             .collect()
     }
@@ -344,7 +355,7 @@ mod tests {
     #[tokio::test]
     async fn the_changed_list_is_the_branch_summary_and_the_tree_colours_stay_the_working_trees() {
         let (hub, client, daemon) = rig();
-        hub.edit_view(|state| state.panels.follow(Some("bo".into())));
+        hub.edit_view(|state| state.panels.follow(Follower::MAIN, Some("bo".into())));
         daemon.ok("GET", "/v0/chats/bo/git/status", STATUS);
         daemon.ok("GET", "/v0/chats/bo/git/diff?staged=false", DIFF);
         daemon.ok("GET", "/v0/chats/bo/git/diff?staged=true", "[]");
@@ -360,15 +371,16 @@ mod tests {
                 ("src/pricing.test.ts".to_owned(), GitStatus::Added, 18, 0),
             ]
         );
-        let colour = hub.read(|state| state.panels.statuses.get("a.txt"));
+        let colour = hub.read(|state| main_panel(state).statuses.get("a.txt"));
         assert_eq!(colour, Some(GitStatus::Untracked));
-        let commit = hub.read(|state| crate::reads::merge_box(state).map(|card| card.uncommitted));
+        let commit =
+            hub.read(|state| crate::reads::merge_box(state, MAIN).map(|card| card.uncommitted));
         assert_eq!(
             commit,
             Some(["a.txt".to_owned()].into_iter().collect()),
             "the commit form lists the working tree"
         );
-        let per_file = hub.read(|state| crate::reads::changes(state).threads);
+        let per_file = hub.read(|state| crate::reads::changes(state, MAIN).threads);
         let open = std::collections::BTreeMap::from([("src/pricing.ts".to_owned(), 2)]);
         assert_eq!(per_file, open, "a file counts its open threads");
     }

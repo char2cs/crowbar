@@ -1,6 +1,7 @@
 mod backoff;
 mod ended;
 mod file_change;
+mod frames;
 mod host_stream_event;
 mod icon_ask;
 mod icon_fetch;
@@ -8,11 +9,12 @@ mod scope_hold;
 mod scope_wire;
 mod step;
 mod terminal_offer;
+#[cfg(test)]
+mod test_support;
 
 use std::sync::Arc;
 
-use daemonapi::{Connection, Dial, Frame};
-use serde_json::json;
+use daemonapi::{Connection, Dial};
 use tokio::sync::{Notify, mpsc};
 
 use crate::journal_sink::emit;
@@ -22,14 +24,9 @@ use crate::live::fleet::host_stream::ended::Ended;
 use crate::live::fleet::host_stream::host_stream_event::HostStreamEvent;
 use crate::live::fleet::host_stream::scope_hold::ScopeHold;
 use crate::live::fleet::host_stream::step::{Step, next_step};
-use crate::live::fleet::host_stream::terminal_offer::read_terminal_support;
 use crate::live::fleet::stream_control::StreamControl;
 use crate::live::held::LinkState;
-use crate::live::held::PROJECTS_SCOPE;
-use crate::live::panel_loader::{changes_reload, followed_ask};
 use crate::live::state::Hub;
-
-const RESYNC: &str = "resync";
 
 pub(crate) struct HostStream {
     pub(crate) hub: Arc<Hub>,
@@ -127,256 +124,28 @@ impl HostStream {
             StreamControl::FollowScopes => ScopeHold::sync_held(files, outgoing),
         }
     }
-
-    fn on_text(
-        &self,
-        text: &str,
-        wire: Wire<'_>,
-        backoff: &mut Backoff,
-    ) {
-        let decoded = Frame::decode(text).inspect_err(|error| {
-            tracing::warn!(host = %self.host, %error, "a stream frame was unreadable and skipped");
-        });
-        let Ok(frame) = decoded else {
-            return;
-        };
-        if matches!(frame, Frame::Ready { .. }) {
-            backoff.reset();
-        }
-        self.react(frame, wire);
-    }
-
-    fn react(
-        &self,
-        frame: Frame,
-        (outgoing, files): Wire<'_>,
-    ) {
-        if files.iter().any(|held| held.hear(&frame, outgoing)) {
-            return;
-        }
-        let host = self.host.as_str();
-        match &frame {
-            Frame::Ready { .. } => self.on_ready(frame, (outgoing, files)),
-            Frame::Closed { scope, reason, .. } if scope == PROJECTS_SCOPE && reason == RESYNC => {
-                self.subscribe(outgoing);
-            },
-            Frame::Closed {
-                scope,
-                reason,
-                problem,
-            } => emit(&HostStreamEvent::Closed {
-                host,
-                scope,
-                reason,
-                problem: problem.as_ref(),
-            }),
-            Frame::Error { problem } => emit(&HostStreamEvent::Refused { host, problem }),
-            _ => {
-                self.apply(frame);
-                ScopeHold::sync_held(files, outgoing);
-            },
-        }
-    }
-
-    fn on_ready(
-        &self,
-        frame: Frame,
-        (outgoing, files): Wire<'_>,
-    ) {
-        self.set_link(LinkState::Live);
-        self.apply(frame);
-        self.subscribe(outgoing);
-        let held = files.insert(ScopeHold::new(
-            &self.hub,
-            &self.host,
-            Arc::clone(&self.outcome),
-        ));
-        held.sync(outgoing);
-        self.learn_providers();
-    }
-
-    fn learn_providers(&self) {
-        let hub = Arc::clone(&self.hub);
-        let host = self.host.clone();
-        let client = self.client.clone();
-        tokio::spawn(async move {
-            read_terminal_support(&hub, &host, &client).await;
-        });
-    }
-
-    fn apply(
-        &self,
-        frame: Frame,
-    ) {
-        let operation = changes_reload::is_operation(&frame);
-        self.hub.edit(|state| state.apply(&self.host, frame));
-        if operation {
-            changes_reload::follow(&self.hub);
-        }
-        let handle = tokio::runtime::Handle::current();
-        followed_ask::ask(&self.hub, (&handle, &self.outcome));
-        icon_fetch::follow(&self.hub, &self.host, &self.client);
-    }
-
-    fn subscribe(
-        &self,
-        outgoing: &mpsc::UnboundedSender<String>,
-    ) {
-        self.hub.edit(|state| state.begin_snapshot(&self.host));
-        let request = json!({"op": "sub", "scope": PROJECTS_SCOPE}).to_string();
-        if outgoing.send(request).is_err() {
-            tracing::debug!(host = %self.host, "the stream closed before the subscription went out");
-        }
-    }
 }
 
 type Wire<'a> = (&'a mpsc::UnboundedSender<String>, &'a mut Option<ScopeHold>);
 
 #[cfg(test)]
 mod tests {
-    use std::collections::VecDeque;
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
-    use super::*;
     use daemonapi::Opening;
 
-    use crate::live::held::HostSlot;
-    use crate::live::held::HostSpec;
+    use super::*;
+    use crate::live::Follower;
+    use crate::live::fleet::host_stream::test_support::{
+        CHAT, Peer, READY, SYNCED, pair, project, refused_when_empty, start, start_dialling,
+    };
     use crate::live::state::State;
-    use crate::test_support::{FakeDaemon, local};
-
-    fn refused_when_empty(next: Option<Connection>) -> daemonapi::Result<Connection> {
-        next.ok_or_else(|| daemonapi::Error::Stream("no more connections".into()))
-    }
-
-    struct Script(Mutex<VecDeque<Connection>>);
-
-    impl Dial for Script {
-        fn open(&self) -> Opening<'_> {
-            let next = self.0.lock().ok().and_then(|mut queue| queue.pop_front());
-            Box::pin(std::future::ready(refused_when_empty(next)))
-        }
-    }
-
-    struct Peer {
-        frames: mpsc::Sender<String>,
-        requests: mpsc::UnboundedReceiver<String>,
-    }
-
-    fn pair() -> (Connection, Peer) {
-        let (frames, incoming) = mpsc::channel(64);
-        let (outgoing, requests) = mpsc::unbounded_channel();
-        (Connection { incoming, outgoing }, Peer { frames, requests })
-    }
-
-    const READY: &str = r#"{"t":"ready","epoch":"e"}"#;
-    const SYNCED: &str = r#"{"t":"synced","scope":"projects","unread":[]}"#;
-
-    fn project(id: &str) -> String {
-        format!(
-            r#"{{"t":"entity","scope":"projects","kind":"project","id":"{id}","v":1,"data":{{"id":"{id}","name":"{id}"}}}}"#
-        )
-    }
-
-    struct Rig {
-        hub: Arc<Hub>,
-        changed: Arc<Notify>,
-        controls: mpsc::UnboundedSender<StreamControl>,
-        redial: Arc<Notify>,
-    }
-
-    fn start(connections: Vec<Connection>) -> Rig {
-        start_on(connections, FakeDaemon::shared())
-    }
-
-    fn start_on(
-        connections: Vec<Connection>,
-        daemon: Arc<FakeDaemon>,
-    ) -> Rig {
-        start_dialling(Arc::new(Script(Mutex::new(connections.into()))), daemon)
-    }
-
-    fn start_dialling(
-        dial: Arc<dyn Dial>,
-        daemon: Arc<FakeDaemon>,
-    ) -> Rig {
-        let changed = Arc::new(Notify::new());
-        let wake = Arc::clone(&changed);
-        let client = daemonapi::Client::new(daemon, local());
-        let spec = HostSpec {
-            id: "local".into(),
-            name: "L".into(),
-            endpoint: None,
-        };
-        let hub = Hub::new(
-            State::new(vec![HostSlot::new(spec, client.clone())]),
-            Arc::new(move || wake.notify_one()),
-        );
-        let (controls, inbox) = mpsc::unbounded_channel();
-        let redial = Arc::new(Notify::new());
-        let stream = HostStream {
-            hub: Arc::clone(&hub),
-            host: "local".into(),
-            dial,
-            client,
-            outcome: Arc::new(|_| {}),
-            redial: Arc::clone(&redial),
-        };
-        tokio::spawn(stream.run(inbox));
-        Rig {
-            hub,
-            changed,
-            controls,
-            redial,
-        }
-    }
-
-    async fn wait_until(
-        hub: &Hub,
-        changed: &Notify,
-        ready: impl Fn(&State) -> bool,
-    ) {
-        while !hub.read(&ready) {
-            changed.notified().await;
-        }
-    }
+    use crate::test_support::FakeDaemon;
 
     fn old_replaced_by_new(state: &State) -> bool {
         let projects = &state.hosts[0].store.projects;
         projects.get("new").is_some() && projects.get("old").is_none()
-    }
-
-    impl Rig {
-        async fn until(
-            &self,
-            ready: impl Fn(&State) -> bool,
-        ) {
-            wait_until(&self.hub, &self.changed, ready).await;
-        }
-    }
-
-    #[tokio::test(start_paused = true)]
-    async fn ready_subscribes_and_the_snapshot_syncs_the_host() {
-        let (connection, mut peer) = pair();
-        let rig = start(vec![connection]);
-        peer.frames.send(READY.into()).await.unwrap();
-        let request = peer.requests.recv().await.unwrap();
-        assert_eq!(request, r#"{"op":"sub","scope":"projects"}"#);
-        peer.frames.send(project("p")).await.unwrap();
-        peer.frames.send(SYNCED.into()).await.unwrap();
-        rig.until(|state| state.hosts[0].store.synced() && state.hosts[0].link == LinkState::Live)
-            .await;
-        assert!(
-            rig.hub
-                .read(|state| state.hosts[0].store.projects.get("p").is_some())
-        );
-        rig.controls.send(StreamControl::Resubscribe).unwrap();
-        assert_eq!(
-            peer.requests.recv().await.unwrap(),
-            r#"{"op":"sub","scope":"projects"}"#,
-            "a resubscribe asks again"
-        );
     }
 
     #[tokio::test(start_paused = true)]
@@ -400,26 +169,6 @@ mod tests {
         rig.until(old_replaced_by_new).await;
     }
 
-    const LISTING_DEADLINE: Duration = Duration::from_secs(5);
-    const CHAT: &str = r#"{"t":"entity","scope":"projects","kind":"chat","id":"c","v":1,"data":{"id":"c","projectId":"p","workspaceId":"w"}}"#;
-
-    #[tokio::test(start_paused = true)]
-    async fn a_chat_followed_before_its_host_knew_it_is_listed_once_it_arrives() {
-        let daemon = FakeDaemon::shared();
-        daemon.ok("GET", "/v0/chats/c/files/tree?path=.", "[]");
-        let (connection, mut peer) = pair();
-        let rig = start_on(vec![connection], daemon);
-        rig.hub.edit(|state| state.panels.follow(Some("c".into())));
-        peer.frames.send(READY.into()).await.unwrap();
-        peer.requests.recv().await.unwrap();
-        peer.frames.send(CHAT.into()).await.unwrap();
-        peer.frames.send(SYNCED.into()).await.unwrap();
-        let listed = rig.until(|state| state.panels.listings.contains_key(""));
-        tokio::time::timeout(LISTING_DEADLINE, listed)
-            .await
-            .expect("the root is listed");
-    }
-
     const FORGE: &str = r#"{"op":"sub","scope":"forge:w"}"#;
 
     async fn until_asked(
@@ -433,9 +182,7 @@ mod tests {
         peer.frames.send(READY.into()).await.unwrap();
         peer.frames.send(CHAT.into()).await.unwrap();
         peer.frames.send(SYNCED.into()).await.unwrap();
-        tokio::time::timeout(LISTING_DEADLINE, until_asked(peer, FORGE))
-            .await
-            .expect("the forge scope is asked for");
+        until_asked(peer, FORGE).await;
     }
 
     #[tokio::test(start_paused = true)]
@@ -443,7 +190,8 @@ mod tests {
         let (first, mut one) = pair();
         let (second, mut two) = pair();
         let rig = start(vec![first, second]);
-        rig.hub.edit(|state| state.panels.follow(Some("c".into())));
+        rig.hub
+            .edit(|state| state.panels.follow(Follower::MAIN, Some("c".into())));
         forge_asked(&mut one).await;
         drop(one);
         forge_asked(&mut two).await;

@@ -1,5 +1,5 @@
 use gpui::{App, Context, Window};
-use ui::{Theme, Vibrancy};
+use ui::{Theme, Themes, Vibrancy};
 
 pub(crate) const fn of_platform() -> Vibrancy {
     // PLATFORM: macos windows blur what is behind them; X11 and Wayland windows are opaque.
@@ -13,7 +13,7 @@ pub(crate) fn install(
     vibrancy: Vibrancy,
     cx: &mut App,
 ) {
-    Theme::of(cx).with_vibrancy(vibrancy).install(cx);
+    Theme::app(cx).with_vibrancy(vibrancy).install(cx);
 }
 
 pub(crate) fn follow<V: 'static>(
@@ -21,8 +21,8 @@ pub(crate) fn follow<V: 'static>(
     cx: &mut Context<'_, V>,
 ) {
     frost(window, cx);
-    let mut frosted = Theme::of(cx).appearance();
-    cx.observe_global_in::<Theme>(window, move |_, window, cx| {
+    let mut frosted = Theme::of(window, cx).appearance();
+    cx.observe_global_in::<Themes>(window, move |_, window, cx| {
         frost_anew(&mut frosted, window, cx);
     })
     .detach();
@@ -33,7 +33,7 @@ fn frost_anew(
     window: &Window,
     cx: &App,
 ) {
-    let appearance = Theme::of(cx).appearance();
+    let appearance = Theme::of(window, cx).appearance();
     if std::mem::replace(frosted, appearance) != appearance {
         frost(window, cx);
     }
@@ -49,7 +49,7 @@ fn frost(
     else {
         return;
     };
-    let tone = match Theme::of(cx).appearance() {
+    let tone = match Theme::of(window, cx).appearance() {
         ui::Appearance::Light => platform::Frost::Light,
         ui::Appearance::Dark => platform::Frost::Dark,
     };
@@ -78,7 +78,7 @@ mod tests {
         cx.update(|cx| {
             ui::init(cx).unwrap_or_else(|error| panic!("{error}"));
             install(vibrancy, cx);
-            assert_eq!(Theme::of(cx), &Theme::of(cx).with_vibrancy(vibrancy));
+            assert_eq!(Theme::app(cx), Theme::app(cx).with_vibrancy(vibrancy));
         });
     }
 

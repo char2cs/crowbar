@@ -135,7 +135,10 @@ mod tests {
         path: &str,
     ) -> protocol::PaneId {
         opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.open_workspace_file(path, cx);
+            shell.open_workspace_file(
+                (crate::shell::shell_state::host::seat::Seat::Main, path),
+                cx,
+            );
             let focused = shell.state.showing().and_then(layout::Tab::focused);
             focused.cloned().expect("the file pane has focus")
         })

@@ -112,10 +112,10 @@ mod tests {
     impl Render for Rows {
         fn render(
             &mut self,
-            _: &mut Window,
+            window: &mut Window,
             cx: &mut Context<'_, Self>,
         ) -> impl IntoElement {
-            let palette = ui::Theme::of(cx).palette(ui::Surface::Window);
+            let palette = ui::Theme::of(window, cx).palette(ui::Surface::Window);
             div()
                 .child(branch_row(
                     0,

@@ -130,7 +130,9 @@ pub(super) fn focus(
 }
 
 pub(super) fn untitled_typed(opened: &mut Opened) -> PaneId {
-    opened.shell.update(&mut opened.window, ShellView::new_file);
+    opened.shell.update(&mut opened.window, |shell, cx| {
+        shell.new_file(crate::shell::shell_state::host::seat::Seat::Main, cx);
+    });
     opened.window.run_until_parked();
     let pane = opened.shell.read_with(&opened.window, |shell, _| {
         shell

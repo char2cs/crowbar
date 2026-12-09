@@ -2,9 +2,9 @@ use gpui::{Hsla, Rgba};
 
 use super::SpaceTint;
 use crate::foundation::theme::appearance::Appearance;
-use crate::foundation::theme::color_mix::mix;
 use crate::foundation::theme::palette::Palette;
 use crate::foundation::theme::palette::color::hex;
+use crate::foundation::theme::palette::color_mix::mix;
 use crate::foundation::theme::signals::shifted;
 
 const WHITE: u32 = 0xffff_ffff;

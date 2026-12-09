@@ -1,5 +1,8 @@
 use gpui::prelude::FluentBuilder;
-use gpui::{AnyElement, Context, Div, InteractiveElement, ParentElement, Pixels, Styled, div, px};
+use gpui::{
+    AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Pixels, Styled,
+    Window, div, px,
+};
 use sidebar::{Command, DockSide, Intent, Visibility};
 use ui::{IconButton, IconName, Surface, Theme};
 
@@ -25,20 +28,26 @@ pub(crate) fn foot_row(side: DockSide) -> Div {
 impl Sidebar {
     pub(crate) fn footer(
         &mut self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let row = foot_row(self.panel.side())
-            .debug_selector(|| "sidebar-footer".into())
+        let row = foot_row(self.panel.side()).debug_selector(|| "sidebar-footer".into());
+        if !self.scope.is_window_wide() {
+            let row = row.child(div().flex_1()).child(self.toggle_button(cx));
+            return row.into_any_element();
+        }
+        let row = row
             .child(self.settings_button(cx))
-            .child(self.host_button(cx))
+            .child(self.host_button(window, cx))
             .child(div().flex_1())
             .child(Self::theme_button(cx))
             .child(self.toggle_button(cx));
-        self.over_footer(row, cx)
+        self.over_footer(row, window, cx)
     }
 
     fn host_button(
         &self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> IconButton {
         let button = IconButton::new("sidebar-hosts", IconName::Desktop)
@@ -51,7 +60,7 @@ impl Sidebar {
         let Some(host) = hosts.find(|host| Some(&host.id) == shown.as_ref()) else {
             return button;
         };
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         let selector = format!("host-glyph-{}", host.id.as_str());
         let glyph = host_icon(&host, BUTTON_GLYPH, palette);
         button.glyph(
@@ -182,6 +191,19 @@ mod tests {
         assert_eq!(recorder.sent(), vec![], "the gear under it takes nothing");
         assert!(sidebar.read_with(cx, |this, _| this.space.is_some()));
         assert_eq!(cx.debug_bounds("overview-new"), None);
+    }
+
+    #[gpui::test]
+    fn a_chat_footer_keeps_only_the_toggle(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open_chat(cx, DemoShell::rich());
+        sidebar.update_in(cx, Sidebar::toggle);
+        cx.run_until_parked();
+        let shown = ["settings", "hosts", "brush", "toggle"]
+            .map(|name| cx.debug_bounds(selector(name)).is_some());
+        assert_eq!(shown, [false, false, false, true]);
+        assert_eq!(bounds(cx, "sidebar-footer").size.height, px(48.0));
+        press(cx, "sidebar-toggle");
+        assert!(sidebar.read_with(cx, |this, _| this.panel.visibility() == Visibility::Closed));
     }
 
     #[gpui::test]

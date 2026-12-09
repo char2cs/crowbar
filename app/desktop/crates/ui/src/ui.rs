@@ -11,7 +11,7 @@ pub fn init(cx: &mut App) -> Result<(), Error> {
     font::register(cx)?;
     cx.set_text_rendering_mode(gpui::TextRenderingMode::Grayscale);
     let system = Appearance::from(cx.window_appearance());
-    cx.set_global(Theme::default().with_system(system));
+    Theme::default().with_system(system).install(cx);
     cx.set_global(Motion::default());
     crate::foundation::Modality::install(cx);
     cx.set_global(ShimmerClock::starting_now());
@@ -32,7 +32,10 @@ mod tests {
     fn init_installs_the_globals_and_registers_fonts(cx: &mut TestAppContext) {
         cx.update(|cx| {
             assert!(init(cx).is_ok());
-            assert!(cx.try_global::<Theme>().is_some());
+            assert_eq!(
+                Theme::app(cx),
+                Theme::default().with_system(Appearance::from(cx.window_appearance()))
+            );
             assert!(cx.try_global::<Motion>().is_some());
         });
         let _ = assets();

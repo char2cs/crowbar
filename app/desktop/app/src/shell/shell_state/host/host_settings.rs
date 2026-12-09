@@ -21,17 +21,11 @@ impl ShellState {
         theme: ui::Theme,
     ) {
         let theme = theme.settled();
-        let tokens = match pane_theme::tokens_of(theme) {
-            Ok(tokens) => tokens,
-            Err(error) => return emit(&ThemeEvent::Undescribed { error: &error }),
+        let Some(tokens) = tokens_of(theme) else {
+            return;
         };
-        if let Err(error) = self.host.set_theme(tokens) {
-            emit(&ThemeEvent::Unsent { error: &error });
-        }
-        let surface = pane_theme::surface_color(theme);
-        if let Err(error) = self.host.set_background(surface) {
-            emit(&ThemeEvent::Uncoloured { error: &error });
-        }
+        self.look.theme = Some(tokens);
+        self.look.background = Some(pane_theme::surface_color(theme));
         let scheme = pane_theme::color_scheme(theme);
         if let Err(error) = self.host.desktop().draw_widgets_in(scheme) {
             emit(&ThemeEvent::Undrawn { error: &error });
@@ -42,13 +36,7 @@ impl ShellState {
         &mut self,
         width: f32,
     ) {
-        let cleared = ui::Breakpoint::cleared_by(width)
-            .into_iter()
-            .map(pane_breakpoint::wire_breakpoint)
-            .collect();
-        if let Err(error) = self.host.set_breakpoints(cleared) {
-            tracing::warn!(%error, "sending the window's breakpoints to panes failed");
-        }
+        self.look.breakpoints = Some(cleared_by(width));
     }
 
     pub(crate) fn set_pane_settings(
@@ -61,9 +49,34 @@ impl ShellState {
     }
 }
 
+pub(crate) fn window_look(
+    theme: ui::Theme,
+    width: f32,
+) -> panehost::WindowLook {
+    let theme = theme.settled();
+    panehost::WindowLook {
+        theme: tokens_of(theme),
+        background: Some(pane_theme::surface_color(theme)),
+        breakpoints: Some(cleared_by(width)),
+    }
+}
+
+fn tokens_of(theme: ui::Theme) -> Option<protocol::ThemeTokens> {
+    pane_theme::tokens_of(theme)
+        .inspect_err(|error| emit(&ThemeEvent::Undescribed { error }))
+        .ok()
+}
+
+fn cleared_by(width: f32) -> Vec<protocol::Breakpoint> {
+    ui::Breakpoint::cleared_by(width)
+        .into_iter()
+        .map(pane_breakpoint::wire_breakpoint)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
-    use crate::test_support::{shell_rig, synced_chat};
+    use crate::test_support::{resync, shell_rig, synced_chat};
 
     #[test]
     fn a_mounted_pane_learns_the_breakpoints_the_window_width_clears() {
@@ -76,6 +89,7 @@ mod tests {
         let text = protocol::encode(&register).unwrap();
         rig.shell.handle_ipc(panehost::IpcMessage { pane, text });
         rig.shell.set_window_width(1100.0);
+        resync(&mut rig);
         let frame = r#"{\"sdk\":1,\"kind\":\"breakpoints\",\"cleared\":[\"sm\",\"md\",\"lg\"]}"#;
         let told = rig.mock.calls().into_iter().any(|call| match call {
             webview::Call::Eval { script, .. } => script.contains(frame),
@@ -90,6 +104,7 @@ mod tests {
         synced_chat(&mut rig);
         let theme = ui::Theme::default();
         rig.shell.set_theme(theme);
+        resync(&mut rig);
         let painted: Vec<_> = rig
             .mock
             .calls()

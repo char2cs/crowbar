@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, div, px,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Command, MergeBox, MergeFacts, Uncommitted};
 use ui::{Button, ButtonSize, ButtonVariant, Icon, IconName, Palette, Surface, Theme, radius};
@@ -16,11 +16,12 @@ const LIST_MAX_HEIGHT: f32 = 160.0;
 impl Sidebar {
     pub(crate) fn merge_card(
         &mut self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
         let merge = self.data.merge_box()?;
         let facts = MergeFacts::of(&merge);
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         let header = div()
             .flex()
             .items_center()

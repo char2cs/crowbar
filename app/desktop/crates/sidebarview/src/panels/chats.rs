@@ -80,7 +80,7 @@ impl Sidebar {
     ) -> AnyElement {
         if self.waits_for_spaces(self.data.shown_host().as_ref()) {
             let skeleton = skeleton_rows(width - SKELETON_MARGIN).into_any_element();
-            return self.under_modes(skeleton, width, cx);
+            return self.under_modes(skeleton, width, (window, cx));
         }
         let listed = self.listed();
         self.keep_moving(window);
@@ -120,7 +120,7 @@ impl Sidebar {
         let (project, _) = space;
         let (width, share) = size;
         let panel = self.space_panel(space, width, (window, cx));
-        let mut content = self.under_modes(panel, width, cx);
+        let mut content = self.under_modes(panel, width, (window, cx));
         if self.data.active_project().as_ref() != Some(&project.id) {
             content = departing(content);
         }

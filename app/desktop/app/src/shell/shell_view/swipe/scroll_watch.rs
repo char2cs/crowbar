@@ -6,6 +6,7 @@ use platform::{ScrollSample, ScrollVerdict};
 use webview::ParentWindow;
 
 use super::swipe_input::SwipeInput;
+use crate::shell::shell_state::host::seat::Seat;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::events::pump::drain;
 
@@ -43,17 +44,32 @@ impl ShellView {
         if self.pane_area.swipes.monitor.is_some() {
             return;
         }
-        let Some(view) = window_view(parent) else {
+        if appkit_window_view(parent).is_none() {
             return;
-        };
-        self.pane_area.swipes.wire.aim_at(Some(view));
+        }
         let wire = Rc::clone(&self.pane_area.swipes.wire);
         self.pane_area.swipes.monitor = monitor(Box::new(move |sample| wire.hear(sample)));
+    }
+
+    pub(super) fn seat_scrolled(
+        &self,
+        sample: &ScrollSample,
+    ) -> Option<Seat> {
+        let view = sample.window_view?;
+        let mut seats = self.seat_parents().into_iter();
+        seats.find_map(|(seat, parent)| (window_view(parent) == Some(view)).then_some(seat))
+    }
+}
+
+fn window_view(parent: ParentWindow) -> Option<usize> {
+    match parent {
+        ParentWindow::AppKit(_) => appkit_window_view(parent),
+        ParentWindow::X11(window) => usize::try_from(window).ok(),
     }
 }
 
 #[cfg(target_os = "macos")]
-fn window_view(parent: ParentWindow) -> Option<usize> {
+fn appkit_window_view(parent: ParentWindow) -> Option<usize> {
     let ParentWindow::AppKit(view) = parent else {
         return None;
     };
@@ -73,7 +89,7 @@ fn monitor(heard: Heard) -> Option<Box<dyn Any>> {
 
 // PLATFORM: linux no scroll monitor exists, so the IDE shell is not swiped there.
 #[cfg(not(target_os = "macos"))]
-fn window_view(_: ParentWindow) -> Option<usize> {
+fn appkit_window_view(_: ParentWindow) -> Option<usize> {
     None
 }
 

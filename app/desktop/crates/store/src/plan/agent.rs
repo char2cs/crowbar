@@ -15,13 +15,14 @@ pub(crate) fn kill(
     row: &RowId,
 ) -> Result<Plan, PlanError> {
     let chat = row.as_str();
-    let slot = state
+    let (slot, record) = state
         .hosts
         .iter()
-        .find(|slot| slot.store.chats.get(chat).is_some())
+        .find_map(|slot| Some((slot, slot.store.chats.get(chat)?)))
         .ok_or(PlanError::ChatNotLoaded)?;
     let call = Call::post(format!("/v0/chats/{chat}/kill"));
-    Ok(Plan::of(&slot.spec.id, vec![call]).then(After::ReloadChanges))
+    let reload = After::ReloadChanges(record.workspace_id.clone());
+    Ok(Plan::of(&slot.spec.id, vec![call]).then(reload))
 }
 
 fn agent_of(
@@ -76,7 +77,7 @@ mod tests {
                 .any(|agent| agent.row.as_str() == "hc" && agent.viewers == 0)
         );
         let plan = kill(&state, &RowId::from("hc")).unwrap();
-        assert_eq!(plan.after, After::ReloadChanges);
+        assert_eq!(plan.after, After::ReloadChanges("hw".into()));
         assert_eq!(plan.calls[0].path, "/v0/chats/hc/kill");
         assert!(kill(&state, &RowId::from("gone")).is_err());
     }

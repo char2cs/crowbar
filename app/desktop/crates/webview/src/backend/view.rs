@@ -5,4 +5,6 @@ pub(super) mod view_cutout;
 pub(super) mod view_focus;
 pub(super) mod view_layout;
 pub(super) mod view_lifecycle;
+pub(super) mod view_parent;
 pub(super) mod view_probe;
+pub(super) mod view_window;

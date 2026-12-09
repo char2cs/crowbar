@@ -28,9 +28,10 @@ impl TabBar {
     pub(crate) fn slot(
         &self,
         index: usize,
-        (span, dx): (Span, f32),
-        cx: &mut Context<'_, Self>,
+        placed: (Span, f32),
+        (window, cx): (&Window, &mut Context<'_, Self>),
     ) -> AnyElement {
+        let (span, dx) = placed;
         let Some(tab) = self.tabs.get(index) else {
             return div().into_any_element();
         };
@@ -41,7 +42,7 @@ impl TabBar {
             .left(px(BODY_INSET))
             .top(px(BODY_TOP))
             .child(self.shell((index, tab), width, cx));
-        let separator = Self::separator(self.separators.value(id, 0.0, at), cx);
+        let separator = Self::separator(self.separators.value(id, 0.0, at), window, cx);
         let place = Span {
             x: span.x + dx,
             width,
@@ -114,9 +115,10 @@ impl TabBar {
 
     fn separator(
         shown: f32,
+        window: &Window,
         cx: &Context<'_, Self>,
     ) -> gpui::Div {
-        let ink = Theme::of(cx).palette(Surface::Chrome).foreground();
+        let ink = Theme::of(window, cx).palette(Surface::Chrome).foreground();
         div()
             .absolute()
             .left(px(SEPARATOR_LEFT))

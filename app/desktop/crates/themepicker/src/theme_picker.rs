@@ -136,7 +136,7 @@ impl Render for ThemePicker {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let (look, now) = (Look::of(cx), clock(cx));
+        let (look, now) = (Look::of(window, cx), clock(cx));
         let moving = [
             self.field.is_running(now),
             self.swatches.is_running(now),

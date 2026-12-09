@@ -1,6 +1,6 @@
 use gpui::{
     AnyElement, Context, ElementId, Entity, FontWeight, InteractiveElement, IntoElement,
-    MouseButton, ParentElement, StatefulInteractiveElement, Styled, div, px,
+    MouseButton, ParentElement, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use ui::{Icon, IconName, Surface, TextInput, Theme};
 
@@ -17,10 +17,11 @@ const CLEAR_RADIUS: f32 = 8.0;
 impl Sidebar {
     pub(crate) fn search_field(
         query: &Entity<TextInput>,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
-        let clear = (!query.read(cx).text().is_empty()).then(|| Self::clear_button(cx));
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
+        let clear = (!query.read(cx).text().is_empty()).then(|| Self::clear_button(window, cx));
         let focused = query.clone();
         let text = div()
             .flex_1()
@@ -50,8 +51,11 @@ impl Sidebar {
             .into_any_element()
     }
 
-    fn clear_button(cx: &mut Context<'_, Self>) -> AnyElement {
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+    fn clear_button(
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         let soft = palette.sidebar_element_hover();
         div()
             .id(ElementId::from("space-search-clear"))

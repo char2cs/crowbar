@@ -130,7 +130,7 @@ impl TerminalView {
         let Some(frame) = frame else {
             return;
         };
-        let colors = Colors::of(cx);
+        let colors = Colors::of(window, cx);
         paint_backgrounds(&frame, window);
         Self::paint_highlights(&frame, &colors, window);
         paint_rows(&frame, &mut self.cache, window, cx);

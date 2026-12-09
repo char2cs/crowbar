@@ -39,10 +39,10 @@ impl FilePrompt {
 impl Render for FilePrompt {
     fn render(
         &mut self,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         let cancel = Button::new("file-prompt-cancel", "Cancel")
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|_, _, _, cx| Self::dismiss(cx)));

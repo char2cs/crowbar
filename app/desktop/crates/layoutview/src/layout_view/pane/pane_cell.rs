@@ -38,10 +38,10 @@ pub(crate) struct PaneCell {
 impl RenderOnce for PaneCell {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = &Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(window, cx).palette(Surface::Window);
         let frame = self.frame;
         let (enter, leave, press) = (self.on_enter, self.on_leave, self.on_press);
         let id = ElementId::from(SharedString::from(self.group.as_str().to_owned()));
@@ -155,7 +155,7 @@ mod tests {
     use layout::Rect;
 
     use gpui::TestAppContext;
-    use ui::{Appearance, SpaceTint, Vibrancy};
+    use ui::{Appearance, SpaceLook, SpaceTint, Vibrancy};
 
     use super::*;
     use crate::geometry::chrome_context::ChromeContext;
@@ -181,11 +181,15 @@ mod tests {
         assert_eq!(at.y, frame.outer.y, "on the top edge");
     }
 
-    fn see_through() -> Theme {
+    fn see_through(
+        window: &Window,
+        cx: &mut App,
+    ) {
         let tint = SpaceTint::of(gpui::rgb(0x0011_2233), Appearance::Dark).with_pane_alpha(0.5);
         Theme::default()
             .with_vibrancy(Vibrancy::Translucent)
-            .with_tint(tint)
+            .install(cx);
+        Theme::wear(window.window_handle().window_id(), SpaceLook::new(tint), cx);
     }
 
     fn alphas_in_the_middle(window: &mut Window) -> Vec<f32> {
@@ -214,7 +218,7 @@ mod tests {
         ];
         for (name, layout) in cases {
             let harness = open(cx, &layout);
-            harness.cx.update(|_, cx| cx.set_global(see_through()));
+            harness.cx.update(|window, cx| see_through(window, cx));
             harness.cx.update(|window, _| window.refresh());
             harness.cx.run_until_parked();
             let seen = harness.cx.update(|window, _| alphas_in_the_middle(window));

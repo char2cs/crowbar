@@ -1,18 +1,20 @@
-use gpui::{Context, MouseMoveEvent, PlatformInput, Window, point, px};
+use gpui::{Context, Window};
 use panehost::Inbound;
-use protocol::PaneId;
 
-use crate::panes::content::single_precision::single_precision;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::shell_view::ShellView;
 
 mod page_pictures;
+mod page_pointer;
+mod request_seat;
+mod routed;
+
+use routed::{Locate, Route, Step, in_main, routed};
 
 impl ShellView {
     pub(crate) fn spawn_tasks(
         &self,
         queue: async_channel::Receiver<ShellRequest>,
-        window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
         let inbox = self.state.host().inbox();
@@ -20,30 +22,26 @@ impl ShellView {
         let phases = self.link.phases();
         let saves = self.state.save_reports();
         let notices = self.state.host().notices();
-        cx.spawn_in(window, async move |this, cx| {
-            drain(inbox, this, cx, Self::on_ipc::<Inbound>).await;
-        })
-        .detach();
-        cx.spawn_in(window, async move |this, cx| {
-            drain(phases, this, cx, Self::feed_startup).await;
-        })
-        .detach();
-        cx.spawn_in(window, async move |this, cx| {
-            drain(menus, this, cx, Self::pop_pane_menu).await;
-        })
-        .detach();
-        cx.spawn_in(window, async move |this, cx| {
-            drain(saves, this, cx, Self::on_save_report).await;
-        })
-        .detach();
-        cx.spawn_in(window, async move |this, cx| {
-            drain(notices, this, cx, Self::on_page_notice).await;
-        })
-        .detach();
-        cx.spawn_in(window, async move |this, cx| {
-            drain(queue, this, cx, Self::handle).await;
-        })
-        .detach();
+        let by_page: Locate<Inbound> = |shell, inbound| shell.seat_of_pane(inbound.pane());
+        let by_menu: Locate<panehost::MenuAsk> = |shell, ask| shell.seat_of_pane(&ask.pane);
+        let route: Route<Inbound> = (by_page, Self::on_ipc);
+        cx.spawn(async move |this, cx| routed(inbox, this, cx, route).await)
+            .detach();
+        let route: Route<startup::Input> = (in_main, Self::feed_startup);
+        cx.spawn(async move |this, cx| routed(phases, this, cx, route).await)
+            .detach();
+        let route: Route<panehost::MenuAsk> = (by_menu, Self::pop_pane_menu);
+        cx.spawn(async move |this, cx| routed(menus, this, cx, route).await)
+            .detach();
+        let route: Route<_> = (in_main, Self::on_save_report);
+        cx.spawn(async move |this, cx| routed(saves, this, cx, route).await)
+            .detach();
+        let route: Route<_> = (in_main, Self::on_page_notice);
+        cx.spawn(async move |this, cx| routed(notices, this, cx, route).await)
+            .detach();
+        let route: Route<ShellRequest> = (Self::seat_of_request, Self::handle);
+        cx.spawn(async move |this, cx| routed(queue, this, cx, route).await)
+            .detach();
     }
 
     pub(crate) fn on_ipc<M: Into<Inbound>>(
@@ -55,8 +53,9 @@ impl ShellView {
         let mut outcome = self.state.handle_ipc(message);
         let page_took_focus = !outcome.focused.is_empty();
         if page_took_focus {
+            self.state.take_seat(self.seat_of_window(window));
             ui::Cover::press_outside(window, cx);
-            window.focus(&self.focus, cx);
+            self.focus_shell(window, cx);
         }
         let pointer = outcome.pointer.take();
         self.show_pane_toasts(std::mem::take(&mut outcome.toasts), cx);
@@ -65,41 +64,6 @@ impl ShellView {
         if page_took_focus {
             self.state.apply_keyboard();
         }
-    }
-
-    fn replay_pointer(
-        &self,
-        pointer: Option<(PaneId, f64, f64)>,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some((pane, x, y)) = pointer else {
-            return;
-        };
-        let Some(position) = self.window_point(&pane, (x, y), cx) else {
-            return;
-        };
-        let moved = MouseMoveEvent {
-            position,
-            pressed_button: None,
-            modifiers: window.modifiers(),
-        };
-        window.dispatch_event(PlatformInput::MouseMove(moved), cx);
-    }
-
-    pub(crate) fn window_point(
-        &self,
-        pane: &PaneId,
-        (x, y): (f64, f64),
-        cx: &mut Context<'_, Self>,
-    ) -> Option<gpui::Point<gpui::Pixels>> {
-        let (_, area) = self.pane_area.placement?;
-        let visible = self.shown_panes(area, cx);
-        let origin = visible.iter().find(|shown| &shown.pane == pane)?;
-        Some(point(
-            px(single_precision(origin.page.x + x)),
-            px(single_precision(origin.page.y + y)),
-        ))
     }
 
     pub(crate) fn feed_known_phases(
@@ -130,7 +94,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         match request {
-            ShellRequest::Sidebar(command) => self.on_sidebar_command(&command, window, cx),
+            ShellRequest::Sidebar(_, command) => self.on_sidebar_command(&command, window, cx),
             ShellRequest::Startup(command) => self.on_startup_command(command, cx),
             ShellRequest::DataChanged => self.on_data_changed(cx),
             ShellRequest::Outcome(outcome) => self.on_data_outcome(outcome, window, cx),
@@ -150,13 +114,13 @@ impl ShellView {
             },
             ShellRequest::Browse { pane, event } => self.browse(&pane, event, (window, cx)),
             ShellRequest::Agent(command) => self.run_agent(&command, cx),
-            ShellRequest::Command(command) => self.run_shell_command(command, window, cx),
+            ShellRequest::Command(_, command) => self.run_shell_command(command, window, cx),
             ShellRequest::Terminal { pane, event } => self.on_terminal((&pane, event), window, cx),
             ShellRequest::TerminalSession { pane, report } => {
                 self.on_terminal_session((&pane, report), cx);
             },
             ShellRequest::Link { pane, url, choice } => self.choose_link((&pane, url, choice), cx),
-            ShellRequest::Contextual(command) => self.run_contextual(command, window, cx),
+            ShellRequest::Contextual(_, command) => self.run_contextual(command, window, cx),
             ShellRequest::Document(request) => self.on_document(request, window, cx),
             ShellRequest::FirstRun(event) => self.on_oobe(event, window, cx),
         }
@@ -180,6 +144,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         use crate::shell::shell_view::sidebar::sidebar_action::{SidebarAction, action_for};
+        let seat = self.seat_of_window(window);
         match action_for(command) {
             Ok(SidebarAction::Open(type_id, params)) => {
                 self.open_from_sidebar((type_id, params), cx);
@@ -193,15 +158,17 @@ impl ShellView {
                 self.show_hosts_page(window, cx);
                 self.show_pairing(window, cx);
             },
-            Ok(SidebarAction::OpenFile(path)) => self.open_workspace_file(&path, cx),
-            Ok(SidebarAction::PreviewFile(path)) => self.preview_workspace_file(&path, cx),
-            Ok(SidebarAction::OpenReview(path)) => self.open_review_at(&path, cx),
+            Ok(SidebarAction::OpenFile(path)) => self.open_workspace_file((seat, &path), cx),
+            Ok(SidebarAction::PreviewFile(path)) => {
+                self.preview_workspace_file((seat, &path), cx);
+            },
+            Ok(SidebarAction::OpenReview(path)) => self.open_review_at((seat, &path), cx),
             Ok(SidebarAction::ImportRepo) => {
                 self.show_folder_import(window, cx);
             },
             Ok(SidebarAction::ChooseSpaceFolder(host)) => self.choose_space_folder(&host, cx),
             Ok(SidebarAction::ImportBranches(row)) => self.show_branch_import(&row, window, cx),
-            Ok(SidebarAction::Reveal(path)) => self.reveal_workspace_path(&path),
+            Ok(SidebarAction::Reveal(path)) => self.reveal_workspace_path((seat, &path)),
             Ok(SidebarAction::SetFileTreeFlag { key, on }) => {
                 self.write_setting((key, settings::Value::Bool(on)), cx);
             },
@@ -221,8 +188,6 @@ impl ShellView {
         self.refresh(cx);
     }
 }
-
-type Step<V, T> = fn(&mut V, T, &mut Window, &mut Context<'_, V>);
 
 pub(crate) async fn drain<V: 'static, T>(
     source: async_channel::Receiver<T>,
@@ -256,6 +221,7 @@ mod tests {
     use crate::shell::shell_view::tests::{
         Opened, SPACE, open_started_shell, own_keyboard_by_page,
     };
+    use protocol::PaneId;
 
     #[derive(Default)]
     struct Collector {
@@ -432,24 +398,6 @@ mod tests {
                 (Some(right.clone()), vec![right]),
                 (Some(left.clone()), vec![left])
             )
-        );
-    }
-
-    #[gpui::test]
-    fn a_pointer_move_over_a_page_moves_the_window_pointer_over_the_same_spot(
-        cx: &mut TestAppContext
-    ) {
-        let mut opened = open_started_shell(cx);
-        let pane = opened.pane.clone();
-        let view = view_of(&mut opened, &pane);
-        let moved = webview::PageEvent::PointerMoved { x: 3.5, y: 120.0 };
-        opened.mock.simulate_page(view, moved).unwrap();
-        opened.window.run_until_parked();
-        let position = opened.window.update(|window, _| window.mouse_position());
-        assert_eq!(
-            position,
-            point(px(303.5), px(160.0)),
-            "page point plus origin"
         );
     }
 

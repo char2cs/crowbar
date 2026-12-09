@@ -160,7 +160,9 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         self.source.native().editors().retry(pane);
-        self.layout.update(cx, |_, cx| cx.notify());
+        for view in self.every_layout() {
+            view.update(cx, |_, cx| cx.notify());
+        }
     }
 
     fn dirty_changed(
@@ -218,7 +220,10 @@ mod tests {
 
     fn opened_file(opened: &mut Opened) -> PaneId {
         opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.open_workspace_file(PATH, cx);
+            shell.open_workspace_file(
+                (crate::shell::shell_state::host::seat::Seat::Main, PATH),
+                cx,
+            );
             let focused = shell.state.showing().and_then(layout::Tab::focused);
             focused.cloned().expect("the file pane has focus")
         })
@@ -289,7 +294,9 @@ mod tests {
     fn restored_readme(opened: &mut Opened) -> PaneId {
         opened.shell.update(&mut opened.window, |shell, cx| {
             shell.pane_area.placement = Some((webview::ParentWindow::X11(9), PLACED));
-            let chat = shell.chat_for("a file").expect("a chat to read from");
+            let chat = shell
+                .chat_for(crate::shell::shell_state::host::seat::Seat::Main, "a file")
+                .expect("a chat to read from");
             let mut spec = PaneSpec::editor(&chat, README).expect("a file spec");
             spec.state = protocol::PaneState::new(serde_json::json!({"path": README}))
                 .expect("a restored file's state");

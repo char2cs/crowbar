@@ -105,8 +105,8 @@ mod tests {
         cx: &mut TestAppContext,
         mark: Mark,
     ) -> f32 {
-        let bounds = measure(cx, move |_, cx| {
-            let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let bounds = measure(cx, move |window, cx| {
+            let palette = &Theme::of(window, cx).palette(Surface::Chrome);
             mark_view(&mark, px(20.0), palette)
         });
         f32::from(bounds.size.height)
@@ -134,8 +134,8 @@ mod tests {
             env!("CARGO_MANIFEST_DIR"),
             "/../gradient/assets/sand-bg.png"
         );
-        let cx = mount(cx, |_, cx| {
-            let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let cx = mount(cx, |window, cx| {
+            let palette = &Theme::of(window, cx).palette(Surface::Chrome);
             mark_view(&Mark::Image(PathBuf::from(LOGO)), px(20.0), palette)
         });
         cx.simulate_scale_factor_change(1.0);

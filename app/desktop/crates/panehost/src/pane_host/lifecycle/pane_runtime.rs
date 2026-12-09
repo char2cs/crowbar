@@ -1,5 +1,5 @@
 use layout::PaneInstance;
-use protocol::{Lifecycle, PaneId, PaneState, PaneTypeId, Params, ShellFrame};
+use protocol::{Lifecycle, PaneId, PaneState, PaneTypeId, Params, ShellFrame, WindowHeader};
 use webview::Bounds;
 
 use crate::catalog::PaneKind;
@@ -76,6 +76,11 @@ impl PaneRuntime {
 
     pub(crate) fn is_visible(&self) -> bool {
         self.stage != Stage::Hidden
+    }
+
+    pub(crate) fn header(&self) -> WindowHeader {
+        let shown = self.shown_at.as_ref();
+        shown.map_or_else(WindowHeader::default, |at| at.header)
     }
 
     pub(crate) fn is_mounted(&self) -> bool {

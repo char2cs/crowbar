@@ -3,6 +3,7 @@ use sidebar::{ActiveSpace as _, PaneFocus as _, Sink as _};
 
 use super::ShellView;
 use crate::shell::inbox::logged::emit;
+use crate::shell::shell_state::host::seat::Seat;
 
 mod new_chat_event;
 use crate::panes::tracking::group_focus;
@@ -11,10 +12,12 @@ use new_chat_event::NewChatEvent;
 impl ShellView {
     pub(super) fn new_chat(
         &mut self,
+        seat: Seat,
         cx: &mut Context<'_, Self>,
     ) {
-        if group_focus::ide_focused(self.state.layout(), &self.state.space()) {
-            return self.show_ide_menu(cx);
+        let shown = self.state.showing_in(seat);
+        if shown.is_some_and(group_focus::ide_focused) {
+            return self.show_ide_menu(seat, cx);
         }
         self.start_chat(sidebar::Command::NewChat);
     }
@@ -24,7 +27,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(project) = self.data.view().active_project() else {
+        let Some(project) = self.data.view(store::Follower::MAIN).active_project() else {
             return emit(&NewChatEvent::NeedsProject);
         };
         if self.data.drafts_new_threads() {
@@ -34,7 +37,10 @@ impl ShellView {
     }
 
     pub(super) fn new_terminal_chat(&self) {
-        let terminal_ok = self.data.view().can_start_terminal_thread();
+        let terminal_ok = self
+            .data
+            .view(store::Follower::MAIN)
+            .can_start_terminal_thread();
         if terminal_ok {
             return self.start_chat(sidebar::Command::NewTerminalThread);
         }
@@ -45,10 +51,14 @@ impl ShellView {
         &self,
         create: fn(sidebar::ProjectId) -> sidebar::Command,
     ) {
-        let Some(project) = self.data.view().active_project() else {
+        let Some(project) = self.data.view(store::Follower::MAIN).active_project() else {
             return emit(&NewChatEvent::NeedsProject);
         };
-        if let Err(error) = self.data.commands().dispatch(create(project)) {
+        if let Err(error) = self
+            .data
+            .commands(store::Follower::MAIN)
+            .dispatch(create(project))
+        {
             emit(&NewChatEvent::Refused { error: &error });
         }
     }

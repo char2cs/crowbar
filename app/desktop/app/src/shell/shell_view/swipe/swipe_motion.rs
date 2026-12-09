@@ -3,14 +3,16 @@ use layout::{Claim, Command, IdeStop, IdeSwipe};
 use protocol::PaneId;
 
 use super::live_swipe::LiveSwipe;
+use crate::shell::shell_state::host::seat::Seat;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
     pub(crate) fn swipe_blocked(
         &self,
+        seat: Seat,
         cx: &Context<'_, Self>,
     ) -> bool {
-        self.modal_open(cx) || self.pane_area.cover.read(cx).whole()
+        self.modal_open(cx) || self.cover_of(seat).read(cx).whole()
     }
 
     pub(crate) fn claim_swipe(
@@ -22,7 +24,7 @@ impl ShellView {
         let Some(aim) = self.pane_area.swipes.aims.get(&serial).cloned() else {
             return;
         };
-        if self.swipe_blocked(cx) {
+        if self.swipe_blocked(self.seat_of_pane(&aim.group), cx) {
             return;
         }
         let lifted = claim.lifted;
@@ -47,7 +49,7 @@ impl ShellView {
         group: &PaneId,
         cx: &Context<'_, Self>,
     ) -> Option<(IdeStop, IdeSwipe)> {
-        let layout = self.layout.read(cx);
+        let layout = self.layout_holding(group).read(cx);
         let rest = layout.ide_rest(group)?;
         let mut swipe = IdeSwipe::begin(claim, rest.from, rest.area, rest.share);
         if rest.filled {
@@ -67,7 +69,7 @@ impl ShellView {
             return;
         };
         let (group, drawn) = (&live.group, live.swipe.drawn());
-        self.layout
+        self.layout_holding(group)
             .update(cx, |layout, cx| layout.hold_ide(group, drawn, cx));
     }
 

@@ -15,20 +15,40 @@ import {
   type ChatHeaderRoute,
 } from '@/features/tabs/hooks/use-chat-branch-header-model'
 import { cn } from '@/lib/utils'
+import type { PaneClient } from '@/sdk/pane-client'
 import '@/features/agent/styles/chat-header.css'
+import { useWindowDrag } from './use-window-drag'
+import { WindowClose } from './window-close'
+import { useWindowRoom } from './window-grip'
+
+type WindowControls = Pick<PaneClient, 'moveWindow' | 'closeWindow'>
 
 interface ChatPaneHeaderProps {
   chatId: string
   wsId: string | null
   onOpenReview?: () => void
   onToggleIde?: () => void
+  controls?: WindowControls
 }
 
-export function ChatPaneHeader({ chatId, wsId, onOpenReview, onToggleIde }: ChatPaneHeaderProps) {
+const PADDING_LEFT = 12
+
+export function ChatPaneHeader({
+  chatId,
+  wsId,
+  onOpenReview,
+  onToggleIde,
+  controls,
+}: ChatPaneHeaderProps) {
   const { title, route } = useChatBranchHeaderModel(chatId, wsId)
   const status = useSelect((s) => (wsId ? selectWorkspace(s, wsId)?.status : undefined))
+  const room = useWindowRoom()
+  const held = controls && room.height > 0 ? controls : undefined
+  const style = held && { height: room.height, paddingLeft: Math.max(PADDING_LEFT, room.inset) }
+  const drag = useWindowDrag(held)
   return (
-    <header className="chat-header" data-swipe="handle">
+    <header ref={drag} className="chat-header" data-swipe="handle" style={style}>
+      {held && room.close && <WindowClose controls={held} />}
       <div className="names">
         <HeaderTitle chatId={chatId} title={title} />
         {route && <HeaderRoute route={route} />}

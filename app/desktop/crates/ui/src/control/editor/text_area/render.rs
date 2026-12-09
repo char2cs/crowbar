@@ -32,7 +32,7 @@ impl Render for TextArea {
         if typing {
             claim_typing(cx.entity_id(), window, cx);
         }
-        let theme = *Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let palette = &theme.palette(self.surface);
         let focus = Pose::from(typing);
         let frame = match self.size {

@@ -59,7 +59,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let editor = self.theme_editor(SpaceTheme::default(), cx);
-        let spaces = self.data.view();
+        let spaces = self.data.view(store::Follower::MAIN);
         let parts = oobe::Parts {
             check,
             adding: Rc::new(move |folder: &str| spaces.adding(folder)),
@@ -350,7 +350,7 @@ mod tests {
         shell.data.sync_projects();
         shell.data.pair_empty_host("box");
         let chosen = sidebar::Command::SelectHost(sidebar::HostId::from("box"));
-        sidebar::Sink::dispatch(&shell.data.commands(), chosen).unwrap();
+        sidebar::Sink::dispatch(&shell.data.commands(store::Follower::MAIN), chosen).unwrap();
         shell.on_data_changed(cx);
     }
 

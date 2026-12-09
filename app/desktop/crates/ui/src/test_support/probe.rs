@@ -41,7 +41,7 @@ pub(crate) fn open<E: IntoElement>(
     build: impl Fn(&mut Window, &mut App) -> E + 'static,
 ) -> &mut VisualTestContext {
     cx.update(|cx| {
-        cx.set_global(Theme::default());
+        Theme::default().install(cx);
         cx.set_global(Motion::default());
         Modality::install(cx);
         cx.bind_keys(crate::floating::dialog_bindings());

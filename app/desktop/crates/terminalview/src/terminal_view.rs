@@ -6,6 +6,7 @@ mod scroll_facts;
 mod search;
 mod session;
 mod theming;
+mod window_follow;
 
 pub use event::Event;
 
@@ -62,6 +63,7 @@ pub struct TerminalView {
     pub(crate) auto_scroll: Option<AutoScroll>,
     pub(crate) inset: f32,
     pub(crate) subscriptions: Vec<Subscription>,
+    pub(crate) window: ui::WindowBound,
     pub(crate) tasks: Vec<Task<()>>,
 }
 
@@ -93,7 +95,6 @@ impl TerminalView {
     pub fn new(
         link: daemon::Link,
         settings: Settings,
-        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Self {
         let config = terminal_config(&settings, cx);
@@ -123,10 +124,10 @@ impl TerminalView {
             auto_scroll: None,
             inset: ViewLayout::default_inset(),
             subscriptions: Vec::new(),
+            window: ui::WindowBound::default(),
             tasks: Vec::new(),
         };
         view.start_blink_task(cx);
-        view.watch_focus(window, cx);
         view.watch_theme(cx);
         view.push_theme(cx);
         view
@@ -160,10 +161,11 @@ impl TerminalView {
 impl Render for TerminalView {
     fn render(
         &mut self,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let colors = Colors::of(cx);
+        self.follow_window(window, cx);
+        let colors = Colors::of(window, cx);
         let root = self.root(cx);
         root.children(self.search.as_ref().map(|session| session.bar.clone()))
             .children(self.notice_element(&colors))
@@ -278,9 +280,7 @@ mod tests {
         let (harness, cx) = open(cx);
         let lines = harness.view.read_with(cx, |view, _| view.terminal.size().1);
         let (link, peer) = Link::open();
-        let late = cx.update(|window, cx| {
-            cx.new(|cx| TerminalView::new(link, Settings::default(), window, cx))
-        });
+        let late = cx.update(|_, cx| cx.new(|cx| TerminalView::new(link, Settings::default(), cx)));
         let screen = format!("again\r\n$ {}\u{1b}[2;3H", "\r\n".repeat(lines - 2));
         peer.deliver_blocking(DaemonFrame::Snapshot(screen.into_bytes()));
         cx.run_until_parked();

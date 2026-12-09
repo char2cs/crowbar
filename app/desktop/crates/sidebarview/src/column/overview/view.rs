@@ -4,9 +4,10 @@ use gpui::{
     ScrollHandle, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Intent, Mode};
-use ui::IconName;
+use ui::{IconName, Theme};
 
 use crate::column::overview::host_note::action_row;
+use crate::column::overview::search::no_matches;
 use crate::column::overview::{Overview, Shares};
 use crate::panels::skeleton_rows;
 use crate::sidebar::Sidebar;
@@ -21,8 +22,8 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let slot = self.mode_slot(width, cx);
-        let mode = self.mode.shown(self.data.focus());
+        let slot = self.mode_slot(width, window, cx);
+        let mode = self.scope.shown(self.mode, self.data.focus());
         let shares = self.overview_shares().unwrap_or(Shares(0.0));
         let content = self.overview_content(width, window, cx);
         let alpha = match mode {
@@ -56,6 +57,7 @@ impl Sidebar {
     pub(crate) fn over_footer(
         &self,
         row: Div,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let Some(shares) = self.overview_shares() else {
@@ -65,20 +67,22 @@ impl Sidebar {
             .relative()
             .flex_none()
             .child(row.opacity(shares.modes_alpha()))
-            .child(self.new_space_foot(shares, cx))
+            .child(self.new_space_foot(shares, window, cx))
             .into_any_element()
     }
 
     fn new_space_foot(
         &self,
         shares: Shares,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Div {
         let open = self.is_overview_open();
         let start = cx.listener(|this, _: &ClickEvent, window, cx| {
             this.apply(Intent::StartCreateSpace, window, cx);
         });
-        let row = action_row(NEW_SPACE, cx).when(open, |row| row.on_click(start));
+        let row =
+            action_row(NEW_SPACE, &Theme::of(window, cx)).when(open, |row| row.on_click(start));
         let foot = layer()
             .absolute()
             .inset_0()
@@ -121,7 +125,8 @@ impl Sidebar {
         if let Some(((hits, chosen), scroll)) = found {
             let shown = (!hits.is_empty()).then(|| scroll.0.borrow().base_handle.clone());
             self.note_list(shown);
-            return Self::hit_list((hits, chosen), &scroll, cx);
+            let list = Self::hit_list((hits, chosen), &scroll, cx);
+            return list.unwrap_or_else(|| no_matches(&Theme::of(window, cx)));
         }
         if self.waits_for_spaces(self.data.shown_host().as_ref()) {
             return skeleton_rows(width - SKELETON_MARGIN).into_any_element();

@@ -40,10 +40,10 @@ const THICKNESS: Pixels = px(1.0);
 impl RenderOnce for Separator {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let color = Theme::of(cx).palette(self.surface).border();
+        let color = Theme::of(window, cx).palette(self.surface).border();
         let line: Div = div().flex_none().bg(color);
         match self.axis {
             Axis::Horizontal => line.h(THICKNESS).w_full(),

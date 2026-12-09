@@ -52,7 +52,7 @@ impl RenderOnce for RemovingRow {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let theme = *Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let (mono, palette) = (theme.mono_family(), theme.palette(Surface::Chrome));
         let drain = self.hold.drain(self.now, RemovalTray::DRAIN);
         if drain > 0.0 {

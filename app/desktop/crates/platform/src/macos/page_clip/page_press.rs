@@ -1,7 +1,18 @@
-use objc2::{DefinedClass as _, MainThreadMarker};
-use objc2_app_kit::{NSApplication, NSEventType};
+#[cfg(feature = "appkit-probe")]
+use std::cell::RefCell;
 
-use crate::macos::page_clip::ClipView;
+#[cfg(feature = "appkit-probe")]
+use objc2::rc::Retained;
+use objc2::{DefinedClass as _, MainThreadMarker};
+#[cfg(feature = "appkit-probe")]
+use objc2::{MainThreadOnly, define_class, msg_send};
+use objc2_app_kit::{NSApplication, NSEventType};
+#[cfg(feature = "appkit-probe")]
+use objc2_app_kit::{NSBackingStoreType, NSEvent, NSWindow, NSWindowStyleMask};
+#[cfg(feature = "appkit-probe")]
+use objc2_foundation::{NSPoint, NSRect};
+
+use crate::macos::page_clip::{ClipView, PageClip};
 
 const PRESSES: [NSEventType; 3] = [
     NSEventType::LeftMouseDown,
@@ -11,18 +22,66 @@ const PRESSES: [NSEventType; 3] = [
 
 impl ClipView {
     pub(super) fn report_a_press(&self) {
-        let Some(on_press) = &self.ivars().on_press else {
+        let app = NSApplication::sharedApplication(MainThreadMarker::from(self));
+        let Some(event) = app.currentEvent().filter(|event| is_press(event.r#type())) else {
             return;
         };
-        let app = NSApplication::sharedApplication(MainThreadMarker::from(self));
-        if is_press(app.currentEvent().map(|event| event.r#type())) {
+        let left = event.r#type() == NSEventType::LeftMouseDown;
+        self.ivars().press.replace(left.then_some(event));
+        if let Some(on_press) = &self.ivars().on_press {
             on_press.press();
         }
     }
 }
 
-fn is_press(kind: Option<NSEventType>) -> bool {
-    kind.is_some_and(|kind| PRESSES.contains(&kind))
+impl PageClip {
+    pub fn move_window(&self) {
+        let press = self.0.ivars().press.take();
+        if let (Some(window), Some(press)) = (self.0.window(), press) {
+            window.performWindowDragWithEvent(&press);
+        }
+    }
+}
+
+#[cfg(feature = "appkit-probe")]
+define_class!(
+    #[unsafe(super(NSWindow))]
+    #[thread_kind = MainThreadOnly]
+    #[ivars = RefCell<Vec<(NSEventType, NSPoint)>>]
+    pub struct DragProbe;
+
+    impl DragProbe {
+        #[unsafe(method(performWindowDragWithEvent:))]
+        fn drag(&self, event: &NSEvent) {
+            let dragged = (event.r#type(), event.locationInWindow());
+            self.ivars().borrow_mut().push(dragged);
+        }
+    }
+);
+
+#[cfg(feature = "appkit-probe")]
+impl DragProbe {
+    #[expect(unsafe_code, reason = "calls NSWindow's designated initializer")]
+    pub fn new(
+        main_thread: MainThreadMarker,
+        frame: NSRect,
+    ) -> Retained<Self> {
+        let this = Self::alloc(main_thread).set_ivars(RefCell::default());
+        let style = NSWindowStyleMask::Titled;
+        let backing = NSBackingStoreType::Buffered;
+        // SAFETY: `initWithContentRect:styleMask:backing:defer:` is NSWindow's designated initializer.
+        unsafe {
+            msg_send![super(this), initWithContentRect: frame, styleMask: style, backing: backing, defer: true]
+        }
+    }
+
+    pub fn dragged(&self) -> Vec<(NSEventType, NSPoint)> {
+        self.ivars().borrow().clone()
+    }
+}
+
+fn is_press(kind: NSEventType) -> bool {
+    PRESSES.contains(&kind)
 }
 
 #[cfg(test)]
@@ -42,8 +101,7 @@ mod tests {
             (NSEventType::KeyDown, false),
         ];
         for (kind, want) in cases {
-            assert_eq!(is_press(Some(kind)), want, "{kind:?}");
+            assert_eq!(is_press(kind), want, "{kind:?}");
         }
-        assert!(!is_press(None), "no event at all");
     }
 }

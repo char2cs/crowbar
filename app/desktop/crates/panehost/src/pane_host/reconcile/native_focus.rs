@@ -41,7 +41,11 @@ impl PaneHost {
         if page_keeps_it && self.keyboard == Keyboard::Pane {
             return Ok(());
         }
-        let holder = self.pool.views().next().map(|(_, handle)| handle);
+        let mut in_key_window = self
+            .pool
+            .slots()
+            .filter(|slot| Some(slot.parent) == self.key);
+        let holder = in_key_window.next().map(|slot| &slot.handle);
         Ok(holder.map_or(Ok(()), webview::Handle::focus_parent)?)
     }
 }

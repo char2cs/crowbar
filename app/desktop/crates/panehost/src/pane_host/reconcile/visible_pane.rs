@@ -1,4 +1,4 @@
-use protocol::PaneId;
+use protocol::{PaneId, WindowHeader};
 use webview::{Bounds, Corners, Placement};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -8,6 +8,7 @@ pub struct VisiblePane {
     pub page: Bounds,
     pub opacity: f32,
     pub corners: Corners,
+    pub header: WindowHeader,
 }
 
 impl VisiblePane {
@@ -23,6 +24,7 @@ impl VisiblePane {
             page: bounds,
             opacity: 1.0,
             corners,
+            header: WindowHeader::default(),
         }
     }
 

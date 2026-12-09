@@ -10,6 +10,7 @@ use crate::backend::native::macos::data_store::{BROWSER_STORE, store_identifier}
 use crate::backend::native::macos::page::{Page, frame_of, inside};
 use crate::backend::native::wry_builder::{common_attributes, register_scheme, to_rect};
 use crate::backend::view::view_lifecycle::ViewLifecycle;
+use crate::backend::view::view_parent::ViewParent;
 use crate::error::{Error, Result};
 use crate::view::{Config, Id, Kind, PageEvent, PageHandler, ParentWindow, Placement};
 
@@ -20,6 +21,14 @@ fn appkit_address(parent: ParentWindow) -> Result<usize> {
         ));
     };
     Ok(address)
+}
+
+fn shown_view(
+    platform: &AppkitPlatform,
+    address: usize,
+) -> Result<AppkitParent> {
+    AppkitParent::find(address, platform.main_thread)
+        .ok_or(Error::UnsupportedParent("no open window shows that NSView"))
 }
 
 // PLATFORM: macos the shell's pages show the window blur through them; a site keeps its ground.
@@ -89,8 +98,7 @@ impl ViewLifecycle for AppkitPlatform {
         config: Config,
     ) -> Result<()> {
         let address = appkit_address(parent)?;
-        let view = AppkitParent::find(address, self.main_thread)
-            .ok_or(Error::UnsupportedParent("no open window shows that NSView"))?;
+        let view = shown_view(self, address)?;
         let builder = builder_for(self, &config.kind).with_transparent(see_through(&config.kind));
         let id_text = id.to_string();
         let builder = match config.background {
@@ -128,6 +136,20 @@ impl ViewLifecycle for AppkitPlatform {
             .remove(&id)
             .map(drop)
             .ok_or(Error::UnknownWebView(id))
+    }
+}
+
+impl ViewParent for AppkitPlatform {
+    fn reparent(
+        &self,
+        id: Id,
+        parent: ParentWindow,
+    ) -> Result<()> {
+        let address = appkit_address(parent)?;
+        let view = shown_view(self, address)?;
+        self.page(id)?.clip.move_into(&view);
+        self.last_parent.set(Some(address));
+        Ok(())
     }
 }
 

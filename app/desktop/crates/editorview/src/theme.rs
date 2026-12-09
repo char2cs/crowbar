@@ -8,13 +8,13 @@ use std::sync::Arc;
 
 use gpui_kit::component::highlighter::HighlightThemeStyle;
 use highlight::highlight_style;
-use ui::{Appearance, Surface, Theme};
+use ui::{Appearance, Surface, Theme, Themes};
 
 pub(crate) fn follow_shell(cx: &mut App) {
     if let Err(error) = grammars::register() {
         tracing::warn!("editor highlight queries: {error}");
     }
-    cx.observe_global::<Theme>(install).detach();
+    cx.observe_global::<Themes>(install).detach();
     cx.defer(install);
 }
 
@@ -28,14 +28,14 @@ pub(crate) fn ink(cx: &App) -> Hsla {
 }
 
 fn install(cx: &mut App) {
-    if !cx.has_global::<Theme>() {
+    if !cx.has_global::<Themes>() {
         return;
     }
-    let mode = match Theme::of(cx).appearance() {
+    let mode = match Theme::app(cx).appearance() {
         Appearance::Light => KitMode::Light,
         Appearance::Dark => KitMode::Dark,
     };
-    let style = highlight_style(&Theme::of(cx).palette(Surface::Window));
+    let style = highlight_style(&Theme::app(cx).palette(Surface::Window));
     if style.as_ref().is_ok_and(|style| wears(cx, mode, style)) {
         return;
     }
@@ -79,7 +79,7 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{TestAppContext, rgba};
-    use ui::{SpaceTint, ThemeMode};
+    use ui::{SpaceLook, SpaceTint, ThemeMode};
 
     use super::*;
 
@@ -88,7 +88,7 @@ mod tests {
     }
 
     fn painted_and_projected(cx: &App) -> (HighlightThemeStyle, HighlightThemeStyle) {
-        let palette = &Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::app(cx).palette(Surface::Window);
         let painted = KitTheme::global(cx).highlight_theme.style.clone();
         (painted, highlight_style(palette).unwrap())
     }
@@ -144,9 +144,12 @@ mod tests {
                 .detach();
         });
         let tint = SpaceTint::of(rgba(0x3366_99ff), Appearance::Dark).with_pane_alpha(0.5);
-        cx.update(|cx| Theme::of(cx).with_tint(tint).install(cx));
+        let window = cx.add_empty_window();
+        window.update(|window, cx| {
+            Theme::wear(window.window_handle().window_id(), SpaceLook::new(tint), cx);
+        });
         assert_eq!(changes.get(), 0, "its colours are the same");
-        cx.update(|cx| Theme::of(cx).with_mode(ThemeMode::Dark).install(cx));
+        cx.update(|cx| Theme::app(cx).with_mode(ThemeMode::Dark).install(cx));
         assert!(changes.get() > 0, "dark mode changes them");
     }
 
@@ -179,7 +182,7 @@ mod tests {
         });
         for mode in [ThemeMode::Dark, ThemeMode::Light] {
             cx.update(|cx| Theme::default().with_mode(mode).install(cx));
-            let pane = cx.read(|cx| Theme::of(cx).palette(Surface::Window).pane_background());
+            let pane = cx.read(|cx| Theme::app(cx).palette(Surface::Window).pane_background());
             let drawn = cx.read(|cx| KitTheme::global(cx).highlight_theme.style.editor_background);
             assert_eq!(drawn, Some(pane), "{mode:?}");
         }

@@ -7,6 +7,7 @@ use ui::ToastKind;
 use crate::panes::kinds::pane_spec::PaneSpec;
 use crate::shell::dialogs::pending_file::PendingFile;
 use crate::shell::inbox::logged::closed_view;
+use crate::shell::shell_state::host::seat::Seat;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::sidebar::file_reply::{self, Reply};
 use crate::shell::shell_view::sidebar::open_all::{self, OpenAll};
@@ -47,7 +48,9 @@ impl ShellView {
     ) {
         match command {
             Command::OpenAllFiles { path } => self.list_to_open(path, window, cx),
-            Command::OpenTerminalAt { path } => self.open_terminal_at(path, cx),
+            Command::OpenTerminalAt { path } => {
+                self.open_terminal_at((self.seat_of_window(window), path), cx);
+            },
             Command::UploadFile { path } => Self::pick_uploads(path, window, cx),
             Command::UploadPaths { path, files } => {
                 self.upload((path, files.clone()), (window, cx));
@@ -90,7 +93,11 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let (done, reply) = file_reply::channel();
-        if let Err(error) = self.data.commands().list_files(directory, done) {
+        if let Err(error) = self
+            .data
+            .commands(self.follower_of(self.seat_of_window(window)))
+            .list_files(directory, done)
+        {
             return self.fail(error.to_string(), cx);
         }
         let then = |this: &mut Self, files, window: &mut Window, cx: &mut Context<'_, Self>| {
@@ -107,27 +114,27 @@ impl ShellView {
     ) {
         match open_all::plan(files) {
             OpenAll::Nothing => {},
-            OpenAll::Now(files) => self.open_each(&files, cx),
+            OpenAll::Now(files) => self.open_each((self.seat_of_window(window), &files), cx),
             OpenAll::Ask(files) => self.ask(PendingFile::OpenAll(files), window, cx),
         }
     }
 
     fn open_each(
         &mut self,
-        files: &[String],
+        (seat, files): (Seat, &[String]),
         cx: &mut Context<'_, Self>,
     ) {
         for file in files {
-            self.following_focus(cx, |this, cx| this.open_workspace_file(file, cx));
+            self.following_focus(cx, |this, cx| this.open_workspace_file((seat, file), cx));
         }
     }
 
     pub(crate) fn open_terminal_at(
         &mut self,
-        directory: &str,
+        (seat, directory): (Seat, &str),
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(chat) = self.chat_for("a terminal") else {
+        let Some(chat) = self.chat_for(seat, "a terminal") else {
             return;
         };
         let id = format!("t{}", self.state.serials().next_pane());
@@ -161,7 +168,11 @@ impl ShellView {
             return;
         }
         let (done, reply) = file_reply::channel();
-        if let Err(error) = self.data.commands().upload_files(directory, paths, done) {
+        if let Err(error) = self
+            .data
+            .commands(self.follower_of(self.seat_of_window(window)))
+            .upload_files(directory, paths, done)
+        {
             return self.fail(error.to_string(), cx);
         }
         let then = |_: &mut Self, _: Vec<String>, _: &mut Window, _: &mut Context<'_, Self>| {};

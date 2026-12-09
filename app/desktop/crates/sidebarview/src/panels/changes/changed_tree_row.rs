@@ -145,11 +145,11 @@ impl ChangedTreeRow {
 impl RenderOnce for ChangedTreeRow {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let mono = Theme::of(cx).mono_family();
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let mono = Theme::of(window, cx).mono_family();
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         let entry = entry(&self.row);
         let id = ElementId::from(SharedString::from(format!("changed-{}", entry.path)));
         let letter = entry.status.letter().map(|l| letter_badge(l, mono));

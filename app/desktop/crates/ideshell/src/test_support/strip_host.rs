@@ -20,7 +20,7 @@ use crate::tabbar::tab_actions::{TabActions, TabMenu, TabMove, TabOverflow};
 pub(crate) fn themed(cx: &mut TestAppContext) {
     cx.update(|cx| {
         ui::init(cx).expect("ui init");
-        cx.set_global(Theme::default());
+        Theme::default().install(cx);
         cx.set_global(Motion::default());
     });
 }
@@ -109,6 +109,8 @@ fn strip_of(held: &Narrow) -> PaneStrip {
         add: nothing,
         keys: Rc::new(|_, _, _| {}),
         overflow,
+        lead: held.corner.0,
+        drag: held.corner.1.clone(),
     }
 }
 
@@ -137,6 +139,7 @@ pub(crate) struct Narrow {
     moves: Moves,
     asked: Asked,
     scroll: ScrollHandle,
+    corner: (f32, Option<TabAction>),
 }
 
 impl Narrow {
@@ -152,6 +155,7 @@ impl Narrow {
             moves,
             asked,
             scroll: ScrollHandle::new(),
+            corner: (0.0, None),
         }
     }
 }
@@ -186,6 +190,22 @@ pub(crate) fn opened_with(
     moves: Moves,
 ) -> &mut gpui::VisualTestContext {
     opened_asking(cx, shape, (moves, Asked::default()))
+}
+
+pub(crate) fn opened_in_corner(
+    cx: &mut TestAppContext,
+    shape: (usize, f32),
+    corner: (f32, Rc<Cell<usize>>),
+) -> &mut gpui::VisualTestContext {
+    let ((tabs, width), (lead, drags)) = (shape, corner);
+    themed(cx);
+    let drag: TabAction = Rc::new(move |_, _| drags.set(drags.get() + 1));
+    let (_, cx) = cx.add_window_view(move |_, _| Narrow {
+        corner: (lead, Some(drag)),
+        ..Narrow::new((tabs, 0, width), (Moves::default(), Asked::default()))
+    });
+    cx.run_until_parked();
+    cx
 }
 
 pub(crate) fn opened_asking(

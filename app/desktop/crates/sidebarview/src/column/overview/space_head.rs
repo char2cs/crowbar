@@ -45,7 +45,7 @@ impl Sidebar {
     ) -> AnyElement {
         let wrapper = keyed("space", project);
         let hover = row_hover(&wrapper, window, cx);
-        let row = self.space_line(project, cx);
+        let row = self.space_line(project, window, cx);
         let dots = self.space_dots(project, (window, cx));
         let shell = div()
             .id(wrapper)
@@ -60,9 +60,10 @@ impl Sidebar {
     fn space_line(
         &self,
         project: &Project,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Stateful<Div> {
-        let theme = *Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let palette = &theme.palette(Surface::Chrome);
         let selector = format!("space-row-{}", project.id.as_str());
         let shell = washed_on_hover(row_shell(keyed("space-row", project), 0, palette), palette)
@@ -90,7 +91,7 @@ impl Sidebar {
     ) -> Stateful<Div> {
         let hover = row_hover(&keyed("space", project), window, cx);
         let hovered = *hover.read(cx);
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         let id = keyed("space-dots", project);
         let focus = row_focus(&id, window, cx);
         let rung = Pose::from(ui::Modality::rings(&focus, window, cx));

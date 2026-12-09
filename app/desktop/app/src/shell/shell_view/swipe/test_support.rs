@@ -1,12 +1,13 @@
-use gpui::TestAppContext;
-use layout::{Edge, IdeDrawn, IdeStop};
+use gpui::{TestAppContext, VisualTestContext};
+use layout::{Edge, IdeDrawn, IdeStop, TabId};
 use platform::{ScrollPhase, ScrollSample, ScrollVerdict};
 use protocol::PaneId;
 use webview::Call;
 
+use crate::shell::shell_view::pips::test_support::{float_at, tab_of};
 use crate::shell::shell_view::tests::{Opened, open_started_shell};
 
-pub(super) const VIEW: usize = 7;
+pub(super) const VIEW: usize = 9;
 pub(super) const HEADER: &str = r#"{"handle":true,"x":null,"y":null}"#;
 pub(super) const MESSAGES: &str = r#"{"handle":false,"x":null,"y":{"back":true,"ahead":true}}"#;
 
@@ -45,28 +46,54 @@ pub(super) struct Trackpad {
     pub(super) chat: PaneId,
     pub(super) at: f64,
     pub(super) pointer: (f64, f64),
+    view: usize,
+    floating: Option<VisualTestContext>,
+}
+
+fn tall(window: &mut VisualTestContext) {
+    window.simulate_resize(gpui::size(gpui::px(1600.0), gpui::px(1400.0)));
+    window.update(|window, cx| {
+        window.activate_window();
+        cx.set_global(ui::Motion::reduced());
+    });
+    window.run_until_parked();
 }
 
 impl Trackpad {
     pub(super) fn over_a_shell(cx: &mut TestAppContext) -> Self {
         let mut opened = open_started_shell(cx);
-        let tall = gpui::size(gpui::px(1600.0), gpui::px(1400.0));
-        opened.window.simulate_resize(tall);
-        opened.window.update(|window, cx| {
-            window.activate_window();
-            cx.set_global(ui::Motion::reduced());
-        });
-        opened.window.run_until_parked();
-        opened.shell.read_with(&opened.window, |shell, _| {
-            shell.pane_area.swipes.wire.aim_at(Some(VIEW));
-        });
+        tall(&mut opened.window);
         let chat = opened.pane.clone();
         Self {
             opened,
             chat,
             at: 1.0,
             pointer: (0.0, 0.0),
+            view: VIEW,
+            floating: None,
         }
+    }
+
+    pub(super) fn over_a_floating_window(
+        mut opened: Opened,
+        (tab, view): (TabId, u32),
+    ) -> Self {
+        let parent = webview::ParentWindow::X11(view);
+        let mut floating = float_at(&mut opened, (tab, parent));
+        tall(&mut floating);
+        let chat = first_chat(&opened, tab);
+        Self {
+            opened,
+            chat,
+            at: 1.0,
+            pointer: (0.0, 0.0),
+            view: usize::try_from(view).unwrap_or_default(),
+            floating: Some(floating),
+        }
+    }
+
+    pub(super) fn window(&mut self) -> &mut VisualTestContext {
+        self.floating.as_mut().unwrap_or(&mut self.opened.window)
     }
 
     pub(super) fn send(
@@ -93,7 +120,11 @@ impl Trackpad {
         phase: ScrollPhase,
         delta: (f64, f64),
     ) -> ScrollVerdict {
-        self.send(sample(phase, self.pointer, delta))
+        let sample = ScrollSample {
+            window_view: Some(self.view),
+            ..sample(phase, self.pointer, delta)
+        };
+        self.send(sample)
     }
 
     pub(super) fn touch(
@@ -144,7 +175,7 @@ impl Trackpad {
         name: String,
     ) -> gpui::Bounds<gpui::Pixels> {
         let name: &'static str = Box::leak(name.into_boxed_str());
-        let found = self.opened.window.debug_bounds(name);
+        let found = self.window().debug_bounds(name);
         found.unwrap_or_else(|| panic!("{name} is not drawn"))
     }
 
@@ -178,7 +209,7 @@ impl Trackpad {
         self.opened
             .shell
             .read_with(&self.opened.window, |shell, cx| {
-                shell.layout.read(cx).ide_rest(&chat)
+                shell.layout_holding(&chat).read(cx).ide_rest(&chat)
             })
             .expect("a chat's group")
             .from
@@ -189,7 +220,7 @@ impl Trackpad {
         self.opened
             .shell
             .read_with(&self.opened.window, |shell, cx| {
-                shell.layout.read(cx).catch_ide(&chat)
+                shell.layout_holding(&chat).read(cx).catch_ide(&chat)
             })
     }
 
@@ -206,7 +237,10 @@ impl Trackpad {
 }
 
 pub(super) fn holding(cx: &mut TestAppContext) -> Trackpad {
-    let mut pad = Trackpad::over_a_shell(cx);
+    hold(Trackpad::over_a_shell(cx))
+}
+
+pub(super) fn hold(mut pad: Trackpad) -> Trackpad {
     let header = pad.chat_header();
     pad.touch(header);
     pad.answer(HEADER);
@@ -223,4 +257,12 @@ pub(super) fn assert_put_back(pad: &mut Trackpad) {
     pad.lift();
     assert_eq!(pad.held(), None, "and stays released");
     assert!(matches!(pad.rest(), IdeStop::Closed(_)));
+}
+
+pub(super) fn first_chat(
+    opened: &Opened,
+    tab: TabId,
+) -> PaneId {
+    let chat = tab_of(opened, tab).and_then(|tab| tab.pane_ids().first().cloned());
+    chat.expect("a chat in the tab")
 }

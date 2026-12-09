@@ -33,10 +33,10 @@ impl IdeCard {
 impl RenderOnce for IdeCard {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = &Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(window, cx).palette(Surface::Window);
         let ground = self
             .card
             .map(|card| surface((card, self.name), &self.frame, palette));

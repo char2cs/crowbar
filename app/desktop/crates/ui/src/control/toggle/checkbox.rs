@@ -120,7 +120,7 @@ impl RenderOnce for Checkbox {
     ) -> impl IntoElement {
         let focus = kept_focus(&self.id, window, cx);
         let rung = crate::Modality::rings(&focus, window, cx);
-        let theme = *Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let palette = &theme.palette(self.surface);
         let (checked, enabled) = (self.checked, !self.disabled);
         let (fill, border) = box_colors(Pose::from(checked), palette, theme.appearance());

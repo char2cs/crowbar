@@ -20,13 +20,17 @@ pub(crate) fn block_view(
         _ if !frame.state.block_visible(index) => None,
         Block::Shortcuts(group) => Some(shortcuts_view(frame, group, (window, cx))),
         Block::Heading(heading) => Some(
-            page_note(heading.description(), cx)
+            page_note(heading.description(), window, cx)
                 .debug_selector(|| "page-heading".to_owned())
                 .into_any_element(),
         ),
         Block::List(list) => Some(list_view(frame, list, (window, cx)).into_any_element()),
-        Block::Button(spec) => button_block(frame, spec, cx).map(IntoElement::into_any_element),
-        Block::Empty(notice) => Some(empty_block(notice, frame.width, cx).into_any_element()),
+        Block::Button(spec) => {
+            button_block(frame, spec, window, cx).map(IntoElement::into_any_element)
+        },
+        Block::Empty(notice) => {
+            Some(empty_block(notice, frame.width, window, cx).into_any_element())
+        },
     }
 }
 

@@ -25,4 +25,5 @@ pub(crate) struct Outcome {
     pub(crate) heights: Vec<(PaneId, u32)>,
     pub(crate) toasts: Vec<PaneToastChange>,
     pub(crate) dropped: Vec<(PaneId, Vec<PathBuf>)>,
+    pub(crate) closes: Vec<PaneId>,
 }

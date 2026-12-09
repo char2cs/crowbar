@@ -40,7 +40,7 @@ mod tests {
     #[gpui::test]
     fn the_failure_tones_are_one_red_at_two_strengths(cx: &mut TestAppContext) {
         cx.update(|cx| ui::init(cx).expect("the design system installs"));
-        let palette = cx.update(|cx| Theme::of(cx).palette(Surface::Window));
+        let palette = cx.update(|cx| Theme::app(cx).palette(Surface::Window));
         let (mark, wash) = (Tone::Mark.color(&palette), Tone::Wash.color(&palette));
         assert_eq!(mark, failed_ink());
         assert!((wash.a - 0.22).abs() < 0.005, "{}", wash.a);

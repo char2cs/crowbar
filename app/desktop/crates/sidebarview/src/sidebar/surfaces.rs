@@ -18,7 +18,7 @@ impl Sidebar {
         window: &Window,
     ) -> bool {
         let geometry = self.geometry(window);
-        let mode = self.mode.shown(self.data.focus());
+        let mode = self.scope.shown(self.mode, self.data.focus());
         let files = mode == Mode::Files && !self.is_overview_open();
         files && (geometry.is_docked() || geometry.is_drawer())
     }
@@ -54,7 +54,23 @@ impl Sidebar {
             self.search_files(window, cx);
             return;
         }
-        self.search_threads(window, cx);
+        if self.scope.is_window_wide() {
+            self.search_threads(window, cx);
+            return;
+        }
+        self.reveal_files(window, cx);
+        self.search_files(window, cx);
+    }
+
+    fn reveal_files(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if !self.is_open() {
+            self.toggle(window, cx);
+        }
+        self.set_mode(Mode::Files, cx);
     }
 
     fn search_files(
@@ -189,6 +205,18 @@ mod tests {
         assert!(sidebar.read_with(cx, |this, _| this.is_open()), "reopened");
         assert_eq!(found(&sidebar, cx), (true, false), "(list, file search)");
         assert!(types_a_query(cx), "the field has the keyboard");
+    }
+
+    #[gpui::test]
+    fn search_in_a_chat_sidebar_reveals_the_files_tree_and_searches_it(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open_chat(cx, DemoShell::rich());
+        sidebar.update(cx, |this, cx| this.set_mode(Mode::Changes, cx));
+        cx.run_until_parked();
+        search(&sidebar, cx);
+        assert_eq!(found(&sidebar, cx), (false, true), "(list, file search)");
+        let state = sidebar.read_with(cx, |this, _| (this.is_open(), this.mode));
+        assert_eq!(state, (true, Mode::Files));
+        assert!(sidebar.read_with(cx, |this, _| this.overview.is_none()));
     }
 
     #[gpui::test]

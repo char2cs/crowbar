@@ -6,6 +6,7 @@ import type { ReviewViewedFrame } from './review-viewed-frame'
 import type { RpcFailure } from './rpc-failure'
 import type { SettingValues } from './setting-values'
 import type { ThemeTokens } from './theme-tokens'
+import type { WindowHeader } from './window-header'
 
 export type ShellFrame =
   | ({ kind: 'lifecycle' } & LifecycleMessage)
@@ -29,3 +30,4 @@ export type ShellFrame =
   | { kind: 'review.reveal'; path: string }
   | { kind: 'document.text'; text: string }
   | ({ kind: 'files.dropped' } & FileDrop)
+  | ({ kind: 'window.header' } & WindowHeader)

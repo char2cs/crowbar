@@ -7,7 +7,7 @@ pub(crate) enum After {
     OpenDraft(crate::live::DraftThread),
     ComposeChat(crate::live::DraftThread),
     SelectProject(String),
-    ReloadChanges,
+    ReloadChanges(String),
     NameFolder,
     Place(String),
     SettleName(sidebar::RowId),

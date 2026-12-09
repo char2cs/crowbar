@@ -184,7 +184,7 @@ impl RenderOnce for Dialog {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let theme = *Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let viewport = window.viewport_size();
         let focus = Focus::kept(self.id.clone(), window, cx);
         let scrim_close = self.on_close.clone();

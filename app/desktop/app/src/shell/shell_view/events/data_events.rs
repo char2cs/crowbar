@@ -53,6 +53,7 @@ impl ShellView {
             self.state.set_agents_revision(backend.agents_revision());
         }
         self.sidebar.update(cx, sidebarview::Sidebar::data_changed);
+        self.pane_area.pips.data_changed(cx);
         self.backend.workspace.update(cx, |_, cx| cx.notify());
         self.state.set_paired_hosts(&self.data.paired_hosts());
         let departed = self.data.take_departed_chats();

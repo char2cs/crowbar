@@ -2,7 +2,7 @@ use gpui::{
     AnyElement, App, Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled,
     Window, div,
 };
-use sidebar::{Focus, Mode};
+use sidebar::{Focus, Mode, Scope};
 use ui::{IconName, Surface, TabItem, Tabs};
 
 use crate::column::label_visibility::LabelVisibility;
@@ -12,7 +12,8 @@ use crate::sidebar::{SPACE_MD, SPACE_SM};
 fn item(
     mode: Mode,
     labels: LabelVisibility,
-    (shown, focus): (Mode, Focus),
+    shown: Mode,
+    offered: (Scope, Focus),
 ) -> TabItem {
     let (icon, selected, label) = match mode {
         Mode::Chats => (IconName::ChatsCircle, IconName::ChatsCircleFill, "Chats"),
@@ -25,7 +26,8 @@ fn item(
         },
         (LabelVisibility::ActiveOnly | LabelVisibility::Hidden, _) => TabItem::icon(icon, selected),
     };
-    if mode.is_available(focus) {
+    let (scope, focus) = offered;
+    if scope.is_available(mode, focus) {
         return tab;
     }
     tab.disabled()
@@ -69,17 +71,19 @@ impl Sidebar {
         width: f32,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let focus = self.data.focus();
-        let shown = self.mode.shown(focus);
+        let (focus, scope) = (self.data.focus(), self.scope);
+        let shown = scope.shown(self.mode, focus);
         let labels = LabelVisibility::for_sidebar(width);
-        let listed: Vec<Mode> = Mode::ALL
-            .into_iter()
-            .filter(|mode| mode.is_listed(focus))
+        let listed: Vec<Mode> = scope
+            .modes()
+            .iter()
+            .copied()
+            .filter(|mode| scope.is_listed(*mode, focus))
             .collect();
         let selected = listed.iter().position(|mode| *mode == shown).unwrap_or(0);
         let items = listed
             .iter()
-            .map(|mode| item(*mode, labels, (shown, focus)))
+            .map(|mode| item(*mode, labels, shown, (scope, focus)))
             .collect();
         let sidebar = cx.entity();
         let tabs = Tabs::new("sidebar-modes", items, selected)
@@ -153,6 +157,21 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_chat_sidebar_offers_files_and_changes_alone(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open_chat(cx, DemoShell::reference());
+        sidebar.update_in(cx, |this, window, cx| {
+            this.toggle(window, cx);
+            this.set_mode(Mode::Changes, cx);
+        });
+        cx.run_until_parked();
+        let track = cx.debug_bounds("mode-track").expect("the track");
+        let first = point(track.left() + track.size.width / 4.0, track.center().y);
+        cx.simulate_click(first, gpui::Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(sidebar.read_with(cx, |this, _| this.mode), Mode::Files);
+    }
+
+    #[gpui::test]
     fn the_mode_track_is_34px_with_6_by_8_margins(cx: &mut TestAppContext) {
         let (_, _, cx) = open(cx, DemoShell::reference());
         let bar = cx.debug_bounds("mode-bar").expect("the bar");
@@ -166,16 +185,17 @@ mod tests {
 
     #[test]
     fn the_active_tab_alone_keeps_its_label_in_a_narrow_column() {
-        let focus = Focus::Repository;
         let active = item(
             Mode::Files,
             LabelVisibility::ActiveOnly,
-            (Mode::Files, focus),
+            Mode::Files,
+            (Scope::Window, Focus::Repository),
         );
         let idle = item(
             Mode::Chats,
             LabelVisibility::ActiveOnly,
-            (Mode::Files, focus),
+            Mode::Files,
+            (Scope::Window, Focus::Repository),
         );
         assert_ne!(format!("{active:?}"), format!("{idle:?}"));
     }

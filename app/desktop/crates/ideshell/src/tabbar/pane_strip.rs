@@ -13,7 +13,7 @@ use crate::tabbar::strip_state::StripState;
 use crate::tabbar::strip_state::input_mode::InputMode;
 use crate::tabbar::tab::strip_tab::StripTab;
 use crate::tabbar::tab::tab_state::TabState;
-use crate::tabbar::tab_action::TabAction;
+use crate::tabbar::tab_action::{TabAction, spacer};
 use crate::tabbar::tab_actions::{StripKeys, TabMove, TabOverflow};
 use crate::toprow::row_button::{RowButton, SIZE as BUTTON_SIZE};
 
@@ -36,6 +36,8 @@ pub struct PaneStrip {
     pub add: TabAction,
     pub keys: StripKeys,
     pub overflow: TabOverflow,
+    pub lead: f32,
+    pub drag: Option<TabAction>,
 }
 
 impl RenderOnce for PaneStrip {
@@ -44,7 +46,7 @@ impl RenderOnce for PaneStrip {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = &Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(window, cx).palette(Surface::Window);
         let name = self.key.as_str();
         let state = window.use_keyed_state(id_of(name, "state"), cx, |_, cx| StripState::new(cx));
         let shown = shown_of(&self);
@@ -54,17 +56,18 @@ impl RenderOnce for PaneStrip {
             (held.focus.clone(), held.scroll.clone(), held.overflowing)
         };
         let mode = StripState::shown_mode(&state, &focus, (window, cx));
-        let keys = self.keys;
-        let (measuring, typing, pressing) = (state.clone(), state.clone(), state.clone());
-        let spacer = self.tabs.is_empty().then(|| div().flex_1());
+        let (keys, measuring, typing, pressing) =
+            (self.keys, state.clone(), state.clone(), state.clone());
+        let spacer = spacer(self.drag.clone(), self.tabs.len());
         let tabs = ringing(self.tabs, mode);
         let ghost = TabGhost::lifted(&tabs, &state, cx);
         let tabs = (!tabs.is_empty()).then(|| {
-            scroller(name, &scroll)
+            scroller(name, &scroll, self.drag.as_ref())
                 .children(CarriedTab::seated(tabs, &state, cx))
                 .child(add_button(name, self.add))
         });
         row(name, palette)
+            .pl(px(self.lead.max(PAD_X)))
             .track_focus(&focus)
             .on_key_down(move |event, window, cx| {
                 StripState::use_mode(&typing, InputMode::Keyboard, cx);
@@ -117,12 +120,14 @@ fn ringing(
 fn scroller(
     name: &str,
     scroll: &ScrollHandle,
+    drag: Option<&TabAction>,
 ) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(id_of(name, "tabs"))
-        .flex()
-        .flex_1()
-        .min_w_0()
+    let tabs = div().id(id_of(name, "tabs")).flex();
+    let tabs = match drag {
+        None => tabs.flex_1(),
+        Some(_) => tabs.flex_initial(),
+    };
+    tabs.min_w_0()
         .items_center()
         .gap(px(GAP))
         .overflow_x_scroll()

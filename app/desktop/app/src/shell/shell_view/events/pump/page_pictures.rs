@@ -29,9 +29,13 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let pages = self.state.frozen_pages();
+        let main = self.pane_area.placement.map(|(parent, _)| parent);
+        let own = pages.iter().filter(|page| Some(page.window) == main);
+        let own: Vec<panehost::FrozenPage> = own.cloned().collect();
         self.pane_area
             .frozen
-            .update(cx, |layer, cx| layer.show(pages, cx));
+            .update(cx, |layer, cx| layer.show(own, cx));
+        self.show_floating_frozen(&pages, cx);
     }
 }
 

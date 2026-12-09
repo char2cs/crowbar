@@ -106,7 +106,7 @@ impl RenderOnce for Tabs {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let theme = Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let (palette, appearance) = (theme.palette(self.surface), theme.appearance());
         let selected = u16::try_from(self.selected).unwrap_or(u16::MAX);
         let count = u16::try_from(self.items.len()).unwrap_or(u16::MAX);

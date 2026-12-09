@@ -9,6 +9,7 @@ import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog-servic
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { initialViewState, type ViewState } from '@/features/panes/lib/view-state'
 import { fillPane } from '@/features/panes/lib/view-ops'
+import type { PaneGroup } from '@/features/panes/types/pane'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { LifecycleMessage } from '@/sdk/lifecycle-message'
 import type { PaneClient } from '@/sdk/pane-client'
@@ -28,15 +29,17 @@ export class ChatPaneMount {
 
   start(): void {
     this.client.onLifecycle((message) => this.handle(message))
-    windowPaneStore.subscribe((state) => this.follow(state.panes[ROOT_PANE_ID]?.chatId ?? null))
+    windowPaneStore.subscribe((state) => this.follow(state.panes[ROOT_PANE_ID]))
   }
 
-  private follow(chatId: string | null): void {
+  private follow(pane: PaneGroup | undefined): void {
+    const chatId = pane?.chatId
     const shown = chatSession.getState().chatId
     const repointed = !!chatId && !!shown && chatId !== shown
     if (!repointed) return
     flushSync(() => chatSession.setState({ chatId }))
-    this.client.setParams({ threadId: chatId })
+    const placement = pane?.placement
+    this.client.setParams({ threadId: chatId, ...(placement && { placement }) })
   }
 
   private handle({ event, params }: LifecycleMessage): void {

@@ -155,7 +155,7 @@ mod tests {
         let documents = Rc::new(FakeDocuments::default());
         documents.loading("c1");
         let (panes, heard) = panes_over(&documents);
-        panes.follow(&layout_with(json!({"untitled": true})), "");
+        panes.follow(&layout_with(json!({"untitled": true})), None);
         let (view, window) = shown_in(&panes, cx);
         window.update(|window, cx| window.focus(&view.focus_handle(cx), cx));
         window.simulate_input("hi");
@@ -197,7 +197,7 @@ mod tests {
         let documents = Rc::new(FakeDocuments::default());
         documents.loading("c1");
         let (panes, _heard) = panes_over(&documents);
-        panes.follow(&layout_with(json!({"untitled": true})), "");
+        panes.follow(&layout_with(json!({"untitled": true})), None);
         let (_view, window) = shown_in(&panes, cx);
         let path = DocumentPath::new(path).unwrap();
         let saved = SavedFile {
@@ -234,7 +234,7 @@ mod tests {
         documents.loading("c1");
         documents.holding(PATH, TEXT);
         let (panes, heard) = panes_over(&documents);
-        panes.follow(&layout_with(json!({"path": PATH})), "");
+        panes.follow(&layout_with(json!({"path": PATH})), None);
         landed(&panes, &heard);
         let (view, window) = shown_in(&panes, cx);
         let holder = PaneId::new(PANE).unwrap();
@@ -268,7 +268,7 @@ mod tests {
         let documents = Rc::new(FakeDocuments::default());
         documents.loading("c1");
         let (panes, _heard) = panes_over(&documents);
-        panes.follow(&layout_with(json!({"path": PATH})), "");
+        panes.follow(&layout_with(json!({"path": PATH})), None);
         let path = DocumentPath::new(PATH).unwrap();
         let other = DocumentPath::new("src/other.ts").unwrap();
         let holder = vec![PaneId::new(PANE).unwrap()];
@@ -344,7 +344,7 @@ mod tests {
         documents.loading("c1");
         documents.holding(PATH, TEXT);
         let (panes, heard) = panes_over(&documents);
-        panes.follow(&with_untitled(layout_with(json!({"path": PATH}))), "");
+        panes.follow(&with_untitled(layout_with(json!({"path": PATH}))), None);
         landed(&panes, &heard);
         let drawn = Rc::clone(&panes);
         let (_root, window) = cx.add_window_view(|_, _| Both(drawn));

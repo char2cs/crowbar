@@ -33,6 +33,7 @@ use tokio::runtime::Handle;
 
 use crate::live::DiskFiles;
 use crate::live::Fleet;
+use crate::live::Follower;
 use crate::live::HostDesk;
 use crate::live::HostSpec;
 use crate::live::Hub;
@@ -112,6 +113,7 @@ impl Store {
             outcome,
             fleet: Arc::clone(&fleet),
             files: Arc::new(DiskFiles::default()),
+            follower: Follower::MAIN,
         };
         Self {
             hub,
@@ -122,16 +124,42 @@ impl Store {
         }
     }
 
-    pub fn view(&self) -> SidebarView {
-        SidebarView::new(Arc::clone(&self.hub), self.settings.clone())
+    pub fn view(
+        &self,
+        follower: Follower,
+    ) -> SidebarView {
+        SidebarView::new(Arc::clone(&self.hub), (self.settings.clone(), follower))
     }
 
-    pub fn workspace_root(&self) -> Option<std::path::PathBuf> {
-        self.hub.read(crate::live::workspace_root::of)
+    pub fn workspace_root(
+        &self,
+        follower: Follower,
+    ) -> Option<std::path::PathBuf> {
+        self.hub
+            .read(|state| crate::live::workspace_root::of(state, follower))
     }
 
-    pub fn commands(&self) -> SidebarCommands {
-        self.commands.clone()
+    pub fn commands(
+        &self,
+        follower: Follower,
+    ) -> SidebarCommands {
+        SidebarCommands {
+            follower,
+            ..self.commands.clone()
+        }
+    }
+
+    pub fn add_follower(&self) -> Follower {
+        self.hub.edit_view(|state| state.panels.add())
+    }
+
+    pub fn release_follower(
+        &self,
+        follower: Follower,
+    ) {
+        self.hub.edit_view(|state| state.panels.release(follower));
+        self.fleet
+            .steer(None, crate::live::StreamControl::FollowScopes);
     }
 
     pub fn serves(command: &Command) -> bool {
@@ -161,15 +189,22 @@ impl Store {
         )
     }
 
-    pub fn focus_chat(
+    pub fn follow(
         &self,
+        follower: Follower,
         chat: Option<&str>,
     ) {
-        self.hub
-            .edit_view(|state| state.panels.follow(chat.map(str::to_owned)));
+        let chat = chat.map(str::to_owned);
+        if !self
+            .hub
+            .edit_view(|state| state.panels.follow(follower, chat))
+        {
+            return;
+        }
         self.fleet
             .steer(None, crate::live::StreamControl::FollowScopes);
-        panel_loader::followed_ask::ask(&self.hub, (&self.commands.handle, &self.commands.outcome));
+        let wiring = (&self.commands.handle, &self.commands.outcome);
+        panel_loader::followed_ask::ask_for(&self.hub, follower, wiring);
     }
 
     pub fn watch_chats(
@@ -193,171 +228,19 @@ impl Drop for Store {
 
 #[cfg(test)]
 mod tests {
-    use daemonapi::Dial;
-    use std::sync::{Arc, Mutex};
-
-    use protocol::DaemonTransport;
     use sidebar::{
-        ActiveSpace as _, Command, HostId, HostSpaces as _, ProjectId, RowId, ScopeSync, Sink as _,
+        ActiveSpace as _, Command, CurrentChat as _, HostId, HostSpaces as _, ProjectId, RowId,
+        ScopeSync, Sink as _,
     };
-    use tokio::sync::{Notify, mpsc};
 
     use super::*;
-    use daemonapi::{Connection, Opening};
 
     use crate::live::Outcome;
-    use crate::test_support::{FakeDaemon, frames};
-
-    fn refused_when_used(taken: Option<Connection>) -> daemonapi::Result<Connection> {
-        taken.ok_or_else(|| daemonapi::Error::Stream("used".into()))
-    }
-
-    struct Once(Mutex<Option<Connection>>);
-
-    impl Dial for Once {
-        fn open(&self) -> Opening<'_> {
-            let taken = self.0.lock().ok().and_then(|mut slot| slot.take());
-            Box::pin(std::future::ready(refused_when_used(taken)))
-        }
-    }
-
-    fn entity_texts() -> Vec<String> {
-        frames()
-        .into_iter()
-        .filter_map(|frame| match frame {
-            daemonapi::Frame::Entity { kind, id, data, .. } => Some(
-                serde_json::json!({"t": "entity", "scope": "projects", "kind": kind, "id": id, "v": 1, "data": data})
-                    .to_string(),
-            ),
-            _ => None,
-        })
-        .collect()
-    }
-
-    type Opened = Arc<Mutex<Vec<Outcome>>>;
-
-    struct Rig {
-        data: Store,
-        frames_in: mpsc::Sender<String>,
-        requests: mpsc::UnboundedReceiver<String>,
-        changed: Arc<Notify>,
-        opened: Opened,
-        daemon: Arc<FakeDaemon>,
-    }
-
-    fn start() -> Rig {
-        let daemon = FakeDaemon::shared();
-        daemon.ok(
-            "GET",
-            "/v0/settings/chat/providers",
-            r#"[{"id":"claude","enabled":true,"connected":true}]"#,
-        );
-        daemon.ok("POST", "/v0/projects/p/home/chats", "{}");
-        let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
-        let (frames_in, incoming) = mpsc::channel(64);
-        let (outgoing, requests) = mpsc::unbounded_channel();
-        let changed = Arc::new(Notify::new());
-        let wake = Arc::clone(&changed);
-        let opened = Opened::default();
-        let keep = Arc::clone(&opened);
-        let spec = HostSpec {
-            id: "local".into(),
-            name: "This computer".into(),
-            endpoint: None,
-        };
-        let dial: Arc<dyn Dial> =
-            Arc::new(Once(Mutex::new(Some(Connection { incoming, outgoing }))));
-        let desk = crate::test_support::desk();
-        let wiring = Ports {
-            desk,
-            signal: Arc::new(move || wake.notify_one()),
-            outcome: Arc::new(move |outcome| keep.lock().unwrap().push(outcome)),
-        };
-        let data = Store::start_with(&Handle::current(), &transport, vec![(spec, dial)], wiring);
-        Rig {
-            data,
-            frames_in,
-            requests,
-            changed,
-            opened,
-            daemon,
-        }
-    }
-
-    impl Rig {
-        async fn hear_the_space(&mut self) {
-            self.frames_in
-                .send(r#"{"t":"ready","epoch":"e"}"#.to_owned())
-                .await
-                .unwrap();
-            self.requests.recv().await.unwrap();
-            send_entities(&self.frames_in).await;
-            self.frames_in
-                .send(r#"{"t":"synced","scope":"projects","unread":[]}"#.into())
-                .await
-                .unwrap();
-            until_ready(&self.data, &self.changed).await;
-        }
-
-        async fn until(
-            &self,
-            ready: impl Fn(&State) -> bool,
-        ) -> bool {
-            let reached = reached(&self.data.hub, &self.changed, ready);
-            tokio::time::timeout(STUCK, reached).await.is_ok()
-        }
-
-        async fn next_request(&mut self) -> Option<String> {
-            let asked = tokio::time::timeout(STUCK, self.requests.recv()).await;
-            asked.ok().flatten()
-        }
-
-        async fn send(
-            &self,
-            frame: &str,
-        ) {
-            self.frames_in.send(frame.to_owned()).await.unwrap();
-        }
-    }
-
-    async fn reached(
-        hub: &Hub,
-        changed: &Notify,
-        ready: impl Fn(&State) -> bool,
-    ) {
-        while !hub.read(&ready) {
-            changed.notified().await;
-        }
-    }
-
-    async fn send_entities(frames_in: &mpsc::Sender<String>) {
-        for text in entity_texts() {
-            frames_in.send(text).await.unwrap();
-        }
-    }
-
-    async fn until_ready(
-        data: &Store,
-        changed: &Notify,
-    ) {
-        let view = data.view();
-        while view.sync_on(&HostId::from("local")) != ScopeSync::Ready {
-            changed.notified().await;
-        }
-    }
-
-    async fn until_opened(
-        opened: &Opened,
-        changed: &Notify,
-    ) {
-        while opened.lock().unwrap().is_empty() {
-            changed.notified().await;
-        }
-    }
+    use crate::test_support::{FakeDaemon, StoreRig};
 
     async fn entities_from_the_stream_reach_the_sidebar() {
-        let mut rig = start();
-        let view = rig.data.view();
+        let mut rig = StoreRig::start();
+        let view = rig.data.view(Follower::MAIN);
         assert_eq!(
             view.sync_on(&HostId::from("local")),
             ScopeSync::Pending,
@@ -372,17 +255,13 @@ mod tests {
     }
 
     async fn commands_reach_the_daemon_and_the_shells_own_are_refused() {
-        let mut rig = start();
+        let mut rig = StoreRig::start();
         rig.hear_the_space().await;
-        let commands = rig.data.commands();
+        let commands = rig.data.commands(Follower::MAIN);
         commands
             .dispatch(Command::NewChat(ProjectId::from("p")))
             .unwrap();
-        until_opened(&rig.opened, &rig.changed).await;
-        assert!(matches!(
-            rig.opened.lock().unwrap()[0],
-            Outcome::OpenChat { .. }
-        ));
+        assert!(matches!(rig.first_opened().await, Outcome::OpenChat { .. }));
         assert!(
             commands
                 .dispatch(Command::Lock(RowId::from("ghost")))
@@ -433,43 +312,43 @@ mod tests {
     const ROOT: &str = "/v0/chats/t/files/tree?path=.";
 
     fn root_names(state: &State) -> Vec<String> {
-        let root = state.panels.listings.get("").into_iter().flatten();
-        root.map(|entry| entry.name.clone()).collect()
+        let panel = state.panels.panel(Follower::MAIN);
+        let root = panel.and_then(|panel| panel.listings.get(""));
+        root.into_iter()
+            .flatten()
+            .map(|entry| entry.name.clone())
+            .collect()
     }
 
-    const STUCK: std::time::Duration = std::time::Duration::from_secs(5);
-
     fn b_listed_on_feature(state: &State) -> bool {
-        root_names(state) == ["a.txt", "b.txt"] && state.panels.changes.branch == "feature"
+        let branch = state
+            .panels
+            .panel(Follower::MAIN)
+            .map(|panel| panel.changes.branch.as_str());
+        root_names(state) == ["a.txt", "b.txt"] && branch == Some("feature")
     }
 
     #[tokio::test(start_paused = true)]
     async fn the_focused_and_open_chats_files_scopes_are_held_and_focused_changes_relist_the_tree()
     {
-        let mut rig = start();
+        let mut rig = StoreRig::start();
         rig.hear_the_space().await;
         rig.daemon.ok("GET", ROOT, ONE_FILE);
-        rig.data.focus_chat(Some("t"));
+        rig.data.follow(Follower::MAIN, Some("t"));
         let held = Some(r#"{"op":"sub","scope":"files:b"}"#.to_owned());
         assert_eq!(rig.next_request().await, held);
         let forge = Some(r#"{"op":"sub","scope":"forge:b"}"#.to_owned());
         assert_eq!(rig.next_request().await, forge, "and its pull request");
-        assert!(rig.until(|state| root_names(state) == ["a.txt"]).await);
+        rig.until(|state| root_names(state) == ["a.txt"]).await;
         rig.daemon.ok("GET", ROOT, TWO_FILES);
         let status = r#"{"branch":"feature","files":[]}"#;
         rig.daemon.ok("GET", "/v0/chats/t/git/status", status);
         rig.send(B_CREATED).await;
-        assert!(
-            rig.until(b_listed_on_feature).await,
-            "a created file re-lists its folder and git"
-        );
+        rig.until(b_listed_on_feature).await;
         rig.daemon.ok("GET", ROOT, ONE_FILE);
         rig.send(FILES_SYNCED).await;
-        assert!(
-            rig.until(|state| root_names(state) == ["a.txt"]).await,
-            "a snapshot re-lists the root"
-        );
-        rig.data.focus_chat(None);
+        rig.until(|state| root_names(state) == ["a.txt"]).await;
+        rig.data.follow(Follower::MAIN, None);
         let released = Some(r#"{"op":"unsub","scope":"files:b"}"#.to_owned());
         assert_eq!(rig.next_request().await, released);
         let unforged = Some(r#"{"op":"unsub","scope":"forge:b"}"#.to_owned());
@@ -481,6 +360,75 @@ mod tests {
             watched,
             "an open chat's workspace is held unfocused"
         );
+    }
+
+    fn sub(
+        op: &str,
+        scope: &str,
+    ) -> String {
+        format!(r#"{{"op":"{op}","scope":"{scope}"}}"#)
+    }
+
+    async fn until_asked(
+        daemon: &FakeDaemon,
+        path: &str,
+    ) {
+        while !daemon.seen().iter().any(|call| call.path == path) {
+            tokio::task::yield_now().await;
+        }
+    }
+
+    async fn each_follower_reads_and_commands_its_own_chat(
+        rig: &StoreRig,
+        pip: Follower,
+    ) {
+        let chats = [Follower::MAIN, pip].map(|follower| rig.data.view(follower).current_chat());
+        assert_eq!(chats, [Some(RowId::from("t")), Some(RowId::from("hc"))]);
+        let refresh = || Command::RefreshDirectory { path: "src".into() };
+        rig.data.commands(pip).dispatch(refresh()).unwrap();
+        until_asked(&rig.daemon, "/v0/chats/hc/files/tree?path=src").await;
+        rig.data
+            .commands(Follower::MAIN)
+            .dispatch(refresh())
+            .unwrap();
+        until_asked(&rig.daemon, "/v0/chats/t/files/tree?path=src").await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_second_follower_holds_its_own_chats_scopes_and_commands_until_released() {
+        let mut rig = StoreRig::start();
+        rig.hear_the_space().await;
+        rig.data.follow(Follower::MAIN, Some("t"));
+        assert_eq!(rig.next_request().await, Some(sub("sub", "files:b")));
+        assert_eq!(rig.next_request().await, Some(sub("sub", "forge:b")));
+        let pip = rig.data.add_follower();
+        rig.data.follow(pip, Some("bo"));
+        rig.data.follow(pip, Some("hc"));
+        let held = (rig.next_request().await, rig.next_request().await);
+        assert_eq!(
+            held,
+            (Some(sub("sub", "files:hw")), Some(sub("sub", "forge:hw"))),
+            "a chat of an already held workspace asks nothing more"
+        );
+        each_follower_reads_and_commands_its_own_chat(&rig, pip).await;
+        rig.data.release_follower(pip);
+        let released = (rig.next_request().await, rig.next_request().await);
+        assert_eq!(
+            released,
+            (
+                Some(sub("unsub", "files:hw")),
+                Some(sub("unsub", "forge:hw"))
+            )
+        );
+        rig.data.follow(pip, Some("hc"));
+        rig.data.follow(Follower::MAIN, None);
+        let main_released = (rig.next_request().await, rig.next_request().await);
+        assert_eq!(
+            main_released,
+            (Some(sub("unsub", "files:b")), Some(sub("unsub", "forge:b"))),
+            "a released follower follows nothing again"
+        );
+        assert_eq!(rig.data.view(pip).current_chat(), None);
     }
 
     #[tokio::test]

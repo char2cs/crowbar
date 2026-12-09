@@ -12,6 +12,7 @@ use crate::pane_host::lifecycle::stage::Stage;
 use crate::pane_host::picture::freeze::Freeze;
 use crate::pane_host::reconcile::Failures;
 use crate::pane_host::reconcile::LayoutSnapshot;
+use crate::pane_host::reconcile::PaneKinds;
 use crate::slot::HostEvent;
 
 impl PaneHost {
@@ -35,14 +36,13 @@ impl PaneHost {
 
     pub(crate) fn track(
         &mut self,
-        snapshot: &LayoutSnapshot<'_>,
+        (layout, kinds): (&Layout, &dyn PaneKinds),
         id: &PaneId,
     ) {
-        let Some(instance) = snapshot.layout.pane(id) else {
+        let Some(instance) = layout.pane(id) else {
             return;
         };
-        let kind = snapshot
-            .kinds
+        let kind = kinds
             .kind_of(id)
             .unwrap_or_else(|| self.type_kind(&instance.type_id));
         let runtime = self
@@ -61,9 +61,7 @@ impl PaneHost {
         let leaving: Vec<PaneId> = self
             .panes
             .iter()
-            .filter(|(id, runtime)| {
-                runtime.is_visible() && !snapshot.visible.iter().any(|visible| &visible.pane == *id)
-            })
+            .filter(|(id, runtime)| runtime.is_visible() && !snapshot.lists(id))
             .map(|(id, _)| id.clone())
             .collect();
         for pane in leaving {
@@ -205,11 +203,11 @@ fn held_off_screen(
 mod tests {
     use layout::Command;
     use protocol::Params;
-    use webview::{Bounds, Call, Visibility};
+    use webview::{Bounds, Call};
 
     use super::*;
     use crate::pane_host::reconcile::Keyboard;
-    use crate::pane_host::reconcile::{Covered, Overlays, PaneDisplay, PaneKinds};
+    use crate::pane_host::reconcile::{Covered, Overlays, PaneDisplay};
     use crate::test_support::fixture::Fixture;
     use crate::test_support::*;
     use layout::EditorView;
@@ -282,25 +280,6 @@ mod tests {
             PaneDisplay::Empty,
             "nothing drawn for it"
         );
-    }
-
-    fn view_calls(
-        f: &Fixture,
-        from: usize,
-    ) -> Vec<&'static str> {
-        f.mock.calls()[from..]
-            .iter()
-            .filter_map(|call| match call {
-                Call::SetVisibility { visibility, .. } => Some(match visibility {
-                    Visibility::Hidden => "hide",
-                    Visibility::Covered => "cover",
-                    Visibility::Shown => "show",
-                }),
-                Call::Focus { .. } => Some("focus"),
-                Call::FocusParent { .. } => Some("focus_parent"),
-                _ => None,
-            })
-            .collect()
     }
 
     #[test]

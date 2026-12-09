@@ -70,15 +70,16 @@ impl ShellView {
         sample: &ScrollSample,
         cx: &mut Context<'_, Self>,
     ) -> Option<SwipeTarget> {
+        let seat = self.seat_scrolled(sample)?;
         let (x, y) = sample.position;
         let at = point(px(single_precision(x)), px(single_precision(y)));
-        let cover = self.pane_area.cover.read(cx);
+        let cover = self.cover_of(seat).read(cx);
         let under_card = cover.cards().iter().any(|card| card.contains(&at));
-        let taken = sample.ctrl || under_card || self.swipe_blocked(cx);
+        let taken = sample.ctrl || under_card || self.swipe_blocked(seat, cx);
         if taken {
             return None;
         }
-        self.layout.read(cx).swipe_target(at)
+        self.layout_of(seat).read(cx).swipe_target(at)
     }
 
     fn facts_at(
@@ -88,7 +89,8 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) -> Option<ScrollFacts> {
         if target.part == SwipePart::TabBar {
-            let tabs = self.layout.read(cx).strip_reach(&target.group);
+            let layout = self.layout_holding(&target.group);
+            let tabs = layout.read(cx).strip_reach(&target.group);
             return Some(of_tab_bar(tabs));
         }
         let Some(pane) = &target.pane else {
@@ -190,7 +192,8 @@ mod tests {
     use platform::{ScrollPhase, ScrollVerdict};
 
     use crate::panes::kinds::core_panes::{BROWSER, TERMINAL};
-    use crate::shell::shell_view::swipe::test_support::{MESSAGES, Trackpad, sample};
+    use crate::shell::shell_view::pips::test_support::{float_at, tabs, with_two_tabs};
+    use crate::shell::shell_view::swipe::test_support::{MESSAGES, Trackpad, first_chat, sample};
     use crate::shell::shell_view::test_support::{panes_of, run};
 
     #[gpui::test]
@@ -293,5 +296,40 @@ mod tests {
         };
         assert_eq!(pad.send(far), ScrollVerdict::Pass);
         assert_eq!(pad.asked(), Vec::new());
+    }
+
+    fn rest_of(
+        pad: &Trackpad,
+        chat: &protocol::PaneId,
+    ) -> Option<IdeStop> {
+        pad.opened.shell.read_with(&pad.opened.window, |shell, cx| {
+            let rest = shell.layout_holding(chat).read(cx).ide_rest(chat);
+            rest.map(|rest| rest.from)
+        })
+    }
+
+    #[gpui::test]
+    fn a_swipe_in_a_floating_window_brings_out_that_window_s_ide(cx: &mut TestAppContext) {
+        let opened = with_two_tabs(cx);
+        let [floated, docked] = [tabs(&opened)[0], tabs(&opened)[1]];
+        let docked_chat = first_chat(&opened, docked);
+        let mut pad = Trackpad::over_a_floating_window(opened, (floated, 10));
+        let home = rest_of(&pad, &docked_chat);
+        pad.swipe_open_from_header(Edge::Left);
+        assert_eq!(pad.rest(), IdeStop::Dock(Edge::Right), "the floating one");
+        assert_eq!(rest_of(&pad, &docked_chat), home, "the docked one stays");
+    }
+
+    #[gpui::test]
+    fn each_floating_window_s_swipes_move_only_its_own_ide(cx: &mut TestAppContext) {
+        let mut opened = with_two_tabs(cx);
+        let [first, second] = [tabs(&opened)[0], tabs(&opened)[1]];
+        let first_chat = first_chat(&opened, first);
+        let _first = float_at(&mut opened, (first, webview::ParentWindow::X11(11)));
+        let mut pad = Trackpad::over_a_floating_window(opened, (second, 10));
+        let before = rest_of(&pad, &first_chat);
+        pad.swipe_open_from_header(Edge::Left);
+        assert_eq!(pad.rest(), IdeStop::Dock(Edge::Right), "the swiped one");
+        assert_eq!(rest_of(&pad, &first_chat), before, "the other one");
     }
 }

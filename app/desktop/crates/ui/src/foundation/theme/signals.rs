@@ -1,8 +1,8 @@
 use gpui::{Hsla, Rgba};
 
 use crate::foundation::theme::appearance::Appearance;
-use crate::foundation::theme::color_mix::mix;
 use crate::foundation::theme::palette::Palette;
+use crate::foundation::theme::palette::color_mix::mix;
 
 const WHOLE: f32 = 255.0;
 const SIGNAL_COUNT: usize = 12;

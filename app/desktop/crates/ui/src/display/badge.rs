@@ -62,10 +62,10 @@ impl Badge {
 impl RenderOnce for Badge {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let theme = *Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let paint = Paint::of(
             self.variant,
             &theme.palette(self.surface),

@@ -45,7 +45,7 @@ impl SidebarCommands {
         overwrite: Overwrite,
         done: FileDone<TemplateOutcome>,
     ) -> Result<(), Error> {
-        let session = FileSession::of(&self.hub).map_err(Error::from)?;
+        let session = FileSession::of(&self.hub, self.follower).map_err(Error::from)?;
         let hub = Arc::clone(&self.hub);
         let (source, target) = (source.to_owned(), target.to_owned());
         self.handle.spawn(async move {

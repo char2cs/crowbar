@@ -1,6 +1,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Context, Div, FontWeight, InteractiveElement as _, ParentElement, SharedString, Styled, div,
+    Context, Div, FontWeight, InteractiveElement as _, ParentElement, SharedString, Styled, Window,
+    div,
 };
 use ui::{Button, ButtonVariant, IconName, Palette, Surface, Theme};
 
@@ -17,9 +18,10 @@ const REFUSED: &str = "folder-import-refused";
 impl View {
     pub(super) fn body(
         &self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Div {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         let path = self.path(cx);
         let refused = (!path.is_empty() && !absolute(&path)).then(|| {
             div()

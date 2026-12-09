@@ -111,7 +111,7 @@ impl ShellView {
 
     fn link_net(&self) -> ReadoutNet {
         self.data
-            .view()
+            .view(store::Follower::MAIN)
             .hosts()
             .iter()
             .find(|host| host.kind == HostKind::Local)
@@ -132,7 +132,7 @@ impl ShellView {
             .collect();
         (
             terminals,
-            self.data.view().running_agents().len(),
+            self.data.view(store::Follower::MAIN).running_agents().len(),
             spaces.len(),
         )
     }

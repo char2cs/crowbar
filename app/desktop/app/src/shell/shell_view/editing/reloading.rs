@@ -20,7 +20,7 @@ impl ShellView {
         let reload = move |pressed| {
             (pressed == reload_dialog::OK).then_some(ShellRequest::ReloadDiscarding(discard))
         };
-        self.ask_natively(request, reload);
+        self.ask_natively(self.seat_of_pane(pane), request, reload);
     }
 
     pub(crate) fn take_reloaded(
@@ -46,7 +46,10 @@ mod tests {
     fn reloading_a_tab_with_unsaved_edits_asks_before_discarding_them(cx: &mut TestAppContext) {
         let mut opened = open_shell(cx);
         let pane = opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.open_workspace_file(PATH, cx);
+            shell.open_workspace_file(
+                (crate::shell::shell_state::host::seat::Seat::Main, PATH),
+                cx,
+            );
             let focused = shell.state.showing().and_then(layout::Tab::focused);
             focused.cloned().expect("the file pane has focus")
         });

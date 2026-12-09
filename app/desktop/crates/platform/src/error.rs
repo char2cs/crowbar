@@ -72,6 +72,24 @@ pub enum Error {
         source: x11rb::errors::ReplyError,
     },
     #[cfg(target_os = "linux")]
+    #[error("cannot move the web view window {window:#x} into X window {parent:#x}: {source}")]
+    Reparent {
+        window: u32,
+        parent: u32,
+        #[source]
+        source: x11rb::errors::ReplyError,
+    },
+    #[cfg(target_os = "linux")]
+    #[error("cannot ask the window manager to keep a window above the others: {0}")]
+    KeepAbove(#[source] x11rb::errors::ReplyError),
+    #[cfg(target_os = "linux")]
+    #[error("cannot ask the window manager to move X window {window:#x}: {source}")]
+    Move {
+        window: u32,
+        #[source]
+        source: x11rb::errors::ReplyError,
+    },
+    #[cfg(target_os = "linux")]
     #[error("cannot wait for the X server to apply a web view's shape: {0}")]
     Settle(#[source] x11rb::errors::ReplyError),
     #[error("the window is not one this desktop can place")]

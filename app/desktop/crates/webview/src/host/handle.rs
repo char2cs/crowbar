@@ -1,4 +1,5 @@
 mod page;
+mod window;
 
 use std::rc::Rc;
 

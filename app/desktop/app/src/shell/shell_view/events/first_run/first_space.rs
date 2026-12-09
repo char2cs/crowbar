@@ -56,11 +56,11 @@ impl ShellView {
             folder: folder.path,
             host,
         };
-        self.data.commands().dispatch(command)
+        self.data.commands(store::Follower::MAIN).dispatch(command)
     }
 
     fn local_host_id(&self) -> Option<HostId> {
-        local_host(self.data.view().hosts())
+        local_host(self.data.view(store::Follower::MAIN).hosts())
     }
 }
 

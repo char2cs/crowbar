@@ -1,8 +1,11 @@
-use gpui::{App, Global, Window};
+use std::collections::HashMap;
+
+use gpui::{App, Global, Window, WindowId};
 use platform::XdndProxy;
 
+#[derive(Default)]
 struct DropRelay {
-    _proxy: XdndProxy,
+    proxies: HashMap<WindowId, XdndProxy>,
 }
 
 impl Global for DropRelay {}
@@ -23,10 +26,25 @@ fn start(
     let webview::ParentWindow::X11(xid) = webview::ParentWindow::from_window(window)? else {
         return Ok(());
     };
-    cx.set_global(DropRelay {
-        _proxy: XdndProxy::install(xid)?,
-    });
+    let proxy = XdndProxy::install(xid)?;
+    let id = window.window_handle().window_id();
+    relays(cx).proxies.insert(id, proxy);
     Ok(())
+}
+
+fn relays(cx: &mut App) -> &mut DropRelay {
+    if !cx.has_global::<DropRelay>() {
+        cx.set_global(DropRelay::default());
+        cx.on_window_closed(forget).detach();
+    }
+    cx.global_mut::<DropRelay>()
+}
+
+fn forget(
+    cx: &mut App,
+    closed: WindowId,
+) {
+    cx.global_mut::<DropRelay>().proxies.remove(&closed);
 }
 
 #[cfg(test)]

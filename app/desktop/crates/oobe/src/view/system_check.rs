@@ -1,6 +1,6 @@
 use gpui::{
     AnyElement, App, Context, Div, FontWeight, IntoElement as _, ParentElement as _, Pixels,
-    Styled as _, div, px, rgb, white,
+    Styled as _, Window, div, px, rgb, white,
 };
 use store::Tool;
 use ui::{FlickerSpinner, StageAction, StagePanel, Surface, Theme};
@@ -51,9 +51,10 @@ impl View {
     fn card(
         &self,
         tool: Tool,
+        window: &Window,
         cx: &App,
     ) -> Div {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         let report = self.source.report(tool);
         let name = div()
             .text_size(NAME_TEXT)
@@ -88,12 +89,15 @@ impl View {
             .child(mark(tool, self.status_of(tool)))
     }
 
-    fn git_note(cx: &mut Context<'_, Self>) -> Div {
+    fn git_note(
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Div {
         let me = cx.entity();
         let again = StageAction::quiet("oobe-recheck", RETRY_LABEL)
             .compact()
             .on_press(move |_, cx| me.update(cx, View::recheck));
-        let danger = Theme::of(cx).palette(Surface::Window).destructive();
+        let danger = Theme::of(window, cx).palette(Surface::Window).destructive();
         div()
             .flex()
             .flex_col()
@@ -106,16 +110,17 @@ impl View {
 
     pub(super) fn system_check(
         &self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> StagePanel {
-        let blocked = self.is_blocked().then(|| Self::git_note(cx));
+        let blocked = self.is_blocked().then(|| Self::git_note(window, cx));
         let cards = div()
             .flex()
             .flex_col()
             .gap(CARDS_GAP)
             .w_full()
             .max_w(CARDS_WIDTH)
-            .children(Tool::ALL.iter().map(|tool| self.card(*tool, cx)))
+            .children(Tool::ALL.iter().map(|tool| self.card(*tool, window, cx)))
             .children(blocked);
         let me = cx.entity();
         let mut proceed = StageAction::primary("oobe-continue", CONTINUE_LABEL)

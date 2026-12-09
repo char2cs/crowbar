@@ -25,7 +25,7 @@ impl RenderOnce for TreeFoot {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = Theme::of(window, cx).palette(Surface::Chrome);
         let selector = format!("{PREFIX}{}", self.project.as_str());
         let id = gpui::ElementId::Name(selector.clone().into());
         let hover = row_hover(&id, window, cx);

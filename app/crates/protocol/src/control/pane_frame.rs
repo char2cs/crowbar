@@ -108,6 +108,10 @@ pub enum PaneFrame {
     ToastClose {
         key: DisplayText,
     },
+    #[serde(rename = "window.move")]
+    WindowMove,
+    #[serde(rename = "window.close")]
+    WindowClose,
 }
 
 #[cfg(test)]
@@ -130,6 +134,8 @@ mod tests {
             r#"{"kind":"document.save"}"#,
             r#"{"kind":"pane.setParams","params":{"threadId":"c1"}}"#,
             r#"{"kind":"pane.setHeight","height":420}"#,
+            r#"{"kind":"window.move"}"#,
+            r#"{"kind":"window.close"}"#,
         ];
         for text in cases {
             let frame: PaneFrame = serde_json::from_str(text).unwrap();

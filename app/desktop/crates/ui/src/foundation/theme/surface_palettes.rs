@@ -110,6 +110,7 @@ mod tests {
     use super::*;
     use crate::foundation::theme::palette::color::hex;
     use crate::foundation::theme::theme_mode::ThemeMode;
+    use crate::foundation::theme::themes::SpaceLook;
     use crate::foundation::theme::vibrancy::Vibrancy;
 
     const ACCENT: u32 = 0x3366_99ff;
@@ -253,7 +254,8 @@ mod tests {
     fn a_crossfade_runs_every_colour_from_the_left_tint_to_the_worn_one() {
         let left = tint(Appearance::Light);
         let worn = SpaceTint::of(hex(0xff00_00ff), Appearance::Dark).with_ink(hex(INK));
-        let between = |progress| light().with_tint(worn).crossfading_from(left, progress);
+        let between =
+            |progress| light().wearing(SpaceLook::new(worn).crossfading_from(left, progress));
         for surface in [Surface::Window, Surface::Chrome] {
             let from = light().with_tint(left).palette(surface);
             let to = light().with_tint(worn).palette(surface);

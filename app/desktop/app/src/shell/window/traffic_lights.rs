@@ -1,12 +1,16 @@
 use gpui::{App, Pixels, Point, Window, point, px};
 
 const TRAFFIC_LIGHT_X: f32 = 12.0;
-const CHROME_ROW_HEIGHT: f32 = 44.0;
+pub(crate) const CHROME_ROW_HEIGHT: f32 = 44.0;
 // PLATFORM: macos draws its standard window buttons fourteen points tall.
 const TRAFFIC_LIGHT_HEIGHT: f32 = 14.0;
 
 pub(crate) fn position() -> Point<Pixels> {
     point(px(TRAFFIC_LIGHT_X), px(top(CHROME_ROW_HEIGHT)))
+}
+
+pub(crate) fn centred_in(row_height: f32) -> Point<Pixels> {
+    point(px(0.0), px(top(row_height) - top(CHROME_ROW_HEIGHT)))
 }
 
 pub(crate) fn follow(
@@ -84,6 +88,16 @@ mod tests {
         }
         let moved = position() + point(px(5.0), px(5.0));
         assert_eq!(placed, [moved, position()]);
+    }
+
+    #[test]
+    fn a_shorter_row_lifts_the_buttons_so_they_stay_centred_in_it() {
+        let cases = [(CHROME_ROW_HEIGHT, 0.0), (42.0, -1.0), (48.0, 2.0)];
+        for (row, lifted) in cases {
+            let at = position() + centred_in(row);
+            assert_eq!(at, point(px(TRAFFIC_LIGHT_X), px(top(row))), "row {row}");
+            assert_eq!(centred_in(row).y, px(lifted), "row {row}");
+        }
     }
 
     #[test]

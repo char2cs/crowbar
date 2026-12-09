@@ -22,6 +22,7 @@ pub use file_chooser::{ChoiceKind, ChooseFiles, FileChoice, FileChooser, FileFil
 pub use focus::modality::Modality;
 pub use focus::modality::hearing::hear;
 pub use focus::window_activity::WindowActivity;
+pub use focus::window_bound::WindowBound;
 pub use icon::{
     Icon, IconName, Logo, MaterialIcon, MaterialTable, ProviderGlyph, Wordmark, assets,
 };
@@ -32,6 +33,7 @@ pub use motion::{
 pub(crate) use motion::{ToggleState, Tween};
 pub(crate) use theme::mix;
 pub use theme::{
-    Appearance, Palette, ScaledText, SpaceTint, Surface, Theme, ThemeMode, Vibrancy, focus_ring,
+    Appearance, Palette, ScaledText, SpaceLook, SpaceTint, Surface, Theme, ThemeMode, Themes,
+    Vibrancy, focus_ring,
 };
 pub use tokens::{font, layer, radius, shadow, spacing, stroke, text_size, timing, tracking};

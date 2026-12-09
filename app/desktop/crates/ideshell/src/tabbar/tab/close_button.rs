@@ -25,10 +25,10 @@ pub(crate) struct CloseButton {
 impl RenderOnce for CloseButton {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = &Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(window, cx).palette(Surface::Window);
         let on_close = self.action;
         let id = format!("strip-close-{}", self.name);
         let button = mark(self.state, self.end, palette)
@@ -131,7 +131,7 @@ mod tests {
     #[gpui::test]
     fn the_button_acts_on_release_not_on_press(cx: &mut TestAppContext) {
         cx.update(|cx| {
-            cx.set_global(Theme::default());
+            Theme::default().install(cx);
             cx.set_global(Motion::default());
         });
         let presses = Rc::new(Cell::new(0));

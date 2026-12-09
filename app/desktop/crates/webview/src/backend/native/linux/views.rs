@@ -9,7 +9,8 @@ use crate::backend::view::browsing_data::BrowsingData;
 use crate::backend::view::view_focus::ViewFocus;
 use crate::backend::view::view_layout::ViewLayout;
 use crate::backend::view::view_lifecycle::ViewLifecycle;
-use crate::error::Result;
+use crate::backend::view::view_parent::ViewParent;
+use crate::error::{Error, Result};
 use crate::view::Color;
 use crate::view::Config;
 use crate::view::Id;
@@ -19,9 +20,12 @@ use crate::view::Visibility;
 
 const CREATE_PATIENCE: Duration = Duration::from_secs(5);
 
-fn answer_settled(reply: &mpsc::Sender<Result<()>>) {
-    if reply.send(Ok(())).is_err() {
-        tracing::debug!("nobody waits for the web views to settle");
+fn reply_with(
+    reply: &mpsc::Sender<Result<()>>,
+    outcome: Result<()>,
+) {
+    if reply.send(outcome).is_err() {
+        tracing::debug!("nobody waits for the answer");
     }
 }
 
@@ -60,7 +64,22 @@ impl ViewLifecycle for GtkPlatform {
 
     fn settle(&self) -> Result<()> {
         let (reply, answer) = mpsc::channel();
-        self.post(move |_| answer_settled(&reply))?;
+        self.post(move |_| reply_with(&reply, Ok(())))?;
+        wait_for(&answer, CREATE_PATIENCE)
+    }
+}
+
+impl ViewParent for GtkPlatform {
+    fn reparent(
+        &self,
+        id: Id,
+        parent: ParentWindow,
+    ) -> Result<()> {
+        let ParentWindow::X11(window) = parent else {
+            return Err(Error::UnsupportedParent("a Linux host needs an X11 window"));
+        };
+        let (reply, answer) = mpsc::channel();
+        self.post(move |state| reply_with(&reply, state.reparent(id, window)))?;
         wait_for(&answer, CREATE_PATIENCE)
     }
 }

@@ -1,6 +1,6 @@
 use gpui::{
-    AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Styled as _,
-    div, px,
+    AnyElement, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Styled as _, div,
+    px,
 };
 use settings::PageGroup;
 use ui::{Surface, Theme, TrackedText};
@@ -21,9 +21,8 @@ pub(super) fn group_heading(
     group: PageGroup,
     width: PaneWidth,
     chip: Option<AnyElement>,
-    cx: &App,
+    theme: &Theme,
 ) -> AnyElement {
-    let theme = Theme::of(cx);
     let palette = theme.palette(Surface::Window);
     let key = group.label().to_lowercase();
     if width == PaneWidth::Narrow {
@@ -57,23 +56,24 @@ pub(super) fn group_heading(
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{App, TestAppContext, Window};
 
     use super::*;
     use crate::test_support::measure;
 
     fn engine_heading(
         width: PaneWidth,
+        window: &Window,
         cx: &App,
     ) -> AnyElement {
-        group_heading(PageGroup::Engine, width, None, cx)
+        group_heading(PageGroup::Engine, width, None, &Theme::of(window, cx))
     }
 
     #[gpui::test]
     fn a_heading_takes_26_below_12_and_a_divider_9_between_6(cx: &mut TestAppContext) {
         const CASES: &[(PaneWidth, f32)] = &[(PaneWidth::Wide, 38.0), (PaneWidth::Narrow, 21.0)];
         for &(width, height) in CASES {
-            let bounds = measure(cx, move |_, cx| engine_heading(width, cx));
+            let bounds = measure(cx, move |window, cx| engine_heading(width, window, cx));
             assert_eq!(f32::from(bounds.size.height), height, "{width:?}");
         }
     }

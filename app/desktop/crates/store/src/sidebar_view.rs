@@ -12,6 +12,7 @@ use sidebar::{
     RowId,
 };
 
+use crate::live::Follower;
 use crate::live::Hub;
 use crate::live::SettingsSlot;
 use crate::{
@@ -23,14 +24,19 @@ use crate::{
 pub struct SidebarView {
     pub(crate) hub: Arc<Hub>,
     pub(crate) settings: SettingsSlot,
+    pub(crate) follower: Follower,
 }
 
 impl SidebarView {
     pub(crate) fn new(
         hub: Arc<Hub>,
-        settings: SettingsSlot,
+        (settings, follower): (SettingsSlot, Follower),
     ) -> Self {
-        Self { hub, settings }
+        Self {
+            hub,
+            settings,
+            follower,
+        }
     }
 }
 
@@ -57,13 +63,13 @@ impl ActiveSpace for SidebarView {
 impl CurrentChat for SidebarView {
     fn current_chat(&self) -> Option<RowId> {
         self.hub
-            .read(|state| state.panels.chat.as_deref().map(RowId::from))
+            .read(|state| state.panels.chat_of(self.follower).map(RowId::from))
     }
 }
 
 impl PaneFocus for SidebarView {
     fn focus(&self) -> Focus {
-        self.hub.read(reads::focus)
+        self.hub.read(|state| reads::focus(state, self.follower))
     }
 
     fn running_agents(&self) -> Vec<sidebar::RunningAgent> {
@@ -102,10 +108,14 @@ mod tests {
     use super::*;
     use crate::test_support::state;
 
+    fn main_view(hub: Arc<Hub>) -> SidebarView {
+        SidebarView::new(hub, (SettingsSlot::default(), Follower::MAIN))
+    }
+
     #[test]
     fn the_view_answers_from_the_shared_state() {
         let (state, _) = state();
-        let view = SidebarView::new(Hub::new(state, Arc::new(|| {})), SettingsSlot::default());
+        let view = main_view(Hub::new(state, Arc::new(|| {})));
         assert_eq!(view.sync_on(&HostId::from("local")), ScopeSync::Ready);
         assert_eq!(view.projects().len(), 1);
         assert!(!view.can_start_terminal_thread());
@@ -115,13 +125,20 @@ mod tests {
     }
 
     #[test]
-    fn the_current_chat_is_the_one_the_panels_follow() {
-        let (state, _) = state();
-        let view = SidebarView::new(Hub::new(state, Arc::new(|| {})), SettingsSlot::default());
+    fn the_current_chat_is_the_one_its_follower_follows() {
+        let (mut state, _) = state();
+        let window = state.panels.add();
+        let hub = Hub::new(state, Arc::new(|| {}));
+        let view = main_view(Arc::clone(&hub));
+        let pip = SidebarView::new(hub, (SettingsSlot::default(), window));
+        pip.hub
+            .edit_view(|state| state.panels.follow(window, Some("hc".into())));
         for chat in [None, Some("t"), Some("hc"), None] {
             view.hub
-                .edit_view(|state| state.panels.follow(chat.map(str::to_owned)));
+                .edit_view(|state| state.panels.follow(Follower::MAIN, chat.map(str::to_owned)));
             assert_eq!(view.current_chat(), chat.map(RowId::from), "{chat:?}");
+            assert_eq!(pip.current_chat(), Some(RowId::from("hc")), "{chat:?}");
         }
+        assert_eq!(pip.focus(), Focus::Workspace);
     }
 }

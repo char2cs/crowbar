@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, Div, ElementId, FontWeight, InteractiveElement, IntoElement, MouseButton,
-    ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled, div, px,
+    ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Command, Host, HostTone, Intent};
 use ui::{Icon, IconName, Palette, Pose, Surface, Theme, radius};
@@ -23,9 +23,10 @@ impl Sidebar {
     pub(super) fn host_tab(
         host: &Host,
         chosen: Pose,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         let id = format!("rail-host-{}", host.id.as_str());
         let glyph = (px(GLYPH.0), px(GLYPH.1));
         let away = host.state.tone() == HostTone::Offline;
@@ -38,8 +39,11 @@ impl Sidebar {
             .into_any_element()
     }
 
-    pub(super) fn add_host_tab(cx: &mut Context<'_, Self>) -> AnyElement {
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+    pub(super) fn add_host_tab(
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         tab_shell("rail-add-host".into(), Pose::Off, palette)
             .on_click(cx.listener(|this, _, window, cx| {
                 this.close_overview(cx);

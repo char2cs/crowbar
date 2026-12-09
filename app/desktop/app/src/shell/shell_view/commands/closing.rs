@@ -62,11 +62,24 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) -> bool {
         if self.unsaved_in(&Closing::Window).is_empty() {
-            self.state.close_web_views();
+            self.close_web_views(cx);
             return true;
         }
         self.enqueue(Closing::Window.into(), cx);
         false
+    }
+
+    fn close_web_views(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let floating = self.state.layout().floating();
+        let docked: Vec<Command> = floating.map(|tab| Command::DockTab { tab }).collect();
+        if !docked.is_empty() {
+            self.state.apply_from_strip(docked);
+            self.refresh(cx);
+        }
+        self.state.close_web_views();
     }
 
     pub(crate) fn request_quit(
@@ -141,7 +154,7 @@ impl ShellView {
         cx.notify();
         let request = unsaved_dialog::native_request(&names);
         let choice = |pressed| Some(ShellRequest::Closing(unsaved_dialog::choice_of(pressed)));
-        self.ask_natively(request, choice);
+        self.ask_natively(self.closing_seat(), request, choice);
     }
 }
 
@@ -153,6 +166,9 @@ mod tests {
     use super::*;
     use crate::panes::kinds::pane_spec::PaneSpec;
     use crate::shell::dialogs::unsaved::close_choice::CloseChoice;
+    use crate::shell::shell_view::pips::test_support::{
+        float, floating_count, tabs, with_two_tabs,
+    };
     use crate::shell::shell_view::tests::{Opened, open_shell, open_started_shell};
     use crate::shell::window::app_menu;
 
@@ -372,5 +388,34 @@ mod tests {
             guard_departed(shell, (close, vec![left]), cx);
         });
         assert_eq!(space_of(&mut opened, &chat).as_deref(), Some("p2"));
+    }
+
+    fn pages_created(opened: &Opened) -> usize {
+        let created = |call: &&webview::Call| matches!(call, webview::Call::Create { .. });
+        opened.mock.calls().iter().filter(created).count()
+    }
+
+    #[gpui::test]
+    fn closing_the_window_docks_a_floating_tab_so_no_page_opens_once_the_pages_closed(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let mut opened = with_two_tabs(cx);
+        let tab = tabs(&opened)[0];
+        let mut pip = float(&mut opened, tab);
+        pip.update(|window, _| window.activate_window());
+        pip.run_until_parked();
+        let closed = opened
+            .shell
+            .update(&mut opened.window, ShellView::allow_window_close);
+        assert!(closed, "nothing unsaved holds the window");
+        let created = pages_created(&opened);
+        opened.window.update(|window, _| window.activate_window());
+        opened.window.run_until_parked();
+        assert_eq!(
+            pages_created(&opened),
+            created,
+            "the main window's activation opened no page"
+        );
+        assert_eq!(floating_count(&opened), 0, "docked before the pages closed");
     }
 }

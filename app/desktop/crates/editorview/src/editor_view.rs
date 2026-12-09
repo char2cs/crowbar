@@ -22,12 +22,12 @@ const TEXT: &str = "editor-text";
 mod access_change;
 mod command;
 mod find;
+mod following;
 mod goto_action;
 mod language;
 pub(crate) mod replay;
 pub(crate) mod reveal;
 mod save;
-mod settings_follow;
 #[cfg(test)]
 pub(crate) mod test_support;
 mod text_area;
@@ -46,7 +46,7 @@ pub struct EditorView {
     _typed: Subscription,
     _replayed: Subscription,
     _document: Subscription,
-    _settings: Subscription,
+    window: ui::WindowBound,
 }
 
 impl EditorView {
@@ -76,8 +76,7 @@ impl EditorView {
         let followed = cx.subscribe(&document, |view, _, event, cx| {
             view.follow_document(*event, cx);
         });
-        let settings = cx.observe_global_in::<Settings>(window, Self::follow_settings);
-        let view = Self {
+        let mut view = Self {
             document,
             state,
             access,
@@ -90,8 +89,9 @@ impl EditorView {
             _typed: typed,
             _replayed: replayed,
             _document: followed,
-            _settings: settings,
+            window: ui::WindowBound::default(),
         };
+        view.follow_window(window, cx);
         view.ask_language_server(cx);
         view
     }
@@ -195,13 +195,16 @@ impl Focusable for EditorView {
 impl Render for EditorView {
     fn render(
         &mut self,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        self.follow_window(window, cx);
         let caret = self.caret(cx);
-        let actions = self.toolbar_actions(cx);
-        let rich_view = self.rich_view_button(cx);
-        let toolbar = self.toolbar.element(caret, (actions, rich_view), cx);
+        let actions = self.toolbar_actions(window, cx);
+        let rich_view = self.rich_view_button(window, cx);
+        let toolbar = self
+            .toolbar
+            .element(caret, (actions, rich_view), (window, cx));
         let root = div()
             .size_full()
             .flex()
@@ -209,7 +212,7 @@ impl Render for EditorView {
             .key_context(CONTEXT)
             .on_action(cx.listener(Self::save));
         let root = Self::command_actions(root, cx).on_action(cx.listener(Self::go_to_line));
-        let text = self.text_area(cx);
+        let text = self.text_area(window, cx);
         root.child(toolbar).child(
             div()
                 .debug_selector(|| BODY.to_owned())
@@ -234,7 +237,7 @@ fn editor_state(
         .language(highlight_name::of(language))
         .context_menu(false);
     state.set_value(text, window, cx);
-    settings_follow::apply(&mut state, &Settings::of(cx), (window, cx));
+    following::apply(&mut state, &Settings::of(cx), (window, cx));
     state
 }
 

@@ -1,19 +1,32 @@
+use gtk::gdk;
+use gtk::glib::Cast as _;
 use gtk::prelude::WidgetExt as _;
-use wry::WebViewExtUnix;
 use wry::dpi::{LogicalPosition, LogicalSize, PhysicalPosition, PhysicalSize};
+use wry::{WebView, WebViewExtUnix};
 
 use platform::{Card, PageCut, Rounded};
 
 use crate::backend::native::linux::gtk_state::GtkState;
 use crate::backend::native::linux::gtk_state::live_view::LiveView;
 use crate::backend::view::view_capture::Revealed;
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::view::Bounds;
 use crate::view::Corners;
 use crate::view::Id;
 use crate::view::Visibility;
 
 const CUT_RADIUS: f64 = 8.0;
+const NO_CONTAINER: &str = "the web view sits in no X11 window of its own";
+
+fn container_of(view: &WebView) -> Result<u32> {
+    let container = view
+        .webview()
+        .toplevel()
+        .and_then(|top| top.window())
+        .and_then(|window| window.downcast::<gdkx11::X11Window>().ok())
+        .and_then(|window| u32::try_from(window.xid()).ok());
+    container.ok_or(Error::UnsupportedParent(NO_CONTAINER))
+}
 
 impl GtkState {
     pub(crate) fn set_cutout(
@@ -34,6 +47,19 @@ impl GtkState {
     ) -> Result<()> {
         let live = self.live(id)?;
         self.reshape(live, || live.corners.set(corners))
+    }
+
+    pub(crate) fn reparent(
+        &self,
+        id: Id,
+        parent: u32,
+    ) -> Result<()> {
+        let live = self.live(id)?;
+        let container = container_of(&live.view)?;
+        gdk::Display::default().iter().for_each(gdk::Display::sync);
+        self.pages.move_to(container, parent)?;
+        live.parent.set(parent);
+        Ok(())
     }
 
     pub(crate) fn reveal(
@@ -68,7 +94,7 @@ impl GtkState {
         }
         Ok(self
             .page_shape()
-            .cut((live.page_window, live.parent), now)?)
+            .cut((live.page_window, live.parent.get()), now)?)
     }
 }
 

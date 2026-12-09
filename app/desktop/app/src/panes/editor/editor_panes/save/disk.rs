@@ -155,7 +155,7 @@ mod tests {
         documents.loading("c1");
         documents.holding(PATH, TEXT);
         let (panes, heard) = panes_over(&documents);
-        panes.follow(&layout_with(json!({"path": PATH})), "");
+        panes.follow(&layout_with(json!({"path": PATH})), None);
         landed(&panes, &heard);
         let (view, window) = shown_in(&panes, cx);
         documents.holding(PATH, "changed\n");
@@ -195,7 +195,7 @@ mod tests {
         documents.loading("c1");
         documents.holding(PATH, TEXT);
         let (panes, heard) = panes_over(&documents);
-        panes.follow(&layout_with(json!({"path": PATH})), "");
+        panes.follow(&layout_with(json!({"path": PATH})), None);
         landed(&panes, &heard);
         documents.holding(PATH, "changed\n");
         cx.update(|cx| panes.disk_changed(("w1", Some(PATH)), cx));

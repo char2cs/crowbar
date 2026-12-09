@@ -59,7 +59,7 @@ impl SettingsPanes {
     pub(crate) fn follow(
         &self,
         layout: &Layout,
-        space: &str,
+        focused: Option<&PaneId>,
     ) {
         let mut views = self.views.borrow_mut();
         let open = settings_in(layout);
@@ -70,7 +70,7 @@ impl SettingsPanes {
         self.asked
             .borrow_mut()
             .retain(|pane, _| views.contains_key(pane));
-        let focused = layout.showing(space).and_then(Tab::focused).cloned();
+        let focused = focused.cloned();
         if self.focused.replace(focused.clone()) != focused {
             *self.taking.borrow_mut() = focused.filter(|pane| views.contains_key(pane));
         }
@@ -214,7 +214,7 @@ mod tests {
         let built = Rc::new(Cell::new(0));
         let panes = SettingsPanes::new(counting(&built));
         let pane = PaneId::new("s1").unwrap();
-        panes.follow(&holding_settings(&pane), "");
+        panes.follow(&holding_settings(&pane), None);
         assert_eq!((panes.contains(&pane), built.get()), (true, 0));
         let first = cx.update(|window, cx| panes.view(&pane, window, cx));
         let second = cx.update(|window, cx| panes.view(&pane, window, cx));
@@ -223,7 +223,7 @@ mod tests {
             second.map(|view| view.entity_id())
         );
         assert_eq!(built.get(), 1);
-        panes.follow(&Layout::default(), "");
+        panes.follow(&Layout::default(), None);
         assert!(!panes.contains(&pane));
         assert!(
             cx.update(|window, cx| panes.view(&pane, window, cx))

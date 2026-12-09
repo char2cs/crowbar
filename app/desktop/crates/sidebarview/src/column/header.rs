@@ -23,15 +23,7 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let side = self.panel.side();
-        let shown = self.shown_spaces(cx);
-        let named: Vec<ProjectId> = shown.iter().map(|(id, _)| id.clone()).collect();
-        let marks = space_marks::capacity(
-            self.live_width(Self::container_width(window))
-                .max(self.panel.preferred()),
-            leading_padding(side, self.corner_taken()),
-        );
-        let spaces = self.data.projects_among(marks + 1, &named);
-        div()
+        let strip = div()
             .debug_selector(|| "sidebar-header".into())
             .flex()
             .flex_none()
@@ -43,8 +35,20 @@ impl Sidebar {
             .window_control_area(WindowControlArea::Drag)
             .pl(px(leading_padding(side, self.corner_taken())))
             .pr(px(PADDING))
-            .when(side == DockSide::Right, Styled::flex_row_reverse)
-            .child(self.space_button(&spaces, shown, cx))
+            .when(side == DockSide::Right, Styled::flex_row_reverse);
+        if !self.scope.is_window_wide() {
+            return strip.into_any_element();
+        }
+        let shown = self.shown_spaces(cx);
+        let named: Vec<ProjectId> = shown.iter().map(|(id, _)| id.clone()).collect();
+        let marks = space_marks::capacity(
+            self.live_width(Self::container_width(window))
+                .max(self.panel.preferred()),
+            leading_padding(side, self.corner_taken()),
+        );
+        let spaces = self.data.projects_among(marks + 1, &named);
+        strip
+            .child(self.space_button(&spaces, shown, (window, cx)))
             .child(div().flex_1())
             .child(self.space_marks(&spaces, marks, (window, cx)))
             .into_any_element()
@@ -107,6 +111,17 @@ mod tests {
         sidebar.update(cx, |_, cx| cx.notify());
         cx.run_until_parked();
         assert_eq!(recorder.projects_listed() - lists, 1);
+    }
+
+    #[gpui::test]
+    fn a_chat_header_keeps_the_window_strip_without_any_space(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open_chat(cx, DemoShell::rich());
+        sidebar.update_in(cx, Sidebar::toggle);
+        cx.run_until_parked();
+        assert_eq!(bounds(cx, "sidebar-header").size.height, px(44.0));
+        let spaces = ["space-button", "space-quick-website"].map(|part| cx.debug_bounds(part));
+        assert_eq!(spaces, [None, None]);
+        assert_eq!(recorder.projects_listed(), 0);
     }
 
     #[gpui::test]

@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     App, InteractiveElement as _, IntoElement, ParentElement, StatefulInteractiveElement as _,
-    Styled, div,
+    Styled, Window, div,
 };
 use settings::{Action, ButtonFace, ButtonSpec};
 use ui::{Button, ButtonSize, ButtonVariant, ScaledText, Surface, Theme, radius};
@@ -15,17 +15,18 @@ use crate::intent::Intent;
 pub(crate) fn button_block(
     frame: &Frame<'_>,
     spec: &ButtonSpec,
+    window: &Window,
     cx: &App,
 ) -> Option<impl IntoElement> {
     if matches!(spec.action(), Action::ResetOverrides(_)) && !frame.state.has_custom_chords() {
         return None;
     }
     let button = match spec.face() {
-        ButtonFace::Label => label_button(frame, spec, cx).into_any_element(),
+        ButtonFace::Label => label_button(frame, spec, window, cx).into_any_element(),
         _ => outline_button(frame, spec).into_any_element(),
     };
     let label = spec.label().to_owned();
-    let note = spec.note().map(|text| help_line(text, &label, cx));
+    let note = spec.note().map(|text| help_line(text, &label, window, cx));
     Some(
         div()
             .flex()
@@ -63,9 +64,10 @@ fn outline_button(
 fn label_button(
     frame: &Frame<'_>,
     spec: &ButtonSpec,
+    window: &Window,
     cx: &App,
 ) -> impl IntoElement {
-    let theme = Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let palette = theme.palette(Surface::Window);
     div()
         .id(element_id("block", spec.label()))
@@ -78,7 +80,7 @@ fn label_button(
         .border_color(palette.border())
         .cursor_pointer()
         .font_family(theme.ui_family())
-        .text_size(ScaledText::Sm.size(theme))
+        .text_size(ScaledText::Sm.size(&theme))
         .text_color(palette.foreground())
         .on_click(frame.sink.send(Intent::Button(spec.clone())))
         .child(spec.label().to_owned())
@@ -87,14 +89,15 @@ fn label_button(
 fn help_line(
     text: &str,
     label: &str,
+    window: &Window,
     cx: &App,
 ) -> gpui::Div {
-    let theme = Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let selector = format!("button-note-{label}");
     div()
         .debug_selector(move || selector)
         .font_family(theme.ui_family())
-        .text_size(ScaledText::Xs.size(theme))
+        .text_size(ScaledText::Xs.size(&theme))
         .text_color(theme.palette(Surface::Window).muted_foreground())
         .child(text.to_owned())
 }

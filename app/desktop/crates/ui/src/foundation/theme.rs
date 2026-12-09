@@ -1,5 +1,4 @@
 mod appearance;
-mod color_mix;
 mod focus_ring;
 mod palette;
 mod scaled_text;
@@ -8,20 +7,20 @@ mod space_tint;
 mod surface;
 mod surface_palettes;
 mod theme_mode;
+mod themes;
 mod vibrancy;
 mod with;
 
 pub use appearance::Appearance;
-pub(crate) use color_mix::mix;
 pub use focus_ring::focus_ring;
 pub use palette::Palette;
+pub(crate) use palette::color_mix::mix;
 pub use scaled_text::ScaledText;
 pub use space_tint::SpaceTint;
 pub use surface::Surface;
 pub use theme_mode::ThemeMode;
+pub use themes::{SpaceLook, Themes};
 pub use vibrancy::Vibrancy;
-
-use gpui::{App, Global};
 
 use crate::foundation::tokens::font::{HEADING_FAMILY, MONO_FAMILY, UI_FAMILY};
 
@@ -37,8 +36,6 @@ pub struct Theme {
     pub(crate) heading_family: Option<&'static str>,
     pub(crate) mono_family: Option<&'static str>,
 }
-
-impl Global for Theme {}
 
 impl Default for Theme {
     fn default() -> Self {
@@ -57,18 +54,6 @@ impl Default for Theme {
 }
 
 impl Theme {
-    pub fn of(cx: &App) -> &Self {
-        cx.global::<Self>()
-    }
-
-    pub fn install(
-        self,
-        cx: &mut App,
-    ) {
-        cx.set_global(self);
-        cx.refresh_windows();
-    }
-
     pub fn tint(&self) -> Option<SpaceTint> {
         self.tint
     }

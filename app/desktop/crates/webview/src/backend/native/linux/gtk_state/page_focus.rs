@@ -1,5 +1,6 @@
 use gtk::gdk;
 use gtk::gdk::EventMask;
+use gtk::gdk::prelude::SeatExt as _;
 use gtk::glib::prelude::ObjectExt as _;
 use gtk::prelude::WidgetExt as _;
 use platform::FocusChange;
@@ -27,7 +28,7 @@ pub(crate) fn follow(
 ) {
     let (owner, signal) = match change {
         FocusChange::Gained(window) => (window, FOCUS_IN),
-        FocusChange::Lost(_) => (NOBODY, FOCUS_OUT),
+        FocusChange::Lost(_) | FocusChange::Closed(_) => (NOBODY, FOCUS_OUT),
     };
     give_keys([live], owner);
     show_focus(live, signal);
@@ -63,6 +64,23 @@ fn show_focus(
     };
     let event = gdk::Event::new(gdk::EventType::FocusChange);
     toplevel.emit_by_name::<bool>(signal, &[&event]);
+}
+
+pub(crate) fn drag_window(live: &LiveView) {
+    release_the_press_grab_so_the_window_manager_can_take_the_pointer();
+    if let Err(error) = platform::move_with_pointer(live.parent.get()) {
+        tracing::warn!(%error, "the window manager refused a window move");
+    }
+}
+
+fn release_the_press_grab_so_the_window_manager_can_take_the_pointer() {
+    let Some(display) = gdk::Display::default() else {
+        return;
+    };
+    if let Some(seat) = display.default_seat() {
+        seat.ungrab();
+    }
+    display.flush();
 }
 
 #[cfg(test)]

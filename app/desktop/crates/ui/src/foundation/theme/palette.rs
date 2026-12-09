@@ -1,9 +1,10 @@
 use gpui::{Hsla, Rgba};
 
 use crate::foundation::theme::appearance::Appearance;
-use crate::foundation::theme::color_mix::mix;
+use crate::foundation::theme::palette::color_mix::mix;
 
 pub(crate) mod color;
+pub(crate) mod color_mix;
 mod dark;
 mod light;
 

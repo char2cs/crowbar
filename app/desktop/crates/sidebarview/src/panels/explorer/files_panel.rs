@@ -51,19 +51,19 @@ impl Sidebar {
     ) -> AnyElement {
         let phase = self.data.folder_phase();
         if phase == FolderPhase::NoFolder {
-            return panel_message(empty_message(phase), cx);
+            return panel_message(empty_message(phase), window, cx);
         }
         let list = self.file_list();
         if list.listed == 0 {
-            return panel_message(empty_message(phase), cx);
+            return panel_message(empty_message(phase), window, cx);
         }
         if list.rows.is_empty() {
-            return self.panel_frame(panel_message(NO_MATCH, cx), cx);
+            return self.panel_frame(panel_message(NO_MATCH, window, cx), cx);
         }
         let context = self.files_context(&list, window, cx);
         let root_menu = file_menu(&root_entry(), &context.scope, &context.handler);
         let strip = Self::root_strip(root_menu, cx);
-        let stack = self.sticky_stack(&context, &list, (ground, cx));
+        let stack = self.sticky_stack(&context, &list, (window, cx));
         let covered = stack.as_ref().map_or(Pixels::ZERO, |(_, height)| *height);
         let extents = Extents::Uniform {
             pitch: context.look.height,
@@ -79,9 +79,9 @@ impl Sidebar {
             .child(strip);
         let list = BeneathStack::new(list, &self.scrolls.files, covered);
         let scroll = ScrollArea::new("files-scroll", &self.scrolls.files, list);
-        let stack = stack.map(|(stack, _)| stack);
+        let stack = stack.map(|(stack, _)| stack.bg(ground));
         let body = div().relative().size_full().child(scroll).children(stack);
-        let body = self.file_drop_area(body, cx);
+        let body = self.file_drop_area(body, window, cx);
         self.scroll_files_edge(window);
         self.panel_frame(body.into_any_element(), cx)
     }
@@ -110,7 +110,7 @@ impl Sidebar {
         &self,
         context: &FilesContext,
         list: &FileList,
-        (ground, cx): (Hsla, &App),
+        (window, cx): (&Window, &App),
     ) -> Option<(gpui::Div, Pixels)> {
         let scrolled = -f32::from(self.scrolls.files.offset().y) - f32::from(SPACE_XS);
         let top = top_row(scrolled, (context.look.height, list.len()));
@@ -118,7 +118,7 @@ impl Sidebar {
         if stuck.is_empty() {
             return None;
         }
-        let palette = ui::Theme::of(cx).palette(ui::Surface::Chrome);
+        let palette = ui::Theme::of(window, cx).palette(ui::Surface::Chrome);
         let stack = div()
             .absolute()
             .top_0()
@@ -128,7 +128,6 @@ impl Sidebar {
         let rule = palette.border().opacity(STACK_RULE_ALPHA);
         let height = px(context.look.height) * stuck.len() + stroke::HAIRLINE;
         let stack = stack
-            .bg(ground)
             .border_b(stroke::HAIRLINE)
             .border_color(rule)
             .children(stuck);

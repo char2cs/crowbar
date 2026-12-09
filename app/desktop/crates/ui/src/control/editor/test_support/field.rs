@@ -26,7 +26,7 @@ impl Render for Counted {
 
 pub(crate) fn install(cx: &mut TestAppContext) {
     cx.update(|cx| {
-        cx.set_global(Theme::default());
+        Theme::default().install(cx);
         cx.set_global(Motion::default());
         cx.bind_keys(crate::control::editor::text_input::bindings());
     });

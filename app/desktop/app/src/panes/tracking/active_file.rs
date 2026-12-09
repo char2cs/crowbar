@@ -7,7 +7,14 @@ pub(crate) fn active_file(
     layout: &Layout,
     space: &str,
 ) -> Option<String> {
-    let group = focused_group(layout.showing(space)?)?;
+    active_file_of(layout, layout.showing(space)?)
+}
+
+pub(crate) fn active_file_of(
+    layout: &Layout,
+    tab: &layout::Tab,
+) -> Option<String> {
+    let group = focused_group(tab)?;
     let instance = layout.pane(group.active_tab()?)?;
     tab_looks::file_path(instance)
 }

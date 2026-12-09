@@ -46,7 +46,7 @@ impl ShellView {
         space: &str,
     ) {
         let select = sidebar::Command::SelectProject(space.into());
-        if let Err(error) = self.data.commands().dispatch(select) {
+        if let Err(error) = self.data.commands(store::Follower::MAIN).dispatch(select) {
             return tracing::warn!(%error, "the switch to the tab's space was refused");
         }
         space.clone_into(&mut self.followed.chosen);

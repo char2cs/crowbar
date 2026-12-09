@@ -5,6 +5,7 @@ pub(crate) use window_pull::WindowPull;
 use std::rc::Rc;
 
 use gpui::{App, DispatchPhase, MouseButton, MouseDownEvent, MouseMoveEvent, Window};
+use sidebar::Scope;
 
 pub(crate) type Pull = Rc<dyn Fn(WindowPull, &mut Window)>;
 
@@ -26,12 +27,12 @@ impl WindowGrip {
     pub(crate) fn press(
         &mut self,
         event: &MouseDownEvent,
-        window: &mut Window,
+        (window, scope): (&mut Window, Scope),
     ) {
         if window.default_prevented() {
             return;
         }
-        self.held = event.click_count < 2;
+        self.held = event.click_count < 2 || !scope.is_window_wide();
         if !self.held {
             (self.pull)(WindowPull::Zoom, window);
         }
@@ -108,15 +109,31 @@ mod tests {
         let held = moved(Some(MouseButton::Left));
         cx.add_empty_window().update(|window, cx| {
             window.dispatch_event(PlatformInput::MouseMove(moved(None)), cx);
-            grip.press(&down(1), window);
+            grip.press(&down(1), (window, Scope::Window));
             grip.travel(&held, window);
             grip.travel(&held, window);
-            grip.press(&down(1), window);
+            grip.press(&down(1), (window, Scope::Window));
             grip.travel(&moved(None), window);
             grip.travel(&held, window);
-            grip.press(&down(2), window);
+            grip.press(&down(2), (window, Scope::Window));
             grip.travel(&held, window);
         });
         assert_eq!(pulls.take(), [WindowPull::Move, WindowPull::Zoom]);
+    }
+
+    #[gpui::test]
+    fn a_window_that_does_not_zoom_moves_on_a_second_click_too(cx: &mut TestAppContext) {
+        let pulls: Rc<RefCell<Vec<WindowPull>>> = Rc::default();
+        let seen = Rc::clone(&pulls);
+        let mut grip = WindowGrip {
+            pull: Rc::new(move |pull, _| seen.borrow_mut().push(pull)),
+            ..WindowGrip::default()
+        };
+        cx.add_empty_window().update(|window, cx| {
+            window.dispatch_event(PlatformInput::MouseMove(moved(None)), cx);
+            grip.press(&down(2), (window, Scope::Chat));
+            grip.travel(&moved(Some(MouseButton::Left)), window);
+        });
+        assert_eq!(pulls.take(), [WindowPull::Move]);
     }
 }

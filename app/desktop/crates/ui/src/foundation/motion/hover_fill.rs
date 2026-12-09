@@ -118,7 +118,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) -> Option<bool> {
         cx.update(|cx| {
-            cx.set_global(Theme::default());
+            Theme::default().install(cx);
             cx.set_global(Motion::default());
         });
         let (view, cx) = cx.add_window_view(move |_, _| Probe { state: None, line });
@@ -152,7 +152,7 @@ mod tests {
     #[gpui::test]
     fn the_pointer_leaving_the_window_fades_the_fill_out(cx: &mut TestAppContext) {
         cx.update(|cx| {
-            cx.set_global(Theme::default());
+            Theme::default().install(cx);
             cx.set_global(Motion::default());
         });
         let (view, cx) = cx.add_window_view(|_, _| Probe {

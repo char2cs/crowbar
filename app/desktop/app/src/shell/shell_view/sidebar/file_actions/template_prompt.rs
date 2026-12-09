@@ -6,6 +6,7 @@ use super::template_request::TemplateRequest;
 use crate::shell::dialogs::file_prompt::FilePrompt;
 use crate::shell::dialogs::pending_file::PendingFile;
 use crate::shell::dialogs::prompt_event::PromptEvent;
+use crate::shell::shell_state::host::seat::Seat;
 use crate::shell::shell_view::sidebar::file_reply;
 
 impl ShellView {
@@ -23,7 +24,7 @@ impl ShellView {
         let (done, reply) = file_reply::channel();
         let made = self
             .data
-            .commands()
+            .commands(self.follower_of(self.seat_of_window(window)))
             .create_env_template((source, target), overwrite, done);
         if let Err(error) = made {
             return self.fail(error.to_string(), cx);
@@ -39,9 +40,25 @@ impl ShellView {
         Self::when_answered(reply, then, (window, cx));
     }
 
-    pub(in crate::shell::shell_view) fn prompt_layer(&self) -> Option<gpui::Div> {
-        let prompt = self.file_prompt.clone()?;
-        Some(gpui::div().absolute().size_full().child(prompt))
+    pub(in crate::shell::shell_view) fn prompt_seats(&self) -> Vec<Seat> {
+        let named = self
+            .name_prompt
+            .as_ref()
+            .map(|(pane, _)| self.seat_of_pane(pane));
+        let filed = self.file_prompt.as_ref().map(|(seat, _)| *seat);
+        named.into_iter().chain(filed).collect()
+    }
+
+    pub(in crate::shell::shell_view) fn prompt_layers(
+        &self,
+        seat: Seat,
+    ) -> Vec<gpui::Div> {
+        let filed = self.file_prompt.as_ref().filter(|(at, _)| *at == seat);
+        let filed = filed.map(|(_, prompt)| layer(prompt.clone()));
+        let named = self.name_prompt.as_ref();
+        let named = named.filter(|(pane, _)| self.seat_of_pane(pane) == seat);
+        let named = named.map(|(_, prompt)| layer(prompt.clone()));
+        filed.into_iter().chain(named).collect()
     }
 
     fn ask_if(
@@ -71,7 +88,7 @@ impl ShellView {
                 this.on_file_prompt(event, window, cx);
             }),
         );
-        self.file_prompt = Some(prompt);
+        self.file_prompt = Some((self.seat_of_window(window), prompt));
         cx.notify();
     }
 
@@ -87,13 +104,17 @@ impl ShellView {
             return;
         };
         match pending {
-            PendingFile::OpenAll(files) => self.open_each(files, cx),
+            PendingFile::OpenAll(files) => self.open_each((self.seat_of_window(window), files), cx),
             PendingFile::Overwrite { path, target } => {
                 let request = TemplateRequest::replacing(path, target);
                 self.make_env_template(&request, window, cx);
             },
         }
     }
+}
+
+fn layer(view: impl gpui::IntoElement) -> gpui::Div {
+    gpui::div().absolute().size_full().child(view)
 }
 
 fn confirmation_for(

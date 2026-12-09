@@ -11,8 +11,6 @@ pub enum Mode {
 }
 
 impl Mode {
-    pub const ALL: [Self; 3] = [Self::Chats, Self::Files, Self::Changes];
-
     pub fn index(self) -> usize {
         match self {
             Self::Chats => 0,
@@ -21,7 +19,7 @@ impl Mode {
         }
     }
 
-    pub fn is_available(
+    pub(crate) fn is_available(
         self,
         focus: Focus,
     ) -> bool {
@@ -32,18 +30,7 @@ impl Mode {
         }
     }
 
-    #[must_use]
-    pub fn shown(
-        self,
-        focus: Focus,
-    ) -> Self {
-        if self.is_available(focus) {
-            return self;
-        }
-        Self::Chats
-    }
-
-    pub fn is_listed(
+    pub(crate) fn is_listed(
         self,
         focus: Focus,
     ) -> bool {
@@ -71,17 +58,6 @@ mod tests {
                 "{mode:?} with {focus:?}"
             );
         }
-    }
-
-    #[test]
-    fn an_unavailable_choice_falls_back_to_chats_without_being_forgotten() {
-        let chosen = Mode::Changes;
-        assert_eq!(chosen.shown(Focus::Nothing), Mode::Chats, "fallback");
-        assert_eq!(
-            chosen.shown(Focus::Repository),
-            Mode::Changes,
-            "back when available"
-        );
     }
 
     #[test]

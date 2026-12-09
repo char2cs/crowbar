@@ -142,9 +142,10 @@ fn shadows(ring: Hsla) -> Vec<BoxShadow> {
 
 fn card(
     at: Bounds<Pixels>,
+    window: &Window,
     cx: &gpui::App,
 ) -> Div {
-    let palette = Theme::of(cx).palette(Surface::Window);
+    let palette = Theme::of(window, cx).palette(Surface::Window);
     div()
         .debug_selector(|| "new-thread-card".into())
         .absolute()
@@ -171,7 +172,7 @@ impl Render for NewThreadModal {
             .size_full()
             .bg(rgba(SCRIM))
             .on_mouse_down(MouseButton::Left, dismiss)
-            .child(card(at, cx))
+            .child(card(at, window, cx))
     }
 }
 

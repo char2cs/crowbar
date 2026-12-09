@@ -37,10 +37,14 @@ mod tests {
     #[tokio::test]
     async fn visiting_reads_no_tree_again_and_an_unlisted_space_is_not_shown() {
         let data = local_store(1);
-        let listed = data.view().revision();
+        let listed = data.view(crate::live::Follower::MAIN).revision();
         data.visit(Some("gone"));
-        data.focus_chat(Some("t"));
-        assert_eq!(data.view().revision(), listed, "no tree to read again");
+        data.follow(crate::live::Follower::MAIN, Some("t"));
+        assert_eq!(
+            data.view(crate::live::Follower::MAIN).revision(),
+            listed,
+            "no tree to read again"
+        );
         assert_eq!(data.visited_project(), None);
         assert_eq!(data.active_project(), data.chosen_project());
     }

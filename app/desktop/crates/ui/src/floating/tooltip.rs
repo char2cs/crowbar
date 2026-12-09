@@ -158,7 +158,7 @@ impl RenderOnce for Tooltip {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let theme = *Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let keyboard_focused = self.keyboard_focused(window, cx);
         let hover_state = hover::track(&self.id, Pose::Off, window, cx);
         let entry =

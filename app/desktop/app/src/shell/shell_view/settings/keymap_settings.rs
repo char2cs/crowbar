@@ -61,7 +61,8 @@ impl ShellView {
         window: &Window,
         cx: &App,
     ) -> Vec<ContextualCommand> {
-        let drawer = self.sidebar.read(cx).is_drawer_open(window);
+        let seat = self.seat_of_window(window);
+        let drawer = self.sidebar_of(seat).read(cx).is_drawer_open(window);
         [
             (ContextualCommand::DismissDrawer, drawer),
             (ContextualCommand::Search, !self.modal_open(cx)),
@@ -76,6 +77,9 @@ impl ShellView {
         window: &Window,
         cx: &App,
     ) {
+        if self.seat_of_window(window) != self.state.seat() {
+            return;
+        }
         let live = self.live_contextual(window, cx);
         self.state.set_keybindings(self.keymap.forwarded(&live));
     }
@@ -89,14 +93,13 @@ impl ShellView {
         if self.gated(cx) || !self.live_contextual(window, cx).contains(&command) {
             return;
         }
+        let sidebar = self.sidebar_of(self.seat_of_window(window)).clone();
         match command {
             ContextualCommand::DismissDrawer => {
-                self.sidebar
-                    .update(cx, sidebarview::Sidebar::dismiss_drawer);
+                sidebar.update(cx, sidebarview::Sidebar::dismiss_drawer);
             },
             ContextualCommand::Search => {
-                self.sidebar
-                    .update(cx, |sidebar, cx| sidebar.search(window, cx));
+                sidebar.update(cx, |sidebar, cx| sidebar.search(window, cx));
             },
         }
     }
@@ -137,8 +140,9 @@ mod tests {
     use settings::Write as _;
 
     use super::*;
-    use crate::shell::shell_view::test_support::with_terminal;
-    use crate::shell::shell_view::tests::Opened;
+    use crate::shell::shell_view::pips::test_support::{float, tabs, with_two_tabs};
+    use crate::shell::shell_view::test_support::{keys_of, with_terminal};
+    use crate::shell::shell_view::tests::{Opened, register_chat};
 
     fn press(chord_key: &str) -> Keystroke {
         Keystroke {
@@ -186,7 +190,9 @@ mod tests {
     fn an_open_ide_menu_redraws_its_hints_when_a_chord_is_unbound(cx: &mut TestAppContext) {
         let (mut opened, _) = with_terminal(cx);
         let shell = opened.shell.clone();
-        shell.update_in(&mut opened.window, |shell, _, cx| shell.show_ide_menu(cx));
+        shell.update_in(&mut opened.window, |shell, _, cx| {
+            shell.show_ide_menu(crate::shell::shell_state::host::seat::Seat::Main, cx);
+        });
         opened.window.run_until_parked();
         let hint = |opened: &mut Opened| {
             let hint = opened.window.debug_bounds("ide-menu-hint-Terminal");
@@ -231,6 +237,63 @@ mod tests {
             shell.ask_rename((&terminal, "shell"), window, cx);
         });
         assert!(!search_is_live(&mut opened), "a prompt covers the shell");
+    }
+
+    fn forwarded(
+        opened: &Opened,
+        binding: &str,
+    ) -> bool {
+        let told = opened
+            .mock
+            .calls()
+            .into_iter()
+            .rev()
+            .find_map(|call| match call {
+                webview::Call::Eval { script, .. } if script.contains("keybindings") => {
+                    Some(script)
+                },
+                _ => None,
+            });
+        told.is_some_and(|script| script.contains(binding))
+    }
+
+    fn escape_forwarded(opened: &Opened) -> bool {
+        forwarded(opened, "sidebar.dismissDrawer")
+    }
+
+    fn activate(window: &mut gpui::VisualTestContext) {
+        window.update(|window, _| window.activate_window());
+        window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn pages_hear_escape_while_the_window_with_the_keyboard_shows_a_drawer(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = with_two_tabs(cx);
+        register_chat(&mut opened);
+        let tab = tabs(&opened)[0];
+        let mut pip = float(&mut opened, tab);
+        activate(&mut pip);
+        pip.simulate_keystrokes(&keys_of(ShellCommand::ToggleSidebar));
+        pip.run_until_parked();
+        assert!(escape_forwarded(&opened), "the floating drawer opened");
+        activate(&mut opened.window);
+        assert!(!escape_forwarded(&opened), "the main window has none");
+        activate(&mut pip);
+        assert!(escape_forwarded(&opened), "back in the floating window");
+        let rebound = BTreeMap::from([("tabs.new".to_owned(), "mod+k".to_owned())]);
+        opened.shell.update(&mut opened.window, |shell, _| {
+            let backend = shell.settings_backend().expect("settings");
+            let key = Key::new(KEYBINDING_OVERRIDES);
+            backend.set(&key, Value::Map(rebound)).expect("stored");
+        });
+        opened.window.run_until_parked();
+        assert!(forwarded(&opened, "mod+k"), "the new chord reached pages");
+        assert!(escape_forwarded(&opened), "judged by the floating window");
+        pip.simulate_resize(gpui::size(gpui::px(1200.0), gpui::px(700.0)));
+        pip.run_until_parked();
+        assert!(!escape_forwarded(&opened), "wide enough to dock the panel");
     }
 
     #[test]

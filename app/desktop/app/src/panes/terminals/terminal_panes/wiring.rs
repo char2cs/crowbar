@@ -110,9 +110,7 @@ mod tests {
         let panes = idle_terminals_into(ids, requests);
         let (_root, cx) = cx.add_window_view(|_, _| gpui::Empty);
         let pane = PaneId::new("t1").unwrap();
-        let view = cx
-            .update(|window, cx| panes.view(&pane, window, cx))
-            .unwrap();
+        let view = cx.update(|_, cx| panes.view(&pane, cx)).unwrap();
         let event = terminalview::Event::OpenFile {
             path: "src/a.rs".into(),
             line: None,

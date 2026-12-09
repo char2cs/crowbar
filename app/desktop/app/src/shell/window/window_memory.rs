@@ -107,7 +107,7 @@ fn window_bounds(placement: &Placement) -> WindowBounds {
 }
 
 // PLATFORM: macos the blur behind the window shows only through a see-through one.
-const fn background() -> WindowBackgroundAppearance {
+pub(crate) const fn background() -> WindowBackgroundAppearance {
     if cfg!(target_os = "macos") {
         return WindowBackgroundAppearance::Transparent;
     }
@@ -116,7 +116,7 @@ const fn background() -> WindowBackgroundAppearance {
 
 const MAC_OVERLAY: bool = cfg!(target_os = "macos");
 // PLATFORM: macos overlays the title bar; Linux keeps the system frame.
-fn titlebar() -> TitlebarOptions {
+pub(crate) fn titlebar() -> TitlebarOptions {
     TitlebarOptions {
         title: Some(SharedString::from(WINDOW_TITLE)),
         appears_transparent: MAC_OVERLAY,

@@ -102,4 +102,7 @@ pub enum HostEvent {
         pane: PaneId,
         paths: Vec<PathBuf>,
     },
+    WindowCloseAsked {
+        pane: PaneId,
+    },
 }

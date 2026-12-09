@@ -9,10 +9,10 @@ use gpui::{
 };
 use keymap::Keymap;
 use layoutview::{ChromeContext, LayoutView};
-use panehost::Overlays;
+use panehost::{Overlays, PaneWindow};
 use sidebarview::Sidebar;
 use store::SettingsAdapter;
-use ui::{Portal, Theme, ToastQueue, layer};
+use ui::{Theme, ToastQueue};
 use viewtabs::{SidebarState, TabBar};
 
 pub(crate) mod assembly;
@@ -20,7 +20,7 @@ mod browser;
 mod commands;
 mod editing;
 mod events;
-mod native_alert;
+mod pips;
 mod settings;
 mod sidebar;
 mod spaces;
@@ -40,6 +40,7 @@ use crate::panes::tracking::focused_chat::focused_chat;
 use crate::shell::inbox::shell_request::ShellRequest;
 use crate::shell::ports::Ports;
 use crate::shell::shell_state::ShellState;
+use crate::shell::shell_state::host::seat::Seat;
 use crate::shell::shell_view::assembly::shell_parts::ShellParts;
 use crate::shell::shell_view::spaces::followed::Followed;
 use crate::shell::shell_view::spaces::theme_memory::ThemeMemory;
@@ -71,7 +72,7 @@ pub(crate) struct ShellView {
     branch_import: Option<Entity<branchimport::View>>,
     remote_folders: Option<Entity<folderpicker::View>>,
     folder_import: Option<Entity<folderimport::View>>,
-    file_prompt: Option<Entity<file_prompt::FilePrompt>>,
+    file_prompt: Option<(Seat, Entity<file_prompt::FilePrompt>)>,
     name_prompt: Option<(protocol::PaneId, Entity<name_prompt::NamePrompt>)>,
     new_thread: Option<(Entity<NewThreadModal>, Subscription)>,
     pairing: Option<Entity<pairing::View>>,
@@ -174,7 +175,7 @@ impl ShellView {
         window.focus(&self.focus, cx);
         self.announce_start(cx);
         self.feed_known_phases(window, cx);
-        self.spawn_tasks(queue, window, cx);
+        self.spawn_tasks(queue, cx);
         self.listen_for_swipes(window, cx);
         self.attach_agent_peer();
         self.watch_keymap();
@@ -195,39 +196,6 @@ impl ShellView {
         self.new_thread.is_some() || self.other_modal_open(cx)
     }
 
-    fn floating(
-        &self,
-        cx: &mut Context<'_, Self>,
-    ) -> Option<Portal> {
-        let modal = self.modal_open(cx);
-        let shown = modal || self.readout.view.is_some() || self.floats_toasts(cx);
-        if !shown {
-            return None;
-        }
-        let shell = cx.entity();
-        let portal = Portal::cover("shell-layers", move |_, cx| shell.read(cx).layers(cx));
-        let portal = portal.priority(layer::MODAL);
-        if !modal {
-            return Some(portal);
-        }
-        Some(portal.float(ui::Float::Modal))
-    }
-
-    fn layers(
-        &self,
-        cx: &App,
-    ) -> Div {
-        let gate = Some(&self.startup).filter(|gate| gate.read(cx).covers());
-        div()
-            .relative()
-            .size_full()
-            .children(gate.is_none().then(|| self.dialog_layers()))
-            .children(layer(gate))
-            .children(self.readout.view.clone().map(solid))
-            .children(layer(self.backend.crash.as_ref().map(|(panel, _)| panel)))
-            .children(self.floats_toasts(cx).then(|| self.notices.clone()))
-    }
-
     fn chrome(
         &self,
         cx: &Context<'_, Self>,
@@ -244,15 +212,19 @@ impl ShellView {
         self.follow_focused_space(cx);
         let layout = self.state.layout();
         let space = self.state.space();
-        self.source.native().follow((layout, &space), &self.keymap);
+        let focused = self.state.showing().and_then(layout::Tab::focused);
+        self.source.native().follow((layout, focused), &self.keymap);
         let tab = layout.showing(&space).cloned();
-        self.data
-            .focus_chat(focused_chat(layout, &space).as_deref());
+        self.data.follow(
+            store::Follower::MAIN,
+            focused_chat(layout, &space).as_deref(),
+        );
         self.data.watch_chats(open_chats::tab_chats(layout));
         let active = active_file::active_file(layout, &space);
         self.sidebar.update(cx, |sidebar, cx| {
             sidebar.set_active_file(active, cx);
         });
+        let departed = self.follow_floating(cx);
         self.push_tabs(cx);
         let (chrome, sidebar_state) = self.chrome(cx);
         let empty = self.empty_stage();
@@ -266,6 +238,7 @@ impl ShellView {
         self.announce_evictions(cx);
         self.drop_toasts_of_closed_panes(cx);
         self.sync(cx);
+        self.settle_floating(departed, cx);
         self.check_swipe(cx);
         self.state.publish_tabs();
         cx.notify();
@@ -279,22 +252,19 @@ impl ShellView {
             return;
         };
         let visible = self.shown_panes(area, cx);
-        self.state.set_theme(*Theme::of(cx));
+        self.state
+            .set_theme(Theme::in_window(self.pane_area.window.window_id(), cx));
         let handle = self.layout.read(cx).handle_hole(cx);
         let overlays = Overlays {
             spared: self.spared_pane(cx),
             ..overlays(self.pane_area.cover.read(cx), handle, area)
         };
-        let outcome = self
-            .state
-            .sync(parent, (visible, self.source.native()), overlays);
+        let main = PaneWindow::new(parent, visible).with_overlays(overlays);
+        let floating = self.floating_windows(cx);
+        let outcome = self.state.sync((main, floating), self.source.native());
         self.show_frozen(cx);
         self.apply_outcome(outcome, cx);
     }
-}
-
-fn solid(content: impl IntoElement) -> ui::Shaped {
-    ui::Shaped::solid(content, gpui::px(0.0))
 }
 
 fn layer<V: Render>(view: Option<&Entity<V>>) -> Option<Div> {
@@ -321,7 +291,7 @@ impl Render for ShellView {
         });
         div()
             .size_full()
-            .text_color(Theme::of(cx).ink())
+            .text_color(Theme::of(window, cx).ink())
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key_down))
             .capture_any_mouse_down(cx.listener(Self::on_shell_pressed))
@@ -333,15 +303,19 @@ impl Render for ShellView {
             .children(gated.then(|| self.pane_area.frozen.clone()))
             .children(sidebar)
             .children(self.theme_popover_layer(cx))
-            .children(self.floating(cx))
+            .children(self.floating(Seat::Main, cx))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::shell::ports::preferences_store::PreferencesStore as _;
     use gpui::{AppContext as _, TestAppContext};
 
+    pub(super) use super::test_support::rig::{
+        Opened, PLACED, SPACE, open_shell, open_shell_over, open_shell_unsettled,
+        open_started_shell, own_keyboard_by_page, page_focuses, pictured, placed, ready,
+        register_chat, shell_rig, start,
+    };
     use super::*;
 
     struct Probe;
@@ -374,344 +348,6 @@ mod tests {
             .iter()
             .all(|edge| *edge == Some(gpui::px(0.0).into()));
         assert!(pinned, "{inset:?}");
-    }
-
-    pub(super) struct Opened {
-        pub(super) shell: Entity<ShellView>,
-        pub(super) window: gpui::VisualTestContext,
-        pub(super) mock: Rc<webview::MockPlatform>,
-        pub(super) pane: protocol::PaneId,
-        preferences: Arc<crate::test_support::MemoryPreferences>,
-        pub(super) space: Rc<crate::test_support::FakeSpace>,
-        pub(super) quits: Rc<std::cell::Cell<usize>>,
-        pub(super) drafts: crate::test_support::MemoryDraftFile,
-        pub(super) streams: tokio::runtime::Runtime,
-    }
-
-    fn start(opened: &mut Opened) {
-        ready(opened);
-        opened.shell.update_in(&mut opened.window, |shell, _, cx| {
-            shell.data.lose_projects_snapshot();
-            shell.data.lose_projects_snapshot();
-            shell.update_landing(cx);
-        });
-        opened.window.run_until_parked();
-    }
-
-    fn ready(opened: &mut Opened) {
-        let gate = opened
-            .shell
-            .read_with(&opened.window, |shell, _| shell.startup.clone());
-        for input in [startup::Input::Restarted, startup::Input::Ready] {
-            gate.update(&mut opened.window, |gate, cx| gate.apply(input, cx));
-        }
-        opened.window.run_until_parked();
-    }
-
-    pub(super) fn open_shell(cx: &mut TestAppContext) -> Opened {
-        let rig = shell_rig(cx);
-        settled(window_over(rig, cx))
-    }
-
-    pub(super) fn open_shell_over(
-        cx: &mut TestAppContext,
-        documents: &Rc<crate::test_support::FakeDocuments>,
-    ) -> Opened {
-        let mut rig = shell_rig(cx);
-        let documents = Rc::clone(documents);
-        let source =
-            move |_: &store::Store| -> crate::panes::editor::document_source::SharedSource {
-                Rc::<crate::test_support::FakeDocuments>::clone(&documents)
-            };
-        rig.parts.ports.documents = Rc::new(source);
-        placed(settled(window_over(rig, cx)))
-    }
-
-    fn settled(mut opened: Opened) -> Opened {
-        start(&mut opened);
-        opened
-            .window
-            .executor()
-            .advance_clock(events::backend::SHOW_DELAY);
-        opened.window.run_until_parked();
-        opened
-    }
-
-    struct Rig {
-        parts: ShellParts,
-        mock: Rc<webview::MockPlatform>,
-        pane: protocol::PaneId,
-        preferences: Arc<crate::test_support::MemoryPreferences>,
-        space: Rc<crate::test_support::FakeSpace>,
-        quits: Rc<std::cell::Cell<usize>>,
-        drafts: crate::test_support::MemoryDraftFile,
-        streams: tokio::runtime::Runtime,
-    }
-
-    pub(super) const SPACE: &str = "p1";
-
-    fn frozen_clock() -> Rc<dyn layoutview::Clock> {
-        let now = std::time::Instant::now();
-        Rc::new(move || now)
-    }
-
-    fn fake_ports(
-        preferences: &Arc<crate::test_support::MemoryPreferences>,
-        (quits, drafts): (
-            &Rc<std::cell::Cell<usize>>,
-            &crate::test_support::MemoryDraftFile,
-        ),
-    ) -> Ports {
-        let file = drafts.clone();
-        let counted = Rc::clone(quits);
-        Ports {
-            clock: Arc::new(crate::test_support::FixedClock::at(0)),
-            bytes: Arc::new(crate::test_support::MemoryFiles::default()),
-            preferences: Arc::<crate::test_support::MemoryPreferences>::clone(preferences),
-            haptics: Rc::new(crate::test_support::RecordingHaptics::default()),
-            quit: Rc::new(move |_| counted.set(counted.get() + 1)),
-            drafts: Rc::new(move || Box::new(file.clone())),
-            documents: Rc::new(|data| Rc::new(data.documents())),
-            layout_clock: frozen_clock(),
-        }
-    }
-
-    fn undriven() -> tokio::runtime::Runtime {
-        let mut runtime = tokio::runtime::Builder::new_current_thread();
-        runtime.enable_all().build().unwrap()
-    }
-
-    fn shell_rig(cx: &mut TestAppContext) -> Rig {
-        cx.executor().allow_parking();
-        cx.update(|cx| {
-            ui::init(cx).expect("ui installs");
-            ui::testing::open_float_windows(cx);
-        });
-        cx.update(editorview::init);
-        let mut rig = crate::test_support::shell_rig();
-        rig.space.select(SPACE);
-        let pane = crate::test_support::synced_chat(&mut rig);
-        let preferences = Arc::new(crate::test_support::MemoryPreferences::default());
-        let quits = Rc::new(std::cell::Cell::new(0));
-        let drafts = crate::test_support::MemoryDraftFile::default();
-        let ports = fake_ports(&preferences, (&quits, &drafts));
-        let link = Rc::new(crate::test_support::link_without_daemon());
-        let (requests, queue) = async_channel::unbounded();
-        let streams = undriven();
-        let (data, data_queued) =
-            crate::shell::inbox::data_signal::start_data(&link, streams.handle(), &requests);
-        let parts = ShellParts {
-            state: rig.shell,
-            link,
-            preferences_path: PathBuf::from("/state/sidebar.json"),
-            ports,
-            data,
-            data_queued,
-            requests,
-            queue,
-        };
-        Rig {
-            parts,
-            mock: rig.mock,
-            pane,
-            preferences,
-            space: rig.space,
-            quits,
-            drafts,
-            streams,
-        }
-    }
-
-    pub(super) fn open_shell_unsettled(cx: &mut TestAppContext) -> Opened {
-        let rig = shell_rig(cx);
-        window_over(rig, cx)
-    }
-
-    fn window_over(
-        rig: Rig,
-        cx: &mut TestAppContext,
-    ) -> Opened {
-        let Rig {
-            parts,
-            mock,
-            pane,
-            preferences,
-            space,
-            quits,
-            drafts,
-            streams,
-        } = rig;
-        let window = cx.add_window(move |window, cx| ShellView::new(parts, window, cx));
-        let shell = window.entity(cx).expect("the shell view");
-        let owner: gpui::AnyWindowHandle = window.into();
-        let window = gpui::VisualTestContext::from_window(owner, cx);
-        window.run_until_parked();
-        Opened {
-            shell,
-            window,
-            mock,
-            pane,
-            preferences,
-            space,
-            quits,
-            drafts,
-            streams,
-        }
-    }
-
-    fn solid_fills_at(
-        window: &mut Window,
-        (x, y): (f32, f32),
-    ) -> Vec<f32> {
-        let scale = window.scale_factor();
-        let at = gpui::point(gpui::px(x).scale(scale), gpui::px(y).scale(scale));
-        window
-            .painted_quads()
-            .into_iter()
-            .filter(|quad| {
-                quad.bounds
-                    .intersect(&quad.content_mask.bounds)
-                    .contains(&at)
-            })
-            .filter_map(|quad| quad.background.as_solid())
-            .map(|fill| fill.a)
-            .filter(|alpha| *alpha > 0.0)
-            .collect()
-    }
-
-    #[gpui::test]
-    fn a_see_through_window_paints_nothing_solid_behind_its_sidebar_or_panes(
-        cx: &mut TestAppContext
-    ) {
-        let mut opened = open_started_shell(cx);
-        let see_through = Theme::default()
-            .with_mode(ui::ThemeMode::Dark)
-            .with_vibrancy(ui::Vibrancy::Translucent);
-        opened.window.update(|_, cx| see_through.install(cx));
-        opened
-            .shell
-            .update(&mut opened.window, ShellView::apply_space_theme);
-        opened.window.run_until_parked();
-        let [sidebar, pane] = opened.window.update(|window, _| {
-            let size = window.viewport_size();
-            let (width, height) = (f32::from(size.width), f32::from(size.height));
-            [(4.0, height - 4.0), (width * 0.75, height / 2.0)].map(|at| solid_fills_at(window, at))
-        });
-        for fills in [sidebar, pane] {
-            assert!(!fills.is_empty(), "a wash is there");
-            assert!(fills.iter().all(|alpha| *alpha < 1.0), "{fills:?}");
-        }
-    }
-
-    #[gpui::test]
-    fn a_halt_known_before_the_window_opens_covers_its_first_frame(cx: &mut TestAppContext) {
-        let parts = shell_rig(cx).parts;
-        let (_, window) = cx.add_window_view(move |window, cx| ShellView::new(parts, window, cx));
-        assert!(
-            window.debug_bounds("startup-why").is_some(),
-            "the launch failed before the window"
-        );
-    }
-
-    #[gpui::test]
-    fn the_sidebar_waits_behind_the_starting_screen_and_behind_first_run(cx: &mut TestAppContext) {
-        let mut opened = open_shell_unsettled(cx);
-        assert_eq!(opened.window.debug_bounds("shell-sidebar"), None, "gated");
-        start(&mut opened);
-        let sidebar = opened.window.debug_bounds("shell-sidebar");
-        assert!(sidebar.is_some(), "started");
-        opened.shell.update_in(&mut opened.window, |shell, _, cx| {
-            let check = shell.data.system_check(Arc::new(|| {})).expect("a check");
-            shell.stage_first_run(check, cx);
-        });
-        opened.window.run_until_parked();
-        assert_eq!(
-            opened.window.debug_bounds("shell-sidebar"),
-            None,
-            "first run"
-        );
-    }
-
-    #[gpui::test]
-    fn the_logo_stays_over_a_ready_daemon_until_the_space_list_arrives(cx: &mut TestAppContext) {
-        let mut opened = open_shell_unsettled(cx);
-        ready(&mut opened);
-        assert!(opened.window.debug_bounds("startup-logo").is_some(), "logo");
-        assert_eq!(opened.window.debug_bounds("shell-sidebar"), None, "gated");
-        opened.shell.update_in(&mut opened.window, |shell, _, cx| {
-            shell.data.list_projects(&[SPACE]);
-            shell.update_landing(cx);
-        });
-        opened.window.run_until_parked();
-        assert_eq!(opened.window.debug_bounds("startup-logo"), None, "gone");
-        assert!(opened.window.debug_bounds("shell-sidebar").is_some());
-    }
-
-    #[gpui::test]
-    fn hiding_the_sidebar_is_kept_by_the_shells_own_preferences_store(cx: &mut TestAppContext) {
-        let mut opened = open_shell(cx);
-        opened
-            .shell
-            .update_in(&mut opened.window, |shell, window, cx| {
-                shell
-                    .sidebar
-                    .update(cx, |sidebar, cx| sidebar.toggle(window, cx));
-            });
-        opened.window.run_until_parked();
-        let kept = opened.preferences.load().unwrap().panel().visibility();
-        assert_eq!(kept, ::sidebar::Visibility::Closed);
-    }
-
-    pub(super) fn pictured(opened: &mut Opened) {
-        let shot = || webview::Snapshot::new((1, 1), vec![0, 0, 0, 255]);
-        for view in opened.mock.live_views() {
-            opened.mock.answer_capture(view, shot()).unwrap_or_default();
-        }
-        opened.window.run_until_parked();
-        opened.window.update(|window, cx| {
-            window.draw(cx).clear(cx);
-            window.simulate_next_frame(cx);
-        });
-        opened.window.run_until_parked();
-    }
-
-    pub(super) fn page_focuses(mock: &webview::MockPlatform) -> usize {
-        let focuses = |call: &&webview::Call| matches!(call, webview::Call::Focus { .. });
-        mock.calls().iter().filter(focuses).count()
-    }
-
-    pub(super) const PLACED: webview::Bounds = webview::Bounds {
-        x: 300.0,
-        y: 40.0,
-        width: 900.0,
-        height: 700.0,
-    };
-
-    pub(super) fn register_chat(opened: &mut Opened) {
-        let register = protocol::PaneFrame::Register {
-            type_id: crate::panes::kinds::core_panes::chat_type()
-                .unwrap_or_else(|error| panic!("{error}")),
-            sdk: protocol::SDK_VERSION,
-        };
-        let text = protocol::encode(&register).unwrap_or_else(|error| panic!("{error}"));
-        let pane = opened.pane.clone();
-        let message = panehost::IpcMessage { pane, text };
-        opened.shell.update(&mut opened.window, |shell, _| {
-            shell.state.handle_ipc(message)
-        });
-    }
-
-    pub(super) fn open_started_shell(cx: &mut TestAppContext) -> Opened {
-        placed(open_shell(cx))
-    }
-
-    pub(super) fn placed(mut opened: Opened) -> Opened {
-        opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.pane_area.placement = Some((webview::ParentWindow::X11(9), PLACED));
-            cx.notify();
-        });
-        opened.window.run_until_parked();
-        opened
     }
 
     fn click(
@@ -759,58 +395,6 @@ mod tests {
         opened
     }
 
-    pub(super) fn own_keyboard_by_page(opened: &mut Opened) {
-        opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.state.apply(Vec::new());
-            shell.sync(cx);
-        });
-        opened.window.update(|window, _| window.activate_window());
-        opened.window.run_until_parked();
-    }
-
-    fn cuts(mock: &webview::MockPlatform) -> Vec<Option<webview::Bounds>> {
-        let cut = |call: &webview::Call| match call {
-            webview::Call::SetCutout { hole, .. } => Some(*hole),
-            _ => None,
-        };
-        mock.calls().iter().filter_map(cut).collect()
-    }
-
-    #[gpui::test]
-    fn hovering_a_split_pane_cuts_its_handle_out_of_the_web_view_under_it(cx: &mut TestAppContext) {
-        let mut opened = open_started_shell(cx);
-        let pane = opened.pane.clone();
-        let layout = opened
-            .shell
-            .read_with(&opened.window, |shell, _| shell.layout.clone());
-        let tab = layout
-            .read_with(&opened.window, |view, _| view.shown_tab())
-            .expect("a tab");
-        let placement = layout::Placement {
-            target: pane.clone(),
-            edge: layout::Edge::Right,
-        };
-        let chat = "t2".into();
-        let open = layoutview::LayoutEvent::OpenChat {
-            chat,
-            tab,
-            placement,
-        };
-        layout.update(&mut opened.window, |_, cx| cx.emit(open));
-        opened.window.run_until_parked();
-        let before = cuts(&opened.mock).len();
-        layout.update(&mut opened.window, |view, cx| view.page_entered(&pane, cx));
-        opened.window.run_until_parked();
-        let hole = cuts(&opened.mock).get(before).copied().flatten();
-        assert!(
-            hole.is_some(),
-            "the handle's hole is cut from the page under it"
-        );
-        layout.update(&mut opened.window, |view, cx| view.page_left(&pane, cx));
-        opened.window.run_until_parked();
-        assert_eq!(cuts(&opened.mock).last(), Some(&None), "whole again");
-    }
-
     #[gpui::test]
     fn a_press_on_a_page_closes_a_popover_and_the_page_takes_the_keyboard(cx: &mut TestAppContext) {
         let mut opened = open_popover(cx);
@@ -850,42 +434,5 @@ mod tests {
             page_focuses(&opened.mock) > before,
             "the page that owns the keyboard has it again"
         );
-    }
-
-    #[gpui::test]
-    fn dragging_a_tab_along_the_strip_never_touches_the_web_views(cx: &mut TestAppContext) {
-        let mut opened = open_started_shell(cx);
-        let window = &mut opened.window;
-        let slot = window.debug_bounds("tab-slot-0").expect("slot").center();
-        let (none, left) = (gpui::Modifiers::none(), MouseButton::Left);
-        let off = |x: f32, y: f32| slot + gpui::point(gpui::px(x), gpui::px(y));
-        window.simulate_mouse_down(slot, left, none);
-        window.run_until_parked();
-        let before = opened.mock.calls().len();
-        for (x, y) in [(10.0, 0.0), (30.0, 4.0), (60.0, 12.0), (90.0, -8.0)] {
-            window.simulate_mouse_move(off(x, y), left, none);
-            window.run_until_parked();
-        }
-        assert!(window.debug_bounds("tab-ghost").is_some(), "held");
-        let during = opened.mock.calls().split_off(before);
-        assert!(during.is_empty(), "{during:?}");
-    }
-
-    #[gpui::test]
-    fn carrying_a_tab_about_leaves_the_web_views_alone(cx: &mut TestAppContext) {
-        let mut opened = open_started_shell(cx);
-        let window = &mut opened.window;
-        let slot = window.debug_bounds("tab-slot-0").expect("slot").center();
-        let (none, left) = (gpui::Modifiers::none(), MouseButton::Left);
-        let to = |x: f32| gpui::point(gpui::px(x), gpui::px(300.0));
-        window.simulate_mouse_down(slot, left, none);
-        window.simulate_mouse_move(slot + gpui::point(gpui::px(8.0), gpui::px(0.0)), left, none);
-        window.simulate_mouse_move(to(500.0), left, none);
-        let covered = opened.mock.calls().len();
-        for x in [520.0, 540.0, 560.0] {
-            window.simulate_mouse_move(to(x), left, none);
-        }
-        let during = opened.mock.calls().split_off(covered);
-        assert!(during.is_empty(), "{during:?}");
     }
 }

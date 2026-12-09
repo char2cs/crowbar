@@ -1,6 +1,5 @@
 use gpui::Context;
 use terminal::ClientMessage;
-use ui::Theme;
 
 use crate::settings::{hex_text, is_dark, terminal_config, terminal_palette};
 use crate::terminal_view::TerminalView;
@@ -10,7 +9,7 @@ impl TerminalView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let subscription = cx.observe_global::<Theme>(Self::retheme);
+        let subscription = cx.observe_global::<ui::Themes>(Self::retheme);
         self.subscriptions.push(subscription);
     }
 
@@ -44,7 +43,7 @@ impl TerminalView {
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, rgba};
-    use ui::{Appearance, SpaceTint, ThemeMode};
+    use ui::{Appearance, SpaceLook, SpaceTint, Theme, ThemeMode};
 
     use super::*;
     use crate::test_support::{Harness, open, sent};
@@ -60,14 +59,16 @@ mod tests {
     #[gpui::test]
     fn only_a_theme_that_changes_its_colours_reaches_the_terminal(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx);
-        cx.update(|_, cx| Theme::of(cx).with_mode(ThemeMode::Light).install(cx));
+        cx.update(|_, cx| Theme::app(cx).with_mode(ThemeMode::Light).install(cx));
         cx.run_until_parked();
         themes_sent(&harness);
         let tint = SpaceTint::of(rgba(0x3366_99ff), Appearance::Dark).with_pane_alpha(0.5);
-        cx.update(|_, cx| Theme::of(cx).with_tint(tint).install(cx));
+        cx.update(|window, cx| {
+            Theme::wear(window.window_handle().window_id(), SpaceLook::new(tint), cx);
+        });
         cx.run_until_parked();
         assert_eq!(themes_sent(&harness), 0, "a tint leaves its colours alone");
-        cx.update(|_, cx| Theme::of(cx).with_mode(ThemeMode::Dark).install(cx));
+        cx.update(|_, cx| Theme::app(cx).with_mode(ThemeMode::Dark).install(cx));
         cx.run_until_parked();
         assert_eq!(themes_sent(&harness), 1, "dark mode does not");
     }

@@ -112,10 +112,10 @@ impl SearchBar {
 impl Render for SearchBar {
     fn render(
         &mut self,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let tokens = Theme::of(cx).palette(Surface::Window);
+        let tokens = Theme::of(window, cx).palette(Surface::Window);
         div()
             .absolute()
             .top(px(BAR_INSET))
@@ -127,7 +127,7 @@ impl Render for SearchBar {
             .border_color(tokens.border())
             .bg(tokens.background().opacity(CARD_OPACITY))
             .capture_key_down(cx.listener(|_, event, _, cx| Self::on_card_key(event, cx)))
-            .child(self.search_row(cx))
+            .child(self.search_row(window, cx))
             .child(self.option_row(cx))
     }
 }

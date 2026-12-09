@@ -22,7 +22,7 @@ impl RenderOnce for RowButton {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = &Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(window, cx).palette(Surface::Window);
         let glyph = Icon::new(self.icon)
             .size(px(GLYPH))
             .color(palette.muted_foreground());
@@ -87,7 +87,7 @@ mod tests {
     #[gpui::test]
     fn a_click_runs_the_action_once(cx: &mut TestAppContext) {
         cx.update(|cx| {
-            cx.set_global(Theme::default());
+            Theme::default().install(cx);
             cx.set_global(Motion::default());
         });
         let clicks = Rc::new(Cell::new(0));

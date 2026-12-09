@@ -177,7 +177,7 @@ impl RenderOnce for Button {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let theme = *Theme::of(cx);
+        let theme = Theme::of(window, cx);
         let palette = &theme.palette(self.surface);
         let colors = Colors::resolve(self.variant, palette, theme.appearance());
         let (ring, enabled) = (focus_ring(palette), self.enabled());
@@ -317,7 +317,7 @@ mod tests {
     fn rings_drawn(cx: &mut VisualTestContext) -> usize {
         cx.run_until_parked();
         cx.update(|window, cx| {
-            let ring = Theme::of(cx).palette(Surface::default()).ring();
+            let ring = Theme::of(window, cx).palette(Surface::default()).ring();
             let shadows = &window.rendered_scene().shadows;
             shadows.iter().filter(|s| s.color == ring).count()
         })

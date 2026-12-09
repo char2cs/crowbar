@@ -211,6 +211,7 @@ mod tests {
     const CHROME: ChromeContext = ChromeContext {
         sidebar: SidebarEdge::Left,
         side: layout::SidebarSide::Left,
+        corner: None,
     };
 
     fn rect_and_top_corners(hole: &PaneHole) -> (Rect, [f32; 2]) {
@@ -417,6 +418,7 @@ mod tests {
         let chrome = ChromeContext {
             sidebar: SidebarEdge::Closed,
             side: layout::SidebarSide::Right,
+            corner: None,
         };
         let holes = resting_holes(tab, (CONTENT, chrome), &FakeSource::starting_at_first_tab());
         assert!(

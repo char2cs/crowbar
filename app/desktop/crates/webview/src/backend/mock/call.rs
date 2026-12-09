@@ -59,6 +59,9 @@ pub enum Call {
     FocusParent {
         id: Id,
     },
+    MoveWindow {
+        id: Id,
+    },
     Capture {
         id: Id,
     },
@@ -83,6 +86,10 @@ pub enum Call {
     AskAlert {
         parent: ParentWindow,
         request: AlertRequest,
+    },
+    Reparent {
+        id: Id,
+        parent: ParentWindow,
     },
     Destroy {
         id: Id,

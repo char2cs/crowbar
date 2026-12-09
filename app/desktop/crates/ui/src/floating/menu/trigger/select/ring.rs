@@ -40,7 +40,7 @@ mod tests {
     fn rings_drawn(cx: &mut VisualTestContext) -> usize {
         settle(cx);
         cx.update(|window, cx| {
-            let ring = Theme::of(cx).palette(Surface::default()).ring();
+            let ring = Theme::of(window, cx).palette(Surface::default()).ring();
             let ring = ring.opacity(opacity::PERCENT_24);
             let shadows = &window.rendered_scene().shadows;
             shadows.iter().filter(|shadow| shadow.color == ring).count()

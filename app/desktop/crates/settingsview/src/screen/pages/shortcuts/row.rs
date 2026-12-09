@@ -39,7 +39,7 @@ pub(crate) fn shortcut_row(
     (window, cx): (&mut Window, &mut App),
 ) -> impl IntoElement {
     let (group, shortcut) = entry;
-    let theme = *Theme::of(cx);
+    let theme = Theme::of(window, cx);
     let palette = &theme.palette(Surface::Window);
     let command = shortcut.command().to_owned();
     let (chord, source) = frame.state.chord(group, shortcut);
