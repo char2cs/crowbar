@@ -117,7 +117,7 @@ func (e *MoveExecute) settle(
 		return true, e.due.Emit(ctx, threadID, move, prepare)
 	}
 	err = e.applier.ApplyMove(ctx, threadID, move.RequestID, "")
-	if errors.Is(err, transcript.LedgerErrMoveWaits) || errors.Is(err, thread.ErrMoveTargetBusy) {
+	if errors.Is(err, transcript.ErrMoveWaits) || errors.Is(err, thread.ErrMoveTargetBusy) {
 		return false, nil
 	}
 	if err == nil {

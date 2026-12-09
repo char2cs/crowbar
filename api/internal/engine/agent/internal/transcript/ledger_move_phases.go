@@ -9,4 +9,4 @@ const (
 	LedgerMoveCancelled = ledger.MoveCancelled
 )
 
-var LedgerErrMoveWaits = ledger.ErrMoveWaits
+var ErrMoveWaits = ledger.ErrMoveWaits
