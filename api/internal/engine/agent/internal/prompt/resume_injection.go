@@ -3,18 +3,19 @@ package prompt
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 const passArgVerb = "pass_arg"
 
 func resumeInjectionSteps(
-	d *descriptor.Descriptor,
+	plans Plans,
+	d *mapping.AliasDescriptor,
 	sessionID string,
-) []spawn.Step {
-	arg, declared := spawn.ResumeArg(d)
+) []model.SpawnStep {
+	arg, declared := plans.ResumeArg(d)
 	if sessionID == "" || !declared {
 		return nil
 	}
@@ -25,12 +26,12 @@ func sessionArgSteps(
 	arg string,
 	sessionID string,
 ) (
-	steps []spawn.Step,
+	steps []model.SpawnStep,
 ) {
-	parts := strings.Fields(spawn.Expand(arg, model.TemplateCtx{ID: sessionID}))
-	steps = make([]spawn.Step, 0, len(parts))
+	parts := strings.Fields((model.TemplateCtx{ID: sessionID}).Replacer().Replace(arg))
+	steps = make([]model.SpawnStep, 0, len(parts))
 	for _, part := range parts {
-		steps = append(steps, spawn.Step{Verb: passArgVerb, Args: map[string]any{"positional": part}})
+		steps = append(steps, model.SpawnStep{Verb: passArgVerb, Args: map[string]any{"positional": part}})
 	}
 	return steps
 }

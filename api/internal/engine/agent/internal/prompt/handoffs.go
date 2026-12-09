@@ -4,14 +4,20 @@ import (
 	"context"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 type Handoffs interface {
-	AssembleConversation(
+	AssembleFresh(
 		ctx context.Context,
 		threadID string,
-		resuming bool,
+	) (
+		string,
+		error,
+	)
+	AssembleResumed(
+		ctx context.Context,
+		threadID string,
 		leftAt time.Time,
 	) (
 		string,
@@ -21,7 +27,7 @@ type Handoffs interface {
 		ctx context.Context,
 		threadID string,
 	) (
-		[]domain.LedgerTurn,
+		[]model.LedgerTurn,
 		error,
 	)
 }

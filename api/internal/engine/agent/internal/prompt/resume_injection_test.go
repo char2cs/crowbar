@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 func TestSessionLaunchStepsPassTheSessionAsTheProviderDeclares(t *testing.T) {
@@ -19,21 +19,21 @@ func TestSessionLaunchStepsPassTheSessionAsTheProviderDeclares(t *testing.T) {
 	cases := []struct {
 		name   string
 		launch prompt.SessionLaunch
-		want   []spawn.Step
+		want   []model.SpawnStep
 	}{
 		{"nothing to pass", prompt.SessionLaunch{}, nil},
-		{"a resumed session", prompt.SessionLaunch{ResumeID: "s-1"}, []spawn.Step{
+		{"a resumed session", prompt.SessionLaunch{ResumeID: "s-1"}, []model.SpawnStep{
 			{Verb: "pass_arg", Args: map[string]any{"positional": "--resume"}},
 			{Verb: "pass_arg", Args: map[string]any{"positional": "s-1"}},
 		}},
-		{"an assigned session", prompt.SessionLaunch{Assign: &assign}, []spawn.Step{
+		{"an assigned session", prompt.SessionLaunch{Assign: &assign}, []model.SpawnStep{
 			{Verb: "pass_arg", Args: map[string]any{"positional": "--session-id"}},
 			{Verb: "pass_arg", Args: map[string]any{"positional": "s-7"}},
 		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := tc.launch.Steps(descriptorOf(t, "claude"))
+			got, err := tc.launch.Steps(plans{}, descriptorOf(t, "claude"))
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, got)
@@ -42,7 +42,7 @@ func TestSessionLaunchStepsPassTheSessionAsTheProviderDeclares(t *testing.T) {
 }
 
 func TestSessionLaunchStepsOfAProviderThatDeclaresNoResumeArePassNothing(t *testing.T) {
-	got, err := prompt.SessionLaunch{ResumeID: "s-1"}.Steps(descriptorOf(t, "hermes"))
+	got, err := prompt.SessionLaunch{ResumeID: "s-1"}.Steps(plans{}, descriptorOf(t, "hermes"))
 
 	require.NoError(t, err)
 	assert.Empty(t, got)

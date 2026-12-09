@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-
-	"github.com/char2cs/crowbar/api/internal/core/paths/worktreepath"
 )
 
 type attachmentRef struct {
@@ -31,12 +29,11 @@ func findAttachmentRefs(
 }
 
 func materializeAttachments(
-	crowbarHome string,
+	durableDir string,
 	threadID string,
 	text string,
 ) string {
 	refs := findAttachmentRefs(threadID, text)
-	durableDir := worktreepath.AttachmentsDir(crowbarHome, threadID)
 	out := text
 	done := make(map[string]bool, len(refs))
 	for _, ref := range refs {
@@ -75,5 +72,5 @@ func (p *Prompt) dispatchText(
 	if err != nil {
 		return "", fmt.Errorf("prompt: send: home: %w", err)
 	}
-	return materializeAttachments(home, threadID, text), nil
+	return materializeAttachments(p.deps.Paths.AttachmentsDir(home, threadID), threadID, text), nil
 }

@@ -5,7 +5,8 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -20,15 +21,15 @@ func (p *Prompt) fail(
 		ctx,
 		threadID,
 		func(
-			st ledger.State,
+			st transcript.AliasLedgerState,
 		) (
-			[]ledger.Row,
+			[]transcript.AliasLedgerRow,
 			error,
 		) {
-			return ledger.Settle(
+			return transcript.LedgerSettle(
 				st,
 				func(
-					prompt ledger.Prompt,
+					prompt transcript.AliasLedgerPrompt,
 				) bool {
 					return prompt.RequestID == requestID
 				},
@@ -44,20 +45,20 @@ func failureReason(
 ) string {
 	switch {
 	case errors.Is(cause, ErrSessionLost):
-		return ledger.ReasonSessionLost
+		return transcript.LedgerReasonSessionLost
 	case errors.Is(cause, thread.ErrStopped):
-		return ledger.ReasonStopped
+		return transcript.LedgerReasonStopped
 	}
-	return ledger.ReasonDeliveryFailed
+	return transcript.LedgerReasonDeliveryFailed
 }
 
 func (p *Prompt) settle(
 	ctx context.Context,
 	threadID string,
 	decide func(
-		ledger.State,
+		transcript.AliasLedgerState,
 	) (
-		[]ledger.Row,
+		[]transcript.AliasLedgerRow,
 		error,
 	),
 ) {

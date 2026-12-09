@@ -4,9 +4,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/rivo/uniseg"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/rivo/uniseg"
 )
 
 const (
@@ -16,9 +16,9 @@ const (
 )
 
 func promptType(
-	d *descriptor.Descriptor,
+	d *mapping.AliasDescriptor,
 ) (
-	*descriptor.PromptTypeSpec,
+	*mapping.AliasDescriptorPromptTypeSpec,
 	bool,
 ) {
 	submit := d.Presentation.PromptSubmit
@@ -29,11 +29,11 @@ func promptType(
 }
 
 func canType(
-	d *descriptor.Descriptor,
+	d *mapping.AliasDescriptor,
 	text string,
 ) bool {
 	typing, declared := promptType(d)
-	if !declared || typing.Input != descriptor.InputPaste {
+	if !declared || typing.Input != mapping.AliasDescriptorInputPaste {
 		return false
 	}
 	if strings.ContainsFunc(text, isKeyControl) {
@@ -66,7 +66,7 @@ func hasPrefixOf(
 }
 
 func typeWrite(
-	d *descriptor.Descriptor,
+	d *mapping.AliasDescriptor,
 	text string,
 ) (
 	write []byte,
@@ -80,7 +80,7 @@ func typeWrite(
 }
 
 func composerEmpty(
-	d *descriptor.Descriptor,
+	d *mapping.AliasDescriptor,
 	screen Screen,
 ) bool {
 	typing, declared := promptType(d)

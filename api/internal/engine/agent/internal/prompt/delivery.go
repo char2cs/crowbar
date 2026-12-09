@@ -5,20 +5,19 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 const apiTransport = "api"
 
 type delivery struct {
 	provider        string
-	descriptor      *descriptor.Descriptor
+	descriptor      *mapping.AliasDescriptor
 	outgoing        model.Runner
-	selection       *domain.ChatSelection
-	steps           []spawn.Step
+	selection       *model.ChatSelection
+	steps           []model.SpawnStep
 	launch          SessionLaunch
 	conversation    string
 	contextResuming bool
@@ -29,7 +28,7 @@ func (p *Prompt) resolveDelivery(
 	threadID string,
 	providerID string,
 	live model.Runner,
-	d *descriptor.Descriptor,
+	d *mapping.AliasDescriptor,
 ) (
 	delivery,
 	error,
@@ -40,7 +39,7 @@ func (p *Prompt) resolveDelivery(
 	}
 	resuming := launch.ResumeID != ""
 	apiOnly := apiOnlyPrompts(d)
-	steps, err := deliverySteps(d, resuming, apiOnly)
+	steps, err := p.deliverySteps(d, resuming, apiOnly)
 	if err != nil {
 		return delivery{}, err
 	}
@@ -56,7 +55,7 @@ func (p *Prompt) resolveDelivery(
 	if err != nil {
 		return delivery{}, err
 	}
-	if _, resumable := spawn.ResumeArg(d); resuming && !apiOnly && !resumable {
+	if _, resumable := p.deps.Plans.ResumeArg(d); resuming && !apiOnly && !resumable {
 		return delivery{}, ErrUnsupported
 	}
 	return planned, nil
@@ -78,7 +77,7 @@ func (p *Prompt) withConversation(
 	if err != nil || turned {
 		return planned, err
 	}
-	conversation, err := p.deps.Handoffs.AssembleConversation(ctx, threadID, planned.contextResuming, leftAt)
+	conversation, err := p.assemble(ctx, threadID, planned.contextResuming, leftAt)
 	if err != nil {
 		return delivery{}, fmt.Errorf("prompt: send: assemble handoff: %w", err)
 	}
@@ -86,20 +85,35 @@ func (p *Prompt) withConversation(
 	return planned, nil
 }
 
-func deliverySteps(
-	d *descriptor.Descriptor,
+func (p *Prompt) assemble(
+	ctx context.Context,
+	threadID string,
+	resuming bool,
+	leftAt time.Time,
+) (
+	string,
+	error,
+) {
+	if resuming {
+		return p.deps.Handoffs.AssembleResumed(ctx, threadID, leftAt)
+	}
+	return p.deps.Handoffs.AssembleFresh(ctx, threadID)
+}
+
+func (p *Prompt) deliverySteps(
+	d *mapping.AliasDescriptor,
 	resuming bool,
 	apiOnly bool,
 ) (
-	[]spawn.Step,
+	[]model.SpawnStep,
 	error,
 ) {
 	if apiOnly {
 		return nil, nil
 	}
-	pick := spawn.FreshPromptSteps
+	pick := p.deps.Plans.FreshPromptSteps
 	if resuming {
-		pick = spawn.ResumePromptSteps
+		pick = p.deps.Plans.ResumePromptSteps
 	}
 	steps, ok := pick(d)
 	if !ok {
@@ -109,7 +123,7 @@ func deliverySteps(
 }
 
 func apiOnlyPrompts(
-	d *descriptor.Descriptor,
+	d *mapping.AliasDescriptor,
 ) bool {
 	return d.Runtime.Transport == apiTransport && d.Presentation.PromptSubmit == nil
 }

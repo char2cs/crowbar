@@ -5,11 +5,12 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/core/terminal"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -19,7 +20,7 @@ func (p *Prompt) launchCarrying(
 	sending request,
 	planned delivery,
 ) (
-	domain.AgentPromptSubmission,
+	model.AgentPromptSubmission,
 	error,
 ) {
 	threadID := sending.record.ID
@@ -27,14 +28,14 @@ func (p *Prompt) launchCarrying(
 	defer p.deps.Launches.BeginLaunch(carrier)()
 	note, err := p.record(ctx, Entry{
 		ThreadID: threadID, RequestID: sending.id, Text: sending.text,
-		Delivery: ledger.DeliveryRestart, Carrier: carrier,
+		Delivery: transcript.LedgerDeliveryRestart, Carrier: carrier,
 	})
 	if err != nil {
-		return domain.AgentPromptSubmission{}, err
+		return model.AgentPromptSubmission{}, err
 	}
 	planned, err = p.displaceForDelivery(ctx, held, sending, planned)
 	if err != nil {
-		return domain.AgentPromptSubmission{}, p.fail(ctx, threadID, sending.id, err)
+		return model.AgentPromptSubmission{}, p.fail(ctx, threadID, sending.id, err)
 	}
 	runnerID, err := p.deps.Spawner.Spawn(ctx, threadID, planned.provider, SpawnInput{
 		RunnerID:      carrier,
@@ -47,7 +48,7 @@ func (p *Prompt) launchCarrying(
 		Selection:     planned.selection,
 	})
 	if err != nil {
-		return domain.AgentPromptSubmission{}, p.fail(ctx, threadID, sending.id, spawnFailure(ctx, err))
+		return model.AgentPromptSubmission{}, p.fail(ctx, threadID, sending.id, spawnFailure(ctx, err))
 	}
 	return p.commitSpawn(ctx, threadID, sending.id, runnerID)
 }
@@ -57,7 +58,7 @@ func spawnFailure(
 	err error,
 ) error {
 	switch {
-	case errors.Is(err, terminal.ErrCommandNotFound):
+	case errors.Is(err, port.ErrTerminalCommandNotFound):
 		return fmt.Errorf("prompt: send: replacement spawn: %w", err)
 	case errors.Is(err, ErrSpawnRefused):
 		return ErrSessionLost
@@ -71,17 +72,17 @@ func (p *Prompt) commitSpawn(
 	requestID string,
 	runnerID string,
 ) (
-	result domain.AgentPromptSubmission,
+	result model.AgentPromptSubmission,
 	err error,
 ) {
 	spawned, ok := p.deps.Runners.ByRunner(runnerID)
 	if !ok {
 		return result, uncertainOutcome(ctx, "read replacement runner", thread.ErrNoLiveRunner)
 	}
-	result = domain.AgentPromptSubmission{RunnerID: runnerID, TerminalSessionID: spawned.TerminalSession}
+	result = model.AgentPromptSubmission{RunnerID: runnerID, TerminalSessionID: spawned.TerminalSession}
 	if result.TerminalSessionID == "" && !p.deps.API.Connected(runnerID) {
 		missing := uncertainOutcome(ctx, "replacement delivery identity is missing", nil)
-		return domain.AgentPromptSubmission{}, p.fail(ctx, threadID, requestID, missing)
+		return model.AgentPromptSubmission{}, p.fail(ctx, threadID, requestID, missing)
 	}
 	return result, nil
 }

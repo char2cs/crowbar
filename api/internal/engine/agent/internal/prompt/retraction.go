@@ -4,67 +4,66 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 type retraction struct {
 	result  RetractResult
-	rows    []ledger.Row
+	rows    []transcript.AliasLedgerRow
 	carrier string
 	cause   string
 }
 
 func planRetraction(
-	st ledger.State,
+	st transcript.AliasLedgerState,
 	requestID string,
-	held func(ledger.Prompt) bool,
+	held func(transcript.AliasLedgerPrompt) bool,
 ) (
 	retraction,
 	error,
 ) {
 	prompt, ok := st.Receipt(requestID)
 	if !ok {
-		return retraction{}, fmt.Errorf("prompt %s: %w", requestID, problem.ErrNotFound)
+		return retraction{}, fmt.Errorf("prompt %s: %w", requestID, model.ErrProblemNotFound)
 	}
-	if prompt.Status != ledger.PromptStatusPending {
+	if prompt.Status != transcript.LedgerPromptStatusPending {
 		return planInterruption(st, prompt)
 	}
 	if held(prompt) {
 		return retraction{}, ErrWithProvider
 	}
-	rows, err := ledger.Settle(st, func(pending ledger.Prompt) bool {
+	rows, err := transcript.LedgerSettle(st, func(pending transcript.AliasLedgerPrompt) bool {
 		return pending.RequestID == requestID
-	}, ledger.ReasonRetracted)
+	}, transcript.LedgerReasonRetracted)
 	plan := retraction{result: RetractResult{State: OutcomeRetracted, Text: prompt.Text}, rows: rows}
-	if prompt.Delivery == ledger.DeliveryRestart {
-		plan.carrier, plan.cause = prompt.RunnerID, domain.AgentExitRetracted
+	if prompt.Delivery == transcript.LedgerDeliveryRestart {
+		plan.carrier, plan.cause = prompt.RunnerID, model.AgentExitRetracted
 	}
 	return plan, err
 }
 
 func planInterruption(
-	st ledger.State,
-	prompt ledger.Prompt,
+	st transcript.AliasLedgerState,
+	prompt transcript.AliasLedgerPrompt,
 ) (
 	retraction,
 	error,
 ) {
 	turn, running := st.RunningTurn()
-	if prompt.Status != ledger.PromptStatusDelivered || !running || turn.RequestID != prompt.RequestID {
-		return retraction{}, fmt.Errorf("prompt %s is settled or its turn closed: %w", prompt.RequestID, problem.ErrConflict)
+	if prompt.Status != transcript.LedgerPromptStatusDelivered || !running || turn.RequestID != prompt.RequestID {
+		return retraction{}, fmt.Errorf("prompt %s is settled or its turn closed: %w", prompt.RequestID, model.ErrProblemConflict)
 	}
-	rows, err := ledger.Stopping(st)
+	rows, err := transcript.LedgerStopping(st)
 	if err != nil {
 		return retraction{}, err
 	}
-	rows = slices.DeleteFunc(rows, func(row ledger.Row) bool { return row.TurnID != turn.ID })
-	ended, err := ledger.EndTurn(st, ledger.TurnStatusInterrupted, ledger.ReasonRetracted)
+	rows = slices.DeleteFunc(rows, func(row transcript.AliasLedgerRow) bool { return row.TurnID != turn.ID })
+	ended, err := transcript.LedgerEndTurn(st, transcript.LedgerTurnStatusInterrupted, transcript.LedgerReasonRetracted)
 	return retraction{
 		result:  RetractResult{State: OutcomeInterrupted, Text: prompt.Text},
 		rows:    append(rows, ended...),
 		carrier: turn.RunnerID,
-		cause:   domain.AgentExitStopped,
+		cause:   model.AgentExitStopped,
 	}, err
 }

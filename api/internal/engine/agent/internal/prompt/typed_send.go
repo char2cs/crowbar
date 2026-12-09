@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/core/terminal"
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -17,32 +18,32 @@ func (p *Prompt) sendTyped(
 	ctx context.Context,
 	sending request,
 ) (
-	submission domain.AgentPromptSubmission,
+	submission model.AgentPromptSubmission,
 	handled bool,
 	err error,
 ) {
 	if !p.typeable(sending) {
-		return domain.AgentPromptSubmission{}, false, nil
+		return model.AgentPromptSubmission{}, false, nil
 	}
 	restart, err := p.selectionRestarts(ctx, sending.record.ID, sending.live, sending.target.Descriptor)
 	if err != nil {
-		return domain.AgentPromptSubmission{}, true, fmt.Errorf("prompt: send: check selection restart: %w", err)
+		return model.AgentPromptSubmission{}, true, fmt.Errorf("prompt: send: check selection restart: %w", err)
 	}
 	if restart {
-		return domain.AgentPromptSubmission{}, false, nil
+		return model.AgentPromptSubmission{}, false, nil
 	}
 	dispatch, err := p.typedDispatch(sending)
 	if err != nil {
-		return domain.AgentPromptSubmission{}, true, err
+		return model.AgentPromptSubmission{}, true, err
 	}
 	if !canType(sending.target.Descriptor, dispatch) {
-		return domain.AgentPromptSubmission{}, false, nil
+		return model.AgentPromptSubmission{}, false, nil
 	}
 	p.deps.Order.InTurnOrder(sending.record.ID, func() {
 		handled, err = p.typeLocked(ctx, sending, dispatch)
 	})
 	if !handled || err != nil {
-		return domain.AgentPromptSubmission{}, handled, err
+		return model.AgentPromptSubmission{}, handled, err
 	}
 	submission, err = p.commitSpawn(ctx, sending.record.ID, sending.id, sending.live.ID)
 	return submission, true, err
@@ -74,7 +75,7 @@ func (p *Prompt) typedDispatch(
 }
 
 func leadingSigils(
-	d *descriptor.Descriptor,
+	d *mapping.AliasDescriptor,
 ) (
 	chars []string,
 	escape string,
@@ -103,8 +104,8 @@ func (p *Prompt) typeLocked(
 	var write []byte
 	note, err := p.record(ctx, Entry{
 		ThreadID: threadID, RequestID: sending.id, Text: sending.text, Dispatch: dispatch,
-		Delivery: ledger.DeliveryType, Carrier: sending.live.ID,
-		Admit: func(st ledger.State) error {
+		Delivery: transcript.LedgerDeliveryType, Carrier: sending.live.ID,
+		Admit: func(st transcript.AliasLedgerState) error {
 			write, _ = typeWrite(sending.target.Descriptor, st.MoveNote()+dispatch)
 			return requireTypeable(st, sending, write)
 		},
@@ -138,7 +139,7 @@ func (p *Prompt) typeFailure(
 	if stopped := p.deps.Parks.Err(ctx, err); errors.Is(stopped, thread.ErrStopped) {
 		return stopped
 	}
-	if errors.Is(err, terminal.ErrSessionNotFound) {
+	if errors.Is(err, port.ErrTerminalSessionNotFound) {
 		return fmt.Errorf("prompt: send: type: %w", ErrSessionUnavailable)
 	}
 	return uncertainOutcome(ctx, "type into the composer", err)

@@ -8,16 +8,15 @@ import (
 	"log/slog"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func (p *Prompt) SetSelection(
 	ctx context.Context,
 	threadID string,
-	model string,
+	modelID string,
 	effort string,
 ) error {
 	hold, _, err := p.deps.Holds.Acquire(ctx, threadID)
@@ -25,16 +24,16 @@ func (p *Prompt) SetSelection(
 		return fmt.Errorf("prompt: set selection: %w", err)
 	}
 	defer hold.Release()
-	if err := p.validateStaged(ctx, threadID, "", &domain.ChatSelection{Model: model, Effort: effort}); err != nil {
+	if err := p.validateStaged(ctx, threadID, "", &model.ChatSelection{Model: modelID, Effort: effort}); err != nil {
 		return err
 	}
-	return p.setSelectionHeld(ctx, threadID, model, effort)
+	return p.setSelectionHeld(ctx, threadID, modelID, effort)
 }
 
 func (p *Prompt) commitStaged(
 	ctx context.Context,
 	threadID string,
-	selection *domain.ChatSelection,
+	selection *model.ChatSelection,
 ) error {
 	if selection == nil || p.holdsSelection(ctx, threadID, *selection) {
 		return nil
@@ -48,7 +47,7 @@ func (p *Prompt) commitStaged(
 func (p *Prompt) holdsSelection(
 	ctx context.Context,
 	threadID string,
-	selection domain.ChatSelection,
+	selection model.ChatSelection,
 ) bool {
 	current, err := p.deps.Records.Get(ctx, threadID)
 	return err == nil && current.Model == selection.Model && current.Effort == selection.Effort
@@ -57,11 +56,11 @@ func (p *Prompt) holdsSelection(
 func (p *Prompt) setSelectionHeld(
 	ctx context.Context,
 	threadID string,
-	model string,
+	modelID string,
 	effort string,
 ) error {
 	before, beforeErr := p.deps.Records.Get(ctx, threadID)
-	if err := p.deps.Selections.SetSelection(ctx, threadID, model, effort); err != nil {
+	if err := p.deps.Selections.SetSelection(ctx, threadID, modelID, effort); err != nil {
 		return err
 	}
 	st, err := p.deps.Ledger.State(ctx, threadID)
@@ -72,11 +71,11 @@ func (p *Prompt) setSelectionHeld(
 	if _, turned := st.LastTurn(); !turned {
 		return nil
 	}
-	if model != before.Model {
-		p.divide(ctx, threadID, ledger.MarkerModelChanged, model)
+	if modelID != before.Model {
+		p.divide(ctx, threadID, transcript.LedgerMarkerModelChanged, modelID)
 	}
 	if effort != before.Effort && effort != cmp.Or(before.Effort, st.ReportedEffort()) {
-		p.divide(ctx, threadID, ledger.MarkerEffortChanged, effort)
+		p.divide(ctx, threadID, transcript.LedgerMarkerEffortChanged, effort)
 	}
 	return nil
 }
@@ -87,7 +86,7 @@ func (p *Prompt) divide(
 	kind string,
 	detail string,
 ) {
-	row, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: kind, Detail: detail})
+	row, err := transcript.LedgerNewRow(transcript.LedgerKindMarker, "", "", transcript.AliasLedgerMarker{Kind: kind, Detail: detail})
 	if err == nil {
 		_, _, err = p.deps.Ledger.Append(context.WithoutCancel(ctx), threadID, row)
 	}
@@ -100,9 +99,9 @@ func (p *Prompt) validateStaged(
 	ctx context.Context,
 	threadID string,
 	provider string,
-	selection *domain.ChatSelection,
+	selection *model.ChatSelection,
 ) error {
-	if selection == nil || *selection == (domain.ChatSelection{}) {
+	if selection == nil || *selection == (model.ChatSelection{}) {
 		return nil
 	}
 	if provider == "" {
@@ -119,7 +118,7 @@ func (p *Prompt) validateForProvider(
 	ctx context.Context,
 	threadID string,
 	providerID string,
-	selection domain.ChatSelection,
+	selection model.ChatSelection,
 ) error {
 	target, err := p.deps.Agents.Resolve(ctx, threadID, providerID)
 	if err != nil {
@@ -129,19 +128,19 @@ func (p *Prompt) validateForProvider(
 	models := p.deps.Offers.Models(d)
 	modelRefused := listedWithout(models, selection.Model) || undiscoverable(models, d)
 	if selection.Model != "" && modelRefused {
-		return fmt.Errorf("prompt: set selection: %q declares no model %q: %w", d.ID, selection.Model, problem.ErrInvalidArgument)
+		return fmt.Errorf("prompt: set selection: %q declares no model %q: %w", d.ID, selection.Model, model.ErrProblemInvalidArgument)
 	}
 	efforts := p.deps.Offers.Efforts(d, selection.Model)
 	effortRefused := listedWithout(efforts, selection.Effort) || undiscoverable(efforts, d)
 	if selection.Effort != "" && effortRefused {
 		return fmt.Errorf("prompt: set selection: %q declares no effort %q for model %q: %w",
-			d.ID, selection.Effort, selection.Model, problem.ErrInvalidArgument)
+			d.ID, selection.Effort, selection.Model, model.ErrProblemInvalidArgument)
 	}
 	return nil
 }
 
 func discoversModels(
-	d *descriptor.Descriptor,
+	d *mapping.AliasDescriptor,
 ) bool {
 	return d.Model != nil && (d.Model.Discover != nil || d.Model.Manifest != nil)
 }
@@ -155,7 +154,7 @@ func listedWithout(
 
 func undiscoverable(
 	known []string,
-	d *descriptor.Descriptor,
+	d *mapping.AliasDescriptor,
 ) bool {
 	return len(known) == 0 && !discoversModels(d)
 }

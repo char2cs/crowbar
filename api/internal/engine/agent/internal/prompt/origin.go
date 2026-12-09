@@ -3,17 +3,17 @@ package prompt
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
 const trimmedSpace = " \t\r\n"
 
 type Origin struct {
-	descriptor *descriptor.Descriptor
+	descriptor *mapping.AliasDescriptor
 }
 
 func NewOrigin(
-	d *descriptor.Descriptor,
+	d *mapping.AliasDescriptor,
 ) *Origin {
 	return &Origin{descriptor: d}
 }
@@ -21,18 +21,18 @@ func NewOrigin(
 func (o *Origin) MatchInjectedPrompt(
 	prompt string,
 ) (
-	descriptor.InjectedPromptSpec,
+	mapping.AliasDescriptorInjectedPromptSpec,
 	bool,
 ) {
 	if o.descriptor == nil || len(o.descriptor.InjectedPrompts) == 0 || prompt == "" {
-		return descriptor.InjectedPromptSpec{}, false
+		return mapping.AliasDescriptorInjectedPromptSpec{}, false
 	}
 	body := strings.TrimLeft(prompt, trimmedSpace)
 	if body == "" {
-		return descriptor.InjectedPromptSpec{}, false
+		return mapping.AliasDescriptorInjectedPromptSpec{}, false
 	}
 	inner := unwrap(body)
-	var generic descriptor.InjectedPromptSpec
+	var generic mapping.AliasDescriptorInjectedPromptSpec
 	var found bool
 	for _, candidate := range o.descriptor.InjectedPrompts {
 		if !opens(candidate, body) && !opens(candidate, inner) {
@@ -49,7 +49,7 @@ func (o *Origin) MatchInjectedPrompt(
 }
 
 func opens(
-	candidate descriptor.InjectedPromptSpec,
+	candidate mapping.AliasDescriptorInjectedPromptSpec,
 	text string,
 ) bool {
 	if text == "" {

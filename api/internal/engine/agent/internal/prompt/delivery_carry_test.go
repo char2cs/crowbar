@@ -6,9 +6,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/core/terminal"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 func TestSendRestartFailureSettlesThePrompt(t *testing.T) {
@@ -19,7 +19,7 @@ func TestSendRestartFailureSettlesThePrompt(t *testing.T) {
 		reason string
 	}{
 		{"the provider refuses the session", prompt.ErrSpawnRefused, prompt.ErrSessionLost, ledger.ReasonSessionLost},
-		{"the command is missing", terminal.ErrCommandNotFound, terminal.ErrCommandNotFound, ledger.ReasonDeliveryFailed},
+		{"the command is missing", port.ErrTerminalCommandNotFound, port.ErrTerminalCommandNotFound, ledger.ReasonDeliveryFailed},
 		{"an unknown failure", assert.AnError, prompt.ErrOutcomeUnknown, ledger.ReasonDeliveryFailed},
 	}
 	for _, tc := range cases {

@@ -18,6 +18,8 @@ type Deps struct {
 	Launches     Launches
 	Agents       Agents
 	Homes        Homes
+	Plans        Plans
+	Paths        Paths
 	Spawner      Spawner
 	Displacer    Displacer
 	API          API

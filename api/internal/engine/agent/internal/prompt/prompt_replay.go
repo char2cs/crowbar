@@ -4,8 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -15,33 +16,33 @@ func (p *Prompt) replayPrior(
 	requestID string,
 	text string,
 ) (
-	submission domain.AgentPromptSubmission,
+	submission model.AgentPromptSubmission,
 	done bool,
 	err error,
 ) {
 	st, err := p.settleOrphaned(ctx, threadID)
 	if err != nil {
-		return domain.AgentPromptSubmission{}, true, fmt.Errorf("prompt: send: %w", err)
+		return model.AgentPromptSubmission{}, true, fmt.Errorf("prompt: send: %w", err)
 	}
 	prior, replay, err := priorPrompt(st, requestID, text)
 	if err != nil {
-		return domain.AgentPromptSubmission{}, true, err
+		return model.AgentPromptSubmission{}, true, err
 	}
 	if !replay {
-		return domain.AgentPromptSubmission{}, false, nil
+		return model.AgentPromptSubmission{}, false, nil
 	}
 	carrier, ok := p.deps.Runners.ByRunner(prior.RunnerID)
 	if !ok {
-		return domain.AgentPromptSubmission{}, true, fmt.Errorf("prompt: send: resend: carrier: %w", thread.ErrNoLiveRunner)
+		return model.AgentPromptSubmission{}, true, fmt.Errorf("prompt: send: resend: carrier: %w", thread.ErrNoLiveRunner)
 	}
-	return domain.AgentPromptSubmission{RunnerID: prior.RunnerID, TerminalSessionID: carrier.TerminalSession}, true, nil
+	return model.AgentPromptSubmission{RunnerID: prior.RunnerID, TerminalSessionID: carrier.TerminalSession}, true, nil
 }
 
 func (p *Prompt) settleOrphaned(
 	ctx context.Context,
 	threadID string,
 ) (
-	ledger.State,
+	transcript.AliasLedgerState,
 	error,
 ) {
 	live, _ := p.deps.Runners.ByThread(threadID)
@@ -49,12 +50,12 @@ func (p *Prompt) settleOrphaned(
 		ctx,
 		threadID,
 		func(
-			st ledger.State,
+			st transcript.AliasLedgerState,
 		) (
-			[]ledger.Row,
+			[]transcript.AliasLedgerRow,
 			error,
 		) {
-			return ledger.SettleOrphaned(
+			return transcript.LedgerSettleOrphaned(
 				st,
 				func(
 					runnerID string,
@@ -65,17 +66,17 @@ func (p *Prompt) settleOrphaned(
 		},
 	)
 	if err != nil {
-		return ledger.State{}, fmt.Errorf("pending prompts: ledger: %w", err)
+		return transcript.AliasLedgerState{}, fmt.Errorf("pending prompts: ledger: %w", err)
 	}
 	return st, nil
 }
 
 func priorPrompt(
-	st ledger.State,
+	st transcript.AliasLedgerState,
 	requestID string,
 	text string,
 ) (
-	prior ledger.Prompt,
+	prior transcript.AliasLedgerPrompt,
 	replay bool,
 	err error,
 ) {
@@ -83,7 +84,7 @@ func priorPrompt(
 	if !ok {
 		return prior, false, nil
 	}
-	if prior.Text != text || prior.Status == ledger.PromptStatusSettled {
+	if prior.Text != text || prior.Status == transcript.LedgerPromptStatusSettled {
 		return prior, false, ErrRequestIDConflict
 	}
 	return prior, true, nil

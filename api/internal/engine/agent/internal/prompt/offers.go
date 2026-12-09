@@ -1,13 +1,15 @@
 package prompt
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+)
 
 type Offers interface {
 	Models(
-		d *descriptor.Descriptor,
+		d *mapping.AliasDescriptor,
 	) []string
 	Efforts(
-		d *descriptor.Descriptor,
+		d *mapping.AliasDescriptor,
 		model string,
 	) []string
 }

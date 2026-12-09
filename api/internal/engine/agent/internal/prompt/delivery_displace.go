@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -48,7 +49,7 @@ func (p *Prompt) displaceOutgoing(
 	}
 	receipt, _ := st.Receipt(requestID)
 	_, taken := p.deps.Runners.ByThread(threadID)
-	if taken || receipt.Status != ledger.PromptStatusPending {
+	if taken || receipt.Status != transcript.LedgerPromptStatusPending {
 		return ErrBusy
 	}
 	return nil

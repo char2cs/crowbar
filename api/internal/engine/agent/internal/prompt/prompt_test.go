@@ -9,11 +9,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/core/paths/worktreepath"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -140,7 +143,7 @@ func (a *agents) Resolve(
 	if a.err != nil {
 		return prompt.Target{}, a.err
 	}
-	return prompt.Target{Descriptor: a.byProvider[providerID], Worktree: "/work"}, nil
+	return prompt.Target{Descriptor: a.byProvider[providerID], Cwd: "/work"}, nil
 }
 
 type homes struct{ dir string }
@@ -269,18 +272,90 @@ type handoffs struct {
 	leftAt       time.Time
 }
 
-func (h *handoffs) AssembleConversation(
+func (h *handoffs) AssembleFresh(
+	context.Context,
+	string,
+) (
+	string,
+	error,
+) {
+	h.assembled++
+	h.resuming = false
+	return h.conversation, nil
+}
+
+func (h *handoffs) AssembleResumed(
 	_ context.Context,
 	_ string,
-	resuming bool,
 	leftAt time.Time,
 ) (
 	string,
 	error,
 ) {
 	h.assembled++
-	h.resuming, h.leftAt = resuming, leftAt
+	h.resuming, h.leftAt = true, leftAt
 	return h.conversation, nil
+}
+
+type plans struct{}
+
+func (plans) FreshPromptSteps(
+	d *descriptor.Descriptor,
+) (
+	[]model.SpawnStep,
+	bool,
+) {
+	return spawn.FreshPromptSteps(d)
+}
+
+func (plans) ResumePromptSteps(
+	d *descriptor.Descriptor,
+) (
+	[]model.SpawnStep,
+	bool,
+) {
+	return spawn.ResumePromptSteps(d)
+}
+
+func (plans) ResumeArg(
+	d *descriptor.Descriptor,
+) (
+	string,
+	bool,
+) {
+	return spawn.ResumeArg(d)
+}
+
+func (plans) SessionAssignArg(
+	d *descriptor.Descriptor,
+) (
+	string,
+	bool,
+) {
+	return spawn.SessionAssignArg(d)
+}
+
+func (plans) SessionPinsRelay(
+	d *descriptor.Descriptor,
+) bool {
+	return spawn.SessionPinsRelay(d)
+}
+
+func (plans) RestartRequired(
+	d *descriptor.Descriptor,
+	launched model.Selection,
+	desired model.Selection,
+) bool {
+	return discovery.RestartRequired(d, discovery.Selection(launched), discovery.Selection(desired))
+}
+
+type paths struct{}
+
+func (paths) AttachmentsDir(
+	crowbarHome string,
+	threadID string,
+) string {
+	return worktreepath.AttachmentsDir(crowbarHome, threadID)
 }
 
 func (h *handoffs) Turns(
@@ -519,6 +594,8 @@ func newWorld(
 		Launches:     live,
 		Agents:       w.agents,
 		Homes:        homes{dir: w.home},
+		Plans:        plans{},
+		Paths:        paths{},
 		Spawner:      w.spawner,
 		Displacer:    w.displacer,
 		API:          w.api,

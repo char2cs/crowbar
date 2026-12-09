@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
@@ -22,8 +23,8 @@ func (p *Prompt) Retract(
 	}
 	view, live := p.deps.Settling.View(threadID)
 	var plan retraction
-	_, _, err = p.deps.Ledger.Do(ctx, threadID, func(st ledger.State) ([]ledger.Row, error) {
-		held := func(prompt ledger.Prompt) bool { return live && p.cliHolds(view.Runner.ID, prompt) }
+	_, _, err = p.deps.Ledger.Do(ctx, threadID, func(st transcript.AliasLedgerState) ([]transcript.AliasLedgerRow, error) {
+		held := func(prompt transcript.AliasLedgerPrompt) bool { return live && p.cliHolds(view.Runner.ID, prompt) }
 		var planErr error
 		plan, planErr = planRetraction(st, requestID, held)
 		return plan.rows, planErr
@@ -56,15 +57,15 @@ func (p *Prompt) signal(
 
 func (p *Prompt) cliHolds(
 	runnerID string,
-	prompt ledger.Prompt,
+	prompt transcript.AliasLedgerPrompt,
 ) bool {
 	if prompt.RunnerID != runnerID {
 		return false
 	}
 	switch prompt.Delivery {
-	case ledger.DeliveryAPI, ledger.DeliveryType:
+	case transcript.LedgerDeliveryAPI, transcript.LedgerDeliveryType:
 		return true
-	case ledger.DeliveryRestart:
+	case transcript.LedgerDeliveryRestart:
 		return p.deps.API.Connected(runnerID)
 	}
 	return false

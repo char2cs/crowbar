@@ -3,8 +3,8 @@ package prompt
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
@@ -12,7 +12,7 @@ func (p *Prompt) requireRestart(
 	ctx context.Context,
 	threadID string,
 	live model.Runner,
-	d *descriptor.Descriptor,
+	d *mapping.AliasDescriptor,
 ) error {
 	if restartsTUI(d) {
 		return nil
@@ -31,7 +31,7 @@ func (p *Prompt) selectionRestarts(
 	ctx context.Context,
 	threadID string,
 	live model.Runner,
-	d *descriptor.Descriptor,
+	d *mapping.AliasDescriptor,
 ) (
 	bool,
 	error,
@@ -40,18 +40,18 @@ func (p *Prompt) selectionRestarts(
 	if err != nil {
 		return false, err
 	}
-	launched := discovery.Selection{
+	launched := model.Selection{
 		Model: live.LaunchModel, Effort: live.LaunchEffort, PermissionLevel: live.LaunchPermissionLevel,
 	}
-	desired := discovery.Selection{
+	desired := model.Selection{
 		Model: record.Model, Effort: record.Effort, PermissionLevel: record.PermissionLevel,
 	}
-	return discovery.RestartRequired(d, launched, desired), nil
+	return p.deps.Plans.RestartRequired(d, launched, desired), nil
 }
 
 func restartsTUI(
-	d *descriptor.Descriptor,
+	d *mapping.AliasDescriptor,
 ) bool {
 	submit := d.Presentation.PromptSubmit
-	return submit != nil && submit.Strategy == descriptor.DeliveryRestartTUI
+	return submit != nil && submit.Strategy == mapping.AliasDescriptorDeliveryRestartTUI
 }

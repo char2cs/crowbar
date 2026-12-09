@@ -3,12 +3,12 @@ package prompt
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func requireTypeable(
-	st ledger.State,
+	st transcript.AliasLedgerState,
 	sending request,
 	write []byte,
 ) error {
@@ -16,14 +16,14 @@ func requireTypeable(
 	_, running := st.RunningTurn()
 	compacting, _ := st.Compaction()
 	_, moving := st.PendingMove()
-	refusedDuringTurn := running && !slices.Contains(typing.AcceptsDuring, descriptor.DuringTurn)
-	refusedDuringCompaction := compacting && !slices.Contains(typing.AcceptsDuring, descriptor.DuringCompaction)
+	refusedDuringTurn := running && !slices.Contains(typing.AcceptsDuring, mapping.AliasDescriptorDuringTurn)
+	refusedDuringCompaction := compacting && !slices.Contains(typing.AcceptsDuring, mapping.AliasDescriptorDuringCompaction)
 	elsewhere := slices.ContainsFunc(
 		st.PendingPrompts(),
 		func(
-			pending ledger.Prompt,
+			pending transcript.AliasLedgerPrompt,
 		) bool {
-			return pending.Delivery != ledger.DeliveryType || pending.RunnerID != sending.live.ID
+			return pending.Delivery != transcript.LedgerDeliveryType || pending.RunnerID != sending.live.ID
 		},
 	)
 	refused := refusedDuringTurn || refusedDuringCompaction

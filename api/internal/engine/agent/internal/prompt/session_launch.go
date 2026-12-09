@@ -4,23 +4,24 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/google/uuid"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/google/uuid"
 )
 
 type SessionLaunch struct {
 	ResumeID  string
-	Assign    *ledger.Row
+	Assign    *transcript.AliasLedgerRow
 	AfterLoss bool
 	RelayID   string
 }
 
 func launchSession(
-	st ledger.State,
-	d *descriptor.Descriptor,
+	plans Plans,
+	st transcript.AliasLedgerState,
+	d *mapping.AliasDescriptor,
 ) (
 	SessionLaunch,
 	error,
@@ -29,14 +30,14 @@ func launchSession(
 	if ok && conversation.Resumable() {
 		return SessionLaunch{ResumeID: conversation.SessionID, RelayID: conversation.RelayID}, nil
 	}
-	launch := SessionLaunch{AfterLoss: ok && conversation.State == ledger.ConversationLost}
-	if spawn.SessionPinsRelay(d) {
+	launch := SessionLaunch{AfterLoss: ok && conversation.State == transcript.LedgerConversationLost}
+	if plans.SessionPinsRelay(d) {
 		launch.RelayID = uuid.NewString()
 	}
-	if _, assigns := spawn.SessionAssignArg(d); !assigns {
+	if _, assigns := plans.SessionAssignArg(d); !assigns {
 		return launch, nil
 	}
-	row, err := ledger.Assign(st, d.ID, uuid.NewString())
+	row, err := transcript.LedgerAssign(st, d.ID, uuid.NewString())
 	if err != nil {
 		return SessionLaunch{}, fmt.Errorf("prompt: assign session: %w", err)
 	}
@@ -47,7 +48,7 @@ func launchSession(
 func (p *Prompt) planLaunch(
 	ctx context.Context,
 	threadID string,
-	d *descriptor.Descriptor,
+	d *mapping.AliasDescriptor,
 ) (
 	SessionLaunch,
 	error,
@@ -56,25 +57,26 @@ func (p *Prompt) planLaunch(
 	if err != nil {
 		return SessionLaunch{}, fmt.Errorf("prompt: plan launch: %w", err)
 	}
-	return launchSession(st, d)
+	return launchSession(p.deps.Plans, st, d)
 }
 
 func (l SessionLaunch) Steps(
-	d *descriptor.Descriptor,
+	plans Plans,
+	d *mapping.AliasDescriptor,
 ) (
-	[]spawn.Step,
+	[]model.SpawnStep,
 	error,
 ) {
 	if l.ResumeID != "" {
-		return resumeInjectionSteps(d, l.ResumeID), nil
+		return resumeInjectionSteps(plans, d, l.ResumeID), nil
 	}
 	if l.Assign == nil {
 		return nil, nil
 	}
-	bound, err := ledger.DecodeBody[ledger.SessionBound](*l.Assign)
+	bound, err := transcript.LedgerDecodeBody[transcript.AliasLedgerSessionBound](*l.Assign)
 	if err != nil {
 		return nil, fmt.Errorf("prompt: assign session: %w", err)
 	}
-	arg, _ := spawn.SessionAssignArg(d)
+	arg, _ := plans.SessionAssignArg(d)
 	return sessionArgSteps(arg, bound.SessionID), nil
 }

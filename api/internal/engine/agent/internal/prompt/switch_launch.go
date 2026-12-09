@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
@@ -38,16 +39,16 @@ func (p *Prompt) launchForDelivery(
 	held *thread.LiveHold,
 	sending request,
 	providerID string,
-	selection *domain.ChatSelection,
+	selection *model.ChatSelection,
 ) (
-	domain.AgentPromptSubmission,
+	model.AgentPromptSubmission,
 	error,
 ) {
 	threadID := sending.record.ID
 	defer p.deps.Phases.Enter(ctx, threadID, p.deps.Replacements.ReplacementPhase(threadID))()
 	planned, err := p.planCarrying(ctx, threadID, providerID)
 	if err != nil {
-		return domain.AgentPromptSubmission{}, err
+		return model.AgentPromptSubmission{}, err
 	}
 	planned.selection = selection
 	return p.launchCarrying(ctx, held, sending, planned)

@@ -1,6 +1,8 @@
 package prompt
 
-import "github.com/char2cs/crowbar/api/internal/domain/ledger"
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
+)
 
 type Entry struct {
 	ThreadID  string
@@ -9,5 +11,5 @@ type Entry struct {
 	Dispatch  string
 	Delivery  string
 	Carrier   string
-	Admit     func(ledger.State) error
+	Admit     func(transcript.AliasLedgerState) error
 }

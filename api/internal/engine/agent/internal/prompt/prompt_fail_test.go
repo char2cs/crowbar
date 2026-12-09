@@ -6,9 +6,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/core/terminal"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 func TestSendTypedFailureSettlesThePrompt(t *testing.T) {
@@ -18,7 +18,7 @@ func TestSendTypedFailureSettlesThePrompt(t *testing.T) {
 		want   error
 		reason string
 	}{
-		{"a vanished session", terminal.ErrSessionNotFound, prompt.ErrSessionUnavailable, ledger.ReasonDeliveryFailed},
+		{"a vanished session", port.ErrTerminalSessionNotFound, prompt.ErrSessionUnavailable, ledger.ReasonDeliveryFailed},
 		{"an unknown failure", assert.AnError, prompt.ErrOutcomeUnknown, ledger.ReasonDeliveryFailed},
 	}
 	for _, tc := range cases {

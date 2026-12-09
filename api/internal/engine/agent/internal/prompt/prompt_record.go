@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/google/uuid"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/google/uuid"
 )
 
 func (p *Prompt) record(
@@ -21,9 +21,9 @@ func (p *Prompt) record(
 		ctx,
 		entry.ThreadID,
 		func(
-			st ledger.State,
+			st transcript.AliasLedgerState,
 		) (
-			[]ledger.Row,
+			[]transcript.AliasLedgerRow,
 			error,
 		) {
 			row, err := admitEntry(ctx, st, entry)
@@ -31,7 +31,7 @@ func (p *Prompt) record(
 				return nil, err
 			}
 			note = st.MoveNote()
-			return []ledger.Row{row}, nil
+			return []transcript.AliasLedgerRow{row}, nil
 		},
 	)
 	if err != nil {
@@ -42,40 +42,40 @@ func (p *Prompt) record(
 
 func admitEntry(
 	ctx context.Context,
-	st ledger.State,
+	st transcript.AliasLedgerState,
 	entry Entry,
 ) (
-	row ledger.Row,
+	row transcript.AliasLedgerRow,
 	err error,
 ) {
 	if entry.Admit != nil {
 		if err = entry.Admit(st); err != nil {
-			return ledger.Row{}, err
+			return transcript.AliasLedgerRow{}, err
 		}
 	}
 	if err = requireNoReadyMove(st); err != nil {
-		return ledger.Row{}, err
+		return transcript.AliasLedgerRow{}, err
 	}
 	if err = requireFresh(st, entry); err != nil {
-		return ledger.Row{}, err
+		return transcript.AliasLedgerRow{}, err
 	}
 	dispatch := entry.Dispatch
 	if dispatch == entry.Text {
 		dispatch = ""
 	}
-	return ledger.NewRow(ledger.KindUserMessage, uuid.NewString(), "", ledger.UserMessage{
+	return transcript.LedgerNewRow(transcript.LedgerKindUserMessage, uuid.NewString(), "", transcript.AliasLedgerUserMessage{
 		RequestID: entry.RequestID,
 		Text:      entry.Text,
-		Origin:    ledger.OriginCrowbar,
+		Origin:    transcript.LedgerOriginCrowbar,
 		Delivery:  entry.Delivery,
 		RunnerID:  entry.Carrier,
 		Dispatch:  dispatch,
-		RetryOf:   refusedRetry(st, domain.PromptRetryOf(ctx)),
+		RetryOf:   refusedRetry(st, model.PromptRetryOf(ctx)),
 	})
 }
 
 func requireNoReadyMove(
-	st ledger.State,
+	st transcript.AliasLedgerState,
 ) error {
 	if _, ready := st.MoveReady(); ready {
 		return ErrMoving
@@ -84,7 +84,7 @@ func requireNoReadyMove(
 }
 
 func requireFresh(
-	st ledger.State,
+	st transcript.AliasLedgerState,
 	entry Entry,
 ) error {
 	_, replay, err := priorPrompt(st, entry.RequestID, entry.Text)
@@ -94,21 +94,21 @@ func requireFresh(
 	if replay {
 		return ErrRequestIDConflict
 	}
-	if entry.Delivery != ledger.DeliveryType && len(st.PendingPrompts()) > 0 {
+	if entry.Delivery != transcript.LedgerDeliveryType && len(st.PendingPrompts()) > 0 {
 		return ErrBusy
 	}
 	return nil
 }
 
 func refusedRetry(
-	st ledger.State,
+	st transcript.AliasLedgerState,
 	retryOf string,
 ) string {
 	prior, ok := st.Receipt(retryOf)
 	if retryOf == "" || !ok {
 		return ""
 	}
-	if prior.Status != ledger.PromptStatusSettled || prior.Consumed {
+	if prior.Status != transcript.LedgerPromptStatusSettled || prior.Consumed {
 		return ""
 	}
 	return retryOf
