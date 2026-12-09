@@ -1,0 +1,257 @@
+package tool_test
+
+import (
+	"errors"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest"
+	"github.com/char2cs/crowbar/extensions/git/internal/tool"
+)
+
+var errPort = errors.New("port down")
+
+type fakeBranch struct{}
+
+func (fakeBranch) BranchOut(
+	_ guest.Call,
+	args string,
+) (
+	outcome guest.ToolOutcome,
+	err error,
+) {
+	return guest.ToolOutcome{Result: guest.ToolResult{Text: "out:" + args}}, nil
+}
+
+func (fakeBranch) SetBranchName(
+	_ guest.Call,
+	args string,
+) (
+	outcome guest.ToolOutcome,
+	err error,
+) {
+	return guest.ToolOutcome{Result: guest.ToolResult{Text: "name:" + args}}, nil
+}
+
+type fakeThreads struct {
+	threads   []tool.Thread
+	listErr   error
+	owner     string
+	posted    []tool.Posting
+	replied   []tool.Comment
+	repliedTo []string
+	resolved  []string
+	stored    tool.Thread
+	writeErr  error
+}
+
+func (f *fakeThreads) List(owner string) (
+	threads []tool.Thread,
+	err error,
+) {
+	f.owner = owner
+	return f.threads, f.listErr
+}
+
+func (f *fakeThreads) Post(
+	owner string,
+	in tool.Posting,
+) (
+	thread tool.Thread,
+	err error,
+) {
+	f.owner = owner
+	f.posted = append(f.posted, in)
+	return f.stored, f.writeErr
+}
+
+func (f *fakeThreads) Reply(
+	owner string,
+	id string,
+	in tool.Comment,
+) error {
+	f.owner = owner
+	f.repliedTo = append(f.repliedTo, id)
+	f.replied = append(f.replied, in)
+	return f.writeErr
+}
+
+func (f *fakeThreads) Resolve(
+	owner string,
+	id string,
+) error {
+	f.owner = owner
+	f.resolved = append(f.resolved, id)
+	return f.writeErr
+}
+
+type fakeScopes struct {
+	scope tool.Scope
+	err   error
+	owner string
+}
+
+func (f *fakeScopes) Scope(owner string) (
+	scope tool.Scope,
+	err error,
+) {
+	f.owner = owner
+	return f.scope, f.err
+}
+
+type pendingCall struct {
+	timeoutMS uint64
+	onTimeout guest.ToolResult
+	topic     string
+}
+
+type fakePending struct {
+	calls []pendingCall
+	id    string
+	err   error
+}
+
+func (f *fakePending) Pending(
+	timeoutMS uint64,
+	onTimeout guest.ToolResult,
+	topic string,
+) (
+	waitID string,
+	err error,
+) {
+	f.calls = append(f.calls, pendingCall{timeoutMS: timeoutMS, onTimeout: onTimeout, topic: topic})
+	return f.id, f.err
+}
+
+type rig struct {
+	threads *fakeThreads
+	scopes  *fakeScopes
+	pending *fakePending
+	router  *guest.Router
+}
+
+func newRig() (built *rig) {
+	built = &rig{
+		threads: &fakeThreads{},
+		scopes:  &fakeScopes{},
+		pending: &fakePending{id: "git/w-1"},
+	}
+	service := tool.New(tool.Deps{
+		BranchOut: fakeBranch{},
+		Rename:    fakeBranch{},
+		Reader:    built.threads,
+		Writer:    built.threads,
+		Scopes:    built.scopes,
+		Pending:   built.pending,
+	})
+	built.router = guest.NewRouter(guest.Routes{Tools: service.Tools()})
+	return built
+}
+
+func (r *rig) call(
+	name string,
+	args string,
+) (
+	outcome guest.ToolOutcome,
+	err error,
+) {
+	return r.router.Tool(name, worktreeCall(), args)
+}
+
+func (r *rig) text(
+	t *testing.T,
+	name string,
+	args string,
+) string {
+	t.Helper()
+	outcome, err := r.call(name, args)
+	if err != nil {
+		t.Fatalf("%s: unexpected error: %v", name, err)
+	}
+	if outcome.WaitID != "" {
+		t.Fatalf("%s: unexpected wait id %q", name, outcome.WaitID)
+	}
+	return outcome.Result.Text
+}
+
+func (r *rig) failure(
+	t *testing.T,
+	name string,
+	args string,
+) guest.Error {
+	t.Helper()
+	_, err := r.call(name, args)
+	if err == nil {
+		t.Fatalf("%s: expected an error", name)
+	}
+	return guest.AsError(err)
+}
+
+func worktreeCall() guest.Call {
+	return guest.Call{
+		FolderKey:   "folder",
+		OwnedFolder: "worktree",
+		ThreadID:    "chat-1",
+		Origin:      guest.Origin{Kind: guest.OriginAgent, Name: "claude"},
+	}
+}
+
+func equal(
+	t *testing.T,
+	want any,
+	got any,
+) {
+	t.Helper()
+	if !reflect.DeepEqual(want, got) {
+		t.Fatalf("want %#v, got %#v", want, got)
+	}
+}
+
+func contains(
+	t *testing.T,
+	got string,
+	want string,
+) {
+	t.Helper()
+	if !strings.Contains(got, want) {
+		t.Fatalf("want %q inside %q", want, got)
+	}
+}
+
+func TestToolsRoutesEveryToolAndRefusesUnknown(t *testing.T) {
+	tests := []struct {
+		name string
+		args string
+		want string
+	}{
+		{tool.NameBranchOut, `{"name":"x"}`, `out:{"name":"x"}`},
+		{tool.NameSetBranch, `{"name":"y"}`, `name:{"name":"y"}`},
+		{tool.NameList, `{}`, "No review threads."},
+		{tool.NameResolve, `{"threadId":"t1"}`, "Resolved review thread t1."},
+		{tool.NameReply, `{"threadId":"t1","body":"ok"}`, "Replied to review thread t1."},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			equal(t, tc.want, newRig().text(t, tc.name, tc.args))
+		})
+	}
+	t.Run("get_review_scope", func(t *testing.T) {
+		contains(t, newRig().text(t, tool.NameScope, `{}`), "No changed files.")
+	})
+	t.Run("wait_for_review_comments", func(t *testing.T) {
+		outcome, err := newRig().call(tool.NameWaitComments, `{}`)
+		equal(t, nil, err)
+		equal(t, "git/w-1", outcome.WaitID)
+	})
+	t.Run("post_review_comment", func(t *testing.T) {
+		built := newRig()
+		built.scopes.scope.Outline = []tool.FileOutline{{Path: "a.go", Hunks: []tool.Hunk{{NewStart: 1, NewLines: 3}}}}
+		built.threads.stored = tool.Thread{ID: "t9", FilePath: "a.go", StartLine: 1, EndLine: 2, Side: tool.SideRight}
+		got := built.text(t, tool.NamePost, `{"filePath":"a.go","startLine":1,"endLine":2,"side":"right","body":"b"}`)
+		equal(t, "Posted review comment t9 on a.go:1-2 (right side).", got)
+	})
+	t.Run("unknown", func(t *testing.T) {
+		equal(t, guest.KindInvalid, newRig().failure(t, "nope", `{}`).Kind)
+	})
+}

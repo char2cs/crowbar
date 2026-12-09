@@ -1,0 +1,29 @@
+id: UF-PRV-10
+surfaces: [cli, api]
+variants: [steady]
+given:
+  - space: main
+when:
+  - post:
+      action: settings.chat.descriptor.add
+      args:
+        id: flowcli
+        spawn: {cmd: "true", interactive_required: true}
+        hooks_injection:
+          - set_env: {name: H, value: "{hook_curl} {hook_url}"}
+        events:
+          session_start: {in: s, map: {session_id: s}}
+          user_prompt: {in: u, map: {session_id: s, message: p}}
+          turn_stop: {in: t, map: {session_id: s, message: m}}
+        runtime: {transport: hooks, hooks: {format: json}}
+        surfaces:
+          chat: {channel: hooks, start_here: true}
+          terminal: {channel: hooks, start_here: true}
+      expect: {status: 200, id: flowcli}
+  - cli: {args: [descriptor, validate, flowcli], exit: 0, stdout: "flowcli"}
+  - cli: {args: [descriptor, validate, flowcli, --json], exit: 0, stdout: '"id":"flowcli"'}
+  - cli: {args: [descriptor, test, flowcli], exit: 0, stdout: "flowcli"}
+then:
+  - cli: {args: [descriptor, validate, no-such-descriptor.yaml], exit: 1}
+  - cli: {args: [descriptor, validate, no-such-provider], exit: 1}
+  - cli: {args: [descriptor, test, no-such-provider], exit: 1}

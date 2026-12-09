@@ -1,0 +1,34 @@
+id: UF-PRV-01
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - get:
+      action: home.thread.providers
+      args: {projectId: "${space.main.id}"}
+      expect:
+        status: 200
+        /0/id: claude
+        /0/connected: true
+        /0/enabled: true
+        /0/modelSelect: true
+        /0/permissionLevels/2: full-auto
+        /1/id: codex
+        /2/id: hermes
+        /2/defaultModel: "fake:fake-model"
+      contains: {/0/models: [opus, sonnet], /0/efforts/sonnet: [low, high]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000001, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.selection
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000001, model: opus}
+      expect: {status: 204}
+then:
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000001}
+      expect: {activeProviderId: claude, model: opus}

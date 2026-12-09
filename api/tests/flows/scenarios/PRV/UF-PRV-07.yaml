@@ -1,0 +1,44 @@
+id: UF-PRV-07
+surfaces: [api]
+variants: [steady, engine-kill9-answer]
+given:
+  - space: main
+  - provider: claude-trust
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000007, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a120000-0000-4000-8000-000000000007
+        text: hello
+        clientRequestId: 7a120000-0000-4000-8000-a00000000007
+      expect: {status: 200}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a120000-0000-4000-8000-000000000007, /data/terminalWait/kind: workspace_trust}}
+  - capture: {waitKind: /terminalWait/kind, answer: /terminalWait/answers/0/id}
+    get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000007}
+      expect: {status: 200}
+  - post:
+      action: home.thread.terminal-wait-answer
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000007, answerId: nope}
+      expect: {status: 400}
+  - id: answer
+    post:
+      action: home.thread.terminal-wait-answer
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000007, answerId: "${answer}"}
+      expect: {status: 200}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a120000-0000-4000-8000-000000000007, /data/terminalWait/kind: null}}
+  - post:
+      action: home.thread.terminal-wait-answer
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000007, answerId: "${answer}"}
+      expect: {status: 409}
+then:
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000007}
+      expect: {id: 7a120000-0000-4000-8000-000000000007, terminalWait: null}
