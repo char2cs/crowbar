@@ -1,0 +1,11 @@
+package folder
+
+import "fmt"
+
+type NotRepositoryError struct {
+	Dir string
+}
+
+func (e NotRepositoryError) Error() string {
+	return fmt.Sprintf("folder: %s: not a git repository", e.Dir)
+}
