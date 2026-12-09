@@ -1,0 +1,102 @@
+package review
+
+import (
+	"fmt"
+	"maps"
+)
+
+func readViewed(
+	rec records,
+	owner string,
+) (
+	marks map[string]string,
+	err error,
+) {
+	key := viewedKey(owner)
+	entry, found, err := rec.reader.Get(key)
+	if err != nil {
+		return nil, fmt.Errorf("review: get %s: %w", key, err)
+	}
+	if !found {
+		return map[string]string{}, nil
+	}
+	decoded, err := decode[map[string]string](key, entry.Value)
+	if err != nil {
+		return nil, err
+	}
+	return *decoded, nil
+}
+
+func (s *Service) Viewed(owner string) (
+	marks map[string]string,
+	err error,
+) {
+	return readViewed(s.records, owner)
+}
+
+func (s *Service) MarkViewed(
+	owner string,
+	marks []ViewedMark,
+) (
+	viewed map[string]string,
+	err error,
+) {
+	return s.changeViewed(owner, func(current map[string]string) {
+		for _, mark := range marks {
+			current[mark.Path] = mark.Signature
+		}
+	})
+}
+
+func (s *Service) ClearViewed(
+	owner string,
+	paths []string,
+) (
+	viewed map[string]string,
+	err error,
+) {
+	return s.changeViewed(owner, func(current map[string]string) {
+		for _, path := range paths {
+			delete(current, path)
+		}
+	})
+}
+
+func (s *Service) changeViewed(
+	owner string,
+	apply func(current map[string]string),
+) (
+	viewed map[string]string,
+	err error,
+) {
+	if err = requireOwner(owner); err != nil {
+		return nil, err
+	}
+	viewed, err = modify(s.records, viewedKey(owner), func(
+		current *map[string]string,
+	) (
+		map[string]string,
+		error,
+	) {
+		return applied(current, apply), nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if err = s.emitChanged(owner, viewed); err != nil {
+		return viewed, AnnounceError{Err: err}
+	}
+	return viewed, nil
+}
+
+func applied(
+	current *map[string]string,
+	apply func(marks map[string]string),
+) (marks map[string]string) {
+	marks = map[string]string{}
+	if current != nil {
+		maps.Copy(marks, *current)
+	}
+	apply(marks)
+	return marks
+}

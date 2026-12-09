@@ -1,0 +1,115 @@
+package review
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+)
+
+const maxAttempts = 8
+
+type records struct {
+	reader Reader
+	writer Writer
+}
+
+func modify[T any](
+	rec records,
+	key string,
+	change func(current *T) (T, error),
+) (
+	next T,
+	err error,
+) {
+	for range maxAttempts {
+		next, err = attempt(rec, key, change)
+		if !isConflict(err) {
+			return next, err
+		}
+	}
+	return next, fmt.Errorf("review: modify %s: %w", key, err)
+}
+
+func attempt[T any](
+	rec records,
+	key string,
+	change func(current *T) (T, error),
+) (
+	next T,
+	err error,
+) {
+	entry, found, err := rec.reader.Get(key)
+	if err != nil {
+		return next, fmt.Errorf("review: get %s: %w", key, err)
+	}
+	var current *T
+	if found {
+		current, err = decode[T](key, entry.Value)
+	}
+	if err != nil {
+		return next, err
+	}
+	next, err = change(current)
+	if err != nil {
+		return next, err
+	}
+	data, err := json.Marshal(next)
+	if err != nil {
+		return next, fmt.Errorf("review: encode %s: %w", key, err)
+	}
+	if err = rec.writer.Set(key, data, entry.Revision); err != nil {
+		return next, fmt.Errorf("review: set %s: %w", key, err)
+	}
+	return next, nil
+}
+
+func decode[T any](
+	key string,
+	value []byte,
+) (
+	decoded *T,
+	err error,
+) {
+	decoded = new(T)
+	if err = json.Unmarshal(value, decoded); err != nil {
+		return nil, fmt.Errorf("review: decode %s: %w", key, err)
+	}
+	return decoded, nil
+}
+
+func remove(
+	rec records,
+	id string,
+	key string,
+) (err error) {
+	for range maxAttempts {
+		err = removeOnce(rec, id, key)
+		if !isConflict(err) {
+			return err
+		}
+	}
+	return fmt.Errorf("review: remove %s: %w", key, err)
+}
+
+func removeOnce(
+	rec records,
+	id string,
+	key string,
+) error {
+	entry, found, err := rec.reader.Get(key)
+	if err != nil {
+		return fmt.Errorf("review: get %s: %w", key, err)
+	}
+	if !found {
+		return NotFoundError{ID: id}
+	}
+	if err = rec.writer.Delete(key, entry.Revision); err != nil {
+		return fmt.Errorf("review: delete %s: %w", key, err)
+	}
+	return nil
+}
+
+func isConflict(err error) bool {
+	var conflict ConflictError
+	return errors.As(err, &conflict)
+}
