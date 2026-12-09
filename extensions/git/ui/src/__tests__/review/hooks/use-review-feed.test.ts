@@ -76,6 +76,16 @@ describe('useReviewFeed', () => {
     expect(result.current.value).toEqual([])
   })
 
+  it('flags a failed read and clears the flag once a read lands', async () => {
+    const read = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(['a'])
+    const { result } = renderHook(() => useReviewFeed('ws-1', read, EMPTY))
+    await waitFor(() => expect(result.current).toMatchObject({ failed: true, loaded: false }))
+
+    act(() => onMock.mock.calls[0][1]({}))
+
+    await waitFor(() => expect(result.current).toMatchObject({ failed: false, loaded: true }))
+  })
+
   it('keeps its value when a read fails', async () => {
     const read = vi.fn().mockResolvedValueOnce(['a']).mockRejectedValueOnce(new Error('offline'))
     const { result } = renderHook(() => useReviewFeed('ws-1', read, EMPTY))

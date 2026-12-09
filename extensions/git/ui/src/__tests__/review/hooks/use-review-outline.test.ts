@@ -1,4 +1,4 @@
-import { request } from '@crowbar/pane-sdk'
+import { events, request } from '@crowbar/pane-sdk'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useReviewOutline } from '@/review/hooks/use-review-outline'
@@ -6,6 +6,7 @@ import { useReviewOutline } from '@/review/hooks/use-review-outline'
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
 
 const requestMock = vi.mocked(request)
+const onMock = vi.mocked(events.on)
 
 function outlineFile(path: string) {
   return { path, hunks: [], isPartial: false, isBinary: false }
@@ -13,6 +14,8 @@ function outlineFile(path: string) {
 
 beforeEach(() => {
   requestMock.mockReset()
+  onMock.mockReset()
+  onMock.mockReturnValue(vi.fn())
 })
 
 describe('useReviewOutline', () => {
@@ -20,7 +23,7 @@ describe('useReviewOutline', () => {
     const { result } = renderHook(() => useReviewOutline(null))
     await act(async () => {})
 
-    expect(result.current).toEqual({ outline: [], loaded: false })
+    expect(result.current).toEqual({ outline: [], loaded: false, failed: false })
     expect(requestMock).not.toHaveBeenCalled()
   })
 
@@ -57,15 +60,26 @@ describe('useReviewOutline', () => {
     requestMock.mockReturnValueOnce(new Promise(() => undefined))
     rerender({ commit: 'abc' })
 
-    expect(result.current).toEqual({ outline: [], loaded: false })
+    expect(result.current).toEqual({ outline: [], loaded: false, failed: false })
   })
 
-  it('stays unloaded when the outline cannot be read', async () => {
+  it('flags a failure when the outline cannot be read', async () => {
     requestMock.mockRejectedValue(new Error('no repository'))
 
     const { result } = renderHook(() => useReviewOutline('ws1'))
     await act(async () => {})
 
-    expect(result.current).toEqual({ outline: [], loaded: false })
+    expect(result.current).toEqual({ outline: [], loaded: false, failed: true })
+  })
+
+  it('reads again whenever git announces a review change', async () => {
+    requestMock.mockResolvedValueOnce([]).mockResolvedValueOnce([outlineFile('a.ts')])
+    const { result } = renderHook(() => useReviewOutline('ws1'))
+    await waitFor(() => expect(result.current.loaded).toBe(true))
+
+    act(() => onMock.mock.calls[0][1]({}))
+
+    await waitFor(() => expect(result.current.outline).toHaveLength(1))
+    expect(onMock.mock.calls[0][0]).toBe('git.review-changed')
   })
 })

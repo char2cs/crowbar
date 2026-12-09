@@ -5,12 +5,12 @@ import type { ReviewThreadError } from '../types/review-thread-error'
 import { resolveIdentity, useCurrentIdentity } from './use-current-identity'
 
 async function authorOf(wsId: string, known: IdentityDto | null): Promise<string | undefined> {
-  const identity = known ?? (await resolveIdentity(wsId))
+  const identity = known ?? (await resolveIdentity(wsId).catch(() => null))
   return identity?.login || identity?.displayName || undefined
 }
 
 export function useReviewThreadActions(wsId: string) {
-  const identity = useCurrentIdentity(wsId)
+  const { identity, failed: identityFailed } = useCurrentIdentity(wsId)
   const [error, setError] = useState<ReviewThreadError | null>(null)
 
   const actions = useMemo(
@@ -24,5 +24,5 @@ export function useReviewThreadActions(wsId: string) {
   )
   const clearError = useCallback(() => setError(null), [])
 
-  return { identity, error, clearError, ...actions }
+  return { identity, identityFailed, error, clearError, ...actions }
 }

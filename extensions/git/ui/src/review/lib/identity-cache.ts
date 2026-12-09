@@ -2,7 +2,7 @@ import type { IdentityDto } from '../types/identity-dto'
 
 export class IdentityCache {
   private readonly known = new Map<string, IdentityDto>()
-  private readonly pending = new Map<string, Promise<IdentityDto | null>>()
+  private readonly pending = new Map<string, Promise<IdentityDto>>()
 
   constructor(private readonly read: (wsId: string) => Promise<IdentityDto>) {}
 
@@ -10,7 +10,7 @@ export class IdentityCache {
     return this.known.get(wsId) ?? null
   }
 
-  resolve(wsId: string): Promise<IdentityDto | null> {
+  resolve(wsId: string): Promise<IdentityDto> {
     const known = this.cached(wsId)
     if (known) return Promise.resolve(known)
     const pending = this.pending.get(wsId) ?? this.fetch(wsId)
@@ -18,10 +18,9 @@ export class IdentityCache {
     return pending
   }
 
-  private fetch(wsId: string): Promise<IdentityDto | null> {
+  private fetch(wsId: string): Promise<IdentityDto> {
     return this.read(wsId)
       .then((identity) => this.remember(wsId, identity))
-      .catch(() => null)
       .finally(() => this.pending.delete(wsId))
   }
 

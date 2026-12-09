@@ -6,6 +6,6 @@ import { useScopedRead } from './use-scoped-read'
 const EMPTY_OUTLINE: FileOutline[] = []
 
 export function useReviewOutline(wsId: string | null, commit?: string): UseReviewOutlineResult {
-  const { value, loaded } = useScopedRead(wsId, commit, getReviewOutline, EMPTY_OUTLINE)
-  return { outline: value, loaded }
+  const { value, loaded, failed } = useScopedRead(wsId, commit, getReviewOutline, EMPTY_OUTLINE)
+  return { outline: value, loaded, failed }
 }

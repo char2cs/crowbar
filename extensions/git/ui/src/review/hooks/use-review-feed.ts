@@ -1,11 +1,10 @@
 import { events } from '@crowbar/pane-sdk'
 import { useCallback, useEffect, useState } from 'react'
 import { deliverRead } from '../lib/deliver-read'
+import { REVIEW_CHANGED_EVENT } from '../lib/review-changed-event'
 import { loadedSink } from '../lib/loaded-sink'
 import type { ReadSink } from '../types/read-sink'
 import type { ReviewFeed } from '../types/review-feed'
-
-const REVIEW_CHANGED_EVENT = 'git.review-changed'
 
 function followFeed<T>(
   wsId: string,
@@ -29,11 +28,13 @@ export function useReviewFeed<T>(
 ): ReviewFeed<T> {
   const [value, setValue] = useState<T>(empty)
   const [loaded, setLoaded] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [prevWsId, setPrevWsId] = useState(wsId)
   if (prevWsId !== wsId) {
     setPrevWsId(wsId)
     setValue(empty)
     setLoaded(false)
+    setFailed(false)
   }
 
   useEffect(
@@ -41,11 +42,18 @@ export function useReviewFeed<T>(
       followFeed(
         wsId,
         read,
-        loadedSink(setValue, () => setLoaded(true)),
+        loadedSink(
+          setValue,
+          () => {
+            setLoaded(true)
+            setFailed(false)
+          },
+          () => setFailed(true),
+        ),
       ),
     [wsId, read],
   )
 
   const replace = useCallback((next: T) => setValue(next), [])
-  return { value, loaded, replace }
+  return { value, loaded, failed, replace }
 }

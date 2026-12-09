@@ -10,7 +10,7 @@ import { useReviewFeed } from './use-review-feed'
 const NOTHING_VIEWED: ViewedMap = {}
 
 export function useReviewViewed(wsId: string): ReviewViewed {
-  const { value: viewed, loaded, replace } = useReviewFeed(wsId, getViewed, NOTHING_VIEWED)
+  const { value: viewed, loaded, failed, replace } = useReviewFeed(wsId, getViewed, NOTHING_VIEWED)
 
   const apply = useCallback(
     (change: ViewedChange) => {
@@ -26,5 +26,5 @@ export function useReviewViewed(wsId: string): ReviewViewed {
     [apply],
   )
 
-  return { viewed, loaded, markViewed, unmarkViewed }
+  return { viewed, loaded, failed, markViewed, unmarkViewed }
 }

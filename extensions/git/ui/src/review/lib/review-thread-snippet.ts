@@ -1,6 +1,4 @@
-import { getReviewPatch } from '../api/review-window-api'
 import type { ReviewThread } from '../types/review-thread'
-import { InflightRequests } from './inflight-requests'
 
 const CONTEXT_LINES = 3
 const MAX_SNIPPET_LINES = 12
@@ -29,8 +27,6 @@ interface RowState {
   oldNo: number
   newNo: number
 }
-
-const patches = new InflightRequests<string>()
 
 function isRowMark(mark: string | undefined): mark is RowMark {
   return mark !== undefined && ROW_MARKS.includes(mark)
@@ -119,11 +115,4 @@ function buildPatch(
     ...body,
     '',
   ].join('\n')
-}
-
-export function fetchFilePatch(wsId: string, path: string): Promise<string> {
-  return patches.share(
-    `${wsId}\u0000${path}`,
-    async () => (await getReviewPatch({ wsId }, path)).patch,
-  )
 }

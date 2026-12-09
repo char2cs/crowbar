@@ -9,7 +9,7 @@ export async function deliverRead<T>(
   try {
     const value = await pending
     if (!watch.cancelled) sink.arrived(value)
-  } catch {
-    return
+  } catch (error) {
+    if (!watch.cancelled) sink.failed(error)
   }
 }

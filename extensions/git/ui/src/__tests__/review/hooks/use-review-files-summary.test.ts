@@ -1,4 +1,4 @@
-import { request } from '@crowbar/pane-sdk'
+import { events, request } from '@crowbar/pane-sdk'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useReviewFilesSummary } from '@/review/hooks/use-review-files-summary'
@@ -6,6 +6,7 @@ import { useReviewFilesSummary } from '@/review/hooks/use-review-files-summary'
 vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
 
 const requestMock = vi.mocked(request)
+const onMock = vi.mocked(events.on)
 
 function summary(path: string, status = 'modified') {
   return { path, status, additions: 2, deletions: 1, uncommitted: false, staged: false }
@@ -13,6 +14,8 @@ function summary(path: string, status = 'modified') {
 
 beforeEach(() => {
   requestMock.mockReset()
+  onMock.mockReset()
+  onMock.mockReturnValue(vi.fn())
 })
 
 describe('useReviewFilesSummary', () => {
@@ -20,7 +23,7 @@ describe('useReviewFilesSummary', () => {
     const { result } = renderHook(() => useReviewFilesSummary(null))
     await act(async () => {})
 
-    expect(result.current).toEqual({ files: [], loaded: false })
+    expect(result.current).toEqual({ files: [], loaded: false, failed: false })
     expect(requestMock).not.toHaveBeenCalled()
   })
 
@@ -61,7 +64,7 @@ describe('useReviewFilesSummary', () => {
     requestMock.mockReturnValueOnce(new Promise(() => undefined))
     rerender({ commit: 'abc' })
 
-    expect(result.current).toEqual({ files: [], loaded: false })
+    expect(result.current).toEqual({ files: [], loaded: false, failed: false })
   })
 
   it('ignores an answer that arrives after the scope changed', async () => {
@@ -77,5 +80,25 @@ describe('useReviewFilesSummary', () => {
     await act(async () => answerStale([summary('stale.ts')]))
 
     expect(result.current.files.map((f) => f.file_path)).toEqual(['fresh.ts'])
+  })
+
+  it('flags a failure when the files cannot be read', async () => {
+    requestMock.mockRejectedValue(new Error('no repository'))
+
+    const { result } = renderHook(() => useReviewFilesSummary('ws1'))
+    await act(async () => {})
+
+    expect(result.current).toEqual({ files: [], loaded: false, failed: true })
+  })
+
+  it('reads again whenever git announces a review change', async () => {
+    requestMock.mockResolvedValueOnce([]).mockResolvedValueOnce([summary('a.ts')])
+    const { result } = renderHook(() => useReviewFilesSummary('ws1'))
+    await waitFor(() => expect(result.current.loaded).toBe(true))
+
+    act(() => onMock.mock.calls[0][1]({}))
+
+    await waitFor(() => expect(result.current.files).toHaveLength(1))
+    expect(onMock.mock.calls[0][0]).toBe('git.review-changed')
   })
 })

@@ -39,14 +39,14 @@ describe('IdentityCache', () => {
     expect(cache.cached('b')?.login).toBe('b')
   })
 
-  it('answers null on a failed read and reads again next time', async () => {
+  it('rejects a failed read and reads again next time', async () => {
     const read = vi
       .fn()
       .mockRejectedValueOnce(new Error('502'))
       .mockResolvedValueOnce(identity('back'))
     const cache = new IdentityCache(read)
 
-    await expect(cache.resolve('ws')).resolves.toBeNull()
+    await expect(cache.resolve('ws')).rejects.toThrow('502')
     expect(cache.cached('ws')).toBeNull()
 
     await expect(cache.resolve('ws')).resolves.toEqual(identity('back'))
