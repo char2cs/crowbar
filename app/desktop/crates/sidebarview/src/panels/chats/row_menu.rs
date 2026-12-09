@@ -71,7 +71,6 @@ fn move_entries(
     });
     submenu
         .into_iter()
-        .chain(make_branch_entry(row))
         .chain(cancel)
         .chain(kill_entries(context, &row.id).into_iter().flatten())
         .collect()
@@ -114,12 +113,6 @@ fn kill_entries(
     let question = Question::kill(row.clone(), title);
     let kill = MenuEntry::action("Kill agent", Intent::Ask(question));
     Some([MenuEntry::Separator, kill])
-}
-
-fn make_branch_entry(row: &Row) -> Option<MenuEntry> {
-    let intent = Intent::StartBranching(row.id.clone());
-    row.can_branch()
-        .then(|| MenuEntry::action("Make a branch", intent))
 }
 
 #[cfg(test)]
@@ -234,14 +227,14 @@ mod tests {
             &["Rename", "New folder"],
         ),
         (
-            "chats offer move and branching in order",
+            "chats offer move in order",
             chat,
-            &["Rename", "New folder", "Move to…", "Make a branch"],
+            &["Rename", "New folder", "Move to…"],
         ),
         (
             "a running agent can be killed",
             running_chat,
-            &["Rename", "New folder", "Make a branch", "---", "Kill agent"],
+            &["Rename", "New folder", "---", "Kill agent"],
         ),
         (
             "cancel move comes before the kill, which sits apart",

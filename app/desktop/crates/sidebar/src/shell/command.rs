@@ -59,14 +59,6 @@ pub enum Command {
     NewTerminalThread(ProjectId),
     ComposeThread(ProjectId),
     Thread(RowId),
-    Fork {
-        parent: RowId,
-        name: String,
-    },
-    MakeBranch {
-        row: RowId,
-        name: String,
-    },
     CreateFolder(Option<RowId>),
     ImportRepo,
     ImportBranches(RowId),

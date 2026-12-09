@@ -3,7 +3,6 @@ use ui::TextInputStyle;
 
 pub(crate) fn of(editing: &Editing) -> TextInputStyle {
     match editing {
-        Editing::Branching(_) | Editing::Drafting(_) => TextInputStyle::BareMono,
         Editing::RenamingFile(_) | Editing::Creating { .. } => TextInputStyle::Outlined,
         _ => TextInputStyle::Bare,
     }
@@ -16,16 +15,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_branch_name_is_mono_and_a_rename_is_not() {
+    fn a_row_rename_is_bare() {
         let row = RowId::from("chat");
-        assert_eq!(
-            of(&Editing::Branching(row.clone())),
-            TextInputStyle::BareMono
-        );
-        assert_eq!(
-            of(&Editing::Drafting(row.clone())),
-            TextInputStyle::BareMono
-        );
         assert_eq!(of(&Editing::Renaming(row)), TextInputStyle::Bare);
     }
 

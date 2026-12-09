@@ -8,8 +8,6 @@ pub enum Editing {
     Nothing,
     Renaming(RowId),
     RenamingProject(ProjectId),
-    Branching(RowId),
-    Drafting(RowId),
     RenamingFile(String),
     Creating {
         dir: String,
@@ -24,7 +22,7 @@ impl Editing {
             | Self::RenamingProject(_)
             | Self::RenamingFile(_)
             | Self::Creating { .. } => None,
-            Self::Renaming(row) | Self::Branching(row) | Self::Drafting(row) => Some(row),
+            Self::Renaming(row) => Some(row),
         }
     }
 }
@@ -47,12 +45,6 @@ mod tests {
         for editing in file_edits {
             assert_eq!(editing.row(), None, "{editing:?} belongs to no tree row");
         }
-        for editing in [
-            Editing::Renaming(row.clone()),
-            Editing::Branching(row.clone()),
-            Editing::Drafting(row.clone()),
-        ] {
-            assert_eq!(editing.row(), Some(&row), "{editing:?}");
-        }
+        assert_eq!(Editing::Renaming(row.clone()).row(), Some(&row));
     }
 }

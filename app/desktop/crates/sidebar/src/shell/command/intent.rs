@@ -9,8 +9,6 @@ use crate::shell::switcher::ProjectId;
 pub enum Intent {
     HideSidebar,
     StartRename(RowId),
-    StartBranching(RowId),
-    StartDraft(RowId),
     RequestRemoval(RowId),
     RequestProjectRemoval(ProjectId),
     RenameSpace(ProjectId),
