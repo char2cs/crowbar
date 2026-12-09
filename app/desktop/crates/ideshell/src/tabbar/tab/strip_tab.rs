@@ -6,7 +6,7 @@ use gpui::{
 use protocol::PaneId;
 use std::rc::Rc;
 
-use ui::{ContextMenu, Placement, Surface, Theme, Tooltip, TooltipSide};
+use ui::{ClickTarget as _, ContextMenu, Placement, Surface, Theme, Tooltip, TooltipSide};
 
 use crate::tabbar::look::tab_access::TabAccess;
 use crate::tabbar::look::tab_look::TabLook;
@@ -84,7 +84,8 @@ impl StripTab {
             .hover(move |tab| tab.bg(hover_fill).text_color(hover_ink))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(choose(select, keep))
-            .on_mouse_down(MouseButton::Middle, press(remove));
+            .on_mouse_down(MouseButton::Middle, press(remove))
+            .click_target();
         let tip = tooltip_text(&face.look);
         div()
             .flex_none()

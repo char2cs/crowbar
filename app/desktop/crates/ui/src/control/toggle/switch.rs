@@ -5,6 +5,7 @@ use gpui::{
 };
 
 use crate::control::toggle::handler::Handler;
+use crate::foundation::ClickTarget as _;
 use crate::foundation::CubicBezier;
 use crate::foundation::Glide;
 use crate::foundation::Motion;
@@ -156,6 +157,7 @@ impl RenderOnce for Switch {
             .when_some(self.on_change.filter(|_| enabled), move |d, handler| {
                 d.on_click(move |_, window, cx| handler(Pose::from(!checked), window, cx))
             })
+            .click_target()
     }
 }
 

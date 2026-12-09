@@ -6,7 +6,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window, div, px,
 };
 use layout::{Command, TabId};
-use ui::{Motion, Surface, Theme, on_context_click};
+use ui::{ClickTarget as _, Motion, Surface, Theme, on_context_click};
 
 use crate::event::Event;
 use crate::gesture::{DragSession, TabDrop};
@@ -62,6 +62,7 @@ impl TabBar {
                 cx.listener(move |this, event, _, cx| this.pressed((index, None), event, cx)),
             )
             .child(clipped(shown, width, [separator, body]))
+            .click_target()
             .into_any_element()
     }
 

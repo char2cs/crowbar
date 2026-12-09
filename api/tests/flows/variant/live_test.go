@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -635,4 +636,26 @@ func requirePruned(
 	if pruned {
 		requirePrunedDir(t, filepath.SplitList(path)[0], want)
 	}
+}
+
+func TestLiveRegistersTheGivenSpacesBeforeTheShellLaunches(t *testing.T) {
+	rig := newLiveRig(t)
+	var seenAtLaunch []string
+	cfg := rig.config()
+	cfg.Launch = func(
+		context.Context,
+		string,
+		engine.Home,
+	) (
+		variant.Shell,
+		func(context.Context) error,
+		error,
+	) {
+		seenAtLaunch = rig.seen()
+		return variant.Shell{Restarter: newRig()}, func(context.Context) error { return nil }, nil
+	}
+	given := scenario.Fixture{Space: "main"}
+	_, err := variant.NewLive(cfg).Open(context.Background(), liveJob(scenario.SurfaceShell, scenario.VariantSteady, given))
+	require.NoError(t, err)
+	require.Contains(t, strings.Join(seenAtLaunch, " "), "space:main=")
 }

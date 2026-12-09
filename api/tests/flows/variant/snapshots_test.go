@@ -3,6 +3,7 @@ package variant_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -57,4 +58,27 @@ func TestShellChecksReportASnapshotFailure(t *testing.T) {
 	r.failOn["snapshot"] = errBoom
 	job := jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, []scenario.Check{{Shell: &scenario.ShellCheck{ID: "x"}}})
 	require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), errBoom)
+}
+
+func TestShellChecksWaitForTheElementUntilTheDeadline(t *testing.T) {
+	element := []variant.Element{{ID: "tab-1", Text: "Chat one"}}
+	tests := []struct {
+		name    string
+		check   scenario.ShellCheck
+		late    int
+		wantErr error
+	}{
+		{name: "appears within the deadline", check: scenario.ShellCheck{ID: "tab-1", Deadline: time.Minute}, late: 2},
+		{name: "no deadline checks once", check: scenario.ShellCheck{ID: "tab-1"}, late: 1, wantErr: variant.ErrUnexpected},
+		{name: "never appears", check: scenario.ShellCheck{ID: "tab-1", Deadline: time.Millisecond}, late: 1 << 20, wantErr: variant.ErrUnexpected},
+		{name: "an unresolved id is not retried", check: scenario.ShellCheck{ID: "${nope}", Deadline: time.Minute}, wantErr: variant.ErrUnresolved},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig()
+			r.elements, r.late = element, tc.late
+			job := jobOf(scenario.VariantSteady, []scenario.Step{post("a")}, []scenario.Check{{Shell: &tc.check}})
+			require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), tc.wantErr)
+		})
+	}
 }

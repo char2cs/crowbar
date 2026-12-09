@@ -3,7 +3,7 @@ use gpui::{
     RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window, div,
 };
 use sidebar::{ChangedRow, Command, FileKind, GitStatus, Intent};
-use ui::{Badge, BadgeSize, BadgeVariant, Palette, Surface, Theme, Tooltip};
+use ui::{Badge, BadgeSize, BadgeVariant, ClickTarget as _, Palette, Surface, Theme, Tooltip};
 
 use crate::panels::changes::viewed_box::viewed_box;
 use crate::panels::explorer::badges::{
@@ -164,7 +164,8 @@ impl RenderOnce for ChangedTreeRow {
             .child(glyph(&entry, (&self.look, palette), cx))
             .child(labelled(self.name(&entry, palette), letter))
             .child(self.trailing(&entry, (mono, palette)))
-            .on_click(on_click(&self.handler, intent(&self.row)));
+            .on_click(on_click(&self.handler, intent(&self.row)))
+            .click_target();
         let ChangedRow::File { file, .. } = self.row else {
             return row.into_any_element();
         };

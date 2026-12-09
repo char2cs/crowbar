@@ -2,7 +2,9 @@ use gpui::{
     App, ElementId, InteractiveElement, IntoElement, MouseButton, ParentElement, RenderOnce,
     SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
-use ui::{HoverFill, Icon, IconName, Surface, Theme, Tooltip, TooltipSide, radius};
+use ui::{
+    ClickTarget as _, HoverFill, Icon, IconName, Surface, Theme, Tooltip, TooltipSide, radius,
+};
 
 use crate::tabbar::tab_action::TabAction;
 
@@ -46,7 +48,8 @@ impl RenderOnce for RowButton {
                 window.prevent_default();
                 cx.stop_propagation();
             })
-            .on_click(move |_, window, cx| click(window, cx));
+            .on_click(move |_, window, cx| click(window, cx))
+            .click_target();
         let tip_id = ElementId::from(SharedString::from(format!("{}-tip", self.id)));
         Tooltip::new(tip_id, self.tip, button).side(TooltipSide::Bottom)
     }

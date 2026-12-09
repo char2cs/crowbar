@@ -3,9 +3,10 @@ use gpui::{
     AnyElement, App, Div, FocusHandle, InteractiveElement, IntoElement, ParentElement,
     SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
 };
-use settings::{ChordSource, Shortcut, ShortcutGroup};
+use settings::{ChordSource, Shortcut, ShortcutGroup, State};
 use ui::{
-    Button, ButtonSize, ButtonVariant, Icon, IconName, Palette, ScaledText, Surface, Theme, radius,
+    Button, ButtonSize, ButtonVariant, ClickTarget as _, Icon, IconName, Palette, ScaledText,
+    Surface, Theme, radius,
 };
 
 use crate::frame::Frame;
@@ -47,7 +48,7 @@ pub(crate) fn shortcut_row(
     let warning = (!conflicts.is_empty()).then(|| warning(&conflicts, palette));
     let reset = (source == ChordSource::Custom).then(|| reset_button(frame, &command));
     let face = ChordFace {
-        text: chord_text(frame, (&command, chord.as_ref())),
+        text: chord_text(frame.state, (&command, chord.as_ref())),
         look: look_of(frame, &command, &conflicts),
         focus: chord_focus(&command, (window, cx)),
         width: frame.width,
@@ -152,17 +153,16 @@ fn warning(
     )
 }
 
-fn chord_text(
-    frame: &Frame<'_>,
+pub(crate) fn chord_text(
+    state: &State,
     (command, chord): (&str, Option<&Chord>),
 ) -> SharedString {
-    if frame.state.capturing() != Some(command) {
+    if state.capturing() != Some(command) {
         return chord
-            .map_or(UNBOUND.to_owned(), |chord| frame.state.label(chord))
+            .map_or(UNBOUND.to_owned(), |chord| state.label(chord))
             .into();
     }
-    frame
-        .state
+    state
         .capture_refusal()
         .map_or(CAPTURE_PROMPT.to_owned(), |refusal| {
             refusal.message().to_owned()
@@ -281,6 +281,7 @@ fn chord_box(
         .text_size(ScaledText::Sm.size(theme))
         .text_color(ink)
         .child(face.text)
+        .click_target()
 }
 
 fn reset_button(

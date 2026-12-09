@@ -4,9 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 )
 
-var ErrUnknownState = errors.New("scenario: unknown element state")
+var (
+	ErrUnknownState     = errors.New("scenario: unknown element state")
+	ErrNegativeDeadline = errors.New("scenario: shell check deadline is negative")
+)
 
 const (
 	StateSelected = "selected"
@@ -16,10 +20,11 @@ const (
 )
 
 type ShellCheck struct {
-	ID      string `yaml:"id"`
-	Text    string `yaml:"text"`
-	State   string `yaml:"state"`
-	Present *bool  `yaml:"present"`
+	ID       string        `yaml:"id"`
+	Text     string        `yaml:"text"`
+	State    string        `yaml:"state"`
+	Present  *bool         `yaml:"present"`
+	Deadline time.Duration `yaml:"deadline"`
 }
 
 func elementStates() []string {
@@ -29,6 +34,9 @@ func elementStates() []string {
 func (s *ShellCheck) Validate() error {
 	if err := requireText("id", s.ID); err != nil {
 		return err
+	}
+	if s.Deadline < 0 {
+		return fmt.Errorf("validate shell deadline: %v: %w", s.Deadline, ErrNegativeDeadline)
 	}
 	if s.State == "" || slices.Contains(elementStates(), s.State) {
 		return nil

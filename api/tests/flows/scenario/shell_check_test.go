@@ -2,6 +2,7 @@ package scenario_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -33,6 +34,8 @@ func TestShellCheckValidate(t *testing.T) {
 		{name: "text and state", check: scenario.ShellCheck{ID: "tab-1", Text: "Chat", State: scenario.StateSelected}, want: true},
 		{name: "absent", check: scenario.ShellCheck{ID: "tab-1", Present: &absent}},
 		{name: "no id", wantErr: scenario.ErrMissingField},
+		{name: "a deadline", check: scenario.ShellCheck{ID: "tab-1", Deadline: time.Second}, want: true},
+		{name: "a negative deadline", check: scenario.ShellCheck{ID: "tab-1", Deadline: -time.Second}, wantErr: scenario.ErrNegativeDeadline},
 		{name: "unknown state names the vocabulary", check: scenario.ShellCheck{ID: "x", State: "glowing"}, wantErr: scenario.ErrUnknownState},
 	}
 	for _, tc := range tests {

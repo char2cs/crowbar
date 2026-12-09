@@ -7,7 +7,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 use settings::{LabelStyle, Row};
-use ui::{ScaledText, Surface, Theme, radius};
+use ui::{ClickTarget as _, ScaledText, Surface, Theme, radius};
 
 use crate::frame::Frame;
 use crate::frame::element_id;
@@ -65,6 +65,7 @@ pub(crate) fn row_view(
         .on_click(frame.sink.send(Intent::Activate(row.clone())))
         .child(text_column(frame, row, cx))
         .child(control_column(frame, row, (window, cx)))
+        .click_target()
 }
 
 fn control_column(

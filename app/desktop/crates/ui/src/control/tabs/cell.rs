@@ -6,6 +6,7 @@ use gpui::{
 
 use crate::control::tabs::tab_item::TabItem;
 use crate::control::tabs::tabs_style::TabsStyle;
+use crate::foundation::ClickTarget as _;
 use crate::foundation::Icon;
 use crate::foundation::IconName;
 use crate::foundation::IndexHandler;
@@ -160,6 +161,7 @@ impl RenderOnce for Cell {
             .when_some(handler, move |d, handler| {
                 d.on_click(move |_, window, cx| handler(index, window, cx))
             })
+            .click_target()
     }
 }
 

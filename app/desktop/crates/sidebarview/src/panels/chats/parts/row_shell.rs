@@ -2,7 +2,7 @@ use gpui::{
     Div, ElementId, FontWeight, Hsla, InteractiveElement, MouseButton, Stateful, Styled, div, px,
     transparent_black,
 };
-use ui::{Palette, radius};
+use ui::{ClickTarget as _, Palette, radius};
 
 use crate::sidebar::{INDENT_STEP, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, claim_press};
 
@@ -44,6 +44,7 @@ pub(crate) fn row_shell(
         .font_weight(FontWeight::MEDIUM)
         .text_color(palette.foreground())
         .on_mouse_down(MouseButton::Left, claim_press)
+        .click_target()
 }
 
 pub(crate) fn selected_look(

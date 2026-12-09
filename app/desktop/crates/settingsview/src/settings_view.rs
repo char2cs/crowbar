@@ -4,10 +4,14 @@ mod native_prompt;
 mod run_intent;
 #[cfg(feature = "automation")]
 mod shown;
+#[cfg(feature = "automation")]
+mod shown_row;
 mod view_config;
 
 #[cfg(feature = "automation")]
 pub use shown::Shown;
+#[cfg(feature = "automation")]
+pub use shown_row::ShownRow;
 pub use view_config::ViewConfig;
 
 use std::rc::Rc;
