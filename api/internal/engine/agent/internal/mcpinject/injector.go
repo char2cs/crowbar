@@ -128,12 +128,7 @@ func (i *Injector) runnerAccess(
 	if err != nil {
 		return "", "", fmt.Errorf("mcpinject: listener url: %w", err)
 	}
-	token, minted := i.runnerTokens.Token(req.RunnerID)
-	if minted {
-		i.runnerTokens.Allow(req.RunnerID, names)
-		return base, token, nil
-	}
-	token, err = i.runnerTokens.Issue(req.RunnerID, req.RunnerID, names)
+	token, err = i.runnerTokens.Ensure(req.RunnerID, req.RunnerID, names)
 	if err != nil {
 		return "", "", err
 	}

@@ -6,4 +6,6 @@ const (
 	LedgerKindMarker        = ledger.KindMarker
 	LedgerKindRunnerStarted = ledger.KindRunnerStarted
 	LedgerKindUserMessage   = ledger.KindUserMessage
+	LedgerKindTurnEnded     = ledger.KindTurnEnded
+	LedgerKindTurnFailed    = ledger.KindTurnFailed
 )
