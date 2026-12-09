@@ -12,17 +12,13 @@ import (
 
 const sseBuffer = 64 << 10
 
-type sseEvent struct {
-	id, name, data string
-}
-
 func readEvents(
 	r io.Reader,
-	emit func(sseEvent) bool,
+	emit func(httpDriverSSEEvent) bool,
 ) error {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 0, sseBuffer), maxResponse)
-	var ev sseEvent
+	var ev httpDriverSSEEvent
 	var data []string
 	dispatch := func() bool {
 		defer func() { ev.name, data = "", nil }()
@@ -60,7 +56,7 @@ func readEvents(
 	return sc.Err()
 }
 
-func (c *Client) openStream(ctx context.Context) {
+func (c *HTTPDriverClient) openStream(ctx context.Context) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.started || c.closed {
@@ -78,7 +74,7 @@ func (c *Client) openStream(ctx context.Context) {
 	go c.stream(context.WithoutCancel(ctx), target)
 }
 
-func (c *Client) stream(
+func (c *HTTPDriverClient) stream(
 	parent context.Context,
 	target string,
 ) {
@@ -98,7 +94,7 @@ func (c *Client) stream(
 		}
 		failures++
 		if failures > c.cfg.MaxReconnects {
-			c.push(ctx, Frame{Err: fmt.Errorf("httpdriver: stream: gave up after %d reconnects: %w", failures-1, err)})
+			c.push(ctx, HTTPDriverFrame{Err: fmt.Errorf("httpdriver: stream: gave up after %d reconnects: %w", failures-1, err)})
 			return
 		}
 		wait, stop := context.WithTimeout(ctx, c.cfg.Backoff(failures))
@@ -107,7 +103,7 @@ func (c *Client) stream(
 	}
 }
 
-func (c *Client) connect(
+func (c *HTTPDriverClient) connect(
 	ctx context.Context,
 	target string,
 	lastID *string,
@@ -132,7 +128,7 @@ func (c *Client) connect(
 	if resp.StatusCode != http.StatusOK {
 		return false, fmt.Errorf("status %d", resp.StatusCode)
 	}
-	err = readEvents(resp.Body, func(ev sseEvent) bool {
+	err = readEvents(resp.Body, func(ev httpDriverSSEEvent) bool {
 		if ev.id != "" {
 			*lastID = ev.id
 		}
@@ -141,16 +137,16 @@ func (c *Client) connect(
 	return true, err
 }
 
-func toFrame(ev sseEvent) Frame {
+func toFrame(ev httpDriverSSEEvent) HTTPDriverFrame {
 	if !json.Valid([]byte(ev.data)) {
-		return Frame{Method: ev.name, Err: fmt.Errorf("httpdriver: stream: event %q has non-JSON data", ev.name)}
+		return HTTPDriverFrame{Method: ev.name, Err: fmt.Errorf("httpdriver: stream: event %q has non-JSON data", ev.name)}
 	}
-	return Frame{Method: ev.name, Params: json.RawMessage(ev.data)}
+	return HTTPDriverFrame{Method: ev.name, Params: json.RawMessage(ev.data)}
 }
 
-func (c *Client) push(
+func (c *HTTPDriverClient) push(
 	ctx context.Context,
-	f Frame,
+	f HTTPDriverFrame,
 ) bool {
 	select {
 	case c.frames <- f:

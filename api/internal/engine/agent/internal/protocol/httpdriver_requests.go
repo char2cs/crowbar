@@ -17,14 +17,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 )
 
-type Request struct {
-	Method   string
-	Path     string
-	Body     any
-	Capture  map[string]string
-	OKStatus []int
-}
-
 func placeholderPattern() *regexp.Regexp {
 	return regexp.MustCompile(`\{([A-Za-z0-9_]+)\}`)
 }
@@ -41,7 +33,7 @@ func missing(
 	return ""
 }
 
-func (c *Client) expandPath(
+func (c *HTTPDriverClient) expandPath(
 	tmpl string,
 	values map[string]string,
 ) (
@@ -85,7 +77,7 @@ func paramValues(raw json.RawMessage) (
 	return values, nil
 }
 
-func (c *Client) do(
+func (c *HTTPDriverClient) do(
 	ctx context.Context,
 	name string,
 	params map[string]string,
@@ -139,9 +131,9 @@ func (c *Client) do(
 	return raw, nil
 }
 
-func (c *Client) capture(
+func (c *HTTPDriverClient) capture(
 	name string,
-	req Request,
+	req HTTPDriverRequest,
 	raw []byte,
 ) error {
 	if len(req.Capture) == 0 {
@@ -161,7 +153,7 @@ func (c *Client) capture(
 	return nil
 }
 
-func (c *Client) cancelOnClose(cancel context.CancelFunc) func() {
+func (c *HTTPDriverClient) cancelOnClose(cancel context.CancelFunc) func() {
 	done := make(chan struct{})
 	go func() {
 		select {
@@ -181,7 +173,7 @@ func cmpMethod(m string) string {
 }
 
 func statusOK(
-	req Request,
+	req HTTPDriverRequest,
 	status int,
 ) bool {
 	if len(req.OKStatus) == 0 {

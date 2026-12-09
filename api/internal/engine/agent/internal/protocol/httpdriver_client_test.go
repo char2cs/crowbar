@@ -14,9 +14,9 @@ import (
 func TestReply_SendsTheAskIDAndPayloadThroughTheNamedRequest(t *testing.T) {
 	srv := kit.NewFakeHTTP(t)
 	srv.Route("POST", "/runs/r1/approval", 200, `{}`)
-	c := protocol.New(protocol.Config{
+	c := protocol.NewHTTPDriverClient(protocol.HTTPDriverConfig{
 		BaseURL: srv.URL,
-		Requests: map[string]protocol.Request{"approve": {
+		Requests: map[string]protocol.HTTPDriverRequest{"approve": {
 			Method: "POST", Path: "/runs/r1/approval",
 			Body: map[string]any{"approval_id": "{ask_id}", "choice": "{choice}"},
 		}},
@@ -42,7 +42,7 @@ func TestClose_CancelsStreamAndClosesFrames(t *testing.T) {
 }
 
 func TestClose_WithoutAStreamStillClosesFrames(t *testing.T) {
-	c := protocol.New(protocol.Config{BaseURL: "http://127.0.0.1:1"})
+	c := protocol.NewHTTPDriverClient(protocol.HTTPDriverConfig{BaseURL: "http://127.0.0.1:1"})
 	require.NoError(t, c.Close())
 	_, ok := <-c.Frames()
 	require.False(t, ok)

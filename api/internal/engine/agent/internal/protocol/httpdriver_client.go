@@ -16,28 +16,11 @@ const (
 	frameBuffer    = 64
 )
 
-type Frame struct {
-	Method string
-	Params json.RawMessage
-	Err    error
-}
-
-type Config struct {
-	BaseURL       string
-	Requests      map[string]Request
-	StreamPath    string
-	Bearer        string
-	Timeout       time.Duration
-	MaxReconnects int
-	Backoff       func(attempt int) time.Duration
-	HTTP          *http.Client
-}
-
-type Client struct {
-	cfg     Config
+type HTTPDriverClient struct {
+	cfg     HTTPDriverConfig
 	http    *http.Client
 	closing chan struct{}
-	frames  chan Frame
+	frames  chan HTTPDriverFrame
 	wg      sync.WaitGroup
 	end     sync.Once
 
@@ -47,7 +30,7 @@ type Client struct {
 	closed   bool
 }
 
-func New(cfg Config) *Client {
+func NewHTTPDriverClient(cfg HTTPDriverConfig) *HTTPDriverClient {
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = defaultTimeout
 	}
@@ -60,13 +43,13 @@ func New(cfg Config) *Client {
 	if cfg.HTTP == nil {
 		cfg.HTTP = &http.Client{}
 	}
-	return &Client{
+	return &HTTPDriverClient{
 		cfg: cfg, http: cfg.HTTP, closing: make(chan struct{}),
-		frames: make(chan Frame, frameBuffer), captured: map[string]string{},
+		frames: make(chan HTTPDriverFrame, frameBuffer), captured: map[string]string{},
 	}
 }
 
-func (c *Client) Call(
+func (c *HTTPDriverClient) Call(
 	ctx context.Context,
 	name string,
 	params json.RawMessage,
@@ -81,7 +64,7 @@ func (c *Client) Call(
 	return c.call(ctx, name, values)
 }
 
-func (c *Client) Reply(
+func (c *HTTPDriverClient) Reply(
 	ctx context.Context,
 	requestName string,
 	askID string,
@@ -96,7 +79,7 @@ func (c *Client) Reply(
 	return err
 }
 
-func (c *Client) call(
+func (c *HTTPDriverClient) call(
 	ctx context.Context,
 	name string,
 	values map[string]string,
@@ -115,9 +98,9 @@ func (c *Client) call(
 	return out, nil
 }
 
-func (c *Client) Frames() <-chan Frame { return c.frames }
+func (c *HTTPDriverClient) Frames() <-chan HTTPDriverFrame { return c.frames }
 
-func (c *Client) Close() error {
+func (c *HTTPDriverClient) Close() error {
 	c.mu.Lock()
 	if !c.closed {
 		c.closed = true
@@ -129,13 +112,13 @@ func (c *Client) Close() error {
 	return nil
 }
 
-func (c *Client) isClosed() bool {
+func (c *HTTPDriverClient) isClosed() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.closed
 }
 
-func (c *Client) snapshot(params map[string]string) (out map[string]string) {
+func (c *HTTPDriverClient) snapshot(params map[string]string) (out map[string]string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	out = make(map[string]string, len(c.captured)+len(params))
@@ -148,7 +131,7 @@ func (c *Client) snapshot(params map[string]string) (out map[string]string) {
 	return out
 }
 
-func (c *Client) authorize(r *http.Request) {
+func (c *HTTPDriverClient) authorize(r *http.Request) {
 	if c.cfg.Bearer != "" {
 		r.Header.Set("Authorization", "Bearer "+c.cfg.Bearer)
 	}
