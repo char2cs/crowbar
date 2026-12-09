@@ -15,7 +15,7 @@ import (
 
 func (p *Prompt) launchCarrying(
 	ctx context.Context,
-	held Held,
+	held *thread.LiveHold,
 	sending request,
 	planned delivery,
 ) (
@@ -71,14 +71,14 @@ func (p *Prompt) commitSpawn(
 	requestID string,
 	runnerID string,
 ) (
-	domain.AgentPromptSubmission,
-	error,
+	result domain.AgentPromptSubmission,
+	err error,
 ) {
 	spawned, ok := p.deps.Runners.ByRunner(runnerID)
 	if !ok {
-		return domain.AgentPromptSubmission{}, uncertainOutcome(ctx, "read replacement runner", thread.ErrNoLiveRunner)
+		return result, uncertainOutcome(ctx, "read replacement runner", thread.ErrNoLiveRunner)
 	}
-	result := domain.AgentPromptSubmission{RunnerID: runnerID, TerminalSessionID: spawned.TerminalSession}
+	result = domain.AgentPromptSubmission{RunnerID: runnerID, TerminalSessionID: spawned.TerminalSession}
 	if result.TerminalSessionID == "" && !p.deps.API.Connected(runnerID) {
 		missing := uncertainOutcome(ctx, "replacement delivery identity is missing", nil)
 		return domain.AgentPromptSubmission{}, p.fail(ctx, threadID, requestID, missing)

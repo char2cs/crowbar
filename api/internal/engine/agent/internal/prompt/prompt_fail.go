@@ -15,11 +15,27 @@ func (p *Prompt) fail(
 	requestID string,
 	cause error,
 ) error {
-	p.settle(ctx, threadID, func(st ledger.State) ([]ledger.Row, error) {
-		return ledger.Settle(st, func(prompt ledger.Prompt) bool {
-			return prompt.RequestID == requestID
-		}, failureReason(cause))
-	})
+	reason := failureReason(cause)
+	p.settle(
+		ctx,
+		threadID,
+		func(
+			st ledger.State,
+		) (
+			[]ledger.Row,
+			error,
+		) {
+			return ledger.Settle(
+				st,
+				func(
+					prompt ledger.Prompt,
+				) bool {
+					return prompt.RequestID == requestID
+				},
+				reason,
+			)
+		},
+	)
 	return cause
 }
 
@@ -38,7 +54,12 @@ func failureReason(
 func (p *Prompt) settle(
 	ctx context.Context,
 	threadID string,
-	decide func(ledger.State) ([]ledger.Row, error),
+	decide func(
+		ledger.State,
+	) (
+		[]ledger.Row,
+		error,
+	),
 ) {
 	ctx = context.WithoutCancel(ctx)
 	if _, _, err := p.deps.Ledger.Do(ctx, threadID, decide); err != nil {

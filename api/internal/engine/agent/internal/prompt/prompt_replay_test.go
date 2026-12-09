@@ -29,16 +29,10 @@ func TestSendRefusesARequestIDReusedForDifferentTextOrAfterSettling(t *testing.T
 	cases := []struct {
 		name string
 		text string
-		seed func(*testing.T, *world)
+		seed func(*world, *testing.T)
 	}{
-		{"different text", "other", func(*testing.T, *world) {}},
-		{"a settled prompt", "hello", func(t *testing.T, w *world) {
-			t.Helper()
-			rows, err := ledger.Settle(w.state(t), func(ledger.Prompt) bool { return true }, ledger.ReasonRetracted)
-			require.NoError(t, err)
-			_, _, err = w.ledger.Append(t.Context(), threadID, rows...)
-			require.NoError(t, err)
-		}},
+		{"different text", "other", (*world).untouched},
+		{"a settled prompt", "hello", (*world).settledPrompt},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -47,7 +41,7 @@ func TestSendRefusesARequestIDReusedForDifferentTextOrAfterSettling(t *testing.T
 				RequestID: requestA, Text: "hello", Origin: ledger.OriginCrowbar,
 				Delivery: ledger.DeliveryType, RunnerID: runnerOne,
 			})
-			tc.seed(t, w)
+			tc.seed(w, t)
 
 			_, err := w.prompt.Send(t.Context(), threadID, tc.text, requestA)
 

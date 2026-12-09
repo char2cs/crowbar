@@ -14,11 +14,11 @@ func TestSendRestartsOnlyWhereTheProviderDeclaresTheRestartStrategyOrTheSelectio
 		name     string
 		strategy string
 		model    string
-		restarts bool
+		check    func(*testing.T, *world, error)
 	}{
-		{"restart strategy", "restart_tui", "", true},
-		{"another strategy and no change", "hotswap", "", false},
-		{"another strategy and a changed model", "hotswap", "opus", true},
+		{"restart strategy", "restart_tui", "", assertRestarted},
+		{"another strategy and no change", "hotswap", "", assertUnsupported},
+		{"another strategy and a changed model", "hotswap", "opus", assertRestarted},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -30,13 +30,27 @@ func TestSendRestartsOnlyWhereTheProviderDeclaresTheRestartStrategyOrTheSelectio
 
 			_, err := w.prompt.Send(t.Context(), threadID, "hello", requestA)
 
-			if tc.restarts {
-				require.NoError(t, err)
-				assert.Len(t, w.spawner.inputs, 1)
-				return
-			}
-			require.ErrorIs(t, err, prompt.ErrUnsupported)
-			assert.Empty(t, w.spawner.inputs)
+			tc.check(t, w, err)
 		})
 	}
+}
+
+func assertRestarted(
+	t *testing.T,
+	w *world,
+	err error,
+) {
+	t.Helper()
+	require.NoError(t, err)
+	assert.Len(t, w.spawner.inputs, 1)
+}
+
+func assertUnsupported(
+	t *testing.T,
+	w *world,
+	err error,
+) {
+	t.Helper()
+	require.ErrorIs(t, err, prompt.ErrUnsupported)
+	assert.Empty(t, w.spawner.inputs)
 }

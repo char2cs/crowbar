@@ -10,8 +10,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/paths/worktreepath"
 )
 
-var attachmentRefPattern = regexp.MustCompile(`\]\((chats/([^/\s)]+)/attachments/([^/)\s]+))\)`)
-
 type attachmentRef struct {
 	logical  string
 	fileName string
@@ -23,7 +21,7 @@ func findAttachmentRefs(
 ) (
 	refs []attachmentRef,
 ) {
-	for _, match := range attachmentRefPattern.FindAllStringSubmatch(text, -1) {
+	for _, match := range regexp.MustCompile(`\]\((chats/([^/\s)]+)/attachments/([^/)\s]+))\)`).FindAllStringSubmatch(text, -1) {
 		if match[2] != threadID {
 			continue
 		}

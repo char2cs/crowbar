@@ -471,11 +471,13 @@ func descriptorOf(
 func newWorld(
 	t *testing.T,
 	provider string,
-) *world {
+) (
+	w *world,
+) {
 	t.Helper()
 	live := thread.NewLiveTable[struct{}]()
 	parks := thread.NewLiveParks()
-	w := &world{
+	w = &world{
 		ledger:     &memLedger{states: map[string]ledger.State{}},
 		records:    &records{rows: map[string]thread.Record{threadID: {ID: threadID, ProviderID: provider}}},
 		live:       live,
@@ -550,6 +552,63 @@ func (w *world) append(
 	require.NoError(t, err)
 }
 
+func (w *world) untouched(
+	t *testing.T,
+) {
+	t.Helper()
+}
+
+func (w *world) turned(
+	t *testing.T,
+) {
+	t.Helper()
+	w.append(t, ledger.KindTurnStarted, "T-1", ledger.TurnStarted{RunnerID: runnerOne, Provider: "claude"})
+	ended, err := ledger.EndTurn(w.state(t), ledger.TurnStatusDone, "")
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), threadID, ended...)
+	require.NoError(t, err)
+}
+
+func (w *world) runningTurn(
+	t *testing.T,
+) {
+	t.Helper()
+	w.append(t, ledger.KindTurnStarted, "T-1", ledger.TurnStarted{RunnerID: runnerOne, Provider: "claude"})
+}
+
+func (w *world) pendingReceipt(
+	t *testing.T,
+) {
+	t.Helper()
+	w.append(t, ledger.KindUserMessage, "U-1", ledger.UserMessage{
+		RequestID: requestB, Text: "earlier", Origin: ledger.OriginCrowbar,
+		Delivery: ledger.DeliveryRestart, RunnerID: runnerOne,
+	})
+}
+
+func (w *world) apiConnected(
+	t *testing.T,
+) {
+	t.Helper()
+	w.api.connected[runnerOne] = true
+}
+
+func (w *world) settledPrompt(
+	t *testing.T,
+) {
+	t.Helper()
+	rows, err := ledger.Settle(w.state(t), anyPending, ledger.ReasonRetracted)
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), threadID, rows...)
+	require.NoError(t, err)
+}
+
+func anyPending(
+	ledger.Prompt,
+) bool {
+	return true
+}
+
 func (w *world) state(
 	t *testing.T,
 ) ledger.State {
@@ -594,64 +653,6 @@ func TestSendRestartsTheProviderWithTheCarrier(t *testing.T) {
 	recorded := w.pending(t)
 	assert.Equal(t, ledger.DeliveryRestart, recorded.Delivery)
 	assert.Equal(t, got.RunnerID, recorded.RunnerID)
-}
-
-func TestSendWithNoLiveRunnerNeedsALiveTUI(t *testing.T) {
-	w := newWorld(t, "claude")
-	w.live.Remove(runnerOne)
-
-	_, err := w.prompt.Send(t.Context(), threadID, "hello", requestA)
-
-	require.ErrorIs(t, err, prompt.ErrSessionUnavailable)
-}
-
-func TestSendOfAnUnknownThreadFails(t *testing.T) {
-	w := newWorld(t, "claude")
-
-	_, err := w.prompt.Send(t.Context(), "gone", "hello", requestA)
-
-	require.ErrorIs(t, err, thread.ErrDeleted)
-}
-
-func TestSendWithAnUnresolvableProviderFails(t *testing.T) {
-	w := newWorld(t, "claude")
-	boom := assert.AnError
-	w.agents.err = boom
-
-	_, err := w.prompt.Send(t.Context(), threadID, "hello", requestA)
-
-	require.ErrorIs(t, err, boom)
-}
-
-func TestSendWhileWorkIsOpenIsBusy(t *testing.T) {
-	cases := []struct {
-		name string
-		seed func(*testing.T, *world)
-	}{
-		{"a running turn", func(t *testing.T, w *world) {
-			t.Helper()
-			w.append(t, ledger.KindTurnStarted, "T-1", ledger.TurnStarted{RunnerID: runnerOne, Provider: "claude"})
-		}},
-		{"a prompt waiting for its receipt", func(t *testing.T, w *world) {
-			t.Helper()
-			w.append(t, ledger.KindUserMessage, "U-1", ledger.UserMessage{
-				RequestID: requestB, Text: "earlier", Origin: ledger.OriginCrowbar,
-				Delivery: ledger.DeliveryRestart, RunnerID: runnerOne,
-			})
-		}},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			w := newWorld(t, "claude")
-			w.screens.screen = prompt.Screen{Text: "draft", BracketedPaste: true}
-			tc.seed(t, w)
-
-			_, err := w.prompt.Send(t.Context(), threadID, "hello", requestA)
-
-			require.ErrorIs(t, err, prompt.ErrBusy)
-			assert.Empty(t, w.spawner.inputs)
-		})
-	}
 }
 
 func TestSendIsAssignedAFreshSessionWhenTheProviderPinsOne(t *testing.T) {

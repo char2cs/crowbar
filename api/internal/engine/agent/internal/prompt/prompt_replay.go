@@ -45,11 +45,25 @@ func (p *Prompt) settleOrphaned(
 	error,
 ) {
 	live, _ := p.deps.Runners.ByThread(threadID)
-	_, st, err := p.deps.Ledger.Do(ctx, threadID, func(st ledger.State) ([]ledger.Row, error) {
-		return ledger.SettleOrphaned(st, func(runnerID string) bool {
-			return runnerID == live.ID || p.deps.Launches.Launching(runnerID)
-		})
-	})
+	_, st, err := p.deps.Ledger.Do(
+		ctx,
+		threadID,
+		func(
+			st ledger.State,
+		) (
+			[]ledger.Row,
+			error,
+		) {
+			return ledger.SettleOrphaned(
+				st,
+				func(
+					runnerID string,
+				) bool {
+					return runnerID == live.ID || p.deps.Launches.Launching(runnerID)
+				},
+			)
+		},
+	)
 	if err != nil {
 		return ledger.State{}, fmt.Errorf("pending prompts: ledger: %w", err)
 	}

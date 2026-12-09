@@ -33,13 +33,36 @@ func canType(
 	text string,
 ) bool {
 	typing, declared := promptType(d)
-	if !declared || typing.Input != descriptor.InputPaste || strings.ContainsFunc(text, isKeyControl) {
+	if !declared || typing.Input != descriptor.InputPaste {
 		return false
 	}
-	if slices.ContainsFunc(typing.SkipSuffixes, func(suffix string) bool { return strings.HasSuffix(text, suffix) }) {
+	if strings.ContainsFunc(text, isKeyControl) {
 		return false
 	}
-	return !slices.ContainsFunc(typing.SkipPrefixes, func(prefix string) bool { return strings.HasPrefix(text, prefix) })
+	if slices.ContainsFunc(typing.SkipSuffixes, hasSuffixOf(text)) {
+		return false
+	}
+	return !slices.ContainsFunc(typing.SkipPrefixes, hasPrefixOf(text))
+}
+
+func hasSuffixOf(
+	text string,
+) func(string) bool {
+	return func(
+		suffix string,
+	) bool {
+		return strings.HasSuffix(text, suffix)
+	}
+}
+
+func hasPrefixOf(
+	text string,
+) func(string) bool {
+	return func(
+		prefix string,
+	) bool {
+		return strings.HasPrefix(text, prefix)
+	}
 }
 
 func typeWrite(
@@ -73,24 +96,27 @@ func composerEmpty(
 	if !strings.HasPrefix(row, prefix) || screen.CursorCol != uniseg.StringWidth(prefix) {
 		return false
 	}
+	rest := row[len(prefix):]
+	if typing.Composer.Ghost == ghostFaint {
+		return restIsFaint(rest, screen)
+	}
+	return strings.TrimSpace(rest) == ""
+}
+
+func restIsFaint(
+	rest string,
+	screen Screen,
+) bool {
+	col := screen.CursorCol
 	var faint []bool
 	if screen.CursorRow < len(screen.Faint) {
 		faint = screen.Faint[screen.CursorRow]
 	}
-	return restIsGhost(row[len(prefix):], screen.CursorCol, faint, typing.Composer.Ghost == ghostFaint)
-}
-
-func restIsGhost(
-	rest string,
-	col int,
-	faint []bool,
-	faintGhost bool,
-) bool {
 	for graphemes := uniseg.NewGraphemes(rest); graphemes.Next(); col += graphemes.Width() {
 		if strings.TrimSpace(graphemes.Str()) == "" {
 			continue
 		}
-		if !faintGhost || col >= len(faint) || !faint[col] {
+		if col >= len(faint) || !faint[col] {
 			return false
 		}
 	}

@@ -26,10 +26,10 @@ func (p *Prompt) Send(
 	domain.AgentPromptSubmission,
 	error,
 ) {
-	hold, park, err := p.deps.Holds.Acquire(ctx, threadID)
+	hold, ctx, err := p.deps.Holds.Acquire(ctx, threadID)
 	if err != nil {
 		return domain.AgentPromptSubmission{}, fmt.Errorf("prompt: send: %w", err)
 	}
 	defer hold.Release()
-	return p.sendHeld(ctx, Held{Hold: hold, Park: park}, threadID, text, clientRequestID, nil)
+	return p.sendHeld(ctx, hold, threadID, text, clientRequestID, nil)
 }

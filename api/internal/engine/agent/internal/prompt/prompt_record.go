@@ -17,14 +17,23 @@ func (p *Prompt) record(
 	note string,
 	err error,
 ) {
-	_, _, err = p.deps.Ledger.Do(ctx, entry.ThreadID, func(st ledger.State) ([]ledger.Row, error) {
-		row, err := admitEntry(ctx, st, entry)
-		if err != nil {
-			return nil, err
-		}
-		note = st.MoveNote()
-		return []ledger.Row{row}, nil
-	})
+	_, _, err = p.deps.Ledger.Do(
+		ctx,
+		entry.ThreadID,
+		func(
+			st ledger.State,
+		) (
+			[]ledger.Row,
+			error,
+		) {
+			row, err := admitEntry(ctx, st, entry)
+			if err != nil {
+				return nil, err
+			}
+			note = st.MoveNote()
+			return []ledger.Row{row}, nil
+		},
+	)
 	if err != nil {
 		return "", fmt.Errorf("prompt: send: record: %w", err)
 	}
@@ -96,7 +105,10 @@ func refusedRetry(
 	retryOf string,
 ) string {
 	prior, ok := st.Receipt(retryOf)
-	if retryOf == "" || !ok || prior.Status != ledger.PromptStatusSettled || prior.Consumed {
+	if retryOf == "" || !ok {
+		return ""
+	}
+	if prior.Status != ledger.PromptStatusSettled || prior.Consumed {
 		return ""
 	}
 	return retryOf

@@ -15,7 +15,6 @@ import (
 
 func (p *Prompt) sendTyped(
 	ctx context.Context,
-	park context.Context,
 	sending request,
 ) (
 	submission domain.AgentPromptSubmission,
@@ -40,7 +39,7 @@ func (p *Prompt) sendTyped(
 		return domain.AgentPromptSubmission{}, false, nil
 	}
 	p.deps.Order.InTurnOrder(sending.record.ID, func() {
-		handled, err = p.typeLocked(ctx, park, sending, dispatch)
+		handled, err = p.typeLocked(ctx, sending, dispatch)
 	})
 	if !handled || err != nil {
 		return domain.AgentPromptSubmission{}, handled, err
@@ -89,7 +88,6 @@ func leadingSigils(
 
 func (p *Prompt) typeLocked(
 	ctx context.Context,
-	park context.Context,
 	sending request,
 	dispatch string,
 ) (
@@ -98,7 +96,8 @@ func (p *Prompt) typeLocked(
 ) {
 	threadID := sending.record.ID
 	current, ok := p.deps.Runners.Unending(sending.live.ID)
-	if !ok || current.CurrentChatID != threadID || !p.composerReady(sending) {
+	foreign := !ok || current.CurrentChatID != threadID
+	if foreign || !p.composerReady(sending) {
 		return false, nil
 	}
 	var write []byte
@@ -106,9 +105,8 @@ func (p *Prompt) typeLocked(
 		ThreadID: threadID, RequestID: sending.id, Text: sending.text, Dispatch: dispatch,
 		Delivery: ledger.DeliveryType, Carrier: sending.live.ID,
 		Admit: func(st ledger.State) error {
-			var typeable bool
-			write, typeable = typeWrite(sending.target.Descriptor, st.MoveNote()+dispatch)
-			return requireTypeable(st, sending, typeable)
+			write, _ = typeWrite(sending.target.Descriptor, st.MoveNote()+dispatch)
+			return requireTypeable(st, sending, write)
 		},
 	})
 	if errors.Is(err, ErrNotTypeable) {
@@ -120,8 +118,8 @@ func (p *Prompt) typeLocked(
 	if note != "" {
 		p.deps.Injections.RecordInjection(sending.live.ID, strings.TrimSpace(note))
 	}
-	if err := p.deps.Terminal.Write(park, sending.live.TerminalSession, write); err != nil {
-		return true, p.fail(ctx, threadID, sending.id, p.typeFailure(ctx, park, err))
+	if err := p.deps.Terminal.Write(ctx, sending.live.TerminalSession, write); err != nil {
+		return true, p.fail(ctx, threadID, sending.id, p.typeFailure(ctx, err))
 	}
 	return true, nil
 }
@@ -135,10 +133,9 @@ func (p *Prompt) composerReady(
 
 func (p *Prompt) typeFailure(
 	ctx context.Context,
-	park context.Context,
 	err error,
 ) error {
-	if stopped := p.deps.Parks.Err(park, err); errors.Is(stopped, thread.ErrStopped) {
+	if stopped := p.deps.Parks.Err(ctx, err); errors.Is(stopped, thread.ErrStopped) {
 		return stopped
 	}
 	if errors.Is(err, terminal.ErrSessionNotFound) {

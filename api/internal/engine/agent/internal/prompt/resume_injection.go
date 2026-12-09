@@ -24,9 +24,11 @@ func resumeInjectionSteps(
 func sessionArgSteps(
 	arg string,
 	sessionID string,
-) []spawn.Step {
+) (
+	steps []spawn.Step,
+) {
 	parts := strings.Fields(spawn.Expand(arg, model.TemplateCtx{ID: sessionID}))
-	steps := make([]spawn.Step, 0, len(parts))
+	steps = make([]spawn.Step, 0, len(parts))
 	for _, part := range parts {
 		steps = append(steps, spawn.Step{Verb: passArgVerb, Args: map[string]any{"positional": part}})
 	}

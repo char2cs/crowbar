@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -55,25 +54,19 @@ func TestSetSelectionAcceptsAnythingFromAProviderThatDiscoversModels(t *testing.
 
 func TestSetSelectionDividesTheChatOnlyAfterItsFirstTurn(t *testing.T) {
 	cases := []struct {
-		name   string
-		turned bool
-		kinds  int
+		name  string
+		seed  func(*world, *testing.T)
+		kinds int
 	}{
-		{"before any turn", false, 0},
-		{"after a turn", true, 2},
+		{"before any turn", (*world).untouched, 0},
+		{"after a turn", (*world).turned, 2},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t, "claude")
 			w.offers.models = []string{"m1"}
 			w.offers.efforts = []string{"low"}
-			if tc.turned {
-				w.append(t, ledger.KindTurnStarted, "T-1", ledger.TurnStarted{RunnerID: runnerOne, Provider: "claude"})
-				ended, err := ledger.EndTurn(w.state(t), ledger.TurnStatusDone, "")
-				require.NoError(t, err)
-				_, _, err = w.ledger.Append(t.Context(), threadID, ended...)
-				require.NoError(t, err)
-			}
+			tc.seed(w, t)
 			before := w.state(t).Head()
 
 			require.NoError(t, w.prompt.SetSelection(t.Context(), threadID, "m1", "low"))

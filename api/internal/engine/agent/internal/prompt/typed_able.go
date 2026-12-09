@@ -10,18 +10,28 @@ import (
 func requireTypeable(
 	st ledger.State,
 	sending request,
-	typeable bool,
+	write []byte,
 ) error {
 	typing, _ := promptType(sending.target.Descriptor)
 	_, running := st.RunningTurn()
 	compacting, _ := st.Compaction()
 	_, moving := st.PendingMove()
-	refused := running && !slices.Contains(typing.AcceptsDuring, descriptor.DuringTurn) ||
-		compacting && !slices.Contains(typing.AcceptsDuring, descriptor.DuringCompaction)
-	elsewhere := slices.ContainsFunc(st.PendingPrompts(), func(pending ledger.Prompt) bool {
-		return pending.Delivery != ledger.DeliveryType || pending.RunnerID != sending.live.ID
-	})
-	if !typeable || refused || moving || elsewhere {
+	refusedDuringTurn := running && !slices.Contains(typing.AcceptsDuring, descriptor.DuringTurn)
+	refusedDuringCompaction := compacting && !slices.Contains(typing.AcceptsDuring, descriptor.DuringCompaction)
+	elsewhere := slices.ContainsFunc(
+		st.PendingPrompts(),
+		func(
+			pending ledger.Prompt,
+		) bool {
+			return pending.Delivery != ledger.DeliveryType || pending.RunnerID != sending.live.ID
+		},
+	)
+	refused := refusedDuringTurn || refusedDuringCompaction
+	blocked := moving || elsewhere
+	if len(write) == 0 || blocked {
+		return ErrNotTypeable
+	}
+	if refused {
 		return ErrNotTypeable
 	}
 	return nil

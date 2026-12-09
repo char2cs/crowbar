@@ -26,20 +26,17 @@ func TestSendRecordsTheTextTheCarrierAndTheDeliveryOfEachRoute(t *testing.T) {
 	cases := []struct {
 		name     string
 		provider string
-		setup    func(*testing.T, *world)
+		setup    func(*world, *testing.T)
 		delivery string
 	}{
-		{"typed", "claude", func(t *testing.T, w *world) {
-			t.Helper()
-			w.idleComposer(t)
-		}, ledger.DeliveryType},
-		{"api", "codex", func(_ *testing.T, w *world) { w.api.connected[runnerOne] = true }, ledger.DeliveryAPI},
-		{"restart", "claude", func(*testing.T, *world) {}, ledger.DeliveryRestart},
+		{"typed", "claude", (*world).idleComposer, ledger.DeliveryType},
+		{"api", "codex", (*world).apiConnected, ledger.DeliveryAPI},
+		{"restart", "claude", (*world).untouched, ledger.DeliveryRestart},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t, tc.provider)
-			tc.setup(t, w)
+			tc.setup(w, t)
 
 			got, err := w.prompt.Send(t.Context(), threadID, "hello", requestA)
 

@@ -11,7 +11,7 @@ import (
 
 func (p *Prompt) sendHeld(
 	ctx context.Context,
-	held Held,
+	held *thread.LiveHold,
 	threadID string,
 	text string,
 	clientRequestID string,
@@ -28,7 +28,7 @@ func (p *Prompt) sendHeld(
 	if err != nil {
 		return domain.AgentPromptSubmission{}, fmt.Errorf("prompt: send: thread: %w", err)
 	}
-	if _, _, err := p.settledRunner(held, threadID); err != nil {
+	if _, _, err := p.settledRunner(ctx, held, threadID); err != nil {
 		return domain.AgentPromptSubmission{}, fmt.Errorf("prompt: send: %w", err)
 	}
 	if submission, done, err := p.replayPrior(ctx, threadID, requestID, text); done {
@@ -44,7 +44,7 @@ func (p *Prompt) sendHeld(
 
 func (p *Prompt) deliver(
 	ctx context.Context,
-	held Held,
+	held *thread.LiveHold,
 	record thread.Record,
 	requestID string,
 	text string,
@@ -61,7 +61,7 @@ func (p *Prompt) deliver(
 		return domain.AgentPromptSubmission{}, fmt.Errorf("prompt: send: resolve descriptor: %w", err)
 	}
 	sending := request{record: record, id: requestID, text: text, live: live, target: target}
-	if submission, handled, err := p.sendTyped(ctx, held.Park, sending); handled {
+	if submission, handled, err := p.sendTyped(ctx, sending); handled {
 		return submission, err
 	}
 	if err := p.requireIdle(ctx, record.ID, live.ID); err != nil {
@@ -81,7 +81,8 @@ func (p *Prompt) deliver(
 }
 
 func (p *Prompt) settledRunner(
-	held Held,
+	ctx context.Context,
+	held *thread.LiveHold,
 	threadID string,
 ) (
 	runner model.Runner,
@@ -93,8 +94,8 @@ func (p *Prompt) settledRunner(
 		if !ok || !view.Exiting {
 			return view.Runner, ok, nil
 		}
-		err = held.Outside(func() error {
-			_, _, awaitErr := p.deps.Settling.AwaitDormant(held.Park, threadID)
+		err = held.Outside(ctx, func() error {
+			_, _, awaitErr := p.deps.Settling.AwaitDormant(ctx, threadID)
 			return awaitErr
 		})
 		if err != nil {

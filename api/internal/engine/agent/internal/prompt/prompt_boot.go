@@ -17,14 +17,21 @@ func (p *Prompt) SettleOnBoot(
 	}
 	var errs []error
 	for _, threadID := range threads {
-		_, _, err := p.deps.Ledger.Do(ctx, threadID, func(st ledger.State) ([]ledger.Row, error) {
-			return ledger.Settle(st, anyPrompt, ledger.ReasonDaemonRestart)
-		})
+		_, _, err := p.deps.Ledger.Do(ctx, threadID, settleAll)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("prompt: boot settle: %s: %w", threadID, err))
 		}
 	}
 	return errors.Join(errs...)
+}
+
+func settleAll(
+	st ledger.State,
+) (
+	[]ledger.Row,
+	error,
+) {
+	return ledger.Settle(st, anyPrompt, ledger.ReasonDaemonRestart)
 }
 
 func anyPrompt(

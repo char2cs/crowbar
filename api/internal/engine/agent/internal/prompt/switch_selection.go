@@ -126,11 +126,14 @@ func (p *Prompt) validateForProvider(
 		return fmt.Errorf("prompt: send: validate selection: %w", err)
 	}
 	d := target.Descriptor
-	discovered := discoversModels(d)
-	if selection.Model != "" && !allowed(p.deps.Offers.Models(d), discovered, selection.Model) {
+	models := p.deps.Offers.Models(d)
+	modelRefused := listedWithout(models, selection.Model) || undiscoverable(models, d)
+	if selection.Model != "" && modelRefused {
 		return fmt.Errorf("prompt: set selection: %q declares no model %q: %w", d.ID, selection.Model, problem.ErrInvalidArgument)
 	}
-	if selection.Effort != "" && !allowed(p.deps.Offers.Efforts(d, selection.Model), discovered, selection.Effort) {
+	efforts := p.deps.Offers.Efforts(d, selection.Model)
+	effortRefused := listedWithout(efforts, selection.Effort) || undiscoverable(efforts, d)
+	if selection.Effort != "" && effortRefused {
 		return fmt.Errorf("prompt: set selection: %q declares no effort %q for model %q: %w",
 			d.ID, selection.Effort, selection.Model, problem.ErrInvalidArgument)
 	}
@@ -143,13 +146,16 @@ func discoversModels(
 	return d.Model != nil && (d.Model.Discover != nil || d.Model.Manifest != nil)
 }
 
-func allowed(
+func listedWithout(
 	known []string,
-	discovered bool,
 	want string,
 ) bool {
-	if len(known) > 0 {
-		return slices.Contains(known, want)
-	}
-	return discovered
+	return len(known) > 0 && !slices.Contains(known, want)
+}
+
+func undiscoverable(
+	known []string,
+	d *descriptor.Descriptor,
+) bool {
+	return len(known) == 0 && !discoversModels(d)
 }

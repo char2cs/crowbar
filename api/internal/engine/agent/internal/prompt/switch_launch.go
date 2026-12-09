@@ -35,7 +35,7 @@ func (p *Prompt) deliveryLaunch(
 
 func (p *Prompt) launchForDelivery(
 	ctx context.Context,
-	held Held,
+	held *thread.LiveHold,
 	sending request,
 	providerID string,
 	selection *domain.ChatSelection,

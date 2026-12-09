@@ -5,11 +5,12 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 func (p *Prompt) displaceForDelivery(
 	ctx context.Context,
-	held Held,
+	held *thread.LiveHold,
 	sending request,
 	planned delivery,
 ) (
@@ -29,7 +30,7 @@ func (p *Prompt) displaceForDelivery(
 
 func (p *Prompt) displaceOutgoing(
 	ctx context.Context,
-	held Held,
+	held *thread.LiveHold,
 	threadID string,
 	requestID string,
 	liveRunnerID string,
@@ -38,7 +39,7 @@ func (p *Prompt) displaceOutgoing(
 		return err
 	}
 	quit := func() error { return p.deps.Displacer.QuitOutgoing(ctx, threadID) }
-	if err := held.Outside(quit); err != nil {
+	if err := held.Outside(ctx, quit); err != nil {
 		return err
 	}
 	st, err := p.deps.Ledger.State(ctx, threadID)

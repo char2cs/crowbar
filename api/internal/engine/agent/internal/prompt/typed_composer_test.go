@@ -17,14 +17,16 @@ import (
 func composerRecording(
 	t *testing.T,
 	state string,
-) prompt.Screen {
+) (
+	screen prompt.Screen,
+) {
 	t.Helper()
 	base := "testdata/claude-composer-" + state + "-2.1.325"
 	text, err := os.ReadFile(base + ".screen")
 	require.NoError(t, err)
 	cursor, err := os.ReadFile(base + ".cursor")
 	require.NoError(t, err)
-	screen := prompt.Screen{Text: string(text)}
+	screen = prompt.Screen{Text: string(text)}
 	_, err = fmt.Sscanf(string(cursor), "%d %d %t", &screen.CursorRow, &screen.CursorCol, &screen.BracketedPaste)
 	require.NoError(t, err)
 	mask, err := os.ReadFile(base + ".faint")
@@ -40,8 +42,10 @@ func composerRecording(
 
 func faintRow(
 	mask string,
-) []bool {
-	row := make([]bool, len(mask))
+) (
+	row []bool,
+) {
+	row = make([]bool, len(mask))
 	for i := range mask {
 		row[i] = mask[i] == 'f'
 	}

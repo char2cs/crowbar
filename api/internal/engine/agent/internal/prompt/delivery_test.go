@@ -52,22 +52,16 @@ func TestSendWithAProviderThatCannotResumeIsUnsupported(t *testing.T) {
 func TestSendAssemblesTheHandoffOnlyUntilTheOutgoingRunnerHasTurned(t *testing.T) {
 	cases := []struct {
 		name      string
-		turned    bool
+		seed      func(*world, *testing.T)
 		assembled int
 	}{
-		{"the outgoing runner has not turned, planned again after it quits", false, 2},
-		{"the outgoing runner has turned", true, 0},
+		{"the outgoing runner has not turned, planned again after it quits", (*world).untouched, 2},
+		{"the outgoing runner has turned", (*world).turned, 0},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t, "claude")
-			if tc.turned {
-				w.append(t, ledger.KindTurnStarted, "T-1", ledger.TurnStarted{RunnerID: runnerOne, Provider: "claude"})
-				ended, err := ledger.EndTurn(w.state(t), ledger.TurnStatusDone, "")
-				require.NoError(t, err)
-				_, _, err = w.ledger.Append(t.Context(), threadID, ended...)
-				require.NoError(t, err)
-			}
+			tc.seed(w, t)
 
 			_, err := w.prompt.Send(t.Context(), threadID, "hello", requestA)
 
