@@ -40,9 +40,9 @@ jobs:
               - 'app/panes/**'
               # The Go-owned wire fixture the web link tests replay through xterm.
               - 'api/internal/core/terminal/internal/model/testdata/**'
+              - '.github/workflows/ci.yml'
             ios:
               - 'app/mobile/**'
-              - '.github/workflows/ci.yml'
             website:
               - 'website/**'
               - '.github/workflows/ci.yml'
@@ -89,57 +89,74 @@ jobs:
         run: |
           go install golang.org/x/tools/cmd/deadcode@v0.50.0
           cd api && scripts/deadcode-check.sh
-      - name: Integration-tagged tests (black-box suite + route audit)
-        run: |
-          cd api
-          # The step above passes no -tags integration, so it silently compiles
-          # AWAY everything behind that tag: the whole api/tests black-box suite
-          # — including every TestRegression_*, which this project's conventions
-          # make mandatory for a backend bug — and internal/api/v0's route audit,
-          # which is why two routes once drifted with nothing to catch them.
-          #
-          # Scope is deliberately ./tests and not ./tests/..., and the difference
-          # is not an oversight:
-          #   - tests/integration/agent spawns the REAL claude/codex binaries and
-          #     makes PAID model calls. It can never run in CI.
-          #   - the other tests/integration/* packages are a slower acceptance
-          #     tier that is not green at baseline (crash's
-          #     TestCrash_DeleteMidCascade_BootSweepReaps fails intermittently on
-          #     an untouched tree). Gating merges on a known-flaky suite trains
-          #     people to re-run CI, which is worse than not running it here.
-          # The acceptance tier runs nightly (integration-nightly.yml); the agent
-          # suite is run by hand. This step is the fast, hermetic part (~1 min).
-          #
-          # -timeout is explicit and well under Go's 10m default: a test that
-          # dials a stream after an async POST can wait forever for a frame it
-          # already missed, and a hang should burn 4 minutes and name itself,
-          # not 10 minutes and a cancelled runner.
-          go test -tags "integration noEmbed" -count=1 -timeout 4m ./tests ./internal/api/...
-      - name: Race-detected unit tests + coverage (≥92%)
-        # This is the only full-suite -race run — a separate race-only pass over
-        # ./... was removed because this step is already a strict superset of it
-        # (same -race flag, same package set), so the two were paying for an
-        # identical ~5min test run twice per job.
-        run: |
-          cd api
-          COVERPKG=$(go list -tags noEmbed ./... | grep -v '/cmd/' | paste -sd,)
-          # -count=1 is load-bearing, not a habit. Under -coverpkg=<everything>, a
-          # CACHED test binary still emits coverage blocks for every package — so a
-          # cached result compiled against older source carries stale line ranges that
-          # `go tool cover` merges against the current source, misattributing whole
-          # functions and reporting a REPRODUCIBLE FALSE 91.4% against this 92% floor.
-          # A cold run measures 92.4%. Without this flag the gate fails on a green tree.
-          go test -tags noEmbed -race -count=1 -coverpkg="$COVERPKG" -coverprofile=coverage.out ./...
-          # Ratchet floor, not a target: set just under measured coverage (92.9% as of
-          # 2026-07-01) so the gate is green yet still fails on regressions. The
-          # remaining gap to the original 95% goal is real (workspace reparenting
-          # command handlers, LSP process lifecycle, a WS handler) — raise this back
-          # as that gets covered, not by lowering it further.
-          go tool cover -func=coverage.out | awk '/^total:/{gsub("%",""); if ($3+0 < 92) {print "❌ Coverage " $3 "% < 92%"; exit 1} else {print "✅ Coverage " $3 "%"}}'
       - name: Build (Linux)
         run: cd api && go build -tags noEmbed ./cmd/crowbar
       - name: Cross-compile (Linux arm64)
         run: cd api && GOOS=linux GOARCH=arm64 go build -tags noEmbed ./cmd/crowbar
+
+  go-integration:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: Integration-tagged tests (black-box suite + route audit)
+        # ./tests only, not ./tests/...: those packages spawn real provider CLIs or are not green at baseline.
+        run: cd api && go test -tags "integration noEmbed" -count=1 -timeout 4m ./tests ./internal/api/...
+
+  go-tests:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - name: Race-detected unit tests + coverage profile (shard ${{ matrix.shard }}/3)
+        env:
+          SHARD: ${{ matrix.shard }}
+        # -count=1 is load-bearing: a cached binary under -coverpkg carries stale block ranges and reports a false low total.
+        run: |
+          cd api
+          COVERPKG=$(go list -tags noEmbed ./... | grep -v '/cmd/' | paste -sd,)
+          mapfile -t PKGS < <(go list -tags noEmbed ./... | awk -v s="$SHARD" 'NR % 3 == s')
+          go test -tags noEmbed -race -count=1 -coverpkg="$COVERPKG" -coverprofile="cover-$SHARD.out" "${PKGS[@]}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: go-cover-${{ matrix.shard }}
+          path: api/cover-${{ matrix.shard }}.out
+          retention-days: 1
+
+  go-coverage:
+    needs: go-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: go-cover-*
+          merge-multiple: true
+          path: api
+      - name: Merged coverage (≥92%)
+        # Ratchet floor, not a target: raise it as coverage grows, never lower it.
+        run: |
+          cd api
+          awk -f scripts/merge-coverage.awk cover-*.out > coverage.out
+          go tool cover -func=coverage.out | awk '/^total:/{gsub("%",""); if ($3+0 < 92) {print "❌ Coverage " $3 "% < 92%"; exit 1} else {print "✅ Coverage " $3 "%"}}'
 
   # The darwin file watcher is an FSEvents stream (cgo), so darwin builds and its
   # tests need a macOS runner; a CGO_ENABLED=0 darwin build fails by design.
@@ -199,6 +216,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('app/panes/bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
       - name: Install deps
         run: cd app/panes && bun install --frozen-lockfile
       - name: Prettier
@@ -211,8 +233,6 @@ jobs:
         run: cd app/panes && bun run knip
       - name: TypeScript
         run: cd app/panes && bun tsc --noEmit
-      - name: Test coverage (ratchet)
-        run: cd app/panes && bun run test:coverage
       - name: Build
         env:
           NODE_OPTIONS: --max-old-space-size=6144
@@ -220,16 +240,60 @@ jobs:
       - name: Entry-bundle budget
         run: cd app/panes && node scripts/check-bundle-budget.mjs
       - name: React Doctor (0 findings gate)
-        # --blocking warning: the base CLI's default (`--blocking error`) only
-        # fails on error-severity findings and exits 0 on a warning-only run
-        # (verified locally: a single-warning finding scored 98/100 but still
-        # exited 0 under the default). `warning` is the level that actually
-        # gates on "not 100/100".
-        # A cold runner never reuses its cache, and building it takes ~130s versus
-        # ~10s without, which put the lint phase on the 300s timeout.
+        # --blocking warning: the default only fails on errors; `warning` gates on "not 100/100".
+        # REACT_DOCTOR_NO_CACHE: a cold runner never reuses the cache and building it costs ~130s.
         env:
           REACT_DOCTOR_NO_CACHE: '1'
         run: cd app/panes && bunx react-doctor . -y --blocking warning --no-color
+
+  web-tests:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('app/panes/bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - name: Install deps
+        run: cd app/panes && bun install --frozen-lockfile
+      - name: Tests + coverage blob (shard ${{ matrix.shard }}/3)
+        # A shard sees a fraction of the code, so test:coverage:shard zeroes its thresholds; web-coverage enforces them on the merge.
+        run: cd app/panes && bun run test:coverage:shard --shard=${{ matrix.shard }}/3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-blob-${{ matrix.shard }}
+          path: app/panes/.vitest-reports
+          include-hidden-files: true
+          retention-days: 1
+
+  web-coverage:
+    needs: web-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('app/panes/bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - name: Install deps
+        run: cd app/panes && bun install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: web-blob-*
+          merge-multiple: true
+          path: app/panes/.vitest-reports
+      - name: Merged coverage (ratchet)
+        run: cd app/panes && bun run test:coverage:merge
 
   website-checks:
     needs: changes
@@ -289,9 +353,14 @@ jobs:
       - changes
       - validate-branch
       - go-checks
+      - go-integration
+      - go-tests
+      - go-coverage
       - go-macos
       - go-lint
       - frontend-checks
+      - web-tests
+      - web-coverage
       - website-checks
       - ios-checks
     runs-on: ubuntu-latest

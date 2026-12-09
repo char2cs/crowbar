@@ -4,7 +4,8 @@ name: Desktop build
 # stable-release. Packages the Rust shell with app/desktop/packaging/package.sh: a universal
 # DMG, and an AppImage plus a deb for each Linux architecture. With the APPLE_* secrets the
 # DMG is signed and notarized (docs/macos-code-signing.md); without them it is ad-hoc signed.
-# No caches: a release build must not restore what another branch could have written.
+# Cargo caches (`cache: true`) are restored from what only `develop` saved, so a branch can
+# read them but never poison them; release builds keep `cache` off and compile from scratch.
 on:
   workflow_call:
     inputs:
@@ -13,9 +14,17 @@ on:
         type: string
         default: ''
       channel:
-        description: VITE_BUILD_CHANNEL (nightly | beta | release); nightly builds develop, release builds master
+        description: VITE_BUILD_CHANNEL (nightly | beta | release)
         type: string
         default: ''
+      ref:
+        description: Commit to build; empty builds master for the release channel and github.sha otherwise
+        type: string
+        default: ''
+      cache:
+        description: Restore Swatinem/rust-cache entries (saved only by runs on develop)
+        type: boolean
+        default: false
       build-version:
         description: VITE_BUILD_VERSION (tag shown in the UI)
         type: string
@@ -58,15 +67,18 @@ env:
   VITE_BUILD_TIMESTAMP: ${{ inputs.timestamp }}
 
 jobs:
-  macos:
-    # macos-26 (not macos-latest): the Liquid Glass icon needs Xcode 26's actool, and
-    # macos-latest lands on either 15 or 26.
+  macos-shell:
+    name: macos shell (${{ matrix.target }})
+    # macos-26 (not macos-latest): the same runner image as the packaging job below.
     runs-on: macos-26
-    timeout-minutes: 120
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        target: [aarch64-apple-darwin, x86_64-apple-darwin]
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.channel == 'nightly' && 'develop' || inputs.channel == 'release' && 'master' || github.sha }}
+          ref: ${{ inputs.ref || inputs.channel == 'release' && 'master' || github.sha }}
       - name: Check Xcode and the Metal toolchain
         run: |
           xcrun --sdk macosx metal --version || {
@@ -76,6 +88,53 @@ jobs:
       - name: Install Rust toolchain (app/rust-toolchain.toml)
         working-directory: app
         run: rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+        if: inputs.cache
+        with:
+          workspaces: app
+          shared-key: package-shell-${{ matrix.target }}
+          save-if: ${{ github.ref == 'refs/heads/develop' }}
+      - name: Stamp the version into the Rust workspace
+        if: inputs.version != ''
+        working-directory: app
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          sed -i.orig "/^\[workspace\.package\]/,/^\[/s/^version = \".*\"/version = \"${VERSION}\"/" Cargo.toml
+          rm Cargo.toml.orig
+          cargo update --workspace
+      - name: Build the shell slice
+        run: bash app/desktop/packaging/package.sh shell ${{ matrix.target }}
+      # A cache, not an artifact: the publish jobs download every artifact of the run and would
+      # release the bare binaries. The key is unique to this run.
+      - uses: actions/cache/save@v6
+        with:
+          path: app/target/${{ matrix.target }}/release/crowbar
+          key: shell-slice-${{ github.run_id }}-${{ matrix.target }}
+
+  macos:
+    needs: macos-shell
+    # macos-26 (not macos-latest): the Liquid Glass icon needs Xcode 26's actool, and
+    # macos-latest lands on either 15 or 26.
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || inputs.channel == 'release' && 'master' || github.sha }}
+      - name: Install Rust toolchain (app/rust-toolchain.toml)
+        working-directory: app
+        run: rustup toolchain install && rustup show active-toolchain
+      - uses: actions/cache/restore@v6
+        with:
+          path: app/target/aarch64-apple-darwin/release/crowbar
+          key: shell-slice-${{ github.run_id }}-aarch64-apple-darwin
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v6
+        with:
+          path: app/target/x86_64-apple-darwin/release/crowbar
+          key: shell-slice-${{ github.run_id }}-x86_64-apple-darwin
+          fail-on-cache-miss: true
       - uses: actions/setup-go@v7
         with:
           go-version: '1.26.2'
@@ -101,7 +160,7 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: bash app/desktop/packaging/package.sh
+        run: bash app/desktop/packaging/package.sh package-macos
       - name: Verify the bundle
         run: |
           bundle=app/target/package/out/Crowbar.app/Contents
@@ -134,7 +193,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.channel == 'nightly' && 'develop' || inputs.channel == 'release' && 'master' || github.sha }}
+          ref: ${{ inputs.ref || inputs.channel == 'release' && 'master' || github.sha }}
       # xdg-utils is explicit because the AppImage carries /usr/bin/xdg-open and the arm64
       # runner image, unlike x86's, has no Chrome to pull it in.
       - name: Install system deps
@@ -150,6 +209,12 @@ jobs:
       - name: Install Rust toolchain (app/rust-toolchain.toml)
         working-directory: app
         run: rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+        if: inputs.cache
+        with:
+          workspaces: app
+          shared-key: package-shell-linux-${{ matrix.goarch }}
+          save-if: ${{ github.ref == 'refs/heads/develop' }}
       - uses: actions/setup-go@v7
         with:
           go-version: '1.26.2'

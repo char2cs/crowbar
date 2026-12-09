@@ -18,13 +18,17 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
       timestamp: ${{ steps.v.outputs.timestamp }}
+      sha: ${{ steps.v.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: develop
       - id: v
         run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           VERSION=$(grep -m1 '^version' app/mobile/src-tauri/Cargo.toml | grep -oP '[\d.]+')
-          echo "version=${VERSION}" >> $GITHUB_OUTPUT
-          echo "timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> $GITHUB_OUTPUT
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
   daemon:
     needs: derive-version
@@ -45,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: develop
+          ref: ${{ needs.derive-version.outputs.sha }}
       - uses: actions/setup-go@v7
         with:
           go-version: '1.26.2'
@@ -80,6 +84,8 @@ jobs:
     with:
       version: ${{ needs.derive-version.outputs.version }}-nightly
       channel: nightly
+      ref: ${{ needs.derive-version.outputs.sha }}
+      cache: true
       timestamp: ${{ needs.derive-version.outputs.timestamp }}
       artifact-prefix: nightly
 
@@ -88,7 +94,7 @@ jobs:
     uses: ./.github/workflows/ios-build.yml
     secrets: inherit
     with:
-      ref: develop
+      ref: ${{ needs.derive-version.outputs.sha }}
       version: ${{ needs.derive-version.outputs.version }}
       channel: nightly
       timestamp: ${{ needs.derive-version.outputs.timestamp }}
@@ -99,7 +105,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: develop
+          ref: ${{ needs.derive-version.outputs.sha }}
       - uses: actions/download-artifact@v8
         with:
           path: release-artifacts/
@@ -138,7 +144,7 @@ jobs:
           tag_name: nightly
           name: "Nightly (${{ github.run_id }})"
           body: |
-            Automated nightly build from `develop` — ${{ github.sha }}
+            Automated nightly build from `develop` — ${{ needs.derive-version.outputs.sha }}
 
             > ⚠️ This is an unstable build. Use at your own risk.
           prerelease: true

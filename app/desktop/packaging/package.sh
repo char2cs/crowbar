@@ -4,6 +4,8 @@
 # The version is the Rust workspace's. APPLE_SIGNING_IDENTITY (with APPLE_CERTIFICATE,
 # APPLE_CERTIFICATE_PASSWORD, APPLE_ID, APPLE_PASSWORD, APPLE_TEAM_ID) signs and notarizes the DMG.
 # VITE_BUILD_* reach the pane pages. Needs cargo-packager, go, bun and jq.
+# No argument builds everything on this machine. CI splits macOS in two: `shell <target>` builds one
+# slice into app/target/<target>/release/crowbar, then `package-macos` lipos both slices and packages.
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -79,19 +81,28 @@ package_linux() {
   cp "$out/crowbar_${version}_${machine}.AppImage" "$dist/Crowbar_${version}_${label}.AppImage"
 }
 
+build_slice() {
+  local target=$1
+  rustup target add "$target"
+  build_shell --target "$target"
+}
+
 lipo_shell() {
   local target slices=()
-  rustup target add "${mac_targets[@]}"
   for target in "${mac_targets[@]}"; do
-    build_shell --target "$target"
     slices+=("$app/target/$target/release/crowbar")
   done
   lipo -create "${slices[@]}" -output "$stage/bin/crowbar"
 }
 
 lipo_daemon() {
-  build_daemon darwin arm64 1 "$work/crowbar-api-arm64"
-  build_daemon darwin amd64 1 "$work/crowbar-api-amd64"
+  local arm amd
+  build_daemon darwin arm64 1 "$work/crowbar-api-arm64" &
+  arm=$!
+  build_daemon darwin amd64 1 "$work/crowbar-api-amd64" &
+  amd=$!
+  wait "$arm"
+  wait "$amd"
   lipo -create "$work/crowbar-api-arm64" "$work/crowbar-api-amd64" -output "$stage/bin/crowbar-api"
 }
 
@@ -120,14 +131,37 @@ package_macos() {
   cp "$out/Crowbar_${version}_universal.dmg" "$dist/"
 }
 
+macos_slices_built() {
+  local target
+  for target in "${mac_targets[@]}"; do
+    [[ -f $app/target/$target/release/crowbar ]] || return 1
+  done
+}
+
 main() {
-  local version
+  local version command=${1:-all} target
+  case $command in
+    shell)
+      target=${2:?usage: package.sh shell <target>}
+      [[ " ${mac_targets[*]} " == *" $target "* ]] || { echo "unsupported target: $target" >&2 && return 1; }
+      build_slice "$target"
+      return
+      ;;
+    all | package-macos) ;;
+    *) echo "usage: package.sh [all | shell <target> | package-macos]" >&2 && return 1 ;;
+  esac
   version=$(workspace_version)
   fresh_stage
   build_panes
   case $(uname -s) in
     Linux) package_linux "$version" ;;
-    Darwin) package_macos "$version" ;;
+    Darwin)
+      if [[ $command == all ]]; then
+        for target in "${mac_targets[@]}"; do build_slice "$target"; done
+      fi
+      macos_slices_built || { echo "missing macOS shell slices; run: package.sh shell <target>" >&2 && return 1; }
+      package_macos "$version"
+      ;;
     *) echo "unsupported system: $(uname -s)" >&2 && return 1 ;;
   esac
   ls -l "$dist"
