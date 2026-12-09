@@ -41,7 +41,8 @@ func agentStageRule(
 	allowed, known := agentImports()[stage]
 	token := agentToken(to)
 	unrestricted := !known || token == ""
-	permitted := token == modelName || slices.Contains(allowed, token)
+	leaf := token == modelName || token == portToken
+	permitted := leaf || slices.Contains(allowed, token)
 	if unrestricted || permitted {
 		return ""
 	}
