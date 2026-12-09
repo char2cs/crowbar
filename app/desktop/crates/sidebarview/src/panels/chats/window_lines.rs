@@ -9,17 +9,14 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use sidebar::{
-    Command, Editing, Expansion, Nesting, Presence, Row, RowKind, SpaceIcon, VisibleRow, Worktree,
-};
+use sidebar::{Command, Editing, Nesting, Presence, Row, RowKind, SpaceIcon, VisibleRow};
 
 use crate::panels::chats::folds::{FoldLine, GLIDE_ROWS, nest, resting_share};
 use crate::panels::chats::kinds::{OperationRow, TreeRow, removing_element};
 use crate::panels::chats::parts::{RowGestures, RowInput, Trailing};
 use crate::panels::chats::region::widen;
 use crate::panels::chats::reorder::RowDrag;
-use crate::panels::chats::shown_cache::{Line, ShownRows};
-use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X, ROW_PITCH, RowHandler, Sidebar};
+use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X, ROW_PITCH, Sidebar};
 use pass::{Layout, Pass};
 
 fn pitched(element: AnyElement) -> AnyElement {
@@ -76,14 +73,10 @@ impl Sidebar {
         line: usize,
     ) -> Option<FoldLine> {
         let shown = &pass.frame.shown;
-        let position = match shown.at(line)? {
-            Line::Row(position) => position,
-            Line::Draft => return self.draft_line(shown, pass.layout.0),
-        };
-        let index = shown.shown.index(position)?;
+        let index = shown.shown.index(line)?;
         let row = shown.rows().get(index)?;
-        let visible = shown.shown.entry(&self.tree, shown.rows(), position)?;
-        let share = self.window_share((row, index, position), pass);
+        let visible = shown.shown.entry(&self.tree, shown.rows(), line)?;
+        let share = self.window_share((row, index, line), pass);
         let mut row = row.clone();
         if pass.frame.current.as_ref() == Some(&row.id) {
             row.presence = Presence::Current;
@@ -121,19 +114,6 @@ impl Sidebar {
             fold,
             element: pitched(self.row_element((row, visible, unfolded), time.0, pass.layout)),
         }
-    }
-
-    fn draft_line(
-        &self,
-        shown: &ShownRows,
-        handler: &RowHandler,
-    ) -> Option<FoldLine> {
-        let owner = shown.rows().get(shown.draft.as_ref()?.owner)?;
-        Some(FoldLine {
-            depth: owner.depth + 1,
-            fold: None,
-            element: pitched(self.draft_below(owner, handler)?),
-        })
     }
 
     fn row_element(
@@ -190,55 +170,14 @@ impl Sidebar {
         row: &Row,
     ) -> Option<RowInput> {
         let edit = self.inline.as_ref().filter(|edit| edit.row == row.id)?;
-        let trailing = match self.tree.editing() {
-            Editing::Renaming(_) => Trailing::Kept,
-            Editing::Branching(_) => Trailing::Hidden,
-            _ => return None,
-        };
+        if !matches!(self.tree.editing(), Editing::Renaming(_)) {
+            return None;
+        }
         Some(RowInput {
             field: edit.input.clone(),
             error: edit.error.clone(),
-            trailing,
+            trailing: Trailing::Kept,
         })
-    }
-
-    fn draft_below(
-        &self,
-        parent: &Row,
-        handler: &RowHandler,
-    ) -> Option<AnyElement> {
-        let Editing::Drafting(owner) = self.tree.editing() else {
-            return None;
-        };
-        let edit = self.inline.as_ref().filter(|edit| &edit.row == owner)?;
-        if owner != &parent.id {
-            return None;
-        }
-        let id = format!("draft:{}", parent.id.as_str());
-        let mut draft = Row::new(id, RowKind::Branch, parent.depth + 1, "");
-        draft.worktree = Worktree::Owned;
-        let input = RowInput {
-            field: edit.input.clone(),
-            error: edit.error.clone(),
-            trailing: Trailing::Hidden,
-        };
-        let handler = Rc::clone(handler);
-        let expansion = Expansion::Expanded;
-        Some(
-            TreeRow {
-                row: Rc::new(draft),
-                expansion,
-                unfolded: resting_share(expansion),
-                input: Some(input),
-                handler,
-                drag: RowDrag::default(),
-                bounds: self.row_bounds.clone(),
-                width: 0.0,
-                icon_editing: None,
-                gestures: RowGestures::Own,
-            }
-            .into_any_element(),
-        )
     }
 }
 

@@ -28,18 +28,8 @@ impl Region {
         let end = (position + 1..limit)
             .find(deeper)
             .or((limit == len).then_some(len))?;
-        let draft = shown.draft.as_ref();
-        let inside = draft.is_some_and(|draft| {
-            draft.slot == end
-                && shown
-                    .rows()
-                    .get(draft.owner)
-                    .is_some_and(|owner| owner.depth >= depth)
-        });
-        let at_end = draft.is_some_and(|draft| draft.slot == end);
-        let end = shown.line_of(end) - usize::from(at_end && !inside);
         Some(Self {
-            first: shown.line_of(position),
+            first: position,
             end,
             share,
         })

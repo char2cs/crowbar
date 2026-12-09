@@ -1,18 +1,14 @@
-mod draft;
-mod line;
 mod shown_key;
 mod shown_rows;
 
-pub(crate) use line::Line;
 pub(crate) use shown_rows::ShownRows;
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use sidebar::{Editing, ProjectId, Row, RowId, Shown};
+use sidebar::{ProjectId, RowId};
 
 use crate::sidebar::Sidebar;
-use draft::Draft;
 use shown_key::ShownKey;
 
 #[derive(Default)]
@@ -32,7 +28,6 @@ impl Sidebar {
             listed,
             shape: self.tree.shape(),
             held,
-            draft: self.draft_owner(),
         };
         if let Some(kept) = self
             .lists
@@ -62,41 +57,8 @@ impl Sidebar {
     ) -> Option<ShownRows> {
         let rows = &key.listed.get(space)?.1.rows;
         let shown = self.tree.shown(rows, &key.held);
-        let draft = key
-            .draft
-            .as_ref()
-            .and_then(|owner| draft_slot(rows, &shown, owner));
-        Some(ShownRows {
-            key,
-            space,
-            shown,
-            draft,
-        })
+        Some(ShownRows { key, space, shown })
     }
-
-    fn draft_owner(&self) -> Option<RowId> {
-        let Editing::Drafting(owner) = self.tree.editing() else {
-            return None;
-        };
-        let opened = self.inline.as_ref().is_some_and(|edit| &edit.row == owner);
-        opened.then(|| owner.clone())
-    }
-}
-
-fn draft_slot(
-    rows: &[Row],
-    shown: &Shown,
-    owner: &RowId,
-) -> Option<Draft> {
-    let index = rows.iter().position(|row| &row.id == owner)?;
-    let depth = rows.get(index)?.depth;
-    let first = shown.position(index)? + 1;
-    let past = |at: &usize| {
-        let row = shown.index(*at).and_then(|index| rows.get(index));
-        row.is_some_and(|row| row.depth <= depth)
-    };
-    let slot = (first..shown.len()).find(past).unwrap_or(shown.len());
-    Some(Draft { slot, owner: index })
 }
 
 #[cfg(test)]

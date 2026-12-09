@@ -10,7 +10,6 @@ pub(crate) enum After {
     ReloadChanges,
     NameFolder,
     Place(String),
-    SettleName(sidebar::RowId),
     AnnounceTaken(Taken),
 }
 

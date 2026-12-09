@@ -18,7 +18,6 @@ pub(crate) fn failure_title(
             icon_title(icon).to_owned()
         },
         Command::UseGithubAvatar(_) => "Could not fetch the GitHub avatar".to_owned(),
-        Command::Fork { name, .. } => format!("Create {name} failed"),
         Command::NewThread(_)
         | Command::NewChat(_)
         | Command::NewTerminalThread(_)
