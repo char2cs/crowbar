@@ -43,7 +43,6 @@ jobs:
               - '.github/workflows/ci.yml'
             ios:
               - 'app/mobile/**'
-              - '.github/workflows/ci.yml'
             website:
               - 'website/**'
               - '.github/workflows/ci.yml'
