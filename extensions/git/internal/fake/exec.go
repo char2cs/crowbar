@@ -1,0 +1,101 @@
+package fake
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os/exec"
+	"slices"
+	"time"
+)
+
+type Exec struct {
+	faults   *Faults
+	home     string
+	commands []Command
+}
+
+func NewExec(
+	faults *Faults,
+	home string,
+) *Exec {
+	return &Exec{faults: faults, home: home}
+}
+
+func (e *Exec) Run(cmd Command) (
+	child *Child,
+	err error,
+) {
+	if err = e.faults.Trip(CallProcessRun); err != nil {
+		return nil, err
+	}
+	e.commands = append(e.commands, cmd)
+	ctx, cancel := deadlineContext(cmd)
+	defer cancel()
+	proc := exec.CommandContext(ctx, cmd.Template, cmd.Args...)
+	proc.Dir = cmd.Cwd
+	proc.Env = append(hermeticEnv(e.home), envPairs(cmd.Env)...)
+	proc.Stdin = bytes.NewReader(cmd.Stdin)
+	var stdout, stderr bytes.Buffer
+	proc.Stdout = &stdout
+	proc.Stderr = &stderr
+	exit, err := exitStatus(ctx, proc.Run())
+	if err != nil {
+		return nil, err
+	}
+	return NewChild(outputChunks(stdout.Bytes(), stderr.Bytes()), exit), nil
+}
+
+func (e *Exec) Commands() []Command {
+	return slices.Clone(e.commands)
+}
+
+func deadlineContext(cmd Command) (
+	context.Context,
+	context.CancelFunc,
+) {
+	if cmd.TimeoutMs == nil {
+		return context.WithCancel(context.Background())
+	}
+	return context.WithTimeout(context.Background(), time.Duration(*cmd.TimeoutMs)*time.Millisecond)
+}
+
+func exitStatus(
+	ctx context.Context,
+	runErr error,
+) (
+	exit int32,
+	err error,
+) {
+	if runErr == nil {
+		return 0, nil
+	}
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return 0, NewError(KindTimeout, runErr.Error())
+	}
+	var exited *exec.ExitError
+	if errors.As(runErr, &exited) {
+		return int32(exited.ExitCode()), nil
+	}
+	return 0, NewError(KindUnavailable, runErr.Error())
+}
+
+func outputChunks(
+	stdout []byte,
+	stderr []byte,
+) (chunks []Chunk) {
+	if len(stdout) > 0 {
+		chunks = append(chunks, Chunk{Data: stdout})
+	}
+	if len(stderr) > 0 {
+		chunks = append(chunks, Chunk{Stderr: true, Data: stderr})
+	}
+	return chunks
+}
+
+func envPairs(pairs []Pair) (env []string) {
+	for _, pair := range pairs {
+		env = append(env, pair.Key+"="+pair.Value)
+	}
+	return env
+}

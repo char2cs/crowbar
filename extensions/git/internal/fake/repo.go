@@ -1,0 +1,70 @@
+package fake
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+const (
+	gitTemplate     = "git"
+	fixtureBranch   = "main"
+	fixtureFile     = "a.txt"
+	fixtureContent  = "a\n"
+	fixtureSubject  = "first"
+	fixtureFileMode = 0o600
+	fixtureDirMode  = 0o750
+)
+
+type Repo struct {
+	t    testing.TB
+	dir  string
+	exec *Exec
+}
+
+func NewRepo(t testing.TB) (repo *Repo) {
+	t.Helper()
+	repo = &Repo{t: t, dir: t.TempDir(), exec: NewExec(NewFaults(), t.TempDir())}
+	repo.Git("init", "--quiet", "--initial-branch="+fixtureBranch)
+	repo.Write(fixtureFile, fixtureContent)
+	repo.Git("add", fixtureFile)
+	repo.Git("commit", "--quiet", "-m", fixtureSubject)
+	return repo
+}
+
+func (r *Repo) Dir() string {
+	return r.dir
+}
+
+func (r *Repo) Process() *Exec {
+	return r.exec
+}
+
+func (r *Repo) Write(
+	name string,
+	content string,
+) {
+	r.t.Helper()
+	path := filepath.Join(r.dir, name)
+	if err := os.MkdirAll(filepath.Dir(path), fixtureDirMode); err != nil {
+		r.t.Fatalf("create directory for %s: %v", name, err)
+	}
+	if err := os.WriteFile(path, []byte(content), fixtureFileMode); err != nil {
+		r.t.Fatalf("write %s: %v", name, err)
+	}
+}
+
+func (r *Repo) Git(args ...string) string {
+	r.t.Helper()
+	child, err := r.exec.Run(Command{Template: gitTemplate, Args: args, Cwd: r.dir})
+	if err != nil {
+		r.t.Fatalf("git %s: %v", strings.Join(args, " "), err)
+	}
+	stdout, stderr := child.Output()
+	exit, err := child.Wait()
+	if err != nil || exit != 0 {
+		r.t.Fatalf("git %s exited %d (%v): %s", strings.Join(args, " "), exit, err, stderr)
+	}
+	return strings.TrimSpace(string(stdout))
+}
