@@ -1,0 +1,78 @@
+package prompt_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+)
+
+var _ prompt.Agents = (*prompt.Targets)(nil)
+
+type recordsStub struct {
+	record thread.Record
+	err    error
+}
+
+func (r recordsStub) Get(
+	context.Context,
+	string,
+) (
+	thread.Record,
+	error,
+) {
+	return r.record, r.err
+}
+
+type descriptorsStub map[string]*descriptor.Descriptor
+
+func (d descriptorsStub) Get(
+	_ context.Context,
+	providerID string,
+) (
+	*descriptor.Descriptor,
+	error,
+) {
+	found, ok := d[providerID]
+	if !ok {
+		return nil, descriptor.ErrUnknown
+	}
+	return found, nil
+}
+
+func TestTargets_Resolve(t *testing.T) {
+	claude := &descriptor.Descriptor{ID: "claude"}
+	missing := errors.New("no such thread")
+	tests := []struct {
+		name     string
+		records  recordsStub
+		provider string
+		want     prompt.Target
+		wantErr  error
+	}{
+		{
+			name:     "the thread's directory and the provider's descriptor",
+			records:  recordsStub{record: thread.Record{Cwd: "/work/a"}},
+			provider: "claude",
+			want:     prompt.Target{Descriptor: claude, Cwd: "/work/a"},
+		},
+		{name: "unknown thread", records: recordsStub{err: missing}, provider: "claude", wantErr: missing},
+		{name: "unknown provider", records: recordsStub{}, provider: "nope", wantErr: descriptor.ErrUnknown},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			targets := prompt.NewTargets(tc.records, descriptorsStub{"claude": claude})
+
+			got, err := targets.Resolve(t.Context(), "t1", tc.provider)
+
+			require.ErrorIs(t, err, tc.wantErr)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}

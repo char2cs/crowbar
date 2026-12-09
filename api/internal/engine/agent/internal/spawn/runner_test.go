@@ -57,6 +57,8 @@ func runHelper(
 		return forkGrandchild()
 	case "cat":
 		_, _ = io.Copy(os.Stdout, os.Stdin)
+	case "env":
+		_, _ = fmt.Fprint(os.Stdout, os.Getenv(helperPayload))
 	case "pwd":
 		wd, _ := os.Getwd()
 		resolved, err := filepath.EvalSymlinks(wd)
