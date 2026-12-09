@@ -1,0 +1,94 @@
+import { request } from '@crowbar/pane-sdk'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { MergeCard } from '@/changes/components/merge-card'
+import type { MergeBox } from '@/changes/types/merge-box'
+
+vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn() }))
+
+const requestMock = vi.mocked(request)
+
+const BOX: MergeBox = {
+  parent: 'main',
+  merged: false,
+  strategy: 'merge',
+  blocked: null,
+  uncommitted: [],
+  work: 'idle',
+  working: null,
+  error: null,
+}
+
+function mount(overrides: Partial<MergeBox> = {}) {
+  const refresh = vi.fn()
+  render(<MergeCard folderId="f1" box={{ ...BOX, ...overrides }} refresh={refresh} />)
+  return refresh
+}
+
+beforeEach(() => {
+  requestMock.mockReset()
+  requestMock.mockResolvedValue(null)
+})
+
+describe('MergeCard', () => {
+  it('titles the card by the parent and merges with the stored strategy', async () => {
+    const refresh = mount({ strategy: 'squash' })
+    expect(screen.getByText('Merge into main')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Squash & merge' }))
+
+    expect(requestMock).toHaveBeenCalledWith('git.merge', { workspace: 'f1' })
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+  })
+
+  it('has no Stop and merge and no delete-branch option', () => {
+    mount({ uncommitted: ['a.ts'], working: 'The agent is working' })
+    expect(screen.queryByText(/stop and merge/i)).toBeNull()
+    expect(screen.queryByText(/delete this branch/i)).toBeNull()
+    expect(screen.getByText('The agent is working')).toBeTruthy()
+  })
+
+  it.each([
+    ['a locked parent', { blocked: 'main is locked' }, 'main is locked'],
+    [
+      'conflicts',
+      { blocked: 'Conflicts with main — resolve them first.' },
+      'Conflicts with main — resolve them first.',
+    ],
+  ])('%s disables the merge and says why', (_name, overrides, reason) => {
+    mount(overrides)
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Create merge commit' }).disabled,
+    ).toBe(true)
+    expect(screen.getByText(reason)).toBeTruthy()
+  })
+
+  it('shows the conflict a merge ran into and keeps the merge available', async () => {
+    requestMock.mockResolvedValue({ conflictsPending: true })
+    mount()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create merge commit' }))
+
+    expect(await screen.findByText('Conflicts with main — resolve them first.')).toBeTruthy()
+  })
+
+  it('a merged branch shows only its title', () => {
+    mount({ merged: true })
+    expect(screen.getByText('Merged into main')).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('stores a strategy chosen in the card', () => {
+    mount()
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'rebase' } })
+    expect(requestMock).toHaveBeenCalledWith('git.set-merge-strategy', {
+      workspace: 'f1',
+      strategy: 'rebase',
+    })
+  })
+
+  it('offers the commit form only while there are uncommitted files', () => {
+    mount({ uncommitted: ['a.ts'] })
+    expect(screen.getByPlaceholderText('Describe the change…')).toBeTruthy()
+  })
+})

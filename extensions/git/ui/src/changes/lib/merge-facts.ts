@@ -1,0 +1,37 @@
+import type { MergeBox } from '../types/merge-box'
+import { confirmCopy } from './merge-strategies'
+
+const MERGING_LABEL = 'Merging…'
+const COMMITTING_LABEL = 'Committing…'
+
+export function mergeTitle(box: MergeBox): string {
+  if (box.parent === null) return 'Merge'
+  return `${box.merged ? 'Merged into' : 'Merge into'} ${box.parent}`
+}
+
+export function showsMergeContent(box: MergeBox): boolean {
+  return !box.merged
+}
+
+export function offersCommit(box: MergeBox): boolean {
+  return box.uncommitted.length > 0
+}
+
+export function commitLabel(box: MergeBox, ticked: number): string {
+  if (box.work === 'committing') return COMMITTING_LABEL
+  return ticked === 1 ? 'Commit 1 change' : `Commit ${ticked} changes`
+}
+
+export function canCommit(box: MergeBox, ticked: number): boolean {
+  return box.work === 'idle' && ticked > 0
+}
+
+export function confirmLabel(box: MergeBox): string {
+  if (box.work === 'merging') return MERGING_LABEL
+  return confirmCopy(box.strategy)
+}
+
+export function canMerge(box: MergeBox): boolean {
+  const unblocked = box.blocked === null
+  return !box.merged && box.work === 'idle' && unblocked
+}
