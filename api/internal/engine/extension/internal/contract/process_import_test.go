@@ -1,0 +1,205 @@
+package contract_test
+
+import (
+	"context"
+	"net/http"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+const processGrant = "process:sh"
+
+func shellTemplates() templateBook {
+	return templateBook{shellProgram: {
+		Program:  shellProgram,
+		DenyArgs: []string{"-x"},
+		Env:      []string{"GREETING", "LD_PRELOAD"},
+	}}
+}
+
+func (h *harness) process(
+	grants grantBook,
+	allocated ...string,
+) (
+	process *contract.ProcessImport,
+) {
+	return contract.NewProcessImport(importOwner, h.gate(grants), h.roots(allocated...), shellTemplates(), h.broker)
+}
+
+func (h *harness) shell(
+	script string,
+) (
+	cmd runtime.ProcessCommand,
+) {
+	return runtime.ProcessCommand{Template: shellProgram, Args: []string{"-c", script}, Cwd: h.space}
+}
+
+func TestProcessRunChecksInOrder(t *testing.T) {
+	denyX := []string{"-c", "exit 0", "-x"}
+	tests := []struct {
+		name       string
+		grants     grantBook
+		template   string
+		args       []string
+		want       runtime.Error
+		wantLeases int
+	}{
+		{name: "undeclared template is refused before the grant", grants: grantBook{"process:make": needsApproval("process:make")}, template: "make", want: refused(`template "make" is not declared by the manifest`)},
+		{name: "missing grant ends the call and fails its leases", grants: grantBook{processGrant: needsApproval(processGrant)}, template: shellProgram, args: denyX, want: needsApprovalWire(processGrant), wantLeases: 1},
+		{name: "unlisted grant is refused", grants: grantBook{}, template: shellProgram, args: denyX, want: refused(notListed)},
+		{name: "arguments failing the template are invalid", grants: grantBook{processGrant: nil}, template: shellProgram, args: denyX, want: runtime.ErrorInvalid{Value: "argument -x is not allowed"}},
+		{name: "then the broker runs it", grants: grantBook{processGrant: nil}, template: shellProgram, args: []string{"-c", "exit 0"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h := newHarness(t, http.DefaultClient, memoryVault{})
+			cmd := runtime.ProcessCommand{Template: tt.template, Args: tt.args, Cwd: h.space}
+
+			result, err := h.process(tt.grants).Run(h.ctx(), cmd)
+
+			require.NoError(t, err)
+			require.Equal(t, tt.want != nil, result.Failed)
+			require.Equal(t, tt.want, result.Err)
+			require.Len(t, h.leases.traces, tt.wantLeases)
+		})
+	}
+}
+
+func TestProcessRunStreamsOutputAndPassesOnlyTemplateVariables(t *testing.T) {
+	h := newHarness(t, http.DefaultClient, memoryVault{})
+	cmd := h.shell(`echo "$GREETING|$LD_PRELOAD|$OTHER"; echo problem >&2; exit 3`)
+	cmd.Env = []runtime.Tuple2[string, string]{{F0: "GREETING", F1: "hi"}, {F0: "LD_PRELOAD", F1: "x"}, {F0: "OTHER", F1: "y"}}
+
+	result, err := h.process(grantBook{processGrant: nil}).Run(h.ctx(), cmd)
+
+	require.NoError(t, err)
+	require.False(t, result.Failed)
+	stdout, stderr := drain(t, h, result.Ok)
+	require.Equal(t, "hi||\n", stdout)
+	require.Equal(t, "problem\n", stderr)
+	code, err := result.Ok.Wait(h.ctx())
+	require.NoError(t, err)
+	require.Equal(t, runtime.Result[int32, runtime.Error]{Ok: 3}, code)
+}
+
+func TestProcessRunFeedsStdin(t *testing.T) {
+	h := newHarness(t, http.DefaultClient, memoryVault{})
+	cmd := h.shell(`cat`)
+	stdin := []byte("piped")
+	cmd.Stdin = &stdin
+
+	result, err := h.process(grantBook{processGrant: nil}).Run(h.ctx(), cmd)
+
+	require.NoError(t, err)
+	stdout, _ := drain(t, h, result.Ok)
+	require.Equal(t, "piped", stdout)
+}
+
+const (
+	dirSpace     = "space"
+	dirHome      = "home"
+	dirAllocated = "allocated"
+)
+
+func (h *harness) dir(
+	kind string,
+	allocated string,
+) (
+	path string,
+) {
+	return map[string]string{dirSpace: h.space, dirHome: h.home, dirAllocated: allocated}[kind]
+}
+
+func TestProcessRunReachesOnlyTheSpaceRootAndAllocatedPaths(t *testing.T) {
+	allocated := t.TempDir()
+	tests := []struct {
+		name    string
+		dir     string
+		granted []string
+		wantErr bool
+	}{
+		{name: "space root", dir: dirSpace},
+		{name: "allocated directory", dir: dirAllocated, granted: []string{allocated}},
+		{name: "allocation never returned to this extension", dir: dirAllocated, wantErr: true},
+		{name: "home outside the roots", dir: dirHome, granted: []string{allocated}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h := newHarness(t, http.DefaultClient, memoryVault{})
+			cmd := h.shell(`exit 0`)
+			cmd.Cwd = h.dir(tt.dir, allocated)
+
+			result, err := h.process(grantBook{processGrant: nil}, tt.granted...).Run(h.ctx(), cmd)
+
+			require.NoError(t, err)
+			require.Equal(t, tt.wantErr, result.Failed)
+			require.Equal(t, tt.wantErr, result.Err != nil)
+		})
+	}
+}
+
+func TestProcessRunPassesTheCallTimeout(t *testing.T) {
+	h := newHarness(t, http.DefaultClient, memoryVault{})
+	cmd := h.shell(`exec sleep 30`)
+	limit := uint32(shortWait.Milliseconds())
+	cmd.TimeoutMs = &limit
+
+	result, err := h.process(grantBook{processGrant: nil}).Run(h.ctx(), cmd)
+
+	require.NoError(t, err)
+	waited, err := result.Ok.Wait(h.ctx())
+	require.NoError(t, err)
+	require.Equal(t, runtime.Result[int32, runtime.Error]{Err: runtime.ErrorTimeout{}, Failed: true}, waited)
+}
+
+func TestProcessDrainStopsChildrenStartedUnderTheRevokedGrant(t *testing.T) {
+	h := newHarness(t, http.DefaultClient, memoryVault{})
+	process := h.process(grantBook{processGrant: nil})
+	result, err := process.Run(h.ctx(), h.shell(`exec sleep 30`))
+	require.NoError(t, err)
+
+	process.Drain(h.ctx(), processGrant)
+
+	waited, err := result.Ok.Wait(h.ctx())
+	require.NoError(t, err)
+	require.Equal(t, runtime.Result[int32, runtime.Error]{Err: runtime.ErrorCancelled{}, Failed: true}, waited)
+}
+
+func TestProcessDrainLeavesOtherGrantsChildrenRunning(t *testing.T) {
+	tests := []struct {
+		name    string
+		revoked string
+	}{
+		{name: "another template's grant", revoked: "process:make"},
+		{name: "a grant that spawns nothing", revoked: "fs:read"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h := newHarness(t, http.DefaultClient, memoryVault{})
+			process := h.process(grantBook{processGrant: nil})
+			result, err := process.Run(h.ctx(), h.shell(`exec sleep 30`))
+			require.NoError(t, err)
+
+			process.Drain(h.ctx(), tt.revoked)
+
+			waiting, cancel := context.WithTimeout(h.ctx(), shortWait)
+			defer cancel()
+			waited, err := result.Ok.Wait(waiting)
+			require.NoError(t, err)
+			require.Equal(t, runtime.Result[int32, runtime.Error]{Err: runtime.ErrorTimeout{}, Failed: true}, waited)
+			require.NoError(t, result.Ok.Kill(h.ctx()))
+		})
+	}
+}
+
+func needsApprovalWire(
+	grant string,
+) (
+	wired runtime.Error,
+) {
+	return runtime.ErrorDenied{Value: runtime.DenialNeedsApproval{Value: grant}}
+}
