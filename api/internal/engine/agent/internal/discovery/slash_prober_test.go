@@ -279,7 +279,7 @@ func runWorkdirCase(
 	prober := discovery.NewSlashProber(&scriptedExecutor{}, realPaths{})
 	_, err := prober.Probe(context.Background(), descriptorWith(inventorySpec()),
 		discovery.ModelProbeOptions{Cwd: cwd})
-	assert.ErrorIs(t, err, discovery.ErrInvalidWorkdir)
+	assert.ErrorIs(t, err, discovery.ErrCatalogInvalidWorkdir)
 }
 
 func TestSlashProber_Probe_RefusesAWorkdirThatIsNotAnAbsoluteExistingDirectory(t *testing.T) {

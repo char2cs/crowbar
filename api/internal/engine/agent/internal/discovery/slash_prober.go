@@ -36,7 +36,7 @@ func (p *SlashProber) Probe(
 	}
 	cwd, err := validWorkdir(opts.Cwd)
 	if err != nil {
-		return model.SlashCatalog{}, err
+		return model.SlashCatalog{}, ErrCatalogInvalidWorkdir
 	}
 	sc := d.Presentation.SlashCatalog
 	static := staticItems(sc, cwd)
