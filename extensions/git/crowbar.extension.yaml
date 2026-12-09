@@ -41,7 +41,7 @@ contributes:
         input: { directory: { title: Add repository, submit: Add repository } },
         order: before:new-folder }
   handlers: [git.new-thread, git.remote-branches, git.discard-done, git.remove-done, git.branch-out-cut, git.branch-out-retry, git.reparent,
-             git.status, git.diff, git.merge, git.commit, git.set-merge-strategy, git.work-at-risk, git.rename, git.change-icon,
+             git.status, git.diff, git.merge, git.commit, git.set-merge-strategy, git.work-at-risk, git.folder-label, git.rename, git.change-icon,
              git.review-list, git.review-post, git.review-reply, git.review-resolve, git.review-delete-thread, git.review-delete-message,
              git.review-edit-message, git.viewed, git.review-scope, git.review-search, git.identity, git.log]
   slots:       [new-thread.footer]
