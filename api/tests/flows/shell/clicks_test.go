@@ -3,6 +3,7 @@ package shell_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -23,7 +24,7 @@ func TestClicksSendTheTargetAndOnlyTheOptionsSet(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			driver := &stubCaller{}
-			require.NoError(t, shell.NewClicks(driver).Click(context.Background(), "projects-retry", tc.button, tc.count))
+			require.NoError(t, shell.NewClicks(driver, time.Millisecond, time.Second).Click(context.Background(), "projects-retry", tc.button, tc.count))
 			require.Equal(t, []sentCall{{op: "click", fields: tc.want}}, driver.sent)
 		})
 	}
@@ -31,5 +32,5 @@ func TestClicksSendTheTargetAndOnlyTheOptionsSet(t *testing.T) {
 
 func TestClicksReportTheDriverFailure(t *testing.T) {
 	driver := &stubCaller{err: errDriver}
-	require.ErrorIs(t, shell.NewClicks(driver).Click(context.Background(), "x", "", 0), errDriver)
+	require.ErrorIs(t, shell.NewClicks(driver, time.Millisecond, time.Second).Click(context.Background(), "x", "", 0), errDriver)
 }

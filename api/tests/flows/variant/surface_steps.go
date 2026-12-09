@@ -19,7 +19,7 @@ func usesInput(
 func timesOrPanes(
 	step scenario.Step,
 ) bool {
-	return step.ClockAdvance != nil || drivesPane(step)
+	return step.ClockAdvance != nil || step.ShellWait != nil || drivesPane(step)
 }
 
 func typesOrPresses(

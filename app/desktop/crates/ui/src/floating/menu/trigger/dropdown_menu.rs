@@ -10,6 +10,7 @@ use crate::floating::menu::menu_item::MenuItem;
 use crate::floating::menu::native_menu::{self, NativeMenu};
 use crate::floating::menu::trigger::MenuBuilder;
 use crate::floating::placement::Placement;
+use crate::foundation::ClickTarget as _;
 use crate::foundation::opaque_debug;
 
 const OFFSET: f32 = 4.0;
@@ -82,6 +83,7 @@ impl RenderOnce for DropdownMenu {
             .relative()
             .child(self.trigger)
             .child(probe)
+            .click_target()
             .on_click(move |_, window, cx| {
                 let at = placement.beside(laid_out.get(), px(OFFSET));
                 NativeMenu::open(&items(cx), at, (window, cx));

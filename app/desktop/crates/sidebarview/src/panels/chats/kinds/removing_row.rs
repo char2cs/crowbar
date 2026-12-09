@@ -8,7 +8,7 @@ use gpui::{
     Styled, Window, div, px, relative,
 };
 use sidebar::{Expansion, Hold, Intent, RemovalTray, Row, RowKind, Titling};
-use ui::{Icon, IconName, Palette, Surface, Theme, radius, spacing};
+use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme, radius, spacing};
 
 use crate::column::repo_mark_view;
 use crate::panels::chats::parts::RowGlyph;
@@ -163,6 +163,7 @@ fn keep_button(palette: &Palette) -> Stateful<Div> {
         .cursor_pointer()
         .text_color(palette.muted_foreground())
         .hover(hovered)
+        .click_target()
         .child(undo)
 }
 

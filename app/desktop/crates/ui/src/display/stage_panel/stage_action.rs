@@ -9,6 +9,7 @@ use gpui::{
 use crate::display::stage_panel::stage_action_kind::StageActionKind;
 use crate::display::stage_panel::stage_action_size::StageActionSize;
 use crate::display::stage_panel::stage_spinner::stage_spinner;
+use crate::foundation::ClickTarget as _;
 use crate::foundation::motion::hover;
 use crate::foundation::{Palette, Pose, Surface, Theme};
 
@@ -176,11 +177,11 @@ impl RenderOnce for StageAction {
             .debug_selector(move || selector.into())
             .child(self.label)
             .children(turning);
-        let idle = !(self.blocked || self.loading);
-        let Some(press) = self.on_press.filter(|_| idle) else {
+        let Some(press) = self.on_press.filter(|_| !(self.blocked || self.loading)) else {
             return pill;
         };
         pill.cursor_pointer()
+            .click_target()
             .on_click(move |_, window, cx| press(window, cx))
     }
 }

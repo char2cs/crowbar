@@ -10,7 +10,7 @@ use gpui::{
 };
 use layout::DragSubject;
 use protocol::PaneId;
-use ui::{Icon, IconName, Surface, Theme, Tooltip, shadow};
+use ui::{ClickTarget as _, Icon, IconName, Surface, Theme, Tooltip, shadow};
 
 const WIDTH: f32 = 69.0;
 const HEIGHT: f32 = 21.0;
@@ -171,6 +171,7 @@ fn button(
         .items_center()
         .justify_center()
         .cursor(CursorStyle::PointingHand)
+        .click_target()
         .on_mouse_down(MouseButton::Left, move |_, window, cx| action(window, cx))
         .child(Icon::new(icon).size(px(size)).color(ink));
     Tooltip::new(element_id(pane, tip), tip, face)

@@ -6,7 +6,8 @@ use gpui::{
     div, point, px, rgba,
 };
 use ui::{
-    HoverFill, Icon, IconName, Motion, Palette, SPRING, StageAction, StagePanel, Surface, Theme,
+    ClickTarget as _, HoverFill, Icon, IconName, Motion, Palette, SPRING, StageAction, StagePanel,
+    Surface, Theme,
 };
 
 use super::View;
@@ -104,6 +105,7 @@ impl View {
         HoverFill::new("oobe-add-space", palette.accent())
             .apply(base, (window, cx))
             .debug_selector(|| "oobe-add-space".into())
+            .click_target()
             .on_click(move |_, _, cx| me.update(cx, View::ask_folder))
     }
 

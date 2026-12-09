@@ -38,6 +38,7 @@ type Step struct {
 	PaneQuery    *PaneQuery        `yaml:"pane.query"`
 	PaneEval     *PaneEval         `yaml:"pane.eval"`
 	PaneCheck    *PaneCheck        `yaml:"pane.check"`
+	ShellWait    *ShellWait        `yaml:"shell-wait"`
 }
 
 func (s Step) Validate(declared []Surface) error {
@@ -69,6 +70,7 @@ func (s Step) members() []member {
 		{name: "pane.query", set: s.PaneQuery != nil, surface: SurfacePane, validate: s.PaneQuery.Validate},
 		{name: "pane.eval", set: s.PaneEval != nil, surface: SurfacePane, validate: s.PaneEval.Validate},
 		{name: "pane.check", set: s.PaneCheck != nil, surface: SurfacePane, validate: s.PaneCheck.Validate},
+		{name: "shell-wait", set: s.ShellWait != nil, surface: SurfaceShell, validate: s.ShellWait.Validate},
 	}
 }
 

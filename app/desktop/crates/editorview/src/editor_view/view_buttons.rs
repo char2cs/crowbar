@@ -4,7 +4,7 @@ use gpui::{
     AnyElement, ClickEvent, Context, Focusable, InteractiveElement as _, IntoElement as _,
     ParentElement as _, StatefulInteractiveElement as _, Styled as _, div, px,
 };
-use ui::{Icon, IconName, Surface, Theme, Tooltip};
+use ui::{ClickTarget as _, Icon, IconName, Surface, Theme, Tooltip};
 
 use super::EditorView;
 use crate::editor_view::view_buttons::view_button::ViewButton;
@@ -43,6 +43,7 @@ impl EditorView {
             .justify_center()
             .rounded(px(FIND_BUTTON_RADIUS))
             .hover(|style| style.bg(palette.accent()))
+            .click_target()
             .on_click(cx.listener(|view, _: &ClickEvent, window, cx| {
                 window.focus(&Focusable::focus_handle(view.state.read(cx), cx), cx);
                 view.state

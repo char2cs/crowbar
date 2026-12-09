@@ -2,7 +2,6 @@ package shell
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 )
@@ -43,28 +42,11 @@ func (k Keys) Type(
 	ctx context.Context,
 	text string,
 ) error {
-	ctx, cancel := context.WithTimeout(ctx, k.wait)
-	defer cancel()
-	ticker := time.NewTicker(k.poll)
-	defer ticker.Stop()
-	for {
+	send := func(ctx context.Context) error {
 		_, err := k.driver.Call(ctx, opType, map[string]any{fieldText: text})
-		if !awaitsTarget(err) {
-			return typed(text, err)
-		}
-		select {
-		case <-ctx.Done():
-			return typed(text, errors.Join(err, context.Cause(ctx)))
-		case <-ticker.C:
-		}
+		return err
 	}
-}
-
-func awaitsTarget(
-	err error,
-) bool {
-	var refused *RefusedError
-	return errors.As(err, &refused) && refused.Message == noTypingTargetMsg
+	return typed(text, awaiting(ctx, patience{poll: k.poll, wait: k.wait}, awaitsTarget, send))
 }
 
 func typed(

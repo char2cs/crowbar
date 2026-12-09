@@ -7,7 +7,7 @@ use gpui::{
 };
 use keymap::{Keymap, ShellCommand};
 use protocol::PaneId;
-use ui::{HoverFill, Icon, Surface, Theme, radius, spacing, text_size};
+use ui::{ClickTarget as _, HoverFill, Icon, Surface, Theme, radius, spacing, text_size};
 
 use crate::panes::content::ide_menu::ide_menu_action::IdeMenuAction;
 use crate::shell::inbox::shell_request::ShellRequest;
@@ -107,6 +107,7 @@ impl IdeMenuView {
         HoverFill::new(id, palette.sidebar_element_hover())
             .apply(base, (window, cx))
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+            .click_target()
             .on_click(move |_, _, _| choose(&requests, &chat, action))
     }
 }

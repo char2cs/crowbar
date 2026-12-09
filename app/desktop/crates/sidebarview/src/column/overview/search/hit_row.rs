@@ -7,7 +7,7 @@ use gpui::{
     uniform_list,
 };
 use sidebar::{Activity, HitKind, SearchHit};
-use ui::{Icon, IconName, Palette, Surface, Theme};
+use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme};
 
 use crate::column::mark_view::{SPACE_TILE, mark_view};
 use crate::column::overview::host_note::note;
@@ -164,6 +164,7 @@ impl Sidebar {
             ))
             .children(spinner)
             .children(icon.map(|icon| kind_box(icon, palette)))
+            .click_target()
             .on_click(cx.listener(move |this, _, _, cx| this.pick_hit(&picked, cx)));
         div()
             .flex()

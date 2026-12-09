@@ -5,7 +5,7 @@ use gpui::{
     Stateful, StatefulInteractiveElement as _, Styled as _, Window, canvas, div, point, px,
 };
 use gradient::{Preset, pages};
-use ui::{IconName, Motion};
+use ui::{ClickTarget as _, IconName, Motion};
 
 use crate::controls::PickerButton;
 use crate::look::{CARET_SIDE, FIELD_SIDE, Look, SWATCH_SHADOW, blit, color_of};
@@ -101,6 +101,7 @@ fn swatch(
         .rounded_full()
         .shadow(vec![hairline(look)])
         .cursor_pointer()
+        .click_target()
         .debug_selector(move || format!("theme-swatch-{page}-{index}"))
         .on_click(cx.listener(move |picker, _, _, cx| {
             picker.edit(|theme| theme.field_mut().apply(preset), cx);

@@ -3,7 +3,7 @@ use gpui::{
     App, CursorStyle, Div, ElementId, InteractiveElement, IntoElement, MouseButton, ParentElement,
     RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
-use ui::{Icon, Palette, Surface, Theme, Tooltip, TooltipSide};
+use ui::{ClickTarget as _, Icon, Palette, Surface, Theme, Tooltip, TooltipSide};
 
 use crate::tabbar::tab::tab_end::TabEnd;
 use crate::tabbar::tab::tab_frame::group_of;
@@ -35,6 +35,7 @@ impl RenderOnce for CloseButton {
             .id(ElementId::from(SharedString::from(id.clone())))
             .cursor(CursorStyle::PointingHand)
             .group_hover(group_of(&self.name), |button| button.opacity(HOVER_OPACITY))
+            .click_target()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(move |_, window, cx| {
                 cx.stop_propagation();

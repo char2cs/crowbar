@@ -3,7 +3,7 @@ use gpui::{
     App, ClickEvent, Div, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
-use ui::{HoverFill, Icon, IconName, radius};
+use ui::{ClickTarget as _, HoverFill, Icon, IconName, radius};
 
 use crate::controls::button_state::ButtonState;
 use crate::look::{BUTTON_SIDE, HOVER_FILL, ICON_INK, ICON_SIDE, Look};
@@ -85,11 +85,12 @@ impl RenderOnce for PickerButton {
                 .opacity(DISABLED_OPACITY)
                 .cursor_not_allowed()
                 .id(self.selector)
+                .click_target()
                 .occlude(),
             ButtonState::Ready => {
                 let hover = HoverFill::new(self.selector, look.tone(HOVER_FILL).into());
                 let button = hover.apply(face, (window, cx));
-                let button = button.occlude();
+                let button = button.click_target().occlude();
                 button.when_some(self.press, |button, press| button.on_click(press))
             },
         }

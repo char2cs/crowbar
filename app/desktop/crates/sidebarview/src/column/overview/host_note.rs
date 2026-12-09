@@ -7,7 +7,7 @@ use gpui::{
     div, px,
 };
 use sidebar::{Host, HostState, HostTone};
-use ui::{Icon, IconName, Surface, Theme};
+use ui::{ClickTarget as _, Icon, IconName, Surface, Theme};
 
 use crate::column::overview::tail::TailLine;
 use crate::panels::{row_shell, washed_on_hover};
@@ -44,6 +44,7 @@ pub(super) fn action_row(
         .debug_selector(move || selector.into())
         .flex_none()
         .cursor_pointer()
+        .click_target()
         .child(Icon::new(icon).size(ICON_LARGE))
         .child(label)
 }

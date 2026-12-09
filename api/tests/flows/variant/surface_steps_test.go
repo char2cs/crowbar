@@ -21,6 +21,7 @@ func TestStepsForDropsShellDrivingStepsOnHeadlessSurfaces(t *testing.T) {
 		{PaneEval: &scenario.PaneEval{}},
 		{PaneQuery: &scenario.PaneQuery{}},
 		{PaneCheck: &scenario.PaneCheck{}},
+		{ShellWait: &scenario.ShellWait{}},
 		{WaitFor: &scenario.WaitFor{Event: "e"}},
 	}
 	tests := []struct {

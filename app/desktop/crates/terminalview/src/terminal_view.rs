@@ -20,6 +20,7 @@ use gpui::{
 use terminal::{
     ClickTracker, ClientMessage, CursorCell, DaemonFrame, Link, ScrollAccumulator, Terminal,
 };
+use ui::ClickTarget as _;
 
 use crate::daemon;
 use crate::daemon::take_batch;
@@ -202,6 +203,7 @@ impl TerminalView {
             .on_scroll(cx.listener(Self::on_scroll))
             .on_mouse_move(cx.listener(Self::on_mouse_move))
             .on_drop(cx.listener(Self::on_drop))
+            .click_target()
             .child(Self::surface(cx));
         [MouseButton::Left, MouseButton::Middle, MouseButton::Right]
             .into_iter()

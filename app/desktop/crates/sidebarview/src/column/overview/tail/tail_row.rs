@@ -5,7 +5,7 @@ use gpui::{
     SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{HitTarget, Intent, Project, ProjectTree, Row, VisibleRow};
-use ui::{Icon, IconName, Surface, Theme};
+use ui::{ClickTarget as _, Icon, IconName, Surface, Theme};
 
 use crate::column::overview::Overview;
 use crate::column::overview::host_note::{HostAction, action_row, note};
@@ -121,6 +121,7 @@ impl Sidebar {
             .debug_selector(move || selector)
             .flex_none()
             .cursor_pointer()
+            .click_target()
             .on_click(cx.listener(move |this, _, _, cx| this.pick_listed(space.clone(), cx)))
     }
 

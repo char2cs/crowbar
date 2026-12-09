@@ -4,11 +4,11 @@ use std::time::Instant;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     App, Bounds, BoxShadow, Context, Div, FontWeight, InteractiveElement as _, IntoElement,
-    MouseButton, MouseUpEvent, ParentElement as _, Pixels, RenderImage, Styled as _, Window,
-    canvas, div, point, px, white,
+    MouseButton, MouseUpEvent, ParentElement as _, Pixels, RenderImage, Stateful, Styled as _,
+    Window, canvas, div, point, px, white,
 };
 use gradient::Rgb;
-use ui::{Appearance, Motion, radius, text_size};
+use ui::{Appearance, ClickTarget as _, Motion, radius, text_size};
 
 use crate::controls::drag_probe;
 use crate::dot_field::action_bar::action_bar;
@@ -28,7 +28,7 @@ impl ThemePicker {
         &mut self,
         look: &Look,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
-    ) -> Div {
+    ) -> Stateful<Div> {
         let ground = FieldGround::image(look, (window, cx));
         let probe = drag_probe(
             cx.entity().downgrade(),
@@ -49,13 +49,14 @@ impl ThemePicker {
 fn surface(
     look: &Look,
     cx: &mut Context<'_, ThemePicker>,
-) -> Div {
+) -> Stateful<Div> {
     let press = cx.listener(|picker: &mut ThemePicker, _, _, _| picker.press_field());
     let release = cx.listener(|picker: &mut ThemePicker, event: &MouseUpEvent, _, cx| {
         picker.release_field(event.position, cx);
     });
     let leave = cx.listener(|picker: &mut ThemePicker, _, _, cx| picker.let_go(cx));
     div()
+        .id("theme-field")
         .relative()
         .flex_none()
         .size(px(FIELD_SIDE))
@@ -63,6 +64,7 @@ fn surface(
         .overflow_hidden()
         .bg(look.tone(FIELD_FILL))
         .debug_selector(|| "theme-field".into())
+        .click_target()
         .on_mouse_down(MouseButton::Left, press)
         .on_mouse_up(MouseButton::Left, release)
         .on_mouse_up_out(MouseButton::Left, leave)
@@ -102,14 +104,16 @@ fn dots(
     picker: &ThemePicker,
     look: &Look,
     cx: &mut Context<'_, ThemePicker>,
-) -> Vec<Div> {
+) -> Vec<Stateful<Div>> {
     let clock: (Instant, Motion) = (cx.background_executor().now(), Motion::of(cx));
     let colors = picker.theme.field().dots().iter().map(|dot| dot.color());
     let mut placed = colors.zip(picker.field.travel.shown(clock));
     let first = placed.next();
     let primary = first.map(|shown| grip(dot(look, shown, PRIMARY), cx));
     let others = placed.enumerate().map(|(index, shown)| {
-        dot(look, shown, OTHER).debug_selector(move || format!("theme-dot-{}", index + 1))
+        dot(look, shown, OTHER)
+            .id(("theme-dot", index + 1))
+            .debug_selector(move || format!("theme-dot-{}", index + 1))
     });
     others.chain(primary).collect()
 }
@@ -144,10 +148,12 @@ fn dot(
 fn grip(
     primary: Div,
     cx: &mut Context<'_, ThemePicker>,
-) -> Div {
+) -> Stateful<Div> {
     let grab = cx.listener(|picker: &mut ThemePicker, _, _, _| picker.grab_primary());
     let remove = cx.listener(|picker: &mut ThemePicker, _, _, cx| picker.remove_primary(cx));
     primary
+        .id("theme-primary")
+        .click_target()
         .debug_selector(|| "theme-primary".into())
         .occlude()
         .cursor_pointer()

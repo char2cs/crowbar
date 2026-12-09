@@ -3,7 +3,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window, div,
 };
 use store::EntryKind;
-use ui::{Icon, IconName, Palette, Pose};
+use ui::{ClickTarget as _, Icon, IconName, Palette, Pose};
 
 use crate::look::{GAP, ICON, INDENT, INERT_OPACITY, ROW_HEIGHT, TEXT};
 use crate::tree::folder_note::FolderNote;
@@ -33,6 +33,7 @@ fn caret(
     };
     div()
         .id(ElementId::from(("folder-caret", index)))
+        .click_target()
         .on_click(move |_, window, cx| toggle(window, cx))
         .child(Icon::new(name).size(ICON))
 }

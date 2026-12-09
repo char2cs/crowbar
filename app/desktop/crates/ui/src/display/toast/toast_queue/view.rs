@@ -10,6 +10,7 @@ use gpui::{
 };
 
 use crate::display::toast::toast_queue::toast_id::ToastId;
+use crate::foundation::ClickTarget as _;
 use crate::foundation::CloseHandler;
 use crate::foundation::Pose;
 
@@ -76,6 +77,7 @@ fn card(
     div()
         .id(("toast-swipe", id.0))
         .w_full()
+        .click_target()
         .on_mouse_down(MouseButton::Left, start)
         .on_mouse_move(drag)
         .on_mouse_up(MouseButton::Left, end)

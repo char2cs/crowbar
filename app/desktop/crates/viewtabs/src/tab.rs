@@ -25,7 +25,7 @@ use gpui::{
     AnyElement, App, CursorStyle, ElementId, Hsla, InteractiveElement, IntoElement, MouseButton,
     ParentElement, StatefulInteractiveElement, Styled, Window, div, px,
 };
-use ui::{Icon, IconName, radius};
+use ui::{ClickTarget as _, Icon, IconName, radius};
 
 const CLOSE: f32 = 18.0;
 const CLOSE_GLYPH: f32 = 12.0;
@@ -97,6 +97,7 @@ fn close_button(
     close_face(id, color)
         .cursor(CursorStyle::PointingHand)
         .hover(move |style| style.bg(hover_fill))
+        .click_target()
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_click(move |_, window, cx| close(window, cx))
 }
