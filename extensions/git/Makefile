@@ -13,6 +13,8 @@ WIT_VERSION := 1.0.0
 EXTKIT_VERSION := 1.0.0
 PANE_SDK_VERSION := 1.0.0
 WIT_WORLD := crowbar:extension/extension@$(WIT_VERSION)
+BUILD_WORLD := crowbar:fetch/fetch@0.0.0
+WASI_CLI := wasi:cli/imports@0.2.0
 
 MANIFEST := crowbar.extension.yaml
 UI_DIR := ui
@@ -36,7 +38,7 @@ fetch: check-tools
 	rm -rf $(WORK)/wit $(WORK)/crowbar-extension
 	mkdir -p $(WORK)/wit $(WORK)/crowbar-extension
 	wasm-tools component wit "$$($(ARTIFACT) resolve wit crowbar-extension $(WIT_VERSION))" --out-dir $(WORK)/crowbar-extension
-	printf 'package crowbar:fetch@0.0.0;\n\nworld fetch {\n  include $(WIT_WORLD);\n}\n' >$(WORK)/wit/world.wit
+	printf 'package crowbar:fetch@0.0.0;\n\nworld fetch {\n  include $(WIT_WORLD);\n  include $(WASI_CLI);\n}\n' >$(WORK)/wit/world.wit
 	cp wkg.toml $(WORK)/wkg.toml
 	if [ -f wkg.lock ]; then cp wkg.lock $(WORK)/wkg.lock; fi
 	cd $(WORK) && wkg fetch wit
@@ -47,7 +49,7 @@ bindings: fetch
 	go run go.bytecodealliance.org/cmd/wit-bindgen-go@$(WIT_BINDGEN_GO_VERSION) generate -w $(WIT_WORLD) -o $(BINDINGS) -p "$$(go list -m)/$(BINDINGS)" $(WORK)/wit
 
 build: bindings
-	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo build -target=wasip2 -no-debug -wit-package $(WORK)/wit -wit-world $(WIT_WORLD) -o $(WORK)/extension.wasm .
+	GOTOOLCHAIN=$(TINYGO_GOTOOLCHAIN) tinygo build -target=wasip2 -no-debug -wit-package $(WORK)/wit -wit-world $(BUILD_WORLD) -o $(WORK)/extension.wasm .
 	wasm-tools validate $(WORK)/extension.wasm
 
 ui: fetch
