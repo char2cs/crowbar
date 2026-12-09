@@ -1,0 +1,37 @@
+id: UF-PRV-06
+surfaces: [api]
+variants: [steady, provider-hang]
+given:
+  - space: main
+  - provider: claude-ask
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000006, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.permission-level
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000006, level: guarded}
+      expect: {status: 200}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a120000-0000-4000-8000-000000000006
+        text: edit the readme
+        clientRequestId: 7a120000-0000-4000-8000-a00000000006
+      expect: {status: 200}
+  - wait-for:
+      event: chat
+      deadline: 30s
+      match: {/data/id: 7a120000-0000-4000-8000-000000000006, /data/phase: live}
+then:
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000006}
+      expect: {id: 7a120000-0000-4000-8000-000000000006, phase: live, permissionLevel: guarded}
+  - get:
+      action: thread.row.list
+      args: {chatId: 7a120000-0000-4000-8000-000000000006, before: 50}
+      expect: {status: 200, "/rows/[kind=turn_ended]/seq": null, "/rows/[kind=ask_resolved]/seq": null}
+      contains: {/rows: [{kind: user_message, body: {text: edit the readme}}]}
