@@ -23,7 +23,6 @@ pub enum TextInputStyle {
     Compact,
     Stepper,
     Bare,
-    BareMono,
     Outlined,
 }
 
@@ -33,7 +32,7 @@ impl TextInputStyle {
             Self::Standard | Self::Outlined => STANDARD_HEIGHT,
             Self::Compact => COMPACT_HEIGHT,
             Self::Stepper => STEPPER_HEIGHT,
-            Self::Bare | Self::BareMono => BARE_HEIGHT,
+            Self::Bare => BARE_HEIGHT,
         })
     }
 
@@ -42,14 +41,14 @@ impl TextInputStyle {
             Self::Standard | Self::Outlined => STANDARD_PADDING,
             Self::Compact => COMPACT_PADDING,
             Self::Stepper => STEPPER_PADDING,
-            Self::Bare | Self::BareMono => 0.0,
+            Self::Bare => 0.0,
         })
     }
 
     pub(crate) fn radius(self) -> Pixels {
         match self {
             Self::Stepper => radius::MD,
-            Self::Bare | Self::BareMono => px(0.0),
+            Self::Bare => px(0.0),
             Self::Standard | Self::Compact | Self::Outlined => radius::LG,
         }
     }
@@ -63,7 +62,7 @@ impl TextInputStyle {
             Self::Standard | Self::Compact | Self::Outlined => {
                 (self.height() + point.growth(), point.text())
             },
-            Self::Stepper | Self::Bare | Self::BareMono => (self.height(), self.text(theme)),
+            Self::Stepper | Self::Bare => (self.height(), self.text(theme)),
         }
     }
 
@@ -72,24 +71,14 @@ impl TextInputStyle {
         theme: Theme,
     ) -> Pixels {
         match self {
-            Self::Bare | Self::BareMono => px(BARE_TEXT),
+            Self::Bare => px(BARE_TEXT),
             Self::Stepper => ScaledText::Sm.size(&theme),
             Self::Standard | Self::Compact | Self::Outlined => text_size::SM,
         }
     }
 
-    pub(crate) fn family(
-        self,
-        theme: Theme,
-    ) -> &'static str {
-        match self {
-            Self::BareMono => theme.mono_family(),
-            _ => theme.ui_family(),
-        }
-    }
-
     pub(crate) fn bare(self) -> bool {
-        matches!(self, Self::Bare | Self::BareMono)
+        self == Self::Bare
     }
 
     pub(crate) fn centered(self) -> bool {
@@ -129,17 +118,6 @@ mod tests {
         for &(style, height) in CASES {
             assert_eq!(style.height(), px(height), "{style:?}");
         }
-    }
-
-    #[test]
-    fn the_bare_mono_field_draws_in_the_mono_family_and_the_others_in_the_ui_family() {
-        let theme = Theme::default();
-        assert_eq!(TextInputStyle::BareMono.family(theme), theme.mono_family());
-        assert_eq!(TextInputStyle::Bare.family(theme), theme.ui_family());
-        assert_eq!(
-            TextInputStyle::BareMono.height(),
-            TextInputStyle::Bare.height()
-        );
     }
 
     #[test]
