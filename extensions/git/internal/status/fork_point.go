@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 )
 
 const (
@@ -95,7 +97,7 @@ func (r *Reader) mergeBaseOrEmpty(
 	return strings.TrimSpace(out.Stdout), nil
 }
 
-func parseCount(out Output) (
+func parseCount(out cli.Result) (
 	count int,
 	ok bool,
 ) {

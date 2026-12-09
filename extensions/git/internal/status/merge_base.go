@@ -1,6 +1,10 @@
 package status
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+)
 
 func (r *Reader) MergeBase(
 	dir string,
@@ -14,7 +18,7 @@ func (r *Reader) MergeBase(
 	if err != nil {
 		return "", err
 	}
-	if err := requireSuccess(mergeBaseOp, out); err != nil {
+	if err := cli.RequireSuccess(mergeBaseOp, out); err != nil {
 		return "", err
 	}
 	return strings.TrimSpace(out.Stdout), nil

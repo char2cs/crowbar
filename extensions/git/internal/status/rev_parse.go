@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 )
 
 const revParseOp = "rev-parse"
@@ -24,7 +26,7 @@ func (r *Reader) RevParse(
 	if out.ExitCode == 1 && strings.TrimSpace(out.Stdout) == "" {
 		return "", fmt.Errorf("%s %s: %w", revParseOp, rev, ErrRevisionNotFound)
 	}
-	if err := requireSuccess(revParseOp, out); err != nil {
+	if err := cli.RequireSuccess(revParseOp, out); err != nil {
 		return "", err
 	}
 	return strings.TrimSpace(out.Stdout), nil

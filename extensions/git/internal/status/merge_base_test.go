@@ -4,6 +4,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
@@ -22,7 +24,7 @@ func TestMergeBase(t *testing.T) {
 		t.Fatalf("merge base = %q, %v; want %q", got, err, fork)
 	}
 	_, err = reader.MergeBase(repo.Dir(), "missing", "feature")
-	var exit *status.ExitError
+	var exit *cli.GitError
 	if !errors.As(err, &exit) {
 		t.Fatalf("err = %v, want ExitError", err)
 	}

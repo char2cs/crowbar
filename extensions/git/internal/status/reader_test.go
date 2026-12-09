@@ -6,6 +6,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
@@ -160,7 +162,7 @@ type failureCase struct {
 
 func (tc failureCase) run(t *testing.T) {
 	_, err := status.New(tc.git).Read("/repo", "main")
-	var exit *status.ExitError
+	var exit *cli.GitError
 	if tc.wantExt {
 		if !errors.As(err, &exit) || exit.Error() == "" {
 			t.Fatalf("err = %v, want ExitError", err)
@@ -176,8 +178,8 @@ func TestReadFailures(t *testing.T) {
 	failure := errors.New("spawn failed")
 	cases := []failureCase{
 		{name: "spawn failure", git: status.NewFailingGit(failure), wantErr: failure},
-		{name: "status exits non-zero", git: status.NewScriptedGit(map[string]status.Output{statusKey: {Stderr: "fatal: not a git repository\n", ExitCode: 128}}), wantExt: true},
-		{name: "status without stderr reports stdout", git: status.NewScriptedGit(map[string]status.Output{statusKey: {Stdout: "boom\n", ExitCode: 2}}), wantExt: true},
+		{name: "status exits non-zero", git: status.NewScriptedGit(map[string]cli.Result{statusKey: {Stderr: "fatal: not a git repository\n", ExitCode: 128}}), wantExt: true},
+		{name: "status without stderr reports stdout", git: status.NewScriptedGit(map[string]cli.Result{statusKey: {Stdout: "boom\n", ExitCode: 2}}), wantExt: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

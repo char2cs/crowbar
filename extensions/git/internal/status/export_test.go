@@ -3,6 +3,8 @@ package status
 import (
 	"strings"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 )
 
@@ -20,24 +22,24 @@ func (g *ExecGit) Run(
 	dir string,
 	args ...string,
 ) (
-	out Output,
+	out cli.Result,
 	err error,
 ) {
 	child, err := g.exec.Run(fake.Command{Template: gitTemplate, Args: args, Cwd: dir})
 	if err != nil {
-		return Output{}, err
+		return cli.Result{}, err
 	}
 	stdout, stderr := child.Output()
 	exit, err := child.Wait()
-	return Output{Stdout: string(stdout), Stderr: string(stderr), ExitCode: int(exit)}, err
+	return cli.Result{Stdout: string(stdout), Stderr: string(stderr), ExitCode: int(exit)}, err
 }
 
 type ScriptedGit struct {
-	replies map[string]Output
+	replies map[string]cli.Result
 	failure error
 }
 
-func NewScriptedGit(replies map[string]Output) *ScriptedGit {
+func NewScriptedGit(replies map[string]cli.Result) *ScriptedGit {
 	return &ScriptedGit{replies: replies}
 }
 
@@ -49,15 +51,15 @@ func (g *ScriptedGit) Run(
 	_ string,
 	args ...string,
 ) (
-	out Output,
+	out cli.Result,
 	err error,
 ) {
 	if g.failure != nil {
-		return Output{}, g.failure
+		return cli.Result{}, g.failure
 	}
 	reply, found := g.replies[strings.Join(args, " ")]
 	if !found {
-		return Output{ExitCode: 1}, nil
+		return cli.Result{ExitCode: 1}, nil
 	}
 	return reply, nil
 }

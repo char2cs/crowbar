@@ -4,6 +4,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
@@ -106,7 +108,7 @@ type unbornCase struct {
 }
 
 func (tc unbornCase) run(t *testing.T) {
-	reader := status.New(status.NewScriptedGit(map[string]status.Output{
+	reader := status.New(status.NewScriptedGit(map[string]cli.Result{
 		revListHeadKey: {ExitCode: 128},
 	}))
 	point, err := reader.ForkPoint("/repo", tc.base)
@@ -129,7 +131,7 @@ func TestForkPointOfAnUnbornRepository(t *testing.T) {
 }
 
 func TestForkPointSkipsACandidateWithoutMergeBase(t *testing.T) {
-	reader := status.New(status.NewScriptedGit(map[string]status.Output{
+	reader := status.New(status.NewScriptedGit(map[string]cli.Result{
 		originMainKey:          {Stdout: "1\n"},
 		mainKey:                {Stdout: "2\n"},
 		"merge-base main HEAD": {Stdout: forkCommit + "\n"},

@@ -1,5 +1,7 @@
 package status
 
+import "github.com/char2cs/crowbar/extensions/git/internal/cli"
+
 type Reader struct {
 	git Git
 }
@@ -19,7 +21,7 @@ func (r *Reader) Read(
 	if err != nil {
 		return Snapshot{}, err
 	}
-	if err := requireSuccess("status", out); err != nil {
+	if err := cli.RequireSuccess("status", out); err != nil {
 		return Snapshot{}, err
 	}
 	snap = parseStatus(out.Stdout)

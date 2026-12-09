@@ -3,6 +3,8 @@ package status_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
 
@@ -16,13 +18,13 @@ const (
 
 type numstatCase struct {
 	name        string
-	numstat     status.Output
+	numstat     cli.Result
 	wantAdded   int
 	wantDeleted int
 }
 
 func (tc numstatCase) run(t *testing.T) {
-	reader := status.New(status.NewScriptedGit(map[string]status.Output{
+	reader := status.New(status.NewScriptedGit(map[string]cli.Result{
 		statusKey:     porcelain("# branch.head feature"),
 		originMainKey: {Stdout: "2\n"},
 		mergeBaseKey:  {Stdout: forkCommit + "\n"},
@@ -39,10 +41,10 @@ func (tc numstatCase) run(t *testing.T) {
 
 func TestReadSumsNumstat(t *testing.T) {
 	cases := []numstatCase{
-		{name: "sums every file", numstat: status.Output{Stdout: "3\t1\ta.txt\n4\t0\tb.txt\n"}, wantAdded: 7, wantDeleted: 1},
-		{name: "binary files count nothing", numstat: status.Output{Stdout: "-\t-\timg.png\n2\t2\tc.txt\n"}, wantAdded: 2, wantDeleted: 2},
-		{name: "short lines are skipped", numstat: status.Output{Stdout: "garbage\n\n"}},
-		{name: "failing diff counts nothing", numstat: status.Output{ExitCode: 128}},
+		{name: "sums every file", numstat: cli.Result{Stdout: "3\t1\ta.txt\n4\t0\tb.txt\n"}, wantAdded: 7, wantDeleted: 1},
+		{name: "binary files count nothing", numstat: cli.Result{Stdout: "-\t-\timg.png\n2\t2\tc.txt\n"}, wantAdded: 2, wantDeleted: 2},
+		{name: "short lines are skipped", numstat: cli.Result{Stdout: "garbage\n\n"}},
+		{name: "failing diff counts nothing", numstat: cli.Result{ExitCode: 128}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

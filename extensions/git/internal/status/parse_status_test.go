@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
 
@@ -13,8 +15,8 @@ const (
 	zeroID         = "0000000000000000000000000000000000000000"
 )
 
-func porcelain(records ...string) status.Output {
-	return status.Output{Stdout: strings.Join(records, "\x00") + "\x00"}
+func porcelain(records ...string) cli.Result {
+	return cli.Result{Stdout: strings.Join(records, "\x00") + "\x00"}
 }
 
 type parseCase struct {
@@ -34,7 +36,7 @@ func (tc parseCase) headersMatch(snap status.Snapshot) bool {
 }
 
 func (tc parseCase) run(t *testing.T) {
-	reader := status.New(status.NewScriptedGit(map[string]status.Output{
+	reader := status.New(status.NewScriptedGit(map[string]cli.Result{
 		statusKey:      porcelain(tc.records...),
 		revListHeadKey: {Stdout: "0\n"},
 	}))
