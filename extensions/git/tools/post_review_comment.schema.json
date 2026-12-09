@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "properties": {
+    "filePath": {
+      "type": "string",
+      "description": "Path as it appears in the review's changed-file list."
+    },
+    "startLine": {
+      "type": "integer",
+      "description": "First line of the anchor, in the numbering of the chosen side."
+    },
+    "endLine": {
+      "type": "integer",
+      "description": "Last line of the anchor. Same as startLine for a single line."
+    },
+    "side": {
+      "type": "string",
+      "enum": ["left", "right"],
+      "description": "left = the base revision, right = this branch. Use right unless commenting on removed code."
+    },
+    "body": {
+      "type": "string",
+      "description": "The finding, in markdown."
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "description": "Stable key for this finding; a retry with the same key will not duplicate the comment."
+    }
+  },
+  "required": ["filePath", "startLine", "endLine", "side", "body"],
+  "additionalProperties": false
+}
