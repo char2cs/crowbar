@@ -15,11 +15,28 @@ impl ClickTargets {
         window: &mut Window,
         cx: &mut App,
     ) -> Option<Point<Pixels>> {
+        Self::drawn(window, cx);
+        let found = cx.global::<Self>().bounds.get(target)?;
+        Some(found.center())
+    }
+
+    pub fn listed(
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<String> {
+        Self::drawn(window, cx);
+        let mut ids: Vec<String> = cx.global::<Self>().bounds.keys().cloned().collect();
+        ids.sort();
+        ids
+    }
+
+    fn drawn(
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         cx.default_global::<Self>().bounds.clear();
         window.refresh();
         window.draw(cx).clear(cx);
-        let found = cx.global::<Self>().bounds.get(target)?;
-        Some(found.center())
     }
 
     pub(crate) fn tracker(id: &ElementId) -> Canvas<()> {
@@ -56,6 +73,18 @@ mod tests {
         assert!(at.x > px(0.0) && at.y > px(0.0), "{at:?}");
         let missing = cx.update(|window, cx| ClickTargets::find("missing", window, cx));
         assert_eq!(missing, None);
+    }
+
+    #[gpui::test]
+    fn the_rendered_ids_are_listed_in_order(cx: &mut TestAppContext) {
+        let cx = open(cx, |_, _| {
+            div()
+                .flex()
+                .child(Button::new("go", "Go"))
+                .child(IconButton::new("close", IconName::X))
+        });
+        let listed = cx.update(ClickTargets::listed);
+        assert_eq!(listed, ["close", "go"]);
     }
 
     #[gpui::test]
