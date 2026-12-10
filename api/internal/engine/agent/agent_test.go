@@ -4,8 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"go/build"
+	"io/fs"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -32,6 +35,8 @@ const (
 	targetDir = "/space/wt2"
 	requestID = "req-1"
 	claude    = "claude"
+
+	rootImport = "github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 func createdAt() time.Time {
@@ -100,6 +105,8 @@ type fakeLedger struct {
 	states map[string]ledger.State
 	rows   map[string][]ledger.Row
 	seq    int64
+
+	subscribers []func(string, []ledger.Row, ledger.State)
 }
 
 func (l *fakeLedger) Do(
@@ -112,12 +119,15 @@ func (l *fakeLedger) Do(
 	error,
 ) {
 	l.mu.Lock()
-	defer l.mu.Unlock()
 	rows, err := decide(l.states[id].Clone())
 	if err != nil {
+		l.mu.Unlock()
 		return nil, ledger.State{}, err
 	}
-	return rows, l.appendLocked(id, rows), nil
+	state := l.appendLocked(id, rows)
+	l.mu.Unlock()
+	l.notify(id, rows, state)
+	return rows, state, nil
 }
 
 func (l *fakeLedger) Append(
@@ -130,8 +140,31 @@ func (l *fakeLedger) Append(
 	error,
 ) {
 	l.mu.Lock()
+	state := l.appendLocked(id, rows)
+	l.mu.Unlock()
+	l.notify(id, rows, state)
+	return rows, state, nil
+}
+
+func (l *fakeLedger) Subscribe(
+	fn func(chatID string, rows []ledger.Row, state ledger.State),
+) {
+	l.mu.Lock()
 	defer l.mu.Unlock()
-	return rows, l.appendLocked(id, rows), nil
+	l.subscribers = append(l.subscribers, fn)
+}
+
+func (l *fakeLedger) notify(
+	id string,
+	rows []ledger.Row,
+	state ledger.State,
+) {
+	l.mu.Lock()
+	subscribers := append([]func(string, []ledger.Row, ledger.State){}, l.subscribers...)
+	l.mu.Unlock()
+	for _, fn := range subscribers {
+		fn(id, rows, state)
+	}
 }
 
 func (l *fakeLedger) State(
@@ -151,11 +184,11 @@ func (l *fakeLedger) appendLocked(
 	rows []ledger.Row,
 ) ledger.State {
 	state := l.states[id].Clone()
-	for _, row := range rows {
+	for i := range rows {
 		l.seq++
-		row.Seq = l.seq
-		state.Apply(row)
-		l.rows[id] = append(l.rows[id], row)
+		rows[i].Seq = l.seq
+		state.Apply(rows[i])
+		l.rows[id] = append(l.rows[id], rows[i])
 	}
 	l.states[id] = state
 	return state
@@ -297,6 +330,7 @@ type world struct {
 	terminal    *fakeTerminal
 	letters     *fakeDeadLetters
 	telemetry   *memoryTelemetry
+	working     chan agent.WorkingChange
 }
 
 func newWorld(
@@ -327,6 +361,7 @@ func newWorld(
 		terminal:    &fakeTerminal{},
 		letters:     &fakeDeadLetters{},
 		telemetry:   &memoryTelemetry{},
+		working:     make(chan agent.WorkingChange, 8),
 		subtrees:    fakeSubtrees{},
 		defaults:    &fakeDefaults{rows: map[string]domain.AgentPermissionDefault{}},
 	}
@@ -343,6 +378,8 @@ func newWorld(
 		LedgerOwners:        fakeLedgerOwners{},
 		LedgerWindow:        fakeLedgerWindow{},
 		LedgerDeadLetters:   w.letters,
+		LedgerFeed:          w.ledger,
+		AgentWorking:        w.recordWorking,
 		Operations:          fakeOperations{},
 		Terminal:            w.terminal,
 		PlacementFolders:    fakeFolders{},
@@ -372,6 +409,13 @@ func newWorld(
 	return w
 }
 
+func (w world) recordWorking(
+	_ context.Context,
+	change agent.WorkingChange,
+) {
+	w.working <- change
+}
+
 func (w world) create(
 	t *testing.T,
 	id string,
@@ -397,4 +441,56 @@ func TestShutdown_ClosesTheThreadRecords(t *testing.T) {
 	w := newWorld(t)
 
 	require.NoError(t, w.agent.Shutdown(t.Context()))
+}
+
+func TestStages_NeverImportTheRoot(t *testing.T) {
+	var dirs []string
+	for _, tree := range []string{"internal", "port", "descriptor"} {
+		dirs = slices.Concat(dirs, packageDirs(t, tree))
+	}
+	var offenders []string
+	for _, dir := range dirs {
+		if slices.Contains(importsOf(t, dir), rootImport) {
+			offenders = append(offenders, dir)
+		}
+	}
+
+	assert.Empty(t, offenders)
+}
+
+func packageDirs(
+	t *testing.T,
+	tree string,
+) (
+	dirs []string,
+) {
+	t.Helper()
+	collect := func(
+		path string,
+		entry fs.DirEntry,
+		err error,
+	) error {
+		if err == nil && entry.IsDir() {
+			dirs = append(dirs, path)
+		}
+		return err
+	}
+	require.NoError(t, filepath.WalkDir(tree, collect))
+	return dirs
+}
+
+func importsOf(
+	t *testing.T,
+	dir string,
+) (
+	imports []string,
+) {
+	t.Helper()
+	pkg, err := build.ImportDir(dir, 0)
+	var empty *build.NoGoError
+	if errors.As(err, &empty) {
+		return nil
+	}
+	require.NoError(t, err)
+	return slices.Concat(pkg.Imports, pkg.TestImports, pkg.XTestImports)
 }
