@@ -1,12 +1,14 @@
 package stream_test
 
 import (
+	"context"
 	"errors"
 	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -171,4 +173,83 @@ func TestPresence_LeavingAScopeNeverJoinedIsANoop(t *testing.T) {
 
 	assert.Empty(t, rig.runs.calls)
 	assert.Empty(t, rig.sink.frames)
+}
+
+type liveEmitter struct {
+	mu    sync.Mutex
+	facts []event.Fact
+}
+
+func (l *liveEmitter) Append(
+	ctx context.Context,
+	fact event.Fact,
+) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.facts = append(l.facts, fact)
+	return nil
+}
+
+type gatedResource struct {
+	gated   string
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (g *gatedResource) Start(
+	_ context.Context,
+	key string,
+) error {
+	if key != g.gated {
+		return nil
+	}
+	close(g.entered)
+	<-g.release
+	return nil
+}
+
+func (g *gatedResource) Stop(
+	_ context.Context,
+	_ string,
+) {
+}
+
+func TestPresence_LeaveRecordsTheCloseWhenTheClientContextIsGone(t *testing.T) {
+	emitter := &liveEmitter{}
+	presence := stream.NewPresence(
+		stream.NewRefcount(map[stream.ScopeKind][]stream.RefcountResource{}),
+		emitter,
+		&fakeSink{},
+	)
+	require.NoError(t, presence.Join(t.Context(), spaceOne()))
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	presence.Leave(ctx, spaceOne())
+
+	require.Len(t, emitter.facts, 2)
+	assert.Equal(t, event.SpaceClosed, emitter.facts[1].Name)
+}
+
+func TestPresence_ASlowStartDoesNotBlockOtherScopes(t *testing.T) {
+	gate := &gatedResource{gated: "slow", entered: make(chan struct{}), release: make(chan struct{})}
+	presence := stream.NewPresence(
+		stream.NewRefcount(map[stream.ScopeKind][]stream.RefcountResource{stream.ScopeChat: {gate}}),
+		&fakeEmitter{},
+		&fakeSink{},
+	)
+	var group errgroup.Group
+	group.Go(func() error { return presence.Join(t.Context(), threadScope("slow")) })
+	<-gate.entered
+
+	require.NoError(t, presence.Join(t.Context(), threadScope("fast")))
+	presence.Leave(t.Context(), threadScope("fast"))
+	assert.Empty(t, presence.Rows())
+
+	close(gate.release)
+	require.NoError(t, group.Wait())
+	assert.Len(t, presence.Rows(), 1)
 }

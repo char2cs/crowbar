@@ -36,15 +36,37 @@ func (p *Presence) Join(
 ) (
 	err error,
 ) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
 	if err := p.holder.Hold(ctx, scope); err != nil {
 		return fmt.Errorf("stream: join %s: %w", scope, err)
 	}
+	if err := p.enter(ctx, scope); err != nil {
+		p.holder.Release(context.WithoutCancel(ctx), scope)
+		return err
+	}
+	return nil
+}
+
+func (p *Presence) Leave(
+	ctx context.Context,
+	scope Scope,
+) {
+	if !p.exit(ctx, scope) {
+		return
+	}
+	p.holder.Release(context.WithoutCancel(ctx), scope)
+}
+
+func (p *Presence) enter(
+	ctx context.Context,
+	scope Scope,
+) (
+	err error,
+) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	count := p.counts[scope] + 1
 	if count == 1 {
 		if err := p.opened(ctx, scope); err != nil {
-			p.holder.Release(ctx, scope)
 			return err
 		}
 	}
@@ -53,24 +75,26 @@ func (p *Presence) Join(
 	return nil
 }
 
-func (p *Presence) Leave(
+func (p *Presence) exit(
 	ctx context.Context,
 	scope Scope,
+) (
+	joined bool,
 ) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	count, joined := p.counts[scope]
 	if !joined {
-		return
+		return false
 	}
 	count--
 	p.counts[scope] = count
 	if count == 0 {
 		delete(p.counts, scope)
-		p.closed(ctx, scope)
+		p.closed(context.WithoutCancel(ctx), scope)
 	}
-	p.holder.Release(ctx, scope)
 	p.announce(scope, count)
+	return true
 }
 
 func (p *Presence) Rows() (
