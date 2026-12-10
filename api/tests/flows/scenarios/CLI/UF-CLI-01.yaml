@@ -6,7 +6,7 @@ given:
   - engine: {listen: [unix, tcp, tls]}
 when:
   - cli: {args: [paths], exit: 0, stdout: '"socket"'}
-  - post: {action: access.set, args: {enabled: true, address: ""}, expect: {enabled: true}}
+  - post: {action: access.set, args: {enabled: true, address: "0.0.0.0:${port.access}"}, expect: {enabled: true}}
 then:
   - get: {action: access.get, expect: {enabled: true}}
   - cli: {args: [pair], exit: 0, stdout: "Fingerprint"}
