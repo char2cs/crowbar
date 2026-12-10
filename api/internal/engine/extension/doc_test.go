@@ -1,0 +1,412 @@
+package extension_test
+
+import (
+	"context"
+	"encoding/json"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+)
+
+type batchWriter struct{}
+
+func (batchWriter) Batch(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ []extension.StorageOp,
+) error {
+	return nil
+}
+
+type blobReader struct{}
+
+func (blobReader) GetBlob(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	data []byte,
+	found bool,
+	err error,
+) {
+	return nil, false, nil
+}
+
+func (blobReader) ListBlobs(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
+}
+
+type blobWriter struct{}
+
+func (blobWriter) PutBlob(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ []byte,
+) error {
+	return nil
+}
+
+func (blobWriter) DeleteBlob(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) error {
+	return nil
+}
+
+type emitter struct{}
+
+func (emitter) Emit(
+	_ context.Context,
+	_ any,
+	_ event.Fact,
+) error {
+	return nil
+}
+
+type entryReader struct{}
+
+func (entryReader) Get(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	entry extension.Entry,
+	found bool,
+	err error,
+) {
+	return extension.Entry{}, false, nil
+}
+
+func (entryReader) List(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
+}
+
+type entryWriter struct{}
+
+func (entryWriter) Set(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ []byte,
+	_ *uint64,
+) (
+	uint64,
+	error,
+) {
+	return 0, nil
+}
+
+func (entryWriter) Delete(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ *uint64,
+) error {
+	return nil
+}
+
+type folderLister struct{}
+
+func (folderLister) List(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+) (
+	[]folder.Folder,
+	error,
+) {
+	return nil, nil
+}
+
+type folderWriter struct{}
+
+func (folderWriter) Upsert(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ extension.FolderSpec,
+	_ uint64,
+) (
+	folder.Folder,
+	error,
+) {
+	return folder.Folder{}, nil
+}
+
+func (folderWriter) Remove(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ extension.FolderKey,
+) error {
+	return nil
+}
+
+type iconStore struct{}
+
+func (iconStore) PutIcon(
+	_ context.Context,
+	_ []byte,
+) (
+	string,
+	error,
+) {
+	return "", nil
+}
+
+type ignoreSetter struct{}
+
+func (ignoreSetter) SetIgnorePatterns(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ extension.FolderKey,
+	_ []string,
+) error {
+	return nil
+}
+
+type operationCancel struct{}
+
+func (operationCancel) Cancelled(
+	_ context.Context,
+	_ string,
+) (
+	bool,
+	error,
+) {
+	return false, nil
+}
+
+type operationFinisher struct{}
+
+func (operationFinisher) Succeed(
+	_ context.Context,
+	_ string,
+	_ string,
+) error {
+	return nil
+}
+
+func (operationFinisher) Fail(
+	_ context.Context,
+	_ string,
+	_ string,
+) error {
+	return nil
+}
+
+type operationLease struct{}
+
+func (operationLease) Renew(
+	_ context.Context,
+	_ string,
+) error {
+	return nil
+}
+
+func (operationLease) SaveState(
+	_ context.Context,
+	_ string,
+	_ json.RawMessage,
+) error {
+	return nil
+}
+
+type operationStarter struct{}
+
+func (operationStarter) Start(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ operation.Kind,
+	_ string,
+	_ extension.FolderKey,
+	_ domain.ThreadID,
+	_ extension.Origin,
+) (
+	string,
+	error,
+) {
+	return "", nil
+}
+
+type pathAllocator struct{}
+
+func (pathAllocator) AllocatePath(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ string,
+	_ extension.FolderKey,
+) (
+	string,
+	error,
+) {
+	return "", nil
+}
+
+type settingReader struct{}
+
+func (settingReader) Get(
+	_ context.Context,
+	_ setting.Key,
+	_ string,
+) (
+	value setting.Value,
+	found bool,
+	err error,
+) {
+	return setting.Value{}, false, nil
+}
+
+type spaceReader struct{}
+
+func (spaceReader) Get(
+	_ context.Context,
+	_ string,
+) (
+	space.Space,
+	error,
+) {
+	return space.Space{}, nil
+}
+
+func (spaceReader) List(
+	_ context.Context,
+) (
+	[]space.Space,
+	error,
+) {
+	return nil, nil
+}
+
+type store struct{}
+
+func (store) FindByKey(
+	_ context.Context,
+	_ string,
+) (
+	*extension.Entry,
+	error,
+) {
+	return nil, nil
+}
+
+func (store) Save(
+	_ context.Context,
+	_ extension.Entry,
+) error {
+	return nil
+}
+
+func (store) Delete(
+	_ context.Context,
+	_ string,
+) error {
+	return nil
+}
+
+type storeTx struct{ store }
+
+func (storeTx) Native() any {
+	return nil
+}
+
+type storeAtomic struct{}
+
+func (storeAtomic) Atomically(
+	_ context.Context,
+	_ func(tx port.StoreTx[extension.Entry, string]) error,
+) error {
+	return nil
+}
+
+type threadCreator struct{}
+
+func (threadCreator) Create(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ extension.ThreadSpec,
+) (
+	domain.ThreadID,
+	error,
+) {
+	return "", nil
+}
+
+type threadDeleter struct{}
+
+func (threadDeleter) Delete(
+	_ context.Context,
+	_ domain.ThreadID,
+) error {
+	return nil
+}
+
+type threadMover struct{}
+
+func (threadMover) Move(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ domain.ThreadID,
+	_ extension.FolderKey,
+	_ string,
+	_ json.RawMessage,
+) error {
+	return nil
+}
+
+type threadPoster struct{}
+
+func (threadPoster) Post(
+	_ context.Context,
+	_ domain.ThreadID,
+	_ string,
+) error {
+	return nil
+}
+
+type threadReader struct{}
+
+func (threadReader) Get(
+	_ context.Context,
+	_ domain.ThreadID,
+) (
+	extension.ThreadInfo,
+	error,
+) {
+	return extension.ThreadInfo{}, nil
+}
+
+func (threadReader) List(
+	_ context.Context,
+	_ domain.ExtensionID,
+	_ string,
+	_ extension.FolderKey,
+) (
+	[]extension.ThreadInfo,
+	error,
+) {
+	return nil, nil
+}
