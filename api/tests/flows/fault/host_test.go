@@ -91,12 +91,6 @@ func noError(
 	return nil
 }
 
-func timedOut(
-	*testing.T,
-) error {
-	return engine.ErrStopTimeout
-}
-
 func requireOutcome(
 	t *testing.T,
 	err error,
@@ -172,7 +166,6 @@ func TestHostReboot(t *testing.T) {
 		{name: "clean stop", stopErr: noError, journal: []string{"healthy", "stop", "healthy"}, wantPID: 2},
 		{name: "already killed", stopErr: sigkillExit, journal: []string{"healthy", "stop", "healthy"}, wantPID: 2},
 		{name: "other exit refuses", stopErr: plainExit, wantErr: &exec.ExitError{}, journal: []string{"healthy", "stop"}, wantPID: 1},
-		{name: "stop timeout refuses", stopErr: timedOut, wantErr: engine.ErrStopTimeout, journal: []string{"healthy", "stop"}, wantPID: 1},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -211,7 +204,6 @@ func TestHostStop(t *testing.T) {
 		{name: "clean stop", stopErr: noError},
 		{name: "already killed by a fault", stopErr: sigkillExit},
 		{name: "other exit refuses", stopErr: plainExit, wantErr: &exec.ExitError{}},
-		{name: "stop timeout refuses", stopErr: timedOut, wantErr: engine.ErrStopTimeout},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

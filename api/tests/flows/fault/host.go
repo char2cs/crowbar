@@ -90,5 +90,5 @@ func stopWentWrong(
 	err error,
 ) bool {
 	var leftover *engine.LeftoverError
-	return errors.As(err, &leftover) || errors.Is(err, engine.ErrStopTimeout)
+	return errors.As(err, &leftover)
 }

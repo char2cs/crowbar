@@ -22,7 +22,6 @@ const (
 
 var (
 	ErrExitedEarly = errors.New("engine: exited before it was ready")
-	ErrStopTimeout = errors.New("engine: did not exit after SIGTERM in time")
 )
 
 type Process struct {
