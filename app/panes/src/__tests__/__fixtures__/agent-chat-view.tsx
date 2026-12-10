@@ -64,7 +64,11 @@ export async function type(text: string, name = COMPOSER) {
   await focusBox(name)
   await act(async () => grabbed.editor!.tf.insertText(text))
 }
-export async function press(key: string, name = COMPOSER, modifiers: { metaKey?: boolean } = {}) {
+export async function press(
+  key: string,
+  name = COMPOSER,
+  modifiers: { metaKey?: boolean; ctrlKey?: boolean } = {},
+) {
   fireEvent.keyDown(await focusBox(name), { key, ...modifiers })
 }
 export const markdown = () => serialization.chatValueToMarkdown(grabbed.editor!.children as Value)

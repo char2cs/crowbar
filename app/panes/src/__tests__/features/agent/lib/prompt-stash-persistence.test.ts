@@ -3,7 +3,6 @@ import {
   addPromptStash,
   createPromptStash,
   loadPromptStashes,
-  matchesPromptStashShortcut,
   savePromptStashes,
 } from '@/features/agent/composer/lib/prompt-stash-persistence'
 
@@ -82,32 +81,5 @@ describe('prompt stash persistence', () => {
     })
     expect(savePromptStashes('w1', 'c1', [first()])).toBe(false)
     spy.mockRestore()
-  })
-})
-
-describe('prompt stash keyboard shortcut', () => {
-  const event = (overrides: Partial<KeyboardEvent> = {}) =>
-    ({
-      key: 's',
-      metaKey: false,
-      ctrlKey: false,
-      shiftKey: false,
-      altKey: false,
-      repeat: false,
-      ...overrides,
-    }) as KeyboardEvent
-
-  it('uses Cmd+S on macOS and Ctrl+S elsewhere', () => {
-    expect(matchesPromptStashShortcut(event({ metaKey: true }), true)).toBe(true)
-    expect(matchesPromptStashShortcut(event({ ctrlKey: true }), true)).toBe(false)
-    expect(matchesPromptStashShortcut(event({ ctrlKey: true }), false)).toBe(true)
-    expect(matchesPromptStashShortcut(event({ metaKey: true }), false)).toBe(false)
-  })
-
-  it('rejects shifted, alternate, repeated, and unrelated chords', () => {
-    expect(matchesPromptStashShortcut(event({ ctrlKey: true, shiftKey: true }), false)).toBe(false)
-    expect(matchesPromptStashShortcut(event({ ctrlKey: true, altKey: true }), false)).toBe(false)
-    expect(matchesPromptStashShortcut(event({ ctrlKey: true, repeat: true }), false)).toBe(false)
-    expect(matchesPromptStashShortcut(event({ ctrlKey: true, key: 'x' }), false)).toBe(false)
   })
 })

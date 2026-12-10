@@ -76,6 +76,7 @@ interface AgentComposerProps {
   ) => void
   onSend: () => void
   onStop: () => void
+  onRestoreStash?: () => void
   onOpenTerminal: () => void
   controls?: ReactNode
   banner?: ReactNode
@@ -216,6 +217,7 @@ export function AgentComposer(props: AgentComposerProps) {
       onFiles={attachFiles}
       onMentionFile={() => editorRef.current?.insertTrigger('@')}
       onStartCommand={() => editorRef.current?.startCommand()}
+      onRestoreStash={props.onRestoreStash}
     />
   )
 

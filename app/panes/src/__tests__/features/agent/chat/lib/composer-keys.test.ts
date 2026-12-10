@@ -9,7 +9,6 @@ function targets(searchOlder: (query: string) => string | undefined) {
     canStop: false,
     stop: vi.fn(),
     retract: vi.fn(() => false),
-    stashOrRestore: vi.fn(),
     selectSlashItem: vi.fn(),
     send: vi.fn(),
     enterSends: true,
@@ -47,6 +46,28 @@ describe('handleComposerKey', () => {
     expect(event.preventDefault).toHaveBeenCalled()
     expect(t.recall).toHaveBeenCalledWith('run the tests')
   })
+
+  it.each([{ metaKey: true }, { ctrlKey: true }])(
+    'leaves the draft and the key alone on Save (%o), as the reflex is not a command here',
+    (modifier) => {
+      const t = targets(() => undefined)
+      const event = key({ key: 's', ...modifier })
+
+      handleComposerKey(
+        t,
+        event,
+        () => 'a long draft',
+        { atStart: false, atEnd: true },
+        { empty: false, slashQuery: null, mentionQuery: null },
+      )
+
+      expect(event.preventDefault).not.toHaveBeenCalled()
+      expect(event.stopPropagation).not.toHaveBeenCalled()
+      for (const acted of [t.send, t.stop, t.recall, t.selectSlashItem]) {
+        expect(acted).not.toHaveBeenCalled()
+      }
+    },
+  )
 
   it.each(['Enter', 'Escape', 'ArrowUp', 'Tab'])(
     'leaves %s to the input method when it ends a composition',
