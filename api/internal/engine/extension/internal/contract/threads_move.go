@@ -1,0 +1,77 @@
+package contract
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+const notMovable = "only the call's own thread or one this extension created"
+
+func (t *Threads) Move(
+	ctx context.Context,
+	id string,
+	folder string,
+	prepare *string,
+	prepareValues *string,
+) (
+	result runtime.Result[runtime.Unit, runtime.Error],
+	err error,
+) {
+	moved := t.move(ctx, domain.ThreadID(id), model.FolderKey(folder), text(prepare), text(prepareValues))
+	return importResult(runtime.Unit{}, moved), nil
+}
+
+func (t *Threads) move(
+	ctx context.Context,
+	id domain.ThreadID,
+	key model.FolderKey,
+	prepare string,
+	prepareValues string,
+) error {
+	call, err := t.authorize(ctx, movesFrom, startRefusal)
+	if err != nil {
+		return err
+	}
+	info, err := t.ports.Reader.Get(ctx, id)
+	if err != nil {
+		return fmt.Errorf(threadsFailure, "get", err)
+	}
+	if !t.movable(ctx, call, id) {
+		return model.Denied{Denial: model.Refused{Reason: notMovable}}
+	}
+	if err = t.requireOwned(ctx, info.SpaceID, key); err != nil {
+		return err
+	}
+	if err = t.ports.Mover.Move(ctx, t.owner, id, key, prepare, rawJSON(prepareValues)); err != nil {
+		return fmt.Errorf(threadsFailure, "move", err)
+	}
+	return nil
+}
+
+func (t *Threads) movable(
+	ctx context.Context,
+	call model.Context,
+	id domain.ThreadID,
+) bool {
+	own := call.ThreadID != "" && call.ThreadID == id
+	if own || t.ports.Creations.CreatedThread(ctx, id) {
+		return true
+	}
+	return inMigrate(call) && t.ports.Handoffs.Names(ctx, t.owner, id)
+}
+
+func rawJSON(
+	value string,
+) (
+	raw json.RawMessage,
+) {
+	if value == "" {
+		return nil
+	}
+	return json.RawMessage(value)
+}

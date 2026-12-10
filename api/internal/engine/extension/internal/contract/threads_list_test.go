@@ -1,0 +1,80 @@
+package contract_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+type testThreadsListCase struct {
+	name   string
+	folder string
+	held   []model.ThreadInfo
+	want   []runtime.ThreadInfo
+	err    runtime.Error
+}
+
+func TestThreadsList(t *testing.T) {
+	turn := &model.TurnInfo{ID: "turn-1", Status: model.TurnDone, Text: "done"}
+	tests := []testThreadsListCase{
+		{
+			name:   "the threads of an owned folder, wired",
+			folder: rigFolderKey,
+			held: []model.ThreadInfo{
+				{ID: rigThread, FolderID: "id-" + rigFolderKey, Title: "one", Provider: "claude", State: model.ThreadRunning, LastTurn: turn, PendingMove: "wt:/b", MoveFailed: "busy"},
+				{ID: rigOther, State: model.ThreadFailed},
+				{ID: rigMinted, State: model.ThreadReady},
+				{ID: "thread-p", State: model.ThreadPending},
+			},
+			want: []runtime.ThreadInfo{
+				{
+					Id: "thread-9", FolderId: ptr("id-" + rigFolderKey), Title: "one", Provider: "claude", State: runtime.ThreadStateRunning,
+					LastTurn:    &runtime.TurnInfo{Id: "turn-1", Status: runtime.TurnStatusDone, Text: ptr("done")},
+					PendingMove: ptr("wt:/b"), MoveFailed: ptr("busy"),
+				},
+				{Id: "thread-8", State: runtime.ThreadStateFailed},
+				{Id: "thread-new", State: runtime.ThreadStateReady},
+				{Id: "thread-p", State: runtime.ThreadStatePending},
+			},
+		},
+		{name: "an owned folder with none", folder: rigFolderKey, want: []runtime.ThreadInfo{}},
+		{
+			name:   "a folder it does not own is invalid",
+			folder: "wt:/other",
+			err:    runtime.ErrorInvalid{Value: "the folder is not one this extension owns"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func (tt testThreadsListCase) run(t *testing.T) {
+	rig := newThreadsRig()
+	rig.held[rigFolderKey] = tt.held
+
+	result, err := rig.api().List(rig.ctx(domain.UserOrigin(), ""), tt.folder)
+
+	require.NoError(t, err)
+	if tt.err != nil {
+		require.Equal(t, tt.err, failedWith(t, result))
+		return
+	}
+	require.Equal(t, tt.want, result.Ok)
+}
+
+func TestThreadsListInsideMigrateHasNoSpace(t *testing.T) {
+	rig := newThreadsRig()
+	ctx := contract.Bind(context.Background(), model.Context{Origin: migrateOriginOf(t), IdempotencyKey: callKey})
+
+	result, err := rig.api().List(ctx, rigFolderKey)
+
+	require.NoError(t, err)
+	require.Equal(t, runtime.ErrorInvalid{Value: "a Space is required"}, failedWith(t, result))
+}
