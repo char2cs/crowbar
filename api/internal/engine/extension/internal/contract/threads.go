@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 const (
@@ -15,9 +16,8 @@ const (
 	notOwnedFolder = "the folder is not one this extension owns"
 	outOfScope     = "the thread is outside what this extension may reach"
 
-	capabilityAgentsStart = "agents:start"
-	startRefusal          = "agents:start needs a call chain rooted in a user or agent action"
-	deleteRefusal         = "threads.delete needs a call chain rooted in a user action"
+	startRefusal  = "agents:start needs a call chain rooted in a user or agent action"
+	deleteRefusal = "threads.delete needs a call chain rooted in a user action"
 )
 
 type Threads struct {
@@ -49,7 +49,7 @@ func (t *Threads) authorize(
 	if !admits(call) {
 		return call, model.Denied{Denial: model.Refused{Reason: refusal}}
 	}
-	_, err = t.gate.Require(ctx, capabilityAgentsStart)
+	_, err = t.gate.Require(ctx, registry.AgentsStartCapability)
 	return call, err
 }
 

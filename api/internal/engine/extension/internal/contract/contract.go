@@ -49,6 +49,7 @@ func (c *Contract) build(
 		OwnedFolder:     call.OwnedFolder,
 		Cwd:             call.Cwd,
 		RetryOf:         call.RetryOf,
+		Operation:       call.Operation,
 	}
 }
 

@@ -56,9 +56,9 @@ type fakeGrants struct {
 func (g fakeGrants) Check(
 	_ context.Context,
 	_ domain.ExtensionID,
-	capability string,
+	capability registry.Capability,
 ) error {
-	return g.verdicts[capability]
+	return g.verdicts[string(capability)]
 }
 
 type servedCall struct {

@@ -10,6 +10,7 @@ import (
 const unexpectedResult = "guest returned an unexpected result"
 
 type Exports struct {
+	contract *Contract
 	instance runtime.Instance
 	clock    ContextClock
 }
@@ -17,7 +18,7 @@ type Exports struct {
 func (c *Contract) Exports(
 	instance runtime.Instance,
 ) *Exports {
-	return &Exports{instance: instance, clock: c.clock}
+	return &Exports{contract: c, instance: instance, clock: c.clock}
 }
 
 func (e *Exports) enter(
@@ -29,12 +30,25 @@ func (e *Exports) enter(
 	wired runtime.Context,
 	err error,
 ) {
+	return e.enterWith(ctx, built, e.contract.callState(built))
+}
+
+func (e *Exports) enterWith(
+	ctx context.Context,
+	built model.Context,
+	state *CallState,
+) (
+	entered context.Context,
+	cancel context.CancelFunc,
+	wired runtime.Context,
+	err error,
+) {
 	wired, err = wireContext(built)
 	if err != nil {
 		return ctx, func() {}, wired, err
 	}
 	bounded, cancel := Within(ctx, built)
-	return Bind(bounded, built), cancel, wired, nil
+	return withState(Bind(bounded, built), state), cancel, wired, nil
 }
 
 func first[T any](

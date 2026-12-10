@@ -27,4 +27,5 @@ type Context struct {
 	OwnedFolder     FolderKey
 	Cwd             string
 	RetryOf         FolderKey
+	Operation       string
 }

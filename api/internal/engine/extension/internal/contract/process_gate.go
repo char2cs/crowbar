@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 const unboundReason = "import called outside a call"
@@ -26,7 +27,7 @@ func NewProcessGate(
 
 func (g *ProcessGate) Require(
 	ctx context.Context,
-	capabilities ...string,
+	capabilities ...registry.Capability,
 ) (
 	call model.Context,
 	err error,

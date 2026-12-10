@@ -16,4 +16,5 @@ type ContextCall struct {
 	RetryState      json.RawMessage
 	Consent         *operation.DeleteConsent
 	RetryOf         model.FolderKey
+	Operation       string
 }

@@ -4,12 +4,13 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 type ProcessGrants interface {
 	Check(
 		ctx context.Context,
 		extension domain.ExtensionID,
-		capability string,
+		capability registry.Capability,
 	) error
 }

@@ -5,10 +5,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
-
-const capabilitySecret = "secret"
 
 type Secretimport struct {
 	owner  domain.ExtensionID
@@ -31,7 +30,7 @@ func (s *Secretimport) Get(
 	result runtime.Result[*string, runtime.Error],
 	err error,
 ) {
-	if _, err = s.gate.Require(ctx, capabilitySecret); err != nil {
+	if _, err = s.gate.Require(ctx, registry.SecretCapability); err != nil {
 		return brokerFailed[*string](err), nil
 	}
 	value, found, err := s.broker.SecretGet(s.owner.String(), name)
@@ -52,7 +51,7 @@ func (s *Secretimport) Set(
 	result runtime.Result[runtime.Unit, runtime.Error],
 	err error,
 ) {
-	if _, err = s.gate.Require(ctx, capabilitySecret); err != nil {
+	if _, err = s.gate.Require(ctx, registry.SecretCapability); err != nil {
 		return brokerFailed[runtime.Unit](err), nil
 	}
 	return unit(s.broker.SecretSet(s.owner.String(), name, value)), nil
@@ -65,7 +64,7 @@ func (s *Secretimport) Delete(
 	result runtime.Result[runtime.Unit, runtime.Error],
 	err error,
 ) {
-	if _, err = s.gate.Require(ctx, capabilitySecret); err != nil {
+	if _, err = s.gate.Require(ctx, registry.SecretCapability); err != nil {
 		return brokerFailed[runtime.Unit](err), nil
 	}
 	return unit(s.broker.SecretDelete(s.owner.String(), name)), nil
