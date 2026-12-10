@@ -26,6 +26,7 @@ fn on_page(
     match event {
         PageEvent::Pressed => report(owner, sink, HostReport::Pressed),
         PageEvent::PointerMoved { x, y } => report(owner, sink, HostReport::PointerMoved { x, y }),
+        PageEvent::Failed(reason) => report(owner, sink, HostReport::Failed(reason)),
         event => inner.is_none_or(|handler| handler(event)),
     }
 }
@@ -67,15 +68,17 @@ mod tests {
             handler(PageEvent::Pressed),
             handler(PageEvent::Title("veto".into())),
             handler(PageEvent::PointerMoved { x: 2.0, y: 90.0 }),
+            handler(PageEvent::Failed("no portal".into())),
         ];
         let reported: Vec<Inbound> = std::iter::from_fn(|| inbox.try_recv().ok()).collect();
         let moved = HostReport::PointerMoved { x: 2.0, y: 90.0 };
-        assert_eq!(answers, [true, false, true], "the inner answer");
+        assert_eq!(answers, [true, false, true, true], "the inner answer");
         assert_eq!(
             reported,
             [
                 Inbound::host(pane.clone(), HostReport::Pressed),
-                Inbound::host(pane, moved)
+                Inbound::host(pane.clone(), moved),
+                Inbound::host(pane, HostReport::Failed("no portal".into()))
             ]
         );
     }

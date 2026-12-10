@@ -8,6 +8,7 @@ pub enum PageEvent {
     Loading(String),
     Loaded(String),
     Title(String),
+    Failed(String),
     FilesDropped { paths: Vec<PathBuf>, x: f64, y: f64 },
     Pressed,
     PointerMoved { x: f64, y: f64 },
