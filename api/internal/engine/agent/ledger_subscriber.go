@@ -1,0 +1,63 @@
+package agent
+
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+)
+
+type ledgerSubscriber struct {
+	threads  *snapshot.Threads
+	feed     *snapshot.Feed
+	unviewed *lifecycle.UnviewedEnd
+	working  func(ctx context.Context, change WorkingChange)
+}
+
+func newLedgerSubscriber(
+	stage *stages,
+	working func(ctx context.Context, change WorkingChange),
+) ledgerSubscriber {
+	return ledgerSubscriber{
+		threads:  stage.snapshot,
+		feed:     stage.feeds.feed,
+		unviewed: stage.unviewed,
+		working:  working,
+	}
+}
+
+func (s ledgerSubscriber) Changed(
+	threadID string,
+	rows []ledger.Row,
+	state ledger.State,
+) {
+	ctx := context.Background()
+	flipped, spaceID := s.threads.ApplyLedger(ctx, threadID, snapshot.LedgerChange{
+		Facts: snapshot.FactsOf(state),
+		Moved: movedTurn(rows, state),
+	})
+	if flipped {
+		s.working(ctx, WorkingChange{SpaceID: spaceID, ThreadID: threadID, Working: state.Busy()})
+	}
+	s.feed.Appended(threadID, rows)
+	s.unviewed.Changed(threadID, state)
+}
+
+func movedTurn(
+	rows []ledger.Row,
+	state ledger.State,
+) bool {
+	for _, row := range rows {
+		if state.MovedTurn(row) && turnEdge(row.Kind) {
+			return true
+		}
+	}
+	return false
+}
+
+func turnEdge(
+	kind ledger.Kind,
+) bool {
+	return kind == ledger.KindTurnStarted || kind == ledger.KindTurnEnded || kind == ledger.KindTurnFailed
+}

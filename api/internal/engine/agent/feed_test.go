@@ -1,10 +1,15 @@
 package agent_test
 
 import (
+	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
 )
 
 func TestFeedSnapshot_ReturnsTheThreadWithItsLiveState(t *testing.T) {
@@ -60,4 +65,28 @@ func TestFeedRowsRowAndBlob_ReadTheThreadsLedger(t *testing.T) {
 	assert.Empty(t, page.Rows)
 	require.Error(t, rowErr)
 	require.Error(t, blobErr)
+}
+
+func TestFeedSubscribe_ReceivesARowFrameAfterATranscriptWrite(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	frames, err := w.agent.Feed().Subscribe(ctx, "t1", 0, 1000)
+	require.NoError(t, err)
+	for frame := range frames {
+		if frame.Type == snapshot.FrameReady {
+			break
+		}
+	}
+	row, err := ledger.NewRow(ledger.KindMove, "", "", ledger.Move{Phase: ledger.MoveRequested, RequestID: requestID})
+	require.NoError(t, err)
+
+	_, _, err = w.ledger.Append(ctx, "t1", row)
+
+	require.NoError(t, err)
+	frame := <-frames
+	assert.Equal(t, snapshot.FrameRow, frame.Type)
+	require.NotNil(t, frame.Row)
+	assert.Equal(t, ledger.KindMove, frame.Row.Kind)
 }

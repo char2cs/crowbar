@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"context"
 	"database/sql"
 	"net/http"
 	"time"
@@ -26,6 +27,7 @@ type Ports struct {
 	LedgerOwners        port.LedgerOwners
 	LedgerWindow        port.LedgerWindow
 	LedgerDeadLetters   port.LedgerDeadLetters
+	LedgerFeed          port.LedgerFeed
 	Operations          port.Operations
 	Terminal            port.Terminal
 	TerminalScreen      port.TerminalScreen
@@ -48,4 +50,5 @@ type Ports struct {
 	NoAPITransport      bool
 	AnswerAfter         func(time.Duration) <-chan time.Time
 	Now                 func() time.Time
+	AgentWorking        func(ctx context.Context, change WorkingChange)
 }
