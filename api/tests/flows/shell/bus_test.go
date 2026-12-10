@@ -2,8 +2,10 @@ package shell_test
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -54,4 +56,17 @@ func TestBusGivesUpWhenItsContextEnds(t *testing.T) {
 	cancel()
 	_, err := shell.StartBus(ctx, os.Args[0])
 	require.ErrorIs(t, err, context.Canceled)
+}
+
+func runBusOwner() {
+	runtime.LockOSThread()
+	if err := os.Setenv(stubEnv, ""); err != nil {
+		os.Exit(1)
+	}
+	bus, err := shell.StartBus(context.Background(), os.Args[0])
+	if err != nil {
+		os.Exit(1)
+	}
+	fmt.Println(bus.Address())
+	select {}
 }

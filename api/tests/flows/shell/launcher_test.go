@@ -30,6 +30,9 @@ const (
 	stubXvfb  = "xvfb"
 	stubHang  = "hang"
 	stubBus   = "bus"
+	stubOwner = "owner"
+
+	busPIDEnv = "CROWBAR_SHELL_TEST_BUS_PID"
 
 	stubBusAddress = "unix:path=/stub-bus"
 	opsFile        = "ops.log"
@@ -38,7 +41,7 @@ const (
 )
 
 func TestMain(m *testing.M) {
-	switch os.Getenv(stubEnv) {
+	switch stubMode() {
 	case stubShell:
 		runStubShell()
 	case stubXvfb:
@@ -47,8 +50,17 @@ func TestMain(m *testing.M) {
 		runStubBus()
 	case stubHang:
 		select {}
+	case stubOwner:
+		runBusOwner()
 	}
 	os.Exit(m.Run())
+}
+
+func stubMode() string {
+	if os.Getenv(stubEnv) != stubHang && slices.Contains(os.Args, "--print-address=3") {
+		return stubBus
+	}
+	return os.Getenv(stubEnv)
 }
 
 func runStubXvfb() {
@@ -74,6 +86,11 @@ func runStubXvfb() {
 func runStubBus() {
 	if !slices.Contains(os.Args, "--print-address=3") {
 		os.Exit(1)
+	}
+	if path := os.Getenv(busPIDEnv); path != "" {
+		if err := os.WriteFile(path, []byte(strconv.Itoa(os.Getpid())), 0o600); err != nil {
+			os.Exit(1)
+		}
 	}
 	if _, err := os.NewFile(uintptr(3), "busfd").WriteString(stubBusAddress + "\n"); err != nil {
 		os.Exit(1)
@@ -196,6 +213,7 @@ func linesOf(
 func stubConfig() shell.Config {
 	return shell.Config{
 		Binary:   os.Args[0],
+		DBus:     os.Args[0],
 		Env:      map[string]string{stubEnv: stubShell, "GORACE": "atexit_sleep_ms=0"},
 		Timeouts: engine.Timeouts{Ready: testTimeout, Stop: testTimeout, Poll: testPoll},
 	}
@@ -291,7 +309,7 @@ func TestLauncherStartsTheVirtualDisplayForTheShell(t *testing.T) {
 	driven, home, stop := launchStub(ctx, t, config)
 	require.NoError(t, stop(ctx))
 	require.NotNil(t, driven.Keys)
-	require.Equal(t, []string{"DISPLAY=:" + stubDisplay + " BUS="}, linesOf(t, home, startsFile))
+	require.Equal(t, []string{"DISPLAY=:" + stubDisplay + " BUS=" + stubBusAddress}, linesOf(t, home, startsFile))
 }
 
 func TestLauncherReportsAVirtualDisplayThatCannotStart(t *testing.T) {
@@ -383,4 +401,15 @@ func TestLauncherReportsASessionBusThatCannotStart(t *testing.T) {
 	config.DBus = filepath.Join(t.TempDir(), "missing")
 	_, _, err = shell.NewLauncher(config)(context.Background(), "unix:///x", home)
 	require.Error(t, err)
+}
+
+func TestLauncherRefusesToStartTheShellWithoutASessionBus(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	home, err := engine.NewHome(t.TempDir())
+	require.NoError(t, err)
+	config := stubConfig()
+	config.DBus = ""
+	_, _, err = shell.NewLauncher(config)(context.Background(), "unix:///x", home)
+	require.ErrorIs(t, err, shell.ErrNoBus)
+	require.ErrorIs(t, err, variant.ErrSkipped)
 }

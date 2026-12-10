@@ -27,7 +27,10 @@ const (
 	envBusAddress  = "DBUS_SESSION_BUS_ADDRESS"
 )
 
-var ErrExitedEarly = errors.New("shell: exited before the driver was ready")
+var (
+	ErrExitedEarly = errors.New("shell: exited before the driver was ready")
+	ErrNoBus       = errors.New("shell: no dbus-daemon to give it a session bus")
+)
 
 func NewLauncher(
 	config Config,
@@ -134,7 +137,7 @@ func openBus(
 ) {
 	binary := toolOf(config.DBus, defaultDBus)
 	if binary == "" {
-		return "", func() error { return nil }, nil
+		return "", nil, fmt.Errorf("%w: set %s or put %s on PATH: %w", ErrNoBus, EnvDBus, defaultDBus, variant.ErrSkipped)
 	}
 	bus, err := StartBus(ctx, binary)
 	if err != nil {
