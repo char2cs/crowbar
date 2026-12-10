@@ -7,7 +7,7 @@ given:
 when:
   - post:
       action: home.thread.create
-      args: {provider: claude}
+      args: {projectId: "${space.main.id}", provider: claude}
       expect: {status: 201}
     capture: {chat: /id}
   - cli: {args: [handoff, dump, "${chat}"], exit: 0}
