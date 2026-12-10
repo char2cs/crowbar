@@ -4,15 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type Agent struct {
 	records *thread.RecordStore
+	stages  *stages
 	threads *Threads
 }
 
@@ -27,23 +24,27 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}
-	permissions := permissionSettings{
-		defaults:    provider.NewLevel(ports.PermissionDefaults),
-		descriptors: descriptor.New(ports.Home),
-		levels:      lifecycle.NewPermissionLevels(domain.PermissionLevels()),
-	}
+	stage := newStages(ports)
 	aggregate := thread.New(thread.CreateDeps{
-		Records:     records,
-		Running:     thread.NewLiveRunning(),
-		Placement:   ports.Placement,
-		Ledger:      ports.Ledger,
-		Footers:     ports.Footers,
-		Roots:       ports.Roots,
-		Permissions: permissions,
-		Subtree:     ports.Subtrees,
-		Now:         ports.Now,
+		Records:   records,
+		Running:   thread.NewLiveRunning(),
+		Placement: ports.Placement,
+		Ledger:    ports.Ledger,
+		Footers:   ports.PlacementFolders,
+		Roots:     ports.PlacementFolders,
+		Permissions: permissionSettings{
+			defaults:    stage.defaults,
+			descriptors: stage.descriptors,
+			levels:      stage.levels,
+		},
+		Subtree: ports.PlacementTree,
+		Now:     ports.Now,
 	})
-	return &Agent{records: records, threads: &Threads{thread: aggregate, records: records}}, nil
+	return &Agent{
+		records: records,
+		stages:  stage,
+		threads: &Threads{thread: aggregate, records: records},
+	}, nil
 }
 
 func (a *Agent) Threads() *Threads {
@@ -53,5 +54,6 @@ func (a *Agent) Threads() *Threads {
 func (a *Agent) Shutdown(
 	ctx context.Context,
 ) error {
+	a.stages.discovery.Close()
 	return a.records.Shutdown(ctx)
 }

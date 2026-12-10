@@ -1,6 +1,5 @@
 package model
 
-type ManifestSetting struct {
-	ID      string
-	Enabled bool
-}
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type ManifestSetting = domain.AgentModelManifestFetch

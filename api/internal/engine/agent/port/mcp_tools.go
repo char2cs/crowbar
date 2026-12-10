@@ -2,12 +2,12 @@ package port
 
 import "context"
 
-type SpaceRoots interface {
-	Root(
+type MCPTools interface {
+	MCPEnabled(
 		ctx context.Context,
-		spaceID string,
+		providerID string,
 	) (
-		string,
+		bool,
 		error,
 	)
 }

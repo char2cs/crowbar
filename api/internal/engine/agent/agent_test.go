@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"net/http"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -157,9 +158,9 @@ func (l *fakeLedger) appendLocked(
 	return state
 }
 
-type fakeFooters map[string]bool
+type fakeFolders map[string]bool
 
-func (f fakeFooters) Declares(
+func (f fakeFolders) Declares(
 	_ context.Context,
 	folderID string,
 ) (
@@ -169,9 +170,7 @@ func (f fakeFooters) Declares(
 	return f[folderID], nil
 }
 
-type fakeRoots struct{}
-
-func (fakeRoots) Root(
+func (fakeFolders) Root(
 	context.Context,
 	string,
 ) (
@@ -194,6 +193,16 @@ func (s fakeSubtrees) Subtree(
 		return members, nil
 	}
 	return []string{id}, nil
+}
+
+func (fakeSubtrees) Ancestors(
+	context.Context,
+	string,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
 }
 
 type fakeDefaults struct {
@@ -231,11 +240,14 @@ func (d *fakeDefaults) Delete(
 }
 
 type world struct {
-	agent     *agent.Agent
-	placement *fakePlacement
-	ledger    *fakeLedger
-	subtrees  fakeSubtrees
-	defaults  *fakeDefaults
+	agent       *agent.Agent
+	placement   *fakePlacement
+	ledger      *fakeLedger
+	subtrees    fakeSubtrees
+	defaults    *fakeDefaults
+	home        string
+	blobs       *fakeBlobs
+	preferences *fakePreferences
 }
 
 func newWorld(
@@ -256,25 +268,40 @@ func newWorld(
 	require.NoError(t, err)
 	snapshots, err := eventstore.NewSnapshotStore(path)
 	require.NoError(t, err)
+	home := t.TempDir()
 	w = world{
-		placement: &fakePlacement{paths: map[string]string{folderKey: folderDir, targetKey: targetDir}},
-		ledger:    &fakeLedger{states: map[string]ledger.State{}},
-		subtrees:  fakeSubtrees{},
-		defaults:  &fakeDefaults{rows: map[string]domain.AgentPermissionDefault{}},
+		home:        home,
+		blobs:       &fakeBlobs{},
+		preferences: &fakePreferences{},
+		placement:   &fakePlacement{paths: map[string]string{folderKey: folderDir, targetKey: targetDir}},
+		ledger:      &fakeLedger{states: map[string]ledger.State{}},
+		subtrees:    fakeSubtrees{},
+		defaults:    &fakeDefaults{rows: map[string]domain.AgentPermissionDefault{}},
 	}
 	w.agent, err = agent.New(t.Context(), agent.Ports{
-		Home:               t.TempDir(),
-		DB:                 db,
-		Events:             events,
-		Snapshots:          snapshots,
-		Emitter:            outbox{},
-		Placement:          w.placement,
-		Ledger:             w.ledger,
-		Footers:            fakeFooters{},
-		Roots:              fakeRoots{},
-		Subtrees:           w.subtrees,
-		PermissionDefaults: w.defaults,
-		Now:                createdAt,
+		Home:                home,
+		DB:                  db,
+		Events:              events,
+		Snapshots:           snapshots,
+		Emitter:             outbox{},
+		Placement:           w.placement,
+		Ledger:              w.ledger,
+		PlacementFolders:    fakeFolders{},
+		PlacementTree:       w.subtrees,
+		LedgerWindow:        fakeWindow{},
+		Operations:          fakeOperations{},
+		TerminalScreen:      fakeScreen{},
+		Paths:               fakePaths{},
+		BinPath:             fakeBin{},
+		HookURL:             fakeHookURL{},
+		Servers:             fakeServers{},
+		MCPTools:            fakeTools{},
+		Blobs:               w.blobs,
+		HTTP:                http.DefaultClient,
+		ProviderPreferences: w.preferences,
+		ManifestFetch:       &memoryManifest{},
+		PermissionDefaults:  w.defaults,
+		Now:                 createdAt,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = w.agent.Shutdown(context.WithoutCancel(t.Context())) })
