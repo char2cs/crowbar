@@ -136,3 +136,46 @@ func TestOperationHandleDropIsFree(t *testing.T) {
 	require.Empty(t, rig.succeeded)
 	require.Empty(t, rig.failed)
 }
+
+type testOperationHandleCancelledOpsCase struct {
+	name string
+	act  func(runtime.OperationsOperation) error
+}
+
+func TestOperationHandleRefusesAfterCancel(t *testing.T) {
+	tests := []testOperationHandleCancelledOpsCase{
+		{name: "progress", act: func(h runtime.OperationsOperation) error {
+			percent := uint8(1)
+			return h.Progress(context.Background(), &percent, "x")
+		}},
+		{name: "save-state", act: func(h runtime.OperationsOperation) error {
+			return h.SaveState(context.Background(), "{}")
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func (tt testOperationHandleCancelledOpsCase) run(t *testing.T) {
+	rig := newOpsRig()
+	handle := rig.open(t)
+	rig.cancelled = true
+
+	require.ErrorIs(t, tt.act(handle), model.ErrCancelled)
+	require.Empty(t, rig.renewed)
+	require.Empty(t, rig.states)
+}
+
+func TestOperationHandleFinishAfterCancel(t *testing.T) {
+	rig := newOpsRig()
+	handle := rig.open(t)
+	rig.cancelled = true
+
+	result, err := handle.Finish(context.Background(), runtime.OperationsOutcomeSucceeded{})
+
+	require.NoError(t, err)
+	require.Equal(t, runtime.ErrorCancelled{}, failedWith(t, result))
+	require.Empty(t, rig.succeeded)
+	require.Empty(t, rig.failed)
+}

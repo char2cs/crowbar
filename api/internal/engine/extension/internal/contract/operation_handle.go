@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -28,6 +29,9 @@ func (h *operationHandle) SaveState(
 	ctx context.Context,
 	state string,
 ) error {
+	if err := h.live(ctx); err != nil {
+		return fmt.Errorf(handleFailure, h.id, "save-state", err)
+	}
 	if err := h.ports.Lease.SaveState(ctx, h.id, json.RawMessage(state)); err != nil {
 		return fmt.Errorf(handleFailure, h.id, "save-state", err)
 	}
@@ -39,6 +43,9 @@ func (h *operationHandle) Progress(
 	_ *uint8,
 	_ string,
 ) error {
+	if err := h.live(ctx); err != nil {
+		return fmt.Errorf(handleFailure, h.id, "progress", err)
+	}
 	if err := h.ports.Lease.Renew(ctx, h.id); err != nil {
 		return fmt.Errorf(handleFailure, h.id, "progress", err)
 	}
@@ -65,7 +72,23 @@ func (h *operationHandle) Finish(
 	result runtime.Result[runtime.Unit, runtime.Error],
 	err error,
 ) {
+	if err = h.live(ctx); err != nil {
+		return importResult(runtime.Unit{}, err), nil
+	}
 	return importResult(runtime.Unit{}, h.finish(ctx, outcome)), nil
+}
+
+func (h *operationHandle) live(
+	ctx context.Context,
+) error {
+	cancelled, err := h.ports.Cancel.Cancelled(ctx, h.id)
+	if err != nil {
+		return err
+	}
+	if cancelled {
+		return model.ErrCancelled
+	}
+	return nil
 }
 
 func (h *operationHandle) finish(
