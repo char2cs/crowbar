@@ -7,36 +7,38 @@ given:
 when:
   - post:
       action: home.thread.create
-      args: {id: 7a110000-0000-4000-8000-000000000021, provider: claude}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000021, provider: claude}
       expect: {status: 201}
   - post:
       action: home.thread.prompt
       args:
+        projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000021
         text: interrupted by a restart
         clientRequestId: 7a110000-0000-4000-8000-a00000000021
       expect: {status: 200}
-  - wait-for: {event: tool.started, deadline: 30s}
-  - fault: {kind: kill9, on: tool.started}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000021, /data/working: true, /data/title: interrupted by a restart}}
+  - fault: {kind: kill9}
   - fault: {kind: restart}
   - get:
       action: home.thread.get
-      args: {id: 7a110000-0000-4000-8000-000000000021}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000021}
       expect: {working: false}
   - post:
       action: home.thread.prompt
       args:
+        projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000021
         text: after the restart
         clientRequestId: 7a110000-0000-4000-8000-b00000000021
       expect: {status: 200}
-  - wait-for: {event: turn.finished, deadline: 30s}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000021, /data/working: false, /data/title: interrupted by a restart}}
 then:
   - get:
       action: home.thread.get
-      args: {id: 7a110000-0000-4000-8000-000000000021}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000021}
       expect: {id: 7a110000-0000-4000-8000-000000000021, working: false}
   - get:
       action: thread.row.list
-      args: {chatId: 7a110000-0000-4000-8000-000000000021}
+      args: {chatId: 7a110000-0000-4000-8000-000000000021, before: 1000, bytes: 262144}
       expect: {from: 0, more: false}
