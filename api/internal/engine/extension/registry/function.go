@@ -1,9 +1,5 @@
 package registry
 
-import "encoding/json"
+import "github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/offer"
 
-type Function struct {
-	Name   string
-	Input  json.RawMessage
-	Result json.RawMessage
-}
+type Function = offer.Function

@@ -12,7 +12,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
 
 const (
@@ -29,19 +31,24 @@ const (
 
 type Registry struct {
 	records  *record.Repository
+	grants   *grant.Approvals
 	catalog  *contribution.Catalog
+	tools    *tool.Catalogue
 	writer   sync.Mutex
 	mu       sync.RWMutex
 	declared map[domain.ExtensionID]declaration
 }
 
 func New(
-	store Store,
+	records Store,
+	grants GrantStore,
 	emitter port.Emitter,
 ) *Registry {
 	return &Registry{
-		records:  record.NewRepository(store, store, emitter),
+		records:  record.NewRepository(records, records, emitter),
+		grants:   grant.New(grants, grants),
 		catalog:  contribution.NewCatalog(),
+		tools:    tool.NewCatalogue(),
 		declared: make(map[domain.ExtensionID]declaration),
 	}
 }
@@ -98,15 +105,20 @@ func (r *Registry) Enable(
 	if err := r.requireFree(held.offer); err != nil {
 		return err
 	}
-	entry := held.offer.Entry
-	entry.ID = id.String()
-	if err := r.catalog.Enable(entry); err != nil {
+	definitions, err := tool.Build(id.String(), held.offer.Tools)
+	if err != nil {
 		return err
 	}
-	if err := r.records.Change(ctx, id, (*Record).Enable); err != nil {
+	entry := held.offer.Entry
+	entry.ID = id.String()
+	if err = r.catalog.Enable(entry); err != nil {
+		return err
+	}
+	if err = r.records.Change(ctx, id, (*Record).Enable); err != nil {
 		r.catalog.Disable(id.String())
 		return err
 	}
+	r.tools.Set(id.String(), definitions)
 	r.amend(id, func(held declaration) declaration {
 		held.available = true
 		return held
@@ -124,6 +136,7 @@ func (r *Registry) Disable(
 		return err
 	}
 	r.catalog.Disable(id.String())
+	r.tools.Drop(id.String())
 	r.amend(id, func(held declaration) declaration {
 		held.available = false
 		return held
@@ -141,6 +154,7 @@ func (r *Registry) Remove(
 		return err
 	}
 	r.catalog.Disable(id.String())
+	r.tools.Drop(id.String())
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	delete(r.declared, id)

@@ -4,21 +4,30 @@ import (
 	"context"
 	"errors"
 	"maps"
+	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
 
-const gitID = domain.ExtensionID("git")
+const (
+	gitID      = domain.ExtensionID("git")
+	capWrite   = registry.Capability("fs:read-write")
+	capMCP     = registry.Capability("mcp")
+	baseMCP    = "  - mcp\n"
+	baseSchema = `{"type":"object"}`
+	fixture    = "internal/manifest/testdata/git.yaml"
+	approved   = "approved"
+)
 
 var errRead = errors.New("read failed")
 
@@ -27,14 +36,18 @@ func stamp() time.Time {
 }
 
 type shelf struct {
-	items map[domain.ExtensionID]grant.Book
+	items map[domain.ExtensionID]registry.Book
+}
+
+func newShelf() *shelf {
+	return &shelf{items: map[domain.ExtensionID]registry.Book{}}
 }
 
 func (s *shelf) FindByKey(
 	_ context.Context,
 	id domain.ExtensionID,
 ) (
-	*grant.Book,
+	*registry.Book,
 	error,
 ) {
 	item, ok := s.items[id]
@@ -47,7 +60,7 @@ func (s *shelf) FindByKey(
 
 func (s *shelf) Save(
 	_ context.Context,
-	item grant.Book,
+	item registry.Book,
 ) error {
 	s.items[item.Extension] = item
 	return nil
@@ -63,7 +76,7 @@ func (s *shelf) Delete(
 
 func (s *shelf) Atomically(
 	_ context.Context,
-	fn func(tx port.StoreTx[grant.Book, domain.ExtensionID]) error,
+	fn func(tx port.StoreTx[registry.Book, domain.ExtensionID]) error,
 ) error {
 	snapshot := maps.Clone(s.items)
 	if err := fn(shelfTx{shelf: s}); err != nil {
@@ -79,85 +92,124 @@ type shelfTx struct {
 
 func (shelfTx) Native() any { return nil }
 
+type pack struct {
+	manifests map[string][]byte
+	version   string
+	err       error
+}
+
+func (p *pack) Manifest(
+	_ domain.ExtensionID,
+) (
+	[]byte,
+	error,
+) {
+	return p.manifests[p.version], p.err
+}
+
+func (p *pack) File(
+	_ domain.ExtensionID,
+	_ string,
+) (
+	[]byte,
+	error,
+) {
+	return []byte(baseSchema), p.err
+}
+
 type enrolment struct {
 	records  *backend
 	books    *shelf
+	pack     *pack
 	registry *registry.Registry
-	asks     map[string]grant.Ask
-	storage  int
-	readErr  error
 }
 
-func newEnrolment() (e *enrolment) {
-	e = &enrolment{records: newBackend(), books: &shelf{items: map[domain.ExtensionID]grant.Book{}}}
-	e.asks = map[string]grant.Ask{
-		"1.0.0": {Capabilities: []grant.Capability{grant.Process("git"), grant.FSReadWrite}},
-		"1.1.0": {Capabilities: []grant.Capability{grant.Process("git"), grant.FSReadWrite, grant.MCP}},
-	}
+func gitManifest(
+	t *testing.T,
+	version string,
+	mutate func(text string) string,
+) []byte {
+	t.Helper()
+	raw, err := os.ReadFile(fixture)
+	require.NoError(t, err)
+	text := strings.Replace(string(raw), "version: 1.0.0\n", "version: "+version+"\n", 1)
+	return []byte(mutate(text))
+}
+
+func newEnrolment(t *testing.T) (e *enrolment) {
+	t.Helper()
+	withoutMCP := func(text string) string { return strings.Replace(text, baseMCP, "", 1) }
+	keep := func(text string) string { return text }
+	e = &enrolment{records: newBackend(), books: newShelf()}
+	e.pack = &pack{manifests: map[string][]byte{
+		"1.0.0": gitManifest(t, "1.0.0", withoutMCP),
+		"1.1.0": gitManifest(t, "1.1.0", keep),
+	}}
 	e.boot()
 	return e
 }
 
 func (e *enrolment) boot() {
-	e.registry = registry.New(e.records, e.records)
-}
-
-func (e *enrolment) approvals() *grant.Approvals {
-	return grant.New(e.books, e.books)
+	e.registry = registry.New(e.records, e.books, e.records)
 }
 
 func (e *enrolment) enroll(
 	version string,
 ) error {
-	read := func(
-		_ context.Context,
-		unpacked bundle.Unpacked,
-	) (
-		registry.Offer,
-		grant.Ask,
-		int,
-		error,
-	) {
-		return registry.Offer{ID: unpacked.ID}, e.asks[unpacked.Version], e.storage, e.readErr
-	}
-	enroller := registry.NewEnroll(e.registry, e.approvals(), read, stamp)
+	e.pack.version = version
+	enroller := registry.NewEnroll(e.registry, registry.NewReader(e.pack), stamp)
 	return enroller.Enroll(context.Background(), bundle.Unpacked{ID: gitID, Version: version, Digest: "d-" + version})
 }
 
-func (e *enrolment) states() (states map[grant.Capability]grant.State) {
-	listed, _ := e.approvals().List(context.Background(), gitID)
-	states = map[grant.Capability]grant.State{}
-	for _, item := range listed {
-		states[item.Capability] = item.State
+func (e *enrolment) state(
+	t *testing.T,
+	capability registry.Capability,
+) string {
+	t.Helper()
+	listed, err := e.registry.Grants().List(context.Background(), gitID)
+	require.NoError(t, err)
+	index := slices.IndexFunc(listed, func(item registry.Grant) bool { return item.Capability == capability })
+	if index < 0 {
+		return ""
 	}
-	return states
+	return string(listed[index].State)
 }
 
 func TestEnroll_FirstRun(t *testing.T) {
-	e := newEnrolment()
+	ctx := context.Background()
+	e := newEnrolment(t)
 
 	require.NoError(t, e.enroll("1.0.0"))
 
-	got, err := e.registry.Find(context.Background(), gitID)
+	got, err := e.registry.Find(ctx, gitID)
 	require.NoError(t, err)
 	require.Equal(t, registry.Release{Version: "1.0.0", Digest: "d-1.0.0"}, got.Current)
-	require.Equal(t, record.DesiredEnabled, got.Desired)
-	require.Equal(t, record.StateIdle, got.State)
-	listed, err := e.approvals().List(context.Background(), gitID)
+	assert.Equal(t, approved, e.state(t, capWrite))
+	assert.Empty(t, e.state(t, capMCP))
+	listed, err := e.registry.Grants().List(ctx, gitID)
 	require.NoError(t, err)
-	require.Len(t, listed, 2)
 	for _, item := range listed {
-		require.Equal(t, grant.Approved, item.State)
-		require.Equal(t, grant.BasisInstall, item.Basis)
-		require.Equal(t, grant.Decision{Client: "engine", At: stamp()}, item.Decision)
+		assert.Equal(t, registry.Decision{Client: "engine", At: stamp()}, item.Decision)
 	}
+	require.NoError(t, e.registry.Grants().Check(ctx, gitID, registry.ProcessCapability("gh")))
 }
 
-func TestEnroll_ReadFailure(t *testing.T) {
-	e := newEnrolment()
-	e.readErr = errRead
+func TestEnroll_PackageUnreadable(t *testing.T) {
+	e := newEnrolment(t)
+	e.pack.err = errRead
 
 	require.ErrorIs(t, e.enroll("1.0.0"), errRead)
+
+	got, err := e.registry.Find(context.Background(), gitID)
+	require.NoError(t, err)
+	require.Nil(t, got)
+}
+
+func TestEnroll_ManifestRejected(t *testing.T) {
+	e := newEnrolment(t)
+	e.pack.manifests["1.0.0"] = []byte("manifest: 1\nid: git\n")
+
+	require.Error(t, e.enroll("1.0.0"))
 
 	got, err := e.registry.Find(context.Background(), gitID)
 	require.NoError(t, err)
@@ -168,38 +220,37 @@ func TestEnroll_LaterRun(t *testing.T) {
 	tests := []struct {
 		name        string
 		prepare     func(t *testing.T, e *enrolment)
-		wantDesired record.Desired
-		wantStates  map[grant.Capability]grant.State
+		wantEnabled bool
+		wantWrite   string
 	}{
-		{
-			name:        "on stays on and the update approves what it adds",
-			wantDesired: record.DesiredEnabled,
-			wantStates: map[grant.Capability]grant.State{
-				grant.Process("git"): grant.Approved, grant.FSReadWrite: grant.Approved, grant.MCP: grant.Approved,
-			},
-		},
-		{
-			name:        "off stays off and the update still approves what it adds",
-			prepare:     turnOff,
-			wantDesired: record.DesiredDisabled,
-			wantStates: map[grant.Capability]grant.State{
-				grant.Process("git"): grant.Approved, grant.FSReadWrite: grant.Approved, grant.MCP: grant.Approved,
-			},
-		},
-		{
-			name:        "a revoked grant stays revoked",
-			prepare:     revokeWrite,
-			wantDesired: record.DesiredEnabled,
-			wantStates: map[grant.Capability]grant.State{
-				grant.Process("git"): grant.Approved, grant.FSReadWrite: grant.Revoked, grant.MCP: grant.Approved,
-			},
-		},
+		{name: "on stays on and the update approves what it adds", prepare: leaveOn, wantEnabled: true, wantWrite: approved},
+		{name: "off stays off and the update still approves what it adds", prepare: turnOff, wantWrite: approved},
+		{name: "a revoked grant stays revoked", prepare: revokeWrite, wantEnabled: true, wantWrite: "revoked"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			runLater(t, tt.prepare, tt.wantDesired, tt.wantStates)
+			e := newEnrolment(t)
+			require.NoError(t, e.enroll("1.0.0"))
+			tt.prepare(t, e)
+			e.boot()
+
+			require.NoError(t, e.enroll("1.1.0"))
+
+			got, err := e.registry.Find(context.Background(), gitID)
+			require.NoError(t, err)
+			require.Equal(t, registry.Release{Version: "1.1.0", Digest: "d-1.1.0"}, got.Current)
+			require.Equal(t, &registry.Release{Version: "1.0.0", Digest: "d-1.0.0"}, got.Previous)
+			assert.Equal(t, tt.wantEnabled, len(e.registry.Tools(gitID)) > 0)
+			assert.Equal(t, tt.wantWrite, e.state(t, capWrite))
+			assert.Equal(t, approved, e.state(t, capMCP))
 		})
 	}
+}
+
+func leaveOn(
+	*testing.T,
+	*enrolment,
+) {
 }
 
 func turnOff(
@@ -215,35 +266,11 @@ func revokeWrite(
 	e *enrolment,
 ) {
 	t.Helper()
-	require.NoError(t, e.approvals().Revoke(context.Background(), "git:"+string(grant.FSReadWrite), grant.Decision{}))
-}
-
-func runLater(
-	t *testing.T,
-	prepare func(t *testing.T, e *enrolment),
-	wantDesired record.Desired,
-	wantStates map[grant.Capability]grant.State,
-) {
-	t.Helper()
-	e := newEnrolment()
-	require.NoError(t, e.enroll("1.0.0"))
-	if prepare != nil {
-		prepare(t, e)
-	}
-	e.boot()
-
-	require.NoError(t, e.enroll("1.1.0"))
-
-	got, err := e.registry.Find(context.Background(), gitID)
-	require.NoError(t, err)
-	require.Equal(t, registry.Release{Version: "1.1.0", Digest: "d-1.1.0"}, got.Current)
-	require.Equal(t, &registry.Release{Version: "1.0.0", Digest: "d-1.0.0"}, got.Previous)
-	require.Equal(t, wantDesired, got.Desired)
-	require.Equal(t, wantStates, e.states())
+	require.NoError(t, e.registry.Grants().Revoke(context.Background(), "git:"+string(capWrite), registry.Decision{}))
 }
 
 func TestEnroll_SameVersionChangesNothing(t *testing.T) {
-	e := newEnrolment()
+	e := newEnrolment(t)
 	require.NoError(t, e.enroll("1.0.0"))
 	e.boot()
 
@@ -252,12 +279,11 @@ func TestEnroll_SameVersionChangesNothing(t *testing.T) {
 	got, err := e.registry.Find(context.Background(), gitID)
 	require.NoError(t, err)
 	require.Nil(t, got.Previous)
-	require.Equal(t, record.StateIdle, got.State)
-	require.Len(t, e.states(), 2)
+	require.Empty(t, e.state(t, capMCP))
 }
 
 func TestEnroll_OlderEngineRunsItsOwnGit(t *testing.T) {
-	e := newEnrolment()
+	e := newEnrolment(t)
 	require.NoError(t, e.enroll("1.1.0"))
 	e.boot()
 
@@ -272,40 +298,27 @@ func TestEnroll_StorageVersion(t *testing.T) {
 	tests := []struct {
 		name       string
 		stored     int
-		bundled    int
-		wantState  record.State
+		wantEnable bool
 		wantReason string
 	}{
-		{name: "stored equal to bundled runs", stored: 1, bundled: 1, wantState: record.StateIdle},
-		{name: "stored newer than bundled needs a newer Crowbar", stored: 2, bundled: 1, wantState: record.StateNeedsNewerCrowbar, wantReason: "needs a newer Crowbar"},
+		{name: "stored equal to bundled runs", stored: 1, wantEnable: true},
+		{name: "stored newer than bundled needs a newer Crowbar", stored: 2, wantReason: "needs a newer Crowbar"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			runStorage(t, tt.stored, tt.bundled, tt.wantState, tt.wantReason)
+			e := newEnrolment(t)
+			require.NoError(t, e.enroll("1.0.0"))
+			held := e.records.rows[gitID]
+			held.StorageVersion = tt.stored
+			e.records.rows[gitID] = held
+			e.boot()
+
+			require.NoError(t, e.enroll("1.1.0"))
+
+			got, err := e.registry.Find(context.Background(), gitID)
+			require.NoError(t, err)
+			require.Equal(t, tt.wantReason, got.Reason)
+			require.Equal(t, tt.wantEnable, len(e.registry.Tools(gitID)) > 0)
 		})
 	}
-}
-
-func runStorage(
-	t *testing.T,
-	stored int,
-	bundled int,
-	wantState record.State,
-	wantReason string,
-) {
-	t.Helper()
-	e := newEnrolment()
-	require.NoError(t, e.enroll("1.0.0"))
-	held := e.records.rows[gitID]
-	held.StorageVersion = stored
-	e.records.rows[gitID] = held
-	e.boot()
-	e.storage = bundled
-
-	require.NoError(t, e.enroll("1.1.0"))
-
-	got, err := e.registry.Find(context.Background(), gitID)
-	require.NoError(t, err)
-	require.Equal(t, wantState, got.State)
-	require.Equal(t, wantReason, got.Reason)
 }

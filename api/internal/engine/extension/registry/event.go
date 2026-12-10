@@ -1,8 +1,5 @@
 package registry
 
-import "encoding/json"
+import "github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/offer"
 
-type Event struct {
-	Name   string
-	Schema json.RawMessage
-}
+type Event = offer.Event

@@ -13,26 +13,24 @@ import (
 const bundledClient = "engine"
 
 type Enroll struct {
-	registry  *Registry
-	approvals *grant.Approvals
-	read      func(ctx context.Context, unpacked bundle.Unpacked) (Offer, grant.Ask, int, error)
-	now       func() time.Time
+	registry *Registry
+	reader   *Reader
+	now      func() time.Time
 }
 
 func NewEnroll(
 	registry *Registry,
-	approvals *grant.Approvals,
-	read func(ctx context.Context, unpacked bundle.Unpacked) (Offer, grant.Ask, int, error),
+	reader *Reader,
 	now func() time.Time,
 ) *Enroll {
-	return &Enroll{registry: registry, approvals: approvals, read: read, now: now}
+	return &Enroll{registry: registry, reader: reader, now: now}
 }
 
 func (e *Enroll) Enroll(
 	ctx context.Context,
 	unpacked bundle.Unpacked,
 ) error {
-	offer, ask, storage, err := e.read(ctx, unpacked)
+	offer, ask, storage, err := e.reader.Read(unpacked)
 	if err != nil {
 		return fmt.Errorf("enroll: read %s: %w", unpacked.ID, err)
 	}
@@ -58,7 +56,7 @@ func (e *Enroll) first(
 	release record.Release,
 	decision grant.Decision,
 ) error {
-	if err := e.approvals.RegisterBundled(ctx, offer.ID, ask, decision); err != nil {
+	if err := e.registry.grants.RegisterBundled(ctx, offer.ID, ask, decision); err != nil {
 		return err
 	}
 	next := record.New(record.Candidate{ID: offer.ID, Release: release, Compat: record.CompatSupported})
@@ -92,7 +90,7 @@ func (e *Enroll) later(
 		return err
 	}
 	if moved {
-		if err = e.approvals.Accept(ctx, offer.ID, ask, decision); err != nil {
+		if err = e.registry.grants.Accept(ctx, offer.ID, ask, decision); err != nil {
 			return err
 		}
 	}
