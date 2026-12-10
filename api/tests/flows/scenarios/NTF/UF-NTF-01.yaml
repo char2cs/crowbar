@@ -6,4 +6,4 @@ given:
 when:
   - fault: {kind: kill9, on: ready}
 then:
-  - shell: {id: "toast:0", text: Sessions reconnect automatically.}
+  - shell: {id: "toast:0", text: Sessions reconnect automatically., deadline: 30s}
