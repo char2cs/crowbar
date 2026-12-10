@@ -1,0 +1,40 @@
+id: UF-WRK-13
+surfaces: [shell, api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+  - repo: {name: app, commits: 2}
+when:
+  - id: repo
+    post:
+      action: repo.import
+      args:
+        projectId: "${space.main.id}"
+        name: app
+        path: "${repo.app.path}"
+      expect: {status: 202}
+    capture: {repoId: /operation/items/0/ref/id, importId: /operation/id}
+  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${importId}", /data/state: succeeded}}
+  - get:
+      action: repo.workspace.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 200}
+    capture: {rootWorkspaceId: /0/id}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a130000-0000-4000-8000-001300000013
+        workspaceId: "${rootWorkspaceId}"
+        provider: claude
+      expect: {status: 201}
+  - click: {target: row-7a130000-0000-4000-8000-001300000013}
+  - key: mod+n
+  - click: {target: ide-menu-Browser-7a130000-0000-4000-8000-001300000013}
+  - click: {target: browser-reload}
+then:
+  - shell: {id: "target:browser-back", text: browser-back}
+  - shell: {id: "target:browser-forward", text: browser-forward}
+  - shell: {id: "target:browser-reload", text: browser-reload}
