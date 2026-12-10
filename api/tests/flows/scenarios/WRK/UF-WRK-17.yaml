@@ -1,0 +1,26 @@
+id: UF-WRK-17
+surfaces: [shell, api]
+variants: [steady, shell-restart, engine-kill9-save]
+given:
+  - space: main
+when:
+  - capture: {home: /id}
+    get:
+      action: home.get
+      args: {projectId: "${space.main.id}"}
+  - post:
+      action: home.file.create
+      args: {projectId: "${space.main.id}", path: notes.txt, type: file}
+      expect: {status: 201}
+  - id: save
+    post:
+      action: document.put
+      args: {workspaceId: "${home}", path: notes.txt, content: "edited\n"}
+      expect: {status: 200}
+  - key: mod+shift+s
+then:
+  - file: {path: "${space.main.path}/notes.txt", contains: edited}
+  - get:
+      action: document.get
+      args: {workspace: "${home}", path: notes.txt}
+      expect: {status: 200, content: "edited\n"}
