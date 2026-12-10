@@ -1,0 +1,11 @@
+id: UF-SET-01
+surfaces: [shell]
+variants: [steady]
+given:
+  - space: main
+when:
+  - click: {target: sidebar-settings}
+  - click: {target: settings-search}
+  - type: git
+then:
+  - shell: {id: settings-search, text: git, deadline: 10s}
