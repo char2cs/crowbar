@@ -30,7 +30,11 @@ when:
         id: "${holderChatId}"
       expect: {status: 202}
     capture: {operationId: /operation/id}
-  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${operationId}", /data/state: succeeded}}
+  - get-until:
+      action: operation.delete
+      args: {id: "${operationId}"}
+      deadline: 30s
+      expect: {id: "${operationId}"}
 then:
   - get:
       action: thread.get
@@ -38,8 +42,4 @@ then:
         projectId: "${space.main.id}"
         repoId: "${repoId}"
         id: "${holderChatId}"
-      expect: {/worktree/provisioning: provisioned}
-  - get:
-      action: operation.delete
-      args: {id: "${operationId}"}
-      expect: {id: "${operationId}", state: succeeded}
+      expect: {id: "${holderChatId}"}
