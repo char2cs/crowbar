@@ -1,0 +1,169 @@
+package newthread_test
+
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
+	"github.com/char2cs/crowbar/api/internal/app/repository/operation"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
+)
+
+func TestCreate_WritesTheOperationBeforeTheThread(t *testing.T) {
+	r := newRig(t)
+	entry := newthread.CreateFooter{Ext: gitExt, Submit: submitID, Values: json.RawMessage(`{"branch":"x"}`)}
+	req := request(func(req *newthread.CreateRequest) {
+		req.Folder = gitFolder
+		req.ParentThread = "parent-1"
+		req.Footer = []newthread.CreateFooter{entry}
+	})
+
+	got, err := r.flow.Create(t.Context(), req)
+
+	require.NoError(t, err)
+	assert.Equal(t, "pending", got.State)
+	assert.Equal(t, []string{"operation.start", "operation.store", "thread.create"}, *r.order)
+	assert.Equal(t, domainoperation.ThreadCreate, r.operations.started[0].Kind)
+	assert.Equal(t, threadID, r.operations.started[0].ID)
+	assert.Equal(t, operation.Subject{Space: spaceID, Folder: gitFolder, Thread: threadID}, r.operations.started[0].Subject)
+	stored := r.operations.intents[threadID]
+	assert.True(t, stored.Origin.IsUser())
+	assert.JSONEq(
+		t,
+		`{"folder":"repo","parentThreadId":"parent-1","prompt":"hello","surface":"chat","footer":[{"ext":"git","submit":"git.new-thread","values":{"branch":"x"}}]}`,
+		string(stored.Action.Values),
+	)
+	assert.Equal(t, agent.ThreadSpec{
+		ID: threadID, SpaceID: spaceID, Folder: gitFolder, ParentThread: "parent-1", Prompt: "hello", Surface: agent.SurfaceChat,
+	}, r.threads.created[0])
+	assert.Empty(t, r.threads.started)
+}
+
+func TestCreate_RepeatReturnsTheExistingThread(t *testing.T) {
+	r := newRig(t)
+	first, err := r.flow.Create(t.Context(), request(func(req *newthread.CreateRequest) { req.Folder = gitFolder }))
+	require.NoError(t, err)
+
+	again, err := r.flow.Create(t.Context(), request(func(req *newthread.CreateRequest) { req.Folder = gitFolder }))
+
+	require.NoError(t, err)
+	assert.Equal(t, first, again)
+	assert.Len(t, r.operations.started, 1)
+	assert.Len(t, r.threads.created, 1)
+}
+
+func TestCreate_StartsAtOnceWithoutAnOwnerFooter(t *testing.T) {
+	tests := []struct {
+		name   string
+		mutate func(*newthread.CreateRequest)
+	}{
+		{"user folder", nil},
+		{"space level", func(req *newthread.CreateRequest) { req.Folder = "" }},
+		{"bare terminal in a footer owner's folder", func(req *newthread.CreateRequest) {
+			req.Folder = gitFolder
+			req.Surface = agent.SurfaceTerminal
+			req.Prompt = ""
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t)
+
+			got, err := r.flow.Create(t.Context(), request(tc.mutate))
+
+			require.NoError(t, err)
+			assert.Equal(t, "ready", got.State)
+			assert.Equal(t, []string{threadID}, r.threads.started)
+			assert.Equal(t, []string{threadID}, r.operations.finished)
+		})
+	}
+}
+
+func TestCreate_StaysPendingForFooterWork(t *testing.T) {
+	tests := []struct {
+		name   string
+		mutate func(*newthread.CreateRequest)
+	}{
+		{"owner declares a footer", func(req *newthread.CreateRequest) { req.Folder = gitFolder }},
+		{"terminal with a prompt in a footer owner's folder", func(req *newthread.CreateRequest) {
+			req.Folder = gitFolder
+			req.Surface = agent.SurfaceTerminal
+		}},
+		{"entries from the shell", func(req *newthread.CreateRequest) {
+			req.Footer = []newthread.CreateFooter{{Ext: gitExt, Submit: submitID}}
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t)
+
+			got, err := r.flow.Create(t.Context(), request(tc.mutate))
+
+			require.NoError(t, err)
+			assert.Equal(t, "pending", got.State)
+			assert.Empty(t, r.threads.started)
+			assert.Empty(t, r.operations.finished)
+		})
+	}
+}
+
+func TestCreate_RefusesAnUndeclaredSubmit(t *testing.T) {
+	tests := []struct {
+		name  string
+		entry newthread.CreateFooter
+	}{
+		{"unknown submit", newthread.CreateFooter{Ext: gitExt, Submit: "git.other"}},
+		{"unknown extension", newthread.CreateFooter{Ext: "ghost", Submit: submitID}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t)
+
+			_, err := r.flow.Create(t.Context(), request(withFooter(tc.entry)))
+
+			require.ErrorIs(t, err, newthread.ErrUndeclaredSubmit)
+			assert.Empty(t, *r.order)
+		})
+	}
+}
+
+func TestCreate_AFailedWriteLeavesNoThread(t *testing.T) {
+	tests := []struct {
+		name      string
+		failOn    string
+		wantOrder []string
+	}{
+		{"operation start", "start", []string{"operation.start"}},
+		{"intent store", "store", []string{"operation.start", "operation.store"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t)
+			r.operations.failOn = tc.failOn
+
+			_, err := r.flow.Create(t.Context(), request(nil))
+
+			require.ErrorIs(t, err, errStore)
+			assert.Equal(t, tc.wantOrder, *r.order)
+			assert.Empty(t, r.threads.records)
+		})
+	}
+}
+
+func TestCreate_OperationWithoutThreadIsRetriedByTheSameID(t *testing.T) {
+	r := newRig(t)
+	r.operations.failOn = "store"
+	_, err := r.flow.Create(t.Context(), request(nil))
+	require.ErrorIs(t, err, errStore)
+	r.operations.failOn = ""
+
+	got, err := r.flow.Create(t.Context(), request(nil))
+
+	require.NoError(t, err)
+	assert.Equal(t, threadID, got.ID)
+	assert.Len(t, r.threads.created, 1)
+}
