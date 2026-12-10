@@ -1,0 +1,48 @@
+package provider
+
+import (
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
+	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
+)
+
+func getManifest(
+	manifest usecase.Manifest,
+) (
+	handler gin.HandlerFunc,
+) {
+	return func(c *gin.Context) {
+		enabled, err := manifest.ManifestFetch(c.Request.Context())
+		if err != nil {
+			response.Fail(c, err)
+			return
+		}
+		response.WriteQueryOK(c, manifestBody{Enabled: enabled})
+	}
+}
+
+func putManifest(
+	manifest usecase.Manifest,
+) (
+	handler gin.HandlerFunc,
+) {
+	return func(c *gin.Context) {
+		var in manifestBody
+		if err := c.ShouldBindJSON(&in); err != nil {
+			response.WriteErr(c, http.StatusBadRequest, err.Error())
+			return
+		}
+		set := manifest.DisableManifestFetch
+		if in.Enabled {
+			set = manifest.EnableManifestFetch
+		}
+		if err := set(c.Request.Context()); err != nil {
+			response.Fail(c, err)
+			return
+		}
+		response.WriteQueryOK(c, in)
+	}
+}
