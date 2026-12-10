@@ -23,9 +23,14 @@ const (
 	defaultXwd     = "xwd"
 	defaultWM      = "xfwm4"
 	defaultXprop   = "xprop"
+	defaultDBus    = "dbus-daemon"
+	envBusAddress  = "DBUS_SESSION_BUS_ADDRESS"
 )
 
-var ErrExitedEarly = errors.New("shell: exited before the driver was ready")
+var (
+	ErrExitedEarly = errors.New("shell: exited before the driver was ready")
+	ErrNoBus       = errors.New("shell: no dbus-daemon to give it a session bus")
+)
 
 func NewLauncher(
 	config Config,
@@ -46,8 +51,12 @@ func NewLauncher(
 		if err != nil {
 			return variant.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
 		}
-		env := environment(config, home, display)
-		instance, err := openInstance(ctx, startShell(config, home, env), config.Timeouts.Stop, release)
+		bus, releaseBus, err := openBus(ctx, config)
+		if err != nil {
+			return variant.Shell{}, nil, errors.Join(fmt.Errorf("launch shell: %w", err), release())
+		}
+		env := environment(config, home, display, bus)
+		instance, err := openInstance(ctx, startShell(config, home, env), config.Timeouts.Stop, func() error { return errors.Join(releaseBus(), release()) })
 		if err != nil {
 			return variant.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
 		}
@@ -118,16 +127,37 @@ func openDisplay(
 	return display.Name(), func() error { return errors.Join(manager.Stop(), display.Stop()) }, nil
 }
 
+func openBus(
+	ctx context.Context,
+	config Config,
+) (
+	address string,
+	release func() error,
+	err error,
+) {
+	binary := toolOf(config.DBus, defaultDBus)
+	if binary == "" {
+		return "", nil, fmt.Errorf("%w: set %s or put %s on PATH: %w", ErrNoBus, EnvDBus, defaultDBus, variant.ErrSkipped)
+	}
+	bus, err := StartBus(ctx, binary)
+	if err != nil {
+		return "", nil, err
+	}
+	return bus.Address(), bus.Stop, nil
+}
+
 func environment(
 	config Config,
 	home engine.Home,
 	display string,
+	bus string,
 ) []string {
 	extra := map[string]string{envSocket: socketPath(home)}
 	for key, value := range map[string]string{
-		envDisplay:   display,
-		envAPIBinary: config.APIBinary,
-		envPanesDir:  config.PanesDir,
+		envDisplay:    display,
+		envBusAddress: bus,
+		envAPIBinary:  config.APIBinary,
+		envPanesDir:   config.PanesDir,
 	} {
 		if value != "" {
 			extra[key] = value

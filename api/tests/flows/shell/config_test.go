@@ -33,10 +33,11 @@ func TestConfigFromEnvReadsTheShellSettings(t *testing.T) {
 			env: map[string]string{
 				shell.EnvBinary:   " /bin/shell ",
 				shell.EnvXvfb:     "/usr/bin/Xvfb",
+				shell.EnvDBus:     " /usr/bin/dbus-daemon ",
 				shell.EnvPanesDir: "/panes",
 				shell.EnvPane:     "p1",
 			},
-			want: shell.Config{Binary: "/bin/shell", Xvfb: "/usr/bin/Xvfb", APIBinary: "/bin/crowbar", PanesDir: "/panes", Pane: "p1"},
+			want: shell.Config{Binary: "/bin/shell", Xvfb: "/usr/bin/Xvfb", DBus: "/usr/bin/dbus-daemon", APIBinary: "/bin/crowbar", PanesDir: "/panes", Pane: "p1"},
 		},
 	}
 	for _, tc := range tests {

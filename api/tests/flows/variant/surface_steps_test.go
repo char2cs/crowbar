@@ -17,6 +17,9 @@ func TestStepsForDropsShellDrivingStepsOnHeadlessSurfaces(t *testing.T) {
 		{Post: &scenario.Call{Action: "a"}},
 		{Type: "hello"},
 		{Click: &scenario.Click{}},
+		{RightClick: "row"},
+		{Drag: &scenario.StepDrag{}},
+		{Menu: &scenario.StepMenu{}},
 		{ClockAdvance: &advance},
 		{PaneEval: &scenario.PaneEval{}},
 		{PaneQuery: &scenario.PaneQuery{}},
@@ -62,6 +65,24 @@ func TestChecksForDropsShellChecksOnHeadlessSurfaces(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			require.Len(t, variant.ChecksFor(checks, tc.surface), tc.want)
+		})
+	}
+}
+
+func TestStepsForDropsEachShellStepKindOnHeadlessSurfaces(t *testing.T) {
+	tests := []struct {
+		name string
+		step scenario.Step
+	}{
+		{name: "right click", step: scenario.Step{RightClick: "row"}},
+		{name: "drag", step: scenario.Step{Drag: &scenario.StepDrag{}}},
+		{name: "menu", step: scenario.Step{Menu: &scenario.StepMenu{}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			steps := []scenario.Step{tc.step}
+			require.Empty(t, variant.StepsFor(steps, scenario.SurfaceAPI))
+			require.Len(t, variant.StepsFor(steps, scenario.SurfaceShell), 1)
 		})
 	}
 }
