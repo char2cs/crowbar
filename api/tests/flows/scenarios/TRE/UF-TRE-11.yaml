@@ -15,7 +15,10 @@ when:
         path: "${repo.app.path}"
       expect: {status: 202}
     capture: {repoId: /operation/items/0/ref/id}
-  - wait-for: {event: repo, deadline: 30s}
+  - wait-for:
+      event: operation
+      deadline: 30s
+      match: {/data/kind: repo.create, /data/state: succeeded}
   - id: order
     post:
       action: repo.update
@@ -37,7 +40,6 @@ when:
         parentId: ""
         order: 0
       expect: {status: 200}
-  - wait-for: {event: repo, deadline: 30s}
 then:
   - stream: repo
   - get:

@@ -15,7 +15,15 @@ when:
         path: "${repo.app.path}"
       expect: {status: 202}
     capture: {repoId: /operation/items/0/ref/id}
-  - wait-for: {event: repo, deadline: 30s}
+  - wait-for:
+      event: operation
+      deadline: 30s
+      match: {/data/kind: repo.create, /data/state: succeeded}
+  - get:
+      action: repo.workspace.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 200}
+    capture: {mainWorkspaceId: /0/id}
   - post:
       action: thread.create
       args:
@@ -23,6 +31,7 @@ when:
         repoId: "${repoId}"
         id: 7a120000-0000-4000-8000-000000000901
         provider: claude
+        workspaceId: "${mainWorkspaceId}"
       expect: {status: 201}
   - post:
       action: thread.rename
@@ -32,9 +41,10 @@ when:
         id: 7a120000-0000-4000-8000-000000000901
         title: feature search
       expect: {status: 204}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a120000-0000-4000-8000-000000000901, /data/title: feature search}}
   - surface: shell
     key: mod+f
   - surface: shell
     type: feature
 then:
-  - shell: {id: "tree:7a120000-0000-4000-8000-000000000901", text: feature search}
+  - shell: {id: "tree:7a120000-0000-4000-8000-000000000901", text: feature search, deadline: 20s}
