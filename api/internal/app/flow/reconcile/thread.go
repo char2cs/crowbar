@@ -2,7 +2,6 @@ package reconcile
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -22,7 +21,6 @@ func (r *Reconcile) settleDeletedThread(
 	return errors.Join(
 		r.cancelOperationsOf(ctx, fact.Target),
 		r.dropDecorations(ctx, fact.Space, threadKind, fact.Target),
-		r.noteDeletedThread(fact),
 	)
 }
 
@@ -66,19 +64,5 @@ func (r *Reconcile) dropDecorations(
 	if err := r.decorations.DeleteTarget(ctx, space, kind, id); err != nil {
 		return fmt.Errorf("reconcile: delete decorations of %s %s: %w", kind, id, err)
 	}
-	return nil
-}
-
-func (r *Reconcile) noteDeletedThread(
-	fact event.Fact,
-) error {
-	var payload threadPayload
-	if err := json.Unmarshal(fact.Payload, &payload); err != nil {
-		return fmt.Errorf("reconcile: thread %s: payload: %w", fact.Target, err)
-	}
-	if payload.Folder == "" || len(r.terminals.ListSessionsForThread(fact.Target)) == 0 {
-		return nil
-	}
-	r.deleted.note(payload.Folder, fact.Target)
 	return nil
 }

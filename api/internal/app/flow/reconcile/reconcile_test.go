@@ -219,24 +219,6 @@ func (f *fakeDecorations) CloseSpace(
 	return f.closeErr
 }
 
-type fakeTerminals struct {
-	sessions map[string][]string
-	killed   []string
-}
-
-func (f *fakeTerminals) ListSessionsForThread(
-	threadID string,
-) []string {
-	return f.sessions[threadID]
-}
-
-func (f *fakeTerminals) KillForThread(
-	_ context.Context,
-	threadID string,
-) {
-	f.killed = append(f.killed, threadID)
-}
-
 type rig struct {
 	bus         *fakeBus
 	operations  *fakeOperations
@@ -244,7 +226,6 @@ type rig struct {
 	threads     *fakeThreads
 	paths       *fakePaths
 	decorations *fakeDecorations
-	terminals   *fakeTerminals
 	flow        *reconcile.Reconcile
 }
 
@@ -262,7 +243,6 @@ func newRig(
 		threads:     &fakeThreads{held: map[string]agent.Thread{}},
 		paths:       &fakePaths{present: map[string]bool{}},
 		decorations: &fakeDecorations{},
-		terminals:   &fakeTerminals{sessions: map[string][]string{}},
 	}
 	r.flow = reconcile.New(
 		r.bus,
@@ -274,7 +254,6 @@ func newRig(
 		r.paths,
 		r.operations,
 		r.decorations,
-		r.terminals,
 	)
 	require.NoError(t, r.flow.Start(t.Context()))
 	return r
@@ -322,7 +301,7 @@ func TestStart(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			bus := &fakeBus{err: tc.busErr}
-			flow := reconcile.New(bus, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+			flow := reconcile.New(bus, nil, nil, nil, nil, nil, nil, nil, nil)
 
 			err := flow.Start(t.Context())
 
@@ -340,5 +319,4 @@ func TestUnrelatedFactsTouchNothing(t *testing.T) {
 	assert.Empty(t, r.operations.cancelled)
 	assert.Empty(t, r.decorations.deleted)
 	assert.Empty(t, r.folders.detached)
-	assert.Empty(t, r.terminals.killed)
 }

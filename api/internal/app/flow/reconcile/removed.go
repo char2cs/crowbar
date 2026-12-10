@@ -11,9 +11,6 @@ func (r *Reconcile) settleRemovedFolder(
 	ctx context.Context,
 	fact event.Fact,
 ) error {
-	for _, thread := range r.deleted.take(fact.Target) {
-		r.terminals.KillForThread(ctx, thread)
-	}
 	return r.dropDecorations(ctx, fact.Space, folderKind, fact.Target)
 }
 

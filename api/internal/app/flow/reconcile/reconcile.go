@@ -19,8 +19,6 @@ type Reconcile struct {
 	paths           PathStat
 	threadOps       ThreadOperations
 	decorations     RemovedDecorations
-	terminals       RemovedTerminals
-	deleted         *removedThreads
 
 	reactions map[event.Name]func(ctx context.Context, fact event.Fact) error
 }
@@ -35,7 +33,6 @@ func New(
 	paths PathStat,
 	threadOps ThreadOperations,
 	decorations RemovedDecorations,
-	terminals RemovedTerminals,
 ) (
 	r *Reconcile,
 ) {
@@ -49,8 +46,6 @@ func New(
 		paths:           paths,
 		threadOps:       threadOps,
 		decorations:     decorations,
-		terminals:       terminals,
-		deleted:         newRemovedThreads(),
 	}
 	r.reactions = map[event.Name]func(ctx context.Context, fact event.Fact) error{
 		event.OperationLapsed: r.applyLapse,

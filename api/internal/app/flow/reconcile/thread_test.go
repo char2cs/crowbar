@@ -12,12 +12,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-func threadDeleted(
-	id string,
-	folder string,
-) event.Fact {
-	payload := `{"folder":"` + folder + `"}`
-	return event.Fact{Name: event.ThreadDeleted, Target: id, Space: spaceID, Payload: []byte(payload)}
+func threadDeleted() event.Fact {
+	return event.Fact{Name: event.ThreadDeleted, Target: "t1", Space: spaceID}
 }
 
 func TestThreadDeletedCancelsItsOpenOperations(t *testing.T) {
@@ -30,7 +26,7 @@ func TestThreadDeletedCancelsItsOpenOperations(t *testing.T) {
 		{ID: "none", State: domainoperation.Running},
 	}
 
-	require.NoError(t, r.deliver(t, threadDeleted("t1", "")))
+	require.NoError(t, r.deliver(t, threadDeleted()))
 
 	assert.Equal(t, []string{"create", "owner"}, r.operations.cancelled)
 	assert.Equal(t, []string{spaceID + "/thread/t1"}, r.decorations.deleted)
@@ -41,30 +37,28 @@ func TestThreadDeletedToleratesAnOperationSettledMeanwhile(t *testing.T) {
 	r.operations.held = []domainoperation.Operation{{ID: "create", Thread: "t1", State: domainoperation.Running}}
 	r.operations.cancelErr = map[string]error{"create": problem.ErrConflict}
 
-	assert.NoError(t, r.deliver(t, threadDeleted("t1", "")))
+	assert.NoError(t, r.deliver(t, threadDeleted()))
 }
 
 func TestThreadDeletedReportsFailures(t *testing.T) {
 	boom := errors.New("boom")
 	tests := []struct {
 		name  string
-		fact  event.Fact
 		setup func(r *rig)
 	}{
-		{name: "operation list", fact: threadDeleted("t1", ""), setup: func(r *rig) { r.operations.snapshotErr = boom }},
-		{name: "operation cancel", fact: threadDeleted("t1", ""), setup: func(r *rig) {
+		{name: "operation list", setup: func(r *rig) { r.operations.snapshotErr = boom }},
+		{name: "operation cancel", setup: func(r *rig) {
 			r.operations.held = []domainoperation.Operation{{ID: "create", Thread: "t1", State: domainoperation.Running}}
 			r.operations.cancelErr = map[string]error{"create": boom}
 		}},
-		{name: "decoration delete", fact: threadDeleted("t1", ""), setup: func(r *rig) { r.decorations.deleteErr = boom }},
-		{name: "bad payload", fact: event.Fact{Name: event.ThreadDeleted, Target: "t1", Payload: []byte("{")}, setup: func(*rig) {}},
+		{name: "decoration delete", setup: func(r *rig) { r.decorations.deleteErr = boom }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig(t, treeOf())
 			tc.setup(&r)
 
-			assert.Error(t, r.deliver(t, tc.fact))
+			assert.Error(t, r.deliver(t, threadDeleted()))
 		})
 	}
 }

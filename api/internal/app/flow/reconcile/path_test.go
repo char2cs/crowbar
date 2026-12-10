@@ -80,7 +80,7 @@ func TestDetachWhenPathIsGone(t *testing.T) {
 
 func TestDetachWhenPathIsGoneReportsSpaceListFailure(t *testing.T) {
 	bus := &fakeBus{}
-	flow := reconcile.New(bus, fakeSpaces{err: errors.New("boom")}, nil, nil, nil, nil, nil, nil, nil, nil)
+	flow := reconcile.New(bus, fakeSpaces{err: errors.New("boom")}, nil, nil, nil, nil, nil, nil, nil)
 	require.NoError(t, flow.Start(t.Context()))
 
 	assert.Error(t, bus.handler(t.Context(), fsFact("wt")))
