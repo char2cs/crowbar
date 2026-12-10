@@ -1,7 +1,5 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
 import {
-  addPromptStash,
-  createPromptStash,
   loadPromptStashes,
   promptStashesSnapshot,
   savePromptStashes,
@@ -62,7 +60,7 @@ export function useComposerDraft({ wsId, chatId, providerId, catalogActive, hist
   const restoreStash = (item: PromptStash) => {
     if (read().trim()) {
       setStashPickerOpen(false)
-      setError('Stash or clear the current draft before restoring another one.')
+      setError('Clear the current draft before restoring a stashed one.')
       return
     }
     const remaining = loadPromptStashes(wsId, chatId).filter(
@@ -78,26 +76,7 @@ export function useComposerDraft({ wsId, chatId, providerId, catalogActive, hist
     history.reset()
   }
 
-  const stashOrRestore = (markdown: string) => {
-    if (markdown.trim()) {
-      const item = createPromptStash(markdown)
-      if (!item) {
-        setError('This draft is too large to stash.')
-        return
-      }
-      const next = addPromptStash(loadPromptStashes(wsId, chatId), item)
-      if (!savePromptStashes(wsId, chatId, next)) {
-        setError('Could not save this prompt stash. The current draft was not changed.')
-        return
-      }
-      setStashPickerOpen(false)
-      clear()
-      setError('')
-      slash.reset()
-      history.reset()
-      return
-    }
-    if (stashes.length === 0) return
+  const openStashes = () => {
     if (stashes.length === 1) {
       restoreStash(stashes[0])
       return
@@ -121,7 +100,7 @@ export function useComposerDraft({ wsId, chatId, providerId, catalogActive, hist
     stashPickerOpen,
     closeStashPicker: () => setStashPickerOpen(false),
     restoreStash,
-    stashOrRestore,
+    openStashes,
     error,
     setError,
   }

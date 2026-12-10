@@ -77,6 +77,20 @@ describe('ComposerPlusButton on a desktop', () => {
     if (arg) expect(props[action]).toHaveBeenCalledWith(arg)
   })
 
+  it('offers stashed prompts only when there are some, and restores them on click', async () => {
+    const user = userEvent.setup()
+    const { props, unmount } = draw({ onRestoreStash: vi.fn() })
+    await user.click(screen.getByRole('button', { name: /add to this message/i }))
+    await user.click(await screen.findByRole('menuitem', { name: /restore stash/i }))
+    expect(props.onRestoreStash).toHaveBeenCalledTimes(1)
+    unmount()
+
+    draw()
+    await user.click(screen.getByRole('button', { name: /add to this message/i }))
+    await screen.findByRole('menuitem', { name: /new drawing/i })
+    expect(screen.queryByRole('menuitem', { name: /restore stash/i })).toBeNull()
+  })
+
   it('hands the clipboard image to the composer as a file', async () => {
     const png = new Blob(['x'], { type: 'image/png' })
     const read = vi.fn(async () => [{ types: ['image/png'], getType: async () => png }])

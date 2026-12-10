@@ -1,4 +1,3 @@
-import { IS_MAC } from '@/utils/platform'
 import { nanoid } from 'nanoid'
 import { readLocal, removeLocal, writeLocal } from '@/lib/local-storage'
 
@@ -177,20 +176,4 @@ export function stashPrompt(wsId: string, chatId: string, markdown: string): boo
   const item = createPromptStash(markdown)
   if (!item) return false
   return savePromptStashes(wsId, chatId, addPromptStash(loadPromptStashes(wsId, chatId), item))
-}
-
-interface StashShortcutEvent {
-  key: string
-  metaKey: boolean
-  ctrlKey: boolean
-  shiftKey: boolean
-  altKey: boolean
-  repeat: boolean
-}
-
-export function matchesPromptStashShortcut(event: StashShortcutEvent, macOS = IS_MAC): boolean {
-  const modifier = macOS ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
-  return (
-    modifier && !event.shiftKey && !event.altKey && !event.repeat && event.key.toLowerCase() === 's'
-  )
 }

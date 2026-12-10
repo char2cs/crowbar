@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { delta, ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledger-rows'
 import * as commands from '@/features/agent/api/agent-chat-commands'
@@ -6,6 +7,10 @@ import * as uploadApi from '@/features/agent/api/upload-chat-attachment'
 import { deliverShellFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { useDraftSendingStore } from '@/components/layout/draft-thread'
 import { writeDraft } from '@/features/agent/composer/lib/draft-persistence'
+import {
+  loadPromptStashes,
+  stashPrompt,
+} from '@/features/agent/composer/lib/prompt-stash-persistence'
 import * as reads from '@/features/agent/api/agent-chat-reads'
 import * as serialization from '@/features/agent/composer/plate/chat-composer-serialization'
 import * as transcriptModule from '@/features/agent/transcript/agent-transcript'
@@ -294,6 +299,39 @@ describe('AgentChatView one composer', () => {
     expect(screen.getAllByRole('textbox')).toEqual([box()])
     expect(box()).toBe(editable)
     expect(markdown()).toBe('')
+  })
+
+  it.each([{ metaKey: true }, { ctrlKey: true }])(
+    'keeps a long draft when Save (%o) is pressed out of habit',
+    async (modifier) => {
+      seedFeed('c1', [])
+      draw('c1')
+
+      await type('a long draft I must not lose', DOCUMENT)
+      await press('s', DOCUMENT, modifier)
+
+      expect(markdown()).toContain('a long draft I must not lose')
+      expect(loadPromptStashes('w1', 'c1')).toEqual([])
+    },
+  )
+
+  it('restores a stashed prompt from the + menu, and only offers it when there is one', async () => {
+    const user = userEvent.setup()
+    seedFeed('c1', [])
+    const view = draw('c1')
+    await user.click(screen.getByRole('button', { name: /add to this message/i }))
+    await screen.findByRole('menuitem', { name: /new drawing/i })
+    expect(screen.queryByRole('menuitem', { name: /restore stash/i })).toBeNull()
+    await user.keyboard('{Escape}')
+    view.unmount()
+
+    stashPrompt('w1', 'c1', 'a stashed prompt')
+    draw('c1')
+    await user.click(screen.getByRole('button', { name: /add to this message/i }))
+    await user.click(await screen.findByRole('menuitem', { name: /restore stash/i }))
+
+    await waitFor(() => expect(markdown()).toContain('a stashed prompt'))
+    expect(loadPromptStashes('w1', 'c1')).toEqual([])
   })
 
   it('attaches a host file dropped on the transcript, outlining the whole chat while it hovers', async () => {

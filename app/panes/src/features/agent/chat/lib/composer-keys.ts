@@ -1,6 +1,5 @@
 import type { KeyboardEvent } from 'react'
 import type { PickerItem } from '@/features/agent/composer/composer-slash-picker'
-import { matchesPromptStashShortcut } from '@/features/agent/composer/lib/prompt-stash-persistence'
 import type {
   CaretEdges,
   ComposerShape,
@@ -24,7 +23,6 @@ interface ComposerKeyTargets {
   canStop: boolean
   stop: () => void
   retract: () => boolean
-  stashOrRestore: (markdown: string) => void
   selectSlashItem: (item: PickerItem) => void
   send: (markdown: string) => void
   enterSends: boolean
@@ -40,12 +38,6 @@ export function handleComposerKey(
 ) {
   if (isImeKey(event.nativeEvent)) return
   const { slash } = targets
-  if (matchesPromptStashShortcut(event)) {
-    event.preventDefault()
-    event.stopPropagation()
-    targets.stashOrRestore(readMarkdown())
-    return
-  }
   if (event.key === 'Escape') {
     if (slash.open) slash.close()
     else if (!shape.empty || !targets.retract()) {

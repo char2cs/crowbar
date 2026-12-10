@@ -2,6 +2,7 @@ import { Fragment, useRef, useState, type ChangeEvent, type ReactElement } from 
 import {
   AtIcon,
   CameraIcon,
+  ArrowCounterClockwiseIcon,
   ClipboardTextIcon,
   ImagesIcon,
   PaperclipIcon,
@@ -34,6 +35,7 @@ interface ComposerPlusButtonProps {
   onFiles: (files: File[]) => void
   onMentionFile: () => void
   onStartCommand: () => void
+  onRestoreStash?: () => void
 }
 
 interface PlusItem {
@@ -53,6 +55,7 @@ export function ComposerPlusButton({
   onFiles,
   onMentionFile,
   onStartCommand,
+  onRestoreStash,
 }: ComposerPlusButtonProps) {
   const [open, setOpen] = useState(false)
   const photosRef = useRef<HTMLInputElement>(null)
@@ -136,6 +139,17 @@ export function ComposerPlusButton({
       hint: '/',
       run: onStartCommand,
     },
+    ...(onRestoreStash
+      ? [
+          {
+            id: 'restore-stash',
+            label: 'Restore stash…',
+            icon: <ArrowCounterClockwiseIcon size={16} />,
+            divider: true,
+            run: onRestoreStash,
+          },
+        ]
+      : []),
   ]
 
   const nativeItems = items.flatMap((item) =>
