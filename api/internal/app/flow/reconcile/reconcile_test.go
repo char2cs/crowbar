@@ -1,0 +1,322 @@
+package reconcile_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
+)
+
+const (
+	spaceID  = "s1"
+	gitOwner = "git"
+)
+
+type fakeBus struct {
+	handler func(ctx context.Context, fact event.Fact) error
+	err     error
+}
+
+func (f *fakeBus) Subscribe(
+	_ context.Context,
+	_ string,
+	_ map[string]int64,
+	handler func(ctx context.Context, fact event.Fact) error,
+) error {
+	f.handler = handler
+	return f.err
+}
+
+type fakeSpaces struct {
+	ids []string
+	err error
+}
+
+func (f fakeSpaces) List(
+	context.Context,
+) (
+	held []space.Space,
+	err error,
+) {
+	for _, id := range f.ids {
+		held = append(held, space.Space{ID: id})
+	}
+	return held, f.err
+}
+
+type fakeOperations struct {
+	held        []domainoperation.Operation
+	getErr      error
+	snapshotErr error
+	cancelErr   map[string]error
+	cancelled   []string
+}
+
+func (f *fakeOperations) Get(
+	_ context.Context,
+	id string,
+) (
+	*domainoperation.Operation,
+	error,
+) {
+	for _, op := range f.held {
+		if op.ID == id {
+			return &op, f.getErr
+		}
+	}
+	return nil, f.getErr
+}
+
+func (f *fakeOperations) Snapshot(
+	context.Context,
+) (
+	[]domainoperation.Operation,
+	error,
+) {
+	return f.held, f.snapshotErr
+}
+
+func (f *fakeOperations) Cancel(
+	_ context.Context,
+	id string,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	f.cancelled = append(f.cancelled, id)
+	return domainoperation.Operation{ID: id}, f.cancelErr[id]
+}
+
+type fakeFolders struct {
+	trees     map[string]domainfolder.Tree
+	treeErr   error
+	upsertErr error
+	detachErr error
+	upserts   []folder.OwnerUpsert
+	detached  []string
+}
+
+func (f *fakeFolders) Tree(
+	_ context.Context,
+	space string,
+) (
+	folder.Snapshot,
+	error,
+) {
+	return folder.Snapshot{Tree: f.trees[space]}, f.treeErr
+}
+
+func (f *fakeFolders) Upsert(
+	_ context.Context,
+	cmd folder.OwnerUpsert,
+) (
+	domainfolder.Tree,
+	error,
+) {
+	f.upserts = append(f.upserts, cmd)
+	return domainfolder.Tree{}, f.upsertErr
+}
+
+func (f *fakeFolders) Detach(
+	_ context.Context,
+	_ string,
+	id string,
+) (
+	domainfolder.Tree,
+	error,
+) {
+	f.detached = append(f.detached, id)
+	return domainfolder.Tree{}, f.detachErr
+}
+
+type fakeThreads struct {
+	held    map[string]agent.Thread
+	getErr  error
+	failErr error
+	failed  map[string]string
+}
+
+func (f *fakeThreads) Get(
+	_ context.Context,
+	id string,
+) (
+	agent.Thread,
+	error,
+) {
+	if f.getErr != nil {
+		return agent.Thread{}, f.getErr
+	}
+	held, found := f.held[id]
+	if !found {
+		return agent.Thread{}, problem.ErrNotFound
+	}
+	return held, nil
+}
+
+func (f *fakeThreads) Fail(
+	_ context.Context,
+	id string,
+	reason string,
+) (
+	agent.Thread,
+	error,
+) {
+	if f.failed == nil {
+		f.failed = map[string]string{}
+	}
+	f.failed[id] = reason
+	return agent.Thread{ID: id}, f.failErr
+}
+
+type fakePaths struct {
+	present map[string]bool
+	err     error
+}
+
+func (f *fakePaths) Exists(
+	path string,
+) (
+	bool,
+	error,
+) {
+	return f.present[path], f.err
+}
+
+type fakeDecorations struct {
+	deleted   []string
+	closed    []string
+	deleteErr error
+	closeErr  error
+}
+
+func (f *fakeDecorations) DeleteTarget(
+	_ context.Context,
+	space string,
+	kind string,
+	id string,
+) error {
+	f.deleted = append(f.deleted, space+"/"+kind+"/"+id)
+	return f.deleteErr
+}
+
+func (f *fakeDecorations) CloseSpace(
+	_ context.Context,
+	space string,
+) error {
+	f.closed = append(f.closed, space)
+	return f.closeErr
+}
+
+type rig struct {
+	bus         *fakeBus
+	operations  *fakeOperations
+	folders     *fakeFolders
+	threads     *fakeThreads
+	paths       *fakePaths
+	decorations *fakeDecorations
+	flow        *reconcile.Reconcile
+}
+
+func newRig(
+	t *testing.T,
+	tree domainfolder.Tree,
+) (
+	r rig,
+) {
+	t.Helper()
+	r = rig{
+		bus:         &fakeBus{},
+		operations:  &fakeOperations{},
+		folders:     &fakeFolders{trees: map[string]domainfolder.Tree{spaceID: tree}},
+		threads:     &fakeThreads{held: map[string]agent.Thread{}},
+		paths:       &fakePaths{present: map[string]bool{}},
+		decorations: &fakeDecorations{},
+	}
+	r.flow = reconcile.New(
+		r.bus,
+		fakeSpaces{ids: []string{spaceID}},
+		r.operations,
+		r.folders,
+		r.threads,
+		r.folders,
+		r.paths,
+		r.operations,
+		r.decorations,
+	)
+	require.NoError(t, r.flow.Start(t.Context()))
+	return r
+}
+
+func (r rig) deliver(
+	t *testing.T,
+	fact event.Fact,
+) error {
+	t.Helper()
+	return r.bus.handler(t.Context(), fact)
+}
+
+func ownedFolder(
+	t *testing.T,
+	id string,
+	path string,
+	state domainfolder.State,
+) domainfolder.Folder {
+	t.Helper()
+	owner := domainfolder.ExtensionOwner(domain.ExtensionID(gitOwner))
+	made, err := domainfolder.New(id, spaceID, owner, id+"-key")
+	require.NoError(t, err)
+	made.Path = path
+	made.State = state
+	made.Rev = 3
+	return made
+}
+
+func treeOf(
+	folders ...domainfolder.Folder,
+) domainfolder.Tree {
+	return domainfolder.Load(spaceID, folders, nil)
+}
+
+func TestStart(t *testing.T) {
+	tests := []struct {
+		name    string
+		busErr  error
+		wantErr bool
+	}{
+		{name: "subscribes to the bus"},
+		{name: "a refused subscription is reported", busErr: errors.New("closed"), wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			bus := &fakeBus{err: tc.busErr}
+			flow := reconcile.New(bus, nil, nil, nil, nil, nil, nil, nil, nil)
+
+			err := flow.Start(t.Context())
+
+			assert.Equal(t, tc.wantErr, err != nil)
+			assert.NotNil(t, bus.handler)
+		})
+	}
+}
+
+func TestUnrelatedFactsTouchNothing(t *testing.T) {
+	r := newRig(t, treeOf())
+
+	require.NoError(t, r.deliver(t, event.Fact{Name: event.ThreadCreated, Target: "t1", Space: spaceID}))
+
+	assert.Empty(t, r.operations.cancelled)
+	assert.Empty(t, r.decorations.deleted)
+	assert.Empty(t, r.folders.detached)
+}
