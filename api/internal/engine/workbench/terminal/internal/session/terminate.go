@@ -20,8 +20,8 @@ func (s *Session) closeLive() {
 	if s.ptmx == nil {
 		return
 	}
-	closePTY(s.ptmx)
 	s.killChild()
+	closePTY(s.ptmx)
 	s.ptmx = nil
 }
 

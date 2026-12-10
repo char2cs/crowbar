@@ -3,8 +3,6 @@ package session
 import (
 	"fmt"
 	"image/color"
-
-	"github.com/creack/pty"
 )
 
 const (
@@ -127,7 +125,7 @@ func (s *Session) Resize(
 	if s.ptmx == nil {
 		return fmt.Errorf("session: resize: session not live")
 	}
-	if err := pty.Setsize(s.ptmx, &pty.Winsize{Cols: cols, Rows: rows}); err != nil {
+	if err := setWinsize(s.ptmx, cols, rows); err != nil {
 		return fmt.Errorf("session: resize: %w", err)
 	}
 	if int(cols) == s.cols && int(rows) == s.rows {

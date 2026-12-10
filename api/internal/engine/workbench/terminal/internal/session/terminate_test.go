@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"strconv"
 	"syscall"
 	"testing"
 	"time"
@@ -39,6 +40,34 @@ func TestKill(t *testing.T) {
 		s.Kill()
 
 		<-s.Done()
+	})
+
+	t.Run("returns while a detached process still holds the terminal", func(t *testing.T) {
+		s, err := newTestSession(t, "sid-kill-holder", t.TempDir())
+		require.NoError(t, err)
+		ch, err := s.Attach()
+		require.NoError(t, err)
+		require.NoError(t, s.Write([]byte("setsid sleep 9999 & echo HOLDER-$!\n")))
+		holderRe := regexp.MustCompile(`HOLDER-([0-9]+)`)
+		var seen string
+		for holderRe.FindStringSubmatch(seen) == nil {
+			seen += collectUntilAny(t, ch)
+		}
+		holder, err := strconv.Atoi(holderRe.FindStringSubmatch(seen)[1])
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = syscall.Kill(holder, syscall.SIGKILL) })
+
+		killed := make(chan struct{})
+		go func() {
+			s.Kill()
+			close(killed)
+		}()
+
+		select {
+		case <-killed:
+		case <-time.After(10 * time.Second):
+			require.FailNow(t, "Kill blocked on a process that outlived the shell")
+		}
 	})
 }
 

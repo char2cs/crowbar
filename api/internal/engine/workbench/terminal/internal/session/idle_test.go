@@ -22,7 +22,7 @@ func TestIsIdleLocked(t *testing.T) {
 	boom := errors.New("boom")
 	tests := []struct {
 		name       string
-		foreground func(uintptr) (int, error)
+		foreground func(*os.File) (int, error)
 		group      func(int) (int, error)
 		want       bool
 	}{

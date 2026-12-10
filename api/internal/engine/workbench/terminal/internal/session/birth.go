@@ -100,20 +100,30 @@ func startPTY(
 	*os.File,
 	error,
 ) {
-	ptmx, err := pty.Start(cmd)
+	blocking, err := pty.Start(cmd)
 	if err != nil {
 		return nil, fmt.Errorf("session: pty start: %w", err)
 	}
-	size := &pty.Winsize{Cols: winDim(cols), Rows: winDim(rows)}
-	if err := pty.Setsize(ptmx, size); err != nil {
+	ptmx, err := pollablePTY(blocking)
+	if err != nil {
+		return nil, abortStart(cmd, err)
+	}
+	if err := setWinsize(ptmx, winDim(cols), winDim(rows)); err != nil {
 		closePTY(ptmx)
-		killErr := killSignal(cmd.Process)
-		if killErr == nil {
-			reap(cmd)
-		}
-		return nil, errors.Join(fmt.Errorf("session: size pty: %w", err), killErr)
+		return nil, abortStart(cmd, err)
 	}
 	return ptmx, nil
+}
+
+func abortStart(
+	cmd *exec.Cmd,
+	cause error,
+) error {
+	killErr := killSignal(cmd.Process)
+	if killErr == nil {
+		reap(cmd)
+	}
+	return errors.Join(fmt.Errorf("session: size pty: %w", cause), killErr)
 }
 
 func (s *Session) startResponseSink(

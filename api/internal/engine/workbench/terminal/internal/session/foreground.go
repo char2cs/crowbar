@@ -21,7 +21,7 @@ func (s *Session) foregroundGroups() (
 	shell int,
 	ok bool,
 ) {
-	foreground, err := s.foregroundPgid(s.ptmx.Fd())
+	foreground, err := s.foregroundPgid(s.ptmx)
 	if err != nil {
 		return 0, 0, false
 	}

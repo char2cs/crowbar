@@ -628,8 +628,8 @@ func fixedGroup(
 func fixedForeground(
 	pgid int,
 	err error,
-) func(uintptr) (int, error) {
-	return func(uintptr) (
+) func(*os.File) (int, error) {
+	return func(*os.File) (
 		int,
 		error,
 	) {

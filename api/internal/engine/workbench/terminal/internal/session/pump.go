@@ -84,7 +84,7 @@ func (s *Session) logReadEnd(
 func isNormalPTYClose(
 	err error,
 ) bool {
-	if errors.Is(err, io.EOF) {
+	if errors.Is(err, io.EOF) || errors.Is(err, os.ErrClosed) {
 		return true
 	}
 	var errno syscall.Errno

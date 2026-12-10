@@ -39,7 +39,7 @@ type Session struct {
 	lastForegroundPgid     int
 	lastFgSampleAt         time.Time
 	sampleForegroundLocked func()
-	foregroundPgid         func(fd uintptr) (int, error)
+	foregroundPgid         func(ptmx *os.File) (int, error)
 	pgidOf                 func(pid int) (int, error)
 	now                    func() time.Time
 	pumpNotify             chan struct{}

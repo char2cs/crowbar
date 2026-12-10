@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -22,6 +23,7 @@ func TestIsNormalPTYClose(t *testing.T) {
 		want bool
 	}{
 		{name: "eof", err: io.EOF, want: true},
+		{name: "closed file", err: os.ErrClosed, want: true},
 		{name: "eio", err: syscall.EIO, want: true},
 		{name: "wrapped eio", err: fmt.Errorf("pty: %w", syscall.EIO), want: true},
 		{name: "other error", err: errors.New("unexpected error"), want: false},

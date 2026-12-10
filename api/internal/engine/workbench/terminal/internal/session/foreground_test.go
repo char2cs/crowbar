@@ -2,6 +2,7 @@ package session
 
 import (
 	"errors"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -20,7 +21,7 @@ func TestCheckForegroundResetLocked(t *testing.T) {
 	boom := errors.New("boom")
 	tests := []struct {
 		name       string
-		foreground func(uintptr) (int, error)
+		foreground func(*os.File) (int, error)
 		group      func(int) (int, error)
 		lastPgid   int
 		wantResets int
