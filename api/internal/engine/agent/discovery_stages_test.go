@@ -24,5 +24,5 @@ func TestDiscoveryStages_InventoryServesTheDeclaredModelsOfAStaticDescriptor(t *
 	d := &descriptor.Descriptor{ID: "bare", Model: &descriptor.ModelSpec{Available: []string{"a", "b"}}}
 
 	assert.Equal(t, []string{"a", "b"}, agent.StagesOf(w.agent).Inventory.Models(d))
-	assert.NotNil(t, agent.StagesOf(w.agent).Discovery)
+	assert.Empty(t, agent.StagesOf(w.agent).Discovery.Models("bare"))
 }

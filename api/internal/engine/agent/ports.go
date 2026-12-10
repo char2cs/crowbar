@@ -21,6 +21,13 @@ type Ports struct {
 	PlacementTree       port.PlacementTree
 	PlacementFolders    port.PlacementFolders
 	Ledger              port.Ledger
+	LedgerReader        port.LedgerReader
+	LedgerSweep         port.LedgerSweep
+	LedgerOwners        port.LedgerOwners
+	LedgerWindow        port.LedgerWindow
+	LedgerDeadLetters   port.LedgerDeadLetters
+	Operations          port.Operations
+	Terminal            port.Terminal
 	TerminalScreen      port.TerminalScreen
 	Paths               port.Paths
 	BinPath             port.BinPath
@@ -28,9 +35,17 @@ type Ports struct {
 	Servers             port.Servers
 	MCPTools            port.MCPTools
 	Blobs               port.Blobs
+	BlobNaming          port.BlobNaming
+	PromptTexts         port.PromptTexts
+	HandoffTexts        port.HandoffTexts
 	HTTP                *http.Client
 	ProviderPreferences port.ProviderPreferences
 	ManifestFetch       port.Store[domain.AgentModelManifestFetch, string]
 	PermissionDefaults  port.Store[domain.AgentPermissionDefault, string]
+	ChatTelemetry       port.ChatTelemetry
+	DaemonHost          string
+	CrowbarBin          string
+	NoAPITransport      bool
+	AnswerAfter         func(time.Duration) <-chan time.Time
 	Now                 func() time.Time
 }

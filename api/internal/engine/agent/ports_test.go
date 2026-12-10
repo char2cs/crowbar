@@ -8,7 +8,9 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 type fakeScreen struct {
@@ -229,4 +231,272 @@ func (m *memoryManifest) Delete(
 	defer m.mu.Unlock()
 	m.row = nil
 	return nil
+}
+
+type fakeTerminal struct {
+	mu       sync.Mutex
+	created  [][]string
+	written  map[string][]byte
+	exits    map[string]func(code int, screen string)
+	sessions int
+}
+
+func (t *fakeTerminal) CreateCommand(
+	_ context.Context,
+	_ string,
+	_ string,
+	argv []string,
+	_ []string,
+	onExit func(code int, screen string),
+) (
+	string,
+	error,
+) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.sessions++
+	id := fmt.Sprintf("session-%d", t.sessions)
+	t.created = append(t.created, argv)
+	if t.exits == nil {
+		t.exits = map[string]func(code int, screen string){}
+	}
+	t.exits[id] = onExit
+	return id, nil
+}
+
+func (t *fakeTerminal) TerminateGraceful(
+	_ context.Context,
+	sessionID string,
+) error {
+	t.mu.Lock()
+	exit := t.exits[sessionID]
+	t.mu.Unlock()
+	if exit != nil {
+		exit(0, "")
+	}
+	return nil
+}
+
+func (t *fakeTerminal) Write(
+	_ context.Context,
+	sessionID string,
+	data []byte,
+) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.written == nil {
+		t.written = map[string][]byte{}
+	}
+	t.written[sessionID] = append(t.written[sessionID], data...)
+	return nil
+}
+
+func (t *fakeTerminal) wrote(
+	sessionID string,
+) string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return string(t.written[sessionID])
+}
+
+type fakeLedgerOwners struct{}
+
+func (fakeLedgerOwners) SessionOwner(
+	context.Context,
+	string,
+	string,
+) (
+	string,
+	bool,
+	error,
+) {
+	return "", false, nil
+}
+
+func (fakeLedgerOwners) RelayOwner(
+	context.Context,
+	string,
+) (
+	string,
+	bool,
+	error,
+) {
+	return "", false, nil
+}
+
+func (fakeLedgerOwners) RunnerStart(
+	context.Context,
+	string,
+) (
+	string,
+	ledger.RunnerStarted,
+	bool,
+	error,
+) {
+	return "", ledger.RunnerStarted{}, false, nil
+}
+
+type fakeLedgerSweep struct{}
+
+func (fakeLedgerSweep) OpenChats(
+	context.Context,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
+}
+
+func (fakeLedgerSweep) CompactingChats(
+	context.Context,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
+}
+
+func (fakeLedgerSweep) Forget(
+	context.Context,
+	string,
+) error {
+	return nil
+}
+
+type fakeLedgerWindow struct{}
+
+func (fakeLedgerWindow) Window(
+	context.Context,
+	string,
+	model.WindowSpec,
+	[]string,
+) (
+	int64,
+	error,
+) {
+	return 0, nil
+}
+
+type fakeDeadLetters struct {
+	mu      sync.Mutex
+	letters []port.DeadLetter
+}
+
+func (d *fakeDeadLetters) DeadLetter(
+	_ context.Context,
+	letter port.DeadLetter,
+) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.letters = append(d.letters, letter)
+	return nil
+}
+
+func (d *fakeDeadLetters) DeadLetterCount(
+	context.Context,
+	...string,
+) (
+	int,
+	error,
+) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return len(d.letters), nil
+}
+
+type fakeOperations struct{}
+
+func (fakeOperations) OpenCreates(
+	context.Context,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
+}
+
+type fakeBlobNaming struct{}
+
+func (fakeBlobNaming) Naming() func() {
+	return func() {}
+}
+
+type fakeTexts struct{}
+
+func (fakeTexts) HandoffPointer() string {
+	return "handoff pointer"
+}
+
+func (fakeTexts) CapabilitiesInstruction() string {
+	return "capabilities"
+}
+
+func (fakeTexts) Wrapper() string {
+	return "history"
+}
+
+func (fakeTexts) ResumeWrapper() string {
+	return "since you left"
+}
+
+func (fakeTexts) Lineage() string {
+	return "lineage {lineage}"
+}
+
+type memoryTelemetry struct {
+	mu   sync.Mutex
+	rows map[string]domain.AgentChatTelemetry
+}
+
+func (m *memoryTelemetry) FindByKey(
+	_ context.Context,
+	id string,
+) (
+	*domain.AgentChatTelemetry,
+	error,
+) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	row, ok := m.rows[id]
+	if !ok {
+		return nil, nil
+	}
+	return &row, nil
+}
+
+func (m *memoryTelemetry) Save(
+	_ context.Context,
+	item domain.AgentChatTelemetry,
+) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.rows == nil {
+		m.rows = map[string]domain.AgentChatTelemetry{}
+	}
+	m.rows[item.ChatID] = item
+	return nil
+}
+
+func (m *memoryTelemetry) Delete(
+	_ context.Context,
+	id string,
+) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.rows, id)
+	return nil
+}
+
+func (m *memoryTelemetry) FindAll(
+	context.Context,
+) (
+	rows []domain.AgentChatTelemetry,
+	err error,
+) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, row := range m.rows {
+		rows = append(rows, row)
+	}
+	return rows, nil
 }

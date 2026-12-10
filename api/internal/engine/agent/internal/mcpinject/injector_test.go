@@ -243,6 +243,19 @@ func TestInjectorMintRunnerTokenIsRevokedWithTheRunner(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnauthorized)
 }
 
+func TestInjectorMintRelayTokenOpensNoServerUntilInjected(t *testing.T) {
+	r := newRig(t, providerHermes, []string{"crw_ext"})
+
+	minted, err := r.injector.MintRelayToken("relay-1")
+	require.NoError(t, err)
+
+	relayID, err := r.injector.VerifyRelay(minted, "crw")
+	require.ErrorIs(t, err, ErrNotFound)
+	require.Empty(t, relayID)
+	_, err = r.injector.VerifyRelay("relay-1.forged", "crw")
+	require.ErrorIs(t, err, ErrUnauthorized)
+}
+
 func requireRunnerServers(
 	t *testing.T,
 	r rig,

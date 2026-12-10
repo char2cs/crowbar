@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
@@ -89,7 +90,7 @@ func TestLockWriterDo(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			writer := transcript.NewLockWriter(tc.store, transcript.NewLocks())
+			writer := transcript.NewLockWriter(tc.store, thread.NewLiveLocks())
 
 			rows, err := writer.Do(t.Context(), "chat-1", tc.decide)
 
@@ -105,7 +106,7 @@ func TestLockWriterDoRefusesAnEndedContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	rows, err := transcript.NewLockWriter(store, transcript.NewLocks()).Do(ctx, "chat-1", noRows)
+	rows, err := transcript.NewLockWriter(store, thread.NewLiveLocks()).Do(ctx, "chat-1", noRows)
 
 	require.ErrorIs(t, err, context.Canceled)
 	assert.Empty(t, rows)

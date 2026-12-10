@@ -4,13 +4,14 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type Agent struct {
-	records *thread.RecordStore
 	stages  *stages
 	threads *Threads
+	stop    context.CancelFunc
 }
 
 func New(
@@ -24,26 +25,13 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}
-	stage := newStages(ports)
-	aggregate := thread.New(thread.CreateDeps{
-		Records:   records,
-		Running:   thread.NewLiveRunning(),
-		Placement: ports.Placement,
-		Ledger:    ports.Ledger,
-		Footers:   ports.PlacementFolders,
-		Roots:     ports.PlacementFolders,
-		Permissions: permissionSettings{
-			defaults:    stage.provider.defaults,
-			descriptors: stage.descriptors,
-			levels:      stage.levels,
-		},
-		Subtree: ports.PlacementTree,
-		Now:     ports.Now,
-	})
+	stage := newStages(ctx, ports, records)
+	background, stop := context.WithCancel(context.WithoutCancel(ctx))
+	stage.termwait.Run(background)
 	return &Agent{
-		records: records,
 		stages:  stage,
-		threads: &Threads{thread: aggregate, records: records},
+		threads: &Threads{thread: stage.thread, records: records},
+		stop:    stop,
 	}, nil
 }
 
@@ -54,6 +42,10 @@ func (a *Agent) Threads() *Threads {
 func (a *Agent) Shutdown(
 	ctx context.Context,
 ) error {
+	a.stop()
+	a.stages.live.table.ExitAll(model.AgentExitDaemonRestart)
+	a.stages.live.background.Stop()
+	a.stages.live.conns.CloseAll()
 	a.stages.discovery.live.Close()
-	return a.records.Shutdown(ctx)
+	return a.stages.records.Shutdown(ctx)
 }
