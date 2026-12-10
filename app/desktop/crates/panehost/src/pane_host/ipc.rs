@@ -68,6 +68,7 @@ impl PaneHost {
                 Ok(vec![HostEvent::BrowserPage { pane, update }])
             },
             HostReport::Browser(_) => Ok(Vec::new()),
+            HostReport::Failed(reason) => self.fail(&pane, reason).map(|()| Vec::new()),
             HostReport::Oversized(bytes) => self.report_oversized(&pane, bytes),
             HostReport::Coalesced => self.report_coalesced(&pane),
         }
@@ -88,6 +89,7 @@ mod tests {
     use protocol::{PaneId, ShellFrame};
     use webview::PageEvent;
 
+    use crate::pane_host::reconcile::PaneDisplay;
     use crate::slot::HostEvent;
     use crate::test_support::{Fixture, fixture, frames_sent, instance};
 
@@ -99,6 +101,26 @@ mod tests {
         let chats = [instance("p1", "core.chat"), instance("p2", "core.chat")];
         f.sync(&chats, &["p1", "p2"], Some("p2"));
         f
+    }
+
+    #[test]
+    fn a_view_that_fails_to_be_created_shows_the_pane_error_state() {
+        let mut f = two_chats_the_second_focused();
+        let view = f.view_of("p1");
+        f.mock
+            .simulate_page(view, PageEvent::Failed("no portal".into()))
+            .unwrap();
+        assert_eq!(f.delivered(), []);
+        assert_eq!(
+            f.host.display(&PaneId::new("p1").unwrap()),
+            PaneDisplay::Error {
+                message: "no portal".into()
+            }
+        );
+        assert_eq!(
+            f.host.display(&PaneId::new("p2").unwrap()),
+            PaneDisplay::Web
+        );
     }
 
     #[test]

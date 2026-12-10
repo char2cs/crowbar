@@ -8,6 +8,7 @@ pub(crate) enum HostReport {
     PointerMoved { x: f64, y: f64 },
     FilesDropped { paths: Vec<PathBuf>, x: f64, y: f64 },
     Browser(PageUpdate),
+    Failed(String),
     Oversized(usize),
     Coalesced,
 }
