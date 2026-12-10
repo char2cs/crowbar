@@ -3,12 +3,56 @@ package agent
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type Threads struct {
 	thread  *thread.Thread
 	records *thread.RecordStore
+	request *lifecycle.MoveRequest
+	cancel  *lifecycle.MoveCancel
+}
+
+func newThreads(
+	stage *stages,
+) *Threads {
+	return &Threads{
+		thread:  stage.thread,
+		records: stage.records,
+		request: stage.moves.request,
+		cancel:  stage.moves.cancel,
+	}
+}
+
+func (t *Threads) Move(
+	ctx context.Context,
+	id string,
+	move ledger.Move,
+) (
+	bool,
+	error,
+) {
+	return t.request.Request(ctx, id, move)
+}
+
+func (t *Threads) CancelMove(
+	ctx context.Context,
+	id string,
+	reason string,
+) error {
+	return t.cancel.Cancel(ctx, id, reason)
+}
+
+func (t *Threads) Start(
+	ctx context.Context,
+	id string,
+) (
+	Thread,
+	error,
+) {
+	return t.thread.Start(ctx, id)
 }
 
 func (t *Threads) Create(

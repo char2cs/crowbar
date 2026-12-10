@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 func (w world) requestMove(
@@ -179,4 +180,38 @@ func TestThreadsSetSurface_SwitchesBetweenChatAndTerminal(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "terminal", got.Surface)
 	require.Error(t, w.agent.Threads().SetSurface(t.Context(), "t1", "bogus"))
+}
+
+func TestThreadsStart_MakesAThreadWithoutAQueuedPromptReady(t *testing.T) {
+	w := newWorld(t)
+	_, err := w.agent.Threads().Create(t.Context(), agent.ThreadSpec{
+		ID: "t1", SpaceID: spaceID, Folder: folderKey, ProviderID: claude, Surface: agent.SurfaceChat,
+	})
+	require.NoError(t, err)
+
+	started, err := w.agent.Threads().Start(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.Equal(t, "ready", started.State)
+}
+
+func TestThreadsMove_RequestsAMoveThatCancelMoveWithdraws(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	order := 3
+	move := ledger.Move{Phase: ledger.MoveRequested, RequestID: requestID, To: targetKey, ParentID: "parent", Order: &order, ToDir: targetDir}
+
+	quiet, err := w.agent.Threads().Move(t.Context(), "t1", move)
+	require.NoError(t, err)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	_, requested := state.PendingMove()
+	require.NoError(t, w.agent.Threads().CancelMove(t.Context(), "t1", "withdrawn"))
+	state, err = w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	_, stillOpen := state.PendingMove()
+
+	assert.True(t, quiet)
+	assert.True(t, requested)
+	assert.False(t, stillOpen)
 }

@@ -8,6 +8,7 @@ import (
 
 type discoveryStages struct {
 	live      *discovery.Discovery
+	manifest  *discovery.ManifestFetch
 	inventory *discovery.Inventory
 	slash     *discovery.SlashProber
 }
@@ -17,12 +18,14 @@ func newDiscoveryStages(
 	probes *spawn.ProbeExecutor,
 ) discoveryStages {
 	paths := discovery.ModelPaths{Select: mapping.Select, Field: mapping.Field}
+	manifest := discovery.NewManifestFetch(ports.ManifestFetch)
 	live := discovery.New(
 		discovery.NewModelProber(probes, paths, discovery.NewManifestHTTPFetcher(ports.HTTP)),
-		discovery.NewManifestFetch(ports.ManifestFetch),
+		manifest,
 	)
 	return discoveryStages{
 		live:      live,
+		manifest:  manifest,
 		inventory: discovery.NewInventory(live),
 		slash:     discovery.NewSlashProber(probes, paths),
 	}

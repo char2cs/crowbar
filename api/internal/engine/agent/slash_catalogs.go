@@ -1,0 +1,79 @@
+package agent
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+)
+
+type slashCatalogs struct {
+	records *thread.RecordStore
+	lookup  descriptorLookup
+	prober  *discovery.SlashProber
+}
+
+func (s slashCatalogs) Of(
+	ctx context.Context,
+	threadID string,
+) (
+	catalog model.SlashCatalog,
+	err error,
+) {
+	record, err := s.records.Get(ctx, threadID)
+	if err != nil {
+		return model.SlashCatalog{}, fmt.Errorf("agent: slash catalog: thread: %w", err)
+	}
+	descriptor, err := s.lookup.Get(ctx, record.ProviderID)
+	if err != nil {
+		return model.SlashCatalog{}, fmt.Errorf("agent: slash catalog: resolve descriptor: %w", err)
+	}
+	catalog, err = s.prober.Probe(ctx, descriptor, model.ProbeOptions{Cwd: record.Cwd, Env: os.Environ()})
+	if s.superseded(ctx, threadID, record.ProviderID) {
+		return model.SlashCatalog{}, ErrSlashSuperseded
+	}
+	if err != nil {
+		return model.SlashCatalog{}, slashError(ctx, err)
+	}
+	return catalog, nil
+}
+
+func (s slashCatalogs) superseded(
+	ctx context.Context,
+	threadID string,
+	providerID string,
+) bool {
+	current, err := s.records.Get(ctx, threadID)
+	return err != nil || current.ProviderID != providerID
+}
+
+func slashError(
+	ctx context.Context,
+	err error,
+) error {
+	switch {
+	case errors.Is(err, context.Canceled) && ctx.Err() != nil:
+		return ctx.Err()
+	case errors.Is(err, context.Canceled):
+		return ErrSlashSuperseded
+	case errors.Is(err, discovery.ErrCatalogUnsupported):
+		return ErrSlashUnsupported
+	case errors.Is(err, discovery.ErrProbeTimeout):
+		return ErrSlashTimeout
+	case errors.Is(err, discovery.ErrProbeCommandUnavailable):
+		return ErrSlashUnavailable
+	case errors.Is(err, discovery.ErrProbeOutputLimit):
+		return ErrSlashOutputLimit
+	case errors.Is(err, spawn.ErrCommandFailed):
+		return ErrSlashCommandFailed
+	case errors.Is(err, discovery.ErrCatalogMalformedOutput):
+		return ErrSlashMalformed
+	default:
+		return fmt.Errorf("agent: slash catalog: probe: %w", err)
+	}
+}
