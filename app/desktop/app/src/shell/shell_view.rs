@@ -104,6 +104,14 @@ impl ShellView {
     }
 
     #[cfg(feature = "automation")]
+    pub(crate) fn automation_is_native(
+        &self,
+        pane: &protocol::PaneId,
+    ) -> bool {
+        self.source.native().is_native(pane)
+    }
+
+    #[cfg(feature = "automation")]
     pub(crate) fn automation_sources(
         &self,
         cx: &App,

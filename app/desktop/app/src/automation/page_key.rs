@@ -27,9 +27,11 @@ pub(crate) fn deliver(
     if focused_is_native(shell, cx) {
         return answer(reply, undelivered(strokes));
     }
-    let target = receiving_pane(shell, cx).and_then(|pane| shell.pane_host().handle(&pane).ok());
-    let Some(handle) = target else {
+    let Some(pane) = receiving_pane(shell, cx) else {
         return answer(reply, undelivered(strokes));
+    };
+    let Ok(handle) = shell.pane_host().handle(&pane) else {
+        return answer(reply, Outcome::failed(NO_TYPING_TARGET));
     };
     let pending = PageAnswer::new(reply.clone(), Outcome::failed(NO_TYPING_TARGET));
     let asked = handle.ask(&script(strokes), move |text| {
@@ -91,7 +93,7 @@ fn focused_is_native(
     shell: &ShellView,
     cx: &App,
 ) -> bool {
-    focused_pane(shell, cx).is_some_and(|pane| shell.pane_host().handle(&pane).is_err())
+    focused_pane(shell, cx).is_some_and(|pane| shell.automation_is_native(&pane))
 }
 
 fn script(strokes: &[Keystroke]) -> String {

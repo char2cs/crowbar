@@ -459,6 +459,33 @@ mod tests {
         assert_eq!(replayed, 2);
     }
 
+    fn unmapped_chord() -> Request {
+        Request::Keys {
+            chord: "alt+shift+f12".into(),
+        }
+    }
+
+    #[gpui::test]
+    fn a_chord_the_window_leaves_unhandled_is_answered_by_the_page_it_was_replayed_in(
+        cx: &mut TestAppContext
+    ) {
+        let opened = crate::shell::shell_view::tests::open_shell(cx);
+        let window = cx.update(|cx| cx.windows()[0]);
+        let driver = Driver::new(window, Arc::new(DrivenClock::default()));
+        let view = opened.mock.live_views()[0];
+        let answers = [
+            ("true", Outcome::Done),
+            ("false", Outcome::failed(page_key::NO_TYPING_TARGET)),
+        ];
+        for (page_reply, expected) in answers {
+            let (reply, answer) = std::sync::mpsc::channel();
+            cx.update(|cx| driver.execute(unmapped_chord(), &reply, cx));
+            assert!(answer.try_recv().is_err(), "waits for the page");
+            opened.mock.answer(view, page_reply).unwrap();
+            assert_eq!(answer.try_recv().unwrap(), expected, "{page_reply}");
+        }
+    }
+
     #[gpui::test]
     fn a_pane_of_the_shell_is_asked_by_its_identity_and_answers_through_the_reply(
         cx: &mut TestAppContext

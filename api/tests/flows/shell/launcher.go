@@ -47,13 +47,13 @@ func NewLauncher(
 		if config.Binary == "" {
 			return variant.Shell{}, nil, fmt.Errorf("launch shell: set %s: %w: %w", EnvBinary, variant.ErrSkipped, variant.ErrNoShell)
 		}
-		display, release, err := openDisplay(ctx, config)
+		bus, releaseBus, err := openBus(ctx, config)
 		if err != nil {
 			return variant.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
 		}
-		bus, releaseBus, err := openBus(ctx, config)
+		display, release, err := openDisplay(ctx, config, bus)
 		if err != nil {
-			return variant.Shell{}, nil, errors.Join(fmt.Errorf("launch shell: %w", err), release())
+			return variant.Shell{}, nil, errors.Join(fmt.Errorf("launch shell: %w", err), releaseBus())
 		}
 		env := environment(config, home, display, bus)
 		instance, err := openInstance(ctx, startShell(config, home, env), config.Timeouts.Stop, func() error { return errors.Join(releaseBus(), release()) })
@@ -104,6 +104,7 @@ func toolOf(
 func openDisplay(
 	ctx context.Context,
 	config Config,
+	bus string,
 ) (
 	name string,
 	release func() error,
@@ -120,7 +121,7 @@ func openDisplay(
 	if wm == "" || xprop == "" {
 		return display.Name(), display.Stop, nil
 	}
-	manager, err := StartWindowManager(ctx, wm, xprop, display.Name())
+	manager, err := StartWindowManager(ctx, wm, xprop, display.Name(), bus)
 	if err != nil {
 		return "", nil, errors.Join(err, display.Stop())
 	}
