@@ -32,6 +32,9 @@ func (l Live) populate(
 ) {
 	session.Scope = NewScope(l.config.Testdata)
 	seed(session.Scope, placement)
+	if err = reservePorts(ctx, session.Scope, job.Scenario.Ports); err != nil {
+		return Session{}, fmt.Errorf("populate: %w", err)
+	}
 	if session.Hosts, err = l.startHosts(ctx, job.Scenario.Given, placement.Workdir, session.Scope, stack); err != nil {
 		return Session{}, fmt.Errorf("populate: %w", err)
 	}
