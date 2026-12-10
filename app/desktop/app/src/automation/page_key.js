@@ -1,6 +1,9 @@
 (strokes) => {
   const mounted = document.readyState === 'complete' && !!document.getElementById('root')?.firstElementChild;
   if (!mounted) return false;
+  const editable = (target) => !!target && (target.matches('input,textarea') || target.isContentEditable);
+  const submitsInput = strokes.some((stroke) => !!stroke.text || stroke.key === 'enter');
+  if (submitsInput && !editable(document.activeElement)) return false;
   const names = {
     enter: 'Enter', tab: 'Tab', space: ' ', escape: 'Escape', backspace: 'Backspace',
     delete: 'Delete', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown',

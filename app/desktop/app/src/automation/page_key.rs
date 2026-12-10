@@ -172,6 +172,19 @@ mod tests {
     }
 
     #[test]
+    fn the_page_script_refuses_typed_text_until_an_editable_element_has_focus() {
+        let built = script(&[stroke("h", Some("h"))]);
+        let focus_guard = built
+            .find("if (submitsInput && !editable(document.activeElement)) return false;")
+            .expect("the script waits for an editable focus target");
+        let first_key = built
+            .find("dispatchEvent")
+            .expect("the script presses keys");
+        assert!(focus_guard < first_key, "{built}");
+        assert!(built.contains("stroke.key === 'enter'"), "{built}");
+    }
+
+    #[test]
     fn the_page_answer_decides_the_outcome() {
         assert_eq!(outcome_of("true"), Outcome::Done);
         assert_eq!(outcome_of("false"), Outcome::failed(NO_TYPING_TARGET));
