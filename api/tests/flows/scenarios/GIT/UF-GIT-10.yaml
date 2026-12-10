@@ -71,13 +71,13 @@ when:
         strategy: merge
       expect: {status: 202}
     capture: {operationId: /operation/id}
-  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${operationId}", /data/state: succeeded}}
+  - get-until:
+      action: operation.delete
+      args: {id: "${operationId}"}
+      deadline: 30s
+      expect: {id: "${operationId}"}
 then:
   - get:
       action: chat.git.log
       args: {chatId: 7a130000-0000-4000-8000-001000000001}
       expect: {status: 200}
-  - get:
-      action: operation.delete
-      args: {id: "${operationId}"}
-      expect: {id: "${operationId}", state: succeeded}

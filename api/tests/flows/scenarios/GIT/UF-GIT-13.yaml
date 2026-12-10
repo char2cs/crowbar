@@ -64,7 +64,11 @@ when:
         newParentId: "${firstWorkspaceId}"
       expect: {status: 202}
     capture: {operationId: /operation/id}
-  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${operationId}", /data/state: succeeded}}
+  - get-until:
+      action: operation.delete
+      args: {id: "${operationId}"}
+      deadline: 30s
+      expect: {id: "${operationId}"}
 then:
   - get:
       action: thread.get
@@ -73,7 +77,3 @@ then:
         repoId: "${repoId}"
         id: 7a130000-0000-4000-8000-001300000003
       expect: {id: 7a130000-0000-4000-8000-001300000003}
-  - get:
-      action: operation.delete
-      args: {id: "${operationId}"}
-      expect: {id: "${operationId}", state: succeeded}

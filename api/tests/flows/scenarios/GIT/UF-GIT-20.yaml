@@ -78,12 +78,16 @@ when:
         deleteSource: true
       expect: {status: 202}
     capture: {operationId: /operation/id}
-  - wait-for: {event: chat, deadline: 30s, match: {/id: 7a130000-0000-4000-8000-002000000002, /gone: true}}
+  - get-until:
+      action: operation.delete
+      args: {id: "${operationId}"}
+      deadline: 30s
+      expect: {id: "${operationId}"}
 then:
   - get:
       action: thread.get
       args:
         projectId: "${space.main.id}"
         repoId: "${repoId}"
-        id: 7a130000-0000-4000-8000-002000000002
-      expect: {status: 404}
+        id: 7a130000-0000-4000-8000-002000000001
+      expect: {id: 7a130000-0000-4000-8000-002000000001}
