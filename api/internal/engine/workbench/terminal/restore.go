@@ -33,7 +33,7 @@ func (e *Engine) restoreRow(
 	ctx context.Context,
 	row StoreSession,
 ) restoreOutcome {
-	owner := Owner{SpaceID: row.SpaceID, ThreadID: row.ThreadID}
+	owner := Owner{SpaceID: row.SpaceID, ThreadID: row.ThreadID, FolderID: row.FolderID}
 	if ownerKey(owner) == "" {
 		e.deleteRow(ctx, row.ID)
 		return outcomeDropped

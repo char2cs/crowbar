@@ -109,6 +109,22 @@ func (e *Engine) threadEntries(
 	)
 }
 
+func (e *Engine) SessionsOfFolder(
+	folderID string,
+) (
+	sessions []FolderSession,
+) {
+	if folderID == "" {
+		return nil
+	}
+	for _, ent := range e.snapshot() {
+		if ent.owner.FolderID == folderID {
+			sessions = append(sessions, FolderSession{ID: ent.id, ThreadID: ent.owner.ThreadID})
+		}
+	}
+	return sessions
+}
+
 func (e *Engine) sessionsOf(
 	key string,
 ) []string {

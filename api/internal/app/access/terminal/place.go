@@ -1,6 +1,7 @@
 package terminal
 
 type Place struct {
-	SpaceID string
-	Cwd     string
+	SpaceID  string
+	FolderID string
+	Cwd      string
 }

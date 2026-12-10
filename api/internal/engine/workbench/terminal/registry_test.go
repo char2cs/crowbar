@@ -147,3 +147,46 @@ func TestEngine_KillForThreadSparesEveryoneElse(t *testing.T) {
 		})
 	}
 }
+
+func TestEngine_SessionsOfFolder(t *testing.T) {
+	r := newRig(t)
+	inFolder := terminal.Owner{SpaceID: spaceFixtureID, ThreadID: "thread-1", FolderID: "folder-1"}
+	chatless := terminal.Owner{SpaceID: spaceFixtureID, FolderID: "folder-1"}
+	elsewhere := terminal.Owner{SpaceID: spaceFixtureID, ThreadID: "thread-2", FolderID: "folder-2"}
+	threadSession := readyShell(t, r, inFolder, t.TempDir())
+	chatlessSession := readyShell(t, r, chatless, t.TempDir())
+	readyShell(t, r, elsewhere, t.TempDir())
+	readyShell(t, r, threadOwner(), t.TempDir())
+	tests := []struct {
+		name   string
+		folder string
+		want   []terminal.FolderSession
+	}{
+		{
+			name:   "lists every session recorded with the folder",
+			folder: "folder-1",
+			want:   []terminal.FolderSession{{ID: threadSession, ThreadID: "thread-1"}, {ID: chatlessSession}},
+		},
+		{name: "an unknown folder has none", folder: "folder-9"},
+		{name: "an empty id matches nothing", folder: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.ElementsMatch(t, tt.want, r.engine.SessionsOfFolder(tt.folder))
+		})
+	}
+}
+
+func TestEngine_FolderSurvivesRestart(t *testing.T) {
+	first := newRig(t)
+	owner := terminal.Owner{SpaceID: spaceFixtureID, ThreadID: "thread-1", FolderID: "folder-1"}
+	id := readyShell(t, first, owner, t.TempDir())
+	touch(t, first, id)
+	require.Equal(t, "folder-1", first.row(t, id).FolderID)
+	first.engine.Shutdown()
+
+	second := newRigOn(t, first.home, first.rows, terminal.DefaultLimits())
+	require.NoError(t, second.engine.RestorePersisted(context.Background()))
+
+	assert.Equal(t, []terminal.FolderSession{{ID: id, ThreadID: "thread-1"}}, second.engine.SessionsOfFolder("folder-1"))
+}
