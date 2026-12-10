@@ -20,6 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
 const (
@@ -288,9 +289,7 @@ func newWorld(
 		Ledger:              w.ledger,
 		PlacementFolders:    fakeFolders{},
 		PlacementTree:       w.subtrees,
-		LedgerWindow:        fakeWindow{},
-		Operations:          fakeOperations{},
-		TerminalScreen:      fakeScreen{},
+		TerminalScreen:      fakeScreen{state: model.ScreenState{BracketedPaste: true}},
 		Paths:               fakePaths{},
 		BinPath:             fakeBin{},
 		HookURL:             fakeHookURL{},

@@ -1,11 +1,15 @@
 package agent
 
 import (
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/attachment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
@@ -13,23 +17,25 @@ import (
 )
 
 type Stages struct {
-	Descriptors *descriptor.Registry
-	Levels      *lifecycle.PermissionLevels
-	Defaults    *provider.Level
-	Gate        *provider.Descriptors
-	Offers      *provider.Offers
-	Choices     *provider.Choices
-	Inventory   *discovery.Inventory
-	Discovery   *discovery.Discovery
-	Slash       *discovery.SlashProber
-	Attachments *attachment.Service
-	Injector    *mcpinject.Injector
-	Probes      *spawn.ProbeExecutor
-	Launcher    port.Launcher
-	Locks       *transcript.Locks
-	Writer      transcript.LockWriter
-	Payloads    *transcript.Payloads
-	Drafts      *transcript.RowDrafts
+	Descriptors    *descriptor.Registry
+	Levels         *lifecycle.PermissionLevels
+	Defaults       *provider.Level
+	Gate           *provider.Descriptors
+	Offers         *provider.Offers
+	Choices        *provider.Choices
+	Inventory      *discovery.Inventory
+	Discovery      *discovery.Discovery
+	Slash          *discovery.SlashProber
+	Attachments    *attachment.Service
+	Injector       *mcpinject.Injector
+	Probes         *spawn.ProbeExecutor
+	Launcher       port.Launcher
+	Locks          *transcript.Locks
+	Writer         transcript.LockWriter
+	Payloads       *transcript.Payloads
+	Drafts         *transcript.RowDrafts
+	BracketedPaste *lifecycle.StopBracketedPaste
+	Screens        *prompt.TerminalScreens
 }
 
 func StagesOf(
@@ -37,23 +43,33 @@ func StagesOf(
 ) Stages {
 	s := a.stages
 	return Stages{
-		Descriptors: s.descriptors, Levels: s.levels, Defaults: s.defaults, Gate: s.gate, Offers: s.offers,
-		Choices: s.choices, Inventory: s.inventory, Discovery: s.discovery, Slash: s.slash,
-		Attachments: s.attachments, Injector: s.injector, Probes: s.probes, Launcher: s.launcher,
-		Locks: s.locks, Writer: s.writer, Payloads: s.payloads, Drafts: s.drafts,
+		Descriptors: s.descriptors, Levels: s.levels, Defaults: s.provider.defaults, Gate: s.provider.gate,
+		Offers: s.provider.offers, Choices: s.provider.choices, Inventory: s.discovery.inventory,
+		Discovery: s.discovery.live, Slash: s.discovery.slash, Attachments: s.spawn.attachments,
+		Injector: s.spawn.injector, Probes: s.spawn.probes, Launcher: s.spawn.launcher,
+		Locks: s.transcript.locks, Writer: s.transcript.writer, Payloads: s.transcript.payloads,
+		Drafts: s.transcript.drafts, BracketedPaste: s.terminal.bracketedPaste, Screens: s.terminal.screens,
 	}
 }
 
-func SelectPath(
-	values []any,
-	path string,
-) []any {
-	return newPathSelector().Select(values, path)
+func ProbeSlotLimit() int {
+	return maxProbeProcesses
 }
 
-func FieldPath(
-	row map[string]any,
-	path string,
-) any {
-	return newPathSelector().Field(row, path)
+func NewProbeSlots() interface {
+	Acquire(ctx context.Context) (release func(), err error)
+} {
+	return newProbeSlots()
+}
+
+func JSONRPCStdio(
+	process port.Process,
+) protocol.JSONRPCStdio {
+	return jsonrpcStdio(process)
+}
+
+func SpawnInput(
+	in prompt.SpawnInput,
+) lifecycle.SpawnInput {
+	return spawnInput(in)
 }

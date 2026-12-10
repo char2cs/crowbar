@@ -21,8 +21,6 @@ type Ports struct {
 	PlacementTree       port.PlacementTree
 	PlacementFolders    port.PlacementFolders
 	Ledger              port.Ledger
-	LedgerWindow        port.LedgerWindow
-	Operations          port.Operations
 	TerminalScreen      port.TerminalScreen
 	Paths               port.Paths
 	BinPath             port.BinPath

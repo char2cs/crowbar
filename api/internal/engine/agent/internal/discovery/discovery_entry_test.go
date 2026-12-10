@@ -9,7 +9,7 @@ import (
 )
 
 func TestDiscoveryEntry_AFreshDiscoveryKnowsNothing(t *testing.T) {
-	prober := discovery.NewModelProber(newExecutor(t), realPaths{}, nil)
+	prober := discovery.NewModelProber(newExecutor(t), realPaths(), nil)
 	d := discovery.New(prober, discovery.NewManifestFetch(newMemoryStore()))
 
 	assert.Empty(t, d.Models("codex"))

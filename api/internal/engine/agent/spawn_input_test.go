@@ -1,0 +1,42 @@
+package agent_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+)
+
+func TestSpawnInput_ConvertsThePromptInputToTheLifecycleInput(t *testing.T) {
+	steps := []model.SpawnStep{{Verb: "pass_arg"}}
+	tests := []struct {
+		name string
+		in   prompt.SpawnInput
+		want lifecycle.SpawnInput
+	}{
+		{"empty", prompt.SpawnInput{}, lifecycle.SpawnInput{}},
+		{
+			"full",
+			prompt.SpawnInput{
+				RunnerID: "r1", Launch: &prompt.SessionLaunch{ResumeID: "s1", RelayID: "relay", AfterLoss: true},
+				FinalSteps: steps, Conversation: "c", Resuming: true, PromptMessage: "p", MoveNote: "m",
+				Selection: &domain.ChatSelection{Model: "m1", Effort: "high"},
+			},
+			lifecycle.SpawnInput{
+				RunnerID: "r1", Launch: &lifecycle.SpawnLaunch{ResumeID: "s1", RelayID: "relay", AfterLoss: true},
+				FinalSteps: steps, Conversation: "c", Resuming: true, PromptMessage: "p", MoveNote: "m",
+				Selection: &model.Selection{Model: "m1", Effort: "high"},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, agent.SpawnInput(tt.in))
+		})
+	}
+}

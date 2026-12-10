@@ -62,20 +62,8 @@ func awaitModels(
 	require.Eventually(t, func() bool { return slices.Equal(d.Models(id), want) }, awaitFor, awaitTick)
 }
 
-type realPaths struct{}
-
-func (realPaths) Select(
-	values []any,
-	path string,
-) []any {
-	return mapping.Select(values, path)
-}
-
-func (realPaths) Field(
-	row map[string]any,
-	path string,
-) any {
-	return mapping.Field(row, path)
+func realPaths() discovery.ModelPaths {
+	return discovery.ModelPaths{Select: mapping.Select, Field: mapping.Field}
 }
 
 type fakeRunner struct {
@@ -227,7 +215,7 @@ func newDiscovery(
 	fetcher discovery.ManifestFetcher,
 	store *memoryStore,
 ) *discovery.Discovery {
-	prober := discovery.NewModelProber(exec, realPaths{}, fetcher)
+	prober := discovery.NewModelProber(exec, realPaths(), fetcher)
 	return discovery.New(prober, discovery.NewManifestFetch(store))
 }
 

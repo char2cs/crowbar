@@ -11,40 +11,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
-type fakeWindow struct{}
-
-func (fakeWindow) Window(
-	context.Context,
-	string,
-	model.WindowSpec,
-	[]string,
-) (
-	int64,
-	error,
-) {
-	return 0, nil
+type fakeScreen struct {
+	state model.ScreenState
 }
 
-type fakeOperations struct{}
-
-func (fakeOperations) OpenCreates(
-	context.Context,
-) (
-	[]string,
-	error,
-) {
-	return nil, nil
-}
-
-type fakeScreen struct{}
-
-func (fakeScreen) ScreenState(
+func (f fakeScreen) ScreenState(
 	string,
 ) (
 	model.ScreenState,
 	error,
 ) {
-	return model.ScreenState{}, nil
+	return f.state, nil
 }
 
 func (fakeScreen) Screen(

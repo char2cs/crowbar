@@ -1,12 +1,6 @@
 package discovery
 
-type ModelPaths interface {
-	Select(
-		values []any,
-		path string,
-	) []any
-	Field(
-		row map[string]any,
-		path string,
-	) any
+type ModelPaths struct {
+	Select func(values []any, path string) []any
+	Field  func(row map[string]any, path string) any
 }

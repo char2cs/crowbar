@@ -33,7 +33,7 @@ func New(
 		Footers:   ports.PlacementFolders,
 		Roots:     ports.PlacementFolders,
 		Permissions: permissionSettings{
-			defaults:    stage.defaults,
+			defaults:    stage.provider.defaults,
 			descriptors: stage.descriptors,
 			levels:      stage.levels,
 		},
@@ -54,6 +54,6 @@ func (a *Agent) Threads() *Threads {
 func (a *Agent) Shutdown(
 	ctx context.Context,
 ) error {
-	a.stages.discovery.Close()
+	a.stages.discovery.live.Close()
 	return a.records.Shutdown(ctx)
 }
