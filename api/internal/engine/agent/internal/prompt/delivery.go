@@ -12,7 +12,7 @@ import (
 
 const apiTransport = "api"
 
-type delivery struct {
+type Delivery struct {
 	provider        string
 	descriptor      *mapping.AliasDescriptor
 	outgoing        model.Runner
@@ -30,14 +30,14 @@ func (p *Prompt) resolveDelivery(
 	live model.Runner,
 	d *mapping.AliasDescriptor,
 ) (
-	planned delivery,
+	planned Delivery,
 	err error,
 ) {
 	launch, err := p.planLaunch(ctx, threadID, d)
 	if err != nil {
-		return delivery{}, err
+		return Delivery{}, err
 	}
-	planned = delivery{
+	planned = Delivery{
 		provider: providerID, descriptor: d, outgoing: live, launch: launch, contextResuming: launch.ResumeID != "",
 	}
 	if apiOnlyPrompts(d) {
@@ -49,9 +49,9 @@ func (p *Prompt) resolveDelivery(
 func (p *Prompt) resolveTerminalDelivery(
 	ctx context.Context,
 	threadID string,
-	planned delivery,
+	planned Delivery,
 ) (
-	resolved delivery,
+	resolved Delivery,
 	err error,
 ) {
 	d := planned.descriptor
@@ -61,20 +61,20 @@ func (p *Prompt) resolveTerminalDelivery(
 	}
 	steps, ok := pick(d)
 	if !ok {
-		return delivery{}, ErrUnsupported
+		return Delivery{}, ErrUnsupported
 	}
 	planned.steps = steps
 	if err := p.requireRestart(ctx, threadID, planned.outgoing, d); err != nil {
-		return delivery{}, err
+		return Delivery{}, err
 	}
 	resolved, err = p.withConversation(ctx, threadID, planned)
 	if err != nil {
-		return delivery{}, err
+		return Delivery{}, err
 	}
 	_, resumable := p.deps.SessionArgs.ResumeArg(d)
 	unsupported := planned.contextResuming && !resumable
 	if unsupported {
-		return delivery{}, ErrUnsupported
+		return Delivery{}, ErrUnsupported
 	}
 	return resolved, nil
 }
@@ -82,25 +82,25 @@ func (p *Prompt) resolveTerminalDelivery(
 func (p *Prompt) withConversation(
 	ctx context.Context,
 	threadID string,
-	planned delivery,
+	planned Delivery,
 ) (
-	delivery,
+	Delivery,
 	error,
 ) {
 	leftAt, err := p.leftAt(ctx, threadID, planned.provider, planned.launch.ResumeID)
 	if err != nil {
-		return delivery{}, err
+		return Delivery{}, err
 	}
 	turned, err := p.turnedSinceOutgoing(ctx, threadID, planned.provider, planned.outgoing)
 	if err != nil {
-		return delivery{}, err
+		return Delivery{}, err
 	}
 	if turned {
 		return planned, nil
 	}
 	conversation, err := p.assembleConversation(ctx, threadID, planned, leftAt)
 	if err != nil {
-		return delivery{}, fmt.Errorf("prompt: send: assemble handoff: %w", err)
+		return Delivery{}, fmt.Errorf("prompt: send: assemble handoff: %w", err)
 	}
 	planned.conversation = conversation
 	return planned, nil
@@ -109,7 +109,7 @@ func (p *Prompt) withConversation(
 func (p *Prompt) assembleConversation(
 	ctx context.Context,
 	threadID string,
-	planned delivery,
+	planned Delivery,
 	leftAt time.Time,
 ) (
 	string,

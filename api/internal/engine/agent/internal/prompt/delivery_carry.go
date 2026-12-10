@@ -18,7 +18,7 @@ func (p *Prompt) launchCarrying(
 	ctx context.Context,
 	held *thread.LiveHold,
 	sending request,
-	planned delivery,
+	planned Delivery,
 ) (
 	model.AgentPromptSubmission,
 	error,

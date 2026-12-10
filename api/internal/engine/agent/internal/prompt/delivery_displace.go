@@ -13,9 +13,9 @@ func (p *Prompt) displaceForDelivery(
 	ctx context.Context,
 	held *thread.LiveHold,
 	sending request,
-	planned delivery,
+	planned Delivery,
 ) (
-	delivery,
+	Delivery,
 	error,
 ) {
 	if planned.outgoing.ID == "" {

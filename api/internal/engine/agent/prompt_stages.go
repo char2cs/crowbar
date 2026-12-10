@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
 
@@ -9,6 +10,7 @@ type promptStages struct {
 	answer           *prompt.AnswerChoice
 	termwaitAnswer   *prompt.TermwaitAnswer
 	termwaitCommands *prompt.TermwaitCommands
+	revive           *lifecycle.ReviveLauncher[prompt.Delivery]
 }
 
 func newPromptStages(
@@ -16,8 +18,9 @@ func newPromptStages(
 	root *stages,
 ) promptStages {
 	live := root.live
+	sending := prompt.New(newPromptDeps(ports, root))
 	return promptStages{
-		prompt: prompt.New(newPromptDeps(ports, root)),
+		prompt: sending,
 		answer: prompt.NewAnswerChoice(prompt.AnswerDeps{
 			Desk:    root.promptBasics.desk,
 			Records: root.records,
@@ -27,6 +30,9 @@ func newPromptStages(
 		}),
 		termwaitAnswer:   prompt.NewTermwaitAnswer(root.termwait, live.table, ports.Terminal),
 		termwaitCommands: prompt.NewTermwaitCommands(live.table, root.agents, ports.Ledger),
+		revive: lifecycle.NewReviveLauncher(
+			live.table, live.phases, root.capabilities.provider, reviveCarrier{prompt: sending},
+		),
 	}
 }
 

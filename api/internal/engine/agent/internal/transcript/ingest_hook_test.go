@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -211,7 +212,7 @@ type hookFixture struct {
 	agents  *fakeHookAgents
 	turns   *fakeTurns
 	letters *recordingLetters
-	locks   *transcript.Locks
+	locks   *thread.LiveLocks
 	hook    *transcript.IngestHook
 }
 
@@ -225,7 +226,7 @@ func newHookFixture() (
 		agents:  &fakeHookAgents{},
 		turns:   &fakeTurns{},
 		letters: &recordingLetters{},
-		locks:   transcript.NewLocks(),
+		locks:   thread.NewLiveLocks(),
 	}
 	f.hook = transcript.NewIngestHook(transcript.IngestHookDeps{
 		Runners: f.runners, Agents: f.agents, Turns: f.turns, DeadLetters: f.letters, Locks: f.locks,
@@ -240,6 +241,17 @@ func (f hookFixture) hold(
 	unlock, err := f.locks.Lock(t.Context(), "chat-1")
 	require.NoError(t, err)
 	return unlock
+}
+
+func isClosed(
+	ch <-chan struct{},
+) bool {
+	select {
+	case <-ch:
+		return true
+	default:
+		return false
+	}
 }
 
 type lockProbe struct {

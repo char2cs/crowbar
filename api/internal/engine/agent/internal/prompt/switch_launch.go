@@ -59,18 +59,18 @@ func (p *Prompt) planCarrying(
 	threadID string,
 	providerID string,
 ) (
-	delivery,
+	Delivery,
 	error,
 ) {
 	if err := p.deps.Providers.RequireEnabled(ctx, providerID); err != nil {
-		return delivery{}, err
+		return Delivery{}, err
 	}
 	if err := p.requireNotBusy(ctx, threadID); err != nil {
-		return delivery{}, err
+		return Delivery{}, err
 	}
 	target, err := p.deps.Agents.Resolve(ctx, threadID, providerID)
 	if err != nil {
-		return delivery{}, fmt.Errorf("prompt: send: resolve descriptor: %w", err)
+		return Delivery{}, fmt.Errorf("prompt: send: resolve descriptor: %w", err)
 	}
 	live, _ := p.deps.Runners.ByThread(threadID)
 	return p.resolveDelivery(ctx, threadID, providerID, live, target.Descriptor)

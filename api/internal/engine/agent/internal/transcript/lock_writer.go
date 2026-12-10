@@ -28,6 +28,9 @@ func (w LockWriter) Do(
 	rows []ledger.Row,
 	err error,
 ) {
+	if err := ctx.Err(); err != nil {
+		return nil, fmt.Errorf("transcript: write chat %s: %w", chatID, err)
+	}
 	unlock, err := w.locks.Lock(ctx, chatID)
 	if err != nil {
 		return nil, err

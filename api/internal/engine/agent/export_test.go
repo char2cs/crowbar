@@ -68,6 +68,7 @@ type Stages struct {
 	Reconcile      *lifecycle.ReconcileBoot
 	Unviewed       *lifecycle.UnviewedEnd
 	Prompt         *prompt.Prompt
+	Revive         *lifecycle.ReviveLauncher[prompt.Delivery]
 	Answer         *prompt.AnswerChoice
 	WaitAnswer     *prompt.TermwaitAnswer
 	WaitCommands   *prompt.TermwaitCommands
@@ -106,7 +107,7 @@ func StagesOf(
 		Sessions: s.sessions.sessions, Spawner: s.spawnRunner.runner, Switching: s.switching.provider,
 		Resume: s.switching.resume, Compact: s.compact.compact, Shellstop: s.compact.shellstop,
 		MoveRequest: s.moves.request, MoveCancel: s.moves.cancel, DueWatch: s.moves.watch,
-		Reconcile: s.moves.reconcile, Unviewed: s.unviewed, Prompt: s.prompt.prompt, Answer: s.prompt.answer,
+		Reconcile: s.moves.reconcile, Unviewed: s.unviewed, Prompt: s.prompt.prompt, Revive: s.prompt.revive, Answer: s.prompt.answer,
 		WaitAnswer: s.prompt.termwaitAnswer, WaitCommands: s.prompt.termwaitCommands, Snapshot: s.snapshot,
 	}
 }
