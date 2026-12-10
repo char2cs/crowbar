@@ -11,7 +11,7 @@ func TestPtyForegroundPgid(t *testing.T) {
 	t.Run("a closed fd reports the ioctl error", func(t *testing.T) {
 		f := closedFile(t)
 
-		_, err := ptyForegroundPgid(f.Fd())
+		_, err := ptyForegroundPgid(f)
 
 		require.Error(t, err)
 	})
@@ -21,7 +21,7 @@ func TestPtyForegroundPgid(t *testing.T) {
 		require.NoError(t, err)
 		t.Cleanup(s.Kill)
 
-		pgid, err := ptyForegroundPgid(s.ptmx.Fd())
+		pgid, err := ptyForegroundPgid(s.ptmx)
 
 		require.NoError(t, err)
 		assert.Positive(t, pgid)
