@@ -1,8 +1,7 @@
 id: UF-LIF-01
-surfaces: [shell, api]
+surfaces: [shell]
 variants: []
 when:
   - fault: {kind: kill9, on: ready}
-  - fault: {kind: restart}
 then:
-  - get: {action: health.get, expect: {status: 200}}
+  - shell: {id: "toast:0", text: Backend connection restored., deadline: 60s}
