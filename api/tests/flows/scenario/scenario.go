@@ -26,6 +26,7 @@ type Scenario struct {
 	Given    []Fixture `yaml:"given"`
 	When     []Step    `yaml:"when"`
 	Then     []Check   `yaml:"then"`
+	Ports    []string  `yaml:"-"`
 }
 
 func Parse(
@@ -48,6 +49,9 @@ func Parse(
 	}
 	if err = checkReferences(data, parsed); err != nil {
 		return Scenario{}, err
+	}
+	if parsed.Ports, err = portNames(data); err != nil {
+		return Scenario{}, fmt.Errorf("parse scenario: ports: %w", err)
 	}
 	return parsed, nil
 }

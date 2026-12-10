@@ -14,7 +14,7 @@ const (
 	referenceClose = "}"
 	workdirName    = "workdir"
 	fixturePrefix  = "fixture."
-	vocabulary     = "workdir, space.<name>.path, space.<name>.id, repo.<name>.path, host.<name>.url, host.<name>.code, fixture.<path>, or a capture from an earlier step"
+	vocabulary     = "workdir, space.<name>.path, space.<name>.id, repo.<name>.path, host.<name>.url, host.<name>.code, fixture.<path>, port.<name>, or a capture from an earlier step"
 )
 
 var ErrUnknownReference = errors.New("scenario: unknown reference")
@@ -130,6 +130,9 @@ func checkText(
 			continue
 		}
 		if _, isFixture := IsFixtureReference(name); isFixture {
+			continue
+		}
+		if _, isPort := IsPortReference(name); isPort {
 			continue
 		}
 		return fmt.Errorf("check reference %q, allowed %s: %w", name, vocabulary, ErrUnknownReference)
