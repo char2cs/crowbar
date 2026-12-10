@@ -494,4 +494,29 @@ mod tests {
             assert_eq!(answer.try_recv().unwrap(), expected, "{request:?}");
         }
     }
+
+    #[gpui::test]
+    fn text_typed_while_a_native_pane_has_focus_is_never_replayed_in_a_page(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            let terminal = crate::panes::kinds::pane_spec::PaneSpec::terminal("t9", "t1", None);
+            shell.open_spec(terminal, cx);
+        });
+        opened.window.run_until_parked();
+        let window = cx.update(|cx| cx.windows()[0]);
+        let driver = Driver::new(window, Arc::new(DrivenClock::default()));
+        let (reply, answer) = std::sync::mpsc::channel();
+        let typed = Request::Type { text: "ls".into() };
+        cx.update(|cx| driver.execute(typed, &reply, cx));
+        assert_eq!(
+            answer.try_recv().unwrap(),
+            Outcome::failed(page_key::NO_TYPING_TARGET)
+        );
+        let asked = opened.mock.calls().iter().any(|call| {
+            matches!(call, webview::Call::Ask { script, .. } if script.contains(r#""text":"l""#))
+        });
+        assert!(!asked, "no page was asked");
+    }
 }

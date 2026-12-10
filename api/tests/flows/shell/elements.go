@@ -40,6 +40,7 @@ func (s State) Listing() (elements []variant.Element) {
 			elements = append(elements, element(prefixField+field.Name, field.Value, nil))
 		}
 	}
+	elements = append(elements, s.workbenchListing()...)
 	return append(elements, s.chromeListing()...)
 }
 

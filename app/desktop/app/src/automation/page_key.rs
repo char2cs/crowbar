@@ -24,6 +24,9 @@ pub(crate) fn deliver(
         return answer(reply, Outcome::Done);
     };
     let shell = shell.read(cx);
+    if focused_is_native(shell, cx) {
+        return answer(reply, undelivered(strokes));
+    }
     let target = receiving_pane(shell, cx).and_then(|pane| shell.pane_host().handle(&pane).ok());
     let Some(handle) = target else {
         return answer(reply, undelivered(strokes));
@@ -71,9 +74,24 @@ fn receiving_pane(
     if let Some(stage) = sources.state.stage_composer() {
         return Some(stage.pane_id.clone());
     }
+    focused_pane(shell, cx)
+}
+
+fn focused_pane(
+    shell: &ShellView,
+    cx: &App,
+) -> Option<protocol::PaneId> {
+    let sources = shell.automation_sources(cx);
     let space = sources.state.space();
     let focused = sources.state.layout().showing(&space)?.focused()?;
     protocol::PaneId::new(focused.to_string()).ok()
+}
+
+fn focused_is_native(
+    shell: &ShellView,
+    cx: &App,
+) -> bool {
+    focused_pane(shell, cx).is_some_and(|pane| shell.pane_host().handle(&pane).is_err())
 }
 
 fn script(strokes: &[Keystroke]) -> String {
