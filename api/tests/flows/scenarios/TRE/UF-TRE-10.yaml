@@ -14,7 +14,10 @@ when:
         path: "${repo.app.path}"
       expect: {status: 202}
     capture: {repoId: /operation/items/0/ref/id}
-  - wait-for: {event: repo, deadline: 30s}
+  - wait-for:
+      event: operation
+      deadline: 30s
+      match: {/data/kind: repo.create, /data/state: succeeded}
   - surface: shell
     key: mod+b
 then:
