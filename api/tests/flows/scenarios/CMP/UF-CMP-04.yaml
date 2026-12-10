@@ -1,0 +1,36 @@
+id: UF-CMP-04
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000c0004, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.attachment.upload
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000c0004
+        attachmentId: 7a110000-0000-4000-8000-a0000000c004
+        path: "${fixture.icon.png}"
+      expect: {status: 201}
+    capture: {ref: /ref, file: /fileName}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000c0004
+        text: "see ${ref}"
+        clientRequestId: 7a110000-0000-4000-8000-b0000000c004
+      expect: {status: 200}
+then:
+  - get:
+      action: home.thread.attachment.head
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000c0004
+        file: "${file}"
+      expect: {status: 200}

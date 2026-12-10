@@ -1,0 +1,18 @@
+id: UF-CMP-03
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - key: mod+n
+  - type: stashed words
+  - key: mod+s
+  - type: sent words
+  - key: enter
+  - wait-for: {event: turn.finished, deadline: 30s}
+  - key: mod+s
+  - key: enter
+  - wait-for: {event: turn.finished, deadline: 30s}
+then:
+  - stream: turn.finished

@@ -1,0 +1,72 @@
+id: UF-CMP-05
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000c0005, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.attachment.begin
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000c0005
+        attachmentId: 7a110000-0000-4000-8000-a0000000c005
+        fileName: big.txt
+        size: 11
+      expect: {status: 200, received: 0}
+  - post:
+      action: home.thread.attachment.append
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000c0005
+        uploadId: 7a110000-0000-4000-8000-a0000000c005
+        offset: 0
+        data: "hello "
+      expect: {status: 200, received: 6}
+  - post:
+      action: home.thread.attachment.append
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000c0005
+        uploadId: 7a110000-0000-4000-8000-a0000000c005
+        offset: 6
+        data: world
+      expect: {status: 200, received: 11}
+  - post:
+      action: home.thread.attachment.complete
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000c0005
+        uploadId: 7a110000-0000-4000-8000-a0000000c005
+        fileName: big.txt
+        size: 11
+      expect: {status: 201, size: 11}
+    capture: {file: /fileName}
+  - post:
+      action: home.thread.attachment.begin
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000c0005
+        attachmentId: 7a110000-0000-4000-8000-d0000000c005
+        fileName: dropped.txt
+        size: 4
+      expect: {status: 200, received: 0}
+  - post:
+      action: home.thread.attachment.abort
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000c0005
+        uploadId: 7a110000-0000-4000-8000-d0000000c005
+      expect: {status: 204}
+then:
+  - get:
+      action: home.thread.attachment.get
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000c0005
+        file: "${file}"
+      expect: {status: 200}

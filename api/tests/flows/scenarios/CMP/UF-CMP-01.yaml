@@ -7,10 +7,10 @@ given:
 when:
   - post:
       action: home.thread.create
-      args: {id: 7a110000-0000-4000-8000-0000000c0001, provider: claude}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000c0001, provider: claude}
       expect: {status: 201}
 then:
   - get:
       action: home.thread.slash-catalog
-      args: {id: 7a110000-0000-4000-8000-0000000c0001}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000c0001}
       expect: {status: 200}

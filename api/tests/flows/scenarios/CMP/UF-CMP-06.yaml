@@ -1,0 +1,16 @@
+id: UF-CMP-06
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - key: mod+n
+  - paste: {text: pasted words}
+  - key: enter
+  - wait-for: {event: turn.finished, deadline: 30s}
+  - paste: {image: "${fixture.icon.png}"}
+  - key: enter
+  - wait-for: {event: turn.finished, deadline: 30s}
+then:
+  - stream: turn.finished
