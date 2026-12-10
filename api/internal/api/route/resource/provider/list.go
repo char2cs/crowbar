@@ -1,0 +1,37 @@
+package provider
+
+import (
+	"github.com/gin-gonic/gin"
+
+	"github.com/char2cs/crowbar/api/internal/api/route/response"
+	"github.com/char2cs/crowbar/api/internal/app/model"
+	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
+	"github.com/char2cs/crowbar/api/internal/domain"
+)
+
+func list(
+	catalog usecase.Catalog,
+) (
+	handler gin.HandlerFunc,
+) {
+	return func(c *gin.Context) {
+		providers, err := catalog.Choices(c.Request.Context())
+		if err != nil {
+			response.Fail(c, err)
+			return
+		}
+		response.WriteQueryOK(c, viewsOf(providers))
+	}
+}
+
+func viewsOf(
+	providers []domain.AgentProvider,
+) (
+	views []model.ProviderView,
+) {
+	views = make([]model.ProviderView, 0, len(providers))
+	for _, p := range providers {
+		views = append(views, model.ProviderViewOf(p))
+	}
+	return views
+}
