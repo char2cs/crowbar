@@ -31,7 +31,7 @@ func probe(
 ) {
 	t.Helper()
 	exec := &fakeExecutor{output: output}
-	prober := discovery.NewModelProber(exec, realPaths{}, nil)
+	prober := discovery.NewModelProber(exec, realPaths(), nil)
 	return prober.Probe(context.Background(), d, discovery.ModelProbeOptions{Cwd: t.TempDir()})
 }
 
@@ -115,7 +115,7 @@ func TestProber_Probe_Errors(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			prober := discovery.NewModelProber(&fakeExecutor{output: tc.output}, realPaths{}, nil)
+			prober := discovery.NewModelProber(&fakeExecutor{output: tc.output}, realPaths(), nil)
 
 			_, err := prober.Probe(context.Background(), tc.d, discovery.ModelProbeOptions{Cwd: tc.cwd})
 
@@ -126,7 +126,7 @@ func TestProber_Probe_Errors(t *testing.T) {
 
 func TestProber_Probe_ACommandFailureIsReported(t *testing.T) {
 	exec := &fakeExecutor{err: errors.New("boom")}
-	prober := discovery.NewModelProber(exec, realPaths{}, nil)
+	prober := discovery.NewModelProber(exec, realPaths(), nil)
 
 	_, err := prober.Probe(context.Background(), loadDescriptor(t, "codex"), discovery.ModelProbeOptions{Cwd: t.TempDir()})
 
@@ -137,7 +137,7 @@ func TestProber_Probe_APICallMapsNestedRowsUnderTheirParent(t *testing.T) {
 	reply := `{"providers":[{"slug":"alpha","authenticated":true,"models":["m1","m2"]},` +
 		`{"slug":"beta","authenticated":false,"models":["m3"]}]}`
 	exec := &fakeExecutor{output: reply}
-	prober := discovery.NewModelProber(exec, realPaths{}, nil)
+	prober := discovery.NewModelProber(exec, realPaths(), nil)
 
 	got, err := prober.Probe(context.Background(), loadDescriptor(t, "hermes"), discovery.ModelProbeOptions{Cwd: t.TempDir()})
 
@@ -163,7 +163,7 @@ func TestProber_Probe_APIFailureAndOversizeAreReported(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			prober := discovery.NewModelProber(tc.exec, realPaths{}, nil)
+			prober := discovery.NewModelProber(tc.exec, realPaths(), nil)
 
 			_, err := prober.Probe(context.Background(), hermes, discovery.ModelProbeOptions{Cwd: t.TempDir()})
 

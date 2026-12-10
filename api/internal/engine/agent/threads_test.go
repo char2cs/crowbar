@@ -1,0 +1,182 @@
+package agent_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+)
+
+func (w world) requestMove(
+	t *testing.T,
+	id string,
+) {
+	t.Helper()
+	order := 3
+	row, err := ledger.NewRow(ledger.KindMove, "", "", ledger.Move{
+		Phase: ledger.MoveRequested, RequestID: requestID, To: targetKey, ParentID: "parent", Order: &order, ToDir: targetDir,
+	})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), id, row)
+	require.NoError(t, err)
+}
+
+func TestThreadsCreate_StoresAPendingThreadWhereItsFolderIs(t *testing.T) {
+	w := newWorld(t)
+
+	record := w.create(t, "t1")
+
+	assert.Equal(t, "pending", record.State)
+	assert.Equal(t, folderDir, record.Cwd)
+	assert.Equal(t, []placed{{thread: "t1", placement: folder.Placement{Folder: folderKey}}}, w.placement.placed)
+}
+
+func TestThreadsSetSelection_StoresTheModelAndEffort(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	require.NoError(t, w.agent.Threads().SetSelection(t.Context(), "t1", "opus", "high"))
+
+	got, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "opus", got.Model)
+	assert.Equal(t, "high", got.Effort)
+	require.Error(t, w.agent.Threads().SetSelection(t.Context(), "nope", "opus", "high"))
+}
+
+func TestThreadsGet_ReturnsTheStoredThread(t *testing.T) {
+	w := newWorld(t)
+	created := w.create(t, "t1")
+
+	got, err := w.agent.Threads().Get(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.Equal(t, created.ID, got.ID)
+	_, missing := w.agent.Threads().Get(t.Context(), "nope")
+	require.Error(t, missing)
+}
+
+func TestThreadsList_ReturnsTheThreadsOfOneSpace(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.create(t, "t2")
+
+	listed, err := w.agent.Threads().List(t.Context(), spaceID)
+	other, otherErr := w.agent.Threads().List(t.Context(), "other")
+
+	require.NoError(t, err)
+	require.NoError(t, otherErr)
+	assert.Len(t, listed, 2)
+	assert.Empty(t, other)
+}
+
+func TestThreadsRename_SetsTheTitle(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	require.NoError(t, w.agent.Threads().Rename(t.Context(), "t1", "New title", "user"))
+
+	got, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "New title", got.Title)
+}
+
+func TestThreadsDelete_RemovesTheSubtreeAndRefusesNothingIdle(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "root")
+	w.create(t, "child")
+	w.subtrees["root"] = []string{"root", "child"}
+
+	require.NoError(t, w.agent.Threads().Delete(t.Context(), "root"))
+
+	_, rootErr := w.agent.Threads().Get(t.Context(), "root")
+	_, childErr := w.agent.Threads().Get(t.Context(), "child")
+	require.Error(t, rootErr)
+	require.Error(t, childErr)
+}
+
+func TestThreadsApplyMove_PlacesTheThreadAndSetsItsCwd(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.requestMove(t, "t1")
+
+	require.NoError(t, w.agent.Threads().ApplyMove(t.Context(), "t1", requestID, "note"))
+
+	got, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, targetDir, got.Cwd)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	_, open := state.PendingMove()
+	assert.False(t, open)
+}
+
+func TestThreadsFailMove_ClosesTheRequestAndKeepsTheThreadWhereItIs(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.requestMove(t, "t1")
+
+	require.NoError(t, w.agent.Threads().FailMove(t.Context(), "t1", requestID, "boom"))
+
+	got, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, folderDir, got.Cwd)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	_, open := state.PendingMove()
+	assert.False(t, open)
+}
+
+func TestThreadsFailAndRetry_MoveAThreadThroughFailedAndBackToPending(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	failed, err := w.agent.Threads().Fail(t.Context(), "t1", "boom")
+	require.NoError(t, err)
+	retried, retryErr := w.agent.Threads().Retry(t.Context(), "t1")
+
+	require.NoError(t, retryErr)
+	assert.Equal(t, "failed", failed.State)
+	assert.Equal(t, "boom", failed.Reason)
+	assert.Equal(t, "pending", retried.State)
+}
+
+func TestThreadsSetPermissionLevel(t *testing.T) {
+	tests := []struct {
+		name    string
+		level   string
+		wantErr bool
+	}{
+		{"a level the provider declares", "guarded", false},
+		{"a level it does not", "nope", true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.create(t, "t1")
+
+			err := w.agent.Threads().SetPermissionLevel(t.Context(), "t1", tc.level)
+
+			assert.Equal(t, tc.wantErr, err != nil)
+			got, getErr := w.agent.Threads().Get(t.Context(), "t1")
+			require.NoError(t, getErr)
+			assert.Equal(t, tc.wantErr, got.PermissionLevel != tc.level)
+			assert.Equal(t, !tc.wantErr, got.PermissionLevelExplicit)
+		})
+	}
+}
+
+func TestThreadsSetSurface_SwitchesBetweenChatAndTerminal(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	require.NoError(t, w.agent.Threads().SetSurface(t.Context(), "t1", "terminal"))
+
+	got, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "terminal", got.Surface)
+	require.Error(t, w.agent.Threads().SetSurface(t.Context(), "t1", "bogus"))
+}

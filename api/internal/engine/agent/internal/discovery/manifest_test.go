@@ -82,7 +82,7 @@ func probeIDs(
 	ids []string,
 ) {
 	t.Helper()
-	prober := discovery.NewModelProber(newExecutor(t), realPaths{}, fetcher)
+	prober := discovery.NewModelProber(newExecutor(t), realPaths(), fetcher)
 	found, err := prober.ProbeManifest(context.Background(), d, embedded, home, policy)
 	require.NoError(t, err)
 	ids = make([]string, len(found))
@@ -112,7 +112,7 @@ func TestProber_ProbeManifest_KeepWhenDropsNonCurrentRows(t *testing.T) {
 
 func TestProber_ProbeManifest_Errors(t *testing.T) {
 	d, _ := manifestDescriptor(t)
-	prober := discovery.NewModelProber(newExecutor(t), realPaths{}, &fakeFetcher{})
+	prober := discovery.NewModelProber(newExecutor(t), realPaths(), &fakeFetcher{})
 	cases := []struct {
 		name     string
 		d        *descriptor.Descriptor

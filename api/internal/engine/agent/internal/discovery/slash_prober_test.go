@@ -201,7 +201,7 @@ func slashProbeIn(
 	error,
 ) {
 	t.Helper()
-	prober := discovery.NewSlashProber(exec, realPaths{})
+	prober := discovery.NewSlashProber(exec, realPaths())
 	return prober.Probe(context.Background(), d, discovery.ModelProbeOptions{Cwd: cwd})
 }
 
@@ -276,7 +276,7 @@ func runWorkdirCase(
 	cwd string,
 ) {
 	t.Helper()
-	prober := discovery.NewSlashProber(&scriptedExecutor{}, realPaths{})
+	prober := discovery.NewSlashProber(&scriptedExecutor{}, realPaths())
 	_, err := prober.Probe(context.Background(), descriptorWith(inventorySpec()),
 		discovery.ModelProbeOptions{Cwd: cwd})
 	assert.ErrorIs(t, err, discovery.ErrCatalogInvalidWorkdir)
@@ -301,7 +301,7 @@ func TestSlashProber_Probe_RefusesAWorkdirThatIsNotAnAbsoluteExistingDirectory(t
 func TestSlashProber_Probe_ADeadlineIsReportedAsAProbeTimeout(t *testing.T) {
 	spec := inventorySpec()
 	spec.TimeoutMS = 1
-	prober := discovery.NewSlashProber(blockingExecutor{}, realPaths{})
+	prober := discovery.NewSlashProber(blockingExecutor{}, realPaths())
 
 	_, err := prober.Probe(context.Background(), descriptorWith(spec),
 		discovery.ModelProbeOptions{Cwd: t.TempDir()})
@@ -312,7 +312,7 @@ func TestSlashProber_Probe_ADeadlineIsReportedAsAProbeTimeout(t *testing.T) {
 func TestSlashProber_Probe_ACallerCancellationIsNotATimeout(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	prober := discovery.NewSlashProber(blockingExecutor{}, realPaths{})
+	prober := discovery.NewSlashProber(blockingExecutor{}, realPaths())
 
 	_, err := prober.Probe(ctx, descriptorWith(inventorySpec()),
 		discovery.ModelProbeOptions{Cwd: t.TempDir()})

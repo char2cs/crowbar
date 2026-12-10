@@ -1,0 +1,335 @@
+package agent_test
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"net/http"
+	"path/filepath"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/eventstore"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+)
+
+const (
+	spaceID   = "s1"
+	rootDir   = "/space"
+	folderKey = "f1"
+	folderDir = "/space/wt"
+	targetKey = "f2"
+	targetDir = "/space/wt2"
+	requestID = "req-1"
+	claude    = "claude"
+)
+
+func createdAt() time.Time {
+	return time.Unix(100, 0).UTC()
+}
+
+type outbox struct{}
+
+func (outbox) Emit(
+	ctx context.Context,
+	tx any,
+	fact event.Fact,
+) error {
+	conn, ok := tx.(*sql.Tx)
+	if !ok {
+		return errors.New("outbox: not the writer's transaction")
+	}
+	_, err := conn.ExecContext(ctx, "INSERT INTO fake_outbox (id, name, target) VALUES (?, ?, ?)", fact.ID, fact.Name, fact.Target)
+	return err
+}
+
+type placed struct {
+	thread    domain.ThreadID
+	placement folder.Placement
+}
+
+type fakePlacement struct {
+	mu     sync.Mutex
+	placed []placed
+	paths  map[string]string
+}
+
+func (p *fakePlacement) Place(
+	_ context.Context,
+	id domain.ThreadID,
+	placement folder.Placement,
+) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.placed = append(p.placed, placed{thread: id, placement: placement})
+	return nil
+}
+
+func (p *fakePlacement) Path(
+	_ context.Context,
+	folderID string,
+) (
+	string,
+	error,
+) {
+	return p.paths[folderID], nil
+}
+
+func (p *fakePlacement) State(
+	context.Context,
+	string,
+) (
+	folder.State,
+	error,
+) {
+	return folder.Ready(), nil
+}
+
+type fakeLedger struct {
+	mu     sync.Mutex
+	states map[string]ledger.State
+	seq    int64
+}
+
+func (l *fakeLedger) Do(
+	_ context.Context,
+	id string,
+	decide func(ledger.State) ([]ledger.Row, error),
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	rows, err := decide(l.states[id].Clone())
+	if err != nil {
+		return nil, ledger.State{}, err
+	}
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *fakeLedger) Append(
+	_ context.Context,
+	id string,
+	rows ...ledger.Row,
+) (
+	[]ledger.Row,
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return rows, l.appendLocked(id, rows), nil
+}
+
+func (l *fakeLedger) State(
+	_ context.Context,
+	id string,
+) (
+	ledger.State,
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.states[id].Clone(), nil
+}
+
+func (l *fakeLedger) appendLocked(
+	id string,
+	rows []ledger.Row,
+) ledger.State {
+	state := l.states[id].Clone()
+	for _, row := range rows {
+		l.seq++
+		row.Seq = l.seq
+		state.Apply(row)
+	}
+	l.states[id] = state
+	return state
+}
+
+type fakeFolders map[string]bool
+
+func (f fakeFolders) Declares(
+	_ context.Context,
+	folderID string,
+) (
+	bool,
+	error,
+) {
+	return f[folderID], nil
+}
+
+func (fakeFolders) Root(
+	context.Context,
+	string,
+) (
+	string,
+	error,
+) {
+	return rootDir, nil
+}
+
+type fakeSubtrees map[string][]string
+
+func (s fakeSubtrees) Subtree(
+	_ context.Context,
+	id string,
+) (
+	[]string,
+	error,
+) {
+	if members, ok := s[id]; ok {
+		return members, nil
+	}
+	return []string{id}, nil
+}
+
+func (fakeSubtrees) Ancestors(
+	context.Context,
+	string,
+) (
+	[]string,
+	error,
+) {
+	return nil, nil
+}
+
+type fakeDefaults struct {
+	rows map[string]domain.AgentPermissionDefault
+}
+
+func (d *fakeDefaults) FindByKey(
+	_ context.Context,
+	id string,
+) (
+	*domain.AgentPermissionDefault,
+	error,
+) {
+	row, ok := d.rows[id]
+	if !ok {
+		return nil, nil
+	}
+	return &row, nil
+}
+
+func (d *fakeDefaults) Save(
+	_ context.Context,
+	item domain.AgentPermissionDefault,
+) error {
+	d.rows[item.ID] = item
+	return nil
+}
+
+func (d *fakeDefaults) Delete(
+	_ context.Context,
+	id string,
+) error {
+	delete(d.rows, id)
+	return nil
+}
+
+type world struct {
+	agent       *agent.Agent
+	placement   *fakePlacement
+	ledger      *fakeLedger
+	subtrees    fakeSubtrees
+	defaults    *fakeDefaults
+	home        string
+	blobs       *fakeBlobs
+	preferences *fakePreferences
+}
+
+func newWorld(
+	t *testing.T,
+) (
+	w world,
+) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "agent.db")
+	gormDB, err := sqlite.OpenDB(path)
+	require.NoError(t, err)
+	db, err := gormDB.DB()
+	require.NoError(t, err)
+	_, err = db.ExecContext(t.Context(), "CREATE TABLE IF NOT EXISTS fake_outbox (id TEXT, name TEXT, target TEXT)")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	events, err := eventstore.NewEventStore(path)
+	require.NoError(t, err)
+	snapshots, err := eventstore.NewSnapshotStore(path)
+	require.NoError(t, err)
+	home := t.TempDir()
+	w = world{
+		home:        home,
+		blobs:       &fakeBlobs{},
+		preferences: &fakePreferences{},
+		placement:   &fakePlacement{paths: map[string]string{folderKey: folderDir, targetKey: targetDir}},
+		ledger:      &fakeLedger{states: map[string]ledger.State{}},
+		subtrees:    fakeSubtrees{},
+		defaults:    &fakeDefaults{rows: map[string]domain.AgentPermissionDefault{}},
+	}
+	w.agent, err = agent.New(t.Context(), agent.Ports{
+		Home:                home,
+		DB:                  db,
+		Events:              events,
+		Snapshots:           snapshots,
+		Emitter:             outbox{},
+		Placement:           w.placement,
+		Ledger:              w.ledger,
+		PlacementFolders:    fakeFolders{},
+		PlacementTree:       w.subtrees,
+		TerminalScreen:      fakeScreen{state: model.ScreenState{BracketedPaste: true}},
+		Paths:               fakePaths{},
+		BinPath:             fakeBin{},
+		HookURL:             fakeHookURL{},
+		Servers:             fakeServers{},
+		MCPTools:            fakeTools{},
+		Blobs:               w.blobs,
+		HTTP:                http.DefaultClient,
+		ProviderPreferences: w.preferences,
+		ManifestFetch:       &memoryManifest{},
+		PermissionDefaults:  w.defaults,
+		Now:                 createdAt,
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = w.agent.Shutdown(context.WithoutCancel(t.Context())) })
+	return w
+}
+
+func (w world) create(
+	t *testing.T,
+	id string,
+) agent.Thread {
+	t.Helper()
+	record, err := w.agent.Threads().Create(t.Context(), agent.ThreadSpec{
+		ID: id, SpaceID: spaceID, Folder: folderKey, Prompt: "hello", ProviderID: claude, Surface: agent.SurfaceChat,
+	})
+	require.NoError(t, err)
+	return record
+}
+
+func TestNew_BuildsTheThreadsRoleOverItsPorts(t *testing.T) {
+	w := newWorld(t)
+
+	record := w.create(t, "t1")
+
+	assert.Equal(t, folderDir, record.Cwd)
+	assert.Equal(t, domain.PermissionLevels()[2], record.PermissionLevel)
+}
+
+func TestShutdown_ClosesTheThreadRecords(t *testing.T) {
+	w := newWorld(t)
+
+	require.NoError(t, w.agent.Shutdown(t.Context()))
+}
