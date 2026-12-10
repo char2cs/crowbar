@@ -6,6 +6,7 @@ type StoreSession struct {
 	ID           string    `json:"sessionId"`
 	ThreadID     string    `json:"threadId"`
 	SpaceID      string    `json:"spaceId"`
+	FolderID     string    `json:"folderId,omitempty"`
 	CWD          string    `json:"cwd"`
 	Shell        string    `json:"shell"`
 	ProfileID    string    `json:"profileId"`

@@ -36,6 +36,7 @@ func (e *Engine) saveMeta(
 		ID:           ent.id,
 		ThreadID:     ent.owner.ThreadID,
 		SpaceID:      ent.owner.SpaceID,
+		FolderID:     ent.owner.FolderID,
 		CWD:          cwd,
 		Shell:        ent.shell,
 		ProfileID:    ent.profileID,
