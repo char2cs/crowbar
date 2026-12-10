@@ -8,8 +8,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
-func TestPromptAttached_IsWiredIntoTheBuiltTree(t *testing.T) {
+func TestPromptAttached_ARunnerWithoutATerminalViewIsNotAttached(t *testing.T) {
 	w := newWorld(t)
 
-	assert.NotNil(t, agent.StagesOf(w.agent).Prompt)
+	assert.False(t, agent.NewPromptAttached(w.agent).Attached("r1"))
 }

@@ -8,8 +8,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
-func TestSpawnTokens_IsWiredIntoTheBuiltTree(t *testing.T) {
+func TestSpawnTokens_MintRunnerAndRelayTokensAreDistinctAndNonEmpty(t *testing.T) {
 	w := newWorld(t)
+	tokens := agent.NewSpawnTokens(w.agent)
 
-	assert.NotNil(t, agent.StagesOf(w.agent).Spawner)
+	runner := tokens.MintRunner("r1")
+	relay := tokens.MintRelay("r1")
+
+	assert.NotEmpty(t, runner)
+	assert.NotEmpty(t, relay)
+	assert.NotEqual(t, runner, relay)
 }

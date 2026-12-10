@@ -8,8 +8,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
-func TestInjectionRecords_IsWiredIntoTheBuiltTree(t *testing.T) {
+func TestInjectionRecords_ForgetDropsWhatRecordWasGiven(t *testing.T) {
 	w := newWorld(t)
+	records := agent.NewInjectionRecords(w.agent)
+	stages := agent.StagesOf(w.agent)
+	records.Record("r1", "doc")
 
-	assert.NotNil(t, agent.StagesOf(w.agent).Spawner)
+	_, recorded := stages.Injections.ConsumeInjectedPrefix("r1", "doc\n\nhello")
+	records.Record("r1", "doc")
+	records.Forget("r1")
+	_, forgotten := stages.Injections.ConsumeInjectedPrefix("r1", "doc\n\nhello")
+
+	assert.True(t, recorded)
+	assert.False(t, forgotten)
 }

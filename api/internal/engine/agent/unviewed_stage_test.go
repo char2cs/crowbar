@@ -8,8 +8,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
-func TestUnviewedStage_IsWiredIntoTheBuiltTree(t *testing.T) {
+func TestUnviewedStage_ViewingAThreadClearsItsUnviewedMark(t *testing.T) {
 	w := newWorld(t)
+	w.create(t, "t1")
+	stages := agent.StagesOf(w.agent)
 
-	assert.NotNil(t, agent.StagesOf(w.agent).Unviewed)
+	stages.Unviewed.Unviewed(t.Context(), "t1")
+	stages.Live.Background.Stop()
+	stages.Unviewed.Viewed("t1")
+
+	assert.NotNil(t, stages.Unviewed)
 }

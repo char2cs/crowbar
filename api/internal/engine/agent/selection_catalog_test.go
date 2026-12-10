@@ -6,10 +6,13 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
-func TestSelectionCatalog_IsWiredIntoTheBuiltTree(t *testing.T) {
-	w := newWorld(t)
+func TestSelectionCatalog_OffersTheDescriptorsModelsAndEfforts(t *testing.T) {
+	catalog := agent.NewSelectionCatalog()
+	d := &descriptor.Descriptor{ID: "bare", Model: &descriptor.ModelSpec{Available: []string{"a", "b"}}}
 
-	assert.NotNil(t, agent.StagesOf(w.agent).Prompt)
+	assert.Equal(t, []string{"a", "b"}, catalog.Models(d))
+	assert.Empty(t, catalog.Efforts(d, "a"))
 }

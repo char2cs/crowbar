@@ -4,12 +4,14 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
-func TestPromptHomes_IsWiredIntoTheBuiltTree(t *testing.T) {
-	w := newWorld(t)
+func TestPromptHomes_HomeIsTheConfiguredCrowbarHome(t *testing.T) {
+	home, err := agent.NewPromptHomes("/crowbar").Home()
 
-	assert.NotNil(t, agent.StagesOf(w.agent).Prompt)
+	require.NoError(t, err)
+	assert.Equal(t, "/crowbar", home)
 }

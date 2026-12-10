@@ -3,13 +3,16 @@ package agent_test
 import (
 	"testing"
 
-	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 )
 
-func TestPromptSpawner_IsWiredIntoTheBuiltTree(t *testing.T) {
+func TestPromptSpawner_SpawningForAThreadThatDoesNotExistFails(t *testing.T) {
 	w := newWorld(t)
 
-	assert.NotNil(t, agent.StagesOf(w.agent).Prompt)
+	_, err := agent.NewPromptSpawner(w.agent).Spawn(t.Context(), "gone", claude, prompt.SpawnInput{})
+
+	require.Error(t, err)
 }

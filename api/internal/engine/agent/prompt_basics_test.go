@@ -8,8 +8,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
-func TestPromptBasics_IsWiredIntoTheBuiltTree(t *testing.T) {
+func TestPromptBasics_InjectionsAndSigilsStartEmpty(t *testing.T) {
 	w := newWorld(t)
+	stages := agent.StagesOf(w.agent)
 
-	assert.NotNil(t, agent.StagesOf(w.agent).Desk)
+	remainder, found := stages.Injections.ConsumeInjectedPrefix("r1", "text")
+
+	assert.False(t, found)
+	assert.Equal(t, "text", remainder)
+	assert.NotNil(t, stages.Sigils)
+	assert.NotNil(t, stages.Desk)
 }

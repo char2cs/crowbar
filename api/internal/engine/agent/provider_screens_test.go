@@ -8,8 +8,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
-func TestProviderScreens_IsWiredIntoTheBuiltTree(t *testing.T) {
+func TestProviderScreens_KnownProvidersHaveScreensAndUnknownOnesDoNot(t *testing.T) {
 	w := newWorld(t)
+	screens := agent.NewProviderScreens(w.agent)
 
-	assert.NotNil(t, agent.StagesOf(w.agent).Termwait)
+	known, foundKnown := screens.Screens(t.Context(), claude)
+	_, foundUnknown := screens.Screens(t.Context(), "no-such-provider")
+
+	assert.True(t, foundKnown)
+	assert.NotNil(t, known)
+	assert.False(t, foundUnknown)
 }

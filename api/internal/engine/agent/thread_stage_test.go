@@ -4,12 +4,13 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
-func TestThreadStage_IsWiredIntoTheBuiltTree(t *testing.T) {
+func TestThreadStage_CreatingAThreadPlacesItWhereItsFolderIs(t *testing.T) {
 	w := newWorld(t)
 
-	assert.NotNil(t, agent.StagesOf(w.agent).Thread)
+	record := w.create(t, "t1")
+
+	assert.Equal(t, folderDir, record.Cwd)
+	assert.Equal(t, "t1", record.ID)
 }

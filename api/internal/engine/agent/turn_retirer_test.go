@@ -4,12 +4,21 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
-func TestTurnRetirer_IsWiredIntoTheBuiltTree(t *testing.T) {
+func TestTurnRetirer_RetiringAndForgettingAreHarmlessForAnIdleThread(t *testing.T) {
 	w := newWorld(t)
+	retirer := agent.NewTurnRetirer(w.agent)
 
-	assert.NotNil(t, agent.StagesOf(w.agent).Sessions)
+	assert.NotPanics(t, func() {
+		retirer.Retire("t1", "r1")
+		retirer.ForgetTelemetry(t.Context(), "t1")
+	})
+	rows, err := retirer.ExitRows(ledger.State{}, "t1", "r1")
+	require.NoError(t, err)
+	assert.Empty(t, rows)
 }

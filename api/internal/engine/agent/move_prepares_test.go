@@ -5,11 +5,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
-func TestMovePrepares_IsWiredIntoTheBuiltTree(t *testing.T) {
-	w := newWorld(t)
+func TestMovePrepares_PrepareOfIsTheMovesPrepareCommand(t *testing.T) {
+	prepares := agent.NewMovePrepares()
 
-	assert.NotNil(t, agent.StagesOf(w.agent).DueWatch)
+	assert.Equal(t, "git stash", prepares.PrepareOf(ledger.Move{Prepare: "git stash"}))
+	assert.Empty(t, prepares.PrepareOf(ledger.Move{}))
 }

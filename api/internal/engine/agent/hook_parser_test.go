@@ -3,13 +3,18 @@ package agent_test
 import (
 	"testing"
 
-	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
-func TestHookParser_IsWiredIntoTheBuiltTree(t *testing.T) {
+func TestHookParser_ARawEventThatIsNotJSONIsRefused(t *testing.T) {
 	w := newWorld(t)
+	got, err := agent.NewHookAgents(w.agent).HookAgent(t.Context(), model.Runner{ProviderID: claude})
+	require.NoError(t, err)
 
-	assert.NotNil(t, agent.StagesOf(w.agent).Hook)
+	_, err = got.Parser.ParseHook("session_start", []byte("not json"), model.ChannelAPI)
+
+	require.Error(t, err)
 }

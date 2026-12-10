@@ -4,12 +4,18 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
-func TestApiTurnHooks_IsWiredIntoTheBuiltTree(t *testing.T) {
+func TestAPITurnHooks_AHookOfAnUnknownRunnerIsRefused(t *testing.T) {
 	w := newWorld(t)
+	hooks := agent.NewAPITurnHooks(w.agent)
 
-	assert.NotNil(t, agent.StagesOf(w.agent).Spawner)
+	reply, ask, err := hooks.Hook(t.Context(), "no-runner", claude, "Stop", []byte(`{}`))
+
+	require.Error(t, err)
+	assert.Empty(t, reply)
+	assert.Empty(t, ask)
 }
