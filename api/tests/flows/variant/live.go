@@ -72,10 +72,8 @@ func (l Live) assemble(
 	if placement.Host, err = l.mainHostFlag(ctx, job.Scenario.Given); err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
-	if len(placement.Missing) > 0 {
-		if placement.Path, err = engine.PrunePath(workdir, placement.Missing); err != nil {
-			return Session{}, fmt.Errorf("assemble: %w", err)
-		}
+	if placement.Path, err = isolatedPath(workdir, job.Scenario, placement.Missing); err != nil {
+		return Session{}, fmt.Errorf("assemble: %w", err)
 	}
 	if job.Case.Variant == scenario.VariantProviderHang {
 		placement.Provider = providerScript(l.config.Fixtures, string(script.KindHang))
@@ -87,7 +85,7 @@ func (l Live) assemble(
 		}
 		placement.Provider, placement.ClaudeConfig = isolated.Script, isolated.ClaudeConfig
 	}
-	spec := l.specFor(home, placement)
+	spec := l.specFor(home, placement, job.Scenario)
 	host := fault.NewHost(spec, l.config.Start)
 	if err = host.Boot(ctx); err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
@@ -133,7 +131,7 @@ func (l Live) connect(
 	session Session,
 	err error,
 ) {
-	cli := client.CLI{Binary: l.config.Binary.Path, Dir: home.Root, Env: home.Env(l.specFor(home, placement).Env)}
+	cli := client.CLI{Binary: l.config.Binary.Path, Dir: home.Root, Env: home.Env(l.specFor(home, placement, job.Scenario).Env)}
 	locate, drop, err := l.routeLink(ctx, job, host, stack)
 	if err != nil {
 		return Session{}, fmt.Errorf("assemble: %w", err)
@@ -209,10 +207,30 @@ func (l Live) mounterFor(
 	return mounters[variant]
 }
 
+func isolatedPath(
+	workdir string,
+	declared scenario.Scenario,
+	missing []string,
+) (
+	path string,
+	err error,
+) {
+	if !declared.Real() {
+		return engine.IsolatePath(workdir, missing)
+	}
+	if len(missing) == 0 {
+		return "", nil
+	}
+	return engine.PrunePath(workdir, missing)
+}
+
 func (l Live) specFor(
 	home engine.Home,
 	placement Placement,
-) engine.Spec {
+	declared scenario.Scenario,
+) (
+	spec engine.Spec,
+) {
 	env := map[string]string{}
 	if placement.Provider != "" {
 		env[script.EnvScript] = placement.Provider
@@ -221,7 +239,7 @@ func (l Live) specFor(
 	if placement.Path != "" {
 		env[engine.EnvPath] = placement.Path
 	}
-	return engine.Spec{
+	spec = engine.Spec{
 		Binary:   l.config.Binary,
 		Home:     home,
 		Env:      env,
@@ -229,6 +247,10 @@ func (l Live) specFor(
 		Timeouts: l.config.Timeouts,
 		Host:     placement.Host,
 	}
+	if !declared.Real() {
+		spec.Fakes = engine.FakesDir()
+	}
+	return spec
 }
 
 func (l Live) launchShell(

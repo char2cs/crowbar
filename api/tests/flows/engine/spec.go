@@ -7,6 +7,7 @@ type Spec struct {
 	Version  APIVersion
 	Timeouts Timeouts
 	Host     string
+	Fakes    string
 }
 
 func (s Spec) HostFlag() string {

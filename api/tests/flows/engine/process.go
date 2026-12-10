@@ -8,6 +8,7 @@ import (
 	"maps"
 	"os"
 	"os/exec"
+	"runtime"
 	"syscall"
 )
 
@@ -47,10 +48,11 @@ func Start(
 	ready := NewReadyWriter()
 	process = &Process{spec: spec, log: log, tag: NewReapTag(), exited: make(chan struct{})}
 	process.cmd = serveCommandFor(spec, process.tag, io.MultiWriter(log, ready), log)
-	if err = process.cmd.Start(); err != nil {
+	started := make(chan error, 1)
+	go process.run(started)
+	if err = <-started; err != nil {
 		return nil, errors.Join(fmt.Errorf("start engine: %w", err), log.Close())
 	}
-	go process.reap()
 	if err = process.awaitReady(ctx, ready); err != nil {
 		return nil, errors.Join(err, process.kill())
 	}
@@ -70,7 +72,7 @@ func serveCommandFor(
 		Env:         spec.Home.Env(tagged(spec.Env, tag)),
 		Stdout:      stdout,
 		Stderr:      stderr,
-		SysProcAttr: &syscall.SysProcAttr{Setpgid: true},
+		SysProcAttr: dieWithOwner(),
 		WaitDelay:   pipeDrain,
 	}
 }
@@ -110,7 +112,8 @@ func (p *Process) WaitHealthy(
 func (p *Process) Stop(
 	ctx context.Context,
 ) error {
-	stopErr := p.terminate(ctx)
+	providerErr := VerifyProviders(ctx, p.tag, p.spec.Fakes)
+	stopErr := errors.Join(providerErr, p.terminate(ctx))
 	members, err := GroupMembers(ctx, p.PID())
 	reapErr := KillTagged(ctx, p.tag)
 	if err != nil || len(members) == 0 {
@@ -168,6 +171,18 @@ func (p *Process) kill() error {
 	err := errors.Join(KillGroup(p.PID()), KillTagged(context.Background(), p.tag))
 	<-p.exited
 	return err
+}
+
+func (p *Process) run(
+	started chan<- error,
+) {
+	runtime.LockOSThread()
+	err := p.cmd.Start()
+	started <- err
+	if err != nil {
+		return
+	}
+	p.reap()
 }
 
 func (p *Process) reap() {

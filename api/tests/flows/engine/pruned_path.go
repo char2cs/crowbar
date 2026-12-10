@@ -11,6 +11,48 @@ import (
 
 const prunedDirPrefix = "path-"
 
+func ProviderCLIs() []string {
+	return []string{"claude", "codex", "hermes"}
+}
+
+func FakesDir() string {
+	return os.Getenv(envFakes)
+}
+
+func IsolatePath(
+	parent string,
+	missing []string,
+) (
+	path string,
+	err error,
+) {
+	entries := pathEntries(missing)
+	kept := make([]string, 0, len(entries))
+	for index, entry := range entries {
+		pruned, pruneErr := prunedDir(parent, strconv.Itoa(index), entry.dir, entry.hidden)
+		if pruneErr != nil {
+			return "", fmt.Errorf("isolate path: %w", pruneErr)
+		}
+		kept = append(kept, pruned)
+	}
+	return strings.Join(kept, string(filepath.ListSeparator)), nil
+}
+
+func pathEntries(
+	missing []string,
+) (
+	entries []pathEntry,
+) {
+	if fakes := FakesDir(); fakes != "" {
+		entries = append(entries, pathEntry{dir: fakes, hidden: missing})
+	}
+	hostHidden := slices.Concat(ProviderCLIs(), missing)
+	for _, dir := range filepath.SplitList(os.Getenv(EnvPath)) {
+		entries = append(entries, pathEntry{dir: dir, hidden: hostHidden})
+	}
+	return entries
+}
+
 func PrunePath(
 	parent string,
 	missing []string,
