@@ -19,7 +19,6 @@ use crate::view::Visibility;
 
 const PAGE_CONSOLE: &str = "CROWBAR_PAGE_CONSOLE";
 
-// PLATFORM: linux a WebKitGTK page here has no inspector; dev tooling (rig README) sends its console to stdout.
 pub(super) fn write_console_when_asked(view: &wry::WebView) {
     if std::env::var_os(PAGE_CONSOLE).is_none() {
         return;
@@ -29,7 +28,6 @@ pub(super) fn write_console_when_asked(view: &wry::WebView) {
     }
 }
 
-// PLATFORM: linux wry 0.53 hands WebKitGTK 8-bit channels as 0..1 doubles, so every colour but black reads as white; the view is coloured here instead.
 pub(super) fn paint_background(
     view: &wry::WebView,
     color: Color,
@@ -43,7 +41,6 @@ pub(super) fn paint_background(
     ));
 }
 
-// PLATFORM: linux WebKit's script dialog holds the GTK focus inside the view, and grabbing the view would take its typing away.
 fn grab_unless_within(view: &gtk::Widget) {
     let window = view
         .toplevel()
@@ -124,7 +121,6 @@ impl GtkState {
         let live = self.live(id)?;
         page_focus::give_keys(self.views.values(), live.page_window);
         grab_unless_within(live.view.webview().upcast_ref());
-        // PLATFORM: linux X serves each client connection on its own, so GDK's queued map of the page window must reach the server before the focus request on ours.
         gdk::Display::default().iter().for_each(gdk::Display::sync);
         self.keyboard.give_to(live.page_window)?;
         self.follow_focus();

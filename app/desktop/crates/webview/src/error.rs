@@ -18,6 +18,8 @@ pub enum Error {
     TimedOut,
     #[error("must be called on the main thread")]
     NotMainThread,
+    #[error("{0} is not supported by this web view backend")]
+    Unsupported(&'static str),
     #[error("no web view {0}")]
     UnknownWebView(Id),
     #[error("web view engine error: {0}")]
