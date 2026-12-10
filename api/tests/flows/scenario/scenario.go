@@ -109,6 +109,10 @@ func (s Scenario) validateHeader() error {
 	return s.validateVariants()
 }
 
+func (s Scenario) Real() bool {
+	return slices.Contains(s.Tags, TagReal)
+}
+
 func (s Scenario) validateVariants() error {
 	for _, variant := range s.Variants {
 		if err := variant.Validate(); err != nil {

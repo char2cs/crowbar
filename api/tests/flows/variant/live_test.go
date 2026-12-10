@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -39,6 +40,7 @@ type stubEngine struct {
 	address   string
 	stopped   bool
 	healthErr error
+	stopErr   error
 	probes    int
 }
 
@@ -60,7 +62,7 @@ func (e *stubEngine) Stop(
 	context.Context,
 ) error {
 	e.stopped = true
-	return nil
+	return e.stopErr
 }
 
 func (e *stubEngine) Address() string {
@@ -77,6 +79,7 @@ type liveRig struct {
 	startErr  error
 	failAfter int
 	health    error
+	stopErr   error
 	refuse    bool
 	envelope  bool
 	mu        sync.Mutex
@@ -102,7 +105,7 @@ func (r *liveRig) start(
 		return nil, errBoom
 	}
 	require.NoError(r.t, os.WriteFile(spec.Home.LogPath(), []byte("engine log"), 0o600))
-	stub := &stubEngine{address: r.address, healthErr: r.health}
+	stub := &stubEngine{address: r.address, healthErr: r.health, stopErr: r.stopErr}
 	if r.successor != nil && len(r.engines) > 0 {
 		stub.address = r.successor.address
 	}
@@ -326,6 +329,14 @@ func TestLiveOpenWiresAndClosesASession(t *testing.T) {
 	require.Contains(t, rig.seen(), "pair")
 }
 
+func TestLiveCloseReportsAnEngineStopFailure(t *testing.T) {
+	rig := newLiveRig(t)
+	rig.stopErr = engine.ErrProviderEscaped
+	session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
+
+	require.ErrorIs(t, session.Close(context.Background()), engine.ErrProviderEscaped)
+}
+
 func TestLiveSessionLinkAndExtensionControls(t *testing.T) {
 	rig := newLiveRig(t)
 	ctx := context.Background()
@@ -374,6 +385,35 @@ func TestLiveProviderScriptReachesTheEngineEnvironment(t *testing.T) {
 	}
 }
 
+func dirNames(
+	t *testing.T,
+	dir string,
+) (
+	names []string,
+) {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+	return names
+}
+
+func requireProvidersResolveTo(
+	t *testing.T,
+	path string,
+	want func(name string) string,
+) {
+	t.Helper()
+	t.Setenv("PATH", path)
+	for _, name := range engine.ProviderCLIs() {
+		resolved, err := exec.LookPath(name)
+		require.NoError(t, err)
+		require.Equal(t, want(name), resolved)
+	}
+}
+
 func TestLiveMissingCLIIsRemovedFromTheEnginePath(t *testing.T) {
 	fakes := t.TempDir()
 	for _, name := range []string{"claude", "codex"} {
@@ -386,17 +426,56 @@ func TestLiveMissingCLIIsRemovedFromTheEnginePath(t *testing.T) {
 		given []scenario.Fixture
 		want  []string
 	}{
-		{name: "nothing missing", given: nil},
+		{name: "nothing missing", given: nil, want: []string{"claude", "codex"}},
 		{name: "claude missing", given: []scenario.Fixture{{MissingCLI: "claude"}}, want: []string{"codex"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			rig := newLiveRig(t)
 			session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady, tc.given...))
-			requirePruned(t, rig.specs[0].Env, tc.want)
+			require.Equal(t, tc.want, dirNames(t, filepath.SplitList(rig.specs[0].Env[engine.EnvPath])[0]))
 			require.NoError(t, session.Close(context.Background()))
 		})
 	}
+}
+
+func hostAndFakeProviders(
+	t *testing.T,
+) (
+	fakes string,
+) {
+	t.Helper()
+	root := t.TempDir()
+	fakes, host := filepath.Join(root, "fakes"), filepath.Join(root, "host")
+	for _, dir := range []string{fakes, host} {
+		require.NoError(t, os.MkdirAll(dir, 0o700))
+		for _, name := range engine.ProviderCLIs() {
+			require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"), 0o700))
+		}
+	}
+	t.Setenv("CROWBAR_FLOWS_FAKES", fakes)
+	t.Setenv("PATH", host)
+	return fakes
+}
+
+func TestLiveEngineOnlyResolvesFakeProviders(t *testing.T) {
+	fakes := hostAndFakeProviders(t)
+	rig := newLiveRig(t)
+	session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
+	require.Equal(t, fakes, rig.specs[0].Fakes)
+	requireProvidersResolveTo(t, rig.specs[0].Env[engine.EnvPath], func(name string) string { return filepath.Join(fakes, name) })
+	require.NoError(t, session.Close(context.Background()))
+}
+
+func TestLiveRealScenarioKeepsTheHostPath(t *testing.T) {
+	hostAndFakeProviders(t)
+	rig := newLiveRig(t)
+	job := liveJob(scenario.SurfaceAPI, scenario.VariantSteady)
+	job.Scenario.Tags = []scenario.Tag{scenario.TagReal}
+	session := rig.open(t, job)
+	require.Empty(t, rig.specs[0].Fakes)
+	require.NotContains(t, rig.specs[0].Env, engine.EnvPath)
+	require.NoError(t, session.Close(context.Background()))
 }
 
 func TestLiveKeepPreservesTheEngineLogAndStreamCapture(t *testing.T) {
@@ -602,31 +681,6 @@ func TestLiveLaunchesTheShellOnShellSurfaces(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			checkLaunch(t, tc)
 		})
-	}
-}
-
-func requirePrunedDir(
-	t *testing.T,
-	dir string,
-	want []string,
-) {
-	t.Helper()
-	entries, err := os.ReadDir(dir)
-	require.NoError(t, err)
-	require.Len(t, entries, len(want))
-	require.Equal(t, want[0], entries[0].Name())
-}
-
-func requirePruned(
-	t *testing.T,
-	env map[string]string,
-	want []string,
-) {
-	t.Helper()
-	path, pruned := env[engine.EnvPath]
-	require.Equal(t, want != nil, pruned)
-	if pruned {
-		requirePrunedDir(t, filepath.SplitList(path)[0], want)
 	}
 }
 

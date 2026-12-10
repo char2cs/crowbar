@@ -37,3 +37,19 @@ func TestParseTags(t *testing.T) {
 	_, err = scenario.Parse([]byte(unknown))
 	require.ErrorIs(t, err, scenario.ErrUnknownTag)
 }
+
+func TestScenarioReal(t *testing.T) {
+	tests := []struct {
+		name     string
+		scenario scenario.Scenario
+		want     bool
+	}{
+		{name: "untagged", scenario: scenario.Scenario{}},
+		{name: "tagged real", scenario: scenario.Scenario{Tags: []scenario.Tag{scenario.TagReal}}, want: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, tc.scenario.Real())
+		})
+	}
+}
