@@ -16,6 +16,6 @@ func TestPromptBasics_InjectionsAndSigilsStartEmpty(t *testing.T) {
 
 	assert.False(t, found)
 	assert.Equal(t, "text", remainder)
-	assert.NotNil(t, stages.Sigils)
-	assert.NotNil(t, stages.Desk)
+	assert.Equal(t, "text", stages.Sigils.Guard(nil, "", "r1", "text"))
+	assert.False(t, stages.Desk.Holds("ask-1"))
 }

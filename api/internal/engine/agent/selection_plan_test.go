@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 )
 
@@ -21,7 +22,7 @@ func TestSelectionPlan_StepsAreTheDescriptorsInjectSteps(t *testing.T) {
 	apiSteps := plan.APISteps(d, selection)
 	resolved := plan.Resolve(d, selection)
 
-	assert.NotNil(t, steps)
-	assert.NotNil(t, apiSteps)
+	assert.Len(t, steps, len(discovery.Steps(d, discovery.Selection(selection))))
+	assert.Len(t, apiSteps, len(discovery.APISteps(d, discovery.Selection(selection))))
 	assert.Equal(t, "sonnet", resolved.Model)
 }

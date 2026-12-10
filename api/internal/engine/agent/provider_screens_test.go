@@ -12,10 +12,9 @@ func TestProviderScreens_KnownProvidersHaveScreensAndUnknownOnesDoNot(t *testing
 	w := newWorld(t)
 	screens := agent.NewProviderScreens(w.agent)
 
-	known, foundKnown := screens.Screens(t.Context(), claude)
+	_, foundKnown := screens.Screens(t.Context(), claude)
 	_, foundUnknown := screens.Screens(t.Context(), "no-such-provider")
 
 	assert.True(t, foundKnown)
-	assert.NotNil(t, known)
 	assert.False(t, foundUnknown)
 }
