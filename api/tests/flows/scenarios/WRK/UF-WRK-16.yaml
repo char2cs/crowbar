@@ -5,6 +5,5 @@ given:
   - space: main
 when:
   - key: mod+shift+n
-  - type: scratch note
 then:
   - shell: {id: screen}
