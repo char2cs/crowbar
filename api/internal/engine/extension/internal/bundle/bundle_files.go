@@ -1,0 +1,51 @@
+package bundle
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+)
+
+const (
+	reasonFilePath = "file path %q must be relative, without .. segments"
+	whatFile       = "file %s"
+)
+
+func (v *bundleVersions) Manifest(
+	id domain.ExtensionID,
+) (
+	[]byte,
+	error,
+) {
+	return v.File(id, manifestName)
+}
+
+func (v *bundleVersions) File(
+	id domain.ExtensionID,
+	name string,
+) (
+	data []byte,
+	err error,
+) {
+	if !relativeUIPath(name) {
+		return nil, model.Invalid{Reason: fmt.Sprintf(reasonFilePath, name)}
+	}
+	version, err := v.Current(id)
+	if err != nil {
+		return nil, err
+	}
+	root, err := os.OpenRoot(v.versionDir(id, version))
+	if err != nil {
+		return nil, err
+	}
+	data, err = root.ReadFile(filepath.FromSlash(name))
+	err = errors.Join(err, root.Close())
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, model.NotFound{What: fmt.Sprintf(whatFile, name)}
+	}
+	return data, err
+}

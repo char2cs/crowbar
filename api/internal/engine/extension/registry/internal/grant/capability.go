@@ -32,6 +32,14 @@ func (c Capability) isUse() bool {
 	return strings.HasPrefix(string(c), usePrefix)
 }
 
+func (c Capability) isNet() bool {
+	return strings.HasPrefix(string(c), netPrefix)
+}
+
+func (c Capability) host() string {
+	return strings.TrimPrefix(string(c), netPrefix)
+}
+
 func (c Capability) iface() string {
 	return strings.TrimPrefix(string(c), usePrefix)
 }

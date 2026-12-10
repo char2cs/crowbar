@@ -136,7 +136,7 @@ func TestEnableRefusesSecondProviderOfSameMajor(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
-			reg := registry.New(newBackend(), newBackend())
+			reg := registry.New(newBackend(), newShelf(), newBackend())
 			installed(ctx, t, reg, offer("alpha", forge10))
 			installed(ctx, t, reg, offer("hub", tt.second))
 			require.NoError(t, reg.Enable(ctx, "alpha"))
@@ -154,7 +154,7 @@ func TestEnableRefusesSecondProviderOfSameMajor(t *testing.T) {
 
 func TestEnableAfterProviderDisabled(t *testing.T) {
 	ctx := context.Background()
-	reg := registry.New(newBackend(), newBackend())
+	reg := registry.New(newBackend(), newShelf(), newBackend())
 	installed(ctx, t, reg, offer("alpha", forge10))
 	installed(ctx, t, reg, offer("hub", forge10))
 	require.NoError(t, reg.Enable(ctx, "alpha"))
@@ -166,7 +166,7 @@ func TestEnableAfterProviderDisabled(t *testing.T) {
 
 func TestCatalogueMarksUnavailable(t *testing.T) {
 	ctx := context.Background()
-	reg := registry.New(newBackend(), newBackend())
+	reg := registry.New(newBackend(), newShelf(), newBackend())
 	installed(ctx, t, reg, offer("alpha", forge10))
 	before := reg.Catalogue()
 
@@ -189,7 +189,7 @@ func TestCatalogueMarksUnavailable(t *testing.T) {
 
 func TestCatalogueCarriesEventSchemas(t *testing.T) {
 	ctx := context.Background()
-	reg := registry.New(newBackend(), newBackend())
+	reg := registry.New(newBackend(), newShelf(), newBackend())
 	given := offer("alpha")
 	schema := json.RawMessage(`{"type":"object"}`)
 	given.Provides = []registry.Interface{{
@@ -222,7 +222,7 @@ func TestRoute(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
-			reg := registry.New(newBackend(), newBackend())
+			reg := registry.New(newBackend(), newShelf(), newBackend())
 			installed(ctx, t, reg, offer("alpha", forge12))
 			require.NoError(t, reg.Enable(ctx, "alpha"))
 
@@ -237,7 +237,7 @@ func TestRoute(t *testing.T) {
 func TestStateChangesEmitExtensionChanged(t *testing.T) {
 	ctx := context.Background()
 	store := newBackend()
-	reg := registry.New(store, store)
+	reg := registry.New(store, newShelf(), store)
 	installed(ctx, t, reg, offer("alpha"))
 
 	require.NoError(t, reg.Enable(ctx, "alpha"))
@@ -265,7 +265,7 @@ func factStates(
 
 func TestContributionsFollowEnablement(t *testing.T) {
 	ctx := context.Background()
-	reg := registry.New(newBackend(), newBackend())
+	reg := registry.New(newBackend(), newShelf(), newBackend())
 	installed(ctx, t, reg, offer("alpha"))
 
 	assert.Empty(t, reg.Contributions().Entries)
@@ -282,7 +282,7 @@ func TestContributionsFollowEnablement(t *testing.T) {
 
 func TestSettingsAndUsesSurviveDisable(t *testing.T) {
 	ctx := context.Background()
-	reg := registry.New(newBackend(), newBackend())
+	reg := registry.New(newBackend(), newShelf(), newBackend())
 	given := offer("alpha")
 	given.Entry.Contributions.Settings = []registry.Setting{{Key: "git.compact", Type: "boolean", Scope: "global"}}
 	given.Uses = []string{forge10}
@@ -308,7 +308,7 @@ func TestDeclareRejects(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			reg := registry.New(newBackend(), newBackend())
+			reg := registry.New(newBackend(), newShelf(), newBackend())
 			installed(ctx, t, reg, offer("alpha", forge10))
 			require.NoError(t, reg.Enable(ctx, "alpha"))
 
@@ -318,7 +318,7 @@ func TestDeclareRejects(t *testing.T) {
 }
 
 func TestEnableUnknown(t *testing.T) {
-	reg := registry.New(newBackend(), newBackend())
+	reg := registry.New(newBackend(), newShelf(), newBackend())
 
 	err := reg.Enable(context.Background(), "alpha")
 
@@ -338,7 +338,7 @@ func TestInstall(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
-			reg := registry.New(newBackend(), newBackend())
+			reg := registry.New(newBackend(), newShelf(), newBackend())
 			require.NoError(t, reg.Install(ctx, candidate("hub")))
 
 			err := reg.Install(ctx, tt.offered)
@@ -353,7 +353,7 @@ func TestInstall(t *testing.T) {
 
 func TestRouteProviderOff(t *testing.T) {
 	ctx := context.Background()
-	reg := registry.New(newBackend(), newBackend())
+	reg := registry.New(newBackend(), newShelf(), newBackend())
 	installed(ctx, t, reg, offer("alpha", forge12))
 	require.NoError(t, reg.Enable(ctx, "alpha"))
 	require.NoError(t, reg.Disable(ctx, "alpha"))

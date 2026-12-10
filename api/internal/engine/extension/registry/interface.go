@@ -1,7 +1,5 @@
 package registry
 
-type Interface struct {
-	Ref       string
-	Functions []Function
-	Events    []Event
-}
+import "github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/offer"
+
+type Interface = offer.Interface
