@@ -2,8 +2,8 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use crate::backend::native::linux::bounded_wait::wait_for;
-use crate::backend::native::linux::create_reply::CreateReply;
-use crate::backend::native::linux::gtk_platform::{GtkPlatform, log_failure};
+use crate::backend::native::linux::failed_create::report_failed_create;
+use crate::backend::native::linux::gtk_platform::GtkPlatform;
 use crate::backend::native::linux::gtk_state::GtkState;
 use crate::backend::view::browsing_data::BrowsingData;
 use crate::backend::view::view_focus::ViewFocus;
@@ -25,17 +25,6 @@ fn answer_settled(reply: &mpsc::Sender<Result<()>>) {
     }
 }
 
-fn settle_create(
-    state: &mut GtkState,
-    reply: CreateReply,
-    created: Result<()>,
-) {
-    let Some(abandoned) = reply.send(created) else {
-        return;
-    };
-    log_failure("destroy", state.destroy(abandoned));
-}
-
 impl ViewLifecycle for GtkPlatform {
     fn create(
         &self,
@@ -43,12 +32,10 @@ impl ViewLifecycle for GtkPlatform {
         parent: ParentWindow,
         config: Config,
     ) -> Result<()> {
-        let (reply, answer) = mpsc::channel();
         self.post(move |state| {
             let created = state.create(id, parent, &config);
-            settle_create(state, CreateReply { reply, id }, created);
-        })?;
-        wait_for(&answer, CREATE_PATIENCE)
+            report_failed_create(config.on_page, created);
+        })
     }
 
     fn destroy(
@@ -119,7 +106,47 @@ impl BrowsingData for GtkPlatform {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use super::*;
+    use crate::view::{Bounds, Kind, PageHandler};
+
+    fn config(on_page: Option<PageHandler>) -> Config {
+        let bounds = Bounds {
+            x: 0.0,
+            y: 0.0,
+            width: 1.0,
+            height: 1.0,
+        };
+        Config {
+            url: "crowbar://local/".into(),
+            bounds,
+            kind: Kind::Core,
+            visibility: Visibility::Hidden,
+            background: None,
+            initialization_script: None,
+            on_ipc: Arc::new(|_| {}),
+            on_page,
+        }
+    }
+
+    #[test]
+    fn creating_a_view_returns_before_the_platform_thread_answers() {
+        let (jobs, inbox) = async_channel::unbounded();
+        let platform = GtkPlatform {
+            jobs,
+            stopped: None,
+        };
+        let started = std::time::Instant::now();
+        let created = platform.create(Id(1), ParentWindow::X11(1), config(None));
+        assert!(created.is_ok(), "{created:?}");
+        assert!(started.elapsed() < CREATE_PATIENCE, "create waited");
+        assert_eq!(
+            inbox.len(),
+            1,
+            "the creation is queued for the platform thread"
+        );
+    }
 
     #[test]
     fn requests_for_unknown_views_are_posted_not_answered_with_errors() {
