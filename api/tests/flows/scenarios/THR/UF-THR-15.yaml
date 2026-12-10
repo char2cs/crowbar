@@ -7,28 +7,29 @@ given:
 when:
   - post:
       action: home.thread.create
-      args: {id: 7a110000-0000-4000-8000-000000000015, provider: claude}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000015, provider: claude}
       expect: {status: 201}
   - post:
       action: home.thread.prompt
       args:
+        projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000015
         text: hello
         clientRequestId: 7a110000-0000-4000-8000-a00000000015
       expect: {status: 200}
-  - wait-for: {event: turn.finished, deadline: 30s}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000015, /data/working: false, /data/title: hello}}
   - id: to-terminal
     post:
       action: home.thread.switch-to-terminal
-      args: {id: 7a110000-0000-4000-8000-000000000015}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000015}
       expect: {status: 200}
   - id: to-native
     post:
       action: home.thread.switch-to-native
-      args: {id: 7a110000-0000-4000-8000-000000000015}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000015}
       expect: {status: 204}
 then:
   - get:
       action: home.thread.get
-      args: {id: 7a110000-0000-4000-8000-000000000015}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000015}
       expect: {id: 7a110000-0000-4000-8000-000000000015}
