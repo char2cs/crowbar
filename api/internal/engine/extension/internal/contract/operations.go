@@ -1,0 +1,96 @@
+package contract
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+const (
+	startImport     = "operations.start"
+	startFailure    = "contract: operations start %s: %w"
+	kindNeedsPrefix = "the kind must be <extension-id>.<name>"
+)
+
+type Operations struct {
+	owner domain.ExtensionID
+	ports OperationsPorts
+}
+
+func NewOperations(
+	owner domain.ExtensionID,
+	ports OperationsPorts,
+) *Operations {
+	return &Operations{owner: owner, ports: ports}
+}
+
+func (o *Operations) Start(
+	ctx context.Context,
+	kind string,
+	label string,
+	folder *string,
+	thread *string,
+) (
+	result runtime.Result[runtime.OperationsOperation, runtime.Error],
+	err error,
+) {
+	started, err := o.start(ctx, operationsStart{
+		Kind:   operation.Kind(kind),
+		Label:  label,
+		Folder: model.FolderKey(text(folder)),
+		Thread: domain.ThreadID(text(thread)),
+	})
+	return importResult(started, err), nil
+}
+
+func (o *Operations) start(
+	ctx context.Context,
+	args operationsStart,
+) (
+	started runtime.OperationsOperation,
+	err error,
+) {
+	call, err := bound(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !strings.HasPrefix(args.Kind.String(), o.owner.String()+".") || len(args.Kind) == len(o.owner)+1 {
+		return nil, model.Invalid{Reason: kindNeedsPrefix}
+	}
+	encoded, err := json.Marshal(args)
+	if err != nil {
+		return nil, model.Failed{Reason: err.Error()}
+	}
+	id, err := o.ports.Call.Writes(ctx).Create(ctx, startImport, encoded, func(
+		ctx context.Context,
+	) (
+		[]byte,
+		error,
+	) {
+		opened, openErr := o.ports.Starter.Start(ctx, o.owner, args.Kind, args.Label, args.Folder, args.Thread, call.Origin)
+		return []byte(opened), openErr
+	})
+	if err != nil {
+		return nil, fmt.Errorf(startFailure, args.Kind, err)
+	}
+	return &operationHandle{id: string(id), ports: o.ports}, nil
+}
+
+func bound(
+	ctx context.Context,
+) (
+	call model.Context,
+	err error,
+) {
+	call, found := Bound(ctx)
+	if !found {
+		return model.Context{}, model.Failed{Reason: noCallContext}
+	}
+	return call, nil
+}

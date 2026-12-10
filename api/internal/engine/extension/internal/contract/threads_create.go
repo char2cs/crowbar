@@ -1,0 +1,96 @@
+package contract
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+const createImport = "threads.create"
+
+func (t *Threads) Create(
+	ctx context.Context,
+	wired runtime.ThreadSpec,
+) (
+	result runtime.Result[string, runtime.Error],
+	err error,
+) {
+	return importResult(t.create(ctx, modelThreadSpec(wired))), nil
+}
+
+func (t *Threads) create(
+	ctx context.Context,
+	spec model.ThreadSpec,
+) (
+	id string,
+	err error,
+) {
+	call, err := t.authorize(ctx, startsFromUserOrAgent, startRefusal)
+	if err != nil {
+		return "", err
+	}
+	if err = t.requireOwned(ctx, spec.SpaceID, spec.Folder); err != nil {
+		return "", err
+	}
+	depth, err := t.hops(ctx, call)
+	if err != nil {
+		return "", err
+	}
+	args, err := json.Marshal(spec)
+	if err != nil {
+		return "", model.Failed{Reason: err.Error()}
+	}
+	created, err := t.ports.Call.Writes(ctx).Create(ctx, createImport, args, func(
+		ctx context.Context,
+	) (
+		[]byte,
+		error,
+	) {
+		made, makeErr := t.make(ctx, spec, depth)
+		return []byte(made), makeErr
+	})
+	if err != nil {
+		return "", fmt.Errorf(threadsFailure, "create", err)
+	}
+	return string(created), nil
+}
+
+func (t *Threads) make(
+	ctx context.Context,
+	spec model.ThreadSpec,
+	depth int,
+) (
+	made domain.ThreadID,
+	err error,
+) {
+	made, err = t.ports.Creator.Create(ctx, t.owner, spec)
+	if err != nil {
+		return "", err
+	}
+	t.ports.Creations.RecordThread(ctx, made)
+	if depth > 0 {
+		t.ports.Chain.Carry(ctx, made, depth)
+	}
+	return made, nil
+}
+
+func (t *Threads) hops(
+	ctx context.Context,
+	call model.Context,
+) (
+	depth int,
+	err error,
+) {
+	if call.Origin.Kind() != domain.OriginKindAgent {
+		return 0, nil
+	}
+	depth = t.ports.Chain.Depth(ctx, call.ThreadID) + 1
+	if depth > model.InteropChainDepth {
+		return 0, model.Denied{Denial: model.Refused{Reason: loopReason}}
+	}
+	return depth, nil
+}

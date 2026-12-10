@@ -1,0 +1,86 @@
+package contract
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+const handleFailure = "contract: operation %s: %s: %w"
+
+type operationHandle struct {
+	id    string
+	ports OperationsPorts
+}
+
+func (h *operationHandle) Id(
+	_ context.Context,
+) (
+	id string,
+	err error,
+) {
+	return h.id, nil
+}
+
+func (h *operationHandle) SaveState(
+	ctx context.Context,
+	state string,
+) error {
+	if err := h.ports.Lease.SaveState(ctx, h.id, json.RawMessage(state)); err != nil {
+		return fmt.Errorf(handleFailure, h.id, "save-state", err)
+	}
+	return nil
+}
+
+func (h *operationHandle) Progress(
+	ctx context.Context,
+	_ *uint8,
+	_ string,
+) error {
+	if err := h.ports.Lease.Renew(ctx, h.id); err != nil {
+		return fmt.Errorf(handleFailure, h.id, "progress", err)
+	}
+	return nil
+}
+
+func (h *operationHandle) Cancelled(
+	ctx context.Context,
+) (
+	cancelled bool,
+	err error,
+) {
+	cancelled, err = h.ports.Cancel.Cancelled(ctx, h.id)
+	if err != nil {
+		return false, fmt.Errorf(handleFailure, h.id, "cancelled", err)
+	}
+	return cancelled, nil
+}
+
+func (h *operationHandle) Finish(
+	ctx context.Context,
+	outcome runtime.OperationsOutcome,
+) (
+	result runtime.Result[runtime.Unit, runtime.Error],
+	err error,
+) {
+	return importResult(runtime.Unit{}, h.finish(ctx, outcome)), nil
+}
+
+func (h *operationHandle) finish(
+	ctx context.Context,
+	outcome runtime.OperationsOutcome,
+) error {
+	if failure, failed := outcome.(runtime.OperationsOutcomeFailed); failed {
+		return h.ports.Finisher.Fail(ctx, h.id, failure.Value)
+	}
+	succeeded, _ := outcome.(runtime.OperationsOutcomeSucceeded)
+	return h.ports.Finisher.Succeed(ctx, h.id, text(succeeded.Value))
+}
+
+func (h *operationHandle) Drop(
+	_ context.Context,
+) error {
+	return nil
+}
