@@ -64,7 +64,7 @@ func (a *ConversationAssembler) Whole(
 	string,
 	error,
 ) {
-	return a.assemble(ctx, threadID, a.freshWrapper, time.Time{})
+	return a.assemble(ctx, threadID, a.freshWrapper, time.Time{}, firstUserAsk)
 }
 
 func (a *ConversationAssembler) Since(
@@ -75,7 +75,7 @@ func (a *ConversationAssembler) Since(
 	string,
 	error,
 ) {
-	return a.assemble(ctx, threadID, a.resumeWrapper, leftAt)
+	return a.assemble(ctx, threadID, a.resumeWrapper, leftAt, noPin)
 }
 
 func (a *ConversationAssembler) Turns(
@@ -93,6 +93,7 @@ func (a *ConversationAssembler) assemble(
 	threadID string,
 	wrapper string,
 	cut time.Time,
+	pin pinPolicy,
 ) (
 	string,
 	error,
@@ -104,7 +105,7 @@ func (a *ConversationAssembler) assemble(
 	if !present {
 		return "", fmt.Errorf("snapshot: assemble conversation: %s: %w", threadID, ErrThreadNotFound)
 	}
-	blob, err := a.render(ctx, threadID, cut)
+	blob, err := a.render(ctx, threadID, cut, pin)
 	if err != nil {
 		return "", fmt.Errorf("snapshot: assemble conversation: %w", err)
 	}
@@ -118,6 +119,7 @@ func (a *ConversationAssembler) render(
 	ctx context.Context,
 	threadID string,
 	cut time.Time,
+	policy pinPolicy,
 ) (
 	string,
 	error,
@@ -130,16 +132,17 @@ func (a *ConversationAssembler) render(
 	if err != nil {
 		return "", fmt.Errorf("render: state: %w", err)
 	}
-	resuming := !cut.IsZero()
 	if cleared := st.ClearedAt(); cleared.After(cut) {
 		cut = cleared
 	}
-	since, pin := turnsAfter(turns, cut), -1
-	if !resuming {
-		pin = firstUserAsk(since)
-	}
+	since := turnsAfter(turns, cut)
+	pin := policy(since)
 	head, note, recent := handoffWindow(threadID, since, pin)
 	return transcript.RenderTurns(head) + note + transcript.RenderTurns(recent), nil
+}
+
+func noPin([]model.LedgerTurn) int {
+	return -1
 }
 
 func turnsAfter(

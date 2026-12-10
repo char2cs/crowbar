@@ -107,25 +107,57 @@ func knownThread() *fakeThreads {
 	return &fakeThreads{present: map[string]bool{assembleChat: true}}
 }
 
-func assembleVia(
-	t *testing.T,
+type assembleFunc func(
+	context.Context,
+	*snapshot.ConversationAssembler,
+	time.Time,
+) (
+	string,
+	error,
+)
+
+func fresh(
+	ctx context.Context,
 	a *snapshot.ConversationAssembler,
-	via string,
+	_ time.Time,
+) (
+	string,
+	error,
+) {
+	return a.AssembleFresh(ctx, assembleChat)
+}
+
+func whole(
+	ctx context.Context,
+	a *snapshot.ConversationAssembler,
+	_ time.Time,
+) (
+	string,
+	error,
+) {
+	return a.Whole(ctx, assembleChat)
+}
+
+func resumed(
+	ctx context.Context,
+	a *snapshot.ConversationAssembler,
 	leftAt time.Time,
 ) (
 	string,
 	error,
 ) {
-	t.Helper()
-	switch via {
-	case "whole":
-		return a.Whole(t.Context(), assembleChat)
-	case "resumed":
-		return a.AssembleResumed(t.Context(), assembleChat, leftAt)
-	case "since":
-		return a.Since(t.Context(), assembleChat, leftAt)
-	}
-	return a.AssembleFresh(t.Context(), assembleChat)
+	return a.AssembleResumed(ctx, assembleChat, leftAt)
+}
+
+func since(
+	ctx context.Context,
+	a *snapshot.ConversationAssembler,
+	leftAt time.Time,
+) (
+	string,
+	error,
+) {
+	return a.Since(ctx, assembleChat, leftAt)
 }
 
 func TestConversationAssemblerAssembles(t *testing.T) {
@@ -136,34 +168,45 @@ func TestConversationAssemblerAssembles(t *testing.T) {
 	}
 	everything := "user: hi\n\nassistant (claude): hello\n\ncodex harness (injected, NOT the user): tick\n\n"
 	tick := "codex harness (injected, NOT the user): tick\n\n"
+	long := append([]model.LedgerTurn{turnAt(0, model.TurnRoleUser, "ask")}, numbered(25)...)
+	var recent string
+	for i := 6; i <= 25; i++ {
+		recent += "assistant: turn-" + strconv.Itoa(i) + "\n\n"
+	}
+	note := "[6 earlier turns are omitted here; below are the most recent 20 of 26. " +
+		"Call get_chat_log with chatId=\"t1\" to read them.]\n\n"
 	cases := []struct {
 		name    string
 		turns   []model.LedgerTurn
 		cleared time.Time
-		via     string
+		via     assembleFunc
 		leftAt  time.Time
 		want    string
 	}{
-		{name: "fresh renders every turn in the fresh wrapper", turns: turns, via: "fresh", want: "FRESH[" + everything + "]"},
-		{name: "whole equals fresh", turns: turns, via: "whole", want: "FRESH[" + everything + "]"},
+		{name: "fresh renders every turn in the fresh wrapper", turns: turns, via: fresh, want: "FRESH[" + everything + "]"},
+		{name: "whole equals fresh", turns: turns, via: whole, want: "FRESH[" + everything + "]"},
 		{
-			name: "resumed keeps only turns after the departure in the resume wrapper", turns: turns, via: "resumed",
+			name: "resumed keeps only turns after the departure in the resume wrapper", turns: turns, via: resumed,
 			leftAt: time.Unix(1, 0).UTC(), want: "RESUME[assistant (claude): hello\n\n" + tick + "]",
 		},
-		{name: "since equals resumed", turns: turns, via: "since", leftAt: time.Unix(2, 0).UTC(), want: "RESUME[" + tick + "]"},
-		{name: "a clear hides the turns before it", turns: turns, cleared: time.Unix(2, 0).UTC(), via: "fresh", want: "FRESH[" + tick + "]"},
+		{name: "since equals resumed", turns: turns, via: since, leftAt: time.Unix(2, 0).UTC(), want: "RESUME[" + tick + "]"},
+		{name: "a clear hides the turns before it", turns: turns, cleared: time.Unix(2, 0).UTC(), via: fresh, want: "FRESH[" + tick + "]"},
 		{
-			name: "a departure later than the clear wins", turns: turns, cleared: time.Unix(1, 0).UTC(), via: "since",
+			name: "a departure later than the clear wins", turns: turns, cleared: time.Unix(1, 0).UTC(), via: since,
 			leftAt: time.Unix(2, 0).UTC(), want: "RESUME[" + tick + "]",
 		},
-		{name: "nothing to say renders nothing", via: "fresh"},
-		{name: "nothing after the departure renders nothing", turns: turns, via: "resumed", leftAt: time.Unix(9, 0).UTC()},
+		{
+			name: "resumed with a zero departure never pins the first ask", turns: long, via: resumed,
+			want: "RESUME[" + note + recent + "]",
+		},
+		{name: "nothing to say renders nothing", via: fresh},
+		{name: "nothing after the departure renders nothing", turns: turns, via: resumed, leftAt: time.Unix(9, 0).UTC()},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			a := assembler(knownThread(), fakeTurns{turns: c.turns}, fakeStates{clearedAt: c.cleared})
 
-			got, err := assembleVia(t, a, c.via, c.leftAt)
+			got, err := c.via(t.Context(), a, c.leftAt)
 
 			require.NoError(t, err)
 			assert.Equal(t, c.want, got)
