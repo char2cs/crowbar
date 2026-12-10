@@ -15,6 +15,8 @@ type Pool struct {
 	jobs     map[string]*job
 	closed   bool
 	watchers sync.WaitGroup
+	gate     gate
+	cancels  cancels
 }
 
 func New(
@@ -46,4 +48,13 @@ func (p *Pool) shutdown() (idle []*member) {
 		idle = append(idle, p.lanes[i].drain()...)
 	}
 	return idle
+}
+
+func (p *Pool) Stats() (stats Stats) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for i := range p.lanes {
+		stats = p.lanes[i].addTo(stats)
+	}
+	return stats
 }

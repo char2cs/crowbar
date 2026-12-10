@@ -20,12 +20,13 @@ func (p *Pool) Background(
 	if queued {
 		return p.join(ctx, j)
 	}
-	m, err := p.acquire(ctx, Background, Queue)
+	m, leave, err := p.acquireGated(ctx, Background, Queue)
 	export, args = p.start(target, j)
 	if err != nil {
 		p.finish(j, nil, err)
 		return nil, err
 	}
+	defer leave()
 	results, err = p.run(ctx, m, export, args)
 	p.finish(j, results, err)
 	return results, err

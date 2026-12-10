@@ -43,6 +43,8 @@ func (f *fakeInstance) Call(
 	return f.results, f.err
 }
 
+func (f *fakeInstance) Usage() runtime.Usage { return runtime.Usage{} }
+
 func (f *fakeInstance) Close(context.Context) error { return nil }
 
 func newExports(

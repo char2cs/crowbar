@@ -66,6 +66,13 @@ func (runtime *Wacogo) Close(ctx context.Context) (err error) {
 	return errors.Join(runtime.loader.Close(ctx), runtime.engine.Close(ctx), runtime.native.Close(ctx))
 }
 
+func (runtime *Wacogo) CacheEntries() (
+	count int,
+	err error,
+) {
+	return runtime.cache.Entries()
+}
+
 func (runtime *Wacogo) Compile(
 	ctx context.Context,
 	wasm []byte,

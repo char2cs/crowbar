@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -41,10 +42,11 @@ func (p *Pool) invoke(
 	results []any,
 	err error,
 ) {
-	m, err := p.acquire(ctx, lane, overflow)
+	m, leave, err := p.acquireGated(ctx, lane, overflow)
 	if err != nil {
 		return nil, err
 	}
+	defer leave()
 	return p.run(ctx, m, export, args)
 }
 
@@ -57,13 +59,32 @@ func (p *Pool) run(
 	results []any,
 	err error,
 ) {
-	results, err = m.instance.Call(ctx, export, args...)
+	callCtx, done := p.cancels.scope(ctx)
+	defer done()
+	results, err = m.instance.Call(callCtx, export, args...)
+	err = failedByTrace(callCtx, err)
 	if crashed(err) {
 		p.discard(ctx, m)
 		return results, err
 	}
 	p.release(ctx, m)
 	return results, err
+}
+
+func failedByTrace(
+	ctx context.Context,
+	err error,
+) (
+	failure error,
+) {
+	if err == nil {
+		return nil
+	}
+	var failed model.Failed
+	if cause := context.Cause(ctx); errors.As(cause, &failed) {
+		return errors.Join(err, cause)
+	}
+	return err
 }
 
 func crashed(
@@ -73,6 +94,27 @@ func crashed(
 ) {
 	var crash *runtime.CrashError
 	return errors.As(err, &crash) || errors.Is(err, runtime.ErrCPUBudget)
+}
+
+func (p *Pool) acquireGated(
+	ctx context.Context,
+	lane Lane,
+	overflow Overflow,
+) (
+	m *member,
+	leave func(),
+	err error,
+) {
+	leave, err = p.gate.enter(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	m, err = p.acquire(ctx, lane, overflow)
+	if err != nil {
+		leave()
+		return nil, nil, err
+	}
+	return m, leave, nil
 }
 
 func (p *Pool) acquire(

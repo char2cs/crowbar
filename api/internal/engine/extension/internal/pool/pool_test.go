@@ -11,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const (
@@ -58,6 +59,7 @@ type fakeInstance struct {
 	id     int
 	opener *fakeOpener
 	held   atomic.Bool
+	memory atomic.Uint64
 }
 
 func (i *fakeInstance) Call(
@@ -89,7 +91,9 @@ func (i *fakeInstance) Close(
 	return nil
 }
 
-func (i *fakeInstance) Held() bool { return i.held.Load() }
+func (i *fakeInstance) Usage() runtime.Usage {
+	return runtime.Usage{Held: i.held.Load(), Memory: i.memory.Load()}
+}
 
 type fakeOpener struct {
 	mu          sync.Mutex
@@ -260,4 +264,69 @@ func TestCloseReleasesWaiters(t *testing.T) {
 	rec.finish <- nil
 	require.NoError(t, (<-done).err)
 	require.Equal(t, 1, <-r.opener.closed)
+}
+
+type heldCalls struct {
+	records []record
+	dones   []<-chan outcome
+}
+
+func holdLanes(
+	r *rig,
+	lanes []pool.Lane,
+	memory uint64,
+) (
+	calls heldCalls,
+) {
+	for i, lane := range lanes {
+		rec, done := r.hold(lane)
+		r.opener.instance(i + 1).memory.Store(memory)
+		calls.records = append(calls.records, rec)
+		calls.dones = append(calls.dones, done)
+	}
+	return calls
+}
+
+func (c heldCalls) finish(t *testing.T) {
+	t.Helper()
+	for i, rec := range c.records {
+		finish(t, rec, c.dones[i])
+	}
+}
+
+func TestStats(t *testing.T) {
+	tests := []struct {
+		name   string
+		lanes  []pool.Lane
+		memory uint64
+		want   pool.Stats
+	}{
+		{name: "no instances"},
+		{name: "one live instance", lanes: []pool.Lane{pool.Slot}, memory: 64, want: pool.Stats{Instances: 1, Memory: 64}},
+		{
+			name:   "instances across lanes are summed",
+			lanes:  []pool.Lane{pool.Slot, pool.User, pool.Background},
+			memory: 10,
+			want:   pool.Stats{Instances: 3, Memory: 30},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig()
+			calls := holdLanes(r, tt.lanes, tt.memory)
+
+			require.Equal(t, tt.want, r.pool.Stats())
+
+			calls.finish(t)
+		})
+	}
+}
+
+func TestStatsCountsIdleInstances(t *testing.T) {
+	r := newRig()
+	calls := holdLanes(r, []pool.Lane{pool.User}, 5)
+	calls.finish(t)
+	r.clock.next(t, model.IdleUnload)
+
+	require.Equal(t, pool.Stats{Instances: 1, Memory: 5}, r.pool.Stats())
 }

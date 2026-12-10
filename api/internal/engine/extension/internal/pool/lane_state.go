@@ -52,3 +52,14 @@ func (s *laneState) drain() (idle []*member) {
 	s.members = nil
 	return idle
 }
+
+func (s *laneState) addTo(stats Stats) Stats {
+	for _, m := range s.members {
+		if m.instance == nil {
+			continue
+		}
+		stats.Instances++
+		stats.Memory += m.instance.Usage().Memory
+	}
+	return stats
+}

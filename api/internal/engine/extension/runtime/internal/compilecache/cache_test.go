@@ -154,6 +154,58 @@ func TestCacheRejectsInvalidKey(t *testing.T) {
 	}
 }
 
+func seededCache(
+	t *testing.T,
+	seeds []string,
+) (
+	cache *compilecache.Cache,
+) {
+	t.Helper()
+	cache = compilecache.New(t.TempDir())
+	for _, seed := range seeds {
+		require.NoError(t, cache.Put(keyOf(seed), runtimeVersion, []byte(seed)))
+	}
+	return cache
+}
+
+func TestCacheEntries(t *testing.T) {
+	tests := []struct {
+		name string
+		seed []string
+		want int
+	}{
+		{name: "empty dir"},
+		{name: "one entry", seed: []string{"a"}, want: 1},
+		{name: "two entries", seed: []string{"a", "b"}, want: 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cache := seededCache(t, tt.seed)
+
+			got, err := cache.Entries()
+
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestCacheEntriesMissingDirIsEmpty(t *testing.T) {
+	got, err := compilecache.New(filepath.Join(t.TempDir(), "absent")).Entries()
+
+	require.NoError(t, err)
+	require.Zero(t, got)
+}
+
+func TestCacheEntriesUnreadableDirFails(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(file, nil, 0o600))
+
+	_, err := compilecache.New(file).Entries()
+
+	require.Error(t, err)
+}
+
 func BenchmarkCacheGetWarm(b *testing.B) {
 	cache := compilecache.New(b.TempDir())
 	key := keyOf("wasm")

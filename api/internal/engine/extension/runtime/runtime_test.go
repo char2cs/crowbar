@@ -669,6 +669,21 @@ func TestCheck7CompileCacheServesWarmLoads(t *testing.T) {
 	require.True(t, os.SameFile(before, after))
 }
 
+func TestCacheEntriesCountsCompiledModules(t *testing.T) {
+	ctx := context.Background()
+	engine := newEngine(ctx, t, benchConfig(t.TempDir(), runtime.GlobalMemoryBudget))
+	before, err := engine.CacheEntries()
+	require.NoError(t, err)
+
+	module := compileFixture(ctx, t, engine, benchFixture)
+	require.NoError(t, module.Close(ctx))
+	after, err := engine.CacheEntries()
+
+	require.NoError(t, err)
+	require.Equal(t, 0, before)
+	require.Equal(t, 1, after)
+}
+
 func TestCheck8InstancesShareStorage(t *testing.T) {
 	ctx := context.Background()
 	engine := defaultEngine(ctx, t)

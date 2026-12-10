@@ -10,15 +10,20 @@ import (
 )
 
 type Containment struct {
-	now     func() time.Time
-	mu      sync.Mutex
-	records map[domain.ExtensionID]*crashRecord
+	now       func() time.Time
+	mu        sync.Mutex
+	records   map[domain.ExtensionID]*crashRecord
+	latencies map[domain.ExtensionID]*latencyRing
 }
 
 func New(
 	now func() time.Time,
 ) *Containment {
-	return &Containment{now: now, records: map[domain.ExtensionID]*crashRecord{}}
+	return &Containment{
+		now:       now,
+		records:   map[domain.ExtensionID]*crashRecord{},
+		latencies: map[domain.ExtensionID]*latencyRing{},
+	}
 }
 
 func (c *Containment) Run(
@@ -76,9 +81,12 @@ func (c *Containment) run(
 	if err := c.admit(id); err != nil {
 		return nil, err
 	}
+	started := c.now()
 	done := make(chan crashOutcome, 1)
 	go guarded(ctx, invoke, done)
-	return c.settle(id, call, <-done)
+	outcome := <-done
+	c.observe(id, c.now().Sub(started))
+	return c.settle(id, call, outcome)
 }
 
 func (c *Containment) recordLocked(

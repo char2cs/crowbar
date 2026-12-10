@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 func TestCallPassesArguments(t *testing.T) {
@@ -35,7 +36,7 @@ func (instantInstance) Call(
 
 func (instantInstance) Close(context.Context) error { return nil }
 
-func (instantInstance) Held() bool { return false }
+func (instantInstance) Usage() runtime.Usage { return runtime.Usage{} }
 
 type instantOpener struct{}
 
