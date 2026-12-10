@@ -1,0 +1,23 @@
+package model
+
+import "github.com/char2cs/crowbar/api/internal/domain"
+
+type ThreadTerminalWaitView struct {
+	Kind    string                     `json:"kind,omitempty"`
+	Answers []ThreadTerminalAnswerView `json:"answers,omitempty"`
+}
+
+func ThreadTerminalWaitViewOf(
+	source domain.AgentTerminalWait,
+) (
+	view *ThreadTerminalWaitView,
+) {
+	if !source.Waiting {
+		return nil
+	}
+	view = &ThreadTerminalWaitView{Kind: source.Kind}
+	for _, answer := range source.Answers {
+		view.Answers = append(view.Answers, ThreadTerminalAnswerView{ID: answer.ID, Label: answer.Label})
+	}
+	return view
+}
