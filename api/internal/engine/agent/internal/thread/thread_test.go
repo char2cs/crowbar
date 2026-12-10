@@ -13,6 +13,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+)
+
+var (
+	_ thread.DeleteSubtree     = port.PlacementTree(nil)
+	_ thread.CreateFooters     = port.PlacementFolders(nil)
+	_ thread.CreateRoots       = port.PlacementFolders(nil)
+	_ thread.RecoverOperations = port.Operations(nil)
 )
 
 const (

@@ -1,9 +1,5 @@
 package prompt
 
-type Screen struct {
-	Text           string
-	CursorRow      int
-	CursorCol      int
-	Faint          [][]bool
-	BracketedPaste bool
-}
+import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+type Screen = model.ScreenState

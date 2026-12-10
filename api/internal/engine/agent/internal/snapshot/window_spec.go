@@ -1,8 +1,5 @@
 package snapshot
 
-type WindowSpec struct {
-	Rows       int64
-	Bytes      int64
-	Upto       int64
-	PreviewCap int64
-}
+import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
+type WindowSpec = model.WindowSpec
