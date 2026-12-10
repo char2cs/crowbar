@@ -1,0 +1,13 @@
+id: UF-SET-06
+surfaces: [shell]
+variants: [steady, ext-off, ext-crash]
+given:
+  - space: main
+when:
+  - click: {target: sidebar-settings}
+  - click: {target: rail-git}
+  - click: {target: switch-compactGitStatusBadges}
+then:
+  - shell: {id: settings, text: git, deadline: 10s}
+  - shell: {id: "settings-row:compactGitStatusBadges", text: "on", deadline: 10s}
+  - shell: {id: "settings-row:showGitStatusInFileTree", text: "on", deadline: 10s}

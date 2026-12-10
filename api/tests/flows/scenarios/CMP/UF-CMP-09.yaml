@@ -1,0 +1,33 @@
+id: UF-CMP-09
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: claude-plan
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-0000000c0009, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-0000000c0009
+        text: make a plan
+        clientRequestId: 7a110000-0000-4000-8000-a0000000c009
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {chatId: 7a110000-0000-4000-8000-0000000c0009, before: 1000, bytes: 262144}
+      contains:
+        /rows:
+          - kind: plan
+      deadline: 30s
+then:
+  - get:
+      action: thread.row.list
+      args: {chatId: 7a110000-0000-4000-8000-0000000c0009, before: 1000, bytes: 262144}
+      contains:
+        /rows:
+          - kind: plan
