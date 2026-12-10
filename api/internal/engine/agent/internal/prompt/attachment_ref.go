@@ -28,7 +28,7 @@ func findAttachmentRefs(
 	return refs
 }
 
-func materializeAttachments(
+func MaterializeAttachments(
 	durableDir string,
 	threadID string,
 	text string,
@@ -72,5 +72,5 @@ func (p *Prompt) dispatchText(
 	if err != nil {
 		return "", fmt.Errorf("prompt: send: home: %w", err)
 	}
-	return materializeAttachments(p.deps.Paths.AttachmentsDir(home, threadID), threadID, text), nil
+	return MaterializeAttachments(p.deps.Paths.AttachmentsDir(home, threadID), threadID, text), nil
 }

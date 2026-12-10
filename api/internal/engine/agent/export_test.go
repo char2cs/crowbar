@@ -11,7 +11,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
@@ -30,12 +32,55 @@ type Stages struct {
 	Injector       *mcpinject.Injector
 	Probes         *spawn.ProbeExecutor
 	Launcher       port.Launcher
-	Locks          *transcript.Locks
 	Writer         transcript.LockWriter
 	Payloads       *transcript.Payloads
-	Drafts         *transcript.RowDrafts
+	Turns          *transcript.ReadTurns
 	BracketedPaste *lifecycle.StopBracketedPaste
 	Screens        *prompt.TerminalScreens
+	Live           Live
+	Desk           *prompt.AnswerDesk
+	Sigils         *prompt.SigilMarks
+	Injections     *prompt.Injections
+	Thread         *thread.Thread
+	Capabilities   *lifecycle.CapabilitiesContext
+	Telemetry      *snapshot.Telemetry
+	Fanout         *snapshot.Fanout
+	Feed           *snapshot.Feed
+	Frames         *snapshot.Frames
+	Conversations  *snapshot.ConversationAssembler
+	Handoff        *snapshot.Handoff
+	Ingest         *transcript.Ingest
+	Hook           *transcript.IngestHook
+	Termwait       *prompt.Termwait
+	Exits          *lifecycle.RunnerExitHandler
+	Ender          *lifecycle.ProcessEnder
+	Stop           *lifecycle.StopThread
+	Kill           *lifecycle.KillThread
+	Sessions       *lifecycle.ResumeSessions
+	Spawner        *lifecycle.SpawnRunner
+	Switching      *lifecycle.SwitchProvider
+	Resume         *lifecycle.ResumeChat
+	Compact        *lifecycle.CompactThread
+	Shellstop      *lifecycle.ShellstopStopper
+	MoveRequest    *lifecycle.MoveRequest
+	MoveCancel     *lifecycle.MoveCancel
+	DueWatch       *lifecycle.DueWatch
+	Reconcile      *lifecycle.ReconcileBoot
+	Unviewed       *lifecycle.UnviewedEnd
+	Prompt         *prompt.Prompt
+	Answer         *prompt.AnswerChoice
+	WaitAnswer     *prompt.TermwaitAnswer
+	WaitCommands   *prompt.TermwaitCommands
+	Snapshot       *snapshot.Threads
+}
+
+type Live struct {
+	Table      *lifecycle.RunnerLive
+	Conns      *lifecycle.RunnerConns
+	Surfaces   *thread.LiveSurfaces
+	Locks      *thread.LiveLocks
+	Phases     *thread.LivePhases
+	Background *thread.LiveBackground
 }
 
 func StagesOf(
@@ -47,8 +92,22 @@ func StagesOf(
 		Offers: s.provider.offers, Choices: s.provider.choices, Inventory: s.discovery.inventory,
 		Discovery: s.discovery.live, Slash: s.discovery.slash, Attachments: s.spawn.attachments,
 		Injector: s.spawn.injector, Probes: s.spawn.probes, Launcher: s.spawn.launcher,
-		Locks: s.transcript.locks, Writer: s.transcript.writer, Payloads: s.transcript.payloads,
-		Drafts: s.transcript.drafts, BracketedPaste: s.terminal.bracketedPaste, Screens: s.terminal.screens,
+		Writer: s.transcript.writer, Payloads: s.transcript.payloads, Turns: s.transcript.turns,
+		BracketedPaste: s.terminal.bracketedPaste, Screens: s.terminal.screens,
+		Live: Live{
+			Table: s.live.table, Conns: s.live.conns, Surfaces: s.live.surfaces, Locks: s.live.locks,
+			Phases: s.live.phases, Background: s.live.background,
+		},
+		Desk: s.promptBasics.desk, Sigils: s.promptBasics.sigils, Injections: s.promptBasics.injections,
+		Thread: s.thread, Capabilities: s.capabilities.context, Telemetry: s.feeds.telemetry,
+		Fanout: s.feeds.fanout, Feed: s.feeds.feed, Frames: s.feeds.frames, Conversations: s.feeds.conversations,
+		Handoff: s.feeds.handoff, Ingest: s.ingest.ingest, Hook: s.ingest.hook, Termwait: s.termwait,
+		Exits: s.runner.exits, Ender: s.runner.ender, Stop: s.stop.thread, Kill: s.stop.kill,
+		Sessions: s.sessions.sessions, Spawner: s.spawnRunner.runner, Switching: s.switching.provider,
+		Resume: s.switching.resume, Compact: s.compact.compact, Shellstop: s.compact.shellstop,
+		MoveRequest: s.moves.request, MoveCancel: s.moves.cancel, DueWatch: s.moves.watch,
+		Reconcile: s.moves.reconcile, Unviewed: s.unviewed, Prompt: s.prompt.prompt, Answer: s.prompt.answer,
+		WaitAnswer: s.prompt.termwaitAnswer, WaitCommands: s.prompt.termwaitCommands, Snapshot: s.snapshot,
 	}
 }
 

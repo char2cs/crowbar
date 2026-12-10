@@ -9,7 +9,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 )
 
 func TestTranscriptStages_PayloadsStoreToolInputAndResultInTheBlobs(t *testing.T) {
@@ -25,7 +24,7 @@ func TestTranscriptStages_PayloadsStoreToolInputAndResultInTheBlobs(t *testing.T
 	assert.Equal(t, "out", string(result))
 }
 
-func TestTranscriptStages_WriterAppendsTheDecidedRowsToTheLedger(t *testing.T) {
+func TestTranscriptStages_WriterAppendsTheDecidedRowsUnderTheThreadsLock(t *testing.T) {
 	w := newWorld(t)
 	stages := agent.StagesOf(w.agent)
 	row, err := ledger.NewRow(ledger.KindMove, "", "", ledger.Move{Phase: ledger.MoveRequested, RequestID: requestID})
@@ -35,19 +34,18 @@ func TestTranscriptStages_WriterAppendsTheDecidedRowsToTheLedger(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Len(t, rows, 1)
-	unlock, err := stages.Locks.Lock(t.Context(), "c1")
+	unlock, err := stages.Live.Locks.Lock(t.Context(), "c1")
 	require.NoError(t, err)
 	unlock()
 }
 
-func TestTranscriptStages_DraftsFoldDeltasIntoFeedDeltas(t *testing.T) {
+func TestTranscriptStages_TurnsReadTheLedgerOfAThread(t *testing.T) {
 	w := newWorld(t)
 
-	got := agent.StagesOf(w.agent).Drafts.Observe("c1", "r1", transcript.RowDraftDelta{
-		TurnID: "turn", ID: "x", Kind: transcript.KindToolOutput, Text: "out",
-	})
+	turns, err := agent.StagesOf(w.agent).Turns.Turns(t.Context(), "c1")
 
-	assert.NotNil(t, got)
+	require.NoError(t, err)
+	assert.Empty(t, turns)
 }
 
 type decided []ledger.Row

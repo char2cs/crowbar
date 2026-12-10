@@ -144,6 +144,15 @@ func (i *Injector) MintRunnerToken(
 	return i.runnerTokens.Issue(runnerID, runnerID, nil)
 }
 
+func (i *Injector) MintRelayToken(
+	relayID string,
+) (
+	token string,
+	err error,
+) {
+	return i.relayTokens.Issue(relayID, relayID, nil)
+}
+
 func serverURL(
 	base string,
 	runnerID string,
