@@ -31,3 +31,42 @@ func TestRecoverRun_IsIdempotent(t *testing.T) {
 
 	assert.Equal(t, first, second)
 }
+
+func TestRecoverRun_FailsAPendingThreadWithAnOpenCreateKeepingThePrompt(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.operations.setOpen("t1")
+
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+
+	got, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "failed", got.State)
+	assert.Equal(t, "hello", got.Prompt)
+	assert.NotEmpty(t, got.Reason)
+}
+
+func TestRecoverRun_NeverMintsAThreadOnlyAnOperationNames(t *testing.T) {
+	w := newWorld(t)
+	w.operations.setOpen("never-minted")
+
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+
+	_, err := w.agent.Threads().Get(t.Context(), "never-minted")
+	require.Error(t, err)
+}
+
+func TestRecoverRun_ARepeatAfterAFailureChangesNothing(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.operations.setOpen("t1")
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+	first, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+
+	require.NoError(t, w.agent.Recover().Run(t.Context()))
+
+	second, err := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, first, second)
+}

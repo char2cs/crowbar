@@ -82,3 +82,28 @@ func TestProvidersDescriptors_ReportsTheShippedOnesAndRefusesAnUpload(t *testing
 	assert.NotEmpty(t, reports)
 	require.Error(t, uploadErr)
 }
+
+func TestProvidersDefaultPermissionLevel_StartsAtAShippedLevel(t *testing.T) {
+	w := newWorld(t)
+
+	got, err := w.agent.Providers().DefaultPermissionLevel(t.Context())
+
+	require.NoError(t, err)
+	assert.Contains(t, domain.PermissionLevels(), got)
+}
+
+func TestProvidersSetDefaultPermissionLevel_RefusesAnUnknownLevel(t *testing.T) {
+	w := newWorld(t)
+
+	err := w.agent.Providers().SetDefaultPermissionLevel(t.Context(), "no-such-level")
+
+	require.Error(t, err)
+}
+
+func TestProvidersSlashCatalog_RefusesAnUnknownThread(t *testing.T) {
+	w := newWorld(t)
+
+	_, err := w.agent.Providers().SlashCatalog(t.Context(), "nope")
+
+	require.Error(t, err)
+}

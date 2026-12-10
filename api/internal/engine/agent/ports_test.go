@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain"
@@ -404,15 +405,28 @@ func (d *fakeDeadLetters) DeadLetterCount(
 	return len(d.letters), nil
 }
 
-type fakeOperations struct{}
+type fakeOperations struct {
+	mu   sync.Mutex
+	open []string
+}
 
-func (fakeOperations) OpenCreates(
+func (o *fakeOperations) OpenCreates(
 	context.Context,
 ) (
 	[]string,
 	error,
 ) {
-	return nil, nil
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return slices.Clone(o.open), nil
+}
+
+func (o *fakeOperations) setOpen(
+	ids ...string,
+) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.open = ids
 }
 
 type fakeBlobNaming struct{}
