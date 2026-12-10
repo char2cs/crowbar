@@ -1,6 +1,7 @@
 package agent_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/google/uuid"
@@ -104,4 +105,44 @@ func TestRunsViewedAndUnviewed_TrackAThreadsViewers(t *testing.T) {
 	w.agent.Runs().Unviewed(t.Context(), "t1")
 
 	require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
+}
+
+func TestRunsSend_ARepeatedRequestIDReturnsTheFirstSubmission(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	key := uuid.NewString()
+
+	first, err := w.agent.Runs().Send(t.Context(), "t1", "hi", key, "", nil)
+	require.NoError(t, err)
+	again, againErr := w.agent.Runs().Send(t.Context(), "t1", "hi", key, "", nil)
+
+	require.NoError(t, againErr)
+	assert.Equal(t, first, again)
+	require.NoError(t, w.agent.Runs().Stop(t.Context(), "t1"))
+}
+
+func TestRunsMethods_RefuseAThreadThatDoesNotExist(t *testing.T) {
+	tests := []struct {
+		name string
+		call func(runs *agent.Runs) error
+	}{
+		{"send", func(runs *agent.Runs) error {
+			_, err := runs.Send(context.Background(), "nope", "hi", uuid.NewString(), "", nil)
+			return err
+		}},
+		{"resume", func(runs *agent.Runs) error {
+			_, err := runs.Resume(context.Background(), "nope")
+			return err
+		}},
+		{"compact", func(runs *agent.Runs) error {
+			return runs.Compact(context.Background(), "nope")
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld(t)
+
+			require.Error(t, tc.call(w.agent.Runs()))
+		})
+	}
 }
