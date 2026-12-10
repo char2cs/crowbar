@@ -40,6 +40,7 @@ type stubEngine struct {
 	address   string
 	stopped   bool
 	healthErr error
+	stopErr   error
 	probes    int
 }
 
@@ -61,7 +62,7 @@ func (e *stubEngine) Stop(
 	context.Context,
 ) error {
 	e.stopped = true
-	return nil
+	return e.stopErr
 }
 
 func (e *stubEngine) Address() string {
@@ -78,6 +79,7 @@ type liveRig struct {
 	startErr  error
 	failAfter int
 	health    error
+	stopErr   error
 	refuse    bool
 	envelope  bool
 	mu        sync.Mutex
@@ -103,7 +105,7 @@ func (r *liveRig) start(
 		return nil, errBoom
 	}
 	require.NoError(r.t, os.WriteFile(spec.Home.LogPath(), []byte("engine log"), 0o600))
-	stub := &stubEngine{address: r.address, healthErr: r.health}
+	stub := &stubEngine{address: r.address, healthErr: r.health, stopErr: r.stopErr}
 	if r.successor != nil && len(r.engines) > 0 {
 		stub.address = r.successor.address
 	}
@@ -325,6 +327,14 @@ func TestLiveOpenWiresAndClosesASession(t *testing.T) {
 	require.True(t, rig.engines[0].stopped)
 	require.Empty(t, rig.leftovers())
 	require.Contains(t, rig.seen(), "pair")
+}
+
+func TestLiveCloseReportsAnEngineStopFailure(t *testing.T) {
+	rig := newLiveRig(t)
+	rig.stopErr = engine.ErrProviderEscaped
+	session := rig.open(t, liveJob(scenario.SurfaceAPI, scenario.VariantSteady))
+
+	require.ErrorIs(t, session.Close(context.Background()), engine.ErrProviderEscaped)
 }
 
 func TestLiveSessionLinkAndExtensionControls(t *testing.T) {
