@@ -7,6 +7,8 @@ mod live_view;
 #[cfg(target_os = "linux")]
 mod page_focus;
 #[cfg(target_os = "linux")]
+mod page_script;
+#[cfg(target_os = "linux")]
 mod placed;
 #[cfg(target_os = "linux")]
 mod remembered_place;
@@ -67,7 +69,6 @@ fn lay_out_if_inside(
     view.size_allocate(&view.allocation());
 }
 
-// PLATFORM: linux the page's GtkWindow wraps the shell's X window and has no frame clock, so nothing lays out what WebKit adds to the view later; its script dialog takes focus as it maps, and the view lays it out then.
 fn lay_out_overlays(
     window: &gtk::Window,
     view: &gtk::Widget,

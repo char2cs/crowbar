@@ -2,6 +2,7 @@ use crate::backend::native::linux::gtk_platform::GtkPlatform;
 use crate::backend::view::page_control::PageControl;
 use crate::backend::view::view_capture::{Captured, Revealed, ViewCapture};
 use crate::backend::view::view_cutout::ViewCutout;
+use crate::backend::view::view_probe::ViewProbe;
 use crate::error::Result;
 use crate::view::Id;
 use crate::view::{Bounds, Corners};
@@ -23,6 +24,18 @@ impl PageControl for GtkPlatform {
     ) -> Result<()> {
         let url = url.to_owned();
         self.post_logged("navigate", move |state| state.navigate(id, &url))
+    }
+}
+
+impl ViewProbe for GtkPlatform {
+    fn ask(
+        &self,
+        id: Id,
+        script: &str,
+        reply: Box<dyn Fn(String) + Send>,
+    ) -> Result<()> {
+        let script = script.to_owned();
+        self.post_logged("ask", move |state| state.ask(id, &script, reply))
     }
 }
 
@@ -80,6 +93,20 @@ mod tests {
         assert_eq!(inbox.len(), 2, "both wait for the GTK thread");
         drop(inbox);
         let refused = platform.capture(id, Box::new(drop));
+        assert!(matches!(refused, Err(Error::HostStopped)), "{refused:?}");
+    }
+
+    #[test]
+    fn a_question_is_queued_for_the_gtk_thread_and_refused_once_it_stopped() {
+        let (jobs, inbox) = async_channel::unbounded();
+        let platform = GtkPlatform {
+            jobs,
+            stopped: None,
+        };
+        assert!(platform.ask(Id(4), "1", Box::new(drop)).is_ok(), "asked");
+        assert_eq!(inbox.len(), 1, "it waits for the GTK thread");
+        drop(inbox);
+        let refused = platform.ask(Id(4), "1", Box::new(drop));
         assert!(matches!(refused, Err(Error::HostStopped)), "{refused:?}");
     }
 }
