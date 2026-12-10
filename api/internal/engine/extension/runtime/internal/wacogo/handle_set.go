@@ -27,6 +27,12 @@ func (set *handleSet) forget(handle releasable) {
 	delete(set.live, handle)
 }
 
+func (set *handleSet) held() (held bool) {
+	set.mu.Lock()
+	defer set.mu.Unlock()
+	return len(set.live) > 0
+}
+
 func (set *handleSet) releaseAll(ctx context.Context) (err error) {
 	for _, handle := range set.drain() {
 		err = errors.Join(err, handle.release(ctx))

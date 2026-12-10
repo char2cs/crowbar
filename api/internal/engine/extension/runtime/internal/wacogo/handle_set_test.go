@@ -72,3 +72,21 @@ func TestHandleSetWrapKeepsMissingImportsNil(t *testing.T) {
 	require.Nil(t, wrapped.Process)
 	require.Nil(t, wrapped.Operations)
 }
+
+func TestHandleSetHeld(t *testing.T) {
+	tests := []struct {
+		name      string
+		fakes     []*releasableFake
+		forgotten int
+		want      bool
+	}{
+		{name: "nothing tracked"},
+		{name: "tracked handle", fakes: []*releasableFake{{}}, want: true},
+		{name: "every handle forgotten", fakes: []*releasableFake{{}, {}}, forgotten: 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.Equal(t, tt.want, trackedSet(tt.fakes, tt.forgotten).held())
+		})
+	}
+}

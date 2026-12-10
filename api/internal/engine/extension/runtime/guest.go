@@ -31,6 +31,10 @@ func (g *guest) Call(
 	return results, nil
 }
 
+func (g *guest) Usage() (usage Usage) {
+	return Usage{Held: g.inner.Held(), Memory: g.account.Used()}
+}
+
 func (g *guest) Close(ctx context.Context) (err error) {
 	err = g.inner.Close(ctx)
 	g.account.Close()

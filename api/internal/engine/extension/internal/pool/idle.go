@@ -48,7 +48,7 @@ func (p *Pool) unload(
 		return true
 	default:
 	}
-	if m.instance.Held() {
+	if m.instance.Usage().Held {
 		p.mu.Unlock()
 		return false
 	}

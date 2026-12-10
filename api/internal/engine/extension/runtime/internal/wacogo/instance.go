@@ -106,6 +106,10 @@ func (instance *Instance) releaseOnCrash(
 	return err
 }
 
+func (instance *Instance) Held() (held bool) {
+	return instance.handles.held()
+}
+
 func (instance *Instance) Close(ctx context.Context) (err error) {
 	err = instance.handles.releaseAll(ctx)
 	for index := len(instance.releases) - 1; index >= 0; index-- {

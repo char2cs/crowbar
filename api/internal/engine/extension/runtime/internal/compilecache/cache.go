@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -72,6 +73,25 @@ func (c *Cache) Put(
 		return fmt.Errorf("compile cache: write index: %w", err)
 	}
 	return nil
+}
+
+func (c *Cache) Entries() (
+	count int,
+	err error,
+) {
+	names, err := os.ReadDir(c.dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("compile cache: list entries: %w", err)
+	}
+	for _, name := range names {
+		if strings.HasSuffix(name.Name(), indexSuffix) {
+			count++
+		}
+	}
+	return count, nil
 }
 
 func (c *Cache) readRecord(sha string) (

@@ -45,3 +45,13 @@ func TestGuestCall(t *testing.T) {
 		})
 	}
 }
+
+func TestGuestUsage(t *testing.T) {
+	ctx := context.Background()
+	instance := liveInstance(ctx, t)
+
+	usage := instance.Usage()
+
+	require.False(t, usage.Held)
+	require.Positive(t, usage.Memory)
+}

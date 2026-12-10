@@ -1,0 +1,47 @@
+package decoration_test
+
+import (
+	"context"
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+)
+
+func seedFiles(
+	t *testing.T,
+	g gormRig,
+	count int,
+) {
+	t.Helper()
+	seeded := make([]decoration.EntryRecord, count)
+	for i := range seeded {
+		seeded[i] = decoration.EntryRecord{
+			Owner:      gitOwner.String(),
+			Space:      spaceOne,
+			TargetKind: string(decoration.TargetFile),
+			TargetID:   fmt.Sprint(i),
+			Surface:    "row.badges",
+			Items:      []byte(`[]`),
+		}
+	}
+	require.NoError(t, g.db.CreateInBatches(seeded, 100).Error)
+}
+
+func TestGormCountsPerOwnerAndClass(t *testing.T) {
+	g := newGormRig(t)
+	g.set(t, badge(gitOwner, "folder"), `{}`)
+	seedFiles(t, g, model.MaxDecorationsPerFileKind)
+	items := itemsOf(decoration.KindBadge, `{}`)
+
+	over := g.store.Set(context.Background(), fileKey(gitOwner, "extra"), items)
+	otherOwner := g.store.Set(context.Background(), fileKey(other, "extra"), items)
+	folder := g.store.Set(context.Background(), badge(gitOwner, "second-folder"), items)
+
+	require.ErrorIs(t, over, model.ErrFull)
+	require.NoError(t, otherOwner)
+	require.NoError(t, folder)
+}
