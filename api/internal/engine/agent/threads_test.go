@@ -8,7 +8,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 func (w world) requestMove(
@@ -35,13 +34,17 @@ func TestThreadsCreate_StoresAPendingThreadWhereItsFolderIs(t *testing.T) {
 	assert.Equal(t, []placed{{thread: "t1", placement: folder.Placement{Folder: folderKey}}}, w.placement.placed)
 }
 
-func TestThreadsMint_StoresAReadyThreadWithNoPrompt(t *testing.T) {
+func TestThreadsSetSelection_StoresTheModelAndEffort(t *testing.T) {
 	w := newWorld(t)
+	w.create(t, "t1")
 
-	record, err := w.agent.Threads().Mint(t.Context(), agent.ThreadSpec{ID: "t1", SpaceID: spaceID, Folder: folderKey, ProviderID: claude, Surface: agent.SurfaceChat})
+	require.NoError(t, w.agent.Threads().SetSelection(t.Context(), "t1", "opus", "high"))
 
+	got, err := w.agent.Threads().Get(t.Context(), "t1")
 	require.NoError(t, err)
-	assert.Equal(t, "ready", record.State)
+	assert.Equal(t, "opus", got.Model)
+	assert.Equal(t, "high", got.Effort)
+	require.Error(t, w.agent.Threads().SetSelection(t.Context(), "nope", "opus", "high"))
 }
 
 func TestThreadsGet_ReturnsTheStoredThread(t *testing.T) {

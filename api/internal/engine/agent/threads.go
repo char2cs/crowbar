@@ -21,16 +21,6 @@ func (t *Threads) Create(
 	return t.thread.Create(ctx, spec)
 }
 
-func (t *Threads) Mint(
-	ctx context.Context,
-	spec ThreadSpec,
-) (
-	Thread,
-	error,
-) {
-	return t.thread.Mint(ctx, spec)
-}
-
 func (t *Threads) Get(
 	ctx context.Context,
 	id string,
@@ -120,4 +110,13 @@ func (t *Threads) SetSurface(
 	surface string,
 ) error {
 	return t.thread.SetSurface(ctx, id, surface)
+}
+
+func (t *Threads) SetSelection(
+	ctx context.Context,
+	id string,
+	model string,
+	effort string,
+) error {
+	return t.thread.SetSelection(ctx, id, model, effort)
 }
