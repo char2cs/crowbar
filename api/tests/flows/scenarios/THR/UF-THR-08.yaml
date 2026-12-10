@@ -7,24 +7,26 @@ given:
 when:
   - post:
       action: home.thread.create
-      args: {id: 7a110000-0000-4000-8000-000000000008, provider: claude}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000008, provider: claude}
       expect: {status: 201}
   - post:
       action: home.thread.prompt
       args:
+        projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000008
         text: start a background server
         clientRequestId: 7a110000-0000-4000-8000-a00000000008
       expect: {status: 200}
-  - wait-for: {event: tool.started, deadline: 30s}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000008, /data/working: false, /data/title: start a background server}}
   - post:
       action: home.thread.shell-stop
       args:
+        projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000008
-        shellId: shell-1
+        shellId: dev-server
       expect: {status: 202}
 then:
   - get:
       action: home.thread.get
-      args: {id: 7a110000-0000-4000-8000-000000000008}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000008}
       expect: {id: 7a110000-0000-4000-8000-000000000008}

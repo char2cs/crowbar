@@ -7,16 +7,17 @@ given:
 when:
   - post:
       action: home.thread.create
-      args: {id: 7a110000-0000-4000-8000-000000000018, provider: claude}
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000018, provider: claude}
       expect: {status: 201}
   - post:
       action: home.thread.prompt
       args:
+        projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000018
         text: write a README
         clientRequestId: 7a110000-0000-4000-8000-a00000000018
       expect: {status: 200}
-  - wait-for: {event: turn.finished, deadline: 30s}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000018, /data/working: false, /data/title: write a README}}
   - capture: {blob: /rows/3/body/resultRef}
     get:
       action: thread.row.list
