@@ -1,0 +1,9 @@
+id: UF-WIN-04
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+when:
+  - key: mod+t
+then:
+  - shell: {id: "window:size", text: 1280x800}
