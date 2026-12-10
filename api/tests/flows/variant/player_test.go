@@ -413,3 +413,23 @@ func TestPlayerSettleFailureStopsBeforeThen(t *testing.T) {
 	require.ErrorIs(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job), errBoom)
 	require.NotContains(t, r.ops(), "read:x")
 }
+
+func TestPlayerAppliesThePerVariantExpectation(t *testing.T) {
+	expect := map[string]any{"status": 409, "variants": map[string]any{"engine-kill9-prompt": map[string]any{"status": 200}}}
+	steps := []scenario.Step{{ID: "prompt", Post: &scenario.Call{Action: "a", Expect: expect}}}
+	tests := []struct {
+		name    string
+		variant scenario.Variant
+		wantErr error
+	}{
+		{name: "the override matches the answer", variant: "engine-kill9-prompt"},
+		{name: "another variant keeps the base status", variant: scenario.VariantSteady, wantErr: variant.ErrUnexpected},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			job := jobOf(tc.variant, steps, []scenario.Check{{Stream: "x"}})
+			err := variant.NewPlayer(engine.V1, newRig()).Execute(context.Background(), job)
+			require.ErrorIs(t, err, tc.wantErr)
+		})
+	}
+}

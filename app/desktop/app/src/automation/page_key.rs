@@ -156,6 +156,22 @@ mod tests {
     }
 
     #[test]
+    fn the_page_script_refuses_before_the_document_is_complete_and_mounted() {
+        let built = script(&[stroke("left", None)]);
+        let guard = built
+            .find("document.readyState === 'complete'")
+            .expect("the script waits for a complete document");
+        let mounted = built
+            .find("getElementById('root')?.firstElementChild")
+            .expect("the script waits for the page to mount");
+        let first_key = built
+            .find("dispatchEvent")
+            .expect("the script presses keys");
+        assert!(guard < first_key && mounted < first_key, "{built}");
+        assert!(built.contains("if (!mounted) return false;"), "{built}");
+    }
+
+    #[test]
     fn the_page_answer_decides_the_outcome() {
         assert_eq!(outcome_of("true"), Outcome::Done);
         assert_eq!(outcome_of("false"), Outcome::failed(NO_TYPING_TARGET));
