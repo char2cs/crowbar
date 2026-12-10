@@ -1,0 +1,12 @@
+id: UF-SET-03
+surfaces: [shell]
+variants: [steady]
+given:
+  - space: main
+when:
+  - click: {target: sidebar-settings}
+  - click: {target: rail-keybindings}
+  - click: {target: chord-navigation.sidebarGit}
+  - key: mod+shift+9
+then:
+  - shell: {id: "settings-row:navigation.sidebarGit", text: Ctrl+Shift+9, deadline: 10s}
