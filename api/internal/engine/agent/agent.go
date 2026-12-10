@@ -9,9 +9,15 @@ import (
 )
 
 type Agent struct {
-	stages  *stages
-	threads *Threads
-	stop    context.CancelFunc
+	stages      *stages
+	threads     *Threads
+	runs        *Runs
+	attachments *Attachments
+	runners     *Runners
+	providers   *Providers
+	feed        *Feed
+	recovery    *Recover
+	stop        context.CancelFunc
 }
 
 func New(
@@ -29,14 +35,44 @@ func New(
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	stage.termwait.Run(background)
 	return &Agent{
-		stages:  stage,
-		threads: &Threads{thread: stage.thread, records: records},
-		stop:    stop,
+		stages:      stage,
+		threads:     newThreads(stage),
+		runs:        newRuns(stage),
+		attachments: newAttachments(stage),
+		runners:     newRunners(ports, stage),
+		providers:   newProviders(stage),
+		feed:        newFeed(stage),
+		recovery:    newRecover(stage),
+		stop:        stop,
 	}, nil
 }
 
 func (a *Agent) Threads() *Threads {
 	return a.threads
+}
+
+func (a *Agent) Runs() *Runs {
+	return a.runs
+}
+
+func (a *Agent) Attachments() *Attachments {
+	return a.attachments
+}
+
+func (a *Agent) Runners() *Runners {
+	return a.runners
+}
+
+func (a *Agent) Providers() *Providers {
+	return a.providers
+}
+
+func (a *Agent) Feed() *Feed {
+	return a.feed
+}
+
+func (a *Agent) Recover() *Recover {
+	return a.recovery
 }
 
 func (a *Agent) Shutdown(

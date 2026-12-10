@@ -115,6 +115,13 @@ func StagesOf(
 	}
 }
 
+func SlashError(
+	ctx context.Context,
+	err error,
+) error {
+	return slashError(ctx, err)
+}
+
 func ProbeSlotLimit() int {
 	return maxProbeProcesses
 }
