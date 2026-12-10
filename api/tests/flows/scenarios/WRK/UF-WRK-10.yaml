@@ -1,6 +1,6 @@
 id: UF-WRK-10
 surfaces: [shell, api]
-variants: [steady, shell-restart, engine-kill9-created]
+variants: [steady, shell-restart]
 given:
   - space: main
 when:

@@ -24,11 +24,11 @@ when:
   - post:
       action: home.file.copy
       args: {projectId: "${space.main.id}", sourcePath: b.txt, destPath: src/c.txt}
-      expect: {status: 200}
+      expect: {status: 201}
   - post:
       action: home.file.copy
       args: {projectId: "${space.main.id}", sourcePath: src, destPath: src copy}
-      expect: {status: 200}
+      expect: {status: 201}
   - post:
       action: home.file.copy
       args: {projectId: "${space.main.id}", sourcePath: ghost, destPath: ghost copy}
