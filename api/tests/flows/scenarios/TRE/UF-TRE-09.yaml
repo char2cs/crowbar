@@ -47,4 +47,4 @@ when:
   - surface: shell
     type: feature
 then:
-  - shell: {id: "tree:7a120000-0000-4000-8000-000000000901", text: feature search}
+  - shell: {id: "tree:7a120000-0000-4000-8000-000000000901", text: feature search, deadline: 20s}
