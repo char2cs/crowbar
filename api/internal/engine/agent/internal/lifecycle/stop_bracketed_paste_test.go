@@ -17,6 +17,17 @@ type screenSource struct {
 	err   error
 }
 
+func (s screenSource) Screen(
+	string,
+	uint64,
+) (
+	string,
+	uint64,
+	bool,
+) {
+	return s.state.Text, 0, false
+}
+
 func (s screenSource) ScreenState(
 	string,
 ) (

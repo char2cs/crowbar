@@ -8,13 +8,28 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
-var _ prompt.Screens = (*prompt.TerminalScreens)(nil)
+var (
+	_ prompt.Screens         = (*prompt.TerminalScreens)(nil)
+	_ prompt.TermwaitScreens = port.TerminalScreen(nil)
+)
 
 type screenSource struct {
 	state model.ScreenState
 	err   error
+}
+
+func (s screenSource) Screen(
+	string,
+	uint64,
+) (
+	string,
+	uint64,
+	bool,
+) {
+	return s.state.Text, 0, false
 }
 
 func (s screenSource) ScreenState(

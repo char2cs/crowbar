@@ -9,4 +9,12 @@ type TerminalScreen interface {
 		model.ScreenState,
 		error,
 	)
+	Screen(
+		sessionID string,
+		since uint64,
+	) (
+		text string,
+		gen uint64,
+		changed bool,
+	)
 }
