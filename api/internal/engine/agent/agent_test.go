@@ -330,6 +330,7 @@ type world struct {
 	terminal    *fakeTerminal
 	letters     *fakeDeadLetters
 	telemetry   *memoryTelemetry
+	operations  *fakeOperations
 	working     chan agent.WorkingChange
 }
 
@@ -361,6 +362,7 @@ func newWorld(
 		terminal:    &fakeTerminal{},
 		letters:     &fakeDeadLetters{},
 		telemetry:   &memoryTelemetry{},
+		operations:  &fakeOperations{},
 		working:     make(chan agent.WorkingChange, 8),
 		subtrees:    fakeSubtrees{},
 		defaults:    &fakeDefaults{rows: map[string]domain.AgentPermissionDefault{}},
@@ -380,7 +382,7 @@ func newWorld(
 		LedgerDeadLetters:   w.letters,
 		LedgerFeed:          w.ledger,
 		AgentWorking:        w.recordWorking,
-		Operations:          fakeOperations{},
+		Operations:          w.operations,
 		Terminal:            w.terminal,
 		PlacementFolders:    fakeFolders{},
 		PlacementTree:       w.subtrees,
