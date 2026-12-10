@@ -1,6 +1,6 @@
 id: UF-WRK-06
 surfaces: [api]
-variants: [steady, engine-kill9-prompt, disk-full, slow-fs]
+variants: [steady, engine-kill9-working, disk-full, slow-fs]
 given:
   - space: main
   - provider: claude-tool
@@ -18,7 +18,15 @@ when:
         text: write a README
         clientRequestId: 7a110000-0000-4000-8000-a00000000f06
       expect: {status: 200}
-  - wait-for: {event: turn.finished, deadline: 60s}
+  - id: working
+    wait-for:
+      event: chat
+      deadline: 60s
+      match: {/data/id: 7a110000-0000-4000-8000-000000000f06, /data/working: true}
+  - wait-for:
+      event: chat
+      deadline: 60s
+      match: {/data/id: 7a110000-0000-4000-8000-000000000f06, /data/working: false}
 then:
   - file: {path: "${space.main.path}/README.md"}
   - get:
