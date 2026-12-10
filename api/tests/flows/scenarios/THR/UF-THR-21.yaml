@@ -32,6 +32,7 @@ when:
         text: after the restart
         clientRequestId: 7a110000-0000-4000-8000-b00000000021
       expect: {status: 200}
+  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000021, /data/working: true, /data/title: interrupted by a restart}}
   - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000021, /data/working: false, /data/title: interrupted by a restart}}
 then:
   - get:

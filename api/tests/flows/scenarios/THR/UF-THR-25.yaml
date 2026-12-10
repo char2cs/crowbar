@@ -1,6 +1,6 @@
 id: UF-THR-25
 surfaces: [shell]
-variants: [steady]
+variants: [steady, shell-restart]
 given:
   - space: main
   - provider: claude-echo
