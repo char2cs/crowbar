@@ -25,13 +25,16 @@ import (
 )
 
 const (
-	stubEnv     = "CROWBAR_SHELL_TEST_STUB"
-	stubShell   = "shell"
-	stubXvfb    = "xvfb"
-	stubHang    = "hang"
-	opsFile     = "ops.log"
-	startsFile  = "starts.log"
-	stubDisplay = "99"
+	stubEnv   = "CROWBAR_SHELL_TEST_STUB"
+	stubShell = "shell"
+	stubXvfb  = "xvfb"
+	stubHang  = "hang"
+	stubBus   = "bus"
+
+	stubBusAddress = "unix:path=/stub-bus"
+	opsFile        = "ops.log"
+	startsFile     = "starts.log"
+	stubDisplay    = "99"
 )
 
 func TestMain(m *testing.M) {
@@ -40,6 +43,8 @@ func TestMain(m *testing.M) {
 		runStubShell()
 	case stubXvfb:
 		runStubXvfb()
+	case stubBus:
+		runStubBus()
 	case stubHang:
 		select {}
 	}
@@ -59,6 +64,19 @@ func runStubXvfb() {
 		if _, err = os.NewFile(uintptr(fd), "displayfd").WriteString(stubDisplay + "\n"); err != nil {
 			os.Exit(1)
 		}
+	}
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, syscall.SIGTERM)
+	<-stop
+	os.Exit(0)
+}
+
+func runStubBus() {
+	if !slices.Contains(os.Args, "--print-address=3") {
+		os.Exit(1)
+	}
+	if _, err := os.NewFile(uintptr(3), "busfd").WriteString(stubBusAddress + "\n"); err != nil {
+		os.Exit(1)
 	}
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGTERM)
@@ -94,7 +112,7 @@ func stubXWD() []byte {
 
 func runStubShell() {
 	socket := os.Getenv("CROWBAR_DRIVER_SOCKET")
-	if err := appendLine(startsFile, "DISPLAY="+os.Getenv("DISPLAY")); err != nil {
+	if err := appendLine(startsFile, "DISPLAY="+os.Getenv("DISPLAY")+" BUS="+os.Getenv("DBUS_SESSION_BUS_ADDRESS")); err != nil {
 		os.Exit(1)
 	}
 	if err := os.Remove(socket); err != nil && !os.IsNotExist(err) {
@@ -273,7 +291,7 @@ func TestLauncherStartsTheVirtualDisplayForTheShell(t *testing.T) {
 	driven, home, stop := launchStub(ctx, t, config)
 	require.NoError(t, stop(ctx))
 	require.NotNil(t, driven.Keys)
-	require.Equal(t, []string{"DISPLAY=:" + stubDisplay}, linesOf(t, home, startsFile))
+	require.Equal(t, []string{"DISPLAY=:" + stubDisplay + " BUS="}, linesOf(t, home, startsFile))
 }
 
 func TestLauncherReportsAVirtualDisplayThatCannotStart(t *testing.T) {
@@ -346,4 +364,23 @@ func TestLauncherFindsTheCaptureToolOnThePath(t *testing.T) {
 
 func TestLauncherHasNoScreenshotsWithoutACaptureTool(t *testing.T) {
 	require.Nil(t, launchedOnPath(t, t.TempDir()).Screenshots)
+}
+
+func TestLauncherGivesTheShellItsOwnSessionBus(t *testing.T) {
+	ctx := context.Background()
+	t.Setenv(stubEnv, stubBus)
+	config := stubConfig()
+	config.DBus = os.Args[0]
+	_, home, stop := launchStub(ctx, t, config)
+	require.NoError(t, stop(ctx))
+	require.Equal(t, []string{"DISPLAY= BUS=" + stubBusAddress}, linesOf(t, home, startsFile))
+}
+
+func TestLauncherReportsASessionBusThatCannotStart(t *testing.T) {
+	home, err := engine.NewHome(t.TempDir())
+	require.NoError(t, err)
+	config := stubConfig()
+	config.DBus = filepath.Join(t.TempDir(), "missing")
+	_, _, err = shell.NewLauncher(config)(context.Background(), "unix:///x", home)
+	require.Error(t, err)
 }

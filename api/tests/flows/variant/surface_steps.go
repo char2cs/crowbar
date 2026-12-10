@@ -13,7 +13,7 @@ func drivesShell(
 func usesInput(
 	step scenario.Step,
 ) bool {
-	return typesOrPresses(step) || pointsOrPastes(step)
+	return typesOrPresses(step) || pointsOrPastes(step) || dragsOrMenus(step)
 }
 
 func timesOrPanes(
@@ -31,7 +31,13 @@ func typesOrPresses(
 func pointsOrPastes(
 	step scenario.Step,
 ) bool {
-	return step.Click != nil || step.Paste != nil
+	return step.Click != nil || step.RightClick != "" || step.Paste != nil
+}
+
+func dragsOrMenus(
+	step scenario.Step,
+) bool {
+	return step.Drag != nil || step.Menu != nil
 }
 
 func drivesPane(
