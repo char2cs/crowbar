@@ -63,8 +63,4 @@ when:
       label: Viewed
       script: "[...document.querySelectorAll('label')].find((l) => l.textContent.trim() === 'Viewed').click()"
 then:
-  - pane.check:
-      label: Viewed
-      script: "JSON.stringify({viewed: [...document.querySelectorAll('label')].find((l) => l.textContent.trim() === 'Viewed').querySelector('input').checked})"
-      expect: {/viewed: true}
-      deadline: 10s
+  - file: {path: "${workdir}/home/shell/review-viewed.json", contains: notes.txt}
