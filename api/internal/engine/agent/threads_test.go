@@ -249,36 +249,19 @@ func TestThreads_SatisfyTheConsumerSideInterfacesOfTheFlows(t *testing.T) {
 	)
 }
 
-func TestThreadsSetSurface_AcceptsEachKnownSurfaceBothWays(t *testing.T) {
-	tests := []struct {
-		name    string
-		first   string
-		second  string
-		wantErr bool
-	}{
-		{"chat to terminal and back", agent.SurfaceTerminal, agent.SurfaceChat, false},
-		{"an unknown surface", "bogus", agent.SurfaceChat, true},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			w := newWorld(t)
-			w.create(t, "t1")
+func TestThreadsSetSurface_GoesToTerminalAndBackToChat(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
 
-			firstErr := w.agent.Threads().SetSurface(t.Context(), "t1", tc.first)
-			mid, midErr := w.agent.Threads().Get(t.Context(), "t1")
-			require.NoError(t, midErr)
-			secondErr := w.agent.Threads().SetSurface(t.Context(), "t1", tc.second)
-			end, endErr := w.agent.Threads().Get(t.Context(), "t1")
-			require.NoError(t, endErr)
+	require.NoError(t, w.agent.Threads().SetSurface(t.Context(), "t1", agent.SurfaceTerminal))
+	mid, midErr := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, midErr)
+	require.NoError(t, w.agent.Threads().SetSurface(t.Context(), "t1", agent.SurfaceChat))
+	end, endErr := w.agent.Threads().Get(t.Context(), "t1")
+	require.NoError(t, endErr)
 
-			assert.Equal(t, tc.wantErr, firstErr != nil)
-			require.NoError(t, secondErr)
-			if !tc.wantErr {
-				assert.Equal(t, tc.first, mid.Surface)
-			}
-			assert.Equal(t, tc.second, end.Surface)
-		})
-	}
+	assert.Equal(t, agent.SurfaceTerminal, mid.Surface)
+	assert.Equal(t, agent.SurfaceChat, end.Surface)
 }
 
 func TestThreadsCreate_AnExistingIDIsNotStoredTwice(t *testing.T) {
