@@ -248,7 +248,7 @@ func (operationStarter) Start(
 	_ string,
 	_ extension.FolderKey,
 	_ domain.ThreadID,
-	_ extension.Origin,
+	_ domain.Origin,
 ) (
 	string,
 	error,
@@ -455,6 +455,11 @@ func TestRootAliasesAreIdenticalToModelTypes(t *testing.T) {
 		{"folder spec", extension.FolderSpec{}, model.FolderSpec{}},
 		{"thread spec", extension.ThreadSpec{}, model.ThreadSpec{}},
 		{"thread info", extension.ThreadInfo{}, model.ThreadInfo{}},
+		{"folder key", extension.FolderKey(""), model.FolderKey("")},
+		{"storage op kind", extension.StorageOpKind(""), model.StorageOpKind("")},
+		{"thread state", extension.ThreadState(""), model.ThreadState("")},
+		{"turn info", extension.TurnInfo{}, model.TurnInfo{}},
+		{"turn status", extension.TurnStatus(""), model.TurnStatus("")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
