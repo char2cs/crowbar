@@ -1,0 +1,39 @@
+package agent
+
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+)
+
+type runnerTurns struct {
+	root *stages
+}
+
+func (r runnerTurns) TurnRunner(
+	runnerID string,
+	open func(model.Runner) error,
+) (
+	opened bool,
+	err error,
+) {
+	live := r.root.live.table
+	runner, opened := live.ByRunner(runnerID)
+	if !opened {
+		return false, nil
+	}
+	live.InTurnOrder(runner.CurrentChatID, func() {
+		if runner, opened = live.Unending(runnerID); opened {
+			err = open(runner)
+		}
+	})
+	return opened, err
+}
+
+func (r runnerTurns) HandleSessionStart(
+	ctx context.Context,
+	runner model.Runner,
+	event model.CanonicalEvent,
+) error {
+	return r.root.sessions.sessions.HandleSessionStart(ctx, runner, event)
+}

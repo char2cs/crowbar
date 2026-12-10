@@ -98,6 +98,7 @@ func (p *fakePlacement) State(
 type fakeLedger struct {
 	mu     sync.Mutex
 	states map[string]ledger.State
+	rows   map[string][]ledger.Row
 	seq    int64
 }
 
@@ -154,9 +155,53 @@ func (l *fakeLedger) appendLocked(
 		l.seq++
 		row.Seq = l.seq
 		state.Apply(row)
+		l.rows[id] = append(l.rows[id], row)
 	}
 	l.states[id] = state
 	return state
+}
+
+func (l *fakeLedger) Read(
+	_ context.Context,
+	id string,
+	afterSeq int64,
+	limit int,
+) (
+	page []ledger.Row,
+	err error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, row := range l.rows[id] {
+		if row.Seq > afterSeq && len(page) < limit {
+			page = append(page, row)
+		}
+	}
+	return page, nil
+}
+
+func (l *fakeLedger) View(
+	_ context.Context,
+	id string,
+	fn func(ledger.State) error,
+) error {
+	l.mu.Lock()
+	state := l.states[id].Clone()
+	l.mu.Unlock()
+	return fn(state)
+}
+
+func (l *fakeLedger) Watch(
+	_ context.Context,
+	id string,
+) (
+	ledger.State,
+	<-chan struct{},
+	error,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.states[id].Clone(), make(chan struct{}), nil
 }
 
 type fakeFolders map[string]bool
@@ -249,6 +294,9 @@ type world struct {
 	home        string
 	blobs       *fakeBlobs
 	preferences *fakePreferences
+	terminal    *fakeTerminal
+	letters     *fakeDeadLetters
+	telemetry   *memoryTelemetry
 }
 
 func newWorld(
@@ -275,7 +323,10 @@ func newWorld(
 		blobs:       &fakeBlobs{},
 		preferences: &fakePreferences{},
 		placement:   &fakePlacement{paths: map[string]string{folderKey: folderDir, targetKey: targetDir}},
-		ledger:      &fakeLedger{states: map[string]ledger.State{}},
+		ledger:      &fakeLedger{states: map[string]ledger.State{}, rows: map[string][]ledger.Row{}},
+		terminal:    &fakeTerminal{},
+		letters:     &fakeDeadLetters{},
+		telemetry:   &memoryTelemetry{},
 		subtrees:    fakeSubtrees{},
 		defaults:    &fakeDefaults{rows: map[string]domain.AgentPermissionDefault{}},
 	}
@@ -287,15 +338,29 @@ func newWorld(
 		Emitter:             outbox{},
 		Placement:           w.placement,
 		Ledger:              w.ledger,
+		LedgerReader:        w.ledger,
+		LedgerSweep:         fakeLedgerSweep{},
+		LedgerOwners:        fakeLedgerOwners{},
+		LedgerWindow:        fakeLedgerWindow{},
+		LedgerDeadLetters:   w.letters,
+		Operations:          fakeOperations{},
+		Terminal:            w.terminal,
 		PlacementFolders:    fakeFolders{},
 		PlacementTree:       w.subtrees,
-		TerminalScreen:      fakeScreen{state: model.ScreenState{BracketedPaste: true}},
+		TerminalScreen:      fakeScreen{state: model.ScreenState{Text: "❯\u00a0", CursorCol: 2, BracketedPaste: true}},
 		Paths:               fakePaths{},
 		BinPath:             fakeBin{},
 		HookURL:             fakeHookURL{},
 		Servers:             fakeServers{},
 		MCPTools:            fakeTools{},
 		Blobs:               w.blobs,
+		BlobNaming:          fakeBlobNaming{},
+		PromptTexts:         fakeTexts{},
+		HandoffTexts:        fakeTexts{},
+		ChatTelemetry:       w.telemetry,
+		DaemonHost:          "127.0.0.1:7777",
+		CrowbarBin:          "crowbar",
+		AnswerAfter:         time.After,
 		HTTP:                http.DefaultClient,
 		ProviderPreferences: w.preferences,
 		ManifestFetch:       &memoryManifest{},

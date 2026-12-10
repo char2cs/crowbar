@@ -1,34 +1,80 @@
 package agent
 
 import (
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 )
 
 type stages struct {
-	descriptors *descriptor.Registry
-	levels      *lifecycle.PermissionLevels
-	spawn       spawnStages
-	discovery   discoveryStages
-	provider    providerStages
-	transcript  transcriptStages
-	terminal    terminalStages
+	records      *thread.RecordStore
+	descriptors  *descriptor.Registry
+	lookup       descriptorLookup
+	agents       hookAgents
+	levels       *lifecycle.PermissionLevels
+	live         liveStages
+	spawn        spawnStages
+	discovery    discoveryStages
+	provider     providerStages
+	transcript   transcriptStages
+	terminal     terminalStages
+	promptBasics promptBasics
+	thread       *thread.Thread
+	capabilities capabilityStages
+	feeds        feedStages
+	ingest       ingestStages
+	termwait     *prompt.Termwait
+	runner       runnerStages
+	stop         stopStages
+	sessions     sessionStages
+	spawnRunner  spawnLifecycle
+	switching    switchStages
+	compact      compactStages
+	moves        moveStages
+	unviewed     *lifecycle.UnviewedEnd
+	prompt       promptStages
+	snapshot     *snapshot.Threads
 }
 
 func newStages(
+	ctx context.Context,
 	ports Ports,
-) *stages {
-	registry := descriptor.New(ports.Home)
-	spawn := newSpawnStages(ports)
-	discovery := newDiscoveryStages(ports, spawn.probes)
-	return &stages{
-		descriptors: registry,
-		levels:      lifecycle.NewPermissionLevels(domain.PermissionLevels()),
-		spawn:       spawn,
-		discovery:   discovery,
-		provider:    newProviderStages(ports, registry, discovery.inventory),
-		transcript:  newTranscriptStages(ports),
-		terminal:    newTerminalStages(ports),
-	}
+	records *thread.RecordStore,
+) (
+	root *stages,
+) {
+	root = &stages{records: records}
+	root.descriptors = descriptor.New(ports.Home)
+	root.lookup = descriptorLookup{registry: root.descriptors}
+	root.agents = hookAgents{descriptors: root.lookup}
+	root.levels = lifecycle.NewPermissionLevels(domain.PermissionLevels())
+	root.live = newLiveStages(snapshotTouch{root: root})
+	root.spawn = newSpawnStages(ports)
+	root.discovery = newDiscoveryStages(ports, root.spawn.probes)
+	root.provider = newProviderStages(ports, root.descriptors, root.discovery.inventory)
+	root.transcript = newTranscriptStages(ports, root.live.locks)
+	root.terminal = newTerminalStages(ports)
+	root.promptBasics = newPromptBasics(ports)
+	root.thread = newThread(ports, root)
+	root.capabilities = newCapabilityStages(root)
+	presence := threadLookup{records: records}
+	root.feeds = newFeedStages(ctx, ports, root, presence)
+	root.ingest = newIngestStages(ports, root, presence)
+	root.termwait = newTermwait(ports, root)
+	root.runner = newRunnerStages(ports, root)
+	root.stop = newStopStages(ports, root)
+	root.sessions = newSessionStages(ports, root)
+	root.spawnRunner = newSpawnLifecycle(ports, root)
+	root.switching = newSwitchStages(ports, root)
+	root.compact = newCompactStages(ports, root)
+	root.moves = newMoveStages(ports, root)
+	root.unviewed = newUnviewedEnd(ports, root)
+	root.prompt = newPromptStages(ports, root)
+	root.snapshot = newSnapshot(ports, root)
+	return root
 }

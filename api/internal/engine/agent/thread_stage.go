@@ -1,0 +1,30 @@
+package agent
+
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
+)
+
+func newThread(
+	ports Ports,
+	root *stages,
+) *thread.Thread {
+	return thread.New(thread.CreateDeps{
+		Records:   root.records,
+		Running:   root.live.running,
+		Placement: ports.Placement,
+		Ledger:    ports.Ledger,
+		Footers:   ports.PlacementFolders,
+		Roots:     ports.PlacementFolders,
+		Permissions: permissionSettings{
+			defaults:    root.provider.defaults,
+			descriptors: root.descriptors,
+			levels:      root.levels,
+		},
+		Prompts:    promptSubmitter{root: root},
+		Subtree:    ports.PlacementTree,
+		Stopper:    threadStopper{root: root},
+		Operations: ports.Operations,
+		Runners:    root.live.table,
+		Now:        ports.Now,
+	})
+}
