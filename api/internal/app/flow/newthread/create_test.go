@@ -167,3 +167,22 @@ func TestCreate_OperationWithoutThreadIsRetriedByTheSameID(t *testing.T) {
 	assert.Equal(t, threadID, got.ID)
 	assert.Len(t, r.threads.created, 1)
 }
+
+func TestCreate_OperationWrittenButThreadMissingIsRetriedByTheSameID(t *testing.T) {
+	r := newRig(t)
+	r.threads.failOn = "create"
+
+	_, err := r.flow.Create(t.Context(), request(nil))
+
+	require.ErrorIs(t, err, errStore)
+	assert.Equal(t, []string{"operation.start", "operation.store", "thread.create"}, *r.order)
+	assert.Contains(t, r.operations.intents, threadID)
+	assert.Empty(t, r.threads.records)
+
+	r.threads.failOn = ""
+	got, err := r.flow.Create(t.Context(), request(nil))
+
+	require.NoError(t, err)
+	assert.Equal(t, threadID, got.ID)
+	assert.Contains(t, r.threads.records, threadID)
+}

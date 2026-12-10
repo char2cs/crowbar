@@ -33,6 +33,7 @@ type fakeThreads struct {
 	created []agent.ThreadSpec
 	started []string
 	order   *[]string
+	failOn  string
 }
 
 func (f *fakeThreads) Get(
@@ -57,6 +58,9 @@ func (f *fakeThreads) Create(
 	err error,
 ) {
 	*f.order = append(*f.order, "thread.create")
+	if f.failOn == "create" {
+		return agent.Thread{}, errStore
+	}
 	f.created = append(f.created, spec)
 	record = agent.Thread{ID: spec.ID, State: "pending"}
 	f.records[spec.ID] = record
