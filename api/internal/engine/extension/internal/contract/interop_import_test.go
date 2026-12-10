@@ -1,0 +1,126 @@
+package contract_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+func newInteropImport(
+	providers *fakeProviders,
+	directory fakeDirectory,
+) *contract.InteropImport {
+	interop := contract.NewInterop(newContract(), directory, approved(), providers)
+	return contract.NewInteropImport("deploy", interop, contract.NewCallStates())
+}
+
+func boundCall(
+	t *testing.T,
+) context.Context {
+	t.Helper()
+	return contract.Bind(context.Background(), userContext(t))
+}
+
+func TestInteropImportCall(t *testing.T) {
+	tests := []struct {
+		name       string
+		ctx        func(t *testing.T) context.Context
+		function   string
+		wantFailed bool
+		wantOk     string
+		wantServed int
+	}{
+		{name: "a bound call is served", ctx: boundCall, function: "pull-request-for", wantServed: 1, wantOk: `{"ok":1}`},
+		{name: "an unlisted function fails the call", ctx: boundCall, function: "nope", wantFailed: true},
+		{name: "an unbound call fails", ctx: func(*testing.T) context.Context { return context.Background() }, function: "pull-request-for", wantFailed: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			providers := &fakeProviders{result: `{"ok":1}`}
+			imported := newInteropImport(providers, forgeDirectory())
+
+			got, err := imported.Call(tt.ctx(t), forge, tt.function, `{}`)
+
+			require.NoError(t, err)
+			require.Equal(t, tt.wantFailed, got.Failed)
+			require.Len(t, providers.served, tt.wantServed)
+			require.Equal(t, tt.wantOk, got.Ok)
+		})
+	}
+}
+
+func TestInteropImportNumbersItsCallsWithinOneCall(t *testing.T) {
+	providers := &fakeProviders{result: `{}`}
+	imported := newInteropImport(providers, forgeDirectory())
+	var keys []domain.IdempotencyKey
+	instance := &fakeInstance{results: []any{runtime.Result[runtime.ActionResult, runtime.Error]{}}}
+	instance.inspect = func(ctx context.Context) {
+		for range 2 {
+			_, err := imported.Call(ctx, forge, "pull-request-for", `{}`)
+			require.NoError(t, err)
+		}
+	}
+
+	_, err := newExports(instance).Action(context.Background(), "a", userContext(t), "{}")
+
+	require.NoError(t, err)
+	for _, served := range providers.served {
+		keys = append(keys, served.built.IdempotencyKey)
+	}
+	require.Equal(t, []domain.IdempotencyKey{"key-1/interop-0", "key-1/interop-1"}, keys)
+}
+
+func TestInteropImportCarriesTheBoundChain(t *testing.T) {
+	providers := &fakeProviders{result: `{}`}
+	imported := newInteropImport(providers, forgeDirectory())
+	chain, err := descend([]domain.ExtensionID{"outer"})
+	require.NoError(t, err)
+
+	_, err = imported.Call(contract.BindChain(boundCall(t), chain), forge, "pull-request-for", `{}`)
+
+	require.NoError(t, err)
+	require.Equal(t, 3, providers.served[0].chain.Depth())
+}
+
+func TestInteropImportAvailable(t *testing.T) {
+	tests := []struct {
+		name      string
+		directory fakeDirectory
+		iface     string
+		want      bool
+	}{
+		{name: "a used, enabled interface", directory: forgeDirectory(), iface: forge, want: true},
+		{name: "a provider that is off", directory: offDirectory(), iface: forge, want: false},
+		{name: "an interface the manifest does not use", directory: forgeDirectory(), iface: "crowbar:other/x", want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			imported := newInteropImport(&fakeProviders{}, tt.directory)
+
+			got, err := imported.Available(context.Background(), tt.iface)
+
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestInteropImportCatalogue(t *testing.T) {
+	imported := newInteropImport(&fakeProviders{}, forgeDirectory())
+
+	got, err := imported.Catalogue(context.Background())
+
+	require.NoError(t, err)
+	require.Equal(t, []runtime.InteropEntry{{
+		Iface:     forge,
+		Functions: []string{"pull-request-for"},
+		Events:    []string{"forge.pr-changed"},
+		Provider:  "git",
+		Available: true,
+	}}, got)
+}

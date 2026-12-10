@@ -26,6 +26,7 @@ type fakeInstance struct {
 	calls   []recordedCall
 	results []any
 	err     error
+	inspect func(ctx context.Context)
 }
 
 func (f *fakeInstance) Call(
@@ -40,6 +41,9 @@ func (f *fakeInstance) Call(
 	call.bound, call.wasBound = contract.Bound(ctx)
 	call.deadline, call.hasLimit = ctx.Deadline()
 	f.calls = append(f.calls, call)
+	if f.inspect != nil {
+		f.inspect(ctx)
+	}
 	return f.results, f.err
 }
 

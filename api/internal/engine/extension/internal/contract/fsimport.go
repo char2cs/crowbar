@@ -6,14 +6,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const (
-	capabilityFSRead      = "fs:read"
-	capabilityFSReadWrite = "fs:read-write"
-	offsetReason          = "offset is out of range"
-	unknownDepth          = broker.Depth(-1)
+	offsetReason = "offset is out of range"
+	unknownDepth = broker.Depth(-1)
 )
 
 type Fsimport struct {
@@ -158,7 +157,7 @@ func (f *Fsimport) reading(
 	scope broker.Scope,
 	err error,
 ) {
-	return f.scope(ctx, capabilityFSRead, capabilityFSReadWrite)
+	return f.scope(ctx, registry.FSReadCapability, registry.FSReadWriteCapability)
 }
 
 func (f *Fsimport) writing(
@@ -167,12 +166,12 @@ func (f *Fsimport) writing(
 	scope broker.Scope,
 	err error,
 ) {
-	return f.scope(ctx, capabilityFSReadWrite)
+	return f.scope(ctx, registry.FSReadWriteCapability)
 }
 
 func (f *Fsimport) scope(
 	ctx context.Context,
-	capabilities ...string,
+	capabilities ...registry.Capability,
 ) (
 	scope broker.Scope,
 	err error,

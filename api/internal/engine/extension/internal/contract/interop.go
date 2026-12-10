@@ -19,7 +19,6 @@ const (
 	reasonProviderDown = "%s crashed"
 	reasonFunction     = "function %s of %s"
 	grantCheckFailure  = "contract: interop %s: %w"
-	useGrantPrefix     = "use:"
 	versionSeparator   = "@"
 )
 
@@ -75,7 +74,7 @@ func (i *Interop) admit(
 	if !listed {
 		return provision, model.Denied{Denial: model.Refused{Reason: reasonNotListed}}
 	}
-	if err := i.grants.Check(ctx, request.Consumer, useGrant(request.Iface)); err != nil {
+	if err := i.grants.Check(ctx, request.Consumer, registry.UseCapability(request.Iface)); err != nil {
 		return provision, wrapGrant(request.Iface, err)
 	}
 	provision, err = i.directory.Route(ref)
@@ -111,14 +110,6 @@ func providerFailure(
 		return model.Failed{Reason: fmt.Sprintf(reasonProviderDown, provider)}
 	}
 	return err
-}
-
-func useGrant(
-	iface string,
-) (
-	grant string,
-) {
-	return useGrantPrefix + iface
 }
 
 func (i *Interop) usedRef(

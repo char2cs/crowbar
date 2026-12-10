@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 const (
@@ -32,9 +33,9 @@ type grantBook map[string]error
 func (b grantBook) Check(
 	_ context.Context,
 	_ domain.ExtensionID,
-	capability string,
+	capability registry.Capability,
 ) error {
-	result, listed := b[capability]
+	result, listed := b[string(capability)]
 	if !listed {
 		return model.Denied{Denial: model.Refused{Reason: notListed}}
 	}
@@ -48,7 +49,7 @@ type failingGrants struct {
 func (f failingGrants) Check(
 	_ context.Context,
 	_ domain.ExtensionID,
-	_ string,
+	_ registry.Capability,
 ) error {
 	return f.err
 }
@@ -225,17 +226,17 @@ func TestGateRequire(t *testing.T) {
 	tests := []struct {
 		name         string
 		grants       grantBook
-		capabilities []string
+		capabilities []registry.Capability
 		wantErr      string
 		wantLeases   int
 	}{
-		{name: "approved", grants: grantBook{"fs:read": nil}, capabilities: []string{"fs:read"}},
-		{name: "any one approved is enough", grants: grantBook{"fs:read-write": needsApproval("fs:read-write"), "fs:read": nil}, capabilities: []string{"fs:read", "fs:read-write"}},
-		{name: "not listed is refused and leaves leases alone", grants: grantBook{}, capabilities: []string{"fs:read"}, wantErr: "refused"},
-		{name: "missing grant fails the call's leases", grants: grantBook{"fs:read": needsApproval("fs:read")}, capabilities: []string{"fs:read"}, wantErr: "needs approval", wantLeases: 1},
-		{name: "needs approval outranks refused", grants: grantBook{"fs:read-write": needsApproval("fs:read-write")}, capabilities: []string{"fs:read", "fs:read-write"}, wantErr: "needs approval", wantLeases: 1},
-		{name: "needs approval is kept when a later grant is refused", grants: grantBook{"fs:read": needsApproval("fs:read")}, capabilities: []string{"fs:read", "fs:read-write"}, wantErr: "needs approval", wantLeases: 1},
-		{name: "store failure is not a denial", grants: grantBook{"fs:read": errors.New("store down")}, capabilities: []string{"fs:read"}, wantErr: "store down"},
+		{name: "approved", grants: grantBook{"fs:read": nil}, capabilities: []registry.Capability{"fs:read"}},
+		{name: "any one approved is enough", grants: grantBook{"fs:read-write": needsApproval("fs:read-write"), "fs:read": nil}, capabilities: []registry.Capability{"fs:read", "fs:read-write"}},
+		{name: "not listed is refused and leaves leases alone", grants: grantBook{}, capabilities: []registry.Capability{"fs:read"}, wantErr: "refused"},
+		{name: "missing grant fails the call's leases", grants: grantBook{"fs:read": needsApproval("fs:read")}, capabilities: []registry.Capability{"fs:read"}, wantErr: "needs approval", wantLeases: 1},
+		{name: "needs approval outranks refused", grants: grantBook{"fs:read-write": needsApproval("fs:read-write")}, capabilities: []registry.Capability{"fs:read", "fs:read-write"}, wantErr: "needs approval", wantLeases: 1},
+		{name: "needs approval is kept when a later grant is refused", grants: grantBook{"fs:read": needsApproval("fs:read")}, capabilities: []registry.Capability{"fs:read", "fs:read-write"}, wantErr: "needs approval", wantLeases: 1},
+		{name: "store failure is not a denial", grants: grantBook{"fs:read": errors.New("store down")}, capabilities: []registry.Capability{"fs:read"}, wantErr: "store down"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

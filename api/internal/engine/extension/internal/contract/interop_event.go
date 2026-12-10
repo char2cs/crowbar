@@ -24,7 +24,7 @@ func (i *Interop) Admits(
 	if _, listed := i.usedRef(subscriber, provision.Interface); !listed {
 		return false, nil
 	}
-	err = i.grants.Check(ctx, subscriber, useGrant(provision.Interface))
+	err = i.grants.Check(ctx, subscriber, registry.UseCapability(provision.Interface))
 	var denied model.Denied
 	if errors.As(err, &denied) {
 		return false, nil

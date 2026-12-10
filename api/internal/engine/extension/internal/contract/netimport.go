@@ -12,11 +12,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
 const (
-	netPrefix    = "net:"
 	malformedURL = "malformed url"
 	missingHost  = "url has no host"
 )
@@ -65,7 +65,7 @@ func (n *Netimport) fetch(
 	if target.Hostname() == "" {
 		return broker.Response{}, model.Invalid{Reason: missingHost}
 	}
-	if _, err = n.gate.Require(ctx, netPrefix+target.Hostname()); err != nil {
+	if _, err = n.gate.Require(ctx, registry.NetCapability(target.Hostname())); err != nil {
 		return broker.Response{}, err
 	}
 	granted, err := n.hosts.Hosts(ctx, n.owner)

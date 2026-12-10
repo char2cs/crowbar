@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 )
 
@@ -72,7 +73,7 @@ func (p *ProcessImport) start(
 	if !declared {
 		return nil, model.Denied{Denial: model.Refused{Reason: fmt.Sprintf(undeclaredReason, cmd.Template)}}
 	}
-	call, err := p.gate.Require(ctx, processPrefix+cmd.Template)
+	call, err := p.gate.Require(ctx, registry.ProcessCapability(cmd.Template))
 	if err != nil {
 		return nil, err
 	}
