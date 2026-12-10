@@ -394,7 +394,7 @@ flows:
     destination: "shell"
   - id: UF-WRK-14
     area: WRK
-    destination: "Engine"
+    destination: "shell"
   - id: UF-WRK-15
     area: WRK
     destination: "Engine"
