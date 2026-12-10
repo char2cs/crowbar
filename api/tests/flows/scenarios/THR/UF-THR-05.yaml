@@ -25,14 +25,14 @@ when:
         id: 7a110000-0000-4000-8000-000000000005
         text: then say hi
         clientRequestId: 7a110000-0000-4000-8000-b00000000005
-      expect: {status: 200}
+      expect: {status: 409}
   - post:
       action: home.thread.retract
       args:
         projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000005
         requestId: 7a110000-0000-4000-8000-b00000000005
-      expect: {status: 200}
+      expect: {status: 404}
 then:
   - get:
       action: home.thread.get

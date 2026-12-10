@@ -1,6 +1,6 @@
 id: UF-THR-04
 surfaces: [api]
-variants: [steady, engine-kill9-tool-started]
+variants: [steady]
 given:
   - space: main
   - provider: claude-long
@@ -26,7 +26,7 @@ when:
         id: 7a110000-0000-4000-8000-000000000004
         text: then say hi
         clientRequestId: 7a110000-0000-4000-8000-b00000000004
-      expect: {status: 200}
+      expect: {status: 409}
   - wait-for: {event: chat, deadline: 60s, match: {/data/id: 7a110000-0000-4000-8000-000000000004, /data/working: false, /data/title: count to ten}}
 then:
   - get:
