@@ -1,4 +1,4 @@
-package discovery
+package model
 
 type ManifestSetting struct {
 	ID      string
