@@ -14,8 +14,22 @@ when:
         name: app
         path: "${repo.app.path}"
       expect: {status: 202}
-    capture: {repoId: /operation/items/0/ref/id}
-  - wait-for: {event: repo, deadline: 30s}
+    capture: {repoId: /operation/items/0/ref/id, importId: /operation/id}
+  - wait-for: {event: operation, deadline: 30s, match: {/data/id: "${importId}", /data/state: succeeded}}
+  - get:
+      action: repo.workspace.list
+      args: {projectId: "${space.main.id}", repoId: "${repoId}"}
+      expect: {status: 200}
+    capture: {rootWorkspaceId: /0/id}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${space.main.id}"
+        repoId: "${repoId}"
+        id: 7a140000-0000-4000-8000-000000000104
+        workspaceId: "${rootWorkspaceId}"
+        provider: claude
+      expect: {status: 201}
   - post:
       action: thread.create
       args:
@@ -25,13 +39,8 @@ when:
         provider: claude
         ownWorktree: true
         branch: feature/review
+        parentId: 7a140000-0000-4000-8000-000000000104
       expect: {status: 201}
-  - get:
-      action: thread.get
-      args:
-        projectId: "${space.main.id}"
-        repoId: "${repoId}"
-        id: 7a140000-0000-4000-8000-000000000004
     capture: {workspaceId: /workspaceId}
   - post:
       action: document.put
