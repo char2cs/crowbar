@@ -140,5 +140,8 @@ func (s Scenario) validateBody() error {
 			return err
 		}
 	}
-	return s.validateStepLinks()
+	if err := s.validateStepLinks(); err != nil {
+		return err
+	}
+	return s.validateOverrides()
 }

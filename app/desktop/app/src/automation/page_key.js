@@ -1,4 +1,6 @@
 (strokes) => {
+  const mounted = document.readyState === 'complete' && !!document.getElementById('root')?.firstElementChild;
+  if (!mounted) return false;
   const names = {
     enter: 'Enter', tab: 'Tab', space: ' ', escape: 'Escape', backspace: 'Backspace',
     delete: 'Delete', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown',

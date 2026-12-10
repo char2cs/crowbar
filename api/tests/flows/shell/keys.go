@@ -32,7 +32,11 @@ func (k Keys) Key(
 	ctx context.Context,
 	chord string,
 ) error {
-	if _, err := k.driver.Call(ctx, opKeys, map[string]any{fieldKey: chord}); err != nil {
+	send := func(ctx context.Context) error {
+		_, err := k.driver.Call(ctx, opKeys, map[string]any{fieldKey: chord})
+		return err
+	}
+	if err := awaiting(ctx, patience{poll: k.poll, wait: k.wait}, awaitsTarget, send); err != nil {
 		return fmt.Errorf("key %q: %w", chord, err)
 	}
 	return nil

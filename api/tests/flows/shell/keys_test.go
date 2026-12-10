@@ -115,6 +115,24 @@ func TestKeysTypeWaitsForAPageToTakeTheText(t *testing.T) {
 	}
 }
 
+func TestKeysKeyWaitsForAPageToTakeTheChord(t *testing.T) {
+	tests := []struct {
+		name     string
+		refusals int
+		wantSent int
+	}{
+		{name: "page ready at once", refusals: 0, wantSent: 1},
+		{name: "page comes up later", refusals: 3, wantSent: 4},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			driver := &pageComingUp{refusals: tc.refusals}
+			require.NoError(t, shell.NewKeys(driver, time.Millisecond, time.Second).Key(context.Background(), "mod+n"))
+			require.Equal(t, tc.wantSent, driver.sent)
+		})
+	}
+}
+
 func TestKeysTypeGivesUpWhenNoPageComesUp(t *testing.T) {
 	_, err := typedAfterRefusals(1<<30, 30*time.Millisecond)
 	var refused *shell.RefusedError
