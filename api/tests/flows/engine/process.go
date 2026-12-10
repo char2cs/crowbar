@@ -17,11 +17,11 @@ const (
 	hostFlag     = "--host"
 	hostUnix     = "unix://"
 	logOpenFlags = os.O_CREATE | os.O_WRONLY | os.O_APPEND
+	slowStopLine = "harness: engine outlived SIGTERM for %s and was killed\n"
 )
 
 var (
 	ErrExitedEarly = errors.New("engine: exited before it was ready")
-	ErrStopTimeout = errors.New("engine: did not exit after SIGTERM in time")
 )
 
 type Process struct {
@@ -54,7 +54,7 @@ func Start(
 		return nil, errors.Join(fmt.Errorf("start engine: %w", err), log.Close())
 	}
 	if err = process.awaitReady(ctx, ready); err != nil {
-		return nil, errors.Join(err, process.kill())
+		return nil, errors.Join(err, process.kill(context.WithoutCancel(ctx)))
 	}
 	return process, nil
 }
@@ -140,8 +140,22 @@ func (p *Process) terminate(
 	case <-p.exited:
 		return p.exitError()
 	case <-ctx.Done():
-		return errors.Join(fmt.Errorf("stop engine: %w", ErrStopTimeout), p.kill())
+		return errors.Join(p.kill(context.WithoutCancel(ctx)), p.recordSlowStop())
 	}
+}
+
+func (p *Process) recordSlowStop() (
+	err error,
+) {
+	log, err := os.OpenFile(p.spec.Home.LogPath(), logOpenFlags, fileMode)
+	if err != nil {
+		return fmt.Errorf("record slow stop: %w", err)
+	}
+	defer func() { err = errors.Join(err, log.Close()) }()
+	if _, err = fmt.Fprintf(log, slowStopLine, p.spec.Timeouts.Stop); err != nil {
+		return fmt.Errorf("record slow stop: %w", err)
+	}
+	return nil
 }
 
 func (p *Process) exitError() error {
@@ -167,8 +181,10 @@ func (p *Process) awaitReady(
 	}
 }
 
-func (p *Process) kill() error {
-	err := errors.Join(KillGroup(p.PID()), KillTagged(context.Background(), p.tag))
+func (p *Process) kill(
+	ctx context.Context,
+) error {
+	err := errors.Join(KillGroup(p.PID()), KillTagged(ctx, p.tag))
 	<-p.exited
 	return err
 }

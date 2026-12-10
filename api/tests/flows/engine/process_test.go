@@ -224,14 +224,17 @@ func TestProcessStopReportsLeftovers(t *testing.T) {
 func TestProcessStopTimeout(t *testing.T) {
 	timeouts := quick()
 	timeouts.Stop = 100 * time.Millisecond
-	process, _, err := startFake(t, "deaf", timeouts)
+	process, home, err := startFake(t, "deaf", timeouts)
 	require.NoError(t, err)
 	pgid := process.PID()
 	t.Cleanup(func() { _ = engine.KillGroup(pgid) })
 
 	err = process.Stop(context.Background())
 
-	require.ErrorIs(t, err, engine.ErrStopTimeout)
+	require.NoError(t, err)
+	logged, readErr := os.ReadFile(home.LogPath())
+	require.NoError(t, readErr)
+	require.Contains(t, string(logged), "harness: engine outlived SIGTERM for 100ms and was killed")
 	members, listErr := engine.GroupMembers(context.Background(), pgid)
 	require.NoError(t, listErr)
 	require.Empty(t, members)
