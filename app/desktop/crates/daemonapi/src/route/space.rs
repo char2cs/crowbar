@@ -1,0 +1,53 @@
+use crate::route::Route;
+
+impl Route {
+    pub fn spaces() -> Self {
+        Self::at("/v1/spaces".to_owned())
+    }
+
+    pub fn space(space: &str) -> Self {
+        Self::at(format!("{}/{space}", Self::spaces()))
+    }
+
+    pub fn threads(space: &str) -> Self {
+        Self::at(format!("{}/threads", Self::space(space)))
+    }
+
+    pub fn thread(
+        space: &str,
+        thread: &str,
+    ) -> Self {
+        Self::at(format!("{}/{thread}", Self::threads(space)))
+    }
+
+    pub fn folders(space: &str) -> Self {
+        Self::at(format!("{}/folders", Self::space(space)))
+    }
+
+    pub fn folder(
+        space: &str,
+        folder: &str,
+    ) -> Self {
+        Self::at(format!("{}/{folder}", Self::folders(space)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn space_routes_nest_threads_and_folders_under_their_space() {
+        let cases = [
+            (Route::spaces(), "/v1/spaces"),
+            (Route::space("p"), "/v1/spaces/p"),
+            (Route::threads("p"), "/v1/spaces/p/threads"),
+            (Route::thread("p", "t"), "/v1/spaces/p/threads/t"),
+            (Route::folders("p"), "/v1/spaces/p/folders"),
+            (Route::folder("p", "f"), "/v1/spaces/p/folders/f"),
+        ];
+        for (route, path) in cases {
+            assert_eq!(String::from(route), path);
+        }
+    }
+}
