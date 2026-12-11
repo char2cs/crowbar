@@ -1,15 +1,15 @@
-package model_test
+package domain_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-func TestConflict(t *testing.T) {
+func TestStorageConflict(t *testing.T) {
 	tests := []struct {
 		name     string
 		revision uint64
@@ -19,13 +19,13 @@ func TestConflict(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var err error = model.Conflict{Revision: tt.revision}
+			var err error = domain.StorageConflict{Revision: tt.revision}
 
 			require.EqualError(t, err, tt.message)
-			require.ErrorIs(t, err, model.ErrConflict)
+			require.ErrorIs(t, err, domain.ErrStorageConflict)
 			require.Equal(t, problem.Conflict, problem.CodeOf(err))
 
-			var target model.Conflict
+			var target domain.StorageConflict
 			require.ErrorAs(t, err, &target)
 			require.Equal(t, tt.revision, target.Revision)
 		})

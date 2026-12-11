@@ -1,0 +1,248 @@
+package extension_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/extension"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
+)
+
+var (
+	_ port.EntryReader = (*extension.Entries)(nil)
+	_ port.EntryWriter = (*extension.Entries)(nil)
+	_ port.BatchWriter = (*extension.Entries)(nil)
+)
+
+func revision(
+	n uint64,
+) *uint64 {
+	return &n
+}
+
+func newEntries(t *testing.T) *extension.Entries {
+	t.Helper()
+	entries, err := extension.NewEntries(open(t).db)
+	require.NoError(t, err)
+	return entries
+}
+
+func TestEntries_SetIncrementsTheRevisionAndGetReturnsIt(t *testing.T) {
+	ctx := context.Background()
+	entries := newEntries(t)
+
+	first, err := entries.Set(ctx, git, "k", []byte("a"), nil)
+	require.NoError(t, err)
+	second, err := entries.Set(ctx, git, "k", []byte("b"), nil)
+	require.NoError(t, err)
+
+	tests := []struct {
+		name  string
+		owner domain.ExtensionID
+		key   string
+		want  engine.Entry
+		found bool
+	}{
+		{"latest write", git, "k", engine.Entry{Value: []byte("b"), Revision: 2}, true},
+		{"other owner", flow, "k", engine.Entry{}, false},
+		{"missing key", git, "x", engine.Entry{}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			entry, found, err := entries.Get(ctx, tt.owner, tt.key)
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.found, found)
+			assert.Equal(t, tt.want, entry)
+		})
+	}
+	assert.Equal(t, []uint64{1, 2}, []uint64{first, second})
+}
+
+func TestEntries_SetWithAnIfRevision(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name     string
+		ifRev    *uint64
+		conflict bool
+		current  uint64
+		stored   []byte
+	}{
+		{"matching revision", revision(1), false, 0, []byte("b")},
+		{"stale revision", revision(7), true, 1, []byte("a")},
+		{"must not exist but does", revision(0), true, 1, []byte("a")},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			entries := newEntries(t)
+			_, err := entries.Set(ctx, git, "k", []byte("a"), nil)
+			require.NoError(t, err)
+
+			_, err = entries.Set(ctx, git, "k", []byte("b"), tt.ifRev)
+
+			var conflict engine.Conflict
+			assert.Equal(t, tt.conflict, errors.As(err, &conflict))
+			assert.Equal(t, tt.current, conflict.Revision)
+			entry, _, getErr := entries.Get(ctx, git, "k")
+			require.NoError(t, getErr)
+			assert.Equal(t, tt.stored, entry.Value)
+		})
+	}
+}
+
+func TestEntries_SetCreatesWhenIfRevisionIsZeroAndTheKeyIsAbsent(t *testing.T) {
+	entries := newEntries(t)
+
+	rev, err := entries.Set(context.Background(), git, "k", []byte("a"), revision(0))
+
+	require.NoError(t, err)
+	assert.Equal(t, uint64(1), rev)
+}
+
+func TestEntries_Delete(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name     string
+		key      string
+		ifRev    *uint64
+		conflict bool
+		gone     bool
+	}{
+		{"unconditional", "k", nil, false, true},
+		{"matching revision", "k", revision(1), false, true},
+		{"stale revision", "k", revision(5), true, false},
+		{"missing key", "none", nil, false, false},
+		{"missing key with revision", "none", revision(1), true, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			entries := newEntries(t)
+			_, err := entries.Set(ctx, git, "k", []byte("a"), nil)
+			require.NoError(t, err)
+
+			err = entries.Delete(ctx, git, tt.key, tt.ifRev)
+
+			var conflict engine.Conflict
+			assert.Equal(t, tt.conflict, errors.As(err, &conflict))
+			_, found, getErr := entries.Get(ctx, git, "k")
+			require.NoError(t, getErr)
+			assert.Equal(t, !tt.gone, found)
+		})
+	}
+}
+
+func TestEntries_RevisionsStayMonotonicAcrossDeleteAndRecreate(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name     string
+		ifRev    *uint64
+		conflict bool
+	}{
+		{"revision from before the delete", revision(1), true},
+		{"must not exist", revision(0), false},
+		{"unconditional", nil, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			entries := newEntries(t)
+			first, err := entries.Set(ctx, git, "k", []byte("a"), nil)
+			require.NoError(t, err)
+			require.NoError(t, entries.Delete(ctx, git, "k", nil))
+
+			rev, err := entries.Set(ctx, git, "k", []byte("b"), tt.ifRev)
+
+			var conflict engine.Conflict
+			assert.Equal(t, tt.conflict, errors.As(err, &conflict))
+			assert.Equal(t, tt.conflict, rev == 0)
+			assert.True(t, tt.conflict || rev > first+1)
+		})
+	}
+}
+
+func TestEntries_ListReturnsTheOwnersKeysUnderAPrefixInOrder(t *testing.T) {
+	ctx := context.Background()
+	entries := newEntries(t)
+	for _, key := range []string{"logs/2", "logs/1", "log_x", "100%"} {
+		_, err := entries.Set(ctx, git, key, []byte("v"), nil)
+		require.NoError(t, err)
+	}
+	_, err := entries.Set(ctx, flow, "logs/3", []byte("v"), nil)
+	require.NoError(t, err)
+
+	tests := []struct {
+		name   string
+		prefix string
+		want   []string
+	}{
+		{"prefix", "logs/", []string{"logs/1", "logs/2"}},
+		{"everything", "", []string{"100%", "log_x", "logs/1", "logs/2"}},
+		{"wildcards are literal", "log_", []string{"log_x"}},
+		{"no match", "zzz", []string{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			keys, err := entries.List(ctx, git, tt.prefix)
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, keys)
+		})
+	}
+}
+
+func TestEntries_BatchAppliesEveryOpOrNone(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name string
+		ops  []engine.StorageOp
+		keys []string
+		fail bool
+	}{
+		{
+			"all apply",
+			[]engine.StorageOp{
+				{Kind: engine.StorageSet, Key: "b", Value: []byte("1")},
+				{Kind: engine.StorageDelete, Key: "a"},
+			},
+			[]string{"b"},
+			false,
+		},
+		{
+			"a stale revision rolls everything back",
+			[]engine.StorageOp{
+				{Kind: engine.StorageSet, Key: "b", Value: []byte("1")},
+				{Kind: engine.StorageDelete, Key: "a", IfRevision: revision(9)},
+			},
+			[]string{"a"},
+			true,
+		},
+		{
+			"later ops see earlier ones",
+			[]engine.StorageOp{
+				{Kind: engine.StorageSet, Key: "c", Value: []byte("1")},
+				{Kind: engine.StorageSet, Key: "c", Value: []byte("2"), IfRevision: revision(1)},
+			},
+			[]string{"a", "c"},
+			false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			entries := newEntries(t)
+			_, err := entries.Set(ctx, git, "a", []byte("x"), nil)
+			require.NoError(t, err)
+
+			err = entries.Batch(ctx, git, tt.ops)
+
+			assert.Equal(t, tt.fail, err != nil)
+			keys, listErr := entries.List(ctx, git, "")
+			require.NoError(t, listErr)
+			assert.Equal(t, tt.keys, keys)
+		})
+	}
+}
