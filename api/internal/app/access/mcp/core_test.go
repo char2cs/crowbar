@@ -109,8 +109,10 @@ func newCoreRig(
 		logs:    &coreLogs{},
 		metrics: mcp.NewCoreMetrics(),
 		caller: mcp.DispatchCaller{
-			Caller: agent.Caller{ThreadID: "self", SpaceID: spaceID, ProviderID: "claude"},
-			Folder: mine,
+			ThreadID:   "self",
+			SpaceID:    spaceID,
+			ProviderID: "claude",
+			Folder:     mine,
 		},
 	}
 	r.core = mcp.NewCore(r.titles, coreThreads{threads: threads}, r.logs, coreFolders{tree: tree}, r.metrics)
