@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestClaudeInjection(t *testing.T) {
+func TestJSONFileInjection(t *testing.T) {
 	cases := []struct {
 		name       string
 		extensions []string
@@ -25,12 +25,12 @@ func TestClaudeInjection(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			r := newRig(t, providerClaude, tc.extensions)
+			r := newRig(t, "claude", tc.extensions)
 			got, err := r.injector.Inject(context.Background(), r.request)
 			require.NoError(t, err)
 
-			path := filepath.Join(r.request.TmpDir, claudeConfigFile)
-			require.Equal(t, []string{claudeConfigFlag, path}, got.Args)
+			path := filepath.Join(r.request.TmpDir, "mcp.json")
+			require.Equal(t, []string{"--mcp-config", path}, got.Args)
 			require.Equal(t, tc.allow, got.Allow)
 			require.Empty(t, got.Env)
 
@@ -41,7 +41,7 @@ func TestClaudeInjection(t *testing.T) {
 			raw, err := os.ReadFile(path)
 			require.NoError(t, err)
 			var config struct {
-				Servers map[string]claudeServer `json:"mcpServers"`
+				Servers map[string]jsonServer `json:"mcpServers"`
 			}
 			require.NoError(t, json.Unmarshal(raw, &config))
 			require.Len(t, config.Servers, len(tc.allow))
@@ -62,13 +62,13 @@ func TestClaudeInjection(t *testing.T) {
 
 func requireExtensionEntries(
 	t *testing.T,
-	servers map[string]claudeServer,
+	servers map[string]jsonServer,
 	names []string,
 	headers map[string]string,
 ) {
 	t.Helper()
 	for _, name := range names {
-		require.Equal(t, claudeTimeoutMilli, servers[name].Timeout)
+		require.Equal(t, 600000, servers[name].Timeout)
 		require.False(t, servers[name].AlwaysLoad)
 		require.Equal(t, headers, servers[name].Headers)
 	}

@@ -2,20 +2,19 @@ package mcpinject
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
 const (
-	providerClaude = "claude"
-	providerCodex  = "codex"
-	providerHermes = "hermes"
-	runnersRoute   = "/v1/runners/"
-	mcpRoute       = "/mcp/"
+	runnersRoute = "/v1/runners/"
+	mcpRoute     = "/mcp/"
 )
 
 type Injector struct {
@@ -24,6 +23,7 @@ type Injector struct {
 	relays       RelayServers
 	runnerTokens *Tokens
 	relayTokens  *Tokens
+	wires        Wires
 	renderers    map[string]renderer
 }
 
@@ -32,6 +32,7 @@ func New(
 	tools ToolSwitch,
 	listener Listener,
 	relays RelayServers,
+	wires Wires,
 ) (
 	injector *Injector,
 ) {
@@ -41,28 +42,36 @@ func New(
 		relays:       relays,
 		runnerTokens: NewTokens(),
 		relayTokens:  NewTokens(),
+		wires:        wires,
 	}
 	injector.renderers = map[string]renderer{
-		providerClaude: injector.withoutContext(injector.claude),
-		providerCodex:  injector.withoutContext(injector.codex),
-		providerHermes: injector.hermes,
+		descriptor.WireKindJSONFile:    injector.jsonFile,
+		descriptor.WireKindConfigFlags: injector.configFlags,
+		descriptor.WireKindRelay:       injector.relay,
 	}
 	return injector
 }
 
-func (i *Injector) withoutContext(
-	render func(Request, []string) (Injection, error),
-) renderer {
-	return func(
-		_ context.Context,
-		req Request,
-		names []string,
-	) (
-		Injection,
-		error,
-	) {
-		return render(req, names)
+func (i *Injector) renderFor(
+	ctx context.Context,
+	providerID string,
+) (
+	render renderer,
+	wire descriptor.MCPWireSpec,
+	err error,
+) {
+	found, err := i.wires.Get(ctx, providerID)
+	if errors.Is(err, descriptor.ErrUnknown) {
+		return nil, wire, ErrUnsupported
 	}
+	if err != nil {
+		return nil, wire, fmt.Errorf("mcpinject: descriptor: %w", err)
+	}
+	render, ok := i.renderers[found.MCPWire.Kind]
+	if !ok {
+		return nil, wire, ErrUnsupported
+	}
+	return render, found.MCPWire, nil
 }
 
 func (i *Injector) Inject(
@@ -72,15 +81,15 @@ func (i *Injector) Inject(
 	injection Injection,
 	err error,
 ) {
-	render, ok := i.renderers[req.ProviderID]
-	if !ok {
-		return Injection{}, ErrUnsupported
+	render, wire, err := i.renderFor(ctx, req.ProviderID)
+	if err != nil {
+		return Injection{}, err
 	}
 	names, err := i.set.names(ctx, req.RunnerID, req.ProviderID)
 	if err != nil || len(names) == 0 {
 		return Injection{}, err
 	}
-	return render(ctx, req, names)
+	return render(ctx, req, wire, names)
 }
 
 func (i *Injector) VerifyRunner(
@@ -113,10 +122,11 @@ func (i *Injector) VerifyRelay(
 func (i *Injector) Release(
 	runnerID string,
 	tmpDir string,
+	configFile string,
 ) error {
 	i.runnerTokens.RevokeOwner(runnerID)
 	i.relayTokens.RevokeOwner(runnerID)
-	err := os.Remove(filepath.Join(tmpDir, claudeConfigFile))
+	err := os.Remove(filepath.Join(tmpDir, configFile))
 	if err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("mcpinject: release: %w", err)
 	}

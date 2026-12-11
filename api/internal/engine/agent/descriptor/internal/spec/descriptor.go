@@ -17,6 +17,7 @@ type Descriptor struct {
 	ConfigInjection     InjectSteps            `yaml:"config_injection"`
 	HooksInjection      InjectSteps            `yaml:"hooks_injection"`
 	MCPInject           InjectSteps            `yaml:"mcp_injection"`
+	MCPWire             MCPWireSpec            `yaml:"mcp_wire"`
 	AddDirs             InjectSteps            `yaml:"add_dirs"`
 	ContextInject       InjectSteps            `yaml:"context_inject"`
 	ResumeContextInject InjectSteps            `yaml:"resume_context_inject"`

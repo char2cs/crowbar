@@ -16,6 +16,7 @@ func All() []Rule {
 	return []Rule{
 		namedRule{name: "identity", check: checkIdentity},
 		namedRule{name: "spawn_command", check: checkSpawnCommand},
+		namedRule{name: "mcp_wire", check: checkMCPWire},
 		namedRule{name: "prompt_submit", check: checkPromptSubmit},
 		namedRule{name: "catalog_bounds", check: checkCatalogBounds},
 		namedRule{name: "catalog_command", check: checkCatalogCommand},

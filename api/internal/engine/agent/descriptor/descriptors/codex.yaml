@@ -605,6 +605,14 @@ hooks_injection:
   - pass_arg:
       arg: "-c"
       value: 'hooks.SessionEnd=[{hooks=[{type="command",command="{hook_curl} {hook_url}/session_end"}]}]'
+mcp_wire:
+  kind: config_flags
+  flag: "-c"
+  table: mcp_servers
+  token_env: CROWBAR_RUNNER_TOKEN
+  approval_mode: approve
+  tool_timeout_sec: 600
+  settings: ["features.mcp_tool_list_changed=true"]
 context_inject:
   - pass_arg: { arg: "-c", value: "developer_instructions={context}" }
 resume_context_inject:

@@ -1,6 +1,6 @@
 package mcpinject
 
-type claudeServer struct {
+type jsonServer struct {
 	Type       string            `json:"type"`
 	URL        string            `json:"url"`
 	Headers    map[string]string `json:"headers"`
