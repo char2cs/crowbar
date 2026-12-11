@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -55,6 +56,6 @@ func TestReadsReturnTheEngineValues(t *testing.T) {
 
 	require.NoError(t, oneErr)
 	require.NoError(t, allErr)
-	assert.Equal(t, fake.thread, one)
-	assert.Equal(t, fake.threads, all)
+	assert.Equal(t, model.ThreadView{ID: "t1"}, one)
+	assert.Equal(t, []model.ThreadView{{ID: "t1"}, {ID: "t2"}}, all)
 }

@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 type creationService struct {
@@ -14,17 +14,36 @@ type creationService struct {
 
 func (s *creationService) Create(
 	ctx context.Context,
-	req newthread.CreateRequest,
+	req CreateRequest,
 ) (
-	thread agent.Thread,
+	view model.ThreadView,
 	err error,
 ) {
 	if err = checkCreate(req); err != nil {
-		return agent.Thread{}, fmt.Errorf("thread: create: %w", err)
+		return model.ThreadView{}, fmt.Errorf("thread: create: %w", err)
 	}
-	thread, err = s.creator.Create(ctx, req)
+	record, err := s.creator.Create(ctx, createInput(req))
 	if err != nil {
-		return agent.Thread{}, fmt.Errorf("thread: create %s: %w", req.ID, err)
+		return model.ThreadView{}, fmt.Errorf("thread: create %s: %w", req.ID, err)
 	}
-	return thread, nil
+	return recordView(record), nil
+}
+
+func createInput(
+	req CreateRequest,
+) newthread.CreateRequest {
+	var footer []newthread.CreateFooter
+	for _, entry := range req.Footer {
+		footer = append(footer, newthread.CreateFooter(entry))
+	}
+	return newthread.CreateRequest{
+		ID:           req.ID,
+		Space:        req.Space,
+		Folder:       req.Folder,
+		ParentThread: req.ParentThread,
+		Prompt:       req.Prompt,
+		Provider:     req.Provider,
+		Surface:      req.Surface,
+		Footer:       footer,
+	}
 }

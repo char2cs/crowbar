@@ -3,7 +3,7 @@ package thread
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 type Reads interface {
@@ -11,21 +11,21 @@ type Reads interface {
 		ctx context.Context,
 		id string,
 	) (
-		thread agent.Thread,
+		view model.ThreadView,
 		err error,
 	)
 	List(
 		ctx context.Context,
 		spaceID string,
 	) (
-		threads []agent.Thread,
+		views []model.ThreadView,
 		err error,
 	)
 	Snapshot(
 		ctx context.Context,
 		id string,
 	) (
-		snapshot agent.ThreadSnapshot,
+		view model.ThreadView,
 		err error,
 	)
 }

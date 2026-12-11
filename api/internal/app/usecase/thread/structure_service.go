@@ -15,7 +15,7 @@ type structureService struct {
 
 func (s *structureService) Move(
 	ctx context.Context,
-	req structure.MoveThreadRequest,
+	req MoveRequest,
 ) error {
 	if req.Space == "" {
 		return fmt.Errorf("thread: move: %w", ErrSpaceRequired)
@@ -23,7 +23,7 @@ func (s *structureService) Move(
 	if err := requireThread(req.ID); err != nil {
 		return fmt.Errorf("thread: move: %w", err)
 	}
-	if err := s.mover.MoveThread(ctx, req); err != nil {
+	if err := s.mover.MoveThread(ctx, structure.MoveThreadRequest(req)); err != nil {
 		return fmt.Errorf("thread: move %s: %w", req.ID, err)
 	}
 	return nil
@@ -46,12 +46,16 @@ func (s *structureService) CancelMove(
 func (s *structureService) Delete(
 	ctx context.Context,
 	id string,
-) error {
-	if err := requireThread(id); err != nil {
-		return fmt.Errorf("thread: delete: %w", err)
+) (
+	taken []string,
+	err error,
+) {
+	if err = requireThread(id); err != nil {
+		return nil, fmt.Errorf("thread: delete: %w", err)
 	}
-	if err := s.deleter.Thread(ctx, id); err != nil {
-		return fmt.Errorf("thread: delete %s: %w", id, err)
+	taken, err = s.deleter.Thread(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("thread: delete %s: %w", id, err)
 	}
-	return nil
+	return taken, nil
 }
