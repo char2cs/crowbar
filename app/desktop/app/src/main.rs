@@ -213,12 +213,7 @@ fn main() -> anyhow::Result<()> {
     let (motion, motion_changes) = desktop_follower::channel();
     let reports = DesktopReports { caret, motion };
     let clock = Arc::new(RunClock::default());
-    let bundles = ExtensionBundles::default();
-    let host = build_host(
-        &options,
-        (link.transport(), reports, bundles.clone()),
-        Path::is_file,
-    )?;
+    let (host, bundles) = build_host(&options, (link.transport(), reports), Path::is_file)?;
     publish_extension_digests(&link, &bundles);
     let parts = shell_parts(&options, (link, host), Arc::clone(&clock))?;
     gpui_platform::application()

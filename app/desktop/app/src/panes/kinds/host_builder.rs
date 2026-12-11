@@ -17,15 +17,16 @@ const SCHEME: &str = "crowbar";
 
 pub(crate) fn build_host(
     options: &AppOptions,
-    (transport, reports, extensions): (Arc<dyn DaemonTransport>, DesktopReports, ExtensionBundles),
+    (transport, reports): (Arc<dyn DaemonTransport>, DesktopReports),
     is_file: impl Fn(&Path) -> bool,
-) -> Result<PaneHost> {
+) -> Result<(PaneHost, ExtensionBundles)> {
+    let extensions = ExtensionBundles::default();
     let tables = PaneTables::default();
     let bundles = PaneBundles {
         core: Arc::new(DirBundle::new(
             options.resolve_panes_dir(std::env::current_exe().ok().as_deref(), is_file)?,
         )),
-        extensions,
+        extensions: extensions.clone(),
     };
     let protocol = PaneProtocol::new(SCHEME, Arc::clone(&transport), bundles, tables.clone());
     let webviews = webview::Host::native(HostConfig {
@@ -46,7 +47,7 @@ pub(crate) fn build_host(
     let mut host = PaneHost::new(config, webviews, tables, transport);
     register_core_panes(host.registry_mut(), &options.chat_entry)?;
     host.set_keybindings(keymap::Keymap::defaults().forwarded(&[]))?;
-    Ok(host)
+    Ok((host, extensions))
 }
 
 pub(crate) async fn publish_ui_digests(
@@ -134,12 +135,8 @@ mod tests {
             caret: Arc::new(|_| ()),
             motion: Arc::new(|_| ()),
         };
-        let error = build_host(
-            &options(missing.clone()),
-            (transport, reports, ExtensionBundles::default()),
-            |_| false,
-        )
-        .unwrap_err();
+        let error =
+            build_host(&options(missing.clone()), (transport, reports), |_| false).unwrap_err();
         assert!(
             matches!(&error, Error::PanesMissing(entry) if entry.starts_with(&missing)),
             "{error}"
