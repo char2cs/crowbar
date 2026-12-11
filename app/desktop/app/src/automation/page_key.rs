@@ -187,6 +187,21 @@ mod tests {
     }
 
     #[test]
+    fn the_page_script_places_the_caret_in_an_editor_before_its_first_typed_character() {
+        let built = script(&[stroke("h", Some("h"))]);
+        let caret_guard = built
+            .find("if (submitsInput && !caretWithin(document.activeElement))")
+            .expect("the script waits for the caret to sit inside the editor");
+        let place = built
+            .find("placeCaret(document.activeElement);")
+            .expect("the script moves the caret into the editor");
+        let first_key = built
+            .find("dispatchEvent")
+            .expect("the script presses keys");
+        assert!(caret_guard < place && place < first_key, "{built}");
+    }
+
+    #[test]
     fn the_page_answer_decides_the_outcome() {
         assert_eq!(outcome_of("true"), Outcome::Done);
         assert_eq!(outcome_of("false"), Outcome::failed(NO_TYPING_TARGET));

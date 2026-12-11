@@ -11,6 +11,6 @@ when:
   - type: hello
   - key: mod+enter
   - wait-for: {event: entity, match: {/kind: chat, /data/working: true}, deadline: 20s}
-  - wait-for: {event: entity, match: {/kind: chat, /data/working: false}, deadline: 30s}
+  - wait-for: {event: entity, match: {/kind: chat, /data/title: "# hello", /data/working: false}, deadline: 30s}
 then:
   - stream: entity
