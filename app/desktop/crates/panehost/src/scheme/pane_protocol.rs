@@ -181,7 +181,7 @@ mod tests {
     use webview::{ParentWindow, ProtocolResponse};
 
     use super::*;
-    use crate::catalog::{BundleAsset, BundleSource, ExtensionBundles};
+    use crate::catalog::{BundleAsset, BundleSource};
     use crate::scheme::forwarding::CONTENT_TYPE;
     use crate::test_support::blank_config;
 
@@ -260,7 +260,7 @@ mod tests {
             Arc::clone(&transport) as Arc<dyn DaemonTransport>,
             PaneBundles {
                 core: Arc::new(Files),
-                extensions: ExtensionBundles::default(),
+                extensions: crate::test_support::no_extension_bundles(),
             },
             PaneTables {
                 origins,

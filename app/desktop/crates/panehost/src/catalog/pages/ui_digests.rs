@@ -9,15 +9,3 @@ pub trait UiDigests: Send + Sync {
         found: Found,
     );
 }
-
-pub(crate) struct NoDigests;
-
-impl UiDigests for NoDigests {
-    fn digest(
-        &self,
-        _owner: (HostId, ExtensionId),
-        found: Found,
-    ) {
-        found(None);
-    }
-}

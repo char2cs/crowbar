@@ -4,7 +4,7 @@ use protocol::{DaemonTransport, ExtensionId, HostId};
 
 use crate::catalog::pages::bundle_cache::BundleCache;
 use crate::catalog::pages::remote_bundle::{Fetched, RemoteBundle};
-use crate::catalog::pages::ui_digests::{NoDigests, UiDigests};
+use crate::catalog::pages::ui_digests::UiDigests;
 
 type Owner = (HostId, ExtensionId);
 
@@ -12,12 +12,6 @@ type Owner = (HostId, ExtensionId);
 pub struct ExtensionBundles {
     digests: Arc<dyn UiDigests>,
     cache: BundleCache,
-}
-
-impl Default for ExtensionBundles {
-    fn default() -> Self {
-        Self::new(Arc::new(NoDigests))
-    }
 }
 
 impl std::fmt::Debug for ExtensionBundles {
@@ -149,6 +143,13 @@ mod tests {
         let transport = Arc::new(Engines {
             seen: Mutex::new(Vec::new()),
         }) as Arc<dyn DaemonTransport>;
-        assert!(read(&ExtensionBundles::default(), &transport, "a").is_none());
+        assert!(
+            read(
+                &crate::test_support::no_extension_bundles(),
+                &transport,
+                "a"
+            )
+            .is_none()
+        );
     }
 }

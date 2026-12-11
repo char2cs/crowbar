@@ -57,9 +57,6 @@ impl HostExtensionSet {
         extension: &str,
     ) -> Result<Option<String>> {
         let extensions = self.on(host);
-        if let Some(digest) = digest_of(&extensions, extension) {
-            return Ok(Some(digest));
-        }
         extensions.connect().await?;
         Ok(digest_of(&extensions, extension))
     }
@@ -112,6 +109,22 @@ mod tests {
         assert_eq!(set.ui_digest(&lab, "absent").await.unwrap(), None);
         assert!(Arc::ptr_eq(&set.on(&host("lab")), &set.on(&host("lab"))));
         assert!(!Arc::ptr_eq(&set.on(&host("lab")), &set.on(&host("box"))));
+    }
+
+    #[tokio::test]
+    async fn a_reinstall_with_a_new_digest_is_reported_on_the_next_ask() {
+        let daemon = FakeDaemon::shared();
+        let set = set_over(&daemon);
+        let lab = host("lab");
+        let first = set.ui_digest(&lab, "git").await.unwrap();
+        assert_eq!(first.as_deref(), Some("sha256:ab"));
+        daemon.ok(
+            "GET",
+            "/v1/extensions/contributions",
+            r#"{"cursor":2,"extensions":[{"id":"git","name":"Git","uiDigest":"sha256:cd"}]}"#,
+        );
+        let second = set.ui_digest(&lab, "git").await.unwrap();
+        assert_eq!(second.as_deref(), Some("sha256:cd"));
     }
 
     #[tokio::test]
