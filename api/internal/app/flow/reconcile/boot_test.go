@@ -21,6 +21,24 @@ type bootWorld struct {
 	placements *fakePlaceWorld
 	operations *bootOpFake
 	late       []string
+	earlier    []bootEarlier
+}
+
+type bootEarlier struct {
+	leases     int
+	recoveries int
+	operations int
+}
+
+func (w *bootWorld) record(
+	name string,
+) {
+	w.late = append(w.late, name)
+	w.earlier = append(w.earlier, bootEarlier{
+		leases:     len(w.leases.steps),
+		recoveries: w.recovery.runs,
+		operations: len(w.operations.steps),
+	})
 }
 
 func newBootWorld() *bootWorld {
@@ -39,11 +57,11 @@ func (w *bootWorld) boot(
 	relayErr error,
 ) *reconcile.Boot {
 	extensions := func(context.Context) error {
-		w.late = append(w.late, "extensions")
+		w.record("extensions")
 		return extensionsErr
 	}
 	relay := func(context.Context) error {
-		w.late = append(w.late, "relay")
+		w.record("relay")
 		return relayErr
 	}
 	return reconcile.NewBoot(
@@ -112,6 +130,8 @@ func assertBootRun(
 	assert.Equal(t, 1, world.recovery.runs)
 	assert.Equal(t, []string{"recover"}, world.operations.steps)
 	assert.Equal(t, []string{"extensions", "relay"}, world.late)
+	ranFirst := bootEarlier{leases: 2, recoveries: 1, operations: 1}
+	assert.Equal(t, []bootEarlier{ranFirst, ranFirst}, world.earlier)
 	if wantErr == "" {
 		require.NoError(t, err)
 		return
