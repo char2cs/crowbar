@@ -3,7 +3,7 @@ package thread
 import (
 	"io"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 type Uploads interface {
@@ -31,7 +31,7 @@ type Uploads interface {
 		fileName string,
 		size int64,
 	) (
-		stored agent.StoredAttachment,
+		stored model.ThreadAttachmentView,
 		err error,
 	)
 }

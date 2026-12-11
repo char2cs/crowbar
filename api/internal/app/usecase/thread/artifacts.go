@@ -3,14 +3,14 @@ package thread
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 type Artifacts interface {
 	Telemetry(
 		id string,
 	) (
-		telemetry agent.Telemetry,
+		telemetry model.ThreadTelemetryView,
 		found bool,
 	)
 	Handoff(

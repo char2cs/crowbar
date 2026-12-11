@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 type uploadService struct {
@@ -61,15 +61,15 @@ func (s *uploadService) Complete(
 	fileName string,
 	size int64,
 ) (
-	stored agent.StoredAttachment,
+	stored model.ThreadAttachmentView,
 	err error,
 ) {
 	if err = checkUpload(id, uploadID, fileName); err != nil {
-		return agent.StoredAttachment{}, fmt.Errorf("thread: complete upload: %w", err)
+		return model.ThreadAttachmentView{}, fmt.Errorf("thread: complete upload: %w", err)
 	}
-	stored, err = s.chunker.Complete(id, uploadID, fileName, size)
+	kept, err := s.chunker.Complete(id, uploadID, fileName, size)
 	if err != nil {
-		return agent.StoredAttachment{}, fmt.Errorf("thread: complete upload %s of %s: %w", uploadID, id, err)
+		return model.ThreadAttachmentView{}, fmt.Errorf("thread: complete upload %s of %s: %w", uploadID, id, err)
 	}
-	return stored, nil
+	return attachmentView(kept), nil
 }

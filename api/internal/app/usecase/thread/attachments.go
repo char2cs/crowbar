@@ -1,12 +1,12 @@
 package thread
 
-import "github.com/char2cs/crowbar/api/internal/engine/agent"
+import "github.com/char2cs/crowbar/api/internal/app/model"
 
 type Attachments interface {
 	Upload(
 		req UploadRequest,
 	) (
-		stored agent.StoredAttachment,
+		stored model.ThreadAttachmentView,
 		err error,
 	)
 	Get(
