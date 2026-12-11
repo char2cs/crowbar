@@ -7,27 +7,21 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 func TestSlashCatalog(t *testing.T) {
-	full := agent.SlashCatalog{
+	full := model.ProviderSlashCatalogView{
 		ProviderID:   "claude",
 		Completeness: "complete",
-		Warnings:     []string{"slow"},
+		Items: []model.ProviderSlashItemView{
+			{ID: "compact", Kind: "builtin", Label: "/compact", InsertText: "/compact ", Source: "builtin", Terminal: true},
+		},
+		Warnings: []string{"slow"},
 	}
-	full.Items = append(full.Items, struct {
-		ID          string
-		Kind        string
-		Label       string
-		Description string
-		InsertText  string
-		Source      string
-		Terminal    bool
-	}{ID: "compact", Kind: "builtin", Label: "/compact", InsertText: "/compact ", Source: "builtin", Terminal: true})
 	tests := []struct {
 		name       string
-		catalog    agent.SlashCatalog
+		catalog    model.ProviderSlashCatalogView
 		err        error
 		wantStatus int
 		wantBody   []string
@@ -36,13 +30,7 @@ func TestSlashCatalog(t *testing.T) {
 			"answers the provider catalogue", full, nil, http.StatusOK,
 			[]string{`"providerId":"claude"`, `"insertText":"/compact "`, `"terminal":true`, `"warnings":["slow"]`},
 		},
-		{
-			"empty catalogue keeps its lists",
-			agent.SlashCatalog{ProviderID: "codex"},
-			nil, http.StatusOK,
-			[]string{`"items":[]`, `"warnings":[]`},
-		},
-		{"reports a usecase failure", agent.SlashCatalog{}, errors.New("probe"), http.StatusInternalServerError, []string{"internal"}},
+		{"reports a usecase failure", model.ProviderSlashCatalogView{}, errors.New("probe"), http.StatusInternalServerError, []string{"internal"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

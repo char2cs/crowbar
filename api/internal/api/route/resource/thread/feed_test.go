@@ -11,7 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 type fakeFeeds struct {
@@ -99,7 +98,7 @@ func (f *fakeArtifacts) Blob(
 }
 
 type fakeSlash struct {
-	catalog agent.SlashCatalog
+	catalog model.ProviderSlashCatalogView
 	asked   string
 	err     error
 }
@@ -108,7 +107,7 @@ func (f *fakeSlash) SlashCatalog(
 	_ context.Context,
 	threadID string,
 ) (
-	catalog agent.SlashCatalog,
+	catalog model.ProviderSlashCatalogView,
 	err error,
 ) {
 	f.asked = threadID
