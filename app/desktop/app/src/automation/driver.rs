@@ -487,6 +487,44 @@ mod tests {
     }
 
     #[gpui::test]
+    fn keys_sent_when_no_page_can_receive_them_are_not_acknowledged(cx: &mut TestAppContext) {
+        let mut opened = crate::shell::shell_view::tests::open_shell(cx);
+        let window = cx.update(|cx| cx.windows()[0]);
+        let driver = Driver::new(window, Arc::new(DrivenClock::default()));
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            let tab = shell
+                .automation_sources(cx)
+                .state
+                .showing()
+                .map(layout::Tab::id);
+            let close = layout::Command::CloseTab { tab: tab.unwrap() };
+            shell.apply_guarded(vec![close], cx);
+        });
+        opened.window.run_until_parked();
+        for chord in ["enter", "mod+enter", "alt+shift+f12"] {
+            let answered = answer_to(cx, &driver, chord);
+            assert_eq!(
+                answered,
+                Outcome::failed(page_key::NO_TYPING_TARGET),
+                "{chord}"
+            );
+        }
+    }
+
+    fn answer_to(
+        cx: &mut TestAppContext,
+        driver: &Driver,
+        chord: &str,
+    ) -> Outcome {
+        let (reply, answer) = std::sync::mpsc::channel();
+        let keys = Request::Keys {
+            chord: chord.into(),
+        };
+        cx.update(|cx| driver.execute(keys, &reply, cx));
+        answer.try_recv().unwrap()
+    }
+
+    #[gpui::test]
     fn a_pane_of_the_shell_is_asked_by_its_identity_and_answers_through_the_reply(
         cx: &mut TestAppContext
     ) {
