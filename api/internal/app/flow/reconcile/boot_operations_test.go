@@ -1,0 +1,523 @@
+package reconcile_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
+)
+
+type bootOpFake struct {
+	unfinished []domainoperation.Operation
+	finals     map[string]domainoperation.Operation
+	deleted    map[string]bool
+	threads    map[string]agent.Thread
+	tree       domainfolder.Tree
+	standing   reconcile.BootOpStanding
+
+	listErr     error
+	getOpErr    error
+	beginErr    error
+	settleErr   error
+	deletedErr  error
+	threadErr   error
+	createErr   error
+	failThrdErr error
+	treeErr     error
+	standingErr error
+	resumeErr   error
+	recoverErr  error
+
+	steps      []string
+	begun      []string
+	cancelled  []string
+	finished   []string
+	failed     map[string]error
+	created    []agent.ThreadSpec
+	failedThrd map[string]string
+}
+
+func (f *bootOpFake) Unfinished(
+	context.Context,
+) (
+	[]domainoperation.Operation,
+	error,
+) {
+	return f.unfinished, f.listErr
+}
+
+func (f *bootOpFake) Get(
+	_ context.Context,
+	id string,
+) (
+	*domainoperation.Operation,
+	error,
+) {
+	final, found := f.finals[id]
+	if !found {
+		return nil, f.getOpErr
+	}
+	return &final, f.getOpErr
+}
+
+func (f *bootOpFake) BeginAttempt(
+	_ context.Context,
+	id string,
+) (
+	domain.IdempotencyKey,
+	error,
+) {
+	f.begun = append(f.begun, id)
+	return domain.AttemptKey(id, len(f.begun)), f.beginErr
+}
+
+func (f *bootOpFake) Finish(
+	_ context.Context,
+	id string,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	f.finished = append(f.finished, id)
+	return domainoperation.Operation{ID: id}, f.settleErr
+}
+
+func (f *bootOpFake) Fail(
+	_ context.Context,
+	id string,
+	cause error,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	if f.failed == nil {
+		f.failed = map[string]error{}
+	}
+	f.failed[id] = cause
+	return domainoperation.Operation{ID: id}, f.settleErr
+}
+
+func (f *bootOpFake) Cancel(
+	_ context.Context,
+	id string,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	f.cancelled = append(f.cancelled, id)
+	return domainoperation.Operation{ID: id}, f.settleErr
+}
+
+func (f *bootOpFake) Deleted(
+	_ context.Context,
+	id string,
+) (
+	bool,
+	error,
+) {
+	return f.deleted[id], f.deletedErr
+}
+
+func (f *bootOpFake) threadGet(
+	id string,
+) (
+	agent.Thread,
+	error,
+) {
+	if f.threadErr != nil {
+		return agent.Thread{}, f.threadErr
+	}
+	held, found := f.threads[id]
+	if !found {
+		return agent.Thread{}, problem.ErrNotFound
+	}
+	return held, nil
+}
+
+func (f *bootOpFake) Create(
+	_ context.Context,
+	spec agent.ThreadSpec,
+) (
+	agent.Thread,
+	error,
+) {
+	f.created = append(f.created, spec)
+	return agent.Thread{ID: spec.ID}, f.createErr
+}
+
+func (f *bootOpFake) Tree(
+	context.Context,
+	string,
+) (
+	folder.Snapshot,
+	error,
+) {
+	return folder.Snapshot{Tree: f.tree}, f.treeErr
+}
+
+func (f *bootOpFake) Standing(
+	context.Context,
+	domain.ExtensionID,
+) (
+	reconcile.BootOpStanding,
+	error,
+) {
+	return f.standing, f.standingErr
+}
+
+func (f *bootOpFake) Resume(
+	context.Context,
+) error {
+	f.steps = append(f.steps, "resume")
+	return f.resumeErr
+}
+
+func (f *bootOpFake) Run(
+	context.Context,
+) error {
+	f.steps = append(f.steps, "recover")
+	return f.recoverErr
+}
+
+type bootOpThreads struct{ fake *bootOpFake }
+
+func (b bootOpThreads) Get(
+	_ context.Context,
+	id string,
+) (
+	agent.Thread,
+	error,
+) {
+	return b.fake.threadGet(id)
+}
+
+func (b bootOpThreads) Create(
+	ctx context.Context,
+	spec agent.ThreadSpec,
+) (
+	agent.Thread,
+	error,
+) {
+	return b.fake.Create(ctx, spec)
+}
+
+func (b bootOpThreads) Fail(
+	_ context.Context,
+	id string,
+	reason string,
+) (
+	agent.Thread,
+	error,
+) {
+	if b.fake.failedThrd == nil {
+		b.fake.failedThrd = map[string]string{}
+	}
+	b.fake.failedThrd[id] = reason
+	return agent.Thread{ID: id}, b.fake.failThrdErr
+}
+
+func (f *bootOpFake) boot() *reconcile.BootOperations {
+	return reconcile.NewBootOperations(f, f, f, f, bootOpThreads{fake: f}, f, f, f, f)
+}
+
+func createOperation(
+	id string,
+) domainoperation.Operation {
+	return domainoperation.Operation{
+		ID:     id,
+		Kind:   domainoperation.ThreadCreate,
+		Space:  spaceID,
+		Folder: "wt",
+		Thread: domain.ThreadID(id),
+		State:  domainoperation.Lapsed,
+		Action: &domainoperation.Action{
+			ID:     domainoperation.ThreadCreate.String(),
+			Target: id,
+			Values: []byte(`{"folder":"wt","parentThreadId":"p1","prompt":"hi","provider":"claude","surface":"chat"}`),
+		},
+	}
+}
+
+func innerOperation(
+	id string,
+	folderID string,
+) domainoperation.Operation {
+	return domainoperation.Operation{
+		ID:     id,
+		Kind:   "git.worktree-add",
+		Space:  spaceID,
+		Folder: folderID,
+		State:  domainoperation.Lapsed,
+	}
+}
+
+func TestBootOperationsCancelsOperationsOfDeletedThreads(t *testing.T) {
+	owner := innerOperation("add", "wt")
+	owner.Thread = "t1"
+	fake := &bootOpFake{
+		unfinished: []domainoperation.Operation{createOperation("t1"), owner, createOperation("t2")},
+		deleted:    map[string]bool{"t1": true},
+		threads:    map[string]agent.Thread{"t2": {ID: "t2"}},
+		tree:       treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready())),
+	}
+
+	require.NoError(t, fake.boot().Run(t.Context()))
+
+	assert.Equal(t, []string{"t1", "add"}, fake.cancelled)
+	assert.Equal(t, []string{"t1", "add"}, fake.begun)
+	assert.Empty(t, fake.created)
+	assert.Empty(t, fake.failedThrd)
+}
+
+func TestBootOperationsSettlesThreadCreates(t *testing.T) {
+	tests := []struct {
+		name        string
+		threads     map[string]agent.Thread
+		wantCreated []agent.ThreadSpec
+		wantFailed  map[string]string
+	}{
+		{
+			name:    "a thread that exists is left to the agent recovery",
+			threads: map[string]agent.Thread{"t1": {ID: "t1", State: "pending"}},
+		},
+		{
+			name: "a missing thread is created from the intent as failed with Retry kept",
+			wantCreated: []agent.ThreadSpec{{
+				ID: "t1", SpaceID: spaceID, Folder: "wt", ParentThread: "p1", Prompt: "hi", ProviderID: "claude", Surface: "chat",
+			}},
+			wantFailed: map[string]string{"t1": "Crowbar restarted"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			fake := &bootOpFake{unfinished: []domainoperation.Operation{createOperation("t1")}, threads: tc.threads}
+
+			require.NoError(t, fake.boot().Run(t.Context()))
+
+			assert.Equal(t, tc.wantCreated, fake.created)
+			assert.Equal(t, tc.wantFailed, fake.failedThrd)
+			assert.Empty(t, fake.begun)
+			assert.Equal(t, []string{"recover"}, fake.steps)
+		})
+	}
+}
+
+func TestBootOperationsResumesConfirmedDeletes(t *testing.T) {
+	owned := ownedFolder(t, "wt", "/work/wt", domainfolder.Ready())
+	user, err := domainfolder.New("mine", spaceID, domainfolder.UserOwner(), "")
+	require.NoError(t, err)
+	tests := []struct {
+		name       string
+		folder     string
+		tree       domainfolder.Tree
+		standing   reconcile.BootOpStanding
+		wantFailed map[string]string
+	}{
+		{
+			name:   "an owner that is on and approved is resumed",
+			folder: "wt", tree: treeOf(owned),
+			standing: reconcile.BootOpStanding{Name: "Git", On: true, Approved: true},
+		},
+		{
+			name:   "an owner that is off ends the delete",
+			folder: "wt", tree: treeOf(owned),
+			standing:   reconcile.BootOpStanding{Name: "Git", Approved: true},
+			wantFailed: map[string]string{"rm": "Git is off"},
+		},
+		{
+			name:   "a missing grant ends the delete",
+			folder: "wt", tree: treeOf(owned),
+			standing:   reconcile.BootOpStanding{Name: "Git", On: true},
+			wantFailed: map[string]string{"rm": "Git needs approval in Settings › Extensions"},
+		},
+		{
+			name: "a Space delete has no owner to check", folder: "", tree: treeOf(owned),
+			standing: reconcile.BootOpStanding{Name: "Git"},
+		},
+		{
+			name: "a user folder has no owner to check", folder: "mine", tree: treeOf(user),
+			standing: reconcile.BootOpStanding{Name: "Git"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			fake := &bootOpFake{
+				unfinished: []domainoperation.Operation{storedOperation(domainoperation.Lapsed, tc.folder)},
+				tree:       tc.tree,
+				standing:   tc.standing,
+			}
+
+			require.NoError(t, fake.boot().Run(t.Context()))
+
+			assert.Equal(t, orEmpty(tc.wantFailed), fake.reasons())
+			assert.Equal(t, []string{"resume", "recover"}, fake.steps)
+		})
+	}
+}
+
+func (f *bootOpFake) reasons() (
+	got map[string]string,
+) {
+	got = map[string]string{}
+	for id, cause := range f.failed {
+		got[id] = problem.Of(cause).Message
+	}
+	return got
+}
+
+func orEmpty(
+	in map[string]string,
+) map[string]string {
+	if in == nil {
+		return map[string]string{}
+	}
+	return in
+}
+
+func TestBootOperationsSettlesInnerOperationsWithTheResume(t *testing.T) {
+	failure := problem.Problem{Code: problem.WorkAtRisk, Message: "work at risk"}
+	tests := []struct {
+		name         string
+		standing     reconcile.BootOpStanding
+		final        domainoperation.Operation
+		wantFinished []string
+		wantCancel   []string
+		wantFailed   map[string]string
+	}{
+		{
+			name:         "a finished delete finishes the operation started inside it",
+			standing:     reconcile.BootOpStanding{On: true, Approved: true},
+			final:        domainoperation.Operation{ID: "rm", State: domainoperation.Succeeded},
+			wantFinished: []string{"inner"},
+		},
+		{
+			name:       "a refused delete fails it with the same reason",
+			standing:   reconcile.BootOpStanding{On: true, Approved: true},
+			final:      domainoperation.Operation{ID: "rm", State: domainoperation.Failed, Error: &failure},
+			wantFailed: map[string]string{"inner": "work at risk"},
+		},
+		{
+			name:       "a cancelled delete cancels it",
+			standing:   reconcile.BootOpStanding{On: true, Approved: true},
+			final:      domainoperation.Operation{ID: "rm", State: domainoperation.Cancelled},
+			wantCancel: []string{"inner"},
+		},
+		{
+			name:       "a failure without a reason falls back to the restart",
+			standing:   reconcile.BootOpStanding{On: true, Approved: true},
+			final:      domainoperation.Operation{ID: "rm", State: domainoperation.Failed},
+			wantFailed: map[string]string{"inner": "Crowbar restarted"},
+		},
+		{
+			name:       "a delete that stayed lapsed leaves it for the next boot",
+			standing:   reconcile.BootOpStanding{On: true, Approved: true},
+			final:      domainoperation.Operation{ID: "rm", State: domainoperation.Lapsed},
+			wantFailed: map[string]string{},
+		},
+		{
+			name:       "an owner that is off ends both",
+			standing:   reconcile.BootOpStanding{Name: "Git", Approved: true},
+			wantFailed: map[string]string{"rm": "Git is off", "inner": "Git is off"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			fake := &bootOpFake{
+				unfinished: []domainoperation.Operation{
+					storedOperation(domainoperation.Lapsed, "wt"),
+					innerOperation("inner", "wt"),
+					innerOperation("other", "elsewhere"),
+				},
+				finals:   map[string]domainoperation.Operation{"rm": tc.final},
+				tree:     treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready()), ownedFolder(t, "elsewhere", "/work/e", domainfolder.Ready())),
+				standing: tc.standing,
+			}
+
+			require.NoError(t, fake.boot().Run(t.Context()))
+
+			assert.Equal(t, orEmpty(tc.wantFailed), fake.reasons())
+			assert.Equal(t, tc.wantFinished, fake.finished)
+			assert.Equal(t, tc.wantCancel, fake.cancelled)
+		})
+	}
+}
+
+func TestBootOperationsLeavesEveryOtherOperationEndedByTheRestart(t *testing.T) {
+	fake := &bootOpFake{
+		unfinished: []domainoperation.Operation{innerOperation("clone", "wt")},
+		tree:       treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready())),
+	}
+
+	require.NoError(t, fake.boot().Run(t.Context()))
+
+	assert.Empty(t, fake.begun)
+	assert.Empty(t, fake.failed)
+	assert.Equal(t, []string{"recover"}, fake.steps)
+}
+
+func TestBootOperationsReportsFailures(t *testing.T) {
+	boom := errors.New("boom")
+	removal := []domainoperation.Operation{storedOperation(domainoperation.Lapsed, "wt")}
+	owned := treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready()))
+	on := reconcile.BootOpStanding{On: true, Approved: true}
+	broken := createOperation("t1")
+	broken.Action = nil
+	badJSON := createOperation("t1")
+	badJSON.Action.Values = []byte(`{`)
+	tests := []struct {
+		name  string
+		setup func(f *bootOpFake)
+	}{
+		{name: "listing operations", setup: func(f *bootOpFake) { f.listErr = boom }},
+		{name: "reading a thread's deletion", setup: func(f *bootOpFake) {
+			f.unfinished, f.deletedErr = []domainoperation.Operation{createOperation("t1")}, boom
+		}},
+		{name: "beginning a cancel", setup: func(f *bootOpFake) {
+			f.unfinished, f.deleted, f.beginErr = []domainoperation.Operation{createOperation("t1")}, map[string]bool{"t1": true}, boom
+		}},
+		{name: "reading a thread", setup: func(f *bootOpFake) {
+			f.unfinished, f.threadErr = []domainoperation.Operation{createOperation("t1")}, boom
+		}},
+		{name: "an operation without an intent", setup: func(f *bootOpFake) { f.unfinished = []domainoperation.Operation{broken} }},
+		{name: "an unreadable intent", setup: func(f *bootOpFake) { f.unfinished = []domainoperation.Operation{badJSON} }},
+		{name: "creating a thread", setup: func(f *bootOpFake) {
+			f.unfinished, f.createErr = []domainoperation.Operation{createOperation("t1")}, boom
+		}},
+		{name: "failing a thread", setup: func(f *bootOpFake) {
+			f.unfinished, f.failThrdErr = []domainoperation.Operation{createOperation("t1")}, boom
+		}},
+		{name: "reading the tree", setup: func(f *bootOpFake) { f.unfinished, f.treeErr = removal, boom }},
+		{name: "reading the owner", setup: func(f *bootOpFake) {
+			f.unfinished, f.tree, f.standingErr = removal, owned, boom
+		}},
+		{name: "ending a refused delete", setup: func(f *bootOpFake) {
+			f.unfinished, f.tree, f.settleErr = removal, owned, boom
+		}},
+		{name: "resuming", setup: func(f *bootOpFake) {
+			f.unfinished, f.tree, f.standing, f.resumeErr = removal, owned, on, boom
+		}},
+		{name: "reading a resumed delete", setup: func(f *bootOpFake) {
+			f.unfinished, f.tree, f.standing, f.getOpErr = removal, owned, on, boom
+			f.finals = map[string]domainoperation.Operation{"rm": {}}
+		}},
+		{name: "recovering", setup: func(f *bootOpFake) { f.recoverErr = boom }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			fake := &bootOpFake{}
+			tc.setup(fake)
+
+			assert.Error(t, fake.boot().Run(t.Context()))
+		})
+	}
+}
