@@ -12,6 +12,7 @@ type artifactService struct {
 }
 
 func (s *artifactService) Telemetry(
+	ctx context.Context,
 	id string,
 ) (
 	telemetry model.ThreadTelemetryView,
@@ -20,7 +21,7 @@ func (s *artifactService) Telemetry(
 	if requireThread(id) != nil {
 		return model.ThreadTelemetryView{}, false
 	}
-	report, found := s.evidence.Telemetry(id)
+	report, found := s.evidence.Telemetry(ctx, id)
 	if !found {
 		return model.ThreadTelemetryView{}, false
 	}

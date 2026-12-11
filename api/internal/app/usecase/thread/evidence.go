@@ -8,6 +8,7 @@ import (
 
 type Evidence interface {
 	Telemetry(
+		ctx context.Context,
 		threadID string,
 	) (
 		agent.Telemetry,

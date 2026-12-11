@@ -15,7 +15,7 @@ func telemetry(
 		if !inSpace(c, reads) {
 			return
 		}
-		report, found := artifacts.Telemetry(c.Param(threadParam))
+		report, found := artifacts.Telemetry(c.Request.Context(), c.Param(threadParam))
 		if !found {
 			response.WriteNoContent(c)
 			return

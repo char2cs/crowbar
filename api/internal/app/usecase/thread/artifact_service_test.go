@@ -39,8 +39,8 @@ func TestTelemetry(t *testing.T) {
 	fake := &fakeAgent{telemetry: agent.Telemetry{}, found: true, handoff: "summary", data: []byte("blob")}
 	usecase := newUsecase(fake, &fakeFiles{})
 
-	_, found := usecase.Artifacts.Telemetry("t1")
-	_, foundWithoutThread := usecase.Artifacts.Telemetry("")
+	_, found := usecase.Artifacts.Telemetry(t.Context(), "t1")
+	_, foundWithoutThread := usecase.Artifacts.Telemetry(t.Context(), "")
 	handoff, handoffErr := usecase.Artifacts.Handoff(t.Context(), "t1")
 	data, blobErr := usecase.Artifacts.Blob(t.Context(), "t1", "ref")
 

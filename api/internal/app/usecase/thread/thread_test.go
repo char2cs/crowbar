@@ -319,6 +319,7 @@ func (f *fakeAgent) Row(
 }
 
 func (f *fakeAgent) Telemetry(
+	_ context.Context,
 	threadID string,
 ) (
 	agent.Telemetry,

@@ -38,7 +38,7 @@ func TestFeedTelemetry_HasNothingBeforeARunnerReports(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	_, ok := w.agent.Feed().Telemetry("t1")
+	_, ok := w.agent.Feed().Telemetry(t.Context(), "t1")
 
 	assert.False(t, ok)
 }

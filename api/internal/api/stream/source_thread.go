@@ -76,7 +76,7 @@ func (s *SourceThread) emitTelemetry(
 	id string,
 	emit func(f event.Frame),
 ) {
-	view, found := s.artifacts.Telemetry(id)
+	view, found := s.artifacts.Telemetry(ctx, id)
 	if !found {
 		return
 	}

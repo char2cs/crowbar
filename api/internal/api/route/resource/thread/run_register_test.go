@@ -141,7 +141,7 @@ func newRunsEngine(
 		Answers:  runs,
 		Halts:    runs,
 		Sessions: runs,
-	})
+	}, nil)
 	return engine
 }
 

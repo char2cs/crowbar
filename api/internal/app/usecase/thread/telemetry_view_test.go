@@ -24,7 +24,7 @@ func TestTelemetryMapsTheReport(t *testing.T) {
 	}`), &report))
 	usecase := newUsecase(&fakeAgent{telemetry: report, found: true}, &fakeFiles{})
 
-	view, found := usecase.Artifacts.Telemetry("t1")
+	view, found := usecase.Artifacts.Telemetry(t.Context(), "t1")
 	data, err := json.Marshal(view)
 
 	require.NoError(t, err)
@@ -44,7 +44,7 @@ func TestTelemetryWithoutAReportIsNotFound(t *testing.T) {
 
 	usecase := newUsecase(&fakeAgent{}, &fakeFiles{})
 
-	view, found := usecase.Artifacts.Telemetry("t1")
+	view, found := usecase.Artifacts.Telemetry(t.Context(), "t1")
 
 	assert.False(t, found)
 	assert.Equal(t, model.ThreadTelemetryView{}, view)

@@ -68,6 +68,7 @@ type fakeArtifacts struct {
 }
 
 func (f *fakeArtifacts) Telemetry(
+	_ context.Context,
 	_ string,
 ) (
 	telemetry model.ThreadTelemetryView,

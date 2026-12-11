@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
 )
 
@@ -12,6 +13,7 @@ type Feed struct {
 	feed      *snapshot.Feed
 	telemetry *snapshot.Telemetry
 	handoff   *snapshot.Handoff
+	surface   *lifecycle.CapabilitiesTelemetry
 }
 
 func newFeed(
@@ -22,6 +24,7 @@ func newFeed(
 		feed:      stage.feeds.feed,
 		telemetry: stage.feeds.telemetry,
 		handoff:   stage.feeds.handoff,
+		surface:   stage.capabilities.telemetry,
 	}
 }
 
@@ -48,11 +51,15 @@ func (f *Feed) Subscribe(
 }
 
 func (f *Feed) Telemetry(
+	ctx context.Context,
 	threadID string,
 ) (
 	Telemetry,
 	bool,
 ) {
+	if !f.surface.TelemetryOnChatSurface(ctx, threadID) {
+		return Telemetry{}, false
+	}
 	return f.telemetry.Get(threadID)
 }
 
