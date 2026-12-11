@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
@@ -28,6 +29,7 @@ func TestEngine_CreateCommandFailures(t *testing.T) {
 			)
 
 			require.ErrorIs(t, err, tt.wantErr)
+			require.ErrorIs(t, err, agentport.ErrTerminalCommandNotFound)
 			assert.Empty(t, engine.ListSessions())
 		})
 	}

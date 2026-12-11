@@ -208,6 +208,21 @@ func (e *Engine) SessionLive(
 	}
 }
 
+func (e *Engine) Screen(
+	sessionID string,
+	since uint64,
+) (
+	text string,
+	gen uint64,
+	changed bool,
+) {
+	s := e.liveSession(sessionID)
+	if s == nil {
+		return "", 0, false
+	}
+	return s.ScreenText(since)
+}
+
 func (e *Engine) ScreenState(
 	sessionID string,
 ) (
