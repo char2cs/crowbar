@@ -1,0 +1,17 @@
+id: UF-WIN-01
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - key: mod+n
+  - wait-for: {event: entity, match: {/kind: chat}, deadline: 30s}
+  - shell-wait: {id: "tab:1", state: selected, deadline: 30s}
+  - click: {target: tab-1-close}
+  - shell-wait: {id: "tab:1", present: false, deadline: 30s}
+  - key: mod+shift+t
+then:
+  - shell: {id: "tab:1", state: selected, deadline: 30s}
+  - shell: {id: "pane:p2", text: New chat, deadline: 30s}
+  - shell: {id: "focus:tab", text: "1", deadline: 30s}

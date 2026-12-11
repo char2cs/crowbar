@@ -1,0 +1,18 @@
+id: UF-WIN-05
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+  - provider: claude-echo
+when:
+  - key: mod+n
+  - wait-for: {event: entity, match: {/kind: chat}, deadline: 30s}
+  - type: hello
+  - menu: {path: [Edit, Select All]}
+  - menu: {path: [Edit, Copy]}
+  - menu: {path: [Edit, Cut]}
+  - menu: {path: [Edit, Paste]}
+  - key: mod+enter
+  - wait-for: {event: entity, match: {/kind: chat, /data/title: "# hello"}, deadline: 30s}
+then:
+  - stream: entity
