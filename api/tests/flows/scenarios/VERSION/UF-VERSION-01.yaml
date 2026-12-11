@@ -1,0 +1,17 @@
+id: UF-VERSION-01
+surfaces: [api]
+variants: [steady]
+when:
+  - get:
+      action: hello.get
+      args: {client-revision: 1, features: "pane-modal,unknown-feature"}
+      expect: {status: 200, min-client-revision: 1, features: [pane-modal]}
+  - get:
+      action: hello.get
+      args: {client-revision: 0}
+      expect: {status: 426, error: Update Crowbar on this host}
+then:
+  - get:
+      action: hello.get
+      args: {client-revision: 1}
+      expect: {status: 200, features: []}
