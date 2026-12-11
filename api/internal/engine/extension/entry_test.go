@@ -452,6 +452,9 @@ func TestRootAliasesAreIdenticalToModelTypes(t *testing.T) {
 	}{
 		{"entry", extension.Entry{}, model.Entry{}},
 		{"storage op", extension.StorageOp{}, model.StorageOp{}},
+		{"conflict", extension.Conflict{}, model.Conflict{}},
+		{"storage set", extension.StorageSet, model.StorageSet},
+		{"storage delete", extension.StorageDelete, model.StorageDelete},
 		{"folder spec", extension.FolderSpec{}, model.FolderSpec{}},
 		{"thread spec", extension.ThreadSpec{}, model.ThreadSpec{}},
 		{"thread info", extension.ThreadInfo{}, model.ThreadInfo{}},

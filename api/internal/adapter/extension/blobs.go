@@ -92,7 +92,7 @@ func (b *Blobs) PutBlob(
 	if len(data) > maxBlobBytes {
 		return fmt.Errorf("extension blobs: put %s: %w", key, ErrTooLarge)
 	}
-	prior, err := b.replace(ctx, extensionBlob{Owner: string(owner), Name: key}, data)
+	prior, err := b.replace(ctx, extensionBlob{Owner: string(owner), Name: key, Size: int64(len(data))}, data)
 	if err != nil {
 		return fmt.Errorf("extension blobs: put %s: %w", key, err)
 	}

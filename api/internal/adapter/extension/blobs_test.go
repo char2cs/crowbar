@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 	"github.com/char2cs/crowbar/api/internal/adapter/extension"
@@ -29,6 +30,7 @@ const (
 
 type rig struct {
 	blobs *extension.Blobs
+	db    *gorm.DB
 	root  string
 }
 
@@ -41,7 +43,7 @@ func open(t *testing.T) rig {
 	require.NoError(t, err)
 	blobs, err := extension.NewBlobs(db, store, store)
 	require.NoError(t, err)
-	return rig{blobs: blobs, root: root}
+	return rig{blobs: blobs, db: db, root: root}
 }
 
 func files(
