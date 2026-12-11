@@ -83,10 +83,15 @@ func (f *fakePower) Restart(
 
 type fakeReader struct {
 	snapshot model.ContributionsView
+	safeMode model.SafeModeView
 }
 
 func (f fakeReader) Contributions() model.ContributionsView {
 	return f.snapshot
+}
+
+func (f fakeReader) SafeMode() model.SafeModeView {
+	return f.safeMode
 }
 
 func (f fakeReader) Catalogue() registry.Catalogue {

@@ -22,7 +22,7 @@ func Register(
 	power usecase.Power,
 	reader usecase.Reader,
 ) {
-	guarded.GET(pathExtensions, list(installs))
+	guarded.GET(pathExtensions, list(installs, reader))
 	guarded.POST(pathExtensions, install(installs))
 	guarded.GET(pathContributions, contributions(reader))
 	guarded.DELETE(pathExtension, uninstall(installs))
