@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 const maxDeadLetterPayload = 64 << 10
@@ -12,10 +14,7 @@ const deadLetterRetention = 30 * 24 * time.Hour
 
 const deadLetterCountSQL = `SELECT count(*) FROM ledger_dead_letters WHERE reason IN ?`
 
-type DeadLetter struct {
-	ChatID, RunnerID, Provider, Event, Reason string
-	Payload                                   []byte
-}
+type DeadLetter = ledger.DeadLetter
 
 func (s *Store) DeadLetter(
 	ctx context.Context,

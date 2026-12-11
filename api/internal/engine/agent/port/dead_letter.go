@@ -1,10 +1,5 @@
 package port
 
-type DeadLetter struct {
-	ChatID   string
-	RunnerID string
-	Provider string
-	Event    string
-	Reason   string
-	Payload  []byte
-}
+import "github.com/char2cs/crowbar/api/internal/domain/ledger"
+
+type DeadLetter = ledger.DeadLetter

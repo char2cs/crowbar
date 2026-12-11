@@ -1,3 +1,5 @@
 package ledger
 
-type WindowSpec struct{ Rows, Bytes, Upto, PreviewCap int64 }
+import "github.com/char2cs/crowbar/api/internal/domain/ledger"
+
+type WindowSpec = ledger.WindowSpec
