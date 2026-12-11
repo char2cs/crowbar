@@ -3,13 +3,19 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use daemonapi::Client;
 use protocol::{DaemonTransport, HostId};
+use tokio::sync::OnceCell;
 
 use crate::error::Result;
 use crate::extensions::host_extensions::HostExtensions;
 
 pub struct HostExtensionSet {
     transport: Arc<dyn DaemonTransport>,
-    hosts: Mutex<HashMap<HostId, Arc<HostExtensions>>>,
+    hosts: Mutex<HashMap<HostId, Arc<Connected>>>,
+}
+
+struct Connected {
+    extensions: Arc<HostExtensions>,
+    first_read: OnceCell<()>,
 }
 
 impl std::fmt::Debug for HostExtensionSet {
@@ -33,10 +39,20 @@ impl HostExtensionSet {
         &self,
         host: &HostId,
     ) -> Arc<HostExtensions> {
+        Arc::clone(&self.connected(host).extensions)
+    }
+
+    fn connected(
+        &self,
+        host: &HostId,
+    ) -> Arc<Connected> {
         let mut hosts = self.hosts.lock().unwrap_or_else(PoisonError::into_inner);
         let instance = hosts.entry(host.clone()).or_insert_with(|| {
             let client = Client::new(Arc::clone(&self.transport), host.clone());
-            Arc::new(HostExtensions::new(client))
+            Arc::new(Connected {
+                extensions: Arc::new(HostExtensions::new(client)),
+                first_read: OnceCell::new(),
+            })
         });
         Arc::clone(instance)
     }
@@ -56,9 +72,12 @@ impl HostExtensionSet {
         host: &HostId,
         extension: &str,
     ) -> Result<Option<String>> {
-        let extensions = self.on(host);
-        extensions.connect().await?;
-        Ok(digest_of(&extensions, extension))
+        let connected = self.connected(host);
+        connected
+            .first_read
+            .get_or_try_init(|| connected.extensions.connect())
+            .await?;
+        Ok(digest_of(&connected.extensions, extension))
     }
 }
 
@@ -86,12 +105,33 @@ mod tests {
     );
     const RECORDS: &str = r#"{"extensions":[],"safeMode":{"active":false,"blamed":[]}}"#;
 
-    fn set_over(daemon: &Arc<FakeDaemon>) -> HostExtensionSet {
+    fn serve(daemon: &FakeDaemon) {
         daemon.ok("GET", "/v1/extensions/contributions", CONTRIBUTIONS);
         daemon.ok("GET", "/v1/extensions", RECORDS);
         daemon.ok("GET", "/v1/permissions", "[]");
         daemon.ok("GET", "/v1/settings", "[]");
+    }
+
+    fn set_over(daemon: &Arc<FakeDaemon>) -> HostExtensionSet {
+        serve(daemon);
         HostExtensionSet::new(Arc::<FakeDaemon>::clone(daemon))
+    }
+
+    fn contribution_reads(daemon: &FakeDaemon) -> usize {
+        daemon
+            .seen()
+            .iter()
+            .filter(|seen| seen.path == "/v1/extensions/contributions")
+            .count()
+    }
+
+    async fn ask_thrice(
+        set: &HostExtensionSet,
+        host: &HostId,
+    ) {
+        for _ in 0..3 {
+            set.ui_digest(host, "git").await.unwrap();
+        }
     }
 
     fn host(id: &str) -> HostId {
@@ -125,19 +165,23 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_reinstall_with_a_new_digest_is_reported_on_the_next_ask() {
+    async fn a_host_is_read_once_on_first_use() {
         let daemon = FakeDaemon::shared();
         let set = set_over(&daemon);
         let lab = host("lab");
-        let first = set.ui_digest(&lab, "git").await.unwrap();
-        assert_eq!(first.as_deref(), Some("sha256:ab"));
-        daemon.ok(
-            "GET",
-            "/v1/extensions/contributions",
-            r#"{"cursor":2,"extensions":[{"id":"git","name":"Git","uiDigest":"sha256:cd"}]}"#,
-        );
-        let second = set.ui_digest(&lab, "git").await.unwrap();
-        assert_eq!(second.as_deref(), Some("sha256:cd"));
+        ask_thrice(&set, &lab).await;
+        assert_eq!(contribution_reads(&daemon), 1);
+    }
+
+    #[tokio::test]
+    async fn a_failed_first_read_is_retried_on_the_next_ask() {
+        let daemon = FakeDaemon::shared();
+        let set = HostExtensionSet::new(Arc::<FakeDaemon>::clone(&daemon));
+        let lab = host("lab");
+        assert!(set.ui_digest(&lab, "git").await.is_err());
+        serve(&daemon);
+        let digest = set.ui_digest(&lab, "git").await.unwrap();
+        assert_eq!(digest.as_deref(), Some("sha256:ab"));
     }
 
     #[tokio::test]
