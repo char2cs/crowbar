@@ -104,6 +104,17 @@ func (e *Entries) Batch(
 	return nil
 }
 
+func (e *Entries) Purge(
+	ctx context.Context,
+	owner domain.ExtensionID,
+) error {
+	err := e.db.WithContext(ctx).Where("owner = ?", string(owner)).Delete(&extensionEntry{}).Error
+	if err != nil {
+		return fmt.Errorf("extension entries: purge %s: %w", owner, err)
+	}
+	return nil
+}
+
 func (e *Entries) apply(
 	ctx context.Context,
 	owner string,

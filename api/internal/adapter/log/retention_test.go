@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	buslog "github.com/char2cs/crowbar/api/internal/adapter/log"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 const (
@@ -46,7 +47,7 @@ func TestRetainDropsFactsOlderThanSevenDays(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []int64{2, 3}, seqs(facts))
 	_, err = l.ReadFrom(ctx, "space", 0, 10)
-	require.ErrorIs(t, err, buslog.ErrBehindRetention)
+	require.ErrorIs(t, err, event.ErrBehindRetention)
 }
 
 func TestRetainKeepsTenThousandNewestPerSource(t *testing.T) {
@@ -65,7 +66,7 @@ func TestRetainKeepsTenThousandNewestPerSource(t *testing.T) {
 	require.Len(t, facts, keepCount)
 	require.Equal(t, int64(4), facts[0].Seq)
 	_, err = l.ReadFrom(ctx, "space", 2, 1)
-	require.ErrorIs(t, err, buslog.ErrBehindRetention)
+	require.ErrorIs(t, err, event.ErrBehindRetention)
 	other, err := l.ReadFrom(ctx, "agent", 0, 1)
 	require.NoError(t, err)
 	require.Equal(t, []int64{1}, seqs(other))

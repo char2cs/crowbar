@@ -2,27 +2,17 @@ package log
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
 	"gorm.io/gorm/clause"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
-
-var ErrBehindRetention = errors.New("log: cursor is behind retention")
-
-type Fact struct {
-	Source  string
-	Seq     int64
-	ID      string
-	Name    string
-	Payload []byte
-	Created time.Time
-}
 
 func (l *Log) Append(
 	ctx context.Context,
-	fact Fact,
+	fact event.LogFact,
 ) error {
 	if isSignal(fact.Name) {
 		return ErrSignal
@@ -50,7 +40,7 @@ func (l *Log) ReadFrom(
 	after int64,
 	limit int,
 ) (
-	facts []Fact,
+	facts []event.LogFact,
 	err error,
 ) {
 	floor, err := l.floor(ctx, source)
@@ -58,7 +48,7 @@ func (l *Log) ReadFrom(
 		return nil, err
 	}
 	if after < floor {
-		return nil, ErrBehindRetention
+		return nil, event.ErrBehindRetention
 	}
 	var rows []logFact
 	err = l.db.WithContext(ctx).
@@ -77,8 +67,8 @@ func (l *Log) ReadFrom(
 
 func factOf(
 	row logFact,
-) Fact {
-	return Fact{
+) event.LogFact {
+	return event.LogFact{
 		Source:  row.Source,
 		Seq:     row.Seq,
 		ID:      row.ID,

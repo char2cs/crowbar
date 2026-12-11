@@ -1,16 +1,12 @@
 package port
 
-import (
-	"context"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
-)
+import "context"
 
 type LedgerWindow interface {
 	Window(
 		ctx context.Context,
 		chatID string,
-		spec model.WindowSpec,
+		spec WindowSpec,
 		keep []string,
 	) (
 		after int64,

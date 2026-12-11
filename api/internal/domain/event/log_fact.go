@@ -1,8 +1,8 @@
-package log
+package event
 
 import "time"
 
-type Fact struct {
+type LogFact struct {
 	Source  string
 	Seq     int64
 	ID      string

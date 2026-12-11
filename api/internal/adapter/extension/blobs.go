@@ -171,6 +171,37 @@ func priorRef(
 	return row.Ref, err
 }
 
+func (b *Blobs) Purge(
+	ctx context.Context,
+	owner domain.ExtensionID,
+) error {
+	refs, err := b.removeOwned(ctx, string(owner))
+	if err != nil {
+		return fmt.Errorf("extension blobs: purge %s: %w", owner, err)
+	}
+	for _, ref := range refs {
+		b.collect(ctx, ref)
+	}
+	return nil
+}
+
+func (b *Blobs) removeOwned(
+	ctx context.Context,
+	owner string,
+) (
+	refs []string,
+	err error,
+) {
+	err = b.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		err := tx.Model(&extensionBlob{}).Where("owner = ? AND ref != ''", owner).Distinct().Pluck("ref", &refs).Error
+		if err != nil {
+			return err
+		}
+		return tx.Where("owner = ?", owner).Delete(&extensionBlob{}).Error
+	})
+	return refs, err
+}
+
 func (b *Blobs) collect(
 	ctx context.Context,
 	ref string,
