@@ -1,0 +1,137 @@
+package newthread
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
+
+const submitsReturned = "newthread/submits"
+
+type Start struct {
+	folders    StartFolders
+	operations StartOperations
+	threads    StartThreads
+	failer     StartFailer
+}
+
+func NewStart(
+	folders StartFolders,
+	operations StartOperations,
+	threads StartThreads,
+	failer StartFailer,
+) *Start {
+	return &Start{folders: folders, operations: operations, threads: threads, failer: failer}
+}
+
+func (s *Start) Run(
+	ctx context.Context,
+	in StartInput,
+) (
+	started bool,
+	err error,
+) {
+	item := domainoperation.Item{ID: submitsReturned, Label: "Footer submits", State: domainoperation.Succeeded}
+	if _, err := s.operations.Progress(ctx, in.Thread, item); err != nil {
+		return false, fmt.Errorf("newthread: start %s: record submits: %w", in.Thread, err)
+	}
+	snapshot, err := s.folders.Tree(ctx, in.Space)
+	if err != nil {
+		return false, fmt.Errorf("newthread: start %s: read tree: %w", in.Thread, err)
+	}
+	return s.advance(ctx, snapshot.Tree, in.Thread, in.Folder)
+}
+
+func (s *Start) Heard(
+	ctx context.Context,
+	fact event.Fact,
+) error {
+	if fact.Name != event.FolderChanged {
+		return nil
+	}
+	operations, err := s.operations.Snapshot(ctx)
+	if err != nil {
+		return fmt.Errorf("newthread: start: list operations: %w", err)
+	}
+	snapshot, err := s.folders.Tree(ctx, fact.Space)
+	if err != nil {
+		return fmt.Errorf("newthread: start: read tree: %w", err)
+	}
+	var failures []error
+	for _, op := range operations {
+		if waitingOn(op, fact, snapshot.Tree) {
+			_, err := s.advance(ctx, snapshot.Tree, op.ID, fact.Target)
+			failures = append(failures, err)
+		}
+	}
+	return errors.Join(failures...)
+}
+
+func (s *Start) advance(
+	ctx context.Context,
+	tree domainfolder.Tree,
+	thread string,
+	folder string,
+) (
+	started bool,
+	err error,
+) {
+	held, found := tree.Folder(folder)
+	if !found {
+		return false, fmt.Errorf("newthread: start %s: folder %s: %w", thread, folder, ErrUnknownFolder)
+	}
+	switch held.State.Kind {
+	case domainfolder.StateReady:
+		err = s.launch(ctx, thread)
+		return err == nil, err
+	case domainfolder.StateFailed:
+		return false, s.failer.Run(ctx, thread, problem.New(problem.Conflict, held.State.Reason))
+	case domainfolder.StateBusy:
+		return false, nil
+	}
+	return false, nil
+}
+
+func (s *Start) launch(
+	ctx context.Context,
+	thread string,
+) error {
+	if _, err := s.threads.Start(ctx, thread); err != nil {
+		return fmt.Errorf("newthread: start %s: %w", thread, err)
+	}
+	_, err := s.operations.Finish(ctx, thread)
+	if err != nil && !errors.Is(err, problem.ErrConflict) {
+		return fmt.Errorf("newthread: start %s: finish: %w", thread, err)
+	}
+	return nil
+}
+
+func waitingOn(
+	op domainoperation.Operation,
+	fact event.Fact,
+	tree domainfolder.Tree,
+) bool {
+	awaiting := op.Kind == domainoperation.ThreadCreate && op.State.Open() && op.Space == fact.Space
+	if !awaiting || !submitted(op) {
+		return false
+	}
+	at, placed := tree.Placement(domain.ThreadID(op.ID))
+	return placed && at.Folder == fact.Target
+}
+
+func submitted(
+	op domainoperation.Operation,
+) bool {
+	for _, item := range op.Items {
+		if item.ID == submitsReturned && item.State == domainoperation.Succeeded {
+			return true
+		}
+	}
+	return false
+}
