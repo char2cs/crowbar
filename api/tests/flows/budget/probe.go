@@ -2,27 +2,26 @@ package budget
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"path/filepath"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 )
 
 const (
-	restarts      = 20
-	footersPerRun = 5
-	installs      = 20
-	activationDir = "activation"
-	installDirFmt = "install-%d"
-	extCommand    = "ext"
-	installVerb   = "install"
-	jsonFlag      = "--json"
+	restarts       = 20
+	footersPerRun  = 5
+	installs       = 20
+	activationDir  = "activation"
+	installDirFmt  = "install-%d"
+	extensionsPath = "/v1/extensions"
+	installPathKey = "path"
 )
-
-var ErrInstallFailed = errors.New("budget: crowbar ext install failed")
 
 type Probe struct {
 	config Config
@@ -168,14 +167,13 @@ func (p Probe) installOnce(
 		return 0, fmt.Errorf("install: %w", err)
 	}
 	defer func() { err = errors.Join(err, open.close(ctx)) }()
-	cli := client.CLI{Binary: p.config.Binary.Path, Dir: home.Root, Env: home.Env(nil)}
-	start := time.Now()
-	result, err := cli.Run(ctx, "", extCommand, installVerb, p.config.Package, jsonFlag)
+	body, err := json.Marshal(map[string]string{installPathKey: p.config.Package})
 	if err != nil {
 		return 0, fmt.Errorf("install: %w", err)
 	}
-	if result.Exit != 0 {
-		return 0, fmt.Errorf("install: exit %d: %s: %w", result.Exit, result.Stderr, ErrInstallFailed)
+	start := time.Now()
+	if _, err = open.call(ctx, binding.Request{Method: http.MethodPost, Path: extensionsPath, Body: body}); err != nil {
+		return 0, fmt.Errorf("install: %w", err)
 	}
 	return time.Since(start), nil
 }

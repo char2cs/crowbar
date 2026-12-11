@@ -42,6 +42,7 @@ func TestSessionCall(t *testing.T) {
 		wantErr error
 	}{
 		{name: "ok", status: http.StatusOK},
+		{name: "created", status: http.StatusCreated},
 		{name: "not found", status: http.StatusNotFound, wantErr: ErrStatus},
 		{name: "server error", status: http.StatusInternalServerError, wantErr: ErrStatus},
 	}

@@ -58,7 +58,7 @@ func (s *session) call(
 	if err != nil {
 		return response, err
 	}
-	if response.Status != http.StatusOK {
+	if response.Status < http.StatusOK || response.Status >= http.StatusMultipleChoices {
 		return response, fmt.Errorf("%s %s: status %d: %w", request.Method, request.Path, response.Status, ErrStatus)
 	}
 	return response, nil
