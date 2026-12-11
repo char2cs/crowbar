@@ -28,7 +28,7 @@ pub(crate) fn deliver(
         return answer(reply, undelivered(strokes));
     }
     let Some(pane) = receiving_pane(shell, cx) else {
-        return answer(reply, undelivered(strokes));
+        return answer(reply, Outcome::failed(NO_TYPING_TARGET));
     };
     let Ok(handle) = shell.pane_host().handle(&pane) else {
         return answer(reply, Outcome::failed(NO_TYPING_TARGET));
