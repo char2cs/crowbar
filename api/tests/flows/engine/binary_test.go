@@ -39,3 +39,28 @@ func TestLocateBinary(t *testing.T) {
 		})
 	}
 }
+
+func TestLocateDevelopBuilds(t *testing.T) {
+	existing := filepath.Join(t.TempDir(), "crowbar")
+	require.NoError(t, os.WriteFile(existing, nil, 0o700))
+	tests := []struct {
+		name    string
+		locate  func(func(string) string) (engine.Binary, error)
+		env     map[string]string
+		want    string
+		wantErr error
+	}{
+		{name: "dev", locate: engine.LocateDevelopDev, env: map[string]string{"CROWBAR_FLOWS_DEVELOP_DEV": existing}, want: existing},
+		{name: "release", locate: engine.LocateDevelopRelease, env: map[string]string{"CROWBAR_FLOWS_DEVELOP_RELEASE": existing}, want: existing},
+		{name: "dev unset", locate: engine.LocateDevelopDev, env: map[string]string{"CROWBAR_FLOWS_DEVELOP_RELEASE": existing}, wantErr: engine.ErrNoBinary},
+		{name: "release unset", locate: engine.LocateDevelopRelease, wantErr: engine.ErrNoBinary},
+		{name: "release missing file", locate: engine.LocateDevelopRelease, env: map[string]string{"CROWBAR_FLOWS_DEVELOP_RELEASE": existing + ".gone"}, wantErr: os.ErrNotExist},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			binary, err := tc.locate(lookupIn(tc.env))
+			require.ErrorIs(t, err, tc.wantErr)
+			require.Equal(t, tc.want, binary.Path)
+		})
+	}
+}

@@ -20,7 +20,7 @@ func callAPI(
 	to destination,
 	call scenario.Call,
 ) error {
-	next, err := prepareCall(session, to, call)
+	next, err := prepareAs(ctx, session, to, call)
 	if err != nil {
 		return fmt.Errorf("call %q: %w", call.Action, err)
 	}

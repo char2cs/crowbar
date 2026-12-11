@@ -2,12 +2,15 @@ package variant_test
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/binding"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/variant"
 )
@@ -57,6 +60,65 @@ func TestLiveHostStartFailureIsNamedAndCleansUp(t *testing.T) {
 	require.ErrorContains(t, err, `"far"`)
 	require.Empty(t, rig.leftovers())
 	require.True(t, rig.engines[0].stopped)
+}
+
+func developConfig(
+	t *testing.T,
+	rig *liveRig,
+	builds ...scenario.HostBuild,
+) variant.Config {
+	t.Helper()
+	cfg := rig.config()
+	cfg.Resolver = binding.New(map[engine.APIVersion]binding.Table{engine.V0: tables()[engine.V1], engine.V1: tables()[engine.V1]})
+	cfg.Builds = map[scenario.HostBuild]engine.Binary{}
+	for _, build := range builds {
+		path := filepath.Join(t.TempDir(), string(build))
+		require.NoError(t, os.WriteFile(path, []byte(cliScript), 0o700))
+		cfg.Builds[build] = engine.Binary{Path: path}
+	}
+	return cfg
+}
+
+func developJob(
+	build scenario.HostBuild,
+) variant.Job {
+	return liveJob(scenario.SurfaceAPI, scenario.VariantSteady, scenario.Fixture{Hosts: []scenario.HostFixture{{Name: "old", Build: build}}})
+}
+
+func TestLiveHostBootsTheDevelopBuildItNames(t *testing.T) {
+	tests := []struct {
+		name  string
+		build scenario.HostBuild
+	}{
+		{name: "develop dev", build: scenario.BuildDevelopDev},
+		{name: "develop release", build: scenario.BuildDevelopRelease},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := newLiveRig(t)
+			cfg := developConfig(t, rig, scenario.BuildDevelopDev, scenario.BuildDevelopRelease)
+
+			session, err := variant.NewLive(cfg).Open(context.Background(), developJob(tc.build))
+
+			require.NoError(t, err)
+			require.Len(t, rig.specs, 2)
+			require.Equal(t, cfg.Builds[tc.build].Path, rig.specs[1].Binary.Path)
+			require.Equal(t, engine.V0, rig.specs[1].Version)
+			require.Equal(t, cfg.Binary.Path, rig.specs[0].Binary.Path)
+			require.Equal(t, engine.V1, rig.specs[0].Version)
+			require.NoError(t, session.Close(context.Background()))
+		})
+	}
+}
+
+func TestLiveHostWithoutItsDevelopBuildFails(t *testing.T) {
+	rig := newLiveRig(t)
+	cfg := developConfig(t, rig, scenario.BuildDevelopDev)
+
+	_, err := variant.NewLive(cfg).Open(context.Background(), developJob(scenario.BuildDevelopRelease))
+
+	require.ErrorIs(t, err, variant.ErrNoBuild)
+	require.Empty(t, rig.leftovers())
 }
 
 func TestLiveEngineFixtureChoosesTheListeners(t *testing.T) {

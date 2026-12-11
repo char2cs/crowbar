@@ -15,7 +15,7 @@ func callAPIUntil(
 	to destination,
 	until scenario.GetUntil,
 ) error {
-	next, err := prepareCall(session, to, until.Call)
+	next, err := prepareAs(ctx, session, to, until.Call)
 	if err != nil {
 		return fmt.Errorf("call %q until: %w", until.Action, err)
 	}
