@@ -6,7 +6,7 @@ func New(
 	levels Levels,
 	manifest Manifest,
 	descriptors Descriptors,
-	slash Slash,
+	slash SlashSource,
 ) Usecase {
 	s := &service{
 		offers:      offers,

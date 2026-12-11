@@ -7,7 +7,7 @@ exclude = ["mobile"]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
-license-file = "../legal/LICENSING.md"
+license = "AGPL-3.0-only OR LicenseRef-Commercial"
 repository = "https://github.com/char2cs/crowbar"
 publish = false
 
@@ -51,6 +51,7 @@ ptysession = { path = "desktop/crates/ptysession" }
 editor = { path = "desktop/crates/editor" }
 editorview = { path = "desktop/crates/editorview" }
 themepicker = { path = "desktop/crates/themepicker" }
+slotview = { path = "desktop/crates/slotview" }
 
 async-channel = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }

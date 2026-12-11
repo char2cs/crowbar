@@ -8,6 +8,7 @@ import (
 
 type Artifacts interface {
 	Telemetry(
+		ctx context.Context,
 		id string,
 	) (
 		telemetry model.ThreadTelemetryView,

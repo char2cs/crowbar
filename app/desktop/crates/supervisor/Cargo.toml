@@ -4,7 +4,7 @@ description = "Finds, spawns, health-checks, recovers and stops the Crowbar daem
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license-file.workspace = true
+license.workspace = true
 repository.workspace = true
 publish.workspace = true
 

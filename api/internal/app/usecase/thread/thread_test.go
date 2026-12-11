@@ -40,6 +40,7 @@ func enginePorts(
 		Snapshots:     feed,
 		Pages:         feed,
 		Evidence:      feed,
+		Surface:       feed,
 	}
 }
 
@@ -52,23 +53,24 @@ func TestEngineRolesFillThePorts(t *testing.T) {
 }
 
 type fakeAgent struct {
-	err       error
-	calls     []string
-	thread    agent.Thread
-	threads   []agent.Thread
-	taken     []string
-	snapshot  agent.ThreadSnapshot
-	runner    string
-	data      []byte
-	handoff   string
-	telemetry agent.Telemetry
-	found     bool
-	frames    []agent.Frame
-	page      agent.RowsPage
-	retryOf   string
-	selection *agent.ChatSelection
-	retracted agent.RetractResult
-	terminal  string
+	err                error
+	calls              []string
+	thread             agent.Thread
+	threads            []agent.Thread
+	taken              []string
+	snapshot           agent.ThreadSnapshot
+	runner             string
+	data               []byte
+	handoff            string
+	telemetry          agent.Telemetry
+	noTelemetrySurface bool
+	found              bool
+	frames             []agent.Frame
+	page               agent.RowsPage
+	retryOf            string
+	selection          *agent.ChatSelection
+	retracted          agent.RetractResult
+	terminal           string
 }
 
 func (f *fakeAgent) record(
@@ -318,6 +320,13 @@ func (f *fakeAgent) Row(
 	return ledger.Row{}, f.record("row %s %d", threadID, seq)
 }
 
+func (f *fakeAgent) TelemetryOnSurface(
+	_ context.Context,
+	_ string,
+) bool {
+	return !f.noTelemetrySurface
+}
+
 func (f *fakeAgent) Telemetry(
 	threadID string,
 ) (
@@ -452,6 +461,7 @@ func newUsecase(
 		Snapshots:     fake,
 		Pages:         fake,
 		Evidence:      fake,
+		Surface:       fake,
 	})
 }
 

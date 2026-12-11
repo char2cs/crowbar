@@ -40,10 +40,8 @@ fn scope_of(
     (host, chat): (&str, &str),
 ) -> Option<String> {
     let slot = state.hosts.iter().find(|slot| slot.spec.id == host)?;
-    let workspace = &slot.store.chats.get(chat)?.workspace_id;
-    Some(workspace)
-        .filter(|workspace| !workspace.is_empty())
-        .map(|workspace| format!("{kind}:{workspace}"))
+    slot.store.chats.get(chat)?;
+    Some(format!("{kind}:{chat}"))
 }
 
 pub(crate) fn listed_of(
@@ -101,14 +99,14 @@ mod tests {
     use crate::test_support::{state, state_on};
 
     #[test]
-    fn the_followed_chats_workspace_is_wanted_and_only_listed_folders_are_relisted() {
+    fn the_followed_chats_thread_is_wanted_and_only_listed_folders_are_relisted() {
         let (mut state, _) = state();
         assert_eq!(followed_scope(&state, "local"), None, "no chat followed");
         state.panels.follow(Some("hc".into()));
         state.watched_chats = ["bo".to_owned(), "gone".to_owned()].into();
-        assert_eq!(followed_scope(&state, "local").as_deref(), Some("files:hw"));
+        assert_eq!(followed_scope(&state, "local").as_deref(), Some("files:hc"));
         let wanted: Vec<String> = wanted_scopes(&state, "local").into_iter().collect();
-        assert_eq!(wanted, ["files:b", "files:hw"], "each open chat's files");
+        assert_eq!(wanted, ["files:bo", "files:hc"], "each open chat's files");
         assert!(
             wanted_scopes(&state, "elsewhere").is_empty(),
             "another host's chats"
@@ -131,7 +129,7 @@ mod tests {
         });
         state.panels.follow(Some("hc".into()));
         let wanted: Vec<String> = wanted_scopes(&state, "box").into_iter().collect();
-        assert_eq!(wanted, ["files:hw"]);
+        assert_eq!(wanted, ["files:hc"]);
         assert_eq!(wanted_scopes(&state, "local"), BTreeSet::new());
     }
 }

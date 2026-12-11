@@ -9,15 +9,20 @@ import (
 
 type artifactService struct {
 	evidence Evidence
+	surface  TelemetrySurface
 }
 
 func (s *artifactService) Telemetry(
+	ctx context.Context,
 	id string,
 ) (
 	telemetry model.ThreadTelemetryView,
 	found bool,
 ) {
 	if requireThread(id) != nil {
+		return model.ThreadTelemetryView{}, false
+	}
+	if !s.surface.TelemetryOnSurface(ctx, id) {
 		return model.ThreadTelemetryView{}, false
 	}
 	report, found := s.evidence.Telemetry(id)

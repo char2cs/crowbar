@@ -38,11 +38,11 @@ pub enum Outcome {
         viewed: BTreeMap<String, String>,
     },
     FileChanged {
-        workspace: String,
+        thread: String,
         path: String,
     },
     FilesSynced {
-        workspace: String,
+        thread: String,
     },
     RemovalRefused {
         row: RowId,

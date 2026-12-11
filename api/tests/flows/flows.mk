@@ -1,17 +1,45 @@
 FLOWS_RUN := $(dir $(lastword $(MAKEFILE_LIST)))run
 FLOWS_SHARDS ?= 4
 FLOWS_SMOKE ?=
+FLOWS_REPO := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))../../..)
+FLOWS_CACHE ?= $(HOME)/.cache/crowbar-flows
+FLOWS_DEVELOP_COMMIT := dffd60a57b449705d88b204c066869ed88ca7cac
+FLOWS_DEVELOP_DIR := $(FLOWS_CACHE)/develop-$(FLOWS_DEVELOP_COMMIT)
+FLOWS_DEVELOP_SRC := $(FLOWS_DEVELOP_DIR)/src
+FLOWS_DEVELOP_DEV := $(FLOWS_DEVELOP_DIR)/dev/crowbar
+FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_DIR)/release/crowbar
 
-.PHONY: flows-baseline flows-pr flows-full flows-real flows-repeat
+export CROWBAR_FLOWS_DEVELOP_DEV := $(FLOWS_DEVELOP_DEV)
+export CROWBAR_FLOWS_DEVELOP_RELEASE := $(FLOWS_DEVELOP_RELEASE)
+
+.PHONY: flows-baseline flows-develop flows-pr flows-full flows-real flows-repeat
+
+flows-develop: $(FLOWS_DEVELOP_DEV) $(FLOWS_DEVELOP_RELEASE)
+
+$(FLOWS_DEVELOP_SRC)/.extracted:
+	@rm -rf $(FLOWS_DEVELOP_SRC)
+	@mkdir -p $(FLOWS_DEVELOP_SRC)
+	@git -C $(FLOWS_REPO) archive $(FLOWS_DEVELOP_COMMIT) api app/panes | tar -x -C $(FLOWS_DEVELOP_SRC)
+	@touch $@
+
+$(FLOWS_DEVELOP_DEV): $(FLOWS_DEVELOP_SRC)/.extracted
+	@mkdir -p $(dir $@)
+	@cd $(FLOWS_DEVELOP_SRC)/api && go build -tags noEmbed -o $@ ./cmd/crowbar
+
+$(FLOWS_DEVELOP_RELEASE): $(FLOWS_DEVELOP_SRC)/.extracted
+	@mkdir -p $(dir $@)
+	@cd $(FLOWS_DEVELOP_SRC)/app/panes && bun install --frozen-lockfile && bun --bun node_modules/vite/bin/vite.js build
+	@$(MAKE) -C $(FLOWS_DEVELOP_SRC)/api embed-web
+	@cd $(FLOWS_DEVELOP_SRC)/api && go build -o $@ ./cmd/crowbar
 
 flows-baseline:
 	@test -n "$(BIN)" || (echo 'usage: make flows-baseline BIN=<develop crowbar binary> [FLOWS_SHARDS=4]' && exit 1)
 	@$(FLOWS_RUN)/baseline.sh "$(BIN)" $(FLOWS_SHARDS)
 
-flows-pr:
+flows-pr: flows-develop
 	@$(FLOWS_RUN)/pr.sh $(FLOWS_SHARDS) "$(FLOWS_SMOKE)"
 
-flows-full:
+flows-full: flows-develop
 	@$(FLOWS_RUN)/full.sh $(FLOWS_SHARDS)
 
 flows-real:
