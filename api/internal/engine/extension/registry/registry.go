@@ -75,12 +75,7 @@ func (r *Registry) Declare(
 ) error {
 	r.writer.Lock()
 	defer r.writer.Unlock()
-	for _, provided := range offer.Provides {
-		if _, _, ok := splitRef(provided.Ref); !ok {
-			return model.Invalid{Reason: fmt.Sprintf(reasonRef, provided.Ref)}
-		}
-	}
-	if err := contribution.Check(offer.Entry.Contributions); err != nil {
+	if err := r.validate(offer); err != nil {
 		return err
 	}
 	r.mu.Lock()
@@ -90,6 +85,17 @@ func (r *Registry) Declare(
 	}
 	r.declared[offer.ID] = declaration{offer: offer}
 	return nil
+}
+
+func (r *Registry) validate(
+	offer Offer,
+) error {
+	for _, provided := range offer.Provides {
+		if _, _, ok := splitRef(provided.Ref); !ok {
+			return model.Invalid{Reason: fmt.Sprintf(reasonRef, provided.Ref)}
+		}
+	}
+	return contribution.Check(offer.Entry.Contributions)
 }
 
 func (r *Registry) Enable(

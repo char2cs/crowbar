@@ -507,3 +507,27 @@ func requireAdmitted(
 	t.Helper()
 	require.NoError(t, err)
 }
+
+func TestStage(t *testing.T) {
+	unpacker, home := newUnpacker(t, &fakeCompiler{})
+	install(t, unpacker, "1.0.0")
+
+	staged, err := unpacker.Stage(context.Background(), write(t, good("2.0.0").build(t)))
+
+	require.NoError(t, err)
+	require.Equal(t, "2.0.0", staged.Version)
+	require.FileExists(t, filepath.Join(home, "demo", "2.0.0", wasmFile))
+	require.Equal(t, "1.0.0", current(t, unpacker))
+}
+
+func TestStage_CompileFailureLeavesNothingStaged(t *testing.T) {
+	compiler := &fakeCompiler{}
+	unpacker, home := newUnpacker(t, compiler)
+	install(t, unpacker, "1.0.0")
+	compiler.err = errors.New("bad component")
+
+	_, err := unpacker.Stage(context.Background(), write(t, good("2.0.0").build(t)))
+
+	require.ErrorIs(t, err, bundle.ErrUnpackRejected)
+	require.NoDirExists(t, filepath.Join(home, "demo", "2.0.0"))
+}

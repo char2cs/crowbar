@@ -11,8 +11,11 @@ import (
 )
 
 func TestNew_StartsInstalledAndOff(t *testing.T) {
-	got := record.New(candidate("1.0.0", "a"))
+	offered := candidate("1.0.0", "a")
+	offered.Storage = 2
+	got := record.New(offered)
 
+	assert.Equal(t, 2, got.StorageVersion)
 	assert.Equal(t, record.DesiredDisabled, got.Desired)
 	assert.Equal(t, record.StateOff, got.State)
 	assert.Equal(t, record.Release{Version: "1.0.0", Digest: "a"}, got.Current)

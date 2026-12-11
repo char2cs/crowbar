@@ -22,10 +22,11 @@ func New(
 	offered Candidate,
 ) Record {
 	return Record{
-		ID:      offered.ID,
-		Desired: DesiredDisabled,
-		State:   StateOff,
-		Current: offered.Release,
+		ID:             offered.ID,
+		Desired:        DesiredDisabled,
+		State:          StateOff,
+		Current:        offered.Release,
+		StorageVersion: offered.Storage,
 	}
 }
 

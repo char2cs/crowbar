@@ -208,3 +208,18 @@ func (v *bundleVersions) Remove(
 	defer v.mu.Unlock()
 	return os.RemoveAll(v.idDir(id))
 }
+
+func (v *bundleVersions) Activate(
+	id domain.ExtensionID,
+	version string,
+) error {
+	return v.swap(id, version)
+}
+
+func (v *bundleVersions) Discard(
+	id domain.ExtensionID,
+	version string,
+) error {
+	_, err := v.discardLeftover(id, version, v.versionDir(id, version))
+	return err
+}

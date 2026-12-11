@@ -2,6 +2,7 @@ package extension
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"slices"
 	"sync"
@@ -10,15 +11,39 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-const callSubject = "call "
+const (
+	callSubject    = "call "
+	updatingReason = "%s is updating"
+	updateBusy     = "an update of %s is already being applied"
+)
 
 type hosts struct {
-	mu   sync.Mutex
-	held map[domain.ExtensionID]*host
+	mu        sync.Mutex
+	held      map[domain.ExtensionID]*host
+	suspended map[domain.ExtensionID]struct{}
 }
 
 func newHosts() *hosts {
-	return &hosts{held: map[domain.ExtensionID]*host{}}
+	return &hosts{held: map[domain.ExtensionID]*host{}, suspended: map[domain.ExtensionID]struct{}{}}
+}
+
+func (h *hosts) suspend(
+	id domain.ExtensionID,
+) (
+	resume func(),
+	err error,
+) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if _, busy := h.suspended[id]; busy {
+		return nil, model.Refused{Reason: fmt.Sprintf(updateBusy, id)}
+	}
+	h.suspended[id] = struct{}{}
+	return func() {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		delete(h.suspended, id)
+	}, nil
 }
 
 func (h *hosts) ensure(
@@ -30,6 +55,9 @@ func (h *hosts) ensure(
 ) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if _, busy := h.suspended[id]; busy {
+		return nil, model.Unavailable{Reason: fmt.Sprintf(updatingReason, id)}
+	}
 	existing, found := h.held[id]
 	if found {
 		return existing, nil
