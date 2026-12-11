@@ -201,7 +201,7 @@ func newEngine(
 		Edits:     fake,
 		Surface:   fake,
 		Structure: fake,
-	})
+	}, nil)
 	return engine
 }
 
