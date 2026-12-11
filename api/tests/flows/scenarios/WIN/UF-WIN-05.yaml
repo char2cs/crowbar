@@ -1,0 +1,12 @@
+id: UF-WIN-05
+surfaces: [shell]
+variants: [steady, shell-restart]
+given:
+  - space: main
+when:
+  - menu: {path: [Edit, Cut]}
+  - menu: {path: [Edit, Copy]}
+  - menu: {path: [Edit, Paste]}
+  - menu: {path: [Edit, Select All]}
+then:
+  - shell: {id: "window:size", text: 1280x800}
