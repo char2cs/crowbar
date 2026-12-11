@@ -7,6 +7,7 @@ use crate::live::Entities;
 use crate::live::FolderRecord;
 use crate::live::PendingRow;
 use crate::live::ThreadRecord;
+use crate::rows::decor::Decor;
 use crate::rows::emitter::Emitter;
 use crate::rows::forest::{self, Item, ItemKind};
 
@@ -22,6 +23,7 @@ pub(crate) fn of(
     store: &Entities,
     space: &str,
     pending: &[PendingRow],
+    decor: &Decor<'_>,
 ) -> Vec<Row> {
     let owners = owners_of(store, space);
     let items = items_of(store, space, pending);
@@ -33,6 +35,7 @@ pub(crate) fn of(
         folders: Worktree::Shared,
         threads: Worktree::Shared,
         repos: &HashMap::new(),
+        decor: Some(decor),
     };
     emitter.rows(&trees, 0)
 }
@@ -130,12 +133,27 @@ fn pending_item(row: &PendingRow) -> Item {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use daemonapi::Frame;
     use serde_json::{Value, json};
     use sidebar::{Activity, Nesting, OperationPhase, RowKind, Titling};
 
     use super::*;
+    use crate::live::IconCache;
     use crate::rows::look::UNTITLED_CHAT;
+    use crate::slots::SlotStore;
+
+    fn drawn(
+        store: &Entities,
+        space: &str,
+        pending: &[PendingRow],
+    ) -> Vec<Row> {
+        let slots = SlotStore::default();
+        let icons = IconCache::default();
+        let decor = Decor::new((space, &slots, &icons), BTreeSet::new());
+        of(store, space, pending, &decor)
+    }
 
     fn tree_row(
         kind: &str,
@@ -242,7 +260,7 @@ mod tests {
     }
 
     fn owned_folders_and_their_threads_draw_as_one_row() {
-        let rows = of(&held(worktree_and_threads()), "p", &[]);
+        let rows = drawn(&held(worktree_and_threads()), "p", &[]);
         assert_eq!(
             lines(&rows),
             [
@@ -277,7 +295,7 @@ mod tests {
             data: None,
             gone: true,
         });
-        let rows = of(&held(frames), "p", &[]);
+        let rows = drawn(&held(frames), "p", &[]);
         assert_eq!(
             lines(&rows),
             [
@@ -307,7 +325,7 @@ mod tests {
                 "style": {"titleFrom": "label", "label": "feat"},
                 "state": {"kind": "busy", "operation": "op"}}),
         ));
-        let rows = of(&held(frames), "p", &[]);
+        let rows = drawn(&held(frames), "p", &[]);
         assert_eq!(lines(&rows)[1], ("owner", RowKind::Folder, 1, "feat"));
         let phase = rows[1].operation.as_ref().map(|op| op.phase.clone());
         assert_eq!(phase, Some(OperationPhase::Running));
@@ -321,7 +339,7 @@ mod tests {
             json!({"id": "repo", "spaceId": "p", "forThread": "main", "detached": true,
                 "style": {"titleFrom": "label", "label": "crowbar"}}),
         ));
-        let rows = of(&held(frames), "p", &[]);
+        let rows = drawn(&held(frames), "p", &[]);
         assert_eq!(
             lines(&rows),
             [
@@ -351,7 +369,7 @@ mod tests {
             failure: None,
             operation: Some("op".into()),
         }];
-        let rows = of(&held(frames), "p", &pending);
+        let rows = drawn(&held(frames), "p", &pending);
         assert_eq!(lines(&rows), [("new", RowKind::Chat, 0, "New thread")]);
         assert_eq!(rows[0].titling, Titling::Provisional);
     }
@@ -368,19 +386,56 @@ mod tests {
             gone: false,
         });
         let store = held(frames);
-        let far = of(&store, "q", &[]);
+        let far = drawn(&store, "q", &[]);
         assert_eq!(lines(&far), [("far", RowKind::Chat, 0, UNTITLED_CHAT)]);
         assert!(drawn_from_legacy(&store, "legacy"));
         assert!(!drawn_from_legacy(&store, "p"));
     }
 
-    const CASES: [fn(); 6] = [
+    fn an_owned_row_wears_its_style_its_owner_and_the_decorations_pushed_to_it() {
+        let mut frames = worktree_and_threads();
+        frames.push(Frame::Entity {
+            scope: "space:p".into(),
+            kind: "folder".into(),
+            id: "repo".into(),
+            v: 2,
+            data: Some(
+                json!({"id": "repo", "spaceId": "p", "forThread": "main", "owner": "git",
+                "style": {"titleFrom": "label", "label": "crowbar", "font": "mono",
+                    "icon": "🦀", "view": "tree"}}),
+            ),
+            gone: false,
+        });
+        let slots = SlotStore::default();
+        slots.open_space("p");
+        let snapshot = r#"{"revision":1,"entries":[
+            {"owner":"git","targetKind":"folder","targetId":"wt","surface":"row.badges","items":[
+                {"kind":"badge","data":{"icon":"lock","tone":"warning","lead":true,"compact":false}}]}]}"#;
+        slots.load("p", serde_json::from_str(snapshot).unwrap());
+        let icons = IconCache::default();
+        let off = BTreeSet::from(["git".to_owned()]);
+        let decor = Decor::new(("p", &slots, &icons), off);
+        let rows = of(&held(frames), "p", &[], &decor);
+        let repo = &rows[0];
+        assert_eq!(repo.owner.as_deref(), Some("git"));
+        assert_eq!(repo.mark, Some(sidebar::Mark::Emoji("🦀".into())));
+        assert_eq!(repo.font, sidebar::Font::Mono);
+        assert!(repo.greyed, "an off owner greys its enterable folder");
+        assert!(rows[1].has_lead_badge());
+        assert!(!rows[1].greyed);
+        assert_eq!(rows[1].subtitle.len(), 1, "the style label is the subtitle");
+        assert_eq!(rows[1].font, sidebar::Font::Text);
+        assert_eq!(rows[3].owner, None);
+    }
+
+    const CASES: [fn(); 7] = [
         owned_folders_and_their_threads_draw_as_one_row,
         a_folder_without_its_thread_draws_from_its_label_and_state,
         a_busy_folder_shows_running_and_a_label_titled_one_ignores_the_thread_title,
         a_detached_folder_is_not_drawn_and_its_children_show_at_space_level,
         a_pending_thread_keys_the_folder_made_for_it,
         another_space_has_its_own_rows_and_legacy_spaces_are_left_to_the_old_path,
+        an_owned_row_wears_its_style_its_owner_and_the_decorations_pushed_to_it,
     ];
 
     #[test]

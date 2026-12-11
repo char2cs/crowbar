@@ -101,7 +101,7 @@ impl PairingSession {
             endpoint: Some(request.endpoint.clone()),
         };
         self.desk.notes.put(&request.host_id, note)?;
-        self.fleet.follow(spec)
+        self.fleet.follow(spec, &self.desk.extensions)
     }
 }
 

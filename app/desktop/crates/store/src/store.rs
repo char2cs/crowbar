@@ -88,7 +88,9 @@ impl Store {
         } = wiring;
         let (slots, dials): (Vec<_>, Vec<_>) = hosts
             .into_iter()
-            .filter_map(|(spec, dial)| slot_for(transport, spec).map(|slot| (slot, dial)))
+            .filter_map(|(spec, dial)| {
+                slot_for((transport, &desk.extensions), spec).map(|slot| (slot, dial))
+            })
             .unzip();
         let followed: Vec<(String, daemonapi::Client)> = slots
             .iter()

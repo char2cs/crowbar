@@ -1,13 +1,18 @@
-use sidebar::{Operation, OperationPhase, Row, RowKind, Titling, Worktree};
+use sidebar::{Font, Operation, OperationPhase, Row, RowKind, Titling, Worktree};
+use slotview::{Item, Segment, Subtitle, Tone};
 
 use crate::live::ChatRecord;
 use crate::live::FolderRecord;
 use crate::live::FolderStateKind;
 use crate::live::PendingRow;
+use crate::rows::decor::Decor;
 use crate::rows::emitter::Emitter;
+use crate::rows::folder_mark;
 use crate::rows::look::{activity_of, title_of, titling_of};
+use crate::slots::{Target, TargetKind};
 
 const TITLE_FROM_LABEL: &str = "label";
+const USER_OWNER: &str = "user";
 
 type TitledBy<'a> = Option<(Option<&'a ChatRecord>, Option<&'a PendingRow>)>;
 
@@ -33,8 +38,61 @@ impl Emitter<'_> {
         row.pending_move =
             chat.and_then(|chat| chat.pending_move.as_ref().map(|m| m.label.clone()));
         row.operation = operation_of(folder, pending);
+        if let Some(decor) = self.decor {
+            self.dress(&mut row, (folder, thread.filter(|_| keyed)), decor);
+        }
         row
     }
+
+    fn dress(
+        &self,
+        row: &mut Row,
+        (folder, thread): (&FolderRecord, Option<&String>),
+        decor: &Decor<'_>,
+    ) {
+        let mut targets = vec![Target::new(TargetKind::Folder, &folder.id)];
+        targets.extend(thread.map(|id| Target::new(TargetKind::Thread, id)));
+        self.decorated(row, &targets);
+        let owner = folder.owner.as_str();
+        let owned = !owner.is_empty() && owner != USER_OWNER;
+        let nested = self
+            .store
+            .folders
+            .get(&folder.parent_id)
+            .is_some_and(|parent| parent.owner == folder.owner);
+        row.owner = owned.then(|| owner.to_owned());
+        row.mark = folder_mark::of(folder, nested, decor.icons);
+        row.greyed = owned && !folder.style.view.is_empty() && decor.is_off(owner);
+        if row.kind == RowKind::Folder {
+            row.font = Font::parse(&folder.style.font);
+        }
+        if row.subtitle.is_empty() {
+            row.subtitle = styled_subtitle(folder, &row.label);
+        }
+    }
+}
+
+fn styled_subtitle(
+    folder: &FolderRecord,
+    headline: &str,
+) -> Subtitle {
+    let lines = [
+        (folder.style.label.as_str(), true),
+        (folder.style.subtext.as_str(), false),
+    ];
+    let items: Vec<Item> = lines
+        .into_iter()
+        .filter(|(text, _)| !text.is_empty() && *text != headline)
+        .map(|(text, mono)| Item::Subtitle {
+            segments: vec![Segment {
+                text: text.to_owned(),
+                tone: Tone::Muted,
+                mono,
+            }],
+            priority: 0,
+        })
+        .collect();
+    Subtitle::from_items(&items)
 }
 
 fn kind_of(titled_by: &TitledBy<'_>) -> RowKind {

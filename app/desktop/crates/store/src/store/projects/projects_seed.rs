@@ -86,7 +86,7 @@ fn pair_empty(
         name: id.to_owned(),
         endpoint: Some(id.to_owned()),
     };
-    let mut slot = HostSlot::new(spec, client);
+    let mut slot = crate::test_support::slot_on(spec, client);
     slot.store.apply(synced());
     slot.link = LinkState::Live;
     state.add_host(slot);

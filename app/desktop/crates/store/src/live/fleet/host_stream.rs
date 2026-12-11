@@ -206,7 +206,6 @@ mod tests {
     use super::*;
     use daemonapi::Opening;
 
-    use crate::live::held::HostSlot;
     use crate::live::held::HostSpec;
     use crate::live::state::State;
     use crate::test_support::{FakeDaemon, local};
@@ -284,7 +283,7 @@ mod tests {
             endpoint: None,
         };
         let hub = Hub::new(
-            State::new(vec![HostSlot::new(spec, client.clone())]),
+            State::new(vec![crate::test_support::slot_on(spec, client.clone())]),
             Arc::new(move || wake.notify_one()),
         );
         let (controls, inbox) = mpsc::unbounded_channel();
