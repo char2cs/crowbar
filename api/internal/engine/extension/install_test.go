@@ -1,0 +1,110 @@
+package extension_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+)
+
+func TestInstall(t *testing.T) {
+	tests := []struct {
+		name string
+		path func(t *testing.T) string
+		run  func(t *testing.T, r *rig, path string)
+	}{
+		{"records the package as installed and off", packageOf, func(
+			t *testing.T,
+			r *rig,
+			path string,
+		) {
+			t.Helper()
+			installed, err := r.ext.Install(context.Background(), path)
+
+			require.NoError(t, err)
+			require.Equal(t, demoID, installed.ID)
+			require.Equal(t, demoVersion, installed.Current.Version.String())
+			require.Equal(t, "off", string(installed.State))
+		}},
+		{"registers the package's grants for approval", packageOf, func(
+			t *testing.T,
+			r *rig,
+			path string,
+		) {
+			t.Helper()
+			_, err := r.ext.Install(context.Background(), path)
+			require.NoError(t, err)
+
+			_, err = r.ext.Grants(context.Background(), demoID)
+
+			require.NoError(t, err)
+		}},
+		{"installing the same package again is a no-op", packageOf, func(
+			t *testing.T,
+			r *rig,
+			path string,
+		) {
+			t.Helper()
+			_, err := r.ext.Install(context.Background(), path)
+			require.NoError(t, err)
+
+			again, err := r.ext.Install(context.Background(), path)
+
+			require.NoError(t, err)
+			require.Equal(t, demoVersion, again.Current.Version.String())
+		}},
+		{"refuses a file that is not a package", func(t *testing.T) string {
+			t.Helper()
+			return t.TempDir()
+		}, func(
+			t *testing.T,
+			r *rig,
+			path string,
+		) {
+			t.Helper()
+			_, err := r.ext.Install(context.Background(), path)
+
+			require.Error(t, err)
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.run(t, newRig(t), tt.path(t))
+		})
+	}
+}
+
+func TestRemove(t *testing.T) {
+	tests := []struct {
+		name    string
+		prepare func(t *testing.T, r *rig)
+		wantErr error
+	}{
+		{"refuses while the extension is on", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+		}, model.ErrRefused},
+		{"removes an installed extension that is off", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.install(t)
+		}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			tt.prepare(t, r)
+
+			err := r.ext.Remove(context.Background(), demoID)
+
+			require.ErrorIs(t, err, tt.wantErr)
+		})
+	}
+}
