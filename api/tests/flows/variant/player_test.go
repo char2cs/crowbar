@@ -19,25 +19,27 @@ import (
 )
 
 type rig struct {
-	mu        sync.Mutex
-	journal   []string
-	failOn    map[string]error
-	status    int
-	body      string
-	result    client.CLIResult
-	paneText  string
-	paneValue string
-	shellless bool
-	root      string
-	args      map[string]map[string]any
-	stdin     string
-	elements  []variant.Element
-	late      int
-	testdata  string
-	hosts     map[string]variant.Host
-	frames    map[string][]string
-	requests  []binding.Request
-	sequence  []string
+	mu         sync.Mutex
+	journal    []string
+	failOn     map[string]error
+	status     int
+	body       string
+	result     client.CLIResult
+	paneText   string
+	paneValue  string
+	shellless  bool
+	root       string
+	args       map[string]map[string]any
+	stdin      string
+	elements   []variant.Element
+	late       int
+	restarted  bool
+	relaunched []variant.Element
+	testdata   string
+	hosts      map[string]variant.Host
+	frames     map[string][]string
+	requests   []binding.Request
+	sequence   []string
 }
 
 func newRig() *rig {
@@ -222,6 +224,9 @@ func (r *rig) Snapshot(
 		r.late--
 		return nil, err
 	}
+	if r.restarted && r.relaunched != nil {
+		return r.relaunched, err
+	}
 	return r.elements, err
 }
 
@@ -252,6 +257,9 @@ func (r *rig) Settled(
 func (r *rig) Restart(
 	context.Context,
 ) error {
+	r.mu.Lock()
+	r.restarted = true
+	r.mu.Unlock()
 	return r.record("restart")
 }
 

@@ -38,7 +38,7 @@ func TestMidflowHooksRunBeforeTheMiddleStep(t *testing.T) {
 			job := jobOf(scenario.VariantShellRestart, keyPresses(tc.steps), []scenario.Check{{Stream: "x"}})
 			require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
 			ops := r.ops()
-			require.Equal(t, "restart", ops[1+tc.index])
+			require.Equal(t, "restart", ops[2+tc.index])
 		})
 	}
 }

@@ -29,7 +29,7 @@ func TestTreatmentsPerVariant(t *testing.T) {
 		{
 			name:    "shell restart lands between the steps",
 			variant: scenario.VariantShellRestart,
-			want:    []string{"open", "resolve:first", "do:/first", "restart", "resolve:second", "do:/second", "read:done", "close"},
+			want:    []string{"open", "resolve:first", "do:/first", "snapshot", "restart", "resolve:second", "do:/second", "read:done", "close"},
 		},
 		{
 			name:    "net drop lands between the steps",

@@ -2,7 +2,8 @@
   const mounted = document.readyState === 'complete' && !!document.getElementById('root')?.firstElementChild;
   if (!mounted) return false;
   const editable = (target) => !!target && (target.matches('input,textarea') || target.isContentEditable);
-  const submitsInput = strokes.some((stroke) => !!stroke.text || stroke.key === 'enter');
+  const submitsStroke = (stroke) => !!stroke.text || stroke.key === 'enter';
+  const submitsInput = strokes.some(submitsStroke);
   if (submitsInput && !editable(document.activeElement)) return false;
   const names = {
     enter: 'Enter', tab: 'Tab', space: ' ', escape: 'Escape', backspace: 'Backspace',
@@ -20,6 +21,7 @@
   };
   const press = (stroke) => {
     const target = document.activeElement || document.body;
+    if (!target.isConnected) return { taken: false, attached: false };
     const init = {
       key: names[stroke.key] || stroke.key,
       bubbles: true,
@@ -33,8 +35,8 @@
     const unhandled = target.dispatchEvent(new KeyboardEvent('keydown', init));
     const taken = !unhandled || (!!stroke.text && insert(target, stroke.text));
     target.dispatchEvent(new KeyboardEvent('keyup', init));
-    return taken;
+    return { taken, attached: target.isConnected };
   };
-  const taken = strokes.map((stroke) => ({ typed: !!stroke.text, taken: press(stroke) }));
-  return taken.every((result) => !result.typed || result.taken);
+  const results = strokes.map((stroke) => ({ typed: !!stroke.text, submits: submitsStroke(stroke), ...press(stroke) }));
+  return results.every((result) => (!result.typed || result.taken) && (!result.submits || result.attached));
 }
