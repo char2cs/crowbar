@@ -1,29 +1,45 @@
 use std::sync::Arc;
 
-use daemonapi::Client;
+use daemonapi::{Client, Dial};
 use tokio::sync::OnceCell;
+use tokio::task::JoinHandle;
 
 use crate::error::Result;
+use crate::extensions::follower::Follower;
 use crate::extensions::host_extensions::HostExtensions;
 
 pub(crate) struct Connected {
     pub(crate) extensions: Arc<HostExtensions>,
-    first_read: OnceCell<()>,
+    dial: Arc<dyn Dial>,
+    following: OnceCell<JoinHandle<()>>,
 }
 
 impl Connected {
-    pub(crate) fn new(client: Client) -> Self {
+    pub(crate) fn new(
+        client: Client,
+        dial: Arc<dyn Dial>,
+    ) -> Self {
         Self {
             extensions: Arc::new(HostExtensions::new(client)),
-            first_read: OnceCell::new(),
+            dial,
+            following: OnceCell::new(),
         }
     }
 
     pub(crate) async fn connect_once(&self) -> Result<()> {
-        self.first_read
-            .get_or_try_init(|| self.extensions.connect())
+        let follower = || Follower::new(Arc::clone(&self.extensions), Arc::clone(&self.dial));
+        self.following
+            .get_or_try_init(|| follower().start())
             .await
-            .copied()
+            .map(|_| ())
+    }
+}
+
+impl Drop for Connected {
+    fn drop(&mut self) {
+        if let Some(following) = self.following.get() {
+            following.abort();
+        }
     }
 }
 
@@ -33,6 +49,8 @@ mod tests {
     use protocol::{DaemonTransport, HostId};
 
     use super::*;
+    use crate::extensions::peer::pair;
+    use crate::extensions::scripted_dial::ScriptedDial;
 
     const CONTRIBUTIONS: &str = r#"{"cursor":1,"extensions":[]}"#;
     const RECORDS: &str = r#"{"extensions":[],"safeMode":{"active":false,"blamed":[]}}"#;
@@ -45,7 +63,10 @@ mod tests {
         daemon.ok("GET", "/v1/permissions", "[]");
         daemon.ok("GET", "/v1/settings", "[]");
         let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
-        let connected = Connected::new(Client::new(transport, HostId::new("lab").unwrap()));
+        let (connection, _peer) = pair();
+        let dial = Arc::new(ScriptedDial::of(vec![connection]));
+        let client = Client::new(transport, HostId::new("lab").unwrap());
+        let connected = Connected::new(client, dial);
         connected.connect_once().await.unwrap();
         connected.connect_once().await.unwrap();
         let reads = daemon

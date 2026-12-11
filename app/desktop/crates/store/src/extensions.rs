@@ -9,6 +9,7 @@ mod desired;
 mod directory_input;
 mod entry_view;
 mod flips;
+mod follower;
 mod grant_state;
 mod grant_view;
 mod host_extension_set;
@@ -18,12 +19,16 @@ mod list_view;
 mod modal_decl;
 mod new_thread_decl;
 mod opens_decl;
+#[cfg(test)]
+mod peer;
 mod reception;
 mod record_view;
 mod registry;
 mod row;
 mod run_state;
 mod safe_mode_view;
+#[cfg(test)]
+mod scripted_dial;
 mod setting_view;
 mod snapshot;
 mod stage;

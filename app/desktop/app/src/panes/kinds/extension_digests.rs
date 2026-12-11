@@ -68,8 +68,9 @@ mod tests {
 
         fn relay_endpoint(
             &self,
-            _scope: &RelayScope,
+            scope: &RelayScope,
         ) -> protocol::Result<RelayEndpoint> {
+            self.0.lock().unwrap().push(scope.host().to_string());
             Err(protocol::Error::Timeout)
         }
     }
