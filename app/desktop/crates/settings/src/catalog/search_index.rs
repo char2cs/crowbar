@@ -24,13 +24,9 @@ Display|Indent Size|Pixels per nesting level in the file tree|indent, indentatio
 Display|Show Hidden Files|Show dotfiles and hidden directories in the file tree|hidden, dotfiles, dotfile, files, folders, directories, visibility\n\
 Display|Compact Folders|Collapse single-child folder chains in the file tree|compact, folders, directories, single child, collapse, nested\n\
 Display|Density|Choose file tree row spacing|density, spacing, compact, comfortable, rows, height\n\
-Display|Respect .gitignore|Hide files matched by root and nested .gitignore files|gitignore, .gitignore, ignored, git, files, visibility, exclude\n\
+Display|Hide ignored files|Hide files an extension marks as ignored|ignored, hide, files, visibility, exclude, extension\n\
 Filters|Hidden File Patterns|Files matching these glob patterns will be hidden from the file tree|hidden, files, patterns, glob, filter, exclude\n\
 Filters|Hidden Directory Patterns|Directories matching these glob patterns will be hidden from the file tree|hidden, directories, folders, patterns, glob, filter, exclude";
-
-pub(super) const GIT: &str = "\
-File Tree|Show Git Status In File Tree|Display Git decorations in Files|git, file tree, files, file explorer, decorations, status\n\
-Git View|Compact Git Status Badges|Use denser diff stats and staged indicators in the Git panel|git, compact, badges, status, dense";
 
 pub(super) const APPEARANCE: &str = "\
 Icons|Icon Theme|Icons displayed in the file tree and tabs|icon, theme, file, tree, tabs\n\
@@ -84,7 +80,7 @@ mod tests {
     #[test]
     fn every_line_of_every_table_is_one_entry() {
         for table in [
-            GENERAL, APPEARANCE, EDITOR, FILES, GIT, TERMINAL, BROWSER, AGENTS,
+            GENERAL, APPEARANCE, EDITOR, FILES, TERMINAL, BROWSER, AGENTS,
         ] {
             assert_eq!(entries(table).len(), table.lines().count());
         }

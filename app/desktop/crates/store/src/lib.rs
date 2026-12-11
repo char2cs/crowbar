@@ -1,6 +1,7 @@
 mod editing;
 mod error;
 pub mod extensions;
+pub mod footer;
 mod journal_sink;
 mod live;
 mod plan;
@@ -9,6 +10,7 @@ mod rows;
 mod sidebar_commands;
 mod sidebar_view;
 pub mod slots;
+pub mod space_scope;
 mod store;
 #[cfg(test)]
 mod test_support;

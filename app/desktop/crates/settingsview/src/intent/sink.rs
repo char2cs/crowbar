@@ -55,8 +55,8 @@ mod tests {
         let sink = Sink::new(move |intent, window, cx| {
             owner.update(cx, |view, cx| view.run(intent, window, cx));
         });
-        cx.update(|window, cx| sink.deliver(Intent::Select("git".into()), (window, cx)));
-        assert_eq!(selected(&harness, cx), Some("git".to_owned()));
+        cx.update(|window, cx| sink.deliver(Intent::Select("hosts".into()), (window, cx)));
+        assert_eq!(selected(&harness, cx), Some("hosts".to_owned()));
         let handler = sink.send::<()>(Intent::Select("editor".into()));
         cx.update(|window, cx| handler(&(), window, cx));
         assert_eq!(selected(&harness, cx), Some("editor".to_owned()));

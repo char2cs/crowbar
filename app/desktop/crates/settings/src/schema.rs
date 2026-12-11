@@ -10,7 +10,7 @@ pub(crate) mod row;
 mod scope;
 mod search_entry;
 
-pub use block::{Block, Heading, ListBlock, Section};
+pub use block::{Block, Heading, ListBlock, Section, WebviewSection};
 pub use button_spec::{Action, ButtonFace, ButtonSpec, Confirm};
 pub(crate) use condition::Condition;
 pub(crate) use control::OnLoad;

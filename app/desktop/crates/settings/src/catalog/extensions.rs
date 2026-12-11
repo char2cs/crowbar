@@ -1,17 +1,39 @@
-use crate::schema::EmptyNotice;
+mod extension_page;
+mod extension_section;
+mod extension_spec;
+mod setting_kind;
+mod setting_spec;
+
+pub use extension_section::ExtensionSection;
+pub use extension_spec::ExtensionSpec;
+pub use setting_kind::SettingKind;
+pub use setting_spec::SettingSpec;
+
 use crate::schema::Heading;
+use crate::schema::ListBlock;
 use crate::schema::Page;
 use crate::schema::PageGroup;
 
+pub(in crate::catalog) const EXTENSIONS: &str = "extensions";
+
 const TITLE: &str = "All extensions";
 
-pub(super) fn page() -> Page {
-    Page::new("extensions", TITLE, "books")
+pub(super) fn pages(extensions: &[ExtensionSpec]) -> Vec<Page> {
+    std::iter::once(overview())
+        .chain(extensions.iter().map(extension_page::page))
+        .collect()
+}
+
+fn overview() -> Page {
+    Page::new(EXTENSIONS, TITLE, "books")
         .in_group(PageGroup::Extensions)
         .block(Heading::new(
             "Extensions you install add their settings here, one page each",
         ))
-        .block(EmptyNotice::new("books", "No extensions yet"))
+        .block(ListBlock::new(EXTENSIONS, "No extensions yet").states(
+            "Loading extensions…",
+            "Crowbar could not load the extensions — it could not reach the daemon.",
+        ))
 }
 
 #[cfg(test)]
@@ -20,16 +42,27 @@ mod tests {
     use crate::schema::Block;
 
     #[test]
-    fn an_intro_over_the_empty_notice_and_nothing_to_set() {
-        let page = page();
-        assert_eq!(page.rows().count(), 0);
-        let [Block::Heading(heading), Block::Empty(notice)] = page.blocks() else {
-            panic!("a heading, then the notice: {:?}", page.blocks());
+    fn the_overview_lists_the_records_and_each_extension_follows_in_order() {
+        let specs = [
+            ExtensionSpec::new("git", "Git"),
+            ExtensionSpec::new("dw", "Deterministic Workflows"),
+        ];
+        let pages = pages(&specs);
+        let ids: Vec<&str> = pages.iter().map(|page| page.id().as_str()).collect();
+        assert_eq!(ids, ["extensions", "extension-git", "extension-dw"]);
+        let Some([Block::Heading(heading), Block::List(list)]) = pages.first().map(Page::blocks)
+        else {
+            panic!("a heading, then the extension list");
         };
         assert!(heading.description().starts_with("Extensions you install"));
         assert_eq!(
-            (notice.icon(), notice.title()),
-            ("books", "No extensions yet")
+            (list.source(), list.empty()),
+            (EXTENSIONS, "No extensions yet")
         );
+    }
+
+    #[test]
+    fn with_no_extension_only_the_overview_remains() {
+        assert_eq!(pages(&[]).len(), 1);
     }
 }
