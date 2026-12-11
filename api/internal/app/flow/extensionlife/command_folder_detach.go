@@ -1,0 +1,37 @@
+package extensionlife
+
+import (
+	"context"
+	"errors"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+)
+
+func (l *Extensionlife) detachFolders(
+	ctx context.Context,
+	id domain.ExtensionID,
+) error {
+	spaces, err := l.spaces.List(ctx)
+	if err != nil {
+		return err
+	}
+	owner := domainfolder.ExtensionOwner(id)
+	var failures []error
+	for _, held := range spaces {
+		failures = append(failures, l.detachSpace(ctx, held.ID, owner))
+	}
+	return errors.Join(failures...)
+}
+
+func (l *Extensionlife) detachSpace(
+	ctx context.Context,
+	space string,
+	owner domainfolder.Owner,
+) error {
+	if _, err := l.folders.DetachAllOf(ctx, space, owner); err != nil {
+		return err
+	}
+	_, err := l.folders.DeleteEmptyOf(ctx, space, owner, commandWorking(never))
+	return err
+}

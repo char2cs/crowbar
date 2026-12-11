@@ -5,6 +5,23 @@
   const submitsStroke = (stroke) => !!stroke.text || stroke.key === 'enter';
   const submitsInput = strokes.some(submitsStroke);
   if (submitsInput && !editable(document.activeElement)) return false;
+  const caretWithin = (target) => {
+    if (!target.isContentEditable) return true;
+    const selection = window.getSelection();
+    return !!selection && selection.rangeCount > 0 && target.contains(selection.anchorNode);
+  };
+  const placeCaret = (target) => {
+    const range = document.createRange();
+    range.selectNodeContents(target);
+    range.collapse(false);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  };
+  if (submitsInput && !caretWithin(document.activeElement)) {
+    placeCaret(document.activeElement);
+    return false;
+  }
   const names = {
     enter: 'Enter', tab: 'Tab', space: ' ', escape: 'Escape', backspace: 'Backspace',
     delete: 'Delete', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown',
