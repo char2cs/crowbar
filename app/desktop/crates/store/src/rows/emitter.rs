@@ -9,6 +9,7 @@ use crate::rows::forest::Tree;
 use crate::rows::look::{
     activity_of, branch_titling_of, lock_of, nesting_of, title_of, titling_of,
 };
+use crate::rows::owned_row::label_of;
 use crate::rows::workspace_view;
 
 pub(crate) struct Emitter<'a> {
@@ -79,12 +80,12 @@ impl Emitter<'_> {
         tree: &Tree,
         depth: u8,
     ) -> Row {
-        let name = self.store.folders.get(&tree.id).map(|f| f.name.as_str());
+        let label = self.store.folders.get(&tree.id).map(label_of);
         let mut row = Row::new(
             tree.id.as_str(),
             RowKind::Folder,
             depth,
-            name.unwrap_or_default(),
+            label.unwrap_or_default(),
         );
         row.worktree = self.folders;
         row
@@ -116,6 +117,9 @@ impl Emitter<'_> {
         tree: &Tree,
         depth: u8,
     ) -> Row {
+        if let Some(folder) = self.store.folders.get(&tree.id) {
+            return self.owned(folder, depth);
+        }
         let Some(ws) = self.store.workspaces.get(&tree.id) else {
             return Row::new(tree.id.as_str(), RowKind::Branch, depth, "");
         };

@@ -11,7 +11,7 @@ use crate::rows::emitter::Emitter;
 use crate::rows::forest::{Item, ItemKind};
 use crate::rows::look::{activity_of, nesting_for};
 use crate::rows::{forest, repo_mark};
-use crate::rows::{scope_items, scope_items::ScopeItems};
+use crate::rows::{scope_items, scope_items::ScopeItems, space_rows};
 
 const REPO_DEPTH: u8 = 1;
 
@@ -21,6 +21,9 @@ pub(crate) fn of(
     pending: &[PendingRow],
     icons: &IconCache,
 ) -> Vec<Row> {
+    if !space_rows::drawn_from_legacy(store, project) {
+        return space_rows::of(store, project, pending);
+    }
     let ScopeItems { mut items, owners } = scope_items::of(store, (project, ""), pending);
     let mut repos = HashMap::new();
     for repo in store.repos.values().filter(|r| r.project_id == project) {
