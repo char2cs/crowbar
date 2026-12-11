@@ -94,7 +94,7 @@ impl SettingsCore {
         let space = self
             .hub
             .read(|state| live_records::session_space(state, chat))
-            .unwrap_or_default();
+            .ok_or_else(|| Error::Unavailable("this session's space is not known".to_owned()))?;
         let path = format!("{}/kill", daemonapi::Route::thread(&space, chat));
         let outcome = Arc::clone(&self.outcome);
         self.handle
