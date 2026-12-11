@@ -1,3 +1,5 @@
 package model
 
-type FolderKey string
+import "github.com/char2cs/crowbar/api/internal/domain/folder"
+
+type FolderKey = folder.Key
