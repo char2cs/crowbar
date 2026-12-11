@@ -81,6 +81,7 @@ type Live struct {
 	Table      *lifecycle.RunnerLive
 	Conns      *lifecycle.RunnerConns
 	Surfaces   *thread.LiveSurfaces
+	Attached   *thread.LiveAttached[*spawn.AliasDescriptor]
 	Locks      *thread.LiveLocks
 	Holds      *thread.LiveHolds
 	Phases     *thread.LivePhases
@@ -99,7 +100,7 @@ func StagesOf(
 		Writer: s.transcript.writer, Payloads: s.transcript.payloads, Turns: s.transcript.turns,
 		BracketedPaste: s.terminal.bracketedPaste, Screens: s.terminal.screens,
 		Live: Live{
-			Table: s.live.table, Conns: s.live.conns, Surfaces: s.live.surfaces, Locks: s.live.locks, Holds: s.live.holds,
+			Table: s.live.table, Conns: s.live.conns, Surfaces: s.live.surfaces, Attached: s.live.attached, Locks: s.live.locks, Holds: s.live.holds,
 			Phases: s.live.phases, Background: s.live.background,
 		},
 		Desk: s.promptBasics.desk, Sigils: s.promptBasics.sigils, Injections: s.promptBasics.injections,

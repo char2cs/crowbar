@@ -154,8 +154,11 @@ func (f *fakeAgent) SetSurface(
 	_ context.Context,
 	id string,
 	surface string,
-) error {
-	return f.record("surface %s %s", id, surface)
+) (
+	string,
+	error,
+) {
+	return f.terminal, f.record("surface %s %s", id, surface)
 }
 
 func (f *fakeAgent) CancelMove(
