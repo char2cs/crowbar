@@ -1,0 +1,30 @@
+package structure_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
+)
+
+func TestRename_OwnedFolderIsHandedToTheOwner(t *testing.T) {
+	w := renameWorld()
+
+	err := structure.NewRenamer(w.repo, w.extensions).Rename(context.Background(), spaceID, "repo", "crowbar")
+
+	require.NoError(t, err)
+	require.Len(t, w.extensions.calls, 1)
+	call := w.extensions.calls[0]
+	assert.Equal(t, gitOwner, call.owner)
+	assert.Equal(t, renameAction, call.action)
+	assert.Equal(t, domain.UserOrigin(), call.origin)
+	assert.Equal(t, "repo", call.call.FolderID)
+	assert.Equal(t, extension.FolderKey("repo:/r"), call.call.FolderKey)
+	assert.Equal(t, map[string]any{"name": "crowbar"}, mustJSON(t, call.values))
+	assert.Empty(t, w.repo.trace)
+}
