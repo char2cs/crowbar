@@ -1,0 +1,75 @@
+package thread
+
+import (
+	"fmt"
+	"io"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
+)
+
+type uploadService struct {
+	chunker Chunker
+}
+
+func (s *uploadService) Begin(
+	id string,
+	uploadID string,
+	fileName string,
+	size int64,
+) (
+	offset int64,
+	err error,
+) {
+	if err = checkUpload(id, uploadID, fileName); err != nil {
+		return 0, fmt.Errorf("thread: begin upload: %w", err)
+	}
+	offset, err = s.chunker.Begin(id, uploadID, fileName, size)
+	if err != nil {
+		return 0, fmt.Errorf("thread: begin upload %s of %s: %w", uploadID, id, err)
+	}
+	return offset, nil
+}
+
+func (s *uploadService) Append(
+	id string,
+	uploadID string,
+	offset int64,
+	chunk io.Reader,
+) (
+	next int64,
+	err error,
+) {
+	if err = requireThread(id); err != nil {
+		return 0, fmt.Errorf("thread: append upload: %w", err)
+	}
+	if uploadID == "" {
+		return 0, fmt.Errorf("thread: append upload: %w", ErrUploadRequired)
+	}
+	if offset < 0 {
+		return 0, fmt.Errorf("thread: append upload: %w", ErrOffsetInvalid)
+	}
+	next, err = s.chunker.Append(id, uploadID, offset, chunk)
+	if err != nil {
+		return 0, fmt.Errorf("thread: append upload %s of %s: %w", uploadID, id, err)
+	}
+	return next, nil
+}
+
+func (s *uploadService) Complete(
+	id string,
+	uploadID string,
+	fileName string,
+	size int64,
+) (
+	stored agent.StoredAttachment,
+	err error,
+) {
+	if err = checkUpload(id, uploadID, fileName); err != nil {
+		return agent.StoredAttachment{}, fmt.Errorf("thread: complete upload: %w", err)
+	}
+	stored, err = s.chunker.Complete(id, uploadID, fileName, size)
+	if err != nil {
+		return agent.StoredAttachment{}, fmt.Errorf("thread: complete upload %s of %s: %w", uploadID, id, err)
+	}
+	return stored, nil
+}
