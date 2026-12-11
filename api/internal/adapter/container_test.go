@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 type gormTx struct {
@@ -137,7 +137,7 @@ func TestEventStore_AgentsShareTheirFileWithTheOutbox(t *testing.T) {
 func TestLog_HoldsFactsInTheBusFile(t *testing.T) {
 	c := openAt(t, t.TempDir())
 	ctx := context.Background()
-	fact := port.Fact{Source: "space", Seq: 1, ID: "a", Name: "space.opened", Payload: []byte("{}"), Created: time.Unix(1, 0)}
+	fact := event.LogFact{Source: "space", Seq: 1, ID: "a", Name: "space.opened", Payload: []byte("{}"), Created: time.Unix(1, 0)}
 
 	require.NoError(t, c.Log().Append(ctx, fact))
 

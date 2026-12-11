@@ -7,12 +7,12 @@ import (
 
 	"gorm.io/gorm/clause"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 func (l *Log) Put(
 	ctx context.Context,
-	letter port.Letter,
+	letter event.Letter,
 ) error {
 	row := logDeadLetter{
 		Subscriber: letter.Subscriber,
@@ -38,7 +38,7 @@ func (l *Log) List(
 	ctx context.Context,
 	subscriber string,
 ) (
-	letters []port.Letter,
+	letters []event.Letter,
 	err error,
 ) {
 	var rows []logDeadLetter
@@ -85,8 +85,8 @@ func (l *Log) Count(
 
 func letterOf(
 	row logDeadLetter,
-) port.Letter {
-	return port.Letter{
+) event.Letter {
+	return event.Letter{
 		Subscriber: row.Subscriber,
 		Target:     row.Target,
 		Source:     row.Source,

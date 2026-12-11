@@ -11,7 +11,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 func openOutbox(
@@ -52,8 +51,6 @@ func facts(
 	}
 	return out
 }
-
-var _ port.Source = (*outbox.Outbox)(nil)
 
 func TestReadFrom_OrdersBySequenceAndHonoursCursorAndLimit(t *testing.T) {
 	db, box := openOutbox(t, filepath.Join(t.TempDir(), "a.db"))

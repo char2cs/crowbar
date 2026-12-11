@@ -9,7 +9,7 @@ import (
 
 	buslog "github.com/char2cs/crowbar/api/internal/adapter/log"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 func letter(
@@ -17,8 +17,8 @@ func letter(
 	source string,
 	seq int64,
 	reason string,
-) port.Letter {
-	return port.Letter{
+) event.Letter {
+	return event.Letter{
 		Subscriber: subscriber,
 		Target:     "thread-1",
 		Source:     source,
@@ -35,7 +35,7 @@ func putAll(
 	ctx context.Context,
 	t *testing.T,
 	l *buslog.Log,
-	letters []port.Letter,
+	letters []event.Letter,
 ) {
 	t.Helper()
 	for _, put := range letters {
@@ -44,7 +44,7 @@ func putAll(
 }
 
 func reasons(
-	letters []port.Letter,
+	letters []event.Letter,
 ) (
 	out []string,
 ) {
@@ -95,7 +95,7 @@ func TestListRoundTripsEveryFieldInCreationOrder(t *testing.T) {
 	require.True(t, got[0].Created.Equal(earlier.Created))
 	got[0].Created = earlier.Created
 	got[1].Created = later.Created
-	require.Equal(t, []port.Letter{earlier, later}, got)
+	require.Equal(t, []event.Letter{earlier, later}, got)
 }
 
 func TestDeleteRemovesOnlyTheNamedLetter(t *testing.T) {
@@ -116,15 +116,15 @@ func TestCountSpansEverySubscriber(t *testing.T) {
 	l := openLog(t)
 	tests := []struct {
 		name string
-		put  []port.Letter
+		put  []event.Letter
 		want int
 	}{
 		{name: "empty", want: 0},
-		{name: "two subscribers", put: []port.Letter{
+		{name: "two subscribers", put: []event.Letter{
 			letter("git", "agents.db", 1, "a"),
 			letter("app", "agents.db", 1, "b"),
 		}, want: 2},
-		{name: "replacing keeps the count", put: []port.Letter{
+		{name: "replacing keeps the count", put: []event.Letter{
 			letter("git", "agents.db", 1, "c"),
 		}, want: 2},
 	}

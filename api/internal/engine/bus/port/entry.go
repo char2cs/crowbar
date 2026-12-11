@@ -1,6 +1,5 @@
 package port
 
-type Entry struct {
-	Seq  int64
-	Fact []byte
-}
+import "github.com/char2cs/crowbar/api/internal/domain/event"
+
+type Entry = event.Entry

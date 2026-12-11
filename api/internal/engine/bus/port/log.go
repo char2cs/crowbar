@@ -2,11 +2,8 @@ package port
 
 import (
 	"context"
-	"errors"
 	"time"
 )
-
-var ErrBehindRetention = errors.New("log: cursor is behind retention")
 
 type Log interface {
 	Append(

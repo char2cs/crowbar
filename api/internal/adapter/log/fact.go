@@ -7,12 +7,12 @@ import (
 
 	"gorm.io/gorm/clause"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 func (l *Log) Append(
 	ctx context.Context,
-	fact port.Fact,
+	fact event.LogFact,
 ) error {
 	if isSignal(fact.Name) {
 		return ErrSignal
@@ -40,7 +40,7 @@ func (l *Log) ReadFrom(
 	after int64,
 	limit int,
 ) (
-	facts []port.Fact,
+	facts []event.LogFact,
 	err error,
 ) {
 	floor, err := l.floor(ctx, source)
@@ -48,7 +48,7 @@ func (l *Log) ReadFrom(
 		return nil, err
 	}
 	if after < floor {
-		return nil, port.ErrBehindRetention
+		return nil, event.ErrBehindRetention
 	}
 	var rows []logFact
 	err = l.db.WithContext(ctx).
@@ -67,8 +67,8 @@ func (l *Log) ReadFrom(
 
 func factOf(
 	row logFact,
-) port.Fact {
-	return port.Fact{
+) event.LogFact {
+	return event.LogFact{
 		Source:  row.Source,
 		Seq:     row.Seq,
 		ID:      row.ID,

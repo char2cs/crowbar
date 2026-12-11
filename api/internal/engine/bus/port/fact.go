@@ -1,12 +1,5 @@
 package port
 
-import "time"
+import "github.com/char2cs/crowbar/api/internal/domain/event"
 
-type Fact struct {
-	Source  string
-	Seq     int64
-	ID      string
-	Name    string
-	Payload []byte
-	Created time.Time
-}
+type Fact = event.LogFact
