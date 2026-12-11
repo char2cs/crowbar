@@ -7,14 +7,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 const (
 	installFailure = "extension: install: %w"
 	removeFailure  = "extension: remove %s: %w"
-	stillOn        = "Turn it off in Crowbar first"
 )
 
 func (e *Extension) Install(
@@ -48,11 +46,14 @@ func (e *Extension) Remove(
 	ctx context.Context,
 	id domain.ExtensionID,
 ) error {
-	if e.enabled(id) {
-		return model.Refused{Reason: stillOn}
+	if err := e.registry.Remove(ctx, id); err != nil {
+		return fmt.Errorf(removeFailure, id, err)
 	}
-	err := e.registry.Remove(ctx, id)
-	return errors.Join(wrapRemoval(id, err), wrapRemoval(id, e.registry.Grants().Remove(ctx, id)))
+	return errors.Join(
+		wrapRemoval(id, e.Drain(ctx, id)),
+		wrapRemoval(id, e.unpacker.Remove(id)),
+		wrapRemoval(id, e.registry.Grants().Remove(ctx, id)),
+	)
 }
 
 func wrapRemoval(

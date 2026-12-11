@@ -92,3 +92,14 @@ func LeasesOf(
 ) contract.ProcessLeases {
 	return extension.hosts
 }
+
+func StartOperation(
+	ctx context.Context,
+	extension *Extension,
+	owner domain.ExtensionID,
+) (
+	string,
+	error,
+) {
+	return extension.operations.Start(ctx, owner, "demo.job", "job", "", "", domain.UserOrigin())
+}

@@ -34,6 +34,7 @@ type Extension struct {
 	decorations   *decoration.Store
 	constraints   *constraint.Store
 	hosts         *hosts
+	operations    *operationLedger
 	opened        *openSpaces
 	imports       contract.ImportPorts
 	clock         wallClock
@@ -68,6 +69,7 @@ func New(
 		decorations:   decoration.New(decoration.NewGormAtomic(ports.Stores.Revisions), ports.Emitter),
 		constraints:   constraint.New(ports.Stores.Constraints),
 		hosts:         newHosts(),
+		operations:    newOperationLedger(ports.Operations.Starter, ports.Operations.Finisher),
 		opened:        newOpenSpaces(),
 		clock:         clock,
 		reporter:      pool.NewSlogReporter(ports.Logger),

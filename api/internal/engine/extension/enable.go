@@ -57,6 +57,7 @@ func (e *Extension) Disable(
 	e.continuations.Disable(id, name)
 	return errors.Join(
 		drained,
+		e.operations.end(ctx, id, name),
 		e.decorations.DeleteExtension(ctx, id),
 		e.constraints.DropExtension(ctx, id.String()),
 		e.ignores.Clear(ctx, id),

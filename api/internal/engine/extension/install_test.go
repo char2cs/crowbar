@@ -2,11 +2,12 @@ package extension_test
 
 import (
 	"context"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 func TestInstall(t *testing.T) {
@@ -88,7 +89,7 @@ func TestRemove(t *testing.T) {
 		) {
 			t.Helper()
 			r.turnOn(t)
-		}, model.ErrRefused},
+		}, registry.ErrStillOn},
 		{"removes an installed extension that is off", func(
 			t *testing.T,
 			r *rig,
@@ -107,4 +108,16 @@ func TestRemove(t *testing.T) {
 			require.ErrorIs(t, err, tt.wantErr)
 		})
 	}
+}
+
+func TestRemoveCleansUp(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+
+	require.NoError(t, r.ext.Remove(t.Context(), demoID))
+
+	require.NoDirExists(t, filepath.Join(r.home, string(demoID)))
+	listed, err := r.ext.Grants(t.Context(), demoID)
+	require.NoError(t, err)
+	require.Empty(t, listed)
 }

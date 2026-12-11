@@ -200,3 +200,11 @@ func parsePointer(
 	previous, _, _ = strings.Cut(rest, pointerSeparator)
 	return current, previous
 }
+
+func (v *bundleVersions) Remove(
+	id domain.ExtensionID,
+) error {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return os.RemoveAll(v.idDir(id))
+}

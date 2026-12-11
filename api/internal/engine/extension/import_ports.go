@@ -16,7 +16,7 @@ func (e *Extension) importPorts(
 	return contract.ImportPorts{
 		Folders:     folderImports(ports),
 		Threads:     threadImports(ports),
-		Operations:  operationImports(ports),
+		Operations:  operationImports(ports, e.operations),
 		Storage:     ports.Storage,
 		Constraints: contract.ConstraintsPorts{Store: e.constraints, Cover: cover},
 		Decorations: contract.DecorationsPorts{Store: e.decorations, Cover: cover, Panels: declared},
@@ -71,11 +71,12 @@ func threadImports(
 
 func operationImports(
 	ports Ports,
+	ledger *operationLedger,
 ) contract.OperationsPorts {
 	return contract.OperationsPorts{
-		Starter:  ports.Operations.Starter,
+		Starter:  ledger,
 		Lease:    ports.Operations.Lease,
 		Cancel:   ports.Operations.Cancel,
-		Finisher: ports.Operations.Finisher,
+		Finisher: ledger,
 	}
 }

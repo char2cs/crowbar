@@ -363,3 +363,12 @@ func TestRouteProviderOff(t *testing.T) {
 	requireCode(t, problem.Unavailable, err)
 	assert.ErrorContains(t, err, "alpha is off")
 }
+
+func TestRemoveRefusesWhatIsOn(t *testing.T) {
+	ctx := context.Background()
+	reg := registry.New(newBackend(), newShelf(), newBackend())
+	installed(ctx, t, reg, offer("alpha"))
+	require.NoError(t, reg.Enable(ctx, "alpha"))
+
+	require.ErrorIs(t, reg.Remove(ctx, "alpha"), registry.ErrStillOn)
+}

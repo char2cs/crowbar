@@ -450,6 +450,7 @@ type rig struct {
 	reg     *registry.Registry
 	guest   *guest
 	ignore  *recordingIgnore
+	finish  *operationFinisher
 	state   *os.Root
 	records *memory[registry.Record, domain.ExtensionID]
 	home    string
@@ -473,6 +474,7 @@ func newRig(
 	books := newMemory(func(item registry.Book) domain.ExtensionID { return item.Extension })
 	spaces := openSpaces{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
 	ignore := &recordingIgnore{}
+	finisher := &operationFinisher{failed: map[string]string{}}
 	taken := &guest{outcome: runtime.ToolOutcomeDone{Value: runtime.ToolResult{Text: "ok"}}}
 	reg := registry.New(records, books, emitter{})
 	ext := extension.New(t.Context(), extension.Ports{
@@ -502,7 +504,7 @@ func newRig(
 			Starter:  operationStarter{},
 			Lease:    operationLease{},
 			Cancel:   operationCancel{},
-			Finisher: operationFinisher{},
+			Finisher: finisher,
 		},
 		Storage: extension.StoragePorts{
 			Entries: entryReader{},
@@ -523,7 +525,7 @@ func newRig(
 		Emitter:  emitter{},
 	})
 	t.Cleanup(func() { require.NoError(t, ext.Shutdown(context.Background())) })
-	return &rig{ext: ext, reg: reg, guest: taken, ignore: ignore, state: state, records: records, home: home}
+	return &rig{ext: ext, reg: reg, guest: taken, ignore: ignore, finish: finisher, state: state, records: records, home: home}
 }
 
 func demoFiles() (

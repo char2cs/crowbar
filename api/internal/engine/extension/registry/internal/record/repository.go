@@ -95,11 +95,27 @@ func (r *Repository) Remove(
 	return r.atomically(ctx, id, func(
 		tx port.StoreTx[Record, domain.ExtensionID],
 	) error {
-		if err := tx.Delete(ctx, id); err != nil {
+		found, err := tx.FindByKey(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err = beginUninstall(found); err != nil {
+			return err
+		}
+		if err = tx.Delete(ctx, id); err != nil {
 			return err
 		}
 		return r.announce(ctx, tx, id, StateOff, "")
 	})
+}
+
+func beginUninstall(
+	found *Record,
+) error {
+	if found == nil {
+		return nil
+	}
+	return found.BeginUninstall()
 }
 
 func (r *Repository) atomically(
