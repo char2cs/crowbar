@@ -1,0 +1,114 @@
+package newthread
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/domain"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+)
+
+type Place struct {
+	folders PlaceFolders
+	threads PlaceThreads
+}
+
+func NewPlace(
+	folders PlaceFolders,
+	threads PlaceThreads,
+) *Place {
+	return &Place{folders: folders, threads: threads}
+}
+
+func (p *Place) Resolve(
+	ctx context.Context,
+	in PlaceInput,
+) (
+	folder string,
+	err error,
+) {
+	snapshot, err := p.folders.Tree(ctx, in.Space)
+	if err != nil {
+		return "", fmt.Errorf("newthread: place %s: read tree: %w", in.Thread, err)
+	}
+	thread := domain.ThreadID(in.Thread)
+	target, err := targetOf(snapshot.Tree, thread, in)
+	if err != nil {
+		return "", fmt.Errorf("newthread: place %s: %w", in.Thread, err)
+	}
+	at, placed := snapshot.Tree.Placement(thread)
+	if placed && at.Folder == target {
+		return target, nil
+	}
+	if err := p.move(ctx, in.Thread, target, at.ParentThread); err != nil {
+		return "", err
+	}
+	return target, nil
+}
+
+func (p *Place) move(
+	ctx context.Context,
+	thread string,
+	target string,
+	parent domain.ThreadID,
+) error {
+	requestID := fmt.Sprintf("newthread/%s/%s", thread, target)
+	ready, err := p.threads.Move(ctx, thread, ledger.Move{RequestID: requestID, To: target, ParentID: parent.String()})
+	if err != nil {
+		return fmt.Errorf("newthread: place %s: move into %s: %w", thread, target, err)
+	}
+	if !ready {
+		return nil
+	}
+	if err := p.threads.ApplyMove(ctx, thread, requestID, ""); err != nil {
+		return fmt.Errorf("newthread: place %s: apply move into %s: %w", thread, target, err)
+	}
+	return nil
+}
+
+func targetOf(
+	tree domainfolder.Tree,
+	thread domain.ThreadID,
+	in PlaceInput,
+) (
+	target string,
+	err error,
+) {
+	owner := domainfolder.ExtensionOwner(in.Owner)
+	for _, held := range tree.Folders() {
+		if held.Owner() == owner && held.ForThread() == thread {
+			return held.ID, nil
+		}
+	}
+	if in.Returned == "" {
+		return "", ErrNotPlaced
+	}
+	for _, held := range tree.Folders() {
+		if returnedBy(held, owner, in.Returned) {
+			return readyTarget(held)
+		}
+	}
+	return "", fmt.Errorf("folder %s: %w", in.Returned, ErrUnknownFolder)
+}
+
+func readyTarget(
+	held domainfolder.Folder,
+) (
+	string,
+	error,
+) {
+	if held.State.Kind != domainfolder.StateReady {
+		return "", fmt.Errorf("folder %s: %w", held.ID, ErrFolderNotReady)
+	}
+	return held.ID, nil
+}
+
+func returnedBy(
+	held domainfolder.Folder,
+	owner domainfolder.Owner,
+	key string,
+) bool {
+	ownedByOwner := held.Owner() == owner && !held.Detached
+	return ownedByOwner && held.OwnerKey == key
+}
