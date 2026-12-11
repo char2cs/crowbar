@@ -78,7 +78,7 @@ fn repo_route(
     row: &str,
 ) -> Result<(String, String), PlanError> {
     let (target, host) = locate(state, row)?;
-    let route = crate::v0_scope::of(&target.project, &target.repo);
+    let route = format!("/v0/projects/{}/repos/{}", target.project, target.repo);
     Ok((route, host))
 }
 

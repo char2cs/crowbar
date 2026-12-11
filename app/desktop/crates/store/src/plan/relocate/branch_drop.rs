@@ -1,16 +1,13 @@
-use daemonapi::Call;
-use serde_json::{Map, Value, json};
+use daemonapi::{Call, Route};
+use serde_json::json;
 
 use crate::live::{Entities, PlanError, WorkspaceRecord};
 use crate::plan::Plan;
 use crate::plan::after::After;
 use crate::plan::relocate::container::Container;
 use crate::plan::relocate::slot::Slot;
-use crate::v0_scope;
 
 const PLACEHOLDER: &str = "placeholder";
-const PARENT: &str = "parentId";
-const ORDER: &str = "order";
 
 pub(crate) struct BranchDrop<'a> {
     pub(crate) store: &'a Entities,
@@ -29,18 +26,18 @@ impl BranchDrop<'_> {
             Container::Root => String::new(),
             Container::Workspace(id) | Container::Folder(id) => self.anchor(id),
         };
-        let direct = (Some(self.direct_parent(&container)), slot.index);
+        let direct = (self.direct_parent(&container), slot.index);
         let shown = Some(current)
             .filter(|id| self.listed(id))
             .unwrap_or_default();
         if next == shown {
-            return Ok(self.placed(direct));
+            return self.placed(direct);
         }
         let fork = Some(next)
             .filter(|id| !id.is_empty())
             .unwrap_or_else(|| self.home());
         if fork.is_empty() || fork == current {
-            return Ok(self.placed(direct));
+            return self.placed(direct);
         }
         self.reparented(&fork, (&container, slot.index))
     }
@@ -59,32 +56,30 @@ impl BranchDrop<'_> {
             return Err(PlanError::ChatLoading);
         }
         let operation = daemonapi::Uuid::random().to_string();
-        let chats = v0_scope::of(&self.ws.project_id, &self.ws.repo_id);
+        let chats = format!(
+            "/v0/projects/{}/repos/{}",
+            self.ws.project_id, self.ws.repo_id
+        );
         let reparent = Call::post(format!("{chats}/chats/{owner}/reparent"))
             .json(json!({"newParentId": fork}))
             .idempotent(&operation);
-        let folder = match container {
-            Container::Folder(id) => Some(id.clone()),
-            Container::Root | Container::Workspace(_) => None,
-        };
-        let mut plan = self.placed((folder, index));
+        let mut plan = self.placed((self.direct_parent(container), index))?;
         plan.calls.insert(0, reparent);
         Ok(plan.settling(operation))
     }
 
     fn placed(
         &self,
-        (parent, index): (Option<String>, usize),
-    ) -> Plan {
-        let mut body = Map::new();
-        if let Some(parent) = parent {
-            body.insert(PARENT.into(), Value::String(parent));
+        (parent, index): (String, usize),
+    ) -> Result<Plan, PlanError> {
+        let owner = self.ws.owning_chat_id.as_str();
+        if owner.is_empty() {
+            return Err(PlanError::ChatLoading);
         }
-        body.insert(ORDER.into(), json!(index));
-        let scope = v0_scope::of(&self.ws.project_id, &self.ws.repo_id);
-        let path = format!("{scope}/workspaces/{}/placement", self.ws.id);
-        Plan::of(self.host, vec![Call::patch(path).json(Value::Object(body))])
-            .then(After::Place(self.ws.id.clone()))
+        let path = format!("{}/placement", Route::thread(&self.ws.project_id, owner));
+        let body = json!({"parentId": parent, "index": index});
+        Ok(Plan::of(self.host, vec![Call::patch(path).json(body)])
+            .then(After::Place(self.ws.id.clone())))
     }
 
     fn direct_parent(
@@ -188,6 +183,7 @@ impl BranchDrop<'_> {
 #[cfg(test)]
 mod tests {
     use daemonapi::Frame;
+    use serde_json::Value;
     use sidebar::DropMode;
 
     use super::*;
@@ -196,7 +192,7 @@ mod tests {
     use crate::plan::runner::run;
     use crate::test_support::{quiet, state};
 
-    const BRANCH: &str = "/v0/projects/p/repos/r/workspaces/b/placement";
+    const BRANCH: &str = "/v1/spaces/p/threads/bo/placement";
     const REPARENT: &str = "/v0/projects/p/repos/r/chats/bo/reparent";
     const SHIFTED_ORDER: i64 = 3;
 
@@ -236,7 +232,7 @@ mod tests {
     fn filed_at_its_own_fork_anchor_is_only_placed() {
         let (state, _) = state();
         let plan = drop_row(&state, ("bo", "f"), DropMode::Into).unwrap();
-        let body = json!({"parentId": "f", "order": 0});
+        let body = json!({"parentId": "f", "index": 0});
         assert_eq!(sent(&plan), [("PATCH", BRANCH, body)]);
         assert_eq!(plan.after, After::Place("b".into()));
         assert_eq!(plan.settling, None);
@@ -247,7 +243,7 @@ mod tests {
         let plan = drop_row(&state, ("bo", "co"), DropMode::Into).unwrap();
         let want = [
             ("POST", REPARENT, json!({"newParentId": "c"})),
-            ("PATCH", BRANCH, json!({"order": 0})),
+            ("PATCH", BRANCH, json!({"parentId": "co", "index": 0})),
         ];
         assert_eq!(sent(&plan), want);
         let headers = &plan.calls[0].headers;

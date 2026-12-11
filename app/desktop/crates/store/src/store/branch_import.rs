@@ -103,7 +103,10 @@ impl BranchImport {
     }
 
     fn base(&self) -> String {
-        crate::v0_scope::of(&self.scope.project, &self.scope.repo)
+        format!(
+            "/v0/projects/{}/repos/{}",
+            self.scope.project, self.scope.repo
+        )
     }
 
     fn load(self: &Arc<Self>) {

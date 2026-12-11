@@ -104,7 +104,7 @@ pub(crate) fn repo(
         .filter(|name| !name.is_empty())
         .or(base)
         .ok_or(PlanError::FolderHasNoName)?;
-    let call = Call::post(crate::v0_scope::repos(project.as_str()))
+    let call = Call::post(format!("/v0/projects/{}/repos", project.as_str()))
         .json(json!({NAME: name, "path": path}))
         .idempotent(&daemonapi::Uuid::random().to_string());
     let title = format!("Add \u{201c}{name}\u{201d} failed");
