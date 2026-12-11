@@ -62,6 +62,7 @@ mod tests {
                 crate::daemon::daemon_link::transport_book::TransportBook::new(registry, tokens),
             ),
             notes: Arc::new(store::HostNotes::open(NOTES.into()).unwrap()),
+            extensions: Arc::new(store::extensions::HostExtensionSet::new(Arc::new(NoDaemon))),
         }
     }
 

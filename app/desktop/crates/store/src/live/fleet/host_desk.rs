@@ -14,10 +14,13 @@ pub(crate) use roster::Roster;
 
 use std::sync::Arc;
 
+use crate::extensions::HostExtensionSet;
+
 #[derive(Clone)]
 pub struct HostDesk {
     pub book: Arc<dyn HostBook>,
     pub notes: Arc<HostNotes>,
+    pub extensions: Arc<HostExtensionSet>,
 }
 
 impl std::fmt::Debug for HostDesk {
@@ -32,13 +35,14 @@ impl std::fmt::Debug for HostDesk {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{FakeBook, notes};
+    use crate::test_support::{FakeBook, FakeDaemon, notes};
 
     #[test]
     fn the_desk_debugs_without_its_parts() {
         let desk = HostDesk {
             book: Arc::new(FakeBook::default()),
             notes: Arc::new(notes()),
+            extensions: Arc::new(HostExtensionSet::new(FakeDaemon::shared())),
         };
         assert_eq!(format!("{desk:?}"), "HostDesk { .. }");
     }

@@ -47,7 +47,7 @@ mod tests {
     #[tokio::test]
     async fn reading_asks_for_the_contributions_the_records_and_the_grants() {
         let daemon = FakeDaemon::shared();
-        daemon.ok("GET", CONTRIBUTIONS_PATH, r#"{"cursor":3,"extensions":[]}"#);
+        daemon.ok("GET", CONTRIBUTIONS_PATH, r#"{"extensions":[]}"#);
         daemon.ok(
             "GET",
             RECORDS_PATH,
@@ -58,7 +58,7 @@ mod tests {
         let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
         let client = Client::new(transport, HostId::new("local").unwrap());
         let snapshot = Snapshot::read(&client).await.unwrap();
-        assert_eq!(snapshot.contributions.cursor, 3);
+        assert_eq!(snapshot.contributions.extensions.len(), 0);
         assert_eq!(snapshot.records.len(), 1);
         assert!(snapshot.safe_mode.active);
         assert_eq!(snapshot.grants.len(), 0);

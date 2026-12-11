@@ -30,7 +30,9 @@ use crate::automation::DrivenClock;
 use crate::daemon::daemon_link::DaemonLink;
 use crate::panes::editor::editor_panes::DRAFTS_FILE;
 use crate::panes::kinds::desktop_reports::DesktopReports;
+use crate::panes::kinds::extension_digests::ExtensionDigests;
 use crate::panes::kinds::host_builder::build_host;
+use crate::panes::kinds::host_inputs::HostInputs;
 use crate::shell::inbox::data_signal;
 use crate::shell::ports::Ports;
 use crate::shell::ports::clock::Clock as _;
@@ -197,7 +199,12 @@ fn main() -> anyhow::Result<()> {
     let (motion, motion_changes) = desktop_follower::channel();
     let reports = DesktopReports { caret, motion };
     let clock = Arc::new(RunClock::default());
-    let host = build_host(&options, (link.transport(), reports), Path::is_file)?;
+    let inputs = HostInputs {
+        transport: link.transport(),
+        reports,
+        digests: ExtensionDigests::new(link.desk().extensions, link.handle()),
+    };
+    let host = build_host(&options, inputs, Path::is_file)?;
     let parts = shell_parts(&options, (link, host), Arc::clone(&clock))?;
     gpui_platform::application()
         .with_assets(ui::assets())

@@ -71,14 +71,19 @@ impl PaneProtocol {
         } = call;
         match route {
             Route::CoreBundle { path } => respond(bundle_response(self.bundles.core.read(&path))),
-            Route::ExtensionBundle { extension, path } => {
-                let asset = self
-                    .bundles
-                    .extensions
-                    .get(&extension)
-                    .and_then(|source| source.read(&path));
-                respond(bundle_response(asset));
-            },
+            Route::ExtensionBundle {
+                host,
+                extension,
+                path,
+            } => self.bundles.extensions.read(
+                &self.transport,
+                ((host, extension), path),
+                Box::new(move |fetched| {
+                    respond(
+                        fetched.map_or_else(|error| daemon_response(Err(error)), bundle_response),
+                    );
+                }),
+            ),
             Route::Relay { host } => self.relay(RelayScope::new(host, pane, origin), respond),
             Route::Menu => menu_route::ask(&self.menus, (pane, request), respond),
             Route::DroppedFile => dropped_route::read(&self.dropped, (pane, request), respond),
@@ -176,9 +181,7 @@ mod tests {
     use webview::{ParentWindow, ProtocolResponse};
 
     use super::*;
-    use crate::catalog::BundleAsset;
-    use crate::catalog::BundleSource;
-    use crate::catalog::ExtensionBundles;
+    use crate::catalog::{BundleAsset, BundleSource};
     use crate::scheme::forwarding::CONTENT_TYPE;
     use crate::test_support::blank_config;
 
@@ -223,14 +226,13 @@ mod tests {
         }
     }
 
-    fn blank_view(host: &webview::Host) -> webview::Id {
-        let config = blank_config(webview::Kind::Core);
-        host.create_in(ParentWindow::X11(1), config).unwrap().id()
-    }
-
     fn view_ids(count: usize) -> Vec<webview::Id> {
         let host = webview::Host::with_platform(std::rc::Rc::new(webview::MockPlatform::default()));
-        (0..count).map(|_| blank_view(&host)).collect()
+        let view = |_| {
+            let config = blank_config(webview::Kind::Core);
+            host.create_in(ParentWindow::X11(1), config).unwrap().id()
+        };
+        (0..count).map(view).collect()
     }
 
     struct Fixture {
@@ -258,7 +260,7 @@ mod tests {
             Arc::clone(&transport) as Arc<dyn DaemonTransport>,
             PaneBundles {
                 core: Arc::new(Files),
-                extensions: ExtensionBundles::default(),
+                extensions: crate::test_support::no_extension_bundles(),
             },
             PaneTables {
                 origins,
@@ -273,34 +275,31 @@ mod tests {
         }
     }
 
+    fn reply(
+        f: &Fixture,
+        response: DaemonResponse,
+    ) {
+        *f.transport.answer.lock().unwrap() = Some(Ok(response));
+    }
+
     fn ask(
         f: &Fixture,
         view: webview::Id,
         uri: &str,
     ) -> ProtocolResponse {
+        ask_as(f, view, ("GET", uri), &[])
+    }
+
+    fn ask_as(
+        f: &Fixture,
+        view: webview::Id,
+        request: (&str, &str),
+        headers: &[(&str, &str)],
+    ) -> ProtocolResponse {
+        let (method, uri) = request;
         let (sender, receiver) = mpsc::channel();
         let request = ProtocolRequest {
             web_view: view,
-            uri: uri.into(),
-            method: "GET".into(),
-            headers: Vec::new(),
-            body: Vec::new(),
-        };
-        f.protocol.handle(
-            request,
-            Box::new(move |response| sender.send(response).unwrap()),
-        );
-        receiver.recv().unwrap()
-    }
-
-    fn ask_from(
-        f: &Fixture,
-        (method, uri): (&str, &str),
-        headers: &[(&str, &str)],
-    ) -> ProtocolResponse {
-        let (sender, receiver) = mpsc::channel();
-        let request = ProtocolRequest {
-            web_view: f.core,
             uri: uri.into(),
             method: method.into(),
             headers: headers
@@ -339,7 +338,7 @@ mod tests {
                 ("Origin", stranger),
                 ("Access-Control-Request-Method", "POST"),
             ];
-            let answer = ask_from(&f, (method, "crowbar://local/v0/projects"), &asked);
+            let answer = ask_as(&f, f.core, (method, "crowbar://local/v0/projects"), &asked);
             assert_eq!(answer.status, 403, "{method} from {stranger}");
             assert_eq!(
                 header_of(&answer, "access-control-allow-origin"),
@@ -356,10 +355,10 @@ mod tests {
     #[test]
     fn the_shells_page_is_granted_its_own_origin_and_the_headers_panes_send() {
         let f = fixture();
-        *f.transport.answer.lock().unwrap() =
-            Some(Ok(DaemonResponse::new(200, Vec::new(), b"ok".to_vec())));
-        let answer = ask_from(
+        reply(&f, DaemonResponse::new(200, Vec::new(), b"ok".to_vec()));
+        let answer = ask_as(
             &f,
+            f.core,
             ("GET", "crowbar://host-1/v0/health"),
             &[("Origin", "crowbar://local")],
         );
@@ -373,7 +372,12 @@ mod tests {
             ("Access-Control-Request-Method", "POST"),
             ("Access-Control-Request-Headers", "content-type, x-evil"),
         ];
-        let preflight = ask_from(&f, ("OPTIONS", "crowbar://host-1/v0/projects"), &asked);
+        let preflight = ask_as(
+            &f,
+            f.core,
+            ("OPTIONS", "crowbar://host-1/v0/projects"),
+            &asked,
+        );
         assert_eq!(preflight.status, 204);
         assert_eq!(
             header_of(&preflight, "access-control-allow-headers"),
@@ -404,8 +408,7 @@ mod tests {
     #[test]
     fn daemon_requests_carry_the_origin_of_the_web_view() {
         let f = fixture();
-        *f.transport.answer.lock().unwrap() =
-            Some(Ok(DaemonResponse::new(200, Vec::new(), b"ok".to_vec())));
+        reply(&f, DaemonResponse::new(200, Vec::new(), b"ok".to_vec()));
         let response = ask(&f, f.core, "crowbar://local/v0/health?x=1");
         assert_eq!(
             (response.status, response.body),
@@ -434,8 +437,7 @@ mod tests {
             f.transport.seen.lock().unwrap().is_empty(),
             "nothing reached the daemon"
         );
-        *f.transport.answer.lock().unwrap() =
-            Some(Ok(DaemonResponse::new(204, Vec::new(), Vec::new())));
+        reply(&f, DaemonResponse::new(204, Vec::new(), Vec::new()));
         assert_eq!(
             ask(&f, f.ext, "crowbar://local/v0/ext/git/review.diff").status,
             204,

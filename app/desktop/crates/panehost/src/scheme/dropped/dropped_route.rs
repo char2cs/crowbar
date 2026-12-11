@@ -50,7 +50,7 @@ mod tests {
     use webview::{ParentWindow, ProtocolHandler};
 
     use super::*;
-    use crate::catalog::{ExtensionBundles, PaneBundles};
+    use crate::catalog::PaneBundles;
     use crate::scheme::{OriginTable, PaneMenus, PaneProtocol, PaneTables};
     use crate::test_support::{MemoryDisk, Revocations, blank_config};
 
@@ -81,7 +81,7 @@ mod tests {
         let files = DroppedFiles::new(Arc::<MemoryDisk>::clone(&disk));
         let bundles = PaneBundles {
             core: Arc::new(crate::catalog::DirBundle::new("/nonexistent")),
-            extensions: ExtensionBundles::default(),
+            extensions: crate::test_support::no_extension_bundles(),
         };
         let transport = Arc::new(Revocations::default()) as Arc<dyn DaemonTransport>;
         let tables = PaneTables {
