@@ -42,6 +42,13 @@ func TestShellRestartWaitsForTheRestoredPanesAndDrafts(t *testing.T) {
 	}
 }
 
+func TestShellRestartNeedsNothingBackWhenNothingWasOpen(t *testing.T) {
+	r := newRig()
+	r.elements, r.relaunched = []variant.Element{{ID: "toast:0"}}, nil
+	job := jobOf(scenario.VariantShellRestart, keyPresses(2), []scenario.Check{{Stream: "x"}})
+	require.NoError(t, variant.NewPlayer(engine.V1, r).Execute(context.Background(), job))
+}
+
 func TestShellRestartReportsASnapshotFailureBeforeRestarting(t *testing.T) {
 	r := newRig()
 	r.failOn["snapshot"] = errBoom
