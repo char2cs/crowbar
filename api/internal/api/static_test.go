@@ -25,30 +25,29 @@ func newStaticFS(t *testing.T) fs.FS {
 	}
 }
 
-func TestRegisterStatic_APIPrefix_Returns404(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	crowbarapi.RegisterStatic(router, newStaticFS(t))
+func TestRegisterStatic_ReservedPrefixes_Return404(t *testing.T) {
+	tests := []struct {
+		name string
+		path string
+	}{
+		{name: "api prefix", path: "/api/anything"},
+		{name: "v0 prefix", path: "/v0/anything"},
+		{name: "v1 prefix", path: "/v1/anything"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gin.SetMode(gin.TestMode)
+			router := gin.New()
+			crowbarapi.RegisterStatic(router, newStaticFS(t))
 
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest("GET", "/api/anything", nil)
-	router.ServeHTTP(rec, req)
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, tt.path, nil)
+			router.ServeHTTP(rec, req)
 
-	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Contains(t, rec.Body.String(), "not found")
-}
-
-func TestRegisterStatic_V0Prefix_Returns404(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	crowbarapi.RegisterStatic(router, newStaticFS(t))
-
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest("GET", "/v0/anything", nil)
-	router.ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Contains(t, rec.Body.String(), "not found")
+			assert.Equal(t, http.StatusNotFound, rec.Code)
+			assert.Contains(t, rec.Body.String(), "not found")
+		})
+	}
 }
 
 func TestRegisterStatic_KnownFile_Served(t *testing.T) {
@@ -77,7 +76,10 @@ func TestRegisterStatic_UnknownPath_FallsBackToIndex(t *testing.T) {
 	assert.Contains(t, rec.Body.String(), "app")
 }
 
-func gzipped(t *testing.T, s string) []byte {
+func gzipped(
+	t *testing.T,
+	s string,
+) []byte {
 	t.Helper()
 	var buf bytes.Buffer
 	w := gzip.NewWriter(&buf)
@@ -87,7 +89,10 @@ func gzipped(t *testing.T, s string) []byte {
 	return buf.Bytes()
 }
 
-func gunzip(t *testing.T, b []byte) string {
+func gunzip(
+	t *testing.T,
+	b []byte,
+) string {
 	t.Helper()
 	r, err := gzip.NewReader(bytes.NewReader(b))
 	require.NoError(t, err)
@@ -107,7 +112,12 @@ func newCompressedStaticFS(t *testing.T) fs.FS {
 	}
 }
 
-func serveStatic(t *testing.T, staticFS fs.FS, target, acceptEncoding string) *httptest.ResponseRecorder {
+func serveStatic(
+	t *testing.T,
+	staticFS fs.FS,
+	target string,
+	acceptEncoding string,
+) *httptest.ResponseRecorder {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	router := gin.New()

@@ -219,7 +219,7 @@ func (s *stack) open(
 	if err != nil {
 		return fmt.Errorf("internal: app: %w", err)
 	}
-	s.api, err = crowbarapi.New(s.app, s.engines, staticFS, access, preAuthReadTimeout, v0.WithLogs(cfg.logs))
+	s.api, err = crowbarapi.NewV0(s.app, s.engines, staticFS, access, preAuthReadTimeout, v0.WithLogs(cfg.logs))
 	if err != nil {
 		return fmt.Errorf("internal: api: %w", err)
 	}
