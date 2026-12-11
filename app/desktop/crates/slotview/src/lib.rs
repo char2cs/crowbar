@@ -1,9 +1,23 @@
+mod action;
+mod action_state;
 mod badge;
+mod confirm;
+mod hover;
 mod item;
+mod menu;
+mod placement;
 mod segment;
 mod tone;
+mod visibility;
 
+pub use action::Action;
+pub use action_state::ActionState;
 pub use badge::Badge;
+pub use confirm::Confirm;
+pub use hover::Hover;
 pub use item::Item;
+pub use menu::Menu;
+pub use placement::Placement;
 pub use segment::Segment;
 pub use tone::Tone;
+pub use visibility::Visibility;
