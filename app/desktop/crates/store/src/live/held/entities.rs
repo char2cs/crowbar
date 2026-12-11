@@ -1,6 +1,9 @@
 mod chat_record;
 mod departures;
 mod folder_record;
+mod folder_state;
+mod folder_state_kind;
+mod folder_style;
 mod operation_record;
 mod pending_move;
 mod placement_answer;
@@ -9,7 +12,11 @@ mod project_record;
 mod repo_record;
 mod stamp;
 mod table;
+mod thread_record;
+mod tree_frames;
+mod tree_scopes;
 mod workspace_record;
+mod write_deny;
 
 pub(crate) use chat_record::ChatRecord;
 pub(crate) use folder_record::FolderRecord;
@@ -28,6 +35,9 @@ use serde_json::Value;
 use crate::live::held::entities::presence_record::PresenceRecord;
 use crate::live::held::entities::stamp::Stamp;
 use crate::live::held::entities::table::Table;
+use crate::live::held::entities::thread_record::ThreadRecord;
+use crate::live::held::entities::tree_frames::is_tree_scope;
+use crate::live::held::entities::tree_scopes::TreeScopes;
 
 pub(crate) const PROJECTS_SCOPE: &str = "spaces";
 const PROJECT: &str = "project";
@@ -35,6 +45,7 @@ const REPO: &str = "repo";
 const WORKSPACE: &str = "workspace";
 const CHAT: &str = "chat";
 const FOLDER: &str = "folder";
+const THREAD: &str = "thread";
 const OPERATION: &str = "operation";
 const PRESENCE: &str = "presence";
 
@@ -45,8 +56,10 @@ pub(crate) struct Entities {
     pub(crate) workspaces: Table<WorkspaceRecord>,
     pub(crate) chats: Table<ChatRecord>,
     pub(crate) folders: Table<FolderRecord>,
+    pub(crate) threads: Table<ThreadRecord>,
     pub(crate) operations: Table<OperationRecord>,
     pub(crate) presence: Table<PresenceRecord>,
+    trees: TreeScopes,
     epoch: Option<String>,
     unread: Vec<String>,
     fresh: Option<HashSet<String>>,
@@ -85,6 +98,9 @@ impl Entities {
                 self.snapshot_rows.push(frame);
             },
             Frame::Entity { ref scope, .. } if scope == PROJECTS_SCOPE => self.entity_frame(frame),
+            Frame::Entity { ref scope, .. } if is_tree_scope(scope) => self.tree_entity(frame),
+            Frame::Synced { ref scope, .. } if is_tree_scope(scope) => self.tree_synced(scope),
+            Frame::Closed { ref scope, .. } if is_tree_scope(scope) => self.tree_closed(scope),
             Frame::Synced { scope, unread } if scope == PROJECTS_SCOPE => self.finish(&unread),
             _ => {},
         }
@@ -127,6 +143,7 @@ impl Entities {
         self.workspaces.void_versions();
         self.chats.void_versions();
         self.folders.void_versions();
+        self.threads.void_versions();
         self.operations.void_versions();
     }
 
