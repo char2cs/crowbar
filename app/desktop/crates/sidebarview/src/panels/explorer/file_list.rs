@@ -122,7 +122,7 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::{Expansion, FileKind, GitStatus};
+    use sidebar::{Expansion, FileKind};
 
     use super::*;
 
@@ -136,7 +136,7 @@ mod tests {
             name: path.rsplit('/').next().unwrap_or(path).into(),
             depth,
             kind,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
         }
     }
 

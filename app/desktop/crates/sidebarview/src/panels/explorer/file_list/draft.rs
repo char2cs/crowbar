@@ -25,7 +25,7 @@ impl Draft {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::{Expansion, FileKind, GitStatus};
+    use sidebar::{Expansion, FileKind};
 
     use super::*;
 
@@ -38,7 +38,7 @@ mod tests {
             name: path.into(),
             depth,
             kind: FileKind::Directory(Expansion::Expanded),
-            status: GitStatus::Clean,
+            badges: Vec::new(),
         }
     }
 

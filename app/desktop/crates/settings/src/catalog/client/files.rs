@@ -41,8 +41,8 @@ fn display() -> Section {
             Value::Bool(true),
         ))
         .row(row(
-            ("showGitignoredFilesInFileTree", "Respect .gitignore"),
-            "Hide files matched by root and nested .gitignore files",
+            ("showGitignoredFilesInFileTree", "Hide ignored files"),
+            "Hide files an extension marks as ignored",
             Control::inverted_switch(),
             Value::Bool(true),
         ))

@@ -1,4 +1,5 @@
-use sidebar::{FileKind, GitStatus};
+use sidebar::FileKind;
+use slotview::Badge;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct FileTreeEntry {
@@ -6,6 +7,6 @@ pub(crate) struct FileTreeEntry {
     pub(crate) name: String,
     pub(crate) depth: u8,
     pub(crate) kind: FileKind,
-    pub(crate) status: GitStatus,
+    pub(crate) badges: Vec<Badge>,
     pub(crate) counts: Option<(u32, u32)>,
 }

@@ -2,13 +2,11 @@ use gpui::{
     App, ClickEvent, Div, ElementId, Hsla, InteractiveElement, IntoElement, ParentElement,
     RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window, div,
 };
-use sidebar::{ChangedRow, Command, FileKind, GitStatus, Intent};
+use sidebar::{ChangedRow, Command, FileKind, Intent};
 use ui::{Badge, BadgeSize, BadgeVariant, ClickTarget as _, Palette, Surface, Theme, Tooltip};
 
 use crate::panels::changes::viewed_box::viewed_box;
-use crate::panels::explorer::badges::{
-    count_gap, counts_view, labelled, letter_badge, status_color,
-};
+use crate::panels::explorer::badges::{counts_view, labelled, letter_badge, status_color};
 use crate::panels::explorer::{FileTreeEntry, TreeLook, frame, glyph, tree_guides};
 use crate::panels::washed_on_hover;
 use crate::sidebar::{RowAction, RowHandler, SPACE_SM};
@@ -34,7 +32,7 @@ fn entry(row: &ChangedRow) -> FileTreeEntry {
             name: label.clone(),
             depth: *depth,
             kind: FileKind::Directory(*expansion),
-            status: GitStatus::Clean,
+            badges: Vec::new(),
             counts: None,
         },
         ChangedRow::File {
@@ -44,7 +42,7 @@ fn entry(row: &ChangedRow) -> FileTreeEntry {
             name: name.clone(),
             depth: *depth,
             kind: FileKind::File,
-            status: file.status,
+            badges: Vec::new(),
             counts: (file.added + file.deleted > 0).then_some((file.added, file.deleted)),
         },
     }
@@ -68,6 +66,17 @@ fn name_color(
         ChangedRow::File { file, .. } => status_color(file.status, palette),
         ChangedRow::Folder { .. } => palette.foreground(),
     }
+}
+
+fn letter_of(
+    row: &ChangedRow,
+    (mono, palette): (&'static str, &Palette),
+) -> Option<Div> {
+    let ChangedRow::File { file, .. } = row else {
+        return None;
+    };
+    let letter = file.status.letter()?;
+    Some(letter_badge(letter, mono).text_color(status_color(file.status, palette)))
 }
 
 fn tally(
@@ -116,7 +125,7 @@ impl ChangedTreeRow {
     ) -> Div {
         let counts = entry
             .counts
-            .map(|counts| counts_view(counts, (mono, count_gap(&self.look)), palette));
+            .map(|counts| counts_view(counts, mono, palette));
         div()
             .flex()
             .flex_none()
@@ -152,7 +161,7 @@ impl RenderOnce for ChangedTreeRow {
         let palette = &Theme::of(cx).palette(Surface::Chrome);
         let entry = entry(&self.row);
         let id = ElementId::from(SharedString::from(format!("changed-{}", entry.path)));
-        let letter = entry.status.letter().map(|l| letter_badge(l, mono));
+        let letter = letter_of(&self.row, (mono, palette));
         let selector = format!("changed-row-{}", entry.path);
         let row = washed_on_hover(frame(id, &entry, (&self.look, palette)), palette)
             .debug_selector(|| selector)
@@ -176,7 +185,7 @@ impl RenderOnce for ChangedTreeRow {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::{ChangedFile, Expansion};
+    use sidebar::{ChangedFile, Expansion, GitStatus};
 
     use super::*;
 

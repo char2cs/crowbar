@@ -1,6 +1,4 @@
-use std::sync::Arc;
-
-use sidebar::{MergeBox, MergeStrategy, MergeWork, Uncommitted};
+use sidebar::{MergeBox, MergeStrategy, MergeWork};
 
 use crate::live::State;
 use crate::live::WorkspaceRecord;
@@ -69,7 +67,7 @@ fn work_of(
 pub(crate) fn merge_box(state: &State) -> Option<MergeBox> {
     let workspace = followed_workspace(state).filter(|workspace| !workspace.is_default)?;
     let parent = parent_branch(state, workspace);
-    let uncommitted = Uncommitted::from(Arc::clone(state.panels.statuses.paths()));
+    let uncommitted = state.panels.uncommitted.clone();
     let inputs = MergeInputs {
         parent: parent.as_deref(),
         uncommitted: uncommitted.len(),
@@ -97,7 +95,7 @@ pub(crate) fn merge_box(state: &State) -> Option<MergeBox> {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::{ChangedFile, Changes};
+    use sidebar::{ChangedFile, Changes, Uncommitted};
 
     use super::*;
     use crate::test_support::state;

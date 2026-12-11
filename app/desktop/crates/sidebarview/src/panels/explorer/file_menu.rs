@@ -194,7 +194,7 @@ fn menu_row(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sidebar::{Command as Cmd, DemoShell, Expansion, GitStatus, Lock, ShellAnswers};
+    use sidebar::{Command as Cmd, DemoShell, Expansion, Lock, ShellAnswers};
     use std::rc::Rc;
 
     fn entry(
@@ -206,7 +206,7 @@ mod tests {
             name: PathText::new(path).base().into(),
             depth: 1,
             kind,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
             counts: None,
         }
     }

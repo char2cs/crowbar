@@ -13,7 +13,8 @@ use gpui::{
     ParentElement, RenderOnce, SharedString, Stateful, StatefulInteractiveElement, Styled, Window,
     div, px,
 };
-use sidebar::{Command, CopyNote, Expansion, FileDrop, FileKind, GitStatus, Intent, MenuScope};
+use sidebar::{Command, CopyNote, Expansion, FileDrop, FileKind, Intent, MenuScope};
+use slotview::Badges;
 use ui::{ClickTarget as _, ContextMenu, Icon, IconName, Palette, Surface, Theme, radius};
 
 use crate::panels::chats::RowInput;
@@ -21,9 +22,7 @@ use crate::panels::chats::{ringed, row_focus};
 use crate::panels::explorer::file_drag::{drop_directory, file_draggable, on_drop};
 use crate::panels::explorer::file_menu::file_menu;
 use crate::panels::explorer::file_tree_entry::FileTreeEntry;
-use crate::panels::explorer::file_tree_row::badges::{
-    count_gap, counts_view, labelled, letter_badge, status_color,
-};
+use crate::panels::explorer::file_tree_row::badges::{labelled, trailing};
 pub use crate::panels::explorer::file_tree_row::file_glyph::FileGlyph;
 pub(crate) use crate::panels::explorer::file_tree_row::glyph::{glyph, pictured};
 use crate::panels::explorer::file_tree_row::row_name::shown_name;
@@ -34,7 +33,6 @@ use crate::sidebar::{ICON_MEDIUM, ICON_TINY, SPACE_SM, TEXT_BODY, TEXT_SMALL};
 use crate::sidebar::{RowAction, RowHandler, claim_press};
 
 const BASE_PADDING: f32 = 6.0;
-const IGNORED_OPACITY: f32 = 0.5;
 const MATCH_TINT: f32 = 0.07;
 const CUT_OPACITY: f32 = 0.4;
 const COPIED_INK: u32 = 0x0022_c55e;
@@ -98,7 +96,8 @@ impl RenderOnce for FileTreeRow {
         let focus = row_focus(&id, window, cx);
         let shaped = frame(id, &entry, (&self.look, palette));
         let tinted = self.filled(shaped, matched.as_ref(), palette);
-        let letter = entry.status.letter().map(|l| letter_badge(l, mono));
+        let badges = Badges::new(&entry.badges);
+        let drawn = trailing(&badges, (mono, palette));
         let guides = tree_guides((entry.depth, self.neighbours), (&self.look, palette));
         let rung = ui::Pose::from(ui::Modality::rings(&focus, window, cx));
         let row = ringed(tinted, &focus, palette, rung)
@@ -106,8 +105,7 @@ impl RenderOnce for FileTreeRow {
             .children(guides)
             .child(chevron(&pictured, palette))
             .child(glyph(&pictured, (&self.look, palette), cx))
-            .child(labelled(name, letter))
-            .children(trailing_counts(&entry, (mono, &self.look), palette))
+            .child(labelled(name, drawn))
             .children(self.note.map(copy_note))
             .on_drop(on_drop(&self.handler, drop_directory(&entry)))
             .on_click(select_then(&self.handler, entry.clone()));
@@ -129,15 +127,6 @@ fn slot_of(path: &str) -> Div {
         .flex_col()
         .w_full()
         .debug_selector(|| format!("file-row-{path}"))
-}
-
-fn trailing_counts(
-    entry: &FileTreeEntry,
-    (mono, look): (&'static str, &TreeLook),
-    palette: &Palette,
-) -> Option<Div> {
-    let counts = entry.counts?;
-    Some(counts_view(counts, (mono, count_gap(look)), palette))
 }
 
 fn copy_note(note: CopyNote) -> Div {
@@ -171,8 +160,8 @@ pub(crate) fn frame(
         .border_color(gpui::transparent_black())
         .text_size(TEXT_BODY)
         .font_weight(FontWeight::MEDIUM)
-        .text_color(status_color(entry.status, palette))
-        .opacity(faded(entry.status))
+        .text_color(palette.foreground())
+        .opacity(Badges::new(&entry.badges).opacity())
         .cursor_pointer()
         .on_mouse_down(MouseButton::Left, claim_press)
         .click_target()
@@ -199,13 +188,6 @@ fn matched_range(
     let query = look.query.as_deref()?;
     let range = highlight(name, query)?;
     Some((query.to_owned(), range))
-}
-
-fn faded(status: GitStatus) -> f32 {
-    match status {
-        GitStatus::Ignored => IGNORED_OPACITY,
-        _ => 1.0,
-    }
 }
 
 fn command(
@@ -248,7 +230,8 @@ mod tests {
     use super::*;
     use crate::test_support::prelude::*;
     use gpui::point;
-    use sidebar::{Expansion, FileKind, GitStatus};
+    use sidebar::{Expansion, FileKind};
+    use slotview::{Badge, Tone};
 
     use crate::test_support::{measure, mount};
 
@@ -261,7 +244,7 @@ mod tests {
             name: path.into(),
             depth: 0,
             kind,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
             counts: None,
         }
     }
@@ -283,11 +266,27 @@ mod tests {
         assert_eq!(f32::from(bounds.size.height), 26.0);
     }
 
+    fn badge(
+        text: Option<&str>,
+        tone: Tone,
+    ) -> Badge {
+        Badge {
+            icon: None,
+            text: text.map(str::to_owned),
+            tone,
+            tooltip: None,
+            lead: false,
+            compact: false,
+        }
+    }
+
     #[gpui::test]
-    fn the_status_letter_follows_the_name_and_the_counts_close_the_row(cx: &mut TestAppContext) {
+    fn the_badges_follow_the_name_in_one_group(cx: &mut TestAppContext) {
         let changed = FileTreeEntry {
-            status: GitStatus::Modified,
-            counts: Some((3, 1)),
+            badges: vec![
+                badge(Some("M"), Tone::Warning),
+                badge(Some("+3"), Tone::Positive),
+            ],
             ..entry(FileKind::File, "a.rs")
         };
         let cx = mount(cx, move |_, _| FileTreeRow {
@@ -302,14 +301,9 @@ mod tests {
             scope: std::rc::Rc::default(),
             handler: std::rc::Rc::new(|_, _, _| {}),
         });
-        let letter = cx.debug_bounds("status-letter").unwrap_or_default();
-        let counts = cx.debug_bounds("row-counts").unwrap_or_default();
+        let group = cx.debug_bounds("row-badges").unwrap_or_default();
         let name = cx.debug_bounds("file-name").unwrap_or_default();
-        assert_eq!(letter.left() - name.right(), SPACE_SM);
-        assert!(
-            f32::from(counts.left() - letter.right()) > 100.0,
-            "the counts sit at the row end: {counts:?}"
-        );
+        assert_eq!(group.left() - name.right(), SPACE_SM);
     }
 
     #[test]

@@ -1,21 +1,16 @@
 mod asking;
 mod expansions;
 mod file_entry;
-mod ignore_rules;
-mod rule_set;
-mod statuses;
 
 pub(crate) use expansions::Expansions;
 pub(crate) use file_entry::FileEntry;
-pub(crate) use statuses::Statuses;
 
 use std::collections::{HashMap, HashSet};
 
-use sidebar::{ChangedFile, Changes};
+use sidebar::{ChangedFile, Changes, Uncommitted};
 
 use crate::live::held::OpenThreads;
 use crate::live::held::panel_state::asking::Asking;
-use crate::live::held::panel_state::ignore_rules::IgnoreRules;
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct PanelState {
@@ -23,8 +18,7 @@ pub(crate) struct PanelState {
     pub(crate) asking: Asking,
     pub(crate) listings: HashMap<String, Vec<FileEntry>>,
     pub(crate) expansions: Expansions,
-    pub(crate) statuses: Statuses,
-    pub(crate) ignores: IgnoreRules,
+    pub(crate) uncommitted: Uncommitted,
     pub(crate) changes: Changes,
     pub(crate) staged: HashSet<String>,
     pub(crate) open_threads: OpenThreads,
@@ -78,18 +72,6 @@ impl PanelState {
         }
     }
 
-    pub(crate) fn learn_ignore(
-        &mut self,
-        chat: &str,
-        directory: &str,
-        text: &str,
-    ) {
-        if self.chat.as_deref() == Some(chat) {
-            self.ignores.learn(directory, text);
-            self.version += 1;
-        }
-    }
-
     pub(crate) fn change(
         &mut self,
         chat: &str,
@@ -98,11 +80,7 @@ impl PanelState {
         if self.chat.as_deref() != Some(chat) {
             return;
         }
-        self.statuses = working
-            .files
-            .iter()
-            .map(|file| (file.path.clone(), file.status))
-            .collect();
+        self.uncommitted = working.files.iter().map(|file| file.path.clone()).collect();
         self.changes = Changes {
             files: listed,
             ..working
@@ -118,7 +96,7 @@ impl PanelState {
         if self.chat.as_deref() != Some(chat) {
             return;
         }
-        self.statuses = Statuses::default();
+        self.uncommitted = Uncommitted::default();
         self.staged.clear();
         self.changes = Changes {
             error: Some(error),
@@ -165,11 +143,6 @@ mod tests {
             true,
         ),
         (
-            "learning an ignore of the followed chat",
-            |panel| panel.learn_ignore("a", "", "target/"),
-            true,
-        ),
-        (
             "changes of the followed chat",
             |panel| panel.change("a", (Changes::default(), Vec::new())),
             true,
@@ -204,11 +177,6 @@ mod tests {
         (
             "listing a chat that is not followed",
             |panel| panel.list("elsewhere", "", Vec::new()),
-            false,
-        ),
-        (
-            "learning an ignore of a chat that is not followed",
-            |panel| panel.learn_ignore("elsewhere", "", "target/"),
             false,
         ),
         (

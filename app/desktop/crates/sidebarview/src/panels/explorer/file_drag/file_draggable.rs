@@ -62,7 +62,7 @@ fn gesture_over(
 #[cfg(test)]
 mod tests {
     use gpui::{IntoElement, Modifiers, ParentElement, Styled, TestAppContext, div, point, px};
-    use sidebar::{Expansion, GitStatus};
+    use sidebar::Expansion;
 
     use super::*;
     use crate::test_support::{mount, recording_handler};
@@ -76,7 +76,7 @@ mod tests {
             name: path.into(),
             depth: 0,
             kind,
-            status: GitStatus::Clean,
+            badges: Vec::new(),
             counts: None,
         }
     }

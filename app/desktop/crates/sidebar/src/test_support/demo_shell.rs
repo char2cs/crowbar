@@ -1,3 +1,4 @@
+use slotview::{Badge, Tone};
 use std::cell::RefCell;
 
 use crate::error::Error;
@@ -458,12 +459,12 @@ impl FilesSource for DemoShell {
         if let Some(files) = &self.files {
             return files.clone();
         }
-        let file = |path: &str, name: &str, depth, kind, status| FileRow {
+        let file = |path: &str, name: &str, depth, kind, badges| FileRow {
             path: path.to_owned(),
             name: name.to_owned(),
             depth,
             kind,
-            status,
+            badges,
         };
         vec![
             file(
@@ -471,28 +472,42 @@ impl FilesSource for DemoShell {
                 "src",
                 0,
                 FileKind::Directory(Expansion::Expanded),
-                GitStatus::Clean,
+                Vec::new(),
             ),
             file(
                 "src/main.rs",
                 "main.rs",
                 1,
                 FileKind::File,
-                GitStatus::Modified,
+                letter("M", Tone::Warning),
             ),
-            file("src/lib.rs", "lib.rs", 1, FileKind::File, GitStatus::Added),
             file(
-                "README.md",
-                "README.md",
-                0,
+                "src/lib.rs",
+                "lib.rs",
+                1,
                 FileKind::File,
-                GitStatus::Clean,
+                letter("A", Tone::Positive),
             ),
+            file("README.md", "README.md", 0, FileKind::File, Vec::new()),
         ]
     }
 }
 
 impl FileTreeViewSource for DemoShell {}
+
+fn letter(
+    text: &str,
+    tone: Tone,
+) -> Vec<Badge> {
+    vec![Badge {
+        icon: None,
+        text: Some(text.to_owned()),
+        tone,
+        tooltip: None,
+        lead: false,
+        compact: false,
+    }]
+}
 
 fn added_lib() -> Vec<ChangedFile> {
     let file = ChangedFile {
