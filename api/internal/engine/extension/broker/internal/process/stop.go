@@ -4,7 +4,6 @@ import (
 	"errors"
 	"log/slog"
 	"syscall"
-	"time"
 )
 
 func (r *Runner) terminate(
@@ -12,11 +11,10 @@ func (r *Runner) terminate(
 	exited <-chan struct{},
 ) {
 	r.signal(group, syscall.SIGTERM)
-	timer := time.NewTimer(r.limits.Grace)
-	defer timer.Stop()
+	grace := r.clock.After(r.limits.Grace)
 	select {
 	case <-exited:
-	case <-timer.C:
+	case <-grace:
 		r.signal(group, syscall.SIGKILL)
 	}
 }

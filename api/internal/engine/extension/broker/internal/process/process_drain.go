@@ -4,7 +4,6 @@ import (
 	"context"
 	"maps"
 	"slices"
-	"time"
 
 	brokermodel "github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/model"
 
@@ -23,12 +22,11 @@ func (r *Runner) Drain(
 		}
 		close(finished)
 	}()
-	timer := time.NewTimer(r.limits.DrainWait)
-	defer timer.Stop()
+	expired := r.clock.After(r.limits.DrainWait)
 	select {
 	case <-finished:
 		return
-	case <-timer.C:
+	case <-expired:
 	case <-ctx.Done():
 	}
 	for _, proc := range procs {
