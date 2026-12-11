@@ -1,0 +1,11 @@
+package thread
+
+import "context"
+
+type SurfaceSetter interface {
+	SetSurface(
+		ctx context.Context,
+		id string,
+		surface string,
+	) error
+}
