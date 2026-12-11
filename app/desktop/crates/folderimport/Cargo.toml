@@ -4,7 +4,7 @@ description = "The Add repository dialog of the Crowbar shell: a folder path wit
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license-file.workspace = true
+license.workspace = true
 repository.workspace = true
 publish.workspace = true
 

@@ -4,7 +4,7 @@ description = "Typed log events and the one place a crate turns them into tracin
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license-file.workspace = true
+license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
