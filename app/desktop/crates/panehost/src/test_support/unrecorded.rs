@@ -4,7 +4,9 @@ use protocol::{ExtensionId, HostId};
 
 use crate::catalog::{ExtensionBundles, Found, UiDigests};
 
-struct Unrecorded;
+struct Unrecorded {
+    answer: Option<String>,
+}
 
 impl UiDigests for Unrecorded {
     fn digest(
@@ -12,10 +14,10 @@ impl UiDigests for Unrecorded {
         _owner: (HostId, ExtensionId),
         found: Found,
     ) {
-        found(None);
+        found(self.answer.clone());
     }
 }
 
 pub(crate) fn no_extension_bundles() -> ExtensionBundles {
-    ExtensionBundles::new(Arc::new(Unrecorded))
+    ExtensionBundles::new(Arc::new(Unrecorded { answer: None }))
 }
