@@ -41,6 +41,11 @@ func TestAttachments(t *testing.T) {
 			run:   upload(thread.UploadRequest{Thread: "t1", ID: "u1", Name: "a.txt", Data: []byte("abc")}),
 			calls: []string{"upload t1 u1 a.txt 3"},
 		},
+		{
+			name:  "upload without a file name",
+			run:   upload(thread.UploadRequest{Thread: "t1", ID: "u1", Data: []byte("abc")}),
+			calls: []string{"upload t1 u1  3"},
+		},
 		{name: "upload without thread", run: upload(thread.UploadRequest{ID: "u1", Name: "a"}), fail: thread.ErrThreadRequired},
 		{name: "read", run: read("t1", "a.txt"), calls: []string{"read t1 a.txt"}},
 		{name: "read without thread", run: read("", "a.txt"), fail: thread.ErrThreadRequired},

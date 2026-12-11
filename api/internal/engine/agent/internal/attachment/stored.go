@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"time"
 )
 
 func (s *Service) Upload(
@@ -21,6 +22,11 @@ func (s *Service) Upload(
 		return StoredAttachment{}, fmt.Errorf("attachment: upload: %w", ErrTooLarge)
 	}
 	size := int64(len(data))
+	if originalName == "" {
+		originalName = SyntheticName(contentType(data), func() string {
+			return time.Now().UTC().Format(syntheticTimeLayout)
+		})
+	}
 	if _, err := s.Begin(threadID, uploadID, originalName, size); err != nil {
 		return StoredAttachment{}, fmt.Errorf("attachment: upload: %w", err)
 	}

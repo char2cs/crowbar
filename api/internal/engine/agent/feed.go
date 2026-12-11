@@ -51,15 +51,11 @@ func (f *Feed) Subscribe(
 }
 
 func (f *Feed) Telemetry(
-	ctx context.Context,
 	threadID string,
 ) (
 	Telemetry,
 	bool,
 ) {
-	if !f.surface.TelemetryOnChatSurface(ctx, threadID) {
-		return Telemetry{}, false
-	}
 	return f.telemetry.Get(threadID)
 }
 

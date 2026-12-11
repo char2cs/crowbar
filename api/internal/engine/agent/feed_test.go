@@ -9,8 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot"
 )
 
@@ -40,34 +38,9 @@ func TestFeedTelemetry_HasNothingBeforeARunnerReports(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	_, ok := w.agent.Feed().Telemetry(t.Context(), "t1")
+	_, ok := w.agent.Feed().Telemetry("t1")
 
 	assert.False(t, ok)
-}
-
-func TestFeedTelemetry_WithholdsTheReportOfAThreadOnASurfaceWithoutTelemetry(t *testing.T) {
-	tests := []struct {
-		name    string
-		surface string
-		want    bool
-	}{
-		{name: "chat surface carries telemetry", surface: agent.SurfaceChat, want: true},
-		{name: "terminal surface carries none", surface: agent.SurfaceTerminal, want: false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			w := newWorld(t)
-			_, err := w.agent.Threads().Create(t.Context(), agent.ThreadSpec{
-				ID: "t1", SpaceID: spaceID, Folder: folderKey, Prompt: "hello", ProviderID: "codex", Surface: tt.surface,
-			})
-			require.NoError(t, err)
-			agent.StagesOf(w.agent).Telemetry.Set(t.Context(), "t1", model.Telemetry{})
-
-			_, ok := w.agent.Feed().Telemetry(t.Context(), "t1")
-
-			assert.Equal(t, tt.want, ok)
-		})
-	}
 }
 
 func TestFeedHandoff_AssemblesAnEmptyThread(t *testing.T) {
