@@ -14,10 +14,10 @@ import (
 func TestNewOpensReaderAndWriter(t *testing.T) {
 	t.Parallel()
 
-	reader, writer, _ := newRepos(t)
+	settings, extension, _ := newRepos(t)
 
-	assert.NotNil(t, reader)
-	assert.NotNil(t, writer)
+	assert.NotNil(t, settings)
+	assert.NotNil(t, extension)
 }
 
 func TestNewFailsOnClosedDatabase(t *testing.T) {
@@ -29,9 +29,9 @@ func TestNewFailsOnClosedDatabase(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, sqlDB.Close())
 
-	reader, writer, err := setting.New(context.Background(), db)
+	settings, extension, err := setting.New(context.Background(), db)
 
 	require.Error(t, err)
-	assert.Nil(t, reader)
-	assert.Nil(t, writer)
+	assert.Nil(t, settings)
+	assert.Nil(t, extension)
 }
