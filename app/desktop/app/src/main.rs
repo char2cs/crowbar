@@ -16,7 +16,8 @@ use std::sync::Arc;
 
 use diagnostics::LogPaths;
 use gpui::{App, AppContext as _, Entity, Window};
-use panehost::PaneHost;
+use panehost::{ExtensionBundles, PaneHost};
+use protocol::HostId;
 
 use crate::adapters::disk_files::DiskFiles;
 use crate::adapters::disk_preferences::DiskPreferences;
@@ -30,7 +31,7 @@ use crate::automation::DrivenClock;
 use crate::daemon::daemon_link::DaemonLink;
 use crate::panes::editor::editor_panes::DRAFTS_FILE;
 use crate::panes::kinds::desktop_reports::DesktopReports;
-use crate::panes::kinds::host_builder::build_host;
+use crate::panes::kinds::host_builder::{build_host, publish_ui_digests};
 use crate::shell::inbox::data_signal;
 use crate::shell::ports::Ports;
 use crate::shell::ports::clock::Clock as _;
@@ -184,6 +185,21 @@ fn shell_parts(
     })
 }
 
+fn publish_extension_digests(
+    link: &DaemonLink,
+    bundles: &ExtensionBundles,
+) {
+    let set = Arc::new(store::extensions::HostExtensionSet::new(link.transport()));
+    for spec in link.hosts() {
+        let Ok(host) = HostId::new(&spec.id) else {
+            continue;
+        };
+        let (set, bundles) = (Arc::clone(&set), bundles.clone());
+        link.handle()
+            .spawn(async move { publish_ui_digests(&set, &bundles, &host).await });
+    }
+}
+
 fn main() -> anyhow::Result<()> {
     #[cfg(target_os = "linux")]
     platform::force_x11();
@@ -197,7 +213,13 @@ fn main() -> anyhow::Result<()> {
     let (motion, motion_changes) = desktop_follower::channel();
     let reports = DesktopReports { caret, motion };
     let clock = Arc::new(RunClock::default());
-    let host = build_host(&options, (link.transport(), reports), Path::is_file)?;
+    let bundles = ExtensionBundles::default();
+    let host = build_host(
+        &options,
+        (link.transport(), reports, bundles.clone()),
+        Path::is_file,
+    )?;
+    publish_extension_digests(&link, &bundles);
     let parts = shell_parts(&options, (link, host), Arc::clone(&clock))?;
     gpui_platform::application()
         .with_assets(ui::assets())
