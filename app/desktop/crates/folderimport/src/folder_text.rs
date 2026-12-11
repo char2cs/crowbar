@@ -1,4 +1,4 @@
-pub(crate) const NOT_ABSOLUTE: &str = "Enter an absolute path (e.g. /Users/you/code/my-repo)";
+pub(crate) const NOT_ABSOLUTE: &str = "Enter an absolute path";
 
 pub(crate) fn absolute(path: &str) -> bool {
     path.starts_with('/')
