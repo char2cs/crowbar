@@ -7,14 +7,10 @@ import (
 )
 
 type Runners interface {
-	Verify(
-		ctx context.Context,
+	VerifyHook(
 		token string,
-		server string,
-	) (
-		agent.Caller,
-		error,
-	)
+		runnerID string,
+	) error
 	Hook(
 		ctx context.Context,
 		runnerID string,

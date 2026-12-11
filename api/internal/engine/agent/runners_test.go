@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -74,6 +75,52 @@ func TestRunnersVerify_RefusesWhatItCannotAttribute(t *testing.T) {
 	}{
 		{"a token nobody minted", "bad", agent.ErrUnauthorized},
 		{"a token of a runner that never started", w.injectedRunnerToken(t, "r-unknown"), agent.ErrUnknownRunner},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := w.agent.Runners().Verify(t.Context(), tc.token, mcpServer)
+
+			assert.ErrorIs(t, err, tc.want)
+		})
+	}
+}
+
+func TestRunnersVerifyHook(t *testing.T) {
+	w := newWorld(t)
+	minted, err := agent.StagesOf(w.agent).Injector.MintRunnerToken("r1")
+	require.NoError(t, err)
+	other, err := agent.StagesOf(w.agent).Injector.MintRunnerToken("r2")
+	require.NoError(t, err)
+	tests := []struct {
+		name   string
+		token  string
+		runner string
+		want   error
+	}{
+		{"the runner's own token needs no injected server", minted, "r1", nil},
+		{"another runner's token", other, "r1", agent.ErrUnauthorized},
+		{"a malformed token", "bad", "r1", agent.ErrUnauthorized},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := w.agent.Runners().VerifyHook(tc.token, tc.runner)
+
+			require.ErrorIs(t, err, tc.want)
+		})
+	}
+}
+
+func TestRunnersRefusalsAreProblems(t *testing.T) {
+	w := newWorld(t)
+	minted, err := agent.StagesOf(w.agent).Injector.MintRunnerToken("r1")
+	require.NoError(t, err)
+	tests := []struct {
+		name  string
+		token string
+		want  error
+	}{
+		{"a token nobody minted", "bad", problem.ErrUnauthorized},
+		{"a server the token was not injected for", minted, problem.ErrNotFound},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

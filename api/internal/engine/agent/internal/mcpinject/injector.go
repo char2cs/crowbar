@@ -93,6 +93,13 @@ func (i *Injector) VerifyRunner(
 	return i.runnerTokens.Verify(token, server)
 }
 
+func (i *Injector) VerifyHook(
+	token string,
+	runnerID string,
+) error {
+	return i.runnerTokens.VerifyID(token, runnerID)
+}
+
 func (i *Injector) VerifyRelay(
 	token string,
 	server string,

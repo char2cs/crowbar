@@ -75,3 +75,29 @@ func TestTokensEnsure(t *testing.T) {
 	_, err = tokens.Verify(first, "crw")
 	require.ErrorIs(t, err, ErrUnauthorized)
 }
+
+func TestTokensVerifyID(t *testing.T) {
+	tokens := NewTokens()
+	bare, err := tokens.Issue("run1", "run1", nil)
+	require.NoError(t, err)
+	other, err := tokens.Issue("run2", "run2", []string{"crw"})
+	require.NoError(t, err)
+
+	cases := []struct {
+		name  string
+		token string
+		id    string
+		err   error
+	}{
+		{name: "token without servers", token: bare, id: "run1"},
+		{name: "token of another runner", token: other, id: "run1", err: ErrUnauthorized},
+		{name: "empty", id: "run1", err: ErrUnauthorized},
+		{name: "forged secret", token: "run1.forged", id: "run1", err: ErrUnauthorized},
+		{name: "unknown id", token: "ghost.secret", id: "ghost", err: ErrUnauthorized},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			require.ErrorIs(t, tokens.VerifyID(tc.token, tc.id), tc.err)
+		})
+	}
+}

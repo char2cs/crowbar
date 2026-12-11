@@ -2,9 +2,11 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -13,6 +15,7 @@ import (
 type Runners struct {
 	injector *mcpinject.Injector
 	hook     *transcript.IngestHook
+	desk     *prompt.AnswerDesk
 	lookup   runnerLookup
 	owners   port.LedgerOwners
 	records  *thread.RecordStore
@@ -25,6 +28,7 @@ func newRunners(
 	return &Runners{
 		injector: stage.spawn.injector,
 		hook:     stage.ingest.hook,
+		desk:     stage.promptBasics.desk,
 		lookup: runnerLookup{
 			live:    stage.live.table,
 			owners:  ports.LedgerOwners,
@@ -45,7 +49,7 @@ func (r *Runners) Verify(
 ) {
 	runnerID, err := r.injector.VerifyRunner(token, server)
 	if err != nil {
-		return Caller{}, err
+		return Caller{}, refusal(err)
 	}
 	runner, ok := r.lookup.RunnerByID(runnerID)
 	if !ok {
@@ -70,7 +74,7 @@ func (r *Runners) VerifyRelay(
 ) {
 	relayID, err := r.injector.VerifyRelay(token, server)
 	if err != nil {
-		return Caller{}, err
+		return Caller{}, refusal(err)
 	}
 	threadID, ok, err := r.owners.RelayOwner(ctx, relayID)
 	if err != nil {
@@ -80,6 +84,26 @@ func (r *Runners) VerifyRelay(
 		return Caller{}, fmt.Errorf("agent: verify relay %s: %w", relayID, ErrUnknownRunner)
 	}
 	return r.caller(ctx, threadID)
+}
+
+func (r *Runners) VerifyHook(
+	token string,
+	runnerID string,
+) error {
+	return refusal(r.injector.VerifyHook(token, runnerID))
+}
+
+func refusal(
+	err error,
+) error {
+	switch {
+	case errors.Is(err, mcpinject.ErrUnauthorized):
+		return ErrUnauthorized
+	case errors.Is(err, mcpinject.ErrNotFound):
+		return ErrServerNotInjected
+	default:
+		return err
+	}
 }
 
 func (r *Runners) Hook(

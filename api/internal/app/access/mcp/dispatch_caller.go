@@ -1,11 +1,10 @@
 package mcp
 
-import (
-	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
-)
+import "github.com/char2cs/crowbar/api/internal/domain/folder"
 
 type DispatchCaller struct {
-	agent.Caller
-	Folder folder.Folder
+	ThreadID   string
+	SpaceID    string
+	ProviderID string
+	Folder     folder.Folder
 }
