@@ -93,7 +93,7 @@ func newCoreRig(
 ) {
 	root := folder.Restore(folder.Folder{ID: "root", Space: spaceID}, folder.UserOwner(), "")
 	mine := folder.Restore(folder.Folder{ID: "mine", Space: spaceID, Parent: "root"}, folder.UserOwner(), "")
-	below := folder.Restore(folder.Folder{ID: "below", Space: spaceID, Parent: "mine"}, folder.UserOwner(), "")
+	below := folder.Restore(folder.Folder{ID: "below", Space: spaceID, Parent: "mine", Style: folder.Style{Label: "Backend"}}, folder.UserOwner(), "")
 	aside := folder.Restore(folder.Folder{ID: "aside", Space: spaceID, Parent: "root"}, folder.UserOwner(), "")
 	tree := folder.Load(spaceID, []folder.Folder{root, mine, below, aside}, map[domain.ThreadID]folder.Placement{
 		"self":    {Folder: "mine", ParentThread: "above"},

@@ -26,7 +26,7 @@ func TestListFolders_ReturnsFoldersTheCallerSeesInsteadOfWorkspaces(t *testing.T
 		"* mine\n"+
 			"    self  Fix Auth Bug\n"+
 			"    thread  (untitled)\n"+
-			"below\n"+
+			"below  Backend\n"+
 			"    other  Two Lines Here\n",
 		text)
 }
@@ -37,7 +37,7 @@ func TestListFolders_SubtreeOfTheCallersFolderOnly(t *testing.T) {
 	text, err := r.call("list_folders", ``)
 
 	require.NoError(t, err)
-	require.Equal(t, "* mine\nbelow\n", text)
+	require.Equal(t, "* mine\nbelow  Backend\n", text)
 	require.NotContains(t, text, "root")
 	require.NotContains(t, text, "aside")
 }

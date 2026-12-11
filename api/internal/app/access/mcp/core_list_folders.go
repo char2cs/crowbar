@@ -15,6 +15,7 @@ const (
 	noVisibleFolders = "No visible folders."
 	callerMarker     = "* "
 	chatRowFormat    = "    %s  %s\n"
+	labelSeparator   = "  "
 	untitledChat     = "(untitled)"
 )
 
@@ -66,6 +67,10 @@ func renderFolders(
 			b.WriteString(callerMarker)
 		}
 		b.WriteString(held.ID)
+		if held.Style.Label != "" {
+			b.WriteString(labelSeparator)
+			b.WriteString(held.Style.Label)
+		}
 		b.WriteString("\n")
 		for _, chat := range chats[held.ID] {
 			fmt.Fprintf(&b, chatRowFormat, chat.ID, chatTitle(chat))
