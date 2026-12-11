@@ -6,8 +6,6 @@ use crate::live::HostSlot;
 use crate::live::State;
 use crate::live::WorkspaceRecord;
 
-const LOCKED: &str = "locked";
-
 fn host_of_followed(state: &State) -> Option<&HostSlot> {
     let chat = state.panels.chat.as_deref()?;
     state
@@ -74,7 +72,8 @@ pub(crate) fn phase(state: &State) -> FolderPhase {
 }
 
 pub(crate) fn locked(state: &State) -> bool {
-    followed_workspace(state).is_some_and(|workspace| workspace.status == LOCKED)
+    let chat = state.panels.chat.as_deref();
+    chat.is_some_and(|chat| crate::reads::read_only::of(state, chat).is_some())
 }
 
 pub(crate) fn local(state: &State) -> bool {
@@ -95,8 +94,8 @@ mod tests {
     use super::*;
     use crate::test_support::state;
 
-    fn locked_workspace() -> WorkspaceRecord {
-        serde_json::from_value(json!({"id": "hw", "status": "locked", "localPath": "/w"})).unwrap()
+    fn workspace_at_root() -> WorkspaceRecord {
+        serde_json::from_value(json!({"id": "hw", "localPath": "/w"})).unwrap()
     }
 
     #[test]
@@ -132,7 +131,21 @@ mod tests {
         state.hosts[0]
             .store
             .workspaces
-            .put("hw", 99, locked_workspace());
+            .put("hw", 99, workspace_at_root());
+        assert_eq!(
+            (root(&state), locked(&state), local(&state)),
+            (Some("/w".to_owned()), false, true)
+        );
+        let denied =
+            json!({"id": "f", "owner": "ext", "writeDeny": {"denied": true, "reason": "r"}});
+        let placed = json!({"thread": "hc", "folderId": "f"});
+        let hosted = &mut state.hosts[0].store;
+        hosted
+            .folders
+            .put("f", 1, serde_json::from_value(denied).unwrap());
+        hosted
+            .threads
+            .put("hc", 1, serde_json::from_value(placed).unwrap());
         assert_eq!(
             (root(&state), locked(&state), local(&state)),
             (Some("/w".to_owned()), true, true)

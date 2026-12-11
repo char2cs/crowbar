@@ -37,7 +37,7 @@ func newRealAPI(
 	require.NoError(t, err)
 	t.Cleanup(a.Close)
 
-	c, err := crowbarapi.New(a, eng, nil, accessfake.Closed(), time.Minute)
+	c, err := crowbarapi.NewV0(a, eng, nil, accessfake.Closed(), time.Minute)
 	require.NoError(t, err)
 	return c
 }

@@ -54,7 +54,7 @@ func daemonEngineWith(
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	tc := newApp(t)
-	daemon, err := crowbarapi.New(tc.app, tc.eng, nil, accessfake.Listening(testFingerprint), preAuthReadTimeout, v0.WithLogs(ring))
+	daemon, err := crowbarapi.NewV0(tc.app, tc.eng, nil, accessfake.Listening(testFingerprint), preAuthReadTimeout, v0.WithLogs(ring))
 	require.NoError(t, err)
 	engine, ok := daemon.Handler().(*gin.Engine)
 	require.True(t, ok, "the api container serves a gin engine")

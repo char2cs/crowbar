@@ -4,6 +4,8 @@ mod extensions;
 mod rows;
 mod search_index;
 
+pub use extensions::{ExtensionSection, ExtensionSpec, SettingKind, SettingSpec};
+
 use crate::schema::Schema;
 use crate::values::Error;
 
@@ -22,11 +24,17 @@ pub fn preset_overrides(preset: &str) -> std::collections::BTreeMap<String, Stri
     client::keybindings::preset_overrides(preset)
 }
 
+pub const EXTENSION_RECORDS: &str = extensions::EXTENSIONS;
+
 pub fn default_schema() -> Result<Schema, Error> {
+    schema_with_extensions(&[])
+}
+
+pub fn schema_with_extensions(extensions: &[ExtensionSpec]) -> Result<Schema, Error> {
     let pages = client::pages()
         .into_iter()
         .chain(engine::pages())
-        .chain([extensions::page()]);
+        .chain(extensions::pages(extensions));
     Schema::new(pages.collect())
 }
 
@@ -57,7 +65,6 @@ mod tests {
                 (client, "editor"),
                 (client, "terminal"),
                 (client, "file-explorer"),
-                (client, "git"),
                 (client, "browser"),
                 (client, "keybindings"),
                 (client, "hosts"),
@@ -150,7 +157,6 @@ mod tests {
             "paint-brush",
             "code-block",
             "tree-structure",
-            "git-branch",
             "terminal-window",
             "globe",
             "robot",
@@ -165,8 +171,49 @@ mod tests {
         }
     }
 
+    fn extension_pages_follow_the_overview_and_their_keys_join_the_schema() {
+        let git = ExtensionSpec::new("git", "Git").setting(
+            SettingSpec::new(
+                "git.compactGitStatusBadges",
+                "Compact Git Status Badges",
+                SettingKind::Boolean,
+                Value::Bool(false),
+            )
+            .in_section("Git View"),
+        );
+        let schema = schema_with_extensions(&[git]).unwrap();
+        let last: Vec<&str> = schema
+            .pages()
+            .iter()
+            .rev()
+            .take(2)
+            .map(|page| page.id().as_str())
+            .collect();
+        assert_eq!(last, ["extension-git", "extensions"]);
+        let key = crate::values::Key::from("git.compactGitStatusBadges");
+        assert_eq!(schema.defaults().get(&key), Some(&Value::Bool(false)));
+    }
+
+    fn the_client_group_has_no_git_page() {
+        let schema = default_schema().unwrap();
+        assert!(
+            schema
+                .pages()
+                .iter()
+                .all(|page| page.id().as_str() != "git")
+        );
+    }
+
     const CASES: &[Case] = &[
         ("pages come in rail order", pages_come_in_rail_order),
+        (
+            "extension pages follow the overview and their keys join the schema",
+            extension_pages_follow_the_overview_and_their_keys_join_the_schema,
+        ),
+        (
+            "the client group has no git page",
+            the_client_group_has_no_git_page,
+        ),
         (
             "only host held rows follow the host",
             only_host_held_rows_follow_the_host,

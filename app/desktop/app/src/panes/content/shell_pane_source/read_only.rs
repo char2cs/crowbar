@@ -15,8 +15,8 @@ impl ShellPaneSource {
     pub(super) fn locked(
         &self,
         instance: &PaneInstance,
-    ) -> bool {
-        tab_looks::file_chat_of(instance).is_some_and(|chat| (self.locks)(chat))
+    ) -> Option<String> {
+        tab_looks::file_chat_of(instance).and_then(|chat| (self.locks)(chat))
     }
 }
 
@@ -33,6 +33,8 @@ mod tests {
     use crate::panes::terminals::terminal_ids::TerminalIds;
     use crate::panes::tracking::titles::Titles;
     use crate::test_support::idle_terminals;
+
+    const REASON: &str = "Read-only: this branch is locked";
 
     fn pane(
         kind: &str,
@@ -63,7 +65,9 @@ mod tests {
                 crate::test_support::idle_settings(),
             ),
         )
-        .locking(std::rc::Rc::new(|chat| chat == "locked"))
+        .locking(std::rc::Rc::new(|chat| {
+            (chat == "locked").then(|| REASON.to_owned())
+        }))
     }
 
     #[test]
@@ -74,7 +78,7 @@ mod tests {
                 "a file of the locked chat",
                 "core.editor",
                 "locked",
-                TabAccess::ReadOnly,
+                TabAccess::ReadOnly(REASON.into()),
             ),
             (
                 "a file of another chat",

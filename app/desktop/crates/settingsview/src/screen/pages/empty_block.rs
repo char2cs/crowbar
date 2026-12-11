@@ -53,14 +53,14 @@ pub(super) fn empty_block(
 #[cfg(test)]
 mod tests {
     use gpui::{IntoElement as _, TestAppContext};
-    use settings::{Block, default_schema};
+    use settings::{Block, ExtensionSpec, schema_with_extensions};
 
     use super::*;
     use crate::test_support::measure;
 
     #[gpui::test]
     fn the_icon_and_title_sit_inside_the_padded_border(cx: &mut TestAppContext) {
-        let schema = default_schema().unwrap();
+        let schema = schema_with_extensions(&[ExtensionSpec::new("bare", "Bare")]).unwrap();
         let notice = schema
             .pages()
             .iter()

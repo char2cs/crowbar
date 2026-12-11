@@ -7,9 +7,10 @@ use crate::shell::shell_view::ShellView;
 
 use crate::panes::editor::document_request::DocumentRequest;
 use crate::panes::editor::editor_panes::{Landing, PaneView};
-use crate::panes::editor::save_refusal;
 use crate::shell::inbox::request_queue::send;
 use crate::shell::inbox::shell_request::ShellRequest;
+
+const SAVE_FAILED: &str = "Failed to save file";
 
 impl ShellView {
     pub(crate) fn on_document(
@@ -177,8 +178,7 @@ impl ShellView {
         reason: String,
         cx: &mut Context<'_, Self>,
     ) {
-        let (title, message) = save_refusal::words(reason);
-        let said = ToastContent::new(ToastKind::Error, message).titled(title.to_owned());
+        let said = ToastContent::new(ToastKind::Error, reason).titled(SAVE_FAILED.to_owned());
         self.show_keyed(&format!("save:{pane}"), (said, ToastLifetime::Auto), cx);
         if !self.source.native().editors().is_writing(pane) {
             self.abandon_save(pane);

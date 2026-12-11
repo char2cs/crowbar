@@ -49,7 +49,7 @@ impl ShellPaneSource {
             dirty: DirtyPanes::default(),
             glyphs: std::rc::Rc::new(|_| None),
             names: std::rc::Rc::new(|_| None),
-            locks: std::rc::Rc::new(|_| false),
+            locks: std::rc::Rc::new(|_| None),
             icons: (
                 std::rc::Rc::new(sidebar::IconTheme::default),
                 std::rc::Rc::default(),
@@ -125,8 +125,8 @@ impl ideshell::TabLooks for ShellPaneSource {
         if let Some(artwork) = tab_looks::chat_of(instance).and_then(|chat| (self.glyphs)(chat)) {
             look = look.drawn(artwork);
         }
-        if self.locked(instance) {
-            look = look.read_only();
+        if let Some(reason) = self.locked(instance) {
+            look = look.read_only(reason);
         }
         if self.dirty.contains(&instance.pane_id) {
             return look.unsaved();

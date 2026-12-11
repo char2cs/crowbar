@@ -311,7 +311,10 @@ mod tests {
                 .map(|page| page.id().clone())
                 .collect()
         });
-        assert_eq!(pages.len(), 13);
+        assert_eq!(
+            pages.len(),
+            settings::default_schema().unwrap().pages().len()
+        );
         for page in pages {
             run(&harness, Intent::Select(page.clone()), cx);
             assert_eq!(
