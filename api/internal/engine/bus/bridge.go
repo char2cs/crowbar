@@ -10,6 +10,7 @@ import (
 	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/outbox"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 const (
@@ -38,9 +39,9 @@ func (b *bridge) Decode(
 
 func (b *bridge) Append(
 	ctx context.Context,
-	fact outbox.Fact,
+	fact port.Fact,
 ) error {
-	return b.record(ctx, buslog.Fact(fact))
+	return b.record(ctx, fact)
 }
 
 func (b *bridge) Dead(
@@ -48,7 +49,7 @@ func (b *bridge) Dead(
 	key partition.Key,
 	fact event.Fact,
 ) error {
-	return b.deadletters.Record(ctx, deadletter.Letter{
+	return b.deadletters.Record(ctx, port.Letter{
 		Subscriber: key.Subscriber,
 		Target:     key.Target,
 		Source:     fact.Source,
@@ -62,7 +63,7 @@ func (b *bridge) Dead(
 
 func (b *bridge) record(
 	ctx context.Context,
-	fact buslog.Fact,
+	fact port.Fact,
 ) error {
 	if err := b.log.Append(ctx, fact); err != nil {
 		return fmt.Errorf("bus: record %s/%d: %w", fact.Source, fact.Seq, err)

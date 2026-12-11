@@ -11,6 +11,13 @@ import (
 
 	buslog "github.com/char2cs/crowbar/api/internal/adapter/log"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+)
+
+var (
+	_ port.Log             = (*buslog.Log)(nil)
+	_ port.DeadLetters     = (*buslog.Log)(nil)
+	_ port.DeadLetterCount = (*buslog.Log)(nil)
 )
 
 func epoch() time.Time {
@@ -45,8 +52,8 @@ func fact(
 	source string,
 	seq int64,
 	created time.Time,
-) buslog.Fact {
-	return buslog.Fact{
+) port.Fact {
+	return port.Fact{
 		Source:  source,
 		Seq:     seq,
 		ID:      source + "-event",
@@ -69,7 +76,7 @@ func appendAll(
 }
 
 func seqs(
-	facts []buslog.Fact,
+	facts []port.Fact,
 ) (
 	out []int64,
 ) {

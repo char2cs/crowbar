@@ -8,10 +8,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 func TestReadFromCursorWithFilter(t *testing.T) {
-	onlyFolders := func(f log.Fact) bool { return f.Name == "folder.created" }
+	onlyFolders := func(f port.Fact) bool { return f.Name == "folder.created" }
 	tests := []struct {
 		name     string
 		query    log.Query
@@ -125,11 +126,11 @@ func (b behindRetention) ReadFrom(
 	after int64,
 	_ int,
 ) (
-	[]log.Fact,
+	[]port.Fact,
 	error,
 ) {
 	if after < b.floor {
-		return nil, log.ErrBehindRetention
+		return nil, port.ErrBehindRetention
 	}
 	return nil, b.head
 }

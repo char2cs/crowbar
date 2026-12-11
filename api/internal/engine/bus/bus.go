@@ -19,8 +19,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
 	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/outbox"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 const (
@@ -42,10 +42,8 @@ type Bus struct {
 	relay   *outbox.Relay
 	live    *fanout.Registry
 	signals *signal.Queue
-	clock   interface {
-		partition.Clock
-		deadletter.Clock
-	}
+	clock   port.Clock
+	parked  port.DeadLetterCount
 	write   func(ctx context.Context, tx any, fact []byte) error
 	sources []string
 
@@ -59,24 +57,19 @@ type Bus struct {
 }
 
 func New(
-	log interface {
-		buslog.Facts
-		buslog.Retention
-		deadletter.Store
-	},
-	spaces buslog.Spaces,
-	sources map[string]outbox.Source,
+	log port.Log,
+	letters port.DeadLetters,
+	parked port.DeadLetterCount,
+	spaces port.Spaces,
+	sources map[string]port.Source,
 	write func(ctx context.Context, tx any, fact []byte) error,
-	clock interface {
-		partition.Clock
-		deadletter.Clock
-	},
+	clock port.Clock,
 ) (
 	bus *Bus,
 ) {
 	busLog := buslog.New(log, log, spaces)
 	live := fanout.NewRegistry()
-	link := &bridge{log: busLog, live: live, deadletters: deadletter.New(log, clock)}
+	link := &bridge{log: busLog, live: live, deadletters: deadletter.New(letters, clock)}
 	bus = &Bus{
 		bridge:  link,
 		log:     busLog,
@@ -84,6 +77,7 @@ func New(
 		live:    live,
 		signals: signal.NewQueue(),
 		clock:   clock,
+		parked:  parked,
 		write:   write,
 		sources: sourceNames(sources),
 	}
@@ -126,7 +120,7 @@ func (b *Bus) Append(
 		return fmt.Errorf("bus: append %s: %w", fact.Name, err)
 	}
 	b.presenceLast = max(b.presenceLast+1, now.UnixNano())
-	row := buslog.Fact{
+	row := port.Fact{
 		Source:  presenceSource,
 		Seq:     b.presenceLast,
 		ID:      fact.ID,
@@ -179,6 +173,19 @@ func (b *Bus) Drain(
 		return fmt.Errorf("bus: drain: %w", err)
 	}
 	return nil
+}
+
+func (b *Bus) DeadLetterCount(
+	ctx context.Context,
+) (
+	count int,
+	err error,
+) {
+	count, err = b.parked.Count(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("bus: dead letter count: %w", err)
+	}
+	return count, nil
 }
 
 func (b *Bus) Close() error {
@@ -288,7 +295,7 @@ func acceptAll(
 }
 
 func sourceNames(
-	sources map[string]outbox.Source,
+	sources map[string]port.Source,
 ) (
 	names []string,
 ) {

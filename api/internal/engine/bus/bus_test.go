@@ -12,9 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/deadletter"
-	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/outbox"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 const (
@@ -25,22 +23,22 @@ const (
 
 type store struct {
 	mu      sync.Mutex
-	facts   map[string][]buslog.Fact
+	facts   map[string][]port.Fact
 	floor   map[string]int64
-	letters chan deadletter.Letter
+	letters chan port.Letter
 }
 
 func newStore() *store {
 	return &store{
-		facts:   map[string][]buslog.Fact{},
+		facts:   map[string][]port.Fact{},
 		floor:   map[string]int64{},
-		letters: make(chan deadletter.Letter, 16),
+		letters: make(chan port.Letter, 16),
 	}
 }
 
 func (s *store) Append(
 	_ context.Context,
-	fact buslog.Fact,
+	fact port.Fact,
 ) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -59,13 +57,13 @@ func (s *store) ReadFrom(
 	after int64,
 	limit int,
 ) (
-	facts []buslog.Fact,
+	facts []port.Fact,
 	err error,
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if after < s.floor[source] {
-		return nil, buslog.ErrBehindRetention
+		return nil, port.ErrBehindRetention
 	}
 	for _, fact := range s.facts[source] {
 		if fact.Seq > after && len(facts) < limit {
@@ -84,7 +82,7 @@ func (s *store) Retain(
 
 func (s *store) Put(
 	_ context.Context,
-	letter deadletter.Letter,
+	letter port.Letter,
 ) error {
 	s.letters <- letter
 	return nil
@@ -94,10 +92,19 @@ func (s *store) List(
 	context.Context,
 	string,
 ) (
-	letters []deadletter.Letter,
+	letters []port.Letter,
 	err error,
 ) {
 	return nil, nil
+}
+
+func (s *store) Count(
+	context.Context,
+) (
+	count int,
+	err error,
+) {
+	return len(s.letters), nil
 }
 
 func (s *store) Delete(
@@ -111,7 +118,7 @@ func (s *store) Delete(
 
 type outboxTable struct {
 	mu      sync.Mutex
-	entries []outbox.Entry
+	entries []port.Entry
 	last    int64
 }
 
@@ -123,7 +130,7 @@ func (o *outboxTable) write(
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	o.last++
-	o.entries = append(o.entries, outbox.Entry{Seq: o.last, Fact: fact})
+	o.entries = append(o.entries, port.Entry{Seq: o.last, Fact: fact})
 	return nil
 }
 
@@ -132,7 +139,7 @@ func (o *outboxTable) ReadFrom(
 	after int64,
 	limit int,
 ) (
-	entries []outbox.Entry,
+	entries []port.Entry,
 	err error,
 ) {
 	o.mu.Lock()
@@ -243,9 +250,17 @@ func (r *rig) open(
 	tb testing.TB,
 ) *bus.Bus {
 	tb.Helper()
-	b := bus.New(r.store, r.spaces, map[string]outbox.Source{folderSource: r.table}, r.table.write, r.clock)
+	b := bus.New(r.store, r.store, r.store, r.spaces, map[string]port.Source{folderSource: r.table}, r.table.write, r.clock)
 	tb.Cleanup(func() { require.NoError(tb, b.Close()) })
 	return b
+}
+
+func (r *rig) park(
+	count int,
+) {
+	for range count {
+		r.store.letters <- port.Letter{}
+	}
 }
 
 type inbox chan event.Fact
@@ -368,7 +383,7 @@ func TestCrashBeforeRelayDeliversEachFactOnceInOrderAfterReopen(
 	t *testing.T,
 ) {
 	r := newRig()
-	crashed := bus.New(r.store, r.spaces, map[string]outbox.Source{folderSource: r.table}, r.table.write, r.clock)
+	crashed := bus.New(r.store, r.store, r.store, r.spaces, map[string]port.Source{folderSource: r.table}, r.table.write, r.clock)
 	publishAll(t, crashed, "a", "b", "c")
 	require.NoError(t, crashed.Close())
 
@@ -474,7 +489,7 @@ func TestSubscribeRefusesEmptyNameAndClosedBus(
 	t *testing.T,
 ) {
 	r := newRig()
-	b := bus.New(r.store, r.spaces, map[string]outbox.Source{folderSource: r.table}, r.table.write, r.clock)
+	b := bus.New(r.store, r.store, r.store, r.spaces, map[string]port.Source{folderSource: r.table}, r.table.write, r.clock)
 	require.Error(t, b.Subscribe(context.Background(), "", nil, newInbox().handle))
 	require.NoError(t, b.Close())
 	require.ErrorIs(t, b.Subscribe(context.Background(), "late", nil, newInbox().handle), bus.ErrClosed)
@@ -525,5 +540,32 @@ func BenchmarkPublishToDeliveryStaysWithinBudget(
 	b.ReportMetric(float64(p95.Microseconds()), "p95-us")
 	if p95 > deliveryBudget {
 		b.Fatalf("p95 commit to subscriber %s exceeds %s", p95, deliveryBudget)
+	}
+}
+
+var (
+	_ port.Clock = (*fakeClock)(nil)
+	_ port.Log   = (*store)(nil)
+)
+
+func TestDeadLetterCountReportsParkedLetters(t *testing.T) {
+	tests := []struct {
+		name   string
+		parked int
+	}{
+		{name: "none", parked: 0},
+		{name: "two", parked: 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig()
+			b := r.open(t)
+			r.park(tt.parked)
+
+			got, err := b.DeadLetterCount(context.Background())
+
+			require.NoError(t, err)
+			require.Equal(t, tt.parked, got)
+		})
 	}
 }

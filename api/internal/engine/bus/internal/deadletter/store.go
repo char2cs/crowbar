@@ -1,17 +1,21 @@
 package deadletter
 
-import "context"
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+)
 
 type Store interface {
 	Put(
 		ctx context.Context,
-		letter Letter,
+		letter port.Letter,
 	) error
 	List(
 		ctx context.Context,
 		subscriber string,
 	) (
-		letters []Letter,
+		letters []port.Letter,
 		err error,
 	)
 	Delete(

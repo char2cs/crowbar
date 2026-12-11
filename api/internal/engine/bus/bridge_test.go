@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/outbox"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 func TestDrainRejectsAnOutboxRowItCannotDecode(
@@ -26,7 +26,7 @@ func TestDrainRejectsAnOutboxRowItCannotDecode(
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig()
 			b := r.open(t)
-			r.table.entries = append(r.table.entries, outbox.Entry{Seq: 1, Fact: tt.raw})
+			r.table.entries = append(r.table.entries, port.Entry{Seq: 1, Fact: tt.raw})
 			require.Error(t, b.Drain(context.Background()))
 		})
 	}
@@ -71,14 +71,7 @@ func TestFactIsDeadLetteredAfterFiveFailedAttemptsAndItsPartitionContinues(
 	r := newRig()
 	b := r.open(t)
 	attempts := make(chan string, 16)
-	handler := func(_ context.Context, f event.Fact) error {
-		attempts <- f.ID
-		if f.ID == "bad" {
-			return fmt.Errorf("handler refused %s", f.ID)
-		}
-		return nil
-	}
-	require.NoError(t, b.Subscribe(context.Background(), "git", nil, handler))
+	require.NoError(t, b.Subscribe(context.Background(), "git", nil, refusal{attempts: attempts}.handle))
 	publishAll(t, b, "bad", "good")
 	require.NoError(t, b.Drain(context.Background()))
 
@@ -99,6 +92,21 @@ func TestFactIsDeadLetteredAfterFiveFailedAttemptsAndItsPartitionContinues(
 	case <-time.After(waitLimit):
 		t.Fatal("no dead letter was recorded")
 	}
+}
+
+type refusal struct {
+	attempts chan<- string
+}
+
+func (r refusal) handle(
+	_ context.Context,
+	fact event.Fact,
+) error {
+	r.attempts <- fact.ID
+	if fact.ID == "bad" {
+		return fmt.Errorf("handler refused %s", fact.ID)
+	}
+	return nil
 }
 
 func receive(

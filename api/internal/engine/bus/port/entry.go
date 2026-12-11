@@ -1,4 +1,4 @@
-package outbox
+package port
 
 type Entry struct {
 	Seq  int64
