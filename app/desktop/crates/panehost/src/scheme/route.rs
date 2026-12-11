@@ -6,6 +6,7 @@ pub(crate) enum Route {
         path: String,
     },
     ExtensionBundle {
+        host: HostId,
         extension: ExtensionId,
         path: String,
     },
@@ -60,7 +61,7 @@ pub(crate) fn parse(
     let path = panes.split('?').next().unwrap_or_default();
     match path.strip_prefix("core/") {
         Some(core) => Some(core_bundle(core)),
-        None => extension_route(path),
+        None => extension_route(host, path),
     }
 }
 
@@ -74,9 +75,13 @@ fn daemon_route(
     }
 }
 
-fn extension_route(path: &str) -> Option<Route> {
+fn extension_route(
+    host: HostId,
+    path: &str,
+) -> Option<Route> {
     let (name, file) = path.strip_prefix("ext/")?.split_once('/')?;
     Some(Route::ExtensionBundle {
+        host,
         extension: ExtensionId::new(name).ok()?,
         path: file.to_owned(),
     })
@@ -118,6 +123,7 @@ mod tests {
             (
                 "crowbar://local/panes/ext/git/review/index.html?x=1",
                 Some(Route::ExtensionBundle {
+                    host: HostId::new("local").unwrap(),
                     extension: git,
                     path: "review/index.html".into(),
                 }),
@@ -137,6 +143,19 @@ mod tests {
         for (uri, expected) in cases {
             assert_eq!(parse("crowbar", uri), expected, "{uri}");
         }
+    }
+
+    #[test]
+    fn an_extension_bundle_names_the_host_in_the_url() {
+        let route = parse("crowbar", "crowbar://build-box/panes/ext/git/index.html");
+        assert_eq!(
+            route,
+            Some(Route::ExtensionBundle {
+                host: HostId::new("build-box").unwrap(),
+                extension: ExtensionId::new("git").unwrap(),
+                path: "index.html".into(),
+            })
+        );
     }
 
     #[test]

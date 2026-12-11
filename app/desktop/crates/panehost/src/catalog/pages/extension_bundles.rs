@@ -1,15 +1,18 @@
 use std::collections::HashMap;
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, PoisonError, RwLock};
 
-use protocol::ExtensionId;
+use protocol::{DaemonTransport, ExtensionId, HostId};
 
-use crate::catalog::pages::bundle_source::BundleSource;
+use crate::catalog::pages::bundle_cache::BundleCache;
+use crate::catalog::pages::remote_bundle::{Fetched, RemoteBundle};
 
-type Sources = Arc<RwLock<HashMap<ExtensionId, Arc<dyn BundleSource>>>>;
+type Owner = (HostId, ExtensionId);
+type Digests = Arc<RwLock<HashMap<Owner, String>>>;
 
 #[derive(Clone, Default)]
 pub struct ExtensionBundles {
-    sources: Sources,
+    digests: Digests,
+    cache: BundleCache,
 }
 
 impl std::fmt::Debug for ExtensionBundles {
@@ -22,67 +25,123 @@ impl std::fmt::Debug for ExtensionBundles {
 }
 
 impl ExtensionBundles {
-    pub fn insert(
+    pub fn publish(
         &self,
-        extension: ExtensionId,
-        source: Arc<dyn BundleSource>,
+        owner: Owner,
+        digest: String,
     ) {
-        self.sources
+        self.digests
             .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(extension, source);
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(owner, digest);
     }
 
-    pub fn remove(
+    pub fn retire(
         &self,
-        extension: &ExtensionId,
+        owner: &Owner,
     ) {
-        self.sources
+        self.digests
             .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .remove(extension);
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(owner);
     }
 
-    #[must_use]
-    pub fn get(
+    pub(crate) fn read(
         &self,
-        extension: &ExtensionId,
-    ) -> Option<Arc<dyn BundleSource>> {
-        self.sources
+        transport: &Arc<dyn DaemonTransport>,
+        (owner, path): (Owner, String),
+        respond: Fetched,
+    ) {
+        let digest = self
+            .digests
             .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .get(extension)
-            .cloned()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&owner)
+            .cloned();
+        let Some(digest) = digest else {
+            return respond(Ok(None));
+        };
+        let (host, extension) = owner;
+        RemoteBundle::new(Arc::clone(transport), self.cache.clone()).fetch(
+            (host, extension, digest),
+            path,
+            respond,
+        );
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Mutex;
+    use std::sync::mpsc;
+
+    use protocol::{DaemonRequest, DaemonResponse, Error, RelayEndpoint, RelayScope, Responder};
+    use sha2::{Digest, Sha256};
+
     use super::*;
     use crate::catalog::pages::bundle_asset::BundleAsset;
 
-    struct One;
+    const BODY: &[u8] = b"<p>review</p>";
 
-    impl BundleSource for One {
-        fn read(
+    struct Engines {
+        seen: Mutex<Vec<String>>,
+    }
+
+    impl DaemonTransport for Engines {
+        fn request(
             &self,
-            _path: &str,
-        ) -> Option<BundleAsset> {
-            None
+            request: DaemonRequest,
+            respond: Responder,
+        ) {
+            self.seen.lock().unwrap().push(request.host().to_string());
+            let etag = format!("\"{:x}\"", Sha256::digest(BODY));
+            respond(Ok(DaemonResponse::new(
+                200,
+                vec![("etag".to_owned(), etag)],
+                BODY.to_vec(),
+            )));
+        }
+
+        fn relay_endpoint(
+            &self,
+            _scope: &RelayScope,
+        ) -> protocol::Result<RelayEndpoint> {
+            Err(Error::Timeout)
         }
     }
 
-    #[test]
-    fn insert_get_remove() {
-        let bundles = ExtensionBundles::default();
-        let git = ExtensionId::new("git").unwrap();
-        assert!(bundles.get(&git).is_none(), "empty");
-        bundles.insert(git.clone(), Arc::new(One));
-        assert!(
-            bundles.clone().get(&git).is_some(),
-            "inserted, visible through a clone"
+    fn owner(host: &str) -> Owner {
+        (HostId::new(host).unwrap(), ExtensionId::new("git").unwrap())
+    }
+
+    fn read(
+        bundles: &ExtensionBundles,
+        transport: &Arc<dyn DaemonTransport>,
+        host: &str,
+    ) -> Option<BundleAsset> {
+        let (sender, receiver) = mpsc::channel();
+        bundles.read(
+            transport,
+            (owner(host), "index.html".into()),
+            Box::new(move |result| sender.send(result.unwrap()).unwrap()),
         );
-        bundles.remove(&git);
-        assert!(bundles.get(&git).is_none(), "removed");
+        receiver.recv().unwrap()
+    }
+
+    #[test]
+    fn only_a_published_extension_on_its_own_host_has_a_bundle() {
+        let engines = Arc::new(Engines {
+            seen: Mutex::new(Vec::new()),
+        });
+        let transport = Arc::clone(&engines) as Arc<dyn DaemonTransport>;
+        let bundles = ExtensionBundles::default();
+        assert!(read(&bundles, &transport, "a").is_none(), "unpublished");
+        bundles.publish(owner("a"), "d1".into());
+        let published = read(&bundles.clone(), &transport, "a");
+        assert_eq!(published.unwrap().bytes, BODY, "published");
+        assert!(read(&bundles, &transport, "b").is_none(), "another host");
+        bundles.retire(&owner("a"));
+        assert!(read(&bundles, &transport, "a").is_none(), "retired");
+        assert_eq!(*engines.seen.lock().unwrap(), ["a"], "only host a asked");
     }
 }
