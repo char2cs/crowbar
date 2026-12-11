@@ -16,6 +16,18 @@ import (
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+)
+
+var (
+	_ port.Ledger            = (*ledgerstore.Store)(nil)
+	_ port.LedgerReader      = (*ledgerstore.Store)(nil)
+	_ port.LedgerSweep       = (*ledgerstore.Store)(nil)
+	_ port.LedgerOwners      = (*ledgerstore.Store)(nil)
+	_ port.LedgerRefs        = (*ledgerstore.Store)(nil)
+	_ port.LedgerWindow      = (*ledgerstore.Store)(nil)
+	_ port.LedgerDeadLetters = (*ledgerstore.Store)(nil)
+	_ port.LedgerFeed        = (*ledgerstore.Store)(nil)
 )
 
 func fixedNow() time.Time {
