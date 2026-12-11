@@ -6,7 +6,7 @@ given:
   - provider: claude-echo
 when:
   - key: mod+n
-  - wait-for: {event: entity, deadline: 30s}
+  - wait-for: {event: entity, match: {/kind: chat}, deadline: 30s}
   - type: hello
   - key: mod+enter
   - wait-for: {event: entity, match: {/kind: chat, /data/working: true}, deadline: 20s}

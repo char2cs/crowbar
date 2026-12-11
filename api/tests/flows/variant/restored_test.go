@@ -14,7 +14,7 @@ import (
 
 func TestShellRestartWaitsForTheRestoredPanesAndDrafts(t *testing.T) {
 	held := []variant.Element{
-		{ID: "pane:t1", Text: "Terminal"},
+		{ID: "pane:t1", Text: "Terminal", States: []string{"selected"}},
 		{ID: "modal", Text: "new-thread"},
 		{ID: "modal-field:prompt", Text: "draft text"},
 		{ID: "tab:1", Text: "ignored"},
@@ -27,6 +27,7 @@ func TestShellRestartWaitsForTheRestoredPanesAndDrafts(t *testing.T) {
 		{name: "everything is back", relaunched: held},
 		{name: "extra elements are fine", relaunched: append([]variant.Element{{ID: "toast:0"}}, held...)},
 		{name: "a pane never returns", relaunched: held[1:], wantErr: context.DeadlineExceeded},
+		{name: "the shown pane returns unfocused", relaunched: []variant.Element{{ID: "pane:t1", Text: "Terminal"}, held[1], held[2]}, wantErr: context.DeadlineExceeded},
 		{name: "the draft text is lost", relaunched: []variant.Element{held[0], held[1], {ID: "modal-field:prompt"}}, wantErr: context.DeadlineExceeded},
 	}
 	for _, tc := range tests {

@@ -6,11 +6,11 @@ given:
   - provider: claude-echo
 when:
   - key: mod+n
-  - wait-for: {event: entity, deadline: 30s}
+  - wait-for: {event: entity, match: {/kind: chat}, deadline: 30s}
   - key: mod+t
   - key: mod+1
   - key: enter
-  - wait-for: {event: entity, deadline: 30s}
+  - wait-for: {event: entity, match: {/kind: chat}, deadline: 30s}
 then:
   - stream: entity
   - shell: {id: screen}

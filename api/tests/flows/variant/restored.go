@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 )
 
 const (
@@ -108,6 +110,23 @@ func backIn(
 	want Element,
 ) bool {
 	return slices.ContainsFunc(elements, func(element Element) bool {
-		return element.ID == want.ID && (!strings.HasPrefix(want.ID, prefixField) || element.Text == want.Text)
+		return element.ID == want.ID && sameDraft(element, want) && stillShown(element, want)
 	})
+}
+
+func sameDraft(
+	element Element,
+	want Element,
+) bool {
+	return !strings.HasPrefix(want.ID, prefixField) || element.Text == want.Text
+}
+
+func stillShown(
+	element Element,
+	want Element,
+) bool {
+	if !strings.HasPrefix(want.ID, prefixPane) || !slices.Contains(want.States, scenario.StateSelected) {
+		return true
+	}
+	return slices.Contains(element.States, scenario.StateSelected)
 }
