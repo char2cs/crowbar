@@ -329,7 +329,7 @@ mod tests {
             "a terminal dropped on load",
             Some(LONE_TERMINAL),
             false,
-            &["DELETE /v0/chats/c1/terminals/s1"],
+            &["DELETE /v1/threads/c1/terminals/s1"],
         ),
     ];
 

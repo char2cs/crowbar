@@ -70,7 +70,7 @@ impl FileSession {
         &self,
         path: &str,
     ) -> Result<()> {
-        let route = format!("/v0/chats/{}/files", self.target.chat);
+        let route = format!("/v1/threads/{}/files", self.target.chat);
         let body = json!({PATH_KEY: path, "type": "file"});
         self.client.send(Call::post(route).json(body)).await?;
         Ok(())
@@ -125,7 +125,7 @@ impl FileSession {
         body: serde_json::Value,
     ) -> Result<()> {
         self.client
-            .send(Call::put("/v0/documents/content").json(body))
+            .send(Call::put("/v1/documents/content").json(body))
             .await?;
         Ok(())
     }
@@ -175,7 +175,7 @@ mod tests {
         let (session, daemon) = session();
         daemon.ok(
             "GET",
-            "/v0/documents/content?workspace=hw&path=a.txt",
+            "/v1/documents/content?workspace=hw&path=a.txt",
             r#"{"content":"x"}"#,
         );
         assert!(session.exists("a.txt").await.unwrap());

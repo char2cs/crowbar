@@ -70,11 +70,11 @@ mod tests {
     const CASES: [(Saved, Option<&str>); 5] = [
         (
             (TERMINAL, THREAD_ID, Some("s1")),
-            Some("/v0/chats/x/terminals"),
+            Some("/v1/threads/x/terminals"),
         ),
         (
             (TERMINAL, PROJECT_ID, Some("s1")),
-            Some("/v0/projects/x/home/terminals"),
+            Some("/v1/spaces/x/terminals"),
         ),
         ((TERMINAL, "other", Some("s1")), None),
         ((TERMINAL, THREAD_ID, None), None),

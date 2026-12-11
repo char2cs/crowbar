@@ -231,7 +231,7 @@ mod tests {
             hub.read(|state| state.panels.listings.is_empty()),
             "a refused read changes nothing"
         );
-        daemon.ok("GET", "/v0/chats/bo/files/tree?path=.", TREE);
+        daemon.ok("GET", "/v1/threads/bo/files/tree?path=.", TREE);
         daemon.ok("GET", "/v0/chats/bo/git/status", STATUS);
         daemon.ok("GET", "/v0/chats/bo/git/diff?staged=false", DIFF);
         daemon.ok("GET", "/v0/chats/bo/git/diff?staged=true", "[]");
@@ -296,8 +296,12 @@ mod tests {
     const INJECTED: &str = r#"{"success":false,"error":"rig fault: injected 500"}"#;
 
     const FAILED_LISTING_CASES: [(&str, &str, &str); 2] = [
-        ("", "/v0/chats/hc/files/tree?path=.", "Load the file tree"),
-        ("src", "/v0/chats/hc/files/tree?path=src", "Load the folder"),
+        ("", "/v1/threads/hc/files/tree?path=.", "Load the file tree"),
+        (
+            "src",
+            "/v1/threads/hc/files/tree?path=src",
+            "Load the folder",
+        ),
     ];
 
     #[test]
@@ -321,7 +325,7 @@ mod tests {
     #[tokio::test]
     async fn a_folder_whose_name_needs_escaping_is_listed() {
         let (hub, client, daemon) = rig();
-        let route = "/v0/chats/hc/files/tree?path=002%20-%20Daily/%26%23%C3%A9";
+        let route = "/v1/threads/hc/files/tree?path=002%20-%20Daily/%26%23%C3%A9";
         daemon.ok("GET", route, "[]");
         let heard = failed(&hub, &client, "002 - Daily/&#é").await;
         assert_eq!(heard, []);

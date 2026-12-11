@@ -1,6 +1,6 @@
 mod decode;
 
-const CONTENT: &str = "/v0/documents/content";
+const CONTENT: &str = "/v1/documents/content";
 
 use std::sync::Arc;
 
@@ -167,7 +167,7 @@ mod tests {
         let (documents, daemon) = documents();
         daemon.ok(
             "GET",
-            "/v0/documents/content?workspace=hw&path=src/a.ts",
+            "/v1/documents/content?workspace=hw&path=src/a.ts",
             r#"{"content":"let a = 1"}"#,
         );
         let text = tokio::task::spawn_blocking(move || read(&documents, ("hc", "src/a.ts")));
@@ -194,7 +194,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn a_save_puts_the_whole_text_and_a_chat_not_loaded_is_refused_first() {
         let (documents, daemon) = documents();
-        daemon.ok("PUT", "/v0/documents/content", r#"{"path":"src/a.ts"}"#);
+        daemon.ok("PUT", "/v1/documents/content", r#"{"path":"src/a.ts"}"#);
         let written = tokio::task::spawn_blocking(move || refused_then_written(&documents));
         assert_eq!(
             written.await.unwrap(),

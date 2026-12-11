@@ -59,8 +59,8 @@ mod tests {
     use crate::test_support::{host_chat, hosted_terminals};
 
     const ENDED: [&str; 2] = [
-        "DELETE /v0/chats/c1/terminals/s1",
-        "DELETE /v0/projects/p1/home/terminals/s2",
+        "DELETE /v1/threads/c1/terminals/s1",
+        "DELETE /v1/spaces/p1/terminals/s2",
     ];
 
     fn terminal(
@@ -114,7 +114,7 @@ mod tests {
     }
 
     const CLOSED: [(Seen, &[&str]); 2] = [
-        (Seen::Never, &["DELETE /v0/chats/c1/terminals/s1"]),
+        (Seen::Never, &["DELETE /v1/threads/c1/terminals/s1"]),
         (Seen::Shown, &[]),
     ];
 
