@@ -67,6 +67,9 @@ mod tests {
             notes: Arc::new(
                 store::HostNotes::open("/nonexistent-crowbar-home/n.json".into()).unwrap(),
             ),
+            extensions: Arc::new(store::extensions::HostExtensionSet::new(Arc::clone(
+                &transport,
+            ))),
         };
         let wiring = store::Ports {
             desk,

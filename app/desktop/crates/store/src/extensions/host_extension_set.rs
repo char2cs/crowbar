@@ -51,19 +51,29 @@ impl HostExtensionSet {
             .remove(host);
     }
 
-    pub async fn ui_digests(
+    pub async fn ui_digest(
         &self,
         host: &HostId,
-    ) -> Result<Vec<(String, String)>> {
+        extension: &str,
+    ) -> Result<Option<String>> {
         let extensions = self.on(host);
+        if let Some(digest) = digest_of(&extensions, extension) {
+            return Ok(Some(digest));
+        }
         extensions.connect().await?;
-        Ok(extensions
-            .entries()
-            .into_iter()
-            .filter(|entry| !entry.ui_digest.is_empty())
-            .map(|entry| (entry.id, entry.ui_digest))
-            .collect())
+        Ok(digest_of(&extensions, extension))
     }
+}
+
+fn digest_of(
+    extensions: &HostExtensions,
+    extension: &str,
+) -> Option<String> {
+    extensions
+        .entries()
+        .into_iter()
+        .find(|entry| entry.id == extension && !entry.ui_digest.is_empty())
+        .map(|entry| entry.ui_digest)
 }
 
 #[cfg(test)]
@@ -92,23 +102,26 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_host_has_one_instance_and_reports_only_the_digests_it_recorded() {
+    async fn a_host_has_one_instance_and_reports_only_the_digest_it_recorded() {
         let daemon = FakeDaemon::shared();
         let set = set_over(&daemon);
-        let digests = set.ui_digests(&host("lab")).await.unwrap();
-        assert_eq!(digests, [("git".to_owned(), "sha256:ab".to_owned())]);
+        let lab = host("lab");
+        let git = set.ui_digest(&lab, "git").await.unwrap();
+        assert_eq!(git.as_deref(), Some("sha256:ab"));
+        assert_eq!(set.ui_digest(&lab, "plain").await.unwrap(), None);
+        assert_eq!(set.ui_digest(&lab, "absent").await.unwrap(), None);
         assert!(Arc::ptr_eq(&set.on(&host("lab")), &set.on(&host("lab"))));
         assert!(!Arc::ptr_eq(&set.on(&host("lab")), &set.on(&host("box"))));
     }
 
     #[tokio::test]
-    async fn a_forgotten_host_starts_over_and_an_unreachable_one_reports_no_digests() {
+    async fn a_forgotten_host_starts_over_and_an_unreachable_one_has_no_digest() {
         let daemon = FakeDaemon::shared();
         let set = set_over(&daemon);
         let first = set.on(&host("lab"));
         set.forget(&host("lab"));
         assert!(!Arc::ptr_eq(&first, &set.on(&host("lab"))));
         let down = HostExtensionSet::new(FakeDaemon::shared());
-        assert!(down.ui_digests(&host("lab")).await.is_err());
+        assert!(down.ui_digest(&host("lab"), "git").await.is_err());
     }
 }
