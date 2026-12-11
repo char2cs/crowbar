@@ -1,6 +1,7 @@
 package session
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"regexp"
@@ -47,7 +48,7 @@ func TestKill(t *testing.T) {
 		require.NoError(t, err)
 		ch, err := s.Attach()
 		require.NoError(t, err)
-		require.NoError(t, s.Write([]byte("setsid sleep 9999 & echo HOLDER-$!\n")))
+		require.NoError(t, s.Write([]byte("setsid sh -c 'echo HOLDER-$$; exec sleep 9999' &\n")))
 		holderRe := regexp.MustCompile(`HOLDER-([0-9]+)`)
 		var seen string
 		for holderRe.FindStringSubmatch(seen) == nil {
@@ -55,7 +56,7 @@ func TestKill(t *testing.T) {
 		}
 		holder, err := strconv.Atoi(holderRe.FindStringSubmatch(seen)[1])
 		require.NoError(t, err)
-		t.Cleanup(func() { _ = syscall.Kill(holder, syscall.SIGKILL) })
+		t.Cleanup(func() { killHolder(t, holder) })
 
 		killed := make(chan struct{})
 		go func() {
@@ -129,6 +130,17 @@ func TestTerminate(t *testing.T) {
 
 		<-s.Done()
 	})
+}
+
+func killHolder(
+	t *testing.T,
+	pid int,
+) {
+	t.Helper()
+	_ = syscall.Kill(pid, syscall.SIGKILL)
+	require.Eventually(t, func() bool {
+		return errors.Is(syscall.Kill(pid, 0), syscall.ESRCH)
+	}, 5*time.Second, 10*time.Millisecond, "the detached holder must exit")
 }
 
 func collectUntilAny(
