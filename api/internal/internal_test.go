@@ -296,7 +296,7 @@ func assertHaltsHoldingHome(
 	testutil.WriteFile(t, h, file, content)
 	locked := filepath.Join(h.Root(), lockedRel)
 	require.NoError(t, os.Chmod(locked, 0o500))
-	t.Cleanup(chmodBack(locked))
+	t.Cleanup(chmodBack(t, locked))
 
 	d, err := boot(t.Context(), t, h)
 
@@ -308,10 +308,11 @@ func assertHaltsHoldingHome(
 }
 
 func chmodBack(
+	t *testing.T,
 	path string,
 ) func() {
 	return func() {
-		_ = os.Chmod(path, 0o700)
+		require.NoError(t, os.Chmod(path, 0o700))
 	}
 }
 
