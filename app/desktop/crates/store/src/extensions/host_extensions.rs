@@ -94,15 +94,12 @@ impl HostExtensions {
         self.held().setting(key, space)
     }
 
-    pub fn blame(
-        &self,
-        ids: Vec<String>,
-    ) {
-        self.held().blame(ids);
-    }
-
     pub fn blamed(&self) -> Vec<String> {
         self.held().blamed()
+    }
+
+    pub fn safe_mode_active(&self) -> bool {
+        self.held().safe_mode_active()
     }
 }
 
@@ -118,10 +115,12 @@ mod tests {
 
     const CONTRIBUTIONS: &str =
         r#"{"cursor":5,"extensions":[{"id":"git","name":"Git","ideTabs":[{"id":"review"}]}]}"#;
-    const RECORDS: &str = r#"[
-        {"id":"git","desired":"enabled","state":"running","version":"1.0.0"},
-        {"id":"dw","desired":"disabled","state":"off","version":"0.9.0","stagedVersion":"0.9.1"}
-    ]"#;
+    const RECORDS: &str = concat!(
+        r#"{"extensions":["#,
+        r#"{"id":"git","desired":"enabled","state":"running","version":"1.0.0"},"#,
+        r#"{"id":"dw","desired":"disabled","state":"off","version":"0.9.0","stagedVersion":"0.9.1"}"#,
+        r#"],"safeMode":{"active":true,"blamed":["dw"]}}"#,
+    );
     const SETTINGS: &str = r#"[{"key":"git.compactGitStatusBadges","value":"false"}]"#;
     const GRANTS: &str = r#"[
         {"extension":"git","capability":"process:git","state":"approved","basis":"install"},
@@ -216,8 +215,8 @@ mod tests {
         let dw = row(&extensions, "dw");
         assert!(dw.unreviewed && dw.update_waiting);
         assert!(!row(&extensions, "git").needs_attention());
-        extensions.blame(vec!["dw".to_owned()]);
         assert_eq!(extensions.blamed(), ["dw"]);
+        assert!(extensions.safe_mode_active());
     }
 
     #[tokio::test]

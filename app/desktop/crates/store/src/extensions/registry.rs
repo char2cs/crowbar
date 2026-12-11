@@ -9,6 +9,7 @@ use crate::extensions::grant_view::GrantView;
 use crate::extensions::reception::Reception;
 use crate::extensions::record_view::RecordView;
 use crate::extensions::row::Row;
+use crate::extensions::safe_mode_view::SafeModeView;
 use crate::extensions::snapshot::Snapshot;
 use crate::extensions::stage::Stage;
 
@@ -23,7 +24,7 @@ pub(crate) struct Registry {
     pub(super) grants: Vec<GrantView>,
     pub(super) settings: BTreeMap<SettingSlot, Value>,
     pub(super) failures: BTreeMap<String, String>,
-    pub(super) blamed: Vec<String>,
+    pub(super) safe_mode: SafeModeView,
 }
 
 impl Registry {
@@ -44,6 +45,7 @@ impl Registry {
         self.cursor = snapshot.contributions.cursor;
         self.entries = snapshot.contributions.extensions;
         self.records = snapshot.records;
+        self.safe_mode = snapshot.safe_mode;
         self.grants = snapshot.grants;
         self.settings = snapshot
             .settings
@@ -169,15 +171,12 @@ impl Registry {
         self.settings.get(&slot).cloned()
     }
 
-    pub(crate) fn blame(
-        &mut self,
-        ids: Vec<String>,
-    ) {
-        self.blamed = ids;
+    pub(crate) fn blamed(&self) -> Vec<String> {
+        self.safe_mode.blamed.clone()
     }
 
-    pub(crate) fn blamed(&self) -> Vec<String> {
-        self.blamed.clone()
+    pub(crate) fn safe_mode_active(&self) -> bool {
+        self.safe_mode.active
     }
 }
 
@@ -191,6 +190,7 @@ mod tests {
         Snapshot {
             contributions: serde_json::from_str::<ContributionsView>(&text).unwrap(),
             records: Vec::new(),
+            safe_mode: SafeModeView::default(),
             grants: Vec::new(),
             settings: Vec::new(),
         }

@@ -132,6 +132,7 @@ mod tests {
 
     use super::*;
     use crate::extensions::contributions_view::ContributionsView;
+    use crate::extensions::safe_mode_view::SafeModeView;
     use crate::extensions::snapshot::Snapshot;
 
     fn loaded() -> Registry {
@@ -143,6 +144,7 @@ mod tests {
             contributions,
             records: serde_json::from_str(records).unwrap(),
             grants: serde_json::from_str(grants).unwrap(),
+            safe_mode: SafeModeView::default(),
             settings: Vec::new(),
         });
         registry
