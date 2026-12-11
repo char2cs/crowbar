@@ -4,7 +4,7 @@ description = "Native sidebar of the Crowbar shell: frame, header, space switche
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license-file.workspace = true
+license.workspace = true
 repository.workspace = true
 publish.workspace = true
 

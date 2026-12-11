@@ -7,7 +7,7 @@ exclude = ["mobile"]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
-license-file = "../legal/LICENSING.md"
+license = "AGPL-3.0-only OR LicenseRef-Commercial"
 repository = "https://github.com/char2cs/crowbar"
 publish = false
 

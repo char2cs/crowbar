@@ -4,7 +4,7 @@ description = "The slots@1 item model of the Crowbar shell and its tone colours.
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license-file.workspace = true
+license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
