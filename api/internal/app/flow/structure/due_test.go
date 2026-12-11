@@ -1,0 +1,463 @@
+package structure_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
+)
+
+const (
+	dueThread  = "t1"
+	dueRequest = "m1"
+	dueTarget  = "wt"
+	dueAction  = "git.branch-out-cut"
+	dueRoot    = "/work"
+	dueValues  = `{"branch":"feat"}`
+	dueNote    = "now on branch feat"
+	duePayload = `{"thread":"t1","move":"m1","prepare":"git.branch-out-cut"}`
+)
+
+type dueBus struct {
+	handler func(ctx context.Context, fact event.Fact) error
+	err     error
+}
+
+func (b *dueBus) Subscribe(
+	_ context.Context,
+	_ string,
+	_ map[string]int64,
+	handler func(ctx context.Context, fact event.Fact) error,
+) error {
+	b.handler = handler
+	return b.err
+}
+
+type dueMoves struct {
+	found    structure.DueMove
+	open     bool
+	waiting  []structure.DueMove
+	findErr  error
+	parkErr  error
+	waitErr  error
+	parked   []string
+	waitedOn []string
+}
+
+func (m *dueMoves) Find(
+	context.Context,
+	string,
+	string,
+) (
+	move structure.DueMove,
+	open bool,
+	err error,
+) {
+	return m.found, m.open, m.findErr
+}
+
+func (m *dueMoves) Park(
+	_ context.Context,
+	thread string,
+	requestID string,
+	note string,
+) error {
+	m.parked = append(m.parked, thread+"@"+requestID+":"+note)
+	return m.parkErr
+}
+
+func (m *dueMoves) Waiting(
+	_ context.Context,
+	_ string,
+	folder string,
+) (
+	[]structure.DueMove,
+	error,
+) {
+	m.waitedOn = append(m.waitedOn, folder)
+	return m.waiting, m.waitErr
+}
+
+type dueThreads struct {
+	applyErr error
+	failErr  error
+	applied  []string
+	failed   []string
+}
+
+func (t *dueThreads) ApplyMove(
+	_ context.Context,
+	id string,
+	requestID string,
+	note string,
+) error {
+	t.applied = append(t.applied, id+"@"+requestID+":"+note)
+	return t.applyErr
+}
+
+func (t *dueThreads) FailMove(
+	_ context.Context,
+	id string,
+	requestID string,
+	reason string,
+) error {
+	t.failed = append(t.failed, id+"@"+requestID+":"+reason)
+	return t.failErr
+}
+
+type dueExtensions struct {
+	result runtime.ActionResult
+	err    error
+	owners []domain.ExtensionID
+	action []string
+	origin []domain.Origin
+	calls  []extension.CallContext
+	values []string
+}
+
+func (e *dueExtensions) Prepare(
+	_ context.Context,
+	id domain.ExtensionID,
+	action string,
+	origin domain.Origin,
+	call extension.CallContext,
+	values string,
+) (
+	result runtime.ActionResult,
+	err error,
+) {
+	e.owners = append(e.owners, id)
+	e.action = append(e.action, action)
+	e.origin = append(e.origin, origin)
+	e.calls = append(e.calls, call)
+	e.values = append(e.values, values)
+	return e.result, e.err
+}
+
+type dueSpaces struct {
+	err error
+}
+
+func (s dueSpaces) Get(
+	_ context.Context,
+	id string,
+) (
+	space.Space,
+	error,
+) {
+	return space.Space{ID: id, Root: dueRoot}, s.err
+}
+
+type dueRig struct {
+	bus        *dueBus
+	moves      *dueMoves
+	threads    *dueThreads
+	extensions *dueExtensions
+	folders    fakeFolders
+	spaces     dueSpaces
+}
+
+func newDueRig(
+	state domainfolder.State,
+) *dueRig {
+	return &dueRig{
+		bus: &dueBus{},
+		moves: &dueMoves{
+			open: true,
+			found: structure.DueMove{
+				Thread: dueThread, RequestID: dueRequest, Target: dueTarget, Owner: gitOwner,
+				Origin: domain.UserOrigin(), Values: dueValues,
+			},
+		},
+		threads:    &dueThreads{},
+		extensions: &dueExtensions{result: runtime.ActionResult{Value: `{"note":"` + dueNote + `"}`}},
+		folders:    dueFolders(state),
+	}
+}
+
+func dueFolders(
+	state domainfolder.State,
+) fakeFolders {
+	held := domainfolder.Restore(
+		domainfolder.Folder{ID: dueTarget, Space: spaceID, State: state},
+		domainfolder.ExtensionOwner(gitOwner),
+		"",
+	)
+	return fakeFolders{snapshot: folder.Snapshot{Tree: domainfolder.Load(spaceID, []domainfolder.Folder{held}, nil)}}
+}
+
+func (r *dueRig) arrange(
+	change func(r *dueRig),
+) {
+	if change != nil {
+		change(r)
+	}
+}
+
+func (r *dueRig) start(
+	t *testing.T,
+) func(ctx context.Context, fact event.Fact) error {
+	t.Helper()
+	due := structure.NewDue(r.bus, r.moves, r.threads, r.extensions, r.folders, r.spaces)
+	require.NoError(t, due.Start(context.Background()))
+	return r.bus.handler
+}
+
+func moveDue(
+	payload string,
+) event.Fact {
+	return event.Fact{Name: event.ThreadMoveDue, Target: dueThread, Space: spaceID, Payload: []byte(payload)}
+}
+
+func targetChanged(
+	target string,
+) event.Fact {
+	return event.Fact{Name: event.FolderChanged, Target: target, Space: spaceID}
+}
+
+func TestDueStart(t *testing.T) {
+	rig := newDueRig(domainfolder.Ready())
+	rig.bus.err = errBoom
+	err := structure.NewDue(rig.bus, rig.moves, rig.threads, rig.extensions, rig.folders, rig.spaces).Start(context.Background())
+	require.ErrorIs(t, err, errBoom)
+}
+
+func TestDueMoveDue(t *testing.T) {
+	tests := []struct {
+		name        string
+		state       domainfolder.State
+		arrange     func(r *dueRig)
+		wantApplied []string
+		wantFailed  []string
+		wantParked  []string
+		wantPrepare int
+	}{
+		{
+			name:        "ready target applies the note the action returned",
+			state:       domainfolder.Ready(),
+			wantApplied: []string{"t1@m1:" + dueNote},
+			wantPrepare: 1,
+		},
+		{
+			name:        "action returning nothing applies without a note",
+			state:       domainfolder.Ready(),
+			arrange:     func(r *dueRig) { r.extensions.result = runtime.ActionResult{} },
+			wantApplied: []string{"t1@m1:"},
+			wantPrepare: 1,
+		},
+		{
+			name:        "failed action fails the move with its reason",
+			state:       domainfolder.Ready(),
+			arrange:     func(r *dueRig) { r.extensions.err = errors.New("cut refused") },
+			wantFailed:  []string{"t1@m1:cut refused"},
+			wantPrepare: 1,
+		},
+		{
+			name:        "unreadable result fails the move",
+			state:       domainfolder.Ready(),
+			arrange:     func(r *dueRig) { r.extensions.result = runtime.ActionResult{Value: "{"} },
+			wantFailed:  []string{"t1@m1:git.branch-out-cut returned an unreadable result: unexpected end of JSON input"},
+			wantPrepare: 1,
+		},
+		{
+			name:        "busy target parks the move with its note",
+			state:       domainfolder.Busy("op1"),
+			wantParked:  []string{"t1@m1:" + dueNote},
+			wantPrepare: 1,
+		},
+		{
+			name:        "failed target fails the move with the folder reason",
+			state:       domainfolder.Failed("disk full"),
+			wantFailed:  []string{"t1@m1:disk full"},
+			wantPrepare: 1,
+		},
+		{
+			name:  "move whose target folder is gone fails",
+			state: domainfolder.Ready(),
+			arrange: func(r *dueRig) {
+				r.moves.found.Target = "other"
+			},
+			wantFailed:  []string{"t1@m1:The folder this chat was moving to is gone"},
+			wantPrepare: 1,
+		},
+		{
+			name:        "apply refusal fails the move",
+			state:       domainfolder.Ready(),
+			arrange:     func(r *dueRig) { r.threads.applyErr = errors.New("cannot place") },
+			wantApplied: []string{"t1@m1:" + dueNote},
+			wantFailed:  []string{"t1@m1:cannot place"},
+			wantPrepare: 1,
+		},
+		{
+			name:        "a thread that is no longer quiet keeps its move",
+			state:       domainfolder.Ready(),
+			arrange:     func(r *dueRig) { r.threads.applyErr = ledger.ErrMoveWaits },
+			wantApplied: []string{"t1@m1:" + dueNote},
+			wantPrepare: 1,
+		},
+		{
+			name:        "redelivery of a parked move applies it without preparing again",
+			state:       domainfolder.Ready(),
+			arrange:     func(r *dueRig) { r.moves.found.Parked, r.moves.found.Note = true, dueNote },
+			wantApplied: []string{"t1@m1:" + dueNote},
+		},
+		{
+			name:    "redelivery of a parked move into a busy target parks nothing more",
+			state:   domainfolder.Busy("op1"),
+			arrange: func(r *dueRig) { r.moves.found.Parked = true },
+		},
+		{
+			name:    "closed move is ignored",
+			state:   domainfolder.Ready(),
+			arrange: func(r *dueRig) { r.moves.open = false },
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := newDueRig(tc.state)
+			rig.arrange(tc.arrange)
+			require.NoError(t, rig.start(t)(context.Background(), moveDue(duePayload)))
+			assert.Equal(t, tc.wantApplied, rig.threads.applied)
+			assert.Equal(t, tc.wantFailed, rig.threads.failed)
+			assert.Equal(t, tc.wantParked, rig.moves.parked)
+			assert.Len(t, rig.extensions.action, tc.wantPrepare)
+		})
+	}
+}
+
+func TestDueMoveDueCall(t *testing.T) {
+	rig := newDueRig(domainfolder.Ready())
+	require.NoError(t, rig.start(t)(context.Background(), moveDue(duePayload)))
+	require.Len(t, rig.extensions.calls, 1)
+	call := rig.extensions.calls[0]
+	assert.Equal(t, []domain.ExtensionID{gitOwner}, rig.extensions.owners)
+	assert.Equal(t, []string{dueAction}, rig.extensions.action)
+	assert.Equal(t, []domain.Origin{domain.UserOrigin()}, rig.extensions.origin)
+	assert.Equal(t, []string{dueValues}, rig.extensions.values)
+	assert.Equal(t, domain.ThreadID(dueThread), call.ThreadID)
+	assert.Equal(t, spaceID, call.SpaceID)
+	assert.Equal(t, dueRoot, call.SpaceRoot)
+	assert.Equal(t, domain.IdempotencyKey("m1/prepare"), call.IdempotencyKey)
+}
+
+func TestDueMoveDueErrors(t *testing.T) {
+	tests := []struct {
+		name    string
+		payload string
+		arrange func(r *dueRig)
+	}{
+		{name: "undecodable payload", payload: "{"},
+		{name: "move lookup", payload: duePayload, arrange: func(r *dueRig) { r.moves.findErr = errBoom }},
+		{name: "space lookup", payload: duePayload, arrange: func(r *dueRig) { r.spaces.err = errBoom }},
+		{name: "tree read", payload: duePayload, arrange: func(r *dueRig) { r.folders.err = errBoom }},
+		{
+			name:    "park",
+			payload: duePayload,
+			arrange: func(r *dueRig) {
+				r.folders = dueFolders(domainfolder.Busy("op1"))
+				r.moves.parkErr = errBoom
+			},
+		},
+		{name: "fail", payload: duePayload, arrange: func(r *dueRig) {
+			r.extensions.err = errors.New("cut refused")
+			r.threads.failErr = errBoom
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := newDueRig(domainfolder.Ready())
+			rig.arrange(tc.arrange)
+			err := rig.start(t)(context.Background(), moveDue(tc.payload))
+			assert.Error(t, err)
+		})
+	}
+}
+
+func TestDueFolderChanged(t *testing.T) {
+	waiting := []structure.DueMove{
+		{Thread: "t1", RequestID: "m1", Target: dueTarget, Note: dueNote, Parked: true},
+		{Thread: "t2", RequestID: "m2", Target: dueTarget},
+	}
+	tests := []struct {
+		name        string
+		state       domainfolder.State
+		target      string
+		wantApplied []string
+		wantFailed  []string
+		wantWaited  []string
+	}{
+		{
+			name:        "ready folder applies every waiting move",
+			state:       domainfolder.Ready(),
+			target:      dueTarget,
+			wantApplied: []string{"t1@m1:" + dueNote, "t2@m2:"},
+			wantWaited:  []string{dueTarget},
+		},
+		{
+			name:       "busy folder waits on",
+			state:      domainfolder.Busy("op1"),
+			target:     dueTarget,
+			wantWaited: nil,
+		},
+		{
+			name:       "failed folder fails every waiting move",
+			state:      domainfolder.Failed("disk full"),
+			target:     dueTarget,
+			wantFailed: []string{"t1@m1:disk full", "t2@m2:disk full"},
+			wantWaited: []string{dueTarget},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := newDueRig(tc.state)
+			rig.moves.waiting = waiting
+			require.NoError(t, rig.start(t)(context.Background(), targetChanged(tc.target)))
+			assert.Equal(t, tc.wantApplied, rig.threads.applied)
+			assert.Equal(t, tc.wantFailed, rig.threads.failed)
+			assert.Equal(t, tc.wantWaited, rig.moves.waitedOn)
+			assert.Empty(t, rig.extensions.action)
+		})
+	}
+}
+
+func TestDueFolderChangedErrors(t *testing.T) {
+	tests := []struct {
+		name    string
+		arrange func(r *dueRig)
+	}{
+		{name: "tree read", arrange: func(r *dueRig) { r.folders.err = errBoom }},
+		{name: "waiting lookup", arrange: func(r *dueRig) { r.moves.waitErr = errBoom }},
+		{name: "fail", arrange: func(r *dueRig) {
+			r.moves.waiting = []structure.DueMove{{Thread: "t1", RequestID: "m1"}}
+			r.threads.applyErr = errors.New("cannot place")
+			r.threads.failErr = errBoom
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := newDueRig(domainfolder.Ready())
+			rig.arrange(tc.arrange)
+			assert.Error(t, rig.start(t)(context.Background(), targetChanged(dueTarget)))
+		})
+	}
+}
+
+func TestDueIgnoresOtherFacts(t *testing.T) {
+	rig := newDueRig(domainfolder.Ready())
+	fact := event.Fact{Name: event.ThreadMoved, Target: dueThread, Space: spaceID}
+	require.NoError(t, rig.start(t)(context.Background(), fact))
+	assert.Empty(t, rig.threads.applied)
+	assert.Empty(t, rig.threads.failed)
+}
