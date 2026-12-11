@@ -1,0 +1,57 @@
+package thread
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+)
+
+type structureService struct {
+	mover     Mover
+	canceller MoveCanceller
+	deleter   Deleter
+}
+
+func (s *structureService) Move(
+	ctx context.Context,
+	req structure.MoveThreadRequest,
+) error {
+	if req.Space == "" {
+		return fmt.Errorf("thread: move: %w", ErrSpaceRequired)
+	}
+	if err := requireThread(req.ID); err != nil {
+		return fmt.Errorf("thread: move: %w", err)
+	}
+	if err := s.mover.MoveThread(ctx, req); err != nil {
+		return fmt.Errorf("thread: move %s: %w", req.ID, err)
+	}
+	return nil
+}
+
+func (s *structureService) CancelMove(
+	ctx context.Context,
+	id string,
+	reason string,
+) error {
+	if err := requireThread(id); err != nil {
+		return fmt.Errorf("thread: cancel move: %w", err)
+	}
+	if err := s.canceller.CancelMove(ctx, id, reason); err != nil {
+		return fmt.Errorf("thread: cancel move %s: %w", id, err)
+	}
+	return nil
+}
+
+func (s *structureService) Delete(
+	ctx context.Context,
+	id string,
+) error {
+	if err := requireThread(id); err != nil {
+		return fmt.Errorf("thread: delete: %w", err)
+	}
+	if err := s.deleter.Thread(ctx, id); err != nil {
+		return fmt.Errorf("thread: delete %s: %w", id, err)
+	}
+	return nil
+}
