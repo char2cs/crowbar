@@ -111,19 +111,19 @@ mod tests {
     use crate::extensions::scripted_dial::ScriptedDial;
 
     const CONTRIBUTIONS: &str = concat!(
-        r#"{"cursor":1,"extensions":["#,
+        r#"{"extensions":["#,
         r#"{"id":"git","name":"Git","uiDigest":"sha256:ab"},"#,
         r#"{"id":"plain","name":"Plain"}]}"#,
     );
     const REINSTALLED: &str = concat!(
-        r#"{"cursor":2,"extensions":["#,
+        r#"{"extensions":["#,
         r#"{"id":"git","name":"Git","uiDigest":"sha256:cd"},"#,
         r#"{"id":"plain","name":"Plain"}]}"#,
     );
     const RECORDS: &str = r#"{"extensions":[],"safeMode":{"active":false,"blamed":[]}}"#;
     const CHANGE: &str = concat!(
         r#"{"t":"signal","scope":"spaces","kind":"extension.changed","#,
-        r#""data":{"cursor":2,"id":"git"}}"#,
+        r#""data":{"id":"git","state":"installed","version":"2.0.0"}}"#,
     );
 
     fn serve(
@@ -168,34 +168,8 @@ mod tests {
         }
     }
 
-    async fn has_digest(
-        set: &HostExtensionSet,
-        host: &HostId,
-        expected: &str,
-    ) -> bool {
-        let digest = set.ui_digest(host, "git").await.unwrap();
-        digest.as_deref() == Some(expected)
-    }
-
-    async fn polling(
-        set: &HostExtensionSet,
-        host: &HostId,
-        expected: &str,
-    ) {
-        while !has_digest(set, host, expected).await {
-            tokio::task::yield_now().await;
-        }
-    }
-
-    async fn until_digest(
-        set: &HostExtensionSet,
-        host: &HostId,
-        expected: &str,
-    ) {
-        let waiting = polling(set, host, expected);
-        tokio::time::timeout(Duration::from_secs(30), waiting)
-            .await
-            .unwrap();
+    async fn until_idle() {
+        tokio::time::sleep(Duration::from_millis(1)).await;
     }
 
     fn host(id: &str) -> HostId {
@@ -261,7 +235,7 @@ mod tests {
         assert!(down.ui_digest(&host("lab"), "git").await.is_err());
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn a_change_moves_the_digest_and_no_ask_reads_the_host_again() {
         let daemon = FakeDaemon::shared();
         let (set, peer) = set_over(&daemon);
@@ -269,11 +243,13 @@ mod tests {
         ask_thrice(&set, &lab).await;
         serve(&daemon, REINSTALLED);
         peer.frames.send(CHANGE.to_owned()).await.unwrap();
-        until_digest(&set, &lab, "sha256:cd").await;
-        let reads = contribution_reads(&daemon);
+        until_idle().await;
+        assert_eq!(
+            set.ui_digest(&lab, "git").await.unwrap().as_deref(),
+            Some("sha256:cd")
+        );
         ask_thrice(&set, &lab).await;
-        assert_eq!(reads, 2);
-        assert_eq!(contribution_reads(&daemon), reads);
+        assert_eq!(contribution_reads(&daemon), 2);
     }
 
     #[tokio::test(start_paused = true)]
@@ -289,6 +265,10 @@ mod tests {
         drop(first_peer);
         let subscribed = second_peer.requests.recv().await.unwrap();
         assert!(subscribed.contains(r#""op":"sub""#), "{subscribed}");
-        until_digest(&set, &lab, "sha256:cd").await;
+        until_idle().await;
+        assert_eq!(
+            set.ui_digest(&lab, "git").await.unwrap().as_deref(),
+            Some("sha256:cd")
+        );
     }
 }

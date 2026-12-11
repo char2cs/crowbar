@@ -28,21 +28,9 @@ impl UiDigests for ExtensionDigests {
         let set = Arc::clone(&self.set);
         self.runtime.spawn(async move {
             let digest = set.ui_digest(&host, extension.as_str()).await;
-            found(reachable(digest, (&host, &extension)));
+            found(digest.map_err(|error| protocol::Error::HostUnavailable(Box::new(error))));
         });
     }
-}
-
-fn reachable(
-    digest: store::Result<Option<String>>,
-    (host, extension): (&HostId, &ExtensionId),
-) -> Option<String> {
-    digest
-        .inspect_err(|error| {
-            tracing::warn!(%host, %extension, %error, "the extensions of this host are not reachable");
-        })
-        .ok()
-        .flatten()
 }
 
 #[cfg(test)]
@@ -89,7 +77,10 @@ mod tests {
             owner,
             Box::new(move |digest| assert!(sender.send(digest).is_ok())),
         );
-        assert_eq!(receiver.await.unwrap(), None);
+        assert!(matches!(
+            receiver.await.unwrap(),
+            Err(protocol::Error::HostUnavailable(_))
+        ));
         let asked = askers.0.lock().unwrap();
         assert!(!asked.is_empty());
         assert!(asked.iter().all(|asked| asked == "build-box"), "{asked:?}");

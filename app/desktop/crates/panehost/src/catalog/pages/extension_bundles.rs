@@ -42,8 +42,9 @@ impl ExtensionBundles {
         self.digests.digest(
             owner,
             Box::new(move |digest| match digest {
-                Some(digest) => remote.fetch((host, extension, digest), path, respond),
-                None => respond(Ok(None)),
+                Ok(Some(digest)) => remote.fetch((host, extension, digest), path, respond),
+                Ok(None) => respond(Ok(None)),
+                Err(error) => respond(Err(error)),
             }),
         );
     }
@@ -63,6 +64,7 @@ mod tests {
     use crate::catalog::pages::ui_digests::Found;
 
     const BODY: &[u8] = b"<p>review</p>";
+    const DOWN: &str = "unreachable";
 
     struct Engines {
         seen: Mutex<Vec<String>>,
@@ -99,7 +101,10 @@ mod tests {
             owner: Owner,
             found: Found,
         ) {
-            found(self.0.lock().unwrap().get(&owner).cloned());
+            match self.0.lock().unwrap().get(&owner) {
+                Some(digest) if digest == DOWN => found(Err(Error::Timeout)),
+                digest => found(Ok(digest.cloned())),
+            }
         }
     }
 
@@ -112,17 +117,25 @@ mod tests {
         transport: &Arc<dyn DaemonTransport>,
         host: &str,
     ) -> Option<BundleAsset> {
+        asked(bundles, transport, host).unwrap()
+    }
+
+    fn asked(
+        bundles: &ExtensionBundles,
+        transport: &Arc<dyn DaemonTransport>,
+        host: &str,
+    ) -> protocol::Result<Option<BundleAsset>> {
         let (sender, receiver) = mpsc::channel();
         bundles.read(
             transport,
             (owner(host), "index.html".into()),
-            Box::new(move |result| sender.send(result.unwrap()).unwrap()),
+            Box::new(move |result| sender.send(result).unwrap()),
         );
         receiver.recv().unwrap()
     }
 
     #[test]
-    fn only_a_recorded_extension_on_its_own_host_has_a_bundle() {
+    fn only_a_recorded_extension_on_its_own_host_has_a_bundle_and_an_unreachable_one_errors() {
         let engines = Arc::new(Engines {
             seen: Mutex::new(Vec::new()),
         });
@@ -135,6 +148,9 @@ mod tests {
         assert!(read(&bundles, &transport, "b").is_none(), "another host");
         recorded.0.lock().unwrap().clear();
         assert!(read(&bundles, &transport, "a").is_none(), "forgotten");
+        recorded.0.lock().unwrap().insert(owner("c"), DOWN.into());
+        let unreachable = asked(&bundles, &transport, "c");
+        assert!(matches!(unreachable, Err(Error::Timeout)), "unreachable");
         assert_eq!(*engines.seen.lock().unwrap(), ["a"], "only host a asked");
     }
 

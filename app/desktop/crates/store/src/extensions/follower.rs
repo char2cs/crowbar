@@ -6,12 +6,12 @@ use serde_json::json;
 use tokio::task::JoinHandle;
 
 use crate::error::{Error, Result};
+use crate::extensions::announcement::Announcement;
 use crate::extensions::change::Change;
 use crate::extensions::host_extensions::HostExtensions;
 use crate::extensions::next::Next;
 
 const SCOPE: &str = "spaces";
-const CHANGED: &str = "extension.changed";
 const RESYNC: &str = "resync";
 const RETRY: Duration = Duration::from_secs(3);
 
@@ -101,7 +101,7 @@ impl Follower {
         if resyncs(&frame) {
             return Next::Reopen;
         }
-        if let Some(change) = changed(frame) {
+        if let Some(change) = Announcement::change(text) {
             self.apply(change).await;
         }
         Next::Keep
@@ -122,63 +122,147 @@ fn resyncs(frame: &Frame) -> bool {
     matches!(frame, Frame::Closed { scope, reason, .. } if scope == SCOPE && reason == RESYNC)
 }
 
-fn changed(frame: Frame) -> Option<Change> {
-    match frame {
-        Frame::Signal {
-            kind,
-            data: Some(data),
-            ..
-        } if kind == CHANGED => serde_json::from_value(data).ok(),
-        _ => None,
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use std::time::Duration;
 
-    fn frame(text: &str) -> Frame {
-        Frame::decode(text).unwrap()
+    use daemonapi::{Client, Connection, FakeDaemon};
+    use protocol::{DaemonTransport, HostId};
+
+    use super::*;
+    use crate::extensions::peer::{Peer, pair};
+    use crate::extensions::scripted_dial::ScriptedDial;
+
+    const CONTRIBUTIONS: &str =
+        r#"{"extensions":[{"id":"git","name":"Git","uiDigest":"sha256:ab"}]}"#;
+    const REINSTALLED: &str =
+        r#"{"extensions":[{"id":"git","name":"Git","uiDigest":"sha256:cd"}]}"#;
+    const RECORDS: &str = r#"{"extensions":[],"safeMode":{"active":false,"blamed":[]}}"#;
+    const CHANGE: &str = concat!(
+        r#"{"t":"signal","scope":"spaces","kind":"extension.changed","#,
+        r#""data":{"id":"git","state":"installed","version":"1.0.0"}}"#,
+    );
+    const RESYNCED: &str = r#"{"t":"closed","scope":"spaces","reason":"resync"}"#;
+
+    fn serve(
+        daemon: &FakeDaemon,
+        contributions: &str,
+    ) {
+        daemon.ok("GET", "/v1/extensions/contributions", contributions);
+        daemon.ok("GET", "/v1/extensions", RECORDS);
+        daemon.ok("GET", "/v1/permissions", "[]");
+        daemon.ok("GET", "/v1/settings", "[]");
     }
 
-    #[test]
-    fn only_an_extension_change_with_its_cursor_and_id_is_a_change() {
-        let signal = |kind: &str, data: &str| {
-            frame(&format!(
-                r#"{{"t":"signal","scope":"spaces","kind":"{kind}","data":{data}}}"#
-            ))
-        };
-        let cases = [
-            (
-                signal(CHANGED, r#"{"cursor":4,"id":"git"}"#),
-                Some((4, "git")),
-            ),
-            (signal(CHANGED, r#"{"id":"git"}"#), None),
-            (
-                signal("decorations.changed", r#"{"cursor":4,"id":"git"}"#),
-                None,
-            ),
-            (
-                frame(r#"{"t":"signal","scope":"spaces","kind":"extension.changed"}"#),
-                None,
-            ),
-            (frame(r#"{"t":"ready","epoch":"e"}"#), None),
-        ];
-        for (frame, expected) in cases {
-            let heard = changed(frame).map(|change| (change.cursor, change.id));
-            assert_eq!(heard, expected.map(|(cursor, id)| (cursor, id.to_owned())));
+    async fn started(
+        connections: Vec<Connection>
+    ) -> (Arc<HostExtensions>, Arc<FakeDaemon>, JoinHandle<()>) {
+        let daemon = FakeDaemon::shared();
+        serve(&daemon, CONTRIBUTIONS);
+        let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
+        let client = Client::new(transport, HostId::new("lab").unwrap());
+        let extensions = Arc::new(HostExtensions::new(client));
+        let dial = Arc::new(ScriptedDial::of(connections));
+        let follower = Follower::new(Arc::clone(&extensions), dial);
+        let following = follower.start().await.unwrap();
+        (extensions, daemon, following)
+    }
+
+    async fn until_idle() {
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
+
+    async fn send_all(
+        peer: &Peer,
+        frames: [&str; 3],
+    ) {
+        for text in frames {
+            peer.frames.send(text.to_owned()).await.unwrap();
         }
+    }
+
+    fn digest(extensions: &HostExtensions) -> String {
+        extensions.entries().remove(0).ui_digest
+    }
+
+    fn contribution_reads(daemon: &FakeDaemon) -> usize {
+        daemon
+            .seen()
+            .iter()
+            .filter(|seen| seen.path == "/v1/extensions/contributions")
+            .count()
+    }
+
+    async fn assert_resubscribes(
+        peer: &mut Peer,
+        daemon: &FakeDaemon,
+    ) {
+        let subscribed = peer.requests.recv().await.unwrap();
+        assert!(subscribed.contains(r#""op":"sub""#), "{subscribed}");
+        until_idle().await;
+        assert_eq!(contribution_reads(daemon), 2);
     }
 
     #[test]
     fn only_a_resync_of_the_subscribed_scope_ends_the_stream() {
         let closed = |scope: &str, reason: &str| {
-            frame(&format!(
+            Frame::decode(&format!(
                 r#"{{"t":"closed","scope":"{scope}","reason":"{reason}"}}"#
             ))
+            .unwrap()
         };
-        assert!(resyncs(&closed(SCOPE, RESYNC)));
-        assert!(!resyncs(&closed(SCOPE, "gone")));
-        assert!(!resyncs(&closed("files", RESYNC)));
+        let cases = [
+            (SCOPE, RESYNC, true),
+            (SCOPE, "gone", false),
+            ("files", RESYNC, false),
+        ];
+        for (scope, reason, ends) in cases {
+            assert_eq!(resyncs(&closed(scope, reason)), ends, "{scope} {reason}");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_signal_refetches_that_extension_and_the_stream_stays_open() {
+        let (first, peer) = pair();
+        let (extensions, daemon, _following) = started(vec![first]).await;
+        assert_eq!(digest(&extensions), "sha256:ab");
+        serve(&daemon, REINSTALLED);
+        peer.frames.send(CHANGE.to_owned()).await.unwrap();
+        until_idle().await;
+        assert_eq!(digest(&extensions), "sha256:cd");
+        assert_eq!(contribution_reads(&daemon), 2);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_resync_reopens_the_stream_subscribes_again_and_reads_the_registry_again() {
+        let (first, peer) = pair();
+        let (second, mut second_peer) = pair();
+        let (extensions, daemon, _following) = started(vec![first, second]).await;
+        serve(&daemon, REINSTALLED);
+        peer.frames.send(RESYNCED.to_owned()).await.unwrap();
+        assert_resubscribes(&mut second_peer, &daemon).await;
+        assert_eq!(digest(&extensions), "sha256:cd");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_end_of_the_stream_reopens_it_and_subscribes_again() {
+        let (first, peer) = pair();
+        let (second, mut second_peer) = pair();
+        let (extensions, daemon, _following) = started(vec![first, second]).await;
+        serve(&daemon, REINSTALLED);
+        drop(peer);
+        assert_resubscribes(&mut second_peer, &daemon).await;
+        assert_eq!(digest(&extensions), "sha256:cd");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_bad_frame_is_skipped_and_the_next_signal_still_applies() {
+        let (first, peer) = pair();
+        let (extensions, daemon, _following) = started(vec![first]).await;
+        serve(&daemon, REINSTALLED);
+        send_all(&peer, ["not a frame", r#"{"t":"signal"}"#, CHANGE]).await;
+        until_idle().await;
+        assert_eq!(digest(&extensions), "sha256:cd");
+        assert_eq!(contribution_reads(&daemon), 2);
     }
 }

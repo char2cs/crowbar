@@ -47,7 +47,7 @@ impl HostExtensions {
         let reception = self.held().hear(change);
         match reception {
             Reception::Refetch(id) => self.refetch(&id).await,
-            Reception::Stale | Reception::Held => Ok(()),
+            Reception::Held => Ok(()),
         }
     }
 
@@ -114,7 +114,7 @@ mod tests {
     use super::*;
 
     const CONTRIBUTIONS: &str =
-        r#"{"cursor":5,"extensions":[{"id":"git","name":"Git","ideTabs":[{"id":"review"}]}]}"#;
+        r#"{"extensions":[{"id":"git","name":"Git","ideTabs":[{"id":"review"}]}]}"#;
     const RECORDS: &str = concat!(
         r#"{"extensions":["#,
         r#"{"id":"git","desired":"enabled","state":"running","version":"1.0.0"},"#,
@@ -157,21 +157,15 @@ mod tests {
 
     async fn hear_all(
         extensions: &HostExtensions,
-        cases: &[(u64, &str)],
+        cases: &[&str],
     ) {
-        for (cursor, id) in cases.iter().copied() {
-            extensions.hear(change(cursor, id)).await.unwrap();
+        for id in cases {
+            extensions.hear(change(id)).await.unwrap();
         }
     }
 
-    fn change(
-        cursor: u64,
-        id: &str,
-    ) -> Change {
-        Change {
-            cursor,
-            id: id.to_owned(),
-        }
+    fn change(id: &str) -> Change {
+        Change { id: id.to_owned() }
     }
 
     async fn run_all(
@@ -220,13 +214,14 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_newer_change_refetches_and_an_older_or_repeated_one_does_not() {
+    async fn every_change_refetches_the_registry() {
         let (extensions, daemon) = connected().await;
-        let fresh = r#"{"cursor":6,"extensions":[{"id":"git","name":"Git 2"},{"id":"dw","name":"Workflows"}]}"#;
+        let fresh =
+            r#"{"extensions":[{"id":"git","name":"Git 2"},{"id":"dw","name":"Workflows"}]}"#;
         daemon.ok("GET", "/v1/extensions/contributions", fresh);
-        let cases = [(6, "git"), (6, "git"), (4, "git")];
+        let cases = ["git", "git", "git"];
         hear_all(&extensions, &cases).await;
-        assert_eq!(reads_of(&daemon, "/v1/extensions/contributions"), 2);
+        assert_eq!(reads_of(&daemon, "/v1/extensions/contributions"), 4);
         assert_eq!(row(&extensions, "git").name, "Git 2");
         assert_eq!(
             row(&extensions, "dw").name,
@@ -241,24 +236,16 @@ mod tests {
         daemon.ok(
             "GET",
             "/v1/extensions/contributions",
-            r#"{"cursor":6,"extensions":[]}"#,
+            r#"{"extensions":[]}"#,
         );
-        let change = Change {
-            cursor: 6,
-            id: "git".to_owned(),
-        };
-        extensions.hear(change).await.unwrap();
+        extensions.hear(change("git")).await.unwrap();
         assert_eq!(extensions.entries().len(), 0);
     }
 
     #[tokio::test]
     async fn changes_heard_before_the_first_read_apply_after_it() {
         let (extensions, daemon) = rig();
-        let early = Change {
-            cursor: 9,
-            id: "git".to_owned(),
-        };
-        extensions.hear(early).await.unwrap();
+        extensions.hear(change("git")).await.unwrap();
         assert_eq!(reads_of(&daemon, "/v1/extensions"), 0);
         extensions.connect().await.unwrap();
         assert_eq!(reads_of(&daemon, "/v1/extensions/contributions"), 2);
@@ -284,9 +271,9 @@ mod tests {
         daemon.ok(
             "GET",
             "/v1/extensions/contributions",
-            r#"{"cursor":6,"extensions":[]}"#,
+            r#"{"extensions":[]}"#,
         );
-        extensions.hear(change(6, "git")).await.unwrap();
+        extensions.hear(change("git")).await.unwrap();
         let dw = row(&extensions, "dw");
         assert!(dw.enabled());
         assert_eq!(dw.grants.len(), 1);

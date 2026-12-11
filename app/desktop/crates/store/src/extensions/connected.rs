@@ -52,7 +52,7 @@ mod tests {
     use crate::extensions::peer::pair;
     use crate::extensions::scripted_dial::ScriptedDial;
 
-    const CONTRIBUTIONS: &str = r#"{"cursor":1,"extensions":[]}"#;
+    const CONTRIBUTIONS: &str = r#"{"extensions":[]}"#;
     const RECORDS: &str = r#"{"extensions":[],"safeMode":{"active":false,"blamed":[]}}"#;
 
     #[tokio::test]

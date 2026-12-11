@@ -14,7 +14,7 @@ impl UiDigests for Unrecorded {
         _owner: (HostId, ExtensionId),
         found: Found,
     ) {
-        found(self.answer.clone());
+        found(Ok(self.answer.clone()));
     }
 }
 
