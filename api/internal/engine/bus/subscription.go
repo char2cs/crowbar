@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
 	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 const catchUpRetry = time.Second
@@ -61,17 +62,23 @@ func (s *subscription) pump(
 	ctx context.Context,
 ) error {
 	for {
-		if err := s.catchUp(ctx); err != nil {
-			if waitErr := s.retryLater(ctx, err); waitErr != nil {
-				return waitErr
-			}
-			continue
-		}
-		err := s.follow(ctx)
+		err := s.cycle(ctx)
 		if !errors.Is(err, fanout.ErrResync) {
 			return err
 		}
 	}
+}
+
+func (s *subscription) cycle(
+	ctx context.Context,
+) error {
+	if err := s.catchUp(ctx); err != nil {
+		if waitErr := s.retryLater(ctx, err); waitErr != nil {
+			return waitErr
+		}
+		return fanout.ErrResync
+	}
+	return s.follow(ctx)
 }
 
 func (s *subscription) retryLater(
@@ -122,7 +129,7 @@ func (s *subscription) catchUpSource(
 }
 
 func (s *subscription) submitRows(
-	rows []buslog.Fact,
+	rows []port.Fact,
 ) error {
 	for _, row := range rows {
 		fact, _, err := decodeFact(row.Payload)

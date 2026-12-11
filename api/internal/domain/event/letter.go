@@ -1,4 +1,4 @@
-package deadletter
+package event
 
 import "time"
 

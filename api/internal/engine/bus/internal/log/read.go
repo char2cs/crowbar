@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 func (l *Log) Read(
@@ -14,7 +16,7 @@ func (l *Log) Read(
 	err error,
 ) {
 	facts, err := l.facts.ReadFrom(ctx, query.Source, query.After, query.Limit)
-	if errors.Is(err, ErrBehindRetention) {
+	if errors.Is(err, port.ErrBehindRetention) {
 		return l.resync(ctx, query.Source, query.After)
 	}
 	if err != nil {

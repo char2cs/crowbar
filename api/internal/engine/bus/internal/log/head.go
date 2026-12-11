@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 const headPage = 1000
@@ -46,7 +48,7 @@ func (l *Log) floor(
 		mid := low + (high-low)>>1
 		_, err = l.facts.ReadFrom(ctx, source, mid, 1)
 		switch {
-		case errors.Is(err, ErrBehindRetention):
+		case errors.Is(err, port.ErrBehindRetention):
 			low = mid
 		case err != nil:
 			return 0, fmt.Errorf("log: floor: %s: %w", source, err)

@@ -3,6 +3,8 @@ package deadletter
 import (
 	"context"
 	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 type Deadletter struct {
@@ -19,9 +21,9 @@ func New(
 
 func (d *Deadletter) Record(
 	ctx context.Context,
-	letter Letter,
+	letter port.Letter,
 ) error {
-	if !letter.complete() {
+	if !complete(letter) {
 		return fmt.Errorf("deadletter: record %s/%s/%d: %w", letter.Subscriber, letter.Source, letter.Seq, ErrInvalid)
 	}
 	letter.Created = d.clock.Now()
@@ -35,7 +37,7 @@ func (d *Deadletter) List(
 	ctx context.Context,
 	subscriber string,
 ) (
-	letters []Letter,
+	letters []port.Letter,
 	err error,
 ) {
 	letters, err = d.store.List(ctx, subscriber)
@@ -57,7 +59,9 @@ func (d *Deadletter) Drop(
 	return nil
 }
 
-func (l Letter) complete() bool {
+func complete(
+	l port.Letter,
+) bool {
 	hasOwner := l.Subscriber != "" && l.Source != ""
 	hasHistory := l.Attempts > 0 && l.Reason != ""
 	return hasOwner && hasHistory

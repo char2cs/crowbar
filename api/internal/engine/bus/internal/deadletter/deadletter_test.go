@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/deadletter"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
 const (
@@ -33,26 +34,26 @@ type rowKey struct {
 }
 
 type memoryStore struct {
-	rows    map[rowKey]deadletter.Letter
+	rows    map[rowKey]port.Letter
 	failPut bool
 	failGet bool
 	failDel bool
 }
 
 func bySeq(
-	a deadletter.Letter,
-	b deadletter.Letter,
+	a port.Letter,
+	b port.Letter,
 ) int {
 	return int(a.Seq - b.Seq)
 }
 
 func newMemoryStore() *memoryStore {
-	return &memoryStore{rows: map[rowKey]deadletter.Letter{}}
+	return &memoryStore{rows: map[rowKey]port.Letter{}}
 }
 
 func (s *memoryStore) Put(
 	_ context.Context,
-	letter deadletter.Letter,
+	letter port.Letter,
 ) error {
 	if s.failPut {
 		return errStore
@@ -65,7 +66,7 @@ func (s *memoryStore) List(
 	_ context.Context,
 	subscriber string,
 ) (
-	letters []deadletter.Letter,
+	letters []port.Letter,
 	err error,
 ) {
 	if s.failGet {
@@ -96,8 +97,8 @@ func (s *memoryStore) Delete(
 func sample(
 	subscriber string,
 	seq int64,
-) deadletter.Letter {
-	return deadletter.Letter{
+) port.Letter {
+	return port.Letter{
 		Subscriber: subscriber,
 		Target:     "folder-1",
 		Source:     sourceName,
@@ -119,18 +120,18 @@ func TestRecordStoresReasonAttemptsAndTime(t *testing.T) {
 	require.NoError(t, err)
 	want := sample(subscriberA, 7)
 	want.Created = at
-	require.Equal(t, []deadletter.Letter{want}, got)
+	require.Equal(t, []port.Letter{want}, got)
 }
 
 func TestRecordRejectsIncompleteLetters(t *testing.T) {
 	tests := []struct {
 		name   string
-		mutate func(l *deadletter.Letter)
+		mutate func(l *port.Letter)
 	}{
-		{"no subscriber", func(l *deadletter.Letter) { l.Subscriber = "" }},
-		{"no source", func(l *deadletter.Letter) { l.Source = "" }},
-		{"no attempts", func(l *deadletter.Letter) { l.Attempts = 0 }},
-		{"no reason", func(l *deadletter.Letter) { l.Reason = "" }},
+		{"no subscriber", func(l *port.Letter) { l.Subscriber = "" }},
+		{"no source", func(l *port.Letter) { l.Source = "" }},
+		{"no attempts", func(l *port.Letter) { l.Attempts = 0 }},
+		{"no reason", func(l *port.Letter) { l.Reason = "" }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
