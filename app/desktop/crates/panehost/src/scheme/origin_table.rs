@@ -42,20 +42,9 @@ impl OriginTable {
 #[cfg(test)]
 mod tests {
     use protocol::{ExtensionId, HostId, PaneId, PaneOrigin};
-    use webview::ParentWindow;
 
     use super::*;
-    use crate::test_support::blank_config;
-
-    fn view_ids(count: usize) -> Vec<webview::Id> {
-        let host = webview::Host::with_platform(std::rc::Rc::new(webview::MockPlatform::default()));
-        (0..count)
-            .map(|_| {
-                let config = blank_config(webview::Kind::Core);
-                host.create_in(ParentWindow::X11(1), config).unwrap().id()
-            })
-            .collect()
-    }
+    use crate::test_support::view_ids;
 
     fn view_id() -> webview::Id {
         view_ids(1)[0]

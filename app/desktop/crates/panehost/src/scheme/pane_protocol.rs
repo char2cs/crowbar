@@ -3,8 +3,6 @@ use std::sync::Arc;
 use protocol::{DaemonRequest, DaemonTransport, RelayScope};
 use webview::{ProtocolHandler, ProtocolRequest, ProtocolResponder};
 
-use crate::scheme::status;
-
 use crate::catalog::PaneBundles;
 use crate::scheme::access::authorized::Authorized;
 use crate::scheme::access::cross_host;
@@ -18,6 +16,7 @@ use crate::scheme::menu::pane_menus::PaneMenus;
 use crate::scheme::origin_table::OriginTable;
 use crate::scheme::pane_tables::PaneTables;
 use crate::scheme::route::{Route, parse};
+use crate::scheme::status;
 
 pub struct PaneProtocol {
     scheme: String,
@@ -83,8 +82,10 @@ impl PaneProtocol {
                 }),
             ),
             Route::Relay { host } => {
-                let scope = RelayScope::new(host, assignment.pane, assignment.origin);
-                self.relay(scope, respond);
+                self.relay(
+                    RelayScope::new(host, assignment.pane, assignment.origin),
+                    respond,
+                );
             },
             Route::Menu => menu_route::ask(&self.menus, (assignment, request), respond),
             Route::DroppedFile => {
@@ -173,20 +174,19 @@ impl ProtocolHandler for PaneProtocol {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Mutex;
-    use std::sync::mpsc;
+    use std::sync::{Mutex, mpsc};
 
     use protocol::{
         DaemonResponse, Error as TransportError, ExtensionId, HostId, PaneId, PaneOrigin,
         RelayEndpoint, RelayScope,
     };
-    use webview::{ParentWindow, ProtocolResponse};
+    use webview::ProtocolResponse;
 
     use super::*;
     use crate::catalog::{BundleAsset, BundleSource};
     use crate::scheme::forwarding::CONTENT_TYPE;
     use crate::scheme::origin_table::assignment::Assignment;
-    use crate::test_support::blank_config;
+    use crate::test_support::view_ids;
 
     struct Recording {
         seen: Mutex<Vec<DaemonRequest>>,
@@ -227,15 +227,6 @@ mod tests {
                 bytes: b"<p>".to_vec(),
             })
         }
-    }
-
-    fn view_ids(count: usize) -> Vec<webview::Id> {
-        let host = webview::Host::with_platform(std::rc::Rc::new(webview::MockPlatform::default()));
-        let view = |_| {
-            let config = blank_config(webview::Kind::Core);
-            host.create_in(ParentWindow::X11(1), config).unwrap().id()
-        };
-        (0..count).map(view).collect()
     }
 
     struct Fixture {
