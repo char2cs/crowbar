@@ -23,26 +23,5 @@ pub(crate) struct FolderRecord {
     pub(crate) for_thread: String,
     pub(crate) detached: bool,
     pub(crate) rev: u64,
-    pub(crate) enabled: bool,
     pub(crate) write_deny: WriteDeny,
-}
-
-#[cfg(test)]
-mod tests {
-    use serde_json::json;
-
-    use super::*;
-
-    #[test]
-    fn the_owner_flag_is_held_as_the_engine_sent_it() {
-        let cases = [
-            (json!({"id": "f", "enabled": false}), false),
-            (json!({"id": "f", "enabled": true}), true),
-            (json!({"id": "f"}), false),
-        ];
-        for (data, expected) in cases {
-            let folder: FolderRecord = serde_json::from_value(data).unwrap();
-            assert_eq!(folder.enabled, expected);
-        }
-    }
 }

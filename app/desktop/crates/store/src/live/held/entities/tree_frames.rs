@@ -124,7 +124,7 @@ mod tests {
             "id": "f", "spaceId": "s", "owner": "git", "ownerKey": "repo:/r", "path": "/r",
             "style": {"icon": "x", "titleFrom": "label", "font": "mono", "label": "L", "subtext": "S", "view": "v"},
             "state": {"kind": "busy", "operation": "op"},
-            "forThread": "t", "rev": 3, "enabled": false,
+            "forThread": "t", "rev": 3,
             "writeDeny": {"denied": true, "reason": "locked"}
         });
         store.apply(tree_row("folder", "f", folder));
@@ -181,16 +181,11 @@ mod tests {
             folder.for_thread.as_str(),
         );
         assert_eq!(own, ("repo:/r", "op", "t"));
-        let rules = (
-            folder.rev,
-            folder.enabled,
-            folder.write_deny.reason.as_str(),
-        );
-        assert_eq!(rules, (3, false, "locked"));
+        let rules = (folder.rev, folder.write_deny.reason.as_str());
+        assert_eq!(rules, (3, "locked"));
         let thread = store.threads.get("t").unwrap();
         assert_eq!(thread.parent_thread_id, "p");
         assert_eq!(thread.order, 2);
-        assert!(!store.folders.get("old").unwrap().enabled);
     }
 
     #[test]
