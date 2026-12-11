@@ -6,24 +6,28 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 func TestContributionsCarryTheStreamCursor(t *testing.T) {
 	tests := []struct {
 		name     string
-		snapshot registry.Snapshot
+		snapshot model.ContributionsView
 		want     []string
 	}{
 		{
 			name:     "empty registry still answers a cursor",
-			snapshot: registry.Snapshot{Revision: 9},
+			snapshot: model.ContributionsView{Cursor: 9, Extensions: []model.ExtensionContributionsView{}},
 			want:     []string{`"cursor":9`, `"extensions":[]`},
 		},
 		{
-			name:     "entry carries name, digest and its surfaces",
+			name:     "entry carries camelCase surfaces",
 			snapshot: gitSnapshot(),
-			want:     []string{`"cursor":3`, `"id":"git"`, `"name":"Git"`, `"uiDigest":"abc"`, `"slots":["git.badge"]`},
+			want: []string{
+				`"cursor":3`, `"id":"git"`, `"name":"Git"`, `"uiDigest":"abc"`, `"slots":["git.badge"]`,
+				`"ideTabs":[{"id":"tab","title":"Git","icon":"","entry":"e.html","when":""}]`,
+				`"confirmLabel":"Go"`,
+			},
 		},
 	}
 	for _, tt := range tests {
@@ -39,10 +43,12 @@ func TestContributionsCarryTheStreamCursor(t *testing.T) {
 	}
 }
 
-func gitSnapshot() registry.Snapshot {
-	entry := registry.Entry{ID: "git", Name: "Git", UIDigest: "abc"}
-	entry.Contributions.Slots = []string{"git.badge"}
-	return registry.Snapshot{Revision: 3, Entries: []registry.Entry{entry}}
+func gitSnapshot() model.ContributionsView {
+	return model.ContributionsView{Cursor: 3, Extensions: []model.ExtensionContributionsView{{
+		ID: "git", Name: "Git", UIDigest: "abc", Slots: []string{"git.badge"},
+		IDETabs: []model.ContributionIDETab{{ID: "tab", Title: "Git", Entry: "e.html"}},
+		Actions: []model.ContributionAction{{ID: "a", Confirm: &model.ContributionConfirm{ConfirmLabel: "Go"}}},
+	}}}
 }
 
 func requireContainsAll(

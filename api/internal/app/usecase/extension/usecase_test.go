@@ -75,7 +75,7 @@ func (f *fakeLife) List(
 type fakeReads struct{}
 
 func (fakeReads) Contributions() registry.Snapshot {
-	return registry.Snapshot{Revision: 7}
+	return registry.Snapshot{Revision: 7, Entries: []registry.Entry{{ID: "bare", UIDigest: "d"}, richEntry()}}
 }
 
 func (fakeReads) Catalogue() registry.Catalogue {

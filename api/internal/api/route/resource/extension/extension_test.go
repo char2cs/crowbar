@@ -82,10 +82,10 @@ func (f *fakePower) Restart(
 }
 
 type fakeReader struct {
-	snapshot registry.Snapshot
+	snapshot model.ContributionsView
 }
 
-func (f fakeReader) Contributions() registry.Snapshot {
+func (f fakeReader) Contributions() model.ContributionsView {
 	return f.snapshot
 }
 

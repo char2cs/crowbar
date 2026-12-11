@@ -8,12 +8,12 @@ func New(
 	installer Installer,
 	switcher Switcher,
 	records Records,
-	reader Reader,
+	source Source,
 ) (
 	installs Installs,
 	power Power,
 	reads Reader,
 ) {
 	held := &usecase{installer: installer, switcher: switcher, records: records}
-	return held, held, reader
+	return held, held, sourceReads{source: source}
 }
