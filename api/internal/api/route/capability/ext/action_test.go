@@ -1,0 +1,61 @@
+package ext_test
+
+import (
+	"errors"
+	"net/http"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+)
+
+func TestActionRunsAndAnswersOnTheSameResponse(t *testing.T) {
+	h := newHarness(t)
+	h.actions.result = extui.ActionResult{Value: `{"ok":true}`}
+	body := `{"id":"git.diff","values":{"path":"a.go"},"origin":"user","spaceId":"s1","folderId":"f1","threadId":"t1"}`
+	rec := h.send(t, http.MethodPost, "/ext/git/action", body)
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Contains(t, rec.Body.String(), `"value":"{\"ok\":true}"`)
+	require.Equal(t, extui.ActionRequest{
+		Extension: "git",
+		Action:    "git.diff",
+		Values:    `{"path":"a.go"}`,
+		Caller:    extui.Caller{Kind: extui.CallerDirect},
+		SpaceID:   "s1",
+		FolderID:  "f1",
+		ThreadID:  "t1",
+	}, h.actions.got)
+}
+
+func TestActionFailuresMapToProblems(t *testing.T) {
+	tests := []struct {
+		name       string
+		target     string
+		body       string
+		err        error
+		wantStatus int
+		wantBody   string
+		wantCalls  int
+	}{
+		{name: "bad extension id", target: "/ext/Bad_Id/action", body: `{"id":"a","origin":"user"}`, wantStatus: http.StatusBadRequest, wantBody: "extension id"},
+		{name: "malformed body", target: "/ext/git/action", body: `{`, wantStatus: http.StatusBadRequest, wantBody: "action body must be"},
+		{name: "missing action id", target: "/ext/git/action", body: `{"origin":"user"}`, wantStatus: http.StatusBadRequest, wantBody: "action id is required"},
+		{name: "missing origin", target: "/ext/git/action", body: `{"id":"a"}`, wantStatus: http.StatusBadRequest, wantBody: "must be page or user"},
+		{name: "foreign page", target: "/ext/git/action", body: `{"id":"a","origin":"page"}`, err: problem.New(problem.Forbidden, "page of x may not call actions of git"), wantStatus: http.StatusForbidden, wantBody: "may not call", wantCalls: 1},
+		{name: "needs approval", target: "/ext/git/action", body: `{"id":"a","origin":"user"}`, err: problem.New(problem.Forbidden, "Git needs approval in Settings › Extensions"), wantStatus: http.StatusForbidden, wantBody: "needs approval in Settings", wantCalls: 1},
+		{name: "extension off", target: "/ext/git/action", body: `{"id":"a","origin":"user"}`, err: problem.New(problem.Conflict, "Git is off"), wantStatus: http.StatusConflict, wantBody: "Git is off", wantCalls: 1},
+		{name: "unexpected failure", target: "/ext/git/action", body: `{"id":"a","origin":"user"}`, err: errors.New("boom"), wantStatus: http.StatusInternalServerError, wantCalls: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h := newHarness(t)
+			h.actions.err = tt.err
+			rec := h.send(t, http.MethodPost, tt.target, tt.body)
+			require.Equal(t, tt.wantStatus, rec.Code)
+			require.Contains(t, rec.Body.String(), tt.wantBody)
+			require.Equal(t, tt.wantCalls, h.actions.calls)
+		})
+	}
+}
