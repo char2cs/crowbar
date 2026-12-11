@@ -3,7 +3,7 @@ package thread
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 type Prompts interface {
@@ -11,7 +11,7 @@ type Prompts interface {
 		ctx context.Context,
 		req SendRequest,
 	) (
-		submission agent.PromptSubmission,
+		submission model.ThreadPromptSubmissionView,
 		err error,
 	)
 	Retract(
@@ -19,7 +19,7 @@ type Prompts interface {
 		id string,
 		requestID string,
 	) (
-		result agent.RetractResult,
+		result model.ThreadRetractView,
 		err error,
 	)
 }

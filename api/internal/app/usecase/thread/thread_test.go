@@ -64,6 +64,9 @@ type fakeAgent struct {
 	telemetry agent.Telemetry
 	found     bool
 	retryOf   string
+	selection *agent.ChatSelection
+	retracted agent.RetractResult
+	terminal  string
 }
 
 func (f *fakeAgent) record(
@@ -169,13 +172,14 @@ func (f *fakeAgent) Send(
 	text string,
 	requestID string,
 	provider string,
-	_ *agent.ChatSelection,
+	selection *agent.ChatSelection,
 ) (
 	agent.PromptSubmission,
 	error,
 ) {
 	f.retryOf = domain.PromptRetryOf(ctx)
-	return agent.PromptSubmission{RunnerID: f.runner}, f.record("send %s %s %s %s", threadID, text, requestID, provider)
+	f.selection = selection
+	return agent.PromptSubmission{RunnerID: f.runner, TerminalSessionID: f.terminal}, f.record("send %s %s %s %s", threadID, text, requestID, provider)
 }
 
 func (f *fakeAgent) Retract(
@@ -186,7 +190,7 @@ func (f *fakeAgent) Retract(
 	agent.RetractResult,
 	error,
 ) {
-	return agent.RetractResult{}, f.record("retract %s %s", threadID, requestID)
+	return f.retracted, f.record("retract %s %s", threadID, requestID)
 }
 
 func (f *fakeAgent) Answer(
