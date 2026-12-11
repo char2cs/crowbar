@@ -51,6 +51,14 @@ pub(crate) fn repo_mark_view(
     typed_mark(mark, (px(SPACE_TILE), SMALL_TYPE), palette)
 }
 
+fn built_in(name: &str) -> Option<IconName> {
+    IconName::ALL.iter().copied().find(|icon| {
+        std::path::Path::new(icon.path())
+            .file_stem()
+            .is_some_and(|stem| stem == name)
+    })
+}
+
 fn typed_mark(
     mark: &Mark,
     (size, types): (Pixels, TypeSizes),
@@ -78,6 +86,13 @@ fn typed_mark(
             .into_any_element(),
         Mark::Image(path) => frame
             .child(Logo::new(path).size(size).rounded(radius::MD))
+            .into_any_element(),
+        Mark::Icon(name) => frame
+            .child(
+                Icon::new(built_in(name).unwrap_or(IconName::Books))
+                    .size(px(glyph_size))
+                    .color(palette.foreground()),
+            )
             .into_any_element(),
         Mark::Fallback => frame
             .child(
@@ -121,6 +136,7 @@ mod tests {
             },
             Mark::Emoji("x".into()),
             Mark::Image(PathBuf::from("/nonexistent.png")),
+            Mark::Icon("git-branch".into()),
             Mark::Fallback,
         ];
         for mark in marks {

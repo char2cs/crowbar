@@ -20,7 +20,10 @@ pub(crate) fn of(
     if icon.starts_with(IMAGE_PREFIX) {
         return Some(image_of(folder, icons));
     }
-    (!is_icon_name(icon)).then(|| Mark::Emoji(icon.to_owned()))
+    if is_icon_name(icon) {
+        return Some(Mark::Icon(icon.to_owned()));
+    }
+    Some(Mark::Emoji(icon.to_owned()))
 }
 
 fn letter_of(folder: &FolderRecord) -> Mark {
@@ -70,7 +73,7 @@ mod tests {
     }
 
     #[test]
-    fn an_icon_maps_to_a_letter_tile_an_emoji_or_nothing() {
+    fn an_icon_maps_to_a_letter_tile_an_emoji_a_built_in_icon_or_nothing() {
         let icons = IconCache::default();
         let cases = [
             (
@@ -96,7 +99,7 @@ mod tests {
             (
                 "a built-in icon name",
                 ("git-branch", "x", Level::Top),
-                None,
+                Some(Mark::Icon("git-branch".into())),
             ),
             (
                 "an image not downloaded yet",
