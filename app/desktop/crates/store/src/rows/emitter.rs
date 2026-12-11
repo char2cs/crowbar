@@ -282,12 +282,8 @@ mod tests {
                 ("blank", RowKind::Chat, 2, UNTITLED_CHAT),
             ]
         );
-        let folder = (rows[0].nesting, rows[0].worktree);
-        assert_eq!(
-            folder,
-            (Nesting::Parent, Worktree::Owned),
-            "a repo folder forks"
-        );
+        let forks = (rows[0].nesting, rows[0].worktree);
+        assert_eq!(forks, (Nesting::Parent, Worktree::Owned), "forks");
         assert_eq!(rows[1].activity, Activity::Idle);
         assert_eq!(rows[2].titling, Titling::Provisional);
         assert_eq!(rows[2].pending_move.as_deref(), Some("feat"));

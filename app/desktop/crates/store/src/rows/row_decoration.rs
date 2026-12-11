@@ -33,17 +33,17 @@ fn items_on(
         .iter()
         .flat_map(|target| decor.items(target, surface))
         .filter(|decoration| decoration.kind == kind)
-        .filter_map(item_of)
+        .filter_map(|decoration| item_of(&decoration))
         .collect()
 }
 
-fn item_of(decoration: Decoration) -> Option<Item> {
+fn item_of(decoration: &Decoration) -> Option<Item> {
     let case = match decoration.kind {
         DecorationKind::Subtitle => "subtitle",
         DecorationKind::Badge => "badge",
         DecorationKind::Chip | DecorationKind::Notice | DecorationKind::Actions => return None,
     };
-    serde_json::from_value(json!({ case: decoration.data })).ok()
+    serde_json::from_value(json!({ case: &decoration.data })).ok()
 }
 
 fn priority_of(item: &Item) -> i32 {
@@ -64,26 +64,40 @@ fn badge_of(item: Item) -> Option<Badge> {
 mod tests {
     use std::collections::BTreeSet;
 
+    use serde_json::{Value, json};
     use sidebar::RowKind;
 
     use super::*;
     use crate::live::IconCache;
     use crate::slots::{SlotStore, SnapshotView, TargetKind};
 
-    const SNAPSHOT: &str = r#"{"revision":1,"entries":[
-        {"owner":"git","targetKind":"folder","targetId":"f","surface":"row.subtitle","items":[
-            {"kind":"subtitle","data":{"segments":[{"text":"late","tone":"muted","mono":false}],"priority":5}},
-            {"kind":"subtitle","data":{"segments":[{"text":"early","tone":"muted","mono":true}],"priority":1}}]},
-        {"owner":"git","targetKind":"folder","targetId":"f","surface":"row.badges","items":[
-            {"kind":"badge","data":{"icon":"lock","tone":"warning","lead":true,"compact":false}},
-            {"kind":"badge","data":{"text":"M","tone":"positive","lead":false,"compact":true}},
-            {"kind":"badge","data":{"tone":"loud","lead":false,"compact":false}}]}]}"#;
+    fn snapshot() -> SnapshotView {
+        let subtitle = |text: &str, mono: bool, priority: i32| {
+            let segment = json!({"text": text, "tone": "muted", "mono": mono});
+            json!({"kind": "subtitle", "data": {"segments": [segment], "priority": priority}})
+        };
+        let badge = |data: Value| json!({"kind": "badge", "data": data});
+        let entry = |surface: &str, items: Vec<Value>| {
+            json!({"owner": "git", "targetKind": "folder", "targetId": "f",
+                "surface": surface, "items": items})
+        };
+        let lock = json!({"icon": "lock", "tone": "warning", "lead": true, "compact": false});
+        let count = json!({"text": "M", "tone": "positive", "lead": false, "compact": true});
+        let loud = json!({"tone": "loud", "lead": false, "compact": false});
+        let entries = [
+            entry(
+                "row.subtitle",
+                vec![subtitle("late", false, 5), subtitle("early", true, 1)],
+            ),
+            entry("row.badges", vec![badge(lock), badge(count), badge(loud)]),
+        ];
+        serde_json::from_value(json!({"revision": 1, "entries": entries})).unwrap()
+    }
 
     fn decorated(targets: &[Target]) -> Row {
         let slots = SlotStore::default();
         slots.open_space("p");
-        let snapshot: SnapshotView = serde_json::from_str(SNAPSHOT).unwrap();
-        slots.load("p", snapshot);
+        slots.load("p", snapshot());
         let icons = IconCache::default();
         let decor = Decor::new(("p", &slots, &icons), BTreeSet::new());
         let mut row = Row::new("f", RowKind::Folder, 0, "f");
@@ -106,7 +120,7 @@ mod tests {
     fn a_target_nothing_was_pushed_to_leaves_the_row_plain() {
         let row = decorated(&[Target::new(TargetKind::Thread, "t")]);
         assert!(row.subtitle.is_empty());
-        assert!(row.badges.is_empty());
+        assert_eq!(row.badges, []);
         assert!(!row.has_lead_badge());
     }
 }

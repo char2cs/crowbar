@@ -392,26 +392,29 @@ mod tests {
         assert!(!drawn_from_legacy(&store, "p"));
     }
 
-    fn an_owned_row_wears_its_style_its_owner_and_the_decorations_pushed_to_it() {
-        let mut frames = worktree_and_threads();
-        frames.push(Frame::Entity {
-            scope: "space:p".into(),
-            kind: "folder".into(),
-            id: "repo".into(),
-            v: 2,
-            data: Some(
-                json!({"id": "repo", "spaceId": "p", "forThread": "main", "owner": "git",
-                "style": {"titleFrom": "label", "label": "crowbar", "font": "mono",
-                    "icon": "🦀", "view": "tree"}}),
-            ),
-            gone: false,
-        });
+    fn git_repo_frame() -> Frame {
+        let style = json!({"titleFrom": "label", "label": "crowbar", "font": "mono",
+            "icon": "🦀", "view": "tree"});
+        let folder = json!({"id": "repo", "spaceId": "p", "forThread": "main",
+            "owner": "git", "style": style});
+        tree_row("folder", "repo", folder)
+    }
+
+    fn lock_badge_slots() -> SlotStore {
+        let badge = json!({"icon": "lock", "tone": "warning", "lead": true, "compact": false});
+        let entry = json!({"owner": "git", "targetKind": "folder", "targetId": "wt",
+            "surface": "row.badges", "items": [{"kind": "badge", "data": badge}]});
+        let snapshot = json!({"revision": 1, "entries": [entry]});
         let slots = SlotStore::default();
         slots.open_space("p");
-        let snapshot = r#"{"revision":1,"entries":[
-            {"owner":"git","targetKind":"folder","targetId":"wt","surface":"row.badges","items":[
-                {"kind":"badge","data":{"icon":"lock","tone":"warning","lead":true,"compact":false}}]}]}"#;
-        slots.load("p", serde_json::from_str(snapshot).unwrap());
+        slots.load("p", serde_json::from_value(snapshot).unwrap());
+        slots
+    }
+
+    fn an_owned_row_wears_its_style_its_owner_and_the_decorations_pushed_to_it() {
+        let mut frames = worktree_and_threads();
+        frames.push(git_repo_frame());
+        let slots = lock_badge_slots();
         let icons = IconCache::default();
         let off = BTreeSet::from(["git".to_owned()]);
         let decor = Decor::new(("p", &slots, &icons), off);

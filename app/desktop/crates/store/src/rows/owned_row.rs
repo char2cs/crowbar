@@ -7,7 +7,7 @@ use crate::live::FolderStateKind;
 use crate::live::PendingRow;
 use crate::rows::decor::Decor;
 use crate::rows::emitter::Emitter;
-use crate::rows::folder_mark;
+use crate::rows::folder_mark::{self, Level};
 use crate::rows::look::{activity_of, title_of, titling_of};
 use crate::slots::{Target, TargetKind};
 
@@ -55,13 +55,10 @@ impl Emitter<'_> {
         self.decorated(row, &targets);
         let owner = folder.owner.as_str();
         let owned = !owner.is_empty() && owner != USER_OWNER;
-        let nested = self
-            .store
-            .folders
-            .get(&folder.parent_id)
-            .is_some_and(|parent| parent.owner == folder.owner);
+        let parent = self.store.folders.get(&folder.parent_id);
+        let level = Level::under(folder, parent);
         row.owner = owned.then(|| owner.to_owned());
-        row.mark = folder_mark::of(folder, nested, decor.icons);
+        row.mark = folder_mark::of(folder, level, decor.icons);
         row.greyed = owned && !folder.style.view.is_empty() && decor.is_off(owner);
         if row.kind == RowKind::Folder {
             row.font = Font::parse(&folder.style.font);
@@ -72,26 +69,43 @@ impl Emitter<'_> {
     }
 }
 
+struct Line<'a> {
+    text: &'a str,
+    mono: bool,
+}
+
+impl Line<'_> {
+    fn item(&self) -> Item {
+        let segment = Segment {
+            text: self.text.to_owned(),
+            tone: Tone::Muted,
+            mono: self.mono,
+        };
+        Item::Subtitle {
+            segments: vec![segment],
+            priority: 0,
+        }
+    }
+}
+
 fn styled_subtitle(
     folder: &FolderRecord,
     headline: &str,
 ) -> Subtitle {
     let lines = [
-        (folder.style.label.as_str(), true),
-        (folder.style.subtext.as_str(), false),
+        Line {
+            text: &folder.style.label,
+            mono: true,
+        },
+        Line {
+            text: &folder.style.subtext,
+            mono: false,
+        },
     ];
-    let items: Vec<Item> = lines
-        .into_iter()
-        .filter(|(text, _)| !text.is_empty() && *text != headline)
-        .map(|(text, mono)| Item::Subtitle {
-            segments: vec![Segment {
-                text: text.to_owned(),
-                tone: Tone::Muted,
-                mono,
-            }],
-            priority: 0,
-        })
-        .collect();
+    let shown = lines
+        .iter()
+        .filter(|line| !line.text.is_empty() && line.text != headline);
+    let items: Vec<Item> = shown.map(Line::item).collect();
     Subtitle::from_items(&items)
 }
 

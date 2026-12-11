@@ -4,17 +4,35 @@ use crate::live::FolderRecord;
 use crate::live::IconCache;
 use crate::rows::owned_row::label_of;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Level {
+    Top,
+    Nested,
+}
+
+impl Level {
+    pub(crate) fn under(
+        folder: &FolderRecord,
+        parent: Option<&FolderRecord>,
+    ) -> Self {
+        if parent.is_some_and(|parent| parent.owner == folder.owner) {
+            return Self::Nested;
+        }
+        Self::Top
+    }
+}
+
 const IMAGE_PREFIX: &str = "image:";
 const FALLBACK_LETTER: char = 'R';
 
 pub(crate) fn of(
     folder: &FolderRecord,
-    nested: bool,
+    level: Level,
     icons: &IconCache,
 ) -> Option<Mark> {
     let icon = folder.style.icon.as_str();
     if icon.is_empty() {
-        return (!nested).then(|| letter_of(folder));
+        return (level == Level::Top).then(|| letter_of(folder));
     }
     if icon.starts_with(IMAGE_PREFIX) {
         return Some(image_of(folder, icons));
@@ -49,24 +67,23 @@ fn is_icon_name(text: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
 
     fn folder(
         icon: &str,
         label: &str,
     ) -> FolderRecord {
-        let mut folder = FolderRecord::default();
-        folder.id = "f".into();
-        folder.style.icon = icon.into();
-        folder.style.label = label.into();
-        folder
+        let style = json!({"icon": icon, "label": label});
+        serde_json::from_value(json!({"id": "f", "style": style})).unwrap()
     }
 
-    fn letter(letter: char) -> Option<Mark> {
-        Some(Mark::Letter {
+    fn letter(letter: char) -> Mark {
+        Mark::Letter {
             letter,
             tint: AvatarTint::default(),
-        })
+        }
     }
 
     #[test]
@@ -75,29 +92,37 @@ mod tests {
         let cases = [
             (
                 "no icon on a top-level folder",
-                ("", "crowbar", false),
-                letter('C'),
+                ("", "crowbar", Level::Top),
+                Some(letter('C')),
             ),
-            ("no icon on a nested folder", ("", "crowbar", true), None),
+            (
+                "no icon on a nested folder",
+                ("", "crowbar", Level::Nested),
+                None,
+            ),
             (
                 "a nameless folder",
-                ("", "", false),
-                letter(FALLBACK_LETTER),
+                ("", "", Level::Top),
+                Some(letter(FALLBACK_LETTER)),
             ),
             (
                 "an emoji",
-                ("🦀", "x", true),
+                ("🦀", "x", Level::Nested),
                 Some(Mark::Emoji("🦀".into())),
             ),
-            ("a built-in icon name", ("git-branch", "x", false), None),
+            (
+                "a built-in icon name",
+                ("git-branch", "x", Level::Top),
+                None,
+            ),
             (
                 "an image not downloaded yet",
-                ("image:ab12", "x", false),
+                ("image:ab12", "x", Level::Top),
                 Some(Mark::Fallback),
             ),
         ];
-        for (name, (icon, label, nested), expected) in cases {
-            assert_eq!(of(&folder(icon, label), nested, &icons), expected, "{name}");
+        for (name, (icon, label, level), expected) in cases {
+            assert_eq!(of(&folder(icon, label), level, &icons), expected, "{name}");
         }
     }
 }
