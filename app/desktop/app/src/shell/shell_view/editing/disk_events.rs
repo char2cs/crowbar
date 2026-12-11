@@ -15,11 +15,11 @@ impl ShellView {
     ) {
         let editors = self.source.native().editors();
         match outcome {
-            store::Outcome::FileChanged { workspace, path } => {
-                editors.disk_changed((&workspace, Some(&path)), cx);
+            store::Outcome::FileChanged { thread, path } => {
+                editors.disk_changed((&thread, Some(&path)), cx);
             },
-            store::Outcome::FilesSynced { workspace } => {
-                editors.disk_changed((&workspace, None), cx);
+            store::Outcome::FilesSynced { thread } => {
+                editors.disk_changed((&thread, None), cx);
             },
             _ => {},
         }

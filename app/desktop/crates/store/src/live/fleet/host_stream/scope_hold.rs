@@ -110,8 +110,8 @@ impl ScopeHold {
         if self.followed(scope) {
             self.relist(vec![ROOT.to_owned()]);
         }
-        let workspace = workspace_of(scope);
-        (self.outcome)(Outcome::FilesSynced { workspace });
+        let thread = thread_of(scope);
+        (self.outcome)(Outcome::FilesSynced { thread });
     }
 
     fn tell_changed(
@@ -121,8 +121,8 @@ impl ScopeHold {
         if !change.changes_text() {
             return;
         }
-        let (workspace, path) = (workspace_of(scope), change.path.clone());
-        (self.outcome)(Outcome::FileChanged { workspace, path });
+        let (thread, path) = (thread_of(scope), change.path.clone());
+        (self.outcome)(Outcome::FileChanged { thread, path });
     }
 
     fn signal(
@@ -154,9 +154,9 @@ impl ScopeHold {
     }
 }
 
-fn workspace_of(scope: &str) -> String {
-    let workspace = scope.split_once(':').map(|(_, workspace)| workspace);
-    workspace.unwrap_or(scope).to_owned()
+fn thread_of(scope: &str) -> String {
+    let thread = scope.split_once(':').map(|(_, thread)| thread);
+    thread.unwrap_or(scope).to_owned()
 }
 
 impl Drop for ScopeHold {
@@ -171,19 +171,19 @@ mod tests {
     use crate::live::Outcome;
     use crate::test_support::state;
 
-    const HELD: &str = r#"{"t":"closed","scope":"files:hw","reason":"resync"}"#;
+    const HELD: &str = r#"{"t":"closed","scope":"files:hc","reason":"resync"}"#;
     const OTHER: &str = r#"{"t":"synced","scope":"files:elsewhere"}"#;
 
     const SENT: [&str; 9] = [
-        r#"{"op":"sub","scope":"files:hw"}"#,
-        r#"{"op":"sub","scope":"files:hw"}"#,
-        r#"{"op":"unsub","scope":"files:hw"}"#,
-        r#"{"op":"sub","scope":"files:b"}"#,
-        r#"{"op":"unsub","scope":"files:b"}"#,
-        r#"{"op":"sub","scope":"files:hw"}"#,
-        r#"{"op":"unsub","scope":"files:hw"}"#,
-        r#"{"op":"sub","scope":"files:b"}"#,
-        r#"{"op":"unsub","scope":"files:b"}"#,
+        r#"{"op":"sub","scope":"files:hc"}"#,
+        r#"{"op":"sub","scope":"files:hc"}"#,
+        r#"{"op":"unsub","scope":"files:hc"}"#,
+        r#"{"op":"sub","scope":"files:bo"}"#,
+        r#"{"op":"unsub","scope":"files:bo"}"#,
+        r#"{"op":"sub","scope":"files:hc"}"#,
+        r#"{"op":"unsub","scope":"files:hc"}"#,
+        r#"{"op":"sub","scope":"files:bo"}"#,
+        r#"{"op":"unsub","scope":"files:bo"}"#,
     ];
 
     fn unheard(_: Outcome) {}
@@ -236,30 +236,30 @@ mod tests {
         hub.edit(|state| state.watched_chats = ["bo".to_owned()].into());
         ScopeHold::sync_held(&mut files, &outgoing);
         let frames = [
-            r#"{"t":"signal","scope":"files:hw","kind":"file_change","data":{"type":"modified","path":"src/a.ts"}}"#,
-            r#"{"t":"signal","scope":"files:hw","kind":"file_change","data":{"type":"created","path":"b.ts"}}"#,
-            r#"{"t":"signal","scope":"files:hw","kind":"file_change","data":{"type":"deleted","path":"c.ts"}}"#,
-            r#"{"t":"synced","scope":"files:hw"}"#,
-            r#"{"t":"signal","scope":"files:b","kind":"file_change","data":{"type":"modified","path":"src/x.ts"}}"#,
+            r#"{"t":"signal","scope":"files:hc","kind":"file_change","data":{"type":"modified","path":"src/a.ts"}}"#,
+            r#"{"t":"signal","scope":"files:hc","kind":"file_change","data":{"type":"created","path":"b.ts"}}"#,
+            r#"{"t":"signal","scope":"files:hc","kind":"file_change","data":{"type":"deleted","path":"c.ts"}}"#,
+            r#"{"t":"synced","scope":"files:hc"}"#,
+            r#"{"t":"signal","scope":"files:bo","kind":"file_change","data":{"type":"modified","path":"src/x.ts"}}"#,
         ];
         told(files.as_ref().unwrap(), &frames, &outgoing);
-        let changed = |(workspace, path): (&str, &str)| Outcome::FileChanged {
-            workspace: workspace.into(),
+        let changed = |(thread, path): (&str, &str)| Outcome::FileChanged {
+            thread: thread.into(),
             path: path.into(),
         };
         let synced = Outcome::FilesSynced {
-            workspace: "hw".into(),
+            thread: "hc".into(),
         };
-        let unfocused = changed(("b", "src/x.ts"));
+        let unfocused = changed(("bo", "src/x.ts"));
         assert_eq!(
             *heard.lock().unwrap(),
             [
-                changed(("hw", "src/a.ts")),
-                changed(("hw", "b.ts")),
+                changed(("hc", "src/a.ts")),
+                changed(("hc", "b.ts")),
                 synced,
                 unfocused
             ],
-            "the focused chat's workspace and every open chat's"
+            "the focused chat's thread and every open chat's"
         );
     }
 
