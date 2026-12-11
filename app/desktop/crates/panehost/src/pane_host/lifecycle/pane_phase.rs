@@ -4,4 +4,5 @@ pub(crate) enum PanePhase {
     Loading,
     Mounted,
     Failed(String),
+    NeedsApproval(String),
 }

@@ -51,31 +51,39 @@ mod tests {
 
     #[test]
     fn matches_the_host_protocol_shape() {
-        let status = ExtensionStatus::new(
-            ExtensionId::new("git").unwrap(),
-            StatusKind::Unavailable,
-            Some(DisplayText::new("crashed").unwrap()),
-        );
-        let text = serde_json::to_string(&status).unwrap();
-        assert_eq!(
-            text, r#"{"extensionId":"git","status":"unavailable","reason":"crashed"}"#,
-            "shape"
-        );
-        assert_eq!(
-            serde_json::from_str::<ExtensionStatus>(&text).unwrap(),
-            status,
-            "round trip"
-        );
-    }
-
-    #[test]
-    fn a_running_extension_has_no_reason() {
-        let status =
-            ExtensionStatus::new(ExtensionId::new("git").unwrap(), StatusKind::Running, None);
-        assert_eq!(
-            serde_json::to_string(&status).unwrap(),
-            r#"{"extensionId":"git","status":"running"}"#,
-            "reason omitted"
-        );
+        let cases = [
+            (
+                "unavailable with a reason",
+                StatusKind::Unavailable,
+                Some("crashed"),
+                r#"{"extensionId":"git","status":"unavailable","reason":"crashed"}"#,
+            ),
+            (
+                "needs approval with a reason",
+                StatusKind::NeedsApproval,
+                Some("needs approval"),
+                r#"{"extensionId":"git","status":"needsApproval","reason":"needs approval"}"#,
+            ),
+            (
+                "running has no reason",
+                StatusKind::Running,
+                None,
+                r#"{"extensionId":"git","status":"running"}"#,
+            ),
+        ];
+        for (name, kind, reason, expected) in cases {
+            let status = ExtensionStatus::new(
+                ExtensionId::new("git").unwrap(),
+                kind,
+                reason.map(|text| DisplayText::new(text).unwrap()),
+            );
+            let text = serde_json::to_string(&status).unwrap();
+            assert_eq!(text, expected, "{name}: shape");
+            assert_eq!(
+                serde_json::from_str::<ExtensionStatus>(&text).unwrap(),
+                status,
+                "{name}: round trip"
+            );
+        }
     }
 }

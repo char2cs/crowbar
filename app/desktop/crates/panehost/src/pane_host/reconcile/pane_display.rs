@@ -7,4 +7,5 @@ pub enum PaneDisplay {
     Empty,
     Placeholder { type_id: PaneTypeId },
     Error { message: String },
+    NeedsApproval { message: String },
 }

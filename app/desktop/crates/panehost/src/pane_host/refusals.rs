@@ -5,6 +5,7 @@ use protocol::{
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
+use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::slot::HostEvent;
 use crate::slot::MAX_MESSAGE_BYTES;
 
@@ -44,10 +45,15 @@ impl PaneHost {
         id: RequestId,
         method: &MethodName,
     ) -> Result<Vec<HostEvent>> {
-        let error = RpcError::new(
-            ErrorCode::Unavailable,
-            reason(&format!("no extension backend serves {method}"))?,
-        );
+        let error = match self.panes.get(pane).map(|runtime| &runtime.phase) {
+            Some(PanePhase::NeedsApproval(message)) => {
+                RpcError::new(ErrorCode::PermissionDenied, reason(message)?)
+            },
+            _ => RpcError::new(
+                ErrorCode::Unavailable,
+                reason(&format!("no extension backend serves {method}"))?,
+            ),
+        };
         let frame = ShellFrame::Response(RpcResponse::new(id, RpcOutcome::Err(error)));
         self.send(pane, &frame)?;
         Ok(Vec::new())
@@ -204,6 +210,34 @@ mod tests {
             post(&mut f, &json(r#"{"sdk":1,"kind":"unsubscribe","id":5}"#)).is_empty(),
             "leaving is always fine"
         );
+    }
+
+    #[test]
+    fn a_request_from_a_page_needing_approval_is_denied_with_the_reason() {
+        let mut f = fixture();
+        f.sync(&[instance("p1", "ext.git.review")], &["p1"], Some("p1"));
+        register(&mut f, "p1", "ext.git.review");
+        let status = protocol::ExtensionStatus::new(
+            protocol::ExtensionId::new("git").unwrap(),
+            protocol::StatusKind::NeedsApproval,
+            Some(DisplayText::new("Git needs approval in Settings").unwrap()),
+        );
+        f.host.extension_status(&status, &f.layout).unwrap();
+        post(
+            &mut f,
+            &json(r#"{"sdk":1,"kind":"request","id":7,"method":"git.status","params":null}"#),
+        );
+        let denied = frames_sent(&f.mock).into_iter().any(|frame| {
+            matches!(
+                frame,
+                ShellFrame::Response(response)
+                    if response.id() == RequestId::new(7)
+                        && matches!(response.outcome(), RpcOutcome::Err(e)
+                            if e.code() == ErrorCode::PermissionDenied
+                                && e.message().to_string() == "Git needs approval in Settings")
+            )
+        });
+        assert!(denied, "the promise rejects with the typed error");
     }
 
     #[test]

@@ -145,6 +145,9 @@ impl PaneHost {
             PanePhase::Failed(message) => PaneDisplay::Error {
                 message: message.clone(),
             },
+            PanePhase::NeedsApproval(message) => PaneDisplay::NeedsApproval {
+                message: message.clone(),
+            },
             _ if runtime.slot.is_some() && runtime.is_visible() => PaneDisplay::Web,
             _ => PaneDisplay::Empty,
         }

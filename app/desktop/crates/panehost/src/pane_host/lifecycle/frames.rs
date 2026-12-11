@@ -191,10 +191,18 @@ impl PaneHost {
         pane: &PaneId,
         message: String,
     ) -> Result<()> {
+        self.halt(pane, PanePhase::Failed(message))
+    }
+
+    fn halt(
+        &mut self,
+        pane: &PaneId,
+        phase: PanePhase,
+    ) -> Result<()> {
         let Some(runtime) = self.panes.get_mut(pane) else {
             return Ok(());
         };
-        runtime.phase = PanePhase::Failed(message);
+        runtime.phase = phase;
         runtime.stage = Stage::Shown;
         self.refresh_native_visibility(pane)
     }
@@ -216,6 +224,13 @@ impl PaneHost {
                 );
                 self.fail(pane, reason)
             },
+            StatusKind::NeedsApproval => {
+                let reason = status.reason().map_or_else(
+                    || "this extension needs approval in Settings".to_owned(),
+                    ToString::to_string,
+                );
+                self.halt(pane, PanePhase::NeedsApproval(reason))
+            },
             StatusKind::Running | StatusKind::Back => self.recover(pane, layout),
         }
     }
@@ -228,7 +243,11 @@ impl PaneHost {
         let Some(runtime) = self.panes.get_mut(pane) else {
             return Ok(());
         };
-        if !matches!(runtime.phase, PanePhase::Failed(_)) || runtime.slot.is_none() {
+        if !matches!(
+            runtime.phase,
+            PanePhase::Failed(_) | PanePhase::NeedsApproval(_)
+        ) || runtime.slot.is_none()
+        {
             return Ok(());
         }
         runtime.phase = PanePhase::Mounted;
