@@ -5,7 +5,10 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"syscall"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 func (s *Session) Kill() {
@@ -29,8 +32,19 @@ func (s *Session) killChild() {
 	if s.cmd == nil || s.cmd.Process == nil {
 		return
 	}
+	s.killForeground()
 	if err := killSignal(s.cmd.Process); err != nil {
 		slog.Warn("terminal: kill: child not signalled", "session", s.id, "err", err)
+	}
+}
+
+func (s *Session) killForeground() {
+	fg, shell, ok := s.foregroundGroups()
+	if !ok || fg == shell {
+		return
+	}
+	if err := unix.Kill(-fg, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+		slog.Warn("terminal: kill: foreground group not signalled", "session", s.id, "err", err)
 	}
 }
 
@@ -79,12 +93,8 @@ func (s *Session) shutdown() {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 
-		s.stopEmitTimerLocked()
 		s.exitCode = code
-		if s.ptmx != nil {
-			closePTY(s.ptmx)
-		}
-		s.ptmx = nil
+		s.closeEndedPTYLocked()
 		if s.model.live() {
 			s.model.Close()
 		}
@@ -94,6 +104,16 @@ func (s *Session) shutdown() {
 		}
 		s.clients = make(map[*client]struct{})
 	})
+}
+
+func (s *Session) closeEndedPTYLocked() {
+	if s.ptmx == nil {
+		s.stopEmitTimerLocked()
+		return
+	}
+	s.flushPendingEmitLocked()
+	closePTY(s.ptmx)
+	s.ptmx = nil
 }
 
 func (s *Session) IdleSuspendable() bool {

@@ -1,10 +1,12 @@
 package session
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"regexp"
 	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -47,7 +49,7 @@ func TestKill(t *testing.T) {
 		require.NoError(t, err)
 		ch, err := s.Attach()
 		require.NoError(t, err)
-		require.NoError(t, s.Write([]byte("setsid sleep 9999 & echo HOLDER-$!\n")))
+		require.NoError(t, s.Write([]byte("setsid sh -c 'echo HOLDER-$$; exec sleep 9999' &\n")))
 		holderRe := regexp.MustCompile(`HOLDER-([0-9]+)`)
 		var seen string
 		for holderRe.FindStringSubmatch(seen) == nil {
@@ -55,7 +57,7 @@ func TestKill(t *testing.T) {
 		}
 		holder, err := strconv.Atoi(holderRe.FindStringSubmatch(seen)[1])
 		require.NoError(t, err)
-		t.Cleanup(func() { _ = syscall.Kill(holder, syscall.SIGKILL) })
+		t.Cleanup(func() { killHolder(t, holder) })
 
 		killed := make(chan struct{})
 		go func() {
@@ -68,6 +70,29 @@ func TestKill(t *testing.T) {
 		case <-time.After(10 * time.Second):
 			require.FailNow(t, "Kill blocked on a process that outlived the shell")
 		}
+	})
+
+	t.Run("reaps a foreground job that ignores SIGHUP", func(t *testing.T) {
+		s, err := newTestSession(t, "sid-kill-ignores-hup", t.TempDir())
+		require.NoError(t, err)
+		ch, err := s.Attach()
+		require.NoError(t, err)
+		require.NoError(t, s.Write([]byte("sh -c 'trap \"\" HUP; echo JOB-$$; exec sleep 9999'\n")))
+		jobRe := regexp.MustCompile(`JOB-([0-9]+)`)
+		var seen string
+		for jobRe.FindStringSubmatch(seen) == nil {
+			seen += collectUntilAny(t, ch)
+		}
+		job, err := strconv.Atoi(jobRe.FindStringSubmatch(seen)[1])
+		require.NoError(t, err)
+		t.Cleanup(func() { killHolder(t, job) })
+		require.Eventually(t, func() bool { return !s.IsIdle() }, 5*time.Second, 10*time.Millisecond)
+
+		s.Kill()
+
+		require.Eventually(t, func() bool {
+			return errors.Is(syscall.Kill(job, 0), syscall.ESRCH)
+		}, 5*time.Second, 10*time.Millisecond, "Kill must reap the foreground job")
 	})
 }
 
@@ -131,6 +156,17 @@ func TestTerminate(t *testing.T) {
 	})
 }
 
+func killHolder(
+	t *testing.T,
+	pid int,
+) {
+	t.Helper()
+	_ = syscall.Kill(pid, syscall.SIGKILL)
+	require.Eventually(t, func() bool {
+		return errors.Is(syscall.Kill(pid, 0), syscall.ESRCH)
+	}, 5*time.Second, 10*time.Millisecond, "the detached holder must exit")
+}
+
 func collectUntilAny(
 	t *testing.T,
 	ch <-chan OutputFrame,
@@ -192,6 +228,26 @@ func TestReap(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			assert.Equal(t, tt.want, reap(tt.cmd()))
 		})
+	}
+}
+
+func TestShutdownDeliversThrottledOutput(t *testing.T) {
+	argv := []string{"/bin/sh", "-c", "read go; printf first; printf last-bytes"}
+	for range 20 {
+		s, err := NewCommand(realRenderer{}, "cmd-tail", argv, t.TempDir(), os.Environ(), 80, 24, 0)
+		require.NoError(t, err)
+		t.Cleanup(s.Kill)
+		ch, err := s.Attach()
+		require.NoError(t, err)
+
+		require.NoError(t, s.Write([]byte("\n")))
+
+		var seen strings.Builder
+		for frame := range ch {
+			seen.Write(frame.Data)
+		}
+
+		assert.Contains(t, seen.String(), "last-bytes")
 	}
 }
 
