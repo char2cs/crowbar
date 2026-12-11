@@ -51,6 +51,7 @@ ptysession = { path = "desktop/crates/ptysession" }
 editor = { path = "desktop/crates/editor" }
 editorview = { path = "desktop/crates/editorview" }
 themepicker = { path = "desktop/crates/themepicker" }
+slotview = { path = "desktop/crates/slotview" }
 
 async-channel = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
