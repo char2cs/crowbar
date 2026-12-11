@@ -93,12 +93,8 @@ func (s *Session) shutdown() {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 
-		s.stopEmitTimerLocked()
 		s.exitCode = code
-		if s.ptmx != nil {
-			closePTY(s.ptmx)
-		}
-		s.ptmx = nil
+		s.closeEndedPTYLocked()
 		if s.model.live() {
 			s.model.Close()
 		}
@@ -108,6 +104,16 @@ func (s *Session) shutdown() {
 		}
 		s.clients = make(map[*client]struct{})
 	})
+}
+
+func (s *Session) closeEndedPTYLocked() {
+	if s.ptmx == nil {
+		s.stopEmitTimerLocked()
+		return
+	}
+	s.flushPendingEmitLocked()
+	closePTY(s.ptmx)
+	s.ptmx = nil
 }
 
 func (s *Session) IdleSuspendable() bool {

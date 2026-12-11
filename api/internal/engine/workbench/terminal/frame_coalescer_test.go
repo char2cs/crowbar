@@ -15,7 +15,7 @@ func TestFrameCoalescer_DeliversLargeOutputThenExit(t *testing.T) {
 	engine := newEngine(t)
 	id, err := engine.CreateCommand(
 		context.Background(), spaceFixtureID, t.TempDir(),
-		[]string{"/bin/sh", "-c", "read go; i=0; while [ $i -lt 2000 ]; do echo line-$i; i=$((i+1)); done; true"},
+		[]string{"/bin/sh", "-c", "read go; i=0; while [ $i -lt 200 ]; do echo line-$i; i=$((i+1)); done; true"},
 		os.Environ(), nil,
 	)
 	require.NoError(t, err)
@@ -32,6 +32,7 @@ func TestFrameCoalescer_DeliversLargeOutputThenExit(t *testing.T) {
 	})
 	assert.JSONEq(t, `{"type":"exit","code":0}`, string(exit.data))
 	assert.Contains(t, seen.String(), "line-0")
+	assert.Contains(t, seen.String(), "line-199")
 	require.NoError(t, conn.Close())
 	require.NoError(t, <-attached)
 }

@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"regexp"
 	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -227,6 +228,26 @@ func TestReap(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			assert.Equal(t, tt.want, reap(tt.cmd()))
 		})
+	}
+}
+
+func TestShutdownDeliversThrottledOutput(t *testing.T) {
+	argv := []string{"/bin/sh", "-c", "read go; printf first; printf last-bytes"}
+	for range 20 {
+		s, err := NewCommand(realRenderer{}, "cmd-tail", argv, t.TempDir(), os.Environ(), 80, 24, 0)
+		require.NoError(t, err)
+		t.Cleanup(s.Kill)
+		ch, err := s.Attach()
+		require.NoError(t, err)
+
+		require.NoError(t, s.Write([]byte("\n")))
+
+		var seen strings.Builder
+		for frame := range ch {
+			seen.Write(frame.Data)
+		}
+
+		assert.Contains(t, seen.String(), "last-bytes")
 	}
 }
 

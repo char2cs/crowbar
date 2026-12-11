@@ -14,19 +14,16 @@ func TestSurvivorsReportsOnlyProcessesCarryingTheMarker(t *testing.T) {
 	const entry = leakRunEnv + "=survivors-test-marker"
 	tests := []struct {
 		name     string
-		marked   bool
+		env      []string
 		wantLeft func(pid int) []string
 	}{
-		{name: "a process started with the marker is reported", marked: true, wantLeft: func(pid int) []string { return []string{strconv.Itoa(pid)} }},
-		{name: "no marked process means nothing is reported", marked: false, wantLeft: func(int) []string { return []string{} }},
+		{name: "a process started with the marker is reported", env: []string{entry}, wantLeft: func(pid int) []string { return []string{strconv.Itoa(pid)} }},
+		{name: "no marked process means nothing is reported", wantLeft: func(int) []string { return []string{} }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cmd := exec.CommandContext(context.Background(), "sleep", "30")
-			cmd.Env = os.Environ()
-			if tt.marked {
-				cmd.Env = append(cmd.Env, entry)
-			}
+			cmd.Env = append(os.Environ(), tt.env...)
 			require.NoError(t, cmd.Start())
 			t.Cleanup(func() {
 				_ = cmd.Process.Kill()
