@@ -111,9 +111,9 @@ mod tests {
     }
 
     fn answer_writes(daemon: &FakeDaemon) {
-        daemon.ok("POST", "/v0/chats/hc/files", "{}");
-        daemon.ok("PUT", "/v0/documents/content", "{}");
-        daemon.ok("GET", "/v0/chats/hc/files/tree?path=assets", "[]");
+        daemon.ok("POST", "/v1/threads/hc/files", "{}");
+        daemon.ok("PUT", "/v1/documents/content", "{}");
+        daemon.ok("GET", "/v1/threads/hc/files/tree?path=assets", "[]");
     }
 
     #[tokio::test]
@@ -141,7 +141,7 @@ mod tests {
         );
         assert_eq!(
             seen.last().map(|call| call.path.as_str()),
-            Some("/v0/chats/hc/files/tree?path=assets"),
+            Some("/v1/threads/hc/files/tree?path=assets"),
             "the listing reloads"
         );
     }

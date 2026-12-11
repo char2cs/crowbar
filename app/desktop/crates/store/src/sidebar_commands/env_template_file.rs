@@ -76,15 +76,15 @@ mod tests {
     use super::*;
     use crate::test_support::{FakeDaemon, followed_commands};
 
-    const SOURCE_ROUTE: &str = "/v0/documents/content?workspace=hw&path=app/.env";
-    const TARGET_ROUTE: &str = "/v0/documents/content?workspace=hw&path=app/.env.example";
+    const SOURCE_ROUTE: &str = "/v1/documents/content?workspace=hw&path=app/.env";
+    const TARGET_ROUTE: &str = "/v1/documents/content?workspace=hw&path=app/.env.example";
 
     fn commands() -> (SidebarCommands, Arc<FakeDaemon>) {
         let (commands, daemon) = followed_commands(Arc::new(|_| {}), &Arc::default());
         daemon.ok("GET", SOURCE_ROUTE, r#"{"content":"KEY=secret # keep\n"}"#);
-        daemon.ok("POST", "/v0/chats/hc/files", "{}");
-        daemon.ok("PUT", "/v0/documents/content", "{}");
-        daemon.ok("GET", "/v0/chats/hc/files/tree?path=app", "[]");
+        daemon.ok("POST", "/v1/threads/hc/files", "{}");
+        daemon.ok("PUT", "/v1/documents/content", "{}");
+        daemon.ok("GET", "/v1/threads/hc/files/tree?path=app", "[]");
         (commands, daemon)
     }
 

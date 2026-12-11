@@ -109,7 +109,7 @@ mod tests {
         assert_eq!(rest(&daemon).create(&base).await.unwrap(), "s9");
         assert_eq!(
             *daemon.seen.lock().unwrap(),
-            ["POST /v0/chats/c1/terminals"]
+            ["POST /v1/threads/c1/terminals"]
         );
     }
 
@@ -119,7 +119,10 @@ mod tests {
         let daemon = daemon_answering(CREATED, body);
         let base = SessionPaths::chat("c1").unwrap();
         assert_eq!(rest(&daemon).live(&base).await.unwrap(), ["s1", "s3"]);
-        assert_eq!(*daemon.seen.lock().unwrap(), ["GET /v0/chats/c1/terminals"]);
+        assert_eq!(
+            *daemon.seen.lock().unwrap(),
+            ["GET /v1/threads/c1/terminals"]
+        );
     }
 
     const FAILURE_CASES: [(u16, &str, &str); 3] = [

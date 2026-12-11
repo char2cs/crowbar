@@ -220,8 +220,8 @@ mod tests {
             relay: Relay::Output,
             saved: None,
             rest_calls: &[
-                "POST /v0/chats/c1/terminals",
-                "DELETE /v0/chats/c1/terminals/s1",
+                "POST /v1/threads/c1/terminals",
+                "DELETE /v1/threads/c1/terminals/s1",
             ],
             first_report: Some("s1"),
         },
@@ -230,9 +230,9 @@ mod tests {
             relay: Relay::DropsOnce,
             saved: None,
             rest_calls: &[
-                "POST /v0/chats/c1/terminals",
-                "GET /v0/chats/c1/terminals",
-                "DELETE /v0/chats/c1/terminals/s1",
+                "POST /v1/threads/c1/terminals",
+                "GET /v1/threads/c1/terminals",
+                "DELETE /v1/threads/c1/terminals/s1",
             ],
             first_report: Some("s1"),
         },
@@ -241,8 +241,8 @@ mod tests {
             relay: Relay::Output,
             saved: Some("s1"),
             rest_calls: &[
-                "GET /v0/chats/c1/terminals",
-                "DELETE /v0/chats/c1/terminals/s1",
+                "GET /v1/threads/c1/terminals",
+                "DELETE /v1/threads/c1/terminals/s1",
             ],
             first_report: None,
         },
@@ -294,7 +294,7 @@ mod tests {
         drop((frames, messages));
         server.await.unwrap();
         let seen = daemon.seen.lock().unwrap().clone();
-        assert_eq!(seen.last().unwrap(), "DELETE /v0/chats/c1/terminals/s1");
+        assert_eq!(seen.last().unwrap(), "DELETE /v1/threads/c1/terminals/s1");
         all_reports(&reports).await
     }
 
@@ -314,7 +314,7 @@ mod tests {
         let sessions = sessions(&daemon, refusing_dial());
         sessions.end(base, "s1".into()).await.unwrap();
         let seen = daemon.seen.lock().unwrap().clone();
-        assert_eq!(seen, ["DELETE /v0/chats/c1/terminals/s1"]);
+        assert_eq!(seen, ["DELETE /v1/threads/c1/terminals/s1"]);
     }
 
     async fn failed_start(
@@ -343,7 +343,7 @@ mod tests {
         let seen = daemon.seen.lock().unwrap().clone();
         assert_eq!(
             seen,
-            ["GET /v0/chats/c1/terminals"],
+            ["GET /v1/threads/c1/terminals"],
             "no session made or killed"
         );
     }

@@ -153,8 +153,8 @@ mod tests {
     async fn the_menu_commands_refuse_a_name_in_use_and_pick_a_free_copy_name() {
         let (commands, daemon) = commands();
         listed(&commands);
-        daemon.ok("POST", "/v0/chats/hc/files/copy", "{}");
-        daemon.ok("GET", "/v0/chats/hc/files/tree?path=src", "[]");
+        daemon.ok("POST", "/v1/threads/hc/files/copy", "{}");
+        daemon.ok("GET", "/v1/threads/hc/files/tree?path=src", "[]");
         let taken = Command::CreateFile {
             path: "src/a.rs".into(),
         };

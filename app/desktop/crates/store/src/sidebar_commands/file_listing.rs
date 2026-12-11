@@ -72,10 +72,14 @@ mod tests {
             {"name": ".DS_Store", "path": "src/.DS_Store", "type": "file"}
         ]);
         let inner = json!([{"name": "a.rs", "path": "src/inner/a.rs", "type": "file"}]);
-        daemon.ok("GET", "/v0/chats/hc/files/tree?path=src", &top.to_string());
         daemon.ok(
             "GET",
-            "/v0/chats/hc/files/tree?path=src/inner",
+            "/v1/threads/hc/files/tree?path=src",
+            &top.to_string(),
+        );
+        daemon.ok(
+            "GET",
+            "/v1/threads/hc/files/tree?path=src/inner",
             &inner.to_string(),
         );
         let (sender, receiver) = mpsc::channel();

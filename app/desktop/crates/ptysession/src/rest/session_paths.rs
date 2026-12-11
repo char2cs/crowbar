@@ -6,12 +6,12 @@ pub struct SessionPaths(String);
 impl SessionPaths {
     pub fn chat(chat: &str) -> Result<Self> {
         checked(chat)?;
-        Ok(Self(format!("/v0/chats/{chat}/terminals")))
+        Ok(Self(format!("/v1/threads/{chat}/terminals")))
     }
 
     pub fn project_home(project: &str) -> Result<Self> {
         checked(project)?;
-        Ok(Self(format!("/v0/projects/{project}/home/terminals")))
+        Ok(Self(format!("/v1/spaces/{project}/terminals")))
     }
 
     #[must_use]
@@ -51,11 +51,11 @@ mod tests {
     #[test]
     fn paths_follow_the_daemon_routes() {
         let base = SessionPaths::chat("c-1").unwrap();
-        assert_eq!(base.create_path(), "/v0/chats/c-1/terminals");
-        assert_eq!(base.stream_path("s1"), "/v0/chats/c-1/terminals/s1/ws");
-        assert_eq!(base.kill_path("s1"), "/v0/chats/c-1/terminals/s1");
+        assert_eq!(base.create_path(), "/v1/threads/c-1/terminals");
+        assert_eq!(base.stream_path("s1"), "/v1/threads/c-1/terminals/s1/ws");
+        assert_eq!(base.kill_path("s1"), "/v1/threads/c-1/terminals/s1");
         let home = SessionPaths::project_home("p-1").unwrap();
-        assert_eq!(home.create_path(), "/v0/projects/p-1/home/terminals");
+        assert_eq!(home.create_path(), "/v1/spaces/p-1/terminals");
     }
 
     #[test]

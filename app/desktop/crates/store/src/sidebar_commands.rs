@@ -465,7 +465,7 @@ mod tests {
         let (commands, daemon) = commands();
         daemon.ok(
             "GET",
-            "/v0/chats/hc/files/tree?path=src",
+            "/v1/threads/hc/files/tree?path=src",
             r#"[{"name":"m.rs","path":"src/m.rs","type":"file"}]"#,
         );
         commands
@@ -491,12 +491,12 @@ mod tests {
         let (commands, daemon) = commands();
         daemon.ok(
             "GET",
-            "/v0/chats/hc/files/tree?path=.",
+            "/v1/threads/hc/files/tree?path=.",
             r#"[{"name":"src","path":"src","type":"directory"}]"#,
         );
         daemon.ok(
             "GET",
-            "/v0/chats/hc/files/tree?path=src",
+            "/v1/threads/hc/files/tree?path=src",
             r#"[{"name":"m.rs","path":"src/m.rs","type":"file"}]"#,
         );
         commands

@@ -25,7 +25,7 @@ mod tests {
     use super::*;
 
     const CASES: [(&str, &str, &str); 2] = [
-        ("threadId", "c1", "/v0/chats/c1/terminals"),
+        ("threadId", "c1", "/v1/threads/c1/terminals"),
         ("projectId", "p1", ""),
     ];
 

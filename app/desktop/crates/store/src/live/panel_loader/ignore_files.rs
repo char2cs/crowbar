@@ -87,7 +87,7 @@ mod tests {
         state.panels.follow(Some("hc".into()));
         let client = state.hosts[0].client.clone();
         let hub = quiet(state);
-        let route = "/v0/documents/content?workspace=hw&path=sub/.gitignore";
+        let route = "/v1/documents/content?workspace=hw&path=sub/.gitignore";
         daemon.ok("GET", route, r#"{"content":"*.log"}"#);
         let entries = [entry(".gitignore", "file")];
         let elsewhere = ListedDirectory {

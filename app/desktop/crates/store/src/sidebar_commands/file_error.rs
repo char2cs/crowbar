@@ -40,7 +40,7 @@ mod tests {
     #[test]
     fn each_failure_reads_in_words_fit_to_show() {
         let refused = FileError::Daemon(Error::Daemon(daemonapi::Error::Refused {
-            path: "/v0/x".into(),
+            path: "/v1/x".into(),
             status: 409,
             code: None,
             message: "name taken".into(),

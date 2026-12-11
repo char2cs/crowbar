@@ -118,7 +118,7 @@ mod tests {
         receiver.recv().unwrap()
     }
 
-    const HOVER: &str = "/v0/chats/bo/lsp/hover";
+    const HOVER: &str = "/v1/threads/bo/lsp/hover";
 
     const ANSWER: &str = r#"{"success":true,"data":{"contents":"x"}}"#;
     const REFUSAL: &str = r#"{"success":false}"#;
@@ -161,7 +161,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn the_status_of_a_file_s_server_is_read_from_the_owning_chat() {
         let (servers, daemon) = servers();
-        let path = "/v0/chats/bo/lsp/status?path=src/a%20b.ts";
+        let path = "/v1/threads/bo/lsp/status?path=src/a%20b.ts";
         daemon.ok("GET", path, r#"{"state":"running"}"#);
         let status = ask(servers, |s, done| s.status(("t", "src/a b.ts"), done)).await;
         assert_eq!(status, Ok(json!({"state": "running"})));

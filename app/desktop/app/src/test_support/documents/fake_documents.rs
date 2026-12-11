@@ -152,7 +152,7 @@ impl DocumentSource for FakeDocuments {
 
 fn refused(status: u16) -> FileError {
     FileError::Daemon(store::Error::Daemon(daemonapi::Error::Refused {
-        path: "/v0/documents/content".into(),
+        path: "/v1/documents/content".into(),
         status,
         code: None,
         message: "refused".into(),

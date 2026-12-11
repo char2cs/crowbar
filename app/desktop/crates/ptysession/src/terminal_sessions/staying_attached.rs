@@ -104,7 +104,10 @@ mod tests {
         let seen = daemon.seen.lock().unwrap().clone();
         assert_eq!(
             seen,
-            ["POST /v0/chats/c1/terminals", "GET /v0/chats/c1/terminals"],
+            [
+                "POST /v1/threads/c1/terminals",
+                "GET /v1/threads/c1/terminals"
+            ],
             "not killed"
         );
     }

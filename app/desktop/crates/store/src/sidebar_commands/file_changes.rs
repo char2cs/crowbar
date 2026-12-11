@@ -23,7 +23,7 @@ fn titled(title: &str) -> impl FnOnce(Plan) -> Plan + '_ {
 }
 
 fn files_route(target: &FileTarget) -> String {
-    format!("/v0/chats/{}/files", target.chat)
+    format!("/v1/threads/{}/files", target.chat)
 }
 
 fn patched<'a>(
@@ -210,7 +210,7 @@ mod tests {
     #[tokio::test]
     async fn each_file_change_calls_its_route_with_workspace_relative_paths() {
         let (commands, daemon, _) = commands();
-        let files = "/v0/chats/hc/files";
+        let files = "/v1/threads/hc/files";
         daemon.ok("POST", files, "{}");
         daemon.ok("POST", &format!("{files}/copy"), "{}");
         daemon.ok("PATCH", files, "{}");
@@ -241,7 +241,7 @@ mod tests {
         daemon: &FakeDaemon,
         last: &str,
     ) -> Vec<String> {
-        let tree = "/v0/chats/hc/files/tree?path=";
+        let tree = "/v1/threads/hc/files/tree?path=";
         let listed = || -> Vec<String> {
             let calls = daemon
                 .seen()
@@ -263,7 +263,7 @@ mod tests {
         for directory in directories {
             daemon.ok(
                 "GET",
-                &format!("/v0/chats/hc/files/tree?path={directory}"),
+                &format!("/v1/threads/hc/files/tree?path={directory}"),
                 "[]",
             );
         }
@@ -278,7 +278,7 @@ mod tests {
 
     async fn listed_after_move((path, new_path, want): Move) -> Vec<String> {
         let (commands, daemon, _) = commands();
-        daemon.ok("PATCH", "/v0/chats/hc/files", "{}");
+        daemon.ok("PATCH", "/v1/threads/hc/files", "{}");
         serve_listings(&daemon, want);
         commands.rename_file(path, new_path).unwrap();
         listed_after(&daemon, want.last().copied().unwrap_or_default()).await
@@ -301,7 +301,7 @@ mod tests {
         let (commands, daemon, said) = commands();
         daemon.ok(
             "GET",
-            "/v0/documents/content?workspace=hw&path=a%20b.txt",
+            "/v1/documents/content?workspace=hw&path=a%20b.txt",
             r#"{"content":"hello","encoding":"utf-8"}"#,
         );
         commands.copy_file_content("a b.txt").unwrap();
@@ -315,11 +315,11 @@ mod tests {
             matches!(&heard[1], Outcome::Refused { title, .. } if title == "Copy the file content")
         );
         daemon.answer(
-            ("PATCH", "/v0/chats/hc/files"),
+            ("PATCH", "/v1/threads/hc/files"),
             409,
             r#"{"success":false,"error":"src/c is taken"}"#,
         );
-        daemon.ok("GET", "/v0/chats/hc/files/tree?path=src", "[]");
+        daemon.ok("GET", "/v1/threads/hc/files/tree?path=src", "[]");
         commands.rename_file("src/b", "src/c").unwrap();
         let refused = Outcome::Refused {
             title: "Rename failed".into(),
@@ -332,13 +332,13 @@ mod tests {
     async fn a_refused_drag_move_is_said_in_develops_move_failed_dialog() {
         let (commands, daemon, said) = commands();
         daemon.answer(
-            ("PATCH", "/v0/chats/hc/files"),
+            ("PATCH", "/v1/threads/hc/files"),
             423,
             r#"{"success":false,"error":"workspace locked"}"#,
         );
         serve_listings(&daemon, &["src", "lib"]);
         commands.move_file("src/a.rs", "lib/a.rs").unwrap();
-        let moved = until_seen(&daemon, "PATCH", "/v0/chats/hc/files").await;
+        let moved = until_seen(&daemon, "PATCH", "/v1/threads/hc/files").await;
         assert_eq!(
             moved,
             Some(json!({"path": "src/a.rs", "newPath": "lib/a.rs"}))
