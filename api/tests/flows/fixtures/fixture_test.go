@@ -329,6 +329,7 @@ func TestProviderFixturesPlayOnTheFakeClaude(t *testing.T) {
 		{name: "claude-fail", until: "StopFailure", want: []string{"UserPromptSubmit", "StopFailure"}, absent: "Stop"},
 		{name: "claude-shell", until: "Stop", want: []string{"PreToolUse", "PostToolUse", "MessageDisplay"}},
 		{name: "claude-subagent", until: "Stop", want: []string{"SubagentStart", "SubagentStop"}},
+		{name: "claude-output", until: "Stop", want: []string{"PreToolUse", "PostToolUse", "MessageDisplay"}},
 		{name: "claude-tool", until: "Stop", want: []string{"PostToolUseFailure", "PreToolUse", "PostToolUse"}},
 		{name: "claude-git-tool", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},
 		{name: "claude-branch-out", until: "Stop", want: []string{"PostToolUseFailure", "MessageDisplay"}},

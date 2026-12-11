@@ -6,12 +6,12 @@ given:
   - provider: claude-echo
 when:
   - key: mod+n
+  - wait-for: {event: entity, deadline: 30s}
   - type: hello
-  - key: enter
-  - wait-for: {event: turn.finished, deadline: 30s}
+  - key: mod+enter
+  - wait-for: {event: entity, match: {/kind: chat, /data/working: true}, deadline: 20s}
+  - wait-for: {event: entity, match: {/kind: chat, /data/working: false}, deadline: 30s}
   - key: mod+w
-  - wait-for: {event: entity, deadline: 30s}
   - key: mod+shift+t
-  - wait-for: {event: entity, deadline: 30s}
 then:
   - stream: entity
