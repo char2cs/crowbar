@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 const listChanged = `{"jsonrpc":"2.0","method":"notifications/tools/list_changed"}`
@@ -35,7 +34,7 @@ func TestStreamMCP_RefusedStreamIsAnError(t *testing.T) {
 		err  error
 		want int
 	}{
-		{"wrong token", agent.ErrUnauthorized, http.StatusUnauthorized},
+		{"wrong token", problem.ErrUnauthorized, http.StatusUnauthorized},
 		{"server not injected", problem.ErrNotFound, http.StatusNotFound},
 	}
 	for _, tc := range tests {

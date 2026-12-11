@@ -8,12 +8,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	hookaccess "github.com/char2cs/crowbar/api/internal/app/access/hook"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 const (
 	tokenHeader = "X-Crowbar-Runner-Token"
-	hookServer  = "crw"
 	providerKey = "provider"
 	eventKey    = "event"
 )
@@ -35,7 +34,6 @@ func serveHook(
 		}
 		reply, err := hooks.Handle(c.Request.Context(), hookaccess.Request{
 			Token:    token,
-			Server:   hookServer,
 			RunnerID: c.Param(runnerParam),
 			Provider: c.Param(providerKey),
 			Event:    c.Param(eventKey),
@@ -51,15 +49,15 @@ func serveHook(
 
 func answerHook(
 	c *gin.Context,
-	reply agent.HookReply,
+	reply model.HookReplyView,
 	answers Answers,
 ) {
 	if len(reply.Body) > 0 {
 		c.Data(http.StatusOK, jsonContentType, reply.Body)
 		return
 	}
-	if reply.Ask != "" && answers.Holds(reply.Ask) {
-		holdForAnswer(c, answers, reply.Ask)
+	if reply.AskID != "" && answers.Holds(reply.AskID) {
+		holdForAnswer(c, answers, reply.AskID)
 		return
 	}
 	c.Status(http.StatusOK)
@@ -70,14 +68,14 @@ func holdForAnswer(
 	answers Answers,
 	askID string,
 ) {
-	stdout, err := answers.Await(c.Request.Context(), askID)
+	answer, err := answers.Await(c.Request.Context(), askID)
 	if err != nil {
 		fail(c, err)
 		return
 	}
-	if len(stdout) == 0 {
+	if len(answer.Stdout) == 0 {
 		c.Status(http.StatusOK)
 		return
 	}
-	c.Data(http.StatusOK, jsonContentType, stdout)
+	c.Data(http.StatusOK, jsonContentType, answer.Stdout)
 }

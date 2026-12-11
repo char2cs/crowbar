@@ -1,6 +1,10 @@
 package runner
 
-import "context"
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/app/model"
+)
 
 type Answers interface {
 	Holds(
@@ -10,7 +14,7 @@ type Answers interface {
 		ctx context.Context,
 		askID string,
 	) (
-		stdout []byte,
+		answer model.HookAnswerView,
 		err error,
 	)
 }

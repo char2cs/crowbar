@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	hookaccess "github.com/char2cs/crowbar/api/internal/app/access/hook"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/app/model"
 )
 
 var errBoom = errors.New("boom")
@@ -28,7 +28,7 @@ func TestServeHook_ReplyShapes(t *testing.T) {
 	}{
 		{
 			name:       "reply body is returned as json",
-			hooks:      &fakeHooks{reply: agent.HookReply{Body: []byte(`{"decision":"allow"}`)}},
+			hooks:      &fakeHooks{reply: model.HookReplyView{Body: []byte(`{"decision":"allow"}`)}},
 			answers:    &fakeAnswers{},
 			wantStatus: http.StatusOK,
 			wantBody:   `{"decision":"allow"}`,
@@ -41,13 +41,13 @@ func TestServeHook_ReplyShapes(t *testing.T) {
 		},
 		{
 			name:       "an ask nobody holds is an empty 200",
-			hooks:      &fakeHooks{reply: agent.HookReply{Ask: "a1"}},
+			hooks:      &fakeHooks{reply: model.HookReplyView{AskID: "a1"}},
 			answers:    &fakeAnswers{},
 			wantStatus: http.StatusOK,
 		},
 		{
 			name:       "a held ask waits and returns its answer",
-			hooks:      &fakeHooks{reply: agent.HookReply{Ask: "a1"}},
+			hooks:      &fakeHooks{reply: model.HookReplyView{AskID: "a1"}},
 			answers:    &fakeAnswers{held: true, stdout: []byte(`{"ok":true}`)},
 			wantStatus: http.StatusOK,
 			wantBody:   `{"ok":true}`,
@@ -55,14 +55,14 @@ func TestServeHook_ReplyShapes(t *testing.T) {
 		},
 		{
 			name:       "a held ask answered with nothing is an empty 200",
-			hooks:      &fakeHooks{reply: agent.HookReply{Ask: "a1"}},
+			hooks:      &fakeHooks{reply: model.HookReplyView{AskID: "a1"}},
 			answers:    &fakeAnswers{held: true},
 			wantStatus: http.StatusOK,
 			wantAsked:  []string{"a1"},
 		},
 		{
 			name:       "a failed wait is an error",
-			hooks:      &fakeHooks{reply: agent.HookReply{Ask: "a1"}},
+			hooks:      &fakeHooks{reply: model.HookReplyView{AskID: "a1"}},
 			answers:    &fakeAnswers{held: true, err: errBoom},
 			wantStatus: http.StatusInternalServerError,
 			wantBody:   `{"success":false,"error":"boom","code":"internal"}`,
@@ -95,7 +95,6 @@ func TestServeHook_PassesTheRequestToAccess(t *testing.T) {
 	assert.Equal(t, "claude", got.Provider)
 	assert.Equal(t, "Stop", got.Event)
 	assert.Equal(t, `{"x":1}`, string(got.Body))
-	assert.NotEmpty(t, got.Server)
 }
 
 func TestServeHook_MissingTokenNeverReachesAccess(t *testing.T) {
@@ -122,17 +121,17 @@ func (b blockingAnswers) Await(
 	ctx context.Context,
 	_ string,
 ) (
-	[]byte,
+	model.HookAnswerView,
 	error,
 ) {
 	close(b.entered)
 	<-ctx.Done()
-	return nil, ctx.Err()
+	return model.HookAnswerView{}, ctx.Err()
 }
 
 func TestServeHook_HeldHookEndsWithTheClient(t *testing.T) {
 	answers := blockingAnswers{entered: make(chan struct{})}
-	router := newRouter(&fakeMCP{}, &fakeHooks{reply: agent.HookReply{Ask: "a1"}}, answers)
+	router := newRouter(&fakeMCP{}, &fakeHooks{reply: model.HookReplyView{AskID: "a1"}}, answers)
 	ctx, cancel := context.WithCancel(t.Context())
 	req := httptest.NewRequestWithContext(ctx, http.MethodPost, hookURL, strings.NewReader(`{}`))
 	req.Header.Set("X-Crowbar-Runner-Token", "tok")

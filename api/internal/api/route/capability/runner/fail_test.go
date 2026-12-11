@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 func TestFail_MapsAccessErrorsToStatuses(t *testing.T) {
@@ -20,8 +19,8 @@ func TestFail_MapsAccessErrorsToStatuses(t *testing.T) {
 		err  error
 		want int
 	}{
-		{"wrong token", agent.ErrUnauthorized, http.StatusUnauthorized},
-		{"wrapped wrong token", fmt.Errorf("mcp: verify runner: %w", agent.ErrUnauthorized), http.StatusUnauthorized},
+		{"wrong token", problem.ErrUnauthorized, http.StatusUnauthorized},
+		{"wrapped wrong token", fmt.Errorf("mcp: verify runner: %w", problem.ErrUnauthorized), http.StatusUnauthorized},
 		{"unlisted server", problem.ErrNotFound, http.StatusNotFound},
 		{"unknown failure", errBoom, http.StatusInternalServerError},
 	}
