@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -72,7 +73,9 @@ func (f *fakeLife) List(
 	return []*registry.Record{f.record}, f.fail
 }
 
-type fakeReads struct{}
+type fakeReads struct {
+	safe engine.SafeMode
+}
 
 func (fakeReads) Contributions() registry.Snapshot {
 	return registry.Snapshot{Revision: 7, Entries: []registry.Entry{{ID: "bare", UIDigest: "d"}, richEntry()}}
@@ -80,6 +83,10 @@ func (fakeReads) Contributions() registry.Snapshot {
 
 func (fakeReads) Catalogue() registry.Catalogue {
 	return registry.Catalogue{Revision: 9}
+}
+
+func (f fakeReads) SafeMode() engine.SafeMode {
+	return f.safe
 }
 
 type rig struct {

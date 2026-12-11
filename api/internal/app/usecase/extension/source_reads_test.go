@@ -8,6 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/extension"
+	"github.com/char2cs/crowbar/api/internal/domain"
+	engine "github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -54,8 +57,10 @@ func one[T any](
 	return make([]T, 1)
 }
 
-func richEntry() registry.Entry {
-	entry := registry.Entry{ID: "rich", Name: "Rich", UIDigest: "d"}
+func richEntry() (
+	entry registry.Entry,
+) {
+	entry = registry.Entry{ID: "rich", Name: "Rich", UIDigest: "d"}
 	set := &entry.Contributions
 	set.IDETabs = one(set.IDETabs)
 	set.IDETabs[0].ID, set.IDETabs[0].Title, set.IDETabs[0].Entry = "t", "T", "e"
@@ -70,4 +75,25 @@ func richEntry() registry.Entry {
 	set.Actions[0].Input = &registry.DirectoryInput{Title: "Dir"}
 	set.Actions[0].Confirm = &registry.Confirm{Destructive: true}
 	return entry
+}
+
+func TestSafeModeView(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		safe engine.SafeMode
+		want model.SafeModeView
+	}{
+		{name: "normal boot", want: model.SafeModeView{Blamed: []string{}}},
+		{name: "blamed ids", safe: engine.SafeMode{Active: true, Blamed: []domain.ExtensionID{"git", "demo"}}, want: model.SafeModeView{Active: true, Blamed: []string{"git", "demo"}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			life := &fakeLife{}
+			_, _, reads := extension.New(life, life, life, fakeReads{safe: tc.safe})
+
+			assert.Equal(t, tc.want, reads.SafeMode())
+		})
+	}
 }

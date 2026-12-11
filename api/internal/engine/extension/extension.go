@@ -29,6 +29,7 @@ type Extension struct {
 	containment   *containment.Containment
 	inflight      *containment.Inflight
 	safemode      *containment.SafemodeBoot
+	bootBlame     atomic.Pointer[SafeMode]
 	continuations *continuation.Table
 	timers        *schedule.Timers
 	decorations   *decoration.Store

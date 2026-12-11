@@ -9,9 +9,11 @@ type sourceReads struct {
 	source Source
 }
 
-func (r sourceReads) Contributions() model.ContributionsView {
+func (r sourceReads) Contributions() (
+	view model.ContributionsView,
+) {
 	snapshot := r.source.Contributions()
-	view := model.ContributionsView{
+	view = model.ContributionsView{
 		Cursor:     snapshot.Revision,
 		Extensions: make([]model.ExtensionContributionsView, 0, len(snapshot.Entries)),
 	}
@@ -23,4 +25,15 @@ func (r sourceReads) Contributions() model.ContributionsView {
 
 func (r sourceReads) Catalogue() registry.Catalogue {
 	return r.source.Catalogue()
+}
+
+func (r sourceReads) SafeMode() (
+	view model.SafeModeView,
+) {
+	held := r.source.SafeMode()
+	view = model.SafeModeView{Active: held.Active, Blamed: make([]string, 0, len(held.Blamed))}
+	for _, id := range held.Blamed {
+		view.Blamed = append(view.Blamed, id.String())
+	}
+	return view
 }

@@ -9,6 +9,7 @@ import (
 
 func list(
 	installs usecase.Installs,
+	reader usecase.Reader,
 ) (
 	handler gin.HandlerFunc,
 ) {
@@ -18,6 +19,6 @@ func list(
 			response.Fail(c, err)
 			return
 		}
-		response.WriteQueryOK(c, views)
+		response.WriteQueryOK(c, listBody{Extensions: views, SafeMode: reader.SafeMode()})
 	}
 }

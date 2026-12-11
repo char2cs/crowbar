@@ -15,5 +15,8 @@ func (e *Extension) Boot(
 ) {
 	recovered := e.recoverUpdates(ctx)
 	blamed, err = e.safemode.Boot(ctx)
+	if err == nil {
+		e.keepBlame(blamed)
+	}
 	return blamed, errors.Join(recovered, err)
 }
