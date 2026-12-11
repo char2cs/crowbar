@@ -37,6 +37,6 @@
     target.dispatchEvent(new KeyboardEvent('keyup', init));
     return { taken, attached: target.isConnected };
   };
-  const results = strokes.map((stroke) => ({ typed: !!stroke.text, submits: submitsStroke(stroke), ...press(stroke) }));
-  return results.every((result) => (!result.typed || result.taken) && (!result.submits || result.attached));
+  const results = strokes.map((stroke) => ({ typed: !!stroke.text, ...press(stroke) }));
+  return results.every((result) => (!result.typed || result.taken) && result.attached);
 }
