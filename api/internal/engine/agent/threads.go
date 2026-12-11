@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"cmp"
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
@@ -13,6 +14,7 @@ type Threads struct {
 	records *thread.RecordStore
 	request *lifecycle.MoveRequest
 	cancel  *lifecycle.MoveCancel
+	live    liveStages
 }
 
 func newThreads(
@@ -23,6 +25,7 @@ func newThreads(
 		records: stage.records,
 		request: stage.moves.request,
 		cancel:  stage.moves.cancel,
+		live:    stage.live,
 	}
 }
 
@@ -152,8 +155,28 @@ func (t *Threads) SetSurface(
 	ctx context.Context,
 	id string,
 	surface string,
-) error {
-	return t.thread.SetSurface(ctx, id, surface)
+) (
+	terminalSessionID string,
+	err error,
+) {
+	if err = t.thread.SetSurface(ctx, id, surface); err != nil {
+		return "", err
+	}
+	if surface != SurfaceTerminal {
+		return "", nil
+	}
+	return t.terminalSession(id), nil
+}
+
+func (t *Threads) terminalSession(
+	id string,
+) string {
+	runner, ok := t.live.table.ByThread(id)
+	if !ok {
+		return ""
+	}
+	attached, _ := t.live.attached.TerminalSession(runner.ID)
+	return cmp.Or(attached, runner.TerminalSession)
 }
 
 func (t *Threads) SetSelection(

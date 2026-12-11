@@ -7,5 +7,8 @@ type SurfaceSetter interface {
 		ctx context.Context,
 		id string,
 		surface string,
-	) error
+	) (
+		terminalSessionID string,
+		err error,
+	)
 }

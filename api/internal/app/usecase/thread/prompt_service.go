@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -16,18 +17,18 @@ func (s *promptService) Send(
 	ctx context.Context,
 	req SendRequest,
 ) (
-	submission agent.PromptSubmission,
+	submission model.ThreadPromptSubmissionView,
 	err error,
 ) {
 	if err = requireThread(req.Thread); err != nil {
-		return agent.PromptSubmission{}, fmt.Errorf("thread: send: %w", err)
+		return model.ThreadPromptSubmissionView{}, fmt.Errorf("thread: send: %w", err)
 	}
 	retryCtx := domain.WithPromptRetryOf(ctx, req.RetryOf)
-	submission, err = s.prompter.Send(retryCtx, req.Thread, req.Text, req.RequestID, req.Provider, req.Selection)
+	sent, err := s.prompter.Send(retryCtx, req.Thread, req.Text, req.RequestID, req.Provider, engineSelection(req.Selection))
 	if err != nil {
-		return agent.PromptSubmission{}, fmt.Errorf("thread: send %s: %w", req.Thread, err)
+		return model.ThreadPromptSubmissionView{}, fmt.Errorf("thread: send %s: %w", req.Thread, err)
 	}
-	return submission, nil
+	return model.ThreadPromptSubmissionView{RunnerID: sent.RunnerID, TerminalSessionID: sent.TerminalSessionID}, nil
 }
 
 func (s *promptService) Retract(
@@ -35,15 +36,24 @@ func (s *promptService) Retract(
 	id string,
 	requestID string,
 ) (
-	result agent.RetractResult,
+	result model.ThreadRetractView,
 	err error,
 ) {
 	if err = requireThread(id); err != nil {
-		return agent.RetractResult{}, fmt.Errorf("thread: retract: %w", err)
+		return model.ThreadRetractView{}, fmt.Errorf("thread: retract: %w", err)
 	}
-	result, err = s.prompter.Retract(ctx, id, requestID)
+	retracted, err := s.prompter.Retract(ctx, id, requestID)
 	if err != nil {
-		return agent.RetractResult{}, fmt.Errorf("thread: retract %s: %w", id, err)
+		return model.ThreadRetractView{}, fmt.Errorf("thread: retract %s: %w", id, err)
 	}
-	return result, nil
+	return model.ThreadRetractView{State: retracted.State, Text: retracted.Text}, nil
+}
+
+func engineSelection(
+	selection *SendSelection,
+) *agent.ChatSelection {
+	if selection == nil {
+		return nil
+	}
+	return &agent.ChatSelection{Model: selection.Model, Effort: selection.Effort}
 }

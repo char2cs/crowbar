@@ -6,7 +6,10 @@ type Surface interface {
 	SwitchToTerminal(
 		ctx context.Context,
 		id string,
-	) error
+	) (
+		terminalSessionID string,
+		err error,
+	)
 	SwitchToNative(
 		ctx context.Context,
 		id string,
