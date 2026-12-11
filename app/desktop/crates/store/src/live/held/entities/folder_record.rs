@@ -23,13 +23,8 @@ pub(crate) struct FolderRecord {
     pub(crate) for_thread: String,
     pub(crate) detached: bool,
     pub(crate) rev: u64,
-    #[serde(default = "owner_on")]
     pub(crate) enabled: bool,
     pub(crate) write_deny: WriteDeny,
-}
-
-fn owner_on() -> bool {
-    true
 }
 
 #[cfg(test)]
@@ -39,11 +34,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_row_without_the_flag_has_an_enabled_owner_and_the_flag_is_kept_when_sent() {
+    fn the_owner_flag_is_held_as_the_engine_sent_it() {
         let cases = [
-            (json!({"id": "f"}), true),
             (json!({"id": "f", "enabled": false}), false),
             (json!({"id": "f", "enabled": true}), true),
+            (json!({"id": "f"}), false),
         ];
         for (data, expected) in cases {
             let folder: FolderRecord = serde_json::from_value(data).unwrap();
