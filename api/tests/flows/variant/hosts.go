@@ -2,6 +2,7 @@ package variant
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 
@@ -12,6 +13,25 @@ import (
 )
 
 const hostsDirName = "hosts"
+
+var ErrNoBuild = errors.New("variant: no develop build is configured for the host")
+
+func (l Live) hostRuntime(
+	remote scenario.HostFixture,
+) (
+	binary engine.Binary,
+	version engine.APIVersion,
+	err error,
+) {
+	if remote.Build == "" {
+		return l.config.Binary, l.config.Version, nil
+	}
+	binary, found := l.config.Builds[remote.Build]
+	if !found {
+		return engine.Binary{}, "", fmt.Errorf("host build %q: %w", string(remote.Build), ErrNoBuild)
+	}
+	return binary, engine.V0, nil
+}
 
 func (l Live) startHosts(
 	ctx context.Context,
@@ -46,7 +66,11 @@ func (l Live) startHost(
 	if err != nil {
 		return Host{}, err
 	}
-	spec := engine.Spec{Binary: l.config.Binary, Home: home, Version: l.config.Version, Timeouts: l.config.Timeouts}
+	binary, version, err := l.hostRuntime(remote)
+	if err != nil {
+		return Host{}, err
+	}
+	spec := engine.Spec{Binary: binary, Home: home, Version: version, Timeouts: l.config.Timeouts}
 	url, err := l.hostEndpoint(ctx, remote, &spec)
 	if err != nil {
 		return Host{}, err
@@ -61,7 +85,8 @@ func (l Live) startHost(
 			return Host{}, err
 		}
 	}
-	return l.pairHost(ctx, hostBoot{name: remote.Name, home: home, engine: engineHost, url: url}, scope, stack)
+	boot := hostBoot{name: remote.Name, home: home, engine: engineHost, url: url, binary: binary, version: version}
+	return l.pairHost(ctx, boot, scope, stack)
 }
 
 func (l Live) pairHost(
@@ -74,12 +99,12 @@ func (l Live) pairHost(
 	err error,
 ) {
 	home := boot.home
-	cli := client.CLI{Binary: l.config.Binary.Path, Dir: home.Root, Env: home.Env(nil)}
+	cli := client.CLI{Binary: boot.binary.Path, Dir: home.Root, Env: home.Env(nil)}
 	code, err := client.MintCode(ctx, cli)
 	if err != nil {
 		return Host{}, err
 	}
-	link, err := dialLink(ctx, l.config.Resolver, cli, l.config.Version, locateEngine(boot.engine), home.Logs)
+	link, err := dialLink(ctx, l.config.Resolver, cli, boot.version, locateEngine(boot.engine), home.Logs)
 	if err != nil {
 		return Host{}, err
 	}

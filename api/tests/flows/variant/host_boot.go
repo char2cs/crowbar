@@ -6,8 +6,10 @@ import (
 )
 
 type hostBoot struct {
-	name   string
-	home   engine.Home
-	engine *fault.Host
-	url    string
+	name    string
+	home    engine.Home
+	engine  *fault.Host
+	url     string
+	binary  engine.Binary
+	version engine.APIVersion
 }
