@@ -56,12 +56,8 @@ impl BranchDrop<'_> {
             return Err(PlanError::ChatLoading);
         }
         let operation = daemonapi::Uuid::random().to_string();
-        let chats = format!(
-            "/v0/projects/{}/repos/{}",
-            self.ws.project_id, self.ws.repo_id
-        );
-        let reparent = Call::post(format!("{chats}/chats/{owner}/reparent"))
-            .json(json!({"newParentId": fork}))
+        let reparent = Call::patch(Route::folder(&self.ws.project_id, &self.ws.id))
+            .json(json!({"parentId": fork}))
             .idempotent(&operation);
         let mut plan = self.placed((self.direct_parent(container), index))?;
         plan.calls.insert(0, reparent);
@@ -193,7 +189,7 @@ mod tests {
     use crate::test_support::{quiet, state};
 
     const BRANCH: &str = "/v1/spaces/p/threads/bo/placement";
-    const REPARENT: &str = "/v0/projects/p/repos/r/chats/bo/reparent";
+    const REPARENT: &str = "/v1/spaces/p/folders/b";
     const SHIFTED_ORDER: i64 = 3;
 
     fn entity(
@@ -242,7 +238,7 @@ mod tests {
         let state = with_a_second_branch("");
         let plan = drop_row(&state, ("bo", "co"), DropMode::Into).unwrap();
         let want = [
-            ("POST", REPARENT, json!({"newParentId": "c"})),
+            ("PATCH", REPARENT, json!({"parentId": "c"})),
             ("PATCH", BRANCH, json!({"parentId": "co", "index": 0})),
         ];
         assert_eq!(sent(&plan), want);

@@ -91,7 +91,11 @@ impl SettingsCore {
         let title = self
             .hub
             .read(|state| live_records::session_title(state, chat));
-        let path = format!("/v0/chats/{chat}/kill");
+        let space = self
+            .hub
+            .read(|state| live_records::session_space(state, chat))
+            .unwrap_or_default();
+        let path = format!("{}/kill", daemonapi::Route::thread(&space, chat));
         let outcome = Arc::clone(&self.outcome);
         self.handle
             .spawn(end_session(client, (path, title), outcome));
