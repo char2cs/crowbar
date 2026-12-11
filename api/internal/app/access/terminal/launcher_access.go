@@ -31,7 +31,7 @@ func (l launcherAccess) CreateForThread(
 	if err != nil {
 		return "", fmt.Errorf("access: terminal: thread place: %w", err)
 	}
-	owner := workbench.Owner{SpaceID: place.SpaceID, ThreadID: threadID}
+	owner := workbench.Owner{SpaceID: place.SpaceID, ThreadID: threadID, FolderID: place.FolderID}
 	return l.engine.Create(ctx, owner, place.Cwd, profileID)
 }
 

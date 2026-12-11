@@ -76,11 +76,11 @@ func TestLauncher_CreateForThread(t *testing.T) {
 	}{
 		{
 			name:      "resolves the thread cwd and owner",
-			placement: fakePlacement{place: accessterminal.Place{SpaceID: "space-1", Cwd: "/work/thread"}},
+			placement: fakePlacement{place: accessterminal.Place{SpaceID: "space-1", FolderID: "folder-1", Cwd: "/work/thread"}},
 			creator:   &fakeCreator{id: "session-1"},
 			wantID:    "session-1",
 			wantCalls: []createCall{{
-				owner:     workbench.Owner{SpaceID: "space-1", ThreadID: "thread-1"},
+				owner:     workbench.Owner{SpaceID: "space-1", ThreadID: "thread-1", FolderID: "folder-1"},
 				cwd:       "/work/thread",
 				profileID: "profile-1",
 			}},

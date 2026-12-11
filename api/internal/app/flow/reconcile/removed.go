@@ -2,6 +2,7 @@ package reconcile
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -11,7 +12,10 @@ func (r *Reconcile) settleRemovedFolder(
 	ctx context.Context,
 	fact event.Fact,
 ) error {
-	return r.dropDecorations(ctx, fact.Space, folderKind, fact.Target)
+	return errors.Join(
+		r.dropDecorations(ctx, fact.Space, folderKind, fact.Target),
+		r.reapFolderTerminals(ctx, fact.Target),
+	)
 }
 
 func (r *Reconcile) settleClosedSpace(

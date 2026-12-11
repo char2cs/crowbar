@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
 const (
@@ -219,6 +220,26 @@ func (f *fakeDecorations) CloseSpace(
 	return f.closeErr
 }
 
+type fakeTerminals struct {
+	held    map[string][]workbench.FolderSession
+	killErr error
+	killed  []string
+}
+
+func (f *fakeTerminals) SessionsOfFolder(
+	folderID string,
+) []workbench.FolderSession {
+	return f.held[folderID]
+}
+
+func (f *fakeTerminals) Kill(
+	_ context.Context,
+	sessionID string,
+) error {
+	f.killed = append(f.killed, sessionID)
+	return f.killErr
+}
+
 type rig struct {
 	bus         *fakeBus
 	operations  *fakeOperations
@@ -226,6 +247,7 @@ type rig struct {
 	threads     *fakeThreads
 	paths       *fakePaths
 	decorations *fakeDecorations
+	terminals   *fakeTerminals
 	flow        *reconcile.Reconcile
 }
 
@@ -243,6 +265,7 @@ func newRig(
 		threads:     &fakeThreads{held: map[string]agent.Thread{}},
 		paths:       &fakePaths{present: map[string]bool{}},
 		decorations: &fakeDecorations{},
+		terminals:   &fakeTerminals{held: map[string][]workbench.FolderSession{}},
 	}
 	r.flow = reconcile.New(
 		r.bus,
@@ -254,6 +277,7 @@ func newRig(
 		r.paths,
 		r.operations,
 		r.decorations,
+		r.terminals,
 	)
 	require.NoError(t, r.flow.Start(t.Context()))
 	return r
@@ -301,7 +325,7 @@ func TestStart(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			bus := &fakeBus{err: tc.busErr}
-			flow := reconcile.New(bus, nil, nil, nil, nil, nil, nil, nil, nil)
+			flow := reconcile.New(bus, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 
 			err := flow.Start(t.Context())
 
