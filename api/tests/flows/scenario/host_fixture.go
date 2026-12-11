@@ -1,10 +1,17 @@
 package scenario
 
 type HostFixture struct {
-	Name string `yaml:"name"`
-	TLS  bool   `yaml:"tls"`
+	Name  string    `yaml:"name"`
+	TLS   bool      `yaml:"tls"`
+	Build HostBuild `yaml:"build"`
 }
 
 func (h HostFixture) Validate() error {
-	return validateName("host name", h.Name)
+	if err := validateName("host name", h.Name); err != nil {
+		return err
+	}
+	if h.Build == "" {
+		return nil
+	}
+	return h.Build.Validate()
 }

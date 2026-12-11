@@ -15,6 +15,8 @@ func TestHostFixtureValidate(t *testing.T) {
 		wantErr error
 	}{
 		{name: "named", fixture: scenario.HostFixture{Name: "remote-1", TLS: true}},
+		{name: "built from develop", fixture: scenario.HostFixture{Name: "old", Build: scenario.BuildDevelopRelease}},
+		{name: "unknown build", fixture: scenario.HostFixture{Name: "old", Build: "develop-nightly"}, wantErr: scenario.ErrUnknownBuild},
 		{name: "unnamed", wantErr: scenario.ErrMissingField},
 		{name: "a dot in the name", fixture: scenario.HostFixture{Name: "a.b"}, wantErr: scenario.ErrInvalidName},
 	}

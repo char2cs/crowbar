@@ -20,6 +20,7 @@ type Step struct {
 	ID           string            `yaml:"id"`
 	Surface      Surface           `yaml:"surface"`
 	Host         string            `yaml:"host"`
+	As           StepAs            `yaml:"as"`
 	Capture      map[string]string `yaml:"capture"`
 	Key          string            `yaml:"key"`
 	Type         string            `yaml:"type"`
@@ -88,6 +89,9 @@ func (s Step) validateModifiers() error {
 		}
 	}
 	if err := s.validateSurface(); err != nil {
+		return err
+	}
+	if err := s.validateAs(); err != nil {
 		return err
 	}
 	for name, pointer := range s.Capture {

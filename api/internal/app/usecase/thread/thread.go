@@ -16,6 +16,6 @@ func New(
 		Attachments: &attachmentService{storage: ports.Storage},
 		Uploads:     &uploadService{chunker: ports.Chunker},
 		Feeds:       &feedService{pages: ports.Pages},
-		Artifacts:   &artifactService{evidence: ports.Evidence},
+		Artifacts:   &artifactService{evidence: ports.Evidence, surface: ports.Surface},
 	}
 }

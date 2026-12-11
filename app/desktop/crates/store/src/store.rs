@@ -426,8 +426,8 @@ mod tests {
 
     const ONE_FILE: &str = r#"[{"name":"a.txt","path":"a.txt","type":"file"}]"#;
     const TWO_FILES: &str = r#"[{"name":"a.txt","path":"a.txt","type":"file"},{"name":"b.txt","path":"b.txt","type":"file"}]"#;
-    const B_CREATED: &str = r#"{"t":"signal","scope":"files:b","kind":"file_change","data":{"type":"created","path":"b.txt","wsId":"b"}}"#;
-    const FILES_SYNCED: &str = r#"{"t":"synced","scope":"files:b"}"#;
+    const B_CREATED: &str = r#"{"t":"signal","scope":"files:t","kind":"file_change","data":{"type":"created","path":"b.txt","wsId":"b"}}"#;
+    const FILES_SYNCED: &str = r#"{"t":"synced","scope":"files:t"}"#;
     const ROOT: &str = "/v1/threads/t/files/tree?path=.";
 
     fn root_names(state: &State) -> Vec<String> {
@@ -448,7 +448,7 @@ mod tests {
         rig.hear_the_space().await;
         rig.daemon.ok("GET", ROOT, ONE_FILE);
         rig.data.focus_chat(Some("t"));
-        let held = Some(r#"{"op":"sub","scope":"files:b"}"#.to_owned());
+        let held = Some(r#"{"op":"sub","scope":"files:t"}"#.to_owned());
         assert_eq!(rig.next_request().await, held);
         assert!(rig.until(|state| root_names(state) == ["a.txt"]).await);
         rig.daemon.ok("GET", ROOT, TWO_FILES);
@@ -466,14 +466,14 @@ mod tests {
             "a snapshot re-lists the root"
         );
         rig.data.focus_chat(None);
-        let released = Some(r#"{"op":"unsub","scope":"files:b"}"#.to_owned());
+        let released = Some(r#"{"op":"unsub","scope":"files:t"}"#.to_owned());
         assert_eq!(rig.next_request().await, released);
         rig.data.watch_chats(["bo".to_owned()].into());
-        let watched = Some(r#"{"op":"sub","scope":"files:b"}"#.to_owned());
+        let watched = Some(r#"{"op":"sub","scope":"files:bo"}"#.to_owned());
         assert_eq!(
             rig.next_request().await,
             watched,
-            "an open chat's workspace is held unfocused"
+            "an open chat's thread is held unfocused"
         );
     }
 

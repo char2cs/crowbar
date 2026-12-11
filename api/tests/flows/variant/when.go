@@ -50,7 +50,7 @@ func runStep(
 	session Session,
 	step scenario.Step,
 ) error {
-	to := destination{host: step.Host, capture: step.Capture}
+	to := destination{host: step.Host, as: step.As, capture: step.Capture}
 	switch {
 	case step.Post != nil:
 		return callAPI(ctx, session, to, *step.Post)

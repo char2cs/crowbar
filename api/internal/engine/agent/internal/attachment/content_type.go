@@ -35,6 +35,8 @@ const (
 	gifContent        = "image/gif"
 	webpContent       = "image/webp"
 	pdfContent        = "application/pdf"
+
+	syntheticTimeLayout = "20060102T150405"
 )
 
 func SyntheticName(

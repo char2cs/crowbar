@@ -9,14 +9,14 @@ use crate::panes::editor::editor_panes::{EditorPanes, EditorTarget, PanePhase};
 impl EditorPanes {
     pub(crate) fn disk_changed(
         &self,
-        (workspace, path): (&str, Option<&str>),
+        (thread, path): (&str, Option<&str>),
         cx: &App,
     ) {
         let reads: Vec<(PaneId, String, DocumentPath, SaveMark)> = self
             .panes
             .borrow()
             .iter()
-            .filter(|(_, followed)| self.touches(followed, (workspace, path)))
+            .filter(|(_, followed)| Self::touches(followed, (thread, path)))
             .filter(|(pane, followed)| followed.awaits_draw() || self.leads(pane, cx))
             .filter_map(|(pane, followed)| {
                 let file = followed.target.file.clone()?;
@@ -30,20 +30,20 @@ impl EditorPanes {
             self.read_again(read);
         }
         if path.is_none() {
-            self.retry_unavailable(workspace);
+            self.retry_unavailable(thread);
         }
     }
 
     fn retry_unavailable(
         &self,
-        workspace: &str,
+        thread: &str,
     ) {
         let failed: Vec<(PaneId, EditorTarget)> = self
             .panes
             .borrow()
             .iter()
             .filter(|(_, followed)| matches!(followed.phase, PanePhase::Unavailable(_)))
-            .filter(|(_, followed)| self.touches(followed, (workspace, None)))
+            .filter(|(_, followed)| Self::touches(followed, (thread, None)))
             .map(|(pane, followed)| (pane.clone(), followed.target.clone()))
             .collect();
         for (pane, target) in failed {
@@ -115,17 +115,14 @@ impl EditorPanes {
     }
 
     fn touches(
-        &self,
         followed: &Followed,
-        (workspace, path): (&str, Option<&str>),
+        (thread, path): (&str, Option<&str>),
     ) -> bool {
         let Some(file) = &followed.target.file else {
             return false;
         };
         let named = path.is_none_or(|path| file.as_str() == path);
-        named
-            && !file.is_host()
-            && (self.chats.workspaces)(&followed.target.chat).as_deref() == Some(workspace)
+        named && !file.is_host() && followed.target.chat == thread
     }
 }
 
@@ -146,7 +143,7 @@ mod tests {
     use crate::test_support::FakeDocuments;
 
     #[gpui::test]
-    fn a_file_changed_in_its_workspace_reads_again_and_a_clean_view_shows_disk(
+    fn a_file_changed_in_its_thread_reads_again_and_a_clean_view_shows_disk(
         cx: &mut TestAppContext
     ) {
         cx.update(|cx| ui::init(cx).unwrap());
@@ -160,9 +157,9 @@ mod tests {
         let (view, window) = shown_in(&panes, cx);
         documents.holding(PATH, "changed\n");
         let changes = [
-            ("w2", Some(PATH)),
-            ("w1", Some("src/other.ts")),
-            ("w1", Some(PATH)),
+            ("c2", Some(PATH)),
+            ("c1", Some("src/other.ts")),
+            ("c1", Some(PATH)),
         ];
         for change in changes {
             window.update(|_, cx| panes.disk_changed(change, cx));
@@ -174,7 +171,7 @@ mod tests {
         };
         assert!(
             heard.try_recv().is_err(),
-            "only its own file in its own workspace"
+            "only its own file in its own thread"
         );
         assert_eq!(pane, PaneId::new(PANE).unwrap());
         let taken = window.update(|_, cx| panes.take_disk((&pane, (&text, since)), cx));
@@ -198,7 +195,7 @@ mod tests {
         panes.follow(&layout_with(json!({"path": PATH})), "");
         landed(&panes, &heard);
         documents.holding(PATH, "changed\n");
-        cx.update(|cx| panes.disk_changed(("w1", Some(PATH)), cx));
+        cx.update(|cx| panes.disk_changed(("c1", Some(PATH)), cx));
         let Ok(ShellRequest::Document(DocumentRequest::DiskRead { pane, text, since })) =
             heard.try_recv()
         else {
@@ -216,7 +213,7 @@ mod tests {
         window: &mut gpui::VisualTestContext,
     ) -> bool {
         documents.refusing(PATH, 404);
-        window.update(|_, cx| panes.disk_changed(("w1", None), cx));
+        window.update(|_, cx| panes.disk_changed(("c1", None), cx));
         let Ok(ShellRequest::Document(DocumentRequest::DiskMissing {
             pane,
             failure,
@@ -254,7 +251,7 @@ mod tests {
         };
         assert!(unavailable(&panes), "the tab says the file is gone");
         documents.holding(PATH, TEXT);
-        window.update(|_, cx| panes.disk_changed(("w1", None), cx));
+        window.update(|_, cx| panes.disk_changed(("c1", None), cx));
         assert_eq!(
             landed(&panes, &heard),
             Landing::Shown,

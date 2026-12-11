@@ -17,4 +17,5 @@ type Ports struct {
 	Snapshots     Snapshots
 	Pages         Pages
 	Evidence      Evidence
+	Surface       TelemetrySurface
 }

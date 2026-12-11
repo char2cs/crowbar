@@ -47,7 +47,6 @@ func TestUpload_Refuses(t *testing.T) {
 		want     error
 	}{
 		{"invalid id", "../escape", "a.bin", []byte("x"), problem.ErrInvalidArgument},
-		{"blank name", uploadID, "", []byte("x"), problem.ErrInvalidArgument},
 		{"dot dot name", uploadID, "..", []byte("x"), problem.ErrInvalidArgument},
 		{"separator name", uploadID, "/", []byte("x"), problem.ErrInvalidArgument},
 		{"oversize", uploadID, "a.bin", make([]byte, attachment.MaxBytes+1), attachment.ErrTooLarge},
@@ -130,4 +129,23 @@ func TestGet(t *testing.T) {
 func TestGet_UnknownThreadIsNotFound(t *testing.T) {
 	_, _, err := attachment.New(dirsIn(t.TempDir())).Get("nothread", "a.bin")
 	require.ErrorIs(t, err, attachment.ErrNotFound)
+}
+
+func TestUpload_NamesAnUnnamedUploadFromItsSniffedContent(t *testing.T) {
+	png := []byte("\x89PNG\r\n\x1a\n0000")
+	tests := []struct {
+		name string
+		data []byte
+		want string
+	}{
+		{"png", png, `^ab12-pasted-image-\d{8}T\d{6}\.png$`},
+		{"unknown content", []byte("plain"), `^ab12-pasted-image-\d{8}T\d{6}\.bin$`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			stored, err := attachment.New(dirsIn(t.TempDir())).Upload(threadID, uploadID, "", tc.data)
+			require.NoError(t, err)
+			assert.Regexp(t, tc.want, stored.FileName)
+		})
+	}
 }

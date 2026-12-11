@@ -1,5 +1,6 @@
 mod editing;
 mod error;
+pub mod extensions;
 mod journal_sink;
 mod live;
 mod plan;
