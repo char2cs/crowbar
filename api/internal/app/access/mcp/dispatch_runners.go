@@ -2,8 +2,6 @@ package mcp
 
 import (
 	"context"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 type DispatchRunners interface {
@@ -12,7 +10,7 @@ type DispatchRunners interface {
 		token string,
 		server string,
 	) (
-		agent.Caller,
+		DispatchVerified,
 		error,
 	)
 	VerifyRelay(
@@ -20,7 +18,7 @@ type DispatchRunners interface {
 		token string,
 		server string,
 	) (
-		agent.Caller,
+		DispatchVerified,
 		error,
 	)
 }

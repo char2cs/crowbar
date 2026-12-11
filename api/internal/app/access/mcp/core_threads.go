@@ -2,8 +2,6 @@ package mcp
 
 import (
 	"context"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 type CoreThreads interface {
@@ -11,7 +9,7 @@ type CoreThreads interface {
 		ctx context.Context,
 		spaceID string,
 	) (
-		[]agent.Thread,
+		[]CoreThread,
 		error,
 	)
 }

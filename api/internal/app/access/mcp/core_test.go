@@ -13,7 +13,6 @@ import (
 	repofolder "github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 type coreTitles struct {
@@ -32,7 +31,7 @@ func (c *coreTitles) Rename(
 }
 
 type coreThreads struct {
-	threads []agent.Thread
+	threads []mcp.CoreThread
 	err     error
 }
 
@@ -40,7 +39,7 @@ func (c coreThreads) List(
 	_ context.Context,
 	_ string,
 ) (
-	[]agent.Thread,
+	[]mcp.CoreThread,
 	error,
 ) {
 	return c.threads, c.err
@@ -87,7 +86,7 @@ type coreRig struct {
 }
 
 func newCoreRig(
-	threads []agent.Thread,
+	threads []mcp.CoreThread,
 ) (
 	r *coreRig,
 ) {

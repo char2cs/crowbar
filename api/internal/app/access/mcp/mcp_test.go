@@ -15,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	enginemcp "github.com/char2cs/crowbar/api/internal/engine/mcp"
@@ -29,7 +28,7 @@ const (
 )
 
 type fakeRunners struct {
-	caller agent.Caller
+	caller mcp.DispatchVerified
 	err    error
 	relay  bool
 }
@@ -39,7 +38,7 @@ func (f *fakeRunners) Verify(
 	_ string,
 	_ string,
 ) (
-	agent.Caller,
+	mcp.DispatchVerified,
 	error,
 ) {
 	return f.caller, f.err
@@ -50,7 +49,7 @@ func (f *fakeRunners) VerifyRelay(
 	_ string,
 	_ string,
 ) (
-	agent.Caller,
+	mcp.DispatchVerified,
 	error,
 ) {
 	f.relay = true
@@ -181,7 +180,7 @@ func newRig() (
 	root := folder.Restore(folder.Folder{ID: "root", Space: spaceID, OwnerKey: "root-key", Path: "/spaces/one"}, folder.UserOwner(), "")
 	tree := folder.Load(spaceID, []folder.Folder{root, owned}, map[domain.ThreadID]folder.Placement{threadID: {Folder: "wt"}})
 	r = &rig{
-		runners:    &fakeRunners{caller: agent.Caller{ThreadID: threadID, SpaceID: spaceID, ProviderID: "claude"}},
+		runners:    &fakeRunners{caller: mcp.DispatchVerified{ThreadID: threadID, SpaceID: spaceID, ProviderID: "claude"}},
 		core:       &fakeCore{},
 		extensions: &fakeExtensions{result: runtime.ToolResult{Text: "hello"}},
 		bus:        &fakeBus{},
