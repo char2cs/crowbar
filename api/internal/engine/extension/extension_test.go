@@ -17,7 +17,9 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -29,6 +31,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -190,6 +193,7 @@ type guest struct {
 	during     func()
 	outcome    runtime.ToolOutcome
 	migrated   runtime.Result[runtime.Unit, string]
+	failure    error
 }
 
 func (g *guest) record(
@@ -240,6 +244,9 @@ func (i guestInstance) Call(
 	}
 	switch export {
 	case "action":
+		if i.guest.failure != nil {
+			return nil, i.guest.failure
+		}
 		return []any{runtime.Result[runtime.ActionResult, runtime.Error]{Ok: runtime.ActionResult{Value: "done"}}}, nil
 	case "mcp-call":
 		return []any{runtime.Result[runtime.ToolOutcome, runtime.Error]{Ok: i.guest.outcome}}, nil
@@ -449,7 +456,9 @@ func (storageUsage) Used(
 }
 
 type rig struct {
+	clock   *fakeClock
 	ext     *extension.Extension
+	broker  *broker.Broker
 	reg     *registry.Registry
 	guest   *guest
 	ignore  *recordingIgnore
@@ -471,7 +480,8 @@ func newRig(
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, state.Close()) })
 	logger := slog.New(slog.DiscardHandler)
-	engine, err := broker.New(nil, broker.DefaultLimits(), t.TempDir(), t.TempDir(), http.DefaultClient, &memoryKeychain{values: map[string]string{}}, logger)
+	clock := newFakeClock()
+	engine, err := broker.New([]string{"PATH=" + os.Getenv("PATH")}, broker.DefaultLimits(), clock, t.TempDir(), t.TempDir(), http.DefaultClient, &memoryKeychain{values: map[string]string{}}, logger)
 	require.NoError(t, err)
 	records := newMemory(func(item registry.Record) domain.ExtensionID { return item.ID })
 	books := newMemory(func(item registry.Book) domain.ExtensionID { return item.Extension })
@@ -528,7 +538,93 @@ func newRig(
 		Emitter:  emitter{},
 	})
 	t.Cleanup(func() { require.NoError(t, ext.Shutdown(context.Background())) })
-	return &rig{ext: ext, reg: reg, guest: taken, ignore: ignore, finish: finisher, state: state, records: records, home: home}
+	return &rig{clock: clock, ext: ext, broker: engine, reg: reg, guest: taken, ignore: ignore, finish: finisher, state: state, records: records, home: home}
+}
+
+type clockWaiter struct {
+	at   time.Time
+	fire chan time.Time
+}
+
+type fakeClock struct {
+	mu      sync.Mutex
+	now     time.Time
+	waiters []clockWaiter
+	armed   chan time.Duration
+}
+
+func newFakeClock() *fakeClock {
+	return &fakeClock{now: time.Unix(0, 0), armed: make(chan time.Duration, 64)}
+}
+
+func (c *fakeClock) After(
+	delay time.Duration,
+) (
+	fire <-chan time.Time,
+) {
+	c.mu.Lock()
+	ready := make(chan time.Time, 1)
+	c.waiters = append(c.waiters, clockWaiter{at: c.now.Add(delay), fire: ready})
+	c.mu.Unlock()
+	c.armed <- delay
+	return ready
+}
+
+func (c *fakeClock) advance(
+	delta time.Duration,
+) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(delta)
+	pending := c.waiters[:0]
+	for _, waiter := range c.waiters {
+		if waiter.at.After(c.now) {
+			pending = append(pending, waiter)
+			continue
+		}
+		waiter.fire <- c.now
+	}
+	c.waiters = pending
+}
+
+func (c *fakeClock) forget() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.waiters = nil
+	for {
+		select {
+		case <-c.armed:
+		default:
+			return
+		}
+	}
+}
+
+func (c *fakeClock) awaitArmed(
+	t *testing.T,
+	delay time.Duration,
+) {
+	t.Helper()
+	for {
+		if c.nextArmed(t) == delay {
+			return
+		}
+	}
+}
+
+func (c *fakeClock) nextArmed(
+	t *testing.T,
+) (
+	delay time.Duration,
+) {
+	t.Helper()
+	select {
+	case delay = <-c.armed:
+		return delay
+	case <-t.Context().Done():
+		require.FailNow(t, "timer never armed")
+		return 0
+	}
 }
 
 func demoFiles() map[string][]byte {
@@ -630,6 +726,205 @@ func (r *rig) turnOn(
 	t.Helper()
 	r.install(t)
 	require.NoError(t, r.ext.Enable(context.Background(), demoID))
+}
+
+const (
+	holdScript = `trap 'echo term > "$1"' TERM; echo ready; while :; do sleep 100 & wait $!; done`
+	termOutput = "term\n"
+)
+
+func (r *rig) hold(
+	t *testing.T,
+) (
+	proc *broker.Process,
+	signalled string,
+) {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	signalled = filepath.Join(dir, "signalled")
+	require.NoError(t, syscall.Mkfifo(signalled, 0o600))
+	proc, err = r.broker.Run(t.Context(), broker.Spec{
+		Owner:    demoID,
+		Template: "sh",
+		Program:  "sh",
+		Args:     []string{"-c", holdScript, "sh", signalled},
+		Dir:      dir,
+		Roots:    []string{dir},
+		Origin:   domain.UserOrigin(),
+	})
+	require.NoError(t, err)
+	t.Cleanup(proc.Drop)
+	_, err = proc.Read(t.Context())
+	require.NoError(t, err)
+	return proc, signalled
+}
+
+func TestLifecycle(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+
+	require.ErrorIs(t, r.callTimes(t, 1), model.ErrUnavailable)
+
+	require.NoError(t, r.ext.Enable(t.Context(), demoID))
+	require.NoError(t, r.callTimes(t, 1))
+	require.Equal(t, 1, r.guest.instances())
+
+	r.guest.failure = &runtime.CrashError{Action: "action", Cause: errors.New("trap")}
+	require.ErrorIs(t, r.callTimes(t, 1), model.ErrFailed)
+	r.guest.failure = nil
+	require.ErrorIs(t, r.callTimes(t, 1), model.ErrUnavailable)
+
+	r.ext.Restart(demoID)
+	require.NoError(t, r.callTimes(t, 1))
+
+	require.NoError(t, r.ext.Disable(t.Context(), demoID))
+	require.ErrorIs(t, r.callTimes(t, 1), model.ErrUnavailable)
+
+	require.NoError(t, r.ext.Remove(t.Context(), demoID))
+	require.NoDirExists(t, filepath.Join(r.home, string(demoID)))
+	require.Nil(t, r.held(t))
+}
+
+func TestStatus_CountsCallsATimeoutAndACrash(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	require.NoError(t, r.callTimes(t, 1))
+	r.guest.failure = runtime.ErrWallClock
+	require.ErrorIs(t, r.callTimes(t, 1), runtime.ErrWallClock)
+	r.guest.failure = &runtime.CrashError{Action: "action", Cause: runtime.ErrWallClock}
+	require.Error(t, r.callTimes(t, 1))
+
+	status, err := r.ext.Status(demoID)
+
+	require.NoError(t, err)
+	require.Equal(t, uint64(3), status.Calls)
+	require.Equal(t, uint64(2), status.Timeouts)
+	require.Equal(t, uint64(1), status.Crashes)
+	require.Equal(t, "wall-clock", status.LastLimit)
+	require.Equal(t, 3, status.CacheEntries)
+	require.Positive(t, status.P95)
+}
+
+func TestDefaultLimits_DrainTenSecondsThenSigtermAndFiveSecondsThenSigkill(t *testing.T) {
+	limits := broker.DefaultLimits()
+
+	require.Equal(t, 10*time.Second, limits.DrainWait)
+	require.Equal(t, 5*time.Second, limits.Grace)
+}
+
+type stopCase struct {
+	name  string
+	setup func(t *testing.T, r *rig)
+	run   func(t *testing.T, r *rig) error
+}
+
+func disableStop(
+	t *testing.T,
+	r *rig,
+) error {
+	t.Helper()
+	return r.ext.Disable(context.Background(), demoID)
+}
+
+func updateStop(
+	t *testing.T,
+	r *rig,
+) error {
+	t.Helper()
+	_, err := r.installAt(t, nextVersion, identity)
+	return err
+}
+
+func revokeStop(
+	t *testing.T,
+	r *rig,
+) error {
+	t.Helper()
+	grantID := firstGrant(t, r)
+	err := r.ext.Approve(context.Background(), grantID, decision())
+	if err != nil {
+		return err
+	}
+	return r.ext.Revoke(context.Background(), grantID, decision())
+}
+
+func shutdownStop(
+	t *testing.T,
+	r *rig,
+) error {
+	t.Helper()
+	return r.ext.Shutdown(context.Background())
+}
+
+func uninstallSetup(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	require.NoError(t, r.ext.Disable(context.Background(), demoID))
+	r.clock.forget()
+}
+
+func uninstallStop(
+	t *testing.T,
+	r *rig,
+) error {
+	t.Helper()
+	return r.ext.Remove(context.Background(), demoID)
+}
+
+func noSetup(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+}
+
+func startStop(
+	t *testing.T,
+	r *rig,
+	run func(t *testing.T, r *rig) error,
+) (
+	stopped <-chan error,
+) {
+	t.Helper()
+	done := make(chan error, 1)
+	go func() { done <- run(t, r) }()
+	return done
+}
+
+func TestStops_DrainThenSigtermThenSigkill(t *testing.T) {
+	limits := broker.DefaultLimits()
+	tests := []stopCase{
+		{"disable", noSetup, disableStop},
+		{"update", noSetup, updateStop},
+		{"revoke", noSetup, revokeStop},
+		{"shutdown", noSetup, shutdownStop},
+		{"uninstall", uninstallSetup, uninstallStop},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			require.NoError(t, r.callTimes(t, 1))
+			tt.setup(t, r)
+			proc, signalled := r.hold(t)
+			stopped := startStop(t, r, tt.run)
+
+			r.clock.awaitArmed(t, limits.DrainWait)
+			r.clock.advance(limits.DrainWait)
+			r.clock.awaitArmed(t, limits.Grace)
+			signal, err := os.ReadFile(signalled)
+			require.NoError(t, err)
+			require.Equal(t, termOutput, string(signal))
+			r.clock.advance(limits.Grace)
+
+			_, err = proc.Wait(t.Context())
+			require.ErrorIs(t, err, model.ErrCancelled)
+			require.NoError(t, <-stopped)
+		})
+	}
 }
 
 func TestNew(t *testing.T) {

@@ -23,6 +23,7 @@ type Broker struct {
 func New(
 	env []string,
 	limits Limits,
+	clock Clock,
 	runDir string,
 	home string,
 	client *http.Client,
@@ -32,7 +33,7 @@ func New(
 	broker *Broker,
 	err error,
 ) {
-	runner, err := process.New(binpath.NewResolver(), env, limits, runDir, log)
+	runner, err := process.New(binpath.NewResolver(), env, limits, clock, runDir, log)
 	if err != nil {
 		return nil, err
 	}

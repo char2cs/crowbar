@@ -82,6 +82,7 @@ func newFixture(
 	b, err := broker.New(
 		[]string{"PATH=" + os.Getenv("PATH")},
 		limits,
+		broker.SystemClock(),
 		t.TempDir(),
 		home,
 		client,

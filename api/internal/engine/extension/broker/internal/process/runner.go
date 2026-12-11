@@ -19,6 +19,7 @@ type Runner struct {
 	programs processPrograms
 	env      []string
 	limits   brokermodel.Limits
+	clock    Clock
 	log      *slog.Logger
 	slots    *processSlots
 	redactor processRedactor
@@ -31,6 +32,7 @@ func New(
 	programs processPrograms,
 	env []string,
 	limits brokermodel.Limits,
+	clock Clock,
 	runDir string,
 	log *slog.Logger,
 ) (
@@ -49,6 +51,7 @@ func New(
 		programs: programs,
 		env:      env,
 		limits:   limits,
+		clock:    clock,
 		log:      log,
 		slots:    newSlots(limits.PerOwner, limits.Total),
 		redactor: redactor,
